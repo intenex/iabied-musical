@@ -134,8 +134,63 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
 const POSTURE = { gap: 0.22, roll: 0.075, yaw: 0.06, pitch: 0.035, ease: 0.34, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35 };
 /** a blink within `after` s after a cut onto this actor moves to `before` s before the cut */
 const CUT_BLINK = { after: 0.32, before: 0.14 };
-/** eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move (s) */
-const DART = { gapListen: 0.75, gapSpeak: 1.15, across: 0.05, mouth: 0.07, move: 0.035, mouthChance: 0.15 };
+/**
+ * eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move
+ * (s). (At 0.05 rad every 0.75-1.15 s no dart read in a 12 fps strip: "the gaze pinned for 36 frames", critic r6-acting)
+ */
+const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0.035, mouthChance: 0.15 };
+/**
+ * UPPER: the upper face keeps acting through a line (critics r6-acting and r6-face: the brows, lids and eyes were set once
+ * per line while only the mouth ran, "no 6 tiles in a row with the same brow and the same eyes").
+ * Speaking: a brow KEY at each phrase (KEYS, chosen by the line's affect and tags, never the one before, the higher side
+ * alternating, × `mood` by the line's mood), eased in `lead` s ahead over `ease`, back to rest `out` s after the line; a
+ * FLASH on each stressed word (stress ≥ `flashMin`, at most one per `flashGap` s: both brows up `flash`, one side more,
+ * over `flashDur`) with a head accent (`nod` rad down on the word) where no stroke dips it; a THOUGHT CUT at a sentence or
+ * comma break (gap ≥ `cut.gap` s) in a line of `cut.minLine` s or more, `cut.rate` of them: the eyes away `cut.x` rad
+ * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
+ * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
+ * by the speaker's affect: worry for anger or hurt, interest for a question, otherwise doubt, interest or focus, hashed),
+ * and something small every `every` s (a one-sided brow `flick`, a lip `press`, a narrowing `squint`, a held head `tilt`
+ * rad), never the same twice running, each over `dur` s.
+ */
+const UPPER = {
+  lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
+  flash: 0.26, flashDur: 0.42, flashMin: 1.25, flashGap: 0.45, nod: 0.032,
+  cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
+  listen: { from: 0.25, after: 0.4, every: [0.42, 0.66] as const, flick: 0.28, press: 0.4, squint: 0.22, tilt: 0.045, dur: 0.55, attitude: 0.65 },
+};
+/**
+ * the brow keys: raise, worry (the middles up), angry (down and knit) per side, the lids (+ lower) and squint; and what the
+ * mouth does with them between words: the corners down (dL/dR), a corner tucked (mL/mR, a held-back smile or a wince), the
+ * mouth pulled to one side (side, + to the character's left), the chin bunched (chin). × KEY_GAIN
+ */
+interface BrowKey { rL: number; rR: number; wL: number; wR: number; aL: number; aR: number; lids: number; squint: number; dL: number; dR: number; mL: number; mR: number; side: number; chin: number }
+const K0 = { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 };
+const KEYS: Record<string, BrowKey> = {
+  lift: { ...K0, rL: 0.34, rR: 0.16, wL: 0, wR: 0, aL: 0, aR: 0, lids: -0.05, squint: 0 },
+  skeptic: { ...K0, rL: 0.44, rR: -0.06, wL: 0, wR: 0, aL: 0, aR: 0.24, lids: 0.04, squint: 0.14, mR: 0.3, side: -0.12 },
+  knit: { ...K0, rL: 0, rR: 0, wL: 0.1, wR: 0.12, aL: 0.34, aR: 0.26, lids: 0.04, squint: 0.2, dL: 0.12, dR: 0.12 },
+  plead: { ...K0, rL: 0.08, rR: 0.02, wL: 0.44, wR: 0.32, aL: 0, aR: 0, lids: 0.02, squint: 0, dL: 0.22, dR: 0.15, chin: 0.2 },
+  wince: { rL: 0.05, rR: 0, wL: 0.45, wR: 0.22, aL: 0, aR: 0.08, lids: 0, squint: 0.3, dL: 0.08, dR: 0.25, mL: 0, mR: 0.35, side: -0.25, chin: 0.1 },
+  flat: { ...K0, rL: 0.1, rR: -0.03, wL: 0, wR: 0, aL: 0, aR: 0.06, lids: 0.03, squint: 0.06 },
+  open: { ...K0, rL: 0.22, rR: 0.28, wL: 0.12, wR: 0.08, aL: 0, aR: 0, lids: -0.08, squint: 0 },
+};
+/**
+ * the keys' size on the rig, the brows (at 1-1.4 they barely moved in a medium shot, 16 at 22.5-25; the lab's full
+ * expressions are ~1), the lids and squint (browDown lowers the upper lid too: at the brows' gain he looked asleep), the mouth
+ */
+const KEY_GAIN = { brow: 2, lid: 0.8, mouth: 1.4 };
+const GAIN_OF: Record<keyof BrowKey, number> = { rL: KEY_GAIN.brow, rR: KEY_GAIN.brow, wL: KEY_GAIN.brow, wR: KEY_GAIN.brow, aL: KEY_GAIN.brow * 0.8, aR: KEY_GAIN.brow * 0.8, lids: KEY_GAIN.lid, squint: KEY_GAIN.lid, dL: KEY_GAIN.mouth, dR: KEY_GAIN.mouth, mL: KEY_GAIN.mouth, mR: KEY_GAIN.mouth, side: KEY_GAIN.mouth, chin: KEY_GAIN.mouth };
+/** a key with its sides swapped */
+const flipKey = (K: BrowKey): BrowKey => ({ rL: K.rR, rR: K.rL, wL: K.wR, wR: K.wL, aL: K.aR, aR: K.aL, lids: K.lids, squint: K.squint, dL: K.dR, dR: K.dL, mL: K.mR, mR: K.mL, side: -K.side, chin: K.chin });
+/** which keys a line's phrases draw on, by its tags (the first match) or affect */
+const KEY_SETS: [RegExp, string[]][] = [
+  [/uncomfort|backing off|defensive|sheepish|caught|wary|anxious|nervous|worried|tense|afraid|scared/, ['wince', 'plead', 'flat', 'lift']],
+  [/angry|furious|sharp|cold|hard|firm|urgent|intense|insist/, ['knit', 'skeptic', 'knit', 'flat']],
+  [/sad|hurt|voice catching|defeated|resigned|haunt|hushed|quiet|exhaust|tired|weary/, ['plead', 'flat', 'wince', 'open']],
+  [/warm|teas|laugh|amused|delight|playful|wry|dry|grin/, ['lift', 'skeptic', 'open', 'flat']],
+];
+const KEYS_DEFAULT = ['lift', 'flat', 'skeptic', 'knit', 'open'];
 
 // ------------------------------------------------------------------ the words
 type WordClass = 'self' | 'you' | 'neg' | 'num' | 'big' | 'small' | 'doubt' | 'deic' | 'plain';
@@ -232,6 +287,16 @@ interface ActorActing {
   drops: { t0: number; t1: number; amp: number }[];
   /** the posture keys: from t0, held to the next; each line's run ends at `end` */
   poses: { t0: number; end: number; lean: number; pitch: number; roll: number; yaw: number; shrug: number }[];
+  /** UPPER: the brow keys (speaking, and the listener's attitude), from t0 held to the next, to rest after `end` */
+  browKeys: { t0: number; end: number; k: BrowKey }[];
+  /** UPPER: stressed-word flashes (amp signed by the side that goes higher: + left), and their head accents */
+  upFlashes: Pulse[];
+  upNods: Pulse[];
+  /** UPPER: thought cuts (the eyes away and back) */
+  cuts: { t0: number; t1: number; x: number; y: number }[];
+  /** UPPER: the listener's small moves, and the held tilts */
+  bits: { t: number; kind: 'flick' | 'press' | 'squint'; sg: number }[];
+  tilts2: { t: number; roll: number }[];
 }
 
 const hash = (n: number) => {
@@ -345,7 +410,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], upNods: [], cuts: [], bits: [], tilts2: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   // ---------------------------------------------------------------- strokes, line by line
   const strokes: Stroke[] = [];
@@ -369,6 +434,28 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       });
       const cut = /[—-]\s*["”]?\s*$/.test(l.text);
       const sgn = hash(seed + l.t0 * 1.7) > 0.5 ? 1 : -1;
+      // (UPPER: a brow key per phrase, never the one before, the higher side alternating)
+      {
+        const tagsL = l.tags.join(' ');
+        const sp0 = affectSpans(l);
+        const an = Math.max(...sp0.map((x) => x.a.anger)), hu = Math.max(...sp0.map((x) => Math.max(x.a.hurt, x.a.fear)));
+        const set = KEY_SETS.find(([re]) => re.test(tagsL))?.[1] ?? (an >= 0.5 ? KEY_SETS[1][1] : hu >= 0.4 ? KEY_SETS[2][1] : KEYS_DEFAULT);
+        const sc = UPPER.mood[lineMood(l)] ?? 1;
+        const qn = /\?\s*["”]?\s*$/.test(l.text);
+        let prevName = '';
+        starts.forEach((s0, k) => {
+          let i0 = Math.floor(hash(seed + s0 * 3.7) * set.length);
+          let name = set[i0];
+          if (qn && k === starts.length - 1 && starts.length > 1) name = prevName === 'lift' ? 'skeptic' : 'lift';
+          for (let n = 0; name === prevName && n < set.length; n++) name = set[(i0 = (i0 + 1) % set.length)];
+          prevName = name;
+          const K = KEYS[name];
+          const flip = (k % 2 === 1) !== (sgn < 0);
+          const kk: BrowKey = flip ? flipKey(K) : { ...K };
+          for (const f of Object.keys(kk) as (keyof BrowKey)[]) kk[f] *= sc * GAIN_OF[f];
+          out.browKeys.push({ t0: s0 - UPPER.lead, end: l.t1, k: kk });
+        });
+      }
       starts.forEach((s0, k) => {
         const hk = hash(seed + s0 * 5.3);
         const alt = k % 2 === 0 ? sgn : -sgn;
@@ -446,6 +533,31 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       if (kind === 'you' || kind === 'big' || kind === 'shrug' || kind === 'offer' || kind === 'count') out.browPulses.push({ t: tS, dur: 0.55, amp: 0.25 * amp });
       if (p.w.cls === 'neg' && p.w.stress > 1.1 && (h > 0.35 || mood === 'intense')) out.shakes.push({ t: p.w.t0 - 0.06, dur: SHAKE.dur, amp: SHAKE.amp * amp });
     }
+    // (UPPER: a brow flash and a head accent on each stressed word; a thought cut of the eyes at a break in a longer line)
+    {
+      let lastF = -9;
+      let side = hash(seed + l.t0 * 2.2) > 0.5 ? 1 : -1;
+      for (const w of ws) {
+        if (FUNC.has(w.bare) || w.stress < UPPER.flashMin || w.t0 - lastF < UPPER.flashGap) continue;
+        const k = Math.min(1.4, 0.6 + 0.3 * w.stress);
+        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: side * UPPER.flash * k * amp });
+        if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) out.upNods.push({ t: w.t0 - 0.04, dur: 0.36, amp: UPPER.nod * k * amp });
+        side = -side;
+        lastF = w.t0;
+      }
+      if (len >= UPPER.cut.minLine) {
+        let cs = hash(seed + l.t0 * 4.4) > 0.5 ? 1 : -1;
+        ws.slice(0, -1).forEach((w, i) => {
+          if (!/[.,;:!?—…-]/.test(w.punct) || w.gap < UPPER.cut.gap) return;
+          const h = hash(seed + w.t1 * 7.7);
+          if (h > UPPER.cut.rate) return;
+          const d = UPPER.cut.dur[0] + (UPPER.cut.dur[1] - UPPER.cut.dur[0]) * hash(seed + w.t1 * 1.3);
+          const t0 = w.t1 - 0.04;
+          out.cuts.push({ t0, t1: Math.min(t0 + d, ws[i + 1].t1), x: cs * UPPER.cut.x, y: h < UPPER.cut.rate / 3 ? UPPER.cut.y * 0.7 : -UPPER.cut.y });
+          cs = -cs;
+        });
+      }
+    }
     // a question's end: the head tilts and lifts, the brows rise, held into the gap for the answer
     if (question) {
       const last = ws[ws.length - 1];
@@ -493,6 +605,34 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     // a brow flash on the other's question or exclamation
     if (/[?!]\s*["”]?\s*$/.test(l.text)) out.flashes.push({ t: l.t1 + BROW_FLASH.delay, dur: BROW_FLASH.dur, amp: BROW_FLASH.raise });
+    // (UPPER: the listener's attitude to the line, and something small every half second or so; not while speaking)
+    if (!mine.some((m) => m.t0 < l.t1 && m.t1 > l.t0)) {
+      const sp0 = affectSpans(l);
+      const an = Math.max(...sp0.map((x) => Math.max(x.a.anger, x.a.hurt, x.a.fear)));
+      const qn = /\?\s*["”]?\s*$/.test(l.text);
+      const h = hash(seed + l.t0 * 6.1);
+      const name = an >= 0.4 ? 'plead' : qn ? 'lift' : h < 0.4 ? 'skeptic' : h < 0.7 ? 'lift' : 'knit';
+      const K = KEYS[name];
+      const flip = hash(seed + l.t0 * 8.3) > 0.5;
+      const kk: BrowKey = flip ? flipKey(K) : { ...K };
+      for (const f of Object.keys(kk) as (keyof BrowKey)[]) kk[f] *= UPPER.listen.attitude * GAIN_OF[f];
+      out.browKeys.push({ t0: l.t0 + UPPER.listen.from, end: l.t1 + UPPER.listen.after, k: kk });
+      const kinds = ['flick', 'press', 'squint', 'tilt'] as const;
+      let prev = -1;
+      let roll = (hash(seed + l.t0) > 0.5 ? 1 : -1) * UPPER.listen.tilt;
+      for (let tb = l.t0 + UPPER.listen.from + 0.2, n = 0; tb < l.t1 + UPPER.listen.after && n < 400; n++) {
+        let ki = Math.floor(hash(seed + tb * 9.1) * kinds.length);
+        if (ki === prev) ki = (ki + 1) % kinds.length;
+        prev = ki;
+        const kind = kinds[ki];
+        if (kind === 'tilt') {
+          roll = -roll;
+          out.tilts2.push({ t: tb, roll: roll * (0.6 + 0.4 * hash(seed + tb)) });
+        } else out.bits.push({ t: tb, kind, sg: hash(seed + tb * 2.3) > 0.5 ? 1 : -1 });
+        tb += UPPER.listen.every[0] + (UPPER.listen.every[1] - UPPER.listen.every[0]) * hash(seed + tb * 4.9);
+      }
+      out.tilts2.push({ t: l.t1 + UPPER.listen.after, roll: 0 });
+    }
     // a smile that builds while the other is amused or happy
     if (otherMood === 'amused' || otherMood === 'happy') out.smiles.push({ t0: l.t0 + 0.3, t1: l.t1 + 0.8, amp: SMILE_BUILD });
   }
@@ -522,6 +662,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   }
   for (const l of others) if (hash(seed + l.t1 * 6.7) < BLINK.listenEnd) want.push({ t: l.t1 + 0.1, pri: 1 });
   for (const d of out.drops) want.push({ t: d.t0 + 0.04, pri: 4 });
+  for (const c of out.cuts) want.push({ t: c.t0 + 0.02, pri: 2 });
   for (const r of scene.director.reactions) if (r.listener === id) want.push({ t: r.t0 + REACTION.blink, pri: 3 });
   for (const t of out.breaths) if (hash(seed + t * 1.9) < 0.3) want.push({ t: t - BREATH.lead, pri: 1 });
   for (const s of strokes) if (s.amp > 0.8 && hash(seed + s.tS * 8.3) < 0.25) want.push({ t: s.tS - 0.05, pri: 1 });
@@ -554,6 +695,9 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     return c === undefined ? b : c - CUT_BLINK.before;
   });
   out.blinks = moved.sort((a, b) => a - b).filter((b, k, arr) => k === 0 || b - arr[k - 1] >= BLINK.minGap * 0.5);
+  out.browKeys.sort((a, b) => a.t0 - b.t0);
+  out.tilts2.sort((a, b) => a.t - b.t);
+  out.bits.sort((a, b) => a.t - b.t);
   // ---------------------------------------------------------------- eye darts
   {
     let td = hash(seed + 0.5) * 0.6;
@@ -589,6 +733,19 @@ export interface HeadAccent {
   yaw: number;
   pitch: number;
   roll: number;
+}
+/** UPPER at t: the brows per side, the lids (+ lower) and squint, a lip press, the eyes' offset (rad: x across to the
+ *  looker's left, y up) and the head's accent with it */
+export interface UpperFace {
+  L: { raise: number; worry: number; angry: number };
+  R: { raise: number; worry: number; angry: number };
+  lids: number;
+  squint: number;
+  press: number;
+  /** the mouth between words (perform.ts plays it under the speech): the corners down, a corner tucked, to one side, the chin */
+  mouth: { dL: number; dR: number; mL: number; mR: number; side: number; chin: number };
+  eye: { x: number; y: number };
+  head: HeadAccent;
 }
 export interface FaceAccent {
   /** added brow raise (both), the listener's smile, the lips parted for a breath, the eyes down (rad) and the head with them */
@@ -704,6 +861,88 @@ export class Acting {
     for (const k of a.thinks) if (t > k.t0 - 0.3 && t < k.t1 + 0.3) eyesDown = Math.max(eyesDown, THINK.eyes * ss(k.t0 - 0.12, k.t0 + 0.06, t) * (1 - ss(k.t1 - 0.06, k.t1 + 0.1, t)));
     for (const d of a.drops) if (t > d.t0 && t < d.t1 + 0.5) eyesDown = Math.max(eyesDown, DROP.eyes * d.amp * ss(d.t0, d.t0 + 0.12, t) * (1 - ss(d.t1, d.t1 + 0.5, t)));
     return { brow, smile, open, eyesDown };
+  }
+
+  /** UPPER: the upper face's life at t (the brow keys, the flashes, the thought cuts, the listener's small moves) */
+  upper(id: string, t: number): UpperFace {
+    const a = actorOf(this.scene, id);
+    const o: UpperFace = { L: { raise: 0, worry: 0, angry: 0 }, R: { raise: 0, worry: 0, angry: 0 }, lids: 0, squint: 0, press: 0, mouth: { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 }, eye: { x: 0, y: 0 }, head: { yaw: 0, pitch: 0, roll: 0 } };
+    // the brow key under way, eased in from the one before (as far as that had faded by then), to rest after its end
+    const ks = a.browKeys;
+    let i = -1;
+    {
+      let lo = 0, hi = ks.length;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (ks[m].t0 <= t) lo = m + 1;
+        else hi = m;
+      }
+      i = lo - 1;
+    }
+    if (i >= 0) {
+      // (each key eased from where the one before actually was at its start, itself mid-ease or fading: from that one's
+      // target, keys closer than the ease stepped)
+      const at = (j: number, x: number, f: keyof BrowKey, depth: number): number => {
+        if (j < 0 || depth > 4) return 0;
+        const K = ks[j];
+        const u = ss(K.t0, K.t0 + UPPER.ease, x);
+        const from = u < 1 ? at(j - 1, K.t0, f, depth + 1) : 0;
+        return from * (1 - u) + K.k[f] * u * (1 - ss(K.end, K.end + UPPER.out, x));
+      };
+      const v = (f: keyof BrowKey) => at(i, t, f, 0);
+      o.L.raise = v('rL'); o.R.raise = v('rR'); o.L.worry = v('wL'); o.R.worry = v('wR'); o.L.angry = v('aL'); o.R.angry = v('aR');
+      o.lids = v('lids'); o.squint = v('squint');
+      o.mouth = { dL: v('dL'), dR: v('dR'), mL: v('mL'), mR: v('mR'), side: v('side'), chin: v('chin') };
+    }
+    for (const f of a.upFlashes) {
+      const x = t - f.t;
+      if (x < 0 || x > f.dur) continue;
+      const b = bump(x, f.dur), A = Math.abs(f.amp);
+      o.L.raise += A * b * (f.amp > 0 ? 1 : 0.55);
+      o.R.raise += A * b * (f.amp > 0 ? 0.55 : 1);
+      o.lids -= 0.12 * A * b;
+    }
+    for (const n of a.upNods) {
+      const x = t - n.t;
+      if (x < -0.13 || x > n.dur) continue;
+      o.head.pitch += n.amp * bump(x, n.dur) - 0.3 * n.amp * bump(x + 0.12, 0.12);
+    }
+    for (const c of a.cuts) {
+      if (t < c.t0 - 0.05 || t > c.t1 + 0.25) continue;
+      const k = ss(c.t0, c.t0 + 0.05, t) * (1 - ss(c.t1, c.t1 + 0.08, t));
+      o.eye.x += c.x * k;
+      o.eye.y += c.y * k;
+      o.head.yaw += c.x * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + 0.2, t));
+      o.head.pitch -= c.y * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + 0.2, t));
+    }
+    const L = UPPER.listen;
+    for (const b of a.bits) {
+      const x = t - b.t;
+      if (x < 0 || x > L.dur) continue;
+      const k = bump(x, L.dur);
+      if (b.kind === 'flick') (b.sg > 0 ? o.L : o.R).raise += L.flick * k;
+      else if (b.kind === 'press') o.press += L.press * k;
+      else o.squint += L.squint * k;
+    }
+    {
+      const ts = a.tilts2;
+      let lo = 0, hi = ts.length;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (ts[m].t <= t) lo = m + 1;
+        else hi = m;
+      }
+      const j = lo - 1;
+      // (from where the tilt before actually was: held tilts closer than the ease stepped the head)
+      const at = (k: number, x: number, depth: number): number => {
+        if (k < 0 || depth > 4) return 0;
+        const u = ss(ts[k].t, ts[k].t + 0.3, x);
+        const from = u < 1 ? at(k - 1, ts[k].t, depth + 1) : 0;
+        return from + (ts[k].roll - from) * u;
+      };
+      if (j >= 0) o.head.roll += at(j, t, 0);
+    }
+    return o;
   }
 
   /** 0..1 lids closed: a natural blink (down fast, a beat, up slower) at each of the schedule's times */

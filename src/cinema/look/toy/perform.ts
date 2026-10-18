@@ -167,9 +167,10 @@ const SIT_GLANCE = { lead: 0.12, hold: 0.42, side: 0.3, fwd: 0.18, up: 0.02 };
  * widths out, `up` the pelvis heights up), palm down, and goes to the table as the chair comes in (with the chair out the
  * table's rests were 10-15 cm past the hand's reach, and both forearms hovered in the air: 01's June at 38.3-38.8 s). A
  * rest is a table one by its height; it goes between the two as the chair's out share runs over `on` (by how far the rest
- * hung out in front of the top instead, the hand flew to the table in 0.1 s as the chair came in)
+ * hung out in front of the top instead, the hand flew to the table in 0.1 s as the chair came in), on an arc `arc` m up
+ * and `back` m back from the table at its middle
  */
-const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25 } as FingerPose };
+const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, arc: 0.07, back: 0.04, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25 } as FingerPose };
 const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
 /** the sit's own clock (0 standing .. 1 seated) from the Blocking's eased posture progress */
 function sitLin(st: { posture: string; postureU: number }) {
@@ -930,6 +931,7 @@ const EX_N = 14;
 /**
  * the tags' affect (acting.ts affect: 0..1 each) on the face and the posture, on top of the Director's emotion. Each takes
  * away `baseCut` of the character's resting smile at 1 (Felix's smile through "Don't. Don't use Ada.", 16 at 30 s): anger
+ * (`angry` 0.7: browDown lowers the upper lid since pixar-face's channels, and UPPER's knit key adds on top)
  * slams the brows down (`angry`, the left a little more: `asym`), narrows the lids (`squint`, `lids`), pulls the corners
  * down (`smile`), wrinkles the nose and presses the lips between words (the face rig's channels), drops the chin
  * (`pitch`, rad) and leans in (`lean`, in lean-in units: perform's applyLean); hurt lifts the brows' middles (`worry`),
@@ -937,7 +939,7 @@ const EX_N = 14;
  */
 const AFFECT_FACE = {
   baseCut: 1,
-  anger: { smile: -0.6, angry: 1.15, asym: 0.12, raise: -0.25, squint: 0.55, lids: 0.15, pitch: 0.05, lean: 0.55, wrinkle: 0.35, press: 0.45 },
+  anger: { smile: -0.6, angry: 0.7, asym: 0.12, raise: -0.25, squint: 0.55, lids: 0.15, pitch: 0.05, lean: 0.55, wrinkle: 0.35, press: 0.45 },
   hurt: { smile: -0.3, worry: 0.6, lids: 0.12, pitch: 0.03 },
   fear: { smile: -0.15, worry: 0.45, raise: 0.25, lids: -0.12 },
   hush: { lids: 0.06 },
@@ -2597,7 +2599,13 @@ export class Performer {
       for (const sd of ['L', 'R'] as const) {
         const w = R.arms[sd].wrist;
         const k = ss(TABLE.top - 0.05, TABLE.top - 0.01, w.y) * ss(SIT_THIGH.on[0], SIT_THIGH.on[1], out);
-        if (k > 0) R.arms[sd] = lapMix(plan.c, { L: R.arms[sd], R: R.arms[sd] }, { L: thigh[sd], R: thigh[sd] }, k).L;
+        if (k > 0) {
+          R.arms[sd] = lapMix(plan.c, { L: R.arms[sd], R: R.arms[sd] }, { L: thigh[sd], R: thigh[sd] }, k).L;
+          // (on an arc up over the table's edge and drawn back from it: June's thigh is just under the top, so the straight
+          // way ran the fingers into the edge and its push threw them 6 cm in 18 ms, 14 at 17.85 s)
+          const a = Math.sin(Math.PI * k) * (plan.c.S / 1.45);
+          R.arms[sd].wrist.addScaledVector(UP, SIT_THIGH.arc * a).addScaledVector(fwdOf(body.yaw), -SIT_THIGH.back * a);
+        }
       }
     }
     body.arms = R.arms;
@@ -4765,8 +4773,20 @@ export class Performer {
       return p;
     };
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
-    // (DART: on someone, the eyes dart between their eyes and now and then to the mouth; the head doesn't follow them)
+    // (acting.ts UPPER: the upper face's life, the brow keys, flashes, thought cuts and the listener's small moves)
+    const up = actingOf(this.scene).upper(plan.id, t);
+    // (DART: on someone, the eyes dart between their eyes and now and then to the mouth; the head doesn't follow them;
+    // UPPER's thought cuts move the eyes away and back the same way, the head a little with them below)
     {
+      if (up.eye.x !== 0 || up.eye.y !== 0) {
+        const eye = approxHead(c, body);
+        const dv = look.clone().sub(eye);
+        const dist = dv.length();
+        if (dist > 0.1) {
+          const lft = UP.clone().cross(dv).normalize();
+          look.addScaledVector(lft, Math.tan(up.eye.x) * dist).addScaledVector(UP, Math.tan(up.eye.y) * dist);
+        }
+      }
       const kD = this.dartK(plan, t);
       if (kD > 0) {
         const d = actingOf(this.scene).dart(plan.id, t);
@@ -4846,17 +4866,25 @@ export class Performer {
     // (the hand near the face over the whole rub, its way up and down too: the mouth kept nearly shut, RUB.mouth)
     const rubNear = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0, 0.2, st.gesture.u) * (1 - ss(0.8, 1, st.gesture.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
-    const head = { yaw: idle.yaw + add.yaw + ha.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll };
+    const head = { yaw: idle.yaw + add.yaw + ha.yaw + up.head.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch + up.head.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll + up.head.roll };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
     const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG);
-    const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush;
-    const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger;
+    const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughU);
+    const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughU);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
     const shut = 1 - clamp((mouth.open + (ls?.jaw ?? 0)) * 3, 0, 1);
     const ch: ChannelPose = {};
     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut });
+    if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughU);
+    // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
+    // half under the speech)
+    {
+      const k = (0.5 + 0.5 * shut) * (1 - laughU), m = up.mouth;
+      const addC = (n: Channel, v: number) => { if (v !== 0) ch[n] = (ch[n] ?? 0) + v * k; };
+      addC('lipCornerDepressL', m.dL); addC('lipCornerDepressR', m.dR); addC('dimpleL', m.mL); addC('dimpleR', m.mR); addC('mouthSide', m.side); addC('chinRaise', m.chin * shut);
+    }
     // (the speech, handed over to the laugh's open mouth while a laugh plays)
     // (and the mouth kept nearly closed while a hand rubs the face, RUB.mouth: the fingertips went into the open mouth, 16 at 46.25)
     if (ls) for (const k in ls.ch) ch[k as Channel] = (ch[k as Channel] ?? 0) + (ls.ch[k as Channel] ?? 0) * (1 - laughU) * (1 - RUB.mouth * rubNear);
@@ -4883,8 +4911,8 @@ export class Performer {
       lids,
       squint,
       brows: {
-        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 + AF.anger.asym) },
-        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) },
+        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 + AF.anger.asym) + up.L.angry },
+        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) + up.R.angry },
       },
       mouth,
       ch,
