@@ -709,7 +709,29 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #endif`,
       );
   };
-  m.customProgramCacheKey = () => key + (o.knitAttr ? '-ka' : '');
+  // (?toydbg=N, look-dev: the face's skin drawn as data: 1 front (green) or back (red) faces; 2 the shading normal in the
+  // world, down (magenta under -0.25) or up (green); 7 the same from the true surface (screen derivatives); 3 toyShade (r)
+  // and the occlusion (g); 4 the rest normal, down (r) and forward (g) or back (b))
+  const toyDbg = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('toydbg') ?? 0) : 0;
+  if (toyDbg && o.face && !o.mouthIn) {
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      prev(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  {
+    int md = ${toyDbg};
+    vec3 wn = inverseTransformDirection(normal, viewMatrix);
+    if (md == 7) { vec3 gn = normalize(cross(dFdx(-vViewPosition), dFdy(-vViewPosition))); if (dot(gn, vViewPosition) < 0.0) gn = -gn; wn = inverseTransformDirection(gn, viewMatrix); }
+    if (md == 1) gl_FragColor = vec4(gl_FrontFacing ? vec3(0.1, 0.8, 0.1) : vec3(0.9, 0.1, 0.1), 1.0);
+    if (md == 2 || md == 7) gl_FragColor = vec4(max(-wn.y, 0.0), max(wn.y, 0.0), wn.y < -0.25 ? 1.0 : 0.0, 1.0);
+#ifdef TOY_SKIN
+    if (md == 3) gl_FragColor = vec4(vToyShade, vAO, 0.0, 1.0);
+#endif
+    if (md == 4) gl_FragColor = vec4(max(-normalize(vRestN).y, 0.0), max(normalize(vRestN).z, 0.0), max(-normalize(vRestN).z, 0.0), 1.0);
+  }`);
+    };
+  }
+  m.customProgramCacheKey = () => key + (o.knitAttr ? '-ka' : '') + (toyDbg && o.face && !o.mouthIn ? `-dbg${toyDbg}` : '');
   m.userData.id = matId++;
   return m;
 }

@@ -145,10 +145,19 @@ export function earFrame(id: CharId, s: number) {
  *   jawCorner the jaw's angles (each side, the left given): centre, radii, blend: a squarer lower face (Felix's)
  */
 /**
- * the jaw's carve stops this far (× the neck's radius) from the neck's axis: carved round the neck too, the head's neck stub
- * and the neck piece lay a millimetre apart under the chin and striped each other
+ * the jaw's carve stops `inset` inside the neck piece (head units; neckField, NECK_JOIN): under the jaw the throat is the
+ * neck itself, rising into the jaw's underside at a crease. (With `cyl` > 0 the carve stopped instead at a cylinder of that
+ * many neck radii round the neck's axis, as before 2026-10-18: at 1.35 the head's uncarved collar stood 2 cm proud of the
+ * neck all round under the jaw, a second band between the jaw and the neck whose wall turned up into the room's light,
+ * critic r8's "chin strap" and its lavender sliver at 16 24.0)
  */
-const APPEAL_NECK_CLEAR = 1.35;
+const APPEAL_NECK_CLEAR = { inset: 0.008, k: 0.004, cyl: 0 };
+/**
+ * the jaw's carve ends behind (APPEAL.jawCut.back's z − `z`) in a wall under the ear, rounded into the jaw's underside by `k`
+ * and leaning back `slant` (z per y) as it goes down, no further back than `zMin` (head units): upright, the wall stood under
+ * the ear as a flat tab, lit pale in 19 at 60.6
+ */
+export const JAW_BACK = { z: 0.01, k: 0.025, slant: 0, zMin: -0.06 };
 export const APPEAL: Record<CharId, {
   neckK: number;
   jawCut: { front: [number, number]; back: [number, number]; k: number } | null;
@@ -237,11 +246,22 @@ function headUnder(id: CharId) {
     // the plane's normal (up and forward of the line from back to front, in y-z)
     const ny = dz / l, nz = -dy / l;
     const n0 = ny * J.front[0] + nz * J.front[1];
+    // (APPEAL_NECK_CLEAR: what lies inside the neck piece stays, hidden in it)
+    const C = APPEAL_NECK_CLEAR;
+    const neckF = C.cyl > 0 ? null : neckField(id).eval;
+    const JB = bindJoints(id), hsc = DIMS[id].headScale;
+    const keep = neckF
+      ? (x: number, y: number, z: number) => -(neckF(x * hsc + JB.head[0], y * hsc + JB.head[1], z * hsc + JB.head[2]) / hsc + C.inset)
+      : (x: number, y: number, z: number) => nr * C.cyl - Math.hypot(x, z + 0.015);
     T.sub(
       sdf(
-        (x, y, z) => smax(smax(ny * y + nz * z - n0, J.back[1] - 0.01 - z, 0.01), nr * APPEAL_NECK_CLEAR - Math.hypot(x, z + 0.015), 0.008),
+        (x, y, z) => {
+          // (JAW_BACK: the carve's back wall, leaning back as it goes down)
+          const zb = Math.max(JAW_BACK.zMin, J.back[1] - JAW_BACK.z - JAW_BACK.slant * Math.max(0, J.back[0] - y));
+          return smax(smax(ny * y + nz * z - n0, zb - z, JAW_BACK.k), keep(x, y, z), neckF ? C.k : 0.008);
+        },
         [
-          [-0.2, -0.1, J.back[1] - 0.03],
+          [-0.2, -0.1, Math.min(J.back[1] - 0.03, JAW_BACK.zMin - 0.02)],
           [0.2, Math.max(J.front[0], J.back[0]) + 0.02, 0.2],
         ],
       ),
