@@ -21,18 +21,28 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - The mug held high, the thumb up by the rim (`CUP_GRIP.cupM` x, rise; `FingerPose.wrap.rise`).
   - QA (contact + skin/cloth kinds, landscape, against a clean HEAD worktree): 01/14/16 identical counts. Stills: `<M>/pixar-body/r3/w4k2/both.png` (the forearm bare and in its cuff), `r3/wp5/both.png` (both cuffs, portrait), `r3/t5/b.png` (the mug), `r3/wrist_land.png` (before/after).
 
-## NEXT WINDOW, FIRST (the director's list at the 23:00 UTC wrap-up)
+## Window 3 (2026-10-18 02:00-04:10 UTC, the last window of the run)
 
-1. **The follow-through goes live.** Committed INERT in this wrap-up's commit: follow.ts (LOCKS: June's knot and loops, Felix's quiff, on the head; CLOTH: June's cardigan hemL, hemR, hemB, bones after the body's, hung from the hips; each panel takes a share of the hips' weight, so at rest it is the hips exactly), character.ts (`follow`, `followSample` with the head and hips, `poseLocks`, `poseCloth`), sculpt.ts (the hair skinned to its locks, `clothWeights` on June's outer and top). Verified inert: with no look patch (or `&toyfollow=0`) 01 at 1.8/38.6/93.27 renders within 64-71 dB PSNR of HEAD.
-   - It moves only once **pixar-keeper applies `<M>/pixar-body/inflight2/look-follow.patch`** (look.ts, theirs: the rig sampled on a 1/30 s grid per shot and aspect, `c.follow` set for the frame's own pose only, `&toyfollow=0` off). Send it to keeper first thing, with this note's paragraph.
-   - Then look at it: 12 fps strips of June's walk and stop (01 0.6-3.6 s, wide; crop round June, about x 500-900 of a 1920 frame at 1.3-2.6 s), the sit (36.1-38.6) and Felix's head lift (01 94.0-94.5), on and off. Tune `LOCKS` and `CLOTH` (hz, zeta, gain, max): subtle and physical. QA 01/14/16 (cloth-through, skin-through, hair through the body).
-   - Then Felix's overshirt fronts and hem the same way (CLOTH.felix), and the plant and the box in June's arms (keeper's/acting's props: ask).
-2. **A true pinch** (critic r5 "the letter is never pinched"): the thumb and index pads on opposite faces of the page (index above, thumb below in hand Y), the page's corner between them; solve it like the cup's thumb (`thumbRot`/`thumbJoints`, close until contact) and set `GRIPS.pinch` to the meeting. The paper bending at the grip is keeper's prop.
-3. **The finger cascade and a wrist break in the rests** (critic r5): `HANDS.relaxed/rest/carry/phone/rub` with the index least curled and the pinky most, the pinky lifting; a 15-30 deg wrist break: add `FingerPose.wrist` (the palm bone turned about the pivot: seamless now that the wrist is a ball; handCapsules follow), 0 in the grips.
-4. Fingertips in the glass rim (01-june-sits still: a hand at rest beside the glass; 14-june-kettle: one hooked over it): find whose pose (likely acting's rests beside a prop).
-5. The dark scribble on Felix's mustard tee at 01 94.10 (my top piece: AO or the under-layer).
-6. A faint jag on the top lip of Felix's right cuff (16 at 46.42).
-7. Felix's jaw/throat stripes are pixar-face's (sculpt-face neckField).
+- **6aaa1f2b, the follow-through tuned** (keeper's hook ab4ee640 made it live). The old springs pinned at `max` on the walk's 3-5 m/s² and flipped side to side in a frame (loops 23°, knot 12.6°, hem 7.4° all walk); the sag was figured at the soft spring (loops 17° from a head tilt at rest). Now 2-2.6 Hz (the lag peaks 2-3 frames behind at 12 fps, one overshoot), `gain` for size, the hang at `FOLLOW.hangHz` 4. Peaks: knot 8-11°, loops 15-18°, hem 7-9° on the walk; Felix's quiff 10-14° on the 92.1 lean and 94.1 lift. Tools: `&toyfollowlog`, `tools/toycast/follow.mts`, `followangles.py`, `followsim.py` (offline ODE of any spring over the logged motion). Strips (on over off): `<M>/pixar-body/w3/s13/{sit,lift,lean}/both.png`, `<M>/pixar-body/w5/s12/{walk,sit}/both.png` (the pack's free cameras).
+- **13562a80**, pixar-face's neck lines in character.ts (the neck skinned between the neck and head bones when its piece has weights, no shadow map on it).
+- **7110883f, Felix's cuffs**: `FELIX_CUFF.end` 0.4 down the forearm (at 0.32 the upper sleeve's inner wall cut the cuff's top lip as the elbow bent: "the forearm out through a torn hole in the sleeve", 01 92.8-93.9); the opening is the bare forearm's own profile grown by `gap` (a round one was cut by the forearm's belly: the stepped band / dark void inside); `ELBOW.blend`. QA vs keeper's f1e486f6: 16 skin-through 3->1, cloth-through 5->3; 14 skin-through 1->0 landscape (portrait still 5.7 cm at 11.2-12.4, keeper). Before|after: `<M>/pixar-body/w3/cuff_ab_land.png`, `p01i.png`, `m16i.png`.
+- **a823d346, hands**: `FingerPose.wrist` [flex, deviate] (the whole hand about the wrist's ball; mixFingers blends it; 0 in grips); `HANDS.relaxed`/`rest` cascade index->pinky, the pinky fanned off, rest's wrist toward the pinky; the glass's pinky lower and apart (`HAND_WRAP` fan/lift/tipK): `<M>/pixar-body/w4/gl.png`. A break on `relaxed` pushed June's hands 1.1-1.4 cm into each other over the laptop (16 20.5, 22.0-22.1; QA self), so relaxed has none: acting sets `wrist` per pose (sent them values). The rub stays flat: curled or fanned, its fingertips sink into Felix's brow because perform.ts RUB lays the palm on the face (sent acting the placement change and the preset to switch to).
+- **Checked, not mine or gone at HEAD**: the 06 T-shirt neckline renders clean at 4K at HEAD (pixar-face's neck work); Felix's tee "ghost arcs" at 01 94.10 don't reproduce at HEAD (acting's posture change 59e880ca and the neck's shadow fix both landed since); June's "5" at 01 41.05 is the head's shadow on her cardigan's shoulder plus the cardigan's collar crease (changes with `&toyhide=hair`): look again on the next pack before calling it fixed.
+
+## Parked
+
+- `<M>/pixar-body/parked-knot-squash.patch` (applies to HEAD a823d346; follow.ts + character.ts): squash and stretch on June's knot from its lag along the lock (`LockSpec.squash`, `squashMax`; the loops ride it), so the bun bounces a beat behind each step and squashes on the sit's landing; from in front a walk's lag is along the lock or toward the lens, where a turn can't show it. Unverified: render the walk with the pack's camera (01 1.25-1.84, `&toycam=-2.05,1.6,-0.3,0.5,0.8,-0.45,50`, `<M>/pixar-body/strip12.sh`), QA, then commit.
+
+## NEXT, in order
+
+1. Tee ghost arcs (01 94.10) and June's "5" (01 41.05 shoulder): confirm on the next pack; if back, test `&toyhide=outer` (the tee's AO baked under the overshirt's collar edge, exposed as he bows: the top's `occ`) and the neck's shadow.
+2. The ragged T-shirt neckline (06-window-two, the 19 collar): clean at HEAD in 06; check 19 at 60.2. If ragged, a crew-neck rib round the tee's opening (topPiece neck cut) hides the neck's intersection.
+3. Felix's tee through his overshirt, 0.6-0.8 cm in seated shots (16 9.0-10.9, 13.0, 55.2; 14 13.1-14.0; 02, 10, 12, 19): the tee's weights vs the overshirt's (UNDER.lift) or a smaller tee.
+4. June's top through her cardigan at 19 18.9 (portrait, 6.4 cm).
+5. Felix's arm through his overshirt at 14 11.2-12.4 portrait (5.7 cm after 7110883f).
+6. The overshirt's follow-through (CLOTH.felix: the open fronts and hem; clothWeights on 'outer' and 'top' together) and the parked knot squash.
+7. A true pinch on the letter (thumb and index pads on opposite faces of the paper corner; `GRIPS.pinch` at the meeting).
+8. The rub hand's placement with acting (preset ready in their message), and `wrist` on acting's own rests.
 
 ## Open (older)
 
