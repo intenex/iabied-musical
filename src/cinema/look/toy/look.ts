@@ -119,10 +119,11 @@ const SKIN_DAY = { direct: SKIN_DAY_Q?.[0] ?? 0.7, key: SKIN_DAY_Q?.[1] ?? 0.9, 
  * the dawn (19 at 6:38): the sun's beam through the window lights the face it reaches (Felix at his seat, 0.42-0.50);
  * a face in its shade (June, the window behind her) read 0.28-0.33 beside him in alternating closes, two skin tones.
  * Out of the beam the warm key from the camera side takes `k` more (× the dawn), June's closes about a fifth under his,
- * the sun still his. `&toyskindawn=k` overrides (look-dev)
+ * the sun still his. 0.8 → 1.2 (2026-10-18): pixar-face's skin shading (76097ac1) took June's dawn closes 0.44 → 0.39
+ * (Felix 1.22× → 1.36× her); at 1.2 about 0.44 again. `&toyskindawn=k` overrides (look-dev)
  */
 const SKIN_DAWN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskindawn') : null;
-const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 0.8 };
+const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
