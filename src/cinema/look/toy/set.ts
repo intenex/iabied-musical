@@ -92,6 +92,14 @@ const KETTLE_GRAB = 0.85;
  */
 const PENDANT_SOFT_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypendsoft') : null;
 const PENDANT_SHADOW = { base: 6, close: PENDANT_SOFT_Q !== null ? Number(PENDANT_SOFT_Q) : 45 };
+/**
+ * the lamp's caustic beside Felix's glass (glassLight) stays on the flat of the tabletop: its far end at least `edge` (m)
+ * in from the top's edge (the bevel is 9 mm), its near end `gap` past the glass's foot; where the room is short it is
+ * squeezed shorter and fainter, and under `min` it is gone (the light falls past the edge). At the glass's rest spot by
+ * the front edge the spot hung in the air past the edge as a white smear (critic r9: 01 56.9 and 89.3, 16 22.5 wides).
+ * `len` is its natural half-length along the throw (its 3 cm radius × the 1.25 stretch)
+ */
+const CAUSTIC = { edge: 0.014, gap: 0.004, min: 0.02, len: 0.0375 };
 /** light levels at full (lamp on): tune the look of the room here */
 export const LIGHT = {
   pendant: 13,
@@ -933,10 +941,24 @@ export class KitchenSet {
     const r = Math.max(0.05, d.length());
     d.normalize();
     const off = GLASS.rBot + 0.012 + 0.03 * Math.min(1, r / 0.6);
-    c.position.set(g.position.x + d.x * off, g.position.y + 0.0009, g.position.z + d.z * off);
+    // (kept on the flat of the top: CAUSTIC. sMax: how far along d the flat runs from the glass's centre)
+    const [x0, z0, x1, z1] = TABLE.rect;
+    const e = CAUSTIC.edge;
+    const sx = d.x > 1e-6 ? (x1 - e - g.position.x) / d.x : d.x < -1e-6 ? (x0 + e - g.position.x) / d.x : Infinity;
+    const sz = d.z > 1e-6 ? (z1 - e - g.position.z) / d.z : d.z < -1e-6 ? (z0 + e - g.position.z) / d.z : Infinity;
+    const sMax = Math.min(sx, sz);
+    const b = Math.min(off + CAUSTIC.len, sMax);
+    const a = b < off + CAUSTIC.len ? Math.max(off - CAUSTIC.len, GLASS.rBot + CAUSTIC.gap) : off - CAUSTIC.len;
+    const fit = (b - a) / (2 * CAUSTIC.len);
+    if (b - a < CAUSTIC.min) {
+      c.visible = false;
+      return;
+    }
+    const mid = (a + b) / 2;
+    c.position.set(g.position.x + d.x * mid, g.position.y + 0.0009, g.position.z + d.z * mid);
     c.rotation.set(-Math.PI / 2, 0, -Math.atan2(d.z, d.x));
-    c.scale.set(1.25, 0.7, 1);
-    (c.material as THREE.MeshBasicMaterial).opacity = 0.55 * L0;
+    c.scale.set(1.25 * Math.min(1, fit), 0.7, 1);
+    (c.material as THREE.MeshBasicMaterial).opacity = 0.55 * L0 * Math.min(1, fit);
   }
 
   private kettle(st: StageState, t: number, scene?: SceneInfo) {
