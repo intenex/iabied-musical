@@ -389,7 +389,9 @@ const LOOK_BEHIND = 2.45;
  * further round than `max` rad from the front (the head at the neck's limit, the eyes the rest), over the shoulder the
  * camera's side for a thing nearer straight behind than `band[1]`, from `band[0]` blended across through the front. (Past
  * the rig's behind-fade the head swung out toward the lens and straight back to the front as the eye-line swept round to
- * Ada in the doorway behind June, her face to the camera for one frame, 19 at 59.23 s)
+ * Ada in the doorway behind June, her face to the camera for one frame, 19 at 59.23 s). The camera's side is the scene's master
+ * wide (PerformCtx.side), the same through every cut: by the shot's camera, a cut flipped the shoulder and the head with it in
+ * one frame (14 at 1.68-1.77, critic r8)
  */
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const };
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
@@ -545,6 +547,8 @@ export interface PropHold {
 export interface PerformCtx {
   /** camera position (for cheating eye-lines toward the lens) */
   cam: THREE.Vector3;
+  /** the scene's master wide camera (the same through every cut: for choices a cut must not flip, LOOK_BACK's shoulder) */
+  side?: THREE.Vector3;
   /** the world position of a prop or fixed target (the set's live answer), or null */
   target(name: string): THREE.Vector3 | null;
   /** a prop's grip frame in its own local space, and (for the box) the left hand's */
@@ -4865,10 +4869,12 @@ export class Performer {
           const v = p.clone().sub(eye);
           const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
           if (Math.abs(r) > LOOK_BACK.max) {
-            const cv = ctx.cam.clone().sub(eye);
+            const cv = (ctx.side ?? ctx.cam).clone().sub(eye);
             const camS = lerpAngle(0, Math.atan2(cv.x, cv.z) - body.yaw, 1) >= 0 ? 1 : -1;
             const own = Math.sign(r) || camS;
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
+            // (the master wide's side, not the shot's camera: that one changes at a cut, and the shoulder flipped with it and the
+            // head in one frame, the bun too: 14 at 1.68-1.77, June at the kettle round to Felix behind her, critic r8)
             const k = own === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
             const r2 = LOOK_BACK.max * (own * (1 - k) + camS * k);
             p = eye.clone().add(v.applyAxisAngle(UP, (r2 - r) * kBack));

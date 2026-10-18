@@ -899,6 +899,7 @@ class ToyLook implements Look {
     }
     const ctx: PerformCtx = {
       cam: cam0.pos,
+      side: cams.wide?.pos,
       cheat: single ? 0.12 : EYE_CHEAT,
       target: () => null,
       grip: (name, second) => {
