@@ -206,9 +206,10 @@ export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
 /**
  * a rounded mouth (lipPucker + funnel × its share) takes this much of the corners' pull and of their stretch; an open jaw
  * (from jawOpen 0.4) takes `open` of the one-sided corner channels (depress, dimple, mouthSide); rounded and open, the
- * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise)
+ * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise), and the corners down
+ * `corners` (lipCornerDepress: the lower lip follows them into a U, not a V under drawn-in corners)
  */
-export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2 };
+export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.4 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
@@ -441,6 +442,9 @@ export class ToyFace {
     if (ro > 0) {
       c.lowerLipDepressL += ROUND_OVER.lowLip * ro;
       c.lowerLipDepressR += ROUND_OVER.lowLip * ro;
+      // (the drawn-in corners down a little: the lower lip's sides follow them into a U, the upper lip's ends round over)
+      c.lipCornerDepressL += ROUND_OVER.corners * ro;
+      c.lipCornerDepressR += ROUND_OVER.corners * ro;
       c.upperLipRaiseL += ROUND_OVER.upLip * ro;
       c.upperLipRaiseR += ROUND_OVER.upLip * ro;
     }

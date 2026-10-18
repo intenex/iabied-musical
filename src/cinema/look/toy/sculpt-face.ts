@@ -529,7 +529,7 @@ export const LIPS = {
  * teeth, its body rolled out `roll`
  */
 export const PUCKER = { narrow: 0.5, fwd: 0.0095, cornerDown: 0.0016, reach: 0.03, wide: 2.0 };
-export const FUNNEL = { narrow: 0.4, fwd: 0.0062 };
+export const FUNNEL = { narrow: 0.4, fwd: 0.0062, oval: 1.12 };
 export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
@@ -798,7 +798,10 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const m = soft(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);
       const t = Math.max(0, 1 - (x / (1.2 * hw)) ** 2);
       const u = lipU(x, y, z, s, 0.012), d = lipD(x, y, z, s, 0.014), e = edge(x, y, z);
-      return [-x * FUNNEL.narrow * m, (0.0036 * u - 0.0046 * d) * k * t, (FUNNEL.fwd * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
+      // (the lips part on an ellipse across the mouth, FUNNEL.oval: on a parabola the lower lip came to a point at the
+      // middle, a pentagon of an O with angular corners, the director at 2255fefd)
+      const te = Math.sqrt(Math.max(0, 1 - (x / (FUNNEL.oval * hw)) ** 2));
+      return [-x * FUNNEL.narrow * m, (0.0036 * u - 0.0046 * d) * k * te, (FUNNEL.fwd * m * (0.4 + 0.6 * t) + 0.0016 * e * t) * k];
     },
     lipRollInU: (x, y, z, s) => {
       const u = lipU(x, y, z, s, 0.009) * Math.max(0, 1 - (x / (1.15 * hw)) ** 2);
