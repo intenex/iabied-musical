@@ -22,14 +22,22 @@ import { VISEME_CH, type Channel, type ChannelPose, type VisemeCh } from './face
 /** shapes lead their sound by this (s): the jaw, the lips, a closure */
 const LEAD = { jaw: 0.04, lips: 0.05, close: 0.06 };
 /** the jaw's height for each vowel (jawOpen at gain 1) */
-const JAW_OF: Record<string, number> = { a: 0.9, o: 0.74, e: 0.56, i: 0.4, u: 0.38, y: 0.4 };
+// (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
+const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, e: 0.66, i: 0.5, u: 0.45, y: 0.5 };
 /** the jaw: never under `floor` inside a word, at most `max`; it rises over at least `rise` s and falls over at least
  *  `fall` s; at a phrase's end (a pause past `pause` s) it settles over `settle` s */
 const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s */
 const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.07, settle: 0.16 };
+/**
+ * the rounded shapes (OO, O, W, R, SH/CH) spread into the sounds round them, as lips round ahead of the sound and hold it
+ * (coarticulation): their keys start ROUND.lead s earlier and end ROUND.lag s later, at least ROUND.min s long; F/V's
+ * bite holds at least LIPS.closeMin (critic r6: "sure", "we're", "future", "her", "Three" all one horizontal slot; no F/V);
+ * rounded, the jaw opens `jaw` less (lipPucker + half the funnel)
+ */
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /** a word's weight: stressed (in the line's *emph*, or long for its letters) and function words; the line's mood */
-const GAIN = { emph: 1.3, long: 1.15, func: 0.8, base: 1.0, quiet: 0.78, hushed: 0.62, intense: 1.12, max: 1.35 };
+const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.78, hushed: 0.62, intense: 1.12, max: 1.45 };
 /** words that are never stressed */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'it', "it's", 'for', 'with', 'as', 'by', 'so', 'do', 'if', 'that', 'this', 'we', 'he', 'she', 'they', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'will', 'would']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
@@ -81,8 +89,17 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
 }
 
 /** the lips' shape for a vowel group (and the shape it glides to, for a diphthong) */
-function vowelShape(g: string): { a: VisemeCh; b?: VisemeCh; jaw: number } {
+function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
   const j = (c: string) => JAW_OF[c] ?? 0.4;
+  // (a single vowel before one consonant and a final e is long: "fine", "made", "home", "use"; and an open u, or a u
+  // before r, rounds: "future", "sure", "music")
+  const magicE = g.length === 1 && /^[^aeiouy]e$/.test(after);
+  if (magicE && g === 'i') return { a: 'A', b: 'I', jaw: 0.8 };
+  if (magicE && g === 'a') return { a: 'E', b: 'I', jaw: 0.7 };
+  if (magicE && g === 'o') return { a: 'O', b: 'U', jaw: 0.74 };
+  if (g === 'u' && (magicE || /^r/.test(after) || /^[^aeiouy][aeiouy]/.test(after))) return { a: 'U', jaw: 0.32 };
+  // (an r-coloured vowel, "her", "bird", "word": the lips round through it)
+  if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r([^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
   if (/^(ai|ay|ei|ey)/.test(g)) return { a: 'E', b: 'I', jaw: 0.72 };
   if (/^(ou|ow)/.test(g)) return { a: 'O', b: 'U', jaw: 0.74 };
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
@@ -91,7 +108,7 @@ function vowelShape(g: string): { a: VisemeCh; b?: VisemeCh; jaw: number } {
   const c = g[0];
   if (c === 'a') return { a: 'A', jaw: j('a') };
   if (c === 'o') return { a: 'O', jaw: j('o') };
-  if (c === 'u') return { a: 'O', jaw: 0.5 };
+  if (c === 'u') return { a: 'A', jaw: 0.6 };
   if (c === 'i' || c === 'y') return { a: 'I', jaw: j('i') };
   return { a: 'E', jaw: j('e') };
 }
@@ -162,6 +179,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       let onset = ls[0].t0;
       while (i < ls.length) {
         // consonants up to the vowel group: lip shapes
+        // (a y before a vowel at the word's start is a glide, not a vowel: "years", "you")
+        if (i === 0 && ls[0].c === 'y' && ls.length > 1 && VOWELS.includes(ls[1].c)) {
+          tr.lips.push({ t0: ls[0].t0 - LEAD.lips, t1: ls[0].t1 - LEAD.lips, shape: 'I', w: 0.6 });
+          i = 1;
+          onset = ls[1].t0;
+        }
         while (i < ls.length && !VOWELS.includes(ls[i].c)) {
           if (ls[i].c === "'") {
             i++;
@@ -179,7 +202,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         while (j < ls.length && VOWELS.includes(ls[j].c)) j++;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         if (grp === 'e' && j === ls.length && i > 1) break;
-        const vs = vowelShape(grp);
+        const vs = vowelShape(grp, ls.slice(j, j + 3).map((x) => x.c).join(''));
         const tn = ls[i].t0, te = ls[j - 1].t1;
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
         tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, vs.jaw * g) });
@@ -191,6 +214,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       }
     }
   }
+  for (const k of tr.lips)
+    if (ROUND.shapes.has(k.shape)) {
+      k.t0 -= ROUND.lead;
+      k.t1 = Math.max(k.t1 + ROUND.lag, k.t0 + ROUND.min);
+    }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
   return tr;
@@ -250,9 +278,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   }
   const ch: ChannelPose = { jawOpen: jaw };
   // the lips: each channel the most any shape over t asks of it
-  for (let i = firstFrom(tr.lips, t, 2); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
+  for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
-    const t1 = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.t1;
+    const t1 = k.close || k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.t1;
     const next = tr.lips[i + 1];
     const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
     if (t <= k.t0 - LIPS.rise || t >= t1 + fall) continue;
@@ -264,5 +292,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
       if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
   }
+  // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
+  // corners, whose lower lip hung in a V; ROUND.jaw)
+  const rd = Math.min(1, (ch.lipPucker ?? 0) + 0.5 * (ch.lipFunnel ?? 0));
+  if (rd > 0) ch.jawOpen = jaw * (1 - ROUND.jaw * rd);
   return { ch, jaw, on };
 }

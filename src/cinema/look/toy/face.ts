@@ -203,6 +203,12 @@ export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
  *   gap       the lower lid stops this far under the upper
  *   worry, angry   the upper lid's tilt with the brows: its inner end up with browInnerUp, down with browDown
  */
+/**
+ * a rounded mouth (lipPucker + funnel × its share) takes this much of the corners' pull and of their stretch; an open jaw
+ * (from jawOpen 0.4) takes `open` of the one-sided corner channels (depress, dimple, mouthSide); rounded and open, the
+ * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise)
+ */
+export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
@@ -269,7 +275,8 @@ export class ToyFace {
     // (the shadow map takes the back faces, as a one-sided skin's does: both sides, the lit skin shadowed itself in blotches)
     faceM.shadowSide = THREE.BackSide;
     this.faceM = faceM;
-    const lidM = wear('skin', { aoAlb: 0.25, wrap: 0.25, sss: [0.7, 0.55, 0.5] });
+    // (its occlusion into its colour as the face's skin takes it: lighter, the lids read as discs, LID_FOLD)
+    const lidM = wear('skin', { aoAlb: 0.45, wrap: 0.3, sss: [0.7, 0.55, 0.5] });
     return { faceM, lidM };
   }
 
@@ -417,6 +424,33 @@ export class ToyFace {
     c.squintL += squint;
     c.squintR += squint;
     if (Fp.ch) addCh(c, Fp.ch);
+    // (a rounded mouth wins over the smile's corners: speaking OO, W, R or SH through a smile, the corners stayed wide and
+    // every shape read as the same horizontal slot, critic r6; ROUND_OVER)
+    // (an open jaw evens the corners: a corner pulled down or the mouth pushed to one side, opened by the jaw, tore the
+    // opening into a pointed wedge at that corner, critic r6 at 16 23.54 and 32.93; ROUND_OVER.open)
+    const op = 1 - ROUND_OVER.open * Math.min(1, c.jawOpen * 2.5);
+    c.lipCornerDepressL *= op;
+    c.lipCornerDepressR *= op;
+    c.mouthSide *= op;
+    c.dimpleL *= op;
+    c.dimpleR *= op;
+    const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
+    // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
+    // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
+    const ro = Math.min(rnd, c.jawOpen * 2.5);
+    if (ro > 0) {
+      c.lowerLipDepressL += ROUND_OVER.lowLip * ro;
+      c.lowerLipDepressR += ROUND_OVER.lowLip * ro;
+      c.upperLipRaiseL += ROUND_OVER.upLip * ro;
+      c.upperLipRaiseR += ROUND_OVER.upLip * ro;
+    }
+    if (rnd > 0) {
+      const k = 1 - ROUND_OVER.corner * rnd;
+      c.lipCornerPullL *= k;
+      c.lipCornerPullR *= k;
+      c.lipStretchL *= 1 - ROUND_OVER.stretch * rnd;
+      c.lipStretchR *= 1 - ROUND_OVER.stretch * rnd;
+    }
     clampCh(c);
   }
 

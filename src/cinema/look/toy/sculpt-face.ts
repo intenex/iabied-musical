@@ -315,6 +315,13 @@ export function neckField(id: CharId): Tagged {
 }
 
 // ---------------------------------------------------------------- lids, lashes, brows
+/**
+ * THE LIDS' FOLD (LID_FOLD): the lid shells stand proud of the face round the eye, and read as flat discs, goggles (critic
+ * r6, the director at 5bcf6773). Their base is shaded as a fold of skin: the lids' occlusion takes the face round them
+ * (reach, str: bakeAO's), and the face's takes the eyes and lids (an eye's ball and shell, `r` × its radius): a soft
+ * shadow on the face round each lid
+ */
+export const LID_FOLD = { on: true, reach: 0.0016, str: 0.45, r: 1.07 };
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
   const li = which === 'U' ? LID.inner : LID.lowerInner;
@@ -468,8 +475,16 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
       return g;
     }
     case 'lidU':
-    case 'lidD':
-      return meshRigid(lidField(id, piece === 'lidU' ? 'U' : 'D'), 0.0009, 0.002, 0.3);
+    case 'lidD': {
+      const T = lidField(id, piece === 'lidU' ? 'U' : 'D');
+      if (!LID_FOLD.on) return meshRigid(T, 0.0009, 0.002, 0.3);
+      // (occluded by the face round it, the left eye's frame at rest: the lid's base on the face shades as a fold, LID_FOLD)
+      const A = faceAnchors(id), F = FACE[id];
+      const hf = headSculpt(id).eval, lf = T.eval;
+      const c = Math.cos(F.eye.splay), sn = Math.sin(F.eye.splay);
+      const ao = sdf((x, y, z) => Math.min(lf(x, y, z), hf(c * x + sn * z + A.eyeL[0], y + A.eyeL[1], -sn * x + c * z + A.eyeL[2])));
+      return meshRigid(T, 0.0009, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
+    }
     case 'lash':
       return meshRigid(lashField(id), 0.00045, 0.001, 0.1);
     default:
@@ -1166,7 +1181,9 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   // (and by the neck going into it, NECK_JOIN: the jaw's underside darkens round the crease as the neck's top does)
   const J = bindJoints(id), hs = DIMS[id].headScale;
   const nf = NECK_JOIN.stub ? null : neckField(id).eval;
-  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), nf ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
+  const EA = faceAnchors(id), er = FACE[id].eye.r * LID_FOLD.r;
+  const eyes = (x: number, y: number, z: number) => (LID_FOLD.on ? Math.hypot(Math.abs(x) - EA.eyeL[0], y - EA.eyeL[1], z - EA.eyeL[2]) - er : 1);
+  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), eyes(x, y, z), nf ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
   const g0 = ctx.meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
   earHollows(g0, id, aoF, ctx.hollow);
   const g = mouthCut(g0, id, hfield);
