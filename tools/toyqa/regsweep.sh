@@ -1,9 +1,10 @@
 #!/bin/bash
-# (paths: REPO = the repo (default: two up from this script), WT = $REPO/out/wt-props, TOYQA_OUT = where outputs go)
+# (paths: REPO = the repo (default: two up from this script), WT = $REPO/out/wt-props, served by its vite on PORT (5188),
+#  TOYQA_OUT = where outputs go; Node 22 and PY from env.sh; check a machine with tools/toyqa/preflight.sh)
 T=$(cd "$(dirname "$0")" && pwd)
 REPO=${REPO:-$(cd "$T/../.." && pwd)}
 M=${TOYQA_OUT:-$HOME/toyqa-out}
-# usage: regsweep.sh <HEAD commit> <out> <film:rev:release-commit>...  -> per live film, one job at a time (out/wt-props :5191 at HEAD,
+# usage: regsweep.sh <HEAD commit> <out> <film:rev:release-commit>...  -> per live film, one job at a time (out/wt-props :5188 at HEAD,
 # out/wt-rel for the release commit's shot list):
 #   1. the shot list (and its do-events) at the release commit against HEAD's (shotdiff.py)
 #   2. LIVE frames from the release's HLS (out/films-site/<film>/<rev>, 1080p) and HEAD frames (frames.ts) at 8-12 key times
@@ -11,9 +12,10 @@ M=${TOYQA_OUT:-$HOME/toyqa-out}
 #   3. the full QA at HEAD (the landscape scan with the contacts, the continuity and skin/cloth passes in both aspects, the
 #      portrait scan; no crops)
 # the PNGs are deleted once paired
-export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+. "$T/env.sh"
 H=$1; OUT=$2; shift 2
-WT=$REPO/out/wt-props; WR=$REPO/out/wt-rel
+WT=$REPO/out/wt-props; WR=$REPO/out/wt-rel; PORT=${PORT:-5188}
+toyqa_wt "$REPO" "$WT"; toyqa_wt "$REPO" "$WR"
 git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $H || exit 1
 sleep 8
 mkdir -p $OUT
@@ -35,13 +37,13 @@ for spec in "$@"; do
     ffmpeg -y -loglevel error -i "$REPO/out/films-site/$V/$REV/$A/v1080/index.m3u8" -vf "select='$SEL'" -vsync 0 "$O/live/$asp/f%02d.png"
   done
   cd $WT
-  npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:5191 --at "$AT" --w 1920 --h 1080 --out "$O/head/land" > $O/head-land.log 2>&1
-  npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:5191 --at "$AT" --w 1080 --h 1920 --out "$O/head/port" > $O/head-port.log 2>&1
-  ${PY:-python3.11} $T/regpairs.py "$O" "$AT" > $O/pairs.log 2>&1
-  ${PY:-python3.11} $T/regdiff.py "$O" > $O/regdiff.txt 2>&1
+  npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:$PORT --at "$AT" --w 1920 --h 1080 --out "$O/head/land" > $O/head-land.log 2>&1
+  npx tsx render/frames.ts --video "$V" --base http://127.0.0.1:$PORT --at "$AT" --w 1080 --h 1920 --out "$O/head/port" > $O/head-port.log 2>&1
+  $PY $T/regpairs.py "$O" "$AT" > $O/pairs.log 2>&1
+  $PY $T/regdiff.py "$O" > $O/regdiff.txt 2>&1
   rm -rf $O/live $O/head
-  npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:5191 --crops 0 --out "$O/qa/$V" > "$O/qa.log" 2>&1
-  npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:5191 --scanport --jump 0 --skin 0 --crops 0 --out "$O/qa/$V-port" > "$O/qa-port.log" 2>&1
+  npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:$PORT --crops 0 --out "$O/qa/$V" > "$O/qa.log" 2>&1
+  npx tsx render/toy-qa.ts --video "$V" --base http://127.0.0.1:$PORT --scanport --jump 0 --skin 0 --crops 0 --out "$O/qa/$V-port" > "$O/qa-port.log" 2>&1
   cd - > /dev/null
   echo "FILM $V ($REV @ $C): shots: $(head -1 $O/shotdiff.txt | sed 's/^[^:]*: //'); $(($(wc -l < $O/shotdiff.txt) - 1)) diff lines | qa: $(grep -E '^  [a-z-]+ +[0-9]+ issues' $O/qa.log | sed 's/  */ /g' | tr '\n' ';') | port: $(grep -E '^  [a-z-]+ +[0-9]+ issues' $O/qa-port.log | sed 's/  */ /g' | tr '\n' ';')"
 done

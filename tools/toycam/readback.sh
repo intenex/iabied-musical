@@ -13,7 +13,7 @@
 # One headless job: run nothing else that renders meanwhile.
 
 W=${1:a}; port=$2; c=$3; shift 3
-ROOT=${0:a:h:h:h}; OUT=$ROOT/tools/toycam/readback
+ROOT=${0:a:h:h:h}; OUT=$ROOT/tools/toycam/readback; . $ROOT/tools/toyqa/env.sh; toyqa_wt $ROOT $W
 git -C $W checkout -q --detach -f $c || exit 1
 sleep 15; curl -s -o /dev/null http://127.0.0.1:$port/; sleep 3
 cd $ROOT

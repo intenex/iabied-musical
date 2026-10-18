@@ -7,7 +7,7 @@
 # <out>/log.txt, ALLDONE at the end; a film already in the log is skipped, so the same command resumes a stopped run.
 # One headless job (nice it under a render batch).
 out=${1:a}; W=${2:a}; port=$3; B=$4; shift 4; mkdir -p $out; touch $out/log.txt
-ROOT=${0:a:h:h:h}; cd $ROOT
+ROOT=${0:a:h:h:h}; cd $ROOT; . $ROOT/tools/toyqa/env.sh; toyqa_wt $ROOT $W
 groups=$(python3 -I - "$@" <<'PY'
 import json, sys
 want = set('book-' + f for f in sys.argv[1:])
