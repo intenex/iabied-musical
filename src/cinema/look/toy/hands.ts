@@ -27,6 +27,7 @@ import type { V3 } from './rig.ts';
  *   cascade                              each finger from the index curls this much more than the one before
  *   fan [× 4]                            each finger's own fan (rad), over spread's
  *   thumbRot, thumbJoints                the thumb's root turn (a quaternion) and its two bends, over thumb and thumbCurl
+ *   wrist [flex, deviate]                the whole hand turned about the wrist's ball (a break: Pixar's wrists are never straight)
  *   wrap {y, z, r}                       a hand round a cylinder, Pixar's way (HAND_WRAP): the index and middle on it, the ring
  *                                        half-curled, the pinky lifted, the thumb's pad on the far side; character.ts cupHold
  *                                        gives each hand its own round the glass, a mug, the carton
@@ -104,6 +105,13 @@ export interface FingerPose {
   thumbRot?: number[];
   /** the thumb's middle and end joints' bends (rad), over `thumbCurl` (a wrap's and mixFingers set it) */
   thumbJoints?: number[];
+  /**
+   * the wrist's break (rad): [flex (+ the palm toward the forearm, − bent back), deviate (+ toward the thumb, − toward the
+   * pinky)]. The whole hand turns about the wrist's ball (HAND_WRIST), so the forearm meets it the same; 0 in the grips (a
+   * held prop's frame is the hand frame's). Pixar's wrist is almost never straight (critic r5, r6: "the wrists are always
+   * straight")
+   */
+  wrist?: number[];
 }
 
 // ------------------------------------------------------------------ math (no allocation-heavy helpers in the hot path)
@@ -248,9 +256,9 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
 export const HAND_WRAP = {
   reach: 1.7,
   press: 0.0003,
-  fan: [0.22, 0.05, -0.13, -0.4] as [number, number, number, number],
-  lift: [0, 0, 0.0028, 0.0036] as [number, number, number, number],
-  tipK: [0.85, 1, 0.5, 0.8] as [number, number, number, number],
+  fan: [0.22, 0.05, -0.15, -0.52] as [number, number, number, number],
+  lift: [0, 0, 0.0028, 0.0062] as [number, number, number, number],
+  tipK: [0.85, 1, 0.5, 0.62] as [number, number, number, number],
   thumbRise: 0.012,
   thumbStep: 0.02,
 };
@@ -421,6 +429,14 @@ export function poseHand(f: FingerPose): { q: THREE.Quaternion[]; p: THREE.Vecto
       if (k < 2) piv = piv.clone().add(B.piv[14 + k].clone().sub(B.piv[13 + k]).applyQuaternion(Q[k]));
     }
   }
+  // (the wrist's break: every bone turned about the wrist's ball, the hand frame's origin)
+  if (f.wrist && (f.wrist[0] || f.wrist[1])) {
+    const W = qA(Y, f.wrist[1] ?? 0).multiply(qA(X, f.wrist[0] ?? 0));
+    for (let i = 0; i < q.length; i++) {
+      q[i] = W.clone().multiply(q[i]);
+      p[i] = p[i].clone().applyQuaternion(W);
+    }
+  }
   return { q, p };
 }
 
@@ -443,6 +459,7 @@ export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose 
     cascade: L(a.cascade ?? HAND_CASCADE.each, b.cascade ?? HAND_CASCADE.each),
     fan: [0, 1, 2, 3].map((i) => L(fanOf(a, i), fanOf(b, i))),
   };
+  if (a.wrist || b.wrist) o.wrist = [L(a.wrist?.[0], b.wrist?.[0]), L(a.wrist?.[1], b.wrist?.[1])];
   if (a.joints || b.joints || ra || rb) {
     const ja = (ra ?? resolve(a)).J, jb = (rb ?? resolve(b)).J;
     o.joints = ja.map((r, i) => r.map((x, k) => L(x, jb[i][k])));
@@ -463,9 +480,14 @@ export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose 
  * along the index's side, never in line with the fingers (Pixar's hands: no two fingers alike, no mittens).
  */
 export const HANDS = {
-  relaxed: { curl: [0.26, 0.4, 0.52, 0.66], tip: 0.95, spread: 0.06, thumb: 0.12, thumbCurl: 0.22 },
+  // (the relaxed and resting hands cascade from the index, the least curled, to the pinky, the most, the pinky fanned off;
+  // the resting hand's wrist turns toward the pinky, in the plane of the surface it lies on, so its fingertips stay at the
+  // height they were posed at. A break on the relaxed hand (flexed 0.1-0.2, or toward the pinky) pushed June's two hands
+  // 1.1-1.4 cm into each other as they came together over the laptop, 16 at 20.5 and 22.0-22.1 (the QA's self): acting can
+  // set `wrist` on a relaxed hand where the hands are apart)
+  relaxed: { curl: [0.22, 0.4, 0.56, 0.76], tip: 0.95, spread: 0.06, thumb: 0.12, thumbCurl: 0.22, fan: [0.035, 0, -0.05, -0.15] },
   flat: { curl: [0.05, 0.06, 0.08, 0.12], tip: 0.3, spread: 0.1, thumb: -0.1, thumbCurl: 0.06 },
-  rest: { curl: [0.2, 0.3, 0.4, 0.52], tip: 0.8, spread: 0.06, thumb: 0.05, thumbCurl: 0.2 },
+  rest: { curl: [0.16, 0.3, 0.44, 0.62], tip: 0.8, spread: 0.06, thumb: 0.05, thumbCurl: 0.2, fan: [0.035, 0, -0.05, -0.14], wrist: [0, -0.1] },
   // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
   // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
   // fist, critic r2)
@@ -477,6 +499,8 @@ export const HANDS = {
   open: { curl: [0.08, 0.06, 0.1, 0.16], tip: 0.2, spread: 0.22, thumb: -0.25, thumbCurl: 0.0 },
   carry: { curl: [0.38, 0.45, 0.52, 0.6], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
   phone: { curl: [0.5, 0.6, 0.7, 0.82], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },
+  // (the rub's hand lies against the face, perform.ts RUB: curled or fanned more, its fingertips and pinky sank into the brow and
+  // the temple, 16 45.6-46.1; a Pixar rub, the fingertips on the brow and the palm off it, needs the hand set off the face)
   rub: { curl: [0.22, 0.3, 0.36, 0.46], tip: 0.4, spread: 0.05, thumb: 0.05, thumbCurl: 0.1 },
 } satisfies Record<string, FingerPose>;
 
