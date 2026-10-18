@@ -91,6 +91,7 @@ def pairs(pack, moments, which, refdir, keypath, seed='0'):
     rnd = random.Random(seed)
     os.makedirs(os.path.join(pack, 'pairs'), exist_ok=True)
     key = {}
+    used = {}  # (cat, kind) -> refs already paired: each moment of a category gets a different ref until they run out
     for m in parse_moments(moments, which):
         asp = 'land' if m['aspects'] in ('land', 'both') else 'port'
         for kind, ours in (('strip', f'{m["label"]}_{asp}_strip.jpg'), ('still', f'{m["label"]}_{asp}.jpg')):
@@ -100,7 +101,10 @@ def pairs(pack, moments, which, refdir, keypath, seed='0'):
                 refs = [r for r in refs if not r.endswith('_strip.jpg')]
             if not os.path.exists(src) or not refs:
                 continue
-            ref = rnd.choice(refs)
+            seen = used.setdefault((m['cat'], kind), set())
+            fresh = [r for r in refs if r not in seen] or refs
+            ref = rnd.choice(fresh)
+            seen.add(ref)
             ours_is = rnd.choice('XY')
             base = os.path.join(pack, 'pairs', f'{m["cat"]}_{m["label"]}_{kind}')
             reencode(src, f'{base}_{ours_is}.jpg')
