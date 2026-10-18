@@ -14,6 +14,10 @@ import { OPENINGS } from './set-openings.ts';
  * (a cold light inside), Ada's PRIME NUMBERS homework and magnets on the door.
  */
 
+/** the leaves of the trailing plant on the counter shelf, of 9 (each 4.5 cm lower): its tip came down onto a seated
+ *  Felix's crown in the front cameras (19 at 60.5-61.4 s, critic r6: the plant sprouted from his head) */
+const SHELF_TRAIL = 4;
+
 export interface KitchenParts {
   root: THREE.Group;
   /** freezer door pivot (rotation.y = -angle opens it: the right-hinged door swings toward +z, its free edge toward the room) */
@@ -173,6 +177,12 @@ export function buildKitchen(kit: SetKit): KitchenParts {
     const r = rng(8);
     for (let k = 0; k < 3; k++)
       for (let i = 0; i < 9; i++) {
+        // (the trail's lower leaves left off, SHELF_TRAIL: their rotations still drawn, so the rest keep theirs)
+        if (i >= SHELF_TRAIL) {
+          r();
+          r();
+          continue;
+        }
         const l = kit.add(new THREE.SphereGeometry(0.026, 16, 12), leafM, root, [px + 0.02 + Math.sin(i * 1.7 + k) * 0.03 + k * 0.02, Sh.y + 0.1 - i * 0.045 - k * 0.02, back + 0.2 + Math.cos(i * 2.1 + k) * 0.03]);
         l.scale.set(1, 0.4, 0.7);
         l.rotation.set(r() * 3, r() * 3, 0);
