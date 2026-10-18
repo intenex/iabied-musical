@@ -138,7 +138,8 @@ const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
  *   the cheek's edge and the shoulders from the wall. (As a spot, a point, its gloss on the hair was a hard white line that
  *   clipped along the silhouette, 19 54 portrait: the director, 2026-10-18; a panel spreads it into a warm band);
  * - has its catchlight on the key's side.
- * All of it scales with the lamp (`lit`): the dark kitchen's moonlit closes keep their light. The key gives back what the cut
+ * All of it scales with the lamp's level (set.ts lampNow, eased through a switch, so a close across the switch doesn't pop):
+ * the dark kitchen's moonlit closes keep their light. The key gives back what the cut
  * takes, at the face's own lamp level (a face far from the lamp loses little and gets little). Tuned with skinpar.mts on the
  * closes of 01, 14, 16 and 19 (2026-10-18, both aspects): the lit cheeks within about 10% of before, the family closer (01
  * Felix 0.89 -> 0.94x June; 19's dawn 1.20 -> 1.00x), the far cheek darker against the lit one (19 54 1.00 -> 0.70, 01 106
@@ -613,6 +614,8 @@ interface SetLike {
   presentAt?(name: string, f: StageFrame): boolean;
   cameras(portrait: boolean): Record<string, CamPose>;
   screenGlow?(): { laptop: number; phone: number; laptopPos?: THREE.Vector3; phonePos?: THREE.Vector3 };
+  /** the lamp's level this sub-frame (0 off … 1 on, eased through a switch) */
+  lampNow?: number;
   darkLights?(): { dark: number; moonDir: THREE.Vector3; moonCol: THREE.Color; cityPos: THREE.Vector3; cityCol: THREE.Color };
   /** the set's lights (EXPOSE reads the pendant's and the entry's place, aim and cone) */
   lights?: { pendant?: THREE.SpotLight; entry?: THREE.SpotLight; work?: THREE.SpotLight };
@@ -2136,7 +2139,9 @@ class ToyLook implements Look {
       const winNear = gh * (1 - smooth01((toWin.length() - SKIN_DAY.near) / (SKIN_DAY.far - SKIN_DAY.near)));
       const toCamH = cam.position.clone().sub(eye).setY(0).normalize();
       const camWin = gh * Math.max(0, toCamH.dot(toWin.normalize()));
-      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear) * (closeKey ? 1 - (1 - CLOSE_LIGHT.direct) * lit : 1));
+      // (the close-up light follows the lamp's own eased level, not the switch: CLOSE_LIGHT)
+      const closeLit = this.set.lampNow ?? lit;
+      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear) * (closeKey ? 1 - (1 - CLOSE_LIGHT.direct) * closeLit : 1));
       // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
       // however far this one looks down: a high single and a level close light the same face the same)
       const fwdH = V(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
@@ -2162,9 +2167,9 @@ class ToyLook implements Look {
       if (closeKey && closeKeyV) {
         // (the subject of a shot on a face: the made-up key turns to the close key's side, and the lamp's share it gave up
         // comes back from there: CLOSE_LIGHT)
-        eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * lit * CLOSE_LIGHT.key.k));
+        eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * closeLit * CLOSE_LIGHT.key.k));
         c.setKey(closeKeyV, eCol);
-        this.closeRim(c.headWorld(), cam, closeKey, lit);
+        this.closeRim(c.headWorld(), cam, closeKey, closeLit);
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));

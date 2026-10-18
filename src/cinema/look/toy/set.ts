@@ -252,6 +252,8 @@ export class KitchenSet {
   private dropCache = new Map<string, string>();
   /** how dark the kitchen is this sub-frame (0 lamp lit … 1 off): darkLights() */
   private dark = 0;
+  /** the lamp's level this sub-frame (0 off … 1 on, eased through a switch: lampLevel): the cast's close-up light follows it */
+  lampNow = 1;
   /** the interaction QA (qa.ts) reads the last frame and the grips the cast handed over */
   qa = false;
   qaFrame?: ToyStageFrame & { state: StageState };
@@ -574,6 +576,7 @@ export class KitchenSet {
 
     // ---- the lamp
     const L0 = this.lampLevel(st, t);
+    this.lampNow = L0;
     // at dawn the sun takes over: the lamp reads weaker against the daylight (it's still on)
     this.lights.pendant.intensity = LIGHT.pendant * L0 * (1 - 0.4 * n.dawn);
     this.lights.fill.intensity = LIGHT.fill * L0 + 0.6 * n.grey * (1 - n.dawn) + 0.25 * n.dawn;
