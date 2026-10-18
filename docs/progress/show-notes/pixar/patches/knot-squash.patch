@@ -1,0 +1,78 @@
+diff --git a/src/cinema/look/toy/character.ts b/src/cinema/look/toy/character.ts
+index 48ff4bd1..7b01b66b 100644
+--- a/src/cinema/look/toy/character.ts
++++ b/src/cinema/look/toy/character.ts
+@@ -661,6 +661,7 @@ export class ToyCharacter {
+     const fol = this.follow;
+     const n = H.locks.length;
+     const turns: THREE.Quaternion[] = [new THREE.Quaternion()];
++    const squash: number[] = [0];
+     let Mh: THREE.Matrix4 | null = null, hq: THREE.Quaternion | null = null, sc = 1, ts: number[] = [];
+     if (fol && fol.samples.length) {
+       Mh = this.headMatrix();
+@@ -673,6 +674,7 @@ export class ToyCharacter {
+     for (let i = 1; i <= n; i++) {
+       const L = H.locks[i - 1];
+       let q = new THREE.Quaternion();
++      let sq = 0;
+       if (Mh && hq && fol) {
+         const m = new THREE.Vector3(...L.mass);
+         const xNow = m.clone().applyMatrix4(Mh);
+@@ -686,7 +688,10 @@ export class ToyCharacter {
+         const a = L.max * Math.tanh(a0 / L.max);
+         const ax = new THREE.Vector3().crossVectors(r, dp);
+         if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
++        // (squash: the lag toward the pivot along the lock, over its length)
++        if (L.squash && L.squashMax) sq = L.squashMax * Math.tanh((L.squash * -d.dot(r)) / r2 / L.squashMax);
+       }
++      squash.push(sq);
+       if (FOLLOW_LOG && fol && Mh) {
+         const m = new THREE.Vector3(...L.mass);
+         const xNow = m.clone().applyMatrix4(Mh);
+@@ -707,7 +712,9 @@ export class ToyCharacter {
+       const par = L.parent ?? 0;
+       if (par > 0) {
+         const pp = new THREE.Vector3(...H.locks[par - 1].pivot);
+-        piv.push(p0.clone().sub(pp).applyQuaternion(world[par]).add(piv[par]));
++        // (riding its parent's squash too)
++        const k = squash[par];
++        piv.push(p0.clone().sub(pp).multiply(new THREE.Vector3(1 + k / 2, 1 - k, 1 + k / 2)).applyQuaternion(world[par]).add(piv[par]));
+         world.push(world[par].clone().multiply(turns[i]));
+       } else {
+         piv.push(p0);
+@@ -715,6 +722,7 @@ export class ToyCharacter {
+       }
+       H.bones[i].position.copy(piv[i]);
+       H.bones[i].quaternion.copy(world[i]);
++      H.bones[i].scale.set(1 + squash[i] / 2, 1 - squash[i], 1 + squash[i] / 2);
+     }
+   }
+ 
+diff --git a/src/cinema/look/toy/follow.ts b/src/cinema/look/toy/follow.ts
+index 166be494..d84cb11d 100644
+--- a/src/cinema/look/toy/follow.ts
++++ b/src/cinema/look/toy/follow.ts
+@@ -61,6 +61,14 @@ export interface LockSpec {
+   gain: number;
+   max: number;
+   hang: number;
++  /**
++   * squash and stretch: the lag along the lock (toward its pivot +) × `squash` over its length is how much it squashes
++   * (its height in head space × 1 − s, its width × 1 + s/2), at most `squashMax`: June's knot bounces a beat behind each
++   * step and squashes on the sit's landing (a turn alone can't show a lag along the lock, and from in front a walk's lag is
++   * all along the lock or toward the lens)
++   */
++  squash?: number;
++  squashMax?: number;
+ }
+ 
+ /** June's knot: as sculpt.ts hairJune places it (B the knot's axis, up and back from the cranium's centre) */
+@@ -92,7 +100,7 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
+   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
+   return {
+     june: [
+-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 0.65, max: 0.26, hang: 0.25 },
++      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 0.75, max: 0.26, hang: 0.25, squash: 0.5, squashMax: 0.08 },
+       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
+       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
+     ],

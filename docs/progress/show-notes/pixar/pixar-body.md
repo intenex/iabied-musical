@@ -2,9 +2,40 @@
 
 Owner: **pixar-body** (rubric rows 5 body mechanics, 6 hands, 7 overlap and follow-through, and appeal below the neck). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-body. Scratch `<M>/pixar-body/` (`<M>` = the director's scratchpad, see pixar.md). What's built and its constants: look-toy.md › "pixar-body now".
 
+Parked patches live in [patches/](patches/) (committed, so they survive a new machine): `knot-squash.patch` (follow.ts + character.ts), `hands-slim-wip.patch` (hands.ts, the run-2 hand shape while in progress).
+
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## Done
+## RESUME HERE (run 2, 2026-10-18 from 17:15 UTC)
+
+**State (18:45 UTC):** the r8 cuffs and the 14 bustle are fixed and pushed (below). Next jobs, in order:
+1. **Hands (row 6, main's call 18:20 UTC):** the fingers read as equal-width sausages with blunt round tips, fanned evenly in one plane, and June's thumb sticks out at 90°. Taper each finger to a narrower tip with the segments showing, curl in a cascade (index least, pinky most and tucked), and lay the thumb along the hand's side. Keep the toy softness. In progress: `hands.ts` `FINGER_SLIM` (r × 0.88, l × 1.1), `HAND_TAPER` [1, 0.88, 0.76, 0.6], `HANDS.open` uneven with the thumb in, `HANDS.flat` fan. It's in `docs/progress/show-notes/pixar/patches/` if it isn't committed yet. Check it in the hand lab (t 0-2, 3-13, 14-23) and in 16 at 24.0 (Felix's left hand) and 16 port 33.1 (June). QA the contact kinds (`kq.sh`) on 01/14/16, because the grips re-solve with thinner fingers.
+2. **Overlap (row 7):** land the knot squash (`patches/knot-squash.patch`, `LockSpec.squash`). It was QA'd in run 2: hair scale can't touch the skin and cloth kinds. Then make the bun overshoot and settle 2-3 frames behind every head move, readable in a 12 fps strip. Check acting's laugh pulses (ec751b4d, 19 50.98-51.82) and 14's turn at 1.6-2.0 with `&toyfollow=0` A/B (`strip12.sh`). After that, the overshirt hem swing (`CLOTH.felix`).
+3. Skin-through still open:
+   - 01 95.9-96.3: June's right hand into her own cardigan front as it drops to her lap (it's in the baseline; probably acting's path).
+   - 14 13.4: her left hand grazes the cardigan's hip on the walk's swing.
+   - From keeper: Felix's tee through his overshirt (0.3-0.8 cm seated), 19 18.9 June's top through her cardigan (port), and 14 11.2-12.4 Felix's arm through his overshirt (port). Recheck these after d088b69f, which cut the cuff dome.
+
+**Run 2 commits:**
+- **d088b69f, the cuffs (critic r8):**
+  - June's sleeve used to be a round-capped tube 2 cm wider than her wrist, running past it to 1.08, its cap hollowed: a thick ring with a hand floating in it. Now it runs loose to `JUNE_CUFF.gather` (0.5 down the forearm), narrows, and ends in a rib band (`ringBand`: a round-lipped ring, exact SDF). The band closes on the hand's wrist ball (`HAND_WRIST.r` + `gap` 3.5 mm, wall `rib` 7.5 mm, `len` 2.6 cm, `ribs` 30) at the wrist joint (`end` 1.0). Ending there, a wrist break turns the hand clear of it.
+  - Felix's sleeve tube kept its round cap 3.4 cm past the roll, as a dome round the forearm cut by the hollow at a glancing angle (ragged, "a hole in a balloon"). The cap is now cut away past the roll's middle (`FELIX_CUFF.cutR`, `roll.at`), and the roll's inner edge stands 0.5 mm outside the opening (`roll.thick` 0.009), so the roll's own round edge is the lip.
+  - QA (skin + cloth, both aspects) against keeper's `c/747b476a`: June's hands × cardigan went 01 4 → 2 and 14 5 → 2; 16 has 0 skin and 1 cloth (Felix's tee, known). The "new skin-through" at 765e75a8 was mostly this: the wrist breaks (a823d346) swinging the heel into the old over-long cuff.
+- **The 14 bustle** (the commit after d088b69f, `git log -S DRAPE`):
+  - June's cardigan hugged the underside of her seat, so the back hem curved 5 cm in under it: a round bustle from behind, its flat underside a hard grey crescent, and a stepped ledge where the rib met it.
+  - `DRAPE` (sculpt.ts, June's outer): below `top` (2 cm above the hip joint) her back is the section at that height carried down, `k` 0.9 of the way, faded in over z `back` [0, -0.08].
+  - From 2 cm in front of the middle, the hip stood out into her hanging hand (14 16.3). Faded across the sides by |x| instead, the hem cracked where the fade began.
+  - Seated (01 38.6) the back now meets the seat cleanly; before, the tucked hem showed ragged there.
+  - QA (skin + cloth, both aspects): 01, 14 and 16 the same as after d088b69f.
+
+**Evidence (regenerate on any machine):**
+- The cuffs: `npx tsx render/frames.ts --video book-16 --at 32.6,33.1,33.6 --w 1080 --h 1920 --q '&toysamples=4'` (June) and `--video book-01 --at 82.5,83.5 --w 1080 --h 1920` (Felix's cuffs), plus `--video book-16 --at 24.0` (land).
+- The bustle: `--video book-14 --at 1.2 --q '&toysamples=4&toycam=-0.6,1.5,-0.4,1.25,0.92,-1.7,46'` (the pack's camera; crop 360x300 at 900,480), and the cast lab's back view `--lab look-toy --video easy-3d --at 3`.
+- Seated from behind: `--video book-01 --at 38.6 --w 960 --h 960 --q '&toycam=-1.9,0.5,-0.05,-1.02,0.45,-0.05,30'`.
+- The cardigan's back profile offline: `tools/toycast/` has no copy; the probe is ~20 lines (march z from behind down x 0.04 in `_fields.outerPiece('june').parts[0].f`).
+- Skin/cloth QA: `npx tsx render/toy-qa.ts --video book-NN --kinds skin-through,cloth-through --crops 2 --out <dir>` per film; compare with `python3 tools/toyqa/qadiff.py <base> <new> <films>`.
+
+## Done (run 1, 2026-10-17/18)
 
 - **3fb74bb3, five-finger hands** (`hands.ts`): 16 bones, knuckles, pads, `FingerPose` per finger, `handCapsules` for the QA and the table. Stills `<M>/pixar-body/round1/`.
 - **de5a0cc3, round 2:** tapered fingers (`HAND_TAPER`), knuckles (`HAND_SHAPE`), the thumb's opposition kept to the index side (`THUMB_OPP`). Stills `<M>/pixar-body/round2/`.

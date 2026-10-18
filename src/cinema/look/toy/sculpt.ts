@@ -748,6 +748,15 @@ const ROLL_AO = { lift: 0.012 };
  * the neck in the close-ups (critic r8: 01 at 39.8, 16 at 33). `side` beside the neck, `back` round behind it
  */
 const ROLL_NECK = { side: 0.004, back: 0.004 };
+/**
+ * DRAPE: June's cardigan hangs from the widest point of her seat instead of hugging under it. Below `top` (m above the hip
+ * joint) its back is her section at that height carried down, `k` of the way (1 a straight curtain), over the back from z
+ * `back[0]` (none) to `back[1]` (all; figure m, the body's middle at 0: from 2 cm in front of it, the hip stood out into her
+ * hanging hands, 14 at 16.3, the QA's skin-through; faded out across her sides instead, the hem cracked where the fade began). Hugging the buttocks' underside, the back hem curved in
+ * 5 cm under them: a round bustle from behind, its flat underside showing as a hard grey crescent under it (critic r8: 14's
+ * establish, 0.1-2.5 s), and a stepped ledge where the rib met it
+ */
+const DRAPE = { top: 0.02, k: 0.9, back: [0.0, -0.08] as [number, number] };
 
 /**
  * OK_HANDS: Okafor's robe's skirt is narrower across where his hands hang, standing, so they hang beside it: drawn in
@@ -919,7 +928,13 @@ function outerPiece(id: CharId): Skinned {
       // (the bore a hair inside the band's own inner wall, so it never cuts the lip)
       cuffs.push({ end, dir: c.dir, e1, e2, bore: cappedAt(end, c.dir, rIn - 0.0003, JUNE_CUFF.len) });
     }
-    const torsoF = T.eval;
+    const torsoE = T.eval;
+    // (DRAPE: the back below the seat's widest point, its section there carried down)
+    const torsoF = (x: number, y: number, z: number) => {
+      const y0 = hy + DRAPE.top;
+      if (y >= y0 || z >= DRAPE.back[0]) return torsoE(x, y, z);
+      return torsoE(x, y + (y0 - y) * DRAPE.k * ss(DRAPE.back[0], DRAPE.back[1], z), z);
+    };
     const hemY = hy - 0.075;
     const openW = (y: number) => 0.012 + 0.07 * ss(hy - 0.06, hy + d.shoulderY, y);
     const opening = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openW(y), 0.02 - z);
