@@ -2,7 +2,17 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (end of the run: window 3 wrapped 2026-10-18 ~04:00 UTC)
+## RESUME HERE (run 2, from 2026-10-18 17:15 UTC)
+
+**The QA baseline at HEAD 747b476a** (the code of 8144f0fd; every kind, both aspects; landscape run | portrait scan, informational kinds out: cut-jump, overspeed, cam-overspeed). Every builder measures "no new issues" against this:
+- book-01: cloth-through 2, foreground 1, jump 1 (off screen), other-in-single 1, self 3, skin-through 4, strobe 1, twin-hands 1 | occluder 8, self 3, twin-hands 1
+- book-14: foreground 2, penetration 1, skin-through 5, twin-hands 1 | foreground 1, occluder 8, penetration 1, twin-hands 1, twin-pose 1. **head-whip 0 and jump 0** (8 and 4 at d4f17561: acting's 445bf0ba and the fixer's 26244a87 cleared every 14 head snap)
+- book-16: cloth-through 1, face-hidden 1 (the rub), framing 1 (STEADY_BIG's catch-up, kept), penetration 2, self 1, skin-through 1, strobe 1 | face-hidden 1, framing 1, occluder 7, penetration 2, self 1, twin-hands 1
+- book-19: cloth-through 5, jump 6, penetration 5, self 1, skin-through 3, strobe 2, twin-hands 1, twin-pose 2 | occluder 7, penetration 5, self 1, twin-pose 2
+
+New at 747b476a against b10daa5b (my last run's final QA): June's hands through her cardigan (01 36.3, 39.7 portrait; 95.8-96.3 worse, 1.7 → 4.4 cm; 14 1.5, 9.2-9.4, 12.9, 14.4-14.6, 16.3): pixar-body's d088b69f (the sleeve's rib cuff) fixes most (their QA: 01 4 → 2, 14 5 → 2); June's right fingers strobe 3.0-3.4 px (01 57.07 portrait, 19 57.07 portrait and 62.80), minor, sent to acting. Gone since b10daa5b: 14's Felix arm through his overshirt (5.7 cm), 16 cloth-through 5 → 1, 16 skin-through 3 → 1, 19 skin-through 5 → 3.
+
+## Run 1's end state (window 3 wrapped 2026-10-18 ~04:00 UTC)
 
 **Left running on purpose (safe: renders cost no usage):** vite on :5188 (out/wt-props) and `<M>/pixar-keeper/q/runner.sh` with `12-cb10daa5b` (the full QA of b10daa5b, the last HEAD before the wrap, on 01/16/14/19 → `<M>/pixar-keeper/c/b10daa5b/`). Nothing else is queued. Read it first: `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/c/d4f17561 <M>/pixar-keeper/c/b10daa5b book-01 book-14 book-16` (what's new since the last QA I read) and against `base,basenew` for 19. Kill both when done (`pkill -f runner.sh`; the vite on 5188 by its pid from `lsof -iTCP:5188`).
 
