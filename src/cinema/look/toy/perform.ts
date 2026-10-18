@@ -453,6 +453,10 @@ const REST_POSE = {
 /** LISTEN (acting.ts): listening, the resting hand on its side curls toward a fist (acting's listenCurl, 0..1) and draws back
  *  this far with it (m at S 1.45): Felix's two hands lay flat as a pair through June's line, 01 at 57-60, critic r8 */
 const LISTEN_CURL_BACK = 0.015;
+/** LAUGH (acting.ts): the cheeks' raise through a laugh (the face rig's cheekRaise, which pushes the lower lids up into crescents) */
+const LAUGH_CHEEK = 0.8;
+/** a laugh tips the head back this much (rad) on top of acting.ts LAUGH's tip and its pulses (it was 0.12 alone) */
+const LAUGH_TIP = 0.05;
 /** LISTEN: the curl's goal, a loose fist with the index lifted off it and the thumb kept where the hand on its side has it
  *  (mixed toward HANDS.fist the thumb went through the index on the way, the QA's finger-through) */
 const LISTEN_CURL_FINGERS: FingerPose = { curl: [0.7, 1.2, 1.35, 1.45], tip: 1.0, spread: 0.02, thumb: 0.25, thumbCurl: 0.3, fan: [0.04, 0, -0.05, -0.12] };
@@ -4960,8 +4964,10 @@ export class Performer {
     // of their own plays from neutral, not a grin, critic r4 on 16's "Ten percent's not nothing" [uncomfortable, backing off])
     const sm0 = base.smile * (cue.speaking ? BASE_SMILE_SPEAKING + (1 - BASE_SMILE_SPEAKING) * af.warm : 1) + ex[EX.smile];
     mouth = addMouth(mouth, { smile: Math.max(0, sm0) * (1 - AF.baseCut * neg) + Math.min(0, sm0) + fa.smile * (1 - neg) + affSmile, open: ex[EX.open] + fa.open });
+    // (acting.ts LAUGH: the "ha" pulses: the mouth opens wider on each, the eyes squeeze shut at its peak, the cheeks up)
+    const lg = actingOf(this.scene).laugh(plan.id, t);
     if (laughU > 0) {
-      const bounce = 0.75 + 0.25 * Math.sin((t - laughing!.t0) * Math.PI * 9);
+      const bounce = 0.7 + 0.3 * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
     }
     mouth.smile = clamp(mouth.smile, -1, 1.1);
@@ -4988,11 +4994,11 @@ export class Performer {
     // (the hand near the face over the whole rub, its way up and down too: the mouth kept nearly shut, RUB.mouth)
     const rubNear = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0, 0.2, st.gesture.u) * (1 - ss(0.8, 1, st.gesture.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
-    const head = { yaw: idle.yaw + add.yaw + ha.yaw + up.head.yaw, pitch: idle.pitch + add.pitch + nod - laughU * 0.12 + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch + up.head.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll + up.head.roll };
+    const head = { yaw: idle.yaw + add.yaw + ha.yaw + up.head.yaw, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch + up.head.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll + up.head.roll };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, lg.shut * laughU);
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughU);
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughU);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
@@ -5000,6 +5006,11 @@ export class Performer {
     const ch: ChannelPose = {};
     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut, lidUpL: AF.anger.lidUp * af.anger, lidUpR: AF.anger.lidUp * af.anger });
     if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughU);
+    if (laughU > 0) {
+      const ck = LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up / Math.max(0.3, lg.k), 0, 1));
+      ch.cheekRaiseL = (ch.cheekRaiseL ?? 0) + ck;
+      ch.cheekRaiseR = (ch.cheekRaiseR ?? 0) + ck * 0.9;
+    }
     // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
     // half under the speech)
     {
