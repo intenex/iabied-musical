@@ -362,6 +362,8 @@ const STEADY = { sigma: 0.08, span: 3, dt: 1 / 30 };
  * to the glass, 29 cm in 0.4 s, read as a push-in on the same frames). Under r0, as before
  */
 const STEADY_BIG = { sigma: 0.22, r0: 0.05, r1: 0.09 };
+/** `&toysteadybig=0`: STEADY alone on big moves (A/B for STEADY_BIG) */
+const NO_STEADY_BIG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteadybig') === '0';
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /**
@@ -1032,7 +1034,7 @@ class ToyLook implements Look {
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
     // (a big move of the subject: the slower follow, STEADY_BIG, blended in by the move's size)
     const subj = f.shot.subject;
-    if ((k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
+    if (!NO_STEADY_BIG && (k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
       const sb = STEADY_BIG.sigma, spb = sb * STEADY.span;
       const j0 = Math.ceil((f.t - spb) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + spb) / STEADY.dt + 1e-6);
       const big: Record<string, THREE.Vector3> = {}, bw: Record<string, number> = {};
