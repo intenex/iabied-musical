@@ -418,7 +418,9 @@ export class ToyCharacter {
     if (geo.arms) skinned(geo.arms, skinM, 'arms');
     // rigid on bones: geometry in bind figure space, the group carries the bone's motion
     this.root.add(this.neckGroup, this.chestGroup);
-    rigid(geo.neck, skinM, this.neckGroup, 'neck');
+    // (skinned between the neck and head bones when it carries weights, sculpt-face.ts NECK_JOIN; it takes no shadow map: its shade under the head is baked, toyShade)
+    if (geo.neck.getAttribute('skinIndex')) skinned(geo.neck, skinM, 'neck').receiveShadow = false;
+    else rigid(geo.neck, skinM, this.neckGroup, 'neck');
     if (geo.glasses) rigid(geo.glasses, look(W.glasses), this.chestGroup, 'glasses');
     if (geo.lens) {
       const lm = look(W.lens);
