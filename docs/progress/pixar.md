@@ -70,6 +70,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 ## Log
 
 - **02:01 UTC, window 3 started** (0%; weekly 45%; this window and the week both reset at 07:00 UTC, the run's end). The four builders relaunched FRESH (model "opus") from the briefs, their notes and critics r3–r5, each with its note's first-jobs list. Critics r6-face, r6-body and r6-acting launched on the packs rendered in the pause at HEAD 4507625c (`<M>/packs/r6-*`); they write to `<M>/packs/critic-r6-*.md`.
+  - **The release can't fit in this run:** keeper's timing (`<M>/pixar-keeper/timing/result.txt`) is 12 s of film in 119 s (16:9) plus 144 s (9:16) at 3 workers, so about 22× real time. The 37 timings total 25.6 min, so a full release is about 9.4 h plus HLS packaging, against 5 h left (and wrangler and vercel are still signed out). The release waits for after the run: freeze, then `render/queue.sh` from the freeze commit, then `render/release.sh` in running order.
 - **23:00 UTC, window 2 paused at 83%** (37 commits since 21:05). Scores across this window's rounds: r3-face 2,2,2,2,3,3,2,3,2,2 → r4-acting 3,3,3,3,2,3,2,2,2,3 → r5-body 3,3,2,3,2,3,2,3,3,1 (polish 1 for three must-fix defects, two of them fixed since).
   - **Landed this window:**
     - **Face:** the morph-target face rig, with lips, teeth, tongue and a jaw (9c0baeaa); a jaw line, chin and nose bridge (1510608f); the upper face, with brows that bend, crescent eyes and creases, plus the visemes (5bcf6773); soft creases (161d5264).
