@@ -86,10 +86,12 @@ const KETTLE_GRAB = 0.85;
 /**
  * the pendant's shadow blur (VSM radius, in shadow-map texels: about 1.3 mm each at a face under the lamp): `close` in the
  * shots on a face (close, single, OTS), where at `base` the hair's shadow cut a hard line down Felix's face (01's portrait
- * single at 92.2 s; critic r6). `&toypendsoft=r` overrides `close` (look-dev)
+ * single at 92.2 s; critic r6). 20 -> 45 (2026-10-18): at 20 the hair's shadow still split Felix's bowed face from the
+ * hairline to the chin as he looks into the glass (01's portrait single at 93.3; critic r8's "two-tone, like a mask"): the
+ * VSM's light-bleeding cut keeps an edge hard until the blur is wide. `&toypendsoft=r` overrides `close` (look-dev)
  */
 const PENDANT_SOFT_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypendsoft') : null;
-const PENDANT_SHADOW = { base: 6, close: PENDANT_SOFT_Q !== null ? Number(PENDANT_SOFT_Q) : 20 };
+const PENDANT_SHADOW = { base: 6, close: PENDANT_SOFT_Q !== null ? Number(PENDANT_SOFT_Q) : 45 };
 /** light levels at full (lamp on): tune the look of the room here */
 export const LIGHT = {
   pendant: 13,

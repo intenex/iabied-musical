@@ -124,6 +124,36 @@ const SKIN_DAY = { direct: SKIN_DAY_Q?.[0] ?? 0.7, key: SKIN_DAY_Q?.[1] ?? 0.9, 
  */
 const SKIN_DAWN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyskindawn') : null;
 const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
+/**
+ * THE CLOSE-UP LIGHT (Pixar's face light; critic r8's "face lighting"). In a shot on a face (close, single, OTS) its subject:
+ * - takes `direct` of the lamps' direct light on the skin (the lamp above the table lit every seated face flat from the
+ *   front, and the hair's shadow cut a hard line down a face bowed across it: Felix at 01 93.3, portrait);
+ * - gets a soft key made up on the skin from the lamp's side of the lens (the light the hair and clothes show), `lead` rad
+ *   further round than the face's own turn toward that side (between `min` and `max` rad from the lens), `pitch` up, at `k`
+ *   x the face's lamp level (wrapped in the skin shader): a face turned to the lamp is short-lit, the cheek toward the lens
+ *   in a soft shade with the terminator on the cheekbone; a face turned away is broad-lit, its far side in the shade.
+ *   (Keyed from the side the face turns to instead, 01's close of June at 15 s went flat: the key fought the lamp)
+ * - gets a rim from behind (a spot `dist` m from the head, `yaw` rad off straight behind toward the side away from the key,
+ *   `pitch` up; intensity `i`, colour `col`, a cone of `angle` rad, reaching `reach` m) that parts the hair, the cheek's edge
+ *   and the shoulders from the wall (at 16-20 its highlight on June's hair read as a hard white streak);
+ * - has its catchlight on the key's side.
+ * All of it scales with the lamp (`lit`): the dark kitchen's moonlit closes keep their light. The key gives back what the cut
+ * takes, at the face's own lamp level (a face far from the lamp loses little and gets little). Tuned with skinpar.mts on the
+ * closes of 01, 14, 16 and 19 (2026-10-18, both aspects): the lit cheeks within about 10% of before, the family closer (01
+ * Felix 0.89 -> 0.94x June; 19's dawn 1.20 -> 1.00x), the far cheek darker against the lit one (19 54 1.00 -> 0.70, 01 106
+ * 0.91 -> 0.78, 14 28 0.86 -> 0.77, 16 0.8 -> 0.7, 06 16.9 0.71 -> 0.49), the hair parted from the dark wall.
+ * `&toyclose=0` turns it off; `&toyclose=direct,k,rim` overrides the three levels, `&toyclosedir=lead,pitch` the key's
+ * angles (look-dev A/B)
+ */
+const CLOSE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyclose') : null;
+const CLOSE_OFF = CLOSE_Q === '0';
+const CLOSE_QV = CLOSE_Q && CLOSE_Q.includes(',') ? CLOSE_Q.split(',').map(Number) : null;
+const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyclosedir')?.split(',').map(Number) : undefined;
+const CLOSE_LIGHT = {
+  direct: CLOSE_QV?.[0] ?? 0.5,
+  key: { k: CLOSE_QV?.[1] ?? 0.45, lead: CLOSE_DIR_Q?.[0] ?? 0.5, min: 0.6, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? 0.35 },
+  rim: { i: CLOSE_QV?.[2] ?? 10, yaw: 0.5, pitch: 0.3, dist: 1.1, angle: 0.32, reach: 2.6, col: 0xffd8b4 },
+};
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
@@ -594,6 +624,7 @@ class ToyLook implements Look {
     return this.nSamples;
   }
   private phoneSpot: THREE.SpotLight | null = null;
+  private rimSpot: THREE.SpotLight | null = null;
   /** the last frame's camera and holds (for STROBE's probes) */
   private lastCam: CamPose | null = null;
   private lastHolds: PropHold[] = [];
@@ -625,6 +656,10 @@ class ToyLook implements Look {
     this.phoneSpot = new THREE.SpotLight(PHONE_GLOW.spot.col, 0, PHONE_GLOW.spot.reach, PHONE_GLOW.spot.angle, PHONE_GLOW.spot.penumbra, 2);
     this.phoneSpot.castShadow = false;
     group.add(this.phoneSpot, this.phoneSpot.target);
+    // (the close-up rim: CLOSE_LIGHT; off outside the shots on a face)
+    this.rimSpot = new THREE.SpotLight(CLOSE_LIGHT.rim.col, 0, CLOSE_LIGHT.rim.reach, CLOSE_LIGHT.rim.angle, 1, 2);
+    this.rimSpot.castShadow = false;
+    group.add(this.rimSpot, this.rimSpot.target);
     fixGrips(this.set);
   }
 
@@ -1959,6 +1994,42 @@ class ToyLook implements Look {
     return sum / 2;
   }
 
+  /**
+   * the close-up key's direction from a head (world, unit): CLOSE_LIGHT.key. `faceFwd` the face's forward (world), `side`
+   * +1 when the lamp is on the lens's right
+   */
+  private closeKeyDir(cam: THREE.Camera, head: THREE.Vector3, faceFwd: THREE.Vector3, side: number) {
+    const toCam = cam.position.clone().sub(head).setY(0);
+    if (toCam.lengthSq() < 1e-8) toCam.set(0, 0, 1);
+    toCam.normalize();
+    const right = V(-toCam.z, 0, toCam.x).multiplyScalar(-1);
+    const K = CLOSE_LIGHT.key;
+    const fh = faceFwd.clone().setY(0);
+    const fx = fh.lengthSq() > 1e-8 ? fh.normalize().dot(right) : 0;
+    const turn = Math.atan2(fx, fh.dot(toCam));
+    const yaw = Math.min(K.max, Math.max(K.min, Math.max(0, turn * side) + K.lead));
+    const h = toCam.multiplyScalar(Math.cos(yaw)).addScaledVector(right, side * Math.sin(yaw)).normalize();
+    const pitch = K.pitch;
+    return h.multiplyScalar(Math.cos(pitch)).addScaledVector(UP_V, Math.sin(pitch)).normalize();
+  }
+  /** the close-up rim (CLOSE_LIGHT.rim): a spot behind the head, on the side away from the key, aimed at it */
+  private closeRim(head: THREE.Vector3, cam: THREE.Camera, keyDir: THREE.Vector3, lit: number) {
+    const sp = this.rimSpot;
+    if (!sp) return;
+    const R = CLOSE_LIGHT.rim;
+    const away = cam.position.clone().sub(head).setY(0).normalize().negate();
+    const right = V(-away.z, 0, away.x);
+    // (away from the key: the key's side of the lens, seen from behind the head, is the other way round)
+    const keySide = Math.sign(keyDir.clone().setY(0).dot(right)) || 1;
+    const h = away.multiplyScalar(Math.cos(R.yaw)).addScaledVector(right, -keySide * Math.sin(R.yaw)).normalize();
+    const dir = h.multiplyScalar(Math.cos(R.pitch)).addScaledVector(UP_V, Math.sin(R.pitch)).normalize();
+    sp.position.copy(head).addScaledVector(dir, R.dist);
+    sp.target.position.copy(head);
+    sp.target.updateMatrixWorld();
+    sp.color.set(R.col);
+    sp.intensity = R.i * lit;
+  }
+
   private lightCast(cin: Cinema, f: StageFrame) {
     const cam = cin.camera;
     cam.updateMatrixWorld(true);
@@ -1973,6 +2044,9 @@ class ToyLook implements Look {
       this.phoneSpot.intensity = 0;
       this.phoneSpot.userData.amt = 0;
     }
+    // the close-up light (CLOSE_LIGHT) goes to the subject of a shot on a face
+    const closeOn = !CLOSE_OFF && (f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots');
+    if (this.rimSpot) this.rimSpot.intensity = 0;
     for (const [id, c] of this.chars) {
       if (!c.root.visible) continue;
       const eye = c.eyeWorld();
@@ -1983,7 +2057,11 @@ class ToyLook implements Look {
       if (dl && dark > 0) keyCol.add(new THREE.Color(0.62, 0.66, 0.74).multiplyScalar(dark));
       const win = toView(V(WINDOW.cx, 1.6, ROOM.back).sub(eye));
       const camDir = V(0, 0, 1);
-      const catch1 = key.clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
+      // (the close-up key, CLOSE_LIGHT: from the lens turned `yaw` toward the motivated key's side and `pitch` up, round the head)
+      const closeKey = closeOn && id === f.shot.subject ? this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), key.x >= 0 ? 1 : -1) : null;
+      const closeKeyV = closeKey ? toView(closeKey) : null;
+      if (DEBUG_CAM && closeKey && closeKeyV) console.warn(`[toy-close] t ${f.t.toFixed(2)} ${id} key world ${closeKey.toArray().map((x) => x.toFixed(2))} view ${closeKeyV.toArray().map((x) => x.toFixed(2))} cam ${cam.position.toArray().map((x) => x.toFixed(2))} head ${c.headWorld().toArray().map((x) => x.toFixed(2))}`);
+      const catch1 = (closeKeyV ?? key).clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
       // the screens on the skin: near-white cyan (never saturated blue: skin keeps its hue at night)
       // (June sits at the laptop: in the dark it lights her face fully; under the lamp it is a trace, like Felix's)
       // (anyone else only from in front of the screen: it faces June's chair, and Felix behind the lid caught a cyan cast)
@@ -2056,7 +2134,7 @@ class ToyLook implements Look {
       const winNear = gh * (1 - smooth01((toWin.length() - SKIN_DAY.near) / (SKIN_DAY.far - SKIN_DAY.near)));
       const toCamH = cam.position.clone().sub(eye).setY(0).normalize();
       const camWin = gh * Math.max(0, toCamH.dot(toWin.normalize()));
-      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear));
+      c.setSkinDirect(flag * (1 - SKIN_DAY.direct * winNear) * (closeKey ? 1 - (1 - CLOSE_LIGHT.direct) * lit : 1));
       // (in the frame of a level camera: from the camera side tilted up, leaning toward the lamp, as a level camera sees it,
       // however far this one looks down: a high single and a level close light the same face the same)
       const fwdH = V(0, 0, -1).applyQuaternion(cam.quaternion).setY(0).normalize();
@@ -2079,7 +2157,13 @@ class ToyLook implements Look {
       }
       const sCol = new THREE.Color(...SCREEN_ON_SKIN.col).multiplyScalar(sAmt);
       const eI = eCol.r + eCol.g + eCol.b, scI = sCol.r + sCol.g + sCol.b;
-      c.setKey(eI > 0.005 ? eDir : null, eCol);
+      if (closeKey && closeKeyV) {
+        // (the subject of a shot on a face: the made-up key turns to the close key's side, and the lamp's share it gave up
+        // comes back from there: CLOSE_LIGHT)
+        eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * lit * CLOSE_LIGHT.key.k));
+        c.setKey(closeKeyV, eCol);
+        this.closeRim(c.headWorld(), cam, closeKey, lit);
+      } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));
       if (DEBUG_CAM) console.warn(`[toy-skin] t ${f.t.toFixed(2)} ${id} dB ${dB.toFixed(2)} lampLev ${lampLev.toFixed(3)} ref ${ref.toFixed(3)} deficit ${deficit.toFixed(3)} flag ${flag.toFixed(2)} eI ${eI.toFixed(2)} laptop ${nearLaptop.toFixed(2)} phone ${nearPhone.toFixed(2)} scI ${scI.toFixed(2)}`);
