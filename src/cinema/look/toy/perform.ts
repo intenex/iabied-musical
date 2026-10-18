@@ -359,6 +359,14 @@ const LOOK_CHAIN = 10;
 /** a look round behind past this (rad from the front) turns the head less, back toward the front by straight behind, as
  * the rig does it (character.ts' BEHIND_FADE.still): a change's pace is reckoned on the turn the head shows */
 const LOOK_BEHIND = 2.45;
+/**
+ * LOOK_BACK: not walking, someone or something round behind is looked at over a shoulder, held there: the eye-line no
+ * further round than `max` rad from the front (the head at the neck's limit, the eyes the rest), over the shoulder the
+ * camera's side for a thing nearer straight behind than `band[1]`, from `band[0]` blended across through the front. (Past
+ * the rig's behind-fade the head swung out toward the lens and straight back to the front as the eye-line swept round to
+ * Ada in the doorway behind June, her face to the camera for one frame, 19 at 59.23 s)
+ */
+const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const };
 /** an eye-line change turns round the front of the body unless it turns this far (rad) that way: fully up to the first,
  * the shorter way from the second (between two things both well round behind) */
 const LOOK_FRONT = [3.4, 3.9] as const;
@@ -931,7 +939,8 @@ const EX_N = 14;
 /**
  * the tags' affect (acting.ts affect: 0..1 each) on the face and the posture, on top of the Director's emotion. Each takes
  * away `baseCut` of the character's resting smile at 1 (Felix's smile through "Don't. Don't use Ada.", 16 at 30 s): anger
- * (`angry` 0.7: browDown lowers the upper lid since pixar-face's channels, and UPPER's knit key adds on top)
+ * (`angry` 0.7: browDown lowers the upper lid since pixar-face's channels, and UPPER's knit key adds on top; the lids held
+ * open against it, `lids` < 0 and `lidUp`, the upper lid at the iris's top: at half over it a warning read sleepy, 16 at 31.07)
  * slams the brows down (`angry`, the left a little more: `asym`), narrows the lids (`squint`, `lids`), pulls the corners
  * down (`smile`), wrinkles the nose and presses the lips between words (the face rig's channels), drops the chin
  * (`pitch`, rad) and leans in (`lean`, in lean-in units: perform's applyLean); hurt lifts the brows' middles (`worry`),
@@ -939,11 +948,13 @@ const EX_N = 14;
  */
 const AFFECT_FACE = {
   baseCut: 1,
-  anger: { smile: -0.6, angry: 0.7, asym: 0.12, raise: -0.25, squint: 0.55, lids: 0.15, pitch: 0.05, lean: 0.55, wrinkle: 0.35, press: 0.45 },
+  anger: { smile: -0.6, angry: 0.7, asym: 0.12, raise: -0.25, squint: 0.3, lids: -0.12, lidUp: 0.3, pitch: 0.03, lean: 0.55, wrinkle: 0.35, press: 0.45 },
   hurt: { smile: -0.3, worry: 0.6, lids: 0.12, pitch: 0.03 },
   fear: { smile: -0.15, worry: 0.45, raise: 0.25, lids: -0.12 },
   hush: { lids: 0.06 },
 };
+/** the brows' knit (browDown) at most `max`; each unit past `from` lifts the upper lid `up` (lidUp) against its pull */
+const BROW_LID = { max: 0.85, from: 0.25, up: 0.55 };
 /** speaking a line with no warm tag, this share of the character's resting smile stays */
 const BASE_SMILE_SPEAKING = 0.2;
 /** the speech on the face rig's channels (lipsync.ts); `&toylips=0`: the old letter-by-letter mouth track (A/B) */
@@ -4612,7 +4623,13 @@ export class Performer {
       if (i === 0 || depth >= LOOK_CHAIN) return p;
       // (every change arrives LOOK_TURN after its cue, as it always did: one paced longer starts that much sooner. Started
       // on its cue, a big turn landed up to 0.9 s late, after the line it was for had begun: 06's Felix to the homework)
-      if (t - tr[i].t >= LOOK_TURN) return p;
+      // (a change to someone not there yet when it would have begun starts on its cue instead, so it may arrive later)
+      const nm = tr[i].name;
+      const late = !!nm && this.plans.has(nm) && (() => {
+        const o = this.scene.blocking.at(tr[i].t - (LOOK_TURN_MAX - LOOK_TURN)).actors[nm];
+        return !o || !(o.present || o.u < 1);
+      })();
+      if (t - tr[i].t >= (late ? LOOK_TURN_MAX : LOOK_TURN)) return p;
       const q = at(i - 1, depth + 1);
       const a = q.clone().sub(eye), b = p.clone().sub(eye);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
@@ -4635,7 +4652,10 @@ export class Performer {
       const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
       const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
       const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
-      const w = minJerk(clamp((t - (tr[i].t + LOOK_TURN - dur)) / dur, 0, 1));
+      // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
+      // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
+      const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
+      const w = minJerk(clamp((t - tw0) / dur, 0, 1));
       if (w <= 0) return q;
       if (w >= 1) return p;
       const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
@@ -4765,6 +4785,21 @@ export class Performer {
         }
         // cheat toward the lens when looking at another actor
         if (p && this.plans.has(name) && ctx.cheat > 0) p.lerp(ctx.cam, ctx.cheat);
+        // (LOOK_BACK: round behind, over a shoulder and held there)
+        if (p && !(st.walkT > 0 && st.walkT < 1 && st.u < 1)) {
+          const eye = approxHead(c, body);
+          const v = p.clone().sub(eye);
+          const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
+          if (Math.abs(r) > LOOK_BACK.max) {
+            const cv = ctx.cam.clone().sub(eye);
+            const camS = lerpAngle(0, Math.atan2(cv.x, cv.z) - body.yaw, 1) >= 0 ? 1 : -1;
+            const own = Math.sign(r) || camS;
+            // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
+            const k = own === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
+            const r2 = LOOK_BACK.max * (own * (1 - k) + camS * k);
+            p = eye.clone().add(v.applyAxisAngle(UP, r2 - r));
+          }
+        }
       }
       if (!p) {
         const away = name === 'away';
@@ -4876,7 +4911,7 @@ export class Performer {
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
     const shut = 1 - clamp((mouth.open + (ls?.jaw ?? 0)) * 3, 0, 1);
     const ch: ChannelPose = {};
-    if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut });
+    if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut, lidUpL: AF.anger.lidUp * af.anger, lidUpR: AF.anger.lidUp * af.anger });
     if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughU);
     // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
     // half under the speech)
@@ -4894,6 +4929,13 @@ export class Performer {
     // head's turn back to the front for a look round behind takes now)
     // (walking, a look round behind stays over the shoulder longer: see FacePose.behind)
     const walkB = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 0;
+    // (the brows' knit held under BROW_LID.max, and the upper lids lifted against browDown's pull on them by BROW_LID.up per
+    // unit past BROW_LID.from: the tags' anger and UPPER's knit key together put 1.3 of browDown on Felix's "Don't use
+    // Ada" and his lids sat at half over the iris, a warning that read sleepy, 16 at 31.07)
+    const angL = Math.min(BROW_LID.max, ex[EX.angry] + AF.anger.angry * af.anger * (1 + AF.anger.asym) + up.L.angry);
+    const angR = Math.min(BROW_LID.max, ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) + up.R.angry);
+    ch.lidUpL = (ch.lidUpL ?? 0) + BROW_LID.up * Math.max(0, angL - BROW_LID.from);
+    ch.lidUpR = (ch.lidUpR ?? 0) + BROW_LID.up * Math.max(0, angR - BROW_LID.from);
     return {
       look,
       headLook,
@@ -4911,8 +4953,8 @@ export class Performer {
       lids,
       squint,
       brows: {
-        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 + AF.anger.asym) + up.L.angry },
-        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) + up.R.angry },
+        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: angL },
+        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: angR },
       },
       mouth,
       ch,

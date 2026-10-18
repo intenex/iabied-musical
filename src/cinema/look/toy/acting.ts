@@ -113,8 +113,8 @@ const HIT_WORDS = new Set(['no', "don't", 'stop', 'never', 'enough', 'nope', 'qu
 const ANGRY_PICK = { hit: 2.5, stop: 2.0 };
 /** a hit: the impact lands this long before its word (s) */
 const HIT_LEAD = 0.03;
-/** at a hurt or angry line's last word, the eyes drop (rad) with a blink, held this long past the line (s) */
-const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5 };
+/** at a hurt line's last word (an angry one's, `after` s past its end: the eyes stay on the other through it), the eyes drop (rad) with a blink, held `hold` s past the line */
+const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5, after: 0.12 };
 /** on a reaction cut to the listener: the nod or brow flash lands this long after the cut (s), this big (share of NOD /
  *  BROW_FLASH), and a blink this long after it */
 const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
@@ -169,7 +169,7 @@ const K0 = { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 };
 const KEYS: Record<string, BrowKey> = {
   lift: { ...K0, rL: 0.34, rR: 0.16, wL: 0, wR: 0, aL: 0, aR: 0, lids: -0.05, squint: 0 },
   skeptic: { ...K0, rL: 0.44, rR: -0.06, wL: 0, wR: 0, aL: 0, aR: 0.24, lids: 0.04, squint: 0.14, mR: 0.3, side: -0.12 },
-  knit: { ...K0, rL: 0, rR: 0, wL: 0.1, wR: 0.12, aL: 0.34, aR: 0.26, lids: 0.04, squint: 0.2, dL: 0.12, dR: 0.12 },
+  knit: { ...K0, rL: 0, rR: 0, wL: 0.1, wR: 0.12, aL: 0.34, aR: 0.26, lids: -0.06, squint: 0.14, dL: 0.12, dR: 0.12 },
   plead: { ...K0, rL: 0.08, rR: 0.02, wL: 0.44, wR: 0.32, aL: 0, aR: 0, lids: 0.02, squint: 0, dL: 0.22, dR: 0.15, chin: 0.2 },
   wince: { rL: 0.05, rR: 0, wL: 0.45, wR: 0.22, aL: 0, aR: 0.08, lids: 0, squint: 0.3, dL: 0.08, dR: 0.25, mL: 0, mR: 0.35, side: -0.25, chin: 0.1 },
   flat: { ...K0, rL: 0.1, rR: -0.03, wL: 0, wR: 0, aL: 0, aR: 0.06, lids: 0.03, squint: 0.06 },
@@ -490,7 +490,9 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const last = spans[spans.length - 1].a;
       const amt = Math.max(last.hurt, last.anger * 0.8);
       const lw = [...ws].reverse().find((w) => !FUNC.has(w.bare)) ?? ws[ws.length - 1];
-      if (amt >= DROP.min && lw) out.drops.push({ t0: lw.t0 - 0.06, t1: l.t1 + DROP.hold, amp: amt });
+      // (angry: after the line, the eyes held on the other through its last word; hurt: on the last word)
+      const t0d = last.anger * 0.8 > last.hurt ? l.t1 + DROP.after : lw ? lw.t0 - 0.06 : l.t1;
+      if (amt >= DROP.min && lw) out.drops.push({ t0: t0d, t1: Math.max(l.t1, t0d) + DROP.hold, amp: amt });
     }
     const most = Math.max(1, Math.round((len / STROKE_EVERY) * style.rate * (mood === 'quiet' ? 0.6 : mood === 'intense' ? 1.15 : 1)));
     // (words in quotes are someone else's (a letter read out, a slogan mocked): no gestures of their own)
