@@ -4,6 +4,7 @@ import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
 import { OFFSTAGE } from '../../../show/stage/blocking.ts';
 import { ToyCharacter } from './character.ts';
+import { FOLLOW, type FollowSample } from './follow.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
 import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, DOORWAY, DRESSING, LOOK_AT, insideSolid, markSpot } from './set-layout.ts';
 import { rng } from './set-tex.ts';
@@ -58,6 +59,8 @@ const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(locatio
 const ADJ_TRY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyadjtry') !== null ? Number(new URLSearchParams(location.search).get('toyadjtry')) : null;
 /** `&toysteady=0`: the camera on the posed heads as they are (A/B for STEADY) */
 const NO_STEADY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteady') === '0';
+/** look-dev: &toyfollow=0 turns the cast's follow-through off (follow.ts: the hair's locks at rest) */
+const NO_FOLLOW = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfollow') === '0';
 const FORCE_CAM = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycam') : null;
 /** look-dev: &toypropdebug=<prop> logs where the set puts a prop each frame, and who holds it */
 const DEBUG_PROP = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toypropdebug') : null;
@@ -722,6 +725,8 @@ class ToyLook implements Look {
     // before the first frame (a shutter's early sub-frames) the look is frozen at t = 0: the opening
     // staging, holds, rest poses and cues all read t = 0, so frame 0 (the overture's cut) is clean
     const f = f0.t < 0 ? atZero(f0) : f0;
+    // (the follow-through's input is the frame's own pose's alone: every other pose, a plan's or a sample's, has none)
+    for (const c of this.chars.values()) c.follow = null;
     const P = cin.portrait;
     const cams = this.set.cameras(P);
     const wide = cams.wide;
@@ -743,7 +748,9 @@ class ToyLook implements Look {
     const tc = Math.min(Math.max(f.t, f.shot.t0), f.shot.t1);
     const fc: StageFrame = { ...f, t: tc, shot: { ...f.shot, u: Math.max(0, Math.min(1, (tc - f.shot.t0) / Math.max(0.01, f.shot.t1 - f.shot.t0))) } };
     const steady = this.steadyHeads(fc, cams, P, cin.aspect);
-    // 3. act
+    // 3. act (the follow-through first: the rig on its grid over the last FOLLOW.window s, follow.ts)
+    const fol = this.followFor(f, cams, P, cin.aspect);
+    for (const [id, c] of this.chars) c.follow = fol[id] ? { t: f.t, samples: fol[id] } : null;
     const holds = this.perf.pose(f, ctx);
     this.lastHolds = holds;
     // 4. the camera on the posed heads
@@ -1001,6 +1008,38 @@ class ToyLook implements Look {
     }
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
     return sum;
+  }
+
+  private followCache = new Map<string, Map<number, Record<string, FollowSample>>>();
+  /**
+   * FOLLOW: each actor's rig on the follow-through's grid (follow.ts FOLLOW.dt) before t, over the last FOLLOW.window s,
+   * posed once per grid time per shot and aspect (as STEADY: pose() is pure, so call it before posing the frame itself)
+   */
+  private followFor(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): Record<string, FollowSample[]> {
+    if (NO_FOLLOW) return {};
+    const key = `${f.shot.t0}|${P}|${aspect.toFixed(3)}`;
+    let m = this.followCache.get(key);
+    if (!m) {
+      if (this.followCache.size > 2) this.followCache.clear();
+      m = new Map();
+      this.followCache.set(key, m);
+    }
+    const i0 = Math.ceil((f.t - FOLLOW.window) / FOLLOW.dt - 1e-6), i1 = Math.ceil(f.t / FOLLOW.dt - 1e-6) - 1;
+    const out: Record<string, FollowSample[]> = {};
+    for (let i = i0; i <= i1; i++) {
+      let hs = m.get(i);
+      if (!hs) {
+        for (const c of this.chars.values()) c.follow = null;
+        // (before the scene's start the cast stands as at 0)
+        const fs = frameAtT(f, Math.max(0, i * FOLLOW.dt));
+        this.perf.pose(fs, this.cheatCtx(fs, cams, P, aspect).ctx);
+        hs = {};
+        for (const [id, c] of this.chars) if (c.root.visible) hs[id] = c.followSample(i * FOLLOW.dt);
+        m.set(i, hs);
+      }
+      for (const [id, s] of Object.entries(hs)) (out[id] ??= []).push(s);
+    }
+    return out;
   }
 
   private wideCache = new Map<string, CamPose>();
