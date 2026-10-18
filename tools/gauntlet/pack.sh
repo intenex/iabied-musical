@@ -61,7 +61,8 @@ grep -v '^#' tools/gauntlet/moments.txt | grep -v '^\s*$' | while IFS='|' read -
   mset=$(echo $mset); cat=$(echo $cat); video=$(echo $video); t0=$(echo $t0); dur=$(echo $dur)
   cam=$(echo $cam); aspects=$(echo $aspects); label=$(echo $label)
   [ "$set" = all ] || [ "$set" = "$mset" ] || continue
-  q=''; [ "$cam" = wide ] && q='&toycam=wide'
+  # (cam: shot, wide, or a free camera x,y,z,tx,ty,tz,fov)
+  q=''; case "$cam" in shot) ;; wide) q='&toycam=wide' ;; *) q="&toycam=$cam" ;; esac
   for asp in land port; do
     [ "$aspects" = both ] || [ "$aspects" = "$asp" ] || continue
     if [ $asp = land ]; then sw=$STRIP_W; sh=$STRIP_H; fw=1920; fh=1080; tw=480; else sw=$STRIP_H; sh=$STRIP_W; fw=1080; fh=1920; tw=300; fi
