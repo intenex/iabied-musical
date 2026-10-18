@@ -7,7 +7,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 **Where it stands:**
 - HEAD d61c6ef9 holds run 2's code; only docs commits came after it.
 - **Nothing from the Pixar pass is released.** All 36 book films are live at 83b9c6ff (`scene-films.ts`).
-- The bar is two critics in a row scoring 4+ on every rubric row. The latest blind critics are r9 (a3d9f7ad: 3,3,3,3,2,3,2,3,3,2) and r10 (d61c6ef9); see the score table below.
+- The bar is two critics in a row scoring 4+ on every rubric row. The latest blind critics are r9 (a3d9f7ad: 3,3,3,3,2,3,2,3,3,2) and r10 (d61c6ef9: 3,3,3,3,3,3,2,3,3,3); see the score table below.
 - Every builder's note in `show-notes/pixar/` opens with a RESUME HERE written for another machine.
 - How to set up a new machine for this thread: [../13-handoff.md](../13-handoff.md) › "The current thread".
 
@@ -25,11 +25,16 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
      - 5.3–5.6 cm at 19 61.7–62.2 (acting).
    - **The 14 kettle** (acting with body): June's raised arm sinks into her jaw at 0.10–0.68, and her cuff goes into the kettle with no hand showing at 0.77–1.35.
    - Anything critic r10 marks MUST FIX ([critic-r10.md](show-notes/pixar/critic-r10.md)).
-3. **Critic r9's largest gap: the body acts, not just the face.**
+3. **Critic r10's largest gap: the talking face is locked.**
+   - During a line the brows, forehead and head hold one pose, and only a small mouth moves.
+   - The fix: a brow or head accent on every stressed word, a jaw 1.5–2× its neighbours that moves the chin's outline, and a new held brow shape at each phrase break.
+   - That's acting's accents (acting.ts `LIFE`/`UPPER`) driving face's channels at a size that reads; the amplitude may need face's rig.
+   - Critic r10 › "The single largest gap" has the frame-by-frame target for 01 "job" at 40.13–40.30.
+4. **Critic r9's largest gap, still open: the body acts, not just the face.**
    - No seated rest with both palms flat on the table. Acting's a05bf3f3 (`REST_ATT`) is a first step.
    - Laughs (acting's 52466c8f) and listeners must read in the shipped wides and from the pack cameras.
    - The siblings mirror each other in the 19 dawn wide; break that.
-4. **Then each builder's own list:**
+5. **Then each builder's own list:**
    - **face:**
      - the mouth's inside;
      - Felix's eye-corner smudge and June's lash wing on the new socket;
@@ -42,12 +47,12 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
      - watch 63d40130's key swing in 16 6.0–7.2 as a 12 fps strip;
      - QA HEAD;
      - Okafor's parity under the close light.
-5. **The loop:**
+6. **The loop:**
    1. Render a pack: `bash tools/gauntlet/pack.sh <commit> <dir> all 5199`.
    2. Run a fresh blind critic (pixar-briefs.md › "The critic").
    3. Save its verdict to `show-notes/pixar/critic-rN.md` and add a row to the score table.
    4. Relay the largest gap to its builder.
-6. **Release** only after two critics in a row score 4+ on every row.
+7. **Release** only after two critics in a row score 4+ on every row.
    - The recipe is in [pixar-keeper.md](show-notes/pixar/pixar-keeper.md).
    - It takes about 10 h of rendering on a 10-core Mac.
    - The user signs in to wrangler and vercel themselves.
@@ -124,9 +129,13 @@ In run 2 each builder worked in its own worktree on its own dev server (face 519
 | r8-final (not blind: ours against the ref bar directly) | 36327c46 | 3 | 4 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 3 | between lines nobody thinks: listeners, holds and laughs frozen or face-only (01-felix-listens 56.91–59.83, Ada at 19 60.56, June's laugh 19 50.98). Must-fix: Felix's dark jaw band in warm light, June's neckline clipping in closes, a head snap at 14 1.68→1.77 ([critic-r8-final.md](show-notes/pixar/critic-r8-final.md)) |
 
 | r9 (blind pairs again) | a3d9f7ad | 3 | 3 | 3 | 3 | 2 | 3 | 2 | 3 | 3 | 2 | the body doesn't act, only the face: laughs, listens and emotion beats on a locked torso with both palms flat on the table (01-felix-ha 89.55–90.22 in the shipped wide, 01-felix-listens, 16 June in the foreground, the 19 dawn wide mirrored). Must-fix: June's legs through the chair (01 36.95–37.20), a white smear off the table edge by Felix's glass (01/16 wides), an exposure pop in the 14 kettle pack moment (1.68–1.77). Also: M/B/P closures missed (40.30, 45.67, 91.05), June's profile eye a grey lens in OTS, the bun rigid at 12 fps ([critic-r9.md](show-notes/pixar/critic-r9.md)). Blind and harsher than r8, which judged ours against the bar directly |
+| r10 (blind) | d61c6ef9 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | the talking face is locked: brows, forehead and head hold one pose per line, only a small, low mouth moves, stressed words get no bigger shape (01-june-my-job 39.80–42.13, 01-felix-fine-till-nine 81.46–84.13, 16-june-counting-her 32.68–34.84). Then: big beats don't change the silhouette (16 "Don't." point across his own chest), seated bodies locked with both palms flat, plank fingers on the glass and a paddle hand on the brow, no visible overlap, a weightless walk. Must-fix: June's kettle arm across her face (14 0.10–0.68, and a one-frame drop at 0.68→0.77). Should-fix: Felix's blue-black lips under the blue key (12), ripple smile creases, a lump at June's mouth corner ([critic-r10.md](show-notes/pixar/critic-r10.md)). Body 2→3 and polish 2→3 against r9 |
 
 ## Log
 
+- **23:30 UTC, the end of run 2** (usage about 86% of the second window). Critic r10 (blind) ran on pack r10 at d61c6ef9 and scored 3,3,3,3,3,3,2,3,3,3. Body and polish rose from 2 to 3 against r9, and Pixar still won all 16 pairs. Its largest gap is the locked talking face. Its one must-fix is June's kettle arm across her face (14 0.10–0.68).
+  - Before/after clips (live 83b9c6ff on top, d61c6ef9 below) went to the user: 01 "Ha!", 01 Felix listening, 19 June's laugh, 19 Ada at dawn. To regenerate them, check out the two commits in worktrees served on :5193 and :5194, then run `SPECS="before:5193 after:5194" zsh tools/toycast/chunk2.sh <film> <from> <to> <dir> <tag>`.
+  - Nothing is released. Every note is current for a session on another machine.
 - **22:30 UTC, run 2's second window wrapped at 76%** (20:35–22:30; four fresh builders on critic r9; HEAD d61c6ef9). Pack r10 rendered at d61c6ef9 and critic r10 ran on it.
   - **acting:**
     - f50e6bf5: the back rest's hand at the table edge, and the 01 57.03 strobe;
