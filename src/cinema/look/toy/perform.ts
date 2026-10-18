@@ -4605,6 +4605,9 @@ export class Performer {
       const nearS: 'L' | 'R' = leftOf(SEATS[st.to as 'chair-june'].yaw).z < 0 ? 'R' : 'L';
       const lead: 'L' | 'R' = v === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
       const t0 = sp.t1 - SIT;
+      // (not on their own line: talking, the eye-line stays on the listener as GLANCE's do; swept down to the seat mid-line
+      // from a walking body, the head whipped round at 14 rad/s, 14's June at 16.0 s)
+      if (this.scene.timing.lines.some((l) => l.speaker === plan.id && t0 - SIT_GLANCE.lead >= l.t0 - 0.1 && t0 - SIT_GLANCE.lead <= l.t1)) continue;
       sits.push({ a: t0 - SIT_GLANCE.lead, b: t0 + SIT_GLANCE.hold, name: `@sitdown:${st.to}:${lead === 'L' ? 'R' : 'L'}`, walk: -2, seat: false });
     }
     // (none started on their own line, or within GLANCE.line of one they're listening to)
