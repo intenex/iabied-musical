@@ -129,8 +129,17 @@ export interface VinylOpts {
   opacity?: number;
 }
 
+/** the jaw's underside's occlusion (SKIN_UNDER_AO, in the vertex stage; the fragment stage has it too) */
+const SKIN_UNDER_DEFS = /* glsl */ `
+// SKIN_UNDER_AO: how much of its baked occlusion the jaw's underside sheds (where sculpt-face.ts JAW_UNDER shades it, at
+// full from SKIN_UNDER_AO_AT of toyShade): the neck and chest under it baked it near black, and in the warm lamp light, where
+// that underside lives on the room's fill, it read as a hard purple-brown strap from chin to ear (critic r8, 16 at 24.0)
+#define SKIN_UNDER_AO 0.6
+#define SKIN_UNDER_AO_AT 0.5
+`;
+
 const GLSL_COMMON = /* glsl */ `
-uniform float toyWrap;
+${SKIN_UNDER_DEFS}uniform float toyWrap;
 uniform vec3 toySSS;
 uniform float toySpeckle;
 uniform float toyAOAlb;
@@ -161,12 +170,18 @@ float toyNoise(vec3 x) {
 // the skin's warm shade (TOY_SKIN): how far its indirect light goes to its own hue, and the hue's tint
 #define SKIN_WARM 0.65
 #define SKIN_WARM_TINT vec3(1.08, 0.96, 0.88)
-// how much of the 5 o'clock shadow goes where the skin faces down (under the jaw)
-#define STUBBLE_UNDER 0.8
+// how much of the 5 o'clock shadow goes where the skin faces down (under the jaw), and over what turn of the normal's y it
+// fades (from the first to the second: it starts while the jaw still faces the lens, so no edge marks where it turns under)
+#define STUBBLE_UNDER 1.0
+#define STUBBLE_TURN vec2(0.25, -0.3)
+// the clear ring round the lips (in mouth half-widths: the stubble starts at the first, full at the second; the corners clean)
+#define STUBBLE_LIP vec2(1.05, 1.7)
 // how much of the room's reflection skin facing down loses (under the jaw)
 #define SKIN_UNDER_SPEC 0.85
 // how far a cool direct light on skin goes to the skin's own warm hue (at its own brightness)
 #define SKIN_COOL 0.7
+// how far skin facing down takes its direct light in its own hue and sheds its gloss (the jaw's underside: see the shader)
+#define SKIN_UNDER_HUE 0.9
 // how much the neck darkens toward its sides as they turn from the lens
 #define NECK_ROUND 0.8
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
@@ -305,7 +320,7 @@ varying float vAO;
 #ifdef TOY_SKIN
 attribute float toyShade;
 varying float vToyShade;
-#endif
+${SKIN_UNDER_DEFS}#endif
 #ifdef TOY_KNIT
 attribute vec2 knit;
 varying vec2 vKnit;
@@ -323,6 +338,9 @@ vAO = ao;
 #endif
 #ifdef TOY_SKIN
 vToyShade = toyShade;
+#ifdef TOY_AO
+vAO = mix(ao, 1.0, SKIN_UNDER_AO * clamp(toyShade / SKIN_UNDER_AO_AT, 0.0, 1.0) * (1.0 - step(1.5, toyShade)));
+#endif
 #endif
 #ifdef TOY_KNIT
 vKnit = knit;
@@ -377,10 +395,11 @@ const FRAG_COLOR = /* glsl */ `
       float jaw = smoothstep(-0.005, 0.02, vRest.y) * smoothstep(0.0, 0.04, vRest.z + 0.02 - abs(vRest.x) * 0.35);
       float cheekCut = 1.0 - smoothstep(0.075, 0.115, abs(vRest.x) + max(vRest.y - 0.05, 0.0) * 1.5);
       vec2 lp = vRest.xy - uMouthC.xy;
-      float lips = smoothstep(0.9, 1.25, length(vec2(lp.x / (uMouthC.w * 1.1), lp.y / 0.009)));
+      float lips = smoothstep(STUBBLE_LIP.x, STUBBLE_LIP.y, length(vec2(lp.x / (uMouthC.w * 1.1), lp.y / 0.009)));
       // (thinning under the jaw, where it faces down: dark there, under the night room's cool light it read as a pewter-blue
       // band between the face and the neck, the critics' "bruised" underside, 16 at 24.0 and 31.1, 19 at 60.2)
-      float under = 1.0 - STUBBLE_UNDER * smoothstep(-0.25, -0.75, normalize(vRestN).y);
+      // (and a hard strap along the jaw in the warm lamp light, critic r8: the fade began only once the jaw had turned under)
+      float under = 1.0 - STUBBLE_UNDER * smoothstep(STUBBLE_TURN.x, STUBBLE_TURN.y, normalize(vRestN).y);
       float st = below * jaw * cheekCut * lips * under * uStubble.x;
       // (the dots fade to their mean once a dot is under a pixel: hard sub-pixel dots read as grain on the shadow side)
       float dots = smoothstep(0.42, 0.62, toyNoise(vRest * 1500.0));
@@ -649,6 +668,30 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     vec3 toyAlb = max(diffuseColor.rgb, vec3(1e-3));
     float toyIrrL = dot(reflectedLight.indirectDiffuse / toyAlb, vec3(0.2126, 0.7152, 0.0722));
     reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, toyIrrL * toyAlb * SKIN_WARM_TINT, SKIN_WARM);
+  }
+#endif
+#ifdef TOY_SKIN
+  {
+    // SKIN_UNDER_HUE: skin facing down in the room (the jaw's underside, whatever way the head turns; never the neck) takes
+    // its light in its own hue and loses its gloss: a lavender strip under Felix's jaw, a back light's blue on the coat and
+    // the sheen, read as a strap from chin to ear in the warm rooms (critic r8, 16 at 24.0, 01 at 89.6)
+    // (only a cool light shifts (a warm lamp's light stays as it is); never inside the mouth)
+    float toyDn = SKIN_UNDER_HUE * smoothstep(-0.25, -0.65, inverseTransformDirection(normal, viewMatrix).y) * (1.0 - toyNeckF) * (1.0 - toyMouthIn) * (1.0 - toyInside);
+    vec3 toyA = max(diffuseColor.rgb, vec3(1e-3));
+    vec3 toyDD = reflectedLight.directDiffuse;
+    vec3 toyDI = toyDD / toyA;
+    float toyDL = dot(toyDI, vec3(0.2126, 0.7152, 0.0722));
+    float toyDC = clamp((toyDI.b - toyDI.r) / max(toyDL, 1e-4) + 0.25, 0.0, 1.0);
+    reflectedLight.directDiffuse = mix(toyDD, toyDL * toyA * SKIN_WARM_TINT, toyDn * toyDC);
+    reflectedLight.directSpecular *= 1.0 - toyDn;
+#ifdef USE_CLEARCOAT
+    clearcoatSpecularDirect *= 1.0 - toyDn;
+    clearcoatSpecularIndirect *= 1.0 - toyDn;
+#endif
+#ifdef USE_SHEEN
+    sheenSpecularDirect *= 1.0 - toyDn;
+    sheenSpecularIndirect *= 1.0 - toyDn;
+#endif
   }
 #endif
   // (inside the mouth only what comes in through the lips: little of the room's light)

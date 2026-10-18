@@ -283,11 +283,11 @@ export const NECK_JOIN = {
   blend: [-0.034, -0.004] as [number, number],
   aoReach: 0.004,
   aoStr: 0.55,
-  ao: 0.72,
-  aoFade: 0.04,
+  ao: 0.5,
+  aoFade: 0.028,
   aoEdge: [0.002, 0.008] as [number, number],
-  shade: 0.75,
-  shadeFade: 0.022,
+  shade: 0.55,
+  shadeFade: 0.016,
 };
 /** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
 function headInFigure(id: CharId) {
@@ -1240,7 +1240,7 @@ function headPieces(id: CharId, ctx: FaceCtx) {
  * "bruised", "a pewter collar"). shade at full where the normal's y is under ny[1], none over ny[0]; only below the mouth
  * (from `below` under its line).
  */
-export const JAW_UNDER = { shade: 0.65, ny: [-0.35, -0.8] as [number, number], below: [0.004, 0.02] as [number, number] };
+export const JAW_UNDER = { shade: 0.5, ny: [-0.15, -0.85] as [number, number], below: [0.004, 0.02] as [number, number] };
 function jawUnderShade(g: THREE.BufferGeometry, id: CharId) {
   const P = g.getAttribute('position'), N = g.getAttribute('normal');
   const my = faceAnchors(id).mouth[1];
