@@ -784,9 +784,9 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
   "book-14": [
-    {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [-0.9, 1.5, 1.3], "target": [1.1, 1.05, -1.6], "fov": 40},
+    {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [-1.741, 1.5, 0.39], "target": [1.15, 1.05, -1.4], "fov": 40},
     {"i": 5, "asp": "land", "kind": "wide", "t0": 14.67, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
-    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.6, 1.45, 1.4], "target": [1.15, 1.1, -1.5], "fov": 64},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.493, 1.45, 0.587], "target": [1.18, 1.02, -0.84], "fov": 70},
     {"i": 5, "asp": "port", "kind": "wide", "t0": 14.67, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
   "book-14~warning": [
