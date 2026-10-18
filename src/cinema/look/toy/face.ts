@@ -189,9 +189,12 @@ export type Wear = (name: string, extra?: Partial<VinylOpts>) => THREE.MeshPhysi
 /** a rigid mesh on a parent, named, registered with the character (character.ts) */
 export type Rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, name: string) => THREE.Mesh;
 
-/** the teeth's and the tongue's vinyl */
-export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5 };
-export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
+/**
+ * the teeth's and the tongue's vinyl. `direct`: the share of the lights' direct light they take, inside the mouth (at 1 the
+ * moon's blue light lit the tongue a flat lavender through the parted lips, critic r9 at 12 10.79 and 11.96-12.38)
+ */
+export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5, direct: 0.8 };
+export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.4 };
 /**
  * the lids' share of the face's channels (rad of lid per unit of channel):
  *   cheek     a cheek's raise counts as this much squint (the cheek pushes its lower lid up)
@@ -340,8 +343,8 @@ export class ToyFace {
     this.face = rigid(geo.face, this.faceM ?? lidM, this.headGroup, 'face');
     this.face.updateMorphTargets();
     // the teeth and the tongue (the lower teeth and the tongue on the jaw)
-    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'plain' });
-    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'plain' });
+    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, direct: TEETH_LOOK.direct, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'plain' });
+    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, direct: TONGUE_LOOK.direct, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'plain' });
     this.jaw.matrixAutoUpdate = false;
     this.tongue.matrixAutoUpdate = false;
     this.headGroup.add(this.jaw);
