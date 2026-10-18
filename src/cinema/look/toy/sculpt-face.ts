@@ -159,6 +159,15 @@ const APPEAL_NECK_CLEAR = { inset: 0.008, k: 0.004, cyl: 0 };
  */
 export const JAW_BACK = { z: 0.01, k: 0.025, slant: 0, zMin: -0.06 };
 /**
+ * THE JAW LINE SOFTER TOWARD THE EAR (JAW_SOFT, per character): the jaw's carve field is stretched `back` times under the
+ * ear (1 at the chin, eased along z), so its blend rolls the face's side over into the jaw's underside along a wider turn
+ * there. Seen from below as June's head tips back in her laugh (19 51.07-51.82), the old turn showed a pale strip of the
+ * flat underside between the cheek and the outline, a mask's edge (critic r8). 1 = as before; 4 rounds June's jaw away near
+ * the ear and softens Felix's corners (too round, row 1 wants the jaw). `up` (head units) raises the carve's box to hold
+ * the wider blend.
+ */
+export const JAW_SOFT: { back: Partial<Record<CharId, number>>; up: number } = { back: { june: 3, felix: 2 }, up: 0.12 };
+/**
  * THE EYES' MOUNDS (EYE_MOUND, × the eye's radius; OFF, untried in the scenes): a sphere `r` inside each eyeball (`y` off its
  * centre), blended into the face with `k`: the skin would rise round the eye to meet the lids, so the lid shells' rims sit
  * on a soft mound instead of standing out of a flat face as round discs (critic r8: "the lower lids are big round discs, a
@@ -270,11 +279,12 @@ function headUnder(id: CharId) {
         (x, y, z) => {
           // (JAW_BACK: the carve's back wall, leaning back as it goes down)
           const zb = Math.max(JAW_BACK.zMin, J.back[1] - JAW_BACK.z - JAW_BACK.slant * Math.max(0, J.back[0] - y));
-          return smax(smax(ny * y + nz * z - n0, zb - z, JAW_BACK.k), keep(x, y, z), neckF ? C.k : 0.008);
+          const soft = 1 + ((JAW_SOFT.back[id] ?? 1) - 1) * ss(J.front[1], J.back[1], z);
+          return smax(smax(ny * y + nz * z - n0, zb - z, JAW_BACK.k), keep(x, y, z), neckF ? C.k : 0.008) / soft;
         },
         [
           [-0.2, -0.1, Math.min(J.back[1] - 0.03, JAW_BACK.zMin - 0.02)],
-          [0.2, Math.max(J.front[0], J.back[0]) + 0.02, 0.2],
+          [0.2, Math.max(J.front[0], J.back[0]) + 0.02 + JAW_SOFT.up, 0.2],
         ],
       ),
       J.k,
