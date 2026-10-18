@@ -167,6 +167,8 @@ float toyNoise(vec3 x) {
 #define SKIN_UNDER_SPEC 0.85
 // how far a cool direct light on skin goes to the skin's own warm hue (at its own brightness)
 #define SKIN_COOL 0.7
+// how much the neck darkens toward its sides as they turn from the lens
+#define NECK_ROUND 0.8
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
   vec3 sx = dFdx(surf_pos); vec3 sy = dFdy(surf_pos);
   vec3 R1 = cross(sy, surf_norm); vec3 R2 = cross(surf_norm, sx);
@@ -564,10 +566,22 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   reflectedLight.directDiffuse *= toyDirect;
   reflectedLight.directSpecular *= toyDirect;
   float toySh = 1.0;
+  float toyNeckF = 0.0;
 #ifdef TOY_SKIN
   // (the shade under the head, baked (sculpt-face.ts NECK_JOIN and JAW_UNDER, the attribute toyShade; 0 on all other skin):
   // the room's lights and the exposure key, not a screen's glow, which lights the planes under the chin on purpose)
-  toySh = 1.0 - vToyShade;
+  // (the neck's toyShade carries + 2, its mark: NECK_ROUND)
+  float toyNeck = step(1.5, vToyShade);
+  toyNeckF = toyNeck;
+  toySh = 1.0 - (vToyShade - 2.0 * toyNeck);
+  {
+    // NECK_ROUND: the neck turns away toward its sides and back, darker as it goes (a column of one flat orange read as a
+    // paper cutout behind the chin, the director at 76097ac1)
+    float toyNV = clamp(dot(normal, normalize(vViewPosition) * -1.0), 0.0, 1.0);
+    float toyRound = mix(1.0, 0.35 + 0.65 * smoothstep(0.05, 0.85, toyNV), NECK_ROUND * toyNeck);
+    toySh *= toyRound;
+    reflectedLight.indirectDiffuse *= toyRound;
+  }
   {
     // SKIN_COOL: a cool light on skin (the moon, the window, the screens' panels) comes back warmer, as light scattered under
     // skin does: the family's warm brown in any light. Under the jaw, out of the lamp and facing the window, the moon alone
@@ -599,7 +613,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #ifdef TOY_AO
     fl *= vAO;
 #endif
-    reflectedLight.directDiffuse += toyFillCol * diffuseColor.rgb * fl * fl * (1.0 - toyMouthIn);
+    reflectedLight.directDiffuse += toyFillCol * diffuseColor.rgb * fl * fl * (1.0 - toyMouthIn) * mix(1.0, toySh, toyNeckF);
   }
 #ifdef TOY_AO
   reflectedLight.indirectDiffuse *= vAO;

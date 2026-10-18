@@ -283,11 +283,11 @@ export const NECK_JOIN = {
   blend: [-0.034, -0.004] as [number, number],
   aoReach: 0.004,
   aoStr: 0.55,
-  ao: 0.55,
+  ao: 0.72,
   aoFade: 0.04,
   aoEdge: [0.002, 0.008] as [number, number],
-  shade: 0.8,
-  shadeFade: 0.045,
+  shade: 0.75,
+  shadeFade: 0.022,
 };
 /** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
 function headInFigure(id: CharId) {
@@ -450,7 +450,8 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
         const d = Math.max(0, Math.min(head(x, y, z), hair((x - J.head[0]) / hs, (y - J.head[1]) / hs, (z - J.head[2]) / hs) * hs));
         const smooth = 1 - NECK_JOIN.ao * (1 - ss(0, NECK_JOIN.aoFade, d));
         AO.setX(v, AO.getX(v) + (smooth - AO.getX(v)) * ss(NECK_JOIN.aoEdge[0], NECK_JOIN.aoEdge[1], d));
-        shade[v] = NECK_JOIN.shade * (1 - ss(0, NECK_JOIN.shadeFade, d));
+        // (+ 2: the neck's mark, for its roundness in the shader, materials.ts NECK_ROUND)
+        shade[v] = 2 + NECK_JOIN.shade * (1 - ss(0, NECK_JOIN.shadeFade, d));
       }
       g.setAttribute('toyShade', new THREE.BufferAttribute(shade, 1));
       // skinned: the neck bone below, the head bone above (NECK_JOIN.blend)
