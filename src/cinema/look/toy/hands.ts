@@ -521,7 +521,7 @@ const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new T
  * palm (offset up, radius), the middle knuckles' bumps, the finger pads (along the end segment, down, radii), the palm's
  * hollow (depth) and the blends (palm into the fingers, the thumb's root into the palm, between segments)
  */
-const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0.0004, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
+const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
 
 /**
  * HAND_WRIST: the wrist is a ball at the hand's pivot (the hand frame's origin, the forearm's end), radius `r` (sculpt units),
@@ -531,6 +531,8 @@ const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padA
  * Felix's untapered forearm end-on in a ring: "a paw on a stump", critic r2; and the narrower wrist reads the hand's width)
  */
 export const HAND_WRIST = { r: 0.0158, heelR: 0.0178, heelZ: 0.013 };
+/** the palm's pads underneath: the heel pad's (under the pinky), the pad along the knuckles' and the palm's middle fill's centres (y, hand space) and their depths (m) */
+const PALM_PADS = { heelY: -0.0032, heelR: 0.006, knuckleY: -0.0036, knuckleR: 0.0052, fillY: -0.0052, fillR: 0.0055 };
 
 /** the hand (keep: only the primitives on these bones, for the occlusion each finger gets from its own chain: HAND_AO) */
 export function handField(keep?: (bone: number) => boolean): Tagged {
@@ -570,8 +572,11 @@ export function handField(keep?: (bone: number) => boolean): Tagged {
   const zc = P.len * 0.5 + 0.002;
   add(box([0, -0.0004, zc], [(P.w + P.heel) * 0.5 - 0.001, P.th, P.len * 0.5 - 0.001], P.th * 0.9), 0, H.kPalm);
   add(ellipsoid([0.0005, 0.0016, P.len * 0.66], [P.w + 0.0015, P.th + 0.0012, P.len * 0.4]), 0, H.kPalm);
-  add(ellipsoid([-0.0132, -0.0042, 0.019], [0.0088, 0.0072, 0.0165]), 0, H.kPalm);
-  add(ellipsoid([-0.001, -0.0046, P.len * 0.84], [P.w * 0.95, 0.0062, 0.0078]), 0, H.kPalm * 0.8);
+  // (the pads soft and low, PALM_PADS: standing 3-4 mm proud all round, they ringed the palm's middle into a dish with a hard
+  // oval rim, the director at 6a130761; the middle filled to just under them, so the palm reads nearly flat)
+  add(ellipsoid([-0.0132, PALM_PADS.heelY, 0.019], [0.0088, PALM_PADS.heelR, 0.0165]), 0, H.kPalm);
+  add(ellipsoid([-0.001, PALM_PADS.knuckleY, P.len * 0.84], [P.w * 0.95, PALM_PADS.knuckleR, 0.0078]), 0, H.kPalm * 0.8);
+  add(ellipsoid([0.001, PALM_PADS.fillY, P.len * 0.52], [0.014, PALM_PADS.fillR, 0.019]), 0, H.kPalm);
   // the knuckle heads on the back, a soft row of bumps
   FINGERS.forEach((f) => add(sphere([f.x, f.y + f.r * H.knuckleUp, f.z - 0.0012], f.r * H.knuckleR), 0, H.kSeg * 1.8));
   // the thumb's root: its metacarpal and the pad under it, blended broadly into the palm (the web between thumb and index)
@@ -579,8 +584,8 @@ export function handField(keep?: (bone: number) => boolean): Tagged {
     const c = caps.find((q) => q.bone === 13)!;
     add(cone(arr(c.a), arr(c.b), THUMB.r[0], THUMB.r[1]), 13, H.kThumb);
   }
-  // the palm's hollow
-  T0.sub(ellipsoid([0.0012, -0.0105 - 0.0045 + H.hollow, P.len * 0.56], [0.012, 0.0045, 0.015]), 0.008);
+  // the palm's hollow (none at hollow 0: a Pixar palm is nearly flat, its pads soft)
+  if (H.hollow > 0) T0.sub(ellipsoid([0.0012, -0.0105 - 0.0045 + H.hollow, P.len * 0.56], [0.012, 0.0045, 0.015]), 0.008);
   return T0;
 }
 
