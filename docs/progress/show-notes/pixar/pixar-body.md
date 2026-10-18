@@ -8,13 +8,13 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 
 ## RESUME HERE (run 2, 2026-10-18 from 17:15 UTC)
 
-**State (19:20 UTC, run 2's first window wrapped):** pushed this run: the r8 cuffs (d088b69f), the 14 bustle (9898375e), the hand shape (6a130761) and the bun's squash and tip (2bbe4af3). Nothing is in flight, and no patches are parked. Next jobs, in order:
-0. **The palm (main, 19:00 UTC, on 6a130761's lab palm view; it shows in every 'offer' and 'you'):**
-   - (a) **The palm: fixed** (the commit after 43454ac0, `git log -S PALM_PADS`). It's nearly flat with soft pads now: `HAND_SHAPE.hollow` 0 (no hollow carved), and `PALM_PADS` sets the heel pad and the knuckle pad lower and shallower, with a fill under the palm's middle to just below them. Lab palm view before|after: `<M>/pixar-body/r9/palm_ab2.png`. Contact QA unchanged (it uses the capsules, not the mesh); the glass and the mug look the same.
+**State (19:25 UTC, run 2's first window wrapped):** pushed this run: the r8 cuffs (d088b69f), the 14 bustle (9898375e), the hand shape (6a130761), the bun's squash and tip (2bbe4af3), the hand's heel seam (43454ac0) and a flat palm (efc26d06). Nothing is in flight, and no patches are parked. My worktrees are clean. Next jobs, in order:
+0. **The palm (main, 19:00 UTC, on 6a130761's lab palm view; it shows in every 'offer' and 'you'). (b), the thumb's root, is the one left:**
+   - (a) **The palm: fixed** (efc26d06). It's nearly flat with soft pads now: `HAND_SHAPE.hollow` 0 (no hollow carved), and `PALM_PADS` sets the heel pad and the knuckle pad lower and shallower, with a fill under the palm's middle to just below them. Lab palm view before|after: `<M>/pixar-body/r9/palm_ab2.png`. Contact QA unchanged (it uses the capsules, not the mesh); the glass and the mug look the same.
    - (b) **The thumb grows out of the middle of the palm.** Its root should sit at the palm's side near the wrist, with the thumb mound bulging there and the thumb leaving the edge at about 45°. `THUMB.root` [0.0122, -0.0048, 0.0078] is 7 mm in from the heel's edge and under the palm, and the metacarpal cone (r 0.0086, blended over `kThumb`) lies across the palm face.
      - Moving the root moves every thumb grip. The wraps re-solve; the pinch's `GRIPS.pinch` offsets don't.
      - So run the contact QA (`kq.sh` on 01/14/16 against HEAD) and look at the 01 letter pinch (28.4) and the glass (93.27).
-   - (c) **The heel seam: fixed** (the commit after f4b2ee96, `git log -S "traded places"`). A sphere at the wrist pivot sat on top of the heel cone's own start ball: the same surface from two fields, so a ragged seam showed where they traded places. The sphere is gone and the shape is identical.
+   - (c) **The heel seam: fixed** (43454ac0). A sphere at the wrist pivot sat on top of the heel cone's own start ball: the same surface from two fields, so a ragged seam showed where they traded places. The sphere is gone and the shape is identical.
 1. **Hands, still (row 6):** the shape is in (below). Left:
    - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
    - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).
@@ -23,7 +23,8 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
    - the overshirt hem swing (`CLOTH.felix`: his open fronts and hem as panels, `clothWeights` on 'outer' and 'top' together);
    - Felix's quiff in the next pack;
    - a check that the bun reads in the shipped cameras. 19's laugh close crops the bun at the top of the frame; my strips use a free side camera.
-3. Skin-through still open:
+3. **14 June's hands through her cardigan, new since 747b476a:** 16.30 R 7.2 cm land, 9.80 L 6.8 port, 13.40 L 6.0 both, 24.00 L 2.5 land. They're NOT the drape: the same 5 items appear with DRAPE as committed, starting 3 cm further back, and off (k 0). They're arm paths, sent to acting and keeper (likely 622687c2, the kettle turn). If acting can't move the hands, the fallback on my side is a slimmer cardigan hip at |x| ~0.13 (the leg cones in `outerPiece` june: `addLeg(..., d.thighR + 0.03, ...)`).
+4. Skin-through still open (older):
    - 01 95.9-96.3: June's right hand into her own cardigan front as it drops to her lap (it's in the baseline; probably acting's path).
    - 14 13.4: her left hand grazes the cardigan's hip on the walk's swing.
    - From keeper: Felix's tee through his overshirt (0.3-0.8 cm seated), 19 18.9 June's top through her cardigan (port), and 14 11.2-12.4 Felix's arm through his overshirt (port). Recheck these after d088b69f, which cut the cuff dome.
@@ -33,21 +34,21 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - June's sleeve used to be a round-capped tube 2 cm wider than her wrist, running past it to 1.08, its cap hollowed: a thick ring with a hand floating in it. Now it runs loose to `JUNE_CUFF.gather` (0.5 down the forearm), narrows, and ends in a rib band (`ringBand`: a round-lipped ring, exact SDF). The band closes on the hand's wrist ball (`HAND_WRIST.r` + `gap` 3.5 mm, wall `rib` 7.5 mm, `len` 2.6 cm, `ribs` 30) at the wrist joint (`end` 1.0). Ending there, a wrist break turns the hand clear of it.
   - Felix's sleeve tube kept its round cap 3.4 cm past the roll, as a dome round the forearm cut by the hollow at a glancing angle (ragged, "a hole in a balloon"). The cap is now cut away past the roll's middle (`FELIX_CUFF.cutR`, `roll.at`), and the roll's inner edge stands 0.5 mm outside the opening (`roll.thick` 0.009), so the roll's own round edge is the lip.
   - QA (skin + cloth, both aspects) against keeper's `c/747b476a`: June's hands × cardigan went 01 4 → 2 and 14 5 → 2; 16 has 0 skin and 1 cloth (Felix's tee, known). The "new skin-through" at 765e75a8 was mostly this: the wrist breaks (a823d346) swinging the heel into the old over-long cuff.
-- **The 14 bustle** (the commit after d088b69f, `git log -S DRAPE`):
+- **9898375e, the 14 bustle:**
   - June's cardigan hugged the underside of her seat, so the back hem curved 5 cm in under it: a round bustle from behind, its flat underside a hard grey crescent, and a stepped ledge where the rib met it.
   - `DRAPE` (sculpt.ts, June's outer): below `top` (2 cm above the hip joint) her back is the section at that height carried down, `k` 0.9 of the way, faded in over z `back` [0, -0.08].
   - From 2 cm in front of the middle, the hip stood out into her hanging hand (14 16.3). Faded across the sides by |x| instead, the hem cracked where the fade began.
   - Seated (01 38.6) the back now meets the seat cleanly; before, the tucked hem showed ragged there.
   - QA (skin + cloth, both aspects): 01, 14 and 16 the same as after d088b69f.
 
-- **The hand shape** (main's row-6 call: "equal-width sausages with blunt tips, fanned evenly, June's thumb out at 90°"):
+- **6a130761, the hand shape** (main's row-6 call: "equal-width sausages with blunt tips, fanned evenly, June's thumb out at 90°"):
   - `hands.ts` `FINGER_SLIM`: every finger's and the thumb's radius × 0.88, the fingers' segments × 1.1 (the pinky 1.08), so they're longer than wide as a real finger is. `HAND_TAPER` [1, 0.88, 0.76, 0.6] gives narrower tips.
   - Softer middle-knuckle bumps (`HAND_SHAPE.pipUp` 0.16, `pipR` 0.7): at 0.26/0.78 they beaded the fingers like sausage links. A shallower palm hollow (`hollow` 0.0004): it read as a dish.
   - `HANDS.open`: the index straightest and apart, the middle and ring together, the pinky curled most and fanned off, the thumb in (0.1; it was -0.25, out to the side). `flat` gets a fan and its thumb in. `rest` and `relaxed` have their thumbs further along the index's side (0.12, 0.18).
   - QA contact kinds (8 fps, `kq.sh`) on 01/14/16 match HEAD (self 3, penetration 1, penetration 2 + self 1); the grips re-solve round the cups.
   - Stills: the hand lab `--lab look-toy-hands --video easy-3d --at 0,1 --w 2400 --h 1800` (crop 1500x700 at 400,300), 16 at 24.0 and 46.42, 01 at 93.27.
 
-- **The bun's squash and tip** (critic r8: "the bun flips rigidly with the head and doesn't bob through the laugh"):
+- **2bbe4af3, the bun's squash and tip** (critic r8: "the bun flips rigidly with the head and doesn't bob through the laugh"):
   - `follow.ts` `LockSpec.squash`/`squashMax`: the knot squashes and stretches with its lag along the lock (`character.ts` poseLocks scales the knot bone; the loops ride it). The knot is now `gain` 1, `max` 0.32, `squash` 0.7, `squashMax` 0.1.
   - With acting's laugh pulses (ec751b4d), the bun flattens and rises a beat behind each 'ha'. On the walk it bobs behind the steps.
   - QA skin + cloth (01 and 19, both aspects): the same classes as before.
