@@ -6,11 +6,12 @@
       for each moment, a blind pair of ours against a random Pixar reference of its category (strip with strip,
       still with still), labelled X and Y in random order; the key goes to <key.json>, outside the pack
 """
-import glob, json, os, random, re, shutil, sys
+import glob, json, os, random, re, sys
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = '/System/Library/Fonts/Menlo.ttc'
 COLS = 6
+PAIR_Q = 92  # the JPEG quality both sides of a blind pair are re-saved at
 
 # The mouth shape a letter (or digraph) asks for: what a critic should see on that frame.
 DIGRAPH = {'th': 'TH (tongue tip)', 'sh': 'CH (lips forward)', 'ch': 'CH (lips forward)', 'wh': 'OO/W (pucker)',
@@ -80,6 +81,12 @@ def parse_moments(path, which):
     return out
 
 
+def reencode(src, dst):
+    """Both sides of a pair are re-saved at one quality with no metadata, so neither is byte-identical to its
+    source: a checksum against ours/ or ref/ can't tell the critic which side is ours."""
+    Image.open(src).convert('RGB').save(dst, 'JPEG', quality=PAIR_Q)
+
+
 def pairs(pack, moments, which, refdir, keypath, seed='0'):
     rnd = random.Random(seed)
     os.makedirs(os.path.join(pack, 'pairs'), exist_ok=True)
@@ -96,8 +103,8 @@ def pairs(pack, moments, which, refdir, keypath, seed='0'):
             ref = rnd.choice(refs)
             ours_is = rnd.choice('XY')
             base = os.path.join(pack, 'pairs', f'{m["cat"]}_{m["label"]}_{kind}')
-            shutil.copy(src, f'{base}_{ours_is}.jpg')
-            shutil.copy(ref, f'{base}_{"Y" if ours_is == "X" else "X"}.jpg')
+            reencode(src, f'{base}_{ours_is}.jpg')
+            reencode(ref, f'{base}_{"Y" if ours_is == "X" else "X"}.jpg')
             key[os.path.basename(base)] = {'ours': ours_is, 'ref': os.path.relpath(ref, refdir)}
     json.dump(key, open(keypath, 'w'), indent=1)
     print(f'{len(key)} pairs; key in {keypath}')
