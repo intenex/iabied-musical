@@ -661,6 +661,7 @@ export class ToyCharacter {
     const fol = this.follow;
     const n = H.locks.length;
     const turns: THREE.Quaternion[] = [new THREE.Quaternion()];
+    const squash: number[] = [0];
     let Mh: THREE.Matrix4 | null = null, hq: THREE.Quaternion | null = null, sc = 1, ts: number[] = [];
     if (fol && fol.samples.length) {
       Mh = this.headMatrix();
@@ -673,6 +674,7 @@ export class ToyCharacter {
     for (let i = 1; i <= n; i++) {
       const L = H.locks[i - 1];
       let q = new THREE.Quaternion();
+      let sq = 0;
       if (Mh && hq && fol) {
         const m = new THREE.Vector3(...L.mass);
         const xNow = m.clone().applyMatrix4(Mh);
@@ -686,7 +688,10 @@ export class ToyCharacter {
         const a = L.max * Math.tanh(a0 / L.max);
         const ax = new THREE.Vector3().crossVectors(r, dp);
         if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
+        // (squash: the lag toward the pivot along the lock, over its length)
+        if (L.squash && L.squashMax) sq = L.squashMax * Math.tanh((L.squash * -d.dot(r)) / r2 / L.squashMax);
       }
+      squash.push(sq);
       if (FOLLOW_LOG && fol && Mh) {
         const m = new THREE.Vector3(...L.mass);
         const xNow = m.clone().applyMatrix4(Mh);
@@ -707,7 +712,9 @@ export class ToyCharacter {
       const par = L.parent ?? 0;
       if (par > 0) {
         const pp = new THREE.Vector3(...H.locks[par - 1].pivot);
-        piv.push(p0.clone().sub(pp).applyQuaternion(world[par]).add(piv[par]));
+        // (riding its parent's squash too)
+        const k = squash[par];
+        piv.push(p0.clone().sub(pp).multiply(new THREE.Vector3(1 + k / 2, 1 - k, 1 + k / 2)).applyQuaternion(world[par]).add(piv[par]));
         world.push(world[par].clone().multiply(turns[i]));
       } else {
         piv.push(p0);
@@ -715,6 +722,7 @@ export class ToyCharacter {
       }
       H.bones[i].position.copy(piv[i]);
       H.bones[i].quaternion.copy(world[i]);
+      H.bones[i].scale.set(1 + squash[i] / 2, 1 - squash[i], 1 + squash[i] / 2);
     }
   }
 

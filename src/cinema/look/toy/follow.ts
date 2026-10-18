@@ -61,6 +61,15 @@ export interface LockSpec {
   gain: number;
   max: number;
   hang: number;
+  /**
+   * squash and stretch: the lag along the lock (toward its pivot +) × `squash` over its length is how much it squashes
+   * (its height in head space × 1 − s, its width × 1 + s/2), at most `squashMax`: June's knot bounces a beat behind each
+   * step, squashes on the sit's landing and bobs through a laugh's pulses (a turn alone can't show a lag along the lock, and
+   * from in front a walk's lag is all along the lock or toward the lens; the bun "flips rigidly with the head and doesn't bob
+   * through the laugh", critic r8, 19 50.98-51.82). The knot's `gain` 1 and `max` 0.32 make its tip readable in a 12 fps strip
+   */
+  squash?: number;
+  squashMax?: number;
 }
 
 /** June's knot: as sculpt.ts hairJune places it (B the knot's axis, up and back from the cranium's centre) */
@@ -92,7 +101,7 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 0.65, max: 0.26, hang: 0.25 },
+      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 1.0, max: 0.32, hang: 0.25, squash: 0.7, squashMax: 0.1 },
       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
     ],

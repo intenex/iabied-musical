@@ -2,7 +2,7 @@
 
 Owner: **pixar-body** (rubric rows 5 body mechanics, 6 hands, 7 overlap and follow-through, and appeal below the neck). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-body. Scratch `<M>/pixar-body/` (`<M>` = the director's scratchpad, see pixar.md). What's built and its constants: look-toy.md › "pixar-body now".
 
-Parked patches live in [patches/](patches/) (committed, so they survive a new machine): `knot-squash.patch` (follow.ts + character.ts).
+Parked patches go in [patches/](patches/) (committed, so they survive a new machine); none are parked now.
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
@@ -13,7 +13,10 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
    - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
    - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).
    - Look again in the next pack.
-2. **Overlap (row 7):** land the knot squash (`patches/knot-squash.patch`, `LockSpec.squash`). It was QA'd in run 2: hair scale can't touch the skin and cloth kinds. Then make the bun overshoot and settle 2-3 frames behind every head move, readable in a 12 fps strip. Check acting's laugh pulses (ec751b4d, 19 50.98-51.82) and 14's turn at 1.6-2.0 with `&toyfollow=0` A/B (`strip12.sh`). After that, the overshirt hem swing (`CLOTH.felix`).
+2. **Overlap, still (row 7):** the knot squash is in (below). Left:
+   - the overshirt hem swing (`CLOTH.felix`: his open fronts and hem as panels, `clothWeights` on 'outer' and 'top' together);
+   - Felix's quiff in the next pack;
+   - a check that the bun reads in the shipped cameras. 19's laugh close crops the bun at the top of the frame; my strips use a free side camera.
 3. Skin-through still open:
    - 01 95.9-96.3: June's right hand into her own cardigan front as it drops to her lap (it's in the baseline; probably acting's path).
    - 14 13.4: her left hand grazes the cardigan's hip on the walk's swing.
@@ -37,6 +40,12 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - `HANDS.open`: the index straightest and apart, the middle and ring together, the pinky curled most and fanned off, the thumb in (0.1; it was -0.25, out to the side). `flat` gets a fan and its thumb in. `rest` and `relaxed` have their thumbs further along the index's side (0.12, 0.18).
   - QA contact kinds (8 fps, `kq.sh`) on 01/14/16 match HEAD (self 3, penetration 1, penetration 2 + self 1); the grips re-solve round the cups.
   - Stills: the hand lab `--lab look-toy-hands --video easy-3d --at 0,1 --w 2400 --h 1800` (crop 1500x700 at 400,300), 16 at 24.0 and 46.42, 01 at 93.27.
+
+- **The bun's squash and tip** (critic r8: "the bun flips rigidly with the head and doesn't bob through the laugh"):
+  - `follow.ts` `LockSpec.squash`/`squashMax`: the knot squashes and stretches with its lag along the lock (`character.ts` poseLocks scales the knot bone; the loops ride it). The knot is now `gain` 1, `max` 0.32, `squash` 0.7, `squashMax` 0.1.
+  - With acting's laugh pulses (ec751b4d), the bun flattens and rises a beat behind each 'ha'. On the walk it bobs behind the steps.
+  - QA skin + cloth (01 and 19, both aspects): the same classes as before.
+  - Strips, follow on over off: 19 50.92-51.92 `&toycam=-0.95,1.4,1.6,-0.87,1.2,0.0,30` (crop 560:480:680:120); 01 1.25-2.17 `&toycam=-2.05,1.6,-0.3,0.5,0.8,-0.45,50` (crop 360:300:740:60); 14 1.42-2.34 with the pack camera (crop 400:360:860:0). Render each frame with frames.ts at 12 fps times, with and without `&toyfollow=0`.
 
 **Evidence (regenerate on any machine):**
 - The cuffs: `npx tsx render/frames.ts --video book-16 --at 32.6,33.1,33.6 --w 1080 --h 1920 --q '&toysamples=4'` (June) and `--video book-01 --at 82.5,83.5 --w 1080 --h 1920` (Felix's cuffs), plus `--video book-16 --at 24.0` (land).
