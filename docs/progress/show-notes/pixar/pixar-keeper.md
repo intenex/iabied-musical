@@ -21,7 +21,7 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 - book-16: cloth-through 2, face-hidden 1, framing 1, jump 1 (off screen), penetration 2, self 1, twin-hands 1 | face-hidden 1, framing 1, occluder 8, penetration 2, self 1, twin-hands 1
 - book-19: cloth-through 3, face-hidden 1 (Ada's eye rub), jump 8, penetration 5, self 1, skin-through 5, strobe 2, twin-hands 1, twin-pose 2 | occluder 8, penetration 5, self 1, twin-pose 2
 
-**Left running at the wrap:** nothing of mine but vite on :5188 (out/wt-props, pid in `lsof -iTCP:5188`), idle; my QA runner and its jobs are stopped. `<M>/pixar-keeper/wtc` (a scratch git worktree for tsc) can be removed with `git worktree remove`.
+**Left running at the wrap:** nothing (my QA runner, its jobs and the vite on :5188 are stopped; out/wt-props stays at e35dfe79, restart its vite with `cd out/wt-props && ./node_modules/.bin/vite --port 5188 --strictPort --host 127.0.0.1`). Acting's 300c07fd (hanging and lap hands kept out of June's cardigan) landed at the wrap, unchecked: it may clear the 14/19 hand items. `<M>/pixar-keeper/wtc` (a scratch git worktree for tsc) can be removed with `git worktree remove`.
 
 ## Run 2's start (2026-10-18 17:15 UTC)
 
