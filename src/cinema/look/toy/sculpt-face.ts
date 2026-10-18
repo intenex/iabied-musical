@@ -158,6 +158,13 @@ const APPEAL_NECK_CLEAR = { inset: 0.008, k: 0.004, cyl: 0 };
  * the ear as a flat tab, lit pale in 19 at 60.6
  */
 export const JAW_BACK = { z: 0.01, k: 0.025, slant: 0, zMin: -0.06 };
+/**
+ * THE EYES' MOUNDS (EYE_MOUND, × the eye's radius; OFF, untried in the scenes): a sphere `r` inside each eyeball (`y` off its
+ * centre), blended into the face with `k`: the skin would rise round the eye to meet the lids, so the lid shells' rims sit
+ * on a soft mound instead of standing out of a flat face as round discs (critic r8: "the lower lids are big round discs, a
+ * goggle look"). To try: on, then the lab's sheet (t 0-59) and iris-hidden / lid-through on 01, 14, 16
+ */
+export const EYE_MOUND = { on: false, r: 0.97, y: 0, k: 0.3 };
 export const APPEAL: Record<CharId, {
   neckK: number;
   jawCut: { front: [number, number]; back: [number, number]; k: number } | null;
@@ -224,6 +231,11 @@ function headUnder(id: CharId) {
   if (AP.alae) {
     const W = AP.alae, R = F.nose.r;
     for (const s of [1, -1]) T.add(ellipsoid([A.nose[0] + s * W.c[0] * R[0], A.nose[1] + W.c[1] * R[1], A.nose[2] + W.c[2] * R[2]], [W.r[0] * R[0], W.r[1] * R[1], W.r[2] * R[2]]), BI.head, W.k, 0);
+  }
+  // the eyes' mounds (EYE_MOUND): the face rises round each eye into the lids, a socket's rim, not a flat face with goggles on
+  if (EYE_MOUND.on) for (const s of [1, -1]) {
+    const R = EYE_MOUND.r * F.eye.r;
+    T.add(ellipsoid([A.eyeL[0] * s, A.eyeL[1] + EYE_MOUND.y * F.eye.r, A.eyeL[2]], [R, R, R]), BI.head, EYE_MOUND.k * F.eye.r, 0);
   }
   // ears: a rounded C, the bowl carved out, turned a little forward
   for (const s of [1, -1]) {
@@ -544,12 +556,14 @@ export const LIPS = {
  */
 /**
  * THE LIPS' PUSHES (head units × k; faceFields): pucker (OO, W) draws the lips in by `narrow` of their x and forward
- * `fwd`, the corners down `cornerDown` out of the smile line; funnel (O, SH) the same, flared open; both over a soft
+ * `fwd`, the corners down `cornerDown` out of the smile line, and parts them in a small round `hole` (its height, head
+ * units × k, over `holeW` × the half-width: an OO is a round hole, not the funnel's slot across the whole mouth, critic r8
+ * at 01 40.97 "sure"); funnel (O, SH) the same, flared open; both over a soft
  * region `reach` tall and `wide` × the half-width wide. TUCK: F/V's lower lip, its edge `up` and `back` under the upper
  * teeth, its body rolled out `roll`
  */
-export const PUCKER = { narrow: 0.5, fwd: 0.0095, cornerDown: 0.0016, reach: 0.03, wide: 2.0 };
-export const FUNNEL = { narrow: 0.4, fwd: 0.0062, oval: 1.12 };
+export const PUCKER = { narrow: 0.65, fwd: 0.013, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0, holeW: 0.55 };
+export const FUNNEL = { narrow: 0.3, fwd: 0.0062, oval: 1.12 };
 export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
@@ -812,7 +826,10 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const m = soft(x, y, z, PUCKER.reach, PUCKER.wide);
       const t = Math.max(0, 1 - (x / (1.8 * hw)) ** 2);
       const c = corner(x, y, z, 0.02) * front(z, mZ - 0.03 * k);
-      return [-x * PUCKER.narrow * m, -(y - M.line(x)) * 0.2 * m - PUCKER.cornerDown * k * c, PUCKER.fwd * k * m * t];
+      // (on an ellipse: on a parabola both lips came to a point at the middle, a diamond of a hole)
+      const tc = Math.sqrt(Math.max(0, 1 - (x / (PUCKER.holeW * hw)) ** 2));
+      const hole = PUCKER.hole * k * tc * (0.45 * lipU(x, y, z, s, 0.012) - 0.55 * lipD(x, y, z, s, 0.014));
+      return [-x * PUCKER.narrow * m, -(y - M.line(x)) * 0.2 * m - PUCKER.cornerDown * k * c + hole, PUCKER.fwd * k * m * t];
     },
     lipFunnel: (x, y, z, s) => {
       const m = soft(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);

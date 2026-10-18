@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FACE, type CharId } from './rig.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
 import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
 
 /**
@@ -202,15 +202,27 @@ export const TONGUE_LOOK = { color: 0xc4625e, rough: 0.38, coat: 0.6 };
  *   browLid   browDown lowers the upper lid this much: anger's lids cut the top of the iris
  *   gap       the lower lid stops this far under the upper
  *   worry, angry   the upper lid's tilt with the brows: its inner end up with browInnerUp, down with browDown
+ *   squeeze   a shut eye's line rises this much (rad) per unit of squint (with the cheek's push): eyes squeezed shut in a
+ *             laugh close high, the line arched (an upward crescent), not low and sleepy (insideout2 23.92 at 24.25)
  */
 /**
  * a rounded mouth (lipPucker + funnel × its share) takes this much of the corners' pull and of their stretch; an open jaw
  * (from jawOpen 0.4) takes `open` of the one-sided corner channels (depress, dimple, mouthSide); rounded and open, the
  * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise), and the corners down
- * `corners` (lipCornerDepress: the lower lip follows them into a U, not a V under drawn-in corners)
+ * `corners` (lipCornerDepress: the lower lip follows them into a U, not a V under drawn-in corners); pucker and funnel
+ * together draw the lips in at most `narrowMax` of their x (sculpt-face.ts PUCKER.narrow, FUNNEL.narrow: past 1 the two
+ * halves of the mouth crossed at the middle, a crack down the lips)
  */
-export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65 };
-export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18 };
+export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85 };
+export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
+/**
+ * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
+ * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a
+ * squeezed-shut eye an arched line. A rigid shell's edge is a great circle, and the face shows only its flat middle: the
+ * laugh's squeezed eyes read as a straight, sleepy line (critic r8: insideout2 23.92's "cheeks crush the lower lids into
+ * crescents"). Each eye's lid shells are bent about the eye's x axis by up to this, × (1 − (x / r)²) along the edge
+ */
+export const LID_CRESCENT = { from: 0.4, to: 1.6, low: 0.42, up: 0.3 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
@@ -237,6 +249,8 @@ export interface EyeRig {
   lidU: THREE.Object3D;
   lidD: THREE.Object3D;
   uni: ReturnType<typeof eyeMaterial>['uniforms'];
+  /** the lids' own geometry (upper, lower, the lash), bent for LID_CRESCENT (rest positions and normals kept), and the bend last applied */
+  bend?: { meshes: THREE.Mesh[]; rest: { p: Float32Array; n: Float32Array }[]; now: number[] };
 }
 
 export class ToyFace {
@@ -297,14 +311,18 @@ export class ToyFace {
       const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA);
       const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), mat);
       group.add(ball);
-      const lidU = rigid(geo.lidU, lidM, group, 'lidU');
-      const lidD = rigid(geo.lidD, lidM, group, 'lidD');
-      const lash = rigid(geo.lash, lashM, lidU, 'lash');
+      // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
+      const lidU = rigid(geo.lidU.clone(), lidM, group, 'lidU');
+      const lidD = rigid(geo.lidD.clone(), lidM, group, 'lidD');
+      const lash = rigid(geo.lash.clone(), lashM, lidU, 'lash');
       for (const m of [lidU, lidD, lash]) {
         m.castShadow = false;
         m.receiveShadow = false;
       }
-      this.eyes.push({ group, ball, lidU, lidD, uni: uniforms });
+      // (the lash rides the upper lid's edge, bent with it: its frame is the lid's, turned about the same x axis)
+      const lids = [lidU, lidD, lash];
+      const bend = { meshes: lids, rest: lids.map((m) => ({ p: Float32Array.from(m.geometry.getAttribute('position').array as Float32Array), n: Float32Array.from(m.geometry.getAttribute('normal').array as Float32Array) })), now: [0, 0, 0] };
+      this.eyes.push({ group, ball, lidU, lidD, uni: uniforms, bend });
       // (EYE_TURN's lens: whichever camera draws the eye, its ball and lids turn for it, eyesFor)
       for (const m of [ball, lidU, lidD, lash]) m.onBeforeRender = (_r, _s, camera) => this.eyesFor(camera);
       const bg = geo[s > 0 ? 'browL' : 'browR'];
@@ -435,6 +453,13 @@ export class ToyFace {
     c.mouthSide *= op;
     c.dimpleL *= op;
     c.dimpleR *= op;
+    {
+      const nar = PUCKER.narrow * c.lipPucker + FUNNEL.narrow * c.lipFunnel;
+      if (nar > ROUND_OVER.narrowMax) {
+        c.lipPucker *= ROUND_OVER.narrowMax / nar;
+        c.lipFunnel *= ROUND_OVER.narrowMax / nar;
+      }
+    }
     const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
     // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
     // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
@@ -487,16 +512,46 @@ export class ToyFace {
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
       const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid;
-      const shut = -0.16 - pitch * 0.2;
+      const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * blink;
       const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap);
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
+      // (LID_CRESCENT: the edges arch up in a hard squint)
+      const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
+      this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
     });
   }
+  /** bend an eye's lid shells (upper, lower) up about its x axis by b × (1 − (x / r)²), from their rest shapes (pure: rest in, bent out) */
+  private bendLids(e: EyeRig, b: number[], r: number) {
+    const B = e.bend;
+    if (!B) return;
+    B.meshes.forEach((m, i) => {
+      if (Math.abs(B.now[i] - b[i]) < 1e-4) return;
+      B.now[i] = b[i];
+      const g = m.geometry;
+      const P = g.getAttribute('position') as THREE.BufferAttribute, N = g.getAttribute('normal') as THREE.BufferAttribute;
+      const { p, n } = B.rest[i];
+      const pa = P.array as Float32Array, na = N.array as Float32Array;
+      for (let v = 0; v < p.length; v += 3) {
+        const x = p[v], q = Math.max(0, 1 - (x / r) ** 2);
+        // (up is a turn of −a about x: the front (+z) comes up)
+        const a = -b[i] * q, c = Math.cos(a), sn = Math.sin(a);
+        pa[v] = x;
+        pa[v + 1] = p[v + 1] * c - p[v + 2] * sn;
+        pa[v + 2] = p[v + 1] * sn + p[v + 2] * c;
+        na[v] = n[v];
+        na[v + 1] = n[v + 1] * c - n[v + 2] * sn;
+        na[v + 2] = n[v + 1] * sn + n[v + 2] * c;
+      }
+      P.needsUpdate = true;
+      N.needsUpdate = true;
+    });
+  }
+
   /**
    * the eyes for the camera that draws them (the ball's and the lids' onBeforeRender): only the drawing lens knows which
    * side of the ball the iris must stay on, and it isn't known when the cast is posed (the eye-line cheat's camera, on

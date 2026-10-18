@@ -88,14 +88,16 @@ export const VISEME_CH = {
   E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
   I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
   O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.6 },
-  U: { jawOpen: 0.06, lipPucker: 1.15, lipFunnel: 0.3 },
+  // (OO and W part the lips in a small round hole, FUNNEL: closed, a pucker read as a flat slot from the side, critic r8 at
+  // 01 40.97 "sure", 41.80 "we're")
+  U: { jawOpen: 0.06, lipPucker: 1.05, lipFunnel: 0.6 },
   MBP: { mouthClose: 1, lipPress: 0.6, lipRollInU: 0.25, lipRollInD: 0.25 },
   FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.95) },
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
   R: { jawOpen: 0.2, lipPucker: 0.8, lipFunnel: 0.5 },
-  W: { jawOpen: 0.05, lipPucker: 1.2, lipFunnel: 0.15 },
+  W: { jawOpen: 0.05, lipPucker: 1.15, lipFunnel: 0.35 },
   CH: { jawOpen: 0.14, lipFunnel: 1, lipPucker: 0.5, ...both('upperLipRaise', 0.2) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },

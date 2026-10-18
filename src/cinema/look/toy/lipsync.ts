@@ -38,8 +38,12 @@ const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.07, fvMin: 0.1, settle: 0.16
 /** the most the jaw opens while F/V's lower lip is under the upper teeth (jawOpen) */
 const FV_JAW = 0.1;
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
-/** a word's weight: stressed (in the line's *emph*, or long for its letters) and function words; the line's mood */
-const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.78, hushed: 0.62, intense: 1.12, max: 1.45 };
+/**
+ * a word's weight: stressed (in the line's *emph*, or long for its letters) and function words; the mood of the tag in
+ * force at the word (a line's tags change as it goes: tagTimes)
+ * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
+ */
+const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.45 };
 /** words that are never stressed */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'it', "it's", 'for', 'with', 'as', 'by', 'so', 'do', 'if', 'that', 'this', 'we', 'he', 'she', 'they', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'will', 'would']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
@@ -60,6 +64,8 @@ interface LipKey {
   shape: VisemeCh;
   w: number;
   close?: boolean;
+  /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
+  vowel?: boolean;
 }
 interface Track {
   jaw: JawKey[];
@@ -101,7 +107,8 @@ function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: nu
   if (magicE && g === 'o') return { a: 'O', b: 'U', jaw: 0.74 };
   if (g === 'u' && (magicE || /^r/.test(after) || /^[^aeiouy][aeiouy]/.test(after))) return { a: 'U', jaw: 0.32 };
   // (an r-coloured vowel, "her", "bird", "word": the lips round through it)
-  if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r([^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
+  // (and before a final e: "here", "were", "we're")
+  if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r(e$|[^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
   if (/^(ai|ay|ei|ey)/.test(g)) return { a: 'E', b: 'I', jaw: 0.72 };
   if (/^(ou|ow)/.test(g)) return { a: 'O', b: 'U', jaw: 0.74 };
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
@@ -134,22 +141,28 @@ function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number
   return { shape: null, keep: 0.5, n: 1 };
 }
 
-function lineGain(l: TimedDialogue) {
-  const tags = l.tags.join(' ');
+function tagGain(tags: string) {
   if (/whisper|hush|barely|murmur/.test(tags)) return GAIN.hushed;
   if (/quiet|soft|tired|weary|exhaust|gentl|sleep|low\b|flat/.test(tags)) return GAIN.quiet;
   if (/intense|urgent|angry|sharp|loud|shout|excit|insist|desperate|plead|frustrat|triumph/.test(tags)) return GAIN.intense;
   return GAIN.base;
+}
+/** the mood's gain at character `at` of the line: the last tag sounded before it (tagTimes), else all the line's tags */
+function gainAt(l: TimedDialogue, at: number) {
+  const tt = l.tagTimes;
+  if (!tt || !tt.length) return tagGain(l.tags.join(' '));
+  let tag: string | null = null;
+  for (const x of tt) if (x.at <= at) tag = x.tag;
+  return tagGain(tag ?? tt[0].tag);
 }
 
 function buildTrack(scene: SceneInfo, id: string): Track {
   const tr: Track = { jaw: [], lips: [], words: [] };
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
-    const lg = lineGain(l);
     const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
     // the words' own spans in the character timing (or spread over the words when there are none)
-    const words: { text: string; t0: number[]; t1: number[] }[] = [];
+    const words: { text: string; t0: number[]; t1: number[]; at: number }[] = [];
     if (l.chars && l.chars.text.length) {
       const { text, t0, t1 } = l.chars;
       let k = 0;
@@ -157,13 +170,13 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         while (k < text.length && !isL(text[k].toLowerCase())) k++;
         const a = k;
         while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
-        if (k > a) words.push({ text: text.slice(a, k), t0: t0.slice(a, k), t1: t1.slice(a, k) });
+        if (k > a) words.push({ text: text.slice(a, k), t0: t0.slice(a, k), t1: t1.slice(a, k), at: a });
       }
     } else
       for (const w of l.words) {
         const s = w.text.replace(/[^A-Za-z']/g, '');
         const n = Math.max(1, s.length);
-        words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n) });
+        words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n), at: Infinity });
       }
     // the median time per letter, for "long for its letters"
     const per = words.map((w) => (w.t1[w.t1.length - 1] - w.t0[0]) / Math.max(1, w.text.length)).sort((a, b) => a - b);
@@ -171,7 +184,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     for (const w of words) {
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
       const dur = w.t1[w.t1.length - 1] - w.t0[0];
-      let g = lg * (emph.has(bare) ? GAIN.emph : FUNC.has(bare) ? GAIN.func : dur / Math.max(1, bare.length) > med * 1.35 ? GAIN.long : 1);
+      let g = gainAt(l, w.at) * (emph.has(bare) ? GAIN.emph : FUNC.has(bare) ? GAIN.func : dur / Math.max(1, bare.length) > med * 1.35 ? GAIN.long : 1);
       g = Math.min(GAIN.max, g);
       const ls = spoken(w.text, w.t0, w.t1);
       if (!ls.length) continue;
@@ -204,13 +217,14 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         while (j < ls.length && VOWELS.includes(ls[j].c)) j++;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         if (grp === 'e' && j === ls.length && i > 1) break;
-        const vs = vowelShape(grp, ls.slice(j, j + 3).map((x) => x.c).join(''));
+        // (what follows, apostrophes dropped: "we're" is an r-coloured vowel, not a wide E)
+        const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3));
         const tn = ls[i].t0, te = ls[j - 1].t1;
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
         tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, vs.jaw * g) });
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: vs.a, w: Math.min(1.15, g) });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g) });
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: vs.a, w: Math.min(1.15, g), vowel: true });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -280,6 +294,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
+  // (the rounding of the vowels under t: ROUND.jaw)
+  let rdV = 0;
   // the lips: each channel the most any shape over t asks of it
   for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
@@ -290,6 +306,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const e = ss(k.t0 - LIPS.rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
     const shape = VISEME_CH[k.shape] as ChannelPose;
+    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
     for (const c in shape) {
       if (c === 'jawOpen') continue;
       const v = (shape[c as Channel] ?? 0) * k.w * e;
@@ -302,7 +319,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   if (fv > 0) ch.jawOpen = jaw + (Math.min(jaw, FV_JAW) - jaw) * fv;
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
-  const rd = Math.min(1, (ch.lipPucker ?? 0) + 0.5 * (ch.lipFunnel ?? 0));
-  if (rd > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rd);
+  // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
+  // 40%, critic r8's "the jaw barely moves on unstressed syllables", 01 40.47)
+  if (rdV > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rdV);
   return { ch, jaw, on };
 }

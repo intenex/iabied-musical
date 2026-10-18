@@ -30,6 +30,9 @@ const FOV = q.has('fov') ? Number(q.get('fov')) : 24;
 const DY = q.has('dy') ? Number(q.get('dy')) : -0.01;
 /** &dx= (head-relative, m, the character's left +): aim off the middle (a mouth corner: &fov=3&dx=0.05&dy=-0.07) */
 const DX = q.has('dx') ? Number(q.get('dx')) : 0;
+/** &ch={"cheekRaiseL":1.2,...}: these channels on every expression (look-dev: a pose before it goes in EXPR); &blink=0..1 */
+const CH_OVER: ChannelPose | null = q.has('ch') ? JSON.parse(q.get('ch')!) : null;
+const BLINK = q.has('blink') ? Number(q.get('blink')) : 0;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** the sheet: a name and the face (the old inputs and the channels) */
@@ -101,7 +104,8 @@ const lab: Lab = {
     const view = Math.floor(i / 20);
     cin.frame(t, () => {
       const look = V(0, 1.45, 4);
-      cast.pose(standPose(cast, 0, 0.6, 0, { look, ...e.face }));
+      const face = CH_OVER || BLINK ? { ...e.face, ch: { ...e.face.ch, ...CH_OVER }, blink: BLINK } : e.face;
+      cast.pose(standPose(cast, 0, 0.6, 0, { look, ...face }));
       const h = cast.headWorld();
       const az = [0, 0.62, 1.5][view] ?? 0;
       const d = 0.95;
