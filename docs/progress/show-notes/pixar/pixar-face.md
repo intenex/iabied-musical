@@ -53,10 +53,11 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 ## The next gaps, in order
 
 1. **The point at the lower lip's middle** on open rounded vowels (smaller since b10daa5b). Its cause: the jaw's lower-lip drop (`JAW.ell` profile, faceFields' jawMask) is compressed when the pucker draws the corners in, so the lip's middle drops most; `ROUND_OVER.corners` and `FUNNEL.oval` only soften it. Next: a pucker-and-jaw corrective that drops the lower lip's sides (a new channel, or a shaped field in lipPucker that only shows with the jaw).
-2. **June's eyeball past her cheek line in profile** (critic r6, ada_fg.jpg): the eye sits `proud` 0.22 r out of the face (rig.ts ADULT_EYE). An orbital fill behind the outer eye corner, or a smaller `proud`, checked in the lab's profile (t 40-59) and three-quarter (20-39).
-3. **The brows bend more** on the inner and outer keys at the same channel values (`BROW.innerUp`, `sadDrop`, `outerUp`; the director: they slide and rotate as one shape).
-4. **The jaw and chin plane** in three-quarter: the mouth slides onto a jowl with a hard dent at the near corner (01-june-my-job_land x820-940 y640-680; `CORNER`, `APPEAL.jawCut`).
-5. **The goggle lids**: still visible shells; next would be a socket rim in the head sculpt so the shells' edges tuck under skin (the eye is proud of a convex face, no socket: the shell meets the face in a circle of radius ~0.74 r).
+2. **The neck's top in profile** (seen in the lab at t 40, `<M>/pixar-face/prof/b40.png`, after 76097ac1): from the side, the neck under the jaw and ear reads as a dark brown collar band (the baked shade and occlusion near the head, `NECK_JOIN.shade`/`ao`, strongest where the head's underside is close behind the jaw). Lighten them toward the back of the neck (weight by the normal's z), and check the front views stay graded.
+3. **June's eyeball past her cheek line in profile** (critic r6, ada_fg.jpg): the eye sits `proud` 0.22 r out of the face (rig.ts ADULT_EYE). An orbital fill behind the outer eye corner, or a smaller `proud`, checked in the lab's profile (t 40-59) and three-quarter (20-39).
+4. **The brows bend more** on the inner and outer keys at the same channel values (`BROW.innerUp`, `sadDrop`, `outerUp`; the director: they slide and rotate as one shape).
+5. **The jaw and chin plane** in three-quarter: the mouth slides onto a jowl with a hard dent at the near corner (01-june-my-job_land x820-940 y640-680; `CORNER`, `APPEAL.jawCut`).
+6. **The goggle lids**: still visible shells; next would be a socket rim in the head sculpt so the shells' edges tuck under skin (the eye is proud of a convex face, no socket: the shell meets the face in a circle of radius ~0.74 r).
 
 ## How to check (window 3 additions)
 
