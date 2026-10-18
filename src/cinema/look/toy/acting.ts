@@ -179,6 +179,9 @@ const UPPER = {
  *    apart): `lead` s after the word starts the inner brows go up (`worry`, one side `asym` more) with a lift (`raise`), the
  *    lips press (`press`) or one corner tucks (`corner`), the head nods (`nod` rad) or tilts (`tilt` rad); up over `on` s,
  *    held `hold` s, down over `off` s
+ *  - a warm line (warm, no anger, fear or hurt) is answered warmly: a smile (`warmSmile`), the brows up a little
+ *    (`warmRaise`), the head tilted (`warmTilt`) instead of the worried brows; a word that names the listener (their name or
+ *    a pet name, `address`) always gets a reaction (Ada's tilt and smile on Felix's "bug", 19 at 61.22)
  *  - the BODY: a weight shift at the line's middle (a posture key: lean `shift` rad back or in, the head's roll `roll`) in a
  *    line of `shiftMin` s or more, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
  *    first reaction to `release` s after the line
@@ -189,7 +192,15 @@ const LISTEN = {
   stress: 1.25, per: 2.4, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, curl: 0.75, release: 0.6,
+  warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
 };
+/**
+ * GREET: someone arriving is met (critic r8: June and Felix held the same closed smile as Ada came in, 19 at 58.98-60.48). A
+ * scripted look at a castmate who walks on then is answered `delay` s after it, for `dur` s: moved (the actor's own last line
+ * hurt or moved) with the brows' middles up (`worry`) and a tilt (`tilt` rad), else delighted with the brows up (`raise`) and
+ * the chin up (`lift` rad); a smile either way (`smile` × `share` per kind)
+ */
+const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift: 0.05, smile: 0.5, share: { moved: 0.6, delight: 1 } };
 /**
  * LIFE: inside a spoken line no face holds past `gap` s with nothing changing (critic r8: June's close-ups held one face for
  * ~2 s, 01 at 39.8-41.2, 16 at 33.8-34.9). Where the brow keys, flashes and thought cuts leave a longer stretch, a small
@@ -357,10 +368,12 @@ interface ActorActing {
   /** LISTEN: the spans listened through, the thought beats away from the speaker, the reactions, the hand's curl */
   listens: { t0: number; t1: number }[];
   aways: { t0: number; t1: number; x: number; y: number }[];
-  reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number }[];
+  reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number; warm: boolean }[];
   curls: { t0: number; t1: number }[];
   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
   laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
+  /** GREET: meeting someone arriving */
+  greets: { t: number; kind: 'moved' | 'delight'; sg: number }[];
 }
 
 const hash = (n: number) => {
@@ -474,7 +487,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -733,9 +746,12 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     const listening = !mine.some((m) => m.t0 < l.t1 && m.t1 > l.t0);
     // (LISTEN's reactions: the line's most stressed words, landing just after each starts)
     const reactAt: number[] = [];
+    const spL = affectSpans(l);
+    const warmL = Math.max(...spL.map((x) => x.a.warm)) >= 0.5 && Math.max(...spL.map((x) => Math.max(x.a.anger, x.a.fear, x.a.hurt))) < 0.3;
     if (listening && ws.length) {
       const most = Math.max(1, Math.round((l.t1 - l.t0) / LISTEN.per));
-      const cands = ws.filter((w) => !FUNC.has(w.bare) && w.stress >= LISTEN.stress).sort((a, b) => b.stress - a.stress);
+      const named = (w: Word) => LISTEN.address.test(w.bare) || w.bare === id.toLowerCase() || w.bare === `${id.toLowerCase()}'s`;
+      const cands = ws.filter((w) => !FUNC.has(w.bare) && (w.stress >= LISTEN.stress || named(w))).sort((a, b) => (named(b) ? 9 : 0) + b.stress - (named(a) ? 9 : 0) - a.stress);
       if (!cands.length) cands.push([...ws].sort((a, b) => b.stress - a.stress)[0]);
       for (const w of cands) {
         if (reactAt.length >= most) break;
@@ -745,7 +761,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       reactAt.sort((a, b) => a - b);
       reactAt.forEach((t0, k) => {
         const h = hash(seed + t0 * 5.3);
-        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8 });
+        out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL });
       });
     }
     // nods on the other's stressed words and phrase ends (after them: the listener reacts; not where a LISTEN reaction is)
@@ -770,7 +786,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const h = hash(seed + l.t0 * 6.1);
       // (alarmed by an angry or frightened line, the brows up and the eyes open: 'plead' there, with the lids, read as sleepy
       // and sad, 01's Felix at 57-60, critic r8; moved by a hurt one)
-      const name = hu >= 0.4 && hu >= an ? 'plead' : an >= 0.4 ? 'open' : qn ? 'lift' : h < 0.4 ? 'skeptic' : h < 0.7 ? 'lift' : 'knit';
+      const name = hu >= 0.4 && hu >= an ? 'plead' : an >= 0.4 ? 'open' : qn || warmL ? 'lift' : h < 0.4 ? 'skeptic' : h < 0.7 ? 'lift' : 'knit';
       const K = KEYS[name];
       const flip = hash(seed + l.t0 * 8.3) > 0.5;
       const kk: BrowKey = flip ? flipKey(K) : { ...K };
@@ -835,6 +851,16 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     // a smile that builds while the other is amused or happy
     if (otherMood === 'amused' || otherMood === 'happy') out.smiles.push({ t0: l.t0 + 0.3, t1: l.t1 + 0.8, amp: SMILE_BUILD });
+  }
+  // ---------------------------------------------------------------- GREET: a look at someone walking on
+  for (const e of T.events) {
+    if (e.kind !== 'do') continue;
+    const m = e.text.trim().match(new RegExp(`^${id}\\s+look\\s+(\\S+)`));
+    if (!m || !scene.cast.includes(m[1])) continue;
+    if (!T.events.some((x) => x.kind === 'do' && Math.abs(x.t - e.t) < 0.5 && new RegExp(`^${m[1]}\\s+go\\b`).test(x.text.trim()))) continue;
+    const last = [...mine].reverse().find((l) => l.t0 < e.t);
+    const moved = !!last && Math.max(...affectSpans(last).map((x) => x.a.hurt)) >= 0.4 || !!last && /moved|tender|touched/.test(last.tags.join(' '));
+    out.greets.push({ t: e.t + GREET.delay, kind: moved ? 'moved' : 'delight', sg: hash(seed + e.t * 2.1) > 0.5 ? 1 : -1 });
   }
   // ---------------------------------------------------------------- on a reaction cut to me (director.ts REACT): a nod or a brow
   // flash a beat after the cut, and a blink as it settles (REACTION)
@@ -1090,6 +1116,18 @@ export class Acting {
     for (const f of a.flashes) brow += f.amp * bump(t - f.t, f.dur);
     for (const q of a.tilts) if (t > q.t0 && t < q.t1 + 0.5) brow += QUESTION.brow * ss(q.t0, q.t0 + QUESTION.rise, t) * (1 - ss(q.t1, q.t1 + 0.5, t));
     for (const s of a.smiles) if (t > s.t0 - 0.1 && t < s.t1 + 1.2) smile = Math.max(smile, s.amp * ss(s.t0, s.t1, t) * (1 - ss(s.t1, s.t1 + 1.2, t)));
+    for (const g of a.greets) {
+      const x = t - g.t;
+      if (x < 0 || x > GREET.dur) continue;
+      smile = Math.max(smile, GREET.smile * GREET.share[g.kind] * ss(0, 0.45, x) * (1 - ss(GREET.dur - 0.45, GREET.dur, x)));
+    }
+    // (LISTEN: a warm reaction's smile, held a little longer than the reaction)
+    for (const r of a.reacts) {
+      if (!r.warm) continue;
+      const x = t - r.t;
+      if (x < 0 || x > LISTEN.on + LISTEN.hold * 2 + LISTEN.off) continue;
+      smile = Math.max(smile, LISTEN.warmSmile * r.amp * ss(0, LISTEN.on * 1.5, x) * (1 - ss(LISTEN.on + LISTEN.hold * 2, LISTEN.on + LISTEN.hold * 2 + LISTEN.off, x)));
+    }
     for (const b of a.breaths) {
       const x = t - (b - BREATH.lead);
       if (x < 0 || x > BREATH.lead + 0.05) continue;
@@ -1198,10 +1236,31 @@ export class Acting {
       if (t < sp.t0 || t > sp.t1 + 0.3) continue;
       o.lids -= LS.open * ss(sp.t0, sp.t0 + 0.3, t) * (1 - ss(sp.t1 - 0.1, sp.t1 + 0.2, t)) * (1 - away);
     }
+    for (const g of a.greets) {
+      const x = t - g.t;
+      if (x < 0 || x > GREET.dur) continue;
+      const e = ss(0, 0.3, x) * (1 - ss(GREET.dur - 0.45, GREET.dur, x));
+      if (g.kind === 'moved') {
+        o.L.worry += GREET.worry * e;
+        o.R.worry += GREET.worry * e * 0.8;
+        o.head.roll += GREET.tilt * g.sg * e;
+      } else {
+        o.L.raise += GREET.raise * e;
+        o.R.raise += GREET.raise * e * 0.85;
+        o.head.pitch -= GREET.lift * e;
+      }
+    }
     for (const r of a.reacts) {
       const x = t - r.t;
       if (x < 0 || x > LS.on + LS.hold + LS.off) continue;
       const e = ss(0, LS.on, x) * (1 - ss(LS.on + LS.hold, LS.on + LS.hold + LS.off, x)) * r.amp;
+      if (r.warm) {
+        // (a warm line: the brows up a little, the head tilted; the smile is face()'s)
+        o.L.raise += LS.warmRaise * e * (r.sg > 0 ? 1 : 0.7);
+        o.R.raise += LS.warmRaise * e * (r.sg > 0 ? 0.7 : 1);
+        o.head.roll += LS.warmTilt * r.sg * e;
+        continue;
+      }
       const hi = r.sg > 0 ? o.L : o.R, lo = r.sg > 0 ? o.R : o.L;
       hi.worry += LS.worry * e;
       lo.worry += LS.worry * (1 - LS.asym) * e;

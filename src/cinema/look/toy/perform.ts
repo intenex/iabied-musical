@@ -1017,6 +1017,21 @@ const POINT_ACROSS = 0.3;
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6 };
 
+/**
+ * CUES: what a stage direction says a character does, played as they arrive (critic r8: Ada stood frozen in the doorway, 19
+ * at 60.56, where the direction has her "blinking at the light" and looking "from one of them to the other"). A direction
+ * naming the character and matching `re` gives a gesture `name` from `lead` s before the end of their next walk (or `lead`
+ * after the direction with no walk), for `dur` s; LOOK_FROM: one naming them and matching `re` sends their eyes to each of
+ * the others in turn, the one who speaks next last, `hold` s each from `lead` s before they arrive
+ */
+const CUES: { re: RegExp; name: string; lead: number; dur: number }[] = [
+  { re: /blinking at the light|rubs? (her|his) eyes?|sleepy|yawn/, name: 'rub-eyes', lead: 0.55, dur: 1.15 },
+];
+/** standing still after a walk, the weight settles onto one leg: the hips out over it (m at S 1.45), `delay` s after the walk
+ *  ends, over `dur` s, let go of `out` s before the next walk (Ada stood square in the doorway, 19 at 60.56, critic r8) */
+const ARRIVE_SHIFT = { hip: 0.022, delay: 0.1, dur: 0.55, out: 0.3 };
+const LOOK_FROM = { re: /from one (of them )?to the other|looks? (round|around) at (them|everyone)/, hold: 0.6, lead: 0.3 };
+
 /** each character's resting disposition */
 const BASE: Record<string, { lids: number; smile: number; worry: number }> = {
   june: { lids: -0.04, smile: 0, worry: 0.08 },
@@ -2200,7 +2215,8 @@ export class Performer {
       const sh = actingOf(this.scene).posture(plan.id, t).shrug;
       if (sh !== 0) for (const s of ['L', 'R'] as const) body.arms[s].shrug = (body.arms[s].shrug ?? 0) + sh;
     }
-    if (st.gesture) this.gesture(plan, body, st.gesture.name, st.gesture.u, f, ctx, at, sitBlend > 0.98);
+    const gst = this.gestureAt(plan, st, t);
+    if (gst) this.gesture(plan, body, gst.name, gst.u, f, ctx, at, sitBlend > 0.98);
     trace?.('beats+gesture', body);
     this.elbowLifted.clear();
     const busy = this.handsAndProps(plan, body, st, t, ctx, holds, at, sitBlend > 0.98 && !walking);
@@ -2693,7 +2709,24 @@ export class Performer {
    * that ride them, sway along (or the hips swing into a hanging forearm: Okafor's robe in 10)
    */
   private weightShift(plan: ActorPlan, body: BodyPose, t: number, k: number) {
-    const sway = noise1(t * 0.18, plan.seed) * 0.02 * k;
+    // (ARRIVE_SHIFT: arrived, the weight settles onto one leg, the hips out over it, held until the next walk)
+    let settle = 0;
+    {
+      const ws = this.walks.get(plan.id) ?? [];
+      for (let i = 0; i < ws.length; i++) {
+        const w = ws[i], nx = ws[i + 1];
+        const a = w.t1 + ARRIVE_SHIFT.delay;
+        if (t < a || (nx && t > nx.t0)) continue;
+        // (standing there: not a walk into a chair; and nothing in the hands from the arrival to the next walk: settled with the
+        // box held, June's forearm went into it, 01 at 20-27, and her elbow jumped at its put-down)
+        const st = this.scene.blocking.at(t).actors[plan.id];
+        if (!st || st.posture !== 'stand' || st.postureU < 1) continue;
+        if (st.hold.L || st.hold.R || plan.hands.some((h) => h.t > w.t0 && h.t < (nx ? nx.t0 : Infinity))) continue;
+        const sg = hash01(plan.seed + w.t1 * 3.7) > 0.5 ? 1 : -1;
+        settle = sg * ss(a, a + ARRIVE_SHIFT.dur, t) * (nx ? 1 - ss(nx.t0 - ARRIVE_SHIFT.out, nx.t0, t) : 1);
+      }
+    }
+    const sway = noise1(t * 0.18, plan.seed) * 0.02 * k + settle * ARRIVE_SHIFT.hip * (plan.c.S / 1.45) * k;
     body.pelvis.addScaledVector(leftOf(body.yaw), sway);
     for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), sway);
     body.roll = (body.roll ?? 0) - sway * 2;
@@ -2997,6 +3030,44 @@ export class Performer {
   }
 
   // ---------------------------------------------------------------- gestures
+  /** CUES and LOOK_FROM per actor (once per scene): the gestures and looks the stage directions ask for */
+  private cueLists = new Map<CastId, { gest: { t0: number; t1: number; name: string }[]; looks: { t0: number; t1: number; name: string }[] }>();
+  private cues(plan: ActorPlan) {
+    let out = this.cueLists.get(plan.id);
+    if (out) return out;
+    out = { gest: [], looks: [] };
+    const T = this.scene.timing;
+    for (const e of T.events) {
+      if (e.kind !== 'direction' || !new RegExp(`\\b${plan.id}\\b`).test(e.text)) continue;
+      // (the walk the direction comes with, if any; and none where the blocking scripts a gesture of theirs round it)
+      const w = (this.walks.get(plan.id) ?? []).find((x) => x.t0 >= e.t - 0.1 && x.t0 <= e.t + 0.5);
+      const arrive = w ? w.t1 : e.t;
+      const scripted = T.events.some((x) => x.kind === 'do' && Math.abs(x.t - e.t) < 2 && new RegExp(`^${plan.id}\\s+gesture\\b`).test(x.text.trim()));
+      if (!scripted) for (const c of CUES) if (c.re.test(e.text)) {
+        const t0 = w ? arrive - c.lead : e.t + c.lead;
+        out.gest.push({ t0, t1: t0 + c.dur, name: c.name });
+      }
+      if (LOOK_FROM.re.test(e.text)) {
+        const next = T.lines.find((l) => l.t0 >= e.t - 0.05 && l.speaker !== plan.id)?.speaker;
+        const others = this.scene.cast.filter((o) => o !== plan.id && this.plans.has(o as CastId)).sort((a, b) => (a === next ? 1 : 0) - (b === next ? 1 : 0));
+        let t0 = arrive - LOOK_FROM.lead;
+        others.forEach((o, k) => {
+          const last = k === others.length - 1;
+          out!.looks.push({ t0, t1: last ? t0 + LOOK_FROM.hold * 2 : t0 + LOOK_FROM.hold, name: o });
+          t0 += LOOK_FROM.hold;
+        });
+      }
+    }
+    this.cueLists.set(plan.id, out);
+    return out;
+  }
+  /** the gesture at t: the blocking's, else a stage direction's (CUES) */
+  private gestureAt(plan: ActorPlan, st: ActorState, t: number): { name: string; u: number } | null {
+    if (st.gesture) return st.gesture;
+    for (const g of this.cues(plan).gest) if (t >= g.t0 && t < g.t1) return { name: g.name, u: (t - g.t0) / (g.t1 - g.t0) };
+    return null;
+  }
+
   private gesture(plan: ActorPlan, body: BodyPose, name: string, u: number, f: StageFrame, ctx: PerformCtx, at: { yaw: number }, seated: boolean) {
     const c = plan.c;
     const env = ss(0, 0.25, u) * (1 - ss(0.72, 1, u));
@@ -4582,6 +4653,8 @@ export class Performer {
       const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
       const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
       let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+      // (LOOK_FROM: a direction's looks from one to the other)
+      if (!st.look && !reads) for (const lk of this.cues(plan).looks) if (t >= lk.t0 && t < lk.t1) name = lk.name;
       // (GLANCE: before a move, where it's going)
       const gl = reads || bare ? null : this.glanceAt(plan, t);
       if (gl) name = gl;
@@ -4990,9 +5063,10 @@ export class Performer {
       }
     }
     // (rub-eyes / facepalm: the head dips into the hand, the eyes shut: RUB)
-    const rubG = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0.12, 0.36, st.gesture.u) * (1 - ss(0.64, 0.92, st.gesture.u)) : 0;
+    const gst = this.gestureAt(plan, st, t);
+    const rubG = gst && (gst.name === 'rub-eyes' || gst.name === 'facepalm') ? ss(0.12, 0.36, gst.u) * (1 - ss(0.64, 0.92, gst.u)) : 0;
     // (the hand near the face over the whole rub, its way up and down too: the mouth kept nearly shut, RUB.mouth)
-    const rubNear = st.gesture && (st.gesture.name === 'rub-eyes' || st.gesture.name === 'facepalm') ? ss(0, 0.2, st.gesture.u) * (1 - ss(0.8, 1, st.gesture.u)) : 0;
+    const rubNear = gst && (gst.name === 'rub-eyes' || gst.name === 'facepalm') ? ss(0, 0.2, gst.u) * (1 - ss(0.8, 1, gst.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
     const head = { yaw: idle.yaw + add.yaw + ha.yaw + up.head.yaw, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch + up.head.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll + up.head.roll };
     const brow = ex[EX.brow];
