@@ -2,7 +2,67 @@
 
 Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubric) and [pixar-briefs.md](pixar-briefs.md) (the builders, the critic, the smoothing agent).
 
-## RESUME HERE
+## RESUME HERE (end of run 2, 2026-10-18 ~23:30 UTC)
+
+**Where it stands:**
+- HEAD d61c6ef9 holds run 2's code; only docs commits came after it.
+- **Nothing from the Pixar pass is released.** All 36 book films are live at 83b9c6ff (`scene-films.ts`).
+- The bar is two critics in a row scoring 4+ on every rubric row. The latest blind critics are r9 (a3d9f7ad: 3,3,3,3,2,3,2,3,3,2) and r10 (d61c6ef9); see the score table below.
+- Every builder's note in `show-notes/pixar/` opens with a RESUME HERE written for another machine.
+- How to set up a new machine for this thread: [../13-handoff.md](../13-handoff.md) › "The current thread".
+
+**Next session, in order:**
+1. **Setup**, from 13-handoff.md:
+   - `tools/toyqa/preflight.sh`;
+   - `tools/gauntlet/fetch-ref.sh` (ask the user before downloading);
+   - one worktree and dev-server port per builder.
+
+   Then relaunch the four builders fresh from [pixar-briefs.md](pixar-briefs.md) and their notes, with model "opus".
+2. **The must-fixes** (they'd stop a release):
+   - **June's legs pass through the chair** at 01 36.95–37.20 (acting). The fix is parked as `show-notes/pixar/patches/acting-chair-gap.patch`. It clears 01 but breaks 16's sit, which uses the same path; the patch header lists what broke.
+   - **June's right hand goes into her cardigan:**
+     - 5.4 cm at 01 96.10, from body's 3f25bac0 (the thumb root moved the lap hand);
+     - 5.3–5.6 cm at 19 61.7–62.2 (acting).
+   - **The 14 kettle** (acting with body): June's raised arm sinks into her jaw at 0.10–0.68, and her cuff goes into the kettle with no hand showing at 0.77–1.35.
+   - Anything critic r10 marks MUST FIX ([critic-r10.md](show-notes/pixar/critic-r10.md)).
+3. **Critic r9's largest gap: the body acts, not just the face.**
+   - No seated rest with both palms flat on the table. Acting's a05bf3f3 (`REST_ATT`) is a first step.
+   - Laughs (acting's 52466c8f) and listeners must read in the shipped wides and from the pack cameras.
+   - The siblings mirror each other in the 19 dawn wide; break that.
+4. **Then each builder's own list:**
+   - **face:**
+     - the mouth's inside;
+     - Felix's eye-corner smudge and June's lash wing on the new socket;
+     - the goggle lower lids;
+     - stressed words at 1.5×.
+   - **body:**
+     - cardigan and overshirt fronts driven by the chest, so the overlap reads;
+     - fingers out of one plane.
+   - **keeper:**
+     - watch 63d40130's key swing in 16 6.0–7.2 as a 12 fps strip;
+     - QA HEAD;
+     - Okafor's parity under the close light.
+5. **The loop:**
+   1. Render a pack: `bash tools/gauntlet/pack.sh <commit> <dir> all 5199`.
+   2. Run a fresh blind critic (pixar-briefs.md › "The critic").
+   3. Save its verdict to `show-notes/pixar/critic-rN.md` and add a row to the score table.
+   4. Relay the largest gap to its builder.
+6. **Release** only after two critics in a row score 4+ on every row.
+   - The recipe is in [pixar-keeper.md](show-notes/pixar/pixar-keeper.md).
+   - It takes about 10 h of rendering on a 10-core Mac.
+   - The user signs in to wrangler and vercel themselves.
+
+**Notes for the next director:**
+- Since a377b446 the pack's free-camera moments are lit as wides; the close light shows only on its "shot" moments. Compare r10 and later critics with r9 with that in mind.
+- Since 3b57f473 each moment in a category gets a different Pixar reference in its pair.
+- Critic r8 wasn't blind (it judged ours against the bar directly) and scored higher (3,4,4,4,3,3,3,3,3,3). Compare the blind critics, r9 onward.
+- Usage in run 2:
+  - four fresh builders burned about 0.55–0.65% of a 5-hour window per minute;
+  - a critic took about 8%;
+  - each builder's read-in cost about 2%.
+- Dropbox keeps renaming three tracked tools into conflicted copies (see 13-handoff.md). Never commit the deletions.
+
+### History of the runs
 
 **Run 2 (the user, 2026-10-18 17:05 UTC):** keep going to 90% of this 5-hour window (it resets 20:30 UTC), then through the next window to 90%, then leave everything committed and documented so a session on another computer and account can continue. The weekly limit reset at 07:00 UTC (0% at 17:05). At 17:15 the four builders relaunched fresh (model "opus") on critic r8's open items: pixar-acting the listener track, the laughs, Ada and the kettle; pixar-face the jaw sliver, June's cheek crease, the mouth amplitude and the lids; pixar-body the cuffs, the 14 cardigan backface, the hands and the bun; pixar-keeper a fresh QA baseline at 747b476a, the skin-through bisect and the close-up light. Plan: builders to ~85%, a review pack rendered at HEAD in the pause, a critic at the start of the next window, builders relaunched on its gap, a last pack and critic, then the cross-machine handoff.
 
@@ -28,19 +88,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **State (2026-10-18 06:35 UTC):** the run is over. At 05:55 the user asked to run to 100% of the window with a single fixer; pixar-fixer landed r8's three must-fixes (note: `show-notes/pixar/pixar-fixer.md`): 93cffaed (Felix's jaw band softened; a thin lavender sliver remains at the jaw's bottom edge in 16, probably another mesh), facf93f8 (June's collar roll kept outside her neck), 26244a87 (the 14 1.7 s head snap: the over-the-shoulder side now comes from the master wide, not the shot camera). Unchecked: `SKIN_UNDER_HUE` on 19 at 60.6 and 06. So in (2) below only the jaw sliver and the kettle reaction are left. **State (04:55 UTC):** the run is over. The user extended window 3 to 97% at 04:25; face, acting and body resumed for one short round and wrapped at ~85% (HEAD ba795d00, all notes current). The last critic (r8-final on 36327c46, not blind) scored 3,4,4,4,3,3,3,3,3,3: face, lips and eyes reached 4 for the first time; nothing is released (two 4+ critics in a row on every row are still needed, a full release takes about 10 h here, and wrangler and vercel are signed out). **Next session, first:** (1) QA HEAD against a fresh baseline: pixar-body saw NEW skin-through at 765e75a8 on 01 (4.4 cm) and 14 (3.8 cm) that nobody has traced (bisect 36327c46..765e75a8 and the window-3 commits); keeper's QA of b10daa5b in `<M>/pixar-keeper/c/b10daa5b/` is unread. (2) r8's must-fixes: Felix's jaw band in warm light (face/keeper), June's neckline clipping in closes (body), the 14 1.68→1.77 head snap (acting). (3) r8's largest gap, a listener track (acting). Then relaunch the four fresh from their notes and run the gauntlet; release only after two critics in a row score 4+ on every row (freeze → toy-qa on all films → finaldiff and re-pin → `render/queue.sh` → `render/release.sh` → phone cuts).
 
-**On resume (21:00 UTC, or any later session):**
-1. Write `out/director-heartbeat`, check `get_usage`, and run `git log --oneline -20`.
-2. Restart the builders.
-   - If this same director session is alive, a SendMessage to each name (pixar-face, pixar-body, pixar-acting, pixar-keeper) resumes it with its context.
-   - Otherwise relaunch fresh from pixar-briefs.md plus each note in `show-notes/pixar/` (model "opus").
-3. Run the critics:
-   - the baseline: pack `<M>/packs/r0-base` at eae1c251 (rebuild its pairs once `ref/pixar/bar/` exists: `packlib.py pairs`);
-   - pixar-body round 1: pack `<M>/packs/r1-body` at 3fb74bb3;
-   - then a pack for each builder's latest commit (`bash tools/gauntlet/pack.sh <hash> <M>/packs/<round> <set> <port>`).
-   - Relay each critic's largest gap to its builder.
-4. The reference bar: `ref/pixar/bar/INDEX.md`. ref-curator was building it at the pause; if it's missing, resume ref-curator, or re-cut it with `tools/gauntlet/refcut.sh`.
-
-## Schedule (UTC)
+## Run 1's schedule (2026-10-17/18, UTC; history)
 
 | window | what |
 |---|---|
@@ -52,11 +100,13 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 | name | owns | resume note |
 |---|---|---|
-| pixar-face | face.ts, sculpt-face.ts, face-rig.ts, materials.ts, the face lab | show-notes/pixar/pixar-face.md |
-| pixar-body | character.ts, sculpt.ts, rig.ts, bake.ts, worker.ts, secondary/hands files | show-notes/pixar/pixar-body.md |
-| pixar-acting | perform.ts, poses.ts, src/show/director.ts, gesture/gaze/lipsync files | show-notes/pixar/pixar-acting.md |
+| pixar-face | face.ts, sculpt-face.ts, face-rig.ts, materials.ts, lipsync.ts (since run 1), the face lab, tools/toyface/ | show-notes/pixar/pixar-face.md |
+| pixar-body | character.ts, sculpt.ts, rig.ts, bake.ts, worker.ts, hands.ts, follow.ts, the hand lab | show-notes/pixar/pixar-body.md |
+| pixar-acting | perform.ts, poses.ts, acting.ts, gestures.ts, src/show/director.ts, tools/toyact/ | show-notes/pixar/pixar-acting.md |
 | pixar-keeper | qa.ts, toy-qa.ts, look.ts, look-approved.ts, set*.ts, tools/toy* | show-notes/pixar/pixar-keeper.md |
-| director (main) | tools/gauntlet/, these docs, scripts and timing | this file |
+| director (main) | tools/gauntlet/, render/*.sh, these docs, scripts and timing | this file |
+
+In run 2 each builder worked in its own worktree on its own dev server (face 5191, body 5207, acting 5211, keeper 5188 in out/wt-props) and copied its files into the shared tree only to commit.
 
 ## Scores (critic rounds)
 
@@ -77,6 +127,32 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- **22:30 UTC, run 2's second window wrapped at 76%** (20:35–22:30; four fresh builders on critic r9; HEAD d61c6ef9). Pack r10 rendered at d61c6ef9 and critic r10 ran on it.
+  - **acting:**
+    - f50e6bf5: the back rest's hand at the table edge, and the 01 57.03 strobe;
+    - a05bf3f3: a body attitude per seated rest (`REST_ATT`, off with `&toyrestatt=0`);
+    - 52466c8f: laughs with the body (an anticipation, the head back about 16°, the shoulders up, a curl between pulses).
+    - Parked: the chair fix (`patches/acting-chair-gap.patch`).
+  - **face:**
+    - dbcafec8: June's jaw line rolls toward the ear (`JAW_SOFT`; the grin's mask edge);
+    - f22ae705: M/B/P closures shut and pressed, and "AI" stressed;
+    - cc95404e: OO as a round hole;
+    - c71664d5: an eye socket (`EYE_ORBIT`; June's profile eye sits inside her cheek; her lash wing is hidden for now);
+    - c3f7c28b: the mouth's inside darker.
+  - **body:**
+    - 3f25bac0: the thumb grows from the palm's side (it caused the 01 96.10 cardigan item);
+    - 10c30c7c: follow-through that swings and settles instead of pinning at its limit.
+  - **keeper:**
+    - 199b3f47: the pins round-trip at the freeze;
+    - f02ce257: env.sh and preflight.sh for another machine;
+    - 62ee14ee: the floating caustic smear (r9 must-fix);
+    - a377b446: a smaller rim panel with no room spill, and free cams lit as wides (r9 must-fix: the kettle pop);
+    - 63d40130: the close key swings instead of flipping in 16's sit.
+  - **director:**
+    - 3b57f473: distinct refs per pair;
+    - 0afe038e: the render scripts find Node 22 on any machine;
+    - aac3df15: 13-handoff.md › "The current thread".
+- **20:35 UTC, run 2's second window started** (0% at the 20:30 reset). Critic r9 (blind) ran on pack r9 (a3d9f7ad) and scored 3,3,3,3,2,3,2,3,3,2. Its largest gap: the body doesn't act, only the face. The four builders were relaunched fresh from their notes, and each got r9's items.
 - **19:35 UTC, run 2's first window wrapped at 86%** (17:15–19:30, four fresh builders; HEAD a3d9f7ad, every note's RESUME HERE written for another machine). Pack r9 renders at a3d9f7ad in the pause; critic r9 runs at 20:30.
   - **acting:** the listener track: thought glances away and back with a blink, reactions on stressed words, a curling hand, weight shifts, no speaker's face held past ~0.75 s (b2e6482a); laughs that pulse the head and shoulders, the eyes squeezed, June's hand to her chest, Felix's table slap (ec751b4d); Ada's entrance: an eye rub, a look from one to the other, a weight shift, a smile on "bug"; June and Felix greet her differently (4d7e5c31); June at the kettle turns back to Felix on "One", eyes first with a blink, and sags on "Fine." (622687c2); hanging and lap hands kept out of the cardigan (300c07fd). Checks in `tools/toyact/` (45b10e8f).
   - **face:** the jaw strap/sliver was geometry: the carve stopped short of the neck (b188e47f); laugh eyes arch into crescents, OO/W pout more, the speech gain follows each tag (25935039); the crescents keep the iris (4633cd08).
