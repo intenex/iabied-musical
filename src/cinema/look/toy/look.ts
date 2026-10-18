@@ -230,6 +230,12 @@ const PORTRAIT_PROP_PULL = 0.55;
  *  when they're level, as before), is blended between the two over the last PAGE_HAND (m) of the left's drop below the right */
 const PAGE_EASE = 0.4;
 const PAGE_HAND = 0.04;
+/** that hand's weight averaged over a Gaussian of this sigma (s) on STEADY's grid: hands passing in height in a tenth
+ *  of a second swung the aim between them 6.5 cm in one frame (19's portrait close at 7.77 s) */
+const PAGE_HAND_SIGMA = 0.3;
+/** the head-kept-whole limit on a portrait aim is reached softly over this share of it (a hard stop halted a moving
+ *  aim dead in one sub-frame: 19 at 7.77 s) */
+const PORTRAIT_HEAD_KNEE = 0.35;
 /** a head's half-width with ears and hair (m at S 1.45), for keeping it whole in a portrait frame */
 const PORTRAIT_HEAD_R = 0.22;
 /** establishing shots and wides pan to keep everyone's head inside this share of the half-width */
@@ -759,7 +765,7 @@ class ToyLook implements Look {
     if (steady) for (const id of Object.keys(heads)) if (steady[id]) heads[id] = steady[id];
     this.camShift = steady && f.shot.subject && steady[f.shot.subject] && posed[f.shot.subject] ? steady[f.shot.subject].clone().sub(posed[f.shot.subject]) : null;
     this.insertC = steady?.['@prop'] ?? null;
-    this.steadyHands = steady?.['@handL'] && steady['@handR'] ? { L: steady['@handL'], R: steady['@handR'] } : null;
+    this.steadyHands = steady?.['@handL'] && steady['@handR'] ? { L: steady['@handL'], R: steady['@handR'], w: steady['@pageW']?.x } : null;
     this.steadyFace = steady?.['@eye'] && steady['@crown'] && f.shot.subject && steady[f.shot.subject] ? { eye: steady['@eye'], crown: steady['@crown'], head: steady[f.shot.subject] } : null;
     // (a shot planned from the other side of its line, FG_SIDE: its own wide, the master mirrored across the line)
     const base = plan.base ?? this.chooseWide(f, cams, P, cin.aspect);
@@ -949,7 +955,7 @@ class ToyLook implements Look {
   /** the set's wrapped master (set.ts WRAPPED_MASTER): set while the overture frames the kitchen it lands in */
   private wrapped: { cam: unknown } | null = null;
   /** the subject's steady hands, and eyes, crown and head, while the frame's camera is made (null otherwise) */
-  private steadyHands: { L: THREE.Vector3; R: THREE.Vector3 } | null = null;
+  private steadyHands: { L: THREE.Vector3; R: THREE.Vector3; w?: number } | null = null;
   private steadyFace: { eye: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
   /** the subject's steady head less its posed one, while the shot's camera is made (portraitSingle, the crown) */
   private camShift: THREE.Vector3 | null = null;
@@ -974,9 +980,9 @@ class ToyLook implements Look {
     const i0 = Math.ceil((f.t - w) / STEADY.dt - 1e-6), i1 = Math.floor((f.t + w) / STEADY.dt + 1e-6);
     const sum: Record<string, THREE.Vector3> = {};
     const ws: Record<string, number> = {};
-    for (let i = i0; i <= i1; i++) {
+    const sample = (i: number) => {
       const g = Math.max(0, i * STEADY.dt);
-      let hs = m.get(i);
+      let hs = m!.get(i);
       if (!hs) {
         const fs = frameAtT(f, g);
         const holds = this.perf.pose(fs, this.cheatCtx(fs, cams, P, aspect).ctx);
@@ -995,8 +1001,12 @@ class ToyLook implements Look {
           const c = this.insertCenter(fs, holds);
           if (c) hs['@prop'] = c;
         }
-        m.set(i, hs);
+        m!.set(i, hs);
       }
+      return hs;
+    };
+    for (let i = i0; i <= i1; i++) {
+      const hs = sample(i);
       // (the Gaussian less its value at the window's edge: a moment entering or leaving the window comes in at no
       // weight, where the cut-off Gaussian stepped the camera by ~1% of a head's move as each one crossed, 1-2 px at 1080p
       // twice a frame: seen once a frame took 24 sub-frames, STROBE)
@@ -1007,6 +1017,23 @@ class ToyLook implements Look {
       }
     }
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
+    // (a portrait close or single with a page in hand: which hand the aim leans to, PAGE_HAND, averaged over
+    // PAGE_HAND_SIGMA, so hands passing in height turn the aim over most of a second, not a frame)
+    const sub = f.shot.subject;
+    if (P && (k === 'close' || k === 'single') && sub && this.pageWeight(sub, f.t) > 0) {
+      const sp = PAGE_HAND_SIGMA * STEADY.span;
+      const j0 = Math.ceil((f.t - sp) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + sp) / STEADY.dt + 1e-6);
+      let sw = 0, sww = 0;
+      for (let i = j0; i <= j1; i++) {
+        const hs = sample(i);
+        const L = hs['@handL'], R = hs['@handR'];
+        if (!L || !R) continue;
+        const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / PAGE_HAND_SIGMA) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
+        sw += smooth01((L.y - R.y + PAGE_HAND) / PAGE_HAND) * wt;
+        sww += wt;
+      }
+      if (sww > 0) sum['@pageW'] = V(sw / sww, 0, 0);
+    }
     return sum;
   }
 
@@ -1805,7 +1832,7 @@ class ToyLook implements Look {
     if (page > 0) {
       const hL = this.steadyHands ? this.steadyHands.L.clone() : new THREE.Vector3().setFromMatrixPosition(c.handWorld('L')).add(sh);
       const hR = this.steadyHands ? this.steadyHands.R.clone() : new THREE.Vector3().setFromMatrixPosition(c.handWorld('R')).add(sh);
-      const hp = hR.clone().lerp(hL, smooth01((hL.y - hR.y + PAGE_HAND) / PAGE_HAND));
+      const hp = hR.clone().lerp(hL, this.steadyHands?.w ?? smooth01((hL.y - hR.y + PAGE_HAND) / PAGE_HAND));
       hc.x += (hp.x - hc.x) * PORTRAIT_PROP_PULL * page;
       hc.z += (hp.z - hc.z) * PORTRAIT_PROP_PULL * page;
     }
@@ -1817,7 +1844,11 @@ class ToyLook implements Look {
       const halfW = ((Vh / 2) * 9) / 16;
       const lim = Math.max(0, halfW * 0.93 - PORTRAIT_HEAD_R * (c.S / 1.45));
       const off = hc.clone().sub(head).dot(right);
-      if (Math.abs(off) > lim) hc.addScaledVector(right, Math.sign(off) * lim - off);
+      // (a soft knee into the limit: tanh past lim − knee, its slope 1 there, so a moving aim eases to a stop)
+      const knee = lim * PORTRAIT_HEAD_KNEE;
+      const a = Math.abs(off);
+      if (knee > 1e-6 && a > lim - knee) hc.addScaledVector(right, Math.sign(off) * (lim - knee + knee * Math.tanh((a - lim + knee) / knee)) - off);
+      else if (a > lim) hc.addScaledVector(right, Math.sign(off) * lim - off);
     }
     // the camera stays at eye height and tilts down to the frame's centre; the tilt would push the crown out of a
     // frame sized for a level view, so the distance and the aim are solved for the tilted frame: its top edge at yTop
