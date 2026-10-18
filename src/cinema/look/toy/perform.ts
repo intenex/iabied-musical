@@ -533,8 +533,11 @@ function restAttOf(cid: string, v: string, seed: number, seg: number, yaw: numbe
 /** LISTEN (acting.ts): listening, the resting hand on its side curls toward a fist (acting's listenCurl, 0..1) and draws back
  *  this far with it (m at S 1.45): Felix's two hands lay flat as a pair through June's line, 01 at 57-60, critic r8 */
 const LISTEN_CURL_BACK = 0.015;
-/** LAUGH (acting.ts): the cheeks' raise through a laugh (the face rig's cheekRaise, which pushes the lower lids up into crescents) */
-const LAUGH_CHEEK = 0.8;
+/** LAUGH (acting.ts): the cheeks' raise through a laugh (the face rig's cheekRaise, which pushes the lower lids up into crescents;
+ *  pixar-face's lab has a Pixar laugh's peak at 1.2-1.25 with the laugh viseme's own; it was 0.8) */
+const LAUGH_CHEEK = 1.05;
+/** a laugh's lids between the "ha"s: this much of a blink (the face lab's 0.3-0.5; the eyes opened wide between the squeezes) */
+const LAUGH_LIDS = { between: 0.35 };
 /** a laugh tips the head back this much (rad) on top of acting.ts LAUGH's tip and its pulses (it was 0.12 alone) */
 const LAUGH_TIP = 0.05;
 /** LISTEN: the curl's goal, a loose fist with the index lifted off it and the thumb kept where the hand on its side has it
@@ -5190,7 +5193,7 @@ export class Performer {
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, lg.shut * laughU);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, Math.max(lg.shut, LAUGH_LIDS.between) * laughU);
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughU);
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughU);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)

@@ -223,11 +223,15 @@ const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12,
  * and forward (`fwd` rad of spine lean between pulses), the eyes squeezing shut at its peak (`shut` of a blink), the cheeks
  * up (perform.ts LAUGH_CHEEK). `soft` scales a soft, tired or moved laugh. A moved or tender laugh (`chestTags`) puts a hand to
  * the chest ('self') from `chest` s in, held `chestHold` s past the laugh's end (into the words after it; let go at the laugh's end, it
- * came down through the other hand resting on the table's edge, 19 at 52.38); a triumphant one (`slapTags`) slaps the table on its "Ha!"
+ * came down through the other hand resting on the table's edge, 19 at 52.38); a triumphant one (`slapTags`) slaps the table on its "Ha!".
+ * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
+ * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
+ * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
  */
 const LAUGH = {
-  min: 0.9, period: 0.21, first: 0.12, decay: 0.12, tail: 0.18, rise: 0.05, fall: 0.16,
-  back: 0.07, shrug: 0.25, bob: 0.09, shrugBob: 0.5, leanBob: 0.07, fwd: 0.05, shut: 0.75,
+  min: 0.9, period: 0.18, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.07, fall: 0.12,
+  back: 0.12, shrug: 0.4, bob: 0.14, shrugBob: 0.5, leanBob: 0.04, fwd: 0.09, shut: 0.75,
+  antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
   soft: 0.7, chest: 0.15, chestHold: 0.85, chestTags: /moved|tender|touched|tired laugh/, slapTags: /triumph|cackl|guffaw|big laugh|howl/,
 };
 const HA_WORDS = new Set(['ha', 'haha', 'hah', 'heh', 'hahaha']);
@@ -520,8 +524,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const ha = ws.find((w) => HA_WORDS.has(w.bare) && w.t0 >= x.t0 - 0.1 && w.t0 <= x.t1);
         const pulses: { t: number; a: number }[] = [];
         let t0 = ha ? ha.t0 : x.t0 + LAUGH.first;
-        // (a spoken "Ha!": a smaller pulse before it, the biggest on it)
-        if (ha && ha.t0 - LAUGH.period >= x.t0 - 0.05) pulses.push({ t: ha.t0 - LAUGH.period, a: 0.6 });
+        // (a spoken "Ha!": the biggest pulse on it, the anticipation before it: LAUGH.antic)
         for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) pulses.push({ t: t0, a: Math.max(0.3, 1 - LAUGH.decay * k) });
         out.laughs.push({ t0: x.t0, t1: x.t1, amp, pulses });
         // (a moved laugh: a hand to the chest)
@@ -1041,7 +1044,10 @@ export class Acting {
     for (const d of a.drops) if (t > d.t0 && t < d.t1 + 0.6) pitch += DROP.head * d.amp * ss(d.t0, d.t0 + 0.25, t) * (1 - ss(d.t1, d.t1 + 0.6, t));
     // (LAUGH: tipped back through the laugh, up and back on each "ha")
     const lg = this.laugh(id, t);
-    if (lg.k > 0) pitch -= LAUGH.back * lg.k + LAUGH.bob * lg.up;
+    if (lg.k > 0 || lg.ant > 0) {
+      pitch += -LAUGH.back * lg.k - LAUGH.bob * lg.up + LAUGH.antic.head * lg.ant;
+      roll += LAUGH.tilt * lg.k * lg.side;
+    }
     const ps = this.posture(id, t);
     return { yaw: yaw + ps.yaw, pitch: pitch + ps.pitch, roll: roll + ps.roll };
   }
@@ -1091,9 +1097,9 @@ export class Acting {
       o.shrug += L.sagShrug * ss(0, L.on * 2.5, x) * (1 - ss(L.on + L.hold + L.sagHold, L.on + L.hold + L.sagHold + L.off, x));
     }
     const lg = this.laugh(id, t);
-    if (lg.k <= 0) return o;
+    if (lg.k <= 0 && lg.ant <= 0) return o;
     o.lean += LAUGH.fwd * lg.k - (LAUGH.fwd + LAUGH.leanBob) * lg.up;
-    o.shrug += LAUGH.shrug * lg.k + LAUGH.shrugBob * lg.up;
+    o.shrug += LAUGH.shrug * lg.k + LAUGH.shrugBob * lg.up - LAUGH.antic.shrug * lg.ant;
     return o;
   }
 
@@ -1101,11 +1107,21 @@ export class Acting {
    * LAUGH at t: `k` the laugh's envelope (0..1, × its scale), `up` the "ha" pulses (each up fast over LAUGH.rise and down
    * over LAUGH.fall, × its size and the scale), `shut` how far the eyes squeeze at a pulse's peak (0..1)
    */
-  laugh(id: string, t: number): { k: number; up: number; shut: number } {
-    let k = 0, up = 0, shut = 0;
+  laugh(id: string, t: number): { k: number; up: number; shut: number; ant: number; side: number } {
+    let k = 0, up = 0, shut = 0, ant = 0, side = 1;
+    const A = LAUGH.antic;
     for (const L of actorOf(this.scene, id).laughs) {
-      if (t < L.t0 - 0.1 || t > L.t1 + 0.1) continue;
-      k = Math.max(k, L.amp * ss(L.t0 - 0.05, L.t0 + 0.12, t) * (1 - ss(L.t1 - 0.25, L.t1, t)));
+      if (t < L.t0 - 0.1 - A.lead - A.dur || t > L.t1 + 0.1) continue;
+      const big = L.pulses.reduce((a, b) => (b.a > a.a ? b : a), L.pulses[0]);
+      // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip)
+      const k0 = big ? big.t - LAUGH.rise : L.t0 + 0.12;
+      k = Math.max(k, L.amp * ss(k0 - 0.04, k0 + 0.08, t) * (1 - ss(L.t1 - 0.25, L.t1, t)));
+      side = hash(L.t0 * 3.1) > 0.5 ? 1 : -1;
+      // (the anticipation before the biggest pulse: down and back up into it)
+      if (big) {
+        const x = t - (big.t - LAUGH.rise - A.lead);
+        if (x > -A.dur && x < A.lead + LAUGH.rise) ant = Math.max(ant, L.amp * ss(-A.dur, -A.dur * 0.35, x) * (1 - ss(-0.02, A.lead, x)));
+      }
       for (const p of L.pulses) {
         const x = t - p.t;
         if (x < -LAUGH.rise || x > LAUGH.fall) continue;
@@ -1114,7 +1130,7 @@ export class Acting {
         shut = Math.max(shut, ss(-LAUGH.rise * 0.5, 0.01, x) * (1 - ss(0.04, LAUGH.fall * 0.8, x)) * p.a);
       }
     }
-    return { k, up, shut: shut * LAUGH.shut };
+    return { k, up, shut: shut * LAUGH.shut, ant, side };
   }
 
   /** the hits' impact times (a held cup thumped down, or a flat hand on the table) */
