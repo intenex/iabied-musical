@@ -464,6 +464,72 @@ const REST_POSE = {
   backEdgeUp: 0.066,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
 };
+/**
+ * REST_ATT: a seated rest's body attitude, so no two moments sit square and alike (critic r8: Felix's seated pose repeated in
+ * five moments, square shoulders, both forearms on the table). Per character and variant [twist, sway, shrug]: the chest turned
+ * toward the other chair (rad), leaning sideways onto the forearm that takes the weight (rad; − leans away from it, lounging),
+ * that shoulder up; the head tilted back against the lean by `headK` of it. Each rest segment scales them by a hashed factor in
+ * `vary`; the chest's whole turn (with SIT_SLUMP's) stays within `maxTwist`. approxHeadPure follows the lean (APPROX_HEAD.sway)
+ */
+const REST_ATT = {
+  who: {
+    felix: { table: [0.16, 0.08, 0.2], tableB: [0.08, 0.1, 0.25], lap: [0.2, 0.1, 0.15], back: [0.24, -0.07, 0], hunch: [0.06, 0.05, 0.1] },
+    june: { table: [0.08, 0.05, 0.15], tableB: [0.05, 0.06, 0.15], lap: [0.1, 0.03, 0.1], back: [0.12, -0.04, 0], hunch: [0, 0.03, 0] },
+  } as Record<string, Partial<Record<string, [number, number, number]>>>,
+  headK: 0.6,
+  vary: [0.6, 1.3] as const,
+  maxTwist: 0.32,
+};
+/** REST_ATT for one variant and rest segment, pure (restArms and approxHeadPure): the twist, the sway and the side leant on */
+/**
+ * REST_ATT's weight at t (pure, 0..1): out while the actor holds something, from `hold` s before the take to `hold` s after the
+ * put-down (the lean carried Felix's holding forearm into the letter and the phone, 01 at 22.6-23.1), and through a phrase with
+ * a palm to the chest (the turned chest went into the hand, 01 at 84.75), eased over `ease` s
+ */
+const REST_ATT_CUT = { hold: 0.6, ease: 0.4 };
+const REST_ATT_SPANS = new WeakMap<SceneInfo, Map<string, [number, number][]>>();
+function restAttW(scene: SceneInfo, id: string, t: number) {
+  let m = REST_ATT_SPANS.get(scene);
+  if (!m) REST_ATT_SPANS.set(scene, (m = new Map()));
+  let sp = m.get(id);
+  if (!sp) {
+    sp = [];
+    let open: number | null = null;
+    for (const e of scene.timing.events) {
+      if (e.kind !== 'do') continue;
+      const w = e.text.trim().split(/\s+/);
+      if (w[0] !== id) continue;
+      if (w[1] === 'hold' && open === null) open = e.t;
+      else if ((w[1] === 'drop' || w[1] === 'give') && open !== null) {
+        sp.push([open - REST_ATT_CUT.hold, e.t + REST_ATT_CUT.hold]);
+        open = null;
+      }
+    }
+    if (open !== null) sp.push([open - REST_ATT_CUT.hold, 1e9]);
+    for (const p of actingOf(scene).phrases(id)) if (p.strokes.some((k) => k.kind === 'self')) sp.push([p.t0, p.t1]);
+    m.set(id, sp);
+  }
+  let cut = 0;
+  for (const [a, b] of sp) cut = Math.max(cut, ss(a - REST_ATT_CUT.ease, a, t) * (1 - ss(b, b + REST_ATT_CUT.ease, t)));
+  return 1 - cut;
+}
+/** `&toyrestatt=0`: the rests square, without REST_ATT (A/B) */
+const REST_ATT_ON = typeof location === 'undefined' || !location.search.includes('toyrestatt=0');
+function restAttOf(cid: string, v: string, seed: number, seg: number, yaw: number, hip: readonly number[]) {
+  const A = REST_ATT_ON ? REST_ATT.who[cid]?.[v] : undefined;
+  if (!A) return { twist: 0, sway: 0, shrug: 0, side: null as 'L' | 'R' | null };
+  const lft = leftOf(yaw);
+  const far: 'L' | 'R' = lft.z < 0 ? 'L' : 'R';
+  const near: 'L' | 'R' = far === 'L' ? 'R' : 'L';
+  const side: 'L' | 'R' = v === 'tableB' || v === 'lap' ? far : near;
+  const k = REST_ATT.vary[0] + (REST_ATT.vary[1] - REST_ATT.vary[0]) * hash01(seed * 0.37 + seg * 7.31 + 0.5);
+  // (toward the other chair: the farther seat)
+  const o = Object.values(SEATS).reduce((a, b) => (Math.hypot(b.hip[0] - hip[0], b.hip[2] - hip[2]) > Math.hypot(a.hip[0] - hip[0], a.hip[2] - hip[2]) ? b : a));
+  let r = Math.atan2(o.hip[0] - hip[0], o.hip[2] - hip[2]) - yaw;
+  r = Math.atan2(Math.sin(r), Math.cos(r));
+  // (sway + leans to the right, −x: toward a side s, −sg(s))
+  return { twist: Math.sign(r) * A[0] * k, sway: -(side === 'L' ? 1 : -1) * A[1] * k, shrug: A[2] * k, side };
+}
 /** LISTEN (acting.ts): listening, the resting hand on its side curls toward a fist (acting's listenCurl, 0..1) and draws back
  *  this far with it (m at S 1.45): Felix's two hands lay flat as a pair through June's line, 01 at 57-60, critic r8 */
 const LISTEN_CURL_BACK = 0.015;
@@ -1480,7 +1546,7 @@ function restSchedule(scene: SceneInfo, id: string, seed: number): { ts: number[
   m.set(id, out);
   return out;
 }
-function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): { cur: RestVariant; prev: RestVariant; u: number } {
+function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
   const S = restSchedule(scene, id, seed);
   const at = (tt: number) => {
     let i = 0;
@@ -1489,7 +1555,7 @@ function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): 
     // (a hand between the lap and the table takes longer: over 1.1 s it crossed the edge at 1.2 m/s and the top's push
     // threw it 4 cm inside a frame, 16's June at 10.2 s)
     const dur = LAP_RESTS.has(prev) !== LAP_RESTS.has(S.v[i]) || (LAP_RESTS.has(prev) && prev !== S.v[i]) ? REST_SWITCH.lap : REST_SWITCH.base;
-    return { cur: S.v[i], prev, u: minJerk((tt - S.ts[i]) / dur) };
+    return { cur: S.v[i], prev, u: minJerk((tt - S.ts[i]) / dur), seg: i, segPrev: Math.max(0, i - 1) };
   };
   // a hand-off scene ends in the pose the next opens in: the first pick of a calm (neutral) schedule
   const tH = scene.timing.duration - HANDOFF.blend;
@@ -1509,7 +1575,7 @@ function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): 
         break;
       }
     }
-    return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend) };
+    return { cur: first, prev: was.u < 0.5 ? was.prev : was.cur, u: minJerk((t - tH) / HANDOFF.blend), seg: 999, segPrev: was.u < 0.5 ? was.segPrev : was.seg };
   }
   return at(t);
 }
@@ -1889,7 +1955,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -2109,8 +2175,8 @@ export class Performer {
         const rest: BodyPose = { ...body, spine: { ...body.spine } };
         this.restPose(plan, rest, t, seatO, o / CHAIR_OUT);
         body.arms = lapMix(c, sitArmsIn(), rest.arms, restK);
-        const l0 = body.spine?.lean ?? 0;
-        body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK };
+        const l0 = body.spine?.lean ?? 0, t0 = body.spine?.twist ?? 0, s0 = body.spine?.sway ?? 0;
+        body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK, twist: t0 + ((rest.spine?.twist ?? 0) - t0) * restK, sway: s0 + ((rest.spine?.sway ?? 0) - s0) * restK };
         const h = this.headAdd.get(rest);
         if (h) this.headAdd.set(body, { yaw: h.yaw * restK, pitch: h.pitch * restK, roll: h.roll * restK });
       } else body.arms = sitArmsIn();
@@ -2515,7 +2581,7 @@ export class Performer {
   }
 
   /** the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the mood at its start */
-  private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number } {
+  private restVariantAt(plan: ActorPlan, t: number): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
     return restScheduleAt(this.scene, plan.id, plan.seed, t);
   }
 
@@ -2527,7 +2593,7 @@ export class Performer {
   }
 
   /** a seated actor's resting arms and torso for one variant (world) */
-  private restArms(plan: ActorPlan, body: BodyPose, v: RestVariant, seat: { yaw: number; hip: [number, number, number] }, t: number) {
+  private restArms(plan: ActorPlan, body: BodyPose, v: RestVariant, seat: { yaw: number; hip: [number, number, number] }, t: number, seg = -1) {
     const c = plan.c;
     const D = c.dims;
     const S = c.S / 1.45;
@@ -2670,12 +2736,17 @@ export class Performer {
     for (const s of ['L', 'R'] as const) arms[s].wrist.addScaledVector(fw, noise1(t * 0.21, plan.seed + (s === 'L' ? 3 : 9)) * 0.012 * S).addScaledVector(lft, noise1(t * 0.17, plan.seed + (s === 'L' ? 5 : 2)) * 0.01 * S);
     void seat;
     reachIn(c, { ...body, arms }, (body.spine?.lean ?? 0) + lean, 1);
-    return { arms, lean, head };
+    // (REST_ATT: turned toward the other, leaning onto the arm that takes the weight, that shoulder up, the head back against it)
+    const att = seg >= 0 ? restAttOf(c.id, v, plan.seed, seg, seat.yaw, seat.hip) : { twist: 0, sway: 0, shrug: 0, side: null };
+    const aw = att.side ? restAttW(this.scene, plan.id, t) : 0;
+    if (att.side) arms[att.side].shrug = (arms[att.side].shrug ?? 0) + att.shrug * aw;
+    head.roll -= att.sway * aw * REST_ATT.headK;
+    return { arms, lean, head, twist: att.twist * aw, sway: att.sway * aw };
   }
 
   /** blend the scheduled rest variants into a settled seated body */
   private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }, out = 0) {
-    let { cur, prev, u } = this.restVariantAt(plan, t);
+    let { cur, prev, u, seg, segPrev } = this.restVariantAt(plan, t);
     // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
     if (this.heldHands(plan, t).size > 0) {
       cur = cur === 'chin' ? 'table' : cur;
@@ -2688,17 +2759,19 @@ export class Performer {
     const mixA = (x: ReturnType<Performer['restArms']>, y: ReturnType<Performer['restArms']>, k: number) => ({
       arms: lapMix(plan.c, x.arms, y.arms, k, GESTURE_LAP_BACK),
       lean: x.lean + (y.lean - x.lean) * k,
+      twist: x.twist + (y.twist - x.twist) * k,
+      sway: x.sway + (y.sway - x.sway) * k,
       head: { yaw: x.head.yaw + (y.head.yaw - x.head.yaw) * k, pitch: x.head.pitch + (y.head.pitch - x.head.pitch) * k, roll: x.head.roll + (y.head.roll - x.head.roll) * k },
     });
     // (a chin-on-hand end of the change is the table while she talks, by the talk: mixed toward the table afterwards, by the
     // chin's share, the hand still rose part of the way to the chin and came down again, at her chest with its wrist limp,
     // 01~why-quit at 10.1 s; all or nothing, on any share of chin at all, both arms jumped from the lean-back to the table at
     // once, 17 cm inside a frame: June in 02-05 at 9.67 and 18.73 s)
-    const end = (v: RestVariant) => {
-      const x = this.restArms(plan, body, v, seat, t);
+    const end = (v: RestVariant, sg: number) => {
+      const x = this.restArms(plan, body, v, seat, t, sg);
       return v === 'chin' && talk > 0 ? mixA(x, T0, talk) : x;
     };
-    const R = mixA(end(prev), end(cur), u);
+    const R = mixA(end(prev, segPrev), end(cur, seg), u);
     // (SIT_THIGH: with the chair out, a table rest out of reach rests on the thigh, and goes to the table as the chair comes in)
     if (out > 0) {
       const thigh = this.thighRest(plan.c, body);
@@ -2715,7 +2788,9 @@ export class Performer {
       }
     }
     body.arms = R.arms;
-    body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean };
+    const tw0 = body.spine?.twist ?? 0, tw1 = tw0 + R.twist;
+    const twist = Math.abs(tw1) > REST_ATT.maxTwist && Math.abs(tw1) > Math.abs(tw0) ? Math.sign(tw1) * Math.max(REST_ATT.maxTwist, Math.abs(tw0)) : tw1;
+    body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean, twist, sway: (body.spine?.sway ?? 0) + R.sway };
     this.headAdd.set(body, R.head);
   }
 
@@ -5239,9 +5314,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const linS = sitLin(st);
   const u = sitMixU(linS);
   const restK = ss(REST_IN, 1, u);
-  let rest = 0;
+  let rest = 0, sway = 0;
   if (restK > 0) {
-    let { cur, prev, u: ru } = restScheduleAt(scene, id, [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0), t);
+    let { cur, prev, u: ru, seg, segPrev } = restScheduleAt(scene, id, [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0), t);
     if (st.hold.L || st.hold.R) {
       cur = cur === 'chin' ? 'table' : cur;
       prev = prev === 'chin' ? 'table' : prev;
@@ -5251,12 +5326,16 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     const talk = speakingPure(scene, id, t);
     if (talk > 0 && chinW > 0) rest *= 1 - talk * Math.min(1, chinW);
     rest *= restK;
+    // (REST_ATT's sideways lean)
+    const sd = [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    const aP = restAttOf(cid, prev, sd, segPrev, seat.yaw, seat.hip), aC = restAttOf(cid, cur, sd, seg, seat.yaw, seat.hip);
+    sway = (aP.sway + (aC.sway - aP.sway) * ru) * restK * restAttW(scene, id, t);
   }
   const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
   const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u + SIT_SLUMP.lean * sitSlumpK(scansOf(scene).postures.get(id) ?? [], t);
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);
-  const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g));
+  const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g)).addScaledVector(leftOf(seat.yaw), -APPROX_HEAD.sway * sway);
   const dip = sitDip(linS);
   const kb = sitBackU(linS), kd = sitDownU(linS, st.posture === 'sit');
   const dS = seated.clone().sub(stand);
@@ -5267,9 +5346,9 @@ const REST_LEAN: Record<RestVariant, number> = { table: 0, tableB: 0, lap: REST_
 /**
  * approxHeadPure's model of the posed rig (measured with ?toyposelog over 02, 07 and 09 seated, 13 standing and getting
  * up): seated, the head over the seat's hip at `seat` [forward, up] (m) plus leanFwd/leanUp per radian of spine lean;
- * standing and walking, fwd·S ahead of the body along its facing, walkDrop·S lower mid-walk; the sit's dip, dipDown·S
+ * seated, `sway` m sideways per radian of the spine's sideways lean (REST_ATT); standing and walking, fwd·S ahead of the body along its facing, walkDrop·S lower mid-walk; the sit's dip, dipDown·S
  */
-const APPROX_HEAD = { seat: { june: [-0.024, 0.731], felix: [-0.01, 0.772] } as Partial<Record<CharId, [number, number]>>, leanFwd: 0.27, leanUp: 0.03, fwd: 0.028, walkDrop: 0.03, dipDown: 0.024 };
+const APPROX_HEAD = { seat: { june: [-0.024, 0.731], felix: [-0.01, 0.772] } as Partial<Record<CharId, [number, number]>>, leanFwd: 0.27, leanUp: 0.03, sway: 0.33, fwd: 0.028, walkDrop: 0.03, dipDown: 0.024 };
 
 // ------------------------------------------------------------------ helpers
 /** the actors' states of a frame (for who holds what), or null */
