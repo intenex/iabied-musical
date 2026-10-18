@@ -28,6 +28,7 @@ for jf in sorted(glob.glob(f'{out}/cheeks-*.json')):
             if a['faceH'] is None or a['faceH'] < minH:
                 continue
             best = None
+            cands = []
             for side in ('cheekL', 'cheekR'):
                 p = a['pts'].get(side)
                 if not p or p['facing'] is None or p['facing'] < 0.3 or not (0 < p['u'] < 1 and 0 < p['v'] < 1):
@@ -39,13 +40,16 @@ for jf in sorted(glob.glob(f'{out}/cheeks-*.json')):
                 m = box.mean(0) / 255.0
                 hh, ss, vv = colorsys.rgb_to_hsv(*m)
                 cand = (float(np.median(L)), hh * 360, ss, side)
+                cands.append(cand[0])
                 if best is None or cand[0] > best[0]:
                     best = cand
             if best:
-                rows.append((r['video'], r['t'], r['shot'], a['actor'], round(a['faceH'], 3), best))
-print('video t shot actor faceH | lit cheek: luminance hue sat (side)')
-for v, t, sh, who, fh, (L, hue, sat, side) in rows:
-    print(f'{v} {t:7.2f} {sh:14s} {who:6s} {fh:.2f} | {L:.3f} {hue:5.1f} {sat:.2f} ({side})')
+                # (the far cheek's luminance over the lit one's: the face's modelling; '-' when only one cheek shows)
+                shade = min(cands) / best[0] if len(cands) > 1 and best[0] > 0 else None
+                rows.append((r['video'], r['t'], r['shot'], a['actor'], round(a['faceH'], 3), best, shade))
+print('video t shot actor faceH | lit cheek: luminance hue sat (side) | far/lit cheek')
+for v, t, sh, who, fh, (L, hue, sat, side), shade in rows:
+    print(f'{v} {t:7.2f} {sh:14s} {who:6s} {fh:.2f} | {L:.3f} {hue:5.1f} {sat:.2f} ({side}) | {"-" if shade is None else f"{shade:.2f}"}')
 print()
 for v in sorted({r[0] for r in rows}):
     per = {}
