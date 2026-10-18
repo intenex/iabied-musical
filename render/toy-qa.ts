@@ -90,7 +90,7 @@ async function withPage<T>(w: number, h: number, extra: string, fn: (page: impor
 
 // ---------------------------------------------------------------- 1. the scan (pose only, every sample in order)
 /** the continuity pass's kinds (1b); asked for alone, the 8 fps scan is skipped */
-const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap'];
+const JUMP_KINDS = ['jump', 'cam-jump', 'cut-jump', 'overspeed', 'cam-overspeed', 'face-away', 'strobe', 'snap', 'head-whip'];
 /** the passes with a page of their own per aspect (1b, 1c); asked for alone, the 8 fps scan is skipped */
 const ASPECT_KINDS = [...JUMP_KINDS, 'skin-through', 'cloth-through', 'iris-hidden', 'teeth-through', 'lid-through', 'lip-cross'];
 const jumpOnly = !!kinds && kinds.every((k) => ASPECT_KINDS.includes(k));
@@ -339,6 +339,7 @@ const amount = (i: Issue) => {
   if (i.kind === 'cam-overspeed') return `${((d * 180) / Math.PI).toFixed(2)}° past the limit`;
   if (i.kind === 'overspeed') return `${(d * 100).toFixed(1)} cm past the limit`;
   if (i.kind === 'jump') return `${(d * 100).toFixed(1)} cm unexplained`;
+  if (i.kind === 'head-whip') return `${d.toFixed(1)} rad/s`;
   if (i.kind === 'foot-slide') return `${(d * 100).toFixed(0)} cm/s`;
   if (i.kind === 'doorway-closed') return `${(d * 100).toFixed(0)}% short of open`;
   if (i.kind === 'lens-near' || i.kind === 'foreground' || i.kind === 'occluder' || i.kind === 'other-in-single') return `${(d * 100).toFixed(0)}% of the frame`;

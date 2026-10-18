@@ -75,6 +75,7 @@ import { tableAprons, tableLegs } from './set-furniture.ts';
  *   jump            a point that steps further than its neighbours' velocity carries it (a double image inside a frame,
  *                   a pop between frames), or past a body's speed limit with no neighbour to compare
  *   overspeed       a point past the speed limit but as fast as its neighbours (smooth, too fast: a smear)
+ *   head-whip       a head turning past JUMP_TOL.headTurn (rad/s) inside a shot: a head spinning in place (depth: rad/s)
  *   cut-jump        a pose that changes across a cut (the eye-line cheat re-aims the faces there: a jump cut, not a double)
  *   cam-jump        the camera turning, moving or zooming inside a frame, or between frames of one shot, by more than
  *                   its neighbours (a cut is a change of shot between frames, never inside one); cam-overspeed: smooth
@@ -199,6 +200,10 @@ export const JUMP_TOL = {
   camExcess: 0.004,
   /** a step's allowance beyond EXCESS grows by this share of how far its neighbours' velocity carries it (a curved path) */
   curve: 0.35,
+  /** head-whip: a head turning faster than this (rad/s; a quick glance is ~7) between two samples of one shot. A head
+   *  spinning in place moves no tracked point fast enough for a jump: 19's foreground June swung ~90° and back in a tenth
+   *  of a second at 59.2 s, only an informational overspeed of the face point */
+  headTurn: 9,
 };
 /**
  * strobe (in the continuity pass): the renderer averages a frame's n sub-frames, so anything that moves on screen more
@@ -1515,6 +1520,28 @@ export function attachQA(host: QAHost, cin: Cinema) {
           if (jump > w.jump) Object.assign(w, { jump, part: b.part, d, dt: st.dt, ref: vref?.length() ?? 0, p: b.p });
         }
       }
+      // (a head turning too fast: the face point round the head's centre, head-whip; never across a cut)
+      if (!cut(i))
+        for (const [key, b] of S[i + 1].pts) {
+          if (b.part !== 'face') continue;
+          const hk = `${b.owner}|head`;
+          const f0 = S[i].pts.get(key), h0 = S[i].pts.get(hk), h1 = S[i + 1].pts.get(hk);
+          const dt = S[i + 1].t - S[i].t;
+          if (!f0 || !h0 || !h1 || dt <= 0) continue;
+          const r0 = f0.p.clone().sub(h0.p), r1 = b.p.clone().sub(h1.p);
+          const w = r0.angleTo(r1) / dt;
+          if (w <= JUMP_TOL.headTurn) continue;
+          const seen = onScreen(i + 1, b.p);
+          out.push({
+            t: +S[i + 1].frameT.toFixed(4),
+            kind: 'head-whip',
+            a: b.owner,
+            b: where(i) + (tag || !seen ? ` (${[tag, seen ? '' : 'off screen'].filter(Boolean).join(', ')})` : ''),
+            depth: +w.toFixed(2),
+            p: P3(b.p),
+            note: `the head turned ${((r0.angleTo(r1) * 180) / Math.PI).toFixed(1)}° in ${(dt * 1000).toFixed(1)} ms (${w.toFixed(1)} rad/s), ${when(i)}`,
+          });
+        }
       // (a pose that changes on a cut is a jump cut, not a double: its own kind, cut-jump; the eye-line cheat re-aims the faces there)
       for (const w of worst.values())
         out.push({
