@@ -2,6 +2,14 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
+## Run 2 (2026-10-18, from 17:15 UTC): RESUME HERE
+
+Jobs, in order (from critic r8, `critic-r8-final.md`): (1) Felix's lavender jaw sliver, (2) June's cheek crease in her grin (19 51.07-51.82), (3) the mouth's amplitude (OO a flat slot, small jaw on unstressed open vowels, F/V on "future"), (4) the head's appeal (goggle lower lids, a soft jaw), (5) the laugh instrument for pixar-acting.
+
+- **(1) The jaw sliver: done, `b188e47f`.** It was geometry, not shading. The jaw's carve (`APPEAL.jawCut`) stopped at a cylinder 1.35 neck radii round the neck's axis, so the head kept an uncarved collar 2 cm proud of the neck under the whole jaw. Its wall, with the concave fillet into the jaw's underside, faced UP once the head pitched or rolled: lit by the room from above, a lavender strip (the shader's down-facing fixes never touched it, since it faced up). Found with the new `?toydbg=2` and `7` views (materials.ts). Now the carve stops 8 mm inside the neck piece (`APPEAL_NECK_CLEAR`), so the neck rises straight into the jaw's underside. Before/after, same frames: 01 89.6 and 16 24.0 (warm), 06 16.88, 16 33.76, 19 52.15 and 60.6, 12 11.46, 01 39.8. Regenerate: `tools/toyface/stills.sh <dir> <base>` (the before: `APPEAL_NECK_CLEAR.cyl` 1.35). The profile: `X=0 npx tsx tools/toyface/prof.mts felix` (the head's and the neck's outlines under the jaw).
+  - QA (keeper's full toy-qa, every kind, both aspects) on 16, 14, 19 and 01: identical to keeper's baseline at 747b476a, kind for kind.
+  - Left: a pale flat tab under the ear (the carve's back wall, `JAW_BACK`), seen in 19 at 60.6 on Felix in three-quarter; it was there before too. A slant back (`JAW_BACK.slant`) opened holes under the hair; next try shading it (extend `jawUnderShade` to vertices below the jaw plane just behind `jawCut.back`) or a gentler wall.
+
 ## Done (pushed)
 
 - `00c36c00`: the face split out of `character.ts` and `sculpt.ts` (a pure move). `0d547e65`: the channel API. `fbc6590d`: the face lab.
