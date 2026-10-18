@@ -14,10 +14,7 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
    - (b) **The thumb grows out of the middle of the palm.** Its root should sit at the palm's side near the wrist, with the thumb mound bulging there and the thumb leaving the edge at about 45°. `THUMB.root` [0.0122, -0.0048, 0.0078] is 7 mm in from the heel's edge and under the palm, and the metacarpal cone (r 0.0086, blended over `kThumb`) lies across the palm face.
      - Moving the root moves every thumb grip. The wraps re-solve; the pinch's `GRIPS.pinch` offsets don't.
      - So run the contact QA (`kq.sh` on 01/14/16 against HEAD) and look at the 01 letter pinch (28.4) and the glass (93.27).
-   - (c) **A seam line crosses the heel of every hand** (lab t 0 and 1, about 2 mm up from the wrist pivot). It's geometric. It's NOT the occlusion bake (`HAND_AO.floor` 1 leaves it), NOT block culling in the mesher (`meshSparse` factor 3 leaves it), NOT the Tagged culling margin (0.03 leaves it) and NOT the lattice (shifting the bounds half a block leaves it).
-     - Suspects: the k=0 joins of the wrist ball and the heel cone (`HAND_WRIST`) with the palm box (`kPalm`), and the rounded box's bottom face near z 0.003.
-     - Next test: blend the ball and cone in with k 0.004, or drop primitives one at a time in the lab.
-     - View: `npx tsx render/frames.ts --lab look-toy-hands --video easy-3d --at 0,1 --w 2400 --h 1800`, crop 300x340 at 1080,450.
+   - (c) **The heel seam: fixed** (the commit after f4b2ee96, `git log -S "traded places"`). A sphere at the wrist pivot sat on top of the heel cone's own start ball: the same surface from two fields, so a ragged seam showed where they traded places. The sphere is gone and the shape is identical.
 1. **Hands, still (row 6):** the shape is in (below). Left:
    - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
    - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).

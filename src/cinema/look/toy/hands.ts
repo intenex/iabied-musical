@@ -564,8 +564,8 @@ export function handField(keep?: (bone: number) => boolean): Tagged {
   // the palm: the wrist (up into the cuff), a soft slab wider at the knuckles, the back's dome, the heel's pad under
   // the pinky and the pad along the knuckles underneath
   const P = PALM;
-  // the wrist: a ball at the pivot, widening into the heel (HAND_WRIST)
-  add(sphere([0, 0, 0], HAND_WRIST.r), 0, 0);
+  // the wrist: a ball at the pivot, widening into the heel (HAND_WRIST): the round cone's start IS that ball (a sphere added
+  // on top of it, the same surface, drew a ragged seam across every hand's heel where the two fields traded places)
   add(cone([0, 0, 0], [0, -0.0004, HAND_WRIST.heelZ], HAND_WRIST.r, HAND_WRIST.heelR), 0, 0);
   const zc = P.len * 0.5 + 0.002;
   add(box([0, -0.0004, zc], [(P.w + P.heel) * 0.5 - 0.001, P.th, P.len * 0.5 - 0.001], P.th * 0.9), 0, H.kPalm);
