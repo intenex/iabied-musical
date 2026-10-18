@@ -248,24 +248,69 @@ function headUnder(id: CharId) {
       J.k,
     );
   }
-  T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, AP.neckK, 0);
+  if (NECK_JOIN.stub) T.add(cone([0, -0.04, -0.02], [0, 0.04, -0.01], nr * 1.03, nr), BI.head, AP.neckK, 0);
   return T;
 }
 
 // ---------------------------------------------------------------- neck (figure space, rigid on the neck bone)
 /** how far under the head's joint the neck piece's top ends (figure units), inside the head's stub */
 const NECK_TOP = 0.03;
+/**
+ * THE NECK'S JOIN TO THE HEAD (NECK_JOIN). The visible neck is ONE surface: the neck piece, from inside the collar up into
+ * the head, skinned between the neck and head bones, its top riding the head exactly, so where it goes into the head's
+ * underside (a clean crease under the jaw, the jaw line over the throat) never moves on the head. The head carries no neck
+ * stub of its own (`stub` false). With a stub (a capsule on the head 2.5 mm wider than the neck piece, 9 cm down), the two
+ * rode different bones a few mm apart: the critics' stripes under Felix's jaw and on his throat (01 94.19), June's step and
+ * U seam where the stub ended on the neck (01 at 39.8), and a two-tone neck (the stub dark in the head's occlusion, the
+ * piece pale lilac in the room's blue). (A fillet from the neck onto the head was tried: lying on the head's skin at a
+ * grazing angle, its cut edge sparkled and opened a crack onto the inside of the neck.)
+ *   top        the column's top (figure units over the head's joint), inside the head; topR its radius there (× neckR)
+ *   inside     what lies deeper than this inside the head (figure units) is dropped from the mesh (the head hides it)
+ *   blend      the skin weights: all neck bone below the head's joint + blend[0], all head bone above + blend[1]
+ *   aoReach, aoStr  the occlusion bake at the crease (bakeAO's, the head's own values, from the neck, the head and the
+ *              hair), within aoEdge of the head: there it matches the head's own skin; below it the occlusion is smooth in
+ *              the distance d to the head and hair, 1 − ao × (1 − smoothstep(0, aoFade, d)) (the taps' far reach made a
+ *              dark strip down the throat's front)
+ *   shade, shadeFade  the head's shadow on the neck, baked the same way (the attribute toyShade, materials.ts: the direct
+ *              light × 1 − shade): the neck takes no shadow map (character.ts), whose texels under a chin a few cm off
+ *              drew a jagged wedge down the throat
+ */
+export const NECK_JOIN = {
+  stub: false,
+  top: 0.012,
+  topR: 0.9,
+  inside: 0.003,
+  blend: [-0.034, -0.004] as [number, number],
+  aoReach: 0.004,
+  aoStr: 0.55,
+  ao: 0.55,
+  aoFade: 0.04,
+  aoEdge: [0.002, 0.008] as [number, number],
+  shade: 0.8,
+  shadeFade: 0.045,
+};
+/** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
+function headInFigure(id: CharId) {
+  const J = bindJoints(id), hs = DIMS[id].headScale;
+  const hf = headSculpt(id).eval;
+  return (x: number, y: number, z: number) => hf((x - J.head[0]) / hs, (y - J.head[1]) / hs, (z - J.head[2]) / hs) * hs;
+}
 export function neckField(id: CharId): Tagged {
   const d = DIMS[id];
   const J = bindJoints(id);
   const T = new Tagged([-0.12, J.chest[1], -0.12], [0.12, J.head[1] + 0.06, 0.12], 0.01);
-  // ends inside the head's own neck stub (which is a touch wider at the top), so they never meet face to face
+  // (with NECK_JOIN.stub: it ends inside the head's own neck stub; without, it rises into the head, NECK_JOIN)
   // (no wider at its foot than the neck, and only 3 cm under the neck's joint: 1.2 times as wide 5 cm down into the chest, it
   // bulged out of Okafor's robe's open V as a long gourd of a throat, 10's OTS at 9.6 and 25.7 s (his pyjama collar rises
   // round its base, topPiece), and its foot swung out through the back of the shirt as the head turned, Felix in 06 at 2.9 s)
   // (its top 3 cm under the head's joint, deep in the head's own stub: higher, its dome showed through the open mouth)
   const foot = { y: -0.03, r: 1.0 };
-  T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - NECK_TOP, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
+  if (NECK_JOIN.stub) T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - NECK_TOP, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
+  else {
+    // the column up to the head's joint, then narrowing into the head (NECK_JOIN): one smooth piece
+    T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.004, -0.018], d.neckR * foot.r, d.neckR * 0.985), BI.neck, 0, 0);
+    T.add(cone([0, J.head[1] - 0.004, -0.018], [0, J.head[1] + NECK_JOIN.top, -0.016], d.neckR * 0.985, d.neckR * NECK_JOIN.topR), BI.neck, 0.01, 0);
+  }
   return T;
 }
 
@@ -381,8 +426,46 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
     }
     case 'tongue':
       return meshRigid(tongueField(id), 0.0008, 0.002, 0.3);
-    case 'neck':
-      return meshRigid(neckField(id), 0.0026, 0.006, 0.4);
+    case 'neck': {
+      if (NECK_JOIN.stub) return meshRigid(neckField(id), 0.0026, 0.006, 0.4);
+      const T = neckField(id);
+      const neck = T.eval, head = headInFigure(id);
+      const J = bindJoints(id), hs = DIMS[id].headScale;
+      const hair = ctx.hair(id);
+      // (occluded by the head and the hair over it, posed at bind, as the head's skin is by the neck: one shade at the join)
+      const ao = sdf((x, y, z) => Math.min(neck(x, y, z), head(x, y, z), hair((x - J.head[0]) / hs, (y - J.head[1]) / hs, (z - J.head[2]) / hs) * hs));
+      const g0 = meshRigid(T, 0.0026, NECK_JOIN.aoReach, NECK_JOIN.aoStr, ao, [T.S.min, T.S.max]);
+      // what lies deep inside the head goes (the head hides it, and its top rides the head)
+      const P = g0.getAttribute('position');
+      const I = g0.getIndex()!.array;
+      const out = new Float32Array(P.count);
+      for (let v = 0; v < P.count; v++) out[v] = head(P.getX(v), P.getY(v), P.getZ(v));
+      const g = subMesh(g0, (t) => Math.max(out[I[t * 3]], out[I[t * 3 + 1]], out[I[t * 3 + 2]]) > -NECK_JOIN.inside);
+      // the occlusion and the head's shadow, smooth in the distance to the head (NECK_JOIN)
+      const Q = g.getAttribute('position');
+      const AO = g.getAttribute('ao') as THREE.BufferAttribute;
+      const shade = new Float32Array(Q.count);
+      for (let v = 0; v < Q.count; v++) {
+        const x = Q.getX(v), y = Q.getY(v), z = Q.getZ(v);
+        const d = Math.max(0, Math.min(head(x, y, z), hair((x - J.head[0]) / hs, (y - J.head[1]) / hs, (z - J.head[2]) / hs) * hs));
+        const smooth = 1 - NECK_JOIN.ao * (1 - ss(0, NECK_JOIN.aoFade, d));
+        AO.setX(v, AO.getX(v) + (smooth - AO.getX(v)) * ss(NECK_JOIN.aoEdge[0], NECK_JOIN.aoEdge[1], d));
+        shade[v] = NECK_JOIN.shade * (1 - ss(0, NECK_JOIN.shadeFade, d));
+      }
+      g.setAttribute('toyShade', new THREE.BufferAttribute(shade, 1));
+      // skinned: the neck bone below, the head bone above (NECK_JOIN.blend)
+      const si = new Uint16Array(Q.count * 4), sw = new Float32Array(Q.count * 4);
+      for (let v = 0; v < Q.count; v++) {
+        const w = ss(J.head[1] + NECK_JOIN.blend[0], J.head[1] + NECK_JOIN.blend[1], Q.getY(v));
+        si[v * 4] = BI.neck;
+        si[v * 4 + 1] = BI.head;
+        sw[v * 4] = 1 - w;
+        sw[v * 4 + 1] = w;
+      }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      return g;
+    }
     case 'lidU':
     case 'lidD':
       return meshRigid(lidField(id, piece === 'lidU' ? 'U' : 'D'), 0.0009, 0.002, 0.3);
@@ -437,9 +520,9 @@ export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
  * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
  * brow's drop and its pull to the middle (browDown, the inner end most), `bunch` the skin between the brows pushed forward;
  * the region: from the lid's top (`lidTop` × the eye's radius over its centre) to `under` below the brow, up to
- * `over` above it, `mid` across the middle, `past` beyond the outer end
+ * `over` above it, `mid` across the middle, `past` beyond the outer end; between the brows it starts `bridge` lower
  */
-export const BROW = { innerUp: 0.0085, outerUp: 0.007, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number] };
+export const BROW = { innerUp: 0.0085, outerUp: 0.007, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
 /** cheekRaise (× k): the cheek's apple up and forward, and the skin under the eye up */
 export const CHEEK = { up: 0.0068, fwd: 0.0022, lid: 0.003 };
 /** chinRaise (× k): the chin pad (centre `y` under the line, radius r) up and forward, the lower lip up (its edge held) and out */
@@ -670,9 +753,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   const xin = bx - bl * 0.5;
   const ub = (x: number) => Math.max(0, Math.min(1, (x - xin) / bl));
   const eyeTop = A.eyeL[1] + F.eye.r * BROW.lidTop;
-  const browV = (y: number) => ss(eyeTop, by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
+  // (between the brows the region reaches BROW.bridge further down the nose's bridge: from the eyes' tops, a brow's drop
+  // squeezed the skin there into a dark crease across the bridge, critic r6 at 16 31.42-32.09)
+  const bridgeLow = (x: number) => BROW.bridge * k * (1 - ss(xin * 0.5, xin * 1.1, Math.abs(x)));
+  const browV = (x: number, y: number) => ss(eyeTop - bridgeLow(x), by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
   const browSide = (x: number) => ss(-BROW.mid * k, BROW.mid * k, x) * (1 - ss(xin + bl + BROW.past[0] * k, xin + bl + BROW.past[1] * k, x));
-  const browM = (x: number, y: number, z: number) => browV(y) * browSide(x) * front(z, eyeZ - 0.01, 0.02);
+  const browM = (x: number, y: number, z: number) => browV(x, y) * browSide(x) * front(z, eyeZ - 0.01, 0.02);
   const L: Partial<Record<Morph, Field>> = {
     jawA: fitA(false),
     jawB: fitB(false),
@@ -1076,7 +1162,10 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   const T = headSculpt(id);
   const hf = ctx.hair(id);
   const hfield = T.eval;
-  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z)));
+  // (and by the neck going into it, NECK_JOIN: the jaw's underside darkens round the crease as the neck's top does)
+  const J = bindJoints(id), hs = DIMS[id].headScale;
+  const nf = NECK_JOIN.stub ? null : neckField(id).eval;
+  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), nf ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
   const g0 = ctx.meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
   earHollows(g0, id, aoF, ctx.hollow);
   const g = mouthCut(g0, id, hfield);
@@ -1117,9 +1206,26 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   const head = subMesh(g, (t) => !inFace[t]);
   bakeMorphs(face, id);
   head.deleteAttribute('side');
+  for (const gg of [head, face]) jawUnderShade(gg, id);
   const out = { head, face };
   headCache.set(id, out);
   return out;
+}
+
+/**
+ * THE JAW'S UNDERSIDE IN ITS OWN SHADE (JAW_UNDER): the planes under the chin and jaw, facing down, take the direct light
+ * × 1 − shade (the attribute toyShade, materials.ts; the neck's is NECK_JOIN's). Lit from below by the room's blue lights
+ * (the moon, the window, the laptop's panel), they read as a pewter-blue band between the face and the neck (critics r3-r6:
+ * "bruised", "a pewter collar"). shade at full where the normal's y is under ny[1], none over ny[0]; only below the mouth
+ * (from `below` under its line).
+ */
+export const JAW_UNDER = { shade: 0.65, ny: [-0.35, -0.8] as [number, number], below: [0.004, 0.02] as [number, number] };
+function jawUnderShade(g: THREE.BufferGeometry, id: CharId) {
+  const P = g.getAttribute('position'), N = g.getAttribute('normal');
+  const my = faceAnchors(id).mouth[1];
+  const sh = new Float32Array(P.count);
+  for (let v = 0; v < P.count; v++) sh[v] = JAW_UNDER.shade * ss(JAW_UNDER.ny[0], JAW_UNDER.ny[1], N.getY(v)) * ss(-JAW_UNDER.below[0], -JAW_UNDER.below[1], P.getY(v) - my);
+  g.setAttribute('toyShade', new THREE.BufferAttribute(sh, 1));
 }
 
 /** a brow in head space (side +1 the character's left), with the face's morphs so it rides the forehead */

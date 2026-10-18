@@ -146,6 +146,9 @@ varying vec3 vRestN;
 #ifdef TOY_AO
 varying float vAO;
 #endif
+#ifdef TOY_SKIN
+varying float vToyShade;
+#endif
 #ifdef TOY_KNIT
 varying vec2 vKnit;
 #endif
@@ -155,6 +158,15 @@ float toyNoise(vec3 x) {
   return mix(mix(mix(toyHash(i), toyHash(i + vec3(1,0,0)), f.x), mix(toyHash(i + vec3(0,1,0)), toyHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(toyHash(i + vec3(0,0,1)), toyHash(i + vec3(1,0,1)), f.x), mix(toyHash(i + vec3(0,1,1)), toyHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
+// the skin's warm shade (TOY_SKIN): how far its indirect light goes to its own hue, and the hue's tint
+#define SKIN_WARM 0.65
+#define SKIN_WARM_TINT vec3(1.08, 0.96, 0.88)
+// how much of the 5 o'clock shadow goes where the skin faces down (under the jaw)
+#define STUBBLE_UNDER 0.8
+// how much of the room's reflection skin facing down loses (under the jaw)
+#define SKIN_UNDER_SPEC 0.85
+// how far a cool direct light on skin goes to the skin's own warm hue (at its own brightness)
+#define SKIN_COOL 0.7
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
   vec3 sx = dFdx(surf_pos); vec3 sy = dFdy(surf_pos);
   vec3 R1 = cross(sy, surf_norm); vec3 R2 = cross(surf_norm, sx);
@@ -189,6 +201,7 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 // (broad and soft, a vinyl fold's roll: hairline creases read as cracks or whiskers, the director at 5bcf6773)
 #define WRK_FOREHEAD 0.0008
 #define WRK_KNIT 0.0016
+#define WRK_KNIT_W 0.0065
 #define WRK_CROW 0.0007
 #define WRK_UNDER 0.0009
 #define WRK_NOSE 0.0006
@@ -214,10 +227,14 @@ float toyWrinkles(vec3 p) {
   if (dn > 0.001) {
     // the knit: two short upright creases between the brows
     // (soft and a little bowed: a hairline crease read as a scratch)
+    // (bells across and along, no edges: the window's lower ramp drew a dashed dark line across the brow bridge, and the
+    // narrow V a hairline, critic r6 at 16 31.42-32.09)
     float xc = 0.0068 * k + 0.12 * (p.y - by + 0.004 * k);
-    float lx = 1.0 - smoothstep(0.0, 0.007 * k, abs(ax - xc));
-    float ly = smoothstep(by - 0.017 * k, by - 0.009 * k, p.y) * (1.0 - smoothstep(by + 0.0 * k, by + 0.011 * k, p.y));
-    h -= WRK_KNIT * min(dn, 1.2) * lx * lx * ly;
+    float qx = (ax - xc) / (WRK_KNIT_W * k);
+    float lx = exp(-qx * qx);
+    float qy = (p.y - (by - 0.003 * k)) / (0.009 * k);
+    float ly = exp(-qy * qy * qy * qy);
+    h -= WRK_KNIT * min(dn, 1.2) * lx * ly;
   }
   if (sq > 0.001) {
     // crow's feet: a fan of short creases off the eye's outer corner
@@ -283,6 +300,10 @@ varying float vLipC;
 attribute float ao;
 varying float vAO;
 #endif
+#ifdef TOY_SKIN
+attribute float toyShade;
+varying float vToyShade;
+#endif
 #ifdef TOY_KNIT
 attribute vec2 knit;
 varying vec2 vKnit;
@@ -297,6 +318,9 @@ vLipC = lipc;
 #endif
 #ifdef TOY_AO
 vAO = ao;
+#endif
+#ifdef TOY_SKIN
+vToyShade = toyShade;
 #endif
 #ifdef TOY_KNIT
 vKnit = knit;
@@ -352,7 +376,10 @@ const FRAG_COLOR = /* glsl */ `
       float cheekCut = 1.0 - smoothstep(0.075, 0.115, abs(vRest.x) + max(vRest.y - 0.05, 0.0) * 1.5);
       vec2 lp = vRest.xy - uMouthC.xy;
       float lips = smoothstep(0.9, 1.25, length(vec2(lp.x / (uMouthC.w * 1.1), lp.y / 0.009)));
-      float st = below * jaw * cheekCut * lips * uStubble.x;
+      // (thinning under the jaw, where it faces down: dark there, under the night room's cool light it read as a pewter-blue
+      // band between the face and the neck, the critics' "bruised" underside, 16 at 24.0 and 31.1, 19 at 60.2)
+      float under = 1.0 - STUBBLE_UNDER * smoothstep(-0.25, -0.75, normalize(vRestN).y);
+      float st = below * jaw * cheekCut * lips * under * uStubble.x;
       // (the dots fade to their mean once a dot is under a pixel: hard sub-pixel dots read as grain on the shadow side)
       float dots = smoothstep(0.42, 0.62, toyNoise(vRest * 1500.0));
       dots = mix(0.45, dots, 1.0 - smoothstep(0.35, 0.9, fwidth(vRest.x * 1500.0) + fwidth(vRest.y * 1500.0)));
@@ -494,6 +521,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   if (medium === 'check') defines.TOY_CHECK = '';
   if (medium === 'terry') defines.TOY_TERRY = '';
   if (o.face) defines.TOY_FACE = '';
+  if (medium === 'skin') defines.TOY_SKIN = '';
   if (o.face && o.mouthIn) defines.TOY_MOUTH_IN = '';
   if (medium === 'knit' && !o.knitAttr) defines.TOY_KNIT_NOATTR = '';
   const uniforms = {
@@ -535,6 +563,30 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
         `#include <lights_fragment_end>
   reflectedLight.directDiffuse *= toyDirect;
   reflectedLight.directSpecular *= toyDirect;
+  float toySh = 1.0;
+#ifdef TOY_SKIN
+  // (the shade under the head, baked (sculpt-face.ts NECK_JOIN and JAW_UNDER, the attribute toyShade; 0 on all other skin):
+  // the room's lights and the exposure key, not a screen's glow, which lights the planes under the chin on purpose)
+  toySh = 1.0 - vToyShade;
+  {
+    // SKIN_COOL: a cool light on skin (the moon, the window, the screens' panels) comes back warmer, as light scattered under
+    // skin does: the family's warm brown in any light. Under the jaw, out of the lamp and facing the window, the moon alone
+    // lit a pewter-blue band between the face and the neck (critics r3-r6: "bruised", "a pewter collar", 16 at 24.0)
+    vec3 toyAlbD = max(diffuseColor.rgb, vec3(1e-3));
+    vec3 toyIrr = reflectedLight.directDiffuse / toyAlbD;
+    float toyL = dot(toyIrr, vec3(0.2126, 0.7152, 0.0722));
+    float toyCool = clamp((toyIrr.b - toyIrr.r) / max(toyL, 1e-4), 0.0, 1.0);
+    reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, toyL * toyAlbD * SKIN_WARM_TINT, SKIN_COOL * toyCool);
+  }
+  reflectedLight.directDiffuse *= toySh;
+  reflectedLight.directSpecular *= toySh;
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect *= toySh;
+#endif
+#ifdef USE_SHEEN
+  sheenSpecularDirect *= toySh;
+#endif
+#endif
   {
     // the screen glow keeps its colour on warm skin (light that reflects as if off a paler surface)
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
@@ -542,7 +594,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8);
     // the exposure key: wrapped a little past the terminator, on the material's own colour (real light, not a veil)
     float kw = clamp(dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3, 0.0, 1.0);
-    reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kw * kw * (1.0 - toyMouthIn);
+    reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kw * kw * (1.0 - toyMouthIn) * toySh;
     float fl = clamp(dot(normal, normalize(toyFillDir)) * 0.5 + 0.5, 0.0, 1.0);
 #ifdef TOY_AO
     fl *= vAO;
@@ -552,6 +604,38 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
 #ifdef TOY_AO
   reflectedLight.indirectDiffuse *= vAO;
   reflectedLight.indirectSpecular *= vAO * vAO;
+#if defined(TOY_SKIN) && defined(USE_CLEARCOAT)
+  clearcoatSpecularIndirect *= vAO * vAO;
+#endif
+#if defined(TOY_SKIN) && defined(USE_SHEEN)
+  sheenSpecularIndirect *= vAO;
+#endif
+#endif
+#ifdef TOY_SKIN
+  {
+    // SKIN_UNDER_SPEC: skin facing down mirrors little of the room: under the jaw, at a grazing angle, the gloss, the coat
+    // and the sheen reflected the night room's blue as a pewter band between the face and the neck (critics r3-r6:
+    // "bruised", "a pewter collar"; 16 at 24.0, 19 at 60.2)
+    float toyDown = smoothstep(-0.15, -0.65, inverseTransformDirection(normal, viewMatrix).y);
+    float toyUS = 1.0 - SKIN_UNDER_SPEC * toyDown;
+    reflectedLight.indirectSpecular *= toyUS;
+#ifdef USE_CLEARCOAT
+    clearcoatSpecularIndirect *= toyUS;
+#endif
+#ifdef USE_SHEEN
+    sheenSpecularIndirect *= toyUS;
+#endif
+  }
+#endif
+#ifdef TOY_SKIN
+  {
+    // SKIN_WARM: shaded skin keeps the family's warmth, as skin does (light scattered under it comes back red): the
+    // indirect light on skin is pulled toward its own brightness in the skin's own hue. Under the night room's cool
+    // fill alone (a neck in the head's shadow), the skin went mauve, hue 348 against the cheek's 16 (keeper, 16 at 24.04)
+    vec3 toyAlb = max(diffuseColor.rgb, vec3(1e-3));
+    float toyIrrL = dot(reflectedLight.indirectDiffuse / toyAlb, vec3(0.2126, 0.7152, 0.0722));
+    reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, toyIrrL * toyAlb * SKIN_WARM_TINT, SKIN_WARM);
+  }
 #endif
   // (inside the mouth only what comes in through the lips: little of the room's light)
   reflectedLight.indirectDiffuse *= 1.0 - 0.75 * toyInside;
