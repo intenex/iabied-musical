@@ -458,6 +458,10 @@ const REST_POSE = {
    *  the little finger, June's hand went 4.4 cm into her cardigan's front as it dropped to her lap, 01 at 95.9) */
   lapWrist: [0, 0.18],
   sideUp: 0.012,
+  /** 'back': the near hand at the table's edge sits this high over the top (m at S 1.45), where the table's clearing put it
+   *  anyway (armsOnTable's height left its curled fingers 4.4 cm into the top): on the top, a change to the lap takes the arc
+   *  over the edge (lapLerp) instead of being pushed off the top's side, which strobed June's fingers 3.4 px, 01 at 57.03 */
+  backEdgeUp: 0.066,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
 };
 /** LISTEN (acting.ts): listening, the resting hand on its side curls toward a fist (acting's listenCurl, 0..1) and draws back
@@ -2646,6 +2650,7 @@ export class Performer {
           // the near hand rests on the table's edge, the far one drops to the lap
           if (s === near) {
             arms[s].wrist.copy(a2[s].wrist).addScaledVector(fw, -0.05 * S);
+            arms[s].wrist.y = Math.max(arms[s].wrist.y, TABLE.top + REST_POSE.backEdgeUp * S);
             arms[s].hand.copy(a2[s].hand);
             arms[s].fingers = HANDS.relaxed;
           } else {
