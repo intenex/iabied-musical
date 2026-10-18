@@ -30,7 +30,18 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 - `161d5264`: **the creases, broad and soft** (`WRK_*`, about 3× wider). Each side's weight blends across the middle, and the knit's pull to the middle stops at the middle (crossing it, the sides folded over into a hairline up the forehead).
 
-## Parked at the 23:00 UTC wrap-up (nothing uncommitted in the shared tree)
+## Window 3 (2026-10-18, 02:00-07:00 UTC)
+
+- `76097ac1` (+ pixar-body's `13562a80` in character.ts): **one neck.**
+  - The head has no neck stub (`NECK_JOIN.stub` false). The neck piece rises into the head (`top`, `topR`) and is skinned between the neck and head bones (`blend`), so where it enters the head's underside (a clean crease, the jaw line over the throat) never moves on the head. Checked: its top stays inside the head at every turn (`<M>/pixar-face/neck/cover.mts`), 06's head turns QA clean for the neck.
+  - Its shade under the head is baked, `toyShade` (materials.ts), and it takes no shadow map (the chin's texels drew a jagged wedge down the throat). Its occlusion is smooth in the distance to the head (`ao`, `aoFade`).
+  - Tried and dropped: a fillet from the neck onto the head (cut where it lies on the head's skin, its edge sparkled and opened a crack onto the inside of the neck).
+  - Skin colour (materials.ts): Felix's "pewter/lavender" band under the jaw was the moon's blue DIRECT light on the strip the lamp doesn't reach (found by zeroing the light terms). `SKIN_COOL` brings a cool direct light on skin back toward the skin's hue; `SKIN_WARM` (the predecessor's patch) for the indirect; `STUBBLE_UNDER`, `SKIN_UNDER_SPEC` where the skin faces down; `JAW_UNDER` (sculpt-face.ts) shades the jaw's underside.
+  - The brow bridge (critic r6, 16 31.4-32.1): `BROW.bridge` (browDown squeezed a crease across the bridge) and the knit's creases as bells (`WRK_KNIT_W`).
+- `b64878a7`: **the neck round and graded** (the director: "a paper cutout"): `NECK_ROUND` darkens it toward its sides as they turn from the lens (its toyShade carries a +2 mark), the occlusion deepest at the crease and fading over 4 cm.
+- The r6 "grey slab" on Felix's temple in the rub is the hand's cast shadow (keeper softened the pendant's shadow); the r6 "mouth interior under the jaw" (19) was the old stub and the pewter band.
+
+## Parked at the 23:00 UTC wrap-up (nothing uncommitted in the shared tree; the neck items below are DONE in window 3)
 
 - **The neck is mauve in shadow** (critics r3, r4; keeper measured it: hue 348° against the cheek's 16°, at 16 24.04). It's the light: the neck sits in the head's shadow under a blue room.
   - Tried: `<M>/pixar-face/wip/skin-warm.patch` (a `TOY_SKIN` define; the indirect diffuse on skin pulled to its own hue, `SKIN_WARM`). It barely changed it.
