@@ -181,7 +181,7 @@ export const EYE_MOUND = { on: false, r: 0.97, y: 0, k: 0.3 };
  * Without it the eye, `proud` of a face that curves away, bulged past the outline as a grey lens (critic r9: June in the
  * foreground of 16 at 24.0 and 31, 01 at 89.5). It stays behind the eyeball wherever the eye shows from the front.
  */
-export const EYE_ORBIT = { on: false, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
+export const EYE_ORBIT = { on: true, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
 export const APPEAL: Record<CharId, {
   neckK: number;
   jawCut: { front: [number, number]; back: [number, number]; k: number } | null;
