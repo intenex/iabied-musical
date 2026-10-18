@@ -4,7 +4,13 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/694317f8-a327-4410-9ff1-8b6931ad5d40/scratchpad`.
 
-## RESUME HERE (wrap-up 2026-10-18 ~04:15 UTC; the run's last window ended here)
+## RESUME HERE (run 2, from 2026-10-18 17:15 UTC: critic r8's jobs)
+
+Jobs from critic r8 (`critic-r8-final.md`), in order: (1) the listener track, DONE b2e6482a; (2) the laughs, body pulses (19 50.98-51.82 June, 01 89.55-89.97 Felix); (3) Ada at 19 60.56-61.40 (breath, weight shift, a hand at an eye or the hem, a tilt and a small smile on "bug"); (4) June at the kettle 14 1.68-2.52 (head part-way back on "One try", eyes first, blink; a sag on "Fine."); (5) Felix's seated poses repeat (01 listens/ha/fine-till-nine, 16-cut-in, 19-ada-at-dawn).
+
+- **b2e6482a, the listener track** (acting.ts `LISTEN`, `LIFE`; perform.ts `LISTEN_CURL_BACK`, `LISTEN_CURL_FINGERS`): see look-toy.md › "pixar-acting now". Check: `npx tsx tools/toycast/../../<tools>/lsched.mts 01 FELIX 56.9 59.9` prints LISTEN's beats and the upper face per 1/12 s (the tool lives in `<M>/pixar-acting/tools/`; its source is ~30 lines: loadScene from tools/toycast/scene.mts, `actingOf(scene).listenTrack(id)`, `.upper(id,t)`, `.head(id,t)`, `.blink(id,t)`, `.listenCurl(id,t)`). The strip: `npx tsx render/frames.ts --video book-01 --at <56.91 + k/12, k<36> --q '&toysamples=4&toycam=-0.45,1.4,1.4,0.65,0.85,0.0,46' --w 960 --h 540 --out <dir>` then `python3 tools/gauntlet/packlib.py strip <dir> public/show/timing/book-01.json 56.91 out.jpg`. QA land 01/14/16 against keeper's base: no new items (the laptop graze 14 32.1/16 26.4/34.0, 16 6.62 self, 16 8.1 framing, 01 36.5 self are the same on origin/main).
+
+## Before run 2 (wrap-up 2026-10-18 ~04:15 UTC; the run's last window ended here)
 
 Last commits this window: 0198688f (the sit), 8ea81c74 (the upper face), 0851bd69 (the 19 swivel, lids on anger), 7b317f05 (the post-sit slump), 59e880ca (the 01 look-up), 2aaf1add (the listener's counter-posture, the offer shrug), d7b3eaee (LOOK_BACK over a walk, Felix's lap hand, wrist breaks). Nothing is parked. The worktree `<M>/pixar-acting/wt` is at origin/main plus nothing.
 
