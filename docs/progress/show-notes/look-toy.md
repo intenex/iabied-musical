@@ -128,6 +128,7 @@ Owner: **toy-cloth** (`sculpt.ts`, `materials.ts`: the figures' geometry and gar
     - The T-shirt takes the overshirt's weights round the top of the arm (`UNDER`, sampled 1.2 cm out).
     - A `part` attribute (0 body, 1 sleeves) for the ID pass.
   - **3aea09c5:** June's cardigan and top the same way, plus `ROLL_AO`, the lighter occlusion under her collar roll behind the neck.
+  - **critic r8:** `ROLL_NECK` (sculpt.ts): how far June's collar roll stands outside her neck's skin beside and behind it. It sank 1 cm into the neck and the cut drew a jagged, stepped collar edge in the close-ups (01 at 39.8, 16 at 33).
   - **Range test (arm 30-90 deg forward, out or across):** 0 except the arm straight out sideways (Felix 163, June 218 points at 90 deg, under the arm).
 - **Tried and dropped:**
   - toy-cast's weight sampling alone: the layers tear together.

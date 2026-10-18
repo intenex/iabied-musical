@@ -711,6 +711,12 @@ function hollowAt(end: V3, dir: V3, r: number, depth = 0.035) {
  * blends flattened the roll (toy-cast). The roll's own shape and shading stay as they are
  */
 const ROLL_AO = { lift: 0.012 };
+/**
+ * June's collar roll where it passes the sides of her neck: how far its surface stands outside the neck's skin there (m).
+ * At 0.06 m from the axis it sank a centimetre into the neck, and the cut drew a jagged, stepped edge where the collar met
+ * the neck in the close-ups (critic r8: 01 at 39.8, 16 at 33). `side` beside the neck, `back` round behind it
+ */
+const ROLL_NECK = { side: 0.004, back: 0.004 };
 
 /**
  * OK_HANDS: Okafor's robe's skirt is narrower across where his hands hang, standing, so they hang beside it: drawn in
@@ -888,7 +894,10 @@ function outerPiece(id: CharId): Skinned {
       const p = collarPts(s);
       // (round the back of the neck outside its skin: ending at the nape inside it, the roll's cap came out through the
       // skin there as a dark round pit, in every shot from behind: 06, 10, 13)
-      p.push([0.06 * s, hy + d.neck + 0.01, -0.012], [0.05 * s, hy + d.neck + 0.008, -0.064], [0.0, hy + d.neck + 0.004, -0.082]);
+      // (ROLL_NECK: the roll's radius there is 0.02; the neck's axis lies at z -0.018)
+      const sideX = d.neckR + 0.02 + ROLL_NECK.side;
+      const backX = Math.sqrt(Math.max(0.05 ** 2, (d.neckR + 0.02 + ROLL_NECK.back) ** 2 - 0.046 ** 2));
+      p.push([sideX * s, hy + d.neck + 0.01, -0.012], [backX * s, hy + d.neck + 0.008, -0.064], [0.0, hy + d.neck + 0.004, -0.082]);
       rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02, 0.02], 0.008));
     }
     const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.009));
