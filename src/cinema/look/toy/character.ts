@@ -41,6 +41,15 @@ export { HANDS, mixFingers, type FingerPose } from './hands.ts';
  *   reach / sizes (DIMS), setGlow, lightEyes, setEnvLevel.
  */
 
+/** look-dev: `&toyfollowlog`: each posed follow-through bone's turn (deg) to globalThis.__toyFollowLog, and each mass's world place and lag (mm) to __toyFollowDbg (tools/toycast/follow.mts) */
+const FOLLOW_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfollowlog') !== null;
+function logFollow(t: number, id: string, name: string, q: THREE.Quaternion) {
+  const g = globalThis as { __toyFollowLog?: { t: number; id: string; name: string; deg: number; ax: number[] }[] };
+  const a = 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+  const s = Math.sin(a / 2) || 1;
+  (g.__toyFollowLog ??= []).push({ t, id, name, deg: (a * 180) / Math.PI, ax: [q.x / s, q.y / s, q.z / s].map((v) => Math.sign(q.w || 1) * v) });
+}
+
 // ------------------------------------------------------------------ poses
 export interface FootPose {
   pos: THREE.Vector3;
@@ -633,6 +642,13 @@ export class ToyCharacter {
         const ax = new THREE.Vector3().crossVectors(r, dp);
         if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
       }
+      if (FOLLOW_LOG && fol && Mh) {
+        const m = new THREE.Vector3(...c.mass);
+        const xNow = m.clone().applyMatrix4(Mh);
+        const xs = hs.map((M) => m.clone().applyMatrix4(M));
+        ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: c.name, x: xNow.toArray(), d: lagOf(fol.t, xNow, ts, xs, c.hz, c.zeta).length() * 1000 });
+      }
+      if (FOLLOW_LOG && fol) logFollow(fol.t, this.id, c.name, q);
       bone.quaternion.copy(hq.clone().multiply(q));
     }
   }
@@ -669,6 +685,15 @@ export class ToyCharacter {
         const ax = new THREE.Vector3().crossVectors(r, dp);
         if (ax.lengthSq() > 1e-16 && a > 1e-6) q = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), a);
       }
+      if (FOLLOW_LOG && fol && Mh) {
+        const m = new THREE.Vector3(...L.mass);
+        const xNow = m.clone().applyMatrix4(Mh);
+        const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
+        const n = xs.length;
+        const dbg = { x: xNow.toArray(), tau: fol.t - ts[n - 1], g1: n ? xNow.distanceTo(xs[n - 1]) * 1000 : 0, g2: n > 1 ? xs[n - 1].distanceTo(xs[n - 2]) * 1000 : 0, d: lagOf(fol.t, xNow, ts, xs, L.hz, L.zeta).length() * 1000, n };
+        ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: L.name, ...dbg });
+      }
+      if (FOLLOW_LOG && fol) logFollow(fol.t, this.id, L.name, q);
       turns.push(q);
     }
     // (a child's pivot rides its parent's turn, and its turn is on top of the parent's)

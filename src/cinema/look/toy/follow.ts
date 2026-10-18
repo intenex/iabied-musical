@@ -38,8 +38,13 @@ export interface FollowInput {
   samples: FollowSample[];
 }
 
-/** FOLLOW: the samples' grid (s; the look samples on it) and how far back they reach (s); h fades over the window's last `fade` */
-export const FOLLOW = { dt: 1 / 30, window: 1.4, fade: 0.35, g: 9.81 };
+/**
+ * FOLLOW: the samples' grid (s; the look samples on it) and how far back they reach (s); h fades over the window's last `fade`.
+ * `hangHz`: the stiffness the hang under gravity is figured at (Hz; a spring's own if stiffer). The springs are soft for their
+ * timing (the lag peaks 2-4 frames after the move, as Pixar's) and scaled down by `gain` for their size; figured at their own
+ * hz, the sag (g/ω²) swung June's loops 17° from a 20° head tilt alone, at rest
+ */
+export const FOLLOW = { dt: 1 / 30, window: 1.4, fade: 0.35, g: 9.81, hangHz: 4 };
 
 export interface LockSpec {
   /** the bone's name (the hair's skeleton: bone 0 is the head itself) */
@@ -74,19 +79,24 @@ export function juneKnot() {
 }
 
 /**
- * LOCKS: each character's follow-through. June: the knot (stiff, tied), the two loose loops slipping out of it (looser,
- * they hang); Felix: the quiff (gelled: a quick small bounce). Okafor's crop and Ada's puffs (banded) stay put.
+ * LOCKS: each character's follow-through. June: the knot (tied), the two loose loops slipping out of it (looser, they hang);
+ * Felix: the quiff. Okafor's crop and Ada's puffs (banded) stay put.
+ * TUNING (2026-10-18, tools/toycast/follow.mts + followsim.py): `hz` sets WHEN (the lag peaks about a quarter period after
+ * the move: 2-2.6 Hz puts it 2-3 frames behind at 12 fps, as Pixar's hair; at 4.5 Hz it was inside a frame and never read),
+ * `gain` sets HOW MUCH (soft springs at gain 1 lag 2-7 cm on the walk's 3-5 m/s² and the sit's stop: the turn pinned at `max`
+ * and flipped side to side in a frame), `max` only guards the snaps (Felix's 2-frame lean). Raise gain for more swing, hz for a
+ * quicker settle, zeta for fewer overshoots (0.26-0.3: one clear overshoot, then settled within ~0.5 s).
  */
 export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const K = juneKnot();
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.6, zeta: 0.32, gain: 1.4, max: 0.22, hang: 0.25 },
-      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.22, gain: 1.6, max: 0.4, hang: 0.8 },
-      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2.1, zeta: 0.22, gain: 1.6, max: 0.4, hang: 0.8 },
+      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.2, zeta: 0.3, gain: 0.65, max: 0.26, hang: 0.25 },
+      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
+      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.26, gain: 0.85, max: 0.45, hang: 0.8 },
     ],
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 4.2, zeta: 0.38, gain: 1.2, max: 0.12, hang: 0.15 }],
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.6, zeta: 0.3, gain: 0.8, max: 0.28, hang: 0.15 }],
   };
 })();
 
@@ -124,10 +134,10 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
       name,
       pivot: [Math.sin(am) * r * 0.85, hy + 0.06, Math.cos(am) * r * 0.85 - 0.006],
       mass: [Math.sin(am) * r, hem + 0.02, Math.cos(am) * r - 0.006],
-      hz: 1.7,
+      hz: 1.6,
       zeta: 0.3,
-      gain: 1.5,
-      max: 0.13,
+      gain: 0.7,
+      max: 0.22,
       hang: 0.2,
       y0: hy + 0.05,
       y1: hem + 0.01,
@@ -183,7 +193,7 @@ export function lagOf(t: number, xNow: THREE.Vector3, ts: number[], xs: THREE.Ve
 
 /** the gravity sag's change in the head's frame (head space units: metres / scale), for a spring of hz */
 export function sagOf(hz: number, headQ: THREE.Quaternion, scale: number, out = new THREE.Vector3()) {
-  const w = 2 * Math.PI * hz;
+  const w = 2 * Math.PI * Math.max(hz, FOLLOW.hangHz);
   const k = FOLLOW.g / (w * w) / scale;
   out.set(0, -1, 0).applyQuaternion(headQ.clone().invert()).sub(_v.set(0, -1, 0)).multiplyScalar(k);
   return out;
