@@ -10,6 +10,19 @@ Jobs, in order (from critic r8, `critic-r8-final.md`): (1) Felix's lavender jaw 
   - QA (keeper's full toy-qa, every kind, both aspects) on 16, 14, 19 and 01: identical to keeper's baseline at 747b476a, kind for kind.
   - Left: a pale flat tab under the ear (the carve's back wall, `JAW_BACK`), seen in 19 at 60.6 on Felix in three-quarter; it was there before too. A slant back (`JAW_BACK.slant`) opened holes under the hair; next try shading it (extend `jawUnderShade` to vertices below the jaw plane just behind `jawCut.back`) or a gentler wall.
 
+- **(3) The mouth's amplitude and (5) the laugh: `25935039`.**
+  - lipsync.ts: a word's gain from the tag in force at it (`gainAt`, tagTimes), quiet 0.86 and hushed 0.7 (01's line 8 is tagged "quietly" then "frightened, almost angry", and was all quiet); the jaw's cut under rounding from rounded vowels only (a W's pucker took "was" down 40%); "we're"/"here"/"were" r-coloured. Measured with `npx tsx tools/toyface/lsync.mts book-01 JUNE 40.8 42.0` (the channels per frame, no browser).
+  - OO/W: `PUCKER.narrow` 0.65 (was 0.5), `fwd` 0.013, `FUNNEL.narrow` 0.3, U/W visemes with more funnel, the cap `ROUND_OVER.narrowMax`. Better (narrower, forward, the O round) but the OO is still a narrow slot from the front, not Pixar's small round pout: see the next jobs.
+  - The laugh's eyes: `LID_CRESCENT` (the lids and the lash bent up in the middle on a hard squint), `LIDS.squeeze` (a shut eye under squint closes high). The values for a Pixar laugh were sent to pixar-acting (cheekRaise 1.2-1.25, squint 0.6, blink 0.9-1 on each "ha", 0.3-0.5 between).
+  - F/V on "future" (01 91.55): already visible at close range since 7184c1a2 (the critic's r8 pack predates it); in the wide it's small.
+
+## The next jobs, in order (run 2)
+
+1. **June's cheek crease in her grin** (19 51.07-51.82, critic r8): the line runs down the outer edge of her near cheek. The cheek's lift (`cheekRaiseL`'s bump, radius 0.036 × k round `F.cheek`, and `lipCornerPull`'s cheek part) is mostly UP (8-11 mm at a grin) and falls to 0 by x ≈ 0.095 m, so the outer slope (x 0.064-0.088, where the face turns sideways) shears and creases. Probe: `npx tsx tools/toyface/cheekx.mts june cheekRaiseL,lipCornerPullL 0.01`. Try: less up and more forward/out on the outer side (an anisotropic bump), so the lifted apple rounds off instead of shearing; check the lab at t 1, 2, 21, 22 and 19 at 51.4.
+2. **The goggle lids** (row 1): the lower lid shells are round discs standing out of a flat face. Committed but OFF, untried: `EYE_MOUND` in sculpt-face.ts (a sphere 0.97 × the eye's radius in each eyeball, blended into the face with k 0.3 r, so the skin rises round the eye to the lids' rims). Turn it on, look at the lab sheet (t 0-59, June and Felix), then iris-hidden and lid-through on 01, 14, 16. Watch: the morphs round the eye (CHEEK.lid, squint) moving the mound through the eyeball; the LID_FOLD occlusion darkening a ring round each eye.
+3. **OO as a round pout**: the pucker narrows linearly in x, so the opening stays a slot. A hole at the middle (`PUCKER.hole`) gave a diamond; the point at the lower lip's middle (the jaw's lower-lip profile, `JAW.ell`, compressed by the narrowing) is the same problem. Next: a lower-lip corrective under pucker + jaw that drops the lip's sides, and an elliptical parting for the pucker driven from the lip's own outline.
+4. The pale tab under the ear (`JAW_BACK`), the neck's top in profile.
+
 ## Done (pushed)
 
 - `00c36c00`: the face split out of `character.ts` and `sculpt.ts` (a pure move). `0d547e65`: the channel API. `fbc6590d`: the face lab.
