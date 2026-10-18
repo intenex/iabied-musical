@@ -220,9 +220,12 @@ export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, bro
  * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a
  * squeezed-shut eye an arched line. A rigid shell's edge is a great circle, and the face shows only its flat middle: the
  * laugh's squeezed eyes read as a straight, sleepy line (critic r8: insideout2 23.92's "cheeks crush the lower lids into
- * crescents"). Each eye's lid shells are bent about the eye's x axis by up to this, × (1 − (x / r)²) along the edge
+ * crescents"). Each eye's lid shells are bent about the eye's x axis, the edge's middle where the lids put it and its sides
+ * down by up to `low`/`up` × (x / r)², so the opening arches. In it the lower lid rises at most to `lowMax` (rad over the
+ * eye's middle) and the upper comes down `upDown` more: the crescent lies across the iris (raised past it, the opening
+ * was a white sliver over the iris, eyes rolled up, 19 at 51.4)
  */
-export const LID_CRESCENT = { from: 0.4, to: 1.6, low: 0.42, up: 0.3 };
+export const LID_CRESCENT = { from: 0.4, to: 1.6, low: 0.42, up: 0.3, lowMax: 0.12, upDown: 0.12 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
@@ -511,21 +514,21 @@ export class ToyFace {
       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid;
+      const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
+      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr;
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * blink;
-      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap);
+      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap, LID_CRESCENT.lowMax - pitch * 0.3 + (1 - cr) * 0.6);
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
-      // (LID_CRESCENT: the edges arch up in a hard squint)
-      const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
+      // (LID_CRESCENT: the edges arch in a hard squint)
       this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;
       e.uni.uLidD.value = eD;
     });
   }
-  /** bend an eye's lid shells (upper, lower) up about its x axis by b × (1 − (x / r)²), from their rest shapes (pure: rest in, bent out) */
+  /** bend an eye's lid shells (upper, lower, lash) about its x axis, their sides down by b × (x / r)², from their rest shapes (pure: rest in, bent out) */
   private bendLids(e: EyeRig, b: number[], r: number) {
     const B = e.bend;
     if (!B) return;
@@ -537,9 +540,9 @@ export class ToyFace {
       const { p, n } = B.rest[i];
       const pa = P.array as Float32Array, na = N.array as Float32Array;
       for (let v = 0; v < p.length; v += 3) {
-        const x = p[v], q = Math.max(0, 1 - (x / r) ** 2);
-        // (up is a turn of −a about x: the front (+z) comes up)
-        const a = -b[i] * q, c = Math.cos(a), sn = Math.sin(a);
+        const x = p[v], q = Math.min(1, (x / r) ** 2);
+        // (the sides come down b × (x / r)²: a turn of +a about x takes the front (+z) down)
+        const a = b[i] * q, c = Math.cos(a), sn = Math.sin(a);
         pa[v] = x;
         pa[v + 1] = p[v + 1] * c - p[v + 2] * sn;
         pa[v + 2] = p[v + 1] * sn + p[v + 2] * c;
