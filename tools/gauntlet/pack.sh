@@ -15,7 +15,8 @@
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
-export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+NODE22=${NODE_BIN:-$(ls -d "$HOME"/.nvm/versions/node/v22.*/bin 2>/dev/null | sort -V | tail -1)}  # Node 22: NODE_BIN, else the newest nvm 22.x
+[ -n "$NODE22" ] && export PATH=$NODE22:$PATH
 PY=${PACK_PY:-$HOME/.venvs/iabied-align/bin/python}   # any python with Pillow (PACK_PY); falls back to python3
 [ -x "$PY" ] || PY=$(command -v python3)
 commit=${1:?commit or work}

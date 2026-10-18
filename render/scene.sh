@@ -6,7 +6,8 @@
 set -euo pipefail
 ID=$1; REV=$2; BASE=${3:-http://127.0.0.1:5178}; WORKERS=${4:-2}
 cd "$(dirname "$0")/.."
-export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+NODE22=${NODE_BIN:-$(ls -d "$HOME"/.nvm/versions/node/v22.*/bin 2>/dev/null | sort -V | tail -1)}  # Node 22: NODE_BIN, else the newest nvm 22.x
+[ -n "$NODE22" ] && export PATH=$NODE22:$PATH
 A=public/show/audio/$ID.m4a
 [ -s "$A" ] || { echo "$ID isn't voiced: $A missing (tools/voice)"; exit 1; }
 mkdir -p out/scenes

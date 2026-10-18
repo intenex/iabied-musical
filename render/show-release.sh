@@ -8,7 +8,8 @@
 # Never pass --force to wrangler; never remove a live release folder from out/films-site.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
+NODE22=${NODE_BIN:-$(ls -d "$HOME"/.nvm/versions/node/v22.*/bin 2>/dev/null | sort -V | tail -1)}  # Node 22: NODE_BIN, else the newest nvm 22.x
+[ -n "$NODE22" ] && export PATH=$NODE22:$PATH
 cmd=${1:-}
 case "$cmd" in
   worktree)
