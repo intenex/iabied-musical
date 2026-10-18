@@ -28,7 +28,16 @@ const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, e: 0.66, i: 0.5, u: 0.
  *  `fall` s; at a phrase's end (a pause past `pause` s) it settles over `settle` s */
 const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
-const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.07, fvMin: 0.1, settle: 0.16 };
+// (closeMin 0.085, two frames at 24 fps: at 0.07 a closure under a jaw still open read as an open mouth, critic r9)
+const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.085, fvMin: 0.1, settle: 0.16 };
+/**
+ * M/B/P's closure (CLOSE): while the lips are shut the jaw comes up to at most `jaw` (jawOpen; as F/V's), and the shapes
+ * that part the lips (the funnel, the lips raised and lowered off the teeth, the tongue) give way by `part` of the
+ * closure. With the jaw left at the vowels' height and the funnel of a rounded vowel spread over it, the mouth stood open
+ * with the teeth showing on the B of "job" (01 40.30), "being" (16 45.67) and the P of "predict" (01 91.05, critic r9)
+ */
+const CLOSE = { jaw: 0.06, part: 1 };
+const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'tongueUp', 'tongueOut'];
 /**
  * the rounded shapes (OO, O, W, R, SH/CH) spread into the sounds round them, as lips round ahead of the sound and hold it
  * (coarticulation): their keys start ROUND.lead s earlier and end ROUND.lag s later, at least ROUND.min s long; F/V's
@@ -47,7 +56,7 @@ const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.86, hushed:
 /** words that are never stressed */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'it', "it's", 'for', 'with', 'as', 'by', 'so', 'do', 'if', 'that', 'this', 'we', 'he', 'she', 'they', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'will', 'would']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
-const LETTER_NAMES: Record<string, string> = { a: 'ey', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aych', i: 'ai', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'kyoo', r: 'ar', s: 'es', t: 'tee', u: 'yoo', v: 'vee', w: 'dubyoo', x: 'ex', y: 'wai', z: 'zee' };
+const LETTER_NAMES: Record<string, string> = { a: 'ey', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aych', i: 'ahi', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'kyoo', r: 'ar', s: 'es', t: 'tee', u: 'yoo', v: 'vee', w: 'dubyoo', x: 'ex', y: 'wai', z: 'zee' };
 
 // ------------------------------------------------------------------ the tracks
 interface JawKey {
@@ -184,7 +193,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     for (const w of words) {
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
       const dur = w.t1[w.t1.length - 1] - w.t0[0];
-      let g = gainAt(l, w.at) * (emph.has(bare) ? GAIN.emph : FUNC.has(bare) ? GAIN.func : dur / Math.max(1, bare.length) > med * 1.35 ? GAIN.long : 1);
+      // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
+      const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
+      let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : FUNC.has(bare) ? GAIN.func : dur / Math.max(1, bare.length) > med * 1.35 ? GAIN.long : 1);
       g = Math.min(GAIN.max, g);
       const ls = spoken(w.text, w.t0, w.t1);
       if (!ls.length) continue;
@@ -294,6 +305,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
+  // (an M/B/P's closure over t: CLOSE)
+  let cl = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
   let rdV = 0;
   // the lips: each channel the most any shape over t asks of it
@@ -305,6 +318,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     if (t <= k.t0 - LIPS.rise || t >= t1 + fall) continue;
     const e = ss(k.t0 - LIPS.rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
+    if (k.close) cl = Math.max(cl, e);
     const shape = VISEME_CH[k.shape] as ChannelPose;
     if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
     for (const c in shape) {
@@ -322,5 +336,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
   // 40%, critic r8's "the jaw barely moves on unstressed syllables", 01 40.47)
   if (rdV > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rdV);
+  // (M/B/P: the jaw up and the lips' parting shapes off while the lips are shut, CLOSE; the jaw returned stays as spoken)
+  if (cl > 0) {
+    const j = ch.jawOpen ?? jaw;
+    ch.jawOpen = j + (Math.min(j, CLOSE.jaw) - j) * cl;
+    for (const c of CLOSE_PARTS) if (ch[c]) ch[c] = ch[c]! * (1 - CLOSE.part * cl);
+  }
   return { ch, jaw, on };
 }
