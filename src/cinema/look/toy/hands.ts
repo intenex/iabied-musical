@@ -70,9 +70,12 @@ export const FINGERS: FingerSpec[] = [
 ].map((f, i) => ({ ...f, r: f.r * FINGER_SLIM.r, l: f.l.map((x) => x * FINGER_SLIM.l[i]) as [number, number, number] }));
 /**
  * the thumb: the metacarpal's root at the heel of the palm, its bind direction, segment lengths (metacarpal, middle,
- * end), radii (root, middle joint, end joint, tip), and the bind bends of its middle and end joints (rad)
+ * end), radii (root, middle joint, end joint, tip), and the bind bends of its middle and end joints (rad). The root sits at
+ * the palm's thumb-side edge near the wrist and the metacarpal leaves it ~36° out from the fingers, so the thumb grows from the
+ * side of the palm with its mound (the metacarpal's cone, blended by HAND_SHAPE.kThumb) in the palm's outline (at x 0.0122, 7 mm
+ * in from the edge, it grew out of the middle of the palm, main at 6a130761). THUMB_OPP.rest keeps every preset's tip in place
  */
-export const THUMB = { root: [0.0122, -0.0048, 0.0078] as V3, dir: [0.44, -0.5, 0.75] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0098, 0.0079, 0.0075, 0.0065].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
+export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0082, 0.0079, 0.0075, 0.0065].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
 /** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
 export const HAND_TAPER = [1, 0.88, 0.76, 0.6];
 /** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
@@ -83,8 +86,13 @@ export const HAND_JOINT = { pip: 0.95, dip: 0.62 };
 export const HAND_CASCADE = { pinky: 0.1, each: 0 };
 /** the fingers' fan (rad about +Y; + toward the thumb) at spread 0, and how much of `spread` each finger takes */
 export const HAND_FAN = { rest: [0.035, 0, -0.035, -0.09], spread: [1, 0, -0.9, -1.8] };
-/** the thumb's opposition (FingerPose.thumb): how far it swings under the palm and across it per rad (across at 0.5 put its tip on the ring and pinky in the holds: the QA's finger-through) */
-export const THUMB_OPP = { under: 0.85, across: 0.28 };
+/**
+ * the thumb's opposition (FingerPose.thumb): how far it swings under the palm and across it per rad (across at 0.5 put its tip on
+ * the ring and pinky in the holds: the QA's finger-through), and `rest`, the opposition every pose's `thumb` is counted from. The
+ * root at the palm's side and the bind swung out to ~36° (THUMB) put every posed thumb tip 9-10 mm further out; turned by `rest`,
+ * each preset's tip lands where it did before (within 1-2 mm; the counts' 5 mm), so every grip and contact holds
+ */
+export const THUMB_OPP = { under: 0.85, across: 0.28, rest: 0.25 };
 /** the thumb's joints from thumbCurl: middle = thumbCurl × mcp, end = thumbCurl × ip */
 export const THUMB_JOINT = { mcp: 0.9, ip: 1.15 };
 
@@ -288,7 +296,10 @@ interface Resolved {
 }
 const copyR = (r: Resolved): Resolved => ({ J: r.J.map((j) => [...j] as [number, number, number]), thumb: r.thumb, thumbCurl: r.thumbCurl, thumbRot: r.thumbRot?.slice(), thumbJ: r.thumbJ?.slice() });
 /** the thumb's root turn for an opposition (THUMB_OPP) */
-const oppTurn = (opp: number) => qA(Z, -opp * THUMB_OPP.under).multiply(qA(Y, -opp * THUMB_OPP.across));
+const oppTurn = (thumb: number) => {
+  const opp = thumb + THUMB_OPP.rest;
+  return qA(Z, -opp * THUMB_OPP.under).multiply(qA(Y, -opp * THUMB_OPP.across));
+};
 /** a resolved pose's thumb: its root turn and its middle and end joints' bends (rad) */
 function thumbOf(r: Resolved): { O: THREE.Quaternion; b: [number, number] } {
   const O = r.thumbRot ? new THREE.Quaternion(r.thumbRot[0], r.thumbRot[1], r.thumbRot[2], r.thumbRot[3]) : oppTurn(r.thumb);
@@ -499,7 +510,7 @@ export const HANDS = {
   // fist, critic r2)
   pinch: { curl: [1.0, 0.55, 0.4, 0.25], tip: 0.7, spread: 0.12, thumb: 0.75, thumbCurl: 0, joints: [[1.0, 0.665, 0.434], [0.55, 0.47, 0.307], [0.4, 0.38, 0.248], [0.25, 0.261, 0.17]] },
   // (the thumbs of wrap, fist and point lie on the curled fingers, not through them: the QA's finger-through, 8-17 mm)
-  wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.65, thumbCurl: 0.9 },
+  wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.55, thumbCurl: 0.8 },
   fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },
   point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
   // (the open hand of a gesture: the index straightest and apart toward the thumb, the middle and ring together a little more
