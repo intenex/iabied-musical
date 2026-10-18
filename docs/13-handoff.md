@@ -2,6 +2,41 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
+## The current thread (2026-10-18): the Pixar pass on the show's characters
+
+The user's latest work is the **Pixar pass**: bringing the animation of June, Felix, Ada and Okafor in the 36 book-scene films (the spoken scenes between the songs) up to Pixar quality. It runs as gauntlet loops (https://somethingbig.ai/gauntlet-loop): builders work, a review pack is rendered, a fresh blind critic names the largest gap against Pixar trailer frames, and the builders fix it. Nothing from the pass is released yet: all 36 films are live at 83b9c6ff.
+
+- **Start at [progress/pixar.md](progress/pixar.md) › RESUME HERE** (the state, every critic round's scores, the next steps). Then:
+  - [17-pixar-bar.md](17-pixar-bar.md): the ask, the bar and the rubric.
+  - [progress/pixar-briefs.md](progress/pixar-briefs.md): how to brief the builders, the critic and the smoothing agent.
+  - `docs/progress/show-notes/pixar/`: each builder's RESUME HERE (`pixar-face.md`, `pixar-body.md`, `pixar-acting.md`, `pixar-keeper.md`, with the release recipe in keeper's) and every critic's verdict (`critic-r*.md`).
+- **On a new machine, for this thread** (after the general setup in the next section):
+  1. Ask the user, then run `tools/gauntlet/fetch-ref.sh`. It rebuilds the Pixar reference bar in `ref/pixar/`, which is gitignored and copyrighted. It needs yt-dlp, ffmpeg and ImageMagick 7.
+  2. `bash tools/toyqa/preflight.sh` checks Node 22, a Python with numpy and Pillow, and a QA worktree. Scripts find Node 22 through `NODE_BIN` or the newest nvm v22.x.
+  3. Give each builder its own worktree and dev server:
+     - `git worktree add --detach out/wt-<name> origin/main`
+     - `ln -s "$PWD/node_modules" out/wt-<name>/node_modules`
+     - `./node_modules/.bin/vite --port <port> --strictPort --host 127.0.0.1`, run inside the worktree.
+
+     The ports so far: the shared tree 5178, keeper 5188, face 5191, body 5207, acting 5211; review packs 5195, 5197 and 5199.
+  4. A review pack is `bash tools/gauntlet/pack.sh <commit> <out-dir> all 5199` (about 17 min). Run the critic as in pixar-briefs.md › "The critic". Copy its verdict into `show-notes/pixar/critic-rN.md` and add a row to pixar.md's score table.
+- **`<M>/…` paths** in the Pixar notes point into the old director's scratchpad on the Mac that ran 2026-10-17/18 (Bens-MacBook-Pro-5). They don't exist anywhere else. Every note gives the commands to regenerate its evidence.
+- **Models:** the user wants every session and agent on the newest Opus (`model: "opus"` on every Agent call), never Fable or another family.
+- **Usage:** the user's rule for these runs:
+  - Run each 5-hour window to about 90%.
+  - Send the builders the wrap-up near 70–85%, so the window still has room for a critic and the notes. Wrap-up means commit, push, update the note, stop.
+  - Resume after the reset.
+  - Check `get_usage` every 20–30 min. Four parallel builders use about 0.5–0.6% of a window per minute, and a critic 7–9%.
+  - Relaunch builders fresh from their notes; resuming a long-context builder is expensive.
+- **Dropbox and two Macs:** the repo lives in Dropbox, and a second Mac (Bens-MacBook-Pro) syncs the same folder.
+  - On 2026-10-18 Dropbox kept renaming three tracked tools into "conflicted copy" files: tools/toycam/finaldiff.sh, tools/toyqa/finalqa5.sh and tools/toyqa/regsweep.sh. Git has them (`git checkout -- <file>`); never commit their deletion.
+  - Never run git in this Dropbox folder from two Macs at once. A session on the other Mac should pause Dropbox on one of them, or work in its own `git clone` outside Dropbox.
+  - Even then, deploy films only from a folder that has the full `out/films-site/` (next section).
+- **Release:** only when two critics in a row score 4 or more on every rubric row.
+  - The recipe is in pixar-keeper.md: freeze, the full QA, finaldiff and re-pin, `render/queue.sh`, `render/release.sh`, the phone cuts, then the catalog and deploy.
+  - It takes about 10 h of rendering on a 10-core Mac.
+  - The user signs in to Cloudflare (`npx wrangler login`) and Vercel (`vercel login`) themselves.
+
 ## Read in this order
 
 1. [`CLAUDE.md`](../CLAUDE.md): the five standing directives for every video.
