@@ -8,7 +8,16 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 
 ## RESUME HERE (run 2, 2026-10-18 from 17:15 UTC)
 
-**State (19:05 UTC):** the r8 cuffs, the 14 bustle and the hand shape are fixed and pushed (below). Next jobs, in order:
+**State (19:20 UTC, run 2's first window wrapped):** pushed this run: the r8 cuffs (d088b69f), the 14 bustle (9898375e), the hand shape (6a130761) and the bun's squash and tip (2bbe4af3). Nothing is in flight, and no patches are parked. Next jobs, in order:
+0. **The palm (main, 19:00 UTC, on 6a130761's lab palm view; it shows in every 'offer' and 'you'):**
+   - (a) **The palm hollow** reads as a scooped dish with a hard oval rim. A Pixar palm is nearly flat with soft pads: the thumb mound, the heel pad, and only a faint hollow. `HAND_SHAPE.hollow` 0.0004 barely changed it, so the rim is the pads themselves: the hypothenar ellipsoid ([-0.0132, -0.0042, 0.019]), the pad along the knuckles underneath and the thumb's root cone, all round the centre. Flatten and widen them instead.
+   - (b) **The thumb grows out of the middle of the palm.** Its root should sit at the palm's side near the wrist, with the thumb mound bulging there and the thumb leaving the edge at about 45°. `THUMB.root` [0.0122, -0.0048, 0.0078] is 7 mm in from the heel's edge and under the palm, and the metacarpal cone (r 0.0086, blended over `kThumb`) lies across the palm face.
+     - Moving the root moves every thumb grip. The wraps re-solve; the pinch's `GRIPS.pinch` offsets don't.
+     - So run the contact QA (`kq.sh` on 01/14/16 against HEAD) and look at the 01 letter pinch (28.4) and the glass (93.27).
+   - (c) **A seam line crosses the heel of every hand** (lab t 0 and 1, about 2 mm up from the wrist pivot). It's geometric. It's NOT the occlusion bake (`HAND_AO.floor` 1 leaves it), NOT block culling in the mesher (`meshSparse` factor 3 leaves it), NOT the Tagged culling margin (0.03 leaves it) and NOT the lattice (shifting the bounds half a block leaves it).
+     - Suspects: the k=0 joins of the wrist ball and the heel cone (`HAND_WRIST`) with the palm box (`kPalm`), and the rounded box's bottom face near z 0.003.
+     - Next test: blend the ball and cone in with k 0.004, or drop primitives one at a time in the lab.
+     - View: `npx tsx render/frames.ts --lab look-toy-hands --video easy-3d --at 0,1 --w 2400 --h 1800`, crop 300x340 at 1080,450.
 1. **Hands, still (row 6):** the shape is in (below). Left:
    - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
    - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).
@@ -106,4 +115,4 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - The hand lab: `npx tsx render/frames.ts --lab look-toy-hands --video easy-3d --at 14,15,18,19,21,22 --out <dir>` (cups from the fingers' side, the thumb's side, above); 0-13 the presets; 17 flat on the table. `<M>/pixar-body/lab.sh <dir> <times>` tiles them.
 - Offline numbers: `tsx` probes beside hands.ts in a worktree (never committed): per-bone depth into a cup, thumb/finger overlaps per preset.
 - Scenes from my worktree: `--base http://127.0.0.1:5207` (wt), a clean HEAD worktree on 5208 (`<M>/pixar-body/wtbase`) for baselines.
-- Contact-kind QA (fast): `<M>/pixar-body/kq.sh <port> <outdir> book-01 book-14 book-16`, then `python3 tools/toyqa/qadiff.py <base> <new> <films>`. Full: `tools/toyqa/finalqa5.sh` with `WT=<worktree> PORT=<port> NOCHECKOUT=1`.
+- Contact-kind QA (fast; the scratch script `kq.sh` won't exist on another machine): per film `npx tsx render/toy-qa.ts --base http://127.0.0.1:<port> --video book-NN --kinds penetration,finger-through,held-inside,held-float,self,drop-jump,pick --crops 0 --jump 0 --skin 0 --out <dir>/book-NN`, once on a clean HEAD worktree and once on yours, then `python3 tools/toyqa/qadiff.py <base> <new> book-01 book-14 book-16`. Skin and cloth: `--kinds skin-through,cloth-through --crops 2` (both aspects, ~5 min a film; `--from/--to` don't narrow the skin pass). Full: `tools/toyqa/finalqa5.sh` with `WT=<worktree> PORT=<port> NOCHECKOUT=1`.
