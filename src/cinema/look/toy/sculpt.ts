@@ -428,9 +428,16 @@ function addSleeve(T: Tagged, J: ReturnType<typeof bindJoints>, side: 'L' | 'R',
  * built the same way, and Okafor's robe and pyjama top (his skirt narrower where his hands hang: OK_HANDS).
  */
 const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, near: 0.08 };
-/** Felix's rolled cuffs: the opening's radius over upperR (round the forearm's belly, FORE), the hollow's depth (m), and the
- *  stretch of the forearm (0 the elbow, 1 the wrist) over which the sleeve becomes the forearm's alone (CUFF) */
-const FELIX_CUFF = { gap: 0.0015, depth: 0.02, rigid: [0.06, 0.16] as [number, number] };
+/** Felix's rolled cuffs: where the sleeve ends down the forearm (`end`, 0 the elbow, 1 the wrist), the opening's gap round the
+ *  forearm there (FORE, m), the hollow's depth (m), and the stretch of the forearm over which the sleeve becomes the forearm's
+ *  alone (CUFF). At 0.32 the cuff stood 4 cm from the elbow, inside the reach of the upper sleeve's inner wall once the elbow
+ *  bent past 80°: the wall cut the cuff's top lip away and the forearm came out of the sleeve through a ragged hole (01
+ *  92.8-93.9, the glass; critic r5, r6).
+ *  `roll`: the roll's ring radius over the opening's and its thickness (m); `lip`: how round the opening's lip is (the hollow's blend,
+ *  m). The roll's inner edge stands 0.5 mm inside the opening, so the hollow shaves a sliver off it: blended over 4 mm the lip
+ *  came out ragged and thin where the forearm entered, "out through a torn hole in the side of the sleeve" (01 92.8-93.9,
+ *  land and port; critic r5, r6) */
+const FELIX_CUFF = { end: 0.4, gap: 0.0015, depth: 0.02, rigid: [0.14, 0.24] as [number, number], roll: { r: 0.0095, thick: 0.011 }, lip: 0.006 };
 /**
  * AO_FAR: the margin of the sleeves' and the bare forearms' Tagged, at least the occlusion bake's farthest tap (12.5 times
  * its reach: 7.5 cm on the garments). Out where no primitive's box reaches, the sculpt's field is only the distance to the
@@ -588,6 +595,48 @@ function cuffRigid(g: THREE.BufferGeometry, J: ReturnType<typeof bindJoints>, cu
   SW.needsUpdate = true;
 }
 
+/**
+ * ELBOW: a rolled sleeve (Felix's) bends round the elbow as one piece of cloth: within `blend` (figure m) of the elbow along
+ * the arm its weights go smoothly from the upper arm to the forearm. Weighted by its own two cones (a 1.4 cm blend), the
+ * sleeve's upper-arm half stayed rigid past the elbow as it bent: at 90° the forearm came out through the inside of the bend,
+ * a ragged oval hole in the sleeve above the cuff (01 92.8-93.9, Felix's glass arm, land and port; critic r5, r6)
+ */
+const ELBOW = { blend: 0.05 };
+function elbowBlend(g: THREE.BufferGeometry, J: ReturnType<typeof bindJoints>) {
+  const P = g.getAttribute('position');
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const si = SI.array as Uint16Array;
+  const sw = SW.array as Float32Array;
+  const oi = new Uint16Array(P.count * 4);
+  const ow = new Float32Array(P.count * 4);
+  const acc = new Map<number, number>();
+  for (let v = 0; v < P.count; v++) {
+    const p: V3 = [P.getX(v), P.getY(v), P.getZ(v)];
+    const a = armU(p, J);
+    // (the nearer arm; only the sleeve round the elbow: from the upper arm's lower half down)
+    if (a.u < 0.5 || a.d > SLEEVE.near) continue;
+    const s0 = Math.abs(p[0] - J.upperL[0]) < Math.abs(p[0] - J.upperR[0]) ? 'L' : 'R';
+    const el = J[s0 === 'L' ? 'foreL' : 'foreR'], wr = J[s0 === 'L' ? 'handL' : 'handR'], sh = J[s0 === 'L' ? 'upperL' : 'upperR'];
+    const dir = nrm(addv(nrm(subv(el, sh)), nrm(subv(wr, el))));
+    const s = (p[0] - el[0]) * dir[0] + (p[1] - el[1]) * dir[1] + (p[2] - el[2]) * dir[2];
+    if (Math.abs(s) >= ELBOW.blend) continue;
+    const wf = ss(-ELBOW.blend, ELBOW.blend, s);
+    oi[v * 4] = s0 === 'L' ? BI.upperL : BI.upperR;
+    ow[v * 4] = 1 - wf;
+    oi[v * 4 + 1] = s0 === 'L' ? BI.foreL : BI.foreR;
+    ow[v * 4 + 1] = wf;
+    oi[v * 4 + 2] = 0;
+    ow[v * 4 + 2] = 0;
+    oi[v * 4 + 3] = 0;
+    ow[v * 4 + 3] = 0;
+    // (fully at the elbow, fading out to the tube's own weights at the blend's ends)
+    mixWeights(si, sw, oi, ow, v, 1 - ss(0.6, 1, Math.abs(s) / ELBOW.blend), acc);
+  }
+  SI.needsUpdate = true;
+  SW.needsUpdate = true;
+}
+
 function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: ReturnType<typeof bindJoints>, nBones: number, soft: number, cuff?: [number, number]) {
   bakeSkin(g, tube, nBones, soft);
   const ti = (g.getAttribute('skinIndex').array as Uint16Array).slice();
@@ -606,7 +655,10 @@ function bakeSkinArm(g: THREE.BufferGeometry, body: Tagged, tube: Tagged, J: Ret
   }
   SI.needsUpdate = true;
   SW.needsUpdate = true;
-  if (cuff) cuffRigid(g, J, cuff);
+  if (cuff) {
+    elbowBlend(g, J);
+    cuffRigid(g, J, cuff);
+  }
 }
 
 /** a leg along the bind leg: hip → knee → `endF` of the way down the shin */
@@ -856,7 +908,7 @@ function outerPiece(id: CharId): Skinned {
     const tubeF = Ts.eval;
     const sleeves = sdf((x, y, z) => {
       let r = tubeF(x, y, z);
-      for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
+      for (const h of hollows) r = smax(r, -h(x, y, z), FELIX_CUFF.lip);
       return r;
     }, BODY_BB);
     for (const roll of rolls) tag(T, roll, BI.chest, 0.008);
@@ -881,24 +933,34 @@ function outerPiece(id: CharId): Skinned {
     for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.022, d.thighR + 0.015, d.thighR, 0.08, 0.05);
     // (the sleeves as tubes of their own: SLEEVE)
     const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
-    const cuffs: { end: V3; dir: V3 }[] = [];
+    const cuffs: { el: V3; end: V3; dir: V3 }[] = [];
     for (const s of ['L', 'R'] as const) {
       addStub(T, J, s, d.upperR + 0.022, d.upperR + 0.015);
-      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, 0.32));
+      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.022, d.upperR + 0.015, d.upperR + 0.012, FELIX_CUFF.end));
     }
     const torsoF = T.eval;
     const hemY = hy - 0.04;
     const openW = (y: number) => 0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y);
     const opening = (x: number, y: number, z: number) => Math.max(Math.abs(x) - openW(y), 0.02 - z);
+    // (the opening's radius: the bare forearm's where the sleeve ends, FORE, plus the gap)
+    const cuffR = foreRadius(FELIX_CUFF.end) * d.upperR + FELIX_CUFF.gap;
     const rolls = cuffs.map((c) => {
       const m = M4().makeTranslation(...addv(c.end, c.dir, -0.006)).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...c.dir))));
-      return xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - (d.upperR + 0.012), y * 0.7) - 0.011, [[-0.08, -0.03, -0.08], [0.08, 0.03, 0.08]]), m);
+      return xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - (cuffR + FELIX_CUFF.roll.r), y * 0.7) - FELIX_CUFF.roll.thick, [[-0.08, -0.03, -0.08], [0.08, 0.03, 0.08]]), m);
     });
     // (FELIX_CUFF: the opening hugs the forearm's belly, a shallow hollow behind the roll; down to the elbow, the hollow left
     // a dark ring round a forearm 6 mm inside it, "an oversized ring showing its dark interior", critic r2)
     // (flat-backed: a round-ended hollow ran on another radius past its depth, up to the elbow, where the sleeve is the upper
     // arm's as much as the forearm's, and its wall swung through the forearm as the elbow bent, a jagged edge in the cuff)
-    const hollows = cuffs.map((c) => cappedAt(c.end, c.dir, d.upperR + FELIX_CUFF.gap, FELIX_CUFF.depth));
+    // (the hollow is the bare forearm itself grown by the gap (FORE), from its depth inside the cuff on: a round one cut by
+    // the forearm's belly, 1.5 cm inside it, in a stepped band seen past the lip, 01 93.3 portrait)
+    const rw = HAND_WRIST.r * d.hand + FORE_WRIST;
+    const hollows = cuffs.map((c, i) => {
+      const s = i === 0 ? 'L' : 'R';
+      const fore = profiled(c.el, J[s === 'L' ? 'handL' : 'handR'], FORE.u, [...FORE.r.map((k) => k * d.upperR), rw]);
+      const a = addv(c.end, c.dir, -FELIX_CUFF.depth);
+      return sdf((x, y, z) => Math.max(fore(x, y, z) - FELIX_CUFF.gap, -((x - a[0]) * c.dir[0] + (y - a[1]) * c.dir[1] + (z - a[2]) * c.dir[2])), fore.bb);
+    });
     const collar: SDF[] = [];
     for (const s of [1, -1]) {
       const yA = hy + 0.17, yB = hy + d.shoulderY - 0.005;
@@ -1056,6 +1118,12 @@ function legsPiece(id: CharId): Skinned {
 const FORE = { u: [0, 0.28, 0.62, 1], r: [0.86, 0.97, 0.76] };
 /** how much bigger the forearm's wrist ball is than the hand's (sculpt units): the hand comes out of it at a glancing angle, never z-fighting it */
 const FORE_WRIST = 0.0003;
+/** the bare forearm's radius over upperR at u down it (FORE's stations, linear between them: the cuff's opening) */
+function foreRadius(u: number) {
+  const U = FORE.u, Rr = FORE.r;
+  for (let i = 0; i < Rr.length - 1; i++) if (u <= U[i + 1]) return Rr[i] + ((Rr[i + 1] - Rr[i]) * (u - U[i])) / (U[i + 1] - U[i]);
+  return Rr[Rr.length - 1];
+}
 
 /** a round limb along a → b whose radius follows a profile (stations u ascending 0..1, radii), ball-ended: an SDF exact at the
  *  ends and close to exact along it while its slope stays gentle */
