@@ -8,6 +8,8 @@
 
 Official Pixar trailers, downloaded with the user's permission on 2026-10-17 to `ref/pixar/trailers/` (gitignored, never committed, never shipped): Toy Story 4, Inside Out 2, Luca, Elemental, Turning Red and Soul (Pixar's own YouTube uploads, 1080p video only).
 
+**On a new machine** (ref/ never travels with the repo): ask the user before downloading, then run `tools/gauntlet/fetch-ref.sh`. It fetches the same six uploads by their YouTube ids (the bar's times are seconds into these exact files) and re-cuts all 49 moments from `tools/gauntlet/bar-index.md`, the committed copy of `ref/pixar/bar/INDEX.md` (the stills come out identical; checked 2026-10-18). Needs yt-dlp, ffmpeg and ImageMagick 7. If the user says no, the rubric still works without pairs: critics judge ours against this doc's descriptions and `bar-index.md`.
+
 They are cut into `ref/pixar/bar/<category>/` (stills plus 2–3 s strips at 12 fps):
 
 | category | what to look at |
