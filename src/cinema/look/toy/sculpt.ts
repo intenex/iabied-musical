@@ -433,11 +433,42 @@ const SLEEVE = { flat: 0.12, end: 0.35, over: 0.0005, under: 0.0015, own: 0.2, n
  *  alone (CUFF). At 0.32 the cuff stood 4 cm from the elbow, inside the reach of the upper sleeve's inner wall once the elbow
  *  bent past 80°: the wall cut the cuff's top lip away and the forearm came out of the sleeve through a ragged hole (01
  *  92.8-93.9, the glass; critic r5, r6).
- *  `roll`: the roll's ring radius over the opening's and its thickness (m); `lip`: how round the opening's lip is (the hollow's blend,
- *  m). The roll's inner edge stands 0.5 mm inside the opening, so the hollow shaves a sliver off it: blended over 4 mm the lip
- *  came out ragged and thin where the forearm entered, "out through a torn hole in the side of the sleeve" (01 92.8-93.9,
- *  land and port; critic r5, r6) */
-const FELIX_CUFF = { end: 0.4, gap: 0.0015, depth: 0.02, rigid: [0.14, 0.24] as [number, number], roll: { r: 0.0095, thick: 0.011 }, lip: 0.006 };
+ *  `roll`: the roll's ring radius over the opening's, its thickness (m) and where its middle sits along the arm from the
+ *  sleeve's end (m). The roll's inner edge stands 0.5 mm OUTSIDE the opening, so
+ *  the roll's own round edge is the lip and the hollow never cuts it (cut by it, the lip came out ragged and fuzzy at the
+ *  wrist, critic r8). `cutR`: the tube's round cap past the roll's middle is cut away within this of it (the roll is the end) */
+const FELIX_CUFF = { end: 0.4, gap: 0.0015, depth: 0.02, rigid: [0.14, 0.24] as [number, number], roll: { r: 0.0095, thick: 0.009, at: -0.006 }, cutR: 0.08 };
+/**
+ * JUNE_CUFF: June's cardigan sleeve gathers into a ribbed cuff that closes on her wrist. The sleeve runs loose (wristR +
+ * `loose`) to `gather` down the forearm (0 the elbow, 1 the wrist), narrows over the next stretch into the rib band, and the
+ * band (`ringBand`: a round-lipped knit ring, `len` long) ends `end` down the forearm, its bore the hand's wrist ball
+ * (HAND_WRIST.r) plus `gap`, its wall `rib` thick; `ribs` ribs round it (the knit's phase). The bore runs `len` deep, flat-backed.
+ * Was a straight round-capped tube 2 cm wider than the wrist, out past it (1.08), its cap hollowed 9 mm wider than the
+ * wrist: a thick hollow ring with a small hand floating inside it and no wrist (critic r8: 16 at 32.51-33.68 portrait)
+ */
+const JUNE_CUFF = { loose: 0.014, gather: 0.5, end: 1.0, len: 0.026, gap: 0.0035, rib: 0.0075, ribs: 30 };
+/**
+ * a knit ring round an axis: the band between radii rIn and rOut from `len` back from `end` (along -dir) to `end`, both its
+ * ends fully rounded (a 2D rounded box in (radius, along), exact): its lip is the ring's own round edge, never a carve
+ */
+function ringBand(end: V3, dir: V3, rIn: number, rOut: number, len: number): SDF {
+  const hw = (rOut - rIn) / 2, hl = len / 2, rc = (rIn + rOut) / 2;
+  const c = addv(end, dir, -hl);
+  const R = rOut + 0.002;
+  return sdf(
+    (x, y, z) => {
+      const px = x - c[0], py = y - c[1], pz = z - c[2];
+      const s = px * dir[0] + py * dir[1] + pz * dir[2];
+      const rho = Math.hypot(px - dir[0] * s, py - dir[1] * s, pz - dir[2] * s);
+      // (a capsule swept round the axis: the wall's mid-radius rc, its half-thickness hw the lip's radius)
+      return Math.hypot(rho - rc, Math.max(Math.abs(s) - hl + hw, 0)) - hw;
+    },
+    [
+      [c[0] - R - hl, c[1] - R - hl, c[2] - R - hl],
+      [c[0] + R + hl, c[1] + R + hl, c[2] + R + hl],
+    ],
+  );
+}
 /**
  * AO_FAR: the margin of the sleeves' and the bare forearms' Tagged, at least the occlusion bake's farthest tap (12.5 times
  * its reach: 7.5 cm on the garments). Out where no primitive's box reaches, the sculpt's field is only the distance to the
@@ -872,10 +903,21 @@ function outerPiece(id: CharId): Skinned {
     // (the sleeves as tubes of their own, SLEEVE: her cardigan tore as Felix's overshirt did, her black top through the inside
     // of her sleeve as she carried the box out in 13 at 2.1-2.4 s, and at the crook of her arm at the box in 01 at 28.5-36.3 s)
     const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
-    const cuffs: { end: V3; dir: V3 }[] = [];
+    // (JUNE_CUFF: loose to `gather`, narrowing into a rib band that closes on the wrist)
+    const cuffs: { end: V3; dir: V3; e1: V3; e2: V3; bore: SDF }[] = [];
+    const rIn = HAND_WRIST.r * d.hand + JUNE_CUFF.gap, rOut = rIn + JUNE_CUFF.rib;
     for (const s of ['L', 'R'] as const) {
       addStub(T, J, s, d.upperR + 0.021, d.upperR + 0.016);
-      cuffs.push(addSleeve(Ts, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + 0.02, 1.08));
+      const c = addSleeve(Ts, J, s, d.upperR + 0.021, d.upperR + 0.016, d.wristR + JUNE_CUFF.loose, JUNE_CUFF.gather);
+      const fore = s === 'L' ? BI.foreL : BI.foreR;
+      const end = addv(c.el, subv(J[s === 'L' ? 'handL' : 'handR'], c.el), JUNE_CUFF.end);
+      // (round-capped, the narrowing's cap reaches into the band's bore: carved out by `bore` below)
+      Ts.add(cone(c.end, addv(end, c.dir, -JUNE_CUFF.len + JUNE_CUFF.rib / 2), d.wristR + JUNE_CUFF.loose, rOut + 0.001), fore, 0.02, 0);
+      Ts.add(ringBand(end, c.dir, rIn, rOut, JUNE_CUFF.len), fore, 0.006, 0);
+      const e1 = nrm([c.dir[1], -c.dir[0], 0]);
+      const e2: V3 = [c.dir[1] * e1[2] - c.dir[2] * e1[1], c.dir[2] * e1[0] - c.dir[0] * e1[2], c.dir[0] * e1[1] - c.dir[1] * e1[0]];
+      // (the bore a hair inside the band's own inner wall, so it never cuts the lip)
+      cuffs.push({ end, dir: c.dir, e1, e2, bore: cappedAt(end, c.dir, rIn - 0.0003, JUNE_CUFF.len) });
     }
     const torsoF = T.eval;
     const hemY = hy - 0.075;
@@ -900,7 +942,6 @@ function outerPiece(id: CharId): Skinned {
       p.push([sideX * s, hy + d.neck + 0.01, -0.012], [backX * s, hy + d.neck + 0.008, -0.064], [0.0, hy + d.neck + 0.004, -0.082]);
       rolls.push(chain(p, [0.011, 0.012, 0.014, 0.016, 0.018, 0.019, 0.02, 0.02, 0.02], 0.008));
     }
-    const hollows = cuffs.map((c) => hollowAt(c.end, c.dir, d.wristR + 0.009));
     /** the cardigan's body; `lift` shrinks the roll behind the neck (for its occlusion only: ROLL_AO) */
     const bodyF = (x: number, y: number, z: number, lift: number) => {
       let r = torsoF(x, y, z);
@@ -917,20 +958,19 @@ function outerPiece(id: CharId): Skinned {
     const tubeF = Ts.eval;
     const sleeves = sdf((x, y, z) => {
       let r = tubeF(x, y, z);
-      for (const h of hollows) r = smax(r, -h(x, y, z), FELIX_CUFF.lip);
+      for (const c of cuffs) r = smax(r, -c.bore(x, y, z), 0.002);
       return r;
     }, BODY_BB);
     for (const roll of rolls) tag(T, roll, BI.chest, 0.008);
     const knit = (x: number, y: number, z: number): [number, number] => {
+      // (the rib band: JUNE_CUFF.ribs ribs round it, its top under the sleeve's blouse)
       for (const c of cuffs) {
         const dx = x - c.end[0], dy = y - c.end[1], dz = z - c.end[2];
         const along = dx * c.dir[0] + dy * c.dir[1] + dz * c.dir[2];
-        const m = ss(-0.03, -0.022, along) * (1 - ss(0.008, 0.014, along));
-        if (m > 0) {
-          const px = dx - c.dir[0] * along, py = dy - c.dir[1] * along, pz = dz - c.dir[2] * along;
-          const ang = Math.atan2(py, px * Math.sign(c.dir[2] || 1) + pz * 0.2);
-          return [m, (ang / (Math.PI * 2)) * 30];
-        }
+        if (along < -JUNE_CUFF.len - 0.012 || along > 0.01) continue;
+        const a = dx * c.e1[0] + dy * c.e1[1] + dz * c.e1[2], b = dx * c.e2[0] + dy * c.e2[1] + dz * c.e2[2];
+        if (Math.hypot(a, b) > rOut + 0.012) continue;
+        return [ss(-JUNE_CUFF.len - 0.006, -JUNE_CUFF.len + 0.004, along), (Math.atan2(b, a) / (Math.PI * 2)) * JUNE_CUFF.ribs];
       }
       return [1 - ss(hemY + 0.022, hemY + 0.034, y), x / 0.0062];
     };
@@ -954,7 +994,7 @@ function outerPiece(id: CharId): Skinned {
     // (the opening's radius: the bare forearm's where the sleeve ends, FORE, plus the gap)
     const cuffR = foreRadius(FELIX_CUFF.end) * d.upperR + FELIX_CUFF.gap;
     const rolls = cuffs.map((c) => {
-      const m = M4().makeTranslation(...addv(c.end, c.dir, -0.006)).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...c.dir))));
+      const m = M4().makeTranslation(...addv(c.end, c.dir, FELIX_CUFF.roll.at)).multiply(M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...c.dir))));
       return xform(sdf((x, y, z) => Math.hypot(Math.hypot(x, z) - (cuffR + FELIX_CUFF.roll.r), y * 0.7) - FELIX_CUFF.roll.thick, [[-0.08, -0.03, -0.08], [0.08, 0.03, 0.08]]), m);
     });
     // (FELIX_CUFF: the opening hugs the forearm's belly, a shallow hollow behind the roll; down to the elbow, the hollow left
@@ -998,8 +1038,17 @@ function outerPiece(id: CharId): Skinned {
     const tubeF = Ts.eval;
     // (evaluated once now, so the rolls tagged onto it below weight it without joining its field twice)
     tubeF(0, 1, 0);
+    // (the tube's round cap past the roll cut away, within FELIX_CUFF.cutR of the roll's middle: left on, it stood 3.4 cm out
+    // past the roll as a dome round the forearm, the hollow cut through it at a glancing angle in a ragged edge: "a hole in a
+    // balloon", ragged and fuzzy at the wrist, critic r8: 16 at 24 land, 01 at 82-84 port)
+    // (each cap: the region cut away, negative inside: past the roll's middle and near it)
+    const caps = cuffs.map((c) => {
+      const o = addv(c.end, c.dir, FELIX_CUFF.roll.at);
+      return (x: number, y: number, z: number) => Math.max(-((x - o[0]) * c.dir[0] + (y - o[1]) * c.dir[1] + (z - o[2]) * c.dir[2]), Math.hypot(x - o[0], y - o[1], z - o[2]) - FELIX_CUFF.cutR);
+    });
     const sleeves = sdf((x, y, z) => {
       let r = tubeF(x, y, z);
+      for (const cap of caps) r = smax(r, -cap(x, y, z), 0.003);
       for (const roll of rolls) r = smin(r, roll(x, y, z), 0.006);
       for (const h of hollows) r = smax(r, -h(x, y, z), 0.004);
       return r;
