@@ -28,6 +28,7 @@ Note: frames.ts output depends on the `--at` list (the follow-through/secondary 
 - **16's lavender sliver** at the very bottom of Felix's jaw (16 at 24.0, about x 1000-1100, y 625-635). Nothing in the skin shader changed it: AO, re-hue, gloss, glow and the neck's terms all left those pixels identical.
   - Next step: find which mesh draws it. Try `&toyhide=` on the mouth bag, the face and the head, or a debug colour per material.
   - The `toyGlowCol` path had no effect in 16, and neither did an exposure-key bounce.
+  - Follow-up (06:33-06:43, reverted): the sliver is on the face mesh (face.ts `faceM`). It stays with `&toyhide=head,neck` and goes with the face material painted flat. Taking the indirect specular off down-facing skin changed nothing. Widening `SKIN_UNDER_HUE`'s range to a normal y of 0.15..-0.25 only greyed it. Next: the face mesh's own `ao` and `toyShade` there (its rest normals may face back, not down, so `JAW_UNDER` misses it).
 - **The kettle beat's acting** (critic r8's "better still"): June doesn't react to "One try. Fine.", and her turns have no eye lead or blink.
   - The snap is fixed, but a turn led by the eyes with a blink, and June turning toward Felix on his line, are still to do (perform.ts GLANCE/look track, pure in t).
 - The materials.ts change touches every skin in down-facing cool light (Ada, Okafor, June too). It was checked only on Felix in 01 and 16.
