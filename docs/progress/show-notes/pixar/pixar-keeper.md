@@ -2,25 +2,24 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (window-2 wrap-up, 2026-10-17 22:55 UTC; resume at 02:00 UTC)
+## RESUME HERE (window 3, 2026-10-18 from 02:00 UTC; the run ends 07:00)
 
-**Left running at the wrap-up (on purpose; renders cost no usage):** vite on :5188 (out/wt-props) and `q/runner.sh`. Queue in order: `031-skin-01-15.sh` (running), `04-chead.sh` (full QA of origin/main as it is when it starts, 01/14/16; the hash in `<M>/pixar-keeper/c/head-04.txt`), `05-chead.sh` (the same on 02/12/19/10; `c/head-05.txt`), `28-time-release.sh` (the release-render timing). Check `tail q/runner.log` first.
+**Done in window 3 (pushed):**
+- ab4ee640: pixar-body's follow-through hook in look.ts (`followFor`, `&toyfollow=0` for A/B). 01 on/off at full size: the knot, loops and quiff lag a little; near rest 22-36 px differ (max 29/255). Pairs: `<M>/pixar-keeper/follow/pair_*.jpg`.
+- 5b1e0a23: 19's portrait close whipped 6.5 cm in one frame at 7.77 s (the page-hand aim swapped hands as they passed in height, and the head-kept-whole limit stopped it dead: `snap camera` 3.1 px/sub-frame). Now `PAGE_HAND_SIGMA` 0.3 s (the hand weight averaged on STEADY's grid) and `PORTRAIT_HEAD_KNEE` 0.35 (a tanh knee into the limit): peak 1.2 cm a frame, eased. Before/after `<M>/pixar-keeper/pg/ab19.jpg`.
+- Head QA sent (f1e486f6 01/14/16, fd311f6b 02/10/12/19 vs eae1c251): 9 items to pixar-acting, 6 to pixar-body, the tongue (12 13.8, 1.2 mm) to pixar-face, timing to main (about 22 s of render per film second for both aspects, 3 workers: 01 ≈ 41 min, all 37 ≈ 9.4 h + HLS).
 
-**Read first at 02:00, in this order:**
-1. **The head QA** (04, 05): `python3 tools/toyqa/qadiff.py <M>/pixar-keeper/base,<M>/pixar-keeper/basenew <M>/pixar-keeper/c/<HEAD> book-01 book-14 book-16` (and 02/12/19/10). For acting's share, diff against `c/0b8fd2fe` (acting 1+2a) or `c/9c0baeaa` (the face rig, before acting). Send NEW/WORSE items to their owners: hands and grips to pixar-body, the face to pixar-face, poses and gestures to pixar-acting. One line to main.
-2. **Not yet sent to pixar-acting** (0b8fd2fe vs 9c0baeaa; re-check at HEAD first, since e12f7648's sit and later commits may have fixed some):
-   - 01 36.50: June's forearm 9.3 cm in her pelvis (was 7.0), during the sit.
-   - 01 95.90-96.30: June's right hand skin-through her outer, 3.2 cm.
-   - 14 11.50-12.30: Felix's arm through his overshirt (port), 7.7 cm. Big: pose or sleeve, so pixar-body too.
-   - 16 55.20: Felix's left hand through his legs, 4.5 cm.
-   - New thumb finger-through in gesture hands: 01 51.25-52.00 (Felix L), 01 97.75-98.38 (June L), 14 33.88-34.75 (Felix L).
-   - Felix top through outer (cloth-through 0.5-0.8 cm): 14 13.1-14.0; 16 9.0-10.9, 13.0, 55.2.
-   - Strobes in 16: June's wristR at 8.27 (4.1 px), Felix's fingersL at 13.17 (3.0 px).
-   - The good news: twin-hands 13→1 and twin-pose 4→0 on 01; 14 penetration 7→0; 16 penetration 17→3.
-3. **16 facepalm** (the r5 critic's must-fix: "the eye draws over the palm", 45.42-46.25). It's the hand INSIDE the head; pixar-face confirms. The QA only reports face-hidden (own hand) there: `self` doesn't test a hand against its own head. Add hand-vs-own-head (the face's front surface) to `self`, or to the face pass, and re-run 16.
-4. **Skin parity at 01 15** (`skinpar/01-15`, `skinpar/dbg15/skin.txt`): REACT's new close on June standing at the table read 0.479 against Felix's seated 0.32-0.35 (`skinpar/1510608f`). Probably the table spot's warm key on a standing face, like the chair fix (EXPOSE_GAIN table `gain` 0.55, `direct` 0.78). Sweep it with `&toyexpgain=table:<g>` as for CHAIR_STAND_GAIN. 19's Felix 1.22x is the documented dawn sun (SKIN_DAWN), fine.
-5. **The neck's mauve** (r4 critic): pixar-face is adding a warm subsurface term on indirect light in materials.ts. Re-run skin parity after it lands (lit cheeks should not move). Measured before: 16 neck hue 348°, sat 0.20, against the cheek's 16°, 0.47 (`neck16.png`, `neck01.png`).
-6. **Release timing:** `timing/result.txt` (12 s of 01, 3 workers, each aspect). One film ≈ (its duration / 12) × the sum of both lines, plus HLS packaging (~1 min). Tell main; it decides the freeze.
+- 9885c3e5: the gauntlet's four whole-body moments (01-june-enters, 01-june-sits, 14-june-kettle, 01-felix-listens) on free cameras near the shipped angles; pack.sh takes `x,y,z,tx,ty,tz,fov` in the cam column. r6's "June behind Felix's head" (01 1.68-1.93, 14 0.1-2.5) and the listens tangents were the set's `&toycam=wide`, never the films. Stills `<M>/pixar-keeper/mom/full/`.
+- afddeb2e: **14's establish re-pinned** ~20° toward the window (the director's call): June's kettle hands read from her left, Felix in the right foreground. **Old** land [-0.9,1.5,1.3]→[1.1,1.05,-1.6] fov 40, port [-0.6,1.45,1.4]→[1.15,1.1,-1.5] fov 64; **new** land [-1.741,1.5,0.39]→[1.15,1.05,-1.4] fov 40, port [-1.493,1.45,0.587]→[1.18,1.02,-0.84] fov 70. finaldiff 14: only the establish moved (86-91 cm). Stills `<M>/pixar-keeper/est14/final/`.
+- Findings: the hand-into-face check (qa.ts, below) finds the 16 rub hand 1.0-2.7 cm OUTSIDE the skull: r6's "grey slab on the temple" is the hand's hard VSM cast shadow, not a penetration. 01 92.02-92.27 "push-in" = a cut at 92.20 (OTS → single) mid-lean, the single's camera riding STEADY with the head (4.4 cm/frame).
+
+- 19190e24: QA, the hand-into-own-face `self` check (FACE's jaw, chin, cheeks; `QA_TOL.face`) and `&qatol=k:v`. 01/14/16 at 8 fps: no false positives.
+- d4f17561: look.ts `STEADY_BIG` {σ 0.22 s, r0 5 cm, r1 9 cm} (a big move of a single/close/OTS subject: the camera follows a slower symmetric average; 01 92.2 4.4 → 1.9 cm/frame). finaldiff (A = HEAD in out/wt-props on :5188, B = the tree): 01 moves only single 92.24, ots 36.18, ots 92.14, single 92.81; 16 only June's sit close 6.06-8.99; 19 only the OTS 59.72/60.47; 12 none (`<M>/pixar-keeper/fdbig3/log.txt`). (At r0 3 cm, and with A behind the builders' new commits, 16 showed 46/80 moved: always put A at the tree's HEAD.) Also set.ts `PENDANT_SHADOW` {base 6, close 20} via `faceShot()` (soft pendant shadows on close/single/OTS: the hair line down Felix's face, the rub slab; lit cheeks identical), and the table spot's `direct` 0.78 → 0.5.
+- a4cc882c: set-kitchen.ts `SHELF_TRAIL` 4 of 9 leaves (the counter shelf's trailing plant came down onto a seated Felix's crown in the front cameras; 19 60.5-61.4).
+- 921fde91: QA kind **head-whip** (`JUMP_TOL.headTurn` 9 rad/s; the face point round the head's centre, never across a cut). The 19 59.2 swivel is gone at HEAD (that window peaks at 4.2 rad/s); positive control with `&jumptol=headTurn:1`.
+- 17368a08: `SKIN_DAWN.k` 0.8 → 1.2: pixar-face's 76097ac1 skin shading took June's dawn closes 0.44 → 0.39 (Felix in the sun 1.22× → 1.36×); at 1.2 ≈ 0.43, 1.2×. Skin parity at d4f17561 (`skinpar/d4f17561`): lamp-lit cheeks moved ≤4%; 01 Felix 0.87× June, 14 1.04×.
+
+**Queue:** `11-cd4f17561` = the full QA of d4f17561 (neck, acting's sit and upper face, body's cuffs) on 01/16/14 → `qadiff base,basenew c/d4f17561` and against `c/f1e486f6`. Next: the same at the newest HEAD (59e880ca and later) before the wrap.
 
 **Done in window 2 (pushed):**
 - 6f5c8175: skin parity at the chairs (`CHAIR_STAND_GAIN` 0.8).
