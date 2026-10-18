@@ -170,7 +170,7 @@ const SIT_GLANCE = { lead: 0.12, hold: 0.42, side: 0.3, fwd: 0.18, up: 0.02 };
  * hung out in front of the top instead, the hand flew to the table in 0.1 s as the chair came in), on an arc `arc` m up
  * and `back` m back from the table at its middle
  */
-const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, arc: 0.07, back: 0.04, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25 } as FingerPose };
+const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, arc: 0.07, back: 0.04, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25, wrist: [0, -0.2] } as FingerPose };
 const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
 /**
  * SIT_SLUMP: after the seat's contact the sitter settles into it, not bolt upright: a slump forward (`lean` rad) and the
@@ -440,6 +440,11 @@ const REST_POSE = {
   table: { lean: 0, shrug: 0 },
   hunch: { lean: 0.15, shrug: 0.3 },
   lap: { lean: -0.08, inward: 0.45, roll: 0.04, fwd: 0.3, out: 1.8, up: 0.8 },
+  /** the lap hand per character: its height (pelvis heights, for `lap.up`) and how far its fingers point down (Felix's
+   *  thigh is fuller: at June's his fingers went 4.5-5 cm into it, 02 at 24.3, 16 at 55.2) */
+  lapWho: { june: { up: 0.8, down: 0.45 }, felix: { up: 1.06, down: 0.15 } } as Record<string, { up: number; down: number }>,
+  /** the lap hand's break at the wrist (FingerPose.wrist: flex, deviate; rad) */
+  lapWrist: [0.1, -0.18],
   sideUp: 0.012,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
 };
@@ -2583,9 +2588,10 @@ export class Performer {
         const sg = sgOf(near);
         // (on the outside of the thigh near the hip, well back from the table's edge: at the lap's middle the hand was under
         // the table's edge, and the table pushed it up beside the other, 01's June at 40.5-48 s)
-        arms[near].wrist.copy(body.pelvis).addScaledVector(fw, D.thigh * REST_POSE.lap.fwd).addScaledVector(lft, sg * D.hipX * REST_POSE.lap.out).addScaledVector(UP, D.pelvisY * REST_POSE.lap.up);
-        arms[near].hand = frameZY(fw.clone().addScaledVector(lft, -sg * 0.25).setY(-0.45), lft.clone().multiplyScalar(sg).addScaledVector(UP, 0.6));
-        arms[near].fingers = HANDS.relaxed;
+        const LW = REST_POSE.lapWho[c.id] ?? { up: REST_POSE.lap.up, down: 0.45 };
+        arms[near].wrist.copy(body.pelvis).addScaledVector(fw, D.thigh * REST_POSE.lap.fwd).addScaledVector(lft, sg * D.hipX * REST_POSE.lap.out).addScaledVector(UP, D.pelvisY * LW.up);
+        arms[near].hand = frameZY(fw.clone().addScaledVector(lft, -sg * 0.25).setY(-LW.down), lft.clone().multiplyScalar(sg).addScaledVector(UP, 0.6));
+        arms[near].fingers = { ...HANDS.relaxed, wrist: REST_POSE.lapWrist };
         arms[near].pole = lft.clone().multiplyScalar(sg).add(V(0, -0.7, 0));
         head.roll = REST_POSE.lap.roll * -sgOf(far);
         break;
@@ -4847,8 +4853,11 @@ export class Performer {
         }
         // cheat toward the lens when looking at another actor
         if (p && this.plans.has(name) && ctx.cheat > 0) p.lerp(ctx.cam, ctx.cheat);
-        // (LOOK_BACK: round behind, over a shoulder and held there)
-        if (p && !(st.walkT > 0 && st.walkT < 1 && st.u < 1)) {
+        // (LOOK_BACK: round behind, over a shoulder and held there; let go of over a walk's start and taken up over its end,
+        // as the walk's own look behind is: switched off as a walk set off, the eye-line jumped round, June's head 37 deg in
+        // a frame, 14 at 12.92 s)
+        const kBack = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? 1 - ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 1;
+        if (p && kBack > 0) {
           const eye = approxHead(c, body);
           const v = p.clone().sub(eye);
           const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
@@ -4859,7 +4868,7 @@ export class Performer {
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
             const k = own === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
             const r2 = LOOK_BACK.max * (own * (1 - k) + camS * k);
-            p = eye.clone().add(v.applyAxisAngle(UP, r2 - r));
+            p = eye.clone().add(v.applyAxisAngle(UP, (r2 - r) * kBack));
           }
         }
       }

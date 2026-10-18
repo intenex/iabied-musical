@@ -27,6 +27,8 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
   return { L: mk(1), R: mk(-1) };
 }
 
+/** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): the palm a little in, toward the little finger */
+const HANG_WRIST = [0.15, -0.12];
 /** arms hanging at the sides, a little forward, elbows soft */
 export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
   const D = c.dims;
@@ -36,7 +38,7 @@ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
     const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
     const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
-    return { wrist, hand, fingers: HANDS.relaxed, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
+    return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
   };
   return { L: mk(1), R: mk(-1) };
 }
