@@ -24,7 +24,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 **Live now:** all 36 films at 83b9c6ff (scene-films.ts). The Pixar release takes each film's next revision (00 goes to r5, so the custom overture moves to r6).
 
-**State (2026-10-17 23:00 UTC):** window 2 paused at 83%. All four builders wrapped up, with everything pushed (HEAD 4507625c) and resume notes current. Window 3 (the last) runs 02:00–07:00 UTC; the backstop task `iabied-pixar-resume-0200` fires at 02:12 if `out/director-heartbeat` is stale.
+**State (2026-10-18 02:01 UTC):** window 3 (the last; it resets with the weekly limit at 07:00 UTC) started at 0%, weekly 45%. The four builders were relaunched fresh from their notes; critics r6-face, r6-body and r6-acting are judging the packs at HEAD 4507625c. The wrap-up goes out at about 85% or by 06:30, whichever is first; the run stops at 07:00 with the report.
 
 **On resume (21:00 UTC, or any later session):**
 1. Write `out/director-heartbeat`, check `get_usage`, and run `git log --oneline -20`.
@@ -69,6 +69,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## Log
 
+- **02:01 UTC, window 3 started** (0%; weekly 45%; this window and the week both reset at 07:00 UTC, the run's end). The four builders relaunched FRESH (model "opus") from the briefs, their notes and critics r3–r5, each with its note's first-jobs list. Critics r6-face, r6-body and r6-acting launched on the packs rendered in the pause at HEAD 4507625c (`<M>/packs/r6-*`); they write to `<M>/packs/critic-r6-*.md`.
 - **23:00 UTC, window 2 paused at 83%** (37 commits since 21:05). Scores across this window's rounds: r3-face 2,2,2,2,3,3,2,3,2,2 → r4-acting 3,3,3,3,2,3,2,2,2,3 → r5-body 3,3,2,3,2,3,2,3,3,1 (polish 1 for three must-fix defects, two of them fixed since).
   - **Landed this window:**
     - **Face:** the morph-target face rig, with lips, teeth, tongue and a jaw (9c0baeaa); a jaw line, chin and nose bridge (1510608f); the upper face, with brows that bend, crescent eyes and creases, plus the visemes (5bcf6773); soft creases (161d5264).
