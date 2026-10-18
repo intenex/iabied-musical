@@ -132,6 +132,12 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
   [/defeated|exhaust|weary|resigned|tired|deflat/, { lean: 0.05, pitch: 0.06, shrug: -0.25 }],
 ];
 const POSTURE = { gap: 0.22, roll: 0.075, yaw: 0.06, pitch: 0.035, ease: 0.34, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35 };
+/**
+ * COUNTER: a listener answers the speaker's posture with its opposite, so the two never mirror (critic r6: both siblings
+ * leaning in on their forearms in mirror image, 01 at 56.9-59.8): against a lean in, back by `back` of it (at least `min`
+ * rad) with the head tilted `roll`; from `from` s into the line, eased over POSTURE.ease, out after it
+ */
+const COUNTER = { back: 0.6, min: 0.05, roll: 0.05, from: 0.4 };
 /** a blink within `after` s after a cut onto this actor moves to `before` s before the cut */
 const CUT_BLINK = { after: 0.32, before: 0.14 };
 /**
@@ -634,6 +640,13 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         tb += UPPER.listen.every[0] + (UPPER.listen.every[1] - UPPER.listen.every[0]) * hash(seed + tb * 4.9);
       }
       out.tilts2.push({ t: l.t1 + UPPER.listen.after, roll: 0 });
+      // (COUNTER: the opposite of the speaker's lean)
+      {
+        let lin = 0;
+        const tg = l.tags.join(' ');
+        for (const [re, v] of POSTURE_TAGS) if (re.test(tg)) lin += v.lean;
+        if (lin > 0) out.poses.push({ t0: l.t0 + COUNTER.from, end: l.t1, lean: -Math.max(COUNTER.min, lin * COUNTER.back), pitch: 0, roll: (hash(seed + l.t0 * 3.1) > 0.5 ? 1 : -1) * COUNTER.roll, yaw: 0, shrug: 0 });
+      }
     }
     // a smile that builds while the other is amused or happy
     if (otherMood === 'amused' || otherMood === 'happy') out.smiles.push({ t0: l.t0 + 0.3, t1: l.t1 + 0.8, amp: SMILE_BUILD });
@@ -698,6 +711,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   });
   out.blinks = moved.sort((a, b) => a - b).filter((b, k, arr) => k === 0 || b - arr[k - 1] >= BLINK.minGap * 0.5);
   out.browKeys.sort((a, b) => a.t0 - b.t0);
+  out.poses.sort((a, b) => a.t0 - b.t0);
   out.tilts2.sort((a, b) => a.t - b.t);
   out.bits.sort((a, b) => a.t - b.t);
   // ---------------------------------------------------------------- eye darts

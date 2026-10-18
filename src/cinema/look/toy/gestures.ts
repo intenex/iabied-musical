@@ -16,6 +16,8 @@ import { minJerk } from '../../kit/motion.ts';
  * `out` to the hand's own side, UP. The other's head (`other`) aims the "you", the point and the offer.
  */
 
+/** a palm-up offer lifts the gesturing shoulder this much at the stroke (the arm's shrug, as 'shrug' lifts 0.6) */
+const OFFER_SHRUG = 0.35;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
@@ -125,6 +127,8 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       const yUp = UP.clone().multiplyScalar(-1).addScaledVector(out, 0.45);
       hand = frameZY(ahead.clone().addScaledVector(out, -0.12).addScaledVector(UP, 0.1), yIn.lerp(yUp, minJerk(k)).normalize());
       fingers = mixFingers(HANDS.rest, HANDS.open, 0.35 + 0.65 * k);
+      // (a palm-up offer lifts its shoulder a little: OFFER_SHRUG; "Fine." moved no shoulder, critic r6, 01 at 82.21)
+      if (st.kind === 'offer') shrug = OFFER_SHRUG * k * st.amp;
       break;
     }
     case 'point': {
