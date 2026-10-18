@@ -4,7 +4,9 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## RESUME HERE
 
-**The run (the user, 2026-10-17 ~17:00 UTC):**
+**Run 2 (the user, 2026-10-18 17:05 UTC):** keep going to 90% of this 5-hour window (it resets 20:30 UTC), then through the next window to 90%, then leave everything committed and documented so a session on another computer and account can continue. The weekly limit reset at 07:00 UTC (0% at 17:05). At 17:15 the four builders relaunched fresh (model "opus") on critic r8's open items: pixar-acting the listener track, the laughs, Ada and the kettle; pixar-face the jaw sliver, June's cheek crease, the mouth amplitude and the lids; pixar-body the cuffs, the 14 cardigan backface, the hands and the bun; pixar-keeper a fresh QA baseline at 747b476a, the skin-through bisect and the close-up light. Plan: builders to ~85%, a review pack rendered at HEAD in the pause, a critic at the start of the next window, builders relaunched on its gap, a last pack and critic, then the cross-machine handoff.
+
+**Run 1 (the user, 2026-10-17 ~17:00 UTC):**
 - Work until Sunday midnight Pacific, **2026-10-18 07:00 UTC**, when the weekly limit resets. Then stop and report: before/after clips plus resume notes.
 - Stop at **90% of each 5-hour window** (the user, 18:55 UTC; it was 80%) and resume right after it resets. Send builders the wrap-up at about 85%.
 - Use gauntlet loops; compare honestly with Pixar.
