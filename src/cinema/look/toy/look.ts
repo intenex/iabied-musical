@@ -136,7 +136,11 @@ const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
  * - gets a rim from behind: a soft panel (`w` x `h` m, an area light) `dist` m from the head, `yaw` rad off straight behind
  *   toward the side away from the key, `pitch` up, facing the head, at luminance `i` and a warm `col`, that parts the hair,
  *   the cheek's edge and the shoulders from the wall. (As a spot, a point, its gloss on the hair was a hard white line that
- *   clipped along the silhouette, 19 54 portrait: the director, 2026-10-18; a panel spreads it into a warm band);
+ *   clipped along the silhouette, 19 54 portrait: the director, 2026-10-18; a panel spreads it into a warm band). It is a
+ *   real light (three.js has no light linking), so it lights whatever faces it: at 1.1 m with a 0.5 m panel it lit the room
+ *   on the camera side, the table and the floor in every shot on a face (14's kettle moment under a fixed camera brightened
+ *   25% at the cut to Felix's OTS: critic r9). Near and small with the same solid angle at the head (dist 0.55, w and h
+ *   0.25: the same light on the hair, about a quarter of the spill on the room);
  * - has its catchlight on the key's side.
  * All of it scales with the lamp's level (set.ts lampNow, eased through a switch, so a close across the switch doesn't pop):
  * the dark kitchen's moonlit closes keep their light. The key gives back what the cut
@@ -145,7 +149,7 @@ const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
  * Felix 0.89 -> 0.94x June; 19's dawn 1.20 -> 1.00x), the far cheek darker against the lit one (19 54 1.00 -> 0.70, 01 106
  * 0.91 -> 0.78, 14 28 0.86 -> 0.77, 16 0.8 -> 0.7, 06 16.9 0.71 -> 0.49), the hair parted from the dark wall.
  * `&toyclose=0` turns it off; `&toyclose=direct,k,rim` overrides the three levels, `&toyclosedir=lead,pitch` the key's
- * angles, `&toycloserim=w,h` the rim panel's size (look-dev A/B)
+ * angles, `&toycloserim=w,h[,dist]` the rim panel's size and distance (look-dev A/B)
  */
 const CLOSE_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyclose') : null;
 const CLOSE_OFF = CLOSE_Q === '0';
@@ -155,7 +159,7 @@ const CLOSE_DIR_Q = typeof location !== 'undefined' ? new URLSearchParams(locati
 const CLOSE_LIGHT = {
   direct: CLOSE_QV?.[0] ?? 0.5,
   key: { k: CLOSE_QV?.[1] ?? 0.45, lead: CLOSE_DIR_Q?.[0] ?? 0.5, min: 0.6, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? 0.35 },
-  rim: { i: CLOSE_QV?.[2] ?? 35, yaw: 0.5, pitch: 0.3, dist: 1.1, w: CLOSE_RIM_Q?.[0] ?? 0.5, h: CLOSE_RIM_Q?.[1] ?? 0.5, col: 0xffc9a0 },
+  rim: { i: CLOSE_QV?.[2] ?? 35, yaw: 0.5, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: 0xffc9a0 },
 };
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
@@ -854,13 +858,15 @@ class ToyLook implements Look {
     const close = f.shot.kind === 'close';
     const insert = f.shot.kind === 'insert';
     this.lastCam = cam;
-    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
+    // (a forced or free camera keeps one aperture across the film's cuts)
+    cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: FORCE_CAM ? 0.0024 : insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
     // 5. props in hand, chairs, then the set
     // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
     const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));
     for (const name of Object.keys(PROP_REST)) this.set.hold(name, byProp.get(name) ?? null);
     for (const seat of ['chair-june', 'chair-felix']) this.set.chairSlide?.(seat, this.chairOut(f, seat));
-    this.set.faceShot?.(f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots');
+    // (the pendant's softer shadows on a face: not under a forced or free camera, which holds across the film's cuts)
+    this.set.faceShot?.(!FORCE_CAM && (f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots'));
     this.set.update(f, sub);
     if (DEBUG_PROP && sub.k === 0) {
       const pr = this.set.prop(DEBUG_PROP);
@@ -2049,8 +2055,10 @@ class ToyLook implements Look {
       this.phoneSpot.intensity = 0;
       this.phoneSpot.userData.amt = 0;
     }
-    // the close-up light (CLOSE_LIGHT) goes to the subject of a shot on a face
-    const closeOn = !CLOSE_OFF && (f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots');
+    // the close-up light (CLOSE_LIGHT) goes to the subject of a shot on a face (never under a forced or free camera,
+    // `&toycam`: it would switch on and off at the film's own cuts while that camera holds, as in the gauntlet's 14 kettle
+    // moment at 1.70, critic r9)
+    const closeOn = !CLOSE_OFF && !FORCE_CAM && (f.shot.kind === 'close' || f.shot.kind === 'single' || f.shot.kind === 'ots');
     if (this.rimLight) this.rimLight.intensity = 0;
     for (const [id, c] of this.chars) {
       if (!c.root.visible) continue;
@@ -2065,7 +2073,7 @@ class ToyLook implements Look {
       // (the close-up key, CLOSE_LIGHT: from the lens turned `yaw` toward the motivated key's side and `pitch` up, round the head)
       const closeKey = closeOn && id === f.shot.subject ? this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), key.x >= 0 ? 1 : -1) : null;
       const closeKeyV = closeKey ? toView(closeKey) : null;
-      if (DEBUG_CAM && closeKey && closeKeyV) console.warn(`[toy-close] t ${f.t.toFixed(2)} ${id} key world ${closeKey.toArray().map((x) => x.toFixed(2))} view ${closeKeyV.toArray().map((x) => x.toFixed(2))} cam ${cam.position.toArray().map((x) => x.toFixed(2))} head ${c.headWorld().toArray().map((x) => x.toFixed(2))}`);
+      if (DEBUG_CAM && closeKey && closeKeyV) console.warn(`[toy-close] t ${f.t.toFixed(2)} ${id} key world ${closeKey.toArray().map((x) => x.toFixed(2))} view ${closeKeyV.toArray().map((x) => x.toFixed(2))} cam ${cam.position.toArray().map((x) => x.toFixed(2))} head ${c.headWorld().toArray().map((x) => x.toFixed(2))} bulb x ${key.x.toFixed(3)}`);
       const catch1 = (closeKeyV ?? key).clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
       // the screens on the skin: near-white cyan (never saturated blue: skin keeps its hue at night)
       // (June sits at the laptop: in the dark it lights her face fully; under the lamp it is a trace, like Felix's)
