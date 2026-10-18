@@ -122,22 +122,54 @@ const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { le
 /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
 const LAG = { head: 0.08, body: 0, arms: 0.11 };
 /**
- * SIT_SETTLE: the torso settles back after a sit (`lean` rad at its deepest, on SETTLE's spring) from `early` s before
- * its end, where it's all but done to the eye; STAND_ANTIC: it leans back `lean` (rad) over the `lead` s before a stand-up and
+ * SIT_SETTLE: the torso settles back after a sit (`lean` rad at its deepest, on SETTLE's spring) from the seat's contact
+ * (SIT_PATH.down[1] of the sit); STAND_ANTIC: it leans back `lean` (rad) over the `lead` s before a stand-up and
  * `after` s into it, the head `pitch` (rad) down with it
  */
-const SIT_SETTLE = { lean: 0.08, early: 0.25 };
+const SIT_SETTLE = { lean: 0.08 };
 /**
- * SIT_PATH: the sit on its own clock (lin, 0 standing .. 1 seated): the hips go back over `back` of it, and down a
- * `pre` share over `pre0` (the knees giving) and the rest over `down`; the torso leans in by `lean` (rad) at its most,
- * from `leanIn` and out over `leanOut`; as the seat takes the weight the hips squash `squash` m (at S 1.45). One hand
- * (SIT_HAND) reaches for the table's edge over `reach` of the arms' clock, takes the weight there through `hold`, and
- * slides to its rest over the rest; the other goes to its rest from `trail`. (Before: minJerk on the Blocking's already
- * eased progress put the whole drop in three frames, 01's June at 38.1 s, and both arms went straight out onto the table
- * together before their rest, 38.2-38.5)
+ * SIT_PATH: the sit on its own clock (lin, 0 standing .. 1 seated, SIT s). Sitting down: the knees give first (`give` of
+ * the drop over `give0`) as the torso pitches forward `lean` rad over `leanIn` (the head over the knees), the hips go back
+ * over `back` and down over `down` on an arc, slowing into the seat (`slow`: the share of the drop's curve that's eased
+ * out only, so the last frames before contact are the slowest), the seat's contact at down[1] squashing the hips `squash` m
+ * (at S 1.45) for about `squashT` s; the torso rises out of the lean over `leanOut` into the rest's slump. The weight goes
+ * onto the trailing (chair) side first: the hips `shift` m that way and tilted `tilt` rad, over `shiftIn`, gone by `shiftOut`. Standing up runs the same clock backwards, the hips'
+ * way up eased at both ends (no contact). (Before: the knees bent, the torso pitched 23 deg and the hands moved in 2-3
+ * frames at 12 fps and the hips landed with no speed, so it read as a drop in two frames: 01's June at 37.95-38.12 s)
  */
-const SIT_PATH = { back: [0, 0.7] as const, pre: 0.3, pre0: [0.05, 0.4] as const, down: [0.3, 0.92] as const, lean: 0.42, leanIn: [0, 0.35] as const, leanOut: [0.5, 1] as const, squash: 0.008 };
-const SIT_HAND = { reach: [0, 0.5] as const, hold: [0.5, 0.78] as const, trail: 0.25, inside: 0.05, up: 0.022, after: 1.2 };
+const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as const, down: [0.2, 0.66] as const, slow: 0.5, lean: 0.55, leanIn: [0, 0.32] as const, leanOut: [0.58, 1] as const, squash: 0.012, squashT: 0.05, shift: 0.025, tilt: 0.07, shiftIn: [0, 0.18] as const, shiftOut: [0.3, 0.66] as const };
+/**
+ * SIT_HAND, sitting down: the `lead` hand (the one whose rest is on the table) reaches for the table's edge over `reach`
+ * of the sit (wrist `up` m over the top, `inside` it from the edge; turned flat over `flat` of the reach and lifted `lift` m
+ * at its middle), plants palm down there through `hold` (the wrist broken
+ * back by the forearm's slope, the shoulder rising `shrug` under the load over `load`), and lets go on to its rest over
+ * `away`; the other (`trail`) reaches back to the seat beside the hip (`seat`: `out` hip widths out, `back` m behind the hip
+ * point, `up` m over the seat) over `trail`, and goes on to its rest over `trailAway`. Standing up, the lead hand pushes off
+ * the edge the old way: reach and hold as shares of the arms' clock (`upReach`, `upHold`), the other from `upTrail`.
+ * `after`: the rest read for the lead hand, this long past the sit's end (once per sit: read at t + after, it flipped as
+ * the rest schedule changed during the sit, both arms 17 cm inside a frame, 01's June at 37.97 s)
+ */
+const SIT_HAND = {
+  reach: [0, 0.22] as const, hold: [0.22, 0.48] as const, away: [0.48, 1] as const, load: [0.18, 0.42] as const, shrug: 0.9,
+  trail: [0.1, 0.56] as const, trailAway: [0.6, 1] as const, seat: { out: 2.7, back: 0.02, up: 0.07 },
+  upReach: [0, 0.5] as const, upHold: [0.5, 0.78] as const, upTrail: 0.25,
+  inside: 0.03, up: 0.03, after: 0.3, flat: 0.5, lift: 0.04,
+};
+/**
+ * SIT_GLANCE: sitting down, the eyes go down to the seat beside the hip on the trailing hand's side `lead` s before the
+ * sit starts, the head following, for `hold` s (the sit's own; kept over a partner's line: physical need beats the
+ * eye-line); the place looked at is `side` m out from the seat's hip point, `fwd` ahead of it, `up` over the seat
+ */
+const SIT_GLANCE = { lead: 0.12, hold: 0.42, side: 0.3, fwd: 0.18, up: 0.02 };
+/**
+ * SIT_THIGH: while the chair is still out (the sit's end until the scoot in, the scoot out before a stand), a rest hand
+ * the table is out of reach for rests on the top of the thigh instead (`fwd` thigh lengths ahead of the hip, `out` hip
+ * widths out, `up` the pelvis heights up), palm down, and goes to the table as the chair comes in (with the chair out the
+ * table's rests were 10-15 cm past the hand's reach, and both forearms hovered in the air: 01's June at 38.3-38.8 s). A
+ * rest is a table one by its height; it goes between the two as the chair's out share runs over `on` (by how far the rest
+ * hung out in front of the top instead, the hand flew to the table in 0.1 s as the chair came in)
+ */
+const SIT_THIGH = { fwd: 0.72, out: 1.0, up: 1.08, on: [0.2, 0.85] as const, fingers: { curl: [0.25, 0.38, 0.52], tip: 0.45, spread: 0.07, thumb: 0.2, thumbCurl: 0.25 } as FingerPose };
 const STAND_ANTIC = { lean: 0.09, pitch: 0.06, lead: 0.17, after: 0.1 };
 /** the sit's own clock (0 standing .. 1 seated) from the Blocking's eased posture progress */
 function sitLin(st: { posture: string; postureU: number }) {
@@ -146,8 +178,15 @@ function sitLin(st: { posture: string; postureU: number }) {
 /** the sit's pose blend, its hips' way back and down, and the torso's lean in (SIT_PATH), each 0..1 on the sit's clock */
 const sitMixU = (lin: number) => ss(0, 1, lin);
 const sitBackU = (lin: number) => ss(SIT_PATH.back[0], SIT_PATH.back[1], lin);
-const sitDownU = (lin: number) => SIT_PATH.pre * ss(SIT_PATH.pre0[0], SIT_PATH.pre0[1], lin) + (1 - SIT_PATH.pre) * ss(SIT_PATH.down[0], SIT_PATH.down[1], lin);
+/** (sitting: eased out only for `slow` of it, slowing into the seat; standing up: eased at both ends) */
+const sitDownU = (lin: number, sitting = true) => {
+  const x = clamp((lin - SIT_PATH.down[0]) / (SIT_PATH.down[1] - SIT_PATH.down[0]), 0, 1);
+  const main = sitting ? (1 - SIT_PATH.slow) * x * x * (3 - 2 * x) + SIT_PATH.slow * (1 - (1 - x) ** 3) : x * x * (3 - 2 * x);
+  return SIT_PATH.give * ss(SIT_PATH.give0[0], SIT_PATH.give0[1], lin) + (1 - SIT_PATH.give) * main;
+};
 const sitDip = (lin: number) => ss(SIT_PATH.leanIn[0], SIT_PATH.leanIn[1], lin) * (1 - ss(SIT_PATH.leanOut[0], SIT_PATH.leanOut[1], lin));
+/** the seat's contact squash (0..1..0): up to 1 `squashT` s after contact, gone in about four times that */
+const squashBump = (y: number) => (y <= 0 ? 0 : (y / SIT_PATH.squashT) * Math.exp(1 - y / SIT_PATH.squashT));
 /** SETTLE's spring after a move that ends at rest: 0 at 0 with no speed, back past 0 (to -1 at most) and settling (the damped step's ring less its critically damped part, normalised) */
 const settleBump = (() => {
   const w = 2 * Math.PI * SETTLE.freq, z = SETTLE.zeta, wd = w * Math.sqrt(1 - z * z), sg = z * w;
@@ -1876,8 +1915,15 @@ export class Performer {
       body = mixPose(stand, seated, u);
       {
         const d = seated.pelvis.clone().sub(stand.pelvis);
-        const kb = sitBackU(linS), kd = sitDownU(linS);
+        const kb = sitBackU(linS), kd = sitDownU(linS, st.posture === 'sit');
         body.pelvis.copy(stand.pelvis).add(V(d.x * kb, d.y * kd, d.z * kb));
+        // (sitting: the weight onto the chair side first, the hips over that foot and tilted: SIT_PATH.shift)
+        if (st.posture === 'sit' && linS < SIT_PATH.shiftOut[1]) {
+          const k = ss(SIT_PATH.shiftIn[0], SIT_PATH.shiftIn[1], linS) * (1 - ss(SIT_PATH.shiftOut[0], SIT_PATH.shiftOut[1], linS));
+          const sg = this.sitTrailSign(plan, st, body.yaw, t);
+          body.pelvis.addScaledVector(leftOf(body.yaw), sg * SIT_PATH.shift * (c.S / 1.45) * k);
+          body.roll = (body.roll ?? 0) + sg * SIT_PATH.tilt * k;
+        }
       }
       // the feet step (never slide) between the standing spot and under the table: early in the sit, while the
       // hips are still high (planted, the knees would rise into the table), and first thing when standing up
@@ -1899,14 +1945,15 @@ export class Performer {
       // (SIT_SETTLE: the torso settles back after a sit, on SETTLE's spring; STAND_ANTIC: it leans back before a stand-up)
       {
         const spans = this.postures.get(plan.id) ?? [];
-        const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 - SIT_SETTLE.early <= t);
+        // (from the seat's contact, SIT_PATH.down[1] of the sit)
+        const contactOf = (x: { t1: number }) => x.t1 - SIT * (1 - SIT_PATH.down[1]);
+        const sat = [...spans].reverse().find((x) => x.posture === 'sit' && contactOf(x) <= t);
         const next = spans.find((x) => x.posture === 'stand' && x.t0 > t - STAND_ANTIC.after);
         let add = 0;
-        // (from where the sit is all but done to the eye, `early` s before its eased progress reaches 1)
         if (sat) {
-          add += SIT_SETTLE.lean * settleBump(t - (sat.t1 - SIT_SETTLE.early));
-          // (the hips squash a little as the seat takes the weight, and come back: SIT_PATH.squash)
-          body.pelvis.y += SIT_PATH.squash * (c.S / 1.45) * settleBump(t - (sat.t1 - SIT_SETTLE.early));
+          add += SIT_SETTLE.lean * settleBump(t - contactOf(sat));
+          // (the hips squash as the seat takes the weight, and come back: SIT_PATH.squash)
+          body.pelvis.y -= SIT_PATH.squash * (c.S / 1.45) * squashBump(t - contactOf(sat));
         }
         if (next && t > next.t0 - STAND_ANTIC.lead) {
           const k = (t - (next.t0 - STAND_ANTIC.lead)) / (STAND_ANTIC.lead + STAND_ANTIC.after);
@@ -1934,14 +1981,18 @@ export class Performer {
       if (u < 0.999 || bArms < 1) {
         // (to the rest each hand will take, as the body is now: not both onto the table first, SIT_HAND)
         const rb: BodyPose = { ...body, spine: { ...body.spine }, arms: { L: { ...body.arms.L, wrist: body.arms.L.wrist.clone() }, R: { ...body.arms.R, wrist: body.arms.R.wrist.clone() } } };
-        this.restPose(plan, rb, t, seatO);
+        this.restPose(plan, rb, t, seatO, o / CHAIR_OUT);
         this.headAdd.delete(rb);
         // (the hand that leads, by the rest it goes to, read once for the sit: by the two rests' heights frame by frame it
-        // flipped as the body went down, both arms 25 cm inside a frame, 01's June at 38.17)
-        const vEnd = this.restVariantAt(plan, t + SIT_HAND.after).cur;
+        // flipped as the body went down, both arms 25 cm inside a frame, 01's June at 38.17; sitting, the rest just after
+        // the sit's end, standing up the one at its start)
+        const span = (this.postures.get(plan.id) ?? []).find((x) => x.posture === st.posture && x.t0 <= t + 0.03 && t <= x.t1 + 1e-6);
+        const sitting = st.posture === 'sit';
+        const vEnd = this.restVariantAt(plan, span ? (sitting ? span.t1 + SIT_HAND.after : span.t0) : t).cur;
         const nearS: 'L' | 'R' = leftOf(body.yaw).z < 0 ? 'R' : 'L';
         const lead: 'L' | 'R' = vEnd === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
-        body.arms = this.sitArms(c, armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u)), rb.arms, bArms, body, lead);
+        const hang = armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u));
+        body.arms = sitting ? this.sitDownArms(c, hang, rb.arms, lin, body, lead, seatO) : this.sitArms(c, hang, rb.arms, bArms, body, lead);
         // (and within the arm's reach of the rig's own shoulder, softly: the table's spot was past it as the body went down
         // and back, and the straightened arm's elbow swung about)
         // (drawn within the arm's reach below, SIT_REACH, with the rest poses)
@@ -1958,10 +2009,10 @@ export class Performer {
         reachIn(c, { ...body, arms }, body.spine?.lean ?? 0, ss(0, 0.3, bArms));
         return arms;
       };
-      if (restK >= 1) this.restPose(plan, body, t, seatO);
+      if (restK >= 1) this.restPose(plan, body, t, seatO, o / CHAIR_OUT);
       else if (restK > 0) {
         const rest: BodyPose = { ...body, spine: { ...body.spine } };
-        this.restPose(plan, rest, t, seatO);
+        this.restPose(plan, rest, t, seatO, o / CHAIR_OUT);
         body.arms = lapMix(c, sitArmsIn(), rest.arms, restK);
         const l0 = body.spine?.lean ?? 0;
         body.spine = { ...body.spine, lean: l0 + ((rest.spine?.lean ?? 0) - l0) * restK };
@@ -2515,7 +2566,7 @@ export class Performer {
   }
 
   /** blend the scheduled rest variants into a settled seated body */
-  private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }) {
+  private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }, out = 0) {
     let { cur, prev, u } = this.restVariantAt(plan, t);
     // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
     if (this.heldHands(plan, t).size > 0) {
@@ -2540,6 +2591,15 @@ export class Performer {
       return v === 'chin' && talk > 0 ? mixA(x, T0, talk) : x;
     };
     const R = mixA(end(prev), end(cur), u);
+    // (SIT_THIGH: with the chair out, a table rest out of reach rests on the thigh, and goes to the table as the chair comes in)
+    if (out > 0) {
+      const thigh = this.thighRest(plan.c, body);
+      for (const sd of ['L', 'R'] as const) {
+        const w = R.arms[sd].wrist;
+        const k = ss(TABLE.top - 0.05, TABLE.top - 0.01, w.y) * ss(SIT_THIGH.on[0], SIT_THIGH.on[1], out);
+        if (k > 0) R.arms[sd] = lapMix(plan.c, { L: R.arms[sd], R: R.arms[sd] }, { L: thigh[sd], R: thigh[sd] }, k).L;
+      }
+    }
     body.arms = R.arms;
     body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + R.lean };
     this.headAdd.set(body, R.head);
@@ -2591,13 +2651,95 @@ export class Performer {
       edge.addScaledVector(fw, 0.01);
     }
     const E: ArmPose = { wrist: edge, hand: frameZY(fw.clone().addScaledVector(lft, (lead === 'L' ? -1 : 1) * 0.2).setY(-0.05), UP.clone()), fingers: TABLE_FINGERS, pole: T[lead].pole, shrug: 0 };
-    const bR = ss(SIT_HAND.reach[0], SIT_HAND.reach[1], b);
+    const bR = ss(SIT_HAND.upReach[0], SIT_HAND.upReach[1], b);
     const toEdge = m(H[lead], E, bR);
-    const onward = m(E, T[lead], ss(SIT_HAND.hold[1], 1, b));
+    const onward = m(E, T[lead], ss(SIT_HAND.upHold[1], 1, b));
     const out = { L: H.L, R: H.R } as { L: ArmPose; R: ArmPose };
-    out[lead] = b < SIT_HAND.hold[1] ? toEdge : { ...onward, wrist: E.wrist.clone().lerp(T[lead].wrist, minJerk(ss(SIT_HAND.hold[1], 1, b))) };
-    out[trail] = m(H[trail], T[trail], clamp((b - SIT_HAND.trail) / (1 - SIT_HAND.trail), 0, 1));
+    out[lead] = b < SIT_HAND.upHold[1] ? toEdge : { ...onward, wrist: E.wrist.clone().lerp(T[lead].wrist, minJerk(ss(SIT_HAND.upHold[1], 1, b))) };
+    out[trail] = m(H[trail], T[trail], clamp((b - SIT_HAND.upTrail) / (1 - SIT_HAND.upTrail), 0, 1));
     return out;
+  }
+
+  /**
+   * sitting down (SIT_HAND), on the sit's own clock `lin`: the `lead` hand from hanging (H) onto the table's edge, planted
+   * there palm down taking the weight (the shoulder rising), then on to its rest (T); the other back to the seat beside the
+   * hip as the body goes down, then on to its rest
+   */
+  private sitDownArms(c: ToyCharacter, H: { L: ArmPose; R: ArmPose }, T: { L: ArmPose; R: ArmPose }, lin: number, body: BodyPose, lead: 'L' | 'R', seat: { yaw: number; hip: [number, number, number] }): { L: ArmPose; R: ArmPose } {
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const trail: 'L' | 'R' = lead === 'L' ? 'R' : 'L';
+    const S1 = c.S / 1.45;
+    const sg = (sd: 'L' | 'R') => (sd === 'L' ? 1 : -1);
+    const m = (h: ArmPose, t: ArmPose, bb: number, arc = true): ArmPose => {
+      const kq = ss(0.15, 0.8, bb);
+      return {
+        wrist: arc ? lapLerp(c, h.wrist, t.wrist, minJerk(bb)) : h.wrist.clone().lerp(t.wrist, minJerk(bb)),
+        hand: h.hand.clone().slerp(t.hand, kq),
+        pole: (h.pole ?? V(0, -1, 0)).clone().lerp(t.pole ?? V(0, -1, 0), bb),
+        fingers: mixFingers(h.fingers ?? HANDS.relaxed, t.fingers ?? HANDS.relaxed, kq),
+        shrug: (h.shrug ?? 0) * (1 - bb) + (t.shrug ?? 0) * bb,
+      };
+    };
+    // the table's edge in front of the lead shoulder, `inside` it along the facing (the body goes back along the facing, so
+    // the spot stays put while it's planted; solved, not stepped, so it doesn't creep in steps)
+    const shNow = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg(lead));
+    const [x0, z0, x1, z1] = TABLE.rect;
+    const inn = SIT_HAND.inside;
+    const enter = (p: number, d: number, lo: number, hi: number) => (Math.abs(d) < 1e-6 ? (p >= lo && p <= hi ? -Infinity : Infinity) : d > 0 ? (lo - p) / d : (hi - p) / d);
+    const sIn = Math.max(0, enter(shNow.x, fw.x, x0 + inn, x1 - inn), enter(shNow.z, fw.z, z0 + inn, z1 - inn));
+    const edge = shNow.clone().addScaledVector(fw, Number.isFinite(sIn) ? sIn : 0).setY(TABLE.top + SIT_HAND.up * S1);
+    const load = SIT_HAND.shrug * ss(SIT_HAND.load[0], SIT_HAND.load[1], lin) * (1 - ss(SIT_HAND.hold[1], SIT_HAND.away[0] + 0.15, lin));
+    const E: ArmPose = { wrist: edge, hand: frameZY(fw.clone().addScaledVector(lft, -sg(lead) * 0.25).setY(-0.04), UP.clone().addScaledVector(fw, -0.05)), fingers: TABLE_FINGERS, pole: lft.clone().multiplyScalar(sg(lead) * 0.6).add(V(0, -1, 0)), shrug: load };
+    const out = { L: H.L, R: H.R } as { L: ArmPose; R: ArmPose };
+    // (each move eased once, by m: through ss as well, the lead hand left the table at 2 m/s)
+    const lw = (w: readonly [number, number]) => clamp((lin - w[0]) / (w[1] - w[0]), 0, 1);
+    if (lin < SIT_HAND.away[0]) {
+      // (the reach: the hand turned flat early and lifted over the edge on the way, so the hanging fingers never meet the
+      // top's edge: they did, and the table's push stepped the wrist 2.4 cm in 10 ms, 01's June at 37.81 s)
+      const b = lw(SIT_HAND.reach);
+      out[lead] = m(H[lead], E, b, false);
+      out[lead].hand = H[lead].hand.clone().slerp(E.hand, ss(0, SIT_HAND.flat, b));
+      out[lead].wrist.addScaledVector(UP, SIT_HAND.lift * S1 * Math.sin(Math.PI * b));
+    } else out[lead] = m(E, T[lead], lw(SIT_HAND.away));
+    if (lin < SIT_HAND.away[0]) out[lead].shrug = load;
+    // the trailing hand to the seat beside the hip (the seat as it is now: the chair slid out)
+    const sfw = fwdOf(seat.yaw), slf = leftOf(seat.yaw);
+    const P = SIT_HAND.seat;
+    const seatPt = V(seat.hip[0], seat.hip[1] + P.up * S1, seat.hip[2]).addScaledVector(slf, sg(trail) * c.dims.hipX * P.out).addScaledVector(sfw, -P.back * S1);
+    const Sx: ArmPose = { wrist: seatPt, hand: frameZY(sfw.clone().addScaledVector(slf, sg(trail) * 0.2).setY(-0.6), sfw.clone().multiplyScalar(-0.3).add(UP)), fingers: HANDS.relaxed, pole: slf.clone().multiplyScalar(sg(trail)).add(V(0, -0.4, 0)).addScaledVector(sfw, -0.5), shrug: 0 };
+    if (lin < SIT_HAND.trailAway[0]) out[trail] = m(H[trail], Sx, lw(SIT_HAND.trail), false);
+    else out[trail] = m(Sx, T[trail], lw(SIT_HAND.trailAway));
+    return out;
+  }
+
+  /** the sit's trailing (chair-side) hand as a side sign (L +1, R −1): the one not going to the table (SIT_HAND) */
+  private sitTrailSign(plan: ActorPlan, st: ActorState, yaw: number, t: number) {
+    const span = (this.postures.get(plan.id) ?? []).find((x) => x.posture === st.posture && x.t0 <= t + 0.03 && t <= x.t1 + 1e-6);
+    const v = this.restVariantAt(plan, span ? span.t1 + SIT_HAND.after : t).cur;
+    const nearS: 'L' | 'R' = leftOf(yaw).z < 0 ? 'R' : 'L';
+    const lead: 'L' | 'R' = v === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
+    return lead === 'L' ? -1 : 1;
+  }
+
+  /** SIT_THIGH: each hand resting on the top of its thigh, palm down (seated, the chair still out) */
+  private thighRest(c: ToyCharacter, body: BodyPose): { L: ArmPose; R: ArmPose } {
+    const D = c.dims;
+    const fw = fwdOf(body.yaw);
+    const lft = leftOf(body.yaw);
+    const mk = (sd: 'L' | 'R'): ArmPose => {
+      const g = sd === 'L' ? 1 : -1;
+      return {
+        wrist: body.pelvis.clone().addScaledVector(fw, D.thigh * SIT_THIGH.fwd).addScaledVector(lft, g * D.hipX * SIT_THIGH.out).addScaledVector(UP, D.pelvisY * SIT_THIGH.up),
+        // (turned in across the thigh and drooping over it, the wrist broken, the fingers curled unevenly: never the lap
+        // rest's shape beside it)
+        hand: frameZY(fw.clone().multiplyScalar(0.55).addScaledVector(lft, -g * 0.7).setY(-0.45), UP.clone().addScaledVector(fw, -0.2)),
+        fingers: SIT_THIGH.fingers,
+        pole: lft.clone().multiplyScalar(g).add(V(0, -0.8, 0)),
+        shrug: 0,
+      };
+    };
+    return { L: mk('L'), R: mk('R') };
   }
 
   private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
@@ -4242,6 +4384,14 @@ export class Performer {
       const S = SEATS[name.slice(6) as 'chair-june'];
       return S ? V(S.hip[0], S.hip[1] + 0.05, S.hip[2]) : null;
     }
+    if (name.startsWith('@sitdown:')) {
+      // (SIT_GLANCE: beside the seat as it's slid out, on the trailing hand's side)
+      const [, mk, sd] = name.split(':');
+      const S = SEATS[mk as 'chair-june'];
+      if (!S) return null;
+      const sfw = fwdOf(S.yaw);
+      return V(S.hip[0], S.hip[1] + SIT_GLANCE.up, S.hip[2]).addScaledVector(sfw, SIT_GLANCE.fwd - CHAIR_OUT).addScaledVector(leftOf(S.yaw), (sd === 'L' ? 1 : -1) * SIT_GLANCE.side);
+    }
     if (name.startsWith('@put:')) {
       const [, prop, te] = name.split(':');
       const anyPlan = this.plans.values().next().value as ActorPlan | undefined;
@@ -4376,6 +4526,19 @@ export class Performer {
       if (isSeat(w.to)) all.push({ a: w.t1 - GLANCE.chair.lead, b: w.t1 - GLANCE.chair.lead + GLANCE.chair.dur, name: `@seat:${w.to}`, walk: i, seat: true });
       all.push({ a: w.t0 - GLANCE.walk.lead, b: w.t0 + GLANCE.walk.hold, name: `@go:${w.to}`, walk: i, seat: false });
     });
+    // (SIT_GLANCE: sitting down, at the seat beside the hip on the trailing hand's side, kept over a line)
+    const sits: { a: number; b: number; name: string; walk: number; seat: boolean }[] = [];
+    for (const sp of this.postures.get(plan.id) ?? []) {
+      if (sp.posture !== 'sit' || !Number.isFinite(sp.t1) || sp.t1 - SIT < 0.05) continue;
+      const st = this.scene.blocking.at(sp.t1).actors[plan.id];
+      if (!st || !isSeat(st.to)) continue;
+      // (the trailing hand: the one not going to the table, as the sit reads it)
+      const v = this.restVariantAt(plan, sp.t1 + SIT_HAND.after).cur;
+      const nearS: 'L' | 'R' = leftOf(SEATS[st.to as 'chair-june'].yaw).z < 0 ? 'R' : 'L';
+      const lead: 'L' | 'R' = v === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
+      const t0 = sp.t1 - SIT;
+      sits.push({ a: t0 - SIT_GLANCE.lead, b: t0 + SIT_GLANCE.hold, name: `@sitdown:${st.to}:${lead === 'L' ? 'R' : 'L'}`, walk: -2, seat: false });
+    }
     // (none started on their own line, or within GLANCE.line of one they're listening to)
     const lines = this.scene.timing.lines;
     const onLine = (t: number) => lines.some((l) => (l.speaker === plan.id ? t >= l.t0 && t <= l.t1 : t >= l.t0 - GLANCE.line && t <= l.t1 + GLANCE.line));
@@ -4384,7 +4547,7 @@ export class Performer {
       const sh = this.scene.director.shot((g.a + g.b) / 2);
       return (sh.kind === 'single' || sh.kind === 'close') && sh.subject === plan.id;
     };
-    const kept = all.filter((g) => !onLine(Math.max(0, g.a))).map((g) => ({ ...g, subj: own(g) }));
+    const kept = [...all.filter((g) => !onLine(Math.max(0, g.a))), ...sits].map((g) => ({ ...g, subj: own(g) }));
     // (one a walk in their own close: the one nearer its start)
     out = kept.filter((g) => !(g.seat && g.subj && kept.some((h) => h !== g && h.walk === g.walk && !h.seat)));
     this.glanceLists.set(plan.id, out);
@@ -4810,7 +4973,7 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const o = chairOffsetAt(scene, st.to, t);
   const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g));
   const dip = sitDip(linS);
-  const kb = sitBackU(linS), kd = sitDownU(linS);
+  const kb = sitBackU(linS), kd = sitDownU(linS, st.posture === 'sit');
   const dS = seated.clone().sub(stand);
   return stand.clone().add(V(dS.x * kb, dS.y * kd, dS.z * kb)).addScaledVector(fw, (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * dip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * dip);
 }
