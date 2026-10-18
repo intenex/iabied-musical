@@ -6,28 +6,49 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 2, 2026-10-18 from 17:15 UTC)
+## RESUME HERE (run 2 wrapped, 2026-10-18 22:30 UTC; for a session on another machine)
 
-**State (19:25 UTC, run 2's first window wrapped):** pushed this run: the r8 cuffs (d088b69f), the 14 bustle (9898375e), the hand shape (6a130761), the bun's squash and tip (2bbe4af3), the hand's heel seam (43454ac0) and a flat palm (efc26d06). Nothing is in flight, and no patches are parked. My worktrees are clean. Next jobs, in order:
-0. **The palm (main, 19:00 UTC, on 6a130761's lab palm view; it shows in every 'offer' and 'you'). (b), the thumb's root, is the one left:**
-   - (a) **The palm: fixed** (efc26d06). It's nearly flat with soft pads now: `HAND_SHAPE.hollow` 0 (no hollow carved), and `PALM_PADS` sets the heel pad and the knuckle pad lower and shallower, with a fill under the palm's middle to just below them. Lab palm view before|after: `<M>/pixar-body/r9/palm_ab2.png`. Contact QA unchanged (it uses the capsules, not the mesh); the glass and the mug look the same.
-   - (b) **The thumb grows out of the middle of the palm.** Its root should sit at the palm's side near the wrist, with the thumb mound bulging there and the thumb leaving the edge at about 45°. `THUMB.root` [0.0122, -0.0048, 0.0078] is 7 mm in from the heel's edge and under the palm, and the metacarpal cone (r 0.0086, blended over `kThumb`) lies across the palm face.
-     - Moving the root moves every thumb grip. The wraps re-solve; the pinch's `GRIPS.pinch` offsets don't.
-     - So run the contact QA (`kq.sh` on 01/14/16 against HEAD) and look at the 01 letter pinch (28.4) and the glass (93.27).
-   - (c) **The heel seam: fixed** (43454ac0). A sphere at the wrist pivot sat on top of the heel cone's own start ball: the same surface from two fields, so a ragged seam showed where they traded places. The sphere is gone and the shape is identical.
-1. **Hands, still (row 6):** the shape is in (below). Left:
-   - Felix's open hand over the table at 16 24.0 is still fanned evenly with like curls. That's perform.ts `TABLE_FINGERS` (acting's: no cascade, no fan), so I sent acting a cascaded, fanned version to try.
-   - The palm-side thumb is still thick at the root (the thenar, `THUMB.r[0]`).
-   - Look again in the next pack.
-2. **Overlap, still (row 7):** the knot squash is in (below). Left:
-   - the overshirt hem swing (`CLOTH.felix`: his open fronts and hem as panels, `clothWeights` on 'outer' and 'top' together);
-   - Felix's quiff in the next pack;
-   - a check that the bun reads in the shipped cameras. 19's laugh close crops the bun at the top of the frame; my strips use a free side camera.
-3. **14 June's hands through her cardigan, new since 747b476a:** 16.30 R 7.2 cm land, 9.80 L 6.8 port, 13.40 L 6.0 both, 24.00 L 2.5 land. They're NOT the drape: the same 5 items appear with DRAPE as committed, starting 3 cm further back, and off (k 0). They're arm paths, sent to acting and keeper (likely 622687c2, the kettle turn). If acting can't move the hands, the fallback on my side is a slimmer cardigan hip at |x| ~0.13 (the leg cones in `outerPiece` june: `addLeg(..., d.thighR + 0.03, ...)`).
-4. Skin-through still open (older):
-   - 01 95.9-96.3: June's right hand into her own cardigan front as it drops to her lap (it's in the baseline; probably acting's path).
-   - 14 13.4: her left hand grazes the cardigan's hip on the walk's swing.
-   - From keeper: Felix's tee through his overshirt (0.3-0.8 cm seated), 19 18.9 June's top through her cardigan (port), and 14 11.2-12.4 Felix's arm through his overshirt (port). Recheck these after d088b69f, which cut the cuff dome.
+**State:** nothing in flight, no patches parked, nothing running. HEAD has everything. My scratch worktrees (`<M>/pixar-body/wt` on :5207, `wtbase` on :5208) hold no work; a new machine makes its own (`git worktree add --detach <dir> origin/main`, link node_modules, `./node_modules/.bin/vite --port <p> --strictPort --host 127.0.0.1`). Critic r9 (on a3d9f7ad, `critic-r9.md`) scored overlap 2, hands 3, body 2.
+
+**This window (run 2, second window, 20:35-22:30 UTC):**
+- **3f25bac0, the thumb grows from the palm's side** (row 6; main's palm view at 6a130761: "the thumb grows out of the middle of the palm").
+  - `hands.ts` `THUMB.root` [0.0122, -0.0048, 0.0078] → [0.016, -0.004, 0.0075], at the palm's thumb-side edge near the wrist. `dir` → [0.52, -0.46, 0.72] (~36° out from the fingers). The root radius is 0.0098 → 0.0088 (× FINGER_SLIM), so the wrist doesn't lump.
+  - `THUMB_OPP.rest` 0.25: every pose's `thumb` is counted from it, so each preset's thumb tip lands within 1-2 mm of where it was (acting's TABLE/SIT_THIGH/LISTEN_CURL/BOX too; the counts in gestures.ts move 5 mm). `HANDS.wrap` re-tuned (thumb 0.55, thumbCurl 0.8).
+  - Probes (scratch, ~40 lines each, easy to rewrite): pose every preset with `poseHand` + `handCapsules`, print the thumb tip and its deepest overlap into a finger, old against new.
+  - Lab before|after: `<M>/pixar-body/w7/sheet3_ab_{0,1,2}.png` (backs, palms, thumb side), `rest_ab.png`.
+  - QA: contact kinds 01/14/12 unchanged; 16 clean; 19 two hand-rub self items at the 1.0 cm line (24.12, 56.12, June's hand over hand, the class of the base's 50.63).
+  - **It also brought a skin-through: 01 96.10-96.30, June's right hand 5.4 cm (patch) into her cardigan front as it drops to her lap.** Bisected: clean at f02ce257, there at 62ee14ee and at a05bf3f3; only 3f25bac0 touches the hands between them. A smaller mound (root x 0.0148, r0 0.0078) still gives 5.2 cm at 96.20, so it's the posed hand, not the mound's size. Job 1 below.
+- **10c30c7c, follow-through that reads** (row 7, critic r9: "the bun rigid through the sit, the turn and Felix's lift; no lag or settle anywhere").
+  - The cause: on 01's sit the head drops 30 cm in half a second, so the knot's lag reached 6-14 cm. At gain 1 it sat pinned at `max` (18°) for the whole move, with the loops pinned at theirs (26°), and both flipped side to side at the stops. A constant tilt reads as the sculpt.
+  - `follow.ts` LOCKS now:
+    - knot: hz 2.4, zeta 0.42, gain 0.4, max 0.45, squash 1.0, squashMax 0.16 (it goes 1° → 23° on the drop → 15° overshoot → 3°);
+    - loops: zeta 0.36, gain 0.45, max 0.6 (up to 34°);
+    - quiff: hz 2.4, zeta 0.36, gain 1.3, max 0.42 (12° → ~20° on 01's 94.1 lift).
+  - CLOTH panels: zeta 0.36, gain 0.8, max 0.24. At gain 1.2 / max 0.35 the front swung into June's lap hand.
+  - QA skin/cloth: 01, 16 and 19 the same as HEAD, 14 one fewer.
+  - Strips, follow on over off: `<M>/pixar-body/w7/sitB/half{0,1}.png` (01 sit, the pack's camera), `liftB/both_s.png` (01 94.0-94.6). Visible at full size; **still subtle in the pack's 480 px tiles.**
+
+**Next jobs, in order:**
+1. **01 96.10 skin-through** (from 3f25bac0, above). Render 01 at 96.0-96.3 with a free camera on June's right hand (QA point ~ her right hip at the table's corner), with and without the thumb change: put `THUMB.root`/`dir`/`r[0]` back to the old values in a worktree and leave `THUMB_OPP.rest` at 0.
+   - If it's the thumb swinging under the palm as the lap hand turns: give the lap hand (perform.ts `REST_POSE.lapWrist` / `HANDS.relaxed` on the lap) a lower `thumb` (acting's, so send the value),
+   - or move the hand's lap target 1-2 cm off the cardigan (acting).
+   - QA: `--video book-01 --kinds skin-through,cloth-through --crops 2`, ~5 min.
+2. **Overlap that reads at the pack's scale (row 7, critic r9's 2).** Amplitude alone won't do it: the bun is small in a wide shot, and the cardigan and overshirt panels hang from the HIPS, which barely move when a seated character lifts or drops the chest.
+   - Drive the fronts from the chest. Add the chest's matrix to `FollowSample` (character.ts `followSample`; keeper's look.ts only stores what it returns) and a `driver: 'hips' | 'chest'` on `ClothSpec`. Give `clothWeights` the spine's share for a chest panel, and add `CLOTH.felix` for his open overshirt fronts (pieces `['outer', 'top']`, so the tee moves with it).
+   - Then June's cardigan fronts swing out on the sit's bend (01 37.8-38.2), and Felix's fronts flap on the 94.19 lift.
+   - QA skin/cloth on 01/14/16/19: Felix's tee through his overshirt is the risk.
+   - Look in the pack's own cameras (`tools/gauntlet/moments.txt`: 01-june-sits, 01-june-enters, 01-felix-glass), scaled to 480 px.
+3. **The 14 kettle (critic r9 must-fix 4), with pixar-acting, who owns the pose.** At 0.77-1.35 in the pack's camera (`-0.6,1.5,-0.4,1.25,0.92,-1.7,46`), June's cuff goes into the kettle body and no hand shows on the handle. The carry is `set-props.ts` kettle `gripFrame` (GRIPS.wrap, the bar across the palm) and perform.ts's kettle hold (~line 4499). Not looked at this window.
+   - First render 14 at 0.8, 1.0 and 1.3 in that camera, and with `&toyhide=outer` to see where the hand is.
+   - Then either the hand on top of the handle with the fingers over the bar (acting's pose), or the cuff shorter on that arm.
+4. **Hands (row 6):** "the fingers fan in one plane" (critic r9). Give the presets' fingers different curls per joint (`joints`) and a fan that steps up and down, not only across. Twinned flat palms on the table are acting's TABLE_FINGERS and rests (a05bf3f3 added asymmetric rests).
+5. Older items still open:
+   - 14, June's hands through her cardigan since 747b476a (16.30 R 7.2 cm landscape, 9.80 L 6.8 portrait, 13.40 L 6.0, 24.00 L 2.5). These are arm paths (acting's 622687c2 likely), not the drape. The fallback on my side is a slimmer cardigan hip at |x| ~0.13 (`outerPiece` june, the leg cones `d.thighR + 0.03`). The 14 skin pass at 10c30c7c shows 1 → 0 landscape.
+   - Felix's tee through his overshirt (0.3-0.8 cm seated).
+   - June's top through her cardigan at 19 18.9 (portrait).
+   - "NEXT, in order" and "Open (older)" further down.
+
+## Run 2, first window (17:15-19:25 UTC)
 
 **Run 2 commits:**
 - **d088b69f, the cuffs (critic r8):**
