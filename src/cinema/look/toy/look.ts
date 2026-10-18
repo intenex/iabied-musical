@@ -142,6 +142,11 @@ const SKIN_DAWN = { k: SKIN_DAWN_Q !== null ? Number(SKIN_DAWN_Q) : 1.2 };
  *   25% at the cut to Felix's OTS: critic r9). Near and small with the same solid angle at the head (dist 0.55, w and h
  *   0.25: the same light on the hair, about a quarter of the spill on the room);
  * - has its catchlight on the key's side.
+ * The key's side (and the rim's, opposite) is the lamp's side of the lens averaged over the moments the camera's STEADY
+ * follow averages (the subject's posed eyes on its grid, its Gaussian weights): a head that crosses the lamp's line
+ * mid-shot swings the key across the face over about a third of a second instead of jumping it in a frame (a hard switch on
+ * the side flipped it in 16's sitting close of June between 6.35 and 6.60, the one such flip in 01, 02, 06, 10, 12, 14, 16
+ * and 19); a head that stays on one side of the line, however near, keeps it whole, as before.
  * All of it scales with the lamp's level (set.ts lampNow, eased through a switch, so a close across the switch doesn't pop):
  * the dark kitchen's moonlit closes keep their light. The key gives back what the cut
  * takes, at the face's own lamp level (a face far from the lamp loses little and gets little). Tuned with skinpar.mts on the
@@ -824,6 +829,7 @@ class ToyLook implements Look {
     this.insertC = steady?.['@prop'] ?? null;
     this.steadyHands = steady?.['@handL'] && steady['@handR'] ? { L: steady['@handL'], R: steady['@handR'], w: steady['@pageW']?.x } : null;
     this.steadyFace = steady?.['@eye'] && steady['@crown'] && f.shot.subject && steady[f.shot.subject] ? { eye: steady['@eye'], crown: steady['@crown'], head: steady[f.shot.subject] } : null;
+    this.steadyEyes = steady ? this.eyeSamples : null;
     // (a shot planned from the other side of its line, FG_SIDE: its own wide, the master mirrored across the line)
     const base = plan.base ?? this.chooseWide(f, cams, P, cin.aspect);
     let cam: CamPose;
@@ -1018,6 +1024,9 @@ class ToyLook implements Look {
   /** the subject's steady hands, and eyes, crown and head, while the frame's camera is made (null otherwise) */
   private steadyHands: { L: THREE.Vector3; R: THREE.Vector3; w?: number } | null = null;
   private steadyFace: { eye: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
+  /** the subject's posed eyes over STEADY's window round this frame, with its weights (the close key's side: lightCast) */
+  private steadyEyes: { p: THREE.Vector3; w: number }[] | null = null;
+  private eyeSamples: { p: THREE.Vector3; w: number }[] = [];
   /** the subject's steady head less its posed one, while the shot's camera is made (portraitSingle, the crown) */
   private camShift: THREE.Vector3 | null = null;
   private steadyCache = new Map<string, Map<number, Record<string, THREE.Vector3>>>();
@@ -1041,6 +1050,8 @@ class ToyLook implements Look {
     const i0 = Math.ceil((f.t - w) / STEADY.dt - 1e-6), i1 = Math.floor((f.t + w) / STEADY.dt + 1e-6);
     const sum: Record<string, THREE.Vector3> = {};
     const ws: Record<string, number> = {};
+    const eyes: { p: THREE.Vector3; w: number }[] = [];
+    this.eyeSamples = eyes;
     const sample = (i: number) => {
       const g = Math.max(0, i * STEADY.dt);
       let hs = m!.get(i);
@@ -1072,6 +1083,7 @@ class ToyLook implements Look {
       // weight, where the cut-off Gaussian stepped the camera by ~1% of a head's move as each one crossed, 1-2 px at 1080p
       // twice a frame: seen once a frame took 24 sub-frames, STROBE)
       const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / STEADY.sigma) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
+      if (hs['@eye'] && wt > 0) eyes.push({ p: hs['@eye'], w: wt });
       for (const [id, h] of Object.entries(hs)) {
         (sum[id] ??= V()).addScaledVector(h, wt);
         ws[id] = (ws[id] ?? 0) + wt;
@@ -2006,7 +2018,8 @@ class ToyLook implements Look {
 
   /**
    * the close-up key's direction from a head (world, unit): CLOSE_LIGHT.key. `faceFwd` the face's forward (world), `side`
-   * +1 when the lamp is on the lens's right
+   * +1 when the lamp is on the lens's right, -1 on its left, between them while the head crosses the lamp's line (the key
+   * swings through the lens)
    */
   private closeKeyDir(cam: THREE.Camera, head: THREE.Vector3, faceFwd: THREE.Vector3, side: number) {
     const toCam = cam.position.clone().sub(head).setY(0);
@@ -2023,14 +2036,13 @@ class ToyLook implements Look {
     return h.multiplyScalar(Math.cos(pitch)).addScaledVector(UP_V, Math.sin(pitch)).normalize();
   }
   /** the close-up rim (CLOSE_LIGHT.rim): a soft panel behind the head, on the side away from the key, facing it */
-  private closeRim(head: THREE.Vector3, cam: THREE.Camera, keyDir: THREE.Vector3, lit: number) {
+  private closeRim(head: THREE.Vector3, cam: THREE.Camera, keySide: number, lit: number) {
     const sp = this.rimLight;
     if (!sp) return;
     const R = CLOSE_LIGHT.rim;
     const away = cam.position.clone().sub(head).setY(0).normalize().negate();
     const right = V(-away.z, 0, away.x);
-    // (away from the key: the key's side of the lens, seen from behind the head, is the other way round)
-    const keySide = Math.sign(keyDir.clone().setY(0).dot(right)) || 1;
+    // (away from the key: the key's side of the lens, -1 … 1, seen from behind the head, is the other way round)
     const h = away.multiplyScalar(Math.cos(R.yaw)).addScaledVector(right, -keySide * Math.sin(R.yaw)).normalize();
     const dir = h.multiplyScalar(Math.cos(R.pitch)).addScaledVector(UP_V, Math.sin(R.pitch)).normalize();
     sp.position.copy(head).addScaledVector(dir, R.dist);
@@ -2071,7 +2083,17 @@ class ToyLook implements Look {
       const win = toView(V(WINDOW.cx, 1.6, ROOM.back).sub(eye));
       const camDir = V(0, 0, 1);
       // (the close-up key, CLOSE_LIGHT: from the lens turned `yaw` toward the motivated key's side and `pitch` up, round the head)
-      const closeKey = closeOn && id === f.shot.subject ? this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), key.x >= 0 ? 1 : -1) : null;
+      // (its side, -1 … 1: the lamp's side of the lens over STEADY's window, steadyEyes; the live side without it)
+      let closeSide = key.x >= 0 ? 1 : -1;
+      if (closeOn && id === f.shot.subject && this.steadyEyes?.length) {
+        let ss = 0, sw = 0;
+        for (const e of this.steadyEyes) {
+          ss += e.w * (toView(this.set.bulb.clone().sub(e.p)).x >= 0 ? 1 : -1);
+          sw += e.w;
+        }
+        if (sw > 0) closeSide = ss / sw;
+      }
+      const closeKey = closeOn && id === f.shot.subject ? this.closeKeyDir(cam, c.headWorld(), V(0, 0, 1).applyQuaternion(c.headQuat()), closeSide) : null;
       const closeKeyV = closeKey ? toView(closeKey) : null;
       if (DEBUG_CAM && closeKey && closeKeyV) console.warn(`[toy-close] t ${f.t.toFixed(2)} ${id} key world ${closeKey.toArray().map((x) => x.toFixed(2))} view ${closeKeyV.toArray().map((x) => x.toFixed(2))} cam ${cam.position.toArray().map((x) => x.toFixed(2))} head ${c.headWorld().toArray().map((x) => x.toFixed(2))} bulb x ${key.x.toFixed(3)}`);
       const catch1 = (closeKeyV ?? key).clone().multiplyScalar(0.45).add(camDir.clone().multiplyScalar(0.55)).add(V(-0.08, 0.12, 0)).normalize();
@@ -2177,7 +2199,7 @@ class ToyLook implements Look {
         // comes back from there: CLOSE_LIGHT)
         eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * closeLit * CLOSE_LIGHT.key.k));
         c.setKey(closeKeyV, eCol);
-        this.closeRim(c.headWorld(), cam, closeKey, closeLit);
+        this.closeRim(c.headWorld(), cam, closeSide, closeLit);
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));
