@@ -2,11 +2,81 @@
 
 Owner: **pixar-body** (rubric rows 5 body mechanics, 6 hands, 7 overlap and follow-through, and appeal below the neck). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-body. Scratch `<M>/pixar-body/` (`<M>` = the director's scratchpad, see pixar.md). What's built and its constants: look-toy.md › "pixar-body now".
 
-Parked patches go in [patches/](patches/) (committed, so they survive a new machine); none are parked now.
+Parked patches go in [patches/](patches/) (committed, so they survive a new machine); see RESUME HERE for the ones parked now.
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 3, 2026-10-19 ~13:00 UTC; any machine)
+## RESUME HERE (run 3 wrapped 2026-10-19; for a session on any machine after the weekly reset)
+
+**State:** HEAD has everything; nothing is uncommitted or running. Critic r16 scored body 3, hands 3, overlap 3 (was 2 for four critics). Parked patches: `patches/body-table-fingers.patch` (the planted hand's uneven fan: fails QA, the header says why and what to try), `patches/body-shoulder-bounce.patch` (an off-screen jump), `patches/body-pinch-page.patch` (moot since dd62681f).
+
+**Setup on any machine:** the repo is the git clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. Make a worktree: `git -C R worktree add --detach R/out/wt-body origin/main`, then link `node_modules` and `assets/models` from R. Start vite with `cd R/out/wt-body && nohup ./node_modules/.bin/vite --port 5207 --strictPort --host 127.0.0.1 > ../logs/vite-5207.log 2>&1 &`. Use Node 22 (`export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`) and python3.11. For QA, a second worktree at origin/main on another port is the base. Rebase both to the same origin/main before you compare: a stale base gives polluted diffs. When you edit in one worktree, QA in another, so HMR doesn't reload a QA page.
+
+**Done this run (critics r10-r16), by hash:**
+- **Overlap (row 7):**
+  - cbfa2e9c: chest-driven cardigan and overshirt fronts (`FRONT`, `ClothSpec.driver/inK/flare`), June's forehead sweep (`JUNE_SWEEP`), the quiff.
+  - 650ddb99: the overshirt fronts as whole panels (`ClothSpec.src` twins).
+  - de14c8cd, 96c1e7f6, 84059fa3: the knot's tip and squash, the loops.
+  - 541aed15, 3857b150: slower springs on r12's spec, the quiff's volume in its own lock (`FELIX_QUIFF`).
+  - 343476fe, b0be3b6b: the hair's bulk as a soft mass (`HAIR_MASS`, `LockSpec.shift`, `massWeights`), with a jiggle.
+  - d475f130: the sweep no longer rides the mass (r16 MUST FIX, the hair hole at 19 52.82).
+- **Hands (row 6):**
+  - 60d3983b, 59a05677: the glass wrap.
+  - b65cad31: `HANDS.brow`.
+  - 951ff924: `HAND_SIDE`, the left hand's own fan.
+  - dfd2384c: `HANDS.open` joints.
+- **Body (row 5):** 507ad41b and 0b58c866, the walk (`WALK_BOB`, `BOX_WALK`).
+- **Seated rests** (mine since r14; the boundary with acting is below under critic r14):
+  - 13d9bf54: the palm-up side hand and `CUP_REST`.
+  - 1b1b8f6b: the wrist.
+  - 51ef1a9f: the cup's exemption for the touching hand only.
+  - d2d99081: the 17 34.30 snap and the 02 lap hand.
+  - 86b85978: `CHIN_LISTEN`, Felix's chin on his fist while he listens.
+  - 6acea6ad: `CHIN_REST.lean` 0.1, and approxHeadPure takes the chin lean (`chinListenPure`). This was acting's ask; with it, 14 16.88/17.88 stay in the pinned 9:16 wide. It's done.
+- **Garments and appeal:**
+  - b7d5d768, 95330d26: the tee ribs.
+  - 1eaffeda: the fringe.
+  - df681b03: June's tee neck and the underarm's shading.
+  - e8a4ea12: June's neck column.
+  - cb20f6fa: the dark blocks on the trousers.
+  - 77d75242: June's temple hair.
+- **The 01 96.10 must-fix:** I diagnosed it (her lap hand was inside the cardigan's side drape), and acting fixed it in a7b469c5.
+
+**Open, in order:**
+1. **r16 hands (row 6 at 3).** None of these is started except (c).
+   - (a) **Knuckle definition and taper at 480 px.** It's sculpt.ts's hand: the finger radii from base to tip, `FINGER_SLIM`, and a knuckle swell at each joint. Judge it in the hand lab (`--lab look-toy-hands --video easy-3d`) and in 01-felix-glass at the pack's 480 px.
+   - (b) **A real thumb on the palm-up hand.** `REST_POSE.upFingers` in perform.ts (mine) leaves the thumb lying in the palm's plane. Give it `thumb`/`thumbRot` so it stands off the index side (see 01 listens, 19 dawn). Keep the turn under ~0.7 from the other rests: a slerp across 180° snaps, which is what happened at 17 34.30.
+   - (c) **Vary the planted hand** (an uneven fan, a curl). The first try is parked in `patches/body-table-fingers.patch`: it put Felix's hand into the glass and June's into the laptop. Its header has the next try.
+2. **r16 overlap: a settle after big moves.**
+   - The 16 "Don't" whip (30.0-31.25) and the 01 sit (38.12-38.54). Not started.
+   - My side is the hair and cloth after the stop: the mass's and the knot's overshoot, the fronts. Judge them as A/B strips, follow on over `&toyfollow=0`.
+   - If the body itself must settle (a rebound in the spine), that's acting's pose.
+3. **Felix's tee slivers through his open overshirt** (main: bring them back toward 21f0db2d's count).
+   - At HEAD, 01 has 13 FELIX.top × outer cloth-through items. They're 0.3-0.9 cm patches at 15.9, 21.7, 55.6, 70.0, 82.7, 85.3, 90.3 and 101.0. 19 has 9-10. They rose with acting's torso poses (ffde8c5d).
+   - **It isn't the fronts' swing.** With `&toyfollow=0` (panels at rest) 01 still has 13. With `FRONT.felix` trimmed (gain 1.6 → 0.9, max 0.3 → 0.14) it also still has 13. So trimming FRONT won't help.
+   - The cause is linear skinning: the tee and the overshirt take different spine/chest weights where they overlap, so the torso's twist pulls them through each other.
+   - Fixes to try:
+     - (i) The tee takes the overshirt's weights where the overshirt covers it. In sculpt.ts, sample the outer's weights at the tee's vertices (as UNDER lifts do).
+     - (ii) More clearance: the tee 2-3 mm further in under the fronts (sculpt.ts, Felix's top), checked at 06 16.4 and 19 60.2 so the rib and neckline still read.
+   - Count them with: `npx tsx render/toy-qa.ts --base http://127.0.0.1:<port> --video book-01 --kinds cloth-through --crops 0 --out <dir>`, then `grep '^| [0-9]' <dir>/book-01-qa.md | grep -c FELIX`. Do the same on 19.
+4. **The glass move, on hold** (keeper's `PROP_REST.glass` → [0.36, T, 0.31]). CUP_REST would then engage in 01 listens and 19 dawn. But the pickup (01 92.0, 4.1 cm), the laugh's passing hand (90.0) and the put-down (97.25) go into the moved glass. It needs acting's pickup and put-down re-aimed first. Main holds it; don't move the glass.
+5. **Older:**
+   - The cardigan flap in 01's sit (37.95-38.35). It needs a thigh-driven panel; what was tried is under critic r13 below.
+   - The sleeve's drag as an arm drops.
+   - `patches/body-shoulder-bounce.patch`.
+   - 14 20.2, June's wrist into her cuff (hidden in the shot).
+   - The bun at 16 counting-her.
+
+**How to check (every commit):**
+- `npx tsc --noEmit -p .` clean.
+- toy-qa on 01, 14, 16 and 19, plus any film you touched, against a base worktree. Run one job at a time with `--workers 2` or fewer. Kinds: skin-through, cloth-through, penetration, self, jump, snap, strobe, framing, face-hidden. For the seated rests and hands, also 12 and 13: the laptop, the glass, the 13 0.60 fingers.
+- Compare with `python3.11 tools/toyqa/qadiff.py <base> <new> <films>`. "No new issues" is against keeper's latest counts (pixar-keeper.md).
+- In zsh, write film lists out explicitly: `for f in $F` doesn't split.
+- Judge at the pack's scale. For A/B strips, render 12 fps frames of a pack moment (tools/gauntlet/moments.txt) with frames.ts, once as is and once with `--q '&toyfollow=0'`. Tile them at 480 px wide, and crop 2x on the figure.
+- Debug flags: `&toyfollow=0`, `&toyrestforce=ID:variant` (forces a seated rest), `&toycuprestdebug`. `FOLLOW_LOG` in character.ts prints each lock's offset.
+- The scratch helpers from this run (`strip.sh`, `abstrip.sh`, `abcrop.py`, `abdiff.py`) don't survive a new machine. They're ~15 lines each and easy to rewrite from the descriptions here.
+
+## Run 3 log (2026-10-18/19, oldest first)
 
 **Run 3 setup:** the repo is the clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. My worktree `R/out/wt-body` (vite :5207); a second one for QA while I edit, `R/out/wt-body2` (vite :5208; copy my changed files in, QA there, so HMR never kills a QA page). Scratch `<M>/pixar-body/` (`<M>` = run 3's scratchpad, see the preamble). Helpers there (rewrite on another machine, ~15 lines each): `strip.sh <video> <t0> <dur> <shot|cam> <out.jpg> [q] [port]` (the pack's 12 fps strip, 960x540 frames tiled to 480 by packlib), `abdiff.py <dirA> <dirB> <out.png> [n]` (per-frame mean diff of two frame dirs, the n most different A over B over |A-B|x4).
 
@@ -75,7 +145,7 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - The glass move (`PROP_REST.glass` → [0.36, T, 0.31], keeper's probe): CUP_REST then engages in 01 listens and 19 dawn, but the pickup (01 92.0, 4.1 cm), the laugh's hand passing (90.0) and the put-down (97.25) go into the moved glass; recommended to main not to move it yet (needs acting's pickup/put-down re-aimed and a rest blend that goes round the cup).
 - (was) Open (fixer's handover): Felix's fist floats ~2 cm over the paper at 01 93.27 (the 'table' rest's wrist 4.1 cm up, the table pass +0.9, the forearm pass +1.3): a fist rest wants the elbow off the table's edge or a flat hand.
 
-**Next, in order (as of 84059fa3):**
+**Next, in order (as of 84059fa3; superseded by RESUME HERE):**
 1. **Overlap (row 7, still 2 at r13):** judge the next critic on HEAD's hair mass (343476fe, b0be3b6b), the knot's squash (96c1e7f6) and the slower locks (3857b150). If the bun still reads "locked": the loops as the main carriers (follow.ts loopL/loopR: gain 0.3, max 0.8 at 1.3 Hz; bigger loops would be a sculpt change, hairJune's chains, style kept). The sleeve's drag as an arm drops (r12, 16 46.25-46.34) needs a cuff/sleeve panel and room in the cuffs (June's rib bore is 3.5 mm): not started. The walk's hem is hidden by the box from 01-june-enters' camera.
 2. Retry `patches/body-shoulder-bounce.patch` on acting's c33b913e laugh (it added an off-screen jump at 01 36.8 and self 3.4 -> 3.8 cm on its own).
 3. 14 20.2 June's left wrist into her cuff (4.1 cm from a side probe, hidden in the shot; keeper: informational).

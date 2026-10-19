@@ -1,0 +1,37 @@
+pixar-body, parked 2026-10-19 (run 3 wrap-up). NOT landed: it fails QA.
+
+What: critic r15/r16's "planted hand, flat with evenly splayed fingers". perform.ts TABLE_FINGERS gets an uneven fan
+(the index apart, the middle and ring together, the pinky out), more curl down the hand, and the wrist turned toward
+the little finger in the table's plane.
+
+Base: 6acea6ad (applies cleanly to ac48db58: `git apply --check` passes).
+
+QA against its base (penetration, every seated film): NEW items
+  - Felix's left hand into his glass 1.1-1.9 cm: 01 34.62-35.50, 63.38-67.12, 69.38-69.88; 19 36.50, 38.25-39.00;
+    12 5.38-6.88; 13 67.25, 68.50-69.50 (the wider fan puts the index into the glass beside the resting hand);
+  - June's left hand into the laptop 1.0-1.1 cm: 12 5.38, 10.25, 18.88 (the extra curl's tips go into the keys' deck);
+  - 13 0.60: a 3.7 px snap and a 3.1 px strobe on June's left fingers.
+
+Next try: apply it only to a hand that is clear of a cup (skip the CUP_REST hand and any hand within
+CUP_REST.near of a cup: avoidTableProps' obstacle list has the glass), keep the extra curl off June's laptop side
+(or lift those tips 3-4 mm), and ease the fan in so 13 0.60 doesn't snap. Then QA 01/12/13/14/16/19 penetration,
+snap and strobe against HEAD.
+
+Apply: git apply docs/progress/show-notes/pixar/patches/body-table-fingers.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index b6604c96..35f85974 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -312,7 +312,10 @@ const READ = { fwd: 0.28, down: 0.265, side: 0.2 };
+ /** a page turned from the reader to the other dips this far at the middle of the turn, and goes this far out to its hand's side (m at S 1.45) */
+ const READ_SWAP = { dip: 0.1, out: 0.12 };
+ /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
+-const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
++// (run 3, pixar-body: an uneven fan (the index apart, the middle and ring together, the pinky out), a little more curl down the
++// hand and the wrist turned toward the little finger in the table's plane: evenly fanned and flat it read "flat with evenly splayed
++// fingers", critic r15; fans and the wrist's turn stay in the palm's plane, so the fingertips keep their height on the wood)
++const TABLE_FINGERS: FingerPose = { curl: [0.06, 0.12, 0.17, 0.24], tip: 0.3, spread: 0.06, thumb: 0.08, thumbCurl: 0.14, fan: [0.17, 0.02, -0.03, -0.24], wrist: [0, -0.12] };
+ /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
+ const OPERATE_LET_GO = 0.35;
+ const HANDLE_KEEP = 1.02;
