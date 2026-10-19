@@ -239,7 +239,7 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 #define WRK_CROW 0.0007
 #define WRK_CROW_ANG -0.2
 #define WRK_CROW_SPREAD 0.32
-#define WRK_UNDER 0.0009
+#define WRK_UNDER 0.0006
 #define WRK_NOSE 0.0006
 #define WRK_CHIN 0.0003
 float toyWrinkles(vec3 p) {

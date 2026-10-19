@@ -87,6 +87,19 @@ function headBase(id: CharId) {
   return T;
 }
 
+/**
+ * the brow's rest lowered from rig.ts FACE's height (head units): June's fringe hid or clipped her near brow in her closes,
+ * and a raise went up under it (critic r12: the my-job and counting-her portraits, 19-june-moved)
+ */
+export const BROW_DROP: Partial<Record<CharId, number>> = { june: 0.005 };
+/**
+ * the brow laid on the forehead (BROW_FIT): each point of its line at the forehead's surface along the face's normal at its
+ * middle plus `proud` (head units): bent on a fixed arc flatter than the forehead, its ends stood off the temple and the far
+ * brow jutted past the head's outline in three-quarter like a sticker or a horn (critic r12, the lab's 0021-0030, 01 at 83.2);
+ * the outer end sinks `sink` × u² further in and thins to 1 − `taper` (0.45 before), so where the forehead turns away the
+ * brow is nearly flush, as if behind a ridge; its depth is BROW_FLAT of its height (0.55 before: a 4 mm relief seen edge-on)
+ */
+export const BROW_FIT = { on: true, proud: 0.0, sink: 0.0028, taper: 0.58 };
 export interface FaceAnchors {
   /** left eye centre (head space) */
   eyeL: V3;
@@ -107,11 +120,13 @@ export function faceAnchors(id: CharId): FaceAnchors {
   const base = headExact(id);
   const ez = frontZ(base, F.eye.x, F.eye.y);
   const eyeL: V3 = [F.eye.x, F.eye.y, ez + F.eye.proud * F.eye.r - F.eye.r];
-  const bz = frontZ(base, F.brow.x, F.brow.y);
+  // (BROW_DROP: the brow's rest height under rig.ts FACE's, per character)
+  const byA = F.brow.y - (BROW_DROP[id] ?? 0);
+  const bz = frontZ(base, F.brow.x, byA);
   const e = 0.002;
-  const gx = (base(F.brow.x + e, F.brow.y, bz) - base(F.brow.x - e, F.brow.y, bz)) / (2 * e);
-  const gy = (base(F.brow.x, F.brow.y + e, bz) - base(F.brow.x, F.brow.y - e, bz)) / (2 * e);
-  const gz = (base(F.brow.x, F.brow.y, bz + e) - base(F.brow.x, F.brow.y, bz - e)) / (2 * e);
+  const gx = (base(F.brow.x + e, byA, bz) - base(F.brow.x - e, byA, bz)) / (2 * e);
+  const gy = (base(F.brow.x, byA + e, bz) - base(F.brow.x, byA - e, bz)) / (2 * e);
+  const gz = (base(F.brow.x, byA, bz + e) - base(F.brow.x, byA, bz - e)) / (2 * e);
   const browYaw = Math.atan2(gx, gz);
   const browPitch = -Math.atan2(gy, Math.hypot(gx, gz));
   const nz = frontZ(base, 0, F.nose.y);
@@ -119,7 +134,7 @@ export function faceAnchors(id: CharId): FaceAnchors {
   const mz = frontZ(base, 0, F.mouth.y);
   const mz2 = frontZ(base, 0.02, F.mouth.y);
   const curve = (0.02 * 0.02) / Math.max(1e-4, 2 * (mz - mz2));
-  const a: FaceAnchors = { eyeL, browL: [F.brow.x, F.brow.y, bz], browYaw, browPitch, nose, mouth: [0, F.mouth.y, mz], mouthCurve: curve };
+  const a: FaceAnchors = { eyeL, browL: [F.brow.x, byA, bz], browYaw, browPitch, nose, mouth: [0, F.mouth.y, mz], mouthCurve: curve };
   anchorCache.set(id, a);
   return a;
 }
@@ -193,7 +208,8 @@ export const APPEAL: Record<CharId, {
   june: {
     neckK: 0.03,
     jawCut: { front: [0.018, 0.09], back: [0.058, -0.02], k: 0.026 },
-    chin: { c: [0.034, 0.088], r: [0.026, 0.018, 0.016], k: 0.016, split: 0 },
+    // (c z 0.091, r 0.019/0.017: a chin a little forward of the jaw's egg, critic r11; was 0.088, 0.018/0.016)
+    chin: { c: [0.033, 0.091], r: [0.026, 0.019, 0.017], k: 0.016, split: 0 },
     bridge: { top: 0.55, r: 0.006, r2: 0.008, k: 0.012 },
     alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
   },
@@ -216,6 +232,16 @@ export const APPEAL: Record<CharId, {
   },
 };
 
+/**
+ * THE CHIN'S DEFINITION (critic r11: "eggs with a soft, undefined chin and jaw"): a soft groove (an ellipsoid carved out,
+ * blend `k`) `y` under the lip line, cutting `depth` into the face's front, radii `r` (all × k = the mouth's half-width /
+ * 0.03): the dip between the lower lip and the chin that makes the chin its own form under the light
+ */
+export const CHIN_DEF: Partial<Record<CharId, { y: number; depth: number; r: V3; k: number }>> = {
+  june: { y: 0.0135, depth: 0.0026, r: [0.017, 0.005, 0.008], k: 0.0045 },
+  felix: { y: 0.0145, depth: 0.0028, r: [0.02, 0.0055, 0.009], k: 0.0045 },
+};
+
 /** the head with its lips (addLips) */
 export function headSculpt(id: CharId) {
   const T = headUnder(id);
@@ -235,6 +261,14 @@ function headUnder(id: CharId) {
   if (AP.chin) {
     const C = AP.chin;
     for (const sx of C.split > 0 ? [C.split, -C.split] : [0]) T.add(ellipsoid([sx, C.c[0], C.c[1]], C.r), BI.head, C.k, 0);
+  }
+  // the dip between the lower lip and the chin (CHIN_DEF): a soft horizontal groove, so the chin reads as its own form
+  const CD = CHIN_DEF[id];
+  if (CD) {
+    const M = F.mouth, hw = M.hw, k = hw / 0.03;
+    // (the front as sculpted so far: the base, the muzzle and the chin pad)
+    const y0 = M.y - CD.y * k, zf = frontZ((x, y, z) => T.exact(x, y, z), 0, y0);
+    T.sub(ellipsoid([0, y0, zf + CD.r[2] * k - CD.depth * k], [CD.r[0] * k, CD.r[1] * k, CD.r[2] * k]), CD.k * k);
   }
   // the nose: a small rounded button (Okafor's a broader one with a soft bridge), a bridge and its wings (APPEAL)
   T.add(ellipsoid(A.nose, F.nose.r), BI.head, F.nose.k, 0);
@@ -440,21 +474,39 @@ export function lashField(id: CharId): Tagged {
  * lifted and brought forward; the root stayed buried). To bring it back, seat it on the socket's surface.
  */
 export const LASH_WING = { out: 0.009, up: 0.0045, back: 0.006 };
+const BROW_FLAT = 0.38;
+/** the brow's frame on the face (browHead places it so): at browL, BROW_LIFT proud, turned to the face's normal there */
+const BROW_LIFT = 0.0015;
 export function browField(id: CharId): Tagged {
   const F = FACE[id].brow;
   const T = new Tagged([-0.05, -0.03, -0.03], [0.05, 0.03, 0.03], 0.004);
   const pts: V3[] = [];
   const rad: number[] = [];
   const n = 9;
+  // (BROW_FIT: where the forehead is along the frame's z at a point of the line)
+  const A = faceAnchors(id), base = headExact(id);
+  const R = M4().makeRotationFromEuler(new THREE.Euler(A.browPitch, A.browYaw, 0, 'YXZ'));
+  const P = new THREE.Vector3();
+  const surfT = (x: number, y: number) => {
+    let lo = -0.04, hi = 0.04;
+    for (let i = 0; i < 32; i++) {
+      const mid = (lo + hi) / 2;
+      P.set(x, y, mid).applyMatrix4(R);
+      if (base(P.x + A.browL[0], P.y + A.browL[1], P.z + A.browL[2] + BROW_LIFT) > 0) hi = mid;
+      else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1);
     const x = (u - 0.5) * F.len;
     const y = F.arch * (1 - (2 * u - 1) ** 2) + F.tilt * x;
-    const z = -(x * x) / (2 * 0.12);
+    // (the line's z before the depth's flattening, BROW_FLAT)
+    const z = BROW_FIT.on ? (surfT(x, y) + BROW_FIT.proud - BROW_FIT.sink * u * u) / BROW_FLAT : -(x * x) / (2 * 0.12);
     pts.push([x, y, z]);
-    rad.push(F.th * (1 - 0.45 * u) * (u < 0.15 ? 0.85 + u : 1));
+    rad.push(F.th * (1 - BROW_FIT.taper * u) * (u < 0.15 ? 0.85 + u : 1));
   }
-  const flat = M4().makeScale(1, 1, 0.55);
+  const flat = M4().makeScale(1, 1, BROW_FLAT);
   T.add(xform(chain(pts, rad, 0.006), flat), 0, 0, 0);
   return T;
 }
@@ -622,7 +674,11 @@ export const CHIN_RAISE = { y: 0.022, r: 0.022, up: 0.003, fwd: 0.0016, lipUp: 0
  * lifts `lift` and goes out `out`, peaking `width` off the line and gone by `reach`; the line itself dips `dip`; it fades in
  * along the line over `fadeIn` (0 the nose's end, 1 the mouth's: begun at the nose, it creased the nose's wing like a sneer)
  */
-export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0024, lift: 0.0012, out: 0.0006, dip: 0.0003, width: 0.006, reach: 0.02 };
+// (dip 0, width 0.009, reach 0.026, bulge 0.0026: at 0.0003, 0.006 and 0.02 the smile's fold was a line, read as a wrinkle on
+// a child; now a soft cheek volume, critic r12 at the lab's 0001/0021 and June in 19's dawn two-shot)
+export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0026, lift: 0.0012, out: 0.0006, dip: 0, width: 0.009, reach: 0.026 };
+/** a smile's corner: how far it goes back into the face (head units × k, at lipCornerPull 1) */
+export const SMILE_CORNER = { back: 0.0024 };
 export const CORNER = {
   // (z -0.0095, radii 6/7/5 mm, k 0.005: at -0.0056, 7/8/5.5 mm and 0.006 the flesh stood proud of the cheek where the face
   // curves back, a round lump beside the near corner in three-quarter, critic r10 at 01 40.13-41.05 "a swelling, not a
@@ -882,7 +938,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   };
   const nose: V3 = [0.013 * k, A.nose[1] - 0.004, A.nose[2] - 0.012];
   const eye: V3 = [A.eyeL[0], A.eyeL[1] - F.eye.r * 1.12, 0];
-  const bx = F.brow.x, by = F.brow.y, bl = F.brow.len;
+  const bx = F.brow.x, by = A.browL[1], bl = F.brow.len;
   // THE BROWS (BROW): u runs along a brow, 0 at its inner end, 1 at its outer; the forehead over it and the skin down to
   // the lid's top ride with it (browV), out to just past its outer end, half each side at the middle (browSide)
   const xin = bx - bl * 0.5;
@@ -978,7 +1034,8 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.2), 0.03 * k) * front(z, cheek[2] - 0.02);
       const [nb, nl] = nasolabial(x, y, z);
       const N = NASOLABIAL;
-      return [(0.0034 * c + 0.0008 * ch + N.out * nb) * k, (0.0066 * c + 0.0025 * ch + N.lift * nb) * k, (-0.0034 * c + 0.0016 * ch + N.bulge * nb - N.dip * nl) * k];
+      // (the corner back SMILE_CORNER.back: at 0.0034 its pit's lower rim drew a second crease under the corner, critic r12)
+      return [(0.0034 * c + 0.0008 * ch + N.out * nb) * k, (0.0066 * c + 0.0025 * ch + N.lift * nb) * k, (-SMILE_CORNER.back * c + 0.0016 * ch + N.bulge * nb - N.dip * nl) * k];
     },
     lipCornerDepressL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.024) * front(z, mZ - 0.03 * k);
@@ -1412,7 +1469,7 @@ function browHead(id: CharId, s: 1 | -1, ctx: FaceCtx) {
   const g = ctx.meshRigid(browField(id), 0.0007, 0.002, 0.2);
   // the brow's frame on the face (face.ts placed it so before: browL, a hair proud, turned to the face's normal there)
   const m = M4()
-    .makeTranslation(A.browL[0] * s, A.browL[1], A.browL[2] + 0.0015)
+    .makeTranslation(A.browL[0] * s, A.browL[1], A.browL[2] + BROW_LIFT)
     .multiply(M4().makeRotationFromEuler(new THREE.Euler(A.browPitch, A.browYaw * s, 0, 'YXZ')))
     .multiply(M4().makeScale(s, 1, 1));
   g.applyMatrix4(m);
