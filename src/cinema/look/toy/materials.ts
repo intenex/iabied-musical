@@ -207,12 +207,15 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_LIP 1.25
 // the lips' inner side seen through the parting: from the cut out to (x, y) head units off the line (× the mouth's
 // half-width / 0.03), no deeper than z behind the mouth's front; its colour (× the lip tint) and how lit it is (0 the dark)
-#define MOUTH_IN_RIM vec3(0.0012, 0.0042, 0.012)
+#define MOUTH_IN_RIM vec3(0.0012, 0.0058, 0.012)
 #define MOUTH_IN_RIM_COL vec3(0.72, 0.5, 0.5)
-#define MOUTH_IN_RIM_LIT 0.6
+#define MOUTH_IN_RIM_LIT 0.8
 // the lips: at least this much of the lip tint, this much darker than the tint, and this share of the lip gloss
 #define LIP_MIN 0.3
 #define LIP_DEEPEN 0.12
+// a sealed pucker's lips: this much more of the tint, and this much darker
+#define LIP_PURSE 0.35
+#define LIP_PURSE_DEEPEN 0.1
 #define LIP_GLOSS 0.4
 // the closed lips' line: its half-width (head units) and how dark
 #define MOUTH_LINE_W 0.0011
@@ -441,7 +444,10 @@ const FRAG_COLOR = /* glsl */ `
     // the lips' tint (the sculpted lips, sculpt-face.ts) and a wetter sheen on them
     // (deeper and warmer than the skin, never lighter: LIP_MIN of the tint at least, then LIP_DEEPEN darker; the gloss soft)
     float lipW = clamp(vLipC, 0.0, 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, lipW * clamp(uLipAmt * MOUTH_IN_LIP + LIP_MIN, 0.0, 1.0)) * (1.0 - LIP_DEEPEN * lipW);
+    // (a sealed pucker's lips are pursed and deeper in colour, LIP_PURSE × uMouthLine.w: an OO is a lip-coloured ring round
+    // its hole, not a skin-coloured nub, critic r13)
+    float lipT = clamp(uLipAmt * MOUTH_IN_LIP + LIP_MIN + LIP_PURSE * uMouthLine.w, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uLip, lipW * lipT) * (1.0 - (LIP_DEEPEN + LIP_PURSE_DEEPEN * uMouthLine.w) * lipW);
     toyLipGloss = lipW * LIP_GLOSS;
     {
       // the line where the lips meet: a soft dark crease (shut, it's the mouth's line; parted, the lips' wet inner edge)

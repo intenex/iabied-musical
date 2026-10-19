@@ -102,7 +102,9 @@ export const VISEME_CH = {
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
   S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
-  R: { jawOpen: 0.2, lipPucker: 0.8, lipFunnel: 0.5 },
+  // (pucker 0.55: an R rounds loosely and never seals, face-rig SEAL from 0.6; at 0.8 the r of "years" sealed the mouth
+  // over the vowel round it, critic r13 at 19 51.98-52.32)
+  R: { jawOpen: 0.2, lipPucker: 0.55, lipFunnel: 0.55 },
   W: { jawOpen: 0.05, lipPucker: 1.15, lipFunnel: 0.35 },
   CH: { jawOpen: 0.14, lipFunnel: 1, lipPucker: 0.5, ...both('upperLipRaise', 0.2) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
@@ -177,7 +179,9 @@ export const MORPHS = [
  * parted across the whole mouth, a lens-shaped slot with whiskers to the corners (critic r8: "a flat slot" at 01 40.97).
  * `open` [from, to, by]: as jawOpen goes from `from` to `to` the seal gives way by `by`
  */
-export const SEAL = { from: 0.6, full: 0.8, open: [0.2, 0.55, 0.9] as [number, number, number] };
+// (open [0.12, 0.35, 1]: from [0.2, 0.55, 0.9] a W going into an open vowel ("want", "years") held a sealed keyhole over
+// the vowel's opening, a black smear in 12's light, critic r13 at 12 11.88-11.96 and 19 51.98-52.32)
+export const SEAL = { from: 0.6, full: 0.8, open: [0.12, 0.35, 1] as [number, number, number] };
 const ss01 = (u: number) => {
   const t = Math.max(0, Math.min(1, u));
   return t * t * (3 - 2 * t);

@@ -230,7 +230,8 @@ export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, 
  * (lit as if the mouth were wide open, a closed M/B/P's hairline seam and a parting of a millimetre showed a bright cream
  * line, read as a scratch, 01 at 40.30; under the blue key a barely open mouth showed blue-white teeth, 12 at 10.46)
  */
-export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6, seal: 0.6 };
+// (seal 0.9, round 0.6: an OO's hole showed a white bar of teeth, critic r13; Pixar's OO is lips round a dark inside)
+export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6, seal: 0.9, round: 0.6 };
 /**
  * a shut eye flattened along its look (the ball, the lids and the lash × (1 − `flat`) in depth about the eye's centre, eased
  * in from blink `from`): the shut lids stood proud of the face as round caps, the ball's 0.22 r out of the face under a
@@ -463,7 +464,7 @@ export class ToyFace {
     // (MOUTH_SHADE: the teeth and the tongue in the mouth's shadow while it's barely open)
     {
       // (a sealed pucker's small hole is shaded too, MOUTH_SHADE.seal)
-      const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker));
+      const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker)) * (1 - MOUTH_SHADE.round * Math.min(1, c.lipPucker + 0.7 * c.lipFunnel));
       const f = MOUTH_SHADE.min + (1 - MOUTH_SHADE.min) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
       for (const t of this.inMouth) {
         t.m.color.copy(t.col).multiplyScalar(f);
