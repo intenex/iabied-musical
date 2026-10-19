@@ -1,0 +1,22 @@
+# keeper-glass-move.patch (parked by the director, 2026-10-19; from pixar-keeper's scratch)
+# What: set-layout PROP_REST.glass moves ~8 cm toward Felix's chair ([0.36, T, 0.31]) so body's CUP_REST (hand on the glass) engages in 01 listens and 19 dawn.
+# Why parked: with the glass moved, CUP_REST put Felix's left fingers 1-4 cm INTO the glass in 01/02/04/07/09/11/12/13/14/15/19 (01 88.5: 4.3 cm); body's 51ef1a9f fixed the rest-blend cause, but 01 still had the pickup reach (92.0, 4.1 cm), the laugh hand passing (90.0/90.9) and the put-down (97.25) into it. Needs acting's pickup/put-down re-aimed first. See pixar-body.md and pixar-keeper.md.
+diff --git a/src/cinema/look/toy/set-layout.ts b/src/cinema/look/toy/set-layout.ts
+index a3cced41..1651f9f4 100644
+--- a/src/cinema/look/toy/set-layout.ts
++++ b/src/cinema/look/toy/set-layout.ts
+@@ -374,10 +374,11 @@ export const PROP_REST: Record<PropName, PropSpot> = {
+   box: { pos: [-1.42, 0, -0.5], yaw: 0.4 },
+   /**
+    * Felix's glass of water: on the camera side (always in the master), within his seated leaning reach (at (0.22, 0.31)
+-   * it was 8 cm beyond it), clear of where his left hand rests (at (0.30, 0.30) the hand met it), its base 1 cm inside
+-   * the table's front edge
++   * it was 8 cm beyond it), its base inside the table's front edge. At (0.36, 0.31), 7.8 cm nearer his chair than the
++   * released (0.29, 0.345): his seated rest's left hand touches it (perform.ts CUP_REST: a fingertip and thumb on its near
++   * wall, a reach of 0.366 against his 0.413 arm; at the old spot it was 9 cm out of reach and the rest never engaged)
+    */
+-  glass: { pos: [0.29, T, 0.345], yaw: 0 },
++  glass: { pos: [0.36, T, 0.31], yaw: 0 },
+   /** the offer letter, flat in front of Felix, its foot toward him (it reads right for him; his grip corner is near his left) */
+   letter: { pos: [0.26, T, -0.03], yaw: PI / 2 + 0.3 },
+   /**
