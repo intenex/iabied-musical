@@ -71,6 +71,13 @@ const HAIR_OFF = 0.0105;
 /** azimuth round the head, 0 = straight ahead */
 const az = (x: number, z: number) => Math.atan2(x, z + 0.02);
 
+/**
+ * JUNE_FRINGE: where across her forehead (azimuth, rad; − her right) the sweep's drop toward her right temple begins and is
+ * whole: from the middle it hid the near brow (critic r12: "the fringe hides or clips June's near brow", 01 41.05 and 16 33.76
+ * portrait); begun past the brow's middle, the brow's head shows and its tail tucks under the lock
+ */
+const JUNE_FRINGE = { from: -0.3, to: -0.95 };
+
 function hairJune(): Tagged {
   const F = FACE.june;
   const base = headExact('june');
@@ -91,7 +98,8 @@ function hairJune(): Tagged {
       const th = az(x, z);
       const at = Math.abs(th);
       // the hairline: high at the part, lower toward her right temple where the sweep comes down
-      const sweepDrop = 0.05 * ss(0.0, -0.75, th) * (1 - ss(-0.75, -1.2, th));
+      // (JUNE_FRINGE: the drop starts past the near brow's middle, so the brow acts below the fringe instead of under it)
+      const sweepDrop = 0.05 * ss(JUNE_FRINGE.from, JUNE_FRINGE.to, th) * (1 - ss(-0.75, -1.2, th));
       const front = 0.236 - 0.05 * ss(0.05, 0.75, at) - sweepDrop + 0.008 * Math.exp(-(((x - PART) / 0.01) ** 2));
       // pulled back: the temples come down to the top of the ear, the hair wraps just over it (the ear is
       // at azimuth ~1.52, y 0.09–0.14), then drops behind it and covers the back of the head to the nape
