@@ -210,6 +210,7 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_RIM vec3(0.0012, 0.0058, 0.012)
 #define MOUTH_IN_RIM_COL vec3(0.72, 0.5, 0.5)
 #define MOUTH_IN_RIM_LIT 0.8
+#define MOUTH_IN_RIM_X vec2(0.5, 0.8)
 // the lips: at least this much of the lip tint, this much darker than the tint, and this share of the lip gloss
 #define LIP_MIN 0.3
 #define LIP_DEEPEN 0.12
@@ -482,7 +483,9 @@ const FRAG_COLOR = /* glsl */ `
         float lxr = vRest.x / uMouthLine.z;
         float kr = uMouthLine.z / 0.03;
         float dr = abs(vRest.y - (uMouthLine.x + uMouthLine.y * lxr * lxr));
-        float rim = (1.0 - smoothstep(MOUTH_IN_RIM.x * kr, MOUTH_IN_RIM.y * kr, dr)) * (1.0 - smoothstep(0.8, 1.02, abs(lxr)))
+        // (gone by MOUTH_IN_RIM_X of the half-width: out to the corners, a wide-open mouth showed the inner cheeks there as pale
+        // crescents, fangs, at the larger jaw of critic r14's round)
+        float rim = (1.0 - smoothstep(MOUTH_IN_RIM.x * kr, MOUTH_IN_RIM.y * kr, dr)) * (1.0 - smoothstep(MOUTH_IN_RIM_X.x, MOUTH_IN_RIM_X.y, abs(lxr)))
           * smoothstep(uMouthC.z - MOUTH_IN_RIM.z * kr, uMouthC.z - MOUTH_IN_RIM.z * 0.5 * kr, vRest.z);
         diffuseColor.rgb = mix(diffuseColor.rgb, uLip * MOUTH_IN_RIM_COL, rim);
         toyMouthIn = 1.0 - MOUTH_IN_RIM_LIT * rim;

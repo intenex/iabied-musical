@@ -58,11 +58,30 @@ export function frontZ(f: (x: number, y: number, z: number) => number, x: number
  * surface to grow hair from (the Sculpt's far-field fallback is a box distance, which turns an
  * offset surface into flat slabs at the boxes' faces)
  */
+/**
+ * THE JAW'S TAPER (critic r12/r13: "a sphere with no jaw or chin plane", "weak jaw and chin"): the jaw's ellipsoid narrows
+ * toward the chin, its width × (1 − `by`) from `y`[0] down to `y`[1] (head units) and fading out behind `z` (so the cheeks
+ * under the ears keep their width and the lower face is a U toward the chin, not an egg); a domain warp of rig.ts FACE.jaw
+ */
+export const JAW_TAPER: Partial<Record<CharId, { by: number; y: [number, number]; z: [number, number] }>> = {
+  june: { by: 0.16, y: [0.075, 0.025], z: [-0.02, 0.04] },
+  felix: { by: 0.12, y: [0.07, 0.022], z: [-0.02, 0.04] },
+};
+function jawSDF(id: CharId): SDF {
+  const F = FACE[id];
+  const e = ellipsoid(F.jaw.c, F.jaw.r);
+  const J = JAW_TAPER[id];
+  if (!J) return e;
+  return sdf((x, y, z) => {
+    const s = 1 - J.by * ss(J.y[0], J.y[1], y) * ss(J.z[0], J.z[1], z);
+    return e(x / s, y, z) * Math.min(1, s);
+  }, e.bb);
+}
 export function headExact(id: CharId): (x: number, y: number, z: number) => number {
   const F = FACE[id];
   const parts: [SDF, number][] = [
     [ellipsoid(F.cranium.c, F.cranium.r), 0],
-    [ellipsoid(F.jaw.c, F.jaw.r), F.jaw.k],
+    [jawSDF(id), F.jaw.k],
     [ellipsoid(F.chin.c, F.chin.r), F.chin.k],
     [ellipsoid(F.cheek.c, F.cheek.r), F.cheek.k],
     [ellipsoid(mirX(F.cheek.c), F.cheek.r), F.cheek.k],
@@ -79,7 +98,7 @@ function headBase(id: CharId) {
   const F = FACE[id];
   const T = new Tagged([-0.2, -0.1, -0.2], [0.2, 0.34, 0.22], 0.02);
   T.add(ellipsoid(F.cranium.c, F.cranium.r), BI.head, 0, 0);
-  T.add(ellipsoid(F.jaw.c, F.jaw.r), BI.head, F.jaw.k, 0);
+  T.add(jawSDF(id), BI.head, F.jaw.k, 0);
   T.add(ellipsoid(F.chin.c, F.chin.r), BI.head, F.chin.k, 0);
   T.add(ellipsoid(F.cheek.c, F.cheek.r), BI.head, F.cheek.k, 0);
   T.add(ellipsoid(mirX(F.cheek.c), F.cheek.r), BI.head, F.cheek.k, 0);
@@ -378,6 +397,11 @@ export const NECK_JOIN = {
   shade: 0.55,
   shadeFade: 0.016,
 };
+/**
+ * a character's neck at its foot × rig.ts DIMS' neckR, tapering to neckR at the head (critic r14: June's "long, thin,
+ * straight neck, a bobblehead when she looks down")
+ */
+export const NECK_THICK: Partial<Record<CharId, number>> = { june: 1.14 };
 /** the head's field in figure space (bind pose), for the neck's join (NECK_JOIN) */
 function headInFigure(id: CharId) {
   const J = bindJoints(id), hs = DIMS[id].headScale;
@@ -394,10 +418,14 @@ export function neckField(id: CharId): Tagged {
   // round its base, topPiece), and its foot swung out through the back of the shirt as the head turned, Felix in 06 at 2.9 s)
   // (its top 3 cm under the head's joint, deep in the head's own stub: higher, its dome showed through the open mouth)
   const foot = { y: -0.03, r: 1.0 };
+  // (NECK_THICK: a character's neck thicker than rig.ts DIMS' neckR, so it reads as a neck, not a peg)
+  const nR = d.neckR * (NECK_THICK[id] ?? 1);
   if (NECK_JOIN.stub) T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - NECK_TOP, -0.019], d.neckR * foot.r, d.neckR * 0.97), BI.neck, 0, 0);
   else {
     // the column up to the head's joint, then narrowing into the head (NECK_JOIN): one smooth piece
-    T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.004, -0.018], d.neckR * foot.r, d.neckR * 0.985), BI.neck, 0, 0);
+    // (thicker at its foot, NECK_THICK, tapering to its own radius at the head's joint: thicker all the way up, its top
+    // showed inside a wide-open mouth as pale crescents at the corners)
+    T.add(cone([0, J.neck[1] + foot.y, -0.022], [0, J.head[1] - 0.004, -0.018], nR * foot.r, d.neckR * 0.985), BI.neck, 0, 0);
     T.add(cone([0, J.head[1] - 0.004, -0.018], [0, J.head[1] + NECK_JOIN.top, -0.016], d.neckR * 0.985, d.neckR * NECK_JOIN.topR), BI.neck, 0.01, 0);
   }
   return T;
@@ -696,7 +724,9 @@ export const CORNER = {
 /** a lip's thinning fades in from LIP_SEAL[0] to [1] off the lip line (head units × k): the edges stay on the line */
 export const LIP_SEAL = [0.0004, 0.004] as const;
 // (ell 0.38: at 0.55 the opening's corners were blade-sharp, the critic r3)
-export const JAW = { up: 0.012, back: 0.11, open: 0.24, ell: 0.38, full: 0.02 };
+// (open 0.32: at 0.24 a stressed open vowel barely moved the chin, critic r14: "years" at 19 52.07, "AI" at 01 41.47, the
+// lab's A; the jaw drops about half again as far at every jawOpen)
+export const JAW = { up: 0.012, back: 0.11, open: 0.32, lipK: 0.82, ell: 0.38, full: 0.02 };
 /**
  * the cheeks thin as the jaw drops (critic r10: "the rounded o opens ... with the cheeks thinning"): the cheek beside the
  * mouth comes in `in` and down `down` at jawOpen 1 (head units × k), peaking at `x` × the half-width out and `y` off the
@@ -707,7 +737,9 @@ export const JAW_THIN = { in: 0.0032, down: 0.0015, x: 2.0, y: 0.002, r: [0.024,
 export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
 // (back 0.019, out 0.0055, up 1.15: at 0.017 and 0.011 the tongue came through the lower lip on TH and O; at 0.75 the L sat low)
-export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, up: 1.15, upFwd: 0.002, out: 0.0055 };
+// (outUp 0.0045, out 0.0048: at 0.003 and 0.0055 TH's tongue came 1.5 mm through the chin under the lower lip, keeper's
+// teeth-through at 12 13.8 "them")
+export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, up: 1.15, upFwd: 0.002, out: 0.0048, outUp: 0.0045 };
 
 /**
  * THE MOUTH'S BAG: an ellipsoid on the jaw, drawn from inside only (face.ts), the far wall of the mouth: through the parted
@@ -859,7 +891,9 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     const m = jawMask(x, y, z, side);
     const l = lowLip(x, y, z, side);
     const share = lip ? m * l : m * (1 - l);
-    const r = rotX(x, y, z, JAW.open * w);
+    // (the lips' share turns JAW.lipK of the chin's: the chin drops further and the face lengthens, while the corners don't
+    // stretch into a web that folds in, pale crescents inside the corners of a wide-open mouth)
+    const r = rotX(x, y, z, JAW.open * w * (lip ? JAW.lipK : 1));
     const out: V3 = [r[0] * share, r[1] * share, r[2] * share];
     if (!lip) {
       // (JAW_THIN: the cheeks beside the mouth come in as the jaw drops)

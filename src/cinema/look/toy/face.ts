@@ -460,7 +460,7 @@ export class ToyFace {
     this.jaw.matrixWorldNeedsUpdate = true;
     const tp = tonguePivot(this.id);
     this.tongue.matrix
-      .makeTranslation(tp[0], tp[1] + c.tongueOut * 0.003 * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd) * M.k)
+      .makeTranslation(tp[0], tp[1] + c.tongueOut * TONGUE.outUp * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd) * M.k)
       .multiply(new THREE.Matrix4().makeRotationX(-TONGUE.up * c.tongueUp))
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;

@@ -87,7 +87,7 @@ export function both(name: string, w: number, wR = w): ChannelPose {
  */
 export const VISEME_CH = {
   closed: {},
-  A: { jawOpen: 0.72, upperLipRaiseL: 0.3, upperLipRaiseR: 0.3, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
+  A: { jawOpen: 0.85, upperLipRaiseL: 0.3, upperLipRaiseR: 0.3, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
   E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
   I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
   O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.6 },
