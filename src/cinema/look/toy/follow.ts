@@ -26,11 +26,12 @@ import { DIMS, FACE, hipHeight, type CharId, type V3 } from './rig.ts';
  *                             hair: each lock's primitives on its bone, HAIR_BONES), its bones are posed by character.ts
  */
 
-/** the rig's frames at one moment (world matrices): the head group's, and the hips' skinning matrix (bind figure → world) */
+/** the rig's frames at one moment (world matrices): the head group's, and the hips' and chest's skinning matrices (bind figure → world) */
 export interface FollowSample {
   t: number;
   head: THREE.Matrix4;
   hips?: THREE.Matrix4;
+  chest?: THREE.Matrix4;
 }
 /** the grid samples before t (ascending t) */
 export interface FollowInput {
@@ -88,6 +89,13 @@ export function juneKnot() {
 }
 
 /**
+ * JUNE_SWEEP: the big soft lock across June's forehead (sculpt.ts hairJune's sweep) on a bone of its own, weighted by a tag
+ * round it (`c`, radii `r`; its distance × `soft` widens the blend into the cap). It turns about the CRANIUM's centre, so its lag
+ * slides it over the skull (never into the forehead or out of the hair) and the fringe drags and settles over her brow in every
+ * close-up, where the knot is out of the frame (critic r10: "no visible drag or settle on the bun, hair", 19 50.98-51.82)
+ */
+export const JUNE_SWEEP = { c: [-0.045, 0.25, 0.09] as V3, r: [0.1, 0.065, 0.075] as V3, soft: 0.35 };
+/**
  * LOCKS: each character's follow-through. June: the knot (tied), the two loose loops slipping out of it (looser, they hang);
  * Felix: the quiff. Okafor's crop and Ada's puffs (banded) stay put.
  * TUNING (2026-10-18, tools/toycast/follow.mts + followsim.py): `hz` sets WHEN (the lag peaks about a quarter period after
@@ -111,8 +119,10 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
       { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.4, zeta: 0.42, gain: 0.4, max: 0.45, hang: 0.25, squash: 1.0, squashMax: 0.16 },
       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.36, gain: 0.45, max: 0.6, hang: 0.8 },
       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.36, gain: 0.45, max: 0.6, hang: 0.8 },
+      // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
+      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 2.4, zeta: 0.34, gain: 1.4, max: 0.09, hang: 0 },
     ],
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.36, gain: 1.3, max: 0.42, hang: 0.15 }],
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.36, gain: 1.5, max: 0.5, hang: 0.15 }],
   };
 })();
 
@@ -123,6 +133,13 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
  * front, + the character's left), feathered over `feather` rad; on the pieces named (an under-layer takes the same, so the two
  * move as one). June's cardigan: its two loose fronts and its back swing behind her stride and settle when she stops (rigid,
  * "the cardigan hem stays rigid through the stride and the stop", critic r2, 01 at 1.35-2.6 s).
+ * `driver` 'chest': the panel still rests as the hips carry it (its weights are the hips' share, so at rest nothing moves),
+ * but it swings about `pivot` as the CHEST carries it, by its hem's lag behind the chest's motion: a seated body's hips hardly
+ * move when it bends, sits back or lifts its chest, so a hips-driven front never moved there (critic r10: "no visible drag or
+ * settle on the cardigan", 01 37.87-38.12; the overshirt on Felix's 94.19 lift). The pivot is up at the chest, so the hem swings
+ * on a 30 cm arc. `inK`: the share of a swing in toward the body that it keeps (the body is in the way; the cloth-through).
+ * `flare`: the hem's lag ALONG the panel (toward its pivot: the body dropping away under it, as in a sit) turns it out from the
+ * body by this × that lag (a turn alone sees only the lag across the panel, and a sit's lag is nearly all along it)
  */
 export interface ClothSpec {
   name: string;
@@ -140,7 +157,20 @@ export interface ClothSpec {
   a1: number;
   feather: number;
   pieces: string[];
+  driver?: 'hips' | 'chest';
+  inK?: number;
+  flare?: number;
 }
+/**
+ * FRONT: the chest-driven fronts (June's cardigan, Felix's open overshirt): the pivot's height over the hip joint and its radius
+ * round the body (figure units), the spring (hz, zeta: one overshoot, settled in ~0.5 s), `gain`, `max` (rad), and `inK` (a swing
+ * in toward the body keeps this share). Felix's `a0` is inside his opening's edge by half the feather, so the overshirt's edge
+ * itself swings whole
+ */
+export const FRONT = {
+  june: { pivotY: 0.16, pivotR: 0.085, hz: 1.9, zeta: 0.32, gain: 1.8, max: 0.36, inK: 0.3, flare: 1.4 },
+  felix: { pivotY: 0.17, pivotR: 0.09, hz: 2.0, zeta: 0.32, gain: 1.6, max: 0.3, inK: 0.3, flare: 1.2, a0: 0.2, a1: 1.5, y0: 0.07, hem: -0.04 },
+};
 export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
   const hy = hipHeight(DIMS.june);
   const hem = hy - 0.075;
@@ -164,10 +194,47 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
       pieces: ['outer', 'top'],
     };
   };
+  // (a front hung from the chest: FRONT)
+  const front = (base: ClothSpec, F: { pivotY: number; pivotR: number; hz: number; zeta: number; gain: number; max: number; inK: number; flare: number }, hy0: number): ClothSpec => {
+    const am = (base.a0 + base.a1) / 2;
+    return { ...base, pivot: [Math.sin(am) * F.pivotR, hy0 + F.pivotY, Math.cos(am) * F.pivotR], hz: F.hz, zeta: F.zeta, gain: F.gain, max: F.max, driver: 'chest', inK: F.inK, flare: F.flare };
+  };
+  const hyF = hipHeight(DIMS.felix);
+  const FF = FRONT.felix;
+  const felixFront = (name: string, a0: number, a1: number): ClothSpec => {
+    const am = (a0 + a1) / 2;
+    const r = 0.1;
+    return front(
+      {
+        name,
+        pivot: [0, 0, 0],
+        mass: [Math.sin(am) * r, hyF + FF.hem + 0.015, Math.cos(am) * r],
+        hz: 0, zeta: 0, gain: 0, max: 0,
+        hang: 0.2,
+        y0: hyF + FF.y0,
+        y1: hyF + FF.hem + 0.005,
+        w: 0.85,
+        a0,
+        a1,
+        feather: 0.35,
+        pieces: ['outer', 'top'],
+      },
+      FF,
+      hyF,
+    );
+  };
   return {
-    june: [panel('hemL', 0.05, 1.75, 0.12), panel('hemR', -1.75, -0.05, 0.12), panel('hemB', 1.75, 2 * Math.PI - 1.75, 0.13)],
+    june: [front(panel('hemL', 0.05, 1.75, 0.12), FRONT.june, hy), front(panel('hemR', -1.75, -0.05, 0.12), FRONT.june, hy), panel('hemB', 1.75, 2 * Math.PI - 1.75, 0.13)],
+    felix: [felixFront('frontL', FF.a0, FF.a1), felixFront('frontR', -FF.a1, -FF.a0)],
   };
 })();
+
+/**
+ * FLESH: the cheeks' follow-through, for the face (face.ts reads FacePose.lag: the flesh's lag behind the head, head space, m;
+ * pixar-face's flesh morph turns it into the cheeks, jowls and mouth corners moving as one soft mass). A light spring (the lag
+ * peaks 2-3 frames behind at 12 fps), measured at the cheek's middle (character.ts fleshLag)
+ */
+export const FLESH = { hz: 2.8, zeta: 0.35 };
 
 // ------------------------------------------------------------------ the spring
 /** h(τ): the damped spring's impulse response, faded to 0 over the window's end */

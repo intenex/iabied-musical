@@ -3,7 +3,7 @@ import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
 import { buildHand, HAND_WRIST } from './hands.ts';
-import { LOCKS, CLOTH, type ClothSpec } from './follow.ts';
+import { LOCKS, CLOTH, JUNE_SWEEP, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
@@ -143,6 +143,12 @@ function hairJune(): Tagged {
   // two loose loops slipping out of the knot (it is late)
   T.add(xform(chain([[0.04, -0.006, 0.03], [0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]], [0.013, 0.0135, 0.012, 0.01], 0.008), mBun), 2, 0.012, 0);
   T.add(xform(chain([[-0.045, -0.004, -0.03], [-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]], [0.012, 0.01, 0.0065], 0.006), mBun), 3, 0.01, 0);
+  // (the sweep across her forehead on its own bone, follow.ts JUNE_SWEEP: a tag in the skinning only, its distance scaled so the
+  // weight blends into the cap over a few cm)
+  // (the field evaluated once first, so the tag weights it without joining it: as the cuffs' rolls, tubeF)
+  T.eval(0, 1, 0);
+  const sw = ellipsoid(JUNE_SWEEP.c, JUNE_SWEEP.r);
+  tag(T, sdf((x, y, z) => sw(x, y, z) * JUNE_SWEEP.soft, sw.bb), 4, 0);
   return T;
 }
 

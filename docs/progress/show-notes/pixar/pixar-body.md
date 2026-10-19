@@ -6,7 +6,23 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 2 wrapped, 2026-10-18 22:30 UTC; for a session on another machine)
+## RESUME HERE (run 3, 2026-10-19 ~01:15 UTC; any machine)
+
+**Run 3 setup:** the repo is the clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. My worktree `R/out/wt-body` (vite :5207); a second one for QA while I edit, `R/out/wt-body2` (vite :5208; copy my changed files in, QA there, so HMR never kills a QA page). Scratch `<M>/pixar-body/` (`<M>` = run 3's scratchpad, see the preamble). Helpers there (rewrite on another machine, ~15 lines each): `strip.sh <video> <t0> <dur> <shot|cam> <out.jpg> [q] [port]` (the pack's 12 fps strip, 960x540 frames tiled to 480 by packlib), `abdiff.py <dirA> <dirB> <out.png> [n]` (per-frame mean diff of two frame dirs, the n most different A over B over |A-B|x4).
+
+**Run 3 so far:**
+- **01 96.10 must-fix: not the thumb.** With 3f25bac0's thumb reverted it's still 5.1 cm at HEAD, with `&toyfollow=0` 5.6 cm. June's 'lap' rest laid her right hand ~1 cm down inside the seated cardigan's side drape, so the drape's edge covered it (29% of its outline in front, under the QA's 30% `SKIN_TOL.occluding`). Acting landed `REST_POSE.lapWho.june.up` 0.8 → 0.9 (a7b469c5): 01 96.0-96.3 and 19 61.0-62.2 (both 5.6 cm) clean. Side view before/after: `<M>/pixar-body/j1/side_ab.png`.
+- **Overlap (row 7, r10's 2), this commit:** chest-driven fronts for June's cardigan and Felix's open overshirt (`FRONT`, `ClothSpec.driver/inK/flare`, `CLOTH.felix`), June's forehead sweep on its own bone turning about the cranium's centre (`JUNE_SWEEP`, the `sweep` lock), Felix's quiff bigger (gain 1.5, max 0.5; it sat pinned at 0.42). What reads where (the pack's cameras): the sweep in every June close-up (19-june-moved 51.5-52.3: the fringe drags ~1.5 cm down over her brow and settles: `<M>/pixar-body/s4/sw_ab.png`); the quiff in 01-felix-glass (24° on the lean, 20° on the 94.1 lift). The fronts barely show in the pack: in 01-felix-glass his fronts are behind the table; in 01-june-sits June is ~75 px tall in the 480 tile and her lap's hem is mostly the thighs' weight (only the hips' share swings). The bun is out of frame in the June close-ups and ~4 px in the wides.
+- **The flesh's lag for the face** (`FLESH`, `fleshLag`, passed as `FacePose.lag`): pixar-face is adding the field and a flesh morph (cheeks, jowls, mouth corners as one soft mass) to read it.
+
+**Next, in order:**
+1. **Hands on props (r10 further gap 3):** the glass (01 93.27 at 1920: four fingers across the glass's front, parallel and evenly spaced, the wrap's bends all in depth so they read straight): a stronger stepped fan (`HAND_WRAP.fan`), the ring and pinky tucked lower/curled under (`tipK`, `lift`), the cup nearer the palm (`CUP_GRIP.cupS.z`) so the tips go round the far side; the wrist bend and a three-quarter hold are acting's holdPose. The brow hand (16 45.75): fingertips on the brow, the thumb at the temple, the palm off the skin (acting's RUB placement plus a preset from me). The kettle: acting's d4b77b52 put the elbow down; the hand at 0.8-1.2 is a small fist on the handle seen from behind, mostly hidden by the cuff (`<M>/pixar-body/k2/kz.png`): GRIPS.wrap already has the bar across the palm, knuckles up. The paper pinch (01-june-enters).
+2. Fingers out of one plane (curls per joint, a fan that steps up and down) in the presets.
+3. 14 20.20 June's left hand 4.1 cm skin-through at her cuff (land; the same with follow off, so not the fronts): check the cuff's bore against that pose.
+4. The older items below.
+
+## Run 2, second window (wrapped 2026-10-18 22:30 UTC)
+
 
 **State:** nothing in flight, no patches parked, nothing running. HEAD has everything. My scratch worktrees (`<M>/pixar-body/wt` on :5207, `wtbase` on :5208) hold no work; a new machine makes its own (`git worktree add --detach <dir> origin/main`, link node_modules, `./node_modules/.bin/vite --port <p> --strictPort --host 127.0.0.1`). Critic r9 (on a3d9f7ad, `critic-r9.md`) scored overlap 2, hands 3, body 2.
 
