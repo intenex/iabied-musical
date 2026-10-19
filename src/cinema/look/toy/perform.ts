@@ -5,7 +5,7 @@ import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
 import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
-import { HANDS, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
+import { HANDS, PAGE_GRIP, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { BONES, DIMS, type CharId } from './rig.ts';
@@ -15,6 +15,7 @@ import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPos
 import { actingOf, type Phrase } from './acting.ts';
 import { bigPointArm, phraseArm } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
+import { fingerJoints } from './hands.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
 
 /**
@@ -341,6 +342,14 @@ const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.3
 const PHONE_GRIP_SHIFT = 0.045;
 /** a letter laid face up turns over in the hand over the carry too (as a face-down one does), so the hand lays it from above */
 const LETTER_TURN_FACEUP = true;
+/**
+ * a page held flat (GRIPS.page): the thumb across its front (HANDS.page) slides off its side (pageOut) as the page comes down
+ * within `out` of a table top (m at June's size, the page's grip point over the top: from out[1] to out[0]), and lies flat
+ * beside the fingers above the paper (pageLay) within `lay`, so nothing of the hand is under the page as it lands or is taken
+ * up (the thumb's under the page plane by up to 2.9 cm in pageOut at Felix's size); `edge` how
+ * far outside the top's edges it still counts as over the table (m)
+ */
+const PAGE_LAY = { out: [0.05, 0.08], lay: [0.02, 0.05], edge: 0.06 };
 /** flat things laid down by a palm-down hand: held end for end when their landing would point the fingers back at the elbow (slabFlip) */
 const FLIP_PROPS = new Set(['phone', 'sandwich']);
 /**
@@ -423,8 +432,8 @@ const GLANCE_CLIP = { before: 0.2, after: 0.45 };
 const LOOK_FRONT = [3.4, 3.9] as const;
 /** a look at someone eases onto the Blocking's estimate of their head over their last this-many seconds before they go */
 const EXIT_EASE = 0.25;
-/** a slab laid flat on the table: which props, the wrist's clearance over the top (m at S 1.45), the most the hand tilts (rad), and how far above the top it's let go of (m at S 1.45) */
-const SLAB_TILT = { props: new Set(['letter', 'phone']), clear: 0.04, max: 1.0, hover: 0.012 };
+/** a slab laid flat on the table: which props, the wrist's clearance over the top (m at S 1.45), the most the hand tilts (rad), and how far above the top it's let go of (m at S 1.45); `pageClear` the clearance for a page held flat in the hand (GRIPS.page: the forearm clear of the top, or the 'fore' pass lifts the wrist and the page drops 2-3 cm as it's let go, 19 at 37.50; its fingers stay flat on the page as the hand tips, flatOnPage) */
+const SLAB_TILT = { props: new Set(['letter', 'phone']), clear: 0.04, max: 1.0, hover: 0.012, pageClear: 0.046 };
 /** a hand keeps this far (m at S 1.45) from the flat things on the table (box, laptop, phone); and this little while laying something down */
 const AVOID_BOX = { clear: 0.035, landing: 0.012 };
 /**
@@ -3535,7 +3544,9 @@ export class Performer {
         // down upside down and its knuckles went 2.5 cm into the table, 19's Felix at 37.5 s)
         // (and a page laid face up the same way: held as the set's grip has it, the hand lay palm up UNDER the page and went 2.9
         // cm into the table, 01's Felix at 28.38 s)
-        const faceDown = e.prop === 'letter' && e.hand !== 'B' && (this.facedownAt(e.prop, e.t + PUT.carry + 0.02) || LETTER_TURN_FACEUP);
+        // (held flat on its back (GRIPS.page) a page laid face down already has the hand on top: only face up does it turn)
+        const landsDown = this.facedownAt(e.prop, e.t + PUT.carry + 0.02);
+        const faceDown = e.prop === 'letter' && e.hand !== 'B' && (gripKind(e.prop, s) === 'page' ? !landsDown : landsDown || LETTER_TURN_FACEUP);
         const turned = (g: THREE.Matrix4 | null, k: number) => {
           if (!g || !faceDown || k <= 0) return g;
           const p = V().setFromMatrixPosition(g);
@@ -3548,6 +3559,8 @@ export class Performer {
         const gUse = gNow && tilt ? gNow.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle * kTilt)) : gNow;
         const gLand = gTurned && tilt ? gTurned.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gTurned;
         const target = landM && gLand ? this.handForGrip(c, s, landM.clone().multiply(gLand), e.prop) : null;
+        // (a page held flat: its fingers kept flat on it as the hand tips up onto them, PAGE_LAY)
+        if (target && tilt && gripKind(e.prop, s) === 'page') target.fingers = flatOnPage(target.fingers ?? HANDS.pageLay, tilt.angle);
         const goalW = u >= 1 ? this.reachGoals.get(plan.id) : undefined;
         if (goalW?.at && target) goalW.at[s] = { wrist: target.wrist.clone(), hand: target.hand.clone() };
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
@@ -3597,8 +3610,8 @@ export class Performer {
             // (from the hold as it was held, clear of the body and over the counter: from the hold's own pose the kettle came in
             // low under the counter's front, which lifted it 15 cm in a few ms, the elbow 9 cm between two frames, 14 at 0.8 s)
             const held0: ArmPose = { ...holdPose, wrist: holdPose.wrist.clone(), hand: holdPose.hand.clone() };
-            this.clearOfBody(c, body, s, held0, e.prop, gUse, ctx);
-            this.clearOfCounter(c, s, held0, e.prop, gUse, ctx);
+            this.clearOfBody(c, body, s, held0, e.prop, gUse0 ?? gUse, ctx);
+            this.clearOfCounter(c, s, held0, e.prop, gUse0 ?? gUse, ctx);
             // (CARRY_ARC.rise: over the spot, no higher and no further out than the run carried needs)
             const run = Math.hypot(target.wrist.x - held0.wrist.x, target.wrist.z - held0.wrist.z);
             const lift = clamp(CARRY_ARC.rise * run, CARRY_ARC.lift[0] * S1, CARRY_ARC.lift[1] * S1);
@@ -3616,6 +3629,8 @@ export class Performer {
             this.clearOfCounter(c, s, a, e.prop, gUse, ctx);
             a.wrist.lerp(wFree, ss(PUT_CLEAR_FADE, 1, u));
             this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
+            // (a page: its thumb by where the page is, out from under it before it lands, PAGE_LAY)
+            if (gripKind(e.prop, s) === 'page') a.fingers = flatOnPage(pageFingersAt(c, a.wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(a.hand))), (tilt?.angle ?? 0) * kTilt);
           }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
@@ -3725,7 +3740,9 @@ export class Performer {
             // (and close round it as the hand arrives: they snapped from open to the grip as the lift began, and the hand
             // jumped 3.5 cm with them, 11's Felix taking the phone)
             const kc = minJerk(clamp(((t - e.t) / PICK.reach - 0.7) / 0.3, 0, 1));
-            a.fingers = mixFingers(mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf), hp.fingers ?? HANDS.rest, kc);
+            // (a page closes on it as it lies, the thumb flat beside the fingers (PAGE_LAY), not the hold's thumb under it)
+            const grab = gripKind(prop, s) === 'page' && reachT ? reachT.fingers : hp.fingers;
+            a.fingers = mixFingers(mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf), grab ?? HANDS.rest, kc);
             if (s === hands[0]) holds.push({ prop, grip: null });
           } else {
             const k = minJerk((t - e.t - PICK.reach) / PICK.lift);
@@ -3743,6 +3760,8 @@ export class Performer {
               a.wrist.copy(a0.wrist.lerp(a.wrist, k));
               a.hand.copy(a0.hand.slerp(a.hand, k));
             }
+            // (a page: the thumb comes under it once it's up off the table, PAGE_LAY)
+            if (gripKind(prop, s) === 'page') a.fingers = pageFingersAt(c, a.wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(a.hand)));
             // (taken up from where it lay, not from where the hand is: lifted clear of the table top, the hand closed on it
             // above its rest and it jumped up into the hand as it was taken, 2.1 cm, June's spoon in 09 at 28.43 s)
             const kUp = minJerk(clamp((t - e.t - PICK.reach) / (PICK.lift * PICK_TAKE), 0, 1));
@@ -4475,6 +4494,8 @@ export class Performer {
     // held end for end, the grip moves to the other end so it still runs toward the fingers
     if (prop === 'phone') g = new THREE.Matrix4().makeTranslation(0, 0, flip ? -PHONE_GRIP_SHIFT : PHONE_GRIP_SHIFT).multiply(g);
     if (flip && FLIP_PROPS.has(prop)) g = g.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+    // (the letter turned in the hand, PAGE_GRIP.turn: the fingers up and in across it from its corner)
+    if (prop === 'letter') g = g.multiply(new THREE.Matrix4().makeRotationY(-PAGE_GRIP.turn));
     // a mug held a little below the middle, so the thumb stays under the rim
     if (prop === 'mug' || prop === 'mug2') g = new THREE.Matrix4().makeTranslation(0, -MUG_GRIP_DROP, 0).multiply(g);
     return hand === 'L' ? mirrorGrip(g) : g;
@@ -4571,7 +4592,7 @@ export class Performer {
     const gp = V().setFromMatrixPosition(G);
     const [x0, z0, x1, z1] = TABLE.rect;
     if (Math.abs(gp.y - TABLE.top) > 0.03 || gp.x < x0 - 0.02 || gp.x > x1 + 0.02 || gp.z < z0 - 0.02 || gp.z > z1 + 0.02) return null;
-    const minY = TABLE.top + SLAB_TILT.clear * (c.S / 1.45);
+    const minY = TABLE.top + (gripKind(prop, s) === 'page' ? SLAB_TILT.pageClear : SLAB_TILT.clear) * (c.S / 1.45);
     const wristAt = (R: THREE.Matrix4 | null) => this.handForGrip(c, s, R ? G.clone().multiply(R) : G, prop).wrist;
     const w0 = wristAt(null);
     if (w0.y >= minY) return null;
@@ -4599,7 +4620,7 @@ export class Performer {
     const pos = V(), q = new THREE.Quaternion(), sc = V();
     gripW.decompose(pos, q, sc);
     const off = c.gripLocal(s, kind).applyQuaternion(q);
-    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : kind === 'palm' ? HANDS.flat : kind === 'cupS' || kind === 'cupM' || kind === 'cupL' ? c.cupHold(kind) : HANDS.wrap };
+    return { wrist: pos.clone().sub(off), hand: q.clone(), fingers: kind === 'page' ? pageFingersAt(c, pos) : kind === 'pinch' ? HANDS.pinch : kind === 'side' ? HANDS.carry : kind === 'palm' ? HANDS.flat : kind === 'cupS' || kind === 'cupM' || kind === 'cupL' ? c.cupHold(kind) : HANDS.wrap };
   }
 
   /** the pose a hand takes holding a prop (not mid-pickup) */
@@ -4731,7 +4752,12 @@ export class Performer {
       case 'letter': {
         // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
         const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.24 : -0.28).addScaledVector(lft, sg * 0.02);
-        return { wrist, hand: frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)), fingers: HANDS.pinch, pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
+        // (on the table top, where the posed hand ends up anyway (keepAboveTable): left under it, the hold's way down from a
+        // read lay under the top and the phone's push on the hand came and went in a frame, 3.6 cm, 01 at 22.63)
+        keepAboveTable(wrist, c);
+        // (the page upright as before, the hand turned on it by PAGE_GRIP.turn: its fingers up and in across the page)
+        const hand = frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
+        return { wrist, hand, fingers: pageFingersAt(c, wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(hand))), pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
       }
       case 'glass':
       case 'mug':
@@ -5718,8 +5744,27 @@ function keepAboveTable(w: THREE.Vector3, c: ToyCharacter) {
   const min = TABLE.top + 0.021 * c.S / 1.45;
   if (k > 0 && w.y < min) w.y += (min - w.y) * k;
 }
+/** a page hold's fingers bent back at the knuckles by the angle the hand tips up on its grip as it lays the page down
+ * (SLAB_TILT), so they stay flat on the page while the palm rises off it: tipped with the hand, the fingertips went through
+ * the page and 1.2 cm into the table, 19 at 37.45 */
+function flatOnPage(f: FingerPose, a: number): FingerPose {
+  if (a <= 0) return f;
+  return { ...f, joints: fingerJoints(f).map((j) => [j[0] - a, j[1], j[2]]) };
+}
+/** a page's hold for where its grip point is (world): the thumb across its front up high, off its side and flat beside the
+ * fingers as it comes down onto the table (PAGE_LAY) */
+function pageFingersAt(c: ToyCharacter, g: THREE.Vector3): FingerPose {
+  const [x0, z0, x1, z1] = TABLE.rect;
+  const out = Math.hypot(Math.max(x0 - g.x, 0, g.x - x1), Math.max(z0 - g.z, 0, g.z - z1));
+  if (out > PAGE_LAY.edge) return HANDS.page;
+  const h = (g.y - TABLE.top) / (c.S / 1.45);
+  const kLay = 1 - ss(PAGE_LAY.lay[0], PAGE_LAY.lay[1], h);
+  if (kLay > 0) return mixFingers(HANDS.pageOut, HANDS.pageLay, kLay);
+  const kOut = 1 - ss(PAGE_LAY.out[0], PAGE_LAY.out[1], h);
+  return kOut > 0 ? mixFingers(HANDS.page, HANDS.pageOut, kOut) : HANDS.page;
+}
 
-type GripKind = 'pinch' | 'wrap' | 'palm' | 'side' | 'fist' | 'cupS' | 'cupM' | 'cupL';
+type GripKind = 'pinch' | 'page' | 'wrap' | 'palm' | 'side' | 'fist' | 'cupS' | 'cupM' | 'cupL';
 function gripKind(prop: string, s: 'L' | 'R'): GripKind {
   void s;
   switch (prop) {
@@ -5731,6 +5776,7 @@ function gripKind(prop: string, s: 'L' | 'R'): GripKind {
     case 'carton':
       return 'cupL';
     case 'letter':
+      return 'page';
     case 'sandwich':
       return 'pinch';
     case 'box':

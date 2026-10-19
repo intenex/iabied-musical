@@ -117,10 +117,23 @@ const cupPos = (kind: CupKind): V3 => {
  * fingers' channel; palm: flat on the palm; side: the hand flat against an object's side (the box).
  * The cups (cupS, cupM, cupL) are CUP_GRIP's at a hand scale of 1.5; gripWorld and gripLocal use each hand's own (cupAxis).
  */
+/**
+ * PAGE_GRIP: the page hold (GRIPS.page, HANDS.page, perform.ts gripFor). `plane` the page's back in hand y (the finger pads rest
+ * on it); `turn` the page turned in the hand (rad about the back of the hand): the fingers lie up and in across it from its
+ * corner instead of straight up its side (straight up, the hand read as raised in front of the page, critic r12); `corner` its
+ * corner (hand x, z): its side edge past the index's side, its bottom edge across the knuckles, clear of where the thumb crosses
+ * its plane (the thumb then lies up its front); `fromCorner` the letter's own grip from that corner (m: in from the side, up
+ * from the bottom, set-props.ts); `k` the hand scale it's solved at (Felix's, S 1.5 × hand 1.06: the letter's only holder)
+ */
+export const PAGE_GRIP = { plane: -0.011, turn: 0.6, corner: [0.024, 0.022], fromCorner: [0.03, 0.035], k: 1.59 };
+const PAGE_C = Math.cos(PAGE_GRIP.turn), PAGE_S = Math.sin(PAGE_GRIP.turn);
+
 export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> = {
   // (between the index and thumb tips where they meet in HANDS.pinch: the page passes between their pads, under the other
   // fingers; the old pinch's curled middle, ring and pinky crossed it, the letter through Felix's fist, critic r2)
   pinch: { pos: [0.013, -0.031, 0.051], rot: [0, 0, 0] },
+  // (a page held flat in the hand, PAGE_GRIP: the letter (perform.ts gripKind))
+  page: { pos: [PAGE_GRIP.corner[0] - (PAGE_GRIP.fromCorner[0] * PAGE_C - PAGE_GRIP.fromCorner[1] * PAGE_S) / PAGE_GRIP.k, PAGE_GRIP.plane, PAGE_GRIP.corner[1] + (PAGE_GRIP.fromCorner[0] * PAGE_S + PAGE_GRIP.fromCorner[1] * PAGE_C) / PAGE_GRIP.k], rot: [0, 0, 0] },
   wrap: { pos: [0.004, -0.024, 0.056], rot: [0, 0, 0] },
   palm: { pos: [0.0, -0.016, 0.04], rot: [0, 0, 0] },
   side: { pos: [0.0, -0.018, 0.05], rot: [0, 0, 0] },

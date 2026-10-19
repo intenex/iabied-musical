@@ -529,6 +529,20 @@ export const HANDS = {
   // knuckles curled so the fingertips reach the brow while the palm arches off the skin, a stepped fan, the thumb out to the
   // temple, the wrist cocked back; set the hand ~2 cm further off the face than the flat rub (perform.ts RUB.fwd))
   brow: { curl: [0.62, 0.68, 0.74, 0.82], tip: 0.5, spread: 0.1, thumb: -0.3, thumbCurl: 0.25, fan: [0.12, 0.02, -0.08, -0.2], wrist: [-0.25, 0] },
+  // (a page held up to read, the way a hand holds a sheet (character.ts GRIPS.page): the fingers together along its back, each
+  // knuckle curled until its pad rests on the page's plane (hand y -0.011, solved on handCapsules), the pinky lifted a little off
+  // it; the thumb comes under the palm below the page's corner and lies up its front, its pad on the page (its turn aims the
+  // metacarpal 0.9 rad under the palm, 0.3 toward the fingers, the pad toward the page; its joints bent 0.7 and 0.5 so the rest
+  // curves along it). Fanned like an open hand it read as a hand raised in front of the page, not holding it. HANDS.pinch held the page 3.1 cm off the palm, touching only the thumb's and
+  // the index's tips, so from behind it read as an open hand under a floating sheet, critic r12, 01 at 0.6-3.5)
+  page: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.0526, 0.4, -0.7328, 0.548], thumbJoints: [0.7, 0.5] },
+  // (the page hold's thumb slid off the page's side edge, still in front of its plane: the way from HANDS.page to pageLay
+  // without the thumb passing through the paper (the metacarpal aimed 0.9 rad out instead of 0.3 in))
+  pageOut: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.3908, 0.7078, -0.5502, 0.2087], thumbJoints: [1.1, 0] },
+  // (a page laid on a table (or taken off it): the same fingers on it, the thumb out to the side in the palm's plane, above the
+  // page, so nothing of the hand is under the paper as it lands: under it, the old pinch's thumb and index went 1.6 cm into the
+  // table as Felix laid the letter down, 19 at 37.42)
+  pageLay: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.4018, 0.129, -0.103, 0.9007], thumbJoints: [0.05, 0.1] },
 } satisfies Record<string, FingerPose>;
 
 // ------------------------------------------------------------------ the sculpt
