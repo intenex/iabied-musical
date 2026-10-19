@@ -2,11 +2,31 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 3, updated 2026-10-19 ~09:30 UTC; for a session on any machine)
+## RESUME HERE (end of run 3, 2026-10-19 ~13:00 UTC; for a session on any machine after the weekly reset)
 
-Run 3 is on the M5 Mac: repo `/Users/intenex/code/iabied-musical` (never the Dropbox copy), my worktree `out/wt-face` with vite on :5191. A second, QA-only worktree `out/wt-face-qa` (vite :5192) holds the commit under QA, so I can keep editing while toy-qa runs: `git -C out/wt-face-qa checkout --detach <hash>`, then `WT=…/out/wt-face-qa PORT=5192 <M>/qa4.sh <out> book-16 book-14 book-19 book-01` (the script is in this note's "How to check (run 3)" below). The QA's four films take ~35 min here.
+**State.** The face work is all pushed; the last face commit is `c9310685`. The blind critics through run 3:
+- r10: appeal 3, face 3, lips 3, eyes 3.
+- r14/r16: face 4, lips 4, eyes 4, appeal 3.
+- r15 had lips at 3, from the tongue/T-N regression, since fixed.
+- r16's pack was 55cf456d. These later commits haven't been judged by a critic yet: a2bc9479, 3fbd1695 (lid skin), c9310685 (teeth, forehead, W).
 
-Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest gap is the locked talking face. My share is the size the face reads at; pixar-acting owns the accent schedule (acting.ts `UPPER`, perform.ts `ACCENT`, its `wordStress`).
+**Setup on any machine.**
+- Use the repo clone (never a Dropbox copy). Make a worktree with its own vite, as in pixar.md/13-handoff.md, and one more detached worktree for QA, so editing goes on while toy-qa runs.
+- QA command: `WT=<qa worktree> PORT=<its vite> tools/toyface/qa4.sh <out> book-16 book-14 book-19 book-01`, the face kinds plus self, skin, cloth and penetration. On a busy machine allow ~45 min.
+- The jaw's peak per word, offline: `npx tsx tools/toyface/peaks.mts <worktree> book-01 JUNE 39.7 46.1`. Per frame: `tools/toyface/lsync.mts`.
+- `<M>` paths below are the run-3 Mac's scratchpad; regenerate stills with the commands in "How to check (run 3)".
+
+**Open items, in order:**
+1. **June's lower face front-on** (r16 appeal: "a pear-shaped jowl", 01 my-job_land 39.80, 19 moved_land). It's parked as `patches/face-june-lower-face.patch`: rig.ts FACE.june's jaw narrower and the cheeks higher, a heart not a pear. pixar-body agreed pixar-face may commit it. The header lists the checks: QA, keeper's skin parity on the cheek, the collar when she looks down, the lab's visemes. If it's still too subtle, go further on the same ellipsoids (jaw r x toward 0.09, cheek c y 0.095). A domain warp in sculpt-face was tried and dropped (see below).
+2. **Lid discs in three-quarter** (r15). `LID_SKIN` softened the top and bottom edges; the sides of the disc remain. Next ideas: extend LID_SKIN round the eye's corners (an azimuth term), or a crease line at the shell's top.
+3. **Mouth corners asymmetric in speech** (r16 "shapes always symmetric"). CORNERS has been in since c45b9e8b and wasn't in r16's pack. Check the next critic; amplitudes are in lipsync.ts `CORNERS.phrase`/`accent`.
+4. **Watch the jaw's size** vs "shapes happen inside the lips" (r15). GAIN.content is 1.22. A further step is `JAW.open` 0.36 (sculpt-face), but check MOUTH_BAG (the laugh's corners) and the tongue's teeth-through on 12 13.8 after.
+5. The older list below: the mouth's inside in the cool light, Felix's eye-corner smudge with EYE_ORBIT, June's lash wing on the socket, the keyhole between a pucker and an open vowel.
+
+**Not mine, seen in my QA:**
+- FELIX.top vs outer cloth-through grew to 9-16 in 01, 19 and 14. It appeared between 4da005e9 and 55cf456d, likely acting's ffde8c5d torso poses.
+- JUNE.handL vs the laptop (1.1 cm).
+- r16 #4: Felix's fist into his chin in the rub at 16 45.42 (body/acting).
 
 **Done in run 3:**
 - `098cc574` the jaw on stressed words. lipsync.ts sizes each word by its stress (acting.ts wordStress since 3833e7e1): content words up, function words reduced (`GAIN`, `REDUCED`). The short o of a closed syllable is `AW` (an open, lightly rounded ah). Closures lead less (`LEAD.close`, `LIPS.closeRise`). Result: 01 "job" 0.85 against "was" 0.40, and the chin's outline drops ~5% of face height on "job". `JAW_THIN`: the cheeks come in as the jaw drops. The brows' raise is ×1.6 (`BROW.innerUp`/`outerUp`: 1 is a quarter of the brow-to-lid gap, 1.3 a third) and slides along the forehead's curve (`upAlong`). Acting's accents (0.95-1.3) ride it.
@@ -57,6 +77,16 @@ Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest 
   - face.ts `LIDS.worryOpen` 0.12: the grief brow opens the eyes (r15: counting-her "sleepy more than hurt").
   - An x doesn't close the jaw.
   - `LID_AO_ALB` is named but unchanged. Lid discs in three-quarter (r15) are still open: darker lid AO barely showed, and a longer LID_FOLD.reach blotched the lids as they turned (`<M>/pixar-face/disc/zb.png`). Next idea: a crease line at the shell's top edge, or shading the shell's base toward the face's normal.
+- `3fbd1695`: sculpt-face.ts `LID_SKIN`. Beyond the eye's opening (above 0.85 rad, below 0.8 rad of elevation) a sphere at the lid shells' outer radius joins the head, so the lids fold out of the skin rather than sitting on it as discs (r15). `<M>/pixar-face/disc/ze.png`.
+- `c9310685` (committed as a284e01e), for critic r16 (blind, 55cf456d: face 4, lips 4, eyes 4, appeal 3; `critic-r16.md`):
+  - teeth a warmer ivory, darkening toward warm brown in the mouth's shadow (`TEETH_LOOK.shade`): no more "gum guard" olive;
+  - one soft forehead fold (materials.ts `WRK_FOREHEAD_Y`/`_W`), where a row of cos folds read as scratches;
+  - lipsync `W_HOLD`: the jaw waits for a W's pucker ("want", 12 11.96).
+- **Tried and dropped: slimming June's jowls front-on** (r16: "a pear-shaped jowl"). The patch is `<M>/pixar-face/lowertaper.patch` (`LOWER_TAPER`, `lowerWarp`): a domain warp narrowing the lower cranium, jaw and cheeks.
+  - Scaled whole, the face caved in round the unwarped muzzle: a dark wedge from the lips to the cheek in profile.
+  - With the middle kept (x0), it left a crease where the taper began.
+  - Stills: `<M>/pixar-face/pear/lab.png`, `labc.png`.
+  - Next: reshape the base ellipsoids in rig.ts FACE (jaw r x, cheek c y higher, cranium; pixar-body's file, ask first), so the cheeks sit higher and the jaw narrower. The lips' frame re-measures itself (mouthFrame), but check the lab's visemes and the lip QA.
 - **Tried and dropped: a jaw plane** (`<M>/pixar-face/jawplane.patch`, sculpt-face.ts `JAW_PLANE`): each side of the lower face cut 2-3 mm flat by a plane facing out, down and forward, inside a soft region. On the round face it made a facet with a crease along its edge, a jowl line from the mouth to the ear in profile (`<M>/pixar-face/jp/jp.png`, `jpc.png`). A jaw for r12/r13 needs a different idea: a narrower lower face in the base ellipsoids (rig.ts FACE.jaw, pixar-body's file), or a soft taper toward the chin, not a cut.
 - **A fragility for pixar-acting** (told them): a sculpt-face-only change flipped acting's knit/lift accent at 01 40.167. Their accent parity reads geometry.
 
