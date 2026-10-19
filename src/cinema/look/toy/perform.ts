@@ -160,9 +160,11 @@ const SIT_SETTLE = { lean: 0.12 };
  * (at S 1.45) for about `squashT` s; the torso rises out of the lean over `leanOut` into the rest's slump. The weight goes
  * onto the trailing (chair) side first: the hips `shift` m that way and tilted `tilt` rad, over `shiftIn`, gone by `shiftOut`. Standing up runs the same clock backwards, the hips'
  * way up eased at both ends (no contact). (Before: the knees bent, the torso pitched 23 deg and the hands moved in 2-3
- * frames at 12 fps and the hips landed with no speed, so it read as a drop in two frames: 01's June at 37.95-38.12 s)
+ * frames at 12 fps and the hips landed with no speed, so it read as a drop in two frames: 01's June at 37.95-38.12 s; and
+ * critic r16 there still: "drops from standing to seated in 3 frames, no slow-in": the drop over 0.16-0.74 of the sit, was
+ * 0.2-0.66, `slow` 0.6, was 0.5)
  */
-const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as const, down: [0.2, 0.66] as const, slow: 0.5, lean: 0.55, leanIn: [0, 0.32] as const, leanOut: [0.58, 1] as const, squash: 0.024, squashT: 0.09, shift: 0.025, tilt: 0.07, shiftIn: [0, 0.18] as const, shiftOut: [0.3, 0.66] as const };
+const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as const, down: [0.16, 0.74] as const, slow: 0.6, lean: 0.55, leanIn: [0, 0.32] as const, leanOut: [0.64, 1] as const, squash: 0.024, squashT: 0.09, shift: 0.025, tilt: 0.07, shiftIn: [0, 0.18] as const, shiftOut: [0.3, 0.74] as const };
 /**
  * SIT_HAND, sitting down: the `lead` hand (the one whose rest is on the table) reaches for the table's edge over `reach`
  * of the sit (wrist `up` m over the top, `inside` it from the edge; turned flat over `flat` of the reach and lifted `lift` m
