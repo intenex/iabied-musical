@@ -466,6 +466,19 @@ function fanOf(f: FingerPose, i: number) {
   return f.fan?.[i] ?? (f.wrap ? HAND_WRAP.fan[i] : HAND_FAN.rest[i] + (f.spread ?? 0) * HAND_FAN.spread[i]);
 }
 
+/**
+ * HAND_SIDE: the left hand's own fan in the same preset (rad per finger: index, middle, ring, pinky; + toward the thumb), so two
+ * hands in one preset don't read as twins (critic r12/r13: "Felix's two palms flat and twinned", 01-felix-listens, the 19 dawn
+ * OTS). Fans only: a fan turns in the palm's plane, so a hand resting on the table keeps its fingertips' heights (curls on one
+ * side pushed fingertips into the laptop, 16 56.75, 19 5.38). Grips and pinches are left alone
+ */
+export const HAND_SIDE = { fan: [0.07, 0.03, -0.04, -0.11] };
+/** a pose with HAND_SIDE's fan (the left hand's) */
+export function sideFingers(f: FingerPose): FingerPose {
+  if (f.wrap || f.thumbRot || f === HANDS.pinch) return f;
+  return { ...f, fan: [0, 1, 2, 3].map((i) => fanOf(f, i) + HAND_SIDE.fan[i]) };
+}
+
 /** blend two finger poses (a wrapped pose blends by its solved joints, and every pose by its fingers' fans) */
 export function mixFingers(a: FingerPose, b: FingerPose, u: number): FingerPose {
   const L = (x = 0, y = 0) => x + (y - x) * u;

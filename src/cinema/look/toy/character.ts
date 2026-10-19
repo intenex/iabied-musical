@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
-import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, type FingerPose } from './hands.ts';
+import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, sideFingers, type FingerPose } from './hands.ts';
 import { FLESH, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
@@ -871,7 +871,9 @@ export class ToyCharacter {
     const H = this.hands[side];
     H.frame.position.copy(E);
     H.frame.quaternion.copy(a.hand);
-    this.poseFingers(H, a.fingers ?? HANDS.relaxed);
+    // (the left hand's own fan, hands.ts HAND_SIDE: one preset on both hands never reads as twins)
+    const fp = a.fingers ?? HANDS.relaxed;
+    this.poseFingers(H, side === 'L' ? sideFingers(fp) : fp);
   }
 
   private poseFingers(H: HandRig, f: FingerPose) {
