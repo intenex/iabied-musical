@@ -436,9 +436,11 @@ const LOOK_BEHIND = 2.45;
  * the rig's behind-fade the head swung out toward the lens and straight back to the front as the eye-line swept round to
  * Ada in the doorway behind June, her face to the camera for one frame, 19 at 59.23 s). The camera's side is the scene's master
  * wide (PerformCtx.side), the same through every cut: by the shot's camera, a cut flipped the shoulder and the head with it in
- * one frame (14 at 1.68-1.77, critic r8)
+ * one frame (14 at 1.68-1.77, critic r8); and taken by how far to the side the camera is (all of it past sin = `camSoft`), not
+ * its sign: as a walker turned, the camera crossed straight ahead and the shoulder flipped, Felix's head at 4,000 rad/s
+ * (08 at 13.93, keeper)
  */
-const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const };
+const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
 /**
  * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
  * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
@@ -5605,14 +5607,18 @@ export class Performer {
           const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
           if (Math.abs(r) > LOOK_BACK.max) {
             const cv = (ctx.side ?? ctx.cam).clone().sub(eye);
-            const camS = lerpAngle(0, Math.atan2(cv.x, cv.z) - body.yaw, 1) >= 0 ? 1 : -1;
-            const own = Math.sign(r) || camS;
+            const camS = clamp(Math.sin(Math.atan2(cv.x, cv.z) - body.yaw) / LOOK_BACK.camSoft, -1, 1);
+            const own = Math.sign(r) || Math.sign(camS) || 1;
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
             // (the master wide's side, not the shot's camera: that one changes at a cut, and the shoulder flipped with it and the
             // head in one frame, the bun too: 14 at 1.68-1.77, June at the kettle round to Felix behind her, critic r8)
-            const k = own === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
+            const k = ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
             const r2 = LOOK_BACK.max * (own * (1 - k) + camS * k);
-            p = eye.clone().add(v.applyAxisAngle(UP, (r2 - r) * kBack));
+            // (part of the way, as points, the held one and the thing itself: a part of the turn, r2 - r, jumped by a whole turn as
+            // the thing crossed straight behind (and the short way round, where r2 - r crossed a half turn in the band), and the
+            // eye-line swung round, Felix's head at 1,200-4,000 rad/s on his walk to the counter, 08 at 13.5-13.93, keeper)
+            const held = eye.clone().add(v.applyAxisAngle(UP, r2 - r));
+            p = kBack >= 1 ? held : p.clone().lerp(held, kBack);
           }
         }
       }
