@@ -193,6 +193,7 @@ const DART = { gapListen: 0.42, gapSpeak: 0.8, across: 0.14, mouth: 0.12, move: 
  * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
  * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
  * by the speaker's affect: worry for anger or hurt, interest for a question, otherwise doubt, interest or focus, hashed),
+ * a new one every `opinion` [min, max] s round the line's own set,
  * and something small every `every` s (a one-sided brow `flick`, a lip `press`, a narrowing `squint`, a held head `tilt`
  * rad), never the same twice running, each over `dur` s.
  */
@@ -203,7 +204,7 @@ const UPPER = {
   chest: 0.07, chestLead: 0.06,
   beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
-  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.12, dur: 0.45, attitude: 0.65, nudge: 0.06 },
+  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.48, press: 0.6, squint: 0.32, tilt: 0.12, dur: 0.45, attitude: 0.85, nudge: 0.06, opinion: [1.0, 1.4] as const },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
@@ -1041,11 +1042,23 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (alarmed by an angry or frightened line, the brows up and the eyes open: 'plead' there, with the lids, read as sleepy
       // and sad, 01's Felix at 57-60, critic r8; moved by a hurt one)
       const name = hu >= 0.4 && hu >= an ? 'plead' : an >= 0.4 ? 'open' : qn || warmL ? 'lift' : h < 0.4 ? 'skeptic' : h < 0.7 ? 'lift' : 'knit';
-      const K = KEYS[name];
-      const flip = hash(seed + l.t0 * 8.3) > 0.5;
-      const kk: BrowKey = flip ? flipKey(K) : { ...K };
-      for (const f of Object.keys(kk) as (keyof BrowKey)[]) kk[f] *= UPPER.listen.attitude * GAIN_OF[f];
-      out.browKeys.push({ t0: l.t0 + UPPER.listen.from, end: l.t1 + UPPER.listen.after, k: kk });
+      // (and a new one every `opinion` s through a longer line, round the line's own set: one attitude held 2.5 s read as no
+      // opinion at all, critic r15 at 01 56.91-59.33)
+      const seq = hu >= 0.4 && hu >= an ? ['plead', 'knit', 'flat'] : an >= 0.4 ? ['open', 'knit', 'plead'] : qn || warmL ? ['lift', 'open', 'skeptic'] : [name, ...['skeptic', 'lift', 'knit', 'flat'].filter((x) => x !== name)];
+      const keyAt = (nm: string, tk: number) => {
+        const flip = hash(seed + tk * 8.3) > 0.5;
+        const kk: BrowKey = flip ? flipKey(KEYS[nm]) : { ...KEYS[nm] };
+        for (const f of Object.keys(kk) as (keyof BrowKey)[]) kk[f] *= UPPER.listen.attitude * GAIN_OF[f];
+        return kk;
+      };
+      const O = UPPER.listen.opinion;
+      const t0s: number[] = [l.t0 + UPPER.listen.from];
+      while (t0s.length < 8) {
+        const nx = t0s[t0s.length - 1] + O[0] + (O[1] - O[0]) * hash(seed + t0s[t0s.length - 1] * 5.7);
+        if (nx > l.t1 - 0.5) break;
+        t0s.push(nx);
+      }
+      t0s.forEach((tk, j) => out.browKeys.push({ t0: tk, end: j + 1 < t0s.length ? t0s[j + 1] + 0.3 : l.t1 + UPPER.listen.after, k: keyAt(seq[j % seq.length], tk) }));
       const kinds = ['flick', 'press', 'squint', 'tilt'] as const;
       let prev = -1;
       let roll = (hash(seed + l.t0) > 0.5 ? 1 : -1) * UPPER.listen.tilt;
