@@ -256,7 +256,8 @@ export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, bro
  * eye's middle) and the upper comes down `upDown` more: the crescent lies across the iris (raised past it, the opening
  * was a white sliver over the iris, eyes rolled up, 19 at 51.4)
  */
-export const LID_CRESCENT = { from: 0.4, to: 1.6, low: 0.42, up: 0.3, lowMax: 0.12, upDown: 0.12 };
+// (from 0.15, to 1.3: from 0.4 a smile's squint (~0.7) left the lower lid's edge flat, a separate pad under the iris, critic r13)
+export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.3, lowMax: 0.12, upDown: 0.12 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
