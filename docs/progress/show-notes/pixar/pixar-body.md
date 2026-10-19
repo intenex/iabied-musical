@@ -6,7 +6,7 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 3, 2026-10-19 ~06:00 UTC; any machine)
+## RESUME HERE (run 3, 2026-10-19 ~09:00 UTC; any machine)
 
 **Run 3 setup:** the repo is the clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. My worktree `R/out/wt-body` (vite :5207); a second one for QA while I edit, `R/out/wt-body2` (vite :5208; copy my changed files in, QA there, so HMR never kills a QA page). Scratch `<M>/pixar-body/` (`<M>` = run 3's scratchpad, see the preamble). Helpers there (rewrite on another machine, ~15 lines each): `strip.sh <video> <t0> <dur> <shot|cam> <out.jpg> [q] [port]` (the pack's 12 fps strip, 960x540 frames tiled to 480 by packlib), `abdiff.py <dirA> <dirB> <out.png> [n]` (per-frame mean diff of two frame dirs, the n most different A over B over |A-B|x4).
 
@@ -54,6 +54,10 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - The hair's bulk as a soft mass (`HAIR_MASS`, `LockSpec.shift`, `massWeights`): this commit. At 480 px Felix's whole hair drags down over his brow on 01's 92.1 drop and settles (`<M>/pixar-body/t7/glass_crop.png`); June's on 19's 51.9-52.1 head move (`t8/moved_full.png`). `HAIR_SKIN.soft` 0.0045 → 0.009 clears 3857b150's scalp crack at 01 92.19 (flipped faces between the quiff and the cap).
 - The walk's hem can't show in 01-june-enters: the box and her forearms cover it from the pack's camera (`t4/walk_hem.png`).
 - 14 13.17 (June's leg 2.6 cm into the counter, acting's find) isn't the walk bob: 2.3 cm with every walk value at its pre-walk setting; only 30 fps QA sees it. Main gave it to pixar-fixer.
+- 96c1e7f6: the knot's squash 1.6 (at most 0.3): the bun bounces a beat behind each step.
+- df681b03: r13's cloth items: June's tee neck hole wider (`TEE_NECK_X` 0.68: no spikes either side of her neck), and the underarm keeps its own baked occlusion (`UNDERARM_AO`: the dark patch under the raised kettle arm was the bind pose's arm baked onto the side).
+- A/B at the pack's scale (follow on over off, 2x crops of 480 tiles): `t8/moved_full.png` (19 51.83-52.33), `t10/walk_bun.png` (01 1.6-2.5), `t11/sit_crop.png` (01 37.7-38.45), `t7/glass_crop.png` (01 92.1-92.7).
+- pixar-fixer's dd62681f gives the letter a page hold (HANDS.page, GRIPS.page): `patches/body-pinch-page.patch` is moot.
 - Tried and dropped: per-side finger differences (`HAND_SIDE`) to break twinned hands: new laptop penetrations 1.1 cm on 16 and 19 and a wrist strobe, twin-hands unchanged.
 
 **Next, in order:**
