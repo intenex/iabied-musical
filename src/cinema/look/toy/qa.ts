@@ -2957,7 +2957,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
       if (!a) return null;
       const seat = a.to === 'chair-june' || a.to === 'chair-felix' ? a.to : a.from === 'chair-june' || a.from === 'chair-felix' ? a.from : null;
       if (!seat) return null;
-      return a.posture === 'sit' || a.postureU < 1 || a.to === seat ? seat : null;
+      return a.posture === 'sit' || a.postureU < 1 ? seat : null;
     };
 
     // ---- the moving set: chairs, openings, props (live matrices)
@@ -3013,7 +3013,11 @@ export function attachQA(host: QAHost, cin: Cinema) {
       const seat = seatedIn(c.actor);
       for (const B of body.get(c.actor)!) {
         for (const S of setAll) {
-          if (S.owner === seat) continue;
+          // (one's own chair while sitting into it, sitting or getting up: the body, the thighs and the upper arms may meet
+          // it (the curved backrest's tips wrap round a seated back to the elbows); shins, feet, forearms and hands through
+          // its seat or back are reported, and the whole chair on the walk to it: June's legs went through her slid-out
+          // chair's seat at 01 36.95-37.20 under a skip of the whole chair from the walk's start, critic r9/r10)
+          if (S.owner === seat && (B.tag === 'torso' || B.tag === 'thigh' || B.tag === 'upper')) continue;
           if (!B.box.intersectsBox(S.box)) continue;
           let allow = 0;
           if (S.tag === 'leaf' && B.tag === 'hand' && state?.props[S.owner]?.by === c.actor) allow = QA_TOL.handle;
