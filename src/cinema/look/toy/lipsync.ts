@@ -23,7 +23,9 @@ import { wordStress } from './acting.ts';
 /** shapes lead their sound by this (s): the jaw, the lips, a closure */
 // (close 0.045, its rise LIPS.closeRise: at 0.06 and 0.045 the B of "job" shut the lips 0.1 s before the sound, the open
 // vowel showed for one frame and "job" read as a slit, critic r10 at 01 40.13-40.30)
-const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045 };
+// (fv 0.065: an F before a vowel, "fix", "from", showed its bite for a frame or two and barely read, critic r13 at 19 52.98
+// and 53.32; it leads its sound a frame more)
+const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065 };
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
 // (aw: the short o of "job", AW)
@@ -33,7 +35,7 @@ const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, aw: 0.75, e: 0.66, i: 
 const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
 // (closeMin 0.085, two frames at 24 fps: at 0.07 a closure under a jaw still open read as an open mouth, critic r9)
-const LIPS = { rise: 0.045, closeRise: 0.035, fall: 0.06, closeMin: 0.085, fvMin: 0.1, settle: 0.16 };
+const LIPS = { rise: 0.045, closeRise: 0.035, fall: 0.06, closeMin: 0.085, fvMin: 0.12, settle: 0.16 };
 /**
  * M/B/P's closure (CLOSE): while the lips are shut the jaw comes up to at most `jaw` (jawOpen; as F/V's), and the shapes
  * that part the lips (the funnel, the lips raised and lowered off the teeth, the tongue) give way by `part` of the
@@ -50,8 +52,10 @@ const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR',
  */
 /** the most the jaw opens while F/V's lower lip is under the upper teeth (jawOpen) */
 const FV_JAW = 0.1;
+/** how much of F/V's tucked lip a TH's tongue takes away, per unit of tongueOut */
+const TH_OVER_FV = 1.4;
 /** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
-const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[] };
+const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[], half: ['lipStretchL', 'lipStretchR'] as Channel[] };
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /**
  * a word's weight (critic r10: "stressed words aren't bigger"; "job" and "was" were the same 2-3 px slit): a function word
@@ -266,7 +270,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           const cs = consonant(ls.slice(i, i + 2).map((x) => x.c).join(''));
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
-          if (cs.shape) tr.lips.push({ t0: ls[i].t0 - (cs.close ? LEAD.close : LEAD.lips), t1: end - (cs.close ? LEAD.close : LEAD.lips), shape: cs.shape, w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close });
+          const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
+          if (cs.shape) tr.lips.push({ t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape, w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close });
           i += cs.n;
         }
         if (i >= ls.length) break;
@@ -394,12 +399,17 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     // (the bite wins over its neighbours' lips: the rounding spread from the u of "future" puckered the F, and an open
     // vowel's lower lip pulled off the teeth into a bared grimace on "Fine", critic r11 at 01 91.55 and 82.21; FV_OVER)
     for (const c of FV_OVER.chans) if (ch[c]) ch[c] = ch[c]! * (1 - FV_OVER.by * fv);
+    // (the next vowel's stretch only half: it thinned the tucked lip, "fix" at 19 52.98)
+    for (const c of FV_OVER.half) if (ch[c]) ch[c] = ch[c]! * (1 - 0.5 * FV_OVER.by * fv);
   }
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
   // 40%, critic r8's "the jaw barely moves on unstressed syllables", 01 40.47)
   if (rdV > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rdV);
+  // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
+  // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
+  if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);
   // (M/B/P: the jaw up and the lips' parting shapes off while the lips are shut, CLOSE; the jaw returned stays as spoken)
   if (cl > 0) {
     const j = ch.jawOpen ?? jaw;
