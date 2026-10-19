@@ -2,7 +2,30 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (written 2026-10-18 ~22:45 UTC, end of run 2; for a session on any machine)
+## RESUME HERE (run 3, 2026-10-19 ~01:40 UTC; for a session on any machine)
+
+Run 3 is on the M5 Mac: repo `/Users/intenex/code/iabied-musical` (never the Dropbox copy), my worktree `out/wt-face` with vite on :5191. A second, QA-only worktree `out/wt-face-qa` (vite :5192) holds the commit under QA, so I can keep editing while toy-qa runs: `git -C out/wt-face-qa checkout --detach <hash>`, then `WT=…/out/wt-face-qa PORT=5192 <M>/qa4.sh <out> book-16 book-14 book-19 book-01` (the script is in this note's "How to check (run 3)" below). The QA's four films take ~35 min here.
+
+Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest gap is the locked talking face. My share is the size the face reads at; pixar-acting owns the accent schedule (acting.ts `UPPER`, perform.ts `ACCENT`, its `wordStress`).
+
+**Done in run 3:**
+- `098cc574` the jaw on stressed words. lipsync.ts sizes each word by its stress (acting.ts wordStress since 3833e7e1): content words up, function words reduced (`GAIN`, `REDUCED`). The short o of a closed syllable is `AW` (an open, lightly rounded ah). Closures lead less (`LEAD.close`, `LIPS.closeRise`). Result: 01 "job" 0.85 against "was" 0.40, and the chin's outline drops ~5% of face height on "job". `JAW_THIN`: the cheeks come in as the jaw drops. The brows' raise is ×1.6 (`BROW.innerUp`/`outerUp`: 1 is a quarter of the brow-to-lid gap, 1.3 a third) and slides along the forehead's curve (`upAlong`). Acting's accents (0.95-1.3) ride it.
+- `3833e7e1`:
+  - the knit stops `BROW.knitUp` above the brow, which fixes Felix's forehead ridge at 06 16;
+  - `BROW.mid` 14 mm;
+  - crow's feet are one soft fold (materials.ts `WRK_CROW_ANG`/`SPREAD`);
+  - the lump beside the near mouth corner is gone (`CORNER.mod` sunk and smaller: it stood proud of the cheek in three-quarter, 01 40.13-41.05);
+  - the flesh's follow-through: the channel `fleshY` (sculpt-face.ts `FLESH`) from `FacePose.lag` (pixar-body's character.ts `fleshLag`, follow.ts), `FLESH_LAG` gain 150/m, at most 1 (5 mm). The cheeks pulse on 01's "ha"s.
+- QA of both (16, 14, 19, 01; face kinds + self, skin, cloth, penetration): no face items. 3833e7e1: 16 penetration 2, self 1, cloth-through 1; 14 penetration 1, skin-through 1; 19 cloth-through 1, penetration 5; 01 self 3 (the sit at 36.5), cloth-through 3, skin-through 1 (June's cardigan and hand).
+
+**Next, in order:**
+1. Felix's lips blue-black under the blue key (12 at 10.46-10.71, 11.88-11.96, 12.29-12.63). Look at full size first. Suspects: the lips' gloss and clearcoat reflect the blue key (SKIN_COOL fixes only the direct diffuse), and the lip tint × the blue light.
+2. The smile's stacked creases at June's mouth corner (19 at 60.23, the lab's t 21): the nasolabial fold plus a second short crease under the corner, from lipCornerPull's corner pit (its z −0.0034). Make it one fold.
+3. Closed lids standing proud as round caps (16 counting-her portrait at 33.76).
+4. The open "o" wider (critic: about a third of face width): AW and A are narrow beside Pixar's; try lipStretch on A/AW, or a wider mouth (hw) as a design change.
+5. The older list below: the mouth's inside, Felix's eye-corner smudge with EYE_ORBIT, June's lash wing, the goggle lower lids, the keyhole between a pucker and an open vowel.
+
+## Run 2's resume (superseded) (written 2026-10-18 ~22:45 UTC, end of run 2; for a session on any machine)
 
 HEAD of the face work: `c3f7c28b`. Critic r9 (blind, on a3d9f7ad: appeal 3, face 3, lips 3, eyes 3; `critic-r9.md`) named these face items; the first three are done in this window, the rest are next, in order. Each says what was found, what was tried, and how to check. Tools in the repo: `tools/toyface/` (oo.mts: the mouth's opening offline, no browser; lsync.mts: the speech channels per frame; prof.mts, cheekx.mts, stills.sh); look-dev views `?toydbg=N` (materials.ts); the lab's `&ch={...}&blink=` (look-toy-face.ts). Set up a worktree with its own vite as in "How to check" below; judge at full size beside `ref/pixar/bar/` (rebuild the bar on a new machine with `tools/gauntlet/fetch-ref.sh`).
 
