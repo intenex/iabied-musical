@@ -2523,7 +2523,7 @@ export class Performer {
         const tk0 = torsoAt(this.scene, plan.id, t);
         // (held off while a hand rubs the face: the head moving under the hand put it over the face, 16 at 46.1)
         const gR = this.gestureAt(plan, st, t);
-        const kR = gR && (gR.name === 'rub-eyes' || gR.name === 'facepalm') ? 1 - ss(0, 0.25, gR.u) * (1 - ss(0.75, 1, gR.u)) : 1;
+        const kR = (gR && (gR.name === 'rub-eyes' || gR.name === 'facepalm') ? 1 - ss(0, 0.25, gR.u) * (1 - ss(0.75, 1, gR.u)) : 1) * (1 - this.chinW(plan, t));
         const tk = { lean: tk0.lean * kR, sway: tk0.sway * kR, twist: tk0.twist * kR, shL: tk0.shL * kR, shR: tk0.shR * kR };
         if (tk.lean !== 0 || tk.sway !== 0 || tk.twist !== 0 || tk.shL !== 0 || tk.shR !== 0) {
           const TS = TORSO_SEAT;
@@ -2568,7 +2568,7 @@ export class Performer {
         const l0 = body.spine?.lean ?? 0;
         // (none while a hand rests on its cup, CUP_REST: leaning back the arm ran out of reach of it; approxHeadPure doesn't know)
         const cw = this.cupRestHand.get(plan.id);
-        const lmv = listenMoveLean(this.scene, plan.id, t, l0, u), kC = 1 - (cw?.w ?? 0);
+        const lmv = listenMoveLean(this.scene, plan.id, t, l0, u), kC = (1 - (cw?.w ?? 0)) * (1 - this.chinW(plan, t));
         const dl = lmv.dl * kC, fwd = lmv.fwd * kC;
         {
           if (dl !== 0 || fwd > 0) {
@@ -2603,7 +2603,7 @@ export class Performer {
         // (a hand going to or from the lap ('back' too) takes the cut over most of the change: June's upper arm went 4 cm into
         // her chest as her hand passed it on its way down with the sway at 0.15, 16 at 9.33)
         const lapK = 1 - SEAT_LIFE.lapCut * Math.min(1, (LAP_RESTS.has(rv.cur) ? 1 : 0) * ss(0, 0.3, rv.u) + (LAP_RESTS.has(rv.prev) ? 1 : 0) * (1 - ss(0.7, 1, rv.u)));
-        const kL = u * restAttW(this.scene, plan.id, t) * lapK;
+        const kL = u * restAttW(this.scene, plan.id, t) * lapK * (1 - this.chinW(plan, t));
         if (kL > 0) {
           // (less hunched over the table: on her forearms at 0.36 rad, June's sway put her forearm into her mug, 16 at 43.75)
           const dS = L.sway * (0.7 * wv(L.periods[0], 1) + 0.3 * wv(L.periods[1], 2.3)) * kL * (1 - L.hunchCut * ss(L.hunch[0], L.hunch[1], body.spine?.lean ?? 0));
@@ -3219,6 +3219,14 @@ export class Performer {
     const wrist = chin.clone().sub(new THREE.Vector3(0, 0, CR.knuckle * c.dims.hand).applyQuaternion(hand));
     const pole = UP.clone().multiplyScalar(-1).addScaledVector(fw, CR.pole[0]).addScaledVector(lft, sg * CR.pole[1]);
     return { arm: { wrist, hand, fingers: CR.fingers, pole } as ArmPose, lean: CR.lean, roll: -CR.roll * sg, pitch: CR.pitch };
+  }
+
+  /** how much the chin rests on a fist at t, the 'chin' rest or CHIN_LISTEN's overlay (0..1): the seated motion layers
+   *  (TORSO, LISTEN_MOVE, SEAT_LIFE) are held off by it, or the head left the fist under it */
+  private chinW(plan: ActorPlan, t: number) {
+    const rv = this.restVariantAt(plan, t);
+    const v = (rv.cur === 'chin' ? rv.u : 0) + (rv.prev === 'chin' ? 1 - rv.u : 0);
+    return Math.min(1, Math.max(v, this.chinListenW(plan, t)));
   }
 
   /** CHIN_LISTEN: how much a listening chin-on-fist overlay is on at t (0..1, pure in t) */
