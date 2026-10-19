@@ -8,14 +8,19 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` for run 3 = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (this Mac only).
 
-**Landed in run 3 (pushed):**
-- d4b77b52 14 kettle arm (critic r10 must-fix): `KETTLE_POLE` (the elbow out, down, back; the chest rule held off through the hold and carry), `PUT_OFF_TOP.out` (the let-go out to her side, not past her chin). The hand on the handle is pixar-body's (GRIPS.wrap).
-- a7b469c5 June's lap hand in her cardigan (19 61-62, 01 96): `REST_POSE.lapWho.june.up` 0.9 (pixar-body's find).
-- b1281dbc the talking face (critic r10's largest gap): `UPPER.flash` is the stressed-word accent on the rig's channels (1.25 x weight x `accMood`), picked most-stressed first (`accPronoun`), perform.ts `ACCENT` (the far brow from the lens higher, cap 1.3), `UPPER.nod` 0.06 (3-4 deg), `UPPER.beat` (a new brow key every 0.55 s inside a long phrase). pixar-face's x1.6 brow scale (098cc574) is what makes it read.
-- a7f8a577 `wordStress` exported for lipsync.
-- 1b799f62 the chair must-fix: June comes into her chair along the gap in front of it (`CHAIR_ROUND.inSide/inBack/faceIn/headWin/armsOut/gapSeats/gapOut/gapBack`, gait's `o.lead`/`o.turnOut`/`o.hwin`; `&toygap=0` for A/B). June's chair only (Felix's thighs met the table top in 04/09/15).
+**Landed in run 3 (pushed), in order:**
+- d4b77b52 14 kettle arm (`KETTLE_POLE`, `PUT_OFF_TOP.out`); a7b469c5 June's lap hand (`REST_POSE.lapWho.june.up` 0.9).
+- b1281dbc, e32520f5, 4eb08d25 the talking face (critic r10/r11): stressed-word accents (`UPPER.flash`, perform.ts `ACCENT`), knit accents (`UPPER.knit`), 7 deg nods/tilts peaking 0.02 s before the word (`nod`, `nodLead`, `nodOver`, `tiltShare`), phrase head keys up to ~11 deg (`POSTURE` roll/yaw/pitch, `sub`), a brow key every 0.45 s (`UPPER.beat`); a7f8a577 `wordStress` for lipsync.
+- 1b799f62, 9b45906a chairs: the gap approach into a chair (`CHAIR_ROUND.inSide/faceIn/headWin/armsOut/gapSeats{inBack,gapOut}/gapBack/endSkip`, gait's `o.lead/turnOut/hwin`, `GAP_ARRIVALS`; `&toygap=0`); arrivals round a chair from behind are gap arrivals too; Felix's chair too.
+- 2a6d9d56 pixar-body's placements: `CUP_TURN.glass`, `RUB.brow` (HANDS.brow).
+- 69cae5f1, 6db99993 big beats: gestures.ts `BIG`, `BIG_POINT`/`bigPointArm`, perform.ts `POINT_WARN`, acting.ts `BIG_BEAT` (re, lean, pitch, shrug, shake, slam, back, cupDown), `CUT_IN`.
+- c0280222 `LIFE.pauseTilt`; 0e2274a3 laughs (`LAUGH` chest for every laugh but `slapTags`, `curl`, perform.ts `LAUGH_JAW`, `PHRASE_OUT`); 4eb08d25 listeners (`LISTEN.swayEvery/sway/head`, `DART`, `UPPER.listen`); 73058d1a `GRID` (06 "Seven rows of thirteen").
+- 279f86e9 critic r12's gesture density: `STROKE_EVERY` 1.15, `MIN_GAP` 0.6, `BEAT_STRESS` 1.1, gestures.ts `GESTURE_SIZE`, `OVER.k` 0.12, `HOLD_DRIFT`, `TEMPLE` ('temple' kind on mind words), 'many' -> shrug, a pinch on "N percent", an offer on an urgent sentence-final word, `COUNTER_ABOVE`, perform.ts `COUNTER_CLEAR_GESTURE`, `RUB.hold`.
+- c33b913e critic r13's torso: `LAUGH.arch/curl/chestMax/shrugBob`, perform.ts `LAUGH_EASE`, `UPPER.chest/chestLead`, the grief entry in `POSTURE_TAGS`, `CHEST.gap` 0.068.
 
-**Next, in order:** the full-film QA of 01/14/16/19 at HEAD against keeper's 21f0db2d baseline (<M>/pixar-acting/qa/full-NN); the held brow keys under face's x1.6 (trim `KEY_GAIN.brow` 2 toward 1.3-1.5 if 16 counting-her's grief brows go over the top); pixar-body's two placements (the glass turn `CUP_TURN.glass` 0.9 in holdPose0, the brow hand for 16's rub `RUB.brow` with their HANDS.brow from b65cad31: a ready script is <M>/pixar-acting/tools/edit-glass-rub.py); critic r10 gap 1 (16 "Don't." 29.96 a point at arm's length out of the silhouette with a lean off the chair back, "Ada." 31.78 a palm out with a head shake, June's cut-in 25.23 leaning in early with the brows down and a hand rising); gap 2 (seated life, no both-palms rests, listeners eyes-first); gap 5 (the walk: a lean back against the box, a down on each contact, the box dipping a beat after contact: pixar-body asked).
+**Next, in order:** contrapposto and a weight shift at the kettle (14 0.10-2.52: knees locked, feet together); the listener's lean-in on "superintelligence" (01 58.41) and a visible breath; a both-palms-flat-breaking rest (a hand on the glass/mug: 01 listens, 19 dawn OTS); 15 5.0-8.0 Felix's hands hanging alike after his laugh. Not mine but seen: 06 Felix head-whips 21-24 rad/s at 6.9/8.9 (present before my r12 commit), 14 13.17 June's thigh in the counter on the walk, 12 0.9-1.4 Felix's hand in the table top. pixar-fixer owns the seat-hand items and the letter; pixar-body the walk/carry code.
+
+**How to check:** `npx tsx tools/toyact/sched.mts NN` (strokes, BIG marked), `lsched.mts NN WHO t0 t1` (upper face incl. `acc`), A/B a window against a commit with `<M>/pixar-acting/tools/abqa.sh <ref> <video> <from> <to> <tag>` (bash; swaps acting/gestures/perform, QAs, restores).
 
 ## Run 2's last window (wrapped 2026-10-18 ~22:30 UTC)
 
