@@ -556,6 +556,12 @@ const LAUGH_CHEEK = 1.05;
 const LAUGH_LIDS = { between: 0.35 };
 /** a laugh tips the head back this much (rad) on top of acting.ts LAUGH's tip and its pulses (it was 0.12 alone) */
 const LAUGH_TIP = 0.05;
+/**
+ * a laugh's mouth pulses with its "ha"s: the laugh viseme's opening goes from `floor` of itself between them to all of it
+ * at a peak, and the jaw drops `jaw` more on it (at 0.7 of the opening between, June held one grin for 8 frames, critic
+ * r11, 19 at 51.07-51.73)
+ */
+const LAUGH_JAW = { floor: 0.4, jaw: 0.3 };
 /** LISTEN: the curl's goal, a loose fist with the index lifted off it and the thumb kept where the hand on its side has it
  *  (mixed toward HANDS.fist the thumb went through the index on the way, the QA's finger-through) */
 const LISTEN_CURL_FINGERS: FingerPose = { curl: [0.7, 1.2, 1.35, 1.45], tip: 1.0, spread: 0.02, thumb: 0.25, thumbCurl: 0.3, fan: [0.04, 0, -0.05, -0.12] };
@@ -572,6 +578,8 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
+/** standing, a phrase's hand goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
+const PHRASE_OUT = 0.05;
 /** a free hand gestures beside a cup held in the other only if the cup was taken up this long before and is kept this long after (s) */
 const CUP_SETTLED = 1.5;
 /** a gesture phrase is dropped if a walk, a sit or stand, or a door or switch is within this of it (s) */
@@ -3161,6 +3169,10 @@ export class Performer {
         if (!bL && !bR) out = [want];
         else if (busy(want) && !busy(other) && cupHeld(want)) out = [other];
         else if (!busy(want) && busy(other) && cupHeld(other)) out = [want];
+        // (a laugh's hand to the chest goes with whichever hand is free, even while the other is about to take something up:
+        // dropped, Felix kept both hands on the table through his "Ha!", the glass pickup at the phrase's tail, 01 at 89.5,
+        // critic r11)
+        else if (ph.strokes.every((x) => x.word === 'laugh')) out = !busy(want) ? [want] : !busy(other) ? [other] : null;
         // (a hit with a cup in hand is the cup's: holdPose0 thumps it down, CUP_HIT)
         if (out && ph.strokes.every((x) => x.kind === 'hit') && (cupHeld('L') || cupHeld('R'))) out = null;
       }
@@ -3191,6 +3203,10 @@ export class Performer {
       // (seated, up off the table and back down onto it on an arc, not along it: straight, a hand going to the chest brushed
       // the other resting on the table, 16's June at 20.5 s)
       if (seated && w > 0 && w < 1) for (const s of hands) mixed[s].wrist.addScaledVector(UP, PHRASE_ARC * (c.S / 1.45) * Math.sin(Math.PI * w));
+      // (standing, back down to the hanging hand out round the hip, not through it: from a laugh's hand on the chest straight
+      // down, Felix's hand went 1.9 cm through his pelvis, 15 at 5.75: PHRASE_OUT; only on the way down: on the way up the
+      // elbow went out into the kettle beside him, 15 at 3.29)
+      if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH) for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
     }
   }
@@ -5265,7 +5281,7 @@ export class Performer {
     // (acting.ts LAUGH: the "ha" pulses: the mouth opens wider on each, the eyes squeeze shut at its peak, the cheeks up)
     const lg = actingOf(this.scene).laugh(plan.id, t);
     if (laughU > 0) {
-      const bounce = 0.7 + 0.3 * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
+      const bounce = LAUGH_JAW.floor + (1 - LAUGH_JAW.floor) * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
     }
     mouth.smile = clamp(mouth.smile, -1, 1.1);
@@ -5309,6 +5325,8 @@ export class Performer {
       const ck = LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up / Math.max(0.3, lg.k), 0, 1));
       ch.cheekRaiseL = (ch.cheekRaiseL ?? 0) + ck;
       ch.cheekRaiseR = (ch.cheekRaiseR ?? 0) + ck * 0.9;
+      // (LAUGH_JAW: the jaw drops on each "ha")
+      ch.jawOpen = (ch.jawOpen ?? 0) + LAUGH_JAW.jaw * laughU * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
     }
     // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
     // half under the speech)
