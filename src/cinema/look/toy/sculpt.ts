@@ -932,6 +932,12 @@ const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
  * its sides in the close-ups (01 41.05, June's my-job close). Felix's thicker: at 3.8 mm, near the mesh's 3.2 mm cell, the tube
  * came out ragged ("Felix's T-shirt neckline looks chewed", critic r12, 06 16.88); his bare cut was ragged too
  */
+/**
+ * TEE_NECK_X: the neck hole's width (its x scaled by this: under 1 wider): June's tee rose to a point either side of her neck where
+ * its edge went up under the cardigan's collar ("two small spikes at June's tee neckline", critic r13, 01-june-my-job portrait);
+ * wider (0.68), its sides go under the cardigan's fronts still curving down
+ */
+const TEE_NECK_X: Partial<Record<CharId, number>> = { june: 0.68 };
 const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0062, k: 0.0035 } };
 
 function topPiece(id: CharId): Skinned {
@@ -961,7 +967,7 @@ function topPiece(id: CharId): Skinned {
   const f = sdf((x, y, z) => {
     const q = id === 'okafor' ? okSides(hy, y) : 1;
     const dd = q > 1 ? e(x * q, y, z) / q : e(x, y, z);
-    const cut = Math.hypot(x, (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR;
+    const cut = Math.hypot(x * (TEE_NECK_X[id] ?? 1), (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR;
     let r = smax(dd, -cut, 0.008);
     // (the neckline's rolled rib: a tube round the edge, where the cut's surface meets the shirt's: TEE_RIB)
     const rib = TEE_RIB[id];
@@ -1525,7 +1531,13 @@ function meshRigid(T: Tagged | SDF, cell: number, aoReach: number, aoStr: number
  * `occ` (that contact baked in, the sleeve's back and the shirt's side under the arm showed dark smudges as the arm moved
  * away: 08 at 13.6 s)
  */
-function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | undefined, reach: number, str: number, floor: number, J: ReturnType<typeof bindJoints>) {
+/**
+ * UNDERARM_AO: below the shoulder by `top` (m, figure) the garment's body keeps its OWN occlusion, faded in over `fade` below it,
+ * not the union's with the sleeves: the arm hanging in the bind pose baked a dark band down the body's side, and a raised arm
+ * showed it as a dark mottled patch under the arm (critic r13, 14 at 0.95, June's kettle arm)
+ */
+const UNDERARM_AO = { top: 0.015, fade: 0.035 };
+function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | undefined, reach: number, str: number, floor: number, J: ReturnType<typeof bindJoints>, body = false) {
   bakeAO(g, sdf((x, y, z) => Math.min(own(x, y, z), others(x, y, z), occ ? occ(x, y, z) : 1e9)), reach, str, floor);
   const A = (g.getAttribute('ao').array as Float32Array).slice();
   bakeAO(g, occ ? sdf((x, y, z) => Math.min(own(x, y, z), occ(x, y, z))) : own, reach, str, floor);
@@ -1539,7 +1551,9 @@ function bakePartAO(g: THREE.BufferGeometry, own: SDF, others: SDF, occ: SDF | u
     // (round the top of the arm the union's, under the other part or not, as the one-piece garment was: a tube's back sunk in
     // the shirt's back in the bind pose, lit there as open cloth, showed lighter than the stub round it as the arm swung, 08
     // at 13.6 s; down the arm each part's own)
-    const k = Math.max(near * (1 - down), ss(-0.006, -0.001, others(...p)) * (1 - near * down));
+    let k = Math.max(near * (1 - down), ss(-0.006, -0.001, others(...p)) * (1 - near * down));
+    // (the garment's body below the armpit: its own occlusion, UNDERARM_AO)
+    if (body) k *= ss(J.upperL[1] - UNDERARM_AO.top - UNDERARM_AO.fade, J.upperL[1] - UNDERARM_AO.top, p[1]);
     B[v] += (A[v] - B[v]) * k;
   }
 }
@@ -1592,7 +1606,7 @@ function meshSkinned(S: Skinned, aoReach: number, aoStr: number, nBones = NBONES
           for (let j = 0; j < parts.length; j++) if (j !== i) d = Math.min(d, parts[j].f(x, y, z));
           return d;
         });
-        bakePartAO(gp, p.ao ?? p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!);
+        bakePartAO(gp, p.ao ?? p.f, others, S.occ, aoReach, aoStr, 0.3, S.J!, i === 0);
         // (the tube and the stub over it weighted alike round the top of the upper arm: bakeSkinArm)
         const weigh = (body: Tagged, tube: Tagged) => (p.top ? bakeSkinArm(gp, body, tube, p.top.J, nBones, soft, p.top.cuff) : bakeSkin(gp, body, nBones, soft));
         // (an under-layer: the layer over it's weights everywhere, sampled UNDER.lift out along its normals)

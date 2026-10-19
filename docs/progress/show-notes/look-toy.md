@@ -114,6 +114,8 @@ The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume n
 
 **The T-shirt necklines** (`sculpt.ts` `TEE_RIB`): June's and Felix's tees end at the neck hole in a rolled rib, a tube of radius `r` round the edge where the hole's cut meets the shirt (`hypot(cut, shell) − r`, only above the chest), blended `k`; the bare cut read as a neck plugged into a dark tube in the close-ups (01 41.05). Thicker: `r`; the hole itself: topPiece's `neckY`/`neckR`.
 
+**June's tee neckline and the underarm's shading** (`sculpt.ts` `TEE_NECK_X`, `UNDERARM_AO`): June's neck hole is wider (x × 0.68), so its sides go under the cardigan's fronts still curving down instead of rising into two spikes either side of her neck (critic r13). Below the shoulder by `top` (faded over `fade`) a garment's body keeps its own baked occlusion, not the union's with the sleeves: the hanging arm of the bind pose baked a dark band down the side that a raised arm showed (14 0.95, the kettle arm).
+
 **June's cuffs** (`sculpt.ts` `JUNE_CUFF`, `ringBand`): the cardigan sleeve runs loose (wristR + `loose`) to `gather` down the forearm, narrows, and ends in a round-lipped rib band at `end` (the wrist joint), its bore the hand's wrist ball + `gap`, its wall `rib`, `len` long, `ribs` ribs (the knit's phase). Ending at the joint, a wrist break turns the hand clear of it.
 
 **The cardigan's drape** (`sculpt.ts` `DRAPE`): below `top` above the hip joint, June's back is her section at that height carried down (`k`; 1 a straight curtain), faded in over z `back`: it hangs from her seat's widest point instead of hugging under it (the 14 bustle).
