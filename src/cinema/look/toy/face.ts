@@ -205,7 +205,7 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  *   cheek     a cheek's raise counts as this much squint (the cheek pushes its lower lid up)
  *   lowGain   squint lifts the lower lid this much: a smile's lids cover the bottom of the iris, a laugh's meet the upper lid
  *             in a crescent (the critic r3: "the laugh keeps the eyes wide open")
- *   upSquint  squint lowers the upper lid this much
+ *   upSquint  squint lowers the upper lid this much (0.08: at 0.16 every smile was heavy-lidded, critic r12)
  *   droop     lidDown lowers the upper lid (lidUp raises it) this much
  *   browLid   browDown lowers the upper lid this much: anger's lids cut the top of the iris
  *   gap       the lower lid stops this far under the upper
@@ -239,7 +239,7 @@ export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], 
 export const LID_SHUT = { flat: 0.16, from: 0.6 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
-export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
+export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
 /**
  * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
  * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a

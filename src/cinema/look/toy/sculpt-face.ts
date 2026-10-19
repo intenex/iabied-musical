@@ -91,7 +91,7 @@ function headBase(id: CharId) {
  * the brow's rest lowered from rig.ts FACE's height (head units): June's fringe hid or clipped her near brow in her closes,
  * and a raise went up under it (critic r12: the my-job and counting-her portraits, 19-june-moved)
  */
-export const BROW_DROP: Partial<Record<CharId, number>> = { june: 0.005 };
+export const BROW_DROP: Partial<Record<CharId, number>> = { june: 0.003 };
 /**
  * the brow laid on the forehead (BROW_FIT): each point of its line at the forehead's surface along the face's normal at its
  * middle plus `proud` (head units): bent on a fixed arc flatter than the forehead, its ends stood off the temple and the far
@@ -651,14 +651,14 @@ export const TUCK = { up: 0.0016, back: 0.003, roll: 0.0022 };
  * (browInnerUp, the grief brow up and together; the outer end drops
  * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
  * brow's drop and its pull to the middle (browDown, the inner end most; both gone from `knitUp` [0] to [1] above the brow),
- * `bunch` the skin between the brows pushed forward (mid 0.014: at 0.006 one brow raised or knit more than the other
+ * `bunch` the skin between the brows pushed forward (a round bump, radii `bunchR`) (mid 0.014: at 0.006 one brow raised or knit more than the other
  * sheared the forehead's middle in a 12 mm band all the way up, a crease up the middle, critic r10 at 06 15.63);
  * the region: from the lid's top (`lidTop` × the eye's radius over its centre) to `under` below the brow, up to
  * `over` above it, `mid` across the middle, `past` beyond the outer end; between the brows it starts `bridge` lower
  */
 // (innerUp 0.0136, outerUp 0.0112: at 0.0085 and 0.007 a raise of 1 was a sixth of the brow-to-lid gap, 2-3 px in a 480 px
 // close tile, and a line's brows read as one held pose, critic r10; 1 is now a quarter of the gap, CH_MAX a third)
-export const BROW = { innerUp: 0.0136, innerIn: 0.0018, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
+export const BROW = { innerUp: 0.0136, innerIn: 0.0018, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, bunchR: [0.022, 0.018] as [number, number], sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
 /**
  * fleshY (× k): the cheeks' and jowls' soft mass moves `up` at 1 (−1 down), centred `x` × the cheek's x out and `y` over the
  * lip line, over radii `r` (a soft bump, no edge); the face drives it from the head's lag (face.ts FLESH_LAG)
@@ -1097,7 +1097,8 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       // (the knit's pull to the middle and the bunch only near the brows, gone by BROW.knitUp above them: pulled in all the way
       // up the forehead, its middle bunched into a ridge from the brows to the hairline, critic r10 at 06 15.63-17.13)
       const kh = 1 - ss(by + BROW.knitUp[0] * k, by + BROW.knitUp[1] * k, y);
-      const g = (1 - ss(xin * 0.5, xin, x)) * m * kh;
+      // (the bunch a round bump between the brows, BROW.bunchR: the x and y steps' product was a pale box with corners)
+      const g = bump(Math.hypot(x / (BROW.bunchR[0] * k), (y - by) / (BROW.bunchR[1] * k)), 1) * m;
       // (the pull to the middle stops at the middle: crossing it, the two sides folded over into a hairline up the forehead)
       return [-BROW.knit * k * wi * m * kh * ss(0, 0.014 * k, x), -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
     },
