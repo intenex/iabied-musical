@@ -1256,7 +1256,9 @@ function legsPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
   const hy = hipHeight(d);
-  const T = new Tagged(BODY_BB[0], BODY_BB[1], 0.02);
+  // (its margin AO_FAR, as the sleeves': at 0.02 the occlusion bake's far taps read the field outside the shin's box as cloth,
+  // a hard-edged, stair-stepped dark rectangle on June's shin as she sits and a patch at the other knee, 01 at 37.37, critic r14)
+  const T = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
   const off = id === 'ada' ? 0.002 : id === 'okafor' ? 0.012 : 0.006;
   T.add(ellipsoid([0, hy + 0.012, -0.006], g3(d.pelvis, off)), BI.hips, 0, 0);
   T.add(ellipsoid([0, hy + d.spine * 0.6, -0.006], g3(d.waist, off * 0.6)), BI.spine, 0.05, 0);
