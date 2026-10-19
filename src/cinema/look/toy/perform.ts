@@ -816,7 +816,13 @@ interface Gait {
  */
 /** a winding walk's plants stay at least this share of the stance's width out to their own side of the other foot */
 const WIND_SIDE = 0.7;
-export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number, stepScale = 1, dur = 1.6): Gait {
+/**
+ * a walk's gait at distance D of L along path. `o` (a walk into a chair along the gap in front of it, CHAIR_ROUND): `turnOut`,
+ * the share of the walk from which it turns to yawOut (0.78); `hwin`, its heading's window (m); `lead`, the foot that takes
+ * the last step but one (the side step's leading foot: the closing step is then the other's, never one across it)
+ */
+export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: number, yawOut: number, u: number, stepScale = 1, dur = 1.6, o: { turnOut?: number; hwin?: number; lead?: 'L' | 'R' } = {}): Gait {
+  const turnOut = o.turnOut ?? 0.78;
   const Dm = c.dims;
   // the turn out of the facing held before the walk into the way it goes takes the walk's first uIn (of its time):
   // long enough for TURN_RATE on average, so a walk setting off back the way it faced turns over about 0.9 s, not 0.5
@@ -825,7 +831,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // path and crossed the legs)
   // (a walk round a chair turns its corners close together: the body takes them over a longer stretch, HEADING_WIN_ROUND,
   // or it spun 470°/s round the chair's back corner, 13's June at 1.96 s)
-  const hwin = stepScale < 1 ? HEADING_WIN_ROUND : HEADING_WIN;
+  const hwin = o.hwin ?? (stepScale < 1 ? HEADING_WIN_ROUND : HEADING_WIN);
   const heading = (sv: number) => headingAt(path, sv, L, hwin);
   let turn0 = 0;
   for (const sk of [0.1, 0.2, 0.3, 0.4, 0.5]) turn0 = Math.max(turn0, Math.abs(lerpAngle(0, heading(Math.min(L, sk)) - yawIn, 1)));
@@ -834,11 +840,14 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // (`stepScale` < 1: shorter, quicker steps, for a walk that winds round close things: long strides through two
   // turns in a few steps planted one foot across the other)
   const stepLen = (0.32 * Dm.hip / 0.8 + 0.18) * stepScale;
-  const n = Math.max(2, Math.round(L / stepLen));
+  let n = Math.max(2, Math.round(L / stepLen));
   // the first step is the right foot's, unless the walk sets off turning left: then the left foot leads into the turn
   // (a right foot first would cross in front of the left)
   const first: 'L' | 'R' = path.length > 1 && lerpAngle(0, Math.atan2(path[1][0] - path[0][0], path[1][1] - path[0][1]) - yawIn, 1) > 0.35 ? 'L' : 'R';
   const second: 'L' | 'R' = first === 'R' ? 'L' : 'R';
+  // (the last step but one is the lead's: plant n, onto its standing spot, before the closing plant n + 1; odd plants are the
+  // first foot's)
+  if (o.lead && (n % 2 === 1 ? first : second) !== o.lead) n += 1;
   const step = L / n;
   const m = n + 1;
   const per = L / m;
@@ -858,7 +867,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const spotAt = (foot: 'L' | 'R', s: number) => {
     const a = along(path, s);
     // feet turn into the walk, and out of it to the arrival facing
-    const fy = lerpAngle(lerpAngle(yawIn, heading(s), ss(0, 0.25, s / L)), yawOut, ss(0.8, 1, s / L));
+    const fy = lerpAngle(lerpAngle(yawIn, heading(s), ss(0, 0.25, s / L)), yawOut, ss(turnOut + 0.02, Math.max(turnOut + 0.04, 1 - (0.78 - turnOut)), s / L));
     // each foot sits to its own side of its OWN facing (not the path's), so a walk that starts or ends turned
     // round, or rounds a corner, never crosses the legs
     const lat = leftOf(fy).multiplyScalar(Dm.hipX * 1.05 * (foot === 'L' ? 1 : -1));
@@ -943,7 +952,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // (paced in the walk's time, not its eased distance: the turn's rate is then even; and the facing averaged over ±YAW_SMOOTH
   // of the walk's time round now, the window closing at both ends, so a corner close behind the turn-in is taken as one turn,
   // not two on top of each other: 13's June rounding her chair's back corner spun 6.7 rad/s)
-  const yawAtU = (uu: number) => lerpAngle(lerpAngle(yawIn, heading(uu * L), kIn(uu)), yawOut, ss(0.78, 1, uu));
+  const yawAtU = (uu: number) => lerpAngle(lerpAngle(yawIn, heading(uu * L), kIn(uu)), yawOut, ss(turnOut, Math.max(turnOut + 0.02, 1 - (0.78 - turnOut)), uu));
   const r0 = easeInv(u);
   // (only for a walk that sets off well round: drawn out on every walk, the hips lagged the path and crossed the legs)
   const hR = (YAW_SMOOTH / Math.max(0.5, dur)) * Math.min(1, r0 / 0.15, (1 - r0) / 0.15) * qBig;
@@ -984,7 +993,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     const endY = (wv: number) => {
       const Dv = clamp(bound(k - 1) + wv * (bound(k) - bound(k - 1)), 0, L);
       const av = along(path, Dv), uv = Dv / L;
-      const yv = lerpAngle(lerpAngle(yawIn, heading(Dv), kIn(uv)), yawOut, ss(0.78, 1, uv));
+      const yv = lerpAngle(lerpAngle(yawIn, heading(Dv), kIn(uv)), yawOut, ss(turnOut, Math.max(turnOut + 0.02, 1 - (0.78 - turnOut)), uv));
       return legReachY(c, V(av.x, Infinity, av.z), yv, { L: footAt('L', wv), R: footAt('R', wv) });
     };
     // (over the step's first half: the trailing foot's reach is the one that eases off; held low for the whole step, the
@@ -1200,9 +1209,16 @@ const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
  * then along its side to `back` (m) past the slid-out chair's back edge, then on; the side clear of the furniture (and
  * the walls) by `pad`, the shorter if both are. Only when the straight way runs within `pad` of the slid-out chair
  * beyond the first `skip` (m) out of it, and the far end is behind the chair rather than off to its side. The walk
- * takes shorter steps (`steps` of a stride: two turns close together in a few long strides crossed the legs).
+ * takes shorter steps (`steps` of a stride: two turns close together in a few long strides crossed the legs). Arriving from
+ * the side, the last leg comes in along the gap in front of the slid-out chair from `inSide` m out (`inBack` m further from the
+ * table than the stand spot), the body turned to the seat's facing by `faceIn` of the walk before it (a side step along
+ * the gap), its heading the chord over ±`headWin` m (the table's corner just before the gap spun the body 7 rad/s and her head
+ * past head-whip's 9, 16 at 7.0, as she talked to Felix), the arms' swing cut by `swingCut` as it nears the gap and the hands
+ * `armsOut` m out from the hips; only into `gapSeats` (Felix's fuller thighs met the table's top in the gap, 2.4 cm, 04 and 09 at
+ * 1.94, 15 at 11.94: his chair keeps the straight way); the chair out `gapOut` m further for it (m), back in over
+ * `gapBack` of the walk as they arrive.
  */
-const CHAIR_ROUND = { half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
+const CHAIR_ROUND = { inSide: 0.33, inBack: -0.08, faceIn: 0.12, headWin: 0.26, armsOut: 0.03, gapSeats: new Set(['chair-june']), gapOut: 0.14, gapBack: [0.84, 0.99] as const, swingCut: 0.7, half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
 /**
  * the shares of a walk round a chair (CHAIR_ROUND) at the end of the side step out of it (`first`) and at the start of
  * the side step into it (`last`), or null for a walk that doesn't go round: the chair slides in once the side step
@@ -1257,7 +1273,11 @@ function roundChair(seat: string, far: XZ, leaving = false): XZ[] | null {
   const sideFar = Math.abs(L(far)[1]) > H + CHAIR_ROUND.side + 0.1;
   // (and only one leaving the chair that would go through it, within CHAIR_ROUND.hit of the slid-out chair: one that only
   // passes near it, or comes to sit, goes its own way, as it always did)
-  if (sideFar && (!leaving || !nearChair(s0, far, CHAIR_ROUND.hit))) return null;
+  // (arriving from the side, a way that would go through it comes in along the gap between the slid-out chair's front and the
+  // table's edge, at the stand spot's depth, from `inSide` m out (the gap is narrower than `pad`: no furniture check); straight
+  // in, it cut the slid-out chair's front corner, June's legs through its seat and back, 01 at 36.95-37.20, critic r9's must-fix)
+  if (sideFar && !leaving) return GAP_ON && CHAIR_ROUND.gapSeats.has(seat) && nearChair(s0, far, CHAIR_ROUND.hit) ? Object.assign([s0, W(L(s0)[0] + CHAIR_ROUND.inBack, Math.sign(L(far)[1]) * CHAIR_ROUND.inSide), far], { gap: true }) : null;
+  if (sideFar && !nearChair(s0, far, CHAIR_ROUND.hit)) return null;
   const clear = (a: XZ, b: XZ) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02);
     for (let i = 0; i <= n; i++) {
@@ -1283,6 +1303,10 @@ function roundChair(seat: string, far: XZ, leaving = false): XZ[] | null {
   }
   return best;
 }
+/** the walks into a chair that come in along the gap in front of it (walkPathToy fills it; gait turns them to the seat first) */
+const GAP_ARRIVALS = new Set<string>();
+/** ?toygap=0: arrivals from the side go straight in, as before the gap (A/B) */
+const GAP_ON = !(typeof location !== 'undefined' && location.search.includes('toygap=0'));
 const rectDistXZ = (p: XZ, r: [number, number, number, number]) => Math.hypot(Math.max(r[0] - p[0], 0, p[0] - r[2]), Math.max(r[1] - p[1], 0, p[1] - r[3]));
 /** a walk's path, its ends moved to the seat-standing spots when it starts or ends at a chair (round the chair when
  *  the other end is behind it) */
@@ -1302,6 +1326,7 @@ export function walkPathToy(from: string, to: string): XZ[] {
   }
   if (isSeat(to) && p.length >= 2) {
     const r = roundChair(to, p[p.length - 2]);
+    if (r && (r as XZ[] & { gap?: boolean }).gap) GAP_ARRIVALS.add(`${from}>${to}`);
     if (r) return [...p.slice(0, -2), ...r.reverse()];
   }
   return p;
@@ -1471,6 +1496,12 @@ const { postures } = scansOf(scene);
     const walking = st.walkT > 0 && st.walkT < 1 && st.u < 1;
     // (a walk round the chair: in once the side step has cleared it, out while they come along its side)
     const rs = chairRoundShares(st.from, st.to);
+    // (and coming in along the gap in front of it, out `gapOut` further for the side step, back in as they arrive, `gapBack`:
+    // at CHAIR_OUT the gap was narrower than June, her thigh in the table's top or her seat in the chair's corner)
+    if (walking && st.to === seat && rs && GAP_ARRIVALS.has(`${st.from}>${st.to}`)) {
+      const o = ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u);
+      return CHAIR_OUT * o + CHAIR_ROUND.gapOut * Math.min(o, 1 - ss(CHAIR_ROUND.gapBack[0], CHAIR_ROUND.gapBack[1], st.u));
+    }
     if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
     if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
     if (st.to !== seat) continue;
@@ -2037,7 +2068,17 @@ export class Performer {
       const yawIn = stPrev && prevAt === fromMark && !(stPrev.walkT > 0 && stPrev.walkT < 1) && !isSeat(fromMark) ? this.faceYawSmooth(plan.id, tStart, f) : from.yaw;
       // (turning into the facing held on arrival: fixed for the whole walk, so a planted foot never turns under it)
       const yawOut = isSeat(st.to) ? faceYaw : this.arrivalYaw(plan.id, path, this.faceYawRaw(plan.id, wScan ? wScan.t1 : tStart + st.walkDur, f));
-      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur);
+      // (CHAIR_ROUND.faceIn: coming in along the gap in front of a chair, the body is turned to the seat's facing before the
+      // gap and side-steps along it; turned over the walk's last fifth as ever, she stepped knee-first at the table's edge, her
+      // thigh 4 cm into its top, 16 at 7.3)
+      const gapIn = isSeat(st.to) && GAP_ARRIVALS.has(`${fromMark}>${st.to}`) ? chairRoundShares(fromMark, st.to) : null;
+      const turnOut = gapIn ? clamp(gapIn.last - CHAIR_ROUND.faceIn, 0.35, 0.78) : 0.78;
+      // (the side step along the gap led by the foot on the side it goes to: led by the other, the closing step crossed in front
+      // of it and the foot swung round, 8 cm in a frame, 14 at 16.1)
+      const gp = gapIn ? path[path.length - 2] : null, ge = path[path.length - 1];
+      const lead: 'L' | 'R' | undefined = gp ? ((ge[0] - gp[0]) * leftOf(yawOut).x + (ge[1] - gp[1]) * leftOf(yawOut).z > 0 ? 'L' : 'R') : undefined;
+      const gOpt = gapIn ? { turnOut, hwin: CHAIR_ROUND.headWin, lead } : {};
+      const g = gait(c, path, L, st.u * L, yawIn, yawOut, st.u, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur, gOpt);
       // (LAG.arms: the arms swing a little behind the legs, from the same walk as it was then)
       const stL = LAG.arms > 0 && t - LAG.arms > 0 ? this.scene.blocking.at(t - LAG.arms).actors[plan.id] : undefined;
       // (and catching up over the walk's last tenth, so they're still as it ends: lagged to the end, they were still swinging
@@ -2046,8 +2087,18 @@ export class Performer {
       // (and only once the walk is under way: from the first step, a hand swinging late swept through the clearance of June's
       // mug as she left the table, 6.8 m/s, 16 at 6.6 s)
       const uL = uL0 + (st.u - uL0) * Math.max(ss(0.9, 1, st.u), 1 - ss(0.3, 0.55, st.walkT));
-      const gArms = LAG.arms > 0 ? { ...g, swing: gait(c, path, L, uL * L, yawIn, yawOut, uL, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur).swing } : g;
+      const gArms0 = LAG.arms > 0 ? { ...g, swing: gait(c, path, L, uL * L, yawIn, yawOut, uL, chairRoundShares(fromMark, st.to) ? CHAIR_ROUND.steps : 1, st.walkDur, gOpt).swing } : g;
+      // (CHAIR_ROUND.swingCut: coming in along the gap in front of a chair, the arms barely swing: the hand swung over the table's
+      // corner and the top's push threw the elbow 5 cm inside a frame, 01's June at 37.03)
+      const rsIn = gapIn;
+      const gArms = rsIn ? { ...gArms0, swing: gArms0.swing * (1 - CHAIR_ROUND.swingCut * ss(rsIn.last - 0.55, rsIn.last - 0.25, st.u)) } : gArms0;
       body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, gArms), face: {} };
+      // (CHAIR_ROUND.armsOut: turning in to the gap, the hands a little out from the hips: the body's turn there carried the
+      // hanging forearm 1-1.4 cm into her hip, 14 at 15.79, 16 at 7.17)
+      if (gapIn) {
+        const kO = ss(gapIn.last - 0.55, gapIn.last - 0.25, st.u) * (1 - ss(0.85, 1, st.u));
+        for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(g.yaw), (s === 'L' ? 1 : -1) * CHAIR_ROUND.armsOut * kO * (c.S / 1.45));
+      }
       // (the standing weight shift's slow sway carries on through the walk: it set off and arrived with a jump of up to 2 cm)
       this.weightShift(plan, body, t, 1);
       const dy = legReachY(c, body.pelvis, body.yaw, body.feet) - body.pelvis.y;
