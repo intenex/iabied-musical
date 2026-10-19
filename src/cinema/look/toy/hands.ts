@@ -532,7 +532,9 @@ export const HANDS = {
   point: { curl: [0.02, 1.4, 1.48, 1.55], tip: 1.0, spread: 0.0, thumb: 0.35, thumbCurl: 0.25 },
   // (the open hand of a gesture: the index straightest and apart toward the thumb, the middle and ring together a little more
   // curled, the pinky curled most and fanned off: spread evenly in one plane it read as a starfish, critic r8: 16 at 22.5-24)
-  open: { curl: [0.04, 0.1, 0.17, 0.3], tip: 0.55, spread: 0.2, thumb: 0.1, thumbCurl: 0.14, fan: [0.2, 0.02, -0.07, -0.34] },
+  // (run 3: each finger's joints its own, so the tips step down from the index to the pinky instead of lying in one plane:
+  // the index nearly straight, the middle a soft bend, the ring and pinky curled more at the middle joint, critic r11-r13)
+  open: { curl: [0.04, 0.1, 0.17, 0.3], tip: 0.55, spread: 0.2, thumb: 0.1, thumbCurl: 0.14, fan: [0.2, 0.02, -0.07, -0.34], joints: [[0.02, 0.05, 0.03], [0.1, 0.16, 0.08], [0.16, 0.3, 0.16], [0.26, 0.42, 0.24]] },
   carry: { curl: [0.38, 0.45, 0.52, 0.6], tip: 0.5, spread: 0.04, thumb: 0.1, thumbCurl: 0.1 },
   phone: { curl: [0.5, 0.6, 0.7, 0.82], tip: 0.6, spread: 0.0, thumb: 0.2, thumbCurl: 0.15 },
   // (the rub's hand lies against the face, perform.ts RUB: curled or fanned more, its fingertips and pinky sank into the brow and
