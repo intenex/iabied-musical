@@ -58,7 +58,7 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - df681b03: r13's cloth items: June's tee neck hole wider (`TEE_NECK_X` 0.68: no spikes either side of her neck), and the underarm keeps its own baked occlusion (`UNDERARM_AO`: the dark patch under the raised kettle arm was the bind pose's arm baked onto the side).
 - A/B at the pack's scale (follow on over off, 2x crops of 480 tiles): `t8/moved_full.png` (19 51.83-52.33), `t10/walk_bun.png` (01 1.6-2.5), `t11/sit_crop.png` (01 37.7-38.45), `t7/glass_crop.png` (01 92.1-92.7).
 - pixar-fixer's dd62681f gives the letter a page hold (HANDS.page, GRIPS.page): `patches/body-pinch-page.patch` is moot.
-- Tried and dropped: per-side finger differences (`HAND_SIDE`) to break twinned hands: new laptop penetrations 1.1 cm on 16 and 19 and a wrist strobe, twin-hands unchanged.
+- 951ff924 `HAND_SIDE` (hands.ts, character.ts poseArm): the left hand's own fan in any preset (fans only: with per-side curls too, fingertips went 1.1 cm into the laptop on 16 and 19). Contact QA 01/14/16/19 unchanged; the QA's twin-hands kind (wrist poses) is acting's.
 
 **Next, in order:**
 0. When acting lands the walk's bob and the bigger laugh: re-measure the knot, hem and quiff (`tools/toycast/follow.mts`), re-tune, and retry `patches/body-shoulder-bounce.patch` on the laugh.
