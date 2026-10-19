@@ -219,16 +219,24 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  * lower lip's sides come down `lowLip` and the upper's up `upLip` (lowerLipDepress, upperLipRaise), and the corners down
  * `corners` (lipCornerDepress: the lower lip follows them into a U, not a V under drawn-in corners); pucker and funnel
  * together draw the lips in at most `narrowMax` of their x (sculpt-face.ts PUCKER.narrow, FUNNEL.narrow: past 1 the two
- * halves of the mouth crossed at the middle, a crack down the lips)
+ * halves of the mouth crossed at the middle, a crack down the lips); rounded, `sym` of the one-sided channels' difference
+ * (and of mouthSide) goes, so the round mouth sits centred; under a sealed pucker (face-rig.ts sealOf) `sealLips` of the lips'
+ * lift off the teeth (upperLipRaise, lowerLipDepress) goes
  */
-export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85 };
+export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85, sym: 0.9, sealLips: 0.85 };
 /**
  * the teeth and the tongue in the mouth's shadow (their colour and gloss × f): barely open (the jaw × (1 − mouthClose), plus
  * `lips` × the lips lifted off the teeth) the mouth's inside is dark, so f is `min` until `open`[0] and 1 from `open`[1]
  * (lit as if the mouth were wide open, a closed M/B/P's hairline seam and a parting of a millimetre showed a bright cream
  * line, read as a scratch, 01 at 40.30; under the blue key a barely open mouth showed blue-white teeth, 12 at 10.46)
  */
-export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6 };
+export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6, seal: 0.6 };
+/**
+ * a shut eye flattened along its look (the ball, the lids and the lash × (1 − `flat`) in depth about the eye's centre, eased
+ * in from blink `from`): the shut lids stood proud of the face as round caps, the ball's 0.22 r out of the face under a
+ * lid shell (critic r10, 16 counting-her at 33.76); the ball is hidden by then, and its lids keep their place round it
+ */
+export const LID_SHUT = { flat: 0.16, from: 0.6 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
@@ -450,9 +458,12 @@ export class ToyFace {
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;
     setMouth(this.uniforms, Fp.mouth ?? MOUTH_REST);
+    // (a sealed pucker's lips meet without the long closed line: materials.ts MOUTH_LINE_SEAL fades it outside the hole)
+    if (this.uniforms.uMouthLine) this.uniforms.uMouthLine.value.w = sealOf(c.lipPucker) * (1 - Math.min(1, c.mouthClose));
     // (MOUTH_SHADE: the teeth and the tongue in the mouth's shadow while it's barely open)
     {
-      const o = c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose));
+      // (a sealed pucker's small hole is shaded too, MOUTH_SHADE.seal)
+      const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker));
       const f = MOUTH_SHADE.min + (1 - MOUTH_SHADE.min) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
       for (const t of this.inMouth) {
         t.m.color.copy(t.col).multiplyScalar(f);
@@ -500,6 +511,23 @@ export class ToyFace {
       }
     }
     const rnd = Math.min(1, c.lipPucker + ROUND_OVER.funnel * c.lipFunnel);
+    // (a rounded mouth is centred under the nose: the mouth pushed to one side and one-sided corners, an acting key's, put
+    // an OO's hole at one corner, critic r11 at 12 10.46-10.63 and 01 40.88-40.97; ROUND_OVER.sym)
+    // (a sealed pucker keeps its lips together outside the hole: an S's or E's lips lifted off the teeth before an OO ("sure")
+    // parted the whole mouth round the pucker, a wide opening off to one side, critic r11 at 01 40.88-40.97; ROUND_OVER.sealLips)
+    {
+      const sl = ROUND_OVER.sealLips * sealOf(c.lipPucker);
+      if (sl > 0) for (const n of ['upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR'] as const) c[n] *= 1 - sl;
+    }
+    if (rnd > 0) {
+      const sym = ROUND_OVER.sym * rnd;
+      c.mouthSide *= 1 - sym;
+      for (const n of ['lipCornerPull', 'lipCornerDepress', 'lipStretch', 'dimple', 'upperLipRaise', 'lowerLipDepress'] as const) {
+        const L = c[`${n}L`], R = c[`${n}R`], m = (L + R) / 2;
+        c[`${n}L`] = L + (m - L) * sym;
+        c[`${n}R`] = R + (m - R) * sym;
+      }
+    }
     // (rounded and open together, the drawn-in corners left the lower lip a V: its sides come down and the upper lip's
     // up, so the opening is an O; ROUND_OVER.lowLip, upLip)
     // (not under a sealed pucker, face-rig.ts sealOf: there the lips meet at the sides and part in a round hole, and the
@@ -560,6 +588,8 @@ export class ToyFace {
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);
+      // (LID_SHUT: a shut eye sits lower in its socket, the ball and its lids flattened along the look)
+      e.group.scale.z = 1 - LID_SHUT.flat * ss01(LID_SHUT.from, 1, blink);
       // (LID_CRESCENT: the edges arch in a hard squint)
       this.bendLids(e, [LID_CRESCENT.up * cr, LID_CRESCENT.low * cr, LID_CRESCENT.up * cr], F.eye.r);
       e.uni.uLidU.value = eU;

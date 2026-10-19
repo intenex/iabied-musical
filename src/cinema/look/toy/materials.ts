@@ -205,6 +205,11 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 #define MOUTH_IN_NEAR vec3(0.22, 0.05, 0.045)
 #define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
 #define MOUTH_IN_LIP 1.25
+// the lips' inner side seen through the parting: from the cut out to (x, y) head units off the line (× the mouth's
+// half-width / 0.03), no deeper than z behind the mouth's front; its colour (× the lip tint) and how lit it is (0 the dark)
+#define MOUTH_IN_RIM vec3(0.0012, 0.0042, 0.012)
+#define MOUTH_IN_RIM_COL vec3(0.72, 0.5, 0.5)
+#define MOUTH_IN_RIM_LIT 0.6
 // the lips: at least this much of the lip tint, this much darker than the tint, and this share of the lip gloss
 #define LIP_MIN 0.3
 #define LIP_DEEPEN 0.12
@@ -212,6 +217,8 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 // the closed lips' line: its half-width (head units) and how dark
 #define MOUTH_LINE_W 0.0011
 #define MOUTH_LINE_DARK 0.55
+// how much of that line a sealed pucker takes away outside its hole
+#define MOUTH_LINE_SEAL 0.85
 // the corners' shade: its radius (head units at a 3 cm half-width) and how dark at the middle
 #define MOUTH_CORNER_R 0.0042
 #define MOUTH_CORNER_DARK 0.5
@@ -224,8 +231,10 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 // upright lines between the brows, crow's feet and the crease under the lower lid with a squint or a cheek's push, the
 // nose's bridge wrinkled, the chin's dimpling as it pushes up. They ride the skin (vRest is the rest position)
 // (broad and soft, a vinyl fold's roll: hairline creases read as cracks or whiskers, the director at 5bcf6773)
-#define WRK_FOREHEAD 0.0008
-#define WRK_KNIT 0.0016
+// (forehead 0.0012, knit 0.002: at 0.0008 and 0.0016 they didn't read in a 480 px close tile, critic r11)
+#define WRK_FOREHEAD 0.0012
+#define WRK_KNIT 0.002
+#define WRK_WORRY 0.6
 #define WRK_KNIT_W 0.0065
 #define WRK_CROW 0.0007
 #define WRK_CROW_ANG -0.2
@@ -240,6 +249,9 @@ float toyWrinkles(vec3 p) {
   float sL = smoothstep(-0.006 * k, 0.006 * k, p.x);
   float inUp = mix(uWrinkA.y, uWrinkA.x, sL);
   float dn = mix(uWrinkA.w, uWrinkA.z, sL);
+  // (the worry knit, WRK_WORRY: inner brows up and a little down together crease the skin between them, the corrugator:
+  // critic r11 asked the grief brow on a stressed word to push up and together hard enough to crease the forehead)
+  float kn = dn + WRK_WORRY * inUp * smoothstep(0.05, 0.3, dn);
   float sq = mix(uWrinkB.y, uWrinkB.x, sL);
   float h = 0.0;
   if (inUp > 0.001) {
@@ -251,7 +263,7 @@ float toyWrinkles(vec3 p) {
     float folds = 0.5 - 0.5 * cos(6.2831853 * yy / (0.013 * k));
     h -= WRK_FOREHEAD * min(inUp, 1.2) * mx * my * folds;
   }
-  if (dn > 0.001) {
+  if (kn > 0.001) {
     // the knit: two short upright creases between the brows
     // (soft and a little bowed: a hairline crease read as a scratch)
     // (bells across and along, no edges: the window's lower ramp drew a dashed dark line across the brow bridge, and the
@@ -261,7 +273,7 @@ float toyWrinkles(vec3 p) {
     float lx = exp(-qx * qx);
     float qy = (p.y - (by - 0.003 * k)) / (0.009 * k);
     float ly = exp(-qy * qy * qy * qy);
-    h -= WRK_KNIT * min(dn, 1.2) * lx * ly;
+    h -= WRK_KNIT * min(kn, 1.3) * lx * ly;
   }
   if (sq > 0.001) {
     // crow's feet: one soft fold off the eye's outer corner, a little below level (WRK_CROW_ANG, its spread WRK_CROW_SPREAD rad)
@@ -437,6 +449,9 @@ const FRAG_COLOR = /* glsl */ `
       float dl = abs(vRest.y - (uMouthLine.x + uMouthLine.y * lx * lx));
       float along = 1.0 - smoothstep(0.96, 1.12, abs(lx));
       float crease = (1.0 - smoothstep(0.0, MOUTH_LINE_W, dl)) * along * front;
+      // (a sealed pucker, uMouthLine.w: no closed line from the round hole out to the corners; with it the hole read as
+      // sitting at one end of a long mouth, critic r11 at 01 40.88-40.97)
+      crease *= 1.0 - MOUTH_LINE_SEAL * uMouthLine.w * smoothstep(0.35, 0.7, abs(lx));
       // the corners: a soft shade where the lips tuck into the cheek (it rides the skin: vRest is the rest position)
       float kk = uMouthLine.z / 0.03;
       float dc = length(vec2((abs(vRest.x) - uMouthLine.z) * 0.8, vRest.y - (uMouthLine.x + uMouthLine.y)));
@@ -453,6 +468,21 @@ const FRAG_COLOR = /* glsl */ `
       diffuseColor.rgb = mix(MOUTH_IN_NEAR, MOUTH_IN_DEEP, smoothstep(0.003, 0.03, dm));
       toyMouthIn = 1.0;
       toyInside = 1.0;
+#ifndef TOY_MOUTH_IN
+      {
+        // the lips' wet inner side (MOUTH_IN_RIM): the inside within a few mm of the cut, near the face's front, is the lip
+        // rolled in, lip-coloured and partly lit: the parting went straight from the lip's edge to black, so an OO read as
+        // a dark pinched hole and every open mouth as a void (critic r11 at 12 10.46, 01 40.90)
+        float lxr = vRest.x / uMouthLine.z;
+        float kr = uMouthLine.z / 0.03;
+        float dr = abs(vRest.y - (uMouthLine.x + uMouthLine.y * lxr * lxr));
+        float rim = (1.0 - smoothstep(MOUTH_IN_RIM.x * kr, MOUTH_IN_RIM.y * kr, dr)) * (1.0 - smoothstep(0.8, 1.02, abs(lxr)))
+          * smoothstep(uMouthC.z - MOUTH_IN_RIM.z * kr, uMouthC.z - MOUTH_IN_RIM.z * 0.5 * kr, vRest.z);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uLip * MOUTH_IN_RIM_COL, rim);
+        toyMouthIn = 1.0 - MOUTH_IN_RIM_LIT * rim;
+        toyInside = 1.0 - MOUTH_IN_RIM_LIT * rim;
+      }
+#endif
     }
   }
 #endif

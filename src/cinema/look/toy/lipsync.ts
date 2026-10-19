@@ -50,6 +50,8 @@ const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR',
  */
 /** the most the jaw opens while F/V's lower lip is under the upper teeth (jawOpen) */
 const FV_JAW = 0.1;
+/** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
+const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[] };
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /**
  * a word's weight (critic r10: "stressed words aren't bigger"; "job" and "was" were the same 2-3 px slit): a function word
@@ -387,7 +389,12 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (F/V: the jaw held nearly shut while the lower lip is under the upper teeth, FV_JAW: rising early into the next vowel
   // it pulled the lip off the teeth, and no bite read, critic r6 at 01 82.13 and 91.55)
   // (only the channel: the jaw returned still says the mouth is speaking, so the acting's press between words stays off)
-  if (fv > 0) ch.jawOpen = jaw + (Math.min(jaw, FV_JAW) - jaw) * fv;
+  if (fv > 0) {
+    ch.jawOpen = jaw + (Math.min(jaw, FV_JAW) - jaw) * fv;
+    // (the bite wins over its neighbours' lips: the rounding spread from the u of "future" puckered the F, and an open
+    // vowel's lower lip pulled off the teeth into a bared grimace on "Fine", critic r11 at 01 91.55 and 82.21; FV_OVER)
+    for (const c of FV_OVER.chans) if (ch[c]) ch[c] = ch[c]! * (1 - FV_OVER.by * fv);
+  }
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by

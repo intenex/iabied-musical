@@ -591,11 +591,12 @@ export const LIPS = {
  * region `reach` tall and `wide` × the half-width wide. TUCK: F/V's lower lip, its edge `up` and `back` under the upper
  * teeth, its body rolled out `roll`
  */
-export const PUCKER = { narrow: 0.45, fwd: 0.013, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.005, holeW: 0.55, sealW: 0.6, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number] };
+export const PUCKER = { narrow: 0.58, fwd: 0.013, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.005, holeW: 0.55, sealW: 0.6, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number] };
 export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
-export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
+export const TUCK = { up: 0.0016, back: 0.003, roll: 0.0022 };
 /**
- * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
+ * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift and `innerIn` its pull toward the middle
+ * (browInnerUp, the grief brow up and together; the outer end drops
  * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
  * brow's drop and its pull to the middle (browDown, the inner end most; both gone from `knitUp` [0] to [1] above the brow),
  * `bunch` the skin between the brows pushed forward (mid 0.014: at 0.006 one brow raised or knit more than the other
@@ -605,7 +606,7 @@ export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
  */
 // (innerUp 0.0136, outerUp 0.0112: at 0.0085 and 0.007 a raise of 1 was a sixth of the brow-to-lid gap, 2-3 px in a 480 px
 // close tile, and a line's brows read as one held pose, critic r10; 1 is now a quarter of the gap, CH_MAX a third)
-export const BROW = { innerUp: 0.0136, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
+export const BROW = { innerUp: 0.0136, innerIn: 0.0018, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
 /**
  * fleshY (× k): the cheeks' and jowls' soft mass moves `up` at 1 (−1 down), centred `x` × the cheek's x out and `y` over the
  * lip line, over radii `r` (a soft bump, no edge); the face drives it from the head's lag (face.ts FLESH_LAG)
@@ -1023,7 +1024,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const u = ub(x), m = browM(x, y, z);
       const w = 1 - ss(0, BROW.innerReach, u) - BROW.sadDrop * ss(0.55, 1, u);
       const a = upAlong(x, y, z), h = BROW.innerUp * k * w * m;
-      return [-0.0008 * k * w * m + a[0] * h, a[1] * h, 0.0012 * k * Math.max(0, w) * m + a[2] * h];
+      return [-BROW.innerIn * k * w * m + a[0] * h, a[1] * h, 0.0012 * k * Math.max(0, w) * m + a[2] * h];
     },
     browOuterUpL: (x, y, z, s) => {
       const u = ub(x), m = browM(x, y, z);
