@@ -231,7 +231,12 @@ export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, 
  * line, read as a scratch, 01 at 40.30; under the blue key a barely open mouth showed blue-white teeth, 12 at 10.46)
  */
 // (seal 0.9, round 0.6: an OO's hole showed a white bar of teeth, critic r13; Pixar's OO is lips round a dark inside)
-export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6, seal: 0.9, round: 0.6 };
+export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6, seal: 0.9, round: 0.8, roundMin: 0.75 };
+/**
+ * a pucker gives way as the jaw opens (from `from` to `to` of jawOpen, by `by`), `toFunnel` of what it loses going to the
+ * funnel; it never exceeds `max` (a W at a stressed word's weight reached 1.26)
+ */
+export const PUCKER_OPEN = { from: 0.18, to: 0.5, by: 0.75, toFunnel: 0.5, max: 1.1 };
 /**
  * a shut eye flattened along its look (the ball, the lids and the lash × (1 − `flat`) in depth about the eye's centre, eased
  * in from blink `from`): the shut lids stood proud of the face as round caps, the ball's 0.22 r out of the face under a
@@ -465,7 +470,9 @@ export class ToyFace {
     {
       // (a sealed pucker's small hole is shaded too, MOUTH_SHADE.seal)
       const o = (c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose))) * (1 - MOUTH_SHADE.seal * sealOf(c.lipPucker)) * (1 - MOUTH_SHADE.round * Math.min(1, c.lipPucker + 0.7 * c.lipFunnel));
-      const f = MOUTH_SHADE.min + (1 - MOUTH_SHADE.min) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
+      // (and darker still inside a round mouth: MOUTH_SHADE.roundMin, the teeth out of sight in a pout)
+      const mn = MOUTH_SHADE.min * (1 - MOUTH_SHADE.roundMin * Math.min(1, c.lipPucker + 0.7 * c.lipFunnel));
+      const f = mn + (1 - mn) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
       for (const t of this.inMouth) {
         t.m.color.copy(t.col).multiplyScalar(f);
         t.m.clearcoat = t.coat * f;
@@ -492,6 +499,14 @@ export class ToyFace {
     c.squintL += squint;
     c.squintR += squint;
     if (Fp.ch) addCh(c, Fp.ch);
+    // (PUCKER_OPEN: a pucker gives way to the funnel as the jaw opens: pursed hard over an opening jaw, the lips parted in a
+    // jagged star (a W going into "want", critic r13 at 12 11.92); an open round mouth is the funnel's, not the pucker's)
+    {
+      const jo = ss01(PUCKER_OPEN.from, PUCKER_OPEN.to, c.jawOpen) * PUCKER_OPEN.by;
+      const pk = Math.min(c.lipPucker, PUCKER_OPEN.max);
+      c.lipFunnel = Math.max(c.lipFunnel, c.lipFunnel + pk * jo * PUCKER_OPEN.toFunnel);
+      c.lipPucker = pk * (1 - jo);
+    }
     // (the flesh's follow-through, FLESH_LAG)
     if (Fp.lag) c.fleshY += Math.max(-FLESH_LAG.max, Math.min(FLESH_LAG.max, FLESH_LAG.gain * Fp.lag[1]));
     // (a rounded mouth wins over the smile's corners: speaking OO, W, R or SH through a smile, the corners stayed wide and
