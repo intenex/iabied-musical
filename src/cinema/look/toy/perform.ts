@@ -497,7 +497,8 @@ const REST_POSE = {
   } as Record<string, { spread: number; inFlat: number; inSide: number; fwdFlat: number; backSide: number }>,
   table: { lean: 0, shrug: 0 },
   hunch: { lean: 0.15, shrug: 0.3 },
-  lap: { lean: -0.08, inward: 0.45, roll: 0.04, fwd: 0.3, out: 1.8, up: 0.8 },
+  // (`out` 2.1: at 1.8 June's lap hand lay under her cardigan's front edge, 5.7-6.3 cm patches, 02 at 1.6 and 11.5-13.7, fixer)
+  lap: { lean: -0.08, inward: 0.45, roll: 0.04, fwd: 0.3, out: 2.1, up: 0.8 },
   /** the lap hand per character: its height (pelvis heights, for `lap.up`) and how far its fingers point down (Felix's
    *  thigh is fuller: at June's his fingers went 4.5-5 cm into it, 02 at 24.3, 16 at 55.2; June's at 0.8 lay 1 cm down inside
    *  her seated cardigan's side drape, its edge over the hand, 01 at 96.0-96.3 and 19 at 61.0-62.2, 5.6 cm: pixar-body's find) */
@@ -516,7 +517,8 @@ const REST_POSE = {
    * its side beside the flat one, both read as the same downward claw (critic r14: "twinned downward claws", 01 listens, 19
    * dawn); palm up it's a different hand at a glance. Its wrist sits `upLift` higher (m at S 1.45: the back of the hand under it)
    */
-  sideUpturn: { felix: 0.85, june: 0.6, okafor: 0, ada: 0 } as Record<string, number>,
+  // (at 0.85 a blend between it and a reach slerped across 180°, the wrist snapping 16-18 px in a sub-frame, 17 at 34.30, keeper)
+  sideUpturn: { felix: 0.6, june: 0.6, okafor: 0, ada: 0 } as Record<string, number>,
   upLift: -0.03,
   /**
    * in 'table', the other hand lies across the flat arm's forearm (per character, 0-1; critic r14 for June: "a hand flat with the
