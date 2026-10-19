@@ -15,7 +15,7 @@ face   | closeup  | book-19 | 50.90 | 2.5 | shot | land | 19-june-moved
 body   | walk     | book-01 |  0.60 | 3.0 | -2.05,1.6,-0.3,0.5,0.8,-0.45,50 | land | 01-june-enters
 body   | sitstand | book-01 | 36.12 | 2.5 | -0.75,1.5,2.6,-0.55,0.9,-0.3,42 | land | 01-june-sits
 body   | hands    | book-01 | 92.02 | 2.5 | shot | both | 01-felix-glass
-body   | hands    | book-14 |  0.10 | 2.5 | -0.6,1.5,-0.4,1.25,0.92,-1.7,46 | land | 14-june-kettle
+body   | hands    | book-14 |  0.10 | 1.7 | -0.6,1.5,-0.4,1.25,0.92,-1.7,46 | land | 14-june-kettle
 body   | gesture  | book-16 | 45.17 | 2.5 | shot | land | 16-felix-rubs-face
 acting | listen   | book-01 | 56.91 | 3.0 | -0.45,1.4,1.4,0.65,0.85,0.0,46 | land | 01-felix-listens
 acting | gesture  | book-01 | 81.21 | 3.0 | shot | both | 01-felix-fine-till-nine
