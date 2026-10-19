@@ -668,6 +668,27 @@ const CUP_REST = { own: { FELIX: ['glass'] } as Record<string, string[]>, near: 
  * (CUP_REST) or through a sit-back / lean-in
  */
 const LISTEN_MOVE = { back: 0.3, fwd: 0.16, fwdShrug: 0.45, head: 0.55, roll: 0.07, slideBack: 0.4, slideFwd: 0.4, fwdOut: 0.035, floor: -0.16, knee: 0.25, room: { back: [0.1, 0.3] as const, fwd: [0.08, 0.22] as const } };
+/**
+ * TORSO_SEAT: acting.ts TORSO's held torso poses, seated: the lean in no further than the rest leaves room for (none past
+ * `room` [a, b] rad of lean), back to `floor` at most (a `knee` past it), the hands on the table sliding `slide` of the shoulders'
+ * way in and out and out to the side as the body sways (planted, the chest came down on the forearms and the upper arm into
+ * it, as SEAT_LIFE's and LISTEN_MOVE's did), leaning in the elbows of the hands on the table going out (`elbow`: the pole
+ * toward out `out` and up `up`, all of it by a lean of `full` rad: pressed down on the forearms the upper arms went 1-2.4 cm
+ * into the top, 01 at 100.1, 16 at 53.8), the sideways lean `planted` less with a hand on the table, the head taking back
+ * `head` of the lean so the eyes stay where they look
+ */
+const TORSO_SEAT = { room: [0.25, 0.45] as const, floor: -0.16, knee: 0.25, slide: 0.5, side: 0.9, planted: 0.8, head: 0.45, elbow: { full: 0.15, out: 1.0, up: 0.6 } };
+/** `&toytorso=0`: no TORSO (A/B) */
+const TORSO_ON = typeof location === 'undefined' || !location.search.includes('toytorso=0');
+/** TORSO's pose at t, or rest with `&toytorso=0` */
+const torsoAt = (scene: SceneInfo, id: string, t: number) => (TORSO_ON ? actingOf(scene).torso(id, t) : { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0 });
+/** TORSO_SEAT's lean at t (rad, + in), from a rest leaning `l0` rad, `u` of the way seated (pure: the body and approxHeadPure) */
+function torsoLean(scene: SceneInfo, id: string, t: number, l0: number, u: number) {
+  const v = torsoAt(scene, id, t).lean * u;
+  if (v >= 0) return v * (1 - ss(TORSO_SEAT.room[0], TORSO_SEAT.room[1], l0));
+  const room = Math.max(0, l0 - TORSO_SEAT.floor);
+  return v >= -room ? v : -room + TORSO_SEAT.knee * (v + room);
+}
 /** how far a wrist is a hand resting on the table's top (0..1, smooth: inside its rect, within a few cm of the top) */
 function onTopW(w: THREE.Vector3) {
   const [x0, z0, x1, z1] = TABLE.rect;
@@ -1276,7 +1297,7 @@ const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 /** the head's accents held off (RUB.hold) for an index at the temple: from `lead` s before its stroke lands to `after` s past its hold */
 const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
-const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
+const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.095, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**
  * CUES: what a stage direction says a character does, played as they arrive (critic r8: Ada stood frozen in the doorway, 19
@@ -2446,6 +2467,47 @@ export class Performer {
       if (lean < 0) {
         const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
         this.headAdd.set(body, { ...h, pitch: h.pitch - 0.24 * lean * HEAD_LEVEL });
+      }
+      // (TORSO, acting.ts: the speaker's held torso pose on each accented word, the hands on the table going with the shoulders;
+      // critic r15: "every stressed word moves the chest or shoulders")
+      {
+        const tk0 = torsoAt(this.scene, plan.id, t);
+        // (held off while a hand rubs the face: the head moving under the hand put it over the face, 16 at 46.1)
+        const gR = this.gestureAt(plan, st, t);
+        const kR = gR && (gR.name === 'rub-eyes' || gR.name === 'facepalm') ? 1 - ss(0, 0.25, gR.u) * (1 - ss(0.75, 1, gR.u)) : 1;
+        const tk = { lean: tk0.lean * kR, sway: tk0.sway * kR, twist: tk0.twist * kR, shL: tk0.shL * kR, shR: tk0.shR * kR };
+        if (tk.lean !== 0 || tk.sway !== 0 || tk.twist !== 0 || tk.shL !== 0 || tk.shR !== 0) {
+          const TS = TORSO_SEAT;
+          const l0 = body.spine?.lean ?? 0;
+          const dl = torsoLean(this.scene, plan.id, t, l0, u) * kR;
+          const cw = this.cupRestHand.get(plan.id);
+          const kH = (s: 'L' | 'R') => onTopW(body.arms[s].wrist) * (1 - (cw && cw.s === s ? cw.w : 0));
+          if (dl !== 0) {
+            const a0 = armsOnTable(c, body.pelvis, seatO.yaw, l0, TABLE), a1 = armsOnTable(c, body.pelvis, seatO.yaw, l0 + dl, TABLE);
+            for (const s of ['L', 'R'] as const) {
+              const on = kH(s);
+              if (on <= 0) continue;
+              body.arms[s].wrist.addScaledVector(a1[s].wrist.clone().sub(a0[s].wrist).setY(0), on * TS.slide);
+              if (dl > 0) {
+                const kE = on * ss(0, TS.elbow.full, dl);
+                const want = leftOf(body.yaw).multiplyScalar((s === 'L' ? 1 : -1) * TS.elbow.out).add(V(0, TS.elbow.up, 0)).normalize();
+                body.arms[s].pole = (body.arms[s].pole ?? V(0, -1, 0)).clone().normalize().lerp(want, kE);
+              }
+            }
+          }
+          // (the sideways lean mostly off with a forearm down on the table: leaning toward it, the shoulder took the upper arm
+          // 1.5-2.3 cm into the top whatever the shrug, 01 at 100.4; TORSO_SEAT.planted)
+          const dS = tk.sway * u * (1 - TS.planted * Math.max(kH('L'), kH('R')));
+          const out = Math.abs(c.dims.shoulderY * Math.sin(dS) * TS.side);
+          if (out > 0) for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * out * kH(s));
+          body.spine = { ...body.spine, lean: l0 + dl, sway: (body.spine?.sway ?? 0) + dS, twist: (body.spine?.twist ?? 0) + tk.twist * u };
+          body.arms.L.shrug = (body.arms.L.shrug ?? 0) + tk.shL * u;
+          body.arms.R.shrug = (body.arms.R.shrug ?? 0) + tk.shR * u;
+          if (dl !== 0) {
+            const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+            this.headAdd.set(body, { ...h, pitch: h.pitch - dl * TS.head });
+          }
+        }
       }
       // (LISTEN_MOVE: the listener sits back into the chair, or comes in over the forearms, every few seconds)
       {
@@ -5914,10 +5976,13 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     const aP = restAttOf(cid, prev, sd, segPrev, seat.yaw, seat.hip), aC = restAttOf(cid, cur, sd, seg, seat.yaw, seat.hip);
     sway = (aP.sway + (aC.sway - aP.sway) * ru) * restK * restAttW(scene, id, t);
   }
+  // (TORSO's sway, as the body takes it with a hand on the table, as one mostly is)
+  sway += torsoAt(scene, id, t).sway * u * (1 - TORSO_SEAT.planted);
   const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
   const lean0 = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u + SIT_SLUMP.lean * sitSlumpK(scansOf(scene).postures.get(id) ?? [], t);
-  // (LISTEN_MOVE's lean, back into the chair or in)
-  const lean = lean0 + listenMoveLean(scene, id, t, lean0, u).dl;
+  // (TORSO's lean, then LISTEN_MOVE's, back into the chair or in, as the body takes them)
+  const leanT = lean0 + torsoLean(scene, id, t, lean0, u);
+  const lean = leanT + listenMoveLean(scene, id, t, leanT, u).dl;
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);
   const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g)).addScaledVector(leftOf(seat.yaw), -APPROX_HEAD.sway * sway);

@@ -63,7 +63,7 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
  * `standOut` standing, `seatOut` seated) and ahead `fwd` (m at S 1.45), the finger `len` long
  */
 const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09, cupNear: [0.1, 0.22] as const };
-const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.07, seatOut: 0.02 };
+const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.1, seatOut: 0.02 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
 const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
 /** a hit: the palm's height over the table top at the impact (m at S 1.45), the rebound (share of the way back up) and its decay (1/s) */

@@ -244,6 +244,25 @@ const LISTEN = {
  * the chin up (`lift` rad); a smile either way (`smile` × `share` per kind)
  */
 /**
+ * TORSO: the speaker's torso takes a new pose on each stressed word and holds it (critic r15's largest gap, the third critic
+ * running: "every stressed word moves the chest or shoulders ... each new idea a new torso pose held at least 4 frames ... the
+ * spine never exactly vertical, the shoulders never exactly level"; UPPER.chest's 4 deg bump didn't read). On each accented
+ * word (UPPER's flashes, at least `minGap` s apart) from `lead` s before it: the spine in `lean` rad (a number or a big word
+ * in from the hips, `big`; every third plain one back, half of it), to a side `sway` rad and turned `twist` rad, the side
+ * alternating word by word, the shoulder on the side leant to up `shrug` and the other down `other` of it; a negation curls in (`neg`:
+ * further in, the shoulder higher, the head down `neg.pitch`); all × the word's weight (0.6 + 0.3 stress, at most 1.4) ×
+ * (`amp`[0] + `amp`[1] × the line's energy). In a line of `dropMin` s or more (not an angry one) each sentence ends on an
+ * exhale (`drop`: the shoulders down, the head forward `drop.pitch`, the spine a little in) `dropLead` s before its last word
+ * ends, the line's last held `dropHold` s past it; a statement's end only (".", "…"), never in a line tagged `noDrop`. Each pose arrives over `attack` s, `over` past it and back over `settle` s; out to
+ * rest over `out` s from `outDelay` s after its line
+ */
+const TORSO = {
+  lead: 0.12, minGap: 0.4, attack: 0.2, over: 0.15, settle: 0.2, out: 0.6, outDelay: 0.25,
+  lean: 0.1, sway: 0.045, twist: 0.08, shrug: 0.6, other: 0.35, amp: [0.75, 0.25] as const,
+  big: { lean: 0.16 }, neg: { lean: 0.14, shrug: 0.8, pitch: 0.06 },
+  drop: { lean: 0.07, shrug: -0.55, pitch: 0.13 }, dropMin: 1.2, dropLead: 0.12, dropHold: 0.5, noDrop: /laugh|triumph|amused|delight|excited|teas|playful|bright/,
+};
+/**
  * LISTEN_MOVE: a seated listener's posture changes through the others' lines (main on critic r14's gap: at the pack's 480 px
  * the listening Felix of 01 56.91-59.83 sat as one block, the waves under 10 deg unreadable; "at least one
  * silhouette-changing event per 3 s of listening"). In the actor's own order (`order`, round again), back into the chair
@@ -452,12 +471,16 @@ interface ActorActing {
   curls: { t0: number; t1: number }[];
   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
   laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
+  /** TORSO: the speaker's held torso poses, one per accented word, and the exhale at a sentence's end */
+  torso: TorsoKey[];
   /** LISTEN_MOVE: the seated listener's posture changes (back into the chair, in over the forearms) */
   moves: { t0: number; t1: number; kind: 'back' | 'fwd'; amp: number }[];
   /** GREET: meeting someone arriving */
   greets: { t: number; kind: 'moved' | 'delight'; sg: number }[];
 }
 
+/** a TORSO key: from `t`, held to `end` (its line's end), the spine's lean/sway/twist (rad), each shoulder's shrug, the head's pitch */
+interface TorsoKey { t: number; end: number; lean: number; sway: number; twist: number; shL: number; shR: number; pitch: number }
 const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -581,7 +604,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [], moves: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [], moves: [], torso: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -829,6 +852,35 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           out.upChest.push({ t: w.t0 - UPPER.nodLead - UPPER.chestLead, dur: 0.42, amp: UPPER.chest * k * accAmp });
         }
         nAcc++;
+      }
+      // (TORSO: a held torso pose on each accented word, the exhale at each sentence's end)
+      {
+        const T = TORSO;
+        let n = 0, lastT = -9;
+        const side0 = hash(seed + l.t0 * 2.3) > 0.5 ? 1 : -1;
+        // (a statement's end, not an exclamation's or a question's, nor a laugh's or a triumph's: Felix's "Ha! Nobody can
+        // predict the future!" sank into an exhale, 01 at 92.3)
+        const drops = anger < ANGER_INTENSE && l.t1 - l.t0 >= T.dropMin && !T.noDrop.test(l.tags.join(' ')) ? ws.filter((w) => /[.…]/.test(w.punct) && !/[!?]/.test(w.punct)) : [];
+        const evs = [...taken.map((w) => ({ t: w.t0 - T.lead, w, drop: false })), ...drops.map((w) => ({ t: w.t1 - T.dropLead, w, drop: true }))].sort((a, b) => a.t - b.t);
+        for (const e of evs) {
+          if (e.t - lastT < T.minGap) continue;
+          const last = e.w === ws[ws.length - 1];
+          if (e.drop) out.torso.push({ t: e.t, end: last ? l.t1 + T.dropHold : l.t1, lean: T.drop.lean, sway: 0, twist: 0, shL: T.drop.shrug, shR: T.drop.shrug * 0.85, pitch: T.drop.pitch });
+          else {
+            const w = e.w;
+            const kS = Math.min(1.4, 0.6 + 0.3 * w.stress) * (T.amp[0] + T.amp[1] * amp);
+            const sg = side0 * (n % 2 ? -1 : 1);
+            const neg = w.cls === 'neg', big = w.cls === 'num' || w.cls === 'big';
+            const back = !neg && !big && n % 3 === 2;
+            const lean = (neg ? T.neg.lean : big ? T.big.lean : back ? -T.lean * 0.5 : T.lean) * kS;
+            const up = (neg ? T.neg.shrug : T.shrug) * kS;
+            // (the shoulder up on the side leant to, the weight onto that forearm; the other down: up on the far side, the near
+            // shoulder dropped onto its forearm and the upper arm went 2.3 cm into the table, 01 at 100.4; sway + is to the right)
+            out.torso.push({ t: e.t, end: l.t1, lean, sway: sg * T.sway * kS, twist: sg * T.twist * kS, shL: sg > 0 ? -up * T.other : up, shR: sg > 0 ? up : -up * T.other, pitch: neg ? T.neg.pitch * kS : 0 });
+            n++;
+          }
+          lastT = e.t;
+        }
       }
       if (len >= UPPER.cut.minLine) {
         let cs = hash(seed + l.t0 * 4.4) > 0.5 ? 1 : -1;
@@ -1147,6 +1199,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   out.bits.sort((a, b) => a.t - b.t);
   out.aways.sort((a, b) => a.t0 - b.t0);
   out.reacts.sort((a, b) => a.t - b.t);
+  out.torso.sort((a, b) => a.t - b.t);
   // ---------------------------------------------------------------- eye darts
   {
     let td = hash(seed + 0.5) * 0.6;
@@ -1260,7 +1313,7 @@ export class Acting {
       roll += LAUGH.tilt * lg.k * lg.side;
     }
     const ps = this.posture(id, t);
-    return { yaw: yaw + ps.yaw, pitch: pitch + ps.pitch, roll: roll + ps.roll };
+    return { yaw: yaw + ps.yaw, pitch: pitch + ps.pitch + this.torso(id, t).pitch, roll: roll + ps.roll };
   }
 
   /** the tags' affect at t (0..1 each), eased in ahead of its words and out after its span (AFFECT_EASE) */
@@ -1276,6 +1329,28 @@ export class Acting {
       }
     }
     return out;
+  }
+
+  /** TORSO at t: the held pose of the latest accent, arriving over TORSO.attack with an overshoot, out after its line */
+  torso(id: string, t: number) {
+    const T = TORSO;
+    const ks = actorOf(this.scene, id).torso;
+    const o = { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0 };
+    let i = -1;
+    for (let k = 0; k < ks.length && ks[k].t <= t; k++) i = k;
+    if (i < 0) return o;
+    const cur = ks[i];
+    const fade = (k: TorsoKey, x: number) => 1 - ss(k.end + T.outDelay, k.end + T.outDelay + T.out, x);
+    const outK = fade(cur, t);
+    if (outK <= 0) return o;
+    const prev = i > 0 ? ks[i - 1] : null;
+    const prevK = prev ? fade(prev, cur.t) : 0;
+    const u = ss(cur.t, cur.t + T.attack, t) * (1 + T.over * (1 - ss(cur.t + T.attack, cur.t + T.attack + T.settle, t)));
+    for (const k of ['lean', 'sway', 'twist', 'shL', 'shR', 'pitch'] as const) {
+      const pv = prev ? prev[k] * prevK : 0;
+      o[k] = (pv + (cur[k] - pv) * u) * outK;
+    }
+    return o;
   }
 
   /** the posture at t (POSTURE): the keys of the line under way, each eased in over POSTURE.ease, out after the line */
