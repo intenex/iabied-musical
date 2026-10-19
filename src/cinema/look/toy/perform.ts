@@ -809,10 +809,11 @@ const SWAY_MAX = 0.1;
  * WALK_BOB: the walk's weight (critic r11, row 5 and pair 16: "the upper body locked to the box, no bob or sway", 01-june-enters
  * 1.60-3.52; r10: "a clear down on each step's contact, the head drops 2-3% of her height"). The pelvis drops `down` (m at S 1.45)
  * below the passing pose's height a beat after each contact (lowest at `at` of the step, highest half a step later), and sways
- * `sway` of the stance foot's sideways offset over it; the shoulders counter-rotate `twist` rad against the stride. The knot,
+ * `sway` of the stance foot's sideways offset over it; the shoulders counter-rotate `twist` rad against the stride and the upper
+ * body leans `roll` rad over the stance leg each step (Mei's walk, turningred 10.90: side to side on every step). The knot,
  * the loops and the cardigan's panels then bob and swing a beat behind each step by themselves (follow.ts)
  */
-const WALK_BOB = { down: 0.036, at: 0.12, sway: 0.27, twist: 0.16 };
+const WALK_BOB = { down: 0.036, at: 0.12, sway: 0.27, twist: 0.16, roll: 0.06 };
 /**
  * BOX_WALK: carrying the box: the torso leans back `lean` rad against its weight, and the box dips `dip` (m at S 1.45) and
  * trails the body's bob `delay` of a step late (2-3 frames at 12 fps), then recovers; the shoulders' counter-turn is `twistK` of
@@ -2131,7 +2132,7 @@ export class Performer {
       const gArms = rsIn ? { ...gArms0, swing: gArms0.swing * (1 - CHAIR_ROUND.swingCut * ss(rsIn.last - 0.55, rsIn.last - 0.25, st.u)) } : gArms0;
       // (BOX_WALK: carrying the box the torso leans back against it and the shoulders turn less; WALK_BOB.twist the counter-turn)
       const boxK = this.heldIn(plan, t, 'R') === 'box' || this.heldIn(plan, t, 'L') === 'box' ? 1 : 0;
-      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry + BOX_WALK.lean * boxK * g.carry, twist: -g.swing * WALK_BOB.twist * (1 - (1 - BOX_WALK.twistK) * boxK) }, feet: g.feet, arms: this.walkArms(c, gArms), face: {}, step: { w: g.w, k: g.carry } };
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry + BOX_WALK.lean * boxK * g.carry, twist: -g.swing * WALK_BOB.twist * (1 - (1 - BOX_WALK.twistK) * boxK), sway: -g.swing * WALK_BOB.roll }, feet: g.feet, arms: this.walkArms(c, gArms), face: {}, step: { w: g.w, k: g.carry } };
       // (CHAIR_ROUND.armsOut: turning in to the gap, the hands a little out from the hips: the body's turn there carried the
       // hanging forearm 1-1.4 cm into her hip, 14 at 15.79, 16 at 7.17)
       if (gapIn) {
