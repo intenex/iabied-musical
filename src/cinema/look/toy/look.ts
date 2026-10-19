@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { Look, SceneInfo, StageFrame } from '../../../show/stage/look.ts';
 import { frameShot, type CamPose } from '../../../show/stage/camera.ts';
-import { OFFSTAGE } from '../../../show/stage/blocking.ts';
+import { OFFSTAGE, type StageState } from '../../../show/stage/blocking.ts';
 import { ToyCharacter } from './character.ts';
 import { FOLLOW, type FollowSample } from './follow.ts';
 import { Performer, EYE_CHEAT, approxHeadPure, type PerformCtx, type PropHold } from './perform.ts';
 import { CAMERAS, MARK_POS, MARK_SLOTS, SEATS, TABLE, ROOM, PENDANT, WINDOW, PROP_REST, KITCHEN, SOLIDS, PORCH, DOOR, DOORWAY, DRESSING, LOOK_AT, insideSolid, markSpot } from './set-layout.ts';
 import { rng } from './set-tex.ts';
 import { ENTRY_LIGHT } from './set-room.ts';
-import { OPENINGS, leafMatrix, openness } from './set-openings.ts';
+import { OPENINGS, leafMatrix, openness, type Opening } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor } from './look-approved.ts';
@@ -176,13 +176,15 @@ const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSid
  * 01 0.98x, 13 1.03x, 16's sit 1.00x (pixar-keeper, 2026-10-17)
  */
 const CHAIR_STAND_GAIN = 0.8;
+/** the warm key's gain on a face at the open freezer (EXPOSE_GAIN `freezer-handle`; 0.85 with it shut): 05's Felix */
+const FREEZER_OPEN_GAIN = 0.98;
 /**
  * where the room around a face gives the key less (or more) help than the model expects, measured: the key × `gain`
  * within `r` of the spot (eased out to 2r). The counter has the lit tiles and the work light round it; just inside the front door
  * there is only the entry light overhead and dark walls, so the same shortfall needs about twice the key (01's first
  * frame: June at the door read half as bright as Felix under the lamp)
  */
-const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number; shut?: number }[] = [
+const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number; direct?: number; shut?: number; opening?: Opening }[] = [
   { name: 'door', x: 1.82, z: -0.7, r: 0.6, gain: 2.0 },
   // at the door's latch side (holding it half open in 10), lit from the landing and seen from there: under the door spot's
   // key (Felix read 0.60-0.63 there against June's 0.32-0.36 and Okafor's 0.40-0.46). `shut`: the gain with the front door
@@ -198,8 +200,10 @@ const EXPOSE_GAIN: { name: string; x: number; z: number; r: number; gain: number
   // standing up at a chair, just outside the cone like the table spot: the shade's direct light on the skin at 0.62 (13's
   // Felix standing at his chair read 0.44-0.47 against June's 0.40-0.41 seated), and the key at `CHAIR_STAND_GAIN`
   ...(['chair-june', 'chair-felix'] as const).map((id) => ({ name: `${id}-stand`, x: SEATS[id].hip[0], z: SEATS[id].hip[2], r: 0.3, gain: CHAIR_STAND_GAIN, direct: 0.62 })),
-  // at the freezer: the open freezer's light and the lit fridge front and tiles
-  { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: 0.85 },
+  // at the freezer: the open freezer's light and the lit fridge front and tiles. `shut` (0.85) with the freezer shut, as
+  // at the stove beside it (14's kettle); open, `gain`: at 0.85 05's Felix eating out of it read 0.80-0.84x June (0.32
+  // against her 0.38 through 1.7-43; the close light's turned key took a few points more), at FREEZER_OPEN_GAIN about 0.9x
+  { name: 'freezer-handle', x: 1.47, z: -1.32, r: 0.3, gain: FREEZER_OPEN_GAIN, shut: 0.85, opening: 'freezer' },
   // at the window (both slots, wherever the set puts them): the window's own light and the moon on faces turned to
   // each other along it
   ...MARK_SLOTS.window.map(([x, z], i) => ({ name: i ? `window-${i + 1}` : 'window', x, z, r: 0.3, gain: 0.8 })),
@@ -223,14 +227,15 @@ function exposeDirect(eye: THREE.Vector3) {
   }
   return g;
 }
-/** the key's gain at a face (EXPOSE_GAIN), with the front door this open (0 shut … 1) */
-function exposeGain(eye: THREE.Vector3, doorOpen: number) {
+/** the key's gain at a face (EXPOSE_GAIN), with the openings as they stand (a spot's `shut` eased to its `gain` as its
+ * opening, the front door unless it names another, opens to half) */
+function exposeGain(eye: THREE.Vector3, state: StageState) {
   let g = 1;
-  const doorK = Math.min(1, doorOpen / (OPENINGS.door.half ?? 0.5));
   for (const e of EXPOSE_GAIN) {
     const d = Math.hypot(eye.x - e.x, eye.z - e.z);
     const k = 1 - smooth01((d - e.r) / e.r);
-    const eg = e.shut === undefined ? e.gain : e.shut + (e.gain - e.shut) * doorK;
+    const op = e.opening ?? 'door';
+    const eg = e.shut === undefined ? e.gain : e.shut + (e.gain - e.shut) * Math.min(1, openness(state, op) / (OPENINGS[op].half ?? 0.5));
     if (k > 0) g = eg > 1 ? Math.max(g, 1 + (eg - 1) * k) : Math.min(g, 1 + (eg - 1) * k);
   }
   return g;
@@ -2185,7 +2190,7 @@ class ToyLook implements Look {
       const bulbLevel = bulbW.addScaledVector(back, Math.max(0.2, bb) - bb);
       const eW = UP_V.clone().multiplyScalar(EXPOSE.up).add(back).addScaledVector(bulbLevel, EXPOSE.lampSide).normalize();
       const eDir = toView(eW);
-      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye, openness(f.state, 'door')) * (1 - SKIN_DAY.key * camWin));
+      const eCol = new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * deficit * exposeGain(eye, f.state) * (1 - SKIN_DAY.key * camWin));
       // with the lamp off, a cool fill from the camera's side (the moon and the laptop's spill): the skin keeps its tone,
       // its lit cheek at about two-thirds of the lamp's instead of a third (10 after the switch, 13's dark opening read as
       // a much deeper brown, another person rather than a dark room)
