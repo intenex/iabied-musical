@@ -2,7 +2,95 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 3, 2026-10-19, on the 18-core M5 Mac; the next session may be on any machine)
+## RESUME HERE (run 3 wrapped 2026-10-19 ~14:00 UTC for the weekly limit; for a session on any machine after Friday's reset)
+
+**Where things are.**
+- **Repo**: R = the clone at `~/code/iabied-musical`. Never use the Dropbox copy.
+- **My worktrees and vite servers**, left running (they cost no usage):
+  - `R/out/wt-props` on :5188: the QA tree. `finalqa5.sh` checks it out at the commit it QAs, so commit anything there first.
+  - `R/out/wt-k2` on :5190: a second QA and probe tree, made in run 3. Run the QA in two halves, one per server.
+  - `R/out/wt-rel` on :5189: the release tree, at the live commit 83b9c6ff. I borrowed it for bisects; always put it back with `git -C R/out/wt-rel checkout -q -f --detach 83b9c6ff`.
+- **If a server died**: `cd <tree> && nohup ./node_modules/.bin/vite --port <port> --strictPort --host 127.0.0.1 > ../logs/vite-<port>.log 2>&1 &`.
+- **Scratch**: `<M>/pixar-keeper/`; run 3's `<M>` is in docs/progress/pixar.md. On another machine, regenerate what you need with the commands below.
+- **Timing**: a full QA of one film, both aspects, takes 12-15 min on this Mac under the builders' load, or 5-7 when idle. `frames.ts` can hang if vite reloads under it: kill it and run again.
+
+**The QA state at HEAD 26ebbc61** (2026-10-19; 01/14/16/19, every kind, both aspects; `<M>/pixar-keeper/c/26ebbc61` holds 01 and 14, `c/26ebbc61-b` holds 16 and 19). Per kind against the run-3 baseline 21f0db2d (`qadiff.py <M>/pixar-keeper/c/21f0db2d <new> <films>`), landscape | portrait:
+- book-01:
+  - cloth-through 5→14 (Felix's tee through his overshirt, 0.4-0.9 cm slivers as the speaker's torso turns, not visible at full size)
+  - face-away 0→1 (36.3, 90°)
+  - framing 0→4 (Felix's close eye-line at 57% at 16.75; 55% at 24.0, 61.4 and 63.0)
+  - jump 1→0, self 3→1, skin-through 2→0
+  - strobe 1→4 (June's right hand: 57.67 at 5.1 px, 57.17 at 3.3 px, 39.77 at 3.5 px)
+  - other-in-single 1→2
+  - | occluder 10→13, self 3→1
+- book-14:
+  - cloth-through 0→7 (slivers)
+  - head-whip 1→0, strobe 1→0
+  - jump 0→1 (15.77, June's elbow 4.1 cm)
+  - penetration 1→3 (1 cm laptop grazes)
+  - skin-through 1→3 (her cuff, seen only from probes behind her)
+  - | framing 0→4 (OTS eye-lines at 50-51% at 4.75 and 14.0; Felix's face cut by the right edge of the wide at 16.9 and 17.9)
+  - twin-hands 0→1 (14.4 side step)
+- book-16:
+  - cloth-through 0→5 (slivers), face-hidden 1→1 (45.5 the rub), framing 1→1 (the sit close, kept)
+  - jump 0→1 (6.87 off screen)
+  - penetration 2→7 (laptop grazes)
+  - self 1→0
+  - | penetration 2→7
+- book-19:
+  - cloth-through 1→9 (Felix's tee slivers; June's top in the cardigan's open front from side probes, informational)
+  - face-hidden 1→0, jump 6→0 (the letter hold), skin-through 1→0, twin-pose 2→0
+  - penetration 5→10 (laptop grazes)
+  - strobe 0→1 (57.17 at 3.4 px)
+  - | occluder 10→16, penetration 5→10
+- Also at HEAD:
+  - **06** (279f86e9): Felix's head-whips at 6.87-7.1 (21 rad/s, on screen) and 8.93-9.13 (off screen) are pre-existing. Felix's bowed close at 25.2-27.1 (eye-line 61-63%) is the pose. June's hand is 2.9 cm into her head at 23.2.
+  - **12** (279f86e9): Felix's hand is 2.2 cm into the table at 1.38; the tongue is 1.5 mm through the chin at 13.8.
+  - The fixer's release sweep (02, 10, 13, 15, 05, 09, 17, 18, 11, 03, …) is in pixar-fixer.md.
+
+**Open, per owner.** All have been sent with crops.
+- **pixar-acting**:
+  - 01 57.67: June's right-hand strobe, 5.1 px (portrait), the worst polish item at HEAD. Also 57.17 (3.3-3.4 px, 01 and 19) and 39.77 (3.5 px).
+  - 14 15.77: June's elbow steps 4.1 cm.
+  - 14 16.9 and 17.9: Felix's face cut in the portrait wide (a listener pose or chin rest).
+  - 19 61.4: Felix's face cut in the portrait wide.
+  - 14 32.62: June's own hand covers 22% of her face.
+  - 06 23.2: June's hand 2.9 cm into her head.
+  - 16 45.5: face-hidden on the rub. e1262be0 puts it on an arc; check it.
+  - Twin-pose 19 0-1.6 is gone at HEAD.
+- **pixar-body**: Felix's tee-through-overshirt slivers in 01/16/19/14 (0.4-0.9 cm, informational).
+- **pixar-fixer**: what's in pixar-fixer.md (06's whips, 10's accepted 9:16 cheat at 32.1).
+- **Mine (keeper)**:
+  - (a) **Landscape close eye-lines at the band's edge** now that the speaker's torso moves the head 2-5 cm: 01 at 16.75 (57%), 24.0, 61.4 and 63.0 (55%), and the 16 sit close (57%, kept). The levers:
+    - STEADY_TALK's vertical follow (`d1y`, 1 cm now; `&toysteadytalk=0.4,0.03,0.07,0,0.005` to try);
+    - or the closes' base eye-line a little higher.
+    - Check with `toy-qa --kinds framing` on 01/14/16/19/06, both aspects.
+  - (b) The QA can't see the 'mouth' pocket through the jaw's underside from below.
+  - (c) **The glass move, on hold at body's request**: PROP_REST.glass → [0.36, T, 0.31] so CUP_REST's hand reaches it. It puts Felix's fingers 1-4 cm into the glass in 11 films until acting re-aims the pickup and put-down. The patch is `<M>/pixar-keeper/glass/glass-move.patch`; the props scan is `glass/scan.sh <port> <tag>`.
+
+**How I worked in run 3.**
+- **Batch QA** at origin/main's HEAD every 40-60 min: 01/14 on :5188, 16/19 on :5190.
+  - `REPO=R WT=R/out/wt-props PORT=5188 TOYQA_OUT=<M>/pixar-keeper CROPS=8 bash R/tools/toyqa/finalqa5.sh <H> <M>/pixar-keeper/c/<H> book-01 book-14`, and `WT=R/out/wt-k2 PORT=5190 … c/<H>-b book-16 book-19`.
+  - Then `qadiff.py` against the previous batch.
+- **Bisect anything new** in out/wt-rel with toy-qa `--kinds <k> --jump land --from A --to B` at each commit. See `<M>/pixar-keeper/bis/t3.sh`, `t2.sh`, `t08.sh`: they check out wt-rel at a commit, run a window and print the worst. Put wt-rel back at 83b9c6ff afterwards.
+- **Pops**: `<M>/pixar-keeper/pops/scan.sh <tree> <port> <out> <films…>` sweeps every film for jump, head-whip, snap and strobe in both aspects. It caught 13's and 18's head spins and 08's spin from run 2's d7b3eaee, all fixed now.
+
+**The freeze tooling (checked on this machine, run 3).**
+- `R/out/wt-rel` is at 83b9c6ff with vite on :5189. The second QA server is :5190 (`R/out/wt-k2`).
+- `preflight.sh` passes. `readback.sh` of 13 at its release commit reproduces its plans and masters. `genapproved.py --check` reports no change (463 plans, 150 masters, 36 films).
+- `finaldiff.sh` and `pinsweep.sh` both ran on 13 against itself with 0 moved (about 2 min a film).
+- Expected camera moves at the freeze: STEADY_TALK (every close's and single's aim; 29f62b08, 8d4f616a), the earring re-pin of 01's portrait single (ca83092b), and the close-up light (2b5bf83a, a377b446).
+- **The release recipe's first commands** ("The release recipe" below):
+  1. `bash R/tools/toyqa/preflight.sh R/out/wt-props 5188`
+  2. Then the full QA of the frozen commit F on every film, in two halves:
+     - `REPO=R WT=R/out/wt-props PORT=5188 TOYQA_OUT=<out> CROPS=6 bash R/tools/toyqa/finalqa5.sh <F> <out>/c/<F> book-00 book-01 … book-10`
+     - `WT=R/out/wt-k2 PORT=5190` with `<out>/c/<F>-b book-11 … book-20 book-09b <sides…>`
+  3. Then `SHOTS=R/out/wt-props zsh R/tools/toycam/pinsweep.sh <out>/ps R/out/wt-rel 5189 http://127.0.0.1:5188`, and judge every moved shot at full size.
+
+## Run 3's log (2026-10-19)
+
+(the run's working notes, newest last within each part)
+
 
 **Where things are (run 3):** the repo is the clone at `~/code/iabied-musical` (R), never the Dropbox copy. My QA worktree is `R/out/wt-props` with vite on :5188 (finalqa5 checks it out at the commit it QAs: commit or copy out anything uncommitted there first). The release worktree `R/out/wt-rel` sits at the live commit 83b9c6ff with vite on :5189 (I also borrow it as a second HEAD server for probes; put it back with `git -C R/out/wt-rel checkout -q -f --detach 83b9c6ff`). Scratch `<M>/pixar-keeper/` (run 3's `<M>` is in docs/progress/pixar.md). This Mac: a full QA of 01/14/16/19, both aspects, takes about 45 min on one job.
 
