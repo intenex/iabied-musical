@@ -123,9 +123,12 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.32, gain: 0.6, max: 0.7, hang: 0.8 },
       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.32, gain: 0.6, max: 0.7, hang: 0.8 },
       // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
-      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 2.4, zeta: 0.34, gain: 1.4, max: 0.09, hang: 0 },
+      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 2.3, zeta: 0.24, gain: 2.0, max: 0.13, hang: 0 },
     ],
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.36, gain: 1.5, max: 0.5, hang: 0.15 }],
+    // (run 3: a lower gain under a far higher max, so the big moves swing it through tanh's straight part instead of pinning it
+    // (at gain 1.5 / max 0.5 it sat at 28° through 01's whole 94.0-94.4 lift: one held tilt, no drag), and zeta 0.22 for a
+    // clear overshoot after the stop. Turned about the cranium's centre instead (as June's sweep) it slid like a wig)
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.22, gain: 1.0, max: 0.9, hang: 0.15 }],
   };
 })();
 

@@ -188,7 +188,7 @@ function hairFelix(): Tagged {
       [0.014, 0.02, 0.019, 0.011],
       0.012,
     ),
-    // (on its own bone, follow.ts LOCKS: a quick small bounce after the head's moves)
+    // (on its own bone, follow.ts LOCKS: it lags and settles after the head's moves)
     1,
     0.04,
     0,
