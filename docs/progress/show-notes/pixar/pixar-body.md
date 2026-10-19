@@ -21,6 +21,9 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - b65cad31 HANDS.brow for the rub, with acting's placement sent (the hand in from the temple's side, fingers across the forehead: `<M>/pixar-body/rub/rubx.png`, `strip_new.jpg`).
 - The overshirt fronts as whole panels (`ClothSpec.src`, twin bones per source): this commit if its QA is clean.
 - Parked: `patches/body-pinch-page.patch` (HANDS.pinch's middle and ring resting on the page's back; at HEAD the middle's tip goes 8.5 mm through the letter: the critic's "dark fingertips", 01 at 2.1). It makes 19 37.42 (Felix's hand into the table as he lays the letter down, acting's path) 1.6 → 2.2 cm; apply it with acting raising that put-down ~6 mm.
+- 650ddb99 Felix's open overshirt fronts as whole panels (`ClothSpec.src` twins of the hips, spine and chest). QA clean.
+- Parked: `patches/body-shoulder-bounce.patch` (follow.ts `SHOULDER`, character.ts `shoulderLag`: each shoulder lags the chest's vertical moves into the clavicle's shrug). At gain 260 it's a faint bounce on 01's laugh (the pulses are 6 mm); it would also bounce on every walk step: judge a walk and QA skin/cloth before landing it.
+- The hand lab shows presets past the eleventh at t = 24.. (24 = brow).
 - Measured FacePose.lag on 01's laugh: y ±1-1.6 cm on the pulses (face's 150/m gain saturates), z ±4.7 cm. pixar-face's 5ef49f71 reads it.
 
 **Next, in order:**

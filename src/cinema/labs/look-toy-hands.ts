@@ -19,6 +19,7 @@ import { CUP_GRIP, CUP_HOLD_FINGERS, cupAxis, type CupKind } from '../look/toy/c
  *   t = 14..16 round the glass, a mug, the carton (character.ts cupHold: CUP_HOLD_FINGERS round cupAxis), the fingers' side
  *   t = 17     flat on the table (TABLE_FINGERS), from the front and above
  *   t = 18..20 the cups from the thumb's side (through the clear glass), 21..23 from above
+ *   t = 24..   the presets after the eleventh (HANDS order: 24 is the twelfth, brow), as t = 3..13
  * &samples=N (default 4)
  */
 
@@ -138,8 +139,9 @@ const lab: Lab = {
           place(h, at, V(0, 1, 0), yv);
         });
         cam = { pos: V(0, -0.05, 1.45), target: V(0, -0.06, 0), fov: 40 };
-      } else if (view <= 13) {
-        const i = Math.min(NAMES.length - 1, view - 3);
+      } else if (view <= 13 || view >= 24) {
+        // (presets past the eleventh: t = 24 on, as t = 3..13)
+        const i = Math.min(NAMES.length - 1, view <= 13 ? view - 3 : view - 13);
         const h = hands[i];
         poseLab(h, HANDS[NAMES[i]]);
         place(h, V(0, -0.075, 0), V(0, 1, 0.1), V(0.5, 0, 1));

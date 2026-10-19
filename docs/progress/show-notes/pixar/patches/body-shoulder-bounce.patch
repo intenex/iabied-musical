@@ -1,0 +1,74 @@
+diff --git a/src/cinema/look/toy/character.ts b/src/cinema/look/toy/character.ts
+index ee2d372b..f88b04fd 100644
+--- a/src/cinema/look/toy/character.ts
++++ b/src/cinema/look/toy/character.ts
+@@ -3,7 +3,7 @@ import { piece, mirrorX } from './bake.ts';
+ import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
+ import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
+ import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, type FingerPose } from './hands.ts';
+-import { FLESH, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
++import { FLESH, LOCKS, SHOULDER, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
+ import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
+ import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
+ 
+@@ -583,7 +583,7 @@ export class ToyCharacter {
+     // legs
+     for (const s of ['L', 'R'] as const) this.poseLeg(s, P.feet[s], hipsQ);
+     // arms
+-    for (const s of ['L', 'R'] as const) this.poseArm(s, P.arms[s], chestQ, br);
++    for (const s of ['L', 'R'] as const) this.poseArm(s, P.arms[s], chestQ, br, this.shoulderLag(s));
+     // (the flesh's lag for the face: FacePose.lag, read by face.ts where it has the field)
+     this.faceRig.pose(lag ? ({ ...F, lag } as FacePose) : F, lookFig);
+   }
+@@ -800,14 +800,31 @@ export class ToyCharacter {
+     g.quaternion.copy(fq);
+   }
+ 
+-  private poseArm(side: 'L' | 'R', a: ArmPose, chestQ: THREE.Quaternion, br: number) {
++  /**
++   * a shoulder's bounce behind the chest (follow.ts SHOULDER): the upper arm's pivot as the chest carries it, its vertical lag
++   * over the follow-through samples (world m, + the shoulder lags higher), as a shrug; 0 with no follow-through
++   */
++  private shoulderLag(side: 'L' | 'R') {
++    const fol = this.follow;
++    if (!fol) return 0;
++    const sm = fol.samples.filter((x) => x.chest);
++    if (!sm.length) return 0;
++    const m = this.bind[side === 'L' ? 'upperL' : 'upperR'].clone();
++    const xNow = m.clone().applyMatrix4(this.boneMatrix('chest'));
++    const xs = sm.map((x) => m.clone().applyMatrix4(x.chest!));
++    const d = lagOf(fol.t, xNow, sm.map((x) => x.t), xs, SHOULDER.hz, SHOULDER.zeta);
++    const k = SHOULDER.gain * d.y;
++    return SHOULDER.max * Math.tanh(k / SHOULDER.max);
++  }
++
++  private poseArm(side: 'L' | 'R', a: ArmPose, chestQ: THREE.Quaternion, br: number, bounce = 0) {
+     const d = DIMS[this.id];
+     const clav = side === 'L' ? 'clavL' : 'clavR';
+     const up = side === 'L' ? 'upperL' : 'upperR';
+     const fo = side === 'L' ? 'foreL' : 'foreR';
+     const ha = side === 'L' ? 'handL' : 'handR';
+     const sgn = side === 'L' ? 1 : -1;
+-    const shrug = (a.shrug ?? 0) + br * 0.3;
++    const shrug = (a.shrug ?? 0) + br * 0.3 + bounce;
+     const clavQ = chestQ.clone().multiply(qE(0, 0, 0.1 * shrug * sgn));
+     this.set(clav, clavQ, this.carry('chest', clav));
+     const S = this.carry(clav, up);
+diff --git a/src/cinema/look/toy/follow.ts b/src/cinema/look/toy/follow.ts
+index 01a0efda..80dd7b1c 100644
+--- a/src/cinema/look/toy/follow.ts
++++ b/src/cinema/look/toy/follow.ts
+@@ -253,6 +253,13 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
+  * peaks 2-3 frames behind at 12 fps), measured at the cheek's middle (character.ts fleshLag)
+  */
+ export const FLESH = { hz: 2.8, zeta: 0.35 };
++/**
++ * SHOULDER: the shoulder girdle's follow-through: each shoulder (the upper arm's pivot as the chest carries it) lags the chest's
++ * vertical moves by a light spring, and the lag goes into the clavicle's shrug (`gain` shrug per metre of lag, at most `max`):
++ * the shoulders bounce a beat behind a laugh's pulses and a sit's landing (critic r10: "no cheek or shoulder jiggle on the laugh
++ * pulses", 01-felix-ha 89.55-90.22). A shrug of 1 lifts the shoulder ~0.9 cm
++ */
++export const SHOULDER = { hz: 3.0, zeta: 0.32, gain: 260, max: 2.2 };
+ 
+ // ------------------------------------------------------------------ the spring
+ /** h(τ): the damped spring's impulse response, faded to 0 over the window's end */
