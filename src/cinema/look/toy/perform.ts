@@ -708,6 +708,20 @@ const torsoAt = (scene: SceneInfo, id: string, t: number) => (TORSO_ON ? actingO
  * hand works a door or a switch (its hand left alone)
  */
 const TORSO_STAND = { lean: 0.4, sway: 0.3, twist: 0.5, fade: 0.35 };
+/**
+ * STRAPS: standing still after a walk on, the actors in `who` (Ada, backpack on) hold their backpack's straps: each hand at
+ * the front of its shoulder, `fwd` ahead, `down` below and `in` toward the middle (m at S 1.45), the knuckles forward, the
+ * fingers curled round the strap (`fingers`, the thumb as a fist's: across, it went through the middle finger), the elbows
+ * out (`elbowOut`: nearer, the forearm met the chest), the right hand `asym` lower (the two alike read as a statue), from `after` s past the walk's end (the eye rub's done) over `ease` s, let go of
+ * `before` s ahead of the next walk; and the weight rocks from foot to foot, shy (`rock`: the hips `hip` m to the side and
+ * back over `period` s, the chest the other way `sway` rad and turning `twist` rad), the hands riding the chest (critic r16:
+ * "Ada frozen like a statue in the doorway", 19 at 60.56-61.40)
+ */
+const STRAPS = {
+  who: ['ADA'], fwd: 0.1, down: 0.07, in: 0.02, after: 0.65, ease: 0.5, before: 0.6, elbowOut: 1.0, asym: 0.035,
+  fingers: { curl: [1.15, 1.25, 1.3, 1.35], tip: 0.95, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 } as FingerPose,
+  rock: { hip: 0.018, period: 2.3, sway: 0.05, twist: 0.07, twistPeriod: 3.1 },
+};
 /** TORSO_SEAT's lean at t (rad, + in), from a rest leaning `l0` rad, `u` of the way seated (pure: the body and approxHeadPure) */
 function torsoLean(scene: SceneInfo, id: string, t: number, l0: number, u: number) {
   const v = torsoAt(scene, id, t).lean * u;
@@ -2717,6 +2731,38 @@ export class Performer {
       if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
       this.weightShift(plan, body, t, 1);
+      // (STRAPS: Ada standing in the doorway holds her backpack's straps and rocks from foot to foot)
+      if (STRAPS.who.includes(plan.id)) {
+        const ws = this.walks.get(plan.id) ?? [];
+        let kS = 0;
+        for (let i = 0; i < ws.length; i++) {
+          const w = ws[i], nx = ws[i + 1];
+          if (t < w.t1) continue;
+          kS = Math.max(kS, ss(w.t1 + STRAPS.after, w.t1 + STRAPS.after + STRAPS.ease, t) * (nx ? 1 - ss(nx.t0 - STRAPS.before, nx.t0 - 0.1, t) : 1));
+        }
+        if (kS > 0 && !this.holdsAny(plan, t)) {
+          const R = STRAPS.rock, S1 = c.S / 1.45;
+          const lw = leftOf(body.yaw), fw = fwdOf(body.yaw);
+          const ph = (2 * Math.PI * t) / R.period, hip = Math.sin(ph) * R.hip * S1 * kS;
+          body.pelvis.addScaledVector(lw, hip);
+          body.roll = (body.roll ?? 0) - hip * 2;
+          body.spine = { ...body.spine, sway: (body.spine?.sway ?? 0) + Math.sin(ph) * R.sway * kS, twist: (body.spine?.twist ?? 0) + Math.sin((2 * Math.PI * t) / R.twistPeriod) * R.twist * kS };
+          for (const s of ['L', 'R'] as const) {
+            const sg = s === 'L' ? 1 : -1;
+            const sh = shoulderAt(c, body.pelvis, body.yaw, body.spine?.lean ?? 0, sg);
+            const tw = Math.sin((2 * Math.PI * t) / R.twistPeriod) * R.twist * kS;
+            const off = fw.clone().multiplyScalar(STRAPS.fwd * S1).addScaledVector(UP, -(STRAPS.down + (s === 'R' ? STRAPS.asym : 0)) * S1).addScaledVector(lw, -sg * STRAPS.in * S1).applyAxisAngle(UP, tw);
+            const wrist = sh.clone().sub(body.pelvis).applyAxisAngle(UP, tw).add(body.pelvis).add(off).addScaledVector(lw, -Math.sin(ph) * R.sway * kS * c.dims.shoulderY);
+            const out = lw.clone().multiplyScalar(sg);
+            const hand = frameZY(UP.clone().multiplyScalar(0.9).addScaledVector(out, -0.25).addScaledVector(fw, 0.1), fw.clone().multiplyScalar(-1).addScaledVector(out, 0.25));
+            const a = body.arms[s];
+            a.wrist.lerp(wrist, kS);
+            a.hand.slerp(hand, kS);
+            a.fingers = mixFingers(a.fingers ?? HANDS.relaxed, STRAPS.fingers, kS);
+            a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(out.clone().multiplyScalar(STRAPS.elbowOut).add(V(0, -1, 0)).addScaledVector(fw, -0.2), kS);
+          }
+        }
+      }
       // (TORSO, standing: the speaker's held torso pose per accented word, the hanging hands carried with the shoulders)
       {
         const tk = torsoAt(this.scene, plan.id, t);
