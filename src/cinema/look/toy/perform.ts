@@ -674,10 +674,11 @@ const LISTEN_MOVE = { back: 0.3, fwd: 0.16, fwdShrug: 0.45, head: 0.55, roll: 0.
  * way in and out and out to the side as the body sways (planted, the chest came down on the forearms and the upper arm into
  * it, as SEAT_LIFE's and LISTEN_MOVE's did), leaning in the elbows of the hands on the table going out (`elbow`: the pole
  * toward out `out` and up `up`, all of it by a lean of `full` rad: pressed down on the forearms the upper arms went 1-2.4 cm
- * into the top, 01 at 100.1, 16 at 53.8), the sideways lean `planted` less with a hand on the table, the head taking back
+ * into the top, 01 at 100.1, 16 at 53.8), the sideways lean `planted` less with a hand on the table, the turn no further than
+ * `maxTwist` rad all told (a `knee` of the rest past it), the head taking back
  * `head` of the lean so the eyes stay where they look
  */
-const TORSO_SEAT = { room: [0.25, 0.45] as const, floor: -0.16, knee: 0.25, slide: 0.5, side: 0.9, planted: 0.8, head: 0.45, elbow: { full: 0.15, out: 1.0, up: 0.6 } };
+const TORSO_SEAT = { room: [0.25, 0.45] as const, floor: -0.16, knee: 0.25, slide: 0.5, side: 0.9, planted: 0.8, maxTwist: 0.26, head: 0.45, elbow: { full: 0.15, out: 1.0, up: 0.6 } };
 /** `&toytorso=0`: no TORSO (A/B) */
 const TORSO_ON = typeof location === 'undefined' || !location.search.includes('toytorso=0');
 /** TORSO's pose at t, or rest with `&toytorso=0` */
@@ -1670,8 +1671,33 @@ function speakingPure(scene: SceneInfo, id: string, t: number) {
  * its sitter arrives, out through the sit, then in with them once they've settled; out again before they
  * stand, out while they stand there, in behind them as they walk off
  */
+/**
+ * CHAIR_REST_OUT: the chairs (per scene) that wait pulled out at their gap width (CHAIR_OUT and the seat's `gapOut`) from the
+ * scene's start until their sitter arrives, sits on them there and scoots in with them: a chair never slides on its own where
+ * a shipped shot sees it (critic r15's must-fix, 01 at 36.95-37.12: it slid 0.52 m out and back 0.2 with June's hand nowhere
+ * on it, too far and too fast for a hand to take, 3 m/s; seen in 14's wide at 15.6-16.3 and 04's and 09's at 1.4-2.1). The
+ * scoot from there is `scoot` times as long
+ */
+const CHAIR_REST_OUT: Record<string, string[]> = { 'book-01': ['chair-june'], 'book-14': ['chair-june'], 'book-04': ['chair-felix'], 'book-09': ['chair-felix'] };
+const CHAIR_REST_SCOOT = 1.4;
+/** a CHAIR_REST_OUT chair's width out in this scene (m), or 0 */
+const restOutOf = (scene: SceneInfo, seat: string) => (GAP_ON && CHAIR_REST_OUT[scene.id]?.includes(seat) ? CHAIR_OUT + (CHAIR_ROUND.gapSeats[seat]?.gapOut ?? 0) : 0);
+/** the end of the first sit into `seat` in the scene (the Blocking's own), or Infinity */
+const FIRST_SIT = new WeakMap<SceneInfo, Map<string, number>>();
+function firstSitInto(scene: SceneInfo, seat: string) {
+  let m = FIRST_SIT.get(scene);
+  if (!m) FIRST_SIT.set(scene, (m = new Map()));
+  if (!m.has(seat)) {
+    let best = Infinity;
+    for (const [id, spans] of scansOf(scene).postures)
+      for (const sp of spans) if (sp.posture === 'sit' && sp.t1 > 0 && sp.t1 < best && scene.blocking.at(sp.t1).actors[id]?.to === seat) best = sp.t1;
+    m.set(seat, best);
+  }
+  return m.get(seat)!;
+}
 export function chairOffsetAt(scene: SceneInfo, seat: string, t: number): number {
-const { postures } = scansOf(scene);
+  const { postures } = scansOf(scene);
+  const RO = restOutOf(scene, seat);
   for (const [id, spans] of postures) {
     const st0 = scene.blocking.at(t).actors[id];
     // (a walk queued but not started is still where it starts: standing up from the chair to walk off, `to` is the
@@ -1683,6 +1709,7 @@ const { postures } = scansOf(scene);
     const rs = chairRoundShares(st.from, st.to);
     // (and coming in along the gap in front of it, out `gapOut` further for the side step, back in as they arrive, `gapBack`:
     // at CHAIR_OUT the gap was narrower than June, her thigh in the table's top or her seat in the chair's corner)
+    if (walking && st.to === seat && RO) return RO;
     if (walking && st.to === seat && rs && GAP_ARRIVALS.has(`${st.from}>${st.to}`)) {
       const o = ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u);
       return CHAIR_OUT * o + (CHAIR_ROUND.gapSeats[seat]?.gapOut ?? CHAIR_ROUND.gapOut) * Math.min(o, 1 - ss(CHAIR_ROUND.gapBack[0], CHAIR_ROUND.gapBack[1], st.u));
@@ -1690,17 +1717,20 @@ const { postures } = scansOf(scene);
     if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
     if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
     if (st.to !== seat) continue;
-    if (st.postureU < 1) return CHAIR_OUT;
+    if (st.postureU < 1) return RO && st.posture === 'sit' ? RO : CHAIR_OUT;
     if (st.posture === 'stand') return CHAIR_OUT;
     // seated: in after the sit, out before the next stand
     const sat = [...spans].reverse().find((x) => x.posture === 'sit' && x.t1 <= t + 1e-6);
     const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
-    const inK = sat ? ss(sat.t1 + SCOOT.delay, sat.t1 + SCOOT.delay + SCOOT.dur, t) : 1;
+    const from = RO && sat ? RO : CHAIR_OUT;
+    const inK = sat ? ss(sat.t1 + SCOOT.delay, sat.t1 + SCOOT.delay + scootDur(from), t) : 1;
     const outK = next ? ss(next.t0 - SCOOT.lead, next.t0 - 0.05, t) : 0;
-    return CHAIR_OUT * Math.max(1 - inK, outK);
+    return Math.max(from * (1 - inK), CHAIR_OUT * outK);
   }
-  return 0;
+  return RO && t < firstSitInto(scene, seat) ? RO : 0;
 }
+/** a scoot in from `from` m out takes this long (s): SCOOT.dur from CHAIR_OUT, CHAIR_REST_SCOOT times it from further */
+const scootDur = (from: number) => SCOOT.dur * (from > CHAIR_OUT + 1e-6 ? CHAIR_REST_SCOOT : 1);
 
 /**
  * the rest-pose schedule: segments of 5–9 s, each with a variant chosen by the character's own leanings and the mood at
@@ -1846,7 +1876,8 @@ export class Performer {
     const next = spans.find((x) => x.posture === 'stand' && x.t0 > t);
     if (sat) {
       const t0 = sat.t1 + SCOOT.delay;
-      if (t >= t0 && t <= t0 + SCOOT.dur) return { from: CHAIR_OUT, to: 0, r: (t - t0) / SCOOT.dur };
+      const from = restOutOf(this.scene, seat) || CHAIR_OUT, dur = scootDur(from);
+      if (t >= t0 && t <= t0 + dur) return { from, to: 0, r: (t - t0) / dur };
     }
     if (next) {
       const t0 = next.t0 - SCOOT.lead, t1 = next.t0 - 0.05;
@@ -2500,7 +2531,11 @@ export class Performer {
           const dS = tk.sway * u * (1 - TS.planted * Math.max(kH('L'), kH('R')));
           const out = Math.abs(c.dims.shoulderY * Math.sin(dS) * TS.side);
           if (out > 0) for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * out * kH(s));
-          body.spine = { ...body.spine, lean: l0 + dl, sway: (body.spine?.sway ?? 0) + dS, twist: (body.spine?.twist ?? 0) + tk.twist * u };
+          // (the turn no further than `maxTwist` all told, a knee past it: on the rest's own turn, the word's carried Felix's
+          // upper arm 4.2 cm into his chest at -0.37 rad, 09 at 3.8)
+          const tw0 = body.spine?.twist ?? 0, tw1 = tw0 + tk.twist * u;
+          const twist = Math.abs(tw1) > TS.maxTwist && Math.abs(tw1) > Math.abs(tw0) ? Math.sign(tw1) * (Math.max(TS.maxTwist, Math.abs(tw0)) + TS.knee * (Math.abs(tw1) - Math.max(TS.maxTwist, Math.abs(tw0)))) : tw1;
+          body.spine = { ...body.spine, lean: l0 + dl, sway: (body.spine?.sway ?? 0) + dS, twist };
           body.arms.L.shrug = (body.arms.L.shrug ?? 0) + tk.shL * u;
           body.arms.R.shrug = (body.arms.R.shrug ?? 0) + tk.shR * u;
           if (dl !== 0) {
