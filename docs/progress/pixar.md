@@ -2,6 +2,14 @@
 
 Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubric) and [pixar-briefs.md](pixar-briefs.md) (the builders, the critic, the smoothing agent).
 
+## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
+
+**Where the work lives now:** a git clone OUTSIDE Dropbox, `~/code/iabied-musical` (R). The Dropbox copy (`~/Dropbox/code/iabied-musical`) was half-synced from the other Mac (its git objects were missing, its tree days stale), so run 3 never runs git there. Gitignored assets are linked into R from Dropbox: `.env.local`, `ref/book`, `out/films-site` (25 GB, all 56 folders), `assets/models`; `public/.cache` and `public/films/*.mp4` are copies; `ref/pixar/` was rebuilt with `tools/gauntlet/fetch-ref.sh` (the user approved the download, 2026-10-19).
+- Worktrees and ports: R on :5178 (shared, the director's), `out/wt-face` :5191, `out/wt-body` :5207, `out/wt-acting` :5211, `out/wt-props` :5188 (keeper's QA). Builders commit in their own worktree and push `HEAD:main`.
+- `<M>` for run 3: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (the builders' shared preamble for run 3 is `preamble-run3.md` there; its text is the briefs' preamble with the paths above).
+- Sign-ins: Vercel is signed in; **wrangler's token expired** (the user runs `npx wrangler login` before the films deploy); gh is signed in.
+- This Mac renders about 6x faster than Bens-MacBook-Pro-5: a full release of the 36 films should take well under the 10 h measured there.
+
 ## RESUME HERE (end of run 2, 2026-10-18 ~23:30 UTC)
 
 **Where it stands:**
@@ -133,6 +141,7 @@ In run 2 each builder worked in its own worktree on its own dev server (face 519
 
 ## Log
 
+- **2026-10-19 00:00 UTC, run 3 starts** on the M5 Mac (5-hour window 1% at the 23:50 reset, weekly 25%). Setup as above. The four builders relaunched fresh (model "opus") on critic r10: acting the three must-fixes (the kettle arm, the chair legs, the 19 cardigan hand) then the talking face's accents, the big beats and the seated rests; face the jaw and chin travel and the mouth's size on stressed words, then r10's face should-fixes; body the 01 96.10 skin-through, then overlap read in the pack's cameras (chest-driven fronts), then hands on props; keeper a fresh QA baseline at 21f0db2d, 63d40130's swing, every builder commit, and the freeze tooling (out/wt-rel at 83b9c6ff on :5189).
 - **23:30 UTC, the end of run 2** (usage about 86% of the second window). Critic r10 (blind) ran on pack r10 at d61c6ef9 and scored 3,3,3,3,3,3,2,3,3,3. Body and polish rose from 2 to 3 against r9, and Pixar still won all 16 pairs. Its largest gap is the locked talking face. Its one must-fix is June's kettle arm across her face (14 0.10–0.68).
   - Before/after clips (live 83b9c6ff on top, d61c6ef9 below) went to the user: 01 "Ha!", 01 Felix listening, 19 June's laugh, 19 Ada at dawn. To regenerate them, check out the two commits in worktrees served on :5193 and :5194, then run `SPECS="before:5193 after:5194" zsh tools/toycast/chunk2.sh <film> <from> <to> <dir> <tag>`.
   - Nothing is released. Every note is current for a session on another machine.

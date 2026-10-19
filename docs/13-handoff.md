@@ -29,6 +29,7 @@ The user's latest work is the **Pixar pass**: bringing the animation of June, Fe
   - Check `get_usage` every 20–30 min. Four parallel builders use about 0.5–0.6% of a window per minute, and a critic 7–9%.
   - Relaunch builders fresh from their notes; resuming a long-context builder is expensive.
 - **Dropbox and two Macs:** the repo lives in Dropbox, and a second Mac (Bens-MacBook-Pro) syncs the same folder.
+  - **Since run 3 (2026-10-19) the active checkout is a clone outside Dropbox: `~/code/iabied-musical` on the M5 Mac** (the Dropbox copy there had lost git objects and sat days behind). Start sessions in the clone; its gitignored assets are linked from the Dropbox copy (progress/pixar.md › "Run 3"). The Dropbox copy is stale: never commit from it, and trust `origin/main` over its working tree.
   - On 2026-10-18 Dropbox kept renaming three tracked tools into "conflicted copy" files: tools/toycam/finaldiff.sh, tools/toyqa/finalqa5.sh and tools/toyqa/regsweep.sh. Git has them (`git checkout -- <file>`); never commit their deletion.
   - Never run git in this Dropbox folder from two Macs at once. A session on the other Mac should pause Dropbox on one of them, or work in its own `git clone` outside Dropbox.
   - Even then, deploy films only from a folder that has the full `out/films-site/` (next section).
