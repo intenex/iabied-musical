@@ -409,6 +409,17 @@ const STEADY = { sigma: 0.08, span: 3, dt: 1 / 30 };
  * to the glass, 29 cm in 0.4 s, read as a push-in on the same frames). Under r0, as before
  */
 const STEADY_BIG = { sigma: 0.22, r0: 0.05, r1: 0.09 };
+/**
+ * STEADY_TALK: a close's or single's camera holds through the head's accents while it talks, as Pixar's closes hold and
+ * let the head move: it follows each point at a slow average (`sigma` s) and takes STEADY's quicker follow only for the
+ * part of the move past a soft dead zone (`d0` → `d1` m from the slow average). A nod or a phrase's new head angle (1-3 cm
+ * at the skull's centre, more at the eyes) plays in a held frame and the frame settles after it over about half a second;
+ * a lean, a sit or a stand still takes STEADY (and STEADY_BIG) as before. Under STEADY alone the frame followed about half
+ * of a 0.1 s nod and re-centred a held phrase angle within 0.2 s (critic r10 and r11: "the head drifts a few pixels"
+ * while it speaks). `&toysteadytalk=sigma,d0,d1`, `&toysteadytalk=0` off
+ */
+const STEADY_TALK_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toysteadytalk')?.split(',').map(Number) : undefined;
+const STEADY_TALK = { sigma: STEADY_TALK_Q?.[0] ?? 0.4, d0: STEADY_TALK_Q?.[1] ?? 0.03, d1: STEADY_TALK_Q?.[2] ?? 0.07 };
 /** `&toysteadybig=0`: STEADY alone on big moves (A/B for STEADY_BIG) */
 const NO_STEADY_BIG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteadybig') === '0';
 /** how far it may dolly in past the other's props (share of the distance kept) */
@@ -1095,6 +1106,26 @@ class ToyLook implements Look {
       }
     }
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
+    // (a close or single: the slow follow, with STEADY's quicker one only past the dead zone: STEADY_TALK)
+    if ((k === 'close' || k === 'single') && STEADY_TALK.sigma > STEADY.sigma) {
+      const st = STEADY_TALK.sigma, spt = st * STEADY.span;
+      const j0 = Math.ceil((f.t - spt) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + spt) / STEADY.dt + 1e-6);
+      const slow: Record<string, THREE.Vector3> = {}, sw: Record<string, number> = {};
+      for (let i = j0; i <= j1; i++) {
+        const hs = sample(i);
+        const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / st) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
+        for (const [id, h] of Object.entries(hs)) {
+          (slow[id] ??= V()).addScaledVector(h, wt);
+          sw[id] = (sw[id] ?? 0) + wt;
+        }
+      }
+      for (const id of Object.keys(sum)) {
+        if (!slow[id] || !(sw[id] > 0)) continue;
+        const sl = slow[id].multiplyScalar(1 / sw[id]);
+        const r = sum[id].clone().sub(sl);
+        sum[id].copy(sl).addScaledVector(r, smooth01((r.length() - STEADY_TALK.d0) / Math.max(1e-6, STEADY_TALK.d1 - STEADY_TALK.d0)));
+      }
+    }
     // (a big move of the subject: the slower follow, STEADY_BIG, blended in by the move's size)
     const subj = f.shot.subject;
     if (!NO_STEADY_BIG && (k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
