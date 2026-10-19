@@ -160,14 +160,16 @@ const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as con
  * at its middle), plants palm down there through `hold` (the wrist broken
  * back by the forearm's slope, the shoulder rising `shrug` under the load over `load`), and lets go on to its rest over
  * `away`; the other (`trail`) reaches back to the seat beside the hip (`seat`: `out` hip widths out, `back` m behind the hip
- * point, `up` m over the seat) over `trail`, and goes on to its rest over `trailAway`. Standing up, the lead hand pushes off
+ * point, `up` m over the seat: at 0.07 the fingers, hanging forward and down, went 2-2.3 cm into the seat on every sit, 01 38.3,
+ * 09 2.8, 10 47.9/48.9, 13 7.5, 14 17.0, 15 12.8, 16 8.4; at 0.11 the hand rests on the seat's edge) over `trail`, and goes on to
+ * its rest over `trailAway`. Standing up, the lead hand pushes off
  * the edge the old way: reach and hold as shares of the arms' clock (`upReach`, `upHold`), the other from `upTrail`.
  * `after`: the rest read for the lead hand, this long past the sit's end (once per sit: read at t + after, it flipped as
  * the rest schedule changed during the sit, both arms 17 cm inside a frame, 01's June at 37.97 s)
  */
 const SIT_HAND = {
   reach: [0, 0.22] as const, hold: [0.22, 0.48] as const, away: [0.48, 1] as const, load: [0.18, 0.42] as const, shrug: 0.9,
-  trail: [0.1, 0.56] as const, trailAway: [0.6, 1] as const, seat: { out: 2.7, back: 0.02, up: 0.07 },
+  trail: [0.1, 0.56] as const, trailAway: [0.6, 1] as const, seat: { out: 2.7, back: 0.02, up: 0.11 },
   upReach: [0, 0.5] as const, upHold: [0.5, 0.78] as const, upTrail: 0.25,
   inside: 0.03, up: 0.03, after: 0.3, flat: 0.5, lift: 0.04,
 };
