@@ -167,6 +167,9 @@ const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as con
  * `after`: the rest read for the lead hand, this long past the sit's end (once per sit: read at t + after, it flipped as
  * the rest schedule changed during the sit, both arms 17 cm inside a frame, 01's June at 37.97 s)
  */
+/** the feet's step between the standing spot and the seated one in a sit or a stand: lifted `lift` m (at S 1.45) at its middle
+ *  for a step of `full` m or more, less for a shorter one */
+const SIT_FOOT = { lift: 0.05, full: 0.08 };
 const SIT_HAND = {
   reach: [0, 0.22] as const, hold: [0.22, 0.48] as const, away: [0.48, 1] as const, load: [0.18, 0.42] as const, shrug: 0.9,
   trail: [0.1, 0.56] as const, trailAway: [0.6, 1] as const, seat: { out: 2.7, back: 0.02, up: 0.11 },
@@ -2235,8 +2238,10 @@ export class Performer {
         for (const s of ['L', 'R'] as const) {
           const kk = k(s);
           const a = stand.feet[s], b = seated.feet[s];
-          const moving = kk > 0 && kk < 1 ? Math.sin(Math.PI * kk) : 0;
-          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, 0.05 * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.25 * moving };
+          // (lifted by how far the step goes, SIT_FOOT: a 1 cm step lifted the foot 4-5 cm all the same, and the knee and the
+          // cardigan's front over the thigh rose with it as a flat sheet while the hips were still high, 01's June at 38.05-38.25)
+          const moving = (kk > 0 && kk < 1 ? Math.sin(Math.PI * kk) : 0) * clamp(a.pos.distanceTo(b.pos) / (SIT_FOOT.full * (c.S / 1.45)), 0, 1);
+          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, SIT_FOOT.lift * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.25 * moving };
         }
       }
       const dip = sitDip(linS);
