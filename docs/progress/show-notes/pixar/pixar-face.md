@@ -46,6 +46,17 @@ Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest 
   - Lab and scene before/after: `<M>/pixar-face/r14/` (`lab.png`, `row2.png`, `e_mouth.png`, `e_16.png`).
   - The corner channels' amplitudes that read at 480 px were sent to pixar-acting.
 - `f91bf65c`, approved by main from before/after stills (`<M>/pixar-face/chin2/prof.png`, `pa.png`, `lab.png`): **a chin of its own.** June's `APPEAL.chin` is lower, further forward and fuller (c [0.024, 0.09], r 0.028/0.026/0.021, k 0.02); Felix's likewise, milder. `jawCut.front` is 6 mm lower; `JAW_TAPER` June 0.22, Felix 0.16. The next step, if a critic still asks, is the chin's front 3 mm further forward; main chose this step over that one.
+- `c45b9e8b`: **the corners in speech** (main's ask for r14's "mouth corners rarely pull"). lipsync.ts `CORNERS`, `MOODS`: each phrase has a leading corner, the side alternating, with a mood shape from the tag in force (wry/warm/hurt/angry/neutral), eased so the mouth rests lopsided between words, plus a corner accent on stressed words (wordStress ≥ 1.2). pixar-acting was asked to scale its own mouth keys while speaking. Strip: `<M>/pixar-face/corn/rows.png`.
+- `be146761` (committed as 0d67e9aa): `MOUTH_BAG` is wider and higher (y 0.007, ry 0.03, rx 1.08). With JAW.open 0.32, the neck's top showed past the bag's corners as pale "fangs" in a laugh. `<M>/pixar-face/fang/hzp.png`.
+- `4da005e9`, for critic r15 (blind, aa3234e9: lips fell 4 → 3; `critic-r15.md`):
+  - **T/D/N/S closed, the tongue behind the teeth.** lipsync `ALV` brings the jaw down to 0.14, by `pre` 0.85 before a vowel and `post` 0.5 after the word's last vowel; it comes late and fast, like a closure. `TONGUE_JAW`: the tongue tip rises only with the jaw nearly shut. "Ten", "percent's" and "not" (16 22.62-23.54) had been open mouths with the tongue out.
+  - **No smear in three-quarter.** face.ts `STRETCH_ASYM` 0.15 caps the difference between the two sides' stretch. CORNERS' angry mood presses a corner down instead of stretching one side (16 30.17).
+  - `<M>/pixar-face/r15/c.png`.
+- `a2bc9479`:
+  - `GAIN.content` 1.22 and `stressK` 0.28 open content words further (r15: "the jaw barely drops").
+  - face.ts `LIDS.worryOpen` 0.12: the grief brow opens the eyes (r15: counting-her "sleepy more than hurt").
+  - An x doesn't close the jaw.
+  - `LID_AO_ALB` is named but unchanged. Lid discs in three-quarter (r15) are still open: darker lid AO barely showed, and a longer LID_FOLD.reach blotched the lids as they turned (`<M>/pixar-face/disc/zb.png`). Next idea: a crease line at the shell's top edge, or shading the shell's base toward the face's normal.
 - **Tried and dropped: a jaw plane** (`<M>/pixar-face/jawplane.patch`, sculpt-face.ts `JAW_PLANE`): each side of the lower face cut 2-3 mm flat by a plane facing out, down and forward, inside a soft region. On the round face it made a facet with a crease along its edge, a jowl line from the mouth to the ear in profile (`<M>/pixar-face/jp/jp.png`, `jpc.png`). A jaw for r12/r13 needs a different idea: a narrower lower face in the base ellipsoids (rig.ts FACE.jaw, pixar-body's file), or a soft taper toward the chin, not a cut.
 - **A fragility for pixar-acting** (told them): a sculpt-face-only change flipped acting's knit/lift accent at 01 40.167. Their accent parity reads geometry.
 
