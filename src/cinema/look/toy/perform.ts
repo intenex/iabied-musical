@@ -102,6 +102,12 @@ const CUP_TURN: Record<string, number> = { glass: 0.9 };
 const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
 const PICK_LEAN = 0.5;
+/**
+ * PICK_LEAN_EASE: that lean comes in over `inK` times the hand's reach, after a small lean back first (`antic` of it, over the
+ * first `anticAt` of the way): in over the reach alone, eased, Felix's head dropped 40% of its height in two frames at the cut
+ * to his single, with nothing before it (01 at 92.1-92.3, critic r12)
+ */
+const PICK_LEAN_EASE = { inK: 1.35, antic: 0.1, anticAt: 0.3 };
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
 const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /** put-down: carry to the spot, release, withdraw (s) */
@@ -3742,7 +3748,13 @@ export class Performer {
             const lean0 = body.spine?.lean ?? 0;
             const arm = (c.dims.upper + c.dims.fore) * PUT_LEAN.arm;
             const L = leanToReach(PICK_LEAN, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(reachT.wrist) - arm);
-            const env = t < e.t + PICK.reach ? minJerk((t - e.t) / PICK.reach) : 1 - minJerk((t - e.t - PICK.reach) / PICK.lift);
+            // (PICK_LEAN_EASE: a little back first, then in over a longer stretch than the hand's reach, and back over the lift)
+            const xIn = (t - e.t) / (PICK.reach * PICK_LEAN_EASE.inK);
+            const rise = minJerk(clamp(xIn, 0, 1)) - PICK_LEAN_EASE.antic * Math.sin(Math.PI * clamp(xIn / PICK_LEAN_EASE.anticAt, 0, 1));
+            // (and all the way back by the lift's end, when the pickup lets go of the body: still leaning there, Felix's head
+            // snapped back up in a frame, 13 at 61.87)
+            const tPeak = PICK.reach * PICK_LEAN_EASE.inK;
+            const env = rise * (1 - minJerk(clamp((t - e.t - tPeak) / (PICK.reach + PICK.lift - tPeak), 0, 1)));
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
             if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
           }
