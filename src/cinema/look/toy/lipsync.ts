@@ -52,6 +52,13 @@ const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR',
  */
 /** the most the jaw opens while F/V's lower lip is under the upper teeth (jawOpen) */
 const FV_JAW = 0.1;
+/**
+ * an alveolar (t, d, n, s, z) brings the jaw down to at most `jaw` (jawOpen) over its key: `pre` of the way before a vowel
+ * ("Ten", "not"), `post` after the word's last vowel ("was", "knows": a full closure there ate the short vowel before it)
+ */
+const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
+/** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
+const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9 };
 /** how much of F/V's tucked lip a TH's tongue takes away, per unit of tongueOut */
 const TH_OVER_FV = 1.4;
 /** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
@@ -98,6 +105,8 @@ interface LipKey {
   /** channels on top of the shape's (an angry stressed word's square mouth, SQUARE) */
   extra?: ChannelPose;
   close?: boolean;
+  /** an alveolar stop or sibilant (t, d, n, s, z): the teeth come together (ALV), by ALV.pre before a vowel, ALV.post after the word's last */
+  alv?: number;
   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
   vowel?: boolean;
 }
@@ -124,14 +133,15 @@ const CORNERS = {
     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
     warm: { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
     hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
-    angry: { lead: { lipCornerDepress: 0.35, lipStretch: 0.22 }, other: { lipStretch: 0.1 }, mouthSide: 0 },
+    // (no one-sided stretch: it pulled the far corner out onto the far cheek in three-quarter, a smear, critic r15 at 16 30.17)
+    angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
     neutral: { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
   } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
   accent: {
     wry: { lipCornerPull: 0.35 },
     warm: { lipCornerPull: 0.3 },
     hurt: { lipCornerDepress: 0.35 },
-    angry: { lipCornerDepress: 0.2, lipStretch: 0.25 },
+    angry: { lipCornerDepress: 0.25 },
     neutral: { lipCornerPull: 0.28 },
   } as Record<string, Record<string, number>>,
 };
@@ -202,7 +212,7 @@ function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: nu
 }
 
 /** a consonant (or a digraph starting at it) as a lip shape, how much it keeps the jaw (share of its neighbours'), and how many letters it takes */
-function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number; close?: boolean } {
+function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number; close?: boolean; alv?: boolean } {
   const c = s[0], n = s[1] ?? '';
   if (c === 't' && n === 'h') return { shape: 'TH', keep: 0.4, n: 2 };
   if ((c === 's' || c === 'c') && n === 'h') return { shape: 'CH', keep: 0.3, n: 2 };
@@ -213,10 +223,10 @@ function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number
   if ('fv'.includes(c)) return { shape: 'FV', keep: 0.25, n: 1 };
   if (c === 'w') return { shape: 'W', keep: 0.25, n: 1 };
   if (c === 'r') return { shape: 'R', keep: 0.4, n: 1 };
-  if ('ltdn'.includes(c)) return { shape: 'L', keep: 0.55, n: 1 };
-  if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1 };
+  if ('ltdn'.includes(c)) return { shape: 'L', keep: 0.55, n: 1, alv: c !== 'l' };
+  if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1, alv: true };
   if (c === 'j') return { shape: 'CH', keep: 0.3, n: 1 };
-  if (c === 'c' && /[eiy]/.test(n)) return { shape: 'S', keep: 0.2, n: 1 };
+  if (c === 'c' && /[eiy]/.test(n)) return { shape: 'S', keep: 0.2, n: 1, alv: true };
   return { shape: null, keep: 0.5, n: 1 };
 }
 
@@ -342,7 +352,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
-          if (cs.shape) tr.lips.push({ t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape, w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close });
+          const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
+          if (cs.shape) tr.lips.push({ t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape, w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv });
           i += cs.n;
         }
         if (i >= ls.length) break;
@@ -435,6 +446,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   }
   const ch: ChannelPose = { jawOpen: jaw };
   let fv = 0;
+  // (a t/d/n/s/z over t: ALV)
+  let alv = 0;
   // (an M/B/P's closure over t: CLOSE)
   let cl = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
@@ -450,6 +463,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.close) cl = Math.max(cl, e);
+    // (the teeth come together late and fast, as a closure does: LEAD.close, LIPS.closeRise; not eating the vowel before it)
+    if (k.alv) {
+      const ta = k.t0 + LEAD.lips - LEAD.close;
+      alv = Math.max(alv, k.alv * ss(ta - LIPS.closeRise, ta, t) * (1 - ss(t1, t1 + fall, t)));
+    }
     const shape = VISEME_CH[k.shape] as ChannelPose;
     if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
     for (const c in shape) {
@@ -479,6 +497,15 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
   // 40%, critic r8's "the jaw barely moves on unstressed syllables", 01 40.47)
   if (rdV > 0) ch.jawOpen = (ch.jawOpen ?? jaw) * (1 - ROUND.jaw * rdV);
+  // (ALV: on a t, d, n, s or z the teeth come nearly together and the tongue stays behind them: with the jaw left at its
+  // vowel's height, "Ten", "percent's", "not" were open mouths with the tongue's tip raised into the opening, the tongue out,
+  // critic r15 at 16 22.62-23.54)
+  if (alv > 0) {
+    const j = ch.jawOpen ?? jaw;
+    ch.jawOpen = j + (Math.min(j, ALV.jaw) - j) * alv;
+  }
+  // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
+  if (ch.tongueUp) ch.tongueUp = ch.tongueUp * (1 - TONGUE_JAW.by * ss(TONGUE_JAW.from, TONGUE_JAW.to, ch.jawOpen ?? jaw));
   // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
   // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
   if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);

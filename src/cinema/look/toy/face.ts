@@ -243,6 +243,8 @@ export const PUCKER_OPEN = { from: 0.18, to: 0.5, by: 0.75, toFunnel: 0.5, max: 
  * lid shell (critic r10, 16 counting-her at 33.76); the ball is hidden by then, and its lids keep their place round it
  */
 export const LID_SHUT = { flat: 0.16, from: 0.6 };
+/** the most the two sides' lipStretch may differ (a corner stretched out alone smeared the mouth onto the far cheek) */
+export const STRETCH_ASYM = 0.15;
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
@@ -514,6 +516,16 @@ export class ToyFace {
     // every shape read as the same horizontal slot, critic r6; ROUND_OVER)
     // (an open jaw evens the corners: a corner pulled down or the mouth pushed to one side, opened by the jaw, tore the
     // opening into a pointed wedge at that corner, critic r6 at 16 23.54 and 32.93; ROUND_OVER.open)
+    // (STRETCH_ASYM: the two sides' stretch differ by at most this: one corner stretched out alone slid the mouth onto the far
+    // cheek in three-quarter, a smear, critic r15 at 16 30.17-30.75)
+    {
+      const d = c.lipStretchL - c.lipStretchR;
+      if (Math.abs(d) > STRETCH_ASYM) {
+        const m = (c.lipStretchL + c.lipStretchR) / 2, h = (Math.sign(d) * STRETCH_ASYM) / 2;
+        c.lipStretchL = m + h;
+        c.lipStretchR = m - h;
+      }
+    }
     const op = 1 - ROUND_OVER.open * Math.min(1, c.jawOpen * 2.5);
     c.lipCornerDepressL *= op;
     c.lipCornerDepressR *= op;
