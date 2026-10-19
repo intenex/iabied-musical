@@ -538,13 +538,13 @@ const REST_POSE = {
 };
 /**
  * CHIN_REST: a fist under the chin (critic r14/r15: "his chin on his knuckles"; the 'chin' variant and the listening overlay,
- * CHIN_LISTEN): the body leans `lean` (rad), the knuckles go `chinUp` below the head's pivot and `chinFwd` in front of it, `side`
+ * CHIN_LISTEN): the body leans `lean` (rad; at 0.28 the head left the pinned 9:16 wide, 14 at 16.88, 2 of 10 face points out), the knuckles go `chinUp` below the head's pivot and `chinFwd` in front of it, `side`
  * toward the arm's side (m at S 1.45); the fist's fingers point up, `tip` back toward the face and `inward` across, its knuckles
  * `knuckle` hand units from the wrist; the elbow hangs down and `pole` [forward, out]; the head rolls `roll` onto the fist and
  * pitches `pitch`; `fingers` the fist (HANDS.fist: its thumb lies on the curled fingers; a looser fist's thumb went 1.1-1.3 cm
  * through the index and middle, the QA's finger-through)
  */
-const CHIN_REST = { lean: 0.28, chinUp: -0.095, chinFwd: 0.085, side: 0.015, tip: 0.35, inward: 0.15, knuckle: 0.06, pole: [0.5, 0.4] as const, roll: 0.12, pitch: 0.08, fingers: HANDS.fist as FingerPose };
+const CHIN_REST = { lean: 0.1, chinUp: -0.095, chinFwd: 0.085, side: 0.015, tip: 0.35, inward: 0.15, knuckle: 0.06, pole: [0.5, 0.4] as const, roll: 0.12, pitch: 0.08, fingers: HANDS.fist as FingerPose };
 /**
  * CHIN_LISTEN: listening, the actors in `who` rest their chin on the far hand's fist (CHIN_REST) over a stretch between two of
  * their own lines at least `min` s long, from `in` [start, whole] s after the line before to `out` [start, gone] s before the next,
@@ -6164,6 +6164,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     const chinW = (prev === 'chin' ? 1 - ru : 0) + (cur === 'chin' ? ru : 0);
     const talk = speakingPure(scene, id, t);
     if (talk > 0 && chinW > 0) rest *= 1 - talk * Math.min(1, chinW);
+    // (CHIN_LISTEN's lean, as restArms takes it: chinListenPure, the stretches and the clear windows from the timing)
+    const cl = st.hold.L || st.hold.R ? 0 : chinListenPure(scene, id, t);
+    if (cl > 0) rest += (CHIN_REST.lean - rest) * cl;
     rest *= restK;
     // (REST_ATT's sideways lean)
     const sd = [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
@@ -6186,6 +6189,36 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   return stand.clone().add(V(dS.x * kb, dS.y * kd, dS.z * kb)).addScaledVector(fw, (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * dip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * dip);
 }
 /** the rest poses' spine lean (perform.ts restArms) */
+/**
+ * CHIN_LISTEN's weight from the scene alone (approxHeadPure; the Performer's chinListenW has the same stretches, and its clear
+ * windows round the plan's own hand events, which come from these `do` lines)
+ */
+const CHIN_PURE = new WeakMap<SceneInfo, Map<string, [number, number][]>>();
+function chinListenPure(scene: SceneInfo, id: string, t: number) {
+  const CL = CHIN_LISTEN;
+  if (!CL.who.includes(id)) return 0;
+  let m = CHIN_PURE.get(scene);
+  if (!m) CHIN_PURE.set(scene, (m = new Map()));
+  let st = m.get(id);
+  if (!st) {
+    const own = scene.timing.lines.filter((l) => l.speaker === id).sort((a, b) => a.t0 - b.t0);
+    const ends: [number, number][] = [];
+    for (let i = 0; i + 1 < own.length; i++) ends.push([own[i].t1, own[i + 1].t0]);
+    if (own.length) ends.push([own[own.length - 1].t1, scene.timing.duration + 5]);
+    st = [];
+    let last = -1e9;
+    for (const [a, b] of ends) if (b - a >= CL.min && a - last >= CL.gap) {
+      st.push([a, b]);
+      last = b;
+    }
+    m.set(id, st);
+  }
+  let w = 0;
+  for (const [a, b] of st) w = Math.max(w, ss(a + CL.in[0], a + CL.in[1], t) * (1 - ss(b - CL.out[0], b - CL.out[1], t)));
+  if (w <= 0) return 0;
+  for (const e of scene.timing.events) if (e.kind === 'do' && new RegExp(`^${id}\\s+(hold|drop|give)\\b`).test(e.text.trim())) w *= 1 - ss(e.t - CL.clear - 0.5, e.t - CL.clear, t) * (1 - ss(e.t + CL.clear, e.t + CL.clear + 0.5, t));
+  return w;
+}
 const REST_LEAN: Record<RestVariant, number> = { table: 0, tableB: 0, lap: REST_POSE.lap.lean, hunch: REST_POSE.hunch.lean, clasp: 0.12, mug: 0.06, chin: 0.2, back: -0.3 };
 /**
  * approxHeadPure's model of the posed rig (measured with ?toyposelog over 02, 07 and 09 seated, 13 standing and getting
