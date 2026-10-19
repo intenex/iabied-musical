@@ -603,6 +603,9 @@ const LISTEN_CURL_BACK = 0.015;
 const LAUGH_CHEEK = 1.05;
 /** a laugh's lids between the "ha"s: this much of a blink (the face lab's 0.3-0.5; the eyes opened wide between the squeezes) */
 const LAUGH_LIDS = { between: 0.35 };
+/** acting.ts UPPER's mouth parts (the corners down, a corner tucked, the mouth to one side, the chin) are cut by `talkCut` while
+ *  the character speaks a line (eased round it): lipsync.ts CORNERS carries the corners in speech, and the two stacked (pixar-face) */
+const UPPER_MOUTH = { talkCut: 0.6 };
 /** a laugh tips the head back this much (rad) on top of acting.ts LAUGH's tip and its pulses (it was 0.12 alone) */
 const LAUGH_TIP = 0.05;
 /** a laugh's face comes in over `in` s round its start and goes over the `out` s before its end */
@@ -5765,9 +5768,9 @@ export class Performer {
       ch.jawOpen = (ch.jawOpen ?? 0) + LAUGH_JAW.jaw * laughU * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
     }
     // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
-    // half under the speech)
+    // half under the speech; and through a line of one's own, UPPER_MOUTH.talkCut less, lipsync's CORNERS leading)
     {
-      const k = (0.5 + 0.5 * shut) * (1 - laughU), m = up.mouth;
+      const k = (0.5 + 0.5 * shut) * (1 - laughU) * (1 - UPPER_MOUTH.talkCut * speakingPure(this.scene, plan.id, t)), m = up.mouth;
       const addC = (n: Channel, v: number) => { if (v !== 0) ch[n] = (ch[n] ?? 0) + v * k; };
       addC('lipCornerDepressL', m.dL); addC('lipCornerDepressR', m.dR); addC('dimpleL', m.mL); addC('dimpleR', m.mR); addC('mouthSide', m.side); addC('chinRaise', m.chin * shut);
     }
