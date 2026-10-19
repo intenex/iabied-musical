@@ -2,9 +2,9 @@
 
 This is the one page a fresh Claude session (any account, any machine) reads to keep working on the IABIED musical with full context. It covers the user's rules, the status of every song, the open threads, and the exact production playbook. Everything a session learned that isn't obvious from the code is written here or in the docs it links. **Nothing lives only in one session's memory.**
 
-## The current thread (2026-10-18): the Pixar pass on the show's characters
+## The current thread (2026-10-19): the Pixar pass on the show's characters
 
-The user's latest work is the **Pixar pass**: bringing the animation of June, Felix, Ada and Okafor in the 36 book-scene films (the spoken scenes between the songs) up to Pixar quality. It runs as gauntlet loops (https://somethingbig.ai/gauntlet-loop): builders work, a review pack is rendered, a fresh blind critic names the largest gap against Pixar trailer frames, and the builders fix it. Nothing from the pass is released yet: all 36 films are live at 83b9c6ff.
+The user's latest work is the **Pixar pass**: bringing the animation of June, Felix, Ada and Okafor in the 36 book-scene films (the spoken scenes between the songs) up to Pixar quality. It runs as gauntlet loops (https://somethingbig.ai/gauntlet-loop): builders work, a review pack is rendered, a fresh blind critic names the largest gap against Pixar trailer frames, and the builders fix it. Nothing from the pass is released yet: all 36 films are live at 83b9c6ff. After run 3 (2026-10-19, on the M5 Mac in the clone `~/code/iabied-musical`) the blind critics score 3,4,4,4,3,3,3,3,4,3 (r16) and 3,4,3,4,3,3,2,3,4,4 (r17); the bar (two in a row at 4+ on every row) is not met, and **the user's release decision is pending** (keep the bar, or release the best version at a time box). Run 4 resumes after the weekly reset (Friday 2026-10-24 16:00 UTC; scheduled task `iabied-pixar-resume-run4`).
 
 - **Start at [progress/pixar.md](progress/pixar.md) › RESUME HERE** (the state, every critic round's scores, the next steps). Then:
   - [17-pixar-bar.md](17-pixar-bar.md): the ask, the bar and the rubric.
