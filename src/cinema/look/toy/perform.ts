@@ -1231,6 +1231,8 @@ const POINT_ACROSS = 0.3;
  */
 const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as const, over: 0.06 };
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
+/** the head's accents held off (RUB.hold) for an index at the temple: from `lead` s before its stroke lands to `after` s past its hold */
+const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**
@@ -5649,7 +5651,13 @@ export class Performer {
     // (RUB.hold: the line's head angles and accents mostly held off while the hand is at the face: the phrase keys rolled
     // Felix's head into his own hand at the brow, 3.1 cm, 16 at 46.0)
     // (seated only: walking in rubbing her eyes, Ada's held head moved her hand 0.6 cm further into her hip, 19 at 59.93)
-    const kRub = 1 - RUB.hold * rubNear * (st.posture === 'sit' && st.postureU >= 1 ? 1 : 0);
+    // (TEMPLE_HOLD: and while an index is at the temple ('Minds', acting.ts 'temple'), from its way up to its way down: the
+    // phrase keys rolled Felix's head into his fingertips, 2.4-2.7 cm, 12 at 11.53-11.63)
+    let templeNear = 0;
+    for (const ph of actingOf(this.scene).phraseAt(plan.id, t)) for (const sk of ph.strokes) if (sk.kind === 'temple') templeNear = Math.max(templeNear, ss(sk.tS - TEMPLE_HOLD.lead, sk.tS, t) * (1 - ss(sk.tH, sk.tH + TEMPLE_HOLD.after, t)));
+    // (the temple's eased in with the sit's end: switched on as it ended, June's held head stepped 4.9 cm, 16 at 8.70)
+    const seatedK = st.posture === 'sit' && st.postureU >= 1 ? 1 : 0;
+    const kRub = 1 - RUB.hold * Math.max(rubNear * seatedK, templeNear * (st.posture === 'sit' ? ss(0.5, 1, st.postureU) : 0));
     const head = { yaw: idle.yaw + add.yaw + (ha.yaw + up.head.yaw) * kRub, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + (ha.pitch + up.head.pitch) * kRub + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + (ha.roll + up.head.roll) * kRub };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];

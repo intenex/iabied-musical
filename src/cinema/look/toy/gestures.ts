@@ -59,11 +59,11 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
  * GESTURE_SIZE: the strokes' reach x this, ahead (seated less: further ahead June's forearm went into her mug, 16 at 43.5; at
  * 1.25 standing her hand went 5 cm into the counter at the stove, 14 at 10.25) and out to the side, not up (critic r12: "each
  * gesture is small, against the body");
- * TEMPLE: the index's tip at the temple, from the head's centre `up`, out to the hand's side `out` (x the head's scale) and
- * ahead `fwd` (m at S 1.45), the finger `len` long
+ * TEMPLE: the index's tip at the temple, from the head's centre `up`, out to the hand's side `out` (x the head's scale; plus
+ * `standOut` standing, `seatOut` seated) and ahead `fwd` (m at S 1.45), the finger `len` long
  */
 const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09, cupNear: [0.1, 0.22] as const };
-const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.07 };
+const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.07, seatOut: 0.02 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
 const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
 /** a hit: the palm's height over the table top at the impact (m at S 1.45), the rebound (share of the way back up) and its decay (1/s) */
@@ -223,7 +223,8 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       const head = env.head ? env.head.clone().addScaledVector(UP, TEMPLE.up * S1) : sh.clone().lerp(shO, 0.5).addScaledVector(UP, 0.31 * S1);
       // (standing, further out: the estimate of a standing head sits nearer the body's line, and June's index went 6 cm into her
       // head at the window, 06 at 23.25)
-      const tip = head.addScaledVector(out, (TEMPLE.out + (env.seated ? 0 : TEMPLE.standOut)) * S1 * DIMS[c.id].headScale).addScaledVector(fw, TEMPLE.fwd * S1);
+      // (seated, a little further out too: Felix's fingertips went 2.3-2.7 cm into his brow on 'Minds', 12 at 11.6)
+      const tip = head.addScaledVector(out, (TEMPLE.out + (env.seated ? TEMPLE.seatOut : TEMPLE.standOut)) * S1 * DIMS[c.id].headScale).addScaledVector(fw, TEMPLE.fwd * S1);
       const Z = UP.clone().multiplyScalar(0.75).addScaledVector(out, -0.55).addScaledVector(fw, 0.1).normalize();
       const wT = tip.addScaledVector(Z, -TEMPLE.len * S1);
       wrist = at(P.prep).lerp(wT, k);
