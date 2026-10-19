@@ -56,6 +56,10 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
   hit: { stroke: [0.25, -0.02, -0.2], prep: [0.22, -0.02, -0.05] },
   // the index to the temple (placed from the head, TEMPLE below; these only scale the prep's way up)
   temple: { stroke: [0, 0, 0], prep: [0.08, 0.17, 0.08] },
+  // the hand gripping the front of the top below the chest (placed from the chest, GRIP below)
+  grip: { stroke: [0, 0, 0], prep: [0.07, 0.04, 0] },
+  // both hands sinking to the lap (placed from the hips, LAP below)
+  lap: { stroke: [0, 0, 0], prep: [0.14, 0.1, -0.06] },
 };
 /**
  * GESTURE_SIZE: the strokes' reach x this, ahead (seated less: further ahead June's forearm went into her mug, 16 at 43.5; at
@@ -65,6 +69,15 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
  * `standOut` standing, `seatOut` seated) and ahead `fwd` (m at S 1.45), the finger `len` long
  */
 const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09, cupNear: [0.1, 0.22] as const };
+/**
+ * GRIP: acting.ts HURT_BEAT's grip on the front of the top, from where the 'self' palm lies (CHEST): `down` lower and `out` to
+ * the hand's own side (m at S 1.45), the fingers curled round the edge (`fingers`); LAP: the hands sunk to the lap, on the
+ * outside of the thighs near the hips (where pixar-body's lap rest puts them, back from the table's edge: under it the
+ * forearms went 2 cm into the top, 16 at 34.0), `fwd` of the thigh's length ahead of the hips and `out` of the hip's width to
+ * the side, `up` of the pelvis's height (seated; standing they hang)
+ */
+const GRIP = { down: 0.03, out: 0.05, fingers: { curl: [0.95, 1.05, 1.15], tip: 0.85, spread: 0.04, thumb: 0.35, thumbCurl: 0.45 } as FingerPose };
+const LAP = { fwd: 0.3, out: 1.9, up: { june: 0.9, felix: 1.06 } as Record<string, number>, upDefault: 1.0 };
 /** a two-handed count's hands ride this much higher (m at S 1.45): its fingers read above the table */
 const COUNT2 = { up: 0.05 };
 const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.1, seatOut: 0.02 };
@@ -252,6 +265,36 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       wrist = palm.addScaledVector(Z, -PALM.along * hk).addScaledVector(Y, PALM.down * hk);
       fingers = mixFingers(HANDS.rest, HANDS.flat, 0.3 + 0.6 * k);
       pole = out.clone().multiplyScalar(1.2).add(V(0, env.seated ? -0.35 : -0.8, 0)).addScaledVector(fw, -0.35);
+      break;
+    }
+    case 'grip': {
+      // the knuckles forward at the front of the top below the chest, the fingers curled round its edge, the elbow in
+      const shO = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean, s === 'L' ? 'R' : 'L');
+      const mid = sh.clone().lerp(shO, 0.5);
+      const chestFront = D.chestR[2] * c.S * 1.15;
+      const at0 = mid.addScaledVector(UP, -(CHEST.down + GRIP.down) * S1).addScaledVector(fw, chestFront + CHEST.gap * S1).addScaledVector(out, (CHEST.out + GRIP.out) * S1);
+      at0.addScaledVector(fw, P.prep[0] * S1 * (1 - k)).addScaledVector(out, P.prep[1] * S1 * (1 - k));
+      const Z = UP.clone().multiplyScalar(0.7).addScaledVector(out, -0.6).normalize();
+      hand = frameZY(Z, fw.clone().multiplyScalar(-1).addScaledVector(out, 0.2));
+      const hk = c.S * D.hand;
+      wrist = at0.addScaledVector(Z, -PALM.along * hk);
+      fingers = mixFingers(HANDS.rest, GRIP.fingers, 0.3 + 0.7 * k);
+      pole = out.clone().multiplyScalar(1.2).add(V(0, env.seated ? -0.35 : -0.8, 0)).addScaledVector(fw, -0.35);
+      break;
+    }
+    case 'lap': {
+      // seated, the hands down on the thighs, the fingers loose and a little in; standing, hanging at the sides
+      const cd = c.dims;
+      if (env.seated) {
+        wrist = body.pelvis.clone().addScaledVector(fw, cd.thigh * LAP.fwd).addScaledVector(out, cd.hipX * LAP.out).addScaledVector(UP, cd.pelvisY * (LAP.up[c.id] ?? LAP.upDefault));
+        hand = frameZY(fw.clone().addScaledVector(out, -0.5).setY(-0.3), UP);
+      } else {
+        wrist = sh.clone().addScaledVector(UP, -(cd.upper + cd.fore) * 0.94).addScaledVector(out, 0.03).addScaledVector(fw, 0.04);
+        hand = frameZY(V(0, -1, 0).addScaledVector(fw, 0.12), out.clone().addScaledVector(fw, 0.3));
+      }
+      wrist = at(P.prep).lerp(wrist, k);
+      fingers = HANDS.relaxed;
+      pole = out.clone().multiplyScalar(0.6).add(V(0, -0.8, 0));
       break;
     }
     case 'count': {

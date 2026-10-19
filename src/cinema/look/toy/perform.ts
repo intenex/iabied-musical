@@ -700,7 +700,7 @@ const TORSO_SEAT = { room: [0.25, 0.45] as const, floor: -0.16, knee: 0.25, slid
 /** `&toytorso=0`: no TORSO (A/B) */
 const TORSO_ON = typeof location === 'undefined' || !location.search.includes('toytorso=0');
 /** TORSO's pose at t, or rest with `&toytorso=0` */
-const torsoAt = (scene: SceneInfo, id: string, t: number) => (TORSO_ON ? actingOf(scene).torso(id, t) : { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0 });
+const torsoAt = (scene: SceneInfo, id: string, t: number) => (TORSO_ON ? actingOf(scene).torso(id, t) : { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0, yaw: 0, roll: 0 });
 /**
  * TORSO_STAND: acting.ts TORSO's poses, standing: `lean`, `sway` and `twist` of the seated sizes (the feet planted, the
  * hips under), the shrugs whole; the hanging hands carried with the shoulders (left where they were, the arms swung back

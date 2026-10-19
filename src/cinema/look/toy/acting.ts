@@ -249,6 +249,20 @@ const LISTEN = {
  * the chin up (`lift` rad); a smile either way (`smile` × `share` per kind)
  */
 /**
+ * HURT_BEAT: a hurt line's first sentence is played through the body in three poses (critic r16's largest gap, "emotion lives
+ * only above the collar": June's "I'm not using her." held one pose for 2.4 s, 16 at 32.51-34.93): A, the first-person word,
+ * the near hand flat on the sternum ('self') and the body up square (`a`); B, the next stressed word, the other hand grips the
+ * cardigan's front ('grip', the first hand held up with it) and the shoulders go up toward the ears, the chin back, the head
+ * tilted away (`b`); C, the sentence's last word, both hands sink to the lap ('lap', landing `lapAfter` s after the word ends, held into the
+ * pause up to `lapHold` s, the phrases still up cut back to `release` s to make way) on an exhale, the shoulders below where
+ * they started, the spine curled, the head dropped and turned away (`c`). A line is hurt by its affect (hurt ≥ `hurt`) or its
+ * tags (`re`), not angry; the strokes `gap` s apart at least
+ */
+const HURT_BEAT = {
+  hurt: 0.4, re: /hurt|tears|grief|sad|voice catching|close to tears|broken/, gap: 0.12, lapHold: 1.6, release: 0.2, lapAfter: 0.15,
+  a: { lean: -0.03, shrug: 0.1 }, b: { lean: 0, shrug: 0.75, pitch: -0.05, roll: 0.12 }, c: { lean: 0.16, shrug: -0.75, pitch: 0.2, yaw: 0.3 },
+};
+/**
  * TORSO: the speaker's torso takes a new pose on each stressed word and holds it (critic r15's largest gap, the third critic
  * running: "every stressed word moves the chest or shoulders ... each new idea a new torso pose held at least 4 frames ... the
  * spine never exactly vertical, the shoulders never exactly level"; UPPER.chest's 4 deg bump didn't read). On each accented
@@ -375,7 +389,7 @@ const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or
 /** each class's claim to a stroke, before the word's stress is added */
 const CLASS_PRIORITY: Record<WordClass, number> = { num: 1.2, big: 1.0, you: 0.9, neg: 0.95, self: 0.75, doubt: 0.8, small: 0.7, deic: 0.35, mind: 0.85, many: 0.9, plain: 0 };
 
-export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'count2' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit' | 'temple';
+export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'count2' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit' | 'temple' | 'grip' | 'lap';
 
 export interface Affect {
   anger: number;
@@ -403,6 +417,8 @@ export interface Stroke {
   h: number;
   /** a big beat (BIG_BEAT): out at arm's length, clear of the body's outline, the body leaning in behind it */
   big?: boolean;
+  /** HURT_BEAT: on the other hand, joining the stroke before it (held up with it) */
+  other?: boolean;
 }
 export interface Phrase {
   /** the hand: 'P' the primary (the camera's side), 'S' the other, 'B' both */
@@ -487,8 +503,8 @@ interface ActorActing {
   greets: { t: number; kind: 'moved' | 'delight'; sg: number }[];
 }
 
-/** a TORSO key: from `t`, held to `end` (its line's end), the spine's lean/sway/twist (rad), each shoulder's shrug, the head's pitch */
-interface TorsoKey { t: number; end: number; lean: number; sway: number; twist: number; shL: number; shR: number; pitch: number }
+/** a TORSO key: from `t`, held to `end` (its line's end), the spine's lean/sway/twist (rad), each shoulder's shrug, the head's pitch, yaw and roll */
+interface TorsoKey { t: number; end: number; lean: number; sway: number; twist: number; shL: number; shR: number; pitch: number; yaw?: number; roll?: number }
 const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -607,7 +623,9 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
 }
 
 /** a gesture needing both hands */
-const BOTH: Set<GestureKind> = new Set(['big', 'count2']);
+const BOTH: Set<GestureKind> = new Set(['big', 'count2', 'lap']);
+/** the two-handed kinds that cut the one-handed phrases still up back to make way (count2: Felix's "Till nine."; lap: HURT_BEAT) */
+const MAKE_WAY: Set<GestureKind> = new Set(['count2', 'lap']);
 
 function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
@@ -776,6 +794,21 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const j = ws.findIndex((w) => !FUNC.has(w.bare));
       if (j >= 0 && !forced.has(j)) forced.set(j, 'stop');
     }
+    // (HURT_BEAT: a hurt line's first sentence through the body: the hand to the sternum, the other gripping the cardigan, both
+    // to the lap on the exhale)
+    const hurtAt = new Map<number, 'a' | 'b' | 'c'>();
+    if (anger < ANGER_INTENSE && (Math.max(...spans.map((x) => x.a.hurt)) >= HURT_BEAT.hurt || HURT_BEAT.re.test(l.tags.join(' ')))) {
+      let end = ws.findIndex((w) => /[.!?…]/.test(w.punct));
+      if (end < 0) end = ws.length - 1;
+      const si = ws.findIndex((w, i) => i < end && w.cls === 'self');
+      const gi = si >= 0 ? ws.findIndex((w, i) => i > si && i < end && !FUNC.has(w.bare) && w.cls !== 'self') : -1;
+      if (si >= 0 && gi > si && end > gi && ws[end].t0 - ws[gi].t0 >= HURT_BEAT.gap) {
+        forced.set(si, 'self');
+        forced.set(gi, 'grip');
+        forced.set(end, 'lap');
+        hurtAt.set(si, 'a').set(gi, 'b').set(end, 'c');
+      }
+    }
     // the eyes drop with a blink at a hurt or angry line's last word (Felix's "...Ada.")
     {
       const last = spans[spans.length - 1].a;
@@ -803,10 +836,10 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       .sort((a, b) => b.score - a.score);
     const picked: { w: Word; i: number }[] = [];
     for (const c of cands) {
-      if (picked.length >= most && !gridAt.has(c.i)) break;
+      if (picked.length >= most && !gridAt.has(c.i) && !hurtAt.has(c.i)) continue;
       if (len < SHORT_LINE && c.w.cls === 'plain' && !forced.has(c.i)) continue;
       if (inQuote[c.i]) continue;
-      if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < (gridAt.has(c.i) && gridAt.has(p.i) ? GRID.gap : MIN_GAP))) continue;
+      if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < (gridAt.has(c.i) && gridAt.has(p.i) ? GRID.gap : hurtAt.has(c.i) && hurtAt.has(p.i) ? HURT_BEAT.gap : MIN_GAP))) continue;
       if (strokes.some((s) => Math.abs(s.tS - (c.w.t0 - STROKE_LEAD)) < MIN_GAP)) continue;
       picked.push(c);
     }
@@ -817,12 +850,15 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
       const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : kind === 'count2' ? NUMS_FULL[p.w.bare] : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
-      const tS = p.w.t0 - STROKE_LEAD;
+      // (HURT_BEAT's lap lands as its word ends, the exhale on it)
+      const tS = hurtAt.get(p.i) === 'c' ? p.w.t1 + HURT_BEAT.lapAfter : p.w.t0 - STROKE_LEAD;
       // (held through its word, longer on a question's last word: the offer waits for the answer)
       const hold = question && p.i >= ws.length - 2 ? HOLD_MAX : HOLD;
-      const tH = Math.min(tS + HOLD_MAX, Math.max(tS + 0.2, p.w.t1 + hold));
+      let tH = Math.min(tS + HOLD_MAX, Math.max(tS + 0.2, p.w.t1 + hold));
+      // (HURT_BEAT's lap: held into the pause after the sentence, up to `lapHold` s)
+      if (hurtAt.get(p.i) === 'c') tH = Math.max(tS + 0.6, Math.min(tS + HURT_BEAT.lapHold, (ws[p.i + 1]?.t0 ?? l.t1 + 1) - PREP));
       const big = bigAt.has(p.i);
-      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h, big });
+      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b' });
       if (big) {
         // (the palm on "Ada." eases the torso back, the point comes in: critic r12)
         out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp: kind === 'stop' ? -amp * BIG_BEAT.back : amp });
@@ -870,9 +906,22 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         // (a statement's end, not an exclamation's or a question's, nor a laugh's or a triumph's: Felix's "Ha! Nobody can
         // predict the future!" sank into an exhale, 01 at 92.3)
         const drops = anger < ANGER_INTENSE && l.t1 - l.t0 >= T.dropMin && !T.noDrop.test(l.tags.join(' ')) ? ws.filter((w) => /[.…]/.test(w.punct) && !/[!?]/.test(w.punct)) : [];
-        const evs = [...taken.map((w) => ({ t: w.t0 - T.lead, w, drop: false })), ...drops.map((w) => ({ t: w.t1 - T.dropLead, w, drop: true }))].sort((a, b) => a.t - b.t);
+        // (HURT_BEAT's three poses own their stretch of the line)
+        const hk = [...hurtAt].sort((a, b) => a[0] - b[0]);
+        const hA = hk.length ? ws[hk[0][0]].t0 - T.lead : Infinity, hC = hk.length ? ws[hk[hk.length - 1][0]].t1 + 0.1 : -Infinity;
+        const hs = hash(seed + l.t0 * 3.9) > 0.5 ? 1 : -1;
+        for (const [wi, ph] of hk) {
+          const H = HURT_BEAT;
+          const t0 = ws[wi].t0 - T.lead;
+          if (ph === 'a') out.torso.push({ t: t0, end: l.t1, lean: H.a.lean, sway: 0, twist: 0, shL: H.a.shrug, shR: H.a.shrug, pitch: 0 });
+          else if (ph === 'b') out.torso.push({ t: t0, end: l.t1, lean: H.b.lean, sway: 0, twist: 0, shL: H.b.shrug, shR: H.b.shrug * 0.9, pitch: H.b.pitch, roll: hs * H.b.roll });
+          else out.torso.push({ t: t0, end: l.t1 + T.dropHold, lean: H.c.lean, sway: 0, twist: 0, shL: H.c.shrug, shR: H.c.shrug * 0.9, pitch: H.c.pitch, yaw: -hs * H.c.yaw });
+          lastT = t0;
+        }
+        const evs = [...taken.map((w) => ({ t: w.t0 - T.lead, w, drop: false })), ...drops.map((w) => ({ t: w.t1 - T.dropLead, w, drop: true }))].filter((e) => e.t < hA - T.minGap || e.t > hC).sort((a, b) => a.t - b.t);
+        lastT = -9;
         for (const e of evs) {
-          if (e.t - lastT < T.minGap) continue;
+          if (e.t - lastT < T.minGap || (e.t < hC + T.minGap && e.t > hA - T.minGap)) continue;
           const last = e.w === ws[ws.length - 1];
           if (e.drop) out.torso.push({ t: e.t, end: last ? l.t1 + T.dropHold : l.t1, lean: T.drop.lean, sway: 0, twist: 0, shL: T.drop.shrug, shR: T.drop.shrug * 0.85, pitch: T.drop.pitch });
           else {
@@ -954,7 +1003,14 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   // (a hold never runs past the next stroke's strike: LAUGH's chest hold did, and the phrase went back in time, Felix's arm
   // 39 cm inside a frame, 14 at 11.33)
   // (cut back to leave the next its prep: from the chest straight to the next strike, the hand overshot the speed limit)
-  for (let k = 0; k + 1 < strokes.length; k++) if (strokes[k].tH > strokes[k + 1].tS - STRIKE - 0.05) strokes[k].tH = Math.max(strokes[k].tS + 0.2, strokes[k + 1].tS - STRIKE - PREP);
+  // (HURT_BEAT: a stroke on the other hand doesn't cut the one before, which is held up with it to its end)
+  for (let k = 0; k + 1 < strokes.length; k++) {
+    if (strokes[k + 1].other) {
+      strokes[k].tH = Math.max(strokes[k].tH, strokes[k + 1].tH);
+      continue;
+    }
+    if (strokes[k].tH > strokes[k + 1].tS - STRIKE - 0.05) strokes[k].tH = Math.max(strokes[k].tS + 0.2, strokes[k + 1].tS - STRIKE - PREP);
+  }
   let cur: Phrase | null = null;
   let lastHand: 'P' | 'S' = 'P';
   for (const s of strokes) {
@@ -964,24 +1020,35 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     // (a laugh's hand to the chest is a phrase of its own: chained to the line's next stroke, its phrase ran into Felix's glass
     // pickup and the whole of it was dropped, both hands left on the table through his "Ha!", 01 at 89.5)
     const laughIn = s.word === 'laugh' || cur?.strokes.some((x) => x.word === 'laugh');
-    if (cur && !hitIn && !laughIn && both === (cur.hand === 'B') && start - cur.strokes[cur.strokes.length - 1].tH < CHAIN) {
+    if (cur && !s.other && !hitIn && !laughIn && both === (cur.hand === 'B') && start - cur.strokes[cur.strokes.length - 1].tH < CHAIN) {
       cur.strokes.push(s);
       cur.t1 = s.tH + RELEASE;
       continue;
     }
     // (a two-handed count after a one-handed phrase: that one's hold and release cut short to make way, RELEASE_MIN s for it:
     // dropped, Felix's "Till nine." had no count, 01 at 83.4)
-    // (its hold cut too, to no less than a quarter second)
-    if (cur && s.kind === 'count2' && cur.hand !== 'B' && start < cur.t1) {
-      const last = cur.strokes[cur.strokes.length - 1];
-      const tH = Math.max(last.tS + 0.25, Math.min(last.tH, start - RELEASE_MIN));
-      if (start - tH >= RELEASE_MIN - 1e-6) {
-        last.tH = tH;
-        cur.t1 = start;
+    // (its hold cut too, to no less than a quarter second; every one-handed phrase still up, HURT_BEAT's two)
+    if (MAKE_WAY.has(s.kind))
+      for (const ph of out.phrases) {
+        if (ph.hand === 'B' || ph.t1 <= start) continue;
+        const last = ph.strokes[ph.strokes.length - 1];
+        const rMin = s.kind === 'lap' ? HURT_BEAT.release : RELEASE_MIN;
+        const tH = Math.max(last.tS + 0.25, Math.min(last.tH, start - rMin));
+        if (start - tH >= rMin - 1e-6) {
+          last.tH = tH;
+          ph.t1 = start;
+        }
       }
-    }
+    if (cur && MAKE_WAY.has(s.kind) && out.phrases.some((ph) => ph.hand !== 'B' && ph.t1 > start)) continue;
     // (a one-handed stroke inside a two-handed phrase's release, or the reverse: the later one is dropped)
     if (cur && (both || cur.hand === 'B') && start < cur.t1) continue;
+    // (HURT_BEAT: a stroke on the other hand, joining the phrase still up)
+    if (s.other && cur && cur.hand !== 'B' && start < cur.t1) {
+      const hand2: 'P' | 'S' = cur.hand === 'P' ? 'S' : 'P';
+      cur = { hand: hand2, t0: start, t1: s.tH + RELEASE, strokes: [s] };
+      out.phrases.push(cur);
+      continue;
+    }
     // (a new phrase: the primary hand mostly, the other now and then, never right where the last phrase is still up)
     let hand: 'P' | 'S' | 'B' = both ? 'B' : hash(seed + s.tS * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
     // (overlapping the previous phrase's release: the other hand takes it)
@@ -1345,7 +1412,8 @@ export class Acting {
       roll += LAUGH.tilt * lg.k * lg.side;
     }
     const ps = this.posture(id, t);
-    return { yaw: yaw + ps.yaw, pitch: pitch + ps.pitch + this.torso(id, t).pitch, roll: roll + ps.roll };
+    const tk = this.torso(id, t);
+    return { yaw: yaw + ps.yaw + tk.yaw, pitch: pitch + ps.pitch + tk.pitch, roll: roll + ps.roll + tk.roll };
   }
 
   /** the tags' affect at t (0..1 each), eased in ahead of its words and out after its span (AFFECT_EASE) */
@@ -1367,22 +1435,24 @@ export class Acting {
   torso(id: string, t: number) {
     const T = TORSO;
     const ks = actorOf(this.scene, id).torso;
-    const o = { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0 };
+    const o = { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0, yaw: 0, roll: 0 };
     let i = -1;
     for (let k = 0; k < ks.length && ks[k].t <= t; k++) i = k;
     if (i < 0) return o;
-    const cur = ks[i];
-    const fade = (k: TorsoKey, x: number) => 1 - ss(k.end + T.outDelay, k.end + T.outDelay + T.out, x);
-    const outK = fade(cur, t);
-    if (outK <= 0) return o;
-    const prev = i > 0 ? ks[i - 1] : null;
-    const prevK = prev ? fade(prev, cur.t) : 0;
-    const u = ss(cur.t, cur.t + T.attack, t) * (1 + T.over * (1 - ss(cur.t + T.attack, cur.t + T.attack + T.settle, t)));
-    for (const k of ['lean', 'sway', 'twist', 'shL', 'shR', 'pitch'] as const) {
-      const pv = prev ? prev[k] * prevK : 0;
-      o[k] = (pv + (cur[k] - pv) * u) * outK;
-    }
-    return o;
+    // (each pose from where the one before actually was at its start: HURT_BEAT's come closer than an arrival)
+    const KS = ['lean', 'sway', 'twist', 'shL', 'shR', 'pitch', 'yaw', 'roll'] as const;
+    const val = (j: number, x: number, depth: number): typeof o => {
+      const z = { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0, yaw: 0, roll: 0 };
+      if (j < 0 || depth > 6) return z;
+      const c = ks[j];
+      const outK = 1 - ss(c.end + T.outDelay, c.end + T.outDelay + T.out, x);
+      if (outK <= 0) return z;
+      const from = val(j - 1, c.t, depth + 1);
+      const u = ss(c.t, c.t + T.attack, x) * (1 + T.over * (1 - ss(c.t + T.attack, c.t + T.attack + T.settle, x)));
+      for (const k of KS) z[k] = (from[k] + ((c[k] ?? 0) - from[k]) * u) * outK;
+      return z;
+    };
+    return val(i, t, 0);
   }
 
   /** the posture at t (POSTURE): the keys of the line under way, each eased in over POSTURE.ease, out after the line */
