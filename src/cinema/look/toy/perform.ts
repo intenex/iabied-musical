@@ -578,7 +578,7 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
-/** standing, a phrase's hand goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
+/** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
 const PHRASE_OUT = 0.05;
 /** a free hand gestures beside a cup held in the other only if the cup was taken up this long before and is kept this long after (s) */
 const CUP_SETTLED = 1.5;
@@ -3206,7 +3206,7 @@ export class Performer {
       // (standing, back down to the hanging hand out round the hip, not through it: from a laugh's hand on the chest straight
       // down, Felix's hand went 1.9 cm through his pelvis, 15 at 5.75: PHRASE_OUT; only on the way down: on the way up the
       // elbow went out into the kettle beside him, 15 at 3.29)
-      if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH) for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
+      if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
     }
   }

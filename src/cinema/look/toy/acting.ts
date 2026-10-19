@@ -159,9 +159,10 @@ const COUNTER = { back: 0.6, min: 0.05, roll: 0.05, from: 0.4 };
 const CUT_BLINK = { after: 0.32, before: 0.14 };
 /**
  * eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move
- * (s). (At 0.05 rad every 0.75-1.15 s no dart read in a 12 fps strip: "the gaze pinned for 36 frames", critic r6-acting)
+ * (s). (At 0.05 rad every 0.75-1.15 s no dart read in a 12 fps strip: "the gaze pinned for 36 frames", critic r6-acting;
+ * at 0.085 every 0.5 s critic r11 still saw Felix listening "never dart his eyes", 01 56.91-59.83)
  */
-const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0.035, mouthChance: 0.15 };
+const DART = { gapListen: 0.42, gapSpeak: 0.8, across: 0.14, mouth: 0.12, move: 0.035, mouthChance: 0.15 };
 /**
  * UPPER: the upper face keeps acting through a line (critics r6-acting and r6-face: the brows, lids and eyes were set once
  * per line while only the mouth ran, "no 6 tiles in a row with the same brow and the same eyes").
@@ -173,7 +174,7 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  * ACCENT), over `flashDur`; × `accMood[0]` + `accMood[1]` × the line's AMP; a pronoun's claim less by `accPronoun`) with a head accent (`nod` rad down on the word, back over ~5 frames) where no stroke dips
  * it (critic r10's largest gap: "JOB" in 01 at 40.13 had no brow and no head, the brows one shape for 2.3 s; the flash was
  * 0.26, a 2-3 px move in a 480 px close tile, and only past stress 1.25). Run 3, critic r11 ("2-3x what's in"): the nod
- * is `nod` rad (6-7 deg), its peak `nodLead` s ahead of the word's start... landing 1-2 frames before the jaw's peak, with
+ * is `nod` rad (6-7 deg), from `nodLead` s ahead of the word, its peak 0.02 s before the word starts, 1-2 frames before the jaw (pixar-face: the jaw peaks 0.03-0.06 s after the start), with
  * an `nodOver` overshoot back up before it settles; every other accent (`tiltShare` of them) is a tilt instead, toward the
  * far side; on a negation, in a hurt, afraid or sad line, and on every other accent of the rest, the brows' accent is a
  * KNIT (the inner brows up `knit.worry`, one side `knit.asym` of the other, and together `knit.angry`, the lids narrowing
@@ -187,11 +188,11 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  */
 const UPPER = {
   lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
-  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.12, nodLead: 0.08, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
+  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.12, nodLead: 0.14, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
   knit: { worry: 1.05, asym: 0.7, angry: 0.3, squint: 0.15 },
   beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
-  listen: { from: 0.25, after: 0.4, every: [0.42, 0.66] as const, flick: 0.28, press: 0.4, squint: 0.22, tilt: 0.045, dur: 0.55, attitude: 0.65 },
+  listen: { from: 0.25, after: 0.4, every: [0.38, 0.6] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.08, dur: 0.5, attitude: 0.65 },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
@@ -214,15 +215,16 @@ const UPPER = {
  *    lids lower (`sagLids`) and the lips part on an exhale (`sagOpen`), held `sagHold` s longer than a reaction (June at the
  *    kettle on Felix's "One try. Fine.", 14 at 2.04)
  *  - the BODY: a weight shift at the line's middle (a posture key: lean `shift` rad back or in, the head's roll `roll`) in a
- *    line of `shiftMin` s or more, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
+ *    line of `shiftMin` s or more, and another every ~`swayEvery` s after it, alternating, `sway` of the size, every other
+ *    with a shoulder lift, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
  *    first reaction to `release` s after the line
  */
 const LISTEN = {
   after: 0.3, first: 0.7, every: [0.8, 1.15] as const, dur: [0.36, 0.55] as const, minDur: 0.3, clear: 0.15, tail: 0.45,
-  x: 0.24, y: 0.2, upShare: 0.3, head: 0.5, lag: 0.15, move: 0.06, headMove: 0.2, lids: 0.12, open: 0.1, blinkBack: 0.7,
+  x: 0.24, y: 0.2, upShare: 0.3, head: 0.65, lag: 0.15, move: 0.06, headMove: 0.2, lids: 0.12, open: 0.1, blinkBack: 0.7,
   stress: 1.25, per: 2.4, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
-  shift: 0.06, roll: 0.05, shiftMin: 1.6, curl: 0.75, release: 0.6,
+  shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 1.0, sway: 0.7, curl: 0.75, release: 0.6,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
   concede: /^(fine|okay|ok|alright|whatever|deal)$/, sagShrug: -0.45, sagDip: 0.07, sagLids: 0.14, sagOpen: 0.14, sagHold: 0.5,
 };
@@ -935,9 +937,16 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const mid = (l.t0 + l.t1) / 2;
         const w = ws.length ? ws.reduce((b, x) => (Math.abs(x.t0 - mid) < Math.abs(b.t0 - mid) ? x : b), ws[0]) : null;
         const ts = w ? Math.max(l.t0 + COUNTER.from + POSTURE.ease, w.t0 - 0.1) : 0;
-        if (w && l.t1 - l.t0 >= LISTEN.shiftMin && settled(ts - 0.2, ts + POSTURE.ease + 0.2)) {
-          const sg = hash(seed + l.t0 * 4.7) > 0.5 ? 1 : -1;
-          out.poses.push({ t0: ts, end: l.t1, lean: cl + sg * LISTEN.shift, pitch: 0, roll: cr ? -cr : sg * LISTEN.roll, yaw: 0, shrug: 0 });
+        if (w && l.t1 - l.t0 >= LISTEN.shiftMin) {
+          // (and another every swayEvery s after it, alternating and smaller: one shift a line, the seated listener froze between,
+          // critic r11, 01 56.91-59.83, 19 59.06-60.48)
+          let sg = hash(seed + l.t0 * 4.7) > 0.5 ? 1 : -1;
+          for (let t2 = ts, n = 0; t2 < l.t1 - 0.4 && n < 40; t2 += LISTEN.swayEvery * (0.85 + 0.3 * hash(seed + t2 * 2.3)), n++) {
+            if (!settled(t2 - 0.2, t2 + POSTURE.ease + 0.2)) continue;
+            const kk = n === 0 ? 1 : LISTEN.sway;
+            out.poses.push({ t0: t2, end: l.t1, lean: cl + sg * LISTEN.shift * kk, pitch: 0, roll: (cr && n === 0 ? -cr : sg * LISTEN.roll) * kk, yaw: 0, shrug: n % 2 ? 0.08 : 0 });
+            sg = -sg;
+          }
         }
       }
       // (LISTEN: the thought beats away from the speaker and back, clear of the reactions)
