@@ -1256,7 +1256,7 @@ const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
  * 1.94, 15 at 11.94: his chair keeps the straight way); the chair out `gapOut` m further for it (m), back in over
  * `gapBack` of the walk as they arrive.
  */
-const CHAIR_ROUND = { inSide: 0.33, inBack: -0.08, faceIn: 0.12, headWin: 0.26, armsOut: 0.03, gapSeats: new Set(['chair-june']), gapOut: 0.14, gapBack: [0.84, 0.99] as const, swingCut: 0.7, half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
+const CHAIR_ROUND = { inSide: 0.33, inBack: -0.08, faceIn: 0.12, headWin: 0.26, armsOut: 0.03, gapSeats: { 'chair-june': { inBack: -0.08, gapOut: 0.14 }, 'chair-felix': { inBack: -0.15, gapOut: 0.22 } } as Record<string, { inBack: number; gapOut: number }>, gapOut: 0.14, gapBack: [0.84, 0.99] as const, swingCut: 0.7, endSkip: 0.25, half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
 /**
  * the shares of a walk round a chair (CHAIR_ROUND) at the end of the side step out of it (`first`) and at the start of
  * the side step into it (`last`), or null for a walk that doesn't go round: the chair slides in once the side step
@@ -1314,12 +1314,16 @@ function roundChair(seat: string, far: XZ, leaving = false): XZ[] | null {
   // (arriving from the side, a way that would go through it comes in along the gap between the slid-out chair's front and the
   // table's edge, at the stand spot's depth, from `inSide` m out (the gap is narrower than `pad`: no furniture check); straight
   // in, it cut the slid-out chair's front corner, June's legs through its seat and back, 01 at 36.95-37.20, critic r9's must-fix)
-  if (sideFar && !leaving) return GAP_ON && CHAIR_ROUND.gapSeats.has(seat) && nearChair(s0, far, CHAIR_ROUND.hit) ? Object.assign([s0, W(L(s0)[0] + CHAIR_ROUND.inBack, Math.sign(L(far)[1]) * CHAIR_ROUND.inSide), far], { gap: true }) : null;
+  const gs = CHAIR_ROUND.gapSeats[seat];
+  if (sideFar && !leaving) return GAP_ON && gs && nearChair(s0, far, CHAIR_ROUND.hit) ? Object.assign([s0, W(L(s0)[0] + gs.inBack, Math.sign(L(far)[1]) * CHAIR_ROUND.inSide), far], { gap: true }) : null;
   if (sideFar && !nearChair(s0, far, CHAIR_ROUND.hit)) return null;
   const clear = (a: XZ, b: XZ) => {
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.02);
     for (let i = 0; i <= n; i++) {
       const p: XZ = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n];
+      // (not round the far end itself: that's a mark someone stands at, and the door's, beside the bench, failed every way
+      // round, so Felix walked from the door straight through his chair, 10 at 47.6-48.0, keeper's own-chair QA)
+      if (Math.hypot(p[0] - far[0], p[1] - far[1]) < CHAIR_ROUND.endSkip) continue;
       if (p[0] < ROOM.left + CHAIR_ROUND.pad || p[0] > ROOM.right - CHAIR_ROUND.pad || p[1] < ROOM.back + CHAIR_ROUND.pad || p[1] > ROOM.front - CHAIR_ROUND.pad) return false;
       for (const o of OBSTACLES) if (rectDistXZ(p, o.rect) < CHAIR_ROUND.pad) return false;
     }
@@ -1364,7 +1368,10 @@ export function walkPathToy(from: string, to: string): XZ[] {
   }
   if (isSeat(to) && p.length >= 2) {
     const r = roundChair(to, p[p.length - 2]);
-    if (r && (r as XZ[] & { gap?: boolean }).gap) GAP_ARRIVALS.add(`${from}>${to}`);
+    // (a way round the chair from behind ends with the same side step along the gap as one from the side: the chair out
+    // further for it, the body turned first, the lead foot leading; at CHAIR_OUT Felix's shin went 4.8 cm into his chair
+    // stepping in from the door, 10 at 47.8, and June's 4.5 cm from the lamp switch, 13 at 6.3)
+    if (r && GAP_ON && CHAIR_ROUND.gapSeats[to] && !isSeat(from)) GAP_ARRIVALS.add(`${from}>${to}`);
     if (r) return [...p.slice(0, -2), ...r.reverse()];
   }
   return p;
@@ -1538,7 +1545,7 @@ const { postures } = scansOf(scene);
     // at CHAIR_OUT the gap was narrower than June, her thigh in the table's top or her seat in the chair's corner)
     if (walking && st.to === seat && rs && GAP_ARRIVALS.has(`${st.from}>${st.to}`)) {
       const o = ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u);
-      return CHAIR_OUT * o + CHAIR_ROUND.gapOut * Math.min(o, 1 - ss(CHAIR_ROUND.gapBack[0], CHAIR_ROUND.gapBack[1], st.u));
+      return CHAIR_OUT * o + (CHAIR_ROUND.gapSeats[seat]?.gapOut ?? CHAIR_ROUND.gapOut) * Math.min(o, 1 - ss(CHAIR_ROUND.gapBack[0], CHAIR_ROUND.gapBack[1], st.u));
     }
     if (walking && st.to === seat) return CHAIR_OUT * (rs ? ss(rs.last - CHAIR_ROUND.slide, rs.last, st.u) : ss(0.55, 1, st.u));
     if (walking && st.from === seat) return CHAIR_OUT * (1 - (rs ? ss(rs.first * CHAIR_ROUND.clear, rs.first * CHAIR_ROUND.clear + CHAIR_ROUND.slide, st.u) : ss(0, 0.45, st.u)));
@@ -2137,7 +2144,16 @@ export class Performer {
       // hanging forearm 1-1.4 cm into her hip, 14 at 15.79, 16 at 7.17)
       if (gapIn) {
         const kO = ss(gapIn.last - 0.55, gapIn.last - 0.25, st.u) * (1 - ss(0.85, 1, st.u));
-        for (const s of ['L', 'R'] as const) body.arms[s].wrist.addScaledVector(leftOf(g.yaw), (s === 'L' ? 1 : -1) * CHAIR_ROUND.armsOut * kO * (c.S / 1.45));
+        // (the hand on the side the step goes to further out, the other a little ahead: the two out alike hung mirrored, twin
+        // hands for 1.2 s, 14 at 14.38-15.62, keeper)
+        const ge2 = path[path.length - 1], gp2 = path[path.length - 2];
+        // (by the seat's facing, fixed for the walk: by the turning body's, the side flipped mid-walk, the hand 4.5 cm in a frame)
+        const toL = (ge2[0] - gp2[0]) * leftOf(yawOut).x + (ge2[1] - gp2[1]) * leftOf(yawOut).z > 0;
+        for (const s of ['L', 'R'] as const) {
+          const leadSide = (s === 'L') === toL;
+          body.arms[s].wrist.addScaledVector(leftOf(g.yaw), (s === 'L' ? 1 : -1) * CHAIR_ROUND.armsOut * (leadSide ? 1.4 : 0.5) * kO * (c.S / 1.45));
+          if (!leadSide) body.arms[s].wrist.addScaledVector(fwdOf(g.yaw), CHAIR_ROUND.armsOut * kO * (c.S / 1.45));
+        }
       }
       // (the standing weight shift's slow sway carries on through the walk: it set off and arrived with a jump of up to 2 cm)
       this.weightShift(plan, body, t, 1);
