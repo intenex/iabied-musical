@@ -2,7 +2,7 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 3, 2026-10-19 ~01:40 UTC; for a session on any machine)
+## RESUME HERE (run 3, updated 2026-10-19 ~09:30 UTC; for a session on any machine)
 
 Run 3 is on the M5 Mac: repo `/Users/intenex/code/iabied-musical` (never the Dropbox copy), my worktree `out/wt-face` with vite on :5191. A second, QA-only worktree `out/wt-face-qa` (vite :5192) holds the commit under QA, so I can keep editing while toy-qa runs: `git -C out/wt-face-qa checkout --detach <hash>`, then `WT=…/out/wt-face-qa PORT=5192 <M>/qa4.sh <out> book-16 book-14 book-19 book-01` (the script is in this note's "How to check (run 3)" below). The QA's four films take ~35 min here.
 
@@ -18,8 +18,40 @@ Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest 
   - the flesh's follow-through: the channel `fleshY` (sculpt-face.ts `FLESH`) from `FacePose.lag` (pixar-body's character.ts `fleshLag`, follow.ts), `FLESH_LAG` gain 150/m, at most 1 (5 mm). The cheeks pulse on 01's "ha"s.
 - QA of both (16, 14, 19, 01; face kinds + self, skin, cloth, penetration): no face items. 3833e7e1: 16 penetration 2, self 1, cloth-through 1; 14 penetration 1, skin-through 1; 19 cloth-through 1, penetration 5; 01 self 3 (the sit at 36.5), cloth-through 3, skin-through 1 (June's cardigan and hand).
 
+- `13c2b66a`:
+  - **The closed seam** (main at 01 40.30: a jagged bright line along a closed M/B/P). The lower lip's cut edge near the corners was partly the chin's skin share (lipD's lat()), which mouthClose doesn't shut. With the jaw at 0.06 the lips stood open in a hairline crack and the lit teeth showed through. Now `lowLip` is 1 on the lower edge out to the corners. Open speech is unchanged (lip + skin shares sum to the same).
+  - `MOUTH_SHADE` (face.ts): the teeth and tongue darken while the mouth is barely open.
+  - **12's blue-black mouth.** The laptop's blue light and the key lit the teeth blue-white in a black inside. The lips themselves were fine. Fixes: the teeth and tongue take materials.ts `TOY_WARMLIT` (`warmLit`: SKIN_COOL and SKIN_WARM on a non-skin material); `TEETH_LOOK.direct` is 0.5; `MOUTH_INNER_GLOW`/`KEY` (the glow and the exposure key on the teeth inside the mouth); `MOUTH_IN_NEAR` warmer (a red-brown inside). 12 12.42's upper teeth went from (42,41,50%) to (40,33,35%).
+  - lipsync `SQUARE`: an angry line's stressed words get a square mouth, the teeth showing (Felix's "Don't.", 16 29.96).
+
+- `0986c4d2` (committed as 3f06884c before the rebase), for critic r11 (blind, de14c8cd with 098cc574: 3,3,3,3,3,3,2,3,3,2; `critic-r11.md`):
+  - **F/V bites.** The FV viseme's upper lip is lifted 0.6 (0.95 bared the teeth); `TUCK` brings the lower lip's edge up 1.6 mm and rolls it out, so the upper teeth rest on it. lipsync `FV_OVER`: during the bite the neighbours' pucker, funnel, lower-lip drop and corner pull give way ("future" was a pucker at 01 91.55, "Fine" a grimace at 82.21).
+  - **OO is a centred pout.** face.ts `ROUND_OVER.sym` evens out the one-sided channels and mouthSide under rounding. `ROUND_OVER.sealLips`: a sealed pucker drops its lips' lift off the teeth (an S before "sure" had parted the whole mouth round the pucker). `PUCKER.narrow` 0.58. materials.ts `MOUTH_LINE_SEAL` removes the closed line from the hole to the corners, and `MOUTH_IN_RIM` shades the lips' wet inner side (lip-coloured, partly lit) at the parting. `MOUTH_SHADE.seal`.
+  - **The worry brow.** `BROW.innerIn` pulls the inner ends together; materials.ts `WRK_WORRY` makes a crease between the brows when browInnerUp and browDown ≥ ~0.3 are on together. `WRK_FOREHEAD`/`WRK_KNIT` are stronger, so they read at 480 px (16 32.93 "not": `<M>/pixar-face/brow16/abz.png`).
+  - face.ts `LID_SHUT`: a shut eye is flattened along its look (the round caps, r10).
+- `a0c46713`, for critic r12 (blind, 0a65b69e: lip-sync 4, appeal 3; `critic-r12.md`):
+  - **The brows lie on the forehead** (`BROW_FIT`). Each point of the brow's line sits on the forehead's surface (a binary search along the frame's z on headExact). The outer end sinks and thins (`sink`, `taper`), and the relief is `BROW_FLAT` 0.38 of its height. Before, the brow was a fixed arc flatter than the forehead: its ends stood off the temple, and the far brow read as a horn past the outline in three-quarter (lab 0021-0030, 01 83.2). Lab before/after: `<M>/pixar-face/brow3/brow3e.png`.
+  - `BROW_DROP`: June's brows are 5 mm lower, so they act below her fringe. faceFields and the creases take `A.browL[1]`.
+  - `CHIN_DEF`: a groove between the lower lip and the chin; June's chin pad sits a little forward (r12: "no jaw or chin plane"). It's mild; a stronger jaw plane is still open.
+  - `NASOLABIAL` (no dip, wider), `SMILE_CORNER.back` 0.0024, `WRK_UNDER` 0.0006: a smile's fold is a soft cheek volume (`<M>/pixar-face/smile/smile.png`).
+- `d2210d5a`: `LIDS.upSquint` 0.08 (r12: heavy-lidded smiles); browDown's bunch is a round bump (`BROW.bunchR`: the x/y step product was a pale box between the brows on the worried face); June's `BROW_DROP` 0.003, since pixar-body's 1eaffeda raised her fringe.
+- `9834891c` and `7d09ecad`, critic r13's MUST FIX (blind, 1eaffeda: lip-sync fell to 3 on the OO; `critic-r13.md`). 0986c4d2's draw-in and seal had gone too far: a nub with a black dot, a black smear in 12's light. Now `PUCKER` narrow 0.48, fwd 0.0095, a bigger hole (`hole`, `holeW`/`sealW` 0.66), and the hole's rims roll out (`evert`, `evertY` in sealH). materials.ts `LIP_PURSE` gives a lip-coloured ring; `MOUTH_IN_RIM` is wider and lit more. face.ts `MOUTH_SHADE.seal` 0.9 and `.round` 0.6 darken the teeth in a round mouth. face-rig.ts `SEAL.open` [0.12, 0.35, 1] lets the seal go into the next vowel; R's pucker is 0.55, so it never seals. Before/after: `<M>/pixar-face/oo3/oo3b.png`, `oo3/c/row.png`.
+- (`7d09ecad`) face.ts `PUCKER_OPEN`: a pucker yields to the funnel as the jaw opens and never exceeds 1.1. At 12 11.92 the W's pucker (1.26) over "want"'s opening jaw made a jagged star. `MOUTH_SHADE.round` 0.8 and `roundMin` keep the teeth dark inside a pout. Before/after: `<M>/pixar-face/oo3/d/d.png`.
+- `8f0a011d`: lipsync `LEAD.fv` 0.065, `LIPS.fvMin` 0.12 and `FV_OVER.half` (the next vowel's stretch halved under the bite), so an F before a vowel ("fix", "from", 19 52.98/53.32) bites for 3 frames. `TH_OVER_FV`: a TH's tongue takes an F's tuck away ("of them", 12 13.8: keeper's tongue 1.5 mm through the lip and chin).
+- `e22f3cf8`: face.ts `LID_CRESCENT` from 0.15 and to 1.3, so a smile's lower lid arches instead of sitting flat as a separate pad (r13). Lab: `<M>/pixar-face/lids/lidsb.png`.
+- `1b4d4401`, for critic r14 (blind, 7d09ecad: face 4, lips 4, eyes 4, appeal 3; `critic-r14.md`):
+  - **Stressed open vowels bigger.** `JAW.open` is 0.32 (0.24) with the lips' share at `JAW.lipK` 0.82 of it, so the chin drops further and the face lengthens. The A viseme's jawOpen is 0.85 and lipsync `GAIN.func` 0.78.
+  - **June's chin and neck.** `JAW_TAPER`, a domain warp of rig.ts FACE.jaw in `jawSDF`, narrows the jaw toward the chin (June 16%, Felix 12%). `NECK_THICK` makes June's neck 14% thicker at its foot, tapering to its own radius at the head. Thicker all the way up, the neck's top showed inside a wide-open mouth as pale crescents at the corners; watch for that if the neck changes again.
+  - `TONGUE.out` 0.0048 and `outUp` 0.0045 fix TH's tongue through the chin at 12 13.8. 8f0a011d's TH_OVER_FV wasn't the cause. `MOUTH_IN_RIM_X`.
+  - Lab and scene before/after: `<M>/pixar-face/r14/` (`lab.png`, `row2.png`, `e_mouth.png`, `e_16.png`).
+  - The corner channels' amplitudes that read at 480 px were sent to pixar-acting.
+- **Tried and dropped: a jaw plane** (`<M>/pixar-face/jawplane.patch`, sculpt-face.ts `JAW_PLANE`): each side of the lower face cut 2-3 mm flat by a plane facing out, down and forward, inside a soft region. On the round face it made a facet with a crease along its edge, a jowl line from the mouth to the ear in profile (`<M>/pixar-face/jp/jp.png`, `jpc.png`). A jaw for r12/r13 needs a different idea: a narrower lower face in the base ellipsoids (rig.ts FACE.jaw, pixar-body's file), or a soft taper toward the chin, not a cut.
+- **A fragility for pixar-acting** (told them): a sculpt-face-only change flipped acting's knit/lift accent at 01 40.167. Their accent parity reads geometry.
+
 **Next, in order:**
-1. Felix's lips blue-black under the blue key (12 at 10.46-10.71, 11.88-11.96, 12.29-12.63). Look at full size first. Suspects: the lips' gloss and clearcoat reflect the blue key (SKIN_COOL fixes only the direct diffuse), and the lip tint × the blue light.
+0. r13: June's neck "a long straight peg" (pixar-fixer has her neck step; coordinate); a jaw and chin (see "tried and dropped" above).
+1. r11's smile creases at the mouth corners and outer eyes (19-ada-at-dawn at 60.23, full size): check them after 3833e7e1's single crow's foot. The mouth corner's double fold is lipCornerPull's corner pit (z −0.0034) plus NASOLABIAL.
+2. Felix's mouth in 12 still reads as a dark hole with stripes at the pack's scale. If the critic says so again: the tongue's magenta under the blue light, and the inside's black near the lips.
 2. The smile's stacked creases at June's mouth corner (19 at 60.23, the lab's t 21): the nasolabial fold plus a second short crease under the corner, from lipCornerPull's corner pit (its z −0.0034). Make it one fold.
 3. Closed lids standing proud as round caps (16 counting-her portrait at 33.76).
 4. The open "o" wider (critic: about a third of face width): AW and A are narrow beside Pixar's; try lipStretch on A/AW, or a wider mouth (hw) as a design change.
