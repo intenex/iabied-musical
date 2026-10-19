@@ -223,7 +223,8 @@ const UPPER = {
  *    kettle on Felix's "One try. Fine.", 14 at 2.04)
  *  - the BODY: a weight shift at the line's middle (a posture key: lean `shift` rad back or in, the head's roll `roll`) in a
  *    line of `shiftMin` s or more, and another every ~`swayEvery` s after it, alternating, `sway` of the size, every other
- *    with a shoulder lift, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
+ *    with a shoulder lift, each reaction leaning in `reactLean` rad with the shoulders up `reactShrug`, and a breath in the
+ *    shoulders (`breath`, a `breathT` s cycle) through the line, and the resting hand on its side curls toward a loose fist (`curl` of the way) from the
  *    first reaction to `release` s after the line
  */
 const LISTEN = {
@@ -232,6 +233,7 @@ const LISTEN = {
   stress: 1.25, per: 2.4, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 1.0, sway: 0.7, curl: 0.75, release: 0.6,
+  reactLean: 0.07, reactShrug: 0.15, breath: 0.22, breathT: 3.2,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
   concede: /^(fine|okay|ok|alright|whatever|deal)$/, sagShrug: -0.45, sagDip: 0.07, sagLids: 0.14, sagOpen: 0.14, sagHold: 0.5,
 };
@@ -1273,7 +1275,25 @@ export class Acting {
   /** LAUGH's share of the posture: the shoulders up, the spine forward between the "ha"s and back on each; and a LISTEN sag's
    *  shoulders dropping */
   private laughPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
-    for (const r of actorOf(this.scene, id).reacts) {
+    // (LISTEN.reactLean: a reaction leans the listener in, the shoulders with it; LISTEN.breath: a visible breath in the shoulders
+    // through the line; critic r13: "a visible breath in the shoulders, one weight shift (leaning in on 'superintelligence')")
+    const A = actorOf(this.scene, id);
+    // (seated listeners only: standing, the lean carried Ada's hanging hand into her hip, 19 at 59.92)
+    const seatedNow = this.scene.blocking.at(t).actors[id]?.posture === 'sit';
+    for (const r of seatedNow ? A.reacts : []) {
+      if (r.sag || r.warm) continue;
+      const x = t - r.t, L = LISTEN;
+      if (x < 0 || x > L.on + L.hold + L.off + 0.2) continue;
+      const kL = ss(0, L.on * 2, x) * (1 - ss(L.on + L.hold, L.on + L.hold + L.off + 0.2, x));
+      o.lean += L.reactLean * r.amp * kL;
+      o.shrug += L.reactShrug * r.amp * kL;
+    }
+    for (const sp of seatedNow ? A.listens : []) {
+      if (t < sp.t0 || t > sp.t1) continue;
+      const env = ss(sp.t0, sp.t0 + 0.6, t) * (1 - ss(sp.t1 - 0.6, sp.t1, t));
+      o.shrug += LISTEN.breath * env * (0.5 - 0.5 * Math.cos((2 * Math.PI * (t - sp.t0)) / LISTEN.breathT));
+    }
+    for (const r of A.reacts) {
       if (!r.sag) continue;
       const x = t - r.t, L = LISTEN;
       if (x < 0 || x > L.on + L.hold + L.sagHold + L.off) continue;
