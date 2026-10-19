@@ -57,6 +57,14 @@ const CHEST = { down: 0.1, gap: 0.05, out: 0.035, fingersUp: 0.5 };
 const AIM = { out: 0.87, across: 0.26 };
 /** seated, a hand over the table keeps its wrist this far above the top (m at S 1.45) */
 const TABLE_ABOVE = 0.1;
+/**
+ * BIG: a big beat's point or palm (acting.ts BIG_BEAT): out at the arm's reach (`reach` of it), at `up` (m at S 1.45) from
+ * the shoulder, aimed `out` rad further to the hand's own side than at the other, so it stands clear of the body's outline
+ * from the other's side (straight at June the arm hid in front of Felix's chest, critic r10, 16 at 30.25); a point at someone
+ * across the body (past AIM.across − `warn.across`) is a raised index instead, the wrist `warn.out` out, `warn.fwd` ahead and
+ * `warn.up` up from the shoulder (m at S 1.45), the palm to them: a warning finger
+ */
+const BIG = { reach: 0.97, up: 0.05, out: 0.9, warn: { across: 0.1, out: 0.14, fwd: 0.12, up: 0.1 } };
 /** a stroke's overshoot (share of the strike) and its settle (Hz, damping) */
 const OVER = { k: 0.07, freq: 2.6, zeta: 0.6 };
 /** the hand's thickness in its own frame to the palm (hand units) and the palm's centre along the fingers */
@@ -89,13 +97,17 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   // aimed kinds go toward the other's head (in the horizontal), no more than AIM.out off the body's front to the hand's
   // own side and AIM.across across the body (further across, the forearm came in through the chest: 01's Felix at 29.6 s)
   let aim = fw.clone();
+  let angOther = 0;
+  const toOther = fw.clone();
   if (env.other) {
     const d = env.other.clone().sub(sh).setY(0);
     if (d.lengthSq() > 1e-6) {
       d.normalize();
       // (the angle from the front toward the hand's own side, + = out)
       const ang = Math.atan2(d.dot(out), d.dot(fw));
-      const a2 = clamp(ang, -AIM.across, AIM.out);
+      angOther = ang;
+      toOther.copy(d);
+      const a2 = clamp(ang + (st.big ? BIG.out : 0), -AIM.across, AIM.out + (st.big ? BIG.out : 0));
       aim = fw.clone().multiplyScalar(Math.cos(a2)).addScaledVector(out, Math.sin(a2));
     }
   }
@@ -105,6 +117,16 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   const P = POSE[st.kind];
   const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, v[0] * S1 * amp).addScaledVector(out, v[1] * S1 * amp).addScaledVector(UP, v[2] * S1);
   let wrist = at(P.prep).lerp(at(P.stroke), k);
+  // (BIG.warn: a big point at someone across the body is a raised index out to the hand's own side at the head's height, the
+  // palm to them: pointed across, the forearm lay over his chest, critic r10, 16 at 30.25)
+  const warn = !!st.big && st.kind === 'point' && angOther < -AIM.across + BIG.warn.across;
+  if (warn) {
+    const up = sh.clone().addScaledVector(out, BIG.warn.out * S1).addScaledVector(fw, BIG.warn.fwd * S1).addScaledVector(UP, BIG.warn.up * S1);
+    wrist = at(P.prep).lerp(up, k);
+  } else if (st.big && (st.kind === 'point' || st.kind === 'stop')) {
+    const far = sh.clone().addScaledVector(ahead, (D.upper + D.fore) * c.S * BIG.reach).addScaledVector(UP, BIG.up * S1);
+    wrist = at(P.prep).lerp(far, k);
+  }
   let hand: THREE.Quaternion;
   let fingers: FingerPose;
   // (seated, the elbow out to the side more than down: down, it went into the table's edge, 01's June at 107.0 s)
@@ -132,6 +154,12 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       break;
     }
     case 'point': {
+      if (warn) {
+        hand = frameZY(UP.clone().addScaledVector(toOther, 0.25 * k).addScaledVector(out, 0.1), toOther.clone().multiplyScalar(-1).addScaledVector(out, 0.3));
+        fingers = mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1)));
+        pole = out.clone().multiplyScalar(1.0).add(V(0, -1, 0)).addScaledVector(fw, -0.2);
+        break;
+      }
       const tgt = env.other ? env.other.clone().addScaledVector(UP, -0.05) : wrist.clone().addScaledVector(ahead, 1);
       const z = tgt.sub(wrist).normalize();
       hand = frameZY(z, UP.clone().addScaledVector(out, 0.35));

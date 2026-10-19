@@ -110,9 +110,23 @@ const ANGER_HUSHED_AMP = 0.8;
 /** angry: a standalone "Don't." / "No." / "Stop." is a hit (a held cup thumped down, or a flat hand slapping the table),
  *  and the word after a "don't" (what's forbidden) a stop (a flat palm toward the other); their claim to a stroke */
 const HIT_WORDS = new Set(['no', "don't", 'stop', 'never', 'enough', 'nope', 'quit']);
-const ANGRY_PICK = { hit: 2.5, stop: 2.0 };
+const ANGRY_PICK: Record<string, number> = { hit: 2.5, point: 2.5, stop: 2.0 };
 /** a hit: the impact lands this long before its word (s) */
 const HIT_LEAD = 0.03;
+/**
+ * BIG_BEAT: an angry line's big beats change the silhouette (critic r10's gap 1: Felix's "Don't." was a forearm across his
+ * chest, the "Ada." palm in front of it, his brows level, 16 at 30.17-32.17). An angry standalone "Don't." / "No." is a point
+ * at the other at arm's length (gestures.ts BIG), the word a "don't" forbids, the sentence's last content word, a palm
+ * pushed out at arm's length with a head shake (`shake` x SHAKE); round each the body comes in off the chair back
+ * (`lean` rad, the shoulders `shrug` forward) from `on` s before the strike to `off` s after the hold, and the stressed
+ * word's brow accent in an angry line is a slam down (`slam` of browDown) instead of a lift. Big only on a line tagged `re`
+ * (01's June, "frightened, almost angry" and "quietly", got a palm at arm's length on "wrong.")
+ * CUT_IN: a line tagged cutting in starts its posture `lead` s ahead over `ease` s with `lean` more in, its first brow key
+ * `knit` (the brows down), and a palm rises toward the other on its first content word (June's "Ten percent of everyone"
+ * cutting Felix off was a neutral face with no lean, 16 at 25.12-25.46)
+ */
+const BIG_BEAT = { lean: 0.15, shrug: -0.2, on: 0.2, off: 0.4, shake: 1.3, slam: 0.75, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
+const CUT_IN = { re: /cutting in|interrupt|cuts in|cuts him off|cuts her off/, lead: 0.32, ease: 0.2, lean: 0.08 };
 /** at a hurt line's last word (an angry one's, `after` s past its end: the eyes stay on the other through it), the eyes drop (rad) with a blink, held `hold` s past the line */
 const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5, after: 0.12 };
 /** on a reaction cut to the listener: the nod or brow flash lands this long after the cut (s), this big (share of NOD /
@@ -316,6 +330,8 @@ export interface Stroke {
   line: number;
   /** a hash in 0..1 for this stroke (variation in the pose) */
   h: number;
+  /** a big beat (BIG_BEAT): out at arm's length, clear of the body's outline, the body leaning in behind it */
+  big?: boolean;
 }
 export interface Phrase {
   /** the hand: 'P' the primary (the camera's side), 'S' the other, 'B' both */
@@ -372,6 +388,8 @@ interface ActorActing {
   browKeys: { t0: number; end: number; k: BrowKey }[];
   /** UPPER: stressed-word flashes (amp signed by the side that goes higher: + left), and their head accents */
   upFlashes: Pulse[];
+  /** BIG_BEAT: the body in behind a big beat (t its start, dur its length) */
+  bigs: Pulse[];
   upNods: Pulse[];
   /** UPPER: thought cuts (the eyes away and back) */
   cuts: { t0: number; t1: number; x: number; y: number }[];
@@ -506,7 +524,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -549,6 +567,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     // the line's posture and a head key per phrase (POSTURE)
     {
       const tagsS = l.tags.join(' ');
+      const cutIn = CUT_IN.re.test(tagsS);
       const pb = { lean: 0, pitch: 0, shrug: 0 };
       for (const [re, v] of POSTURE_TAGS) if (re.test(tagsS)) {
         pb.lean += v.lean;
@@ -589,13 +608,14 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           let i0 = Math.floor(hash(seed + s0 * 3.7) * set.length);
           let name = set[i0];
           if (qn && k === bStarts.length - 1 && bStarts.length > 1) name = prevName === 'lift' ? 'skeptic' : 'lift';
+          if (cutIn && k === 0) name = 'knit';
           for (let n = 0; name === prevName && n < set.length; n++) name = set[(i0 = (i0 + 1) % set.length)];
           prevName = name;
           const K = KEYS[name];
           const flip = (k % 2 === 1) !== (sgn < 0);
           const kk: BrowKey = flip ? flipKey(K) : { ...K };
           for (const f of Object.keys(kk) as (keyof BrowKey)[]) kk[f] *= sc * GAIN_OF[f];
-          out.browKeys.push({ t0: s0 - UPPER.lead, end: l.t1, k: kk });
+          out.browKeys.push({ t0: s0 - (cutIn && k === 0 ? CUT_IN.lead : UPPER.lead), end: l.t1, k: kk });
         });
       }
       starts.forEach((s0, k) => {
@@ -603,9 +623,9 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const alt = k % 2 === 0 ? sgn : -sgn;
         const last = k === starts.length - 1;
         out.poses.push({
-          t0: s0 - POSTURE.lead,
+          t0: s0 - (cutIn && k === 0 ? CUT_IN.lead : POSTURE.lead),
           end: l.t1,
-          lean: pb.lean * (k === 0 ? 1 : 0.7 + 0.3 * hk),
+          lean: pb.lean * (k === 0 ? 1 : 0.7 + 0.3 * hk) + (cutIn ? CUT_IN.lean : 0),
           pitch: pb.pitch * (k === 0 ? 1 : 0.6) + (hk - 0.5) * 2 * POSTURE.pitch - (cut && last && k > 0 ? POSTURE.cutUp : 0),
           roll: alt * POSTURE.roll * (0.6 + 0.4 * hk),
           yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + s0 * 2.9)),
@@ -621,12 +641,28 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     const amp = AMP[mood] * style.amp * (anger >= ANGER_INTENSE && hushed ? ANGER_HUSHED_AMP : 1);
     // angry: a standalone "Don't." is a hit, and what a "don't" forbids gets a stop (a flat palm toward the other)
     const forced = new Map<number, GestureKind>();
+    const bigAt = new Set<number>();
+    const bigLine = BIG_BEAT.re.test(l.tags.join(' '));
     if (anger >= ANGER_INTENSE)
       ws.forEach((w, i) => {
         const prevEnds = i === 0 || /[.!?]/.test(ws[i - 1].punct);
-        if (HIT_WORDS.has(w.bare) && prevEnds && /[.!?]/.test(w.punct)) forced.set(i, 'hit');
-        else if (i > 0 && ws[i - 1].cls === 'neg' && !/[.!?,]/.test(ws[i - 1].punct) && !FUNC.has(w.bare)) forced.set(i, 'stop');
+        if (HIT_WORDS.has(w.bare) && prevEnds && /[.!?]/.test(w.punct)) {
+          forced.set(i, bigLine ? 'point' : 'hit');
+          if (bigLine) bigAt.add(i);
+        } else if (i > 0 && ws[i - 1].cls === 'neg' && !/[.!?,]/.test(ws[i - 1].punct) && !FUNC.has(w.bare)) {
+          // (BIG_BEAT: the palm on the sentence's last content word, what's forbidden: "Don't use Ada." pushes on "Ada.")
+          let j = i;
+          while (j + 1 < ws.length && !/[.!?]/.test(ws[j].punct)) j++;
+          while (j > i && FUNC.has(ws[j].bare)) j--;
+          forced.set(bigLine ? j : i, 'stop');
+          if (bigLine) bigAt.add(j);
+        }
       });
+    // (CUT_IN: a palm rises toward the other on a cutting-in line's first content word)
+    if (CUT_IN.re.test(l.tags.join(' '))) {
+      const j = ws.findIndex((w) => !FUNC.has(w.bare));
+      if (j >= 0 && !forced.has(j)) forced.set(j, 'stop');
+    }
     // the eyes drop with a blink at a hurt or angry line's last word (Felix's "...Ada.")
     {
       const last = spans[spans.length - 1].a;
@@ -649,7 +685,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     const question = /\?\s*["”]?\s*$/.test(l.text);
     const cands = ws
-      .map((w, i) => ({ w, i, score: CLASS_PRIORITY[w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) + (forced.has(i) ? ANGRY_PICK[forced.get(i) as 'hit' | 'stop'] : 0) }))
+      .map((w, i) => ({ w, i, score: CLASS_PRIORITY[w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) + (forced.has(i) ? ANGRY_PICK[forced.get(i) as 'hit' | 'stop' | 'point'] ?? 2 : 0) }))
       .filter((c) => forced.has(c.i) || (c.w.cls !== 'plain' && c.w.cls !== 'deic' ? c.w.stress > 0.2 || c.w.cls === 'num' || c.w.cls === 'big' : c.w.stress >= BEAT_STRESS || (c.w.cls === 'deic' && c.w.stress > 1.1)))
       .sort((a, b) => b.score - a.score);
     const picked: { w: Word; i: number }[] = [];
@@ -671,7 +707,12 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (held through its word, longer on a question's last word: the offer waits for the answer)
       const hold = question && p.i >= ws.length - 2 ? HOLD_MAX : HOLD;
       const tH = Math.min(tS + HOLD_MAX, Math.max(tS + 0.2, p.w.t1 + hold));
-      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h });
+      const big = bigAt.has(p.i);
+      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h, big });
+      if (big) {
+        out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp });
+        if (kind === 'stop') out.shakes.push({ t: p.w.t0 - 0.06, dur: SHAKE.dur, amp: SHAKE.amp * amp * BIG_BEAT.shake });
+      }
       // head accents and brows go with the stroke
       out.dips.push({ t: tS, dur: 0.35, amp: amp * (kind === 'self' ? 0.6 : 1) });
       if (kind === 'you' || kind === 'big' || kind === 'shrug' || kind === 'offer' || kind === 'count') out.browPulses.push({ t: tS, dur: 0.55, amp: 0.25 * amp });
@@ -689,7 +730,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (!taken.some((x) => Math.abs(x.t0 - w.t0) < UPPER.flashGap)) taken.push(w);
       for (const w of taken.sort((a, b) => a.t0 - b.t0)) {
         const k = Math.min(1.4, 0.6 + 0.3 * w.stress);
-        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: UPPER.flash * k * accAmp });
+        // (BIG_BEAT.slam: an angry line's accent knits the brows down, negative amp)
+        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
         if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) out.upNods.push({ t: w.t0 - 0.04, dur: 0.36, amp: UPPER.nod * k * accAmp });
       }
       if (len >= UPPER.cut.minLine) {
@@ -1104,18 +1146,30 @@ export class Acting {
     const o = { lean: 0, pitch: 0, roll: 0, yaw: 0, shrug: 0 };
     let i = -1;
     for (let k = 0; k < ps.length && ps[k].t0 <= t; k++) i = k;
-    if (i < 0) return this.laughPosture(id, t, o);
+    if (i < 0) return this.bigPosture(id, t, this.laughPosture(id, t, o));
     const cur = ps[i];
     // (back to rest after its line)
     const outK = 1 - ss(cur.end, cur.end + POSTURE.out, t);
-    if (outK <= 0) return this.laughPosture(id, t, o);
+    if (outK <= 0) return this.bigPosture(id, t, this.laughPosture(id, t, o));
     // (the key before, as far as it had faded out by this one's start: a line starting while the last one's posture was
     // still fading out jumped from it to rest, 1.6 cm at the face, 14's June at 14.83)
     const prev = i > 0 ? ps[i - 1] : null;
     const prevK = prev ? 1 - ss(prev.end, prev.end + POSTURE.out, cur.t0) : 0;
     const u = ss(cur.t0, cur.t0 + POSTURE.ease, t);
     for (const k of ['lean', 'pitch', 'roll', 'yaw', 'shrug'] as const) o[k] = ((prev ? prev[k] * prevK : 0) * (1 - u) + cur[k] * u) * outK;
-    return this.laughPosture(id, t, o);
+    return this.bigPosture(id, t, this.laughPosture(id, t, o));
+  }
+
+  /** BIG_BEAT: in off the chair back behind a big beat, the shoulders forward */
+  private bigPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
+    for (const b of actorOf(this.scene, id).bigs) {
+      const x = t - b.t;
+      if (x < 0 || x > b.dur) continue;
+      const k = ss(0, BIG_BEAT.on + 0.12, x) * (1 - ss(b.dur - BIG_BEAT.off, b.dur, x));
+      o.lean += BIG_BEAT.lean * k * b.amp;
+      o.shrug += BIG_BEAT.shrug * k * b.amp;
+    }
+    return o;
   }
 
   /** LAUGH's share of the posture: the shoulders up, the spine forward between the "ha"s and back on each; and a LISTEN sag's
@@ -1240,9 +1294,14 @@ export class Acting {
       const x = t - f.t;
       if (x < 0 || x > f.dur) continue;
       const b = bump(x, f.dur), A = Math.abs(f.amp);
-      // (the accent's size; its sides are placed by perform.ts, the far one from the lens higher)
-      o.acc = Math.max(o.acc, A * b);
-      o.lids -= 0.06 * A * b;
+      // (the accent's size; its sides are placed by perform.ts, the far one from the lens higher; an angry one knits down)
+      if (f.amp < 0) {
+        o.L.angry += A * b;
+        o.R.angry += A * b * 0.85;
+      } else {
+        o.acc = Math.max(o.acc, A * b);
+        o.lids -= 0.06 * A * b;
+      }
     }
     for (const n of a.upNods) {
       const x = t - n.t;

@@ -1122,6 +1122,12 @@ const HELD_CUP_CLEAR = 0.035;
 const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', 'spread', 'rub-eyes', 'facepalm', 'wave', 'count']);
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
+/**
+ * a scripted point at someone more than `across` rad past POINT_ACROSS is a warning finger: the wrist `out` to the hand's own
+ * side, `fwd` ahead and `up` from the shoulder (m at S 1.45), the index up and the palm to them; seated, any scripted point
+ * leans the body in `lean` rad off the chair back
+ */
+const POINT_WARN = { across: 0.05, out: 0.14, fwd: 0.12, up: 0.1, lean: 0.12 };
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 } };
 
@@ -3255,17 +3261,27 @@ export class Performer {
         const dir = tp ? tp.clone().sub(shP).normalize() : fw.clone();
         // (no further across the body than POINT_ACROSS: the free hand on the far side, its target's hand holding a mug,
         // pointed right across the chest, 16's Felix at 30.1 s)
-        {
-          const out = lft.clone().multiplyScalar(ps === 'L' ? 1 : -1);
-          const h = Math.hypot(dir.x, dir.z);
-          const ang = Math.atan2(dir.dot(out), dir.dot(fw));
+        const out = lft.clone().multiplyScalar(ps === 'L' ? 1 : -1);
+        const h = Math.hypot(dir.x, dir.z);
+        const ang = Math.atan2(dir.dot(out), dir.dot(fw));
+        // (POINT_WARN: at someone well across the body, a raised index out to the hand's own side at the head's height, the
+        // palm to them, the body in off the chair back: held to POINT_ACROSS, the point was a forearm laid over his chest,
+        // the hand inside his outline, critic r10's gap 1, 16's Felix at 30.17-30.92)
+        if (h > 1e-6 && ang < -POINT_ACROSS - POINT_WARN.across) {
+          const S1 = c.S / 1.45;
+          const toTn = toT.clone().normalize();
+          const wrist = shP.clone().addScaledVector(out, POINT_WARN.out * S1).addScaledVector(fw, POINT_WARN.fwd * S1).addScaledVector(UP, POINT_WARN.up * S1);
+          set(ps, wrist, frameZY(UP.clone().addScaledVector(toTn, 0.25).addScaledVector(out, 0.1), toTn.clone().multiplyScalar(-1).addScaledVector(out, 0.3)), HANDS.point);
+          body.arms[ps].pole = (body.arms[ps].pole ?? V(0, -1, 0)).clone().lerp(out.clone().add(V(0, -1, 0)).addScaledVector(fw, -0.2), env);
+        } else {
           if (h > 1e-6 && ang < -POINT_ACROSS) {
             const a2 = -POINT_ACROSS;
             const hd = fw.clone().multiplyScalar(Math.cos(a2)).addScaledVector(out, Math.sin(a2)).multiplyScalar(h);
             dir.set(hd.x, dir.y, hd.z).normalize();
           }
+          set(ps, shP.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
         }
-        set(ps, shP.clone().addScaledVector(dir, (D.upper + D.fore) * 0.88), frameZY(dir, UP), HANDS.point);
+        if (seated) body.spine = { ...body.spine, lean: (body.spine?.lean ?? 0) + POINT_WARN.lean * env };
         break;
       }
       case 'raise': {
