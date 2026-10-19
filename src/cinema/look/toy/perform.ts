@@ -1283,8 +1283,9 @@ const CUES: { re: RegExp; name: string; lead: number; dur: number }[] = [
 ];
 /** standing still after a walk, the weight settles onto one leg: the hips out over it (m at S 1.45), `delay` s after the walk
  *  ends, over `dur` s, let go of `out` s before the next walk (Ada stood square in the doorway, 19 at 60.56, critic r8); one
- *  standing from the scene's start settles `start` of it from the first frame */
-const ARRIVE_SHIFT = { hip: 0.022, delay: 0.1, dur: 0.55, out: 0.3, start: 1.0 };
+ *  standing from the scene's first frame settles `start` of it from then, toward the room's middle by how far the middle is to
+ *  the side (all of it from `side` of the way round) */
+const ARRIVE_SHIFT = { hip: 0.022, delay: 0.1, dur: 0.55, out: 0.3, start: 1.0, side: 0.35 };
 const LOOK_FROM = { re: /from one (of them )?to the other|looks? (round|around) at (them|everyone)/, hold: 0.6, lead: 0.3 };
 
 /** each character's resting disposition */
@@ -3183,9 +3184,13 @@ export class Performer {
         const st = this.scene.blocking.at(t).actors[plan.id];
         // (not Okafor, whose hanging forearms the robe's hips swing into; toward the room's middle, away from a wall at the side:
         // Felix's hand went further into the wall, 10 at 11.7)
-        if (plan.id !== 'OKAFOR' && st && st.posture === 'stand' && st.postureU >= 1 && !(st.hold.L && st.hold.R) && !plan.hands.some((h) => h.hand === 'B' && h.t < (nx ? nx.t0 : Infinity))) {
-          const toMid = V((ROOM.left + ROOM.right) / 2 - body.pelvis.x, 0, (ROOM.back + ROOM.front) / 2 - body.pelvis.z);
-          const sg = toMid.dot(leftOf(body.yaw)) >= 0 ? 1 : -1;
+        // (standing from the scene's first frame only, not stood up since or walked: and toward the middle by how far it's to the
+        // side, never switched across: switched by the body's facing as it turned, June's head whipped at 3,600 rad/s on her
+        // walk to the switch and Felix's at 60 after his stand, 13 at 1.9-4.7, keeper)
+        const st0 = this.scene.blocking.at(0).actors[plan.id];
+        if (plan.id !== 'OKAFOR' && st && st0 && st0.present && st0.posture === 'stand' && st.posture === 'stand' && st.postureU >= 1 && !(st.hold.L && st.hold.R) && !plan.hands.some((h) => h.hand === 'B' && h.t < (nx ? nx.t0 : Infinity))) {
+          const toMid = V((ROOM.left + ROOM.right) / 2 - body.pelvis.x, 0, (ROOM.back + ROOM.front) / 2 - body.pelvis.z).normalize();
+          const sg = clamp(toMid.dot(leftOf(body.yaw)) / ARRIVE_SHIFT.side, -1, 1);
           settle = sg * ARRIVE_SHIFT.start * (nx ? 1 - ss(nx.t0 - ARRIVE_SHIFT.out, nx.t0, t) : 1);
         }
       }
