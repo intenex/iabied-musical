@@ -464,6 +464,12 @@ function wordsOf(l: TimedDialogue): Word[] {
   });
 }
 
+/** each word's stress score (one per l.words entry, wordsOf's formula: ~0 a function word, 1 a plain content word, more for
+ *  a long, emphasised, exclaimed or pause-followed one): lipsync.ts sizes the jaw on the same words UPPER accents */
+export function wordStress(l: TimedDialogue): number[] {
+  return wordsOf(l).map((w) => w.stress);
+}
+
 /** the stroke kind a word's class asks for, by the line's mood and the speaker */
 function kindFor(w: Word, mood: string, speaker: string, h: number, question: boolean): GestureKind {
   switch (w.cls) {
