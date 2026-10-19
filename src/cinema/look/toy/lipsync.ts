@@ -106,7 +106,49 @@ interface Track {
   lips: LipKey[];
   /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
   words: { t0: number; t1: number; g: number }[];
+  /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left) */
+  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number] }[];
 }
+
+/**
+ * THE CORNERS' ATTITUDE in speech (critic r14: "mouth corners rarely pull; talking faces stay mild"): each phrase holds one
+ * corner leading (the side alternating phrase by phrase), its shape by the mood of the tag in force (MOODS: wry, warm, hurt,
+ * angry, else neutral), eased in `ease`[0] s ahead of the phrase and out over `ease`[1] after it, so the mouth rests lopsided
+ * between its words; a stressed word (wordStress ≥ `stress`) adds an accent on the leading side (up `acc`[0] s, held to the
+ * word's end, down `acc`[1]). Values (channel weights) are what reads in a 480 px close: a corner pull of 0.4+, a side
+ * difference of 0.3+ (pixar-face's note to pixar-acting). A phrase breaks at punctuation, a gap of `gap` s, or past `maxLen` s
+ */
+const CORNERS = {
+  gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
+  phrase: {
+    wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
+    warm: { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
+    hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
+    angry: { lead: { lipCornerDepress: 0.35, lipStretch: 0.22 }, other: { lipStretch: 0.1 }, mouthSide: 0 },
+    neutral: { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
+  } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
+  accent: {
+    wry: { lipCornerPull: 0.35 },
+    warm: { lipCornerPull: 0.3 },
+    hurt: { lipCornerDepress: 0.35 },
+    angry: { lipCornerDepress: 0.2, lipStretch: 0.25 },
+    neutral: { lipCornerPull: 0.28 },
+  } as Record<string, Record<string, number>>,
+};
+/** a tag's mood for the corners (the first match) */
+const MOODS: [string, RegExp][] = [
+  ['angry', /angry|sharp|furious|snap|hiss|frustrat|exasperat|bitter|cold|hard|firm/],
+  ['hurt', /hurt|sad|tear|defeat|resign|haunt|exhaust|tired|weary|crack|shak|broken|frighten|afraid|scared|anxious|worr|quiet|hush/],
+  ['wry', /wry|teas|playful|smug|amused|dry|sarcas|humou?r|mock|cheek|sly|knowing|challeng|grin/],
+  ['warm', /warm|gentle|tender|fond|kind|reassur|smil|happy|delight|bright|excit|laugh/],
+];
+const moodOf = (tag: string) => (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
+/** a side's channel names: +1 the character's left */
+const sided = (pose: Record<string, number>, side: number, w = 1): ChannelPose => {
+  const o: ChannelPose = {};
+  for (const k in pose) o[`${k}${side > 0 ? 'L' : 'R'}` as Channel] = pose[k] * w;
+  return o;
+};
 
 const VOWELS = 'aeiouy';
 const isL = (c: string) => /[a-z']/.test(c);
@@ -202,9 +244,38 @@ function gainAt(l: TimedDialogue, at: number) {
 }
 
 function buildTrack(scene: SceneInfo, id: string): Track {
-  const tr: Track = { jaw: [], lips: [], words: [] };
+  const tr: Track = { jaw: [], lips: [], words: [], corners: [] };
+  let lineNo = 0;
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
+    // (CORNERS: the phrases, each a leading side and a mood, and an accent on each stressed word)
+    {
+      const ws = l.words;
+      const st = wordStress(l);
+      const tagT = (t: number) => {
+        const tt = l.tagTimes;
+        if (!tt || !tt.length) return l.tags.join(' ');
+        let tag = tt[0].tag;
+        for (const x of tt) if (x.t0 <= t) tag = x.tag;
+        return tag;
+      };
+      let side = lineNo++ % 2 ? 1 : -1;
+      let i = 0;
+      while (i < ws.length) {
+        let j = i;
+        while (j + 1 < ws.length && !/[,.;:!?—…]/.test(ws[j].text) && ws[j + 1].t0 - ws[j].t1 < CORNERS.gap && ws[j + 1].t1 - ws[i].t0 < CORNERS.maxLen) j++;
+        const mood = moodOf(tagT(ws[i].t0));
+        const P = CORNERS.phrase[mood];
+        const ch: ChannelPose = { ...sided(P.lead, side), ...sided(P.other, -side) };
+        if (P.mouthSide) ch.mouthSide = P.mouthSide * side;
+        if (P.chinRaise) ch.chinRaise = P.chinRaise;
+        tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease });
+        for (let k = i; k <= j; k++)
+          if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side), ease: CORNERS.acc });
+        side = -side;
+        i = j + 1;
+      }
+    }
     const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
     // (pixar-acting's stress, so the jaw's accent lands on the words the brows and the head accent)
     const stress = wordStress(l);
@@ -306,6 +377,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
   });
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
+  tr.corners.sort((a, b) => a.t0 - b.t0);
   return tr;
 }
 
@@ -415,6 +487,21 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const j = ch.jawOpen ?? jaw;
     ch.jawOpen = j + (Math.min(j, CLOSE.jaw) - j) * cl;
     for (const c of CLOSE_PARTS) if (ch[c]) ch[c] = ch[c]! * (1 - CLOSE.part * cl);
+  }
+  // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
+  {
+    const add: ChannelPose = {};
+    for (let i = firstFrom(tr.corners, t, 15); i < tr.corners.length && tr.corners[i].t0 - tr.corners[i].ease[0] < t; i++) {
+      const k = tr.corners[i];
+      if (t >= k.t1 + k.ease[1]) continue;
+      const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t));
+      for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+    }
+    for (const c in add) {
+      const v = add[c as Channel]!;
+      if (c === 'mouthSide') ch.mouthSide = (ch.mouthSide ?? 0) + v;
+      else if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
+    }
   }
   return { ch, jaw, on };
 }
