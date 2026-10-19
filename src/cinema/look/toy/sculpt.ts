@@ -815,6 +815,15 @@ const ROLL_AO = { lift: 0.012 };
  */
 const ROLL_NECK = { side: 0.004, back: 0.004 };
 /**
+ * NECK_HOLE: June's cardigan opened round her neck: what of its grown torso lies within `gap` of the neck (a column round the
+ * neck's axis, from `down` below the neck's joint up) is carved away, softly (k). The torso's shoulder bar (addTorso) runs
+ * through the neck's base and, grown 1.7 cm, wrapped the bottom 3 cm of the neck's sides and back in a sheath; the front's
+ * opening cut only its front, so from in front its edges crossed the neck's sides: "the neck steps inward with a hard ledge on
+ * both sides at the cardigan collar, like two cylinders" (critic r12, 01-june-my-job and 16-june-counting-her in 9:16). The
+ * roll (the collar) lies outside it, as before
+ */
+const NECK_HOLE = { gap: 0.006, down: -0.03, k: 0.006 };
+/**
  * DRAPE: June's cardigan hangs from the widest point of her seat instead of hugging under it. Below `top` (m above the hip
  * joint) its back is her section at that height carried down, `k` of the way (1 a straight curtain), over the back from z
  * `back[0]` (none) to `back[1]` (all; figure m, the body's middle at 0: from 2 cm in front of it, the hip stood out into her
@@ -1045,6 +1054,7 @@ function outerPiece(id: CharId): Skinned {
     const bodyF = (x: number, y: number, z: number, lift: number) => {
       let r = torsoF(x, y, z);
       r = smax(r, -opening(x, y, z), 0.006);
+      r = smax(r, -Math.max(Math.hypot(x, z + 0.018) - (d.neckR + NECK_HOLE.gap), hy + d.neck + NECK_HOLE.down - y), NECK_HOLE.k);
       // (blended in more softly behind the neck, where the roll lies on the back: a sharp join shaded as a black groove)
       // (and softer still there: at 0.022 a crack under it at the nape opened onto the neck from a high camera behind)
       const kb = 0.008 + 0.026 * Math.max(0, Math.min(1, (-0.03 - z) / 0.04));
