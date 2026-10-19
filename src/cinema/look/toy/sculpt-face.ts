@@ -601,7 +601,9 @@ export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
  * the region: from the lid's top (`lidTop` × the eye's radius over its centre) to `under` below the brow, up to
  * `over` above it, `mid` across the middle, `past` beyond the outer end; between the brows it starts `bridge` lower
  */
-export const BROW = { innerUp: 0.0085, outerUp: 0.007, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
+// (innerUp 0.0136, outerUp 0.0112: at 0.0085 and 0.007 a raise of 1 was a sixth of the brow-to-lid gap, 2-3 px in a 480 px
+// close tile, and a line's brows read as one held pose, critic r10; 1 is now a quarter of the gap, CH_MAX a third)
+export const BROW = { innerUp: 0.0136, outerUp: 0.0112, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
 /** cheekRaise (× k): the cheek's apple up and forward, and the skin under the eye up */
 export const CHEEK = { up: 0.0068, fwd: 0.0022, lid: 0.003 };
 /** chinRaise (× k): the chin pad (centre `y` under the line, radius r) up and forward, the lower lip up (its edge held) and out */
@@ -614,7 +616,9 @@ export const CHIN_RAISE = { y: 0.022, r: 0.022, up: 0.003, fwd: 0.0016, lipUp: 0
  */
 export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0024, lift: 0.0012, out: 0.0006, dip: 0.0003, width: 0.006, reach: 0.02 };
 export const CORNER = {
-  mod: { x: 1.22, y: -0.0008, z: -0.0056, r: [0.007, 0.008, 0.0055] as V3, k: 0.006 },
+  // (z -0.0072, k 0.007: at -0.0056 and 0.006 the flesh stood proud of the cheek where the face curves back, a round lump
+  // beside the near corner in three-quarter, critic r10 at 01 41.05 "a swelling, not a cheek")
+  mod: { x: 1.22, y: -0.0008, z: -0.0072, r: [0.007, 0.008, 0.0055] as V3, k: 0.007 },
   pit: { x: 1.0, z: 0.0008, r: [0.0022, 0.0026, 0.0032] as V3, k: 0.0022 },
 };
 /**
@@ -626,6 +630,12 @@ export const CORNER = {
 export const LIP_SEAL = [0.0004, 0.004] as const;
 // (ell 0.38: at 0.55 the opening's corners were blade-sharp, the critic r3)
 export const JAW = { up: 0.012, back: 0.11, open: 0.24, ell: 0.38, full: 0.02 };
+/**
+ * the cheeks thin as the jaw drops (critic r10: "the rounded o opens ... with the cheeks thinning"): the cheek beside the
+ * mouth comes in `in` and down `down` at jawOpen 1 (head units × k), peaking at `x` × the half-width out and `y` off the
+ * lip line, over radii `r` (× k)
+ */
+export const JAW_THIN = { in: 0.0032, down: 0.0015, x: 2.0, y: 0.002, r: [0.024, 0.022] as [number, number] };
 /** the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness */
 export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
@@ -780,6 +790,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     const share = lip ? m * l : m * (1 - l);
     const r = rotX(x, y, z, JAW.open * w);
     const out: V3 = [r[0] * share, r[1] * share, r[2] * share];
+    if (!lip) {
+      // (JAW_THIN: the cheeks beside the mouth come in as the jaw drops)
+      const th = bump(Math.hypot((Math.abs(x) - JAW_THIN.x * hw) / (JAW_THIN.r[0] * k), (y - M.line(x) - JAW_THIN.y * k) / (JAW_THIN.r[1] * k)), 1) * front(z, mZ - 0.05 * k, 0.03);
+      out[0] -= Math.sign(x) * JAW_THIN.in * k * w * th;
+      out[1] -= JAW_THIN.down * k * w * th;
+    }
     if (lip) {
       // the edges curl in and the top lip lifts a little off the teeth as the lips part
       const e = edge(x, y, z) * w;
@@ -865,6 +881,20 @@ export function faceFields(id: CharId): Record<Morph, Field> {
   const browV = (x: number, y: number) => ss(eyeTop - bridgeLow(x), by - BROW.under * k, y) * (1 - ss(by + BROW.over[0] * k, by + BROW.over[1] * k, y));
   const browSide = (x: number) => ss(-BROW.mid * k, BROW.mid * k, x) * (1 - ss(xin + bl + BROW.past[0] * k, xin + bl + BROW.past[1] * k, x));
   const browM = (x: number, y: number, z: number) => browV(x, y) * browSide(x) * front(z, eyeZ - 0.01, 0.02);
+  /**
+   * "up" along the forehead at a point (unit, head space): straight up less its part along the cranium's normal there, so a
+   * raise slides the skin up the brow's curve instead of lifting it off it (straight up, the upper forehead stood out of the
+   * skull by about half the lift, into the fringe)
+   */
+  const Cr = F.cranium;
+  const upAlong = (x: number, y: number, z: number): V3 => {
+    const nx = (x - Cr.c[0]) / Cr.r[0] ** 2, ny = (y - Cr.c[1]) / Cr.r[1] ** 2, nz = (z - Cr.c[2]) / Cr.r[2] ** 2;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    const d = ny / nl;
+    const tx = -d * nx / nl, ty = 1 - d * ny / nl, tz = -d * nz / nl;
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    return [tx / tl, ty / tl, tz / tl];
+  };
   const L: Partial<Record<Morph, Field>> = {
     jawA: fitA(false),
     jawB: fitB(false),
@@ -974,12 +1004,14 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       // (the inner end lifts, the outer end drops a little: the grief brow's bend)
       const u = ub(x), m = browM(x, y, z);
       const w = 1 - ss(0, BROW.innerReach, u) - BROW.sadDrop * ss(0.55, 1, u);
-      return [-0.0008 * k * w * m, BROW.innerUp * k * w * m, 0.0012 * k * Math.max(0, w) * m];
+      const a = upAlong(x, y, z), h = BROW.innerUp * k * w * m;
+      return [-0.0008 * k * w * m + a[0] * h, a[1] * h, 0.0012 * k * Math.max(0, w) * m + a[2] * h];
     },
     browOuterUpL: (x, y, z, s) => {
       const u = ub(x), m = browM(x, y, z);
       const w = ss(0.15, 1, u);
-      return [0.0004 * k * w * m, BROW.outerUp * k * w * m, 0];
+      const a = upAlong(x, y, z), h = BROW.outerUp * k * w * m;
+      return [0.0004 * k * w * m + a[0] * h, a[1] * h, a[2] * h];
     },
     browDownL: (x, y, z, s) => {
       // (down and in, the inner end most; the skin between the brows bunches forward)

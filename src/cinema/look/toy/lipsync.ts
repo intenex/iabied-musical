@@ -20,16 +20,19 @@ import { VISEME_CH, type Channel, type ChannelPose, type VisemeCh } from './face
 
 // ------------------------------------------------------------------ tunables
 /** shapes lead their sound by this (s): the jaw, the lips, a closure */
-const LEAD = { jaw: 0.04, lips: 0.05, close: 0.06 };
+// (close 0.045, its rise LIPS.closeRise: at 0.06 and 0.045 the B of "job" shut the lips 0.1 s before the sound, the open
+// vowel showed for one frame and "job" read as a slit, critic r10 at 01 40.13-40.30)
+const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045 };
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
-const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, e: 0.66, i: 0.5, u: 0.45, y: 0.5 };
+// (aw: the short o of "job", AW)
+const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, aw: 0.75, e: 0.66, i: 0.5, u: 0.45, y: 0.5 };
 /** the jaw: never under `floor` inside a word, at most `max`; it rises over at least `rise` s and falls over at least
  *  `fall` s; at a phrase's end (a pause past `pause` s) it settles over `settle` s */
 const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
 // (closeMin 0.085, two frames at 24 fps: at 0.07 a closure under a jaw still open read as an open mouth, critic r9)
-const LIPS = { rise: 0.045, fall: 0.06, closeMin: 0.085, fvMin: 0.1, settle: 0.16 };
+const LIPS = { rise: 0.045, closeRise: 0.035, fall: 0.06, closeMin: 0.085, fvMin: 0.1, settle: 0.16 };
 /**
  * M/B/P's closure (CLOSE): while the lips are shut the jaw comes up to at most `jaw` (jawOpen; as F/V's), and the shapes
  * that part the lips (the funnel, the lips raised and lowered off the teeth, the tongue) give way by `part` of the
@@ -48,13 +51,18 @@ const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR',
 const FV_JAW = 0.1;
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /**
- * a word's weight: stressed (in the line's *emph*, or long for its letters) and function words; the mood of the tag in
- * force at the word (a line's tags change as it goes: tagTimes)
+ * a word's weight (critic r10: "stressed words aren't bigger"; "job" and "was" were the same 2-3 px slit): a function word
+ * `func`, its vowel reduced (a schwa: its jaw at most REDUCED); a content word `content`, more by `stressK` per unit of its
+ * stress past 1 (stressOf: pixar-acting's measure, so the jaw's accent lands with the brows' and the head's) up to `stressMax`
+ * of it; in the line's *emph*, or an acronym, `emph`. Times the mood of the tag in force at the word (a line's tags change as
+ * it goes: tagTimes); at most `max`
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
-const GAIN = { emph: 1.4, long: 1.15, func: 0.8, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.45 };
-/** words that are never stressed */
-const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'it', "it's", 'for', 'with', 'as', 'by', 'so', 'do', 'if', 'that', 'this', 'we', 'he', 'she', 'they', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'will', 'would']);
+const GAIN = { emph: 1.45, content: 1.1, stressK: 0.22, stressMax: 1.2, func: 0.85, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+/** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
+const REDUCED = 0.55;
+/** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
+const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
 const LETTER_NAMES: Record<string, string> = { a: 'ey', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aych', i: 'ahi', j: 'jay', k: 'kay', l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'kyoo', r: 'ar', s: 'es', t: 'tee', u: 'yoo', v: 'vee', w: 'dubyoo', x: 'ex', y: 'wai', z: 'zee' };
 
@@ -122,6 +130,8 @@ function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: nu
   if (/^(ou|ow)/.test(g)) return { a: 'O', b: 'U', jaw: 0.74 };
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
+  // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not before l+d/t, "told")
+  if (g === 'o' && /^[^aeiouywr](?:[^aeiouy]|$)/.test(after) && !/^l[dt]/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
   if (/^(ee|ea|ie)/.test(g)) return { a: 'I', jaw: 0.38 };
   const c = g[0];
   if (c === 'a') return { a: 'A', jaw: j('a') };
@@ -165,11 +175,51 @@ function gainAt(l: TimedDialogue, at: number) {
   return tagGain(tag ?? tt[0].tag);
 }
 
+/**
+ * each of the line's words' stress (one per l.words entry), as pixar-acting measures it (acting.ts wordsOf): 1 for a content
+ * word (0 a function word), more the longer it's held for its letters against the line's median, its *emph*, a "!", a pause
+ * after it, a long word
+ */
+function stressOf(l: TimedDialogue): number[] {
+  const ws = l.words;
+  const per: number[] = [];
+  for (const w of ws) {
+    const n = w.text.replace(/[^a-z']/gi, '').length;
+    if (n > 0) per.push((w.t1 - w.t0) / n);
+  }
+  per.sort((a, b) => a - b);
+  const med = per.length ? per[Math.floor(per.length / 2)] : 0.07;
+  const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
+  return ws.map((w, i) => {
+    const bare = w.text.toLowerCase().replace(/[^a-z0-9']/g, '');
+    const punct = (w.text.match(/[.,!?;:—…-]+["”']?$/) ?? [''])[0];
+    const gap = i + 1 < ws.length ? ws[i + 1].t0 - w.t1 : 1;
+    const durK = Math.max(0.6, Math.min(2.2, (w.t1 - w.t0) / Math.max(1, bare.length) / Math.max(0.03, med)));
+    let st = FUNC.has(bare) ? 0 : 1;
+    st += 0.9 * (durK - 1);
+    if (emph.has(bare)) st += 1.5;
+    if (/[!]/.test(punct)) st += 0.4;
+    if (gap > 0.2) st += 0.25;
+    if (bare.length >= 7) st += 0.2;
+    return st;
+  });
+}
+
 function buildTrack(scene: SceneInfo, id: string): Track {
   const tr: Track = { jaw: [], lips: [], words: [] };
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
     const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
+    const stress = stressOf(l);
+    /** the stress of the line's word spoken at time x (the one whose span holds it) */
+    const stressAt = (x: number) => {
+      let best = 0, d = Infinity;
+      l.words.forEach((lw, j) => {
+        const dd = x < lw.t0 ? lw.t0 - x : x > lw.t1 ? x - lw.t1 : 0;
+        if (dd < d) (d = dd), (best = stress[j]);
+      });
+      return best;
+    };
     // the words' own spans in the character timing (or spread over the words when there are none)
     const words: { text: string; t0: number[]; t1: number[]; at: number }[] = [];
     if (l.chars && l.chars.text.length) {
@@ -187,15 +237,14 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const n = Math.max(1, s.length);
         words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n), at: Infinity });
       }
-    // the median time per letter, for "long for its letters"
-    const per = words.map((w) => (w.t1[w.t1.length - 1] - w.t0[0]) / Math.max(1, w.text.length)).sort((a, b) => a - b);
-    const med = per.length ? per[Math.floor(per.length / 2)] : 0.07;
     for (const w of words) {
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
-      const dur = w.t1[w.t1.length - 1] - w.t0[0];
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
       const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
-      let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : FUNC.has(bare) ? GAIN.func : dur / Math.max(1, bare.length) > med * 1.35 ? GAIN.long : 1);
+      const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
+      // (a function word held long, a drawn-out "you", is said full)
+      const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < 0.6;
+      let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : reduced ? GAIN.func : GAIN.content * (1 + GAIN.stressK * Math.min(GAIN.stressMax, Math.max(0, st - 1))));
       g = Math.min(GAIN.max, g);
       const ls = spoken(w.text, w.t0, w.t1);
       if (!ls.length) continue;
@@ -232,7 +281,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3));
         const tn = ls[i].t0, te = ls[j - 1].t1;
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
-        tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, vs.jaw * g) });
+        tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: vs.a, w: Math.min(1.15, g), vowel: true });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true });
@@ -241,11 +290,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       }
     }
   }
-  for (const k of tr.lips)
-    if (ROUND.shapes.has(k.shape)) {
-      k.t0 -= ROUND.lead;
-      k.t1 = Math.max(k.t1 + ROUND.lag, k.t0 + ROUND.min);
-    }
+  tr.lips.sort((a, b) => a.t0 - b.t0);
+  tr.lips.forEach((k, i) => {
+    if (!ROUND.shapes.has(k.shape)) return;
+    // (a rounded consonant before an open vowel doesn't linger into it: the J of "job" kept its funnel through the "ah"
+    // and the open vowel came out a trumpet)
+    const nv = k.vowel ? null : tr.lips.slice(i + 1).find((x) => x.vowel);
+    const lag = nv && nv.t0 < k.t1 + 0.03 && !ROUND.shapes.has(nv.shape) ? 0 : ROUND.lag;
+    k.t0 -= ROUND.lead;
+    k.t1 = Math.max(k.t1 + lag, k.t0 + ROUND.min);
+  });
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
   return tr;
@@ -315,8 +369,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const t1 = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
     const next = tr.lips[i + 1];
     const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
-    if (t <= k.t0 - LIPS.rise || t >= t1 + fall) continue;
-    const e = ss(k.t0 - LIPS.rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
+    const rise = k.close ? LIPS.closeRise : LIPS.rise;
+    if (t <= k.t0 - rise || t >= t1 + fall) continue;
+    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.close) cl = Math.max(cl, e);
     const shape = VISEME_CH[k.shape] as ChannelPose;

@@ -88,6 +88,9 @@ export const VISEME_CH = {
   E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
   I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
   O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.6 },
+  // (AW: the short o of a closed syllable, "job", "not", "wrong": the jaw down, the lips a little rounded, an open oval; as
+  // O, the jaw was cut by the rounding and "job" was a 2-3 px slit, critic r10 at 01 40.13)
+  AW: { jawOpen: 0.75, lipFunnel: 0.45, lipPucker: 0.12, ...both('upperLipRaise', 0.18), ...both('lowerLipDepress', 0.22) },
   // (OO and W part the lips in a small round hole, FUNNEL: closed, a pucker read as a flat slot from the side, critic r8 at
   // 01 40.97 "sure", 41.80 "we're")
   U: { jawOpen: 0.06, lipPucker: 1.05, lipFunnel: 0.6 },
