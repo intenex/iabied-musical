@@ -12,6 +12,13 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 
 ## RESUME HERE (end of run 3, 2026-10-19 ~14:45 UTC; for run 4 after the weekly reset, Friday 2026-10-24 16:00 UTC)
 
+**THE RELEASE IN PROGRESS (2026-10-19, the user's decision: release the current best now).** If a session finds this, finish it:
+- Freeze F = f4759fcb (code as of run 3's end); re-pinned F' = **cf33357e** (all 35 character films' cameras read back at F; finaldiff F vs F': 0 moved, 0 px on 00, 01, 01~why-quit, 02, 03; genapproved --check unchanged). Render from cf33357e.
+- Build: `out/wtshow` and `out/wtshow2` at cf33357e, dist built (bundle main-D3VQxzg1.js). Serve each by ABSOLUTE path with `./node_modules/.bin/vite preview --outDir "$PWD/out/wtshow/dist" --port 5182 --strictPort --host 127.0.0.1` (and wtshow2 on 5183); the preview tool's launch.json served the stale Dropbox copy's old build.
+- Render with `WORKERS=4 bash render/queue-served.sh out/wtshow 5182 <queue A>` and `… out/wtshow2 5183 <queue B>` (it skips packaged films and re-renders stopped ones). Queue A: book-01:r6 book-05:r5 book-15:r3 book-02:r4 book-03:r5 book-12:r4 book-08:r4 book-07:r4 book-17:r3 book-09:r4 book-04~real-case:r5 book-01~why-quit:r3 book-07~a-little-care:r5 book-18~enforce:r3 book-08~air-gap:r3 book-06~learn-values:r3 book-03~look-inside:r3 book-09b:r4. Queue B: book-10:r3 book-13:r3 book-19:r3 book-18:r3 book-16:r3 book-11:r4 book-04:r5 book-00:r5 book-06:r4 book-14:r3 book-16~the-number:r3 book-09~speed-limits:r3 book-15~the-cures:r3 book-17~china:r3 book-13~ai-checks-ai:r3 book-14~warning:r3 book-11~balance:r3 book-05~retrain:r3.
+- Then `bash render/release.sh "the Pixar pass (run 3, freeze cf33357e)" <all 36 id:rev>` (wrangler is signed in as of 2026-10-19), and send the phone cuts (out/scenes/<id>_<rev>_540p.mp4) with SendUserFile.
+- The freeze QA (finalqa5, both aspects) ran on 17 films before a reboot wiped its scratch: nothing new beyond known, accepted classes (06's pre-existing look-behind whips, laptop grazes, Felix's tee slivers, side-probe cloth items; 18 51.8's skin-through item checked at full size: not visible).
+
 **Where it stands:**
 - HEAD (run 3's last code: 77835383 face/acting/body/fixer, then c9310685 face; notes to 4e65cb03 and after) is the best version yet. **Nothing from the Pixar pass is released**; all 36 book films are live at 83b9c6ff.
 - Blind critics this run (score table below): r11 3,3,3,3,3,3,2,3,3,2 → **r14 3,4,4,4,3,3,2,3,4,3**, **r16 3,4,4,4,3,3,3,3,4,3** (overlap 3), **r17 3,4,3,4,3,3,2,3,4,4** (polish 4, no must-fix). Steady at 4: face, eyes, acting. Oscillating 3–4: lips, polish. Stuck at 3: appeal, body, hands, posing. Overlap 2–3.
