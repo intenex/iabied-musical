@@ -5,7 +5,7 @@ import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
 import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
-import { HANDS, PAGE_GRIP, VISEMES, addMouth, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
+import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { BONES, DIMS, type CharId } from './rig.ts';
@@ -509,6 +509,14 @@ const REST_POSE = {
    *  over the edge (lapLerp) instead of being pushed off the top's side, which strobed June's fingers 3.4 px, 01 at 57.03 */
   backEdgeUp: 0.066,
   sideFingers: { curl: [0.55, 0.65, 0.75], tip: 0.8, spread: 0.04, thumb: 0.25, thumbCurl: 0.3 } as FingerPose,
+  /**
+   * the hand that isn't flat turned up (0 on its side, 1 palm up), its fingers `upFingers` curling up open, per character: on
+   * its side beside the flat one, both read as the same downward claw (critic r14: "twinned downward claws", 01 listens, 19
+   * dawn); palm up it's a different hand at a glance. Its wrist sits `upLift` higher (m at S 1.45: the back of the hand under it)
+   */
+  sideUpturn: { felix: 0.85, june: 0.6, okafor: 0, ada: 0 } as Record<string, number>,
+  upLift: -0.03,
+  upFingers: { curl: [0.32, 0.45, 0.6, 0.8], tip: 0.75, spread: 0.1, thumb: -0.1, thumbCurl: 0.2, fan: [0.12, 0.02, -0.08, -0.22] } as FingerPose,
 };
 /**
  * REST_ATT: a seated rest's body attitude, so no two moments sit square and alike (critic r8: Felix's seated pose repeated in
@@ -619,6 +627,17 @@ const PHRASE_ARC = 0.04;
  * hand holds something (critic r14: the seated torso "a rigid vertical block with level shoulders")
  */
 const SEAT_LIFE = { sway: 0.075, lean: 0.05, twist: 0.05, shrug: 0.3, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
+/**
+ * CUP_REST: seated, the hand on the side of one's own cup standing on the table rests round it (`own` per actor), when that
+ * hand's rest is within `near` m of it (eased), away from anyone taking it up or setting it down by `clear` s (eased over
+ * `ease`), `w` of the way, arriving on an arc `arc` high (m at S 1.45), the body leaning in `lean` rad, only within `reach` of
+ * the arm with that lean. (Critics r10-r13: both palms flat on the table, 01 listens, 19 dawn.) A touch, not a hold: the cup
+ * under the fingertips (`touchZ` along the hand, hand space), so the pads and the thumb rest on its near wall. Eased out as the
+ * chair slides out (`chair`, its share). Felix's glass only: from his rest it's in reach where he left it (01 89-92), 9 cm out
+ * of it at its rest spot (01 57.5, 19 59.7); June's standing mug2 put her forearm 1.8-2.6 cm into it (12, 16). Pixar-acting's
+ * first draft, finished by pixar-body (the rests are pixar-body's since critic r14)
+ */
+const CUP_REST = { own: { FELIX: ['glass'] } as Record<string, string[]>, near: [0.3, 0.36] as const, clear: 0.8, ease: 0.5, w: 1, arc: 0.04, reach: 0.97, lean: 0.15, touchZ: 0.1, chair: 0.4 };
 /** standing, a gesturing hand within `edge` m of the counter's front (eased over `ease` m) keeps its wrist `h` above the top (m at S 1.45) */
 const COUNTER_CLEAR_GESTURE = { edge: 0.16, ease: 0.08, h: 0.12, wUp: 0.3 };
 /** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
@@ -2898,11 +2917,16 @@ export class Performer {
         const sgS = sgOf(sideH);
         const dirS = fw.clone().multiplyScalar(Math.cos(P.inSide)).addScaledVector(lft, -Math.sin(P.inSide) * sgS).normalize();
         const curl = actingOf(this.scene).listenCurl(plan.id, t);
+        // (turned palm up, REST_POSE.sideUpturn: the back of the hand toward the table, its side's outer edge first; lowered, the table's clearing sets it on the top)
+        const up = REST_POSE.sideUpturn[c.id] ?? 0;
+        const yOn = lft.clone().multiplyScalar(sgS).addScaledVector(UP, 0.3);
+        const yUp = UP.clone().multiplyScalar(-1).addScaledVector(lft, sgS * 0.35);
+        const fSide = curl > 0 ? mixFingers(REST_POSE.sideFingers, LISTEN_CURL_FINGERS, curl) : REST_POSE.sideFingers;
         arms[sideH] = {
           ...arms[sideH],
-          wrist: aS.wrist.clone().addScaledVector(fw, -(P.backSide + LISTEN_CURL_BACK * curl) * S).addScaledVector(UP, REST_POSE.sideUp * S),
-          hand: frameZY(dirS.clone().setY(-0.08), lft.clone().multiplyScalar(sgS).addScaledVector(UP, 0.3)),
-          fingers: curl > 0 ? mixFingers(REST_POSE.sideFingers, LISTEN_CURL_FINGERS, curl) : REST_POSE.sideFingers,
+          wrist: aS.wrist.clone().addScaledVector(fw, -(P.backSide + LISTEN_CURL_BACK * curl) * S).addScaledVector(UP, (REST_POSE.sideUp + REST_POSE.upLift * up) * S),
+          hand: frameZY(dirS.clone().setY(-0.08), yOn.lerp(yUp, up).normalize()),
+          fingers: up > 0 ? mixFingers(fSide, REST_POSE.upFingers, up) : fSide,
           pole: aS.pole,
         };
         if (R.shrug) for (const sd of ['L', 'R'] as const) arms[sd].shrug = R.shrug;
@@ -2963,6 +2987,7 @@ export class Performer {
 
   /** blend the scheduled rest variants into a settled seated body */
   private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }, out = 0) {
+    for (const k of [...this.cupRestW.keys()]) if (k.startsWith(`${plan.id}|`)) this.cupRestW.delete(k);
     let { cur, prev, u, seg, segPrev } = this.restVariantAt(plan, t);
     // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
     if (this.heldHands(plan, t).size > 0) {
@@ -2989,6 +3014,19 @@ export class Performer {
       return v === 'chin' && talk > 0 ? mixA(x, T0, talk) : x;
     };
     const R = mixA(end(prev, segPrev), end(cur, seg), u);
+    // (CUP_REST: a hand resting round one's own cup standing on the table, not both palms flat)
+    // (eased out as the chair slides out, `out` its share: switched on at out 0 the hand jumped 31-37 cm in a sub-frame)
+    if (out < CUP_REST.chair) {
+      const cr0 = this.cupRest(plan, body, t, R.arms);
+      const cr = cr0 ? { ...cr0, w: cr0.w * (1 - ss(0, CUP_REST.chair, out)) } : null;
+      if (cr && cr.w > 0) {
+        const a = R.arms[cr.s];
+        R.arms[cr.s] = { ...a, wrist: a.wrist.clone().lerp(cr.arm.wrist, cr.w), hand: a.hand.clone().slerp(cr.arm.hand, cr.w), fingers: mixFingers(a.fingers ?? HANDS.rest, cr.arm.fingers ?? HANDS.rest, cr.w) };
+        // (up off the table and over onto the cup on an arc, not along the top)
+        R.arms[cr.s].wrist.addScaledVector(UP, CUP_REST.arc * (plan.c.S / 1.45) * Math.sin(Math.PI * cr.w));
+        R.lean += CUP_REST.lean * cr.w;
+      }
+    }
     // (SIT_THIGH: with the chair out, a table rest out of reach rests on the thigh, and goes to the table as the chair comes in)
     if (out > 0) {
       const thigh = this.thighRest(plan.c, body);
@@ -3958,6 +3996,8 @@ export class Performer {
     const handling = new Set([...handW].filter(([, w]) => w <= 0).map(([n]) => n));
     for (const [name, o] of Object.entries(TABLE_OBSTACLES)) {
       if (name === own && this.restVariantAt(plan, t).cur === 'mug') continue;
+      // (a hand resting round it, CUP_REST)
+      if ((this.cupRestW.get(`${plan.id}|${name}`) ?? 0) > 0) continue;
       if (handling.has(name)) continue;
       if (this.ctx?.present && !this.ctx.present(name)) continue;
       const wr = this.atRestW(name, t);
@@ -4571,6 +4611,66 @@ export class Performer {
     let h: HandEvent | null = null;
     for (const x of plan.hands) if (x.t <= e.t && x.verb === 'hold' && x.prop === e.prop) h = x;
     return h;
+  }
+
+  /** CUP_REST: the hand that rests round the actor's own cup standing on the table, its pose and weight (or null) */
+  private cupRestW = new Map<string, number>();
+  private cupRest(plan: ActorPlan, body: BodyPose, t: number, arms: { L: ArmPose; R: ArmPose }): { s: 'L' | 'R'; arm: ArmPose; w: number; lean: number } | null {
+    const ctx = this.ctx;
+    const names = CUP_REST.own[plan.id];
+    if (!ctx || !names) return null;
+    for (const name of names) {
+      if (ctx.present && !ctx.present(name)) continue;
+      // (away from any hand's taking it up or setting it down, by anyone, eased: CUP_REST.clear)
+      let wE = 1;
+      for (const p of this.plans.values())
+        for (const e of p.hands) {
+          if (e.prop !== name) continue;
+          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + PUT.back : PICK.reach + PICK.lift) + CUP_REST.clear;
+          if (e.verb === 'hold' && e.t <= 0.05) { if (t > a) wE = 0; continue; }
+          wE *= 1 - ss(a - CUP_REST.ease, a, t) * (1 - ss(b, b + CUP_REST.ease, t));
+        }
+      // (and not while it's held: from a hold till its drop, from the plans, pure in t; the event windows above take the weight to
+      // 0 round both ends, so the span's hard edges never show)
+      let held = false;
+      for (const p of this.plans.values()) {
+        let since: number | null = null;
+        for (const e of p.hands) {
+          if (e.prop !== name || e.t > t) continue;
+          since = e.verb === 'hold' ? e.t : null;
+        }
+        if (since !== null) held = true;
+      }
+      if (held) continue;
+      if (wE <= 0) continue;
+      const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+      if (!m) continue;
+      const cp = new THREE.Vector3().setFromMatrixPosition(m);
+      const s: 'L' | 'R' = cp.clone().sub(body.pelvis).dot(leftOf(body.yaw)) >= 0 ? 'L' : 'R';
+      const d = Math.hypot(arms[s].wrist.x - cp.x, arms[s].wrist.z - cp.z);
+      const wD = 1 - ss(CUP_REST.near[0], CUP_REST.near[1], d);
+      if (wE * wD <= 0) continue;
+      // (a touch, not a hold: the cup under the fingertips (CUP_REST.touchZ along the hand), so the index and middle pads and the
+      // thumb rest on its near wall and the hand needn't reach round it; held under the knuckle pads it was 9 cm out of Felix's
+      // reach from his rest, 01 at 57.5, 19 at 59.7)
+      const kind = name === 'glass' ? 'cupS' : 'cupM';
+      const kH = plan.c.handScale, ax = cupAxis(kind, kH);
+      const gw = this.cupFromSide(m, this.gripFor(ctx, name, s, false), body, s);
+      const gp = new THREE.Vector3(), gq = new THREE.Quaternion();
+      gw.decompose(gp, gq, new THREE.Vector3());
+      const r: ArmPose = { wrist: gp.clone().sub(V(s === 'L' ? -ax.x : ax.x, ax.y, CUP_REST.touchZ).multiplyScalar(kH).applyQuaternion(gq)), hand: gq.clone(), fingers: { ...CUP_HOLD_FINGERS[kind], wrap: { y: ax.y, z: CUP_REST.touchZ, r: ax.r } } };
+      // (only within the arm's reach: out of it, the hand stopped short in the air beside the glass, 01 at 57.5)
+      // (leaning in a little to it: CUP_REST.lean)
+      const sh = plan.c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, (body.spine?.lean ?? 0) + CUP_REST.lean, s);
+      const reach = (plan.c.dims.upper + plan.c.dims.fore) * CUP_REST.reach;
+      const wR = 1 - ss(reach * 0.94, reach, sh.distanceTo(r.wrist));
+      const w = wE * wD * wR * CUP_REST.w;
+      if (typeof location !== 'undefined' && location.search.includes('toycuprestdebug')) console.warn(`[cup-rest] ${plan.id} ${name} t ${t.toFixed(2)} s ${s} wE ${wE.toFixed(2)} d ${d.toFixed(3)} wD ${wD.toFixed(2)} reach ${reach.toFixed(3)} need ${sh.distanceTo(r.wrist).toFixed(3)} wR ${wR.toFixed(2)}`);
+      if (w <= 0) continue;
+      this.cupRestW.set(`${plan.id}|${name}`, w);
+      return { s, arm: { ...arms[s], wrist: r.wrist, hand: r.hand, fingers: r.fingers }, w, lean: CUP_REST.lean * w };
+    }
+    return null;
   }
 
   private cupFromSide(cupM: THREE.Matrix4, grip: THREE.Matrix4, body: BodyPose, s: 'L' | 'R') {
