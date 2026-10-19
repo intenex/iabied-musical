@@ -2666,17 +2666,6 @@ export class Performer {
     if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * 0.6;
     return at.yaw;
   }
-  /** the facing a standing actor turns to while looking at the point p (faceYawAt's rule, for that point: fixed per target,
-   *  so what reads it doesn't step at a look's cue as faceYawAt does) */
-  private faceToward(id: CastId, st: ActorState, p: THREE.Vector3, t: number) {
-    const at = this.place(st);
-    if (at.seat || this.switchNow(id, t)) return at.yaw;
-    if (st.face) {
-      const tgt = this.plans.has(st.face) ? this.approxHeadAt(st.face, t) : this.targetPoint(st.face, this.lastFrame!, null);
-      if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
-    }
-    return at.yaw + lerpAngle(0, Math.atan2(p.x - at.x, p.z - at.z) - at.yaw, 1) * 0.6;
-  }
   /** the standing facing, eased: the mean over ±STAND_TURN.span s (a glance away and back no longer snaps the body) */
   /**
    * a walk that arrives facing well round from the way it came in (June from the door, turning to Felix at the table)
@@ -5490,16 +5479,8 @@ export class Performer {
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
             // (the master wide's side, not the shot's camera: that one changes at a cut, and the shoulder flipped with it and the
             // head in one frame, the bun too: 14 at 1.68-1.77, June at the kettle round to Felix behind her, critic r8)
-            // (the band read from where a standing body is turning to (faceYawAt), not its facing now: turning round to look at
-            // the homework behind him, Felix's body crossed the band, and the eye-line swept across the front ten times as fast
-            // as the body turned, a head-whip of 21-25 rad/s, 06 at 6.9 and 8.9; turned toward it, it's over its own shoulder)
-            const hd = st.posture === 'stand' && kBack >= 1 ? this.faceToward(plan.id, st, p, t) : body.yaw;
-            const rH = lerpAngle(0, Math.atan2(v.x, v.z) - hd, 1);
-            // (and its side by that too, the way the body turns: by the facing now it flipped as the turn took the thing past
-            // straight behind)
-            const ownH = hd === body.yaw ? own : Math.sign(lerpAngle(0, hd - body.yaw, 1) + rH * 1e-3) || own;
-            const k = ownH === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(rH));
-            const r2 = LOOK_BACK.max * (ownH * (1 - k) + camS * k);
+            const k = own === camS ? 0 : ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r));
+            const r2 = LOOK_BACK.max * (own * (1 - k) + camS * k);
             p = eye.clone().add(v.applyAxisAngle(UP, (r2 - r) * kBack));
           }
         }
