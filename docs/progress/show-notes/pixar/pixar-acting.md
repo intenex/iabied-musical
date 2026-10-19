@@ -4,7 +4,20 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/694317f8-a327-4410-9ff1-8b6931ad5d40/scratchpad`.
 
-## RESUME HERE (run 2's last window wrapped 2026-10-18 ~22:30 UTC; written for a session on another machine)
+## RESUME HERE (run 3, 2026-10-19; the repo is /Users/intenex/code/iabied-musical, my worktree out/wt-acting, vite :5211)
+
+`<M>` for run 3 = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (this Mac only).
+
+**Landed in run 3 (pushed):**
+- d4b77b52 14 kettle arm (critic r10 must-fix): `KETTLE_POLE` (the elbow out, down, back; the chest rule held off through the hold and carry), `PUT_OFF_TOP.out` (the let-go out to her side, not past her chin). The hand on the handle is pixar-body's (GRIPS.wrap).
+- a7b469c5 June's lap hand in her cardigan (19 61-62, 01 96): `REST_POSE.lapWho.june.up` 0.9 (pixar-body's find).
+- b1281dbc the talking face (critic r10's largest gap): `UPPER.flash` is the stressed-word accent on the rig's channels (1.25 x weight x `accMood`), picked most-stressed first (`accPronoun`), perform.ts `ACCENT` (the far brow from the lens higher, cap 1.3), `UPPER.nod` 0.06 (3-4 deg), `UPPER.beat` (a new brow key every 0.55 s inside a long phrase). pixar-face's x1.6 brow scale (098cc574) is what makes it read.
+- a7f8a577 `wordStress` exported for lipsync.
+- 1b799f62 the chair must-fix: June comes into her chair along the gap in front of it (`CHAIR_ROUND.inSide/inBack/faceIn/headWin/armsOut/gapSeats/gapOut/gapBack`, gait's `o.lead`/`o.turnOut`/`o.hwin`; `&toygap=0` for A/B). June's chair only (Felix's thighs met the table top in 04/09/15).
+
+**Next, in order:** the full-film QA of 01/14/16/19 at HEAD against keeper's 21f0db2d baseline (<M>/pixar-acting/qa/full-NN); the held brow keys under face's x1.6 (trim `KEY_GAIN.brow` 2 toward 1.3-1.5 if 16 counting-her's grief brows go over the top); pixar-body's two placements (the glass turn `CUP_TURN.glass` 0.9 in holdPose0, the brow hand for 16's rub `RUB.brow` with their HANDS.brow from b65cad31: a ready script is <M>/pixar-acting/tools/edit-glass-rub.py); critic r10 gap 1 (16 "Don't." 29.96 a point at arm's length out of the silhouette with a lean off the chair back, "Ada." 31.78 a palm out with a head shake, June's cut-in 25.23 leaning in early with the brows down and a hand rising); gap 2 (seated life, no both-palms rests, listeners eyes-first); gap 5 (the walk: a lean back against the box, a down on each contact, the box dipping a beat after contact: pixar-body asked).
+
+## Run 2's last window (wrapped 2026-10-18 ~22:30 UTC)
 
 Everything is committed and pushed. This window: f50e6bf5 (leaning back, the hand at the table's edge rests on the top: 01 57.03's finger strobe), a05bf3f3 (REST_ATT, the seated rests' attitude), 52466c8f (LAUGH's body: anticipation, the head back ~16°, shoulders up, the curl, faster pulses, a tilt; LAUGH_CHEEK 1.05, LAUGH_LIDS). Parked: the chair side approach, `patches/acting-chair-gap.patch`. What each does and its constants: [../look-toy.md](../look-toy.md) › "pixar-acting now". Critic r9 (blind, a3d9f7ad): [critic-r9.md](critic-r9.md), 3,3,3,3,2,3,2,3,3,2; its largest gap is mine: "the body doesn't act, only the face".
 
