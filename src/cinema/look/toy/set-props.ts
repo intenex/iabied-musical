@@ -138,6 +138,12 @@ export function buildProps(kit: SetKit): PropParts {
   kit.add(lb, V({ color: 0xffffff, map: letterBack(), ...paperOpts, side: THREE.BackSide }), letter, [0, 0, 0.0], [0, 0, 0], { cast: false });
 
   // ---------------------------------------------------------------- June's desk box
+  /**
+   * the snake plant in June's box: its pot's place across the box (z, m; + is the carrier's side) and its leaves' lean away
+   * from her (rad). At z 0.03 and upright the leaves rose in front of her mouth and chin as she carried it in (01 at
+   * 3.1-3.5, in the establish and the pack's walk: critic r11)
+   */
+  const BOX_PLANT = { z: -0.055, lean: 0.3 };
   // a banker's-box size (0.36 m across the walls): a 0.40 m toy arm carries it and sets it down with both forearms outside it
   const BW = 0.353, BH = 0.22, BD = 0.28, Tk = 0.007;
   /** the side grips' offset out from the walls' outer faces (the hand's palm on the face, not in the hand hole) */
@@ -165,15 +171,20 @@ export function buildProps(kit: SetKit): PropParts {
     flap(-BW / 2 - 0.05, 0, 0.11, BD, 0, 0.8);
     // packing tape across a flap
     kit.add(kit.RB(0.05, 0.002, 0.13, 0.001), V({ color: 0xb89a6a, rough: 0.55, coat: 0.2 }), box, [0.05, BH + 0.06 * Math.sin(0.75), BD / 2 + 0.06], [0.75, 0, 0], { cast: false });
-    // the desk plant: a snake plant in a white pot, poking out
+    // the desk plant: a snake plant in a white pot, poking out (at the box's far side, its leaves leaning away from the
+    // carrier: BOX_PLANT)
     const potM = V({ color: 0xf4f0e8, rough: 0.4, coat: 0.4 });
-    kit.add(new THREE.CylinderGeometry(0.07, 0.058, 0.13, 32), potM, box, [-0.08, 0.075, 0.03]);
+    kit.add(new THREE.CylinderGeometry(0.07, 0.058, 0.13, 32), potM, box, [-0.08, 0.075, BOX_PLANT.z]);
     const snake = V({ color: 0x4f8a52, rough: 0.5, sheen: 0.3, coat: 0.25, wrap: 0.35, sss: [0.5, 0.85, 0.35] });
     const edge = V({ color: 0xc8c46a, rough: 0.5, sheen: 0.3, coat: 0.2 });
+    const leaves = new THREE.Group();
+    leaves.position.set(-0.08, 0.14, BOX_PLANT.z);
+    leaves.rotation.x = -BOX_PLANT.lean;
+    box.add(leaves);
     for (let i = 0; i < 7; i++) {
       const a = i * 0.9;
       const h = 0.2 + (i % 3) * 0.06;
-      const l = kit.add(new THREE.CapsuleGeometry(0.02, h, 6, 16), i % 2 ? snake : snake, box, [-0.08 + Math.cos(a) * 0.022, 0.15 + h / 2, 0.03 + Math.sin(a) * 0.022], [Math.sin(a) * 0.2, a, Math.cos(a) * 0.2]);
+      const l = kit.add(new THREE.CapsuleGeometry(0.02, h, 6, 16), i % 2 ? snake : snake, leaves, [Math.cos(a) * 0.022, 0.01 + h / 2, Math.sin(a) * 0.022], [Math.sin(a) * 0.2, a, Math.cos(a) * 0.2]);
       l.scale.set(1, 1, 0.3);
       void edge;
     }
