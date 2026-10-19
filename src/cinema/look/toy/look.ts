@@ -416,10 +416,13 @@ const STEADY_BIG = { sigma: 0.22, r0: 0.05, r1: 0.09 };
  * at the skull's centre, more at the eyes) plays in a held frame and the frame settles after it over about half a second;
  * a lean, a sit or a stand still takes STEADY (and STEADY_BIG) as before. Under STEADY alone the frame followed about half
  * of a 0.1 s nod and re-centred a held phrase angle within 0.2 s (critic r10 and r11: "the head drifts a few pixels"
- * while it speaks). `&toysteadytalk=sigma,d0,d1`, `&toysteadytalk=0` off
+ * while it speaks). Up and down the follow is STEADY's past 1 cm (`d0y` → `d1y`): a close's eyes sit near the eye-line
+ * band's lower edge, and held vertically the head's and torso's accents carried Felix's to 57% in 01's close at 16.75
+ * (55% is the edge; 1.5 cm still left 55-56%), so the frame holds across and in depth and the nods read as the head's
+ * own turn. `&toysteadytalk=sigma,d0,d1,d0y,d1y`, `&toysteadytalk=0` off
  */
 const STEADY_TALK_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toysteadytalk')?.split(',').map(Number) : undefined;
-const STEADY_TALK = { sigma: STEADY_TALK_Q?.[0] ?? 0.4, d0: STEADY_TALK_Q?.[1] ?? 0.03, d1: STEADY_TALK_Q?.[2] ?? 0.07 };
+const STEADY_TALK = { sigma: STEADY_TALK_Q?.[0] ?? 0.4, d0: STEADY_TALK_Q?.[1] ?? 0.03, d1: STEADY_TALK_Q?.[2] ?? 0.07, d0y: STEADY_TALK_Q?.[3] ?? 0, d1y: STEADY_TALK_Q?.[4] ?? 0.01 };
 /** `&toysteadybig=0`: STEADY alone on big moves (A/B for STEADY_BIG) */
 const NO_STEADY_BIG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteadybig') === '0';
 /** how far it may dolly in past the other's props (share of the distance kept) */
@@ -1123,7 +1126,10 @@ class ToyLook implements Look {
         if (!slow[id] || !(sw[id] > 0)) continue;
         const sl = slow[id].multiplyScalar(1 / sw[id]);
         const r = sum[id].clone().sub(sl);
+        const ry = r.y;
+        r.y = 0;
         sum[id].copy(sl).addScaledVector(r, smooth01((r.length() - STEADY_TALK.d0) / Math.max(1e-6, STEADY_TALK.d1 - STEADY_TALK.d0)));
+        sum[id].y += ry * smooth01((Math.abs(ry) - STEADY_TALK.d0y) / Math.max(1e-6, STEADY_TALK.d1y - STEADY_TALK.d0y));
       }
     }
     // (a big move of the subject: the slower follow, STEADY_BIG, blended in by the move's size)
