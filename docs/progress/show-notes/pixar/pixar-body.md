@@ -6,7 +6,7 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 3, 2026-10-19 ~01:15 UTC; any machine)
+## RESUME HERE (run 3, 2026-10-19 ~04:00 UTC; any machine)
 
 **Run 3 setup:** the repo is the clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. My worktree `R/out/wt-body` (vite :5207); a second one for QA while I edit, `R/out/wt-body2` (vite :5208; copy my changed files in, QA there, so HMR never kills a QA page). Scratch `<M>/pixar-body/` (`<M>` = run 3's scratchpad, see the preamble). Helpers there (rewrite on another machine, ~15 lines each): `strip.sh <video> <t0> <dur> <shot|cam> <out.jpg> [q] [port]` (the pack's 12 fps strip, 960x540 frames tiled to 480 by packlib), `abdiff.py <dirA> <dirB> <out.png> [n]` (per-frame mean diff of two frame dirs, the n most different A over B over |A-B|x4).
 
@@ -27,7 +27,15 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - The tees' necklines end in a rolled rib (`TEE_RIB`): June's my-job close (01 41.05) read as a neck plugged into a dark tube; Felix's crew neck in 06 at 16.4 reads as a T-shirt. Before/after: `<M>/pixar-body/rib/ab.png`, `rib2/j.png`, `rib3/s.png`.
 - Measured FacePose.lag on 01's laugh: y ±1-1.6 cm on the pulses (face's 150/m gain saturates), z ±4.7 cm. pixar-face's 5ef49f71 reads it.
 
+**Critic r11 (pack at de14c8cd: overlap still 2, "no visible lag in any strip"):**
+- 541aed15: the quiff unpinned (gain 1.0, max 0.9, zeta 0.22: 13-25° through 01's 94.0-94.4 lift with an overshoot, 4-41° on the laugh's pulses); June's sweep to 0.13 rad, zeta 0.24 (~2 cm over her brow and back past it, 19 52.07-52.40). Tried and dropped: the quiff or Felix's whole front hair turned about the cranium's centre (a sliding wig).
+- 59a05677: the glass wrap steps out of one plane (the index 3 mm off the wall and straighter, the pinky tucked under).
+- b7d5d768: the tees' rolled neck rib.
+- Asked acting for the walk's bob (2.5-3 cm a beat after each contact), sway (±2 cm), box dip (1.5 cm, 2-3 frames late) and lean back (~5°): the knot and hem swing once the body moves. Acting has the glass turn (holdPose0 seated glass frame about UP by 0.9·sg) and the brow placement.
+- Lesson: a lock pinned at `max` through a long move reads as the sculpt; keep the big moves in tanh's straight part (lower gain, higher max) and let zeta ~0.22-0.3 give the overshoot after the stop. Turning hair about the cranium's centre only works for a separate lock (June's sweep); for a short-haired cap it slides the hairline.
+
 **Next, in order:**
+0. When acting lands the walk's bob and the bigger laugh: re-measure the knot, hem and quiff (`tools/toycast/follow.mts`), re-tune, and retry `patches/body-shoulder-bounce.patch` on the laugh.
 1. **Hands on props (r10 further gap 3):** the glass (01 93.27 at 1920: four fingers across the glass's front, parallel and evenly spaced, the wrap's bends all in depth so they read straight): a stronger stepped fan (`HAND_WRAP.fan`), the ring and pinky tucked lower/curled under (`tipK`, `lift`), the cup nearer the palm (`CUP_GRIP.cupS.z`) so the tips go round the far side; the wrist bend and a three-quarter hold are acting's holdPose. The brow hand (16 45.75): fingertips on the brow, the thumb at the temple, the palm off the skin (acting's RUB placement plus a preset from me). The kettle: acting's d4b77b52 put the elbow down; the hand at 0.8-1.2 is a small fist on the handle seen from behind, mostly hidden by the cuff (`<M>/pixar-body/k2/kz.png`): GRIPS.wrap already has the bar across the palm, knuckles up. The paper pinch (01-june-enters).
 2. Fingers out of one plane (curls per joint, a fan that steps up and down) in the presets.
 3. 14 20.20 June's left hand 4.1 cm skin-through at her cuff (land; the same with follow off, so not the fronts): check the cuff's bore against that pose.
