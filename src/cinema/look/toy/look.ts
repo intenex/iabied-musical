@@ -2059,7 +2059,11 @@ class ToyLook implements Look {
     const viewQ = cam.quaternion.clone().invert();
     const glow = this.set.screenGlow?.() ?? { laptop: f.state.props.laptop?.value === 'on' ? 1 : 0, phone: 0 };
     const lapPos = glow.laptopPos ?? V(PROP_REST.laptop.pos[0], TABLE.top + 0.12, PROP_REST.laptop.pos[2]);
-    const lampOn = f.state.props.lamp?.value !== 'off';
+    // (lit from the switch's click, as the room is: the lamp prop turns 'off' when the hand is on the switch, CORD.click
+    // before the light goes, and the skin's made-up key, fill and bounce went with the prop, 0.1 s ahead of the room: 10's
+    // switch-off wide at 45.47, the faces 15% darker for three frames while the room stayed lit. A switch on is keyed to
+    // the click already, through the set's dark)
+    const lampOn = f.state.props.lamp?.value !== 'off' || (this.set.lampNow ?? 0) >= 1;
     // the dark kitchen (lamp off): the moon keys the eyes, the street's sodium kicks the window-side cheek
     const dl = this.set.darkLights?.() ?? null;
     const dark = dl?.dark ?? (lampOn ? 0 : 1);
