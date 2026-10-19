@@ -118,14 +118,15 @@ const HIT_LEAD = 0.03;
  * chest, the "Ada." palm in front of it, his brows level, 16 at 30.17-32.17). An angry standalone "Don't." / "No." is a point
  * at the other at arm's length (gestures.ts BIG), the word a "don't" forbids, the sentence's last content word, a palm
  * pushed out at arm's length with a head shake (`shake` x SHAKE); round each the body comes in off the chair back
- * (`lean` rad, the shoulders `shrug` forward) from `on` s before the strike to `off` s after the hold, and the stressed
+ * (`lean` rad, the head down into the brows `pitch` rad, the shoulders up `shrug`) from `on` s before the strike to `off` s
+ * after the hold, and the stressed
  * word's brow accent in an angry line is a slam down (`slam` of browDown) instead of a lift. Big only on a line tagged `re`
  * (01's June, "frightened, almost angry" and "quietly", got a palm at arm's length on "wrong.")
  * CUT_IN: a line tagged cutting in starts its posture `lead` s ahead over `ease` s with `lean` more in, its first brow key
  * `knit` (the brows down), and a palm rises toward the other on its first content word (June's "Ten percent of everyone"
  * cutting Felix off was a neutral face with no lean, 16 at 25.12-25.46)
  */
-const BIG_BEAT = { lean: 0.15, shrug: -0.2, on: 0.2, off: 0.4, shake: 1.3, slam: 0.75, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
+const BIG_BEAT = { lean: 0.16, pitch: 0.07, shrug: 0.3, on: 0.2, off: 0.4, shake: 2.0, slam: 0.75, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
 const CUT_IN = { re: /cutting in|interrupt|cuts in|cuts him off|cuts her off/, lead: 0.32, ease: 0.2, lean: 0.08 };
 /** at a hurt line's last word (an angry one's, `after` s past its end: the eyes stay on the other through it), the eyes drop (rad) with a blink, held `hold` s past the line */
 const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5, after: 0.12 };
@@ -1167,6 +1168,7 @@ export class Acting {
       if (x < 0 || x > b.dur) continue;
       const k = ss(0, BIG_BEAT.on + 0.12, x) * (1 - ss(b.dur - BIG_BEAT.off, b.dur, x));
       o.lean += BIG_BEAT.lean * k * b.amp;
+      o.pitch += BIG_BEAT.pitch * k * b.amp;
       o.shrug += BIG_BEAT.shrug * k * b.amp;
     }
     return o;

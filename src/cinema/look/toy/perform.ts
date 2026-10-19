@@ -13,7 +13,7 @@ import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, l
 import { REACH, SWING, PULL, SIT } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
-import { phraseArm } from './gestures.ts';
+import { bigPointArm, phraseArm } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
 
@@ -1123,11 +1123,11 @@ const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', '
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
 /**
- * a scripted point at someone more than `across` rad past POINT_ACROSS is a warning finger: the wrist `out` to the hand's own
- * side, `fwd` ahead and `up` from the shoulder (m at S 1.45), the index up and the palm to them; seated, any scripted point
- * leans the body in `lean` rad off the chair back
+ * a scripted point at someone more than `across` rad past POINT_ACROSS is gestures.ts BIG_POINT (up and out to the hand's own
+ * side, the index bent toward them), jabbed out from the cock over `jab` of the gesture with an `over` overshoot, the
+ * shoulders up `shrug`; seated, any scripted point leans the body in `lean` rad off the chair back
  */
-const POINT_WARN = { across: 0.05, out: 0.14, fwd: 0.12, up: 0.1, lean: 0.12 };
+const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as const, over: 0.06 };
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 } };
 
@@ -3268,11 +3268,13 @@ export class Performer {
         // palm to them, the body in off the chair back: held to POINT_ACROSS, the point was a forearm laid over his chest,
         // the hand inside his outline, critic r10's gap 1, 16's Felix at 30.17-30.92)
         if (h > 1e-6 && ang < -POINT_ACROSS - POINT_WARN.across) {
-          const S1 = c.S / 1.45;
-          const toTn = toT.clone().normalize();
-          const wrist = shP.clone().addScaledVector(out, POINT_WARN.out * S1).addScaledVector(fw, POINT_WARN.fwd * S1).addScaledVector(UP, POINT_WARN.up * S1);
-          set(ps, wrist, frameZY(UP.clone().addScaledVector(toTn, 0.25).addScaledVector(out, 0.1), toTn.clone().multiplyScalar(-1).addScaledVector(out, 0.3)), HANDS.point);
-          body.arms[ps].pole = (body.arms[ps].pole ?? V(0, -1, 0)).clone().lerp(out.clone().add(V(0, -1, 0)).addScaledVector(fw, -0.2), env);
+          // (gestures.ts BIG_POINT: up and out to the hand's own side, the index bent toward them, out from the drawn-back cock
+          // over POINT_WARN.jab of the gesture; the shoulders up)
+          const kJ = POINT_WARN.over * Math.sin(Math.PI * clamp((u - POINT_WARN.jab[1]) / 0.14, 0, 1)) + ss(POINT_WARN.jab[0], POINT_WARN.jab[1], u);
+          const a = bigPointArm(c, body, ps, tp, kJ);
+          set(ps, a.wrist, a.hand, a.fingers ?? HANDS.point);
+          body.arms[ps].pole = (body.arms[ps].pole ?? V(0, -1, 0)).clone().lerp(a.pole ?? V(0, -1, 0), env);
+          for (const s2 of ['L', 'R'] as const) body.arms[s2].shrug = (body.arms[s2].shrug ?? 0) + POINT_WARN.shrug * env;
         } else {
           if (h > 1e-6 && ang < -POINT_ACROSS) {
             const a2 = -POINT_ACROSS;
