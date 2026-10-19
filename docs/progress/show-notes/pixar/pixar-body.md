@@ -60,7 +60,10 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - pixar-fixer's dd62681f gives the letter a page hold (HANDS.page, GRIPS.page): `patches/body-pinch-page.patch` is moot.
 - 951ff924 `HAND_SIDE` (hands.ts, character.ts poseArm): the left hand's own fan in any preset (fans only: with per-side curls too, fingertips went 1.1 cm into the laptop on 16 and 19). Contact QA 01/14/16/19 unchanged; the QA's twin-hands kind (wrist poses) is acting's.
 
-**Next, in order (as of 9eb50a69):**
+- 84059fa3: June's loops gain 0.7, max 0.9 (51° on 01's sit): the bun tips, flattens and stands back up in 01-june-sits' pack camera (`<M>/pixar-body/t15/sit_crop.png`).
+- Seen, not mine: a ragged cardigan flap with an orange speck over June's thigh at 01 38.08-38.17 from a close side camera, the same with follow off (the sit pose or drape; motion-blurred in the shipped camera).
+
+**Next, in order (as of 84059fa3):**
 1. **Overlap (row 7, still 2 at r13):** judge the next critic on HEAD's hair mass (343476fe, b0be3b6b), the knot's squash (96c1e7f6) and the slower locks (3857b150). If the bun still reads "locked": the loops as the main carriers (follow.ts loopL/loopR: gain 0.3, max 0.8 at 1.3 Hz; bigger loops would be a sculpt change, hairJune's chains, style kept). The sleeve's drag as an arm drops (r12, 16 46.25-46.34) needs a cuff/sleeve panel and room in the cuffs (June's rib bore is 3.5 mm): not started. The walk's hem is hidden by the box from 01-june-enters' camera.
 2. Retry `patches/body-shoulder-bounce.patch` on acting's c33b913e laugh (it added an off-screen jump at 01 36.8 and self 3.4 -> 3.8 cm on its own).
 3. 14 20.2 June's left wrist into her cuff (4.1 cm from a side probe, hidden in the shot; keeper: informational).
