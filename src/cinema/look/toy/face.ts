@@ -210,6 +210,8 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  *   browLid   browDown lowers the upper lid this much: anger's lids cut the top of the iris
  *   gap       the lower lid stops this far under the upper
  *   worry, angry   the upper lid's tilt with the brows: its inner end up with browInnerUp, down with browDown
+ *   worryOpen  browInnerUp lifts the upper lid this much (the grief brow's eyes open and wet, not heavy: critic r15, 16
+ *             counting-her "reads sleepy more than hurt")
  *   squeeze   a shut eye's line rises this much (rad) per unit of squint (with the cheek's push): eyes squeezed shut in a
  *             laugh close high, the line arched (an upward crescent), not low and sleepy (insideout2 23.92 at 24.25)
  */
@@ -245,9 +247,14 @@ export const PUCKER_OPEN = { from: 0.18, to: 0.5, by: 0.75, toFunnel: 0.5, max: 
 export const LID_SHUT = { flat: 0.16, from: 0.6 };
 /** the most the two sides' lipStretch may differ (a corner stretched out alone smeared the mouth onto the far cheek) */
 export const STRETCH_ASYM = 0.15;
+/**
+ * how much the lid shells' baked occlusion (sculpt-face.ts LID_FOLD) darkens their colour (tried 0.8 for critic r15's "lids as
+ * discs" in three-quarter: barely visible; a longer LID_FOLD.reach blotched the lids as they turned)
+ */
+export const LID_AO_ALB = 0.45;
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
-export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
+export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14 };
 /**
  * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
  * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a
@@ -328,7 +335,7 @@ export class ToyFace {
     faceM.shadowSide = THREE.BackSide;
     this.faceM = faceM;
     // (its occlusion into its colour as the face's skin takes it: lighter, the lids read as discs, LID_FOLD)
-    const lidM = wear('skin', { aoAlb: 0.45, wrap: 0.3, sss: [0.7, 0.55, 0.5] });
+    const lidM = wear('skin', { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5] });
     return { faceM, lidM };
   }
 
@@ -441,6 +448,7 @@ export class ToyFace {
       squint: c[`squint${s}`] + LIDS.cheek * c[`cheekRaise${s}`],
       brow: c[`browDown${s}`],
       roll: -LIDS.worry * c[`browInnerUp${s}`] + LIDS.angry * c[`browDown${s}`],
+      lift: c[`browInnerUp${s}`],
     }));
     void droop;
     void squint;
@@ -583,7 +591,7 @@ export class ToyFace {
 
   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
   private eyeWant: { yaw: number; pitch: number }[] = [];
-  private eyeLids = [0, 1].map(() => ({ blink: 0, droop: 0, squint: 0, brow: 0, roll: 0 }));
+  private eyeLids = [0, 1].map(() => ({ blink: 0, droop: 0, squint: 0, brow: 0, roll: 0, lift: 0 }));
   /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
   private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
   /**
@@ -593,7 +601,7 @@ export class ToyFace {
   private aimEyes(lens: THREE.Vector3 | null) {
     const F = FACE[this.id];
     this.eyes.forEach((e, i) => {
-      const { blink, droop, squint, brow, roll } = this.eyeLids[i];
+      const { blink, droop, squint, brow, roll, lift } = this.eyeLids[i];
       const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
       // (EYE_TURN: from the side, hardly at all away from the lens)
       let mx = EYE_TURN.max;
@@ -610,7 +618,7 @@ export class ToyFace {
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
       const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr;
+      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr + LIDS.worryOpen * Math.min(1.3, lift);
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * blink;
       const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap, LID_CRESCENT.lowMax - pitch * 0.3 + (1 - cr) * 0.6);

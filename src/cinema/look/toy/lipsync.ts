@@ -73,7 +73,7 @@ const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U'
  * it goes: tagTimes); at most `max`
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
-const GAIN = { emph: 1.45, content: 1.1, stressK: 0.22, stressMax: 1.2, func: 0.78, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0.78, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
 /**
  * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
@@ -224,7 +224,8 @@ function consonant(s: string): { shape: VisemeCh | null; keep: number; n: number
   if (c === 'w') return { shape: 'W', keep: 0.25, n: 1 };
   if (c === 'r') return { shape: 'R', keep: 0.4, n: 1 };
   if ('ltdn'.includes(c)) return { shape: 'L', keep: 0.55, n: 1, alv: c !== 'l' };
-  if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1, alv: true };
+  // (an x is a k and an s: the jaw doesn't close for it)
+  if ('szx'.includes(c)) return { shape: 'S', keep: 0.2, n: 1, alv: c !== 'x' };
   if (c === 'j') return { shape: 'CH', keep: 0.3, n: 1 };
   if (c === 'c' && /[eiy]/.test(n)) return { shape: 'S', keep: 0.2, n: 1, alv: true };
   return { shape: null, keep: 0.5, n: 1 };
