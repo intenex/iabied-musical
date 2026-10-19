@@ -274,9 +274,9 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
 export const HAND_WRAP = {
   reach: 1.7,
   press: 0.0003,
-  fan: [0.3, 0.06, -0.2, -0.56] as [number, number, number, number],
-  lift: [0, 0, 0.0015, 0.0045] as [number, number, number, number],
-  tipK: [0.95, 1, 0.92, 1.0] as [number, number, number, number],
+  fan: [0.32, 0.06, -0.2, -0.6] as [number, number, number, number],
+  lift: [0.003, 0, 0.0008, 0.0025] as [number, number, number, number],
+  tipK: [0.72, 1, 1.0, 1.18] as [number, number, number, number],
   thumbRise: 0.012,
   thumbStep: 0.02,
 };
