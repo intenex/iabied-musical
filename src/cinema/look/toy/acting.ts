@@ -56,9 +56,11 @@ const AMP = { quiet: 0.55, normal: 0.85, intense: 1.0 };
 /** each character's way of moving: how many strokes (share of the most), how big, how much the hand alternates */
 const STYLE: Record<string, { rate: number; amp: number; alt: number; nods: number }> = {
   // June: exhausted but precise: fewer, smaller, exact gestures; she listens with small nods
-  JUNE: { rate: 0.7, amp: 0.85, alt: 0.25, nods: 0.5 },
+  // (critic r16: no seated character holds the forearms on the table past ~1 s through a stressed line: the other hand
+  // more often, June 0.25 and Felix 0.4 before; June's rate at 0.85 put her upper arm into the table top, 01 at 57.4)
+  JUNE: { rate: 0.7, amp: 0.85, alt: 0.4, nods: 0.5 },
   // Felix: quick and charming: more, bigger, the hands passing the idea from one to the other
-  FELIX: { rate: 1.0, amp: 1.05, alt: 0.4, nods: 0.7 },
+  FELIX: { rate: 1.0, amp: 1.05, alt: 0.55, nods: 0.7 },
   OKAFOR: { rate: 0.5, amp: 0.8, alt: 0.15, nods: 0.4 },
 };
 /** the head's dip into a stroke (rad, at amp 1) and its little rise before it */
@@ -321,13 +323,15 @@ const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12,
  * lean and head down, the shoulders up and in, held `hold` s past the laugh, out over `out` s); the hand leaves the chest
  * `chestHold` s after it (critic r13: "the hand glued to her chest 2.3 s", "shoulders and chest stay put", 19 at 50.9-53.3).
  * (Critic r16: at a `period` of 0.18 s the pulses were 2 frames apart at 12 fps and the laugh read as one pose over in ~4
- * frames, 01 at 89.55; now 0.3 s, 3-4 frames apart, and at least `min` 1.4 s, so 3-4 of them carry on through the curl.)
+ * frames, 01 at 89.55; now 0.3 s, 3-4 frames apart, three of them in a `min` 0.9 s laugh, the last in the curl. At a `min`
+ * of 1.4 the hand on the chest held through the longer curl and the chest rule drove it 9-12 cm into June's chest and
+ * waist as she stood, 01 at 30.4-32.1, keeper.)
  * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
  * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
  * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
  */
 const LAUGH = {
-  min: 1.4, period: 0.3, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.08, fall: 0.16,
+  min: 0.9, period: 0.3, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.08, fall: 0.16,
   back: 0.15, shrug: 0.4, bob: 0.15, shrugBob: 0.75, leanBob: 0.04, fwd: 0.09, shut: 0.75,
   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
   soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
