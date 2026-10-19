@@ -110,6 +110,11 @@ export const QA_TOL = {
   depth: 0.01,
   /** a hand into its own face's front (FACE's jaw, chin and cheeks, inside the sculpt's blend) past depth + this (m) */
   face: 0,
+  /** a hand into its own cranium (the forehead, the temple, the crown) past depth + this (m). At 0.012 Felix's fingers
+   * sunk 1.6-1.9 cm into his forehead in 16's rub (45.6, 45.9-46.0; critic r15) went unreported; at 0.008 his 1.9 cm shows
+   * and Ada's eye rub (19 at 60.3, 1.7 cm, knuckles in the socket, the director's accepted gesture) doesn't; over 01-19 at
+   * 15 fps with this at 0.002 only those two and June's hand in her hair (06 at 23.2, 2.9 cm) came up */
+  head: 0.008,
   /** an upper arm may press this far into the torso before it counts (the sculpt blends them) (m) */
   upperArm: 0.03,
   /** fingers may sink this far into what they hold (m) */
@@ -3088,7 +3093,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
           if (A.tag === 'hand')
             for (const Hd of head) {
               const r = depthOf(A, Hd);
-              if (r.d > QA_TOL.depth + 0.012) add('self', A.name, Hd.name, r.d, r.p, facing.get(c.actor), 'hand into the head');
+              if (r.d > QA_TOL.depth + QA_TOL.head) add('self', A.name, Hd.name, r.d, r.p, facing.get(c.actor), 'hand into the head');
             }
           if (A.tag === 'hand')
             for (const Fs of faceFront) {
