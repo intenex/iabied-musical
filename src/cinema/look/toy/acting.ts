@@ -138,7 +138,9 @@ const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
  * `up` (the shoulders) for anxious, `slump` for defeated or exhausted): lean (rad, + in), the head's pitch (+ down) and the
  * shoulders' shrug; and a new key for the head at each phrase (a comma, a stop, a dash, a pause past `gap` s): roll and yaw
  * up to `roll`/`yaw` rad, alternating, held, eased over `ease` s a beat (`lead` s) ahead of the phrase; back to rest over
- * `out` s after the line. A cut-off line's last phrase lifts the head to the other (`cutUp`)
+ * `out` s after the line. A cut-off line's last phrase lifts the head to the other (`cutUp`). Inside a long phrase the head
+ * takes a new angle at each UPPER.beat too, `sub` of a phrase's size. (Critic r11: at roll 0.075, yaw 0.06, pitch 0.035 the
+ * head "moved a few pixels" in a 480 px close tile, where Pixar's rolls 10-15 deg between phrases: elemental_68.00)
  */
 const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] = [
   [/uncomfort|backing off|defensive|recoil|retreat|wary|sheepish|caught/, { lean: -0.13, pitch: 0.05, shrug: 0.35 }],
@@ -146,7 +148,7 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
   [/anxious|nervous|tense|afraid|scared|panic|shaky/, { lean: 0.02, pitch: 0.02, shrug: 0.5 }],
   [/defeated|exhaust|weary|resigned|tired|deflat/, { lean: 0.05, pitch: 0.06, shrug: -0.25 }],
 ];
-const POSTURE = { gap: 0.22, roll: 0.075, yaw: 0.06, pitch: 0.035, ease: 0.34, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35 };
+const POSTURE = { gap: 0.22, roll: 0.19, yaw: 0.12, pitch: 0.07, ease: 0.3, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55 };
 /**
  * COUNTER: a listener answers the speaker's posture with its opposite, so the two never mirror (critic r6: both siblings
  * leaning in on their forearms in mirror image, 01 at 56.9-59.8): against a lean in, back by `back` of it (at least `min`
@@ -170,7 +172,12 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  * brows up to `flash` × the word's weight on the face rig's channels, the far side from the lens higher (perform.ts
  * ACCENT), over `flashDur`; × `accMood[0]` + `accMood[1]` × the line's AMP; a pronoun's claim less by `accPronoun`) with a head accent (`nod` rad down on the word, back over ~5 frames) where no stroke dips
  * it (critic r10's largest gap: "JOB" in 01 at 40.13 had no brow and no head, the brows one shape for 2.3 s; the flash was
- * 0.26, a 2-3 px move in a 480 px close tile, and only past stress 1.25); a THOUGHT CUT at a sentence or
+ * 0.26, a 2-3 px move in a 480 px close tile, and only past stress 1.25). Run 3, critic r11 ("2-3x what's in"): the nod
+ * is `nod` rad (6-7 deg), its peak `nodLead` s ahead of the word's start... landing 1-2 frames before the jaw's peak, with
+ * an `nodOver` overshoot back up before it settles; every other accent (`tiltShare` of them) is a tilt instead, toward the
+ * far side; on a negation, in a hurt, afraid or sad line, and on every other accent of the rest, the brows' accent is a
+ * KNIT (the inner brows up `knit.worry`, one side `knit.asym` of the other, and together `knit.angry`, the lids narrowing
+ * `knit.squint`) instead of the lift; a THOUGHT CUT at a sentence or
  * comma break (gap ≥ `cut.gap` s) in a line of `cut.minLine` s or more, `cut.rate` of them: the eyes away `cut.x` rad
  * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
  * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
@@ -180,8 +187,9 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  */
 const UPPER = {
   lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
-  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.06, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
-  beat: { every: 0.55, min: 0.42 },
+  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.12, nodLead: 0.08, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
+  knit: { worry: 1.05, asym: 0.7, angry: 0.3, squint: 0.15 },
+  beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
   listen: { from: 0.25, after: 0.4, every: [0.42, 0.66] as const, flick: 0.28, press: 0.4, squint: 0.22, tilt: 0.045, dur: 0.55, attitude: 0.65 },
 };
@@ -391,6 +399,9 @@ interface ActorActing {
   upFlashes: Pulse[];
   /** BIG_BEAT: the body in behind a big beat (t its start, dur its length) */
   bigs: Pulse[];
+  /** UPPER: the knit accents (the inner brows up and together; amp's sign the side that does more: + left) and the head's tilt accents (amp signed: + roll) */
+  upKnits: Pulse[];
+  upRolls: Pulse[];
   upNods: Pulse[];
   /** UPPER: thought cuts (the eyes away and back) */
   cuts: { t0: number; t1: number; x: number; y: number }[];
@@ -525,7 +536,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -580,6 +591,23 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (i + 1 < ws.length && (/[.,;:!?—-]/.test(w.punct) || w.gap > POSTURE.gap) && ws[i + 1].t0 - starts[starts.length - 1] > POSTURE.minPhrase) starts.push(ws[i + 1].t0);
       });
       const cut = /[—-]\s*["”]?\s*$/.test(l.text);
+      // (UPPER.beat: inside a long phrase a new key on a word's start every beat.every s: one key held through "My job was
+      // making sure the AI we're building doesn't go wrong" was one brow shape for 2.3 s, critic r10)
+      const bStarts: number[] = [];
+      const bPhrase = new Set<number>();
+      starts.forEach((s0, k) => {
+        bStarts.push(s0);
+        bPhrase.add(s0);
+        const end = k + 1 < starts.length ? starts[k + 1] : l.t1;
+        let last = s0;
+        for (const w of ws) {
+          if (w.t0 <= last + UPPER.beat.min || w.t0 >= end - UPPER.beat.min * 0.5) continue;
+          if (w.t0 - last >= UPPER.beat.every || (w.t0 - last >= UPPER.beat.min && !FUNC.has(w.bare) && w.stress >= UPPER.flashMin)) {
+            bStarts.push(w.t0);
+            last = w.t0;
+          }
+        }
+      });
       const sgn = hash(seed + l.t0 * 1.7) > 0.5 ? 1 : -1;
       // (UPPER: a brow key per phrase, never the one before, the higher side alternating)
       {
@@ -590,21 +618,6 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const sc = UPPER.mood[lineMood(l)] ?? 1;
         const qn = /\?\s*["”]?\s*$/.test(l.text);
         let prevName = '';
-        // (UPPER.beat: inside a long phrase a new key on a word's start every beat.every s: one key held through "My job was
-        // making sure the AI we're building doesn't go wrong" was one brow shape for 2.3 s, critic r10)
-        const bStarts: number[] = [];
-        starts.forEach((s0, k) => {
-          bStarts.push(s0);
-          const end = k + 1 < starts.length ? starts[k + 1] : l.t1;
-          let last = s0;
-          for (const w of ws) {
-            if (w.t0 <= last + UPPER.beat.min || w.t0 >= end - UPPER.beat.min) continue;
-            if (w.t0 - last >= UPPER.beat.every || (w.t0 - last >= UPPER.beat.min && !FUNC.has(w.bare) && w.stress >= UPPER.flashMin)) {
-              bStarts.push(w.t0);
-              last = w.t0;
-            }
-          }
-        });
         bStarts.forEach((s0, k) => {
           let i0 = Math.floor(hash(seed + s0 * 3.7) * set.length);
           let name = set[i0];
@@ -619,17 +632,18 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           out.browKeys.push({ t0: s0 - (cutIn && k === 0 ? CUT_IN.lead : UPPER.lead), end: l.t1, k: kk });
         });
       }
-      starts.forEach((s0, k) => {
+      bStarts.forEach((s0, k) => {
         const hk = hash(seed + s0 * 5.3);
         const alt = k % 2 === 0 ? sgn : -sgn;
-        const last = k === starts.length - 1;
+        const last = k === bStarts.length - 1;
+        const sz = bPhrase.has(s0) ? 1 : POSTURE.sub;
         out.poses.push({
           t0: s0 - (cutIn && k === 0 ? CUT_IN.lead : POSTURE.lead),
           end: l.t1,
           lean: pb.lean * (k === 0 ? 1 : 0.7 + 0.3 * hk) + (cutIn ? CUT_IN.lean : 0),
-          pitch: pb.pitch * (k === 0 ? 1 : 0.6) + (hk - 0.5) * 2 * POSTURE.pitch - (cut && last && k > 0 ? POSTURE.cutUp : 0),
-          roll: alt * POSTURE.roll * (0.6 + 0.4 * hk),
-          yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + s0 * 2.9)),
+          pitch: pb.pitch * (k === 0 ? 1 : 0.6) + (hk - 0.5) * 2 * POSTURE.pitch * sz - (cut && last && k > 0 ? POSTURE.cutUp : 0),
+          roll: alt * POSTURE.roll * (0.6 + 0.4 * hk) * sz,
+          yaw: -alt * POSTURE.yaw * (0.4 + 0.6 * hash(seed + s0 * 2.9)) * sz,
           shrug: pb.shrug * (k === 0 ? 1 : 0.6),
         });
       });
@@ -729,11 +743,20 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const accScore = (x: Word) => x.stress - (x.cls === 'self' || x.cls === 'deic' ? UPPER.accPronoun : 0);
       for (const w of [...ws].filter((x) => !FUNC.has(x.bare) && x.stress >= UPPER.flashMin).sort((a, b) => accScore(b) - accScore(a)))
         if (!taken.some((x) => Math.abs(x.t0 - w.t0) < UPPER.flashGap)) taken.push(w);
+      const sadLine = Math.max(...spans.map((x) => Math.max(x.a.hurt, x.a.fear))) >= 0.4 || /sad|hurt|catch|tear|grief|pleading|worried|afraid|scared/.test(l.tags.join(' '));
+      let nAcc = 0;
+      const tiltSide = hash(seed + l.t0 * 6.1) > 0.5 ? 1 : -1;
       for (const w of taken.sort((a, b) => a.t0 - b.t0)) {
         const k = Math.min(1.4, 0.6 + 0.3 * w.stress);
+        const knit = anger < ANGER_INTENSE && (w.cls === 'neg' || sadLine || nAcc % 2 === 1);
         // (BIG_BEAT.slam: an angry line's accent knits the brows down, negative amp)
-        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
-        if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) out.upNods.push({ t: w.t0 - 0.04, dur: 0.36, amp: UPPER.nod * k * accAmp });
+        if (knit) out.upKnits.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: k * accAmp * (nAcc % 2 ? -1 : 1) });
+        else out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: (anger >= ANGER_INTENSE ? -BIG_BEAT.slam : UPPER.flash) * k * accAmp });
+        if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) {
+          const tilt = hash(seed + w.t0 * 4.3) < UPPER.tiltShare;
+          (tilt ? out.upRolls : out.upNods).push({ t: w.t0 - UPPER.nodLead, dur: 0.36, amp: UPPER.nod * k * accAmp * (tilt ? tiltSide * (nAcc % 2 ? -1 : 1) : 1) });
+        }
+        nAcc++;
       }
       if (len >= UPPER.cut.minLine) {
         let cs = hash(seed + l.t0 * 4.4) > 0.5 ? 1 : -1;
@@ -1309,10 +1332,27 @@ export class Acting {
         o.lids -= 0.06 * A * b;
       }
     }
+    // (the accent's head: a little up first, down to its peak at dur/3, back past rest by nodOver and settled)
+    const accHead = (x: number, dur: number) => bump(x, dur) - 0.2 * bump(x + 0.1, 0.1) - UPPER.nodOver * bump(x - dur * 0.75, dur * 0.7);
     for (const n of a.upNods) {
       const x = t - n.t;
-      if (x < -0.13 || x > n.dur) continue;
-      o.head.pitch += n.amp * bump(x, n.dur) - 0.3 * n.amp * bump(x + 0.12, 0.12);
+      if (x < -0.13 || x > n.dur * 1.5) continue;
+      o.head.pitch += n.amp * accHead(x, n.dur);
+    }
+    for (const n of a.upRolls) {
+      const x = t - n.t;
+      if (x < -0.13 || x > n.dur * 1.5) continue;
+      o.head.roll += n.amp * accHead(x, n.dur);
+    }
+    for (const f of a.upKnits) {
+      const x = t - f.t;
+      if (x < 0 || x > f.dur) continue;
+      const b = bump(x, f.dur), A = Math.abs(f.amp), K = UPPER.knit;
+      o.L.worry += A * b * K.worry * (f.amp > 0 ? 1 : K.asym);
+      o.R.worry += A * b * K.worry * (f.amp > 0 ? K.asym : 1);
+      o.L.angry += A * b * K.angry;
+      o.R.angry += A * b * K.angry;
+      o.squint += A * b * K.squint;
     }
     for (const c of a.cuts) {
       if (t < c.t0 - 0.05 || t > c.t1 + 0.25) continue;
