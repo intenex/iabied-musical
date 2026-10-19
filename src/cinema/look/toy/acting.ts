@@ -199,7 +199,7 @@ const UPPER = {
   chest: 0.07, chestLead: 0.06,
   beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
-  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.08, dur: 0.45, attitude: 0.65, nudge: 0.035 },
+  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.12, dur: 0.45, attitude: 0.65, nudge: 0.06 },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
@@ -229,7 +229,7 @@ const UPPER = {
  */
 const LISTEN = {
   after: 0.3, first: 0.7, every: [0.8, 1.15] as const, dur: [0.36, 0.55] as const, minDur: 0.3, clear: 0.15, tail: 0.45,
-  x: 0.24, y: 0.2, upShare: 0.3, head: 0.65, lag: 0.15, move: 0.06, headMove: 0.2, lids: 0.12, open: 0.1, blinkBack: 0.7,
+  x: 0.24, y: 0.2, upShare: 0.3, head: 0.8, lag: 0.15, move: 0.06, headMove: 0.2, lids: 0.12, open: 0.1, blinkBack: 0.7,
   stress: 1.25, per: 2.4, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 1.0, sway: 0.7, curl: 0.75, release: 0.6,
@@ -243,6 +243,20 @@ const LISTEN = {
  * hurt or moved) with the brows' middles up (`worry`) and a tilt (`tilt` rad), else delighted with the brows up (`raise`) and
  * the chin up (`lift` rad); a smile either way (`smile` × `share` per kind)
  */
+/**
+ * LISTEN_MOVE: a seated listener's posture changes through the others' lines (main on critic r14's gap: at the pack's 480 px
+ * the listening Felix of 01 56.91-59.83 sat as one block, the waves under 10 deg unreadable; "at least one
+ * silhouette-changing event per 3 s of listening"). In the actor's own order (`order`, round again), back into the chair
+ * (`back`) or in over the forearms (`fwd`), perform.ts LISTEN_MOVE's lean times `amp` [min, max], in over `in` s, held
+ * `hold` [min, max] s, out over `out` s, one starting every `every` [min, max] s from `first` s into a stretch listened through
+ * (the others' lines `join` s apart or less are one), none ending past the stretch's end; seated and settled throughout, and
+ * clear of the actor's own take-ups and put-downs by `hands` [before, after] s (one 0.8 s after Felix set his glass down
+ * snapped his fingers 4.4 px, 01 at 97.23)
+ */
+const LISTEN_MOVE = {
+  first: 0.45, every: [2.2, 2.8] as const, in: 0.5, hold: [0.8, 1.3] as const, out: 0.6, amp: [0.8, 1] as const, join: 1.2, hands: [1.0, 1.8] as const,
+  order: { FELIX: ['back', 'fwd'], JUNE: ['fwd', 'back'], ADA: ['fwd', 'back'], OKAFOR: ['back', 'fwd'] } as Record<string, ('back' | 'fwd')[]>,
+};
 const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift: 0.05, smile: 0.5, share: { moved: 0.6, delight: 1 } };
 /**
  * LIFE: inside a spoken line no face holds past `gap` s with nothing changing (critic r8: June's close-ups held one face for
@@ -438,6 +452,8 @@ interface ActorActing {
   curls: { t0: number; t1: number }[];
   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
   laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
+  /** LISTEN_MOVE: the seated listener's posture changes (back into the chair, in over the forearms) */
+  moves: { t0: number; t1: number; kind: 'back' | 'fwd'; amp: number }[];
   /** GREET: meeting someone arriving */
   greets: { t: number; kind: 'moved' | 'delight'; sg: number }[];
 }
@@ -565,7 +581,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [], moves: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -1025,6 +1041,34 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     // a smile that builds while the other is amused or happy
     if (otherMood === 'amused' || otherMood === 'happy') out.smiles.push({ t0: l.t0 + 0.3, t1: l.t1 + 0.8, amp: SMILE_BUILD });
+  }
+  // ---------------------------------------------------------------- LISTEN_MOVE: the seated listener's posture changes
+  {
+    const M = LISTEN_MOVE;
+    const handAt = T.events.filter((e) => e.kind === 'do' && new RegExp(`^${id}\\s+(hold|drop|give|take)\\b`).test(e.text.trim())).map((e) => e.t);
+    const sat = (a: number, b: number) => {
+      if (!settled(a, b)) return false;
+      if (handAt.some((h) => b > h - M.hands[0] && a < h + M.hands[1])) return false;
+      for (let t = a; t <= b + 1e-9; t += 0.1) if (scene.blocking.at(Math.max(0, t)).actors[id]?.posture !== 'sit') return false;
+      return true;
+    };
+    const spans: { t0: number; t1: number }[] = [];
+    for (const sp of [...out.listens].sort((a, b) => a.t0 - b.t0)) {
+      const last = spans[spans.length - 1];
+      if (last && sp.t0 - last.t1 <= M.join && !mine.some((m) => m.t0 < sp.t0 && m.t1 > last.t1)) last.t1 = Math.max(last.t1, sp.t1);
+      else spans.push({ ...sp });
+    }
+    const order = M.order[id] ?? M.order.OKAFOR;
+    let k = 0;
+    for (const sp of spans) {
+      for (let tb = sp.t0 + M.first, n = 0; n < 200; n++) {
+        const h = M.hold[0] + (M.hold[1] - M.hold[0]) * hash(seed + tb * 5.3);
+        const t1 = tb + M.in + h + M.out;
+        if (t1 > sp.t1) break;
+        if (sat(tb - 0.2, t1 + 0.2)) out.moves.push({ t0: tb, t1, kind: order[k++ % order.length], amp: M.amp[0] + (M.amp[1] - M.amp[0]) * hash(seed + tb * 2.9) });
+        tb += M.every[0] + (M.every[1] - M.every[0]) * hash(seed + tb * 7.9);
+      }
+    }
   }
   // ---------------------------------------------------------------- GREET: a look at someone walking on
   for (const e of T.events) {
@@ -1555,10 +1599,20 @@ export class Acting {
     return o;
   }
 
+  /** LISTEN_MOVE at t: how far into each posture change (0..1, eased in and out) */
+  listenMove(id: string, t: number) {
+    const o = { back: 0, fwd: 0 };
+    for (const m of actorOf(this.scene, id).moves) {
+      if (t <= m.t0 || t >= m.t1) continue;
+      o[m.kind] = Math.max(o[m.kind], m.amp * ss(m.t0, m.t0 + LISTEN_MOVE.in, t) * (1 - ss(m.t1 - LISTEN_MOVE.out, m.t1, t)));
+    }
+    return o;
+  }
+
   /** LISTEN's schedule for an actor (for tests and tools) */
   listenTrack(id: string) {
     const a = actorOf(this.scene, id);
-    return { listens: a.listens, aways: a.aways, reacts: a.reacts, curls: a.curls, blinks: a.blinks };
+    return { listens: a.listens, aways: a.aways, reacts: a.reacts, curls: a.curls, blinks: a.blinks, moves: a.moves };
   }
 
   /** LISTEN: how far the listener's resting hand on its side has curled toward a loose fist (0..1) */

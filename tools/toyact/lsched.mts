@@ -12,6 +12,7 @@ console.log('listens', L.listens.filter((x: any) => inW(x.t0, x.t1)).map((x: any
 console.log('aways  ', L.aways.filter((x: any) => inW(x.t0, x.t1)).map((x: any) => `${x.t0.toFixed(2)}-${x.t1.toFixed(2)}(${x.x.toFixed(2)},${x.y.toFixed(2)})`).join(' '));
 console.log('reacts ', L.reacts.filter((x: any) => inW(x.t, x.t)).map((x: any) => `${x.t.toFixed(2)} ${x.mouth}/${x.head}`).join(' '));
 console.log('curls  ', L.curls.filter((x: any) => inW(x.t0, x.t1)).map((x: any) => `${x.t0.toFixed(2)}-${x.t1.toFixed(2)}`).join(' '));
+console.log('moves  ', L.moves.filter((x: any) => inW(x.t0, x.t1)).map((x: any) => `${x.t0.toFixed(2)}-${x.t1.toFixed(2)} ${x.kind} ${x.amp.toFixed(2)}`).join(' '));
 console.log('blinks ', L.blinks.filter((x: number) => x >= t0 && x <= t1).map((x: number) => x.toFixed(2)).join(' '));
 const f = (x: number) => x.toFixed(2).padStart(6);
 for (let t = t0; t <= t1 + 1e-9; t += 1 / 12) {

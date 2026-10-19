@@ -632,10 +632,12 @@ const PHRASE_ARC = 0.04;
 /**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
- * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); faded out while a
- * hand holds something (critic r14: the seated torso "a rigid vertical block with level shoulders")
+ * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); a hand on the
+ * table slides out `slide` of the shoulders' sideways way, whichever way it sways; the sway `hunchCut` less hunched over the
+ * table (the spine's lean over `hunch` [a, b] rad); faded out while a hand holds something (critic r14: the seated
+ * torso "a rigid vertical block with level shoulders")
  */
-const SEAT_LIFE = { sway: 0.075, lean: 0.05, twist: 0.05, shrug: 0.3, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
+const SEAT_LIFE = { sway: 0.15, lean: 0.1, twist: 0.06, shrug: 0.45, slide: 0.5, hunch: [0.15, 0.3] as const, hunchCut: 0.5, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
 /**
  * CUP_REST: seated, the hand on the side of one's own cup standing on the table rests round it (`own` per actor), when that
  * hand's rest is within `near` m of it (eased), away from anyone taking it up or setting it down by `clear` s (eased over
@@ -648,6 +650,40 @@ const SEAT_LIFE = { sway: 0.075, lean: 0.05, twist: 0.05, shrug: 0.3, periods: [
  * first draft, finished by pixar-body (the rests are pixar-body's since critic r14)
  */
 const CUP_REST = { own: { FELIX: ['glass'] } as Record<string, string[]>, near: [0.3, 0.36] as const, clear: 0.8, ease: 0.5, w: 1, arc: 0.04, reach: 0.97, lean: 0.15, touchZ: 0.1, chair: 0.4, keep: [0.004, 0.015] as const };
+/**
+ * LISTEN_MOVE: acting.ts LISTEN_MOVE's posture changes, seated (main on critic r14: the listener's body unreadable at 480 px):
+ * back into the chair `back` rad, or in over the forearms `fwd` rad with the shoulders up `fwdShrug`; the hands on the table
+ * slide with the shoulders (armsOnTable's own move for that lean; leaning back only `slideBack` of it, so the arms reach out to
+ * the table; leaning in, each `fwdOut` m at S 1.45 out from the other), a hand in the lap stays; the head takes back `head` of the
+ * lean so the eyes stay on the speaker, and rolls `roll` rad leaning back; back to `floor` rad of the spine's lean at most (a
+ * `knee` of the rest past it: SEAT_LIFE's back wave comes on top); less from a rest already leaning that way (`room`:
+ * none past [a, b] rad of the rest's own lean), none while holding (REST_ATT's weight), with a hand resting on its cup
+ * (CUP_REST) or through a sit-back / lean-in
+ */
+const LISTEN_MOVE = { back: 0.3, fwd: 0.16, fwdShrug: 0.45, head: 0.55, roll: 0.07, slideBack: 0.4, slideFwd: 0.4, fwdOut: 0.035, floor: -0.16, knee: 0.25, room: { back: [0.1, 0.3] as const, fwd: [0.08, 0.22] as const } };
+/** how far a wrist is a hand resting on the table's top (0..1, smooth: inside its rect, within a few cm of the top) */
+function onTopW(w: THREE.Vector3) {
+  const [x0, z0, x1, z1] = TABLE.rect;
+  return ss(-0.02, 0.03, Math.min(w.x - x0, x1 - w.x, w.z - z0, z1 - w.z)) * (1 - ss(TABLE.top + 0.06, TABLE.top + 0.12, w.y));
+}
+/** `&toylmove=0`: no LISTEN_MOVE (A/B) */
+const LISTEN_MOVE_ON = typeof location === 'undefined' || !location.search.includes('toylmove=0');
+/** LISTEN_MOVE's lean at t (rad, + in), from a rest leaning `l0` rad, `u` of the way seated (pure: the body and approxHeadPure) */
+function listenMoveLean(scene: SceneInfo, id: string, t: number, l0: number, u: number) {
+  const lm = actingOf(scene).listenMove(id, t);
+  if (!LISTEN_MOVE_ON || (lm.back <= 0 && lm.fwd <= 0)) return { dl: 0, fwd: 0 };
+  const LM = LISTEN_MOVE;
+  const kM = u * restAttW(scene, id, t) * (1 - Math.min(1, Math.abs(leanOf(scansOf(scene).leans.get(id) ?? [], t))));
+  // (the room for it scales all of a move, the shoulders and the hands with the lean: the hands' share went on with no lean
+  // and stepped 1.2 cm as the lean's room ran out, Felix at 01 31.39)
+  const fwd = lm.fwd * kM * (1 - ss(LM.room.fwd[0], LM.room.fwd[1], l0));
+  const dl = -LM.back * lm.back * kM * (1 - ss(LM.room.back[0], LM.room.back[1], -l0)) + LM.fwd * fwd;
+  // (never past `floor` back, a `knee` of the rest beyond it: June's neck went 1.6 cm into her chair's back at -0.4 rad, 01 at 69.2)
+  // (on the move's own share: the rest leaning back past it already, a knee on the rest's own lean put 7 cm into a frame as a
+  // move ended, June at 01 51.34)
+  const room = Math.max(0, l0 - LM.floor);
+  return { dl: dl >= -room ? dl : -room + LM.knee * (dl + room), fwd };
+}
 /** standing, a gesturing hand within `edge` m of the counter's front (eased over `ease` m) keeps its wrist `h` above the top (m at S 1.45) */
 const COUNTER_CLEAR_GESTURE = { edge: 0.16, ease: 0.08, h: 0.12, wUp: 0.3 };
 /** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
@@ -2403,6 +2439,34 @@ export class Performer {
         const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
         this.headAdd.set(body, { ...h, pitch: h.pitch - 0.24 * lean * HEAD_LEVEL });
       }
+      // (LISTEN_MOVE: the listener sits back into the chair, or comes in over the forearms, every few seconds)
+      {
+        const LM = LISTEN_MOVE;
+        const l0 = body.spine?.lean ?? 0;
+        // (none while a hand rests on its cup, CUP_REST: leaning back the arm ran out of reach of it; approxHeadPure doesn't know)
+        const cw = this.cupRestHand.get(plan.id);
+        const lmv = listenMoveLean(this.scene, plan.id, t, l0, u), kC = 1 - (cw?.w ?? 0);
+        const dl = lmv.dl * kC, fwd = lmv.fwd * kC;
+        {
+          if (dl !== 0 || fwd > 0) {
+            const a0 = armsOnTable(c, body.pelvis, seatO.yaw, l0, TABLE), a1 = armsOnTable(c, body.pelvis, seatO.yaw, l0 + dl, TABLE);
+            body.spine = { ...body.spine, lean: l0 + dl };
+            for (const s of ['L', 'R'] as const) {
+              const w = body.arms[s].wrist;
+              const on = onTopW(w) * (1 - (cw && cw.s === s ? cw.w : 0));
+              // (back: the hands slide back less than the shoulders, so the arms reach out to the table; in: the hands go apart,
+              // the elbows out: in toward each other, a hand near his middle put Felix's upper arm 5-6 cm into his chest, 01 at 46.2)
+              if (on > 0) {
+                w.addScaledVector(a1[s].wrist.clone().sub(a0[s].wrist).setY(0), on * (dl < 0 ? LM.slideBack : LM.slideFwd));
+                if (fwd > 0) w.addScaledVector(leftOf(seatO.yaw), (s === 'L' ? 1 : -1) * LM.fwdOut * (c.S / 1.45) * fwd * on);
+              }
+              body.arms[s].shrug = (body.arms[s].shrug ?? 0) + LM.fwdShrug * fwd;
+            }
+            const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
+            this.headAdd.set(body, { ...h, pitch: h.pitch - dl * LM.head, roll: h.roll + (plan.seed % 2 ? 1 : -1) * LM.roll * Math.min(0, dl) / -LM.back });
+          }
+        }
+      }
       // (SEAT_LIFE: seated, the torso never parks: a slow sideways lean, a forward drift, a turn, the shoulders unlevel, all
       // closed-form in t, a beat inside every second; critic r14: "the seated body doesn't act ... a rigid vertical block with
       // level shoulders", 01 listens 56.91-59.83, 19 dawn)
@@ -2413,12 +2477,26 @@ export class Performer {
         // in one frame at a pickup, Felix 3.1 cm at 01 96.2 and 92.03)
         // (and less in a lap rest: the chest's sway carried the cardigan's front over June's hand in her lap, 19 at 61.9, 14 at 20.1)
         const rv = this.restVariantAt(plan, t);
-        const lapK = 1 - SEAT_LIFE.lapCut * ((rv.cur === 'lap' ? 1 : 0) * rv.u + (rv.prev === 'lap' ? 1 : 0) * (1 - rv.u));
+        // (a hand going to or from the lap ('back' too) takes the cut over most of the change: June's upper arm went 4 cm into
+        // her chest as her hand passed it on its way down with the sway at 0.15, 16 at 9.33)
+        const lapK = 1 - SEAT_LIFE.lapCut * Math.min(1, (LAP_RESTS.has(rv.cur) ? 1 : 0) * ss(0, 0.3, rv.u) + (LAP_RESTS.has(rv.prev) ? 1 : 0) * (1 - ss(0.7, 1, rv.u)));
         const kL = u * restAttW(this.scene, plan.id, t) * lapK;
         if (kL > 0) {
+          // (less hunched over the table: on her forearms at 0.36 rad, June's sway put her forearm into her mug, 16 at 43.75)
+          const dS = L.sway * (0.7 * wv(L.periods[0], 1) + 0.3 * wv(L.periods[1], 2.3)) * kL * (1 - L.hunchCut * ss(L.hunch[0], L.hunch[1], body.spine?.lean ?? 0));
+          // (a hand on the table slides out `slide` of the shoulders' sideways way, whichever way the body sways: planted, the
+          // sway at 0.15 rad drove Felix's upper arm 4-5 cm into his chest, his hand near his middle, 01 at 43.0 and 46.75; with
+          // the shoulders, his hand went further in as he swayed away from it; a hand resting on its cup stays on it)
+          const lw = leftOf(body.yaw);
+          const shx = c.dims.shoulderY * Math.sin(dS) * L.slide;
+          const cw = this.cupRestHand.get(plan.id);
+          for (const s of ['L', 'R'] as const) {
+            const out = Math.abs(shx) * (1 - (cw && cw.s === s ? cw.w : 0));
+            if (out > 0) body.arms[s].wrist.addScaledVector(lw, (s === 'L' ? 1 : -1) * out * onTopW(body.arms[s].wrist));
+          }
           body.spine = {
             ...body.spine,
-            sway: (body.spine?.sway ?? 0) + L.sway * (0.7 * wv(L.periods[0], 1) + 0.3 * wv(L.periods[1], 2.3)) * kL,
+            sway: (body.spine?.sway ?? 0) + dS,
             // (back from the rest's lean only: forward too, June's forearms on the table went 1.5 cm into its top, 01 at 100.36)
             lean: (body.spine?.lean ?? 0) + L.lean * 0.5 * (wv(L.periods[2], 3.1) - 1) * kL,
             twist: (body.spine?.twist ?? 0) + L.twist * wv(L.periods[3], 4.7) * kL,
@@ -3010,6 +3088,7 @@ export class Performer {
   /** blend the scheduled rest variants into a settled seated body */
   private restPose(plan: ActorPlan, body: BodyPose, t: number, seat: { yaw: number; hip: [number, number, number] }, out = 0) {
     for (const k of [...this.cupRestW.keys()]) if (k.startsWith(`${plan.id}|`)) this.cupRestW.delete(k);
+    this.cupRestHand.delete(plan.id);
     let { cur, prev, u, seg, segPrev } = this.restVariantAt(plan, t);
     // holding something: the free hand rests on the table (a chin-on-hand beside a held glass reads as two-handed)
     if (this.heldHands(plan, t).size > 0) {
@@ -3048,6 +3127,7 @@ export class Performer {
         // (up off the table and over onto the cup on an arc, not along the top)
         R.arms[cr.s].wrist.addScaledVector(UP, CUP_REST.arc * (plan.c.S / 1.45) * Math.sin(Math.PI * cr.w));
         R.lean += CUP_REST.lean * cr.w;
+        this.cupRestHand.set(plan.id, { s: cr.s, w: cr.w });
       }
     }
     // (SIT_THIGH: with the chair out, a table rest out of reach rests on the thigh, and goes to the table as the chair comes in)
@@ -4645,6 +4725,8 @@ export class Performer {
   /** this frame's CUP_REST weights (key `id|cup`, with the time and the hand they're for: avoidTableProps lets that hand
    *  touch the cup by that much, at that time only) */
   private cupRestW = new Map<string, { t: number; w: number; s: 'L' | 'R'; wrist: THREE.Vector3 }>();
+  /** CUP_REST's hand and weight in this pose (LISTEN_MOVE and SEAT_LIFE leave that hand on its cup) */
+  private cupRestHand = new Map<string, { s: 'L' | 'R'; w: number }>();
   private cupRest(plan: ActorPlan, body: BodyPose, t: number, arms: { L: ArmPose; R: ArmPose }): { s: 'L' | 'R'; name: string; arm: ArmPose; w: number; lean: number } | null {
     const ctx = this.ctx;
     const names = CUP_REST.own[plan.id];
@@ -5817,7 +5899,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
     sway = (aP.sway + (aC.sway - aP.sway) * ru) * restK * restAttW(scene, id, t);
   }
   const g = (leanOf(scansOf(scene).leans.get(id) ?? [], t) + actingOf(scene).affect(id, t).anger * AFFECT_FACE.anger.lean) * u;
-  const lean = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u + SIT_SLUMP.lean * sitSlumpK(scansOf(scene).postures.get(id) ?? [], t);
+  const lean0 = 0.12 + rest + (g > 0 ? 0.18 * g : 0.24 * g) + actingOf(scene).posture(id, t).lean * u + SIT_SLUMP.lean * sitSlumpK(scansOf(scene).postures.get(id) ?? [], t);
+  // (LISTEN_MOVE's lean, back into the chair or in)
+  const lean = lean0 + listenMoveLean(scene, id, t, lean0, u).dl;
   const [c0, c1] = APPROX_HEAD.seat[cid] ?? [-0.012 * S, 0.51 * S];
   const o = chairOffsetAt(scene, st.to, t);
   const seated = V(seat.hip[0], seat.hip[1] + c1 + APPROX_HEAD.leanUp * lean, seat.hip[2]).addScaledVector(fw, c0 + APPROX_HEAD.leanFwd * lean - o + (g > 0 ? 0.02 * g : 0.03 * g)).addScaledVector(leftOf(seat.yaw), -APPROX_HEAD.sway * sway);
