@@ -74,6 +74,9 @@ export interface BodyPose {
   feet: { L: FootPose; R: FootPose };
   arms: { L: ArmPose; R: ArmPose };
   face: FacePose;
+  /** a walk's step (perform.ts gait: w the share of the step from the last contact, k the walk's carriage 0..1), for what
+   *  follows its bob (the carried box); the character itself ignores it */
+  step?: { w: number; k: number };
 }
 
 /**

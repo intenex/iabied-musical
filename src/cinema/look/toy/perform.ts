@@ -805,6 +805,22 @@ const SOLE = { hw: 0.036, hl: 0.062, zc: 0.028 };
 const SOLE_BLEND = 0.015;
 /** the walking hips sway over the stance foot by a share of its sideways offset, capped at this (m) */
 const SWAY_MAX = 0.1;
+/**
+ * WALK_BOB: the walk's weight (critic r11, row 5 and pair 16: "the upper body locked to the box, no bob or sway", 01-june-enters
+ * 1.60-3.52; r10: "a clear down on each step's contact, the head drops 2-3% of her height"). The pelvis drops `down` (m at S 1.45)
+ * below the passing pose's height a beat after each contact (lowest at `at` of the step, highest half a step later), and sways
+ * `sway` of the stance foot's sideways offset over it; the shoulders counter-rotate `twist` rad against the stride. The knot,
+ * the loops and the cardigan's panels then bob and swing a beat behind each step by themselves (follow.ts)
+ */
+const WALK_BOB = { down: 0.036, at: 0.12, sway: 0.27, twist: 0.16 };
+/**
+ * BOX_WALK: carrying the box: the torso leans back `lean` rad against its weight, and the box dips `dip` (m at S 1.45) and
+ * trails the body's bob `delay` of a step late (2-3 frames at 12 fps), then recovers; the shoulders' counter-turn is `twistK` of
+ * the free walk's (the arms are on the box)
+ */
+const BOX_WALK = { lean: -0.09, dip: 0.015, delay: 0.24, twistK: 0.5 };
+/** the walk's bob at step share w (m at S 1.45 before × S1; 0 at the passing pose, −down a beat after contact) */
+const walkBobAt = (w: number) => -WALK_BOB.down * (0.5 + 0.5 * Math.cos(2 * Math.PI * (w - WALK_BOB.at)));
 /** a walk arrives turned at most this far from its last heading (rad); the rest of the turn is stood over `ease` s after it */
 const ARRIVE = { max: 0.7, ease: 0.7 };
 
@@ -817,6 +833,8 @@ interface Gait {
   bob: number;
   /** 0..1: the walk's carriage (lean, pitch, the arms' swing) against the standing pose's, eased at both ends */
   carry: number;
+  /** the share of the current step (0 at a foot's contact, 1 at the next), for the bob's followers (the carried box) */
+  w: number;
 }
 
 /**
@@ -989,7 +1007,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   const hd = heading(D);
   const side = leftOf(hd);
   const lat = clamp((stance.x - a.x) * side.x + (stance.z - a.z) * side.z, -SWAY_MAX, SWAY_MAX);
-  const sway = moving ? 0.2 * Math.sin(Math.PI * w) ** 2 * lat : 0;
+  const sway = moving ? WALK_BOB.sway * Math.sin(Math.PI * w) ** 2 * lat : 0;
   const px = a.x + side.x * sway;
   const pz = a.z + side.z * sway;
   // (the walk's own carriage, eased in over the first step and out over the last, so it sets off from and arrives at
@@ -998,7 +1016,7 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
   // keep the legs in reach: never higher than the nearer foot allows. (Planned over the step: the reach the feet allow as
   // it starts and as it ends, eased between, so the hips sink into a wide step and rise out of it smoothly; held to the
   // feet of the moment alone, they rose 7 cm in 30 ms as a trailing foot planted out wide on a turn lifted off)
-  const pelvis = V(px, Dm.hip * 0.985 + (Dm.hip * -0.01 - 0.014 + 0.016 * bob) * carry, pz);
+  const pelvis = V(px, Dm.hip * 0.985 + (Dm.hip * -0.01 + 0.002 - (moving ? 0 : 0.016)) * carry, pz);
   if (moving) {
     const endY = (wv: number) => {
       const Dv = clamp(bound(k - 1) + wv * (bound(k) - bound(k - 1)), 0, L);
@@ -1009,10 +1027,13 @@ export function gait(c: ToyCharacter, path: XZ[], L: number, D: number, yawIn: n
     // (over the step's first half: the trailing foot's reach is the one that eases off; held low for the whole step, the
     // hips brought a swinging thigh into the table's edge, 04's Felix sitting down at 1.9 s)
     pelvis.y = Math.min(pelvis.y, endY(0) + (endY(1) - endY(0)) * ss(0, 0.5, w));
+    // (WALK_BOB: the down a beat after each contact, below the height the legs' reach allows: the old bob (+1.6 cm at
+    // mid-swing) was always above that reach and clipped away, so the head rode level through the whole walk, 01 1.3-2.3)
+    pelvis.y += walkBobAt(w) * (c.S / 1.45) * carry;
   }
   pelvis.y = legReachY(c, pelvis, yaw, feet);
   const swing = moving ? (mover === 'R' ? 1 : -1) * Math.sin(Math.PI * w) : 0;
-  return { pelvis, yaw, feet, swing, bob, carry };
+  return { pelvis, yaw, feet, swing, bob, carry, w: moving ? w : 0 };
 }
 /**
  * the highest the pelvis may stand over these feet: each leg, from ITS hip joint (out to its side of the pelvis) to its
@@ -2108,7 +2129,9 @@ export class Performer {
       // corner and the top's push threw the elbow 5 cm inside a frame, 01's June at 37.03)
       const rsIn = gapIn;
       const gArms = rsIn ? { ...gArms0, swing: gArms0.swing * (1 - CHAIR_ROUND.swingCut * ss(rsIn.last - 0.55, rsIn.last - 0.25, st.u)) } : gArms0;
-      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry, twist: -g.swing * 0.12 }, feet: g.feet, arms: this.walkArms(c, gArms), face: {} };
+      // (BOX_WALK: carrying the box the torso leans back against it and the shoulders turn less; WALK_BOB.twist the counter-turn)
+      const boxK = this.heldIn(plan, t, 'R') === 'box' || this.heldIn(plan, t, 'L') === 'box' ? 1 : 0;
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry + BOX_WALK.lean * boxK * g.carry, twist: -g.swing * WALK_BOB.twist * (1 - (1 - BOX_WALK.twistK) * boxK) }, feet: g.feet, arms: this.walkArms(c, gArms), face: {}, step: { w: g.w, k: g.carry } };
       // (CHAIR_ROUND.armsOut: turning in to the gap, the hands a little out from the hips: the body's turn there carried the
       // hanging forearm 1-1.4 cm into her hip, 14 at 15.79, 16 at 7.17)
       if (gapIn) {
@@ -4216,6 +4239,11 @@ export class Performer {
     const ang = BOX_REST.turn * u * side + BOX_BUMP * (this.bumps.get(plan.id) ?? 0);
     const dir = fw.clone().applyAxisAngle(UP, ang);
     const bottom = body.pelvis.clone().addScaledVector(dir, (0.27 + (BOX_REST.out - 0.27) * u) * S1).addScaledVector(UP, (0.02 + (BOX_REST.drop - 0.02) * u) * S1);
+    // (walking: the box trails the body's bob BOX_WALK.delay of a step late and dips a little further, then recovers)
+    if (body.step && body.step.k > 0) {
+      const w = body.step.w, wl = w - BOX_WALK.delay;
+      bottom.y += (walkBobAt(wl) - walkBobAt(w) - BOX_WALK.dip * (0.5 + 0.5 * Math.cos(2 * Math.PI * (wl - WALK_BOB.at)))) * S1 * body.step.k;
+    }
     const m = new THREE.Matrix4().compose(bottom, new THREE.Quaternion().setFromAxisAngle(UP, body.yaw + Math.PI + ang), V(1, 1, 1));
     return { m, ang, dir };
   }
