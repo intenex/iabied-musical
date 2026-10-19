@@ -1,1 +1,1 @@
-SHOT 0.00 5.90 establish   push 0.25
+SHOT 0.00 5.90 establish  

@@ -33,13 +33,14 @@ def plan_entries(film, d):
     for asp in ('land', 'port'):
         for l in open(os.path.join(d, f'plans-{asp}.txt')):
             m = re.match(r'\[toy-plan\] (\w+) (\w+) ([\d.]+) (.*)', l.strip())
-            if not m:
-                continue
+            if not m or m.group(4).startswith('resumes'):
+                continue  # (a part resumed after a reaction cut replays its first part's plan, RESUME_CUT: nothing of its own to pin)
             t0 = float(m.group(3))
             i = next((k for k, s in enumerate(ss) if abs(float(s[1]) - t0) < 0.006), None)
             if i is None:
                 sys.exit(f'{film}: a {asp} plan at {t0} matches no shot in shots.txt')
-            pl = json.loads(m.group(4))
+            pl = json.loads(re.sub(r'\}\s+approved$', '}', m.group(4)))  # (a pinned plan logs ' approved' after it)
+            pl.pop('approved', None)  # (the log's marker that a pin applied, not part of the plan)
             # (the search's working values, ots.clear/err/fgOut, aren't the plan)
             if 'ots' in pl:
                 pl['ots'] = {k: r4(pl['ots'][k]) for k in ('D', 'th', 'hk', 'fov', 'third') if k in pl['ots']}

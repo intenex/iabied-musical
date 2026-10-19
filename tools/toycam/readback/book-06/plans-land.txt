@@ -1,7 +1,9 @@
-[toy-plan] close FELIX 1.70 {"adj":{"ang":-0.88,"k":1,"dy":0.4,"lead":1,"z":1,"keys":[{"t":2.4716,"ang":-0.88},{"t":4.272,"ang":-0.88},{"t":6.072400000000001,"ang":-0.88},{"t":7.7442,"ang":-0.88}]}}
-[toy-plan] close JUNE 22.60 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":0.5,"z":1,"keys":[{"t":23.362,"ang":0.48},{"t":25.14,"ang":0.44},{"t":26.918,"ang":0.48},{"t":28.569,"ang":0.48}]}}
-[toy-plan] close JUNE 30.69 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":31.0704,"ang":0.48},{"t":31.958,"ang":0.48},{"t":32.8456,"ang":0.52},{"t":33.6698,"ang":0.48}]}}
-[toy-plan] ots FELIX 28.95 {"ots":{"D":1.5,"th":0.9200000000000005,"hk":0,"clear":true,"err":4.209519397122609,"fgOut":false}}
-[toy-plan] ots JUNE 17.21 {"ots":{"D":1.5,"th":0.9400000000000005,"hk":0,"clear":true,"err":3.933066849355423,"fgOut":false}}
-[toy-plan] single FELIX 15.51 {"adj":{"ang":-0.84,"k":0.5,"dy":0,"lead":0,"z":0.9}}
-[toy-plan] single FELIX 33.86 {"adj":{"ang":-0.84,"k":0.5,"dy":0,"lead":0,"z":0.9}}
+[toy-plan] close FELIX 1.70 {"adj":{"ang":-0.88,"k":1,"dy":0.4,"lead":1,"z":1,"keys":[{"t":2.4716,"ang":-0.88},{"t":4.272,"ang":-0.88},{"t":6.0724,"ang":-0.88},{"t":7.7442,"ang":-0.88}]},"approved":true} approved
+[toy-plan] close FELIX 25.21 {"adj":{"ang":-0.52,"k":0.9,"dy":0.4,"lead":0.5,"z":0.9},"sideAt":{"x":2.5710444343591448,"y":1.5,"z":27.969626967340066}}
+[toy-plan] close JUNE 22.60 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":0.5,"z":1,"keys":[{"t":23.362,"ang":0.48},{"t":25.139999999999997,"ang":0.44},{"t":26.918,"ang":0.48},{"t":28.569,"ang":0.48}]},"approved":true} approved
+[toy-plan] close JUNE 27.11 resumes 22.60 {"adj":{"ang":0.4401811184724732,"k":0.7,"dy":0,"lead":0.5,"z":1},"approved":true}
+[toy-plan] close JUNE 30.69 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":31.0704,"ang":0.48},{"t":31.958,"ang":0.48},{"t":32.8456,"ang":0.52},{"t":33.669799999999995,"ang":0.48}]},"approved":true} approved
+[toy-plan] ots FELIX 28.95 {"ots":{"D":1.5,"th":0.92,"hk":0},"approved":true} approved
+[toy-plan] ots JUNE 17.21 {"ots":{"D":1.5,"th":0.94,"hk":0},"approved":true} approved
+[toy-plan] single FELIX 15.51 {"adj":{"ang":-0.84,"k":0.5,"dy":0,"lead":0,"z":0.9},"approved":true} approved
+[toy-plan] single FELIX 33.86 {"adj":{"ang":-0.84,"k":0.5,"dy":0,"lead":0,"z":0.9},"approved":true} approved

@@ -1,6 +1,6 @@
-[toy-plan] close JUNE 4.77 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":5.305199999999999,"ang":0.44},{"t":6.554,"ang":0.48},{"t":7.8028,"ang":0.48},{"t":8.962399999999999,"ang":0.48}]},"sideAt":{"x":0.793465532517957,"y":1.36,"z":28.0160661006973}}
-[toy-plan] ots FELIX 16.55 {"asSingle":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.191857430114459,"y":1.36,"z":28.078830876754676}}
-[toy-plan] ots JUNE 10.93 {"ots":{"D":1.5,"th":0.4000000000000001,"hk":0,"clear":true,"err":13.296725665845075,"fgOut":false},"sideAt":{"x":0.0769473822120541,"y":1.36,"z":28.069732873880255}}
-[toy-plan] single FELIX 9.23 {"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.72},"sideAt":{"x":0.08418265471994757,"y":1.36,"z":28.064044521370626}}
-[toy-plan] two FELIX 13.15 {"twoAs":true,"asSingle":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.015195586519678117,"y":1.36,"z":28.076411685946105}}
-[toy-plan] two JUNE 14.85 {"twoAs":true,"ots":{"D":1.5,"th":0.4000000000000001,"hk":0,"clear":true,"err":13.164150726023845,"fgOut":false},"sideAt":{"x":-0.11958805708676701,"y":1.36,"z":28.08427218050625}}
+[toy-plan] close JUNE 4.77 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":1,"z":1,"keys":[{"t":5.305199999999999,"ang":0.44},{"t":6.553999999999999,"ang":0.48},{"t":7.8027999999999995,"ang":0.48},{"t":8.962399999999999,"ang":0.48}]},"sideAt":{"x":0.7935,"y":1.36,"z":28.0161},"approved":true} approved
+[toy-plan] ots FELIX 16.55 {"asSingle":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.1919,"y":1.36,"z":28.0788},"approved":true} approved
+[toy-plan] ots JUNE 10.93 {"ots":{"D":1.5,"th":0.4,"hk":0},"sideAt":{"x":0.0769,"y":1.36,"z":28.0697},"approved":true} approved
+[toy-plan] single FELIX 9.23 {"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.72},"sideAt":{"x":0.0842,"y":1.36,"z":28.064},"approved":true} approved
+[toy-plan] two FELIX 13.15 {"asSingle":true,"twoAs":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.0152,"y":1.36,"z":28.0764},"approved":true} approved
+[toy-plan] two JUNE 14.85 {"ots":{"D":1.5,"th":0.4,"hk":0},"twoAs":true,"sideAt":{"x":-0.1196,"y":1.36,"z":28.0843},"approved":true} approved

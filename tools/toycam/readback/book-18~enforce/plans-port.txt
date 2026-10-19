@@ -1,3 +1,3 @@
-[toy-plan] close JUNE 10.58 {"adj":{"ang":-0.4,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":11.7224,"ang":-0.4},{"t":14.388000000000002,"ang":-0.4},{"t":17.053600000000003,"ang":-0.4},{"t":19.5288,"ang":-0.4}]},"sideAt":{"x":28.19096443974222,"y":1.36,"z":-8.066923013499725}}
-[toy-plan] ots JUNE 3.11 {"asSingle":true,"adj":{"ang":0,"k":1,"dy":0,"lead":1,"z":1},"sideAt":{"x":28.412957906757764,"y":1.36,"z":-7.223115902862536}}
-[toy-plan] single FELIX 8.88 {"adj":{"ang":0.1399999999999999,"k":0.5,"dy":0,"lead":1,"z":0.9},"sideAt":{"x":28.20670788385754,"y":1.36,"z":-8.050343685518257}}
+[toy-plan] close JUNE 10.58 {"adj":{"ang":-0.4,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":11.7224,"ang":-0.4},{"t":14.388,"ang":-0.4},{"t":17.0536,"ang":-0.4},{"t":19.5288,"ang":-0.4}]},"sideAt":{"x":28.191,"y":1.36,"z":-8.0669},"approved":true} approved
+[toy-plan] ots JUNE 3.11 {"asSingle":true,"adj":{"ang":0,"k":1,"dy":0,"lead":1,"z":1},"sideAt":{"x":28.413,"y":1.36,"z":-7.2231},"approved":true} approved
+[toy-plan] single FELIX 8.88 {"adj":{"ang":0.14,"k":0.5,"dy":0,"lead":1,"z":0.9},"sideAt":{"x":28.2067,"y":1.36,"z":-8.0503},"approved":true} approved
