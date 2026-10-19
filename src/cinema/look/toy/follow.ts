@@ -110,6 +110,10 @@ export const JUNE_SWEEP = { c: [-0.045, 0.25, 0.09] as V3, r: [0.1, 0.065, 0.075
  * → 3°; loops to 34°), zeta 0.36-0.42 (one overshoot, then settled), the knot's squash doubled (a bob a beat behind), and
  * Felix's quiff 12° → ~20° on 01's 94.1 lift. The cardigan's panels can't swing much further: at gain 1.2 / max 0.35 the front
  * swung into June's hand as it dropped to her lap (01 96.1, 5.4 cm skin-through), so they're 0.8 / 0.24, damped like the hair. Measure: tools/toycast/follow.mts + followangles.py over 01 37.5-38.9 and 93.9-94.7
+ * RUN 3, critic r12 ("nothing drags or settles in any strip"; its spec: a lag of 2-4 frames, a 10-20% overshoot, settled in 8-12
+ * frames): every lock 1.3-1.5 Hz (the lag peaks 3-4 frames after the move at 12 fps; at 2.4 Hz it peaked inside 2 and flipped
+ * with the head) at zeta 0.45-0.5 (one 16-20% overshoot), gains down to keep the slower springs' bigger lag in range, and the
+ * quiff's volume moved into its own lock (sculpt.ts FELIX_QUIFF) so the whole tuft swings, not a lock buried in the cap.
  * RUN 3 (critic r10: still "no visible drag or settle on the bun", and the pack judges 480 px tiles where June is ~75 px tall):
  * the knot tips further (gain 0.6, max 0.6: 33° on 01's sit drop at 38.08, was 24°) and bobs more (squash 1.6, at most 0.24),
  * the loops to 40°, all at zeta 0.32 (one clear overshoot, settled in ~0.5 s)
@@ -119,16 +123,16 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 2.4, zeta: 0.32, gain: 0.6, max: 0.6, hang: 0.25, squash: 1.6, squashMax: 0.24 },
-      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.9, zeta: 0.32, gain: 0.6, max: 0.7, hang: 0.8 },
-      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 2, zeta: 0.32, gain: 0.6, max: 0.7, hang: 0.8 },
+      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 0.7, squashMax: 0.24 },
+      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.3, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
+      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 1.35, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
       // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
-      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 2.3, zeta: 0.24, gain: 2.0, max: 0.13, hang: 0 },
+      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 1.5, zeta: 0.5, gain: 0.8, max: 0.12, hang: 0 },
     ],
-    // (run 3: a lower gain under a far higher max, so the big moves swing it through tanh's straight part instead of pinning it
-    // (at gain 1.5 / max 0.5 it sat at 28° through 01's whole 94.0-94.4 lift: one held tilt, no drag), and zeta 0.22 for a
-    // clear overshoot after the stop. Turned about the cranium's centre instead (as June's sweep) it slid like a wig)
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 2.4, zeta: 0.22, gain: 1.0, max: 0.9, hang: 0.15 }],
+    // (run 3: the big moves swing it through tanh's straight part instead of pinning it at `max` (at gain 1.5 / max 0.5 it sat at
+    // 28° through 01's whole 94.0-94.4 lift: one held tilt, no drag). Turned about the cranium's centre instead (as June's sweep)
+    // it slid like a wig. Past `max` 0.42 its lift off the cap showed the scalp under it (01 92.19, with FELIX_QUIFF's volume)
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 1.5, zeta: 0.5, gain: 0.45, max: 0.42, hang: 0.15 }],
   };
 })();
 

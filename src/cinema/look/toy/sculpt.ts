@@ -152,6 +152,13 @@ function hairJune(): Tagged {
   return T;
 }
 
+/**
+ * FELIX_QUIFF: how much of the quiff's volume stays in the hair's cap (`cap`, 0-1) and how much the quiff's own lock grows to carry
+ * the rest (`grow`, its radii + this): the lock swings on its bone (follow.ts LOCKS), so the tuft that drags and rebounds is the
+ * whole visible quiff, not a lock buried in the cap's bulge (critic r12: "Felix's hair a helmet through a two-frame head drop")
+ */
+const FELIX_QUIFF = { cap: 0.65, grow: 0.003 };
+
 function hairFelix(): Tagged {
   const base = headExact('felix');
   const T = new Tagged([-0.2, -0.05, -0.2], [0.2, 0.4, 0.22], 0.03);
@@ -165,7 +172,8 @@ function hairFelix(): Tagged {
       const sweep = x + 0.3 * (z - 0.1);
       const g = Math.pow(0.5 + 0.5 * Math.cos(sweep * 120), 2) * 0.004 * ss(0.15, 0.22, y) * ss(0.006, 0.03, y - hl);
       const part = 0.005 * Math.exp(-(((x - 0.05) / 0.0045) ** 2)) * ss(-0.02, 0.08, z) * ss(0.2, 0.25, y);
-      const quiff = 0.02 * ss(0.22, 0.3, y) * ss(-0.02, 0.13, z) * (1 - ss(0.025, 0.075, x));
+      // (most of the quiff's volume is its lock's, below, so the whole tuft swings with it: FELIX_QUIFF.cap of it stays in the cap)
+      const quiff = 0.02 * FELIX_QUIFF.cap * ss(0.22, 0.3, y) * ss(-0.02, 0.13, z) * (1 - ss(0.025, 0.075, x));
       const vol = 0.006 + 0.009 * ss(0.15, 0.27, y) + quiff;
       const edge = 0.3 + 0.7 * ss(0.0, 0.025, y - hl) + 0.7 * ss(0.05, 0.11, z) * ss(0.19, 0.23, y);
       return smax(base(x, y, z) - (vol - g - part) * Math.min(1, edge), mask, 0.005);
@@ -185,7 +193,7 @@ function hairFelix(): Tagged {
         [-0.034, 0.286, 0.084],
         [-0.078, 0.27, 0.044],
       ],
-      [0.014, 0.02, 0.019, 0.011],
+      [0.014, 0.02, 0.019, 0.011].map((r) => r + FELIX_QUIFF.grow),
       0.012,
     ),
     // (on its own bone, follow.ts LOCKS: it lags and settles after the head's moves)
