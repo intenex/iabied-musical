@@ -701,6 +701,13 @@ const TORSO_SEAT = { room: [0.25, 0.45] as const, floor: -0.16, knee: 0.25, slid
 const TORSO_ON = typeof location === 'undefined' || !location.search.includes('toytorso=0');
 /** TORSO's pose at t, or rest with `&toytorso=0` */
 const torsoAt = (scene: SceneInfo, id: string, t: number) => (TORSO_ON ? actingOf(scene).torso(id, t) : { lean: 0, sway: 0, twist: 0, shL: 0, shR: 0, pitch: 0 });
+/**
+ * TORSO_STAND: acting.ts TORSO's poses, standing: `lean`, `sway` and `twist` of the seated sizes (the feet planted, the
+ * hips under), the shrugs whole; the hanging hands carried with the shoulders (left where they were, the arms swung back
+ * under a lean and across the hips under a turn); let go of over `fade` s round a walk and a sit or stand, and while a
+ * hand works a door or a switch (its hand left alone)
+ */
+const TORSO_STAND = { lean: 0.4, sway: 0.3, twist: 0.5, fade: 0.35 };
 /** TORSO_SEAT's lean at t (rad, + in), from a rest leaning `l0` rad, `u` of the way seated (pure: the body and approxHeadPure) */
 function torsoLean(scene: SceneInfo, id: string, t: number, l0: number, u: number) {
   const v = torsoAt(scene, id, t).lean * u;
@@ -2710,6 +2717,31 @@ export class Performer {
       if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
       this.weightShift(plan, body, t, 1);
+      // (TORSO, standing: the speaker's held torso pose per accented word, the hanging hands carried with the shoulders)
+      {
+        const tk = torsoAt(this.scene, plan.id, t);
+        const F = TORSO_STAND.fade;
+        let kW = 1 - (opNow && !opNow.hand ? opNow.w : 0);
+        for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) kW *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
+        for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - F - 0.1 && t < p.t1 + F + 0.1) kW *= 1 - ss(p.t0 - F, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t));
+        if (kW > 0 && (tk.lean !== 0 || tk.sway !== 0 || tk.twist !== 0 || tk.shL !== 0 || tk.shR !== 0)) {
+          const TS = TORSO_STAND;
+          const l0 = body.spine?.lean ?? 0;
+          const dl = tk.lean * TS.lean * kW, dS = tk.sway * TS.sway * kW, dT = tk.twist * TS.twist * kW;
+          const lw = leftOf(body.yaw);
+          for (const s of ['L', 'R'] as const) {
+            if (opNow?.hand === s) continue;
+            const sg = s === 'L' ? 1 : -1;
+            const d = shoulderAt(c, body.pelvis, body.yaw, l0 + dl, sg).sub(shoulderAt(c, body.pelvis, body.yaw, l0, sg));
+            const lat = lw.clone().multiplyScalar(sg * c.dims.shoulderX);
+            d.add(lat.clone().applyAxisAngle(UP, dT).sub(lat)).addScaledVector(lw, -c.dims.shoulderY * Math.sin(dS));
+            body.arms[s].wrist.add(d);
+          }
+          body.spine = { ...body.spine, lean: l0 + dl, sway: (body.spine?.sway ?? 0) + dS, twist: (body.spine?.twist ?? 0) + dT };
+          body.arms.L.shrug = (body.arms.L.shrug ?? 0) + tk.shL * kW;
+          body.arms.R.shrug = (body.arms.R.shrug ?? 0) + tk.shR * kW;
+        }
+      }
       // (KETTLE_TWIST: carrying the kettle by its top and setting it down, the shoulders turn to the master wide's lens so the
       // arm stands clear of her outline; critic r14: 14 at 0.60-1.68)
       if (ctx.side) {
