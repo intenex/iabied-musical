@@ -215,6 +215,13 @@ export const EYE_MOUND = { on: false, r: 0.97, y: 0, k: 0.3 };
  * Without it the eye, `proud` of a face that curves away, bulged past the outline as a grey lens (critic r9: June in the
  * foreground of 16 at 24.0 and 31, 01 at 89.5). It stays behind the eyeball wherever the eye shows from the front.
  */
+/**
+ * THE SKIN OVER THE LIDS (critic r15: "in three-quarter the eyelids read as flat discs"): beyond the eye's opening (above
+ * elevation `up` rad, below `down`), the face rises over the lid shells (a sphere `r` × the shells' outer radius, its band
+ * edge softened `soft` × the eye's radius) and blends into them (`k` × the radius), so the lids fold out of the skin
+ * instead of sitting on it as pasted discs; the opening, where the lids move, stays the shells'
+ */
+export const LID_SKIN = { on: true, r: 1.0, up: 0.85, down: 0.8, soft: 0.15, k: 0.3 };
 export const EYE_ORBIT = { on: true, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
 export const APPEAL: Record<CharId, {
   neckK: number;
@@ -313,6 +320,30 @@ function headUnder(id: CharId) {
   if (EYE_ORBIT.on && id !== 'okafor') for (const s of [1, -1]) {
     const R = F.eye.r, O = EYE_ORBIT;
     T.add(ellipsoid([(A.eyeL[0] + O.c[0] * R) * s, A.eyeL[1] + O.c[1] * R, A.eyeL[2] + O.c[2] * R], [O.r[0] * R, O.r[1] * R, O.r[2] * R]), BI.head, O.k * R, 0);
+  }
+  // the skin over the lid shells beyond the eye's opening (LID_SKIN)
+  if (LID_SKIN.on && id !== 'okafor') for (const s of [1, -1]) {
+    const R = F.eye.r, L = LID_SKIN;
+    const cx = A.eyeL[0] * s, cy = A.eyeL[1], cz = A.eyeL[2];
+    const rad = LID.outer * R * L.r, sU = Math.sin(L.up), sD = Math.sin(L.down);
+    T.add(
+      sdf(
+        (x, y, z) => {
+          const dx = x - cx, dy = y - cy, dz = z - cz;
+          const d = Math.hypot(dx, dy, dz);
+          // (only the caps above and below the opening: inside the band between them, the distance into it)
+          const e = dy / Math.max(1e-6, d);
+          return smax(d - rad, Math.min(sU - e, e + sD) * d, L.soft * R);
+        },
+        [
+          [cx - 1.6 * R, cy - 1.6 * R, cz - 1.6 * R],
+          [cx + 1.6 * R, cy + 1.6 * R, cz + 1.6 * R],
+        ],
+      ),
+      BI.head,
+      L.k * R,
+      0,
+    );
   }
   // ears: a rounded C, the bowl carved out, turned a little forward
   for (const s of [1, -1]) {
