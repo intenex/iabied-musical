@@ -60,12 +60,12 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - pixar-fixer's dd62681f gives the letter a page hold (HANDS.page, GRIPS.page): `patches/body-pinch-page.patch` is moot.
 - 951ff924 `HAND_SIDE` (hands.ts, character.ts poseArm): the left hand's own fan in any preset (fans only: with per-side curls too, fingertips went 1.1 cm into the laptop on 16 and 19). Contact QA 01/14/16/19 unchanged; the QA's twin-hands kind (wrist poses) is acting's.
 
-**Next, in order:**
-0. When acting lands the walk's bob and the bigger laugh: re-measure the knot, hem and quiff (`tools/toycast/follow.mts`), re-tune, and retry `patches/body-shoulder-bounce.patch` on the laugh.
-1. **Hands on props (r10 further gap 3):** the glass (01 93.27 at 1920: four fingers across the glass's front, parallel and evenly spaced, the wrap's bends all in depth so they read straight): a stronger stepped fan (`HAND_WRAP.fan`), the ring and pinky tucked lower/curled under (`tipK`, `lift`), the cup nearer the palm (`CUP_GRIP.cupS.z`) so the tips go round the far side; the wrist bend and a three-quarter hold are acting's holdPose. The brow hand (16 45.75): fingertips on the brow, the thumb at the temple, the palm off the skin (acting's RUB placement plus a preset from me). The kettle: acting's d4b77b52 put the elbow down; the hand at 0.8-1.2 is a small fist on the handle seen from behind, mostly hidden by the cuff (`<M>/pixar-body/k2/kz.png`): GRIPS.wrap already has the bar across the palm, knuckles up. The paper pinch (01-june-enters).
-2. Fingers out of one plane (curls per joint, a fan that steps up and down) in the presets.
-3. 14 20.20 June's left hand 4.1 cm skin-through at her cuff (land; the same with follow off, so not the fronts): check the cuff's bore against that pose.
-4. The older items below.
+**Next, in order (as of 9eb50a69):**
+1. **Overlap (row 7, still 2 at r13):** judge the next critic on HEAD's hair mass (343476fe, b0be3b6b), the knot's squash (96c1e7f6) and the slower locks (3857b150). If the bun still reads "locked": the loops as the main carriers (follow.ts loopL/loopR: gain 0.3, max 0.8 at 1.3 Hz; bigger loops would be a sculpt change, hairJune's chains, style kept). The sleeve's drag as an arm drops (r12, 16 46.25-46.34) needs a cuff/sleeve panel and room in the cuffs (June's rib bore is 3.5 mm): not started. The walk's hem is hidden by the box from 01-june-enters' camera.
+2. Retry `patches/body-shoulder-bounce.patch` on acting's c33b913e laugh (it added an off-screen jump at 01 36.8 and self 3.4 -> 3.8 cm on its own).
+3. 14 20.2 June's left wrist into her cuff (4.1 cm from a side probe, hidden in the shot; keeper: informational).
+4. Fingers out of one plane in the presets (the glass's is done, 59a05677); the twinned rests are acting's.
+5. The older items below.
 
 ## Run 2, second window (wrapped 2026-10-18 22:30 UTC)
 
