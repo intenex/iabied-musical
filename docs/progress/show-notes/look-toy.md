@@ -103,6 +103,8 @@ The Pixar pass's body builder (rows 5, 6, 7 and appeal below the neck). Resume n
 
 **Felix's rolled cuffs** (`sculpt.ts` `FELIX_CUFF`, `ELBOW`): the sleeve ends `end` (0.4) down the forearm, out of reach of the upper sleeve's inner wall as the elbow bends; the opening is the bare forearm itself grown by `gap` (FORE's profile, from `depth` inside the cuff), so the forearm never cuts its wall; the roll (a torus `roll.r` outside the opening, `roll.thick`, its middle `roll.at` from the end) is the cuff's end: the tube's round cap past it is cut away within `cutR`, and its inner edge stands 0.5 mm outside the opening, so its own round edge is the lip; round the elbow the sleeve's weights blend over `ELBOW.blend`.
 
+**The T-shirt necklines** (`sculpt.ts` `TEE_RIB`): June's and Felix's tees end at the neck hole in a rolled rib, a tube of radius `r` round the edge where the hole's cut meets the shirt (`hypot(cut, shell) − r`, only above the chest), blended `k`; the bare cut read as a neck plugged into a dark tube in the close-ups (01 41.05). Thicker: `r`; the hole itself: topPiece's `neckY`/`neckR`.
+
 **June's cuffs** (`sculpt.ts` `JUNE_CUFF`, `ringBand`): the cardigan sleeve runs loose (wristR + `loose`) to `gather` down the forearm, narrows, and ends in a round-lipped rib band at `end` (the wrist joint), its bore the hand's wrist ball + `gap`, its wall `rib`, `len` long, `ribs` ribs (the knit's phase). Ending at the joint, a wrist break turns the hand clear of it.
 
 **The cardigan's drape** (`sculpt.ts` `DRAPE`): below `top` above the hip joint, June's back is her section at that height carried down (`k`; 1 a straight curtain), faded in over z `back`: it hangs from her seat's widest point instead of hugging under it (the 14 bustle).

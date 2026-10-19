@@ -24,6 +24,7 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - 650ddb99 Felix's open overshirt fronts as whole panels (`ClothSpec.src` twins of the hips, spine and chest). QA clean.
 - Parked: `patches/body-shoulder-bounce.patch` (follow.ts `SHOULDER`, character.ts `shoulderLag`: each shoulder lags the chest's vertical moves into the clavicle's shrug). At gain 260 it's a faint bounce on 01's laugh (the pulses are 6 mm); it would also bounce on every walk step: judge a walk and QA skin/cloth before landing it.
 - The hand lab shows presets past the eleventh at t = 24.. (24 = brow).
+- The tees' necklines end in a rolled rib (`TEE_RIB`): June's my-job close (01 41.05) read as a neck plugged into a dark tube; Felix's crew neck in 06 at 16.4 reads as a T-shirt. Before/after: `<M>/pixar-body/rib/ab.png`, `rib2/j.png`, `rib3/s.png`.
 - Measured FacePose.lag on 01's laugh: y ±1-1.6 cm on the pulses (face's 150/m gain saturates), z ±4.7 cm. pixar-face's 5ef49f71 reads it.
 
 **Next, in order:**

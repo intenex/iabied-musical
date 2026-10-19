@@ -873,6 +873,13 @@ function okFolds(J: ReturnType<typeof bindJoints>): SDF {
 const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
 
 // ---------------------------------------------------------------- the inner layer (tee, pyjama top, sweater)
+/**
+ * TEE_RIB: June's and Felix's T-shirt necklines finished with a rolled rib, a tube of radius `r` (figure units) round the edge
+ * where the neck hole cuts the shirt, blended `k`: the cut edge alone read as a neck plugged into a dark tube with two horns at
+ * its sides in the close-ups (01 41.05, June's my-job close)
+ */
+const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0038, k: 0.002 } };
+
 function topPiece(id: CharId): Skinned {
   const d = DIMS[id];
   const J = bindJoints(id);
@@ -900,7 +907,11 @@ function topPiece(id: CharId): Skinned {
   const f = sdf((x, y, z) => {
     const q = id === 'okafor' ? okSides(hy, y) : 1;
     const dd = q > 1 ? e(x * q, y, z) / q : e(x, y, z);
-    let r = smax(dd, -(Math.hypot(x, (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR), 0.008);
+    const cut = Math.hypot(x, (y - neckY) * 1.15, (z - 0.01) * 1.2) - neckR;
+    let r = smax(dd, -cut, 0.008);
+    // (the neckline's rolled rib: a tube round the edge, where the cut's surface meets the shirt's: TEE_RIB)
+    const rib = TEE_RIB[id];
+    if (rib && y > hy + d.chest) r = smin(r, Math.hypot(cut, dd) - rib.r, rib.k);
     if (vNeck) r = smax(r, -(Math.abs(x) - 0.004 - 0.12 * Math.max(0, y - (hy + d.chest + 0.05)) + (0.03 - z) * 10), 0.004);
     for (const h of hollows) r = smax(r, -h(x, y, z), 0.003);
     // (Okafor's pyjama collar: a band up round the base of his neck, so between the robe's lapels his neck goes into his
