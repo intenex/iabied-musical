@@ -237,6 +237,8 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 // (broad and soft, a vinyl fold's roll: hairline creases read as cracks or whiskers, the director at 5bcf6773)
 // (forehead 0.0012, knit 0.002: at 0.0008 and 0.0016 they didn't read in a 480 px close tile, critic r11)
 #define WRK_FOREHEAD 0.0012
+#define WRK_FOREHEAD_Y 0.02
+#define WRK_FOREHEAD_W 0.007
 #define WRK_KNIT 0.002
 #define WRK_WORRY 0.6
 #define WRK_KNIT_W 0.0065
@@ -263,9 +265,10 @@ float toyWrinkles(vec3 p) {
     float cx = xin + bl * 0.15;
     float mx = 1.0 - smoothstep(bl * 0.2, bl * 0.85, abs(ax - cx));
     float yy = p.y - by + 0.35 * (ax - cx) * (ax - cx) / bl;
-    float my = smoothstep(0.007 * k, 0.012 * k, yy) * (1.0 - smoothstep(0.028 * k, 0.042 * k, yy));
-    float folds = 0.5 - 0.5 * cos(6.2831853 * yy / (0.013 * k));
-    h -= WRK_FOREHEAD * min(inUp, 1.2) * mx * my * folds;
+    // (one soft fold, WRK_FOREHEAD_Y over the brow, WRK_FOREHEAD_W wide: a row of cos folds read as scratches on a child's
+    // forehead, critic r16 at 16 counting-her)
+    float qf = (yy - WRK_FOREHEAD_Y * k) / (WRK_FOREHEAD_W * k);
+    h -= WRK_FOREHEAD * min(inUp, 1.2) * mx * exp(-qf * qf);
   }
   if (kn > 0.001) {
     // the knit: two short upright creases between the brows

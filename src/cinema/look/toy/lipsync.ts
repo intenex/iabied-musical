@@ -57,6 +57,8 @@ const FV_JAW = 0.1;
  * ("Ten", "not"), `post` after the word's last vowel ("was", "knows": a full closure there ate the short vowel before it)
  */
 const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
+/** a W before a vowel holds its pucker this long (s) into the word before the jaw drops into the vowel */
+const W_HOLD = 0.05;
 /** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
 const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9 };
 /** how much of F/V's tucked lip a TH's tongue takes away, per unit of tongueOut */
@@ -344,6 +346,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           i = 1;
           onset = ls[1].t0;
         }
+        // (the onset's last shape: a W holds its pucker into the vowel, W_HOLD)
+        let lastW: LipKey | null = null;
         while (i < ls.length && !VOWELS.includes(ls[i].c)) {
           if (ls[i].c === "'") {
             i++;
@@ -354,7 +358,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
           const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
-          if (cs.shape) tr.lips.push({ t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape, w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv });
+          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv };
+          if (cs.shape) tr.lips.push(key);
+          lastW = cs.shape === 'W' ? key : null;
           i += cs.n;
         }
         if (i >= ls.length) break;
@@ -367,7 +373,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3));
         const tn = ls[i].t0, te = ls[j - 1].t1;
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
-        tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
+        // (W_HOLD: after a W the jaw waits for the pucker: with the jaw rising from the W's start, "want" opened to an "ah" on
+        // its first frame, never puckering, critic r16 at 12 11.96)
+        const wh = lastW ? W_HOLD : 0;
+        if (lastW) lastW.t1 += W_HOLD;
+        tr.jaw.push({ t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq });

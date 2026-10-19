@@ -198,7 +198,9 @@ export type Rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.O
  * the teeth's and the tongue's vinyl. `direct`: the share of the lights' direct light they take, inside the mouth (at 1 the
  * moon's blue light lit the tongue a flat lavender through the parted lips, critic r9 at 12 10.79 and 11.96-12.38)
  */
-export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5, direct: 0.5 };
+// (color 0xeedccb, warmer: a neutral cream read grey-green, "a gum guard", under the night grade, critic r16; `shade` the warm
+// the teeth darken toward in the mouth's shadow, MOUTH_SHADE: darkened as grey, they went olive)
+export const TEETH_LOOK = { color: 0xeedccb, rough: 0.34, coat: 0.5, direct: 0.5, shade: [1.0, 0.8, 0.68] as [number, number, number] };
 export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.4 };
 /**
  * the lids' share of the face's channels (rad of lid per unit of channel):
@@ -485,7 +487,12 @@ export class ToyFace {
       const mn = MOUTH_SHADE.min * (1 - MOUTH_SHADE.roundMin * Math.min(1, c.lipPucker + 0.7 * c.lipFunnel));
       const f = mn + (1 - mn) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
       for (const t of this.inMouth) {
+        // (darkened toward a warm brown, TEETH_LOOK.shade, not grey)
+        const w = 1 - f;
         t.m.color.copy(t.col).multiplyScalar(f);
+        t.m.color.r *= 1 + (TEETH_LOOK.shade[0] - 1) * w;
+        t.m.color.g *= 1 + (TEETH_LOOK.shade[1] - 1) * w;
+        t.m.color.b *= 1 + (TEETH_LOOK.shade[2] - 1) * w;
         t.m.clearcoat = t.coat * f;
         t.m.specularIntensity = t.spec * f;
       }
