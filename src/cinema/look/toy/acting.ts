@@ -277,7 +277,7 @@ const LAUGH = {
   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
   soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
   curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },
-  arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 },
+  arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 }, seatBack: 0.4,
 };
 const HA_WORDS = new Set(['ha', 'haha', 'hah', 'heh', 'hahaha']);
 /**
@@ -1302,7 +1302,10 @@ export class Acting {
     const lg = this.laugh(id, t);
     if (lg.k <= 0 && lg.ant <= 0 && lg.curl <= 0 && lg.arch <= 0) return o;
     // (between the pulses the spine leans forward only once the arch has passed)
-    o.lean += LAUGH.fwd * lg.k * (1 - lg.arch) - (LAUGH.fwd + LAUGH.leanBob) * lg.up + LAUGH.curl.lean * lg.curl + LAUGH.arch.lean * lg.arch;
+    // (seated, the backward part less: the arch on the pulses took Felix 17 deg back with his forearms planted on the table and
+    // his upper arm 4.9 cm into his chest, 01 at 49.04; LAUGH.seatBack)
+    const backK = this.scene.blocking.at(t).actors[id]?.posture === 'sit' ? LAUGH.seatBack : 1;
+    o.lean += LAUGH.fwd * lg.k * (1 - lg.arch) + (-(LAUGH.fwd + LAUGH.leanBob) * lg.up + LAUGH.arch.lean * lg.arch) * backK + LAUGH.curl.lean * lg.curl;
     o.pitch += LAUGH.curl.pitch * lg.curl;
     o.shrug += LAUGH.shrug * lg.k + LAUGH.shrugBob * lg.up - LAUGH.antic.shrug * lg.ant + LAUGH.arch.shrug * lg.arch + LAUGH.curl.shrug * lg.curl;
     return o;
