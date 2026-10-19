@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HANDS, frameZY, mixFingers, type ArmPose, type BodyPose, type FingerPose, type ToyCharacter } from './character.ts';
-import { TABLE } from './set-layout.ts';
+import { KITCHEN, TABLE } from './set-layout.ts';
 import { UP, fwdOf, leftOf } from './poses.ts';
 import { DIMS } from './rig.ts';
 import { ACTING_TIMES, type GestureKind, type Phrase, type Stroke } from './acting.ts';
@@ -20,6 +20,10 @@ import { minJerk } from '../../kit/motion.ts';
 const OFFER_SHRUG = 0.35;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+const ss = (a: number, b: number, x: number) => {
+  const u = clamp((x - a) / (b - a), 0, 1);
+  return u * u * (3 - 2 * u);
+};
 
 /** each pose: the wrist from the shoulder [ahead (toward the other for aimed kinds), out to its side, up], at the stroke and at its prep (anticipation) */
 const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [number, number, number] }> = {
@@ -48,13 +52,28 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
   stop: { stroke: [0.31, -0.02, -0.06], prep: [0.17, 0.0, -0.09] },
   // a flat hand slapping the table (seated; HIT.down puts the palm on the top), raised at the prep
   hit: { stroke: [0.25, -0.02, -0.2], prep: [0.22, -0.02, -0.05] },
+  // the index to the temple (placed from the head, TEMPLE below; these only scale the prep's way up)
+  temple: { stroke: [0, 0, 0], prep: [0.08, 0.17, 0.08] },
 };
+/**
+ * GESTURE_SIZE: the strokes' reach x this, ahead (seated less: further ahead June's forearm went into her mug, 16 at 43.5; at
+ * 1.25 standing her hand went 5 cm into the counter at the stove, 14 at 10.25) and out to the side, not up (critic r12: "each
+ * gesture is small, against the body");
+ * TEMPLE: the index's tip at the temple, from the head's centre `up`, out to the hand's side `out` (x the head's scale) and
+ * ahead `fwd` (m at S 1.45), the finger `len` long
+ */
+const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09 };
+const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.07 };
+/** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
+const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
 /** a hit: the palm's height over the table top at the impact (m at S 1.45), the rebound (share of the way back up) and its decay (1/s) */
 const HIT = { down: 0.03, rebound: 0.1, decay: 14 };
 /** the palm on the chest: its centre from the shoulders' midpoint (down, ahead past the chest's front by `gap`, out to the hand's side), m at S 1.45 */
 const CHEST = { down: 0.1, gap: 0.05, out: 0.035, fingersUp: 0.5 };
 /** how far an aimed gesture turns from the body's front toward the other: out to the hand's own side, and across the body (rad) */
 const AIM = { out: 0.87, across: 0.26 };
+/** standing, a gesturing hand within `edge` m of the counter's front keeps its wrist `h` above its top (m at S 1.45) */
+const COUNTER_ABOVE = { edge: 0.2, h: 0.16 };
 /** seated, a hand over the table keeps its wrist this far above the top (m at S 1.45) */
 const TABLE_ABOVE = 0.1;
 /**
@@ -88,13 +107,15 @@ export function bigPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other
 /** a GRID's rows (acting.ts): each row's wipe this much lower than the one before (m at S 1.45) */
 const GRID_ROW = 0.05;
 /** a stroke's overshoot (share of the strike) and its settle (Hz, damping) */
-const OVER = { k: 0.07, freq: 2.6, zeta: 0.6 };
+const OVER = { k: 0.12, freq: 2.6, zeta: 0.55 };
 /** the hand's thickness in its own frame to the palm (hand units) and the palm's centre along the fingers */
 const PALM = { down: 0.008, along: 0.032 };
 
 export interface GestureEnv {
   /** the other's head (world), or null */
   other: THREE.Vector3 | null;
+  /** the gesturer's own head (world, perform.ts approxHead), for a hand placed at it (TEMPLE) */
+  head?: THREE.Vector3;
   seated: boolean;
 }
 
@@ -135,7 +156,11 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   const ahead = aimed ? aim : fw;
   const amp = 0.75 + 0.25 * st.amp;
   const P = POSE[st.kind];
-  const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, v[0] * S1 * amp).addScaledVector(out, v[1] * S1 * amp).addScaledVector(UP, v[2] * S1);
+  const gA = env.seated ? GESTURE_SIZE.aheadSeated : GESTURE_SIZE.ahead;
+  // (seated, a hand out toward the other or to the side rides higher, its forearm over what stands on the table, the beats and
+  // chops still coming down toward it: GESTURE_SIZE.liftSeated; a wipe took June's forearm through her mug, 12 at 41.0)
+  const gU = env.seated && !(st.kind === 'beat' || st.kind === 'chop' || st.kind === 'hit' || st.kind === 'self' || st.kind === 'temple' || st.kind === 'big') ? GESTURE_SIZE.liftSeated : 0;
+  const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, v[0] * S1 * amp * gA).addScaledVector(out, v[1] * S1 * amp * GESTURE_SIZE.out).addScaledVector(UP, (v[2] + gU) * S1);
   let wrist = at(P.prep).lerp(at(P.stroke), k);
   // (BIG_POINT: a big point at someone across the body goes up and out to the hand's own side: pointed across, the forearm
   // lay over his chest, critic r10, 16 at 30.25)
@@ -177,6 +202,21 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       fingers = mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1)));
       break;
     }
+    case 'temple': {
+      // the index up at the temple, the palm in, the elbow out to the side ("Minds")
+      const shO = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean, s === 'L' ? 'R' : 'L');
+      const head = env.head ? env.head.clone().addScaledVector(UP, TEMPLE.up * S1) : sh.clone().lerp(shO, 0.5).addScaledVector(UP, 0.31 * S1);
+      // (standing, further out: the estimate of a standing head sits nearer the body's line, and June's index went 6 cm into her
+      // head at the window, 06 at 23.25)
+      const tip = head.addScaledVector(out, (TEMPLE.out + (env.seated ? 0 : TEMPLE.standOut)) * S1 * DIMS[c.id].headScale).addScaledVector(fw, TEMPLE.fwd * S1);
+      const Z = UP.clone().multiplyScalar(0.75).addScaledVector(out, -0.55).addScaledVector(fw, 0.1).normalize();
+      const wT = tip.addScaledVector(Z, -TEMPLE.len * S1);
+      wrist = at(P.prep).lerp(wT, k);
+      hand = frameZY(Z, out.clone().addScaledVector(fw, 0.3));
+      fingers = mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.3, 0, 1)));
+      pole = out.clone().multiplyScalar(1.2).add(V(0, -0.5, 0)).addScaledVector(fw, -0.2);
+      break;
+    }
     case 'self': {
       // the palm flat on the chest, the fingers across and up; out in front of it at the prep
       const shO = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean, s === 'L' ? 'R' : 'L');
@@ -214,6 +254,8 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       hand = frameZY(fw.clone().multiplyScalar(0.7).addScaledVector(out, 0.35 + 0.35 * k).addScaledVector(UP, 0.2), yIn.lerp(yOut, k).normalize());
       fingers = mixFingers(HANDS.rest, { ...HANDS.open, spread: 0.3 }, 0.3 + 0.7 * k);
       pole = out.clone().multiplyScalar(1.1).add(V(0, -1, 0)).addScaledVector(fw, -0.4);
+      // (a fan of the hands with the shoulders up: "lots of things", critic r12)
+      shrug = 0.3 * k * st.amp;
       break;
     }
     case 'small': {
@@ -254,6 +296,14 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
     const min = TABLE.top + (st.kind === 'hit' ? TABLE_ABOVE + (HIT.down - TABLE_ABOVE) * clamp(k, 0, 1) : TABLE_ABOVE) * S1;
     if (k2 > 0 && wrist.y < min) wrist.y += (min - wrist.y) * k2;
   }
+  // (standing at the kitchen run, a hand over the counter stays above its top: COUNTER_ABOVE; June's hand went 6 cm into the
+  // counter gesturing at the stove, 14 at 8.4 and 10.2)
+  if (!env.seated) {
+    const inside = Math.min(wrist.x - KITCHEN.x0, KITCHEN.x1 - wrist.x, KITCHEN.zFront + COUNTER_ABOVE.edge - wrist.z);
+    const k2 = clamp((inside + 0.08) / 0.08, 0, 1);
+    const min = KITCHEN.counterTop + COUNTER_ABOVE.h * S1;
+    if (k2 > 0 && wrist.y < min) wrist.y += (min - wrist.y) * k2;
+  }
   // within the arm's reach of the shoulder
   const reach = (D.upper + D.fore) * c.S * 0.93;
   const dv = wrist.clone().sub(sh);
@@ -271,6 +321,8 @@ function strikeK(x: number, kind?: GestureKind) {
     const y = x - STRIKE;
     return 1 - HIT.rebound * Math.sin(Math.min(Math.PI, y * HIT.decay * 0.5)) * Math.exp(-y * HIT.decay * 0.3);
   }
+  // (a stroke that lands on the body, the chest or the temple, lands without overshooting into it)
+  if (kind === 'self' || kind === 'temple') return minJerk(Math.min(1, x / STRIKE));
   if (x < STRIKE) return (1 + OVER.k) * minJerk(x / STRIKE);
   const w = 2 * Math.PI * OVER.freq, z = OVER.zeta, wd = w * Math.sqrt(1 - z * z), y = x - STRIKE;
   return 1 + OVER.k * Math.exp(-z * w * y) * (Math.cos(wd * y) + ((z * w) / wd) * Math.sin(wd * y));
@@ -314,6 +366,16 @@ export function phraseArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', ph: Phr
   } else {
     const k = strikeK(t - (cur.tS - STRIKE), cur.kind);
     arm = mixArm(strokeArm(c, body, s, cur, 0, env), strokeArm(c, body, s, cur, 1, env), k);
+    // (HOLD_DRIFT: through its hold the hand drifts and its fingers ease, never one pose held still; not a hit, which rests on the table)
+    if (cur.kind !== 'hit' && t > cur.tS) {
+      // (gone by the hold's end where the phrase goes on to its next stroke: cut there, the fingers snapped 19 px in a sub-frame,
+      // 01 at 86.63)
+      const nextOn = i + 1 < st.length;
+      const x = t - cur.tS, S1 = c.S / 1.45, kd = Math.min(1, x / 0.25) * (nextOn ? 1 - ss(cur.tH - 0.2, cur.tH, t) : 1);
+      const ph = cur.h * 6.28;
+      arm.wrist.add(V(Math.sin(6.28 * HOLD_DRIFT.hz * x + ph), Math.cos(6.28 * HOLD_DRIFT.hz * 0.7 * x + ph) * 0.6, Math.sin(6.28 * HOLD_DRIFT.hz * 1.3 * x + ph * 1.7)).multiplyScalar(HOLD_DRIFT.amp * S1 * kd));
+      arm.fingers = mixFingers(arm.fingers ?? HANDS.rest, HANDS.rest, HOLD_DRIFT.relax * clamp((x - 0.25) / Math.max(0.2, cur.tH - cur.tS), 0, 1) * (nextOn ? 1 - ss(cur.tH - 0.2, cur.tH, t) : 1));
+    }
   }
   return { arm, w };
 }

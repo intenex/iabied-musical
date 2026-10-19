@@ -41,14 +41,14 @@ const HOLD_MAX = 0.9;
 const RELEASE = 0.9;
 /** strokes on one hand closer than this (s, from one's hold end to the next one's prep start) chain: the hand stays up */
 const CHAIN = 0.75;
-/** two strokes never land closer than this (s) */
-const MIN_GAP = 0.85;
-/** about one stroke per this many seconds of a line, at most (s), by the line's energy */
-const STROKE_EVERY = 1.7;
+/** two strokes never land closer than this (s) (0.85 before critic r12: "one half-curled hand hovers in the same pose about 2.9 s") */
+const MIN_GAP = 0.6;
+/** about one stroke per this many seconds of a line, at most (s), by the line's energy (1.7 before critic r12) */
+const STROKE_EVERY = 1.15;
 /** a line shorter than this gets a stroke only if a word asks for one by its meaning (s) */
 const SHORT_LINE = 0.9;
-/** a plain stressed word (no class) earns a beat only past this stress score */
-const BEAT_STRESS = 1.35;
+/** a plain stressed word (no class) earns a beat only past this stress score (1.35 before critic r12) */
+const BEAT_STRESS = 1.1;
 /** a gesture's size (0..1) by the line's mood: quiet / tired lines small, intense ones big */
 const AMP = { quiet: 0.55, normal: 0.85, intense: 1.0 };
 /** each character's way of moving: how many strokes (share of the most), how big, how much the hand alternates */
@@ -119,14 +119,15 @@ const HIT_LEAD = 0.03;
  * at the other at arm's length (gestures.ts BIG), the word a "don't" forbids, the sentence's last content word, a palm
  * pushed out at arm's length with a head shake (`shake` x SHAKE); round each the body comes in off the chair back
  * (`lean` rad, the head down into the brows `pitch` rad, the shoulders up `shrug`) from `on` s before the strike to `off` s
- * after the hold, and the stressed
+ * after the hold (a palm eases it back instead, `back` of it), a cup in hand thumped down `cupDown` s before a point's word,
+ * and the stressed
  * word's brow accent in an angry line is a slam down (`slam` of browDown) instead of a lift. Big only on a line tagged `re`
  * (01's June, "frightened, almost angry" and "quietly", got a palm at arm's length on "wrong.")
  * CUT_IN: a line tagged cutting in starts its posture `lead` s ahead over `ease` s with `lean` more in, its first brow key
  * `knit` (the brows down), and a palm rises toward the other on its first content word (June's "Ten percent of everyone"
  * cutting Felix off was a neutral face with no lean, 16 at 25.12-25.46)
  */
-const BIG_BEAT = { lean: 0.16, pitch: 0.07, shrug: 0.3, on: 0.2, off: 0.4, shake: 2.0, slam: 0.75, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
+const BIG_BEAT = { lean: 0.16, pitch: 0.07, shrug: 0.3, on: 0.2, off: 0.4, shake: 2.0, slam: 0.75, back: 0.6, cupDown: 0.22, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
 /** GRID: "N rows of M" (a word matching `re` between two numbers, `nums` the number words NUMS lacks): wipe, wipe, chop, at most `gap` s apart */
 const GRID = { re: /^(rows?|columns?|lines?|stacks?|piles?|by|times)$/, nums: /^(six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred)$/, gap: 0.3 };
 const CUT_IN = { re: /cutting in|interrupt|cuts in|cuts him off|cuts her off/, lead: 0.32, ease: 0.2, lean: 0.08 };
@@ -304,23 +305,27 @@ const KEY_SETS: [RegExp, string[]][] = [
 const KEYS_DEFAULT = ['lift', 'flat', 'skeptic', 'knit', 'open'];
 
 // ------------------------------------------------------------------ the words
-type WordClass = 'self' | 'you' | 'neg' | 'num' | 'big' | 'small' | 'doubt' | 'deic' | 'plain';
+type WordClass = 'self' | 'you' | 'neg' | 'num' | 'big' | 'small' | 'doubt' | 'deic' | 'mind' | 'many' | 'plain';
 const WORDS: Record<Exclude<WordClass, 'plain' | 'num'>, Set<string>> = {
   self: new Set(['i', "i'm", "i've", "i'd", "i'll", 'me', 'my', 'mine', 'myself']),
   you: new Set(['you', "you're", "you've", "you'd", "you'll", 'your', 'yours', 'yourself']),
   neg: new Set(['no', 'not', 'nobody', 'never', 'nothing', 'none', "can't", 'cannot', "don't", "won't", "isn't", "doesn't", "didn't", "aren't", "wasn't", "shouldn't", "couldn't", "wouldn't", 'nowhere', 'neither', 'nope', 'stop']),
   big: new Set(['every', 'everyone', 'everything', 'everybody', 'all', 'whole', 'world', 'earth', 'entire', 'smarter', 'smartest', 'huge', 'enormous', 'superintelligence', 'forever', 'always', 'infinite', 'everywhere', 'anyone', 'anything', 'country', 'humanity', 'billions', 'millions', 'hundred', 'hundreds', 'thousand', 'thousands', 'million', 'billion']),
-  small: new Set(['little', 'tiny', 'small', 'bit', 'few', 'inch', 'slightly', 'barely', 'exact', 'exactly', 'precisely']),
+  // ("lots of things": a palm-up fan out to the side with the shoulders up, one hand; critic r12, 12 at 12.29)
+  many: new Set(['lots', 'many', 'things', 'much', 'plenty', 'most']),
+  small: new Set(['little', 'tiny', 'small', 'bit', 'few', 'inch', 'slightly', 'barely', 'exact', 'exactly', 'precisely', 'percent', "percent's", 'percentage', 'fraction', 'sliver']),
+  // (critic r12: "an index tap to the temple on 'Minds'", 12 at 11.71)
+  mind: new Set(['mind', 'minds', 'think', 'thinks', 'thinking', 'thought', 'brain', 'brains', 'idea', 'ideas', 'smart', 'clever', 'remember', 'imagine', 'know', 'knows']),
   doubt: new Set(['maybe', 'might', 'perhaps', 'guess', 'probably', 'suppose', 'somehow', 'whatever', 'unless', 'somebody', 'someone', 'something']),
   deic: new Set(['this', 'that', 'these', 'those', 'there', 'here', 'that.', 'it']),
 };
-const NUMS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, first: 1, second: 2, third: 3, once: 1, twice: 2, both: 2 };
+const NUMS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 5, seven: 5, eight: 5, nine: 5, ten: 5, first: 1, second: 2, third: 3, once: 1, twice: 2, both: 2 };
 /** function words never take a beat of their own */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', "it's", "that's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'will', 'would', 'can', 'could', 'should', 'just', 'than', 'then', 'if', 'what', 'they', 'them', 'their', 'we', 'us', 'our', 'he', 'she', 'his', 'her', 'its', 'oh', 'um', 'uh', 'well', 'yeah', 'okay', 'ok', 'get', 'gets', 'got', 'some', 'into', 'up', 'out', 'about', "they're", "we're", "there's", "what's", 'how', 'who', 'when', 'where', 'why', 'which', 'like', 'too', 'very', 'really']);
 /** each class's claim to a stroke, before the word's stress is added */
-const CLASS_PRIORITY: Record<WordClass, number> = { num: 1.2, big: 1.0, you: 0.9, neg: 0.95, self: 0.75, doubt: 0.8, small: 0.7, deic: 0.35, plain: 0 };
+const CLASS_PRIORITY: Record<WordClass, number> = { num: 1.2, big: 1.0, you: 0.9, neg: 0.95, self: 0.75, doubt: 0.8, small: 0.7, deic: 0.35, mind: 0.85, many: 0.9, plain: 0 };
 
-export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit';
+export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit' | 'temple';
 
 export interface Affect {
   anger: number;
@@ -529,8 +534,14 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
       return 'shrug';
     case 'deic':
       return 'offer';
+    case 'mind':
+      return 'temple';
+    case 'many':
+      return 'shrug';
     default:
       if (question) return 'offer';
+      // (a stressed word ending a sentence in an urgent line is a palm pushed out, not another beat: critic r12, "wins." 12 at 10.63)
+      if (mood === 'intense' && /[.!]/.test(w.punct) && w.stress > 0.9) return 'offer';
       if (mood === 'intense' || speaker === 'JUNE') return h > 0.4 ? 'chop' : 'beat';
       return h > 0.55 ? 'offer' : 'beat';
   }
@@ -741,7 +752,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     picked.sort((a, b) => a.w.t0 - b.w.t0);
     for (const p of picked) {
       const h = hash(seed + p.w.t0 * 13.7);
-      const kind = forced.get(p.i) ?? kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2);
+      // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
+      const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
       const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       const tS = p.w.t0 - STROKE_LEAD;
@@ -751,8 +763,11 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const big = bigAt.has(p.i);
       strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h, big });
       if (big) {
-        out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp });
+        // (the palm on "Ada." eases the torso back, the point comes in: critic r12)
+        out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp: kind === 'stop' ? -amp * BIG_BEAT.back : amp });
         if (kind === 'stop') out.shakes.push({ t: p.w.t0 - 0.06, dur: SHAKE.dur, amp: SHAKE.amp * amp * BIG_BEAT.shake });
+        // (a cup in hand goes down on the table before the point: holdPose0 thumps it, CUP_HIT; critic r12, 16 at 29.85)
+        if (kind === 'point') out.hits.push(p.w.t0 - BIG_BEAT.cupDown);
       }
       // head accents and brows go with the stroke
       out.dips.push({ t: tS, dur: 0.35, amp: amp * (kind === 'self' ? 0.6 : 1) });

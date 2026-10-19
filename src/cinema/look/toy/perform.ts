@@ -578,6 +578,8 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
+/** standing, a gesturing hand within `edge` m of the counter's front (eased over `ease` m) keeps its wrist `h` above the top (m at S 1.45) */
+const COUNTER_CLEAR_GESTURE = { edge: 0.16, ease: 0.08, h: 0.12, wUp: 0.3 };
 /** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
 const PHRASE_OUT = 0.05;
 /** a free hand gestures beside a cup held in the other only if the cup was taken up this long before and is kept this long after (s) */
@@ -1159,7 +1161,7 @@ const POINT_ACROSS = 0.3;
  */
 const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as const, over: 0.06 };
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
-const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 } };
+const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**
  * CUES: what a stage direction says a character does, played as they arrive (critic r8: Ada stood frozen in the doorway, 19
@@ -3225,7 +3227,7 @@ export class Performer {
     if (!phs.length) return;
     const c = plan.c;
     const other = this.otherActor(plan.id, f);
-    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5 };
+    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body) };
     for (const ph of phs) {
       const hands = this.handsForPhrase(plan, ph);
       if (!hands) continue;
@@ -3248,6 +3250,15 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
+      // (standing at the kitchen run, a gesturing hand on its way up from hanging and back stays over the counter's top, not
+      // into its front: June's hand rose through it gesturing from the stove, 14 at 8.4 and 10.2; COUNTER_CLEAR_GESTURE)
+      if (!seated) for (const s of hands) {
+        const wr = body.arms[s].wrist, G = COUNTER_CLEAR_GESTURE;
+        const inside = Math.min(wr.x - KITCHEN.x0, KITCHEN.x1 - wr.x, KITCHEN.zFront + G.edge - wr.z);
+        const k2 = clamp((inside + G.ease) / G.ease, 0, 1) * ss(0, G.wUp, w);
+        const min = KITCHEN.counterTop + G.h * (c.S / 1.45);
+        if (k2 > 0 && wr.y < min) wr.y += (min - wr.y) * k2;
+      }
     }
   }
 
@@ -5354,7 +5365,11 @@ export class Performer {
     // (the hand near the face over the whole rub, its way up and down too: the mouth kept nearly shut, RUB.mouth)
     const rubNear = gst && (gst.name === 'rub-eyes' || gst.name === 'facepalm') ? ss(0, 0.2, gst.u) * (1 - ss(0.8, 1, gst.u)) : 0;
     const affPitch = AF.anger.pitch * af.anger + AF.hurt.pitch * af.hurt + RUB.dip * rubG;
-    const head = { yaw: idle.yaw + add.yaw + ha.yaw + up.head.yaw, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + ha.pitch + affPitch + up.head.pitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + ha.roll + up.head.roll };
+    // (RUB.hold: the line's head angles and accents mostly held off while the hand is at the face: the phrase keys rolled
+    // Felix's head into his own hand at the brow, 3.1 cm, 16 at 46.0)
+    // (seated only: walking in rubbing her eyes, Ada's held head moved her hand 0.6 cm further into her hip, 19 at 59.93)
+    const kRub = 1 - RUB.hold * rubNear * (st.posture === 'sit' && st.postureU >= 1 ? 1 : 0);
+    const head = { yaw: idle.yaw + add.yaw + (ha.yaw + up.head.yaw) * kRub, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + (ha.pitch + up.head.pitch) * kRub + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + (ha.roll + up.head.roll) * kRub };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
