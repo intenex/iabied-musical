@@ -77,7 +77,13 @@ const az = (x: number, z: number) => Math.atan2(x, z + 0.02);
  * whole: from the middle it hid the near brow (critic r12: "the fringe hides or clips June's near brow", 01 41.05 and 16 33.76
  * portrait); begun past the brow's middle, the brow's head shows and its tail tucks under the lock
  */
-const JUNE_FRINGE = { from: -0.3, to: -0.95 };
+const JUNE_FRINGE = { from: -0.3, to: -0.8 };
+/**
+ * JUNE_TEMPLE: the hairline's height at the temples (head units) and the azimuths (rad from the front) over which it comes down to
+ * it: at 0.15 from 0.8-1.25 the hair stopped short of the ear, bare skin between the shell and the ear (critic r15, 01 my-job,
+ * 16 counting-her portrait); the fringe's drop whole by -0.8 (at -0.95 it met the temple's rise in a drip-shaped dip)
+ */
+const JUNE_TEMPLE = { y: 0.128, from: 0.75, to: 1.15 };
 
 function hairJune(): Tagged {
   const F = FACE.june;
@@ -106,9 +112,9 @@ function hairJune(): Tagged {
       // at azimuth ~1.52, y 0.09–0.14), then drops behind it and covers the back of the head to the nape
       const hl =
         front +
-        (0.15 - front) * ss(0.8, 1.25, at) +
+        (JUNE_TEMPLE.y - front) * ss(JUNE_TEMPLE.from, JUNE_TEMPLE.to, at) +
         0.014 * Math.exp(-(((at - 1.52) / 0.2) ** 2)) +
-        (0.065 - 0.15) * ss(1.72, 2.1, at) +
+        (0.065 - JUNE_TEMPLE.y) * ss(1.72, 2.1, at) +
         (0.012 - 0.065) * ss(2.15, 2.8, at);
       const mask = hl - y;
       const a = px * E1[0] + py * E1[1] + pz * E1[2];
