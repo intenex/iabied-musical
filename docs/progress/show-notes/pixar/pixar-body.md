@@ -54,7 +54,7 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - The hair's bulk as a soft mass (`HAIR_MASS`, `LockSpec.shift`, `massWeights`): this commit. At 480 px Felix's whole hair drags down over his brow on 01's 92.1 drop and settles (`<M>/pixar-body/t7/glass_crop.png`); June's on 19's 51.9-52.1 head move (`t8/moved_full.png`). `HAIR_SKIN.soft` 0.0045 → 0.009 clears 3857b150's scalp crack at 01 92.19 (flipped faces between the quiff and the cap).
 - The walk's hem can't show in 01-june-enters: the box and her forearms cover it from the pack's camera (`t4/walk_hem.png`).
 - 14 13.17 (June's leg 2.6 cm into the counter, acting's find) isn't the walk bob: 2.3 cm with every walk value at its pre-walk setting; only 30 fps QA sees it. Main gave it to pixar-fixer.
-- 96c1e7f6: the knot's squash 1.6 (at most 0.3): the bun bounces a beat behind each step.
+- 96c1e7f6: the knot's squash 1.6 (at most 0.3): the bun bounces a beat behind each step. b0be3b6b: the mass's `jiggle` (a 4 Hz spring on top) so the hair bounces on a laugh's pulses.
 - df681b03: r13's cloth items: June's tee neck hole wider (`TEE_NECK_X` 0.68: no spikes either side of her neck), and the underarm keeps its own baked occlusion (`UNDERARM_AO`: the dark patch under the raised kettle arm was the bind pose's arm baked onto the side).
 - A/B at the pack's scale (follow on over off, 2x crops of 480 tiles): `t8/moved_full.png` (19 51.83-52.33), `t10/walk_bun.png` (01 1.6-2.5), `t11/sit_crop.png` (01 37.7-38.45), `t7/glass_crop.png` (01 92.1-92.7).
 - pixar-fixer's dd62681f gives the letter a page hold (HANDS.page, GRIPS.page): `patches/body-pinch-page.patch` is moot.
