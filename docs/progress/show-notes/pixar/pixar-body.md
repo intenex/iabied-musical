@@ -47,6 +47,8 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
 - 507ad41b + 0b58c866: the walk (main handed it over from acting): `WALK_BOB` (down 3.6 cm a beat after contact, below the legs' reach cap, which had clipped the old bob away; sway 0.27; twist 0.16; roll 0.06), `BOX_WALK` (lean back 0.09, the box a quarter step late, 1.5 cm extra dip). QA 01/06/13/14 identical.
 - Not done: the sleeve dragging as the arm drops (rubs-face 46.25-46.34). June's rib cuff closes on the wrist ball with 3.5 mm and Felix's roll with 1.5 mm, so a swinging cuff shows skin; only the loose sleeve above the gather could move, a few mm. Parked as an idea.
 - The shoulder bounce stays parked: on HEAD it adds an off-screen 4.7 cm jump (01 36.8-36.9) and self 3.4 -> 3.8 cm.
+- 1eaffeda: June's fringe (`JUNE_FRINGE`) starts its drop toward her right temple past the near brow's middle: the brow acts below it (r12 further gap 3). 95330d26: Felix's tee rib 6.2 mm (r12's "chewed" neckline: the 3.8 mm tube came out ragged at the 3.2 mm mesh cell).
+- Keeper's 16 46.00 (Felix's brow hand 2.7-3.1 cm into his head, the self kind): not HANDS.brow's curl (halved, still 2.7 cm); acting's RUB.brow.side 0.07 -> 0.095 clears it (tested, value sent to acting: `<M>/pixar-body/rubv/ab.png`).
 
 **Next, in order:**
 0. When acting lands the walk's bob and the bigger laugh: re-measure the knot, hem and quiff (`tools/toycast/follow.mts`), re-tune, and retry `patches/body-shoulder-bounce.patch` on the laugh.
