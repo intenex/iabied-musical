@@ -6,7 +6,7 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 3, 2026-10-19 ~04:00 UTC; any machine)
+## RESUME HERE (run 3, 2026-10-19 ~06:00 UTC; any machine)
 
 **Run 3 setup:** the repo is the clone at `/Users/intenex/code/iabied-musical` (R), never the Dropbox copy. My worktree `R/out/wt-body` (vite :5207); a second one for QA while I edit, `R/out/wt-body2` (vite :5208; copy my changed files in, QA there, so HMR never kills a QA page). Scratch `<M>/pixar-body/` (`<M>` = run 3's scratchpad, see the preamble). Helpers there (rewrite on another machine, ~15 lines each): `strip.sh <video> <t0> <dur> <shot|cam> <out.jpg> [q] [port]` (the pack's 12 fps strip, 960x540 frames tiled to 480 by packlib), `abdiff.py <dirA> <dirB> <out.png> [n]` (per-frame mean diff of two frame dirs, the n most different A over B over |A-B|x4).
 
@@ -40,6 +40,13 @@ Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt
   - the hips sway `sway` 0.27 of the stance foot's offset (was 0.2); the shoulders counter-turn `twist` 0.16 rad (was 0.12), half that carrying the box;
   - carrying the box: the torso leans back `BOX_WALK.lean` 0.09 rad, and the box trails the bob `delay` 0.24 of a step and dips `dip` 1.5 cm further (boxHold reads `BodyPose.step`, the gait's step share and carriage, which the character ignores).
   - QA (every kind but the face's, both aspects) on 01, 06, 13, 14 against HEAD: identical counts, nothing new or worse (foot-slide 0).
+
+**Critic r12 (pack at 0a65b69e: overlap still 2, "nothing drags or settles"; spec: lag 2-4 frames, 10-20% overshoot, settled in 8-12 frames):**
+- 3857b150: every hair lock 1.3-1.5 Hz at zeta 0.45-0.5 (at 2.4 Hz the lag peaked inside 2 frames and moved with the head), gains down; Felix's quiff volume moved from the cap into its own lock (`sculpt.ts FELIX_QUIFF` cap 0.65, grow 0.003) so the whole tuft swings; quiff max 0.42 (past it the lifted lock bared the scalp at 01 92.19: check any new quiff tuning at full size on 92.10-92.27).
+- A/B strips at the pack's scale (`<M>/pixar-body/abstrip.sh <video> <t0> <n> <cam> <out.png>`: 12 fps frames with follow on and off, 480 tiles; `abcrop.py <dir> <x0,y0,x1,y1 at 480x270> <out> [first] [n]`: 2x crops): `t3/glass_crop.png`, `t3/moved_crop.png`, `t3/job_crop.png`, `t4/walk_crop.png`.
+- 507ad41b + 0b58c866: the walk (main handed it over from acting): `WALK_BOB` (down 3.6 cm a beat after contact, below the legs' reach cap, which had clipped the old bob away; sway 0.27; twist 0.16; roll 0.06), `BOX_WALK` (lean back 0.09, the box a quarter step late, 1.5 cm extra dip). QA 01/06/13/14 identical.
+- Not done: the sleeve dragging as the arm drops (rubs-face 46.25-46.34). June's rib cuff closes on the wrist ball with 3.5 mm and Felix's roll with 1.5 mm, so a swinging cuff shows skin; only the loose sleeve above the gather could move, a few mm. Parked as an idea.
+- The shoulder bounce stays parked: on HEAD it adds an off-screen 4.7 cm jump (01 36.8-36.9) and self 3.4 -> 3.8 cm.
 
 **Next, in order:**
 0. When acting lands the walk's bob and the bigger laugh: re-measure the knot, hem and quiff (`tools/toycast/follow.mts`), re-tune, and retry `patches/body-shoulder-bounce.patch` on the laugh.
