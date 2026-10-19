@@ -3255,7 +3255,15 @@ export class Performer {
     if (!phs.length) return;
     const c = plan.c;
     const other = this.otherActor(plan.id, f);
-    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body) };
+    // (the cups standing on the table, not in anyone's hand: a seated gesture rides over them, gestures.ts GESTURE_SIZE)
+    const cups: THREE.Vector3[] = [];
+    if (sitBlend > 0.5) for (const name of ['glass', 'mug', 'mug2', 'carton']) {
+      if (this.ctx?.present && !this.ctx.present(name)) continue;
+      if (Object.values(f.state.actors).some((x) => x.hold.L === name || x.hold.R === name)) continue;
+      const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+      if (m) cups.push(new THREE.Vector3().setFromMatrixPosition(m));
+    }
+    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body), cups };
     for (const ph of phs) {
       const hands = this.handsForPhrase(plan, ph);
       if (!hands) continue;

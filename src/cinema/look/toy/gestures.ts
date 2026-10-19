@@ -62,7 +62,7 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
  * TEMPLE: the index's tip at the temple, from the head's centre `up`, out to the hand's side `out` (x the head's scale) and
  * ahead `fwd` (m at S 1.45), the finger `len` long
  */
-const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09 };
+const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09, cupNear: [0.1, 0.22] as const };
 const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.07 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
 const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
@@ -116,6 +116,8 @@ export interface GestureEnv {
   other: THREE.Vector3 | null;
   /** the gesturer's own head (world, perform.ts approxHead), for a hand placed at it (TEMPLE) */
   head?: THREE.Vector3;
+  /** the cups standing on the table now (world, their base), for a seated hand riding over them (GESTURE_SIZE.liftSeated) */
+  cups?: THREE.Vector3[];
   seated: boolean;
 }
 
@@ -159,7 +161,20 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
   const gA = env.seated ? GESTURE_SIZE.aheadSeated : GESTURE_SIZE.ahead;
   // (seated, a hand out toward the other or to the side rides higher, its forearm over what stands on the table, the beats and
   // chops still coming down toward it: GESTURE_SIZE.liftSeated; a wipe took June's forearm through her mug, 12 at 41.0)
-  const gU = env.seated && !(st.kind === 'beat' || st.kind === 'chop' || st.kind === 'hit' || st.kind === 'self' || st.kind === 'temple' || st.kind === 'big') ? GESTURE_SIZE.liftSeated : 0;
+  // (only by as much as a cup stands under the arm's way out: everywhere, the raised forearm crushed June's cardigan front
+  // onto her tee, 01 94.7, 16 25.8, 19 8.3-9.5)
+  let gU = 0;
+  if (env.seated && env.cups?.length && !(st.kind === 'beat' || st.kind === 'chop' || st.kind === 'hit' || st.kind === 'self' || st.kind === 'temple' || st.kind === 'big')) {
+    const end = sh.clone().addScaledVector(ahead, P.stroke[0] * S1 * amp * gA).addScaledVector(out, P.stroke[1] * S1 * amp * GESTURE_SIZE.out);
+    const ax = end.x - sh.x, az = end.z - sh.z, L2 = Math.max(1e-6, ax * ax + az * az);
+    let near = 0;
+    for (const cp of env.cups) {
+      const u = clamp(((cp.x - sh.x) * ax + (cp.z - sh.z) * az) / L2, 0, 1);
+      const d = Math.hypot(sh.x + ax * u - cp.x, sh.z + az * u - cp.z);
+      near = Math.max(near, 1 - ss(GESTURE_SIZE.cupNear[0], GESTURE_SIZE.cupNear[1], d));
+    }
+    gU = GESTURE_SIZE.liftSeated * near;
+  }
   const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, v[0] * S1 * amp * gA).addScaledVector(out, v[1] * S1 * amp * GESTURE_SIZE.out).addScaledVector(UP, (v[2] + gU) * S1);
   let wrist = at(P.prep).lerp(at(P.stroke), k);
   // (BIG_POINT: a big point at someone across the body goes up and out to the hand's own side: pointed across, the forearm
