@@ -3943,7 +3943,15 @@ export class Performer {
       case 'wave': {
         const wrist = shR.clone().addScaledVector(UP, 0.12).addScaledVector(fw, 0.12).addScaledVector(lft, -0.12);
         const wig = Math.sin(u * Math.PI * 8) * 0.35;
-        set('R', wrist, frameZY(UP.clone().addScaledVector(lft, wig), fw.clone().negate()), HANDS.open);
+        const target = frameZY(UP.clone().addScaledVector(lft, wig), fw.clone().negate());
+        // (by way of the hand halfway up, its fingers forward and out: the hanging hand, fingers down and palm in, is half a
+        // turn from the wave's, fingers up and palm out, so a straight slerp went round whichever way the wiggle tipped it
+        // and the hand flipped over inside a frame, 14-15 cm at every wave's start and end, 20 at 5.7-6.7 and 33-58 s)
+        const h0 = body.arms.R.hand.clone();
+        const out = lft.clone().negate();
+        const mid = frameZY(fw.clone().add(out), UP.clone().multiplyScalar(Math.SQRT1_2).addScaledVector(out, 0.5).addScaledVector(fw, -0.5));
+        set('R', wrist, target, HANDS.open);
+        body.arms.R.hand.copy(env < 0.5 ? h0.slerp(mid, env * 2) : mid.slerp(target, env * 2 - 1));
         break;
       }
       case 'count': {
