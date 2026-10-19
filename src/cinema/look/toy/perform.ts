@@ -532,6 +532,24 @@ const REST_POSE = {
   upFingers: { curl: [0.32, 0.45, 0.6, 0.8], tip: 0.75, spread: 0.1, thumb: -0.1, thumbCurl: 0.2, fan: [0.12, 0.02, -0.08, -0.22], wrist: [-0.4, 0] } as FingerPose,
 };
 /**
+ * CHIN_REST: a fist under the chin (critic r14/r15: "his chin on his knuckles"; the 'chin' variant and the listening overlay,
+ * CHIN_LISTEN): the body leans `lean` (rad), the knuckles go `chinUp` below the head's pivot and `chinFwd` in front of it, `side`
+ * toward the arm's side (m at S 1.45); the fist's fingers point up, `tip` back toward the face and `inward` across, its knuckles
+ * `knuckle` hand units from the wrist; the elbow hangs down and `pole` [forward, out]; the head rolls `roll` onto the fist and
+ * pitches `pitch`; `fingers` the fist (HANDS.fist: its thumb lies on the curled fingers; a looser fist's thumb went 1.1-1.3 cm
+ * through the index and middle, the QA's finger-through)
+ */
+const CHIN_REST = { lean: 0.28, chinUp: -0.095, chinFwd: 0.085, side: 0.015, tip: 0.35, inward: 0.15, knuckle: 0.06, pole: [0.5, 0.4] as const, roll: 0.12, pitch: 0.08, fingers: HANDS.fist as FingerPose };
+/**
+ * CHIN_LISTEN: listening, the actors in `who` rest their chin on the far hand's fist (CHIN_REST) over a stretch between two of
+ * their own lines at least `min` s long, from `in` [start, whole] s after the line before to `out` [start, gone] s before the next,
+ * at most once in `gap` s, never within `clear` s of their taking, setting down or handing anything; the thumb swings `thumbOut`
+ * out mid-blend. An overlay on whichever rest
+ * the schedule has (restArms), so the schedule and the other rests are as they were. (Critic r14: "the seated body doesn't
+ * act", 01 listens, 19 dawn: a silhouette change)
+ */
+const CHIN_LISTEN = { who: ['FELIX'], min: 5, in: [0.5, 1.6] as const, out: [1.4, 0.4] as const, gap: 18, clear: 1.2, thumbOut: 0.4 };
+/**
  * REST_ATT: a seated rest's body attitude, so no two moments sit square and alike (critic r8: Felix's seated pose repeated in
  * five moments, square shoulders, both forearms on the table). Per character and variant [twist, sway, shrug]: the chest turned
  * toward the other chair (rad), leaning sideways onto the forearm that takes the weight (rad; − leans away from it, lounging),
@@ -3063,24 +3081,11 @@ export class Performer {
         break;
       }
       case 'chin': {
-        const s = far;
-        const sg = sgOf(s);
-        lean = 0.2;
-        const sh = shoulderAt(c, body.pelvis, body.yaw, (body.spine?.lean ?? 0) + lean, sg);
-        const hp = approxHead(c, { ...body, spine: { ...body.spine, lean: (body.spine?.lean ?? 0) + lean } });
-        const chin = hp.clone().addScaledVector(UP, -0.17 * S).addScaledVector(fw, 0.07 * S).addScaledVector(lft, sg * 0.02 * S);
-        const elbowY = TABLE.top + 0.04 * S;
-        const dy = sh.y - elbowY;
-        const h = dy < D.upper ? Math.sqrt(D.upper * D.upper - dy * dy) : 0;
-        const elbow = sh.clone().addScaledVector(fw, h * 0.95).addScaledVector(lft, -sg * 0.04 * S);
-        elbow.y = Math.max(elbowY, sh.y - D.upper * 0.999);
-        const u = chin.clone().sub(elbow).normalize();
-        arms[s].wrist.copy(elbow).addScaledVector(u, D.fore * 0.98);
-        arms[s].hand = frameZY(u.clone().addScaledVector(fw, -0.6), fw.clone().addScaledVector(lft, -sg * 0.3));
-        arms[s].fingers = HANDS.fist;
-        arms[s].pole = UP.clone().multiplyScalar(-1).addScaledVector(fw, -0.2);
-        head.roll = 0.12 * sg * -1;
-        head.pitch = 0.05;
+        const ch = this.chinArm(plan, body, far);
+        arms[far] = { ...arms[far], ...ch.arm };
+        lean = ch.lean;
+        head.roll = ch.roll;
+        head.pitch = ch.pitch;
         break;
       }
       case 'table':
@@ -3178,6 +3183,19 @@ export class Performer {
       default:
         break;
     }
+    // (CHIN_LISTEN: listening, the far hand's fist under the chin, over whichever rest this is)
+    const cw = v === 'chin' ? 0 : this.chinListenW(plan, t);
+    if (cw > 0) {
+      const ch = this.chinArm(plan, body, far);
+      const a = arms[far];
+      // (the thumb swung out of the way mid-blend: crossing from the rest's to the fist's it went 6-7 mm through the index)
+      const fm = mixFingers(a.fingers ?? HANDS.relaxed, ch.arm.fingers!, cw);
+      if (!fm.thumbRot) fm.thumb = (fm.thumb ?? 0) - CHIN_LISTEN.thumbOut * Math.sin(Math.PI * cw);
+      arms[far] = { ...a, wrist: a.wrist.clone().lerp(ch.arm.wrist, cw).addScaledVector(fw, 0.05 * S * Math.sin(Math.PI * cw)), hand: a.hand.clone().slerp(ch.arm.hand, cw), fingers: fm, pole: (a.pole ?? V(0, -1, 0)).clone().lerp(ch.arm.pole!, cw) };
+      lean += (ch.lean - lean) * cw;
+      head.roll += ch.roll * cw;
+      head.pitch += ch.pitch * cw;
+    }
     // a slow drift so held poses breathe
     for (const s of ['L', 'R'] as const) arms[s].wrist.addScaledVector(fw, noise1(t * 0.21, plan.seed + (s === 'L' ? 3 : 9)) * 0.012 * S).addScaledVector(lft, noise1(t * 0.17, plan.seed + (s === 'L' ? 5 : 2)) * 0.01 * S);
     void seat;
@@ -3188,6 +3206,50 @@ export class Performer {
     if (att.side) arms[att.side].shrug = (arms[att.side].shrug ?? 0) + att.shrug * aw;
     head.roll -= att.sway * aw * REST_ATT.headK;
     return { arms, lean, head, twist: att.twist * aw, sway: att.sway * aw };
+  }
+
+  /** CHIN_REST: the arm whose fist is under the chin (world), the body's lean for it and the head's roll and pitch */
+  private chinArm(plan: ActorPlan, body: BodyPose, s: 'L' | 'R') {
+    const c = plan.c, S = c.S / 1.45, CR = CHIN_REST;
+    const fw = fwdOf(body.yaw), lft = leftOf(body.yaw);
+    const sg = s === 'L' ? 1 : -1;
+    const chin = approxHead(c, { ...body, spine: { ...body.spine, lean: (body.spine?.lean ?? 0) + CR.lean } }).addScaledVector(UP, CR.chinUp * S).addScaledVector(fw, CR.chinFwd * S).addScaledVector(lft, sg * CR.side * S);
+    const zK = UP.clone().addScaledVector(fw, -CR.tip).addScaledVector(lft, -sg * CR.inward).normalize();
+    const hand = frameZY(zK, fw.clone().addScaledVector(lft, sg * 0.3));
+    const wrist = chin.clone().sub(new THREE.Vector3(0, 0, CR.knuckle * c.dims.hand).applyQuaternion(hand));
+    const pole = UP.clone().multiplyScalar(-1).addScaledVector(fw, CR.pole[0]).addScaledVector(lft, sg * CR.pole[1]);
+    return { arm: { wrist, hand, fingers: CR.fingers, pole } as ArmPose, lean: CR.lean, roll: -CR.roll * sg, pitch: CR.pitch };
+  }
+
+  /** CHIN_LISTEN: how much a listening chin-on-fist overlay is on at t (0..1, pure in t) */
+  private chinListenStretches = new Map<string, [number, number][]>();
+  private chinListenW(plan: ActorPlan, t: number) {
+    const CL = CHIN_LISTEN;
+    if (!CL.who.includes(plan.id)) return 0;
+    let st = this.chinListenStretches.get(plan.id);
+    if (!st) {
+      // (the stretches between this actor's own lines, at least `min` long, at most one every `gap` s)
+      const own = this.scene.timing.lines.filter((l) => l.speaker === plan.id).sort((a, b) => a.t0 - b.t0);
+      const ends: [number, number][] = [];
+      for (let i = 0; i + 1 < own.length; i++) ends.push([own[i].t1, own[i + 1].t0]);
+      if (own.length) ends.push([own[own.length - 1].t1, this.scene.timing.duration + 5]);
+      st = [];
+      let last = -1e9;
+      for (const [a, b] of ends) if (b - a >= CL.min && a - last >= CL.gap) {
+        st.push([a, b]);
+        last = b;
+      }
+      this.chinListenStretches.set(plan.id, st);
+    }
+    let w = 0;
+    for (const [a, b] of st) w = Math.max(w, ss(a + CL.in[0], a + CL.in[1], t) * (1 - ss(b - CL.out[0], b - CL.out[1], t)));
+    if (w <= 0) return 0;
+    // (clear of anything taken up, set down or handed over)
+    for (const e of plan.hands) w *= 1 - ss(e.t - CL.clear - 0.5, e.t - CL.clear, t) * (1 - ss(e.t + CL.clear, e.t + CL.clear + 0.5, t));
+    // (and nothing in either hand: a fist at the chin beside a held mug read two-handed, and the lean carried the mug; the hold's
+    // ends are hand events, already eased out by `clear`, so this cut is never seen)
+    if (w > 0 && this.heldHands(plan, t).size > 0) return 0;
+    return w;
   }
 
   /** blend the scheduled rest variants into a settled seated body */
