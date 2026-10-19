@@ -78,6 +78,9 @@ export interface LockSpec {
    * instead of a rigid shell. Locks parented to it ride its shift
    */
   shift?: { lo: number; hi: number; w: number };
+  /** a shift lock's quick second spring on top (its lag × gain added before the ease into `max`): the bulk's bounce on fast moves
+   *  the slow spring filters out (a laugh's "ha" pulses at 5-6 Hz) */
+  jiggle?: { hz: number; zeta: number; gain: number };
 }
 
 /** June's knot: as sculpt.ts hairJune places it (B the knot's axis, up and back from the cranium's centre) */
@@ -109,12 +112,12 @@ export const JUNE_SWEEP = { c: [-0.045, 0.25, 0.09] as V3, r: [0.1, 0.065, 0.075
  * units). The quiff, the knot and the sweep ride it (their `parent`)
  */
 export const HAIR_MASS = {
-  felix: { mass: [0, 0.27, 0.03] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.01, lo: 0.005, hi: 0.022, w: 1 },
-  june: { mass: [0, 0.29, -0.02] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.012, lo: 0.003, hi: 0.014, w: 1 },
+  felix: { mass: [0, 0.27, 0.03] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.01, lo: 0.005, hi: 0.022, w: 1, jiggle: { hz: 4, zeta: 0.35, gain: 0.12 } },
+  june: { mass: [0, 0.29, -0.02] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.012, lo: 0.003, hi: 0.014, w: 1, jiggle: { hz: 4, zeta: 0.35, gain: 0.12 } },
 };
 const massLock = (id: 'june' | 'felix'): LockSpec => {
   const H = HAIR_MASS[id];
-  return { name: 'mass', pivot: FACE[id].cranium.c, mass: H.mass, hz: H.hz, zeta: H.zeta, gain: H.gain, max: H.max, hang: 0, shift: { lo: H.lo, hi: H.hi, w: H.w } };
+  return { name: 'mass', pivot: FACE[id].cranium.c, mass: H.mass, hz: H.hz, zeta: H.zeta, gain: H.gain, max: H.max, hang: 0, shift: { lo: H.lo, hi: H.hi, w: H.w }, jiggle: H.jiggle };
 };
 /**
  * LOCKS: each character's follow-through. June: the knot (tied), the two loose loops slipping out of it (looser, they hang);

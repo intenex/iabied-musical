@@ -750,9 +750,11 @@ export class ToyCharacter {
           const m = new THREE.Vector3(...L.mass);
           const xNow = m.clone().applyMatrix4(Mh);
           const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
-          const d = lagOf(fol.t, xNow, ts, xs, L.hz, L.zeta).applyQuaternion(hq.clone().invert()).multiplyScalar(1 / sc);
-          const len = d.length() * L.gain;
-          if (len > 1e-9) off.copy(d).multiplyScalar((L.max * Math.tanh(len / L.max)) / d.length());
+          const d = lagOf(fol.t, xNow, ts, xs, L.hz, L.zeta).multiplyScalar(L.gain);
+          if (L.jiggle) d.addScaledVector(lagOf(fol.t, xNow, ts, xs, L.jiggle.hz, L.jiggle.zeta), L.jiggle.gain);
+          d.applyQuaternion(hq.clone().invert()).multiplyScalar(1 / sc);
+          const len = d.length();
+          if (len > 1e-9) off.copy(d).multiplyScalar((L.max * Math.tanh(len / L.max)) / len);
           if (FOLLOW_LOG) ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: L.name + ':off', off: off.toArray().map((v) => +(v * 1000).toFixed(1)) });
         }
       }
