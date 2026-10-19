@@ -264,15 +264,19 @@ export function fingerJoints(f: FingerPose): [number, number, number][] {
  *   thumb   its metacarpal reaches from the heel to the wall `thumbRise` above its root, on the wrist's side of the cup (its
  *           phalanges then curl round the wall, flexing about the cup's axis: an opposed thumb, its pad on the far side from
  *           the fingers); each phalanx closes until it touches (searched in `thumbStep`s): a grip closing on the glass.
+ * Run 3 (critic r10: "four straight, parallel fingers laid across the glass like a plank", 01 93.27): the fan steps wider
+ * (the index angled up the wall, the ring and pinky down, so the four diverge), and the ring and pinky wrap round with the
+ * others (tipK ~1, a smaller lift) instead of riding straight out off the wall; from the fingers' side every wrap's curl goes
+ * away from the lens, so the turn of the hand round the glass (acting's holdPose) is what shows the tips going behind it.
  * (the four fingers wrapped alike with the thumb along the top of the cup read as "a bunch of bananas", critic r2: and the
  * thumb's own opposition, a roll under the palm, could only lay it up the side of the cup, into it: 01's glass, 16's mug)
  */
 export const HAND_WRAP = {
   reach: 1.7,
   press: 0.0003,
-  fan: [0.22, 0.05, -0.15, -0.52] as [number, number, number, number],
-  lift: [0, 0, 0.0028, 0.0062] as [number, number, number, number],
-  tipK: [0.85, 1, 0.5, 0.62] as [number, number, number, number],
+  fan: [0.3, 0.06, -0.2, -0.56] as [number, number, number, number],
+  lift: [0, 0, 0.0015, 0.0045] as [number, number, number, number],
+  tipK: [0.95, 1, 0.92, 1.0] as [number, number, number, number],
   thumbRise: 0.012,
   thumbStep: 0.02,
 };
