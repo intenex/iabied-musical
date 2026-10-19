@@ -258,6 +258,13 @@ const PUT_CLEAR_FADE = 0.75;
  * sub-frames as it was let go, 12's Felix laying his phone face down at 1.38 s
  */
 const PUT_FINGERS = 0.6;
+/** ...and a phone held in the palm has them open by the time it's within PUT_OPEN[0] of the table's top (from PUT_OPEN[1], m at
+ *  S 1.45, its grip point over the top): opened by the carry's share alone, the curled fingers still wrapped under it as the
+ *  hand came down, 2.3 cm into the table, 12 at 1.30-1.43 and 02 at 14.47 */
+const PUT_OPEN = [0.03, 0.08] as const;
+/** a phone laid down or taken up flat in the palm: the flat hand with its thumb out in the palm's plane (pageLay's): HANDS.flat's
+ *  thumb hangs ~5 cm under the palm, and lying on the phone it went 2.2-2.3 cm into the table (12 at 1.40, 02 at 14.47) */
+const PHONE_LAY: FingerPose = { ...HANDS.flat, thumbRot: HANDS.pageLay.thumbRot, thumbJoints: HANDS.pageLay.thumbJoints };
 /**
  * a reach the posed hand may lean in further for: its hands, the most extra lean. A put-down's withdraw gives `at`, the
  * hands where they let go, and `scale`, the withdraw's envelope: the lean is reckoned as if the hands were still there and
@@ -3570,7 +3577,10 @@ export class Performer {
         const gLand = gTurned && tilt ? gTurned.clone().multiply(new THREE.Matrix4().makeRotationAxis(tilt.axis, tilt.angle)) : gTurned;
         const target = landM && gLand ? this.handForGrip(c, s, landM.clone().multiply(gLand), e.prop) : null;
         // (a page held flat: its fingers kept flat on it as the hand tips up onto them, PAGE_LAY)
-        if (target && tilt && gripKind(e.prop, s) === 'page') target.fingers = flatOnPage(target.fingers ?? HANDS.pageLay, tilt.angle);
+        // (and a phone in the palm the same: tipped with the hand, the fingertips went 2.3 cm into the table, 12 at 1.40, 02 at 14.47)
+        const flatK = gripKind(e.prop, s) === 'page' || gripKind(e.prop, s) === 'palm';
+        if (target && gripKind(e.prop, s) === 'palm') target.fingers = PHONE_LAY;
+        if (target && tilt && flatK) target.fingers = flatOnPage(target.fingers ?? HANDS.flat, tilt.angle);
         const goalW = u >= 1 ? this.reachGoals.get(plan.id) : undefined;
         if (goalW?.at && target) goalW.at[s] = { wrist: target.wrist.clone(), hand: target.hand.clone() };
         // (a landing at the arm's full stretch: lean in a touch over the carry, back as the hand withdraws)
@@ -3633,7 +3643,12 @@ export class Performer {
             // rest's from the carry's first frame, the elbow swung and the forearm's lift off the top threw the hand 4 cm, 01's
             // Felix setting the letter down at 27.83; and a low rest elbow at the landing lifted the letter 1.4 cm off its spot)
             if (holdPose.pole) a.pole = holdPose.pole.clone();
-            a.fingers = mixFingers(holdPose.fingers ?? HANDS.rest, target.fingers ?? HANDS.open, ss(PUT_FINGERS, 1, u));
+            let kOpen = ss(PUT_FINGERS, 1, u);
+            if (gripKind(e.prop, s) === 'palm') {
+              const gp = a.wrist.clone().add(c.gripLocal(s, 'palm').applyQuaternion(a.hand));
+              kOpen = Math.max(kOpen, 1 - ss(PUT_OPEN[0], PUT_OPEN[1], (gp.y - TABLE.top) / (c.S / 1.45)));
+            }
+            a.fingers = mixFingers(holdPose.fingers ?? HANDS.rest, target.fingers ?? HANDS.open, kOpen);
             const wFree = a.wrist.clone();
             this.clearOfBody(c, body, s, a, e.prop, gUse, ctx);
             this.clearOfCounter(c, s, a, e.prop, gUse, ctx);
@@ -3641,6 +3656,7 @@ export class Performer {
             this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
             // (a page: its thumb by where the page is, out from under it before it lands, PAGE_LAY)
             if (gripKind(e.prop, s) === 'page') a.fingers = flatOnPage(pageFingersAt(c, a.wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(a.hand))), (tilt?.angle ?? 0) * kTilt);
+            else if (flatK && tilt) a.fingers = flatOnPage(a.fingers ?? HANDS.flat, tilt.angle * kTilt);
           }
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
@@ -3751,7 +3767,7 @@ export class Performer {
             // jumped 3.5 cm with them, 11's Felix taking the phone)
             const kc = minJerk(clamp(((t - e.t) / PICK.reach - 0.7) / 0.3, 0, 1));
             // (a page closes on it as it lies, the thumb flat beside the fingers (PAGE_LAY), not the hold's thumb under it)
-            const grab = gripKind(prop, s) === 'page' && reachT ? reachT.fingers : hp.fingers;
+            const grab = gripKind(prop, s) === 'page' && reachT ? reachT.fingers : gripKind(prop, s) === 'palm' ? PHONE_LAY : hp.fingers;
             a.fingers = mixFingers(mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf), grab ?? HANDS.rest, kc);
             if (s === hands[0]) holds.push({ prop, grip: null });
           } else {
@@ -3770,8 +3786,12 @@ export class Performer {
               a.wrist.copy(a0.wrist.lerp(a.wrist, k));
               a.hand.copy(a0.hand.slerp(a.hand, k));
             }
-            // (a page: the thumb comes under it once it's up off the table, PAGE_LAY)
+            // (a page: the thumb comes under it once it's up off the table, PAGE_LAY; a phone's the same, PUT_OPEN)
             if (gripKind(prop, s) === 'page') a.fingers = pageFingersAt(c, a.wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(a.hand)));
+            else if (gripKind(prop, s) === 'palm') {
+              const gp = a.wrist.clone().add(c.gripLocal(s, 'palm').applyQuaternion(a.hand));
+              a.fingers = mixFingers(hp.fingers ?? HANDS.phone, PHONE_LAY, 1 - ss(PUT_OPEN[0], PUT_OPEN[1], (gp.y - TABLE.top) / (c.S / 1.45)));
+            }
             // (taken up from where it lay, not from where the hand is: lifted clear of the table top, the hand closed on it
             // above its rest and it jumped up into the hand as it was taken, 2.1 cm, June's spoon in 09 at 28.43 s)
             const kUp = minJerk(clamp((t - e.t - PICK.reach) / (PICK.lift * PICK_TAKE), 0, 1));
