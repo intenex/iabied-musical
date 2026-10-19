@@ -79,9 +79,16 @@ const PUT_OFF = { out: 0.07, up: 0.05 };
 /**
  * a prop held by a handle over its top (the kettle) let go of: the hand comes up off the handle and back toward the holder
  * first (m at S 1.45), then down to the side (straight back, the hand and forearm went down through the kettle, 5.8 cm,
- * 14 at 1.38 s)
+ * 14 at 1.38 s); and out to the holding side `out` (back to the shoulder alone, it came up past her chin, 14 at 1.35)
  */
-const PUT_OFF_TOP = { up: 0.06, back: 0.14, props: new Set(['kettle']) };
+const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle']) };
+/**
+ * the kettle held by its top handle: the elbow's pole out to the holding side (`out`), down (`down`) and back (`back`). Held
+ * up over the counter the wrist is above June's shoulder, and the rest's pole (straight back) put the elbow up at her mouth,
+ * the upper arm across her face (critic r10's must-fix, 14 at 0.10-0.68), then the chest rule took it down in a frame as the
+ * carry came in over the hob (0.68-0.77)
+ */
+const KETTLE_POLE = { out: 1.0, down: 0.9, back: 0.2 };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
 const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
@@ -1958,7 +1965,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -3468,9 +3475,11 @@ export class Performer {
             const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, s);
             const back = sh.clone().sub(target.wrist).setY(0);
             if (back.lengthSq() > 1e-8) back.normalize();
-            const off = target.wrist.clone().addScaledVector(back, PUT_OFF_TOP.back * S1).addScaledVector(UP, PUT_OFF_TOP.up * S1);
+            const off = target.wrist.clone().addScaledVector(back, PUT_OFF_TOP.back * S1).addScaledVector(UP, PUT_OFF_TOP.up * S1).addScaledVector(lft, (s === 'L' ? 1 : -1) * PUT_OFF_TOP.out * S1);
             const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
             a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+            // (the hold's elbow, KETTLE_POLE, handed back to the chest rule over the withdraw)
+            this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
           a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
           a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
@@ -4579,7 +4588,12 @@ export class Performer {
         // under the hand out in front (held as the default holds, the hand on its side, the kettle hung tipped 90 deg on
         // its handle, 14 and 16 from 0 s)
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -D.upper * 0.45).addScaledVector(lft, sg * 0.02);
-        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.15), UP), fingers: HANDS.wrap, pole: base.pole };
+        // (the elbow down and out: lifted clear of the counter the wrist is above the shoulder, and the rest's pole, back,
+        // put the elbow up in front of her face, critic r10's must-fix, 14 at 0.10-0.68: KETTLE_POLE)
+        const pole = lft.clone().multiplyScalar(sg * KETTLE_POLE.out).add(V(0, -KETTLE_POLE.down, 0)).addScaledVector(fw, -KETTLE_POLE.back);
+        // (the chest rule gives way: out more than down, it lifted the elbow to her chin over the hob, 14 at 0.8-1.2)
+        this.elbowLifted.set(s, 1);
+        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.15), UP), fingers: HANDS.wrap, pole };
       }
       default: {
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.85).addScaledVector(UP, -D.upper * 0.55).addScaledVector(lft, -sg * 0.05);
