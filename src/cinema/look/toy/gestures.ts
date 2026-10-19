@@ -85,6 +85,8 @@ export function bigPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other
   if (other) z.lerp(other.clone().sub(wrist).normalize(), P.aim).normalize();
   return { wrist, hand: frameZY(z, UP.clone().addScaledVector(out, 0.35)), fingers: mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1))), pole: out.clone().multiplyScalar(0.9).add(V(0, -1, 0)).addScaledVector(fw, -0.3) };
 }
+/** a GRID's rows (acting.ts): each row's wipe this much lower than the one before (m at S 1.45) */
+const GRID_ROW = 0.05;
 /** a stroke's overshoot (share of the strike) and its settle (Hz, damping) */
 const OVER = { k: 0.07, freq: 2.6, zeta: 0.6 };
 /** the hand's thickness in its own frame to the palm (hand units) and the palm's centre along the fingers */
@@ -198,7 +200,8 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       break;
     }
     case 'wipe': {
-      // palm down, flat, wiping out to the side
+      // palm down, flat, wiping out to the side (a GRID row, n: each lower by GRID_ROW)
+      if (st.n) wrist.addScaledVector(UP, -(st.n - 1) * GRID_ROW * S1);
       hand = frameZY(fw.clone().addScaledVector(out, 0.15 + 0.35 * k), UP.clone().addScaledVector(out, 0.15));
       fingers = mixFingers(HANDS.rest, HANDS.flat, 0.5 + 0.5 * k);
       break;

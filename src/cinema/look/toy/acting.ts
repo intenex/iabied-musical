@@ -127,6 +127,8 @@ const HIT_LEAD = 0.03;
  * cutting Felix off was a neutral face with no lean, 16 at 25.12-25.46)
  */
 const BIG_BEAT = { lean: 0.16, pitch: 0.07, shrug: 0.3, on: 0.2, off: 0.4, shake: 2.0, slam: 0.75, re: /(?<!almost )\bangry|furious|sharp|snap|shout|yell|hiss/ };
+/** GRID: "N rows of M" (a word matching `re` between two numbers, `nums` the number words NUMS lacks): wipe, wipe, chop, at most `gap` s apart */
+const GRID = { re: /^(rows?|columns?|lines?|stacks?|piles?|by|times)$/, nums: /^(six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred)$/, gap: 0.3 };
 const CUT_IN = { re: /cutting in|interrupt|cuts in|cuts him off|cuts her off/, lead: 0.32, ease: 0.2, lean: 0.08 };
 /** at a hurt line's last word (an angry one's, `after` s past its end: the eyes stay on the other through it), the eyes drop (rad) with a blink, held `hold` s past the line */
 const DROP = { eyes: 0.32, head: 0.06, hold: 0.8, min: 0.5, after: 0.12 };
@@ -680,6 +682,23 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           if (bigLine) bigAt.add(j);
         }
       });
+    // (GRID: "seven rows of thirteen": a flat hand lays out the rows, a row a word, each lower (n the row), and the count across
+    // is a chop down through them; a held palm-up was all it got, critic r11, 06 at 17.46-18.05)
+    const gridAt = new Set<number>();
+    {
+      const gi = ws.findIndex((w) => GRID.re.test(w.bare));
+      if (gi > 0 && gi + 2 < ws.length + 1) {
+        const isNum = (w?: Word) => !!w && (w.bare in NUMS || /^\d+$/.test(w.bare) || GRID.nums.test(w.bare));
+        const a = isNum(ws[gi - 1]) ? gi - 1 : -1;
+        const b = ws.findIndex((w, j) => j > gi && isNum(w));
+        if (a >= 0 && b > gi) {
+          forced.set(a, 'wipe');
+          forced.set(gi, 'wipe');
+          forced.set(b, 'chop');
+          for (const j of [a, gi, b]) gridAt.add(j);
+        }
+      }
+    }
     // (CUT_IN: a palm rises toward the other on a cutting-in line's first content word)
     if (CUT_IN.re.test(l.tags.join(' '))) {
       const j = ws.findIndex((w) => !FUNC.has(w.bare));
@@ -712,10 +731,10 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       .sort((a, b) => b.score - a.score);
     const picked: { w: Word; i: number }[] = [];
     for (const c of cands) {
-      if (picked.length >= most) break;
+      if (picked.length >= most && !gridAt.has(c.i)) break;
       if (len < SHORT_LINE && c.w.cls === 'plain' && !forced.has(c.i)) continue;
       if (inQuote[c.i]) continue;
-      if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < MIN_GAP)) continue;
+      if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < (gridAt.has(c.i) && gridAt.has(p.i) ? GRID.gap : MIN_GAP))) continue;
       if (strokes.some((s) => Math.abs(s.tS - (c.w.t0 - STROKE_LEAD)) < MIN_GAP)) continue;
       picked.push(c);
     }
@@ -724,7 +743,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       const h = hash(seed + p.w.t0 * 13.7);
       const kind = forced.get(p.i) ?? kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2);
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
-      const n = p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
+      const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       const tS = p.w.t0 - STROKE_LEAD;
       // (held through its word, longer on a question's last word: the offer waits for the answer)
       const hold = question && p.i >= ws.length - 2 ? HOLD_MAX : HOLD;
