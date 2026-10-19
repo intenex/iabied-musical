@@ -148,8 +148,8 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   return {
     june: [
       { name: 'knot', parent: 5, pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 1.6, squashMax: 0.3 },
-      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.3, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
-      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 1.35, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
+      { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.3, zeta: 0.4, gain: 0.7, max: 0.9, hang: 0.8 },
+      { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 1.35, zeta: 0.4, gain: 0.7, max: 0.9, hang: 0.8 },
       // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
       { name: 'sweep', parent: 5, pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 1.5, zeta: 0.5, gain: 0.8, max: 0.12, hang: 0 },
       // (the hair's bulk, HAIR_MASS: bone 5, after the others so their sculpt tags keep their bones)
