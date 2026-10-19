@@ -89,6 +89,12 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle'])
  * carry came in over the hob (0.68-0.77)
  */
 const KETTLE_POLE = { out: 1.0, down: 0.9, back: 0.2 };
+/**
+ * ACCENT: a stressed word's brow accent (acting.ts UPPER.flash, in the face rig's channel units): the brow nearer the lens
+ * rises `near` of the far one's, and the accent takes a brow's raise no higher than `cap` (it rides any held key: the two
+ * added went past the rig's range)
+ */
+const ACCENT = { near: 0.6, cap: 1.3 };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
 const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
@@ -1966,7 +1972,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), yaw: +b.body.yaw.toFixed(4), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -5244,6 +5250,17 @@ export class Performer {
     const angR = Math.min(BROW_LID.max, ex[EX.angry] + AF.anger.angry * af.anger * (1 - AF.anger.asym) + up.R.angry);
     ch.lidUpL = (ch.lidUpL ?? 0) + BROW_LID.up * Math.max(0, angL - BROW_LID.from);
     ch.lidUpR = (ch.lidUpR ?? 0) + BROW_LID.up * Math.max(0, angR - BROW_LID.from);
+    // (ACCENT: a stressed word's brow accent, acting.ts UPPER.flash: both brows, the side away from the lens higher, the
+    // brow's raise no higher than ACCENT.cap with it; out under a laugh, which has its own brows)
+    let accL = 0, accR = 0;
+    if (up.acc > 0) {
+      const hd = approxHead(c, body);
+      const camLeft = lerpAngle(0, Math.atan2(ctx.cam.x - hd.x, ctx.cam.z - hd.z) - body.yaw, 1) > 0;
+      const a = up.acc * (1 - laughU);
+      accL = camLeft ? a * ACCENT.near : a;
+      accR = camLeft ? a : a * ACCENT.near;
+    }
+    const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
     return {
       look,
       headLook,
@@ -5261,8 +5278,8 @@ export class Performer {
       lids,
       squint,
       brows: {
-        L: { raise: ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: angL },
-        R: { raise: ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: angR },
+        L: { raise: accented(ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, accL), worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: angL },
+        R: { raise: accented(ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, accR), worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: angR },
       },
       mouth,
       ch,

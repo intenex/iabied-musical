@@ -16,5 +16,5 @@ console.log('blinks ', L.blinks.filter((x: number) => x >= t0 && x <= t1).map((x
 const f = (x: number) => x.toFixed(2).padStart(6);
 for (let t = t0; t <= t1 + 1e-9; t += 1 / 12) {
   const u = A.upper(who, t), h = A.head(who, t), fa = A.face(who, t);
-  console.log(t.toFixed(2), 'eye', f(u.eye.x), f(u.eye.y), ' head', f(u.head.yaw + h.yaw), f(u.head.pitch + h.pitch), f(u.head.roll + h.roll), ' brow L', f(u.L.raise), f(u.L.worry), ' R', f(u.R.raise), f(u.R.worry), ' lids', f(u.lids), ' press', f(u.press), ' mL/mR', f(u.mouth.mL), f(u.mouth.mR), ' blink', f(A.blink(who, t)), ' curl', f(A.listenCurl(who, t)));
+  console.log(t.toFixed(2), 'eye', f(u.eye.x), f(u.eye.y), ' head', f(u.head.yaw + h.yaw), f(u.head.pitch + h.pitch), f(u.head.roll + h.roll), ' acc', f(u.acc ?? 0), ' brow L', f(u.L.raise), f(u.L.worry), ' R', f(u.R.raise), f(u.R.worry), ' lids', f(u.lids), ' press', f(u.press), ' mL/mR', f(u.mouth.mL), f(u.mouth.mR), ' blink', f(A.blink(who, t)), ' curl', f(A.listenCurl(who, t)));
 }

@@ -149,9 +149,13 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  * UPPER: the upper face keeps acting through a line (critics r6-acting and r6-face: the brows, lids and eyes were set once
  * per line while only the mouth ran, "no 6 tiles in a row with the same brow and the same eyes").
  * Speaking: a brow KEY at each phrase (KEYS, chosen by the line's affect and tags, never the one before, the higher side
- * alternating, × `mood` by the line's mood), eased in `lead` s ahead over `ease`, back to rest `out` s after the line; a
- * FLASH on each stressed word (stress ≥ `flashMin`, at most one per `flashGap` s: both brows up `flash`, one side more,
- * over `flashDur`) with a head accent (`nod` rad down on the word) where no stroke dips it; a THOUGHT CUT at a sentence or
+ * alternating, × `mood` by the line's mood), eased in `lead` s ahead over `ease`, back to rest `out` s after the line, and
+ * inside a long phrase a new key every `beat.every` s on a word's start (none closer than `beat.min`): never one held shape
+ * through a line; a FLASH (the accent) on each stressed word (stress ≥ `flashMin`, at most one per `flashGap` s: both
+ * brows up to `flash` × the word's weight on the face rig's channels, the far side from the lens higher (perform.ts
+ * ACCENT), over `flashDur`; × `accMood[0]` + `accMood[1]` × the line's AMP; a pronoun's claim less by `accPronoun`) with a head accent (`nod` rad down on the word, back over ~5 frames) where no stroke dips
+ * it (critic r10's largest gap: "JOB" in 01 at 40.13 had no brow and no head, the brows one shape for 2.3 s; the flash was
+ * 0.26, a 2-3 px move in a 480 px close tile, and only past stress 1.25); a THOUGHT CUT at a sentence or
  * comma break (gap ≥ `cut.gap` s) in a line of `cut.minLine` s or more, `cut.rate` of them: the eyes away `cut.x` rad
  * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
  * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
@@ -161,7 +165,8 @@ const DART = { gapListen: 0.5, gapSpeak: 0.8, across: 0.085, mouth: 0.1, move: 0
  */
 const UPPER = {
   lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
-  flash: 0.26, flashDur: 0.42, flashMin: 1.25, flashGap: 0.45, nod: 0.032,
+  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.06, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
+  beat: { every: 0.55, min: 0.42 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
   listen: { from: 0.25, after: 0.4, every: [0.42, 0.66] as const, flick: 0.28, press: 0.4, squint: 0.22, tilt: 0.045, dur: 0.55, attitude: 0.65 },
 };
@@ -245,7 +250,7 @@ const K0 = { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 };
 const KEYS: Record<string, BrowKey> = {
   lift: { ...K0, rL: 0.34, rR: 0.16, wL: 0, wR: 0, aL: 0, aR: 0, lids: -0.05, squint: 0 },
   skeptic: { ...K0, rL: 0.44, rR: -0.06, wL: 0, wR: 0, aL: 0, aR: 0.24, lids: 0.04, squint: 0.14, mR: 0.3, side: -0.12 },
-  knit: { ...K0, rL: 0, rR: 0, wL: 0.1, wR: 0.12, aL: 0.34, aR: 0.26, lids: -0.06, squint: 0.14, dL: 0.12, dR: 0.12 },
+  knit: { ...K0, rL: 0, rR: 0, wL: 0.1, wR: 0.12, aL: 0.34, aR: 0.26, lids: -0.06, squint: 0.14, dL: 0.12, dR: 0.12, mL: 0.22 },
   plead: { ...K0, rL: 0.08, rR: 0.02, wL: 0.44, wR: 0.32, aL: 0, aR: 0, lids: 0.02, squint: 0, dL: 0.22, dR: 0.15, chin: 0.2 },
   wince: { rL: 0.05, rR: 0, wL: 0.45, wR: 0.22, aL: 0, aR: 0.08, lids: 0, squint: 0.3, dL: 0.08, dR: 0.25, mL: 0, mR: 0.35, side: -0.25, chin: 0.1 },
   flat: { ...K0, rL: 0.1, rR: -0.03, wL: 0, wR: 0, aL: 0, aR: 0.06, lids: 0.03, squint: 0.06 },
@@ -559,10 +564,25 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const sc = UPPER.mood[lineMood(l)] ?? 1;
         const qn = /\?\s*["”]?\s*$/.test(l.text);
         let prevName = '';
+        // (UPPER.beat: inside a long phrase a new key on a word's start every beat.every s: one key held through "My job was
+        // making sure the AI we're building doesn't go wrong" was one brow shape for 2.3 s, critic r10)
+        const bStarts: number[] = [];
         starts.forEach((s0, k) => {
+          bStarts.push(s0);
+          const end = k + 1 < starts.length ? starts[k + 1] : l.t1;
+          let last = s0;
+          for (const w of ws) {
+            if (w.t0 <= last + UPPER.beat.min || w.t0 >= end - UPPER.beat.min) continue;
+            if (w.t0 - last >= UPPER.beat.every || (w.t0 - last >= UPPER.beat.min && !FUNC.has(w.bare) && w.stress >= UPPER.flashMin)) {
+              bStarts.push(w.t0);
+              last = w.t0;
+            }
+          }
+        });
+        bStarts.forEach((s0, k) => {
           let i0 = Math.floor(hash(seed + s0 * 3.7) * set.length);
           let name = set[i0];
-          if (qn && k === starts.length - 1 && starts.length > 1) name = prevName === 'lift' ? 'skeptic' : 'lift';
+          if (qn && k === bStarts.length - 1 && bStarts.length > 1) name = prevName === 'lift' ? 'skeptic' : 'lift';
           for (let n = 0; name === prevName && n < set.length; n++) name = set[(i0 = (i0 + 1) % set.length)];
           prevName = name;
           const K = KEYS[name];
@@ -653,15 +673,18 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     // (UPPER: a brow flash and a head accent on each stressed word; a thought cut of the eyes at a break in a longer line)
     {
-      let lastF = -9;
-      let side = hash(seed + l.t0 * 2.2) > 0.5 ? 1 : -1;
-      for (const w of ws) {
-        if (FUNC.has(w.bare) || w.stress < UPPER.flashMin || w.t0 - lastF < UPPER.flashGap) continue;
+      // (the most stressed words first, each at least flashGap from the ones taken: first come, "My" took "job"'s place, 01 at
+      // 40.12; the accent's size by the line's mood, less than a gesture's: a quiet line's accent still reads)
+      const accAmp = UPPER.accMood[0] + UPPER.accMood[1] * amp;
+      const taken: Word[] = [];
+      // (a pronoun gives way to the word it owns: "My job", the palm on "My" is the gesture's, the accent is "job"'s)
+      const accScore = (x: Word) => x.stress - (x.cls === 'self' || x.cls === 'deic' ? UPPER.accPronoun : 0);
+      for (const w of [...ws].filter((x) => !FUNC.has(x.bare) && x.stress >= UPPER.flashMin).sort((a, b) => accScore(b) - accScore(a)))
+        if (!taken.some((x) => Math.abs(x.t0 - w.t0) < UPPER.flashGap)) taken.push(w);
+      for (const w of taken.sort((a, b) => a.t0 - b.t0)) {
         const k = Math.min(1.4, 0.6 + 0.3 * w.stress);
-        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: side * UPPER.flash * k * amp });
-        if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) out.upNods.push({ t: w.t0 - 0.04, dur: 0.36, amp: UPPER.nod * k * amp });
-        side = -side;
-        lastF = w.t0;
+        out.upFlashes.push({ t: w.t0 - 0.06, dur: UPPER.flashDur, amp: UPPER.flash * k * accAmp });
+        if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) out.upNods.push({ t: w.t0 - 0.04, dur: 0.36, amp: UPPER.nod * k * accAmp });
       }
       if (len >= UPPER.cut.minLine) {
         let cs = hash(seed + l.t0 * 4.4) > 0.5 ? 1 : -1;
@@ -986,6 +1009,8 @@ export interface UpperFace {
   mouth: { dL: number; dR: number; mL: number; mR: number; side: number; chin: number };
   eye: { x: number; y: number };
   head: HeadAccent;
+  /** the stressed word's brow accent (UPPER.flash), both brows, the side away from the lens higher (perform.ts places it) */
+  acc: number;
 }
 export interface FaceAccent {
   /** added brow raise (both), the listener's smile, the lips parted for a breath, the eyes down (rad) and the head with them */
@@ -1177,7 +1202,7 @@ export class Acting {
   /** UPPER: the upper face's life at t (the brow keys, the flashes, the thought cuts, the listener's small moves) */
   upper(id: string, t: number): UpperFace {
     const a = actorOf(this.scene, id);
-    const o: UpperFace = { L: { raise: 0, worry: 0, angry: 0 }, R: { raise: 0, worry: 0, angry: 0 }, lids: 0, squint: 0, press: 0, mouth: { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 }, eye: { x: 0, y: 0 }, head: { yaw: 0, pitch: 0, roll: 0 } };
+    const o: UpperFace = { L: { raise: 0, worry: 0, angry: 0 }, R: { raise: 0, worry: 0, angry: 0 }, lids: 0, squint: 0, press: 0, mouth: { dL: 0, dR: 0, mL: 0, mR: 0, side: 0, chin: 0 }, eye: { x: 0, y: 0 }, head: { yaw: 0, pitch: 0, roll: 0 }, acc: 0 };
     // the brow key under way, eased in from the one before (as far as that had faded by then), to rest after its end
     const ks = a.browKeys;
     let i = -1;
@@ -1209,9 +1234,9 @@ export class Acting {
       const x = t - f.t;
       if (x < 0 || x > f.dur) continue;
       const b = bump(x, f.dur), A = Math.abs(f.amp);
-      o.L.raise += A * b * (f.amp > 0 ? 1 : 0.55);
-      o.R.raise += A * b * (f.amp > 0 ? 0.55 : 1);
-      o.lids -= 0.12 * A * b;
+      // (the accent's size; its sides are placed by perform.ts, the far one from the lens higher)
+      o.acc = Math.max(o.acc, A * b);
+      o.lids -= 0.06 * A * b;
     }
     for (const n of a.upNods) {
       const x = t - n.t;
