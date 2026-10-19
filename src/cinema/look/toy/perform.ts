@@ -1261,7 +1261,7 @@ const isSeat = (m: string) => m === 'chair-june' || m === 'chair-felix';
  * 1.94, 15 at 11.94: his chair keeps the straight way); the chair out `gapOut` m further for it (m), back in over
  * `gapBack` of the walk as they arrive.
  */
-const CHAIR_ROUND = { inSide: 0.33, inBack: -0.08, faceIn: 0.12, headWin: 0.26, armsOut: 0.03, gapSeats: { 'chair-june': { inBack: -0.08, gapOut: 0.14 }, 'chair-felix': { inBack: -0.15, gapOut: 0.22 } } as Record<string, { inBack: number; gapOut: number }>, gapOut: 0.14, gapBack: [0.84, 0.99] as const, swingCut: 0.7, endSkip: 0.25, half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
+const CHAIR_ROUND = { inSide: 0.33, inBack: -0.08, faceIn: 0.12, headWin: 0.26, armsOut: 0.03, gapSeats: { 'chair-june': { inBack: -0.1, gapOut: 0.2 }, 'chair-felix': { inBack: -0.15, gapOut: 0.22 } } as Record<string, { inBack: number; gapOut: number }>, gapOut: 0.14, gapBack: [0.84, 0.99] as const, swingCut: 0.7, endSkip: 0.25, half: 0.24, side: 0.26, back: 0.16, pad: 0.17, skip: 0.2, clear: 0.85, slide: 0.28, steps: 0.6, aside: [0, 0.15, 0.3], hit: 0.1 };
 /**
  * the shares of a walk round a chair (CHAIR_ROUND) at the end of the side step out of it (`first`) and at the start of
  * the side step into it (`last`), or null for a walk that doesn't go round: the chair slides in once the side step
@@ -2156,7 +2156,7 @@ export class Performer {
         const toL = (ge2[0] - gp2[0]) * leftOf(yawOut).x + (ge2[1] - gp2[1]) * leftOf(yawOut).z > 0;
         for (const s of ['L', 'R'] as const) {
           const leadSide = (s === 'L') === toL;
-          body.arms[s].wrist.addScaledVector(leftOf(g.yaw), (s === 'L' ? 1 : -1) * CHAIR_ROUND.armsOut * (leadSide ? 1.4 : 0.5) * kO * (c.S / 1.45));
+          body.arms[s].wrist.addScaledVector(leftOf(g.yaw), (s === 'L' ? 1 : -1) * CHAIR_ROUND.armsOut * (leadSide ? 1.4 : 0.85) * kO * (c.S / 1.45));
           if (!leadSide) body.arms[s].wrist.addScaledVector(fwdOf(g.yaw), CHAIR_ROUND.armsOut * kO * (c.S / 1.45));
         }
       }
