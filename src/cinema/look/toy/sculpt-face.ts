@@ -64,8 +64,8 @@ export function frontZ(f: (x: number, y: number, z: number) => number, x: number
  * under the ears keep their width and the lower face is a U toward the chin, not an egg); a domain warp of rig.ts FACE.jaw
  */
 export const JAW_TAPER: Partial<Record<CharId, { by: number; y: [number, number]; z: [number, number] }>> = {
-  june: { by: 0.16, y: [0.075, 0.025], z: [-0.02, 0.04] },
-  felix: { by: 0.12, y: [0.07, 0.022], z: [-0.02, 0.04] },
+  june: { by: 0.22, y: [0.075, 0.025], z: [-0.02, 0.04] },
+  felix: { by: 0.16, y: [0.07, 0.022], z: [-0.02, 0.04] },
 };
 function jawSDF(id: CharId): SDF {
   const F = FACE[id];
@@ -226,17 +226,19 @@ export const APPEAL: Record<CharId, {
 }> = {
   june: {
     neckK: 0.03,
-    jawCut: { front: [0.018, 0.09], back: [0.058, -0.02], k: 0.026 },
-    // (c z 0.091, r 0.019/0.017: a chin a little forward of the jaw's egg, critic r11; was 0.088, 0.018/0.016)
-    chin: { c: [0.033, 0.091], r: [0.026, 0.019, 0.017], k: 0.016, split: 0 },
+    jawCut: { front: [0.012, 0.09], back: [0.058, -0.02], k: 0.026 },
+    // (c [0.024, 0.09], r 0.028/0.026/0.021, k 0.02, and the jaw's carve from 6 mm lower: a chin of its own, down and forward
+    // of the egg; critics r10-r14, five in a row: "a near-sphere with no jaw or chin". Was [0.033, 0.091], 0.026/0.019/0.017)
+    chin: { c: [0.024, 0.09], r: [0.028, 0.026, 0.021], k: 0.02, split: 0 },
     bridge: { top: 0.55, r: 0.006, r2: 0.008, k: 0.012 },
     alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
   },
   felix: {
     neckK: 0.028,
-    jawCut: { front: [0.014, 0.094], back: [0.056, -0.022], k: 0.014 },
+    jawCut: { front: [0.008, 0.094], back: [0.056, -0.022], k: 0.014 },
     // (one broad pad: a pair at ±0.012 read as a cleft, a double chin, the director at 1510608f)
-    chin: { c: [0.026, 0.098], r: [0.034, 0.023, 0.02], k: 0.012, split: 0 },
+    // (c [0.02, 0.098], r 0.036/0.028/0.022: down and forward, critic r14; was [0.026, 0.098], 0.034/0.023/0.02)
+    chin: { c: [0.02, 0.098], r: [0.036, 0.028, 0.022], k: 0.014, split: 0 },
     jawCorner: { c: [0.08, 0.05, 0.03], r: [0.034, 0.03, 0.045], k: 0.026 },
     bridge: { top: 0.6, r: 0.0065, r2: 0.0095, k: 0.013 },
     alae: { c: [0.95, -0.25, -0.35], r: [0.5, 0.55, 0.55], k: 0.005 },
