@@ -163,6 +163,20 @@ export interface ClothSpec {
   driver?: 'hips' | 'chest';
   inK?: number;
   flare?: number;
+  /** the body bones whose shares pass to the panel (default the hips'): one twin bone per source, each that bone's own
+   *  transform turned about the pivot, so at rest the garment is exactly as before (a front from the collar down takes the
+   *  chest's and the spine's shares too, so the whole open front swings and hangs, not just its hem) */
+  src?: ClothSrc[];
+}
+export type ClothSrc = 'hips' | 'spine' | 'chest';
+/** each character's panel bones in order (one per panel per source): character.ts makes them after the body's, sculpt.ts
+ *  clothWeights weights them, both from this list */
+export function clothBones(id: CharId) {
+  const out: { spec: ClothSpec; src: ClothSrc; panel: number }[] = [];
+  (CLOTH[id] ?? []).forEach((spec, panel) => {
+    for (const src of spec.src ?? ['hips']) out.push({ spec, src, panel });
+  });
+  return out;
 }
 /**
  * FRONT: the chest-driven fronts (June's cardigan, Felix's open overshirt): the pivot's height over the hip joint and its radius
@@ -172,7 +186,7 @@ export interface ClothSpec {
  */
 export const FRONT = {
   june: { pivotY: 0.16, pivotR: 0.085, hz: 1.9, zeta: 0.32, gain: 1.8, max: 0.36, inK: 0.3, flare: 1.4 },
-  felix: { pivotY: 0.17, pivotR: 0.09, hz: 2.0, zeta: 0.32, gain: 1.6, max: 0.3, inK: 0.3, flare: 1.2, a0: 0.2, a1: 1.5, y0: 0.07, hem: -0.04 },
+  felix: { pivotY: 0.235, pivotR: 0.085, hz: 2.0, zeta: 0.32, gain: 1.6, max: 0.3, inK: 0.3, flare: 1.2, a0: 0.2, a1: 1.15, y0: 0.2, hem: -0.04 },
 };
 export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
   const hy = hipHeight(DIMS.june);
@@ -215,6 +229,7 @@ export const CLOTH: Partial<Record<CharId, ClothSpec[]>> = (() => {
         hz: 0, zeta: 0, gain: 0, max: 0,
         hang: 0.2,
         y0: hyF + FF.y0,
+        src: ['hips', 'spine', 'chest'],
         y1: hyF + FF.hem + 0.005,
         w: 0.85,
         a0,

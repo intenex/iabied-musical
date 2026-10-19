@@ -3,7 +3,7 @@ import { piece, mirrorX } from './bake.ts';
 import { BONES, BI, DIMS, FACE, FAMILY, bindJoints, hipHeight, type BoneName, type CharId, type V3 } from './rig.ts';
 import { faceAnchors, PIECES, HAND_PIECE } from './sculpt.ts';
 import { HAND_BONES, HANDS, handBindJoints, handCapsules, poseHand, type FingerPose } from './hands.ts';
-import { CLOTH, FLESH, LOCKS, lagOf, sagOf, type ClothSpec, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
+import { FLESH, LOCKS, clothBones, lagOf, sagOf, type ClothSpec, type ClothSrc, type FollowInput, type FollowSample, type LockSpec } from './follow.ts';
 import { vinyl, type FaceUniforms, type EyeLights, type Medium } from './materials.ts';
 import { ToyFace, eyeTurn, type FacePose, type Wear } from './face.ts';
 
@@ -378,14 +378,15 @@ export class ToyCharacter {
       this.bones.push(bone);
       inv.push(new THREE.Matrix4().makeTranslation(-this.bind[b].x, -this.bind[b].y, -this.bind[b].z));
     }
-    // (the garments' follow-through panels, follow.ts CLOTH: bones after the body's, hung from the hips, posed by poseCloth)
-    for (const c of CLOTH[id] ?? []) {
+    // (the garments' follow-through panels, follow.ts CLOTH: bones after the body's, one per panel per source bone (clothBones),
+    // each its source's transform turned about the panel's pivot, posed by poseCloth)
+    for (const { spec: c, src } of clothBones(id)) {
       const bone = new THREE.Bone();
-      bone.name = c.name;
+      bone.name = `${c.name}:${src}`;
       bone.position.set(...c.pivot);
       this.root.add(bone);
       this.bones.push(bone);
-      this.clothBones.push({ bone, spec: c });
+      this.clothBones.push({ bone, spec: c, src });
       inv.push(new THREE.Matrix4().makeTranslation(-c.pivot[0], -c.pivot[1], -c.pivot[2]));
     }
     const skeleton = new THREE.Skeleton(this.bones, inv);
@@ -603,6 +604,7 @@ export class ToyCharacter {
     const q = new THREE.Quaternion();
     Mh.decompose(new THREE.Vector3(), q, new THREE.Vector3());
     d.applyQuaternion(q.invert());
+    if (FOLLOW_LOG) ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: 'flesh', lag: [d.x, d.y, d.z].map((v) => +(v * 1000).toFixed(1)) });
     return [d.x, d.y, d.z];
   }
 
@@ -631,7 +633,7 @@ export class ToyCharacter {
     return this.root.matrixWorld.clone().multiply(new THREE.Matrix4().compose(this.p.get(bn)!, this.q.get(bn)!, new THREE.Vector3(1, 1, 1))).multiply(new THREE.Matrix4().makeTranslation(-b.x, -b.y, -b.z));
   }
   /** the garments' panels (follow.ts CLOTH) */
-  private clothBones: { bone: THREE.Bone; spec: ClothSpec }[] = [];
+  private clothBones: { bone: THREE.Bone; spec: ClothSpec; src: ClothSrc }[] = [];
   /**
    * each panel carried by the hips and turned by its hem's lag behind its driver (follow.ts), as the locks are by the head's: a
    * hips panel about its pivot as the hips carry it; a chest panel (`driver` 'chest') about its pivot as the CHEST carries it,
@@ -640,7 +642,7 @@ export class ToyCharacter {
    */
   private poseCloth() {
     if (!this.clothBones.length) return;
-    const hq = this.q.get('hips')!, hp = this.p.get('hips')!, hb = this.bind.hips;
+    const hq = this.q.get('hips')!;
     const cq = this.q.get('chest')!, cp = this.p.get('chest')!, cb = this.bind.chest;
     const fol = this.follow;
     const series = (k: 'hips' | 'chest') => {
@@ -650,12 +652,15 @@ export class ToyCharacter {
     const drv = fol ? { hips: series('hips'), chest: series('chest') } : null;
     const Mnow = drv ? { hips: this.boneMatrix('hips'), chest: this.boneMatrix('chest') } : null;
     const wq = new THREE.Quaternion().setFromRotationMatrix(this.root.matrixWorld).multiply(hq);
-    for (const { bone, spec: c } of this.clothBones) {
+    // (each panel's turn and its centre, figure space: once per panel, shared by its twins)
+    const turns = new Map<ClothSpec, { rot: THREE.Quaternion; ctr: THREE.Vector3 }>();
+    const turnOf = (c: ClothSpec) => {
+      const hit = turns.get(c);
+      if (hit) return hit;
       const chestDrv = c.driver === 'chest';
       const piv = new THREE.Vector3(...c.pivot);
-      // (the pivot as the hips carry it: the bone's rest; and as its driver carries it: what it turns about, figure space)
-      const h = piv.clone().sub(hb).applyQuaternion(hq).add(hp);
-      const ctr = chestDrv ? piv.clone().sub(cb).applyQuaternion(cq).add(cp) : h;
+      const hp = this.p.get('hips')!, hb = this.bind.hips;
+      const ctr = chestDrv ? piv.clone().sub(cb).applyQuaternion(cq).add(cp) : piv.clone().sub(hb).applyQuaternion(hq).add(hp);
       const dq = chestDrv ? cq : hq;
       let rot = new THREE.Quaternion();
       const key = chestDrv ? 'chest' : 'hips';
@@ -665,6 +670,7 @@ export class ToyCharacter {
         const xs = drv[key].Ms.map((M) => m.clone().applyMatrix4(M));
         // (the lag in figure space, world axes: the root is unrotated)
         const d = lagOf(fol.t, xNow, drv[key].ts, xs, c.hz, c.zeta).multiplyScalar(1 / this.S);
+        // (the hang: the sag in the hips' frame, where the panel rests)
         d.add(sagOf(c.hz, wq, this.S).multiplyScalar(c.hang).applyQuaternion(hq));
         const r = m.clone().sub(piv).applyQuaternion(dq);
         const r2 = r.lengthSq();
@@ -686,9 +692,18 @@ export class ToyCharacter {
         if (FOLLOW_LOG) ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: c.name, x: xNow.toArray(), d: d.length() * 1000 * this.S });
       }
       if (FOLLOW_LOG && fol) logFollow(fol.t, this.id, c.name, rot);
-      // (the hips' transform turned by rot about the driver's pivot: position ctr + rot (h − ctr), turn rot · hips)
-      bone.position.copy(h.clone().sub(ctr).applyQuaternion(rot).add(ctr));
-      bone.quaternion.copy(rot.clone().multiply(hq));
+      const out = { rot, ctr };
+      turns.set(c, out);
+      return out;
+    };
+    for (const { bone, spec: c, src } of this.clothBones) {
+      const { rot, ctr } = turnOf(c);
+      // (the source's transform turned by rot about the pivot: position ctr + rot (h − ctr), turn rot · source, where h is
+      // the pivot as the source carries it)
+      const sq = this.q.get(src)!, sp = this.p.get(src)!, sb = this.bind[src];
+      const h = new THREE.Vector3(...c.pivot).sub(sb).applyQuaternion(sq).add(sp);
+      bone.position.copy(h.sub(ctr).applyQuaternion(rot).add(ctr));
+      bone.quaternion.copy(rot.clone().multiply(sq));
     }
   }
   /** each lock turned by its lag behind the head (follow.ts), its pivot riding its parent's turn */

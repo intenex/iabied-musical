@@ -1,0 +1,17 @@
+diff --git a/src/cinema/look/toy/hands.ts b/src/cinema/look/toy/hands.ts
+index 78f507ae..cb7992d3 100644
+--- a/src/cinema/look/toy/hands.ts
++++ b/src/cinema/look/toy/hands.ts
+@@ -512,7 +512,11 @@ export const HANDS = {
+   // (the index curled down onto the thumb's tip, tip by tip; the others lifted in a stepped fan above the meeting, so a page
+   // pinched there passes under them: the old pinch's middle, ring and pinky curled through it, the letter through Felix's
+   // fist, critic r2)
+-  pinch: { curl: [1.0, 0.55, 0.4, 0.25], tip: 0.7, spread: 0.12, thumb: 0.75, thumbCurl: 0, joints: [[1.0, 0.665, 0.434], [0.55, 0.47, 0.307], [0.4, 0.38, 0.248], [0.25, 0.261, 0.17]] },
++  // (run 3: the middle and ring curled until their pads rest on the page's back, the pinky lifted off it: at 0.55 the middle's
++  // tip went 8.5 mm through the page and showed as a dark cut-off tip, and spread they read as "a page held by spread fingers",
++  // critic r10, 01 at 2.1; solved with a probe on GRIPS.pinch's page plane, y -0.031. The pinky curled onto it too dipped
++  // 6 mm further into the table as Felix lays the letter down, 19 at 37.42)
++  pinch: { curl: [1.0, 0.38, 0.38, 0.25], tip: 0.7, spread: 0.06, thumb: 0.75, thumbCurl: 0, joints: [[1.0, 0.665, 0.434], [0.375, 0.319, 0.206], [0.381, 0.343, 0.229], [0.25, 0.261, 0.17]] },
+   // (the thumbs of wrap, fist and point lie on the curled fingers, not through them: the QA's finger-through, 8-17 mm)
+   wrap: { curl: [0.98, 1.04, 1.1, 1.16], tip: 0.85, spread: 0.0, thumb: 0.55, thumbCurl: 0.8 },
+   fist: { curl: [1.45, 1.52, 1.58, 1.62], tip: 1.15, spread: 0.0, thumb: -0.2, thumbCurl: 0.6 },

@@ -3,7 +3,7 @@ import { sphere, ellipsoid, cone, chain, box, xform, smin, smax, type SDF } from
 import { Tagged, meshSparse, bakeAO, bakeSkin } from '../../heroes/qz-puppets-mesh.ts';
 import { BI, DIMS, FACE, LID, NBONES, bindJoints, hipHeight, type BodyDims, type CharId, type V3 } from './rig.ts';
 import { buildHand, HAND_WRIST } from './hands.ts';
-import { LOCKS, CLOTH, JUNE_SWEEP, type ClothSpec } from './follow.ts';
+import { LOCKS, CLOTH, JUNE_SWEEP, clothBones, type ClothSpec } from './follow.ts';
 import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, type FaceAnchors, type FaceCtx } from './sculpt-face.ts';
 
 export { faceAnchors, frontZ, type FaceAnchors };
@@ -317,22 +317,23 @@ interface Skinned {
   /** for parts: an under-layer's layer over it (its body's and its sleeves' Tagged), whose weights it takes (UNDER) */
   over?: { body: Tagged; tube: Tagged };
   /** the panels that follow through (follow.ts CLOTH) on this garment's body, their bones from `base` (clothWeights) */
-  cloth?: { specs: ClothSpec[]; base: number };
+  cloth?: { specs: ClothSpec[]; base: number; list: ReturnType<typeof clothBones> };
 }
 
 /**
  * CLOTH WEIGHTS: a garment's body weighted to its follow-through panels (follow.ts CLOTH): each panel takes a share of the
- * vertex's hips weight, from 0 at its y0 to its w at y1, in its sector round the body (feathered; where two meet they share).
- * A panel at rest is the hips exactly, so with no lag the garment is as before. The panels' bones come after the body's
- * (`base` = NBONES), in CLOTH's order
+ * vertex's weight on each of its source bones (`src`, default the hips), from 0 at its y0 to its w at y1, in its sector round
+ * the body (feathered; where two meet they share), each source's share on that source's twin. A twin at rest is its source
+ * exactly, so with no lag the garment is as before. The panels' bones come after the body's (`base` = NBONES), in
+ * follow.ts clothBones' order
  */
 /** a piece's follow-through panels (follow.ts CLOTH), their bones after the body's */
 const clothOf = (id: CharId, piece: string) => {
   const specs = CLOTH[id];
-  return specs?.some((c) => c.pieces.includes(piece)) ? { specs, base: NBONES } : undefined;
+  return specs?.some((c) => c.pieces.includes(piece)) ? { specs, base: NBONES, list: clothBones(id) } : undefined;
 };
 
-function clothWeights(g: THREE.BufferGeometry, cloth: { specs: ClothSpec[]; base: number }) {
+function clothWeights(g: THREE.BufferGeometry, cloth: { specs: ClothSpec[]; base: number; list: ReturnType<typeof clothBones> }) {
   const P = g.getAttribute('position');
   const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
   const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
@@ -353,20 +354,26 @@ function clothWeights(g: THREE.BufferGeometry, cloth: { specs: ClothSpec[]; base
     });
     const tot = ws.reduce((n, w) => n + w, 0);
     if (tot <= 1e-4) continue;
-    // (only the hips' share passes to the panels: a panel at rest is the hips exactly, so with no lag nothing moves; the
-    // thighs' and the spine's shares stay theirs, so a seated lap bends with the thighs as before)
-    let hq = -1;
-    for (let q = 0; q < 4; q++) if (si[v * 4 + q] === BI.hips && sw[v * 4 + q] > 0) hq = q;
-    if (hq < 0) continue;
+    // (only the sources' shares pass to the panels (the hips' by default): a twin at rest is its source exactly, so with no
+    // lag nothing moves; the thighs' shares stay theirs, so a seated lap bends with the thighs as before)
     const share = Math.min(1, tot) / tot;
-    const wh = sw[v * 4 + hq];
-    const give = ws.map((w) => wh * w * share);
-    const gave = give.reduce((n, g) => n + g, 0);
     acc.clear();
-    for (let q = 0; q < 4; q++) acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q] - (q === hq ? gave : 0));
-    give.forEach((g, i) => {
-      if (g > 0) acc.set(cloth.base + i, (acc.get(cloth.base + i) ?? 0) + g);
+    for (let q = 0; q < 4; q++) acc.set(si[v * 4 + q], (acc.get(si[v * 4 + q]) ?? 0) + sw[v * 4 + q]);
+    let any = false;
+    cloth.list.forEach((cb, i) => {
+      const b = BI[cb.src];
+      const wb0 = acc.get(b) ?? 0;
+      if (wb0 <= 0) return;
+      // (of the source's weight as it was before any panel took from it)
+      let w0 = 0;
+      for (let q = 0; q < 4; q++) if (si[v * 4 + q] === b) w0 += sw[v * 4 + q];
+      const g = Math.min(wb0, w0 * ws[cb.panel] * share);
+      if (g <= 0) return;
+      acc.set(b, wb0 - g);
+      acc.set(cloth.base + i, (acc.get(cloth.base + i) ?? 0) + g);
+      any = true;
     });
+    if (!any) continue;
     const best4 = [...acc].filter((e) => e[1] > 1e-6).sort((p, q) => q[1] - p[1]).slice(0, 4);
     const sum = best4.reduce((n, e) => n + e[1], 0) || 1;
     for (let q = 0; q < 4; q++) {
