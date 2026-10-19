@@ -556,6 +556,8 @@ const LAUGH_CHEEK = 1.05;
 const LAUGH_LIDS = { between: 0.35 };
 /** a laugh tips the head back this much (rad) on top of acting.ts LAUGH's tip and its pulses (it was 0.12 alone) */
 const LAUGH_TIP = 0.05;
+/** a laugh's face comes in over `in` s round its start and goes over the `out` s before its end */
+const LAUGH_EASE = { in: 0.32, out: 0.45 };
 /**
  * a laugh's mouth pulses with its "ha"s: the laugh viseme's opening goes from `floor` of itself between them to all of it
  * at a peak, and the jaw drops `jaw` more on it (at 0.7 of the opening between, June held one grin for 8 frames, critic
@@ -5315,7 +5317,9 @@ export class Performer {
     const base = BASE[c.id] ?? BASE.felix;
     const ex = this.exprAt(plan, t);
     const laughing = plan.laughs.find((l) => t >= l.t0 - 0.05 && t < l.t1);
-    const laughU = laughing ? ss(laughing.t0 - 0.05, laughing.t0 + 0.12, t) * (1 - ss(laughing.t1 - 0.25, laughing.t1, t)) : 0;
+    // (LAUGH_EASE: from a soft smile to the full laugh over in, out over out: in 0.17 s it snapped in one frame, 19 at 50.90-50.98,
+    // and out in 0.25 the head dropped in two, 51.90-52.07, critic r13)
+    const laughU = laughing ? ss(laughing.t0 - LAUGH_EASE.in * 0.3, laughing.t0 + LAUGH_EASE.in * 0.7, t) * (1 - ss(laughing.t1 - LAUGH_EASE.out, laughing.t1, t)) : 0;
     // the mouth: the viseme track, emotion's smile underneath, a laugh on top
     // (LIPSYNC_CH: the speech on the face rig's channels, lipsync.ts: the jaw per syllable and the lips per sound, leading the
     // voice; the old mouth track then carries only the smile and the breath. Off: the old letter track)

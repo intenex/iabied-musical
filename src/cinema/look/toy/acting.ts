@@ -150,6 +150,8 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
   [/intense|plead|urgent|insist|press|cutting in|firm|angry|sharp/, { lean: 0.12, pitch: 0.02, shrug: 0 }],
   [/anxious|nervous|tense|afraid|scared|panic|shaky/, { lean: 0.02, pitch: 0.02, shrug: 0.5 }],
   [/defeated|exhaust|weary|resigned|tired|deflat/, { lean: 0.05, pitch: 0.06, shrug: -0.25 }],
+  // (grief: the shoulders drop and the spine rounds; critic r13: "the upright torso never slumps", 16 counting-her)
+  [/hurt|sad|grief|close to tears|voice catching|crying|tearful|heartbroken/, { lean: 0.09, pitch: 0.07, shrug: -0.4 }],
 ];
 const POSTURE = { gap: 0.22, roll: 0.19, yaw: 0.12, pitch: 0.07, ease: 0.3, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55 };
 /**
@@ -181,7 +183,8 @@ const DART = { gapListen: 0.42, gapSpeak: 0.8, across: 0.14, mouth: 0.12, move: 
  * an `nodOver` overshoot back up before it settles; every other accent (`tiltShare` of them) is a tilt instead, toward the
  * far side; on a negation, in a hurt, afraid or sad line, and on every other accent of the rest, the brows' accent is a
  * KNIT (the inner brows up `knit.worry`, one side `knit.asym` of the other, and together `knit.angry`, the lids narrowing
- * `knit.squint`) instead of the lift; a THOUGHT CUT at a sentence or
+ * `knit.squint`) instead of the lift; the chest leans `chest` rad into each head accent `chestLead` s before it (critic
+ * r13: the torso a locked block); a THOUGHT CUT at a sentence or
  * comma break (gap ≥ `cut.gap` s) in a line of `cut.minLine` s or more, `cut.rate` of them: the eyes away `cut.x` rad
  * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
  * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
@@ -193,6 +196,7 @@ const UPPER = {
   lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
   flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.12, nodLead: 0.14, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
   knit: { worry: 1.05, asym: 0.7, angry: 0.3, squint: 0.15 },
+  chest: 0.07, chestLead: 0.06,
   beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
   listen: { from: 0.25, after: 0.4, every: [0.38, 0.6] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.08, dur: 0.5, attitude: 0.65 },
@@ -257,18 +261,21 @@ const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12,
  * up (perform.ts LAUGH_CHEEK). `soft` scales a soft, tired or moved laugh. A moved or tender laugh (`chestTags`) puts a hand to
  * the chest ('self') from `chest` s in, held `chestHold` s past the laugh's end (into the words after it; let go at the laugh's end, it
  * came down through the other hand resting on the table's edge, 19 at 52.38), and since run 3 every laugh but a slapping one
- * (`slapTags`, which slaps the table on its "Ha!") does; as the laugh subsides the body curls forward (`curl`: lean and head
- * down, in over the laugh's last `in` s, held `hold` s past it, out over `out` s).
+ * (`slapTags`, which slaps the table on its "Ha!") does; it opens with the chest lifting and the spine arching back (`arch`:
+ * lean rad, the shoulders up, up over `rise` s and gone by `dur`), and the body curls forward from the arch's end (`curl`:
+ * lean and head down, the shoulders up and in, held `hold` s past the laugh, out over `out` s); the hand leaves the chest
+ * `chestHold` s after it (critic r13: "the hand glued to her chest 2.3 s", "shoulders and chest stay put", 19 at 50.9-53.3).
  * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
  * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
  * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
  */
 const LAUGH = {
   min: 0.9, period: 0.18, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.07, fall: 0.12,
-  back: 0.15, shrug: 0.4, bob: 0.15, shrugBob: 0.5, leanBob: 0.04, fwd: 0.09, shut: 0.75,
+  back: 0.15, shrug: 0.4, bob: 0.15, shrugBob: 0.75, leanBob: 0.04, fwd: 0.09, shut: 0.75,
   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
-  soft: 0.7, chest: 0.15, chestHold: 0.85, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
-  curl: { lean: 0.12, pitch: 0.09, in: 0.35, hold: 0.25, out: 0.5 },
+  soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
+  curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },
+  arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 },
 };
 const HA_WORDS = new Set(['ha', 'haha', 'hah', 'heh', 'hahaha']);
 /**
@@ -414,6 +421,8 @@ interface ActorActing {
   /** UPPER: the knit accents (the inner brows up and together; amp's sign the side that does more: + left) and the head's tilt accents (amp signed: + roll) */
   upKnits: Pulse[];
   upRolls: Pulse[];
+  /** UPPER.chest: the chest's lean into each stressed word's accent */
+  upChest: Pulse[];
   upNods: Pulse[];
   /** UPPER: thought cuts (the eyes away and back) */
   cuts: { t0: number; t1: number; x: number; y: number }[];
@@ -554,7 +563,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -589,7 +598,9 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         // (a moved laugh: a hand to the chest)
         // (critic r11: every laugh but a slapping one takes a hand off the table to the chest: Felix's triumphant "Ha!" slapped
         // the table and read as both hands planted, 01 at 89.55)
-        if (!LAUGH.slapTags.test(x.tag) && x.t1 - x.t0 >= LAUGH.min) strokes.push({ kind: 'self', tS: x.t0 + LAUGH.chest, tH: x.t1 + LAUGH.chestHold, amp: amp, word: 'laugh', line: l.i, h: hash(seed + x.t0) });
+        // (pressed to the chest for the laugh's first beats, then sliding off: held to the laugh's end and past, it was glued there
+        // 2.3 s, critic r13, 19 at 50.9-53.2; LAUGH.chestMax)
+        if (!LAUGH.slapTags.test(x.tag) && x.t1 - x.t0 >= LAUGH.min) strokes.push({ kind: 'self', tS: x.t0 + LAUGH.chest, tH: Math.min(x.t1 + LAUGH.chestHold, x.t0 + LAUGH.chest + LAUGH.chestMax), amp: amp, word: 'laugh', line: l.i, h: hash(seed + x.t0) });
         else if (LAUGH.slapTags.test(x.tag) && ha) {
           strokes.push({ kind: 'hit', tS: ha.t0 - HIT_LEAD, tH: ha.t1 + HOLD, amp: 1, word: ha.text, line: l.i, h: hash(seed + ha.t0) });
           out.hits.push(ha.t0 - HIT_LEAD);
@@ -796,6 +807,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (!out.dips.some((d) => Math.abs(d.t - w.t0) < 0.3)) {
           const tilt = hash(seed + w.t0 * 4.3) < UPPER.tiltShare;
           (tilt ? out.upRolls : out.upNods).push({ t: w.t0 - UPPER.nodLead, dur: 0.36, amp: UPPER.nod * k * accAmp * (tilt ? tiltSide * (nAcc % 2 ? -1 : 1) : 1) });
+          // (UPPER.chest: the chest leans into the accent a frame or two before the head; critic r13: "the torso is a locked block")
+          out.upChest.push({ t: w.t0 - UPPER.nodLead - UPPER.chestLead, dur: 0.42, amp: UPPER.chest * k * accAmp });
         }
         nAcc++;
       }
@@ -1239,8 +1252,13 @@ export class Acting {
     return this.bigPosture(id, t, this.laughPosture(id, t, o));
   }
 
-  /** BIG_BEAT: in off the chair back behind a big beat, the shoulders forward */
+  /** BIG_BEAT: in off the chair back behind a big beat, the shoulders forward; and UPPER.chest's lean into each accent */
   private bigPosture(id: string, t: number, o: { lean: number; pitch: number; roll: number; yaw: number; shrug: number }) {
+    for (const n of actorOf(this.scene, id).upChest) {
+      const x = t - n.t;
+      if (x < 0 || x > n.dur * 1.4) continue;
+      o.lean += n.amp * (bump(x, n.dur) - 0.3 * bump(x - n.dur * 0.75, n.dur * 0.65));
+    }
     for (const b of actorOf(this.scene, id).bigs) {
       const x = t - b.t;
       if (x < 0 || x > b.dur) continue;
@@ -1262,10 +1280,11 @@ export class Acting {
       o.shrug += L.sagShrug * ss(0, L.on * 2.5, x) * (1 - ss(L.on + L.hold + L.sagHold, L.on + L.hold + L.sagHold + L.off, x));
     }
     const lg = this.laugh(id, t);
-    if (lg.k <= 0 && lg.ant <= 0 && lg.curl <= 0) return o;
-    o.lean += LAUGH.fwd * lg.k - (LAUGH.fwd + LAUGH.leanBob) * lg.up + LAUGH.curl.lean * lg.curl;
+    if (lg.k <= 0 && lg.ant <= 0 && lg.curl <= 0 && lg.arch <= 0) return o;
+    // (between the pulses the spine leans forward only once the arch has passed)
+    o.lean += LAUGH.fwd * lg.k * (1 - lg.arch) - (LAUGH.fwd + LAUGH.leanBob) * lg.up + LAUGH.curl.lean * lg.curl + LAUGH.arch.lean * lg.arch;
     o.pitch += LAUGH.curl.pitch * lg.curl;
-    o.shrug += LAUGH.shrug * lg.k + LAUGH.shrugBob * lg.up - LAUGH.antic.shrug * lg.ant;
+    o.shrug += LAUGH.shrug * lg.k + LAUGH.shrugBob * lg.up - LAUGH.antic.shrug * lg.ant + LAUGH.arch.shrug * lg.arch + LAUGH.curl.shrug * lg.curl;
     return o;
   }
 
@@ -1273,15 +1292,18 @@ export class Acting {
    * LAUGH at t: `k` the laugh's envelope (0..1, × its scale), `up` the "ha" pulses (each up fast over LAUGH.rise and down
    * over LAUGH.fall, × its size and the scale), `shut` how far the eyes squeeze at a pulse's peak (0..1)
    */
-  laugh(id: string, t: number): { k: number; up: number; shut: number; ant: number; side: number; curl: number } {
-    let k = 0, up = 0, shut = 0, ant = 0, side = 1, curl = 0;
-    const A = LAUGH.antic, C = LAUGH.curl;
+  laugh(id: string, t: number): { k: number; up: number; shut: number; ant: number; side: number; curl: number; arch: number } {
+    let k = 0, up = 0, shut = 0, ant = 0, side = 1, curl = 0, arch = 0;
+    const A = LAUGH.antic, C = LAUGH.curl, Ar = LAUGH.arch;
     for (const L of actorOf(this.scene, id).laughs) {
-      if (t > L.t1 - C.in && t < L.t1 + C.hold + C.out) curl = Math.max(curl, L.amp * ss(L.t1 - C.in, L.t1, t) * (1 - ss(L.t1 + C.hold, L.t1 + C.hold + C.out, t)));
-      if (t < L.t0 - 0.1 - A.lead - A.dur || t > L.t1 + 0.1) continue;
       const big = L.pulses.reduce((a, b) => (b.a > a.a ? b : a), L.pulses[0]);
       // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip)
       const k0 = big ? big.t - LAUGH.rise : L.t0 + 0.12;
+      // (LAUGH.arch, then LAUGH.curl from the arch's end through the laugh's tail)
+      if (t > k0 - 0.05 && t < k0 + Ar.dur) arch = Math.max(arch, L.amp * ss(k0 - 0.05, k0 + Ar.rise, t) * (1 - ss(k0 + Ar.rise + 0.05, k0 + Ar.dur, t)));
+      const c0 = Math.min(k0 + Ar.dur * 0.7, L.t1 - 0.1);
+      if (t > c0 && t < L.t1 + C.hold + C.out) curl = Math.max(curl, L.amp * ss(c0, c0 + C.in, t) * (1 - ss(L.t1 + C.hold, L.t1 + C.hold + C.out, t)));
+      if (t < L.t0 - 0.1 - A.lead - A.dur || t > L.t1 + 0.1) continue;
       k = Math.max(k, L.amp * ss(k0 - 0.04, k0 + 0.08, t) * (1 - ss(L.t1 - 0.25, L.t1, t)));
       side = hash(L.t0 * 3.1) > 0.5 ? 1 : -1;
       // (the anticipation before the biggest pulse: down and back up into it)
@@ -1297,7 +1319,7 @@ export class Acting {
         shut = Math.max(shut, ss(-LAUGH.rise * 0.5, 0.01, x) * (1 - ss(0.04, LAUGH.fall * 0.8, x)) * p.a);
       }
     }
-    return { k, up, shut: shut * LAUGH.shut, ant, side, curl };
+    return { k, up, shut: shut * LAUGH.shut, ant, side, curl, arch };
   }
 
   /** the hits' impact times (a held cup thumped down, or a flat hand on the table) */

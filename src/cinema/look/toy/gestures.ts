@@ -69,7 +69,7 @@ const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
 /** a hit: the palm's height over the table top at the impact (m at S 1.45), the rebound (share of the way back up) and its decay (1/s) */
 const HIT = { down: 0.03, rebound: 0.1, decay: 14 };
 /** the palm on the chest: its centre from the shoulders' midpoint (down, ahead past the chest's front by `gap`, out to the hand's side), m at S 1.45 */
-const CHEST = { down: 0.1, gap: 0.05, out: 0.035, fingersUp: 0.5 };
+const CHEST = { down: 0.1, gap: 0.068, out: 0.035, fingersUp: 0.5 };
 /** how far an aimed gesture turns from the body's front toward the other: out to the hand's own side, and across the body (rad) */
 const AIM = { out: 0.87, across: 0.26 };
 /** standing, a gesturing hand within `edge` m of the counter's front keeps its wrist `h` above its top (m at S 1.45) */
