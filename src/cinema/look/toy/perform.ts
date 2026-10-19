@@ -176,9 +176,12 @@ const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as con
  * `after`: the rest read for the lead hand, this long past the sit's end (once per sit: read at t + after, it flipped as
  * the rest schedule changed during the sit, both arms 17 cm inside a frame, 01's June at 37.97 s)
  */
-/** the feet's step between the standing spot and the seated one in a sit or a stand: lifted `lift` m (at S 1.45) at its middle
- *  for a step of `full` m or more, less for a shorter one */
-const SIT_FOOT = { lift: 0.05, full: 0.08 };
+/** the feet's step between the standing spot and the seated one in a sit or a stand: a seated shuffle, not a stride. The foot
+ *  comes up over the first `up` of the step's clock and down over its last, and moves along only between `edge` and 1 - `edge`,
+ *  so it never skims the floor; lifted `lift` m (at S 1.45) for a step of `full` m or more, less for a shorter one, the toe up
+ *  `pitch` rad with it (at 0.05 m and 0.25 rad on a sine, June's soles rose 4.5-4.7 cm toe-up on her 13-20 cm steps under the
+ *  table, hovering as she landed, critic r16 at 01 38.20; just lowered, the step's ends slid along the floor) */
+const SIT_FOOT = { lift: 0.025, full: 0.05, pitch: 0.1, edge: 0.15, up: 0.25 };
 const SIT_HAND = {
   reach: [0, 0.22] as const, hold: [0.22, 0.48] as const, away: [0.48, 1] as const, load: [0.18, 0.42] as const, shrug: 0.9,
   trail: [0.1, 0.56] as const, trailAway: [0.6, 1] as const, seat: { out: 2.7, back: 0.02, up: 0.11 },
@@ -2418,14 +2421,17 @@ export class Performer {
         const down = st.posture === 'sit';
         // sitting: the feet step forward once the hips are on their way down and back (a knee lifted at the
         // table's edge would hit it); standing: they step back first, before the hips rise
-        const k = (s: 'L' | 'R') => (down ? minJerk(clamp((p - (s === 'L' ? 0.3 : 0.5)) / 0.45, 0, 1)) : 1 - minJerk(clamp((p - (s === 'R' ? 0 : 0.2)) / 0.45, 0, 1)));
+        const x = (s: 'L' | 'R') => (down ? clamp((p - (s === 'L' ? 0.3 : 0.5)) / 0.45, 0, 1) : clamp((p - (s === 'R' ? 0 : 0.2)) / 0.45, 0, 1));
         for (const s of ['L', 'R'] as const) {
-          const kk = k(s);
+          const xs = x(s);
+          // (SIT_FOOT: up first, along, then down; the way along on its own clock inside the lift's)
+          const kh = minJerk(clamp((xs - SIT_FOOT.edge) / (1 - 2 * SIT_FOOT.edge), 0, 1));
+          const kk = down ? kh : 1 - kh;
           const a = stand.feet[s], b = seated.feet[s];
           // (lifted by how far the step goes, SIT_FOOT: a 1 cm step lifted the foot 4-5 cm all the same, and the knee and the
           // cardigan's front over the thigh rose with it as a flat sheet while the hips were still high, 01's June at 38.05-38.25)
-          const moving = (kk > 0 && kk < 1 ? Math.sin(Math.PI * kk) : 0) * clamp(a.pos.distanceTo(b.pos) / (SIT_FOOT.full * (c.S / 1.45)), 0, 1);
-          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, SIT_FOOT.lift * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: 0.25 * moving };
+          const moving = ss(0, SIT_FOOT.up, xs) * (1 - ss(1 - SIT_FOOT.up, 1, xs)) * clamp(a.pos.distanceTo(b.pos) / (SIT_FOOT.full * (c.S / 1.45)), 0, 1);
+          body.feet[s] = { pos: a.pos.clone().lerp(b.pos, kk).addScaledVector(UP, SIT_FOOT.lift * (c.S / 1.45) * moving), yaw: lerpAngle(a.yaw, b.yaw, kk), pitch: SIT_FOOT.pitch * moving };
         }
       }
       const dip = sitDip(linS);
