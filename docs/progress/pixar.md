@@ -16,7 +16,7 @@ Read first: [../17-pixar-bar.md](../17-pixar-bar.md) (the ask, the bar, the rubr
 - HEAD (run 3's last code: 77835383 face/acting/body/fixer, then c9310685 face; notes to 4e65cb03 and after) is the best version yet. **Nothing from the Pixar pass is released**; all 36 book films are live at 83b9c6ff.
 - Blind critics this run (score table below): r11 3,3,3,3,3,3,2,3,3,2 → **r14 3,4,4,4,3,3,2,3,4,3**, **r16 3,4,4,4,3,3,3,3,4,3** (overlap 3), **r17 3,4,3,4,3,3,2,3,4,4** (polish 4, no must-fix). Steady at 4: face, eyes, acting. Oscillating 3–4: lips, polish. Stuck at 3: appeal, body, hands, posing. Overlap 2–3.
 - The bar (two blind critics in a row at 4+ on every row) is not met.
-- **The user's release decision is pending** (asked 2026-10-19: keep the bar, or time-box and release the best version). If the user has answered, follow it; otherwise keep the bar.
+- **The user's release decision (2026-10-19 ~15:00 UTC): release the current best version now** ("freeze, full QA, re-pin, render and release all 36 films, and send the phone cuts"; the user runs `npx wrangler login`). The freeze is HEAD 9c69bbd6 (code as of c9310685/77835383). After the release, run 4 continues the gauntlet toward the bar for a later release.
 - Every builder's note in `show-notes/pixar/` opens with a RESUME HERE for run 4: pixar-face.md, pixar-body.md, pixar-acting.md, pixar-keeper.md (the release recipe and the freeze tooling), pixar-fixer.md (the release sweep of 15 films and its accepted items). Parked patches with headers: `show-notes/pixar/patches/` (acting-lift-open, body-table-fingers, face-june-lower-face, keeper-glass-move, body-pinch-page, body-shoulder-bounce).
 - A scheduled task `iabied-pixar-resume-run4` fires once at 2026-10-24 09:15 PDT to resume as director.
 
