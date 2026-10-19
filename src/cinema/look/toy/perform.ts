@@ -95,6 +95,8 @@ const KETTLE_POLE = { out: 1.0, down: 0.9, back: 0.2 };
  * added went past the rig's range)
  */
 const ACCENT = { near: 0.6, cap: 1.3 };
+/** a cup held at the table, its hand turned round it about the vertical (rad, × the hand's side: + out), per prop */
+const CUP_TURN: Record<string, number> = { glass: 0.9 };
 /** a reach the posed hand still falls short of leans in up to this much more (rad: seated, standing) */
 const REACH_LEAN = { seat: 0.3, stand: 0.1 };
 /** seated, the most a pickup at the arm's full stretch leans the body in (rad) */
@@ -1121,7 +1123,7 @@ const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', '
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
-const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6 };
+const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.07, up: -0.01, fwd: 0.03, back: 0.08 } };
 
 /**
  * CUES: what a stage direction says a character does, played as they arrive (critic r8: Ada stood frozen in the doorway, 19
@@ -3312,11 +3314,19 @@ export class Performer {
         const rub = name === 'rub-eyes' ? Math.sin(u * Math.PI * 2 * RUB.rubs) * RUB.side * S1 : 0;
         // (over the eye on the hand's own side, the knuckles at the eye: RUB.up, RUB.out)
         const target = head.clone().addScaledVector(fw, (name === 'facepalm' ? 0.13 : RUB.fwd) * S1).addScaledVector(UP, (name === 'facepalm' ? 0.02 : RUB.up) * S1).addScaledVector(lft, rub + (name === 'facepalm' ? 0 : (rs === 'L' ? 1 : -1) * RUB.out * S1));
-        const wrist = target.clone().addScaledVector(UP, -0.09 * S1).addScaledVector(fw, 0.02 * S1);
-        // (the fingers up and tipped a little away from the face (RUB.tip): tipped in, they went 6 cm into the head, 16 at 45.5 s)
-        set(rs, wrist, frameZY(name === 'facepalm' ? UP.clone().addScaledVector(fw, -0.2) : UP.clone().addScaledVector(fw, RUB.tip), fw.clone()), HANDS.rub, envR);
-        // (up and down on an arc out in front of the face and to its side, not straight past the mouth: RUB.arc)
-        body.arms[rs].wrist.addScaledVector(fw, RUB.arc * S1 * Math.sin(Math.PI * envR)).addScaledVector(lft, (rs === 'L' ? 1 : -1) * RUB.arc * RUB.side2 * S1 * Math.sin(Math.PI * envR));
+        const sdx = rs === 'L' ? 1 : -1;
+        if (name === 'rub-eyes') {
+          // (RUB.brow: in from the temple's side, the fingers across the forehead, their tips curled onto the brow, the palm
+          // arched off the skin, the thumb at the temple: up in front of the face, the flat hand read as a paddle held like a
+          // salute, critic r10 at 16 45.75; pixar-body's HANDS.brow and placement)
+          const wrist = target.clone().addScaledVector(lft, sdx * RUB.brow.side * S1).addScaledVector(UP, RUB.brow.up * S1).addScaledVector(fw, RUB.brow.fwd * S1);
+          set(rs, wrist, frameZY(lft.clone().multiplyScalar(-sdx).addScaledVector(UP, 0.35).addScaledVector(fw, -RUB.brow.back), fw.clone().addScaledVector(UP, 0.3)), HANDS.brow, envR);
+        } else {
+          const wrist = target.clone().addScaledVector(UP, -0.09 * S1).addScaledVector(fw, 0.02 * S1);
+          set(rs, wrist, frameZY(UP.clone().addScaledVector(fw, -0.2), fw.clone()), HANDS.rub, envR);
+          // (up and down on an arc out in front of the face and to its side, not straight past the mouth: RUB.arc)
+          body.arms[rs].wrist.addScaledVector(fw, RUB.arc * S1 * Math.sin(Math.PI * envR)).addScaledVector(lft, sdx * RUB.arc * RUB.side2 * S1 * Math.sin(Math.PI * envR));
+        }
         // (the elbow down and out on its own side)
         body.arms[rs].pole = (body.arms[rs].pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(rs === 'L' ? 0.8 : -0.8).add(V(0, -1, 0)), envR);
         break;
@@ -4631,7 +4641,11 @@ export class Performer {
           }
           // (thumped down on the table on an angry word: acting.ts hits, CUP_HIT)
           wrist.y += cupHitAt(actingOf(this.scene).hits(plan.id), t) * (c.S / 1.45) * (1 - up);
-          return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.6), lft.clone().multiplyScalar(sg)), fingers: c.cupHold(prop === 'glass' ? 'cupS' : 'cupM'), pole: base.pole };
+          // (CUP_TURN: the hand turned round the glass, its back and knuckles out toward the room, so the fingers curl round its
+          // far side: laid across its front, the wrap's curl all went away from the lens and four straight fingers read as a
+          // plank, critic r10's hands gap, 01 at 93.27; pixar-body's numbers)
+          const qT = new THREE.Quaternion().setFromAxisAngle(UP, (CUP_TURN[prop] ?? 0) * sg);
+          return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.6).applyQuaternion(qT), lft.clone().multiplyScalar(sg).applyQuaternion(qT)), fingers: c.cupHold(prop === 'glass' ? 'cupS' : 'cupM'), pole: base.pole };
         }
         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.8).addScaledVector(UP, -D.upper * 0.75);
         // (the same hold as the reach's, c.cupHold: no re-grip at the pickup's end)
