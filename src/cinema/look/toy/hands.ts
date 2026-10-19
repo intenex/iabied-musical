@@ -525,6 +525,10 @@ export const HANDS = {
   // (the rub's hand lies against the face, perform.ts RUB: curled or fanned more, its fingertips and pinky sank into the brow and
   // the temple, 16 45.6-46.1; a Pixar rub, the fingertips on the brow and the palm off it, needs the hand set off the face)
   rub: { curl: [0.22, 0.3, 0.36, 0.46], tip: 0.4, spread: 0.05, thumb: 0.05, thumbCurl: 0.1 },
+  // (a hand to the brow, Pixar's way (critic r10: "a flat paddle with straight fingers, held like a salute", 16 at 45.75): the
+  // knuckles curled so the fingertips reach the brow while the palm arches off the skin, a stepped fan, the thumb out to the
+  // temple, the wrist cocked back; set the hand ~2 cm further off the face than the flat rub (perform.ts RUB.fwd))
+  brow: { curl: [0.62, 0.68, 0.74, 0.82], tip: 0.5, spread: 0.1, thumb: -0.3, thumbCurl: 0.25, fan: [0.12, 0.02, -0.08, -0.2], wrist: [-0.25, 0] },
 } satisfies Record<string, FingerPose>;
 
 // ------------------------------------------------------------------ the sculpt
