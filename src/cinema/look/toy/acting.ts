@@ -39,6 +39,8 @@ const HOLD = 0.22;
 const HOLD_MAX = 0.9;
 /** a phrase's release back to rest (s; at 0.7 an offer coming back to the lap strobed, 16's June at 45.67) */
 const RELEASE = 0.9;
+/** the shortest a release is cut to, to make way for a two-handed count (s) */
+const RELEASE_MIN = 0.3;
 /** strokes on one hand closer than this (s, from one's hold end to the next one's prep start) chain: the hand stays up */
 const CHAIN = 0.75;
 /** two strokes never land closer than this (s) (0.85 before critic r12: "one half-curled hand hovers in the same pose about 2.9 s") */
@@ -143,7 +145,9 @@ const REACTION = { delay: 0.3, nod: 1.1, brow: 0.8, blink: 1.0 };
  * up to `roll`/`yaw` rad, alternating, held, eased over `ease` s a beat (`lead` s) ahead of the phrase; back to rest over
  * `out` s after the line. A cut-off line's last phrase lifts the head to the other (`cutUp`). Inside a long phrase the head
  * takes a new angle at each UPPER.beat too, `sub` of a phrase's size. (Critic r11: at roll 0.075, yaw 0.06, pitch 0.035 the
- * head "moved a few pixels" in a 480 px close tile, where Pixar's rolls 10-15 deg between phrases: elemental_68.00)
+ * head "moved a few pixels" in a 480 px close tile, where Pixar's rolls 10-15 deg between phrases: elemental_68.00.) A big
+ * change of angle eases over longer, up to `big.ease` s for one of `big.to` rad or more (from `big.from`): 15 deg of roll in
+ * 0.3 s with the blink and the torso's pose read as a snap, critic r15 at 16 34.84-34.93
  */
 const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] = [
   [/uncomfort|backing off|defensive|recoil|retreat|wary|sheepish|caught/, { lean: -0.13, pitch: 0.05, shrug: 0.35 }],
@@ -153,7 +157,7 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
   // (grief: the shoulders drop and the spine rounds; critic r13: "the upright torso never slumps", 16 counting-her)
   [/hurt|sad|grief|close to tears|voice catching|crying|tearful|heartbroken/, { lean: 0.09, pitch: 0.07, shrug: -0.4 }],
 ];
-const POSTURE = { gap: 0.22, roll: 0.19, yaw: 0.12, pitch: 0.07, ease: 0.3, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55 };
+const POSTURE = { gap: 0.22, roll: 0.19, yaw: 0.12, pitch: 0.07, ease: 0.3, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55, big: { from: 0.12, to: 0.28, ease: 0.5 } };
 /**
  * COUNTER: a listener answers the speaker's posture with its opposite, so the two never mirror (critic r6: both siblings
  * leaning in on their forearms in mirror image, 01 at 56.9-59.8): against a lean in, back by `back` of it (at least `min`
@@ -283,9 +287,10 @@ const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift:
  * beat every `every` s on the nearest word, in turn: a squint, a held head re-tilt (`roll` rad), a one-sided brow flick, a
  * glance (the eyes `look.x` across and `look.y` down for `look.dur` s, the head a little with them). A pause of `pause` s or
  * more inside a line is a thought: the eyes go down (`pauseY`) and away over it, a swallow (the lips press) in its middle,
- * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back `back` s before it with a blink
+ * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back from `back` s before it with a blink, the
+ * eyes over `backEyes` s and the head over `backHead`
  */
-const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.16, pauseTilt: 0.07 };
+const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07 };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -361,13 +366,15 @@ const WORDS: Record<Exclude<WordClass, 'plain' | 'num'>, Set<string>> = {
   doubt: new Set(['maybe', 'might', 'perhaps', 'guess', 'probably', 'suppose', 'somehow', 'whatever', 'unless', 'somebody', 'someone', 'something']),
   deic: new Set(['this', 'that', 'these', 'those', 'there', 'here', 'that.', 'it']),
 };
+/** the numbers six to ten as they are (a two-handed count) */
+const NUMS_FULL: Record<string, number> = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const NUMS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 5, seven: 5, eight: 5, nine: 5, ten: 5, first: 1, second: 2, third: 3, once: 1, twice: 2, both: 2 };
 /** function words never take a beat of their own */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', "it's", "that's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'will', 'would', 'can', 'could', 'should', 'just', 'than', 'then', 'if', 'what', 'they', 'them', 'their', 'we', 'us', 'our', 'he', 'she', 'his', 'her', 'its', 'oh', 'um', 'uh', 'well', 'yeah', 'okay', 'ok', 'get', 'gets', 'got', 'some', 'into', 'up', 'out', 'about', "they're", "we're", "there's", "what's", 'how', 'who', 'when', 'where', 'why', 'which', 'like', 'too', 'very', 'really']);
 /** each class's claim to a stroke, before the word's stress is added */
 const CLASS_PRIORITY: Record<WordClass, number> = { num: 1.2, big: 1.0, you: 0.9, neg: 0.95, self: 0.75, doubt: 0.8, small: 0.7, deic: 0.35, mind: 0.85, many: 0.9, plain: 0 };
 
-export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit' | 'temple';
+export type GestureKind = 'self' | 'you' | 'point' | 'count' | 'count2' | 'wipe' | 'big' | 'small' | 'shrug' | 'beat' | 'chop' | 'offer' | 'stop' | 'hit' | 'temple';
 
 export interface Affect {
   anger: number;
@@ -460,7 +467,7 @@ interface ActorActing {
   upChest: Pulse[];
   upNods: Pulse[];
   /** UPPER: thought cuts (the eyes away and back) */
-  cuts: { t0: number; t1: number; x: number; y: number }[];
+  cuts: { t0: number; t1: number; x: number; y: number; slow?: boolean }[];
   /** UPPER: the listener's small moves, and the held tilts */
   bits: { t: number; kind: 'flick' | 'press' | 'squint'; sg: number }[];
   tilts2: { t: number; roll: number }[];
@@ -574,7 +581,8 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
       return h > 0.45 || mood === 'intense' ? 'wipe' : 'chop';
     case 'num':
       // (four or five fingers read as an open hand, not a count: offered instead)
-      return (NUMS[w.bare] ?? 5) >= 4 ? 'offer' : 'count';
+      // (six to ten on two hands, five and the rest: critic r15 on "Till nine.", 01 at 83.4)
+      return (NUMS_FULL[w.bare] ?? 0) >= 6 ? 'count2' : (NUMS[w.bare] ?? 5) >= 4 ? 'offer' : 'count';
     case 'big':
       // (said quietly, "everyone" is a slow flat sweep, not arms flung wide)
       return mood === 'quiet' ? 'wipe' : 'big';
@@ -598,7 +606,7 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
 }
 
 /** a gesture needing both hands */
-const BOTH: Set<GestureKind> = new Set(['big']);
+const BOTH: Set<GestureKind> = new Set(['big', 'count2']);
 
 function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
@@ -807,7 +815,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
       const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
-      const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
+      const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : kind === 'count2' ? NUMS_FULL[p.w.bare] : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       const tS = p.w.t0 - STROKE_LEAD;
       // (held through its word, longer on a question's last word: the offer waits for the answer)
       const hold = question && p.i >= ws.length - 2 ? HOLD_MAX : HOLD;
@@ -823,7 +831,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       }
       // head accents and brows go with the stroke
       out.dips.push({ t: tS, dur: 0.35, amp: amp * (kind === 'self' ? 0.6 : 1) });
-      if (kind === 'you' || kind === 'big' || kind === 'shrug' || kind === 'offer' || kind === 'count') out.browPulses.push({ t: tS, dur: 0.55, amp: 0.25 * amp });
+      if (kind === 'you' || kind === 'big' || kind === 'shrug' || kind === 'offer' || kind === 'count' || kind === 'count2') out.browPulses.push({ t: tS, dur: 0.55, amp: 0.25 * amp });
       if (p.w.cls === 'neg' && p.w.stress > 1.1 && (h > 0.35 || mood === 'intense')) out.shakes.push({ t: p.w.t0 - 0.06, dur: SHAKE.dur, amp: SHAKE.amp * amp });
     }
     // (UPPER: a brow flash and a head accent on each stressed word; a thought cut of the eyes at a break in a longer line)
@@ -902,7 +910,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         if (nx.t0 - w.t1 < LIFE.pause) return;
         const a = w.t1 + 0.06, b = nx.t0 - LIFE.back;
         if (out.cuts.some((c) => c.t1 > a && c.t0 < b)) out.cuts = out.cuts.filter((c) => !(c.t1 > a && c.t0 < b));
-        out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * UPPER.cut.x * 0.6, y: LIFE.pauseY });
+        out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * UPPER.cut.x * 0.6, y: LIFE.pauseY, slow: true });
         out.bits.push({ t: (a + b) / 2 - UPPER.listen.dur / 2, kind: 'press', sg: 1 });
         pauseBlinks.push(b + 0.02);
         // (LIFE.pauseTilt: the head settles to a new tilt in the pause, and a breath before the next phrase: through a 1 s pause
@@ -959,6 +967,17 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       cur.strokes.push(s);
       cur.t1 = s.tH + RELEASE;
       continue;
+    }
+    // (a two-handed count after a one-handed phrase: that one's hold and release cut short to make way, RELEASE_MIN s for it:
+    // dropped, Felix's "Till nine." had no count, 01 at 83.4)
+    // (its hold cut too, to no less than a quarter second)
+    if (cur && s.kind === 'count2' && cur.hand !== 'B' && start < cur.t1) {
+      const last = cur.strokes[cur.strokes.length - 1];
+      const tH = Math.max(last.tS + 0.25, Math.min(last.tH, start - RELEASE_MIN));
+      if (start - tH >= RELEASE_MIN - 1e-6) {
+        last.tH = tH;
+        cur.t1 = start;
+      }
     }
     // (a one-handed stroke inside a two-handed phrase's release, or the reverse: the later one is dropped)
     if (cur && (both || cur.hand === 'B') && start < cur.t1) continue;
@@ -1360,16 +1379,24 @@ export class Acting {
     let i = -1;
     for (let k = 0; k < ps.length && ps[k].t0 <= t; k++) i = k;
     if (i < 0) return this.bigPosture(id, t, this.laughPosture(id, t, o));
-    const cur = ps[i];
-    // (back to rest after its line)
-    const outK = 1 - ss(cur.end, cur.end + POSTURE.out, t);
-    if (outK <= 0) return this.bigPosture(id, t, this.laughPosture(id, t, o));
-    // (the key before, as far as it had faded out by this one's start: a line starting while the last one's posture was
-    // still fading out jumped from it to rest, 1.6 cm at the face, 14's June at 14.83)
-    const prev = i > 0 ? ps[i - 1] : null;
-    const prevK = prev ? 1 - ss(prev.end, prev.end + POSTURE.out, cur.t0) : 0;
-    const u = ss(cur.t0, cur.t0 + POSTURE.ease, t);
-    for (const k of ['lean', 'pitch', 'roll', 'yaw', 'shrug'] as const) o[k] = ((prev ? prev[k] * prevK : 0) * (1 - u) + cur[k] * u) * outK;
+    // (each key from where the one before actually was at its start, itself still on its way or fading out after its line: as
+    // far as it had faded, a line starting while the last one's posture was still fading out jumped from it to rest, 1.6 cm at
+    // the face, 14's June at 14.83; assumed arrived, a big key's longer ease cut short by the next stepped the head, 01 at 66.23)
+    const KS = ['lean', 'pitch', 'roll', 'yaw', 'shrug'] as const;
+    const B = POSTURE.big;
+    const val = (j: number, x: number, depth: number): typeof o => {
+      const z = { lean: 0, pitch: 0, roll: 0, yaw: 0, shrug: 0 };
+      if (j < 0 || depth > 6) return z;
+      const c = ps[j];
+      const outK = 1 - ss(c.end, c.end + POSTURE.out, x);
+      if (outK <= 0) return z;
+      const from = val(j - 1, c.t0, depth + 1);
+      const dA = Math.max(Math.abs(c.roll - from.roll), Math.abs(c.yaw - from.yaw));
+      const u = ss(c.t0, c.t0 + POSTURE.ease + (B.ease - POSTURE.ease) * ss(B.from, B.to, dA), x);
+      for (const k of KS) z[k] = (from[k] * (1 - u) + c[k] * u) * outK;
+      return z;
+    };
+    Object.assign(o, val(i, t, 0));
     return this.bigPosture(id, t, this.laughPosture(id, t, o));
   }
 
@@ -1572,12 +1599,15 @@ export class Acting {
       o.squint += A * b * K.squint;
     }
     for (const c of a.cuts) {
-      if (t < c.t0 - 0.05 || t > c.t1 + 0.25) continue;
-      const k = ss(c.t0, c.t0 + 0.05, t) * (1 - ss(c.t1, c.t1 + 0.08, t));
+      // (a pause's thought comes back slower, LIFE.backEyes/backHead: with the blink, the next phrase's head key and the
+      // torso's first pose it came back in one frame, ~25 deg and the lids shut, critic r15 at 16 34.84-34.93)
+      const bE = c.slow ? LIFE.backEyes : 0.08, bH = c.slow ? LIFE.backHead : 0.2;
+      if (t < c.t0 - 0.05 || t > c.t1 + bH + 0.05) continue;
+      const k = ss(c.t0, c.t0 + 0.05, t) * (1 - ss(c.t1, c.t1 + bE, t));
       o.eye.x += c.x * k;
       o.eye.y += c.y * k;
-      o.head.yaw += c.x * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + 0.2, t));
-      o.head.pitch -= c.y * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + 0.2, t));
+      o.head.yaw += c.x * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + bH, t));
+      o.head.pitch -= c.y * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + bH, t));
     }
     const L = UPPER.listen;
     for (const b of a.bits) {

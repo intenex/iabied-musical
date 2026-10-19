@@ -40,6 +40,8 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
   self: { stroke: [0, 0, 0], prep: [0.07, 0.03, 0] },
   // fingers up, counting
   count: { stroke: [0.22, -0.03, -0.04], prep: [0.2, -0.02, -0.1] },
+  // both hands up, counting past five: one hand all five, the other the rest
+  count2: { stroke: [0.22, 0.02, -0.02], prep: [0.2, 0.0, -0.1] },
   // a flat hand wiping outward: "no", "nobody"
   wipe: { stroke: [0.27, 0.09, -0.13], prep: [0.25, -0.07, -0.1] },
   // both hands out holding something big
@@ -63,6 +65,8 @@ const POSE: Record<GestureKind, { stroke: [number, number, number]; prep: [numbe
  * `standOut` standing, `seatOut` seated) and ahead `fwd` (m at S 1.45), the finger `len` long
  */
 const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09, cupNear: [0.1, 0.22] as const };
+/** a two-handed count's hands ride this much higher (m at S 1.45): its fingers read above the table */
+const COUNT2 = { up: 0.05 };
 const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.1, seatOut: 0.02 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
 const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
@@ -126,7 +130,8 @@ function countFingers(n: number): FingerPose {
   if (n <= 1) return HANDS.point;
   if (n === 2) return { curl: [0.02, 0.04, 1.5], tip: 1.0, spread: 0.18, thumb: 0.8, thumbCurl: 0.5 };
   if (n === 3) return { curl: [0.02, 0.04, 0.06], tip: 0.3, spread: 0.2, thumb: 0.85, thumbCurl: 0.5 };
-  return HANDS.open;
+  if (n === 4) return { curl: [0.0, 0.0, 0.0], tip: 0.05, spread: 0.22, thumb: 0.9, thumbCurl: 0.6 };
+  return { ...HANDS.open, spread: 0.3 };
 }
 
 /** an arm's pose for a stroke, at its prep (k 0) or the stroke itself (k 1), built from the body as it is */
@@ -154,7 +159,7 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       aim = fw.clone().multiplyScalar(Math.cos(a2)).addScaledVector(out, Math.sin(a2));
     }
   }
-  const aimed = st.kind === 'you' || st.kind === 'offer' || st.kind === 'point' || st.kind === 'count' || st.kind === 'small' || st.kind === 'stop';
+  const aimed = st.kind === 'you' || st.kind === 'offer' || st.kind === 'point' || st.kind === 'count' || st.kind === 'count2' || st.kind === 'small' || st.kind === 'stop';
   const ahead = aimed ? aim : fw;
   const amp = 0.75 + 0.25 * st.amp;
   const P = POSE[st.kind];
@@ -253,6 +258,15 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
       // fingers up, the palm toward the other (turned a little out so the fingers read from the side)
       hand = frameZY(UP.clone().addScaledVector(ahead, 0.35 * k + 0.9 * (1 - k)).addScaledVector(out, -0.1), ahead.clone().multiplyScalar(-1).addScaledVector(out, 0.45));
       fingers = mixFingers(HANDS.rest, countFingers(st.n ?? 1), minJerk(clamp(k * 1.3, 0, 1)));
+      break;
+    }
+    case 'count2': {
+      // past five, two hands up side by side, the palms toward the other: the left all five, the right the rest (critic r15:
+      // "Fine. Till nine." was one cupped palm held 2.7 s, nothing counted on "nine", 01 at 83.4)
+      hand = frameZY(UP.clone().addScaledVector(ahead, 0.3 * k + 0.9 * (1 - k)).addScaledVector(out, -0.05), ahead.clone().multiplyScalar(-1).addScaledVector(out, 0.35));
+      const n = s === 'L' ? 5 : Math.max(1, Math.min(5, (st.n ?? 6) - 5));
+      fingers = mixFingers(HANDS.rest, countFingers(n), minJerk(clamp(k * 1.3, 0, 1)));
+      wrist.addScaledVector(UP, COUNT2.up * S1 * k);
       break;
     }
     case 'wipe': {
