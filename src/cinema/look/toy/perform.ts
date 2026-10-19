@@ -1176,8 +1176,9 @@ const CUES: { re: RegExp; name: string; lead: number; dur: number }[] = [
   { re: /blinking at the light|rubs? (her|his) eyes?|sleepy|yawn/, name: 'rub-eyes', lead: 0.55, dur: 1.15 },
 ];
 /** standing still after a walk, the weight settles onto one leg: the hips out over it (m at S 1.45), `delay` s after the walk
- *  ends, over `dur` s, let go of `out` s before the next walk (Ada stood square in the doorway, 19 at 60.56, critic r8) */
-const ARRIVE_SHIFT = { hip: 0.022, delay: 0.1, dur: 0.55, out: 0.3 };
+ *  ends, over `dur` s, let go of `out` s before the next walk (Ada stood square in the doorway, 19 at 60.56, critic r8); one
+ *  standing from the scene's start settles `start` of it from the first frame */
+const ARRIVE_SHIFT = { hip: 0.022, delay: 0.1, dur: 0.55, out: 0.3, start: 1.0 };
 const LOOK_FROM = { re: /from one (of them )?to the other|looks? (round|around) at (them|everyone)/, hold: 0.6, lead: 0.3 };
 
 /** each character's resting disposition */
@@ -2942,6 +2943,22 @@ export class Performer {
         if (st.hold.L || st.hold.R || plan.hands.some((h) => h.t > w.t0 && h.t < (nx ? nx.t0 : Infinity))) continue;
         const sg = hash01(plan.seed + w.t1 * 3.7) > 0.5 ? 1 : -1;
         settle = sg * ss(a, a + ARRIVE_SHIFT.dur, t) * (nx ? 1 - ss(nx.t0 - ARRIVE_SHIFT.out, nx.t0, t) : 1);
+      }
+    }
+    // (and one standing from the scene's start, before any walk, settled from the first frame, a one-handed hold allowed: June at
+    // the stove with the kettle stood square on locked knees, critic r12/r13, 14 at 0.1-2.5: ARRIVE_SHIFT.start)
+    {
+      const ws = this.walks.get(plan.id) ?? [];
+      const nx = ws[0];
+      if (!nx || t < nx.t0) {
+        const st = this.scene.blocking.at(t).actors[plan.id];
+        // (not Okafor, whose hanging forearms the robe's hips swing into; toward the room's middle, away from a wall at the side:
+        // Felix's hand went further into the wall, 10 at 11.7)
+        if (plan.id !== 'OKAFOR' && st && st.posture === 'stand' && st.postureU >= 1 && !(st.hold.L && st.hold.R) && !plan.hands.some((h) => h.hand === 'B' && h.t < (nx ? nx.t0 : Infinity))) {
+          const toMid = V((ROOM.left + ROOM.right) / 2 - body.pelvis.x, 0, (ROOM.back + ROOM.front) / 2 - body.pelvis.z);
+          const sg = toMid.dot(leftOf(body.yaw)) >= 0 ? 1 : -1;
+          settle = sg * ARRIVE_SHIFT.start * (nx ? 1 - ss(nx.t0 - ARRIVE_SHIFT.out, nx.t0, t) : 1);
+        }
       }
     }
     const sway = noise1(t * 0.18, plan.seed) * 0.02 * k + settle * ARRIVE_SHIFT.hip * (plan.c.S / 1.45) * k;
