@@ -749,7 +749,9 @@ export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, 
  * `z` behind the mouth, radii `ry`, `rz` (head units × k) and `rx` × the mouth's half-width: tall enough that its top stays
  * behind the upper teeth at the jaw's widest, and 6 mm or more inside every head at rest (tools: the bag probe in the face note)
  */
-export const MOUTH_BAG = { y: 0.002, z: -0.034, ry: 0.022, rz: 0.026, rx: 0.85 };
+// (y 0.007, ry 0.03, rx 1.08: with JAW.open 0.32 the bag's top came down past the upper teeth's ends in a laugh and the neck's
+// top showed through as pale crescents, fangs, at the upper corners; it was 0.002, 0.022, 0.85)
+export const MOUTH_BAG = { y: 0.007, z: -0.034, ry: 0.03, rz: 0.026, rx: 1.08 };
 /** the mouth's frame for a character (head space): measured on the head under the lips */
 const frameCache = new Map<CharId, { mZ: number; curve: number }>();
 export function mouthFrame(id: CharId) {
