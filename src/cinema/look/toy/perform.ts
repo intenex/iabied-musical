@@ -90,6 +90,8 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle'])
  * carry came in over the hob (0.68-0.77)
  */
 const KETTLE_POLE = { out: 1.0, down: 0.9, back: 0.2 };
+/** holding the kettle, the chest turned toward the master wide's lens by `k` of its angle, at most `max` rad, let go of over the put-down's carry */
+const KETTLE_TWIST = { k: 0.3, max: 0.3 };
 /**
  * ACCENT: a stressed word's brow accent (acting.ts UPPER.flash, in the face rig's channel units): the brow nearer the lens
  * rises `near` of the far one's, and the accent takes a brow's raise no higher than `cap` (it rides any held key: the two
@@ -148,7 +150,8 @@ const LAG = { head: 0.08, body: 0, arms: 0.11 };
  * (SIT_PATH.down[1] of the sit); STAND_ANTIC: it leans back `lean` (rad) over the `lead` s before a stand-up and
  * `after` s into it, the head `pitch` (rad) down with it
  */
-const SIT_SETTLE = { lean: 0.08 };
+/** (critic r14: the sit "drops in about 4 frames with no settle": the settle 0.08 -> 0.12 (at 0.16 June's upper arm went 4 cm into her chest, 01 at 38.67), the squash 1.2 -> 2.4 cm over 0.05 -> 0.09 s) */
+const SIT_SETTLE = { lean: 0.12 };
 /**
  * SIT_PATH: the sit on its own clock (lin, 0 standing .. 1 seated, SIT s). Sitting down: the knees give first (`give` of
  * the drop over `give0`) as the torso pitches forward `lean` rad over `leanIn` (the head over the knees), the hips go back
@@ -159,7 +162,7 @@ const SIT_SETTLE = { lean: 0.08 };
  * way up eased at both ends (no contact). (Before: the knees bent, the torso pitched 23 deg and the hands moved in 2-3
  * frames at 12 fps and the hips landed with no speed, so it read as a drop in two frames: 01's June at 37.95-38.12 s)
  */
-const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as const, down: [0.2, 0.66] as const, slow: 0.5, lean: 0.55, leanIn: [0, 0.32] as const, leanOut: [0.58, 1] as const, squash: 0.012, squashT: 0.05, shift: 0.025, tilt: 0.07, shiftIn: [0, 0.18] as const, shiftOut: [0.3, 0.66] as const };
+const SIT_PATH = { give: 0.22, give0: [0, 0.3] as const, back: [0.1, 0.6] as const, down: [0.2, 0.66] as const, slow: 0.5, lean: 0.55, leanIn: [0, 0.32] as const, leanOut: [0.58, 1] as const, squash: 0.024, squashT: 0.09, shift: 0.025, tilt: 0.07, shiftIn: [0, 0.18] as const, shiftOut: [0.3, 0.66] as const };
 /**
  * SIT_HAND, sitting down: the `lead` hand (the one whose rest is on the table) reaches for the table's edge over `reach`
  * of the sit (wrist `up` m over the top, `inside` it from the edge; turned flat over `flat` of the reach and lifted `lift` m
@@ -512,12 +515,14 @@ const REST_POSE = {
  * five moments, square shoulders, both forearms on the table). Per character and variant [twist, sway, shrug]: the chest turned
  * toward the other chair (rad), leaning sideways onto the forearm that takes the weight (rad; − leans away from it, lounging),
  * that shoulder up; the head tilted back against the lean by `headK` of it. Each rest segment scales them by a hashed factor in
- * `vary`; the chest's whole turn (with SIT_SLUMP's) stays within `maxTwist`. approxHeadPure follows the lean (APPROX_HEAD.sway)
+ * `vary`; the chest's whole turn (with SIT_SLUMP's) stays within `maxTwist`. approxHeadPure follows the lean (APPROX_HEAD.sway).
+ * (Run 3, critic r14 "level shoulders, a rigid block": Felix's sway and both shrugs ~1.6x, onto the elbow 5-9 deg, that shoulder
+ * up; June's sway kept: more put her forearm 1.5 cm into the table's top, 01 at 100.36)
  */
 const REST_ATT = {
   who: {
-    felix: { table: [0.16, 0.08, 0.2], tableB: [0.08, 0.1, 0.25], lap: [0.2, 0.1, 0.15], back: [0.24, -0.07, 0], hunch: [0.06, 0.05, 0.1] },
-    june: { table: [0.08, 0.05, 0.15], tableB: [0.05, 0.06, 0.15], lap: [0.1, 0.03, 0.1], back: [0.12, -0.04, 0], hunch: [0, 0.03, 0] },
+    felix: { table: [0.16, 0.13, 0.32], tableB: [0.08, 0.15, 0.36], lap: [0.2, 0.15, 0.24], back: [0.24, -0.1, 0.1], hunch: [0.06, 0.08, 0.16] },
+    june: { table: [0.08, 0.05, 0.24], tableB: [0.05, 0.06, 0.24], lap: [0.1, 0.03, 0.16], back: [0.12, -0.04, 0.08], hunch: [0, 0.03, 0.08] },
   } as Record<string, Partial<Record<string, [number, number, number]>>>,
   headK: 0.6,
   vary: [0.6, 1.3] as const,
@@ -607,6 +612,13 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
+/**
+ * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
+ * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
+ * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); faded out while a
+ * hand holds something (critic r14: the seated torso "a rigid vertical block with level shoulders")
+ */
+const SEAT_LIFE = { sway: 0.075, lean: 0.05, twist: 0.05, shrug: 0.3, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
 /** standing, a gesturing hand within `edge` m of the counter's front (eased over `ease` m) keeps its wrist `h` above the top (m at S 1.45) */
 const COUNTER_CLEAR_GESTURE = { edge: 0.16, ease: 0.08, h: 0.12, wUp: 0.3 };
 /** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
@@ -2360,6 +2372,31 @@ export class Performer {
         const h = this.headAdd.get(body) ?? { yaw: 0, pitch: 0, roll: 0 };
         this.headAdd.set(body, { ...h, pitch: h.pitch - 0.24 * lean * HEAD_LEVEL });
       }
+      // (SEAT_LIFE: seated, the torso never parks: a slow sideways lean, a forward drift, a turn, the shoulders unlevel, all
+      // closed-form in t, a beat inside every second; critic r14: "the seated body doesn't act ... a rigid vertical block with
+      // level shoulders", 01 listens 56.91-59.83, 19 dawn)
+      {
+        const L = SEAT_LIFE, ph = plan.seed * 0.37;
+        const wv = (p: number, k: number) => Math.sin((2 * Math.PI * t) / p + ph * k);
+        // (out round a take-up or put-down and while holding, eased, as REST_ATT is: off by the held hands' count, it switched
+        // in one frame at a pickup, Felix 3.1 cm at 01 96.2 and 92.03)
+        // (and less in a lap rest: the chest's sway carried the cardigan's front over June's hand in her lap, 19 at 61.9, 14 at 20.1)
+        const rv = this.restVariantAt(plan, t);
+        const lapK = 1 - SEAT_LIFE.lapCut * ((rv.cur === 'lap' ? 1 : 0) * rv.u + (rv.prev === 'lap' ? 1 : 0) * (1 - rv.u));
+        const kL = u * restAttW(this.scene, plan.id, t) * lapK;
+        if (kL > 0) {
+          body.spine = {
+            ...body.spine,
+            sway: (body.spine?.sway ?? 0) + L.sway * (0.7 * wv(L.periods[0], 1) + 0.3 * wv(L.periods[1], 2.3)) * kL,
+            // (back from the rest's lean only: forward too, June's forearms on the table went 1.5 cm into its top, 01 at 100.36)
+            lean: (body.spine?.lean ?? 0) + L.lean * 0.5 * (wv(L.periods[2], 3.1) - 1) * kL,
+            twist: (body.spine?.twist ?? 0) + L.twist * wv(L.periods[3], 4.7) * kL,
+          };
+          const sh = L.shrug * wv(L.periods[4], 5.9) * kL;
+          body.arms.L.shrug = (body.arms.L.shrug ?? 0) + sh;
+          body.arms.R.shrug = (body.arms.R.shrug ?? 0) - sh * 0.7;
+        }
+      }
     } else {
       // the feet keep their place while the body turns, and step to its facing now and then
       const standFeet = this.standFeet(plan, st, at, t, f);
@@ -2441,6 +2478,17 @@ export class Performer {
       if (opNow && typeof location !== 'undefined' && location.search.includes('toyopdebug')) console.warn(`[toy-opfeet] ${plan.id} t ${t.toFixed(3)} yaw ${body.yaw.toFixed(2)} face ${faceYaw.toFixed(2)} L ${body.feet.L.pos.toArray().map((x) => x.toFixed(3))} R ${body.feet.R.pos.toArray().map((x) => x.toFixed(3))}`);
       // weight shifts while standing: a slow hip sway
       this.weightShift(plan, body, t, 1);
+      // (KETTLE_TWIST: carrying the kettle by its top and setting it down, the shoulders turn to the master wide's lens so the
+      // arm stands clear of her outline; critic r14: 14 at 0.60-1.68)
+      if (ctx.side) {
+        let kK = 0;
+        // (gone by the release: still turned there, the kettle met its spot 3 cm off and jumped as it was let go, 14 at 1.20)
+        for (const e of plan.hands) if (e.prop === 'kettle' && e.verb === 'drop') kK = Math.max(kK, 1 - ss(e.t + PUT.carry * 0.2, e.t + PUT.carry * 0.85, t));
+        if (kK > 0 && plan.hands.some((e) => e.prop === 'kettle' && e.verb === 'hold' && e.t <= t + 0.05)) {
+          const rel = lerpAngle(0, Math.atan2(ctx.side.x - body.pelvis.x, ctx.side.z - body.pelvis.z) - body.yaw, 1);
+          body.spine = { ...body.spine, twist: (body.spine?.twist ?? 0) + Math.sign(rel) * Math.min(KETTLE_TWIST.max, Math.abs(rel) * KETTLE_TWIST.k) * kK };
+        }
+      }
     }
     const trace = POSE_LOG ? this.traceFor(plan.id) : null;
     trace?.('base', body);

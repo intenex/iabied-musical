@@ -199,7 +199,7 @@ const UPPER = {
   chest: 0.07, chestLead: 0.06,
   beat: { every: 0.45, min: 0.35 },
   cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
-  listen: { from: 0.25, after: 0.4, every: [0.38, 0.6] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.08, dur: 0.5, attitude: 0.65 },
+  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.34, press: 0.45, squint: 0.24, tilt: 0.08, dur: 0.45, attitude: 0.65, nudge: 0.035 },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
@@ -1468,6 +1468,9 @@ export class Acting {
       if (b.kind === 'flick') (b.sg > 0 ? o.L : o.R).raise += L.flick * k;
       else if (b.kind === 'press') o.press += L.press * k;
       else o.squint += L.squint * k;
+      // (and the head adjusts with each: UPPER.listen.nudge; critic r14: the listener's head should adjust every 6-12 frames)
+      o.head.yaw += b.sg * L.nudge * k;
+      o.head.pitch += (hash(b.t * 3.3) - 0.5) * 2 * L.nudge * 0.7 * k;
     }
     {
       const ts = a.tilts2;
