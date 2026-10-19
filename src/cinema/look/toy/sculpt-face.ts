@@ -597,13 +597,20 @@ export const TUCK = { up: 0.0006, back: 0.0028, roll: 0.0012 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift (browInnerUp; the outer end drops
  * `sadDrop` of it, gone by `innerReach` along the brow), `outerUp` the outer end's (browOuterUp), `down` and `knit` the
- * brow's drop and its pull to the middle (browDown, the inner end most), `bunch` the skin between the brows pushed forward;
+ * brow's drop and its pull to the middle (browDown, the inner end most; both gone from `knitUp` [0] to [1] above the brow),
+ * `bunch` the skin between the brows pushed forward (mid 0.014: at 0.006 one brow raised or knit more than the other
+ * sheared the forehead's middle in a 12 mm band all the way up, a crease up the middle, critic r10 at 06 15.63);
  * the region: from the lid's top (`lidTop` × the eye's radius over its centre) to `under` below the brow, up to
  * `over` above it, `mid` across the middle, `past` beyond the outer end; between the brows it starts `bridge` lower
  */
 // (innerUp 0.0136, outerUp 0.0112: at 0.0085 and 0.007 a raise of 1 was a sixth of the brow-to-lid gap, 2-3 px in a 480 px
 // close tile, and a line's brows read as one held pose, critic r10; 1 is now a quarter of the gap, CH_MAX a third)
-export const BROW = { innerUp: 0.0136, outerUp: 0.0112, down: 0.0075, knit: 0.0045, bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.006, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
+export const BROW = { innerUp: 0.0136, outerUp: 0.0112, down: 0.0075, knit: 0.0045, knitUp: [0.004, 0.022] as [number, number], bunch: 0.0016, sadDrop: 0.3, innerReach: 0.8, lidTop: 1.0, under: 0.004, over: [0.03, 0.065] as [number, number], mid: 0.014, past: [0.004, 0.02] as [number, number], bridge: 0.022 };
+/**
+ * fleshY (× k): the cheeks' and jowls' soft mass moves `up` at 1 (−1 down), centred `x` × the cheek's x out and `y` over the
+ * lip line, over radii `r` (a soft bump, no edge); the face drives it from the head's lag (face.ts FLESH_LAG)
+ */
+export const FLESH = { up: 0.005, x: 0.95, y: 0.006, r: [0.04, 0.038] as [number, number] };
 /** cheekRaise (× k): the cheek's apple up and forward, and the skin under the eye up */
 export const CHEEK = { up: 0.0068, fwd: 0.0022, lid: 0.003 };
 /** chinRaise (× k): the chin pad (centre `y` under the line, radius r) up and forward, the lower lip up (its edge held) and out */
@@ -616,9 +623,10 @@ export const CHIN_RAISE = { y: 0.022, r: 0.022, up: 0.003, fwd: 0.0016, lipUp: 0
  */
 export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0024, lift: 0.0012, out: 0.0006, dip: 0.0003, width: 0.006, reach: 0.02 };
 export const CORNER = {
-  // (z -0.0072, k 0.007: at -0.0056 and 0.006 the flesh stood proud of the cheek where the face curves back, a round lump
-  // beside the near corner in three-quarter, critic r10 at 01 41.05 "a swelling, not a cheek")
-  mod: { x: 1.22, y: -0.0008, z: -0.0072, r: [0.007, 0.008, 0.0055] as V3, k: 0.007 },
+  // (z -0.0095, radii 6/7/5 mm, k 0.005: at -0.0056, 7/8/5.5 mm and 0.006 the flesh stood proud of the cheek where the face
+  // curves back, a round lump beside the near corner in three-quarter, critic r10 at 01 40.13-41.05 "a swelling, not a
+  // cheek"; now it only softens the corner's tuck)
+  mod: { x: 1.22, y: -0.0008, z: -0.0095, r: [0.006, 0.007, 0.005] as V3, k: 0.005 },
   pit: { x: 1.0, z: 0.0008, r: [0.0022, 0.0026, 0.0032] as V3, k: 0.0022 },
 };
 /**
@@ -986,6 +994,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const lid = bump(Math.hypot(x - eye[0], (y - eye[1]) * 1.6), 0.02 * k) * front(z, eyeZ);
       return [0.0012 * k * ch, (CHEEK.up * ch + CHEEK.lid * lid) * k, (CHEEK.fwd * ch + 0.0008 * lid) * k];
     },
+    // (FLESH: the cheeks' and jowls' soft mass up, the corners half; both sides at once)
+    fleshY: (x, y, z, s) => {
+      const ax = Math.abs(x);
+      const m = bump(Math.hypot((ax - cheek[0] * FLESH.x) / (FLESH.r[0] * k), (y - (M.mY + FLESH.y * k)) / (FLESH.r[1] * k)), 1) * front(z, cheek[2] - 0.035, 0.02);
+      return [0, FLESH.up * k * m, 0];
+    },
     cheekPuff: (x, y, z, s) => {
       const ax = Math.abs(x);
       const m = bump(Math.hypot(ax - cheek[0] * 1.05, (y - (M.mY + 0.012 * k)) * 1.1), 0.036 * k) * front(z, cheek[2] - 0.03);
@@ -1018,9 +1032,12 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const u = ub(x), m = browM(x, y, z);
       const wi = 1 - ss(0, 1, u);
       const w = 0.5 + 0.5 * wi;
-      const g = (1 - ss(xin * 0.5, xin, x)) * m;
+      // (the knit's pull to the middle and the bunch only near the brows, gone by BROW.knitUp above them: pulled in all the way
+      // up the forehead, its middle bunched into a ridge from the brows to the hairline, critic r10 at 06 15.63-17.13)
+      const kh = 1 - ss(by + BROW.knitUp[0] * k, by + BROW.knitUp[1] * k, y);
+      const g = (1 - ss(xin * 0.5, xin, x)) * m * kh;
       // (the pull to the middle stops at the middle: crossing it, the two sides folded over into a hairline up the forehead)
-      return [-BROW.knit * k * wi * m * ss(0, 0.014 * k, x), -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
+      return [-BROW.knit * k * wi * m * kh * ss(0, 0.014 * k, x), -BROW.down * k * w * m, (0.0018 * w * m + BROW.bunch * g) * k];
     },
     chinRaise: (x, y, z, s) => {
       // the chin pushes up and bunches, the lower lip pouts up and out (its edge held on the line: LIP_SEAL)

@@ -54,6 +54,11 @@ export interface FacePose {
   mouth?: MouthShape;
   /** the face's channels (face-rig.ts CHANNELS), added on top of what mouth, brows, lids and squint ask */
   ch?: ChannelPose;
+  /**
+   * the head's follow-through for the face's flesh (head space, metres): how far the flesh lags behind the head's motion
+   * (+y: the flesh rides higher than the head, as on a sudden drop). FLESH_LAG turns it into fleshY. Pure in the pose
+   */
+  lag?: [number, number, number];
 }
 
 export const VISEMES = {
@@ -217,6 +222,8 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  * halves of the mouth crossed at the middle, a crack down the lips)
  */
 export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85 };
+/** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
+export const FLESH_LAG = { gain: 150, max: 1 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
 /**
  * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
@@ -449,6 +456,8 @@ export class ToyFace {
     c.squintL += squint;
     c.squintR += squint;
     if (Fp.ch) addCh(c, Fp.ch);
+    // (the flesh's follow-through, FLESH_LAG)
+    if (Fp.lag) c.fleshY += Math.max(-FLESH_LAG.max, Math.min(FLESH_LAG.max, FLESH_LAG.gain * Fp.lag[1]));
     // (a rounded mouth wins over the smile's corners: speaking OO, W, R or SH through a smile, the corners stayed wide and
     // every shape read as the same horizontal slot, critic r6; ROUND_OVER)
     // (an open jaw evens the corners: a corner pulled down or the mouth pushed to one side, opened by the jaw, tore the

@@ -220,6 +220,8 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 #define WRK_KNIT 0.0016
 #define WRK_KNIT_W 0.0065
 #define WRK_CROW 0.0007
+#define WRK_CROW_ANG -0.2
+#define WRK_CROW_SPREAD 0.32
 #define WRK_UNDER 0.0009
 #define WRK_NOSE 0.0006
 #define WRK_CHIN 0.0003
@@ -254,12 +256,15 @@ float toyWrinkles(vec3 p) {
     h -= WRK_KNIT * min(dn, 1.2) * lx * ly;
   }
   if (sq > 0.001) {
-    // crow's feet: a fan of short creases off the eye's outer corner
+    // crow's feet: one soft fold off the eye's outer corner, a little below level (WRK_CROW_ANG, its spread WRK_CROW_SPREAD rad)
+    // (a fan of rays, cos(6 ang), stacked two or three ripples and the children read aged, critic r10: 19 at 60.2, the lab's
+    // laugh)
     vec2 c = vec2(uEyeGeo.x + uEyeGeo.z * 1.12, uEyeGeo.y + uEyeGeo.z * 0.05);
     vec2 d = vec2(ax, p.y) - c;
     float r = length(d);
     float ang = atan(d.y, d.x);
-    float rays = pow(0.5 + 0.5 * cos(ang * 6.0 + 0.4), 2.0);
+    float qa = (ang - WRK_CROW_ANG) / WRK_CROW_SPREAD;
+    float rays = exp(-qa * qa);
     float mr = smoothstep(0.0015 * k, 0.004 * k, r) * (1.0 - smoothstep(0.009 * k, 0.015 * k, r)) * (1.0 - smoothstep(0.75, 1.15, abs(ang)));
     h -= WRK_CROW * min(sq, 1.3) * rays * mr;
     // the crease under the lower lid, as the cheek pushes up into it

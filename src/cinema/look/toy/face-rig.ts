@@ -25,8 +25,10 @@ import type { MouthShape } from './materials.ts';
  *   brows     browInnerUpL/R (worry, sadness, pleading), browOuterUpL/R (surprise, interest), browDownL/R (down and
  *             knit: anger, focus, doubt)
  *   tongue    tongueUp (the tip to the top teeth: L, D, T, N), tongueOut (the tip between the teeth: TH)
+ *   flesh     fleshY (−1..1: the cheeks, jowls and the mouth's corners as one soft mass, up..down; the face sets it from
+ *             FacePose.lag, the head's follow-through, so the cheeks jiggle on a laugh's pulses and settle after a stop)
  *
- *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, U, MBP, FV, L, TH, S, R, W, CH, smile, laugh).
+ *   VISEME_CH: each mouth shape as channel weights (closed, A, E, I, O, AW, U, MBP, FV, L, TH, S, R, W, CH, smile, laugh).
  *   Helpers: zeroCh(), addCh(acc, ch, w), mixCh(a, b, u), mouthToCh(MouthShape), browsToCh(brows), clampCh().
  */
 
@@ -39,13 +41,14 @@ export const CHANNELS = [
   'squintL', 'squintR', 'lidUpL', 'lidUpR', 'lidDownL', 'lidDownR', 'blinkL', 'blinkR',
   'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
   'tongueUp', 'tongueOut',
+  'fleshY',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 export type Channels = Record<Channel, number>;
 /** the channels a FacePose may set (any subset) */
 export type ChannelPose = Partial<Channels>;
 /** channels that run −1..1 (the rest clamp at 0 below) */
-export const SIGNED: ReadonlySet<Channel> = new Set<Channel>(['jawSide', 'mouthSide']);
+export const SIGNED: ReadonlySet<Channel> = new Set<Channel>(['jawSide', 'mouthSide', 'fleshY']);
 /** the most any channel may reach (a little past the sculpted shape, for accents) */
 export const CH_MAX = 1.3;
 
@@ -166,7 +169,7 @@ export const MORPHS = [
   'lipCornerPullL', 'lipCornerPullR', 'lipCornerDepressL', 'lipCornerDepressR', 'lipStretchL', 'lipStretchR', 'dimpleL', 'dimpleR',
   'cheekRaiseL', 'cheekRaiseR', 'cheekPuff', 'noseWrinkleL', 'noseWrinkleR', 'chinRaise', 'squintL', 'squintR',
   'browInnerUpL', 'browInnerUpR', 'browOuterUpL', 'browOuterUpR', 'browDownL', 'browDownR',
-  'sealA', 'sealB', 'sealF', 'sealH',
+  'sealA', 'sealB', 'sealF', 'sealH', 'fleshY',
 ] as const;
 /**
  * THE PUCKER'S SEAL (SEAL): how much of the jaw's parting a pucker takes back at the lips' sides (sculpt-face.ts

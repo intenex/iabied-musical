@@ -1,6 +1,7 @@
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
 import { VISEME_CH, type Channel, type ChannelPose, type VisemeCh } from './face-rig.ts';
+import { wordStress } from './acting.ts';
 
 /**
  * DESIGNER TOY · LIP-SYNC on the face rig's channels (face-rig.ts), from the voice's character timings. Built once per
@@ -52,13 +53,14 @@ const FV_JAW = 0.1;
 const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /**
  * a word's weight (critic r10: "stressed words aren't bigger"; "job" and "was" were the same 2-3 px slit): a function word
- * `func`, its vowel reduced (a schwa: its jaw at most REDUCED); a content word `content`, more by `stressK` per unit of its
- * stress past 1 (stressOf: pixar-acting's measure, so the jaw's accent lands with the brows' and the head's) up to `stressMax`
+ * `func`, its vowel reduced (a schwa: its jaw at most REDUCED) unless its stress is `funcFull` or more; a content word
+ * `content`, more by `stressK` per unit of its stress past 1 (acting.ts wordStress, so the jaw's accent lands with the
+ * brows' and the head's) up to `stressMax`
  * of it; in the line's *emph*, or an acronym, `emph`. Times the mood of the tag in force at the word (a line's tags change as
  * it goes: tagTimes); at most `max`
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
-const GAIN = { emph: 1.45, content: 1.1, stressK: 0.22, stressMax: 1.2, func: 0.85, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+const GAIN = { emph: 1.45, content: 1.1, stressK: 0.22, stressMax: 1.2, func: 0.85, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 const REDUCED = 0.55;
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
@@ -175,42 +177,13 @@ function gainAt(l: TimedDialogue, at: number) {
   return tagGain(tag ?? tt[0].tag);
 }
 
-/**
- * each of the line's words' stress (one per l.words entry), as pixar-acting measures it (acting.ts wordsOf): 1 for a content
- * word (0 a function word), more the longer it's held for its letters against the line's median, its *emph*, a "!", a pause
- * after it, a long word
- */
-function stressOf(l: TimedDialogue): number[] {
-  const ws = l.words;
-  const per: number[] = [];
-  for (const w of ws) {
-    const n = w.text.replace(/[^a-z']/gi, '').length;
-    if (n > 0) per.push((w.t1 - w.t0) / n);
-  }
-  per.sort((a, b) => a - b);
-  const med = per.length ? per[Math.floor(per.length / 2)] : 0.07;
-  const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
-  return ws.map((w, i) => {
-    const bare = w.text.toLowerCase().replace(/[^a-z0-9']/g, '');
-    const punct = (w.text.match(/[.,!?;:—…-]+["”']?$/) ?? [''])[0];
-    const gap = i + 1 < ws.length ? ws[i + 1].t0 - w.t1 : 1;
-    const durK = Math.max(0.6, Math.min(2.2, (w.t1 - w.t0) / Math.max(1, bare.length) / Math.max(0.03, med)));
-    let st = FUNC.has(bare) ? 0 : 1;
-    st += 0.9 * (durK - 1);
-    if (emph.has(bare)) st += 1.5;
-    if (/[!]/.test(punct)) st += 0.4;
-    if (gap > 0.2) st += 0.25;
-    if (bare.length >= 7) st += 0.2;
-    return st;
-  });
-}
-
 function buildTrack(scene: SceneInfo, id: string): Track {
   const tr: Track = { jaw: [], lips: [], words: [] };
   for (const l of scene.timing.lines) {
     if (l.speaker !== id) continue;
     const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
-    const stress = stressOf(l);
+    // (pixar-acting's stress, so the jaw's accent lands on the words the brows and the head accent)
+    const stress = wordStress(l);
     /** the stress of the line's word spoken at time x (the one whose span holds it) */
     const stressAt = (x: number) => {
       let best = 0, d = Infinity;
@@ -242,8 +215,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
       const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
-      // (a function word held long, a drawn-out "you", is said full)
-      const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < 0.6;
+      // (a function word stressed hard, a drawn-out "you", is said full; a pronoun's class stress, 1, isn't enough)
+      const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
       let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : reduced ? GAIN.func : GAIN.content * (1 + GAIN.stressK * Math.min(GAIN.stressMax, Math.max(0, st - 1))));
       g = Math.min(GAIN.max, g);
       const ls = spoken(w.text, w.t0, w.t1);
