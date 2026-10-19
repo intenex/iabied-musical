@@ -71,6 +71,13 @@ export interface LockSpec {
    */
   squash?: number;
   squashMax?: number;
+  /**
+   * a lock that SHIFTS instead of turning (HAIR_MASS): its bone moves by its mass's lag (head space, × gain, its length eased
+   * into `max` head units) and its weights are the hair's own (bone 0's) share × `w`, rising with the hair's height over the
+   * scalp from `lo` to `hi` (sculpt.ts): the hairline stays put and the hair's bulk shears behind the head's moves, a soft mass
+   * instead of a rigid shell. Locks parented to it ride its shift
+   */
+  shift?: { lo: number; hi: number; w: number };
 }
 
 /** June's knot: as sculpt.ts hairJune places it (B the knot's axis, up and back from the cranium's centre) */
@@ -95,6 +102,20 @@ export function juneKnot() {
  * close-up, where the knot is out of the frame (critic r10: "no visible drag or settle on the bun, hair", 19 50.98-51.82)
  */
 export const JUNE_SWEEP = { c: [-0.045, 0.25, 0.09] as V3, r: [0.1, 0.065, 0.075] as V3, soft: 0.35 };
+/**
+ * HAIR_MASS: the hair's bulk as a soft mass on each head (critic r13, four critics in a row: "Felix's hair a rigid shell", "June's
+ * bun locked through a big head drop"): a shift lock (LockSpec.shift) with its mass at the top of the cap (`mass`, head space),
+ * the spring (hz, zeta), `gain`, the most it shifts (`max`, head units) and its weight ramp over the scalp (lo, hi, w; sculpt
+ * units). The quiff, the knot and the sweep ride it (their `parent`)
+ */
+export const HAIR_MASS = {
+  felix: { mass: [0, 0.27, 0.03] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.01, lo: 0.005, hi: 0.022, w: 1 },
+  june: { mass: [0, 0.29, -0.02] as V3, hz: 1.6, zeta: 0.42, gain: 0.55, max: 0.012, lo: 0.003, hi: 0.014, w: 1 },
+};
+const massLock = (id: 'june' | 'felix'): LockSpec => {
+  const H = HAIR_MASS[id];
+  return { name: 'mass', pivot: FACE[id].cranium.c, mass: H.mass, hz: H.hz, zeta: H.zeta, gain: H.gain, max: H.max, hang: 0, shift: { lo: H.lo, hi: H.hi, w: H.w } };
+};
 /**
  * LOCKS: each character's follow-through. June: the knot (tied), the two loose loops slipping out of it (looser, they hang);
  * Felix: the quiff. Okafor's crop and Ada's puffs (banded) stay put.
@@ -123,16 +144,18 @@ export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 0.7, squashMax: 0.24 },
+      { name: 'knot', parent: 5, pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 0.7, squashMax: 0.24 },
       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.3, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 1.35, zeta: 0.45, gain: 0.3, max: 0.8, hang: 0.8 },
       // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
-      { name: 'sweep', pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 1.5, zeta: 0.5, gain: 0.8, max: 0.12, hang: 0 },
+      { name: 'sweep', parent: 5, pivot: FACE.june.cranium.c, mass: JUNE_SWEEP.c, hz: 1.5, zeta: 0.5, gain: 0.8, max: 0.12, hang: 0 },
+      // (the hair's bulk, HAIR_MASS: bone 5, after the others so their sculpt tags keep their bones)
+      massLock('june'),
     ],
     // (run 3: the big moves swing it through tanh's straight part instead of pinning it at `max` (at gain 1.5 / max 0.5 it sat at
     // 28° through 01's whole 94.0-94.4 lift: one held tilt, no drag). Turned about the cranium's centre instead (as June's sweep)
     // it slid like a wig. Past `max` 0.42 its lift off the cap showed the scalp under it (01 92.19, with FELIX_QUIFF's volume)
-    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 1.5, zeta: 0.5, gain: 0.45, max: 0.42, hang: 0.15 }],
+    felix: [{ name: 'quiff', pivot: [0.05, 0.25, 0.092], mass: [-0.01, 0.282, 0.094], hz: 1.5, zeta: 0.5, gain: 0.45, max: 0.42, hang: 0.15 }, massLock('felix')],
   };
 })();
 

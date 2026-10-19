@@ -726,11 +726,30 @@ export class ToyCharacter {
       sc = scl.x;
       ts = fol.samples.map((s) => s.t);
     }
+    // (a shift lock's offset, head space: LockSpec.shift, HAIR_MASS)
+    const shiftOf: (THREE.Vector3 | null)[] = [null];
+    for (let i = 1; i <= n; i++) {
+      const L = H.locks[i - 1];
+      let off: THREE.Vector3 | null = null;
+      if (L.shift) {
+        off = new THREE.Vector3();
+        if (Mh && hq && fol) {
+          const m = new THREE.Vector3(...L.mass);
+          const xNow = m.clone().applyMatrix4(Mh);
+          const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
+          const d = lagOf(fol.t, xNow, ts, xs, L.hz, L.zeta).applyQuaternion(hq.clone().invert()).multiplyScalar(1 / sc);
+          const len = d.length() * L.gain;
+          if (len > 1e-9) off.copy(d).multiplyScalar((L.max * Math.tanh(len / L.max)) / d.length());
+          if (FOLLOW_LOG) ((globalThis as { __toyFollowDbg?: unknown[] }).__toyFollowDbg ??= []).push({ t: fol.t, id: this.id, name: L.name + ':off', off: off.toArray().map((v) => +(v * 1000).toFixed(1)) });
+        }
+      }
+      shiftOf.push(off);
+    }
     for (let i = 1; i <= n; i++) {
       const L = H.locks[i - 1];
       let q = new THREE.Quaternion();
       let sq = 0;
-      if (Mh && hq && fol) {
+      if (Mh && hq && fol && !L.shift) {
         const m = new THREE.Vector3(...L.mass);
         const xNow = m.clone().applyMatrix4(Mh);
         const xs = fol.samples.map((s) => m.clone().applyMatrix4(s.head));
@@ -758,22 +777,34 @@ export class ToyCharacter {
       if (FOLLOW_LOG && fol) logFollow(fol.t, this.id, L.name, q);
       turns.push(q);
     }
-    // (a child's pivot rides its parent's turn, and its turn is on top of the parent's)
+    // (a child's pivot rides its parent's turn, and its turn is on top of the parent's; a shift lock first, so a lock before it
+    // in the list can ride it)
     const world: THREE.Quaternion[] = [new THREE.Quaternion()];
     const piv: THREE.Vector3[] = [new THREE.Vector3()];
     for (let i = 1; i <= n; i++) {
       const L = H.locks[i - 1];
+      world[i] = new THREE.Quaternion();
+      piv[i] = new THREE.Vector3(...L.pivot).add(shiftOf[i] ?? new THREE.Vector3());
+      if (L.shift) {
+        H.bones[i].position.copy(piv[i]);
+        H.bones[i].quaternion.identity();
+        H.bones[i].scale.set(1, 1, 1);
+      }
+    }
+    for (let i = 1; i <= n; i++) {
+      const L = H.locks[i - 1];
+      if (L.shift) continue;
       const p0 = new THREE.Vector3(...L.pivot);
       const par = L.parent ?? 0;
       if (par > 0) {
         const pp = new THREE.Vector3(...H.locks[par - 1].pivot);
         // (riding its parent's squash too)
         const k = squash[par];
-        piv.push(p0.clone().sub(pp).multiply(new THREE.Vector3(1 + k / 2, 1 - k, 1 + k / 2)).applyQuaternion(world[par]).add(piv[par]));
-        world.push(world[par].clone().multiply(turns[i]));
+        piv[i] = p0.clone().sub(pp).multiply(new THREE.Vector3(1 + k / 2, 1 - k, 1 + k / 2)).applyQuaternion(world[par]).add(piv[par]);
+        world[i] = world[par].clone().multiply(turns[i]);
       } else {
-        piv.push(p0);
-        world.push(turns[i]);
+        piv[i] = p0;
+        world[i] = turns[i];
       }
       H.bones[i].position.copy(piv[i]);
       H.bones[i].quaternion.copy(world[i]);

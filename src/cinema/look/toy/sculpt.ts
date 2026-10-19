@@ -8,8 +8,9 @@ import { FACE_PIECES, facePiece, frontZ, headExact, headSculpt, faceAnchors, typ
 
 export { faceAnchors, frontZ, type FaceAnchors };
 
-/** the hair locks' skin weights: how softly a lock's weight gives way to the head's round its root (sculpt units) */
-const HAIR_SKIN = { soft: 0.0045 };
+/** the hair's skin weights' softness between its locks (bakeSkin: the falloff of each lock's primitives, m): at 0.0045 the faces
+ *  between Felix's quiff and the cap flipped as the quiff swung, a thin crack onto his scalp (01 92.19) */
+const HAIR_SKIN = { soft: 0.009 };
 
 /**
  * DESIGNER TOY · THE SCULPTS. Pure (runs in Web Workers via worker.ts; no DOM).
@@ -396,6 +397,42 @@ function clothWeights(g: THREE.BufferGeometry, cloth: { specs: ClothSpec[]; base
       si[v * 4 + q] = best4[q]?.[0] ?? 0;
       sw[v * 4 + q] = (best4[q]?.[1] ?? 0) / sum;
     }
+  }
+  SI.needsUpdate = true;
+  SW.needsUpdate = true;
+}
+
+/**
+ * the hair's bulk on a shift lock (follow.ts HAIR_MASS, LockSpec.shift): of each vertex's weight on the hair itself (bone 0),
+ * `w` × smoothstep(lo, hi, its height over the scalp) passes to bone `b`, so the hairline stays and the bulk shears; a shift
+ * of up to `max` stays under the hair's thickness wherever it moves toward the scalp (the ramp's weight × max < the height)
+ */
+function massWeights(g: THREE.BufferGeometry, scalp: SDF, b: number, sh: { lo: number; hi: number; w: number }) {
+  const P = g.getAttribute('position');
+  const SI = g.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const SW = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const si = SI.array as Uint16Array;
+  const sw = SW.array as Float32Array;
+  for (let v = 0; v < P.count; v++) {
+    let q0 = -1;
+    for (let q = 0; q < 4; q++) if (si[v * 4 + q] === 0 && sw[v * 4 + q] > 0) q0 = q;
+    if (q0 < 0) continue;
+    const k = sh.w * ss(sh.lo, sh.hi, scalp(P.getX(v), P.getY(v), P.getZ(v)));
+    if (k <= 1e-4) continue;
+    const give = sw[v * 4 + q0] * k;
+    // (into a slot of its own: an empty one, else the smallest that isn't bone 0's)
+    let slot = -1;
+    for (let q = 0; q < 4; q++) if (si[v * 4 + q] === b) slot = q;
+    if (slot < 0) for (let q = 0; q < 4; q++) if (q !== q0 && sw[v * 4 + q] <= 0) slot = q;
+    if (slot < 0) {
+      let mn = 2;
+      for (let q = 0; q < 4; q++) if (q !== q0 && sw[v * 4 + q] < mn) (mn = sw[v * 4 + q]), (slot = q);
+      sw[v * 4 + q0] += sw[v * 4 + slot];
+      sw[v * 4 + slot] = 0;
+    }
+    sw[v * 4 + q0] -= give;
+    si[v * 4 + slot] = b;
+    sw[v * 4 + slot] += give;
   }
   SI.needsUpdate = true;
   SW.needsUpdate = true;
@@ -1620,7 +1657,10 @@ export function buildPiece(id: CharId, piece: string): GeoData {
       g = meshRigid(T, 0.002, 0.004, 0.6, sdf((x, y, z) => Math.min(hf(x, y, z), hb(x, y, z))), [T.S.min, T.S.max]);
       // (the locks that follow through, follow.ts LOCKS: weighted by their primitives, bone 0 the head)
       const locks = LOCKS[id];
-      if (locks) bakeSkin(g, T, locks.length + 1, HAIR_SKIN.soft);
+      if (locks) {
+        bakeSkin(g, T, locks.length + 1, HAIR_SKIN.soft);
+        locks.forEach((L, i) => L.shift && massWeights(g, hb, i + 1, L.shift));
+      }
       break;
     }
     case 'bands':
