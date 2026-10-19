@@ -459,8 +459,9 @@ const REST_POSE = {
   hunch: { lean: 0.15, shrug: 0.3 },
   lap: { lean: -0.08, inward: 0.45, roll: 0.04, fwd: 0.3, out: 1.8, up: 0.8 },
   /** the lap hand per character: its height (pelvis heights, for `lap.up`) and how far its fingers point down (Felix's
-   *  thigh is fuller: at June's his fingers went 4.5-5 cm into it, 02 at 24.3, 16 at 55.2) */
-  lapWho: { june: { up: 0.8, down: 0.45 }, felix: { up: 1.06, down: 0.15 } } as Record<string, { up: number; down: number }>,
+   *  thigh is fuller: at June's his fingers went 4.5-5 cm into it, 02 at 24.3, 16 at 55.2; June's at 0.8 lay 1 cm down inside
+   *  her seated cardigan's side drape, its edge over the hand, 01 at 96.0-96.3 and 19 at 61.0-62.2, 5.6 cm: pixar-body's find) */
+  lapWho: { june: { up: 0.9, down: 0.45 }, felix: { up: 1.06, down: 0.15 } } as Record<string, { up: number; down: number }>,
   /** the lap hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the thumb, unflexed (flexed 0.1 and toward
    *  the little finger, June's hand went 4.4 cm into her cardigan's front as it dropped to her lap, 01 at 95.9) */
   lapWrist: [0, 0.18],
