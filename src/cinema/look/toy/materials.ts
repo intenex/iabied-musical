@@ -113,6 +113,11 @@ export interface VinylOpts {
   face?: FaceUniforms;
   /** with face: all of it is the mouth's inside (the mouth's bag, face.ts; drawn BackSide, where three.js flips gl_FrontFacing) */
   mouthIn?: boolean;
+  /**
+   * a cool light comes back toward the material's own hue, as on skin (SKIN_COOL, SKIN_WARM) without the rest of the skin:
+   * the teeth and the tongue (under the blue key the tongue went purple-black, 12 at 10.46-12.63, critic r10)
+   */
+  warmLit?: boolean;
   /** the geometry carries a `knit` attribute (ribbed bands) */
   knitAttr?: boolean;
   env?: THREE.Texture;
@@ -184,6 +189,9 @@ float toyNoise(vec3 x) {
 #define SKIN_UNDER_HUE 0.9
 // how much the neck darkens toward its sides as they turn from the lens
 #define NECK_ROUND 0.8
+// how much of a screen's glow and of the exposure key the teeth and the tongue lose inside the mouth (TOY_WARMLIT)
+#define MOUTH_INNER_GLOW 0.75
+#define MOUTH_INNER_KEY 0.5
 vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
   vec3 sx = dFdx(surf_pos); vec3 sy = dFdy(surf_pos);
   vec3 R1 = cross(sy, surf_norm); vec3 R2 = cross(surf_norm, sx);
@@ -194,7 +202,7 @@ vec3 toyBump(vec3 surf_pos, vec3 surf_norm, float h, float fd) {
 }
 #ifdef TOY_FACE
 // the mouth's inside (linear colours): by the lips, deep in; the lips' tint strength (× FACE lipAmt)
-#define MOUTH_IN_NEAR vec3(0.16, 0.035, 0.035)
+#define MOUTH_IN_NEAR vec3(0.22, 0.05, 0.045)
 #define MOUTH_IN_DEEP vec3(0.025, 0.006, 0.008)
 #define MOUTH_IN_LIP 1.25
 // the lips: at least this much of the lip tint, this much darker than the tint, and this share of the lip gloss
@@ -386,6 +394,13 @@ const FRAG_COLOR = /* glsl */ `
   float toyBevel = 0.0;
   float toyLipGloss = 0.0;
   float toyInside = 0.0;
+  // (the teeth and the tongue, TOY_WARMLIT: inside the mouth the lips shade them from the screens' glow and the exposure
+  // key, MOUTH_INNER_GLOW and MOUTH_INNER_KEY: lit like the cheeks, a laptop's blue lit them blue-white in a black mouth,
+  // 12 at 10.46-12.42, critic r10)
+  float toyInner = 0.0;
+#ifdef TOY_WARMLIT
+  toyInner = 1.0;
+#endif
 #ifdef TOY_FACE
   {
     vec2 p = vRest.xy - uMouthC.xy;
@@ -549,6 +564,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   if (o.face) defines.TOY_FACE = '';
   if (medium === 'skin') defines.TOY_SKIN = '';
   if (o.face && o.mouthIn) defines.TOY_MOUTH_IN = '';
+  if (o.warmLit && medium !== 'skin') defines.TOY_WARMLIT = '';
   if (medium === 'knit' && !o.knitAttr) defines.TOY_KNIT_NOATTR = '';
   const uniforms = {
     toyWrap: { value: o.wrap ?? 0.3 },
@@ -625,14 +641,26 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
   sheenSpecularDirect *= toySh;
 #endif
 #endif
+#ifdef TOY_WARMLIT
+  {
+    // (TOY_WARMLIT: SKIN_COOL and SKIN_WARM on a material that isn't skin: the teeth and the tongue)
+    vec3 toyAlbW = max(diffuseColor.rgb, vec3(1e-3));
+    vec3 toyIrrW = reflectedLight.directDiffuse / toyAlbW;
+    float toyLW = dot(toyIrrW, vec3(0.2126, 0.7152, 0.0722));
+    float toyCoolW = clamp((toyIrrW.b - toyIrrW.r) / max(toyLW, 1e-4), 0.0, 1.0);
+    reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, toyLW * toyAlbW * SKIN_WARM_TINT, SKIN_COOL * toyCoolW);
+    float toyIrrLW = dot(reflectedLight.indirectDiffuse / toyAlbW, vec3(0.2126, 0.7152, 0.0722));
+    reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, toyIrrLW * toyAlbW * SKIN_WARM_TINT, SKIN_WARM);
+  }
+#endif
   {
     // the screen glow keeps its colour on warm skin (light that reflects as if off a paler surface)
     float gw = clamp(dot(normal, normalize(toyGlowDir)) * 0.85 + 0.15, 0.0, 1.0);
     vec3 alb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.35);
-    reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8);
+    reflectedLight.directDiffuse += toyGlowCol * alb * gw * gw * gw * (1.0 - toyMouthIn * 0.8) * (1.0 - MOUTH_INNER_GLOW * toyInner);
     // the exposure key: wrapped a little past the terminator, on the material's own colour (real light, not a veil)
     float kw = clamp(dot(normal, normalize(toyKeyDir)) * 0.7 + 0.3, 0.0, 1.0);
-    reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kw * kw * (1.0 - toyMouthIn) * toySh;
+    reflectedLight.directDiffuse += toyKeyCol * diffuseColor.rgb * kw * kw * (1.0 - toyMouthIn) * toySh * (1.0 - MOUTH_INNER_KEY * toyInner);
     float fl = clamp(dot(normal, normalize(toyFillDir)) * 0.5 + 0.5, 0.0, 1.0);
 #ifdef TOY_AO
     fl *= vAO;

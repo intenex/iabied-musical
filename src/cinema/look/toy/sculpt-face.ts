@@ -791,7 +791,11 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     const c = Math.cos(a), s = Math.sin(a);
     return [0, P[1] + dy * c - dz * s - y, P[2] + dy * s + dz * c - z];
   };
-  const lowLip = (x: number, y: number, z: number, side: number) => lipD(x, y, z, side, 0.017);
+  // (the lower lip's cut edge is all lip, out to the corner: lipD's lat() let the skin's share (not shut by mouthClose)
+  // drop the edge near the corners, and a closed M/B/P stood open in a hairline crack there that showed the teeth, a
+  // bright jagged line along the seam, 01 at 40.30; the split only matters under mouthClose, the jaw's total is the same)
+  const lowLip = (x: number, y: number, z: number, side: number) =>
+    Math.max(lipD(x, y, z, side, 0.017), side < 0 ? (1 - ss(0, 0.003 * k, M.line(x) - y)) * (1 - ss(hw * 0.98, hw * 1.12, Math.abs(x))) * front(z, mZ - 0.012 * k) : 0);
   const jawAt = (x: number, y: number, z: number, side: number, w: number, lip: boolean): V3 => {
     const m = jawMask(x, y, z, side);
     const l = lowLip(x, y, z, side);

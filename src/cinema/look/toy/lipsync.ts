@@ -61,6 +61,13 @@ const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U'
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
 const GAIN = { emph: 1.45, content: 1.1, stressK: 0.22, stressMax: 1.2, func: 0.85, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+/**
+ * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
+ * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
+ * for words of stress `stress` or more under a tag matching ANGRY
+ */
+const SQUARE = { up: 0.55, down: 0.5, stretch: 0.4, stress: 1.0 };
+const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell/;
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 const REDUCED = 0.55;
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
@@ -82,6 +89,8 @@ interface LipKey {
   t1: number;
   shape: VisemeCh;
   w: number;
+  /** channels on top of the shape's (an angry stressed word's square mouth, SQUARE) */
+  extra?: ChannelPose;
   close?: boolean;
   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
   vowel?: boolean;
@@ -132,8 +141,9 @@ function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: nu
   if (/^(ou|ow)/.test(g)) return { a: 'O', b: 'U', jaw: 0.74 };
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
-  // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not before l+d/t, "told")
-  if (g === 'o' && /^[^aeiouywr](?:[^aeiouy]|$)/.test(after) && !/^l[dt]/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
+  // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
+  // "don't", "most", "both", "roll", "folk")
+  if (g === 'o' && /^[^aeiouywr](?:[^aeiouy]|$)/.test(after) && !/^(l[dtlk]|nt$|st|th)/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
   if (/^(ee|ea|ie)/.test(g)) return { a: 'I', jaw: 0.38 };
   const c = g[0];
   if (c === 'a') return { a: 'A', jaw: j('a') };
@@ -167,6 +177,14 @@ function tagGain(tags: string) {
   if (/quiet|soft|tired|weary|exhaust|gentl|sleep|low\b|flat/.test(tags)) return GAIN.quiet;
   if (/intense|urgent|angry|sharp|loud|shout|excit|insist|desperate|plead|frustrat|triumph/.test(tags)) return GAIN.intense;
   return GAIN.base;
+}
+/** the tag in force at character `at` of the line (tagTimes), else all the line's tags */
+function tagAt(l: TimedDialogue, at: number) {
+  const tt = l.tagTimes;
+  if (!tt || !tt.length) return l.tags.join(' ');
+  let tag: string | null = null;
+  for (const x of tt) if (x.at <= at) tag = x.tag;
+  return tag ?? tt[0].tag;
 }
 /** the mood's gain at character `at` of the line: the last tag sounded before it (tagTimes), else all the line's tags */
 function gainAt(l: TimedDialogue, at: number) {
@@ -219,6 +237,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
       let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : reduced ? GAIN.func : GAIN.content * (1 + GAIN.stressK * Math.min(GAIN.stressMax, Math.max(0, st - 1))));
       g = Math.min(GAIN.max, g);
+      // (SQUARE: an angry stressed word's vowels through a square mouth)
+      const sq: ChannelPose | undefined =
+        !reduced && st >= SQUARE.stress && ANGRY.test(tagAt(l, w.at))
+          ? { upperLipRaiseL: SQUARE.up * Math.min(1, g), upperLipRaiseR: SQUARE.up * Math.min(1, g), lowerLipDepressL: SQUARE.down * Math.min(1, g), lowerLipDepressR: SQUARE.down * Math.min(1, g), lipStretchL: SQUARE.stretch * Math.min(1, g), lipStretchR: SQUARE.stretch * Math.min(1, g) }
+          : undefined;
       const ls = spoken(w.text, w.t0, w.t1);
       if (!ls.length) continue;
       tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
@@ -256,8 +279,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
         tr.jaw.push({ t0: onset - LEAD.jaw, tn: tn - LEAD.jaw, te: te - LEAD.jaw, t1: t1s - LEAD.jaw, J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: vs.a, w: Math.min(1.15, g), vowel: true });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true });
+        // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true, extra: sq });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -354,6 +378,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
       const v = (shape[c as Channel] ?? 0) * k.w * e;
       if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
     }
+    if (k.extra)
+      for (const c in k.extra) {
+        const v = (k.extra[c as Channel] ?? 0) * e;
+        if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
+      }
   }
   // (F/V: the jaw held nearly shut while the lower lip is under the upper teeth, FV_JAW: rising early into the next vowel
   // it pulled the lip off the teeth, and no bite read, critic r6 at 01 82.13 and 91.55)

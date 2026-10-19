@@ -198,7 +198,7 @@ export type Rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.O
  * the teeth's and the tongue's vinyl. `direct`: the share of the lights' direct light they take, inside the mouth (at 1 the
  * moon's blue light lit the tongue a flat lavender through the parted lips, critic r9 at 12 10.79 and 11.96-12.38)
  */
-export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5, direct: 0.8 };
+export const TEETH_LOOK = { color: 0xe6ddcf, rough: 0.34, coat: 0.5, direct: 0.5 };
 export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.4 };
 /**
  * the lids' share of the face's channels (rad of lid per unit of channel):
@@ -222,6 +222,13 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  * halves of the mouth crossed at the middle, a crack down the lips)
  */
 export const ROUND_OVER = { funnel: 0.7, corner: 0.8, stretch: 1.0, open: 0.65, lowLip: 0, upLip: 0.2, corners: 0.65, narrowMax: 0.85 };
+/**
+ * the teeth and the tongue in the mouth's shadow (their colour and gloss × f): barely open (the jaw × (1 − mouthClose), plus
+ * `lips` × the lips lifted off the teeth) the mouth's inside is dark, so f is `min` until `open`[0] and 1 from `open`[1]
+ * (lit as if the mouth were wide open, a closed M/B/P's hairline seam and a parting of a millimetre showed a bright cream
+ * line, read as a scratch, 01 at 40.30; under the blue key a barely open mouth showed blue-white teeth, 12 at 10.46)
+ */
+export const MOUTH_SHADE = { min: 0.18, open: [0.03, 0.32] as [number, number], lips: 0.6 };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.16, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, angry: 0.18, squeeze: 0.14 };
@@ -350,8 +357,8 @@ export class ToyFace {
     this.face = rigid(geo.face, this.faceM ?? lidM, this.headGroup, 'face');
     this.face.updateMorphTargets();
     // the teeth and the tongue (the lower teeth and the tongue on the jaw)
-    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, direct: TEETH_LOOK.direct, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'plain' });
-    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, direct: TONGUE_LOOK.direct, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'plain' });
+    const teethM = wear('skin', { color: TEETH_LOOK.color, rough: TEETH_LOOK.rough, coat: TEETH_LOOK.coat, direct: TEETH_LOOK.direct, coatRough: 0.25, sheen: 0, wrap: 0.3, sss: [0.6, 0.55, 0.5], speckle: 0, aoAlb: 0.6, medium: 'plain', warmLit: true });
+    const tongueM = wear('skin', { color: TONGUE_LOOK.color, rough: TONGUE_LOOK.rough, coat: TONGUE_LOOK.coat, direct: TONGUE_LOOK.direct, coatRough: 0.3, sheen: 0.2, wrap: 0.5, sss: [0.9, 0.4, 0.35], speckle: 0.01, aoAlb: 0.6, medium: 'plain', warmLit: true });
     this.jaw.matrixAutoUpdate = false;
     this.tongue.matrixAutoUpdate = false;
     this.headGroup.add(this.jaw);
@@ -372,7 +379,14 @@ export class ToyFace {
     rigid(geo.teethU, teethM, this.headGroup, 'teethU').castShadow = false;
     rigid(geo.teethD, teethM, this.jaw, 'teethD').castShadow = false;
     rigid(geo.tongue, tongueM, this.tongue, 'tongue').castShadow = false;
+    this.inMouth = [
+      { m: teethM, col: new THREE.Color(TEETH_LOOK.color), coat: teethM.clearcoat, spec: teethM.specularIntensity },
+      { m: tongueM, col: new THREE.Color(TONGUE_LOOK.color), coat: tongueM.clearcoat, spec: tongueM.specularIntensity },
+    ];
   }
+
+  /** the teeth's and the tongue's materials with their own colour and gloss (MOUTH_SHADE scales them) */
+  private inMouth: { m: THREE.MeshPhysicalMaterial; col: THREE.Color; coat: number; spec: number }[] = [];
 
   // ---------------------------------------------------------------- posing
   pose(Fp: FacePose, lookFig: THREE.Vector3 | null) {
@@ -436,6 +450,16 @@ export class ToyFace {
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;
     setMouth(this.uniforms, Fp.mouth ?? MOUTH_REST);
+    // (MOUTH_SHADE: the teeth and the tongue in the mouth's shadow while it's barely open)
+    {
+      const o = c.jawOpen * (1 - Math.min(1, c.mouthClose)) + MOUTH_SHADE.lips * Math.max(c.upperLipRaiseL, c.upperLipRaiseR, c.lowerLipDepressL, c.lowerLipDepressR, c.lipFunnel * 0.5) * (1 - Math.min(1, c.mouthClose));
+      const f = MOUTH_SHADE.min + (1 - MOUTH_SHADE.min) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
+      for (const t of this.inMouth) {
+        t.m.color.copy(t.col).multiplyScalar(f);
+        t.m.clearcoat = t.coat * f;
+        t.m.specularIntensity = t.spec * f;
+      }
+    }
     // the skin's creases (materials.ts toyWrinkles) follow the channels that make them
     const U = this.uniforms;
     U.uWrinkA?.value.set(c.browInnerUpL, c.browInnerUpR, c.browDownL, c.browDownR);
