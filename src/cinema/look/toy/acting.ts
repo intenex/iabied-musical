@@ -231,9 +231,9 @@ const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift:
  * beat every `every` s on the nearest word, in turn: a squint, a held head re-tilt (`roll` rad), a one-sided brow flick, a
  * glance (the eyes `look.x` across and `look.y` down for `look.dur` s, the head a little with them). A pause of `pause` s or
  * more inside a line is a thought: the eyes go down (`pauseY`) and away over it, a swallow (the lips press) in its middle,
- * back `back` s before the next word with a blink
+ * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back `back` s before it with a blink
  */
-const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.16 };
+const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.16, pauseTilt: 0.07 };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -758,6 +758,10 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * UPPER.cut.x * 0.6, y: LIFE.pauseY });
         out.bits.push({ t: (a + b) / 2 - UPPER.listen.dur / 2, kind: 'press', sg: 1 });
         pauseBlinks.push(b + 0.02);
+        // (LIFE.pauseTilt: the head settles to a new tilt in the pause, and a breath before the next phrase: through a 1 s pause
+        // in "I'm not using her. I'm counting her." the face held, critic r10 at 16 34.01-34.59)
+        out.tilts2.push({ t: a + (b - a) * 0.35, roll: (hash(seed + w.t1 * 2.7) > 0.5 ? 1 : -1) * LIFE.pauseTilt });
+        out.breaths.push(nx.t0);
       });
       const marks: number[] = [l.t0, l.t1];
       for (const f of out.upFlashes) if (f.t >= l.t0 - 0.1 && f.t <= l.t1) marks.push(f.t);
