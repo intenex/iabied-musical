@@ -45,11 +45,12 @@ Critic r10 (blind, d61c6ef9: 3,3,3,3,3,3,2,3,3,3; `critic-r10.md`): the largest 
   - `TONGUE.out` 0.0048 and `outUp` 0.0045 fix TH's tongue through the chin at 12 13.8. 8f0a011d's TH_OVER_FV wasn't the cause. `MOUTH_IN_RIM_X`.
   - Lab and scene before/after: `<M>/pixar-face/r14/` (`lab.png`, `row2.png`, `e_mouth.png`, `e_16.png`).
   - The corner channels' amplitudes that read at 480 px were sent to pixar-acting.
+- `f91bf65c`, approved by main from before/after stills (`<M>/pixar-face/chin2/prof.png`, `pa.png`, `lab.png`): **a chin of its own.** June's `APPEAL.chin` is lower, further forward and fuller (c [0.024, 0.09], r 0.028/0.026/0.021, k 0.02); Felix's likewise, milder. `jawCut.front` is 6 mm lower; `JAW_TAPER` June 0.22, Felix 0.16. The next step, if a critic still asks, is the chin's front 3 mm further forward; main chose this step over that one.
 - **Tried and dropped: a jaw plane** (`<M>/pixar-face/jawplane.patch`, sculpt-face.ts `JAW_PLANE`): each side of the lower face cut 2-3 mm flat by a plane facing out, down and forward, inside a soft region. On the round face it made a facet with a crease along its edge, a jowl line from the mouth to the ear in profile (`<M>/pixar-face/jp/jp.png`, `jpc.png`). A jaw for r12/r13 needs a different idea: a narrower lower face in the base ellipsoids (rig.ts FACE.jaw, pixar-body's file), or a soft taper toward the chin, not a cut.
 - **A fragility for pixar-acting** (told them): a sculpt-face-only change flipped acting's knit/lift accent at 01 40.167. Their accent parity reads geometry.
 
 **Next, in order:**
-0. r13: June's neck "a long straight peg" (pixar-fixer has her neck step; coordinate); a jaw and chin (see "tried and dropped" above).
+0. Whatever critic r15 names on the face. June's neck (pixar-fixer has her neck step).
 1. r11's smile creases at the mouth corners and outer eyes (19-ada-at-dawn at 60.23, full size): check them after 3833e7e1's single crow's foot. The mouth corner's double fold is lipCornerPull's corner pit (z −0.0034) plus NASOLABIAL.
 2. Felix's mouth in 12 still reads as a dark hole with stripes at the pack's scale. If the critic says so again: the tongue's magenta under the blue light, and the inside's black near the lips.
 2. The smile's stacked creases at June's mouth corner (19 at 60.23, the lab's t 21): the nasolabial fold plus a second short crease under the corner, from lipCornerPull's corner pit (its z −0.0034). Make it one fold.
