@@ -3919,6 +3919,9 @@ export class Performer {
           // salute, critic r10 at 16 45.75; pixar-body's HANDS.brow and placement)
           const wrist = target.clone().addScaledVector(lft, sdx * RUB.brow.side * S1).addScaledVector(UP, RUB.brow.up * S1).addScaledVector(fw, RUB.brow.fwd * S1);
           set(rs, wrist, frameZY(lft.clone().multiplyScalar(-sdx).addScaledVector(UP, 0.35).addScaledVector(fw, -RUB.brow.back), fw.clone().addScaledVector(UP, 0.3)), HANDS.brow, envR);
+          // (up and back down on an arc out in front and to the side of the face, round it: straight up from the table, the fist
+          // rose across the chin and nose and read as sinking into the jaw, critic r16 at 16 45.42-45.50; RUB.arc, side2)
+          body.arms[rs].wrist.addScaledVector(fw, RUB.arc * S1 * Math.sin(Math.PI * envR)).addScaledVector(lft, sdx * RUB.arc * RUB.side2 * S1 * Math.sin(Math.PI * envR));
         } else {
           const wrist = target.clone().addScaledVector(UP, -0.09 * S1).addScaledVector(fw, 0.02 * S1);
           set(rs, wrist, frameZY(UP.clone().addScaledVector(fw, -0.2), fw.clone()), HANDS.rub, envR);
