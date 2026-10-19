@@ -892,9 +892,10 @@ const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
 /**
  * TEE_RIB: June's and Felix's T-shirt necklines finished with a rolled rib, a tube of radius `r` (figure units) round the edge
  * where the neck hole cuts the shirt, blended `k`: the cut edge alone read as a neck plugged into a dark tube with two horns at
- * its sides in the close-ups (01 41.05, June's my-job close)
+ * its sides in the close-ups (01 41.05, June's my-job close). Felix's thicker: at 3.8 mm, near the mesh's 3.2 mm cell, the tube
+ * came out ragged ("Felix's T-shirt neckline looks chewed", critic r12, 06 16.88); his bare cut was ragged too
  */
-const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0038, k: 0.002 } };
+const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0062, k: 0.0035 } };
 
 function topPiece(id: CharId): Skinned {
   const d = DIMS[id];
