@@ -516,7 +516,7 @@ const REST_POSE = {
    */
   sideUpturn: { felix: 0.85, june: 0.6, okafor: 0, ada: 0 } as Record<string, number>,
   upLift: -0.03,
-  upFingers: { curl: [0.32, 0.45, 0.6, 0.8], tip: 0.75, spread: 0.1, thumb: -0.1, thumbCurl: 0.2, fan: [0.12, 0.02, -0.08, -0.22] } as FingerPose,
+  upFingers: { curl: [0.32, 0.45, 0.6, 0.8], tip: 0.75, spread: 0.1, thumb: -0.1, thumbCurl: 0.2, fan: [0.12, 0.02, -0.08, -0.22], wrist: [-0.4, 0] } as FingerPose,
 };
 /**
  * REST_ATT: a seated rest's body attitude, so no two moments sit square and alike (critic r8: Felix's seated pose repeated in
