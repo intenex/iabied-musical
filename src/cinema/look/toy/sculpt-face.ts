@@ -480,17 +480,30 @@ export function neckField(id: CharId): Tagged {
 // (str 0.22, r 1.02, run 4: at 0.45 and 1.07 the lids' rim shading and the eyes' ring on the face read as bags under the
 // smile's lower lids and a dark halo round a shut eye; off, the lids went flat and light, pasted discs)
 export const LID_FOLD = { on: true, reach: 0.0016, str: 0.22, r: 1.02 };
+/**
+ * THE LID SHELL'S TAPER (LID_TAPER): the shell keeps its full thickness at its edge (the opening) and thins by `k` of it, from
+ * `from` to `to` × the eye's radius up from the edge (down, for the lower lid), its inner surface kept on the ball: where the
+ * shell goes into the face it stands out of it less, so it reads as a lid folding out of the skin, not a pale disc pasted on
+ * (the director, run 5: June's near eye in three-quarter, 19 at 50.7 and 51.0; Felix's near-shut lid, 16 31.4; June's heavy lids
+ * in the front close, 01 44.7). k 0.85 to the dome's top: the upper lid's top edge goes into the brow's skin instead of
+ * standing as a pale rim (at 0.5 it softened a little and Felix's shut lid kept its rim); `cell`, the lids' bake, 0.4 mm (was
+ * 0.9): thinned under the cell the shell meshed with a scratch on the dome's top (01 44.7 at 0.6 mm)
+ */
+export const LID_TAPER = { k: 0.85, from: 0.2, to: 1.0, cell: 0.0004 };
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
   const li = which === 'U' ? LID.inner : LID.lowerInner;
   const lo = which === 'U' ? LID.outer : LID.lowerOuter;
-  const rm = ((li + lo) / 2) * r;
-  const ht = ((lo - li) / 2) * r;
   const T = new Tagged([-0.05, -0.05, -0.05], [0.05, 0.05, 0.05], 0.004);
   const s = which === 'U' ? 1 : -1;
   T.add(
     sdf(
       (x, y, z) => {
+        // (LID_TAPER: the outer radius comes in toward the inner away from the edge)
+        const tp = LID_TAPER.k * ss(LID_TAPER.from * r, LID_TAPER.to * r, s * y);
+        const loT = lo - (lo - li) * tp;
+        const rm = ((li + loT) / 2) * r;
+        const ht = ((loT - li) / 2) * r;
         const shell = Math.abs(Math.hypot(x, y, z) - rm) - ht;
         const half = -s * y;
         const back = -(z + 0.45 * r);
@@ -665,7 +678,7 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
       const hf = headSculpt(id).eval, lf = T.eval;
       const c = Math.cos(F.eye.splay), sn = Math.sin(F.eye.splay);
       const ao = sdf((x, y, z) => Math.min(lf(x, y, z), hf(c * x + sn * z + A.eyeL[0], y + A.eyeL[1], -sn * x + c * z + A.eyeL[2])));
-      return meshRigid(T, 0.0009, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
+      return meshRigid(T, LID_TAPER.cell, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
     }
     case 'lash':
       return meshRigid(lashField(id), 0.00045, 0.001, 0.1);
