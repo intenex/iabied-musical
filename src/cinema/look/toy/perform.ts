@@ -507,6 +507,19 @@ const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
  * her face to the stove through Felix's "One try. Fine.", the head at the neck's limit (14 at 0.8-2.5, critic r8)
  */
 const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
+/**
+ * SEAT_TWIST: seated, a look past `from` rad round from the seat's facing turns the chest toward it too (`k` of the excess,
+ * at most `max` rad: the shoulders turn in the chair, the hips stay), and the head takes more of the look than its usual
+ * share (up to `follow` of it by `full` rad round), so the eyes sit near the middle of the head instead of holding at their
+ * limit. Seated looks had no twist (LOOK_TWIST is the standing one) and the head its usual share: June's eyes held 37-49 deg
+ * past her head, the whites showing, through Felix's talk from the window in her own close (18 at 5-16 s and 38.8-54 s);
+ * Felix's the same to June at the stove (14 at 4.8-13 s), June's to Ada in the doorway (19 at 58.8-62 s). Let go of round a
+ * sit or a stand as LOOK_TWIST is. And the eye-line is held within `reach` rad of the seat's facing (soft from `soft`, at most
+ * `max`: the neck's 1.2, the twist and ~0.2 of the eyes), falling a little short of someone further round, as an actor cheats
+ * a look: turned to Felix in full (the chest 0.6), June's face went to profile in her close (18 at 21.5); now it turns 7 deg
+ * further than it did, the eyes 11 deg in the head instead of 20 at their limit
+ */
+const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.35, max: 1.55 } };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
@@ -6176,19 +6189,40 @@ export class Performer {
     };
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true);
     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
+    // (SEAT_TWIST: seated too, and the head takes more of it, seatFar)
+    let seatFar = 0, reachK = 0;
+    /** SEAT_TWIST.reach: a look point turned about the eyes to within reach of the seat's facing (by reachK) */
+    const holdReach = (p: THREE.Vector3) => {
+      if (reachK <= 0) return;
+      const eye = approxHead(c, body);
+      const r0 = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - body.yaw, 1);
+      const R = SEAT_TWIST.reach, a = Math.abs(r0);
+      if (a <= R.soft) return;
+      const rot = (Math.sign(r0) * (R.soft + (R.max - R.soft) * Math.tanh((a - R.soft) / (R.max - R.soft))) - r0) * reachK;
+      p.sub(eye).applyAxisAngle(UP, rot).add(eye);
+    };
     {
       const base = this.twistBase.get(body) ?? (this.twistBase.set(body, body.spine?.twist ?? 0), body.spine?.twist ?? 0);
       // (let go of over LOOK_TWIST.fade round every walk and every sit or stand: switched off as a walk set off, June's head
       // whipped 22 deg in a frame, 14 at 12.93)
-      let k = st.posture === 'stand' ? 1 : 0;
+      // (SEAT_TWIST: seated, settled in the chair)
+      const seated = st.posture === 'sit' && st.postureU >= 1 ? 1 : 0;
+      let k = st.posture === 'stand' ? 1 : seated;
       const F = LOOK_TWIST.fade;
       for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) k *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
       for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - F - 0.1 && t < p.t1 + F + 0.1) k *= 1 - ss(p.t0 - F, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t));
       let tw = 0;
       if (k > 0) {
         const eye = approxHead(c, body);
+        // (SEAT_TWIST.reach: seated, the eye-line held within reach of the body, as an actor cheats a look at someone behind)
+        if (seated) {
+          reachK = k;
+          holdReach(look);
+        }
         const rel = lerpAngle(0, Math.atan2(look.x - eye.x, look.z - eye.z) - body.yaw, 1);
-        tw = k * Math.sign(rel) * Math.min(LOOK_TWIST.max, Math.max(0, Math.abs(rel) - LOOK_TWIST.from) * LOOK_TWIST.k);
+        const T = seated ? SEAT_TWIST : LOOK_TWIST;
+        tw = k * Math.sign(rel) * Math.min(T.max, Math.max(0, Math.abs(rel) - T.from) * T.k);
+        if (seated) seatFar = k * ss(SEAT_TWIST.from, SEAT_TWIST.full, Math.abs(rel));
       }
       body.spine = { ...body.spine, twist: base + tw };
     }
@@ -6220,6 +6254,8 @@ export class Performer {
     }
     // (LAG.head: the head follows the eyes a little behind)
     const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf) : look.clone();
+    // (SEAT_TWIST.reach: the head's look held in reach as the eyes' is)
+    holdReach(headLook);
     // (GLANCE's cheat to the lens: the head turns the face at most GLANCE.away further from the lens than the look without
     // the glance, and never past profile; measured round the way the glance turns it, so it never flips sides)
     {
@@ -6360,7 +6396,10 @@ export class Performer {
     return {
       look,
       headLook,
-      headFollow: (LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place]) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj),
+      headFollow: (() => {
+        const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
+        return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+      })(),
       // (in their own close, the eyes' glance alone: the head doesn't take what the eyes can't turn)
       headTakes: 1 - gw.subj,
       behind: walkB,
