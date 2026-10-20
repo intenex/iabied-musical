@@ -25,7 +25,7 @@ FELIX: [catching his breath, stubborn] ...Fine. [firm] The second it acts strang
 JUNE: [dry, quiet] Sable never acted strange.
 (FELIX sits. He looks at the letter for a long time.)
 @do FELIX look letter 3
-@beat 1.5
+@beat 1
 FELIX: [quiet, honest, vulnerable] Here's the one I actually believe. [earnest] If I don't take this job, someone worse will. [searching] Isn't it better if someone like me is in the room?
 JUNE: [gently, sincere] That's a good argument. [dry] It's the alchemist's argument.
 FELIX: [thrown] The what?
