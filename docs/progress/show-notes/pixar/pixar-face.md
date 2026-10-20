@@ -19,12 +19,14 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **Natural speech, first fix (pushed with the commit 'Speech: "the" and "she" said with their vowel'):** a final e was silent even as a word's only vowel, so "the" and "she" had none (the jaw held at TH/SH through "thuh"); now silent only after another vowel. REDUCED 0.5, GAIN.func 0.8. Sheet: `<M>/pixar-face/s24b_sheet.jpg`. Per-word jaw peaks: `npx tsx tools/toyface/peaks.mts <worktree> book-01 JUNE 39.7 42.6`.
 
+**Natural speech, second fix (pushed with the commit "Speech: room for the vowel"; QA-clean):** lipsync.ts `VOWEL_ROOM`. An F/V's minimum hold (`LIPS.fvMin`) stops `hold` 0.3 of the way into the vowel after it, and its lead starts no earlier than `lead` 0.6 through the vowel before it. A closure's hold stops there too but stays shut at least `closeFloor` 0.05 s, so M/B/P still read. Words with a vowel and no jaw over all films went from 40 to 6 of 2976: "five", "people", "for", "me" and "be" had none, the F and the V or the P and the P covering the vowel. Find them with `npx tsx tools/toyface/lowpeaks.mts <worktree> 0.12`. Stills: `<M>/pixar-face/vr/vr_cmp.png` ("five" 14 11.5, "people" 02 21.6; before/after rows). The opening is small on such quick words, as it should be.
+
 **State at the end of run 4:** all of the above is pushed and QA-clean (01/16/19/14, plus 12 for the speech: no face items). My tree is clean, and no WIP patch is left. The QA worktree out/wt-face-qa (vite :5193) runs `tools/toyface/qa4.sh` in two lanes (01 | 16 19 14), about 35 min. Nobody (user, main or a critic) has judged the faces after the eyes' pass and the "the" fix yet.
 
 **Next, in order:**
 1. The next verdict (the user's or main's) on the faces after the eyes' pass. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
 2. Natural speech (the user: "insanely natural"). Render a whole line at 24 fps (`render/frames.ts --w 540 --h 960 --at <t0+k/24>` and crop the face) beside a Pixar talking close: `ffmpeg -ss 121.35 -t 0.75 -i ref/pixar/trailers/luca.mp4 -vf fps=24,...`. Then:
-   - Check other words the letter rules get wrong, as they did "the": print `peaks.mts` over whole lines and look for a 0.0x on a word with a vowel.
+   - Other words the letter rules get wrong: `tools/toyface/lowpeaks.mts` (6 left under 0.12). Also check over-big jaws on long-vowel words read as short: "making" is an A at 0.92 (it's "ay"); a single vowel before a consonant and a vowel is often long, but "having", "family" aren't, so a word list may be safer than a rule.
    - Make the jaw continuous through fast syllables ("making", "building" still dip to a closure between syllables at 24 fps; a real jaw only half-closes on a k or an l).
    - Look for any mouth shape that still exaggerates at full size (the pucker on "sure", the A on stressed words).
    - Make the mouth settle between phrases, against acting's own mouth keys (UPPER_MOUTH).
