@@ -1,0 +1,116 @@
+# PARKED (pixar-face, run 4, 2026-10-19; main's stop): the mouth carries grief and anger (critic r17 #2).
+# lipsync.ts: MOODS 'grief' (hurt|sad|tear|cry|grie|defeat|haunt|crack|shak|broken|despair|devastat|ache) apart from the light
+# 'hurt' (quiet, tired, worried: unchanged); CORNERS.phrase.grief both corners down 0.72/0.45, chinRaise 0.45, held `hold` 0.9 s
+# past the line (up to the next phrase's ease-in). SQUARE bigger (up 0.8, down 0.75, stretch 0.5) and held SQUARE.hold 0.45 s
+# past an angry stressed word with SQUARE.jaw 0.14 (teeth bared), giving way to a closure or F/V.
+# Looked at: 16 counting-her port 32.51+2.5 (the inverted U holds 33.76-34.6), 16 dont-use-ada land 29.92+2.3 (bared teeth
+# 30.17-30.6). QA: 16/19/01 no face items (14 not run). Parked because the user found run 3's faces "scary": a toothy
+# square and a strong frown may be the wrong direction; re-judge against "natural and appealing" before applying.
+# Apply: git apply docs/progress/show-notes/pixar/patches/face-lipsync-grief-square.patch
+diff --git a/src/cinema/look/toy/lipsync.ts b/src/cinema/look/toy/lipsync.ts
+index dce73e14..47c05fdd 100644
+--- a/src/cinema/look/toy/lipsync.ts
++++ b/src/cinema/look/toy/lipsync.ts
+@@ -81,7 +81,11 @@ const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0
+  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
+  * for words of stress `stress` or more under a tag matching ANGRY
+  */
+-const SQUARE = { up: 0.55, down: 0.5, stretch: 0.4, stress: 1.0 };
++// (up 0.8, down 0.75, stretch 0.5: at 0.55, 0.5, 0.4 it was a thin slit at the pack's scale, critic r17)
++// (hold, ease, jaw: the square held `hold` s past the word, the teeth a little apart (jawOpen `jaw`), eased in and out over
++// `ease`: it was gone a frame after "Don't.",
++// the mouth small through the angry beat that followed, critic r17 at 16 30.4-30.6; while it holds, a closure or F/V wins)
++const SQUARE = { up: 0.8, down: 0.75, stretch: 0.5, jaw: 0.14, stress: 1.0, hold: 0.45, ease: [0.06, 0.3] as [number, number] };
+ const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell/;
+ /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
+ const REDUCED = 0.65;
+@@ -118,12 +122,12 @@ interface Track {
+   /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
+   words: { t0: number; t1: number; g: number }[];
+   /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left) */
+-  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number] }[];
++  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number]; hold?: number; phrase?: boolean; sq?: boolean }[];
+ }
+ 
+ /**
+  * THE CORNERS' ATTITUDE in speech (critic r14: "mouth corners rarely pull; talking faces stay mild"): each phrase holds one
+- * corner leading (the side alternating phrase by phrase), its shape by the mood of the tag in force (MOODS: wry, warm, hurt,
++ * corner leading (the side alternating phrase by phrase), its shape by the mood of the tag in force (MOODS: wry, warm, grief, hurt,
+  * angry, else neutral), eased in `ease`[0] s ahead of the phrase and out over `ease`[1] after it, so the mouth rests lopsided
+  * between its words; a stressed word (wordStress ≥ `stress`) adds an accent on the leading side (up `acc`[0] s, held to the
+  * word's end, down `acc`[1]). Values (channel weights) are what reads in a 480 px close: a corner pull of 0.4+, a side
+@@ -134,14 +138,18 @@ const CORNERS = {
+   phrase: {
+     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
+     warm: { lead: { lipCornerPull: 0.42 }, other: { lipCornerPull: 0.18 }, mouthSide: 0 },
++    // (grief: both corners down and the chin bunched, held after the line: grief brows over a near-neutral mouth, one corner
++    // at 0.5 and the chin at 0.12, the mouth let go 0.3 s after "her.", critic r17 at 16 33.0-34.6)
++    grief: { lead: { lipCornerDepress: 0.72 }, other: { lipCornerDepress: 0.45 }, mouthSide: 0, chinRaise: 0.45, hold: 0.9 },
+     hurt: { lead: { lipCornerDepress: 0.5 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0, chinRaise: 0.12 },
+     // (no one-sided stretch: it pulled the far corner out onto the far cheek in three-quarter, a smear, critic r15 at 16 30.17)
+-    angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15 },
++    angry: { lead: { lipCornerDepress: 0.4 }, other: { lipCornerDepress: 0.15 }, mouthSide: 0, chinRaise: 0.15, hold: 0.5 },
+     neutral: { lead: { lipCornerPull: 0.24 }, other: { lipCornerDepress: 0.12 }, mouthSide: 0.06 },
+-  } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number }>,
++  } as Record<string, { lead: Record<string, number>; other: Record<string, number>; mouthSide: number; chinRaise?: number; hold?: number }>,
+   accent: {
+     wry: { lipCornerPull: 0.35 },
+     warm: { lipCornerPull: 0.3 },
++    grief: { lipCornerDepress: 0.35 },
+     hurt: { lipCornerDepress: 0.35 },
+     angry: { lipCornerDepress: 0.25 },
+     neutral: { lipCornerPull: 0.28 },
+@@ -150,7 +158,9 @@ const CORNERS = {
+ /** a tag's mood for the corners (the first match) */
+ const MOODS: [string, RegExp][] = [
+   ['angry', /angry|sharp|furious|snap|hiss|frustrat|exasperat|bitter|cold|hard|firm/],
+-  ['hurt', /hurt|sad|tear|defeat|resign|haunt|exhaust|tired|weary|crack|shak|broken|frighten|afraid|scared|anxious|worr|quiet|hush/],
++  // (grief, the strong held shape, apart from the quiet and worried hurt: a hushed happy line kept its light corner)
++  ['grief', /hurt|sad|tear|cry|grie|defeat|haunt|crack|shak|broken|despair|devastat|ache/],
++  ['hurt', /resign|exhaust|tired|weary|frighten|afraid|scared|anxious|worr|quiet|hush/],
+   ['wry', /wry|teas|playful|smug|amused|dry|sarcas|humou?r|mock|cheek|sly|knowing|challeng|grin/],
+   ['warm', /warm|gentle|tender|fond|kind|reassur|smil|happy|delight|bright|excit|laugh/],
+ ];
+@@ -323,7 +333,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+         const ch: ChannelPose = { ...sided(P.lead, side), ...sided(P.other, -side) };
+         if (P.mouthSide) ch.mouthSide = P.mouthSide * side;
+         if (P.chinRaise) ch.chinRaise = P.chinRaise;
+-        tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease });
++        tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease, hold: P.hold, phrase: true });
+         for (let k = i; k <= j; k++)
+           if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side), ease: CORNERS.acc });
+         side = -side;
+@@ -375,6 +385,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+           : undefined;
+       const ls = spoken(w.text, w.t0, w.t1);
+       if (!ls.length) continue;
++      // (SQUARE.hold: the square mouth held past the word, the teeth bared as the jaw shuts, then let go)
++      if (sq) {
++        const v0 = ls.find((x) => VOWELS.includes(x.c))?.t0 ?? ls[0].t0;
++        tr.corners.push({ t0: v0 - LEAD.lips, t1: ls[ls.length - 1].t1 - LEAD.lips + SQUARE.hold, ch: { ...sq, jawOpen: SQUARE.jaw }, ease: SQUARE.ease, sq: true });
++      }
+       tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
+       // syllables: each vowel group with the consonants before it
+       let i = 0;
+@@ -441,6 +456,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+   tr.jaw.sort((a, b) => a.t0 - b.t0);
+   tr.lips.sort((a, b) => a.t0 - b.t0);
+   tr.corners.sort((a, b) => a.t0 - b.t0);
++  // (a mood's hold (CORNERS.phrase[mood].hold): its phrase key stays on past the phrase, up to the next phrase's ease-in)
++  tr.corners.forEach((k, i) => {
++    if (!k.phrase || !k.hold) return;
++    const next = tr.corners.slice(i + 1).find((x) => x.phrase);
++    k.t1 = Math.max(k.t1, Math.min(k.t1 + k.hold, next ? next.t0 - next.ease[0] : Infinity));
++  });
+   return tr;
+ }
+ 
+@@ -573,7 +594,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
+     for (let i = firstFrom(tr.corners, t, 15); i < tr.corners.length && tr.corners[i].t0 - tr.corners[i].ease[0] < t; i++) {
+       const k = tr.corners[i];
+       if (t >= k.t1 + k.ease[1]) continue;
+-      const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t));
++      const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t)) * (k.sq ? 1 - Math.max(cl, fv) : 1);
+       for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+     }
+     for (const c in add) {

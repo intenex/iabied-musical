@@ -1,0 +1,31 @@
+# PARKED (pixar-face, run 4, 2026-10-19; main's stop): a bigger jaw (critic r17: "open vowels slits, the chin never drops").
+# sculpt-face.ts JAW.open 0.32 -> 0.36 (the chin drops 12% further at every jawOpen); TONGUE.outUp 0.0045 -> 0.0052 (with the
+# bigger jaw TH's tongue tip came 0.2 mm through the chin at 12 13.8; with it, 12 9.5-15 face kinds clean).
+# Looked at: 01 my-job port 40.13/40.22/41.47/41.55 and the 01 laugh 89.55 at full size (no fangs at the corners).
+# Parked because the user found the run-3 faces "scary" and the mouths should be gentle, not big and toothy: probably don't.
+# Apply: git apply docs/progress/show-notes/pixar/patches/face-jaw-open-036.patch
+diff --git a/src/cinema/look/toy/sculpt-face.ts b/src/cinema/look/toy/sculpt-face.ts
+index 49530990..7ac1b2ff 100644
+--- a/src/cinema/look/toy/sculpt-face.ts
++++ b/src/cinema/look/toy/sculpt-face.ts
+@@ -759,7 +759,9 @@ export const LIP_SEAL = [0.0004, 0.004] as const;
+ // (ell 0.38: at 0.55 the opening's corners were blade-sharp, the critic r3)
+ // (open 0.32: at 0.24 a stressed open vowel barely moved the chin, critic r14: "years" at 19 52.07, "AI" at 01 41.47, the
+ // lab's A; the jaw drops about half again as far at every jawOpen)
+-export const JAW = { up: 0.012, back: 0.11, open: 0.32, lipK: 0.82, ell: 0.38, full: 0.02 };
++// (open 0.36: at 0.32 the open vowels in three-quarter were still short of a tall opening with the chin moving down, critic
++// r17 at 01 40.22 "job", 41.47 "AI")
++export const JAW = { up: 0.012, back: 0.11, open: 0.36, lipK: 0.82, ell: 0.38, full: 0.02 };
+ /**
+  * the cheeks thin as the jaw drops (critic r10: "the rounded o opens ... with the cheeks thinning"): the cheek beside the
+  * mouth comes in `in` and down `down` at jawOpen 1 (head units × k), peaking at `x` × the half-width out and `y` off the
+@@ -772,7 +774,8 @@ export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU:
+ // (back 0.019, out 0.0055, up 1.15: at 0.017 and 0.011 the tongue came through the lower lip on TH and O; at 0.75 the L sat low)
+ // (outUp 0.0045, out 0.0048: at 0.003 and 0.0055 TH's tongue came 1.5 mm through the chin under the lower lip, keeper's
+ // teeth-through at 12 13.8 "them")
+-export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, up: 1.15, upFwd: 0.002, out: 0.0048, outUp: 0.0045 };
++// (outUp 0.0052: with JAW.open 0.36 the tip came 0.2 mm through the chin there again)
++export const TONGUE = { y: -0.0098, back: 0.019, r: [0.6, 0.0062, 0.016] as V3, up: 1.15, upFwd: 0.002, out: 0.0048, outUp: 0.0052 };
+ 
+ /**
+  * THE MOUTH'S BAG: an ellipsoid on the jaw, drawn from inside only (face.ts), the far wall of the mouth: through the parted

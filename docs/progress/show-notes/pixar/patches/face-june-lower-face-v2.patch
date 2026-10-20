@@ -1,0 +1,28 @@
+# PARKED (pixar-face, run 4, 2026-10-19; main's stop): June's lower face v2, a narrower heart and the mouth nearer the nose.
+# v1 (face-june-lower-face.patch) pushed further: rig.ts FACE.june jaw c y 0.10, r x 0.092, r y 0.071; cheek c y 0.094,
+# r y 0.037; mouth.y 0.06 -> 0.064. Main picked v2 over v1 from before/v1/v2 stills, then stopped it (the user: run 3's faces
+# "less facelike", "weird under the chin"). Skin parity within 5%; the collar fine; the lab's visemes intact; QA 16/19/01 no
+# face items. pixar-body (rig.ts's owner) OK'd the reshape in run 3.
+# Apply: git apply docs/progress/show-notes/pixar/patches/face-june-lower-face-v2.patch
+diff --git a/src/cinema/look/toy/rig.ts b/src/cinema/look/toy/rig.ts
+index 15db8170..63ec52bf 100644
+--- a/src/cinema/look/toy/rig.ts
++++ b/src/cinema/look/toy/rig.ts
+@@ -253,14 +253,14 @@ export const FAMILY = { skin: 0xcf8a5c, hair: 0x2a1a14, brow: 0x2a1a14, lash: 0x
+ export const FACE: Record<CharId, FaceSpec> = {
+   june: {
+     cranium: { c: [0, 0.162, -0.014], r: [0.135, 0.146, 0.132] },
+-    jaw: { c: [0, 0.094, 0.028], r: [0.105, 0.074, 0.094], k: 0.05 },
++    jaw: { c: [0, 0.1, 0.028], r: [0.092, 0.071, 0.094], k: 0.05 },
+     chin: { c: [0, 0.043, 0.062], r: [0.043, 0.03, 0.042], k: 0.044 },
+-    cheek: { c: [0.058, 0.084, 0.068], r: [0.049, 0.04, 0.045], k: 0.032 },
++    cheek: { c: [0.058, 0.094, 0.068], r: [0.049, 0.037, 0.045], k: 0.032 },
+     nose: { y: 0.095, r: [0.012, 0.0105, 0.0098], k: 0.012, lift: 0.004 },
+     ear: { c: [0.127, 0.114, -0.014], r: [0.0105, 0.024, 0.017] },
+     eye: { x: 0.056, y: 0.127, ...ADULT_EYE, r: 0.0325 },
+     brow: { x: 0.058, y: 0.18, len: 0.044, th: 0.0066, arch: 0.006, tilt: -0.06 },
+-    mouth: { y: 0.06, hw: 0.03 },
++    mouth: { y: 0.064, hw: 0.03 },
+     iris: FAMILY.iris,
+     irisA: 0.6,
+     pupilA: 0.24,
