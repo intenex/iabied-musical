@@ -22,7 +22,7 @@ FELIX: [tired, edgy, pushing back] The people running these labs aren't stupid. 
 JUNE: [tired, flat] They do. Ten percent, remember? [dry, bitter] They just say it *nicely*. [quiet] Then they go back to work.
 FELIX: [sharp, sarcastic] Or it's marketing. "Our product might end the world" is a great ad.
 JUNE: [conceding, tired] Some of it is. [quiet, hurt] Then explain me.
-@beat 0.8
+@beat 0.4
 FELIX: [uncomfortable, backing off] Ten percent's not nothing, but it's not—
 @shot close JUNE
 JUNE: [cutting in, low, intense] Ten percent of everyone, Felix. [voice catching] Everyone includes Ada.
