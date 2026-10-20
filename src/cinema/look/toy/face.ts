@@ -168,8 +168,19 @@ export function blinkAt(t: number, times: number[]) {
  * 16 cm apart, so aimed each from its own centre at someone 0.9 m off and turned back by the full splay, both irises sat
  * 7-12 deg in toward the nose: in a three-quarter close the far one sat at its inner corner and the pair read as cross-eyed
  * and as looking the other way (16's June at 9.9 s; at 3.0 s, near frontal, too)
+ * (converge 0.75, splay 1, run 5: at 0 and 0 each eye looked along its own splayed socket, 0.1 rad out, and from its own side
+ * of the head: at someone 0.85 m off the two lines of sight were 10 deg either side of them, 20 deg apart. In a three-quarter
+ * close the near eye looked at the lens and the far one away past them, walleyed (11's Felix at 33.2-37.6, 19's at 44.4; the
+ * director's fresh-eyes review). Now the splay is turned back (the eyes parallel in the head) and they meet 3/4 of the way:
+ * on the person within 1.1 deg, the iris 4-8 deg in from the middle of its socket for a look straight ahead, not crossed.
+ * Measure with tools/toyface/eyelog.mts ("sideways": each eye's error to the look target in the head's frame))
  */
-export const EYE_AIM = { converge: 0, splay: 0 };
+export const EYE_AIM = { converge: 0.75, splay: 1 };
+// (look-dev: &toyeyeaim=converge,splay overrides EYE_AIM)
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeaim') : null;
+  if (q) [EYE_AIM.converge, EYE_AIM.splay] = q.split(',').map(Number);
+}
 /**
  * an eye turns at most `max` (rad) from its socket's axis, softly from `soft`, and the head turns the rest of the way: the
  * iris is 34 deg across and the face cuts the ball at about 39 deg, so turned the old 0.55 in its socket the iris went
@@ -481,7 +492,7 @@ export class ToyFace {
   // ---------------------------------------------------------------- posing
   pose(Fp: FacePose, lookFig: THREE.Vector3 | null) {
     this.poseChannels(Fp);
-    if (FACE_LOG) ((globalThis as { __toyFaceLog?: Record<string, unknown> }).__toyFaceLog ??= {})[this.id] = { ch: { ...this.channels }, blink: Fp.blink ?? 0, lids: Fp.lids ?? 0, squint: Fp.squint ?? 0, mouth: { ...(Fp.mouth ?? MOUTH_REST) } };
+    if (FACE_LOG) ((globalThis as { __toyFaceLog?: Record<string, unknown> }).__toyFaceLog ??= {})[this.id] = { ch: { ...this.channels }, blink: Fp.blink ?? 0, lids: Fp.lids ?? 0, squint: Fp.squint ?? 0, mouth: { ...(Fp.mouth ?? MOUTH_REST) }, eyesX: Fp.eyes?.x ?? 0, tgt: null as number[] | null };
     const F = FACE[this.id];
     const blink = Fp.blink ?? 0;
     const droop = Fp.lids ?? 0;
@@ -489,6 +500,7 @@ export class ToyFace {
     this.headGroup.updateMatrix();
     const headInv = this.headGroup.matrix.clone().invert();
     const tgtHead = lookFig ? lookFig.clone().applyMatrix4(headInv) : null;
+    if (FACE_LOG && tgtHead) Object.assign((globalThis as { __toyFaceLog?: Record<string, object> }).__toyFaceLog![this.id], { tgt: tgtHead.toArray(), tgtH: tgtHead.toArray() });
     const eyeMid = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
     this.eyes.forEach((e, i) => {
       let yaw = 0;
@@ -708,6 +720,25 @@ export class ToyFace {
       }
       const yaw = eyeTurn(want.yaw, mx);
       const pitch = want.pitch + (eyeTurn(want.pitch, EYE_TURN.sidePitch) - want.pitch) * kSide;
+      // (&toyfacelog: each eye's ask and turn for the lens that drew it, tools/toyface/eyelog.mts)
+      if (FACE_LOG && lens) {
+        const lg = (globalThis as { __toyFaceLog?: Record<string, { eyes?: unknown[] }> }).__toyFaceLog?.[this.id];
+        if (lg) {
+          // (the ball's gaze in the world, and its angle to the lens and to the look target)
+          e.ball.updateMatrixWorld(true);
+          const c0 = new THREE.Vector3().setFromMatrixPosition(e.ball.matrixWorld);
+          const gz = new THREE.Vector3(0, 0, 1).transformDirection(e.ball.matrixWorld);
+          const th = (lg as { tgtH?: number[] }).tgtH;
+          this.headGroup.updateMatrixWorld(true);
+          const tl = th ? new THREE.Vector3().fromArray(th).applyMatrix4(this.headGroup.matrixWorld).toArray() : null;
+          const ang = (p: THREE.Vector3) => THREE.MathUtils.radToDeg(gz.angleTo(p.clone().sub(c0)));
+          // (the gaze's sideways error to the target, in the head's frame: + toward the head's +x)
+          const hInv = this.headGroup.matrixWorld.clone().invert();
+          const gH = gz.clone().transformDirection(hInv), tH = tl ? new THREE.Vector3().fromArray(tl).sub(c0).transformDirection(hInv) : null;
+          const side = tH ? THREE.MathUtils.radToDeg(Math.atan2(gH.x, gH.z) - Math.atan2(tH.x, tH.z)) : NaN;
+          (lg.eyes ??= [])[i] = { want: want.yaw, mx, kSide, yaw, pitch, lensYaw: Math.atan2(lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert()).x, lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert()).z), toLens: ang(lens), toTgt: tl ? ang(new THREE.Vector3().fromArray(tl)) : NaN, side };
+        }
+      }
       e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
