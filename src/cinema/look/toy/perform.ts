@@ -517,9 +517,10 @@ const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
  * sit or a stand as LOOK_TWIST is. And the eye-line is held within `reach` rad of the seat's facing (soft from `soft`, at most
  * `max`: the neck's 1.2, the twist and ~0.2 of the eyes), falling a little short of someone further round, as an actor cheats
  * a look: turned to Felix in full (the chest 0.6), June's face went to profile in her close (18 at 21.5); now it turns 7 deg
- * further than it did, the eyes 11 deg in the head instead of 20 at their limit
+ * further than it did, the eyes 11 deg in the head instead of 20 at their limit. Only for a look at someone (eased over the
+ * look track's share on a person in [t - on[0], t + on[1]], onPersonK)
  */
-const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.35, max: 1.55 } };
+const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.35, max: 1.55 }, on: [0.35, 0.15] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
@@ -5899,6 +5900,23 @@ export class Performer {
     this.glanceLists.set(plan.id, out);
     return out;
   }
+  /**
+   * how much the eye-line round t is on a person (0..1): the share of [t - SEAT_TWIST.on[0], t + SEAT_TWIST.on[1]] the look
+   * track spends on someone, eased (SEAT_TWIST is for a look at someone: on a glance at a glass beside him, the chest turned
+   * 11 deg and Felix's eyes dropped out of his single's band, 01 at 92.5)
+   */
+  private onPersonK(plan: ActorPlan, t: number) {
+    const tr = this.lookTrack(plan);
+    if (!tr.length) return 0;
+    const a = t - SEAT_TWIST.on[0], b = t + SEAT_TWIST.on[1];
+    let on = 0;
+    for (let i = this.lookIndex(plan, a); i < tr.length && tr[i].t < b; i++) {
+      const s0 = Math.max(a, tr[i].t), s1 = Math.min(b, i + 1 < tr.length ? tr[i + 1].t : Infinity);
+      const nm = tr[i].name;
+      if (s1 > s0 && nm && this.plans.has(nm)) on += s1 - s0;
+    }
+    return ss(0, 1, on / (b - a));
+  }
   /** GLANCE: what the eyes go to just before (and into) a move at t, or null */
   private glanceAt(plan: ActorPlan, t: number): string | null {
     for (const g of this.glances(plan)) if (t >= g.a && t < g.b) return g.name;
@@ -6205,8 +6223,8 @@ export class Performer {
       const base = this.twistBase.get(body) ?? (this.twistBase.set(body, body.spine?.twist ?? 0), body.spine?.twist ?? 0);
       // (let go of over LOOK_TWIST.fade round every walk and every sit or stand: switched off as a walk set off, June's head
       // whipped 22 deg in a frame, 14 at 12.93)
-      // (SEAT_TWIST: seated, settled in the chair)
-      const seated = st.posture === 'sit' && st.postureU >= 1 ? 1 : 0;
+      // (SEAT_TWIST: seated, settled in the chair, the eye-line on someone)
+      const seated = st.posture === 'sit' && st.postureU >= 1 ? this.onPersonK(plan, t) : 0;
       let k = st.posture === 'stand' ? 1 : seated;
       const F = LOOK_TWIST.fade;
       for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) k *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
