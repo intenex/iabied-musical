@@ -10,10 +10,10 @@ import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
 import { BONES, DIMS, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
-import { REACH, SWING, PULL, SIT } from '../../../show/stage/blocking.ts';
+import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
-import { bigPointArm, phraseArm } from './gestures.ts';
+import { AIM_POINT, aimPointArm, phraseArm } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { fingerJoints } from './hands.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
@@ -1419,11 +1419,22 @@ const CUP_HIT = { lift: 0.04, rise: 0.26, strike: 0.1, bounce: 0.005, settle: 0.
 const HELD_CUP_CLEAR = 0.035;
 /** the Blocking's gestures that use the hands (a phrase on their words is dropped) */
 const HAND_GESTURES: ReadonlySet<string> = new Set(['point', 'raise', 'shrug', 'spread', 'rub-eyes', 'facepalm', 'wave', 'count']);
+/** a phrase gives way to a scripted hand gesture under way within this long (s) of one of its strokes */
+const SCRIPTED_NEAR = 0.3;
+/**
+ * POINT_HOLD: a scripted point cued with its line (it starts within `cue` s of the line's start: `@do NAME gesture point ~`)
+ * stays on them to the line's end (`after` s past its last word; at most `max` s in all) instead of the blocking's one-shot
+ * GESTURE, coming up and going down over the one-shot's own first `up` and last `down` of it, with the jab again on each
+ * later word matching `re` (`rejab` of POINT_WARN's overshoot, over `rejabDur` s, peaking on the word). (Run 5: on "Don't.
+ * Don't use Ada." the one-shot had gone by the second "Don't", 16 at 30.6, and the user saw the point miss the line)
+ */
+const POINT_HOLD = { cue: 0.25, after: 0.15, max: 3.2, up: 0.6, down: 0.4, re: /^(don't|no|stop|never)[.,!?]*$/i, rejab: 1.0, rejabDur: 0.24 };
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
 /**
- * a scripted point at someone more than `across` rad past POINT_ACROSS is gestures.ts BIG_POINT (up and out to the hand's own
- * side, the index bent toward them), jabbed out from the cock over `jab` of the gesture with an `over` overshoot, the
+ * a scripted point at someone more than `across` rad past POINT_ACROSS is gestures.ts AIM_POINT (the chest turned to them,
+ * the forearm and the index on a line through them; it was BIG_POINT, up and out to the hand's own side, which the user saw
+ * point away from June, 16 at 30), jabbed out from the cock over `jab` of the gesture with an `over` overshoot, the
  * shoulders up `shrug`; seated, any scripted point leans the body in `lean` rad off the chair back
  */
 const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as const, over: 0.06 };
@@ -3818,11 +3829,13 @@ export class Performer {
     const moving = (this.walks.get(id) ?? []).some((w) => w.t0 < b && w.t1 > a) || (this.postures.get(id) ?? []).some((p) => p.t0 < b && p.t1 > a);
     const working = this.ops.some((o) => o.by === id && o.since + 1.2 > a && o.since - REACH - 0.6 < b) || this.switches.some((o) => o.by === id && o.since + PULL + SWITCH.letGo > a && o.since - REACH - 0.6 < b);
     // (a scripted hand gesture (a point, a rub of the eyes, a wave) on one of the phrase's words takes the hands: the beat on
-    // "alarmist" fought the rub of the eyes, 16 at 45.8 s)
-    const scripted = ph.strokes.some((x) => {
-      const g = this.scene.blocking.at(clamp(x.tS, 0, this.scene.timing.duration)).actors[id]?.gesture;
-      return !!g && HAND_GESTURES.has(g.name) && g.u < 0.75;
-    });
+    // "alarmist" fought the rub of the eyes, 16 at 45.8 s; within SCRIPTED_NEAR s of a stroke: a gesture cued on a line's
+    // first word starts with the line, just after its stroke, and the phrase's big point by the ear played round the
+    // scripted point at June, out to Felix's side before it and after it, 16 at 29.4 and 30.6-31.0)
+    const scripted = ph.strokes.some((x) => [x.tS - SCRIPTED_NEAR, x.tS, x.tS + SCRIPTED_NEAR].some((tt) => {
+      const g = this.scene.blocking.at(clamp(tt, 0, this.scene.timing.duration)).actors[id]?.gesture;
+      return (!!g && HAND_GESTURES.has(g.name) && g.u < 0.75) || this.pointHolds(plan).some((h) => tt >= h.t0 && tt < h.t1);
+    }));
     if (!moving && !working && !scripted) {
       const busy = (s: 'L' | 'R') => {
         // (the hand's holds, with a pickup's reach before and a put-down's carry and withdraw after)
@@ -3972,8 +3985,38 @@ export class Performer {
     this.cueLists.set(plan.id, out);
     return out;
   }
-  /** the gesture at t: the blocking's, else a stage direction's (CUES) */
+  /** POINT_HOLD: each scripted point cued with a line, held to the line's end (once per scene, lazily) */
+  private pointHoldLists = new Map<CastId, { t0: number; t1: number; jabs: number[] }[]>();
+  private pointHolds(plan: ActorPlan) {
+    let out = this.pointHoldLists.get(plan.id);
+    if (out) return out;
+    out = [];
+    const dt = 1 / 60;
+    let was = false;
+    for (let t = 0; t <= this.scene.timing.duration; t += dt) {
+      const g = this.scene.blocking.at(t).actors[plan.id]?.gesture;
+      const on = !!g && g.name === 'point';
+      if (on && !was) {
+        const t0 = t - g!.u * GESTURE;
+        const l = this.scene.timing.lines.find((x) => x.speaker === plan.id && Math.abs(x.t0 - t0) < POINT_HOLD.cue);
+        if (l) {
+          const t1 = Math.max(t0 + GESTURE, Math.min(t0 + POINT_HOLD.max, l.t1 + POINT_HOLD.after));
+          const jabs = l.words.filter((w) => w.t0 > t0 + POINT_HOLD.up * GESTURE && w.t0 < t1 - POINT_HOLD.down * GESTURE && POINT_HOLD.re.test(w.text)).map((w) => w.t0);
+          out.push({ t0, t1, jabs });
+        }
+      }
+      was = on;
+    }
+    this.pointHoldLists.set(plan.id, out);
+    return out;
+  }
+  /** the gesture at t: a held point (POINT_HOLD), the blocking's, else a stage direction's (CUES) */
   private gestureAt(plan: ActorPlan, st: ActorState, t: number): { name: string; u: number } | null {
+    for (const h of this.pointHolds(plan)) {
+      if (t < h.t0 || t >= h.t1) continue;
+      const x = t - h.t0, G = GESTURE, P = POINT_HOLD;
+      return { name: 'point', u: x < P.up * G ? x / G : t > h.t1 - P.down * G ? 1 - (h.t1 - t) / G : P.up };
+    }
     if (st.gesture) return st.gesture;
     for (const g of this.cues(plan).gest) if (t >= g.t0 && t < g.t1) return { name: g.name, u: (t - g.t0) / (g.t1 - g.t0) };
     return null;
@@ -4012,11 +4055,15 @@ export class Performer {
         // (POINT_WARN: at someone well across the body, a raised index out to the hand's own side at the head's height, the
         // palm to them, the body in off the chair back: held to POINT_ACROSS, the point was a forearm laid over his chest,
         // the hand inside his outline, critic r10's gap 1, 16's Felix at 30.17-30.92)
-        if (h > 1e-6 && ang < -POINT_ACROSS - POINT_WARN.across) {
-          // (gestures.ts BIG_POINT: up and out to the hand's own side, the index bent toward them, out from the drawn-back cock
-          // over POINT_WARN.jab of the gesture; the shoulders up)
-          const kJ = POINT_WARN.over * Math.sin(Math.PI * clamp((u - POINT_WARN.jab[1]) / 0.14, 0, 1)) + ss(POINT_WARN.jab[0], POINT_WARN.jab[1], u);
-          const a = bigPointArm(c, body, ps, tp, kJ);
+        if (h > 1e-6 && tp && ang < -POINT_ACROSS - POINT_WARN.across) {
+          // (gestures.ts AIM_POINT: the chest turned toward them, the forearm and index on a line through them, out from the
+          // drawn-back cock over POINT_WARN.jab of the gesture; the shoulders up)
+          const rel = lerpAngle(0, Math.atan2(tp.x - body.pelvis.x, tp.z - body.pelvis.z) - body.yaw, 1);
+          body.spine = { ...body.spine, twist: (body.spine?.twist ?? 0) + Math.sign(rel) * Math.min(AIM_POINT.twistMax, -ang * AIM_POINT.twist) * env };
+          let kJ = POINT_WARN.over * Math.sin(Math.PI * clamp((u - POINT_WARN.jab[1]) / 0.14, 0, 1)) + ss(POINT_WARN.jab[0], POINT_WARN.jab[1], u);
+          // (POINT_HOLD: the jab again on a later "Don't")
+          for (const h of this.pointHolds(plan)) for (const tj of h.jabs) kJ += POINT_WARN.over * POINT_HOLD.rejab * Math.sin(Math.PI * clamp((f.t - tj + POINT_HOLD.rejabDur / 2) / POINT_HOLD.rejabDur, 0, 1));
+          const a = aimPointArm(c, body, ps, tp, kJ);
           set(ps, a.wrist, a.hand, a.fingers ?? HANDS.point);
           body.arms[ps].pole = (body.arms[ps].pole ?? V(0, -1, 0)).clone().lerp(a.pole ?? V(0, -1, 0), env);
           for (const s2 of ['L', 'R'] as const) body.arms[s2].shrug = (body.arms[s2].shrug ?? 0) + POINT_WARN.shrug * env;

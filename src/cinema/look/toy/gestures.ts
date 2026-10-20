@@ -126,6 +126,36 @@ export function bigPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other
   if (other) z.lerp(other.clone().sub(wrist).normalize(), P.aim).normalize();
   return { wrist, hand: frameZY(z, UP.clone().addScaledVector(out, 0.35)), fingers: mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1))), pole: out.clone().multiplyScalar(0.9).add(V(0, -1, 0)).addScaledVector(fw, -0.3) };
 }
+/**
+ * AIM_POINT: a scripted point at someone across the body (perform.ts POINT_WARN: the near hand busy) aims AT them, the
+ * arm and the index on one line through them, `drop` (m at S 1.45) below their head: the wrist on the line from the
+ * shoulder to them at `reach` of the arm's length (nearly straight, the elbow a little down and out: `pole`), the index
+ * from the wrist at them; the arm crosses in front of the chest only as far as they are across (the chest turned toward
+ * them first). Jabbed out along the line from `cock` m (at S 1.45) back
+ * and `cockUp` up. The chest turns toward them, perform.ts (`twist` of the angle across, at most `twistMax` rad), the
+ * shoulder carried round with it here. (Run 5, the user: "when Felix points when he says 'don't use ada' the hand points to
+ * the side not at June": BIG_POINT sent it up and out to the hand's own side with the index bent halfway back, 16 at 29.5-31.8)
+ */
+export const AIM_POINT = { drop: -0.04, reach: 0.95, pole: [0.35, -1, -0.2] as const, cock: 0.12, cockUp: 0.03, twist: 0.5, twistMax: 0.3 };
+/** AIM_POINT's arm at k (0 the cock, 1 out; past 1 the jab's overshoot along the line), the other's head `other` (world) */
+export function aimPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other: THREE.Vector3, k: number): ArmPose {
+  const D = DIMS[c.id];
+  const S1 = c.S / 1.45;
+  const P = AIM_POINT;
+  const tw = body.spine?.twist ?? 0;
+  // (the chest's frame and the shoulder as its twist carries them round: shoulderFor leaves the twist out)
+  const fw = fwdOf(body.yaw + tw);
+  const out = leftOf(body.yaw + tw).multiplyScalar(s === 'L' ? 1 : -1);
+  const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, s).sub(body.pelvis).applyAxisAngle(UP, tw).add(body.pelvis);
+  const tgt = other.clone().addScaledVector(UP, -P.drop * S1);
+  const dir = tgt.clone().sub(sh).normalize();
+  const ext = sh.clone().addScaledVector(dir, (D.upper + D.fore) * c.S * P.reach);
+  const cock = ext.clone().addScaledVector(dir, -P.cock * S1).addScaledVector(UP, P.cockUp * S1);
+  const wrist = cock.lerp(ext, k);
+  const z = tgt.clone().sub(wrist).normalize();
+  const pole = out.clone().multiplyScalar(P.pole[0]).addScaledVector(UP, P.pole[1]).addScaledVector(fw, P.pole[2]);
+  return { wrist, hand: frameZY(z, UP.clone().addScaledVector(out, 0.2)), fingers: mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1))), pole };
+}
 /** a GRID's rows (acting.ts): each row's wipe this much lower than the one before (m at S 1.45) */
 const GRID_ROW = 0.05;
 /** a stroke's overshoot (share of the strike) and its settle (Hz, damping) */
