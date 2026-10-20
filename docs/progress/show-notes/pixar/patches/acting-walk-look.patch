@@ -22,10 +22,10 @@ point ahead to a point behind; cap the look's angular speed, or end the stretch 
 0.3 s); and keep the face to the lens in an establish/wide when the walker is the shot's subject or the walk is toward the
 lens (15 1.33), e.g. skip stretches where the shot's camera sees the face turning past 100 deg. Re-QA 13, 15, 01, 05.
 
-Base: c40dadd4 (applies on top of the SEAT_TWIST/GLANCE.own/PUT_REST commits). Apply: git apply docs/progress/show-notes/pixar/patches/acting-walk-look.patch
+Base: d29bfdff.own/PUT_REST commits). Apply: git apply docs/progress/show-notes/pixar/patches/acting-walk-look.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
-index 5b87a121..90a3fc31 100644
+index 7cb9edee..8c0cc5ff 100644
 --- a/src/cinema/look/toy/perform.ts
 +++ b/src/cinema/look/toy/perform.ts
 @@ -176,6 +176,17 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
@@ -43,7 +43,7 @@ index 5b87a121..90a3fc31 100644
 + * reading) is kept, and so is the eye-line on their own line (talking over the shoulder) and in their own single, close or OTS
 + */
 +const WALK_LOOK = { reach: 1.6, fill: 0.4, min: 0.15, lead: 0.6, hold: 0.8 };
- const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 } };
+ const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
  /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
  const LAG = { head: 0.08, body: 0, arms: 0.11 };
 @@ -5739,6 +5750,7 @@ export class Performer {
@@ -160,7 +160,7 @@ index 5b87a121..90a3fc31 100644
    /** GLANCE: each actor's glances as the rules leave them (once per scene, lazily): when, at what, and whether in their own close */
    private glanceLists = new Map<CastId, { a: number; b: number; name: string; walk: number; seat: boolean; subj: boolean }[]>();
    private glances(plan: ActorPlan) {
-@@ -6496,16 +6584,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
+@@ -6509,16 +6597,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
    const tauP = st.posture === 'sit' && st.postureU < 1 ? preSitTau(scansOf(scene).postures.get(id) ?? [], t) : null;
    const preDip = tauP !== null && tauP < 0 ? sitDip(tauP / SIT, true) : 0;
    if (st.walkT < 1 && st.u < 1) {
@@ -178,7 +178,7 @@ index 5b87a121..90a3fc31 100644
      const fwdK = Math.min(1, aheadAt(from) * (1 - st.u) + aheadAt(st.to) * st.u + carry);
      return V(a.x, standY - APPROX_HEAD.walkDrop * S * carry, a.z).addScaledVector(fwdOf(yaw), APPROX_HEAD.fwd * S * fwdK + (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * preDip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * preDip);
    }
-@@ -6558,6 +6639,60 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
+@@ -6571,6 +6652,60 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
    const dS = seated.clone().sub(stand);
    return stand.clone().add(V(dS.x * kb, dS.y * kd, dS.z * kb)).addScaledVector(fw, (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * dip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * dip);
  }

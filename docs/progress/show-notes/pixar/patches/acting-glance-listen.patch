@@ -9,10 +9,10 @@ leaving June as she finishes. Same idea as b19e49f2's GLANCE.own for one's own l
 To land: build, run <M>/tools/hdiff.mts on every film against the build without it (the scope: only pick/put glances
 round a partner's line end), A/B window QA on each changed span in both aspects with the skin pass, commit.
 
-Base: c40dadd4. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
+Base: d29bfdff. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
-index 5b87a121..4fb727c3 100644
+index 7cb9edee..367191bf 100644
 --- a/src/cinema/look/toy/perform.ts
 +++ b/src/cinema/look/toy/perform.ts
 @@ -174,9 +174,10 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
@@ -23,8 +23,8 @@ index 5b87a121..4fb727c3 100644
 + * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand); and listening,
 + * one that would start round the other's line starts `own.listen` s before it ends
   */
--const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 } };
-+const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, listen: 0.05, min: 0.3 } };
+-const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
++const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, listen: 0.05, min: 0.3 }, subjOut: 0.45 };
  /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
  const LAG = { head: 0.08, body: 0, arms: 0.11 };
  /**
