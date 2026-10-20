@@ -607,7 +607,9 @@ export function buildRoom(kit: SetKit): RoomParts {
     const Pl = DRESSING.plant;
     const potM = V({ color: 0xece6dc, rough: 0.55, coat: 0.2 });
     kit.add(new THREE.CylinderGeometry(0.2, 0.16, 0.42, 48), potM, root, [Pl.x, 0.21, Pl.z]);
-    kit.add(new THREE.CylinderGeometry(0.185, 0.185, 0.02, 40), V({ color: 0x3a2a1e, rough: 0.95 }), root, [Pl.x, 0.41, Pl.z], [0, 0, 0], { cast: false });
+    // the soil's top 6 mm over the pot's lid: level with it (both at 0.42), the two fought for every pixel, and the fight
+    // drew wedges that turned with the camera, a fan spinning in the pot (the user, 19 at 50-57 s)
+    kit.add(new THREE.CylinderGeometry(0.185, 0.185, 0.02, 40), V({ color: 0x3a2a1e, rough: 0.95 }), root, [Pl.x, 0.416, Pl.z], [0, 0, 0], { cast: false });
     const bigLeaf = V({ color: PAL.leaf, rough: 0.5, sheen: 0.35, coat: 0.2, wrap: 0.35, sss: [0.45, 0.8, 0.35] });
     const stemM = V({ color: 0x5a7a40, rough: 0.6 });
     const pr = rng(5);
