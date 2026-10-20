@@ -22,7 +22,7 @@ point ahead to a point behind; cap the look's angular speed, or end the stretch 
 0.3 s); and keep the face to the lens in an establish/wide when the walker is the shot's subject or the walk is toward the
 lens (15 1.33), e.g. skip stretches where the shot's camera sees the face turning past 100 deg. Re-QA 13, 15, 01, 05.
 
-Base: d29bfdff.own/PUT_REST commits). Apply: git apply docs/progress/show-notes/pixar/patches/acting-walk-look.patch
+Base: d29bfdff. Apply: git apply docs/progress/show-notes/pixar/patches/acting-walk-look.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
 index 7cb9edee..8c0cc5ff 100644
