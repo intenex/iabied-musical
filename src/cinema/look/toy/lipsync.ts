@@ -32,10 +32,17 @@ const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065 };
 const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, aw: 0.75, e: 0.66, i: 0.5, u: 0.45, y: 0.5 };
 /** the jaw: never under `floor` inside a word, at most `max`; it rises over at least `rise` s and falls over at least
  *  `fall` s; at a phrase's end (a pause past `pause` s) it settles over `settle` s */
-const JAW = { floor: 0.1, max: 1.0, rise: 0.06, fall: 0.07, settle: 0.2, pause: 0.22 };
+// (rise 0.08, fall 0.09, run 5: at 0.06 and 0.07 the jaw jumped 0.6-0.9 in a frame at 30 fps on the hard syllables, "table",
+// "about", "options"; a jaw takes about 0.1 s to open, the user: "shapes blending into the next sound, never snapping")
+// (`sag`: a held vowel's jaw eases back this much of its height by the vowel's end (over the vowel and `sagTail` s more):
+// held dead still for 6-8 frames ("AI" at 01 41.37-41.57) it read as a mouth set open, not one saying a vowel)
+const JAW = { floor: 0.1, max: 1.0, rise: 0.08, fall: 0.09, settle: 0.2, pause: 0.22, sag: 0.14, sagTail: 0.12 };
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
 // (closeMin 0.085, two frames at 24 fps: at 0.07 a closure under a jaw still open read as an open mouth, critic r9)
-const LIPS = { rise: 0.045, closeRise: 0.035, fall: 0.06, closeMin: 0.085, fvMin: 0.12, settle: 0.16 };
+// (rise 0.08, closeRise 0.06, fall 0.09, run 5: at 0.045, 0.035 and 0.06 a pucker went 0.1 -> 1.3 and a closure 0 -> 1 in one frame
+// at 30 fps, 2800 times over the show; the shape forming over 2-3 frames before its sound is the lips' coarticulation, the user:
+// "shapes blending into the next sound, never snapping", "lips leading the sound")
+const LIPS = { rise: 0.08, closeRise: 0.06, fall: 0.09, closeMin: 0.085, fvMin: 0.12, settle: 0.16 };
 /**
  * M/B/P's closure (CLOSE): while the lips are shut the jaw comes up to at most `jaw` (jawOpen; as F/V's), and the shapes
  * that part the lips (the funnel, the lips raised and lowered off the teeth, the tongue) give way by `part` of the
@@ -64,6 +71,14 @@ const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
  * P of "people" theirs, and "for", "me", "be" said no vowel at all (14 11.58, 02 21.70, 01 15.78)
  */
 const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05 };
+/**
+ * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
+ * "Three" 0.012 s at 19 51.28, "But", "Give", "Now"; 110 words in the show) while the voice starts it 0.1-0.2 s earlier, and the
+ * mouth said it in one frame. A word shorter than `base` + `perLetter` × its letters (at most `max`) starts earlier, into the
+ * pause, no closer than `gap` to the word before (the first word of a line: no earlier than `lineLead` before the line), its
+ * letters spread over the longer span; its end stays
+ */
+const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1 };
 /** a W before a vowel holds its pucker this long (s) into the word before the jaw drops into the vowel */
 const W_HOLD = 0.05;
 /** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
@@ -170,7 +185,23 @@ const MOODS: [string, RegExp][] = [
   ['wry', /wry|teas|playful|smug|amused|dry|sarcas|humou?r|mock|cheek|sly|knowing|challeng|grin/],
   ['warm', /warm|gentle|tender|fond|kind|reassur|smil|happy|delight|bright|excit|laugh/],
 ];
-const moodOf = (tag: string) => (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
+/**
+ * a laugh's tag is warm unless the laugh itself is sad (LAUGH_MOOD): June's "[softly, moved, a tired laugh] Three years…"
+ * read as hurt by its "tired", and the corners went from the laugh's smile to down in a few frames on "Three" (19 at
+ * 51.1-51.27, the user's note)
+ */
+const LAUGH_MOOD = { laugh: /laugh/, sad: /sad|bitter|hurt|cry|tear|broken|hollow/ };
+/**
+ * each speaker's habitual side (SPEECH_SIDE; +1 the character's left): people talk a little more out of one side of the mouth,
+ * so the speech's own one-sided shapes (the lips lifted off the teeth, the stretch) are `k` more on that side and `k` less on
+ * the other, and the opening sits `shift` (mouthSide per unit of jawOpen) toward it (the user: "subtle asymmetry"; the
+ * phrase's corners, CORNERS, already alternate sides on top of it). Rounded shapes are evened out by face.ts ROUND_OVER.sym
+ */
+const SPEECH_SIDE = { side: { JUNE: 1, FELIX: -1, OKAFOR: -1, ADA: 1 } as Record<string, number>, k: 0.15, shift: 0.1, chans: ['upperLipRaise', 'lowerLipDepress', 'lipStretch'] };
+const moodOf = (tag: string) => {
+  const m = (MOODS.find(([, re]) => re.test(tag)) ?? ['neutral'])[0];
+  return m === 'hurt' && LAUGH_MOOD.laugh.test(tag) && !LAUGH_MOOD.sad.test(tag) ? 'warm' : m;
+};
 /** a side's channel names: +1 the character's left */
 const sided = (pose: Record<string, number>, side: number, w = 1): ChannelPose => {
   const o: ChannelPose = {};
@@ -392,6 +423,19 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const n = Math.max(1, s.length);
         words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n), at: Infinity });
       }
+    // (MIN_WORD: a word the timing squeezed after a pause starts earlier, into the pause)
+    words.forEach((w, i) => {
+      const a = w.t0[0], b = w.t1[w.t1.length - 1];
+      const n = w.text.replace(/[^A-Za-z]/g, '').length;
+      const want = Math.min(MIN_WORD.max, MIN_WORD.base + MIN_WORD.perLetter * n);
+      if (n < 2 || b - a >= want) return;
+      const prev = i > 0 ? words[i - 1].t1[words[i - 1].t1.length - 1] : l.t0 - MIN_WORD.lineLead;
+      const a2 = Math.max(prev + MIN_WORD.gap, b - want);
+      if (a2 >= a) return;
+      const k = (b - a2) / Math.max(1e-4, b - a);
+      w.t0 = w.t0.map((x) => b - (b - x) * k);
+      w.t1 = w.t1.map((x) => b - (b - x) * k);
+    });
     for (const w of words) {
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
@@ -534,7 +578,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const dn1 = Math.max(k.t1, k.te + (pause ? JAW.settle : JAW.fall));
     if (t <= up0 || t >= dn1) continue;
     const e = ss(up0, k.tn, t) * (1 - ss(k.te, dn1, t));
-    jaw = Math.max(jaw, k.J * e);
+    // (JAW.sag: a held vowel eases back a little through its hold)
+    const sag = 1 - JAW.sag * ss(k.tn, k.te + JAW.sagTail, t);
+    jaw = Math.max(jaw, k.J * e * sag);
   }
   // (inside a word the jaw never quite shuts)
   let on = 0;
@@ -615,6 +661,18 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const j = ch.jawOpen ?? jaw;
     ch.jawOpen = j + (Math.min(j, CLOSE.jaw) - j) * cl;
     for (const c of CLOSE_PARTS) if (ch[c]) ch[c] = ch[c]! * (1 - CLOSE.part * cl);
+  }
+  // (SPEECH_SIDE: the speaker's habitual side)
+  {
+    const sd = SPEECH_SIDE.side[id] ?? 0;
+    if (sd) {
+      for (const n of SPEECH_SIDE.chans) {
+        const L = `${n}L` as Channel, Rr = `${n}R` as Channel;
+        if (ch[L]) ch[L] = ch[L]! * (1 + SPEECH_SIDE.k * sd);
+        if (ch[Rr]) ch[Rr] = ch[Rr]! * (1 - SPEECH_SIDE.k * sd);
+      }
+      ch.mouthSide = (ch.mouthSide ?? 0) + SPEECH_SIDE.shift * sd * (ch.jawOpen ?? jaw);
+    }
   }
   // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
   {
