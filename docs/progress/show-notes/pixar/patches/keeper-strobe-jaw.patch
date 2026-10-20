@@ -1,0 +1,30 @@
+# PARKED for pixar-keeper (pixar-face, run 5, 2026-10-21; look.ts is keeper's): the shutter's sub-frames follow the JAW.
+# What: look.ts strobePoints adds two points per figure as the jaw carries them (the lower lip's front, the chin's bottom):
+#   ToyFace.jaw.matrix (head space) then the head's world matrix. STROBE then counts a fast-moving jaw like a fast hand.
+# Why: the reviewer's "Felix's lower lip a pale grey slab" in 11's close (11 33.2-37.6; worst 11 35.6, "SOFT-ware!") is
+#   not colour or shading. The jaw closes 0.92 -> 0.11 inside that one frame (the F after the open "ah"), and STROBE
+#   followed only HEAD points (the eyes, brows, nose, mouth and chin anchors ride the head, not the jaw). So the frame
+#   got the minimum 4 sub-frames, and the pale lower teeth printed as 4 stacked copies.
+#   With &toysamples=32 the same frame is a clean blur; with this patch the adaptive count gives the same clean blur.
+# Stills: /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r5d/stills/strobe-jaw-11-35.6.png
+#   (11 35.6 mouth: main | a slower jaw clamp, not adopted | this patch).
+# Cost: only frames whose lower lip or chin moves more than STROBE.px (2.5 px at 1080p) between sub-frames get more.
+#   Talking closes with a fast jaw: one-frame jawOpen changes over 0.3 are ~1900 of the show's ~41600 speech frames
+#   (tools/toyface/snaps.mts), so expect a few % more render time on talking scenes (not measured: check with
+#   &toystrobelog, globalThis.__toySamples, on 11 33-38 before/after).
+# Check: 11 35.6 (and 33.2-37.6) at full size; a strobe/snap QA on any film (the feature list grows by 2 per figure, in a
+#   fixed order, so index-keyed logs shift).
+# Not QA'd. Apply: git apply docs/progress/show-notes/pixar/patches/keeper-strobe-jaw.patch
+diff --git a/src/cinema/look/toy/look.ts b/src/cinema/look/toy/look.ts
+index 239ad2ae..5b88984c 100644
+--- a/src/cinema/look/toy/look.ts
++++ b/src/cinema/look/toy/look.ts
+@@ -821,6 +821,8 @@ class ToyLook implements Look {
+         [cr.c[0] + cr.r[0], cr.c[1], cr.c[2]], [cr.c[0] - cr.r[0], cr.c[1], cr.c[2]], [cr.c[0], cr.c[1] + cr.r[1], cr.c[2]], [cr.c[0], cr.c[1], cr.c[2] + cr.r[2]], [cr.c[0], cr.c[1], cr.c[2] - cr.r[2]],
+       ];
+       for (const l of loc) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(M) : off());
++      // (the jaw: the lower lip's front and the chin as the jaw carries them, so a fast-closing jaw gets its sub-frames)
++      for (const l of [[0, A.mouth[1] - 0.012, A.mouth[2]], [F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2]]]) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(c.faceRig.jaw.matrix).applyMatrix4(M) : off());
+       for (const sd of ['L', 'R'] as const) {
+         out.push(show ? c.jointWorld(`fore${sd}`) : off());
+         // (the hand's own joints, the fingers' and the thumb's, and each finger's tip a joint's length beyond its last)
