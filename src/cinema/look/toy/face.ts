@@ -59,6 +59,8 @@ export interface FacePose {
    * (+y: the flesh rides higher than the head, as on a sudden drop). FLESH_LAG turns it into fleshY. Pure in the pose
    */
   lag?: [number, number, number];
+  /** how much the face is laughing (0..1; perform.ts's laugh): the laugh's own mouth and eyes, LAUGH_FACE */
+  laugh?: number;
 }
 
 export const VISEMES = {
@@ -73,7 +75,10 @@ export const VISEMES = {
   L: { ...MOUTH_REST, open: 0.45, wide: 0.2, teeth: 0.8, tongue: 0.9 },
   S: { ...MOUTH_REST, open: 0.14, wide: 0.45, smile: 0.1, teeth: 1 },
   smile: { ...MOUTH_REST, smile: 1, wide: 0.15 },
-  laugh: { ...MOUTH_REST, open: 1, smile: 0.9, wide: 0.4, teeth: 0.85, tongue: 0.6 },
+  // (the laugh: perform.ts plays it, its opening × the "ha"s' bounce; LAUGH_FACE shapes it. open 0.62, smile 1, wide 0.1, tongue
+  // 0.15, run 5: at open 1, wide 0.4, tongue 0.6 June's soft, tired laugh gaped four times, a stretched bucket with the
+  // tongue up; the user: "really weird and not attractive")
+  laugh: { ...MOUTH_REST, open: 0.62, smile: 1, wide: 0.1, teeth: 1, tongue: 0.15 },
 } satisfies Record<string, MouthShape>;
 export type Viseme = keyof typeof VISEMES;
 
@@ -252,6 +257,30 @@ export const LID_SHUT = { flat: 0.22, from: 0.6 };
 /** the most the two sides' lipStretch may differ (a corner stretched out alone smeared the mouth onto the far cheek) */
 export const STRETCH_ASYM = 0.15;
 /**
+ * THE LAUGH'S FACE (FacePose.laugh, 0..1: how much the face is laughing; perform.ts sets it with its laugh), Pixar's laugh
+ * (ref/pixar/bar/laugh: insideout2 23.92, luca 37.65, elemental 34.55): an open, rounded D, the upper teeth in a band under a
+ * raised upper lip, a thin lower lip, the corners up and not stretched, the cheeks round under the eyes, the jaw not gaping.
+ *   the mouth   with the jaw open (`jaw`, eased), the upper lip up to at least `upLip` (upperLipRaise) and the lower lip rolled
+ *               in `thinLow` (lipRollInD: everted, it hung thick and pale under the opening); the stretch less by `stretch`,
+ *               the tongue's lift less by `tongue`, the jaw past `knee` opening only `slope` as fast; the teeth under the
+ *               raised lip lit `teeth` brighter (in the scenes' warm, low light the band of teeth read as a grey bar)
+ *   the eyes    (`eyes`) the upper lids stay relaxed while the lower lids make the crescent, Pixar's laughing eye: the upper
+ *               lid's drop with LID_CRESCENT (`upDown`) × (1 − `upKeep`), its follow of the eyes looking down as the head
+ *               tips back × (1 − `pitchKeep`); the lower lid `lowUp` rad higher; a squeeze's blink closes the upper lid as
+ *               blink^(1 + `blinkPow`) while the lower lid comes up with the blink itself, so a half squeeze narrows the eye
+ *               from below into a crescent and a full one still shuts it (an upper lid half down read sleepy, 19 at 50.95)
+ * (Run 5, the user on June's laugh at 19 50.2-51.3: "really weird and not attractive". Keyed on the laugh only: keyed on the
+ * corners' pull, every wry line's smile showed the teeth on every word; `jaw` from 0.06, not 0.03: the teeth stayed bared
+ * with the jaw nearly shut between the "ha"s, a "cheese" grin, 01 at 89.7)
+ */
+export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.75, pitchKeep: 0.6, lowUp: 0.06, blinkPow: 1.4 }, teeth: 1.0 };
+/**
+ * the cheeks' raise eases off past `at` (cheekRaise; each unit past it counts `slope`): stacked in a laugh (perform's laugh
+ * cheek, the smile's), it reached the clamp, 1.3, and the cheeks ballooned out into a ridge from the nose to the jaw, a wide,
+ * jowly lower face and a crease in three-quarter (19 at 50.4-50.95, run 5)
+ */
+export const CHEEK_KNEE = { at: 0.75, slope: 0.3 };
+/**
  * how much the lid shells' baked occlusion (sculpt-face.ts LID_FOLD) darkens their colour (tried 0.8 for critic r15's "lids as
  * discs" in three-quarter: barely visible; a longer LID_FOLD.reach blotched the lids as they turned)
  */
@@ -420,6 +449,9 @@ export class ToyFace {
     ];
   }
 
+  /** the laugh as last posed (FacePose.laugh), and its share of the teeth shown (LAUGH_FACE) */
+  private laughW = 0;
+  private laughTeeth = 0;
   /** the teeth's and the tongue's materials with their own colour and gloss (MOUTH_SHADE scales them) */
   private inMouth: { m: THREE.MeshPhysicalMaterial; col: THREE.Color; coat: number; spec: number }[] = [];
 
@@ -496,16 +528,17 @@ export class ToyFace {
       // (and darker still inside a round mouth: MOUTH_SHADE.roundMin, the teeth out of sight in a pout)
       const mn = MOUTH_SHADE.min * (1 - MOUTH_SHADE.roundMin * Math.min(1, c.lipPucker + 0.7 * c.lipFunnel));
       const f = mn + (1 - mn) * ss01(MOUTH_SHADE.open[0], MOUTH_SHADE.open[1], o);
-      for (const t of this.inMouth) {
+      this.inMouth.forEach((t, i) => {
         // (darkened toward a warm brown, TEETH_LOOK.shade, not grey)
         const w = 1 - f;
-        t.m.color.copy(t.col).multiplyScalar(f);
+        // (the laugh's teeth lit brighter, LAUGH_FACE.teeth; the teeth are the first)
+        t.m.color.copy(t.col).multiplyScalar(f * (i === 0 ? 1 + LAUGH_FACE.teeth * this.laughTeeth : 1));
         t.m.color.r *= 1 + (TEETH_LOOK.shade[0] - 1) * w;
         t.m.color.g *= 1 + (TEETH_LOOK.shade[1] - 1) * w;
         t.m.color.b *= 1 + (TEETH_LOOK.shade[2] - 1) * w;
         t.m.clearcoat = t.coat * f;
         t.m.specularIntensity = t.spec * f;
-      }
+      });
     }
     // the skin's creases (materials.ts toyWrinkles) follow the channels that make them
     const U = this.uniforms;
@@ -527,6 +560,25 @@ export class ToyFace {
     c.squintL += squint;
     c.squintR += squint;
     if (Fp.ch) addCh(c, Fp.ch);
+    // (CHEEK_KNEE: a stacked cheek raise eases off instead of ballooning)
+    for (const n of ['cheekRaiseL', 'cheekRaiseR'] as const) if (c[n] > CHEEK_KNEE.at) c[n] = CHEEK_KNEE.at + (c[n] - CHEEK_KNEE.at) * CHEEK_KNEE.slope;
+    // (LAUGH_FACE: a laughing mouth is a D with the upper teeth showing, a thin lower lip, the jaw not gaping)
+    {
+      const lf = Math.max(0, Math.min(1, Fp.laugh ?? 0));
+      this.laughW = lf;
+      this.laughTeeth = 0;
+      if (lf > 0) {
+        const os = lf * ss01(LAUGH_FACE.jaw[0], LAUGH_FACE.jaw[1], c.jawOpen);
+        this.laughTeeth = os;
+        c.upperLipRaiseL = Math.max(c.upperLipRaiseL, LAUGH_FACE.upLip * os);
+        c.upperLipRaiseR = Math.max(c.upperLipRaiseR, LAUGH_FACE.upLip * os);
+        c.lipRollInD += LAUGH_FACE.thinLow * os;
+        c.lipStretchL *= 1 - LAUGH_FACE.stretch * lf;
+        c.lipStretchR *= 1 - LAUGH_FACE.stretch * lf;
+        c.tongueUp *= 1 - LAUGH_FACE.tongue * lf;
+        if (c.jawOpen > LAUGH_FACE.knee) c.jawOpen -= (c.jawOpen - LAUGH_FACE.knee) * (1 - LAUGH_FACE.slope) * lf;
+      }
+    }
     // (PUCKER_OPEN: a pucker gives way to the funnel as the jaw opens: pursed hard over an opening jaw, the lips parted in a
     // jagged star (a W going into "want", critic r13 at 12 11.92); an open round mouth is the funnel's, not the pucker's)
     {
@@ -635,10 +687,12 @@ export class ToyFace {
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
       const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr + LIDS.worryOpen * Math.min(1.3, lift);
+      // (LAUGH_FACE.eyes: laughing, the upper lid stays relaxed and the lower lid makes the crescent)
+      const lw = this.laughW, LE = LAUGH_FACE.eyes;
+      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift);
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
-      const eU = open + (shut - open) * blink;
-      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3, open - LIDS.gap, LID_CRESCENT.lowMax - pitch * 0.3 + (1 - cr) * 0.6);
+      const eU = open + (shut - open) * (lw > 0 ? Math.pow(blink, 1 + LE.blinkPow * lw) : blink);
+      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6);
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);

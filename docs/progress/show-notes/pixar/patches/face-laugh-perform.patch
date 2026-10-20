@@ -1,0 +1,107 @@
+# FOR pixar-acting-r5b TO APPLY (pixar-face, run 5, 2026-10-20): the laugh's perform.ts side, for the user's note on June's laugh
+# ("really weird and not attractive looking make it look way more attractive when she laughs and normal"; 19 at 50.2-51.3, 01 at 30.7-31.6).
+# What: LAUGH_JAW { floor 0.4 -> 0.38, jaw 0.3 -> 0.08 } and the "ha"s' size lg.up (the laugh's amp in it) instead of lg.up / max(0.3, lg.k)
+#   (which cancelled the amp: a soft, tired laugh gaped jaw 0.34 <-> 1.0 four times); LAUGH_CHEEK 1.05 -> 0.45 (with the viseme's
+#   smile the cheeks stacked to the clamp, 1.3: a wide, jowly lower face); LAUGH_LIDS.between 0.35 -> 0.1 and each "ha"'s squeeze
+#   × lg.k (heavy, sleepy upper lids; a soft laugh's eyes screwed shut three times); LAUGH_WORRY 0.7 (a "moved" line's worried brow
+#   eased under the laugh: browInnerUp 0.68 over an open mouth read as distress); and `laugh: laughU` on the FacePose.
+# The face side is committed (face.ts VISEMES.laugh open 0.62, CHEEK_KNEE, LAUGH_FACE: FacePose.laugh gives the D-shaped mouth with
+#   the upper teeth showing and a thin lower lip, the jaw's knee at 0.45, the laughing eyes' crescent from below, brighter teeth).
+#   Without `laugh: laughU` LAUGH_FACE does nothing (FacePose.laugh is optional).
+# How I checked it (with the face side): 19 at 50.4/50.65/50.95/51.1 and 01 at 30.95-31.35 (June), 49.2 and 89.55/89.7 (Felix's
+#   nervous laugh and "Ha!") at full size, 1920x1080; chlog 19 50.2-51.3: jaw 0.16 between the "ha"s, 0.44 on them (was 0.34/1.01),
+#   cheekRaise 0.77 (1.3), upperLipRaise 0.72 on the "ha"s, browInnerUp 0.42 (0.68), blink 0.1 between (0.35).
+#   Stills: <M>/face-r5b/s19head (before) and s19d, s01d (after), <M> = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad.
+#   QA (toy-qa, the face kinds + strobe/snap, both aspects) on 01, 16, 19, 14, 12 with this patch and the face side applied: identical to
+#   8ea0abff (01 and 16: the same two strobes each in June's fingers; no face items).
+# Not in this patch (perform/acting, seen at 19 51.18-51.28 right after the laugh, the user's "Three snaps from a smile to corners
+#   down and a pucker in ~2 frames"): as laughU ends, UPPER's mouth keys (lipCornerDepress 0.15 -> 0.40 in 2 frames) and the
+#   accent's brow (browInnerUp 0.53 -> 1.30 in 2-3 frames at 51.2-51.28) come back at once; ease them in over ~0.3 s after a laugh.
+#   (lipsync.ts's own corners there are fixed on the face side: a laugh's tag is warm, not hurt, LAUGH_MOOD.)
+# Apply: git apply docs/progress/show-notes/pixar/patches/face-laugh-perform.patch
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index db0379a0..05bed02a 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -682,10 +682,14 @@ function restAttOf(cid: string, v: string, seed: number, seg: number, yaw: numbe
+  *  this far with it (m at S 1.45): Felix's two hands lay flat as a pair through June's line, 01 at 57-60, critic r8 */
+ const LISTEN_CURL_BACK = 0.015;
+ /** LAUGH (acting.ts): the cheeks' raise through a laugh (the face rig's cheekRaise, which pushes the lower lids up into crescents;
+- *  pixar-face's lab has a Pixar laugh's peak at 1.2-1.25 with the laugh viseme's own; it was 0.8) */
+-const LAUGH_CHEEK = 1.05;
+-/** a laugh's lids between the "ha"s: this much of a blink (the face lab's 0.3-0.5; the eyes opened wide between the squeezes) */
+-const LAUGH_LIDS = { between: 0.35 };
++ *  with the laugh viseme's own smile the cheeks reach ~0.8-0.9, face.ts CHEEK_KNEE above. 0.45, run 5: at 1.05 they stacked to the
++ *  clamp, a wide, jowly lower face with a ridge from the nose to the jaw, 19 at 50.4-50.95; the user: June's laugh "really weird
++ *  and not attractive") */
++const LAUGH_CHEEK = 0.45;
++/** a laugh's lids between the "ha"s: this much of a blink (0.1, run 5: at 0.35 the upper lids hung at a third, heavy and
++ *  sleepy, not happy; face.ts LAUGH_FACE.eyes makes the laughing eye's crescent from below). Each "ha"'s squeeze (acting's
++ *  LAUGH.shut) is × the laugh's size (lg.k: a soft, tired laugh's eyes don't screw shut three times) */
++const LAUGH_LIDS = { between: 0.1 };
+ /** acting.ts UPPER's mouth parts (the corners down, a corner tucked, the mouth to one side, the chin) are cut by `talkCut` while
+  *  the character speaks a line (eased round it): lipsync.ts CORNERS carries the corners in speech, and the two stacked (pixar-face) */
+ const UPPER_MOUTH = { talkCut: 0.6 };
+@@ -698,7 +702,13 @@ const LAUGH_EASE = { in: 0.32, out: 0.45 };
+  * at a peak, and the jaw drops `jaw` more on it (at 0.7 of the opening between, June held one grin for 8 frames, critic
+  * r11, 19 at 51.07-51.73)
+  */
+-const LAUGH_JAW = { floor: 0.4, jaw: 0.3 };
++// (floor 0.38, jaw 0.08, and the "ha"s' size is lg.up as acting gives it, × the laugh's amp, run 5: at 0.4 and 0.3 with lg.up / lg.k,
++// which cancelled the amp, June's soft, tired laugh gaped from jaw 0.34 to 1.0 four times, 19 at 50.35-50.93; face.ts VISEMES.laugh
++// (open 0.62) and LAUGH_FACE (a knee at 0.45) give the D-shaped laughing mouth)
++const LAUGH_JAW = { floor: 0.38, jaw: 0.08 };
++/** a laugh eases the worried brow (the tags' hurt and fear, the line's worry keys) by this much: the worried brow of a "moved"
++ *  line over the laugh's open mouth read as distress (19 at 50.4-50.95, browInnerUp 0.68 under the laugh) */
++const LAUGH_WORRY = 0.7;
+ /** LISTEN: the curl's goal, a loose fist with the index lifted off it and the thumb kept where the hand on its side has it
+  *  (mixed toward HANDS.fist the thumb went through the index on the way, the QA's finger-through) */
+ const LISTEN_CURL_FINGERS: FingerPose = { curl: [0.7, 1.2, 1.35, 1.45], tip: 1.0, spread: 0.02, thumb: 0.25, thumbCurl: 0.3, fan: [0.04, 0, -0.05, -0.12] };
+@@ -6146,7 +6156,7 @@ export class Performer {
+     // (acting.ts LAUGH: the "ha" pulses: the mouth opens wider on each, the eyes squeeze shut at its peak, the cheeks up)
+     const lg = actingOf(this.scene).laugh(plan.id, t);
+     if (laughU > 0) {
+-      const bounce = LAUGH_JAW.floor + (1 - LAUGH_JAW.floor) * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
++      const bounce = LAUGH_JAW.floor + (1 - LAUGH_JAW.floor) * clamp(lg.up, 0, 1);
+       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
+     }
+     mouth.smile = clamp(mouth.smile, -1, 1.1);
+@@ -6188,7 +6198,7 @@ export class Performer {
+     const brow = ex[EX.brow];
+     const asym = ex[EX.asym];
+     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
+-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, Math.max(lg.shut, LAUGH_LIDS.between) * laughU);
++    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
+     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughU);
+     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughU);
+     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
+@@ -6197,11 +6207,11 @@ export class Performer {
+     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut, lidUpL: AF.anger.lidUp * af.anger, lidUpR: AF.anger.lidUp * af.anger });
+     if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughU);
+     if (laughU > 0) {
+-      const ck = LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up / Math.max(0.3, lg.k), 0, 1));
++      const ck = LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up, 0, 1));
+       ch.cheekRaiseL = (ch.cheekRaiseL ?? 0) + ck;
+       ch.cheekRaiseR = (ch.cheekRaiseR ?? 0) + ck * 0.9;
+       // (LAUGH_JAW: the jaw drops on each "ha")
+-      ch.jawOpen = (ch.jawOpen ?? 0) + LAUGH_JAW.jaw * laughU * clamp(lg.up / Math.max(0.3, lg.k), 0, 1);
++      ch.jawOpen = (ch.jawOpen ?? 0) + LAUGH_JAW.jaw * laughU * clamp(lg.up, 0, 1);
+     }
+     // (UPPER's mouth with its key: the corners down, a corner tucked, the mouth to one side, the chin; fully between words,
+     // half under the speech; and through a line of one's own, UPPER_MOUTH.talkCut less, lipsync's CORNERS leading)
+@@ -6254,11 +6264,13 @@ export class Performer {
+       lids,
+       squint,
+       brows: {
+-        L: { raise: accented(ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, accL), worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry, angry: angL },
+-        R: { raise: accented(ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, accR), worry: base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry, angry: angR },
++        L: { raise: accented(ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, accL), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry) * (1 - LAUGH_WORRY * laughU), angry: angL },
++        R: { raise: accented(ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, accR), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry) * (1 - LAUGH_WORRY * laughU), angry: angR },
+       },
+       mouth,
+       ch,
++      // (face.ts LAUGH_FACE: the laugh's own mouth and eyes)
++      laugh: laughU,
+     };
+   }
+ }

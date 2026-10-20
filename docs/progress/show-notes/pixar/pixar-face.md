@@ -2,7 +2,17 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 5, wrapped early, 2026-10-19 ~23:00 PDT; for a session on any machine)
+## RESUME HERE (run 5, second session, 2026-10-20 JST evening; for a session on any machine)
+
+`<M>` for this session = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r5b` (helpers in `<M>/bin`: `lab.sh`, `scene.sh <name> <film> <times> [crop]`, `grid.py`, `qa.sh`, `clips.sh`).
+
+**Landed (step 1-3 of the plan below):** June's laugh, the face side (face.ts `VISEMES.laugh`, `CHEEK_KNEE`, `LAUGH_FACE` keyed on the new `FacePose.laugh`; look-toy.md "Run 5: June's laugh"); the perform.ts side is `patches/face-laugh-perform.patch`, sent to pixar-acting-r5b to apply (LAUGH_JAW, LAUGH_CHEEK, LAUGH_LIDS, LAUGH_WORRY, `laugh: laughU`). Without the patch LAUGH_FACE is inert (no FacePose.laugh) and the laugh is only smaller (VISEMES.laugh) with the cheeks capped (CHEEK_KNEE). Commits: see `git log --grep "laugh" -- src/cinema/look/toy/face.ts`.
+- Before/after stills: `<M>/s19head` (HEAD) vs `<M>/s19d` (all of it), `<M>/s19d/ba.png` (side by side at review scale), `<M>/s01d/june.png`, `felix.png`, `<M>/s19e` (the laugh into "Three").
+- Measured (chlog, 19 50.2-51.3, with the patch): jaw 0.16 between the "ha"s and 0.44 on them (was 0.34 <-> 1.01), cheekRaise 0.77 (1.3), upperLipRaise 0.72 on the "ha"s (0.26), blink 0.1 between (0.35), browInnerUp 0.42 (0.68).
+
+**In progress:** lip-sync (lipsync.ts, uncommitted until QA'd): shapes form over 2-3 frames (`LIPS` rise 0.08, closeRise 0.06, fall 0.09; `JAW` rise 0.08, fall 0.09), a held vowel's jaw eases back (`JAW.sag`), a word the timing squeezes after a pause starts earlier (`MIN_WORD`: "And" 0.02 s, "Three" 0.012 s, 110 words), each speaker's habitual side (`SPEECH_SIDE`), a laugh's tag is warm (`LAUGH_MOOD`). Probe: `npx tsx tools/toyface/snaps.mts $PWD 30 [films]` (per-frame jumps of the speech channels, the jaw's turns per second): 99th-percentile one-frame jaw change 0.55 -> 0.46, closure 0.75 -> 0.62, pucker 0.65 -> 0.53.
+
+## RESUME HERE, run 5 first session (superseded by the above; wrapped early, 2026-10-19 ~23:00 PDT)
 
 **The user's run-5 notes for the face** (their words, after the run-4 clips: "really really good… clearly way better than before"):
 - "June's laughing face is really weird and not attractive looking make it look way more attractive when she laughs and normal".
