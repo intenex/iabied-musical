@@ -1,6 +1,6 @@
 # Observatory UI verification
 
-Verified locally on 2026-10-21 (Asia/Tokyo), using Chrome through Playwright against the standalone Vite entry at `http://localhost:5186/explore/`.
+Verified locally on 2026-10-21 (Asia/Tokyo), using Playwright’s separate Chrome for Testing against the standalone Vite entry at `http://localhost:5186/explore/`.
 
 ## Reproduce
 
@@ -11,7 +11,7 @@ node_modules/.bin/tsx tools/observatory/browser-check.ts
 node_modules/.bin/tsx --test src/observatory/experiment-model.test.ts
 ```
 
-`OBSERVATORY_QA_URL` can select another local entry URL. The browser script imports the existing `NO_APP_COPY` Chrome flag so launching the test does not copy the Chrome application bundle. Browser contexts are isolated from the user's existing notes and sessions, and close after the run.
+`OBSERVATORY_QA_URL` can select another local entry URL. The browser script uses the `chromium` channel, never the user’s Chrome application, and imports the existing `NO_APP_COPY` flag so launching the test does not copy the Chrome application bundle. Browser contexts are isolated from the user's existing notes and sessions, and close after the run.
 
 ## Results
 

@@ -8,7 +8,7 @@ import { ARGUMENT_CLAIMS, OBJECTIONS } from '../../src/observatory/content.ts';
 const base = process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5186/explore/';
 const output = new URL('../../out/observatory-qa/',import.meta.url).pathname;
 await mkdir(output,{recursive:true});
-const browser = await chromium.launch({channel:'chrome',headless:true,args:[NO_APP_COPY]});
+const browser = await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 const context = await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',acceptDownloads:true});
 const page = await context.newPage();
 const errors:string[]=[];
