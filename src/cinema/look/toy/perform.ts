@@ -81,9 +81,10 @@ const PUT_OFF = { out: 0.07, up: 0.05 };
 /**
  * a prop held by a handle over its top (the kettle) let go of: the hand comes up off the handle and back toward the holder
  * first (m at S 1.45), then down to the side (straight back, the hand and forearm went down through the kettle, 5.8 cm,
- * 14 at 1.38 s); and out to the holding side `out` (back to the shoulder alone, it came up past her chin, 14 at 1.35)
+ * 14 at 1.38 s); and out to the holding side `out` (back to the shoulder alone, it came up past her chin, 14 at 1.35); after
+ * resting on the handle `rest` s once it's set down (inside the withdraw's own time: a beat of contact, then the hand leaves)
  */
-const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle']) };
+const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, rest: 0.16, props: new Set(['kettle']) };
 /**
  * the kettle held by its top handle: the elbow's pole out to the holding side (`out`), down (`down`) and back (`back`). Held
  * up over the counter the wrist is above June's shoulder, and the rest's pole (straight back) put the elbow up at her mouth,
@@ -4276,7 +4277,9 @@ export class Performer {
           if (s === hands[0]) holds.push(attach({ prop: e.prop, grip: null }, c, s, gripKind(e.prop, s), gUse, ctx.grip(e.prop)));
         } else {
           // (SETTLE: back past where it's going and settling there)
-          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry, PUT.back);
+          // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
+          const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : 0;
+          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
           if (e.hand === 'B') {
             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
             // back, a hand on a wall drew in through the box)
@@ -4304,7 +4307,7 @@ export class Performer {
             const back = sh.clone().sub(target.wrist).setY(0);
             if (back.lengthSq() > 1e-8) back.normalize();
             const off = target.wrist.clone().addScaledVector(back, PUT_OFF_TOP.back * S1).addScaledVector(UP, PUT_OFF_TOP.up * S1).addScaledVector(lft, (s === 'L' ? 1 : -1) * PUT_OFF_TOP.out * S1);
-            const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
             a.wrist.copy(target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
             // (the hold's elbow, KETTLE_POLE, handed back to the chest rule over the withdraw)
             this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
