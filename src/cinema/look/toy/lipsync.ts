@@ -75,13 +75,16 @@ const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U'
  * it goes: tagTimes); at most `max`
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
-const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0.85, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+// (emph 1.3, content 1.12, stressK 0.2, max 1.3: at 1.45, 1.22, 0.28, 1.5 the stressed words gaped, a jaw that flapped rather
+// than moved like a real one; the user, 2026-10-19: "shapes that match the sounds without exaggeration")
+const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: 0.85, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.08, max: 1.3 };
 /**
  * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
  * for words of stress `stress` or more under a tag matching ANGRY
  */
-const SQUARE = { up: 0.55, down: 0.5, stretch: 0.4, stress: 1.0 };
+// (up 0.35, down 0.3, stretch 0.3: at 0.55, 0.5, 0.4 a bared, toothy square; the user found the faces scary, 2026-10-19)
+const SQUARE = { up: 0.35, down: 0.3, stretch: 0.3, stress: 1.0 };
 const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell/;
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 const REDUCED = 0.65;
@@ -129,7 +132,10 @@ interface Track {
  * word's end, down `acc`[1]). Values (channel weights) are what reads in a 480 px close: a corner pull of 0.4+, a side
  * difference of 0.3+ (pixar-face's note to pixar-acting). A phrase breaks at punctuation, a gap of `gap` s, or past `maxLen` s
  */
+// (scale 0.6: at full size the corners pulled and dropped on every phrase and the mouth rested lopsided between words, busy
+// and mannered; the user, 2026-10-19: "a calm mouth between phrases", "insanely natural")
 const CORNERS = {
+  scale: 0.6,
   gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
   phrase: {
     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
@@ -320,12 +326,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         while (j + 1 < ws.length && !/[,.;:!?—…]/.test(ws[j].text) && ws[j + 1].t0 - ws[j].t1 < CORNERS.gap && ws[j + 1].t1 - ws[i].t0 < CORNERS.maxLen) j++;
         const mood = moodOf(tagT(ws[i].t0));
         const P = CORNERS.phrase[mood];
-        const ch: ChannelPose = { ...sided(P.lead, side), ...sided(P.other, -side) };
-        if (P.mouthSide) ch.mouthSide = P.mouthSide * side;
-        if (P.chinRaise) ch.chinRaise = P.chinRaise;
+        const ch: ChannelPose = { ...sided(P.lead, side, CORNERS.scale), ...sided(P.other, -side, CORNERS.scale) };
+        if (P.mouthSide) ch.mouthSide = P.mouthSide * side * CORNERS.scale;
+        if (P.chinRaise) ch.chinRaise = P.chinRaise * CORNERS.scale;
         tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease });
         for (let k = i; k <= j; k++)
-          if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side), ease: CORNERS.acc });
+          if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc });
         side = -side;
         i = j + 1;
       }

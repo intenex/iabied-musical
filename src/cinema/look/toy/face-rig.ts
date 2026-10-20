@@ -88,8 +88,10 @@ export function both(name: string, w: number, wR = w): ChannelPose {
 export const VISEME_CH = {
   closed: {},
   A: { jawOpen: 0.85, upperLipRaiseL: 0.3, upperLipRaiseR: 0.3, lowerLipDepressL: 0.2, lowerLipDepressR: 0.2 },
-  E: { jawOpen: 0.38, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.3), ...both('lipCornerPull', 0.12), ...both('lowerLipDepress', 0.25) },
-  I: { jawOpen: 0.2, ...both('lipStretch', 0.7), ...both('upperLipRaise', 0.35), ...both('lipCornerPull', 0.22), ...both('lowerLipDepress', 0.3) },
+  // (E, I and S gentler, run 4: at stretch 0.45/0.7/0.4 with the lips 0.3-0.35 off the teeth, every "ee" and "s" was a wide,
+  // toothy grin; the user, 2026-10-19: "mouth sizes gentle, not big and toothy")
+  E: { jawOpen: 0.38, ...both('lipStretch', 0.3), ...both('upperLipRaise', 0.2), ...both('lipCornerPull', 0.1), ...both('lowerLipDepress', 0.18) },
+  I: { jawOpen: 0.2, ...both('lipStretch', 0.45), ...both('upperLipRaise', 0.22), ...both('lipCornerPull', 0.15), ...both('lowerLipDepress', 0.2) },
   O: { jawOpen: 0.4, lipFunnel: 1, lipPucker: 0.6 },
   // (AW: the short o of a closed syllable, "job", "not", "wrong": the jaw down, the lips a little rounded, an open oval; as
   // O, the jaw was cut by the rounding and "job" was a 2-3 px slit, critic r10 at 01 40.13)
@@ -101,7 +103,7 @@ export const VISEME_CH = {
   FV: { jawOpen: 0.06, lipTuckD: 1, ...both('upperLipRaise', 0.6), ...both('lipStretch', 0.2) },
   L: { jawOpen: 0.32, tongueUp: 1, ...both('upperLipRaise', 0.25), ...both('lipStretch', 0.15) },
   TH: { jawOpen: 0.22, tongueOut: 1, ...both('upperLipRaise', 0.25) },
-  S: { jawOpen: 0.05, ...both('lipStretch', 0.4), ...both('upperLipRaise', 0.3), ...both('lowerLipDepress', 0.3) },
+  S: { jawOpen: 0.05, ...both('lipStretch', 0.25), ...both('upperLipRaise', 0.18), ...both('lowerLipDepress', 0.18) },
   // (pucker 0.55: an R rounds loosely and never seals, face-rig SEAL from 0.6; at 0.8 the r of "years" sealed the mouth
   // over the vowel round it, critic r13 at 19 51.98-52.32)
   R: { jawOpen: 0.2, lipPucker: 0.55, lipFunnel: 0.55 },

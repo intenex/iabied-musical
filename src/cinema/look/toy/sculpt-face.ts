@@ -712,7 +712,9 @@ export const LIPS = {
  */
 // (run 3, critic r13: narrow 0.48, fwd 0.0095, hole 0.0068, holeW 0.66 and the lips rolled out at the hole, evert/evertY: at
 // 0.58, 0.013, 0.005 and 0.55 an OO was a small protruding nub with a dark hole and no lip roll, a black dot in 12's blue light)
-export const PUCKER = { narrow: 0.48, fwd: 0.0095, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.0068, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.0016, evertY: 0.0007 };
+// (run 4: narrow 0.4, fwd 0.006, evert 0.001: at 0.48, 0.0095, 0.0016 an OO was a duck's pout pushed out of puffed cheeks,
+// the user, 2026-10-19: "natural, not exaggerated")
+export const PUCKER = { narrow: 0.4, fwd: 0.006, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.0068, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.001, evertY: 0.0005 };
 export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
 export const TUCK = { up: 0.003, back: 0.003, roll: 0.0022 };
 /**
