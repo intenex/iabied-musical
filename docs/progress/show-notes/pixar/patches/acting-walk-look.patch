@@ -17,6 +17,12 @@ QA (A/B, both aspects, skin pass, against b5d8adb8): 01 0-3.4 and 35.5-38.8 clea
 Earlier versions: WAY ahead along the body's facing swung the eye-line with a fast turn (01 36.93, 12 rad/s); the mark's
 own facing put the point behind Felix at the freezer (05 46.73, a 96 deg jump in a frame): both fixed in this version.
 
+Diagnosis of 13 3.4 (plog with the patch, 60 fps): the look point jumps 2.4 m in 0.05 s, (-2.38, 0.85, -1.03) at 3.383 to
+(-2.76, 1.04, 1.27) at 3.45, the head -144 -> -73 deg: the stretch ends as the walk ends (walkT 0.8-1), where LOOK_BACK's
+over-the-shoulder hold ramps in (kBack = ss(0.8, 1, walkT)) for Felix still round behind her, so the eased change from the
+way point meets a target that is itself swinging round. Likely fix: keep the stretch on past the walk's end until the other
+is within reach of the SETTLED facing (or until the next cue), so the change back starts from a still body.
+
 Next: the change back from WAY to someone round behind must be paced like a turn (13 3.4: it eases over LOOK_TURN from a
 point ahead to a point behind; cap the look's angular speed, or end the stretch only once the other is within reach for
 0.3 s); and keep the face to the lens in an establish/wide when the walker is the shot's subject or the walk is toward the
