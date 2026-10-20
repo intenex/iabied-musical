@@ -1,0 +1,45 @@
+pixar-acting-r5c, parked 2026-10-20 (run 5, third session): built and checked by probe, NOT QA'd (the window ran out).
+
+What: GLANCE.own.listen (perform.ts glances()). A pickup's or put-down's glance that would start within GLANCE.line of a
+line the glancer is listening to was dropped (the eye-line to the speaker wins), so the eyes went to the thing only after
+the hand had set off: Felix's glass in 13 at 60.93 (eyes on it at 61.17). Now it starts `own.listen` 0.05 s before that
+line ends, when at least `own.min` 0.3 s of it is left and no other line is under way: the eyes on the glass at 61.08,
+leaving June as she finishes. Same idea as b19e49f2's GLANCE.own for one's own line.
+
+To land: build, run <M>/tools/hdiff.mts on every film against the build without it (the scope: only pick/put glances
+round a partner's line end), A/B window QA on each changed span in both aspects with the skin pass, commit.
+
+Base: aef527ed. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 5b87a121..4fb727c3 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -174,9 +174,10 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
+  * the eyes' alone, with a `dip` (rad) of the head, and one a walk (the one nearer its start): June's two glances down in
+  * her close read as two thoughts, 16 at 6.0-7.0 s. None starts on the glancer's own line, or within `line` s of a line
+  * they're listening to: the eye-line to the partner wins there; but a pickup's or put-down's that would start on it starts on the line's
+- * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand)
++ * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand); and listening,
++ * one that would start round the other's line starts `own.listen` s before it ends
+  */
+-const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 } };
++const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, listen: 0.05, min: 0.3 } };
+ /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
+ const LAG = { head: 0.08, body: 0, arms: 0.11 };
+ /**
+@@ -5906,6 +5907,14 @@ export class Performer {
+         g = { ...g, a: Math.max(g.a, mine.t1 - GLANCE.own.tail) };
+         if (!lines.some((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line)) return g;
+       }
++      // (and listening: one that would start within GLANCE.line of the other's line starts as it ends (GLANCE.own.listen
++      // before its end), when there's time left before the move and no line is under way then: dropped, Felix looked down at
++      // his glass only after his hand had set off, 13 at 61.1)
++      if (g.walk === -1 && !mine) {
++        const theirs = lines.find((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line);
++        const a2 = theirs ? Math.max(g.a, theirs.t1 - GLANCE.own.listen) : Infinity;
++        if (theirs && g.b - a2 >= GLANCE.own.min && !lines.some((l) => l !== theirs && l.t0 < g.b && l.t1 > a2 - GLANCE.line)) return { ...g, a: a2 };
++      }
+       if (!onLine(Math.max(0, g.a))) return g;
+       const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < x.words[0].t0 - GLANCE_CLIP.before && g.b > x.words[0].t0 && g.b - x.words[0].t0 < GLANCE_CLIP.after);
+       return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: l.words[0].t0 } : null;
