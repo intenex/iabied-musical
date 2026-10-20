@@ -513,6 +513,9 @@ const LOOK_HEAD_SHARE = 0.68;
  * looking the other way (12's Felix down the hall at 48.5 s) */
 const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
+/** LOOK_PACE (paceYaw): standing at one mark from `before` s ahead of an eye-line change, it's paced round the facing the
+ *  look before it asks for, `at` s before its cue */
+const LOOK_PACE = { before: LOOK_TURN_MAX, at: 0.02 };
 /** an eye-line change still under way eases from the one before it, and that from the one before, this many deep (cut
  * short, the oldest change's ease drops out as a new one begins, a jump) */
 const LOOK_CHAIN = 10;
@@ -531,6 +534,9 @@ const LOOK_BEHIND = 2.45;
  * (08 at 13.93, keeper)
  */
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
+/** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
+ *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
+const LOOK_FACE = 0.6;
 /**
  * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
  * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
@@ -3205,7 +3211,7 @@ export class Performer {
     if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
     const look = st.look ?? this.scene.director.actor(id, t).lookAt;
     const lp = look && look !== 'away' ? point(look) : null;
-    if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * 0.6;
+    if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * LOOK_FACE;
     return at.yaw;
   }
   /** the standing facing, eased: the mean over ±STAND_TURN.span s (a glance away and back no longer snaps the body) */
@@ -6240,8 +6246,10 @@ export class Performer {
    * the pace of eye-line change `i` (from `q` to `p`, seen from `eye` with the body at `yaw`): the turn (rad), the head's
    * time over it (s) and when it begins; and the angles lookPoint eases along
    */
-  private lookTurn(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number, eye: THREE.Vector3, yaw: number, q: THREE.Vector3, p: THREE.Vector3) {
+  private lookTurn(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number, eye: THREE.Vector3, yawNow: number, q: THREE.Vector3, p: THREE.Vector3, f?: StageFrame) {
     const late = this.lookLate(tr, i);
+    // (LOOK_PACE: standing, round the facing before the change, not the body's now)
+    const yaw = f ? this.paceYaw(plan.id, tr[i].t, yawNow, f) : yawNow;
     const a = q.clone().sub(eye), b = p.clone().sub(eye);
     // (round the front of the body, the way a head turns, not the shorter way: from one side to the other the shorter
     // way passed behind the head and swung it round through its back, the face 12-26 cm in a frame: 06's Felix
@@ -6265,7 +6273,43 @@ export class Performer {
     // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
     // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
     const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
-    return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 };
+    return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw };
+  }
+  /**
+   * LOOK_PACE: the facing an eye-line change `tc` is paced and turned round (lookTurn): standing still at one mark from
+   * `before` s ahead of it to its arrival, the facing the look before it asks for (faceYawAt, `at` s before the cue); otherwise (seated, walking, arriving)
+   * the body's facing now. A standing body turns toward its look (faceYawAt), so measured from the facing now, a change to
+   * something behind sped up as the body came round under it (the behind-fade took less of the turn), its start ran back
+   * past t, and the head whipped 150 deg in three frames, the look point 1.2 m in one (06's Felix from June to the homework
+   * on the fridge at 6.87, review r6)
+   */
+  /**
+   * LOOK_FACE (LOOK_BACK's facing): standing still at a mark where the body turns to what it looks at (faceYawAt: no `face`,
+   * not at the wall switch, no walk or sit near), a look is round behind or not by the facing it asks for itself (the mark's
+   * facing turned LOOK_FACE of the way to it), which never leaves it behind; elsewhere by the body's facing now. (By the facing
+   * now, which lags the look, a thing behind that the body was turning to was held over the camera's shoulder, on the other
+   * side, and let go of as the body came round: the eye-line swung across in two frames, the head 30 deg a frame, 06's
+   * Felix from June to the homework on the fridge at 6.87, review r6)
+   */
+  private backYaw(id: CastId, t: number, p: THREE.Vector3, yaw: number) {
+    const st = this.standingAt(id, t);
+    if (!st || st.face || st.posture === 'sit' || st.postureU < 1 || (st.walkT > 0 && st.walkT < 1 && st.u < 1) || this.switchNow(id, t)) return yaw;
+    const at = this.place(st);
+    if (at.seat) return yaw;
+    for (const w of this.walks.get(id) ?? []) if (w.t1 > t - ARRIVE.ease && w.t0 < t + LOOK_TURN_MAX) return yaw;
+    for (const q of this.postures.get(id) ?? []) if (q.t1 > t - LOOK_TURN_MAX && q.t0 < t + LOOK_TURN_MAX) return yaw;
+    return at.yaw + lerpAngle(0, Math.atan2(p.x - at.x, p.z - at.z) - at.yaw, 1) * LOOK_FACE;
+  }
+  private paceYaw(id: CastId, tc: number, yaw: number, f: StageFrame) {
+    // (judged over the change's own stretch, from `before` s ahead of its cue to its arrival, never by t: it holds or it
+    // doesn't for the whole of the change, so the eye-line never steps from one facing to the other mid-turn)
+    const t0 = tc - LOOK_PACE.before, t1 = tc + LOOK_TURN;
+    const now = this.standingAt(id, t1), then = this.standingAt(id, t0);
+    const still = (s: ActorState) => s.posture !== 'sit' && s.postureU >= 1 && !(s.walkT > 0 && s.walkT < 1 && s.u < 1);
+    if (!now || !then || now.to !== then.to || !still(now) || !still(then) || this.place(now).seat) return yaw;
+    for (const w of this.walks.get(id) ?? []) if (w.t1 > t0 - ARRIVE.ease && w.t0 < t1 + 0.05) return yaw;
+    for (const p of this.postures.get(id) ?? []) if (p.t1 > t0 && p.t0 < t1) return yaw;
+    return this.faceYawAt(id, tc - LOOK_PACE.at, f);
   }
   /**
    * is eye-line change `i` onto someone not there yet when it would have begun (it starts on its cue instead, so it may
@@ -6284,7 +6328,7 @@ export class Performer {
    * `eyes`: at the eyes' pace (EYE_LEAD), which lead the head round: over EYE_LEAD.share of the head's time, no further ahead
    * of it than EYE_LEAD.max rad; otherwise the head's
    */
-  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false, eyes = false): THREE.Vector3 {
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false, eyes = false, f?: StageFrame): THREE.Vector3 {
     const tr = this.lookTrack(plan, bare);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
@@ -6292,13 +6336,13 @@ export class Performer {
       if (i === 0 || depth >= LOOK_CHAIN) return p;
       if (t - tr[i].t >= (this.lookLate(tr, i) ? LOOK_TURN_MAX : LOOK_TURN)) return p;
       const q = at(i - 1, depth + 1);
-      const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 } = this.lookTurn(plan, tr, i, eye, yaw, q, p);
+      const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw: yP } = this.lookTurn(plan, tr, i, eye, yaw, q, p, f);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
       let w = minJerk(clamp((t - tw0) / dur, 0, 1));
       if (eyes && turn > 1e-4) w = Math.max(w, minJerk(clamp((t - tw0) / eyeLeadTime(turn, dur, LAG.head), 0, 1)));
       if (w <= 0) return q;
       if (w >= 1) return p;
-      const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
+      const dirAt = (ry: number, pt: number) => V(Math.sin(yP + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yP + ry) * Math.cos(pt));
       const pt = pa + (pb - pa) * w;
       const front = dirAt(ra + (rb - ra) * w, pt);
       const short = dirAt(ra + lerpAngle(0, rb - ra, 1) * w, pt);
@@ -6387,13 +6431,13 @@ export class Performer {
    */
   /** LOOK_TWIST: each body's twist before the look's share is added (faceFor runs twice per pose) */
   private twistBase = new WeakMap<BodyPose, number>();
-  private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3) {
+  private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, f?: StageFrame) {
     const tr = this.lookTrack(plan);
     let b = 0;
     for (let i = this.lookIndex(plan, t + LOOK_TURN_MAX); i > 0; i--) {
       if (tr[i].t + LOOK_TURN < t - 0.3) break;
       // (on the eyes' move, as it starts: EYE_LEAD; and only a big one, TURN_BLINK.min)
-      const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name));
+      const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name), f);
       if (lt.turn < TURN_BLINK.min) continue;
       const tc = lt.tw0 + TURN_BLINK.lead;
       const x = t - tc;
@@ -6438,10 +6482,12 @@ export class Performer {
         if (p && kBack > 0) {
           const eye = approxHead(c, body);
           const v = p.clone().sub(eye);
-          const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
+          // (LOOK_FACE: standing where the body turns to what it looks at, judged from the facing this look asks for)
+          const yawB = this.backYaw(plan.id, t, p, body.yaw);
+          const r = lerpAngle(0, Math.atan2(v.x, v.z) - yawB, 1);
           if (Math.abs(r) > LOOK_BACK.max) {
             const cv = (ctx.side ?? ctx.cam).clone().sub(eye);
-            const camS = clamp(Math.sin(Math.atan2(cv.x, cv.z) - body.yaw) / LOOK_BACK.camSoft, -1, 1);
+            const camS = clamp(Math.sin(Math.atan2(cv.x, cv.z) - yawB) / LOOK_BACK.camSoft, -1, 1);
             const own = Math.sign(r) || Math.sign(camS) || 1;
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
             // (the master wide's side, not the shot's camera: that one changes at a cut, and the shoulder flipped with it and the
@@ -6471,7 +6517,7 @@ export class Performer {
       }
       return p;
     };
-    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true);
+    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true, f);
     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
     // (SEAT_TWIST: seated too, and the head takes more of it, seatFar)
     let seatFar = 0, reachK = 0;
@@ -6537,14 +6583,14 @@ export class Performer {
       }
     }
     // (LAG.head: the head follows the eyes a little behind)
-    const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf) : look.clone();
+    const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf, false, false, f) : look.clone();
     // (SEAT_TWIST.reach: the head's look held in reach as the eyes' is)
     holdReach(headLook);
     // (GLANCE's cheat to the lens: the head turns the face at most GLANCE.away further from the lens than the look without
     // the glance, and never past profile; measured round the way the glance turns it, so it never flips sides)
     {
       const eye = approxHead(c, body);
-      const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true);
+      const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true, false, f);
       const yawTo = (q: THREE.Vector3) => Math.atan2(q.x - eye.x, q.z - eye.z);
       const a0 = yawTo(ctx.cam), aB = yawTo(bare);
       const rB = lerpAngle(0, aB - a0, 1);
@@ -6628,7 +6674,7 @@ export class Performer {
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
