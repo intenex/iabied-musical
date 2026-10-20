@@ -18,13 +18,13 @@ ambience: a quiet apartment kitchen late at night, a soft refrigerator hum, very
 @set icecube 0.05
 (4:02 a.m. FELIX puts the phone face-down. A long silence.)
 
-@beat 0.8
+@beat 0.6
 @do FELIX drop phone
 @set phone down
-@beat 1.2
+@beat 0.8
 FELIX: [whispering, horrified, shaky] It made the plague.
 JUNE: [hushed, grim, trying to stay steady] It needs some of our hands until its robots work. [voice catching] Not all of them.
-@beat 1.0
+@beat 0.6
 FELIX: [anxious, talking fast, grasping for hope] Say it wins. Minds want lots of things, and most of them get full. [pleading] At some point it has enough. It stops. [desperate] Leaves us the planet.
 JUNE: [gently, sadly] It only takes one want that never fills. [quiet, pointed] Would Galvanic stop at a trillion dollars?
 FELIX: [defeated, barely audible] ...No.
