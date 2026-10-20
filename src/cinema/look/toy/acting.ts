@@ -1,3 +1,4 @@
+import { LAUGH_PEAKS } from '../../../show/laugh-peaks.ts';
 import type { SceneInfo } from '../../../show/stage/look.ts';
 import type { TimedDialogue } from '../../../show/types.ts';
 
@@ -350,6 +351,9 @@ const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, pauseEyes: 0.45, pa
  * frames, 01 at 89.55; now 0.3 s, 3-4 frames apart, three of them in a `min` 0.9 s laugh, the last in the curl. At a `min`
  * of 1.4 the hand on the chest held through the longer curl and the chest rule drove it 9-12 cm into June's chest and
  * waist as she stood, 01 at 30.4-32.1, keeper.)
+ * The pulses snap to the laugh's audible peaks within `snap` s (src/show/laugh-peaks.ts, made by tools/toyact/laughpeaks.mts
+ * from the final mix), on the clock where there are none; a pulse with no peak near it in a laugh that has some is `quiet`
+ * times as big (it fell in the quiet between two "ha"s); the body's laugh still times from the biggest on the clock (`c`).
  * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
  * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
  * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
@@ -358,7 +362,7 @@ const LAUGH = {
   min: 0.9, period: 0.3, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.08, fall: 0.16,
   back: 0.15, shrug: 0.4, bob: 0.08, shrugBob: 0.4, leanBob: 0.04, fwd: 0.09, shut: 0.75,
   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
-  soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
+  snap: 0.15, quiet: 0.4, soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
   curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },
   arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 }, seatBack: 0.4,
 };
@@ -532,7 +536,7 @@ interface ActorActing {
   reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number; warm: boolean; sag: boolean }[];
   curls: { t0: number; t1: number }[];
   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
-  laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
+  laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number; c: number }[] }[];
   /** TORSO: the speaker's held torso poses, one per accented word, and the exhale at a sentence's end */
   torso: TorsoKey[];
   /** LISTEN_MOVE: the seated listener's posture changes (back into the chair, in over the forearms) */
@@ -699,10 +703,30 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       for (const x of sp) {
         const amp = /soft|tired|quiet|small|little|sad|nervous|half/.test(x.tag) ? LAUGH.soft : 1;
         const ha = ws.find((w) => HA_WORDS.has(w.bare) && w.t0 >= x.t0 - 0.1 && w.t0 <= x.t1);
-        const pulses: { t: number; a: number }[] = [];
+        const pulses: { t: number; a: number; c: number }[] = [];
         let t0 = ha ? ha.t0 : x.t0 + LAUGH.first;
         // (a spoken "Ha!": the biggest pulse on it, the anticipation before it: LAUGH.antic)
-        for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) pulses.push({ t: t0, a: Math.max(0.3, 1 - LAUGH.decay * k) });
+        for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) {
+          const a = Math.max(0.3, 1 - LAUGH.decay * k);
+          pulses.push({ t: t0, a, c: a });
+        }
+        // (LAUGH.snap: each pulse on the nearest audible peak of the laugh within `snap` s, src/show/laugh-peaks.ts, one pulse
+        // a peak; on the clock where there's none: on the clock alone, one of June's fell in the quiet between two, 19 at 50.6;
+        // never later than the clock's own last pulse, x.t1 - LAUGH.tail, so its fall ends inside the laugh: one snapped to a
+        // peak 0.03 s before the laugh's end popped Felix's face 1.3 cm in a frame as the face's laugh closed, 13~ai-checks-ai
+        // 14.97; only the last pulse can reach past it, and it stops there)
+        const pk = (LAUGH_PEAKS[scene.id] ?? []).filter((q) => q >= x.t0 - 0.05 && q <= x.t1 + 0.05);
+        const last = x.t1 - LAUGH.tail;
+        const used = new Set<number>();
+        for (const p of pulses) {
+          let best: number | null = null;
+          for (const q of pk) if (!used.has(q) && Math.abs(q - p.t) <= LAUGH.snap && (best === null || Math.abs(q - p.t) < Math.abs(best - p.t))) best = q;
+          if (best !== null) {
+            used.add(best);
+            p.t = Math.min(best, Math.max(p.t, last));
+          } else if (pk.length) p.a *= LAUGH.quiet;
+        }
+        pulses.sort((a, b) => a.t - b.t);
         out.laughs.push({ t0: x.t0, t1: x.t1, amp, pulses });
         // (a moved laugh: a hand to the chest)
         // (critic r11: every laugh but a slapping one takes a hand off the table to the chest: Felix's triumphant "Ha!" slapped
@@ -1635,8 +1659,10 @@ export class Acting {
     let k = 0, up = 0, shut = 0, ant = 0, side = 1, curl = 0, arch = 0;
     const A = LAUGH.antic, C = LAUGH.curl, Ar = LAUGH.arch;
     for (const L of actorOf(this.scene, id).laughs) {
-      const big = L.pulses.reduce((a, b) => (b.a > a.a ? b : a), L.pulses[0]);
-      // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip)
+      const big = L.pulses.reduce((a, b) => (b.c > a.c ? b : a), L.pulses[0]);
+      // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip;
+      // the biggest on the clock's sizes `c`, before LAUGH.quiet: a quieted first pulse moved it 0.27 s later in 09 at 31.93 and
+      // the body's laugh landed on the arm's chest pose, Felix's upper arm 4.4 cm into his chest)
       const k0 = big ? big.t - LAUGH.rise : L.t0 + 0.12;
       // (LAUGH.arch, then LAUGH.curl from the arch's end through the laugh's tail)
       if (t > k0 - 0.05 && t < k0 + Ar.dur) arch = Math.max(arch, L.amp * ss(k0 - 0.05, k0 + Ar.rise, t) * (1 - ss(k0 + Ar.rise + 0.05, k0 + Ar.dur, t)));
