@@ -1,18 +1,25 @@
-pixar-acting-r5c, parked 2026-10-20 (run 5, third session): built and checked by probe, NOT QA'd (the window ran out).
+pixar-acting-r5e, re-parked 2026-10-21 (run 5, fifth session): QA'd, NOT landed, and probably not worth landing.
 
 What: GLANCE.own.listen (perform.ts glances()). A pickup's or put-down's glance that would start within GLANCE.line of a
-line the glancer is listening to was dropped (the eye-line to the speaker wins), so the eyes went to the thing only after
-the hand had set off: Felix's glass in 13 at 60.93 (eyes on it at 61.17). Now it starts `own.listen` 0.05 s before that
-line ends, when at least `own.min` 0.3 s of it is left and no other line is under way: the eyes on the glass at 61.08,
-leaving June as she finishes. Same idea as b19e49f2's GLANCE.own for one's own line.
+line the glancer is listening to was dropped (the eye-line to the speaker wins); with this it starts `own.listen` 0.05 s
+before that line ends, when at least `own.min` 0.3 s of it is left and no other line is under way.
 
-To land: build, run <M>/tools/hdiff.mts on every film against the build without it (the scope: only pick/put glances
-round a partner's line end), A/B window QA on each changed span in both aspects with the skin pass, commit.
+Scope (hdiff of posed heads against 3c4d87e9; matches a node estimate over every film and side): 01 June 27.75-28.5 (the box
+down as Felix's line ends), 04 Felix 29.75-30.25 (the sandwich down), 13 Felix 61.0-62.0 (the glass), 17 Felix 34.0-35.0
+(the letter, a 48 deg head difference). A/B QA, both aspects with the skin pass (<M>/gq, <M> = the acting-r5e scratchpad):
+04 penetration 3 -> 2, 13 framing 1 -> 0, but 01 a new strobe of June's right brow at 28.20 (3.3 px; her head swinging back
+to Felix from the box at the frame's edge in the OTS on him) and 17 Felix's eye-line in his single 2% past the band at
+35.17-35.59 (was 0%).
+Why it's little worth: in 13 and 17 the script already turns him to the thing at that moment (@do FELIX look glass/letter 3
+at the hold), so the glance only moves the eyes' start 0.05 s earlier, and in his own single it becomes an eyes-only glance
+with the head handed back over GLANCE.subjOut's 0.9 s: the head turns later, not sooner (17's band). 01's June is at the
+frame's edge with the box in the foreground, 04's Felix is off screen in June's close. If it's tried again: skip a glance the
+glancer's own @do look on the same thing starts inside, and keep a listen-glance's turn back at the eye-line's own pace.
 
-Base: d29bfdff. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
+Base: 3c4d87e9 plus the GLANCE/WALK_LOOK doc reorder (the commit after it). Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
-index 7cb9edee..367191bf 100644
+index 99407b5e..0d524f47 100644
 --- a/src/cinema/look/toy/perform.ts
 +++ b/src/cinema/look/toy/perform.ts
 @@ -174,9 +174,10 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
@@ -25,10 +32,10 @@ index 7cb9edee..367191bf 100644
   */
 -const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
 +const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, listen: 0.05, min: 0.3 }, subjOut: 0.45 };
- /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
- const LAG = { head: 0.08, body: 0, arms: 0.11 };
  /**
-@@ -5906,6 +5907,14 @@ export class Performer {
+  * WALK_LOOK: walking, the eyes don't stay on someone further round than `reach` (rad) from the way the body faces (the neck's
+  * 1.2 and the eyes' turn are all there is): they go where the walk goes (WAY: ahead along its path) until the other is back
+@@ -6076,6 +6077,14 @@ export class Performer {
          g = { ...g, a: Math.max(g.a, mine.t1 - GLANCE.own.tail) };
          if (!lines.some((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line)) return g;
        }

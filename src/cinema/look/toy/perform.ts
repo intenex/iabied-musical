@@ -176,9 +176,10 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
  * they're listening to: the eye-line to the partner wins there; but a pickup's or put-down's that would start on it starts on the line's
  * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand)
  */
+const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
 /**
  * WALK_LOOK: walking, the eyes don't stay on someone further round than `reach` (rad) from the way the body faces (the neck's
- * 1.2 and the eyes' turn are all there is): they go where the walk goes (WAY: ahead along the facing) until the other is back
+ * 1.2 and the eyes' turn are all there is): they go where the walk goes (WAY: ahead along its path) until the other is back
  * in reach.
  * June set off for her chair with her eyes on Felix behind her, the head at the neck's limit and the eyes asked 67 deg into
  * the corner of her head (01 at 36.6-36.9). Gaps under `fill` s are one stretch, a stretch under `min` s is left alone, one
@@ -190,7 +191,6 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
  * 15's Felix to the kettle, both in the establish)
  */
 const WALK_LOOK = { reach: 1.6, fill: 0.4, min: 0.15, lead: 0.6, hold: 0.8, lens: 1.75 };
-const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
 /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
 const LAG = { head: 0.08, body: 0, arms: 0.11 };
 /**
