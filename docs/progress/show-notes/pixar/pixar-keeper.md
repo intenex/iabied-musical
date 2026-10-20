@@ -4,6 +4,15 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 
 ## RESUME HERE (run 4, 2026-10-19/20; for a session on any machine)
 
+**THE CALM CAMERA (run 4's second half; the user's verdict overrides the critic bar).** The user watched the run-3 renders: the camera was "super jittery and fidgety and jumps around a ton". Done (pushed):
+- **ba76bc15** reaction cuts off (director.ts `REACT_ON`, `&toyreact=1` for look-dev): every film 01-20 has exactly the live 83b9c6ff's shot count (`tools/toycam/shots.mts`; 01 was 35 against 25).
+- **a051744a** `CALM` (look.ts): closes, singles, OTS and two-shots rest-lock the followed head (`calmRest`), the other's head held at a 1.5 s average; STEADY/STEADY_TALK/STEADY_BIG no longer apply there. Whole films at 30 fps, landscape, live | run 3 | CALM: aim 01 0.96|3.5|0.55 deg/s, 14 0.76|2.26|0.46, 16 0.96|2.6|0.73, 19 0.36|2.28|0.45; still share 01 60|24|56%, 19 70|21|53%; wobble 01 0.08|0.28|0.02 deg.
+- **fb65fc6c** the pins match retimed scenes through `beforeRetime` (show-editor's beat trims).
+- How to measure: `<M>/pixar-keeper/calm/cammot.mts <base> <out.json> <film> land` (the camera every 1/30 s through `__toyQA.camAt`, ~1.5 min a film) and `calm/motion.py <json...>` (cuts, aim deg/s, still share, wobble), `calm/bykind.py <dir of motion.py> <json...>` (per shot kind). The live release serves from `R/out/wt-rel` (83b9c6ff) on :5189.
+- The 01 36-60 clip, live | run 3 | CALM stacked: `<M>/pixar-keeper/calm/clip/`.
+- Open: the held frame lets a big head move take the eyes low: 01's 13 s close of Felix bowing over the letter (16.4-19.5, 55-61%), 16's sit close (8.25-8.5, 62%). Levers: `CALM.rest.len` (smaller follows smaller moves), `.smooth` (the follow's easing), EYE_BAND's knee. Next if wanted: Pixar-style motivated moves (a slow push on a story beat) on top of the held frames; check 06, 10, 13 and the side films' motion with cammot.
+
+
 **Where things are (run 4).**
 - R = the clone at `~/code/iabied-musical`; never the Dropbox copy. Run 4's `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (run 3's was wiped by a reboot).
 - My trees: `R/out/wt-props` :5188 and `R/out/wt-k2` :5190, the two QA halves (finalqa5 checks them out at the commit it QAs); `R/out/wt-kdev` :5192, my dev and commit tree (made in run 4, on origin/main). `R/out/wt-rel` (83b9c6ff, the live release) has no server now. Don't touch out/wtshow, out/wtshow2, out/films-site or :5182/:5183 (the release's builds).
