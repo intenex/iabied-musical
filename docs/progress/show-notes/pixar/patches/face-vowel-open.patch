@@ -1,0 +1,100 @@
+# face-vowel-open.patch (pixar-face, run 5 third session): VOWEL_ROOM.open/short/release/shutMoved in lipsync.ts.
+# Fast words keep a small opening: an F/V or closure after a short vowel (< 0.09 s) forms no earlier than 0.06 s into it (moved
+# later, never past its own sound); an F/V before one holds none of the way in and lets go over 0.07 s; a moved closure stays shut 0.075 s.
+# lowpeaks (jaw peak < 0.12): 18 -> 10 words ('from', 'give', 'of' gone; 'from' at 01~why-quit 2.24 now 0.20-0.27 for two frames, was 0.06-0.10).
+# closures.mts: 621, none never shut, 1 'one frame' = the probe's window (06 38.97 'Somewhere': its M moved to its sound, shut 3 frames).
+# snaps: one-frame changes over 0.3, jaw 1809 -> 1896, mouthClose 1838 -> 1850, lipTuckD 1002 -> 960. QA: STATUS IN pixar-face.md RESUME HERE.
+# Apply: git apply docs/progress/show-notes/pixar/patches/face-vowel-open.patch (from the repo root, on c97fa558)
+diff --git a/src/cinema/look/toy/lipsync.ts b/src/cinema/look/toy/lipsync.ts
+index cdc35b0e..9c14d263 100644
+--- a/src/cinema/look/toy/lipsync.ts
++++ b/src/cinema/look/toy/lipsync.ts
+@@ -71,7 +71,12 @@ const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
+  * than `lead` of the way through the vowel before it (F/V only; a closure keeps its lead and stays shut `closeFloor` s). Held whole, the F and the V of "five" covered its vowel, the B and the
+  * P of "people" theirs, and "for", "me", "be" said no vowel at all (14 11.58, 02 21.70, 01 15.78)
+  */
+-const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05 };
++// (`open`, `short`, `release`, run 5: a vowel under `short` s (lead to end) between an F/V or a closure and the next keeps an
++// open window of `open` s: the closure or F/V after it starts forming no earlier than `open` into it (moved later, never past
++// its own sound), and the one before it lets go over `release` s and holds none of the way into it. Fast words, "from" (an F
++// into an M, 01~why-quit 2.24), "of me", "give", "them", went from the F's or the closure's shape straight into the next with
++// no opening at all: a real mouth still drops the jaw a little on them)
++const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05, open: 0.06, short: 0.09, release: 0.07, shutMoved: 0.075 };
+ /**
+  * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
+  * "Three" 0.012 s at 19 51.28, "But", "Give", "Now"; 110 words in the show) while the voice starts it 0.1-0.2 s earlier, and the
+@@ -138,6 +143,10 @@ interface LipKey {
+   holdTo?: number;
+   /** the earliest a closure or F/V starts forming (VOWEL_ROOM: the vowel before it keeps its room) */
+   riseFrom?: number;
++  /** a consonant's own sound starts here (its key leads it by LEAD); VOWEL_ROOM.open never moves a key past it */
++  snd?: number;
++  /** this key's release, when not LIPS.fall (VOWEL_ROOM.release: into a short vowel) */
++  fall?: number;
+   /** an alveolar stop or sibilant (t, d, n, s, z): the teeth come together (ALV), by ALV.pre before a vowel, ALV.post after the word's last */
+   alv?: number;
+   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
+@@ -522,7 +531,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
+           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
+           const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
+-          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv };
++          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv, snd: ls[i].t0 };
+           if (cs.shape) tr.lips.push(key);
+           lastW = cs.shape === 'W' ? key : null;
+           i += cs.n;
+@@ -567,16 +576,37 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+   tr.lips.forEach((k, i) => {
+     if (!k.close && k.shape !== 'FV') return;
+     const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
+-    // (a closure stays shut at least `closeFloor` s, a frame or more at 24 fps: M/B/P read, critic r9)
+-    if (nv && nv.t0 < k.t0 + 0.4) k.holdTo = Math.max(nv.t0 + VOWEL_ROOM.hold * (nv.t1 - nv.t0), k.close ? k.t0 + VOWEL_ROOM.closeFloor : -Infinity);
+     let pv: LipKey | undefined;
+     for (let j = i - 1; j >= 0; j--) if (tr.lips[j].vowel) { pv = tr.lips[j]; break; }
+-    if (!pv || pv.t1 <= k.t0 - 0.1) return;
+-    // (and it starts forming no earlier than that either: LIPS.rise's 2-3 frames of forming took the short vowel of "from",
+-    // "give", "me" back under the jaw's 0.12)
+-    k.riseFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
+-    if (k.close) return;
+-    k.t0 = Math.min(k.t1, Math.max(k.t0, k.riseFrom));
++    let moved = false;
++    if (pv && pv.t1 > k.t0 - 0.1) {
++      // (and it starts forming no earlier than that either: LIPS.rise's 2-3 frames of forming took the short vowel of "from",
++      // "give", "me" back under the jaw's 0.12)
++      k.riseFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
++      if (!k.close) k.t0 = Math.min(k.t1, Math.max(k.t0, k.riseFrom));
++      // (VOWEL_ROOM.open: after a short vowel it forms no earlier than `open` into it, moved later up to its own sound)
++      if (pv.t1 - pv.t0 < VOWEL_ROOM.short && k.snd !== undefined) {
++        const from = pv.t0 + VOWEL_ROOM.open;
++        k.riseFrom = Math.max(k.riseFrom, from);
++        const t0 = Math.min(k.snd, Math.max(k.t0, from + LIPS.minRise));
++        if (t0 > k.t0) {
++          k.t1 = Math.max(k.t1, t0);
++          k.t0 = t0;
++          moved = true;
++        }
++      }
++    }
++    // (a closure stays shut at least `closeFloor` s, a frame or more at 24 fps: M/B/P read, critic r9)
++    if (nv && nv.t0 < k.t0 + 0.4) {
++      // (a closure `open` moved later stays shut `shutMoved` s: it lost the hold its lead gave it, "Somewhere" 06 38.97)
++      k.holdTo = Math.max(nv.t0 + VOWEL_ROOM.hold * (nv.t1 - nv.t0), k.close ? k.t0 + (moved ? VOWEL_ROOM.shutMoved : VOWEL_ROOM.closeFloor) : -Infinity);
++      // (VOWEL_ROOM.release: into a short vowel an F/V holds none of the way in and lets go quicker; a closure keeps its hold
++      // and release: cut, "be", "body" shut for one frame at 30 fps, tools/toyface/closures.mts)
++      if (nv.t1 - nv.t0 < VOWEL_ROOM.short && !k.close) {
++        k.holdTo = Math.min(k.holdTo, nv.t0);
++        k.fall = VOWEL_ROOM.release;
++      }
++    }
+   });
+   tr.lips.forEach((k, i) => {
+     if (!ROUND.shapes.has(k.shape)) return;
+@@ -661,7 +691,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
+     const t1x = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
+     const t1 = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
+     const next = tr.lips[i + 1];
+-    const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
++    const fall = k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
+     const rise = Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+     if (t <= k.t0 - rise || t >= t1 + fall) continue;
+     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
