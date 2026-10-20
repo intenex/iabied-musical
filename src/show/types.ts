@@ -178,6 +178,13 @@ export interface SceneTiming {
    * this scene ends, and the vamp's bar runs straight into the song's first bar. `bar` is the bar length (s).
    */
   music?: { underscore?: { song: string; t0: number; bar?: number; downbeat?: number } };
+  /**
+   * Beats shortened in the mixed audio by tools/voice/retime.ts (on a machine without the songs' stems, so no
+   * re-assembly): each pass's cuts, [start, end) in the seconds of the timing before that pass. Anything keyed to the
+   * old times (the released films' camera pins) maps a time back with beforeRetime (src/show/retime-map.ts). A
+   * re-assembly (voice.ts scene NN) writes a fresh timing without it.
+   */
+  retimed?: { cuts: [number, number][] }[];
 }
 
 // ---------------------------------------------------------------- running order
