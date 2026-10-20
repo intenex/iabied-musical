@@ -24,7 +24,8 @@ export interface ApprovedPlan {
     asSingle?: boolean;
     /** a single played as an OTS over the other (OTHER_OTS), its lens and third in `ots` */
     asOts?: boolean;
-    adj?: { ang: number; k: number; dy: number; lead?: number; z?: number; keys?: { dt: number; ang: number }[] };
+    /** `lift`: the base framing raised by that share of the frame (look.ts LIFT), set by hand in the read-back */
+    adj?: { ang: number; k: number; dy: number; lead?: number; z?: number; keys?: { dt: number; ang: number }[]; lift?: number };
     insertAng?: number;
     twoAs?: boolean;
     base?: { pos: number[]; target: number[]; fov: number };
@@ -98,12 +99,12 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; f
 export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   "book-01": [
     {"i": 1, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 5.34, "plan": {"ots": {"D": 1.15, "th": 0.86, "hk": 0}}},
-    {"i": 2, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 9.23, "plan": {"adj": {"ang": -0.16, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": -0.16}, {"dt": 4.8, "ang": -0.16}, {"dt": 8.16, "ang": -0.16}, {"dt": 11.28, "ang": -0.16}]}}},
+    {"i": 2, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 9.23, "plan": {"adj": {"ang": -0.16, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": -0.16}, {"dt": 4.8, "ang": -0.16}, {"dt": 8.16, "ang": -0.16}, {"dt": 11.28, "ang": -0.16}], "lift": 0.025}}},
     {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 13.98, "plan": {"adj": {"ang": 0.32, "k": 0.9, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.229, "ang": 0.32}, {"dt": 0.761, "ang": 0.36}, {"dt": 1.293, "ang": 0.32}, {"dt": 1.787, "ang": 0.32}]}, "sideAt": {"x": -20.3228, "y": 1.5, "z": 21.6107}}},
     {"i": 7, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 22.46, "plan": {"asSingle": true, "adj": {"ang": 0.6, "k": 0.9, "dy": 0, "lead": 1, "z": 0.72}}},
     {"i": 8, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 24.27, "plan": {"asSingle": true, "adj": {"ang": -0.48, "k": 0.7, "dy": 0.4, "lead": 0, "z": 1, "keys": [{"dt": 0.576, "ang": -0.64}, {"dt": 1.92, "ang": -0.6}, {"dt": 3.264, "ang": -0.6}, {"dt": 4.512, "ang": -0.4502}]}}},
     {"i": 10, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 30.77, "plan": {"ots": {"D": 1.5, "th": 1, "hk": 0}}},
-    {"i": 11, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 36.3, "plan": {"adj": {"ang": -0.64, "k": 1, "dy": 0.4, "lead": 1, "z": 1, "keys": [{"dt": 0.396, "ang": -0.64}, {"dt": 1.32, "ang": -0.64}, {"dt": 2.244, "ang": -0.64}, {"dt": 3.102, "ang": -0.64}]}}},
+    {"i": 11, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 36.3, "plan": {"adj": {"ang": -0.3, "k": 1, "dy": 0.2, "lead": 1, "z": 1}}},
     {"i": 12, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 39.6, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.1016, "ang": 0.28}, {"dt": 3.672, "ang": 0.28}, {"dt": 6.2424, "ang": 0.28}, {"dt": 8.6292, "ang": 0.28}]}}},
     {"i": 13, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 43.52, "plan": {"adj": {"ang": -0.44, "k": 1, "dy": 0.2, "lead": 1, "z": 1, "keys": [{"dt": 0.228, "ang": -0.44}, {"dt": 0.76, "ang": -0.44}, {"dt": 1.292, "ang": -0.44}, {"dt": 1.786, "ang": -0.48}]}, "sideAt": {"x": 1.561, "y": 1.5, "z": 30.0257}}},
     {"i": 15, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 48.78, "plan": {"ots": {"D": 1.5, "th": 0.68, "hk": 0}}},
@@ -292,7 +293,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 5, "asp": "port", "kind": "ots", "subject": "JUNE", "t0": 11.98, "plan": {"asSingle": true, "adj": {"ang": 0.52, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.4536, "ang": 0.52}, {"dt": 1.512, "ang": 0.52}, {"dt": 2.5704, "ang": 0.52}, {"dt": 3.5532, "ang": 0.52}]}, "sideAt": {"x": 19.3776, "y": 1.36, "z": 22.3258}}},
   ],
   "book-06": [
-    {"i": 1, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.88, "k": 1, "dy": 0.4, "lead": 1, "z": 1, "keys": [{"dt": 0.7716, "ang": -0.88}, {"dt": 2.572, "ang": -0.88}, {"dt": 4.3724, "ang": -0.88}, {"dt": 6.0442, "ang": -0.88}]}}},
+    {"i": 1, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.4, "k": 1, "dy": 0.1, "lead": 1, "z": 1}}},
     {"i": 3, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 15.51, "plan": {"adj": {"ang": -0.84, "k": 0.5, "dy": 0, "lead": 0, "z": 0.9}}},
     {"i": 4, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 17.21, "plan": {"ots": {"D": 1.5, "th": 0.94, "hk": 0}}},
     {"i": 6, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 22.6, "plan": {"adj": {"ang": 0.48, "k": 0.7, "dy": 0, "lead": 0.5, "z": 1, "keys": [{"dt": 0.762, "ang": 0.48}, {"dt": 2.54, "ang": 0.44}, {"dt": 4.318, "ang": 0.48}, {"dt": 5.969, "ang": 0.48}]}}},
@@ -546,12 +547,12 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 9, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 36.36, "plan": {"adj": {"ang": 0.32, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.4536, "ang": 0.32}, {"dt": 1.512, "ang": 0.32}, {"dt": 2.5704, "ang": 0.32}, {"dt": 3.5532, "ang": 0.32}]}, "sideAt": {"x": -0.1967, "y": 1.36, "z": 30.055}}},
   ],
   "book-14~warning": [
-    {"i": 1, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 0.82, "k": 1, "dy": 0.4, "lead": 1, "z": 1, "keys": [{"dt": 0.7944, "ang": 0.82}, {"dt": 2.648, "ang": 0.82}, {"dt": 4.5016, "ang": 0.82}, {"dt": 6.2228, "ang": 0.82}]}, "sideAt": {"x": -16.5115, "y": 1.5, "z": 24.49}}},
+    {"i": 1, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 1.5, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": -16.5115, "y": 1.5, "z": 24.49}}},
     {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.48, "k": 0.8, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": -0.48}, {"dt": 0.68, "ang": -0.48}, {"dt": 1.156, "ang": -0.48}, {"dt": 1.598, "ang": -0.48}]}, "sideAt": {"x": -16.5421, "y": 1.5, "z": 24.4816}}},
-    {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 0.82, "k": 1, "dy": 0.4, "lead": 1, "z": 1, "keys": [{"dt": 0.6684, "ang": 0.82}, {"dt": 2.228, "ang": 0.86}, {"dt": 3.7876, "ang": 0.82}, {"dt": 5.2358, "ang": 0.82}]}, "sideAt": {"x": -18.5177, "y": 1.5, "z": 23.0622}}},
-    {"i": 1, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 0.58, "k": 0.8, "dy": 0.3, "lead": 1, "z": 0.9}, "sideAt": {"x": -16.5319, "y": 1.36, "z": 24.4775}}},
+    {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 1.5, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": -18.5177, "y": 1.5, "z": 23.0622}}},
+    {"i": 1, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 1.2, "k": 0.8, "dy": 0.1, "lead": 1, "z": 0.9}, "sideAt": {"x": -16.5319, "y": 1.36, "z": 24.4775}}},
     {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.44, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": -0.44}, {"dt": 0.68, "ang": -0.44}, {"dt": 1.156, "ang": -0.44}, {"dt": 1.598, "ang": -0.44}]}, "sideAt": {"x": -16.61, "y": 1.36, "z": 24.4369}}},
-    {"i": 3, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 0.58, "k": 0.8, "dy": 0.3, "lead": 1, "z": 1, "keys": [{"dt": 0.6684, "ang": 0.54}, {"dt": 2.228, "ang": 0.7272}, {"dt": 3.7876, "ang": 0.62}, {"dt": 5.2358, "ang": 0.62}]}, "sideAt": {"x": -18.4966, "y": 1.36, "z": 23.0792}}},
+    {"i": 3, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 1.2, "k": 0.8, "dy": 0.1, "lead": 1, "z": 1}, "sideAt": {"x": -18.4966, "y": 1.36, "z": 23.0792}}},
   ],
   "book-15": [
     {"i": 1, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 3.38, "plan": {"ots": {"D": 1.5, "th": 0.36, "hk": 0.7}, "sideAt": {"x": 16.8429, "y": 1.5, "z": 24.2911}}},
@@ -601,7 +602,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 5, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 18.1, "plan": {"adj": {"ang": 0.24, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.5184, "ang": 0.24}, {"dt": 1.728, "ang": 0.24}, {"dt": 2.9376, "ang": 0.24}, {"dt": 4.0608, "ang": 0.24}]}, "sideAt": {"x": -0.653, "y": 1.5, "z": 30.0438}}},
     {"i": 6, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 22.42, "plan": {"ots": {"D": 1.5, "th": 0.68, "hk": 0}, "sideAt": {"x": -0.6723, "y": 1.5, "z": 30.0395}}},
     {"i": 8, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 29.8, "plan": {"ots": {"D": 1.5, "th": 0.68, "hk": 0}, "sideAt": {"x": 0.7748, "y": 1.5, "z": 30.0336}}},
-    {"i": 9, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 32.39, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.28}, {"dt": 4.8, "ang": 0.28}, {"dt": 8.16, "ang": 0.28}, {"dt": 11.28, "ang": 0.28}]}, "sideAt": {"x": 0.5337, "y": 1.5, "z": 30.0683}}},
+    {"i": 9, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 32.39, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.28}, {"dt": 4.8, "ang": 0.28}, {"dt": 8.16, "ang": 0.28}, {"dt": 11.28, "ang": 0.28}], "lift": 0.045}, "sideAt": {"x": 0.5337, "y": 1.5, "z": 30.0683}}},
     {"i": 10, "asp": "land", "kind": "close", "subject": "FELIX", "t0": 40.8, "plan": {"adj": {"ang": -0.52, "k": 1, "dy": 0.4, "lead": 1, "z": 1, "keys": [{"dt": 0.2112, "ang": -0.52}, {"dt": 0.704, "ang": -0.52}, {"dt": 1.1968, "ang": -0.52}, {"dt": 1.6544, "ang": -0.52}]}, "sideAt": {"x": 3.1233, "y": 1.5, "z": 29.9114}}},
     {"i": 12, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 45.05, "plan": {"ots": {"D": 1.5, "th": 0.66, "hk": 0}, "sideAt": {"x": 0.8568, "y": 1.5, "z": 30.0311}}},
     {"i": 13, "asp": "land", "kind": "single", "subject": "JUNE", "t0": 46.76, "plan": {"adj": {"ang": 0.68, "k": 1, "dy": 0.1, "lead": 1, "z": 1, "keys": [{"dt": 0.5844, "ang": 0.68}, {"dt": 1.948, "ang": 0.68}, {"dt": 3.3116, "ang": 0.68}, {"dt": 4.5778, "ang": 0.68}]}, "sideAt": {"x": -0.8513, "y": 1.5, "z": 30.0298}}},
@@ -612,7 +613,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 5, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 18.1, "plan": {"adj": {"ang": 0.2, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.5184, "ang": 0.2}, {"dt": 1.728, "ang": 0.2}, {"dt": 2.9376, "ang": 0.2}, {"dt": 4.0608, "ang": 0.2}]}, "sideAt": {"x": -0.6436, "y": 1.36, "z": 30.0451}}},
     {"i": 6, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 22.42, "plan": {"asSingle": true, "adj": {"ang": -0.72, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.3228, "ang": -0.72}, {"dt": 1.076, "ang": -0.72}, {"dt": 1.8292, "ang": -0.72}, {"dt": 2.5286, "ang": -0.72}]}, "sideAt": {"x": -0.6353, "y": 1.36, "z": 30.0417}}},
     {"i": 8, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 29.8, "plan": {"asSingle": true, "adj": {"ang": -0.68, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.3108, "ang": -0.68}, {"dt": 1.036, "ang": -0.68}, {"dt": 1.7612, "ang": -0.68}, {"dt": 2.4346, "ang": -0.68}]}, "sideAt": {"x": 0.7653, "y": 1.36, "z": 30.0347}}},
-    {"i": 9, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 32.39, "plan": {"adj": {"ang": 0.24, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.24}, {"dt": 4.8, "ang": 0.24}, {"dt": 8.16, "ang": 0.24}, {"dt": 11.28, "ang": 0.24}]}, "sideAt": {"x": 0.5117, "y": 1.36, "z": 30.0692}}},
+    {"i": 9, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 32.39, "plan": {"adj": {"ang": 0.24, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.44, "ang": 0.24}, {"dt": 4.8, "ang": 0.24}, {"dt": 8.16, "ang": 0.24}, {"dt": 11.28, "ang": 0.24}], "lift": 0.02}, "sideAt": {"x": 0.5117, "y": 1.36, "z": 30.0692}}},
     {"i": 10, "asp": "port", "kind": "close", "subject": "FELIX", "t0": 40.8, "plan": {"adj": {"ang": -0.48, "k": 1, "dy": 0.1, "lead": 1, "z": 1, "keys": [{"dt": 0.2112, "ang": -0.48}, {"dt": 0.704, "ang": -0.48}, {"dt": 1.1968, "ang": -0.48}, {"dt": 1.6544, "ang": -0.48}]}, "sideAt": {"x": 3.0826, "y": 1.36, "z": 29.9161}}},
     {"i": 12, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 45.05, "plan": {"asSingle": true, "adj": {"ang": -0.72, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.2052, "ang": -0.72}, {"dt": 0.684, "ang": -0.72}, {"dt": 1.1628, "ang": -0.72}, {"dt": 1.6074, "ang": -0.72}]}, "sideAt": {"x": 0.8465, "y": 1.36, "z": 30.0324}}},
     {"i": 13, "asp": "port", "kind": "single", "subject": "JUNE", "t0": 46.76, "plan": {"adj": {"ang": 0.56, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.5844, "ang": 0.56}, {"dt": 1.948, "ang": 0.56}, {"dt": 3.3116, "ang": 0.56}, {"dt": 4.5778, "ang": 0.56}]}, "sideAt": {"x": -0.8357, "y": 1.36, "z": 30.0322}}},

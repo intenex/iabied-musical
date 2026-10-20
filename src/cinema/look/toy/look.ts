@@ -57,6 +57,7 @@ const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 35, edge: 1.25, p
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
+const ADJ_SET = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyadjset')?.split(';').map((x) => x.split(':').map(Number)) : undefined;
 const ADJ_TRY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyadjtry') !== null ? Number(new URLSearchParams(location.search).get('toyadjtry')) : null;
 /** `&toysteady=0`: the camera on the posed heads as they are (A/B for STEADY) */
 const NO_STEADY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteady') === '0';
@@ -654,6 +655,8 @@ interface ShotPlan {
   approved?: boolean;
   /** an OTS whose pair turns round each other as one walks: the camera stands where the shot's middle puts it (OTS_HOLD) */
   otsHold?: THREE.Vector3;
+  /** look-dev: its adj set by `&toyadjset` */
+  adjSet?: boolean;
 }
 interface PlanSample {
   t: number;
@@ -1498,6 +1501,8 @@ class ToyLook implements Look {
       const crown = this.steadyFace ? this.steadyFace.crown.clone() : f.shot.subject ? this.chars.get(f.shot.subject)?.crownWorld() : undefined;
       if (crown && this.camShift && !this.steadyFace) crown.add(this.camShift);
       cam = adjustCam(cam, a, swingAt(plan.adj, f.t), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1, crown);
+      // (a pinned close whose subject bows past the eye-line band in its held frame: its base framing a little higher, LIFT)
+      if (plan.adj.lift) cam = liftCam(cam, plan.adj.lift);
       if (DEBUG_CAM && crown) console.warn(`[toy-tangent] ${kind} ${f.shot.subject} ${f.t.toFixed(2)} share ${tangentShare(cam, a, crown, aspect, true, f.shot.subject ? this.skullOf(f.shot.subject) : undefined).toFixed(3)}`);
     }
     // (looking at something that isn't the other, out of the frame's near edge: the room goes to the side he looks to)
@@ -1692,6 +1697,19 @@ class ToyLook implements Look {
   /** inside shotPlan: a held page counts as the released plans counted it (in hand or not, PAGE_EASE aside) */
   private planning = false;
   private shotPlan(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
+    const plan = this.shotPlan0(f, ctx, cams, P, aspect);
+    // (look-dev: `&toyadjset=t0:ang:k:dy[:lift][;…]` sets the adj of the shot starting at t0, pinned or searched, for a hand
+    // re-pin in its read-back; a value given as NaN keeps the plan's own)
+    const o = ADJ_SET?.find((x) => Math.abs(x[0] - f.shot.t0) < 0.05);
+    if (o && !plan.adjSet) {
+      const a0 = plan.adj ?? { ang: 0, k: 1, dy: 0, lead: 1, z: 1 };
+      const v = (i: number, d: number) => (o.length > i && !Number.isNaN(o[i]) ? o[i] : d);
+      plan.adj = { ...a0, ang: v(1, a0.ang), k: v(2, a0.k), dy: v(3, a0.dy), lift: v(4, a0.lift ?? 0), keys: Number.isNaN(o[1]) ? a0.keys : undefined };
+      plan.adjSet = true;
+    }
+    return plan;
+  }
+  private shotPlan0(f: StageFrame, ctx: PerformCtx, cams: Record<string, CamPose>, P: boolean, aspect: number): ShotPlan {
     if (this.planning) return this.shotPlanIn(f, ctx, cams, P, aspect);
     this.planning = true;
     try {
@@ -3235,7 +3253,20 @@ function clearOf(pos: THREE.Vector3, b?: THREE.Vector3) {
  * (a seated subject seen from a standing one's side looks over what they carry), a dolly in past them, and
  * last a tighter lens round the face (any of a prop at the frame's edge counts, INTRUDE.base)
  */
-type Adjust = { ang: number; k: number; dy: number; lead?: number; z?: number; keys?: { t: number; ang: number }[] };
+type Adjust = { ang: number; k: number; dy: number; lead?: number; z?: number; keys?: { t: number; ang: number }[]; lift?: number };
+/**
+ * LIFT: a plan's `adj.lift` (a share of the frame's height, set by hand in a pin's read-back) aims the camera that much
+ * lower, so the subject sits that much higher in the frame for the whole shot. For a held close whose subject bows or
+ * dips past the eye-line band's lower edge (55% from the top in 16:9, 50% in 9:16) for a second or more: CALM holds the
+ * frame through a dip and EYE_BAND reads the held eyes, so the base framing has the room instead (16's close of June at
+ * 40.2-41.3, the eyes 56-59%; 01's close of Felix's nod at 16.75, 57%)
+ */
+function liftCam(c: CamPose, lift: number): CamPose {
+  const d = c.target.distanceTo(c.pos);
+  const target = c.target.clone();
+  target.y -= lift * 2 * d * Math.tan((c.fov * Math.PI) / 360);
+  return { ...c, target };
+}
 function bestAdjust(samples: PlanSample[], widePos: THREE.Vector3, aspect: number, close: boolean, checks: PlanSample[] = []): Adjust {
   // (any of a prop in the frame costs INTRUDE.base spread over the samples: in all of them, the whole of it)
   const wt = { ...INTRUDE, base: INTRUDE.base / samples.length };

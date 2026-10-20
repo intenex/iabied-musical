@@ -1,4 +1,4 @@
-[toy-plan] close FELIX 1.70 {"adj":{"ang":-0.88,"k":1,"dy":0.4,"lead":1,"z":1,"keys":[{"t":2.4716,"ang":-0.88},{"t":4.272,"ang":-0.88},{"t":6.0724,"ang":-0.88},{"t":7.7442,"ang":-0.88}]},"approved":true} approved
+[toy-plan] close FELIX 1.70 {"adj":{"ang":-0.4,"k":1,"dy":0.1,"lead":1,"z":1},"approved":true} approved
 [toy-plan] close FELIX 25.21 {"adj":{"ang":-0.52,"k":0.9,"dy":0.4,"lead":0.5,"z":0.9},"sideAt":{"x":2.5710444343591448,"y":1.5,"z":27.969626967340066}}
 [toy-plan] close JUNE 22.60 {"adj":{"ang":0.48,"k":0.7,"dy":0,"lead":0.5,"z":1,"keys":[{"t":23.362,"ang":0.48},{"t":25.139999999999997,"ang":0.44},{"t":26.918,"ang":0.48},{"t":28.569,"ang":0.48}]},"approved":true} approved
 [toy-plan] close JUNE 27.11 resumes 22.60 {"adj":{"ang":0.4401811184724732,"k":0.7,"dy":0,"lead":0.5,"z":1},"approved":true}
