@@ -1,0 +1,127 @@
+pixar-acting-r5e, parked 2026-10-21 (run 5, fifth session): built, QA'd, NOT landed (penetrations).
+
+What: PUT_CALM.back 0.8 / .open 0.15 (perform.ts, putBack): a cup set down, the hand opens off it over `open` s before it
+moves and comes back to its rest over `back` s from the landing (PUT.back 0.45 for everything else), plumbed through every
+place a put-down's withdraw is timed (busy, the put-down branch, the avoid pass's handling window, landK, putK, CUP_REST's
+clear). Why: after PUT_REST's 0.14 s beat the hand sweeps 17 cm in 0.3 s, a blur across 01's glass insert (96.9).
+
+QA (A/B against 89c4b5aa's code, both aspects with the skin pass, <M>/rq, <M> = the acting-r5e scratchpad): Felix's left hand
+into the glass, 01 at 97.12-97.17 (2.1 cm) and 13 at 67.22 (2.1 cm) and 67.34-67.42 (3.0 cm). Without `open` (just the 0.8 s
+withdraw) it was 1.2 cm (01 97.12) and 1.9 cm (13 67.22-67.34). The fingers are wrapped round the glass (the cup grip):
+opening them straightens them through the wall, and moving out slowly with them still round it drags them through it; in 13
+the hand also comes back down beside the glass for CUP_REST's touch.
+Next: let go by sliding the hand back off the wall first (the wrist out along the cup's radius by the fingers' depth, the
+fingers held in the grip's shape), then open the fingers once clear (by distance from the cup's axis, not by time), then
+the slow return; keep the cup an obstacle (the avoid pass) for the fingertips once they're clear. Re-QA 01 94.5-99.5 and
+13 64.8-69.2 both aspects.
+
+Base: 89c4b5aa. Apply: git apply docs/progress/show-notes/pixar/patches/acting-cup-release.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 7845f0a1..723635fb 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -94,9 +94,14 @@ const PUT_REST = { cup: 0.14 };
+  * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
+  * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
+  * after the landing (from the carry's second half and back over 0.45 s, Felix's set-down on "One try." lunged his head and
+- * chest 0.4 rad to the table and straight back up, 13 at 66.4-67.2). Only these two cups are ever set down (01, 13)
++ * chest 0.4 rad to the table and straight back up, 13 at 66.4-67.2); then the hand opens off the cup over `open` s before it
++ * moves, and comes back to its rest over `back` s from the landing (after PUT_REST's beat it swept 17 cm in 0.3 s, a blur
++ * across the glass's insert, 01 at 96.9; slower with the fingers still round it, they dragged 1-2 cm through the glass).
++ * Only these two cups are ever set down (01, 13)
+  */
+-const PUT_CALM = { leanOut: 1.0, early: 0.5 };
++const PUT_CALM = { leanOut: 1.0, early: 0.5, back: 0.8, open: 0.15 };
++/** a put-down's withdraw (s): PUT_CALM.back for a cup */
++const putBack = (prop: string) => (CUP_PROPS.has(prop) ? PUT_CALM.back : PUT.back);
+ /** how long before its event a put-down's carry sets off (s): PUT_CALM.early for a cup, landing at e.t + PUT.carry as ever */
+ const putEarly = (prop: string) => (CUP_PROPS.has(prop) ? PUT_CALM.early : 0);
+ /**
+@@ -3978,7 +3983,7 @@ export class Performer {
+           if (e.hand !== s && e.hand !== 'B') continue;
+           if (e.verb === 'hold') from = e.t - PICK.reach;
+           else if (Number.isFinite(from)) {
+-            if (from < b && e.t + PUT.carry + PUT.back + SETTLE.tail > a) return true;
++            if (from < b && e.t + PUT.carry + putBack(e.prop) + SETTLE.tail > a) return true;
+             from = -Infinity;
+           }
+         }
+@@ -4348,7 +4353,7 @@ export class Performer {
+     const D = c.dims;
+     // the put-down in progress: carry to the spot, release, withdraw
+     // (a put-down seeded at the first frame, as a side question replays its scene's staging, is already done)
+-    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + Math.max(PUT.back, CUP_PROPS.has(lastPut.e.prop) ? PUT_CALM.leanOut : 0) + SETTLE.tail && lastPut.e.verb !== 'give') {
++    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + Math.max(putBack(lastPut.e.prop), CUP_PROPS.has(lastPut.e.prop) ? PUT_CALM.leanOut : 0) + SETTLE.tail && lastPut.e.verb !== 'give') {
+       const e = lastPut.e;
+       // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
+       const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
+@@ -4493,7 +4498,9 @@ export class Performer {
+           // (SETTLE: back past where it's going and settling there)
+           // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
+           const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : CUP_PROPS.has(e.prop) ? PUT_REST.cup : 0;
+-          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
++          // (a cup: the hand opens off it over PUT_CALM.open before it moves)
++          const open = CUP_PROPS.has(e.prop) ? PUT_CALM.open : 0;
++          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest - open, putBack(e.prop) - rest - open);
+           if (e.hand === 'B') {
+             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
+             // back, a hand on a wall drew in through the box)
+@@ -4511,7 +4518,7 @@ export class Performer {
+             const out = target.wrist.clone().sub(ctr).setY(0);
+             if (out.lengthSq() > 1e-8) out.normalize();
+             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
+-            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
++            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest - open) / (putBack(e.prop) - rest - open)) / 0.45, 0, 1));
+             // (back to a rest in the lap over the table's edge, not through it: straight, the fingers swept under the top
+             // and its push threw the hand 3 cm inside a frame, 01's Felix leaving the glass at 97.1 s)
+             a.wrist.copy(seated ? lapLerp(c, target.wrist.clone().lerp(off, k1), a.wrist, k) : target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+@@ -4527,7 +4534,8 @@ export class Performer {
+             this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
+           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
+           a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
+-          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
++          const fOff = open > 0 ? mixFingers(target.fingers ?? HANDS.open, HANDS.open, minJerk(clamp((t - e.t - PUT.carry - rest) / open, 0, 1))) : target.fingers ?? HANDS.open;
++          a.fingers = mixFingers(fOff, a.fingers ?? HANDS.rest, Math.min(1, Math.max(0, k)));
+           if (e.hand !== 'B' && holdPose.pole) a.pole = holdPose.pole.clone().lerp(a.pole ?? V(0, -1, 0), clamp(k, 0, 1));
+           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
+           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
+@@ -4721,7 +4729,7 @@ export class Performer {
+     for (const e of plan.hands) {
+       // (a put-down's prop stays out of the hand's way until the hand has withdrawn: from a third of the way back, it pushed
+       // the hand still over it 7 cm in 4 ms, 13's Felix leaving the glass at 67.1 s)
+-      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back] : [Infinity, -Infinity];
++      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + putBack(e.prop)] : [Infinity, -Infinity];
+       if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
+       const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
+       handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
+@@ -4772,8 +4780,9 @@ export class Performer {
+     const landK = (s: 'L' | 'R') => {
+       let k = 0;
+       for (const e of plan.hands) {
+-        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + PUT.back) continue;
+-        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + PUT.back * 0.2, e.t + PUT.carry + PUT.back * 0.7, t)));
++        const bk = putBack(e.prop);
++        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + bk) continue;
++        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + bk * 0.2, e.t + PUT.carry + bk * 0.7, t)));
+       }
+       return k;
+     };
+@@ -4782,7 +4791,7 @@ export class Performer {
+       let k = 0;
+       for (const e of plan.hands) {
+         if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B')) continue;
+-        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + PUT.back, t)));
++        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + putBack(e.prop), t)));
+       }
+       return k;
+     };
+@@ -5368,7 +5377,7 @@ export class Performer {
+       for (const p of this.plans.values())
+         for (const e of p.hands) {
+           if (e.prop !== name) continue;
+-          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + PUT.back : PICK.reach + PICK.lift) + CUP_REST.clear;
++          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + putBack(e.prop) : PICK.reach + PICK.lift) + CUP_REST.clear;
+           if (e.verb === 'hold' && e.t <= 0.05) { if (t > a) wE = 0; continue; }
+           wE *= 1 - ss(a - CUP_REST.ease, a, t) * (1 - ss(b, b + CUP_REST.ease, t));
+         }
