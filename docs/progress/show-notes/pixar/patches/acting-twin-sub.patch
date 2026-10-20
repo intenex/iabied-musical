@@ -20,7 +20,7 @@ camera June hunched at her laptop and Felix holding the letter up read as differ
 
 Next try: built as acting-twin-felix.patch (Felix's stretch sits back instead; June keeps her hunch), not QA'd yet.
 
-Base: 3fc96536. Apply: git apply docs/progress/show-notes/pixar/patches/acting-twin-sub.patch
+Base: c40dadd4. Apply: git apply docs/progress/show-notes/pixar/patches/acting-twin-sub.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
 index 8853a85c..a93f596f 100644

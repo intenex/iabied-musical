@@ -22,7 +22,7 @@ To land it: build, then A/B QA each changed stretch +-1 s in both aspects with t
 table's edge to and from the lap are the known risk: lapLerp/LAP_ARC), whole 19 first (twin-pose should go 2 -> 0, no new
 penetration), and look at 19 0-4 and 13.9-17.6, 17 0-29 at full size for a pose held too long.
 
-Base: e6cd214c. Apply: git apply docs/progress/show-notes/pixar/patches/acting-twin-felix.patch
+Base: c40dadd4. Apply: git apply docs/progress/show-notes/pixar/patches/acting-twin-felix.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
 index 90a3fc31..c67f0917 100644

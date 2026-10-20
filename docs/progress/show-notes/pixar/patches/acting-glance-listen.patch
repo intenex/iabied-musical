@@ -9,7 +9,7 @@ leaving June as she finishes. Same idea as b19e49f2's GLANCE.own for one's own l
 To land: build, run <M>/tools/hdiff.mts on every film against the build without it (the scope: only pick/put glances
 round a partner's line end), A/B window QA on each changed span in both aspects with the skin pass, commit.
 
-Base: aef527ed. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
+Base: c40dadd4. Apply: git apply docs/progress/show-notes/pixar/patches/acting-glance-listen.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
 index 5b87a121..4fb727c3 100644
