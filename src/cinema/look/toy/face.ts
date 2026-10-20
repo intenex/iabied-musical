@@ -275,14 +275,17 @@ export const STRETCH_ASYM = 0.15;
  *               raised lip lit `teeth` brighter (in the scenes' warm, low light the band of teeth read as a grey bar)
  *   the eyes    (`eyes`) the upper lids stay relaxed while the lower lids make the crescent, Pixar's laughing eye: the upper
  *               lid's drop with LID_CRESCENT (`upDown`) × (1 − `upKeep`), its follow of the eyes looking down as the head
- *               tips back × (1 − `pitchKeep`); the lower lid `lowUp` rad higher; a squeeze's blink closes the upper lid as
- *               blink^(1 + `blinkPow`) while the lower lid comes up with the blink itself, so a half squeeze narrows the eye
- *               from below into a crescent and a full one still shuts it (an upper lid half down read sleepy, 19 at 50.95)
+ *               tips back × (1 − `pitchKeep`: 0, at 0.6 the upper lid stayed up over eyes looking down at the other and a white sliver
+ *               showed over the iris, the eyes rolled up, Felix at 09 32.0 and 14 10.5); the lower lid `lowUp` rad higher; a squeeze's blink closes the upper lid on
+ *               an eased step from `squeeze`[0] to [1] while the lower lid comes up with the blink itself, so a soft laugh's
+ *               small squeeze narrows the eye from below into a crescent and a hearty laugh's "ha" shuts it in happy arcs (an
+ *               upper lid half down read sleepy, 19 at 50.95; as blink^2.4 a hearty laugh's peak, 0.75, stayed half shut too,
+ *               Felix at 09 32.0, 14 10.5)
  * (Run 5, the user on June's laugh at 19 50.2-51.3: "really weird and not attractive". Keyed on the laugh only: keyed on the
  * corners' pull, every wry line's smile showed the teeth on every word; `jaw` from 0.06, not 0.03: the teeth stayed bared
  * with the jaw nearly shut between the "ha"s, a "cheese" grin, 01 at 89.7)
  */
-export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.75, pitchKeep: 0.6, lowUp: 0.06, blinkPow: 1.4 }, teeth: 1.0 };
+export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.25, pitchKeep: 0, lowUp: 0.06, squeeze: [0.45, 0.65] as [number, number] }, teeth: 1.0 };
 /**
  * the cheeks' raise eases off past `at` (cheekRaise; each unit past it counts `slope`): stacked in a laugh (perform's laugh
  * cheek, the smile's), it reached the clamp, 1.3, and the cheeks ballooned out into a ridge from the nose to the jaw, a wide,
@@ -294,6 +297,14 @@ export const CHEEK_KNEE = { at: 0.75, slope: 0.3 };
  * discs" in three-quarter: barely visible; a longer LID_FOLD.reach blotched the lids as they turned)
  */
 export const LID_AO_ALB = 0.45;
+/**
+ * the lid shells' colour × `k` (and × `warm` per channel) against the face's skin: lit as a shell standing proud of the face,
+ * a lid came out lighter than all the skin round it, (209, 150, 106) against the forehead's (202, 142, 100) and the socket's
+ * (179, 114, 73), and in three-quarter it read as a pale disc from the brow to the cheek round June's near eye (19 at 50.7
+ * and 51.0, the director, run 5); a real lid is a shade darker and warmer than the face. (The disc's outline itself is the
+ * shell's step out of the face, LID_FOLD and LID_SKIN; a lower sheen on the lids, 0.1, changed nothing)
+ */
+export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, number] };
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
 // (cheek 0.6, run 4: at 0.9 a smile's cheek pushed the lower lid up into a round pad over a bag, lumpy, not Pixar's clean
@@ -384,7 +395,10 @@ export class ToyFace {
     faceM.shadowSide = THREE.BackSide;
     this.faceM = faceM;
     // (its occlusion into its colour as the face's skin takes it: lighter, the lids read as discs, LID_FOLD)
-    const lidM = wear('skin', { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5] });
+    // (LID_TONE: a shade darker and warmer than the face)
+    const lc = new THREE.Color(FACE[this.id].skin).multiplyScalar(LID_TONE.k);
+    lc.setRGB(lc.r * LID_TONE.warm[0], lc.g * LID_TONE.warm[1], lc.b * LID_TONE.warm[2]);
+    const lidM = wear('skin', { aoAlb: LID_AO_ALB, wrap: 0.3, sss: [0.7, 0.55, 0.5], color: lc });
     return { faceM, lidM };
   }
 
@@ -702,7 +716,7 @@ export class ToyFace {
       const lw = this.laughW, LE = LAUGH_FACE.eyes;
       const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift);
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
-      const eU = open + (shut - open) * (lw > 0 ? Math.pow(blink, 1 + LE.blinkPow * lw) : blink);
+      const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
       const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6);
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
