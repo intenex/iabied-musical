@@ -15,8 +15,12 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **Parked (don't apply without re-judging against "natural and appealing"):** `patches/face-lipsync-grief-square.patch` (held grief corners, angry square), `face-jaw-open-036.patch` (a bigger jaw: no), `face-june-lower-face-v2.patch` (June's heart-shaped lower face; maybe later as a gentle option on the round head).
 
+**Main's notes on the fixed faces (approved, 2026-10-19), the next pass:** (1) the laugh and smile eyes still bunch into lumpy lower lids, bags under the eyes and lines at the outer corners; Pixar's laugh is a clean crescent with a smooth cheek pushing up. (2) Closed eyes read a little as puffy shells; aim for a lid that sits flush, like live's.
+- What I found (`<M>/pixar-face/eyes2/cmp3_lab.png`: rows LID_FOLD 0.45 (as pushed), off, 0.22; the lab's smile t1, laugh t2, three-quarter t21/t22, t9; `cmp3_closed.png`, 16 33.76). The pad is the lower lid shell itself: rig.ts `LID.lowerOuter` 1.066 stands about 2 mm proud of the eyeball, and `LID_CRESCENT` lifts it as a round pad. `LID_FOLD`'s occlusion rings it, which is the "bag". With LID_FOLD off the lids go flat and light, pasted discs (why it was added); 0.22 is between. Shading alone won't fix it.
+- To try next: a thinner lower lid (`LID.lowerOuter` toward 1.035) with the cheek's push (`CHEEK.up`/`lid`, face.ts `LIDS.cheek`) carrying the smile's rise as smooth skin, rather than the lid; the eyeballs a little deeper (`ADULT_EYE.proud` 0.22 toward 0.16) so the closed lid sits flush (check iris-hidden and lid-through, and the gaze); then LID_FOLD at about 0.22. Show main live | now | fixed for the smile, laugh and closed eyes before committing.
+
 **Next, in order:**
-1. The user's verdict on the fixed faces. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
+1. The eyes as above. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
 2. Natural speech: watch a whole line at 24 fps beside a Pixar talking close (luca 121.0-122.3). Look for jaw motion that's continuous rather than per-syllable pulses, small consonant shapes, and the mouth settling between phrases.
 3. The old open items (below) only where they make the face more appealing.
 
