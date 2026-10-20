@@ -40,7 +40,7 @@ JUNE: [quietly, sadly] That's what everyone will say. [hushed] Every time someth
 @set phone up
 @do FELIX hold phone
 @do FELIX look phone 4
-@beat 0.8
+@beat 0.5
 FELIX: [reading it slowly, unnerved] "Still up? Want me to draft your yes to Galvanic? [creeped out, hushed] I'm here for you."
 @beat 0.6
 JUNE: [very quiet, dry] Just a tool.
