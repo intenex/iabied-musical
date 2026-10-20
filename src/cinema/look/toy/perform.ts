@@ -572,7 +572,8 @@ const REST_POSE = {
  * pitches `pitch`; `fingers` the fist (HANDS.fist: its thumb lies on the curled fingers; a looser fist's thumb went 1.1-1.3 cm
  * through the index and middle, the QA's finger-through)
  */
-const CHIN_REST = { lean: 0.1, chinUp: -0.095, chinFwd: 0.085, side: 0.015, tip: 0.35, inward: 0.15, knuckle: 0.06, pole: [0.5, 0.4] as const, roll: 0.12, pitch: 0.08, fingers: HANDS.fist as FingerPose };
+// (chinUp -0.095 → -0.12: the fist's top sank into the lower lip, critic r17's "fist in the lip", 01 58.4-59.8; now the jaw rests on it)
+const CHIN_REST = { lean: 0.1, chinUp: -0.12, chinFwd: 0.085, side: 0.015, tip: 0.35, inward: 0.15, knuckle: 0.06, pole: [0.5, 0.4] as const, roll: 0.12, pitch: 0.08, fingers: HANDS.fist as FingerPose };
 /**
  * CHIN_LISTEN: listening, the actors in `who` rest their chin on the far hand's fist (CHIN_REST) over a stretch between two of
  * their own lines at least `min` s long, from `in` [start, whole] s after the line before to `out` [start, gone] s before the next,
