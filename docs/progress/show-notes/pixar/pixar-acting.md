@@ -4,6 +4,30 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 5, 2026-10-19 ~23:00 PDT; wrapped early, the user went offline)
+
+**The run-5 asks (the user, after the run-4 clips: "really really good… clearly way better than before"):** (1) the eyes are "a little jerky and all over the place": make them smooth and natural like a real person; (2) Felix's point on "Don't use Ada" (16 at ~29.5-31.8 s) goes out to his own side, not at June: aim it at her (gestures.ts `BIG_POINT`/`bigPointArm`, perform.ts `POINT_WARN`), then check every scripted point (grep show/book/*.md). Calm and natural throughout; keep every bug fix. Owned: acting.ts, perform.ts, gestures.ts, follow.ts, poses.ts, hands.ts (face.ts/face-rig.ts/lipsync.ts/sculpt-face.ts are pixar-face-r5's).
+
+**Landed:** no code yet. `tools/toyact/eyes.mts` (this commit): per 30 fps frame, each actor's world gaze (the face's look point from the face) and eye-in-head angle from `?toyposelog`; prints gaze shifts (runs past 1 deg/frame), shifts/s, amplitude, shifts per shot, and jitter (direction reversals > 0.12 deg between shifts, RMS of the 2nd difference). Run: `npx tsx tools/toyact/eyes.mts book-16 28 35 <port> out.json` (~1 min per 7 s, fast mode).
+
+**Baseline at d1705af7 (origin/main), the "before":**
+| window | who | shifts/s | mean amp (deg) | twitch frames (gaze / eye-in-head) |
+|---|---|---|---|---|
+| 01 36-48 | Felix / June | 1.42 / 1.50 | 16.3 / 12.9 | 2,2 / 0,5 of ~200 |
+| 19 50-57 | Felix / June | 1.71 / 1.57 | 14.0 / 13.9 | 0,1 / 0,5 |
+| 01 56-61 (listener) | Felix / June | 1.40 / 1.00 | 15.4 / 11.5 | 0,1 / 0,0 |
+| 16 28-35 | Felix / June | 1.57 / 1.43 | 14.3 / 11.9 | 0,5 / 1,1 |
+So the fault is not frame-to-frame jitter (RMS 2nd diff 0.05-0.1 deg world) but far too MANY, too BIG gaze shifts: one every ~0.7 s, typically 12-18 deg. Real conversation: a listener holds on the speaker's face for seconds, darts between the eyes are ~3-4 deg (6 cm at ~1 m), a look away is a thought held ~1 s, not a 0.4 s flick.
+
+**The sources (acting.ts unless noted) and the plan, in order:**
+1. `DART` (the biggest): ±0.14 rad alternating (a 16 deg swing between "the other's eyes") every 0.6-1.8 s, 15% to the mouth. Plan: ±0.035 rad (4 deg total), gaps 2.4-4.8 s snapped to the nearest word start within 0.3 s, mouth glances only listening (~12%, 0.06 rad down, back to an eye after 0.5-0.9 s), move 0.05 s; push an initial fixation at t=-1 so the eyes start on one eye (dart() returns {0,0} before the first).
+2. `LISTEN` aways: every 2-3 s through every listened line, 0.18-0.30 rad for 0.36-0.55 s (nervous flicks). Plan: one per ~8-12 s, only lines >= 3.5 s, at a break in the speaker's line, held 0.9-1.6 s, x 0.14-0.2, y -0.12 mostly down, the head following more (`head` ~0.45).
+3. `UPPER.cut` (speaker's thought cuts): 35% of comma/sentence breaks, 0.2 rad for 0.3-0.5 s. Plan: sentence ends only, ~half of them in lines >= 2.5 s, at most one per 3.5 s, held 0.7-1.2 s, x 0.15, y ±0.09, head 0.3.
+4. `LIFE` 'look' beat (0.08 rad for 0.32 s in the beat cycle): drop it from `kinds` (keep tilt, flick, squint). Keep LIFE's pause thought, THINK, DROP, GLANCE (motivated).
+5. Eyes lead head turns (perform.ts `lookPoint`): the eyes' look eases over ~0.35 of the head's `dur` (min 0.1 s), the head over all of it (add an `eyes` pace flag; the head look and the `bare` glance look keep the head pace); then move `TURN_BLINK` onto the eyes' move (now at cue - 0.12, mid-turn on long turns).
+Then re-measure with eyes.mts (target ~0.3-0.5 shifts/s, darts 3-5 deg, no new twitch frames), look at full-size closes, QA 01/16/19/14/12 (iris-hidden, head-whip), and render the clips: `out/review/7-acting-eyes-01-36-48-{before,after}.mp4`, `19-50-57`, `01-56-60` ("before" from a build at 8ea0abff, served by absolute path with `vite preview --outDir "$PWD/dist" --port 52xx --strictPort --host 127.0.0.1`).
+6. Then Felix's point (16 29.5-31.8): read gestures.ts `bigPointArm` (it goes "up and out to the hand's own side" for a target across the body) and perform.ts `POINT_WARN` (~line 1397); aim the fingertip line through June's head/chest in the camera's view (or use the near hand), arm clear of body and table, timing on the word; then every scripted point; clip `7-acting-point-16-28-34-{before,after}.mp4`.
+
 ## RESUME HERE (run 4, 2026-10-20 ~02:00 UTC)
 
 **The direction changed mid-run (the user, 2026-10-20, after watching the run-3 renders): calm, natural, Pixar-level acting over critic scores.** The run-3 films read "fidgety, constantly moving", the faces scary: the amplitudes pushed to read at 480 px were wrong. Pixar characters hold clear poses, move on thought beats with anticipation, overshoot and settle, then STAY still; a listener mostly holds and reacts at the right moment. Keep every defect fix (chair paths, held props, hands out of the cardigan, no penetrations) and every specific, motivated move (gestures that fit the words, the weighted sit, the hurt beat, real laughs, blinks); remove clockwork motion (sway, drift, nudges, per-word torso poses). Then make the object interactions (glass, mug, letter, phone, kettle; sit, stand, chairs) natural: reach, grip, weight, release.
