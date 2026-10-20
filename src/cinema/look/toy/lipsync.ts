@@ -78,6 +78,17 @@ const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
 // no opening at all: a real mouth still drops the jaw a little on them)
 const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05, open: 0.06, short: 0.09, release: 0.07, shutMoved: 0.075 };
 /**
+ * a vowel after a closure is said once the lips part (AFTER_CLOSE, run 5): its jaw and its lips' shape run on to `show` s
+ * past the closure's release (the hold's end + `part` of its fall), up to the next sound's key or `max` s more. A closure
+ * holds at least LIPS.closeMin, and the aligner gives a short vowel a few hundredths ("me" 0.026 s at 01 87.03), so the
+ * vowel's jaw peaked and fell behind the shut lips: "Give me a date" opened 0.24 with no "ee" on its lips, "remember" 0.08
+ * between its M's, "position", "happen", "hoping" a third of their jaw. A closure into a vowel lets go over `rel` s (lips part
+ * quickly, as they do on a B or a P: over LIPS.fall's 0.09 the opening came over the short vowel's whole time, "back" 0.38 of
+ * its 0.92); the vowel may run `into` s into the next sound's key. With them (tools/toyface/vowelvis.mts, every syllable of the
+ * show): vowels seen at under half their jaw 218 -> 117, open ones 148 -> 90 (with ALV_ROOM, ROUND.room and RHOTIC)
+ */
+const AFTER_CLOSE = { show: 0.05, part: 0.5, max: 0.08, rel: 0.06, into: 0.03 };
+/**
  * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
  * "Three" 0.012 s at 19 51.28, "But", "Give", "Now"; 110 words in the show) while the voice starts it 0.1-0.2 s earlier, and the
  * mouth said it in one frame. A word shorter than `base` + `perLetter` × its letters (at most `max`) starts earlier, into the
@@ -93,7 +104,15 @@ const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9 };
 const TH_OVER_FV = 1.4;
 /** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
 const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[], half: ['lipStretchL', 'lipStretchR'] as Channel[] };
-const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
+// (`room`, run 5: the rounding spreads back no further than VOWEL_ROOM.lead of the way through the unrounded vowel before it:
+// the oo of "to" puckered the "a" of "back" (16 12.0, its jaw 0.38 of 0.92), the er of "better" its "be" (03 33.3, 0.17))
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
+/**
+ * an r after a vowel that closes its syllable ("smart", "part", "for", "her") is the tongue's, not the lips' (RHOTIC, run 5):
+ * its rounding at `post` of an R's and in its own time (no ROUND.lead): a full R's pucker, led 0.08 s, covered the "ah" of
+ * "smart" (01 16.3: the jaw 0.29 of 1.0) and "password"
+ */
+const RHOTIC = { post: 0.4 };
 /**
  * a word's weight (critic r10: "stressed words aren't bigger"; "job" and "was" were the same 2-3 px slit): a function word
  * `func`, its vowel reduced (a schwa: its jaw at most REDUCED) unless its stress is `funcFull` or more; a content word
@@ -151,6 +170,12 @@ interface LipKey {
   alv?: number;
   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
   vowel?: boolean;
+  /** a syllable-closing r (RHOTIC) */
+  post?: boolean;
+  /** the earliest an alveolar's clamp starts closing the jaw (the vowel before it keeps its room) */
+  alvFrom?: number;
+  /** a vowel's jaw key (AFTER_CLOSE runs it on with the lips) */
+  jk?: JawKey;
 }
 interface Track {
   jaw: JawKey[];
@@ -538,7 +563,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
           const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
-          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g), close: cs.close, alv, snd: ls[i].t0 };
+          // (RHOTIC: an r after a vowel that closes its syllable)
+          const post = ls[i].c === 'r' && i > 0 && VOWELS.includes(ls[i - 1].c) && !VOWELS.includes(ls[i + 1]?.c ?? '');
+          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: cs.close, alv, snd: ls[i].t0, post };
           if (cs.shape) tr.lips.push(key);
           lastW = cs.shape === 'W' ? key : null;
           i += cs.n;
@@ -562,15 +589,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // its first frame, never puckering, critic r16 at 12 11.96)
         const wh = lastW ? W_HOLD : 0;
         if (lastW) lastW.t1 += W_HOLD;
-        tr.jaw.push({ t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) };
+        tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
         // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
         // ran through the "uh" and opened it to an "oh")
         if (grp === 'o' && MISREAD.wOne.test(bare) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true, extra: sq });
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq, jk });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true, extra: sq, jk });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -615,14 +643,58 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       }
     }
   });
+  // (ALV_ROOM: an alveolar's clamp on the jaw closes no earlier than VOWEL_ROOM.lead of the way through the vowel before it:
+  // rising LIPS.closeRise ahead of its key it shut the jaw over the short vowel before it, "nobody", "smart", "password")
+  tr.lips.forEach((k, i) => {
+    if (!k.alv) return;
+    for (let j = i - 1; j >= 0; j--)
+      if (tr.lips[j].vowel) {
+        const pv = tr.lips[j];
+        if (pv.t1 > k.t0 - 0.1) k.alvFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
+        break;
+      }
+  });
+  // (AFTER_CLOSE: the vowel after a closure runs on past the lips' parting, so its jaw and its shape are seen)
+  tr.lips.forEach((k, i) => {
+    if (!k.close) return;
+    const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
+    if (!nv || !nv.jk || nv.t0 >= k.t0 + 0.4) return;
+    k.fall = Math.min(k.fall ?? LIPS.fall, AFTER_CLOSE.rel);
+    const t1x = Math.max(k.t1, k.t0 + LIPS.closeMin);
+    const shut = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
+    const want = shut + AFTER_CLOSE.part * (k.fall ?? LIPS.fall) + AFTER_CLOSE.show;
+    let last = nv;
+    for (const x of tr.lips.slice(i + 1)) if (x.jk === nv.jk && x.t1 > last.t1) last = x;
+    if (last.t1 >= want) return;
+    // (never into the next sound's key: a consonant already forming, or the next word)
+    const nx = tr.lips.find((x) => x !== k && x.jk !== nv.jk && x.t0 > last.t0);
+    const t1 = Math.min(want, last.t1 + AFTER_CLOSE.max, nx ? Math.max(last.t1, nx.t0 + AFTER_CLOSE.into) : Infinity);
+    if (t1 <= last.t1) return;
+    last.t1 = t1;
+    nv.jk.te = Math.max(nv.jk.te, t1);
+    nv.jk.t1 = Math.max(nv.jk.t1, nv.jk.te);
+  });
   tr.lips.forEach((k, i) => {
     if (!ROUND.shapes.has(k.shape)) return;
     // (a rounded consonant before an open vowel doesn't linger into it: the J of "job" kept its funnel through the "ah"
     // and the open vowel came out a trumpet)
     const nv = k.vowel ? null : tr.lips.slice(i + 1).find((x) => x.vowel);
     const lag = nv && nv.t0 < k.t1 + 0.03 && !ROUND.shapes.has(nv.shape) ? 0 : ROUND.lag;
-    k.t0 -= ROUND.lead;
-    k.t1 = Math.max(k.t1 + lag, k.t0 + ROUND.min);
+    // (RHOTIC: a syllable-closing r stays in its own time)
+    if (k.post) return;
+    // (ROUND.room: not back over most of the unrounded vowel before it)
+    let room = -Infinity;
+    if (ROUND.room)
+      for (let j = i - 1; j >= 0; j--) {
+        const p = tr.lips[j];
+        if (!p.vowel || (k.jk && p.jk === k.jk)) continue;
+        if (!ROUND.shapes.has(p.shape) && p.t1 > k.t0 - ROUND.lead - LIPS.rise) room = p.t0 + VOWEL_ROOM.lead * (p.t1 - p.t0);
+        break;
+      }
+    const t0 = Math.max(k.t0 - ROUND.lead, Math.min(k.t0, room));
+    if (room > -Infinity) k.riseFrom = Math.max(k.riseFrom ?? -Infinity, room);
+    k.t1 = Math.max(k.t1 + lag, t0 + ROUND.min);
+    k.t0 = t0;
   });
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
@@ -631,6 +703,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
 }
 
 const CACHE = new WeakMap<SceneInfo, Map<string, Track>>();
+/** the keys lipsyncAt reads, for the probes in tools/toyface (keys.mts) */
+export const lipKeysOf = (scene: SceneInfo, id: string) => trackOf(scene, id);
 function trackOf(scene: SceneInfo, id: string): Track {
   let m = CACHE.get(scene);
   if (!m) CACHE.set(scene, (m = new Map()));
@@ -707,7 +781,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     // (the teeth come together late and fast, as a closure does: LEAD.close, LIPS.closeRise; not eating the vowel before it)
     if (k.alv) {
       const ta = k.t0 + LEAD.lips - LEAD.close;
-      alv = Math.max(alv, k.alv * ss(ta - LIPS.closeRise, ta, t) * (1 - ss(t1, t1 + fall, t)));
+      const ra = Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (k.alvFrom ?? -Infinity)));
+      alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall, t)));
     }
     const shape = VISEME_CH[k.shape] as ChannelPose;
     if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
