@@ -220,8 +220,10 @@ export const EYE_MOUND = { on: false, r: 0.97, y: 0, k: 0.3 };
  * edge softened `soft` × the eye's radius) and blends into them (`k` × the radius), so the lids fold out of the skin
  * instead of sitting on it as pasted discs; the opening, where the lids move, stays the shells'
  */
-export const LID_SKIN = { on: true, r: 1.0, up: 0.85, down: 0.8, soft: 0.15, k: 0.3 };
-export const EYE_ORBIT = { on: true, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
+// (LID_SKIN and EYE_ORBIT OFF in run 4: on, a closed eye was a puffy cap in a ring of skin and the eyes sat in sockets, an
+// older, tired face; the user, 2026-10-19, on run 3 against the live 83b9c6ff: "less facelike", "super weird under the chin, way too hollow and sharp")
+export const LID_SKIN = { on: false, r: 1.0, up: 0.85, down: 0.8, soft: 0.15, k: 0.3 };
+export const EYE_ORBIT = { on: false, c: [0.6, -0.05, -0.25] as V3, r: [0.6, 0.95, 0.85] as V3, k: 0.28 };
 export const APPEAL: Record<CharId, {
   neckK: number;
   jawCut: { front: [number, number]; back: [number, number]; k: number } | null;

@@ -236,18 +236,20 @@ uniform vec4 uWrinkA; uniform vec4 uWrinkB; uniform vec4 uBrowGeo; uniform vec4 
 // nose's bridge wrinkled, the chin's dimpling as it pushes up. They ride the skin (vRest is the rest position)
 // (broad and soft, a vinyl fold's roll: hairline creases read as cracks or whiskers, the director at 5bcf6773)
 // (forehead 0.0012, knit 0.002: at 0.0008 and 0.0016 they didn't read in a 480 px close tile, critic r11)
-#define WRK_FOREHEAD 0.0012
+// (run 4, a hint only: forehead 0.0005, knit 0.0009, worry 0.25, under 0.0002, crow's feet and the chin's dimpling off; at
+// 0.0012, 0.002, 0.6, 0.0006, 0.0007, 0.0003 the folds aged and hardened the faces, the user, 2026-10-19)
+#define WRK_FOREHEAD 0.0005
 #define WRK_FOREHEAD_Y 0.02
 #define WRK_FOREHEAD_W 0.007
-#define WRK_KNIT 0.002
-#define WRK_WORRY 0.6
+#define WRK_KNIT 0.0009
+#define WRK_WORRY 0.25
 #define WRK_KNIT_W 0.0065
-#define WRK_CROW 0.0007
+#define WRK_CROW 0.0
 #define WRK_CROW_ANG -0.2
 #define WRK_CROW_SPREAD 0.32
-#define WRK_UNDER 0.0006
+#define WRK_UNDER 0.0002
 #define WRK_NOSE 0.0006
-#define WRK_CHIN 0.0003
+#define WRK_CHIN 0.0
 float toyWrinkles(vec3 p) {
   float k = uBrowGeo.w, xin = uBrowGeo.x, by = uBrowGeo.y, bl = uBrowGeo.z;
   float ax = abs(p.x);
