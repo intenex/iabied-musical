@@ -1,24 +1,32 @@
-pixar-acting, parked 2026-10-20 (run 4). NOT landed: the lift jumps.
+pixar-acting, parked 2026-10-20 (run 4), second try. NOT landed: one held-inside item is left in 16.
 
 What: KETTLE_LIFT (perform.ts). Standing, June's full kettle hangs low at her side: the arm long, the hand out and a little
-back, that shoulder down, her body leaning away from it. Over the 0.42 s before the put-down she lifts it to the carrying
-hold, up first and then forward and in over the counter, with a knee dip before it. This answers critic r17 and main: carried
-up by her chin, the kettle read weightless (14 at 0.10-0.68; 16 has the same opening). The carry and put-down after it are
-unchanged.
+back, that shoulder down, her body leaning away from it. Over the 0.56 s before the put-down she lifts it to the carrying
+hold, with a knee dip before it. This answers critic r17 and main: carried up by her chin, the kettle read weightless
+(14 at 0.10-0.68; 16 has the same opening). The carry and put-down after it are unchanged. Strip: <M>/pixar-acting/kettle3/c.jpg.
 
-Why parked: the lift jumps at 14 0.30-0.40. Rising beside her chest, the kettle's box enters clearOfBody's chest ellipsoid
-(BODY_CLEAR), which pushes it forward into the counter's footprint, and clearOfCounter then lifts it 20-30 cm in one 25 ms
-step (probe: `npx tsx tools/toyact/joints.mts book-14 JUNE 0.15 0.65 0.025 <port> handL`). Three paths were tried: straight
-up and in; swung out 10 cm; and hung 13 cm back, rising before going forward. All three still hit the ellipsoid.
-Next: find the kettle's real box against the ellipsoid (rx, ry, rz in clearOfBody) and route the path round it; or ease
-clearOfBody's push in over a few cm, the way clearOfCounter eases over COUNTER_CLEAR.edge; or skip the two clearance passes
-while the path is known to be clear and QA for penetration. Then add the set-down's beat: the hand stays on the handle
-~0.2 s after the carry before PUT_OFF_TOP lifts it.
+The lift's path:
+- Up first, swung out to the side. It goes `over` (0.2 m) past the hold's height, so the kettle's bottom clears the counter
+  top before it goes in over the counter; the extra fades out where the counter rule holds it up instead.
+- Forward, then in across her body. Each axis is eased once.
+- clearOfBody stays off during the lift (`clearIn`), the way the spoon's microphone hold does. Its chest test is a cylinder
+  through the chest, and it threw a point beside and behind the chest out to the front, over the counter, which lifted the
+  kettle 20-30 cm in a frame.
+- Hand probe of the lift: smooth, no steps.
 
-Base: 769471f2 (the calm pass). Apply: git apply docs/progress/show-notes/pixar/patches/acting-kettle-lift.patch
+Why still parked: QA's held-inside, the kettle against June's own arm during the lift.
+- liftPole [1.2, 0.3, 0.3] (this patch): 14 clean; 16 2 items, 4.6 cm (upperR/foreR) at 0.25-0.38.
+- liftPole [1.6, 0.6, 0.2]: 16 9.7 cm. liftPole [1.2, -0.2, 0.6]: 16 5.9 cm, 14 1.3 cm.
+- Next: look at 16's lift from QA's crop. The hand is R there and the camera and table differ. The upper arm probably needs
+  to stay above the kettle's handle: raise the elbow only while the hand is below the shoulder. Or swing further out in 16.
+- Then add the set-down's beat: the hand stays on the handle ~0.2 s after the carry before PUT_OFF_TOP lifts it.
+- Check: `toy-qa.ts --video book-16 --from 0 --to 1.6 --fps 24 --kinds held-inside,self,penetration --skin 0 --jump 0` and
+  the same for 14, then the full windows with skin and jump.
+
+Base: 8b256417. Apply: git apply docs/progress/show-notes/pixar/patches/acting-kettle-lift.patch
 
 diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
-index 2a9e34cd..c08753a6 100644
+index 8f993131..77a311ef 100644
 --- a/src/cinema/look/toy/perform.ts
 +++ b/src/cinema/look/toy/perform.ts
 @@ -93,6 +93,26 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle'])
@@ -35,7 +43,7 @@ index 2a9e34cd..c08753a6 100644
 + * the chest's clearance, which pushed it out over the counter, which lifted it 38 cm in a frame). Only a kettle that's put
 + * down later is held low
 + */
-+const KETTLE_LIFT = { out: 0.12, fwd: -0.13, drop: 0.86, shrug: -0.35, sway: 0.1, dur: 0.42, end: 0.02, up: [0, 0.55] as const, ahead: [0.45, 0.9] as const, in: [0.6, 1] as const, swing: 0.1, dip: 0.015 };
++const KETTLE_LIFT = { out: 0.12, fwd: -0.13, drop: 0.86, shrug: -0.35, sway: 0.1, dur: 0.56, end: 0.02, up: [0, 0.6] as const, ahead: [0.45, 0.95] as const, in: [0.6, 1] as const, swing: 0.1, dip: 0.015, clearIn: 0.75, over: 0.2, overOut: [0.85, 1] as const, liftPole: [1.2, 0.3, 0.3] as const };
 +/** KETTLE_LIFT's progress at t (0 hanging low, 1 lifted to the carrying hold) and the hand, or null without a kettle to put down */
 +function kettleLiftAt(hands: HandEvent[], t: number): { u: number; s: 'L' | 'R'; t0: number } | null {
 +  const hold = [...hands].reverse().find((e) => e.prop === 'kettle' && e.verb === 'hold' && e.t <= t + 1e-6);
@@ -48,7 +56,7 @@ index 2a9e34cd..c08753a6 100644
  /**
   * ACCENT: a stressed word's brow accent (acting.ts UPPER.flash, in the face rig's channel units): the brow nearer the lens
   * rises `near` of the far one's, and the accent takes a brow's raise no higher than `cap` (it rides any held key: the two
-@@ -2827,6 +2847,16 @@ export class Performer {
+@@ -2833,6 +2853,16 @@ export class Performer {
            body.arms.R.shrug = (body.arms.R.shrug ?? 0) + tk.shR * kW;
          }
        }
@@ -65,7 +73,20 @@ index 2a9e34cd..c08753a6 100644
        // (KETTLE_TWIST: carrying the kettle by its top and setting it down, the shoulders turn to the master wide's lens so the
        // arm stands clear of her outline; critic r14: 14 at 0.60-1.68)
        if (ctx.side) {
-@@ -5483,10 +5513,26 @@ export class Performer {
+@@ -4398,7 +4428,11 @@ export class Performer {
+           // went out flat in front of her)
+           // (eased off as the microphone comes up, not cut at 0.95: the hand dropped 14 cm, 09's June at 29.38 s)
+           if (e.hand !== 'B') {
+-            const off = prop === 'spoon' ? ss(0.7, 0.98, this.micAt(plan, t)) : 0;
++            // (and a kettle hung low at the side, KETTLE_LIFT, clear of the body by its own path: the chest's clearance, a cylinder
++            // through the chest, threw a point beside and behind it out to the front, over the counter, which lifted it 20-30 cm
++            // in a frame, 14 at 0.32; eased back in over the lift's last `clearIn`)
++            const klC = prop === 'kettle' && !seated ? kettleLiftAt(plan.hands, t) : null;
++            const off = prop === 'spoon' ? ss(0.7, 0.98, this.micAt(plan, t)) : klC && klC.s === s ? 1 - ss(KETTLE_LIFT.clearIn, 1, klC.u) : 0;
+             if (off < 1) {
+               const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
+               this.clearOfBody(c, body, s, a, prop, used, ctx);
+@@ -5489,10 +5523,34 @@ export class Performer {
          const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -D.upper * 0.45).addScaledVector(lft, sg * 0.02);
          // (the elbow down and out: lifted clear of the counter the wrist is above the shoulder, and the rest's pole, back,
          // put the elbow up in front of her face, critic r10's must-fix, 14 at 0.10-0.68: KETTLE_POLE)
@@ -77,14 +98,22 @@ index 2a9e34cd..c08753a6 100644
 +        if (kl && kl.s === s && kl.u < 1) {
 +          const S1 = c.S / 1.45, KL = KETTLE_LIFT;
 +          const low = sh.clone().addScaledVector(UP, -(D.upper + D.fore) * KL.drop).addScaledVector(lft, sg * KL.out * S1).addScaledVector(fw, KL.fwd * S1);
-+          const ky = minJerk(ss(KL.up[0], KL.up[1], kl.u)), kf = minJerk(ss(KL.ahead[0], KL.ahead[1], kl.u)), kx = minJerk(ss(KL.in[0], KL.in[1], kl.u));
++          // (each eased once: through minJerk of a smoothstep the kettle went up at 7 m/s)
++          const ky = ss(KL.up[0], KL.up[1], kl.u), kf = ss(KL.ahead[0], KL.ahead[1], kl.u), kx = ss(KL.in[0], KL.in[1], kl.u);
 +          // (each in the body's own axes: up, ahead, across)
 +          const d = wrist.clone().sub(low);
 +          const dF = d.dot(fw), dL = d.dot(lft);
-+          wrist.copy(low).addScaledVector(UP, d.y * ky).addScaledVector(fw, dF * kf).addScaledVector(lft, dL * kx + sg * KL.swing * S1 * Math.sin(Math.PI * ss(0, 0.9, kl.u)));
-+          // (hanging, the elbow back and a little out; lifted, KETTLE_POLE's)
++          // (up past the hold by `over`, so the kettle's bottom is above the counter before it goes in over it: to the hold's
++          // own height, it went in under the top and the counter's clearance lifted it 19 cm in a frame, 14 at 0.42; the extra
++          // goes over `overOut`, where the counter's clearance holds it up instead)
++          const over = KL.over * S1 * (1 - ss(KL.overOut[0], KL.overOut[1], kl.u));
++          wrist.copy(low).addScaledVector(UP, (d.y + over) * ky).addScaledVector(fw, dF * kf).addScaledVector(lft, dL * kx + sg * KL.swing * S1 * Math.sin(Math.PI * ss(0, 0.9, kl.u)));
++          // (hanging, the elbow back and a little out; lifting, out to the side and up, so the forearm stays off the kettle
++          // hanging under the hand (blended straight from back to KETTLE_POLE's, the forearm came down through it, 7-10 cm,
++          // 14 at 0.30, 16 at 0.3); lifted, KETTLE_POLE's)
 +          const hang = lft.clone().multiplyScalar(sg * 0.4).addScaledVector(fw, -1);
-+          pole = hang.lerp(pole, ky);
++          const lifting = lft.clone().multiplyScalar(sg * KL.liftPole[0]).add(V(0, KL.liftPole[1], 0)).addScaledVector(fw, -KL.liftPole[2]);
++          pole = hang.lerp(lifting, ss(0, 0.25, kl.u)).lerp(pole, ss(0.65, 1, kl.u));
 +          shrug = KL.shrug * (1 - ky);
 +        }
          // (the chest rule gives way: out more than down, it lifted the elbow to her chin over the hob, 14 at 0.8-1.2)
