@@ -17,13 +17,14 @@ H=$1; OUT=$2; shift 2
 WT=$REPO/out/wt-props; WR=$REPO/out/wt-rel; PORT=${PORT:-5188}
 toyqa_wt "$REPO" "$WT"; toyqa_wt "$REPO" "$WR"
 git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $H || exit 1
+bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
 sleep 8
 mkdir -p $OUT
 for spec in "$@"; do
   V=${spec%%:*}; rest=${spec#*:}; REV=${rest%%:*}; C=${rest#*:}
   NN=$(echo $V | sed -E 's/^book-([0-9]+b?).*/\1/'); SIDE=$(echo $V | sed -nE 's/^book-[0-9]+b?~(.+)$/\1/p')
   O=$OUT/$V; mkdir -p $O/live/land $O/live/port $O/head/land $O/head/port
-  git -C $WR checkout -q -- . ; git -C $WR checkout -q --detach -f $C
+  git -C $WR checkout -q -- . ; git -C $WR checkout -q --detach -f $C; bash "$(git -C $WR rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WR
   R=$WR npx tsx $T/regtimes.mts $NN $SIDE > $O/rel.json 2> $O/regtimes.err
   R=$WT npx tsx $T/regtimes.mts $NN $SIDE > $O/head.json 2>> $O/regtimes.err
   python3 $T/shotdiff.py $O > $O/shotdiff.txt

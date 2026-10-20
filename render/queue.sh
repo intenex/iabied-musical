@@ -21,7 +21,7 @@ if [ "$Q" = A ]; then
   bash render/show-release.sh worktree "$H" > "out/logs/wt-$Q-$H.log" 2>&1 || { echo "FAIL worktree $Q $H"; exit 1; }
 else
   if [ ! -e "$WT/.git" ]; then git worktree add --detach "$WT" "$H" > "out/logs/wt-$Q-$H.log" 2>&1 || { echo "FAIL worktree $Q $H"; exit 1; }; fi
-  ( git -C "$WT" checkout -q --detach "$H" && cd "$WT" && { [ -d node_modules ] || npm ci --silent; } && npx vite build --outDir "$PWD/dist" --emptyOutDir ) >> "out/logs/wt-$Q-$H.log" 2>&1 || { echo "FAIL worktree $Q $H"; exit 1; }
+  ( git -C "$WT" checkout -q --detach "$H" && bash "$(git -C "$WT" rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" "$WT" && cd "$WT" && { [ -d node_modules ] || npm ci --silent; } && npx vite build --outDir "$PWD/dist" --emptyOutDir ) >> "out/logs/wt-$Q-$H.log" 2>&1 || { echo "FAIL worktree $Q $H"; exit 1; }
 fi
 a=$(curl -s "http://127.0.0.1:$PORT/" | grep -o 'assets/[^"]*\.js' | head -1)
 b=$(grep -o 'assets/[^"]*\.js' "$WT/dist/index.html" | head -1)

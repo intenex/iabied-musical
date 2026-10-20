@@ -44,6 +44,7 @@ else
     git worktree add -q --detach "$wt" "$commit"
     ln -s "$REPO/node_modules" "$wt/node_modules"
   fi
+  bash "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" "$wt"  # Chrome for Testing, never the user's Chrome
   sha=$(git -C "$wt" rev-parse --short HEAD)
   (cd "$wt" && nohup ./node_modules/.bin/vite --port "$port" --strictPort --host 127.0.0.1 > "$out.vite.log" 2>&1 &)
   for i in $(seq 1 60); do

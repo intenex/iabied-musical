@@ -11,7 +11,7 @@ R=$REPO; WT=$REPO/out/wt-props
 mkdir -p $O
 for grp in "$@"; do
   set -- $grp; C=$1; shift
-  git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $C || continue
+  git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $C || continue; bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
   cp $REPO/src/cinema/look/toy/qa.ts $WT/src/cinema/look/toy/qa.ts; cp $REPO/render/toy-qa.ts $WT/render/toy-qa.ts
   sleep 8
   for v in "$@"; do

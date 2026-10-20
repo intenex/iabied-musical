@@ -56,4 +56,5 @@ Follow the full process in docs/08-quality-bar.md (the step-by-step version with
 
 - Solo project: commit small, focused steps and push to `main` after every commit.
 - No real living people named in lyrics or visuals (roles only).
+- Renders, QA and probes never launch the user's own Chrome: they use Playwright's separate Chrome for Testing (`render/browser.ts`, channel `chromium`). After checking out a commit from before 2026-10-21 in any tree, run `bash tools/dev/cft.sh <tree>` before running tools from it (the QA, pin and pack scripts do it themselves). Once per machine: `npx playwright-core install --no-shell chromium`. (the user's rule, 2026-10-21: a headless copy of their Chrome app took macOS's Chrome launches and left their normal Chrome without a window.)
 - Section builders don't edit shared files (`src/cinema/cinema.ts`, `song.ts`, `kit/*`, `hud.ts`, shared heroes, scores, timing). They report shared bugs instead.

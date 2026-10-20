@@ -21,7 +21,7 @@ for line in ${(f)groups}; do
   set -- ${=line}; c=$1; shift
   todo=(); for v in "$@"; do grep -q " $v port:" $out/log.txt || todo+=$v; done
   (( ${#todo} )) || continue
-  git -C $W checkout -q --detach -f $c || exit 1; sleep 15; curl -s -o /dev/null http://127.0.0.1:$port/; sleep 3
+  git -C $W checkout -q --detach -f $c || exit 1; bash "$(git -C $W rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $W; sleep 15; curl -s -o /dev/null http://127.0.0.1:$port/; sleep 3
   for v in $todo; do
     rm -rf $out/w; tools/toycam/finaldiff.sh $out/w http://127.0.0.1:$port $B $v > /dev/null 2>&1
     grep -v ALLDONE $out/w/log.txt | sed "s/^/$c /" >> $out/log.txt

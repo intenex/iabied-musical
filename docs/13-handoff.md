@@ -62,7 +62,7 @@ Do this once before any render or deploy. The live state and the next command ar
    - Xcode command line tools
    - Homebrew, then `brew install ffmpeg git-lfs cmake ninja python@3.14`
    - nvm with node **v22.23.0**: `render/scene.sh` puts `~/.nvm/versions/node/v22.23.0/bin` on the PATH
-   - Google Chrome, which the renders drive
+   - Playwright's Chrome for Testing, which the renders drive: `npx playwright-core install --no-shell chromium` (never the user's own Chrome app; see the user's rules)
    - `npm ci` in the repo
 3. **Sign-ins, which the user does themselves:**
    - `npx wrangler login` (Cloudflare, project `iabied-films`)
@@ -83,6 +83,7 @@ Do this once before any render or deploy. The live state and the next command ar
 
 These come from the user's global instructions and their direct requests. Treat them like CLAUDE.md.
 
+- **Never drive the user's own Chrome from a renderer (2026-10-21).** Every render, QA run, probe and screenshot launches Playwright's separate Chrome for Testing (`render/browser.ts`, channel `chromium`; installed once per machine with `npx playwright-core install --no-shell chromium`, after a Playwright update too). A headless copy of the user's Chrome app received macOS's Dock and Finder launches, so the user's normal Chrome opened without a window. Trees checked out at older commits still say channel `chrome`: run `bash tools/dev/cft.sh <tree>` after any such checkout (render/queue.sh, show-release.sh, pack.sh and the toyqa/toycam scripts call it themselves), or run the tool from an up-to-date tree with `--base` pointing at the old build's server. `tools/toyqa/preflight.sh` checks both. Tell every builder this in its brief.
 - **Git:** commit at every suitable interval, in small focused commits that pass typecheck (`npx tsc --noEmit -p .`), and **push to `origin main` after every commit** (solo project). Clear, imperative messages.
   - No attribution lines (no "Co-Authored-By") and no AI model names or identifiers in commits, PRs, code comments or anything pushed.
   - With several agents in one tree: never `git add -A`, `git commit -a`, `git stash`, `git reset --hard`, or checkout/restore someone else's files. Commit your own paths with `git commit -m "…" -- <paths>`. To commit only your block of a shared file (copy.ts, EDIT.md), use `python3 tools/dev/commit-block.py` (usage is in its header).

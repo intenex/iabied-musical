@@ -7,7 +7,7 @@ export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH
 G=$M/phone11
 H=$1; shift
 WT=$REPO/out/wt-props
-git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $H
+git -C $WT checkout -q -- . ; git -C $WT checkout -q --detach $H; bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
 cd $WT
 for v in "$@"; do
   cp $G/set-props.$v.ts src/cinema/look/toy/set-props.ts; sleep 6

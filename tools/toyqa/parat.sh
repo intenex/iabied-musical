@@ -10,6 +10,7 @@ C=$1; VID=$2; F=$3; TO=$4; A=$5; K=${6:-skin-through,cloth-through}; X=$7
 WT=$REPO/out/wt-rel
 git -C $WT checkout -q -- . 2>/dev/null
 git -C $WT checkout -q --detach "$C" || exit 1
+bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
 cp $REPO/src/cinema/look/toy/qa.ts $WT/src/cinema/look/toy/qa.ts
 cp $REPO/render/toy-qa.ts $WT/render/toy-qa.ts
 sleep 6

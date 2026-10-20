@@ -26,6 +26,9 @@ You are a builder in the "Pixar pass" on the IABIED musical's show: the spoken b
 - Scripts, timing and voices (show/book, public/show) are the director's: ask main for a script change with the exact line.
 - Every toy-qa kind stays clean (jump, strobe, snap, penetration, self, skin-through, cloth-through, iris-hidden, held-inside/float, foot-slide, head-whip, the face kinds). "No new issues" is measured against keeper's latest counts in pixar-keeper.md.
 
+## Chrome (the user's rule, 2026-10-21)
+- Renders, QA and probes never launch the user's own Chrome: they use Playwright's separate Chrome for Testing (`render/browser.ts`, channel `chromium`). After checking out a commit from before 2026-10-21 in any tree, run `bash tools/dev/cft.sh <tree>` before running tools from it (the QA, pin and pack scripts do it themselves). Once per machine: `npx playwright-core install --no-shell chromium`. Never use `channel: 'chrome'`, `/Applications/Google Chrome.app` or the user's Chrome in any tool or scratch script you write; import `launch()` from an up-to-date `render/browser.ts`. To render or QA an older build (an A/B base, a "before" clip), serve that build and run the tool from your current tree with `--base` at its port, or run `bash tools/dev/cft.sh <tree>` on the old tree first.
+
 ## Git (one clone, one worktree each)
 - Work and commit in YOUR worktree only. Commit only your own paths: `git -C <wt> commit -m "…" -- <paths>`; then `git -C <wt> pull --rebase origin main && git -C <wt> push origin HEAD:main`. Push after every commit.
 - `npx tsc --noEmit -p .` clean (run inside your worktree) before every commit.

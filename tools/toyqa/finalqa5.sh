@@ -17,6 +17,7 @@ toyqa_wt "$REPO" "$WT"
 if [ -z "$NOCHECKOUT" ]; then
   git -C $WT checkout -q -- . 2>/dev/null
   git -C $WT checkout -q --detach "$C" || exit 1
+  bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
   sleep 8
 fi
 mkdir -p $O

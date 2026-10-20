@@ -12,10 +12,15 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 export const NO_APP_COPY =
   '--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion,MacAppCodeSignClone';
 
-/** Launch headless Chrome with GPU so WebGL + canvas match live rendering. */
+/**
+ * Use Playwright's separate Chrome for Testing, never the user's Chrome app.
+ * On macOS, a headless instance of the user's app can receive Dock/Finder opens
+ * and leave normal Chrome launches without a window. The chromium channel keeps
+ * the same full-browser headless mode while separating the app identity.
+ */
 export async function launch(): Promise<Browser> {
   return chromium.launch({
-    channel: 'chrome',
+    channel: 'chromium',
     headless: true,
     args: [
       '--use-angle=metal',

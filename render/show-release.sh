@@ -21,6 +21,7 @@ case "$cmd" in
     fi
     git worktree prune
     git worktree add --detach out/wtshow "$commit"
+    bash tools/dev/cft.sh out/wtshow  # render with Chrome for Testing, never the user's Chrome
     ln -s "$PWD/node_modules" out/wtshow/node_modules
     (cd out/wtshow && git log --oneline -1 && npx vite build --outDir "$dist" --emptyOutDir 2>&1 | tail -3)
     echo "WORKTREE READY: $dist at $(cd out/wtshow && git rev-parse --short HEAD). Serve that folder (vite preview), then render against it."

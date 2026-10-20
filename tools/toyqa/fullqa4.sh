@@ -9,6 +9,7 @@ C=$1; O=$2; shift 2
 WT=$REPO/out/wt-props
 git -C $WT checkout -q -- . 2>/dev/null
 git -C $WT checkout -q --detach "$C" || exit 1
+bash "$(git -C $WT rev-parse --path-format=absolute --git-common-dir)/../tools/dev/cft.sh" $WT
 sleep 8
 mkdir -p $O
 CROPS=2 JOBS=1 $T/kinds.sh $WT 5191 $O/all strobe,snap,skin-through,cloth-through,jump,cam-jump,face-away "$@" > $O/four.txt 2>&1

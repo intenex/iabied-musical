@@ -25,7 +25,10 @@ npm run synth -- grown-not-crafted   # scratch instrumental + events for a score
 ```
 Render a video (from a static build, so code edits can't disturb it):
 ```bash
+npx playwright-core install --no-shell chromium  # once, and after Playwright updates
 npm run build:render && npm run serve:render   # serves on :5179
 npx tsx render/render.ts --video grown-not-crafted --base http://127.0.0.1:5179 --workers 4
 ```
+Rendering and screenshot tools use Playwright's separate Chrome for Testing so
+windowless render jobs cannot intercept normal Chrome launches on macOS.
 The Guide (talk-back) runs in offline mock mode by default. Copy `.env.example` to `.env` to use a real model.
