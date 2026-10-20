@@ -78,8 +78,13 @@ const GESTURE_SIZE = { ahead: 1.1, aheadSeated: 1.08, out: 1.3, liftSeated: 0.09
  */
 const GRIP = { down: 0.03, out: 0.05, fingers: { curl: [0.95, 1.05, 1.15], tip: 0.85, spread: 0.04, thumb: 0.35, thumbCurl: 0.45 } as FingerPose };
 const LAP = { fwd: 0.3, out: 1.9, up: { june: 0.9, felix: 1.06 } as Record<string, number>, upDefault: 1.0 };
-/** a two-handed count's hands ride this much higher (m at S 1.45): its fingers read above the table */
-const COUNT2 = { up: 0.05 };
+/**
+ * a two-handed count's hands ride `up` higher (m at S 1.45): its fingers read above the table; and never as a mirrored pair
+ * (critic r17: "both hands rise symmetrically in front of the chest", 01 at 83.46-84.13): the full hand of five `five` (m
+ * up, ahead, out) and turned `fiveTurn` further out to show its fingers, the hand with the rest `rest` lower, nearer and in,
+ * its fingers leaning `restLean` toward the full one
+ */
+const COUNT2 = { up: 0.05, five: { up: 0.05, fwd: 0.035, out: 0.015 }, rest: { up: -0.055, fwd: -0.02, out: 0.01 }, fiveTurn: 0.25, restLean: 0.2 };
 const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.1, seatOut: 0.02 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
 const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
@@ -306,10 +311,12 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
     case 'count2': {
       // past five, two hands up side by side, the palms toward the other: the left all five, the right the rest (critic r15:
       // "Fine. Till nine." was one cupped palm held 2.7 s, nothing counted on "nine", 01 at 83.4)
-      hand = frameZY(UP.clone().addScaledVector(ahead, 0.3 * k + 0.9 * (1 - k)).addScaledVector(out, -0.05), ahead.clone().multiplyScalar(-1).addScaledVector(out, 0.35));
-      const n = s === 'L' ? 5 : Math.max(1, Math.min(5, (st.n ?? 6) - 5));
+      const five = s === 'L';
+      const C2 = five ? COUNT2.five : COUNT2.rest;
+      hand = frameZY(UP.clone().addScaledVector(ahead, 0.3 * k + 0.9 * (1 - k)).addScaledVector(out, five ? -0.05 : -0.05 - COUNT2.restLean * k), ahead.clone().multiplyScalar(-1).addScaledVector(out, 0.35 + (five ? COUNT2.fiveTurn * k : 0)));
+      const n = five ? 5 : Math.max(1, Math.min(5, (st.n ?? 6) - 5));
       fingers = mixFingers(HANDS.rest, countFingers(n), minJerk(clamp(k * 1.3, 0, 1)));
-      wrist.addScaledVector(UP, COUNT2.up * S1 * k);
+      wrist.addScaledVector(UP, (COUNT2.up + C2.up) * S1 * k).addScaledVector(ahead, C2.fwd * S1 * k).addScaledVector(out, C2.out * S1 * k);
       break;
     }
     case 'wipe': {

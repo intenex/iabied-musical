@@ -396,6 +396,12 @@ const WORDS: Record<Exclude<WordClass, 'plain' | 'num'>, Set<string>> = {
   doubt: new Set(['maybe', 'might', 'perhaps', 'guess', 'probably', 'suppose', 'somehow', 'whatever', 'unless', 'somebody', 'someone', 'something']),
   deic: new Set(['this', 'that', 'these', 'those', 'there', 'here', 'that.', 'it']),
 };
+/**
+ * VOCATIVE: a name or pet name said to someone, set off by a comma and ending the sentence ("Yeah, bug."), is a 'you' word: the
+ * hand goes to the one addressed (critic r17: Felix's "Yeah, bug" to Ada was a low beat beside his resting hand, the two
+ * read as a mirrored pair, 19 at 60.98-61.40)
+ */
+const VOCATIVE = new Set(['bug', 'kiddo', 'buddy', 'sweetheart', 'sweetie', 'honey', 'love', 'ada', 'june', 'felix']);
 /** the numbers six to ten as they are (a two-handed count) */
 const NUMS_FULL: Record<string, number> = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const NUMS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 5, seven: 5, eight: 5, nine: 5, ten: 5, first: 1, second: 2, third: 3, once: 1, twice: 2, both: 2 };
@@ -583,6 +589,7 @@ function wordsOf(l: TimedDialogue): Word[] {
       cls = k;
       break;
     }
+    if (cls === 'plain' && VOCATIVE.has(bare) && i > 0 && /,$/.test(ws[i - 1].text) && (/[.!?]/.test(punct) || i === ws.length - 1)) cls = 'you';
     const n = Math.max(1, bare.length);
     const durK = Math.max(0.6, Math.min(2.2, (w.t1 - w.t0) / n / Math.max(0.03, med)));
     let stress = FUNC.has(bare) && cls === 'plain' ? 0 : 1;
