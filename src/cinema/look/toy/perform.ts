@@ -740,7 +740,9 @@ const LAUGH_AFTER = { lead: 0.1, ease: 0.35 };
 // (floor 0.38, jaw 0.08, and the "ha"s' size is lg.up as acting gives it, × the laugh's amp, run 5: at 0.4 and 0.3 with lg.up / lg.k,
 // which cancelled the amp, June's soft, tired laugh gaped from jaw 0.34 to 1.0 four times, 19 at 50.35-50.93; face.ts VISEMES.laugh
 // (open 0.62) and LAUGH_FACE (a knee at 0.45) give the D-shaped laughing mouth)
-const LAUGH_JAW = { floor: 0.38, jaw: 0.08 };
+// (`hearty`: a full laugh's mouth stays open between its "ha"s, the floor up by this × how far the laugh's size (lg.k) is past
+// `soft` toward 1: at the soft laugh's 0.38 Felix's hearty laughs closed to a toothy grin between them, 09 32.0, 14 10.5)
+const LAUGH_JAW = { floor: 0.38, jaw: 0.08, hearty: 0.35, soft: 0.7 };
 /** a laugh eases the worried brow (the tags' hurt and fear, the line's worry keys) by this much: the worried brow of a "moved"
  *  line over the laugh's open mouth read as distress (19 at 50.4-50.95, browInnerUp 0.68 under the laugh) */
 const LAUGH_WORRY = 0.7;
@@ -6263,7 +6265,8 @@ export class Performer {
     // (acting.ts LAUGH: the "ha" pulses: the mouth opens wider on each, the eyes squeeze shut at its peak, the cheeks up)
     const lg = actingOf(this.scene).laugh(plan.id, t);
     if (laughU > 0) {
-      const bounce = LAUGH_JAW.floor + (1 - LAUGH_JAW.floor) * clamp(lg.up, 0, 1);
+      const floor = LAUGH_JAW.floor + LAUGH_JAW.hearty * clamp((lg.k - LAUGH_JAW.soft) / (1 - LAUGH_JAW.soft), 0, 1);
+      const bounce = floor + (1 - floor) * clamp(lg.up, 0, 1);
       mouth = lerpMouth(mouth, { ...VISEMES.laugh, open: VISEMES.laugh.open * bounce }, laughU);
     }
     mouth.smile = clamp(mouth.smile, -1, 1.1);
