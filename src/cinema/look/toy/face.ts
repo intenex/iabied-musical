@@ -276,6 +276,9 @@ export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, bro
 // at 0.3 and 0.12 the laughing eyes stayed open)
 export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.36, lowMax: 0.12, upDown: 0.2 };
 
+/** look-dev: `&toyfacelog`: each posed face's channels (clamped, as played), blink and FacePose.mouth to globalThis.__toyFaceLog[id] (tools/toyface/chlog.mts) */
+const FACE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfacelog') !== null;
+
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
   if (g.morphAttributes.position) return;
@@ -423,6 +426,7 @@ export class ToyFace {
   // ---------------------------------------------------------------- posing
   pose(Fp: FacePose, lookFig: THREE.Vector3 | null) {
     this.poseChannels(Fp);
+    if (FACE_LOG) ((globalThis as { __toyFaceLog?: Record<string, unknown> }).__toyFaceLog ??= {})[this.id] = { ch: { ...this.channels }, blink: Fp.blink ?? 0, lids: Fp.lids ?? 0, squint: Fp.squint ?? 0, mouth: { ...(Fp.mouth ?? MOUTH_REST) } };
     const F = FACE[this.id];
     const blink = Fp.blink ?? 0;
     const droop = Fp.lids ?? 0;

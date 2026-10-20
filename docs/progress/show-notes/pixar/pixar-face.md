@@ -2,7 +2,31 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (end of run 4, 2026-10-20 ~04:45 UTC; for a session on any machine after the weekly reset)
+## RESUME HERE (run 5, wrapped early, 2026-10-19 ~23:00 PDT; for a session on any machine)
+
+**The user's run-5 notes for the face** (their words, after the run-4 clips: "really really good… clearly way better than before"):
+- "June's laughing face is really weird and not attractive looking make it look way more attractive when she laughs and normal".
+- Lip-sync: "really, really good and impressive - can you make it even better? … make the mouths move just like a real human might when speaking with incredibly high yet still very natural and nice looking precision … pushing it to the final degree of quality". Targets: coarticulation (blend, never snap), lips leading the sound by 1-2 frames, jaw sized to stress, full M/B/P closure, F/V lip on the teeth, rounding for OO/W, relaxed rests between phrases, subtle asymmetry; never busy or chattering.
+
+**Landed this run:** a look-dev probe only (no change to any pose or render): face.ts `&toyfacelog` (each posed face's clamped channels, blink, lids, squint and mouth to `globalThis.__toyFaceLog[id]`) and `tools/toyface/chlog.mts` (prints them per frame from a served build: `npx tsx tools/toyface/chlog.mts --base http://127.0.0.1:5191 --video book-19 --who june --from 50.1 --to 51.3 --step 0.0833`). Committed with this note (see `git log -- tools/toyface/chlog.mts`). No review clips yet (none in out/review/7-face-*).
+
+**What's wrong with June's laugh (measured, 19 at 50.2-51.27; the tag is [softly, moved, a tired laugh]; her other laugh is 01 at 30.73-31.6 [a sad little laugh]).** chlog at 50.35-50.93:
+- jawOpen bounces 0.34 <-> 1.01 every ~0.25 s (perform.ts: the laugh viseme's open 1 × bounce plus LAUGH_JAW.jaw 0.3): a gaping "ahh" four times, on a SOFT, tired laugh. perform's bounce divides the pulse by lg.k, so the laugh's `amp` (soft 0.7) never reaches the mouth.
+- cheekRaise 1.2-1.3 (clamped; perform LAUGH_CHEEK 1.05 + mouthToCh's 0.42): the cheeks balloon sideways, a wide, jowly lower face (the pear the user hates), and the lid shells show as pale discs round the eyes.
+- blink 0.35 between the "ha"s (perform LAUGH_LIDS.between) up to 1.0 at the peaks, with squint 0.6 + the cheek's push (1.38, LID_CRESCENT full, upDown 0.2): the upper lids hang at half, heavy and sleepy, not happy crescents.
+- browInnerUp 0.68 with outer 0.28 (the "moved" affect): a worried brow over a gaping mouth.
+- fleshY swings -1..+1 on each pulse (5 mm jowl bounce).
+- The mouth's shape: upperLipRaise only 0.26, so the upper lip covers most of the upper teeth; the corners sit at the lip line while the jaw drags the bottom down: a bucket/trapezoid with a thick, everted lower lip and the tongue showing (lab still of the in-scene peak: `<M>/face-r5/lab0/cur.png`; scene crops `<M>/face-r5/laugh19a/crop3.png`; `<M>` = this run's director scratchpad, regenerate with the commands here).
+- Pixar's (ref/pixar/bar/laugh/insideout2_23.92.jpg, elemental_34.55.jpg, luca_37.65.jpg): a wide D-shaped opening, the upper teeth showing in a band under a raised upper lip that curves up to the corners, the corners up and back, a thin lower lip in a U; the cheeks round UP into apples under the eyes (the face doesn't widen); the lower lids pushed up into crescents with the upper lids relaxed (or squeezed shut in an arched line only at a peak); brows relaxed or lifted, not worried.
+
+**Next, exact steps:**
+1. In the lab, find the appealing laugh first (front + three-quarter, `--lab look-toy-face --video easy-3d --at 0,20 --q '&ch=<json>&blink=<b>'`). First variant to judge (rendered, not yet looked at): `<M>/face-r5/lab/v1.png` = jawOpen 0.6, upperLipRaise 0.8, lowerLipDepress 0.3, lipCornerPull 1.2, lipStretch 0.3, cheekRaise 0.8, squint 0.5, browInnerUp 0.3, browOuterUp 0.4, blink 0.
+2. Then, in my files: face.ts `VISEMES.laugh` (used ONLY by perform's laugh lerp) toward open ~0.55, smile ~1, teeth up; face-rig.ts `mouthToCh` / a laugh corrective in face.ts poseChannels (a soft cap on cheekRaise above ~0.85, more upperLipRaise and corners held up as jawOpen and lipCornerPull rise together, the lower lip thinned (a little lipRollInD) instead of everted); maybe less LID_CRESCENT.upDown so the upper lid stays up while the lower lid makes the crescent.
+3. Write the perform.ts side as a patch for pixar-acting (don't edit perform.ts): LAUGH_JAW (floor 0.4, jaw 0.3 -> smaller), the laugh mouth scaled by the laugh's amp (soft/tired/moved laughs a smaller, closed-to-half-open chuckle), LAUGH_LIDS.between 0.35 -> ~0.1, LAUGH_CHEEK 1.05 -> ~0.7, and the affect's worry brow eased under a laugh. Send it to pixar-acting.
+4. QA (01, 16, 19, 14, 12), commit, push; review clips `out/review/7-face-laugh-19-50-57-{before,after}.mp4` ("before" from a build at 8ea0abff) and one more laugh (01 at 30-33).
+5. Lip-sync: start with the mouth between phrases (lipsync.ts rests against perform's UPPER_MOUTH), then coarticulation and lead at 24 fps on one line per character (`tools/toyface/lsync.mts`, `peaks.mts`). Also seen at 19 51.18: right after the laugh, "Three" goes from smile 0.39 to corners down 0.38 (0.68 by 51.27) and a pucker in ~2 frames: check that the mood's corners ease in.
+
+## RESUME HERE, run 4 (superseded by run 5's above) (end of run 4, 2026-10-20 ~04:45 UTC)
 
 **The direction changed (the user, 2026-10-19).** Having watched run 3's renders against the live 83b9c6ff, the user said the faces had got worse: "less facelike and kind of scary looking", "super weird under the chin, way too hollow and sharp". Then: "we need to improve quality way beyond the live films currently are at but without the bad regressions; really study Pixar films and make it like that level of quality", "keep all the obvious bugs you fixed", and "make the speaking ... look insanely natural". So the target is still Pixar, with live as the floor. Natural and appealing beats the critics' "reads at 480 px". Pixar faces are soft, round volumes with clean simple shapes; the expression comes from the brows, lids, cheeks and mouth corners moving together subtly; no sockets, creases or carved jaws.
 
