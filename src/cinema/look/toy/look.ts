@@ -366,6 +366,16 @@ const INSERT_K = 13;
 /** an insert (a macro close on a prop): frame height (m), lens, the look-down tilt (rad), push, aperture, and where in the glass it focuses */
 const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, tilt: 0.24, push: 0.2, aperture: 0.0022, glassFocus: 0.74, openSide: 0.64 };
 /**
+ * INSERT_BEHIND: a hand or forearm just behind the prop (up to `reach` m past it) and inside its outline from the lens
+ * (its half-width and its box's height at its distance, plus `pad` m) is seen through a glass and reads as in it: 01's
+ * insert, Felix's far hand resting on the letter 5-15 cm behind the glass, looked dipped in the water on the ice cube
+ * (98.5). The camera goes round the prop from the search's pick to the nearest angle that sees past it, if one costs no
+ * more than `slack` over the pick (a hand in front, blocking, costs 5 or more): the insert keeps its composition
+ */
+const INSERT_BEHIND = { reach: 0.35, pad: 0.01, slack: 4 };
+/** look-dev: `&toyinsertang=<rad>` plays every insert at that angle round its prop from the master's direction */
+const INSERT_ANG_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyinsertang') : null;
+/**
  * inserts on things fixed in the set (no prop to hold: Ada's PRIME NUMBERS sheet on the fridge door): the centre, the
  * face's outward normal, its size (m). Framed square-on with `margin` round it (whole and readable), from a touch
  * toward the master's side (`swing` rad) and a touch above (`tilt` rad), pushing in slowly
@@ -1557,11 +1567,27 @@ class ToyLook implements Look {
       }
       segs.push([c.headWorld(), c.headWorld(), 0.24]);
     }
+    // (and the hands and forearms that could show through it from behind: INSERT_BEHIND)
+    const backs: [THREE.Vector3, THREE.Vector3][] = [];
+    for (const c of this.chars.values()) {
+      if (!c.root.visible) continue;
+      for (const sd of ['L', 'R'] as const) {
+        if (c === holder && sd === holdSide) continue;
+        const hmw = c.handWorld(sd);
+        const o = new THREE.Vector3().setFromMatrixPosition(hmw);
+        const z = new THREE.Vector3().setFromMatrixColumn(hmw, 2).normalize();
+        backs.push([c.jointWorld(`fore${sd}`), c.jointWorld(`hand${sd}`)], [o, o.clone().addScaledVector(z, 0.11 * (c.S / 1.45))]);
+      }
+    }
+    const propR = Math.max(bx.max.x - bx.min.x, bx.max.z - bx.min.z) / 2;
+    // (its box's bottom and top from C, upright: C is the box's middle, or the glass's water line, insertCenter)
+    const cy = name === 'glass' ? bx.min.y + (bx.max.y - bx.min.y) * INSERT.glassFocus : (bx.min.y + bx.max.y) / 2;
     const fovI = P ? INSERT.fovPort : INSERT.fovLand;
     const VhI = (P ? INSERT.heightPort : INSERT.heightLand) * Math.max(1, size / 0.16);
     const distI = VhI / 2 / Math.tan((fovI * Math.PI) / 360);
     let dirH = master, bestC = Infinity, bestAng = 0;
     const blocks: number[] = [];
+    const tried: { k: number; d: THREE.Vector3; cost: number; behind: number }[] = [];
     if (planned !== undefined && !search) dirH = master.clone().applyAxisAngle(V(0, 1, 0), planned);
     else for (let k = -INSERT_K; k <= INSERT_K; k++) {
       const d = master.clone().applyAxisAngle(V(0, 1, 0), k * 0.2);
@@ -1583,12 +1609,45 @@ class ToyLook implements Look {
         }
       }
       blocks.push(block);
+      let behind = 0;
+      {
+        // (the camera's axes, and the prop's outline as seen from it at C's distance: its half-width either side and its
+        // box from bottom to top)
+        const L = C.distanceTo(pos);
+        const fw = C.clone().sub(pos).divideScalar(L);
+        const rt = fw.clone().cross(UP_V).normalize();
+        const up = rt.clone().cross(fw);
+        const y0 = bx.min.y - cy - INSERT_BEHIND.pad, y1 = bx.max.y - cy + INSERT_BEHIND.pad;
+        for (const [p0, p1] of backs)
+          for (let i = 0; i <= 10; i++) {
+            const x = p0.clone().lerp(p1, i / 10).sub(pos);
+            const z = x.dot(fw);
+            if (z <= L || z - L > INSERT_BEHIND.reach) continue;
+            const sx = (x.dot(rt) * L) / z, sy = (x.dot(up) * L) / z;
+            if (Math.abs(sx) < propR + INSERT_BEHIND.pad && sy > y0 && sy < y1) {
+              behind++;
+              break;
+            }
+          }
+      }
       // (about 50° round from the open side: the fingers at the glass's edge, a sliver, the glass clear)
       const cost = (block + 0.6 * (extraBlocks?.[k + INSERT_K] ?? 0)) * 5 + 0.2 * Math.abs(k * 0.2) + (away ? 1.6 * Math.abs(d.dot(away) - INSERT.openSide) : 0) + (camClear(pos, C) ? 0 : 50);
+      if (DEBUG_CAM && !blocksOnly) console.warn(`[toy-insert] ${f.t.toFixed(2)} ang ${(k * 0.2).toFixed(1)} block ${block.toFixed(2)} landing ${(extraBlocks?.[k + INSERT_K] ?? 0).toFixed(2)} behind ${behind} clear ${camClear(pos, C)} cost ${cost.toFixed(2)}`);
+      tried.push({ k, d, cost, behind });
       if (cost < bestC) {
         bestC = cost;
         dirH = d;
         bestAng = k * 0.2;
+      }
+    }
+    // (a hand seen through the prop from behind: the nearest angle round from the pick whose view is clear of it, at a
+    // cost no more than INSERT_BEHIND.slack over the pick's: INSERT_BEHIND)
+    const pick = tried.find((x) => x.k * 0.2 === bestAng);
+    if (pick && pick.behind > 0) {
+      const ok = tried.filter((x) => x.behind === 0 && x.cost <= bestC + INSERT_BEHIND.slack).sort((x, y) => Math.abs(x.k - pick.k) - Math.abs(y.k - pick.k) || x.cost - y.cost)[0];
+      if (ok) {
+        dirH = ok.d;
+        bestAng = ok.k * 0.2;
       }
     }
     const pos = C.clone().addScaledVector(dirH, dist * Math.cos(INSERT.tilt)).addScaledVector(V(0, 1, 0), dist * Math.sin(INSERT.tilt));
@@ -1701,7 +1760,7 @@ class ToyLook implements Look {
       const fs = frameAtT(f, tm);
       const holds = this.perf.pose(fs, pctx);
       const r = this.insertCam(fs, base, P, holds, undefined, true, false, blockA);
-      plan.insertAng = r?.ang ?? 0;
+      plan.insertAng = INSERT_ANG_Q !== null ? Number(INSERT_ANG_Q) : (r?.ang ?? 0);
       return plan;
     }
     // a portrait two-shot that can't hold both faces side by side (the frame is narrow) stacks them in depth, an
