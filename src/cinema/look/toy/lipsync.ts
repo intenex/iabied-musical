@@ -96,6 +96,13 @@ const AFTER_CLOSE = { show: 0.05, part: 0.5, max: 0.08, rel: 0.06, into: 0.03 };
  * letters spread over the longer span; its end stays
  */
 const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1 };
+/**
+ * a B or a P after a short gap (STOP_GAP, run 5): the aligner leaves the stop's closure, a silence, out of the word, so a word
+ * starting with one began after a gap of a few hundredths ("a better guess", 03 33.20-33.28; "Give me", "go back"): the gap is
+ * its closure. When the word before it (in the line) ends less than `max` s before it, its B or P starts `keep` s after that
+ * word's end, and the lips shut in the gap and part on time for the vowel (were shut over most of "better"'s "e")
+ */
+const STOP_GAP = { max: 0.15, keep: 0.01 };
 /** a W before a vowel holds its pucker this long (s) into the word before the jaw drops into the vowel */
 const W_HOLD = 0.05;
 /** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
@@ -149,7 +156,7 @@ const UNSTRESSED = {
   /** endings said unstressed only after these letters: (n|l)ess, ment(s), (s|t)on(s), (d|t|n)om */
   after: { ess: /[nl]$/, ent: /m$/, ents: /m$/, on: /[st]$/, ons: /[st]$/, om: /[dtn]$/ } as Record<string, RegExp>,
   pre: new Set(['about', 'again', 'against', 'away', 'ago', 'alone', 'around', 'another', 'along', 'above', 'aware', 'across', 'among', 'allow', 'allowed', 'attack', 'apart', 'appear', 'agree', 'amazing', 'ahead', 'alive', 'asleep', 'avoid', 'awake', 'because', 'become', 'becomes', 'before', 'behind', 'believe', 'between', 'beyond', 'begin', 'today', 'tomorrow', 'together', 'tonight', 'suppose', 'supposed', 'correct', 'collect', 'complete', 'compute', 'computer', 'computers', 'control', 'connect', 'consider', 'continue', 'protect', 'prevent', 'predict', 'predicting', 'police', 'machine', 'machines',
-    'toward', 'towards', 'position', 'upon', 'until', 'exact', 'exactly', 'example', 'examples', 'exist', 'exists', 'existence', 'explain', 'expect', 'expected', 'express', 'escape', 'event', 'effect', 'efficient', 'enough', 'official', 'original', 'occur', 'remember', 'reward', 'rewards', 'return', 'result', 'results', 'require', 'relax', 'remain', 'remove', 'repeat', 'release', 'report', 'reply', 'retrain', 'reduce', 'replace', 'respond', 'respect', 'react', 'resist', 'receive', 'reveal', 'refuse', 'retire', 'recall', 'regret', 'rely', 'relieved', 'decide', 'depend', 'describe', 'design', 'deserve', 'delete', 'deliver', 'despite', 'detect', 'develop', 'device', 'debate', 'defend', 'define', 'demand', 'deny', 'prefer', 'prepare', 'provide', 'pretend', 'persuade', 'perform', 'perhaps', 'polite', 'politely', 'success', 'suggest', 'support', 'surprise', 'survive', 'command', 'commit', 'compare', 'condition', 'confuse', 'convince', 'convenient', 'contain', 'alarmist', 'alarm']),
+    'toward', 'towards', 'position', 'upon', 'until', 'exact', 'exactly', 'example', 'examples', 'exist', 'exists', 'existence', 'explain', 'expect', 'expected', 'express', 'escape', 'event', 'effect', 'efficient', 'enough', 'official', 'original', 'occur', 'remember', 'reward', 'rewards', 'return', 'result', 'results', 'require', 'relax', 'remain', 'remove', 'repeat', 'release', 'report', 'reply', 'retrain', 'reduce', 'replace', 'respond', 'respect', 'react', 'resist', 'receive', 'reveal', 'refuse', 'retire', 'recall', 'regret', 'rely', 'relieved', 'decide', 'depend', 'describe', 'design', 'deserve', 'delete', 'deliver', 'despite', 'detect', 'develop', 'device', 'debate', 'defend', 'define', 'demand', 'deny', 'prefer', 'prepare', 'provide', 'pretend', 'persuade', 'perform', 'perhaps', 'polite', 'politely', 'success', 'suggest', 'support', 'surprise', 'survive', 'command', 'commit', 'compare', 'condition', 'confuse', 'convince', 'convenient', 'contain', 'alarmist', 'alarm', 'galvanic']),
 };
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
@@ -676,7 +683,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       w.t0 = w.t0.map((x) => b - (b - x) * k);
       w.t1 = w.t1.map((x) => b - (b - x) * k);
     });
-    for (const w of words) {
+    for (let wi = 0; wi < words.length; wi++) {
+      const w = words[wi];
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
       // (the word without its 's, for the spelling's word lists: "nobody's", "one's", "who's")
       const bareS = bare.replace(/'s$/, '');
@@ -694,6 +702,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           : undefined;
       const ls = spoken(w.text, w.t0, w.t1);
       if (!ls.length) continue;
+      // (STOP_GAP: a B or a P's closure is the gap before its word)
+      if (wi > 0 && 'bp'.includes(ls[0].c)) {
+        const pe = words[wi - 1].t1[words[wi - 1].t1.length - 1], gap = ls[0].t0 - pe;
+        if (gap > STOP_GAP.keep && gap < STOP_GAP.max) ls[0].t0 = pe + STOP_GAP.keep;
+      }
       tr.words.push({ t0: ls[0].t0 - LEAD.jaw, t1: ls[ls.length - 1].t1 - LEAD.jaw, g });
       // syllables: each vowel group with the consonants before it
       let i = 0;
