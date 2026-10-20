@@ -171,11 +171,15 @@ const COUNTER = { back: 0.6, min: 0.05, roll: 0.05, from: 0.4 };
 /** a blink within `after` s after a cut onto this actor moves to `before` s before the cut */
 const CUT_BLINK = { after: 0.32, before: 0.14 };
 /**
- * eye darts: the mean gap (s) listening and speaking, how far (rad: across between the eyes, down to the mouth), the move
- * (s). (At 0.05 rad every 0.75-1.15 s no dart read in a 12 fps strip: "the gaze pinned for 36 frames", critic r6-acting;
- * at 0.085 every 0.5 s critic r11 still saw Felix listening "never dart his eyes", 01 56.91-59.83)
+ * eye darts: on a held look at someone, the eyes rest on one of their eyes and now and then move to the other, `across` rad
+ * each side of the middle (~4 deg between the two: eyes 6 cm apart at about a metre), one every `gap` [min, max] s, moved
+ * onto the nearest word start within `snap` s; listening, `mouthChance` of them go down to the mouth (`mouth` rad) and back
+ * up to an eye after `mouthHold` [min, max] s; each move over `move` s (a saccade: a frame or two). (Run 5, the user: "the
+ * eye movements are a little jerky and all over the place": darts were ±0.14 rad, a 16 deg swing, every 0.6-1.8 s, sized
+ * for the critics' 480 px strips, 1.0-1.7 gaze shifts a second in every close; a real listener holds on the speaker's face
+ * for seconds)
  */
-const DART = { gapListen: 1.2, gapSpeak: 1.4, across: 0.14, mouth: 0.12, move: 0.035, mouthChance: 0.15 };
+const DART = { gap: [2.4, 4.8] as const, snap: 0.3, across: 0.035, mouth: 0.06, mouthChance: 0.12, mouthHold: [0.5, 0.9] as const, move: 0.05 };
 /**
  * UPPER: the upper face keeps acting through a line (critics r6-acting and r6-face: the brows, lids and eyes were set once
  * per line while only the mouth ran, "no 6 tiles in a row with the same brow and the same eyes").
@@ -192,9 +196,11 @@ const DART = { gapListen: 1.2, gapSpeak: 1.4, across: 0.14, mouth: 0.12, move: 0
  * far side; on a negation, in a hurt, afraid or sad line, and on every other accent of the rest, the brows' accent is a
  * KNIT (the inner brows up `knit.worry`, one side `knit.asym` of the other, and together `knit.angry`, the lids narrowing
  * `knit.squint`) instead of the lift; the chest leans `chest` rad into each head accent `chestLead` s before it (critic
- * r13: the torso a locked block); a THOUGHT CUT at a sentence or
- * comma break (gap ≥ `cut.gap` s) in a line of `cut.minLine` s or more, `cut.rate` of them: the eyes away `cut.x` rad
- * across and `cut.y` down (or up, a third of them) for `cut.dur` s, the head `cut.head` of it, with a blink.
+ * r13: the torso a locked block); a THOUGHT CUT at a sentence's end (`cut.re`, gap ≥ `cut.gap` s) in a line of
+ * `cut.minLine` s or more, `cut.rate` of them, none within `cut.every` s of the last: the eyes away `cut.x` rad across and
+ * `cut.y` down (or up, a third of them), held `cut.dur` [min, max] s into the next sentence (back by `cut.end` s before the
+ * line's end; none shorter than `cut.min`), the head `cut.head` of it over `cut.headMove` s, with a blink. (Run 5: at every
+ * comma and sentence break, a third of them, 0.2 rad for 0.3-0.5 s, they read as flicks, "jerky and all over the place")
  * Listening (to another's line, from `listen.from` s in to `listen.after` s after it): an ATTITUDE key (KEYS × `attitude`,
  * by the speaker's affect: worry for anger or hurt, interest for a question, otherwise doubt, interest or focus, hashed),
  * a new one every `opinion` [min, max] s round the line's own set,
@@ -207,18 +213,21 @@ const UPPER = {
   knit: { worry: 1.05, asym: 0.7, angry: 0.3, squint: 0.15 },
   chest: 0.07, chestLead: 0.06,
   beat: { every: 1.3, min: 1.0 },
-  cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.35, minLine: 1.4, gap: 0.1, head: 0.15 },
+  cut: { x: 0.15, y: 0.09, dur: [0.7, 1.2] as const, rate: 0.5, minLine: 2.5, gap: 0.1, head: 0.3, headMove: 0.35, every: 3.5, end: 0.3, min: 0.5, re: /[.!?…]/ },
   listen: { from: 0.25, after: 0.4, every: [1.4, 2.4] as const, flick: 0.4, press: 0.5, squint: 0.25, tilt: 0.06, dur: 0.45, attitude: 0.6, nudge: 0, opinion: [2.6, 3.6] as const },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
  * held one face for 3 s through June's "If anyone builds a superintelligence", his eyes on the table). From the line's start
  * to `after` s past it:
- *  - AWAY beats, a thought: the eyes go down (`y` rad, up instead for `upShare` of them) and to one side (`x`), the head
- *    following `lag` s behind by `head` of the eyes' turn, the lids following the eyes down (`lids`), held `dur` s (cut
- *    short to `minDur` to end `clear` s before a reaction: the eyes are on the speaker for it, else moved past it); the
- *    first `first` s into the line, then every `every` s, none past `tail` s before the line's end; a blink on the way back (`blinkBack` of them), so the eyes visit the
- *    speaker again and again. Each eye move takes `move` s, the head's `headMove`
+ *  - AWAY beats, a thought: the eyes go down (`y` rad, up instead for `upShare` of them) and to one side (`x`, ±18%), the
+ *    head following `lag` s behind by `head` of the eyes' turn, the lids following the eyes down (`lids`), held `dur` s (cut
+ *    short to end `clear` s before a reaction, the eyes on the speaker for it, and `tail` s before the line's end; none
+ *    shorter than `minDur`); only in a line of `minLine` s or more, at a break in it (a phrase's end) from `first` s in, the
+ *    next no sooner than `every` [min, max] s after the last one ended (across lines); a blink on the way back (`blinkBack`
+ *    of them). Each eye move takes `move` s, the head's `headMove`. (Run 5, the user: "the eye movements are a little jerky
+ *    and all over the place": one every 2-3 s for 0.36-0.55 s, 0.18-0.30 rad, read as nervous flicks; a listener holds on
+ *    the speaker and looks away only now and then, a thought held about a second)
  *  - on the speaker, the lids a little open (`open`, − lids), so the look reads from a lens above or beside it
  *  - REACTIONS on the line's most stressed words (stress ≥ `stress`, one per `per` s of line and at least one, `gap` s
  *    apart): `lead` s after the word starts the inner brows go up (`worry`, one side `asym` more) with a lift (`raise`), the
@@ -237,8 +246,8 @@ const UPPER = {
  *    first reaction to `release` s after the line
  */
 const LISTEN = {
-  after: 0.3, first: 0.7, every: [2.0, 3.0] as const, dur: [0.36, 0.55] as const, minDur: 0.3, clear: 0.15, tail: 0.45,
-  x: 0.24, y: 0.2, upShare: 0.3, head: 0.4, lag: 0.12, move: 0.06, headMove: 0.35, lids: 0.12, open: 0.1, blinkBack: 0.7,
+  after: 0.3, minLine: 3.5, first: 2.0, every: [8, 12] as const, dur: [0.9, 1.6] as const, minDur: 0.8, clear: 0.15, tail: 0.45,
+  x: 0.17, y: 0.12, upShare: 0.2, head: 0.45, lag: 0.12, move: 0.06, headMove: 0.45, lids: 0.12, open: 0.1, blinkBack: 0.7,
   stress: 1.25, per: 3.5, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 2.5, sway: 0, curl: 0.75, release: 0.6,
@@ -311,9 +320,10 @@ const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
 /**
  * LIFE: inside a spoken line no face holds past `gap` s with nothing changing (critic r8: June's close-ups held one face for
  * ~2 s, 01 at 39.8-41.2, 16 at 33.8-34.9). Where the brow keys, flashes and thought cuts leave a longer stretch, a small
- * beat every `every` s on the nearest word, in turn: a squint, a held head re-tilt (`roll` rad), a one-sided brow flick, a
- * glance (the eyes `look.x` across and `look.y` down for `look.dur` s, the head a little with them). A pause of `pause` s or
- * more inside a line is a thought: the eyes go down (`pauseY`) and away over it, a swallow (the lips press) in its middle,
+ * beat every `every` s on the nearest word, in turn: a squint, a held head re-tilt (`roll` rad), a one-sided brow flick
+ * (run 5: no more quick glances, 0.08 rad for 0.32 s, among them: the eyes stay on the listener between real thoughts). A
+ * pause of `pause` s or more inside a line is a thought: the eyes go down (`pauseY`) and away (`pauseX`) over it if that
+ * leaves them away `pauseEyes` s or more, a swallow (the lips press) in its middle,
  * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back from `back` s before it with a blink, the
  * eyes over `backEyes` s and the head over `backHead`; at `pauseKnit.at` of the way to the return, a brow beat over
  * `pauseKnit.dur` s (a hurt line: UPPER.knit's worry times `pauseKnit.amp`, the side by turns; any other: a one-brow flick);
@@ -321,7 +331,7 @@ const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
  * UPPER's mouth units before perform.ts scales them, about 0.55/0.4 and 0.4 on the face; in over `in` s from the pause's
  * start, out over `out` s into the next word; pixar-face's numbers for a grief that reads at 480 px)
  */
-const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, look: { x: 0.08, y: -0.06, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 }, pauseGrief: { d: [1.1, 0.8] as const, chin: 0.8, in: 0.3, out: 0.35 } };
+const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, pauseEyes: 0.45, pauseX: 0.09, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 }, pauseGrief: { d: [1.1, 0.8] as const, chin: 0.8, in: 0.3, out: 0.35 } };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -664,6 +674,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
+  /** UPPER.cut: the last thought cut's start */
+  let lastCut = -9;
   /** settled (not walking, sitting down or standing up) from a to b: LISTEN's body changes only then (a weight shift through
    *  June's sit jerked her elbow 1.4 cm in a frame, 01 at 38.4) */
   const settled = (a: number, b: number) => {
@@ -971,15 +983,19 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       }
       if (len >= UPPER.cut.minLine) {
         let cs = hash(seed + l.t0 * 4.4) > 0.5 ? 1 : -1;
-        ws.slice(0, -1).forEach((w, i) => {
-          if (!/[.,;:!?—…-]/.test(w.punct) || w.gap < UPPER.cut.gap) return;
+        const C = UPPER.cut;
+        for (const w of ws.slice(0, -1)) {
+          if (!C.re.test(w.punct) || w.gap < C.gap) continue;
           const h = hash(seed + w.t1 * 7.7);
-          if (h > UPPER.cut.rate) return;
-          const d = UPPER.cut.dur[0] + (UPPER.cut.dur[1] - UPPER.cut.dur[0]) * hash(seed + w.t1 * 1.3);
+          if (h > C.rate) continue;
           const t0 = w.t1 - 0.04;
-          out.cuts.push({ t0, t1: Math.min(t0 + d, ws[i + 1].t1), x: cs * UPPER.cut.x, y: h < UPPER.cut.rate / 3 ? UPPER.cut.y * 0.7 : -UPPER.cut.y });
+          if (t0 - lastCut < C.every) continue;
+          const t1 = Math.min(t0 + C.dur[0] + (C.dur[1] - C.dur[0]) * hash(seed + w.t1 * 1.3), l.t1 - C.end);
+          if (t1 - t0 < C.min) continue;
+          out.cuts.push({ t0, t1, x: cs * C.x, y: h < C.rate / 3 ? C.y : -C.y });
+          lastCut = t0;
           cs = -cs;
-        });
+        }
       }
     }
     // (LIFE: the pauses inside the line are thoughts; then a small beat wherever the face would hold past LIFE.gap)
@@ -988,10 +1004,13 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const nx = ws[i + 1];
         if (nx.t0 - w.t1 < LIFE.pause) return;
         const a = w.t1 + 0.06, b = nx.t0 - LIFE.back;
-        if (out.cuts.some((c) => c.t1 > a && c.t0 < b)) out.cuts = out.cuts.filter((c) => !(c.t1 > a && c.t0 < b));
-        out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * UPPER.cut.x * 0.6, y: LIFE.pauseY, slow: true });
+        // (the eyes leave only for a pause long enough to hold the thought, LIFE.pauseEyes: a 0.2 s look away was a flick)
+        if (b - a >= LIFE.pauseEyes) {
+          if (out.cuts.some((c) => c.t1 > a && c.t0 < b)) out.cuts = out.cuts.filter((c) => !(c.t1 > a && c.t0 < b));
+          out.cuts.push({ t0: a, t1: b, x: (hash(seed + w.t1 * 3.1) > 0.5 ? 1 : -1) * LIFE.pauseX, y: LIFE.pauseY, slow: true });
+          pauseBlinks.push(b + 0.02);
+        }
         out.bits.push({ t: (a + b) / 2 - UPPER.listen.dur / 2, kind: 'press', sg: 1 });
-        pauseBlinks.push(b + 0.02);
         // (LIFE.pauseTilt: the head settles to a new tilt in the pause, and a breath before the next phrase: through a 1 s pause
         // in "I'm not using her. I'm counting her." the face held, critic r10 at 16 34.01-34.59)
         out.tilts2.push({ t: a + (b - a) * 0.35, roll: (hash(seed + w.t1 * 2.7) > 0.5 ? 1 : -1) * LIFE.pauseTilt });
@@ -1011,7 +1030,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       for (const c of out.cuts) if (c.t1 >= l.t0 && c.t0 <= l.t1) marks.push(c.t0, c.t1);
       for (const k of out.browKeys) if (k.t0 >= l.t0 - 0.3 && k.t0 <= l.t1) marks.push(k.t0 + UPPER.ease);
       marks.sort((x, y) => x - y);
-      const kinds = ['tilt', 'flick', 'look', 'squint'] as const;
+      const kinds = ['tilt', 'flick', 'squint'] as const;
       let n = Math.floor(hash(seed + l.t0 * 1.9) * kinds.length);
       let roll = (hash(seed + l.t0 * 2.6) > 0.5 ? 1 : -1) * LIFE.roll;
       for (let m = 0; m + 1 < marks.length; m++) {
@@ -1024,8 +1043,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
           if (kind === 'tilt') {
             roll = -roll;
             out.tilts2.push({ t: tk, roll: roll * (0.7 + 0.3 * hash(seed + tk)) });
-          } else if (kind === 'look') out.cuts.push({ t0: tk, t1: tk + LIFE.look.dur, x: (hash(seed + tk * 5.1) > 0.5 ? 1 : -1) * LIFE.look.x, y: LIFE.look.y });
-          else out.bits.push({ t: tk, kind, sg: hash(seed + tk * 2.3) > 0.5 ? 1 : -1 });
+          } else out.bits.push({ t: tk, kind, sg: hash(seed + tk * 2.3) > 0.5 ? 1 : -1 });
         }
       }
       out.tilts2.push({ t: l.t1 + 0.3, roll: 0 });
@@ -1098,6 +1116,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   // ---------------------------------------------------------------- listening (to everyone else's lines)
   const others = T.lines.filter((l) => l.speaker !== id);
   let lastNod = -9;
+  /** LISTEN: the next away beat no sooner than this */
+  let awayNext = -9;
   for (const l of others) {
     const ws = wordsOf(l);
     const otherMood = scene.director.actor(l.speaker, (l.t0 + l.t1) / 2).emotion;
@@ -1205,25 +1225,21 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       }
       // (LISTEN: the thought beats away from the speaker and back, clear of the reactions)
       out.listens.push({ t0: l.t0, t1: l.t1 + LISTEN.after });
-      {
-        let tb = l.t0 + LISTEN.first, n = 0;
+      if (l.t1 - l.t0 >= LISTEN.minLine) {
         let side = hash(seed + l.t0 * 3.7) > 0.5 ? 1 : -1;
-        while (n++ < 200) {
-          const d = LISTEN.dur[0] + (LISTEN.dur[1] - LISTEN.dur[0]) * hash(seed + tb * 6.3);
-          if (tb + d > l.t1 - LISTEN.tail) break;
-          let d2 = d;
-          const hit = reactAt.find((r) => tb < r + LISTEN.on + LISTEN.hold + LISTEN.clear && tb + d > r - LISTEN.clear);
-          if (hit !== undefined) {
-            if (hit - LISTEN.clear - tb >= LISTEN.minDur) d2 = hit - LISTEN.clear - tb;
-            else {
-              tb = hit + LISTEN.on + LISTEN.hold + LISTEN.clear;
-              continue;
-            }
-          }
+        // (at the speaker's breaks: a phrase's end or a pause)
+        for (const w of ws) {
+          if (!(/[.,;:!?—…-]/.test(w.punct) || w.gap > 0.2)) continue;
+          const tb = w.t1 - 0.05;
+          if (tb < l.t0 + LISTEN.first || tb < awayNext) continue;
+          let d2 = Math.min(LISTEN.dur[0] + (LISTEN.dur[1] - LISTEN.dur[0]) * hash(seed + tb * 6.3), l.t1 - LISTEN.tail - tb);
+          const hit = reactAt.find((r) => tb < r + LISTEN.on + LISTEN.hold + LISTEN.clear && tb + d2 > r - LISTEN.clear);
+          if (hit !== undefined) d2 = hit - LISTEN.clear - tb;
+          if (d2 < LISTEN.minDur) continue;
           const up = hash(seed + tb * 8.9) < LISTEN.upShare;
-          out.aways.push({ t0: tb, t1: tb + d2, x: side * LISTEN.x * (0.75 + 0.5 * hash(seed + tb * 1.7)), y: up ? LISTEN.y * 0.6 : -LISTEN.y });
+          out.aways.push({ t0: tb, t1: tb + d2, x: side * LISTEN.x * (0.82 + 0.36 * hash(seed + tb * 1.7)), y: up ? LISTEN.y * 0.7 : -LISTEN.y });
           side = -side;
-          tb += d2 + LISTEN.every[0] + (LISTEN.every[1] - LISTEN.every[0]) * hash(seed + tb * 4.1);
+          awayNext = tb + d2 + LISTEN.every[0] + (LISTEN.every[1] - LISTEN.every[0]) * hash(seed + tb * 4.1);
         }
       }
       if (reactAt.length && settled(reactAt[0] - 0.2, reactAt[0] + 0.5)) out.curls.push({ t0: reactAt[0], t1: l.t1 + LISTEN.release });
@@ -1353,18 +1369,37 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   out.torso.sort((a, b) => a.t - b.t);
   // ---------------------------------------------------------------- eye darts
   {
-    let td = hash(seed + 0.5) * 0.6;
-    let side = hash(seed + 0.9) > 0.5 ? 1 : -1;
-    for (let n = 0; td < T.duration + 1 && n < 20000; n++) {
-      const speaking = mine.some((l) => td >= l.t0 && td <= l.t1);
-      const r = hash(seed * 2.1 + n * 0.77);
-      // across between the eyes, now and then down to the mouth and back up
-      if (r < DART.mouthChance) out.darts.push({ t: td, x: side * 0.5, y: -1 });
-      else {
-        side = -side;
-        out.darts.push({ t: td, x: side, y: 0 });
+    // (on one of the other's eyes from the start; then across to the other now and then, on a word's start where one is near)
+    const starts = T.lines.flatMap((l) => l.words.map((w) => w.t0)).sort((a, b) => a - b);
+    const snap = (t: number) => {
+      let best = t, bd = DART.snap;
+      for (const x of starts) if (Math.abs(x - t) < bd) {
+        bd = Math.abs(x - t);
+        best = x;
       }
-      td += (speaking ? DART.gapSpeak : DART.gapListen) * (0.5 + hash(seed + n * 2.71));
+      return best;
+    };
+    const gapAt = (n: number) => DART.gap[0] + (DART.gap[1] - DART.gap[0]) * hash(seed + n * 2.71);
+    let side = hash(seed + 0.9) > 0.5 ? 1 : -1;
+    out.darts.push({ t: -1, x: side, y: 0 });
+    let last = -1;
+    let td = gapAt(0) * (0.4 + 0.6 * hash(seed + 0.5));
+    for (let n = 1; td < T.duration + 1 && n < 5000; n++) {
+      const t = Math.max(last + 0.5, snap(td));
+      const listening = !mine.some((l) => t >= l.t0 - 0.2 && t <= l.t1 + 0.2);
+      if (listening && hash(seed * 2.1 + n * 0.77) < DART.mouthChance) {
+        // (down to the mouth, held, and back up to one of the eyes)
+        out.darts.push({ t, x: side * 0.5, y: -1 });
+        const back = t + DART.mouthHold[0] + (DART.mouthHold[1] - DART.mouthHold[0]) * hash(seed + n * 1.93);
+        if (hash(seed + n * 3.17) > 0.5) side = -side;
+        out.darts.push({ t: back, x: side, y: 0 });
+        last = back;
+      } else {
+        side = -side;
+        out.darts.push({ t, x: side, y: 0 });
+        last = t;
+      }
+      td = last + gapAt(n);
     }
   }
   return out;
@@ -1743,13 +1778,15 @@ export class Acting {
     for (const c of a.cuts) {
       // (a pause's thought comes back slower, LIFE.backEyes/backHead: with the blink, the next phrase's head key and the
       // torso's first pose it came back in one frame, ~25 deg and the lids shut, critic r15 at 16 34.84-34.93)
-      const bE = c.slow ? LIFE.backEyes : 0.08, bH = c.slow ? LIFE.backHead : 0.2;
+      const bE = c.slow ? LIFE.backEyes : 0.08, bH = c.slow ? LIFE.backHead : UPPER.cut.headMove;
       if (t < c.t0 - 0.05 || t > c.t1 + bH + 0.05) continue;
       const k = ss(c.t0, c.t0 + 0.05, t) * (1 - ss(c.t1, c.t1 + bE, t));
       o.eye.x += c.x * k;
       o.eye.y += c.y * k;
-      o.head.yaw += c.x * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + bH, t));
-      o.head.pitch -= c.y * UPPER.cut.head * ss(c.t0 + 0.04, c.t0 + 0.2, t) * (1 - ss(c.t1, c.t1 + bH, t));
+      // (the head after the eyes, a little behind and slower, out and back)
+      const kh = ss(c.t0 + 0.04, c.t0 + 0.04 + UPPER.cut.headMove, t) * (1 - ss(c.t1, c.t1 + bH, t));
+      o.head.yaw += c.x * UPPER.cut.head * kh;
+      o.head.pitch -= c.y * UPPER.cut.head * kh;
     }
     const L = UPPER.listen;
     for (const b of a.bits) {
@@ -1860,6 +1897,12 @@ export class Acting {
   listenTrack(id: string) {
     const a = actorOf(this.scene, id);
     return { listens: a.listens, aways: a.aways, reacts: a.reacts, curls: a.curls, blinks: a.blinks, moves: a.moves };
+  }
+
+  /** the eyes' own schedule for an actor (for tests and tools/toyact/esrc.mts): darts, thought cuts, listening aways, thinks, drops */
+  eyeTrack(id: string) {
+    const a = actorOf(this.scene, id);
+    return { darts: a.darts, cuts: a.cuts, aways: a.aways, thinks: a.thinks, drops: a.drops };
   }
 
   /** LISTEN: how far the listener's resting hand on its side has curled toward a loose fist (0..1) */

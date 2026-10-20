@@ -537,8 +537,36 @@ const HANDLE_FADE = 0.2;
 const NOD_SHAKE = { nod: 0.13, nods: 2, shake: 0.14, shakes: 2 };
 /** eye darts wait this long after a change of eye-line (s) */
 const DART_STEADY = 0.35;
-/** a blink with a turn of the eye-line: every turn onto a person, this share of the others (hashed), landing this long after the change's cue (the head's turn begins up to LOOK_TURN_MAX before it, arrives LOOK_TURN after) */
-const TURN_BLINK = { share: 0.7, lead: -0.12 };
+/** a blink with a turn of the eye-line of `min` rad or more: every such turn onto a person, `share` of the others (hashed), landing `lead` s after the eyes begin their move (EYE_LEAD; the head's turn begins up to LOOK_TURN_MAX before the change's cue, arrives LOOK_TURN after). (Run 5: every turn blinked, small ones too, 0.12 s before the cue, mid-turn on a long one) */
+const TURN_BLINK = { share: 0.7, lead: 0.04, min: 0.3 };
+/**
+ * EYE_LEAD: on a change of eye-line the eyes lead the head round, as people's do: one quick, eased move of their own over
+ * `base` + `perRad` s per rad of the turn, then held on the target while the head comes round under them; a big turn's
+ * move is slowed (toward the head's own time) just enough that the eyes are never more than `max` rad ahead of the head's
+ * progress, the irises clear of the lids. (Run 5, the user on the eyes: "smooth and natural just like a real person": eyes
+ * and head turned together over the same 0.28-1.2 s, the eyes sliding along with the head)
+ */
+const EYE_LEAD = { base: 0.07, perRad: 0.1, max: 0.35 };
+/** EYE_LEAD's time for the eyes' own move (s): the quick one, or the shortest that keeps them `max` rad from the head's progress (the head's own move over `dur`, `lag` s behind) */
+function eyeLeadTime(turn: number, dur: number, lag: number) {
+  const ahead = (dE: number) => {
+    let m = 0;
+    for (let k = 1; k <= 24; k++) {
+      const x = ((dur + lag) * k) / 24;
+      m = Math.max(m, minJerk(clamp(x / dE, 0, 1)) - minJerk(clamp((x - lag) / dur, 0, 1)));
+    }
+    return m * turn;
+  };
+  let lo = Math.min(dur, EYE_LEAD.base + EYE_LEAD.perRad * turn);
+  if (ahead(lo) <= EYE_LEAD.max) return lo;
+  let hi = dur;
+  for (let n = 0; n < 10; n++) {
+    const mid = (lo + hi) / 2;
+    if (ahead(mid) > EYE_LEAD.max) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
 const hash01 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -5854,47 +5882,66 @@ export class Performer {
     void plan;
     return false;
   }
-  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false): THREE.Vector3 {
+  /**
+   * the pace of eye-line change `i` (from `q` to `p`, seen from `eye` with the body at `yaw`): the turn (rad), the head's
+   * time over it (s) and when it begins; and the angles lookPoint eases along
+   */
+  private lookTurn(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number, eye: THREE.Vector3, yaw: number, q: THREE.Vector3, p: THREE.Vector3) {
+    const late = this.lookLate(tr, i);
+    const a = q.clone().sub(eye), b = p.clone().sub(eye);
+    // (round the front of the body, the way a head turns, not the shorter way: from one side to the other the shorter
+    // way passed behind the head and swung it round through its back, the face 12-26 cm in a frame: 06's Felix
+    // turning from June to the homework on the fridge at 7.3 s and back at 9.3 s. Between two things both well round
+    // behind, the shorter way still: through the front it swung the head the whole way round and back)
+    const ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
+    const pa = Math.atan2(a.y, Math.hypot(a.x, a.z)), pb = Math.atan2(b.y, Math.hypot(b.x, b.z));
+    const ra = lerpAngle(0, ya - yaw, 1), rb = lerpAngle(0, yb - yaw, 1);
+    const kF = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rb - ra));
+    // (paced so the head, which takes about LOOK_HEAD_SHARE of the turn, peaks at LOOK_RATE (rad/s), LOOK_SNAP on a
+    // startled line: over LOOK_TURN alone, a big change turned the head 400-600 deg/s and its features strobed in the four
+    // shutter samples, 01's Felix in close-up at 19.4 s)
+    // (on the turn as shown: from a look round behind, the head turned to the front already, a change from there was paced
+    // as the whole way round, 1.2 s, while the body turned under it and took the old point past straight behind, which
+    // flipped the way round the front and the face 17 cm between two frames: Felix's in 10 at 33.8 s, Okafor gone)
+    const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
+    const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
+    const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
+    const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
+    const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
+    // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
+    // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
+    const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
+    return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 };
+  }
+  /**
+   * is eye-line change `i` onto someone not there yet when it would have begun (it starts on its cue instead, so it may
+   * arrive later). (Every change arrives LOOK_TURN after its cue, as it always did: one paced longer starts that much sooner.
+   * Started on its cue, a big turn landed up to 0.9 s late, after the line it was for had begun: 06's Felix to the homework)
+   */
+  private lookLate(tr: { t: number; name: string | null }[], i: number) {
+    const nm = tr[i].name;
+    if (!nm || !this.plans.has(nm)) return false;
+    const o = this.scene.blocking.at(tr[i].t - (LOOK_TURN_MAX - LOOK_TURN)).actors[nm];
+    return !o || !(o.present || o.u < 1);
+  }
+  /**
+   * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
+   * the direction from the eyes (a straight line between two points can pass by the head and swing the eyes round).
+   * `eyes`: at the eyes' pace (EYE_LEAD), which lead the head round: over EYE_LEAD.share of the head's time, no further ahead
+   * of it than EYE_LEAD.max rad; otherwise the head's
+   */
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false, eyes = false): THREE.Vector3 {
     const tr = this.lookTrack(plan, bare);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
       const p = pointOf(tr[i].name);
       if (i === 0 || depth >= LOOK_CHAIN) return p;
-      // (every change arrives LOOK_TURN after its cue, as it always did: one paced longer starts that much sooner. Started
-      // on its cue, a big turn landed up to 0.9 s late, after the line it was for had begun: 06's Felix to the homework)
-      // (a change to someone not there yet when it would have begun starts on its cue instead, so it may arrive later)
-      const nm = tr[i].name;
-      const late = !!nm && this.plans.has(nm) && (() => {
-        const o = this.scene.blocking.at(tr[i].t - (LOOK_TURN_MAX - LOOK_TURN)).actors[nm];
-        return !o || !(o.present || o.u < 1);
-      })();
-      if (t - tr[i].t >= (late ? LOOK_TURN_MAX : LOOK_TURN)) return p;
+      if (t - tr[i].t >= (this.lookLate(tr, i) ? LOOK_TURN_MAX : LOOK_TURN)) return p;
       const q = at(i - 1, depth + 1);
-      const a = q.clone().sub(eye), b = p.clone().sub(eye);
+      const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 } = this.lookTurn(plan, tr, i, eye, yaw, q, p);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
-      // (round the front of the body, the way a head turns, not the shorter way: from one side to the other the shorter
-      // way passed behind the head and swung it round through its back, the face 12-26 cm in a frame: 06's Felix
-      // turning from June to the homework on the fridge at 7.3 s and back at 9.3 s. Between two things both well round
-      // behind, the shorter way still: through the front it swung the head the whole way round and back)
-      const ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
-      const pa = Math.atan2(a.y, Math.hypot(a.x, a.z)), pb = Math.atan2(b.y, Math.hypot(b.x, b.z));
-      const ra = lerpAngle(0, ya - yaw, 1), rb = lerpAngle(0, yb - yaw, 1);
-      const kF = 1 - ss(LOOK_FRONT[0], LOOK_FRONT[1], Math.abs(rb - ra));
-      // (paced so the head, which takes about LOOK_HEAD_SHARE of the turn, peaks at LOOK_RATE (rad/s), LOOK_SNAP on a
-      // startled line: over LOOK_TURN alone, a big change turned the head 400-600 deg/s and its features strobed in the four
-      // shutter samples, 01's Felix in close-up at 19.4 s)
-      // (on the turn as shown: from a look round behind, the head turned to the front already, a change from there was paced
-      // as the whole way round, 1.2 s, while the body turned under it and took the old point past straight behind, which
-      // flipped the way round the front and the face 17 cm between two frames: Felix's in 10 at 33.8 s, Okafor gone)
-      const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
-      const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
-      const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
-      const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
-      const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
-      // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
-      // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
-      const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
-      const w = minJerk(clamp((t - tw0) / dur, 0, 1));
+      let w = minJerk(clamp((t - tw0) / dur, 0, 1));
+      if (eyes && turn > 1e-4) w = Math.max(w, minJerk(clamp((t - tw0) / eyeLeadTime(turn, dur, LAG.head), 0, 1)));
       if (w <= 0) return q;
       if (w >= 1) return p;
       const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
@@ -5986,12 +6033,15 @@ export class Performer {
    */
   /** LOOK_TWIST: each body's twist before the look's share is added (faceFor runs twice per pose) */
   private twistBase = new WeakMap<BodyPose, number>();
-  private turnBlink(plan: ActorPlan, t: number) {
+  private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3) {
     const tr = this.lookTrack(plan);
     let b = 0;
-    for (let i = this.lookIndex(plan, t + 0.1); i > 0; i--) {
-      const tc = tr[i].t + TURN_BLINK.lead;
-      if (tc < t - 0.3) break;
+    for (let i = this.lookIndex(plan, t + LOOK_TURN_MAX); i > 0; i--) {
+      if (tr[i].t + LOOK_TURN < t - 0.3) break;
+      // (on the eyes' move, as it starts: EYE_LEAD; and only a big one, TURN_BLINK.min)
+      const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name));
+      if (lt.turn < TURN_BLINK.min) continue;
+      const tc = lt.tw0 + TURN_BLINK.lead;
       const x = t - tc;
       if (x < -0.07 || x > 0.22) continue;
       // (onto a person, always: the eyes lead the head round to them and the blink lands on the turn, critic r8 at 14's kettle)
@@ -6058,7 +6108,7 @@ export class Performer {
       }
       return p;
     };
-    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf);
+    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true);
     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
     {
       const base = this.twistBase.get(body) ?? (this.twistBase.set(body, body.spine?.twist ?? 0), body.spine?.twist ?? 0);
@@ -6188,7 +6238,7 @@ export class Performer {
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t), RUB.shut * rubG, Math.max(lg.shut, LAUGH_LIDS.between) * laughU);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf), RUB.shut * rubG, Math.max(lg.shut, LAUGH_LIDS.between) * laughU);
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughU);
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughU);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
