@@ -407,6 +407,8 @@ export class Director {
     // (the shot the list had on screen before JUMP_CUT and MOVE_CUT skipped, moved or widened one: every later cut keeps
     // its time and kind)
     let was: ShotCue | null = null;
+    // (the two-shots that took in the next two-shot: JUMP_CUT)
+    const held2 = new Set<ShotCue>();
     for (let k = 0; k < this.lines.length; k++) {
       const l = this.lines[k];
       while (nows.length && nows[0].t <= l.t0 - CUT_LEAD) {
@@ -445,7 +447,10 @@ export class Director {
       was = { ...shot };
       cuts++;
       // (the same picture as the shot on screen, or the same picture from a nudged camera: JUMP_CUT)
-      if (JUMP_CUT && !spec && ((prev.kind === shot.kind && prev.subject === shot.subject) || sameFrame(prev, shot))) continue;
+      if (JUMP_CUT && !spec && ((prev.kind === shot.kind && prev.subject === shot.subject) || sameFrame(prev, shot))) {
+        if (prev.kind === 'two' && shot.kind === 'two') held2.add(prev);
+        continue;
+      }
       // (onto someone mid-move: MOVE_CUT)
       if (shot.kind === 'single' || shot.kind === 'close' || shot.kind === 'ots') {
         const done = this.moveEnd(shot.subject!, at);
@@ -460,6 +465,19 @@ export class Director {
         }
       }
       shots.push(shot);
+    }
+    // (a two-shot that took in the next one, JUMP_CUT, is not on the face of a single, close or OTS beside it: in 9:16 a
+    // two-shot too wide for the frame plays as an over-the-shoulder on its subject, and 06~learn-values's held two of
+    // Felix ran into his own OTS at 16.55, the same picture. Its subject goes to the other speaker, or, with face shots
+    // on both of them either side, the exchange plays in the wide)
+    const faceOf = (x?: ShotCue) => (x && (x.kind === 'ots' || x.kind === 'single' || x.kind === 'close') ? x.subject : undefined);
+    for (let i = 1; i + 1 < shots.length; i++) {
+      const a = shots[i];
+      if (!held2.has(a) || !a.other) continue;
+      const near = [faceOf(shots[i - 1]), faceOf(shots[i + 1])];
+      if (!near.includes(a.subject)) continue;
+      if (!near.includes(a.other)) [a.subject, a.other] = [a.other, a.subject];
+      else Object.assign(a, { kind: 'wide', subject: undefined, other: undefined, push: 0.15 });
     }
     if (REACT_ON) this.reactionCuts(shots);
     // the final line before the song: push in on whoever says it
