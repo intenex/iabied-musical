@@ -1,4 +1,4 @@
-# PARKED (pixar-face, run 5, 2026-10-20): the lid shell tapered away from its edge, for the director's "lid shells read as a pale
+# LANDED as 11694eee with k 0.85, from 0.2, to 1.0, cell 0.0004 (pixar-face, run 5, fourth session); the history below. PARKED (pixar-face, run 5, 2026-10-20): the lid shell tapered away from its edge, for the director's "lid shells read as a pale
 # disc round June's near eye in three-quarter" (19 50.7, 51.0).
 # What: sculpt-face.ts LID_TAPER {k 0.5, from 0.3, to 0.9, cell 0.0006}: lidField's outer radius comes in toward the inner by k of the
 #   thickness from 0.3 to 0.9 × the eye's radius up from the edge (down for the lower lid), and the lids bake at 0.6 mm cells (at the
