@@ -1,3 +1,4 @@
+LANDED 2026-10-21 as 87e018cb (pixar-acting-r5e), with a lens rule in place of the fixes below: no stretch where the way is more than WALK_LOOK.lens (1.75 rad) from the master wide's lens while the other is within it, so 13 and 15 keep their eye-lines (unchanged by hdiff). Kept for reference.
 pixar-acting-r5c, parked 2026-10-20 (run 5, third session). Built, QA'd, NOT landed: new items in 13 and 15.
 
 What: WALK_LOOK (perform.ts). A walker whose eye-line (the Director's, or a LOOK_FROM cue; not an @do look or reading) is

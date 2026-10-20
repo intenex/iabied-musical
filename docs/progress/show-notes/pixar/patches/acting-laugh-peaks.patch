@@ -1,3 +1,4 @@
+LANDED 2026-10-21 as af5dd7eb (pixar-acting-r5e), with the fix below: no pulse later than the clock's last (x.t1 - LAUGH.tail). Kept for reference.
 pixar-acting (run 5, pixar-acting-r5d), re-parked 2026-10-20 14:24 UTC: the laugh's "ha" pulses on the audio's peaks, now WITH the
 09 fix (this diff is against origin/main 161f6018; apply it as is). The fix: each pulse keeps its clock size `c`, and the body's
 laugh (antic, arch, curl: laugh()'s `big`) times from the biggest `c`, so LAUGH.quiet no longer moves it. 09's body is now

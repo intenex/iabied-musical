@@ -789,6 +789,22 @@ const LISTEN_CURL_FINGERS: FingerPose = { curl: [0.7, 1.2, 1.35, 1.45], tip: 1.0
 const GESTURE_LAP_BACK = 0.07;
 /** the others' rests a stretch keeps clear of are sampled this often through it (s) */
 const REST_TWIN_STEP = 1;
+/**
+ * TWIN_SUB: two people on their forearms read as one pose, and pick() keeps an actor off only the exact rest (and the
+ * mirror of 'table'/'tableB') of those whose names sort first: June hunched at her laptop and Felix on his forearms with a
+ * page sat as twins, 19 at 0-1.6 and 16-17.3, once the calm pass took the seated waves away. So after the schedules are
+ * picked, the EARLIER actor's stretch in one of the `fore` rests that spends `min` s (sampled every `step` s) against a
+ * later one's, one of the two hunched, sits back (twinSub). That's Felix against June, who keeps her hunch (her pose: on her
+ * forearms, hunched over the table); Felix leans back or puts an arm in his lap, as he mostly does. (Barring 'hunch' in
+ * June's own pick reshuffled her rests through 15 films and brought a new twin and her hand into her laptop, 19 at 18.9,
+ * 4.75, 18.25; substituting June's stretches in place took nearly every hunch she has: patches/acting-twin-sub.patch)
+ * Only in the `scenes` where the twin reads in the frame, and only for the stretches starting by the time given (the scene's
+ * opening picture): 19's dawn, Felix reading the letter while June types, the first image of the scene. Everywhere it sat
+ * Felix back in 15 films, half of them in his lap for 20-30 s at a stretch, on the schedule's clock rather than for a reason,
+ * and those overlaps never twinned in a shot; and 19's second (13.9-22.9 s, the twin at 16-17.3) put the elbow of his letter
+ * arm 1 cm into the phone at the table's edge as he sat back for June's line (15.63-15.75)
+ */
+const TWIN_SUB = { fore: new Set<RestVariant>(['table', 'tableB', 'hunch']), min: 1.0, step: 0.25, scenes: new Map([['book-19', 0]]) };
 /** a seated rest changes to the next over this long (s); one with a hand going to or from the lap, `lap` */
 const REST_SWITCH = { base: 1.1, lap: 1.8 };
 const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
@@ -1933,11 +1949,18 @@ const scootDur = (from: number) => SCOOT.dur * (from > CHAIR_OUT + 1e-6 ? CHAIR_
  * its start, never the variant someone else seated at the table is in then (built once per scene and actor)
  */
 const REST_SCHED = new WeakMap<SceneInfo, Map<string, { ts: number[]; v: RestVariant[] }>>();
-function restSchedule(scene: SceneInfo, id: string, seed: number): { ts: number[]; v: RestVariant[] } {
+function restSchedule(scene: SceneInfo, id: string, seed: number, raw = false): { ts: number[]; v: RestVariant[] } {
   let m = REST_SCHED.get(scene);
   if (!m) REST_SCHED.set(scene, (m = new Map()));
-  const got = m.get(id);
+  const got = m.get(raw ? id + ':raw' : id);
   if (got) return got;
+  if (!raw) {
+    // (TWIN_SUB: the schedule as picked, then this actor's forearm stretches against a later actor's, one of the two hunched,
+    // sat back in place)
+    const out = twinSub(scene, id, restSchedule(scene, id, seed, true));
+    m.set(id, out);
+    return out;
+  }
   const H = (n: number) => {
     const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
     return x - Math.floor(x);
@@ -1968,7 +1991,7 @@ function restSchedule(scene: SceneInfo, id: string, seed: number): { ts: number[
     for (const o of others)
       for (let tt = t0 + 0.6; tt < t0 + len + 0.6; tt += REST_TWIN_STEP) {
         if (!seatedAt(o, tt)) continue;
-        const theirs = restScheduleAt(scene, o, [...o].reduce((a, ch) => a + ch.charCodeAt(0), 0), tt).cur;
+        const theirs = restScheduleAt(scene, o, [...o].reduce((a, ch) => a + ch.charCodeAt(0), 0), tt, true).cur;
         w[theirs] = 0;
         // (and not the mirror of it: two people on their forearms read as one pose)
         if (theirs === 'table' || theirs === 'tableB') w.table = w.tableB = 0;
@@ -2002,11 +2025,52 @@ function restSchedule(scene: SceneInfo, id: string, seed: number): { ts: number[
     vs.push(cur);
   }
   const out = { ts, v: vs };
-  m.set(id, out);
+  m.set(id + ':raw', out);
   return out;
 }
-function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
-  const S = restSchedule(scene, id, seed);
+/**
+ * TWIN_SUB on a schedule as picked (`raw`): each stretch in a `fore` rest that spends `min` s or more (sampled every `step` s,
+ * both seated) against a LATER actor's `fore` rest (their final schedule; theirs was picked against this one's raw), one of the
+ * two hunched, sits back instead ('back', or 'lap' where the other is in 'back' in that stretch; left alone where they're in
+ * both, where this actor has no 'back' or 'lap' to sit in, or where a take-up or put-down is near: REST_LAP_CLEAR). In place:
+ * the stretches after it are as they were
+ */
+function twinSub(scene: SceneInfo, id: string, raw: { ts: number[]; v: RestVariant[] }): { ts: number[]; v: RestVariant[] } {
+  const W = TWIN_SUB;
+  const later = scene.cast.filter((o) => o > id);
+  const wts = restWeights(id);
+  const until = W.scenes.get(scene.id);
+  if (until === undefined || !later.length || (wts.back <= 0 && wts.lap <= 0)) return raw;
+  const seatedAt = (o: string, t: number) => {
+    const a = scene.blocking.at(t).actors[o];
+    return !!a && a.posture === 'sit' && a.postureU >= 1 && (a.to === 'chair-june' || a.to === 'chair-felix');
+  };
+  // (a prop held from the scene's start isn't a take-up)
+  const lapBarred = (a: number, b: number) => scene.timing.events.some((e) => e.kind === 'do' && e.t > 0.05 && e.t > a - REST_LAP_CLEAR && e.t < b + REST_LAP_CLEAR && new RegExp(`^${id}\\s+(hold|drop|give)\\b`).test(e.text.trim()));
+  const vs = [...raw.v];
+  for (let i = 0; i < vs.length; i++) {
+    if (!W.fore.has(vs[i]) || raw.ts[i] > until) continue;
+    const a = Math.max(0, raw.ts[i]), b = Math.min(scene.timing.duration, i + 1 < raw.ts.length ? raw.ts[i + 1] : Infinity);
+    if (b <= a || lapBarred(a, b)) continue;
+    let n = 0;
+    const theirsIn = new Set<RestVariant>();
+    for (let tt = a + W.step / 2; tt < b; tt += W.step) {
+      if (!seatedAt(id, tt)) continue;
+      for (const o of later) {
+        if (!seatedAt(o, tt)) continue;
+        const theirs = restScheduleAt(scene, o, [...o].reduce((x, ch) => x + ch.charCodeAt(0), 0), tt).cur;
+        theirsIn.add(theirs);
+        if (W.fore.has(theirs) && (vs[i] === 'hunch' || theirs === 'hunch')) n += W.step;
+      }
+    }
+    if (n < W.min) continue;
+    const sub: RestVariant | null = !theirsIn.has('back') && wts.back > 0 ? 'back' : !theirsIn.has('lap') && wts.lap > 0 ? 'lap' : null;
+    if (sub) vs[i] = sub;
+  }
+  return { ts: raw.ts, v: vs };
+}
+function restScheduleAt(scene: SceneInfo, id: string, seed: number, t: number, raw = false): { cur: RestVariant; prev: RestVariant; u: number; seg: number; segPrev: number } {
+  const S = restSchedule(scene, id, seed, raw);
   const at = (tt: number) => {
     let i = 0;
     while (i + 1 < S.ts.length && S.ts[i + 1] <= tt) i++;
