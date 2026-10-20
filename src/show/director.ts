@@ -88,9 +88,11 @@ const BLINK_DUR = 0.16;
  * held about `dur` s (to the next break after `minDur`), then back to the speaker; past `twoAt` s, two of them. The listener
  * is whoever spoke last before the line (or speaks next), if they spoke within `near` s; acting.ts plays their reaction.
  */
-/** REACT_ON: the reaction cuts (the camera's pins match by kind, subject and start since 540eb5a0, so the new cuts' index
- *  shifts don't lose them); `&toyreact=0` turns them off for look-dev */
-const REACT_ON = !(typeof location !== 'undefined' && /[?&]toyreact=0\b/.test(location.search));
+/** REACT_ON: the reaction cuts, OFF since 2026-10-19 (the user: the camera "jumps around a ton"; with them 01 cut every
+ *  3.1 s against the live release's 4.4 s, 35 shots against 25; a long line now plays whole on its speaker, the listener
+ *  seen in the OTS and the wides). `&toyreact=1` turns them on for look-dev (the camera's pins match by kind, subject and
+ *  start since 540eb5a0, so the cuts' index shifts don't lose them) */
+const REACT_ON = typeof location !== 'undefined' && /[?&]toyreact=1\b/.test(location.search);
 const REACT = { minLine: 6, twoAt: 11, from: 0.28, to: 0.75, gap: 0.22, dur: 1.9, minDur: 1.4, maxDur: 2.6, near: 30 };
 /** an expression fades this long after the character's last line (s) */
 const EMOTION_HOLD = 6;
