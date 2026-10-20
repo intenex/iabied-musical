@@ -411,10 +411,19 @@ const WORDS: Record<Exclude<WordClass, 'plain' | 'num'>, Set<string>> = {
   many: new Set(['lots', 'many', 'things', 'much', 'plenty', 'most']),
   small: new Set(['little', 'tiny', 'small', 'bit', 'few', 'inch', 'slightly', 'barely', 'exact', 'exactly', 'precisely', 'percent', "percent's", 'percentage', 'fraction', 'sliver']),
   // (critic r12: "an index tap to the temple on 'Minds'", 12 at 11.71)
-  mind: new Set(['mind', 'minds', 'think', 'thinks', 'thinking', 'thought', 'brain', 'brains', 'idea', 'ideas', 'smart', 'clever', 'remember', 'imagine', 'know', 'knows']),
+  mind: new Set(['mind', 'minds', 'think', 'thinks', 'thinking', 'thought', 'brain', 'brains', 'idea', 'ideas', 'smart', 'clever', 'remember', 'imagine']),
   doubt: new Set(['maybe', 'might', 'perhaps', 'guess', 'probably', 'suppose', 'somehow', 'whatever', 'unless', 'somebody', 'someone', 'something']),
   deic: new Set(['this', 'that', 'these', 'those', 'there', 'here', 'that.', 'it']),
 };
+/**
+ * KNOW: "know"/"knows" is not a 'mind' word (review r6: the index to the temple on "I know.", "I don't know." and "Nobody
+ * knows." read "think!", "I'm clever", the wrong meaning) and takes no stroke of its own, except not knowing: a "know" with a
+ * negation up to `back` words before it in its sentence ("I don't know.", "Nobody knows.") is 'doubt', a palm-up shrug
+ * (`amp` of the line's stroke size) that wins the pick over the negation beside it (`pick` added to its score). A short
+ * "I know." (agreeing; the sentence "I know" alone) has no stroke on either word, a nod instead (`nod` x NOD.amp, its bottom
+ * `nodAt` s into the word)
+ */
+const KNOW = { words: new Set(['know', 'knows']), back: 2, amp: 0.75, pick: 0.6, nod: 1.0, nodAt: 0.12 };
 /**
  * VOCATIVE: a name or pet name said to someone, set off by a comma and ending the sentence ("Yeah, bug."), is a 'you' word: the
  * hand goes to the one addressed (critic r17: Felix's "Yeah, bug" to Ada was a low beat beside his resting hand, the two
@@ -479,6 +488,11 @@ interface Word {
   punct: string;
   /** the gap to the next word (s) */
   gap: number;
+  /** KNOW: no stroke of its own (a plain "know", or "I know."'s two words), though it keeps the place in the pick it had as
+   *  a 'mind' word (`pickAs`), so no other word's stroke moves; `unsure`: not knowing, the shrug */
+  still?: boolean;
+  pickAs?: WordClass;
+  unsure?: boolean;
 }
 
 interface Pulse {
@@ -600,7 +614,7 @@ function wordsOf(l: TimedDialogue): Word[] {
   per.sort((a, b) => a - b);
   const med = per.length ? per[Math.floor(per.length / 2)] : 0.07;
   const emph = new Set(l.emph.flatMap((e) => e.toLowerCase().split(/\s+/)).map((w) => w.replace(/[^a-z']/g, '')));
-  return ws.map((w, i) => {
+  const out: Word[] = ws.map((w, i) => {
     const bare = w.text.toLowerCase().replace(/[^a-z0-9']/g, '');
     const punct = (w.text.match(/[.,!?;:—…-]+["”']?$/) ?? [''])[0];
     const gap = i + 1 < ws.length ? ws[i + 1].t0 - w.t1 : 1;
@@ -621,6 +635,30 @@ function wordsOf(l: TimedDialogue): Word[] {
     if (bare.length >= 7) stress += 0.2;
     return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap };
   });
+  // (KNOW: not knowing shrugs; a plain "know" and "I know." keep their hands still)
+  out.forEach((w, i) => {
+    if (!KNOW.words.has(w.bare)) return;
+    let neg = false;
+    for (let j = i - 1; j >= Math.max(0, i - KNOW.back); j--) {
+      if (/[.!?]/.test(out[j].punct)) break;
+      if (out[j].cls === 'neg') neg = true;
+    }
+    if (neg) {
+      w.cls = 'doubt';
+      w.unsure = true;
+      return;
+    }
+    w.still = true;
+    w.pickAs = 'mind';
+    const sentStart = i === 0 || /[.!?]/.test(out[i - 1].punct);
+    const prevStart = i >= 1 && (i === 1 || /[.!?]/.test(out[i - 2].punct));
+    if (!sentStart && prevStart && out[i - 1].bare === 'i' && (/[.!?,]/.test(w.punct) || i === out.length - 1)) out[i - 1].still = true;
+  });
+  return out;
+}
+/** KNOW's "I know.": the know word of each "I know." in a line */
+function knowNods(ws: Word[]): Word[] {
+  return ws.filter((w, i) => KNOW.words.has(w.bare) && w.still && i > 0 && ws[i - 1].still && ws[i - 1].bare === 'i');
 }
 
 /** each word's stress score (one per l.words entry, wordsOf's formula: ~0 a function word, 1 a plain content word, more for
@@ -691,6 +729,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   };
   // ---------------------------------------------------------------- strokes, line by line
   const strokes: Stroke[] = [];
+  /** KNOW: where a still word kept its place in the pick (its stroke's time): the hands alternate past it as before */
+  const stillAt: number[] = [];
   for (const l of mine) {
     const ws = wordsOf(l);
     if (!ws.length) continue;
@@ -896,20 +936,26 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     }
     const question = /\?\s*["”]?\s*$/.test(l.text);
     const cands = ws
-      .map((w, i) => ({ w, i, score: CLASS_PRIORITY[w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) + (forced.has(i) ? ANGRY_PICK[forced.get(i) as 'hit' | 'stop' | 'point'] ?? 2 : 0) }))
-      .filter((c) => forced.has(c.i) || (c.w.cls !== 'plain' && c.w.cls !== 'deic' ? c.w.stress > 0.2 || c.w.cls === 'num' || c.w.cls === 'big' : c.w.stress >= BEAT_STRESS || (c.w.cls === 'deic' && c.w.stress > 1.1)))
+      .map((w, i) => ({ w, i, cls: w.pickAs ?? w.cls, score: CLASS_PRIORITY[w.pickAs ?? w.cls] + w.stress + (question && i === ws.length - 1 ? 0.5 : 0) + (forced.has(i) ? ANGRY_PICK[forced.get(i) as 'hit' | 'stop' | 'point'] ?? 2 : 0) + (w.unsure ? KNOW.pick : 0) }))
+      .filter((c) => forced.has(c.i) || (c.cls !== 'plain' && c.cls !== 'deic' ? c.w.stress > 0.2 || c.cls === 'num' || c.cls === 'big' : c.w.stress >= BEAT_STRESS || (c.cls === 'deic' && c.w.stress > 1.1)))
       .sort((a, b) => b.score - a.score);
     const picked: { w: Word; i: number }[] = [];
     for (const c of cands) {
       if (picked.length >= most && !gridAt.has(c.i) && !hurtAt.has(c.i)) continue;
-      if (len < SHORT_LINE && c.w.cls === 'plain' && !forced.has(c.i)) continue;
+      if (len < SHORT_LINE && c.cls === 'plain' && !forced.has(c.i)) continue;
       if (inQuote[c.i]) continue;
       if (picked.some((p) => Math.abs(p.w.t0 - c.w.t0) < (gridAt.has(c.i) && gridAt.has(p.i) ? GRID.gap : hurtAt.has(c.i) && hurtAt.has(p.i) ? HURT_BEAT.gap : MIN_GAP))) continue;
       if (strokes.some((s) => Math.abs(s.tS - (c.w.t0 - STROKE_LEAD)) < MIN_GAP)) continue;
       picked.push(c);
     }
     picked.sort((a, b) => a.w.t0 - b.w.t0);
+    // (KNOW: "I know." nods, its bottom on the word)
+    for (const w of knowNods(ws)) out.nods.push({ t: w.t0 + KNOW.nodAt - NOD.dur / 3, dur: NOD.dur, amp: NOD.amp * KNOW.nod });
     for (const p of picked) {
+      if (p.w.still && !forced.has(p.i)) {
+        stillAt.push(p.w.t0 - STROKE_LEAD);
+        continue;
+      }
       const h = hash(seed + p.w.t0 * 13.7);
       // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
       const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
@@ -923,7 +969,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (HURT_BEAT's lap: held into the pause after the sentence, up to `lapHold` s)
       if (hurtAt.get(p.i) === 'c') tH = Math.max(tS + 0.6, Math.min(tS + HURT_BEAT.lapHold, (ws[p.i + 1]?.t0 ?? l.t1 + 1) - PREP));
       const big = bigAt.has(p.i);
-      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b' });
+      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)) * (p.w.unsure && !forced.has(p.i) ? KNOW.amp : 1), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b' });
       if (big) {
         // (the palm on "Ada." eases the torso back, the point comes in: critic r12)
         out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp: kind === 'stop' ? -amp * BIG_BEAT.back : amp });
@@ -1093,7 +1139,13 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   }
   let cur: Phrase | null = null;
   let lastHand: 'P' | 'S' = 'P';
+  stillAt.sort((a, b) => a - b);
   for (const s of strokes) {
+    // (KNOW: a still word's place takes its turn of the hands, as its stroke did when it started a phrase)
+    while (stillAt.length && stillAt[0] < s.tS) {
+      const g = stillAt.shift()!;
+      if (!(cur && g - STRIKE - PREP - cur.strokes[cur.strokes.length - 1].tH < CHAIN)) lastHand = hash(seed + g * 7.1) < style.alt ? (lastHand === 'P' ? 'S' : 'P') : 'P';
+    }
     const both = BOTH.has(s.kind);
     const start = s.tS - STRIKE - PREP;
     const hitIn = s.kind === 'hit' || cur?.strokes.some((x) => x.kind === 'hit');
