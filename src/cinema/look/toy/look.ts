@@ -423,6 +423,35 @@ const STEADY_BIG = { sigma: 0.22, r0: 0.05, r1: 0.09 };
  */
 const STEADY_TALK_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toysteadytalk')?.split(',').map(Number) : undefined;
 const STEADY_TALK = { sigma: STEADY_TALK_Q?.[0] ?? 0.4, d0: STEADY_TALK_Q?.[1] ?? 0.03, d1: STEADY_TALK_Q?.[2] ?? 0.07, d0y: STEADY_TALK_Q?.[3] ?? 0, d1y: STEADY_TALK_Q?.[4] ?? 0.01 };
+/**
+ * CALM: the camera of a close, single, OTS or two-shot holds still while the people in it talk, nod and gesture, as a
+ * Pixar dialogue shot does (locked, the performance playing inside the frame), and follows a real move (a walk, a sit, a
+ * lean) as an eased pan over a second or more. The subject's head (and its eyes, crown and hands) is framed at its
+ * Gaussian average over `follow` s round t, the window kept inside the shot; the other's head at its average over `hold`
+ * s, so the camera doesn't orbit the subject as the other walks round (01's single of Felix swung 35 deg in 1.3 s as June
+ * went to her chair). The followed heads are rest-locked (`rest`, calmRest): each sample of a head's path, smoothed over
+ * `smooth` s, weighs in by a Gaussian of `lock` s in time and of `len` m in how far the head has travelled along its path
+ * since, so inside a rest (talking, nodding, swaying) the frame holds on its average, and across a real move the samples
+ * from before it drop out: the frame follows the move, eased, and settles on the new rest. It replaces STEADY (0.08 s),
+ * STEADY_TALK and STEADY_BIG for these shots: under them the camera followed every head accent past a 3 cm dead zone, and
+ * with the Pixar pass's bigger head and torso motion it moved 3-6x as much as the live release's inside a shot (the
+ * user: "super jittery and fidgety and jumps around a ton"). Measured over whole films at 30 fps, landscape (live 83b9c6ff
+ * | before | CALM): the aim's mean turn 01 0.96 | 3.5 | 0.55 deg/s, 19 0.36 | 2.28 | 0.45; still (under 0.3 deg/s) 01 60
+ * | 24 | 56%, 19 70 | 21 | 53%; wobble round a 1 s average 01 0.08 | 0.28 | 0.02 deg. A dead zone with a quicker follow
+ * past it stalled and surged on a walk (14 13.4-14.0). `&toycalm=0` off, `&toycalm=follow,hold`, `&toycalmrest=0` (a
+ * plain `follow` s average) or `=smooth,lock,len` to try
+ */
+const CALM_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycalm') : null;
+const CALM_QV = CALM_Q && CALM_Q.includes(',') ? CALM_Q.split(',').map(Number) : null;
+const CALM_REST_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toycalmrest') : null;
+const CALM_REST_QV = CALM_REST_Q && CALM_REST_Q.includes(',') ? CALM_REST_Q.split(',').map(Number) : null;
+const CALM = {
+  off: CALM_Q === '0',
+  follow: CALM_QV?.[0] ?? 1.0,
+  hold: CALM_QV?.[1] ?? 1.5,
+  /** rest-locking (calmRest): `smooth` s, `lock` s, `len` m; `&toycalmrest=0` off (the plain `follow` average), `=smooth,lock,len` */
+  rest: CALM_REST_Q === '0' ? null : { smooth: CALM_REST_QV?.[0] ?? 0.5, lock: CALM_REST_QV?.[1] ?? 2.5, len: CALM_REST_QV?.[2] ?? 0.15 },
+};
 /** `&toysteadybig=0`: STEADY alone on big moves (A/B for STEADY_BIG) */
 const NO_STEADY_BIG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteadybig') === '0';
 /**
@@ -1068,6 +1097,71 @@ class ToyLook implements Look {
    * each head as the camera follows it (STEADY), for the shots framed on heads; null for the rest. Poses the cast at
    * the frame times round t (once each per shot: pose() is pure), so call it before posing the frame itself
    */
+  /** CALM.rest's per-shot grid: each key smoothed over CALM.rest.smooth s, and each head's path length along that */
+  private calmGrid = new WeakMap<Map<number, Record<string, THREE.Vector3>>, { sm: Map<number, Record<string, THREE.Vector3>>; path: Map<string, number[]>; i0: number }>();
+  /**
+   * CALM.rest: the followed keys at t, each a Gaussian average over `lock` s of its smoothed samples weighed by
+   * exp(-½(Δpath/len)²), Δpath the travel of the head it belongs to (the subject's for the '@' keys) along its smoothed
+   * path between the sample and t: inside a rest the head's sway and nods average out (the frame holds), across a move
+   * the samples from before it drop out (the frame follows it, eased by the smoothing, and settles on the new rest)
+   */
+  private calmRest(f: StageFrame, m: Map<number, Record<string, THREE.Vector3>>, sample: (i: number) => Record<string, THREE.Vector3>) {
+    const R = CALM.rest!;
+    const dt = STEADY.dt;
+    const t0 = f.shot.t0, t1 = f.shot.t1;
+    const ia = Math.ceil(t0 / dt - 1e-6), ib = Math.floor(t1 / dt + 1e-6);
+    let g = this.calmGrid.get(m);
+    if (!g) this.calmGrid.set(m, (g = { sm: new Map(), path: new Map(), i0: ia }));
+    const G = g;
+    const smooth = (i: number) => {
+      let r = G.sm.get(i);
+      if (r) return r;
+      const j0 = Math.max(ia, Math.ceil(i - (R.smooth * STEADY.span) / dt - 1e-6)), j1 = Math.min(ib, Math.floor(i + (R.smooth * STEADY.span) / dt + 1e-6));
+      const acc: Record<string, THREE.Vector3> = {}, aw: Record<string, number> = {};
+      for (let j = j0; j <= j1; j++) {
+        const wt = Math.exp(-0.5 * (((j - i) * dt) / R.smooth) ** 2);
+        for (const [id, h] of Object.entries(sample(j))) {
+          (acc[id] ??= V()).addScaledVector(h, wt);
+          aw[id] = (aw[id] ?? 0) + wt;
+        }
+      }
+      for (const id of Object.keys(acc)) acc[id].multiplyScalar(1 / aw[id]);
+      G.sm.set(i, (r = acc));
+      return r;
+    };
+    // (each head's path length from the shot's start, on the grid)
+    const pathTo = (id: string, i: number) => {
+      let a = G.path.get(id);
+      if (!a) G.path.set(id, (a = [0]));
+      while (G.i0 + a.length - 1 < i) {
+        const k = G.i0 + a.length;
+        const p0 = smooth(k - 1)[id], p1 = smooth(k)[id];
+        a.push(a[a.length - 1] + (p0 && p1 ? p0.distanceTo(p1) : 0));
+      }
+      return a[Math.max(0, i - G.i0)];
+    };
+    const ft = Math.min(Math.max(f.t, t0), t1) / dt;
+    const fi = Math.floor(ft), fu = ft - fi;
+    const subj = f.shot.subject;
+    const out: Record<string, THREE.Vector3> = {}, ow: Record<string, number> = {};
+    const j0 = Math.max(ia, Math.ceil(ft - (R.lock * STEADY.span) / dt - 1e-6)), j1 = Math.min(ib, Math.floor(ft + (R.lock * STEADY.span) / dt + 1e-6));
+    const here: Record<string, number> = {};
+    for (let j = j0; j <= j1; j++) {
+      const r = smooth(j);
+      const wt = Math.exp(-0.5 * (((j - ft) * dt) / R.lock) ** 2);
+      for (const [id, h] of Object.entries(r)) {
+        const owner = id.startsWith('@') ? subj : id;
+        if (!owner) continue;
+        here[owner] ??= Math.min(ib, fi) >= ia ? pathTo(owner, Math.max(ia, fi)) * (1 - fu) + pathTo(owner, Math.max(ia, Math.min(ib, fi + 1))) * fu : 0;
+        const dp = (pathTo(owner, j) - here[owner]) / R.len;
+        const w = wt * Math.exp(-0.5 * dp * dp);
+        (out[id] ??= V()).addScaledVector(h, w);
+        ow[id] = (ow[id] ?? 0) + w;
+      }
+    }
+    for (const id of Object.keys(out)) out[id].multiplyScalar(1 / Math.max(1e-12, ow[id]));
+    return out;
+  }
   private steadyHeads(f: StageFrame, cams: Record<string, CamPose>, P: boolean, aspect: number): Record<string, THREE.Vector3> | null {
     const k = f.shot.kind;
     const ins = k === 'insert' && !FIXED_INSERTS[(f.shot as { prop?: string }).prop ?? ''];
@@ -1126,8 +1220,40 @@ class ToyLook implements Look {
       }
     }
     for (const id of Object.keys(sum)) sum[id].multiplyScalar(1 / ws[id]);
+    // (CALM: a close, single, OTS or two-shot frames each head at its average over the shot, following only a real move)
+    const calm = !CALM.off && (k === 'close' || k === 'single' || k === 'ots' || k === 'two');
+    if (calm) {
+      const avg = (sg: number) => {
+        const j0 = Math.max(Math.ceil((f.t - sg * STEADY.span) / STEADY.dt - 1e-6), Math.ceil(f.shot.t0 / STEADY.dt - 1e-6));
+        const j1 = Math.min(Math.floor((f.t + sg * STEADY.span) / STEADY.dt + 1e-6), Math.floor(f.shot.t1 / STEADY.dt + 1e-6));
+        const acc: Record<string, THREE.Vector3> = {}, aw: Record<string, number> = {};
+        for (let i = j0; i <= j1; i++) {
+          const hs = sample(i);
+          const wt = Math.max(0, Math.exp(-0.5 * ((i * STEADY.dt - f.t) / sg) ** 2) - Math.exp(-0.5 * STEADY.span ** 2));
+          if (!(wt > 0)) continue;
+          for (const [id, h] of Object.entries(hs)) {
+            (acc[id] ??= V()).addScaledVector(h, wt);
+            aw[id] = (aw[id] ?? 0) + wt;
+          }
+        }
+        for (const id of Object.keys(acc)) acc[id].multiplyScalar(1 / aw[id]);
+        return acc;
+      };
+      const hold = avg(CALM.hold), follow = CALM.rest ? null : avg(CALM.follow);
+      // (REST: each followed head held at its average over its own rest, the samples weighed down by how far the head
+      // has travelled since: CALM.rest)
+      const rest = CALM.rest ? this.calmRest(f, m!, sample) : null;
+      for (const id of Object.keys(sum)) {
+        // (the other in a close, single or OTS: held at their slow average, so the camera doesn't orbit the subject as
+        // they walk round: 01's single of Felix swung 35 deg in 1.3 s as June went to her chair; a two-shot follows both)
+        const other = k !== 'two' && !id.startsWith('@') && id !== f.shot.subject;
+        const h = other ? hold[id] : rest ? rest[id] : follow![id];
+        if (h) sum[id].copy(h);
+      }
+      if (DEBUG_SUB && f.shot.subject && sum[f.shot.subject]) console.warn(`[toy-calm] t ${f.t.toFixed(4)} ${f.shot.subject} ${sum[f.shot.subject].toArray().map((x) => x.toFixed(3))}`);
+    }
     // (a close or single: the slow follow, with STEADY's quicker one only past the dead zone: STEADY_TALK)
-    if ((k === 'close' || k === 'single') && STEADY_TALK.sigma > STEADY.sigma) {
+    if (!calm && (k === 'close' || k === 'single') && STEADY_TALK.sigma > STEADY.sigma) {
       const st = STEADY_TALK.sigma, spt = st * STEADY.span;
       const j0 = Math.ceil((f.t - spt) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + spt) / STEADY.dt + 1e-6);
       const slow: Record<string, THREE.Vector3> = {}, sw: Record<string, number> = {};
@@ -1151,7 +1277,7 @@ class ToyLook implements Look {
     }
     // (a big move of the subject: the slower follow, STEADY_BIG, blended in by the move's size)
     const subj = f.shot.subject;
-    if (!NO_STEADY_BIG && (k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
+    if (!calm && !NO_STEADY_BIG && (k === 'single' || k === 'close' || k === 'ots') && subj && sum[subj] && STEADY_BIG.sigma > STEADY.sigma) {
       const sb = STEADY_BIG.sigma, spb = sb * STEADY.span;
       const j0 = Math.ceil((f.t - spb) / STEADY.dt - 1e-6), j1 = Math.floor((f.t + spb) / STEADY.dt + 1e-6);
       const big: Record<string, THREE.Vector3> = {}, bw: Record<string, number> = {};
