@@ -91,6 +91,15 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, rest: 0.16, props: new Set
  */
 const PUT_REST = { cup: 0.14 };
 /**
+ * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
+ * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
+ * after the landing (from the carry's second half and back over 0.45 s, Felix's set-down on "One try." lunged his head and
+ * chest 0.4 rad to the table and straight back up, 13 at 66.4-67.2). Only these two cups are ever set down (01, 13)
+ */
+const PUT_CALM = { leanOut: 1.0, early: 0.5 };
+/** how long before its event a put-down's carry sets off (s): PUT_CALM.early for a cup, landing at e.t + PUT.carry as ever */
+const putEarly = (prop: string) => (CUP_PROPS.has(prop) ? PUT_CALM.early : 0);
+/**
  * the kettle held by its top handle: the elbow's pole out to the holding side (`out`), down (`down`) and back (`back`). Held
  * up over the counter the wrist is above June's shoulder, and the rest's pole (straight back) put the elbow up at her mouth,
  * the upper arm across her face (critic r10's must-fix, 14 at 0.10-0.68), then the chest rule took it down in a frame as the
@@ -4316,7 +4325,8 @@ export class Performer {
     let lastPut: { e: HandEvent; t: number } | null = null;
     let lastPick: HandEvent | null = null;
     for (const e of plan.hands) {
-      if (e.t > t) break;
+      // (a cup's put-down sets off PUT_CALM.early before its event, landing when it always did)
+      if (e.t - (e.verb === 'drop' ? putEarly(e.prop) : 0) > t) continue;
       if (e.verb === 'hold') {
         held.set(e.prop, e);
         lastPick = e;
@@ -4330,12 +4340,12 @@ export class Performer {
     const D = c.dims;
     // the put-down in progress: carry to the spot, release, withdraw
     // (a put-down seeded at the first frame, as a side question replays its scene's staging, is already done)
-    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + PUT.back + SETTLE.tail && lastPut.e.verb !== 'give') {
+    if (lastPut && lastPut.t > 0.05 && t < lastPut.t + PUT.carry + Math.max(PUT.back, CUP_PROPS.has(lastPut.e.prop) ? PUT_CALM.leanOut : 0) + SETTLE.tail && lastPut.e.verb !== 'give') {
       const e = lastPut.e;
       // the landing exactly as the set will lay the prop once it's let go (the phone face down, the letter as set)
       const spotM = propMatrix(e.prop, st.to, this.facedownAt(e.prop, e.t + PUT.carry + 0.02));
       const flip = this.slabFlip(plan, e);
-      const u = (t - e.t) / PUT.carry;
+      const u = (t - e.t + putEarly(e.prop)) / (PUT.carry + putEarly(e.prop));
       const hands: ('L' | 'R')[] = e.hand === 'B' ? ['R', 'L'] : [e.hand];
       // standing, a two-handed prop set down out on the table (June's box): bend in over it, both hands' grips at the
       // landing within the arms' reach, and straighten as the hands come away
@@ -4396,13 +4406,17 @@ export class Performer {
           const lean0 = body.spine?.lean ?? 0;
           const arm = (c.dims.upper + c.dims.fore) * (seated ? PUT_LEAN.arm : PUT_LEAN.standArm);
           const L = leanToReach(seated ? PUT_LEAN.max : PUT_LEAN.stand, (l) => c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, lean0 + l, s).distanceTo(target.wrist) - arm);
-          const env = u < 1 ? minJerk(clamp(u / 0.6, 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1));
+          const calm = CUP_PROPS.has(e.prop);
+          const env = u < 1 ? minJerk(clamp(u / (calm ? 1 : 0.6), 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / (calm ? PUT_CALM.leanOut : PUT.back), 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
           // (the closing lean only toward the landing: on the way there, out over the spot, the hand fell 3 cm short and the
           // lean that closed it came on at 5 rad/s, the face 3.8 cm in a frame: 13's Felix setting his glass down at 66.4 s)
-          const envR = u < 1 ? minJerk(clamp((u - 0.5) / 0.5, 0, 1)) : env;
+          // (a cup's, PUT_CALM, measured at the landing from the carry's start and eased in over all of it: the lean the landing
+          // needs, not the one each point of the arc needs, which came on with the hand's own speed mid-carry)
+          const envR = u < 1 ? (calm ? minJerk(clamp(u, 0, 1)) : minJerk(clamp((u - 0.5) / 0.5, 0, 1))) : env;
           const capR = seated ? REACH_LEAN.seat : REACH_LEAN.stand;
-          if (envR > 0) this.reachGoals.set(plan.id, u < 1 ? { hands: [s], cap: capR * envR } : { hands: [s], cap: capR, at: { [s]: { wrist: target.wrist.clone(), hand: target.hand.clone() } }, scale: envR });
+          const atL = { [s]: { wrist: target.wrist.clone(), hand: target.hand.clone() } };
+          if (envR > 0) this.reachGoals.set(plan.id, u < 1 && !calm ? { hands: [s], cap: capR * envR } : { hands: [s], cap: capR, at: atL, scale: envR });
         }
         const holdPose = this.holdPose(plan, body, e.prop, s, seated, at, t, st, flip);
         if (!spotM || !gUse || !target) continue;
