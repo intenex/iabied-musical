@@ -1,6 +1,12 @@
 pixar-acting-r5c, parked 2026-10-20 (run 5, third session) if not landed: the laugh's "ha" pulses on the audio's peaks.
 Built and tsc-clean; A/B QA (19 50-52, 14 9.5-12.5, 09 31-34, 01 30-33, 13~ai-checks-ai 13.5-15.5, both aspects) was
-running at the wrap (<M>/lp, base = a HEAD build, new = this): 19 50-52 clean in both aspects.
+run (<M>/lp, base = a HEAD build, new = this): 19 50-52 and 14 9.5-12.5 clean in both aspects; 09 31-34 NOT clean:
+a new self (Felix's right upper arm 4.4 cm into his chest, 32.17-32.25) and a face jump at 31.97 (2 cm in a frame, both
+aspects). Likely cause: LAUGH.quiet made the first pulse (31.93, no peak near it) 0.4 as big, so the biggest pulse, which
+times the body's laugh (k0, the arch, the curl, the anticipation in laugh()), moved from 31.93 to 32.20 and the body's
+laugh started 0.27 s later, on top of the arm's chest pose. Fix to try: keep `big` (the body's timing) from the clock's
+sizes (store the unquieted a, or don't quiet the first pulse), or drop LAUGH.quiet and keep only the snap. 01 30-33 and
+13~ai-checks-ai weren't run.
 
 What (the director's ask: keep it out of public/show/timing): tools/toyact/laughpeaks.mts decodes each laugh tag's span
 (at least 0.9 s, as acting.ts plays it) from public/show/audio/book-NN.m4a, the final post-retime mix, takes its RMS
