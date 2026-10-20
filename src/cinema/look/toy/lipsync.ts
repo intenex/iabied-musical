@@ -290,7 +290,9 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
  * `short` words whose vowel stays short before a suffix (LONG_OPEN)
  */
 const MISREAD = {
-  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't", 'everyone', 'anyone', 'handsome']),
+  // (run 5: the "some" of "something" 11, "somebody" 10, "someone", "somewhere" was a rounded "oh"; "what" 20, "whatever", "what's"
+  // an open "ah" at 0.95, said "wut")
+  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't", 'everyone', 'anyone', 'handsome', 'something', 'somebody', 'someone', 'somewhere', 'sometimes', 'somehow', 'somewhat', 'what', "what's", 'whatever']),
   uhJaw: 0.6,
   short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
   // (run 5: `oo` words whose o or ou is an "oo", a small rounded U at `ooJaw`, not the open "oh" (O, jaw 0.8) or the "oh-oo"
@@ -304,6 +306,9 @@ const MISREAD = {
   // (`wOne`: the "one" said "wun" gets a W's pucker (`wLips`) from `wLead` s before its vowel: "one" is in the scripts 49 times
   // with "everyone" and "anyone", and said "uhn" it lost its w)
   wOne: /^(one|ones|once|everyone|anyone|someone|noone)$/,
+  // (`body`: the o of "-body" is the short "ah" (AW): "nobody" 18 in the scripts, "somebody" 10, "everybody" 6 said "boh-dee", an
+  // open o before a consonant and a vowel)
+  body: /^(body|nobody|somebody|everybody|anybody|bodies|copy|copies)$/,
   wLead: 0.04,
   wLips: { lipPucker: 0.7, lipFunnel: 0.3 } as ChannelPose,
 };
@@ -329,7 +334,9 @@ const LONG_OPEN = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en)$/;
 function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
   const j = (c: string) => JAW_OF[c] ?? 0.4;
   // (MISREAD.uh: the o of "one", "some", "done", "love" is a short "uh")
-  if ((g === 'o' || g === 'oe') && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+  // (MISREAD.body: the o of "-body", "copy" is a short "ah"; before the uh test, for the "bod" of "somebody")
+  if (g === 'o' && /^(dy|dies|py|pies)$/.test(rest) && MISREAD.body.test(word)) return { a: 'AW', jaw: JAW_OF.aw };
+  if ((g === 'o' || g === 'oe' || (g === 'a' && /^what/.test(word))) && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
   // (MISREAD.oo: the o of "to", "do", "who", the ou of "you", "through" is an "oo")
   if (/^o/.test(g) && MISREAD.oo.has(word)) return { a: 'U', jaw: MISREAD.ooJaw };
   // (a single vowel before one consonant and a final e is long: "fine", "made", "home", "use"; and an open u, or a u
