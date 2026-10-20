@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/observatory", "server/observatory", "vite.observatory.config.ts"],
+  "exclude": ["node_modules"]
+}

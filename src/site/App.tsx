@@ -21,6 +21,7 @@ export function App() {
             <span className="full">· The Musical</span>
           </button>
           <span className="spacer" />
+          <a className="navbtn" href="/explore/" style={{ textDecoration: 'none' }}>Explore</a>
           <button className={'navbtn' + (route.view === 'show' ? ' on' : '')} onClick={() => go({ view: 'show', mode: route.view === 'show' ? route.mode : 'watch' })}>
             Show
           </button>

@@ -8,6 +8,10 @@ function talkApi(): Plugin {
   return {
     name: 'talk-api',
     configureServer(server) {
+      server.middlewares.use('/api/observatory', async (req, res) => {
+        const { handleObservatory } = await server.ssrLoadModule('/server/observatory/handler.ts');
+        await handleObservatory(req, res);
+      });
       server.middlewares.use('/api/talk', async (req, res) => {
         const { handleTalk } = await server.ssrLoadModule('/server/talk.ts');
         await handleTalk(req, res);
@@ -62,6 +66,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           main: resolve(__dirname, 'index.html'),
+          explore: resolve(__dirname, 'explore/index.html'),
           studio: resolve(__dirname, 'studio/index.html'),
         },
       },
