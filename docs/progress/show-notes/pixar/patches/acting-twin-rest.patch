@@ -1,0 +1,40 @@
+pixar-acting, parked 2026-10-20 (run 4). NOT landed: not clean in 19, and too broad to QA within the run's budget.
+
+What: restSchedule's twin rule (perform.ts). A seated actor already avoided the other's exact forearm rest; now neither
+'table', 'tableB' nor 'hunch' can be taken while the other is on any of the three, so one of them has a hand off the table.
+Without the seated waves (the calm pass, f08ff798), June typing hunched and Felix holding a page on the table sat as twins
+in 19 at 0-1.6 and 16-17.3.
+
+What it changes: June's rest schedule in 15 films (01 02 04 07 09 10 11 12 13 14 15 16 17 19, and Okafor in 10). Most of
+her 'hunch' becomes 'back', 'lap' or 'table'. Before and after schedules: `npx tsx tools/toyact/rest.mts NN` with and
+without the patch (run 4's copies: <M>/pixar-acting/rest/{before,after}-NN.txt).
+
+QA so far: book-19 only, a whole-film A/B against 9c71eb2a (land, jump pass, no skin pass; <M>/pixar-acting/fq5).
+twin-pose 2 -> 1: both old ones gone, and a new one at 18.88-19.88 (36% alike). Penetration 5 -> 7: June's left hand into
+the laptop by 1.0 cm at 4.75 and at 18.25 (her rest changes near the laptop).
+
+Next:
+- Keep a rest change clear of the laptop June is typing on, or bar 'hunch' only where it isn't her typing pose.
+- Re-run 19 until it's clean.
+- Then the whole-film A/B on every changed film, land, with the jump and skin passes. The skin pass took about 15 min a
+  film here; budget about 6-7 h of QA, or QA only the spans where a schedule changed, plus 1 s each side.
+
+Base: 9c71eb2a. Apply: git apply docs/progress/show-notes/pixar/patches/acting-twin-rest.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index db0379a0..a4a451d2 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -1878,8 +1878,10 @@ function restSchedule(scene: SceneInfo, id: string, seed: number): { ts: number[
+         if (!seatedAt(o, tt)) continue;
+         const theirs = restScheduleAt(scene, o, [...o].reduce((a, ch) => a + ch.charCodeAt(0), 0), tt).cur;
+         w[theirs] = 0;
+-        // (and not the mirror of it: two people on their forearms read as one pose)
+-        if (theirs === 'table' || theirs === 'tableB') w.table = w.tableB = 0;
++        // (and not the mirror of it: two people on their forearms read as one pose; nor hunched on both forearms against the
++        // other's forearms on the table, or the reverse: June typing hunched while Felix held a page on the table sat as his twin,
++        // 19 at 0-1.6 and 16-17.3, once the calm pass took the seated waves away)
++        if (theirs === 'table' || theirs === 'tableB' || theirs === 'hunch') w.table = w.tableB = w.hunch = 0;
+       }
+     if (avoid) w[avoid] = 0;
+     if (also) w[also] = 0;
