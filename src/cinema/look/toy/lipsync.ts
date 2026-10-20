@@ -281,13 +281,36 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
  * `short` words whose vowel stays short before a suffix (LONG_OPEN)
  */
 const MISREAD = {
-  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't"]),
+  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't", 'everyone', 'anyone', 'handsome']),
   uhJaw: 0.6,
   short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
   // (run 5: `oo` words whose o or ou is an "oo", a small rounded U at `ooJaw`, not the open "oh" (O, jaw 0.8) or the "oh-oo"
   // glide (O -> U, 0.74) the spelling gives: "you" 58 times in the scripts, "to" 45, "do" 15; and "does" is a short "uh")
   oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth']),
   ooJaw: 0.32,
+  // (`shortE`: words whose vowel stays short before a consonant and a final e, "have" (12 in the scripts, said "hayv"), "give"
+  // (7, "guyv"), "live", "notice"; `ee`: an i said "ee", "machine", "police")
+  shortE: new Set(['have', 'give', 'gives', 'live', 'lives', 'notice', 'furnace', 'alternative', 'native', 'active', 'promise', 'purpose', 'office', 'service', 'justice', 'practice', 'engine', 'imagine', 'determine', 'opposite', 'definite', 'minute', 'favorite']),
+  ee: new Set(['machine', 'machines', 'police', 'magazine', 'routine', 'unique', 'prestige']),
+  // (`wOne`: the "one" said "wun" gets a W's pucker (`wLips`) from `wLead` s before its vowel: "one" is in the scripts 49 times
+  // with "everyone" and "anyone", and said "uhn" it lost its w)
+  wOne: /^(one|ones|once|everyone|anyone|someone|noone)$/,
+  wLead: 0.04,
+  wLips: { lipPucker: 0.7, lipFunnel: 0.3 } as ChannelPose,
+};
+/**
+ * OU and OW (run 5): which sound an ou or ow spells. ou is "ow" (A gliding to U, at `auJaw`), as in "out" (14 in the scripts),
+ * "our", "about", "thousand", unless the word is in `uh` ("country", "enough"), `oo` ("would", "could", "should"), `or`
+ * ("your", "four", "source"), before "ght" ("thought": aw) or in "-ous" (a schwa at `schwa`); ow is "oh-oo" ("know", "show",
+ * "own") unless the word is in `au` ("how" 9, "down" 7, "now" 5)
+ */
+const OU_OW = {
+  auJaw: 0.85,
+  schwa: 0.35,
+  uh: new Set(['country', 'countries', 'enough', 'trouble', 'troubled', 'double', 'touch', 'touched', 'young', 'cousin', 'tough', 'rough', 'couple', 'southern']),
+  oo: new Set(['would', 'could', 'should', "wouldn't", "couldn't", "shouldn't", "would've", "could've", "should've", "you'd", 'route', 'routes', 'soup', 'youth', 'wound']),
+  or: new Set(['your', 'yours', 'yourself', 'four', 'fourth', 'pour', 'course', 'source', 'sources', 'court', 'tour', 'mourn']),
+  au: new Set(['how', "how's", 'now', 'down', 'town', 'brown', 'power', 'powers', 'powerful', 'flower', 'cow', 'wow', 'allow', 'allowed', 'crowd', 'crown', 'owl', 'tower', 'shower', 'somehow', 'however', 'ow', 'vow', 'drown', 'frown', 'downstairs']),
 };
 /** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
  *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
@@ -303,7 +326,9 @@ function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh;
   // (a single vowel before one consonant and a final e is long: "fine", "made", "home", "use"; and an open u, or a u
   // before r, rounds: "future", "sure", "music")
   // (LONG_OPEN: and before one consonant and a suffix, unless MISREAD.short)
-  const magicE = g.length === 1 && (/^[^aeiouy]e$/.test(after) || ('aio'.includes(g) && LONG_OPEN.test(rest) && !MISREAD.short.has(word)));
+  // (MISREAD.ee: an i said "ee")
+  if (g === 'i' && MISREAD.ee.has(word)) return { a: 'I', jaw: 0.38 };
+  const magicE = g.length === 1 && !MISREAD.shortE.has(word) && (/^[^aeiouy]e$/.test(after) || ('aio'.includes(g) && LONG_OPEN.test(rest) && !MISREAD.short.has(word)));
   if (magicE && g === 'i') return { a: 'A', b: 'I', jaw: 0.8 };
   if (magicE && g === 'a') return { a: 'E', b: 'I', jaw: 0.7 };
   if (magicE && g === 'o') return { a: 'O', b: 'U', jaw: 0.74 };
@@ -312,7 +337,19 @@ function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh;
   // (and before a final e: "here", "were", "we're")
   if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r(e$|[^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
   if (/^(ai|ay|ei|ey)/.test(g)) return { a: 'E', b: 'I', jaw: 0.72 };
-  if (/^(ou|ow)/.test(g)) return { a: 'O', b: 'U', jaw: 0.74 };
+  // (OU_OW: an ou or ow is "ow" as in "out", "how" (an open A gliding to the U) unless the word says otherwise: "know", "show"
+  // (O -> U), "would" (a small oo), "country" (uh), "thought" (aw), "your" (or), "-ous" (a schwa); all were "oh-oo" at 0.74)
+  // (an ow's w is a consonant here, the W after the o: in OU_OW.au the o is an open A, "how", "down", "now")
+  if (g === 'o' && /^w/.test(after) && OU_OW.au.has(word)) return { a: 'A', jaw: OU_OW.auJaw };
+  if (/^(ou|ow)/.test(g)) {
+    if (OU_OW.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+    if (OU_OW.oo.has(word)) return { a: 'U', jaw: MISREAD.ooJaw };
+    if (OU_OW.or.has(word)) return { a: 'R', jaw: 0.45 };
+    if (g === 'ou' && /^ght/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
+    if (g === 'ou' && /^s(ly|ness)?$/.test(rest)) return { a: 'A', jaw: OU_OW.schwa };
+    if (g === 'ou' || OU_OW.au.has(word)) return { a: 'A', b: 'U', jaw: OU_OW.auJaw };
+    return { a: 'O', b: 'U', jaw: 0.74 };
+  }
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
   // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
@@ -494,6 +531,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // the vowel group (a final silent e after a consonant closes nothing)
         let j = i;
         while (j < ls.length && VOWELS.includes(ls[j].c)) j++;
+        // (a y inside a word before another vowel ends its own syllable: "every-one", "any-one"; grouped as "yo" it was said
+        // "ee" and "one" lost its vowel)
+        if (i > 0 && ls[i].c === 'y' && j > i + 1) j = i + 1;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         // (only when the word has a vowel before it: "the" and "she" were said with no vowel, the jaw held at the TH's or the
         // SH's through "thuh", 01 41.17-41.29)
@@ -508,6 +548,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (lastW) lastW.t1 += W_HOLD;
         tr.jaw.push({ t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) });
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
+        // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
+        // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
+        // ran through the "uh" and opened it to an "oh")
+        if (grp === 'o' && MISREAD.wOne.test(bare) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true, extra: sq });
