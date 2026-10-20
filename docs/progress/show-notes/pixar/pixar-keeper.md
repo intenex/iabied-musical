@@ -2,7 +2,29 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 3 wrapped 2026-10-19 ~14:00 UTC for the weekly limit; for a session on any machine after Friday's reset)
+## RESUME HERE (run 4, 2026-10-19/20; for a session on any machine)
+
+**Where things are (run 4).**
+- R = the clone at `~/code/iabied-musical`; never the Dropbox copy. Run 4's `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (run 3's was wiped by a reboot).
+- My trees: `R/out/wt-props` :5188 and `R/out/wt-k2` :5190, the two QA halves (finalqa5 checks them out at the commit it QAs); `R/out/wt-kdev` :5192, my dev and commit tree (made in run 4, on origin/main). `R/out/wt-rel` (83b9c6ff, the live release) has no server now. Don't touch out/wtshow, out/wtshow2, out/films-site or :5182/:5183 (the release's builds).
+- Batch QA of a commit H: `<M>/pixar-keeper/batch.sh H [extra films]` (01/14 on :5188 and 16/19 on :5190 in parallel, ~25 min when the Mac is busy; then qadiff against the baseline and per-kind counts into `<M>/pixar-keeper/c/H-diff.txt`; `<M>/pixar-keeper/kinds.py <dir> <films>` prints the counts as below).
+
+**The run-4 QA baseline at cf33357e** (the release freeze; 01/14/16/19, every kind, both aspects; `<M>/pixar-keeper/c/cf33357e`). Landscape run | portrait scan, informational kinds out. The builders measure "no new issues" against this:
+- book-01: cloth-through 14, face-away 1, foreground 1, framing 2, other-in-single 2, self 1, strobe 3, twin-hands 1 | face-hidden 1, occluder 13, self 1, twin-hands 1
+- book-14: cloth-through 6, foreground 1, penetration 3, skin-through 3 | foreground 2, framing 2, occluder 11, penetration 3, twin-hands 1
+- book-16: cloth-through 5, face-hidden 1, framing 1, jump 1, occluder 1, other-in-single 1, penetration 7, twin-hands 1 | framing 1, occluder 7, penetration 7, twin-hands 1
+- book-19: cloth-through 9, penetration 10, strobe 1, twin-hands 1 | occluder 16, penetration 10
+- The items: 01 framing 16.75 (Felix 57%) and 24.0 (June 55%); 01 strobes June's right fingers 57.67 (5.1 px, portrait), 57.17, 39.77; 01 self 36.5 June's forearm into her pelvis 3.4 cm (the sit); 14 skin-through 20.1 and 24.0 (her cuff, seen only from behind) and 17.1; 14 portrait framing 4.75 and 14.0 (OTS eye-lines 50-51%); 16 framing 8.1-8.4 (the sit close, STEADY_BIG's catch-up, kept); 16 jump 6.87 (off screen); laptop grazes (1.0-1.1 cm) in 14/16/19; Felix's tee slivers (cloth-through) everywhere; 19 37.4 Felix's arm 1.3 cm into the phone. Nothing new against run 3's last QA (26ebbc61).
+
+**Done in run 4 (pushed):**
+- 041405f0 **EYE_BAND** (look.ts; my item (a), the close eye-line band): close/single/OTS cameras tilt down on a tanh knee only when the subject's steady eyes pass 53% landscape / 48.5% portrait, easing them toward 54.75% / 49.75%; under the knee nothing moves. The eyes are read at their front on the face's surface (`eyeFront`, where qa.ts reads the eye-line; `eyeWorld` is the eyeballs' centres, 2 cm higher on Felix's bowed head: 54% where the visible eyes sat at 57%). Framing on 01/14/16/19/06, both aspects: 01 2 → 1 (left: a 0.1 s nod at 16.72-16.82 in the held frame, posed 57.7% against the steady 53.8%), 14 portrait 2 → 1 (14.0 at 50.0%), 06's bowed close of Felix (25.2-27.1) 61-63% → 56%, 16's sit close unchanged (the camera's catch-up), no cam-jump. finaldiff against cf33357e: 01 land 5 shots and port 14, 14 port 10 (OTS), 16/19/06 none; A/B at full size a barely visible lift (`<M>/pixar-keeper/band/ab.jpg`). A camera move to expect at the next freeze. `&toyeyeband=0` off; `[toy-eyeband]` under `&toycamdebug` prints the steady and posed eye-lines.
+- Critic r17's polish items sent with crops: the fist in the lip (01 58.4-59.8) to **pixar-body** (acting: CHIN_REST is body's). A side view (`&toycam=0.50,1.07,0.75,0.52,1.06,-0.02,22`) shows Felix's curled right index fingertip in his lips at 58.4-58.8; clear by 59.2. The QA's hand balls measure it 1.3 cm off the head's blended surface, so no toy-qa item shows it: judge it in that side view. The 06 tee collar spike (16.38-16.88, the window two-shot) to **pixar-body**.
+
+**Open (mine):**
+- (b) The QA can't see a hand at the lips (above: the lips, and the fist's curled fingers, sit outside the QA's solids by about a centimetre). A blended lower-face solid (sculpt-face.ts headExact below the eye sockets) was tried in qa.ts; see the log below for what it found.
+- (c) The glass move, on hold (patch in `show-notes/pixar/patches/keeper-glass-move.patch`).
+
+## Run 3's wrap (2026-10-19 ~14:00 UTC; history)
 
 **Where things are.**
 - **Repo**: R = the clone at `~/code/iabied-musical`. Never use the Dropbox copy.
