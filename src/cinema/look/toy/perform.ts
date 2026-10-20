@@ -176,6 +176,20 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
  * they're listening to: the eye-line to the partner wins there; but a pickup's or put-down's that would start on it starts on the line's
  * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand)
  */
+/**
+ * WALK_LOOK: walking, the eyes don't stay on someone further round than `reach` (rad) from the way the body faces (the neck's
+ * 1.2 and the eyes' turn are all there is): they go where the walk goes (WAY: ahead along the facing) until the other is back
+ * in reach.
+ * June set off for her chair with her eyes on Felix behind her, the head at the neck's limit and the eyes asked 67 deg into
+ * the corner of her head (01 at 36.6-36.9). Gaps under `fill` s are one stretch, a stretch under `min` s is left alone, one
+ * starting within `lead` s of the walk's start starts with it (GLANCE.walk.lead before: the eyes go first), and one ending
+ * within `hold` s of the next change of eye-line (a glance, the next cue) holds on to it. A script's own look (an @do look,
+ * reading) is kept, and so is the eye-line on their own line (talking over the shoulder) and in their own single, close or OTS,
+ * and on a walk away from the audience: a stretch where the way is more than `lens` rad from the master wide's lens and the
+ * other within it (half the stretch or more) keeps the eye-line on the other, and the face in the shot (13's June to the lamp,
+ * 15's Felix to the kettle, both in the establish)
+ */
+const WALK_LOOK = { reach: 1.6, fill: 0.4, min: 0.15, lead: 0.6, hold: 0.8, lens: 1.75 };
 const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
 /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
 const LAG = { head: 0.08, body: 0, arms: 0.11 };
@@ -5739,6 +5753,7 @@ export class Performer {
       const m = anyPlan && prop in PROP_REST ? propMatrix(prop, this.droppedAtBefore(anyPlan, prop, Number(te) + PUT.carry + 0.02)) : null;
       return m ? V().setFromMatrixPosition(m) : null;
     }
+    if (name.startsWith('@way:')) return wayPointPure(this.scene, name.slice(5), f.t);
     if (name.startsWith('@go:')) {
       const mk = name.slice(4);
       if (isSeat(mk)) {
@@ -5834,14 +5849,12 @@ export class Performer {
       const B = this.scene.blocking.at(t);
       const st = B.actors[plan.id];
       if (!st) continue;
-      const held = st.hold.L ?? st.hold.R;
-      // (and only until it's turned to show the other: following the page as it swung out, the head turned 330 deg/s and its
-      // features strobed, 01's Felix at 19.4 s; the eyes go to the other, at the eye-line's own pace, as the page turns)
-      const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
-      const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
-      let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
-      // (LOOK_FROM: a direction's looks from one to the other)
-      if (!st.look && !reads) for (const lk of this.cues(plan).looks) if (t >= lk.t0 && t < lk.t1) name = lk.name;
+      const base = this.baseLook(plan, t, st);
+      let name = base.name;
+      // (WALK_LOOK: walking, not over the shoulder at someone behind: where the walk goes)
+      const wl = base.own ? null : this.walkLookAt(plan, t);
+      if (wl) name = wl;
+      const reads = base.reads;
       // (GLANCE: before a move, where it's going)
       const gl = reads || bare ? null : this.glanceAt(plan, t);
       if (gl) name = gl;
@@ -5853,6 +5866,99 @@ export class Performer {
     }
     this.lookTracks.set(plan.id + (bare ? ':bare' : ''), tr);
     return tr;
+  }
+  /**
+   * the eye-line at t before GLANCE and WALK_LOOK: a held letter or phone being read, an @do look, a direction's LOOK_FROM, or
+   * the Director's cue; `own`: the script's own (reading or an @do look), which WALK_LOOK leaves alone
+   */
+  private baseLook(plan: ActorPlan, t: number, st: ActorState): { name: string | null; reads: boolean; own: boolean } {
+    const held = st.hold.L ?? st.hold.R;
+    // (and only until it's turned to show the other: following the page as it swung out, the head turned 330 deg/s and its
+    // features strobed, 01's Felix at 19.4 s; the eyes go to the other, at the eye-line's own pace, as the page turns)
+    const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
+    const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
+    let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+    // (LOOK_FROM: a direction's looks from one to the other)
+    if (!st.look && !reads) for (const lk of this.cues(plan).looks) if (t >= lk.t0 && t < lk.t1) name = lk.name;
+    return { name, reads, own: reads || !!st.look };
+  }
+  /**
+   * WALK_LOOK: each actor's stretches of a walk where the eye-line would be on someone further round than WALK_LOOK.reach from
+   * the way the body faces (approxWalkYawPure), with the look that replaces it: where the walk goes (once per scene, lazily)
+   */
+  private walkLookLists = new Map<CastId, { a: number; b: number; name: string }[]>();
+  private walkLooks(plan: ActorPlan) {
+    let out = this.walkLookLists.get(plan.id);
+    if (out) return out;
+    out = [];
+    const W = WALK_LOOK, h = 1 / 60, lines = this.scene.timing.lines, lens = CAMERAS.wide.land.pos;
+    const nameAt = (t: number) => {
+      const st = this.scene.blocking.at(t).actors[plan.id];
+      return st ? this.baseLook(plan, t, st) : null;
+    };
+    // (not on their own line, talking to the other over the shoulder, nor in their own single, close or over-the-shoulder,
+    // where the face stays to the lens: looking where she went, June turned the back of her head to her close on "They do.",
+    // 16 at 6.6; Felix his face 108 deg from the lens in his OTS, 08 at 26.6)
+    const free = (t: number) => {
+      if (lines.some((l) => l.speaker === plan.id && t >= l.t0 - 0.1 && t <= l.t1 + 0.1)) return false;
+      const sh = this.scene.director.shot(t);
+      return !((sh.kind === 'single' || sh.kind === 'close' || sh.kind === 'ots') && sh.subject === plan.id);
+    };
+    for (const w of this.walks.get(plan.id) ?? []) {
+      const runs: { a: number; b: number }[] = [];
+      for (let t = w.t0; t <= w.t1 + 1e-9; t += h) {
+        const bl = nameAt(t);
+        const yaw = approxWalkYawPure(this.scene, plan.id, t);
+        if (!bl || bl.own || !bl.name || !this.plans.has(bl.name) || yaw === null || !free(t)) continue;
+        const e = approxHeadPure(this.scene, plan.id, t), o = approxHeadPure(this.scene, bl.name, t);
+        if (!e || !o || Math.abs(lerpAngle(0, Math.atan2(o.x - e.x, o.z - e.z) - yaw, 1)) <= W.reach) continue;
+        const last = runs[runs.length - 1];
+        if (last && t - last.b <= W.fill) last.b = t;
+        else runs.push({ a: t, b: t });
+      }
+      for (const r of runs) {
+        if (r.b - r.a < W.min) continue;
+        // (from the walk's start when it's that near it: the eyes go first, where the body is about to go; as far back as
+        // `free` allows)
+        let a = r.a;
+        if (r.a - w.t0 <= W.lead) while (a - h >= w.t0 - GLANCE.walk.lead && free(a - h)) a -= h;
+        // (and not where it turns the face from the audience: the way past `lens` rad from the master wide's lens while the
+        // other is within it, for at least half the stretch. A walk away from the lens is the blocking, and there the eye-line
+        // on the other is what keeps the face in the shot: Felix rushing to the kettle in 15's establish showed the back of his
+        // head from his jump up, 160 deg from the lens, and June going to the lamp in 13's; the master wide, the same through
+        // every cut, so a cut doesn't change the choice)
+        let away = 0, n = 0;
+        for (let t = r.a; t <= r.b + 1e-9; t += h) {
+          const bl = nameAt(t), e = approxHeadPure(this.scene, plan.id, t), q = wayPointPure(this.scene, plan.id, t);
+          const o = bl?.name ? approxHeadPure(this.scene, bl.name, t) : null;
+          if (!e || !q || !o) continue;
+          const off = (p: THREE.Vector3) => Math.abs(lerpAngle(0, Math.atan2(p.x - e.x, p.z - e.z) - Math.atan2(lens[0] - e.x, lens[2] - e.z), 1));
+          n++;
+          if (off(q) > W.lens && off(o) <= W.lens) away++;
+        }
+        if (n && away >= n / 2) continue;
+        // (and on to the next change of eye-line when that comes soon: one look, not a look back for a moment between two)
+        const n0 = nameAt(r.b)?.name ?? null;
+        let b = r.b;
+        for (let t = r.b; t <= r.b + W.hold && free(t); t += h) {
+          if ((nameAt(t)?.name ?? null) !== n0 || this.glanceAt(plan, t)) {
+            b = t;
+            break;
+          }
+        }
+        // (never into the walk before it: a stretch starting at a walk's start begins after the last one's end)
+        const prev = out[out.length - 1];
+        if (prev && a < prev.b) a = prev.b;
+        out.push({ a, b, name: `@way:${plan.id}` });
+      }
+    }
+    this.walkLookLists.set(plan.id, out);
+    return out;
+  }
+  /** WALK_LOOK: the look that stands in for the eye-line at t, or null */
+  private walkLookAt(plan: ActorPlan, t: number): string | null {
+    for (const g of this.walkLooks(plan)) if (t >= g.a && t < g.b) return g.name;
+    return null;
   }
   /** GLANCE: each actor's glances as the rules leave them (once per scene, lazily): when, at what, and whether in their own close */
   private glanceLists = new Map<CastId, { a: number; b: number; name: string; walk: number; seat: boolean; subj: boolean }[]>();
@@ -6509,16 +6615,9 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const tauP = st.posture === 'sit' && st.postureU < 1 ? preSitTau(scansOf(scene).postures.get(id) ?? [], t) : null;
   const preDip = tauP !== null && tauP < 0 ? sitDip(tauP / SIT, true) : 0;
   if (st.walkT < 1 && st.u < 1) {
-    let from = st.from;
-    if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
-    const path = smoothPath(walkPathToy(from, st.to));
-    const L = Math.max(0.01, pathLength(path));
-    const D = st.u * L;
-    const a = along(path, D);
+    const { from, L, D, a, yaw } = walkEstPure(scene, id, t, st, (m) => spot(m).yaw);
     // (the walk's carriage, eased at both ends like the body's: a little lower, the head forward along the way it turns)
     const carry = ss(0, Math.min(0.3, L * 0.3), D) * ss(0, Math.min(0.3, L * 0.3), L - D);
-    const y0 = spot(from).yaw, y1 = spot(st.to).yaw;
-    const yaw = lerpAngle(lerpAngle(y0, headingAt(path, D, L), ss(0, 0.22, st.u)), y1, ss(0.78, 1, st.u));
     const fwdK = Math.min(1, aheadAt(from) * (1 - st.u) + aheadAt(st.to) * st.u + carry);
     return V(a.x, standY - APPROX_HEAD.walkDrop * S * carry, a.z).addScaledVector(fwdOf(yaw), APPROX_HEAD.fwd * S * fwdK + (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * preDip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * preDip);
   }
@@ -6570,6 +6669,60 @@ export function approxHeadPure(scene: SceneInfo, id: string, t: number): THREE.V
   const kb = sitBackU(linS, st.posture === 'sit'), kd = sitDownU(linS, st.posture === 'sit');
   const dS = seated.clone().sub(stand);
   return stand.clone().add(V(dS.x * kb, dS.y * kd, dS.z * kb)).addScaledVector(fw, (APPROX_HEAD.leanFwd * SIT_PATH.lean - 0.04) * dip).addScaledVector(UP, -APPROX_HEAD.dipDown * S * dip);
+}
+/**
+ * a walk under way at t from the Blocking alone (approxHeadPure's estimate): where it set off from, the path, how far along
+ * (m), the point there and the body's facing, turned out of the start's facing over the walk's first fifth and into the
+ * end's over its last. `yawOf`: a mark's facing
+ */
+function walkEstPure(scene: SceneInfo, id: string, t: number, st: ActorState, yawOf: (mark: string) => number) {
+  let from = st.from;
+  if (from === st.to) from = scene.blocking.at(Math.max(0, t - st.walkT * st.walkDur - 0.02)).actors[id]?.to ?? from;
+  const path = smoothPath(walkPathToy(from, st.to));
+  const L = Math.max(0.01, pathLength(path));
+  const D = st.u * L;
+  const a = along(path, D);
+  const yaw = lerpAngle(lerpAngle(yawOf(from), headingAt(path, D, L), ss(0, 0.22, st.u)), yawOf(st.to), ss(0.78, 1, st.u));
+  return { from, path, L, D, a, yaw };
+}
+/** the facing of a walk under way at t, from the Blocking alone (walkEstPure), or null when not walking */
+export function approxWalkYawPure(scene: SceneInfo, id: string, t: number): number | null {
+  const st = scene.blocking.at(t).actors[id];
+  if (!st || !(st.walkT > 0 && st.walkT < 1 && st.u < 1)) return null;
+  const yawOf = (m: string) => (m === 'chair-june' || m === 'chair-felix' ? SEATS[m].yaw : markSpot(m, 0, id).yaw);
+  return walkEstPure(scene, id, t, st, yawOf).yaw;
+}
+/**
+ * WALK_LOOK's look: where a walk is going, WAY.ahead (m) further along its path than the walker (on past its end along its
+ * last stretch, or into the seat's facing for a chair), WAY.y (m) up; before the walk sets off, from its start; after it
+ * ends, from its end. Along the path, not at the walk's end, nor ahead along the body's facing: on its last steps the seat it
+ * went to was under her, the eyes 88 deg down in the head (01's June at 37.4); the facing turned 150 deg in 0.6 s into the
+ * gap before her chair and swung the eye-line with it, the head at 12 rad/s (36.93); and a mark's own facing was behind
+ * Felix at the freezer, who faced June, and the look jumped round as he set off (05 at 46.73)
+ */
+const WAY = { ahead: 1.2, y: 1.0 };
+export function wayPointPure(scene: SceneInfo, id: string, t: number): THREE.Vector3 | null {
+  // (the walk this look is for: under way, about to set off or just arrived; the nearest)
+  let w: { t0: number; t1: number; to: string } | null = null, best = Infinity;
+  for (const x of scansOf(scene).walks.get(id) ?? []) {
+    const d = t < x.t0 ? x.t0 - t : t > x.t1 ? t - x.t1 : 0;
+    if (d < best) { best = d; w = x; }
+  }
+  if (!w || best > 2) return null;
+  const tm = clamp(t, w.t0 + 0.02, w.t1 - 0.02);
+  const st = scene.blocking.at(tm).actors[id];
+  if (!st) return null;
+  const yawOf = (m: string) => (m === 'chair-june' || m === 'chair-felix' ? SEATS[m].yaw : markSpot(m, 0, id).yaw);
+  const e = walkEstPure(scene, id, tm, st, yawOf);
+  const D = t <= w.t0 ? 0 : t >= w.t1 ? e.L : (scene.blocking.at(t).actors[id]?.u ?? 0) * e.L;
+  const s = D + WAY.ahead;
+  if (s <= e.L) {
+    const q = along(e.path, s);
+    return V(q.x, WAY.y, q.z);
+  }
+  const end = along(e.path, e.L);
+  const dir = isSeat(st.to) ? SEATS[st.to as 'chair-june'].yaw : headingAt(e.path, e.L, e.L);
+  return V(end.x, WAY.y, end.z).addScaledVector(fwdOf(dir), s - e.L);
 }
 /** the rest poses' spine lean (perform.ts restArms) */
 /**
