@@ -18,9 +18,10 @@ The director runs step 5 (render and release); mine are the recipe's steps 0-4 b
   - Added: the MOVE_CUT closes (04 and 09 at 3.45, 16 at 9.06; their swing keys now carry negative dt, the same clock), and 06~learn-values' searched wide at 13.15.
   - 14's establish is still afddeb2e's.
   - released.json lists every film at b1a79a09; its "live" stays 83b9c6ff until the director's release goes live: then set it to the release commit.
-- **finaldiff P vs F** (`fd2.sh`, P built in out/wt-kdev on :5187), both aspects: 0 cameras moved and px mean 0.00 in 01, 04, 05, 06, 06~learn-values, 09, 10, 11, 12, 13, 14~warning, 15, 16, 18~enforce, 19 and 14 land (the MOVE_CUT closes, the new wide, the hand re-pins, and six retimed films among them). 14 port at P2: see below.
+- **finaldiff P vs F** (`fd2.sh`, P built in out/wt-kdev on :5187), both aspects: 0 cameras moved and px mean 0.00 in 01, 04, 05, 06, 06~learn-values, 09, 10, 11, 12, 13, 14~warning, 15, 16, 18~enforce, 19 and 14 land (the MOVE_CUT closes, the new wide, the hand re-pins, and six retimed films among them). At P2 (44d1da03, with d61b4730's eyes), 14 in both aspects: 0 of 50 cameras moved, px mean max 0.10-0.15 (the eyes).
   - The other films' pins are identical entry for entry (`tools/tabcmp.py b1a79a09`). Their finaldiff lanes were stopped when the director's release render started, to spare the Mac.
   - The pushed P with d61b4730's eyes against F (`fd3.sh`, :5190): 16 land 0 cameras moved, px mean max 0.09 (inside the eyes).
+  - Trees after the freeze: out/wt-props at F, out/wt-k2 at 2f18c131, out/wt-kdev at P2; no servers of mine left running.
 - **The QA of F, all 36 films, both aspects: no blocker.** NEW and visible but minor (judged at full size):
   - **04 47.233** (landscape only): Felix's right fingers pop 9.9 cm inside one frame (snap 128 px), so a blurred hand flicks up for one frame at the right edge of June's single, by the sandwich (`<M>/keeper-freeze/chk/04/zoom.jpg`). For acting/body: the take-up.
   - **08 13.93**: Felix's look back over his shoulder while he walks to the stove in the wide, 25 deg in one frame (23.6 rad/s), seen from behind and small. The same class as 06 6.87's accepted whip; acting's WALK_LOOK hand-back.
