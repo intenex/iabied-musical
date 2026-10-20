@@ -1,0 +1,93 @@
+pixar-acting (run 5, the director's 17-letter task), parked 2026-10-21 ~19:10 UTC: built and looked at, QA NOT finished (out of time), NOT landed.
+The director allowed edits to character.ts's page grip (GRIPS.page via PAGE_GRIP) for this, pixar-body not running.
+
+What: 17 at 34.1-38.0 (and every held letter: 00, 01 0-27.8, 19 0-36.2) the page stood upright on the table with an open,
+spread hand flat in front of its lower corner (the hand's palm and spread fingers on the page's back, the page's bottom at the
+table top). This holds the page by its SIDE edge, in the air, tilted back to the reader:
+  - PAGE_GRIP.turn 0.6 -> 0.75 and .corner [0.024, 0.022] -> [-0.0123, -0.0088] (character.ts): the page's side edge now runs
+    into the web between the thumb and the index (hand space ~(0.022, 0.028)) and on down past the wrist (the corner 8 cm down
+    the edge from the web), so the palm's heel, the wrist and the forearm are outside the page and only the fingers lie on its
+    back; the thumb's root is off the page (it wraps to the front). Old: the page's corner sat mid-palm, the whole hand on it.
+    fromCorner unchanged (it must equal set-props.ts' letter grip, 3 cm in, 3.5 cm up; GRIPS.page derives from it).
+  - HANDS.page/pageOut/pageLay fan [0.04, 0, -0.04, -0.1] -> [0.0, 0, -0.02, -0.06] (hands.ts): the fingers together.
+  - holdPose 'letter' (perform.ts): the wrist up (seated -0.24 -> -0.13 under the shoulder; it was clamped at the table top by
+    keepAboveTable, the shoulder is only ~22 cm over the top), and the page tipped back further (Z = UP + fw 0.55 -> 0.85, ~40 deg:
+    its face up to the reader's eyes, and its top no higher than before, under the chin). The page's bottom is now ~6-7 cm off
+    the table.
+Tried on the way (scratch <M> = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/lg, this Mac only):
+  x1 turn 0.9 + wrist -0.16 + tilt 0.85 (the wrist barely rose: clamped); x2 turn 0.75 + wrist -0.13 + tilt 1.15 (50 deg: the
+  page foreshortened to a card; `x2z.jpg` the hand at its edge, a real side hold); x3 = this patch (`x3ab.jpg`: rows 17 36.5,
+  01 5.0, 01 20.0 (show), 19 10.0, 19 30.0, 00 2.0, before left / after right; `x3-17z.jpg` 17 at 35.0 and 36.5).
+Looked at (frames, not QA): 17 reads as a page held by its side, in the air, the fingers together on its back (also 9:16 at 36.5,
+`x3p.jpg`: a gap under it to the top); 19 at 10 the same;
+01's hold and show change little. Not yet seen: the take-up (17 34.1-35.0), the put-downs (01 27.8-29, 19 36.2-37.6: the hand's
+angle on the page lying on the table changes with the turn, and pageLay's thumb is now off the page's edge, over the table),
+9:16 elsewhere, the reading pose (READ, 01's lines tagged [reading]).
+QA (wqa2.sh, base :5211 = origin/main ce14cfd0's dist-o, new :5213 dist-x = this patch, both aspects, skin pass): started at
+18:55 on 17 33.5-40, 01 26.8-29.3, 19 35.5-37.8, 00 0-6, then 01 0-26.8 and 19 0-35.5 at 12 fps; one window side takes ~4 min
+with the skin pass. Only 17 33.5-40 in 16:9 finished (<M>/qa/17-33.5-land), and it is NOT clean: held-inside, the letter in
+FELIX.foreR 3.5 cm through the whole hold 34.54-40.00 (base: 1.1 cm at one sample, 34.54); the page's lower part, now running
+down past the wrist, lies in his forearm. Also framing: his eye-line 2% under the band at 34.42-34.92 (the take-up; base had
+one at 35.63-36.00). Skin pass: 0 records. Penetration (June's hand on the laptop) and the cut-jumps: as on base.
+The forearm fix to try first: the corner nearer the web (4-5 cm down the edge instead of 8, so the page's edge leaves the hand
+at its heel, not along the forearm) with the wrist raised to keep the page's bottom off the table, or the hand cocked back at
+the wrist (the page's plane off the forearm's line); check with the held-inside sampler before the full QA.
+Next: apply (git apply), fix the forearm (above), build, run that QA (budget ~1 h for the six windows both aspects, one at a time); watch the
+take-up and both put-downs at 12 fps (strip.sh) and 9:16; if the fingers still read open at full size, curl them on the
+page's back (HANDS.page curl up with joints solved so the pads stay on hand y -0.011) rather than moving the page again.
+Then the clip out/review/7-acting-letter-17-33-39-{before,after}.mp4.
+
+diff --git a/src/cinema/look/toy/character.ts b/src/cinema/look/toy/character.ts
+index e702541d..31f4e017 100644
+--- a/src/cinema/look/toy/character.ts
++++ b/src/cinema/look/toy/character.ts
+@@ -125,7 +125,7 @@ const cupPos = (kind: CupKind): V3 => {
+  * its plane (the thumb then lies up its front); `fromCorner` the letter's own grip from that corner (m: in from the side, up
+  * from the bottom, set-props.ts); `k` the hand scale it's solved at (Felix's, S 1.5 × hand 1.06: the letter's only holder)
+  */
+-export const PAGE_GRIP = { plane: -0.011, turn: 0.6, corner: [0.024, 0.022], fromCorner: [0.03, 0.035], k: 1.59 };
++export const PAGE_GRIP = { plane: -0.011, turn: 0.75, corner: [-0.0123, -0.0088], fromCorner: [0.03, 0.035], k: 1.59 };
+ const PAGE_C = Math.cos(PAGE_GRIP.turn), PAGE_S = Math.sin(PAGE_GRIP.turn);
+ 
+ export const GRIPS: Record<string, { pos: V3; rot: [number, number, number] }> = {
+diff --git a/src/cinema/look/toy/hands.ts b/src/cinema/look/toy/hands.ts
+index feee0848..52952473 100644
+--- a/src/cinema/look/toy/hands.ts
++++ b/src/cinema/look/toy/hands.ts
+@@ -551,14 +551,14 @@ export const HANDS = {
+   // metacarpal 0.9 rad under the palm, 0.3 toward the fingers, the pad toward the page; its joints bent 0.7 and 0.5 so the rest
+   // curves along it). Fanned like an open hand it read as a hand raised in front of the page, not holding it. HANDS.pinch held the page 3.1 cm off the palm, touching only the thumb's and
+   // the index's tips, so from behind it read as an open hand under a floating sheet, critic r12, 01 at 0.6-3.5)
+-  page: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.0526, 0.4, -0.7328, 0.548], thumbJoints: [0.7, 0.5] },
++  page: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.0, 0, -0.02, -0.06], thumbRot: [-0.0526, 0.4, -0.7328, 0.548], thumbJoints: [0.7, 0.5] },
+   // (the page hold's thumb slid off the page's side edge, still in front of its plane: the way from HANDS.page to pageLay
+   // without the thumb passing through the paper (the metacarpal aimed 0.9 rad out instead of 0.3 in))
+-  pageOut: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.3908, 0.7078, -0.5502, 0.2087], thumbJoints: [1.1, 0] },
++  pageOut: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.0, 0, -0.02, -0.06], thumbRot: [-0.3908, 0.7078, -0.5502, 0.2087], thumbJoints: [1.1, 0] },
+   // (a page laid on a table (or taken off it): the same fingers on it, the thumb out to the side in the palm's plane, above the
+   // page, so nothing of the hand is under the paper as it lands: under it, the old pinch's thumb and index went 1.6 cm into the
+   // table as Felix laid the letter down, 19 at 37.42)
+-  pageLay: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.04, 0, -0.04, -0.1], thumbRot: [-0.4018, 0.129, -0.103, 0.9007], thumbJoints: [0.05, 0.1] },
++  pageLay: { curl: [0.15, 0.14, 0.135, 0.06], joints: [[0.15, 0.038, 0.023], [0.14, 0.042, 0.025], [0.135, 0.047, 0.028], [0.06, 0.03, 0.02]], fan: [0.0, 0, -0.02, -0.06], thumbRot: [-0.4018, 0.129, -0.103, 0.9007], thumbJoints: [0.05, 0.1] },
+ } satisfies Record<string, FingerPose>;
+ 
+ // ------------------------------------------------------------------ the sculpt
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 7845f0a1..0bbffb67 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -5699,12 +5699,12 @@ export class Performer {
+       }
+       case 'letter': {
+         // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
+-        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.24 : -0.28).addScaledVector(lft, sg * 0.02);
++        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.13 : -0.17).addScaledVector(lft, sg * 0.02);
+         // (on the table top, where the posed hand ends up anyway (keepAboveTable): left under it, the hold's way down from a
+         // read lay under the top and the phone's push on the hand came and went in a frame, 3.6 cm, 01 at 22.63)
+         keepAboveTable(wrist, c);
+         // (the page upright as before, the hand turned on it by PAGE_GRIP.turn: its fingers up and in across the page)
+-        const hand = frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
++        const hand = frameZY(UP.clone().addScaledVector(fw, 0.85), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
+         return { wrist, hand, fingers: pageFingersAt(c, wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(hand))), pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
+       }
+       case 'glass':
