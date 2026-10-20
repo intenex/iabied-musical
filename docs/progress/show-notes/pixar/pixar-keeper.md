@@ -39,6 +39,9 @@ The director added two more: the 01 glass insert's hand "in" the glass, and pixa
   - 06 close of Felix (1.70, landscape): -0.4/dy 0.1, was -0.88/dy 0.4, over June's head.
   - 01 single of Felix (36.30, landscape): -0.3/dy 0.2, was -0.64/dy 0.4. June's head swept through it as she sat.
   - Lifts: 16 close of June 31.99 (released 32.39): 0.045 landscape, 0.02 in 9:16 (her dip to 59% at 40.2-41.3 now at most 54%). 01 close of Felix 9.23: 0.025 (the 16.75 nod).
+- **ab0056fd, a held two-shot never lands on the face of the shot beside it.** JUMP_CUT's merged two-shot in 9:16 plays as an OTS on its subject, so 06~learn-values's ran into Felix's own OTS at 16.55. It now gives its subject to the other speaker, or with face shots on both speakers either side plays the exchange in the wide (06~learn-values 13.15-16.55).
+  - The final cut probe of every film, both aspects: no cut under 0.06 frame heights.
+  - The punch-ins under 0.1 (01 92.20 and 105.22 in 9:16, 19 25.54) were there before; judge them at the next pass.
 - **78f63146, STROBE follows the jaw** (pixar-face's keeper-strobe-jaw.patch, applied): 11 35.6's stacked lower teeth (the review's "pale grey lower lip") are one smooth blur; QA 11 33-38 clean in both aspects.
 
 **The A/B QA of run 5** (`<M>/keeper-r5/qa1`, `qa2`; `wqadiff.sh`; base 52f34db3 on :5188), with nothing else new beyond tee slivers:
@@ -55,11 +58,23 @@ The director added two more: the 01 glass insert's hand "in" the glass, and pixa
 - 16 39-42.5: framing 1 -> 0 in both aspects.
 - The acting items went to pixar-acting.md's RESUME HERE (576022ad).
 
+**The run-5 clips** (`out/review/7-camera-<what>-<film>-<from>-<to>-{before,after}.mp4`, 1280x720 with audio; before at 8e4aa2ee from out/wt-k2 :5190, after at this run's code from out/wt-kdev :5192; `<M>/keeper-r5/tools/clips.sh` renders them):
+- overture-00-2-5: the title dissolves into the window as it comes up. Before, it blinked to black for two frames and a ghost title dissolved over the window.
+- sit-16-5-13: June's turn, step and sit play in the wide, and her close starts once she's seated.
+- sit-04-0-8: Felix's sit plays in the wide, and his close starts once he's down.
+- glass-01-96-101: the insert's angle moves off the line, so the hand on the letter reads beside the glass, not in the water.
+- jumpcut-11-22-27, jumpcut-13-63.5-69.5, jumpcut-05-13-25, jumpcut-06~learn-values-12.5-17.5 (the exchange in the wide): the one-frame camera "jumps" (cuts between near-identical framings) are gone; each is one held shot.
+- high-14~warning-4.5-12: June's close at eye level with the clock and the plant behind. Before, it looked down over Felix's head, her bun cut and his head a blob at the bottom.
+- high-06-0-8: Felix's close at the window, lower and in three-quarter with the city behind; June's head at the frame's edge instead of over its bottom third.
+- single-01-36-40: Felix's "You quit?" single stays clear of June's head as she sits.
+- eyeline-16-39.5-42: June's close framed a little higher, so her dip keeps her eyes in the band.
+- jaw-11-33.2-37.6: Felix's fast jaw close on "SOFT-ware!" blurs instead of printing the lower teeth four times.
+
 **At the freeze, re-read these films' pins** (finaldiff, judge every moved shot at full size, then readback/genapproved):
 - The acting builders' list: 01, 03, 05, 08, 09, 11, 12, 13, 14, 15, 18, 19.
 - Mine, run 5:
   - 04, 09, 16: MOVE_CUT moved a pinned close or OTS. It plays its old pin through `cut`; the read-back at F will log it at its new t0.
-  - 05, 06~learn-values, 10, 11, 13: JUMP_CUT and MOVE_CUT skipped shots. Their pins drop out at the read-back.
+  - 05, 06~learn-values, 10, 11, 13: JUMP_CUT and MOVE_CUT skipped shots (06~learn-values's two-shot is now the wide). Their pins drop out at the read-back.
   - 01, 06, 14~warning, 16: the hand re-pins and lifts. Already in the read-backs, so check finaldiff moves only those shots.
   - 01's insert: searched, not pinned; it changes angle (a0146f13).
   - 00: the overture's veil; masters only.
@@ -69,7 +84,8 @@ The director added two more: the 01 glass insert's hand "in" the glass, and pixa
 1. **The review's item 3, acting side.** The near-profile turns in 18 17.6-19.6, 18~enforce 12.5-15.5 and 14~warning 15-17 are the director's thinking glance ('away', director.ts actor(), 0.25-0.55 through lines over 4.2 s). Perform put the glance at a fixed side of the body. pixar-acting-r5e's AWAY_LENS swings it toward the lens: check it landed and judge 18 18.0 / 18~enforce 14.0 at full size.
 2. **WALK_LOOK's hand-back at a free walk's end** (acting): 06 snapped 45 deg in a frame when its walk played in the wide. When acting fixes it, let MOVE_CUT wait for plain walks too: drop the `seat` condition in director.ts `moveEnd`. That gives 06 2.55, 08 2.55, and 03 23.86 / 14 12.79 as wides. Re-QA 06 0-9, 08 0-7, 03 22.8-26.6, 14 11.8-20.9.
 3. **9:16 wides that pan with a sit lose the other's face at the edge** (16 7.79-7.96 Felix 18%, 09 2.25 June 20%, 14 16.72 Felix 18%) and strobe the whole image (10 46.57, 3.9 px). That's followAim in wides under the portrait lens. Options: hold the portrait wide's aim (no follow) during a sit when both people are in frame, or widen it.
-4. The other closes that rise over the other's head (a pinned `dy` 0.3-0.4): scan the pins for `"dy": 0.4` in close/single plans and judge each at full size (`&toyadjset` to try).
+4. 10's 9:16 wide pans with June's and Felix's sits at up to 36 deg/s (41.8-47.5; the wide now runs to 47.54). That's the wide's follow under the portrait lens; check it at full size.
+5. The other closes that rise over the other's head (a pinned `dy` 0.3-0.4): scan the pins for `"dy": 0.4` in close/single plans and judge each at full size (`&toyadjset` to try).
 
 ## Run 4 (2026-10-19/20; history: the calm camera's design, still current)
 
