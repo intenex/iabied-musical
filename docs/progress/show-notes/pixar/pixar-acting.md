@@ -4,6 +4,28 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 5, second session, 2026-10-20 ~20:45 JST)
+
+`<M>` for this session = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/acting-r5b` (this Mac only). Tools there (`tools/`): `eset.sh <out> [port]` (eyes.mts on the four review windows, then esrc), `fqa.sh <out> NN...` (whole-film QA, base `BASEPORT` 5212 then new `NEWPORT` 5215), `wqa.sh <out> both "NN a b"...` (window QA, one dir per window) and `wqadiff.sh <out>`, `strip.sh NN t0 n shot <out> [port]` (12 fps strip), `clips.sh` (the review clips), `stage.mts`, `gspans.mts` (scripted gesture starts), `etrack.mts NN WHO a b` (the eye schedule), `aimdbg.mts`, `hunks.py` (split a diff's hunks into separate commits).
+
+**QA on preview builds, never on the vite dev server:** an edit while toy-qa runs on a dev server hot-reloads its page ("Execution context was destroyed") and the run mixes code. Build: `./node_modules/.bin/vite build --outDir "$PWD/dist" --emptyOutDir` (under a second), serve: `vite preview --outDir "$PWD/dist" --port 52xx --strictPort --host 127.0.0.1`. wt-acting-base is at 8ea0abff now (the clips' before) on :5212; my HEAD's build on :5215; the dev server on :5211 for quick looks.
+
+**Landed (on main):**
+- **16a11d9a calm eyes** (acting.ts DART, LISTEN aways, UPPER.cut, LIFE pause eyes, no LIFE glance; perform.ts EYE_LEAD with `eyeLeadTime`, `lookTurn`/`lookLate` split out of lookPoint, TURN_BLINK on the eyes' move and big turns only; tools/toyact/esrc.mts). Constants: look-toy.md › "pixar-acting now" › "Calm eyes and aimed points".
+- **f8717ddc Felix's point at June** (gestures.ts AIM_POINT; perform.ts SCRIPTED_NEAR, POINT_HOLD). The user saw the hand "to the side": the across-body point was BIG_POINT (up and out by the ear), the line's own BIG point phrase played round the scripted point (its stroke 0.01 s before the gesture), and the 1.3 s gesture had gone by "Don't use Ada". Now the chest turns to her, the arm nearly straight along the shoulder-to-face line, the index at her; held to the line's end with a re-jab on the second "Don't". Every scripted point checked: only 08 (Felix at the counter, the near hand; already aimed at June, now held through its line) and 16; the only acting BIG point across the body was 16's (now dropped for the scripted one); the other scripted hand gestures (01 raise, 02/07 spread, 09 raise, 17 rub-eyes) keep their phrases as before.
+- **90f6c6bb the laugh's perform side** (pixar-face's patch, applied; plus LAUGH_AFTER: UPPER's face back over 0.35 s after a laugh, their 19 51.18-51.28 note).
+
+**Measured (eyes.mts, gaze shifts a second, Felix / June; before = run-5 baseline):** 01 36-48 1.42/1.50 -> 0.83/1.33 (June's are her sit-down glances and a scripted 40 deg look away at 42-44.6; darts 2); 19 50-57 1.71/1.57 -> 0.86/0.86 (mean amp 14/14 -> 3.6/5.7 deg); 01 56-61 1.40/1.00 -> 0.80/0.40; 16 28-35 1.57/1.43 -> 0.57/0.71 (mean 14/12 -> 3.2/6.0). No new twitch frames. What's left is mostly 3-5 deg darts and scripted eye-line changes. Jsons: `<M>/m0` (before), `<M>/m3`.
+
+**QA:** whole films (land; skin, face and jump passes) 01, 16, 19, 14, 12, 08 against 105cf704: no new items but a one-sample 1 px cloth sliver (12 at 42.90, June's front) and 16's June eye-line 1% -> 2% past the band at 40.50-41.12 (keeper's framing class). Laugh windows (all of 01's six, 19 50.2, 14 10.0) against f8717ddc: clean. Camera pins: the eyes don't move heads more than the thought cuts did (head share 0.3 of 0.15 rad); not re-checked with finaldiff.sh, do it at the freeze for 01, 16, 19.
+
+**Review clips (out/review, 1280x720 with audio; before = 8ea0abff, after = 90f6c6bb):** `7-acting-point-16-28-34-{before,after}.mp4`, `7-acting-eyes-01-36-48-…`, `7-acting-eyes-19-50-57-…`, `7-acting-eyes-01-56-60-…`.
+
+**Next, in order:**
+1. The user's verdict on the clips. If the eyes still read busy: the darts while speaking (DART.gap 2.4-4.8 s) could be longer, or none in a speaker's thought cut.
+2. The sit-down glance (perform.ts GLANCE/SIT_GLANCE): June's eyes go 67-73 deg into the corner of the head as she walks to her chair (01 36.6-36.9, also before this run): the head should carry a glance that far, or the glance be shorter.
+3. 16's June eye-line band (40.5-41.1, 2% past) at the next framing freeze (keeper).
+
 ## RESUME HERE (run 5, 2026-10-19 ~23:00 PDT; wrapped early, the user went offline)
 
 **The run-5 asks (the user, after the run-4 clips: "really really good… clearly way better than before"):** (1) the eyes are "a little jerky and all over the place": make them smooth and natural like a real person; (2) Felix's point on "Don't use Ada" (16 at ~29.5-31.8 s) goes out to his own side, not at June: aim it at her (gestures.ts `BIG_POINT`/`bigPointArm`, perform.ts `POINT_WARN`), then check every scripted point (grep show/book/*.md). Calm and natural throughout; keep every bug fix. Owned: acting.ts, perform.ts, gestures.ts, follow.ts, poses.ts, hands.ts (face.ts/face-rig.ts/lipsync.ts/sculpt-face.ts are pixar-face-r5's).
