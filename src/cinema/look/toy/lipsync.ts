@@ -57,6 +57,13 @@ const FV_JAW = 0.1;
  * ("Ten", "not"), `post` after the word's last vowel ("was", "knows": a full closure there ate the short vowel before it)
  */
 const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
+/**
+ * the vowel's room between a closure or F/V and its neighbours (VOWEL_ROOM; natural speech, run 4): a closure's or F/V's
+ * minimum hold (LIPS.closeMin, fvMin) runs at most `hold` of the way into the vowel after it, and its lead starts no earlier
+ * than `lead` of the way through the vowel before it (F/V only; a closure keeps its lead and stays shut `closeFloor` s). Held whole, the F and the V of "five" covered its vowel, the B and the
+ * P of "people" theirs, and "for", "me", "be" said no vowel at all (14 11.58, 02 21.70, 01 15.78)
+ */
+const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05 };
 /** a W before a vowel holds its pucker this long (s) into the word before the jaw drops into the vowel */
 const W_HOLD = 0.05;
 /** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
@@ -111,6 +118,8 @@ interface LipKey {
   /** channels on top of the shape's (an angry stressed word's square mouth, SQUARE) */
   extra?: ChannelPose;
   close?: boolean;
+  /** the latest a closure's or F/V's minimum hold may run to (VOWEL_ROOM) */
+  holdTo?: number;
   /** an alveolar stop or sibilant (t, d, n, s, z): the teeth come together (ALV), by ALV.pre before a vowel, ALV.post after the word's last */
   alv?: number;
   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
@@ -438,6 +447,19 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     }
   }
   tr.lips.sort((a, b) => a.t0 - b.t0);
+  // (before ROUND's lead moves the rounded keys earlier, so the keys are in the sounds' order)
+  // (VOWEL_ROOM: a closure's or F/V's minimum hold stops `hold` of the way into the vowel after it, and its lead doesn't start
+  // before `lead` of the way through the vowel before it, so a short word's vowel still opens the jaw)
+  tr.lips.forEach((k, i) => {
+    if (!k.close && k.shape !== 'FV') return;
+    const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
+    // (a closure stays shut at least `closeFloor` s, a frame or more at 24 fps: M/B/P read, critic r9)
+    if (nv && nv.t0 < k.t0 + 0.4) k.holdTo = Math.max(nv.t0 + VOWEL_ROOM.hold * (nv.t1 - nv.t0), k.close ? k.t0 + VOWEL_ROOM.closeFloor : -Infinity);
+    if (k.close) return;
+    let pv: LipKey | undefined;
+    for (let j = i - 1; j >= 0; j--) if (tr.lips[j].vowel) { pv = tr.lips[j]; break; }
+    if (pv && pv.t1 > k.t0 - 0.1) k.t0 = Math.min(k.t1, Math.max(k.t0, pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0)));
+  });
   tr.lips.forEach((k, i) => {
     if (!ROUND.shapes.has(k.shape)) return;
     // (a rounded consonant before an open vowel doesn't linger into it: the J of "job" kept its funnel through the "ah"
@@ -516,7 +538,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // the lips: each channel the most any shape over t asks of it
   for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
-    const t1 = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
+    const t1x = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
+    const t1 = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
     const next = tr.lips[i + 1];
     const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
     const rise = k.close ? LIPS.closeRise : LIPS.rise;
