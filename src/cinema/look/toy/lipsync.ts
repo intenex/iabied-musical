@@ -42,7 +42,8 @@ const JAW = { floor: 0.1, max: 1.0, rise: 0.08, fall: 0.09, settle: 0.2, pause: 
 // (rise 0.08, closeRise 0.06, fall 0.09, run 5: at 0.045, 0.035 and 0.06 a pucker went 0.1 -> 1.3 and a closure 0 -> 1 in one frame
 // at 30 fps, 2800 times over the show; the shape forming over 2-3 frames before its sound is the lips' coarticulation, the user:
 // "shapes blending into the next sound, never snapping", "lips leading the sound")
-const LIPS = { rise: 0.08, closeRise: 0.06, fall: 0.09, closeMin: 0.085, fvMin: 0.12, settle: 0.16 };
+// (`minRise`: the least a closure or F/V forms over when the vowel before it is short, VOWEL_ROOM)
+const LIPS = { rise: 0.08, closeRise: 0.06, minRise: 0.035, fall: 0.09, closeMin: 0.085, fvMin: 0.12, settle: 0.16 };
 /**
  * M/B/P's closure (CLOSE): while the lips are shut the jaw comes up to at most `jaw` (jawOpen; as F/V's), and the shapes
  * that part the lips (the funnel, the lips raised and lowered off the teeth, the tongue) give way by `part` of the
@@ -135,6 +136,8 @@ interface LipKey {
   close?: boolean;
   /** the latest a closure's or F/V's minimum hold may run to (VOWEL_ROOM) */
   holdTo?: number;
+  /** the earliest a closure or F/V starts forming (VOWEL_ROOM: the vowel before it keeps its room) */
+  riseFrom?: number;
   /** an alveolar stop or sibilant (t, d, n, s, z): the teeth come together (ALV), by ALV.pre before a vowel, ALV.post after the word's last */
   alv?: number;
   /** a vowel's shape (its rounding takes the jaw down, ROUND.jaw; a consonant's lingering pucker doesn't) */
@@ -516,10 +519,14 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
     // (a closure stays shut at least `closeFloor` s, a frame or more at 24 fps: M/B/P read, critic r9)
     if (nv && nv.t0 < k.t0 + 0.4) k.holdTo = Math.max(nv.t0 + VOWEL_ROOM.hold * (nv.t1 - nv.t0), k.close ? k.t0 + VOWEL_ROOM.closeFloor : -Infinity);
-    if (k.close) return;
     let pv: LipKey | undefined;
     for (let j = i - 1; j >= 0; j--) if (tr.lips[j].vowel) { pv = tr.lips[j]; break; }
-    if (pv && pv.t1 > k.t0 - 0.1) k.t0 = Math.min(k.t1, Math.max(k.t0, pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0)));
+    if (!pv || pv.t1 <= k.t0 - 0.1) return;
+    // (and it starts forming no earlier than that either: LIPS.rise's 2-3 frames of forming took the short vowel of "from",
+    // "give", "me" back under the jaw's 0.12)
+    k.riseFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
+    if (k.close) return;
+    k.t0 = Math.min(k.t1, Math.max(k.t0, k.riseFrom));
   });
   tr.lips.forEach((k, i) => {
     if (!ROUND.shapes.has(k.shape)) return;
@@ -605,7 +612,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const t1 = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
     const next = tr.lips[i + 1];
     const fall = !next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall;
-    const rise = k.close ? LIPS.closeRise : LIPS.rise;
+    const rise = Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
