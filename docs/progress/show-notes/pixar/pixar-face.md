@@ -2,12 +2,12 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 4, 2026-10-19 ~02:30 UTC; for a session on any machine)
+## RESUME HERE (end of run 4, 2026-10-20 ~04:10 UTC; for a session on any machine after the weekly reset)
 
 **The direction changed (the user, 2026-10-19).** Having watched run 3's renders against the live 83b9c6ff, the user said the faces had got worse: "less facelike and kind of scary looking", "super weird under the chin, way too hollow and sharp". Then: "we need to improve quality way beyond the live films currently are at but without the bad regressions; really study Pixar films and make it like that level of quality", "keep all the obvious bugs you fixed", and "make the speaking ... look insanely natural". So the target is still Pixar, with live as the floor. Natural and appealing beats the critics' "reads at 480 px". Pixar faces are soft, round volumes with clean simple shapes; the expression comes from the brows, lids, cheeks and mouth corners moving together subtly; no sockets, creases or carved jaws.
 
 **Run 4's face commits** (pushed; see `git log --grep "the user"`):
-- `22e979fc` lip-sync timing: lipsync.ts `SOUND_W` gives a word's vowels their share of its time (the voice's character timings split words evenly, and the B of "job" shut the lips a frame after the vowel opened); `REDUCED` 0.65, `GAIN.func` 0.85; sculpt-face.ts `TUCK.up` 3 mm (F/V's lip on the teeth, no dark gap).
+- `22e979fc` lip-sync timing: lipsync.ts `SOUND_W` gives a word's vowels their share of its time (the voice's character timings split words evenly, and the B of "job" shut the lips a frame after the vowel opened); sculpt-face.ts `TUCK.up` 3 mm (F/V's lip on the teeth, no dark gap). (Its REDUCED 0.65 / GAIN.func 0.85 were later lowered to 0.5 / 0.8.)
 - The head back to the live round silhouette. The hollow, sharp underside was `APPEAL.jawCut` (a plane carved under the jaw to a crease at the neck). The pear and "no chin" came from `APPEAL.chin`, `CHIN_DEF`, `JAW_TAPER` and June's `NECK_THICK`. All are off, with the old values in comments; Felix's `jawCorner` too.
 - The eyes and the creases: `EYE_ORBIT` and `LID_SKIN` are off (puffy rings round a closed eye, sockets: an older, tired face). materials.ts `WRK_*` is a hint only (crow's feet and chin dimpling off).
 - Gentler speech: face-rig.ts E/I/S keep the lips nearer the teeth (no toothy grin); `PUCKER` narrow 0.4, fwd 0.006 (no duck pout); lipsync.ts `GAIN` content 1.12, emph 1.3, stressK 0.2, max 1.3; `SQUARE` 0.35/0.3/0.3; `CORNERS.scale` 0.6 (a calm mouth between phrases).
@@ -19,9 +19,15 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **Natural speech, first fix (pushed with the commit 'Speech: "the" and "she" said with their vowel'):** a final e was silent even as a word's only vowel, so "the" and "she" had none (the jaw held at TH/SH through "thuh"); now silent only after another vowel. REDUCED 0.5, GAIN.func 0.8. Sheet: `<M>/pixar-face/s24b_sheet.jpg`. Per-word jaw peaks: `npx tsx tools/toyface/peaks.mts <worktree> book-01 JUNE 39.7 42.6`.
 
+**State at the end of run 4:** all of the above is pushed and QA-clean (01/16/19/14, plus 12 for the speech: no face items). My tree is clean, and no WIP patch is left. The QA worktree out/wt-face-qa (vite :5193) runs `tools/toyface/qa4.sh` in two lanes (01 | 16 19 14), about 35 min. Nobody (user, main or a critic) has judged the faces after the eyes' pass and the "the" fix yet.
+
 **Next, in order:**
 1. The next verdict (the user's or main's) on the faces after the eyes' pass. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
-2. Natural speech: watch a whole line at 24 fps beside a Pixar talking close (luca 121.0-122.3). Look for jaw motion that's continuous rather than per-syllable pulses, small consonant shapes, and the mouth settling between phrases.
+2. Natural speech (the user: "insanely natural"). Render a whole line at 24 fps (`render/frames.ts --w 540 --h 960 --at <t0+k/24>` and crop the face) beside a Pixar talking close: `ffmpeg -ss 121.35 -t 0.75 -i ref/pixar/trailers/luca.mp4 -vf fps=24,...`. Then:
+   - Check other words the letter rules get wrong, as they did "the": print `peaks.mts` over whole lines and look for a 0.0x on a word with a vowel.
+   - Make the jaw continuous through fast syllables ("making", "building" still dip to a closure between syllables at 24 fps; a real jaw only half-closes on a k or an l).
+   - Look for any mouth shape that still exaggerates at full size (the pucker on "sure", the A on stressed words).
+   - Make the mouth settle between phrases, against acting's own mouth keys (UPPER_MOUTH).
 3. The old open items (below) only where they make the face more appealing.
 
 ## Run 3's resume (superseded by run 4's above; end of run 3, 2026-10-19 ~13:00 UTC)
