@@ -477,7 +477,9 @@ export function neckField(id: CharId): Tagged {
  * (reach, str: bakeAO's), and the face's takes the eyes and lids (an eye's ball and shell, `r` × its radius): a soft
  * shadow on the face round each lid
  */
-export const LID_FOLD = { on: true, reach: 0.0016, str: 0.45, r: 1.07 };
+// (str 0.22, r 1.02, run 4: at 0.45 and 1.07 the lids' rim shading and the eyes' ring on the face read as bags under the
+// smile's lower lids and a dark halo round a shut eye; off, the lids went flat and light, pasted discs)
+export const LID_FOLD = { on: true, reach: 0.0016, str: 0.22, r: 1.02 };
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
   const li = which === 'U' ? LID.inner : LID.lowerInner;

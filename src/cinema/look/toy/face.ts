@@ -246,7 +246,9 @@ export const PUCKER_OPEN = { from: 0.18, to: 0.5, by: 0.75, toFunnel: 0.5, max: 
  * in from blink `from`): the shut lids stood proud of the face as round caps, the ball's 0.22 r out of the face under a
  * lid shell (critic r10, 16 counting-her at 33.76); the ball is hidden by then, and its lids keep their place round it
  */
-export const LID_SHUT = { flat: 0.16, from: 0.6 };
+// (flat 0.22, run 4: the ball's 0.22 r out of the face flattened all the way, so a shut lid sits flush like the live version's;
+// at 0.16 it still read as a puffy shell, the director at 20e257e8)
+export const LID_SHUT = { flat: 0.22, from: 0.6 };
 /** the most the two sides' lipStretch may differ (a corner stretched out alone smeared the mouth onto the far cheek) */
 export const STRETCH_ASYM = 0.15;
 /**
@@ -256,7 +258,9 @@ export const STRETCH_ASYM = 0.15;
 export const LID_AO_ALB = 0.45;
 /** the flesh's follow-through: fleshY per metre of the head's lag (FacePose.lag's y), at most `max` either way */
 export const FLESH_LAG = { gain: 150, max: 1 };
-export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14 };
+// (cheek 0.6, run 4: at 0.9 a smile's cheek pushed the lower lid up into a round pad over a bag, lumpy, not Pixar's clean
+// crescent with a smooth cheek under it, the director at 20e257e8)
+export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14 };
 /**
  * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
  * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a
@@ -268,7 +272,9 @@ export const LIDS = { cheek: 0.9, lowGain: 0.5, upSquint: 0.08, droop: 0.45, bro
  * was a white sliver over the iris, eyes rolled up, 19 at 51.4)
  */
 // (from 0.15, to 1.3: from 0.4 a smile's squint (~0.7) left the lower lid's edge flat, a separate pad under the iris, critic r13)
-export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.3, lowMax: 0.12, upDown: 0.12 };
+// (up 0.36, upDown 0.2, run 4: with the lower lid's push less (LIDS.cheek 0.6), the laugh's squeeze comes from the upper lid;
+// at 0.3 and 0.12 the laughing eyes stayed open)
+export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.36, lowMax: 0.12, upDown: 0.2 };
 
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
