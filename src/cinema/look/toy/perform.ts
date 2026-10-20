@@ -86,6 +86,11 @@ const PUT_OFF = { out: 0.07, up: 0.05 };
  */
 const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, rest: 0.16, props: new Set(['kettle']) };
 /**
+ * PUT_REST: a cup set down, the hand stays on it `cup` s, still holding, before it comes off its wall (inside the withdraw's own
+ * time, as PUT_OFF_TOP.rest): let go of as it touched, Felix's hand flew off his glass the frame it landed (01 at 96.8)
+ */
+const PUT_REST = { cup: 0.14 };
+/**
  * the kettle held by its top handle: the elbow's pole out to the holding side (`out`), down (`down`) and back (`back`). Held
  * up over the counter the wrist is above June's shoulder, and the rest's pole (straight back) put the elbow up at her mouth,
  * the upper arm across her face (critic r10's must-fix, 14 at 0.10-0.68), then the chest rule took it down in a frame as the
@@ -4387,7 +4392,7 @@ export class Performer {
         } else {
           // (SETTLE: back past where it's going and settling there)
           // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
-          const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : 0;
+          const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : CUP_PROPS.has(e.prop) ? PUT_REST.cup : 0;
           const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
           if (e.hand === 'B') {
             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
@@ -4406,7 +4411,7 @@ export class Performer {
             const out = target.wrist.clone().sub(ctr).setY(0);
             if (out.lengthSq() > 1e-8) out.normalize();
             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
-            const k1 = minJerk(clamp(((t - e.t - PUT.carry) / PUT.back) / 0.45, 0, 1));
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
             // (back to a rest in the lap over the table's edge, not through it: straight, the fingers swept under the top
             // and its push threw the hand 3 cm inside a frame, 01's Felix leaving the glass at 97.1 s)
             a.wrist.copy(seated ? lapLerp(c, target.wrist.clone().lerp(off, k1), a.wrist, k) : target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
@@ -4578,7 +4583,8 @@ export class Performer {
       for (const e of p.hands) {
         if (e.prop !== name) continue;
         if (e.verb === 'hold') ev.push({ k: e.t <= 0.05 ? -1e9 : e.t + PICK.reach, up: true });
-        else if (e.verb === 'drop') ev.push({ k: e.t + PUT.carry, up: false });
+        // (a cup back in the hands' way once its hand has come off it, PUT_REST)
+        else if (e.verb === 'drop') ev.push({ k: e.t + PUT.carry + (CUP_PROPS.has(name) ? PUT_REST.cup : 0), up: false });
       }
     ev.sort((a, b) => a.k - b.k);
     let w = 1;
