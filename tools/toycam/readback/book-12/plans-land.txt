@@ -1,11 +1,9 @@
-[toy-plan] close JUNE 19.55 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":20.3288,"ang":0.28},{"t":22.146,"ang":0.28},{"t":23.9632,"ang":0.28},{"t":25.6506,"ang":0.28}]},"sideAt":{"x":-0.6949,"y":1.5,"z":30.0405},"approved":true} approved
-[toy-plan] close JUNE 27.75 resumes 19.55 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1},"sideAt":{"x":-0.6949,"y":1.5,"z":30.0405},"approved":true}
-[toy-plan] close JUNE 40.83 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":41.5596,"ang":0.28},{"t":43.26200000000001,"ang":0.28},{"t":44.964400000000005,"ang":0.28},{"t":46.54520000000001,"ang":0.28}]},"sideAt":{"x":0.7733,"y":1.5,"z":30.0347},"approved":true} approved
-[toy-plan] ots FELIX 26.04 {"ots":{"D":1.5,"th":0.68,"hk":0},"sideAt":{"x":-0.1537,"y":1.5,"z":30.0617},"approved":true} approved
-[toy-plan] ots FELIX 33.20 {"ots":{"D":1.5,"th":0.7,"hk":0},"sideAt":{"x":-0.1961,"y":1.5,"z":30.0531},"approved":true} approved
-[toy-plan] ots JUNE 4.22 {"ots":{"D":1.5,"th":0.7,"hk":0},"sideAt":{"x":-0.0774,"y":1.5,"z":30.0253},"approved":true} approved
-[toy-plan] ots JUNE 50.14 {"ots":{"D":1.5,"th":0.72,"hk":0},"sideAt":{"x":-0.7775,"y":1.5,"z":30.0335},"approved":true} approved
-[toy-plan] single FELIX 16.14 resumes 9.84 {"adj":{"ang":-0.64,"k":1,"dy":0,"lead":1,"z":1},"sideAt":{"x":0.0985,"y":1.5,"z":30.0712},"approved":true}
-[toy-plan] single FELIX 46.91 {"adj":{"ang":-1,"k":1,"dy":0.4,"lead":1,"z":0.72},"sideAt":{"x":0.0517,"y":1.5,"z":30.0265},"approved":true} approved
-[toy-plan] single FELIX 9.84 {"adj":{"ang":-0.64,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":11.005200000000002,"ang":-0.64},{"t":13.724000000000002,"ang":-0.64},{"t":16.442800000000002,"ang":-0.64},{"t":18.9674,"ang":-0.64}]},"sideAt":{"x":0.0985,"y":1.5,"z":30.0712},"approved":true} approved
-[toy-plan] single JUNE 14.24 {"adj":{"ang":0.58,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":14.467999999999998,"ang":0.58},{"t":14.999999999999998,"ang":0.58},{"t":15.531999999999998,"ang":0.58},{"t":16.025999999999996,"ang":0.58}]},"sideAt":{"x":0.049857140250091046,"y":1.5,"z":30.105709942433162}}
+[toy-plan] close JUNE 18.55 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":19.3288,"ang":0.28},{"t":21.146,"ang":0.28},{"t":22.9632,"ang":0.28},{"t":24.6506,"ang":0.28}]},"sideAt":{"x":-0.6949,"y":1.5,"z":30.0405},"approved":true} approved
+[toy-plan] close JUNE 26.75 resumes 18.55 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1},"sideAt":{"x":-0.6949,"y":1.5,"z":30.0405},"approved":true}
+[toy-plan] close JUNE 39.83 {"adj":{"ang":0.28,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":40.5596,"ang":0.28},{"t":42.26200000000001,"ang":0.28},{"t":43.964400000000005,"ang":0.28},{"t":45.54520000000001,"ang":0.28}]},"sideAt":{"x":0.7733,"y":1.5,"z":30.0347},"approved":true} approved
+[toy-plan] ots FELIX 25.04 {"ots":{"D":1.5,"th":0.68,"hk":0},"sideAt":{"x":-0.1537,"y":1.5,"z":30.0617},"approved":true} approved
+[toy-plan] ots FELIX 32.20 {"ots":{"D":1.5,"th":0.7,"hk":0},"sideAt":{"x":-0.1961,"y":1.5,"z":30.0531},"approved":true} approved
+[toy-plan] ots JUNE 3.62 {"ots":{"D":1.5,"th":0.7,"hk":0},"sideAt":{"x":-0.0774,"y":1.5,"z":30.0253},"approved":true} approved
+[toy-plan] ots JUNE 49.14 {"ots":{"D":1.5,"th":0.72,"hk":0},"sideAt":{"x":-0.7775,"y":1.5,"z":30.0335},"approved":true} approved
+[toy-plan] single FELIX 45.91 {"adj":{"ang":-1,"k":1,"dy":0.4,"lead":1,"z":0.72},"sideAt":{"x":0.0517,"y":1.5,"z":30.0265},"approved":true} approved
+[toy-plan] single FELIX 8.84 {"adj":{"ang":-0.64,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":10.005200000000002,"ang":-0.64},{"t":12.724000000000002,"ang":-0.64},{"t":15.442800000000002,"ang":-0.64},{"t":17.9674,"ang":-0.64}]},"sideAt":{"x":0.0985,"y":1.5,"z":30.0712},"approved":true} approved

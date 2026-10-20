@@ -11,11 +11,16 @@
 #   plans-land.txt  each planned shot's [toy-plan] line at its first frame, landscape
 #   plans-port.txt  the same, portrait
 #   masters.jsonl   each establish/wide master (relwide.mts), both aspects
+#   retimed.json    the film's timing's `retimed` passes at that commit (readback.sh since the release freeze of
+#                   b1a79a09). The pins match a shot by its start in the timing the film was first released in (look.ts
+#                   maps a shot's start back through beforeRetime, src/show/retime-map.ts), so the read-back's starts,
+#                   logged in the commit's timing, are mapped back through these passes. A read-back without the file
+#                   (made before the retime) is already in the released timing.
 # A film missing from the list is never pinned, whatever folders exist; a listed film with no read-back, or one made
 # at another commit, stops the run.
 #
 # --check: change nothing; exit 1 if the tables in look-approved.ts differ from what the list and read-backs make.
-import json, os, re, sys
+import json, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -27,7 +32,26 @@ def r4(v):
     return round(v, 4)
 
 
+def before_retime(passes, at):
+    # (src/show/retime-map.ts beforeRetime, line for line)
+    x = at
+    for p in reversed(passes):
+        removed = 0
+        for a, b in p['cuts']:
+            if x + removed < a - 1e-6:
+                break
+            removed += b - a
+        x += removed
+    return math.floor(x * 1000 + 0.5) / 1000
+
+
+def retimed(d):
+    f = os.path.join(d, 'retimed.json')
+    return json.load(open(f)) if os.path.exists(f) else []
+
+
 def plan_entries(film, d):
+    rt = retimed(d)
     ss = [l.split() for l in open(os.path.join(d, 'shots.txt')) if l.startswith('SHOT')]
     out = []
     for asp in ('land', 'port'):
@@ -58,15 +82,16 @@ def plan_entries(film, d):
                 b = pl['base']
                 pl['base'] = {'pos': [r4(b['pos'][c]) for c in 'xyz'], 'target': [r4(b['target'][c]) for c in 'xyz'], 'fov': round(b['fov'], 3)}
             s = ss[i]
-            out.append({'i': i, 'asp': asp, 'kind': s[3], 'subject': s[4] if len(s) > 4 and s[4] != 'push' else '', 't0': round(t0, 3), 'plan': pl})
+            out.append({'i': i, 'asp': asp, 'kind': s[3], 'subject': s[4] if len(s) > 4 and s[4] != 'push' else '', 't0': round(before_retime(rt, t0) if rt else t0, 3), 'plan': pl})
     return out
 
 
 def wide_entries(d):
+    rt = retimed(d)
     out = []
     for l in open(os.path.join(d, 'masters.jsonl')):
         w = json.loads(l)
-        out.append({'i': w['i'], 'asp': w['asp'], 'kind': w['kind'], 't0': w['t0'], 'pos': w['pos'], 'target': w['target'], 'fov': w['fov']})
+        out.append({'i': w['i'], 'asp': w['asp'], 'kind': w['kind'], 't0': before_retime(rt, w['t0']) if rt else w['t0'], 'pos': w['pos'], 'target': w['target'], 'fov': w['fov']})
     return out
 
 

@@ -2,5 +2,3 @@
 [toy-plan] ots FELIX 16.55 {"asSingle":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.1919,"y":1.36,"z":28.0788},"approved":true} approved
 [toy-plan] ots JUNE 10.93 {"ots":{"D":1.5,"th":0.4,"hk":0},"sideAt":{"x":0.0769,"y":1.36,"z":28.0697},"approved":true} approved
 [toy-plan] single FELIX 9.23 {"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.72},"sideAt":{"x":0.0842,"y":1.36,"z":28.064},"approved":true} approved
-[toy-plan] two FELIX 13.15 {"asSingle":true,"twoAs":true,"adj":{"ang":-0.8,"k":0.7,"dy":0,"lead":1,"z":0.8},"sideAt":{"x":0.0152,"y":1.36,"z":28.0764},"approved":true} approved
-[toy-plan] two JUNE 14.85 {"ots":{"D":1.5,"th":0.4,"hk":0},"twoAs":true,"sideAt":{"x":-0.1196,"y":1.36,"z":28.0843},"approved":true} approved

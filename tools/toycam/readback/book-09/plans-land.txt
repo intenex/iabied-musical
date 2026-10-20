@@ -1,7 +1,5 @@
 [toy-plan] close FELIX 22.48 {"adj":{"ang":-0.36,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":22.8532,"ang":-0.36},{"t":23.724,"ang":-0.36},{"t":24.5948,"ang":-0.36},{"t":25.4034,"ang":-0.36}]},"approved":true} approved
-[toy-plan] ots FELIX 1.70 {"ots":{"D":1.5,"th":0.68,"hk":0},"approved":true} approved
-[toy-plan] ots FELIX 15.04 {"ots":{"D":1.5,"th":0.8000000000000004,"hk":0,"clear":true,"err":2.3484093400179233,"fgOut":false},"sideAt":{"x":3.115543503576891,"y":1.5,"z":29.889611991187707}}
+[toy-plan] ots FELIX 3.45 {"ots":{"D":1.5,"th":0.68,"hk":0},"approved":true} approved
 [toy-plan] ots FELIX 31.67 {"asSingle":true,"adj":{"ang":-0.72,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":31.967599999999997,"ang":-0.72},{"t":32.662,"ang":-0.72},{"t":33.3564,"ang":-0.72},{"t":34.0012,"ang":-0.72}]},"approved":true} approved
-[toy-plan] ots JUNE 17.04 resumes 9.42 {"ots":{"D":1.5,"th":0.74,"hk":0},"approved":true}
 [toy-plan] ots JUNE 25.59 {"ots":{"D":1.5,"th":0.72,"hk":0},"approved":true} approved
 [toy-plan] ots JUNE 9.42 {"ots":{"D":1.5,"th":0.74,"hk":0},"approved":true} approved

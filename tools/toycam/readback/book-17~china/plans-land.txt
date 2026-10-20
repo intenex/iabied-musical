@@ -1,5 +1,3 @@
 [toy-plan] close JUNE 17.09 {"adj":{"ang":0.24,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":17.5508,"ang":0.24},{"t":18.626,"ang":0.24},{"t":19.7012,"ang":0.24},{"t":20.6996,"ang":0.24}]},"sideAt":{"x":-0.7082,"y":1.5,"z":30.0441},"approved":true} approved
-[toy-plan] ots FELIX 11.10 {"ots":{"D":1.5,"th":0.7000000000000003,"hk":0,"clear":true,"err":2.1075975431532883,"fgOut":false},"sideAt":{"x":0.8831696204195709,"y":1.5,"z":30.0595309030051}}
-[toy-plan] ots JUNE 13.00 resumes 3.50 {"asSingle":true,"adj":{"ang":0.6416528199264866,"k":0.7,"dy":0,"lead":0.5,"z":1},"sideAt":{"x":0.6957,"y":1.5,"z":30.0362},"approved":true}
 [toy-plan] ots JUNE 3.50 {"asSingle":true,"adj":{"ang":0.64,"k":0.7,"dy":0,"lead":0.5,"z":1,"keys":[{"t":4.9124,"ang":0.64},{"t":8.208,"ang":0.68},{"t":11.5036,"ang":0.64},{"t":14.5638,"ang":0.64}]},"sideAt":{"x":0.6957,"y":1.5,"z":30.0362},"approved":true} approved
 [toy-plan] single FELIX 15.27 {"adj":{"ang":-0.6,"k":1,"dy":0,"lead":1,"z":1,"keys":[{"t":15.488400000000002,"ang":-0.6},{"t":15.998000000000001,"ang":-0.6},{"t":16.5076,"ang":-0.6},{"t":16.980800000000002,"ang":-0.6}]},"sideAt":{"x":0.1038,"y":1.5,"z":30.0713},"approved":true} approved
