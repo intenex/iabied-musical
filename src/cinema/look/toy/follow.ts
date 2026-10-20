@@ -141,13 +141,15 @@ const massLock = (id: 'june' | 'felix'): LockSpec => {
  * RUN 3 (critic r10: still "no visible drag or settle on the bun", and the pack judges 480 px tiles where June is ~75 px tall):
  * the knot tips further (gain 0.6, max 0.6: 33° on 01's sit drop at 38.08, was 24°) and bobs more (squash 1.6, at most 0.24),
  * the loops to 40°, all at zeta 0.32 (one clear overshoot, settled in ~0.5 s)
+ * RUN 4 (the user: "fidgety"): the knot's squash 1.6 -> 0.8, at most 0.3 -> 0.2: it flipped between its limits (0.70 <-> 1.30) on
+ * every walk step
  */
 export const LOCKS: Partial<Record<CharId, LockSpec[]>> = (() => {
   const K = juneKnot();
   const mid = (pts: V3[]): V3 => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0] as V3);
   return {
     june: [
-      { name: 'knot', parent: 5, pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 1.6, squashMax: 0.3 },
+      { name: 'knot', parent: 5, pivot: K.at(0.13), mass: K.at(0.172), hz: 1.5, zeta: 0.5, gain: 0.35, max: 0.8, hang: 0.25, squash: 0.8, squashMax: 0.2 },
       { name: 'loopL', parent: 1, pivot: K.local([0.04, -0.006, 0.03]), mass: K.local(mid([[0.068, -0.004, 0.044], [0.082, -0.016, 0.018], [0.062, -0.022, -0.01]])), hz: 1.3, zeta: 0.4, gain: 0.7, max: 0.9, hang: 0.8 },
       { name: 'loopR', parent: 1, pivot: K.local([-0.045, -0.004, -0.03]), mass: K.local(mid([[-0.072, 0.006, -0.046], [-0.086, 0.004, -0.03]])), hz: 1.35, zeta: 0.4, gain: 0.7, max: 0.9, hang: 0.8 },
       // (the sweep: about the cranium's centre, a slide of at most `max` rad × ~14 cm, so ~1.3 cm at the fringe; no hang)
