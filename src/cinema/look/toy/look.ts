@@ -834,6 +834,8 @@ class ToyLook implements Look {
         [cr.c[0] + cr.r[0], cr.c[1], cr.c[2]], [cr.c[0] - cr.r[0], cr.c[1], cr.c[2]], [cr.c[0], cr.c[1] + cr.r[1], cr.c[2]], [cr.c[0], cr.c[1], cr.c[2] + cr.r[2]], [cr.c[0], cr.c[1], cr.c[2] - cr.r[2]],
       ];
       for (const l of loc) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(M) : off());
+      // (the jaw: the lower lip's front and the chin as the jaw carries them, so a fast-closing jaw gets its sub-frames)
+      for (const l of [[0, A.mouth[1] - 0.012, A.mouth[2]], [F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2]]]) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(c.faceRig.jaw.matrix).applyMatrix4(M) : off());
       for (const sd of ['L', 'R'] as const) {
         out.push(show ? c.jointWorld(`fore${sd}`) : off());
         // (the hand's own joints, the fingers' and the thumb's, and each finger's tip a joint's length beyond its last)
