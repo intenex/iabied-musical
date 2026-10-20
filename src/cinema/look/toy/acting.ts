@@ -313,9 +313,10 @@ const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
  * glance (the eyes `look.x` across and `look.y` down for `look.dur` s, the head a little with them). A pause of `pause` s or
  * more inside a line is a thought: the eyes go down (`pauseY`) and away over it, a swallow (the lips press) in its middle,
  * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back from `back` s before it with a blink, the
- * eyes over `backEyes` s and the head over `backHead`
+ * eyes over `backEyes` s and the head over `backHead`; at `pauseKnit.at` of the way to the return, a brow beat over
+ * `pauseKnit.dur` s (a hurt line: UPPER.knit's worry times `pauseKnit.amp`, the side by turns; any other: a one-brow flick)
  */
-const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07 };
+const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 } };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -981,6 +982,13 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         // in "I'm not using her. I'm counting her." the face held, critic r10 at 16 34.01-34.59)
         out.tilts2.push({ t: a + (b - a) * 0.35, roll: (hash(seed + w.t1 * 2.7) > 0.5 ? 1 : -1) * LIFE.pauseTilt });
         out.breaths.push(nx.t0);
+        // (LIFE.pauseKnit: and the thought shows in the brows in the pause's second half, through the eyes' return: a hurt line's
+        // inner brows up and in, any other line's one brow up; with the swallow alone the face held 7 frames, critic r17 at
+        // 16 34.01-34.59)
+        const hurtNow = spans.some((x) => x.a.hurt >= 0.4 && x.t0 <= w.t1 + 0.1 && x.t1 >= w.t1 - 0.1);
+        const tk = a + (b - a) * LIFE.pauseKnit.at;
+        if (hurtNow) out.upKnits.push({ t: tk, dur: LIFE.pauseKnit.dur, amp: LIFE.pauseKnit.amp * (hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1) });
+        else out.bits.push({ t: tk, kind: 'flick', sg: hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1 });
       });
       const marks: number[] = [l.t0, l.t1];
       for (const f of out.upFlashes) if (f.t >= l.t0 - 0.1 && f.t <= l.t1) marks.push(f.t);
