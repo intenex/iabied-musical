@@ -2,7 +2,25 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (end of run 3, 2026-10-19 ~13:00 UTC; for a session on any machine after the weekly reset)
+## RESUME HERE (run 4, 2026-10-19 ~02:30 UTC; for a session on any machine)
+
+**The direction changed (the user, 2026-10-19).** Having watched run 3's renders against the live 83b9c6ff, the user said the faces had got worse: "less facelike and kind of scary looking", "super weird under the chin, way too hollow and sharp". Then: "we need to improve quality way beyond the live films currently are at but without the bad regressions; really study Pixar films and make it like that level of quality", "keep all the obvious bugs you fixed", and "make the speaking ... look insanely natural". So the target is still Pixar, with live as the floor. Natural and appealing beats the critics' "reads at 480 px". Pixar faces are soft, round volumes with clean simple shapes; the expression comes from the brows, lids, cheeks and mouth corners moving together subtly; no sockets, creases or carved jaws.
+
+**Run 4's face commits** (pushed; see `git log --grep "the user"`):
+- `22e979fc` lip-sync timing: lipsync.ts `SOUND_W` gives a word's vowels their share of its time (the voice's character timings split words evenly, and the B of "job" shut the lips a frame after the vowel opened); `REDUCED` 0.65, `GAIN.func` 0.85; sculpt-face.ts `TUCK.up` 3 mm (F/V's lip on the teeth, no dark gap).
+- The head back to the live round silhouette. The hollow, sharp underside was `APPEAL.jawCut` (a plane carved under the jaw to a crease at the neck). The pear and "no chin" came from `APPEAL.chin`, `CHIN_DEF`, `JAW_TAPER` and June's `NECK_THICK`. All are off, with the old values in comments; Felix's `jawCorner` too.
+- The eyes and the creases: `EYE_ORBIT` and `LID_SKIN` are off (puffy rings round a closed eye, sockets: an older, tired face). materials.ts `WRK_*` is a hint only (crow's feet and chin dimpling off).
+- Gentler speech: face-rig.ts E/I/S keep the lips nearer the teeth (no toothy grin); `PUCKER` narrow 0.4, fwd 0.006 (no duck pout); lipsync.ts `GAIN` content 1.12, emph 1.3, stressK 0.2, max 1.3; `SQUARE` 0.35/0.3/0.3; `CORNERS.scale` 0.6 (a calm mouth between phrases).
+- Stills: `<M>/pixar-face/live_head_fixed.jpg` (live | HEAD | fixed), `cmpC_myjob.jpg`, `cmpC_land.jpg`, `cmpC_felix.jpg`; Pixar ref `pixar_ref_luca_121.60.jpg`. `<M>` is the run-4 director session's scratchpad.
+
+**Parked (don't apply without re-judging against "natural and appealing"):** `patches/face-lipsync-grief-square.patch` (held grief corners, angry square), `face-jaw-open-036.patch` (a bigger jaw: no), `face-june-lower-face-v2.patch` (June's heart-shaped lower face; maybe later as a gentle option on the round head).
+
+**Next, in order:**
+1. The user's verdict on the fixed faces. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
+2. Natural speech: watch a whole line at 24 fps beside a Pixar talking close (luca 121.0-122.3). Look for jaw motion that's continuous rather than per-syllable pulses, small consonant shapes, and the mouth settling between phrases.
+3. The old open items (below) only where they make the face more appealing.
+
+## Run 3's resume (superseded by run 4's above; end of run 3, 2026-10-19 ~13:00 UTC)
 
 **State.** The face work is all pushed; the last face commit is `c9310685`. The blind critics through run 3:
 - r10: appeal 3, face 3, lips 3, eyes 3.
