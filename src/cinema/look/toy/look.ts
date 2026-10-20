@@ -12,7 +12,7 @@ import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness, type Opening } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
-import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor } from './look-approved.ts';
+import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor, type ApprovedPlan } from './look-approved.ts';
 import { beforeRetime } from '../../../show/retime-map.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { DIMS, FACE, type CharId } from './rig.ts';
@@ -1379,7 +1379,7 @@ class ToyLook implements Look {
     const r = FORCE_CAM ? null : this.resumeOf(f.shot);
     // (the pins match a shot by its start in the released timing: a retimed scene's times map back through beforeRetime)
     const at = { asp: P ? 'port' : 'land', kind: f.shot.kind, t0: beforeRetime(this.scene.timing, f.shot.t0), i: this.scene.director.shots.findIndex((s) => s.t0 === f.shot.t0) };
-    const own = approvedFor(APPROVED_WIDES[this.scene.id], at) ?? approvedFor(APPROVED_PLANS[this.scene.id], { ...at, subject: f.shot.subject ?? '' });
+    const own = approvedFor(APPROVED_WIDES[this.scene.id], at) ?? pinnedPlan(this.scene, f.shot, at.asp);
     if (r && !own) {
       const first = this.chooseWide({ ...frameAtT(f, r.t0), shot: { ...r, u: 0 } }, cams, P, aspect);
       this.wideCache.set(key, first);
@@ -1651,15 +1651,16 @@ class ToyLook implements Look {
     const kind = sh.kind;
     // (a released film's shot plays the plan it was rendered with: look-approved.ts)
     const asp = P ? 'port' : 'land';
-    const ap = FORCE_CAM ? undefined : approvedFor(APPROVED_PLANS[this.scene.id], { asp, kind, subject: sh.subject ?? '', t0: beforeRetime(this.scene.timing, sh.t0), i: this.scene.director.shots.findIndex((s) => s.t0 === sh.t0) });
-    if (ap) {
+    const pin = FORCE_CAM ? undefined : pinnedPlan(this.scene, sh, asp);
+    const ap = pin?.e;
+    if (pin && ap) {
       const q = ap.plan;
       if (q.ots) plan.ots = { ...q.ots };
       if (q.asSingle) plan.asSingle = true;
       if (q.asOts) plan.asOts = true;
       if (q.twoAs) plan.twoAs = true;
       if (q.insertAng !== undefined) plan.insertAng = q.insertAng;
-      if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: sh.t0 + k.dt, ang: k.ang })) };
+      if (q.adj) plan.adj = { ...q.adj, keys: q.adj.keys?.map((k) => ({ t: pin.t0 + k.dt, ang: k.ang })) };
       // (the side of the line it was released on: SIDE_LOCK, in the films released since c3a89a84)
       if (q.sideAt) plan.sideAt = V(q.sideAt.x, q.sideAt.y, q.sideAt.z);
       if (q.otsHold) plan.otsHold = V(q.otsHold.x, q.otsHold.y, q.otsHold.z);
@@ -2445,6 +2446,19 @@ const WIDE_UNSEEN = { angle: 1.2, cost: 2 };
  * sat where the posed ones do, took a camera by the front door with Felix's back filling the frame's side
  */
 const WIDE_AZ = 0.8;
+/**
+ * a released film's plan for this shot (look-approved.ts), matched at its start or else at the cut it had before
+ * MOVE_CUT waited for its subject's move (director.ts `cut`): that plan keeps its own clock (`t0`, its swing keys' zero),
+ * so a close that waits for a sit frames the seated actor as the released close did once they sat (04, 16)
+ */
+function pinnedPlan(scene: SceneInfo, sh: { kind: string; t0: number; subject?: string; cut?: number }, asp: string): { e: ApprovedPlan; t0: number } | undefined {
+  const i = scene.director.shots.findIndex((s) => s.t0 === sh.t0);
+  for (const t of sh.cut !== undefined ? [sh.t0, sh.cut] : [sh.t0]) {
+    const e = approvedFor(APPROVED_PLANS[scene.id], { asp, kind: sh.kind, subject: sh.subject ?? '', t0: beforeRetime(scene.timing, t), i });
+    if (e) return { e, t0: t };
+  }
+  return undefined;
+}
 export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1: number }, cams: Record<string, CamPose>, aspect: number): CamPose {
   // (a released film's master as it was rendered: look-approved.ts. 01's opening, for one, is a master the search has
   // since ruled out, by the 0.6 m keep-out and WIDE_AZ: the director kept the live composition, 2026-10-10)

@@ -1,4 +1,5 @@
 import type { SceneScript, SceneTiming, TimedDialogue } from './types.ts';
+import { Blocking } from './stage/blocking.ts';
 
 /**
  * THE DIRECTOR: turns a voiced scene (its script + tools/voice timing) into a
@@ -62,6 +63,8 @@ export interface ShotCue {
   spec?: string;
   /** a reaction cut: the listener during someone else's long line (REACT) */
   reaction?: boolean;
+  /** where the cut was before MOVE_CUT waited for its subject's move to end (a released film's camera pin matches it) */
+  cut?: number;
 }
 
 // ------------------------------------------------------------------ tunables
@@ -94,6 +97,27 @@ const BLINK_DUR = 0.16;
  *  start since 540eb5a0, so the cuts' index shifts don't lose them) */
 const REACT_ON = typeof location !== 'undefined' && /[?&]toyreact=1\b/.test(location.search);
 const REACT = { minLine: 6, twoAt: 11, from: 0.28, to: 0.75, gap: 0.22, dur: 1.9, minDur: 1.4, maxDur: 2.6, near: 30 };
+/**
+ * MOVE_CUT: a cut onto a single, close or over-the-shoulder of someone sitting down or standing up (the Blocking's move,
+ * with any walk to or from the seat, runs at the cut or starts within `lead` s of it) waits for the move to end, plus
+ * `settle` s; a walk alone doesn't wait (a close may follow a walk, and a walk the wide shows whole turns its walker's
+ * head off the lens, perform.ts WALK_LOOK, which in 06 then snapped back to June 45 deg in a frame). From the
+ * establish or a wide, which shows the move whole, that shot holds on until then (and holds on through the line when
+ * the wait leaves the new shot under MIN_SHOT before the next line); from anything else the cut is to the wide instead.
+ * A close had to carry the move: June's turn, step and sit in 16 at 6.1-8.7 (she spun away in a blur under "They do. Ten
+ * percent"), Felix's sit in 04 at 1.7-3.1 (the shot opened on a face cut by the frame's top that sank to its bottom edge)
+ */
+const MOVE_CUT = { lead: 0.6, settle: 0.35, step: 0.05, max: 8 };
+/**
+ * JUMP_CUT: no cut between two framings that show the same picture (the camera nudged 20-50 px in a frame, a jump cut
+ * inside what reads as one shot): a two-shot after a two-shot (it frames the pair from their middle, so the turn to the
+ * other speaker moved nothing but the master: 11 at 24.32, 13 at 66.13 and 67.83, 06~learn-values at 14.85, and 10 at
+ * 72.59, where Okafor is in both), and a single after an over-the-shoulder on the same face or the reverse (05 at 14.73
+ * and 23.69, 10 at 25.42). The quick exchange plays in the first two-shot; in 9:16, where a two-shot too wide for the
+ * frame plays as an over-the-shoulder on its speaker, that one holds through the other's quick line. The cut is skipped
+ * but counted, so every later shot keeps its time and kind (WIDE_EVERY)
+ */
+const JUMP_CUT = true;
 /** an expression fades this long after the character's last line (s) */
 const EMOTION_HOLD = 6;
 
@@ -164,6 +188,8 @@ export class Director {
   private mouths = new Map<number, MouthKey[]>();
   private emphTimes = new Map<string, number[]>();
   private propLooks: { who: string; what: string; t0: number; t1: number }[] = [];
+  /** who walks, sits down and stands up when (MOVE_CUT) */
+  private blocking: Blocking;
 
   constructor(readonly script: SceneScript, readonly timing: SceneTiming, cast?: string[]) {
     this.lines = timing.lines;
@@ -187,7 +213,26 @@ export class Director {
       const m = /\b([A-Z]{2,})\b[^.]*?\b(?:looks? at|nods? at|points? at|glances? at|picks? up|turns? over)\s+(?:the |his |her |a )?([a-z]+)/.exec(ev.text);
       if (m && this.cast.includes(m[1])) this.propLooks.push({ who: m[1], what: m[2], t0: ev.t, t1: ev.t + 1.8 });
     }
+    this.blocking = new Blocking(timing, this.cast);
     this.buildShots();
+  }
+
+  /**
+   * if `who` is sitting down or standing up (with the walk to or from the seat) at `at` or starts to within MOVE_CUT.lead
+   * s, when the move ends; else null. A walk alone doesn't count: a close can follow a walk (06's Felix to the window)
+   */
+  private moveEnd(who: string, at: number): number | null {
+    let seat = false;
+    const moving = (t: number) => {
+      const s = this.blocking.at(t).actors[who];
+      if (s?.present && s.postureU < 1) seat = true;
+      return !!s && s.present && (s.u < 1 || s.postureU < 1);
+    };
+    let t = at;
+    while (t <= at + MOVE_CUT.lead && !moving(t)) t += MOVE_CUT.step;
+    if (t > at + MOVE_CUT.lead) return null;
+    while (t < at + MOVE_CUT.max && moving(t)) t += MOVE_CUT.step;
+    return seat ? t : null;
   }
 
   /** the spoken line at time t (or null between lines) */
@@ -359,6 +404,9 @@ export class Director {
       .map((e) => ({ t: e.t, spec: e.text.replace(NOW, '').trim() }))
       .sort((x, y) => x.t - y.t);
     let held: ShotCue | null = null;
+    // (the shot the list had on screen before JUMP_CUT and MOVE_CUT skipped, moved or widened one: every later cut keeps
+    // its time and kind)
+    let was: ShotCue | null = null;
     for (let k = 0; k < this.lines.length; k++) {
       const l = this.lines[k];
       while (nows.length && nows[0].t <= l.t0 - CUT_LEAD) {
@@ -368,6 +416,7 @@ export class Director {
         const subject = n.spec.split(/\s+/)[1];
         held = fromSpec(n.spec, n.t, subject ?? l.speaker, subject ? other(subject) : other(l.speaker));
         shots.push(held);
+        was = null;
         cuts++;
       }
       // a gap cut holds through its subject's next line
@@ -375,7 +424,8 @@ export class Director {
       held = null;
       if (l.t1 <= est) continue;
       const prev = shots[shots.length - 1];
-      const at = Math.max(l.t0 - CUT_LEAD, prev.t0 + MIN_SHOT);
+      const before = was ?? prev;
+      const at = Math.max(l.t0 - CUT_LEAD, before.t0 + MIN_SHOT);
       if (at >= l.t1 - 0.4) continue; // no room for a cut: stay on the current shot
       const spec = overrides.get(k);
       const len = l.t1 - l.t0;
@@ -391,9 +441,25 @@ export class Director {
         shot = { t0: at, t1: 0, kind, subject: l.speaker, other: other(l.speaker), push: soft ? 0.6 : 0.2 };
       }
       // same framing on the same speaker as the shot on screen: don't cut, just let it continue
-      if (prev.kind === shot.kind && prev.subject === shot.subject && !spec) continue;
-      shots.push(shot);
+      if (before.kind === shot.kind && before.subject === shot.subject && !spec) continue;
+      was = { ...shot };
       cuts++;
+      // (the same picture as the shot on screen, or the same picture from a nudged camera: JUMP_CUT)
+      if (JUMP_CUT && !spec && ((prev.kind === shot.kind && prev.subject === shot.subject) || sameFrame(prev, shot))) continue;
+      // (onto someone mid-move: MOVE_CUT)
+      if (shot.kind === 'single' || shot.kind === 'close' || shot.kind === 'ots') {
+        const done = this.moveEnd(shot.subject!, at);
+        if (done !== null) {
+          const t = done + MOVE_CUT.settle;
+          if (prev.kind === 'establish' || prev.kind === 'wide') {
+            const next = nextL ? nextL.t0 - CUT_LEAD : end;
+            if (t >= l.t1 - 0.4 || t + MIN_SHOT > next) continue;
+            shot.cut = at;
+            shot.t0 = t;
+          } else shot = { t0: at, t1: 0, kind: 'wide', push: 0.15 };
+        }
+      }
+      shots.push(shot);
     }
     if (REACT_ON) this.reactionCuts(shots);
     // the final line before the song: push in on whoever says it
@@ -404,6 +470,13 @@ export class Director {
     if (!a && !b) shots.splice(1);
     this.shots.push(...shots);
   }
+}
+
+/** two framings that show the same picture: JUMP_CUT */
+function sameFrame(a: ShotCue, b: ShotCue) {
+  if (a.kind === 'two' && b.kind === 'two') return true;
+  const face = (k: ShotKind) => k === 'single' || k === 'ots';
+  return face(a.kind) && face(b.kind) && a.kind !== b.kind && a.subject === b.subject;
 }
 
 export interface ReactionCut {
