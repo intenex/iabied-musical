@@ -708,7 +708,7 @@ export const LIPS = {
 // 0.58, 0.013, 0.005 and 0.55 an OO was a small protruding nub with a dark hole and no lip roll, a black dot in 12's blue light)
 export const PUCKER = { narrow: 0.48, fwd: 0.0095, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.0068, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.0016, evertY: 0.0007 };
 export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
-export const TUCK = { up: 0.0016, back: 0.003, roll: 0.0022 };
+export const TUCK = { up: 0.003, back: 0.003, roll: 0.0022 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift and `innerIn` its pull toward the middle
  * (browInnerUp, the grief brow up and together; the outer end drops

@@ -75,7 +75,7 @@ const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, shapes: new Set(['U'
  * it goes: tagTimes); at most `max`
  * (quiet 0.86, hushed 0.7: at 0.78 a quiet line's open vowels hardly dropped the jaw, critic r8 at 01 40.47 "was")
  */
-const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0.78, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
+const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0.85, funcFull: 1.4, base: 1.0, quiet: 0.86, hushed: 0.7, intense: 1.12, max: 1.5 };
 /**
  * an angry line's stressed words are said through a square mouth (critic r10: on Felix's "Don't." the mouth should go
  * square): the lips off the teeth and stretched wide on the vowel, `up`/`down`/`stretch` × the word's weight (at most 1),
@@ -84,7 +84,7 @@ const GAIN = { emph: 1.45, content: 1.22, stressK: 0.28, stressMax: 1.2, func: 0
 const SQUARE = { up: 0.55, down: 0.5, stretch: 0.4, stress: 1.0 };
 const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell/;
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
-const REDUCED = 0.55;
+const REDUCED = 0.65;
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
@@ -165,6 +165,46 @@ const sided = (pose: Record<string, number>, side: number, w = 1): ChannelPose =
 const VOWELS = 'aeiouy';
 const isL = (c: string) => /[a-z']/.test(c);
 
+/**
+ * THE VOWELS TAKE THE WORD'S TIME (SOUND_W, critic r17: "job" 40.22, "was" 40.47 slits with no jaw travel): the voice's
+ * character timings are mostly an even split of the word (j, o, b 0.08 s each in "job"), so a vowel got no more time than
+ * a consonant and the B's closure ate "job"'s open vowel after one frame. In speech the vowel is the long part. Each
+ * letter's time is weighted (its own share × the weight) within the word's span: the first vowel of a group `vowel`, the
+ * rest of the group `vowel2`; a silent final e, the second of a doubled consonant and the h of a digraph `quiet`; a stop at
+ * the word's end (its closure is short) `stopEnd`; an apostrophe `apos`; else 1
+ */
+const SOUND_W = { vowel: 1.9, vowel2: 1.0, quiet: 0.45, stopEnd: 0.8, apos: 0 };
+function reweigh(text: string, t0: number[], t1: number[]): { t0: number[]; t1: number[] } {
+  const n = text.length;
+  if (n < 2) return { t0, t1 };
+  const lc = text.toLowerCase();
+  const isV = (k: number) => VOWELS.includes(lc[k]) && !(lc[k] === 'y' && k === 0 && n > 1 && 'aeiou'.includes(lc[1]));
+  const w: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const c = lc[k], p = lc[k - 1] ?? '';
+    if (c === "'") w.push(SOUND_W.apos);
+    else if (isV(k)) {
+      // (a final e after a consonant is silent, unless it's the word's only vowel: "the", "be")
+      const silentE = c === 'e' && k === n - 1 && k > 1 && !isV(k - 1) && [...lc.slice(0, k)].some((_, j) => isV(j));
+      w.push(silentE ? SOUND_W.quiet : k > 0 && isV(k - 1) ? SOUND_W.vowel2 : SOUND_W.vowel);
+    } else if ((c === p && !isV(k - 1)) || (c === 'h' && /[tscpwg]/.test(p)) || (c === 'k' && p === 'c') || (c === 'g' && p === 'n')) w.push(SOUND_W.quiet);
+    else if (k === n - 1 && 'bdgkpt'.includes(c)) w.push(SOUND_W.stopEnd);
+    else w.push(1);
+  }
+  const a = t0[0], b = t1[n - 1];
+  const d = w.map((x, k) => Math.max(1e-3, t1[k] - t0[k]) * x);
+  const sum = d.reduce((s, x) => s + x, 0);
+  if (!(sum > 0) || !(b > a)) return { t0, t1 };
+  const o0: number[] = [], o1: number[] = [];
+  let x = a;
+  for (let k = 0; k < n; k++) {
+    o0.push(x);
+    x += ((b - a) * d[k]) / sum;
+    o1.push(k === n - 1 ? b : x);
+  }
+  return { t0: o0, t1: o1 };
+}
+
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
 function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: number; t1: number }[] {
   const word = text.replace(/[^A-Za-z']/g, '');
@@ -180,7 +220,8 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
     return out;
   }
   const out: { c: string; t0: number; t1: number }[] = [];
-  for (let k = 0; k < text.length; k++) if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: t0[k], t1: t1[k] });
+  const rw = /^[A-Za-z']+$/.test(text) ? reweigh(text, t0, t1) : { t0, t1 };
+  for (let k = 0; k < text.length; k++) if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
   return out;
 }
 
