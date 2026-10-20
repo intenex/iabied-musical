@@ -18,8 +18,9 @@ import { loadScene } from '../../../show/stage/scene-video.ts';
 import type { RoomName } from './world.ts';
 
 /**
- * THE EXTERIOR LOOK: the overture (book-00, 11:49 p.m.) and the curtain call
- * (book-20, 7:02 a.m.), the two scenes that happen outside the kitchen window.
+ * THE EXTERIOR LOOK: the overture (book-00, 11:49 p.m., a quick lead-in: the
+ * title, then the kitchen window) and the curtain call (book-20, 7:02 a.m.),
+ * the two scenes that happen outside the kitchen window.
  * It wraps the toy look (the kitchen, its cast, acted from the Blocking) and
  * adds the street (world.ts), the story windows (rooms.ts) and the words
  * (cards.ts, copy.ts), then flies its own camera.
@@ -30,11 +31,19 @@ import type { RoomName } from './world.ts';
  */
 
 // ════════════════════════════════════════════════════════════ tunables
-/** OVERTURE: the title over black (s) */
-const TITLE_IN = 0.6;
-/** titles out, then the city fades up from black (s) */
-const TITLE_OUT: [number, number] = [4.35, 5.0];
-const CITY_IN: [number, number] = [4.9, 6.6];
+/** OVERTURE (≈6.5 s, the user 2026-10-19: "a simple lead in that's quick… No wasted space"): the title over black (s) */
+const TITLE_IN = 0.15;
+/** titles out, then the kitchen window fades up from black: seconds from the piano's first downbeat (the `piano` mark) */
+const TITLE_OUT: [number, number] = [-0.25, 0.3];
+const CITY_IN: [number, number] = [-0.05, 0.7];
+/**
+ * the overture's one shot: the kitchen window on the fourth floor, Felix at the table through the glass, pushing in at a
+ * steady pace from the window fading up to the cut (the scene's end), where the prologue cuts in to the room
+ */
+const WINDOW_PUSH: { pos: [number, number, number]; tgt: [number, number, number]; fov: number }[] = [
+  { pos: [-2.45, 2.1, -9.2], tgt: [-0.6, 1.38, 0.3], fov: 34 },
+  { pos: [-1.48, 1.75, -5.25], tgt: [-0.42, 1.3, 0.3], fov: 34 },
+];
 /** the exterior's light: the moon's and the sun's strength on the facades, the sky's fill */
 const KEY_NIGHT = 0.55;
 const KEY_DAY = 1.5;
@@ -73,39 +82,15 @@ type Key = { t: number; pos: [number, number, number]; tgt: [number, number, num
 type Marks = Record<string, { t0: number; t1: number }>;
 
 /**
- * the overture's camera: high over the city, down past the story windows, through the kitchen glass,
- * round to the prologue's frame. A key with `hold` drifts in a straight line to the next key (each story
- * window is a held, drifting frame); the moves between are smooth.
+ * the overture's camera: one steady push in on the kitchen window (WINDOW_PUSH), from just before the window fades up
+ * to the cut. A key with `hold` drifts in a straight line to the next key.
  */
-function overtureKeys(M: Marks, end: number, finalCam: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }): Key[] {
-  const P = M.pulse.t0, T = M.typewriter.t0, B = M['music-box'].t0, A = M.arpeggio.t0, N = M.piano.t0;
-  const f = finalCam;
+function overtureKeys(M: Marks, end: number): Key[] {
+  const N = M.piano?.t0 ?? end - 3.6;
+  const [a, b] = WINDOW_PUSH;
   return [
-    // the city, high and wide, sliding in
-    { t: P, pos: [-25, 31, -61], tgt: [-1, 5, 0], fov: 34, hold: true },
-    { t: P + 2.6, pos: [-21, 28, -55], tgt: [0, 5.5, 0], fov: 34 },
-    // the programmer (typewriter clicks)
-    { t: T + 0.2, pos: [6.7, 12.1, -7.7], tgt: [5.0, 10.95, 0.5], fov: 34, hold: true },
-    { t: B - 0.9, pos: [5.8, 11.7, -6.9], tgt: [5.05, 10.95, 0.5], fov: 34 },
-    // the couple asleep (the music box)
-    { t: B + 0.6, pos: [3.2, 8.55, -6.9], tgt: [2.2, 7.75, 0.5], fov: 34, hold: true },
-    { t: A - 0.35, pos: [2.75, 8.35, -6.5], tgt: [2.2, 7.75, 0.5], fov: 34 },
-    // the nurse (the arpeggio: Sixteen Hours)
-    { t: A + 0.8, pos: [0.3, 5.45, -7.0], tgt: [-0.8, 4.6, 0.5], fov: 34, hold: true },
-    { t: N - 0.9, pos: [-0.25, 5.15, -6.5], tgt: [-0.8, 4.6, 0.5], fov: 34 },
-    // the kitchen window: Felix at the table, through the glass
-    { t: N + 2.6, pos: [-2.15, 1.85, -7.6], tgt: [-0.55, 1.35, 0.3], fov: 34, hold: true },
-    { t: N + 4.2, pos: [-1.95, 1.8, -7.0], tgt: [-0.45, 1.33, 0.3], fov: 34 },
-    // through the glass (the centre pane), then on to the prologue's first frame: round the table when it
-    // looks from the front of the room, a settle and turn when it looks from the window side
-    { t: N + 6.9, pos: [-0.8, 1.62, -2.2], tgt: [0.6, 1.15, 0.1], fov: 40 },
-    ...((f.pos.z > 0
-      ? [
-          { t: N + 9.0, pos: [-1.55, 1.6, -0.55], tgt: [0.62, 1.1, 0.1], fov: 40 },
-          { t: N + 11.0, pos: [-1.1, 1.55, 1.95], tgt: [0.3, 1.02, -0.5], fov: f.fov },
-        ]
-      : []) as Key[]),
-    { t: end - 1.7, pos: f.pos.toArray() as [number, number, number], tgt: f.target.toArray() as [number, number, number], fov: f.fov },
+    { t: N + CITY_IN[0] - 0.05, ...a, hold: true },
+    { t: end, ...b },
   ];
 }
 
@@ -399,8 +384,8 @@ class ExteriorLook implements Look {
     const P = cin.portrait;
     const cam = this.curtain ? this.curtainCam(f, P) : this.overtureCam(f, P);
     // the kitchen and its cast, acted from the Blocking (its camera is replaced below). The overture hands it the
-    // frame it lands on as its master (no push), so the eye-line cheat and the cast's camera-space face light are made
-    // for the lens of the cut: the faces in the last shot light and turn exactly as in the prologue's first frame
+    // prologue's first frame as its master (no push), so the eye-line cheat and the cast's camera-space face light are
+    // the ones 01 opens on: through the window at the cut, they already turn and light as in the room's first frame
     if (!this.curtain && this.opening && !NO_WRAP) WRAPPED_MASTER.cam = (Pm) => {
       const c = this.landing(Pm);
       return { ...c, focus: c.pos.distanceTo(c.target) };
@@ -408,10 +393,11 @@ class ExteriorLook implements Look {
     this.toy.frame(cin, this.curtain ? f : { ...f, shot: { ...f.shot, push: 0 } }, sub);
     WRAPPED_MASTER.cam = null;
     // while the words are the picture (the title, the credits), focus on the type and let the world go soft
-    // (in the overture the focus racks from the type to the city as it fades up, over TITLE_OUT's end to CITY_IN's end, in
-    // log distance: at once it snapped from 3 m to the city's 60 m in one frame at 6.6 s, the QA's only cam-jump in 00)
+    // (in the overture the focus racks from the type to the window as it fades up, over TITLE_OUT's end to CITY_IN's end,
+    // in log distance: at once, the r2 overture's focus snapped from 3 m to the city's 60 m in one frame, a cam-jump)
     const dist = cam.pos.distanceTo(cam.target);
-    const onType = this.curtain ? (this.typeFocus(f.frameT) ? 1 : 0) : 1 - ss(TITLE_OUT[1], CITY_IN[1], f.frameT);
+    const ov = this.ovTimes();
+    const onType = this.curtain ? (this.typeFocus(f.frameT) ? 1 : 0) : 1 - ss(ov.titleOut[1], ov.cityIn[1], f.frameT);
     const focus = Math.exp(Math.log(dist) + onType * (Math.log(CARD_D) - Math.log(dist)));
     const inside = cam.pos.z > WINDOW.glassZ;
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus, aperture: inside ? 0.0024 : AP_EXT });
@@ -422,8 +408,14 @@ class ExteriorLook implements Look {
     window.__toyQA?.shot(cin);
   }
 
+  /** the overture's title-out and window-up times (s), from the piano's first downbeat */
+  private ovTimes() {
+    const N = this.marks.piano?.t0 ?? 2.9;
+    return { titleOut: [N + TITLE_OUT[0], N + TITLE_OUT[1]] as [number, number], cityIn: [N + CITY_IN[0], N + CITY_IN[1]] as [number, number] };
+  }
+
   private typeFocus(t: number) {
-    if (!this.curtain) return t < CITY_IN[1];
+    if (!this.curtain) return t < this.ovTimes().cityIn[1];
     const S = CURTAIN_SHOTS(this.marks);
     return t > S.rollAt[0] - 1;
   }
@@ -467,14 +459,8 @@ class ExteriorLook implements Look {
   }
 
   private overtureCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number; focus?: number } {
-    const end = this.scene.timing.duration;
-    const fin = this.landing(P);
-    // landscape keys; the last one is the prologue's frame in either aspect (its fov is already the aspect's own)
-    const keys = overtureKeys(this.marks, end, fin);
-    const c = this.along(keys, f.t, P);
-    // portrait: along() widens every key; over the last move, land on the portrait master's own fov
-    if (P) c.fov = THREE.MathUtils.lerp(c.fov, fin.fov, ss(keys[keys.length - 2].t, keys[keys.length - 1].t, f.t));
-    return c;
+    // (landscape keys; along() widens them in portrait)
+    return this.along(overtureKeys(this.marks, this.scene.timing.duration), f.t, P);
   }
 
   private curtainCam(f: StageFrame, P: boolean): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
@@ -534,13 +520,14 @@ class ExteriorLook implements Look {
       G.bloomRadius = 0.8;
       G.vignette = 0.32;
     }
-    // the overture's opening: black, the title, then the city up from black
+    // the overture's opening: black, the title, then the kitchen window up from black
     if (!this.curtain) {
-      const shown = f.frameT >= CITY_IN[0];
+      const [c0, c1] = this.ovTimes().cityIn;
+      const shown = f.frameT >= c0;
       this.toyGroup.visible = shown;
       this.worldGroup.visible = shown;
       cin.scene.background = new THREE.Color(0x000000);
-      if (f.frameT >= CITY_IN[0]) G.fade = Math.max(G.fade, 1 - ss(CITY_IN[0], CITY_IN[1], f.frameT));
+      if (shown) G.fade = Math.max(G.fade, 1 - ss(c0, c1, f.frameT));
     } else {
       this.toyGroup.visible = true;
       this.worldGroup.visible = true;
@@ -605,8 +592,9 @@ class ExteriorLook implements Look {
     C.place(cin.camera, CARD_D, fov);
     C.group.scale.multiplyScalar(fit);
     if (!this.curtain) {
-      const sting = this.marks.sting?.t0 ?? 3.0;
-      const out = 1 - ss(TITLE_OUT[0], TITLE_OUT[1], t);
+      const sting = this.marks.sting?.t0 ?? 1.5;
+      const [o0, o1] = this.ovTimes().titleOut;
+      const out = 1 - ss(o0, o1, t);
       Cards.alpha(C.title, ss(TITLE_IN, TITLE_IN + 0.7, t) * out);
       // THE MUSICAL lands on the sting with a springy pop
       const u = Math.max(0, t - sting);

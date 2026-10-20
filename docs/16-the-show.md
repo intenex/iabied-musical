@@ -37,7 +37,7 @@ The main objection to the musical is that the songs aren't fully understandable 
 
 | scene | clock | sets up | the objection |
 |---|---|---|---|
-| 00 Overture | 11:49 | the city, then one window | — |
+| 00 Overture | 11:49 | a quick lead-in (~6.5 s): the title, THE MUSICAL, a push in on the kitchen window | — |
 | 01 Prologue | 11:52 | 01 Easy Call | "Nobody can predict the future." |
 | 02 So Far | 12:04 | 02 And Yet | "It thinks Lincoln invented the sandwich." / "It's decades away." |
 | 03 The Greenhouse | 12:19 | 03 Grown, Not Crafted | "Somebody wrote it; they'll fix the line." |

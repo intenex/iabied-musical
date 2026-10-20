@@ -17,14 +17,18 @@
  * Bars are indices into public/timing/<song>.json downbeatTimes: bar n runs
  * from downbeat n to downbeat n+1, so `bars: [0, 4]` is the first four bars.
  *
- * book-00 OVERTURE (≈45 s)
- *   silence        0 – 3.0 s   the title, IF ANYONE BUILDS IT, EVERYONE DIES, over silence
- *   sting          where-theres-life   one piano chord at 273.98 s (bar 80's downbeat), 2.4 s, at 3.0 s: THE MUSICAL
- *   pulse          easy-call           bars 0–3    the opening pulse (clicks over a drone; bar 3's riser left out)
- *   typewriter     grown-not-crafted   bars 0–4    two bars of typewriter clicks, then the cold synth
- *   music box      ice-cream           bars 89–91  the music box alone in the outro
- *   arpeggio       sixteen-hours       bars 0–3    the synth arpeggio before the booms
- *   piano          where-theres-life   bar 81 → end  the piano's last phrase and the final chord, held to silence
+ * book-00 OVERTURE: a quick lead-in (≈6.5 s; the user, 2026-10-19: "just a simple lead in that's quick to the
+ * first video… No wasted space at all"). Both fragments are Where There's Life's piano, cut from the 44 s medley
+ * that was the overture until r4 (show/music/overture-medley-r4.m4a; the stems aren't on every machine):
+ *   silence        0 – 1.5 s           the title, IF ANYONE BUILDS IT, EVERYONE DIES, over silence
+ *   sting          where-theres-life   bar 80's bright piano run (from 274.27 s), at 1.5 s: THE MUSICAL pops on its first note
+ *   piano          where-theres-life   bar 81's phrase to its own decay (277.36 → 280.99 s), two beats early: the
+ *                                      run's bar loses its last half, so the phrase keeps the song's own beat. The
+ *                                      kitchen window fades up on its downbeat and the camera pushes in; 01 cuts in
+ *                                      as the phrase dies away
+ * (The 44 s r4 medley, for the record: the title over 3 s of silence, the sting, Easy Call's pulse, Grown, Not
+ * Crafted's typewriter, Ice Cream's music box, Sixteen Hours' arpeggio, Where There's Life's last phrase; its
+ * pieces are in git history before 2026-10-19.)
  *
  * book-20 CURTAIN CALL (≈100 s)
  *   build          where-theres-life   bars 22–33  out of the AI's verse into chorus 1 (organ, strings)
@@ -68,9 +72,15 @@ interface Piece {
   bars?: [number, number | 'end'];
   /** or a raw window in the song's seconds (the sting) */
   sec?: [number, number];
+  /**
+   * or cut from this audio file (repo path) instead of the song's stem: `sec` is then in that file's seconds, and
+   * `song`/`bars` only say what it is (and give the bar length). Its level is kept as it is in the file, plus `gain`
+   * (the file is already balanced), rather than matched to FRAG_LUFS
+   */
+  from?: string;
   /** where its first downbeat lands (s); default: on the previous fragment's last downbeat */
   at?: number;
-  /** dB on top of FRAG_LUFS */
+  /** dB on top of FRAG_LUFS (or, `from` a file, on top of its level there) */
   gain?: number;
   /** a slower fade-in from its start (s) */
   fadeIn?: number;
@@ -96,30 +106,34 @@ interface Medley {
   stage: Stage[];
 }
 
+/** the overture's source (r4's 44 s medley, cut from the stems), when its sting starts (s), and Where There's Life's bar (s) */
+const OV_SRC = 'show/music/overture-medley-r4.m4a';
+const OV_STING = 1.5;
+const OV_BAR = 3.387;
+
 export const MEDLEYS: Record<string, Medley> = {
   'book-00': {
     id: 'book-00',
     pieces: [
-      { name: 'sting', song: 'where-theres-life', sec: [273.94, 276.6], at: 3.0, gain: 1, fadeOut: 1.4 },
-      { name: 'pulse', song: 'easy-call', bars: [0, 3], at: 5.0, gain: -3, fadeIn: 0.6 },
-      { name: 'typewriter', song: 'grown-not-crafted', bars: [0, 4], gain: 0 },
-      { name: 'music-box', song: 'ice-cream', bars: [89, 91], gain: -1 },
-      { name: 'arpeggio', song: 'sixteen-hours', bars: [0, 3], gain: -1 },
-      { name: 'piano', song: 'where-theres-life', bars: [81, 'end'], gain: 0, fadeOut: 3 },
+      // r4's medley put Where There's Life's 273.94 s at 3.0 s and bar 81's downbeat (277.363 s) at 29.527 s. The run's
+      // first note is at 3.335 s there (274.275 s in the song), so a cut from 3.33 s lands that note on `at`
+      { name: 'sting', song: 'where-theres-life', bars: [80, 81], from: OV_SRC, sec: [3.33, 4.72], at: OV_STING, fadeOut: 0.3 },
+      // in the song, bar 81 comes 3.093 s after the run's first note; half a bar (two beats) sooner here
+      { name: 'piano', song: 'where-theres-life', bars: [81, 82], from: OV_SRC, sec: [29.527, 33.15], at: OV_STING + 3.093 - OV_BAR / 2, fadeOut: 0.6 },
     ],
-    end: 0.4,
+    end: 0,
     stage: [
       { t: 0, kind: 'do', text: 'FELIX sit chair-felix' },
       { t: 0, kind: 'do', text: 'FELIX hold letter' },
       { t: 0, kind: 'set', text: 'laptop closed' },
       { t: 0, kind: 'set', text: 'icecube 1' },
-      // June is already just inside the front door with her box, the door ajar behind her, when the camera comes in:
-      // exactly the prologue's first frame (01 then plays her hip-bumping it shut). A small settle, no walk-in
+      // June is already just inside the front door with her box, the door ajar behind her, as in the prologue's first
+      // frame (01 then plays her hip-bumping it shut). A small settle, no walk-in
       { t: 0, kind: 'do', text: 'JUNE at door' },
       { t: 0, kind: 'do', text: 'JUNE hold box' },
       { t: 0, kind: 'set', text: 'door ajar' },
       { t: -4.2, kind: 'do', text: 'JUNE look FELIX 3' },
-      // and he looks up at her over the last 1.5 s, so his gaze at the cut is the prologue's frame 0 (up at June)
+      // and, seen through the window, he looks up at her over the last 1.5 s: his gaze at the cut is the prologue's frame 0's
       { t: -1.5, kind: 'do', text: 'FELIX look JUNE 2' },
     ],
   },
@@ -191,19 +205,24 @@ function build(m: Medley) {
   const placed: Placed[] = [];
   let cursor = 0;
   for (const p of m.pieces) {
-    const { stem, timing, how } = findStem(p.song);
+    const { stem, timing, how } = p.from
+      ? { stem: join(ROOT, p.from), timing: JSON.parse(readFileSync(join(ROOT, 'public', 'timing', `${p.song}.json`), 'utf8')) as { downbeatTimes: number[] }, how: `cut from ${p.from}` }
+      : findStem(p.song);
     const stemDur = probeDuration(stem);
     const D = timing.downbeatTimes;
     let s0: number, s1: number;
-    if (p.bars) {
+    if (p.from) {
+      if (!p.sec) throw new Error(`${p.name}: a cut from ${p.from} needs sec`);
+      [s0, s1] = p.sec;
+    } else if (p.bars) {
       s0 = D[p.bars[0]];
       s1 = p.bars[1] === 'end' ? stemDur : D[p.bars[1]];
       if (s0 === undefined || s1 === undefined) throw new Error(`${p.song} has ${D.length} downbeats; bars ${p.bars.join('–')} are out of range`);
     } else if (p.sec) [s0, s1] = p.sec;
     else throw new Error(`${p.name}: give bars or sec`);
     const at = p.at ?? cursor;
-    const bi = p.bars ? p.bars[0] : D.findIndex((d) => d >= s0);
-    const bar = (D[Math.min(D.length - 1, bi + 1)] ?? s0 + 2) - (D[bi] ?? s0);
+    const bi = p.bars ? p.bars[0] : p.from ? -1 : D.findIndex((d) => d >= s0);
+    const bar = bi < 0 ? (D[D.length - 1] - D[0]) / (D.length - 1) : (D[Math.min(D.length - 1, bi + 1)] ?? s0 + 2) - (D[bi] ?? s0);
     placed.push({ p, stem, s0, s1, at, bar, stemDur });
     cursor = at + (s1 - s0);
     console.log(`[medley] ${m.id} ${p.name.padEnd(11)} ${p.song} ${p.bars ? `bars ${p.bars.join('–')}` : `${s0}–${s1} s`} (${(s1 - s0).toFixed(2)} s) at ${at.toFixed(2)} s · stem: ${how}`);
@@ -223,7 +242,7 @@ function build(m: Medley) {
     const bodyWav = join(tmp, `${p.name}.wav`);
     writeWav(bodyWav, body, 2);
     const L = loudness(bodyWav).I;
-    const g = Number.isFinite(L) ? undb(FRAG_LUFS + (p.gain ?? 0) - L) : 1;
+    const g = p.from ? undb(p.gain ?? 0) : Number.isFinite(L) ? undb(FRAG_LUFS + (p.gain ?? 0) - L) : 1;
     const x = decode(pl.stem, { channels: 2, start, duration: dur });
     const n = x.length >> 1;
     const o = Math.round((pl.at - pre) * SR);
@@ -239,7 +258,7 @@ function build(m: Medley) {
       mix[2 * k] += x[2 * i] * e * g;
       mix[2 * k + 1] += x[2 * i + 1] * e * g;
     }
-    console.log(`[medley]   ${p.name}: ${L.toFixed(1)} LUFS → ${(FRAG_LUFS + (p.gain ?? 0)).toFixed(1)} (${db(g) >= 0 ? '+' : ''}${db(g).toFixed(1)} dB)`);
+    console.log(`[medley]   ${p.name}: ${L.toFixed(1)} LUFS → ${(L + db(g)).toFixed(1)} (${db(g) >= 0 ? '+' : ''}${db(g).toFixed(1)} dB)`);
   }
   // the whole: to OUT_LUFS, then a look-ahead peak limiter to CEIL
   const rawWav = join(tmp, 'mix-raw.wav');
