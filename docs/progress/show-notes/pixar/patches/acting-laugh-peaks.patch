@@ -1,27 +1,43 @@
-pixar-acting-r5c, parked 2026-10-20 (run 5, third session) if not landed: the laugh's "ha" pulses on the audio's peaks.
-Built and tsc-clean; A/B QA (19 50-52, 14 9.5-12.5, 09 31-34, 01 30-33, 13~ai-checks-ai 13.5-15.5, both aspects) was
-run (<M>/lp, base = a HEAD build, new = this): 19 50-52 and 14 9.5-12.5 clean in both aspects; 09 31-34 NOT clean:
-a new self (Felix's right upper arm 4.4 cm into his chest, 32.17-32.25) and a face jump at 31.97 (2 cm in a frame, both
-aspects). Likely cause: LAUGH.quiet made the first pulse (31.93, no peak near it) 0.4 as big, so the biggest pulse, which
-times the body's laugh (k0, the arch, the curl, the anticipation in laugh()), moved from 31.93 to 32.20 and the body's
-laugh started 0.27 s later, on top of the arm's chest pose. Fix to try: keep `big` (the body's timing) from the clock's
-sizes (store the unquieted a, or don't quiet the first pulse), or drop LAUGH.quiet and keep only the snap. 01 30-33 and
-13~ai-checks-ai weren't run.
+pixar-acting (run 5, pixar-acting-r5d), re-parked 2026-10-20 14:24 UTC: the laugh's "ha" pulses on the audio's peaks, now WITH the
+09 fix (this diff is against origin/main 161f6018; apply it as is). The fix: each pulse keeps its clock size `c`, and the body's
+laugh (antic, arch, curl: laugh()'s `big`) times from the biggest `c`, so LAUGH.quiet no longer moves it. 09's body is now
+identical to base (only its pulses move: 32.23 -> 32.20, 32.53 -> 32.60) and its regression is gone.
+A/B QA against origin/main 161f6018, both aspects with the skin pass (results in <M>/lp2, <M> = the acting-r5c scratchpad):
+09 31-34, 19 50-52, 14 9.5-12.5, 01 30-33 CLEAN. 13~ai-checks-ai 13-16 NOT clean: one new face jump on Felix at 14.97
+(1.3 cm in a frame, 0.7 m/s, neighbours 0.0 m/s, face part only, both aspects). Its peaks are 14.23 and 14.92; a pulse snapped
+to 14.92, near the laugh's end, and the face pops there (the mouth/squeeze of a pulse in a still face). Next: print that laugh's
+span, pulses and laugh(FELIX, t) up/shut around 14.8-15.1 (13~ is a sub-scene, tools/toycast/scene.mts can't load it); likely
+fixes: don't snap a pulse past x.t1 - LAUGH.tail (the clock's own limit), or drop a snapped pulse whose fall runs past the
+laugh's envelope end; then re-run 13~ai-checks-ai 13-16 and spot-check the unQA'd body moves.
+Scope (the body's laugh moves 0.04-0.13 s with a snapped first pulse; not QA'd): 01 Felix 24.3-25.1, 48.7-49.8, 76.5-77.9,
+89.3-90.1; 06 19.7-20.6; 15 3.4-5.0. Pulse-only: 02 3.8-4.7, 04 18.0 (first pulse quieted, body unchanged). Scope tool:
+<M>/tools/lscope.mts NN... (copy origin/main's acting.ts beside acting.ts as acting-basetmp.ts first; delete it after).
 
 What (the director's ask: keep it out of public/show/timing): tools/toyact/laughpeaks.mts decodes each laugh tag's span
 (at least 0.9 s, as acting.ts plays it) from public/show/audio/book-NN.m4a, the final post-retime mix, takes its RMS
 envelope (40 ms windows every 10 ms) and keeps the local maxima >= 0.18 s apart that rise 15% of the span's range above its
-quietest 20% (the music under it); it writes src/show/laugh-peaks.ts (generated, keyed by film id). acting.ts LAUGH.snap
-0.15: each "ha" pulse moves to the nearest unused peak within 0.15 s; LAUGH.quiet 0.4: in a laugh that has peaks, a pulse
-with none near it is 0.4 as big (it falls in the quiet between two "ha"s). Pure in t.
-Effect (pulse times old -> new, tools: <M>/tools/lpulse.mts): 19 June 50.34 -> 50.38, 50.64 (no peak: quieted), 50.94 ->
-50.95; 01 June 30.87 -> 31.00; 09 Felix 32.23 -> 32.20, 32.53 -> 32.60; 14 Felix 10.43 -> 10.51.
+quietest 20% (the music under it); it writes src/show/laugh-peaks.ts (generated, keyed by film id; re-run 2026-10-20 on
+main's mix: identical). acting.ts LAUGH.snap 0.15: each "ha" pulse moves to the nearest unused peak within 0.15 s;
+LAUGH.quiet 0.4: in a laugh that has peaks, a pulse with none near it is 0.4 as big. Pure in t. Also adds a sentence to
+look-toy.md's Laughs bullet.
 Re-run the tool after a new mix or retime: npx tsx tools/toyact/laughpeaks.mts
 
 Apply: git apply docs/progress/show-notes/pixar/patches/acting-laugh-peaks.patch
-
+diff --git a/docs/progress/show-notes/look-toy.md b/docs/progress/show-notes/look-toy.md
+index 8d0fe1e1..28004a46 100644
+--- a/docs/progress/show-notes/look-toy.md
++++ b/docs/progress/show-notes/look-toy.md
+@@ -91,7 +91,7 @@ The Pixar pass's acting (rubric rows 3, 4, 5, 8, 9): what every character does a
+ - **Hands**: `OFFER_SHRUG` (gestures.ts, a palm-up offer lifts its shoulder); `REST_POSE.lapWho` (Felix's lap hand on his thigh, not in it), `lapWrist`, poses.ts `HANG_WRIST` (FingerPose.wrist breaks).
+ - **The listener track** (acting.ts `LISTEN`, critic r8's largest gap): through another's line, AWAY beats (the eyes down `y` and across `x` for `dur` s every `every` s, the head `lag` s behind by `head` of it, the lids with the eyes, a blink on the way back `blinkBack`; cut short or moved so the eyes are on the speaker `clear` s before a reaction), the lids open on the speaker (`open`), a REACTION `lead` s after each of the line's most stressed words (`stress`, one per `per` s: inner brows up `worry`/`asym`, `raise`, a lip `press` or a tucked `corner`, a `nod` or `tilt`; `on`/`hold`/`off`), and the body: a weight shift key mid-line (`shift`, `roll`) and the resting side hand curling (`curl`; perform.ts `LISTEN_CURL_FINGERS`, drawn back `LISTEN_CURL_BACK`), both only while settled (not walking, sitting or standing). An alarmed listener (anger or fear) takes the 'open' attitude key, a moved one (hurt) 'plead'. `Acting.listenTrack(id)` lists the beats.
+ - **LIFE** (acting.ts): inside a spoken line, wherever the brow keys, flashes and cuts leave more than `gap` s, a beat every `every` s on the nearest word (a held re-tilt `roll`, a brow flick, a glance `look`, a squint); a pause of `pause` s or more is a thought (the eyes down `pauseY` and away, a swallow, back `back` s before the next word with a blink).
+-- **Laughs** (acting.ts `LAUGH`, `HA_WORDS`; perform.ts `LAUGH_CHEEK`, `LAUGH_TIP`): "ha" pulses every `period` s through a [laugh] tag's span (the biggest on a spoken "Ha!", each smaller by `decay`): the head tipped back `back`, the shoulders up `shrug`, on each pulse up and back (`bob`, `shrugBob`, `leanBob`), the spine forward `fwd` between; the eyes squeeze shut at each peak (`shut`), the cheeks up (`LAUGH_CHEEK`); `soft` scales a soft laugh; a moved laugh (`chestTags`) puts a hand to the chest held `chestHold` s past it, a triumphant one (`slapTags`) slaps the table on "Ha!". A stroke's hold never runs past the next stroke's prep. Run 2 (critic r9: the laugh didn't read below the face in the shipped wide): the body's laugh sets off from the biggest pulse after an anticipation (`LAUGH.antic`: the chin dips, the shoulders drop), the head tips back more (`back` 0.12, `bob` 0.14: ~16° on "Ha!"), the shoulders rise more (`shrug` 0.4, `shrugBob` 0.5), the curl forward between pulses (`fwd` 0.09), pulses every 0.18 s, the head tilted to one side (`tilt`); perform.ts `LAUGH_CHEEK` 1.05 (pixar-face's lab: 1.2-1.25 with the viseme's) and `LAUGH_LIDS.between` 0.35 (the lids between the squeezes).
++- **Laughs** (acting.ts `LAUGH`, `HA_WORDS`; perform.ts `LAUGH_CHEEK`, `LAUGH_TIP`): "ha" pulses every `period` s through a [laugh] tag's span (the biggest on a spoken "Ha!", each smaller by `decay`): the head tipped back `back`, the shoulders up `shrug`, on each pulse up and back (`bob`, `shrugBob`, `leanBob`), the spine forward `fwd` between; the eyes squeeze shut at each peak (`shut`), the cheeks up (`LAUGH_CHEEK`); `soft` scales a soft laugh; a moved laugh (`chestTags`) puts a hand to the chest held `chestHold` s past it, a triumphant one (`slapTags`) slaps the table on "Ha!". A stroke's hold never runs past the next stroke's prep. Run 2 (critic r9: the laugh didn't read below the face in the shipped wide): the body's laugh sets off from the biggest pulse after an anticipation (`LAUGH.antic`: the chin dips, the shoulders drop), the head tips back more (`back` 0.12, `bob` 0.14: ~16° on "Ha!"), the shoulders rise more (`shrug` 0.4, `shrugBob` 0.5), the curl forward between pulses (`fwd` 0.09), pulses every 0.18 s, the head tilted to one side (`tilt`); perform.ts `LAUGH_CHEEK` 1.05 (pixar-face's lab: 1.2-1.25 with the viseme's) and `LAUGH_LIDS.between` 0.35 (the lids between the squeezes). Run 5: each pulse snaps to the mix's nearest audible "ha" within `LAUGH.snap` 0.15 s (src/show/laugh-peaks.ts, generated by `npx tsx tools/toyact/laughpeaks.mts`; re-run it after a new mix or retime), a pulse with no peak near it in a laugh that has some is `quiet` 0.4 as big, and the body's laugh times from the biggest pulse on the clock's sizes (`c`).
+ - **Stage-direction cues** (perform.ts `CUES`, `LOOK_FROM`): a direction naming a character and matching `re` plays a gesture as they arrive ("blinking at the light" → an eye rub; never where the blocking scripts a gesture); "from one of them to the other" sends their eyes to each of the others, the next speaker last. `ARRIVE_SHIFT`: standing after a walk with empty hands, the weight settles onto one leg.
+ - **Warm and giving-in listeners, greetings** (acting.ts `LISTEN.warm*`, `.address`, `.concede`, `.sag*`; `GREET`): a warm line is answered with a smile, a brow lift and a tilt; a word naming the listener always gets a reaction; a word that gives in ("Fine.") is a sag (the shoulders down, the head dips, an exhale). A look at someone walking on is met moved (the brows' middles up, a tilt) or delighted (the brows and chin up), with a smile.
+ - **Looks round** (perform.ts `GLANCE_CLIP`, `LOOK_TWIST`, `TURN_BLINK`): a glance ending just after another's first word is cut at the word (it was dropped); standing, a look past `from` rad round turns the chest too (`k`, `max`, faded over `fade` round walks and sits); every eye-line turn onto a person blinks.
 diff --git a/src/cinema/look/toy/acting.ts b/src/cinema/look/toy/acting.ts
-index 7a610e69..d38e943c 100644
+index 7a610e69..584de8b7 100644
 --- a/src/cinema/look/toy/acting.ts
 +++ b/src/cinema/look/toy/acting.ts
 @@ -1,3 +1,4 @@
@@ -35,7 +51,7 @@ index 7a610e69..d38e943c 100644
   * waist as she stood, 01 at 30.4-32.1, keeper.)
 + * The pulses snap to the laugh's audible peaks within `snap` s (src/show/laugh-peaks.ts, made by tools/toyact/laughpeaks.mts
 + * from the final mix), on the clock where there are none; a pulse with no peak near it in a laugh that has some is `quiet`
-+ * times as big (it fell in the quiet between two "ha"s).
++ * times as big (it fell in the quiet between two "ha"s); the body's laugh still times from the biggest on the clock (`c`).
   * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
   * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
   * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
@@ -48,10 +64,28 @@ index 7a610e69..d38e943c 100644
    curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },
    arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 }, seatBack: 0.4,
  };
-@@ -703,6 +707,19 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
+@@ -532,7 +536,7 @@ interface ActorActing {
+   reacts: { t: number; sg: number; mouth: 'press' | 'corner'; head: 'nod' | 'tilt'; amp: number; warm: boolean; sag: boolean }[];
+   curls: { t0: number; t1: number }[];
+   /** LAUGH: the spans, each with its "ha" pulses (times and sizes) and its scale */
+-  laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number }[] }[];
++  laughs: { t0: number; t1: number; amp: number; pulses: { t: number; a: number; c: number }[] }[];
+   /** TORSO: the speaker's held torso poses, one per accented word, and the exhale at a sentence's end */
+   torso: TorsoKey[];
+   /** LISTEN_MOVE: the seated listener's posture changes (back into the chair, in over the forearms) */
+@@ -699,10 +703,26 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
+       for (const x of sp) {
+         const amp = /soft|tired|quiet|small|little|sad|nervous|half/.test(x.tag) ? LAUGH.soft : 1;
+         const ha = ws.find((w) => HA_WORDS.has(w.bare) && w.t0 >= x.t0 - 0.1 && w.t0 <= x.t1);
+-        const pulses: { t: number; a: number }[] = [];
++        const pulses: { t: number; a: number; c: number }[] = [];
          let t0 = ha ? ha.t0 : x.t0 + LAUGH.first;
          // (a spoken "Ha!": the biggest pulse on it, the anticipation before it: LAUGH.antic)
-         for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) pulses.push({ t: t0, a: Math.max(0.3, 1 - LAUGH.decay * k) });
+-        for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) pulses.push({ t: t0, a: Math.max(0.3, 1 - LAUGH.decay * k) });
++        for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) {
++          const a = Math.max(0.3, 1 - LAUGH.decay * k);
++          pulses.push({ t: t0, a, c: a });
++        }
 +        // (LAUGH.snap: each pulse on the nearest audible peak of the laugh within `snap` s, src/show/laugh-peaks.ts, one pulse
 +        // a peak; on the clock where there's none: on the clock alone, one of June's fell in the quiet between two, 19 at 50.6)
 +        const pk = (LAUGH_PEAKS[scene.id] ?? []).filter((q) => q >= x.t0 - 0.05 && q <= x.t1 + 0.05);
@@ -68,6 +102,19 @@ index 7a610e69..d38e943c 100644
          out.laughs.push({ t0: x.t0, t1: x.t1, amp, pulses });
          // (a moved laugh: a hand to the chest)
          // (critic r11: every laugh but a slapping one takes a hand off the table to the chest: Felix's triumphant "Ha!" slapped
+@@ -1635,8 +1655,10 @@ export class Acting {
+     let k = 0, up = 0, shut = 0, ant = 0, side = 1, curl = 0, arch = 0;
+     const A = LAUGH.antic, C = LAUGH.curl, Ar = LAUGH.arch;
+     for (const L of actorOf(this.scene, id).laughs) {
+-      const big = L.pulses.reduce((a, b) => (b.a > a.a ? b : a), L.pulses[0]);
+-      // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip)
++      const big = L.pulses.reduce((a, b) => (b.c > a.c ? b : a), L.pulses[0]);
++      // (the body's laugh sets off from the biggest pulse, after its anticipation: from the tag's start, the tip back hid the dip;
++      // the biggest on the clock's sizes `c`, before LAUGH.quiet: a quieted first pulse moved it 0.27 s later in 09 at 31.93 and
++      // the body's laugh landed on the arm's chest pose, Felix's upper arm 4.4 cm into his chest)
+       const k0 = big ? big.t - LAUGH.rise : L.t0 + 0.12;
+       // (LAUGH.arch, then LAUGH.curl from the arch's end through the laugh's tail)
+       if (t > k0 - 0.05 && t < k0 + Ar.dur) arch = Math.max(arch, L.amp * ss(k0 - 0.05, k0 + Ar.rise, t) * (1 - ss(k0 + Ar.rise + 0.05, k0 + Ar.dur, t)));
 diff --git a/src/show/laugh-peaks.ts b/src/show/laugh-peaks.ts
 new file mode 100644
 index 00000000..8541556b
