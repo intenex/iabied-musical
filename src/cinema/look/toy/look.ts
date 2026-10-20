@@ -13,6 +13,7 @@ import { OPENINGS, leafMatrix, openness, type Opening } from './set-openings.ts'
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
 import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor } from './look-approved.ts';
+import { beforeRetime } from '../../../show/retime-map.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { DIMS, FACE, type CharId } from './rig.ts';
 import { HAND_BONES, PALM, handCapsules } from './hands.ts';
@@ -1376,7 +1377,8 @@ class ToyLook implements Look {
     // (a shot resumed after a reaction cut keeps its first part's master, unless it has a pin of its own, a master's or a
     // plan's: RESUME_CUT)
     const r = FORCE_CAM ? null : this.resumeOf(f.shot);
-    const at = { asp: P ? 'port' : 'land', kind: f.shot.kind, t0: f.shot.t0, i: this.scene.director.shots.findIndex((s) => s.t0 === f.shot.t0) };
+    // (the pins match a shot by its start in the released timing: a retimed scene's times map back through beforeRetime)
+    const at = { asp: P ? 'port' : 'land', kind: f.shot.kind, t0: beforeRetime(this.scene.timing, f.shot.t0), i: this.scene.director.shots.findIndex((s) => s.t0 === f.shot.t0) };
     const own = approvedFor(APPROVED_WIDES[this.scene.id], at) ?? approvedFor(APPROVED_PLANS[this.scene.id], { ...at, subject: f.shot.subject ?? '' });
     if (r && !own) {
       const first = this.chooseWide({ ...frameAtT(f, r.t0), shot: { ...r, u: 0 } }, cams, P, aspect);
@@ -1649,7 +1651,7 @@ class ToyLook implements Look {
     const kind = sh.kind;
     // (a released film's shot plays the plan it was rendered with: look-approved.ts)
     const asp = P ? 'port' : 'land';
-    const ap = FORCE_CAM ? undefined : approvedFor(APPROVED_PLANS[this.scene.id], { asp, kind, subject: sh.subject ?? '', t0: sh.t0, i: this.scene.director.shots.findIndex((s) => s.t0 === sh.t0) });
+    const ap = FORCE_CAM ? undefined : approvedFor(APPROVED_PLANS[this.scene.id], { asp, kind, subject: sh.subject ?? '', t0: beforeRetime(this.scene.timing, sh.t0), i: this.scene.director.shots.findIndex((s) => s.t0 === sh.t0) });
     if (ap) {
       const q = ap.plan;
       if (q.ots) plan.ots = { ...q.ots };
@@ -2447,7 +2449,7 @@ export function pickWide(scene: SceneInfo, shot: { kind: string; t0: number; t1:
   // (a released film's master as it was rendered: look-approved.ts. 01's opening, for one, is a master the search has
   // since ruled out, by the 0.6 m keep-out and WIDE_AZ: the director kept the live composition, 2026-10-10)
   const asp = aspect < 1 ? 'port' : 'land';
-  const ok = approvedFor(APPROVED_WIDES[scene.id], { asp, kind: shot.kind, t0: shot.t0, i: scene.director.shots.findIndex((s) => s.t0 === shot.t0) });
+  const ok = approvedFor(APPROVED_WIDES[scene.id], { asp, kind: shot.kind, t0: beforeRetime(scene.timing, shot.t0), i: scene.director.shots.findIndex((s) => s.t0 === shot.t0) });
   if (ok) {
     const pos = V(ok.pos[0], ok.pos[1], ok.pos[2]), target = V(ok.target[0], ok.target[1], ok.target[2]);
     return { pos, target, fov: ok.fov, focus: pos.distanceTo(target) };
