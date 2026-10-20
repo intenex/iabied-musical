@@ -56,6 +56,7 @@ The director added two more: the 01 glass insert's hand "in" the glass, and pixa
 - 06: framing 2 -> 0, June's head at the left edge at 12-13%.
 - 01 35.5-40: other-in-single 2 -> 1. 01 15-20: framing 1 -> 0.
 - 16 39-42.5: framing 1 -> 0 in both aspects.
+- Whole film 16 at the final code (`qa4`), against 52f34db3: landscape framing 3 -> 1; 9:16 framing 2 -> 1, strobe 2 -> 1, jump 1 -> 0. The only new items are the window QA's above.
 - The acting items went to pixar-acting.md's RESUME HERE (576022ad).
 
 **The run-5 clips** (`out/review/7-camera-<what>-<film>-<from>-<to>-{before,after}.mp4`, 1280x720 with audio; before at 8e4aa2ee from out/wt-k2 :5190, after at this run's code from out/wt-kdev :5192; `<M>/keeper-r5/tools/clips.sh` renders them):
@@ -85,7 +86,7 @@ The director added two more: the 01 glass insert's hand "in" the glass, and pixa
 2. **WALK_LOOK's hand-back at a free walk's end** (acting): 06 snapped 45 deg in a frame when its walk played in the wide. When acting fixes it, let MOVE_CUT wait for plain walks too: drop the `seat` condition in director.ts `moveEnd`. That gives 06 2.55, 08 2.55, and 03 23.86 / 14 12.79 as wides. Re-QA 06 0-9, 08 0-7, 03 22.8-26.6, 14 11.8-20.9.
 3. **9:16 wides that pan with a sit lose the other's face at the edge** (16 7.79-7.96 Felix 18%, 09 2.25 June 20%, 14 16.72 Felix 18%) and strobe the whole image (10 46.57, 3.9 px). That's followAim in wides under the portrait lens. Options: hold the portrait wide's aim (no follow) during a sit when both people are in frame, or widen it.
 4. 10's 9:16 wide pans with June's and Felix's sits at up to 36 deg/s (41.8-47.5; the wide now runs to 47.54). That's the wide's follow under the portrait lens; check it at full size.
-5. The other closes that rise over the other's head (a pinned `dy` 0.3-0.4): scan the pins for `"dy": 0.4` in close/single plans and judge each at full size (`&toyadjset` to try).
+5. The other pins with a 0.4 m rise (17, listed by `grep '"dy": 0.4' look-approved.ts`): checked at a mid-shot still each at 52f34db3+run 5 (`<M>/keeper-r5/dy.jpg`). None looms like 14~warning's or 06's did; 10's OTS of Felix over Okafor at the door (6.76, 11.3, 16.56, 29.39) keeps Okafor's head as a soft foreground at the left edge, as an OTS should.
 
 ## Run 4 (2026-10-19/20; history: the calm camera's design, still current)
 
