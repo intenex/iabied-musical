@@ -425,6 +425,21 @@ const STEADY_TALK_Q = typeof location !== 'undefined' ? new URLSearchParams(loca
 const STEADY_TALK = { sigma: STEADY_TALK_Q?.[0] ?? 0.4, d0: STEADY_TALK_Q?.[1] ?? 0.03, d1: STEADY_TALK_Q?.[2] ?? 0.07, d0y: STEADY_TALK_Q?.[3] ?? 0, d1y: STEADY_TALK_Q?.[4] ?? 0.01 };
 /** `&toysteadybig=0`: STEADY alone on big moves (A/B for STEADY_BIG) */
 const NO_STEADY_BIG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysteadybig') === '0';
+/**
+ * EYE_BAND: a close's, single's or OTS's subject keeps its eyes off the lower edge of the eye-line band (qa.ts
+ * FRAMING.eyes: 55% of the frame from the top in landscape, 50% in portrait). The frames aim at the head's centre, so a
+ * bowed head or the torso's accents carried the eyes past it (01's close of Felix at 16.75: 57%). Past `knee` (share of
+ * the frame from the top) the aim tilts down just enough that the steady eyes ease toward `max` and never cross it (a
+ * tanh knee: under the knee nothing moves, a little past it next to nothing). `&toyeyeband=0` off,
+ * `&toyeyeband=kneeLand,maxLand,kneePort,maxPort` to try
+ */
+const EYE_BAND_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeband') : null;
+const EYE_BAND_QV = EYE_BAND_Q && EYE_BAND_Q.includes(',') ? EYE_BAND_Q.split(',').map(Number) : null;
+const EYE_BAND = {
+  off: EYE_BAND_Q === '0',
+  land: [EYE_BAND_QV?.[0] ?? 0.53, EYE_BAND_QV?.[1] ?? 0.5475] as [number, number],
+  port: [EYE_BAND_QV?.[2] ?? 0.485, EYE_BAND_QV?.[3] ?? 0.4975] as [number, number],
+};
 /** how far it may dolly in past the other's props (share of the distance kept) */
 const DOLLY_STEPS = [1, 0.9, 0.8, 0.7];
 /**
@@ -847,7 +862,7 @@ class ToyLook implements Look {
     this.camShift = steady && f.shot.subject && steady[f.shot.subject] && posed[f.shot.subject] ? steady[f.shot.subject].clone().sub(posed[f.shot.subject]) : null;
     this.insertC = steady?.['@prop'] ?? null;
     this.steadyHands = steady?.['@handL'] && steady['@handR'] ? { L: steady['@handL'], R: steady['@handR'], w: steady['@pageW']?.x } : null;
-    this.steadyFace = steady?.['@eye'] && steady['@crown'] && f.shot.subject && steady[f.shot.subject] ? { eye: steady['@eye'], crown: steady['@crown'], head: steady[f.shot.subject] } : null;
+    this.steadyFace = steady?.['@eye'] && steady['@crown'] && f.shot.subject && steady[f.shot.subject] ? { eye: steady['@eye'], eyeF: steady['@eyeF'] ?? steady['@eye'], crown: steady['@crown'], head: steady[f.shot.subject] } : null;
     this.steadyEyes = steady ? this.eyeSamples : null;
     // (a shot planned from the other side of its line, FG_SIDE: its own wide, the master mirrored across the line)
     const base = plan.base ?? this.chooseWide(f, cams, P, cin.aspect);
@@ -1042,7 +1057,7 @@ class ToyLook implements Look {
   private wrapped: { cam: unknown } | null = null;
   /** the subject's steady hands, and eyes, crown and head, while the frame's camera is made (null otherwise) */
   private steadyHands: { L: THREE.Vector3; R: THREE.Vector3; w?: number } | null = null;
-  private steadyFace: { eye: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
+  private steadyFace: { eye: THREE.Vector3; eyeF: THREE.Vector3; crown: THREE.Vector3; head: THREE.Vector3 } | null = null;
   /** the subject's posed eyes over STEADY's window round this frame, with its weights (the close key's side: lightCast) */
   private steadyEyes: { p: THREE.Vector3; w: number }[] | null = null;
   private eyeSamples: { p: THREE.Vector3; w: number }[] = [];
@@ -1086,6 +1101,8 @@ class ToyLook implements Look {
           hs['@handR'] = new THREE.Vector3().setFromMatrixPosition(sc.handWorld('R'));
           // (the eyes and the crown too: a nod moves them round the head's centre, and the frame's headroom with them)
           hs['@eye'] = sc.eyeWorld();
+          // (and the eyes' front, on the face's surface, where the eye-line reads: EYE_BAND)
+          hs['@eyeF'] = eyeFront(sc);
           hs['@crown'] = sc.crownWorld();
         }
         if (ins) {
@@ -1349,6 +1366,13 @@ class ToyLook implements Look {
     if ((kind === 'close' || kind === 'single') && a && (!plan.approved || APPROVED_RULES[this.scene.id]?.room)) {
       const lp = this.lookRoomPoint(f);
       if (lp) cam = lookRoom(cam, a, lp, aspect, P, f.shot);
+    }
+    // (the subject's eyes kept inside the eye-line band's lower edge: EYE_BAND, on the steady eyes)
+    if ((kind === 'close' || kind === 'single' || kind === 'ots') && a && !EYE_BAND.off) {
+      const sc = f.shot.subject ? this.chars.get(f.shot.subject) : undefined;
+      const eye = this.steadyFace ? this.steadyFace.eyeF : sc ? eyeFront(sc) : undefined;
+      if (eye) cam = eyeBand(cam, eye, aspect, P);
+      if (DEBUG_CAM && eye && sc) console.warn(`[toy-eyeband] t ${f.t.toFixed(2)} ${kind} ${f.shot.subject} steady ${eyeV(cam, eye, aspect).toFixed(4)} posed ${eyeV(cam, eyeFront(sc), aspect).toFixed(4)}`);
     }
     if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
@@ -2451,6 +2475,42 @@ function camOf(c: CamPose, aspect: number) {
   cam.lookAt(c.target);
   cam.updateMatrixWorld(true);
   return cam;
+}
+
+/**
+ * the point between the eyes on the face's surface (world): where the eye-line reads in the frame, as qa.ts's
+ * facePoints puts the eyes. The eyeballs' centres (eyeWorld) sit a few cm behind it, so a bowed head carried the
+ * visible eyes 2 cm lower than eyeWorld said (01's close of Felix at 16.75: 57% against 54%)
+ */
+function eyeFront(c: ToyCharacter) {
+  c.headGroup.updateWorldMatrix(true, false);
+  const E = FACE[c.id].eye;
+  return V(0, c.anchors.eyeL[1], c.anchors.eyeL[2] + E.r * (1 - E.proud) + 0.004).applyMatrix4(c.headGroup.matrixWorld);
+}
+
+/**
+ * the camera tilted down just enough that `eye` (world) sits no lower in the frame than EYE_BAND's tanh knee puts it:
+ * under the knee the camera is returned as it was
+ */
+/** a world point's height in a camera's frame, from the top, as a share of it */
+function eyeV(c: CamPose, p: THREE.Vector3, aspect: number) {
+  const e = p.clone().applyMatrix4(camOf(c, aspect).matrixWorldInverse);
+  return 0.5 - e.y / -e.z / Math.tan((c.fov * Math.PI) / 360) / 2;
+}
+function eyeBand(c: CamPose, eye: THREE.Vector3, aspect: number, P: boolean): CamPose {
+  const [k0, k1] = P ? EYE_BAND.port : EYE_BAND.land;
+  const cam = camOf(c, aspect);
+  const e = eye.clone().applyMatrix4(cam.matrixWorldInverse);
+  if (e.z > -0.05) return c;
+  const tanV = Math.tan((c.fov * Math.PI) / 360);
+  // (v: the eyes' height from the frame's top, as a share of it)
+  const v = 0.5 - e.y / -e.z / tanV / 2;
+  if (v <= k0) return c;
+  const v2 = k0 + (k1 - k0) * Math.tanh((v - k0) / (k1 - k0));
+  const tilt = Math.atan((0.5 - v2) * 2 * tanV) - Math.atan((0.5 - v) * 2 * tanV);
+  const right = V().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+  const d = c.target.clone().sub(c.pos).applyAxisAngle(right, -tilt);
+  return { ...c, target: c.pos.clone().add(d) };
 }
 
 /**
