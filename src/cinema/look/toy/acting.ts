@@ -299,6 +299,14 @@ const LISTEN_MOVE = {
 };
 const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift: 0.05, smile: 0.5, share: { moved: 0.6, delight: 1 } };
 /**
+ * GREET_POSE: two or more seated people turning to someone who walks on don't take one pose (critic r17: "our adults at the
+ * same height, both leaning in", 19 at 58.98-61.40; Pixar's two-shots play one high and open against one low and closed):
+ * the greeter who speaks first after the arrival sits back into the chair, open (a LISTEN_MOVE 'back'), every other one comes
+ * in over the forearms, the shoulders up, closed (a 'fwd'), `amp` of a listener's move (by kind), from the greet (GREET.delay after the
+ * look) to the look's end (at least `min` s), seated and settled throughout; the listener's own moves give way to it
+ */
+const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
+/**
  * LIFE: inside a spoken line no face holds past `gap` s with nothing changing (critic r8: June's close-ups held one face for
  * ~2 s, 01 at 39.8-41.2, 16 at 33.8-34.9). Where the brow keys, flashes and thought cuts leave a longer stretch, a small
  * beat every `every` s on the nearest word, in turn: a squint, a held head re-tilt (`roll` rad), a one-sided brow flick, a
@@ -1236,6 +1244,20 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
     const last = [...mine].reverse().find((l) => l.t0 < e.t);
     const moved = !!last && Math.max(...affectSpans(last).map((x) => x.a.hurt)) >= 0.4 || !!last && /moved|tender|touched/.test(last.tags.join(' '));
     out.greets.push({ t: e.t + GREET.delay, kind: moved ? 'moved' : 'delight', sg: hash(seed + e.t * 2.1) > 0.5 ? 1 : -1 });
+    // (GREET_POSE: with another seated greeter, one sits back open, the other comes in closed)
+    const lookRe = new RegExp(`^(\\S+)\\s+look\\s+${m[1]}\\b`);
+    const greeters = T.events.filter((x) => x.kind === 'do' && Math.abs(x.t - e.t) < 0.5 && lookRe.test(x.text.trim())).map((x) => x.text.trim().split(/\s+/)[0]);
+    if (greeters.length < 2) continue;
+    const first = T.lines.find((l) => l.t0 > e.t && greeters.includes(l.speaker));
+    const dur = Math.max(GREET_POSE.min, Number(e.text.trim().split(/\s+/)[3]) || 0);
+    const g0 = e.t + GREET.delay, g1 = e.t + dur;
+    let seated = settled(g0 - 0.2, g1 + 0.2);
+    for (let t = g0 - 0.2; seated && t <= g1 + 0.2; t += 0.1) if (scene.blocking.at(Math.max(0, t)).actors[id]?.posture !== 'sit') seated = false;
+    if (!seated) continue;
+    out.moves = out.moves.filter((x) => x.t1 <= g0 || x.t0 >= g1);
+    const kind = first && first.speaker === id ? 'back' : 'fwd';
+    out.moves.push({ t0: g0, t1: g1, kind, amp: GREET_POSE.amp[kind] });
+    out.moves.sort((a, b) => a.t0 - b.t0);
   }
   // ---------------------------------------------------------------- on a reaction cut to me (director.ts REACT): a nod or a brow
   // flash a beat after the cut, and a blink as it settles (REACTION)
