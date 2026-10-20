@@ -316,9 +316,12 @@ const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
  * more inside a line is a thought: the eyes go down (`pauseY`) and away over it, a swallow (the lips press) in its middle,
  * the head to a new tilt (`pauseTilt` rad), a breath before the next word, back from `back` s before it with a blink, the
  * eyes over `backEyes` s and the head over `backHead`; at `pauseKnit.at` of the way to the return, a brow beat over
- * `pauseKnit.dur` s (a hurt line: UPPER.knit's worry times `pauseKnit.amp`, the side by turns; any other: a one-brow flick)
+ * `pauseKnit.dur` s (a hurt line: UPPER.knit's worry times `pauseKnit.amp`, the side by turns; any other: a one-brow flick);
+ * and a hurt line's pause holds the mouth's grief (`pauseGrief`: the corners down `d` [lead side, other] and the chin up,
+ * UPPER's mouth units before perform.ts scales them, about 0.55/0.4 and 0.4 on the face; in over `in` s from the pause's
+ * start, out over `out` s into the next word; pixar-face's numbers for a grief that reads at 480 px)
  */
-const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, look: { x: 0.08, y: -0.06, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 } };
+const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, look: { x: 0.08, y: -0.06, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 }, pauseGrief: { d: [1.1, 0.8] as const, chin: 0.8, in: 0.3, out: 0.35 } };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -496,6 +499,8 @@ interface ActorActing {
   poses: { t0: number; end: number; lean: number; pitch: number; roll: number; yaw: number; shrug: number }[];
   /** UPPER: the brow keys (speaking, and the listener's attitude), from t0 held to the next, to rest after `end` */
   browKeys: { t0: number; end: number; k: BrowKey }[];
+  /** LIFE.pauseGrief: a hurt line's pause held with the mouth's corners down and the chin up */
+  griefs: { t0: number; t1: number; sg: number }[];
   /** UPPER: stressed-word flashes (amp signed by the side that goes higher: + left), and their head accents */
   upFlashes: Pulse[];
   /** BIG_BEAT: the body in behind a big beat (t its start, dur its length) */
@@ -655,7 +660,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
   const T = scene.timing;
   const seed = seedOf(id);
   const style = STYLE[id] ?? STYLE.OKAFOR;
-  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [], moves: [], torso: [] };
+  const out: ActorActing = { phrases: [], dips: [], shakes: [], tilts: [], nods: [], flashes: [], breaths: [], thinks: [], smiles: [], browPulses: [], blinks: [], darts: [], affects: [], hits: [], drops: [], poses: [], browKeys: [], upFlashes: [], bigs: [], upKnits: [], upRolls: [], upChest: [], upNods: [], cuts: [], bits: [], tilts2: [], listens: [], aways: [], reacts: [], curls: [], laughs: [], greets: [], moves: [], torso: [], griefs: [] };
   const mine = T.lines.filter((l) => l.speaker === id);
   /** LIFE: blinks as the eyes come back from a pause's thought */
   const pauseBlinks: number[] = [];
@@ -997,6 +1002,8 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const hurtNow = spans.some((x) => x.a.hurt >= 0.4 && x.t0 <= w.t1 + 0.1 && x.t1 >= w.t1 - 0.1);
         const tk = a + (b - a) * LIFE.pauseKnit.at;
         if (hurtNow) out.upKnits.push({ t: tk, dur: LIFE.pauseKnit.dur, amp: LIFE.pauseKnit.amp * (hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1) });
+        // (LIFE.pauseGrief: and the mouth holds the hurt through it, the corners down and the chin up, until the next word)
+        if (hurtNow) out.griefs.push({ t0: a, t1: nx.t0, sg: hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1 });
         else out.bits.push({ t: tk, kind: 'flick', sg: hash(seed + w.t1 * 4.1) > 0.5 ? 1 : -1 });
       });
       const marks: number[] = [l.t0, l.t1];
@@ -1690,6 +1697,13 @@ export class Acting {
       o.L.raise = v('rL'); o.R.raise = v('rR'); o.L.worry = v('wL'); o.R.worry = v('wR'); o.L.angry = v('aL'); o.R.angry = v('aR');
       o.lids = v('lids'); o.squint = v('squint');
       o.mouth = { dL: v('dL'), dR: v('dR'), mL: v('mL'), mR: v('mR'), side: v('side'), chin: v('chin') };
+    }
+    for (const g of a.griefs) {
+      if (t < g.t0 || t > g.t1 + LIFE.pauseGrief.out) continue;
+      const k = ss(g.t0, g.t0 + LIFE.pauseGrief.in, t) * (1 - ss(g.t1, g.t1 + LIFE.pauseGrief.out, t)), G = LIFE.pauseGrief;
+      o.mouth.dL += (g.sg > 0 ? G.d[0] : G.d[1]) * k;
+      o.mouth.dR += (g.sg > 0 ? G.d[1] : G.d[0]) * k;
+      o.mouth.chin += G.chin * k;
     }
     for (const f of a.upFlashes) {
       const x = t - f.t;
