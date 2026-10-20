@@ -1,0 +1,65 @@
+pixar-body, parked 2026-10-19 (run 4). NOT landed: main stopped it (the user's run-3 feedback; the new goal is calm and natural).
+This one is a look change, not motion, and may still suit the new direction: judge the lab A/B first.
+
+What: critic r17's hands row: "fingers move as one block, the thumb a blob" (01-felix-glass's free hand, 93.27).
+hands.ts: FINGER_SLIM.r 0.88 -> 0.8 (a gap between the fingers), HAND_TAPER [1, .88, .76, .6] -> [1, .86, .72, .55], THUMB
+l [.0205, .017, .0148] -> [.0205, .018, .0158] and r [.0082, .0079, .0075, .0065] -> [.009, .0082, .007, .0057] (x FINGER_SLIM.r:
+slimmer, longer, tapered), HAND_SHAPE knuckleUp/R .4/.8 -> .45/.85, pipUp/R .16/.7 -> .22/.8. perform.ts REST_POSE.upFingers:
+the palm-up hand's thumb -0.1 -> -0.55 (swung out to the side, so from above its length shows instead of a nub at the lens), the
+index straighter and the pinky curled and fanned further.
+Looks (scratch): lab <M>/pixar-body/lab1/ab_0001.png, ab_0002.png (top base, bottom new); 01 93.27 glass h2/glass3.png.
+QA vs keeper's cf33357e base (01/14/16/19 with the walk patch on): no new contact items; penetration fell (19 10->7, 16 7->3,
+14 3->1: the slimmer fingers no longer reach the props). Not checked: 12/13 (the laptop, 13 0.60's fingers).
+
+Base: f8819bcb. Apply: git apply docs/progress/show-notes/pixar/patches/body-hands-slim.patch
+
+diff --git a/src/cinema/look/toy/hands.ts b/src/cinema/look/toy/hands.ts
+index feee0848..05a3a50b 100644
+--- a/src/cinema/look/toy/hands.ts
++++ b/src/cinema/look/toy/hands.ts
+@@ -60,7 +60,7 @@ export interface FingerSpec {
+  * slimmer and longer, so the fingers taper like Pixar's (ref hands/turningred_79.09) instead of reading stubby (critic r8: "the
+  * fingers are stubby", 16 at 22.5-24, Felix's left hand; the base was 3.3 times as long as wide, a real finger ~4.7)
+  */
+-export const FINGER_SLIM = { r: 0.88, l: [1.1, 1.1, 1.1, 1.08] };
++export const FINGER_SLIM = { r: 0.8, l: [1.1, 1.1, 1.1, 1.08] };
+ /** index, middle, ring, pinky: the knuckles on an arc (the middle furthest, the pinky lowest and furthest back) */
+ export const FINGERS: FingerSpec[] = [
+   { x: 0.0172, y: 0.0012, z: 0.0475, l: [0.0198, 0.0128, 0.0108], r: 0.0068, fan: 0.09 },
+@@ -75,9 +75,9 @@ export const FINGERS: FingerSpec[] = [
+  * side of the palm with its mound (the metacarpal's cone, blended by HAND_SHAPE.kThumb) in the palm's outline (at x 0.0122, 7 mm
+  * in from the edge, it grew out of the middle of the palm, main at 6a130761). THUMB_OPP.rest keeps every preset's tip in place
+  */
+-export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.017, 0.0148] as [number, number, number], r: [0.0082, 0.0079, 0.0075, 0.0065].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
++export const THUMB = { root: [0.016, -0.004, 0.0075] as V3, dir: [0.52, -0.46, 0.72] as V3, l: [0.0205, 0.018, 0.0158] as [number, number, number], r: [0.009, 0.0082, 0.007, 0.0057].map((x) => x * FINGER_SLIM.r) as [number, number, number, number], bend: [0.12, 0.18] as [number, number] };
+ /** each finger's radius along it (× r): the knuckle, the middle and end joints, the tip (a finger tapers, never a sausage) */
+-export const HAND_TAPER = [1, 0.88, 0.76, 0.6];
++export const HAND_TAPER = [1, 0.86, 0.72, 0.55];
+ /** the bind curl of every finger's knuckle, middle and end joints (rad): a relaxed hand, so every pose is within reach of it */
+ export const BIND_CURL: [number, number, number] = [0.22, 0.3, 0.18];
+ /** a FingerPose's curl → the joints: knuckle = curl, middle = curl × tip × pip, end = curl × tip × dip */
+@@ -570,7 +570,7 @@ const placed = (f: SDF, c: THREE.Vector3, q: THREE.Quaternion) => xform(f, new T
+  * palm (offset up, radius), the middle knuckles' bumps, the finger pads (along the end segment, down, radii), the palm's
+  * hollow (depth) and the blends (palm into the fingers, the thumb's root into the palm, between segments)
+  */
+-const HAND_SHAPE = { knuckleUp: 0.4, knuckleR: 0.8, pipUp: 0.16, pipR: 0.7, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
++const HAND_SHAPE = { knuckleUp: 0.45, knuckleR: 0.85, pipUp: 0.22, pipR: 0.8, padAt: 0.52, padDown: 0.2, padR: [0.82, 0.66, 0.52] as V3, hollow: 0, kPalm: 0.0085, kThumb: 0.0095, kSeg: 0.0022 };
+ 
+ /**
+  * HAND_WRIST: the wrist is a ball at the hand's pivot (the hand frame's origin, the forearm's end), radius `r` (sculpt units),
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index cb95c093..f868b77b 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -534,7 +534,10 @@ const REST_POSE = {
+    */
+   onArm: {} as Record<string, number>,
+   onArmAt: { back: 0.35, up: 0.09, palm: 0.045, fwd: 0.35, droop: 0.25, fingers: { curl: [0.3, 0.4, 0.5, 0.62], tip: 0.7, spread: 0.06, thumb: 0.15, thumbCurl: 0.2, fan: [0.06, 0, -0.05, -0.14] } as FingerPose },
+-  upFingers: { curl: [0.32, 0.45, 0.6, 0.8], tip: 0.75, spread: 0.1, thumb: -0.1, thumbCurl: 0.2, fan: [0.12, 0.02, -0.08, -0.22], wrist: [-0.4, 0] } as FingerPose,
++  // (critic r17: "the thumb a blob", the free hand in 01-felix-glass: from above, a thumb swung up out of the palm points at the
++  // lens and reads as a nub; swung out to the side, nearly in the palm's plane (thumb -0.55), its length shows. The index
++  // straighter and the pinky curled further and fanned off, so the four don't read as one block)
++  upFingers: { curl: [0.22, 0.42, 0.58, 0.84], tip: 0.75, spread: 0.1, thumb: -0.55, thumbCurl: 0.1, fan: [0.18, 0.02, -0.1, -0.3], wrist: [-0.4, 0] } as FingerPose,
+ };
+ /**
+  * CHIN_REST: a fist under the chin (critic r14/r15: "his chin on his knuckles"; the 'chin' variant and the listening overlay,

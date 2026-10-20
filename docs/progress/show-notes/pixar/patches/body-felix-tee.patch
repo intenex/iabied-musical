@@ -1,0 +1,46 @@
+pixar-body, parked 2026-10-19 (run 4). NOT landed: main stopped all in-flight work (the user's run-3 feedback). A garment fix,
+no motion: likely still wanted.
+
+What: Felix's T-shirt (sculpt.ts topPiece). (1) TEE_NECK_X.felix 0.7: critic r17's tee collar horns at 06 16.38/16.88 (the crew
+neck rose to a point either side of his neck where it met the overshirt): the neck hole wider in x, its sides go under the
+overshirt's fronts still curving down (scratch <M>/pixar-body/collar/ab70.png: base, 0.85, 0.7). (2) TEE_TUCK: the tee 2.8 mm
+further in under the overshirt's fronts from 4 mm inside the opening's edge (feathered 12 mm, front only), for the
+FELIX.top x outer cloth-through slivers as his torso twists.
+QA vs keeper's cf33357e base: Felix's cloth-through 01 14 -> 6 (worst 0.9 -> 0.6 cm), 19 9 -> 5; nothing new on 01/14/16/19.
+Front close 01 83.6: the visible tee unchanged (<M>/pixar-body/tuck/f01.png).
+
+Base: f8819bcb. Apply: git apply docs/progress/show-notes/pixar/patches/body-felix-tee.patch
+
+diff --git a/src/cinema/look/toy/sculpt.ts b/src/cinema/look/toy/sculpt.ts
+index 79d0dbe1..82d061b4 100644
+--- a/src/cinema/look/toy/sculpt.ts
++++ b/src/cinema/look/toy/sculpt.ts
+@@ -952,8 +952,15 @@ const COLLAR_OK = { down: 0.045, up: -0.012, thick: 0.008 };
+  * its edge went up under the cardigan's collar ("two small spikes at June's tee neckline", critic r13, 01-june-my-job portrait);
+  * wider (0.68), its sides go under the cardigan's fronts still curving down
+  */
+-const TEE_NECK_X: Partial<Record<CharId, number>> = { june: 0.68 };
++// (Felix's 0.7: his crew neck rose to a horn either side of his neck where it met the overshirt's collar, critic r17, 06 16.38)
++const TEE_NECK_X: Partial<Record<CharId, number>> = { june: 0.68, felix: 0.7 };
+ const TEE_RIB: Partial<Record<CharId, { r: number; k: number }>> = { june: { r: 0.0048, k: 0.0022 }, felix: { r: 0.0062, k: 0.0035 } };
++/**
++ * TEE_TUCK: Felix's T-shirt sits `in` (figure m) further in under his open overshirt's fronts, from `edge` inside the opening's
++ * edge (the overshirt's openW) and fully `feather` past it, on his front (z > 0): as his torso twisted, the tee pushed out through
++ * the fronts' edges in 0.3-0.9 cm patches (01 15.9-101.0, 19; the QA's cloth-through), its part in the opening unchanged
++ */
++const TEE_TUCK = { in: 0.0028, edge: 0.004, feather: 0.012 };
+ 
+ function topPiece(id: CharId): Skinned {
+   const d = DIMS[id];
+@@ -992,6 +999,11 @@ function topPiece(id: CharId): Skinned {
+     // (Okafor's pyjama collar: a band up round the base of his neck, so between the robe's lapels his neck goes into his
+     // shirt instead of running bare down into his chest)
+     if (collar) r = smin(r, collar(x, y, z), 0.006);
++    // (Felix's tee in under the overshirt's fronts: TEE_TUCK, the opening as outerPiece cuts it)
++    if (id === 'felix' && z > 0) {
++      const openW = 0.034 + 0.035 * ss(hy + 0.08, hy + d.shoulderY, y);
++      r += TEE_TUCK.in * ss(openW - TEE_TUCK.edge, openW - TEE_TUCK.edge + TEE_TUCK.feather, Math.abs(x)) * ss(0, 0.03, z);
++    }
+     // the hem, just below the waist
+     return smax(r, hy - 0.035 - y, 0.006);
+   }, BODY_BB);

@@ -6,7 +6,33 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 3 wrapped 2026-10-19; for a session on any machine after the weekly reset)
+## RESUME HERE (run 4 stood down 2026-10-19; for a session on any machine)
+
+**State:** nothing of run 4 is in the code. main stopped the run after the user watched the run-3 release ("fidgety and scary";
+the new goal is calm and natural over critic scores), and pixar-body stood down. Everything built this run is parked as patches
+in [patches/](patches/), each with a header (what, why, how it looked, its QA, how to apply); all four apply together on f8819bcb:
+- `body-walk-weight.patch`: critic r17's "no weight in June's walk": a deeper bob (3.6 -> 5.5 cm), hip sway, a pelvis roll over
+  the planted foot with the shoulders countered, a nod and chest bow after each contact, the box lagging. It makes the walk
+  BIGGER: check it against the new calm direction before applying. QA notes in its header (re-run 14/16's walk kinds first).
+- `body-hands-slim.patch`: slimmer fingers with gaps, more taper, a slimmer tapered thumb, the palm-up thumb swung out (critic r17's
+  "fingers as one block, the thumb a blob"). A look change, no motion; QA'd clean on 01/14/16/19 (penetration fell).
+- `body-chin-fist.patch`: the chin-on-fist overlay's fist 2.5 cm lower, under the jaw (critic r17's "fist in the lip").
+- `body-felix-tee.patch`: Felix's tee neck hole wider (06's collar horns) and tucked 2.8 mm under the overshirt's fronts
+  (cloth-through 01 14 -> 6, 19 9 -> 5). Garment-only.
+- `body-cardigan-back.patch`: three tries at June's cardigan "sack" at the back; none fixed the silhouette (its header has the
+  next try).
+Earlier patches still parked: `body-table-fingers.patch`, `body-shoulder-bounce.patch`, `body-pinch-page.patch` (moot).
+
+**Findings worth keeping (run 4):**
+- Acting's sit (32334f2d) with follow-through on: the knot tips 37° on the descent (01 38.06), overshoots to -27° after the landing
+  (38.35) and settles by 38.9. The knot's squash/stretch sits pinned at its limits (0.70 <-> 1.30) on every walk step and for the
+  half second before the sit: a size flip every step. If the new direction wants calm, soften it first (follow.ts LOCKS knot
+  `squash` 1.6 -> ~0.8, `squashMax` 0.3 -> ~0.2), which also calms the bun.
+- Scratch probe (rewrite on a new machine, ~40 lines): a local, never-committed `joints(ts)` method on window.__toyQA in qa.ts
+  (each actor's head/hips/chest/hands/feet world positions, every follow bone's position, turn and scale, every prop) driven by a
+  playwright script through render/browser.ts openRenderPage with `&toyqa=1`.
+
+## Run 3 RESUME (wrapped 2026-10-19)
 
 **State:** HEAD has everything; nothing is uncommitted or running. Critic r16 scored body 3, hands 3, overlap 3 (was 2 for four critics). Parked patches: `patches/body-table-fingers.patch` (the planted hand's uneven fan: fails QA, the header says why and what to try), `patches/body-shoulder-bounce.patch` (an off-screen jump), `patches/body-pinch-page.patch` (moot since dd62681f).
 

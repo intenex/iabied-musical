@@ -1,0 +1,70 @@
+pixar-body, parked 2026-10-19 (run 4). NOT landed: it doesn't fix the silhouette, and CARDI_BACK adds a crease.
+
+What: critic r17's appeal item, "June's cardigan a lumpy sack bulging at the back" (14-june-kettle still, 0.95, the pack's
+cam -0.6,1.5,-0.4,1.25,0.92,-1.7,46). Three tries in sculpt.ts (outerPiece june), all in this patch:
+  1. DRAPE.k 0.9 -> 0.55 (the back below the seat hugs in more): almost no change from the pack's camera.
+  2. CARDI_HIP: the thigh tubes the cardigan is grown over, +0.03/+0.02 blended 0.05 -> +0.024/+0.017 blended 0.03: the hips a
+     little slimmer from behind; the round seat bulge stays.
+  3. CARDI_BACK: the back between the shoulder blades and the seat joined straight (a min with a lerp of the two sections): the
+     silhouette barely moves, and the hard union draws a dark crease down her back and along the side seam.
+What the bulge is: from behind the cardigan follows her waist in and her seat out, then the hem (cut flat at hemY) curls in under
+the seat; from the pack's camera that reads as a round sack. It's the same with &toyfollow=0 (not the hemB panel).
+Next try: carry the widest hip section down to the hem all round (DRAPE's curtain at the sides too, k ~0.5), but the hanging
+hands then go into it (14 16.3, the QA's skin-through, why DRAPE stops at z 0): pair it with REST_POSE/armsHanging's hands
+1-1.5 cm further out, or a smooth (smin-blended, k ~0.02) bridge instead of CARDI_BACK's hard min. Judge from the pack's camera
+and from behind (toycam 2.0,1.2,-0.4,1.25,0.95,-1.5,34 at 14 0.95), then QA skin/cloth on 01/13/14/16.
+
+Base: f8819bcb. Apply: git apply docs/progress/show-notes/pixar/patches/body-cardigan-back.patch
+
+diff --git a/src/cinema/look/toy/sculpt.ts b/src/cinema/look/toy/sculpt.ts
+index 79d0dbe1..9f60ff84 100644
+--- a/src/cinema/look/toy/sculpt.ts
++++ b/src/cinema/look/toy/sculpt.ts
+@@ -838,6 +838,19 @@ const NECK_HOLE = { gap: 0.006, down: -0.03, k: 0.006 };
+  * establish, 0.1-2.5 s), and a stepped ledge where the rib met it
+  */
+ const DRAPE = { top: 0.02, k: 0.9, back: [0.0, -0.08] as [number, number] };
++/**
++ * CARDI_HIP: the cardigan's hips: the thigh tubes it's grown over (their radius over the thigh at the hip `r0` and the knee `r1`,
++ * figure m) and their blend into its body `k`. At 0.03 / 0.02 blended 0.05, the blend's fillet between the seat and the two thick
++ * tubes stood out behind her as a round mass ("her cardigan a lumpy sack bulging at the back", critic r17, 14-june-kettle 0.95)
++ */
++const CARDI_HIP = { r0: 0.024, r1: 0.017, k: 0.03 };
++/**
++ * CARDI_BACK: the cardigan's back hangs as one panel from the shoulder blades (`top`, m above the hip joint) to the seat's widest
++ * point (DRAPE.top), the two sections joined straight, instead of following her into the small of her back and out over her seat
++ * (a waist in and a round seat out read as "a lumpy sack bulging at the back", critic r17, 14-june-kettle 0.95). Only on her back:
++ * from z `back[0]` (none) to `back[1]` (all; figure m), elsewhere held off by `off` (m)
++ */
++const CARDI_BACK = { top: 0.2, back: [-0.02, -0.07] as [number, number], off: 0.03 };
+ 
+ /**
+  * OK_HANDS: Okafor's robe's skirt is narrower across where his hands hang, standing, so they hang beside it: drawn in
+@@ -1007,7 +1020,7 @@ function outerPiece(id: CharId): Skinned {
+   if (id === 'june') {
+     // the oversized cardigan: the torso grown, down over the hips; wide sleeves past the wrists (sweater paws)
+     addTorso(T, d, J, 0.017);
+-    for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + 0.03, d.thighR + 0.02, d.thighR, 0.12, 0.05);
++    for (const s of ['L', 'R'] as const) addLeg(T, J, s, d.thighR + CARDI_HIP.r0, d.thighR + CARDI_HIP.r1, d.thighR, 0.12, CARDI_HIP.k);
+     // (the sleeves as tubes of their own, SLEEVE: her cardigan tore as Felix's overshirt did, her black top through the inside
+     // of her sleeve as she carried the box out in 13 at 2.1-2.4 s, and at the crook of her arm at the box in 01 at 28.5-36.3 s)
+     const Ts = new Tagged(BODY_BB[0], BODY_BB[1], AO_FAR);
+@@ -1029,9 +1042,17 @@ function outerPiece(id: CharId): Skinned {
+     }
+     const torsoE = T.eval;
+     // (DRAPE: the back below the seat's widest point, its section there carried down)
++    // (CARDI_BACK: the back between the seat and the shoulder blades a straight panel, not into the small of the back)
++    const yB = hy + CARDI_BACK.top;
+     const torsoF = (x: number, y: number, z: number) => {
+       const y0 = hy + DRAPE.top;
+-      if (y >= y0 || z >= DRAPE.back[0]) return torsoE(x, y, z);
++      if (y >= y0 || z >= DRAPE.back[0]) {
++        const r = torsoE(x, y, z);
++        if (y <= y0 || y >= yB || z >= CARDI_BACK.back[0]) return r;
++        const u = (y - y0) / (yB - y0);
++        const bridge = torsoE(x, y0, z) * (1 - u) + torsoE(x, yB, z) * u;
++        return Math.min(r, bridge + CARDI_BACK.off * (1 - ss(CARDI_BACK.back[0], CARDI_BACK.back[1], z)));
++      }
+       return torsoE(x, y + (y0 - y) * DRAPE.k * ss(DRAPE.back[0], DRAPE.back[1], z), z);
+     };
+     const hemY = hy - 0.075;
