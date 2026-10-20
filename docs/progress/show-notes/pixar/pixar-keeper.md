@@ -2,7 +2,76 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 4, 2026-10-19/20; for a session on any machine)
+## RESUME HERE (run 5, 2026-10-21; for a session on any machine)
+
+**The brief (run 5).** It comes from the fresh-eyes review of the full-show renders at 8e4aa2ee (`out/review/full-r5/`; findings in `<M>/review-r5/findings.md`):
+- one-frame camera jumps inside held shots;
+- closes that had to carry a sit (16 6.1-9.0, 04 1.7-4.5);
+- closes from the wrong side or over the other's head (18, 18~enforce, 14~warning, 06, 01 37.8);
+- the held-close eye-lines;
+- the overture's title blink.
+
+The director added two more: the 01 glass insert's hand "in" the glass, and pixar-face's strobe-jaw patch. The user's camera direction still holds: hold still within a shot, cut no more than the live films, and move only on a real move, eased.
+
+**Where things are (run 5).**
+- `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad`. My scratch is `<M>/keeper-r5/`, with its tools in `tools/`.
+- My trees serve BUILDS, never the dev server: `vite build --outDir "$PWD/dist" --emptyOutDir`, then `vite preview --outDir "$PWD/dist" --port P --strictPort --host 127.0.0.1`.
+  - `out/wt-kdev` :5192 is the dev tree. Its HEAD stays at its base 52f34db3, and commits go on top of origin/main from a temporary index with `<M>/keeper-r5/tools/pushstage.sh <base> <msg> path=file…`. Pass `<base>` as the last commit of mine that touched those paths; the script refuses a path someone else changed upstream.
+  - `out/wt-props` :5188 is the A/B base, at 52f34db3.
+  - `out/wt-k2` :5190 is at 8e4aa2ee, the clips' "before".
+
+**Landed (run 5, pushed to main):**
+- **395b70b8, the overture: one dissolve** (exterior look.ts `CITY_IN`, cards.ts `Cards.veil`).
+  - The cause: the window's fade-up was the grade's whole-frame fade. It took the half-faded title to black for two frames at 2.85, then brought it back as a ghost over the window.
+  - Now a black veil between the world and the type clears over CITY_IN while the title fades out over TITLE_OUT.
+- **cbd498c6, director.ts JUMP_CUT and MOVE_CUT** (and look.ts `pinnedPlan`, ShotCue `cut`).
+  - JUMP_CUT: no cut between two two-shots, or between a single and an OTS on the same face. Those were the review's one-frame "camera jumps": 11 24.32, 13 66.13/67.83, 10 72.59, 05 14.73/23.69, 06~learn-values 14.85, and 10 25.42.
+  - MOVE_CUT: a cut onto a single, close or OTS of someone sitting down or standing up, with the walk to or from the seat, waits for the move to end plus 0.35 s. From a wide, that shot holds; otherwise the cut is to the wide. A walk alone doesn't wait: see the WALK_LOOK hand-back below.
+  - Moved: 16 close 6.06 -> 9.06, 04 close 1.70 -> 3.45, 09 OTS 1.70 -> 3.45. Skipped: 13 OTS 5.19 and 10 OTS 45.84, so the wide holds through the sit.
+  - Counts: 05 16 -> 14, 06~learn-values 7 -> 6, 10 20 -> 17, 11 11 -> 10, 13 16 -> 13. Every other cut keeps its time and kind (`tools/toycam/shots.mts`).
+  - A moved close keeps its released pin (`pinnedPlan` matches at `shot.t0` or `shot.cut`; its swing keys keep their clock).
+  - Motion (cammot/motion.py, landscape, 52f34db3 -> this): 16 aim 0.71 -> 0.27 deg/s, the fastest pan 19.2 -> 1.6 deg/s, still 65 -> 69%; 04 max 4.5 -> 1.4; 13 max 3.5 -> 1.0.
+- **a0146f13, the insert sees past a hand behind the prop** (look.ts `INSERT_BEHIND`).
+  - 01's glass insert: Felix's far hand rests on the letter behind the glass, and through the glass it read as in the water.
+  - The search goes round to the nearest angle that sees past it: landscape 0.0 -> 0.6 rad (the same composition, the hand beside the glass); 9:16 0.0 -> -0.6.
+- **a812fa76, hand re-pins and LIFT** (look.ts `liftCam`/`adj.lift`, `&toyadjset`; the read-backs + look-approved.ts):
+  - 14~warning, June's closes 4.92 and 13.24: landscape 1.5/dy 0, was 0.82/dy 0.4, a high angle over Felix's head; 9:16 1.2/dy 0.1.
+  - 06 close of Felix (1.70, landscape): -0.4/dy 0.1, was -0.88/dy 0.4, over June's head.
+  - 01 single of Felix (36.30, landscape): -0.3/dy 0.2, was -0.64/dy 0.4. June's head swept through it as she sat.
+  - Lifts: 16 close of June 31.99 (released 32.39): 0.045 landscape, 0.02 in 9:16 (her dip to 59% at 40.2-41.3 now at most 54%). 01 close of Felix 9.23: 0.025 (the 16.75 nod).
+- **78f63146, STROBE follows the jaw** (pixar-face's keeper-strobe-jaw.patch, applied): 11 35.6's stacked lower teeth (the review's "pale grey lower lip") are one smooth blur; QA 11 33-38 clean in both aspects.
+
+**The A/B QA of run 5** (`<M>/keeper-r5/qa1`, `qa2`; `wqadiff.sh`; base 52f34db3 on :5188), with nothing else new beyond tee slivers:
+- 01 95.5-101.5: landscape jump 1 -> 0.
+- 16 0-13.9: framing 1 -> 0. New: a 3.0 px wrist strobe at 9.47; in 9:16, Felix 18% past the establish's edge at 7.79-7.96, and a 0.8 cm hand crack at 8.50.
+- 04 0-8: framing 1 -> 0 in both aspects (in 9:16, the glass occludes 2% at 3.92).
+- 09: framing 1 -> 0. New in 9:16: June 20% past the establish's left edge at 2.25.
+- 05, 06~learn-values, 11, 13 62.9-69.5, 10 69.9-74.2: nothing new.
+- 13 0-7.9: in 9:16 June's face 95 deg from the lens walking (WALK_LOOK, now in the wide), plus 0.9/1.2 cm skin cracks from side probes.
+- 10: twin-pose 45.05-46.22; in 9:16 Okafor's hand in his coat 2.3 cm (1.7) at 27.5, and the wide's pan strobing 3.9 px at 46.57.
+- 14~warning: framing 2 -> 0.
+- 06: framing 2 -> 0, June's head at the left edge at 12-13%.
+- 01 35.5-40: other-in-single 2 -> 1. 01 15-20: framing 1 -> 0.
+- 16 39-42.5: framing 1 -> 0 in both aspects.
+- The acting items went to pixar-acting.md's RESUME HERE (576022ad).
+
+**At the freeze, re-read these films' pins** (finaldiff, judge every moved shot at full size, then readback/genapproved):
+- The acting builders' list: 01, 03, 05, 08, 09, 11, 12, 13, 14, 15, 18, 19.
+- Mine, run 5:
+  - 04, 09, 16: MOVE_CUT moved a pinned close or OTS. It plays its old pin through `cut`; the read-back at F will log it at its new t0.
+  - 05, 06~learn-values, 10, 11, 13: JUMP_CUT and MOVE_CUT skipped shots. Their pins drop out at the read-back.
+  - 01, 06, 14~warning, 16: the hand re-pins and lifts. Already in the read-backs, so check finaldiff moves only those shots.
+  - 01's insert: searched, not pinned; it changes angle (a0146f13).
+  - 00: the overture's veil; masters only.
+- Check the retimed films (10, 11, 16) round-trip: their pins are in the released timing (`beforeRetime`).
+
+**Open (mine), next in order:**
+1. **The review's item 3, acting side.** The near-profile turns in 18 17.6-19.6, 18~enforce 12.5-15.5 and 14~warning 15-17 are the director's thinking glance ('away', director.ts actor(), 0.25-0.55 through lines over 4.2 s). Perform put the glance at a fixed side of the body. pixar-acting-r5e's AWAY_LENS swings it toward the lens: check it landed and judge 18 18.0 / 18~enforce 14.0 at full size.
+2. **WALK_LOOK's hand-back at a free walk's end** (acting): 06 snapped 45 deg in a frame when its walk played in the wide. When acting fixes it, let MOVE_CUT wait for plain walks too: drop the `seat` condition in director.ts `moveEnd`. That gives 06 2.55, 08 2.55, and 03 23.86 / 14 12.79 as wides. Re-QA 06 0-9, 08 0-7, 03 22.8-26.6, 14 11.8-20.9.
+3. **9:16 wides that pan with a sit lose the other's face at the edge** (16 7.79-7.96 Felix 18%, 09 2.25 June 20%, 14 16.72 Felix 18%) and strobe the whole image (10 46.57, 3.9 px). That's followAim in wides under the portrait lens. Options: hold the portrait wide's aim (no follow) during a sit when both people are in frame, or widen it.
+4. The other closes that rise over the other's head (a pinned `dy` 0.3-0.4): scan the pins for `"dy": 0.4` in close/single plans and judge each at full size (`&toyadjset` to try).
+
+## Run 4 (2026-10-19/20; history: the calm camera's design, still current)
 
 **THE CALM CAMERA (run 4's second half; the user's verdict overrides the critic bar).** The user watched the run-3 renders: the camera was "super jittery and fidgety and jumps around a ton". Done (pushed):
 - **ba76bc15** reaction cuts off (director.ts `REACT_ON`, `&toyreact=1` for look-dev): every film 01-20 has exactly the live 83b9c6ff's shot count (`tools/toycam/shots.mts`; 01 was 35 against 25).
