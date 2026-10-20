@@ -176,7 +176,7 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
  * they're listening to: the eye-line to the partner wins there; but a pickup's or put-down's that would start on it starts on the line's
  * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand)
  */
-const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 } };
+const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 }, subjOut: 0.45 };
 /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
 const LAG = { head: 0.08, body: 0, arms: 0.11 };
 /**
@@ -5940,14 +5940,27 @@ export class Performer {
   }
   /** how much of the eye-line at t is a GLANCE (0..1, eased in and out as the eye-line itself is): `subj`, the part in their own close */
   private glanceW(plan: ActorPlan, t: number) {
-    const win = (a: number, b: number) => ss(a - LOOK_TURN, a + LOOK_TURN, t) * (1 - ss(b - LOOK_TURN, b + LOOK_TURN, t));
+    const win = (a: number, b: number, out = LOOK_TURN) => ss(a - LOOK_TURN, a + LOOK_TURN, t) * (1 - ss(b - out, b + out, t));
     let w = 0, subj = 0;
     for (const g of this.glances(plan)) {
-      const k = win(g.a, g.b);
-      if (g.subj) subj = Math.max(subj, k);
-      else w = Math.max(w, k);
+      if (g.subj) {
+        // (GLANCE.subjOut: in their own close, a glance at a thing that stays the eye-line after it (a pickup's prop, then held
+        // and read) hands the head back slowly, from the glance's end over 2 x subjOut s, so the head turns after the eyes at a
+        // natural pace, and toward the thing where it's being lifted to, not where it lay: handed back over the glance's own
+        // 0.56 s, the head swung 58 deg in 0.27 s to the phone on the table and back up as it was lifted to read, Felix in his
+        // close, 11 at 43.8-44.2)
+        const same = this.sameAfter(plan, g);
+        subj = Math.max(subj, same ? win(g.a, g.b + GLANCE.subjOut, GLANCE.subjOut) : win(g.a, g.b));
+      } else w = Math.max(w, win(g.a, g.b));
     }
     return { w, subj };
+  }
+  /** does the eye-line stay on a glance's thing after it, for GLANCE.subjOut x 2 s (GLANCE.subjOut) */
+  private sameAfter(plan: ActorPlan, g: { a: number; b: number; name: string }) {
+    const tr = this.lookTrack(plan);
+    const i = this.lookIndex(plan, g.b + 1e-3);
+    if (!tr.length || tr[i].name !== g.name) return false;
+    return i + 1 >= tr.length || tr[i + 1].t > g.b + 2 * GLANCE.subjOut;
   }
   private lookIndex(plan: ActorPlan, t: number, bare = false) {
     const tr = this.lookTrack(plan, bare);
