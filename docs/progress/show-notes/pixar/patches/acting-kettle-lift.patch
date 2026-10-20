@@ -1,0 +1,96 @@
+pixar-acting, parked 2026-10-20 (run 4). NOT landed: the lift jumps.
+
+What: KETTLE_LIFT (perform.ts). Standing, June's full kettle hangs low at her side: the arm long, the hand out and a little
+back, that shoulder down, her body leaning away from it. Over the 0.42 s before the put-down she lifts it to the carrying
+hold, up first and then forward and in over the counter, with a knee dip before it. This answers critic r17 and main: carried
+up by her chin, the kettle read weightless (14 at 0.10-0.68; 16 has the same opening). The carry and put-down after it are
+unchanged.
+
+Why parked: the lift jumps at 14 0.30-0.40. Rising beside her chest, the kettle's box enters clearOfBody's chest ellipsoid
+(BODY_CLEAR), which pushes it forward into the counter's footprint, and clearOfCounter then lifts it 20-30 cm in one 25 ms
+step (probe: `npx tsx tools/toyact/joints.mts book-14 JUNE 0.15 0.65 0.025 <port> handL`). Three paths were tried: straight
+up and in; swung out 10 cm; and hung 13 cm back, rising before going forward. All three still hit the ellipsoid.
+Next: find the kettle's real box against the ellipsoid (rx, ry, rz in clearOfBody) and route the path round it; or ease
+clearOfBody's push in over a few cm, the way clearOfCounter eases over COUNTER_CLEAR.edge; or skip the two clearance passes
+while the path is known to be clear and QA for penetration. Then add the set-down's beat: the hand stays on the handle
+~0.2 s after the carry before PUT_OFF_TOP lifts it.
+
+Base: 769471f2 (the calm pass). Apply: git apply docs/progress/show-notes/pixar/patches/acting-kettle-lift.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 2a9e34cd..c08753a6 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -93,6 +93,26 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, props: new Set(['kettle'])
+ const KETTLE_POLE = { out: 1.0, down: 0.9, back: 0.2 };
+ /** holding the kettle, the chest turned toward the master wide's lens by `k` of its angle, at most `max` rad, let go of over the put-down's carry */
+ const KETTLE_TWIST = { k: 0.3, max: 0.3 };
++/**
++ * KETTLE_LIFT (the user, 2026-10-20: the objects handled naturally; critic r17: carried up by her chin, June's full kettle read
++ * weightless, 14 at 0.10-0.68): standing, a full kettle hangs low at the side, the arm long (`drop` of its length down from
++ * the shoulder) and out from under the shoulder (`out`, `fwd` m at S 1.45) so it clears the leg, that shoulder down (`shrug`)
++ * and the body leaning away from it (`sway` rad); it's lifted to the carrying hold over `dur` s, ending `end` s before the
++ * put-down: up first (the wrist's height over `up` of the lift), swung `swing` m (at S 1.45) out to the side at its middle,
++ * then forward (`ahead`) before in across the body over the counter (`in`), the knees dipping `dip` m just before it (rising straight up at the side, it went into
++ * the chest's clearance, which pushed it out over the counter, which lifted it 38 cm in a frame). Only a kettle that's put
++ * down later is held low
++ */
++const KETTLE_LIFT = { out: 0.12, fwd: -0.13, drop: 0.86, shrug: -0.35, sway: 0.1, dur: 0.42, end: 0.02, up: [0, 0.55] as const, ahead: [0.45, 0.9] as const, in: [0.6, 1] as const, swing: 0.1, dip: 0.015 };
++/** KETTLE_LIFT's progress at t (0 hanging low, 1 lifted to the carrying hold) and the hand, or null without a kettle to put down */
++function kettleLiftAt(hands: HandEvent[], t: number): { u: number; s: 'L' | 'R'; t0: number } | null {
++  const hold = [...hands].reverse().find((e) => e.prop === 'kettle' && e.verb === 'hold' && e.t <= t + 1e-6);
++  if (!hold || hold.hand === 'B') return null;
++  const drop = hands.find((e) => e.prop === 'kettle' && e.verb === 'drop' && e.t > hold.t);
++  if (!drop || t >= drop.t) return null;
++  const t1 = drop.t - KETTLE_LIFT.end, t0 = t1 - KETTLE_LIFT.dur;
++  return { u: ss(t0, t1, t), s: hold.hand, t0 };
++}
+ /**
+  * ACCENT: a stressed word's brow accent (acting.ts UPPER.flash, in the face rig's channel units): the brow nearer the lens
+  * rises `near` of the far one's, and the accent takes a brow's raise no higher than `cap` (it rides any held key: the two
+@@ -2827,6 +2847,16 @@ export class Performer {
+           body.arms.R.shrug = (body.arms.R.shrug ?? 0) + tk.shR * kW;
+         }
+       }
++      // (KETTLE_LIFT: a full kettle hanging at the side, the body leans away from it, and the knees dip before the lift)
++      {
++        const kl = kettleLiftAt(plan.hands, t);
++        if (kl) {
++          const S1 = c.S / 1.45, sg = kl.s === 'L' ? 1 : -1;
++          body.spine = { ...body.spine, sway: (body.spine?.sway ?? 0) + sg * KETTLE_LIFT.sway * (1 - minJerk(ss(KETTLE_LIFT.up[0], KETTLE_LIFT.up[1], kl.u))) };
++          const x = (t - kl.t0) / 0.3;
++          if (x > -1 && x < 1) body.pelvis.y -= KETTLE_LIFT.dip * S1 * 0.5 * (1 + Math.cos(Math.PI * x));
++        }
++      }
+       // (KETTLE_TWIST: carrying the kettle by its top and setting it down, the shoulders turn to the master wide's lens so the
+       // arm stands clear of her outline; critic r14: 14 at 0.60-1.68)
+       if (ctx.side) {
+@@ -5483,10 +5513,26 @@ export class Performer {
+         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.9).addScaledVector(UP, -D.upper * 0.45).addScaledVector(lft, sg * 0.02);
+         // (the elbow down and out: lifted clear of the counter the wrist is above the shoulder, and the rest's pole, back,
+         // put the elbow up in front of her face, critic r10's must-fix, 14 at 0.10-0.68: KETTLE_POLE)
+-        const pole = lft.clone().multiplyScalar(sg * KETTLE_POLE.out).add(V(0, -KETTLE_POLE.down, 0)).addScaledVector(fw, -KETTLE_POLE.back);
++        let pole = lft.clone().multiplyScalar(sg * KETTLE_POLE.out).add(V(0, -KETTLE_POLE.down, 0)).addScaledVector(fw, -KETTLE_POLE.back);
++        let shrug = 0;
++        // (KETTLE_LIFT: standing, hung low at the side until it's lifted for the put-down: up first, then in over the counter)
++        const kl = seated ? null : kettleLiftAt(plan.hands, t);
++        if (kl && kl.s === s && kl.u < 1) {
++          const S1 = c.S / 1.45, KL = KETTLE_LIFT;
++          const low = sh.clone().addScaledVector(UP, -(D.upper + D.fore) * KL.drop).addScaledVector(lft, sg * KL.out * S1).addScaledVector(fw, KL.fwd * S1);
++          const ky = minJerk(ss(KL.up[0], KL.up[1], kl.u)), kf = minJerk(ss(KL.ahead[0], KL.ahead[1], kl.u)), kx = minJerk(ss(KL.in[0], KL.in[1], kl.u));
++          // (each in the body's own axes: up, ahead, across)
++          const d = wrist.clone().sub(low);
++          const dF = d.dot(fw), dL = d.dot(lft);
++          wrist.copy(low).addScaledVector(UP, d.y * ky).addScaledVector(fw, dF * kf).addScaledVector(lft, dL * kx + sg * KL.swing * S1 * Math.sin(Math.PI * ss(0, 0.9, kl.u)));
++          // (hanging, the elbow back and a little out; lifted, KETTLE_POLE's)
++          const hang = lft.clone().multiplyScalar(sg * 0.4).addScaledVector(fw, -1);
++          pole = hang.lerp(pole, ky);
++          shrug = KL.shrug * (1 - ky);
++        }
+         // (the chest rule gives way: out more than down, it lifted the elbow to her chin over the hob, 14 at 0.8-1.2)
+         this.elbowLifted.set(s, 1);
+-        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.15), UP), fingers: HANDS.wrap, pole };
++        return { wrist, hand: frameZY(fw.clone().addScaledVector(lft, -sg * 0.15), UP), fingers: HANDS.wrap, pole, shrug };
+       }
+       default: {
+         const wrist = sh.clone().addScaledVector(fw, D.fore * 0.85).addScaledVector(UP, -D.upper * 0.55).addScaledVector(lft, -sg * 0.05);
