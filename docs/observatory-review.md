@@ -32,3 +32,29 @@ Review date: 2026-10-21. This review covers the new companion, not the existing 
 - Prompt instructions and supplied source labels cannot guarantee that a live model's reply is accurate. The guide must continue identifying its provider and distinguishing supplied context from independently verified statements.
 - The endpoint's concurrency and hourly-attempt guards are process-local and reset on restart. They are suitable for the documented private manual preview, not a public, distributed billing limit. Public enablement would require a separate review of durable account-wide authentication and spending controls.
 - The existing musical checkout contains pre-existing missing canonical files and Dropbox conflict copies. None was repaired as part of this review. Companion checks do not establish that the whole musical builds, deploys, or plays correctly.
+
+## Final expansion review — 2026-10-21
+
+This bounded independent pass read the final `src/site/App.tsx`, `ResearchCompanion.tsx`, `research-companion.css`, `Guide.tsx`, `guide-stream.ts`, research library/dossier/visual/source-peek components and notebook separation. It supplements the root's main integration checks; it does not repeat a broad playback or production test. The main integration preview for the targeted reproduction was the root's clean release copy at port 5193; the companion preview was port 5188.
+
+One P2 integration issue was found and corrected. The existing musical's global media keyboard handlers intercept Space on targets other than text inputs. Consequently the new Sources summary could be clicked or opened with Enter, but pressing Space on the focused summary failed to open it and reached the playback shortcut. This reproduced on both `#/song/easy-call/show` and `#/show`. Root applied a narrow keyboard boundary inside the research companion: stop propagation without preventing the native action, plus Escape to close the main disclosure and return focus to its summary. No Show, Theater or animation implementation was edited for this correction.
+
+The independent targeted retest passed on both routes:
+
+1. Focus the Sources summary and press Space: the drawer opens.
+2. Focus the first nested research summary and press Space: the source disclosure opens.
+3. Press ArrowRight within that disclosure: no event reaches a window-level media shortcut listener.
+4. Press Escape: the main drawer closes and focus returns to Sources.
+5. Compare media state before and after: the mounted video's `paused` value stays true. The additional window bubble listener receives zero keydown events for these drawer actions, and neither route emits a page error.
+
+This is local Chromium evidence with the repository's `NO_APP_COPY` guard. It proves keyboard isolation in these tested routes and paused-media states; it is not a new continuous playback, fullscreen, physical-device or production certification. The bounded reproduction and retest recipes are `/tmp/companion-keyboard-review.mjs` and `/tmp/companion-keyboard-fixed.mjs` in this session.
+
+The remaining review found no valid blocking issue. All nineteen authored song-context mappings use existing claim and research IDs; the chapter pointer handles the grouped Part II notes and chapter-14 resources pointer. The new nav links and source drawer do not call a player-control method or change the musical's route when merely opening a disclosure. Research cards/dossiers distinguish methods, limitations, source depth and qualitative diagrams from measurements. The guide's success-only `completedHistory` reference excludes canceled/failed attempts from later outgoing conversation history; partial answers remain labeled incomplete. Its request preparation serializes role/content only, and private notebook state is neither imported by the guide nor included in the source context.
+
+Earlier in this expansion, an independent pure-function review found named-paper retrieval being outranked by common words and generic claim overlap. Root fixed title/ID weighting, rare-word matching, acronym aliases and latest-question preference. Reprobes for BrowseComp, SAD, CoT-Control, shutdown resistance and alignment faking passed. Five additional probes with a distracting earlier exchange retrieved the expected inoculation, sleeper-probe, monitoring/sandbagging, controllability and shutdown records. All 169 claim-pair packet-bound probes passed after the fix; the largest complete system string was 14,992 characters, with the separately enforced source-packet bound retained. These are deterministic retrieval checks, not judgments of generated answer accuracy. No paid-provider call was made in this final review.
+
+### Continuous-show context follow-up
+
+The final source drawer snapshots the current continuous-show hash when opened, including `book-NN` scenes mapped to the corresponding song, and explicitly holds that reading context while the show advances. A narrow independent test found that React's nested disclosure toggle reached the outer `onToggle` handler: after opening at `#/show/book-03` and silently advancing the URL to `#/show/ice-cream`, opening a nested research source changed the supposedly held card. Root restricted snapshotting to `event.target === event.currentTarget`, preserving the outer-opening behavior while ignoring nested toggles.
+
+The targeted independent retest on port 5193 passed: `book-03` opened Grown, Not Crafted / chapter 2; a silent `history.replaceState` to Ice Cream followed by a nested source toggle kept Grown, Not Crafted / chapter 2; closing and reopening the main drawer then correctly selected Ice Cream / chapter 4. No page errors occurred. The session recipes are `/tmp/companion-context-nested.mjs` (reproduction) and `/tmp/companion-context-held-fixed.mjs` (guarded retest). No Show or animation code was edited for this follow-up, and no further blocking finding remains in this bounded source-context review.

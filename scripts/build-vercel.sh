@@ -19,7 +19,7 @@ mkdir -p .vercel/output/functions/api/observatory.func
 npx esbuild server/observatory/vercel.ts --bundle --platform=node --format=esm --target=node22 \
   --outfile=.vercel/output/functions/api/observatory.func/index.mjs
 cat > .vercel/output/functions/api/observatory.func/.vc-config.json <<'JSON'
-{ "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "maxDuration": 60 }
+{ "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }
 JSON
 cat > .vercel/output/functions/api/talk.func/.vc-config.json <<'JSON'
 { "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }

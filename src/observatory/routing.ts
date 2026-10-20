@@ -1,4 +1,4 @@
-export const sections = ['home', 'wish', 'deployment', 'map', 'objections', 'notebook', 'sources', 'guide'] as const;
+export const sections = ['home', 'wish', 'deployment', 'map', 'objections', 'notebook', 'sources', 'guide', 'research', 'mirror', 'treaty', 'court', 'future'] as const;
 export type Section = typeof sections[number];
 export type Route = { section: Section; id?: string };
 export function parseRoute(hash: string): Route {

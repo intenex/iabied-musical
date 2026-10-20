@@ -1,0 +1,36 @@
+.ob-source-peek{--peek-ink:var(--ob-cream,#eee8dd);--peek-dim:var(--ob-muted,#abb6b8);--peek-line:var(--ob-line,#344047);--peek-accent:var(--ob-teal,#9bd6ca);color:var(--peek-ink);min-width:0;margin-top:28px;font-family:var(--ob-sans,'Inter Tight',system-ui,sans-serif)}
+.ob-source-peek-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:12px}
+.ob-source-peek-heading h3{font-family:var(--ob-serif,Fraunces,Georgia,serif);font-size:23px!important;font-weight:400;line-height:1.25;margin:0}
+.ob-source-peek-heading>span{font:9px/1.6 var(--ob-mono,'Martian Mono',monospace);letter-spacing:.09em;text-transform:uppercase;color:var(--peek-dim);white-space:nowrap}
+.ob-source-peek-study{border-top:1px solid var(--peek-line);min-width:0}
+.ob-source-peek-study:last-child{border-bottom:1px solid var(--peek-line)}
+.ob-source-peek-study>summary{display:flex;align-items:center;gap:16px;list-style:none;cursor:pointer;min-height:76px;padding:17px 4px;line-height:1.4;color:var(--peek-ink);transition:background .2s}
+.ob-source-peek-study>summary::-webkit-details-marker{display:none}
+.ob-source-peek-study>summary:hover{background:#a7d1ca07}
+.ob-source-peek-study>summary:focus-visible,.ob-source-peek a:focus-visible{outline:2px solid var(--peek-accent);outline-offset:5px;border-radius:2px}
+.ob-source-peek-year{font:10px/1.5 var(--ob-mono,'Martian Mono',monospace);font-variant-numeric:tabular-nums;color:var(--peek-dim);flex:none;width:35px}
+.ob-source-peek-summary{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
+.ob-source-peek-name{font-size:16px;font-weight:500;line-height:1.35;text-wrap:pretty}
+.ob-source-peek-signal{font:9px/1.5 var(--ob-mono,'Martian Mono',monospace);color:var(--peek-accent)}
+.ob-source-peek-study.signal-concern .ob-source-peek-signal{color:#edbb9a}
+.ob-source-peek-study.signal-framework .ob-source-peek-signal{color:#d7c58c}
+.ob-source-peek-study.signal-mixed .ob-source-peek-signal{color:#c7bce0}
+.ob-source-peek-toggle{display:grid;place-items:center;flex:none;border:1px solid var(--peek-line);border-radius:50%;width:26px;height:26px;font:18px/1 system-ui;color:var(--peek-accent);transition:transform .2s}
+.ob-source-peek-study[open] .ob-source-peek-toggle{transform:rotate(45deg)}
+.ob-source-peek-body{padding:6px 6px 24px 55px;min-width:0;overflow-wrap:anywhere}
+.ob-source-peek-takeaway{font-size:16px!important;line-height:1.65;margin:0 0 20px!important;max-width:780px;color:var(--peek-ink)}
+.ob-source-peek-body figure{margin:18px 0}
+.ob-source-peek-boundary{padding:15px 17px;border-left:2px solid #d5a67c65;background:#d5a67c08;font-size:13px!important;line-height:1.75;color:var(--peek-dim);margin:20px 0 16px!important}
+.ob-source-peek-boundary strong{display:block;font-weight:550;font-size:11px;letter-spacing:.02em;color:#dfc3a9;margin-bottom:7px}
+.ob-source-peek-credit{font-size:11px!important;line-height:1.65;color:var(--peek-dim);margin:0 0 12px!important}
+.ob-source-peek-credit>span{display:block;margin-top:5px;color:var(--peek-accent)}
+.ob-source-peek-links{display:flex;gap:12px 26px;flex-wrap:wrap}
+.ob-source-peek-links a,.ob-source-peek-library{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;font-size:12px;line-height:1.5;text-decoration:none;color:var(--peek-accent);text-underline-offset:5px}
+.ob-source-peek-links a:hover,.ob-source-peek-library:hover{text-decoration:underline}
+.ob-source-peek-library{margin-top:10px;font-size:12px}
+.ob-source-peek.is-compact{margin-top:25px}
+.ob-source-peek.is-compact .ob-source-peek-heading h3{font-size:20px!important}
+.ob-source-peek.is-compact .ob-source-peek-study>summary{min-height:70px;gap:13px}
+.ob-source-peek.is-compact .ob-source-peek-name{font-size:14px}
+@media(max-width:600px){.ob-source-peek-heading{display:block}.ob-source-peek-heading>span{display:block;margin-top:8px}.ob-source-peek-study>summary{gap:12px;padding:16px 0}.ob-source-peek-body{padding-left:0;padding-right:0}.ob-source-peek-name{font-size:15px}.ob-source-peek-boundary{padding:14px}.ob-source-peek-links{gap:7px 24px}}
+@media(prefers-reduced-motion:reduce){.ob-source-peek-study>summary,.ob-source-peek-toggle{transition:none}}

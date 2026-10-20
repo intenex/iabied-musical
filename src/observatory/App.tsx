@@ -7,7 +7,10 @@ import { navigate, parseRoute, type Section } from './routing.ts';
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
 const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
 const Guide = lazy(() => import('./Guide.tsx').then(m => ({ default: m.Guide })));
-const routeTitles: Record<Section, string> = { home: 'The Observatory', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room' };
+const ResearchRoom = lazy(() => import('./ResearchRoom.tsx').then(m => ({ default: m.ResearchRoom })));
+const FrontierRooms = lazy(() => import('./FrontierRooms.tsx').then(m => ({ default: m.FrontierRooms })));
+const ReflectionRooms = lazy(() => import('./ReflectionRooms.tsx').then(m => ({ default: m.ReflectionRooms })));
+const routeTitles: Record<Section, string> = { home: 'The Observatory', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room', research:'The Evidence Observatory', mirror:'The Training Mirror', treaty:'The Treaty Table',court:'The Court of Possible Futures',future:'A Letter from Tomorrow' };
 
 class RoomBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = { failed: false };
@@ -35,7 +38,7 @@ export function App() {
     <header className="ob-header">
       <a className="ob-brand" href="#/" aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true">◎</span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
       <nav className="ob-nav" aria-label="Explore the Observatory">
-        {([['home', 'Explore'], ['map', 'The argument'], ['objections', 'Your doubts'], ['guide', 'Dialogue'], ['notebook', 'Field notes']] as const).map(([s, title]) => <a href={s === 'home' ? '#/' : `#/${s}`} key={s} aria-current={route.section === s ? 'page' : undefined}>{title}</a>)}
+        {([['home', 'Explore'], ['research','Research'], ['map', 'The argument'], ['objections', 'Your doubts'], ['guide', 'Dialogue'], ['notebook', 'Field notes']] as const).map(([s, title]) => <a href={s === 'home' ? '#/' : `#/${s}`} key={s} aria-current={route.section === s ? 'page' : undefined}>{title}</a>)}
       </nav>
       <a className="ob-show-link" href="/#/show">The musical <span aria-hidden="true">↗</span></a>
     </header>
@@ -48,10 +51,13 @@ export function App() {
           {route.section === 'notebook' && <Notebook />}
           {route.section === 'sources' && <ReadingRoom />}
           {route.section === 'guide' && <Guide initialClaim={route.id} />}
+          {route.section === 'research' && <ResearchRoom initialId={route.id} />}
+          {(route.section === 'mirror'||route.section === 'treaty') && <FrontierRooms initial={route.section} onComplete={completeExperiment} />}
+          {(route.section === 'court'||route.section === 'future') && <ReflectionRooms initial={route.section} />}
         </Suspense>
       </RoomBoundary>
     </main>
-    <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href="#/sources">Sources &amp; method</a><a href="#/notebook">Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
+    <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href="#/research">Research collection</a><a href="#/sources">Sources &amp; method</a><a href="#/notebook">Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
   </div>;
 }
 
@@ -94,14 +100,19 @@ function Home() {
       <Orrery />
     </section>
     <section className="ob-entry" aria-labelledby="ob-start-title"><div><p className="ob-kicker">Find your way in</p><h2 id="ob-start-title">Where are you<br /><em>starting from?</em></h2></div><div className="ob-entry-options"><div className="ob-entry-tabs" role="group" aria-label="Choose your starting point">{Object.entries(paths).map(([id, p]) => <button key={id} aria-pressed={id === entry} onClick={() => setEntry(id)}>{p.label}</button>)}</div><div className="ob-entry-recommendation" aria-live="polite"><p>{path.text}</p><button className="ob-text-link" onClick={() => navigate(path.section)}>{path.button} ↗</button></div></div></section>
-    <section className="ob-rooms" aria-labelledby="ob-rooms-title"><div className="ob-section-heading"><div><p className="ob-kicker">Four doors. Follow your curiosity.</p><h2 id="ob-rooms-title">Don’t just read the idea.<br /><em>Do something with it.</em></h2></div><p>Every room starts with a question.<br />Every conclusion comes with its assumptions.</p></div>
+    <section className="ob-rooms" aria-labelledby="ob-rooms-title"><div className="ob-section-heading"><div><p className="ob-kicker">Follow your curiosity.</p><h2 id="ob-rooms-title">Don’t just read the idea.<br /><em>Do something with it.</em></h2></div><p>Every room starts with a question.<br />Every conclusion comes with its assumptions.</p></div>
       <div className="ob-room-grid">
         <RoomCard number="01" kind="A playable thought experiment" title="The Wish Machine" description="You asked for a beautiful garden. The machine heard a number. How precisely can you say what you mean?" time="About 4 minutes" href="#/wish" mark="✳" />
         <RoomCard number="02" kind="A decision under uncertainty" title="The Decision Room" description="The system passed its tests. The launch is yours to approve. Which safeguards would change your decision?" time="About 6 minutes" href="#/deployment" mark="⌁" />
         <RoomCard number="03" kind="An argument you can challenge" title="The Argument Atlas" description="No leap from ‘AI is clever’ to ‘everyone dies.’ Inspect each link, its support, and where you disagree." time="Go as deep as you like" href="#/map" mark="⋈" />
         <RoomCard number="04" kind="The strongest case against" title="The Skeptic’s Desk" description="‘Why not unplug it?’ ‘What about the benefits?’ Your objections deserve a serious hearing, not a dismissal." time="Start with one question" href="#/objections" mark="?" />
+        <RoomCard number="05" kind="Design the revealing test" title="The Training Mirror" description="Four rules. The same perfect score. Choose a new test and discover what the model might actually have learned." time="About 5 minutes" href="#/mirror" mark="◈" />
+        <RoomCard number="06" kind="Change the incentives" title="The Treaty Table" description="A promise is easy. Cooperation is harder. Build a verification system and see which choices your rules reward." time="About 6 minutes" href="#/treaty" mark="⚖" />
+        <RoomCard number="07" kind="Build both sides of the case" title="The Court of Possible Futures" description="Take the argument into your own hands. Assemble the strongest case, its best challenge, and the evidence that would change your mind." time="The verdict is yours" href="#/court" mark="⋇" />
+        <RoomCard number="08" kind="A future worth describing" title="A Letter from Tomorrow" description="Step into a possible future. Notice what made it fragile or hopeful. Write a letter about what you want to preserve." time="Make room to imagine" href="#/future" mark="✉" />
       </div>
     </section>
+    <section className="ob-dialogue-invite ob-research-invite"><div><p className="ob-kicker">43 studies &amp; reports · 6 fields of inquiry</p><h2>Behind every claim,<br/><em>a trail of evidence.</em></h2><p>Explore the experiments, breakthroughs, failures, and unresolved questions. Visual explanations first. Original sources always one step away.</p></div><a className="ob-button" href="#/research">Enter the Evidence Observatory ↗</a></section>
     <section className="ob-dialogue-invite"><div><p className="ob-kicker">A question with no button for it?</p><h2>Pull up a chair.</h2><p>Ask the guide to explain, challenge, or help you discover the premise your disagreement turns on.</p></div><a className="ob-button" href="#/guide">Enter the Dialogue Room ↗</a></section>
     <section className="ob-promise"><span className="ob-kicker">Our part of the bargain</span><p>We’ll show you the argument, the strongest objections, and the limits of what we know. A toy model is a toy model. A scenario is a scenario. <em>Your conclusions belong to you.</em></p><a className="ob-text-link" href="#/sources">How this companion uses the book →</a></section>
   </>;

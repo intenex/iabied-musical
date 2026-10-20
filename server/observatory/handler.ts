@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { buildGuideContext } from './context.ts';
-import { configuredProviders, completeGuide, GuideError, type GuideInput, type Fetcher } from './provider.ts';
+import { configuredProviders, completeGuide, streamGuide, GuideError, type GuideInput, type Fetcher } from './provider.ts';
 
 export const MAX_BODY_BYTES = 24 * 1024;
 export const REQUEST_TIMEOUT_MS = 45000;
@@ -39,6 +39,31 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.setHeader('cache-control', 'no-store');
   res.setHeader('x-content-type-options', 'nosniff');
   res.end(JSON.stringify(body));
+}
+
+/** Await drain so a slow browser cannot make the server accumulate the provider stream. */
+async function writeEvent(res: ServerResponse, event: unknown, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  if (res.destroyed || res.writableEnded) throw new GuideError('timeout', 504);
+  if (res.write(`${JSON.stringify(event)}\n`)) return;
+  await new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      res.off('drain', drain); res.off('close', fail); res.off('error', fail);
+      signal.removeEventListener('abort', fail);
+    };
+    const drain = () => { cleanup(); resolve(); };
+    const fail = () => { cleanup(); reject(new GuideError('timeout', 504)); };
+    res.once('drain', drain); res.once('close', fail); res.once('error', fail);
+    signal.addEventListener('abort', fail, { once: true });
+    if (signal.aborted || res.destroyed) fail();
+  });
+}
+
+function wantsStream(req: Request): boolean {
+  return String(req.headers.accept ?? '').split(',').some(part => {
+    const [type, ...parameters] = part.trim().toLowerCase().split(';');
+    return type.trim() === 'application/x-ndjson' && !parameters.some(p => /^\s*q\s*=\s*0(?:\.0*)?\s*$/.test(p));
+  });
 }
 
 function sameOrigin(req: Request): boolean {
@@ -100,6 +125,7 @@ const messages: Record<string, string> = {
   provider_rate_limit: 'The provider is temporarily rate limited. Please wait before trying again.',
   provider_empty: 'The provider returned no answer. Please try again later.',
   provider_incomplete: 'The answer reached its limit before it finished. Try a narrower question.',
+  provider_refused: 'The provider could not answer this question. Try a different question.',
 };
 
 /** A manual private preview, with process-local guards; not a public multi-instance budget service. */
@@ -135,6 +161,7 @@ export function createObservatoryHandler(options: Options = {}) {
     const disconnect = () => { if (!res.writableEnded) controller.abort(); };
     req.once('aborted', disconnect); res.once('close', disconnect);
     active++;
+    let streaming = false;
     try {
       const input = validateInput(await readBody(req, controller.signal));
       controller.signal.throwIfAborted();
@@ -149,13 +176,31 @@ export function createObservatoryHandler(options: Options = {}) {
       }
       window.count++; windows.set(key, window); // Attempts count even if the provider fails.
       const context = buildGuideContext(input);
-      const result = await completeGuide(providers, context.system, input.messages, controller.signal, options.fetcher);
-      controller.signal.throwIfAborted();
-      send(res, 200, { ...result, sources: context.sources });
+      if (wantsStream(req)) {
+        res.statusCode = 200;
+        res.setHeader('content-type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('cache-control', 'no-store, no-transform');
+        res.setHeader('x-content-type-options', 'nosniff');
+        res.setHeader('x-accel-buffering', 'no');
+        res.flushHeaders();
+        streaming = true;
+        await writeEvent(res, { type: 'status', message: 'Connecting to the guide…' }, controller.signal);
+        for await (const event of streamGuide(providers, context.system, input.messages, controller.signal, options.fetcher)) {
+          await writeEvent(res, event.type === 'meta' ? { ...event, sources: context.sources } : event, controller.signal);
+        }
+        res.end();
+      } else {
+        const result = await completeGuide(providers, context.system, input.messages, controller.signal, options.fetcher);
+        controller.signal.throwIfAborted();
+        send(res, 200, { ...result, sources: context.sources });
+      }
     } catch (error) {
       const safe = controller.signal.aborted ? new GuideError('timeout', 504)
         : error instanceof GuideError ? error : new GuideError('provider_unavailable');
-      send(res, safe.status, { error: messages[safe.code] ?? 'The guide is unavailable. Please try again later.', code: safe.code });
+      const body = { error: messages[safe.code] ?? 'The guide is unavailable. Please try again later.', code: safe.code };
+      if (streaming) {
+        if (!res.destroyed && !res.writableEnded) res.end(`${JSON.stringify({ type: 'error', ...body })}\n`);
+      } else send(res, safe.status, body);
     } finally {
       clearTimeout(timer); req.off('aborted', disconnect); res.off('close', disconnect); active--;
     }

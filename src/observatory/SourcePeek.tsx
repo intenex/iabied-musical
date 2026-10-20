@@ -1,0 +1,55 @@
+import {RESEARCH_STUDIES, getStudy} from './research/index.ts';
+import type {ResearchStudy} from './research/types.ts';
+import {ResearchVisual} from './ResearchVisual.tsx';
+import './research.css';
+import './source-peek.css';
+
+type SourcePeekProps = {
+  ids?: string[];
+  claimIds?: string[];
+  title?: string;
+  compact?: boolean;
+  basePath?: string;
+};
+
+const signalLabels = {
+  concern: 'Concern', progress: 'Progress', mixed: 'Mixed evidence', framework: 'Framework',
+};
+const depthLabels = {
+  'full-paper': 'Full paper reviewed', 'paper-sections': 'Selected sections reviewed',
+  abstract: 'Abstract reviewed', 'official-summary': 'Official summary reviewed',
+};
+
+export function SourcePeek({ids, claimIds, title = 'Research behind this question', compact = false, basePath = ''}: SourcePeekProps) {
+  const explicit = (ids ?? []).map(getStudy).filter((study): study is ResearchStudy => Boolean(study));
+  const connected = RESEARCH_STUDIES.filter(study => claimIds?.some(id => study.claimIds.includes(id)))
+    .sort((a, b) => b.priority - a.priority || b.year - a.year || a.title.localeCompare(b.title));
+  const candidates = ids || claimIds ? [...explicit, ...connected] : RESEARCH_STUDIES;
+  const seen = new Set<string>();
+  const studies = candidates.filter(study => !seen.has(study.id) && Boolean(seen.add(study.id)));
+  const preview = studies.slice(0, compact ? 3 : 4);
+  if (!preview.length) return null;
+  return <section className={`ob-source-peek${compact ? ' is-compact' : ''}`} aria-label={title}>
+    <div className="ob-source-peek-heading"><h3>{title}</h3><span>Primary sources</span></div>
+    <div className="ob-source-peek-list">
+      {preview.map(study => <details className={`ob-source-peek-study signal-${study.signal}`} key={study.id}>
+        <summary>
+          <span className="ob-source-peek-year">{study.year}</span>
+          <span className="ob-source-peek-summary"><span className="ob-source-peek-name">{study.shortTitle}</span><span className="ob-source-peek-signal">{signalLabels[study.signal]} · {study.evidence}</span></span>
+          <span className="ob-source-peek-toggle" aria-hidden="true">+</span>
+        </summary>
+        <div className="ob-source-peek-body">
+          <p className="ob-source-peek-takeaway">{study.takeaway}</p>
+          <ResearchVisual study={study} compact />
+          <p className="ob-source-peek-boundary"><strong>What this doesn’t establish</strong>{study.limitation}</p>
+          <p className="ob-source-peek-credit">{study.authors}<span>{depthLabels[study.readingDepth]}</span></p>
+          <div className="ob-source-peek-links">
+            <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`}>Study &amp; context <span aria-hidden="true">→</span></a>
+            <a href={study.source.url} target="_blank" rel="noopener noreferrer" aria-label={`${study.source.label} (opens in a new tab)`}>Original source <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </details>)}
+    </div>
+    <a className="ob-source-peek-library" href={`${basePath}#/research`}>Explore the research library <span aria-hidden="true">↗</span></a>
+  </section>;
+}

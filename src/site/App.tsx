@@ -4,6 +4,7 @@ import { Backdrop } from './Backdrop.tsx';
 import { go, useRoute, useWatched } from './state.ts';
 import { ShowView } from './Show.tsx';
 import { ActPage, Constellation, Curtain, DoubtPicker, Theater } from './views.tsx';
+import { ResearchCompanion } from './ResearchCompanion.tsx';
 
 export function App() {
   const route = useRoute();
@@ -20,8 +21,9 @@ export function App() {
             <span>IABIED</span>
             <span className="full">· The Musical</span>
           </button>
-          <span className="spacer" />
+          <nav className="companion-site-nav" aria-label="Musical navigation">
           <a className="navbtn" href="/explore/" style={{ textDecoration: 'none' }}>Explore</a>
+          <a className="navbtn" href="/explore/#/research" style={{ textDecoration: 'none' }}>Research</a>
           <button className={'navbtn' + (route.view === 'show' ? ' on' : '')} onClick={() => go({ view: 'show', mode: route.view === 'show' ? route.mode : 'watch' })}>
             Show
           </button>
@@ -37,6 +39,8 @@ export function App() {
           <button className={'navbtn' + (route.view === 'act' ? ' on' : '')} onClick={() => go({ view: 'act' })}>
             Act
           </button>
+          </nav>
+          <ResearchCompanion songId={route.view === 'theater' ? route.song : undefined} showContext={route.view === 'show'} placement="header" />
         </header>
         {route.view === 'curtain' && <Curtain />}
         {route.view === 'doubt' && (

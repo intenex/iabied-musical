@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GARDEN_PLANS, GUARDS, OBJECTIVES, runWish, runDeployment, wellbeing, habitatQuality } from './experiment-model';
 import type { WishSettings, WishObjective, Pressure, Guard, Plot, DeploymentSettings, Capability, Scenario } from './experiment-model';
 import './experiments.css';
+import { SourcePeek } from './SourcePeek.tsx';
 
 export interface ExperimentsProps {
   initial?: 'wish' | 'deployment';
@@ -73,6 +74,6 @@ function DecisionRoom({onComplete}:{onComplete?:ExperimentsProps['onComplete']})
 export function Experiments({initial='wish',onComplete,onNavigate}:ExperimentsProps) {
   const [selected,setSelected] = useState(initial);
   const select = (next:'wish'|'deployment')=>{setSelected(next);onNavigate?.(next);};
-  return <section className="ob-exp" aria-label="Interactive thought experiments"><div className="ob-exp-tabs" aria-label="Choose an experiment"><button type="button" aria-pressed={selected==='wish'} onClick={()=>select('wish')}><span>01</span> The wish machine <b aria-hidden="true">↗</b></button><button type="button" aria-pressed={selected==='deployment'} onClick={()=>select('deployment')}><span>02</span> The decision room <b aria-hidden="true">↗</b></button></div>{selected==='wish'?<WishMachine onComplete={onComplete}/>:<DecisionRoom onComplete={onComplete}/>}</section>;
+  return <section className="ob-exp" aria-label="Interactive thought experiments"><div className="ob-exp-tabs" aria-label="Choose an experiment"><button type="button" aria-pressed={selected==='wish'} onClick={()=>select('wish')}><span>01</span> The wish machine <b aria-hidden="true">↗</b></button><button type="button" aria-pressed={selected==='deployment'} onClick={()=>select('deployment')}><span>02</span> The decision room <b aria-hidden="true">↗</b></button></div>{selected==='wish'?<WishMachine onComplete={onComplete}/>:<DecisionRoom onComplete={onComplete}/>}<SourcePeek ids={selected==='wish'?['goal-misgeneralization','reward-hacking-generalization','concrete-problems']:['ai-control','evaluation-awareness','monitoring-monitorability']} title="The research behind the thought experiment" /></section>;
 }
 export default Experiments;
