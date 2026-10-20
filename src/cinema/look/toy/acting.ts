@@ -43,14 +43,16 @@ const RELEASE = 0.9;
 const RELEASE_MIN = 0.3;
 /** strokes on one hand closer than this (s, from one's hold end to the next one's prep start) chain: the hand stays up */
 const CHAIN = 0.75;
-/** two strokes never land closer than this (s) (0.85 before critic r12: "one half-curled hand hovers in the same pose about 2.9 s") */
-const MIN_GAP = 0.6;
-/** about one stroke per this many seconds of a line, at most (s), by the line's energy (1.7 before critic r12) */
-const STROKE_EVERY = 1.15;
+/** two strokes never land closer than this (s) (0.85 before critic r12: "one half-curled hand hovers in the same pose about 2.9 s";
+ *  0.6 after it; the calm pass, the user 2026-10-20: "fidgety, constantly moving") */
+const MIN_GAP = 0.9;
+/** about one stroke per this many seconds of a line, at most (s), by the line's energy (1.7 before critic r12, 1.15 after it;
+ *  the calm pass: a talker moves on the real beats, not every stressed word) */
+const STROKE_EVERY = 2.0;
 /** a line shorter than this gets a stroke only if a word asks for one by its meaning (s) */
 const SHORT_LINE = 0.9;
-/** a plain stressed word (no class) earns a beat only past this stress score (1.35 before critic r12) */
-const BEAT_STRESS = 1.1;
+/** a plain stressed word (no class) earns a beat only past this stress score (1.35 before critic r12, 1.1 after it; the calm pass) */
+const BEAT_STRESS = 1.5;
 /** a gesture's size (0..1) by the line's mood: quiet / tired lines small, intense ones big */
 const AMP = { quiet: 0.55, normal: 0.85, intense: 1.0 };
 /** each character's way of moving: how many strokes (share of the most), how big, how much the hand alternates */
@@ -71,7 +73,7 @@ const SHAKE = { amp: 0.07, cycles: 1.5, dur: 0.55 };
 const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 };
 /** listening: a nod (rad), how long after the word it lands (s), its length (s), how often (per stressed word, before
  *  the character's own `nods` factor), and the least gap between two (s) */
-const NOD = { amp: 0.06, delay: 0.18, dur: 0.42, rate: 0.55, gap: 1.6 };
+const NOD = { amp: 0.06, delay: 0.18, dur: 0.42, rate: 0.35, gap: 2.4 };
 /** listening: the brows flash on the other's question or exclamation (raise, over s) */
 const BROW_FLASH = { raise: 0.32, dur: 0.6, delay: 0.12 };
 /** before a line: the breath in (the lips part, the head lifts) over this long before the first word (s), how far */
@@ -159,7 +161,7 @@ const POSTURE_TAGS: [RegExp, { lean: number; pitch: number; shrug: number }][] =
   // (grief: the shoulders drop and the spine rounds; critic r13: "the upright torso never slumps", 16 counting-her)
   [/hurt|sad|grief|close to tears|voice catching|crying|tearful|heartbroken/, { lean: 0.09, pitch: 0.07, shrug: -0.4 }],
 ];
-const POSTURE = { gap: 0.22, roll: 0.19, yaw: 0.12, pitch: 0.07, ease: 0.3, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55, big: { from: 0.12, to: 0.28, ease: 0.5 } };
+const POSTURE = { gap: 0.22, roll: 0.08, yaw: 0.06, pitch: 0.035, ease: 0.5, lead: 0.12, out: 0.7, cutUp: 0.06, minPhrase: 0.35, sub: 0.55, big: { from: 0.12, to: 0.28, ease: 0.5 } };
 /**
  * COUNTER: a listener answers the speaker's posture with its opposite, so the two never mirror (critic r6: both siblings
  * leaning in on their forearms in mirror image, 01 at 56.9-59.8): against a lean in, back by `back` of it (at least `min`
@@ -173,7 +175,7 @@ const CUT_BLINK = { after: 0.32, before: 0.14 };
  * (s). (At 0.05 rad every 0.75-1.15 s no dart read in a 12 fps strip: "the gaze pinned for 36 frames", critic r6-acting;
  * at 0.085 every 0.5 s critic r11 still saw Felix listening "never dart his eyes", 01 56.91-59.83)
  */
-const DART = { gapListen: 0.42, gapSpeak: 0.8, across: 0.14, mouth: 0.12, move: 0.035, mouthChance: 0.15 };
+const DART = { gapListen: 1.2, gapSpeak: 1.4, across: 0.14, mouth: 0.12, move: 0.035, mouthChance: 0.15 };
 /**
  * UPPER: the upper face keeps acting through a line (critics r6-acting and r6-face: the brows, lids and eyes were set once
  * per line while only the mouth ran, "no 6 tiles in a row with the same brow and the same eyes").
@@ -201,12 +203,12 @@ const DART = { gapListen: 0.42, gapSpeak: 0.8, across: 0.14, mouth: 0.12, move: 
  */
 const UPPER = {
   lead: 0.1, ease: 0.2, out: 0.5, mood: { quiet: 0.75, normal: 1, intense: 1.2 } as Record<string, number>,
-  flash: 1.25, flashDur: 0.4, flashMin: 0.95, flashGap: 0.38, nod: 0.12, nodLead: 0.14, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
+  flash: 1.25, flashDur: 0.4, flashMin: 1.4, flashGap: 0.9, nod: 0.045, nodLead: 0.14, nodOver: 0.3, tiltShare: 0.4, accMood: [0.6, 0.4] as const, accPronoun: 0.5,
   knit: { worry: 1.05, asym: 0.7, angry: 0.3, squint: 0.15 },
   chest: 0.07, chestLead: 0.06,
-  beat: { every: 0.45, min: 0.35 },
-  cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.6, minLine: 1.4, gap: 0.1, head: 0.3 },
-  listen: { from: 0.25, after: 0.4, every: [0.28, 0.48] as const, flick: 0.48, press: 0.6, squint: 0.32, tilt: 0.12, dur: 0.45, attitude: 0.85, nudge: 0.06, opinion: [1.0, 1.4] as const },
+  beat: { every: 1.3, min: 1.0 },
+  cut: { x: 0.2, y: 0.12, dur: [0.3, 0.5] as const, rate: 0.35, minLine: 1.4, gap: 0.1, head: 0.15 },
+  listen: { from: 0.25, after: 0.4, every: [1.4, 2.4] as const, flick: 0.4, press: 0.5, squint: 0.25, tilt: 0.06, dur: 0.45, attitude: 0.6, nudge: 0, opinion: [2.6, 3.6] as const },
 };
 /**
  * LISTEN: the listener's track through another's line (critic r8's largest gap: "between lines nobody thinks"; 01's Felix
@@ -235,11 +237,11 @@ const UPPER = {
  *    first reaction to `release` s after the line
  */
 const LISTEN = {
-  after: 0.3, first: 0.7, every: [0.8, 1.15] as const, dur: [0.36, 0.55] as const, minDur: 0.3, clear: 0.15, tail: 0.45,
-  x: 0.24, y: 0.2, upShare: 0.3, head: 0.8, lag: 0.15, move: 0.06, headMove: 0.2, lids: 0.12, open: 0.1, blinkBack: 0.7,
-  stress: 1.25, per: 2.4, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
+  after: 0.3, first: 0.7, every: [2.0, 3.0] as const, dur: [0.36, 0.55] as const, minDur: 0.3, clear: 0.15, tail: 0.45,
+  x: 0.24, y: 0.2, upShare: 0.3, head: 0.4, lag: 0.12, move: 0.06, headMove: 0.35, lids: 0.12, open: 0.1, blinkBack: 0.7,
+  stress: 1.25, per: 3.5, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
   on: 0.1, hold: 0.3, off: 0.45,
-  shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 1.0, sway: 0.7, curl: 0.75, release: 0.6,
+  shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 2.5, sway: 0, curl: 0.75, release: 0.6,
   reactLean: 0.07, reactShrug: 0.15, breath: 0.22, breathT: 3.2,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
   concede: /^(fine|okay|ok|alright|whatever|deal)$/, sagShrug: -0.45, sagDip: 0.07, sagLids: 0.14, sagOpen: 0.14, sagHold: 0.5,
@@ -262,7 +264,7 @@ const LISTEN = {
  */
 const HURT_BEAT = {
   hurt: 0.4, re: /hurt|tears|grief|sad|voice catching|close to tears|broken/, gap: 0.12, lapHold: 1.6, release: 0.2, lapAfter: 0.15,
-  a: { lean: -0.03, shrug: 0.1 }, b: { lean: 0, shrug: 0.75, pitch: -0.05, roll: 0.12 }, c: { lean: 0.16, shrug: -0.75, pitch: 0.2, yaw: 0.3 },
+  a: { lean: -0.03, shrug: 0.1 }, b: { lean: 0, shrug: 0.6, pitch: -0.04, roll: 0.08 }, c: { lean: 0.12, shrug: -0.6, pitch: 0.14, yaw: 0.18 },
 };
 /**
  * TORSO: the speaker's torso takes a new pose on each stressed word and holds it (critic r15's largest gap, the third critic
@@ -278,8 +280,8 @@ const HURT_BEAT = {
  * rest over `out` s from `outDelay` s after its line
  */
 const TORSO = {
-  lead: 0.12, minGap: 0.4, attack: 0.2, over: 0.15, settle: 0.2, out: 0.6, outDelay: 0.25,
-  lean: 0.1, sway: 0.045, twist: 0.08, shrug: 0.6, other: 0.35, amp: [0.75, 0.25] as const,
+  lead: 0.12, minGap: 2.2, attack: 0.4, over: 0.06, settle: 0.3, out: 0.6, outDelay: 0.25,
+  lean: 0.045, sway: 0.02, twist: 0.035, shrug: 0.3, other: 0.35, amp: [0.75, 0.25] as const,
   big: { lean: 0.16 }, neg: { lean: 0.14, shrug: 0.8, pitch: 0.06 },
   drop: { lean: 0.07, shrug: -0.55, pitch: 0.13 }, dropMin: 1.2, dropLead: 0.12, dropHold: 0.5, noDrop: /laugh|triumph|amused|delight|excited|teas|playful|bright/,
 };
@@ -294,7 +296,7 @@ const TORSO = {
  * snapped his fingers 4.4 px, 01 at 97.23)
  */
 const LISTEN_MOVE = {
-  first: 0.45, every: [2.2, 2.8] as const, in: 0.5, hold: [0.8, 1.3] as const, out: 0.6, amp: [0.8, 1] as const, join: 1.2, hands: [1.0, 1.8] as const,
+  first: 2.0, every: [7, 10] as const, in: 0.8, hold: [1.5, 2.5] as const, out: 0.9, amp: [0.45, 0.6] as const, join: 1.2, hands: [1.0, 1.8] as const,
   order: { FELIX: ['back', 'fwd'], JUNE: ['fwd', 'back'], ADA: ['fwd', 'back'], OKAFOR: ['back', 'fwd'] } as Record<string, ('back' | 'fwd')[]>,
 };
 const GREET = { delay: 0.3, dur: 1.7, worry: 0.45, raise: 0.4, tilt: 0.08, lift: 0.05, smile: 0.5, share: { moved: 0.6, delight: 1 } };
@@ -316,7 +318,7 @@ const GREET_POSE = { amp: { back: 1.5, fwd: 1.6 }, min: 2.5 };
  * eyes over `backEyes` s and the head over `backHead`; at `pauseKnit.at` of the way to the return, a brow beat over
  * `pauseKnit.dur` s (a hurt line: UPPER.knit's worry times `pauseKnit.amp`, the side by turns; any other: a one-brow flick)
  */
-const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12, y: -0.09, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 } };
+const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, look: { x: 0.08, y: -0.06, dur: 0.32 }, pauseY: -0.15, back: 0.34, backEyes: 0.14, backHead: 0.4, pauseTilt: 0.07, pauseKnit: { at: 0.6, dur: 0.55, amp: 1.0 } };
 /**
  * LAUGH: a laugh moves the body, not just the face (critic r8: June's laugh in 19 at 50.98-51.82 and Felix's "Ha!" in 01 at
  * 89.55 were open grins on still bodies). A laugh is a [laugh] tag's span (as perform.ts plays the mouth: at least `min` s);
@@ -341,7 +343,7 @@ const LIFE = { gap: 0.75, every: 0.55, pause: 0.6, roll: 0.055, look: { x: 0.12,
  */
 const LAUGH = {
   min: 0.9, period: 0.3, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.08, fall: 0.16,
-  back: 0.15, shrug: 0.4, bob: 0.15, shrugBob: 0.75, leanBob: 0.04, fwd: 0.09, shut: 0.75,
+  back: 0.15, shrug: 0.4, bob: 0.08, shrugBob: 0.4, leanBob: 0.04, fwd: 0.09, shut: 0.75,
   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
   soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
   curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },

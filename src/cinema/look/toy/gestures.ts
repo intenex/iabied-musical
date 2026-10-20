@@ -87,7 +87,7 @@ const LAP = { fwd: 0.3, out: 1.9, up: { june: 0.9, felix: 1.06 } as Record<strin
 const COUNT2 = { up: 0.05, five: { up: 0.05, fwd: 0.035, out: 0.015 }, rest: { up: -0.055, fwd: -0.02, out: 0.01 }, fiveTurn: 0.25, restLean: 0.2 };
 const TEMPLE = { up: 0.07, out: 0.205, fwd: 0.02, len: 0.075, standOut: 0.1, seatOut: 0.02 };
 /** a held stroke drifts (m at S 1.45, Hz) and its fingers relax `relax` of the way to rest over the hold: no pose held still */
-const HOLD_DRIFT = { amp: 0.014, hz: 0.9, relax: 0.3 };
+const HOLD_DRIFT = { amp: 0.003, hz: 0.5, relax: 0.3 };
 /** a hit: the palm's height over the table top at the impact (m at S 1.45), the rebound (share of the way back up) and its decay (1/s) */
 const HIT = { down: 0.03, rebound: 0.1, decay: 14 };
 /** the palm on the chest: its centre from the shoulders' midpoint (down, ahead past the chest's front by `gap`, out to the hand's side), m at S 1.45 */

@@ -73,8 +73,9 @@ const PICK_TAKE = 0.5;
 const MIC = { down: -0.13, fwd: 0.16, side: 0.11, below: 0.12, in: 0.6, out: 0.4, tip: 0.2, inward: 0.08, elbowOut: 0.25, elbowBack: 0.3, slide: 0.04, palm: 0.012, chin: 0.3 };
 /** a forearm over the table keeps its underside this far above the top (m) */
 const FORE_CLEAR = 0.002;
-/** ... taken up over this much of the top in from its edge (m) */
-const FORE_EDGE = 0.015;
+/** ... taken up over this much of the top in from its edge (m; at 0.015 an elbow crossing the edge on a stroke dropped the wrist
+ *  3 cm between two sub-frames, June's upper arm 1 cm into the top, 01 at 64.73, 16 at 34.75) */
+const FORE_EDGE = 0.04;
 /** letting go of a two-handed prop, each hand first comes off outward and up this far (m at S 1.45) */
 const PUT_OFF = { out: 0.07, up: 0.05 };
 /**
@@ -692,9 +693,13 @@ const PHRASE_ARC = 0.04;
  * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); a hand on the
  * table slides out `slide` of the shoulders' sideways way, whichever way it sways; the sway `hunchCut` less hunched over the
  * table (the spine's lean over `hunch` [a, b] rad); faded out while a hand holds something (critic r14: the seated
- * torso "a rigid vertical block with level shoulders")
+ * torso "a rigid vertical block with level shoulders"). The calm pass (the user, 2026-10-20: "fidgety"): the waves are down
+ * to almost nothing; instead each actor `held` a still attitude of their own (rad: back from the rest only, to the side,
+ * turned, the shoulders up), so two people at the table never sit as twins (June a little to one side, her shoulders up;
+ * Felix back and turned; faded while a hand holds something, as the waves are). Still open: 19 at 0-1.6 and 16-17.3 the two
+ * read as twins to the QA (forearms both on the table, June typing, Felix holding a page): a rest-pose job, one hand off the table
  */
-const SEAT_LIFE = { sway: 0.15, lean: 0.1, twist: 0.06, shrug: 0.45, slide: 0.5, hunch: [0.15, 0.3] as const, hunchCut: 0.5, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
+const SEAT_LIFE = { held: { JUNE: { lean: 0, sway: 0.035, twist: 0, shrug: 0.14 }, FELIX: { lean: -0.06, sway: 0, twist: 0.07, shrug: -0.06 } } as Record<string, { lean: number; sway: number; twist: number; shrug: number }>, sway: 0.02, lean: 0, twist: 0, shrug: 0.06, slide: 0.5, hunch: [0.15, 0.3] as const, hunchCut: 0.5, periods: [2.6, 1.35, 3.1, 3.7, 2.2] as const, lapCut: 0.75 };
 /**
  * CUP_REST: seated, the hand on the side of one's own cup standing on the table rests round it (`own` per actor), when that
  * hand's rest is within `near` m of it (eased), away from anyone taking it up or setting it down by `clear` s (eased over
@@ -717,7 +722,7 @@ const CUP_REST = { own: { FELIX: ['glass'] } as Record<string, string[]>, near: 
  * none past [a, b] rad of the rest's own lean), none while holding (REST_ATT's weight), with a hand resting on its cup
  * (CUP_REST) or through a sit-back / lean-in
  */
-const LISTEN_MOVE = { back: 0.3, fwd: 0.16, fwdShrug: 0.45, head: 0.55, roll: 0.07, slideBack: 0.4, slideFwd: 0.4, fwdOut: 0.035, floor: -0.16, knee: 0.25, room: { back: [0.1, 0.3] as const, fwd: [0.08, 0.22] as const } };
+const LISTEN_MOVE = { back: 0.2, fwd: 0.12, fwdShrug: 0.3, head: 0.55, roll: 0.07, slideBack: 0.4, slideFwd: 0.4, fwdOut: 0.035, floor: -0.16, knee: 0.25, room: { back: [0.1, 0.3] as const, fwd: [0.08, 0.22] as const } };
 /**
  * TORSO_SEAT: acting.ts TORSO's held torso poses, seated: the lean in no further than the rest leaves room for (none past
  * `room` [a, b] rad of lean), back to `floor` at most (a `knee` past it), the hands on the table sliding `slide` of the shoulders'
@@ -2654,7 +2659,10 @@ export class Performer {
         // her chest as her hand passed it on its way down with the sway at 0.15, 16 at 9.33)
         const lapK = 1 - SEAT_LIFE.lapCut * Math.min(1, (LAP_RESTS.has(rv.cur) ? 1 : 0) * ss(0, 0.3, rv.u) + (LAP_RESTS.has(rv.prev) ? 1 : 0) * (1 - ss(0.7, 1, rv.u)));
         const kL = u * restAttW(this.scene, plan.id, t) * lapK * (1 - this.chinW(plan, t));
-        if (kL > 0) {
+        // (the held attitude fades with the waves while a hand holds something: kept, Felix's twisted torso put his upper arm
+        // into the phone and the table top and his rubbing hand into his head, 01 92.38, 16 37.0 and 45.62)
+        const kH = kL;
+        if (kH > 0) {
           // (less hunched over the table: on her forearms at 0.36 rad, June's sway put her forearm into her mug, 16 at 43.75)
           const dS = L.sway * (0.7 * wv(L.periods[0], 1) + 0.3 * wv(L.periods[1], 2.3)) * kL * (1 - L.hunchCut * ss(L.hunch[0], L.hunch[1], body.spine?.lean ?? 0));
           // (a hand on the table slides out `slide` of the shoulders' sideways way, whichever way the body sways: planted, the
@@ -2667,16 +2675,17 @@ export class Performer {
             const out = Math.abs(shx) * (1 - (cw && cw.s === s ? cw.w : 0));
             if (out > 0) body.arms[s].wrist.addScaledVector(lw, (s === 'L' ? 1 : -1) * out * onTopW(body.arms[s].wrist));
           }
+          const hd = L.held[plan.id];
           body.spine = {
             ...body.spine,
-            sway: (body.spine?.sway ?? 0) + dS,
+            sway: (body.spine?.sway ?? 0) + dS + (hd?.sway ?? 0) * kH,
             // (back from the rest's lean only: forward too, June's forearms on the table went 1.5 cm into its top, 01 at 100.36)
-            lean: (body.spine?.lean ?? 0) + L.lean * 0.5 * (wv(L.periods[2], 3.1) - 1) * kL,
-            twist: (body.spine?.twist ?? 0) + L.twist * wv(L.periods[3], 4.7) * kL,
+            lean: (body.spine?.lean ?? 0) + L.lean * 0.5 * (wv(L.periods[2], 3.1) - 1) * kL + Math.min(0, hd?.lean ?? 0) * kH,
+            twist: (body.spine?.twist ?? 0) + L.twist * wv(L.periods[3], 4.7) * kL + (hd?.twist ?? 0) * kH,
           };
           const sh = L.shrug * wv(L.periods[4], 5.9) * kL;
-          body.arms.L.shrug = (body.arms.L.shrug ?? 0) + sh;
-          body.arms.R.shrug = (body.arms.R.shrug ?? 0) - sh * 0.7;
+          body.arms.L.shrug = (body.arms.L.shrug ?? 0) + sh + (hd?.shrug ?? 0) * kH;
+          body.arms.R.shrug = (body.arms.R.shrug ?? 0) - sh * 0.7 + (hd?.shrug ?? 0) * kH * 0.8;
         }
       }
     } else {
