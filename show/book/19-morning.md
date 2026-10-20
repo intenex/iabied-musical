@@ -19,13 +19,13 @@ ambience: a quiet apartment kitchen just before dawn, a soft refrigerator hum, a
 FELIX: [softly, remembering] At my interview, three people asked me what I thought about safety. Quietly. [thoughtful, uneasy] Like they were hoping I'd say something.
 JUNE: [softly] What did you say?
 FELIX: [ashamed, quiet] I said it would be fine.
-@beat 1.0
+@beat 0.6
 FELIX: [quiet, rueful] They looked so relieved. [sadly] And so disappointed.
 JUNE: [gently, knowing] Everybody thinks they're the only one.
 @beat 0.6
 FELIX: [honest, careful] I don't know if you're right about all of it.
 JUNE: [honest, a small tired smile] Neither do I. Not all of it.
-@beat 0.8
+@beat 0.5
 JUNE: [gently, steady] But you don't put everyone on a rocket because it *might* be fine. You wait until you know it's safe. [softly, searching] Do you know that?
 @beat 1.5
 FELIX: [quietly, honest] ...No.
