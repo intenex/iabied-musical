@@ -281,9 +281,13 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
  * `short` words whose vowel stays short before a suffix (LONG_OPEN)
  */
 const MISREAD = {
-  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once']),
+  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't"]),
   uhJaw: 0.6,
   short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
+  // (run 5: `oo` words whose o or ou is an "oo", a small rounded U at `ooJaw`, not the open "oh" (O, jaw 0.8) or the "oh-oo"
+  // glide (O -> U, 0.74) the spelling gives: "you" 58 times in the scripts, "to" 45, "do" 15; and "does" is a short "uh")
+  oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth']),
+  ooJaw: 0.32,
 };
 /** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
  *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
@@ -293,7 +297,9 @@ const LONG_OPEN = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en)$/;
 function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
   const j = (c: string) => JAW_OF[c] ?? 0.4;
   // (MISREAD.uh: the o of "one", "some", "done", "love" is a short "uh")
-  if (g === 'o' && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+  if ((g === 'o' || g === 'oe') && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+  // (MISREAD.oo: the o of "to", "do", "who", the ou of "you", "through" is an "oo")
+  if (/^o/.test(g) && MISREAD.oo.has(word)) return { a: 'U', jaw: MISREAD.ooJaw };
   // (a single vowel before one consonant and a final e is long: "fine", "made", "home", "use"; and an open u, or a u
   // before r, rounds: "future", "sure", "music")
   // (LONG_OPEN: and before one consonant and a suffix, unless MISREAD.short)
