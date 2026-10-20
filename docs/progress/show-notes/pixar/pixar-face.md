@@ -2,7 +2,7 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (end of run 4, 2026-10-20 ~04:10 UTC; for a session on any machine after the weekly reset)
+## RESUME HERE (end of run 4, 2026-10-20 ~04:45 UTC; for a session on any machine after the weekly reset)
 
 **The direction changed (the user, 2026-10-19).** Having watched run 3's renders against the live 83b9c6ff, the user said the faces had got worse: "less facelike and kind of scary looking", "super weird under the chin, way too hollow and sharp". Then: "we need to improve quality way beyond the live films currently are at but without the bad regressions; really study Pixar films and make it like that level of quality", "keep all the obvious bugs you fixed", and "make the speaking ... look insanely natural". So the target is still Pixar, with live as the floor. Natural and appealing beats the critics' "reads at 480 px". Pixar faces are soft, round volumes with clean simple shapes; the expression comes from the brows, lids, cheeks and mouth corners moving together subtly; no sockets, creases or carved jaws.
 
@@ -29,7 +29,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 1. The next verdict (the user's or main's) on the faces after the eyes' pass. Then appeal beyond live: study ref/pixar/trailers/*.mp4 at full speed; candidates are a softer lip colour and shape at rest (the live version had a line), the eyes' catchlights and the lids' line, and the cheeks' roundness in a smile.
 2. Natural speech (the user: "insanely natural"). Render a whole line at 24 fps (`render/frames.ts --w 540 --h 960 --at <t0+k/24>` and crop the face) beside a Pixar talking close: `ffmpeg -ss 121.35 -t 0.75 -i ref/pixar/trailers/luca.mp4 -vf fps=24,...`. Then:
    - Other words the letter rules get wrong: `tools/toyface/lowpeaks.mts` (6 left under 0.12) finds the ones with no jaw. Wrong vowels (an "oh" for an "uh") need a listen: read a line's shapes with `tools/toyface/lsync.mts` and add misread words to lipsync.ts `MISREAD`.
-   - Make the jaw continuous through fast syllables ("making", "building" still dip to a closure between syllables at 24 fps; a real jaw only half-closes on a k or an l).
+   - The jaw through fast syllables: between two syllables of a word the jaw's keys overlap (one falls while the next rises over the consonant), so it dips to about half, not shut, which is natural. It shuts only on a closure, F/V or T/D/N/S (`CLOSE`, `FV_JAW`, `ALV`). Check that at 24 fps on a long word before changing anything.
    - Look for any mouth shape that still exaggerates at full size (the pucker on "sure", the A on stressed words).
    - Make the mouth settle between phrases, against acting's own mouth keys (UPPER_MOUTH).
 3. The old open items (below) only where they make the face more appealing.
