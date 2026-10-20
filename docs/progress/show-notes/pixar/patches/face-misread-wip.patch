@@ -1,0 +1,47 @@
+# WIP (pixar-face, run 4, 2026-10-19): natural speech. lipsync.ts MISREAD: "one", "some", "done", "come", "love", "other", "nothing"... said with a short "uh" (an A at 0.6), not the long rounded "oh" a final e gave ("one" is in the scripts 36 times); LONG_OPEN: a single a/i/o before one consonant and a suffix is long, as before a final e ("making" 0.92 -> 0.64, "takes", "times", "writing"), unless MISREAD.short. QA running. Apply: git apply docs/progress/show-notes/pixar/patches/face-misread-wip.patch
+diff --git a/src/cinema/look/toy/lipsync.ts b/src/cinema/look/toy/lipsync.ts
+index 23f15b95..0af9910b 100644
+--- a/src/cinema/look/toy/lipsync.ts
++++ b/src/cinema/look/toy/lipsync.ts
+@@ -241,12 +241,29 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
+   return out;
+ }
+ 
+-/** the lips' shape for a vowel group (and the shape it glides to, for a diphthong) */
+-function vowelShape(g: string, after = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
++/**
++ * WORDS THE SPELLING MISREADS (natural speech, run 4): `uh` words whose o is a short "uh" (an open, unrounded A at `uhJaw`),
++ * not the long, rounded "oh" a final e gives ("one" 36 times in the scripts, "some", "done", "come", "love" all said "oh");
++ * `short` words whose vowel stays short before a suffix (LONG_OPEN)
++ */
++const MISREAD = {
++  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once']),
++  uhJaw: 0.6,
++  short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
++};
++/** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
++ *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
++const LONG_OPEN = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en)$/;
++
++/** the lips' shape for a vowel group (and the shape it glides to, for a diphthong); `rest` the word's letters after the group */
++function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
+   const j = (c: string) => JAW_OF[c] ?? 0.4;
++  // (MISREAD.uh: the o of "one", "some", "done", "love" is a short "uh")
++  if (g === 'o' && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+   // (a single vowel before one consonant and a final e is long: "fine", "made", "home", "use"; and an open u, or a u
+   // before r, rounds: "future", "sure", "music")
+-  const magicE = g.length === 1 && /^[^aeiouy]e$/.test(after);
++  // (LONG_OPEN: and before one consonant and a suffix, unless MISREAD.short)
++  const magicE = g.length === 1 && (/^[^aeiouy]e$/.test(after) || ('aio'.includes(g) && LONG_OPEN.test(rest) && !MISREAD.short.has(word)));
+   if (magicE && g === 'i') return { a: 'A', b: 'I', jaw: 0.8 };
+   if (magicE && g === 'a') return { a: 'E', b: 'I', jaw: 0.7 };
+   if (magicE && g === 'o') return { a: 'O', b: 'U', jaw: 0.74 };
+@@ -429,7 +446,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+         // SH's through "thuh", 01 41.17-41.29)
+         if (grp === 'e' && j === ls.length && i > 1 && ls.slice(0, i).some((x) => VOWELS.includes(x.c))) break;
+         // (what follows, apostrophes dropped: "we're" is an r-coloured vowel, not a wide E)
+-        const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3));
++        const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3), ls.slice(j).map((x) => x.c).filter((c) => c !== "'").join(''), bare);
+         const tn = ls[i].t0, te = ls[j - 1].t1;
+         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
+         // (W_HOLD: after a W the jaw waits for the pucker: with the jaw rising from the W's start, "want" opened to an "ah" on
