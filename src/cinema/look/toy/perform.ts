@@ -143,9 +143,10 @@ const PICK_LEAN = 0.5;
 /**
  * PICK_LEAN_EASE: that lean comes in over `inK` times the hand's reach, after a small lean back first (`antic` of it, over the
  * first `anticAt` of the way): in over the reach alone, eased, Felix's head dropped 40% of its height in two frames at the cut
- * to his single, with nothing before it (01 at 92.1-92.3, critic r12)
+ * to his single, with nothing before it (01 at 92.1-92.3, critic r12); the reach pass's lean on top of it is let go of over
+ * the lift's first `goalOut`
  */
-const PICK_LEAN_EASE = { inK: 1.35, antic: 0.1, anticAt: 0.3 };
+const PICK_LEAN_EASE = { inK: 1.35, antic: 0.1, anticAt: 0.3, goalOut: 0.35 };
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
 const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
 /**
@@ -4569,7 +4570,11 @@ export class Performer {
             const tPeak = PICK.reach * PICK_LEAN_EASE.inK;
             const env = rise * (1 - minJerk(clamp((t - e.t - tPeak) / (PICK.reach + PICK.lift - tPeak), 0, 1)));
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
-            if (env > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env });
+            // (the reach pass's closing lean only for the reach, let go of over the lift's first `goalOut`: measured on the lift's
+            // path up to the reading hold, it leaned in 0.11 rad inside a 60th of a second and back, Felix's face a smear in his
+            // close as he lifted the phone to read, 11 at 44.27)
+            const kG = 1 - minJerk(clamp((t - e.t - PICK.reach) / (PICK.lift * PICK_LEAN_EASE.goalOut), 0, 1));
+            if (env > 0 && kG > 0) this.reachGoals.set(plan.id, { hands: [s], cap: REACH_LEAN.seat * env * kG });
           }
           if (t < e.t + PICK.reach) {
             const k = minJerk((t - e.t) / PICK.reach);
