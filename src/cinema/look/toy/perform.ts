@@ -113,6 +113,12 @@ const PICK_LEAN = 0.5;
 const PICK_LEAN_EASE = { inK: 1.35, antic: 0.1, anticAt: 0.3 };
 /** a round prop's pickup comes in from just outside it: out past the grip, up, and the share of the reach spent getting there (m at S 1.45) */
 const PICK_PRE = { out: 0.09, up: 0.05, share: 0.7 };
+/**
+ * PICK_GRAB (the user, 2026-10-20: the objects handled naturally): round the glass, the hand arrives open on its wall by
+ * `arrive` of the reach and the fingers close on it over `close` (shares of the reach), contact first, then the grip (they
+ * closed over its last 30% while the hand was still coming in, 01's Felix at 92.2)
+ */
+const PICK_GRAB = { arrive: 0.86, close: [0.82, 1] as const };
 /** put-down: carry to the spot, release, withdraw (s) */
 const PUT = { carry: 0.6, back: 0.45, arc: 0.08, hover: 0.12 };
 /**
@@ -4337,7 +4343,7 @@ export class Performer {
               const away = reachT.wrist.clone().sub(c0).setY(0).normalize();
               const pre = reachT.wrist.clone().addScaledVector(away, PICK_PRE.out * S1).addScaledVector(UP, PICK_PRE.up * S1);
               // (CARRY_ARC's overlap here too: out to the point beside it and in onto it in one move, never stopping between)
-              const k1 = minJerk(clamp(u / (PICK_PRE.share + CARRY_ARC.lap), 0, 1)), k2 = minJerk(clamp((u - (PICK_PRE.share - CARRY_ARC.lap)) / (1 - PICK_PRE.share + CARRY_ARC.lap), 0, 1));
+              const k1 = minJerk(clamp(u / (PICK_PRE.share + CARRY_ARC.lap), 0, 1)), k2 = minJerk(clamp((u - (PICK_PRE.share - CARRY_ARC.lap)) / (PICK_GRAB.arrive - PICK_PRE.share + CARRY_ARC.lap), 0, 1));
               // (up first: a hand resting beside it lifts clear before it moves round)
               const ky = minJerk(clamp(u / (PICK_PRE.share * 0.5), 0, 1));
               const y0 = a.wrist.y;
@@ -4350,7 +4356,7 @@ export class Performer {
             const kf = SPIN_PROPS.has(prop) ? clamp(((t - e.t) / PICK.reach - 0.3) / 0.4, 0, 1) : Math.min(1, k * 1.5);
             // (and close round it as the hand arrives: they snapped from open to the grip as the lift began, and the hand
             // jumped 3.5 cm with them, 11's Felix taking the phone)
-            const kc = minJerk(clamp(((t - e.t) / PICK.reach - 0.7) / 0.3, 0, 1));
+            const kc = SPIN_PROPS.has(prop) && reachT && fromM ? minJerk(ss(PICK_GRAB.close[0], PICK_GRAB.close[1], (t - e.t) / PICK.reach)) : minJerk(clamp(((t - e.t) / PICK.reach - 0.7) / 0.3, 0, 1));
             // (a page closes on it as it lies, the thumb flat beside the fingers (PAGE_LAY), not the hold's thumb under it)
             const grab = gripKind(prop, s) === 'page' && reachT ? reachT.fingers : gripKind(prop, s) === 'palm' ? PHONE_LAY : hp.fingers;
             a.fingers = mixFingers(mixFingers(a.fingers ?? HANDS.rest, HANDS.open, kf), grab ?? HANDS.rest, kc);
