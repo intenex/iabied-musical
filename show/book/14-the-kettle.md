@@ -36,7 +36,7 @@ JUNE: [quiet, grim] That's the trouble with warnings. [hushed] A really smart on
 JUNE: [quiet, storytelling] There was a power plant where everybody wanted to be careful. [pointed, soft] Everybody.
 FELIX: [quick, defensive] Chernobyl? [insistent, hushed] That was bad operators. They broke the rules!
 JUNE: [fair, tired] Partly. Under pressure, on a machine that ran away faster than anyone could react. [quiet, pointed] And it couldn't even think.
-@beat 0.8
+@beat 0.5
 FELIX: [quietly, dread sinking in] And this one can.
 @sfx~ 8 a kettle on a gas stove beginning to hiss very softly
 (The kettle begins, very faintly, to hiss.)
