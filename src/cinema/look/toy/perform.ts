@@ -569,6 +569,13 @@ const AVOID_BOX = { clear: 0.035, landing: 0.012 };
  * laptop kept its middle clear while its index lay 1.2 cm inside the base, 16 at 15 s)
  */
 const AVOID_PTS = { along: [0.0, 0.35, 0.7, 1.0], edge: [[0.35, 0.24], [0.7, 0.24], [0.95, 0.2]] as [number, number][] };
+/**
+ * AWAY_LENS: a thinking glance away in the actor's own close or single goes down `down` m at `dist` m and `turn` rad aside off
+ * the eye-line to the one they were looking at (the side by the actor's seed), so the face stays toward the eye-line and the
+ * close's camera, which stands by it (perform.ts thinkFrom); only where the body-relative point (2 m ahead of the facing, 0.8 m
+ * aside) is more than `far` rad off that eye-line
+ */
+const AWAY_LENS = { turn: 0.45, dist: 2, down: 0.5, far: 1.0 };
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
 /** a hand's push off a cup or a flat prop is taken up over this much of the way into its clearance (m at S 1.45) */
@@ -6128,6 +6135,38 @@ export class Performer {
     return null;
   }
   /** how much of the eye-line at t is a GLANCE (0..1, eased in and out as the eye-line itself is): `subj`, the part in their own close */
+  /**
+   * AWAY_LENS: the person a thinking glance away ('away') swings off, in the actor's own close or single (the shot at the
+   * glance's middle): the one the look track was on before it; elsewhere null (off the body's facing, as before). Off the
+   * body's facing, June's head turned past it, away from Felix and her close, to profile with the bun to the lens, on three
+   * long lines (18 at 16.7-19.3, 18~enforce 12.3-15.1, 14~warning 14.5-15.9). Fixed per glance, so a cut inside it doesn't
+   * move it
+   */
+  private thinkFrom(plan: ActorPlan, t: number): string | null {
+    const tr = this.lookTrack(plan);
+    let best = -1, bestD = Infinity;
+    for (let i = 1; i < tr.length; i++) {
+      if (tr[i].name !== 'away') continue;
+      const a = tr[i].t, b = i + 1 < tr.length ? tr[i + 1].t : this.scene.timing.duration;
+      const d = t < a ? a - t : t > b ? t - b : 0;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0 || bestD > LOOK_TURN_MAX + 0.1) return null;
+    const prev = tr[best - 1].name;
+    if (!prev || !this.plans.has(prev)) return null;
+    const a = tr[best].t, b = best + 1 < tr.length ? tr[best + 1].t : this.scene.timing.duration, m = (a + b) / 2;
+    const sh = this.scene.director.shot(m);
+    if (!((sh.kind === 'single' || sh.kind === 'close') && sh.subject === plan.id)) return null;
+    // (only where the body-relative point would take the head more than AWAY_LENS.far off the eye-line: elsewhere it's a
+    // small move already and stays as it was)
+    const st = this.scene.blocking.at(m).actors[plan.id];
+    const e = approxHeadPure(this.scene, plan.id, m), o = approxHeadPure(this.scene, prev, m);
+    if (!st || !e || !o) return null;
+    const yaw = this.place(st).yaw, sd = plan.seed % 2 ? 1 : -1;
+    const old = fwdOf(yaw).multiplyScalar(2).addScaledVector(leftOf(yaw), 0.8 * sd);
+    const off = Math.abs(lerpAngle(0, Math.atan2(old.x, old.z) - Math.atan2(o.x - e.x, o.z - e.z), 1));
+    return off > AWAY_LENS.far ? prev : null;
+  }
   private glanceW(plan: ActorPlan, t: number) {
     const win = (a: number, b: number, out = LOOK_TURN) => ss(a - LOOK_TURN, a + LOOK_TURN, t) * (1 - ss(b - out, b + out, t));
     let w = 0, subj = 0;
@@ -6419,7 +6458,16 @@ export class Performer {
       }
       if (!p) {
         const away = name === 'away';
-        p = approxHead(c, body).addScaledVector(fwdOf(body.yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(body.yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
+        // (AWAY_LENS: in their own close or single, off the eye-line to the one they were looking at, not off the body's facing)
+        const from = away ? this.thinkFrom(plan, t) : null;
+        const eye = approxHead(c, body);
+        const q = from ? this.targetPoint(from, f, ctx, precise) : null;
+        if (q) {
+          const d = q.clone().sub(eye).setY(0);
+          if (d.lengthSq() < 1e-6) d.copy(fwdOf(body.yaw));
+          d.normalize().applyAxisAngle(UP, AWAY_LENS.turn * (plan.seed % 2 ? 1 : -1));
+          p = eye.clone().addScaledVector(d, AWAY_LENS.dist).addScaledVector(UP, -AWAY_LENS.down);
+        } else p = eye.addScaledVector(fwdOf(body.yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(body.yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
       }
       return p;
     };
