@@ -28,9 +28,9 @@ FELIX: [awkward, still a bit proud] A job offer. Building an AI smarter than peo
 OKAFOR: [dry, unimpressed] Smarter than you?
 FELIX: [weak smile, unsure] That's the idea.
 OKAFOR: [considering, slow] I had a boss smarter than me once. [dry] Didn't love it. [plain] But he needed me to show up.
-@beat 1.0
+@beat 0.7
 OKAFOR: [plain, quiet, sincere] This thing gonna need you to show up?
-@beat 1.5
+@beat 1
 FELIX: [quietly, shaken] ...Goodnight, Mr. Okafor.
 @do OKAFOR exit outside ~
 OKAFOR: [grumbling, walking away] Keep it down.
