@@ -136,6 +136,21 @@ const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 // (0.5, run 4's natural speech: at 0.65 "the", now said with its vowel, opened to 0.48, a gape on a "thuh")
 const REDUCED = 0.5;
+/**
+ * UNSTRESSED SYLLABLES (run 5): in a word of two syllables or more, the vowel of an `ending` ("-er", "-est", "-en", "-ing",
+ * "-ed", "-es", "-ness", "-less", "-ment", "-ful", "-al", "-tion", "-ous", a final y) and the first vowel of a word in `pre`
+ * ("about", "because", "today") are unstressed: a short, small schwa, its jaw at most `jaw` (a final y's "ee" `ee`) times the
+ * word's gain, its lips `lips` of their shape. Every syllable opened to its vowel's full height: "smart-EST" 0.84 after "smart"'s
+ * 1.0, "nobo-DEE" 0.59 over "bod"'s 0.88, "HAP-PEN" 0.78, a mouth that chattered at one size instead of the stress's rhythm
+ */
+const UNSTRESSED = {
+  jaw: 0.36, ee: 0.3, lips: 0.75,
+  ending: /^(e[rn][sd]?|e[sd]|est|ings?|ul|ully|als?|ally|ions?|ous|y|ys|ey|ies|ied|ier|iest|ily|ism|ists?|ars?|els?|ems?|any|ics?|a|as)$/,
+  /** endings said unstressed only after these letters: (n|l)ess, ment(s), (s|t)on(s), (d|t|n)om */
+  after: { ess: /[nl]$/, ent: /m$/, ents: /m$/, on: /[st]$/, ons: /[st]$/, om: /[dtn]$/ } as Record<string, RegExp>,
+  pre: new Set(['about', 'again', 'against', 'away', 'ago', 'alone', 'around', 'another', 'along', 'above', 'aware', 'across', 'among', 'allow', 'allowed', 'attack', 'apart', 'appear', 'agree', 'amazing', 'ahead', 'alive', 'asleep', 'avoid', 'awake', 'because', 'become', 'becomes', 'before', 'behind', 'believe', 'between', 'beyond', 'begin', 'today', 'tomorrow', 'together', 'tonight', 'suppose', 'supposed', 'correct', 'collect', 'complete', 'compute', 'computer', 'computers', 'control', 'connect', 'consider', 'continue', 'protect', 'prevent', 'predict', 'predicting', 'police', 'machine', 'machines',
+    'toward', 'towards', 'position', 'upon', 'until', 'exact', 'exactly', 'example', 'examples', 'exist', 'exists', 'existence', 'explain', 'expect', 'expected', 'express', 'escape', 'event', 'effect', 'efficient', 'enough', 'official', 'original', 'occur', 'remember', 'reward', 'rewards', 'return', 'result', 'results', 'require', 'relax', 'remain', 'remove', 'repeat', 'release', 'report', 'reply', 'retrain', 'reduce', 'replace', 'respond', 'respect', 'react', 'resist', 'receive', 'reveal', 'refuse', 'retire', 'recall', 'regret', 'rely', 'relieved', 'decide', 'depend', 'describe', 'design', 'deserve', 'delete', 'deliver', 'despite', 'detect', 'develop', 'device', 'debate', 'defend', 'define', 'demand', 'deny', 'prefer', 'prepare', 'provide', 'pretend', 'persuade', 'perform', 'perhaps', 'polite', 'politely', 'success', 'suggest', 'support', 'surprise', 'survive', 'command', 'commit', 'compare', 'condition', 'confuse', 'convince', 'convenient', 'contain', 'alarmist', 'alarm']),
+};
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
@@ -258,7 +273,38 @@ const isL = (c: string) => /[a-z']/.test(c);
  * the word's end (its closure is short) `stopEnd`; an apostrophe `apos`; else 1
  */
 const SOUND_W = { vowel: 1.9, vowel2: 1.0, quiet: 0.45, stopEnd: 0.8, apos: 0 };
-function reweigh(text: string, t0: number[], t1: number[]): { t0: number[]; t1: number[] } {
+/**
+ * A SILENT E INSIDE A WORD (SILENT_E, run 5): the e that ends a stem before a `tail` ("some|body", "some|one", "some|times",
+ * "care|ful", "safe|ty", "base|ment", "nine|teen", "side|ways", "home|work"), the e of an -es or -ed ending ("times", "makes",
+ * "named", "used", "closed", "rules") unless it's said (after s, z, x, ch, sh, a c or a g: "places", "bridges"; after t or d,
+ * or an r after a consonant: "wanted", "needed", "hundred"), the second e of "every" ("ev-ree") and the e of "aren't". It was
+ * timed as a vowel (SOUND_W.vowel) and said as one: "some-eh-body" with its E between the M and the B, the e lost under the
+ * closure and the word's other vowels squeezed. Now it's silent: no letter, its time to its neighbours, and the vowel before
+ * it is long as before a final e ("base", "safe", "time"). `except`: words that say it
+ */
+const SILENT_E = {
+  tail: /^(ly|ful|fully|ment|ments|ness|less|lessly|ty|teen|teens|body|bodies|one|ones|thing|things|time|times|where|how|what|way|ways|work|day|days|line|lines|place|places|self|selves|side|sides|cast|casts|caster|casters)$/,
+  except: new Set(['element', 'elements', 'elementary', 'vehement', 'tenement', 'nicety', 'recipe', 'recipes', 'species', 'series', 'hundred', 'hundreds', 'kindred', 'hatred', 'sacred', 'naked', 'wicked', 'crooked', 'rugged', 'wretched', 'ragged', 'jagged', 'beloved']),
+};
+/** the indices of the silent e's inside a word (lower case; not its final e, reweigh's) */
+function silentEs(w: string): Set<number> {
+  const out = new Set<number>();
+  if (SILENT_E.except.has(w)) return out;
+  const n = w.length, V = (c: string | undefined) => !!c && VOWELS.includes(c);
+  if (/^every/.test(w)) out.add(2);
+  if (w === "aren't") out.add(2);
+  for (let k = 2; k < n - 1; k++)
+    if (w[k] === 'e' && !V(w[k - 1]) && /[aeiouy][^aeiouy']{1,2}$/.test(w.slice(0, k)) && SILENT_E.tail.test(w.slice(k + 1))) out.add(k);
+  // (and the e of an 's after a consonant: "one's", "there's", "here's")
+  if (n >= 4 && /[^aeiouy']e's$/.test(w) && [...w.slice(0, n - 4)].some((c) => V(c))) out.add(n - 3);
+  if (n >= 4 && /[^aeiouy']e[sd]$/.test(w)) {
+    const k = n - 2, c = w[k - 1], b = w[k - 2];
+    const said = w[n - 1] === 's' ? /[szxcg]/.test(c) || (c === 'h' && /[cs]/.test(b)) : /[td]/.test(c) || (c === 'r' && !V(b));
+    if (!said && [...w.slice(0, k - 1)].some((c) => V(c))) out.add(k);
+  }
+  return out;
+}
+function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = new Set()): { t0: number[]; t1: number[] } {
   const n = text.length;
   if (n < 2) return { t0, t1 };
   const lc = text.toLowerCase();
@@ -276,7 +322,15 @@ function reweigh(text: string, t0: number[], t1: number[]): { t0: number[]; t1: 
     else w.push(1);
   }
   const a = t0[0], b = t1[n - 1];
-  const d = w.map((x, k) => Math.max(1e-3, t1[k] - t0[k]) * x);
+  // (SILENT_E: a silent e's time goes to the letters either side of it)
+  const raw = t0.map((x, k) => Math.max(1e-3, t1[k] - x));
+  for (const k of sil) {
+    const l = k > 0 ? k - 1 : k + 1, r = k < n - 1 ? k + 1 : k - 1;
+    raw[l] += raw[k] / 2;
+    raw[r] += raw[k] / 2;
+    w[k] = 0;
+  }
+  const d = w.map((x, k) => raw[k] * x);
   const sum = d.reduce((s, x) => s + x, 0);
   if (!(sum > 0) || !(b > a)) return { t0, t1 };
   const o0: number[] = [], o1: number[] = [];
@@ -290,7 +344,7 @@ function reweigh(text: string, t0: number[], t1: number[]): { t0: number[]; t1: 
 }
 
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
-function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: number; t1: number }[] {
+function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: number; t1: number; stemE?: boolean }[] {
   const word = text.replace(/[^A-Za-z']/g, '');
   if (word.length >= 2 && word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
     const out: { c: string; t0: number; t1: number }[] = [];
@@ -303,9 +357,17 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
     }
     return out;
   }
-  const out: { c: string; t0: number; t1: number }[] = [];
-  const rw = /^[A-Za-z']+$/.test(text) ? reweigh(text, t0, t1) : { t0, t1 };
-  for (let k = 0; k < text.length; k++) if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
+  const out: { c: string; t0: number; t1: number; stemE?: boolean }[] = [];
+  const sil = /^[A-Za-z']+$/.test(text) ? silentEs(text.toLowerCase()) : new Set<number>();
+  const rw = /^[A-Za-z']+$/.test(text) ? reweigh(text, t0, t1, sil) : { t0, t1 };
+  // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
+  for (let k = 0; k < text.length; k++) {
+    if (sil.has(k)) {
+      if (out.length && !/^every/i.test(text)) out[out.length - 1].stemE = true;
+      continue;
+    }
+    if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
+  }
   return out;
 }
 
@@ -317,25 +379,72 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
 const MISREAD = {
   // (run 5: the "some" of "something" 11, "somebody" 10, "someone", "somewhere" was a rounded "oh"; "what" 20, "whatever", "what's"
   // an open "ah" at 0.95, said "wut")
-  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't", 'everyone', 'anyone', 'handsome', 'something', 'somebody', 'someone', 'somewhere', 'sometimes', 'somehow', 'somewhat', 'what', "what's", 'whatever']),
+  uh: new Set(['one', 'ones', 'done', 'none', 'some', 'come', 'comes', 'become', 'becomes', 'love', 'loves', 'loved', 'above', 'glove', 'gloves', 'shove', 'son', 'won', 'ton', 'front', 'month', 'months', 'money', 'nothing', 'mother', 'other', 'others', 'brother', 'another', 'oven', 'among', 'wonder', 'once', 'does', "doesn't", 'everyone', 'anyone', 'handsome', 'something', 'somebody', 'someone', 'somewhere', 'sometimes', 'somehow', 'somewhat', 'what', "what's", 'whatever',
+    // (run 5, the sweep beyond the top 160: an o or u said "uh")
+    'cover', 'covered', 'discover', 'discovered', 'discovers', 'recover', 'govern', 'government', 'dozen', 'monkey', 'company', 'companies', 'punish', 'punished', 'punishment', 'study', 'studied', 'studies', 'studying', 'gonna']),
   uhJaw: 0.6,
   short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
   // (run 5: `oo` words whose o or ou is an "oo", a small rounded U at `ooJaw`, not the open "oh" (O, jaw 0.8) or the "oh-oo"
   // glide (O -> U, 0.74) the spelling gives: "you" 58 times in the scripts, "to" 45, "do" 15; and "does" is a short "uh")
-  oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth']),
+  oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth', 'doing', 'whoever']),
   ooJaw: 0.32,
   // (`shortE`: words whose vowel stays short before a consonant and a final e, "have" (12 in the scripts, said "hayv"), "give"
   // (7, "guyv"), "live", "notice"; `ee`: an i said "ee", "machine", "police")
-  shortE: new Set(['have', 'give', 'gives', 'live', 'lives', 'notice', 'furnace', 'alternative', 'native', 'active', 'promise', 'purpose', 'office', 'service', 'justice', 'practice', 'engine', 'imagine', 'determine', 'opposite', 'definite', 'minute', 'favorite']),
+  shortE: new Set(['have', 'give', 'gives', 'live', 'lives', 'notice', 'furnace', 'alternative', 'native', 'active', 'promise', 'purpose', 'office', 'service', 'justice', 'practice', 'engine', 'imagine', 'determine', 'opposite', 'definite', 'minute', 'favorite', 'recipe', 'recipes']),
   ee: new Set(['machine', 'machines', 'police', 'magazine', 'routine', 'unique', 'prestige']),
   // (`wOne`: the "one" said "wun" gets a W's pucker (`wLips`) from `wLead` s before its vowel: "one" is in the scripts 49 times
   // with "everyone" and "anyone", and said "uhn" it lost its w)
   wOne: /^(one|ones|once|everyone|anyone|someone|noone)$/,
   // (`body`: the o of "-body" is the short "ah" (AW): "nobody" 18 in the scripts, "somebody" 10, "everybody" 6 said "boh-dee", an
   // open o before a consonant and a vowel)
-  body: /^(body|nobody|somebody|everybody|anybody|bodies|copy|copies)$/,
+  body: /^(body|nobody|somebody|everybody|anybody|bodies|copy|copies|copied)$/,
   wLead: 0.04,
   wLips: { lipPucker: 0.7, lipFunnel: 0.3 } as ChannelPose,
+};
+/**
+ * MORE WORDS THE SPELLING MISREADS (SPELL, run 5: the sweep of every word in the scripts, tools/toyface/wordsyl.mts). Each
+ * set says how its word's vowel sounds where the letter rules go wrong:
+ *   `aw` a first o said "ah" (AW): "honest", "model", "monitor", "product", "dollar", "gone" (were a long "oh");
+ *   `shortEA` an ea said "eh": "death", "head", "ready", "already", "heavy", "weapons" (were "ee");
+ *   `eaR` an ea said "er": "earth", "learn", "heard", "early", "research" (were "ee");
+ *   `eiEE` an ei said "ee": "being", "either", "weird" (were "ay"); `eE` an ie said "eh": "friend";
+ *   `eeFirst` a first e said "ee": "even", "equal", "secret", "recent", "detail";
+ *   `longA`, `longI` a first a said "ay", an i "eye": "strange", "change", "data", "Ada", "table"; "china", "tiny";
+ *   `ooShort` a u said with the small "oo" of "put", "pull", "full", "push", "sugar" (were "uh");
+ *   `saidE` a final e said "ee": "maybe", "recipe";
+ *   `ai` a y or a ui said "eye": "guy", "buy";
+ *   `uSilent` the u of "build", "built", "buy" (with gu before a vowel, "guess", "guide", "guy", the u is silent);
+ *   `chK` words whose ch is a k: "technology", "school", "alchemist", "character";
+ *   `sSh` words whose s is "sh": "sure", "sugar".
+ * And by rule (vowelShape): an a after a w is "ah" ("want", "watch", "water") or before an r "or" ("war", "warning", "reward");
+ * an o after a w before an r is "er" ("work", "world", "worse", "worry"); an a before l + a consonant is "aw" ("all",
+ * "small", "talk", "always", "also"), as is an au ("because", "paused") or an aw ("law", "claws"); an ur is "er" ("turn",
+ * "hurt"); -ture and -sure are "cher", "zher" ("nature", "pressure"); a long a or o before an r doesn't glide ("care" is
+ * "air", "more" "or"); a long e is "ee" ("these"); an ew is "oo" ("new", "few", "knew"); an i before gh, nd, ld, gn or mb is
+ * "eye" ("right", "might", "find", "mind", "sign", "climb"); "any", "many" are "eh"; an ie in a one-syllable word or -fied is
+ * "eye" ("die", "tried", "ties"); a ue is "oo" ("values", "true"); an ei or ai before r is "air" ("their", "air"); "door",
+ * "floor" are "or"; and qu is a w ("question", "quit", "quite")
+ */
+const SPELL = {
+  aw: new Set(['honest', 'honestly', 'modern', 'proper', 'properly', 'promise', 'product', 'products', 'project', 'projects', 'comment', 'comments', 'common', 'model', 'models', 'monitor', 'monitors', 'novel', 'positive', 'possible', 'possibly', 'probably', 'obvious', 'obviously', 'hospital', 'document', 'documents', 'dollar', 'dollars', 'logic', 'logical', 'follow', 'following', 'gone', 'copied', 'operator', 'operators', 'optimize', 'rocket', 'rockets', 'body', 'bodies']),
+  shortEA: new Set(['death', 'dead', 'head', 'heads', 'headed', 'ahead', 'heavy', 'ready', 'already', 'bread', 'breath', 'breakfast', 'health', 'healthy', 'wealth', 'weather', 'feather', 'leather', 'measure', 'pleasure', 'treasure', 'instead', 'spread', 'spreading', 'thread', 'threat', 'threats', 'sweat', 'meant', 'dealt', 'deaf', 'jealous', 'steady', 'weapon', 'weapons', 'warheads', 'yeah']),
+  eaR: new Set(['earth', 'learn', 'learned', 'learning', 'learns', 'early', 'earlier', 'heard', 'search', 'searched', 'searching', 'research', 'researcher', 'researchers', 'earn', 'earned', 'earning', 'pearl']),
+  eaAY: new Set(['great', 'break', 'breaks', 'steak']),
+  eiEE: new Set(['being', 'beings', 'either', 'neither', 'receive', 'received', 'ceiling', 'seize', 'protein', 'proteins', 'weird']),
+  eE: new Set(['friend', 'friends', 'friendly', 'friendship']),
+  eeFirst: new Set(['even', 'evening', 'evil', 'equal', 'equally', 'secret', 'secrets', 'recent', 'recently', 'decent', 'detail', 'details', 'legal', 'female', 'region', 'regions', 'zero']),
+  longA: new Set(['strange', 'stranger', 'change', 'changes', 'changed', 'changing', 'range', 'arrange', 'exchange', 'danger', 'dangerous', 'data', 'ada', 'stadium', 'radio', 'basic', 'basically', 'nation', 'patient', 'station', 'ancient', 'april', 'apron', 'bacon', 'crazy', 'lazy', 'baby', 'lady', 'navy', 'paper', 'papers', 'basis', 'agent', 'agents', 'able', 'table', 'tables', 'fable', 'cable', 'stable', 'sable']),
+  longI: new Set(['china', 'tiny', 'item', 'items', 'climate', 'client', 'clients', 'private', 'pilot', 'silent', 'iron', 'idea', 'ideas', 'title', 'final', 'rival', 'rivals', 'vital', 'spider']),
+  ooShort: new Set(['put', 'puts', 'putting', 'push', 'pushed', 'pushing', 'pull', 'pulled', 'pulling', 'pulls', 'full', 'fully', 'bull', 'bush', 'sugar', 'cushion', 'butcher', 'bullet']),
+  saidE: new Set(['maybe', 'recipe', 'recipes', 'cafe', 'karate', 'coyote', 'sesame', 'acne', 'apostrophe', 'catastrophe', 'simile', 'epitome']),
+  ai: new Set(['guy', 'guys', 'buy', 'buys', 'buying']),
+  uSilent: new Set(['build', 'builds', 'building', 'buildings', 'built', 'buy', 'buys', 'buying']),
+  chK: /^(tech|chem|chor|chao|chara|chrom|chris|sch|mech|psych|alchem|archit|orch|stomach|ache|echo)/,
+  sSh: /^(sure|surely|sugar|assure|insur)/,
+  oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
+  /** an i said "eye" before these (and not in `iShort`) */
+  iLong: /^(gh|gn(s|ed|ing)?$|mb(s|ed|ing)?$|nd(s|er|ers|ing|ed|ly|ness)?$|ld(s|er|ly)?$)/,
+  iShort: new Set(['wind', 'winds', 'windy', 'children', 'build', 'builds', 'building', 'built', 'kindred']),
 };
 /**
  * OU and OW (run 5): which sound an ou or ow spells. ou is "ow" (A gliding to U, at `auJaw`), as in "out" (14 in the scripts),
@@ -353,14 +462,52 @@ const OU_OW = {
 };
 /** a single a, i or o before one consonant and a suffix (-es, -ed, -ing, -er, -en) is long, as before a final e: "making",
  *  "takes", "times", "writing", "later" (natural speech, run 4: "making" was an open "ah" at 0.92) */
-const LONG_OPEN = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en)$/;
+// (run 5: and before -ure, -ion, -or, -ous, -al: "nature", "nation", "station", "motion", "major", "famous", "total", "final")
+const LONG_OPEN = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en|ure|ures|ion|ions|or|ors|ous|al|als)$/;
+/** an i's (LONG_OPEN without -ure, -ion, -or, -ous, -al: "position", "figure", "vision" are short) */
+const LONG_OPEN_I = /^[^aeiouywrxv](e[sd]?|ing|ings|er|ers|en)$/;
 
 /** the lips' shape for a vowel group (and the shape it glides to, for a diphthong); `rest` the word's letters after the group */
-function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh; b?: VisemeCh; jaw: number } {
+function vowelShape(g: string, after = '', rest = '', word = '', prev = '', first = false): { a: VisemeCh; b?: VisemeCh; jaw: number } {
   const j = (c: string) => JAW_OF[c] ?? 0.4;
+  // (SPELL: words the letter rules below misread)
+  if (word === "aren't") return { a: 'A', jaw: JAW_OF.a };
+  if (g === 'u' && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
+  if (g === 'o' && first && SPELL.aw.has(word)) return { a: 'AW', jaw: JAW_OF.aw };
+  if (g === 'ea' && SPELL.shortEA.has(word)) return { a: 'E', jaw: JAW_OF.e };
+  if (g === 'ea' && SPELL.eaR.has(word)) return { a: 'R', jaw: 0.45 };
+  if (g === 'ea' && SPELL.eaAY.has(word)) return { a: 'E', b: 'I', jaw: 0.72 };
+  if (g === 'ei' && SPELL.eiEE.has(word)) return { a: 'I', jaw: 0.38 };
+  if (/^(ei|ai)/.test(g) && /^r/.test(after)) return { a: 'E', jaw: 0.65 };
+  // (an e before another vowel's syllable is "ee": "be-ing", "cre-ate")
+  if (g === 'e' && /^[aiou]/.test(after)) return { a: 'I', jaw: 0.38 };
+  if (g === 'ie' && SPELL.eE.has(word)) return { a: 'E', jaw: JAW_OF.e };
+  if (g === 'e' && first && SPELL.eeFirst.has(word)) return { a: 'I', jaw: 0.38 };
+  if (g === 'a' && first && SPELL.longA.has(word)) return { a: 'E', b: 'I', jaw: 0.7 };
+  if (g === 'i' && first && SPELL.longI.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
+  if ((g === 'y' || g === 'uy') && SPELL.ai.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
+  if (g === 'u' && SPELL.ooShort.has(word)) return { a: 'U', jaw: 0.35 };
+  if (g === 'e' && /^s?$/.test(rest) && SPELL.saidE.has(word)) return { a: 'I', jaw: 0.38 };
+  if (/^oo/.test(g) && SPELL.oR.has(word)) return { a: 'O', jaw: 0.7 };
+  // (a after a w: "ah", "or" before an r; o after a w before an r: "er")
+  if (g === 'a' && prev === 'w' && /^r/.test(after)) return { a: 'O', jaw: 0.75 };
+  if (g === 'a' && prev === 'w' && /^(n[td]|tch|sh|ll|lk|t|s$|nder)/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
+  if (g === 'o' && prev === 'w' && /^r([^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.45 };
+  // (al + a consonant, au, aw: "aw")
+  if (g === 'a' && /^l(l|k|t|w|s|r|m)/.test(after) && !/^ll[aeiouy]/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
+  if (g === 'au' && !/^(aunt|laugh|gauge)/.test(word)) return { a: 'AW', jaw: JAW_OF.aw };
+  if (g === 'a' && /^w/.test(after) && !/^w[aeiouy]/.test(after)) return { a: 'AW', jaw: JAW_OF.aw };
+  // (ur, -ture, -sure: "er"; ew, ue: "oo"; one-syllable ie, -fied: "eye"; any, many: "eh"; i before gh, nd, ld, gn, mb: "eye")
+  if (g === 'u' && /^r([^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.45 };
+  if (g === 'u' && !first && /^re[sd]?$/.test(rest) && /(t|ss|s|g)ure[sd]?$/.test(word)) return { a: 'R', jaw: 0.42 };
+  if ((g === 'e' || g === 'ie') && /^w/.test(after) && !/^w[aeiouy]/.test(after)) return { a: 'U', jaw: 0.32 };
+  if (g === 'ue' || (g === 'ui' && !'bg'.includes(prev))) return { a: 'U', jaw: 0.32 };
+  if (g === 'ie' && (/^[^aeiouy]{1,3}ie[sd]?$/.test(word) || /(f|pl)ie[sd]$/.test(word) || /^(denie|relie|defie)[sd]$/.test(word))) return { a: 'A', b: 'I', jaw: 0.8 };
+  if (g === 'a' && first && /^(any|many)/.test(word)) return { a: 'E', jaw: JAW_OF.e };
+  if (g === 'i' && SPELL.iLong.test(rest) && !SPELL.iShort.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
   // (MISREAD.uh: the o of "one", "some", "done", "love" is a short "uh")
   // (MISREAD.body: the o of "-body", "copy" is a short "ah"; before the uh test, for the "bod" of "somebody")
-  if (g === 'o' && /^(dy|dies|py|pies)$/.test(rest) && MISREAD.body.test(word)) return { a: 'AW', jaw: JAW_OF.aw };
+  if (g === 'o' && /^(dys?|dies|pys?|pies|pied)$/.test(rest) && MISREAD.body.test(word)) return { a: 'AW', jaw: JAW_OF.aw };
   if ((g === 'o' || g === 'oe' || (g === 'a' && /^what/.test(word))) && MISREAD.uh.has(word)) return { a: 'A', jaw: MISREAD.uhJaw };
   // (MISREAD.oo: the o of "to", "do", "who", the ou of "you", "through" is an "oo")
   if (/^o/.test(g) && MISREAD.oo.has(word)) return { a: 'U', jaw: MISREAD.ooJaw };
@@ -369,7 +516,11 @@ function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh;
   // (LONG_OPEN: and before one consonant and a suffix, unless MISREAD.short)
   // (MISREAD.ee: an i said "ee")
   if (g === 'i' && MISREAD.ee.has(word)) return { a: 'I', jaw: 0.38 };
-  const magicE = g.length === 1 && !MISREAD.shortE.has(word) && (/^[^aeiouy]e$/.test(after) || ('aio'.includes(g) && LONG_OPEN.test(rest) && !MISREAD.short.has(word)));
+  // (run 5: not an x or a w, "fixed", "taxes"; and a first a, i or o before -ble, -tle, -ple... is long: "table", "title")
+  const magicE = g.length === 1 && !MISREAD.shortE.has(word) && (/^[^aeiouyxw]e$/.test(after) || ('aio'.includes(g) && (g === 'i' ? LONG_OPEN_I : LONG_OPEN).test(rest) && !MISREAD.short.has(word)) || ('aio'.includes(g) && first && /^[bdfgkpt]le[sd]?$/.test(rest)));
+  // (a long a or o before an r doesn't glide: "care" is "air", "more" "or")
+  if (magicE && g === 'a' && /^r/.test(after)) return { a: 'E', jaw: 0.65 };
+  if (magicE && g === 'o' && /^r/.test(after)) return { a: 'O', jaw: 0.75 };
   if (magicE && g === 'i') return { a: 'A', b: 'I', jaw: 0.8 };
   if (magicE && g === 'a') return { a: 'E', b: 'I', jaw: 0.7 };
   if (magicE && g === 'o') return { a: 'O', b: 'U', jaw: 0.74 };
@@ -377,6 +528,8 @@ function vowelShape(g: string, after = '', rest = '', word = ''): { a: VisemeCh;
   // (an r-coloured vowel, "her", "bird", "word": the lips round through it)
   // (and before a final e: "here", "were", "we're")
   if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r(e$|[^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
+  // (a long e: "these", "theme", "complete")
+  if (magicE && g === 'e' && !/^[nrl]e/.test(after)) return { a: 'I', jaw: 0.38 };
   if (/^(ai|ay|ei|ey)/.test(g)) return { a: 'E', b: 'I', jaw: 0.72 };
   // (OU_OW: an ou or ow is "ow" as in "out", "how" (an open A gliding to the U) unless the word says otherwise: "know", "show"
   // (O -> U), "would" (a small oo), "country" (uh), "thought" (aw), "your" (or), "-ous" (a schwa); all were "oh-oo" at 0.74)
@@ -525,6 +678,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     });
     for (const w of words) {
       const bare = w.text.toLowerCase().replace(/[^a-z']/g, '');
+      // (the word without its 's, for the spelling's word lists: "nobody's", "one's", "who's")
+      const bareS = bare.replace(/'s$/, '');
       // (an acronym, "AI", is stressed: spelled out it was said at a plain word's size, barely over "was", critic r9)
       const acro = /^[A-Z]{2,4}$/.test(w.text.replace(/[^A-Za-z]/g, ''));
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
@@ -553,22 +708,48 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         }
         // (the onset's last shape: a W holds its pucker into the vowel, W_HOLD)
         let lastW: LipKey | null = null;
+        let lastK: LipKey | null = null;
         while (i < ls.length && !VOWELS.includes(ls[i].c)) {
           if (ls[i].c === "'") {
             i++;
             continue;
           }
-          const cs = consonant(ls.slice(i, i + 2).map((x) => x.c).join(''));
+          // (SPELL: a g before a u and a vowel is a plain g, its u silent: "guess", "guide", "guy"; not "language")
+          if (ls[i].c === 'g' && ls[i + 1]?.c === 'u' && VOWELS.includes(ls[i + 2]?.c ?? '-') && ls[i - 1]?.c !== 'n') {
+            i += 2;
+            lastK = lastW = null;
+            continue;
+          }
+          // (SPELL: qu is a k and a w: "question", "quit", "quite", "quote")
+          if (ls[i].c === 'q' && ls[i + 1]?.c === 'u') {
+            const key: LipKey = { t0: ls[i].t0 - LEAD.lips, t1: ls[i + 1].t1 - LEAD.lips, shape: 'W', w: Math.min(1.15, g), snd: ls[i].t0 };
+            tr.lips.push(key);
+            lastK = lastW = key;
+            i += 2;
+            continue;
+          }
+          const two = ls.slice(i, i + 2).map((x) => x.c).join('');
+          // (SPELL.chK: a ch said k, "technology", "school"; SPELL.sSh: an s said sh, "sure", "sugar")
+          const cs = two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
           const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
           const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
           // (RHOTIC: an r after a vowel that closes its syllable)
-          const post = ls[i].c === 'r' && i > 0 && VOWELS.includes(ls[i - 1].c) && !VOWELS.includes(ls[i + 1]?.c ?? '');
-          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: cs.close, alv, snd: ls[i].t0, post };
+          const post = ls[i].c === 'r' && i > 0 && VOWELS.includes(ls[i - 1].c) && !VOWELS.includes(ls[i + 1]?.c ?? '-');
+          // (a doubled letter is one sound: "happen", "stopped", "summer" made two closures in a row)
+          if (lastK && cs.shape && lastK.shape === cs.shape && ls[i - 1]?.c === ls[i].c) {
+            lastK.t1 = Math.max(lastK.t1, end - ld);
+            i += cs.n;
+            continue;
+          }
+          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: 'close' in cs ? cs.close : undefined, alv, snd: ls[i].t0, post };
           if (cs.shape) tr.lips.push(key);
           lastW = cs.shape === 'W' ? key : null;
+          lastK = cs.shape ? key : null;
           i += cs.n;
+          // (SPELL.uSilent: the u of "build", "built", "buy")
+          if (ls[i - 1]?.c === 'b' && ls[i]?.c === 'u' && SPELL.uSilent.has(bareS)) i++;
         }
         if (i >= ls.length) break;
         // the vowel group (a final silent e after a consonant closes nothing)
@@ -577,28 +758,43 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (a y inside a word before another vowel ends its own syllable: "every-one", "any-one"; grouped as "yo" it was said
         // "ee" and "one" lost its vowel)
         if (i > 0 && ls[i].c === 'y' && j > i + 1) j = i + 1;
+        // (an -ing after a vowel is its own syllable: "be-ing", "do-ing", "go-ing", "see-ing")
+        if (j - i >= 2 && ls[j - 1].c === 'i' && ls[j]?.c === 'n' && ls[j + 1]?.c === 'g') j--;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         // (only when the word has a vowel before it: "the" and "she" were said with no vowel, the jaw held at the TH's or the
         // SH's through "thuh", 01 41.17-41.29)
-        if (grp === 'e' && j === ls.length && i > 1 && ls.slice(0, i).some((x) => VOWELS.includes(x.c))) break;
+        if (grp === 'e' && j === ls.length && i > 1 && ls.slice(0, i).some((x) => VOWELS.includes(x.c)) && !SPELL.saidE.has(bareS)) break;
         // (what follows, apostrophes dropped: "we're" is an r-coloured vowel, not a wide E)
-        const vs = vowelShape(grp, ls.slice(j, j + 4).map((x) => x.c).filter((c) => c !== "'").join('').slice(0, 3), ls.slice(j).map((x) => x.c).filter((c) => c !== "'").join(''), bare);
+        // (SILENT_E: what follows reads to the stem's silent e: "base|ment" is "base", a long a)
+        const fol = ls.slice(j);
+        const se = fol.findIndex((x) => x.stemE);
+        const tl = (se >= 0 ? fol.slice(0, se + 1).map((x) => x.c).join('') + 'e' : fol.map((x) => x.c).join('')).replace(/'/g, '');
+        const before = ls.slice(0, i).some((x) => VOWELS.includes(x.c)), afterV = fol.some((x) => VOWELS.includes(x.c));
+        const vs = vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
         const tn = ls[i].t0, te = ls[j - 1].t1;
         const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
         // (W_HOLD: after a W the jaw waits for the pucker: with the jaw rising from the W's start, "want" opened to an "ah" on
         // its first frame, never puckering, critic r16 at 12 11.96)
         const wh = lastW ? W_HOLD : 0;
         if (lastW) lastW.t1 += W_HOLD;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, vs.jaw) : vs.jaw) * g) };
+        // (UNSTRESSED: an ending's vowel or a `pre` word's first, in a word of two syllables or more)
+        const end = (grp + fol.map((x) => x.c).join('')).replace(/'/g, '');
+        const pre = !before && afterV && UNSTRESSED.pre.has(bareS);
+        const unst = !acro && ((before && UNSTRESSED.ending.test(end)) || (before && UNSTRESSED.after[end]?.test(ls.slice(0, i).map((x) => x.c).join(''))) || pre);
+        // (a `pre` word's first vowel is a schwa: "uh-bout", "bih-cause")
+        if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
+        const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g) };
+        const lw = unst ? UNSTRESSED.lips : 1;
         tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
         // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
         // ran through the "uh" and opened it to an "oh")
-        if (grp === 'o' && MISREAD.wOne.test(bare) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
+        if (grp === 'o' && MISREAD.wOne.test(bareS) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g), vowel: true, extra: sq, jk });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g), vowel: true, extra: sq, jk });
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g) * lw, vowel: true, extra: sq, jk });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g) * lw, vowel: true, extra: sq, jk });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
