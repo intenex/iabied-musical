@@ -87,6 +87,16 @@ const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05, open: 0.06, short: 
  * its 0.92); the vowel may run `into` s into the next sound's key. With them (tools/toyface/vowelvis.mts, every syllable of the
  * show): vowels seen at under half their jaw 218 -> 117, open ones 148 -> 90 (with ALV_ROOM, ROUND.room and RHOTIC)
  */
+/**
+ * a vowel between a closure and a t/d/n/s/z is seen (ALV_SEE, run 5): the alveolar's clamp on the jaw starts closing no earlier
+ * than this (s) after the lips part, and is whole `ALV_SEE_RISE` s later (moved later within its own key, never past it). The
+ * B's release and the D's clamp overlapped, so "-body" (B-ah-D, ~20 words), "better", "Nobody" said no vowel: the jaw rose
+ * shut behind the parting lips (01 44.63). Vowels seen at under half their jaw (vowelvis.mts) 81 -> 48, open ones 61 -> 33;
+ * the closures all still shut; one-frame jaw changes over 0.5 348 -> 368 of 41,600 speech frames (the vowel now opens, then
+ * shuts on its D)
+ */
+const ALV_SEE = 0.025;
+const ALV_SEE_RISE = 0.06;
 const AFTER_CLOSE = { show: 0.05, part: 0.5, max: 0.08, rel: 0.06, into: 0.03 };
 /**
  * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
@@ -196,6 +206,8 @@ interface LipKey {
   post?: boolean;
   /** the earliest an alveolar's clamp starts closing the jaw (the vowel before it keeps its room) */
   alvFrom?: number;
+  /** when an alveolar's clamp is whole (ALV_SEE), if not its key's start */
+  alvAt?: number;
   /** a vowel's jaw key (AFTER_CLOSE runs it on with the lips) */
   jk?: JawKey;
 }
@@ -864,6 +876,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       }
   });
   // (AFTER_CLOSE: the vowel after a closure runs on past the lips' parting, so its jaw and its shape are seen)
+  const releaseOf = new Map<LipKey, number>();
   tr.lips.forEach((k, i) => {
     if (!k.close) return;
     const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
@@ -872,6 +885,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     const t1x = Math.max(k.t1, k.t0 + LIPS.closeMin);
     const shut = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
     const want = shut + AFTER_CLOSE.part * (k.fall ?? LIPS.fall) + AFTER_CLOSE.show;
+    releaseOf.set(nv, shut + AFTER_CLOSE.part * (k.fall ?? LIPS.fall));
     let last = nv;
     for (const x of tr.lips.slice(i + 1)) if (x.jk === nv.jk && x.t1 > last.t1) last = x;
     if (last.t1 >= want) return;
@@ -882,6 +896,19 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     last.t1 = t1;
     nv.jk.te = Math.max(nv.jk.te, t1);
     nv.jk.t1 = Math.max(nv.jk.t1, nv.jk.te);
+  });
+  // (ALV_SEE: between a closure and a t/d/n/s/z the vowel is seen before the clamp: it closes no earlier than ALV_SEE after the
+  // lips part, later within its own key's span)
+  tr.lips.forEach((k, i) => {
+    if (!k.alv) return;
+    let pv: LipKey | undefined;
+    for (let j = i - 1; j >= 0; j--) if (tr.lips[j].vowel) { pv = tr.lips[j]; break; }
+    const rel = pv && releaseOf.get(pv);
+    if (rel === undefined || pv!.t1 < k.t0 - 0.1) return;
+    const from = rel + ALV_SEE;
+    k.alvFrom = Math.max(k.alvFrom ?? -Infinity, from);
+    const ta = k.t0 + LEAD.lips - LEAD.close;
+    k.alvAt = Math.min(k.t1 + LEAD.lips - LEAD.close, Math.max(ta, from + ALV_SEE_RISE));
   });
   tr.lips.forEach((k, i) => {
     if (!ROUND.shapes.has(k.shape)) return;
@@ -989,7 +1016,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     if (k.close) cl = Math.max(cl, e);
     // (the teeth come together late and fast, as a closure does: LEAD.close, LIPS.closeRise; not eating the vowel before it)
     if (k.alv) {
-      const ta = k.t0 + LEAD.lips - LEAD.close;
+      const ta = k.alvAt ?? k.t0 + LEAD.lips - LEAD.close;
       const ra = Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (k.alvFrom ?? -Infinity)));
       alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall, t)));
     }
