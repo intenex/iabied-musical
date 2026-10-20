@@ -35,6 +35,11 @@ import type { RoomName } from './world.ts';
 const TITLE_IN = 0.15;
 /** titles out, then the kitchen window fades up from black: seconds from the piano's first downbeat (the `piano` mark) */
 const TITLE_OUT: [number, number] = [-0.25, 0.3];
+/**
+ * the window comes up from black under the fading title: one dissolve. It's a black veil drawn between the world and the
+ * type (Cards.veil), clearing over CITY_IN; the grade's fade darkened the type with the world, so at CITY_IN's start the
+ * half-faded title blinked to black and came back as a ghost over the window (00 at 2.87-3.25)
+ */
 const CITY_IN: [number, number] = [-0.05, 0.7];
 /**
  * the overture's one shot: the kitchen window on the fourth floor, Felix at the table through the glass, pushing in at a
@@ -527,7 +532,7 @@ class ExteriorLook implements Look {
       this.toyGroup.visible = shown;
       this.worldGroup.visible = shown;
       cin.scene.background = new THREE.Color(0x000000);
-      if (shown) G.fade = Math.max(G.fade, 1 - ss(c0, c1, f.frameT));
+      // (the fade up from black is the type's veil, words(): the grade's fade would take the title down with the world)
     } else {
       this.toyGroup.visible = true;
       this.worldGroup.visible = true;
@@ -600,6 +605,10 @@ class ExteriorLook implements Look {
       const u = Math.max(0, t - sting);
       const pop = u <= 0 ? 0 : 1 + 0.35 * Math.exp(-u * 9) * Math.sin(u * 30) - 0.35 * Math.exp(-u * 30);
       Cards.alpha(C.musical, (t >= sting ? 1 : 0) * out);
+      // the window up from black behind the title as it goes (CITY_IN): the veil sits between the world and the type
+      const [c0, c1] = this.ovTimes().cityIn;
+      C.veil.visible = t >= c0 && t < c1;
+      (C.veil.material as THREE.MeshBasicMaterial).opacity = 1 - ss(c0, c1, t);
       C.musical.scale.setScalar(Math.max(0.01, pop));
       C.musical.position.y = -2.1;
       C.title.position.y = 0.35 + 0.25 * ss(sting - 0.05, sting + 0.25, t);

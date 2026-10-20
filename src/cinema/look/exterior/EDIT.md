@@ -25,7 +25,7 @@ A quick lead-in (the user, 2026-10-19: "No wasted space at all"). Until r4 it wa
 | time | shot | where it's set (`look.ts`) |
 |---|---|---|
 | 0 – 3.2 | Title over black. "THE MUSICAL" pops on the piano run (`sting`, 1.5 s). | `TITLE_IN`, `TITLE_OUT` (from the `piano` mark), `OVERTURE` in copy.ts |
-| 2.85 – 6.52 (piano) | The kitchen window on the fourth floor fades up (`CITY_IN`), Felix at the table through the glass; one steady push in on it. He looks up at June over the last 1.5 s (staging in medley.ts). The prologue cuts in to the room. | `WINDOW_PUSH`, `overtureKeys` |
+| 2.85 – 6.52 (piano) | The kitchen window on the fourth floor fades up from black under the fading title, one dissolve (`CITY_IN`; a black veil between the world and the type, `Cards.veil`, not the grade's fade, which took the title down with the world), Felix at the table through the glass; one steady push in on it. He looks up at June over the last 1.5 s (staging in medley.ts). The prologue cuts in to the room. | `WINDOW_PUSH`, `overtureKeys`, `CITY_IN` |
 
 ### Curtain call (`book-20`)
 

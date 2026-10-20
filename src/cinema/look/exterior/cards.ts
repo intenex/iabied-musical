@@ -29,6 +29,8 @@ export class Cards {
   readonly roll = new THREE.Group();
   rollH = 0;
   readonly act = new THREE.Group();
+  /** a black veil over the world, behind every word (the overture's window fades up from black under the title) */
+  readonly veil = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, depthTest: false, depthWrite: false }));
   private all: Text3D[] = [];
 
   private txt(s: string, o: { font: FontKey; size: number; color?: number; spacing?: number; align?: 'left' | 'center' | 'right'; maxWidth?: number; line?: number; ax?: 'left' | 'center' | 'right'; ay?: 'top' | 'middle' | 'bottom' }) {
@@ -46,6 +48,10 @@ export class Cards {
     const G = this.group;
     G.name = 'cards';
     G.add(this.title, this.musical, this.roll, this.act);
+    this.veil.position.z = -0.02;
+    this.veil.renderOrder = 48;
+    this.veil.name = 'veil';
+    G.add(this.veil);
     // the overture's title
     const l1 = this.txt(OVERTURE.title[0], { font: 'display', size: 1.05, spacing: 0.04 });
     const l2 = this.txt(OVERTURE.title[1], { font: 'display', size: 1.05, spacing: 0.04 });
