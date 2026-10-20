@@ -1,0 +1,145 @@
+pixar-acting-r5c, parked 2026-10-20 (run 5, third session) if not landed: the laugh's "ha" pulses on the audio's peaks.
+Built and tsc-clean; A/B QA (19 50-52, 14 9.5-12.5, 09 31-34, 01 30-33, 13~ai-checks-ai 13.5-15.5, both aspects) was
+running at the wrap (<M>/lp, base = a HEAD build, new = this): 19 50-52 clean in both aspects.
+
+What (the director's ask: keep it out of public/show/timing): tools/toyact/laughpeaks.mts decodes each laugh tag's span
+(at least 0.9 s, as acting.ts plays it) from public/show/audio/book-NN.m4a, the final post-retime mix, takes its RMS
+envelope (40 ms windows every 10 ms) and keeps the local maxima >= 0.18 s apart that rise 15% of the span's range above its
+quietest 20% (the music under it); it writes src/show/laugh-peaks.ts (generated, keyed by film id). acting.ts LAUGH.snap
+0.15: each "ha" pulse moves to the nearest unused peak within 0.15 s; LAUGH.quiet 0.4: in a laugh that has peaks, a pulse
+with none near it is 0.4 as big (it falls in the quiet between two "ha"s). Pure in t.
+Effect (pulse times old -> new, tools: <M>/tools/lpulse.mts): 19 June 50.34 -> 50.38, 50.64 (no peak: quieted), 50.94 ->
+50.95; 01 June 30.87 -> 31.00; 09 Felix 32.23 -> 32.20, 32.53 -> 32.60; 14 Felix 10.43 -> 10.51.
+Re-run the tool after a new mix or retime: npx tsx tools/toyact/laughpeaks.mts
+
+Apply: git apply docs/progress/show-notes/pixar/patches/acting-laugh-peaks.patch
+
+diff --git a/src/cinema/look/toy/acting.ts b/src/cinema/look/toy/acting.ts
+index 7a610e69..d38e943c 100644
+--- a/src/cinema/look/toy/acting.ts
++++ b/src/cinema/look/toy/acting.ts
+@@ -1,3 +1,4 @@
++import { LAUGH_PEAKS } from '../../../show/laugh-peaks.ts';
+ import type { SceneInfo } from '../../../show/stage/look.ts';
+ import type { TimedDialogue } from '../../../show/types.ts';
+ 
+@@ -350,6 +351,9 @@ const LIFE = { gap: 2.2, every: 1.8, pause: 0.6, roll: 0.03, pauseEyes: 0.45, pa
+  * frames, 01 at 89.55; now 0.3 s, 3-4 frames apart, three of them in a `min` 0.9 s laugh, the last in the curl. At a `min`
+  * of 1.4 the hand on the chest held through the longer curl and the chest rule drove it 9-12 cm into June's chest and
+  * waist as she stood, 01 at 30.4-32.1, keeper.)
++ * The pulses snap to the laugh's audible peaks within `snap` s (src/show/laugh-peaks.ts, made by tools/toyact/laughpeaks.mts
++ * from the final mix), on the clock where there are none; a pulse with no peak near it in a laugh that has some is `quiet`
++ * times as big (it fell in the quiet between two "ha"s).
+  * Before the biggest pulse, an anticipation (`antic`: the chin dips `head` rad and the shoulders drop `shrug` over the `dur` s
+  * ending `lead` s before it); through the laugh the head tilts `tilt` rad to one side. (Run 2, critic r9: in the shipped wide the
+  * laugh didn't read at all below the face: the period was 0.21, the tip back 0.07, the curl 0.05, the shrug 0.25 and its bob 0.5)
+@@ -358,7 +362,7 @@ const LAUGH = {
+   min: 0.9, period: 0.3, first: 0.12, decay: 0.1, tail: 0.18, rise: 0.08, fall: 0.16,
+   back: 0.15, shrug: 0.4, bob: 0.08, shrugBob: 0.4, leanBob: 0.04, fwd: 0.09, shut: 0.75,
+   antic: { lead: 0.05, dur: 0.1, head: 0.09, shrug: 0.3 }, tilt: 0.1,
+-  soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
++  snap: 0.15, quiet: 0.4, soft: 0.7, chest: 0.15, chestHold: 0.3, chestMax: 0.6, chestTags: /moved|tender|touched|tired laugh/, slapTags: /cackl|guffaw|howl|slap/,
+   curl: { lean: 0.16, pitch: 0.1, shrug: 0.25, in: 0.3, hold: 0.25, out: 0.55 },
+   arch: { lean: -0.2, shrug: 0.35, rise: 0.12, dur: 0.45 }, seatBack: 0.4,
+ };
+@@ -703,6 +707,19 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
+         let t0 = ha ? ha.t0 : x.t0 + LAUGH.first;
+         // (a spoken "Ha!": the biggest pulse on it, the anticipation before it: LAUGH.antic)
+         for (let k = 0; t0 <= x.t1 - LAUGH.tail && k < 12; k++, t0 += LAUGH.period) pulses.push({ t: t0, a: Math.max(0.3, 1 - LAUGH.decay * k) });
++        // (LAUGH.snap: each pulse on the nearest audible peak of the laugh within `snap` s, src/show/laugh-peaks.ts, one pulse
++        // a peak; on the clock where there's none: on the clock alone, one of June's fell in the quiet between two, 19 at 50.6)
++        const pk = (LAUGH_PEAKS[scene.id] ?? []).filter((q) => q >= x.t0 - 0.05 && q <= x.t1 + 0.05);
++        const used = new Set<number>();
++        for (const p of pulses) {
++          let best: number | null = null;
++          for (const q of pk) if (!used.has(q) && Math.abs(q - p.t) <= LAUGH.snap && (best === null || Math.abs(q - p.t) < Math.abs(best - p.t))) best = q;
++          if (best !== null) {
++            used.add(best);
++            p.t = best;
++          } else if (pk.length) p.a *= LAUGH.quiet;
++        }
++        pulses.sort((a, b) => a.t - b.t);
+         out.laughs.push({ t0: x.t0, t1: x.t1, amp, pulses });
+         // (a moved laugh: a hand to the chest)
+         // (critic r11: every laugh but a slapping one takes a hand off the table to the chest: Felix's triumphant "Ha!" slapped
+diff --git a/src/show/laugh-peaks.ts b/src/show/laugh-peaks.ts
+new file mode 100644
+index 00000000..8541556b
+--- /dev/null
++++ b/src/show/laugh-peaks.ts
+@@ -0,0 +1,13 @@
++// generated by tools/toyact/laughpeaks.mts, don't edit by hand: npx tsx tools/toyact/laughpeaks.mts (after a new mix or retime)
++/** each book scene's laugh peaks (s, the final post-retime time of public/show/audio/book-NN.m4a), inside its laugh tags' spans */
++export const LAUGH_PEAKS: Record<string, number[]> = {
++  'book-01': [24.47, 24.69, 30.98, 48.96, 49.15, 49.53, 49.73, 68.56, 68.79, 76.7, 76.91, 77.73, 89.54],
++  'book-02': [4.33, 4.54],
++  'book-04': [18.32, 18.59],
++  'book-06': [19.94, 20.15, 20.52],
++  'book-09': [32.18, 32.37, 32.58],
++  'book-13~ai-checks-ai': [14.23, 14.92],
++  'book-14': [10.49],
++  'book-15': [3.75, 4.39, 4.7],
++  'book-19': [50.36, 50.93, 51.15],
++};
+diff --git a/tools/toyact/laughpeaks.mts b/tools/toyact/laughpeaks.mts
+new file mode 100644
+index 00000000..9a2aaed2
+--- /dev/null
++++ b/tools/toyact/laughpeaks.mts
+@@ -0,0 +1,56 @@
++// laughpeaks.mts [NN ...]: the audible peaks of every laugh in the book scenes, written to src/show/laugh-peaks.ts.
++// For each line's laugh tag span (its tagTimes with "laugh", or the line's start when the laugh is a whole-line tag), the
++// span as acting.ts plays it (at least LAUGH_MIN s) is decoded from public/show/audio/book-NN.m4a (the final, post-retime
++// mix) and its RMS envelope taken (WIN s windows every HOP s); the peaks are the local maxima at least SEP s apart that rise
++// PROM of the span's own range above its quietest 20% (the music under the laugh). acting.ts snaps each "ha" pulse to the
++// nearest of them. Run from the repo root: npx tsx tools/toyact/laughpeaks.mts  (all films) or with film ids (01 19 ...).
++import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
++import { execFileSync } from 'node:child_process';
++
++const R = process.cwd();
++const LAUGH_MIN = 0.9, WIN = 0.04, HOP = 0.01, SEP = 0.18, PROM = 0.15, RATE = 8000;
++const want = process.argv.slice(2);
++const files = readdirSync(R + '/public/show/timing').filter((f) => /^book-.*\.json$/.test(f)).sort();
++const out: Record<string, number[]> = {};
++for (const f of files) {
++  const id = f.replace(/\.json$/, '');
++  if (want.length && !want.includes(id.replace('book-', ''))) continue;
++  const tm = JSON.parse(readFileSync(`${R}/public/show/timing/${f}`, 'utf8'));
++  const audio = `${R}/public/show/audio/${id}.m4a`;
++  if (!existsSync(audio)) continue;
++  const spans: [number, number][] = [];
++  for (const l of tm.lines ?? []) {
++    const tt = (l.tagTimes ?? []).filter((x: { tag: string }) => /laugh/.test(x.tag));
++    if (tt.length) for (const x of tt) spans.push([x.t0, Math.max(x.t1, x.t0 + LAUGH_MIN)]);
++    else if ((l.tags ?? []).some((g: string) => /laugh/.test(g))) spans.push([l.t0, l.t0 + LAUGH_MIN]);
++  }
++  const peaks: number[] = [];
++  for (const [a, b] of spans) {
++    const pcm = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(a), '-t', String(b - a), '-i', audio, '-ac', '1', '-ar', String(RATE), '-f', 's16le', '-'], { maxBuffer: 1 << 26 });
++    const x = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2));
++    const w = Math.round(WIN * RATE), h = Math.round(HOP * RATE);
++    const env: { t: number; r: number }[] = [];
++    for (let i = 0; i + w <= x.length; i += h) {
++      let s = 0;
++      for (let j = i; j < i + w; j++) s += x[j] * x[j];
++      env.push({ t: a + (i + w / 2) / RATE, r: Math.sqrt(s / w) });
++    }
++    if (env.length < 3) continue;
++    const sorted = env.map((e) => e.r).sort((p, q) => p - q);
++    const floor = sorted[Math.floor(sorted.length * 0.2)], top = sorted[sorted.length - 1];
++    const thr = floor + PROM * (top - floor);
++    const cand = env.filter((e, i) => i > 0 && i + 1 < env.length && e.r >= env[i - 1].r && e.r > env[i + 1].r && e.r >= thr).sort((p, q) => q.r - p.r);
++    const kept: number[] = [];
++    for (const c of cand) if (kept.every((k) => Math.abs(k - c.t) >= SEP)) kept.push(c.t);
++    peaks.push(...kept.map((t) => +t.toFixed(3)));
++  }
++  if (peaks.length) out[id] = [...new Set(peaks)].sort((p, q) => p - q);
++  console.log(id, out[id]?.join(' ') ?? '-');
++}
++const body = Object.entries(out).map(([k, v]) => `  '${k}': [${v.join(', ')}],`).join('\n');
++writeFileSync(`${R}/src/show/laugh-peaks.ts`, `// generated by tools/toyact/laughpeaks.mts, don't edit by hand: npx tsx tools/toyact/laughpeaks.mts (after a new mix or retime)
++/** each book scene's laugh peaks (s, the final post-retime time of public/show/audio/book-NN.m4a), inside its laugh tags' spans */
++export const LAUGH_PEAKS: Record<string, number[]> = {
++${body}
++};
++`);
