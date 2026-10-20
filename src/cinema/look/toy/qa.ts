@@ -3,6 +3,7 @@ import type { Cinema, SubFrame } from '../../cinema.ts';
 import type { StageFrame } from '../../../show/stage/look.ts';
 import { BONES, DIMS, FACE, HAND_BONES, bindJoints, type BoneName, type CharId } from './rig.ts';
 import { PALM, handCapsules } from './hands.ts';
+import { headExact } from './sculpt-face.ts';
 import { CHAIR, DOOR, DOORWAY, DRESSING, KITCHEN, OBSTACLES, ROOM, SEAT_Y, SOLIDS, TABLE, WINDOW } from './set-layout.ts';
 import { OPENINGS, OPENING_NAMES, valueOpen, type Opening } from './set-openings.ts';
 import { tableAprons, tableLegs } from './set-furniture.ts';
@@ -651,6 +652,39 @@ function findCast(group: THREE.Object3D): CharRef[] {
 const qWorld = (o: THREE.Object3D) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.matrixWorld));
 const pWorld = (o: THREE.Object3D) => V().setFromMatrixPosition(o.matrixWorld);
 const sWorld = (o: THREE.Object3D) => V().setFromMatrixScale(o.matrixWorld).x;
+/** each face's bare head field (sculpt-face.ts headExact: the smooth union of its ellipsoids, head units), built once */
+const HEAD_FIELD = new Map<CharId, (x: number, y: number, z: number) => number>();
+/**
+ * a hand into its own lower face (FACE_BLEND): the head's blended surface below the eye sockets (the mouth, lips, chin, jaw
+ * and cheeks), as the sculpt draws it. The raw jaw, chin and cheek ellipsoids lie up to their blend radius (k, 3-5 cm)
+ * inside it where they meet, so Felix's chin-rest fist in his lower lip (01 58.4-59.8, critic r17) showed no item.
+ * `below`: the share of an eyeball's radius under the eyes' centre where the lower face starts (above it the cranium's
+ * own check, with QA_TOL.head, judges an eye rub)
+ */
+export const FACE_BLEND = { below: 1 };
+function lowerFaceSolid(c: CharRef): Solid {
+  const F = FACE[c.id];
+  let f = HEAD_FIELD.get(c.id);
+  if (!f) HEAD_FIELD.set(c.id, (f = headExact(c.id)));
+  const field = f;
+  const k = sWorld(c.head);
+  const inv = c.head.matrixWorld.clone().invert();
+  const y0 = F.eye.y - F.eye.r * FACE_BLEND.below;
+  const box = new THREE.Box3(V(-0.2, -0.05, -0.2), V(0.2, y0, 0.25)).applyMatrix4(c.head.matrixWorld);
+  return {
+    name: `${c.actor}.lowerFace`,
+    owner: c.actor,
+    tag: 'face',
+    sd: (p: THREE.Vector3) => {
+      const q = p.clone().applyMatrix4(inv);
+      // (above the lower face: not this solid's)
+      if (q.y > y0) return 1;
+      return field(q.x, q.y, q.z) * k;
+    },
+    balls: [],
+    box,
+  };
+}
 
 /** the hand's solids (pixar-body's five-finger hand, hands.ts handCapsules): the palm's rods and every digit's segments,
  *  the last one to its tip, each tagged with its digit (the bone's name in HAND_BONES without its number: 'palm',
@@ -3075,6 +3109,7 @@ export function attachQA(host: QAHost, cin: Cinema) {
           ellSolid(`${c.actor}.${n}`, c.actor, 'face', V(...x.c).applyMatrix4(c.head.matrixWorld), hq, V(x.r[0] * k, x.r[1] * k, x.r[2] * k));
         return [e('jaw', F.jaw), e('chin', F.chin), e('cheekL', F.cheek), e('cheekR', { c: [-F.cheek.c[0], F.cheek.c[1], F.cheek.c[2]], r: F.cheek.r })];
       })();
+      const lowerFace = lowerFaceSolid(c);
       for (const s of ['L', 'R'] as const) {
         const o = s === 'L' ? 'R' : 'L';
         // the forearm's elbow third and the upper arm's shoulder half blend into the body: skip their balls there
@@ -3095,6 +3130,10 @@ export function attachQA(host: QAHost, cin: Cinema) {
               const r = depthOf(A, Hd);
               if (r.d > QA_TOL.depth + QA_TOL.head) add('self', A.name, Hd.name, r.d, r.p, facing.get(c.actor), 'hand into the head');
             }
+          if (A.tag === 'hand' && A.box.intersectsBox(lowerFace.box)) {
+            const r = depthOf(A, lowerFace);
+            if (r.d > QA_TOL.depth + QA_TOL.face) add('self', A.name, lowerFace.name, r.d, r.p, facing.get(c.actor), 'hand into the lower face (as sculpted)');
+          }
           if (A.tag === 'hand')
             for (const Fs of faceFront) {
               if (!A.box.intersectsBox(Fs.box)) continue;
