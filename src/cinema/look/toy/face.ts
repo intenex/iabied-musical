@@ -208,6 +208,15 @@ export type Rigid = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.O
 export const TEETH_LOOK = { color: 0xeedccb, rough: 0.34, coat: 0.5, direct: 0.5, shade: [1.0, 0.8, 0.68] as [number, number, number] };
 export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.4 };
 /**
+ * the teeth a raised upper lip shows are lit brighter (TEETH_SHOW: colour × (1 + `k` × the upper lip's raise, at most 1, the
+ * lips apart)): inside the mouth they take half the direct light (TEETH_LOOK.direct) and less of the exposure key, and in
+ * the scenes' warm, low light the band of teeth on an F, an S or an open vowel came out darker than the lips, (160, 123, 96)
+ * against the skin's (208, 145, 104), a grey "gum guard" (19 at 52.18 "fix", run 5); Pixar's teeth are the lightest thing in
+ * the mouth. (k 2.5: (186, 154, 127) there, an ivory at the skin's value; 0.7 barely moved them, the light inside the mouth
+ * is that low; 12's blue-lit mouth at 10.46 and 13.8 unchanged)
+ */
+export const TEETH_SHOW = { k: 2.5 };
+/**
  * the lids' share of the face's channels (rad of lid per unit of channel):
  *   cheek     a cheek's raise counts as this much squint (the cheek pushes its lower lid up)
  *   lowGain   squint lifts the lower lid this much: a smile's lids cover the bottom of the iris, a laugh's meet the upper lid
@@ -532,7 +541,9 @@ export class ToyFace {
         // (darkened toward a warm brown, TEETH_LOOK.shade, not grey)
         const w = 1 - f;
         // (the laugh's teeth lit brighter, LAUGH_FACE.teeth; the teeth are the first)
-        t.m.color.copy(t.col).multiplyScalar(f * (i === 0 ? 1 + LAUGH_FACE.teeth * this.laughTeeth : 1));
+        // (and the teeth a raised upper lip shows, TEETH_SHOW)
+        const show = Math.min(1, Math.max(c.upperLipRaiseL, c.upperLipRaiseR)) * (1 - Math.min(1, c.mouthClose));
+        t.m.color.copy(t.col).multiplyScalar(f * (i === 0 ? 1 + Math.max(LAUGH_FACE.teeth * this.laughTeeth, TEETH_SHOW.k * show) : 1));
         t.m.color.r *= 1 + (TEETH_LOOK.shade[0] - 1) * w;
         t.m.color.g *= 1 + (TEETH_LOOK.shade[1] - 1) * w;
         t.m.color.b *= 1 + (TEETH_LOOK.shade[2] - 1) * w;
