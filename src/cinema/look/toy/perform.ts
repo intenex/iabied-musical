@@ -168,9 +168,10 @@ const SETTLE = { over: 0.07, zeta: 0.65, freq: 2.2, tail: 0.6 };
  * stove gave the wide the back of his head for half a second, 15 at 1.0-1.4 s. In the glancer's own single or close it is
  * the eyes' alone, with a `dip` (rad) of the head, and one a walk (the one nearer its start): June's two glances down in
  * her close read as two thoughts, 16 at 6.0-7.0 s. None starts on the glancer's own line, or within `line` s of a line
- * they're listening to: the eye-line to the partner wins there
+ * they're listening to: the eye-line to the partner wins there; but a pickup's or put-down's that would start on it starts on the line's
+ * last `own.tail` s instead, if at least `own.min` s of it is left (the eyes reach the thing before the hand)
  */
-const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3 };
+const GLANCE = { put: { lead: 0.3, until: 0.8 }, pick: { lead: 0.3 }, walk: { lead: 0.3, hold: 0.45 }, chair: { lead: 1.0, dur: 0.55 }, head: 0.4, away: Math.PI / 4, dip: 0.06, line: 0.3, own: { tail: 0.15, min: 0.3 } };
 /** overlap: the head follows the eyes `head` s behind, a standing body turns after its look `body` s behind (0: any lag there threw Felix's face 3.4 cm inside a frame at the door as Okafor left, 10 at 33.83 s), a walk's arms swing `arms` s behind its legs (s) */
 const LAG = { head: 0.08, body: 0, arms: 0.11 };
 /**
@@ -5889,7 +5890,16 @@ export class Performer {
     // (GLANCE_CLIP: one started before the other's first word and ending soon after it is cut short there, so the eyes go
     // from the thing to the speaker on the word: June watched the kettle onto the stove and looked round to Felix on his
     // "One", 14 at 0.76; dropped, she stared at him through the put-down)
-    const clipped = all.map((g) => {
+    const clipped = all.map((g0) => {
+      // (GLANCE.own: a pickup's or put-down's glance that would start on their own line starts on its last word instead, when
+      // there's time left before the move: dropped, the eyes went down to the glass only after the hand had set off, 01's
+      // Felix at 92.05, and to the letter he was laying down, 27.9)
+      let g = g0;
+      const mine = g.walk === -1 ? lines.find((l) => l.speaker === plan.id && g.a >= l.t0 - 0.1 && g.a <= l.t1) : undefined;
+      if (mine && g.b - (mine.t1 - GLANCE.own.tail) >= GLANCE.own.min && !lines.some((l) => l !== mine && l.speaker === plan.id && l.t0 < g.b && l.t1 > mine.t1)) {
+        g = { ...g, a: Math.max(g.a, mine.t1 - GLANCE.own.tail) };
+        if (!lines.some((l) => l.speaker !== plan.id && g.a >= l.t0 - GLANCE.line && g.a <= l.t1 + GLANCE.line)) return g;
+      }
       if (!onLine(Math.max(0, g.a))) return g;
       const l = lines.find((x) => x.speaker !== plan.id && x.words.length && g.a < x.words[0].t0 - GLANCE_CLIP.before && g.b > x.words[0].t0 && g.b - x.words[0].t0 < GLANCE_CLIP.after);
       return l && !lines.some((x) => x.speaker === plan.id && x.t1 > g.a && x.t0 < g.b) ? { ...g, b: l.words[0].t0 } : null;
