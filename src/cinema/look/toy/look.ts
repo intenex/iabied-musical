@@ -375,11 +375,12 @@ const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, ti
  */
 const INSERT_BEHIND = { reach: 0.35, pad: 0.01, slack: 4 };
 /**
- * CHEAT_REAL: in a pinned film without APPROVED_RULES' `cheat`, the eye-line cheat aims at the shot's real camera (its
- * pinned plan's swing, side, OTS pose and hold, on the Blocking's approximate heads: look.ts cheatCam), not frameShot's
- * unplanned framing. The phantom lens stood 19-79° off the real one seen from the faces (07's close of Felix 2-10.5,
- * 01's OTS on Felix 49.5-55.5, 10's OTSes 4.5-24.5), and the singles' 0.12 cheat (0.35 in two-shots) turned the eyes
- * toward it, away from the partner. `&toycheatreal=0` plays the old cheat
+ * CHEAT_REAL: the eye-line cheat aims at the shot's real camera (its plan's swing, side, OTS pose and hold, on the
+ * Blocking's approximate heads: look.ts cheatCam), in every film. Before it, a pinned film without APPROVED_RULES'
+ * `cheat` cheated to frameShot's unplanned framing, and one with it (and a searched plan) to the plan's side or held OTS
+ * camera without its swing: the phantom lens stood 19-111° off the real one seen from the faces (07's close of Felix
+ * 2-10.5, 01's OTS on Felix 49.5-55.5, 10's OTSes 4.5-24.5; 18's OTSes 52-58°, 17's singles 36-55°), and the singles'
+ * 0.12 cheat (0.35 in two-shots) turned the eyes toward it, away from the partner. `&toycheatreal=0` plays the old cheat
  */
 const CHEAT_REAL = typeof location === 'undefined' || new URLSearchParams(location.search).get('toycheatreal') !== '0';
 /** look-dev: `&toyinsertang=<rad>` plays every insert at that angle round its prop from the master's direction */
@@ -1028,14 +1029,14 @@ class ToyLook implements Look {
     // (the cheat's camera on the shot's planned side of the line, or at a held OTS's own camera: from the unplanned
     // framing it flipped sides as the pair passed or crossed the line, and every face cheated to it stepped, 14's Felix
     // 1.8 cm at 13.33 s as June walked past him, 18's near-line shots. The released films keep the cheat they had)
-    // (a pinned shot in a film without the rule: the cheat's camera is the pinned plan's own, CHEAT_REAL)
+    // (the cheat's camera is the shot's own, its plan's camera on the approximate heads: CHEAT_REAL)
     // (and the films released with it: APPROVED_RULES cheat)
     const rule = !!APPROVED_RULES[this.scene.id]?.cheat;
-    const two = f.shot.kind === 'two' && !rule && CHEAT_REAL;
+    const two = f.shot.kind === 'two' && CHEAT_REAL;
     if (!marks && (single || two) && !this.planning) {
       const pl = this.shotPlan(f, { cam: cam0.pos, cheat: 0, target: () => null, grip: () => null, box: () => null, present: () => false }, cams, P, aspect);
       const free = !pl.approved || rule;
-      if (pl.approved && !rule && CHEAT_REAL) cam0 = this.cheatCam(f, heads0, wide0, P, aspect, pl, tc);
+      if (CHEAT_REAL) cam0 = this.cheatCam(f, heads0, wide0, P, aspect, pl, tc);
       else if (!single) {
         // (a two-shot keeps its unplanned framing outside CHEAT_REAL, as before it)
       } else if (free && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
