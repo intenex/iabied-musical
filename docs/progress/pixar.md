@@ -174,6 +174,14 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **The combined QA at a6946902** on 18, 05 and 18~enforce in both aspects, base `&toyeyehold=0` against new HEAD: `<M>/combo-r9/run.sh`, which writes `<M>/combo-r9/diff.txt` and ends with COMBO-ALLDONE.
     - Acting's lane: the other 15 films.
     - Face's lid and iris check on the other 26 films (:5192/:5194, see pixar-face.md).
+  - **23:58 UTC (weekly 94%): the user asked for the weekly limit to be used to 100%, ideally within 45 minutes, with everything resumable.** These were started, each told to write its RESUME HERE before trying anything and to push WIP as patches or branches:
+    - face-r7: the pucker holes.
+    - acting-r7: the next try on acting-wall-reach.patch.
+    - keeper-r7b: Felix's hair as an opt-in switch, off by default.
+    - Reviewer review-r9-eyehold: r8 against r9 for EYE_HOLD regressions, findings in `<M>/review-r9/findings.md`.
+    - **If the limit cut them off, read each builder's RESUME HERE and `<M>/review-r9/findings.md` first.**
+    - Face's lid and iris check finished clean on all 26 films (fab4c770).
+    - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     1. `git pull`. Check full-r9 has 36 mp4s with audio and durations equal to full-r8. Add it to the top of section 9 (mk9.py intro) in place of full-r8, and tell the user.
     2. Read `<M>/combo-r9/diff.txt`, acting's lane (fdd.sh) and face's lid and iris check. Route anything NEW or WORSE to its builder: face for EYE_HOLD or the blinks, acting for WARM_OPEN or LISTEN.button.
