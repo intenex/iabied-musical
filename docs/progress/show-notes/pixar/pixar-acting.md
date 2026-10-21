@@ -4,6 +4,57 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 7, pixar-acting-r7, 2026-10-21 UTC; branch next-acting-r7, merged with main d3d16405)
+
+`<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/acting-r7` (this Mac only). Tree out/wt-acting (detached, the branch's head), pushed to `origin/next-acting-r7` after every step; out/wt-acting-base holds main + the landings. While working, :5211 is the dev server with an uncommitted DEBUG-R7 line in qa.ts (`globalThis.__toyQAHost`, for `<M>/tools/phone.mts` and `names.mts`; never commit it). Built dists: wt-acting-base/dist-main (main a4756db3, the A/B base and the clips' before, :5213), wt-acting/dist-r7c (HEAD_CLEAR + PHRASE_TABLE edge + WALL_CLEAR, :5215), dist-r7d (+ PHONE_READ, the clips' after, :5212). Tools added in `<M>/tools`: `wdiff.mts <video> <port> <abKey> <fps>` (a switch's scope: every span where any wrist, elbow or head moves > 1 mm with `__toyAB[key]` off vs on, posing only, ~40 s a film; `scope.sh <key> <fps> <port> <films...>`), `fqa3.sh <out> <films...>` (whole-film QA, base :5213 vs new NEWPORT: the land run with jump and skin in both aspects, then the --scanport run; ~12 min a film side under load), `phone.mts` (a held prop's screen box and facing in the shot's camera), `joints.mts`, `headtrack.mts`, `clips9.sh` (review clips into out/review/9-*). Whole-film QA under load runs ~12 min a film side, so the step after a scope is: window A/B on every span the scope finds, plus whole-film QA of the films the fix is for.
+
+**The director's list this window: run 6's QA regressions first (keeper-int's qadiff-all.txt), then review r6's acting items.**
+1. **1996926b HEAD_CLEAR** (QA (a): 16 45.23 in both aspects, Felix's brow-rub fingers 2.0 cm into his forehead). The cause, measured: it isn't HEAD_LENS alone. With CHEAT_REAL and HEAD_LENS, his head now sits square to the body; it was 8 deg off before (`<M>/tools/hyaw.mts`), which cleared the hand by luck. The rub is placed from approxHead by the body's axes. Now a rub-eyes or facepalm hand is kept 8 mm off the POSED bare head (headExact) once the face is solved, as TEMPLE_POSED's is. The shared clearance (clearOfHead) pushes along the depth-weighted normal of every point inside; by the deepest point alone, the push flipped between fingers and strobed the wrist 3 px in 9:16 at 45.20. `__toyAB.headclear = false` switches it off.
+   - Window A/B (`<M>/q2/`):
+     - 16 44.8-46.6: self 3 -> 0, nothing new.
+     - 17 0-2.6 and 19 57.2-60.5 (the other rubs): SAME.
+     - The seven temple windows: SAME, except 08 23.6-26.2, where the snap goes 1 -> 0 (QA (d): 08 25.60's 7.7 px flick).
+   - Scope (`<M>/scope-headclear.txt`): 16 45.2-45.6 (up to 3.3 cm), 19 59.5-59.9 (Ada's rub, 3.2 cm), 17 1.47 (0.7 cm), 08 25.6 (0.5 cm), and <= 0.2 cm in 05, 07~a-little-care, 09~speed-limits and 10. Nothing anywhere else.
+   - Whole-film QA of 16 (`<M>/fq2`, base main a4756db3):
+     - land run: self 1 -> 0 and snap 1 -> 0 (b's flick), plus one NEW face-hidden at 45.50 (the rubbing hand over 2 of the 9 face points, 22%; at 60 fps the window had them in base too, 3 -> 10 samples, the same max). This is part of a brow rub, not a defect.
+     - port run: self 1 -> 0, nothing new.
+   - Stills `<M>/st/r16-ab.jpg`; clip out/review/9-browrub-16-44.6-46.6-{before,after}.mp4.
+2. **b97ebacf PHRASE_TABLE edge ease** (QA (b): 16 42.83 9:16, June's fingers 16.6 px in one sub-frame). The soft lift over the top was cut off where the wrist crossed `edge` (6 cm in from the top's edges). Now it fades over `edgeEase`, 4 cm. `__toyAB.phraseedge = false` switches it off.
+   - The same cause, fixed too: 12 39.27 (6.3 px) and 15 22.60 (19.2 px), both 9:16.
+   - Scope (`<M>/scope-phraseedge.txt`, all 35 films at 15 fps): sub-cm changes in short spans of 01, 02, 04, 07, 08~air-gap, 10, 11, 11~balance, 12, 14, 15, 15~the-cures, 16, 16~the-number and 18.
+   - Every span is A/B'd: `<M>/q2/pe-geo.txt` (60 fps geometry) and `pe-jump.txt` (the continuity pass, both aspects).
+3. **WALL_CLEAR: parked** (QA (d): 06~learn-values 2.47, Felix's hand 3.1 cm into the sill). It was committed as 7bcb4fc1 and taken back out in d39417bb: its scope found it moves 06's gesture at the open window by up to 23 cm. See patches/acting-wall-clear.patch for the header, the try and the next step.
+4. **62fb6df6 PHONE_READ + f1b88819 (2 cm out, 2 cm down)** (review r6 #7, 11 42.1-50.3: the message from something we never see). f1b88819: at 8/17 cm the phone sat against his chin in the 9:16 cut's higher three-quarter view (`<M>/st/p11-ab.jpg`); at 10/19 it's in front of his chest under the chin there and its top half still shows at the 16:9 close's bottom edge (`<M>/st/p11d.jpg`; at 11/21 it left the 16:9 frame, `<M>/st/p11c.jpg`). The commit message has the numbers. `__toyAB.phoneread = false` switches it off.
+   - Before, the phone was held the way a page is read (READ): its screen faced the lens, 28 cm under his chin, out of the close.
+   - Now Felix holds the phone up to read it, its screen to his face. Its back and his hand sit at the close's bottom edge under his chin. The screen's own light (set.ts's area light on the phone and look.ts PHONE_GLOW) meets his face: chin, lips and the underside of the nose lit cool from below.
+   - Stills `<M>/st/a11d-sheet.jpg` (43.9-50.3), side views `<M>/st/sps0.5/`; clip out/review/9-phone-11-42.0-51.0-{before,after}.mp4.
+   - Window A/B 11 43.3-51.0, both aspects:
+     - The base's phone jump and strobe at 44.23 are gone; held-inside 2 -> 0.
+     - The forearm into the table top while lifting goes 1.3-1.5 -> 1.6-1.8 cm, under the frame.
+   - Whole-film QA of 11: `<M>/fq3`.
+   - **For the camera builder (not changed: look.ts and set*.ts are keeper's):**
+     - (i) The glow reads without a lighting change. If wanted stronger: PHONE_GLOW.spot.i 0.36 -> ~0.5.
+     - (ii) An insert on the screen as he reads "Still up?" (~44.4-45.6) would show the message itself. But the phone's screen texture (set-tex.ts phoneScreen, COPY.phone) shows the lock screen (3:39, "Galvanic: Welcome aboard?"), not the AI's text, so it would need a message screen first. Without it the close is enough.
+5. **09~speed-limits' spoon (review r6 #11): already fixed** by run 6's side seeds (68f3488c): no spoon in her hand there.
+6. **04 3.5-4.0 (review r6 #12): keeper is taking it** (agreed with pixar-keeper-int). The motion in the close after its 3.45 cut is the scoot, not the sit's settle. 04's chair-felix is a CHAIR_REST_OUT chair, so he and the chair slide in 46 cm at sit end + 0.2 over 1.12 s (3.3-4.4; `<M>/tools/headtrack.mts`). Keeper keys MOVE_CUT's settle to the scoot's end (SCOOT.delay + scootDur(from) + a beat), with a comment naming perform.ts SCOOT and CHAIR_REST_SCOOT. **If you change those constants, tell keeper.**
+
+**Diagnosed or tried, not fixed:**
+- **QA (c) twins.**
+  - 15's twin-pose 24.0-25.75 (14 -> 23%) and twin-hands 9:16 5.1-7.75 (42 -> 54%) come from CHEAT_REAL, keeper's eye cheat at the real lens, not from acting's switches. With `&toycheatreal=0`: 23.5 -> 15.0 and 63 -> 49.
+  - 13's twin-pose 2.6-3.75 (34 -> 53%) comes from LOOK_BACK.tail (`backtail` off: 53 -> 31). There, June at the lamp switch has Felix straight behind her (look-body 157-177 deg), and her head swings from one shoulder through the front to the other: head-body -56 -> +52 deg over 3.0-3.4 (dHead ~300 deg/0.2 s at the crossing; `hyaw.mts book-13 JUNE 2.2 4.0`). This is the same mechanism as item 5 below, 08 13.53.
+  - Where the swing comes from (13 3.0-3.4; reading, not yet probed per term): there |r| is 167-177 deg, so the band blend k is 1 and the side is the camera's alone, r2 = max x camS. camS = sin(master-wide camera - yawB) / camSoft (0.35) runs through 0 when the wide looks along her back. Her body yaw sways 10-20 deg there (-110 -> -131 -> -116), so camS and the head swing from shoulder to shoulder through the front. yawB (backYaw: LOOK_FACE's asked facing) may itself flip as the target crosses straight behind. Probe camS, yawB and r per frame first (add them to the pose log, or copy the block into a probe).
+  - The fix to try: make LOOK_BACK's shoulder choice (perform.ts faceFor: `own`, `camS`, the band blend `k`) slow, a pure time-smoothed side. For example, evaluate the side on a fixed grid from approxHeadPure and the targets, Gaussian over ~0.4 s, cached per actor. Or hold the side the look entered the band on until it leaves. Then measure 08 13.3-14.9 and 13 2.0-4.5 with hyaw.mts and the continuity pass, and every walk with a look-back (walks: 01, 05, 06, 08, 10, 13, 14, 15, 18, 19 and the sides).
+- **09~speed-limits 14.12**, June's left elbow 1.6 cm into her mug (mug2 sits by her left elbow in the re-staged side scene).
+  - elbowOver (a carry's pole lift) on seated gesture arms gave 15 cm jumps.
+  - A post-pose soft elbow clearance (`<M>/elbow-cup-wip.diff`, ELBOW_CUP: turn the elbow's swing about the shoulder-wrist line away from the cup by the depth) moved the penetration to 14.15-14.23 and added a 2.7 cm jump at 14.23.
+  - Next: find what takes over at 14.23 (the phrase's weight going out, or lapMix overriding the pole), then rescan.
+- **13 ~67.2, the cup let go of** (the list's item 4). Opening the wrapped fingers ahead of the off-the-wall move (CUP_OPEN, by 60% of it) made the drag worse: 1.1 -> 1.4 cm at 67.17. Not kept.
+  - Next: the opposite, fingers kept closed until the arc has the hand clear of the wall, then opened by distance from the cup's axis. Or the patch header's (a).
+- **08 13.53-13.6** (the list's item 5): see the LOOK_BACK shoulder above.
+- **patches/acting-glance-listen.patch** (the list's item 6): it still applies cleanly to the branch, but not landed. Its own QA'd header (r5e) says it's little worth: in 13 and 17 the script's @do look already turns him at that moment; it adds a brow strobe in 01 at 28.20 and 17's eye band 0 -> 2%. Recommendation: drop it, or first do its header's two changes (skip a glance the glancer's own @do look on the same thing starts inside; turn back at the eye-line's own pace).
+
+**Next, in order:** the landing status below; whole-film QA of 11 for PHONE_READ, then land it; the LOOK_BACK shoulder (08 and 13); 09~sl's elbow; 13's cup release; acting-glance-listen.
+
 ## RESUME HERE (run 6b, pixar-acting-r6b, 2026-10-21 UTC; on the branch next-acting-r6b, NOT main)
 
 `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/acting-r6b` (this Mac only; tools copied from acting-r6 plus `st.sh <out> <port> <Q|-> "video t,t"...` full-size stills, and `gaze.mts` takes extra query from env Q). The release renders had the machine (load 300-450): code, reading and light probes only, no QA, no clip renders, no whole-film sweeps. Tree: out/wt-acting, detached at origin/next-acting-r6 merged with origin/next-keeper-r6 (CHEAT_REAL) and origin/main, pushed to `origin/next-acting-r6b` after every step. Probes ran on a vite dev server on :5211 (A/B through URL switches on the same server).
