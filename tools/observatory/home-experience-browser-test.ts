@@ -98,7 +98,7 @@ try {
     check(await page.getByRole('button', { name: 'Reveal the three rules' }).getAttribute('aria-expanded') === 'false', `${width}: reset closes disclosure`);
     check(await page.locator('.oh-test-log').count() === 0, `${width}: reset clears comparison`);
 
-    const stops = page.locator(width > 680 ? '.oh-map-stop' : '.oh-mobile-trail > li > button');
+    const stops = page.locator('.oh-question-rail .oh-map-stop');
     const questions = ['How does a machine learn?', 'What did it actually learn?', 'What would you ask it to do?', 'Does the argument follow?', 'What is worth preserving?'];
     for (let index = 0; index < questions.length; index++) {
       await stops.nth(index).focus();

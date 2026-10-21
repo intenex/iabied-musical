@@ -4,11 +4,11 @@ import type * as Three from 'three';
 type Material = 'gold' | 'teal';
 type Props = { places: boolean; colors: boolean; onReady: (ready: boolean) => void };
 const palette = {
-  gold: { color: '#e6bd6c', pale: '#fff0c7', absorption: '#a65f0e' },
-  teal: { color: '#1eaaa9', pale: '#d2fff9', absorption: '#116c7b' },
+  gold: { color: '#e8be78', absorption: '#be7c32' },
+  teal: { color: '#43ccc9', absorption: '#087d92' },
 };
 
-/** Decorative, demand-rendered optics. The sibling SVG remains the semantic and no-WebGL scene. */
+/** Decorative optics, rendered only on entry, resize, or a finite interaction. SVG is the fallback. */
 export function SpecimenOptics({ places, colors, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ places, colors, onReady });
@@ -25,105 +25,181 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
       if (initialized || cancelled || !visible || document.hidden) return;
       initialized = true;
       try {
-        // Import only after the specimen enters view; no Three code blocks the entrance.
         const THREE = await import('three');
         if (cancelled) return;
-        if (!visible || document.hidden) { initialized=false; return; }
+        if (!visible || document.hidden) { initialized = false; return; }
         const renderer = new THREE.WebGLRenderer({ canvas: element, alpha: true, antialias: true, powerPreference: 'low-power' });
-        const cleanup: (() => void)[] = []; let released = false;
-        dispose = () => { if(released)return;released=true;draw.current=null;for(const release of cleanup.reverse()){try{release();}catch{/* Continue releasing independent resources. */}} };
-        cleanup.push(()=>{renderer.dispose();renderer.forceContextLoss();});
+        const cleanup: (() => void)[] = [];
+        let released = false, frame = 0;
+        dispose = () => {
+          if (released) return;
+          released = true; draw.current = null; cancelAnimationFrame(frame);
+          for (const release of cleanup.reverse()) { try { release(); } catch { /* Release independent resources. */ } }
+        };
+        cleanup.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
         const geometries = new Set<Three.BufferGeometry>(), materials = new Set<Three.Material>();
-        cleanup.push(()=>{geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());});
+        cleanup.push(() => { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); });
+        const geometry = <T extends Three.BufferGeometry>(value: T) => { geometries.add(value); return value; };
+        const material = <T extends Three.Material>(value: T) => { materials.add(value); return value; };
         renderer.setClearColor(0x000000, 0);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.2;
+        renderer.toneMappingExposure = 1.1;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         const scene = new THREE.Scene();
-        const camera = new THREE.OrthographicCamera(-270, 270, 172.5, -172.5, 1, 1500);
+        const camera = new THREE.OrthographicCamera(-270, 270, 178, -178, 1, 1500);
         camera.position.set(0, 0, 700);
-        const room = new THREE.Scene(); room.background = new THREE.Color('#03070e');
+        // Large softboxes create long, continuous reflections on the curved surfaces.
+        const room = new THREE.Scene(); room.background = new THREE.Color('#050b17');
         const panels: Three.Mesh[] = [];
-        for(const [x,y,z,w,h,power] of [[-180,180,300,180,390,7],[250,90,240,55,440,8],[0,300,110,470,65,5],[-140,-170,220,65,280,4]]) {
-          const panel = new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));
-          panel.position.set(x,y,z);panel.lookAt(0,0,0);room.add(panel);panels.push(panel);
+        for (const [x, y, z, w, h, power] of [[-190, 170, 230, 32, 430, 6], [240, 90, 180, 14, 430, 9], [0, 300, 120, 480, 28, 7], [-60, -230, 260, 260, 28, 4]]) {
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }));
+          panel.position.set(x, y, z); panel.lookAt(0, 0, 0); room.add(panel); panels.push(panel);
         }
         const pmrem = new THREE.PMREMGenerator(renderer);
         let environment: Three.WebGLRenderTarget;
-        try { environment = pmrem.fromScene(room, .04, 1, 1000); }
-        finally { panels.forEach(panel=>{panel.geometry.dispose();(panel.material as Three.Material).dispose();});pmrem.dispose(); }
-        cleanup.push(()=>environment.dispose());
-        scene.environment = environment.texture;
-        scene.environmentIntensity = 1;
-        const key = new THREE.DirectionalLight('#fff3d6', 3); key.position.set(-160, 220, 280); scene.add(key);
-        const rim = new THREE.DirectionalLight('#a9f4ff', 2); rim.position.set(160, 50, -80); scene.add(rim);
-        const fill = new THREE.DirectionalLight('#afcfff', .5); fill.position.set(50, -110, 250); scene.add(fill);
-        const geometry = <T extends Three.BufferGeometry>(value: T) => { geometries.add(value); return value; };
-        const material = <T extends Three.Material>(value: T) => { materials.add(value); return value; };
+        try { environment = pmrem.fromScene(room, .025, 1, 1000); }
+        finally { panels.forEach(panel => { panel.geometry.dispose(); (panel.material as Three.Material).dispose(); }); pmrem.dispose(); }
+        cleanup.push(() => environment.dispose());
+        scene.environment = environment.texture; scene.environmentIntensity = 1.2;
+        const key = new THREE.DirectionalLight('#fff1db', 2.7); key.position.set(-160, 240, 280); scene.add(key);
+        const rim = new THREE.DirectionalLight('#a8edff', 2.3); rim.position.set(160, 70, -100); scene.add(rim);
+        const fill = new THREE.DirectionalLight('#a8baff', .8); fill.position.set(50, -180, 250); scene.add(fill);
+
+        function starGeometry(rim = false) {
+          // A closed, inflated surface with a rounded five-point silhouette, rather than a flat badge.
+          const count = 240, rows = 48, depth = 20;
+          const corners = Array.from({ length: 10 }, (_, i) => { const a = (i * 36 + 90) * Math.PI / 180, r = i % 2 ? 25 : 57; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
+          let boundary = Array.from({ length: count }, (_, i) => {
+            const angle = i / count * Math.PI * 2, dx = Math.cos(angle), dy = Math.sin(angle);
+            let hit = Infinity;
+            for (let j = 0; j < corners.length; j++) {
+              const a = corners[j], b = corners[(j + 1) % corners.length], ex = b.x - a.x, ey = b.y - a.y;
+              const cross = dx * ey - dy * ex;
+              if (Math.abs(cross) < .0001) continue;
+              const t = (a.x * ey - a.y * ex) / cross, u = (a.x * dy - a.y * dx) / cross;
+              if (t > 0 && u >= 0 && u <= 1) hit = Math.min(hit, t);
+            }
+            return Number.isFinite(hit) ? hit : 25;
+          });
+          for (let pass = 0; pass < 4; pass++) boundary = boundary.map((r, i) => (boundary[(i + count - 1) % count] + r * 2 + boundary[(i + 1) % count]) / 4);
+          if (rim) {
+            const contour = boundary.map((radius, i) => { const angle = i / count * Math.PI * 2; return new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0); });
+            return geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(contour, true, 'centripetal'), 300, 4.4, 16, true));
+          }
+          const vertices: number[] = [], indices: number[] = [];
+          for (let row = 0; row <= rows; row++) {
+            const phi = row / rows * Math.PI, spread = Math.sin(phi);
+            for (let i = 0; i <= count; i++) {
+              const angle = i / count * Math.PI * 2, radius = boundary[i % count] * spread;
+              vertices.push(Math.cos(angle) * radius, Math.sin(angle) * radius, Math.cos(phi) * depth);
+              if (row < rows && i < count) { const a = row * (count + 1) + i, b = a + count + 1; indices.push(a, b, a + 1, b, b + 1, a + 1); }
+            }
+          }
+          const value = new THREE.BufferGeometry(); value.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); value.setIndex(indices); value.computeVertexNormals();
+          return geometry(value);
+        }
         function createSpecimen(shape: 'star' | 'circle') {
           const group = new THREE.Group();
-          const glass = material(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: shape==='star'?.17:.065, metalness: shape==='star'?.92:.04, transmission: shape==='star'?0:.88, thickness: 12, ior: 1.46, attenuationDistance: 70, clearcoat: 1, clearcoatRoughness: .07, envMapIntensity: 1.5, dispersion: .35 }));
-          const inner = material(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .15, metalness: shape==='star'?.82:.08, transmission: shape==='star'?0:.88, thickness: 4, transparent: true, opacity: 1, clearcoat: 1, envMapIntensity: 1.8 }));
-          const luminous = material(new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: .13, roughness: .24, metalness: .65 }));
-          if (shape === 'star') {
-            const points=Array.from({length:10},(_,i)=>{const angle=(i*36+90)*Math.PI/180,r=i%2?23:53;return new THREE.Vector2(Math.cos(angle)*r,Math.sin(angle)*r);});
-            const outline=new THREE.Shape(points);
-            const body=geometry(new THREE.ExtrudeGeometry(outline,{depth:14,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:2.2,bevelThickness:2.8,curveSegments:12}));
-            body.translate(0,0,-7);
-            group.add(new THREE.Mesh(body,glass));
-            const vertices:number[]=[];
-            for(let i=0;i<10;i++){const a=points[i],b=points[(i+1)%10];vertices.push(a.x*.88,a.y*.88,9,b.x*.88,b.y*.88,9,-5,4,25);}
-            const facets=geometry(new THREE.BufferGeometry());facets.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));facets.computeVertexNormals();
-            group.add(new THREE.Mesh(facets,inner));
-            group.rotation.set(.2, -.32, -.045);
-          } else {
-            // A biconvex optical lens, with physically separate internal rings and a cut core.
-            const profile = [[0,-13],[15,-12],[30,-8],[40,-3],[44,0],[43.5,3],[37,7],[23,11],[0,13]].map(([radius,z])=>new THREE.Vector2(radius,z));
-            const lens = new THREE.Mesh(geometry(new THREE.LatheGeometry(profile,96)),glass);lens.rotation.x=Math.PI/2;group.add(lens);
-            const ringGeometry = geometry(new THREE.TorusGeometry(35.5,.7,8,96));
-            for(const z of [-7,15]) { const ring = new THREE.Mesh(ringGeometry,luminous);ring.position.z=z;group.add(ring); }
-            const innerRing = new THREE.Mesh(geometry(new THREE.TorusGeometry(26,.45,6,80)),inner);innerRing.position.z=17;group.add(innerRing);
-            const core = new THREE.Mesh(geometry(new THREE.SphereGeometry(18,40,24)),inner);core.scale.z=.38;core.position.z=17;group.add(core);
-            for(let i=0;i<16;i++){const angle=i*Math.PI/8;const tick=new THREE.Mesh(geometry(new THREE.BoxGeometry(i%4===0?1.3:.6,3,.6)),luminous);tick.position.set(Math.sin(angle)*39,Math.cos(angle)*39,9);tick.rotation.z=-angle;group.add(tick);}
-            group.rotation.set(.18,.42,.04);
+          const surface = material(new THREE.MeshPhysicalMaterial({
+            color: '#ffffff', metalness: .66, roughness: .14, transmission: .16,
+            thickness: 28, ior: 1.5, attenuationDistance: 75, clearcoat: 1,
+            clearcoatRoughness: .05, envMapIntensity: 1.6, iridescence: .12,
+            iridescenceIOR: 1.3, iridescenceThicknessRange: [160, 280],
+          }));
+          const mesh = new THREE.Mesh(shape === 'star' ? starGeometry(true) : geometry(new THREE.SphereGeometry(49, 80, 48)), surface);
+          const inset = shape === 'star' ? material(new THREE.MeshPhysicalMaterial({ color: '#fff9ef', metalness: .1, roughness: .025, transparent: true, opacity: .17, transmission: .4, thickness: 7, ior: 1.3, attenuationDistance: 500, attenuationColor: '#d6b681', clearcoat: .5, iridescence: .12, iridescenceThicknessRange: [180, 360], envMapIntensity: .3 })) : null;
+          if (inset) {
+            const glass = new THREE.Mesh(starGeometry(), inset); glass.scale.set(.88, .88, .36); glass.position.z = 1; group.add(glass);
           }
-          group.scale.setScalar(1.06);scene.add(group);
-          return { group, setMaterial(name: Material) { const p=palette[name];glass.color.set(p.color);glass.attenuationColor.set(p.absorption);inner.color.set(shape==='star'?p.pale:p.color);luminous.color.set(p.pale);luminous.emissive.set(p.color); } };
+          if (shape === 'circle') {
+            mesh.scale.z = .7;
+            const positions: number[] = [], indices: number[] = [];
+            for (let row = 0; row <= 48; row++) {
+              const t = row / 48 * 2 - 1, angle = t * 1.8;
+              for (let col = 0; col <= 6; col++) {
+                const across = (col / 6 * 2 - 1) * 12 * (1 - Math.pow(t, 4) * .55);
+                positions.push(Math.sin(t * 2) * 8 + Math.cos(angle) * across, t * 37, Math.sin(angle) * across);
+                if (row < 48 && col < 6) { const a = row * 7 + col, b = a + 7; indices.push(a, b, a + 1, b, b + 1, a + 1); }
+              }
+            }
+            const film = geometry(new THREE.BufferGeometry()); film.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); film.setIndex(indices); film.computeVertexNormals();
+            const silk = new THREE.Mesh(film, material(new THREE.MeshPhysicalMaterial({ color: '#c0e2e6', metalness: .9, roughness: .13, iridescence: .9, iridescenceIOR: 1.4, side: THREE.DoubleSide, envMapIntensity: 1.3 })));
+            silk.rotation.z = -.5; group.add(silk);
+          }
+          group.add(mesh); group.scale.setScalar(1.1); scene.add(group);
+          return { group, surface, color: new THREE.Color(), setMaterial(name: Material) { const p = palette[name]; this.color.set(p.color); surface.attenuationColor.set(p.absorption); surface.metalness = shape === 'star' ? .92 : .025; surface.transmission = shape === 'star' ? 0 : .94; surface.roughness = shape === 'star' && name === 'gold' ? .11 : .035;
+            if (inset) { inset.color.set(name === 'gold' ? '#fff9ef' : '#d9fff8'); inset.attenuationColor.set(p.absorption); }
+            if (shape === 'circle') this.color.set(name === 'gold' ? '#efd5a0' : '#a0efdf'); } };
         }
-        const star=createSpecimen('star'),circle=createSpecimen('circle');
-        let width=0,height=0;
-        const render = () => {
-          if(cancelled) return;
-          const current=latest.current;
-          star.group.position.set((current.places?374:166)-270,77.5,0);
-          circle.group.position.set((current.places?166:374)-270,77.5,0);
-          star.setMaterial(current.colors?'teal':'gold');circle.setMaterial(current.colors?'gold':'teal');
-          if(!visible||document.hidden||renderer.getContext().isContextLost())return;
-          const bounds=element.getBoundingClientRect();
-          if(!bounds.width||!bounds.height)return;
-          const nextWidth=Math.round(bounds.width),nextHeight=Math.round(bounds.height);
-          if(width!==nextWidth||height!==nextHeight){width=nextWidth;height=nextHeight;renderer.setSize(width,height,false);}
-          renderer.render(scene,camera);
-          if(renderer.info.render.calls>0){setStatus('ready');current.onReady(true);}
+        const star = createSpecimen('star'), circle = createSpecimen('circle');
+        star.group.rotation.set(-.13, -.28, -.08); circle.group.rotation.set(.08, .2, 0);
+        star.group.position.set(-108, 67, 0); circle.group.position.set(108, 67, 0);
+        star.setMaterial(latest.current.colors ? 'teal' : 'gold'); circle.setMaterial(latest.current.colors ? 'gold' : 'teal');
+        star.surface.color.copy(star.color); circle.surface.color.copy(circle.color);
+        let width = 0, height = 0, start = 0;
+        let previousPlaces = latest.current.places, previousColors = latest.current.colors;
+        let fromStar = -108, fromCircle = 108, toStar = -108, toCircle = 108;
+        if (previousPlaces) { fromStar = toStar = 108; fromCircle = toCircle = -108; }
+        const fromGold = star.color.clone(), fromTeal = circle.color.clone();
+        const properties = (surface: Three.MeshPhysicalMaterial) => ({ metalness: surface.metalness, transmission: surface.transmission, roughness: surface.roughness });
+        const fromStarSurface = properties(star.surface), fromCircleSurface = properties(circle.surface);
+        const toStarSurface = properties(star.surface), toCircleSurface = properties(circle.surface);
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const paint = (now = performance.now()) => {
+          frame = 0;
+          if (cancelled || !visible || document.hidden || renderer.getContext().isContextLost()) return;
+          const bounds = element.getBoundingClientRect();
+          if (!bounds.width || !bounds.height) return;
+          const nextWidth = Math.round(bounds.width), nextHeight = Math.round(bounds.height);
+          if (width !== nextWidth || height !== nextHeight) { width = nextWidth; height = nextHeight; renderer.setSize(width, height, false); }
+          const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 850);
+          const eased = 1 - Math.pow(1 - progress, 4), arch = Math.sin(progress * Math.PI);
+          star.group.position.set(THREE.MathUtils.lerp(fromStar, toStar, eased), 67 + arch * 27, 0);
+          circle.group.position.set(THREE.MathUtils.lerp(fromCircle, toCircle, eased), 67 - arch * 22, 0);
+          star.group.rotation.y = -.28 + arch * .45; circle.group.rotation.y = .2 - arch * .4;
+          star.surface.color.lerpColors(fromGold, star.color, eased); circle.surface.color.lerpColors(fromTeal, circle.color, eased);
+          for (const property of ['metalness', 'transmission', 'roughness'] as const) {
+            star.surface[property] = THREE.MathUtils.lerp(fromStarSurface[property], toStarSurface[property], eased);
+            circle.surface[property] = THREE.MathUtils.lerp(fromCircleSurface[property], toCircleSurface[property], eased);
+          }
+          renderer.render(scene, camera);
+          if (renderer.info.render.calls > 0) { setStatus('ready'); latest.current.onReady(true); }
+          if (progress < 1) frame = requestAnimationFrame(paint);
         };
-        draw.current=render;
-        const resize=new ResizeObserver(render);cleanup.push(()=>resize.disconnect());resize.observe(element);
-        const lost=(event:Event)=>{event.preventDefault();setStatus('unavailable');latest.current.onReady(false);};
-        element.addEventListener('webglcontextlost',lost);
-        element.addEventListener('webglcontextrestored',render);
-        cleanup.push(()=>{element.removeEventListener('webglcontextlost',lost);element.removeEventListener('webglcontextrestored',render);});
+        const render = () => {
+          const current = latest.current;
+          if (previousPlaces !== current.places || previousColors !== current.colors) {
+            fromStar = star.group.position.x; fromCircle = circle.group.position.x;
+            toStar = current.places ? 108 : -108; toCircle = -toStar;
+            fromGold.copy(star.surface.color); fromTeal.copy(circle.surface.color);
+            Object.assign(fromStarSurface, properties(star.surface)); Object.assign(fromCircleSurface, properties(circle.surface));
+            star.setMaterial(current.colors ? 'teal' : 'gold'); circle.setMaterial(current.colors ? 'gold' : 'teal');
+            Object.assign(toStarSurface, properties(star.surface)); Object.assign(toCircleSurface, properties(circle.surface));
+            previousPlaces = current.places; previousColors = current.colors; start = performance.now();
+          }
+          cancelAnimationFrame(frame); paint();
+        };
+        draw.current = render;
+        const resize = new ResizeObserver(render); resize.observe(element); cleanup.push(() => resize.disconnect());
+        const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); setStatus('unavailable'); latest.current.onReady(false); };
+        const restored = () => { start = 0; render(); };
+        const stop = () => { if (document.hidden || !visible) cancelAnimationFrame(frame); else { start = 0; render(); } };
+        const motionChange = () => { if (reduced.matches) { start = 0; render(); } };
+        element.addEventListener('webglcontextlost', lost); element.addEventListener('webglcontextrestored', restored);
+        document.addEventListener('visibilitychange', stop); reduced.addEventListener('change', motionChange);
+        cleanup.push(() => { element.removeEventListener('webglcontextlost', lost); element.removeEventListener('webglcontextrestored', restored); document.removeEventListener('visibilitychange', stop); reduced.removeEventListener('change', motionChange); });
         render();
       } catch {
-        dispose?.();dispose=undefined;
-        if(!cancelled){setStatus('unavailable');latest.current.onReady(false);}
+        dispose?.(); dispose = undefined;
+        if (!cancelled) { setStatus('unavailable'); latest.current.onReady(false); }
       }
     };
-    const resume=()=>{if(visible&&!document.hidden){void initialize();draw.current?.();}};
-    document.addEventListener('visibilitychange',resume);
-    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible){void initialize();draw.current?.();}});
-    if(observer)observer.observe(element);else{visible=true;void initialize();}
-    return()=>{cancelled=true;observer?.disconnect();document.removeEventListener('visibilitychange',resume);draw.current=null;dispose?.();};
+    const resume = () => { if (visible && !document.hidden) { void initialize(); draw.current?.(); } };
+    document.addEventListener('visibilitychange', resume);
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) { void initialize(); draw.current?.(); } });
+    if (observer) observer.observe(element); else { visible = true; void initialize(); }
+    return () => { cancelled = true; observer?.disconnect(); document.removeEventListener('visibilitychange', resume); draw.current = null; dispose?.(); };
   }, []);
   return <canvas ref={canvas} className="specimen-optics" aria-hidden="true" data-optics-state={status}/>;
 }
