@@ -2,6 +2,56 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-22 from ~00:40 UTC)
+
+**State (in progress):** 14~warning's single landed (4d4bd001). The rim panel's furniture clearance (item 1, 15's fridge
+streak) is in QA from out/wt-kdev :5199 (uncommitted there; `<M>/keeper-r8/rim-clear.patch`), and the centred lens (10's
+OTS at 26.0) is queued for QA from out/wt-props :5196 (`lens-only.patch`). 19's laugh close was checked and left as it
+is (below).
+
+Scratch: `<M>/keeper-r8/`. `tools/`: `rimscan.mts` (the rim panel's furniture scan, every film both aspects, posed fast,
+~30 s a film), `ab.sh` (main :5197 against a probe, frame pairs), `strobelog.mts` (each frame's sub-frame count),
+`poselog.mts` (an actor's spine and head keys), `pushstage.sh` (commit files on top of origin/main from a temporary
+index; nothing in a tree changes), `sheet.py`. `c/` holds the QA runs (`main` = 07915bd1 on :5197). Per item: `l19/` (19's
+laugh), `f15/` and `rim/` (the rim), `w14/` (14~warning), `f10/` (10's OTS), `ident2/` (the non-toy identity check).
+**Trees and ports:** out/wt-k2 = main 07915bd1 (the A/B base) on :5197; out/wt-kdev = the commit tree on :5199; out/wt-props
+= probes on :5196/:5198. For a probe, `&toyadjset=t0:ang:k:dy:lift` sets a close or single's adj. In wt-props only (not
+committed), a 5th and 6th field took z and lead.
+
+**Landed on main (each QA'd whole film, both aspects, against main):**
+- 4d4bd001: 14~warning's single on Felix ("That was small.", 11.54-13.24) is a clean single in 16:9. It had June's
+  standing cardigan as a blown-out mass over the left quarter, her head cut off (review-r7 item 8). No swing alone cleared
+  her: toward her front she became a face cut at the frame's top (`w14/sweep2.jpg`); behind her, her back filled the frame
+  (`w14/sweep.jpg`). The landscape pin (i 2) is now swing -0.15, z 0.8, lead 0 (was -0.48, 1, 1). Checked at 20 fps for
+  her edge: clean all shot (`w14/v1-left.jpg`). The 9:16 pin was already clean and is unchanged. QA 14~warning, both
+  aspects: other-in-single 1 -> 0, nothing new or worse. **A hand pin for the next freeze's re-pin** (check it reads back
+  as pinned).
+
+**Looked at, not changed:**
+- **19's laugh close (49.5-56.6) on main, both aspects at full size.**
+  - 9:16: the bun stays in frame the whole shot. Its top sits 5-8% below the frame's top, 12% at the head-back peak
+    (50.3-50.4). Natural.
+  - 16:9: the close crops through the top of the bun for the whole shot except 50.3-50.65. Her head goes back in the
+    laugh and the bun drops into frame, then leaves again as she leans in toward the lens (50.7-51.2). The lean motivates
+    that crop, and it then holds (`l19/options.jpg`, top row).
+  - 4efa4d48's 12 cm rise isn't what crops it: the same pin at dy 0 measures within a few px (`l19/sd0`).
+  - The alternatives are all worse:
+    - Keeping the bun whole after 51.2 needs the eyes at 56% or lower (lift -0.10 or more). That's too much headroom, and
+      past EYE_BAND's knee.
+    - Lift -0.04/-0.05 (eyes at 50-51.5%) holds the bun to 51.1, then leaves its top grazing the frame's edge for 1.7 s
+      (bottom row).
+    - Lift +0.035 (eyes at 43%) crops the bun all shot, tighter.
+  - Left as it is.
+- **10 at 25.97-26.03, the foreground ear's "focus pulse" in Okafor's OTS: it's motion, not focus.**
+  - The focus distance is constant: the camera is static and Okafor's head is steady.
+  - Felix's head roll key (the pose log's `face.head.roll`) goes -0.010 -> -0.066 rad over 25.94-26.04, about 32 deg/s.
+    It moves the soft foreground head 15 mm, 58 px at 1080.
+  - Its motion blur raises the strobe's travel from 2.6 to 11.7 px and the sub-frame count from 4 to 5. That's why the
+    ear reads softer for those frames.
+  - Sent back to acting with the numbers (the director, 2026-10-22).
+  - Underneath, a lens flicker of my own: the aperture spiral's middle moves with the sub-frame count, so soft areas shift
+    by about a pixel wherever the count changes. That's the centred-lens step.
+
 ## RESUME HERE (run 7, camera steps on main after run 6 landed; 2026-10-21 08:15-12:35 UTC; wrapped)
 
 **State at the wrap (12:35 UTC):** nothing uncommitted; my servers :5196/:5197/:5199 stopped (out/wt-rel :5189 left

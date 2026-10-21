@@ -4290,6 +4290,8 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
+      // (WALL_KEEP: standing, a stroke's wrist kept off the room's walls, softly, by the phrase's weight)
+      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45);
       // (PHRASE_TABLE: each hand's phrase weight, seated)
       if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
@@ -7386,6 +7388,27 @@ const TABLE_CLEAR_GAP = 0.005;
 /** a part's push out of the top is taken up over its first this-much in from the nearest face (m) */
 const TABLE_CLEAR_ONSET = 0.004;
 const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)];
+/**
+ * WALL_KEEP: standing, a gesture's wrist stays `margin` m (at S 1.45) off the back wall, the window's opening included (a
+ * stroke doesn't reach into the window), on a soft knee `knee` m wide, by the phrase's weight w (0 leaves the
+ * rest pose as it is; full by `on` of it). (Felix's stroke at the open window, his back to it, reached 30 cm into the window's reveal and went 6 cm
+ * into its jamb and 2.6 cm into the glass, 06 at 3.3-5.0; coming down, 3.1 cm into the sill, 06~learn-values at 2.43; in
+ * main since the release.) `globalThis.__toyAB.wallkeep = false` switches it off
+ */
+const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35 };
+function wallKeep(wrist: THREE.Vector3, w: number, S1: number) {
+  if (w <= 0) return;
+  const m = WALL_KEEP.margin * S1, kn = WALL_KEEP.knee * S1;
+  // (a smooth max(v, lo) with a knee: v well above lo, lo well below)
+  const keep = (v: number, lo: number) => {
+    const d = v - lo;
+    return lo + (d + Math.sqrt(d * d + kn * kn)) / 2;
+  };
+  // (the back wall only, the window's: at the front door Okafor stands in the doorway, past the front wall's plane, and kept
+  // inside it his hands were pulled 30 cm into the room, 10 at 2-28)
+  wrist.z += (keep(wrist.z, ROOM.back + m) - wrist.z) * w;
+}
+
 function tableClear(pts: THREE.Vector3[]) {
   // (the top grown by the hand's own thickness at its sides: the points are on its underside, its sides are round them)
   const [x0, z0, x1, z1] = TABLE.rect.map((v, i) => v + (i < 2 ? -TABLE_CLEAR_PAD : TABLE_CLEAR_PAD));
