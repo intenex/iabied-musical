@@ -782,6 +782,16 @@ export const CHIN_RAISE = { y: 0.022, r: 0.022, up: 0.003, fwd: 0.0016, lipUp: 0
 // (dip 0, width 0.009, reach 0.026, bulge 0.0026: at 0.0003, 0.006 and 0.02 the smile's fold was a line, read as a wrinkle on
 // a child; now a soft cheek volume, critic r12 at the lab's 0001/0021 and June in 19's dawn two-shot)
 export const NASOLABIAL = { top: [1.3, -0.5] as [number, number], end: [1.32, -0.009] as [number, number], fadeIn: [0.12, 0.4] as [number, number], bulge: 0.0026, lift: 0.0012, out: 0.0006, dip: 0, width: 0.009, reach: 0.026 };
+/**
+ * THE SMILE'S CHEEKS (run 7, the director on June's laugh close at 19 50.6: "the nose-to-mouth ridges ... age her and make
+ * the lower face heavy"; a Pixar smile lifts the cheeks into round apples under the eyes with a soft, wide turn down to the
+ * mouth's corners). Per character, over NASOLABIAL: the fold's bulge, lift and out ×`fold`, its peak `width` and fade
+ * `reach` (head units × k) wider; and lipCornerPull's apple (the cheek bump under the eye) up `appleUp` and forward
+ * `appleFwd` (× k, were 0.0025 and 0.0016) over radius `appleR` (× k, was 0.03)
+ */
+export const SMILE_CHEEK: Partial<Record<CharId, { fold: number; width: number; reach: number; appleUp: number; appleFwd: number; appleR: number }>> = {
+  june: { fold: 0.15, width: 0.016, reach: 0.045, appleUp: 0.0036, appleFwd: 0.0028, appleR: 0.036 },
+};
 /** a smile's corner: how far it goes back into the face (head units × k, at lipCornerPull 1) */
 export const SMILE_CORNER = { back: 0.0024 };
 export const CORNER = {
@@ -1044,7 +1054,8 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     const sd = (px * -ndy + py * ndx) / nlen;
     const along = ss(NASOLABIAL.fadeIn[0], NASOLABIAL.fadeIn[1], t) * (1 - ss(0.95, 1.25, t));
     const fz = front(z, mZ - 0.03 * k);
-    const W = NASOLABIAL.width * k, R = NASOLABIAL.reach * k;
+    const SC = SMILE_CHEEK[id];
+    const W = (SC?.width ?? NASOLABIAL.width) * k, R = (SC?.reach ?? NASOLABIAL.reach) * k;
     const bulge = sd > 0 ? ss(0, W, sd) * (1 - ss(W, R, sd)) : 0;
     const dip = 1 - ss(0, W * 0.6, Math.abs(sd));
     return [bulge * along * fz, dip * along * fz];
@@ -1146,11 +1157,13 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     mouthSide: (x, y, z, s) => scale([0.006 * k, 0, 0], region(x, y, z, 0.022, 1.0, 1.9)),
     lipCornerPullL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.026) * front(z, mZ - 0.03 * k);
-      const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.2), 0.03 * k) * front(z, cheek[2] - 0.02);
+      // (SMILE_CHEEK: per character, a rounder apple and a softer fold)
+      const SC = SMILE_CHEEK[id];
+      const ch = bump(Math.hypot(x - cheek[0], (y - cheek[1]) * 1.2), (SC?.appleR ?? 0.03) * k) * front(z, cheek[2] - 0.02);
       const [nb, nl] = nasolabial(x, y, z);
-      const N = NASOLABIAL;
+      const N = NASOLABIAL, fo = SC?.fold ?? 1;
       // (the corner back SMILE_CORNER.back: at 0.0034 its pit's lower rim drew a second crease under the corner, critic r12)
-      return [(0.0034 * c + 0.0008 * ch + N.out * nb) * k, (0.0066 * c + 0.0025 * ch + N.lift * nb) * k, (-SMILE_CORNER.back * c + 0.0016 * ch + N.bulge * nb - N.dip * nl) * k];
+      return [(0.0034 * c + 0.0008 * ch + N.out * fo * nb) * k, (0.0066 * c + (SC?.appleUp ?? 0.0025) * ch + N.lift * fo * nb) * k, (-SMILE_CORNER.back * c + (SC?.appleFwd ?? 0.0016) * ch + N.bulge * fo * nb - N.dip * nl) * k];
     },
     lipCornerDepressL: (x, y, z, s) => {
       const c = corner(x, y, z, 0.024) * front(z, mZ - 0.03 * k);
