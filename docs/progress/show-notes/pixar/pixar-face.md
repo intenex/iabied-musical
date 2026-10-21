@@ -34,6 +34,14 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **Step 2, `bb426ab1`: a silent l is not said (lipsync.ts `SPELL.lSilent`).** "Talk" made an L key (the tongue up, the jaw half shut), and the jaw closed through it to 0.12 before the k, so the lips met two frames before the M of "Talk me" (01 84.57-84.65). Now the l of talk, walk, would, could, should, folk, half, calm makes no key, and the vowel's jaw falls through the k: 0.12 -> 0.27 at 84.567. That's 29 words in the scripts. shut.mts, closures.mts and snaps.mts are unchanged. QA: the face pass (teeth-through, lip-cross, lid-through, both aspects) on the 18 films with those words, `<M7>/qa/F`; the base (0280b274) has none in any of them.
 
+**Step 3, `186d9d47`: June's smile lifts round cheeks instead of a nose-to-corner ridge (sculpt-face.ts `SMILE_CHEEK`; the user's note on June's laugh; the director approved the sheets).**
+- At full size her laugh (19 50.4-51.3, 01 30.7-31.6) showed a ridge from each side of the nose to the mouth's corner: the smile's nasolabial volume at lipCornerPull 1.0. Found with `&toychzero` (`<M7>/v/laughzero.png`: zeroing lipCornerPull removes it; zeroing cheekRaise or fleshY doesn't).
+- Per character over NASOLABIAL, June's fold is 0.15 of its depth with a wider, softer turn (width 0.009 -> 0.016, reach 0.026 -> 0.045). lipCornerPull's apple under the eye is rounder and fuller (up 0.0025 -> 0.0036, forward 0.0016 -> 0.0028, radius 0.03 -> 0.036).
+- Only that morph changes: June's head anchors (eyes, brows, nose, mouth) are identical, and Felix is untouched.
+- Sheets: `<M7>/ab_smileA.png` (1280x720 crops x2 of 19 50.4/50.7/51.0/51.3, 01 30.7/31.2/31.6/44.7, neutral 01 40.5 and 16~the-number 10: main | new), `<M7>/ab_laugh2.png` (Felix's laughs, unchanged), `<M7>/orb_smile.png` (June's laugh from 5 yaws, level and low).
+- Tried and not kept for the jaw (see step 4): more blend of the chin, the jaw or the cheeks (fills the face front: jaw k 0.07 moves the eyes 5 mm forward, chin k 0.07 the mouth 7 mm); lifting the chin's bottom; a filler ellipsoid under the jaw (`<M7>/fill.mts` measures a candidate's surface moves by region); a curvature-continuous union of the head's forms.
+- QA: face pass (teeth-through, lip-cross, lid-through; both aspects) on the 34 films with June: none (`<M7>/qa/G`). The base has none either.
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.
