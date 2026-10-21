@@ -157,6 +157,8 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **face-r7**: the pinned eyes, which are AWAY_LENS's test cases (18~enforce 12.5, 18 15, 14~warning 11.6, 19's far eye), then the double blinks (12 29.7, 13 56.8).
     - **acting-r7**: after its qadiff, 18's closing-line pout and stiff Felix, the 18 2.0 pencil cup and the 05 55.4 temple pose.
     - **pixar-keeper-r7b**: 18 56.3-59.3, June's button on the back of her head, and Felix's silver hair rim in 18 (low priority).
+  - **Keeper done (d14720aa, notes 76f1d925).** 18's closing line is now a close on June's face (`@shot close JUNE` in 18-the-plan.md, cut at the same 56.30, pinned like her 40.77 close). It's QA-clean in both aspects: Felix's twin-hands in 18 went from 2 to 1, and 18~enforce is identical. **At the next freeze's re-pin, add 18 i 10 to the hand pins to check.** The pair is on the review page as 9-closing.
+    - Felix's silver hair is parked. The cause is the window's area light, and three.js can't limit it to certain objects, so any fix changes every film's hair and needs a whole-show look session.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
