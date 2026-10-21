@@ -1,6 +1,9 @@
 // Every M/B/P in the show (no browser): how many frames at 30 fps the lips are shut (mouthClose >= 0.95) round it; a closure
 // shut for one frame or none reads as an open mouth on the B of "job" (pixar-face, run 5).
 //   npx tsx tools/toyface/closures.mts <worktree>   (8ea0abff: 621 closures, one shut a single frame; 9272f2bb: none)
+// (run 6: the window runs to the letter's end + 0.15 s, was + 0.05: lipsync.ts SPEECH_ALIGN moves a word's letters to the clean
+// voice, up to 0.15 s, and "Somewhere"/"Somebody" read one frame only for the window's cut; shut.mts checks every closure key on
+// the films' frame grid)
 const R = process.argv[2];
 const fs = await import('node:fs');
 const { lipsyncAt } = await import(R + '/src/cinema/look/toy/lipsync.ts');
@@ -21,7 +24,7 @@ for (const f of files) {
       if (ch === 'p' && c.text[k + 1]?.toLowerCase() === 'p') continue;
       n++;
       let shut = 0;
-      for (let t = c.t0[k] - 0.3; t <= c.t1[k] + 0.05; t += 1 / 30) {
+      for (let t = c.t0[k] - 0.3; t <= c.t1[k] + 0.15; t += 1 / 30) {
         const r = lipsyncAt(scene, l.speaker, t).ch as Record<string, number>;
         if ((r.mouthClose ?? 0) >= 0.95) shut++;
       }
