@@ -706,6 +706,8 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
   // (an r-coloured vowel, "her", "bird", "word": the lips round through it)
   // (and before a final e: "here", "were", "we're")
   if ((g === 'e' || g === 'i' || g === 'o' && /^rd/.test(after)) && /^r(e$|[^aeiouy]|$)/.test(after)) return { a: 'R', jaw: 0.42 };
+  // (and an e before -rous: "dangerous", "generous", "numerous" are "-jer-us", not "-jeh-rus")
+  if (g === 'e' && /^rous/.test(rest)) return { a: 'R', jaw: 0.42 };
   // (a long e: "these", "theme", "complete")
   if (magicE && g === 'e' && !/^[nrl]e/.test(after)) return { a: 'I', jaw: 0.38 };
   if (/^(ai|ay|ei|ey)/.test(g)) return { a: 'E', b: 'I', jaw: 0.72 };
