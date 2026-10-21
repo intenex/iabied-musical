@@ -26,18 +26,26 @@ with docs and the Observatory) then `git push origin HEAD:main`.
   moved it to the bun's edge: `<M>/keeper-int/b14/sheet2-3.jpg`); 03's standing single checked. QA of 14 and 03,
   both aspects: identical counts.
 
+- 52c65ef4: 10's 9:16 wide 41.82-47.54 (42.62 released) holds still (look-approved.ts HOLD_WIDES, hand-kept above the
+  generated tables; look.ts skips followAim for it). It followed June to the lamp switch beside the lens and back and
+  Felix in from the door: ~70 deg of pans in 5.7 s, up to 51 deg/s; the action spans the room's width (no 9:16 frame
+  holds it; two other 9:16 camera places still panned 47 deg/s). Held, June walks out to the switch and back in, the
+  room going dark tells the switch. QA 10 against main: strobe 4 -> 1; new and accepted: June's face 18% past the left
+  edge at 42.88 (she walks out), Felix's hanging twin-hands 41.9-46.0 in view (acting's class), an off-screen head-whip,
+  a 13 px skin-through as June gets up at 41.90.
+- the MOVE_CUT commit after 52c65ef4: MOVE_CUT waits for the chair scoot after a sit (director.ts `sitSettle` 1.6 s; pixar-acting-r7
+  measured 04's "sit tail": Felix and his chair sliding in 46 cm, perform.ts SCOOT). Moves exactly 04's close and 09's
+  OTS 3.45 -> 4.70 and 16's close 9.06 -> 10.31 (every film's shot list compared); their pins moved with them (t0;
+  keys' dt -1.25; 16's leftover swing key flattened). QA 04/09/16 both aspects (`c/6d2b44dc`, the same code before the
+  rebase): 04 strobe 1 -> 0, 16 strobe 2 -> 0, 09 the same; new, one sample each, the 9:16 establish's follow now
+  running through the scoot: June's face 20% past the left edge at 04 2.50, Felix's 18% past the right at 16 8.00 (the
+  9:16-wide class below), and two 6 px tee slivers in 16.
+
 **Looked at, not changed:**
-- 10's 9:16 wide 41.82-47.54 (the fast pan): the follow swings ~70 deg in 5.7 s, up to 51 deg/s, as June walks to the
-  lamp switch beside the lens and back and Felix comes in; the action spans the room's width (switch to door), which no
-  9:16 frame holds, so it must follow. Two other 9:16 camera places (front-right, front-centre) still pan 47 deg/s and
-  61-67 deg in all. Needs a follow change (a portrait pan-speed cap, or a longer mean in follow mode), which touches every
-  follow wide: a whole-show QA. Not started.
-- 04 3.45-4.4: Felix's head drops ~1/5 frame after the cut by his own settle (the camera drifts 5 cm). A camera hold
-  can't fix it; a later cut (MOVE_CUT.settle 0.35 -> ~0.8 s, generic: 04, 09 3.45, 16 9.06) could. Sent to
-  pixar-acting-r7: they take it (Felix's sit arriving by the sit's end + ~0.3 s); leave MOVE_CUT.settle as it is.
-  `<M>/keeper-int/s04/sheet.jpg`.
 - 9:16 wides past the edge after sits: in the run-6 QA only 09 2.25 (June 2/10 face points at the left edge, the
-  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags.
+  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags. Low value; not started.
+- genapproved.py --check differs since run 6 (the hand pins: 10's establish and door two-shots, 08~air-gap, 04's new
+  OTS, the MOVE_CUT pins): the next freeze's read-back re-reads them; check each comes back as pinned.
 
 ## RESUME HERE (run 6 integration, 2026-10-21 from ~05:45 UTC; on the branch `run6`, not main)
 

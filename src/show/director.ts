@@ -107,7 +107,10 @@ const REACT = { minLine: 6, twoAt: 11, from: 0.28, to: 0.75, gap: 0.22, dur: 1.9
  * A close had to carry the move: June's turn, step and sit in 16 at 6.1-8.7 (she spun away in a blur under "They do. Ten
  * percent"), Felix's sit in 04 at 1.7-3.1 (the shot opened on a face cut by the frame's top that sank to its bottom edge)
  */
-const MOVE_CUT = { lead: 0.6, settle: 0.35, step: 0.05, max: 8 };
+const MOVE_CUT = { lead: 0.6, settle: 0.35, sitSettle: 1.6, step: 0.05, max: 8 };
+/* (`sitSettle`, after sitting down, in place of `settle`: the toy cast then draws the chair in to the table, perform.ts
+ * SCOOT, from the sit's end + 0.2 s over 0.8 s, 1.12 s for a chair that waits pulled out, CHAIR_REST_OUT; 04's Felix
+ * and his chair slid in 46 cm through the first second of his close at 3.45. 1.6 s is the longer scoot and a beat) */
 /**
  * JUMP_CUT: no cut between two framings that show the same picture (the camera nudged 20-50 px in a frame, a jump cut
  * inside what reads as one shot): a two-shot after a two-shot (it frames the pair from their middle, so the turn to the
@@ -232,7 +235,10 @@ export class Director {
     while (t <= at + MOVE_CUT.lead && !moving(t)) t += MOVE_CUT.step;
     if (t > at + MOVE_CUT.lead) return null;
     while (t < at + MOVE_CUT.max && moving(t)) t += MOVE_CUT.step;
-    return seat ? t : null;
+    if (!seat) return null;
+    // (sat down: the chair is drawn in after the sit, MOVE_CUT.sitSettle; the caller adds `settle`)
+    const end = this.blocking.at(t).actors[who];
+    return end?.posture === 'sit' ? t + MOVE_CUT.sitSettle - MOVE_CUT.settle : t;
   }
 
   /** the spoken line at time t (or null between lines) */
