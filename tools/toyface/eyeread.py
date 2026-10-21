@@ -5,9 +5,9 @@ Reads tools/toyface/eyeline.mts's JSON and its frames rendered with `&toyeyeid` 
 per eye finds, inside the ball's projected disc, the opening the lids and the face leave (every eye pixel) and the iris in
 it. `read` is the iris's middle across the opening, -1 at its screen-left end and +1 at its screen-right end; `pair` is
 the two eyes' mean, the way the pair reads (+ = looking screen-right). `want` is where the look target lies from the lens
-on screen (eyeline.mts' tgt: + = screen-right of the lens), so a pair whose read has the other sign looks away from the
-person it looks at (WRONG); `cross` is the near eye's read minus the far eye's against their difference for a look
-straight ahead in the head (what reads crossed or wall-eyed).
+on screen (eyeline.mts' tgt: + = screen-right of the lens): a pair whose read has the other sign, its head not turned
+past the target, looks away from the person it looks at (WRONG); two reads far apart read crossed or wall-eyed (CROSS,
+WALL).
 
   python3.11 tools/toyface/eyeread.py <eyeline.json> <frames dir> [--video book-01] [--who felix] [--min 0.12] [--detail 1]
 """
@@ -93,7 +93,7 @@ def to_yaw(e, v):
 
 
 wrong = judged = crossed = 0
-TOL = float(opt.get('tol', 0.25))
+TOL = float(opt.get('tol', 0.1))
 CROSS = float(opt.get('cross', 0.35))
 for rec in recs:
     if opt.get('who') and rec['id'] != opt['who']:
@@ -118,9 +118,11 @@ for rec in recs:
     pair = sum(reads) / 2
     flag = ''
     judged += 1
-    # (WRONG: the pair reads toward the other side of the head's front from its target (by `--tol`); CROSS / WALL: the two
-    # eyes read more than `--cross` apart, both toward the nose or both away from it)
-    if (pair - want) * (1 if want > 0 else -1) < -TOL and abs(want) > MIN:
+    # (WRONG: the pair reads toward the other side of the lens from its target (more than `--tol`), and the head isn't
+    # turned past the target, the one case where a real look's eyes sit back toward the lens; CROSS / WALL: the two eyes
+    # read more than `--cross` apart, both toward the nose or both away from it)
+    past = rec['open'] * rec['tgt'] > 0 and abs(rec['open']) > abs(rec['tgt'])
+    if abs(rec['tgt']) > MIN and pair * rec['tgt'] < 0 and abs(pair) > TOL and not past:
         flag = 'WRONG'
         wrong += 1
     # (facing the lens, the left eye is on screen-right: its iris toward the nose reads -, the right eye's +)

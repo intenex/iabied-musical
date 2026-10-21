@@ -199,28 +199,30 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
  * eyes held at fixed turns (`&toyeyefix`; tools/toyface/eyeline.mts --orbit, eyeread.py): the turn (rad, + toward the outer
  * corner) that sits the iris in the middle of the opening the lens sees is `a` plus `b` × the lens's yaw from the socket's
  * axis (+ toward the outer corner) taken within `lim` (Felix and June 14.5 deg + 0.25 ×, the far eye of a three-quarter view
- * 4-7 deg; Okafor 15.5 deg, his heavy lids leaving a slit), and from there the iris crosses its opening at about 1 of its half-width per `half` rad.
- * Aimed at its target in 3D, the iris read toed-in: face on, each sat 0.23 of its opening in toward the nose (01's Felix at
- * 87.0, crossed); in three-quarter the near eye's iris sat in its inner corner while the far eye's, on the partner's side of
- * the face, sat in the middle of its opening, and the pair read as looking the other side of the lens from the partner (the
- * over-the-shoulders 01 49-56, Felix with June screen-left, and 10 1.7-27.5, Okafor with Felix screen-right; the director,
- * run 7). Centred in their openings, the near eye of a three-quarter view was aimed into the lens and the pair read as eye
- * contact with the audience.
- * So for the lens that draws them (eyesFor) both eyes sit at the same place in their openings, `read` of the half-width
- * toward the target's side: `gain` × the sine of the target's yaw from the lens (seen from between the eyes, in the head's
- * frame), at most `max`: two eyes on one point, a little off the lens toward the person in a close, further as the target
- * lies further round (a profile's iris at the front of its opening). The eyes' own offsets (FacePose.eyes.x: darts, the
- * listener, life) turn on top, EYE_TURN limits it all, and the pitch is the 3D aim's. From `back`[0] to [1] (rad, the lens
- * round past the ball's side) the turn eases back to the 3D aim. Only what a lens draws changes: the pose's eyes (no lens)
- * are EYE_AIM's. `&toyeyeread=0` turns it off; `&toyeyeread=1,gain` tries a gain
+ * 4-7 deg; Okafor 15.5 deg, his heavy lids leaving a slit); from there the iris crosses its opening at about 1 of its
+ * half-width per 0.8 rad.
+ * Each eye aimed at the target on its own, the two irises read at different places in their openings: face on each 0.23 of
+ * its opening toward the nose (01's Felix at 87.0, crossed); in three-quarter the near eye's iris in its inner corner while
+ * the far eye's, on the partner's side of the face, sat mid-opening, and the crossed pair read as looking the other side of
+ * the lens from the partner (the over-the-shoulders 01 49-56, Felix with June screen-left, and 10 1.7-27.5, Okafor with
+ * Felix screen-right; the director, run 7).
+ * So for the lens that draws them (eyesFor) both eyes sit at the same place in their openings: the mean of where the 3D aim
+ * puts each (in the same screen sense; the eyes' own offsets, FacePose.eyes.x, are in it), plus `lead` × the sine of the
+ * target's yaw from the lens (0: the mean alone read right in every case judged). The look keeps its direction and its
+ * size, a head turned past its target keeps its eyes back toward the lens, a profile's iris stays at the front of its
+ * opening; only the crossing goes. EYE_TURN limits it all, and the pitch is the 3D aim's. From `back`[0] to [1] (rad, the
+ * lens round past the ball's side) the turn eases back to the 3D aim. Only what a lens draws changes: the pose's eyes (no
+ * lens) are EYE_AIM's. `&toyeyeread=0` turns it off; `&toyeyeread=1,lead` tries a lead.
+ * (Tried first: both eyes at `gain` 0.5 × the sine of the target's yaw from the lens. The same reads in the closes and the
+ * over-the-shoulders, but a head turned past its target pushed its eyes further past, 19's June and Felix at 63-66 s)
  */
-export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], half: 0.8, gain: 0.5, max: 0.55, back: [1.35, 1.65] as [number, number], on: 1 };
+export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeread') : null;
   if (q) {
     const v = q.split(',').map(Number);
     EYE_READ.on = v[0];
-    if (v.length > 1) EYE_READ.gain = v[1];
+    if (v.length > 1) EYE_READ.lead = v[1];
   }
 }
 /**
@@ -766,14 +768,24 @@ export class ToyFace {
    */
   private aimEyes(lens: THREE.Vector3 | null) {
     const F = FACE[this.id];
-    // (EYE_READ: the read both eyes take in their openings, from the target's yaw from the lens seen from between the eyes)
+    // (EYE_READ: each eye's lens yaw and the turn that centres its iris in the opening that lens sees; the read both take:
+    // the mean of the two eyes' reads as the 3D aim puts them, + toward the head's +x)
+    const cys = this.eyes.map((e) => {
+      if (!lens) return 0;
+      const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
+      return Math.atan2(lc.x, lc.z);
+    });
+    const mids = cys.map((cy) => EYE_READ.a[this.id] + EYE_READ.b * Math.max(EYE_READ.lim[0], Math.min(EYE_READ.lim[1], cy)));
     let read = 0;
-    if (lens && this.tgtHead && EYE_READ.on) {
-      this.headGroup.updateWorldMatrix(true, false);
-      const l = lens.clone().applyMatrix4(this.headGroup.matrixWorld.clone().invert());
-      const m = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
-      const d = Math.atan2(this.tgtHead.x - m.x, this.tgtHead.z - m.z) - Math.atan2(l.x - m.x, l.z - m.z);
-      read = Math.max(-EYE_READ.max, Math.min(EYE_READ.max, EYE_READ.gain * Math.sin(d)));
+    if (lens && EYE_READ.on) {
+      read = this.eyes.reduce((s, _e, i) => s + ((this.eyeWant[i]?.yaw ?? 0) - mids[i]) * (i === 0 ? 1 : -1), 0) / this.eyes.length;
+      if (this.tgtHead && EYE_READ.lead) {
+        this.headGroup.updateWorldMatrix(true, false);
+        const l = lens.clone().applyMatrix4(this.headGroup.matrixWorld.clone().invert());
+        const m = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
+        const d = Math.atan2(this.tgtHead.x - m.x, this.tgtHead.z - m.z) - Math.atan2(l.x - m.x, l.z - m.z);
+        read += EYE_READ.lead * Math.sin(d);
+      }
     }
     this.eyes.forEach((e, i) => {
       const { blink, droop, squint, brow, roll, lift } = this.eyeLids[i];
@@ -782,13 +794,11 @@ export class ToyFace {
       let mx = EYE_TURN.max;
       let kSide = 0;
       if (lens) {
-        const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
-        const cy = Math.atan2(lc.x, lc.z);
+        const cy = cys[i];
         // (EYE_READ: the iris where the read puts it in the opening this lens sees; + read is toward the head's +x, which is
         // this eye's outer side for the left eye and its nose's side for the right)
         if (EYE_READ.on) {
-          const mid = EYE_READ.a[this.id] + EYE_READ.b * Math.max(EYE_READ.lim[0], Math.min(EYE_READ.lim[1], cy));
-          const r = mid + read * EYE_READ.half * (i === 0 ? 1 : -1) + want.dx;
+          const r = mids[i] + read * (i === 0 ? 1 : -1);
           want.yaw += (r - want.yaw) * (1 - ss01(EYE_READ.back[0], EYE_READ.back[1], Math.abs(cy)));
         }
         kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
