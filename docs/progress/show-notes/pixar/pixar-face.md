@@ -68,6 +68,8 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - r-rounding: a word-initial r rounds (R: pucker and funnel 0.55-0.6 at "Remember" 10 64.45, "training" 64.97). A post-vocalic r is the tongue's (RHOTIC 0.4). Right, so left.
 - vowelvis's worst (11 under half): "basement" 18 40.17 (the aligner gave the "a" ~50 ms between the B's release and the S's clamp), "upgrade", "Nineteen", "wanting". Single words; the clean voice's timing inside the word would fix them (a letter-level fit: the next lever after the syllable fit).
 
+**07 19.66-19.70 (review-r7's one-frame jump after June's blink), checked at full size:** not the lids. June turns her head ~24 deg from "away" to Felix (her look track's FELIX at 19.44) over 19.55-19.80 with a blink on the turn, as people do. The head's yaw per frame is +0.8, +2.8, +1.2, +3.2, +6.7, +5.7, +3.0, +0.5 deg: a small hitch at 19.633, and the fastest frame (19.70) is the scan's "jump". Frames `<M7>/b07/seq.png`, probe `<M7>/b07/cam.mts`. The turn's pacing is perform.ts's (acting's LOOK_PACE / eyes-lead), not the face's.
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.
@@ -82,16 +84,17 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **State (run 7, after the 10:40 UTC reset):**
 - On main: EYE_READ 6e144c5b (+ the eyeread tool 1ae058de), the silent l, SMILE_CHEEK (f7b44af6), NECK_AO (ba4005ae), the teeth (cfc2ac9e, step 5: face pass clean on 34 films, both aspects).
-- On the branch only: step 6, SPEECH_VOWEL (below), not QA'd.
+- Step 6, SPEECH_VOWEL: on main too (QA-clean, below).
 - The silent l (bb426ab1) is on main too (pushed with this note): its face pass (`<M7>/qa/F`, the 18 films with those words, both aspects) found no teeth-through, lip-cross or lid-through; the base has none.
 - New look-dev (committed): face.ts `&toychzero=channel,...` holds those face channels at 0, to find which channel makes a shape (`<M7>/bin/var.sh <tag> '&toychzero=lipCornerPullL,lipCornerPullR' book-19 50.6 <port> 1920 1080`). The laugh-scaling hook is parked as `patches/face-laugh-dbg.patch`.
 
 **Next, in order:**
-1. Lip-sync, step 6 (on the branch only, NOT main, not yet QA'd): the vowels' length from the voice (lipsync.ts `SPEECH_VOWEL`, generator `FIT.vowel` 5 dB, `vmin` 0.06 s; src/show/speech-align.ts regenerated).
-   - The aligner gives a vowel ~53 ms of a word, where the clean voice holds it ~90 ms (median of 3346). The generator now writes each fitted syllable's vowel span: the frames round its peak within 5 dB, halfway to the next peak at most. fitWord anchors the vowel group's first letter's start / last letter's end there.
-   - Only lengthening: an anchor is kept only where the voice starts the vowel earlier or ends it later than the syllables' warp. Held to the voice's shorter vowels too (V 3-5, both ways), the vowels were seen less.
-   - Numbers (off -> on): envcorr 0.421 -> 0.437 (lines within a frame of the common lag 62% -> 64%); vowelvis under half 11 -> 7, under 0.7 119 -> 105 (open 49 -> 44); shut.mts merged closures 15 -> 14, vowels on the grid under 0.5 23 -> 16, under 0.7 164 -> 132; closures none under two frames; mouthpeak spread 0.029 -> 0.030 s (73% -> 71% within a frame).
-   - To land: snaps.mts (jaw turns, one-frame changes), the face pass (teeth-through, lip-cross) on every film in both aspects, and a look at the 8-speech clips with audio (01 36-48, 16 28-34, 19 50-57). A/B: `&toyvowelspan=0` / TOY_VOWEL=0.
+1. Lip-sync, step 6 (`6435e6ec` + `7909f798`): the vowels' length from the voice (lipsync.ts `SPEECH_VOWEL`, `SPEECH_VOWEL_TAKE` 0.5; generator `FIT.vowel` 5 dB, `vmin` 0.06 s; src/show/speech-align.ts regenerated).
+   - The aligner gives a vowel ~53 ms of a word, where the clean voice holds it ~90 ms (median of 3346). The generator writes each fitted syllable's vowel span: the frames round its peak within 5 dB, halfway to the next peak at most. fitWord anchors the vowel group's first letter's start / last letter's end there.
+   - Only lengthening (an anchor is kept only where the voice starts the vowel earlier or ends it later than the syllables' warp), and by at most half of the letter beside it. The voice's loud span runs on into nasals and liquids: taken whole, the M of "most" (17~china 13.0) was squeezed to 10 ms. Held to the voice's shorter vowels too (V 3-5, both ways), the vowels were seen less.
+   - Numbers (off -> on, whole show): envcorr 0.421 -> 0.436; vowelvis under half 11 -> 6, under 0.7 119 -> 89 (open 49 -> 39); shut.mts on the 30 fps grid under 0.5 23 -> 11, under 0.7 164 -> 114, merged closures 15 -> 15; closures none under two frames; snaps one-frame changes over 0.3 down in every channel, jaw turns 5.08 -> 5.04 a second; mouthpeak spread 0.029 -> 0.030 s (73% within a frame both).
+   - At full size (`out/review/9-vowels-{book-01-36-48, book-16-28-34, book-19-50-57, book-18-39.5-41}-{before,after}.mp4`, before `&toyvowelspan=0`; 30 fps sheets `<M7>/ls/v_ab.png`, `<M7>/ls/b18_ab.png`): the changes are small. Most frames are identical; "basement" (18 40.13) is still a slit (that word wasn't changed).
+   - QA: face pass (teeth-through, lip-cross, lid-through) on all 34 speaking films, both aspects (`<M7>/qa/V`): none. Landed on main (the director's bar: envcorr no worse than 0.421, no snaps or shuts).
 2. Felix's smile: SMILE_CHEEK is June's only; Felix's laughs read fine (09 32.0, 14 10.5), so leave unless a review says otherwise.
 
 ## RESUME HERE (run 6, 2026-10-21 00:40-05:30 UTC; on the branch `next-face-r6`, NOT main; for a session on any machine)
