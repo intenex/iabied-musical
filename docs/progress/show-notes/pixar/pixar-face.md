@@ -18,7 +18,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - Then the unweighted mean (3bdc70fc): in a near-profile (the orbit at +-60 deg) the far eye, all but hidden, pulled the near eye's iris back toward the lens, side-eye at the camera (`<M7>/orbitMQW.png` row 2; row 3 is the weighted mean, as main's profile).
 - Frames (director-approved at 720p and 540p): `<M7>/ab_ots.png` (01 52, 10 22, 10 9), `<M7>/ab_close.png` (07 5, 16~the-number 10, 15 44.5, 01 87); `<M7>/orbitMN.png` (Felix at 01 52 from 9 cameras -60..75 deg: main crossed or away at -30..30; this reads toward June from every camera, eye contact only where June is at the lens, no side-eye in profile).
 - A/B switches: `&toyeyeread=0` (as main), `&toyeyeread=1,<gain>`.
-- QA: the eye pass (iris-hidden, both aspects) on every film: `<M7>/qa/B` (the base, keeper-int's full QA of run 6 at 0280b274, has no iris-hidden in any film). Only eyeball turns change: no other kind can move.
+- QA: the eye pass (iris-hidden, both aspects, `<M7>/bin/qae.sh`) on all 36 films at the landed code (the weighted mean, with main's 04 cut): no iris-hidden anywhere (`<M7>/qa/D`); the base (keeper-int's full QA of run 6 at 0280b274) has none either. Only the eyeballs turn: no other kind can move. (The sine version 744587cc: 25 films checked, clean, `<M7>/qa/B`.)
 - Clips: `out/review/9-eyeline-{book-01-49-56, book-10-1.7-27.5, book-07-2-11.5, book-16~the-number-9-13.5}-{before,after}.mp4` (before main b333c839, after this).
 - Full QA must cover later: nothing beyond the eye pass. The next full renders should be watched for any shot whose look reads off-target: a look at an object far round, a listener's dart, Ada.
 
