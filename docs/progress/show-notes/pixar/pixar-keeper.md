@@ -18,10 +18,47 @@ right. With the real pin Felix opens to this lens (face to camera, hand back on 
 showed his back: the establish's performer camera is its pin (look.ts ctx.cam = the pinned wide), so this is expected.
 `&toycheatreal=0` doesn't change it (`est/sheet2.jpg`).
 
-**The A/B QA (in progress):** run6 = 0280b274 in four lanes (finalqa5.sh NOCHECKOUT=1, CROPS=6) into `c/0280b274`. Base:
-the freeze's QA of F b1a79a09 (`<M>/keeper-freeze/c/b1a79a09`): F = the release's code but for d61b4730 (EYE_AIM eased:
-eyeballs only) and the re-pins (0 cameras moved, P vs F), so an iris-hidden/lid-through item new against F is re-checked on
-:5198 (44d1da03) before it is called run 6's. `python3.11 tools/toyqa/qadiff.py <M>/keeper-freeze/c/b1a79a09 <M>/keeper-int/c/0280b274 <films>`.
+**The A/B QA: done, all 36 films, both aspects (2026-10-21 05:49-07:59 UTC), no blocker.** run6 at 0280b274 in four lanes
+(`lanes.sh`, finalqa5.sh NOCHECKOUT=1, CROPS=6) into `c/0280b274`; base = the freeze's QA of F (`<M>/keeper-freeze/c/b1a79a09`;
+F = the release's code but d61b4730's eyeballs and identical re-pins). `qadiff-all.txt` (58 NEW/WORSE lines), judged at full
+size from window-QA crops (`chk/`). Reported to the director with owners:
+- Face kinds (teeth/lid/lip/iris) and strobe: nothing NEW or WORSE in any film. **The 01/10 eye-lines are NOT fixed**
+  (the director: the rendered irises sit away from the partner whatever the cheat; pixar-face-r7 owns the eye rig).
+- Acting: 16 45.23 Felix's brow-rub hand 2 cm into his forehead (visible, both aspects); one-sub-frame hand snaps 16 42.83
+  (9:16 June 16.6 px, visible), 15 22.60 (9:16 19.2 px, at the edge), 12 39.27, 08 25.60 (off-screen); 09~speed-limits
+  14.12 June's elbow 1.6 cm into the mug (below frame); 06~learn-values 2.47 Felix's hand ~3 cm into the sill (hidden);
+  twin-pose 13 2.6-3.75, 15 24-25.75 and twin-hands 15 9:16 5.1-7.75 WORSE.
+- Body: JUNE.outer cloth-through slivers (0.2-0.3 cm, 6-9 px, one sample each) in 10 films: the tee-sliver class.
+- Camera: 9:16 prop occluders 2-4% (glass/carton/sandwich: 01, 02, 05~retrain, 08~air-gap, 09, 09~sl, 12, 17~china), the
+  accepted class (cameras follow heads the cheat/HEAD_LENS moved). 10's door items: fixed (below); left the door-leaf edge
+  a few points bigger in Okafor's own shots (9.6-11.3, 18.4-28.5; his head moved with the cheat).
+- Better than the release: 04 jump 2->0/snap 1->0, 06 head-whip 8->0/strobe 2->0, 08 face-hidden 1->0 (9:16 2->0) and
+  head-whip 8->4, 17 framing 3->1, 10 occluder 4->1, 08~air-gap twin-hands 2->0, 17~china twin-pose 1->0.
+
+**Camera fixes on run6 (each QA'd: window QA, and 10's whole film at 9a8b6566 in `c/9a8b6566`):**
+- 6536aa46: 10's 9:16 two-shot (i 5, played as a single on Okafor) swung 0.72 -> 0.81: with CHEAT_REAL Okafor's head sits
+  ~5 cm further from the door and the pin landed 10 cm nearer the open leaf, which covered his face (`two/sheet2-3.jpg`).
+- 3a62d75d: CHEAT_PORCH (look.ts cheatCam): with the door open a cheat camera past the wall is held inside the landing's
+  box; it was pulled into the room beside the faces until it crossed the porch's z edge at 17.13 (10's 9:16 OTS on Felix)
+  and jumped back out: both heads 2-3 cm in a sub-frame, Okafor's 12 deg. Only 10 uses the landing.
+- 9a8b6566: 10's 16:9 two-shot (the director: replace d9eb6495's). Its camera stood inside the half-open door leaf (2 cm
+  from the outer face, culled faces) at fov 80: a bulging wide-angle two-shot. A true two-shot is impossible here (the
+  pair's line crosses the wall through the doorway; square to it is inside the wall; from the landing Okafor shows his
+  back: `two2/sheet.jpg`), so it plays as Okafor's OTS from the room: i 7's plan + twoAs, z 0.85 (fov 30). Stills
+  `two3/still/`. 10's whole film: the lens-near/foreground/occluder door items and the 17.13 jumps are gone.
+
+**finaldiff run6 vs 44d1da03** (`fdkeep.sh` = finaldiff keeping per-shot data in `fd/k/`; `fdshots.py <fd> <film> <asp>`
+lists every moved frame): 16:9 cameras hold to 0.4-2.2 cm (STEADY on heads); 9:16 singles/OTSes up to 9 cm where the
+head moved (01 24.3-27.9, 17 34-38, 19 9.8-36: the lower letter hold): framing the same relative to the head (A/B
+frames checked); 10's establish and two-shots intended; 00, 09b unmoved.
+
+**Clips** (`clips.sh`, before :5198 = out/wt-kbase at 44d1da03, after :5199 = out/wt-kdev at run6, 1280x720 with audio,
+audio checked with `audchk.py`): out/review/8-<what>-<film>-<from>-<to>-{before,after}.mp4, 18 pairs (the director's list +
+speech-remember-10-62.5-66.5). Never rebuild a served dist while something renders from it: two after-clips were
+re-rendered for that (`stale/`).
+
+**Next:** the next freeze re-pins every film (the eye-lines and heads move everywhere; 10 gains its 9:16 two-shot ang
+0.81 and the 16:9 two-shot plan in the read-back: check them round-trip). Land run6 on main when the director says.
 
 ## RESUME HERE (run 6, 2026-10-21 ~00:15 UTC; on the branch next-keeper-r6, not main)
 
