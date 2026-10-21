@@ -99,6 +99,23 @@ const ALV_SEE = 0.025;
 const ALV_SEE_RISE = 0.06;
 const AFTER_CLOSE = { show: 0.05, part: 0.5, max: 0.08, rel: 0.06, into: 0.03 };
 /**
+ * A VOWEL BETWEEN TWO CLAMPS (BETWEEN, run 6): a closure released into a vowel that runs straight into another closure, an F/V
+ * or a t/d/n/s/z ("remember" M-e-M, "maybe" M-ay-B, "nobody" B-ah-D, "better", "company", "found"). Each consonant's holds and
+ * leads were sized alone, so the first closure stayed shut (LIPS.closeMin, VOWEL_ROOM.shutMoved) until the next one was
+ * already forming, and the vowel between was never seen: "Remember" (10 64.73) one shut mouth over 5 frames, its "MEM" at
+ * 0.14 of its jaw. When the lips would part less than `gap` s (half-open to the next clamp starting) before the next clamp:
+ * the closure lets go over `rel` s and holds no longer than it must (down to `hold` s shut: with the rise and the release its
+ * lips read shut >= 2/30 s, two frames at 30 fps at any phase); a closure or F/V after the vowel then forms over `rise` s,
+ * moved later up to `lead` s before its own sound (less of the lead every shape has) and kept shut `hold` s from there. An F/V
+ * before the vowel lets go over `fvRel` and holds down to `fvHold` ("Galvanic", "found", "faster"), and an alveolar after it
+ * clamps ALV_SEE after the bite lets go. `weakFirst`: a closure after an unstressed vowel keeps its lead when a stressed vowel
+ * follows (VOWEL_ROOM.open gives the "re" of "remember" no room at the "MEM"'s cost). With SOUND_W.weak (tools/toyface:
+ * vowelvis.mts, shut.mts, closures.mts, snaps.mts): vowels seen at under half their jaw 48 -> 28, under 0.7 222 -> 178 (open
+ * ones 33 -> 20, 138 -> 99), on the 30 fps frames 60 -> 42; closures shut one frame 1 -> 1 (none never); the jaw's turns 5.42
+ * -> 5.43 a second (no chatter); "Remember" (10 64.60-64.73) now shut, shut, open, open, shut (was five frames shut)
+ */
+const BETWEEN = { gap: 0.05, hold: 0.058, rel: 0.04, rise: 0.03, lead: 0.01, fvHold: 0.07, fvRel: 0.05, weakFirst: true };
+/**
  * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
  * "Three" 0.012 s at 19 51.28, "But", "Give", "Now"; 110 words in the show) while the voice starts it 0.1-0.2 s earlier, and the
  * mouth said it in one frame. A word shorter than `base` + `perLetter` × its letters (at most `max`) starts earlier, into the
@@ -168,6 +185,17 @@ const UNSTRESSED = {
   pre: new Set(['about', 'again', 'against', 'away', 'ago', 'alone', 'around', 'another', 'along', 'above', 'aware', 'across', 'among', 'allow', 'allowed', 'attack', 'apart', 'appear', 'agree', 'amazing', 'ahead', 'alive', 'asleep', 'avoid', 'awake', 'because', 'become', 'becomes', 'before', 'behind', 'believe', 'between', 'beyond', 'begin', 'today', 'tomorrow', 'together', 'tonight', 'suppose', 'supposed', 'correct', 'collect', 'complete', 'compute', 'computer', 'computers', 'control', 'connect', 'consider', 'continue', 'protect', 'prevent', 'predict', 'predicting', 'police', 'machine', 'machines',
     'toward', 'towards', 'position', 'upon', 'until', 'exact', 'exactly', 'example', 'examples', 'exist', 'exists', 'existence', 'explain', 'expect', 'expected', 'express', 'escape', 'event', 'effect', 'efficient', 'enough', 'official', 'original', 'occur', 'remember', 'reward', 'rewards', 'return', 'result', 'results', 'require', 'relax', 'remain', 'remove', 'repeat', 'release', 'report', 'reply', 'retrain', 'reduce', 'replace', 'respond', 'respect', 'react', 'resist', 'receive', 'reveal', 'refuse', 'retire', 'recall', 'regret', 'rely', 'relieved', 'decide', 'depend', 'describe', 'design', 'deserve', 'delete', 'deliver', 'despite', 'detect', 'develop', 'device', 'debate', 'defend', 'define', 'demand', 'deny', 'prefer', 'prepare', 'provide', 'pretend', 'persuade', 'perform', 'perhaps', 'polite', 'politely', 'success', 'suggest', 'support', 'surprise', 'survive', 'command', 'commit', 'compare', 'condition', 'confuse', 'convince', 'convenient', 'contain', 'alarmist', 'alarm', 'galvanic']),
 };
+/**
+ * STRESS (run 6): the stressed syllables of longer words the rules above misread (vowelGroups' syllable numbers, from 0;
+ * the primary first): every other syllable is unstressed (UNSTRESSED's jaw and lips, SOUND_W.weak's time) and the primary's
+ * jaw is `prim` more. "galvanic", "superintelligence", "technology" opened every syllable to its vowel's full height, a
+ * mouth that chattered at one size; "human" and "nobody" gave their second syllable as much as their first.
+ * tools/toyface/stress.mts lists the words with two or more full syllables
+ */
+const STRESS = {
+  prim: 1.08,
+  words: {} as Record<string, number[]>,
+};
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
 /** letters said by name in an acronym ("AI" → "ay eye") */
@@ -210,7 +238,18 @@ interface LipKey {
   alvAt?: number;
   /** a vowel's jaw key (AFTER_CLOSE runs it on with the lips) */
   jk?: JawKey;
+  /** this key's rise (s), when not the rules' (BETWEEN) */
+  rise?: number;
+  /** an unstressed syllable's vowel (vowelGroups) */
+  weak?: boolean;
 }
+/** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
+const holdEnd = (k: LipKey) => {
+  const t1x = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
+  return k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
+};
+/** a key's rise as lipsyncAt plays it */
+const riseOf = (k: LipKey) => k.rise ?? Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
 interface Track {
   jaw: JawKey[];
   lips: LipKey[];
@@ -291,7 +330,10 @@ const isL = (c: string) => /[a-z']/.test(c);
  * rest of the group `vowel2`; a silent final e, the second of a doubled consonant and the h of a digraph `quiet`; a stop at
  * the word's end (its closure is short) `stopEnd`; an apostrophe `apos`; else 1
  */
-const SOUND_W = { vowel: 1.9, vowel2: 1.0, quiet: 0.45, stopEnd: 0.8, apos: 0 };
+// (`weak`, run 6: an unstressed syllable's vowel (vowelGroups) is short, so the stressed one round it has the time: in
+// "re-MEM-ber" the M's were 0.086 s apart and the "MEM" closed before it opened; and the B or P after an M is the M's own
+// closure, `quiet`, "number", "remember", "computer")
+const SOUND_W = { vowel: 1.9, vowel2: 1.0, weak: 1.15, quiet: 0.45, stopEnd: 0.8, apos: 0 };
 /**
  * A SILENT E INSIDE A WORD (SILENT_E, run 5): the e that ends a stem before a `tail` ("some|body", "some|one", "some|times",
  * "care|ful", "safe|ty", "base|ment", "nine|teen", "side|ways", "home|work"), the e of an -es or -ed ending ("times", "makes",
@@ -323,7 +365,7 @@ function silentEs(w: string): Set<number> {
   }
   return out;
 }
-function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = new Set()): { t0: number[]; t1: number[] } {
+function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = new Set(), weak: Set<number> = new Set()): { t0: number[]; t1: number[] } {
   const n = text.length;
   if (n < 2) return { t0, t1 };
   const lc = text.toLowerCase();
@@ -335,8 +377,8 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
     else if (isV(k)) {
       // (a final e after a consonant is silent, unless it's the word's only vowel: "the", "be")
       const silentE = c === 'e' && k === n - 1 && k > 1 && !isV(k - 1) && [...lc.slice(0, k)].some((_, j) => isV(j));
-      w.push(silentE ? SOUND_W.quiet : k > 0 && isV(k - 1) ? SOUND_W.vowel2 : SOUND_W.vowel);
-    } else if ((c === p && !isV(k - 1)) || (c === 'h' && /[tscpwg]/.test(p)) || (c === 'k' && p === 'c') || (c === 'g' && p === 'n')) w.push(SOUND_W.quiet);
+      w.push(silentE ? SOUND_W.quiet : k > 0 && isV(k - 1) ? SOUND_W.vowel2 : weak.has(k) ? SOUND_W.weak : SOUND_W.vowel);
+    } else if ((c === p && !isV(k - 1)) || (c === 'h' && /[tscpwg]/.test(p)) || (c === 'k' && p === 'c') || (c === 'g' && p === 'n') || ('bp'.includes(c) && p === 'm')) w.push(SOUND_W.quiet);
     else if (k === n - 1 && 'bdgkpt'.includes(c)) w.push(SOUND_W.stopEnd);
     else w.push(1);
   }
@@ -363,7 +405,7 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
 }
 
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
-function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: number; t1: number; stemE?: boolean }[] {
+function spoken(text: string, t0: number[], t1: number[]): Letter[] {
   const word = text.replace(/[^A-Za-z']/g, '');
   if (word.length >= 2 && word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
     const out: { c: string; t0: number; t1: number }[] = [];
@@ -376,9 +418,17 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
     }
     return out;
   }
-  const out: { c: string; t0: number; t1: number; stemE?: boolean }[] = [];
-  const sil = /^[A-Za-z']+$/.test(text) ? silentEs(text.toLowerCase()) : new Set<number>();
-  const rw = /^[A-Za-z']+$/.test(text) ? reweigh(text, t0, t1, sil) : { t0, t1 };
+  const out: Letter[] = [];
+  const plain = /^[A-Za-z']+$/.test(text);
+  const sil = plain ? silentEs(text.toLowerCase()) : new Set<number>();
+  // (vowelGroups on the letters as said, mapped back to the text's: the unstressed vowels are short, SOUND_W.weak)
+  const kept: number[] = [];
+  for (let k = 0; k < text.length; k++) if (!sil.has(k) && isL(text[k].toLowerCase())) kept.push(k);
+  const bareS = text.toLowerCase().replace(/[^a-z']/g, '').replace(/'s$/, '');
+  const groups = vowelGroups(kept.map((k) => text[k].toLowerCase()), bareS);
+  const weak = new Set<number>();
+  for (const g of groups) if (g.weak) for (let q = g.i; q < g.j; q++) weak.add(kept[q]);
+  const rw = plain ? reweigh(text, t0, t1, sil, weak) : { t0, t1 };
   // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
   for (let k = 0; k < text.length; k++) {
     if (sil.has(k)) {
@@ -387,8 +437,61 @@ function spoken(text: string, t0: number[], t1: number[]): { c: string; t0: numb
     }
     if (isL(text[k].toLowerCase())) out.push({ c: text[k].toLowerCase(), t0: rw.t0[k], t1: rw.t1[k] });
   }
+  for (const g of groups) if (out[g.i]) out[g.i].syl = g;
   return out;
 }
+type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllable };
+type Syllable = { i: number; j: number; weak: boolean; prim: boolean };
+
+/**
+ * A WORD'S SYLLABLES (vowelGroups, run 6): the vowel groups of `c` (the word's letters as said: no silent e's) as buildTrack
+ * reads them, each with its stress. `weak`: unstressed, by UNSTRESSED (an ending's vowel, a `pre` word's first) or by STRESS
+ * (every syllable of a listed word but its stressed ones); `prim`: STRESS's primary stress (its jaw STRESS.prim more). The
+ * time (reweigh: SOUND_W.weak) and the jaw (UNSTRESSED.jaw) both read it
+ */
+function vowelGroups(c: string[], bareS: string): Syllable[] {
+  const out: Syllable[] = [];
+  const isV = (x: string | undefined) => !!x && VOWELS.includes(x);
+  let i = 0;
+  if (c[0] === 'y' && c.length > 1 && isV(c[1])) i = 1;
+  while (i < c.length) {
+    while (i < c.length && !isV(c[i])) {
+      if (c[i] === 'g' && c[i + 1] === 'u' && isV(c[i + 2]) && c[i - 1] !== 'n') { i += 2; continue; }
+      if (c[i] === 'q' && c[i + 1] === 'u') { i += 2; continue; }
+      const two = c[i] + (c[i + 1] ?? '');
+      i += two === 'ch' && SPELL.chK.test(bareS) ? 2 : c[i] === 's' && c[i + 1] === 'u' && SPELL.sSh.test(bareS) ? 1 : consonant(two).n;
+      if (c[i - 1] === 'b' && c[i] === 'u' && SPELL.uSilent.has(bareS)) i++;
+    }
+    if (i >= c.length) break;
+    let j = i;
+    while (j < c.length && isV(c[j])) j++;
+    if (i > 0 && c[i] === 'y' && j > i + 1) j = i + 1;
+    if (j - i >= 2 && c[j - 1] === 'i' && c[j] === 'n' && c[j + 1] === 'g') j--;
+    const grp = c.slice(i, j).join('');
+    const before = c.slice(0, i).some((x) => isV(x));
+    if (grp === 'e' && j === c.length && i > 1 && before && !SPELL.saidE.has(bareS)) break;
+    const fol = c.slice(j);
+    const end = (grp + fol.join('')).replace(/'/g, '');
+    const pre = !before && fol.some((x) => isV(x)) && UNSTRESSED.pre.has(bareS);
+    const weak = (before && UNSTRESSED.ending.test(end)) || (before && !!UNSTRESSED.after[end]?.test(c.slice(0, i).join(''))) || pre;
+    out.push({ i, j, weak, prim: false });
+    i = j;
+  }
+  const st = STRESS.words[bareS];
+  if (st && st.length && out.length > 1)
+    out.forEach((g, n) => {
+      g.weak = !st.includes(n);
+      g.prim = n === st[0];
+    });
+  return out;
+}
+/** a word's syllables as lipsync says them (for the probes in tools/toyface: stress.mts) */
+export const syllablesOf = (word: string) => {
+  const w = word.toLowerCase().replace(/[^a-z']/g, '');
+  const sil = silentEs(w);
+  const c = [...w].filter((_, k) => !sil.has(k));
+  return vowelGroups(c, w.replace(/'s$/, '')).map((g) => ({ ...g, grp: c.slice(g.i, g.j).join('') }));
+};
 
 /**
  * WORDS THE SPELLING MISREADS (natural speech, run 4): `uh` words whose o is a short "uh" (an open, unrounded A at `uhJaw`),
@@ -805,11 +908,13 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (UNSTRESSED: an ending's vowel or a `pre` word's first, in a word of two syllables or more)
         const end = (grp + fol.map((x) => x.c).join('')).replace(/'/g, '');
         const pre = !before && afterV && UNSTRESSED.pre.has(bareS);
-        const unst = !acro && ((before && UNSTRESSED.ending.test(end)) || (before && UNSTRESSED.after[end]?.test(ls.slice(0, i).map((x) => x.c).join(''))) || pre);
+        // (vowelGroups' stress, the same rules and STRESS's words, when it found this group)
+        const syl = ls[i].syl && ls[i].syl!.j === j ? ls[i].syl : undefined;
+        const unst = !acro && (syl ? syl.weak : (before && UNSTRESSED.ending.test(end)) || (before && UNSTRESSED.after[end]?.test(ls.slice(0, i).map((x) => x.c).join(''))) || pre);
         // (a `pre` word's first vowel is a schwa: "uh-bout", "bih-cause")
         if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
         const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g) };
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1)) };
         const lw = unst ? UNSTRESSED.lips : 1;
         tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
@@ -818,8 +923,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // ran through the "uh" and opened it to an "oh")
         if (grp === 'o' && MISREAD.wOne.test(bareS) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g) * lw, vowel: true, extra: sq, jk });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g) * lw, vowel: true, extra: sq, jk });
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g) * lw, vowel: true, extra: sq, jk, weak: unst });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g) * lw, vowel: true, extra: sq, jk, weak: unst });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -841,7 +946,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       k.riseFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
       if (!k.close) k.t0 = Math.min(k.t1, Math.max(k.t0, k.riseFrom));
       // (VOWEL_ROOM.open: after a short vowel it forms no earlier than `open` into it, moved later up to its own sound)
-      if (pv.t1 - pv.t0 < VOWEL_ROOM.short && k.snd !== undefined) {
+      // (BETWEEN: not after an unstressed vowel when the vowel after it is stressed: the "re" of "re-MEM-ber" took the room
+      // the "MEM" needed, and the M's either side of it shut over it)
+      if (pv.t1 - pv.t0 < VOWEL_ROOM.short && k.snd !== undefined && !(BETWEEN.weakFirst && pv.weak && nv && !nv.weak && nv.t0 < k.t0 + 0.4)) {
         const from = pv.t0 + VOWEL_ROOM.open;
         k.riseFrom = Math.max(k.riseFrom, from);
         const t0 = Math.min(k.snd, Math.max(k.t0, from + LIPS.minRise));
@@ -874,6 +981,49 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (pv.t1 > k.t0 - 0.1) k.alvFrom = pv.t0 + VOWEL_ROOM.lead * (pv.t1 - pv.t0);
         break;
       }
+  });
+  // (BETWEEN: a closure or F/V released into a vowel that runs into the next clamp lets go in time for the vowel to be seen)
+  tr.lips.forEach((k, i) => {
+    const fv = k.shape === 'FV';
+    if (!k.close && !fv) return;
+    const nv = tr.lips.slice(i + 1).find((x) => x.vowel);
+    if (!nv || !nv.jk || nv.t0 >= k.t0 + 0.4) return;
+    let last = nv;
+    for (const x of tr.lips.slice(i + 1)) if (x.jk === nv.jk && x.t1 > last.t1) last = x;
+    // (the next clamp: the first closure, F/V or alveolar after the vowel's keys start, before its last one ends + 0.1 s)
+    const c2 = tr.lips.slice(i + 1).find((x) => x !== k && !x.vowel && x.t0 > nv.t0 && (x.close || x.shape === 'FV' || x.alv) && x.t0 < last.t1 + 0.1);
+    if (!c2) return;
+    const lipsC2 = c2.close || c2.shape === 'FV';
+    const alvStart = () => {
+      const ta = c2.alvAt ?? c2.t0 + LEAD.lips - LEAD.close;
+      return ta - Math.max(LIPS.minRise, Math.min(LIPS.closeRise, ta - (c2.alvFrom ?? -Infinity)));
+    };
+    const s2 = lipsC2 ? c2.t0 - riseOf(c2) : alvStart();
+    let h1 = holdEnd(k);
+    const f1 = Math.min(k.fall ?? LIPS.fall, fv ? BETWEEN.fvRel : BETWEEN.rel);
+    if (s2 - (h1 + f1 / 2) >= BETWEEN.gap) return;
+    k.fall = f1;
+    // (the hold: as short as the gap asks, never under BETWEEN.hold (a hold at VOWEL_ROOM.closeFloor read shut one frame with
+    // the quicker release) or BETWEEN.fvHold, nor the key's own sound; an F/V's never longer than it was)
+    const floor = fv ? Math.min(h1, k.t0 + BETWEEN.fvHold) : k.t0 + BETWEEN.hold;
+    const want = Math.max(floor, k.t1, Math.min(h1, s2 - BETWEEN.gap - f1 / 2));
+    if (want !== h1) h1 = k.holdTo = want;
+    // (an alveolar after an F/V's vowel clamps no earlier than ALV_SEE after the bite lets go, as after a closure)
+    if (!lipsC2 && fv) {
+      const from = h1 + f1 / 2 + ALV_SEE;
+      c2.alvFrom = Math.max(c2.alvFrom ?? -Infinity, from);
+      const ta = c2.t0 + LEAD.lips - LEAD.close;
+      c2.alvAt = Math.min(c2.t1 + LEAD.lips - LEAD.close, Math.max(c2.alvAt ?? ta, from + ALV_SEE_RISE));
+    }
+    if (!lipsC2 || s2 - (h1 + f1 / 2) >= BETWEEN.gap || c2.snd === undefined) return;
+    // (the closure or F/V after the vowel forms later, over BETWEEN.rise, up to BETWEEN.lead before its sound)
+    const t0 = Math.min(c2.snd - BETWEEN.lead, h1 + f1 / 2 + BETWEEN.gap + BETWEEN.rise);
+    if (t0 <= c2.t0) return;
+    c2.t1 = Math.max(c2.t1, t0);
+    // (a closure still shut BETWEEN.hold from its new start; an F/V keeps its VOWEL_ROOM hold)
+    if (c2.close && c2.holdTo !== undefined) c2.holdTo = Math.max(c2.holdTo, t0 + BETWEEN.hold);
+    c2.t0 = t0;
+    c2.rise = BETWEEN.rise;
   });
   // (AFTER_CLOSE: the vowel after a closure runs on past the lips' parting, so its jaw and its shape are seen)
   const releaseOf = new Map<LipKey, number>();
@@ -1005,11 +1155,10 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // the lips: each channel the most any shape over t asks of it
   for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
-    const t1x = k.close ? Math.max(k.t1, k.t0 + LIPS.closeMin) : k.shape === 'FV' ? Math.max(k.t1, k.t0 + LIPS.fvMin) : k.t1;
-    const t1 = k.holdTo !== undefined ? Math.max(k.t1, Math.min(t1x, k.holdTo)) : t1x;
+    const t1 = holdEnd(k);
     const next = tr.lips[i + 1];
     const fall = k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
-    const rise = Math.max(LIPS.minRise, Math.min(k.close ? LIPS.closeRise : LIPS.rise, k.t0 - (k.riseFrom ?? -Infinity)));
+    const rise = riseOf(k);
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
