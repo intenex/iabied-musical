@@ -170,6 +170,19 @@ const CLOSE_LIGHT = {
   key: { k: CLOSE_QV?.[1] ?? 0.45, lead: CLOSE_DIR_Q?.[0] ?? 0.5, min: 0.6, max: 1.25, pitch: CLOSE_DIR_Q?.[1] ?? 0.35 },
   rim: { i: CLOSE_QV?.[2] ?? 35, yaw: 0.5, pitch: 0.3, dist: CLOSE_RIM_Q?.[2] ?? 0.55, w: CLOSE_RIM_Q?.[0] ?? 0.25, h: CLOSE_RIM_Q?.[1] ?? 0.25, col: 0xffc9a0 },
 };
+/**
+ * RIM_CLEAR: the close-up rim's panel stays out of the furniture. It stands `dist` behind the head wherever the furniture
+ * is, and a head near the fridge, the shelves or the hood put it inside them: in 15's single of Felix at the stove
+ * (3.4-10.6) it stood 4-5 cm inside the freezer's front corner, and its glow on the door's rounded edge was a hot white
+ * streak beside his head through the whole shot. Now, where the panel (its middle, corners and edge middles) would come
+ * within `clear` of a piece of furniture (SOLIDS but the chairs and the freezer's swing), it comes in along its line toward
+ * the head to stand that far clear, and shrinks with the distance: the same solid angle at the head, so the same light on
+ * the hair and the cheek's edge, and no panel in the set. Never nearer than `min`. The room's walls don't count: a panel
+ * behind a wall lights nothing on the wall's face (an area light lights only what faces it). `&toyrimclear=0` turns it off,
+ * `&toyrimlog` lists the frames it acts on (globalThis.__toyRimLog: t, actor, the panel's distance, the piece)
+ */
+const RIM_CLEAR = { off: typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyrimclear') === '0', clear: 0.04, min: 0.2 };
+const RIM_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyrimlog');
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
@@ -2389,12 +2402,17 @@ class ToyLook implements Look {
     // (away from the key: the key's side of the lens, -1 … 1, seen from behind the head, is the other way round)
     const h = away.multiplyScalar(Math.cos(R.yaw)).addScaledVector(right, -keySide * Math.sin(R.yaw)).normalize();
     const dir = h.multiplyScalar(Math.cos(R.pitch)).addScaledVector(UP_V, Math.sin(R.pitch)).normalize();
-    sp.position.copy(head).addScaledVector(dir, R.dist);
+    // (clear of the furniture, the same solid angle at the head: RIM_CLEAR)
+    const cl = RIM_CLEAR.off ? { d: R.dist, at: '' } : rimClear(head, dir, R.dist, R.w, R.h);
+    sp.position.copy(head).addScaledVector(dir, cl.d);
+    sp.width = (R.w * cl.d) / R.dist;
+    sp.height = (R.h * cl.d) / R.dist;
     // (an area light shines along its -z: lookAt turns that to the head)
     sp.lookAt(head);
     sp.updateMatrixWorld();
     sp.color.set(R.col);
     sp.intensity = R.i * lit;
+    return cl;
   }
 
   private lightCast(cin: Cinema, f: StageFrame) {
@@ -2547,7 +2565,8 @@ class ToyLook implements Look {
         // comes back from there: CLOSE_LIGHT)
         eCol.add(new THREE.Color(...EXPOSE.col).multiplyScalar(EXPOSE.k * Math.min(lampLev, ref) * closeLit * CLOSE_LIGHT.key.k));
         c.setKey(closeKeyV, eCol);
-        this.closeRim(c.headWorld(), cam, closeSide, closeLit);
+        const cl = this.closeRim(c.headWorld(), cam, closeSide, closeLit);
+        if (RIM_LOG && cl && cl.at) ((globalThis as any).__toyRimLog ??= []).push({ t: +f.t.toFixed(3), id, d: +cl.d.toFixed(3), at: cl.at, shot: `${f.shot.kind} ${f.shot.t0}` });
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));
@@ -3787,6 +3806,31 @@ const SET_NEAR_BOXES = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.nam
 });
 const nearRay = new THREE.Ray();
 const nearHit = V();
+/** RIM_CLEAR's pieces: SET_BOXES with their names */
+const RIM_BOXES = SOLIDS.filter((o) => !o.name.startsWith('chair') && o.name !== 'freezer-swing').map((o) => ({ name: o.name, box: new THREE.Box3(V(o.rect[0], o.y0, o.rect[1]), V(o.rect[2], o.y1, o.rect[3])) }));
+const RIM_PTS = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]];
+const rimRay = new THREE.Ray();
+const rimHit = V();
+/** RIM_CLEAR: how far out along `dir` from the head the rim panel (w × h at D) can stand clear of the furniture, and the piece that holds it in ('' when it stands at D) */
+function rimClear(head: THREE.Vector3, dir: THREE.Vector3, D: number, w: number, h: number) {
+  const right = V().crossVectors(dir, UP_V).normalize();
+  const up = V().crossVectors(right, dir).normalize();
+  let d = D, at = '';
+  for (const [a, b] of RIM_PTS) {
+    const r = dir.clone().addScaledVector(right, (a * w) / 2 / D).addScaledVector(up, (b * h) / 2 / D);
+    const L = r.length();
+    rimRay.set(head, r.divideScalar(L));
+    for (const o of RIM_BOXES) {
+      if (o.box.containsPoint(head) || !rimRay.intersectBox(o.box, rimHit)) continue;
+      const dd = (rimHit.distanceTo(head) - RIM_CLEAR.clear) / L;
+      if (dd < d) {
+        d = dd;
+        at = o.name;
+      }
+    }
+  }
+  return { d: Math.max(RIM_CLEAR.min, d), at };
+}
 function setNear(c: CamPose, aspect: number) {
   const boxes = SET_NEAR_BOXES.filter((b) => b.distanceToPoint(c.pos) < SET_NEAR.dist);
   if (!boxes.length) return 0;
