@@ -26,6 +26,7 @@ FELIX: [laughing under his breath] Is the password "password"?
 JUNE: [deadpan] It's always "password." [quieter, serious] That's what wanting looks like from the outside. [steady] You steer toward something, and you get past whatever's in the way.
 @do FELIX drop sandwich
 @beat 0.6
+@shot ots JUNE
 JUNE: [quiet, uneasy] And the new ones aren't chatbots. They're agents. [low, steady] Give them a job, they do it on a computer, alone, for hours. [pointed] And we reward them for getting it done.
 
 ? side real-case "Has that actually happened?"
