@@ -872,9 +872,11 @@ const PHRASE_ARC = 0.04;
  * up as the phrase begins (by its weight, to full at `on`), in the round's first pass only; `edge` m in from the top's edges.
  * (The rest under the top is lifted onto it, so a gesture's rise was eaten by the lift until it cleared, and the hand stood
  * still and then left at the ease's full speed: Felix's far hand flicking off the letter in 01's glass insert at 100.42,
- * 0.26 to 0.64 m/s in a 60th, review r6)
+ * 0.26 to 0.64 m/s in a 60th, review r6). Let go of over `edgeEase` m outside `edge`: cut off there, a wrist crossing it
+ * switched the corner on and off between two sub-frames and June's fingers flicked 16.6 px at the table's edge, 16 at
+ * 42.83 in 9:16, run 6's QA
  */
-const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06 };
+const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06, edgeEase: 0.04 };
 /**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
@@ -1586,6 +1588,14 @@ const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
  * head's turn, into her hair behind the temple and across her face on the way down, acting-temple-head.patch)
  */
 const TEMPLE_POSED = { dir: [1, 0.12, 0.38] as const, gap: 0.012, turnMax: 1.0, rounds: 2, arc: 0.05, clear: 0.008, clearRounds: 3 };
+/**
+ * HEAD_CLEAR: a hand at the face in any other gesture (the brow rub, the facepalm: RUB) kept `clear` m (at S 1.45) off the
+ * POSED bare head once the face is solved, as TEMPLE_POSED's is (in up to `rounds` rounds). (Placed from a head estimate by
+ * the body's axes, Felix's rubbing fingers went 2.0 cm into his forehead in his OTS, 16 at 45.23, run 6's QA: where the eye
+ * cheat at the real lens (CHEAT_REAL) and HEAD_LENS left his head square to the body, it had turned 8 deg off it before and
+ * the hand had cleared by chance). `globalThis.__toyAB.headclear = false` switches it off
+ */
+const HEAD_CLEAR = { clear: 0.008, rounds: 6 };
 /** TEMPLE_POSED: each face's bare head field (sculpt-face.ts headExact, head units), built once */
 const TEMPLE_FIELD = new Map<CharId, (x: number, y: number, z: number) => number>();
 /** look-dev: `&toytempleposed=0` (or globalThis.__toyAB.temple = false, read each pose) plays without TEMPLE_POSED (for A/B) */
@@ -2415,6 +2425,7 @@ export class Performer {
     this.heldBy.clear();
     this.bodies.clear();
     this.templeNow.clear();
+    this.headNow.clear();
     this.phraseW.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
@@ -2451,6 +2462,12 @@ export class Performer {
       const b = bodies.get(id);
       if (b) this.templeRound(b.plan.c, b.body, s, kT);
     }
+    // (HEAD_CLEAR: a hand at the face kept off the posed head)
+    for (const key of this.headNow) {
+      const [id, s] = key.split('|') as [CastId, 'L' | 'R'];
+      const b = bodies.get(id);
+      if (b) this.clearOfHead(b.plan.c, b.body, s, HEAD_CLEAR.clear, HEAD_CLEAR.rounds);
+    }
     tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
     // (three rounds: a hand at the edge, partly lifted and partly moved out, is cleared in the next)
@@ -2473,12 +2490,13 @@ export class Performer {
         // (PHRASE_TABLE: a gesture's hand over the top leaves it, and lands on it, on a soft corner)
         const wP = round === 0 && abOn('phrasetable') ? this.phraseW.get(`${id}|${s}`) ?? 0 : 0;
         const PT = PHRASE_TABLE, eg = PT.edge;
-        if (wP > 0 && w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg) {
+        const kE = abOn('phraseedge') ? ss(eg, eg + PT.edgeEase, Math.min(w.x - x0, x1 - w.x, w.z - z0, z1 - w.z)) : w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg ? 1 : 0;
+        if (wP > 0 && kE > 0) {
           let low = Infinity;
           for (const p of pts) low = Math.min(low, p.y);
           const gap = TABLE.top + 0.003 - low, sE = PT.soft * (b.plan.c.S / 1.45) * ss(0, PT.on, wP);
           const lift = gap >= sE ? gap : gap <= -sE ? 0 : (gap + sE) ** 2 / (4 * sE);
-          if (lift > push.y) push = V(push.x, lift, push.z);
+          if (lift > push.y) push = V(push.x, push.y + (lift - push.y) * kE, push.z);
         }
         if (push.lengthSq() > 1e-10) {
           w.addScaledVector(push, kB);
@@ -4173,26 +4191,44 @@ export class Performer {
         c.pose(body);
       }
     }
-    // (clear of the face: the posed hand's capsules, each end and middle, `clear` off the bare head, out along its normal)
+    this.clearOfHead(c, body, s, T.clear, T.clearRounds);
+  }
+  /**
+   * HEAD_CLEAR / TEMPLE_POSED: every part of the posed hand `s` kept `clear` m (at S 1.45) off the bare head (sculpt-face.ts
+   * headExact, the QA's lower face too), the wrist pushed out along the head's normal at the deepest point, in up to `rounds`
+   * rounds, posing the body again each round
+   */
+  private clearOfHead(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', clear: number, rounds: number) {
+    const S1 = c.S / 1.45;
+    const arm = body.arms[s];
+    c.headGroup.updateWorldMatrix(true, false);
+    const hk = V().setFromMatrixScale(c.headGroup.matrixWorld).x;
     let field = TEMPLE_FIELD.get(c.id);
     if (!field) TEMPLE_FIELD.set(c.id, (field = headExact(c.id)));
     const H = c.hands[s];
-    for (let it = 0; it < T.clearRounds; it++) {
+    for (let it = 0; it < rounds; it++) {
       c.headGroup.updateWorldMatrix(true, false);
       H.frame.updateWorldMatrix(true, false);
       const inv = c.headGroup.matrixWorld.clone().invert();
       const kH = V().setFromMatrixScale(H.frame.matrixWorld).x;
-      let worst = 0, at: THREE.Vector3 | null = null;
+      // (out along the normals of every point inside, each by how far in: by the deepest point's alone, the way out flipped
+      // between two fingers from one sub-frame to the next and the wrist strobed 3 px, 16 at 45.20 in 9:16)
+      // (`headclear` off: the deepest point's normal alone, as TEMPLE_POSED had it)
+      const avg = abOn('headclear');
+      let worst = 0;
+      const e = 0.002, f = field;
+      const dir = V();
       for (const cap of handCapsules(H.bones, H.mirror)) for (const u of [0, 0.5, 1]) {
         const q = cap.a.clone().lerp(cap.b, u).applyMatrix4(H.frame.matrixWorld).applyMatrix4(inv);
-        const need = T.clear * S1 + (cap.ra + (cap.rb - cap.ra) * u) * kH - field(q.x, q.y, q.z) * hk;
-        if (need > worst) [worst, at] = [need, q];
+        const need = clear * S1 + (cap.ra + (cap.rb - cap.ra) * u) * kH - f(q.x, q.y, q.z) * hk;
+        if (need <= 0 || (!avg && need <= worst)) continue;
+        worst = Math.max(worst, need);
+        const n = V(f(q.x + e, q.y, q.z) - f(q.x - e, q.y, q.z), f(q.x, q.y + e, q.z) - f(q.x, q.y - e, q.z), f(q.x, q.y, q.z + e) - f(q.x, q.y, q.z - e));
+        if (!avg) dir.set(0, 0, 0);
+        if (n.lengthSq() > 1e-12) dir.addScaledVector(n.normalize(), avg ? need : 1);
       }
-      if (!at || worst < 1e-4) break;
-      const e = 0.002, f = field;
-      const n = V(f(at.x + e, at.y, at.z) - f(at.x - e, at.y, at.z), f(at.x, at.y + e, at.z) - f(at.x, at.y - e, at.z), f(at.x, at.y, at.z + e) - f(at.x, at.y, at.z - e));
-      if (n.lengthSq() < 1e-12) break;
-      arm.wrist.addScaledVector(n.transformDirection(c.headGroup.matrixWorld), worst);
+      if (worst < 1e-4 || dir.lengthSq() < 1e-12) break;
+      arm.wrist.addScaledVector(dir.normalize().transformDirection(c.headGroup.matrixWorld), worst);
       c.pose(body);
     }
   }
@@ -4440,6 +4476,8 @@ export class Performer {
         }
         // (the elbow down and out on its own side)
         body.arms[rs].pole = (body.arms[rs].pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(rs === 'L' ? 0.8 : -0.8).add(V(0, -1, 0)), envR);
+        // (HEAD_CLEAR: kept off the posed head once the face is solved)
+        if (envR > 0 && abOn('headclear')) this.headNow.add(`${plan.id}|${rs}`);
         break;
       }
       case 'wave': {
@@ -5488,6 +5526,8 @@ export class Performer {
   private reachGoals = new Map<CastId, ReachGoal>();
   /** TEMPLE_POSED: each hand's share at a temple stroke this sub-frame ("ID|L"), from actingHands */
   private templeNow = new Map<string, number>();
+  /** HEAD_CLEAR: the hands at the face in a gesture this sub-frame ("ID|L"), from the gestures */
+  private headNow = new Set<string>();
   /** PHRASE_TABLE: each seated hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
   private phraseW = new Map<string, number>();
   private spins = new Map<string, number>();
