@@ -41,6 +41,15 @@ with docs and the Observatory) then `git push origin HEAD:main`.
   running through the scoot: June's face 20% past the left edge at 04 2.50, Felix's 18% past the right at 16 8.00 (the
   9:16-wide class below), and two 6 px tee slivers in 16.
 
+**In progress (paused 10:20 UTC for the usage window; resume after 10:42): the 9:16 wides past the edge after sits.**
+Parked as `patches/keeper-widen-port.patch` (its header has the probes, the scope and the next steps): a portrait-only
+wideFit limit (WIDE_WHOLE.widenPort 1.3 instead of 1.2) holds both heads whole in a widened, still 9:16 wide where the
+follow used to keep the mover and let the other slide past the edge; optionally (`toywidenall`) also in the released
+films without the `whole` rule (04, 09 and the other run-1/2 films). Scope tool: `tools/toycam/widescope.mts`
+(node, no render: each 9:16 establish/wide's followAim camera, defaults vs a query; 15 films errored in its first run,
+probably the sides: fix first). The director: a full-show render (full-r7) is running from main on out/wtrev
+:5184/:5185 (don't touch); whole-show QA at one lane only while it renders, or after; push only when that QA is clean.
+
 **Looked at, not changed:**
 - 9:16 wides past the edge after sits: in the run-6 QA only 09 2.25 (June 2/10 face points at the left edge, the
   establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags; since the MOVE_CUT step also
