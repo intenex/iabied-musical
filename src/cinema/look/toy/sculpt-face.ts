@@ -818,8 +818,12 @@ export const JAW = { up: 0.012, back: 0.11, open: 0.32, lipK: 0.82, ell: 0.38, f
  * lip line, over radii `r` (× k)
  */
 export const JAW_THIN = { in: 0.0032, down: 0.0015, x: 2.0, y: 0.002, r: [0.024, 0.022] as [number, number] };
-/** the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness */
-export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0022, shade: 0.75, gum: 0.35 };
+/**
+ * the teeth (head units × k): their front behind the lips' front, half-widths (× the mouth's), heights, thickness; `smile`
+ * lifts the upper set's biting edge toward its ends (× (x / half)²) (0.0042, run 7: at 0.0022 a laugh's upper teeth read as
+ * one flat bar under the smile's curved lip, the director at 19 50.6 and 09 32.0; now the row curves with the smile)
+ */
+export const TEETH = { back: 0.0052, hwU: 0.9, hwD: 0.78, edgeU: -0.0012, topU: 0.0075, edgeD: -0.0016, botD: -0.0085, th: 0.0036, round: 0.0026, overbite: 0.0016, smile: 0.0042, shade: 0.75, gum: 0.35 };
 /** the tongue (× k): its centre below the line and behind the teeth, radii; tongueUp's tip lift (rad), tongueOut's reach */
 // (back 0.019, out 0.0055, up 1.15: at 0.017 and 0.011 the tongue came through the lower lip on TH and O; at 0.75 the L sat low)
 // (outUp 0.0045, out 0.0048: at 0.003 and 0.0055 TH's tongue came 1.5 mm through the chin under the lower lip, keeper's

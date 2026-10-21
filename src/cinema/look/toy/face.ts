@@ -272,7 +272,9 @@ export const TONGUE_LOOK = { color: 0xb24c49, rough: 0.38, coat: 0.6, direct: 0.
  * the mouth. (k 2.5: (186, 154, 127) there, an ivory at the skin's value; 0.7 barely moved them, the light inside the mouth
  * is that low; 12's blue-lit mouth at 10.46 and 13.8 unchanged)
  */
-export const TEETH_SHOW = { k: 2.5 };
+// (k 1.5, run 7: at 2.5, with the laugh's own brightening, the upper teeth of a laugh glowed as one flat white bar, the
+// director at 19 50.6 and 09 32.0; 1.5 keeps them ivory against the lips in speech, 19 52.18, and under the blue key, 12 10.46)
+export const TEETH_SHOW = { k: 1.5 };
 /**
  * the lids' share of the face's channels (rad of lid per unit of channel):
  *   cheek     a cheek's raise counts as this much squint (the cheek pushes its lower lid up)
@@ -342,7 +344,7 @@ export const STRETCH_ASYM = 0.15;
  * corners' pull, every wry line's smile showed the teeth on every word; `jaw` from 0.06, not 0.03: the teeth stayed bared
  * with the jaw nearly shut between the "ha"s, a "cheese" grin, 01 at 89.7)
  */
-export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.25, pitchKeep: 0, lowUp: 0.06, squeeze: [0.45, 0.65] as [number, number] }, teeth: 1.0 };
+export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.25, pitchKeep: 0, lowUp: 0.06, squeeze: [0.45, 0.65] as [number, number] }, teeth: 0.6 };
 /**
  * the cheeks' raise eases off past `at` (cheekRaise; each unit past it counts `slope`): stacked in a laugh (perform's laugh
  * cheek, the smile's), it reached the clamp, 1.3, and the cheeks ballooned out into a ridge from the nose to the jaw, a wide,
