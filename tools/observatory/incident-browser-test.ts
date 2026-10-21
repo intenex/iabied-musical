@@ -4,7 +4,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 import {NO_APP_COPY} from '../../render/browser.ts';
 import {INCIDENT_STUDIES} from '../../src/observatory/research/incidents.ts';
-const out='out/observatory-qa/incident-replay';await mkdir(out,{recursive:true});
+const out=process.env.OBSERVATORY_QA_OUT??'out/observatory-qa/incident-replay';await mkdir(out,{recursive:true});
 const base=process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5195/explore/';
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 const checks:string[]=[],errors:string[]=[];
@@ -12,8 +12,12 @@ try{for(const width of [1440,390,320]){
  const context=await browser.newContext({viewport:{width,height:width===1440?1000:844},reducedMotion:'reduce'});
  await context.route('**/*',r=>{const u=new URL(r.request().url());return u.origin!==new URL(base).origin||r.request().method()!=='GET'||u.pathname.startsWith('/api/')?r.abort():r.continue();});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto(base+'#/research');await page.locator('.ob-incident-entry').waitFor();
- assert.equal(await page.locator('.ob-incident-featured>a').count(),2);
+ await page.goto(base+'#/research');await page.locator('.ie-entrance').waitFor();
+ assert.equal(await page.locator('.ob-incident-featured>a').count(),1);
+ for(const id of ['hugging-face-agent-intrusion','openai-research-cluster']){
+  await page.getByLabel('Choose a real incident').selectOption(id);
+  assert.equal(await page.locator('.ob-incident-featured>a').getAttribute('href'),'#/research/'+id);
+ }
  await page.screenshot({path:`${out}/research-${width}.png`});
  await page.getByRole('button',{name:'Browse real incidents'}).click();
  const count=INCIDENT_STUDIES.filter(s=>s.evidence==='incident').length;assert.equal(await page.locator('.ob-study-card').count(),count);

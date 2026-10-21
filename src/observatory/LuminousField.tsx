@@ -2,72 +2,86 @@ import { useId, useState } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import './luminous-field.css';
 
-const BUILDINGS = [
-  [74, 295, 32, 69], [112, 274, 35, 99], [154, 307, 28, 56], [186, 264, 37, 104],
-  [227, 295, 29, 69], [267, 281, 30, 84], [98, 339, 36, 53], [148, 351, 31, 49],
-] as const;
+type CityStage = 'today' | 'proposal' | 'revised';
+const SCENES: Record<CityStage, { label: string; action: string; caption: string; description: string }> = {
+  today: { label: 'Our city, before the request', action: 'Ask for more homes', caption: 'More homes. A place to play. What would you want a machine to keep?', description: 'A warm neighborhood surrounds a green park. People gather beside a pond and a playground. A much larger, glass AI tower waits across the river.' },
+  proposal: { label: 'One possible machine proposal', action: 'Add: keep the park', caption: 'More homes—but the proposed buildings cover the park. What did the request leave out?', description: 'Translucent proposed apartment buildings rise over the park. The housing request did not mention the trees, the playground, or the people who use them.' },
+  revised: { label: 'A revision, with another tradeoff', action: 'Try the example again', caption: 'The park stays. The new homes are farther from town. What else did we miss?', description: 'The park returns. Proposed homes now stand on a distant site, connected to town by a long illuminated road. Keeping the park has left another tradeoff: a longer journey.' },
+};
 
-/** An authored illustration of the question in the story, not a model of AI safety. */
+function Tree({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
+  return <g transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy="6" rx="14" ry="6" fill="#071e1c" opacity=".6"/><path d="M0 5v-29" stroke="#d3b582" strokeWidth="3"/><path d="M-14-12Q-22-27-7-40Q0-53 10-40Q25-28 15-14Q2-5-14-12Z" fill="#408d69" stroke="#9ac99b" strokeWidth=".8"/><path d="M-10-25Q-13-37-4-41Q1-48 7-41" fill="none" stroke="#c1db9d" strokeWidth="2" opacity=".5"/></g>;
+}
+function Home({ x, y, height = 58, id, proposed = false }: { x: number; y: number; height?: number; id: string; proposed?: boolean }) {
+  return <g transform={`translate(${x} ${y})`} className={proposed ? 'future-plan-home' : 'future-lived-home'}>
+    <ellipse cy="8" rx="35" ry="11" fill="#03101b" opacity=".65"/>
+    <path d={`M-27 0v-${height}l29-14 28 15v${height}L0 15Z`} fill={`url(#${id}-${proposed ? 'plan' : 'home'})`} stroke={proposed ? '#b6e7fa' : '#d1b897'} strokeWidth=".8"/>
+    <path d={`M-27-${height} 2-${height + 14} 30-${height - 1} 0-${height - 1}Z`} fill={proposed ? '#b8e4f526' : '#e0b48c'} stroke={proposed ? '#b6e7fa' : '#ffe3bf'} strokeWidth=".7"/>
+    <path d={`M0-${height - 1}V15L30 0V-${height - 1}`} fill={proposed ? '#729fca20' : '#3f4e58'} stroke={proposed ? '#b6e7fa' : '#a99b86'} strokeWidth=".6"/>
+    {Array.from({ length: Math.max(2, Math.floor(height / 17)) }, (_, i) => <g key={i}><path d={`m-20 ${-height + 13 + i * 16} 5 3v8l-5-3Zm10 5 5 3v8l-5-3Z`} fill={proposed ? '#b9f0ff77' : '#ffcf8a'}/><path d={`m8 ${-height + 17 + i * 16} 6-3v8l-6 3Zm11-6 6-3v8l-6 3Z`} fill={proposed ? '#b9f0ff44' : '#c2dbcf'}/></g>)}
+    {!proposed && <><path d="M-9 6v-17l8 4v17" fill="#183a46" stroke="#e9c89d" strokeWidth=".6"/><path d="m-30 0 6 3 2-5" fill="none" stroke="#639b72" strokeWidth="4"/></>}
+  </g>;
+}
+function Person({ x, y, color = '#e5ad79', size = 1 }: { x: number; y: number; color?: string; size?: number }) {
+  return <g transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy="2" rx="7" ry="3" fill="#06131e" opacity=".6"/><path d="M-2-10-4 1m7-11 2 11" stroke="#a8c3cf" strokeWidth="2.8"/><path d="M-4-21Q0-24 4-20L3-9h-6Z" fill={color}/><path d="m-4-19-5 8m13-7 5 6" fill="none" stroke={color} strokeWidth="2"/><circle cy="-28" r="4.2" fill="#e6bd96"/><path d="M-4-30q3-5 8 0" stroke="#443e38" strokeWidth="2"/></g>;
+}
+
+/** A fictional request and revision. It illustrates a tradeoff, not predicted AI behavior. */
 export function LuminousField({ className = '' }: { className?: string }) {
   const id = `future-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [review, setReview] = useState(true);
+  const [stage, setStage] = useState<CityStage>('today');
+  const scene = SCENES[stage];
   const motion = useHomeMotion<HTMLDivElement>();
-  return <div ref={motion.ref} className={`future-scene ${className}`} data-motion={motion.running ? 'running' : 'paused'} data-review={review}>
+  function nextScene() { setStage(value => value === 'today' ? 'proposal' : value === 'proposal' ? 'revised' : 'today'); }
+  return <div ref={motion.ref} className={`future-scene ${className}`} data-motion={motion.running ? 'running' : 'paused'} data-stage={stage}>
     <div className="future-scene-top"><span><i aria-hidden="true"/> A future we still get to choose</span><button type="button" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'Animation off: reduced motion' : motion.paused ? 'Play future illustration' : 'Pause future illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? '▶ Play' : 'Ⅱ Pause'}</button></div>
+    <div className="future-scene-chapter" aria-live="polite"><span>{stage === 'today' ? '01' : stage === 'proposal' ? '02' : '03'}</span>{scene.label}</div>
     <svg className="future-world" viewBox="0 0 640 460" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
-      <title id={`${id}-title`}>People, a powerful AI, and the world we want to keep.</title>
-      <desc id={`${id}-desc`}>{review ? 'Signals from a glass AI tower reach a human review point before continuing to a city of homes and trees.' : 'Without the review point, amber signals spread directly from the AI tower through the city. The people no longer choose the path.'} This is an illustration of a question, not a working safeguard.</desc>
+      <title id={`${id}-title`}>More homes. What else matters?</title><desc id={`${id}-desc`}>{scene.description} This is a fictional illustration, not a prediction or a working AI safeguard.</desc>
       <defs>
-        <radialGradient id={`${id}-sky`}><stop stopColor="#2a5275" stopOpacity=".52"/><stop offset=".6" stopColor="#152c51" stopOpacity=".24"/><stop offset="1" stopColor="#06101c" stopOpacity="0"/></radialGradient>
-        <linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#254957"/><stop offset=".22" stopColor="#122c39"/><stop offset="1" stopColor="#050d1d"/></linearGradient>
-        <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#eff7f8"/><stop offset=".12" stopColor="#7399aa"/><stop offset=".25" stopColor="#1e394b"/><stop offset=".48" stopColor="#c0d7df"/><stop offset=".55" stopColor="#648698"/><stop offset="1" stopColor="#132238"/></linearGradient>
-        <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2=".8"><stop stopColor="#b6e6f9" stopOpacity=".3"/><stop offset=".37" stopColor="#2a5775" stopOpacity=".5"/><stop offset=".4" stopColor="#b8f4ff" stopOpacity=".18"/><stop offset=".43" stopColor="#0d233d" stopOpacity=".8"/><stop offset="1" stopColor="#719dc6" stopOpacity=".3"/></linearGradient>
-        <linearGradient id={`${id}-city`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#7295a1"/><stop offset=".2" stopColor="#344f61"/><stop offset="1" stopColor="#152436"/></linearGradient>
-        <linearGradient id={`${id}-gold`}><stop stopColor="#fff2cc"/><stop offset=".3" stopColor="#b08245"/><stop offset=".5" stopColor="#f1d195"/><stop offset="1" stopColor="#6d4d29"/></linearGradient>
-        <radialGradient id={`${id}-light`}><stop stopColor="#9af9ef" stopOpacity=".55"/><stop offset="1" stopColor="#9af9ef" stopOpacity="0"/></radialGradient>
+        <radialGradient id={`${id}-sky`}><stop stopColor="#35647d" stopOpacity=".5"/><stop offset=".6" stopColor="#172d48" stopOpacity=".25"/><stop offset="1" stopColor="#06101c" stopOpacity="0"/></radialGradient>
+        <linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#38635e"/><stop offset=".38" stopColor="#1b4144"/><stop offset="1" stopColor="#102430"/></linearGradient>
+        <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#d5ecf2"/><stop offset=".18" stopColor="#678eaa"/><stop offset=".48" stopColor="#c0d7df"/><stop offset=".6" stopColor="#43677e"/><stop offset="1" stopColor="#11233c"/></linearGradient>
+        <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2=".8"><stop stopColor="#b6e6f9" stopOpacity=".3"/><stop offset=".37" stopColor="#2a5775" stopOpacity=".5"/><stop offset=".4" stopColor="#b8f4ff" stopOpacity=".25"/><stop offset=".43" stopColor="#0d233d" stopOpacity=".8"/><stop offset="1" stopColor="#719dc6" stopOpacity=".3"/></linearGradient>
+        <linearGradient id={`${id}-home`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#c19175"/><stop offset=".55" stopColor="#8c7466"/><stop offset="1" stopColor="#4d6365"/></linearGradient>
+        <linearGradient id={`${id}-plan`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#9bd7f566"/><stop offset="1" stopColor="#1b548b55"/></linearGradient>
+        <radialGradient id={`${id}-light`}><stop stopColor="#9af9ef" stopOpacity=".6"/><stop offset="1" stopColor="#9af9ef" stopOpacity="0"/></radialGradient>
+        <linearGradient id={`${id}-water`}><stop stopColor="#326a79"/><stop offset=".5" stopColor="#88b6b8"/><stop offset="1" stopColor="#214559"/></linearGradient>
       </defs>
-      <ellipse cx="347" cy="239" rx="305" ry="224" fill={`url(#${id}-sky)`}/>
-      <g fill="#a8d6e9" opacity=".5">{[[95,88],[146,48],[271,86],[340,38],[551,63],[602,153],[56,189]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.5:.8}/>)}</g>
-      <path d="M35 366Q315 222 608 350L604 378Q315 532 38 394Z" fill="#020712"/>
-      <path d="M35 354Q316 218 608 338L608 361Q316 513 35 377Z" fill={`url(#${id}-metal)`} stroke="#a3d7e9" strokeOpacity=".3"/>
-      <path d="M35 354Q316 218 608 338Q338 481 35 354Z" fill={`url(#${id}-land)`} stroke="#b2e0e4" strokeOpacity=".35"/>
-      <path d="M62 358Q303 252 576 340M109 378Q322 286 528 364M164 398Q315 324 457 388" fill="none" stroke="#8bb9c7" strokeOpacity=".14"/>
-      <g className="future-city">
-        {BUILDINGS.map(([x,y,w,h],i)=><g key={x}>
-          <path d={`M${x} ${y}v${-h}l${w} -12v${h}Z`} fill={`url(#${id}-city)`} stroke="#aacdd8" strokeWidth=".55"/>
-          <path d={`m${x+w} ${y-h-12} 13 9v${h}l-13 3Z`} fill="#152435" stroke="#4b768b" strokeWidth=".5"/>
-          <path d={`m${x} ${y-h} ${w} -12 13 9 -${w} 12Z`} fill="#7593a1" stroke="#c3e0e4" strokeWidth=".55"/>
-          {Array.from({length:Math.max(2,Math.floor(h/15))},(_,j)=><path key={j} d={`m${x+7} ${y-h+11+j*13} ${w-13} -7`} stroke={i%3===0?'#f6d595':'#a6e4e5'} strokeWidth="2.7" opacity={j%2===0?.75:.3}/>)}
-          {i===3&&<path d={`M${x+18} ${y-h-8}v-24`} stroke="#b0d5df" strokeWidth="1"/>}
-        </g>)}
-        <g fill="#2d776c" stroke="#8ac4a5" strokeWidth=".6">{[[65,325],[240,358],[278,331],[194,389],[318,343]].map(([x,y])=><g key={x}><path d={`M${x} ${y+17}v-17`} stroke="#a8b9a0" strokeWidth="2"/><path d={`M${x-9} ${y+5}Q${x-14} ${y-8} ${x} ${y-21}Q${x+15} ${y-6} ${x+9} ${y+5}Z`}/></g>)}</g>
-        <path d="m64 349 67-24 49 25 87-28 37 15" fill="none" stroke="#8aafaa" strokeWidth="5" strokeOpacity=".45"/>
+      <ellipse cx="350" cy="231" rx="300" ry="225" fill={`url(#${id}-sky)`}/>
+      <g fill="#b4dbe9" opacity=".5">{[[95,88],[146,48],[271,86],[340,38],[551,63],[602,153],[56,189]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r={i%3===0?1.5:.8}/>)}</g>
+      <path d="M24 324 277 211 424 279 169 403 24 347Z" fill="#071320" stroke="#5b7c8c" strokeWidth=".8"/>
+      <path d="M24 324 277 211 424 279 169 391Z" fill={`url(#${id}-land)`} stroke="#8aafb2" strokeWidth="1"/>
+      <path d="m35 324 132 59 241-105" fill="none" stroke="#b3cdc3" strokeWidth="2" opacity=".5"/>
+      <path d="M363 288Q400 300 416 340T471 386" fill="none" stroke="#142e42" strokeWidth="25"/>
+      <path className="future-waterline" d="M368 290Q402 309 416 340T471 386" fill="none" stroke={`url(#${id}-water)`} strokeWidth="16"/>
+      <g className="future-town"><Home x={93} y={285} height={70} id={id}/><Home x={158} y={255} height={82} id={id}/><Home x={225} y={232} height={66} id={id}/><path d="m39 321 121-54 155 67" fill="none" stroke="#a59a7a" strokeWidth="10"/><path d="m39 321 121-54 155 67" fill="none" stroke="#e3d8ad" strokeWidth="1" strokeDasharray="4 6"/>
+        <Home x={64} y={328} height={46} id={id}/><Home x={324} y={270} height={52} id={id}/>
       </g>
+      <g className="future-park-ground"><path d="m108 332 115-52 113 51-115 53Z" fill="#315f43" stroke="#a7ba80" strokeWidth="1.5"/><path d="m125 332 99-44 93 43-97 44Z" fill="#537747" stroke="#9bc088" strokeWidth=".7"/><path d="M142 330q31-30 58-13t39 22q34 9 60-13" fill="none" stroke="#dbc89b" strokeWidth="7"/><ellipse cx="218" cy="346" rx="29" ry="13" fill={`url(#${id}-water)`} stroke="#a6c5b7" strokeWidth="1"/><path className="future-pond-ripple" d="M200 346q19 7 38-2" fill="none" stroke="#d0e8d5" strokeWidth="1"/>
+        <g className="future-park-life"><Tree x={133} y={325} size={.9}/><Tree x={175} y={304} size={1.05}/><Tree x={280} y={326} size={1.05}/><Tree x={250} y={302} size={.8}/><path d="m157 346 22 10v5l-22-10Z" fill="#d8ac76" stroke="#f0d8ac" strokeWidth=".5"/><path d="m160 352-1 7m16 0-1 7" stroke="#2d3e40" strokeWidth="2"/>
+          <g transform="translate(291 345)"><path d="M-12 0v-23l23 10v23" fill="none" stroke="#efd09b" strokeWidth="2.5"/><path d="m-10-25 13-6 11 13-12 4Z" fill="#cd9b68"/><path d="m3-13-4 14 16 8" fill="none" stroke="#a8c8ba" strokeWidth="2"/><path d="m-5-11-7 16" stroke="#bfd9ce" strokeWidth="1"/></g>
+          <Person x={185} y={339} color="#eeb986" size={.85}/><Person x={256} y={356} color="#b5d4cb" size={.85}/><Person x={269} y={365} color="#e6c46c" size={.58}/>
+        </g>
+      </g>
+      <g className="future-park-proposal"><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings"><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
+      <g className="future-distant-site"><path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#091c2b" stroke="#51758a" strokeWidth=".7"/><path d="m448 399 92-43 76 35-92 44Z" fill="#25444b" stroke="#82a7ad" strokeWidth=".8"/><path d="m460 399 65 29 77-37" fill="none" stroke="#a3c9cb" strokeDasharray="3 5" strokeWidth="1"/>
+        <g className="future-remote-homes"><Home x={504} y={405} height={45} id={id} proposed/><Home x={556} y={384} height={42} id={id} proposed/></g>
+      </g>
+      <g className="future-long-road"><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#172c3b" strokeWidth="16"/><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#c3b492" strokeWidth="11"/><path className="future-commute" d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#fff1c8" strokeWidth="2" strokeDasharray="4 13"/><path d="M349 416v18m68-11v15m58-29v16" stroke="#60818d" strokeWidth="4"/><path d="m388 414 11 1 1 5-11-1Z" fill="#e8c996" stroke="#fff0cd" strokeWidth=".6"/></g>
       <g className="future-tower">
-        <ellipse cx="468" cy="317" rx="93" ry="31" fill="#030c17"/>
-        <path d="m386 309 78-39 94 42-77 45Z" fill={`url(#${id}-metal)`} stroke="#b5deef" strokeWidth=".8"/>
-        <path d="m386 309 95 44v11l-95-43Zm95 44 77-41v11l-77 41Z" fill="#1e384c" stroke="#658899" strokeWidth=".5"/>
-        <path d="M414 277V99l61-31 58 29v180l-59 32Z" fill="#08172b" stroke="#acd5e6" strokeWidth="1.2"/>
-        <path d="m414 99 61 31 58-33-58-29Z" fill={`url(#${id}-metal)`} stroke="#c8e6ee" strokeWidth=".8"/>
-        <path d="m475 130 58-33v180l-58 32Z" fill={`url(#${id}-glass)`} stroke="#8fbed8" strokeWidth=".65"/>
-        <path d="m414 99 61 31v179l-61-32Z" fill={`url(#${id}-glass)`} stroke="#b5d6e5" strokeWidth=".8"/>
-        {[0,1,2,3,4,5].map((n)=><g key={n} className="future-server" style={{animationDelay:`${n*-.35}s`}}><path d={`m424 ${129+n*24} 42 21v12l-42-21Z`} fill="#12344b" stroke="#79b8d1" strokeWidth=".5"/><path d={`m431 ${136+n*24} 25 12`} stroke="#a5f4ed" strokeWidth="1.5"/><path d={`m484 ${143+n*24} 39-22v13l-39 22Z`} fill="#102d47" stroke="#84b5cf" strokeWidth=".5"/><path d={`m491 ${145+n*24} 22-12`} stroke="#86bce8" strokeWidth="1.5"/></g>)}
-        <path d="M414 99v178l61 32V130m0 179 58-32V97" fill="none" stroke={`url(#${id}-metal)`} strokeWidth="4"/>
-        <path d="m430 108 45 22 42-24" fill="none" stroke="#d0f6ff" strokeWidth="1.2"/>
-        <ellipse className="future-core-aura" cx="475" cy="72" rx="52" ry="47" fill={`url(#${id}-light)`}/>
-        <g className="future-crown"><path d="m443 72 32-17 32 17-32 18Z" fill="#153b50" stroke="#bef9f5" strokeWidth=".8"/><path d="m443 72 32 18 32-18v13l-32 18-32-18Z" fill={`url(#${id}-glass)`} stroke="#9ad1e8" strokeWidth=".8"/><text x="475" y="77" textAnchor="middle" fill="#e1ffff" fontFamily="system-ui" fontWeight="600" fontSize="14">AI</text></g>
+        <ellipse cx="494" cy="288" rx="86" ry="29" fill="#020b16"/>
+        <path d="m414 279 79-39 83 38-78 42Z" fill={`url(#${id}-metal)`} stroke="#b5deef" strokeWidth=".8"/><path d="m414 279 84 41v12l-84-41Zm84 41 78-42v12l-78 42Z" fill="#1b344c" stroke="#658899" strokeWidth=".5"/>
+        <path d="M444 251V85l50-26 50 25v168l-50 28Z" fill="#08172b" stroke="#acd5e6" strokeWidth="1.2"/><path d="m444 85 50 26 50-27-50-25Z" fill={`url(#${id}-metal)`} stroke="#c8e6ee" strokeWidth=".8"/><path d="m494 111 50-27v168l-50 28Z" fill={`url(#${id}-glass)`} stroke="#8fbed8" strokeWidth=".65"/><path d="m444 85 50 26v169l-50-29Z" fill={`url(#${id}-glass)`} stroke="#b5d6e5" strokeWidth=".8"/>
+        {[0,1,2,3,4,5].map(n=><g key={n} className="future-server" style={{animationDelay:`${n*-.35}s`}}><path d={`m452 ${111+n*22} 34 17v11l-34-17Z`} fill="#12344b" stroke="#79b8d1" strokeWidth=".5"/><path d={`m458 ${118+n*22} 21 10`} stroke="#a5f4ed" strokeWidth="1.5"/><path d={`m502 ${124+n*22} 34-19v12l-34 19Z`} fill="#102d47" stroke="#84b5cf" strokeWidth=".5"/><path d={`m508 ${126+n*22} 21-12`} stroke="#86bce8" strokeWidth="1.5"/></g>)}
+        <path d="M444 85v166l50 29V111m0 169 50-28V84" fill="none" stroke={`url(#${id}-metal)`} strokeWidth="4"/>
+        <ellipse className="future-core-aura" cx="494" cy="62" rx="52" ry="47" fill={`url(#${id}-light)`}/><g className="future-crown"><path d="m465 60 29-15 29 15-29 16Z" fill="#153b50" stroke="#bef9f5" strokeWidth=".8"/><path d="m465 60 29 16 29-16v12l-29 16-29-16Z" fill={`url(#${id}-glass)`} stroke="#9ad1e8" strokeWidth=".8"/><text x="494" y="66" textAnchor="middle" fill="#e1ffff" fontFamily="system-ui" fontWeight="600" fontSize="14">AI</text></g>
       </g>
-      <g fill="none" strokeLinecap="round"><path d="M430 321 362 352 324 334" stroke="#183e4c" strokeWidth="9"/><path className="future-signal future-input" d="M430 321 362 352 324 334" stroke="#b1faf0" strokeWidth="2"/><path className="future-reviewed" d="M307 333 264 355 227 342 180 359" stroke="#94f0d7" strokeWidth="2"/><g className="future-unchecked" stroke="#e9b66e" strokeWidth="2"><path className="future-signal" d="M430 321 362 352 264 355 227 342 180 359"/><path className="future-signal" d="m362 352-67-43-65-16-71-30M264 355l-67 39-57-18M295 309l-23-54-57-23"/></g></g>
-      <g className="future-review-gate"><path d="m297 327 30-15 20 11-30 16Z" fill={`url(#${id}-gold)`} stroke="#ffe6bb" strokeWidth=".7"/><path d="m297 327 20 12v22l-20-12Zm20 12 30-16v22l-30 16Z" fill="#4e463b" stroke="#a79268" strokeWidth=".7"/><path className="future-gate-bar" d="M302 325v-29l31 15v28" fill="none" stroke="#f3d49d" strokeWidth="4"/><path d="m303 295 30 15" stroke="#fff5dc" strokeWidth="1"/><circle cx="318" cy="344" r="3" fill="#abf5dd"/></g>
-      <g className="future-people">
-        <path d="m322 389 50-25 67 29-49 28Z" fill={`url(#${id}-metal)`} stroke="#9cbec9" strokeWidth=".7"/><path d="m322 389 68 32v9l-68-32Zm68 32 49-28v9l-49 28Z" fill="#173247" stroke="#7691a2" strokeWidth=".5"/>
-        <path d="m355 364 27-14 30 14-28 15Z" fill={`url(#${id}-gold)`} stroke="#f6dfb5" strokeWidth=".8"/><path d="m355 364 29 15v14l-29-15Zm29 15 28-15v14l-28 15Z" fill="#3a4244" stroke="#9e9d80" strokeWidth=".7"/><path d="m363 363 19-9 19 10-18 10Z" fill="#102e36" stroke="#addbd2" strokeWidth=".7"/><path className="future-human-link" d="m380 362-62-18" fill="none" stroke="#f4d69e" strokeWidth="1.5" strokeDasharray="3 5"/>
-        <g transform="translate(345 373)"><ellipse cx="0" cy="24" rx="11" ry="4" fill="#020916"/><path d="m-4 4-2 18m10-18 2 18" stroke="#9aaebd" strokeWidth="4"/><path d="M-7-13Q0-18 7-12L5 6H-5Z" fill="#c1d4de" stroke="#eef6f6" strokeWidth=".6"/><path d="m6-9 12 1 8-5" fill="none" stroke="#d1e3e7" strokeWidth="3"/><circle cy="-23" r="5.5" fill="#e4bb94"/><path d="M-5-25q4-8 10-1" fill="#594638"/></g>
-        <g transform="translate(407 390)"><ellipse cx="0" cy="20" rx="10" ry="4" fill="#020916"/><path d="m-3 2-2 17m8-17 3 17" stroke="#7d98a7" strokeWidth="4"/><path d="M-7-14Q0-18 6-13L5 4H-5Z" fill="#d1a971" stroke="#f6d3a7" strokeWidth=".6"/><path d="m-6-10-13-6" stroke="#e0b684" strokeWidth="3"/><circle cy="-24" r="5.5" fill="#bd906c"/><path d="M-5-25q2-9 9-3l1 4" fill="#1a202b"/></g>
-      </g>
-      <g className="future-world-labels" fill="#aac4d9" fontFamily="system-ui" fontSize="10"><text x="117" y="420">OUR WORLD</text><text x="490" y="345">CAPABILITY</text><path d="M145 409v-15m372-56-15-7" stroke="#8caec5" strokeWidth=".6"/><text x="354" y="451" fill="#ead0a4">WHO CHOOSES?</text></g>
+      <path className="future-request-signal" d="M353 362 410 335 460 300" fill="none" stroke="#edcf96" strokeWidth="2" strokeDasharray="5 10"/><path className="future-plan-signal" d={stage === 'revised' ? 'M494 299Q579 299 555 335' : 'M456 294Q355 205 227 281'} fill="none" stroke="#a8ddf7" strokeWidth="1.8" strokeDasharray="5 10"/>
+      <g className="future-people"><path d="m316 385 40-21 45 21-40 21Z" fill={`url(#${id}-metal)`} stroke="#9cbec9" strokeWidth=".7"/><path d="m316 385 45 21v9l-45-21Zm45 21 40-21v9l-40 21Z" fill="#173247" stroke="#7691a2" strokeWidth=".5"/><path d="m335 357 23-11 26 12-25 12Z" fill="#dbc399" stroke="#ffedc8" strokeWidth=".8"/><path d="m335 357 24 13v13l-24-13Zm24 13 25-12v13l-25 12Z" fill="#3a5356" stroke="#acbdb3" strokeWidth=".7"/><path d="m342 356 16-7 18 8-17 9Z" fill="#193a42" stroke="#bde6d6" strokeWidth=".9"/><Person x={326} y={386} color="#d7e5df" size={1.1}/><Person x={393} y={400} color="#e5b277" size={1.1}/><path d="m331 365 12-5m43 17-14-8" stroke="#f1d0a5" strokeWidth="3" strokeLinecap="round"/></g>
+      <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill="#d8ddba">OUR PARK</text><text x="490" y="331" fill="#9abbd0" textAnchor="middle">THE MACHINE</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">PROPOSED HOMES</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-distance-label" x="407" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
     </svg>
-    <div className="future-scene-bottom"><button type="button" className="future-compare" aria-pressed={!review} onClick={() => setReview(value => !value)}><span aria-hidden="true">{review ? '↗' : '↶'}</span>{review ? 'Imagine no human review' : 'Restore human review'}</button><p aria-live="polite">{review ? 'Power is growing. Can we keep a real say in what it does?' : 'An unchecked system can change the world before we can say no.'}</p></div>
-    <p className="future-illustration-note">An illustration of the question. Human review alone is not a solution.</p>
+    <div className="future-scene-bottom"><button type="button" className="future-compare" onClick={nextScene} aria-label={scene.action}><span aria-hidden="true">{stage === 'revised' ? '↶' : '↗'}</span>{scene.action}</button><p aria-live="polite">{scene.caption}</p></div>
+    <p className="future-illustration-note">An illustrated example, not a prediction. Real systems may not follow our revisions.</p>
   </div>;
 }
