@@ -22,6 +22,17 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Clips: `out/review/9-eyeline-{book-01-49-56, book-10-1.7-27.5, book-07-2-11.5, book-16~the-number-9-13.5}-{before,after}.mp4` (before main b333c839, after this).
 - Full QA must cover later: nothing beyond the eye pass. The next full renders should be watched for any shot whose look reads off-target: a look at an object far round, a listener's dart, Ada.
 
+**The eyeline sweep (the landed EYE_READ, every film, both aspects, 1 fps; `<M7>/bin/sweep.sh`, `<M7>/sw/<film>-<aspect>.{json,txt}`, spans `<M7>/sw/summary.txt` by `<M7>/bin/sweepsum.py`):**
+- 3283 samples judged.
+- Read on the wrong side of the lens: 2 single samples, nothing sustained. 14 15.0 (9:16) is June mid-turn in a wide, identical to main. 10 43.0 (9:16) is a 25-px wide with one eye shut.
+- CROSS/WALL: 50 spans, all looked at or explained.
+  - Near-profiles (the far eye behind the nose; eyeread.py now skips |head| > 0.8).
+  - Shut lids (02 53, 05~retrain 5); an eye behind the plant (01 3).
+  - One real but minor pattern: in 3/4 views at 15-19 px (June in 14 19, 14~warning 1-3 9:16, 15 28 and 53 9:16, 17 39 9:16, 01 81 9:16) and two OTS (18 31 June, 06 2 Felix), the FAR eye's iris sits at the outer corner of its narrow seen opening while the near one is mid-way. The common read is in turn units, and the far eye's opening is narrower (half-width ~40 deg near, 23-30 deg far at a lens yaw of -40..-54).
+- Next refinement: read in half-widths per eye. read = weighted mean of s_i (want_i - mid_i) / H_i, then yaw_i = mid_i + s_i read H_i, with H = 0.7 - 0.33 x max(0, -cy - 0.175) rad (the orbit fits). Then sweep again (eyeread.py's WALL count on those films) and redo the eye QA.
+
+**Step 2, `bb426ab1`: a silent l is not said (lipsync.ts `SPELL.lSilent`).** "Talk" made an L key (the tongue up, the jaw half shut), and the jaw closed through it to 0.12 before the k, so the lips met two frames before the M of "Talk me" (01 84.57-84.65). Now the l of talk, walk, would, could, should, folk, half, calm makes no key, and the vowel's jaw falls through the k: 0.12 -> 0.27 at 84.567. That's 29 words in the scripts. shut.mts, closures.mts and snaps.mts are unchanged. QA: the face pass (teeth-through, lip-cross, lid-through, both aspects) on the 18 films with those words, `<M7>/qa/F`; the base (0280b274) has none in any of them.
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.
