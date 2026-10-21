@@ -176,6 +176,13 @@ const GAIN = { emph: 1.3, content: 1.12, stressK: 0.2, stressMax: 1.2, func: 0.8
 // (up 0.35, down 0.3, stretch 0.3: at 0.55, 0.5, 0.4 a bared, toothy square; the user found the faces scary, 2026-10-19)
 const SQUARE = { up: 0.35, down: 0.3, stretch: 0.3, stress: 1.0 };
 const ANGRY = /angry|furious|sharp|snap|hiss|seeth|exasperat|frustrat|shout|yell/;
+/**
+ * A FAST "TO", "YOU", "DO" (REDUCED_OO, run 6): an unstressed function word whose vowel is the small "oo" (MISREAD.oo), said in
+ * under `fast` s, rounds its lips `lips` of the way: in running speech "you want to" is "ya wanna", and each full pucker (1.1-1.3)
+ * on 89 of the show's 125 such words kept the lips pushing out and back several times a second ("you want to" 02 50.0-50.3:
+ * puckered 0.7-1.1 throughout, the "ah" of "want" never open)
+ */
+const REDUCED_OO = { fast: 0.15, lips: 0.6 };
 /** a function word's vowel is reduced ("was" is "wuz", "the" "thuh"): its jaw at most this (jawOpen at gain 1) */
 // (0.5, run 4's natural speech: at 0.65 "the", now said with its vowel, opened to 0.48, a gape on a "thuh")
 const REDUCED = 0.5;
@@ -966,7 +973,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
         const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
         const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1)) };
-        const lw = unst ? UNSTRESSED.lips : 1;
+        // (REDUCED_OO: a fast unstressed "to", "you", "do")
+        const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
+        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : 1);
         tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
