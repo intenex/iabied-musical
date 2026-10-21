@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, floor: -40, ext: 0.08, dip: 6 };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6 };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -130,7 +130,9 @@ for (const film of films) {
       if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), spans.length);
       if (!pt) continue;
       cen.forEach((v, q) => before.push(v - pt![q]));
-      if (pt.some((p, q) => Math.abs(p - cen[q]) > FIT.max)) continue;
+      // (a one-syllable word's one peak may move further, `max1`: it lies inside the word, and the aligner's split of the word's
+      // letters is the error; a longer word's peaks could be matched to the wrong syllables)
+      if (pt.some((p, q) => Math.abs(p - cen[q]) > (spans.length === 1 ? FIT.max1 : FIT.max))) continue;
       fits[s0] = pt.map((p) => Math.round(toScene(p) * 1000) / 1000);
       // (a b, p or m between two of its syllables: the clean dip between their peaks, `dip` dB under the softer, as the
       // letter's own time, appended as letter index, time)

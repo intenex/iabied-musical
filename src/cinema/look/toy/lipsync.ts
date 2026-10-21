@@ -503,9 +503,9 @@ type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllab
  * (within a frame 42% -> 69%), 0.056 -> 0.042 on 16 (40 -> 66%), 0.046 -> 0.034 on 19 (50 -> 60%); the jaw's turns 5.39 ->
  * 5.19 a second (the syllables spaced as the voice spaces them); closures unchanged. Off: TOY_ALIGN=0 (node) or &toyalign=0
  */
-// (max 0.25: the generator holds a fit within 0.15 s of the aligner's raw letters, and reweigh's letters can sit 0.15+ from those,
-// "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
-const ALIGN = { max: 0.25, gap: 0.01 };
+// (max 0.35: the generator holds a fit within 0.15 s of the aligner's raw letters (0.25 for a one-syllable word), and reweigh's
+// letters can sit 0.15+ from those, "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
+const ALIGN = { max: 0.35, gap: 0.01 };
 const ALIGN_ON = (() => {
   if (typeof location !== 'undefined') return new URLSearchParams(location.search).get('toyalign') !== '0';
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
