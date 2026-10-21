@@ -532,9 +532,9 @@ const LOOK_BEHIND = 2.45;
  * wide (PerformCtx.side), the same through every cut: by the shot's camera, a cut flipped the shoulder and the head with it in
  * one frame (14 at 1.68-1.77, critic r8); and taken by how far to the side the camera is (all of it past sin = `camSoft`), not
  * its sign: as a walker turned, the camera crossed straight ahead and the shoulder flipped, Felix's head at 4,000 rad/s
- * (08 at 13.93, keeper)
+ * (08 at 13.93, keeper). A walk lets go of it over its first fifth and takes it up from its last fifth to `tail` s past its end
  */
-const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
+const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5 };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
 const LOOK_FACE = 0.6;
@@ -2563,7 +2563,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), yaw: +b.body.yaw.toFixed(4), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), lk: (() => { const tr = this.lookTrack(b.plan); const i = this.lookIndex(b.plan, f.t); return tr[i] ? `${tr[i].name}@${tr[i].t.toFixed(2)}` : ''; })(), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), yaw: +b.body.yaw.toFixed(4), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -6613,7 +6613,14 @@ export class Performer {
         // (LOOK_BACK: round behind, over a shoulder and held there; let go of over a walk's start and taken up over its end,
         // as the walk's own look behind is: switched off as a walk set off, the eye-line jumped round, June's head 37 deg in
         // a frame, 14 at 12.92 s)
-        const kBack = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? 1 - ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 1;
+        // (LOOK_BACK.tail: taken up from the walk's last fifth to `tail` s past its end: by its end, the held point swung 100 deg
+        // round in 0.28 s as Felix came to the counter with June behind him, the head 25 deg in a frame, 08 at 13.93, the freeze QA)
+        let kBack = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? 1 - ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 1;
+        if (abOn('backtail')) for (const w of this.walks.get(plan.id) ?? []) {
+          if (t < w.t0 || t > w.t1 + LOOK_BACK.tail) continue;
+          const d = w.t1 - w.t0;
+          kBack = Math.min(kBack, 1 - ss(w.t0, w.t0 + 0.2 * d, t) * (1 - ss(w.t1 - 0.2 * d, w.t1 + LOOK_BACK.tail, t)));
+        }
         if (p && kBack > 0) {
           const eye = approxHead(c, body);
           const v = p.clone().sub(eye);
