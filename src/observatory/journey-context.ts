@@ -8,6 +8,8 @@ export function journeyContext(route: Route) {
   if (!journey || index < 0) return undefined;
   const stop = journey.stops[index];
   const next = journey.stops[index + 1];
-  return { journey, stop, index, next, returnHref: `#/journey/${journey.id}?stop=${stop.id}`,
+  const currentPath = `#/${route.section}${route.id ? `/${encodeURIComponent(route.id)}` : ''}`;
+  const detour = currentPath !== stop.href;
+  return { journey, stop, index, next, currentPath, detour, resumeHref: journeyHref(stop.href, journey.id, stop.id), returnHref: `#/journey/${journey.id}?stop=${stop.id}`,
     nextHref: next ? journeyHref(next.href, journey.id, next.id) : undefined };
 }

@@ -39,3 +39,20 @@ test('plain routes, legacy lab aliases, and invalid encoded IDs remain supported
   assert.equal(parseRoute('#/research/%E0%A4%A').id, undefined);
   assert.equal(parseRoute('#/not-a-room?journey=first-steps&stop=wish').section, 'home');
 });
+
+test('all prerequisite and evidence detours resume their owning stop before advancing', () => {
+  for (const journey of JOURNEYS) for (const stop of journey.stops) {
+    const own = journeyContext(parseRoute(journeyHref(stop.href, journey.id, stop.id)))!;
+    assert.equal(own.detour, false);
+    for (const href of [stop.prerequisite?.href, stop.objection.href, ...stop.sourceIds.map(id => `#/research/${id}`)]) {
+      if (!href || href === stop.href) continue;
+      const context = journeyContext(parseRoute(journeyHref(href, journey.id, stop.id)))!;
+      assert.equal(context.detour, true, `${journey.id}/${stop.id}: ${href}`);
+      const resumed = journeyContext(parseRoute(context.resumeHref))!;
+      assert.equal(resumed.stop.id, stop.id);
+      assert.equal(resumed.currentPath, stop.href);
+      assert.equal(resumed.detour, false);
+      assert.equal(resumed.nextHref, own.nextHref);
+    }
+  }
+});

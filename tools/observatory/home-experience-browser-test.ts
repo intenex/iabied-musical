@@ -61,6 +61,7 @@ try {
     check((await scene.getAttribute('aria-label'))?.includes('Choices are hidden') ?? false, `${width}: prediction precedes revealed choices`);
     check(await places.getAttribute('aria-pressed') === 'true', `${width}: pressed state follows places`);
     check(!await page.locator('.oh-rules').count(), `${width}: rules not disclosed by test selection`);
+    await page.locator('.oh-predict-first > summary').click();
     for (const [letter, shape] of [['A', 'star'], ['B', 'circle'], ['C', 'star']]) {
       await page.getByRole('button', { name: `Predict program ${letter}: ${shape}`, exact: true }).focus();
       await page.keyboard.press('Enter');

@@ -22,6 +22,18 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Clips: `out/review/9-eyeline-{book-01-49-56, book-10-1.7-27.5, book-07-2-11.5, book-16~the-number-9-13.5}-{before,after}.mp4` (before main b333c839, after this).
 - Full QA must cover later: nothing beyond the eye pass. The next full renders should be watched for any shot whose look reads off-target: a look at an object far round, a listener's dart, Ada.
 
+**The eyeline sweep (the landed EYE_READ, every film, both aspects, 1 fps; `<M7>/bin/sweep.sh`, `<M7>/sw/<film>-<aspect>.{json,txt}`, spans `<M7>/sw/summary.txt` by `<M7>/bin/sweepsum.py`):**
+- 3283 samples judged.
+- Read on the wrong side of the lens: 2 single samples, nothing sustained. 14 15.0 (9:16) is June mid-turn in a wide, identical to main. 10 43.0 (9:16) is a 25-px wide with one eye shut.
+- CROSS/WALL: 50 spans, all looked at or explained.
+  - Near-profiles (the far eye behind the nose; eyeread.py now skips |head| > 0.8).
+  - Shut lids (02 53, 05~retrain 5); an eye behind the plant (01 3).
+  - One real but minor pattern: in 3/4 views at 15-19 px (June in 14 19, 14~warning 1-3 9:16, 15 28 and 53 9:16, 17 39 9:16, 01 81 9:16) and two OTS (18 31 June, 06 2 Felix), the FAR eye's iris sits at the outer corner of its narrow seen opening while the near one is mid-way. The common read is in turn units, and the far eye's opening is narrower (half-width ~40 deg near, 23-30 deg far at a lens yaw of -40..-54).
+- Tried and not kept: reading in half-widths per eye (read = weighted mean of s_i (want_i - mid_i) / H_i, yaw_i = mid_i + s_i read H_i, H = 0.7 - 0.33 x max(0, -cy - 0.175) rad). The approved cases were unchanged (01 52 -0.24/-0.25, 10 22 +0.19/+0.13), and so were the WALL cases (15 28 9:16: June's far eye +0.79, near +0.16).
+- The far eye there is turned only +9 deg in its socket at a lens yaw of -52, about its fitted centre (7 deg), so the read measure is suspect at 16-px eyes: the far opening is ~6 px across. Next: check those at a larger render (`eyeline.mts --w 2160 --h 3840`) before changing anything.
+
+**Step 2, `bb426ab1`: a silent l is not said (lipsync.ts `SPELL.lSilent`).** "Talk" made an L key (the tongue up, the jaw half shut), and the jaw closed through it to 0.12 before the k, so the lips met two frames before the M of "Talk me" (01 84.57-84.65). Now the l of talk, walk, would, could, should, folk, half, calm makes no key, and the vowel's jaw falls through the k: 0.12 -> 0.27 at 84.567. That's 29 words in the scripts. shut.mts, closures.mts and snaps.mts are unchanged. QA: the face pass (teeth-through, lip-cross, lid-through, both aspects) on the 18 films with those words, `<M7>/qa/F`; the base (0280b274) has none in any of them.
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.
@@ -31,7 +43,15 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - Nothing reads wrong at 720p. The next real gains are the fit's leftovers (11) and an r rounding check, judged WITH audio.
 - June's laugh (19 50.6 at 1920, `<M7>/v/L0/c.png`; 30 fps sheet `<M7>/ls/laugh19.png`): eyes and teeth read well. The near cheek bulges into a ridge from the nose to the mouth corner and a jowl line along the lower cheek, plus a small fold at the far corner, so the lower face reads puffy, not "attractive and normal". Suspects: sculpt-face.ts NASOLABIAL.bulge 0.0026 (the smile's cheek volume, at the laugh's full lipCornerPull) and CHEEK.up/fwd with perform.ts LAUGH's cheekRaise (~0.8-0.9 with the smile, CHEEK_KNEE above 0.75). Try a laugh-only cap on the nasolabial bulge (face-rig/sculpt: scale its morph by 1 - k x FacePose.laugh) and judge at full size on 19 50.4-51.3, 01 30.7-31.6, 09 32.0, 14 10.5, 13~ai-checks-ai 14.2.
 
-**Next, in order:** (1) the eyeline sweep of every film in both aspects (`<M7>/bin/sweep.sh <out> <port> <step> films...`, then `<M7>/bin/sweepsum.py <out> <step>`: spans flagged WRONG/CROSS/WALL), fix what it lists; (2) June's laugh cheeks (above); (3) lip-sync items (11)-(12) of run 6's list below, judged with audio.
+**State at the 10:40 UTC usage pause:**
+- On main: EYE_READ, 6e144c5b (+ the eyeread tool, 1ae058de).
+- The silent l (bb426ab1) is on main too (pushed with this note): its face pass (`<M7>/qa/F`, the 18 films with those words, both aspects) found no teeth-through, lip-cross or lid-through; the base has none.
+- Uncommitted in out/wt-face: a temporary look-dev hook in face.ts, `&toylaughdbg=cheek,pull` (scales a laugh's cheekRaise and lipCornerPull), to try at 19 50.6 (1920x1080, `<M7>/bin/var.sh <tag> '&toylaughdbg=0.6,1' book-19 50.6 5194 1920 1080` with `<M7>/dist-test` served on :5194) for the laugh's cheek ridge. Remove it before committing whatever the laugh fix becomes.
+
+**Next, in order:**
+1. June's laugh cheeks (above: the hook, then a named constant in LAUGH_FACE; judge at full size on 19 50.4-51.3, 01 30.7-31.6, 09 32.0, 14 10.5, 13~ai-checks-ai 14.2; face-pass QA on those films).
+2. The far eye in small three-quarter views (above).
+3. Lip-sync items (11)-(12) of run 6's list below, judged with audio.
 
 ## RESUME HERE (run 6, 2026-10-21 00:40-05:30 UTC; on the branch `next-face-r6`, NOT main; for a session on any machine)
 

@@ -1,10 +1,10 @@
-/** Manual verification of direct visual entrances; no show playback or provider calls. */
+/** Manual verification of the playable opening; no show playback or provider calls. */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { NO_APP_COPY } from '../../render/browser.ts';
 const base = process.env.MAIN_ENTRANCE_QA_URL ?? 'http://127.0.0.1:5193/';
-const out = 'out/observatory-qa/main-entrance';
+const out = process.env.MAIN_ENTRANCE_QA_OUT ?? 'out/observatory-qa/main-first-play';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const checks: string[] = [], errors: string[] = [], calls: string[] = [];
@@ -18,30 +18,62 @@ try {
     await open();
     const nav = page.getByRole('navigation', { name: 'Choose your way into the experience' });
     assert.equal(await nav.getByRole('link').count(), 3);
-    assert.equal(await page.locator('.ml-world a').count(), 3);
     assert.equal(await nav.getByRole('link', { name: /The musical/ }).getAttribute('href'), '#/show');
-    assert.equal(await page.locator('.ml-world').getByRole('link', { name: /Enter The musical/ }).getAttribute('href'), '#/show');
+    assert.equal(await page.getByRole('link', { name: 'Watch the musical' }).getAttribute('href'), '#/show');
     assert.ok(await page.locator('.ml-landing').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.screenshot({ path: `${out}/initial-${width}.png` });
-    for (const target of ['card', 'door']) {
-      for (const route of ['wish', 'journey']) {
-        await open();
-        const index = route === 'wish' ? 1 : 2;
-        const link = target === 'card' ? page.locator('.ml-door-switch a').nth(index) : page.locator('.ml-world a').nth(index);
-        await link.focus();
-        assert.ok(await link.evaluate(el => el === document.activeElement));
-        if (target === 'door') await link.press('Enter'); else await link.click();
-        await page.waitForURL(url => url.pathname === '/explore/' && url.hash === `#/${route}`);
-        await page.locator('main h1').waitFor();
-        assert.equal(await page.evaluate(() => localStorage.length), 0, 'Navigation earns no progress and creates no notes');
-        checks.push(`${width}: ${target} enters ${route} directly`);
-      }
+    const swap = page.getByRole('button', { name: 'Swap the places', exact: true });
+    const scene = page.locator('.oh-shortcut-scene');
+    if (width <= 390) assert.ok(await swap.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'First action is visible on initial phone viewport');
+    await swap.focus(); await swap.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.oh-run-test'));
+    if (width <= 390) {
+      await page.waitForFunction(() => { const r = document.querySelector('.oh-shortcut-scene')!.getBoundingClientRect(); return r.top >= 48 && r.bottom <= innerHeight; });
+      assert.ok(await page.locator('.oh-run-test').evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 48 && r.bottom <= innerHeight; }), 'Phone Run and changed inputs stay together');
+    }
+    assert.match((await scene.getAttribute('aria-label'))!, /Choices are hidden/);
+    assert.equal(await page.locator('.oh-predict-first').getAttribute('open'), null);
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    await page.waitForFunction(() => document.activeElement?.classList.contains('oh-experiment-result'));
+    assert.match(await page.locator('.oh-experiment-result').innerText(), /A and B choose the star; C chooses the circle/);
+    assert.equal(await page.locator('.oh-prediction-feedback').count(), 0, 'Skipping predictions invents no score');
+    assert.equal(await page.locator('.oh-continue').getAttribute('href'), '/explore/#/learn/generalization');
+    assert.ok(await page.locator('.oh-experiment-result').evaluate(el => {const r=el.getBoundingClientRect();return r.top>=48&&r.bottom<=innerHeight;}));
+    await page.screenshot({ path: `${out}/result-${width}.png` });
+    await page.getByRole('button', { name: 'Swap the colors', exact: true }).click();
+    await page.locator('.oh-predict-first > summary').click();
+    for (const [letter, shape] of [['A','star'],['B','circle'],['C','circle']]) await page.getByRole('button', { name: `Predict program ${letter}: ${shape}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    assert.match(await page.locator('.oh-prediction-feedback').innerText(), /3 of your 3 predictions matched/);
+    await page.locator('.oh-test-log > summary').click();
+    assert.equal(await page.locator('.oh-test-log tbody tr').count(), 3);
+    await page.getByRole('button', { name: 'Reveal the three rules' }).click();
+    assert.ok(await page.getByText('Pick the gold object', { exact: true }).isVisible());
+    assert.equal(await page.locator('.oh-instrument a').count(), 1, 'One visible continuation, including after revealing rules');
+    await page.locator('.oh-continue').click();
+    await page.waitForURL(url => url.pathname === '/explore/' && url.hash === '#/learn/generalization');
+    await page.locator('#nw-chapter-title').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.length), 0);
+    checks.push(`${width}: playable opening, optional predictions, exact observations, direct learning continuation, no stored progress`);
+    await open();
+    await swap.click(); await page.getByRole('button', { name: 'Run this test' }).click();
+    await page.getByRole('button', { name: 'Reset the same-answer experiment' }).click();
+    assert.equal(await page.locator('.oh-continue,.oh-test-log,.oh-run-test').count(), 0);
+    assert.match((await scene.getAttribute('aria-label'))!, /Program A chooses the star. Program B chooses the star. Program C chooses the star/);
+    checks.push(`${width}: reset clears only ephemeral experiment`);
+    for (const route of ['wish', 'journey']) {
+      await open();
+      const link = nav.getByRole('link').nth(route === 'wish' ? 1 : 2);
+      await link.focus(); await link.press('Enter');
+      await page.waitForURL(url => url.pathname === '/explore/' && url.hash === `#/${route}`);
+      await page.locator('main h1').waitFor();
+      assert.equal(await page.evaluate(() => localStorage.length), 0);
+      checks.push(`${width}: secondary strip directly enters ${route} by keyboard`);
     }
     await context.close();
   }
   assert.deepEqual(errors, []);
-  // The status GET is a stub; these entry paths must never send a provider request.
   assert.ok(calls.every(url => new URL(url).pathname === '/api/observatory'));
-  await writeFile(`${out}/result.json`, JSON.stringify({ base, checks, errors, stubbedStatusCalls: calls.length }, null, 2));
+  await writeFile(`${out}/result.json`, JSON.stringify({ base, checks, errors, stubbedStatusCalls: calls.length, paidCalls: 0 }, null, 2));
   console.log(JSON.stringify({ passed: checks.length, errors, base }, null, 2));
 } finally { await browser.close(); }
