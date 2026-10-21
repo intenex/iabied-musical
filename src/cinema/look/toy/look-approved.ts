@@ -326,10 +326,10 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   ],
   "book-08~air-gap": [
     {"i": 1, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 3.37, "plan": {"ots": {"D": 1.5, "th": 0.96, "hk": 0.7}, "sideAt": {"x": 17.7782, "y": 1.5, "z": 23.5494}}},
-    {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 10.87, "plan": {"adj": {"ang": -0.32, "k": 0.7, "dy": 0, "lead": 0, "z": 1, "keys": [{"dt": 0.318, "ang": -0.32}, {"dt": 1.06, "ang": -0.32}, {"dt": 1.802, "ang": -0.32}, {"dt": 2.491, "ang": -0.32}]}, "sideAt": {"x": 20.5299, "y": 1.5, "z": 21.3012}}},
+    {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 10.87, "plan": {"adj": {"ang": -0.55, "k": 0.7, "dy": 0, "lead": 0, "z": 0.8}, "sideAt": {"x": 20.5299, "y": 1.5, "z": 21.3012}}},
     {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 13.52, "plan": {"adj": {"ang": 0.12, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.6684, "ang": 0.16}, {"dt": 2.228, "ang": 0.12}, {"dt": 3.7876, "ang": 0.16}, {"dt": 5.2358, "ang": 0.12}]}, "sideAt": {"x": 19.0888, "y": 1.5, "z": 22.5717}}},
     {"i": 1, "asp": "port", "kind": "ots", "subject": "JUNE", "t0": 3.37, "plan": {"ots": {"D": 1.5, "th": 0.38, "hk": 0.35}, "sideAt": {"x": 17.6832, "y": 1.36, "z": 23.6269}}},
-    {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 10.87, "plan": {"adj": {"ang": -0.24, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.318, "ang": -0.24}, {"dt": 1.06, "ang": -0.24}, {"dt": 1.802, "ang": -0.24}, {"dt": 2.491, "ang": -0.24}]}, "sideAt": {"x": 20.4691, "y": 1.36, "z": 21.3602}}},
+    {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 10.87, "plan": {"adj": {"ang": -0.55, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": 20.4691, "y": 1.36, "z": 21.3602}}},
     {"i": 3, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 13.52, "plan": {"adj": {"ang": 0.08, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.6684, "ang": 0.08}, {"dt": 2.228, "ang": 0.08}, {"dt": 3.7876, "ang": 0.12}, {"dt": 5.2358, "ang": 0.08}]}, "sideAt": {"x": 19.0499, "y": 1.36, "z": 22.6072}}},
   ],
   "book-09": [
