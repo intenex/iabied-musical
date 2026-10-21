@@ -114,6 +114,13 @@ const CUP_SETTLE = { back: 0.6 };
  * chest 0.4 rad to the table and straight back up, 13 at 66.4-67.2). Only these two cups are ever set down (01, 13)
  */
 const PUT_CALM = { leanOut: 1.0, early: 0.5 };
+/**
+ * REACH_FACE: seated, the extra lean of a reach out over the table (a put-down's PUT_LEAN, a pickup's PICK_LEAN, the reach
+ * pass's closing lean) is taken back by the neck `k` of the way, so the face stays readable and the eyes do the looking down:
+ * with the chest 0.42 rad over the table to set his glass down on "One try.", Felix's face was buried at 66.4-66.8 in his single
+ * and it read as a lunge (13, review r7 #2). `globalThis.__toyAB.reachface = false` switches it off
+ */
+const REACH_FACE = { k: 0.85 };
 /** how long before its event a put-down's carry sets off (s): PUT_CALM.early for a cup, landing at e.t + PUT.carry as ever */
 const putEarly = (prop: string) => (CUP_PROPS.has(prop) ? PUT_CALM.early : 0);
 /**
@@ -2450,6 +2457,7 @@ export class Performer {
     this.bodies.clear();
     this.templeNow.clear();
     this.headNow.clear();
+    this.reachLean.clear();
     this.phraseW.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
@@ -2541,11 +2549,14 @@ export class Performer {
         for (const s of goal.hands) gap = Math.max(gap, new THREE.Vector3().setFromMatrixPosition(b.plan.c.handWorld(s)).distanceTo(b.body.arms[s].wrist));
         return gap;
       };
+      const lean0 = b.body.spine?.lean ?? 0;
+      const head0 = b.body.face.head ? { ...b.body.face.head } : null;
       const setLean = (l: number) => {
         b.body.spine = { ...b.body.spine, lean: l };
+        // (REACH_FACE: the neck takes back its share of the pass's own extra lean, seated)
+        if (head0 && abOn('reachface') && b.st.posture === 'sit') b.body.face = { ...b.body.face, head: { ...head0, pitch: (head0.pitch ?? 0) - REACH_FACE.k * Math.max(0, l - lean0) } };
         b.plan.c.pose(b.body);
       };
-      const lean0 = b.body.spine?.lean ?? 0;
       let extra = 0;
       // (a withdraw: measured with the hands back where they let go)
       const keep = goal.at ? (['L', 'R'] as const).map((s) => [s, b.body.arms[s].wrist.clone(), b.body.arms[s].hand.clone()] as const) : null;
@@ -4645,6 +4656,7 @@ export class Performer {
           const calm = CUP_PROPS.has(e.prop);
           const env = u < 1 ? minJerk(clamp(u / (calm ? 1 : 0.6), 0, 1)) : 1 - minJerk(clamp((t - e.t - PUT.carry) / (calm ? PUT_CALM.leanOut : PUT.back), 0, 1));
           if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+          if (L > 0 && seated) this.reachLean.set(plan.id, Math.max(this.reachLean.get(plan.id) ?? 0, L * env));
           // (the closing lean only toward the landing: on the way there, out over the spot, the hand fell 3 cm short and the
           // lean that closed it came on at 5 rad/s, the face 3.8 cm in a frame: 13's Felix setting his glass down at 66.4 s)
           // (a cup's, PUT_CALM, measured at the landing from the carry's start and eased in over all of it: the lean the landing
@@ -4809,6 +4821,7 @@ export class Performer {
             const tPeak = PICK.reach * PICK_LEAN_EASE.inK;
             const env = rise * (1 - minJerk(clamp((t - e.t - tPeak) / (PICK.reach + PICK.lift - tPeak), 0, 1)));
             if (L > 0) body.spine = { ...body.spine, lean: lean0 + L * env };
+            if (L > 0) this.reachLean.set(plan.id, Math.max(this.reachLean.get(plan.id) ?? 0, Math.max(0, L * env)));
             // (the reach pass's closing lean only for the reach, let go of over the lift's first `goalOut`: measured on the lift's
             // path up to the reading hold, it leaned in 0.11 rad inside a 60th of a second and back, Felix's face a smear in his
             // close as he lifted the phone to read, 11 at 44.27)
@@ -5558,6 +5571,8 @@ export class Performer {
   private templeNow = new Map<string, number>();
   /** HEAD_CLEAR: the hands at the face in a gesture this sub-frame ("ID|L"), from the gestures */
   private headNow = new Set<string>();
+  /** REACH_FACE: each actor's extra lean this sub-frame for a reach over the table (rad), from the put-downs and pickups */
+  private reachLean = new Map<CastId, number>();
   /** PHRASE_TABLE: each seated hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
   private phraseW = new Map<string, number>();
   private spins = new Map<string, number>();
@@ -6956,7 +6971,7 @@ export class Performer {
     // (the temple's eased in with the sit's end: switched on as it ended, June's held head stepped 4.9 cm, 16 at 8.70)
     const seatedK = st.posture === 'sit' && st.postureU >= 1 ? 1 : 0;
     const kRub = 1 - RUB.hold * Math.max(rubNear * seatedK, templeNear * (st.posture === 'sit' ? ss(0.5, 1, st.postureU) : 0));
-    const head = { yaw: idle.yaw + add.yaw + (ha.yaw + up.head.yaw) * kRub, pitch: idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + (ha.pitch + up.head.pitch) * kRub + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + (ha.roll + up.head.roll) * kRub };
+    const head = { yaw: idle.yaw + add.yaw + (ha.yaw + up.head.yaw) * kRub, pitch: (abOn('reachface') ? -REACH_FACE.k * (this.reachLean.get(plan.id) ?? 0) : 0) + idle.pitch + add.pitch + nod - laughU * LAUGH_TIP + ex[EX.tired] + GLANCE.dip * this.glanceW(plan, t).subj + (ha.pitch + up.head.pitch) * kRub + affPitch, roll: idle.roll + add.roll + ex[EX.tilt] * (plan.seed % 2 ? 1 : -1) + (ha.roll + up.head.roll) * kRub };
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
