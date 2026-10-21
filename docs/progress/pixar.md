@@ -114,6 +114,38 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - pixar-acting-r7: STAND_ARMS and WALL_KEEP, then 11's phone-close head drop and lens stare, 13's "One try." lunge, 16~the-number's hands-up, 13~ai-checks-ai's opening sit, 10 26.00's head nudge, and the temple pose three times.
     - **pixar-keeper-r7b** (new): 15's fridge highlight, 14~warning's blown-out cardigan, and checking 19's raised laugh close.
   - **Next:** full-r8 when these land.
+  - **Wrapped at 18:40 UTC at ~80%; the next window opens at 20:40 UTC.**
+  - **Landed this window:**
+    - Face:
+      - 7909f798 SPEECH_VOWEL: vowels take their length from the clean voice. envcorr 0.421 -> 0.436.
+      - 80b3f183 EYE_FAR: June's far eye keeps her smile in three-quarter views.
+      - b9a3baab: the eye-motion probe and survey. Eye motion is calm; the one fault is eyes pinned at 20° in long held looks.
+      - r-rounding is right as it was. The "basement" vowel fit was dropped.
+    - Keeper:
+      - 4d4bd001: 14~warning's clean single.
+      - cc570d66 RIM_CLEAR: no fridge streak in 15/05; 14/10 patches gone.
+      - fc867ff3: the centred lens, so soft areas no longer shift.
+      - 19's laugh close left as it is.
+    - Acting:
+      - 9b519c08/01c78ceb WALL_KEEP.
+      - f77ba940 PHONE_READ.hold: 11's ending, no head drop or lens stare.
+      - f2268dc8: side seeds, so June is seated from 13~ai-checks-ai's first frame.
+      - 0917e1e5 RATIO: "one in ten" counts one finger.
+      - ad31641a REACH_FACE: 13's "One try." keeps his face readable.
+      - 66177ea8: listening tilts ease over 0.4/0.9 s; fixes 10 26.0.
+      - fc10bde5: HEAD_LENS on the eyes; fixes 07 19.66's stall.
+      - 8805fa54 MIND_AS: two of the three temple poses varied.
+      - 8b5cd8a2 &toyoff.
+      - STAND_ARMS parked (patches/acting-stand-arms.patch).
+  - **Running through the pause:**
+    - Acting's combined whole-show QA lane, about 6-7 h a side: base 9d543f36 into `acting-r7/fall/base` (:5212), new 8b5cd8a2 into `acting-r7/fall/new` (:5213).
+    - **full-r8** (`bash out/review/fullrev.sh a80d3ebb full-r8`, :5184/:5185): all 36 films with everything above except AWAY_LENS.
+  - **RESUME HERE (after 20:40 UTC):**
+    1. Check full-r8 is complete: 36 mp4s with audio, durations equal to full-r7. Link it at the top of section 9 (mk9.py intro) and tell the user.
+    2. Resume face-r7 on AWAY_LENS (HEAD_LENS is on main).
+    3. Resume acting-r7 to qadiff the combined lane, then bisect and fix anything new.
+    4. If the weekly limit allows, run a fresh-eyes review of full-r8 (opus, one agent, a token budget). Otherwise leave full-r8 for the user.
+    5. The weekly limit (87% at 18:30) runs out in the next window: wrap everything cleanly before it does. A release only on the user's word.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
