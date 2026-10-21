@@ -6,6 +6,7 @@ import './atlas.css';
 import { SourcePeek } from './SourcePeek.tsx';
 import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
+import { hasObjectionScene, ObjectionScene } from './ObjectionScenes.tsx';
 
 const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
 
@@ -99,12 +100,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
   objection: Objection; expanded: boolean; onToggle: () => void; onNavigate: (section: string, id?: string) => void;
 }) {
   const [experimentOpen, setExperimentOpen] = useState(false);
-  return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
-    <h2><button className="ob-objection-toggle" onClick={onToggle} aria-expanded={expanded} aria-controls={`ob-objection-body-${objection.id}`}>
-      <span><span className="ob-kicker">{objection.category}</span><span className="ob-objection-title">{objection.title}</span></span><span className="ob-objection-toggle-icon" aria-hidden="true">{expanded ? '−' : '+'}</span>
-    </button></h2>
-    {!expanded && <p className="ob-objection-preview">{objection.steelman}</p>}
-    {expanded && <div className="ob-objection-body" id={`ob-objection-body-${objection.id}`}>
+  const discussion = <>
       <div className="ob-objection-case"><span className="ob-kicker">The strongest skeptical case</span><p>{objection.steelman}</p></div>
       {objection.id === 'shutdown' && <div className="ob-objection-experiment"><button className="ob-button" aria-expanded={experimentOpen} aria-controls="ob-shutdown-experiment" onClick={() => setExperimentOpen(open => !open)}>{experimentOpen ? 'Close the experiment' : 'Try a small shutdown experiment'} <span aria-hidden="true">{experimentOpen ? '−' : '↗'}</span></button>{experimentOpen && <div id="ob-shutdown-experiment"><Suspense fallback={<p role="status">Opening the experiment…</p>}><ShutdownIncentiveLab onNavigate={onNavigate}/></Suspense></div>}</div>}
       {objection.id === 'iteration' && <p className="ob-objection-experiment"><a className="ob-text-link" href="#/learn/audit">Try it: can choosing the best test score fool you? →</a></p>}
@@ -115,6 +111,14 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
       <SourcePeek claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
       {objection.claimIds[0] && <div className="ob-atlas-dialogue"><button className="ob-button" onClick={() => onNavigate('guide', objection.claimIds[0])}>Explore this disagreement with the guide <span aria-hidden="true">↗</span></button></div>}
+  </>;
+  return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
+    <h2><button className="ob-objection-toggle" onClick={onToggle} aria-expanded={expanded} aria-controls={`ob-objection-body-${objection.id}`}>
+      <span><span className="ob-kicker">{objection.category}</span><span className="ob-objection-title">{objection.title}</span></span><span className="ob-objection-toggle-icon" aria-hidden="true">{expanded ? '−' : '+'}</span>
+    </button></h2>
+    {!expanded && <p className="ob-objection-preview">{objection.steelman}</p>}
+    {expanded && <div className="ob-objection-body" id={`ob-objection-body-${objection.id}`}>
+      {hasObjectionScene(objection.id) ? <><ObjectionScene id={objection.id}/><details className="os-discussion"><summary>Read the case, the book’s reply and sources</summary>{discussion}</details></> : discussion}
     </div>}
   </article>;
 }
