@@ -73,17 +73,18 @@ try {
 
     await check(page, 'neuron-local-calculation', width, async () => {
       await room(page, 'learn');
-      const diagram = await rect(page.locator('.nw-neuron'));
+      const diagram = await rect(page.locator('.nn-mechanism'));
       assert(diagram.y < (width === 1440 ? 800 : 1000), 'A second landing page delays the first neural instrument');
-      assert.match(await page.locator('.nw-control-monitor output').innerText(), /^67%$/);
+      assert.match(await page.locator('.nn-output-lens>output').innerText(), /^67%$/);
+      await page.getByRole('combobox', { name: 'Choose a neuron control' }).selectOption('3');
       const slider = page.getByRole('slider', { name: /Weight 2/ });
       await slider.focus(); await slider.press('End'); await paint(page);
-      const values = await page.locator('.nw-control-panel input[type=range]').evaluateAll(es => es.map(el => Number((el as HTMLInputElement).value)));
+      const values = JSON.parse(await page.locator('.nn-workbench').getAttribute('data-values') ?? '[]') as number[];
       const [x1, x2, w1, w2, bias] = values;
       const sum = x1 * w1 + x2 * w2 + bias, expected = Math.round(100 / (1 + Math.exp(-sum)));
-      assert.equal(await page.locator('.nw-control-monitor output').innerText(), `${expected}%`);
-      assert((await page.locator('.nw-control-monitor small').innerText()).includes(sum.toFixed(2)), 'The local readout must show the actual weighted sum');
-      const monitor = await visible(page, page.locator('.nw-control-monitor'));
+      assert.equal(await page.locator('.nn-output-lens>output').innerText(), `${expected}%`);
+      assert.equal(await page.locator('.nn-soma>output').innerText(), sum.toFixed(3).replace('-', '−'), 'The local readout must show the actual weighted sum');
+      const monitor = await visible(page, page.locator('.nn-output-stage'));
       const control = await visible(page, slider);
       return { values, sum, expected, diagram, monitor, control };
     });
@@ -108,6 +109,7 @@ try {
 
     await check(page, 'treaty-local-payoff', width, async () => {
       await room(page, 'treaty');
+      await page.locator('.tt-terms > summary').click(); await paint(page);
       const detection = page.getByRole('slider', { name: /Chance a breach is detected/ });
       await detection.focus(); await detection.press('Home'); await paint(page);
       const before = await page.locator('.fr-live-lens').innerText();

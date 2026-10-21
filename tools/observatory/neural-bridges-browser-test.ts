@@ -88,6 +88,7 @@ try {
       }
       await room('progress');
       await page.reload(); // Cold-read registry must know both IDs before either chapter mounts.
+      await page.locator('.pc-history > summary').click(); // Saved XP is inside optional practice history.
       assert.equal(await page.locator('.ob-learning-xp strong').innerText(), '20');
       const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), LEARNING_KEY);
       assert.equal(saved.records.length, 2);
