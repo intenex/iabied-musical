@@ -153,7 +153,7 @@ try{
   }
   checked.push('All 8 routes at 1440px, 390px and 320px: no document horizontal overflow; experiment result states also checked on mobile');
   // A hash transition deliberately focuses main. Test first-tab behavior from a fresh document.
-  await page.goto(`${base}?keyboard-check=1#/`);await page.locator('.ob-hero').waitFor();await page.keyboard.press('Tab');
+  await page.goto(`${base}?keyboard-check=1#/`);await page.locator('main h1').waitFor();await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(()=>document.activeElement?.textContent),'Skip to the experience');
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'ob-main');

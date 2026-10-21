@@ -1,0 +1,360 @@
+import { isRegisteredChallenge, type LearningData } from './learning-model.ts';
+
+export type JourneyStop = {
+  id: string;
+  title: string;
+  kind: 'experiment' | 'mechanism' | 'study' | 'argument';
+  question: string;
+  explanation: string;
+  action: string;
+  href: string;
+  actionLabel: string;
+  connection: string;
+  boundary: string;
+  sourceIds: string[];
+  challengeId?: string;
+  attemptIds: string[];
+  completedIds?: string[];
+  prerequisite?: { label: string; href: string };
+  objection: { label: string; href: string };
+  reference?: { label: string; url: string; scope: string };
+};
+export type LearningJourney = {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  destination: string;
+  stops: JourneyStop[];
+};
+
+const textbook = {
+  label: 'Deep Learning · Chapter 6',
+  url: 'https://www.deeplearningbook.org/contents/mlp.html',
+  scope: 'The Neural Workshop’s textbook reference for weighted sums, nonlinear layers, gradients and backpropagation. The browser instrument is a small classroom example.',
+};
+
+const wish: JourneyStop = {
+  id: 'wish', title: 'Give it a goal', kind: 'experiment',
+  question: 'What can a number leave out?',
+  explanation: 'Ask a toy machine to improve a garden. The score is only one part of what you care about. Change the goal and the boundaries, then inspect what improves and what is lost.',
+  action: 'Try two goals for the same garden. Before each run, predict whether the score and wider wellbeing will move together.',
+  href: '#/wish', actionLabel: 'Try the garden',
+  connection: 'This makes the idea of a proxy concrete: a measured target can differ from the outcome we intended. Learning a reward from human feedback introduces another proxy to test.',
+  boundary: 'The garden follows rules written for this demonstration. Its outcomes and numbers are not measurements of real AI risk.',
+  sourceIds: ['concrete-problems', 'rlhf-preferences'], challengeId: 'drill-proxy',
+  attemptIds: ['experiment-wish-proxy', 'drill-proxy'], completedIds: ['wish'],
+  objection: { label: 'Does training make the right goals more likely?', href: '#/objections/goals-not-random' },
+};
+const neuron: JourneyStop = {
+  id: 'neuron', title: 'One calculation', kind: 'mechanism',
+  question: 'What is inside a neuron?',
+  explanation: 'Start with numbers, rather than a mysterious mind. A neuron scales its inputs, adds a bias, then bends the result. You can change each part and see the output respond.',
+  action: 'Make the output close to 50% in two different ways. Notice which changes cancel each other.',
+  href: '#/learn/neuron', actionLabel: 'Move the neuron’s sliders',
+  connection: 'Weights and activations are different: a weight is an adjustable part of the calculation; an activation is the value produced for a particular input. Connecting these calculations gives us a network.',
+  boundary: 'This instrument uses a sigmoid calculation. It illustrates one building block; it is not a language model or a calibrated probability forecast.',
+  sourceIds: [], reference: textbook, attemptIds: ['neural-neuron'],
+  objection: { label: 'How much does a training recipe explain?', href: '#/map/opacity' },
+};
+const network: JourneyStop = {
+  id: 'network', title: 'Connect the pieces', kind: 'mechanism',
+  question: 'What changes when neurons work together?',
+  explanation: 'A hidden layer transforms the inputs before the final calculation combines them. Follow one neuron’s response, then watch the boundary made by the whole network.',
+  action: 'Select one hidden neuron. Rotate the region it responds to by changing its two weights.',
+  href: '#/learn/network', actionLabel: 'Build a small network',
+  connection: 'Nonlinear bends let a network represent boundaries that stacked linear calculations cannot. Being able to represent a solution is separate from actually learning it.',
+  boundary: 'This is a tiny two-input network with visible weights. A useful intuition here does not mean every large network has an equally simple explanation.',
+  sourceIds: [], reference: textbook, attemptIds: ['neural-network'],
+  prerequisite: { label: 'One calculation', href: '#/learn/neuron' },
+  objection: { label: 'Why can a trained model remain hard to read?', href: '#/map/opacity' },
+};
+const training: JourneyStop = {
+  id: 'training', title: 'Let examples teach', kind: 'mechanism',
+  question: 'What does “learning” actually change?',
+  explanation: 'Training measures errors and nudges weights in a direction that reduces the current loss. In this instrument, the boundary and loss curve come from the small network you train.',
+  action: 'Predict whether straight layers can learn XOR. Compare a reset run with and without the hidden bends.',
+  href: '#/learn/training', actionLabel: 'Train the network',
+  connection: 'A gradient describes a local direction. Training success depends on the model, examples and optimization; a small downhill step is not a guarantee of the desired behavior elsewhere.',
+  boundary: 'The network learns from 64 classroom examples. Its held-out examples never supply gradients; a repeatedly inspected held-out set would still need a final independent test in real work.',
+  sourceIds: ['weak-to-strong'], reference: textbook, challengeId: 'drill-gradient',
+  attemptIds: ['neural-training', 'drill-gradient'],
+  prerequisite: { label: 'Connect the pieces', href: '#/learn/network' },
+  objection: { label: 'Training and evolution differ—why does that matter?', href: '#/objections/evolution-analogy' },
+};
+const generalization: JourneyStop = {
+  id: 'generalization', title: 'Change the test', kind: 'mechanism',
+  question: 'Did it learn the rule or a shortcut?',
+  explanation: 'Two clues agree in training, but only one is the intended rule. Break their correlation in new examples and compare the network’s behavior.',
+  action: 'Train on the biased examples. Switch to the held-out examples, then compare with diverse training.',
+  href: '#/learn/generalization', actionLabel: 'Break the shortcut',
+  connection: 'A good score tells us about the tested conditions. Goal misgeneralization is a related research question: a capable policy can pursue a learned goal that diverges under a changed setting.',
+  boundary: 'A shortcut in this classifier does not demonstrate intention, deception or a goal. The research record describes separate experiments with their own evidence.',
+  sourceIds: ['goal-misgeneralization'], challengeId: 'drill-signal',
+  attemptIds: ['neural-generalization', 'drill-signal', 'drill-shift'],
+  prerequisite: { label: 'Let examples teach', href: '#/learn/training' },
+  objection: { label: 'Why not learn from smaller failures?', href: '#/objections/iteration' },
+};
+
+export const JOURNEYS: LearningJourney[] = [
+  {
+    id: 'first-steps', label: 'I’m starting from zero', title: 'From a wish to a learned rule',
+    description: 'Begin with a garden, then build and train a network you can see. No mathematics required to start.',
+    destination: 'You’ll be able to ask what a model learned, and design a better test.',
+    stops: [wish, neuron, network, training, generalization],
+  },
+  {
+    id: 'inside-networks', label: 'I want to see inside', title: 'From tokens to testable explanations',
+    description: 'Continue through attention, a transformer, shared features and causal tests, then challenge an explanation.',
+    destination: 'You’ll separate a vivid picture of a model from a tested explanation.',
+    stops: [
+      {
+        id: 'attention', title: 'Route information', kind: 'mechanism', question: 'What does attention combine?',
+        explanation: 'Tokens create queries, keys and values. Adjust their relationships to see which information is mixed into a token’s representation.',
+        action: 'Change a query coordinate. Predict which attention weight will rise before checking the mixture.',
+        href: '#/learn/attention', actionLabel: 'Mix the token values',
+        connection: 'Attention is one information-routing step inside a transformer. A bright weight helps us inspect that calculation, but is not itself a causal explanation of the final answer.',
+        boundary: 'The small token example uses authored vectors. It does not recover a real model’s intentions or reproduce the cited attention-circuit research.',
+        sourceIds: ['attention-qk'], challengeId: 'drill-attention', attemptIds: ['neural-attention', 'drill-attention'],
+        prerequisite: { label: 'Build and train a network first', href: '#/journey/first-steps' },
+        objection: { label: 'Can we read what a model is doing?', href: '#/map/opacity' },
+      },
+      {
+        id: 'transformer', title: 'Follow a block', kind: 'mechanism', question: 'How do these pieces form a language model?',
+        explanation: 'Follow a representation through an illustrative transformer block: attention mixes information, a small network transforms it, and residual additions preserve a route through the calculation.',
+        action: 'Turn one contribution down. Compare the residual vector before and after the addition.',
+        href: '#/learn/transformer', actionLabel: 'Trace the transformer block',
+        connection: 'A next-token calculation connects token representations to output scores. Training changes the weights used across many such calculations; generation uses those trained weights.',
+        boundary: 'The workshop block is illustrative and leaves out important parts of production transformers. Its numbers are not a trace from a pretrained language model.',
+        sourceIds: ['attention-qk', 'circuit-tracing'], attemptIds: ['neural-transformer'],
+        prerequisite: { label: 'Route information', href: '#/learn/attention' },
+        objection: { label: 'Could bounded tools avoid wider agency?', href: '#/objections/bounded-agency' },
+      },
+      {
+        id: 'superposition', title: 'Share the space', kind: 'mechanism', question: 'Can there be more features than neurons?',
+        explanation: 'Sparse features can share directions in a smaller space. Turn features on together and watch the interference: compact representation comes with tradeoffs.',
+        action: 'Activate two overlapping features together, then compare a pair with more separated directions.',
+        href: '#/learn/superposition', actionLabel: 'Combine the feature vectors',
+        connection: 'Sparse autoencoders try to extract a more interpretable set of features from activations. Toy superposition and real feature-extraction results answer different parts of that problem.',
+        boundary: 'The vectors here were authored for teaching. Finding readable features in a real model does not establish that all relevant behavior has been explained.',
+        sourceIds: ['toy-superposition', 'scaling-monosemanticity'], challengeId: 'drill-superposition',
+        attemptIds: ['neural-superposition', 'drill-superposition', 'drill-vector'],
+        prerequisite: { label: 'Connect the pieces', href: '#/learn/network' },
+        objection: { label: 'What would make interpretability a safety case?', href: '#/map/research' },
+      },
+      {
+        id: 'interventions', title: 'Change a cause', kind: 'mechanism', question: 'Does the explanation predict an intervention?',
+        explanation: 'A correlation suggests where to look. Changing an internal activation lets you test a causal hypothesis—if you also check what else the intervention disturbed.',
+        action: 'Compare the clean and corrupted runs. Patch a proposed signal, then try a control that should not repair the answer.',
+        href: '#/learn/interventions', actionLabel: 'Test the causal circuit',
+        connection: 'Patching and circuit tracing can help test mechanisms. Stronger explanations should make predictions on new cases and survive controls for intervention artifacts.',
+        boundary: 'The workshop circuit is explicitly authored. A repaired answer is a local effect, not proof of a faithful complete explanation or safe future behavior.',
+        sourceIds: ['circuit-tracing', 'interp-illusions'], challengeId: 'drill-patching',
+        attemptIds: ['neural-interventions', 'drill-patching'],
+        prerequisite: { label: 'Share the space', href: '#/learn/superposition' },
+        objection: { label: 'How much safety can this method establish?', href: '#/map/research' },
+      },
+      {
+        id: 'interpretability-debate', title: 'Challenge the lens', kind: 'study', question: 'When does changing an answer fail to explain it?',
+        explanation: 'Read the critique of some intervention-based explanations, then the reply. Compare which controls each side thinks a faithful explanation needs.',
+        action: 'Write down one result that would favor the proposed mechanism and one that would reveal an intervention artifact.',
+        href: '#/research/interp-illusions', actionLabel: 'Inspect the interpretability critique',
+        connection: 'A useful disagreement identifies the test that separates two explanations. Follow the reply as well as the critique; the interpretation is contested.',
+        boundary: 'This critique concerns particular interpretability tests. It does not establish that every circuit explanation fails, or that interpretability has solved safety.',
+        sourceIds: ['interp-illusions', 'interp-illusions-reply'], challengeId: 'research-interp-illusions',
+        attemptIds: ['research-interp-illusions'],
+        objection: { label: 'Does a research direction amount to a safety case?', href: '#/map/research' },
+      },
+    ],
+  },
+  {
+    id: 'tests-and-trust', label: 'I want to test the claims', title: 'What does a passing test tell us?',
+    description: 'Design revealing tests, inspect a failure under shift, then examine a safeguard that helped.',
+    destination: 'You’ll ask what was tested, which alternatives were ruled out, and where a result might transfer.',
+    stops: [
+      {
+        id: 'mirror', title: 'Separate the rules', kind: 'experiment', question: 'Which new example would actually teach you something?',
+        explanation: 'Four possible rules get the same training score. Choose a new example on which they disagree, then observe which explanations survive.',
+        action: 'Avoid another familiar example. Make two candidate rules predict different answers.',
+        href: '#/mirror', actionLabel: 'Design a revealing test',
+        connection: 'A good test discriminates among live explanations. This is the bridge from observing a high score to asking what kind of rule produced it.',
+        boundary: 'The possible rules are fixed in advance in this toy. Real models can have other, unknown strategies.',
+        sourceIds: ['goal-misgeneralization'], challengeId: 'drill-goal',
+        attemptIds: ['room-mirror-transfer', 'drill-goal'], completedIds: ['mirror'],
+        objection: { label: 'Does correct training make this concern disappear?', href: '#/objections/goals-not-random' },
+      },
+      {
+        id: 'goal-misgeneralization', title: 'Inspect the shift', kind: 'study', question: 'Can the right reward still teach the wrong rule?',
+        explanation: 'The research separates reward specification from the behavior learned under it. Inspect the cases in which skills transfer while the learned goal diverges.',
+        action: 'Identify what stayed the same, what changed in the environment, and which behavior distinguishes the competing goals.',
+        href: '#/research/goal-misgeneralization', actionLabel: 'Open the goal-misgeneralization study',
+        connection: 'The study gives evidence for a particular failure mode. Applying it to another model needs an argument about the model, training and setting.',
+        boundary: 'These experiments do not show that every trained policy has a hidden goal or establish the likelihood of catastrophe.',
+        sourceIds: ['goal-misgeneralization'], challengeId: 'research-goal-misgeneralization',
+        attemptIds: ['research-goal-misgeneralization'],
+        prerequisite: { label: 'Separate the rules', href: '#/mirror' },
+        objection: { label: 'Can better training favor the goals we want?', href: '#/objections/goals-not-random' },
+      },
+      {
+        id: 'sleeper-agents', title: 'Test the trigger', kind: 'study', question: 'What can ordinary tests miss?',
+        explanation: 'Researchers deliberately installed conditional backdoors, then tested whether safety training removed them. Compare trigger and nontrigger behavior.',
+        action: 'Name the trigger and the matched control. Explain why passing ordinary prompts alone would not settle this experiment.',
+        href: '#/research/sleeper-agents', actionLabel: 'Inspect the backdoor experiment',
+        connection: 'A selected stress test can reveal a possibility that routine evaluation misses. Its construction matters when deciding what the result supports.',
+        boundary: 'The backdoors were deliberately trained. This is not evidence that an ordinary model spontaneously acquired the same policy.',
+        sourceIds: ['sleeper-agents', 'sleeper-probes'], challengeId: 'research-sleeper-agents',
+        attemptIds: ['research-sleeper-agents'],
+        objection: { label: 'Does lab behavior show a malicious mind?', href: '#/objections/deception-evidence' },
+      },
+      {
+        id: 'ai-control', title: 'Test a defense', kind: 'study', question: 'Can oversight help even with an untrusted model?',
+        explanation: 'Control experiments test protocols against deliberate attempts to subvert them. Inspect both the attacks and the conditions under which the defense helped.',
+        action: 'Identify the trusted part of the protocol. Ask what happens if it shares the attacker’s blind spot.',
+        href: '#/research/ai-control', actionLabel: 'Inspect a control experiment',
+        connection: 'Positive safety results deserve an update. The next question is which assumptions make the result work and whether they hold in intended use.',
+        boundary: 'Success in a coding-task protocol is evidence for that setting. Transfer to different tools, threats and capability gaps remains a separate question.',
+        sourceIds: ['ai-control', 'monitoring-monitorability'], challengeId: 'drill-counterexample',
+        attemptIds: ['drill-counterexample'],
+        objection: { label: 'Could layered monitoring provide enough safety?', href: '#/objections/layered-control' },
+      },
+      {
+        id: 'layered-control', title: 'Keep the objection', kind: 'argument', question: 'What would make layers of protection enough?',
+        explanation: 'Read the strongest case for monitoring, permission boundaries and containment together. Then ask whether their failures could be correlated.',
+        action: 'Choose one safeguard. State the evidence that would make you more confident in it, and one shared failure to test.',
+        href: '#/objections/layered-control', actionLabel: 'Examine the layered-control objection',
+        connection: 'A useful safety case connects tested controls to a specific threat and deployment. Neither a list of safeguards nor a general worry substitutes for that connection.',
+        boundary: 'This is an argument to assess, not an empirical verdict on every deployment. You can keep an uncertain position.',
+        sourceIds: ['ai-control', 'agentic-misalignment-2026'], challengeId: 'drill-monitor',
+        attemptIds: ['drill-monitor'],
+        objection: { label: 'Could other AIs check a dangerous one?', href: '#/objections/many-ais' },
+      },
+    ],
+  },
+  {
+    id: 'evidence-and-doubt', label: 'I’m skeptical of the argument', title: 'Build a case you can disagree with',
+    description: 'Separate a finding from the inference built on it, then compare concerns, benefits and uncertainty.',
+    destination: 'You’ll locate the premise your disagreement turns on, without needing a predetermined conclusion.',
+    stops: [
+      {
+        id: 'premises', title: 'Find the hinge', kind: 'argument', question: 'Which premise carries the conclusion?',
+        explanation: 'The argument is a chain of different kinds of claims. Start with generalization and inspect the support, assumptions and objections attached to that link.',
+        action: 'State the claim in your own words. Separate what was observed from what would have to be true for a broader conclusion.',
+        href: '#/map/generalization', actionLabel: 'Inspect one argument link',
+        connection: 'An experiment can support a premise without establishing an entire chain. A conditional argument still needs its assumptions checked in the case at hand.',
+        boundary: 'The map summarizes the book and editorial objections. Agreement is not a learning outcome or a progress requirement.',
+        sourceIds: ['goal-misgeneralization'], challengeId: 'drill-premise', attemptIds: ['drill-premise'],
+        objection: { label: 'How does serious risk become near-certainty?', href: '#/objections/certainty' },
+      },
+      {
+        id: 'alignment-faking', title: 'Read the setting', kind: 'study', question: 'What was the model trying to preserve?',
+        explanation: 'In this study, strategic compliance sometimes served an earlier harmlessness preference. The setup matters: a concerning strategy and a harmful goal are distinct questions.',
+        action: 'Identify the information given about training and the preference in conflict. Compare the study’s result with the headline you expected.',
+        href: '#/research/alignment-faking', actionLabel: 'Read the alignment-faking record',
+        connection: 'The experiment makes a conditional failure concrete. Its prompts and training context matter when asking whether the same strategy appears elsewhere.',
+        boundary: 'Preserving earlier harmlessness is not a demonstrated malicious preference. The experiment does not establish a universal tendency in all models.',
+        sourceIds: ['alignment-faking'], challengeId: 'research-alignment-faking',
+        attemptIds: ['research-alignment-faking'],
+        objection: { label: 'Does this reveal malice, or something narrower?', href: '#/objections/deception-evidence' },
+      },
+      {
+        id: 'deception-evidence', title: 'Try the rival reading', kind: 'argument', question: 'What does lab deception establish?',
+        explanation: 'Take the objection seriously: role instructions, constructed conflicts and selected scenarios constrain what follows from a demonstrated behavior.',
+        action: 'Propose one controlled change that would distinguish a setup-dependent explanation from a broader tendency.',
+        href: '#/objections/deception-evidence', actionLabel: 'Read the strongest rival interpretation',
+        connection: 'A critique should change which follow-up tests you want. It need not erase a result to narrow what that result establishes.',
+        boundary: 'A selected simulation frequency is not a production incident rate. A possible failure and its real-world prevalence are separate claims.',
+        sourceIds: ['agentic-misalignment', 'anti-scheming'], challengeId: 'drill-denominator',
+        attemptIds: ['drill-denominator'],
+        objection: { label: 'Could positive training results change the case?', href: '#/objections/iteration' },
+      },
+      {
+        id: 'benefits-evidence', title: 'Count the benefits', kind: 'study', question: 'Who gains, and under which conditions?',
+        explanation: 'Inspect workplace evidence of AI assistance. Benefits can be real and uneven; the task, workers and comparison determine what the study can tell us.',
+        action: 'Name the outcome, comparison group and population. Ask which other tasks or groups would need new evidence.',
+        href: '#/research/ai-benefits-productivity', actionLabel: 'Inspect workplace benefit evidence',
+        connection: 'Deciding what to do requires comparing harms and benefits of feasible alternatives. Recognizing benefits does not settle every risk, and recognizing risks does not remove the benefits.',
+        boundary: 'One workplace study does not estimate every economic effect or resolve the whole policy question.',
+        sourceIds: ['ai-benefits-productivity'], challengeId: 'drill-causal', attemptIds: ['drill-causal'],
+        objection: { label: 'What about lives saved by beneficial AI?', href: '#/objections/benefits' },
+      },
+      {
+        id: 'certainty', title: 'Choose your update', kind: 'argument', question: 'How much confidence does the full chain earn?',
+        explanation: 'Return to the strongest disputed step: the move from serious risk to the book’s near-certainty. Identify the premises and uncertainties that carry that move.',
+        action: 'Write one observation that would increase your confidence and one that would decrease it. A numerical estimate is optional.',
+        href: '#/objections/certainty', actionLabel: 'Examine the certainty objection',
+        connection: 'A learning trail can improve your questions without producing agreement. Keep your current position, uncertainty and possible updates visible in your field notes.',
+        boundary: 'The journey offers a curated route through this companion. It is not an exhaustive review, consensus statement or risk calculator.',
+        sourceIds: ['international-safety-2026'], challengeId: 'drill-counterexample', attemptIds: ['drill-counterexample'],
+        objection: { label: 'Inspect the conclusion and its assumptions', href: '#/map/conclusion' },
+      },
+    ],
+  },
+  {
+    id: 'decisions', label: 'I want to know what we can do', title: 'From a better goal to a better decision',
+    description: 'Try feedback, action controls and cooperation, then compare a proposal with its alternatives.',
+    destination: 'You’ll connect a proposed safeguard to what it changes, what it assumes, and what it costs.',
+    stops: [
+      wish,
+      {
+        id: 'preferences', title: 'Learn from feedback', kind: 'study', question: 'Whose judgment enters the reward?',
+        explanation: 'People compare behavior clips; a predictor learns those preferences; a policy learns to improve its predicted score. Trace where the human choices enter.',
+        action: 'Find the step that needs fresh feedback when the policy changes. Ask what a fixed predictor might miss.',
+        href: '#/research/rlhf-preferences', actionLabel: 'Trace the human-feedback loop',
+        connection: 'Human feedback can improve behavior, while the learned reward remains a proxy. Constitutional methods change parts of the feedback process but still involve human choices.',
+        boundary: 'Sparse preference comparisons do not fully specify everything people value, and success on reported tasks is not a guarantee under every shift.',
+        sourceIds: ['rlhf-preferences', 'constitutional-ai'], challengeId: 'drill-preferences',
+        attemptIds: ['research-rlhf-preferences', 'drill-preferences'],
+        objection: { label: 'Could understanding deepen moral concern?', href: '#/objections/moral-learning' },
+      },
+      {
+        id: 'deployment', title: 'Place a boundary', kind: 'experiment', question: 'Which control blocks which failure?',
+        explanation: 'Separate finding a fault, limiting access, blocking an action and restoring local state. Change one safeguard at a time and follow the decision trace.',
+        action: 'Choose the hidden-fault world. Compare an evaluation record with an enforced independent action gateway.',
+        href: '#/deployment', actionLabel: 'Test the release controls',
+        connection: 'A control is useful when it acts on the relevant failure path. An earlier test result and a backup do different jobs from permission enforcement.',
+        boundary: 'The room uses authored scenarios and assumes controls work as described. Real gateways, containment and response times need their own tests.',
+        sourceIds: ['ai-control', 'monitoring-monitorability'], challengeId: 'drill-permission',
+        attemptIds: ['experiment-deployment-controls', 'drill-permission'], completedIds: ['deployment'],
+        objection: { label: 'Why not switch it off?', href: '#/objections/shutdown' },
+      },
+      {
+        id: 'treaty', title: 'Change the incentive', kind: 'experiment', question: 'When does a promise become worth keeping?',
+        explanation: 'At the treaty table, detection and consequences change the payoffs. Compare an impressive penalty with the chance it is actually imposed.',
+        action: 'Keep the penalty fixed and change detection. Predict when breaking the rule still pays in this toy.',
+        href: '#/treaty', actionLabel: 'Try the treaty rules',
+        connection: 'Verification proposals connect claims to observable evidence. Their effectiveness depends on access, enforcement, institutions and what can actually be measured.',
+        boundary: 'Toy credits and fixed counterpart policies do not model the full choices of real states or firms. The experiment suggests a mechanism, not a policy forecast.',
+        sourceIds: ['verification-mechanisms'], attemptIds: ['room-treaty-incentives'], completedIds: ['treaty'],
+        objection: { label: 'What if a halt cannot be enforced?', href: '#/objections/coordination' },
+      },
+      {
+        id: 'policy-tradeoffs', title: 'Compare the choices', kind: 'argument', question: 'Which alternative would actually be better?',
+        explanation: 'A risk claim does not choose a policy by itself. Compare narrower controls, restraint and other feasible responses, including their benefits and possible harms.',
+        action: 'Take one proposal to the Court of Possible Futures. Add its strongest objection and the evidence that would change your decision.',
+        href: '#/court', actionLabel: 'Build and challenge a policy case',
+        connection: 'Your evidence can inform a decision without removing value judgments. Make the comparison explicit, including who benefits, who bears costs and which uncertainties matter.',
+        boundary: 'The court helps structure your reasoning. It does not calculate an optimal policy or establish that one response is inevitable.',
+        sourceIds: ['ai-benefits-productivity', 'ai-open-models'], attemptIds: ['room-court-evidence'],
+        objection: { label: 'Could narrower policies work better?', href: '#/objections/plural-policies' },
+      },
+    ],
+  },
+];
+
+export type StopEvidence = { status: 'unrecorded' | 'explored' | 'attempted' | 'answered'; label: string };
+
+/** A trail is descriptive local activity, never a mastery, agreement or reading score. */
+export function stopEvidence(stop: JourneyStop, data: LearningData, completed: readonly string[]): StopEvidence {
+  const attempts = data.records.filter(record => stop.attemptIds.includes(record.id) && isRegisteredChallenge(record.id, record.topic) && record.attempts > 0);
+  if (attempts.some(record => record.solvedAt !== undefined)) return { status: 'answered', label: 'Related question answered correctly' };
+  if (attempts.length) return { status: 'attempted', label: 'Related question attempted' };
+  if (stop.completedIds?.some(id => completed.includes(id))) return { status: 'explored', label: 'Activity explored' };
+  return { status: 'unrecorded', label: 'No recorded activity' };
+}
+
+export function journeyActivity(journey: LearningJourney, data: LearningData, completed: readonly string[]) {
+  const stops = journey.stops.map(stop => stopEvidence(stop, data, completed));
+  return { stops, recorded: stops.filter(stop => stop.status !== 'unrecorded').length, nextIndex: stops.findIndex(stop => stop.status === 'unrecorded') };
+}
+
+export const getJourney = (id?: string) => JOURNEYS.find(journey => journey.id === id) ?? JOURNEYS[0];
