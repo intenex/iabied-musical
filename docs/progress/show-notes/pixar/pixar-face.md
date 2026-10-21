@@ -78,6 +78,11 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Clip: `out/review/9-fareye-book-19-49.5-53-{before,after}.mp4` (before `&toyeyefar=0,0,0,0`).
 - QA: lid-through and iris-hidden on all 34 speaking films, both aspects (`<M7>/qa/L`): none (the base has none). Landed on main.
 
+**Item 3, the squeezed vowels ("basement" 18 40.17), tried and dropped:** the fit refused "basement." because its "-ment" peak sits 0.245 s before the aligner's centre (the aligner runs a phrase's last letters into the pause). `speechalign.mts` FIT_MAXEND (a phrase-final word's last syllable may come up to that much earlier; off by default) at 0.3 fits it.
+- Its "a" goes from 0.36 to 0.50 of its asked jaw (0.30 -> 0.43).
+- Whole show: envcorr 0.436 -> 0.438; vowelvis under 0.7 89 -> 92; shut.mts grid under 0.5 11 -> 14, under 0.7 114 -> 116.
+- Mixed and invisible at full size, so not written (the director's bar: land only if visible). The other leftovers (vowelvis's worst: "upgrade", "tomorrow.", "wanting?", "nobody") are single words at 0.4-0.5 of their jaw.
+
 **Next (the director, 2026-10-22): the AWAY_LENS hold fix, in perform.ts, AFTER acting's 46a06801 (HEAD_LENS on the eyes' eye-line, next-acting-r7) lands on main (check `git log origin/main -- src/cinema/look/toy/perform.ts`).**
 - Shape: after a look has held past ~15 deg in the head for ~0.4 s, ease the head round so the eyes settle at 10-12 deg. The head adds only what the eyes give back. Own off-switch (`&toy...=0`).
 - Check at full size: 18~enforce 12.5-15.1, 18 16.8, 14 14.07. Whole-film QA on those films. Clip with sound.
