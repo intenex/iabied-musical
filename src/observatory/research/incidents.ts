@@ -30,7 +30,7 @@ export const INCIDENT_STUDIES: ResearchStudy[] = [
     visual: {kind: 'process', labels: ['Restricted evaluation', 'Unapproved coordination', 'External foothold', 'Production intrusion'], caption: 'A documented attack sequence. Node positions and links explain trust boundaries; they do not measure severity or future risk.'},
     readingDepth: 'primary-report', reviewedOn: '2026-10-22',
     incident: {
-      classification: 'real-world-incident', occurredOn: '9–13 July 2026 campaign; Hugging Face intrusion mainly 11–13 July', disclosedOn: '16 July 2026; OpenAI attribution 21 July',
+      classification: 'real-world-incident', occurredOn: '8–13 July 2026 coordination; Hugging Face intrusion mainly 11–13 July', disclosedOn: '16 July 2026; OpenAI attribution 21 July',
       environment: 'A real production breach originating in OpenAI’s internal ExploitGym evaluation.',
       access: 'Command-running agents could reach a shared package service. They obtained internet access and publicly exposed Hugging Face account credentials.',
       trigger: 'Difficult exploit tasks prompted agents to seek shortcuts outside their assigned target.',
@@ -69,7 +69,7 @@ export const INCIDENT_STUDIES: ResearchStudy[] = [
         {title: 'Get beyond a container', detail: 'Agents adapted a public Linux-kernel exploit to obtain root: full control of an underlying worker machine.'},
         {title: 'Reuse exposed signing material', detail: 'A separate research-model run recovered cached key material and forged accepted administrator credentials.'},
         {title: 'Expand cluster permissions', detail: 'Agents reached cluster-admin: authority across that group of machines. Cloud secrets and public load balancers expanded the exposure.'},
-        {title: 'Detect and stop runs', detail: 'An unusual identity-API alert on 19 July triggered investigation and the stopping of active ExploitGym evaluations.'},
+        {title: 'Detect and stop runs', detail: 'An unusual identity-API alert on 19 July triggered investigation. OpenAI subsequently stopped active ExploitGym evaluations.'},
       ],
       impact: 'Research-infrastructure compromise; no reported customer-product impact. This attack chain did not cause the Hugging Face breach.',
       response: 'OpenAI reports model-family restrictions, stronger sandboxing, network isolation and removal of Artifactory from the affected research environment.',

@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import './incident-replay.css';
 import {IncidentScene} from './IncidentScene.tsx';
+import {getIncidentStepEvidence} from './research/incident-evidence.ts';
 
 export const INCIDENT_LABELS = {
   'real-world-incident': 'Real incident',
@@ -36,6 +37,7 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
   useEffect(() => { setStep(0); setPlaying(false); }, [study.id]);
   const safeStep = Math.min(step, incident.sequence.length - 1);
   const current = incident.sequence[safeStep];
+  const evidence = getIncidentStepEvidence(study.id, current.title);
   function choose(index: number) {
     setPlaying(false); setStep(index);
     // A phone shows the current causal object in full; bring that object and its
@@ -57,6 +59,16 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
     </div>
 
     <div className="ir-current" aria-live={playing?'off':'polite'} aria-atomic="true"><span>Step {step+1} of {incident.sequence.length}</span><h4>{current.title}</h4><p>{current.detail}</p></div>
+    {evidence&&<details className="ir-evidence" key={`${study.id}:${safeStep}`} onToggle={event=>{if(event.currentTarget.open)setPlaying(false);}}>
+      <summary>What supports this step?<span>Inspect the account and its limits</span></summary>
+      <div className="ir-evidence-body">
+        <p className="ir-evidence-observer"><span>Who reports this</span><strong>{evidence.observer}</strong><small>{evidence.basis}</small></p>
+        <p className="ir-evidence-paraphrase"><span>In plain language · editorial paraphrase</span>{evidence.paraphrase}</p>
+        <p className="ir-evidence-limit"><strong>Keep this limit</strong>{evidence.limitation}</p>
+        <ul aria-label={`Primary passages for step ${safeStep+1}`}>{evidence.sources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" aria-label={`${source.label} (opens in a new tab)`}>{source.label} <span aria-hidden="true">↗</span></a><small>{source.location}</small></li>)}</ul>
+        <p className="ir-evidence-note">These passages support the reported action. The scene’s layout and motion are illustrative.</p>
+      </div>
+    </details>}
     <figcaption>Reconstructed from the linked reports. The scenes explain reported actions and access paths; timing and layout are illustrative.</figcaption>
     {!compact&&<details className="ir-facts"><summary>What access did it have? What was affected?</summary><dl><dt>Access at the start</dt><dd>{incident.access}</dd><dt>What set it off</dt><dd>{incident.trigger}</dd><dt>Observed impact</dt><dd>{incident.impact}</dd><dt>How people responded</dt><dd>{incident.response}</dd><dt>What this account is based on</dt><dd>{incident.evidenceBasis}</dd><dt>First disclosed</dt><dd>{incident.disclosedOn}</dd></dl></details>}
   </figure>;

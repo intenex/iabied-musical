@@ -82,6 +82,38 @@ try {
     assert.equal(await page.locator('.oh-continue,.oh-test-log,.oh-run-test').count(), 0);
     assert.match((await scene.getAttribute('aria-label'))!, /Program A chooses the star. Program B chooses the star. Program C chooses the star/);
     checks.push(`${width}: reset clears only ephemeral experiment`);
+    await open();
+    const companion = nav.getByRole('link').nth(1);
+    assert.equal(await companion.getAttribute('href'), '/explore/#/home/try');
+    await companion.focus(); await companion.press('Enter');
+    await page.waitForURL(url => url.pathname === '/explore/' && url.hash === '#/home/try');
+    const atExperiment = async () => {
+      await page.waitForFunction(() => {
+        const section = document.querySelector('#oh-first-experiment');
+        const heading = document.querySelector('#oh-first-title');
+        const control = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Swap the places');
+        if (!section || !heading || !control) return false;
+        const top = section.getBoundingClientRect().top;
+        const title = heading.getBoundingClientRect();
+        return document.activeElement === section && top < 80 && title.top >= 0 && title.bottom < innerHeight && control.getBoundingClientRect().bottom <= innerHeight;
+      });
+    };
+    await atExperiment();
+    assert.equal(await page.getByRole('link', { name: 'Watch the musical instead' }).getAttribute('href'), '/#/show');
+    await page.screenshot({ path: `${out}/companion-handoff-${width}.png` });
+    await page.reload(); await atExperiment();
+    await page.goBack(); await page.locator('.ml-landing').waitFor();
+    await page.goForward(); await atExperiment();
+    assert.equal(await page.evaluate(() => localStorage.length), 0);
+    await page.getByRole('link', { name: 'The Observatory home', exact: true }).click();
+    await page.waitForURL(url => url.hash === '#/');
+    await page.waitForFunction(() => scrollY === 0);
+    assert.ok(await page.getByRole('link', { name: 'Watch the musical', exact: true }).evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+    assert.equal(await page.locator('.oh-entry-story').count(), 0);
+    await page.getByRole('button', { name: 'Or explore the ideas below' }).focus();
+    await page.keyboard.press('Enter');
+    await atExperiment();
+    checks.push(`${width}: companion handoff, refresh and history start at a focused playable idea; direct home remains musical-first`);
     for (const route of ['wish', 'journey']) {
       await open();
       const link = route === 'wish' ? nav.getByRole('link').first() : page.locator('.ml-footer a');
@@ -97,4 +129,7 @@ try {
   assert.ok(calls.every(url => new URL(url).pathname === '/api/observatory'));
   await writeFile(`${out}/result.json`, JSON.stringify({ base, checks, errors, stubbedStatusCalls: calls.length, paidCalls: 0 }, null, 2));
   console.log(JSON.stringify({ passed: checks.length, errors, base }, null, 2));
+} catch (error) {
+  await writeFile(`${out}/failure.json`, JSON.stringify({ base, checks, errors, failure: error instanceof Error ? error.stack : String(error), paidCalls: 0 }, null, 2));
+  throw error;
 } finally { await browser.close(); }

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SameAnswerExperiment } from './SameAnswerExperiment.tsx';
 import { WorkshopInvitation } from './WorkshopInvitation.tsx';
 import { LuminousField } from './LuminousField.tsx';
@@ -48,10 +48,24 @@ const ALL_ROOMS = [
   ['The Reading Room', '#/sources', 'Book, sources & method'],
 ] as const;
 
-export function ObservatoryHome() {
+export function ObservatoryHome({ startAtExperiment = false }: { startAtExperiment?: boolean }) {
+  const firstExperiment = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!startAtExperiment) return;
+    // Let the route's own scroll reset finish before honoring this explicit entry.
+    const frame = requestAnimationFrame(() => {
+      firstExperiment.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      firstExperiment.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [startAtExperiment]);
+  function exploreBelow() {
+    firstExperiment.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    firstExperiment.current?.focus({ preventScroll: true });
+  }
   return <div className="oh-home">
-    <section className="oh-hero" aria-labelledby="oh-hero-title"><div className="oh-hero-copy"><p className="oh-eyebrow">The interactive musical</p><h1 id="oh-hero-title">If anyone<br/>{' '}builds it,<br/><em>{' '}everyone dies.</em></h1><p className="oh-hero-lede">We’re building machines more powerful than ourselves. Can we keep a say in what happens next?</p><p className="oh-hero-story">A big question. Nineteen songs. Come for the story, and decide what you think.</p><a className="oh-watch-musical" href="/#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a><button className="oh-explore-below" onClick={() => document.getElementById('oh-first-experiment')?.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'})}>Or explore the ideas below <span aria-hidden="true">↓</span></button></div><LuminousField className="oh-hero-art"/></section>
-    <section className="oh-first-experiment" id="oh-first-experiment" aria-labelledby="oh-first-title"><header><p className="oh-eyebrow">Start with one small question</p><h2 id="oh-first-title">Same answer.<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change one detail to uncover the different rules behind the same answer.</p><span>Two minutes. No background needed.</span></header><SameAnswerExperiment/></section>
+    <section className="oh-hero" aria-labelledby="oh-hero-title"><div className="oh-hero-copy"><p className="oh-eyebrow">The interactive musical</p><h1 id="oh-hero-title">If anyone<br/>{' '}builds it,<br/><em>{' '}everyone dies.</em></h1><p className="oh-hero-lede">We’re building machines more powerful than ourselves. Can we keep a say in what happens next?</p><p className="oh-hero-story">A big question. Nineteen songs. Come for the story, and decide what you think.</p><a className="oh-watch-musical" href="/#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a><button className="oh-explore-below" onClick={exploreBelow}>Or explore the ideas below <span aria-hidden="true">↓</span></button></div><LuminousField className="oh-hero-art"/></section>
+    <section ref={firstExperiment} className="oh-first-experiment" id="oh-first-experiment" aria-labelledby="oh-first-title" tabIndex={-1}><header><p className="oh-eyebrow">Start with one small question</p><h2 id="oh-first-title">Same answer.<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change one detail to uncover the different rules behind the same answer.</p><span>Two minutes. No background needed.</span>{startAtExperiment && <a className="oh-entry-story" href="/#/show">Watch the musical instead <span aria-hidden="true">↗</span></a>}</header><SameAnswerExperiment/></section>
     <div className="oh-inference"><p>A good answer doesn’t tell you<br/><em>what a machine actually learned.</em></p><a href="#/learn/generalization">Investigate the shortcut <span aria-hidden="true">→</span></a></div>
     <LearningLandscape/>
     <details className="oh-deeper-workshop"><summary><span><small>Go deeper, one step at a time</small><strong>Build your own tiny neural network.</strong></span><span aria-hidden="true">+</span></summary><WorkshopInvitation/></details>

@@ -17,6 +17,7 @@ const ReadingRoom = lazy(() => import('./ReadingRoom.tsx').then(m => ({ default:
 const FrontierRooms = lazy(() => import('./FrontierRooms.tsx').then(m => ({ default: m.FrontierRooms })));
 const ReflectionRooms = lazy(() => import('./ReflectionRooms.tsx').then(m => ({ default: m.ReflectionRooms })));
 const NeuralWorkshop = lazy(() => import('./NeuralWorkshop.tsx').then(m => ({ default: m.NeuralWorkshop })));
+const AuditSelectionLab = lazy(() => import('./neural/AuditSelectionLab.tsx').then(m => ({ default: m.AuditSelectionLab })));
 const Journey = lazy(() => import('./Journey.tsx').then(m => ({ default: m.Journey })));
 const LearningProgress = lazy(() => import('./LearningProgress.tsx').then(m => ({ default: m.LearningProgress })));
 const routeTitles: Record<Section, string> = { home: 'The Observatory', journey: 'Your Learning Trail', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room', research:'The Evidence Observatory', mirror:'The Training Mirror', treaty:'The Treaty Table',court:'The Court of Possible Futures',future:'A Letter from Tomorrow',learn:'The Neural Workshop',progress:'Your Learning Constellation' };
@@ -65,10 +66,10 @@ export function App() {
       <TrailContinuation route={route} compact/>
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
-          {route.section === 'home' && <ObservatoryHome />}
+          {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} />}
-          {route.section === 'learn' && <NeuralWorkshop initialId={route.id} />}
+          {route.section === 'learn' && (route.id === 'audit' ? <AuditSelectionLab /> : <NeuralWorkshop initialId={route.id} />)}
           {route.section === 'progress' && <LearningProgress />}
           {route.section === 'journey' && <Journey key={`${route.id}/${route.stop ?? ''}`} initialId={route.id} initialStopId={route.stop} />}
           {route.section === 'notebook' && <Notebook />}

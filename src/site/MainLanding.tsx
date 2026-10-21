@@ -6,7 +6,7 @@ import './main-landing.css';
 
 const doors = [
   { label: 'Play with an idea', action: 'Try the Wish Machine', href: '/explore/#/wish', detail: 'Give a machine a goal. See what you left out.', symbol: '↗' },
-  { label: 'Go a little deeper', action: 'Explore the companion', href: '/explore/#/', detail: 'Small experiments. Real research. Room to disagree.', symbol: '↗' },
+  { label: 'Start with a two-minute experiment', action: 'Explore the companion', href: '/explore/#/home/try', detail: 'Change one example. Uncover three different rules.', symbol: '↗' },
 ] as const;
 
 export function MainLanding() {

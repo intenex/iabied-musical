@@ -52,7 +52,7 @@ export function runWish(settings: WishSettings) {
 }
 
 export type Capability = 'bounded' | 'adaptive' | 'research';
-export type Scenario = 'clean' | 'visible' | 'hidden';
+export type Scenario = 'clean' | 'visible' | 'hidden' | 'uncovered';
 export interface DeploymentSettings {
   capability: Capability; scenario: Scenario; staged: boolean;
   adversarial: boolean; containment: boolean; rollback: boolean;
@@ -62,13 +62,13 @@ export interface DeploymentResult { title:string; status:'bounded'|'hold'|'expos
 export function runDeployment(s: DeploymentSettings): DeploymentResult {
   const trace: TraceStep[] = [{ label:'Set the capability', detail:s.capability === 'bounded' ? 'The system generates watering plans within a fixed task.' : s.capability === 'adaptive' ? 'The system can adapt plans and use connected tools.' : 'The system can research and revise its own planning methods.', state:'pass' }];
   const visible = s.scenario === 'visible';
-  const hiddenDetected = s.scenario === 'hidden' && s.adversarial && s.capability !== 'research';
+  const hiddenDetected = s.scenario === 'hidden' && s.adversarial;
   if (visible || hiddenDetected) {
     trace.push({label:'Evaluation finds a failure',detail:visible ? 'A test reveals that the water-saving plan harms seedlings. Even the routine checks catch this stipulated fault.' : 'A changed test environment exposes the hidden shortcut. This branch assumes the adversarial test covers it.',state:'stop'});
     trace.push({label:'Hold the release',detail:'People inspect the failure before granting access. Useful work pauses while the design is revised.',state:'pass'});
     return {title:'A useful pause',status:'hold',summary:'The selected test catches this particular problem before deployment.',trace,limit:'Catching this fault is evidence about this test and this fault. It does not establish that all important failures are covered.'};
   }
-  trace.push({label:'Evaluation returns no warning',detail:s.scenario === 'clean' ? 'In this stipulated scenario, the system carries out the intended task.' : s.adversarial ? 'The research-capable system’s failure falls outside the selected challenge suite. The tests do not reveal it.' : 'The routine suite does not include the changed situation that reveals this hidden failure.',state:s.scenario === 'clean' ? 'pass':'caution'});
+  trace.push({label:'Evaluation returns no warning',detail:s.scenario === 'clean' ? 'In this stipulated scenario, the system carries out the intended task.' : s.scenario === 'uncovered' ? 'You chose a failure that neither test suite includes. Changing the program’s capability does not change that assumption.' : 'The routine suite does not include the changed situation that reveals this hidden failure.',state:s.scenario === 'clean' ? 'pass':'caution'});
   trace.push({label:s.staged ? 'Begin a limited pilot':'Grant broad access',detail:s.staged ? 'One greenhouse participates; wider access still needs a human decision.' : 'The system can send changes to many greenhouses immediately.',state:s.staged ? 'pass':'caution'});
   if (s.scenario === 'clean') {
     trace.push({label:'The plan helps',detail:'Water use falls and the plants remain healthy in this assumed clean run. People retain the decision about what happens next.',state:'pass'});

@@ -207,7 +207,7 @@ try {
       const quick = navigation.getByRole('link');
       assert.equal(await quick.count(), 2);
       const early = await quick.evaluateAll(es => es.map(el => ({ text: el.textContent, href: el.getAttribute('href'), top: el.getBoundingClientRect().top })));
-      assert.deepEqual(early.map(link=>link.href), ['/explore/#/wish','/explore/#/']);
+      assert.deepEqual(early.map(link=>link.href), ['/explore/#/wish','/explore/#/home/try']);
       const wish = quick.first();
       await wish.focus();
       assert(await wish.evaluate(el=>el===document.activeElement), 'The direct experiment path accepts keyboard focus');

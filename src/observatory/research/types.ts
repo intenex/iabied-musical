@@ -1,5 +1,13 @@
 export type ResearchCategory = 'alignment' | 'control' | 'interpretability' | 'evaluations' | 'governance' | 'foundations';
 export type ResearchSignal = 'concern' | 'progress' | 'mixed' | 'framework';
+/** An editorial paraphrase of a named primary account, not a new observation. */
+export type IncidentStepEvidence = {
+  observer: string;
+  basis: string;
+  paraphrase: string;
+  limitation: string;
+  sources: {url: string; label: string; location: string}[];
+};
 /** Classification describes the setting, not severity or a probability of future harm. */
 export type ResearchIncident = {
   classification: 'real-world-incident' | 'authorized-demonstration' | 'controlled-evaluation';

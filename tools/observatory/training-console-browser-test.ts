@@ -12,7 +12,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 async function paint(p:Page){await p.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));}
 async function snapshot(p:Page){return p.locator('.nt-training').evaluate(el=>({task:el.getAttribute('data-task') as Task,step:Number(el.getAttribute('data-step')),width:Number(el.getAttribute('data-width')),diverse:el.getAttribute('data-diverse')==='true',linear:el.getAttribute('data-linear')==='true',rate:Number(el.getAttribute('data-rate'))}));}
-async function verify(p:Page){const s=await snapshot(p);let n=createNetwork(s.width,21,s.linear);const data=dataset(s.task,'train',64,s.diverse);for(let i=0;i<s.step;i++)n=trainStep(n,data,s.rate);const probe=await p.locator('.nt-probe').evaluate(el=>({x:Number(el.getAttribute('data-x')),y:Number(el.getAttribute('data-y')),prob:Number(el.getAttribute('data-probability')),target:el.getAttribute('data-target')}));assert(Math.abs(probe.prob-forward(n,probe.x,probe.y).p)<1e-12);const expected=s.task==='shortcut'?(Math.abs(probe.x)<1e-12?'boundary':String(Number(probe.x>0))):String(s.task==='xor'?Number(probe.x*probe.y>0):Number(probe.x+probe.y>.05));assert.equal(probe.target,expected);const scores=[metrics(n,data).accuracy,metrics(n,dataset(s.task,'test',96)).accuracy].map(v=>`${Math.round(v*100)}%`);assert.deepEqual(await p.locator('.nw-scoreboard strong').allTextContents(),scores);return {...s,probe,scores};}
+async function verify(p:Page){const s=await snapshot(p);let n=createNetwork(s.width,21,s.linear);const data=dataset(s.task,'train',64,s.diverse);for(let i=0;i<s.step;i++)n=trainStep(n,data,s.rate);const probe=await p.locator('.nt-probe').evaluate(el=>({x:Number(el.getAttribute('data-x')),y:Number(el.getAttribute('data-y')),prob:Number(el.getAttribute('data-probability')),target:el.getAttribute('data-target')}));assert(Math.abs(probe.prob-forward(n,probe.x,probe.y).p)<1e-12);const expected=s.task==='shortcut'?(Math.abs(probe.x)<1e-12?'boundary':String(Number(probe.x>0))):String(s.task==='xor'?Number(probe.x*probe.y>0):Number(probe.x+probe.y>.05));assert.equal(probe.target,expected);const scores=[metrics(n,data).accuracy,metrics(n,dataset(s.task,'test',96)).accuracy].map(v=>`${Math.round(v*100)}%`);assert.deepEqual(await p.locator('.nw-scoreboard strong').allTextContents(),scores);const heightScore=`${Math.round(dataset(s.task,'test',96).filter(p=>Number(forward(n,p.x,p.y).p>=.5)===Number(p.y>0)).length/96*100)}%`;return {...s,probe,scores,heightScore};}
 try{
 for(const width of [1440,768,390,320]){
  const context=await browser.newContext({viewport:{width,height:width>900?1000:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
@@ -22,14 +22,31 @@ for(const width of [1440,768,390,320]){
   await p.goto(`${base}#/learn/${mode}`);await p.locator('.nt-training').waitFor();await p.evaluate(()=>document.fonts.ready);await paint(p);
   const train=p.getByRole('button',{name:/Train the network/});const opening=await train.boundingBox();assert(opening&&opening.y>=0&&opening.y+opening.height<=p.viewportSize()!.height,`First action hidden at ${width}: ${JSON.stringify(opening)}`);
   const initial=await verify(p);assert.equal(initial.step,0);
+  if(mode==='generalization'){
+   assert.equal(await p.getByRole('button',{name:'Training set',exact:true}).getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('.nt-clue-observation').count(),0,'Do not reveal a learned clue before observation');
+   assert.equal(await p.locator('.nt-clue-test').count(),0,'First action is Train');
+   const optional=p.locator('.nt-clue-guess>summary');await optional.click();
+   const heightGuess=p.getByRole('button',{name:'Height',exact:true});await heightGuess.focus();await heightGuess.press('Enter');assert.equal(await heightGuess.getAttribute('aria-pressed'),'true');
+   await p.getByRole('button',{name:'Left versus right',exact:true}).click();assert.equal(await heightGuess.getAttribute('aria-pressed'),'false');
+   assert.deepEqual(await verify(p),initial,'Guessing must not change training state');
+   assert.equal(await p.evaluate(()=>localStorage.length),0,'Optional guess must stay ephemeral');await optional.click();
+  }
   const map=p.locator('.nt-training .nw-map svg');await map.focus();await map.press('ArrowLeft');const probeMoved=await verify(p);assert.equal(probeMoved.step,0);assert(probeMoved.probe.x<initial.probe.x);if(mode==='generalization'){for(let i=0;i<9;i++)await map.press('ArrowLeft');assert.equal((await verify(p)).probe.target,'boundary');}
   await p.getByRole('button',{name:'One update',exact:true}).click();assert.equal((await verify(p)).step,1);
   await p.getByRole('button',{name:'Reset weights',exact:true}).click();
   for(let i=0;i<10;i++)await p.getByRole('button',{name:'100 updates',exact:true}).click();
   const fitted=await verify(p);assert.equal(fitted.step,1000);assert.deepEqual(fitted.scores,mode==='training'?['100%','92%']:['100%','60%']);
   if(mode==='generalization'){
+   assert.equal(await p.locator('.nt-clue-guess button[aria-pressed=true]').count(),0,'Reset clears the temporary guess');
+   const beforeInspect=await snapshot(p);await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();
+   assert.deepEqual(await snapshot(p),beforeInspect,'Inspecting unseen examples must not update weights');
+   assert.equal(await p.getByRole('button',{name:'Held-out set',exact:true}).getAttribute('aria-pressed'),'true');
+   assert((await p.locator('.nt-clue-observation').innerText()).includes(`60% match left/right; ${fitted.heightScore} match height`),'Observation must match the independently reconstructed model');
+   assert.match(await p.locator('.nt-clue-observation').innerText(),/follow height more closely/);
    await p.getByRole('button',{name:'Diverse · y varies freely',exact:true}).click();assert.equal((await verify(p)).step,0);assert.match(await p.locator('.nw-comparison').innerText(),/60% held-out/);
    for(let i=0;i<10;i++)await p.getByRole('button',{name:'100 updates',exact:true}).click();assert.deepEqual((await verify(p)).scores,['100%','100%']);
+   await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();assert.match(await p.locator('.nt-clue-observation').innerText(),/follow left\/right more closely/);
   }
   await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();await p.waitForFunction(()=>Number(document.querySelector('.nt-training')?.getAttribute('data-step'))>0);await p.getByRole('button',{name:/Pause training/}).click();const paused=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),paused);
   {const boxes=await Promise.all([train,p.locator('.nt-training .nw-map'),p.locator('.nt-probe'),p.locator('.nw-training-live')].map(el=>el.boundingBox()));assert(boxes.every(b=>b&&b.y>=0&&b.y+b.height<=p.viewportSize()!.height),`Control/map/probe/results not together at ${width}: ${JSON.stringify(boxes)}`);}
