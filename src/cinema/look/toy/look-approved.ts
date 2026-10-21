@@ -96,6 +96,20 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; f
   'book-18~enforce': { whole: true, next: true, fx: true, cheat: true, room: true },
   'book-19': { whole: true, next: true, fx: true, cheat: true, room: true },
 };
+/**
+ * pinned wides that hold their master still (no follow pan, look.ts followAim), by aspect and start in the released
+ * timing (within APPROVED_T0). 10's 9:16 wide at 42.62 (41.82 as it plays) followed June to the lamp switch beside the
+ * lens and back, and Felix in from the door: ~70 deg of pans in 5.7 s, up to 51 deg/s. The action spans the room's width
+ * (the switch to the door), which no 9:16 frame holds, and other camera places panned as much; held, June walks out to
+ * the switch and back in, and the room going dark tells the switch. (Hand-kept: genapproved.py rewrites only the tables
+ * below.)
+ */
+export const HOLD_WIDES: Record<string, { asp: 'land' | 'port'; t0: number }[]> = {
+  'book-10': [{ asp: 'port', t0: 42.62 }],
+};
+export function holdsWide(id: string, asp: 'land' | 'port', t0: number) {
+  return !!HOLD_WIDES[id]?.some((h) => h.asp === asp && Math.abs(h.t0 - t0) < APPROVED_T0);
+}
 export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   "book-01": [
     {"i": 1, "asp": "land", "kind": "ots", "subject": "JUNE", "t0": 5.34, "plan": {"ots": {"D": 1.15, "th": 0.86, "hk": 0}}},

@@ -2,6 +2,43 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 7, camera steps on main after run 6 landed; 2026-10-21 from ~08:15 UTC)
+
+**Run 6 is on main: 5385517a** (merge of `run6` 81678fae into origin/main; no film-code difference from run6, so its QA
+and finaldiff stand). The acting regressions the run-6 QA found went to pixar-acting-r7 (16 45.23 brow-rub into the
+forehead, 16 42.83 9:16 flick, the 13/15 twin-pose/hands, the small ones); the 01/10 eye-lines are pixar-face-r7's.
+
+**How I run a camera step now** (the director: one QA-clean step at a time pushed to main; window + whole-film QA in both
+aspects against main before the step): out/wt-k2 at main 5385517a serves :5197 (the A/B base; rebuild it when main's
+film code moves); out/wt-kdev is the commit tree, its build on :5199 (never rebuild it while a QA or render runs from
+it: build probes elsewhere); out/wt-props builds probe variants into dist-* folders served on :5196/:5198
+(`<M>/keeper-int/setpin.py <film> <asp> <i> '<plan json>'` rewrites one pin). QA: finalqa5.sh NOCHECKOUT=1 on each
+server into `<M>/keeper-int/c/<commit>`, then qadiff base -> new. Push: `git fetch; git rebase origin/main` (main moves
+with docs and the Observatory) then `git push origin HEAD:main`.
+
+**Landed on main (each QA'd whole film, both aspects, against main):**
+- 1cd7cae3: 08~air-gap's single on Felix re-pinned for his new counter mark (swing -0.55; landscape z 0.8). QA clean.
+- 19d46d1a: 04's 21.4 s close on June cut at her second line (`@shot ots JUNE` in show/book/04-going-hard.md; the
+  new shot at 30.37 pinned like 11.81's OTS-as-single, landscape 0.88/k 0.8, 9:16 0.6). The other cuts keep their
+  times and kinds (later pins match by start). QA identical counts.
+- d67a322f: the lamp's pull-cord bead up under the rim (set-layout.ts LAMP_SWITCH y 1.6 -> 1.77): off June's
+  bun in 14's OTS 12.79-14.67 in both aspects. Framing couldn't clear it (otsHold 9-17 cm lower or 25 cm sideways only
+  moved it to the bun's edge: `<M>/keeper-int/b14/sheet2-3.jpg`); 03's standing single checked. QA of 14 and 03,
+  both aspects: identical counts.
+
+**Looked at, not changed:**
+- 10's 9:16 wide 41.82-47.54 (the fast pan): the follow swings ~70 deg in 5.7 s, up to 51 deg/s, as June walks to the
+  lamp switch beside the lens and back and Felix comes in; the action spans the room's width (switch to door), which no
+  9:16 frame holds, so it must follow. Two other 9:16 camera places (front-right, front-centre) still pan 47 deg/s and
+  61-67 deg in all. Needs a follow change (a portrait pan-speed cap, or a longer mean in follow mode), which touches every
+  follow wide: a whole-show QA. Not started.
+- 04 3.45-4.4: Felix's head drops ~1/5 frame after the cut by his own settle (the camera drifts 5 cm). A camera hold
+  can't fix it; a later cut (MOVE_CUT.settle 0.35 -> ~0.8 s, generic: 04, 09 3.45, 16 9.06) could. Sent to
+  pixar-acting-r7: they take it (Felix's sit arriving by the sit's end + ~0.3 s); leave MOVE_CUT.settle as it is.
+  `<M>/keeper-int/s04/sheet.jpg`.
+- 9:16 wides past the edge after sits: in the run-6 QA only 09 2.25 (June 2/10 face points at the left edge, the
+  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags.
+
 ## RESUME HERE (run 6 integration, 2026-10-21 from ~05:45 UTC; on the branch `run6`, not main)
 
 Scratch: `<M>/keeper-int/` (`lanes.sh` the QA lanes, `clips.sh` the review clips, `c/0280b274` the QA, `fd/log.txt` finaldiff,

@@ -66,7 +66,7 @@ try {
         await room('journey/inside-networks');
         await page.locator('.jy-stop').nth(index).click();
         await page.locator('.jy-prerequisite a').click();
-        await page.waitForURL(`**/#/learn/${id}`);
+        await page.waitForURL(`**/#/learn/${id}?**`);
         await page.locator(id === 'text-loop' ? '.tl-demo' : '.dl-lab').waitFor();
       }
       checks.push(`${width}px: both new instruments open from their actual guided-trail prerequisite`);
