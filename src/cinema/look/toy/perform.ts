@@ -605,11 +605,12 @@ const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as con
  * from `on`[0] to [1] rad, at most `max` rad: on a look at nothing ('away', a thought) the head adds only what the eyes give
  * back from where they could reach to `settle` and the eyes settle there (the gaze where it was); on someone or something
  * the head turns on until the eyes, on them, are at `settle`. Let go of over `out` s before the next change of eye-line's cue and through its turn; not
- * under a glance. (Run 7, face-r7's eye-motion survey: through AWAY_LENS's thinking looks in one's own close the face stayed
+ * under a glance; only in one's own single, close or OTS, from `cut` s after the cut onto it; not for a look past `behind`
+ * rad in the head. (Run 7, face-r7's eye-motion survey: through AWAY_LENS's thinking looks in one's own close the face stayed
  * to the lens and the eyes sat at their 20 deg limit for seconds, June 2.6 s in 18~enforce at 12.5-15.1 (25.8 deg down
  * too), 18 at 16.8, 14 at 14.07; 8 s of June's closes and 10 of Felix's singles and OTS over the show.) `&toyeyehold=0`
  */
-const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22 } };
+const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, cut: 0.3, behind: [0.9, 1.3] as const, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22 } };
 const EYE_HOLD_ON = typeof location === 'undefined' || !location.search.includes('toyeyehold=0');
 // (look-dev: &toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax)
 {
@@ -6484,20 +6485,23 @@ export class Performer {
     }
     return { w, subj };
   }
-  /** EYE_HOLD's weight at t: each of the last few eye-lines held from `after` s past its arrival, let go of from `out` s
-   *  before the next one's cue through its turn (continuous across a change: the one before is still counted) */
+  /** EYE_HOLD's weight at t, and how much of it is on a look at nothing ('away'): each of the last few eye-lines held from
+   *  `after` s past its arrival, let go of from `out` s before the next one's cue through its turn; each window with its own
+   *  look's kind, so neither jumps at a change (the one before is still counted) */
   private eyeHoldK(plan: ActorPlan, t: number) {
     const tr = this.lookTrack(plan);
-    if (!tr.length) return 0;
+    if (!tr.length) return { k: 0, away: 0 };
     const i = this.lookIndex(plan, t), H = EYE_HOLD;
-    let k = 0;
+    let k = 0, kA = 0;
     for (let j = Math.max(0, i - 2); j <= i; j++) {
       const kin = j === 0 ? 1 : minJerk(clamp((t - (tr[j].t + LOOK_TURN + H.after)) / H.ease, 0, 1));
       const nx = tr[j + 1];
       const kout = nx ? 1 - minJerk(clamp((t - (nx.t - H.out)) / (H.out + LOOK_TURN), 0, 1)) : 1;
-      k = Math.max(k, kin * kout);
+      const w = kin * kout;
+      if (w > k) k = w;
+      if (tr[j].name === 'away') kA = Math.max(kA, w);
     }
-    return k;
+    return { k, away: k > 0 ? kA / k : 0 };
   }
   /** does the eye-line stay on a glance's thing after it, for GLANCE.subjOut x 2 s (GLANCE.subjOut) */
   private sameAfter(plan: ActorPlan, g: { a: number; b: number; name: string }) {
@@ -6896,6 +6900,8 @@ export class Performer {
       }
       body.spine = { ...body.spine, twist: base + tw };
     }
+    // (EYE_HOLD's look: before the darts and the thought cuts, which are the eyes' own quick moves)
+    const lookHeld = look.clone();
     // (acting.ts UPPER: the upper face's life, the brow keys, flashes, thought cuts and the listener's small moves)
     const up = actingOf(this.scene).upper(plan.id, t);
     // (DART: on someone, the eyes dart between their eyes and now and then to the mouth; the head doesn't follow them;
@@ -7097,19 +7103,28 @@ export class Performer {
     // the first pass posed it, so only in the second)
     const holdEyes = { x: 0, y: 0 };
     if (precise && EYE_HOLD_ON && abOn('eyehold')) {
-      const kH = this.eyeHoldK(plan, t) * (1 - Math.max(gw.w, gw.subj));
+      const eh = this.eyeHoldK(plan, t);
+      // (in one's own single, close or OTS, from a little after the cut onto it: where the eyes are seen)
+      const kS = ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? ss(f.shot.t0, f.shot.t0 + EYE_HOLD.cut, f.frameT ?? t) : 0;
+      // (not on a person where HEAD_LENS cheats the face to the lens: turning the head on toward them undid its cheat, and the
+      // two fought frame to frame, 18's June at 27.63)
+      const kPer = HEAD_LENS_ON && abOn('headlens') ? this.onPersonK(plan, t) : 0;
+      const kH = eh.k * kS * (1 - kPer) * (1 - Math.max(gw.w, gw.subj));
       if (kH > 0) {
         c.headGroup.updateWorldMatrix(true, false);
-        const loc = look.clone().applyMatrix4(c.headGroup.matrixWorld.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
+        const loc = lookHeld.clone().applyMatrix4(c.headGroup.matrixWorld.clone().invert()).sub(V(0, c.anchors.eyeL[1], c.anchors.eyeL[2]));
         const ey = Math.atan2(loc.x, loc.z), ep = Math.atan2(-loc.y, Math.hypot(loc.x, loc.z)) + 0.1 * ex[EX.away] + fa.eyesDown;
         // (a look at nothing ('away', a thought): the gaze stays where the eyes could reach, the head takes what they give back
         // and they settle; a look at someone or something: the head turns on toward it until the eyes, on it, settle)
-        const away = this.lookNameAt(plan, t) === 'away';
+        // (blended by the held looks' kinds, eh.away, so a change between the two kinds is continuous)
+        const away = eh.away;
         const hold = (a: number, reach: number, H: { settle: number; on: readonly [number, number]; max: number }) => {
-          const w = ss(H.on[0], H.on[1], Math.abs(reach));
-          const add = Math.sign(a) * Math.min(H.max, Math.max(0, Math.abs(away ? reach : a) - H.settle) * w);
+          // (and not for a look round behind the head: there the turn's side flips)
+          const w = ss(H.on[0], H.on[1], Math.abs(reach)) * (1 - ss(EYE_HOLD.behind[0], EYE_HOLD.behind[1], Math.abs(a)));
+          const addOf = (x: number) => Math.min(H.max, Math.max(0, Math.abs(x) - H.settle) * w);
+          const add = Math.sign(a) * (away * addOf(reach) + (1 - away) * addOf(a));
           // (the eyes' own offset: no further than they could reach before, so the gaze stays where it was and they settle)
-          const back = away ? Math.sign(a) * Math.max(0, Math.abs(a) - Math.abs(reach)) * w : 0;
+          const back = Math.sign(a) * away * Math.max(0, Math.abs(a) - Math.abs(reach)) * w;
           return { add: add * kH, back: back * kH };
         };
         const hy = hold(ey, eyeTurn(ey), EYE_HOLD.yaw), hp = hold(ep, clamp(ep, -0.4, 0.45), EYE_HOLD.pitch);
