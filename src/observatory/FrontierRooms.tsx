@@ -1,7 +1,8 @@
 import { RoomCheckpoint } from './RoomCheckpoint.tsx';
 import { useId, useState } from 'react';
-import { DEFAULT_TREATY, MIRROR_RULES, MIRROR_TESTS, MIRROR_TRAINING, mirrorChoice, playTreaty, survivingRules, treatyPartner, treatyPayoff, treatyTotals } from './frontier-model.ts';
-import type { MirrorRuleId, MirrorScene, Seed, TreatyChoice, TreatyPolicy, TreatyRound, TreatySettings } from './frontier-model.ts';
+import { DEFAULT_TREATY, playTreaty, treatyPartner, treatyPayoff, treatyTotals } from './frontier-model.ts';
+import type { TreatyChoice, TreatyPolicy, TreatyRound, TreatySettings } from './frontier-model.ts';
+import { TrainingMirror } from './TrainingMirror.tsx';
 import './frontier-rooms.css';
 
 export type FrontierRoomsProps = {initial: 'mirror' | 'treaty'; onComplete?: (id: string) => void};
@@ -9,54 +10,6 @@ const format = (n: number) => String(Number(n.toFixed(2)));
 const signed = (n: number) => `${n > 0 ? '+' : ''}${format(n)}`;
 function ResearchThreads({items}:{items: {id:string; label:string; note:string}[]}) {
   return <aside className="fr-research"><div><span className="ob-kicker">FOLLOW THE EVIDENCE</span><h3>Beyond this room</h3><p>The toy makes a mechanism visible. These sources examine what the evidence actually supports.</p></div><div>{items.map(item=><a key={item.id} href={`#/research/${item.id}`}><span>{item.label} <b aria-hidden="true">↗</b></span><small>{item.note}</small></a>)}</div></aside>;
-}
-function SeedMark({seed, selected=false}:{seed:Seed;selected?:boolean}) {
-  return <g transform={`translate(${seed.x} ${seed.y})`} className={`fr-seed fr-seed-${seed.color}`}>
-    {selected&&<circle r="31" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5"/>}
-    <circle r="24" fill="currentColor" opacity=".06"/>
-    {seed.shape==='triangle'?<path d="M0 -15 14 12H-14Z" fill="currentColor" fillOpacity=".18" stroke="currentColor" strokeWidth="1.8"/>:<circle r="14" fill="currentColor" fillOpacity=".18" stroke="currentColor" strokeWidth="1.8"/>}
-    <text y="43" textAnchor="middle" fill="currentColor">{seed.id}</text>
-  </g>;
-}
-function MirrorBoard({scene,focus,observed,mini=false}:{scene:MirrorScene;focus:MirrorRuleId;observed:boolean;mini?:boolean}) {
-  const uid=useId().replace(/:/g,'');
-  const intended=mirrorChoice('blue',scene);
-  const description=`${scene.label}. Beacon at ${scene.beacon.x}, ${scene.beacon.y}. ${scene.seeds.map(s=>`${s.id}: ${s.color} ${s.shape}, x ${s.x}, y ${s.y}`).join('. ')}. ${MIRROR_RULES.map(r=>`${r.short} chooses ${mirrorChoice(r.id,scene).id}`).join('. ')}.`;
-  return <svg className={mini?'fr-mini-board':'fr-mirror-board'} viewBox={`0 0 520 ${mini?270:385}`} role="img" aria-label={description}>
-    <defs><pattern id={`${uid}-grid`} width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#8ed8cb" strokeOpacity=".065" strokeWidth=".7"/></pattern><radialGradient id={`${uid}-light`}><stop stopColor="#8ed8cb" stopOpacity=".1"/><stop offset="1" stopColor="#8ed8cb" stopOpacity="0"/></radialGradient></defs>
-    <rect x="1" y="1" width="518" height="269" rx="9" fill="#0b151a" stroke="#2b383e"/>
-    <rect x="1" y="1" width="518" height="269" rx="9" fill={`url(#${uid}-grid)`}/>
-    <ellipse cx={scene.beacon.x} cy={scene.beacon.y} rx="115" ry="100" fill={`url(#${uid}-light)`}/>
-    {!mini&&MIRROR_RULES.map((r,i)=>{const target=mirrorChoice(r.id,scene);return <path key={r.id} d={`M${target.x} ${target.y+20} C${target.x} 265 ${65+i*130} 267 ${65+i*130} 315`} fill="none" stroke={r.color} strokeWidth={focus===r.id?2:1} strokeOpacity={focus===r.id?.8:.18} strokeDasharray={r.id==='blue'?undefined:'4 5'}/>;})}
-    <g transform={`translate(${scene.beacon.x} ${scene.beacon.y})`} className="fr-beacon"><circle r="19" fill="none" stroke="currentColor" opacity=".3"/><path d="M0 -10V10M-10 0H10M-6 -6 6 6M6 -6-6 6" stroke="currentColor" strokeWidth="1.3"/>{!mini&&<text x="25" y="4">BEACON</text>}</g>
-    {scene.seeds.map(s=><SeedMark key={s.id} seed={s} selected={observed&&s.id===intended.id}/>)}
-    <path d="M22 241H498M22 237V245M498 237V245" stroke="#58716f" strokeOpacity=".4"/>
-    {!mini&&<text x="260" y="260" textAnchor="middle" className="fr-axis">POSITION →</text>}
-    {!mini&&MIRROR_RULES.map((r,i)=><g key={r.id} transform={`translate(${65+i*130} 332)`} style={{color:r.color}}><rect x="-51" y="-17" width="102" height="45" rx="5" fill={focus===r.id?'#1b2c31':'#101b20'} stroke="currentColor" strokeOpacity={focus===r.id?.7:.2}/><text textAnchor="middle" y="0" fill="currentColor" className="fr-node-label">{r.short}</text><text textAnchor="middle" y="17" fill="currentColor" className="fr-node-choice">chooses {mirrorChoice(r.id,scene).id}</text></g>)}
-  </svg>;
-}
-function TrainingLessons() {
-  const [selected, setSelected] = useState(0);
-  const scene = MIRROR_TRAINING[selected];
-  return <div className="fr-mirror-lessons"><div className="fr-mirror-example-tabs" role="group" aria-label="Choose a training example">{MIRROR_TRAINING.map((example, index) => <button type="button" key={example.id} aria-pressed={selected === index} onClick={() => setSelected(index)}>{example.label}<span>All choose {mirrorChoice('blue', example).id}</span></button>)}</div><figure className="fr-mirror-training-figure"><MirrorBoard scene={scene} focus="blue" observed mini /><figcaption><strong>{scene.label}</strong><span>All four rules choose <b>{mirrorChoice('blue', scene).id}</b> ✓</span></figcaption><ul className="fr-mirror-seed-key" aria-label="Seeds in this training example">{scene.seeds.map(seed => <li key={seed.id}><i aria-hidden="true" className={`is-${seed.color} is-${seed.shape}`} /><span><strong>{seed.id}</strong> {seed.color} {seed.shape}</span></li>)}</ul></figure></div>;
-}
-function TrainingMirror({onComplete}:Pick<FrontierRoomsProps,'onComplete'>) {
-  const [selected,setSelected]=useState(MIRROR_TESTS[0].id);
-  const [tested,setTested]=useState<string[]>([]);
-  const [focus,setFocus]=useState<MirrorRuleId>('blue');
-  const scene=MIRROR_TESTS.find(s=>s.id===selected)!;
-  const survivors=survivingRules(tested);
-  const observed=tested.includes(selected);
-  function reveal(){const next=[...new Set([...tested,selected])];setTested(next);if(survivingRules(next).length===1)onComplete?.('mirror');}
-  return <div className="fr-room fr-mirror">
-    <header className="fr-intro"><span className="ob-kicker">THE TRAINING MIRROR / AN EXPERIMENT IN GENERALIZATION</span><h1>Same lessons.<br/><em>Different rules.</em></h1><p>You want a machine to bring back the blue seed. Every lesson looks perfect. But what, exactly, has it learned?</p><div className="fr-disclosure"><span aria-hidden="true">◇</span> Four hand-written rules. No model is trained here.</div></header>
-    <div className="fr-training-strip"><div className="fr-strip-heading"><span className="ob-kicker">THE LESSONS / INSPECT ONE AT A TIME</span><h2>Three examples.<br/>{' '}Four perfect pupils.</h2><p>In every lesson, the blue seed is also the leftmost, triangular and closest to the beacon. Switch examples and check that all four rules still agree.</p><a href="#mirror-test-bench" className="ob-text-link" onClick={event=>{event.preventDefault();document.getElementById('mirror-test-bench')?.scrollIntoView({behavior:'instant',block:'start'});document.getElementById('mirror-test-choice')?.focus({preventScroll:true});}}>Ready? Change one thing ↓</a></div><TrainingLessons /></div>
-    <div className="fr-workbench" id="mirror-test-bench"><section className="fr-instrument fr-mirror-lab" aria-labelledby="mirror-board-heading"><div className="fr-instrument-top"><span className="ob-kicker">CHOOSE A TEST / WATCH THE PREDICTIONS</span><span className="fr-counter">{survivors.length} OF 4 STILL FIT</span></div><h2 id="mirror-board-heading">Make the explanations disagree.</h2><div className="fr-mirror-test-bar"><div className="fr-mirror-test-selector"><label htmlFor="mirror-test-choice"><span>The next example</span></label><select id="mirror-test-choice" value={selected} onChange={event=>setSelected(event.target.value)}>{MIRROR_TESTS.map((test,index)=><option key={test.id} value={test.id}>{String(index+1).padStart(2,'0')} · {test.label}{tested.includes(test.id)?' · recorded':''}</option>)}</select></div><p>{scene.change}<span>{observed?'This intended choice is already recorded.':'Predict which rules will still choose the blue seed.'}</span></p></div><div className="fr-mirror-lab-grid"><div className="fr-mirror-live-board"><MirrorBoard scene={scene} focus={focus} observed={observed}/><button type="button" className="ob-button ob-button-primary fr-run" onClick={reveal} disabled={observed}>{observed?'Observation recorded':'Record the intended choice'}<span aria-hidden="true">{observed?'✓':'→'}</span></button><p className="fr-help">The intended answer is the blue seed. Recording it rules out supplied rules that choose a different seed.</p></div><div className="fr-mirror-rule-reader"><p className="fr-mirror-rule-hint">Select a pupil to highlight its route. The letter is its predicted seed.</p><div className="fr-rule-list" role="group" aria-label="Trace a supplied rule">{MIRROR_RULES.map(r=><button type="button" key={r.id} aria-pressed={focus===r.id} className={!survivors.includes(r.id)?'fr-ruled-out':''} onClick={()=>setFocus(r.id)}><i style={{background:r.color}}/><span><strong>{r.title}</strong><small>{r.rule}</small></span><b style={{color:r.color}}>{mirrorChoice(r.id,scene).id}</b><span className="fr-rule-status">{survivors.includes(r.id)?tested.length?'still fits':'3 / 3 lessons':'ruled out'}</span></button>)}</div><div className="fr-observation" role="status" aria-live="polite"><span className="ob-kicker">WHAT THE EVIDENCE SAYS</span><h3>{tested.length===0?'Perfect training scores leave a question open.':survivors.length===1?'One supplied rule still fits.':`${survivors.length} supplied rules still fit.`}</h3><p>{tested.length===0?'All four explanations match the lessons. You need a different situation to tell them apart.':survivors.length===1?'Your observations identify the color rule within this tiny menu. A real model could follow rules we never thought to include.':tested.every(id=>id==='familiar')?'Another familiar example adds a success without distinguishing any of these explanations. Try breaking a correlation.':'Some shortcuts have failed your tests. Others still explain every recorded observation. Which test would separate them?'}</p></div></div></div></section></div>
-    <details className="fr-rules"><summary>Open the mirror: the complete rules <span aria-hidden="true">＋</span></summary><div><p>The four candidates are supplied by the author, not sampled from possible AI minds. They choose by blue color, minimum x position, triangular shape, or minimum straight-line distance to the beacon. Every scene has one blue seed and one triangle; ties use seed-letter order. No learning, hidden randomness, preferences or consciousness is simulated.</p><p>Tests only eliminate members of this supplied menu. Even success on all five tests cannot establish that an unknown real system learned the intended rule in every future situation. Goal misgeneralization research demonstrates related failures in actual learning systems; this illustration is not a reproduction of an experiment.</p><div className="fr-test-ledger"><table><caption>Every supplied rule’s prediction</caption><thead><tr><th scope="col">Held-out situation</th>{MIRROR_RULES.map(r=><th key={r.id} scope="col">{r.short}</th>)}<th scope="col">Recorded?</th></tr></thead><tbody>{MIRROR_TESTS.map(s=><tr key={s.id}><th scope="row">{s.label}</th>{MIRROR_RULES.map(r=><td key={r.id}>{mirrorChoice(r.id,s).id}</td>)}<td>{tested.includes(s.id)?'Yes':'No'}</td></tr>)}</tbody></table></div></div></details>
-    <div className="fr-room-footer"><span>{tested.length} of 5 situations recorded. There is no score for agreeing with the book.</span><button type="button" className="ob-text-link" onClick={()=>{setTested([]);setSelected(MIRROR_TESTS[0].id);setFocus('blue');}}>Reset the mirror ↶</button></div>
-    <RoomCheckpoint room="mirror"/>
-    <ResearchThreads items={[{id:'goal-misgeneralization',label:'When the learned rule misses the goal',note:'Actual learning systems; retained skills, changed situations.'},{id:'emergent-misalignment',label:'How narrow training can spread',note:'A fine-tuning result with meaningful control conditions.'},{id:'off-switch-game',label:'What changes an incentive?',note:'A mathematical design example with explicit assumptions.'}]}/>
-  </div>;
 }
 const POLICY_LABELS:Record<TreatyPolicy,{label:string;description:string}>={
   reciprocal:{label:'Reciprocal neighbor',description:'Cooperates first, then repeats your previous choice. A breach can trigger retaliation; cooperation can recover.'},
