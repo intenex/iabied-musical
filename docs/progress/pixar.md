@@ -107,6 +107,13 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     2. Write review-r7.md from the reviewer's findings and route them: camera items to a fresh keeper (model opus, out/wt-k2/wt-kdev, :5196-5199), acting to acting-r7, face to face-r7.
     3. Face continues with lip-sync timing (envcorr.mts 0.421) and r-rounding.
     4. When the round's fixes are in, run full-r8 (`bash out/review/fullrev.sh HEAD full-r8`) for the user. A release only on the user's word; before it, archive superseded revs (films-site at 19,303 of 20,000).
+- **Run 7, third window (from 15:41 UTC 2026-10-21).**
+  - The second window ended at 99% after the pause; the builders' WIP was saved on their branches. 2bcb0c34 is review-r7.md: no blockers. The director judged what the reviewer didn't reach: eye-lines fixed, June's laugh natural, lip shapes right.
+  - **Running:**
+    - pixar-face-r7: the teeth, SPEECH_VOWEL (WIP 6435e6ec), r-rounding, and 07's blink-open jump.
+    - pixar-acting-r7: STAND_ARMS and WALL_KEEP, then 11's phone-close head drop and lens stare, 13's "One try." lunge, 16~the-number's hands-up, 13~ai-checks-ai's opening sit, 10 26.00's head nudge, and the temple pose three times.
+    - **pixar-keeper-r7b** (new): 15's fridge highlight, 14~warning's blown-out cardigan, and checking 19's raised laugh close.
+  - **Next:** full-r8 when these land.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
