@@ -241,6 +241,19 @@ export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24
  * corner. The ball is a whole sphere turning about its centre, so no turn opens a gap round it)
  */
 export const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as const, sidePitch: 0.1 };
+/**
+ * THE FAR EYE'S SQUINT (EYE_FAR, run 7; the director on June's laugh close, 19 50.0-50.5: "the far eye squints oddly while
+ * the near one is open"). Seen from its nose's side (the lens `from` to `to` rad round from the socket's axis toward the
+ * nose), an eye's opening foreshortens to a narrow slot, and a squinting eye's crescent to a wedge, a sideways squint:
+ * the animators' far-eye cheat. There the upper lid opens `open` rad, and in a squint the lower lid drops `low` rad and the
+ * crescent's bend eases by `bend` (× the squint's crescent share), so the far eye reads as the same expression as the near
+ * one. `&toyeyefar=open,low,bend`
+ */
+export const EYE_FAR = { from: 0.2, to: 0.75, open: 0, low: 0, bend: 0 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyefar') : null;
+  if (q) [EYE_FAR.open, EYE_FAR.low, EYE_FAR.bend] = q.split(',').map(Number);
+}
 /** EYE_TURN's soft limit on a turn in the socket (rad), at most `m` */
 export function eyeTurn(x: number, m: number = EYE_TURN.max) {
   const a = Math.abs(x), k = Math.min(EYE_TURN.soft, m * 0.7);
@@ -599,6 +612,15 @@ export class ToyFace {
     void squint;
     this.eyeLens.set(NaN, NaN, NaN);
     this.aimEyes(null);
+    // (&toyfacelog: the eyes as posed, before any lens: each eye's turn in its socket and its lids, tools/toyface/eyemotion.mts)
+    if (FACE_LOG) {
+      // (and each eye's gaze and centre in the world, the look target too)
+      this.headGroup.updateWorldMatrix(true, true);
+      const gz = this.eyes.map((e) => new THREE.Vector3(0, 0, 1).transformDirection(e.ball.matrixWorld).toArray());
+      const ec = this.eyes.map((e) => new THREE.Vector3().setFromMatrixPosition(e.ball.matrixWorld).toArray());
+      const lw = lookFig ? lookFig.clone().applyMatrix4(this.headGroup.parent ? this.headGroup.parent.matrixWorld : new THREE.Matrix4()).toArray() : null;
+      Object.assign((globalThis as { __toyFaceLog?: Record<string, object> }).__toyFaceLog![this.id], { turn: this.eyes.map((e) => [e.ball.rotation.y, e.ball.rotation.x]), lidsAt: this.eyes.map((e) => [e.lidU.rotation.x, e.lidD.rotation.x]), blinkL: this.eyeLids.map((l) => l.blink), gazeW: gz, eyeW: ec, lookW: lw });
+    }
     // the skin's shapes, the brows riding them
     morphWeights(c, this.weights);
     for (const m of [this.face, ...this.brows]) {
@@ -845,13 +867,16 @@ export class ToyFace {
       else e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
-      const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
+      // (EYE_FAR: the far eye of a three-quarter view, seen from its nose's side, its squint eased)
+      const kFar = lens ? ss01(EYE_FAR.from, EYE_FAR.to, -cys[i]) : 0;
+      const cr0 = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
+      const cr = cr0 * (1 - EYE_FAR.bend * kFar);
       // (LAUGH_FACE.eyes: laughing, the upper lid stays relaxed and the lower lid makes the crescent)
       const lw = this.laughW, LE = LAUGH_FACE.eyes;
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift);
+      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift) + EYE_FAR.open * kFar;
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
-      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6);
+      const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6) - EYE_FAR.low * kFar * cr0;
       const eD = lowOpen + (shut - 0.035 - lowOpen) * blink * 0.75;
       e.lidU.rotation.set(-eU, 0, roll * (1 - blink));
       e.lidD.rotation.set(-eD, 0, 0);

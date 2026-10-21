@@ -70,6 +70,15 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **07 19.66-19.70 (review-r7's one-frame jump after June's blink), checked at full size:** not the lids. June turns her head ~24 deg from "away" to Felix (her look track's FELIX at 19.44) over 19.55-19.80 with a blink on the turn, as people do. The head's yaw per frame is +0.8, +2.8, +1.2, +3.2, +6.7, +5.7, +3.0, +0.5 deg: a small hitch at 19.633, and the fastest frame (19.70) is the scan's "jump". Frames `<M7>/b07/seq.png`, probe `<M7>/b07/cam.mts`. The turn's pacing is perform.ts's (acting's LOOK_PACE / eyes-lead), not the face's.
 
+**The eyes' motion, whole show (the user's "smooth, natural eyes"; `tools/toyface/eyemotion.mts`, new: every film posed fast at 30 fps, per character while its face is toward the lens: the true world gaze from face.ts's log (`&toyfacelog`'s gazeW/eyeW/lookW, each eye's turn and lids), the head from the pose log; summaries `<M7>/bin/emsum.py <dir>`, data `<M7>/em3/`).**
+- Felix 716 s, June 1114 s on screen facing the lens.
+- Saccades 0.68 / 0.60 a second (calm). Slow ones (taking more frames than a real saccade of their size, head still, no blink) 17 / 10; the worst are 18-20 deg "away" glances over 4 frames with a soft start. At full size (07 3.4, `<M7>/sac/seq.png`) the move itself is 2 frames, natural.
+- Darts (eyes out and back within 4 frames, gaze too) 3 / 7. Glides (slow gaze drift, head still) 48 / 50 runs, 10 s / 9 s, all following a moving target (swim, the gaze's drift off its look target, 0.52 / 0.43 deg/s).
+- Head turns 120 / 125: the eyes lead 93 / 104, lag 12 / 2. The lags are body-driven turns (walks, sits) with the look target unchanged, not gaze shifts. Big turns (25+ deg) with a blink 32 of 59 / 40 of 66; the big ones without are body turns in walks (14 15.1, 13 3.8).
+- Lid snaps (upper lid over 0.12 rad a frame, no blink) 9 / 11: vertical saccades the lids follow, natural.
+- The one pattern that reads unnatural: eyes held at their turn's limit (EYE_TURN.max, 20 deg) for long holds in closes and singles, June 8.4 s, Felix 4.5 s singles + 5 s OTS. Worst: 18~enforce 12.5-15.1 (2.6 s, June's "away" thinking look down and aside), 18 16.8, 14 14.07, 18 12.77, 11 43.13. AWAY_LENS (perform.ts, acting's) keeps the face to the lens and leaves the eyes pinned at the corner. People let the head take over a held eccentric look within ~0.5 s, the eyes back to ~10-15 deg. For acting: a held look past ~15 deg in the head eases the head round after `hold` s.
+- 07 19.66 (the review's jump): a head turn's velocity hitch, perform.ts (above).
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.

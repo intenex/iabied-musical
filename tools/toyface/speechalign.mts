@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -142,7 +142,11 @@ for (const film of films) {
       const offs = pt.map((p, q) => p - cen[q]);
       const sh = [...offs].sort((p, q) => p - q)[Math.floor(offs.length / 2)];
       const shifted = spans.length > 1 && FIT.shift > 0 && Math.abs(sh) <= FIT.shift && offs.every((o) => Math.abs(o - sh) <= FIT.resid);
-      if (!shifted && offs.some((o) => Math.abs(o) > (spans.length === 1 ? FIT.max1 : FIT.max))) {
+      // (a phrase's last word, `pause` s or more before the next word or the line's end: the aligner runs its last letters into
+      // the pause, so its last syllable may come `maxEnd` s earlier, "basement." 18 40.17's "-ment" 0.245 s)
+      const last = spans.length > 1 && FIT.maxEnd > 0 && (!nw || !Number.isFinite(nw.ta) || nw.ta - tb >= FIT.pause || /[.,!?;:]/.test(text.slice(k, k + 1)));
+      const lim = (q: number) => (spans.length === 1 ? FIT.max1 : last && q === spans.length - 1 && offs[q] < 0 ? FIT.maxEnd : FIT.max);
+      if (!shifted && offs.some((o, q) => Math.abs(o) > lim(q))) {
         if (process.env.WHY) console.log(`  far: ${word} ${offs.map((o) => o.toFixed(3)).join(' ')} (span ${(tb - ta).toFixed(3)})`);
         why[spans.length === 1 ? 'far1' : 'farN']++;
         continue;
