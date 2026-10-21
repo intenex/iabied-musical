@@ -84,7 +84,13 @@ try {
       assert.match(await page.locator('.tc-breadcrumb').innerText(), new RegExp(`${index + 1} / 5`));
       assert.match(await page.locator('.tc-continuation .ob-kicker').innerText(), new RegExp(`${index + 1} of 5`, 'i'));
       assert.match(await page.locator('.tc-breadcrumb a').getAttribute('href') ?? '', new RegExp(`journey/first-steps\\?stop=${journey.stops[index].id}$`));
-      if (index < 4) {
+      if (path !== journey.stops[index].href) {
+        const resume = page.locator('.tc-continuation [data-trail-resume]');
+        const href = await resume.getAttribute('href') ?? '';
+        assert.equal(href.split('?')[0], journey.stops[index].href);
+        assert.equal(new URLSearchParams(href.split('?')[1]).get('stop'), journey.stops[index].id);
+        assert.equal(await page.locator('[data-trail-next]').count(), 0);
+      } else if (index < 4) {
         const next = page.locator('.tc-continuation [data-trail-next]');
         assert.match(await next.innerText(), new RegExp(journey.stops[index + 1].title));
         const href = await next.getAttribute('href') ?? '';

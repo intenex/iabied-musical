@@ -110,11 +110,11 @@ export const JOURNEYS: LearningJourney[] = [
     stops: [
       {
         id: 'attention', title: 'Route information', kind: 'mechanism', question: 'What does attention combine?',
-        explanation: 'Tokens create queries, keys and values. Adjust their relationships to see which information is mixed into a token’s representation.',
-        action: 'Change a query coordinate. Predict which attention weight will rise before checking the mixture.',
-        href: '#/learn/attention', actionLabel: 'Mix the token values',
+        explanation: 'Ask for a color and teach a small attention head to copy the matching shape. Watch its routes change with learning, then swap the information those routes carry.',
+        action: 'Train 40 updates. Ask for another color, then swap its shape. Compare the routes with the answer.',
+        href: '#/learn/attention', actionLabel: 'Train an attention head',
         connection: 'Attention is one information-routing step inside a transformer. A bright weight helps us inspect that calculation, but is not itself a causal explanation of the final answer.',
-        boundary: 'The small token example uses authored vectors. It does not recover a real model’s intentions or reproduce the cited attention-circuit research.',
+        boundary: 'This head learns query and key vectors on synthetic retrieval examples. Its fixed values and direct copying are built into the toy architecture; it is not a language model or a reproduction of the cited attention-circuit research.',
         sourceIds: ['attention-qk'], challengeId: 'drill-attention', attemptIds: ['neural-attention', 'drill-attention'],
         prerequisite: { label: 'From training examples to generated text', href: '#/learn/text-loop' },
         objection: { label: 'Can we read what a model is doing?', href: '#/map/opacity' },
