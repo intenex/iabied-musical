@@ -420,7 +420,9 @@ const READ = { fwd: 0.28, down: 0.265, side: 0.2 };
 const READ_SWAP = { dip: 0.1, out: 0.12 };
 /**
  * PHONE_READ: a phone held up to read (holdPose 'phone' while a [reading] line lasts): its screen's centre from the head
- * (approxHead, about the face's front here; m at S 1.45) `fwd`, `down` and `side` (out to the holding hand's side), the
+ * (approxHead, about the face's front here; m at S 1.45) `fwd`, `down` and `side` (out to the holding hand's side; 2 cm
+ * further out and 2 cm lower, it sat against his chin in the 9:16 cut's higher three-quarter view; 2 cm further still and
+ * it left the 16:9 close's frame), the
  * screen faced at the head with its top up and the elbow down and `elbowOut` out: the forearm rises to it, the elbow bent
  * about a right angle. The head's clearance of a held prop (clearOfBody) is let go of as it comes up: its sphere round
  * approxHead pushed it out to the arm's full stretch. (Held as a page is read (READ), the screen faced the lens instead
@@ -431,7 +433,7 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  * Taken up off the table on an arc `arc` m high at its middle (m at S 1.45), the hand turning over the way the forearm turns.
  * `globalThis.__toyAB.phoneread = false` switches it off (held as a page is read)
  */
-const PHONE_READ = { fwd: 0.08, down: 0.17, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06 };
+const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
