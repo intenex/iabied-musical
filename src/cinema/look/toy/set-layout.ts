@@ -349,10 +349,13 @@ export const PENDANT = {
 } as const;
 /**
  * the bead of the lamp's pull cord: decoration (the lamp is switched at the wall beside the hall doorway, the
- * `lamp-switch` mark), where the released films show it: inside the shade's rim on June's side, at 1.6 m, out of the
- * table singles
+ * `lamp-switch` mark): inside the shade's rim on June's side, 5 cm under the rim. It hung at 1.6 m (out of the table
+ * singles), at the height of a standing head: in 14's OTS on June walking to the table (12.79-14.67) it sat on her bun
+ * and hairline like a bobble in both aspects, and no framing of that shot clears it short of a new camera (a lower or
+ * a sideways lens moved it only to the bun's edge). Up under the rim it reads as the pull chain's end and stays above
+ * standing heads
  */
-export const LAMP_SWITCH: XYZ = [-0.24, 1.6, -0.08];
+export const LAMP_SWITCH: XYZ = [-0.24, 1.77, -0.08];
 /** the lamp's wall switch beside the hall doorway: the rocker plate's centre on the wall (the hand's target from the
  *  `lamp-switch` mark) */
 export const LAMP_WALL_SWITCH: XYZ = [ROOM.left + 0.005, 1.1, -0.12];
