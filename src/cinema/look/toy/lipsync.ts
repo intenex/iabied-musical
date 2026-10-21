@@ -497,13 +497,15 @@ type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllab
  * aligner's letters were off the voice by 0.04-0.07 s on average (tools/toyface/voicepeak.py; "nobody's" 01 47.0: its first
  * vowel 0.12 s late). Where the clean clip's energy gives a word's syllables (its peaks, one per syllable), the word's letters
  * are warped piecewise-linearly so each syllable's centre lands on its peak, the word's two ends kept; a fit that would cross
- * itself or move a centre more than `max` s is ignored (the aligner's letters stand); the word's onset moves with an earlier first
+ * itself or move a centre more than `max` s from reweigh's is ignored (the aligner's letters stand); the word's onset moves with an earlier first
  * syllable and its coda with a later last one, up to `gap` s from the words round it. Measured (tools/toyface/mouthpeak.mts, the
  * middle of each one-syllable word's vowel as the mouth plays it vs the clean energy peak): the spread 0.052 -> 0.037 s on 01
  * (within a frame 42% -> 69%), 0.056 -> 0.042 on 16 (40 -> 66%), 0.046 -> 0.034 on 19 (50 -> 60%); the jaw's turns 5.39 ->
  * 5.19 a second (the syllables spaced as the voice spaces them); closures unchanged. Off: TOY_ALIGN=0 (node) or &toyalign=0
  */
-const ALIGN = { max: 0.15, gap: 0.01 };
+// (max 0.25: the generator holds a fit within 0.15 s of the aligner's raw letters, and reweigh's letters can sit 0.15+ from those,
+// "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
+const ALIGN = { max: 0.25, gap: 0.01 };
 const ALIGN_ON = (() => {
   if (typeof location !== 'undefined') return new URLSearchParams(location.search).get('toyalign') !== '0';
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
