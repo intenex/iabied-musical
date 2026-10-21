@@ -566,9 +566,11 @@ const LOOK_BEHIND = 2.45;
  * wide (PerformCtx.side), the same through every cut: by the shot's camera, a cut flipped the shoulder and the head with it in
  * one frame (14 at 1.68-1.77, critic r8); and taken by how far to the side the camera is (all of it past sin = `camSoft`), not
  * its sign: as a walker turned, the camera crossed straight ahead and the shoulder flipped, Felix's head at 4,000 rad/s
- * (08 at 13.93, keeper). A walk lets go of it over its first fifth and takes it up from its last fifth to `tail` s past its end
+ * (08 at 13.93, keeper). A walk lets go of it over its first fifth and takes it up from its last fifth to `tail` s past its end;
+ * and it's taken up by how far round the look is too (over `band`), where the camera's side is clear (|camS| over `sideFrom`),
+ * so the head never follows someone crossing straight behind from one shoulder to the other (13 at 2.8-3.4)
  */
-const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5 };
+const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
 const LOOK_FACE = 0.6;
@@ -6729,7 +6731,7 @@ export class Performer {
           const d = w.t1 - w.t0;
           kBack = Math.min(kBack, 1 - ss(w.t0, w.t0 + 0.2 * d, t) * (1 - ss(w.t1 - 0.2 * d, w.t1 + LOOK_BACK.tail, t)));
         }
-        if (p && kBack > 0) {
+        if (p && (kBack > 0 || abOn('backbehind'))) {
           const eye = approxHead(c, body);
           const v = p.clone().sub(eye);
           // (LOOK_FACE: standing where the body turns to what it looks at, judged from the facing this look asks for)
@@ -6748,7 +6750,23 @@ export class Performer {
             // the thing crossed straight behind (and the short way round, where r2 - r crossed a half turn in the band), and the
             // eye-line swung round, Felix's head at 1,200-4,000 rad/s on his walk to the counter, 08 at 13.5-13.93, keeper)
             const held = eye.clone().add(v.applyAxisAngle(UP, r2 - r));
-            p = kBack >= 1 ? held : p.clone().lerp(held, kBack);
+            // (LOOK_BACK.behind: a look round past the band's start is taken up by how far round it is too, not only by the walk's
+            // phase: let go of over a walk's end and its tail, the raw eye-line on someone straight behind drove the head, and the
+            // rig's behind-fade flipped it from one shoulder through the front to the other as they crossed straight behind, June
+            // at the lamp switch with Felix behind her, 13 at 2.8-3.4, head-body -56 -> +52 deg)
+            // (only where the camera's side is clear, |camS| past `sideFrom`: with the master wide along his facing, the held point
+            // sat near the front and Felix's head swung 70 deg back to the raw look as it left the band, 08 at 14.23)
+            // (and not on a walk, by the walk's own envelope without the tail: there the walker's turn moves the camera's side, and
+            // the take-up whipped Felix's head round at 105 rad/s, 08 at 13.77; cut off by the walk's end instead, June's head
+            // jumped 6 cm in a sub-frame, 13 at 3.70)
+            let kStill = 1;
+            for (const w of this.walks.get(plan.id) ?? []) {
+              if (t < w.t0 || t > w.t1) continue;
+              const d = w.t1 - w.t0;
+              kStill = Math.min(kStill, 1 - ss(w.t0, w.t0 + 0.2 * d, t) * (1 - ss(w.t1 - 0.2 * d, w.t1, t)));
+            }
+            const kB = abOn('backbehind') ? Math.max(kBack, ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r)) * ss(LOOK_BACK.sideFrom[0], LOOK_BACK.sideFrom[1], Math.abs(camS)) * kStill) : kBack;
+            p = kB >= 1 ? held : p.clone().lerp(held, kB);
           }
         }
       }
