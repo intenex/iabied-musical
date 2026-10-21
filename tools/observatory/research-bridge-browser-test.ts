@@ -54,7 +54,7 @@ async function assertLayout() {
 try {
   await page.goto(base);
   await page.locator('.rc-room').waitFor();
-  await check('all 161 actual atlas connections open their exact authored rationale and boundary', async () => {
+  await check('all 182 actual atlas connections open their exact authored rationale and boundary', async () => {
     for (const edge of graph.connections) {
       const bridge = await openEdge(edge);
       assert.equal(await page.locator('.rb-room h3').innerText(), bridge.relation);
@@ -98,7 +98,7 @@ try {
     assert.equal(await mechanism.count(), 1);
     assert.equal(await mechanism.getAttribute('data-study'), 'emergent-misalignment');
     assert.equal(await mechanism.getAttribute('data-state'), '0');
-    await mechanism.getByRole('button').click();
+    await mechanism.locator('.rv-advance').click();
     assert.equal(await mechanism.getAttribute('data-state'), '1');
     assert.ok(await page.getByRole('heading', { name: 'What the premise needs' }).isVisible());
     assert.ok(await page.locator('.rb-assumptions li').count() > 0);
@@ -128,7 +128,7 @@ try {
     const mechanisms = page.locator('.rb-room .rv-mechanism');
     assert.equal(await mechanisms.count(), 2);
     assert.deepEqual(await mechanisms.evaluateAll(elements => elements.map(element => element.getAttribute('data-study'))), bridge.endpoints.map(endpoint => endpoint.id));
-    await mechanisms.first().getByRole('button').click();
+    await mechanisms.first().locator('.rv-advance').click();
     assert.equal(await mechanisms.first().getAttribute('data-state'), '1');
     assert.equal(await mechanisms.last().getAttribute('data-state'), '0');
     await assertLayout();

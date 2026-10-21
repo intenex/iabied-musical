@@ -20,6 +20,8 @@ test('research records resolve to primary HTTPS sources, known premises and expl
 
 test('research search and filters intersect, and ordering never relabels evidence strength',()=>{
   assert.ok(findStudies({query:'alignment faking'}).some(s=>s.id==='alignment-faking'));
+  assert.ok(findStudies({query:'A move predictor'}).some(s=>s.id==='othello-world-model'));
+  for (const study of RESEARCH_STUDIES) assert.ok(findStudies({query:`  ${study.shortTitle.toUpperCase()}  `}).some(found=>found.id===study.id), `Visible headline must find ${study.id}`);
   const controlled=findStudies({category:'control',signal:'progress'});
   assert.ok(controlled.length>0);assert.ok(controlled.every(s=>s.category==='control'&&s.signal==='progress'));
   assert.equal(findStudies({query:'thisphrasehasnomatchingresearch'}).length,0);

@@ -11,8 +11,8 @@ test('every real edge has exactly one authored explanation, with no extra associ
   const realReading = graph.connections.filter(edge => edge.kind === 'related-reading').map(edge => edge.kind === 'related-reading' ? [...edge.studyIds].sort().join('|') : '').sort();
   assert.deepEqual(authoredPremises, realPremises);
   assert.deepEqual(Object.keys(READING_BRIDGES).sort(), realReading);
-  assert.equal(realPremises.length, 118);
-  assert.equal(realReading.length, 43);
+  assert.equal(realPremises.length, 129);
+  assert.equal(realReading.length, 53);
   assert.equal(new Set(graph.connections.map(researchBridgeId)).size, graph.connections.length);
 });
 

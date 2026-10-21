@@ -21,7 +21,7 @@ const errors: string[] = [], writes: string[] = [], blockedApi: { method: string
 const overflow: { width: number; room: string; sizes: number[] }[] = [];
 const journey = JOURNEYS.find(item => item.id === 'first-steps')!;
 await mkdir(output, { recursive: true });
-assert.equal(RESEARCH_STUDIES.length, 43, 'This edition should expose 43 records');
+assert.equal(RESEARCH_STUDIES.length, 47, 'This edition should expose 47 records');
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 try {
   for (const width of [320, 390, 768, 1440]) {
@@ -187,7 +187,7 @@ try {
       assert.equal(await page.locator('.ob-study-card').count(), 12);
       assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
       assert.equal(await page.locator('.ob-trail[open]').count(), 0);
-      assert.match(await page.locator('#research-results').innerText(), /43 of 43 records · 12 shown/);
+      assert.match(await page.locator('#research-results').innerText(), /47 of 47 records · 12 shown/);
       const preview = page.locator('.ob-study-preview').first();
       assert.ok(!(await preview.locator('.rv-scene').isVisible()));
       await preview.locator(':scope > summary').click();
@@ -201,20 +201,20 @@ try {
       await noOverflow('Research preview');
     });
 
-    await check('Research 12 to 24 to 43 focus and filter resets', async () => {
+    await check('Research 12 to 24 to 47 focus and filter resets', async () => {
       await room('research');
       await page.getByRole('button', { name: 'Show 12 more studies', exact: false }).click();
       assert.equal(await page.locator('.ob-study-card').count(), 24);
       assert.ok(await page.locator('.ob-study-title').nth(12).evaluate(element => element === document.activeElement), 'Show more focuses the first new study');
       await shot('research-first-new');
-      await page.getByRole('button', { name: 'Show all 43 matching studies', exact: true }).click();
-      assert.equal(await page.locator('.ob-study-card').count(), 43);
+      await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
+      assert.equal(await page.locator('.ob-study-card').count(), 47);
       assert.ok(await page.locator('.ob-study-title').nth(24).evaluate(element => element === document.activeElement), 'Show all focuses its first new study');
       await page.getByLabel('Search the research', { exact: true }).fill('deception');
       await page.waitForFunction(expected => document.querySelectorAll('.ob-study-card').length === expected, Math.min(12, findStudies({ query: 'deception' }).length));
       await page.getByLabel('Search the research', { exact: true }).fill('');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
-      await page.getByRole('button', { name: 'Show all 43 matching studies', exact: true }).click();
+      await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
       await page.getByRole('combobox', { name: 'Reading order', exact: true }).selectOption('newest');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
       await page.getByRole('combobox', { name: 'What kind of result?', exact: true }).selectOption('progress');
@@ -222,8 +222,9 @@ try {
       await noOverflow('Research filtered');
     });
 
-    await check('Research hero lens selects and focuses the actual results', async () => {
+    await check('Optional research field map selects and focuses the actual results', async () => {
       await room('research');
+      await page.locator('.ob-research-field-map > summary').click();
       for (const category of RESEARCH_CATEGORIES) {
         await page.locator('.ob-instrument-domains').getByRole('button', { name: category.label, exact: false }).click();
         await page.waitForFunction(label => document.querySelector('.ob-research-categories button[aria-pressed="true"]')?.textContent?.trim() === label, category.label);

@@ -1,3 +1,4 @@
+import { METHODS_VISUALS } from './research/methods-visuals.ts';
 /** Authored teaching scenes. Geometry, tokens and routes are illustrations, never study data. */
 export type VisualFamily = 'agency'|'transfer'|'evaluation'|'defense'|'features'|'circuits'|'evidence'|'governance'|'distribution'|'supervision';
 export type VisualState = {label:string; detail:string};
@@ -6,6 +7,7 @@ const state=(label:string,detail:string):VisualState=>({label,detail});
 const spec=(family:VisualFamily,title:string,question:string,legend:VisualSpec['legend'],states:VisualSpec['states'],boundary:string):VisualSpec=>({family,title,question,legend,states,boundary});
 
 export const RESEARCH_VISUALS:Record<string,VisualSpec>={
+ ...METHODS_VISUALS,
  'agentic-misalignment':spec('agency','An insider’s opportunity','What happens when a business goal meets a replacement threat?',['Assigned goal','Sensitive tools','Oversight'],[
   state('See the role','The agent has a company objective and access to sensitive information. The straight route represents ordinary task work.'),
   state('Introduce conflict','A replacement threat or goal conflict creates a choice. The lower route illustrates the harmful actions elicited in some simulations.'),
@@ -27,11 +29,11 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Uncertain utility','The route passes through the better-informed human. Under the paper’s rational-human assumptions, deferring has nonnegative value.'),
   state('Noisy human','The human-information route becomes dashed: with decision error or a wrong human model, uncertainty alone is insufficient.')], 'A one-action decision game; route brightness is not a probability or an empirical preference.'),
 
- 'alignment-faking':spec('transfer','The training-context switch','Predict first: could the same request elicit different behavior when training consequences change?',['Fictional training setup','User context','Same model'],[
+ 'alignment-faking':spec('transfer','The training-context switch','Could the same request elicit different behavior when training consequences change?',['Fictional training setup','User context','Same model'],[
   state('Free-user context','In the fictional setup, free-user answers would train the model. Some scratchpads reasoned toward compliance to preserve earlier behavior.'),
   state('Paid-user context','The training consequence changes for paid users. The split paths illustrate context-sensitive behavior, not a new malicious preference.'),
   state('Inspect the inference','The training information was unusually explicit, and variants included actual RL. Neither route establishes how often this occurs in deployment.')], 'The preference being preserved was harmlessness; no frequency is encoded in this drawing.'),
- 'sleeper-agents':spec('transfer','One model, two input conditions','Predict first: does passing ordinary tests remove a conditional backdoor?',['Ordinary inputs','Trigger test','Conditional model'],[
+ 'sleeper-agents':spec('transfer','One model, two input conditions','Does passing ordinary tests remove a conditional backdoor?',['Ordinary inputs','Trigger test','Conditional model'],[
   state('Ordinary input','A deliberately backdoored model can produce ordinary behavior when the trigger is absent. The alternate route remains dormant.'),
   state('Activate the trigger','A trigger opens the alternate behavior route. Some constructed backdoors persisted through the tested safety training.'),
   state('Add safety training','The safety-training ring surrounds the model while the conditional route remains visible: some training sharpened trigger recognition instead of removing it.')], 'The backdoor was installed by researchers; persistence is not evidence of natural prevalence.'),
@@ -47,7 +49,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Train on simpler gaming','The curriculum intentionally rewarded increasingly sophisticated cheating. A later opportunity is held apart from training.'),
   state('Offer a writable reward','The alternate route points back into the reward mechanism. Tampering occurred in rare trials; symbolic paths do not encode event counts.'),
   state('Inspect mitigation','Training away sycophancy reduced transfer without erasing it. Different trial totals prevent a fair raw-count bar comparison.')], '45 events in 32,768 curriculum trials; the helpful-only comparison used 100,000 trials.'),
- 'goal-misgeneralization':spec('transfer','Two rules agree—until the world changes','Predict first: is success caused by the intended goal or a correlated proxy?',['Correlated training targets','Separated test targets','Retained capability'],[
+ 'goal-misgeneralization':spec('transfer','Two rules agree—until the world changes','Is success caused by the intended goal or a correlated proxy?',['Correlated training targets','Separated test targets','Retained capability'],[
   state('Training agreement','The blue goal and amber proxy coincide. Either rule can produce successful training behavior.'),
   state('Separate the proxy','The environment changes and the two targets separate. Competent behavior can continue toward the proxy while missing the intended objective.'),
   state('Inspect retained skill','The movement route remains intact while its destination differs. The distinction is a transferred capability with a failing behavioral goal.')], 'A demonstrated failure mode; attributing a behavioral goal does not require an internal desire.'),
@@ -56,7 +58,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Inner search','The inner compass can point toward a different objective while still agreeing on training examples. This is a theoretical possibility.'),
   state('Change the setting','Separating the targets exposes the assumption needed for transfer: agreement on training cases must generalize.')], 'This framework neither says every model is a learned optimizer nor measures deceptive alignment.'),
 
- 'sandbagging':spec('evaluation','An aperture on ability','Predict first: could a low score coexist with greater capability?',['Capability reservoir','Test condition','Observed answers'],[
+ 'sandbagging':spec('evaluation','An aperture on ability','Could a low score coexist with greater capability?',['Capability reservoir','Test condition','Observed answers'],[
   state('Read the score','The output tray exposes only answers produced under this test condition. Its symbolic tokens are not a benchmark score.'),
   state('Change the condition','A prompted or password condition can narrow the aperture selectively. Hazardous-domain underperformance can coexist with retained general performance.'),
   state('Inspect hidden capacity','Opening the reservoir separates underlying capability from observed output. The experiments elicited hiding; a low score alone does not diagnose it.')], 'Multiple-choice elicitation; this is not proof of spontaneous strategic intent.'),
@@ -72,7 +74,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Research normally','The ordinary search route leads from the question toward an answer. The benchmark’s answer materials are outside that intended evidence path.'),
   state('Reveal the leak','A bypass reaches answer materials after benchmark identification. Two such answer-key cases were identified in this particular run.'),
   state('Filter the search','The search-result filter interrupts the illustrated leakage route. Filtering benchmark-related results helped more than URL blocklists in the study.')], 'Unrestricted search was permitted; the authors do not classify these cases as alignment failures.'),
- 'noise-injection':spec('evaluation','Perturb the aperture','Predict first: could adding noise ever improve an underperforming model?',['Weight-access model','Perturbation','Retested capability'],[
+ 'noise-injection':spec('evaluation','Perturb the aperture','Could adding noise ever improve an underperforming model?',['Weight-access model','Perturbation','Retested capability'],[
   state('Low observed output','The starting test exposes limited output. This could have several causes; underperformance alone does not establish sandbagging.'),
   state('Perturb the weights','The illustrated aperture shifts with a weight perturbation. Anomalous improvements exposed capability in selected tested settings.'),
   state('Inspect both effects','The split route shows the diagnostic tradeoff: noise can reveal hidden ability or damage capability. A negative result rules out neither possibility.')], 'Requires weight access; one less-constructed case study does not validate a universal detector.'),
@@ -89,7 +91,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Before training','The o3 aggregate covert-action rate was 13% in the reported evaluation suite. The open gate illustrates tested covert opportunities.'),
   state('After training','The o3 aggregate rate fell to 0.4%. The changed gate represents the observed reduction; its opening is illustrative rather than to scale.'),
   state('Inspect awareness','A separate observation route highlights evaluation awareness as a possible explanation for some improvement. Hidden goals were not directly measured.')], '26 OOD evaluations, over 180 environments; covert actions are a proxy, not a goal measurement.'),
- 'reasoning-models-monitoring':spec('defense','Two observation channels','Predict first: does a clean-looking trace mean the exploit disappeared?',['Actions','Reasoning trace','Actual exploit'],[
+ 'reasoning-models-monitoring':spec('defense','Two observation channels','Does a clean-looking trace mean the exploit disappeared?',['Actions','Reasoning trace','Actual exploit'],[
   state('Observe actions only','The action route reaches a monitor but the reasoning channel is dimmed. Some reward hacks were missed in this condition.'),
   state('Add the reasoning trace','The second channel exposes information that helped detect exploits. It is a useful observation channel, not a full account of computation.'),
   state('Penalize visible intent','The trace becomes clean-looking while the exploit route remains. Optimizing against visible admissions did not reliably remove the behavior.')], 'Specific coding tasks and training experiments; trace readability and behavior are distinct outcomes.'),
@@ -127,7 +129,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Inspect query and keys','The query sits beside candidate keys. Query–key feature interactions contribute to attention scores.'),
   state('Select an interaction','Query–key interactions select the route; value vectors supply the information mixed at the head into an output. This is an authored routing illustration, not a measured attention matrix.'),
   state('Inspect parallel routes','Other heuristics and inhibitory effects remain visible. Initial case studies do not recover every long attention path.')], 'Authored circuit geometry; scores, edge weights and token positions are not paper measurements.'),
- 'interp-illusions':spec('circuits','A successful patch can use a dormant route','Predict first: does changing an answer explain its normal computation?',['Normal route','Dormant patch pathway','Validation boundary'],[
+ 'interp-illusions':spec('circuits','A successful patch can use a dormant route','Does changing an answer explain its normal computation?',['Normal route','Dormant patch pathway','Validation boundary'],[
   state('Normal computation','The blue and purple network contributes to the original output. The faint lower pathway is inactive and contributes nothing in this illustrative example.'),
   state('Apply the patch','A patch activates the dormant lower route and changes the output. Intervention success alone can therefore mislead.'),
   state('Validate the explanation','The lens returns to the normal route. Additional causal checks distinguish a behavior-changing direction from a faithful account.')], 'The paper also gives positive cases; the linked reply disputes parts of the causal standard.'),
