@@ -72,8 +72,13 @@ const HEAD_STROKE = { dip: 0.045, antic: 0.015, roll: 0.025 };
 const SHAKE = { amp: 0.07, cycles: 1.5, dur: 0.55 };
 /** a question's end: the head tilts (roll, rad) and lifts (pitch, rad), the brows rise; held this long after (s) */
 const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 };
-/** MIND_AS: a 'mind' word before one of `others` is offered (an open hand), after a negation within `back` words waved off */
-const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'researchers', 'experts', 'scientists']), back: 4 };
+/**
+ * MIND_AS: a 'mind' word before one of `others` is offered (an open hand), after a negation within `back` words waved off;
+ * before one of `held` it names an idea laid out for the other to look at, offered too ("It's a thought experiment, Senior
+ * Infrastructure Engineer", 05 at 55.4: the index snapped to her temple in three frames, the same stock pose as 08's "the
+ * smarter mind", review r8; `__toyAB.mindheld = false` switches `held` off)
+ */
+const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'researchers', 'experts', 'scientists']), held: new Set(['experiment', 'experiments']), back: 4 };
 /** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
 const TILT_EASE = 0.9;
 /** look-dev: switches read at pose time (globalThis.__toyAB), as perform.ts' abOn */
@@ -663,7 +668,7 @@ function wordsOf(l: TimedDialogue): Word[] {
   if (abOnA('mindas')) out.forEach((w, i) => {
     if (w.cls !== 'mind') return;
     const next = out[i + 1]?.bare ?? '';
-    if (MIND_AS.others.has(next)) {
+    if (MIND_AS.others.has(next) || (abOnA('mindheld') && MIND_AS.held.has(next))) {
       w.mindAs = 'offer';
       return;
     }
