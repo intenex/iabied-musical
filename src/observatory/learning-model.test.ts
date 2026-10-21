@@ -97,3 +97,16 @@ test('curated study puzzles use actual corpus IDs and original HTTPS sources',()
   for(const c of [...LEARNING_DRILLS,...RESEARCH_CHALLENGES])for(const id of c.sourceIds??[]){const study=RESEARCH_STUDIES.find(s=>s.id===id);assert.ok(study,`${c.id}: ${id}`);assert.match(study.source.url,/^https:\/\//);}
   assert.ok(RESEARCH_CHALLENGES.every(c=>c.sourceIds?.length===1));
 });
+
+test('new workshop checkpoint records survive a cold read without component registration',()=>{
+  let data=blankLearning();
+  data=applyAttempt(data,{challengeId:'neural-text-loop',topic:'representations',correct:false},1);
+  data=applyAttempt(data,{challengeId:'neural-text-loop',topic:'representations',correct:true,practice:true},2);
+  data=applyAttempt(data,{challengeId:'neural-dictionary',topic:'interpretability',correct:true},3);
+  const recovered=parseLearning(JSON.stringify(data));
+  assert.deepEqual(JSON.parse(JSON.stringify(recovered)),JSON.parse(JSON.stringify(data)));
+  assert.equal(learningSummary(recovered).xp,20);
+  assert.equal(learningSummary(recovered).firstCorrect,1);
+  assert.equal(learningSummary(recovered).practiceAttempts,3);
+  assert.equal(learningSummary(applyAttempt(recovered,{challengeId:'neural-dictionary',topic:'arguments',correct:true},4)).xp,20);
+});
