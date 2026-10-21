@@ -43,6 +43,14 @@ const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(locati
 /** `&toysamples=<n>`: every frame at n sub-frames (A/B for STROBE); `&toystrobelog`: each frame's n in globalThis.__toySamples */
 const STROBE_FIXED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysamples') ? Number(new URLSearchParams(location.search).get('toysamples')) : null;
 const STROBE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toystrobelog');
+/**
+ * LENS_CENTRED: the toy films' aperture samples centred on the lens axis (cinema.ts Lens.centred). STROBE picks each
+ * frame's sub-frame count (4 to 48) and the depth of field is the same sub-frames' aperture samples, whose spiral's middle
+ * moved with the count: a soft foreground stood up to a few pixels to one side or the other where the count changed for a
+ * frame (10's OTS on Okafor at 25.97-26.03, n 4 -> 5 -> 4: Felix's foreground ear nudged). `&toylensold` plays the old
+ * spiral
+ */
+const LENS_CENTRED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).has('toylensold'));
 /** `&toyplanlog`: each planned shot's plan in globalThis.__toyPlans (for diffing plans between builds) */
 const PLAN_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyplanlog');
 /**
@@ -977,6 +985,8 @@ class ToyLook implements Look {
     this.lastCam = cam;
     // (a forced or free camera keeps one aperture across the film's cuts)
     cin.shot(cam.pos, cam.target, { fov: cam.fov, focus: cam.focus, aperture: FORCE_CAM ? 0.0024 : insert ? INSERT.aperture : close ? 0.0042 : single ? 0.0036 : 0.0024 });
+    // (the aperture samples centred on the lens axis whatever the frame's sub-frame count: Lens.centred, LENS_CENTRED)
+    cin.lens.centred = LENS_CENTRED;
     // 5. props in hand, chairs, then the set
     // every prop is released unless a hand has it this sub-frame (holds are per frame, never sticky)
     const byProp = new Map(holds.map((h) => [h.prop, h.grip] as const));

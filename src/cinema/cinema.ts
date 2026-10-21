@@ -26,6 +26,14 @@ export interface Lens {
   focus: number;
   /** aperture radius in world units (0 = pinhole) */
   aperture: number;
+  /**
+   * the aperture samples' spiral re-centred on the lens axis (its mean offset over the frame's n sub-frames taken off).
+   * The golden-angle spiral's first n samples don't average to the middle (n 4: +0.14, +0.09 of the radius; n 5:
+   * -0.09, +0.03), so a defocused foreground stood a few pixels to one side or the other as a frame's sub-frame count
+   * changed: the toy look's adaptive count (STROBE) going 4 -> 5 -> 4 nudged the soft foreground ear of an
+   * over-the-shoulder shot for a frame. Off by default: every film that doesn't set it renders as before
+   */
+  centred?: boolean;
 }
 
 export interface Grade {
@@ -94,6 +102,22 @@ export interface SubFrame {
 }
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** the mean of the aperture spiral's n samples (in aperture radii), for Lens.centred */
+const SPIRAL_MEAN = new Map<number, [number, number]>();
+function spiralMean(n: number): [number, number] {
+  let m = SPIRAL_MEAN.get(n);
+  if (!m) {
+    let x = 0, y = 0;
+    for (let k = 0; k < n; k++) {
+      const r = Math.sqrt((k + 0.5) / n);
+      x += Math.cos(k * GOLDEN) * r;
+      y += Math.sin(k * GOLDEN) * r;
+    }
+    m = [x / n, y / n];
+    SPIRAL_MEAN.set(n, m);
+  }
+  return m;
+}
 
 export class Cinema {
   readonly renderer: THREE.WebGLRenderer;
@@ -407,6 +431,11 @@ export class Cinema {
       const th = k * GOLDEN;
       ox = Math.cos(th) * rr;
       oy = Math.sin(th) * rr;
+      if (this.lens.centred) {
+        const m = spiralMean(n);
+        ox -= m[0] * this.lens.aperture;
+        oy -= m[1] * this.lens.aperture;
+      }
     }
     const jx = n > 1 ? ((0.5 + k * 0.7548776662) % 1) - 0.5 : 0;
     const jy = n > 1 ? ((0.5 + k * 0.5698402909) % 1) - 0.5 : 0;
