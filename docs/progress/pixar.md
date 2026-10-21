@@ -159,6 +159,12 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **pixar-keeper-r7b**: 18 56.3-59.3, June's button on the back of her head, and Felix's silver hair rim in 18 (low priority).
   - **Keeper done (d14720aa, notes 76f1d925).** 18's closing line is now a close on June's face (`@shot close JUNE` in 18-the-plan.md, cut at the same 56.30, pinned like her 40.77 close). It's QA-clean in both aspects: Felix's twin-hands in 18 went from 2 to 1, and 18~enforce is identical. **At the next freeze's re-pin, add 18 i 10 to the hand pins to check.** The pair is on the review page as 9-closing.
     - Felix's silver hair is parked. The cause is the window's area light, and three.js can't limit it to certain objects, so any fix changes every film's hair and needs a whole-show look session.
+  - **Face done (83d046d5).** AWAY_LENS is perform.ts `EYE_HOLD` (2a669657, 60a04ffc, 9f579818). In a long held look away, the head turns and dips with the eyes after a beat, so the irises settle off their limit: 18~enforce 12.5 goes from about 20°/26° to 14°/16°. The switch is `&toyeyehold=0`.
+    - Also: `TURN_BLINK.apart` fixes the double blinks at 12 29.9 and 13 57.1, and `EYE_FAR.read` 0.4.
+    - QA-clean on 18, 18~enforce, 14, 11 and 08~air-gap (11's cloth-through went from 4 to 3). Lids and irises are as the base in 12, 13 and 19.
+    - Still open: the lid and iris check on the other 26 films, the pucker holes, and eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS).
+    - The pair is on the review page as 9-awaylens.
+  - Acting's f2217826 MIND_AS.held: 05 55.4's "thought experiment" is now an open hand, not the temple.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
