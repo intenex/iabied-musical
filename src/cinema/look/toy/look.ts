@@ -12,7 +12,7 @@ import { ENTRY_LIGHT } from './set-room.ts';
 import { OPENINGS, leafMatrix, openness, type Opening } from './set-openings.ts';
 import { vinyl } from './materials.ts';
 import { night } from './set-night.ts';
-import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor, type ApprovedPlan } from './look-approved.ts';
+import { APPROVED_PLANS, APPROVED_WIDES, APPROVED_RULES, approvedFor, holdsWide, type ApprovedPlan } from './look-approved.ts';
 import { beforeRetime } from '../../../show/retime-map.ts';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { DIMS, FACE, type CharId } from './rig.ts';
@@ -1580,7 +1580,8 @@ class ToyLook implements Look {
       if (eye) cam = eyeBand(cam, eye, aspect, P);
       if (DEBUG_CAM && eye && sc) console.warn(`[toy-eyeband] t ${f.t.toFixed(2)} ${kind} ${f.shot.subject} steady ${eyeV(cam, eye, aspect).toFixed(4)} posed ${eyeV(cam, eyeFront(sc), aspect).toFixed(4)}`);
     }
-    if (kind === 'establish' || kind === 'wide') cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
+    // (a pinned wide that holds still: HOLD_WIDES)
+    if ((kind === 'establish' || kind === 'wide') && !holdsWide(this.scene.id, P ? 'port' : 'land', beforeRetime(this.scene.timing, f.shot.t0))) cam = followAim(this.scene, f.shot, cam, f.t, aspect, base);
     return cam;
   }
 
@@ -2732,7 +2733,7 @@ export function openingCam(scene: SceneInfo, portrait: boolean, aspect: number):
     if (h) heads[id] = h;
   }
   let cam = frameShot(shot, Object.keys(heads).length ? heads : { X: V(0, 1.2, 0) }, { wide, portrait, scale: HEAD, t: 0 });
-  if (shot.kind === 'establish' || shot.kind === 'wide') cam = followAim(scene, shot, cam, 0, aspect, wide);
+  if ((shot.kind === 'establish' || shot.kind === 'wide') && !holdsWide(scene.id, portrait ? 'port' : 'land', beforeRetime(scene.timing, shot.t0))) cam = followAim(scene, shot, cam, 0, aspect, wide);
   keepInRoom(cam);
   return cam;
 }
