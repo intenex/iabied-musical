@@ -34,4 +34,5 @@ JUNE: [serious, careful] And if they keep going, the book says sabotage, or stri
 
 @do FELIX face chair-june ~
 FELIX: [turning to her, lost] And what am I supposed to do? [a tired, rueful joke] I'm one guy with a fleece vest.
+@shot close JUNE
 JUNE: [warm, a small smile] So is everybody in a stadium.
