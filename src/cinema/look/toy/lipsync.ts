@@ -53,7 +53,9 @@ const LIPS = { rise: 0.08, closeRise: 0.06, minRise: 0.035, fall: 0.09, closeMin
 // (`ant`, `antT`, run 6: the jaw lowers toward the next vowel in the closure's last `antT` s, up to `ant` of the way, the lips held
 // shut over it (face-rig's lipJaw x (1 - mouthClose)): released from 0.06 the jaw jumped to the vowel's 0.8-0.9 in one frame at
 // 30 fps after "part", "password", "product", "Mine" (171 times in the show), a chin that snapped)
-const CLOSE = { jaw: 0.06, part: 1, ant: 0.35, antT: 0.05 };
+// (`lagT`, the closing side: the lips meet with the chin still `ant` of the way down and it comes up over `lagT` s: shut from the
+// vowel's 0.9 in one frame, the jaw dropped 0.85 in 1/30 s on "have", "job,", "survive", "Primes:")
+const CLOSE = { jaw: 0.06, part: 1, ant: 0.35, antT: 0.05, lagT: 0.04 };
 const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'tongueUp', 'tongueOut'];
 /**
  * the rounded shapes (OO, O, W, R, SH/CH) spread into the sounds round them, as lips round ahead of the sound and hold it
@@ -1268,7 +1270,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.close && e >= cl) {
       cl = e;
-      clAnt = ss(t1 - CLOSE.antT, t1, t);
+      // (and CLOSE.lagT: the chin comes up over the hold's first `lagT` s after the lips have met)
+      clAnt = Math.max(ss(t1 - CLOSE.antT, t1, t), 1 - ss(k.t0, k.t0 + CLOSE.lagT, t));
     }
     // (the teeth come together late and fast, as a closure does: LEAD.close, LIPS.closeRise; not eating the vowel before it)
     if (k.alv) {
