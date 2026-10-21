@@ -48,8 +48,21 @@ export async function loadScene(id: string): Promise<SceneInfo> {
     const parent = await fetchTiming(parentId);
     const before = parent.lines.filter((l) => l.src < first.src);
     const anchor = before.length ? before[before.length - 1].t1 : 0;
-    const seed = parent.events
-      .filter((e) => (e.kind === 'do' || e.kind === 'set') && e.src < first.src && !/^\S+\s+(look|gesture)\b/.test(e.text))
+    const seed0 = parent.events.filter((e) => (e.kind === 'do' || e.kind === 'set') && e.src < first.src && !/^\S+\s+(look|gesture)\b/.test(e.text));
+    // (a walk superseded by a later move of the same actor in the seed is left out: replayed at t = 0, the walk to the lamp
+    // switch began a stand there and June's later sit played it out, dropping her into her chair over the side's first 0.6 s,
+    // 13~ai-checks-ai, review r7)
+    // (only where nothing the actor does before the next move needs the place the walk went to: June's box dropped at the
+    // table in 01 lands where she stands, so 01~why-quit keeps her walk there)
+    const MOVE = /^(\S+)\s+(go|exit|sit|at|enter)\b/;
+    const seed = seed0
+      .filter((e, i) => {
+        const m = e.kind === 'do' ? /^(\S+)\s+(go|exit)\b/.exec(e.text) : null;
+        if (!m) return true;
+        const j = seed0.findIndex((x, k) => k > i && x.kind === 'do' && MOVE.exec(x.text)?.[1] === m[1]);
+        if (j < 0) return true;
+        return seed0.slice(i + 1, j).some((x) => x.kind === 'do' && x.text.split(/\s+/)[0] === m[1] && !/^\S+\s+(switch|face|stand)\b/.test(x.text));
+      })
       .map((e) => ({ ...e, t: 0, line: 0 }));
     timing = { ...timing, events: [...seed, ...timing.events] };
     clock0 += anchor / 3600;
