@@ -2,12 +2,15 @@
 # usage: tools/toycam/readback.sh <worktree> <port> <commit> <film...>     (a film as 14, or a side as 14~warning)
 #
 # Reads back the cameras a release commit gave its films, for look-approved.ts. Checks the worktree (a git worktree of
-# this repo, served by its own vite dev server on the port) out at the commit, then writes each film's read-back into
+# this repo, served by its own vite dev server on the port; or a vite preview of a build, if the worktree is already at
+# the commit) out at the commit, then writes each film's read-back into
 # tools/toycam/readback/book-<film>/:
 #   commit, shots.txt   the commit, and the film's shot list there (shots.mts)
 #   plans-{land,port}.txt  each planned shot's plan ([toy-plan], &toycamdebug) at its first frame, rendered on its own
 #                       page as a render worker meets it, small, both aspects
 #   masters.jsonl       each establish/wide master there (relwide.mts)
+#   retimed.json        the film's timing's `retimed` passes there ([] if none): genapproved.py maps the starts back to
+#                       the timing the film was first released in, where the pins match (look.ts beforeRetime)
 # Then list the film in released.json (with the same commit), set its rules in look-approved.ts's APPROVED_RULES, run
 # genapproved.py, and check the pin against the release with finaldiff.sh.
 # One headless job: run nothing else that renders meanwhile.
@@ -31,6 +34,7 @@ for v in "$@"; do
     else : > $O/plans-$asp.txt; fi
   done
   if [[ $v == *~* ]]; then R=$W npx tsx tools/toycam/relwide.mts ${v%%~*} ${v#*~} > $O/masters.jsonl; else R=$W npx tsx tools/toycam/relwide.mts $v > $O/masters.jsonl; fi
+  python3 -I -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1])).get("retimed", [])))' $W/public/show/timing/book-$v.json > $O/retimed.json
   git -C $W rev-parse --short=8 HEAD > $O/commit
   echo "book-$v at $(cat $O/commit): $(wc -l < $O/plans-land.txt | tr -d ' ') + $(wc -l < $O/plans-port.txt | tr -d ' ') plans, $(wc -l < $O/masters.jsonl | tr -d ' ') masters"
 done

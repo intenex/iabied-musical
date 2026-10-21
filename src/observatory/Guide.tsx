@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { prepareGuideRequest } from './guide-model.ts';
+import { GuideAnswer } from './GuideAnswer.tsx';
+import { readGuideStream, type GuideSource } from './guide-stream.ts';
+import { SourcePeek } from './SourcePeek.tsx';
 import './guide.css';
 
 type Mode = 'explain' | 'challenge' | 'socratic';
-type Source = { id: string; title: string; locator?: string; url?: string; claimId?: string; objectionId?: string };
-type Message = { role: 'user' | 'assistant'; content: string; sources?: Source[]; provider?: string; model?: string; fallbackUsed?: boolean };
+type Message = { role: 'user' | 'assistant'; content: string; sources?: GuideSource[]; provider?: string; model?: string; fallbackUsed?: boolean; status?: 'streaming' | 'complete' | 'incomplete' };
 type Availability = { enabled: boolean; availableProviders?: string[]; requiresAccessCode?: boolean };
 const modes = [
   { id: 'explain' as const, title: 'Make it clear', description: 'Explain the idea without assuming background knowledge.' },
@@ -14,23 +16,6 @@ const modes = [
 ];
 const starters = ['Why doesn’t intelligence automatically make something kinder?', 'Make the strongest case that this book is wrong.', 'What evidence would actually change this argument?', 'I’m worried about both AI risk and the costs of stopping it.'];
 const modelLabels: Record<string, string> = { 'claude-opus-5-5': 'Claude Opus 5.5', 'claude-sonnet-5-5': 'Claude Sonnet 5.5', 'gpt-6-luna': 'GPT-6 Luna', 'gpt-5.6-terra': 'GPT-5.6 Terra', 'MiniMax-M3.1-Flash': 'MiniMax M3.1 Flash', 'MiniMax-M3': 'MiniMax M3' };
-
-function GuideAnswer({ message }: { message: Message }) {
-  // Only references supplied by our server become links; model text stays React text.
-  const sources = new Map((message.sources ?? []).map(s => [s.id, s]));
-  const sourceNumbers = new Map((message.sources ?? []).map((s, i) => [s.id, i + 1]));
-  return <div className="ob-guide-answer">{message.content.split(/(\[(?:C|O|P):[a-z0-9-]+\]|\*\*[^*\n]+\*\*)/g).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    const source = sources.get(part.slice(1, -1));
-    if (!source) return part;
-    const label = `[${sourceNumbers.get(source.id)}]`;
-    const accessibleLabel = `Source ${sourceNumbers.get(source.id)}: ${source.title}`;
-    if (source.objectionId) return <a className="ob-guide-citation" key={i} href={`#/objections/${encodeURIComponent(source.objectionId)}`} title={source.title} aria-label={accessibleLabel}>{label}</a>;
-    if (source.claimId) return <a className="ob-guide-citation" key={i} href={`#/map/${encodeURIComponent(source.claimId)}`} title={source.title} aria-label={accessibleLabel}>{label}</a>;
-    if (source.url && /^https:\/\//.test(source.url)) return <a className="ob-guide-citation" key={i} href={source.url} target="_blank" rel="noreferrer" title={source.title} aria-label={accessibleLabel}>{label}</a>;
-    return part;
-  })}</div>;
-}
 
 export function Guide({ initialClaim }: { initialClaim?: string }) {
   const [status, setStatus] = useState<Availability | null>(null);
@@ -42,6 +27,8 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [streamStatus, setStreamStatus] = useState('');
+  const completedHistory = useRef<Message[]>([]);
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -62,23 +49,31 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
     setError('');
     if (!code.trim()) { setError('Enter the host’s access code to start a conversation.'); return; }
     const user: Message = { role: 'user', content: question.trim() };
-    const history = [...messages, user];
+    const history = [...completedHistory.current, user];
     const outgoing = prepareGuideRequest(history, mode, claimId || undefined);
     const controller = new AbortController(); abort.current = controller;
-    setBusy(true);
+    let answer: Message = { role: 'assistant', content: '', status: 'streaming' };
+    setMessages([...history, answer]);
+    setBusy(true); setStreamStatus('Connecting to the guide…');
     const timer = window.setTimeout(() => controller.abort(), 48_000);
     try {
       const response = await fetch('/api/observatory', {
         method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${code.trim()}` },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson', Authorization: `Bearer ${code.trim()}` },
         body: JSON.stringify(outgoing),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(typeof payload.error === 'string' ? payload.error : 'The guide couldn’t answer. Please try again later.');
-      if (typeof payload.text !== 'string' || !payload.text.trim()) throw new Error('The guide returned an empty answer. Your question is still here.');
-      setMessages([...history, { role: 'assistant', content: payload.text, sources: Array.isArray(payload.sources) ? payload.sources : [], provider: payload.provider, model: payload.model, fallbackUsed: payload.fallbackUsed }]);
+      await readGuideStream(response, event => {
+        if (event.type === 'status') { setStreamStatus(event.message); return; }
+        if (event.type === 'meta') answer = { ...answer, provider: event.provider, model: event.model, fallbackUsed: event.fallbackUsed, sources: event.sources };
+        if (event.type === 'delta') { answer = { ...answer, content: answer.content + event.text }; setStreamStatus('The guide is answering…'); }
+        setMessages([...history, answer]);
+      });
+      answer = { ...answer, status: 'complete' };
+      completedHistory.current = [...history, answer];
+      setMessages(completedHistory.current); setStreamStatus('Answer complete.');
       setQuestion('');
     } catch (e) {
+      setMessages(answer.content ? [...history, { ...answer, status: 'incomplete' }] : history);
       setError(e instanceof Error && e.name === 'AbortError' ? 'The request stopped. Your question is still here; you can send it again.' : e instanceof Error ? e.message : 'The guide couldn’t answer right now.');
     } finally { clearTimeout(timer); abort.current = null; setBusy(false); }
   }
@@ -87,10 +82,11 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
     <div className="ob-guide-grid"><section className="ob-panel ob-guide-chat" aria-label="Conversation with the guide">
       {!available && <div className="ob-guide-availability" role="status"><h2>{statusError ? 'The guide isn’t connected here yet.' : status === null ? 'Checking the room…' : 'The live guide is not enabled here yet.'}</h2><p>The prepared arguments, objections, and experiments are ready to explore. This room needs the host’s provider connection and access code before it can answer a new question.</p><a className="ob-text-link" href="#/objections">Find a prepared answer at the Skeptic’s Desk →</a></div>}
       {available && !messages.length && <div className="ob-guide-welcome"><span className="ob-guide-seat" aria-hidden="true">“</span><h2>Start with what you actually think.</h2><p>No need to phrase it politely for the book. A good explanation should survive a hard question.</p><div className="ob-guide-starters">{starters.map(s => <button key={s} onClick={() => { setQuestion(s); input.current?.focus(); }}>{s}<span aria-hidden="true">↗</span></button>)}</div></div>}
-      <div className="ob-guide-log" ref={log} role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">{messages.map((m, i) => <article className={`ob-guide-message ob-guide-${m.role}`} key={i}><p className="ob-kicker">{m.role === 'user' ? 'You' : `Guide · ${(m.model && modelLabels[m.model]) || m.provider || 'AI'}`}{m.fallbackUsed ? ' · fallback provider' : ''}</p><GuideAnswer message={m} />{m.sources && m.sources.length > 0 && <details><summary>Source material supplied to this answer</summary><p className="ob-small ob-muted">These references were supplied as context. They are not independent verification of every sentence in the reply.</p><ol>{m.sources.map(s => <li key={s.id}>{s.objectionId ? <a href={`#/objections/${encodeURIComponent(s.objectionId)}`}>{s.title}</a> : s.url && /^https:\/\//.test(s.url) ? <a href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a> : s.claimId ? <a href={`#/map/${encodeURIComponent(s.claimId)}`}>{s.title}</a> : s.title}{s.locator && <span>{s.locator}</span>}</li>)}</ol></details>}</article>)}</div>
-      {busy && <p className="ob-guide-thinking" role="status">The guide is considering your question… <button className="ob-text-link" onClick={() => abort.current?.abort()}>Stop</button></p>}
+      <div className="ob-guide-log" ref={log} role="log" aria-label="Conversation" aria-live="off" aria-busy={busy}>{messages.map((m, i) => <article className={`ob-guide-message ob-guide-${m.role}`} key={i}><p className="ob-kicker">{m.role === 'user' ? 'You' : m.model || m.provider ? `Guide · ${(m.model && modelLabels[m.model]) || m.provider || 'AI'}` : 'Guide'}{m.fallbackUsed ? ' · fallback provider' : ''}</p><GuideAnswer text={m.content} sources={m.sources ?? []} />{m.status === 'streaming' && <span className="ob-guide-caret" aria-hidden="true" />}{m.status === 'incomplete' && <p className="ob-guide-incomplete">This answer stopped before it was finished.</p>}{m.sources && m.sources.length > 0 && <details><summary>Source material supplied to this answer</summary><p className="ob-small ob-muted">These references were supplied as context. They are not independent verification of every sentence in the reply.</p><ol>{m.sources.map(s => <li key={s.id}>{s.researchId ? <a href={`#/research/${encodeURIComponent(s.researchId)}`}>{s.title}</a> : s.objectionId ? <a href={`#/objections/${encodeURIComponent(s.objectionId)}`}>{s.title}</a> : s.url && /^https:\/\//.test(s.url) ? <a href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a> : s.claimId ? <a href={`#/map/${encodeURIComponent(s.claimId)}`}>{s.title}</a> : s.title}{s.locator && <span>{s.locator}</span>}</li>)}</ol></details>}{m.role === 'assistant' && <SourcePeek ids={(m.sources ?? []).flatMap(s => s.researchId ? [s.researchId] : [])} title="See the research" compact />}</article>)}</div>
+      <p className="ob-sr-only" role="status">{streamStatus}</p>
+      {busy && <p className="ob-guide-thinking">{streamStatus} <button className="ob-text-link" onClick={() => abort.current?.abort()}>Stop</button></p>}
       <form className="ob-guide-form" onSubmit={e => { e.preventDefault(); void send(); }}><label htmlFor="ob-guide-question">Your question or objection</label><textarea ref={input} id="ob-guide-question" rows={4} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} placeholder="The part I don’t buy is…" disabled={busy} /><div className="ob-guide-send"><span>{question.length} / 2,000</span><button type="submit" className="ob-button ob-button-primary" disabled={!available || busy || !question.trim()}>{busy ? 'Thinking…' : 'Send to the guide ↗'}</button></div>{error && <p className="ob-guide-error" role="alert">{error}</p>}</form>
-      {messages.length > 0 && <button className="ob-text-link" disabled={busy} onClick={() => { setMessages([]); setError(''); }}>Start a fresh conversation</button>}
+      {messages.length > 0 && <button className="ob-text-link" disabled={busy} onClick={() => { completedHistory.current = []; setMessages([]); setError(''); setStreamStatus(''); }}>Start a fresh conversation</button>}
     </section><aside className="ob-guide-sidebar"><section className="ob-panel"><p className="ob-kicker">Keep the argument in view</p><label htmlFor="ob-guide-context">Focus on a premise</label><select id="ob-guide-context" value={claimId} onChange={e => setClaimId(e.target.value)} disabled={busy}><option value="">Let my question lead</option>{ARGUMENT_CLAIMS.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>{claimId && <a className="ob-text-link" href={`#/map/${claimId}`}>Inspect this claim’s sources →</a>}<p className="ob-small ob-muted">The guide uses this companion’s summaries and source references. It does not browse live or have the whole book in front of it.</p></section><section className="ob-panel"><p className="ob-kicker">Before you send</p><p>Your question and recent conversation go to the host’s AI provider. Claude is preferred. If a provider reports exhausted credits or quota, a configured fallback from OpenAI or MiniMax can answer instead. The answer names the model used.</p><p>Your field notes are kept separate and never included. This conversation stays only in this open room; leaving clears it. Don’t include information you want to keep private.</p>{available && <div className="ob-guide-access"><label htmlFor="ob-guide-code">Host’s access code</label><input id="ob-guide-code" type="password" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Enter your invitation code" disabled={busy} /><span className="ob-small ob-muted">Held only while this room is open.</span></div>}<a className="ob-text-link" href="#/sources">Sources, privacy &amp; limits →</a></section></aside></div>
   </div>;
 }

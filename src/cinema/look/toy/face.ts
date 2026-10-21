@@ -174,8 +174,18 @@ export function blinkAt(t: number, times: number[]) {
  * director's fresh-eyes review). Now the splay is turned back (the eyes parallel in the head) and they meet 3/4 of the way:
  * on the person within 1.1 deg, the iris 4-8 deg in from the middle of its socket for a look straight ahead, not crossed.
  * Measure with tools/toyface/eyelog.mts ("sideways": each eye's error to the look target in the head's frame))
+ * (converge 0, splay 0.5, run 5: 0.75 and 1 overcorrected. The eyes' toe-in from their openings (converge x the 3.9 deg
+ * the eyes' spread makes at 0.85 m, plus splay x the socket's 5.7 deg) was 8.6 deg each, and in a three-quarter close the
+ * near eye, seen face-on, sat hard in its inner corner with white on its outer side while the far one, turned toward the
+ * lens, stayed central: cross-eyed, side-eyeing, mostly June (16~the-number 12.0, 15 44.5, 13~ai-checks-ai 6.0, 18 20.0;
+ * Felix 19 13.0; the fresh-eyes review of 15314d41). The eye reads both from its ball and from its opening, so the cheat is
+ * halfway: both aimed from between the eyes, in parallel, with half the splay turned back. Each iris sits 2.85 deg in from
+ * its opening for a look straight ahead, and the lines of sight are 2.85 deg out from parallel. In those closes the near
+ * eye's iris comes off its inner corner and the far one moves toward its outer side, the same way, and the kitchen-side
+ * closes that were walleyed at 0 and 0 (11 35.6, 19 44.4, 07 9.0) still read on the person. 0 and 0.75 (4.3 deg in) sat
+ * between; 0 and 1, parallel in the head (5.7 deg in), still tucked the near eye)
  */
-export const EYE_AIM = { converge: 0.75, splay: 1 };
+export const EYE_AIM = { converge: 0, splay: 0.5 };
 // (look-dev: &toyeyeaim=converge,splay overrides EYE_AIM)
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeaim') : null;

@@ -374,6 +374,15 @@ const INSERT = { heightLand: 0.13, heightPort: 0.2, fovLand: 26, fovPort: 32, ti
  * more than `slack` over the pick (a hand in front, blocking, costs 5 or more): the insert keeps its composition
  */
 const INSERT_BEHIND = { reach: 0.35, pad: 0.01, slack: 4 };
+/**
+ * CHEAT_REAL: the eye-line cheat aims at the shot's real camera (its plan's swing, side, OTS pose and hold, on the
+ * Blocking's approximate heads: look.ts cheatCam), in every film. Before it, a pinned film without APPROVED_RULES'
+ * `cheat` cheated to frameShot's unplanned framing, and one with it (and a searched plan) to the plan's side or held OTS
+ * camera without its swing: the phantom lens stood 19-111° off the real one seen from the faces (07's close of Felix
+ * 2-10.5, 01's OTS on Felix 49.5-55.5, 10's OTSes 4.5-24.5; 18's OTSes 52-58°, 17's singles 36-55°), and the singles'
+ * 0.12 cheat (0.35 in two-shots) turned the eyes toward it, away from the partner. `&toycheatreal=0` plays the old cheat
+ */
+const CHEAT_REAL = typeof location === 'undefined' || new URLSearchParams(location.search).get('toycheatreal') !== '0';
 /** look-dev: `&toyinsertang=<rad>` plays every insert at that angle round its prop from the master's direction */
 const INSERT_ANG_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyinsertang') : null;
 /**
@@ -1020,11 +1029,17 @@ class ToyLook implements Look {
     // (the cheat's camera on the shot's planned side of the line, or at a held OTS's own camera: from the unplanned
     // framing it flipped sides as the pair passed or crossed the line, and every face cheated to it stepped, 14's Felix
     // 1.8 cm at 13.33 s as June walked past him, 18's near-line shots. The released films keep the cheat they had)
-    if (!marks && single && !this.planning) {
+    // (the cheat's camera is the shot's own, its plan's camera on the approximate heads: CHEAT_REAL)
+    // (and the films released with it: APPROVED_RULES cheat)
+    const rule = !!APPROVED_RULES[this.scene.id]?.cheat;
+    const two = f.shot.kind === 'two' && CHEAT_REAL;
+    if (!marks && (single || two) && !this.planning) {
       const pl = this.shotPlan(f, { cam: cam0.pos, cheat: 0, target: () => null, grip: () => null, box: () => null, present: () => false }, cams, P, aspect);
-      // (and the films released with it: APPROVED_RULES cheat)
-      const free = !pl.approved || !!APPROVED_RULES[this.scene.id]?.cheat;
-      if (free && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
+      const free = !pl.approved || rule;
+      if (CHEAT_REAL) cam0 = this.cheatCam(f, heads0, wide0, P, aspect, pl, tc);
+      else if (!single) {
+        // (a two-shot keeps its unplanned framing outside CHEAT_REAL, as before it)
+      } else if (free && pl.otsHold) cam0 = { ...cam0, pos: pl.otsHold.clone() };
       else if (free && pl.sideAt) cam0 = frameShot(f.shot, heads0, { wide: { ...wide0, pos: pl.sideAt }, portrait: P, scale: HEAD, t: tc });
     }
     const ctx: PerformCtx = {
@@ -1041,6 +1056,39 @@ class ToyLook implements Look {
       present: (name) => this.set.presentAt?.(name, f) ?? this.set.prop(name)?.obj.visible ?? false,
     };
     return { ctx, cam0, heads0 };
+  }
+
+  /**
+   * CHEAT_REAL: the shot's real camera as its pinned plan puts it, on the Blocking's approximate heads, for the eye-line
+   * cheat. shotCam's steps that set where the lens stands (the plan's wide or side of the line, the stand-in for whom a
+   * single's subject looks at, the OTS pose and its hold, the swing round the subject, its rise and dolly) without the
+   * ones that read the posed cast (the crown's headroom, the portrait single's size, the eye band, the look room): those
+   * move the frame by centimetres, and reading them would feed the last frame's pose back into this one's eyes
+   */
+  private cheatCam(f: StageFrame, heads0: Record<string, THREE.Vector3>, wide0: CamPose, P: boolean, aspect: number, plan: ShotPlan, tc: number): CamPose {
+    const kind = playedKind(f.shot.kind, plan);
+    const u = Math.max(0, Math.min(1, (tc - f.shot.t0) / Math.max(0.01, f.shot.t1 - f.shot.t0)));
+    const shot = { ...f.shot, kind, u } as typeof f.shot;
+    let base = plan.base ?? wide0;
+    if (plan.sideAt && (kind === 'single' || kind === 'close' || kind === 'ots')) base = { ...base, pos: plan.sideAt.clone() };
+    const heads = kind === 'single' || kind === 'close' ? this.standIn(f.shot, heads0, tc) : heads0;
+    let cam = frameShot(shot, heads, { wide: base, portrait: P, scale: HEAD, t: tc });
+    const a = f.shot.subject ? heads[f.shot.subject] : undefined;
+    const b = f.shot.other ? heads[f.shot.other] : undefined;
+    if (kind === 'ots' && a && b && plan.ots) {
+      cam = otsPose(a, b, base.pos, P, plan.ots.D, plan.ots.th, plan.ots.hk, shot, plan.ots.fov, plan.ots.third);
+      if (plan.otsHold) cam = { ...cam, pos: plan.otsHold.clone().lerp(cam.target, 0.1 * shot.push * Math.min(1, u)) };
+    }
+    if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, tc), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1);
+    // (kept in the room as frame() keeps the real one: 10's two-shot at the door, framed from the landing's side of the
+    // line, stands 2.2 m out past the wall until it's brought in)
+    cam = { ...cam, pos: cam.pos.clone(), target: cam.target.clone() };
+    const onPorch = cam.pos.x > PORCH.x0 + 0.05 && cam.pos.x < PORCH.x1 && cam.pos.z > PORCH.z0 && cam.pos.z < PORCH.z1 && cam.pos.y < PORCH.ceiling - 0.05;
+    if (!(openness(f.state, 'door') > 0.02 && onPorch)) {
+      keepInRoom(cam);
+      keepOutOfSolids(cam);
+    }
+    return cam;
   }
 
   /**

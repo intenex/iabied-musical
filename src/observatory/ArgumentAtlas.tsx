@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { setClaimPosition, useDurableNotebook, useNotebook, type Position } from './notebook-store.ts';
 import './atlas.css';
+import { SourcePeek } from './SourcePeek.tsx';
 
 type Claim = (typeof ARGUMENT_CLAIMS)[number];
 type Objection = (typeof OBJECTIONS)[number];
@@ -101,6 +102,7 @@ function ClaimInspector({ claim, judgment, onJudge, onSelect, onNavigate }: {
     <div className="ob-atlas-challenge"><span className="ob-kicker">Press here</span><h3>{claim.challenge}</h3><p>{claim.uncertainty}</p></div>
     <details className="ob-atlas-change"><summary>What evidence would change this?</summary><p>{claim.evidenceWouldChange}</p></details>
     <SourceNotes item={claim} />
+    <SourcePeek claimIds={[claim.id]} title="Research behind this premise" compact />
     <fieldset className="ob-atlas-judgment">
       <legend>Your view, for now</legend>
       <div>{(Object.keys(judgmentLabels) as Judgment[]).map((value) => <button key={value} type="button" aria-pressed={value === judgment}
@@ -141,6 +143,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
       <div className="ob-objection-unresolved"><span className="ob-kicker">What remains unresolved</span><p>{objection.uncertainty}</p></div>
       <div className="ob-objection-change"><span className="ob-kicker">What could change the picture</span><p>{objection.evidenceWouldChange}</p></div>
       <SourceNotes item={objection} />
+      <SourcePeek claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
       {objection.claimIds[0] && <div className="ob-atlas-dialogue"><button className="ob-button" onClick={() => onNavigate('guide', objection.claimIds[0])}>Explore this disagreement with the guide <span aria-hidden="true">↗</span></button></div>}
     </div>}

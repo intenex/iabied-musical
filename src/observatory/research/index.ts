@@ -1,0 +1,21 @@
+import { EMPIRICAL_STUDIES } from './empirical.ts';
+import { FOUNDATIONAL_STUDIES } from './foundations.ts';
+import type { ResearchStudy } from './types.ts';
+export { RESEARCH_CATEGORIES } from './types.ts';
+export type { ResearchStudy, ResearchCategory, ResearchSignal } from './types.ts';
+
+export const RESEARCH_STUDIES: ResearchStudy[] = [...EMPIRICAL_STUDIES, ...FOUNDATIONAL_STUDIES]
+  .sort((a,b) => b.priority-a.priority || b.year-a.year || a.shortTitle.localeCompare(b.shortTitle));
+export const getStudy = (id: string) => RESEARCH_STUDIES.find(study => study.id === id);
+export const READING_TRAILS = [
+  {id:'appearances',title:'When passing a test is not enough',description:'Follow the gap between observed behavior and behavior in a new setting.',ids:['goal-misgeneralization','sleeper-agents','alignment-faking','evaluation-awareness','anti-scheming']},
+  {id:'control',title:'How much control can we build?',description:'Start with a promising protocol, then inspect the assumptions that make it work.',ids:['ai-control','reasoning-models-monitoring','monitoring-monitorability','cot-controllability','weak-judge-oversight']},
+  {id:'inside',title:'A window into the black box',description:'From distributed representations to tracing circuits—and the limits of the microscope.',ids:['toy-superposition','monosemantic-features','scaling-monosemanticity','circuit-tracing','interp-illusions','interp-illusions-reply']},
+  {id:'choices',title:'The choices outside the lab',description:'Benefits, uncertainty, measurement, and institutions belong in the same conversation.',ids:['ai-benefits-productivity','international-safety-2026','nist-genai-profile','verification-mechanisms','ai-open-models']},
+];
+
+export function findStudies({query='',category='all',signal='all',evidence='all',sort='editorial'}:{query?:string;category?:string;signal?:string;evidence?:string;sort?:string}) {
+  const terms=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  return RESEARCH_STUDIES.filter(s => (category==='all'||s.category===category) && (signal==='all'||s.signal===signal) && (evidence==='all'||s.evidence===evidence) && terms.every(term=>`${s.title} ${s.takeaway} ${s.tags.join(' ')} ${s.authors} ${s.year}`.toLocaleLowerCase().includes(term)))
+    .sort((a,b)=>sort==='newest'?b.year-a.year||b.priority-a.priority:sort==='oldest'?a.year-b.year||b.priority-a.priority:b.priority-a.priority||b.year-a.year||a.shortTitle.localeCompare(b.shortTitle));
+}
