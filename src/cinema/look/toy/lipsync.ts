@@ -478,7 +478,7 @@ function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: n
   for (const g of groups) if (g.weak) for (let q = g.i; q < g.j; q++) weak.add(kept[q]);
   let rw = plain ? reweigh(text, t0, t1, sil, weak) : { t0, t1 };
   // (SPEECH_ALIGN: the syllables' centres from the clean voice clip; the letters warped onto them, the word's ends kept)
-  if (fit && fit.length === groups.length && groups.length) rw = fitWord(rw, groups.map((g) => [kept[g.i], kept[g.j - 1]] as [number, number]), fit, lo, hi);
+  if (fit && fit.length >= groups.length && (fit.length - groups.length) % 2 === 0 && groups.length) rw = fitWord(rw, groups.map((g) => [kept[g.i], kept[g.j - 1]] as [number, number]), fit, lo, hi);
   // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
   for (let k = 0; k < text.length; k++) {
     if (sil.has(k)) {
@@ -514,11 +514,16 @@ const ALIGN_ON = (() => {
 function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], fit: number[], lo = -Infinity, hi = Infinity) {
   const n = rw.t0.length, a = rw.t0[0], b = rw.t1[n - 1];
   const cs = spans.map(([k0, k1]) => (rw.t0[k0] + rw.t1[k1]) / 2);
+  // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order)
+  const cl: [number, number][] = [];
+  for (let q = spans.length; q + 1 < fit.length; q += 2) if (fit[q] >= 0 && fit[q] < n) cl.push([(rw.t0[fit[q]] + rw.t1[fit[q]]) / 2, fit[q + 1]]);
+  fit = fit.slice(0, spans.length);
   // (the word's onset moves with its first syllable when that comes earlier, its coda with its last when that comes later, as far
   // as the words round it: anchored, "smarter" (08 24.1) kept its start while its "a" came 0.07 s earlier, and the S and the M
   // were squeezed into 0.025 s)
   const a2 = Math.max(Math.min(a, lo), a + Math.min(0, fit[0] - cs[0])), b2 = Math.min(Math.max(b, hi), b + Math.max(0, fit[fit.length - 1] - cs[cs.length - 1]));
-  const xs = [a, ...cs, b], ys = [a2, ...fit, b2];
+  const inner = [...cs.map((x, q) => [x, fit[q]] as [number, number]), ...cl].sort((p, q) => p[0] - q[0]);
+  const xs = [a, ...inner.map((p) => p[0]), b], ys = [a2, ...inner.map((p) => p[1]), b2];
   for (let q = 1; q < xs.length; q++) if (!(xs[q] > xs[q - 1]) || !(ys[q] > ys[q - 1])) return rw;
   for (let q = 1; q < xs.length - 1; q++) if (Math.abs(ys[q] - xs[q]) > ALIGN.max) return rw;
   const warp = (x: number) => {
