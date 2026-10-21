@@ -72,6 +72,10 @@ const HEAD_STROKE = { dip: 0.045, antic: 0.015, roll: 0.025 };
 const SHAKE = { amp: 0.07, cycles: 1.5, dur: 0.55 };
 /** a question's end: the head tilts (roll, rad) and lifts (pitch, rad), the brows rise; held this long after (s) */
 const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 };
+/** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
+const TILT_EASE = 0.9;
+/** look-dev: switches read at pose time (globalThis.__toyAB), as perform.ts' abOn */
+const abOnA = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false;
 /** listening: a nod (rad), how long after the word it lands (s), its length (s), how often (per stressed word, before
  *  the character's own `nods` factor), and the least gap between two (s) */
 const NOD = { amp: 0.06, delay: 0.18, dur: 0.42, rate: 0.35, gap: 2.4 };
@@ -250,7 +254,7 @@ const LISTEN = {
   after: 0.3, minLine: 3.5, first: 2.0, every: [8, 12] as const, dur: [0.9, 1.6] as const, minDur: 0.8, clear: 0.15, tail: 0.45,
   x: 0.17, y: 0.12, upShare: 0.2, head: 0.45, lag: 0.12, move: 0.06, headMove: 0.45, lids: 0.12, open: 0.1, blinkBack: 0.7,
   stress: 1.25, per: 3.5, gap: 1.0, lead: 0.04, worry: 1.0, asym: 0.35, raise: 0.3, press: 0.6, corner: 0.45, nod: 0.06, tilt: 0.06,
-  on: 0.1, hold: 0.3, off: 0.45,
+  on: 0.1, hold: 0.3, off: 0.45, headOn: 0.4,
   shift: 0.06, roll: 0.05, shiftMin: 1.6, swayEvery: 2.5, sway: 0, curl: 0.75, release: 0.6,
   reactLean: 0.07, reactShrug: 0.15, breath: 0.22, breathT: 3.2,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
@@ -1901,9 +1905,11 @@ export class Acting {
       }
       const j = lo - 1;
       // (from where the tilt before actually was: held tilts closer than the ease stepped the head)
+      // (TILT_EASE: over 0.3 s a listener's tilt from one side to the other was a twitch, 3.2 deg in 0.1 s, Felix's soft
+      // foreground head in Okafor's OTS, 10 at 25.94-26.04, review r7)
       const at = (k: number, x: number, depth: number): number => {
         if (k < 0 || depth > 4) return 0;
-        const u = ss(ts[k].t, ts[k].t + 0.3, x);
+        const u = ss(ts[k].t, ts[k].t + (abOnA('tiltease') ? TILT_EASE : 0.3), x);
         const from = u < 1 ? at(k - 1, ts[k].t, depth + 1) : 0;
         return from + (ts[k].roll - from) * u;
       };
@@ -1944,7 +1950,7 @@ export class Acting {
     }
     for (const r of a.reacts) {
       const x = t - r.t;
-      if (x < 0 || x > LS.on + LS.hold + LS.off + (r.sag ? LS.sagHold : 0)) continue;
+      if (x < 0 || x > Math.max(LS.on, LS.headOn) + LS.hold + LS.off + (r.sag ? LS.sagHold : 0)) continue;
       const e = ss(0, LS.on, x) * (1 - ss(LS.on + LS.hold, LS.on + LS.hold + LS.off, x)) * r.amp;
       if (r.sag) {
         // (giving in: the head dips and the lids lower, held longer; the shoulders are posture()'s, the exhale face()'s)
@@ -1957,7 +1963,7 @@ export class Acting {
         // (a warm line: the brows up a little, the head tilted; the smile is face()'s)
         o.L.raise += LS.warmRaise * e * (r.sg > 0 ? 1 : 0.7);
         o.R.raise += LS.warmRaise * e * (r.sg > 0 ? 0.7 : 1);
-        o.head.roll += LS.warmTilt * r.sg * e;
+        o.head.roll += LS.warmTilt * r.sg * (abOnA('tiltease') ? ss(0, LS.headOn, x) * (1 - ss(LS.headOn + LS.hold, LS.headOn + LS.hold + LS.off, x)) * r.amp : e);
         continue;
       }
       const hi = r.sg > 0 ? o.L : o.R, lo = r.sg > 0 ? o.R : o.L;
@@ -1968,8 +1974,11 @@ export class Acting {
       if (r.mouth === 'press') o.press += LS.press * e;
       else if (r.sg > 0) o.mouth.mL += LS.corner * e;
       else o.mouth.mR += LS.corner * e;
+      // (the head's tilt eased on over `headOn`, the face's reaction at its own quick `on`: over 0.1 s the tilt was a twitch,
+      // 3.2 deg in a tenth of a second, Felix's soft foreground head in Okafor's OTS, 10 at 25.94-26.04, review r7)
+      const eh = abOnA('tiltease') ? ss(0, LS.headOn, x) * (1 - ss(LS.headOn + LS.hold, LS.headOn + LS.hold + LS.off, x)) * r.amp : e;
       if (r.head === 'nod') o.head.pitch += LS.nod * r.amp * bump(x, 0.45);
-      else o.head.roll += LS.tilt * r.sg * e;
+      else o.head.roll += LS.tilt * r.sg * eh;
     }
     return o;
   }
