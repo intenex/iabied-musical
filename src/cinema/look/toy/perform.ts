@@ -92,6 +92,14 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, rest: 0.16, props: new Set
  */
 const PUT_REST = { cup: 0.14 };
 /**
+ * LETTER_HOLD: the letter held up to read (holdPose 'letter'): the wrist this far under the shoulder, seated and standing (m),
+ * and the page tipped back toward the reader by `tilt` (its facing: up + tilt x ahead, ~40 deg). (At -0.24 seated the wrist
+ * sat clamped on the table top, the page stood upright on it and the open hand lay flat in front of its lower corner: a
+ * letter held by nothing, 17 at 34.1-38.0, review r6 #8; with hands.ts' HANDS.page fingers together it reads as held at its
+ * corner, the page's bottom ~6 cm off the table)
+ */
+const LETTER_HOLD = { seated: -0.13, standing: -0.17, tilt: 0.85 };
+/**
  * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
  * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
  * after the landing (from the carry's second half and back over 0.45 s, Felix's set-down on "One try." lunged his head and
@@ -5839,13 +5847,14 @@ export class Performer {
         return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * 1.4).add(V(0, -0.45, 0)).addScaledVector(dir, -0.25) };
       }
       case 'letter': {
-        // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
-        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.24 : -0.28).addScaledVector(lft, sg * 0.02);
+        // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader (LETTER_HOLD)
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? LETTER_HOLD.seated : LETTER_HOLD.standing).addScaledVector(lft, sg * 0.02);
         // (on the table top, where the posed hand ends up anyway (keepAboveTable): left under it, the hold's way down from a
         // read lay under the top and the phone's push on the hand came and went in a frame, 3.6 cm, 01 at 22.63)
         keepAboveTable(wrist, c);
-        // (the page upright as before, the hand turned on it by PAGE_GRIP.turn: its fingers up and in across the page)
-        const hand = frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
+        // (the page tipped back to the reader, LETTER_HOLD.tilt, the hand turned on it by PAGE_GRIP.turn: its fingers up and in
+        // across the page)
+        const hand = frameZY(UP.clone().addScaledVector(fw, LETTER_HOLD.tilt), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
         return { wrist, hand, fingers: pageFingersAt(c, wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(hand))), pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
       }
       case 'glass':
