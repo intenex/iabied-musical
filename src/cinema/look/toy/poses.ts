@@ -30,30 +30,15 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
 /** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the little finger, the fingers a touch back
  *  (flexed in, 0.15, June's hanging hand went 6 cm into her cardigan's hem at the hip, 14 at 13.4) */
 const HANG_WRIST = [-0.06, -0.12];
-/**
- * STAND_ARMS: each character's own habit in the hanging arms, so two people standing never hang as each other's mirror (as
- * SEAT_LEGS for sitting): per hand, the wrist `fwd` ahead, `up` (the elbow bent that much more), `out` from the body (m at
- * S 1.45), and the palm turned `turn` rad toward the back (+) about the arm. June carries her left hand a touch forward
- * and bent, its palm turned back; Felix his right. (Mirrored exactly, standing still they were 42-54% alike as a pair of
- * hands, and with the other standing opposite a twin pose, 15 at 5.1-7.75 in 9:16 and 24.0-25.75, run 6's QA)
- */
-const STAND_ARMS: Record<string, Partial<Record<'L' | 'R', { fwd: number; up: number; out: number; turn: number }>>> = {
-  june: { L: { fwd: 0.025, up: 0.02, out: 0.005, turn: 0.15 }, R: { fwd: -0.01, up: 0, out: 0, turn: -0.05 } },
-  felix: { L: { fwd: -0.01, up: 0, out: 0.005, turn: -0.05 }, R: { fwd: 0.03, up: 0.025, out: 0, turn: 0.15 } },
-};
-/** look-dev: `globalThis.__toyAB.standarms = false` hangs both arms as each other's mirror (A/B) */
-const standArmsOn = () => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.standarms !== false;
-/** arms hanging at the sides, a little forward, elbows soft (and each character's habit, STAND_ARMS) */
+/** arms hanging at the sides, a little forward, elbows soft */
 export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
   const D = c.dims;
   const lft = leftOf(yaw);
   const fw = fwdOf(yaw);
   const mk = (s: number): ArmPose => {
-    const hb = standArmsOn() ? STAND_ARMS[c.id]?.[s > 0 ? 'L' : 'R'] : undefined;
-    const k = c.S / 1.45;
     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
-    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94 + (hb?.up ?? 0) * k).addScaledVector(lft, (0.03 + (hb?.out ?? 0) * k) * s).addScaledVector(fw, 0.04 + (hb?.fwd ?? 0) * k);
-    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3 + (hb?.turn ?? 0)));
+    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
+    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
     return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
   };
   return { L: mk(1), R: mk(-1) };
