@@ -2,9 +2,24 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 7, 2026-10-21 07:30-13:00 UTC; branch `next-face-r7`, each QA-clean step landed on main; for a session on any machine)
+## RESUME HERE (run 7, 2026-10-21 07:30-23:15 UTC; branch `next-face-r7`, each QA-clean step landed on main; for a session on any machine)
 
 `<M7>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r7` (helpers in `<M7>/bin`: `var.sh <tag> <q> <film> <ts> [port]` frames of a variant into `<M7>/v/<tag>`; `tile.py` / `absheet.py` eye crops of variants, before/after at 720p and 540p; `qae.sh <out> <port> films...` the eye pass (iris-hidden) alone, both aspects; `clips.sh <what> film:from:to ...` before (:5194) / after (:5192) clips with audio into out/review/9-*). Builds: `<M7>/dist-main` (main b333c839, served by `vite preview --outDir` on :5194), `<M7>/dist-new` (this branch, :5192).
+
+**Where this stopped (2026-10-21 ~23:00 UTC, the weekly limit near): AWAY_LENS (step 8, perform.ts `EYE_HOLD`) is on main with the double blinks (step 9) and the far eye's read (step 9b), merged with keeper's 18 close (d14720aa) and acting's f2217826 (merge `89594b51`).**
+- QA of the landed code (the details in step 8):
+  - Full toy-qa on 18, 18~enforce, 14, 11 and 08~air-gap, both aspects (`<M7>/qa/HN3` vs `<M7>/qa/HB`, the base: the first EYE_HOLD build with `&toyeyehold=0`, which is main's behaviour): nothing new or worse in any of the five films, the same counts (11's cloth-through 4 -> 3).
+  - The continuity pass on 18 and 18~enforce: as the base.
+  - Lid-through and iris-hidden on 12, 13 and 19 (TURN_BLINK.apart's and EYE_FAR.read's films; `<M7>/qa/E4`): none. The base (`<M7>/qa/L`) has none either.
+  - Keeper's new 18 close on June (56.30-59.33) after the merge: frames at 56.4-59.3 with `&toyeyehold=0` and without are pixel-identical in both aspects (her look is at Felix, a person under HEAD_LENS), `<M7>/v/m18on*`, `<M7>/v/m18off*`.
+- Not QA'd yet: the lid/iris pass for TURN_BLINK.apart and EYE_FAR.read on the other films (`<M7>/qa/E3` was stopped for load after 01, 03, 07 with no report). Run `<M7>/bin/qal.sh <M7>/qa/E5 <port> <films...>` over the speaking films not in E4; the base (`<M7>/qa/L`) has none anywhere.
+
+**Next, in order (the director's list for the next window):**
+1. The whole-show lid/iris pass above. Then watch the next full render for any held look where the head turning with the eyes reads wrong.
+2. Double blinks (review r8 item 4: the eyes close, open wide for 2-3 frames and close again across fast head lifts, 12 29.7-30.0 and 13 56.8-57.2): fixed by step 9 (TURN_BLINK.apart), one blink each when traced at 30 fps. Not done: a clip pair, `out/review/9-blinks-book-12-28.5-31` and `book-13-56-58.5` (before `&toyoff=blinkapart`), and a search for others (eyemotion's lid list has the blinks per character).
+3. Pucker holes (review r8 item 13, low priority: rounded vowels show small dark holes, "Don't" at 16 30.8-31.1 and "sure" at 01 40.9-41.07): not looked at. Start with 30 fps mouth crops (`<M7>/bin/mouthsheet.py`) and `&toychzero` on the pucker and funnel channels to find which one opens the hole.
+4. Still pinned at the eye's limit, not the face's to change: 14 14.07 (a walking turn with the look held on Felix, acting's LOOK_BACK rule), 11 43.1 (a long read, the reading rule), 18 15.0-17.0 (June's eyes on Felix, left to acting's HEAD_LENS).
+5. Review r8's 14~warning 12.3 (Felix's eyes): checked, they read toward June in the current build. No change.
 
 **Step 1, `744587cc` + the weighted mean (the commits after it): the eyes read where they look (face.ts `EYE_READ`; the director's top item, the OTS eye-line fault).**
 - The fault: in the over-the-shoulders (01 49-56 Felix with June's back screen-left, 10 1.7-27.5 Okafor with Felix's back screen-right) the pair read as looking the other side of the lens from the partner, unchanged by `&toycheatreal=0`, `&toyeyeaim` or `&toyheadlens=0`.
@@ -99,8 +114,8 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Clip: `out/review/9-awaylens-book-18~enforce-11.5-16-{before,after}.mp4` (before `&toyeyehold=0`).
 - QA:
   - The continuity pass (jump, head-whip, strobe, snap, cam-jump; both aspects) on 18 and 18~enforce, `<M7>/qa/JB` vs `<M7>/qa/JN`: as the base after the fixes above (the first version had 7-8 head-whips and jumps per film).
-  - The full toy-qa on 18, 18~enforce, 14, 11, 08~air-gap: `<M7>/qa/HN3` against `<M7>/qa/HB` (`python3.11 tools/toyqa/qadiff.py <HB> <HN3> <films>`).
-  - Lid-through and iris-hidden on every film: `<M7>/qa/E3`.
+  - The full toy-qa on 18, 18~enforce, 14, 11, 08~air-gap: `<M7>/qa/HN3` against `<M7>/qa/HB` (`python3.11 tools/toyqa/qadiff.py <HB> <HN3> <films>`): nothing new or worse in any of the five films, the same counts (11's cloth-through 4 -> 3).
+  - Lid-through and iris-hidden: 12, 13, 19 in `<M7>/qa/E4` (none); the other films still to run (E3 was stopped for load).
 - Review r8's other eye cases:
   - 14~warning 12.3: Felix's irises read toward June (screen-left) in the current build at 1280 crops (`<M7>/v/w14.png`). Not changed.
   - 19 28-34 / 51.3-52.3: the far eye's read eased, EYE_FAR.read 0.4 (step 9b below).
