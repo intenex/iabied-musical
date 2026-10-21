@@ -2,7 +2,7 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 6, 2026-10-21 from ~00:40 UTC; on the branch `next-face-r6`, NOT main; for a session on any machine)
+## RESUME HERE (run 6, 2026-10-21 00:40-05:30 UTC; on the branch `next-face-r6`, NOT main; for a session on any machine)
 
 Built while the release rendered (no full QA, no clip renders: offline probes and single frames only). Work in `out/wt-face` detached at origin/main, commit there, push `HEAD:refs/heads/next-face-r6`. `<M6>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r6` (helpers in `<M6>/bin`: `vctx.mts` the least-seen vowels grouped by the consonants either side, `envw.py`/`dipcheck.py` the audio's energy against the aligner's words, `tile.py` crops of frame folders in rows; baselines `<M6>/base/*.txt`). Ports 5191/5193/5195 belong to another session's Observatory servers: this session's vite is :5192 (`out/wt-face`).
 
@@ -52,7 +52,13 @@ Built while the release rendered (no full QA, no clip renders: offline probes an
 
 **Step 10c (the commit after `ff93a52b`): lipsync's own guard on a fit, `ALIGN.max` 0.15 -> 0.25.** It compared the fit with reweigh's letters, which can sit 0.15+ s from the aligner's raw ones the generator checks against ("nobody's" 01 47.0: refused, the word stayed 0.12 s late). Now its "no" opens at 47.03 and the B shuts at 47.10-47.13, as in the clean clip. mouthpeak spread 01 0.031 s (73% within a frame), 16 0.036 (72%), 19 0.027 (71%); closures none under two frames; vowelvis under 0.7 120; jaw turns 5.10 a second.
 
-**Next, in order:** (11) the next offline speech fault (vowelvis's worst list now: "basement" 18 40.17 with the aligner's 13 ms letters, "upgrade", "everybody", "wanting", "Nineteen", squeezed words; the W release "We've" 08 33.97 pucker 1.28 -> 0.18 in one frame, its F's bite cutting the pucker at once).
+**Step 10d, `ac6bf5ba`: a b/p/m between two fitted syllables lands on the clean closure (speechalign.mts `FIT.dip` 6 dB; written after a word's syllable centres as the letter's index and time; fitWord adds them to the warp's anchors).** 41 words got one (most closures sit between a word's edge and a syllable, or the dip is shallow). `tools/toyface/mouthdip.mts` (new; the middle of the mouth's shut hold vs the clean dip, every b/p between vowels, 64 in the show): spread 0.042 s (aligner only) -> 0.045 (syllables fitted) -> 0.041 with the closures, within 2 frames 77% -> 78% -> 83%. The dip measure is noisier than the peak one (a dip within 0.1 s of the letter can be another consonant's).
+
+**The data's format** (src/show/speech-align.ts, `SPEECH_ALIGN[<clip key>@<the line's first character's time, 3 decimals>][<the word's first character's index in l.chars.text>]`): the word's syllable centres (scene s, as many as lipsync's syllableSpans gives the word), then any (letter index in the word, closure time) pairs. Regenerate after any new take, mix or retime: `npx tsx tools/toyface/speechalign.mts` (all films; a line whose first character moved or whose clip changed falls back to the aligner).
+
+**Full QA this round's work needs (when the release renders are done), in one pass:** face kinds + strobe + snap in both aspects on every film (all speech moved: BETWEEN, STRESS, the ow glide, CLOSE.ant/lagT, REDUCED_OO, the squeezed runs, SPEECH_ALIGN up to 0.15 s); clips WITH AUDIO for the sync by ear and eye (01 36-48 June, 01 84-88 Felix, 16 28-34, 19 50-57 with June's laugh and its lower lids, 12 48.0-48.4 "How does", 10 64.5-65.0 "Remember"); the laughs at full size for LID_TONE_D (19 50.4-51.3, 01 30.7-31.6, 09 32.0, 14 10.5, 13~ai-checks-ai 14.2). A/B switches: `&toyalign=0` (the aligner's letters), `&toylidtone=0,0.15,0.6` (the lower lid as before).
+
+**Next, in order:** (11) the fit's leftovers: words still unfitted (~20%: no clear peak per syllable, e.g. "all"/"yeah"-type glides, or a word in a laugh), and the residual ~0.03 s spread on fitted words (the jaw key's hold vs the syllable centre: AFTER_CLOSE's extensions; the energy peak sitting early in a long vowel). (12) the next offline speech fault (vowelvis's worst list now: "basement" 18 40.17 with the aligner's 13 ms letters, "upgrade", "everybody", "wanting", "Nineteen", squeezed words; the W release "We've" 08 33.97 pucker 1.28 -> 0.18 in one frame, its F's bite cutting the pucker at once).
 
 ## RESUME HERE (run 5, fifth session: the eyes' toe-in, 2026-10-20 ~22:00 UTC; for a session on any machine)
 
