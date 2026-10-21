@@ -85,6 +85,28 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Acting: the twins (13 LOOK_BACK.tail, 15 from CHEAT_REAL), 09~sl elbow, the cup release, 08's swing, glance-listen.
     - Face: lip-sync frame by frame, then June's laugh.
     - At the next freeze, re-pin every hand pin with a readback check (10, 08~air-gap, 04's new OTS, the MOVE_CUT pins).
+- **Run 7, second window (10:40-12:45 UTC 2026-10-21), paused at 76% (resets 15:40 UTC).**
+  - **On main:**
+    - Face:
+      - bb426ab1: the silent l ("talk/walk/would").
+      - f7b44af6 SMILE_CHEEK: June's smile lifts round apples instead of nose-to-mouth ridges.
+      - ba4005ae NECK_AO off: the "jowl line" under every jaw was the occlusion bake counting the neck. Colour only; it was director-approved from orbits and collar crops.
+      - In QA at the pause: the teeth fix (TEETH.smile, TEETH_SHOW.k, LAUGH_FACE.teeth): the laugh's teeth curve and stay ivory instead of one glowing bar.
+    - Acting:
+      - d6b2a127 LOOK_BACK.behind: 13's twin-pose back to the release's level.
+      - Built on next-acting-r7, in QA: STAND_ARMS (each character's own hanging-arm habit, against the mirrored twin-hands) and WALL_KEEP (06's open-window hand no longer through the wall and glass).
+    - Camera (pixar-keeper-int, finished and stopped):
+      - 4efa4d48: 19's laugh close 12 cm higher.
+      - 4d6309f5 WIDE_WHOLE.widenPort 1.3: 9:16 wides that can't hold everyone widen and hold still; 20 wides in 14 films.
+      - Before them (09:00-10:00): 1cd7cae3, 19d46d1a, d67a322f, 52c65ef4, 7a100492.
+      - At the next freeze, check every hand pin reads back.
+  - **full-r7** (all 36 at 9d543f36, eye fix included, before the laugh work) is complete in out/review/full-r7: durations equal full-r6's, audio in all. **pixar-review-r7** (fresh eyes) is reviewing it; findings go to `<M>/review-r7/findings.md`, then into show-notes/pixar/review-r7.md.
+  - The user's page: section 9 (`python3 out/review/mk9.py`) has 8 pairs: eyes x4, phone, brow rub, 13 lookback, June's laugh.
+  - **RESUME HERE (after 15:40 UTC):**
+    1. face-r7 and acting-r7 resume themselves at 15:42: land the teeth, STAND_ARMS and WALL_KEEP.
+    2. Write review-r7.md from the reviewer's findings and route them: camera items to a fresh keeper (model opus, out/wt-k2/wt-kdev, :5196-5199), acting to acting-r7, face to face-r7.
+    3. Face continues with lip-sync timing (envcorr.mts 0.421) and r-rounding.
+    4. When the round's fixes are in, run full-r8 (`bash out/review/fullrev.sh HEAD full-r8`) for the user. A release only on the user's word; before it, archive superseded revs (films-site at 19,303 of 20,000).
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
