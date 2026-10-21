@@ -6,6 +6,8 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 ## RESUME HERE (run 7, fourth window, 2026-10-21 20:43-23:15 UTC; the last window this week)
 
+**IN PROGRESS (from ~22:45 UTC, the director's order): the next try on patches/acting-wall-reach.patch** (18's pencil jar without 06's forearm into Felix's chest): a floor on WALL_KEEP.reach's extra keep at the chest's front (the reach part never pulls the wrist behind the chest's front + a clearance), measured first with `<M>/tools/jdump.mts` on 18 1.6-3.8 and 06 3.2-5.2. Work in out/wt-acting-base (dev :5215), WIP pushed to `next-acting-r7c`; nothing on main until 06, 18, 18~enforce are whole-film QA-clean.
+
 `<M>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/acting-r7`. This window's code was built in out/wt-acting-base (detached, on main) and pushed to `next-acting-r7b` and main; out/wt-acting is left alone while the combined lane runs from it.
 
 **1. The combined whole-show lane (the director's; full-r8 already rendered from a80d3ebb, this QA stands in for the per-step whole-show QA): STILL RUNNING in the background.**

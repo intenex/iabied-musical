@@ -7,7 +7,7 @@ import {LEARNING_DRILLS,LEARNING_KEY,LEARNING_TOPICS,MAX_LEARNING_ATTEMPTS} from
 import {LEARNING_QUESTIONS} from '../../src/observatory/learning-questions.ts';
 
 const base=(process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5195/explore/').replace(/#.*$/,'').replace(/\/?$/,'/');
-const output=new URL('../../out/observatory-qa/learning-release/',import.meta.url).pathname;
+const output=process.env.OBSERVATORY_QA_OUT??new URL('../../out/observatory-qa/learning-release/',import.meta.url).pathname;
 await mkdir(output,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 const checks:string[]=[];
