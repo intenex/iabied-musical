@@ -23,6 +23,7 @@ let allBefore: number[] = [];
 for (const film of films) {
   const timing = JSON.parse(readFileSync(`${R}/public/show/timing/${film}.json`, 'utf8'));
   let nW = 0, nFit = 0;
+  const why = { peaks1: 0, peaksN: 0, far1: 0, farN: 0 };
   const before: number[] = [];
   for (const l of timing.lines ?? []) {
     const c = l.chars;
@@ -128,11 +129,17 @@ for (const film of films) {
       const pw = ws[wi - 1], nw = ws[wi + 1];
       let pt = peaksIn(ta, tb, spans.length);
       if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), spans.length);
-      if (!pt) continue;
+      if (!pt) {
+        why[spans.length === 1 ? 'peaks1' : 'peaksN']++;
+        continue;
+      }
       cen.forEach((v, q) => before.push(v - pt![q]));
       // (a one-syllable word's one peak may move further, `max1`: it lies inside the word, and the aligner's split of the word's
       // letters is the error; a longer word's peaks could be matched to the wrong syllables)
-      if (pt.some((p, q) => Math.abs(p - cen[q]) > (spans.length === 1 ? FIT.max1 : FIT.max))) continue;
+      if (pt.some((p, q) => Math.abs(p - cen[q]) > (spans.length === 1 ? FIT.max1 : FIT.max))) {
+        why[spans.length === 1 ? 'far1' : 'farN']++;
+        continue;
+      }
       fits[s0] = pt.map((p) => Math.round(toScene(p) * 1000) / 1000);
       // (a b, p or m between two of its syllables: the clean dip between their peaks, `dip` dB under the softer, as the
       // letter's own time, appended as letter index, time)
@@ -154,7 +161,7 @@ for (const film of films) {
   }
   const v = before.map(Math.abs);
   const med = [...before].sort((p, q) => p - q)[Math.floor(before.length / 2)] ?? 0;
-  console.log(`${film.padEnd(22)} words ${nW}, fitted ${nFit}; the aligner's syllable centres vs the clean peaks: median ${med.toFixed(3)} s, mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)}, within 1 frame ${(v.filter((x) => x < 1 / 30).length / Math.max(1, v.length)).toFixed(2)}`);
+  console.log(`${film.padEnd(22)} words ${nW}, fitted ${nFit} (unfitted: no peak per syllable ${why.peaks1} one-syllable / ${why.peaksN} longer, too far ${why.far1} / ${why.farN}); the aligner's syllable centres vs the clean peaks: median ${med.toFixed(3)} s, mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)}, within 1 frame ${(v.filter((x) => x < 1 / 30).length / Math.max(1, v.length)).toFixed(2)}`);
   allBefore = allBefore.concat(before);
 }
 const body = Object.entries(out).map(([key, fits]) => `  '${key}': { ${Object.entries(fits).map(([i, f]) => `${i}: [${f.join(', ')}]`).join(', ')} },`).join('\n');
