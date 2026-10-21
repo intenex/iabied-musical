@@ -557,14 +557,15 @@ const LOOK_FACE = 0.6;
 /**
  * HEAD_LENS: on a person (onPersonK) in one's own single, close or OTS (PerformCtx.cheat under EYE_CHEAT), the head's turn (headFollow
  * of the eye-line from the chest plus its yaw keys, as the rig makes it) is held at least `margin` rad off the eye-line toward
- * the lens (ctx.cam), never more than `half` of the way to it, eased over `soft` rad, and let go of as the lens goes round
+ * the lens (ctx.cam), never more than `half` of the way to it, eased over `soft` rad, turned at most `max` rad for it, and let
+ * go of as the lens goes round
  * behind (from `lens[1]` to `lens[0]` rad short of straight behind the eye-line): the face cheats to the lens and the eyes
  * lead to the one looked at, Pixar's cheat. (With the chest turned past the one looked at, away from the lens, the head's
  * share of the turn left it beyond them, and the eyes, on the person, sat on the lens's side of the head and read as looking
  * away from them: 07's Felix up to 16 deg the wrong way in his close at 2-11.5, 01's OTS on him at 49-56, 10's Okafor in his
  * OTS at 18.5-27.5, review r6)
  */
-const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as const };
+const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as const, max: 0.2 };
 /** look-dev: `&toyheadlens=0` plays without HEAD_LENS (for A/B) */
 const HEAD_LENS_ON = typeof location === 'undefined' || !location.search.includes('toyheadlens=0');
 /**
@@ -6919,7 +6920,9 @@ export class Performer {
         const off = lerpAngle(0, chestYaw + headFollow * LH + head.yaw - aL, 1) * s;
         const want = Math.min(H.margin, Math.abs(d) * H.half);
         const def = want - off;
-        const add = def <= -H.soft ? 0 : def >= H.soft ? def : (def + H.soft) ** 2 / (4 * H.soft);
+        // (at most `max`: a head turned well past the one looked at, away from the lens, swung 28 deg to the other side of
+        // them and the eyes went to the corner of the head, 15's OTS on Felix at 4-11)
+        const add = Math.min(H.max, def <= -H.soft ? 0 : def >= H.soft ? def : (def + H.soft) ** 2 / (4 * H.soft));
         // (to nothing as the lens comes onto the eye-line, where its side flips, and as it goes round behind)
         head.yaw += s * add * kP * Math.min(1, Math.abs(d) / H.margin) * ss(H.lens[0], H.lens[1], Math.PI - Math.abs(d));
       }
