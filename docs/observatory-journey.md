@@ -1,6 +1,6 @@
 # Learning journey
 
-The `#/journey` route connects existing experiences through five suggested paths. A prominent opening action goes directly to the next unrecorded stop’s room, so beginners can begin without scrolling through the map. Each path has five open stops; prerequisites are recommendations rather than locks. The first two paths collectively reach all eight Neural Workshop chapters. A selected stop offers plain language, conceptual connections and an optional source trail, plus an activity to try and a serious objection to inspect.
+The `#/journey` route connects existing experiences through five suggested paths. A prominent opening action goes directly to the next unrecorded stop’s room, so beginners can begin without scrolling through the map. Each path has five open stops; prerequisites are recommendations rather than locks. The first two paths and their prerequisites collectively reach all ten Neural Workshop chapters, including the text-model and learned-dictionary instruments. A selected stop offers plain language, conceptual connections and an optional source trail, plus an activity to try and a serious objection to inspect.
 
 `journey-model.ts` owns editorial paths and their links. `Journey.tsx` renders the interactive route and reads the existing learning and notebook stores. It creates no new storage key, provider request, dependency or hosted job. Sources reuse this edition’s research records, original links and evidence limits; the paths are a curated introduction, not an exhaustive review.
 
@@ -8,7 +8,7 @@ Markers distinguish an explored room, an attempted related question and a correc
 
 Verification on 21 October 2026:
 
-- Four model tests validate every source, destination, objection, checkpoint and attempt ID; all eight chapter links; separate activity states; zero-timestamp successes; rejection of unknown/mismatched records; and the absence of duplicate attempt mappings within a path.
+- Four model tests validate every source, destination, objection, checkpoint and attempt ID; all ten chapter links; separate activity states; zero-timestamp successes; rejection of unknown/mismatched records; and the absence of duplicate attempt mappings within a path.
 - `tsc -p tsconfig.observatory.json --noEmit` passes. The full site also builds and typechecks in the isolated release checkout; unrelated missing/conflicted cinema files remain in the shared development checkout.
 - `tools/observatory/journey-browser-test.ts` passes against both the local development server and built production preview with isolated browser storage and API calls blocked. It covers every stop across all five paths, explanation depth, real launch links, keyboard focus, endpoint controls, document/label fit and an introductory action before 1000 CSS pixels at 1440, 768, 375 and 320 pixels.
 - A real optional `drill-proxy` answer marks one stop, persists across reload and changes the recommended unrecorded question. Merely opening each route leaves activity at zero.

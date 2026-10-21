@@ -5,7 +5,7 @@ import { LEARNING_DRILLS, RESEARCH_CHALLENGES, LEARNING_TOPICS, applyAttempt, bl
 import { getStudy } from './research/index.ts';
 import { getJourney, JOURNEYS, journeyActivity, stopEvidence } from './journey-model.ts';
 
-test('five focused trails cover all eight neural chapters and keep every destination real', () => {
+test('five focused trails link all ten neural chapters and keep every destination real', () => {
   assert.equal(JOURNEYS.length, 5);
   assert.equal(new Set(JOURNEYS.map(path => path.id)).size, JOURNEYS.length);
   const neural = new Set<string>();
@@ -34,7 +34,7 @@ test('five focused trails cover all eight neural chapters and keep every destina
       }
     }
   }
-  assert.deepEqual([...neural].sort(), ['neuron', 'network', 'training', 'generalization', 'attention', 'transformer', 'superposition', 'interventions'].sort());
+  assert.deepEqual([...neural].sort(), ['neuron', 'network', 'training', 'generalization', 'text-loop', 'attention', 'transformer', 'superposition', 'dictionary', 'interventions'].sort());
 });
 
 test('visits, unrelated answers, unknown IDs and unrelated room completions add no marker', () => {

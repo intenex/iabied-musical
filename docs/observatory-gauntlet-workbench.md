@@ -48,4 +48,22 @@ Reproducible checks live in `tools/observatory/`; screenshots and result receipt
 
 ## Continuing work
 
-The broader objective remains active. Important educational bridges still need work: text becoming training examples and next-token generation, learning feature decompositions rather than only assigning them, and stronger competing explanations for causal interventions. A guided trail is navigation into the instruments; it is not yet a continuous visual derivation. No exhaustive literature coverage, novice-user learning benefit, public deployment or universal accessibility acceptance is claimed by these local checks.
+The broader objective remains active. A guided trail is navigation into the instruments; it is not yet a continuous visual derivation. Potential further depth includes visual backpropagation through one complete update, larger-scale circuit discovery and comparisons between interpretability methods. No exhaustive literature coverage, novice-user learning benefit, public deployment or universal accessibility acceptance is claimed by these local checks.
+
+## Second wave: three educational bridges
+
+The workshop now has ten chapters. Two new chapters close the gaps between classifier training and language generation, and between assigned feature directions and learned decompositions. A third instrument deepens the existing interventions chapter.
+
+- Text Loop learns embeddings and next-token predictions from a disclosed tiny corpus. Visitors can inspect real contributions, freeze the weights, and feed generated tokens back into the next context. The two-token architecture, repeated sentences and overlapping held-out fragments are explicit.
+- Dictionary Lab trains a six-latent sparse autoencoder on synthetic three-coordinate inputs. Learned arrows move, reconstruction and activity change, and revealing the known generator allows a separate full-3D geometric comparison. Coupling and sparsity controls expose limitations instead of awarding an interpretation score.
+- Two Successful Patches follows two edits through a connected three-neuron circuit. Equal outputs can arise through different contributions. Rotating the edit or changing its amount changes the actual calculation. Both sides of the research disagreement remain linked and summarized.
+
+The guided trail links these chapters as optional prerequisites, and the new checkpoint IDs are part of the cold-read progress registry. Browsing still earns no progress. Guide links open an editable question without sending it.
+
+The second independent review loop found three concrete clarity issues: a fixed patch comparison needed an explicit full-strength label, the dictionary needed a plain-language definition of latent, and the patch's worked answer needed an explicit reveal path. All three were corrected. The worked answer is now absent before either a prediction or a clearly labeled option to skip the prediction and study the answer. Reset closes and removes it.
+
+Local verification includes 133 deterministic tests, all new-model gradients checked against finite differences, and a full isolated-checkout build. Separate read-only reviews checked the numerical models and operated the rendered instruments. The new browser suites exercise real training, pause/reset, frozen generation, projection/latent selection, source and scope disclosures, keyboard patch rotation and the explicit worked-answer path at 1440, 768, 390 and 320 pixels. The integration suite checks all ten chapter routes, trail prerequisites, optional depth, manual guide handoffs and wrong-answer/retry persistence after a cold learning-map reload. Existing experience regressions also pass after the shared chapter layout changes. API transports are blocked or stubbed throughout.
+
+Reproducible second-wave checks: `text-loop-browser-test.ts`, `dictionary-browser-test.ts`, `patch-paths-browser-test.ts` and `neural-bridges-browser-test.ts` under `tools/observatory/`. Evidence is under `out/observatory-qa/neural-bridges/` and each instrument's adjacent QA folder. The full-build warnings concern existing cinema chunk sizing and mixed imports; this wave does not change those files.
+
+After the fixes, both independent reviewers reported no remaining blocking findings. All four new browser suites passed against the built production preview on port 5195, along with 21 affected experience checks. This confirms the local release build, not public-site deployment or educational effectiveness with new learners.

@@ -116,7 +116,7 @@ export const JOURNEYS: LearningJourney[] = [
         connection: 'Attention is one information-routing step inside a transformer. A bright weight helps us inspect that calculation, but is not itself a causal explanation of the final answer.',
         boundary: 'The small token example uses authored vectors. It does not recover a real model’s intentions or reproduce the cited attention-circuit research.',
         sourceIds: ['attention-qk'], challengeId: 'drill-attention', attemptIds: ['neural-attention', 'drill-attention'],
-        prerequisite: { label: 'Build and train a network first', href: '#/journey/first-steps' },
+        prerequisite: { label: 'From training examples to generated text', href: '#/learn/text-loop' },
         objection: { label: 'Can we read what a model is doing?', href: '#/map/opacity' },
       },
       {
@@ -151,7 +151,7 @@ export const JOURNEYS: LearningJourney[] = [
         boundary: 'The workshop circuit is explicitly authored. A repaired answer is a local effect, not proof of a faithful complete explanation or safe future behavior.',
         sourceIds: ['circuit-tracing', 'interp-illusions'], challengeId: 'drill-patching',
         attemptIds: ['neural-interventions', 'drill-patching'],
-        prerequisite: { label: 'Share the space', href: '#/learn/superposition' },
+        prerequisite: { label: 'Discover hidden directions', href: '#/learn/dictionary' },
         objection: { label: 'How much safety can this method establish?', href: '#/map/research' },
       },
       {
