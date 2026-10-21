@@ -872,9 +872,11 @@ const PHRASE_ARC = 0.04;
  * up as the phrase begins (by its weight, to full at `on`), in the round's first pass only; `edge` m in from the top's edges.
  * (The rest under the top is lifted onto it, so a gesture's rise was eaten by the lift until it cleared, and the hand stood
  * still and then left at the ease's full speed: Felix's far hand flicking off the letter in 01's glass insert at 100.42,
- * 0.26 to 0.64 m/s in a 60th, review r6)
+ * 0.26 to 0.64 m/s in a 60th, review r6). Let go of over `edgeEase` m outside `edge`: cut off there, a wrist crossing it
+ * switched the corner on and off between two sub-frames and June's fingers flicked 16.6 px at the table's edge, 16 at
+ * 42.83 in 9:16, run 6's QA
  */
-const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06 };
+const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06, edgeEase: 0.04 };
 /**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
@@ -2488,12 +2490,13 @@ export class Performer {
         // (PHRASE_TABLE: a gesture's hand over the top leaves it, and lands on it, on a soft corner)
         const wP = round === 0 && abOn('phrasetable') ? this.phraseW.get(`${id}|${s}`) ?? 0 : 0;
         const PT = PHRASE_TABLE, eg = PT.edge;
-        if (wP > 0 && w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg) {
+        const kE = abOn('phraseedge') ? ss(eg, eg + PT.edgeEase, Math.min(w.x - x0, x1 - w.x, w.z - z0, z1 - w.z)) : w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg ? 1 : 0;
+        if (wP > 0 && kE > 0) {
           let low = Infinity;
           for (const p of pts) low = Math.min(low, p.y);
           const gap = TABLE.top + 0.003 - low, sE = PT.soft * (b.plan.c.S / 1.45) * ss(0, PT.on, wP);
           const lift = gap >= sE ? gap : gap <= -sE ? 0 : (gap + sE) ** 2 / (4 * sE);
-          if (lift > push.y) push = V(push.x, lift, push.z);
+          if (lift > push.y) push = V(push.x, push.y + (lift - push.y) * kE, push.z);
         }
         if (push.lengthSq() > 1e-10) {
           w.addScaledVector(push, kB);
