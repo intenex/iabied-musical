@@ -8,14 +8,15 @@ import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpo
 import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
-import { BONES, DIMS, type CharId } from './rig.ts';
+import { BONES, DIMS, FACE, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
-import { AIM_POINT, aimPointArm, phraseArm } from './gestures.ts';
+import { AIM_POINT, aimPointArm, phraseArm, templeShare } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
-import { fingerJoints } from './hands.ts';
+import { fingerJoints, handCapsules } from './hands.ts';
+import { headExact } from './sculpt-face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
 
 /**
@@ -90,6 +91,22 @@ const PUT_OFF_TOP = { up: 0.06, back: 0.06, out: 0.1, rest: 0.16, props: new Set
  * time, as PUT_OFF_TOP.rest): let go of as it touched, Felix's hand flew off his glass the frame it landed (01 at 96.8)
  */
 const PUT_REST = { cup: 0.14 };
+/**
+ * LETTER_HOLD: the letter held up to read (holdPose 'letter'): the wrist this far under the shoulder, seated and standing (m),
+ * and the page tipped back toward the reader by `tilt` (its facing: up + tilt x ahead, ~40 deg). (At -0.24 seated the wrist
+ * sat clamped on the table top, the page stood upright on it and the open hand lay flat in front of its lower corner: a
+ * letter held by nothing, 17 at 34.1-38.0, review r6 #8; with hands.ts' HANDS.page fingers together it reads as held at its
+ * corner, the page's bottom ~6 cm off the table)
+ */
+const LETTER_HOLD = { seated: -0.13, standing: -0.17, tilt: 0.85 };
+/**
+ * CUP_SETTLE: a cup set down with one hand in an insert on it (the Director's shot at its landing) comes off it and back to the
+ * rest over `back` s after PUT_REST's beat (PUT.back's 0.31 otherwise), the fingers opening at PUT.back's pace. (Off the wall
+ * and back to the rest in 0.31 s, the hand swept 17 cm across 01's rim-height glass insert in two blurred frames,
+ * 96.93-97.03, review r6. Only in an insert, where the hand fills the frame: everywhere, the slower withdraw dragged Felix's
+ * wrapped fingers 2.4 cm through his glass at 13's 67.27, acting-cup-settle.patch)
+ */
+const CUP_SETTLE = { back: 0.6 };
 /**
  * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
  * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
@@ -513,6 +530,9 @@ const LOOK_HEAD_SHARE = 0.68;
  * looking the other way (12's Felix down the hall at 48.5 s) */
 const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
+/** LOOK_PACE (paceYaw): standing at one mark from `before` s ahead of an eye-line change, it's paced round the facing the
+ *  look before it asks for, `at` s before its cue */
+const LOOK_PACE = { before: LOOK_TURN_MAX, at: 0.02 };
 /** an eye-line change still under way eases from the one before it, and that from the one before, this many deep (cut
  * short, the oldest change's ease drops out as a new one begins, a jump) */
 const LOOK_CHAIN = 10;
@@ -528,9 +548,26 @@ const LOOK_BEHIND = 2.45;
  * wide (PerformCtx.side), the same through every cut: by the shot's camera, a cut flipped the shoulder and the head with it in
  * one frame (14 at 1.68-1.77, critic r8); and taken by how far to the side the camera is (all of it past sin = `camSoft`), not
  * its sign: as a walker turned, the camera crossed straight ahead and the shoulder flipped, Felix's head at 4,000 rad/s
- * (08 at 13.93, keeper)
+ * (08 at 13.93, keeper). A walk lets go of it over its first fifth and takes it up from its last fifth to `tail` s past its end
  */
-const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
+const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5 };
+/** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
+ *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
+const LOOK_FACE = 0.6;
+/**
+ * HEAD_LENS: on a person (onPersonK) in one's own single, close or OTS (PerformCtx.cheat under EYE_CHEAT), the head's turn (headFollow
+ * of the eye-line from the chest plus its yaw keys, as the rig makes it) is held at least `margin` rad off the eye-line toward
+ * the lens (ctx.cam), never more than `half` of the way to it, eased over `soft` rad, turned at most `max` rad for it, and let
+ * go of as the lens goes round
+ * behind (from `lens[1]` to `lens[0]` rad short of straight behind the eye-line): the face cheats to the lens and the eyes
+ * lead to the one looked at, Pixar's cheat. (With the chest turned past the one looked at, away from the lens, the head's
+ * share of the turn left it beyond them, and the eyes, on the person, sat on the lens's side of the head and read as looking
+ * away from them: 07's Felix up to 16 deg the wrong way in his close at 2-11.5, 01's OTS on him at 49-56, 10's Okafor in his
+ * OTS at 18.5-27.5, review r6)
+ */
+const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as const, max: 0.2 };
+/** look-dev: `&toyheadlens=0` plays without HEAD_LENS (for A/B) */
+const HEAD_LENS_ON = typeof location === 'undefined' || !location.search.includes('toyheadlens=0');
 /**
  * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
  * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
@@ -829,6 +866,15 @@ const LAP_RESTS: ReadonlySet<string> = new Set(['lap', 'back']);
 const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
+/**
+ * PHRASE_TABLE: a seated phrase's hand lifting off the table (or coming back down onto it) leaves the top softly: over the top,
+ * the table round's lift is a soft max of the hand's depth into it (a smooth corner `soft` m wide each side, at S 1.45), taken
+ * up as the phrase begins (by its weight, to full at `on`), in the round's first pass only; `edge` m in from the top's edges.
+ * (The rest under the top is lifted onto it, so a gesture's rise was eaten by the lift until it cleared, and the hand stood
+ * still and then left at the ease's full speed: Felix's far hand flicking off the letter in 01's glass insert at 100.42,
+ * 0.26 to 0.64 m/s in a 60th, review r6)
+ */
+const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06 };
 /**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
@@ -1527,6 +1573,25 @@ const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 /** the head's accents held off (RUB.hold) for an index at the temple: from `lead` s before its stroke lands to `after` s past its hold */
 const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
+/**
+ * TEMPLE_POSED: an index at the temple ('Minds', acting.ts 'temple') is put at the POSED head's own temple once the face is
+ * solved, not by the body's axes from a head estimate: the hand turned about the fingertip with the head's turn from the body
+ * (at most `turnMax` rad), then moved so the tip sits on the cranium (rig.ts FACE.cranium, the QA's head) along `dir` (head
+ * space: out to the hand's side, up, ahead) `gap` m (at S 1.45) off its surface, in `rounds` measured rounds; all by the
+ * stroke's share at the temple (gestures.ts templeShare). On the way up and back down the wrist swings `arc` m out to that
+ * side at mid-way (sin of the share), so the hand goes round the face, not across it; and every part of the hand is kept
+ * `clear` m (at S 1.45) off the bare head (sculpt-face.ts headExact, the QA's lower face too), pushed out along its normal in
+ * up to `clearRounds` rounds (on the way back down to the laptop, June's hand went 1.6 cm into her jaw). (By the body's
+ * axes, a head turned on the look put the index on June's brow over her eye, 08 at 24.6, review r6; by a guess of the
+ * head's turn, into her hair behind the temple and across her face on the way down, acting-temple-head.patch)
+ */
+const TEMPLE_POSED = { dir: [1, 0.12, 0.38] as const, gap: 0.012, turnMax: 1.0, rounds: 2, arc: 0.05, clear: 0.008, clearRounds: 3 };
+/** TEMPLE_POSED: each face's bare head field (sculpt-face.ts headExact, head units), built once */
+const TEMPLE_FIELD = new Map<CharId, (x: number, y: number, z: number) => number>();
+/** look-dev: `&toytempleposed=0` (or globalThis.__toyAB.temple = false, read each pose) plays without TEMPLE_POSED (for A/B) */
+const TEMPLE_POSED_ON = typeof location === 'undefined' || !location.search.includes('toytempleposed=0');
+/** look-dev: switches read at pose time (globalThis.__toyAB), so one page can play both sides of an A/B */
+const abOn = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false;
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.095, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**
@@ -2349,6 +2414,8 @@ export class Performer {
     this.ctx = ctx;
     this.heldBy.clear();
     this.bodies.clear();
+    this.templeNow.clear();
+    this.phraseW.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
     for (const [id, plan] of this.plans) {
@@ -2378,6 +2445,12 @@ export class Performer {
     const tr = (stage: string) => {
       if (POSE_LOG) for (const [id, b] of bodies) this.traces.get(id)?.push([stage, b.plan.c.jointWorld('handL').toArray(), b.plan.c.jointWorld('handR').toArray(), b.body.pelvis.toArray(), +(b.body.spine?.lean ?? 0).toFixed(4)]);
     };
+    // (TEMPLE_POSED: an index at the temple put at the posed head's own temple)
+    for (const [key, kT] of this.templeNow) {
+      const [id, s] = key.split('|') as [CastId, 'L' | 'R'];
+      const b = bodies.get(id);
+      if (b) this.templeRound(b.plan.c, b.body, s, kT);
+    }
     tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
     // (three rounds: a hand at the edge, partly lifted and partly moved out, is cleared in the next)
@@ -2395,7 +2468,18 @@ export class Performer {
         // the edge for one beside it whose fingers reach in under the top's level. Judged by the wrist alone and cut off at
         // 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two sub-frames (13's June standing up);
         // lifted only, a hand hanging past the edge as Felix walked by hopped 10 cm (09 at 1.0 s))
-        const push = tableClear(b.plan.c.handPoints(s));
+        const pts = b.plan.c.handPoints(s);
+        let push = tableClear(pts);
+        // (PHRASE_TABLE: a gesture's hand over the top leaves it, and lands on it, on a soft corner)
+        const wP = round === 0 && abOn('phrasetable') ? this.phraseW.get(`${id}|${s}`) ?? 0 : 0;
+        const PT = PHRASE_TABLE, eg = PT.edge;
+        if (wP > 0 && w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg) {
+          let low = Infinity;
+          for (const p of pts) low = Math.min(low, p.y);
+          const gap = TABLE.top + 0.003 - low, sE = PT.soft * (b.plan.c.S / 1.45) * ss(0, PT.on, wP);
+          const lift = gap >= sE ? gap : gap <= -sE ? 0 : (gap + sE) ** 2 / (4 * sE);
+          if (lift > push.y) push = V(push.x, lift, push.z);
+        }
         if (push.lengthSq() > 1e-10) {
           w.addScaledVector(push, kB);
           moved = true;
@@ -2496,7 +2580,7 @@ export class Performer {
     // (?toyposelog: every pose's joints in world space, and the wrists after each stage, for the sub-frame continuity probe)
     if (POSE_LOG) {
       const log = ((globalThis as { __toyPoseLog?: unknown[] }).__toyPoseLog ??= []);
-      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), yaw: +b.body.yaw.toFixed(4), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
+      for (const [id, b] of bodies) log.push({ t: f.t, id, j: Object.fromEntries(BONES.map((n) => [n, b.plan.c.jointWorld(n).toArray().map((x) => +x.toFixed(4))])), hw: b.plan.c.headWorld().toArray().map((x) => +x.toFixed(4)), fw: b.plan.c.faceWorld().toArray().map((x) => +x.toFixed(4)), look: b.body.face.look?.toArray().map((x) => +x.toFixed(3)), hf: (b.plan.c.headGroup.updateWorldMatrix(true, false), V(0, 0, 1).transformDirection(b.plan.c.headGroup.matrixWorld).toArray().map((x) => +x.toFixed(4))), fh: b.body.face.head, lean: +(b.body.spine?.lean ?? 0).toFixed(4), sway: +(b.body.spine?.sway ?? 0).toFixed(4), twist: +(b.body.spine?.twist ?? 0).toFixed(4), lk: (() => { const tr = this.lookTrack(b.plan); const i = this.lookIndex(b.plan, f.t); return tr[i] ? `${tr[i].name}@${tr[i].t.toFixed(2)}` : ''; })(), pelvis: b.body.pelvis.toArray().map((x) => +x.toFixed(4)), yaw: +b.body.yaw.toFixed(4), poles: { L: b.body.arms.L.pole?.toArray().map((x) => +x.toFixed(3)), R: b.body.arms.R.pole?.toArray().map((x) => +x.toFixed(3)) }, stages: this.traces.get(id) ?? [] });
       this.traces.clear();
     }
     return holds.map((h) => this.resolveHold(h, ctx));
@@ -3205,7 +3289,7 @@ export class Performer {
     if (tgt) return Math.atan2(tgt.x - at.x, tgt.z - at.z);
     const look = st.look ?? this.scene.director.actor(id, t).lookAt;
     const lp = look && look !== 'away' ? point(look) : null;
-    if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * 0.6;
+    if (lp) return at.yaw + lerpAngle(0, Math.atan2(lp.x - at.x, lp.z - at.z) - at.yaw, 1) * LOOK_FACE;
     return at.yaw;
   }
   /** the standing facing, eased: the mean over ±STAND_TURN.span s (a glance away and back no longer snaps the body) */
@@ -3978,7 +4062,7 @@ export class Performer {
           if (e.hand !== s && e.hand !== 'B') continue;
           if (e.verb === 'hold') from = e.t - PICK.reach;
           else if (Number.isFinite(from)) {
-            if (from < b && e.t + PUT.carry + PUT.back + SETTLE.tail > a) return true;
+            if (from < b && e.t + PUT.carry + this.putBackOf(e) + SETTLE.tail > a) return true;
             from = -Infinity;
           }
         }
@@ -4039,6 +4123,79 @@ export class Performer {
     this.phraseHands.set(ph, out);
     return out;
   }
+  /** CUP_SETTLE: a cup set down with one hand in an insert on it (look-dev: globalThis.__toyAB.cupsettle = false, off) */
+  private settleIn(e: { prop: string; hand: string; t: number }) {
+    if (e.hand === 'B' || !CUP_PROPS.has(e.prop) || !abOn('cupsettle')) return false;
+    const sh = this.scene.director.shot(e.t + PUT.carry);
+    return sh.kind === 'insert' && sh.prop === e.prop;
+  }
+  /** a put-down's withdraw (s from the landing): CUP_SETTLE's in an insert on the cup, PUT.back otherwise */
+  private putBackOf(e: { prop: string; hand: string; t: number }) {
+    return this.settleIn(e) ? PUT_REST.cup + CUP_SETTLE.back : PUT.back;
+  }
+  /** TEMPLE_POSED: the index's tip (world) of a posed hand */
+  private indexTip(c: ToyCharacter, s: 'L' | 'R') {
+    const H = c.hands[s];
+    H.frame.updateWorldMatrix(true, false);
+    const cap = handCapsules(H.bones, H.mirror).find((x) => x.bone === 3)!;
+    return cap.b.clone().applyMatrix4(H.frame.matrixWorld);
+  }
+  /** TEMPLE_POSED: the hand `s`, `kT` of the way at the temple, put at the posed head's own temple, and the body posed again */
+  private templeRound(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', kT: number) {
+    const T = TEMPLE_POSED, S1 = c.S / 1.45, sg = s === 'L' ? 1 : -1;
+    c.headGroup.updateWorldMatrix(true, false);
+    const M = c.headGroup.matrixWorld;
+    const hk = V().setFromMatrixScale(M).x;
+    const F = FACE[c.id].cranium;
+    const ctr = V(...F.c).applyMatrix4(M);
+    // (the cranium's surface along `dir`, in head space, then out `gap` past it)
+    const dH = V(sg * T.dir[0], T.dir[1], T.dir[2]).normalize();
+    const rS = 1 / Math.hypot(dH.x / F.r[0], dH.y / F.r[1], dH.z / F.r[2]);
+    const want = ctr.clone().addScaledVector(dH.clone().transformDirection(M), rS * hk + T.gap * S1);
+    const hf = V(0, 0, 1).transformDirection(M);
+    const dyaw = clamp(lerpAngle(0, Math.atan2(hf.x, hf.z) - body.yaw, 1), -T.turnMax, T.turnMax);
+    const arm = body.arms[s];
+    for (let r = 0; r < T.rounds; r++) {
+      const tip = this.indexTip(c, s);
+      if (r === 0 && Math.abs(dyaw) > 1e-4) {
+        // (turned with the head about the fingertip: the hand's frame was set by the body's facing)
+        const q = new THREE.Quaternion().setFromAxisAngle(UP, dyaw * kT);
+        arm.wrist.sub(tip).applyQuaternion(q).add(tip);
+        arm.hand = q.multiply(arm.hand);
+      }
+      arm.wrist.addScaledVector(want.clone().sub(tip), kT);
+      c.pose(body);
+    }
+    if (kT < 1) {
+      const o = want.clone().sub(ctr).setY(0);
+      if (o.lengthSq() > 1e-8) {
+        arm.wrist.addScaledVector(o.normalize(), T.arc * S1 * Math.sin(Math.PI * kT));
+        c.pose(body);
+      }
+    }
+    // (clear of the face: the posed hand's capsules, each end and middle, `clear` off the bare head, out along its normal)
+    let field = TEMPLE_FIELD.get(c.id);
+    if (!field) TEMPLE_FIELD.set(c.id, (field = headExact(c.id)));
+    const H = c.hands[s];
+    for (let it = 0; it < T.clearRounds; it++) {
+      c.headGroup.updateWorldMatrix(true, false);
+      H.frame.updateWorldMatrix(true, false);
+      const inv = c.headGroup.matrixWorld.clone().invert();
+      const kH = V().setFromMatrixScale(H.frame.matrixWorld).x;
+      let worst = 0, at: THREE.Vector3 | null = null;
+      for (const cap of handCapsules(H.bones, H.mirror)) for (const u of [0, 0.5, 1]) {
+        const q = cap.a.clone().lerp(cap.b, u).applyMatrix4(H.frame.matrixWorld).applyMatrix4(inv);
+        const need = T.clear * S1 + (cap.ra + (cap.rb - cap.ra) * u) * kH - field(q.x, q.y, q.z) * hk;
+        if (need > worst) [worst, at] = [need, q];
+      }
+      if (!at || worst < 1e-4) break;
+      const e = 0.002, f = field;
+      const n = V(f(at.x + e, at.y, at.z) - f(at.x - e, at.y, at.z), f(at.x, at.y + e, at.z) - f(at.x, at.y - e, at.z), f(at.x, at.y, at.z + e) - f(at.x, at.y, at.z - e));
+      if (n.lengthSq() < 1e-12) break;
+      arm.wrist.addScaledVector(n.transformDirection(c.headGroup.matrixWorld), worst);
+      c.pose(body);
+    }
+  }
   private actingHands(plan: ActorPlan, body: BodyPose, t: number, f: StageFrame, seated: boolean, sitBlend: number) {
     const phs = actingOf(this.scene).phraseAt(plan.id, t);
     if (!phs.length) return;
@@ -4066,7 +4223,9 @@ export class Performer {
       }
       if (w <= 0) continue;
       // (seated, a hand between the lap and the table goes up over the table's edge, never through it: lapMix)
-      const mixed = seated ? lapMix(c, body.arms, target, w, GESTURE_LAP_BACK) : mixArms(body.arms, target, w);
+      // (HAND_TURN: the way the forearm turns, where the two ways round are near equal)
+      const turn = abOn('handturn');
+      const mixed = seated ? lapMix(c, body.arms, target, w, GESTURE_LAP_BACK, turn) : mixArms(body.arms, target, w, turn);
       // (seated, up off the table and back down onto it on an arc, not along it: straight, a hand going to the chest brushed
       // the other resting on the table, 16's June at 20.5 s)
       if (seated && w > 0 && w < 1) for (const s of hands) mixed[s].wrist.addScaledVector(UP, PHRASE_ARC * (c.S / 1.45) * Math.sin(Math.PI * w));
@@ -4075,6 +4234,11 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
+      // (PHRASE_TABLE: each hand's phrase weight, seated)
+      if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
+      // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
+      const kT = templeShare(ph, t);
+      if (kT > 0 && TEMPLE_POSED_ON && abOn('temple')) for (const s of hands) this.templeNow.set(`${plan.id}|${s}`, kT);
       // (standing at the kitchen run, a gesturing hand on its way up from hanging and back stays over the counter's top, not
       // into its front: June's hand rose through it gesturing from the stove, 14 at 8.4 and 10.2; COUNTER_CLEAR_GESTURE)
       if (!seated) for (const s of hands) {
@@ -4493,7 +4657,8 @@ export class Performer {
           // (SETTLE: back past where it's going and settling there)
           // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
           const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : CUP_PROPS.has(e.prop) ? PUT_REST.cup : 0;
-          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
+          const back = this.putBackOf(e);
+          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, back - rest);
           if (e.hand === 'B') {
             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
             // back, a hand on a wall drew in through the box)
@@ -4511,7 +4676,7 @@ export class Performer {
             const out = target.wrist.clone().sub(ctr).setY(0);
             if (out.lengthSq() > 1e-8) out.normalize();
             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
-            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (back - rest)) / 0.45, 0, 1));
             // (back to a rest in the lap over the table's edge, not through it: straight, the fingers swept under the top
             // and its push threw the hand 3 cm inside a frame, 01's Felix leaving the glass at 97.1 s)
             a.wrist.copy(seated ? lapLerp(c, target.wrist.clone().lerp(off, k1), a.wrist, k) : target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
@@ -4527,7 +4692,10 @@ export class Performer {
             this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
           a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
-          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
+          // (CUP_SETTLE: the fingers open off the cup at PUT.back's pace while the wrist goes slower: opened with the slow wrist,
+          // still wrapped as it drew away, they dragged 1.4 cm through the glass, 01 at 97.10)
+          const kF = this.settleIn(e) ? settled(t - e.t - PUT.carry - rest, PUT.back - rest) : k;
+          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, kF));
           if (e.hand !== 'B' && holdPose.pole) a.pole = holdPose.pole.clone().lerp(a.pole ?? V(0, -1, 0), clamp(k, 0, 1));
           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
@@ -4721,7 +4889,7 @@ export class Performer {
     for (const e of plan.hands) {
       // (a put-down's prop stays out of the hand's way until the hand has withdrawn: from a third of the way back, it pushed
       // the hand still over it 7 cm in 4 ms, 13's Felix leaving the glass at 67.1 s)
-      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back] : [Infinity, -Infinity];
+      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + this.putBackOf(e)] : [Infinity, -Infinity];
       if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
       const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
       handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
@@ -4772,8 +4940,9 @@ export class Performer {
     const landK = (s: 'L' | 'R') => {
       let k = 0;
       for (const e of plan.hands) {
-        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + PUT.back) continue;
-        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + PUT.back * 0.2, e.t + PUT.carry + PUT.back * 0.7, t)));
+        const bk = e.verb === 'drop' ? this.putBackOf(e) : PUT.back;
+        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + bk) continue;
+        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + bk * 0.2, e.t + PUT.carry + bk * 0.7, t)));
       }
       return k;
     };
@@ -4782,7 +4951,7 @@ export class Performer {
       let k = 0;
       for (const e of plan.hands) {
         if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B')) continue;
-        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + PUT.back, t)));
+        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + this.putBackOf(e), t)));
       }
       return k;
     };
@@ -5317,6 +5486,10 @@ export class Performer {
   private freeK = new Map<string, number>();
   /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
   private reachGoals = new Map<CastId, ReachGoal>();
+  /** TEMPLE_POSED: each hand's share at a temple stroke this sub-frame ("ID|L"), from actingHands */
+  private templeNow = new Map<string, number>();
+  /** PHRASE_TABLE: each seated hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
+  private phraseW = new Map<string, number>();
   private spins = new Map<string, number>();
   /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
   private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
@@ -5368,7 +5541,7 @@ export class Performer {
       for (const p of this.plans.values())
         for (const e of p.hands) {
           if (e.prop !== name) continue;
-          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + PUT.back : PICK.reach + PICK.lift) + CUP_REST.clear;
+          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + this.putBackOf(e) : PICK.reach + PICK.lift) + CUP_REST.clear;
           if (e.verb === 'hold' && e.t <= 0.05) { if (t > a) wE = 0; continue; }
           wE *= 1 - ss(a - CUP_REST.ease, a, t) * (1 - ss(b, b + CUP_REST.ease, t));
         }
@@ -5698,13 +5871,14 @@ export class Performer {
         return { ...r, fingers: BOX_FINGERS, pole: lftB.multiplyScalar(sg * 1.4).add(V(0, -0.45, 0)).addScaledVector(dir, -0.25) };
       }
       case 'letter': {
-        // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader
-        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? -0.24 : -0.28).addScaledVector(lft, sg * 0.02);
+        // reading: in front of the chest, low enough that the page tops out under the chin, its face to the reader (LETTER_HOLD)
+        const wrist = sh.clone().addScaledVector(fw, D.fore * 1.05).addScaledVector(UP, seated ? LETTER_HOLD.seated : LETTER_HOLD.standing).addScaledVector(lft, sg * 0.02);
         // (on the table top, where the posed hand ends up anyway (keepAboveTable): left under it, the hold's way down from a
         // read lay under the top and the phone's push on the hand came and went in a frame, 3.6 cm, 01 at 22.63)
         keepAboveTable(wrist, c);
-        // (the page upright as before, the hand turned on it by PAGE_GRIP.turn: its fingers up and in across the page)
-        const hand = frameZY(UP.clone().addScaledVector(fw, 0.55), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
+        // (the page tipped back to the reader, LETTER_HOLD.tilt, the hand turned on it by PAGE_GRIP.turn: its fingers up and in
+        // across the page)
+        const hand = frameZY(UP.clone().addScaledVector(fw, LETTER_HOLD.tilt), fw.clone().addScaledVector(lft, sg * 0.25).addScaledVector(UP, -0.4)).multiply(new THREE.Quaternion().setFromAxisAngle(UP, sg * PAGE_GRIP.turn));
         return { wrist, hand, fingers: pageFingersAt(c, wrist.clone().add(c.gripLocal(s, 'page').applyQuaternion(hand))), pole: lft.clone().multiplyScalar(sg).add(V(0, -1, 0)) };
       }
       case 'glass':
@@ -6240,8 +6414,10 @@ export class Performer {
    * the pace of eye-line change `i` (from `q` to `p`, seen from `eye` with the body at `yaw`): the turn (rad), the head's
    * time over it (s) and when it begins; and the angles lookPoint eases along
    */
-  private lookTurn(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number, eye: THREE.Vector3, yaw: number, q: THREE.Vector3, p: THREE.Vector3) {
+  private lookTurn(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number, eye: THREE.Vector3, yawNow: number, q: THREE.Vector3, p: THREE.Vector3, f?: StageFrame) {
     const late = this.lookLate(tr, i);
+    // (LOOK_PACE: standing, round the facing before the change, not the body's now)
+    const yaw = f ? this.paceYaw(plan.id, tr[i].t, yawNow, f) : yawNow;
     const a = q.clone().sub(eye), b = p.clone().sub(eye);
     // (round the front of the body, the way a head turns, not the shorter way: from one side to the other the shorter
     // way passed behind the head and swung it round through its back, the face 12-26 cm in a frame: 06's Felix
@@ -6265,7 +6441,46 @@ export class Performer {
     // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
     // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
     const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
-    return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 };
+    return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw };
+  }
+  /**
+   * LOOK_PACE: the facing an eye-line change `tc` is paced and turned round (lookTurn): standing still at one mark from
+   * `before` s ahead of it to its arrival, the facing the look before it asks for (faceYawAt, `at` s before the cue); otherwise (seated, walking, arriving)
+   * the body's facing now. A standing body turns toward its look (faceYawAt), so measured from the facing now, a change to
+   * something behind sped up as the body came round under it (the behind-fade took less of the turn), its start ran back
+   * past t, and the head whipped 150 deg in three frames, the look point 1.2 m in one (06's Felix from June to the homework
+   * on the fridge at 6.87, review r6)
+   */
+  /**
+   * LOOK_FACE (LOOK_BACK's facing): standing still at a mark where the body turns to what it looks at (faceYawAt: no `face`,
+   * not at the wall switch, no walk or sit near), a look is round behind or not by the facing it asks for itself (the mark's
+   * facing turned LOOK_FACE of the way to it), which never leaves it behind; elsewhere by the body's facing now. (By the facing
+   * now, which lags the look, a thing behind that the body was turning to was held over the camera's shoulder, on the other
+   * side, and let go of as the body came round: the eye-line swung across in two frames, the head 30 deg a frame, 06's
+   * Felix from June to the homework on the fridge at 6.87, review r6)
+   */
+  private backYaw(id: CastId, t: number, p: THREE.Vector3, yaw: number) {
+    // (look-dev: globalThis.__toyAB.lookface = false plays LOOK_FACE and LOOK_PACE off, the facing now, for A/B)
+    if (!abOn('lookface')) return yaw;
+    const st = this.standingAt(id, t);
+    if (!st || st.face || st.posture === 'sit' || st.postureU < 1 || (st.walkT > 0 && st.walkT < 1 && st.u < 1) || this.switchNow(id, t)) return yaw;
+    const at = this.place(st);
+    if (at.seat) return yaw;
+    for (const w of this.walks.get(id) ?? []) if (w.t1 > t - ARRIVE.ease && w.t0 < t + LOOK_TURN_MAX) return yaw;
+    for (const q of this.postures.get(id) ?? []) if (q.t1 > t - LOOK_TURN_MAX && q.t0 < t + LOOK_TURN_MAX) return yaw;
+    return at.yaw + lerpAngle(0, Math.atan2(p.x - at.x, p.z - at.z) - at.yaw, 1) * LOOK_FACE;
+  }
+  private paceYaw(id: CastId, tc: number, yaw: number, f: StageFrame) {
+    if (!abOn('lookface')) return yaw;
+    // (judged over the change's own stretch, from `before` s ahead of its cue to its arrival, never by t: it holds or it
+    // doesn't for the whole of the change, so the eye-line never steps from one facing to the other mid-turn)
+    const t0 = tc - LOOK_PACE.before, t1 = tc + LOOK_TURN;
+    const now = this.standingAt(id, t1), then = this.standingAt(id, t0);
+    const still = (s: ActorState) => s.posture !== 'sit' && s.postureU >= 1 && !(s.walkT > 0 && s.walkT < 1 && s.u < 1);
+    if (!now || !then || now.to !== then.to || !still(now) || !still(then) || this.place(now).seat) return yaw;
+    for (const w of this.walks.get(id) ?? []) if (w.t1 > t0 - ARRIVE.ease && w.t0 < t1 + 0.05) return yaw;
+    for (const p of this.postures.get(id) ?? []) if (p.t1 > t0 && p.t0 < t1) return yaw;
+    return this.faceYawAt(id, tc - LOOK_PACE.at, f);
   }
   /**
    * is eye-line change `i` onto someone not there yet when it would have begun (it starts on its cue instead, so it may
@@ -6284,7 +6499,7 @@ export class Performer {
    * `eyes`: at the eyes' pace (EYE_LEAD), which lead the head round: over EYE_LEAD.share of the head's time, no further ahead
    * of it than EYE_LEAD.max rad; otherwise the head's
    */
-  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false, eyes = false): THREE.Vector3 {
+  private lookPoint(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, bare = false, eyes = false, f?: StageFrame): THREE.Vector3 {
     const tr = this.lookTrack(plan, bare);
     if (!tr.length) return pointOf(null);
     const at = (i: number, depth: number): THREE.Vector3 => {
@@ -6292,13 +6507,13 @@ export class Performer {
       if (i === 0 || depth >= LOOK_CHAIN) return p;
       if (t - tr[i].t >= (this.lookLate(tr, i) ? LOOK_TURN_MAX : LOOK_TURN)) return p;
       const q = at(i - 1, depth + 1);
-      const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0 } = this.lookTurn(plan, tr, i, eye, yaw, q, p);
+      const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw: yP } = this.lookTurn(plan, tr, i, eye, yaw, q, p, f);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
       let w = minJerk(clamp((t - tw0) / dur, 0, 1));
       if (eyes && turn > 1e-4) w = Math.max(w, minJerk(clamp((t - tw0) / eyeLeadTime(turn, dur, LAG.head), 0, 1)));
       if (w <= 0) return q;
       if (w >= 1) return p;
-      const dirAt = (ry: number, pt: number) => V(Math.sin(yaw + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yaw + ry) * Math.cos(pt));
+      const dirAt = (ry: number, pt: number) => V(Math.sin(yP + ry) * Math.cos(pt), Math.sin(pt), Math.cos(yP + ry) * Math.cos(pt));
       const pt = pa + (pb - pa) * w;
       const front = dirAt(ra + (rb - ra) * w, pt);
       const short = dirAt(ra + lerpAngle(0, rb - ra, 1) * w, pt);
@@ -6387,13 +6602,13 @@ export class Performer {
    */
   /** LOOK_TWIST: each body's twist before the look's share is added (faceFor runs twice per pose) */
   private twistBase = new WeakMap<BodyPose, number>();
-  private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3) {
+  private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, f?: StageFrame) {
     const tr = this.lookTrack(plan);
     let b = 0;
     for (let i = this.lookIndex(plan, t + LOOK_TURN_MAX); i > 0; i--) {
       if (tr[i].t + LOOK_TURN < t - 0.3) break;
       // (on the eyes' move, as it starts: EYE_LEAD; and only a big one, TURN_BLINK.min)
-      const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name));
+      const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name), f);
       if (lt.turn < TURN_BLINK.min) continue;
       const tc = lt.tw0 + TURN_BLINK.lead;
       const x = t - tc;
@@ -6434,14 +6649,23 @@ export class Performer {
         // (LOOK_BACK: round behind, over a shoulder and held there; let go of over a walk's start and taken up over its end,
         // as the walk's own look behind is: switched off as a walk set off, the eye-line jumped round, June's head 37 deg in
         // a frame, 14 at 12.92 s)
-        const kBack = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? 1 - ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 1;
+        // (LOOK_BACK.tail: taken up from the walk's last fifth to `tail` s past its end: by its end, the held point swung 100 deg
+        // round in 0.28 s as Felix came to the counter with June behind him, the head 25 deg in a frame, 08 at 13.93, the freeze QA)
+        let kBack = st.walkT > 0 && st.walkT < 1 && st.u < 1 ? 1 - ss(0, 0.2, st.walkT) * (1 - ss(0.8, 1, st.walkT)) : 1;
+        if (abOn('backtail')) for (const w of this.walks.get(plan.id) ?? []) {
+          if (t < w.t0 || t > w.t1 + LOOK_BACK.tail) continue;
+          const d = w.t1 - w.t0;
+          kBack = Math.min(kBack, 1 - ss(w.t0, w.t0 + 0.2 * d, t) * (1 - ss(w.t1 - 0.2 * d, w.t1 + LOOK_BACK.tail, t)));
+        }
         if (p && kBack > 0) {
           const eye = approxHead(c, body);
           const v = p.clone().sub(eye);
-          const r = lerpAngle(0, Math.atan2(v.x, v.z) - body.yaw, 1);
+          // (LOOK_FACE: standing where the body turns to what it looks at, judged from the facing this look asks for)
+          const yawB = this.backYaw(plan.id, t, p, body.yaw);
+          const r = lerpAngle(0, Math.atan2(v.x, v.z) - yawB, 1);
           if (Math.abs(r) > LOOK_BACK.max) {
             const cv = (ctx.side ?? ctx.cam).clone().sub(eye);
-            const camS = clamp(Math.sin(Math.atan2(cv.x, cv.z) - body.yaw) / LOOK_BACK.camSoft, -1, 1);
+            const camS = clamp(Math.sin(Math.atan2(cv.x, cv.z) - yawB) / LOOK_BACK.camSoft, -1, 1);
             const own = Math.sign(r) || Math.sign(camS) || 1;
             // (the shoulder: the target's own side, going over to the camera's through the front as it nears straight behind)
             // (the master wide's side, not the shot's camera: that one changes at a cut, and the shoulder flipped with it and the
@@ -6471,7 +6695,7 @@ export class Performer {
       }
       return p;
     };
-    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true);
+    const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true, f);
     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
     // (SEAT_TWIST: seated too, and the head takes more of it, seatFar)
     let seatFar = 0, reachK = 0;
@@ -6537,14 +6761,14 @@ export class Performer {
       }
     }
     // (LAG.head: the head follows the eyes a little behind)
-    const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf) : look.clone();
+    const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf, false, false, f) : look.clone();
     // (SEAT_TWIST.reach: the head's look held in reach as the eyes' is)
     holdReach(headLook);
     // (GLANCE's cheat to the lens: the head turns the face at most GLANCE.away further from the lens than the look without
     // the glance, and never past profile; measured round the way the glance turns it, so it never flips sides)
     {
       const eye = approxHead(c, body);
-      const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true);
+      const bare = this.lookPoint(plan, t - LAG.head, eye, body.yaw, pointOf, true, false, f);
       const yawTo = (q: THREE.Vector3) => Math.atan2(q.x - eye.x, q.z - eye.z);
       const a0 = yawTo(ctx.cam), aB = yawTo(bare);
       const rB = lerpAngle(0, aB - a0, 1);
@@ -6628,7 +6852,7 @@ export class Performer {
     const brow = ex[EX.brow];
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
-    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
+    const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
     const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
     const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
@@ -6677,13 +6901,36 @@ export class Performer {
       accR = camLeft ? a : a * ACCENT.near;
     }
     const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
+    const headFollow = (() => {
+      const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
+      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+    })();
+    // (HEAD_LENS: on a person in one's own single, close or OTS, the face cheats toward the lens and the eyes lead to the
+    // person; not the other's: June, in the foreground of 01's OTS on Felix at 53, turned her cheek and eye round to the lens)
+    {
+      const kP = HEAD_LENS_ON && abOn('headlens') && ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? this.onPersonK(plan, t) : 0;
+      if (kP > 0) {
+        const eye = approxHead(c, body);
+        const chestYaw = body.yaw + (body.spine?.twist ?? 0);
+        const aL = Math.atan2(headLook.x - eye.x, headLook.z - eye.z);
+        const d = lerpAngle(0, Math.atan2(ctx.cam.x - eye.x, ctx.cam.z - eye.z) - aL, 1);
+        const s = Math.sign(d) || 1, H = HEAD_LENS;
+        // (the head's turn as the rig makes it: headFollow of the eye-line from the chest, plus the head's keys)
+        const LH = lerpAngle(0, aL - chestYaw, 1);
+        const off = lerpAngle(0, chestYaw + headFollow * LH + head.yaw - aL, 1) * s;
+        const want = Math.min(H.margin, Math.abs(d) * H.half);
+        const def = want - off;
+        // (at most `max`: a head turned well past the one looked at, away from the lens, swung 28 deg to the other side of
+        // them and the eyes went to the corner of the head, 15's OTS on Felix at 4-11)
+        const add = Math.min(H.max, def <= -H.soft ? 0 : def >= H.soft ? def : (def + H.soft) ** 2 / (4 * H.soft));
+        // (to nothing as the lens comes onto the eye-line, where its side flips, and as it goes round behind)
+        head.yaw += s * add * kP * Math.min(1, Math.abs(d) / H.margin) * ss(H.lens[0], H.lens[1], Math.PI - Math.abs(d));
+      }
+    }
     return {
       look,
       headLook,
-      headFollow: (() => {
-        const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
-        return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
-      })(),
+      headFollow,
       // (in their own close, the eyes' glance alone: the head doesn't take what the eyes can't turn)
       headTakes: 1 - gw.subj,
       behind: walkB,
@@ -6958,16 +7205,37 @@ function lapLerp(c: ToyCharacter, x: THREE.Vector3, y: THREE.Vector3, u: number,
 }
 
 /** two seated arm poses mixed u of the way, a hand between the lap and the table top on the arc over its edge (LAP_ARC) */
-function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, back = 0) {
-  const out = mixArms(a, b, u);
+function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, back = 0, turn = false) {
+  const out = mixArms(a, b, u, turn);
   if (u <= 0 || u >= 1) return out;
   for (const s of ['L', 'R'] as const) out[s].wrist.copy(lapLerp(c, a[s].wrist, b[s].wrist, u, 0, back));
   return out;
 }
 
-function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
-  const m = (x: ArmPose, y: ArmPose): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
-  return { L: m(a.L, b.L), R: m(a.R, b.R) };
+function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, turn = false) {
+  const m = (x: ArmPose, y: ArmPose, sd: 'L' | 'R'): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: turn ? slerpTurn(x.hand, y.hand, u, sd) : x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
+  return { L: m(a.L, b.L, 'L'), R: m(a.R, b.R, 'R') };
+}
+
+/**
+ * HAND_TURN: a hand turned from its rest into a gesture's pose and back (actingHands) turns the way the forearm turns the palm
+ * up where the two ways round are near equal: the turn's quaternion taken toward `k` x its turn about the hand's own length
+ * (the left hand about +z, the right about -z), fully once |w| is under `near[1]`, from `near[0]` (the shorter way above it).
+ * So the way round holds through half a turn and on to ~230 deg that way, and a turn the other way changes over at ~127 deg,
+ * past the forearm's reach. (The shorter way flipped from one way round to the other as the turn passed half a turn, and
+ * Felix's fingers jumped 9.9 cm inside a frame bringing his hands down from "all.", 04 at 47.23, the freeze QA; with `k` 0.5
+ * and `near` [0.35, 0.15] it flipped later instead, at 203 deg, 3.7 cm in a frame at 47.45)
+ */
+const HAND_TURN = { k: 1, near: [0.6, 0.3] as const };
+function slerpTurn(qa: THREE.Quaternion, qb: THREE.Quaternion, u: number, side: 'L' | 'R') {
+  const rel = qa.clone().invert().multiply(qb);
+  const pref = side === 'L' ? 1 : -1;
+  const f = rel.w + HAND_TURN.k * pref * rel.z * (1 - ss(HAND_TURN.near[1], HAND_TURN.near[0], Math.abs(rel.w)));
+  if (f < 0) rel.set(-rel.x, -rel.y, -rel.z, -rel.w);
+  // (from no turn to rel along rel's own sign: three's slerp would take the shorter way)
+  const th = Math.acos(clamp(rel.w, -1, 1)), sn = Math.sin(th);
+  const q = sn < 1e-4 ? new THREE.Quaternion().slerp(rel, u) : new THREE.Quaternion(rel.x * Math.sin(u * th) / sn, rel.y * Math.sin(u * th) / sn, rel.z * Math.sin(u * th) / sn, Math.sin((1 - u) * th) / sn + rel.w * Math.sin(u * th) / sn);
+  return qa.clone().multiply(q.normalize());
 }
 
 /** lean-in (+) brings the chest over the table; sit-back (−) reclines and draws the hands to the table's edge */

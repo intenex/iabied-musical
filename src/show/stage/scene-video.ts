@@ -40,13 +40,16 @@ export async function loadScene(id: string): Promise<SceneInfo> {
     // a side question plays in the kitchen as it stands where the side sits in its scene: the
     // scene's staging up to the last line before it, replayed as the side's opening (t = 0) state
     // (glances and gestures are moments, so they don't carry over)
+    // (the staging is the events before the side in the script, by their place in it, not by time: what comes after the side
+    // is timed at the end of the line before it, the same instant, and by `t <= anchor` June held the spoon she only picks up
+    // after it, 09~speed-limits; Felix had already walked to the table in 05~retrain and 08~air-gap and held the letter in 17~china)
     const first = script.items.find((it) => it.side === side);
     if (!first) throw new Error(`${parentId} has no side question "${side}"`);
     const parent = await fetchTiming(parentId);
     const before = parent.lines.filter((l) => l.src < first.src);
     const anchor = before.length ? before[before.length - 1].t1 : 0;
     const seed = parent.events
-      .filter((e) => (e.kind === 'do' || e.kind === 'set') && e.t <= anchor && !/^\S+\s+(look|gesture)\b/.test(e.text))
+      .filter((e) => (e.kind === 'do' || e.kind === 'set') && e.src < first.src && !/^\S+\s+(look|gesture)\b/.test(e.text))
       .map((e) => ({ ...e, t: 0, line: 0 }));
     timing = { ...timing, events: [...seed, ...timing.events] };
     clock0 += anchor / 3600;

@@ -1,0 +1,125 @@
+pixar-acting-r6b, parked 2026-10-21 ~02:50 UTC (review r6 #6, 01's glass insert release at 96.93-97.03): built, scanned, NOT landed.
+
+What: perform.ts CUP_SETTLE { back: 0.6 } + putBackOf/settleOwn: Felix's own glass (CUP_REST.own) set down with one hand
+withdraws over PUT_REST.cup + 0.6 s instead of PUT.back 0.45 (k and the off-the-wall k1 on it), the fingers opening at the old
+pace (kF, PUT.back - rest), and every window that times a put-down's withdraw takes it (busy, the avoid pass's handling window,
+landK, putK, CUP_REST's clear window). globalThis.__toyAB.cupsettle = false plays the old one (perform.ts abOn, on branch
+next-acting-r6b).
+Measured (scratch <M> = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/acting-r6b,
+tools/scanab2.mts = __toyQA.scan at 60 fps A/B on one page; tools/wrist.mts):
+  - 01, the insert: the hand's peak 1.1 -> 0.6 m/s, its sweep off the glass and out of the frame over 96.97-97.47 instead of
+    96.97-97.23 (<M>/q1/w01-base.txt vs <M>/q4/w01G.txt); scan 01 95.9-99.6 16:9: no record changes.
+  - 13 66.0-69.6 16:9: penetration FELIX.handL | glass 1 (1.1 cm at 67.17, the base) -> 25 (2.4 cm at 67.27, 67.17-67.35).
+    NOT clean. The base has it between samples too (one 60 fps sample): the off-the-wall arc at k1 0.8 with the fingers
+    17% open drags them through the far wall; slower, more samples land in it.
+Tried: (v1) wrist and fingers both slow: 01 1.4 cm at 97.10 (3 samples), 13 2.0 cm. (v2) settling onto CUP_REST's touch, no
+arc where it takes the hand, CUP_REST held from the landing: 01 unchanged (CUP_REST doesn't take the hand in 01: the rest is
+off past 0.36 m from the glass, the hand leaves the frame), 13 2.4 cm (the grip sliding to the touch with the wrap mixing).
+Next: (a) take the slow withdraw only where the hand goes back to a rest away from the cup (01; in 13 CUP_REST brings it
+back, keep PUT.back there): needs a pure-in-t test of CUP_REST's distance gate (its wD on the rest arms) for the windows;
+or (b) the release order: the thumb off the far wall first (the cup grip's thumb out, as HANDS.pageOut does for a page),
+then the slide, the fingers opened by distance from the cup's axis. Re-scan 01 95.9-99.6 and 13 66-69.6 both aspects, then
+the full QA with the skin pass.
+
+Base: next-acting-r6b after 5bf606c3. Apply: git apply docs/progress/show-notes/pixar/patches/acting-cup-settle.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -92,6 +92,17 @@
+  */
+ const PUT_REST = { cup: 0.14 };
+ /**
++ * CUP_SETTLE: one's own cup (CUP_REST.own) set down with one hand: the hand comes off it and back to its rest over `back` s
++ * after PUT_REST's beat (PUT.back's 0.31 otherwise), the fingers opening at PUT.back's pace. (Off the wall and back to the
++ * rest in 0.31 s, the hand swept 17 cm across 01's rim-height glass insert in two blurred frames, 96.93-97.03, review r6;
++ * slowed with the fingers, they dragged through the glass, acting-cup-release.patch)
++ */
++const CUP_SETTLE = { back: 0.6 };
++/** a put-down's withdraw (s from the landing): CUP_SETTLE's for one's own cup set down with one hand, PUT.back otherwise */
++const putBackOf = (id: string, e: { prop: string; hand: string }) => (settleOwn(id, e) ? PUT_REST.cup + CUP_SETTLE.back : PUT.back);
++/** CUP_SETTLE: one's own cup (CUP_REST.own) set down with one hand (look-dev: globalThis.__toyAB.cupsettle = false, off) */
++const settleOwn = (id: string, e: { prop: string; hand: string }) => e.hand !== 'B' && !!CUP_REST.own[id]?.includes(e.prop) && abOn('cupsettle');
++/**
+  * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
+  * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
+  * after the landing (from the carry's second half and back over 0.45 s, Felix's set-down on "One try." lunged his head and
+@@ -4045,7 +4056,7 @@
+           if (e.hand !== s && e.hand !== 'B') continue;
+           if (e.verb === 'hold') from = e.t - PICK.reach;
+           else if (Number.isFinite(from)) {
+-            if (from < b && e.t + PUT.carry + PUT.back + SETTLE.tail > a) return true;
++            if (from < b && e.t + PUT.carry + putBackOf(plan.id, e) + SETTLE.tail > a) return true;
+             from = -Infinity;
+           }
+         }
+@@ -4630,7 +4641,8 @@
+           // (SETTLE: back past where it's going and settling there)
+           // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
+           const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : CUP_PROPS.has(e.prop) ? PUT_REST.cup : 0;
+-          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
++          const back = putBackOf(plan.id, e);
++          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, back - rest);
+           if (e.hand === 'B') {
+             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
+             // back, a hand on a wall drew in through the box)
+@@ -4648,7 +4660,7 @@
+             const out = target.wrist.clone().sub(ctr).setY(0);
+             if (out.lengthSq() > 1e-8) out.normalize();
+             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
+-            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
++            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (back - rest)) / 0.45, 0, 1));
+             // (back to a rest in the lap over the table's edge, not through it: straight, the fingers swept under the top
+             // and its push threw the hand 3 cm inside a frame, 01's Felix leaving the glass at 97.1 s)
+             a.wrist.copy(seated ? lapLerp(c, target.wrist.clone().lerp(off, k1), a.wrist, k) : target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
+@@ -4664,7 +4676,10 @@
+             this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
+           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
+           a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
+-          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
++          // (CUP_SETTLE: the fingers open off the cup at PUT.back's pace while the wrist goes slower: opened with the slow wrist,
++          // still wrapped as it drew away, they dragged 1.4 cm through the glass, 01 at 97.10)
++          const kF = settleOwn(plan.id, e) ? settled(t - e.t - PUT.carry - rest, PUT.back - rest) : k;
++          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, kF));
+           if (e.hand !== 'B' && holdPose.pole) a.pole = holdPose.pole.clone().lerp(a.pole ?? V(0, -1, 0), clamp(k, 0, 1));
+           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
+           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
+@@ -4858,7 +4873,7 @@
+     for (const e of plan.hands) {
+       // (a put-down's prop stays out of the hand's way until the hand has withdrawn: from a third of the way back, it pushed
+       // the hand still over it 7 cm in 4 ms, 13's Felix leaving the glass at 67.1 s)
+-      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back] : [Infinity, -Infinity];
++      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + putBackOf(plan.id, e)] : [Infinity, -Infinity];
+       if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
+       const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
+       handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
+@@ -4909,8 +4924,9 @@
+     const landK = (s: 'L' | 'R') => {
+       let k = 0;
+       for (const e of plan.hands) {
+-        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + PUT.back) continue;
+-        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + PUT.back * 0.2, e.t + PUT.carry + PUT.back * 0.7, t)));
++        const bk = putBackOf(plan.id, e);
++        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + bk) continue;
++        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + bk * 0.2, e.t + PUT.carry + bk * 0.7, t)));
+       }
+       return k;
+     };
+@@ -4919,7 +4935,7 @@
+       let k = 0;
+       for (const e of plan.hands) {
+         if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B')) continue;
+-        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + PUT.back, t)));
++        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + putBackOf(plan.id, e), t)));
+       }
+       return k;
+     };
+@@ -5509,7 +5525,7 @@
+       for (const p of this.plans.values())
+         for (const e of p.hands) {
+           if (e.prop !== name) continue;
+-          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + PUT.back : PICK.reach + PICK.lift) + CUP_REST.clear;
++          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + putBackOf(p.id, e) : PICK.reach + PICK.lift) + CUP_REST.clear;
+           if (e.verb === 'hold' && e.t <= 0.05) { if (t > a) wE = 0; continue; }
+           wE *= 1 - ss(a - CUP_REST.ease, a, t) * (1 - ss(b, b + CUP_REST.ease, t));
+         }
