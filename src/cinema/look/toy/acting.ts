@@ -493,6 +493,8 @@ interface Word {
   still?: boolean;
   pickAs?: WordClass;
   unsure?: boolean;
+  /** RATIO: the second number of "one in ten": counted as the first (this many fingers, one hand) */
+  ratio?: number;
 }
 
 interface Pulse {
@@ -620,6 +622,16 @@ function wordsOf(l: TimedDialogue): Word[] {
     const gap = i + 1 < ws.length ? ws[i + 1].t0 - w.t1 : 1;
     let cls: WordClass = 'plain';
     if (bare in NUMS || /^\d+$/.test(bare)) cls = 'num';
+    // (RATIO: the second number of "one in ten" / "one out of ten" is said, not counted: it keeps its stroke but counts the
+    // first number on one hand. Counted as ten on two hands, June held both hands up, palms out and fingers spread, on a
+    // statistic and it read as "don't shoot", 16~the-number at 8.0-9.0, review r7)
+    let ratio: number | undefined;
+    if (cls === 'num' && i >= 2 && /^(in|of)$/.test(ws[i - 1].text.toLowerCase().replace(/[^a-z]/g, ''))) {
+      const bareAt = (k: number) => ws[k].text.toLowerCase().replace(/[^a-z0-9']/g, '');
+      const p = bareAt(i - 2) === 'out' && i >= 3 ? bareAt(i - 3) : bareAt(i - 2);
+      const v = NUMS[p] ?? (/^\d+$/.test(p) ? Number(p) : undefined);
+      if (v !== undefined) ratio = Math.min(5, Math.max(1, v));
+    }
     else for (const k of Object.keys(WORDS) as (keyof typeof WORDS)[]) if (WORDS[k].has(bare)) {
       cls = k;
       break;
@@ -633,7 +645,7 @@ function wordsOf(l: TimedDialogue): Word[] {
     if (/[!]/.test(punct)) stress += 0.4;
     if (gap > 0.2) stress += 0.25;
     if (bare.length >= 7) stress += 0.2;
-    return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap };
+    return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap, ratio };
   });
   // (KNOW: not knowing shrugs; a plain "know" and "I know." keep their hands still)
   out.forEach((w, i) => {
@@ -678,6 +690,7 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
     case 'neg':
       return h > 0.45 || mood === 'intense' ? 'wipe' : 'chop';
     case 'num':
+      if (w.ratio) return 'count';
       // (four or five fingers read as an open hand, not a count: offered instead)
       // (six to ten on two hands, five and the rest: critic r15 on "Till nine.", 01 at 83.4)
       return (NUMS_FULL[w.bare] ?? 0) >= 6 ? 'count2' : (NUMS[w.bare] ?? 5) >= 4 ? 'offer' : 'count';
@@ -960,7 +973,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
       const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
-      const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : kind === 'count2' ? NUMS_FULL[p.w.bare] : p.w.cls === 'num' ? (NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
+      const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : kind === 'count2' ? NUMS_FULL[p.w.bare] : p.w.cls === 'num' ? (p.w.ratio ?? NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       // (HURT_BEAT's lap lands as its word ends, the exhale on it)
       const tS = hurtAt.get(p.i) === 'c' ? p.w.t1 + HURT_BEAT.lapAfter : p.w.t0 - STROKE_LEAD;
       // (held through its word, longer on a question's last word: the offer waits for the answer)
