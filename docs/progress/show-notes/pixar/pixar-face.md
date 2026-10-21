@@ -45,7 +45,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **State at the 10:40 UTC usage pause:**
 - On main: EYE_READ, 6e144c5b (+ the eyeread tool, 1ae058de).
-- On the branch only (bb426ab1 + notes 888c6c71): the silent l. Its face-pass QA (`<M7>/qa/F`, 18 films, both aspects) was running at the pause; push it to main if every film's report has no teeth-through / lip-cross / lid-through (the base has none).
+- The silent l (bb426ab1) is on main too (pushed with this note): its face pass (`<M7>/qa/F`, the 18 films with those words, both aspects) found no teeth-through, lip-cross or lid-through; the base has none.
 - Uncommitted in out/wt-face: a temporary look-dev hook in face.ts, `&toylaughdbg=cheek,pull` (scales a laugh's cheekRaise and lipCornerPull), to try at 19 50.6 (1920x1080, `<M7>/bin/var.sh <tag> '&toylaughdbg=0.6,1' book-19 50.6 5194 1920 1080` with `<M7>/dist-test` served on :5194) for the laugh's cheek ridge. Remove it before committing whatever the laugh fix becomes.
 
 **Next, in order:**
