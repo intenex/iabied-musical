@@ -22,6 +22,24 @@ try {
     assert.equal(await page.getByRole('link', { name: 'Watch the musical' }).getAttribute('href'), '#/show');
     assert.ok(await page.locator('.ml-landing').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.screenshot({ path: `${out}/initial-${width}.png` });
+    const headerNav = page.getByRole('navigation', { name: 'Musical navigation', exact: true });
+    const headerLinks = headerNav.locator(':scope > *');
+    assert.equal(await headerLinks.count(), 7);
+    for (let index = 0; index < 7; index++) {
+      if (index === 0) await headerLinks.first().focus(); else await page.keyboard.press('Tab');
+      await page.waitForFunction(index => {
+        const rail = document.querySelector('.companion-site-nav')!, target = rail.children[index];
+        const bounds = rail.getBoundingClientRect(), item = target.getBoundingClientRect();
+        return document.activeElement === target && item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
+      }, index);
+      assert.ok(await headerLinks.nth(index).evaluate(element => element.getBoundingClientRect().height >= 44));
+    }
+    await headerLinks.first().focus();
+    await page.waitForFunction(() => {
+      const rail = document.querySelector('.companion-site-nav')!;
+      return rail.children[0].getBoundingClientRect().left >= rail.getBoundingClientRect().left - 1;
+    });
+    checks.push(`${width}: all seven header links reveal fully during keyboard traversal and retain 44px targets`);
     const swap = page.getByRole('button', { name: 'Swap the places', exact: true });
     const scene = page.locator('.oh-shortcut-scene');
     if (width <= 390) assert.ok(await swap.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'First action is visible on initial phone viewport');

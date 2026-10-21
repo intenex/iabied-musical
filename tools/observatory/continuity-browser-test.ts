@@ -299,6 +299,7 @@ try {
       const notebook = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{"completed":[]}'), NOTEBOOK_KEY);
       assert.deepEqual(notebook.completed, []);
       await room('progress'); await page.reload();
+      await page.locator('.pc-history>summary').click();
       assert.equal(await page.locator('.ob-learning-xp strong').innerText(), '0');
       assert.equal(await page.evaluate(key => localStorage.getItem(key), LEARNING_KEY), null);
     });

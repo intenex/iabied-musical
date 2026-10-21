@@ -4,16 +4,30 @@ import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
 import './research-visuals.css';
+import './research-optics.css';
 
 type SceneProps={study:ResearchStudy;spec:VisualSpec;step:number;uid:string};
 const C={blue:'#9fcdf4',mint:'#9de0c9',amber:'#edbd76',rose:'#ec98a8',purple:'#c4b1f1',muted:'#536b78',paper:'#e5e8da',dark:'#0d1a24'};
-const route=(d:string,color:string=C.blue,dashed=false,width=4)=><path d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 8':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
-function Dot({x,y,r=9,color=C.blue,ring=false}:{x:number;y:number;r?:number;color?:string;ring?:boolean}){return <circle cx={x} cy={y} r={r} fill={ring?C.dark:color} stroke={color} strokeWidth={ring?3:0}/>;}
+const route=(d:string,color:string=C.blue,dashed=false,width=4)=><path className="rv-optical-signal" d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 8':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
+function Dot({x,y,r=9,color=C.blue,ring=false}:{x:number;y:number;r?:number;color?:string;ring?:boolean}){
+ const id=`rv-dot-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+ return <g className="rv-optical-dot"><defs><radialGradient id={id} cx="32%" cy="24%" r="85%"><stop stopColor="#f5fcff"/><stop offset=".27" stopColor={color}/><stop offset="1" stopColor={color} stopOpacity=".35"/></radialGradient></defs><circle cx={x} cy={y} r={r} fill={ring?C.dark:`url(#${id})`} stroke={color} strokeWidth={ring?3:1}/></g>;
+}
 function Glyph({kind,x,y,size=28,color=C.paper}:{kind:'agent'|'eye'|'stop'|'target'|'book'|'tool'|'person'|'shield'|'check'|'key';x:number;y:number;size?:number;color?:string}) {
  const paths={agent:<><rect x="-19" y="-15" width="38" height="31" rx="11"/><path d="M0 -15v-9m-6 0h12M-10 0h1m18 0h1M-8 10H8M-25 -5v14m50-14v14"/></>,eye:<><path d="M-27 0Q0 -30 27 0Q0 30 -27 0Z"/><circle r="8"/></>,stop:<><path d="M-12 -25H12L25 -12V12L12 25H-12L-25 12V-12Z"/><path d="M-11 0H11"/></>,target:<><circle r="24"/><circle r="13"/><circle r="3"/></>,book:<><path d="M0 -19Q-15 -28 -28 -18V23Q-12 14 0 23Q12 14 28 23V-18Q15 -28 0 -19ZM0 -19V23M-20 -10l12 2m-12 8 12 2m16-10 12-2M8 2l12-2"/></>,tool:<><path d="M-17 -25q-14 23 7 29L6 23q10 8 17-2 5-7-2-13L3 -9q8-16-9-23l-1 16-13-1Z"/></>,person:<><circle cy="-15" r="10"/><path d="M-21 24v-8q0-18 21-18t21 18v8"/></>,shield:<><path d="M0 -26 23 -16v21q-2 17-23 27Q-21 22-23 5v-21Z"/><path d="m-10 3 7 7 14-17"/></>,check:<path d="m-19 0 12 13L21 -17"/>,key:<><circle cx="-10" cy="-5" r="13"/><path d="m0 5 22 22m-7-7 8-8m-16 0 8-8"/></>};
  return <g transform={`translate(${x} ${y}) scale(${size/28})`} stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round">{paths[kind]}</g>;
 }
-function Orb({x,y,kind,color=C.blue,r=37}:{x:number;y:number;kind:Parameters<typeof Glyph>[0]['kind'];color?:string;r?:number}){return <g><circle cx={x} cy={y} r={r} fill={C.dark} stroke={color} strokeWidth="2"/><Glyph x={x} y={y} kind={kind} size={r*.63} color={color}/></g>;}
+function Orb({x,y,kind,color=C.blue,r=37}:{x:number;y:number;kind:Parameters<typeof Glyph>[0]['kind'];color?:string;r?:number}){
+ const id=`rv-orb-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+ return <g className="rv-optical-orb">
+  <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#6b8298"/><stop offset=".32" stopColor="#253345"/><stop offset=".52" stopColor="#080e18"/><stop offset="1" stopColor="#37485c"/></linearGradient><radialGradient id={`${id}-glass`} cx="37%" cy="14%" r="90%"><stop stopColor={color} stopOpacity=".3"/><stop offset=".48" stopColor="#142434"/><stop offset="1" stopColor="#060b14"/></radialGradient></defs>
+  <circle cx={x} cy={y+2} r={r} fill="#02050b" stroke="#02050b" strokeWidth="5"/>
+  <circle cx={x} cy={y} r={r} fill={`url(#${id}-metal)`} stroke="#7992aa" strokeOpacity=".5" strokeWidth="1"/>
+  <circle cx={x} cy={y} r={r-4} fill={`url(#${id}-glass)`} stroke={color} strokeOpacity=".7" strokeWidth="1.2"/>
+  <path d={`M${x-r*.67} ${y-r*.5}Q${x} ${y-r*1.07} ${x+r*.64} ${y-r*.53}`} fill="none" stroke="#e7f6ff" strokeOpacity=".45" strokeWidth="1.2" strokeLinecap="round"/>
+  <Glyph x={x} y={y} kind={kind} size={r*.58} color={color}/>
+ </g>;
+}
 function Beam({x,y,r=48,color=C.mint}:{x:number;y:number;r?:number;color?:string}){return <g fill="none" stroke={color}><circle cx={x} cy={y} r={r} strokeWidth="2"/><circle cx={x} cy={y} r={r+7} strokeDasharray="2 7"/><path d={`M${x+r*.7} ${y+r*.7}l25 25`} strokeWidth="7" strokeLinecap="round"/></g>;}
 
 function AgencyScene({study,step}:SceneProps){
@@ -239,7 +253,7 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
   <div className="rv-stage" ref={viewport} data-view={view} tabIndex={0} role="region" aria-label={`Drawing viewport for ${study.shortTitle}`} aria-describedby={`${uid}-pan-help`} onKeyDown={panDrawing}><svg className="rv-scene" viewBox="0 0 560 252" role="img" aria-labelledby={`${uid}-svg-title ${uid}-svg-desc`} data-lens={lens}>
    <title id={`${uid}-svg-title`}>{spec.title} · {current.label}</title><desc id={`${uid}-svg-desc`}>{current.detail} Authored illustration. Shapes, routes, token counts, sizes and positions carry no numerical scale.</desc>
    <defs><radialGradient id={`${uid}-wash`}><stop stopColor={C.blue} stopOpacity=".12"/><stop offset="1" stopColor={C.blue} stopOpacity="0"/></radialGradient><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill={C.mint}/></marker><pattern id={`${uid}-grid`} width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#718496" fillOpacity=".22"/></pattern></defs>
-   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/>{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}
+   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/><path className="rv-stage-corners" d="M8 30V8H30M530 8H552V30M8 222V244H30M530 244H552V222" fill="none" stroke="#9fcdf4" strokeOpacity=".24" strokeWidth="1" aria-hidden="true"/><g key={step} className="rv-optical-state">{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}</g>
   </svg></div>
   <p className="rv-pan-help" id={`${uid}-pan-help`}>{view==='fit'?'Whole drawing in view. Choose Full size for larger labels.':canPan?'Swipe sideways, or focus the drawing and use ←/→, Home or End.':'The full-size drawing fits here. Resize or choose Fit drawing for the overview.'}</p>
   <span className="rv-state-guide">Illustration navigation · does not run the experiment</span>

@@ -1,9 +1,11 @@
+import {useId} from 'react';
+
 /** Qualitative authored method illustrations. No positions, lengths or counts are study measurements. */
 const C = {blue:'#9fcdf4', mint:'#9de0c9', amber:'#edbd76', rose:'#ec98a8', muted:'#536b78', paper:'#e5e8da', dark:'#0d1a24', panel:'#132633'};
 const labelStyle = {fontFamily:'var(--ob-sans, sans-serif)', fontSize:22, fill:C.paper};
 
 function Link({d,color=C.blue,dashed=false,width=3}:{d:string;color?:string;dashed?:boolean;width?:number}) {
-  return <path d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 7':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
+  return <path className="rv-optical-signal" d={d} fill="none" stroke={color} strokeWidth={width} strokeDasharray={dashed?'7 7':undefined} strokeLinecap="round" strokeLinejoin="round"/>;
 }
 function Label({x,y,children}:{x:number;y:number;children:string}) {
   return <text x={x} y={y} textAnchor="middle" style={labelStyle}>{children}</text>;
@@ -12,7 +14,8 @@ function Arrow({x,y,color=C.blue}:{x:number;y:number;color?:string}) {
   return <path d={`m${x-9} ${y-7} 9 7-9 7`} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>;
 }
 function Frame({x,y,width,height,color=C.muted,dashed=false}:{x:number;y:number;width:number;height:number;color?:string;dashed?:boolean}) {
-  return <rect x={x} y={y} width={width} height={height} rx="9" fill={C.dark} stroke={color} strokeWidth="2" strokeDasharray={dashed?'6 6':undefined}/>;
+  const id=`rv-frame-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+  return <g className="rv-optical-frame"><defs><linearGradient id={id} x1="0" y1="0" x2=".4" y2="1"><stop stopColor="#24394d"/><stop offset=".2" stopColor="#142433"/><stop offset="1" stopColor="#070e19"/></linearGradient></defs><rect x={x} y={y+3} width={width} height={height} rx="11" fill="#02050b"/><rect x={x} y={y} width={width} height={height} rx="9" fill={`url(#${id})`} stroke={color} strokeWidth="2" strokeDasharray={dashed?'6 6':undefined}/><path d={`M${x+10} ${y+5}H${x+width-10}`} stroke="#d9edff" strokeOpacity=".24" strokeWidth="1" strokeLinecap="round"/></g>;
 }
 
 // This arbitrary tile pattern is a teaching diagram, never an Othello position or legal-move calculation.

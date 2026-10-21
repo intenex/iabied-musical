@@ -176,7 +176,7 @@ try {
       assert.equal(await page.locator('.ob-comparison-sources a').count(), 4);
       const mechanisms = page.locator('.ob-comparison-mechanisms');
       assert.equal(await mechanisms.getAttribute('open'), null, 'Optional diagrams must not bury the paired findings');
-      await mechanisms.locator('summary').click(); await paint(page);
+      await mechanisms.locator(':scope > summary').click(); await paint(page);
       assert.equal(await mechanisms.locator('.rv-scene').count(), 2);
       return { pairs };
     });
@@ -188,19 +188,21 @@ try {
       const question = await rect(page.locator('.ob-learning-current .ob-checkpoint'));
       const filters = await rect(page.locator('.ob-learning-topic-filter'));
       assert(question.y > 0 && question.y < 450, 'Try next must reveal the current question before optional filters');
-      assert(filters.y > question.y + question.height, 'Topic filters must follow the current question');
+      if(width<=900) assert(filters.y > question.y + question.height, 'At compact widths the full topic atlas must follow the current question');
+      else assert(filters.x+filters.width<=question.x+1, 'On desktop the topic atlas must sit beside the current question');
       return { question, filters };
     });
 
     if (site) await check(page, 'main-entrance-direct-paths', width, async () => {
       await page.goto(site, { waitUntil: 'networkidle' }); await paint(page);
-      const quick = page.locator('.ml-quick-paths a');
-      assert.equal(await quick.count(), 2);
+      const navigation = page.getByRole('navigation', {name:'Choose your way into the experience'});
+      const quick = navigation.getByRole('link');
+      assert.equal(await quick.count(), 3);
       const early = await quick.evaluateAll(es => es.map(el => ({ text: el.textContent, href: el.getAttribute('href'), top: el.getBoundingClientRect().top })));
-      assert(early.every(link => link.top < page.viewportSize()!.height), 'Alternate paths must appear with the first music invitation');
-      await page.getByRole('button', { name: /Try an experiment/ }).click(); await paint(page);
-      const wish = page.getByRole('link', { name: /Play the Wish Machine/ });
-      assert.equal(await wish.getAttribute('href'), '/explore/#/wish');
+      assert.deepEqual(early.map(link=>link.href), ['#/show','/explore/#/wish','/explore/#/journey']);
+      const wish = quick.nth(1);
+      await wish.focus();
+      assert(await wish.evaluate(el=>el===document.activeElement), 'The direct experiment path accepts keyboard focus');
       await wish.click();
       await page.waitForFunction(() => location.hash === '#/wish' && !!document.querySelector('main h1') && !document.querySelector('.ob-loading'), undefined, { timeout: 90_000 });
       assert.match(await page.locator('main h1').innerText(), /Be careful what/);

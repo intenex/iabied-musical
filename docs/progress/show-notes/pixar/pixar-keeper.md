@@ -2,7 +2,29 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 7, camera steps on main after run 6 landed; 2026-10-21 from ~08:15 UTC)
+## RESUME HERE (run 7, camera steps on main after run 6 landed; 2026-10-21 08:15-12:35 UTC; wrapped)
+
+**State at the wrap (12:35 UTC):** nothing uncommitted; my servers :5196/:5197/:5199 stopped (out/wt-rel :5189 left
+alone). Today's camera steps on main, in order: 1cd7cae3 (08~air-gap single), 19d46d1a (04's long close cut),
+d67a322f (14's lamp bead, a set change), 52c65ef4 (10's 9:16 wide held, HOLD_WIDES), 7a100492 (MOVE_CUT waits for the
+chair scoot: 04/09/16 cuts later), 4efa4d48 (19's laugh close raised 12 cm), 4d6309f5 (9:16 wides widen up to 1.3).
+Details per step below. **Next:** the camera items from the fresh-eyes review of full-r7 (a new keeper session after
+the 15:40 UTC reset).
+
+**At the next freeze's re-pin (read this first):** genapproved.py --check differs from the read-backs because of hand
+pins that a read-back must reproduce: 10's 16:9 establish (APPROVED_WIDES i 0, C2) and door two-shots (16:9 i 5 now
+Okafor's OTS-as-single twoAs z 0.85; 9:16 i 5 ang 0.81), 08~air-gap's single (i 2, ang -0.55, landscape z 0.8), 04's new
+OTS at 30.37 (i 7), the MOVE_CUT pins moved to 4.7 (04 close, 09 OTS) and 10.31 (16 close) with their keys shifted, and
+19's laugh close (i 13, dy 0.12). After the read-back, check each comes back as pinned (tools/tabcmp.py's way: entry
+for entry), and that 04/09/16's MOVE_CUT shots read back at their new starts. HOLD_WIDES (look-approved.ts header) and
+the bead (set-layout.ts LAMP_SWITCH) are hand-kept and survive genapproved. patches/keeper-widen-port.patch is
+superseded by 4d6309f5 (kept for its probe notes).
+
+**Open camera classes (accepted for now, worth a look in the full-r7 review):** 9:16 follow wides still pan where a
+widen up to 1.3 can't hold everyone (the follow keeps the one moving and lets the other go to the edge); 10's door-leaf
+edge in Okafor's own shots (9.6-11.3, 18.4-28.5) grew a few points with the cheat turning his head; 9:16 prop occluders
+2-4% (glass, carton) where the cameras follow heads; 10's 16:9 "two-shot" at the door is an OTS (a true two-shot there
+would stand in the wall).
 
 **Run 6 is on main: 5385517a** (merge of `run6` 81678fae into origin/main; no film-code difference from run6, so its QA
 and finaldiff stand). The acting regressions the run-6 QA found went to pixar-acting-r7 (16 45.23 brow-rub into the
@@ -41,22 +63,21 @@ with docs and the Observatory) then `git push origin HEAD:main`.
   running through the scoot: June's face 20% past the left edge at 04 2.50, Felix's 18% past the right at 16 8.00 (the
   9:16-wide class below), and two 6 px tee slivers in 16.
 
-**In progress (paused 10:20 UTC for the usage window; resume after 10:42): the 9:16 wides past the edge after sits.**
-Parked as `patches/keeper-widen-port.patch` (its header has the probes, the scope and the next steps): a portrait-only
-wideFit limit (WIDE_WHOLE.widenPort 1.3 instead of 1.2) holds both heads whole in a widened, still 9:16 wide where the
-follow used to keep the mover and let the other slide past the edge; optionally (`toywidenall`) also in the released
-films without the `whole` rule (04, 09 and the other run-1/2 films). Scope tool: `tools/toycam/widescope.mts`
-(node, no render: each 9:16 establish/wide's followAim camera, defaults vs a query; 15 films errored in its first run,
-probably the sides: fix first). The director: a full-show render (full-r7) is running from main on out/wtrev
-:5184/:5185 (don't touch); whole-show QA at one lane only while it renders, or after; push only when that QA is clean.
+- 4efa4d48: 19's laugh close on June (50.1-56.6) raised 12 cm in both aspects (pin dy 0 -> 0.12): the lens at her eye
+  height looked up under her jaw as she tipped her head back laughing (pixar-face-r7's laughzero frames; the user: her
+  laugh should look attractive and normal). A/B crops `<M>/keeper-int/l19/ab.jpg`. QA of 19 against main: identical.
+- the commit before this note (f5fcf994 before the rebase): 9:16 wides that can't hold everyone widen up to 1.3 and hold still
+  (WIDE_WHOLE.widenPort, every film in 9:16; `&toywidenold` plays the old limits). Fixes the 9:16 wides past the edge
+  after sits (04 2.5, 09 2.36, 14 16.75, 16 8.0/9.69). Scope (`tools/toycam/widescope.mts "?toywidenold" NN [side]`,
+  node, no render; its "fov A->B" reads new->old): 20 portrait wides in 14 films (the commit message lists them).
+  Window A/B of all 20 against main (`<M>/keeper-int/winqa.log`): framing items gone in 04, 09, 09b, 16; 13~ai-checks-ai
+  snap 3 -> 0; a twin-hands now in frame in 13~ai-checks-ai; otherwise identical. Whole-film QA of the 14 films, both
+  aspects, into `<M>/keeper-int/c/w-f5fcf994` against `c/da61e318` (four lanes; full-r7 had finished): port framing
+  1 -> 0 in 04, 09, 09b, 16 (14 3 -> 2), 13~ai-checks-ai snap 3 -> 0; new and accepted: a twin-hands now in frame in
+  13~ai-checks-ai (acting's class), an 8 px tee sliver in 16 at 9.30 (9:16), a cloth-through at 07 24.00 (9:16, June's
+  waist from the side; nothing shows at 1080x1920, `<M>/keeper-int/c07/z.jpg`).
 
 **Looked at, not changed:**
-- 9:16 wides past the edge after sits: in the run-6 QA only 09 2.25 (June 2/10 face points at the left edge, the
-  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags; since the MOVE_CUT step also
-  04 2.50 (June 20%) and 16 8.00 (Felix 18%). Not started. The lever: in a follow, a head off the lead is held in the
-  frame only by FOLLOW_SOFT.frame x (share^2 + floor 0.1), so while one person sits (the claim) the other slides past the
-  9:16 edge; a higher floor (or a whole-head band for the second head) holds them. It changes every 9:16 follow: needs
-  the whole-show QA in 9:16 against main, and finaldiff.
 - genapproved.py --check differs since run 6 (the hand pins: 10's establish and door two-shots, 08~air-gap, 04's new
   OTS, the MOVE_CUT pins): the next freeze's read-back re-reads them; check each comes back as pinned.
 

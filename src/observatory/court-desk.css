@@ -1,0 +1,76 @@
+/* An evidence desk: placement is visible, while judgment stays with the reader. */
+.ob-court .cd-hero{grid-template-columns:1.3fr 1fr;gap:40px;padding:12px 0 28px;align-items:end}
+.ob-court .cd-hero h1{font-size:clamp(38px,4.7vw,66px);margin:12px 0 0;line-height:1.06}
+.ob-court .cd-hero .ob-reflection-intro{margin:0 0 5px;max-width:360px;font-size:16px;line-height:1.65}
+.ob-court .ob-court-workspace{display:block;margin:0 0 35px}
+.ob-app[data-theme="optical"] .ob-court .ob-court-inspector{position:relative;top:auto;padding:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;border-color:#8baac84d;overflow:hidden;border-radius:22px;background:linear-gradient(130deg,#172438,#0b1324 60%,#0e1829);box-shadow:inset 0 1px 0 #e0f4ff20,0 28px 70px #0005}
+.cd-active-premise{min-width:0;padding:25px 28px 0}
+.cd-select{display:grid;gap:8px}
+.cd-select>label{font:10px/1.5 var(--ob-mono);color:var(--ob-muted)}
+.cd-select select{width:100%;font-size:14px;padding:10px 14px;text-overflow:ellipsis}
+.cd-exhibit-label{display:flex;gap:12px;flex-wrap:wrap;font:9px/1.65 var(--ob-mono);color:#a6b8cd;margin:23px 0 12px}
+.cd-exhibit-label>span{color:#f5c67b;letter-spacing:.1em}
+.ob-court .ob-court-inspector h2{font-size:clamp(24px,2.6vw,37px);margin:0 0 12px;line-height:1.12;max-width:530px}
+.ob-court .ob-court-premise{font-size:15px;line-height:1.65;color:#b6c5d6;margin:0;max-width:590px}
+.cd-cross-examination{padding:30px 26px;background:linear-gradient(150deg,#a9c8f008,#050b1677);border-left:1px solid #8baac824;min-width:0}
+.cd-cross-examination>.ob-kicker{font-size:9px;margin:0 0 20px}
+.ob-court .cd-cross-examination .ob-court-assumption{border:0;border-left:2px solid #9c8dff73;margin:0 0 25px;padding:2px 0 2px 17px;background:transparent}
+.cd-cross-examination .ob-court-assumption>span{color:#b4a9ff}
+.cd-cross-examination .ob-court-assumption>p{font-size:14px;line-height:1.7;color:#bdc9d9;margin-top:8px}
+.cd-cross-examination .ob-court-question{padding:0 0 22px}
+.cd-cross-examination .ob-court-question>p{font:500 21px/1.45 var(--ob-sans);color:#edf5ff}
+.cd-cross-examination>.ob-text-link{display:flex;align-items:center;min-height:44px;font-size:13px;margin:8px 0 0}
+.cd-instrument{margin:22px -28px 0;background:radial-gradient(ellipse at 50% 32%,#42699b16,transparent 68%),linear-gradient(#050b1538,#070c17aa);border-top:1px solid #9dbbdd1c;padding:16px 20px 17px}
+.cd-instrument-caption{display:flex;justify-content:space-between;gap:16px;padding:0 8px;font:9px/1.6 var(--ob-mono);color:#8ea6bf}
+.cd-instrument-caption>span:first-child{color:#d1e3f4}
+.cd-optics{display:block;width:100%;height:auto;margin:-4px auto -3px;max-width:600px}
+.cd-optics-mobile{display:none}
+.cd-track,.cd-beam{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.cd-track{stroke:#63809e;stroke-width:1;stroke-dasharray:3 5;opacity:.3}
+.cd-beam{stroke:currentColor;stroke-width:2;opacity:0;transition:opacity .24s}
+.cd-socket{opacity:.08;transition:opacity .24s}
+.cd-mark{opacity:0}
+.cd-route.is-connected .cd-beam{opacity:.85;filter:drop-shadow(0 0 4px currentColor)}
+.cd-route.is-connected .cd-socket{opacity:.55}
+.cd-route.is-connected .cd-mark{opacity:1}
+.ob-court .cd-sockets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0;padding:0}
+.cd-sockets>legend{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.ob-app[data-theme="optical"] .ob-court .cd-sockets>button{min-width:0;position:relative;padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;border:1px solid #809bb238;border-radius:11px;background:linear-gradient(155deg,#23344966,#0b1525);color:#b7c7d8;text-align:center;box-shadow:inset 0 1px 0 #e9f4ff0a}
+.ob-app[data-theme="optical"] .ob-court .cd-sockets>button[aria-pressed="true"]{border-color:var(--cd-accent);background:linear-gradient(155deg,#2d3f52,#0c1829);box-shadow:inset 0 1px 0 #f0faff20,0 3px 15px #0003;color:#f0f7ff}
+.cd-sockets strong{font:550 13px/1.35 var(--ob-sans)}
+.cd-socket-status{font:16px/1 var(--ob-mono);color:var(--cd-accent)}
+.cd-socket-hint{font:11px/1.45 var(--ob-sans);color:#99aec4}
+.cd-placement-boundary{font:11px/1.55 var(--ob-sans);color:#91a7bf;max-width:490px;margin:13px 8px 0}
+.cd-board-heading{display:flex;justify-content:space-between;gap:24px;align-items:end;margin:32px 0 16px}
+.cd-board-heading h2{font-size:28px;margin:10px 0 0}
+.cd-board-heading>p{font:10px/1.65 var(--ob-mono);color:#9ab0c7;margin:0;max-width:230px}
+.ob-court .ob-court-board{gap:13px;background:none;border:0}
+.ob-court .ob-court-lane{border:1px solid #8db0d22c;border-radius:16px;background:linear-gradient(145deg,#1c2a3a,#0b1422);box-shadow:inset 0 1px 0 #edf6ff0b;padding:22px;overflow:hidden}
+.ob-court .ob-court-lane-number{display:flex;justify-content:space-between;margin-bottom:18px}
+.ob-court .lane-challenge .ob-court-lane-number{color:#b8acff}
+.ob-court .lane-change .ob-court-lane-number{color:#65e5e0}
+.ob-court .ob-court-lane h2{font-size:23px}
+.ob-court .ob-court-lane>p{margin-bottom:15px;min-height:0}
+.ob-court .ob-court-pinned{min-height:0;margin-bottom:8px}
+.ob-court .ob-court-empty{min-height:70px;font:13px/1.6 var(--ob-sans);color:#8fa5bd;border-color:#86aac02a;border-radius:8px;padding:14px}
+.ob-court .ob-court-pin{border-radius:8px;border-color:#8cb7cc35;background:#6586ac0c}
+.ob-court .ob-court-remove{min-width:44px}
+.cd-lane-note{border-top:1px solid #8db0d226;margin-top:12px}
+.cd-lane-note>summary{display:flex;align-items:center;min-height:44px;font-size:12px;color:#9fb8d0;cursor:pointer}
+.cd-lane-note>summary:after{content:'+';margin-left:auto;font:16px var(--ob-mono)}
+.cd-lane-note[open]>summary:after{content:'−'}
+.cd-lane-note label{display:block;font:10px var(--ob-mono);margin:12px 0;color:#a6b8cd}
+.cd-lane-note textarea{width:100%;font:14px/1.6 var(--ob-sans);padding:12px;min-height:110px;resize:vertical}
+.ob-court .ob-court-shelf{margin:44px 0}
+.cd-shelf-heading{display:flex;align-items:center;justify-content:space-between;gap:25px;margin-bottom:18px}
+.cd-shelf-heading>p{font-size:14px;line-height:1.65;max-width:380px;color:#9eb2c9}
+.ob-court .ob-court-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ob-court .ob-court-card{min-height:160px;padding:20px;gap:12px}
+.ob-court .ob-court-card strong{font:500 20px/1.25 var(--ob-sans)}
+@media(max-width:1000px){.ob-app[data-theme="optical"] .ob-court .ob-court-inspector{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.cd-active-premise{padding:22px 20px 0}.cd-instrument{margin-left:-20px;margin-right:-20px;padding-left:12px;padding-right:12px}.cd-cross-examination{padding:25px 20px}.cd-sockets strong{font-size:12px}.cd-socket-hint{font-size:10px}}
+@media(max-width:760px){.ob-court .cd-hero{display:block;padding:0 0 23px}.ob-court .cd-hero h1{font-size:40px;margin:10px 0 13px}.ob-court .cd-hero .ob-reflection-intro{font-size:14px;line-height:1.6;max-width:460px}.ob-app[data-theme="optical"] .ob-court .ob-court-inspector{display:block;border-radius:16px}.cd-active-premise{padding:18px 16px 0}.cd-select select{font-size:13px;padding-left:9px}.cd-exhibit-label{font-size:9px;gap:5px 12px;margin-top:18px}.ob-court .ob-court-inspector h2{font-size:26px}.ob-court .ob-court-premise{font-size:14px;line-height:1.6}.cd-instrument{margin:18px -16px 0;padding:13px 10px}.cd-instrument-caption{display:block;padding:0 4px}.cd-instrument-caption>span{display:block;font-size:9px}.cd-instrument-caption>span+span{margin-top:3px}.cd-optics{margin-top:3px}.ob-app[data-theme="optical"] .ob-court .cd-sockets>button{padding:11px 5px;gap:6px}.cd-sockets strong{font-size:12px;line-height:1.35}.cd-socket-hint{font-size:10px}.cd-cross-examination{border-left:0;border-top:1px solid #8baac824;padding:24px 18px}.cd-cross-examination .ob-court-question>p{font-size:19px}.cd-board-heading{display:block}.cd-board-heading>p{max-width:none;margin-top:12px}.ob-court .ob-court-board{grid-template-columns:1fr;gap:12px}.ob-court .ob-court-lane{padding:20px}.cd-shelf-heading{display:block}.cd-shelf-heading h2{font-size:30px}.cd-shelf-heading>p{font-size:13px}.ob-court .ob-court-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ob-court .ob-court-card{padding:15px;min-height:165px}.ob-court .ob-court-card strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.cd-beam,.cd-socket{transition:none}}
+@media(forced-colors:active){.cd-optics{display:none}.ob-app[data-theme="optical"] .ob-court .cd-sockets>button[aria-pressed="true"]{border:3px solid Highlight;color:ButtonText}.cd-socket-status,.cd-socket-hint,.cd-exhibit-label>span{color:ButtonText}.cd-active-premise,.cd-cross-examination,.ob-court .ob-court-lane{border:1px solid CanvasText}.cd-placement-boundary,.cd-instrument-caption,.ob-court .ob-court-premise{color:CanvasText}}
+
+@media(max-width:760px){.cd-optics-desktop{display:none}.cd-optics-mobile{display:block}.ob-court .cd-sockets{gap:6px}.cd-socket-hint{font-size:11px}.cd-route.is-connected .cd-beam{stroke-width:2.5}}
+@media(forced-colors:active){.cd-optics-mobile,.cd-optics-desktop{display:none}}
