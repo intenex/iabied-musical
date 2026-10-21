@@ -58,6 +58,13 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
   - Both builders are light-load only until the integration QA is done. Their clips go to `out/review/9-*`.
   - The user's page section 8 is `python3 out/review/mk8.py`; it says honestly that 01 isn't fixed yet.
   - Camera items left for after the integration: 04's 21 s hold, 14's lamp bead on June's bun, 9:16 wides past the edge after sits, and 10's fast 9:16 pan.
+- **Run 6 is on main (5385517a, 2026-10-21 ~08:20 UTC).**
+  - The integration QA (pixar-keeper-int, all 36 films in both aspects against the release) found no blockers and no face items NEW or WORSE. 10's camera items were fixed on run6: 6536aa46, 3a62d75d CHEAT_PORCH, and 9a8b6566 (the 16:9 two-shot is now Okafor's OTS from the room; the fov-80 doorway lens was rejected by the director).
+  - Acting regressions go to pixar-acting-r7 as its first fixes: 16 45.23 brow-rub 2 cm into the forehead (HEAD_LENS under a hand placed for the unturned head), 16 42.83 9:16 flick, 13/15 twin-pose, 15 9:16 twin-hands, and small ones.
+  - finaldiff: 16:9 cameras within 0.4-2.2 cm. One camera regression: 08~air-gap 10.87-13.52, Felix's single sees him from behind (keeper's next step).
+  - **The 01/10 eye-line cause (pixar-face-r7):** the 3D eyes DO aim at the partner, but the lids and eye-hole stand in front of the ball. The opening the lens sees is centred ~12 deg + 0.41 x the lens yaw out from the socket axis, so face-on irises read 7-10 deg toward the nose (crossed) and three-quarter pairs read as looking away. The fix, face.ts EYE_READ, turns each eye by its lens's opening offset plus a lead toward the target. The director asked for frames at 1280x720 and 540p before the sweep (no walleye, no audience eye contact in an OTS).
+  - The user's page section 8 has 18 before/after pairs.
+  - Next: land the eye fix and the acting regressions on main, then `bash out/review/fullrev.sh HEAD full-r7` for the user (render through the reset).
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
