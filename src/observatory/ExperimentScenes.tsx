@@ -46,6 +46,12 @@ export function GardenScene({ plan }: { plan: GardenPlan }) {
   </div>;
 }
 
+export function GardenPreview({ plan }: { plan: GardenPlan }) {
+  return <svg className="ex-garden-preview" viewBox="0 0 600 340" role="img" aria-label={`A small view of ${plan.name.toLowerCase()}: ${plan.plots.native} native plots, ${plan.plots.bloom} flower plots, ${plan.plots.paper} paper-display plots, ${plan.plots.path} path plots, and ${plan.plots.water} water plots.`}>
+    {tiles(plan).map((type,i)=>{const col=i%6,row=Math.floor(i/6);return <g key={i} transform={`translate(${245+(col-row)*40} ${65+(col+row)*24})`}><path d="M-39 0v9L0 32l39-23V0L0 23Z" fill="#263d32" stroke="#526450"/><path d="M-39 0 0-23 39 0 0 23Z" fill={type==='paper'?'#4c4144':'#334838'} stroke="#667b5b"/><Plant type={type} lens="living"/></g>;})}
+  </svg>;
+}
+
 export function DecisionScene({ settings, result }: { settings: DeploymentSettings; result: DeploymentResult | null }) {
   const [step, setStep] = useState(0), [playing, setPlaying] = useState(false);
   const current = result?.trace[step];

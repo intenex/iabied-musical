@@ -1,0 +1,219 @@
+/**
+ * Manual, local experience regression test. No AI/API requests are allowed.
+ * Run: ./node_modules/.bin/tsx tools/observatory/experience-gauntlet-browser-test.ts
+ * OBSERVATORY_QA_URL defaults to http://127.0.0.1:5188/explore/.
+ * OBSERVATORY_SITE_QA_URL defaults to http://127.0.0.1:5193/; set to "skip" to omit.
+ * Screenshots and a machine-readable report go to out/observatory-qa/next-gauntlet/.
+ */
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { chromium, type Locator, type Page } from 'playwright-core';
+import { NO_APP_COPY } from '../../render/browser.ts';
+
+const base = (process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/').split('#')[0];
+const site = process.env.OBSERVATORY_SITE_QA_URL === 'skip' ? undefined
+  : process.env.OBSERVATORY_SITE_QA_URL ?? 'http://127.0.0.1:5193/';
+const out = 'out/observatory-qa/next-gauntlet';
+type Receipt = { name: string; width: number; status: 'passed' | 'failed'; evidence?: unknown; error?: string };
+const receipts: Receipt[] = [];
+const blockedRequests: { method: string; pathname: string }[] = [];
+const pageErrors: string[] = [];
+await mkdir(out, { recursive: true });
+
+const browser = await chromium.launch({ channel: 'chromium', headless: true,
+  args: [NO_APP_COPY, '--force-color-profile=srgb'] });
+
+async function paint(page: Page) {
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+async function room(page: Page, section: string) {
+  await page.goto(`${base}#/${section}`, { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !!document.querySelector('main h1') && !document.querySelector('.ob-loading'), undefined, { timeout: 90_000 });
+  await paint(page);
+}
+async function rect(locator: Locator) {
+  const box = await locator.boundingBox();
+  assert(box && box.width > 0 && box.height > 0, 'Expected a rendered element');
+  return box;
+}
+async function visible(page: Page, locator: Locator) {
+  const box = await rect(locator), viewport = page.viewportSize()!;
+  assert(box.y >= -1 && box.y + box.height <= viewport.height + 1, `Element is outside viewport: ${JSON.stringify(box)}`);
+  return box;
+}
+async function focused(page: Page, selector: string) {
+  assert(await page.locator(selector).evaluate(el => el === document.activeElement), `Expected focus on ${selector}`);
+}
+async function check(page: Page, name: string, width: number, work: () => Promise<unknown>) {
+  try {
+    const evidence = await work();
+    await paint(page);
+    await page.screenshot({ path: `${out}/suite-${name}-${width}.png` });
+    receipts.push({ name, width, status: 'passed', evidence });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    receipts.push({ name, width, status: 'failed', error: message });
+    await page.screenshot({ path: `${out}/suite-${name}-${width}-failed.png` }).catch(() => {});
+  }
+}
+
+try {
+  for (const width of [1440, 390, 320]) {
+    const context = await browser.newContext({ viewport: { width, height: width === 1440 ? 1000 : 844 },
+      deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    await context.route('**/*', async route => {
+      const request = route.request(), pathname = new URL(request.url()).pathname;
+      if (/^\/api(?:\/|$)/.test(pathname) || request.method() === 'POST') {
+        blockedRequests.push({ method: request.method(), pathname });
+        await route.abort();
+      } else await route.continue();
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await check(page, 'neuron-local-calculation', width, async () => {
+      await room(page, 'learn');
+      const diagram = await rect(page.locator('.nw-neuron'));
+      assert(diagram.y < (width === 1440 ? 800 : 1000), 'A second landing page delays the first neural instrument');
+      assert.match(await page.locator('.nw-control-monitor output').innerText(), /^67%$/);
+      const slider = page.getByRole('slider', { name: /Weight 2/ });
+      await slider.focus(); await slider.press('End'); await paint(page);
+      const values = await page.locator('.nw-control-panel input[type=range]').evaluateAll(es => es.map(el => Number((el as HTMLInputElement).value)));
+      const [x1, x2, w1, w2, bias] = values;
+      const sum = x1 * w1 + x2 * w2 + bias, expected = Math.round(100 / (1 + Math.exp(-sum)));
+      assert.equal(await page.locator('.nw-control-monitor output').innerText(), `${expected}%`);
+      assert((await page.locator('.nw-control-monitor small').innerText()).includes(sum.toFixed(2)), 'The local readout must show the actual weighted sum');
+      const monitor = await visible(page, page.locator('.nw-control-monitor'));
+      const control = await visible(page, slider);
+      return { values, sum, expected, diagram, monitor, control };
+    });
+
+    await check(page, 'training-visible-and-pausable', width, async () => {
+      await room(page, 'learn/training');
+      assert.match(await page.locator('.nw-training-live').innerText(), /0 updates/);
+      await page.getByRole('button', { name: /Train the network/ }).click();
+      await page.getByRole('button', { name: /Pause training/ }).waitFor();
+      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: /Pause training/ }).click(); await paint(page);
+      const stopped = await page.locator('.nw-training-live').innerText();
+      assert(Number(stopped.match(/(\d+) updates/)?.[1]) > 0, 'Training did not advance');
+      await page.waitForTimeout(250);
+      assert.equal(await page.locator('.nw-training-live').innerText(), stopped, 'Pause must stop weight updates');
+      const button = await visible(page, page.getByRole('button', { name: /Train the network/ }));
+      const live = await visible(page, page.locator('.nw-training-live'));
+      const map = await rect(page.locator('.nw-training-grid > .nw-instrument .nw-map'));
+      assert(map.y + map.height > 100 && map.y < button.y, 'The visible boundary must remain beside the training action');
+      return { stopped, button, live, map };
+    });
+
+    await check(page, 'treaty-local-payoff', width, async () => {
+      await room(page, 'treaty');
+      const detection = page.getByRole('slider', { name: /Chance a breach is detected/ });
+      await detection.focus(); await detection.press('Home'); await paint(page);
+      const before = await page.locator('.fr-live-lens').innerText();
+      assert.match(before, /0 × 6 = 0/); assert.match(before, /\+6 credits/); assert.match(before, /\+9 credits/);
+      await detection.press('End'); await paint(page);
+      const after = await page.locator('.fr-live-lens').innerText();
+      assert.match(after, /1 × 6 = 6/); assert.match(after, /\+4 credits/); assert.match(after, /\+1 credits/);
+      assert.match(after, /−16[\s\S]*\+16/);
+      return { before, after, lens: await visible(page, page.locator('.fr-live-lens')), control: await visible(page, detection) };
+    });
+
+    await check(page, 'court-inspect-and-return', width, async () => {
+      await room(page, 'court');
+      const card = page.getByRole('button', { name: /EXHIBIT 08/ });
+      await card.click(); await paint(page);
+      await focused(page, '.ob-court-inspector');
+      const inspector = await rect(page.locator('.ob-court-inspector'));
+      assert(inspector.y >= -1 && inspector.y < 80, 'Selected premise did not come into view');
+      assert.match(await page.locator('.ob-court-inspector h2').innerText(), /alternatives/);
+      await page.getByRole('button', { name: /Choose another premise/ }).click(); await paint(page);
+      assert(await card.evaluate(el => el === document.activeElement), 'Returning must focus the selected shelf card');
+      return { inspector, card: await visible(page, card) };
+    });
+
+    await check(page, 'wish-predict-run-revise', width, async () => {
+      await room(page, 'wish');
+      assert.match(await page.locator('.ob-wish-start').innerText(), /40 camera-counted blooms[\s\S]*88 \/ 100/);
+      const run = page.getByRole('button', { name: /Run the wish/ });
+      assert(await run.isDisabled(), 'A prediction is required before running');
+      assert(await run.evaluate(el => !!el.closest('.ob-exp-controls')), 'Run must be with the settings');
+      await page.getByRole('radio', { name: /No, something gives/ }).check();
+      await run.click(); await paint(page);
+      await focused(page, '.ob-exp-display');
+      assert.equal(await page.getByRole('region', { name: 'Your garden result' }).count(), 1);
+      const result = await page.locator('.ob-exp-result').innerText();
+      const scoreboard = await page.locator('.ob-wish-scoreboard').innerText();
+      const scores = (scoreboard.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+      for (const value of [40, 64, 88, 58]) assert(scores.includes(value), `Missing observed score ${value}`);
+      assert.match(result, /28 living-flower/);
+      const display = await rect(page.locator('.ob-exp-display'));
+      assert(display.y >= -1 && display.y < 80, 'Run must bring the garden result into view');
+      await visible(page, page.locator('.ob-wish-scoreboard'));
+      await page.screenshot({ path: `${out}/suite-wish-outcome-${width}.png` });
+      await page.getByRole('button', { name: /Revise the wish/ }).click(); await paint(page);
+      await focused(page, '.ob-exp-controls');
+      assert.equal(await page.locator('.ob-exp-result').count(), 0);
+      return { scoreboard, result, display, revisedSettings: await rect(page.locator('.ob-exp-controls')) };
+    });
+
+    await check(page, 'research-paired-dimensions', width, async () => {
+      await room(page, 'research');
+      await page.getByRole('button', { name: /^Compare / }).first().click();
+      await page.getByRole('button', { name: /^Compare / }).first().click();
+      await page.getByRole('button', { name: /Compare studies/ }).click(); await paint(page);
+      const lenses = page.getByRole('group', { name: 'Compare one research dimension at a time' });
+      const pairs: Record<string, string[]> = {};
+      for (const label of ['Question', 'Method', 'Finding', 'Limit']) {
+        const button = lenses.getByRole('button', { name: new RegExp(label) });
+        await button.click(); await paint(page);
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        assert.deepEqual(await page.locator('.ob-comparison-columns dt').allTextContents(), [label, label]);
+        pairs[label] = await page.locator('.ob-comparison-columns dd').allTextContents();
+        assert(pairs[label].every(text => text.length > 30), 'Both studies need substantive text for the selected dimension');
+      }
+      assert.notEqual(pairs.Question.join(), pairs.Method.join());
+      assert.equal(await page.locator('.ob-comparison-sources a').count(), 4);
+      const mechanisms = page.locator('.ob-comparison-mechanisms');
+      assert.equal(await mechanisms.getAttribute('open'), null, 'Optional diagrams must not bury the paired findings');
+      await mechanisms.locator('summary').click(); await paint(page);
+      assert.equal(await mechanisms.locator('.rv-scene').count(), 2);
+      return { pairs };
+    });
+
+    await check(page, 'progress-question-first', width, async () => {
+      await room(page, 'progress');
+      await page.getByRole('button', { name: /Try next:/ }).click(); await paint(page);
+      await focused(page, '#learning-drills-title');
+      const question = await rect(page.locator('.ob-learning-current .ob-checkpoint'));
+      const filters = await rect(page.locator('.ob-learning-topic-filter'));
+      assert(question.y > 0 && question.y < 450, 'Try next must reveal the current question before optional filters');
+      assert(filters.y > question.y + question.height, 'Topic filters must follow the current question');
+      return { question, filters };
+    });
+
+    if (site) await check(page, 'main-entrance-direct-paths', width, async () => {
+      await page.goto(site, { waitUntil: 'networkidle' }); await paint(page);
+      const quick = page.locator('.ml-quick-paths a');
+      assert.equal(await quick.count(), 2);
+      const early = await quick.evaluateAll(es => es.map(el => ({ text: el.textContent, href: el.getAttribute('href'), top: el.getBoundingClientRect().top })));
+      assert(early.every(link => link.top < page.viewportSize()!.height), 'Alternate paths must appear with the first music invitation');
+      await page.getByRole('button', { name: /Try an experiment/ }).click(); await paint(page);
+      const wish = page.getByRole('link', { name: /Play the Wish Machine/ });
+      assert.equal(await wish.getAttribute('href'), '/explore/#/wish');
+      await wish.click();
+      await page.waitForFunction(() => location.hash === '#/wish' && !!document.querySelector('main h1') && !document.querySelector('.ob-loading'), undefined, { timeout: 90_000 });
+      assert.match(await page.locator('main h1').innerText(), /Be careful what/);
+      return { early, destination: page.url() };
+    });
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  const report = { generatedAt: new Date().toISOString(), base, site, receipts, blockedRequests, pageErrors };
+  await writeFile(`${out}/experience-gauntlet-browser-report.json`, JSON.stringify(report, null, 2));
+}
+const failures = receipts.filter(item => item.status === 'failed');
+console.log(`${receipts.length - failures.length}/${receipts.length} experience checks passed; ${blockedRequests.length} API/POST requests blocked.`);
+for (const failure of failures) console.error(`${failure.width} ${failure.name}: ${failure.error}`);
+if (failures.length || pageErrors.length) process.exitCode = 1;

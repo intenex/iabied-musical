@@ -107,7 +107,11 @@ try {
     await page.locator('.ob-research-comparison').waitFor();
     await page.waitForFunction(() => document.activeElement?.classList.contains('ob-research-comparison'));
     assert.equal(await page.locator('.ob-comparison-columns article').count(), 2);
-    assert.equal(await page.locator('.ob-comparison-columns dt').filter({ hasText: 'Limit' }).count(), 2);
+    for (const dimension of ['Question', 'Method', 'Finding', 'Limit']) {
+      await page.locator('.ob-comparison-lenses').getByRole('button', { name: new RegExp(dimension) }).click();
+      assert.equal(await page.locator('.ob-comparison-columns dt').filter({ hasText: dimension }).count(), 2);
+      assert.equal(await page.locator('.ob-comparison-columns dd').count(), 2);
+    }
     await page.screenshot({ path: `${output}/research-compare-desktop.png` });
     await page.getByRole('button', { name: 'Clear', exact: true }).click();
     assert.equal(await page.locator('.ob-compare-dock').count(), 0);

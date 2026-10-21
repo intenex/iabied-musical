@@ -8,3 +8,4 @@
 @media(max-width:760px){.ob-learning-continue{display:block}.ob-learning-continue .ob-text-link{margin-top:10px;white-space:normal}.ob-learning-question-nav{grid-template-columns:1fr 1fr;gap:15px}.ob-learning-question-nav>p{grid-row:1;grid-column:1/-1}.ob-learning-question-nav>button{grid-row:2;min-height:48px}.ob-learning-current .ob-checkpoint-options legend{font-size:16px}.ob-learning-current .ob-checkpoint-options>label{font-size:14px}.ob-map-count{display:none}.ob-map-label{font-size:25px}}
 
 @media(max-width:760px){.ob-learning-constellation{width:100%;margin:0;max-width:100%}.ob-map-label{font-size:18px}.ob-map-number{display:none}.ob-map-count{display:none}}
+.ob-learning-change-topic{font:11px/1.6 var(--ob-mono);color:var(--ob-muted);margin:28px 0 0}.ob-learning-change-topic+.ob-learning-topic-filter{margin-top:13px}
