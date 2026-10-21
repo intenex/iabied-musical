@@ -7035,7 +7035,11 @@ export class Performer {
       if (kP > 0) {
         const eye = approxHead(c, body);
         const chestYaw = body.yaw + (body.spine?.twist ?? 0);
-        const aL = Math.atan2(headLook.x - eye.x, headLook.z - eye.z);
+        // (judged on the eyes' eye-line, which leads the head's round and settles first (EYE_LEAD), with HEAD_LENS.lead: on the
+        // head's own, still on its way round, the hold-off came and went with the turn's progress, and June's head stalled a
+        // frame and then burst 4 deg a frame as she turned to Felix, 07 at 19.63-19.70, face-r7)
+        const lk = abOn('lenslead') ? look : headLook;
+        const aL = Math.atan2(lk.x - eye.x, lk.z - eye.z);
         const d = lerpAngle(0, Math.atan2(ctx.cam.x - eye.x, ctx.cam.z - eye.z) - aL, 1);
         const s = Math.sign(d) || 1, H = HEAD_LENS;
         // (the head's turn as the rig makes it: headFollow of the eye-line from the chest, plus the head's keys)
