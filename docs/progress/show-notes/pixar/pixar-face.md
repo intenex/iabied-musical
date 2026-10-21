@@ -76,7 +76,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Only what a lens draws changes. `&toyeyefar=0,0,0,0` turns it off.
 - Frames: `<M7>/v/efar3.png`, `<M7>/v/efar4.png` (19 50.1-50.5 at 1280), `<M7>/ab_fareye.png` (closes and laughs: 07 5, 16~the-number 10, 15 44.5, 01 31.2, 09 32.0, 14 10.5, 13~ai 14.2, 10 22; off | on; subtle everywhere but the squinting far eye).
 - Clip: `out/review/9-fareye-book-19-49.5-53-{before,after}.mp4` (before `&toyeyefar=0,0,0,0`).
-- QA: lid-through and iris-hidden on every film, both aspects (`<M7>/qa/L`).
+- QA: lid-through and iris-hidden on all 34 speaking films, both aspects (`<M7>/qa/L`): none (the base has none). Landed on main.
 
 **Next (the director, 2026-10-22): the AWAY_LENS hold fix, in perform.ts, AFTER acting's 46a06801 (HEAD_LENS on the eyes' eye-line, next-acting-r7) lands on main (check `git log origin/main -- src/cinema/look/toy/perform.ts`).**
 - Shape: after a look has held past ~15 deg in the head for ~0.4 s, ease the head round so the eyes settle at 10-12 deg. The head adds only what the eyes give back. Own off-switch (`&toy...=0`).
