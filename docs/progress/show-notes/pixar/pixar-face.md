@@ -83,10 +83,21 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Whole show: envcorr 0.436 -> 0.438; vowelvis under 0.7 89 -> 92; shut.mts grid under 0.5 11 -> 14, under 0.7 114 -> 116.
 - Mixed and invisible at full size, so not written (the director's bar: land only if visible). The other leftovers (vowelvis's worst: "upgrade", "tomorrow.", "wanting?", "nobody") are single words at 0.4-0.5 of their jaw.
 
-**Next (the director, 2026-10-22): the AWAY_LENS hold fix, in perform.ts, AFTER acting's 46a06801 (HEAD_LENS on the eyes' eye-line, next-acting-r7) lands on main (check `git log origin/main -- src/cinema/look/toy/perform.ts`).**
-- Shape: after a look has held past ~15 deg in the head for ~0.4 s, ease the head round so the eyes settle at 10-12 deg. The head adds only what the eyes give back. Own off-switch (`&toy...=0`).
-- Check at full size: 18~enforce 12.5-15.1, 18 16.8, 14 14.07. Whole-film QA on those films. Clip with sound.
-- Where: perform.ts' look composition (~6776 AWAY_LENS's point; ~6856 headLook; character.ts takes F.look with headFollow 0.7 and EYE_TURN's limit). The hold's time = t - (the look track's change time + LOOK_TURN), pure in t. The eye pitch is the main part in 18~enforce (25 deg down: AWAY_LENS.down 0.5 m at 2 m) as well as the yaw at its 20 deg limit.
+**Step 8, `2a669657` + the tuning after it: a held look brings the head round under the eyes (perform.ts `EYE_HOLD` {after 0.4, ease 0.6, out 0.35, yaw {settle 0.12, on [0.22, 0.3], max 0.25}, pitch {settle 0.2, on [0.3, 0.38], max 0.22}}; the director's AWAY_LENS item, built on acting's HEAD_LENS fc10bde5).**
+- From `after` s past a look's arrival, eased in over `ease`, the head is given the eyes' turn past `settle` (measured on the head the first pass posed, so only in the second; weighted in as the eyes' reach goes over `on`; at most `max`).
+  - On a look at nothing ('away', AWAY_LENS's thinking looks): only what the eyes give back from where they could reach, and the eyes settle there (FacePose.eyes offset), so the gaze stays put and the face turns a little with it.
+  - On someone or something: the head turns on until the eyes, on them, settle.
+  - Let go of over `out` before the next eye-line change and through its turn (continuous: the last three looks' windows); not under a glance; no pitch while reading.
+- `&toyeyehold=0` (or `&toyoff=eyehold`) turns it off. `&toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax` for look-dev.
+- Numbers (`tools/toyface/eyemotion.mts`, 18, 18~enforce, 14, 11, 08~air-gap, 01, 16, 14~warning, first values): eyes pinned at their limit, Felix in closes/singles/OTS 9.2 -> 4.4 s, June's closes 6.6 -> 2.7 s; no new darts or glides.
+- 18~enforce 13.9: eyes 19.9/25.8 deg (yaw/down) -> ~12/16 with the head turned ~13 deg and pitched ~12 deg down. 18 15.3-16.3 (June on Felix): eyes 15-16 -> 10-11 deg.
+- What's left pinned: a walking turn with the look held on Felix (14 14.07, LOOK_BACK's over-the-shoulder rule) and long reads (11 43.1, the reading rule keeps the face up).
+- Frames: `<M7>/ab_eyehold.png` (first values: main | new at 18~enforce 13.9, 18 17.2, 18 13.2, 14 14.5, 11 43.6), `<M7>/v/hold_var.png` (X0 off, X1 first values, X2 these, X3 stronger).
+- Clip: `out/review/9-awaylens-book-18~enforce-11.5-16-{before,after}.mp4` (before `&toyeyehold=0`).
+- QA: the full toy-qa (every kind, both aspects) on 18~enforce, 18, 14, 11, 08~air-gap, before (`&toyeyehold=0`, `<M7>/qa/HB`) vs after (`<M7>/qa/HN2`). Compare with `python3.11 tools/toyqa/qadiff.py`.
+- Review r8's other eye cases, checked on the current build: 14~warning 12.3 (Felix's irises read toward June, screen-left, in the current build at 1280 crops (`<M7>/v/w14.png`): main matches; not changed); 19 28-34 / 51.3-52.3 (June's far iris toward its outer corner: eyeread reads both eyes at +0.2..+0.35, parallel by the measure; the far eye's opening is narrow, so the same turn fills more of it. A look-dev `&toyeyefarread=k` in face.ts (EYE_FAR.read, 0 = off) scales the far eye's read down; not tried at full size yet).
+
+**Step 9 (in progress): no double blinks (perform.ts `TURN_BLINK.apart` 0.45 s).** A turn blink within 0.45 s of one of acting's own blinks is skipped: the two made a double blink across fast head lifts (12 29.7-30.0, 13 56.8-57.2, review r8). `&toyoff=blinkapart` for A/B.
 
 **The eyes' motion, whole show (the user's "smooth, natural eyes"; `tools/toyface/eyemotion.mts`, new: every film posed fast at 30 fps, per character while its face is toward the lens: the true world gaze from face.ts's log (`&toyfacelog`'s gazeW/eyeW/lookW, each eye's turn and lids), the head from the pose log; summaries `<M7>/bin/emsum.py <dir>`, data `<M7>/em3/`).**
 - Felix 716 s, June 1114 s on screen facing the lens.

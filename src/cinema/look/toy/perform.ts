@@ -609,8 +609,13 @@ const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as con
  * to the lens and the eyes sat at their 20 deg limit for seconds, June 2.6 s in 18~enforce at 12.5-15.1 (25.8 deg down
  * too), 18 at 16.8, 14 at 14.07; 8 s of June's closes and 10 of Felix's singles and OTS over the show.) `&toyeyehold=0`
  */
-const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, yaw: { settle: 0.16, on: [0.22, 0.3] as const, max: 0.2 }, pitch: { settle: 0.24, on: [0.3, 0.38] as const, max: 0.15 } };
+const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22 } };
 const EYE_HOLD_ON = typeof location === 'undefined' || !location.search.includes('toyeyehold=0');
+// (look-dev: &toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax)
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeholdp') : null;
+  if (q) [EYE_HOLD.yaw.settle, EYE_HOLD.yaw.max, EYE_HOLD.pitch.settle, EYE_HOLD.pitch.max] = q.split(',').map(Number);
+}
 /** look-dev: `&toyheadlens=0` plays without HEAD_LENS (for A/B) */
 const HEAD_LENS_ON = typeof location === 'undefined' || !location.search.includes('toyheadlens=0');
 /**
@@ -671,7 +676,7 @@ const NOD_SHAKE = { nod: 0.13, nods: 2, shake: 0.14, shakes: 2 };
 /** eye darts wait this long after a change of eye-line (s) */
 const DART_STEADY = 0.35;
 /** a blink with a turn of the eye-line of `min` rad or more: every such turn onto a person, `share` of the others (hashed), landing `lead` s after the eyes begin their move (EYE_LEAD; the head's turn begins up to LOOK_TURN_MAX before the change's cue, arrives LOOK_TURN after). (Run 5: every turn blinked, small ones too, 0.12 s before the cue, mid-turn on a long one) */
-const TURN_BLINK = { share: 0.7, lead: 0.04, min: 0.3 };
+const TURN_BLINK = { share: 0.7, lead: 0.04, min: 0.3, apart: 0.45 };
 /**
  * EYE_LEAD: on a change of eye-line the eyes lead the head round, as people's do: one quick, eased move of their own over
  * `base` + `perRad` s per rad of the turn, then held on the target while the head comes round under them; a big turn's
@@ -6753,6 +6758,9 @@ export class Performer {
       // (onto a person, always: the eyes lead the head round to them and the blink lands on the turn, critic r8 at 14's kettle)
       if (!(tr[i].name && this.plans.has(tr[i].name as CastId)) && hash01(plan.seed + tr[i].t * 3.1) > TURN_BLINK.share) continue;
       if (actingOf(this.scene).nearCut(plan.id, tc)) continue;
+      // (TURN_BLINK.apart: not within this of one of acting's own blinks: the two made a double blink, the eyes shut, open wide
+      // for 2-3 frames and shut again, June's head lifting in 12 at 29.7-30.0 and 13 at 56.8-57.2, review r8)
+      if (abOn('blinkapart') && actingOf(this.scene).blinkTimes(plan.id).some((tb) => Math.abs(tb - tc) < TURN_BLINK.apart)) continue;
       b = Math.max(b, x < 0 ? 1 - (x / -0.07) ** 2 : x < 0.035 ? 1 : 1 - Math.pow((x - 0.035) / 0.185, 0.8));
     }
     return clamp(b, 0, 1);

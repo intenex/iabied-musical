@@ -247,12 +247,16 @@ export const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as
  * nose), an eye's opening foreshortens to a narrow slot, and a squinting eye's crescent to a wedge, a sideways squint:
  * the animators' far-eye cheat. There the upper lid opens `open` rad, and in a squint (× the squint's crescent share) `openSq`
  * more, the lower lid drops `low` rad and the crescent's bend eases by `bend`, so the far eye reads as the same expression as
- * the near one. `&toyeyefar=open,openSq,low,bend` (0,0,0,0: off)
+ * the near one; and its read (EYE_READ) is `read` less: its opening is narrow, and the same turn took its iris into its outer
+ * corner while the near one sat nearer the middle, a mild wall-eye (19 at 28-34 and 51.3-52.3, review r8).
+ * `&toyeyefar=open,openSq,low,bend` (0,0,0,0: off), `&toyeyefarread=k`
  */
-export const EYE_FAR = { from: 0.2, to: 0.75, open: 0.04, openSq: 0.1, low: 0.1, bend: 0.8 };
+export const EYE_FAR = { from: 0.2, to: 0.75, open: 0.04, openSq: 0.1, low: 0.1, bend: 0.8, read: 0.4 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyefar') : null;
   if (q) [EYE_FAR.open, EYE_FAR.openSq, EYE_FAR.low, EYE_FAR.bend] = q.split(',').map(Number);
+  const r = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyefarread') : null;
+  if (r) EYE_FAR.read = Number(r);
 }
 /** EYE_TURN's soft limit on a turn in the socket (rad), at most `m` */
 export function eyeTurn(x: number, m: number = EYE_TURN.max) {
@@ -836,7 +840,8 @@ export class ToyFace {
         // (EYE_READ: the iris where the read puts it in the opening this lens sees; + read is toward the head's +x, which is
         // this eye's outer side for the left eye and its nose's side for the right)
         if (EYE_READ.on) {
-          const r = mids[i] + read * (i === 0 ? 1 : -1);
+          // (EYE_FAR.read: the far eye's opening is narrow, and the same turn takes its iris further into its corner)
+          const r = mids[i] + read * (i === 0 ? 1 : -1) * (1 - EYE_FAR.read * ss01(EYE_FAR.from, EYE_FAR.to, -cy));
           want.yaw += (r - want.yaw) * (1 - ss01(EYE_READ.back[0], EYE_READ.back[1], Math.abs(cy)));
         }
         kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
