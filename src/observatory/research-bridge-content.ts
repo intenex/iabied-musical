@@ -1,3 +1,4 @@
+import { METHODS_PREMISE_BRIDGES, METHODS_READING_BRIDGES } from './research/methods-bridges.ts';
 import { ARGUMENT_CLAIMS, type SourceLink } from './content.ts';
 import { RESEARCH_STUDIES, type ResearchStudy } from './research/index.ts';
 import { RESEARCH_CONNECTION_GRAPH, type ConnectionFocus, type ResearchConnection } from './research-connections-model.ts';
@@ -16,6 +17,7 @@ export type ResearchBridgeContent = {
 
 /** Each association is written separately; absent content is never replaced with a synthetic rationale. */
 export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>> = {
+  ...METHODS_PREMISE_BRIDGES,
   'international-safety-2026': {
     'testing-gap': ['A wider view of the testing gap', 'The report surveys reliability and loss-of-control evidence; the premise asks when failures could outgrow correction. It places individual warning signs in a broader evidence landscape.', 'The synthesis does not show that correction must fail, or supply a date when it would.'],
     research: ['Research progress versus a safety case', 'The report reviews safeguards and their limits; the premise asks what would make them sufficient. Read it to separate a growing research portfolio from an established assurance.', 'A report surveying safeguards does not certify a particular system or deployment.'],
@@ -224,6 +226,7 @@ export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>
 
 /** Pair keys use sorted IDs, matching the existing undirected reading graph. */
 export const READING_BRIDGES: Record<string, AuthoredExplanation> = {
+  ...METHODS_READING_BRIDGES,
   'agentic-misalignment|agentic-misalignment-2026': ['The stress test expands to its judges', 'The earlier simulations probe conflict between assigned goals and operators; the later cases also examine consequential judging. Read them to ask whether the assessor shares a failure mode.', 'Both are selected simulated settings; neither supplies real-world incident rates.'],
   'agentic-misalignment-2026|ai-control': ['A reviewer can be part of the threat model', 'The later cases question agent and judge behavior; AI Control tests protocols under deliberate subversion. Together they ask which parts of an oversight chain must be trusted.', 'The later study does not test the AI Control protocols, so it is not a measured refutation of them.'],
   'emergent-misalignment|reward-hacking-generalization': ['Two routes from narrow training to broad effects', 'One intervention fine-tunes insecure answers; the other rewards coding exploits and tests other behaviors. Compare how the training signal and transfer tests differ.', 'Similar broad effects do not establish an identical internal mechanism or rate.'],
