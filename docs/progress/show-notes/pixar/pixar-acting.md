@@ -53,7 +53,7 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 - **08 13.53-13.6** (the list's item 5): see the LOOK_BACK shoulder above.
 - **patches/acting-glance-listen.patch** (the list's item 6): it still applies cleanly to the branch, but not landed. Its own QA'd header (r5e) says it's little worth: in 13 and 17 the script's @do look already turns him at that moment; it adds a brow strobe in 01 at 28.20 and 17's eye band 0 -> 2%. Recommendation: drop it, or first do its header's two changes (skip a glance the glancer's own @do look on the same thing starts inside; turn back at the eye-line's own pace).
 
-**Landed on main (2026-10-21 09:26 UTC): 379ee15b HEAD_CLEAR and bf89f33e PHRASE_TABLE edge** (the branch's 1996926b and b97ebacf, rebased on 52c65ef4). PHONE_READ (62fb6df6 + f1b88819): whole-film QA of 11 in both aspects in `<M>/fq3` (base main a4756db3 :5213, new dist-r7e :5212), then land.
+**Landed on main (2026-10-21 09:26 UTC): 379ee15b HEAD_CLEAR and bf89f33e PHRASE_TABLE edge** (the branch's 1996926b and b97ebacf, rebased on 52c65ef4). **PHONE_READ landed on main 09:43 UTC: 96103a54 + 9d543f36** (the branch's 62fb6df6 + f1b88819). Whole-film QA of 11 both aspects (`<M>/fq3`, base main a4756db3 :5213, new dist-r7e :5212): land held-inside 1 -> 0, jump 1 -> 0, strobe 2 -> 0, and NEW: Felix's elbow 1.4-1.5 cm into the table top's edge at 44.25 as he lifts the phone (one sample, under the close's frame; the base has the same class at 43.72); port held-inside 1 -> 0 and the same elbow.
 
 **Next, in order:** whole-film QA of 11 for PHONE_READ, then land it; the LOOK_BACK shoulder (08 and 13); 09~sl's elbow; 13's cup release; acting-glance-listen.
 
