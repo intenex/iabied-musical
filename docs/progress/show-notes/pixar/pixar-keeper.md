@@ -2,6 +2,27 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 6 integration, 2026-10-21 from ~05:45 UTC; on the branch `run6`, not main)
+
+Scratch: `<M>/keeper-int/` (`lanes.sh` the QA lanes, `clips.sh` the review clips, `c/0280b274` the QA, `fd/log.txt` finaldiff,
+`est/` 10's establish stills). **Trees and ports:** out/wt-kdev = the `run6` commit tree, its build served on :5199 (the clips'
+"after", finaldiff's B); out/wt-kbase = 44d1da03 (the release; new worktree), served on :5198 (the clips' "before",
+finaldiff's A); out/wt-props :5196 and out/wt-k2 :5197 = vite preview builds of 0280b274 (the QA, two lanes each). Not
+mine: 5182-5185, 5186/5188/5191/5193/5195 (another session's Observatory), 5189 (out/wt-rel, live 83b9c6ff, keep it).
+
+**Integration (`run6`, pushed, not main):** origin/main 63ce6225 + merge next-acting-r6b (360dc3c6; it holds next-acting-r6 and
+next-keeper-r6) + merge next-face-r6 (12078d0e), both clean; tsc clean. 0280b274: 10's 16:9 establish (i 0 in APPROVED_WIDES)
+is keeper-r6's candidate C2 (-1.2,1.9,-1.5 -> 1.5,1.1,0.2, fov 64), the director's call. Single-frame check (`est/sheet.jpg`:
+rows old pin | the candidate forced on 44d1da03 | the new pin on run6): the door centre-left with Felix, June from behind at the
+right. With the real pin Felix opens to this lens (face to camera, hand back on the handle) where the forced-camera candidate
+showed his back: the establish's performer camera is its pin (look.ts ctx.cam = the pinned wide), so this is expected.
+`&toycheatreal=0` doesn't change it (`est/sheet2.jpg`).
+
+**The A/B QA (in progress):** run6 = 0280b274 in four lanes (finalqa5.sh NOCHECKOUT=1, CROPS=6) into `c/0280b274`. Base:
+the freeze's QA of F b1a79a09 (`<M>/keeper-freeze/c/b1a79a09`): F = the release's code but for d61b4730 (EYE_AIM eased:
+eyeballs only) and the re-pins (0 cameras moved, P vs F), so an iris-hidden/lid-through item new against F is re-checked on
+:5198 (44d1da03) before it is called run 6's. `python3.11 tools/toyqa/qadiff.py <M>/keeper-freeze/c/b1a79a09 <M>/keeper-int/c/0280b274 <films>`.
+
 ## RESUME HERE (run 6, 2026-10-21 ~00:15 UTC; on the branch next-keeper-r6, not main)
 
 Run 6 was code and light probes only, while the release rendered (no QA, no renders, no finaldiff). Scratch:
