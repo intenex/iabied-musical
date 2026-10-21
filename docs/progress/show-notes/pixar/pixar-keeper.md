@@ -10,6 +10,11 @@ closing shot, `hair/` the window rim, `c/m527` and `c/e18` the QA). The clip pai
 `out/review/9-closing-book-18-55-59.3-{before,after}.mp4` (1280x720 with audio; before = main 527e90b6, after = d14720aa's
 code).
 
+**Now trying (2026-10-21 ~21:55 UTC, the coordinator's request):** an opt-in switch, off by default, that scales and
+warms the hair's response to the window's area light only (`&toyhairwin=<scale>,<warm>`, a define compiled in only when
+the switch is on, so main's shaders don't change). Before/after stills of 18 at 2.0, 14.0, 38.0 and 01's hair under the
+lamp go to `out/review/10-hairwin-*`. If cut off: the WIP is `docs/progress/show-notes/pixar/patches/keeper-hairwin.patch`.
+
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
   - It was the room's wide from the counter side, with June in the foreground from behind.
