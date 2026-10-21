@@ -418,6 +418,22 @@ const READ_PITCH = 0.1;
 const READ = { fwd: 0.28, down: 0.265, side: 0.2 };
 /** a page turned from the reader to the other dips this far at the middle of the turn, and goes this far out to its hand's side (m at S 1.45) */
 const READ_SWAP = { dip: 0.1, out: 0.12 };
+/**
+ * PHONE_READ: a phone held up to read (holdPose 'phone' while a [reading] line lasts): its screen's centre from the head
+ * (approxHead, about the face's front here; m at S 1.45) `fwd`, `down` and `side` (out to the holding hand's side; 2 cm
+ * further out and 2 cm lower, it sat against his chin in the 9:16 cut's higher three-quarter view; 2 cm further still and
+ * it left the 16:9 close's frame), the
+ * screen faced at the head with its top up and the elbow down and `elbowOut` out: the forearm rises to it, the elbow bent
+ * about a right angle. The head's clearance of a held prop (clearOfBody) is let go of as it comes up: its sphere round
+ * approxHead pushed it out to the arm's full stretch. (Held as a page is read (READ), the screen faced the lens instead
+ * of him, 28 cm under his chin: out of his close the whole time, so the message came from something we never saw, 11 at
+ * 44.4-49.5, review r6 #7. Up here, its back and the hand show at the close's bottom edge, under the chin, and the screen
+ * lights his face). It comes up `lag` s after a page would (and goes down when it would), so the lift off the table and the
+ * rise to the face don't add up: together, the phone's corner went 8 cm in a frame as he took it up, 11 at 44.27.
+ * Taken up off the table on an arc `arc` m high at its middle (m at S 1.45), the hand turning over the way the forearm turns.
+ * `globalThis.__toyAB.phoneread = false` switches it off (held as a page is read)
+ */
+const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
@@ -468,6 +484,8 @@ const EDGE_HOLD = { drop: 0.28, move: 0.5, reach: 1.55, inset: 0.022 };
 const BUMP = { reach: 0.45, in: 0.4, hold: 0.4, out: 0.35, turn: 0.35, sway: 0.35 };
 /** where the hand holds the phone, along its length from its centre toward its bottom end (m) */
 const PHONE_GRIP_SHIFT = 0.045;
+/** the phone's thickness (set-props.ts PT: its screen's this far up from its origin, on its back) */
+const PHONE_T = 0.009;
 /** a letter laid face up turns over in the hand over the carry too (as a face-down one does), so the hand lays it from above */
 const LETTER_TURN_FACEUP = true;
 /**
@@ -4821,7 +4839,11 @@ export class Performer {
           } else {
             const k = minJerk((t - e.t - PICK.reach) / PICK.lift);
             a.wrist.copy(target.wrist.clone().lerp(hp.wrist, k));
-            a.hand.copy(target.hand.clone().slerp(hp.hand, k));
+            // (a phone turned over off the table and up to the face, more than half a turn: the way round held (slerpTurn), or
+            // the shorter way flipped mid-lift and the phone's corner jumped 5.5 cm inside a frame, 11 at 44.375, PHONE_READ)
+            a.hand.copy(prop === 'phone' && abOn('phoneread') ? slerpTurn(target.hand, hp.hand, k, s) : target.hand.clone().slerp(hp.hand, k));
+            // (and lifted on an arc, PHONE_READ.arc: drawn in toward the body low over the top, the elbow sank 2.3 cm into it)
+            if (prop === 'phone' && abOn('phoneread')) a.wrist.addScaledVector(UP, PHONE_READ.arc * (c.S / 1.45) * Math.sin(Math.PI * k));
             a.fingers = hp.fingers;
             // (the elbow comes round to the hold's own over the lift: it took it at once as the lift ended)
             a.pole = (a.pole ?? V(0, -1, 0)).clone().lerp(hp.pole ?? a.pole ?? V(0, -1, 0), k);
@@ -4829,7 +4851,7 @@ export class Performer {
             // jumped 3 cm, 13's Felix lifting the glass at 61.86 s)
             if (e.hand !== 'B' && k > 0) {
               const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
-              this.clearOfBody(c, body, s, a, prop, gUse, ctx);
+              this.clearOfBody(c, body, s, a, prop, gUse, ctx, prop === 'phone' && abOn('phoneread') ? 1 - this.readingOf(plan, prop, t, st).read : 1);
               this.clearOfCounter(c, s, a, prop, gUse, ctx);
               a.wrist.copy(a0.wrist.lerp(a.wrist, k));
               a.hand.copy(a0.hand.slerp(a.hand, k));
@@ -4862,7 +4884,7 @@ export class Performer {
             const off = prop === 'spoon' ? ss(0.7, 0.98, this.micAt(plan, t)) : klC && klC.s === s ? 1 - ss(KETTLE_LIFT.clearIn, 1, klC.u) : 0;
             if (off < 1) {
               const a0 = { wrist: a.wrist.clone(), hand: a.hand.clone() };
-              this.clearOfBody(c, body, s, a, prop, used, ctx);
+              this.clearOfBody(c, body, s, a, prop, used, ctx, prop === 'phone' && abOn('phoneread') ? 1 - this.readingOf(plan, prop, t, st).read : 1);
               if (off > 0) {
                 a.wrist.lerp(a0.wrist, off);
                 a.hand.slerp(a0.hand, off);
@@ -5475,7 +5497,7 @@ export class Performer {
    * torso (an ellipsoid round the chest) and the head (a sphere), each grown by BODY_CLEAR, and the hand moves
    * forward until every point is clear
    */
-  private clearOfBody(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', a: ArmPose, prop: string, used: THREE.Matrix4, ctx: PerformCtx) {
+  private clearOfBody(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', a: ArmPose, prop: string, used: THREE.Matrix4, ctx: PerformCtx, headK = 1) {
     const bx = ctx.box?.(prop);
     if (!bx) return;
     const kind = gripKind(prop, s);
@@ -5487,7 +5509,7 @@ export class Performer {
     const chestC = shoulderAt(c, body.pelvis, body.yaw, lean, 1).add(shoulderAt(c, body.pelvis, body.yaw, lean, -1)).multiplyScalar(0.5).addScaledVector(UP, -0.13 * S1);
     const rx = d.chestR[0] * c.S + BODY_CLEAR, ry = 0.2 * S1 + BODY_CLEAR, rz = (d.chestR[2] + d.belly) * c.S + BODY_CLEAR;
     const head = approxHead(c, body);
-    const hr = 0.14 * c.S * d.headScale + BODY_CLEAR;
+    const hr = (0.14 * c.S * d.headScale + BODY_CLEAR) * headK;
     const local: THREE.Vector3[] = [];
     const L3 = (lo: number, hi: number) => [lo, (lo + hi) / 2, hi];
     for (const x of L3(bx.min.x, bx.max.x)) for (const y of L3(bx.min.y, bx.max.y)) for (const z of L3(bx.min.z, bx.max.z)) local.push(V(x, y, z));
@@ -5505,7 +5527,7 @@ export class Performer {
         const h = p.clone().sub(head);
         const hx = h.dot(lft), hy = h.dot(UP), hz = h.dot(fw);
         const kk = hr * hr - hx * hx - hy * hy;
-        if (kk > 0 && hz < Math.sqrt(kk)) push = Math.max(push, Math.sqrt(kk) - hz);
+        if (headK > 0 && kk > 0 && hz < Math.sqrt(kk)) push = Math.max(push, Math.sqrt(kk) - hz);
       }
       if (push < 1e-4) break;
       a.wrist.addScaledVector(fw, push);
@@ -5790,7 +5812,7 @@ export class Performer {
     if (prop === 'letter' || prop === 'phone') {
       // reading a held page: up in front of the face while a line tagged [reading] (or a `raise`) lasts, the eyes
       // on it; from the line's first *emphasis* word to its end, turned to show the other
-      const { read, show } = this.readingAt(plan, t, st);
+      const { read, show } = this.readingOf(plan, prop, t, st);
       if (read > 0 || show > 0) {
         const ctx = this.ctx!;
         const c = plan.c;
@@ -5810,12 +5832,17 @@ export class Performer {
         };
         if (read > 0) {
           // chest height, out to the holding hand's side: the eyes drop to it and the face stays clear
-          const C = head.clone().addScaledVector(fw, READ.fwd * S).addScaledVector(UP, -READ.down * S).addScaledVector(lft, sg * READ.side * S);
-          const r = pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
+          // (a phone: up in front of the face, its screen to the eyes, PHONE_READ)
+          const C = readSpot(c, body, prop, s);
+          const phoneR = prop === 'phone' && abOn('phoneread');
+          const r = phoneR ? this.handForGrip(c, s, phoneReadM(c, body, s, flip).multiply(g), prop) : pageAt(C, fw.clone().negate().addScaledVector(lft, -sg * 0.35).addScaledVector(UP, 0.55));
           pose.wrist.lerp(r.wrist, read);
-          pose.hand.slerp(r.hand, read);
+          // (a phone turned up to the face from the palm-up hold, about half a turn: the way round held (slerpTurn), or the
+          // shorter way flipped as the body moved and the phone's corner jumped 5.5 cm inside a frame, 11 at 44.37)
+          pose.hand.copy(phoneR ? slerpTurn(pose.hand, r.hand, read, s) : pose.hand.clone().slerp(r.hand, read));
           // (eased in with the reading: switched at once, the fingers flicked between two sub-frames, 11's Felix at 44.16 s)
-          pose.fingers = mixFingers(pose.fingers ?? HANDS.rest, r.fingers ?? HANDS.rest, read);
+          pose.fingers = mixFingers(pose.fingers ?? HANDS.rest, (phoneR ? mixFingers(pose.fingers ?? HANDS.phone, PHONE_LAY, PHONE_READ.flat) : r.fingers) ?? HANDS.rest, read);
+          if (phoneR) pose.pole = (pose.pole ?? V(0, -1, 0)).clone().lerp(lft.clone().multiplyScalar(sg * PHONE_READ.elbowOut).add(V(0, -1, 0)), read);
         }
         if (show > 0) {
           // held out toward the other, its face to them: from the chest, never further across the body than
@@ -5846,6 +5873,12 @@ export class Performer {
     return pose;
   }
 
+  /** readingAt for a held prop: a phone comes up PHONE_READ.lag later than a page would */
+  private readingOf(plan: ActorPlan, prop: string, t: number, st?: ActorState) {
+    const r = this.readingAt(plan, t, st);
+    if (prop !== 'phone' || !abOn('phoneread')) return r;
+    return { read: Math.min(r.read, this.readingAt(plan, t - PHONE_READ.lag, st).read), show: r.show };
+  }
   /** how far into reading (page up in front of the face) and showing (page turned to the other) a holder is */
   readingAt(plan: ActorPlan, t: number, st?: ActorState): { read: number; show: number } {
     let read = 0;
@@ -6664,7 +6697,7 @@ export class Performer {
     const c = plan.c;
     const t = f.t;
     // eye-line
-    const rd = this.heldBy.get('letter')?.c === c || this.heldBy.get('phone')?.c === c ? this.readingAt(plan, t, st) : { read: 0, show: 0 };
+    const rd = this.heldBy.get('letter')?.c === c ? this.readingAt(plan, t, st) : this.heldBy.get('phone')?.c === c ? this.readingOf(plan, 'phone', t, st) : { read: 0, show: 0 };
     // (what the eyes are on, eased from the last thing over LOOK_TURN after it changes: the cue's look is a step, and the
     // head snapped 8-10 cm between two frames at every change, 13's June at 54.0 and 56.8 s)
     const pointOf = (name: string | null) => {
@@ -6680,8 +6713,7 @@ export class Performer {
         const kRead = hb && hb.c === c ? Math.min(1, rd.read + rd.show) : 0;
         p = kRead < 1 ? this.targetPoint(name, f, ctx, precise) : null;
         if (hb && kRead > 0) {
-          const S = c.S / 1.45, sg = hb.hand === 'L' ? 1 : -1;
-          const spot = approxHead(c, body).addScaledVector(fwdOf(body.yaw), READ.fwd * S).addScaledVector(UP, -READ.down * S).addScaledVector(leftOf(body.yaw), sg * READ.side * S);
+          const spot = readSpot(c, body, name, hb.hand);
           p = p ? p.lerp(spot, kRead) : spot;
         }
         // cheat toward the lens when looking at another actor
@@ -6996,6 +7028,30 @@ export class Performer {
 }
 
 /** an approximate head point from a body pose (before the character is posed) */
+/** where a page or a phone being read is held (READ, PHONE_READ): the page's centre, the phone's screen's centre (world) */
+function readSpot(c: ToyCharacter, b: BodyPose, prop: string, s: 'L' | 'R') {
+  const S = c.S / 1.45, sg = s === 'L' ? 1 : -1;
+  const R = prop === 'phone' && abOn('phoneread') ? { fwd: PHONE_READ.fwd, down: PHONE_READ.down, side: PHONE_READ.side } : READ;
+  return approxHead(c, b).addScaledVector(fwdOf(b.yaw), R.fwd * S).addScaledVector(UP, -R.down * S).addScaledVector(leftOf(b.yaw), sg * R.side * S);
+}
+
+/**
+ * a phone held up to read (PHONE_READ): its frame (the prop's, screen on local +y, its top toward local -z) with the
+ * screen's centre at readSpot, faced at the head, its top up; held end for end (`flip`), turned about the screen's
+ * normal, so the hand's fingers still run up it
+ */
+function phoneReadM(c: ToyCharacter, b: BodyPose, s: 'L' | 'R', flip: boolean) {
+  const C = readSpot(c, b, 'phone', s);
+  const n = approxHead(c, b).sub(C).normalize();
+  const Z = UP.clone().addScaledVector(n, -UP.dot(n)).normalize().negate();
+  const X = new THREE.Vector3().crossVectors(n, Z);
+  const m = new THREE.Matrix4().makeBasis(X, n, Z);
+  if (flip) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+  m.multiply(new THREE.Matrix4().makeRotationY(PHONE_READ.spin * (s === 'L' ? -1 : 1)));
+  // (the prop's origin is its back: the screen's centre is PHONE_T up from it)
+  return m.setPosition(C.addScaledVector(n, -PHONE_T));
+}
+
 function approxHead(c: ToyCharacter, b: BodyPose) {
   const D = c.dims;
   const lean = b.spine?.lean ?? 0;
