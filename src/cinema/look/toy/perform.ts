@@ -1632,7 +1632,9 @@ const TEMPLE_FIELD = new Map<CharId, (x: number, y: number, z: number) => number
 /** look-dev: `&toytempleposed=0` (or globalThis.__toyAB.temple = false, read each pose) plays without TEMPLE_POSED (for A/B) */
 const TEMPLE_POSED_ON = typeof location === 'undefined' || !location.search.includes('toytempleposed=0');
 /** look-dev: switches read at pose time (globalThis.__toyAB), so one page can play both sides of an A/B */
-const abOn = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false;
+const abOn = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false && !TOY_OFF.has(k);
+/** look-dev: `&toyoff=key,key` switches those __toyAB keys off for a whole page (renders and stills, no rebuild) */
+const TOY_OFF = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toyoff') ?? '').split(',').filter(Boolean) : []);
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.095, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**

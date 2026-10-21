@@ -77,7 +77,9 @@ const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'r
 /** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
 const TILT_EASE = 0.9;
 /** look-dev: switches read at pose time (globalThis.__toyAB), as perform.ts' abOn */
-const abOnA = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false;
+const abOnA = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false && !TOY_OFF_A.has(k);
+/** look-dev: `&toyoff=key,key` (as perform.ts' abOn) */
+const TOY_OFF_A = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toyoff') ?? '').split(',').filter(Boolean) : []);
 /** listening: a nod (rad), how long after the word it lands (s), its length (s), how often (per stressed word, before
  *  the character's own `nods` factor), and the least gap between two (s) */
 const NOD = { amp: 0.06, delay: 0.18, dur: 0.42, rate: 0.35, gap: 2.4 };
