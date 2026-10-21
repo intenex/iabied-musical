@@ -75,7 +75,7 @@ try {
     assert.equal(await updateCount(), paused);
     assert.equal(await page.locator('.tl-embedding').innerText(), frozenVector);
     assert.equal(await page.locator('.tl-measurements').innerText(), frozenScores);
-    await page.locator('.tl-details').first().locator('summary').first().click();
+    await page.locator('.tl-details > summary').filter({ hasText: 'Open the mechanism' }).click();
     assert.equal(await page.locator('.tl-corpus li').count(), 6);
     assert.equal(await page.locator('.tl-heldout li').count(), 2);
     assert.ok((await page.locator('.tl-measurements>p').innerText()).includes('only two withheld sentences'));
