@@ -6,7 +6,7 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 import { RESEARCH_STUDIES, RESEARCH_CATEGORIES, READING_TRAILS } from '../../src/observatory/research/index.ts';
 import { ARGUMENT_CLAIMS } from '../../src/observatory/content.ts';
 
-const base = 'http://localhost:5188/explore/';
+const base = process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/';
 const output = new URL('../../out/observatory-qa/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
@@ -99,10 +99,10 @@ try {
     assert.equal(await page.locator('.ob-trail').first().locator('li a').count(), READING_TRAILS[0].ids.length);
   });
   await check('Compare has a two-record bound and moves keyboard focus to methods/limits', async () => {
-    await page.locator('.ob-study-card button').nth(0).click();
+    await page.locator('.ob-study-actions button').nth(0).click();
     assert.equal(await page.getByRole('button', { name: 'Compare studies' }).isDisabled(), true);
-    await page.locator('.ob-study-card button').nth(1).click();
-    assert.equal(await page.locator('.ob-study-card button').nth(2).isDisabled(), true);
+    await page.locator('.ob-study-actions button').nth(1).click();
+    assert.equal(await page.locator('.ob-study-actions button').nth(2).isDisabled(), true);
     const compare = page.getByRole('button', { name: 'Compare studies' }); await compare.focus(); await page.keyboard.press('Enter');
     await page.locator('.ob-research-comparison').waitFor();
     await page.waitForFunction(() => document.activeElement?.classList.contains('ob-research-comparison'));
@@ -138,8 +138,8 @@ try {
     await page.screenshot({ path: `${output}/research-mobile-${width}.png` });
     await page.locator('.ob-study-card').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${output}/research-collection-${width}.png` });
-    await page.locator('.ob-study-card button').nth(0).click();
-    await page.locator('.ob-study-card button').nth(1).click();
+    await page.locator('.ob-study-actions button').nth(0).click();
+    await page.locator('.ob-study-actions button').nth(1).click();
     await page.getByRole('button', { name: 'Compare studies' }).click();
     await page.locator('.ob-research-comparison').waitFor();
     await measureOverflow('research/compare', width);
