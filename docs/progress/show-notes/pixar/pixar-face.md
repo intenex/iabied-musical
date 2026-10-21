@@ -25,7 +25,12 @@ Built while the release rendered (no full QA, no clip renders: offline probes an
 - Frames: `<M6>/ow01_ab.png` (01 FELIX "out" 84.800-84.933 at 30 fps; top main, bottom this).
 - Full QA must cover later: as steps 1-2 (speech in every film; snap kind on the lips).
 
-**Next, in order:** (5) the jaw after a closure's release: on the 30 fps grid it rises 0.06 -> 0.9 in one frame on "part", "password", "product", "plans", "Mine" (snaps.mts ONLY=jawOpen; CLOSE holds the jaw at 0.06 while the lips are shut and lets it go with the lips over 0.04-0.06 s): try a jaw that follows the parting lips over ~0.08 s without losing BETWEEN's vowels (`<M6>/bin/relsnap.mts` counts them); (6) words still misread: "react" (one syllable), "idea" (no final uh), "dangerous".
+**Step 5, `50f37719`: the chin lowers under shut lips before a vowel (lipsync.ts `CLOSE.ant` 0.35, `antT` 0.05).** While an M/B/P's lips are shut, CLOSE holds the jaw at 0.06; released with the lips over 0.04-0.06 s it jumped to the vowel's 0.8-0.9 in one frame at 30 fps ("part" 18 48.00, "password", "product", "plans", "Mine"). Now in the hold's last `antT` s the jaw lowers up to `ant` of the way toward the next vowel's, the lips held shut over it (face-rig.ts: lipJaw x (1 - mouthClose), so the chin drops and the lips stay sealed), as a real jaw anticipates the vowel during a closure; the lips still part at once on the release.
+- Numbers: one-frame jaw rises over 0.4 on the 30 fps grid (`tools/toyface/relsnap.mts`) 570 -> 467, those right after shut lips 171 -> 72; closures.mts and shut.mts unchanged (mouthClose untouched); vowels on the grid under 0.7 213 -> 209; vowelvis unchanged.
+- Frames: `<M6>/rel18_ab.png` (18 JUNE "part" 47.900-48.033; top main, bottom this): at 47.967 the lips are shut with the chin a little lower (jaw 0.39 under the seal, no stretch or teeth), then the "ah" opens from there.
+- Full QA must cover later: the teeth/tongue through shut lips (face kinds) on closures before open vowels, both aspects.
+
+**Next, in order:** (6) words still misread: two vowels said as two syllables ("react", "idea", "quiet", "stadium", "serious"); "dangerous".
 
 ## RESUME HERE (run 5, fifth session: the eyes' toe-in, 2026-10-20 ~22:00 UTC; for a session on any machine)
 
