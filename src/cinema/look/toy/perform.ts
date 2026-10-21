@@ -4328,7 +4328,7 @@ export class Performer {
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
       // (WALL_KEEP: standing, a stroke's wrist kept off the room's walls, softly, by the phrase's weight)
-      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45);
+      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45, body.yaw);
       // (PHRASE_TABLE: each hand's phrase weight, seated)
       if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
@@ -7510,12 +7510,15 @@ const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)
  * stroke doesn't reach into the window), on a soft knee `knee` m wide, by the phrase's weight w (0 leaves the
  * rest pose as it is; full by `on` of it). (Felix's stroke at the open window, his back to it, reached 30 cm into the window's reveal and went 6 cm
  * into its jamb and 2.6 cm into the glass, 06 at 3.3-5.0; coming down, 3.1 cm into the sill, 06~learn-values at 2.43; in
- * main since the release.) `globalThis.__toyAB.wallkeep = false` switches it off
+ * main since the release.) `globalThis.__toyAB.wallkeep = false` switches it off.
+ * `reach`: facing the wall, the hand's own length further (by how square the body faces it): the fingers go on past the wrist
+ * toward it. (Felix at the window, facing it, chopped on "stop" with his wrist kept 13 cm off and his fingers on toward the
+ * glass, over the pencil jar on the sill in the over-the-shoulder, 18 at 2.0-2.9, review r8.) `__toyAB.wallreach = false`
  */
-const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35 };
-function wallKeep(wrist: THREE.Vector3, w: number, S1: number) {
+const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35, reach: 0.09 };
+function wallKeep(wrist: THREE.Vector3, w: number, S1: number, yaw: number) {
   if (w <= 0) return;
-  const m = WALL_KEEP.margin * S1, kn = WALL_KEEP.knee * S1;
+  const m = (WALL_KEEP.margin + (abOn('wallreach') ? WALL_KEEP.reach * Math.max(0, -fwdOf(yaw).z) : 0)) * S1, kn = WALL_KEEP.knee * S1;
   // (a smooth max(v, lo) with a knee: v well above lo, lo well below)
   const keep = (v: number, lo: number) => {
     const d = v - lo;
