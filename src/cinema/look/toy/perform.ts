@@ -6436,6 +6436,8 @@ export class Performer {
    * Felix from June to the homework on the fridge at 6.87, review r6)
    */
   private backYaw(id: CastId, t: number, p: THREE.Vector3, yaw: number) {
+    // (look-dev: globalThis.__toyAB.lookface = false plays LOOK_FACE and LOOK_PACE off, the facing now, for A/B)
+    if (!abOn('lookface')) return yaw;
     const st = this.standingAt(id, t);
     if (!st || st.face || st.posture === 'sit' || st.postureU < 1 || (st.walkT > 0 && st.walkT < 1 && st.u < 1) || this.switchNow(id, t)) return yaw;
     const at = this.place(st);
@@ -6445,6 +6447,7 @@ export class Performer {
     return at.yaw + lerpAngle(0, Math.atan2(p.x - at.x, p.z - at.z) - at.yaw, 1) * LOOK_FACE;
   }
   private paceYaw(id: CastId, tc: number, yaw: number, f: StageFrame) {
+    if (!abOn('lookface')) return yaw;
     // (judged over the change's own stretch, from `before` s ahead of its cue to its arrival, never by t: it holds or it
     // doesn't for the whole of the change, so the eye-line never steps from one facing to the other mid-turn)
     const t0 = tc - LOOK_PACE.before, t1 = tc + LOOK_TURN;
