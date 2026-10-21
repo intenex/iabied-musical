@@ -30,7 +30,9 @@ Built while the release rendered (no full QA, no clip renders: offline probes an
 - Frames: `<M6>/rel18_ab.png` (18 JUNE "part" 47.900-48.033; top main, bottom this): at 47.967 the lips are shut with the chin a little lower (jaw 0.39 under the seal, no stretch or teeth), then the "ah" opens from there.
 - Full QA must cover later: the teeth/tongue through shut lips (face kinds) on closures before open vowels, both aspects.
 
-**Next, in order:** (6) words still misread: two vowels said as two syllables ("react", "idea", "quiet", "stadium", "serious"); "dangerous".
+**Step 6, `80d77e6f`: two vowels said as two syllables (lipsync.ts `SPELL.hiatus`).** "react" was one syllable ("reet"), "idea" had no final "uh", "quietly" was "kweet-ly", "stadium" and "serious" lost a syllable: SPELL.hiatus splits each word's vowel pair where the second syllable starts (react, idea, quiet(ly), diet, science, stadium, serious, period, video, radio, area, create(d)), vowelGroups does the same, the i after a first qu is long (SPELL.longI: quiet, diet, science, giant), STRESS quiet(ly) [0]. Checked with word.mts/wordsyl.mts ("react" R [I 0.42] [A 1.00] L; "idea" eye-DEE-uh; "quietly" W [A>I 1.00] [E 0.44] L [I 0.37]); syllables agree on all 830 words (`<M6>/bin/sylcheck.mts`); vowelvis 3821 -> 3828 vowels, same counts; closures unchanged. Small: 7 occurrences in the show.
+
+**Next, in order:** (7) the next offline speech fault (vowelvis's worst list now: "basement" 18 40.17 with the aligner's 13 ms letters, "upgrade", "everybody", "wanting", "Nineteen", squeezed words; the W release "We've" 08 33.97 pucker 1.28 -> 0.18 in one frame).
 
 ## RESUME HERE (run 5, fifth session: the eyes' toe-in, 2026-10-20 ~22:00 UTC; for a session on any machine)
 
