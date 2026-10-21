@@ -33,8 +33,8 @@ async function measureOverflow(route: string, width: number) {
   if (result.body > result.viewport + 1 || result.document > result.viewport + 1) overflow.push({ route, width, ...result });
 }
 try {
-  await check('43 unique route IDs, HTTPS original/additional sources, existing category/claim/related/trail references', () => {
-    assert.equal(RESEARCH_STUDIES.length, 43); assert.equal(new Set(RESEARCH_STUDIES.map(s => s.id)).size, 43);
+  await check('47 unique route IDs, HTTPS original/additional sources, existing category/claim/related/trail references', () => {
+    assert.equal(RESEARCH_STUDIES.length, 47); assert.equal(new Set(RESEARCH_STUDIES.map(s => s.id)).size, 47);
     const ids = new Set(RESEARCH_STUDIES.map(s => s.id)); const claims = new Set(ARGUMENT_CLAIMS.map(c => c.id));
     for (const study of RESEARCH_STUDIES) {
       assert.match(study.id, /^[a-z0-9-]+$/); assert.ok(RESEARCH_CATEGORIES.some(c => c.id === study.category), study.id);
@@ -50,22 +50,30 @@ try {
     for (const trail of READING_TRAILS) for (const id of trail.ids) assert.ok(ids.has(id), `${trail.id}: missing ${id}`);
   });
   await room();
-  await check('Collection starts with 12 cards; all 43 records and sources remain explicitly available', async () => {
+  await check('Collection starts with 12 cards; all 47 records and sources remain explicitly available', async () => {
     assert.equal(await page.locator('.ob-study-card').count(), 12);
     assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
-    await page.getByRole('button', { name: 'Show all 43 matching studies', exact: true }).click();
-    assert.equal(await page.locator('.ob-study-card').count(), 43);
-    assert.equal(await page.locator('.ob-study-actions a[href^="https://"]').count(), 43);
+    await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
+    assert.equal(await page.locator('.ob-study-card').count(), 47);
+    assert.equal(await page.locator('.ob-study-actions a[href^="https://"]').count(), 47);
   });
   await page.screenshot({ path: `${output}/research-desktop.png` });
   await page.locator('#research-collection').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${output}/research-collection-desktop.png` });
   await check('Collection jump focuses its destination and the next Tab enters search', async () => {
-    await page.getByRole('link', { name: 'Enter the collection' }).focus();
+    await page.getByRole('link', { name: 'Go to the collection', exact: false }).focus();
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'research-collection');
     await page.keyboard.press('Tab');
     assert.equal(await page.getByLabel('Search the research').evaluate(el => el === document.activeElement), true);
+  });
+  await check('Visible card headline finds its research record', async () => {
+    const search=page.getByLabel('Search the research');
+    await search.fill('A move predictor');
+    await page.locator('.ob-study-title[href="#/research/othello-world-model"]').waitFor();
+    assert.equal(await page.locator('.ob-study-card').count(),1);
+    await search.fill('');
+    await page.waitForFunction(()=>document.querySelectorAll('.ob-study-card').length===12);
   });
   await check('Category selection works with keyboard and announces result count', async () => {
     const choice = page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true });

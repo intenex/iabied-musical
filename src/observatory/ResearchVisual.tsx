@@ -1,4 +1,6 @@
-import {useId,useState,type ReactNode} from 'react';
+import { MethodsResearchScene } from './MethodsResearchScene.tsx';
+import { METHODS_VISUALS } from './research/methods-visuals.ts';
+import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
 import './research-visuals.css';
@@ -193,28 +195,59 @@ export function ResearchVisual({study,compact=false}:{study:ResearchStudy;compac
 function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}){
  const spec=RESEARCH_VISUALS[study.id];
  const [step,setStep]=useState(0),[lens,setLens]=useState(-1);
+ const [view,setView]=useState<'fit'|'full'>('fit');
+ const [pan,setPan]=useState({left:false,right:false});
+ const viewport=useRef<HTMLDivElement>(null);
  const uid=`rv-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+ useEffect(()=>{
+  const frame=viewport.current;
+  if(!frame)return;
+  function updatePan(){
+   const next={left:frame!.scrollLeft>1,right:frame!.scrollLeft<frame!.scrollWidth-frame!.clientWidth-1};
+   setPan(current=>current.left===next.left&&current.right===next.right?current:next);
+  }
+  frame.scrollTo({left:0,behavior:'instant'});
+  updatePan();
+  const observer=new ResizeObserver(updatePan);
+  observer.observe(frame);
+  const drawing=frame.querySelector('svg');
+  if(drawing)observer.observe(drawing);
+  frame.addEventListener('scroll',updatePan,{passive:true});
+  return()=>{observer.disconnect();frame.removeEventListener('scroll',updatePan);};
+ },[view,compact]);
  if(!spec)return null;
  const Scene=scenes[spec.family],current=spec.states[step],next=(step+1)%spec.states.length;
  const numeric=study.id in REPORTED_COMPARISONS;
- const scene:ReactNode=<Scene study={study} spec={spec} step={step} uid={uid}/>;
+ const isMethod=study.id in METHODS_VISUALS;
+ const scene:ReactNode=isMethod?<MethodsResearchScene studyId={study.id} step={step}/>:<Scene study={study} spec={spec} step={step} uid={uid}/>;
+ const canPan=view==='full'&&(pan.left||pan.right);
+ function chooseState(index:number){setStep(index);setLens(-1);}
+ function panDrawing(event:KeyboardEvent<HTMLDivElement>){
+  const frame=viewport.current;
+  if(!frame||view!=='full')return;
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   event.preventDefault();frame.scrollBy({left:event.key==='ArrowLeft'?-160:160,behavior:'instant'});
+  }else if(event.key==='Home'||event.key==='End'){
+   event.preventDefault();frame.scrollTo({left:event.key==='Home'?0:frame.scrollWidth-frame.clientWidth,behavior:'instant'});
+  }
+ }
  return <figure className={`rv-mechanism ${compact?'rv-compact':'rv-expanded'}`} data-study={study.id} data-family={spec.family} data-state={step} aria-labelledby={`${uid}-title`}>
-  <div className="rv-eyebrow"><span>{numeric?'Mechanism + reported measurements':'Interactive mechanism'}</span><span aria-hidden="true">↗</span></div>
+  <div className="rv-eyebrow"><span>{numeric?'Authored drawing + reported measurements':'Authored drawing · choose a view'}</span><span aria-hidden="true">↗</span></div>
   <h4 id={`${uid}-title`} className="rv-title">{spec.title}</h4>
   {!compact&&<p className="rv-question">{spec.question}</p>}
-  <div className="rv-stage"><svg className="rv-scene" viewBox="0 0 560 252" role="img" aria-labelledby={`${uid}-svg-title ${uid}-svg-desc`} data-lens={lens}>
+  <div className="rv-viewbar"><div className="rv-view-toggle" role="group" aria-label={`Drawing size for ${study.shortTitle}`}><button type="button" aria-pressed={view==='fit'} onClick={()=>setView('fit')}>Fit drawing</button><button type="button" className="rv-fullsize-button" aria-pressed={view==='full'} onClick={()=>setView('full')}>Full size <span aria-hidden="true">⊕</span></button></div>{canPan&&<div className="rv-pan-buttons" role="group" aria-label="Pan the drawing"><button type="button" aria-label="Pan drawing left" disabled={!pan.left} onClick={()=>viewport.current?.scrollBy({left:-160,behavior:'instant'})}>←</button><button type="button" aria-label="Pan drawing right" disabled={!pan.right} onClick={()=>viewport.current?.scrollBy({left:160,behavior:'instant'})}>→</button></div>}</div>
+  <div className="rv-stage" ref={viewport} data-view={view} tabIndex={0} role="region" aria-label={`Drawing viewport for ${study.shortTitle}`} aria-describedby={`${uid}-pan-help`} onKeyDown={panDrawing}><svg className="rv-scene" viewBox="0 0 560 252" role="img" aria-labelledby={`${uid}-svg-title ${uid}-svg-desc`} data-lens={lens}>
    <title id={`${uid}-svg-title`}>{spec.title} · {current.label}</title><desc id={`${uid}-svg-desc`}>{current.detail} Authored illustration. Shapes, routes, token counts, sizes and positions carry no numerical scale.</desc>
    <defs><radialGradient id={`${uid}-wash`}><stop stopColor={C.blue} stopOpacity=".12"/><stop offset="1" stopColor={C.blue} stopOpacity="0"/></radialGradient><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill={C.mint}/></marker><pattern id={`${uid}-grid`} width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#718496" fillOpacity=".22"/></pattern></defs>
-   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/>{scene}<SceneLabels study={study} spec={spec}/>
+   <rect width="560" height="252" fill={`url(#${uid}-grid)`}/>{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}
   </svg></div>
-  <div className="rv-legend" role={compact?undefined:'group'} aria-label={compact?undefined:`Isolate a part of ${spec.title}`}>
-   {spec.legend.map((label,i)=>compact?<span key={label}><i className={`rv-key rv-key-${i}`}/>{label}</span>:<button type="button" key={label} aria-pressed={lens===i} onClick={()=>setLens(lens===i?-1:i)}><i className={`rv-key rv-key-${i}`}/>{label}</button>)}
-  </div>
-  {!compact&&lens>=0&&<p className="rv-lens-note" role="status">Isolating {spec.legend[lens].toLocaleLowerCase()}. Select it again to restore all routes.</p>}
-  <Measurements study={study} step={step}/>
-  {compact?<button type="button" className="rv-advance" aria-label={`Inspect ${study.shortTitle}: ${spec.states[next].label}`} onClick={()=>setStep(next)}><span>{spec.states[next].label}</span><span aria-hidden="true">{step===2?'↺':'→'}</span></button>
-   :<div className="rv-controls" role="group" aria-label={`Change the illustration for ${study.shortTitle}`}>{spec.states.map((s,i)=><button type="button" key={s.label} aria-pressed={step===i} onClick={()=>setStep(i)}>{s.label}</button>)}</div>}
+  <p className="rv-pan-help" id={`${uid}-pan-help`}>{view==='fit'?'Whole drawing in view. Choose Full size for larger labels.':canPan?'Swipe sideways, or focus the drawing and use ←/→, Home or End.':'The full-size drawing fits here. Resize or choose Fit drawing for the overview.'}</p>
+  <span className="rv-state-guide">Illustration navigation · does not run the experiment</span>
+  {compact?<button type="button" className="rv-advance" aria-label={`Inspect ${study.shortTitle}: ${spec.states[next].label}`} onClick={()=>chooseState(next)}><span>{spec.states[next].label}</span><span aria-hidden="true">{step===2?'↺':'→'}</span></button>
+   :<div className="rv-controls" role="group" aria-label={`Change the illustration for ${study.shortTitle}`}>{spec.states.map((s,i)=><button type="button" key={s.label} aria-pressed={step===i} onClick={()=>chooseState(i)}>{s.label}</button>)}</div>}
   <div className="rv-reading" role="status" aria-live="polite" aria-atomic="true"><strong>{current.label}</strong><p>{current.detail}</p></div>
+  <Measurements study={study} step={step}/>
+  <details className="rv-view-details"><summary><span>Optional: isolate a part{lens>=0&&<small>Showing {spec.legend[lens].toLocaleLowerCase()}</small>}</span><span aria-hidden="true">+</span></summary><p className="rv-lens-description">These lenses only dim parts of this authored drawing. They do not remove a component from a model or change a study result.</p><div className="rv-legend" role="group" aria-label={`Isolate a part of ${spec.title}`}><button type="button" className="rv-show-all" aria-pressed={lens===-1} onClick={()=>setLens(-1)}>Show all parts</button>{spec.legend.map((label,i)=><button type="button" key={label} aria-pressed={lens===i} onClick={()=>setLens(lens===i?-1:i)}><i className={`rv-key rv-key-${i}`}/>{label}</button>)}</div>{lens>=0&&<p className="rv-lens-note" role="status">Isolating {spec.legend[lens].toLocaleLowerCase()}. A different illustration state restores all parts.</p>}</details>
   <figcaption><span className="rv-boundary-label">{numeric?'SVG illustration has no scale. Bars above are reported data.':'Authored illustration · no numerical scale'}</span>{spec.boundary}{!compact&&<span className="rv-source-caption">{study.visual.caption}</span>}</figcaption>
  </figure>;
 }
