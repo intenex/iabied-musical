@@ -165,6 +165,23 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Still open: the lid and iris check on the other 26 films, the pucker holes, and eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS).
     - The pair is on the review page as 9-awaylens.
   - Acting's f2217826 MIND_AS.held: 05 55.4's "thought experiment" is now an open hand, not the temple.
+  - **Acting done (notes bbd37062).**
+    - ab016e88: in 18's ending, WARM_OPEN gives June's "stadium." an open palm, and LISTEN.button has Felix take her answer in with a soft laugh out at 58.65 (also in 05's ending).
+    - review-r8 #8 (18's pencil jar) is parked as `patches/acting-wall-reach.patch`. It was clean in 18, but in 06 it pushed Felix's forearm 3.3 cm into his chest.
+    - The combined lane has 21 of 36 films diffed with nothing new from acting. The new lines are the body's tee slivers and the keeper's accepted 9:16 items. The other 15 films are still running on :5212/:5213; diff them with `bash <M>/acting-r7/tools/fdd.sh > <M>/acting-r7/fall-diff.txt`, then grep for NEW or WORSE.
+  - **Wrapped at 22:45 UTC (weekly 93%).** All builders are stopped and main is a6946902. Running through the end of the week:
+    - **full-r9**: `bash out/review/fullrev.sh a6946902 full-r9`, log `out/logs/fullrev-r9.log`. It's all 36 films with everything above: EYE_HOLD, the single blinks, 18's closing close and button, and 05's open hand.
+    - **The combined QA at a6946902** on 18, 05 and 18~enforce in both aspects, base `&toyeyehold=0` against new HEAD: `<M>/combo-r9/run.sh`, which writes `<M>/combo-r9/diff.txt` and ends with COMBO-ALLDONE.
+    - Acting's lane: the other 15 films.
+    - Face's lid and iris check on the other 26 films (:5192/:5194, see pixar-face.md).
+  - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
+    1. `git pull`. Check full-r9 has 36 mp4s with audio and durations equal to full-r8. Add it to the top of section 9 (mk9.py intro) in place of full-r8, and tell the user.
+    2. Read `<M>/combo-r9/diff.txt`, acting's lane (fdd.sh) and face's lid and iris check. Route anything NEW or WORSE to its builder: face for EYE_HOLD or the blinks, acting for WARM_OPEN or LISTEN.button.
+    3. Open items, in order:
+       - Face: the pucker holes on rounded vowels ("Don't" at 16 30.8, "sure" at 01 40.9), then eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS).
+       - Acting: `patches/acting-wall-reach.patch` (06's forearm), STAND_ARMS, and the 08/13 head swing inside walks.
+       - Keeper: the window light on Felix's hair (a whole-show look session).
+    4. A release only on the user's word. Before one: archive superseded revs (never delete) and re-pin every hand pin, including 14~warning's single and 18 i 10.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
