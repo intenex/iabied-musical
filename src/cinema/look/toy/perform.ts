@@ -7389,8 +7389,8 @@ const TABLE_CLEAR_GAP = 0.005;
 const TABLE_CLEAR_ONSET = 0.004;
 const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)];
 /**
- * WALL_KEEP: standing, a gesture's wrist stays `margin` m (at S 1.45) inside the room's walls, the window's opening
- * included (a stroke doesn't reach into the window), on a soft knee `knee` m wide, by the phrase's weight w (0 leaves the
+ * WALL_KEEP: standing, a gesture's wrist stays `margin` m (at S 1.45) off the back wall, the window's opening included (a
+ * stroke doesn't reach into the window), on a soft knee `knee` m wide, by the phrase's weight w (0 leaves the
  * rest pose as it is; full by `on` of it). (Felix's stroke at the open window, his back to it, reached 30 cm into the window's reveal and went 6 cm
  * into its jamb and 2.6 cm into the glass, 06 at 3.3-5.0; coming down, 3.1 cm into the sill, 06~learn-values at 2.43; in
  * main since the release.) `globalThis.__toyAB.wallkeep = false` switches it off
@@ -7404,12 +7404,9 @@ function wallKeep(wrist: THREE.Vector3, w: number, S1: number) {
     const d = v - lo;
     return lo + (d + Math.sqrt(d * d + kn * kn)) / 2;
   };
-  const z = keep(wrist.z, ROOM.back + m);
-  const z2 = -keep(-z, -(ROOM.front - m));
-  const x = keep(wrist.x, ROOM.left + m);
-  const x2 = -keep(-x, -(ROOM.right - m));
-  wrist.x += (x2 - wrist.x) * w;
-  wrist.z += (z2 - wrist.z) * w;
+  // (the back wall only, the window's: at the front door Okafor stands in the doorway, past the front wall's plane, and kept
+  // inside it his hands were pulled 30 cm into the room, 10 at 2-28)
+  wrist.z += (keep(wrist.z, ROOM.back + m) - wrist.z) * w;
 }
 
 function tableClear(pts: THREE.Vector3[]) {
