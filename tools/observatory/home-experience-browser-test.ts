@@ -21,6 +21,7 @@ try {
   for (const width of [1440, 768, 390, 320]) {
     // Each page has an isolated context: no user account, notes, or browser profile is opened.
     const page = await browser.newPage({ viewport: { width, height: width > 680 ? 1000 : 844 }, reducedMotion: 'reduce' });
+    await page.route('**/api/**', route => route.fulfill({ contentType: 'application/json', body: '{"enabled":false}' }));
     page.on('pageerror', error => browserErrors.push(`${width}: ${error.message}`));
     await page.goto(home.href, { waitUntil: 'networkidle' });
     await page.locator('.oh-hero').waitFor();
@@ -57,24 +58,44 @@ try {
     check(initialScene?.includes('Program A chooses the star. Program B chooses the star. Program C chooses the star.') ?? false, `${width}: first example agrees`);
     await places.focus();
     await page.keyboard.press('Enter');
-    check((await result.innerText()).includes('C now chooses the circle'), `${width}: place swap separates C`);
+    check((await scene.getAttribute('aria-label'))?.includes('Choices are hidden') ?? false, `${width}: prediction precedes revealed choices`);
     check(await places.getAttribute('aria-pressed') === 'true', `${width}: pressed state follows places`);
+    check(!await page.locator('.oh-rules').count(), `${width}: rules not disclosed by test selection`);
+    for (const [letter, shape] of [['A', 'star'], ['B', 'circle'], ['C', 'star']]) {
+      await page.getByRole('button', { name: `Predict program ${letter}: ${shape}`, exact: true }).focus();
+      await page.keyboard.press('Enter');
+    }
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    check((await result.innerText()).includes('A and B choose the star; C chooses the circle'), `${width}: place swap separates C`);
+    check((await result.innerText()).includes('1 of your 3 predictions matched'), `${width}: real prediction scoring`);
+    await page.waitForFunction(() => document.activeElement?.classList.contains('oh-experiment-result'));
+    check(await result.evaluate(el => el === document.activeElement), `${width}: feedback receives focus`);
+    check(await result.evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), `${width}: full result visible after run`);
+    await page.screenshot({ path: `${artifacts}/${width}-prediction-result.png` });
     await colors.focus();
     await page.keyboard.press('Space');
-    check((await result.innerText()).includes('Only A still chooses the star'), `${width}: both swaps separate B and C`);
+    check(await page.locator('.oh-prediction-grid button[aria-pressed=true]').count() === 0, `${width}: new trial clears guesses`);
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    check((await result.innerText()).includes('A chooses the star; B and C choose the circle'), `${width}: both swaps separate B and C`);
     check((await scene.getAttribute('aria-label'))?.includes('Program A chooses the star. Program B chooses the circle. Program C chooses the circle.') ?? false, `${width}: combined outputs`);
     await page.getByRole('button', { name: 'Reveal the three rules' }).click();
     check(await page.getByText('Pick the gold object', { exact: true }).isVisible(), `${width}: rules inspectable`);
     check(await page.getByText('It isn’t a trained AI or a risk estimate.', { exact: false }).isVisible(), `${width}: explanation states limit`);
     await page.screenshot({ path: `${artifacts}/${width}-revealed.png`, fullPage: true });
     await places.click();
-    check((await result.innerText()).includes('B now chooses the circle'), `${width}: color swap separates B`);
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    check((await result.innerText()).includes('A and C choose the star; B chooses the circle'), `${width}: color swap separates B`);
     await colors.click();
-    check((await result.innerText()).includes('Back to the first example'), `${width}: reversible result`);
+    await page.getByRole('button', { name: 'Run this test' }).click();
+    check((await result.innerText()).includes('All three choose the star again'), `${width}: reversible result`);
     check(await scene.getAttribute('aria-label') === initialScene, `${width}: original scene restored`);
+    await page.locator('.oh-test-log summary').click();
+    check(await page.locator('.oh-test-log tbody tr').count() === 4, `${width}: four unique observations retained`);
+    check(await page.evaluate(() => localStorage.length === 0), `${width}: exploration creates no stored mastery or notes`);
     await page.getByRole('button', { name: 'Reset the same-answer experiment' }).click();
-    check((await result.innerText()).includes('Can a new example make them disagree'), `${width}: reset notice`);
+    check((await result.innerText()).includes('One example. Three identical answers.'), `${width}: reset notice`);
     check(await page.getByRole('button', { name: 'Reveal the three rules' }).getAttribute('aria-expanded') === 'false', `${width}: reset closes disclosure`);
+    check(await page.locator('.oh-test-log').count() === 0, `${width}: reset clears comparison`);
 
     const stops = page.locator(width > 680 ? '.oh-map-stop' : '.oh-mobile-trail > li > button');
     const questions = ['How does a machine learn?', 'What did it actually learn?', 'What would you ask it to do?', 'Does the argument follow?', 'What is worth preserving?'];

@@ -1,0 +1,126 @@
+/** Manual local QA of the actual trained Text Loop → frozen activation-patching route. */
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { chromium, type Page } from 'playwright-core';
+import { NO_APP_COPY } from '../../render/browser.ts';
+import { createTextTraining, trainTextUpdates, type TextModel } from '../../src/observatory/neural/text-loop-model.ts';
+import { patchTextActivations } from '../../src/observatory/neural/activation-patch-model.ts';
+import { LEARNING_KEY } from '../../src/observatory/learning-model.ts';
+
+const base = process.env.ACTIVATION_PATCH_QA_URL ?? 'http://127.0.0.1:5188/explore/#/learn/text-loop';
+const output = new URL('../../out/observatory-qa/activation-patch/', import.meta.url).pathname;
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
+const context = await browser.newContext({ reducedMotion: 'reduce' });
+const apiRequests: string[] = [], errors: string[] = [], checks: string[] = [];
+await context.route('**/api/**', route => { apiRequests.push(route.request().url()); return route.abort('blockedbyclient'); });
+const page = await context.newPage();
+page.on('pageerror', error => errors.push(error.message));
+const count = async () => Number((await page.locator('.tl-live-prediction>span').innerText()).split(' / ')[0]);
+const current = async () => page.locator('.ap-probability.edited output').innerText();
+const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const all = Array.from({ length: 8 }, (_, j) => j);
+const fit = async (p: Page, width: number) => {
+  const dimensions = await p.evaluate(() => ({ body: document.body.scrollWidth, document: document.documentElement.scrollWidth }));
+  assert.ok(dimensions.body <= width + 1 && dimensions.document <= width + 1, `${width}px no document overflow: ${JSON.stringify(dimensions)}`);
+};
+async function expected(model: TextModel, units: number[], strength = 1, mode: 'replace' | 'erase' = 'replace') {
+  const result = patchTextActivations(model, [4, 6], [3, 5], units, strength, mode);
+  assert.equal(await current(), percent(result.intervened.probabilities[9]), 'rendered visits probability agrees with independently invoked model calculation');
+}
+
+try {
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.goto(base);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.locator('.tl-demo').waitFor();
+    await page.getByRole('button', { name: 'Train the model', exact: false }).click();
+    await page.waitForFunction(() => Number(document.querySelector('.tl-live-prediction>span')!.textContent!.split(' / ')[0]) >= 300);
+    await page.locator('.tl-patch-lab>summary').click();
+    await page.locator('.ap-demo').waitFor();
+    const updates = await count();
+    await page.waitForTimeout(200);
+    assert.equal(await count(), updates, 'opening the patch lab pauses training');
+    const model = trainTextUpdates(createTextTraining(), updates).model;
+    const lab = page.locator('.ap-demo');
+    assert.equal(await lab.locator('.ap-unit').count(), 8);
+    assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 0);
+    await lab.locator('.ap-candidate-comparison select').selectOption('9');
+    await expected(model, []);
+    const original = await current();
+    const frozenRows = await lab.locator('.ap-hidden-rows').innerText();
+    await fit(page, width);
+    const sizes = await lab.locator('.ap-unit,button,select,input[type=range]').evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().height > 0).map(element => ({ text: element.textContent?.trim().slice(0, 25), height: element.getBoundingClientRect().height })));
+    assert.ok(sizes.every(size => size.height >= 44), `touch targets >=44px: ${JSON.stringify(sizes.filter(size => size.height < 44))}`);
+    const fonts = await lab.locator('.ap-hidden-labels span,.ap-unit-name,.ap-activation output,.ap-readout-node strong').evaluateAll(elements => elements.map(element => ({ text: element.textContent, size: parseFloat(getComputedStyle(element).fontSize) })));
+    assert.ok(fonts.every(font => font.size >= 11), `essential circuit labels >=11px: ${JSON.stringify(fonts)}`);
+    await lab.screenshot({ path: `${output}/initial-${width}.png` });
+    await lab.locator('.ap-prediction>summary').click();
+    await lab.getByRole('button', { name: 'closer', exact: true }).click();
+    await lab.locator('.ap-unit').first().focus();
+    await page.keyboard.press('Space');
+    assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 1);
+    await expected(model, [0]);
+    await lab.getByRole('slider', { name: 'Intervention strength' }).focus();
+    await page.keyboard.press('Home');
+    assert.equal(await current(), original, 'zero-strength copy returns exact original probability');
+    await page.keyboard.press('End');
+    await expected(model, [0]);
+    await lab.getByRole('button', { name: 'Copy all 8', exact: false }).click();
+    assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 8);
+    assert.equal(await current(), await lab.locator('.ap-probability.donor output').innerText());
+    assert.ok((await lab.locator('.ap-result-state').innerText()).includes('complete donor output'));
+    await expected(model, all);
+    await lab.screenshot({ path: `${output}/full-copy-${width}.png` });
+    await lab.getByRole('slider', { name: 'Intervention strength' }).fill('0.5');
+    await expected(model, all, .5);
+    await lab.getByRole('button', { name: 'Erase to zero', exact: true }).click();
+    await expected(model, all, .5, 'erase');
+    await lab.getByRole('slider', { name: 'Intervention strength' }).fill('1');
+    await expected(model, all, 1, 'erase');
+    await lab.locator('.ap-depth').first().locator('summary').click();
+    assert.equal(await lab.locator('table').first().locator('tbody tr').count(), 8);
+    assert.equal(await lab.locator('table').last().locator('tbody tr').count(), 12);
+    await lab.locator('.ap-sources>summary').click();
+    assert.equal(await lab.locator('.ap-sources a[href^="https://"]').count(), 2);
+    assert.equal(await lab.locator('.ap-sources a[href="#/learn/dictionary"]').count(), 1);
+    await fit(page, width);
+    await lab.locator('.ap-depth').first().locator('summary').click();
+    await lab.locator('.ap-sources>summary').click();
+    await lab.getByRole('button', { name: 'Reset ↺', exact: true }).click();
+    assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 0);
+    assert.equal(await lab.locator('.ap-hidden-rows').innerText(), frozenRows);
+    assert.equal(await lab.getByRole('button', { name: 'Copy donor values', exact: true }).getAttribute('aria-pressed'), 'true');
+    await lab.locator('.ap-candidate-comparison select').selectOption('9');
+    assert.equal(await current(), original);
+    await lab.getByRole('button', { name: 'Copy all 8', exact: false }).click();
+    await lab.locator('.ap-donor select').selectOption('red key');
+    assert.equal(await current(), original, 'same-context copying is a no-change control');
+    await lab.locator('.ap-donor select').selectOption('the blue');
+    await lab.locator('.ap-recipient select').selectOption('the red');
+    assert.equal(await current(), await lab.locator('.ap-probability.donor output').innerText(), 'full copying works after both context changes');
+    await lab.getByRole('button', { name: 'Reset ↺', exact: true }).click();
+    const snapshot = await lab.innerText();
+    await page.getByRole('button', { name: 'One update', exact: true }).click();
+    assert.equal(await count(), updates + 1);
+    assert.equal(await lab.innerText(), snapshot, 'training above preserves the experiment snapshot');
+    await page.getByRole('button', { name: 'Reset weights', exact: false }).click();
+    assert.equal(await count(), 0);
+    assert.equal(await lab.innerText(), snapshot, 'resetting above preserves the experiment snapshot');
+    await page.getByRole('button', { name: 'Capture current weights', exact: false }).click();
+    assert.equal(await lab.locator('.ap-weight-seal strong').innerText(), '0 training updates');
+    assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 0);
+    assert.ok((await lab.locator('.ap-readiness').innerText()).includes('random initial weights'));
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), LEARNING_KEY), null, 'no learning record from browsing, predicting or operating the patch lab');
+    checks.push(`${width}px: actual-route training → paused frozen snapshot; exact numeric comparison for no patch, keyboard unit selection, zero strength, full copy, half copy and erasure; all 8 contributions/12 outputs; sources and learned-feature bridge; reset, context controls, immutable snapshot and explicit recapture; readable graph, touch controls and no overflow`);
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual(apiRequests, []);
+  await writeFile(`${output}/result.json`, JSON.stringify({ base, checks, errors, apiRequests }, null, 2));
+  console.log(JSON.stringify({ base, checks, errors, apiRequests, output }, null, 2));
+} finally {
+  await context.close();
+  await browser.close();
+}
