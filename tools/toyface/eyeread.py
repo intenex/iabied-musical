@@ -95,6 +95,9 @@ def to_yaw(e, v):
 wrong = judged = crossed = 0
 TOL = float(opt.get('tol', 0.1))
 CROSS = float(opt.get('cross', 0.35))
+HIDDEN = float(opt.get('hidden', 0.4))
+SLIT = float(opt.get('slit', 0.2))
+PROFILE = float(opt.get('profile', 0.8))
 for rec in recs:
     if opt.get('who') and rec['id'] != opt['who']:
         continue
@@ -109,6 +112,13 @@ for rec in recs:
         print('%7.2f %-22s %s  (eyes not read: %s)' % (rec['t'], rec['shot'], rec['id'], [(x or {}).get('n') for x in eyes]))
         continue
     reads = [x['read'] for x in eyes]
+    # (one eye mostly out of sight, a profile's far eye or one behind a prop: its read is the sliver's, not judged as a pair)
+    hid = min(x['n'] for x in eyes) < HIDDEN * max(x['n'] for x in eyes)
+    # (or the lids nearly shut, a blink or a look down: the opening a slit under a fifth of the ball's disc)
+    hid = hid or max(x['n'] for x in eyes) < SLIT * 3.14159 * max(e['px'] for e in rec['eyes']) ** 2
+    # (or a near-profile, the head turned past `--profile` of the ball's radius from the lens: the far eye shows its front
+    # edge behind the nose, its read a sliver's)
+    hid = hid or abs(rec['open']) > PROFILE
     # (where a socket-centred opening would put the iris for this target: the target from the head's front, across the
     # opening the lens sees)
     wants = [(e['tgt'] - e['head']) / x['vhalf'] for x, e in zip(eyes, rec['eyes'])]
@@ -126,11 +136,11 @@ for rec in recs:
         flag = 'WRONG'
         wrong += 1
     # (facing the lens, the left eye is on screen-right: its iris toward the nose reads -, the right eye's +)
-    if abs(reads[0] - reads[1]) > CROSS:
+    if abs(reads[0] - reads[1]) > CROSS and not hid:
         flag += ' CROSS' if reads[1] > reads[0] else ' WALL'
         crossed += 1
     print('%7.2f %-22s %-6s pair %+.2f want %+.2f | L %+.2f R %+.2f (near %s) | head %+.2f tgt %+.2f tgt-lens %3.0f px %2.0f %s' % (
-        rec['t'], rec['shot'], rec['id'], pair, want, reads[0], reads[1], 'LR'[near], rec['open'], rec['tgt'], rec['tgtLens'], rec['px'], flag))
+        rec['t'], rec['shot'], rec['id'], pair, want, reads[0], reads[1], 'LR'[near], rec['open'], rec['tgt'], rec['tgtLens'], rec['px'], flag + (' (an eye hidden or shut)' if hid else '')))
     if opt.get('detail'):
         for k, (x, e) in enumerate(zip(eyes, rec['eyes'])):
             print('          %s: lens yaw %+4.0f, iris %+4.0f, target %+4.0f | seen opening at yaw %+4.0f (mid %+.2f half %.2f), iris %+.2f' % (

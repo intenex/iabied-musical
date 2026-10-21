@@ -2,7 +2,7 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 7, 2026-10-21 07:30-10:00 UTC; branch `next-face-r7`, landed on main when QA-clean; for a session on any machine)
+## RESUME HERE (run 7, 2026-10-21 07:30-10:10 UTC; branch `next-face-r7`; EYE_READ landed on main as 6e144c5b; for a session on any machine)
 
 `<M7>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r7` (helpers in `<M7>/bin`: `var.sh <tag> <q> <film> <ts> [port]` frames of a variant into `<M7>/v/<tag>`; `tile.py` / `absheet.py` eye crops of variants, before/after at 720p and 540p; `qae.sh <out> <port> films...` the eye pass (iris-hidden) alone, both aspects; `clips.sh <what> film:from:to ...` before (:5194) / after (:5192) clips with audio into out/review/9-*). Builds: `<M7>/dist-main` (main b333c839, served by `vite preview --outDir` on :5194), `<M7>/dist-new` (this branch, :5192).
 
