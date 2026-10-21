@@ -1079,6 +1079,14 @@ class ToyLook implements Look {
       if (plan.otsHold) cam = { ...cam, pos: plan.otsHold.clone().lerp(cam.target, 0.1 * shot.push * Math.min(1, u)) };
     }
     if ((kind === 'close' || kind === 'single') && a && plan.adj) cam = adjustCam(cam, a, swingAt(plan.adj, tc), plan.adj.k, plan.adj.dy, plan.adj.lead ?? 1, b, aspect, plan.adj.z ?? 1);
+    // (kept in the room as frame() keeps the real one: 10's two-shot at the door, framed from the landing's side of the
+    // line, stands 2.2 m out past the wall until it's brought in)
+    cam = { ...cam, pos: cam.pos.clone(), target: cam.target.clone() };
+    const onPorch = cam.pos.x > PORCH.x0 + 0.05 && cam.pos.x < PORCH.x1 && cam.pos.z > PORCH.z0 && cam.pos.z < PORCH.z1 && cam.pos.y < PORCH.ceiling - 0.05;
+    if (!(openness(f.state, 'door') > 0.02 && onPorch)) {
+      keepInRoom(cam);
+      keepOutOfSolids(cam);
+    }
     return cam;
   }
 
