@@ -1,3 +1,4 @@
+import { InferenceBridge } from './InferenceBridge.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { setClaimPosition, useDurableNotebook, useNotebook, type Position } from './notebook-store.ts';
@@ -162,10 +163,14 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
   </div>;
 
   return <div className="ob-atlas-page">
-    <header className="ob-atlas-page-heading"><span className="ob-kicker">An argument you can take apart</span><h1>Find the hinge.<br /><em>Pull on it.</em></h1><p>The conclusion rests on smaller claims. Examine one, follow what it depends on, and leave the links you doubt unresolved.</p></header>
+    {initialId?<header className="ob-atlas-page-heading"><span className="ob-kicker">An argument you can take apart</span><h1>Find the hinge.<br /><em>Pull on it.</em></h1><p>The conclusion rests on smaller claims. Examine one, follow what it depends on, and leave the links you doubt unresolved.</p></header>:<header className="ob-inference-entryline"><h1>The argument workshop</h1><span>Try a claim. Then take the argument apart.</span></header>}
+    {!initialId&&<><InferenceBridge onInspect={onNavigate}/><a className="ob-inference-map-jump" href="#ob-whole-argument" onClick={event=>{event.preventDefault();const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});}}>Explore all thirteen premises below ↓</a></>}
+    <div id="ob-whole-argument" tabIndex={-1}>
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
     <ArgumentInstrument selected={selected} onSelect={setSelected} />
+    </div>
     <div ref={inspector} id="ob-atlas-selected-claim" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
+    {initialId&&<details className="ob-inference-optional"><summary>Try an interactive evidence-to-claim challenge</summary><InferenceBridge onInspect={onNavigate}/></details>}
     <ReasoningWorkbench />
     <HingeFinder onSelect={(id) => { setSelected(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />
     <div className="ob-atlas-closing"><span className="ob-kicker">Doubt is a way in</span><p>A good objection deserves more than a reassuring answer.</p><button className="ob-button" onClick={() => onNavigate('objections')}>Read the strongest objections <span aria-hidden="true">↗</span></button></div>
