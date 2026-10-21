@@ -526,6 +526,8 @@ const SHAPE_MAX = 162;
  * any height (a lens pressed to the tiles among the jars is no shot in this look), nor outside the walls
  */
 const CAM_CLEAR = 0.1;
+/** the cheat camera of a shot out on the landing is held this far (m) inside the landing's box (look.ts cheatCam) */
+const CHEAT_PORCH = 0.05;
 /**
  * a camera out on the landing, looking in through the open front door at `at`: inside the landing (clear of its walls by
  * CAM_CLEAR) and its line to `at` through the doorway (the wall's plane crossed inside the opening, under its head)
@@ -1083,8 +1085,19 @@ class ToyLook implements Look {
     // (kept in the room as frame() keeps the real one: 10's two-shot at the door, framed from the landing's side of the
     // line, stands 2.2 m out past the wall until it's brought in)
     cam = { ...cam, pos: cam.pos.clone(), target: cam.target.clone() };
+    // (out past the wall on the landing's side with the door open: held inside the landing's box, not pulled into the
+    // room. On the Blocking's approximate heads the cheat camera of a landing shot can stand just past the porch's edge
+    // where the real one, on the posed heads, stands just inside it; pulled in along its line it landed beside the
+    // faces, and the eye-line cheat jumped as it crossed back: 10's 9:16 OTS on Felix at 17.13, both heads 2-3 cm in
+    // a sub-frame, Okafor's 12 deg. CHEAT_PORCH)
+    const doorOpen = openness(f.state, 'door') > 0.02;
+    if (doorOpen && cam.pos.x > PORCH.x0 + 0.05) {
+      const m = CHEAT_PORCH;
+      cam.pos.set(Math.min(cam.pos.x, PORCH.x1 - m), Math.min(cam.pos.y, PORCH.ceiling - m), Math.max(PORCH.z0 + m, Math.min(PORCH.z1 - m, cam.pos.z)));
+      return cam;
+    }
     const onPorch = cam.pos.x > PORCH.x0 + 0.05 && cam.pos.x < PORCH.x1 && cam.pos.z > PORCH.z0 && cam.pos.z < PORCH.z1 && cam.pos.y < PORCH.ceiling - 0.05;
-    if (!(openness(f.state, 'door') > 0.02 && onPorch)) {
+    if (!(doorOpen && onPorch)) {
       keepInRoom(cam);
       keepOutOfSolids(cam);
     }
