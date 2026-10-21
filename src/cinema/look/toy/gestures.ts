@@ -490,4 +490,26 @@ export function phraseArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', ph: Phr
   return { arm, w };
 }
 
+/**
+ * how much of a phrase's arm is at a temple stroke at t (0..1): the phrase's envelope times the stroke's way in, and out to
+ * the next stroke's prep; none at a prep or another stroke. perform.ts TEMPLE_POSED puts that share of the index at the
+ * posed head's own temple
+ */
+export function templeShare(ph: Phrase, t: number): number {
+  const { STRIKE } = ACTING_TIMES;
+  if (t <= ph.t0 || t >= ph.t1) return 0;
+  const st = ph.strokes;
+  if (!st.some((x) => x.kind === 'temple')) return 0;
+  const first = st[0], last = st[st.length - 1];
+  const up = minJerk((t - ph.t0) / Math.max(0.05, first.tS - STRIKE - ph.t0));
+  const down = 1 - minJerk((t - last.tH) / Math.max(0.05, ph.t1 - last.tH));
+  const w = Math.min(up, down);
+  let i = 0;
+  while (i + 1 < st.length && t >= st[i + 1].tS - STRIKE) i++;
+  const cur = st[i];
+  if (cur.kind !== 'temple' || t < cur.tS - STRIKE) return 0;
+  if (i + 1 < st.length && t > cur.tH) return w * (1 - minJerk((t - cur.tH) / Math.max(0.05, st[i + 1].tS - STRIKE - cur.tH)));
+  return w * strikeK(t - (cur.tS - STRIKE), cur.kind);
+}
+
 export { mixArm };

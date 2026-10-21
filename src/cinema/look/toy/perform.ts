@@ -8,14 +8,15 @@ import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpo
 import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
-import { BONES, DIMS, type CharId } from './rig.ts';
+import { BONES, DIMS, FACE, type CharId } from './rig.ts';
 import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, leafMatrix, valueOpen, type Opening, type HandleWorld } from './set-openings.ts';
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
-import { AIM_POINT, aimPointArm, phraseArm } from './gestures.ts';
+import { AIM_POINT, aimPointArm, phraseArm, templeShare } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
-import { fingerJoints } from './hands.ts';
+import { fingerJoints, handCapsules } from './hands.ts';
+import { headExact } from './sculpt-face.ts';
 import type { Channel, ChannelPose } from './face-rig.ts';
 
 /**
@@ -1546,6 +1547,25 @@ const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as
 /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
 /** the head's accents held off (RUB.hold) for an index at the temple: from `lead` s before its stroke lands to `after` s past its hold */
 const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
+/**
+ * TEMPLE_POSED: an index at the temple ('Minds', acting.ts 'temple') is put at the POSED head's own temple once the face is
+ * solved, not by the body's axes from a head estimate: the hand turned about the fingertip with the head's turn from the body
+ * (at most `turnMax` rad), then moved so the tip sits on the cranium (rig.ts FACE.cranium, the QA's head) along `dir` (head
+ * space: out to the hand's side, up, ahead) `gap` m (at S 1.45) off its surface, in `rounds` measured rounds; all by the
+ * stroke's share at the temple (gestures.ts templeShare). On the way up and back down the wrist swings `arc` m out to that
+ * side at mid-way (sin of the share), so the hand goes round the face, not across it; and every part of the hand is kept
+ * `clear` m (at S 1.45) off the bare head (sculpt-face.ts headExact, the QA's lower face too), pushed out along its normal in
+ * up to `clearRounds` rounds (on the way back down to the laptop, June's hand went 1.6 cm into her jaw). (By the body's
+ * axes, a head turned on the look put the index on June's brow over her eye, 08 at 24.6, review r6; by a guess of the
+ * head's turn, into her hair behind the temple and across her face on the way down, acting-temple-head.patch)
+ */
+const TEMPLE_POSED = { dir: [1, 0.12, 0.38] as const, gap: 0.012, turnMax: 1.0, rounds: 2, arc: 0.05, clear: 0.008, clearRounds: 3 };
+/** TEMPLE_POSED: each face's bare head field (sculpt-face.ts headExact, head units), built once */
+const TEMPLE_FIELD = new Map<CharId, (x: number, y: number, z: number) => number>();
+/** look-dev: `&toytempleposed=0` (or globalThis.__toyAB.temple = false, read each pose) plays without TEMPLE_POSED (for A/B) */
+const TEMPLE_POSED_ON = typeof location === 'undefined' || !location.search.includes('toytempleposed=0');
+/** look-dev: switches read at pose time (globalThis.__toyAB), so one page can play both sides of an A/B */
+const abOn = (k: string) => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.[k] !== false;
 const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.095, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
 
 /**
@@ -2368,6 +2388,7 @@ export class Performer {
     this.ctx = ctx;
     this.heldBy.clear();
     this.bodies.clear();
+    this.templeNow.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
     for (const [id, plan] of this.plans) {
@@ -2397,6 +2418,12 @@ export class Performer {
     const tr = (stage: string) => {
       if (POSE_LOG) for (const [id, b] of bodies) this.traces.get(id)?.push([stage, b.plan.c.jointWorld('handL').toArray(), b.plan.c.jointWorld('handR').toArray(), b.body.pelvis.toArray(), +(b.body.spine?.lean ?? 0).toFixed(4)]);
     };
+    // (TEMPLE_POSED: an index at the temple put at the posed head's own temple)
+    for (const [key, kT] of this.templeNow) {
+      const [id, s] = key.split('|') as [CastId, 'L' | 'R'];
+      const b = bodies.get(id);
+      if (b) this.templeRound(b.plan.c, b.body, s, kT);
+    }
     tr('posed');
     // a free hand over the table rests ON it: measure the posed hand's lowest point and lift it clear
     // (three rounds: a hand at the edge, partly lifted and partly moved out, is cleared in the next)
@@ -4058,6 +4085,69 @@ export class Performer {
     this.phraseHands.set(ph, out);
     return out;
   }
+  /** TEMPLE_POSED: the index's tip (world) of a posed hand */
+  private indexTip(c: ToyCharacter, s: 'L' | 'R') {
+    const H = c.hands[s];
+    H.frame.updateWorldMatrix(true, false);
+    const cap = handCapsules(H.bones, H.mirror).find((x) => x.bone === 3)!;
+    return cap.b.clone().applyMatrix4(H.frame.matrixWorld);
+  }
+  /** TEMPLE_POSED: the hand `s`, `kT` of the way at the temple, put at the posed head's own temple, and the body posed again */
+  private templeRound(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', kT: number) {
+    const T = TEMPLE_POSED, S1 = c.S / 1.45, sg = s === 'L' ? 1 : -1;
+    c.headGroup.updateWorldMatrix(true, false);
+    const M = c.headGroup.matrixWorld;
+    const hk = V().setFromMatrixScale(M).x;
+    const F = FACE[c.id].cranium;
+    const ctr = V(...F.c).applyMatrix4(M);
+    // (the cranium's surface along `dir`, in head space, then out `gap` past it)
+    const dH = V(sg * T.dir[0], T.dir[1], T.dir[2]).normalize();
+    const rS = 1 / Math.hypot(dH.x / F.r[0], dH.y / F.r[1], dH.z / F.r[2]);
+    const want = ctr.clone().addScaledVector(dH.clone().transformDirection(M), rS * hk + T.gap * S1);
+    const hf = V(0, 0, 1).transformDirection(M);
+    const dyaw = clamp(lerpAngle(0, Math.atan2(hf.x, hf.z) - body.yaw, 1), -T.turnMax, T.turnMax);
+    const arm = body.arms[s];
+    for (let r = 0; r < T.rounds; r++) {
+      const tip = this.indexTip(c, s);
+      if (r === 0 && Math.abs(dyaw) > 1e-4) {
+        // (turned with the head about the fingertip: the hand's frame was set by the body's facing)
+        const q = new THREE.Quaternion().setFromAxisAngle(UP, dyaw * kT);
+        arm.wrist.sub(tip).applyQuaternion(q).add(tip);
+        arm.hand = q.multiply(arm.hand);
+      }
+      arm.wrist.addScaledVector(want.clone().sub(tip), kT);
+      c.pose(body);
+    }
+    if (kT < 1) {
+      const o = want.clone().sub(ctr).setY(0);
+      if (o.lengthSq() > 1e-8) {
+        arm.wrist.addScaledVector(o.normalize(), T.arc * S1 * Math.sin(Math.PI * kT));
+        c.pose(body);
+      }
+    }
+    // (clear of the face: the posed hand's capsules, each end and middle, `clear` off the bare head, out along its normal)
+    let field = TEMPLE_FIELD.get(c.id);
+    if (!field) TEMPLE_FIELD.set(c.id, (field = headExact(c.id)));
+    const H = c.hands[s];
+    for (let it = 0; it < T.clearRounds; it++) {
+      c.headGroup.updateWorldMatrix(true, false);
+      H.frame.updateWorldMatrix(true, false);
+      const inv = c.headGroup.matrixWorld.clone().invert();
+      const kH = V().setFromMatrixScale(H.frame.matrixWorld).x;
+      let worst = 0, at: THREE.Vector3 | null = null;
+      for (const cap of handCapsules(H.bones, H.mirror)) for (const u of [0, 0.5, 1]) {
+        const q = cap.a.clone().lerp(cap.b, u).applyMatrix4(H.frame.matrixWorld).applyMatrix4(inv);
+        const need = T.clear * S1 + (cap.ra + (cap.rb - cap.ra) * u) * kH - field(q.x, q.y, q.z) * hk;
+        if (need > worst) [worst, at] = [need, q];
+      }
+      if (!at || worst < 1e-4) break;
+      const e = 0.002, f = field;
+      const n = V(f(at.x + e, at.y, at.z) - f(at.x - e, at.y, at.z), f(at.x, at.y + e, at.z) - f(at.x, at.y - e, at.z), f(at.x, at.y, at.z + e) - f(at.x, at.y, at.z - e));
+      if (n.lengthSq() < 1e-12) break;
+      arm.wrist.addScaledVector(n.transformDirection(c.headGroup.matrixWorld), worst);
+      c.pose(body);
+    }
+  }
   private actingHands(plan: ActorPlan, body: BodyPose, t: number, f: StageFrame, seated: boolean, sitBlend: number) {
     const phs = actingOf(this.scene).phraseAt(plan.id, t);
     if (!phs.length) return;
@@ -4094,6 +4184,9 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
+      // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
+      const kT = templeShare(ph, t);
+      if (kT > 0 && TEMPLE_POSED_ON && abOn('temple')) for (const s of hands) this.templeNow.set(`${plan.id}|${s}`, kT);
       // (standing at the kitchen run, a gesturing hand on its way up from hanging and back stays over the counter's top, not
       // into its front: June's hand rose through it gesturing from the stove, 14 at 8.4 and 10.2; COUNTER_CLEAR_GESTURE)
       if (!seated) for (const s of hands) {
@@ -5336,6 +5429,8 @@ export class Performer {
   private freeK = new Map<string, number>();
   /** this frame's reaches that may lean in further if the posed hand falls short (the pass after posing) */
   private reachGoals = new Map<CastId, ReachGoal>();
+  /** TEMPLE_POSED: each hand's share at a temple stroke this sub-frame ("ID|L"), from actingHands */
+  private templeNow = new Map<string, number>();
   private spins = new Map<string, number>();
   /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
   private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
@@ -6743,7 +6838,7 @@ export class Performer {
     // (HEAD_LENS: on a person in one's own single, close or OTS, the face cheats toward the lens and the eyes lead to the
     // person; not the other's: June, in the foreground of 01's OTS on Felix at 53, turned her cheek and eye round to the lens)
     {
-      const kP = HEAD_LENS_ON && ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? this.onPersonK(plan, t) : 0;
+      const kP = HEAD_LENS_ON && abOn('headlens') && ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? this.onPersonK(plan, t) : 0;
       if (kP > 0) {
         const eye = approxHead(c, body);
         const chestYaw = body.yaw + (body.spine?.twist ?? 0);
