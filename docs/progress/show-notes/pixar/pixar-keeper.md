@@ -43,7 +43,11 @@ with docs and the Observatory) then `git push origin HEAD:main`.
 
 **Looked at, not changed:**
 - 9:16 wides past the edge after sits: in the run-6 QA only 09 2.25 (June 2/10 face points at the left edge, the
-  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags. Low value; not started.
+  establish) and 14 16.75 (Felix, a wide), one sample each; 16 7.79-7.96 no longer flags; since the MOVE_CUT step also
+  04 2.50 (June 20%) and 16 8.00 (Felix 18%). Not started. The lever: in a follow, a head off the lead is held in the
+  frame only by FOLLOW_SOFT.frame x (share^2 + floor 0.1), so while one person sits (the claim) the other slides past the
+  9:16 edge; a higher floor (or a whole-head band for the second head) holds them. It changes every 9:16 follow: needs
+  the whole-show QA in 9:16 against main, and finaldiff.
 - genapproved.py --check differs since run 6 (the hand pins: 10's establish and door two-shots, 08~air-gap, 04's new
   OTS, the MOVE_CUT pins): the next freeze's read-back re-reads them; check each comes back as pinned.
 
