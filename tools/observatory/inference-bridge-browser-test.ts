@@ -99,6 +99,7 @@ try {
       assert.equal(await page.getByRole('button', { name: exercise.choices.at(-1)!.text, exact: true }).evaluate(element => element === document.activeElement), true, 'Return restores the chosen inference');
       const supported = exercise.choices.find(choice => choice.id === 'bounded')!;
       await page.getByRole('button', { name: supported.text, exact: true }).click();
+      await page.waitForFunction(() => document.activeElement === document.querySelector('.ib-scene'));
       const condition = page.getByRole('button', { name: exercise.condition.changed, exact: false });
       await condition.focus(); await page.keyboard.press('Space');
       assert.equal(await condition.getAttribute('aria-pressed'), 'true', 'Condition works by keyboard');

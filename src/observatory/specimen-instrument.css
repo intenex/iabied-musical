@@ -1,0 +1,16 @@
+.specimen-scene{display:block;width:100%;height:auto;pointer-events:none;background:radial-gradient(ellipse at 30% 28%,#f5c67b05,transparent 35%),radial-gradient(ellipse at 72% 33%,#65e5e007,transparent 36%),linear-gradient(#070d17,#050811);isolation:isolate}
+.specimen-scene .specimen-stage-lines{opacity:.42}
+.specimen-scene .specimen-position-mark text{font:8px/1 var(--op-mono,'Martian Mono',monospace);letter-spacing:2px;fill:#8096ac}
+.specimen-scene .oh-object-label{font:10px/1 var(--op-mono,'Martian Mono',monospace);letter-spacing:1.1px;fill:#d7e3ee}
+.specimen-scene .oh-program-label{font:10px/1 var(--op-mono,'Martian Mono',monospace);letter-spacing:1px}
+.specimen-scene .specimen-unknown{font:26px/1 var(--op-sans,'Inter Tight',sans-serif);fill:#9eb4cc;font-weight:350}
+.specimen-scene .specimen-reflection{opacity:.55}
+.specimen-scene .specimen-packet-bloom{filter:blur(2px);opacity:.45}
+.specimen-scene .specimen-signal-packet{stroke-dasharray:12 250;stroke-dashoffset:262;stroke-linecap:round;animation:specimen-transmit 1.1s cubic-bezier(.25,.5,.3,1) both}
+.specimen-scene .specimen-signal-1 .specimen-signal-packet{animation-delay:.08s}
+.specimen-scene .specimen-signal-2 .specimen-signal-packet{animation-delay:.16s}
+@keyframes specimen-transmit{0%{stroke-dashoffset:262;opacity:0}12%{opacity:.95}88%{opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
+@media(max-width:900px){.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:16px;letter-spacing:.5px}.specimen-scene .specimen-position-mark text{font-size:11px;letter-spacing:1.7px}}
+@media(max-width:680px){.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:18px;letter-spacing:.4px}.specimen-scene .specimen-position-mark text{font-size:13px;letter-spacing:1.5px}}
+@media(max-width:370px){.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:20px;letter-spacing:0}.specimen-scene .specimen-position-mark text{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.specimen-scene *{animation:none!important;transition:none!important}}

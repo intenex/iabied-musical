@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { SONGS } from '../content/catalog.ts';
 import { SameAnswerExperiment } from '../observatory/SameAnswerExperiment.tsx';
 import './main-landing.css';
@@ -9,22 +10,42 @@ const doors = [
 ] as const;
 
 export function MainLanding() {
-  return <main className="ml-landing" aria-labelledby="ml-title">
+  const landing = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = landing.current?.parentElement?.querySelector<HTMLElement>(':scope > .topbar .companion-site-nav');
+    if (!nav) return;
+    let frame = 0;
+    const revealFocusedLink = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches('.navbtn')) return;
+      cancelAnimationFrame(frame);
+      // Native focus can leave a partly visible link clipped in a scroll rail.
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement !== target) return;
+        const rail = nav.getBoundingClientRect(), item = target.getBoundingClientRect();
+        if (item.right > rail.right) nav.scrollBy({ left: item.right - rail.right + 8, behavior: 'instant' });
+        else if (item.left < rail.left) nav.scrollBy({ left: item.left - rail.left - 8, behavior: 'instant' });
+      });
+    };
+    nav.addEventListener('focusin', revealFocusedLink);
+    return () => { cancelAnimationFrame(frame); nav.removeEventListener('focusin', revealFocusedLink); };
+  }, []);
+  return <main ref={landing} className="ml-landing" aria-labelledby="ml-title">
     <div className="ml-shell">
       <div className="ml-edition"><span>A musical about the future of intelligence</span><span>{SONGS.length} songs · A world of questions</span></div>
       <section className="ml-hero">
         <div className="ml-title-block">
           <p className="ml-kicker">Come for the music.{' '}<br />Stay for the question.</p>
-          <h1 id="ml-title">If anyone{' '}<br className="ml-wide-break"/>builds it,<br/><em>everyone</em>{' '}<br className="ml-wide-break"/>dies<span className="ml-period">.</span></h1>
+          <h1 id="ml-title"><span>If anyone<br/>builds it,</span><em>everyone<br className="ml-wide-break"/> dies<span className="ml-period">.</span></em></h1>
           <p className="ml-intro">An extraordinary claim deserves more than a chorus. Experience the story. Play with the ideas. Decide what you think.</p>
           <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a>
-          <p className="ml-credit">Inspired by the book <i>If Anyone Builds It, Everyone Dies.</i>{' '}<br /><a href="/explore/#/sources">About the book and this adaptation →</a></p>
         </div>
         <div className="ml-first-play">
-          <header><span className="ml-kicker">Start with a small mystery</span><h2>Same answer.{' '}<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change the example. Can you tell their rules apart?</p></header>
+          <header><span className="ml-kicker">Start with a small mystery</span><h2>Same answer.<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change the example. Can you tell their rules apart?</p></header>
           <SameAnswerExperiment nextHref="/explore/#/learn/generalization"/>
         </div>
       </section>
+      <p className="ml-credit">Inspired by the book <i>If Anyone Builds It, Everyone Dies.</i>{' '}<a href="/explore/#/sources">About the book and this adaptation →</a></p>
       <nav className="ml-door-switch" aria-label="Choose your way into the experience">{doors.map((entry, index) => <a key={entry.href} href={entry.href}><span className="ml-path-symbol" aria-hidden="true">{entry.symbol}</span><span className="ml-path-copy"><small>0{index + 1} · {entry.label}</small><strong>{entry.action}</strong><span>{entry.detail}</span></span><b aria-hidden="true">↗</b></a>)}</nav>
       <section className="ml-invitation" aria-labelledby="ml-invitation-title"><div><p className="ml-kicker">Bring your curiosity. Keep your skepticism.</p><h2 id="ml-invitation-title">You don’t have to arrive<br /><em>with an answer.</em></h2></div><div className="ml-invitation-links"><a href="/explore/#/learn"><span>How does a neural network learn?</span><small>Build one and see ↗</small></a><a href="/explore/#/objections"><span>What if the argument is wrong?</span><small>Start with your strongest doubt ↗</small></a><a href="/explore/#/research"><span>What have researchers actually found?</span><small>Inspect the evidence ↗</small></a></div></section>
       <footer className="ml-footer"><span>No background required. No required conclusion.</span><a href="/explore/#/journey">Find a place to begin →</a></footer>
