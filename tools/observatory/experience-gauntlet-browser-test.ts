@@ -75,16 +75,23 @@ try {
 
     await check(page, 'neuron-local-calculation', width, async () => {
       await room(page, 'learn');
-      const diagram = await rect(page.locator('.nn-mechanism'));
-      assert(diagram.y < (width === 1440 ? 800 : 1000), 'A second landing page delays the first neural instrument');
-      assert.match(await page.locator('.nn-output-lens>output').innerText(), /^67%$/);
+      const diagram = await visible(page, page.locator('.nn-world'));
+      assert.match(await page.locator('.nn-lamp-command>output').innerText(), /^72%$/);
+      const daylight = page.getByRole('slider', { name: 'Daylight', exact: true });
+      await visible(page, daylight);
+      await daylight.press('Home');
+      assert.equal(await page.locator('.nn-lamp-command>output').innerText(), '88%', 'Darkening the room must raise the actual lamp command with the starting weights');
+      await daylight.press('End');
+      assert.equal(await page.locator('.nn-lamp-command>output').innerText(), '27%', 'More daylight must lower the actual lamp command');
+      await page.locator('.nn-math>summary').click();
       await page.getByRole('combobox', { name: 'Choose a neuron control' }).selectOption('3');
-      const slider = page.getByRole('slider', { name: /Weight 2/ });
+      const slider = page.getByRole('slider', { name: 'Daylight weight', exact: true });
       await slider.focus(); await slider.press('End'); await paint(page);
       const values = JSON.parse(await page.locator('.nn-workbench').getAttribute('data-values') ?? '[]') as number[];
       const [x1, x2, w1, w2, bias] = values;
       const sum = x1 * w1 + x2 * w2 + bias, expected = Math.round(100 / (1 + Math.exp(-sum)));
       assert.equal(await page.locator('.nn-output-lens>output').innerText(), `${expected}%`);
+      assert.equal(await page.locator('.nn-lamp-command>output').innerText(), `${expected}%`, 'The room and optional calculation must use the same output');
       assert.equal(await page.locator('.nn-soma>output').innerText(), sum.toFixed(3).replace('-', '−'), 'The local readout must show the actual weighted sum');
       const monitor = await visible(page, page.locator('.nn-output-stage'));
       const control = await visible(page, slider);

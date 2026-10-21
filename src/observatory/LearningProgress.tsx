@@ -1,4 +1,4 @@
-import {useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {LearningCheckpoint} from './LearningCheckpoint.tsx';
 import {isRegisteredChallenge,LEARNING_DRILLS,LEARNING_TOPICS,MAX_LEARNING_ATTEMPTS,type LearningTopic} from './learning-model.ts';
 import {eraseLearningProgress,exportLearningProgress,useLearningProgress} from './learning-store.ts';
@@ -26,13 +26,19 @@ function TopicGlyph({topic}:{topic:LearningTopic}){
   </svg>;
 }
 
-export function LearningProgress(){
+export function LearningProgress({initialId,practiceId}:{initialId?:string;practiceId?:string}){
   const {data,summary,durable,recovered}=useLearningProgress();
   const [topic,setTopic]=useState<LearningTopic|'all'>('all');
-  const [questionIndex,setQuestionIndex]=useState(0);
+  const requestedIndex=LEARNING_DRILLS.findIndex(item=>item.id===initialId);
+  const [questionIndex,setQuestionIndex]=useState(()=>Math.max(0,requestedIndex));
   const practiceHeading=useRef<HTMLHeadingElement>(null);
   const [confirmErase,setConfirmErase]=useState(false);
   const [notice,setNotice]=useState('');
+  useEffect(()=>{
+    if(requestedIndex<0)return;
+    const frame=requestAnimationFrame(()=>{practiceHeading.current?.scrollIntoView({block:'start',behavior:'instant'});practiceHeading.current?.focus({preventScroll:true});});
+    return()=>cancelAnimationFrame(frame);
+  },[requestedIndex]);
   const drills=LEARNING_DRILLS.filter(item=>topic==='all'||item.topic===topic);
   const current=drills[Math.min(questionIndex,drills.length-1)];
   const currentRecord=data.records.find(record=>record.id===current.id);
@@ -61,13 +67,15 @@ export function LearningProgress(){
     <div className="pc-room-index"><p className="ob-kicker">The practice observatory</p><span><i aria-hidden="true"/>Local to this browser</span></div>
     <div className="ob-learning-heading pc-heading"><div><h1>Put an idea <em>to the test.</em></h1><p className="ob-room-lede">One prediction. A clear explanation. A chance to try again.</p></div><button className="pc-next-invitation" onClick={continuePractice}><span>{allDrillsSolved?'Revisit':'Try next'}: {nextQuestion.title} <b aria-hidden="true">↗</b></span><small>18 questions · at your own pace</small></button></div>
     <div className="ob-learning-log-status">{!durable?<p className="ob-learning-warning" role="status">Browser storage is unavailable. Practice is held in this tab and may be lost when you leave. Export below to keep a copy.</p>:null}{summary.practiceAttempts>=MAX_LEARNING_ATTEMPTS?<p className="ob-learning-warning">The local log is full. New attempts are no longer recorded; you can keep practicing, export or erase the log below.</p>:null}</div>
+    {initialId&&requestedIndex<0&&<p className="ob-small" role="status">That practice question isn’t in this edition. Here is a fresh prediction.</p>}
 
     <div className="pc-cockpit">
       <section className="ob-learning-drills pc-practice-panel" aria-labelledby="learning-drills-title" id="learning-drills">
         <div className="pc-bay-heading"><div><p className="ob-kicker">Prediction bay</p><h2 id="learning-drills-title" tabIndex={-1} ref={practiceHeading}>Try it somewhere new.</h2></div><span className="pc-bay-mark" aria-hidden="true">↗</span></div>
         <label className="pc-topic-select" htmlFor="practice-topic"><span>Choose a topic</span><select id="practice-topic" value={topic} onChange={event=>{chooseTopic(event.target.value as LearningTopic|'all');focusPractice(false);}}><option value="all">All topics · 18 questions</option>{LEARNING_TOPICS.map(t=><option key={t.id} value={t.id}>{t.label} · {LEARNING_DRILLS.filter(item=>item.topic===t.id).length} {LEARNING_DRILLS.filter(item=>item.topic===t.id).length===1?'question':'questions'}</option>)}</select></label>
         <div className="ob-learning-question-nav"><button className="ob-button" disabled={questionIndex===0} onClick={()=>setQuestionIndex(index=>Math.max(0,index-1))}>← Previous</button><p aria-live="polite" aria-atomic="true"><strong>Question {questionIndex+1} of {drills.length}</strong><span>{current.title}</span></p><button className="ob-button" disabled={questionIndex>=drills.length-1} onClick={()=>setQuestionIndex(index=>Math.min(drills.length-1,index+1))}>Next →</button></div>
-        <div className="ob-learning-current"><LearningCheckpoint key={current.id} {...current} showStorageNotice={false} continuation={<button className="ob-text-link pc-question-next" onClick={advanceQuestion}>{questionIndex<drills.length-1?'Try the next question':allDrillsSolved?'Revisit another question':'Find another question'} →</button>}/></div>
+        <div className="ob-learning-current"><LearningCheckpoint key={current.id} {...current} practiceOnly={practiceId===current.id} showStorageNotice={false} continuation={<button className="ob-text-link pc-question-next" onClick={advanceQuestion}>{questionIndex<drills.length-1?'Try the next question':allDrillsSolved?'Revisit another question':'Find another question'} →</button>}/></div>
+        {practiceId===current.id&&<p className="ob-learning-question-history">Returned after studying. This answer is practice; it won’t count as a delayed retest.</p>}
         <p className="ob-learning-question-history"><i aria-hidden="true"/>{currentRecord?.solvedAt!==undefined?'Already answered correctly. Revisit the distinction; repeating it adds no XP.':currentRecord?'You have tried this question. Your first prediction remains in the log.':'A fresh prediction. Choose your answer before opening the explanation.'}</p>
       </section>
 

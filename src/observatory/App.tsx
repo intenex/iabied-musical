@@ -6,8 +6,9 @@ import { ObservatoryHome } from './ObservatoryHome.tsx';
 import { ObservatoryNavigation } from './ObservatoryNavigation.tsx';
 import { RoomAtmosphere } from './room-atmosphere.tsx';
 import { TrailContinuation } from './TrailContinuation.tsx';
+import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
-import { journeyHref, navigate, parseRoute, type Section } from './routing.ts';
+import { journeyHref, navigate, parseRoute, practiceHref, type Section } from './routing.ts';
 
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
 const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
@@ -34,7 +35,7 @@ export function App() {
   const initial = useRef(true);
   function followRoute(section: string, id?: string) {
     const context = journeyContext(route);
-    navigate(section, id, context ? { journey: context.journey.id, stop: context.stop.id } : undefined);
+    navigate(section, id, { ...(context ? { journey: context.journey.id, stop: context.stop.id } : {}), practice: route.practice });
   }
   useEffect(() => {
     const changed = () => setRoute(parseRoute(location.hash));
@@ -46,8 +47,16 @@ export function App() {
     if (initial.current) { initial.current = false; return; }
     window.scrollTo({ top: 0, behavior: 'instant' });
     main.current?.focus({ preventScroll: true });
-  }, [route.section, route.id, route.journey, route.stop]);
-  return <div className="ob-app" data-theme="optical" data-route={route.section}>
+  }, [route.section, route.id, route.journey, route.stop, route.practice]);
+  return <div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
+    // Keep a practice return available through the header and footer as well as room links.
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !route.practice) return;
+    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+    const target = anchor?.getAttribute('href');
+    if (!anchor || !target?.startsWith('#/') || target.startsWith('#/progress') || anchor.target) return;
+    const href = practiceHref(target, parseRoute(target).practice ?? route.practice);
+    if (href !== target) { event.preventDefault(); location.hash = href; }
+  }}>
     {route.section !== 'home' ? <RoomAtmosphere room={route.section} /> : null}
     <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the experience</a>
     <header className="ob-header">
@@ -60,17 +69,21 @@ export function App() {
       const context = journeyContext(route);
       const anchor = event.target instanceof Element ? event.target.closest('a') : null;
       const target = anchor?.getAttribute('href');
-      if (!context || !anchor || !target?.startsWith('#/') || anchor.target || anchor.dataset.leaveTrail || anchor.dataset.trailNext || target.startsWith('#/journey')) return;
-      event.preventDefault(); location.hash = journeyHref(target, context.journey.id, context.stop.id);
+      if (!anchor || !target?.startsWith('#/') || anchor.target) return;
+      let href=target;
+      if(context&&!anchor.dataset.leaveTrail&&!anchor.dataset.trailNext&&!target.startsWith('#/journey'))href=journeyHref(href,context.journey.id,context.stop.id);
+      if(!target.startsWith('#/progress'))href=practiceHref(href,parseRoute(target).practice??route.practice);
+      if(href!==target){event.preventDefault();location.hash=href;}
     }}>
       <TrailContinuation route={route} compact/>
+      <PracticeReturn route={route}/>
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
           {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} />}
           {route.section === 'learn' && (route.id === 'audit' ? <AuditSelectionLab /> : <NeuralWorkshop initialId={route.id} />)}
-          {route.section === 'progress' && <LearningProgress />}
+          {route.section === 'progress' && <LearningProgress key={route.id??'all'} initialId={route.id} practiceId={route.practice}/>}
           {route.section === 'journey' && <Journey key={`${route.id}/${route.stop ?? ''}`} initialId={route.id} initialStopId={route.stop} />}
           {route.section === 'notebook' && <Notebook />}
           {route.section === 'sources' && <ReadingRoom />}
