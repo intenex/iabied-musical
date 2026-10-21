@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6 };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -136,7 +136,13 @@ for (const film of films) {
       cen.forEach((v, q) => before.push(v - pt![q]));
       // (a one-syllable word's one peak may move further, `max1`: it lies inside the word, and the aligner's split of the word's
       // letters is the error; a longer word's peaks could be matched to the wrong syllables)
-      if (pt.some((p, q) => Math.abs(p - cen[q]) > (spans.length === 1 ? FIT.max1 : FIT.max))) {
+      // (a longer word whose peaks all sit off the aligner's centres by about one shift, `shift` s at most, each within `resid`
+      // of it: the aligner placed the whole word late or early, its split inside the word is right)
+      const offs = pt.map((p, q) => p - cen[q]);
+      const sh = [...offs].sort((p, q) => p - q)[Math.floor(offs.length / 2)];
+      const shifted = spans.length > 1 && FIT.shift > 0 && Math.abs(sh) <= FIT.shift && offs.every((o) => Math.abs(o - sh) <= FIT.resid);
+      if (!shifted && offs.some((o) => Math.abs(o) > (spans.length === 1 ? FIT.max1 : FIT.max))) {
+        if (process.env.WHY) console.log(`  far: ${word} ${offs.map((o) => o.toFixed(3)).join(' ')} (span ${(tb - ta).toFixed(3)})`);
         why[spans.length === 1 ? 'far1' : 'farN']++;
         continue;
       }

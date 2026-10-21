@@ -42,6 +42,18 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Tried and not kept for the jaw (see step 4): more blend of the chin, the jaw or the cheeks (fills the face front: jaw k 0.07 moves the eyes 5 mm forward, chin k 0.07 the mouth 7 mm); lifting the chin's bottom; a filler ellipsoid under the jaw (`<M7>/fill.mts` measures a candidate's surface moves by region); a curvature-continuous union of the head's forms.
 - QA: face pass (teeth-through, lip-cross, lid-through; both aspects) on the 34 films with June: none (`<M7>/qa/G`). The base has none either.
 
+**Step 4 (the commit after `5810ed17`): the jowl line under the jaw was the neck in the head's baked occlusion (sculpt-face.ts `NECK_AO` {on: false}; the director approved the sheets).**
+- The line from under the ear round toward the chin (June's laugh close 19 50.6, 19 63; Felix 01 30.7; neutral faces too) was never geometry. With the neck piece among the head's occluders, the bake's taps under the jaw's sides started and stopped hitting the neck column, so the occlusion stepped in arcs. Seen in `&toydbg=3`'s green (occlusion) channel.
+- These left it untouched: more blend between the head's forms, a filler under the jaw, a curvature-continuous union, and an occluder of only the neck's part outside the head.
+- Off: colour only, no geometry, all four characters. JAW_UNDER and the head's own occlusion still shade the underside.
+- Sheets: `<M7>/jawAO_orbit_{june,felix}.png` (yaw -90/-40/0/40, level and low, neutral pose: main | new), `<M7>/ab_collar.png` (collar area in scene frames, 1280x720 crops: 01 30.7, 01 87, 19 50.6, 19 63 with Ada, 16~the-number 10, 10 22 Okafor, 12 36.5).
+- QA: skin + face pass (skin-through, cloth-through, iris-hidden, teeth-through, lid-through, lip-cross; both aspects) on 01 and 19: as the base (01 cloth-through 2, 19 cloth-through 1, the same patches as keeper-int's 0280b274).
+- Clip: `out/review/9-laugh-19-49.5-53-{before,after}.mp4` (before f45b6580, main just before SMILE_CHEEK; after = SMILE_CHEEK + NECK_AO + keeper's 4efa4d48 higher laugh close).
+
+**Lip-sync tools this round:**
+- `tools/toyface/envcorr.mts <wt> [films]`: every frame of every line, the clean voice's loudness envelope against the jaw as played, correlated per line at lags of +-0.15 s. Whole show: 0.421 at a 30 ms jaw lead, 62% of lines peaking within a frame of it. 01/16/19: aligner only 0.368 -> SPEECH_ALIGN 0.401. Use it to judge any timing change.
+- `speechalign.mts` now prints why words go unfitted. The fit covers ~95% of words now (01: 207 of 219). Most leftovers are longer words with one syllable's peak 0.15-0.3 s from the aligner's centre. FIT_SHIFT=0.2 (accept a word whose peaks share one shift within 0.1) fits only 3 more of 477 words in 01/16/19: not written.
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.

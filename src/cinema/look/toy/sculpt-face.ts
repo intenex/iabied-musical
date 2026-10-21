@@ -1517,6 +1517,16 @@ function bakeMorphs(g: THREE.BufferGeometry, id: CharId) {
   }
 }
 
+/**
+ * THE NECK IN THE HEAD'S OCCLUSION (run 7, the director: "no crease or jowl line along the jaw or lower cheek at any
+ * angle"). With the neck piece among the head's occluders (`on`), the bake's taps under the jaw's sides began and stopped
+ * hitting the neck's column a few cm below, and the occlusion stepped in arcs round it: dark lines from under the ear round
+ * toward the chin, the "jowl line" of June's laugh close (19 50.6) and Felix at 01 30.7, neutral faces too (seen in
+ * `&toydbg=3`'s occlusion channel; with only its part outside the head as the occluder the arcs stayed; more blend between
+ * the head's forms, a filler under the jaw and a curvature-continuous union didn't touch them). Off, the jaw's underside is
+ * shaded by JAW_UNDER and the head's own occlusion, and the neck's own bake still darkens it at the crease (NECK_JOIN)
+ */
+export const NECK_AO = { on: false };
 /** the head, cut and split: 'head' (the back, rigid) and 'face' (everything any shape moves, with its morphs) */
 function headPieces(id: CharId, ctx: FaceCtx) {
   const hit = headCache.get(id);
@@ -1524,12 +1534,12 @@ function headPieces(id: CharId, ctx: FaceCtx) {
   const T = headSculpt(id);
   const hf = ctx.hair(id);
   const hfield = T.eval;
-  // (and by the neck going into it, NECK_JOIN: the jaw's underside darkens round the crease as the neck's top does)
+  // (and by the neck going into it, NECK_JOIN, when NECK_AO.on: the jaw's underside darkened round the crease as the neck's top does)
   const J = bindJoints(id), hs = DIMS[id].headScale;
   const nf = NECK_JOIN.stub ? null : neckField(id).eval;
   const EA = faceAnchors(id), er = FACE[id].eye.r * LID_FOLD.r;
   const eyes = (x: number, y: number, z: number) => (LID_FOLD.on ? Math.hypot(Math.abs(x) - EA.eyeL[0], y - EA.eyeL[1], z - EA.eyeL[2]) - er : 1);
-  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), eyes(x, y, z), nf ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
+  const aoF = sdf((x, y, z) => Math.min(hfield(x, y, z), hf(x, y, z), eyes(x, y, z), nf && NECK_AO.on ? nf(x * hs + J.head[0], y * hs + J.head[1], z * hs + J.head[2]) / hs : 1));
   const g0 = ctx.meshRigid(T, 0.0019, 0.004, 0.55, aoF, [T.S.min, T.S.max]);
   earHollows(g0, id, aoF, ctx.hollow);
   const g = mouthCut(g0, id, hfield);
