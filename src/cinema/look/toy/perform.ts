@@ -850,6 +850,15 @@ const REST_LAP_CLEAR = 1.5;
 /** seated, a phrase's hand goes up off the table and back down onto it on an arc this high at its middle (m at S 1.45) */
 const PHRASE_ARC = 0.04;
 /**
+ * PHRASE_TABLE: a seated phrase's hand lifting off the table (or coming back down onto it) leaves the top softly: over the top,
+ * the table round's lift is a soft max of the hand's depth into it (a smooth corner `soft` m wide each side, at S 1.45), taken
+ * up as the phrase begins (by its weight, to full at `on`), in the round's first pass only; `edge` m in from the top's edges.
+ * (The rest under the top is lifted onto it, so a gesture's rise was eaten by the lift until it cleared, and the hand stood
+ * still and then left at the ease's full speed: Felix's far hand flicking off the letter in 01's glass insert at 100.42,
+ * 0.26 to 0.64 m/s in a 60th, review r6)
+ */
+const PHRASE_TABLE = { soft: 0.03, on: 0.15, edge: 0.06 };
+/**
  * SEAT_LIFE: a seated body's own motion on top of its rest, closed-form in t with a per-actor phase: the spine leans to the
  * side `sway` rad (two waves), back from the rest by up to `lean`, turns `twist`, the shoulders go unlevel by `shrug` (the left up as the
  * right goes down), on waves of `periods` s (the shortest under 1.5 s, so something moves in every second); a hand on the
@@ -2389,6 +2398,7 @@ export class Performer {
     this.heldBy.clear();
     this.bodies.clear();
     this.templeNow.clear();
+    this.phraseW.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
     for (const [id, plan] of this.plans) {
@@ -2441,7 +2451,18 @@ export class Performer {
         // the edge for one beside it whose fingers reach in under the top's level. Judged by the wrist alone and cut off at
         // 5 cm out or 15 cm up, a hand rising off the table dropped 7 cm between two sub-frames (13's June standing up);
         // lifted only, a hand hanging past the edge as Felix walked by hopped 10 cm (09 at 1.0 s))
-        const push = tableClear(b.plan.c.handPoints(s));
+        const pts = b.plan.c.handPoints(s);
+        let push = tableClear(pts);
+        // (PHRASE_TABLE: a gesture's hand over the top leaves it, and lands on it, on a soft corner)
+        const wP = round === 0 && abOn('phrasetable') ? this.phraseW.get(`${id}|${s}`) ?? 0 : 0;
+        const PT = PHRASE_TABLE, eg = PT.edge;
+        if (wP > 0 && w.x > x0 + eg && w.x < x1 - eg && w.z > z0 + eg && w.z < z1 - eg) {
+          let low = Infinity;
+          for (const p of pts) low = Math.min(low, p.y);
+          const gap = TABLE.top + 0.003 - low, sE = PT.soft * (b.plan.c.S / 1.45) * ss(0, PT.on, wP);
+          const lift = gap >= sE ? gap : gap <= -sE ? 0 : (gap + sE) ** 2 / (4 * sE);
+          if (lift > push.y) push = V(push.x, lift, push.z);
+        }
         if (push.lengthSq() > 1e-10) {
           w.addScaledVector(push, kB);
           moved = true;
@@ -4184,6 +4205,8 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
+      // (PHRASE_TABLE: each hand's phrase weight, seated)
+      if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
       const kT = templeShare(ph, t);
       if (kT > 0 && TEMPLE_POSED_ON && abOn('temple')) for (const s of hands) this.templeNow.set(`${plan.id}|${s}`, kT);
@@ -5431,6 +5454,8 @@ export class Performer {
   private reachGoals = new Map<CastId, ReachGoal>();
   /** TEMPLE_POSED: each hand's share at a temple stroke this sub-frame ("ID|L"), from actingHands */
   private templeNow = new Map<string, number>();
+  /** PHRASE_TABLE: each seated hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
+  private phraseW = new Map<string, number>();
   private spins = new Map<string, number>();
   /** a SPIN_PROPS grip turned about the prop's upright axis to face the holder, as they sat or stood when they took it */
   private spinGrip(plan: ActorPlan, e: HandEvent | null, s: 'L' | 'R', g: THREE.Matrix4): THREE.Matrix4 {
