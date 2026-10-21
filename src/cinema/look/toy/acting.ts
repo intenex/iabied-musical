@@ -56,6 +56,11 @@ const SHORT_LINE = 0.9;
 const BEAT_STRESS = 1.5;
 /** a gesture's size (0..1) by the line's mood: quiet / tired lines small, intense ones big */
 const AMP = { quiet: 0.55, normal: 0.85, intense: 1.0 };
+/**
+ * WARM_OPEN: a line warm by its affect (warm at least `warm`, anger, fear and hurt under `other`) holds its plain chops out as
+ * the open hand ('offer'). `__toyAB.warmopen = false` switches it off
+ */
+const WARM_OPEN = { warm: 0.5, other: 0.3 };
 /** each character's way of moving: how many strokes (share of the most), how big, how much the hand alternates */
 const STYLE: Record<string, { rate: number; amp: number; alt: number; nods: number }> = {
   // June: exhausted but precise: fewer, smaller, exact gestures; she listens with small nods
@@ -253,6 +258,8 @@ const UPPER = {
  *  - a word that gives in (`concede`: "Fine.") is a sag: the shoulders drop (`sagShrug`), the head dips (`sagDip` rad), the
  *    lids lower (`sagLids`) and the lips part on an exhale (`sagOpen`), held `sagHold` s longer than a reaction (June at the
  *    kettle on Felix's "One try. Fine.", 14 at 2.04)
+ *  - the scene's last line, warm, answering the listener's own question (the line before, theirs, asks one): taken in
+ *    `button` s after it ends with a soft laugh out (a sag and a warm smile at once; `__toyAB.warmbutton = false` switches it off)
  *  - the BODY: a weight shift at the line's middle (a posture key: lean `shift` rad back or in, the head's roll `roll`) in a
  *    line of `shiftMin` s or more, and another every ~`swayEvery` s after it, alternating, `sway` of the size, every other
  *    with a shoulder lift, each reaction leaning in `reactLean` rad with the shoulders up `reactShrug`, and a breath in the
@@ -268,6 +275,7 @@ const LISTEN = {
   reactLean: 0.07, reactShrug: 0.15, breath: 0.22, breathT: 3.2,
   warmSmile: 0.6, warmRaise: 0.22, warmTilt: 0.14, address: /^(bug|sis|kiddo|kid|buddy|honey|sweetie|love|pal)$/,
   concede: /^(fine|okay|ok|alright|whatever|deal)$/, sagShrug: -0.45, sagDip: 0.07, sagLids: 0.14, sagOpen: 0.14, sagHold: 0.5,
+  button: 0.12,
 };
 /**
  * GREET: someone arriving is met (critic r8: June and Felix held the same closed smile as Ada came in, 19 at 58.98-60.48). A
@@ -899,6 +907,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       });
     }
     const anger = Math.max(...spans.map((x) => x.a.anger));
+    const warmLine = Math.max(...spans.map((x) => x.a.warm)) >= WARM_OPEN.warm && Math.max(...spans.map((x) => Math.max(x.a.anger, x.a.fear, x.a.hurt))) < WARM_OPEN.other;
     const hushed = /hush|whisper|quiet|low\b/.test(l.tags.join(' '));
     // (an angry line plays as intense even hushed, its strokes a little smaller)
     const mood = anger >= ANGER_INTENSE ? 'intense' : lineMood(l);
@@ -1004,7 +1013,10 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       }
       const h = hash(seed + p.w.t0 * 13.7);
       // (a number before "percent" is a pinch, a small part: "Ten percent", critic r12, 16 at 22.62)
-      const kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
+      let kind = forced.get(p.i) ?? (p.w.cls === 'num' && ws[p.i + 1]?.bare.startsWith('percent') ? 'small' : kindFor(p.w, mood, id, h, question && p.i >= ws.length - 2));
+      // (WARM_OPEN: in a warm line a plain word's chop is the open hand held out to the other, not a cut: June's "So is everybody
+      // in a stadium." [warm, a small smile] chopped down on "stadium.", the film's button, 18 at 57.8, review r8)
+      if (kind === 'chop' && p.w.cls === 'plain' && !forced.has(p.i) && warmLine && abOnA('warmopen')) kind = 'offer';
       if (kind === 'hit') out.hits.push(p.w.t0 - HIT_LEAD);
       const n = gridAt.has(p.i) ? [...gridAt].sort((x, y) => x - y).indexOf(p.i) + 1 : kind === 'count2' ? NUMS_FULL[p.w.bare] : p.w.cls === 'num' ? (p.w.ratio ?? NUMS[p.w.bare] ?? Math.min(5, Number(p.w.bare) || 5)) : undefined;
       // (HURT_BEAT's lap lands as its word ends, the exhale on it)
@@ -1265,6 +1277,12 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
         const sag = ws.some((w) => w.t0 === t0 && LISTEN.concede.test(w.bare));
         out.reacts.push({ t: t0 + LISTEN.lead, sg: hash(seed + t0 * 2.9) > 0.5 ? 1 : -1, mouth: h < 0.5 ? 'press' : 'corner', head: hash(seed + t0 * 7.7) < 0.55 ? 'nod' : 'tilt', amp: k === 0 ? 1 : 0.8, warm: warmL && !sag, sag });
       });
+      // (LISTEN.button: the scene's last line, warm, answering this listener's question, is taken in after it: a soft laugh
+      // out through the nose, the shoulders down on the breath out, the head dipping, the lips parting and the smile up (a sag
+      // that is also warm). Felix stood stiff, arms down, through June's "So is everybody in a stadium." to the film's end,
+      // 18 at 56.4-59.3, review r8)
+      const nL = T.lines.length;
+      if (warmL && l === T.lines[nL - 1] && nL > 1 && T.lines[nL - 2].speaker === id && T.lines[nL - 2].text.includes('?') && abOnA('warmbutton')) out.reacts.push({ t: l.t1 + LISTEN.button, sg: 1, mouth: 'corner', head: 'nod', amp: 1, warm: true, sag: true });
     }
     // nods on the other's stressed words and phrase ends (after them: the listener reacts; not where a LISTEN reaction is)
     for (const w of ws) {
