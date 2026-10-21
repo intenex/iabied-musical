@@ -4,7 +4,7 @@ import type { ActorState } from '../../../show/stage/blocking.ts';
 import type { ActorCue, Emotion } from '../../../show/director.ts';
 import { springStep, springKick, minJerk } from '../../kit/motion.ts';
 import { noise1 } from '../../kit/anim.ts';
-import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, WINDOW, type XZ } from './set-layout.ts';
+import { MARK_POS, SEATS, TABLE, KITCHEN, walkPath, pathLength, LOOK_AT, dropSpot, markSpot, PROP_REST, CAMERAS, LAMP_WALL_SWITCH, OBSTACLES, ROOM, type XZ } from './set-layout.ts';
 import { CUP_HOLD_FINGERS, HANDS, PAGE_GRIP, VISEMES, addMouth, cupAxis, frameZY, lerpMouth, mixFingers, mouthAt, type ArmPose, type BodyPose, type FacePose, type FingerPose, type FootPose, type MouthKey, type ToyCharacter } from './character.ts';
 import { MOUTH_REST, type MouthShape } from './materials.ts';
 import { restMatrix } from './set-props.ts';
@@ -999,14 +999,6 @@ function listenMoveLean(scene: SceneInfo, id: string, t: number, l0: number, u: 
 const COUNTER_CLEAR_GESTURE = { edge: 0.16, ease: 0.08, h: 0.12, wUp: 0.3 };
 /** standing, a hand on the chest goes back down to hanging on an arc this far out from the hip at its middle (m at S 1.45) */
 const PHRASE_OUT = 0.05;
-/**
- * WALL_CLEAR: standing, a gesturing hand is kept `clear` m off the room's walls, and off the window's sill where it stands
- * out of the back wall (by `sill` m, over its height and `band` m round it), on a soft corner `soft` m wide each side,
- * measured on the posed hand, in `rounds` rounds, taken up with the phrase over its first `on` of weight. (Felix's right hand, coming down from a gesture with
- * his back to the window, went 3 cm into the sill and the wall, 06~learn-values at 2.40-2.50, run 6's QA.)
- * `globalThis.__toyAB.wallclear = false` switches it off
- */
-const WALL_CLEAR = { clear: 0.01, soft: 0.03, sill: 0.06, band: 0.08, rounds: 2, on: 0.05 };
 /** a free hand gestures beside a cup held in the other only if the cup was taken up this long before and is kept this long after (s) */
 const CUP_SETTLED = 1.5;
 /** a gesture phrase is dropped if a walk, a sit or stand, or a door or switch is within this of it (s) */
@@ -2451,7 +2443,6 @@ export class Performer {
     this.templeNow.clear();
     this.headNow.clear();
     this.phraseW.clear();
-    this.standW.clear();
     const holds: PropHold[] = [];
     const bodies = new Map<CastId, { body: BodyPose; plan: ActorPlan; st: ActorState; cue: ActorCue }>();
     for (const [id, plan] of this.plans) {
@@ -2531,20 +2522,6 @@ export class Performer {
       if (moved) b.plan.c.pose(b.body);
     }
     tr('table');
-    // (WALL_CLEAR: a standing gesture's hand off the walls and the sill)
-    if (abOn('wallclear')) for (let round = 0; round < WALL_CLEAR.rounds; round++) for (const [id, b] of bodies) {
-      let moved = false;
-      for (const s of ['L', 'R'] as const) {
-        const wS = this.standW.get(`${id}|${s}`) ?? 0;
-        if (wS <= 0) continue;
-        const push = wallClear(b.plan.c.handPoints(s));
-        if (push.lengthSq() > 1e-10) {
-          b.body.arms[s].wrist.addScaledVector(push, ss(0, WALL_CLEAR.on, wS));
-          moved = true;
-        }
-      }
-      if (moved) b.plan.c.pose(b.body);
-    }
     // a reach the arm falls short of on the rig (shoulderAt only estimates the shoulder: a lean bends the spine
     // higher up, so the hand stopped 8-25 cm short of a glass or a box's side): lean in further, measured on the
     // posed hand, up to the goal's cap, and pose again
@@ -4309,9 +4286,8 @@ export class Performer {
       // elbow went out into the kettle beside him, 15 at 3.29)
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
-      // (PHRASE_TABLE: each hand's phrase weight, seated; WALL_CLEAR: standing)
+      // (PHRASE_TABLE: each hand's phrase weight, seated)
       if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
-      else for (const s of hands) this.standW.set(`${plan.id}|${s}`, Math.max(this.standW.get(`${plan.id}|${s}`) ?? 0, w));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
       const kT = templeShare(ph, t);
       if (kT > 0 && TEMPLE_POSED_ON && abOn('temple')) for (const s of hands) this.templeNow.set(`${plan.id}|${s}`, kT);
@@ -5572,8 +5548,6 @@ export class Performer {
   private templeNow = new Map<string, number>();
   /** HEAD_CLEAR: the hands at the face in a gesture this sub-frame ("ID|L"), from the gestures */
   private headNow = new Set<string>();
-  /** WALL_CLEAR: each standing hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
-  private standW = new Map<string, number>();
   /** PHRASE_TABLE: each seated hand's gesture phrase weight this sub-frame ("ID|L"), from actingHands */
   private phraseW = new Map<string, number>();
   private spins = new Map<string, number>();
@@ -7392,25 +7366,6 @@ const TABLE_CLEAR_GAP = 0.005;
 /** a part's push out of the top is taken up over its first this-much in from the nearest face (m) */
 const TABLE_CLEAR_ONSET = 0.004;
 const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)];
-/** WALL_CLEAR: the push (world) that takes a posed hand's points `clear` off the room's walls and the sill: per wall, its deepest point's */
-function wallClear(pts: THREE.Vector3[]) {
-  const W = WALL_CLEAR, c = W.clear;
-  let back = 0, left = 0, right = 0, front = 0;
-  // (a soft max of each depth: a hand coming down past the sill's corner at speed was pushed its full depth over a few
-  // frames, 4.3 cm between two)
-  const soft = (d: number) => (d >= W.soft ? d : d <= -W.soft ? 0 : (d + W.soft) ** 2 / (4 * W.soft));
-  for (const p of pts) {
-    // (the sill stands out of the back wall under the window, eased in over `band` round its height and its ends)
-    const inX = ss(WINDOW.x0 - 0.06 - W.band, WINDOW.x0 - 0.06, p.x) * (1 - ss(WINDOW.x1 + 0.06, WINDOW.x1 + 0.06 + W.band, p.x));
-    const inY = ss(WINDOW.y0 - 0.03 - W.band, WINDOW.y0 - 0.03, p.y) * (1 - ss(WINDOW.y0, WINDOW.y0 + W.band, p.y));
-    back = Math.max(back, soft(ROOM.back + W.sill * inX * inY + c - p.z));
-    left = Math.max(left, soft(ROOM.left + c - p.x));
-    right = Math.max(right, soft(p.x - (ROOM.right - c)));
-    front = Math.max(front, soft(p.z - (ROOM.front - c)));
-  }
-  return V(left - right, 0, back - front);
-}
-
 function tableClear(pts: THREE.Vector3[]) {
   // (the top grown by the hand's own thickness at its sides: the points are on its underside, its sides are round them)
   const [x0, z0, x1, z1] = TABLE.rect.map((v, i) => v + (i < 2 ? -TABLE_CLEAR_PAD : TABLE_CLEAR_PAD));
