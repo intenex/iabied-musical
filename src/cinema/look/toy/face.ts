@@ -207,7 +207,9 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
  * the lens from the partner (the over-the-shoulders 01 49-56, Felix with June screen-left, and 10 1.7-27.5, Okafor with
  * Felix screen-right; the director, run 7).
  * So for the lens that draws them (eyesFor) both eyes sit at the same place in their openings: the mean of where the 3D aim
- * puts each (in the same screen sense; the eyes' own offsets, FacePose.eyes.x, are in it), plus `lead` × the sine of the
+ * puts each (in the same screen sense; the eyes' own offsets, FacePose.eyes.x, are in it), each weighted by how much of it
+ * the lens sees (1, less from `far`[0] to [1] rad of the lens's yaw round to the nose's side: unweighted, a profile's far
+ * eye, all but hidden, pulled the near one's iris back toward the lens, side-eye at 60 deg round), plus `lead` × the sine of the
  * target's yaw from the lens (0: the mean alone read right in every case judged). The look keeps its direction and its
  * size, a head turned past its target keeps its eyes back toward the lens, a profile's iris stays at the front of its
  * opening; only the crossing goes. EYE_TURN limits it all, and the pitch is the 3D aim's. From `back`[0] to [1] (rad, the
@@ -216,7 +218,7 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
  * (Tried first: both eyes at `gain` 0.5 × the sine of the target's yaw from the lens. The same reads in the closes and the
  * over-the-shoulders, but a head turned past its target pushed its eyes further past, 19's June and Felix at 63-66 s)
  */
-export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
+export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], far: [0.35, 1.2] as [number, number], lead: 0, back: [1.35, 1.65] as [number, number], on: 1 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeread') : null;
   if (q) {
@@ -778,7 +780,15 @@ export class ToyFace {
     const mids = cys.map((cy) => EYE_READ.a[this.id] + EYE_READ.b * Math.max(EYE_READ.lim[0], Math.min(EYE_READ.lim[1], cy)));
     let read = 0;
     if (lens && EYE_READ.on) {
-      read = this.eyes.reduce((s, _e, i) => s + ((this.eyeWant[i]?.yaw ?? 0) - mids[i]) * (i === 0 ? 1 : -1), 0) / this.eyes.length;
+      // (each eye weighted by how much of it the lens sees: an eye seen from its nose's side, the far eye of a three-quarter
+      // view, foreshortens and goes behind the nose, `far`)
+      let sw = 0;
+      this.eyes.forEach((_e, i) => {
+        const w = 1 - ss01(EYE_READ.far[0], EYE_READ.far[1], -cys[i]);
+        read += ((this.eyeWant[i]?.yaw ?? 0) - mids[i]) * (i === 0 ? 1 : -1) * w;
+        sw += w;
+      });
+      read /= Math.max(1e-3, sw);
       if (this.tgtHead && EYE_READ.lead) {
         this.headGroup.updateWorldMatrix(true, false);
         const l = lens.clone().applyMatrix4(this.headGroup.matrixWorld.clone().invert());
