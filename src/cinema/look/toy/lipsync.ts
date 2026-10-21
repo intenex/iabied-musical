@@ -190,11 +190,36 @@ const UNSTRESSED = {
  * the primary first): every other syllable is unstressed (UNSTRESSED's jaw and lips, SOUND_W.weak's time) and the primary's
  * jaw is `prim` more. "galvanic", "superintelligence", "technology" opened every syllable to its vowel's full height, a
  * mouth that chattered at one size; "human" and "nobody" gave their second syllable as much as their first.
- * tools/toyface/stress.mts lists the words with two or more full syllables
+ * tools/toyface/stress.mts lists the words with two or more full syllables (151 before this list; the 41 left have a listed
+ * secondary stress). "superintelligence" (01 58.2-59.2) went 0.65-0.86 on every syllable, now 0.35-0.47 but "TEL" 0.89;
+ * "technology" (13 9.1) "tech" 0.62 -> 0.35, "NOL" 0.55; the jaw's turns 5.43 -> 5.38 a second
  */
 const STRESS = {
   prim: 1.08,
-  words: {} as Record<string, number[]>,
+  words: {
+    nobody: [0], "nobody's": [0], somebody: [0], everyone: [0, 2], everybody: [0, 2], "everybody's": [0, 2],
+    anybody: [0, 2], anyone: [0, 2], anything: [0], everything: [0], anyway: [0, 2], maybe: [0], whatever: [1],
+    "whatever's": [1], superintelligence: [3, 0], intelligence: [1], thousand: [0], thousands: [0], password: [0],
+    actually: [0], actual: [0], itself: [1], already: [1], future: [0], chatbot: [0, 1], chatbots: [0, 1], second: [0],
+    felix: [0], inside: [1], outside: [1, 0], program: [0], evolution: [2, 0], technology: [1], honestly: [0],
+    argument: [0], recipes: [0], alchemist: [0], "alchemist's": [0], alchemists: [0], percent: [1], "percent's": [1],
+    nuclear: [0], stadium: [0], senior: [0], infrastructure: [0, 2], engineer: [2, 0], engineering: [2, 0],
+    congratulations: [3, 1], human: [0], humans: [0], invented: [1], pencil: [0], decades: [0], centuries: [0],
+    thermostat: [0, 2], seventy: [0], always: [0], sideways: [0], okay: [1], somewhere: [0], someone: [0], experiment: [1],
+    experiments: [1], factories: [0], nature: [0], notice: [0], security: [1], dangerous: [0], understands: [2, 0],
+    understanding: [2, 0], contents: [0], including: [1], includes: [1], obviously: [0], sandwich: [0], abraham: [0],
+    lincoln: [0], difference: [0], different: [0], worrying: [0], greenhouse: [0], calculator: [0, 2], calculate: [0, 2],
+    landlord: [0], "landlord's": [0], agents: [0], without: [1], punished: [0], figure: [0], homework: [0, 1],
+    thirteen: [1, 0], nineteen: [1, 0], values: [0], perfectly: [0], perfect: [0], excellent: [0], unplug: [1],
+    convenient: [1], mexico: [0], internet: [0, 2], unfalsifiable: [1], discover: [1], "haven't": [0], idea: [1],
+    goodnight: [1, 0], okafor: [1], unsolved: [1], english: [0], monitors: [0], robot: [0, 1], robots: [0, 1],
+    software: [0, 1], planet: [0], energy: [0], upgrade: [0, 1], afternoon: [2, 0], disasters: [1], chernobyl: [1],
+    operators: [0, 2], pressure: [0], april: [0], teakettle: [0, 1], furnace: [0], handsome: [0], idiot: [0],
+    proteins: [0, 1], stupid: [0], marketing: [0], product: [0], surveys: [0, 1], researchers: [1], professional: [1],
+    forecasters: [0, 1], certain: [0], carrying: [0], tomorrow: [1], warheads: [0, 1], impossible: [1], weapons: [0],
+    ozone: [0, 1], hundreds: [0], special: [0], publishing: [0], alternative: [1], serious: [0], several: [0],
+    sabotage: [0, 2], interview: [0, 2], disappointed: [2, 0], rocket: [0], galvanic: [1]
+  } as Record<string, number[]>,
 };
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
 const FUNC = new Set(['the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'it', "it's", 'for', 'with', 'as', 'by', 'from', 'so', 'do', 'does', 'did', 'have', 'has', 'had', 'if', 'that', 'this', 'we', 'us', 'he', 'she', 'they', 'them', 'you', 'i', 'me', 'my', 'your', 'our', 'his', 'her', 'its', 'their', 'just', 'than', 'then', 'can', 'could', 'should', 'will', 'would', "that's", "they're", "we're", "there's", "what's", 'into', 'about', 'oh', 'um', 'uh']);
