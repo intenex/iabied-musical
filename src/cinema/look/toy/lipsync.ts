@@ -227,7 +227,7 @@ const STRESS = {
     proteins: [0, 1], stupid: [0], marketing: [0], product: [0], surveys: [0, 1], researchers: [1], professional: [1],
     forecasters: [0, 1], certain: [0], carrying: [0], tomorrow: [1], warheads: [0, 1], impossible: [1], weapons: [0],
     ozone: [0, 1], hundreds: [0], special: [0], publishing: [0], alternative: [1], serious: [0], several: [0],
-    sabotage: [0, 2], interview: [0, 2], disappointed: [2, 0], rocket: [0], galvanic: [1]
+    sabotage: [0, 2], interview: [0, 2], disappointed: [2, 0], rocket: [0], galvanic: [1], quiet: [0], quietly: [0]
   } as Record<string, number[]>,
 };
 /** words that are never stressed (and pixar-acting's list: acting.ts FUNC) */
@@ -501,6 +501,7 @@ function vowelGroups(c: string[], bareS: string): Syllable[] {
     while (j < c.length && isV(c[j])) j++;
     if (i > 0 && c[i] === 'y' && j > i + 1) j = i + 1;
     if (j - i >= 2 && c[j - 1] === 'i' && c[j] === 'n' && c[j + 1] === 'g') j--;
+    for (const h of SPELL.hiatus[bareS] ?? []) if (h > i && h < j) j = h;
     const grp = c.slice(i, j).join('');
     const before = c.slice(0, i).some((x) => isV(x));
     if (grp === 'e' && j === c.length && i > 1 && before && !SPELL.saidE.has(bareS)) break;
@@ -590,7 +591,12 @@ const SPELL = {
   eE: new Set(['friend', 'friends', 'friendly', 'friendship']),
   eeFirst: new Set(['even', 'evening', 'evil', 'equal', 'equally', 'secret', 'secrets', 'recent', 'recently', 'decent', 'detail', 'details', 'legal', 'female', 'region', 'regions', 'zero']),
   longA: new Set(['strange', 'stranger', 'change', 'changes', 'changed', 'changing', 'range', 'arrange', 'exchange', 'danger', 'dangerous', 'data', 'ada', 'stadium', 'radio', 'basic', 'basically', 'nation', 'patient', 'station', 'ancient', 'april', 'apron', 'bacon', 'crazy', 'lazy', 'baby', 'lady', 'navy', 'paper', 'papers', 'basis', 'agent', 'agents', 'able', 'table', 'tables', 'fable', 'cable', 'stable', 'sable']),
-  longI: new Set(['china', 'tiny', 'item', 'items', 'climate', 'client', 'clients', 'private', 'pilot', 'silent', 'iron', 'idea', 'ideas', 'title', 'final', 'rival', 'rivals', 'vital', 'spider']),
+  longI: new Set(['china', 'tiny', 'item', 'items', 'climate', 'client', 'clients', 'private', 'pilot', 'silent', 'iron', 'idea', 'ideas', 'title', 'final', 'rival', 'rivals', 'vital', 'spider', 'quiet', 'quietly', 'diet', 'science', 'giant']),
+  /**
+   * two vowels side by side said as two syllables (the letter, in the word as said, that starts the second): "re|act",
+   * "i|de|a", "qui|et", "sta|di|um", "se|ri|ous" were one vowel ("reet", "eye-dee", "kweet")
+   */
+  hiatus: { react: [2], reacts: [2], reacted: [2], idea: [3], ideas: [3], quiet: [3], quietly: [3], diet: [2], science: [3], stadium: [5], serious: [4], period: [4], video: [4], radio: [4], area: [3], create: [3], created: [3] } as Record<string, number[]>,
   ooShort: new Set(['put', 'puts', 'putting', 'push', 'pushed', 'pushing', 'pull', 'pulled', 'pulling', 'pulls', 'full', 'fully', 'bull', 'bush', 'sugar', 'cushion', 'butcher', 'bullet']),
   saidE: new Set(['maybe', 'recipe', 'recipes', 'cafe', 'karate', 'coyote', 'sesame', 'acne', 'apostrophe', 'catastrophe', 'simile', 'epitome']),
   ai: new Set(['guy', 'guys', 'buy', 'buys', 'buying']),
@@ -642,7 +648,8 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
   if (g === 'ie' && SPELL.eE.has(word)) return { a: 'E', jaw: JAW_OF.e };
   if (g === 'e' && first && SPELL.eeFirst.has(word)) return { a: 'I', jaw: 0.38 };
   if (g === 'a' && first && SPELL.longA.has(word)) return { a: 'E', b: 'I', jaw: 0.7 };
-  if (g === 'i' && first && SPELL.longI.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
+  // (the u of a first qu is the W's, not a vowel before it: "quiet")
+  if (g === 'i' && (first || /^qu[^aeiouy]*$/.test(word.slice(0, word.indexOf('i')))) && SPELL.longI.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
   if ((g === 'y' || g === 'uy') && SPELL.ai.has(word)) return { a: 'A', b: 'I', jaw: 0.8 };
   if (g === 'u' && SPELL.ooShort.has(word)) return { a: 'U', jaw: 0.35 };
   if (g === 'e' && /^s?$/.test(rest) && SPELL.saidE.has(word)) return { a: 'I', jaw: 0.38 };
@@ -930,6 +937,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         if (i > 0 && ls[i].c === 'y' && j > i + 1) j = i + 1;
         // (an -ing after a vowel is its own syllable: "be-ing", "do-ing", "go-ing", "see-ing")
         if (j - i >= 2 && ls[j - 1].c === 'i' && ls[j]?.c === 'n' && ls[j + 1]?.c === 'g') j--;
+        // (SPELL.hiatus: two vowels said as two syllables, "re|act", "i|de|a")
+        for (const h of SPELL.hiatus[bareS] ?? []) if (h > i && h < j) j = h;
         const grp = ls.slice(i, j).map((x) => x.c).join('');
         // (only when the word has a vowel before it: "the" and "she" were said with no vowel, the jaw held at the TH's or the
         // SH's through "thuh", 01 41.17-41.29)
