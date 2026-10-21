@@ -23,3 +23,49 @@
   .app:has(>.ml-landing)>.topbar .research-companion-content{top:106px;max-height:calc(100dvh - 120px)}
   .app>.ml-landing{inset:104px 0 0}
 }
+
+/* The entrance shares the Observatory's spectral art direction; playback is untouched. */
+.ml-landing { background: radial-gradient(ellipse 850px 600px at 0 20%, #27486b30, transparent 80%), radial-gradient(ellipse 650px 600px at 100% 30%, #54417433, transparent 80%), #060913; }
+.ml-landing:before { background-image: radial-gradient(circle at 1px 1px, #b5d6ff12 .6px, transparent 1px); background-size: 35px 35px; mask-image: linear-gradient(#0008, transparent 1200px); }
+.ml-title-block { position: relative; isolation: isolate; }
+.ml-title-sculpture { position: absolute; left: -190px; top: 70px; width: 790px; max-width: none; z-index: -1; opacity: .46; transform: rotate(-23deg); mask-image: radial-gradient(ellipse, #000 20%, transparent 72%); }
+.ml-title-block h1 { text-shadow: 0 4px 45px #040a19bb; font-weight: 530; }
+.ml-title-block h1>em { color: #adc9e7; background: linear-gradient(115deg, #d1f4ee 0%, #a8d7f5 40%, #aca7e0 80%); background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none; font-weight: 380; }
+.ml-title-block h1 .ml-period { -webkit-text-fill-color: #f1ce9e; }
+.ml-title-block .ml-kicker { color: #b1c6df; letter-spacing: .14em; }
+.ml-intro { color: #bbccdf; text-shadow: 0 2px 12px #050811; }
+.ml-primary { border-radius: 10px; background: linear-gradient(120deg, #e7fff2, #afe8e6 50%, #9ecbef); color: #102b3c; border-color: #def6ffb3; box-shadow: inset 0 1px #fff9, 0 6px 20px #0005, 0 0 28px #9adaf31c; }
+.ml-primary:hover { box-shadow: inset 0 1px #fff9, 0 6px 25px #0006, 0 0 30px #9adaf330; }
+.ml-first-play h2 { font-weight: 530; }
+.ml-first-play h2 em { color: #b5c5e7; }
+.ml-door-switch a { border-color: #9bbdda40; border-radius: 16px; background: radial-gradient(ellipse at 90% 0, color-mix(in srgb,var(--path) 9%,transparent), transparent 70%), linear-gradient(145deg, #25344c99, #0c1424); box-shadow: inset 0 1px #e5f2ff20, 0 14px 35px #0004; }
+.ml-path-symbol { border-radius: 12px; height: 52px; flex-basis: 52px; background: linear-gradient(150deg, #30485f, #132133); box-shadow: inset 0 1px #e6f5ff36, 0 5px 14px #0006; }
+.ml-path-copy strong { color: #e7f1fd; font-size: 22px; }
+.ml-invitation { background: radial-gradient(ellipse at 5% 10%, #457ba216, transparent 70%); }
+.ml-invitation h2 em { color: #b5c8e3; }
+.app:has(>.ml-landing)>.topbar { background: linear-gradient(100deg, #1b2a3ced, #0b1121f7 60%, #232039cc); border-bottom-color: #b7d9f039; box-shadow: inset 0 1px #d7eaff12, 0 8px 30px #0003; }
+@media(min-width:721px) { .app:has(>.ml-landing)>.topbar .navbtn { padding-left: 13px; padding-right: 13px; } }
+@media(max-width:1000px) { .ml-title-sculpture { width: 650px; left: -200px; } }
+@media(max-width:720px) { .ml-title-sculpture { width: calc(100% + 70px); left: -70px; top: -55px; opacity: .48; } .ml-title-block .ml-kicker { font-size: 8px; } .ml-door-switch a { border-radius: 13px; } }
+@media(forced-colors:active) { .ml-title-sculpture { display: none; } .ml-title-block h1>em { background: none; -webkit-text-fill-color: CanvasText; color: CanvasText; } }
+/* Clip only the decoration, never keyboard outlines or the playable surface. */
+.ml-title-atmosphere { position: absolute; inset: -60px 0 -40px; z-index: -1; overflow: hidden; pointer-events: none; }
+.ml-title-atmosphere .ml-title-sculpture { top: 130px; }
+@media(max-width:720px) { .ml-title-atmosphere .ml-title-sculpture { top: 5px; opacity: .28; } }
+.ml-title-atmosphere { mask-image: linear-gradient(#000 55%, transparent 95%); }
+@media(min-width:721px) and (max-width:1000px) { .ml-title-atmosphere .ml-title-sculpture { opacity: .24; } }
+/* The native horizontal navigation announces more links without covering them. */
+@media(max-width:720px) {
+  .app:has(>.ml-landing)>.topbar>.companion-site-nav { border: 1px solid #a1c4e02b; border-radius: 9px; background: #07101a80; padding: 0 5px; box-shadow: inset 0 1px #d7eaff09; }
+
+}
+
+@media(max-width:520px) {
+  .app:has(>.ml-landing)>.topbar>.companion-site-nav { width: calc(100% - 26px); }
+  .app:has(>.ml-landing)>.topbar::after { content: "↔"; position: absolute; right: 14px; top: 67px; width: 22px; height: 24px; display: grid; place-items: center; color: #adcbdf; font-size: 15px; pointer-events: none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  /* Keep the shared musical backdrop from showing through the entrance shell.
+     Playback and the backdrop's own lifecycle are owned by the musical. */
+  .app:has(>.ml-landing) { background: #060913; }
+}

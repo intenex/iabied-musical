@@ -23,3 +23,51 @@
 @media(max-width:950px) and (min-width:681px){.oh-hero{grid-template-columns:minmax(0,1fr);gap:25px;padding-top:35px}.oh-hero-copy{max-width:650px}.oh-hero h1{font-size:64px}.oh-hero h1 em br{display:none}.oh-hero-instruction,.oh-hero-cue{display:none}.oh-hero-lede{font-size:19px}.oh-explore-link{margin-top:14px}.oh-hero>.oh-instrument{width:100%;max-width:800px;margin:auto}}
 @media(max-width:680px){.oh-mobile-orb{background:transparent}}
 @media(prefers-reduced-motion:reduce){.oh-home *,.oh-home *:before,.oh-home *:after{transition:none!important;animation:none!important}}
+
+/* Spectral entrance: a luminous editorial field surrounding the working exhibit. */
+.oh-home { background: none; }
+.oh-hero { position: relative; padding-top: 45px; padding-bottom: 46px; gap: 45px; grid-template-columns: .83fr 1.17fr; }
+.oh-hero-copy { align-self: center; position: relative; isolation: isolate; }
+.oh-hero-copy::before { content: ''; position: absolute; inset: -50px -20px; z-index: -1; background: radial-gradient(ellipse, #060d19b3, transparent 72%); pointer-events: none; }
+.ob-app[data-theme="optical"] .oh-hero h1 { font-weight: 530; line-height: 1.01; letter-spacing: -.065em; font-size: clamp(60px, 6.3vw, 89px); }
+.ob-app[data-theme="optical"] .oh-hero h1 em { font-weight: 420; color: #acdef6; background: linear-gradient(115deg, #ccfff0 0%, #9cd8fa 40%, #b3a5ee 80%); background-clip: text; -webkit-text-fill-color: transparent; }
+.oh-hero-copy .oh-eyebrow { color: #b4cce2; font-size: 10px; letter-spacing: .13em; }
+.oh-small-star { border-radius: 7px; color: #aee8f2; border-color: #9edaff5c; background: linear-gradient(135deg, #89d5f226, #163146); box-shadow: inset 0 1px #c4edff30, 0 0 18px #78deff0d; }
+.oh-hero-lede { color: #d4e4f1; font-weight: 450; }
+.oh-hero-instruction { color: #a6bdd3; }
+.oh-explore-link { color: #d6edff; border-top-color: #a3cfee40; }
+.oh-explore-link>span { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #93c0d746; border-radius: 50%; color: #bdefff; background: #80d5ff08; }
+.oh-inference { position: relative; isolation: isolate; min-height: 170px; margin-top: 4px; padding: 35px 32px; border: 1px solid #94bbdb30; border-radius: 18px; background: linear-gradient(115deg, #25344a66, #0c1728 65%); overflow: hidden; box-shadow: inset 0 1px #d8edff17; }
+.oh-inference-sculpture { position: absolute; width: 330px; right: 18%; top: -58px; z-index: -1; opacity: .5; transform: rotate(-16deg); }
+.oh-inference p { color: #d9e6f4; font-size: 26px; }
+.oh-inference em { color: #b4d4ee; }
+.oh-inference>a { position: relative; z-index: 1; background: #0c1728bf; padding: 10px 15px; border-radius: 9px; border: 1px solid #91c3d62e; color: #bdedee; }
+.oh-landscape-section { padding-top: 76px; }
+.oh-landscape-desktop { border-radius: 20px; border-color: #99bfdd42; background: radial-gradient(ellipse at 18% 20%, #4a6c9233, transparent 60%), #080f1c; box-shadow: inset 0 1px #e6f6ff24, 0 24px 55px #0005; }
+.oh-terrain:after { background: radial-gradient(ellipse at 55% 55%, #5c85a33b, transparent 68%); }
+.oh-stop-detail { background: linear-gradient(145deg, #a9d7f90d, transparent 45%), #0c1728; }
+.oh-route-action { background: linear-gradient(120deg, #2c475c80, #142639); border-color: #9bcee059; border-radius: 9px; box-shadow: inset 0 1px #def4ff20, 0 5px 15px #0002; }
+.oh-section-head h2 em { color: #acc4df; }
+.oh-evidence { position: relative; }
+.oh-evidence h2 em { color: #c6c0f4; }
+.oh-directory>div { gap: 12px; }
+.oh-directory>div>a { padding: 18px; border: 1px solid #9ec9ec24; border-radius: 11px; background: linear-gradient(145deg, #809dc211, #0a1323); }
+.oh-directory>div>a:hover { border-color: #93cfe85c; background: #19304580; }
+.oh-bargain { padding-top: 60px; }
+.oh-bargain em { color: #b7d7f3; }
+@media(min-width:1600px) { .ob-app[data-theme="optical"] .oh-hero h1 { font-size: 94px; } }
+@media(max-width:1150px) { .oh-hero { gap: 30px; } .ob-app[data-theme="optical"] .oh-hero h1 { font-size: 69px; } .oh-inference { padding: 28px; } .oh-inference p { font-size: 23px; } }
+@media(max-width:950px) and (min-width:681px) { .oh-hero { grid-template-columns: minmax(0,1fr); gap: 27px; padding-top: 36px; } .ob-app[data-theme="optical"] .oh-hero h1 { font-size: 65px; } .oh-inference-sculpture { right: 10%; opacity: .3; } }
+@media(max-width:680px) {
+  .oh-hero { grid-template-columns: minmax(0,1fr); padding-top: 26px; padding-bottom: 28px; gap: 20px; }
+  .ob-app[data-theme="optical"] .oh-hero h1 { font-size: clamp(39px, 11.5vw, 62px); letter-spacing: -.055em; }
+  .oh-inference { padding: 24px 19px; min-height: 185px; margin-top: 0; border-radius: 14px; gap: 12px; }
+  .oh-inference p { font-size: 21px; }
+  .oh-inference-symbol { display: none; }
+  .oh-inference>a { margin: 4px 0 0; font-size: 12px; width: 100%; justify-content: space-between; }
+  .oh-inference-sculpture { width: 240px; right: -38px; top: -44px; opacity: .38; }
+  .oh-landscape-section { padding-top: 45px; }
+  .oh-directory>div>a { padding: 17px; }
+  .oh-directory>div { padding-top: 8px; }
+}
+@media(forced-colors:active) { .ob-app[data-theme="optical"] .oh-hero h1 em { background: none; -webkit-text-fill-color: CanvasText; color: CanvasText; } }
