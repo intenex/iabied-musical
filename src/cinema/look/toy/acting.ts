@@ -72,6 +72,8 @@ const HEAD_STROKE = { dip: 0.045, antic: 0.015, roll: 0.025 };
 const SHAKE = { amp: 0.07, cycles: 1.5, dur: 0.55 };
 /** a question's end: the head tilts (roll, rad) and lifts (pitch, rad), the brows rise; held this long after (s) */
 const QUESTION = { roll: 0.07, pitch: -0.035, brow: 0.35, rise: 0.35, hold: 0.5 };
+/** MIND_AS: a 'mind' word before one of `others` is offered (an open hand), after a negation within `back` words waved off */
+const MIND_AS = { others: new Set(['people', 'folks', 'guys', 'men', 'women', 'researchers', 'experts', 'scientists']), back: 4 };
 /** TILT_EASE: a head tilt's change (the listener's beats, the pauses' tilts: tilts2) eased over this long (s) */
 const TILT_EASE = 0.9;
 /** look-dev: switches read at pose time (globalThis.__toyAB), as perform.ts' abOn */
@@ -499,6 +501,8 @@ interface Word {
   unsure?: boolean;
   /** RATIO: the second number of "one in ten": counted as the first (this many fingers, one hand) */
   ratio?: number;
+  /** MIND_AS: a 'mind' word's stroke in place of the index at the temple */
+  mindAs?: GestureKind;
 }
 
 interface Pulse {
@@ -651,6 +655,24 @@ function wordsOf(l: TimedDialogue): Word[] {
     if (bare.length >= 7) stress += 0.2;
     return { text: w.text, bare, t0: w.t0, t1: w.t1, cls, stress, punct, gap, ratio };
   });
+  // (MIND_AS: the index at the temple is for one's own mind; others' minds are offered with the open hand ("Some smart people
+  // bet on that", 07~a-little-care at 15), and a mind that can't is waved off ("it couldn't even think", 14 at 32): the same
+  // temple three times over the show read as one stock pose, review r7)
+  if (abOnA('mindas')) out.forEach((w, i) => {
+    if (w.cls !== 'mind') return;
+    const next = out[i + 1]?.bare ?? '';
+    if (MIND_AS.others.has(next)) {
+      w.mindAs = 'offer';
+      return;
+    }
+    for (let j = i - 1; j >= Math.max(0, i - MIND_AS.back); j--) {
+      if (/[.!?]/.test(out[j].punct)) break;
+      if (out[j].cls === 'neg') {
+        w.mindAs = 'wipe';
+        return;
+      }
+    }
+  });
   // (KNOW: not knowing shrugs; a plain "know" and "I know." keep their hands still)
   out.forEach((w, i) => {
     if (!KNOW.words.has(w.bare)) return;
@@ -708,7 +730,7 @@ function kindFor(w: Word, mood: string, speaker: string, h: number, question: bo
     case 'deic':
       return 'offer';
     case 'mind':
-      return 'temple';
+      return w.mindAs ?? 'temple';
     case 'many':
       return 'shrug';
     default:
