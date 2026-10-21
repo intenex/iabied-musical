@@ -93,7 +93,7 @@ test('authored drills cover all ten topics, have explanations, distinct IDs and 
   for(const c of all){assert.equal(c.choices.filter(v=>v.id===c.correctId).length,1,c.id);assert.equal(new Set(c.choices.map(v=>v.id)).size,c.choices.length,c.id);assert.ok(c.choices.every(v=>v.explanation.length>30),c.id);assert.ok(c.question.length>50,c.id);}
 });
 test('curated study puzzles use actual corpus IDs and original HTTPS sources',()=>{
-  assert.equal(RESEARCH_CHALLENGES.length,14);
+  assert.equal(RESEARCH_CHALLENGES.length,17);
   for(const c of [...LEARNING_DRILLS,...RESEARCH_CHALLENGES])for(const id of c.sourceIds??[]){const study=RESEARCH_STUDIES.find(s=>s.id===id);assert.ok(study,`${c.id}: ${id}`);assert.match(study.source.url,/^https:\/\//);}
   assert.ok(RESEARCH_CHALLENGES.every(c=>c.sourceIds?.length===1));
 });
@@ -109,4 +109,21 @@ test('new workshop checkpoint records survive a cold read without component regi
   assert.equal(learningSummary(recovered).firstCorrect,1);
   assert.equal(learningSummary(recovered).practiceAttempts,3);
   assert.equal(learningSummary(applyAttempt(recovered,{challengeId:'neural-dictionary',topic:'arguments',correct:true},4)).xp,20);
+});
+
+test('incident transfer answers persist without granting credit for an unanswered lab',()=>{
+  const ids=['research-permission-refund','research-permission-public-patch','research-permission-scope'];
+  let data=blankLearning();
+  assert.equal(learningSummary(data).xp,0);
+  for(const [index,id] of ids.entries()){
+    const item=RESEARCH_CHALLENGES.find(challenge=>challenge.id===id)!;
+    assert.ok(item);
+    data=applyAttempt(data,{challengeId:id,topic:item.topic,correct:false,confidence:'confident'},index*2+1);
+    data=applyAttempt(data,{challengeId:id,topic:item.topic,correct:true,practice:true},index*2+2);
+  }
+  const recovered=parseLearning(JSON.stringify(data));
+  assert.equal(recovered.records.length,3);
+  assert.equal(learningSummary(recovered).xp,30);
+  assert.equal(learningSummary(recovered).firstCorrect,0);
+  assert.equal(learningSummary(recovered).practiceAttempts,6);
 });

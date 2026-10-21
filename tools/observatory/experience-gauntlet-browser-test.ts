@@ -105,7 +105,7 @@ try {
       const button = await visible(page, page.getByRole('button', { name: /Train the network/ }));
       const live = await visible(page, page.locator('.nw-training-live'));
       const map = await rect(page.locator('.nw-training-grid > .nw-instrument .nw-map'));
-      assert(map.y + map.height > 100 && map.y < button.y, 'The visible boundary must remain beside the training action');
+      assert(map.y >= button.y + button.height && map.y + map.height <= page.viewportSize()!.height + 1, 'The visible boundary must remain below and beside the training action');
       return { stopped, button, live, map };
     });
 
