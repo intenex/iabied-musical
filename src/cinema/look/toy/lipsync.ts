@@ -640,7 +640,9 @@ const MISREAD = {
  *   `ai` a y or a ui said "eye": "guy", "buy";
  *   `uSilent` the u of "build", "built", "buy" (with gu before a vowel, "guess", "guide", "guy", the u is silent);
  *   `chK` words whose ch is a k: "technology", "school", "alchemist", "character";
- *   `sSh` words whose s is "sh": "sure", "sugar"; `wSilent` a silent w ("answer", "password"; and a first wr, "write").
+ *   `sSh` words whose s is "sh": "sure", "sugar"; `wSilent` a silent w ("answer", "password"; and a first wr, "write");
+ *   `lSilent` a silent l ("talk", "would", "could", "should", "half", "calm": its L key, the tongue up and the jaw half shut,
+ *   closed "Talk me" two frames early, 01 84.57-84.65, run 7).
  * And by rule (vowelShape): an a after a w is "ah" ("want", "watch", "water") or before an r "or" ("war", "warning", "reward");
  * an o after a w before an r is "er" ("work", "world", "worse", "worry"); an a before l + a consonant is "aw" ("all",
  * "small", "talk", "always", "also"), as is an au ("because", "paused") or an aw ("law", "claws"); an ur is "er" ("turn",
@@ -674,6 +676,8 @@ const SPELL = {
   oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
   /** a silent w after an s (and a word-initial wr: "write", "wrong", "wrote", "written") */
   wSilent: /^(answer|password|sword)/,
+  /** a silent l before its k, d, f or m (run 7): "talk", "walk", "would", "could", "should", "folk", "half", "calm" */
+  lSilent: /^(would|could|should|talk|walk|chalk|stalk|folk|yolk|half|calf|calm|palm|balm|salmon)/,
   /** an i said "eye" before these (and not in `iShort`) */
   iLong: /^(gh|gn(s|ed|ing)?$|mb(s|ed|ing)?$|nd(s|er|ers|ing|ed|ly|ness)?$|ld(s|er|ly)?$)/,
   iShort: new Set(['wind', 'winds', 'windy', 'children', 'build', 'builds', 'building', 'built', 'kindred']),
@@ -1005,6 +1009,11 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             i++;
             continue;
           }
+          // (SPELL.lSilent: the l of "talk", "would", "could", "should", "half", "calm")
+          if (ls[i].c === 'l' && 'kdfm'.includes(ls[i + 1]?.c ?? '-') && SPELL.lSilent.test(bareS)) {
+            i++;
+            continue;
+          }
           // (SPELL: qu is a k and a w: "question", "quit", "quite", "quote")
           if (ls[i].c === 'q' && ls[i + 1]?.c === 'u') {
             const key: LipKey = { t0: ls[i].t0 - LEAD.lips, t1: ls[i + 1].t1 - LEAD.lips, shape: 'W', w: Math.min(1.15, g), snd: ls[i].t0 };
@@ -1059,7 +1068,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const before = ls.slice(0, i).some((x) => VOWELS.includes(x.c)), afterV = fol.some((x) => VOWELS.includes(x.c));
         const vs = vowelShape(grp, tl.slice(0, 3), tl, bareS, ls[i - 1]?.c ?? '', !before);
         const tn = ls[i].t0, te = ls[j - 1].t1;
-        const t1s = j < ls.length ? ls[Math.min(ls.length - 1, j)].t1 : te;
+        // (the jaw falls through the consonant after the vowel; a silent l isn't one, SPELL.lSilent: the k of "talk" is)
+        const jn = j < ls.length - 1 && ls[j].c === 'l' && 'kdfm'.includes(ls[j + 1].c) && SPELL.lSilent.test(bareS) ? j + 1 : j;
+        const t1s = jn < ls.length ? ls[Math.min(ls.length - 1, jn)].t1 : te;
         // (W_HOLD: after a W the jaw waits for the pucker: with the jaw rising from the W's start, "want" opened to an "ah" on
         // its first frame, never puckering, critic r16 at 12 11.96)
         const wh = lastW ? W_HOLD : 0;
