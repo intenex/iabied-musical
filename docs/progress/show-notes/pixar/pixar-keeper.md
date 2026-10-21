@@ -2,6 +2,36 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 7, fourth window: review-r8's keeper items; 2026-10-21 ~20:45-21:50 UTC; wrapped)
+
+**State at the wrap:** item 2 landed (d14720aa), item 7 parked with a diagnosis. Nothing is uncommitted. My servers
+:5196-:5199 are stopped. out/wt-k2, out/wt-kdev and out/wt-props are clean at main. Scratch: `<M>/keeper-r8/` (`e18/` the
+closing shot, `hair/` the window rim, `c/m527` and `c/e18` the QA). The clip pair is
+`out/review/9-closing-book-18-55-59.3-{before,after}.mp4` (1280x720 with audio; before = main 527e90b6, after = d14720aa's
+code).
+
+**Landed:**
+- d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
+  - It was the room's wide from the counter side, with June in the foreground from behind.
+  - `@shot close JUNE` before the line in show/book/18-the-plan.md makes that shot a close on June. It's the reverse of
+    Felix's single, with the same cut at 56.30, and the film ends on her smile.
+  - Pinned as the planner frames it, the same as her close at 40.77 (look-approved.ts i 10 close JUNE, swing 0, both
+    aspects). The two dead wide pins at i 10 are removed.
+  - The shot count and every cut time are unchanged. Every other shot's plan reads back identical in both aspects
+    (`e18/plan-*.log`).
+  - QA of 18 and 18~enforce, both aspects: twin-hands 2 -> 1 in 18 (Felix's hands in the old wide), nothing new or worse.
+  - **A hand pin for the next freeze's re-pin.**
+
+**Parked:**
+- **Felix's silver hair in 18's window singles (review-r8 item 7).** It's the window's area light (set.ts `window`, the
+  sky through the glass), not the close-up light: `&toyclose=0` renders the same (`hair/hair1.jpg`).
+  - He stands with his head within about 30 cm of the window's plane. There the area light gives nearly its full
+    luminance, and its cool grey-blue on the dark brown hair (sheen already tinted to the hair's own colour) reads as
+    greying.
+  - There's no light linking in three.js. A fix would be a hair-only scale on the window light's share, or a warmer hair
+    response under cool light. Either touches every film's hair, so it isn't the small, safe step this needed. Left for a
+    session with time for a whole-show look.
+
 ## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-21 ~15:45-17:40 UTC; wrapped)
 
 **State at the wrap:** all four items done. Landed on main: 4d4bd001 (14~warning's single), cc570d66 (RIM_CLEAR, 15's
