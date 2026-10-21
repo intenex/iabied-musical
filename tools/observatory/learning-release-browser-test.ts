@@ -64,14 +64,18 @@ try {
   try {
     for(const width of [320,768]){
       await page.setViewportSize({width,height:1000});
-      await room(page,'progress');await page.locator('.ob-learning-constellation').waitFor();
+      await room(page,'progress');await page.locator('.pc-network-stage').waitFor();
       await fits(page,width);
+      await page.locator('.pc-next-invitation').focus();await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#practice-topic').evaluate(element=>element===document.activeElement),true,'Tab reaches the visible question controls before the optional atlas');
       assert.equal(await page.locator('.ob-map-topic').count(),LEARNING_TOPICS.length);
-      assert.equal(await page.locator('.ob-learning-constellation').getAttribute('viewBox'),width===320?'0 0 400 700':'0 0 800 550');
+      for(const node of await page.locator('.ob-map-topic').all()){
+        const bounds=await node.boundingBox();assert.ok(bounds&&bounds.width>=44&&bounds.height>=44,'Every topic has a usable native target');
+      }
       await page.locator('.ob-constellation-panel').screenshot({path:`${output}/constellation-${width}.png`});
       for(const topic of LEARNING_TOPICS){
         for(const key of ['Space','Enter']){
-          const star=page.getByRole('link',{name:new RegExp(`^Practice ${topic.label};`)});
+          const star=page.getByRole('button',{name:new RegExp(`^Practice ${topic.label};`)});
           await star.focus();await page.keyboard.press(key);
           await page.waitForFunction(()=>document.activeElement?.id==='learning-drills-title');
           assert.equal(new URL(page.url()).hash,'#/progress',`${key} must preserve the application route`);
@@ -85,7 +89,7 @@ try {
       }
       await fits(page,width);
       await page.locator('.ob-learning-drills').screenshot({path:`${output}/question-reader-${width}.png`});
-      checks.push(`${width}px map and reader fit; all ten stars support Space and Enter, retain the route, select the topic, and focus the practice heading`);
+      checks.push(`${width}px map and reader fit; all ten native topic controls support Space and Enter, retain the route, select the topic, and focus the practice heading`);
     }
 
     await page.getByRole('button',{name:'All topics',exact:true}).click();
@@ -111,6 +115,15 @@ try {
       assert.equal(await page.locator('.ob-checkpoint-options legend').innerText(),LEARNING_DRILLS[index].question);
     }
     checks.push('The one-question reader reaches all 18 questions forward and backward, disables its endpoints, clears choices, and withholds explanations');
+    await page.locator('#practice-topic').selectOption('signals');
+    const wrong=LEARNING_DRILLS[0].choices.find(choice=>choice.id!==LEARNING_DRILLS[0].correctId)!;
+    await page.getByRole('radio',{name:wrong.text,exact:true}).check();
+    await page.getByRole('button',{name:'Check my prediction',exact:false}).click();
+    await page.getByRole('button',{name:'Find another question →',exact:true}).click();
+    await page.waitForFunction(()=>document.activeElement?.id==='learning-drills-title');
+    await question(page,1);
+    assert.equal(await page.locator('.ob-checkpoint-feedback').innerText(),'','The final topic-question continuation does not strand a missed answer on the same question');
+    checks.push('A missed final question in a topic continues to a different unanswered question, with fresh feedback and correct focus');
 
     await room(page,'learn/training');
     await page.getByRole('link',{name:'Explore this chapter with the guide',exact:false}).click();
@@ -128,7 +141,7 @@ try {
   const poisoned=JSON.stringify({version:1,records:[{id:'unregistered-imported-question',topic:'signals',attempts:MAX_LEARNING_ATTEMPTS,firstCorrect:true,solvedAt:now,lastAttemptAt:now}]});
   const {context:poisonContext,page:poisonPage}=await isolated(poisoned);
   try {
-    await room(poisonPage,'progress');await poisonPage.locator('.ob-learning-xp strong').waitFor();
+    await room(poisonPage,'progress');await poisonPage.locator('.pc-history>summary').click();await poisonPage.locator('.ob-learning-xp strong').waitFor();
     assert.equal(await poisonPage.locator('.ob-learning-xp strong').innerText(),'0');
     assert.equal(await poisonPage.locator('.ob-learning-log-status').innerText(),'');
     assert.match(await poisonPage.locator('.ob-learning-storage').innerText(),/unreadable or partially invalid learning log was recovered/);
@@ -136,9 +149,14 @@ try {
     await poisonPage.getByRole('radio',{name:correct.text,exact:true}).check();
     await poisonPage.getByRole('button',{name:'Check my prediction',exact:false}).click();
     assert.equal(await poisonPage.locator('.ob-learning-xp strong').innerText(),'10','Unknown IDs cannot consume the cap and prevent new correct answers');
+    assert.equal(await poisonPage.getByRole('link',{name:'View my learning map →',exact:true}).count(),0,'The practice view has a real continuation instead of a self-link');
+    await poisonPage.getByRole('button',{name:'Try the next question →',exact:true}).click();
+    await poisonPage.waitForFunction(()=>document.activeElement?.id==='learning-drills-title');
+    await question(poisonPage,1);
+    assert.equal(await poisonPage.locator('.ob-checkpoint-feedback').innerText(),'','Continuing starts a fresh prediction');
     const saved=await poisonPage.evaluate(key=>JSON.parse(localStorage.getItem(key)??'{}'),LEARNING_KEY);
     assert.equal(saved.records.length,1);assert.equal(saved.records[0].id,first.id);assert.equal(saved.records[0].attempts,1);assert.ok(saved.records[0].solvedAt);
-    await poisonPage.reload();await poisonPage.locator('.ob-learning-xp strong').waitFor();
+    await poisonPage.reload();await poisonPage.locator('.pc-history>summary').click();await poisonPage.locator('.ob-learning-xp strong').waitFor();
     assert.equal(await poisonPage.locator('.ob-learning-xp strong').innerText(),'10');
     checks.push('An unknown-ID record at the attempt cap is recovered without blocking a new correct answer; the valid record and XP survive reload');
   }finally{await poisonContext.close();}
