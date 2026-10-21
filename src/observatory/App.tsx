@@ -4,7 +4,7 @@ import { completeExperiment, resetNotebook, updateReflection, useDurableNotebook
 import { notebookText } from './notebook-model.ts';
 import { ObservatoryHome } from './ObservatoryHome.tsx';
 import { ObservatoryNavigation } from './ObservatoryNavigation.tsx';
-import { LuminousField } from './LuminousField.tsx';
+import { RoomAtmosphere } from './room-atmosphere.tsx';
 import { TrailContinuation } from './TrailContinuation.tsx';
 import { journeyContext } from './journey-context.ts';
 import { journeyHref, navigate, parseRoute, type Section } from './routing.ts';
@@ -46,7 +46,7 @@ export function App() {
     main.current?.focus({ preventScroll: true });
   }, [route.section, route.id, route.journey, route.stop]);
   return <div className="ob-app" data-theme="optical" data-route={route.section}>
-    <div className="ob-scene-art" aria-hidden="true"><LuminousField/></div>
+    {route.section !== 'home' ? <RoomAtmosphere room={route.section} /> : null}
     <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the experience</a>
     <header className="ob-header">
       <a className="ob-brand" href="#/" aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="13.5"/><path d="M22 1v7m0 28v7M1 22h7m28 0h7M8.5 8.5l5 5m17 17 5 5M8.5 35.5l5-5m17-17 5-5"/><path className="ob-mark-aperture" d="m22 13 8 4.5v9L22 31l-8-4.5v-9Z"/><circle className="ob-mark-core" cx="22" cy="22" r="3"/></svg></span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>

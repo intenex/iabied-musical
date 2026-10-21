@@ -6,13 +6,18 @@ type Shape = 'star' | 'circle';
 type Material = 'gold' | 'teal';
 type Collector = { letter: string; color: string; choice: Shape; material: Material };
 const STAR = Array.from({ length: 10 }, (_, i) => {
-  const angle = (i * 36 - 90) * Math.PI / 180, radius = i % 2 ? 23 : 53;
+  const angle = (i * 36 - 90) * Math.PI / 180, radius = i % 2 ? 25 : 57;
   return [Math.cos(angle) * radius, Math.sin(angle) * radius] as const;
 });
-const outline = (scale = 1) => STAR.map(([x, y]) => `${(x * scale).toFixed(2)},${(y * scale).toFixed(2)}`).join(' ');
+const roundedStar = STAR.map(([x, y], i) => {
+  const previous = STAR[(i + 9) % 10], next = STAR[(i + 1) % 10], round = i % 2 ? .12 : .1;
+  const before = `${x + (previous[0] - x) * round},${y + (previous[1] - y) * round}`;
+  const after = `${x + (next[0] - x) * round},${y + (next[1] - y) * round}`;
+  return `${i ? 'L' : 'M'}${before}Q${x},${y} ${after}`;
+}).join(' ') + 'Z';
 const materials = {
-  gold: { light: '#fff6dc', pale: '#ffe2a0', face: '#e9b75a', mid: '#9d681f', shade: '#6e3d0c', dark: '#2d1b0b', glow: '#ffd080', facets: ['#fff0bc','#c48b3d','#825324','#b97d24','#ffe6a8','#80501c','#ffd787','#ab742e','#e8ac4d','#fff0bc'] },
-  teal: { light: '#e1fffb', pale: '#a7fff5', face: '#65e5e0', mid: '#147f89', shade: '#0a515c', dark: '#082c37', glow: '#74fff1', facets: ['#d5fff9','#33aeb2','#0d656f','#3ed3d0','#b1fff4','#0c5765','#7feae2','#1e94a5','#46c7c1','#d2fff6'] },
+  gold: { light: '#fff8e4', pale: '#ffe1a8', face: '#ddab62', mid: '#a57538', dark: '#372316', glow: '#edb870' },
+  teal: { light: '#eaffff', pale: '#a8fff3', face: '#38bebf', mid: '#087e91', dark: '#043c4d', glow: '#37c5d2' },
 };
 
 function MaterialDefinitions({ uid }: { uid: string }) {
@@ -20,96 +25,43 @@ function MaterialDefinitions({ uid }: { uid: string }) {
     {(Object.keys(materials) as Material[]).map(name => {
       const m = materials[name];
       return <g key={name}>
-        <linearGradient id={`${uid}-${name}-face`} x1=".1" y1="0" x2=".85" y2="1"><stop stopColor={m.light} stopOpacity=".76"/><stop offset=".18" stopColor={m.face} stopOpacity=".6"/><stop offset=".46" stopColor={m.dark} stopOpacity=".9"/><stop offset=".72" stopColor={m.face} stopOpacity=".66"/><stop offset="1" stopColor={m.shade}/></linearGradient>
-        <linearGradient id={`${uid}-${name}-rim`} x1=".1" y1="0" x2=".8" y2="1"><stop stopColor={m.light}/><stop offset=".18" stopColor={m.face}/><stop offset=".39" stopColor={m.dark}/><stop offset=".54" stopColor={m.light}/><stop offset=".69" stopColor={m.face}/><stop offset="1" stopColor={m.dark}/></linearGradient>
-        <linearGradient id={`${uid}-${name}-side`} x1="0" y1="0" x2="1" y2="1"><stop stopColor={m.dark}/><stop offset=".32" stopColor={m.shade}/><stop offset=".46" stopColor={m.light}/><stop offset=".56" stopColor={m.mid}/><stop offset="1" stopColor={m.dark}/></linearGradient>
-        <radialGradient id={`${uid}-${name}-light`} cx=".18" cy=".12" r=".85"><stop stopColor={m.light} stopOpacity=".78"/><stop offset=".28" stopColor={m.pale} stopOpacity=".14"/><stop offset=".7" stopColor={m.face} stopOpacity="0"/></radialGradient>
-        <radialGradient id={`${uid}-${name}-bloom`}><stop stopColor={m.glow} stopOpacity=".2"/><stop offset=".4" stopColor={m.glow} stopOpacity=".04"/><stop offset="1" stopColor={m.glow} stopOpacity="0"/></radialGradient>
+        <linearGradient id={`${uid}-${name}-body`} x1=".13" y1=".05" x2=".78" y2=".94"><stop stopColor={m.light}/><stop offset=".12" stopColor={m.pale}/><stop offset=".3" stopColor={m.face}/><stop offset=".48" stopColor={m.dark}/><stop offset=".68" stopColor={m.mid}/><stop offset=".85" stopColor={m.face}/><stop offset="1" stopColor={m.light}/></linearGradient>
+        <linearGradient id={`${uid}-${name}-edge`} x1="0" y1="0" x2=".8" y2="1"><stop stopColor={m.light}/><stop offset=".35" stopColor={m.face}/><stop offset=".55" stopColor={m.dark}/><stop offset=".8" stopColor={m.pale}/><stop offset="1" stopColor={m.mid}/></linearGradient>
+        <radialGradient id={`${uid}-${name}-orb`} cx=".29" cy=".21" r=".85"><stop stopColor={m.light}/><stop offset=".07" stopColor={m.pale}/><stop offset=".24" stopColor={m.face}/><stop offset=".53" stopColor={m.dark}/><stop offset=".75" stopColor={m.mid}/><stop offset=".88" stopColor={m.face}/><stop offset="1" stopColor={m.dark}/></radialGradient>
+        <radialGradient id={`${uid}-${name}-bloom`}><stop stopColor={m.glow} stopOpacity=".26"/><stop offset=".45" stopColor={m.glow} stopOpacity=".08"/><stop offset="1" stopColor={m.glow} stopOpacity="0"/></radialGradient>
+        <radialGradient id={`${uid}-${name}-caustic`}><stop stopColor={m.pale} stopOpacity=".23"/><stop offset=".3" stopColor={m.glow} stopOpacity=".1"/><stop offset="1" stopColor={m.glow} stopOpacity="0"/></radialGradient>
       </g>;
     })}
-    <linearGradient id={`${uid}-titanium`} x1="0" y1="0" x2=".35" y2="1"><stop stopColor="#d9eaf3"/><stop offset=".09" stopColor="#688096"/><stop offset=".21" stopColor="#152330"/><stop offset=".46" stopColor="#0a121c"/><stop offset=".73" stopColor="#526e85"/><stop offset=".8" stopColor="#b1c3cc"/><stop offset=".86" stopColor="#172638"/><stop offset="1" stopColor="#080e16"/></linearGradient>
-    <linearGradient id={`${uid}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#a6d9f0" stopOpacity=".16"/><stop offset=".4" stopColor="#15384b" stopOpacity=".3"/><stop offset=".43" stopColor="#d0f2ff" stopOpacity=".13"/><stop offset=".45" stopColor="#15384b" stopOpacity=".2"/><stop offset="1" stopColor="#020812" stopOpacity=".7"/></linearGradient>
-    <linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#102435" stopOpacity="0"/><stop offset=".5" stopColor="#0c1c2c" stopOpacity=".7"/><stop offset="1" stopColor="#030913"/></linearGradient>
-    <linearGradient id={`${uid}-reflection`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="white" stopOpacity=".3"/><stop offset="1" stopColor="white" stopOpacity="0"/></linearGradient>
-    <mask id={`${uid}-floor-mask`}><rect x="0" y="163" width="540" height="45" fill={`url(#${uid}-reflection)`}/></mask>
-    <clipPath id={`${uid}-star-clip`}><polygon points={outline(.91)}/></clipPath>
-    <clipPath id={`${uid}-disc-clip`}><circle r="38"/></clipPath>
+    <linearGradient id={`${uid}-orbit`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#bdc9ff" stopOpacity="0"/><stop offset=".3" stopColor="#b2daf6" stopOpacity=".12"/><stop offset=".5" stopColor="#ddf7ff" stopOpacity=".65"/><stop offset=".7" stopColor="#a9d4ed" stopOpacity=".1"/><stop offset="1" stopColor="#bdc9ff" stopOpacity="0"/></linearGradient>
+    <linearGradient id={`${uid}-readout`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b6d8f1" stopOpacity=".09"/><stop offset=".5" stopColor="#6596bd" stopOpacity=".02"/><stop offset="1" stopColor="#b4caff" stopOpacity=".06"/></linearGradient>
+    <linearGradient id={`${uid}-sheen`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="white" stopOpacity=".8"/><stop offset=".45" stopColor="white" stopOpacity=".04"/><stop offset=".7" stopColor="white" stopOpacity="0"/></linearGradient>
+    <clipPath id={`${uid}-star-clip`}><path d={roundedStar}/></clipPath>
+    <clipPath id={`${uid}-circle-clip`}><circle r="49"/></clipPath>
   </>;
 }
 
-function MaterialObject({ shape, material, uid, miniature = false }: { shape: Shape; material: Material; uid: string; miniature?: boolean }) {
+function MaterialObject({ shape, material, uid }: { shape: Shape; material: Material; uid: string }) {
   const m = materials[material];
-  return shape === 'star' ? <g className="specimen-solid specimen-star-solid" data-material={material}>
-    <polygon points={outline()} transform="translate(3 6)" fill={`url(#${uid}-${material}-side)`} stroke={m.dark}/>
-    <polygon points={outline()} fill={`url(#${uid}-${material}-face)`} stroke={`url(#${uid}-${material}-rim)`} strokeWidth="1.3"/>
-    {STAR.map(([x, y], i) => {
-      const [nx, ny] = STAR[(i + 1) % STAR.length];
-      return <g key={i}><polygon points={`${x},${y} ${nx},${ny} ${nx * .89},${ny * .89} ${x * .89},${y * .89}`} fill={m.facets[i]} opacity={i % 2 ? .45 : .9}/><polygon points={`-5,-7 ${x * .89},${y * .89} ${nx * .89},${ny * .89}`} fill={m.facets[(i + 3) % 10]} opacity={i % 3 === 0 ? .6 : .13}/></g>;
-    })}
-    <polygon points={outline(.62)} fill="none" stroke={m.light} strokeWidth=".45" opacity=".45"/>
-    <polygon points={outline(.25)} transform="rotate(36)" fill={m.dark} fillOpacity=".6" stroke={m.pale} strokeWidth=".5"/>
-    {!miniature && <g clipPath={`url(#${uid}-star-clip)`} fill="none" stroke={m.pale} strokeWidth=".3" opacity=".24">{Array.from({ length: 11 }, (_, i) => <path key={i} d={`M-60 ${-26 + i * 6}l120-39`}/>)}<path d="M-53-16 50-16M-31 43 0-53 31 43M-50-16 29 41M50-16-29 41" strokeWidth=".7"/></g>}
-    <polygon points={outline()} fill={`url(#${uid}-${material}-light)`}/>
-    <path d="M-50-16-16-19 0-53 14-19 50-16M-25 40-20 13" fill="none" stroke={m.light} strokeWidth="1.5" opacity=".94"/>
-    <path d="M0-46-5-7 29 38M-5-7-47-15M-5-7 47-15" fill="none" stroke={m.light} strokeWidth=".7" opacity=".7"/>
-  </g> : <g className="specimen-solid specimen-disc-solid" data-material={material}>
-    <circle r="44" transform="translate(3 6)" fill={`url(#${uid}-${material}-side)`} stroke={m.dark}/>
-    <circle r="44" fill={`url(#${uid}-${material}-rim)`} stroke={m.pale} strokeWidth=".6"/>
-    <circle r="41" fill={`url(#${uid}-${material}-face)`} stroke={m.dark} strokeWidth="1.3"/>
-    <g clipPath={`url(#${uid}-disc-clip)`}>
-      <circle r="37.5" fill={m.face} opacity=".19"/>
-      {[31,27,20].map((radius,i) => <circle key={radius} r={radius} fill={i===2 ? m.dark : 'none'} fillOpacity=".48" stroke={m.pale} strokeWidth={i===1 ? 3 : .55} strokeOpacity={i===1 ? .2 : .7}/>)}
-      {Array.from({length:12},(_,i)=><path key={i} d="M0-34v4" transform={`rotate(${i*30})`} stroke={m.light} strokeWidth={i%3===0 ? 1.6 : .65} opacity=".7"/>)}
-      <path d="M-35-28 29 35M-29-35 35 28M-40 10 10-40" stroke={m.light} strokeWidth=".45" opacity=".3"/>
-      <path d="M-27-20A34 34 0 0 1 30 15" fill="none" stroke={m.light} strokeWidth="2" opacity=".7"/>
-      <path d="M-18 8 0-15 18 8 0 19Z" fill={m.face} fillOpacity=".55" stroke={m.pale} strokeWidth=".7"/>
-      <path d="M-18 8H18M0-15v34" stroke={m.light} strokeWidth=".5" opacity=".7"/>
-      {!miniature && <path d="M-45-24 40-8v12L-45-12Z" fill={m.light} opacity=".17"/>}
-    </g>
-    <circle r="40" fill={`url(#${uid}-${material}-light)`}/>
-    <path d="M-40-17A44 44 0 0 1 19-40" fill="none" stroke={m.light} strokeWidth="2.2"/>
-    <path d="M-28 31A42 42 0 0 0 35 22" fill="none" stroke={m.pale} strokeWidth="1" opacity=".9"/>
+  return <g className={`specimen-solid specimen-${shape}-solid`} data-material={material}>
+    {shape === 'star' ? <g transform="rotate(-5) scale(.96 1)">
+      <path d={roundedStar} fill={m.dark} fillOpacity=".1" stroke={`url(#${uid}-${material}-edge)`} strokeWidth="8.8" strokeLinejoin="round"/>
+      <path d={roundedStar} transform="scale(.88)" fill={`url(#${uid}-${material}-body)`} fillOpacity=".13" stroke={m.pale} strokeWidth=".45" strokeOpacity=".4"/>
+      <g clipPath={`url(#${uid}-star-clip)`}>
+        <path d="M-60-38C-28-51-13-5 7-3S40-21 59-12L70-34V-70H-70Z" fill={`url(#${uid}-sheen)`} opacity=".13"/>
+        <path d="M-51-17Q-26-20-12-18L0-51" stroke={m.light} fill="none" strokeWidth="1.2" strokeLinecap="round" opacity=".8"/>
+        <path d="M5 16Q13 24 30 39" stroke={m.pale} fill="none" strokeWidth="1" strokeLinecap="round" opacity=".6"/>
+      </g>
+    </g> : <>
+      <circle r="49" fill={`url(#${uid}-${material}-orb)`} stroke={m.pale} strokeWidth=".6"/>
+      <g clipPath={`url(#${uid}-circle-clip)`}>
+        <path d="M8-43C28-27 19-6-5 6S-22 30-9 42L3 37C-6 22 3 15 18 7S36-22 19-39Z" fill={m.dark} opacity=".8"/>
+        <path d="M12-38C30-18 6-3-5 5S-17 24-11 32" fill="none" stroke={`url(#${uid}-sheen)`} strokeWidth="2.6" opacity=".75"/>
+        <path d="M-43-32C-25-53-3-39 0-15S17 16 39 17" fill="none" stroke={`url(#${uid}-sheen)`} strokeWidth="8" strokeLinecap="round" opacity=".7"/>
+        <path d="M-35 26Q-10 49 29 32" fill="none" stroke={m.pale} strokeWidth="1.6" opacity=".8"/>
+        <ellipse cx="-15" cy="-30" rx="11" ry="3" fill={m.light} opacity=".7" transform="rotate(-33 -15 -30)"/>
+      </g>
+    </>}
   </g>;
-}
-
-function Containment({ x, material, uid }: { x: number; material: Material; uid: string }) {
-  const m = materials[material];
-  return <g className="specimen-containment" transform={`translate(${x} 99)`}>
-    <circle r="66" fill={`url(#${uid}-glass)`} stroke="#6e96ad" strokeWidth=".45" strokeOpacity=".4"/>
-    <circle r="63" fill="none" stroke={`url(#${uid}-titanium)`} strokeWidth="3" strokeDasharray="133 19 33 19 133 59" transform="rotate(-62)"/>
-    <circle r="59" fill="none" stroke={m.pale} strokeOpacity=".24" strokeWidth=".5" strokeDasharray="1 5"/>
-    <path d="M-53-46A70 70 0 0 1 57 41M-57 41A70 70 0 0 1-64-28" fill="none" stroke="#abcedb" strokeOpacity=".5" strokeWidth=".7"/>
-    <ellipse cy="21" rx="76" ry="22" transform="rotate(-23 0 21)" fill="none" stroke={`url(#${uid}-titanium)`} strokeWidth="3"/>
-    <ellipse cy="21" rx="76" ry="22" transform="rotate(-23 0 21)" fill="none" stroke={m.pale} strokeOpacity=".45" strokeWidth=".5"/>
-    {[-1,1].map(side => <g key={side} transform={`translate(${side*65} 0)`}><path d="M-5-11h9l4 5V9l-4 4h-9Z" fill={`url(#${uid}-titanium)`} stroke="#9bb5c9" strokeWidth=".4"/><path d="M-1-5v13" stroke={m.pale} strokeWidth="1.5"/></g>)}
-    <path d="M-35 54v5h70v-5" fill="none" stroke="#4b687f" strokeWidth=".6"/>
-  </g>;
-}
-
-function Dock({ x, material, uid }: { x: number; material: Material; uid: string }) {
-  const m = materials[material];
-  return <g className="specimen-dock" transform={`translate(${x} 162)`}>
-    <ellipse cy="9" rx="79" ry="17" fill="#00040a" opacity=".9"/>
-    <path d="M-72-2v7c0 19 144 19 144 0v-7Z" fill={`url(#${uid}-titanium)`} stroke="#3e5b73" strokeWidth=".6"/>
-    <ellipse cy="-2" rx="72" ry="15" fill="#0b1826" stroke="#7f9bab" strokeWidth=".7"/>
-    <ellipse cy="-3" rx="64" ry="11" fill="none" stroke={m.face} strokeWidth="1" opacity=".7"/>
-    <ellipse cy="-3" rx="58" ry="9" fill={`url(#${uid}-${material}-bloom)`} stroke="#91b2c5" strokeWidth=".4" strokeOpacity=".25"/>
-    {[-1,1].map(side=><path key={side} d={`M${side*48}-13v-7h${side*-12}`} fill="none" stroke="#acc7d7" strokeWidth="1.5" opacity=".8"/>)}
-    <path d="M-19 14h38" stroke={m.pale} strokeWidth="1.2"/>
-    {[-46,-34,34,46].map(dx=><path key={dx} d={`M${dx} 10v3`} stroke="#7193ab" strokeWidth="2"/>)}
-  </g>;
-}
-
-function CollectorHousing({ color, uid }: { color: string; uid: string }) {
-  return <>
-    <path d="M-55-23-48-30h103v54l-7 6H-55Z" transform="translate(0 4)" fill="#01060d"/>
-    <path d="M-55-23-48-30h103v54l-7 6H-55Z" fill={`url(#${uid}-glass)`} stroke="#7c9fb5" strokeWidth=".6"/>
-    <path d="M-53-21v-2l7-5h31M53 7v15l-6 6H25" fill="none" stroke="#d1e5ef" strokeOpacity=".65" strokeWidth=".7"/>
-    <path d="M-46-13v23" stroke={color} strokeWidth="1.5"/>
-    <path d="M-40 20h16m54-40h13" stroke="#7393a9" strokeWidth=".6"/>
-    <circle r="23" fill="#081622" stroke={color} strokeWidth=".45" strokeOpacity=".32"/>
-  </>;
-
 }
 
 export function SpecimenInstrument({ places, colors, draft, collectors, runSequence, label }: {
@@ -134,31 +86,44 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
     document.addEventListener('visibilitychange', stop); reduced.addEventListener('change', stop);
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', stop); reduced.removeEventListener('change', stop); };
   }, [runSequence, draft]);
-  const starX = places ? 374 : 166, circleX = places ? 166 : 374;
+  const starX = places ? 378 : 162, circleX = places ? 162 : 378;
   const starMaterial: Material = colors ? 'teal' : 'gold', circleMaterial: Material = colors ? 'gold' : 'teal';
-  return <div className={`specimen-assembly${threeReady ? ' has-optics' : ''}`}><svg ref={svg} className="oh-shortcut-scene specimen-scene" viewBox="0 0 540 345" role="img" aria-label={label} data-running={running} data-draft={draft} data-run={runSequence}>
-    <defs><MaterialDefinitions uid={uid}/></defs>
-    <path d="M0 84Q270 10 540 84V345H0Z" fill={`url(#${uid}-floor)`}/>
-    <g className="specimen-stage-lines" fill="none" stroke="#6e9ab9" strokeWidth=".5"><path d="M26 54V28h35M479 28h35v26M32 214h32m412 0h32" strokeOpacity=".5"/><path d="M270 37v162M36 189H504" strokeDasharray="2 5" strokeOpacity=".3"/>{[-2,-1,0,1,2].map(i=><path key={i} d={`M${270+i*40} 142 ${270+i*116} 222`} strokeOpacity=".2"/>)}</g>
-    {[{x:starX,shape:'star' as const,material:starMaterial},{x:circleX,shape:'circle' as const,material:circleMaterial}].map(item=><g key={item.shape}>
-      <ellipse cx={item.x} cy="101" rx="115" ry="100" fill={`url(#${uid}-${item.material}-bloom)`}/>
-      <Containment x={item.x} material={item.material} uid={uid}/>
-      <Dock x={item.x} material={item.material} uid={uid}/>
-      <g mask={`url(#${uid}-floor-mask)`} className="specimen-reflection"><g transform={`translate(${item.x} 174) scale(.82 -.3)`}><MaterialObject shape={item.shape} material={item.material} uid={uid} miniature/></g></g>
-    </g>)}
-    {[166,374].map((x,i)=><g key={x} className="specimen-position-mark"><path d={`M${x-62} 20h24m76 0h24`} stroke="#59798e" strokeWidth=".7"/><text x={x} y="23" textAnchor="middle">{i ? 'RIGHT' : 'LEFT'}</text></g>)}
-    {!draft && collectors.map((collector,i)=>{
-      const targetX=collector.choice==='star'?starX:circleX,nodeX=100+i*170;
-      const path=`M${targetX} 180V207C${targetX} 226 ${nodeX} 220 ${nodeX} 243`;
-      return <g className={`oh-choice-wire specimen-signal specimen-signal-${i}`} key={`${collector.letter}-${runSequence}`}><path d={path} stroke={collector.color} strokeWidth="5" opacity=".035" fill="none"/><path d={path} stroke={collector.color} strokeWidth=".8" opacity=".65" fill="none"/>{running&&<><path className="specimen-signal-packet specimen-packet-bloom" d={path} stroke={collector.color} strokeWidth="5" fill="none"/><path className="specimen-signal-packet" d={path} stroke="#f4ffff" strokeWidth="1.5" fill="none"/></>}<circle cx={targetX} cy="180" r="2" fill={collector.color}/></g>;
-    })}
-    <g className="oh-object specimen-floating-object" transform={`translate(${starX} 95)`} data-shape="star" data-color={starMaterial}><MaterialObject shape="star" material={starMaterial} uid={uid}/></g>
-    <g className="oh-object specimen-floating-object" transform={`translate(${circleX} 95)`} data-shape="circle" data-color={circleMaterial}><MaterialObject shape="circle" material={circleMaterial} uid={uid}/></g>
-    <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors?'TEAL STAR':'GOLD STAR'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors?'GOLD CIRCLE':'TEAL CIRCLE'}</text></g>
-    {collectors.map((collector,i)=><g key={collector.letter} className={`specimen-collector specimen-collector-${collector.letter.toLowerCase()}`} transform={`translate(${100+i*170} 280)`}>
-      <CollectorHousing color={collector.color} uid={uid}/>
-      {draft?<text className="specimen-unknown" y="8" textAnchor="middle">?</text>:<g transform="translate(0 -1) scale(.35)"><MaterialObject shape={collector.choice} material={collector.material} uid={uid} miniature/></g>}
-      <circle cy="-36" r="2" fill={draft?'#5b7085':collector.color}/><text className="oh-program-label" y="51" textAnchor="middle" fill={collector.color}>PROGRAM {collector.letter}</text>
-    </g>)}
-  </svg><SpecimenOptics places={places} colors={colors} onReady={setThreeReady}/></div>;
+  return <div className={`specimen-assembly${threeReady ? ' has-optics' : ''}`} data-draft={draft}>
+    <svg ref={svg} className="oh-shortcut-scene specimen-scene" viewBox="0 0 540 356" role="img" aria-label={label} data-running={running} data-draft={draft} data-run={runSequence}>
+      <defs><MaterialDefinitions uid={uid}/></defs>
+      <g className="specimen-atmosphere" aria-hidden="true">
+        <ellipse cx={starX} cy="112" rx="145" ry="120" fill={`url(#${uid}-${starMaterial}-bloom)`}/>
+        <ellipse cx={circleX} cy="112" rx="145" ry="120" fill={`url(#${uid}-${circleMaterial}-bloom)`}/>
+        <ellipse cx="270" cy="140" rx="256" ry="64" transform="rotate(-14 270 140)" fill="none" stroke={`url(#${uid}-orbit)`} strokeWidth=".6"/>
+        <ellipse cx="270" cy="126" rx="239" ry="46" transform="rotate(17 270 126)" fill="none" stroke={`url(#${uid}-orbit)`} strokeWidth=".4" opacity=".55"/>
+        <path d="M270 42V207" stroke="#b9d9ed" strokeWidth=".5" strokeOpacity=".12" strokeDasharray="1 6"/>
+        {[{ x: starX, material: starMaterial }, { x: circleX, material: circleMaterial }].map(item => <g key={item.material}>
+          <ellipse cx={item.x} cy="181" rx="85" ry="12" fill={`url(#${uid}-${item.material}-caustic)`}/>
+          <path d={`M${item.x - 39} 182Q${item.x} 186 ${item.x + 39} 182`} stroke={materials[item.material].pale} strokeWidth=".6" strokeOpacity=".25" fill="none"/>
+        </g>)}
+      </g>
+      {[162, 378].map((x, i) => <g key={x} className="specimen-position-mark"><path d={`M${x - 37} 30h12m50 0h12`} stroke="#9cb8d0" strokeOpacity=".35" strokeWidth=".5"/><text x={x} y="33" textAnchor="middle">{i ? 'RIGHT' : 'LEFT'}</text></g>)}
+      <g className="oh-object specimen-floating-object" style={{ transform: `translate(${starX}px, 111px)` }} data-shape="star" data-color={starMaterial}><MaterialObject shape="star" material={starMaterial} uid={uid}/></g>
+      <g className="oh-object specimen-floating-object" style={{ transform: `translate(${circleX}px, 111px)` }} data-shape="circle" data-color={circleMaterial}><MaterialObject shape="circle" material={circleMaterial} uid={uid}/></g>
+      <g className="specimen-labels"><text className="oh-object-label" x={starX} y="202" textAnchor="middle">{colors ? 'TEAL STAR' : 'GOLD STAR'}</text><text className="oh-object-label" x={circleX} y="202" textAnchor="middle">{colors ? 'GOLD CIRCLE' : 'TEAL CIRCLE'}</text></g>
+      {!draft && collectors.map((collector, i) => {
+        const targetX = collector.choice === 'star' ? starX : circleX, nodeX = 93 + i * 177;
+        const path = `M${targetX} 214C${targetX} 238 ${nodeX} 226 ${nodeX} 252`;
+        return <g className={`oh-choice-wire specimen-signal specimen-signal-${i}`} key={`${collector.letter}-${runSequence}`}>
+          <path d={path} stroke={collector.color} strokeWidth=".65" opacity=".4" fill="none"/>
+          {running && <><path className="specimen-signal-packet specimen-packet-bloom" d={path} pathLength="100" stroke={collector.color} strokeWidth="5" fill="none"/><path className="specimen-signal-packet" d={path} pathLength="100" stroke="#f4ffff" strokeWidth="1.5" fill="none"/></>}
+          <circle cx={targetX} cy="214" r="1.5" fill={collector.color}/>
+        </g>;
+      })}
+      {collectors.map((collector, i) => <g key={collector.letter} className={`specimen-collector specimen-collector-${collector.letter.toLowerCase()}`} transform={`translate(${93 + i * 177} 290)`}>
+        <rect x="-68" y="-34" width="136" height="81" rx="13" fill={`url(#${uid}-readout)`} stroke="#a9cce4" strokeOpacity=".18" strokeWidth=".6"/>
+        <path d="M-54-34H-28" stroke={collector.color} strokeWidth="1.4" strokeOpacity={draft ? .2 : .8}/>
+        <text className="oh-program-label" y="-16" textAnchor="middle" fill={collector.color}>PROGRAM {collector.letter}</text>
+        {draft ? <text className="specimen-unknown" y="22" textAnchor="middle">?</text> : <g className="specimen-output" key={`${collector.choice}-${collector.material}-${runSequence}`} transform="translate(0 18) scale(.32)"><MaterialObject shape={collector.choice} material={collector.material} uid={uid}/></g>}
+        <circle cy="-38" r="1.6" fill={draft ? '#68839e' : collector.color}/>
+      </g>)}
+      <g className="specimen-readout-divider" stroke="#a9cce4" strokeOpacity=".1" strokeWidth=".5"><path d="M20 234h28m444 0h28"/></g>
+    </svg>
+    <SpecimenOptics places={places} colors={colors} onReady={setThreeReady}/>
+  </div>;
 }

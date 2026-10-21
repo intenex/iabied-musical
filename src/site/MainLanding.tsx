@@ -33,17 +33,17 @@ export function MainLanding() {
   }, []);
   return <main ref={landing} className="ml-landing" aria-labelledby="ml-title">
     <div className="ml-shell">
-      <div className="ml-edition"><span>A musical about the future of intelligence</span><span>{SONGS.length} songs · A world of questions</span></div>
+      <div className="ml-edition"><span>Music. Machines. Possible futures.</span><span>{SONGS.length} songs · A world of questions</span></div>
       <section className="ml-hero">
         <div className="ml-title-block">
-          <div className="ml-title-atmosphere" aria-hidden="true"><LuminousField className="ml-title-sculpture"/></div>
-          <p className="ml-kicker">Come for the music.{' '}<br />Stay for the question.</p>
-          <h1 id="ml-title"><span>If anyone<br/>builds it,</span><em>everyone<br className="ml-wide-break"/> dies<span className="ml-period">.</span></em></h1>
-          <p className="ml-intro">An extraordinary claim deserves more than a chorus. Experience the story. Play with the ideas. Decide what you think.</p>
-          <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a>
+
+          <p className="ml-kicker"><span className="ml-live-mark" aria-hidden="true"/> A musical about the future of intelligence</p>
+          <h1 id="ml-title"><span>If anyone<br/>{' '}builds it,</span><em>everyone dies<span className="ml-period">.</span></em></h1>
+          <p className="ml-intro">An extraordinary claim deserves more than a chorus. Enter the story. Play with the ideas. Decide what you think.</p>
+          <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a><figure className="ml-future-art"><LuminousField className="ml-title-sculpture"/><figcaption><span aria-hidden="true"/>A future still unwritten.</figcaption></figure>
         </div>
         <div className="ml-first-play">
-          <header><span className="ml-kicker">Start with a small mystery</span><h2>Same answer.<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change the example. Can you tell their rules apart?</p></header>
+          <header><span className="ml-kicker"><b className="ml-experiment-index">00</b> Your first encounter</span><h2>Same answer.<br/><em>Different reasons.</em></h2><p>Three programs. One answer. Change the example and discover what each one follows.</p></header>
           <SameAnswerExperiment nextHref="/explore/#/learn/generalization"/>
         </div>
       </section>

@@ -2,12 +2,14 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-22 from ~00:40 UTC)
+## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-21 ~15:45-17:40 UTC; wrapped)
 
-**State (in progress):** 14~warning's single landed (4d4bd001). The rim panel's furniture clearance (item 1, 15's fridge
-streak) is in QA from out/wt-kdev :5199 (uncommitted there; `<M>/keeper-r8/rim-clear.patch`), and the centred lens (10's
-OTS at 26.0) is queued for QA from out/wt-props :5196 (`lens-only.patch`). 19's laugh close was checked and left as it
-is (below).
+**State at the wrap:** all four items done. Landed on main: 4d4bd001 (14~warning's single), cc570d66 (RIM_CLEAR, 15's
+fridge streak), fc867ff3 (the centred lens). 19's laugh close was checked and left as it is, and 10's 26.0 "focus pulse"
+went to acting as a head roll (both below). 13~ai-checks-ai 0-0.6 (June dropping into her chair) stays with acting; not
+touched. Nothing is uncommitted. My servers :5196-:5199 are stopped, and out/wt-k2, out/wt-kdev and out/wt-props are clean at fc867ff3 (rebuild wt-k2 when main moves).
+**At the next freeze's re-pin,** add 14~warning's landscape single (i 2: ang -0.15, z 0.8, lead 0) to the hand pins to
+check (it must read back as pinned). RIM_CLEAR and LENS_CENTRED are code and survive genapproved.
 
 Scratch: `<M>/keeper-r8/`. `tools/`: `rimscan.mts` (the rim panel's furniture scan, every film both aspects, posed fast,
 ~30 s a film), `ab.sh` (main :5197 against a probe, frame pairs), `strobelog.mts` (each frame's sub-frame count),
@@ -26,6 +28,29 @@ committed), a 5th and 6th field took z and lead.
   her edge: clean all shot (`w14/v1-left.jpg`). The 9:16 pin was already clean and is unchanged. QA 14~warning, both
   aspects: other-in-single 1 -> 0, nothing new or worse. **A hand pin for the next freeze's re-pin** (check it reads back
   as pinned).
+- cc570d66: RIM_CLEAR. The close-up rim's panel (a real 25 cm area light 55 cm behind the head) keeps 4 cm clear of the
+  furniture (SOLIDS but the chairs and the freezer's swing). It moves in along its line and shrinks with the distance, so
+  the light on the head stays the same. In 15's single at the stove (3.4-10.6) it stood 4-5 cm inside the freezer door's
+  corner: the hot white streak beside Felix's head (review-r7 item 7; `f15/rim-ab2.jpg`).
+  - What it touches (`rimscan.mts` over every film, both aspects, 2 fps):
+    - 05: 2-10 and 39-43, the same fridge glare;
+    - 05~retrain: 10.5-11.5;
+    - 14: 9-10, a white patch on the fridge beside June's bun;
+    - 10: the close at 33.5-36.5, a lit wedge on the wall behind Felix (the coats; the panel goes to its 0.2 m minimum);
+    - 06, 18 and 18~enforce: the plant's leaves, nothing visible;
+    - 15 in 9:16: the hood.
+  - A/Bs in `rim/` (`rim-zoom.jpg`). The hair rims read as before.
+  - QA of the eight films, both aspects (`c/main` -> `c/rim`): identical counts.
+  - `&toyrimclear=0` turns it off; `&toyrimlog` lists the frames it acts on.
+- fc867ff3: LENS_CENTRED. The depth of field is the sub-frames' aperture samples, and the golden spiral's first n points
+  don't average to the lens's middle (n 4: +0.14/+0.09 of the radius, n 5: -0.09/+0.03). Every soft thing moved by a
+  fraction of its blur wherever STROBE's count changed for a frame.
+  - cinema.ts Lens.centred (off by default) takes the mean off; only the toy look sets it (`&toylensold` plays the old).
+  - 10's soft foreground ear at the 5 -> 4 and 4 -> 5 frames (26.07, 26.13): frame-to-frame change 0.65 -> 0.39 grey
+    levels on average.
+  - Non-toy films are untouched: 12 frames of grown-3d, andyet-3d, ladder-3d and gohard-3d are byte-identical to main
+    (`ident2/`). Main against itself differs by 1 px at 1 level on a repeat, the GPU's noise.
+  - QA of 10 and 19, both aspects: identical counts.
 
 **Looked at, not changed:**
 - **19's laugh close (49.5-56.6) on main, both aspects at full size.**
@@ -48,9 +73,9 @@ committed), a 5th and 6th field took z and lead.
     It moves the soft foreground head 15 mm, 58 px at 1080.
   - Its motion blur raises the strobe's travel from 2.6 to 11.7 px and the sub-frame count from 4 to 5. That's why the
     ear reads softer for those frames.
-  - Sent back to acting with the numbers (the director, 2026-10-22).
-  - Underneath, a lens flicker of my own: the aperture spiral's middle moves with the sub-frame count, so soft areas shift
-    by about a pixel wherever the count changes. That's the centred-lens step.
+  - Sent back to acting with the numbers (the director, 2026-10-21).
+  - Underneath it, a lens flicker of my own: the aperture spiral's middle moved with the sub-frame count. Fixed in
+    fc867ff3 (above).
 
 ## RESUME HERE (run 7, camera steps on main after run 6 landed; 2026-10-21 08:15-12:35 UTC; wrapped)
 
