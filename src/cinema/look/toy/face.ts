@@ -192,6 +192,38 @@ export const EYE_AIM = { converge: 0, splay: 0.5 };
   if (q) [EYE_AIM.converge, EYE_AIM.splay] = q.split(',').map(Number);
 }
 /**
+ * THE EYES AS THE LENS READS THEM (run 7). A viewer reads a look from where each iris sits in the opening the lids leave,
+ * and on this toy that opening is not round the socket's axis: the lid shells and the face's eye-hole stand in front of the
+ * ball, the opening is deep at its outer corner, and through it the lens sees the part of the ball that faces it. Measured
+ * on flat-coloured frames (`&toyeyeid`: the iris magenta, the white green) from a ring of cameras round each face with the
+ * eyes held at fixed turns (`&toyeyefix`; tools/toyface/eyeline.mts --orbit, eyeread.py): the turn (rad, + toward the outer
+ * corner) that sits the iris in the middle of the opening the lens sees is `a` plus `b` × the lens's yaw from the socket's
+ * axis (+ toward the outer corner) taken within `lim` (Felix and June 14.5 deg + 0.25 ×, the far eye of a three-quarter view
+ * 4-7 deg; Okafor 15.5 deg, his heavy lids leaving a slit), and from there the iris crosses its opening at about 1 of its half-width per `half` rad.
+ * Aimed at its target in 3D, the iris read toed-in: face on, each sat 0.23 of its opening in toward the nose (01's Felix at
+ * 87.0, crossed); in three-quarter the near eye's iris sat in its inner corner while the far eye's, on the partner's side of
+ * the face, sat in the middle of its opening, and the pair read as looking the other side of the lens from the partner (the
+ * over-the-shoulders 01 49-56, Felix with June screen-left, and 10 1.7-27.5, Okafor with Felix screen-right; the director,
+ * run 7). Centred in their openings, the near eye of a three-quarter view was aimed into the lens and the pair read as eye
+ * contact with the audience.
+ * So for the lens that draws them (eyesFor) both eyes sit at the same place in their openings, `read` of the half-width
+ * toward the target's side: `gain` × the sine of the target's yaw from the lens (seen from between the eyes, in the head's
+ * frame), at most `max`: two eyes on one point, a little off the lens toward the person in a close, further as the target
+ * lies further round (a profile's iris at the front of its opening). The eyes' own offsets (FacePose.eyes.x: darts, the
+ * listener, life) turn on top, EYE_TURN limits it all, and the pitch is the 3D aim's. From `back`[0] to [1] (rad, the lens
+ * round past the ball's side) the turn eases back to the 3D aim. Only what a lens draws changes: the pose's eyes (no lens)
+ * are EYE_AIM's. `&toyeyeread=0` turns it off; `&toyeyeread=1,gain` tries a gain
+ */
+export const EYE_READ = { a: { june: 0.25, felix: 0.253, okafor: 0.27, ada: 0.24 } as Record<CharId, number>, b: 0.25, lim: [-0.52, 1.05] as [number, number], half: 0.8, gain: 0.5, max: 0.55, back: [1.35, 1.65] as [number, number], on: 1 };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeread') : null;
+  if (q) {
+    const v = q.split(',').map(Number);
+    EYE_READ.on = v[0];
+    if (v.length > 1) EYE_READ.gain = v[1];
+  }
+}
+/**
  * an eye turns at most `max` (rad) from its socket's axis, softly from `soft`, and the head turns the rest of the way: the
  * iris is 34 deg across and the face cuts the ball at about 39 deg, so turned the old 0.55 in its socket the iris went
  * round past the cap, and seen from the other side the eye was all white (14's Felix looking back at June at 1.0 and 13.2
@@ -349,6 +381,21 @@ export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.36, lowMax: 
 /** look-dev: `&toyfacelog`: each posed face's channels (clamped, as played), blink and FacePose.mouth to globalThis.__toyFaceLog[id] (tools/toyface/chlog.mts) */
 const FACE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfacelog') !== null;
 
+/**
+ * look-dev: `&toyeyeid`: the eyeballs drawn flat, the iris magenta and the white green, so the eye as the lens sees it (its
+ * iris inside the opening the lids and the face leave) can be measured on a frame (tools/toyface/eyeread.py)
+ */
+const EYE_ID = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyeyeid') !== null;
+/** look-dev: `&toyeyefix=yaw,pitch`: both eyes held at this turn in their sockets (rad; yaw + toward the eye's outer corner) */
+const EYE_FIX = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toyeyefix')?.split(',').map(Number) ?? null) : null;
+function eyeIdMaterial(irisA: number) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uIrisA: { value: irisA }, uGaze: { value: new THREE.Matrix3() }, uLidU: { value: 0 }, uLidD: { value: 0 } },
+    vertexShader: 'varying vec3 vObj;\nvoid main() { vObj = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uIrisA; varying vec3 vObj;\nvoid main() { vec3 n = normalize(vObj); gl_FragColor = acos(clamp(n.z, -1.0, 1.0)) < uIrisA ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(0.0, 1.0, 0.0, 1.0); }',
+  });
+}
+
 /** a baked piece's morph deltas (attributes mp_<morph>, mn_<morph>) into three.js morph targets (relative), once */
 function takeMorphs(g: THREE.BufferGeometry) {
   if (g.morphAttributes.position) return;
@@ -437,7 +484,7 @@ export class ToyFace {
       group.scale.set(s, 1, 1);
       this.headGroup.add(group);
       const { mat, uniforms } = eyeMaterial(F.iris, F.irisA, F.pupilA);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), mat);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(F.eye.r, 64, 48), EYE_ID ? eyeIdMaterial(F.irisA) : mat);
       group.add(ball);
       // (each eye its own lid geometry: LID_CRESCENT bends it per eye)
       const lidU = rigid(geo.lidU.clone(), lidM, group, 'lidU');
@@ -510,6 +557,7 @@ export class ToyFace {
     this.headGroup.updateMatrix();
     const headInv = this.headGroup.matrix.clone().invert();
     const tgtHead = lookFig ? lookFig.clone().applyMatrix4(headInv) : null;
+    this.tgtHead = tgtHead;
     if (FACE_LOG && tgtHead) Object.assign((globalThis as { __toyFaceLog?: Record<string, object> }).__toyFaceLog![this.id], { tgt: tgtHead.toArray(), tgtH: tgtHead.toArray() });
     const eyeMid = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
     this.eyes.forEach((e, i) => {
@@ -527,7 +575,7 @@ export class ToyFace {
         yaw = Math.max(-1.2, Math.min(1.2, yaw)) * (1 - ss01(1.6, Math.PI, Math.abs(yaw)));
       }
       const dx = (Fp.eyes?.x ?? 0) * (i === 0 ? 1 : -1);
-      this.eyeWant[i] = { yaw: yaw + dx, pitch: Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0))) };
+      this.eyeWant[i] = { yaw: yaw + dx, pitch: Math.max(-0.4, Math.min(0.45, pitch + (Fp.eyes?.y ?? 0))), dx };
     });
     const c = this.channels;
     // each eye's lids from its own channels (the old lids / squint inputs are in them; a cheek's raise pushes its lower lid)
@@ -706,8 +754,10 @@ export class ToyFace {
   }
 
   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
-  private eyeWant: { yaw: number; pitch: number }[] = [];
+  private eyeWant: { yaw: number; pitch: number; dx: number }[] = [];
   private eyeLids = [0, 1].map(() => ({ blink: 0, droop: 0, squint: 0, brow: 0, roll: 0, lift: 0 }));
+  /** the look target in the head's space as last posed (EYE_READ) */
+  private tgtHead: THREE.Vector3 | null = null;
   /** the lens (world) the eyes are turned for now (NaN: none since the last pose) */
   private eyeLens = new THREE.Vector3(NaN, NaN, NaN);
   /**
@@ -716,15 +766,31 @@ export class ToyFace {
    */
   private aimEyes(lens: THREE.Vector3 | null) {
     const F = FACE[this.id];
+    // (EYE_READ: the read both eyes take in their openings, from the target's yaw from the lens seen from between the eyes)
+    let read = 0;
+    if (lens && this.tgtHead && EYE_READ.on) {
+      this.headGroup.updateWorldMatrix(true, false);
+      const l = lens.clone().applyMatrix4(this.headGroup.matrixWorld.clone().invert());
+      const m = new THREE.Vector3(0, this.anchors.eyeL[1], this.anchors.eyeL[2]);
+      const d = Math.atan2(this.tgtHead.x - m.x, this.tgtHead.z - m.z) - Math.atan2(l.x - m.x, l.z - m.z);
+      read = Math.max(-EYE_READ.max, Math.min(EYE_READ.max, EYE_READ.gain * Math.sin(d)));
+    }
     this.eyes.forEach((e, i) => {
       const { blink, droop, squint, brow, roll, lift } = this.eyeLids[i];
-      const want = this.eyeWant[i] ?? { yaw: 0, pitch: 0 };
+      const want = { ...(this.eyeWant[i] ?? { yaw: 0, pitch: 0, dx: 0 }) };
       // (EYE_TURN: from the side, hardly at all away from the lens)
       let mx = EYE_TURN.max;
       let kSide = 0;
       if (lens) {
         const lc = lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert());
         const cy = Math.atan2(lc.x, lc.z);
+        // (EYE_READ: the iris where the read puts it in the opening this lens sees; + read is toward the head's +x, which is
+        // this eye's outer side for the left eye and its nose's side for the right)
+        if (EYE_READ.on) {
+          const mid = EYE_READ.a[this.id] + EYE_READ.b * Math.max(EYE_READ.lim[0], Math.min(EYE_READ.lim[1], cy));
+          const r = mid + read * EYE_READ.half * (i === 0 ? 1 : -1) + want.dx;
+          want.yaw += (r - want.yaw) * (1 - ss01(EYE_READ.back[0], EYE_READ.back[1], Math.abs(cy)));
+        }
         kSide = ss01(EYE_TURN.side[0], EYE_TURN.side[1], Math.abs(cy));
         if (want.yaw * cy < 0) mx = EYE_TURN.max + (EYE_TURN.away - EYE_TURN.max) * kSide;
       }
@@ -749,7 +815,8 @@ export class ToyFace {
           (lg.eyes ??= [])[i] = { want: want.yaw, mx, kSide, yaw, pitch, lensYaw: Math.atan2(lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert()).x, lens.clone().applyMatrix4(e.group.matrixWorld.clone().invert()).z), toLens: ang(lens), toTgt: tl ? ang(new THREE.Vector3().fromArray(tl)) : NaN, side };
         }
       }
-      e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
+      if (EYE_FIX) e.ball.rotation.set(EYE_FIX[1], EYE_FIX[0], 0, 'YXZ');
+      else e.ball.rotation.set(pitch, yaw, 0, 'YXZ');
       const m3 = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(e.ball.rotation));
       e.uni.uGaze.value.copy(m3);
       const cr = ss01(LID_CRESCENT.from, LID_CRESCENT.to, squint);
@@ -811,6 +878,25 @@ export class ToyFace {
     this.eyeLens.copy(p);
     this.aimEyes(p);
     for (const e of this.eyes) e.group.updateMatrixWorld(true);
+    // (&toyfacelog: the eyes as this lens draws them, in the world: each ball's centre, its gaze (the iris's axis), its
+    // socket's axis (the opening's middle) and radius, the lens and the look target; tools/toyface/eyeline.mts)
+    if (FACE_LOG) {
+      const lg = (globalThis as { __toyFaceLog?: Record<string, { tgtH?: number[]; drawn?: unknown }> }).__toyFaceLog?.[this.id];
+      if (lg) {
+        this.headGroup.updateMatrixWorld(true);
+        const tw = lg.tgtH ? new THREE.Vector3().fromArray(lg.tgtH).applyMatrix4(this.headGroup.matrixWorld).toArray() : null;
+        const r = FACE[this.id].eye.r;
+        lg.drawn = {
+          lens: p.toArray(),
+          tgt: tw,
+          eyes: this.eyes.map((e) => {
+            const c = new THREE.Vector3().setFromMatrixPosition(e.ball.matrixWorld);
+            const sx = new THREE.Vector3().setFromMatrixScale(e.ball.matrixWorld).y;
+            return { c: c.toArray(), g: new THREE.Vector3(0, 0, 1).transformDirection(e.ball.matrixWorld).toArray(), sock: new THREE.Vector3(0, 0, 1).transformDirection(e.group.matrixWorld).toArray(), out: new THREE.Vector3(1, 0, 0).transformDirection(e.group.matrixWorld).toArray(), up: new THREE.Vector3(0, 1, 0).transformDirection(e.group.matrixWorld).toArray(), r: r * sx, yaw: e.ball.rotation.y, pitch: e.ball.rotation.x };
+          }),
+        };
+      }
+    }
   }
 
   /** feed the eye shader this frame's lights (view space) */
