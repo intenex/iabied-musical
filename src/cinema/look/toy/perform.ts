@@ -100,6 +100,14 @@ const PUT_REST = { cup: 0.14 };
  */
 const LETTER_HOLD = { seated: -0.13, standing: -0.17, tilt: 0.85 };
 /**
+ * CUP_SETTLE: a cup set down with one hand in an insert on it (the Director's shot at its landing) comes off it and back to the
+ * rest over `back` s after PUT_REST's beat (PUT.back's 0.31 otherwise), the fingers opening at PUT.back's pace. (Off the wall
+ * and back to the rest in 0.31 s, the hand swept 17 cm across 01's rim-height glass insert in two blurred frames,
+ * 96.93-97.03, review r6. Only in an insert, where the hand fills the frame: everywhere, the slower withdraw dragged Felix's
+ * wrapped fingers 2.4 cm through his glass at 13's 67.27, acting-cup-settle.patch)
+ */
+const CUP_SETTLE = { back: 0.6 };
+/**
  * PUT_CALM: a cup is set down calmly: the carry sets off `early` s before the event (landing as before, so it takes 1.1 s, not
  * 0.6), and a seated reach's closing lean, measured at the landing, comes in over the whole carry and goes back over `leanOut` s
  * after the landing (from the carry's second half and back over 0.45 s, Felix's set-down on "One try." lunged his head and
@@ -4053,7 +4061,7 @@ export class Performer {
           if (e.hand !== s && e.hand !== 'B') continue;
           if (e.verb === 'hold') from = e.t - PICK.reach;
           else if (Number.isFinite(from)) {
-            if (from < b && e.t + PUT.carry + PUT.back + SETTLE.tail > a) return true;
+            if (from < b && e.t + PUT.carry + this.putBackOf(e) + SETTLE.tail > a) return true;
             from = -Infinity;
           }
         }
@@ -4113,6 +4121,16 @@ export class Performer {
     }
     this.phraseHands.set(ph, out);
     return out;
+  }
+  /** CUP_SETTLE: a cup set down with one hand in an insert on it (look-dev: globalThis.__toyAB.cupsettle = false, off) */
+  private settleIn(e: { prop: string; hand: string; t: number }) {
+    if (e.hand === 'B' || !CUP_PROPS.has(e.prop) || !abOn('cupsettle')) return false;
+    const sh = this.scene.director.shot(e.t + PUT.carry);
+    return sh.kind === 'insert' && sh.prop === e.prop;
+  }
+  /** a put-down's withdraw (s from the landing): CUP_SETTLE's in an insert on the cup, PUT.back otherwise */
+  private putBackOf(e: { prop: string; hand: string; t: number }) {
+    return this.settleIn(e) ? PUT_REST.cup + CUP_SETTLE.back : PUT.back;
   }
   /** TEMPLE_POSED: the index's tip (world) of a posed hand */
   private indexTip(c: ToyCharacter, s: 'L' | 'R') {
@@ -4638,7 +4656,8 @@ export class Performer {
           // (SETTLE: back past where it's going and settling there)
           // (PUT_OFF_TOP.rest: set down by its top handle, the hand stays on it a beat before it leaves, inside the same withdraw)
           const rest = PUT_OFF_TOP.props.has(e.prop) ? PUT_OFF_TOP.rest : CUP_PROPS.has(e.prop) ? PUT_REST.cup : 0;
-          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, PUT.back - rest);
+          const back = this.putBackOf(e);
+          const k = e.hand === 'B' ? minJerk(clamp((t - e.t - PUT.carry) / PUT.back, 0, 1)) : settled(t - e.t - PUT.carry - rest, back - rest);
           if (e.hand === 'B') {
             // a two-handed let-go: each hand comes off its side outward and up first, then back to the body (straight
             // back, a hand on a wall drew in through the box)
@@ -4656,7 +4675,7 @@ export class Performer {
             const out = target.wrist.clone().sub(ctr).setY(0);
             if (out.lengthSq() > 1e-8) out.normalize();
             const off = target.wrist.clone().addScaledVector(out, PUT_OFF.out * S1).addScaledVector(UP, PUT_OFF.up * S1);
-            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (PUT.back - rest)) / 0.45, 0, 1));
+            const k1 = minJerk(clamp(((t - e.t - PUT.carry - rest) / (back - rest)) / 0.45, 0, 1));
             // (back to a rest in the lap over the table's edge, not through it: straight, the fingers swept under the top
             // and its push threw the hand 3 cm inside a frame, 01's Felix leaving the glass at 97.1 s)
             a.wrist.copy(seated ? lapLerp(c, target.wrist.clone().lerp(off, k1), a.wrist, k) : target.wrist.clone().lerp(off, k1).lerp(a.wrist, k));
@@ -4672,7 +4691,10 @@ export class Performer {
             this.elbowLifted.set(s, 1 - clamp(k, 0, 1));
           } else a.wrist.copy(target.wrist.clone().lerp(a.wrist, k));
           a.hand.copy(target.hand.clone().slerp(a.hand, Math.min(1, k)));
-          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, k));
+          // (CUP_SETTLE: the fingers open off the cup at PUT.back's pace while the wrist goes slower: opened with the slow wrist,
+          // still wrapped as it drew away, they dragged 1.4 cm through the glass, 01 at 97.10)
+          const kF = this.settleIn(e) ? settled(t - e.t - PUT.carry - rest, PUT.back - rest) : k;
+          a.fingers = mixFingers(target.fingers ?? HANDS.open, a.fingers ?? HANDS.rest, Math.min(1, kF));
           if (e.hand !== 'B' && holdPose.pole) a.pole = holdPose.pole.clone().lerp(a.pole ?? V(0, -1, 0), clamp(k, 0, 1));
           this.elbowOver(plan, body, s, a, f0Props(this.lastFrame), e.prop, t);
           if (s === hands[0]) holds.push({ prop: e.prop, grip: null, droppedAt: st.to });
@@ -4866,7 +4888,7 @@ export class Performer {
     for (const e of plan.hands) {
       // (a put-down's prop stays out of the hand's way until the hand has withdrawn: from a third of the way back, it pushed
       // the hand still over it 7 cm in 4 ms, 13's Felix leaving the glass at 67.1 s)
-      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + PUT.back] : [Infinity, -Infinity];
+      const [a, b] = e.verb === 'hold' ? [e.t, e.t + PICK.reach + PICK.lift] : e.verb === 'drop' ? [e.t, e.t + PUT.carry + this.putBackOf(e)] : [Infinity, -Infinity];
       if (t < a - HANDLE_FADE || t > b + HANDLE_FADE) continue;
       const inW = ss(a - HANDLE_FADE, a, t) * (1 - ss(b, b + HANDLE_FADE, t));
       handW.set(e.prop, Math.min(handW.get(e.prop) ?? 1, 1 - inW));
@@ -4917,8 +4939,9 @@ export class Performer {
     const landK = (s: 'L' | 'R') => {
       let k = 0;
       for (const e of plan.hands) {
-        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + PUT.back) continue;
-        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + PUT.back * 0.2, e.t + PUT.carry + PUT.back * 0.7, t)));
+        const bk = e.verb === 'drop' ? this.putBackOf(e) : PUT.back;
+        if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B') || t < e.t || t > e.t + PUT.carry + bk) continue;
+        k = Math.max(k, ss(e.t + PUT.carry * 0.4, e.t + PUT.carry * 0.9, t) * (1 - ss(e.t + PUT.carry + bk * 0.2, e.t + PUT.carry + bk * 0.7, t)));
       }
       return k;
     };
@@ -4927,7 +4950,7 @@ export class Performer {
       let k = 0;
       for (const e of plan.hands) {
         if (e.verb !== 'drop' || (e.hand !== s && e.hand !== 'B')) continue;
-        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + PUT.back, t)));
+        k = Math.max(k, ss(e.t, e.t + PUT.carry * 0.2, t) * (1 - ss(e.t + PUT.carry, e.t + PUT.carry + this.putBackOf(e), t)));
       }
       return k;
     };
@@ -5517,7 +5540,7 @@ export class Performer {
       for (const p of this.plans.values())
         for (const e of p.hands) {
           if (e.prop !== name) continue;
-          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + PUT.back : PICK.reach + PICK.lift) + CUP_REST.clear;
+          const a = e.t - CUP_REST.clear, b = e.t + (e.verb === 'drop' ? PUT.carry + this.putBackOf(e) : PICK.reach + PICK.lift) + CUP_REST.clear;
           if (e.verb === 'hold' && e.t <= 0.05) { if (t > a) wE = 0; continue; }
           wE *= 1 - ss(a - CUP_REST.ease, a, t) * (1 - ss(b, b + CUP_REST.ease, t));
         }
