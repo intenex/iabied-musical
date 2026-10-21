@@ -70,6 +70,19 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 **07 19.66-19.70 (review-r7's one-frame jump after June's blink), checked at full size:** not the lids. June turns her head ~24 deg from "away" to Felix (her look track's FELIX at 19.44) over 19.55-19.80 with a blink on the turn, as people do. The head's yaw per frame is +0.8, +2.8, +1.2, +3.2, +6.7, +5.7, +3.0, +0.5 deg: a small hitch at 19.633, and the fastest frame (19.70) is the scan's "jump". Frames `<M7>/b07/seq.png`, probe `<M7>/b07/cam.mts`. The turn's pacing is perform.ts's (acting's LOOK_PACE / eyes-lead), not the face's.
 
+**Step 7, `80b3f183`: the far eye of a three-quarter view keeps the near one's expression (face.ts `EYE_FAR` {from 0.2, to 0.75, open 0.04, openSq 0.1, low 0.1, bend 0.8}; the director's item, June's laugh close 19 50.0-50.5).**
+- Seen from its nose's side, an eye's opening foreshortens to a slot and a squinting eye's crescent to a wedge, so June's far eye read as squinting while the near one was open.
+- Measured on `&toyeyeid` frames (`<M7>/bin/eyeopen.py`): the two openings' heights are equal in 3D (ratio 0.95-1.01), so it's the view, not the pose. Hence the animators' cheat, per lens: as the lens comes round to the eye's nose side (`from`..`to` rad), its upper lid opens `open` (+ `openSq` x the squint's crescent share), its lower lid drops `low` and the crescent's bend eases by `bend` (x the crescent share).
+- Only what a lens draws changes. `&toyeyefar=0,0,0,0` turns it off.
+- Frames: `<M7>/v/efar3.png`, `<M7>/v/efar4.png` (19 50.1-50.5 at 1280), `<M7>/ab_fareye.png` (closes and laughs: 07 5, 16~the-number 10, 15 44.5, 01 31.2, 09 32.0, 14 10.5, 13~ai 14.2, 10 22; off | on; subtle everywhere but the squinting far eye).
+- Clip: `out/review/9-fareye-book-19-49.5-53-{before,after}.mp4` (before `&toyeyefar=0,0,0,0`).
+- QA: lid-through and iris-hidden on every film, both aspects (`<M7>/qa/L`).
+
+**Next (the director, 2026-10-22): the AWAY_LENS hold fix, in perform.ts, AFTER acting's 46a06801 (HEAD_LENS on the eyes' eye-line, next-acting-r7) lands on main (check `git log origin/main -- src/cinema/look/toy/perform.ts`).**
+- Shape: after a look has held past ~15 deg in the head for ~0.4 s, ease the head round so the eyes settle at 10-12 deg. The head adds only what the eyes give back. Own off-switch (`&toy...=0`).
+- Check at full size: 18~enforce 12.5-15.1, 18 16.8, 14 14.07. Whole-film QA on those films. Clip with sound.
+- Where: perform.ts' look composition (~6776 AWAY_LENS's point; ~6856 headLook; character.ts takes F.look with headFollow 0.7 and EYE_TURN's limit). The hold's time = t - (the look track's change time + LOOK_TURN), pure in t. The eye pitch is the main part in 18~enforce (25 deg down: AWAY_LENS.down 0.5 m at 2 m) as well as the yaw at its 20 deg limit.
+
 **The eyes' motion, whole show (the user's "smooth, natural eyes"; `tools/toyface/eyemotion.mts`, new: every film posed fast at 30 fps, per character while its face is toward the lens: the true world gaze from face.ts's log (`&toyfacelog`'s gazeW/eyeW/lookW, each eye's turn and lids), the head from the pose log; summaries `<M7>/bin/emsum.py <dir>`, data `<M7>/em3/`).**
 - Felix 716 s, June 1114 s on screen facing the lens.
 - Saccades 0.68 / 0.60 a second (calm). Slow ones (taking more frames than a real saccade of their size, head still, no blink) 17 / 10; the worst are 18-20 deg "away" glances over 4 frames with a soft start. At full size (07 3.4, `<M7>/sac/seq.png`) the move itself is 2 frames, natural.
