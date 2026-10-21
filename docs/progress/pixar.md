@@ -65,6 +65,26 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
   - **The 01/10 eye-line cause (pixar-face-r7):** the 3D eyes DO aim at the partner, but the lids and eye-hole stand in front of the ball. The opening the lens sees is centred ~12 deg + 0.41 x the lens yaw out from the socket axis, so face-on irises read 7-10 deg toward the nose (crossed) and three-quarter pairs read as looking away. The fix, face.ts EYE_READ, turns each eye by its lens's opening offset plus a lead toward the target. The director asked for frames at 1280x720 and 540p before the sweep (no walleye, no audience eye contact in an OTS).
   - The user's page section 8 has 18 before/after pairs.
   - Next: land the eye fix and the acting regressions on main, then `bash out/review/fullrev.sh HEAD full-r7` for the user (render through the reset).
+- **Run 7 on main, first window (to 2026-10-21 ~09:45 UTC).** Each step was QA'd whole-film in both aspects against main before landing.
+  - **Face:** 6e144c5b EYE_READ (pixar-face-r7). Each eye turns for the opening its lens sees, and both take the weighted mean of their seen reads, so the pair reads parallel and toward the target. Director-approved at 720p and 540p: 01 52, 01 87, 10 9/22, 07 5, 16~the-number 10, 15 44.5. The eye pass is clean on all 36 films. Off switch: `&toyeyeread=0`. The eyeline sweep of all films is running.
+  - **Acting (pixar-acting-r7):**
+    - 379ee15b HEAD_CLEAR: a brow rub or facepalm hand stays off the posed head; fixes 16 45.23.
+    - bf89f33e: the PHRASE_TABLE edge eased; fixes 16 42.83, 12 39.27 and 15 22.60.
+    - 96103a54/9d543f36 PHONE_READ: 11's phone is up in the close, its screen lighting his face.
+    - WALL_CLEAR is parked as patches/acting-wall-clear.patch.
+  - **Camera (pixar-keeper-int):**
+    - 1cd7cae3: 08~air-gap re-pinned.
+    - 19d46d1a: 04's 21.4 s close cut at 30.37 (`@shot ots JUNE`).
+    - d67a322f: the lamp bead at 1.77 m (off June's bun in 14).
+    - 52c65ef4: HOLD_WIDES; 10's 9:16 wide at 41.82 holds still.
+    - 7a100492: MOVE_CUT waits sitSettle 1.6 s (04 3.45→4.70, 09 OTS, 16 9.06→10.31).
+  - **The user's page:** section 9 (`python3 out/review/mk9.py`) has 6 pairs: four eye clips, the phone, the brow rub.
+  - **full-r7 is rendering:** `bash out/review/fullrev.sh HEAD full-r7` at 9d543f36 → out/review/full-r7 (out/wtrev :5184/:5185, started 09:43 UTC, ~1.5 h).
+  - **Next:**
+    - Keeper: the 9:16 wides past the edge after sits (a follow change; whole-show QA).
+    - Acting: the twins (13 LOOK_BACK.tail, 15 from CHEAT_REAL), 09~sl elbow, the cup release, 08's swing, glance-listen.
+    - Face: lip-sync frame by frame, then June's laugh.
+    - At the next freeze, re-pin every hand pin with a readback check (10, 08~air-gap, 04's new OTS, the MOVE_CUT pins).
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 
 ## Run 3 (started 2026-10-19 00:00 UTC on the 18-core M5 Mac, `Macbook-Pro-14-M5-128GB`)
