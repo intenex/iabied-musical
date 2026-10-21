@@ -12,10 +12,10 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - The continuity pass on 18 and 18~enforce: as the base.
   - Lid-through and iris-hidden on 12, 13 and 19 (TURN_BLINK.apart's and EYE_FAR.read's films; `<M7>/qa/E4`): none. The base (`<M7>/qa/L`) has none either.
   - Keeper's new 18 close on June (56.30-59.33) after the merge: frames at 56.4-59.3 with `&toyeyehold=0` and without are pixel-identical in both aspects (her look is at Felix, a person under HEAD_LENS), `<M7>/v/m18on*`, `<M7>/v/m18off*`.
-- The lid/iris pass on the other 26 speaking films (`<M7>/qa/E5`, three lanes started 22:33 UTC, lists in `<M7>/qa/e5lane{0,1,2}.txt`, logs `<M7>/qa/e5{a,b,c}.log`): by 23:04, 13 done with none (01, 02, 03, 04, 04~real-case, 05, 07, 08, 09, 10, 15, 16, 17). Still running then: 01~why-quit, 03~look-inside, 05~retrain, 06, 06~learn-values, 07~a-little-care, 09~speed-limits, 11~balance, 13~ai-checks-ai, 14~warning, 15~the-cures, 16~the-number, 17~china. Read each `<M7>/qa/E5/<film>/<film>-qa.md`'s kind table (empty = none); re-run any missing with `<M7>/bin/qal.sh <M7>/qa/E5 <port> <films...>`. The base (`<M7>/qa/L`) has none anywhere.
+- The lid/iris pass on the other 26 speaking films (`<M7>/qa/E5`, lists in `<M7>/qa/e5lane{0,1,2}.txt`): finished 23:20 UTC, none in any film, as the base (`<M7>/qa/L`). So TURN_BLINK.apart and EYE_FAR.read are checked show-wide.
 
 **Next, in order (the director's list for the next window):**
-1. Finish reading the lid/iris pass above (13 films were still running at the stop). Then watch the next full render for any held look where the head turning with the eyes reads wrong.
+1. Watch the next full render for any held look where the head turning with the eyes reads wrong.
 2. Double blinks (review r8 item 4: the eyes close, open wide for 2-3 frames and close again across fast head lifts, 12 29.7-30.0 and 13 56.8-57.2): fixed by step 9 (TURN_BLINK.apart). Rendered at 30 fps with and without it (`<M7>/v/bl12a_ab.png`, `<M7>/v/bl13a_ab.png`; rows 1-2 with the fix, rows 3-4 without), each is now one blink where there were two, 3-4 frames open between them. Clips: `out/review/9-blinks-{book-12-28.5-31, book-13-56-58.5}-{before,after}.mp4` (before `&toyoff=blinkapart`). Not done: a search for other double blinks (eyemotion's lid list has the blinks per character).
 3. Pucker holes (review r8 item 13, low priority: rounded vowels show small dark holes, "Don't" at 16 30.8-31.1 and "sure" at 01 40.9-41.07): not worked on. The review's sheet `scratchpad/review-r8/frames/lip01_40.jpg` (01 40.87-41.07) shows it: on "sure" the sh's funnel pushes the lips into a small tight O and the mouth's dark interior shows through it as a round hole. Start with 30 fps mouth crops (`<M7>/bin/mouthsheet.py`) and `&toychzero` on the pucker and funnel channels to find which one opens the hole; the likely levers are a smaller opening for a funnel at a nearly shut jaw, or a lighter interior at small openings.
 4. Still pinned at the eye's limit, not the face's to change: 14 14.07 (a walking turn with the look held on Felix, acting's LOOK_BACK rule), 11 43.1 (a long read, the reading rule), 18 15.0-17.0 (June's eyes on Felix, left to acting's HEAD_LENS).
@@ -115,7 +115,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - QA:
   - The continuity pass (jump, head-whip, strobe, snap, cam-jump; both aspects) on 18 and 18~enforce, `<M7>/qa/JB` vs `<M7>/qa/JN`: as the base after the fixes above (the first version had 7-8 head-whips and jumps per film).
   - The full toy-qa on 18, 18~enforce, 14, 11, 08~air-gap: `<M7>/qa/HN3` against `<M7>/qa/HB` (`python3.11 tools/toyqa/qadiff.py <HB> <HN3> <films>`): nothing new or worse in any of the five films, the same counts (11's cloth-through 4 -> 3).
-  - Lid-through and iris-hidden: 12, 13, 19 in `<M7>/qa/E4` (none); the other 26 in `<M7>/qa/E5` (13 none at the stop, 13 running; see the top).
+  - Lid-through and iris-hidden: 12, 13, 19 in `<M7>/qa/E4` (none); the other 26 in `<M7>/qa/E5` (none).
 - Review r8's other eye cases:
   - 14~warning 12.3: Felix's irises read toward June (screen-left) in the current build at 1280 crops (`<M7>/v/w14.png`). Not changed.
   - 19 28-34 / 51.3-52.3: the far eye's read eased, EYE_FAR.read 0.4 (step 9b below).
