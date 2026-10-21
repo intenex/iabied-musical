@@ -79,7 +79,9 @@ const ALV = { jaw: 0.14, pre: 0.85, post: 0.5 };
 // its own sound), and the one before it lets go over `release` s and holds none of the way into it. Fast words, "from" (an F
 // into an M, 01~why-quit 2.24), "of me", "give", "them", went from the F's or the closure's shape straight into the next with
 // no opening at all: a real mouth still drops the jaw a little on them)
-const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.05, open: 0.06, short: 0.09, release: 0.07, shutMoved: 0.075 };
+// (closeFloor 0.055, run 6: at 0.05 a closure with a quick rise read shut for one frame at 30 fps at some phases, "me" 05 31.52,
+// 09 7.22, "making" 08 18.50; >= 0.054 keeps its lips shut 2/30 s with any rise and release; tools/toyface/shut.mts 2 -> 0)
+const VOWEL_ROOM = { hold: 0.3, lead: 0.6, closeFloor: 0.055, open: 0.06, short: 0.09, release: 0.07, shutMoved: 0.075 };
 /**
  * a vowel after a closure is said once the lips part (AFTER_CLOSE, run 5): its jaw and its lips' shape run on to `show` s
  * past the closure's release (the hold's end + `part` of its fall), up to the next sound's key or `max` s more. A closure
@@ -125,7 +127,9 @@ const BETWEEN = { gap: 0.05, hold: 0.058, rel: 0.04, rise: 0.03, lead: 0.01, fvH
  * pause, no closer than `gap` to the word before (the first word of a line: no earlier than `lineLead` before the line), its
  * letters spread over the longer span; its end stays
  */
-const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1 };
+// (`join`, run 6: squeezed words closer than this to each other are a run, stretched together: the second of "How does",
+// "So is", "Then they", "Not the", "Even if" stayed squeezed behind the first, 38 runs in the show)
+const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1, join: 0.06 };
 /**
  * a B or a P after a short gap (STOP_GAP, run 5): the aligner leaves the stop's closure, a silence, out of the word, so a word
  * starting with one began after a gap of a few hundredths ("a better guess", 03 33.20-33.28; "Give me", "go back"): the gap is
@@ -835,6 +839,39 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const n = Math.max(1, s.length);
         words.push({ text: s, t0: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * j) / n), t1: [...s].map((_, j) => w.t0 + ((w.t1 - w.t0) * (j + 1)) / n), at: Infinity });
       }
+    // (MIN_WORD.run: two or more squeezed words in a row ("How does" 12 48.31, 24 ms for both after a 0.7 s pause) start
+    // earlier together, each its share of the run by its letters)
+    {
+      const len = (w: { t0: number[]; t1: number[] }) => w.t1[w.t1.length - 1] - w.t0[0];
+      const wantOf = (w: { text: string }) => {
+        const n = w.text.replace(/[^A-Za-z]/g, '').length;
+        return n < 2 ? 0 : Math.min(MIN_WORD.max, MIN_WORD.base + MIN_WORD.perLetter * n);
+      };
+      const sq = (w: { text: string; t0: number[]; t1: number[] }) => wantOf(w) > 0 && len(w) < wantOf(w);
+      let i = 0;
+      while (i < words.length) {
+        let j = i;
+        while (j + 1 < words.length && sq(words[j]) && sq(words[j + 1]) && words[j + 1].t0[0] - words[j].t1[words[j].t1.length - 1] < MIN_WORD.join) j++;
+        if (j > i) {
+          const run = words.slice(i, j + 1);
+          const a = run[0].t0[0], b = run[run.length - 1].t1[run[run.length - 1].t1.length - 1];
+          const wants = run.map(wantOf), T = wants.reduce((s, x) => s + x, 0);
+          const prev = i > 0 ? words[i - 1].t1[words[i - 1].t1.length - 1] : l.t0 - MIN_WORD.lineLead;
+          const a2 = Math.max(prev + MIN_WORD.gap, b - T);
+          if (a2 < a) {
+            let x = a2;
+            run.forEach((w, q) => {
+              const s0 = w.t0[0], s1 = w.t1[w.t1.length - 1], n0 = x, n1 = q === run.length - 1 ? b : x + ((b - a2) * wants[q]) / T;
+              const k = (n1 - n0) / Math.max(1e-4, s1 - s0);
+              w.t0 = w.t0.map((y) => n0 + (y - s0) * k);
+              w.t1 = w.t1.map((y) => n0 + (y - s0) * k);
+              x = n1;
+            });
+          }
+        }
+        i = j + 1;
+      }
+    }
     // (MIN_WORD: a word the timing squeezed after a pause starts earlier, into the pause)
     words.forEach((w, i) => {
       const a = w.t0[0], b = w.t1[w.t1.length - 1];
