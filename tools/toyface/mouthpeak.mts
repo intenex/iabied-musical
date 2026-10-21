@@ -77,9 +77,12 @@ for (const film of films) {
       const peak = tb > ta ? sa + ((tp - ta) * (sb - sa)) / (tb - ta) : sa;
       // this word's vowel as the mouth plays it: the jaw key (lipKeysOf) whose vowel starts inside the word's (led) span, the
       // middle of its open hold (tn..te) with the jaw's lead (LEAD.jaw 0.04) given back
-      const jk = keysOf(l.speaker).jaw.filter((j: { tn: number }) => j.tn + 0.04 >= sa - 0.02 && j.tn + 0.04 <= sb + 0.02);
-      if (jk.length !== 1) continue;
-      offs.push((jk[0].tn + jk[0].te) / 2 + 0.04 - peak);
+      // (the key nearest the word's middle among those within 0.12 s of it: the aligner's span, so a word the fit moved is
+      // still found and the pick doesn't lean toward the peak)
+      const mid = (sa + sb) / 2, at = (j: { tn: number; te: number }) => (j.tn + j.te) / 2 + 0.04;
+      const jk = keysOf(l.speaker).jaw.filter((j: { tn: number; te: number }) => at(j) >= sa - 0.12 && at(j) <= sb + 0.12).sort((p: { tn: number; te: number }, q: { tn: number; te: number }) => Math.abs(at(p) - mid) - Math.abs(at(q) - mid));
+      if (!jk.length) continue;
+      offs.push(at(jk[0]) - peak);
     }
   }
 }

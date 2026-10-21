@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, floor: -40 };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, floor: -40, ext: 0.08 };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -73,14 +73,41 @@ for (const film of films) {
     const db = raw.map((v, f) => (raw[Math.max(0, f - 1)] + v + raw[Math.min(nF - 1, f + 1)]) / 3);
     const tOf = (f: number) => f * FIT.hop + FIT.win / 2;
     const fits: Record<number, number[]> = {};
-    // the words, as lipsync.ts buildTrack cuts them from the characters
+    // the words, as lipsync.ts buildTrack cuts them from the characters (and their spans in the clip, for the neighbours)
     const text: string = c.text;
-    let k = 0;
-    while (k < text.length) {
-      while (k < text.length && !isL(text[k].toLowerCase())) k++;
-      const s0 = k;
-      while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
-      if (k <= s0) continue;
+    const ws: { s0: number; k: number; ta: number; tb: number }[] = [];
+    {
+      let k = 0;
+      while (k < text.length) {
+        while (k < text.length && !isL(text[k].toLowerCase())) k++;
+        const s0 = k;
+        while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
+        if (k <= s0) continue;
+        const i0 = toClip.get(s0), i1 = toClip.get(k - 1);
+        ws.push({ s0, k, ta: i0 === undefined ? NaN : cs[i0], tb: i1 === undefined ? NaN : ce[i1] });
+      }
+    }
+    // the k strongest separated peaks between wa and wb (s, clip), each `edge` inside, or null
+    const peaksIn = (wa: number, wb: number, k: number) => {
+      const f0 = Math.max(1, Math.ceil((wa - FIT.win / 2) / FIT.hop)), f1 = Math.min(nF - 2, Math.floor((wb - FIT.win / 2) / FIT.hop));
+      if (f1 - f0 < 4) return null;
+      let top = -Infinity;
+      for (let f = f0; f <= f1; f++) top = Math.max(top, db[f]);
+      if (top < FIT.floor) return null;
+      const cand: number[] = [];
+      for (let f = f0; f <= f1; f++) if (db[f] >= db[f - 1] && db[f] >= db[f + 1] && db[f] > top - FIT.range) cand.push(f);
+      cand.sort((p, q) => db[q] - db[p]);
+      const pk: number[] = [];
+      for (const f of cand) {
+        if (pk.every((p) => Math.abs(p - f) * FIT.hop >= FIT.sep)) pk.push(f);
+        if (pk.length === k) break;
+      }
+      if (pk.length !== k) return null;
+      const pt = pk.sort((p, q) => p - q).map(tOf);
+      return pt.some((p) => p < wa + FIT.edge || p > wb - FIT.edge) ? null : pt;
+    };
+    for (let wi = 0; wi < ws.length; wi++) {
+      const { s0, k } = ws[wi];
       const word = text.slice(s0, k);
       const spans = syllableSpans(word) as [number, number][] | null;
       if (!spans || !spans.length) continue;
@@ -96,23 +123,14 @@ for (const film of films) {
         return j0 === undefined || j1 === undefined ? NaN : (cs[j0] + ce[j1]) / 2;
       });
       if (cen.some((v) => !Number.isFinite(v))) continue;
-      const f0 = Math.max(1, Math.ceil((ta - FIT.win / 2) / FIT.hop)), f1 = Math.min(nF - 2, Math.floor((tb - FIT.win / 2) / FIT.hop));
-      if (f1 - f0 < 4) continue;
-      let top = -Infinity;
-      for (let f = f0; f <= f1; f++) top = Math.max(top, db[f]);
-      if (top < FIT.floor) continue;
-      const cand: number[] = [];
-      for (let f = f0; f <= f1; f++) if (db[f] >= db[f - 1] && db[f] >= db[f + 1] && db[f] > top - FIT.range) cand.push(f);
-      cand.sort((p, q) => db[q] - db[p]);
-      const pk: number[] = [];
-      for (const f of cand) {
-        if (pk.every((p) => Math.abs(p - f) * FIT.hop >= FIT.sep)) pk.push(f);
-        if (pk.length === spans.length) break;
-      }
-      if (pk.length !== spans.length) continue;
-      const pt = pk.sort((p, q) => p - q).map(tOf);
-      cen.forEach((v, q) => before.push(v - pt[q]));
-      if (pt.some((p) => p < ta + FIT.edge || p > tb - FIT.edge) || pt.some((p, q) => Math.abs(p - cen[q]) > FIT.max)) continue;
+      // (inside the word; failing that, into the silence either side of it, `ext` s at most and not into the words round it: the
+      // aligner squeezed or shifted some words off their syllables)
+      const pw = ws[wi - 1], nw = ws[wi + 1];
+      let pt = peaksIn(ta, tb, spans.length);
+      if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), spans.length);
+      if (!pt) continue;
+      cen.forEach((v, q) => before.push(v - pt![q]));
+      if (pt.some((p, q) => Math.abs(p - cen[q]) > FIT.max)) continue;
       fits[s0] = pt.map((p) => Math.round(toScene(p) * 1000) / 1000);
       nFit++;
     }
