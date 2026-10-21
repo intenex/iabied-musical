@@ -1,6 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { SameAnswerExperiment } from './SameAnswerExperiment.tsx';
 import { WorkshopInvitation } from './WorkshopInvitation.tsx';
+import { LuminousField } from './LuminousField.tsx';
 import './observatory-home.css';
 
 const STOPS = [
@@ -69,7 +70,7 @@ const ALL_ROOMS = [
 export function ObservatoryHome() {
   return <div className="oh-home">
     <section className="oh-hero" aria-labelledby="oh-hero-title"><div className="oh-hero-copy"><p className="oh-eyebrow"><span className="oh-small-star" aria-hidden="true">✧</span> The curtain lifts. Your turn.</p><h1 id="oh-hero-title">Same answer.<br/><em>Different<br/>{' '}reasons.</em></h1><p className="oh-hero-lede">Three programs choose the star.<br/>Do they mean the same thing?</p><p className="oh-hero-instruction">Predict. Change the example. Test.<br/>Find the shortcut.</p><div className="oh-hero-cue"><span aria-hidden="true">↗</span><p>One small experiment.<br/><strong>A new way to see the machine.</strong></p></div><a className="oh-explore-link" href="#/journey">Take the guided journey <span aria-hidden="true">→</span></a></div><SameAnswerExperiment/></section>
-    <div className="oh-inference"><span className="oh-inference-symbol" aria-hidden="true">↳</span><p>A successful answer is a clue.<br/><em>It isn’t the whole explanation.</em></p><a href="#/learn/generalization">Investigate the shortcut <span aria-hidden="true">→</span></a></div>
+    <div className="oh-inference"><LuminousField className="oh-inference-sculpture"/><span className="oh-inference-symbol" aria-hidden="true">↳</span><p>A successful answer is a clue.<br/><em>It isn’t the whole explanation.</em></p><a href="#/learn/generalization">Investigate the shortcut <span aria-hidden="true">→</span></a></div>
     <LearningLandscape/>
     <WorkshopInvitation/>
     <section className="oh-evidence"><div className="oh-evidence-art"><EvidenceAperture/><span>Sources. Methods. Limits.</span></div><div><p className="oh-eyebrow">Curiosity needs somewhere to look</p><h2>Go beyond<br/><em>the demonstration.</em></h2><p>The rooms use toy models to open questions. The research collection follows those questions into real experiments—with methods, original sources, and the limits left visible.</p><a className="oh-route-action" href="#/research">Enter the Evidence Observatory <span aria-hidden="true">↗</span></a></div><div className="oh-evidence-side"><span>Start with a question</span><a href="#/research/goal-misgeneralization">Can a system learn the wrong goal? →</a><a href="#/research/toy-superposition">Where do concepts live in a network? →</a><a href="#/sources">How this companion uses its sources →</a></div></section>

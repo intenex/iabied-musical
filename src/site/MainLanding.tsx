@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { SONGS } from '../content/catalog.ts';
 import { SameAnswerExperiment } from '../observatory/SameAnswerExperiment.tsx';
+import { LuminousField } from '../observatory/LuminousField.tsx';
 import './main-landing.css';
 
 const doors = [
@@ -35,6 +36,7 @@ export function MainLanding() {
       <div className="ml-edition"><span>A musical about the future of intelligence</span><span>{SONGS.length} songs · A world of questions</span></div>
       <section className="ml-hero">
         <div className="ml-title-block">
+          <div className="ml-title-atmosphere" aria-hidden="true"><LuminousField className="ml-title-sculpture"/></div>
           <p className="ml-kicker">Come for the music.{' '}<br />Stay for the question.</p>
           <h1 id="ml-title"><span>If anyone<br/>builds it,</span><em>everyone<br className="ml-wide-break"/> dies<span className="ml-period">.</span></em></h1>
           <p className="ml-intro">An extraordinary claim deserves more than a chorus. Experience the story. Play with the ideas. Decide what you think.</p>

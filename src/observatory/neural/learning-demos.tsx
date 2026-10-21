@@ -1,16 +1,11 @@
 import {useEffect,useMemo,useState} from 'react';
-import {createNetwork,dataset,forward,gradient,metrics,trainStep,type Network,type Task} from './model.ts';
+import {createNetwork,dataset,gradient,metrics,trainStep,type Network,type Task} from './model.ts';
 import {BoundaryPlot,Choices,fmt,Instrument,LossPlot,NetworkDiagram,percent,Range} from './instruments.tsx';
 
 export {NeuronDemo} from './NeuronDemo.tsx';
 
-export function NetworkDemo(){
-  const [n,setN]=useState(()=>createNetwork(4)),[point,setPoint]=useState<[number,number]>([.5,-.4]),[selected,setSelected]=useState(0);
-  function resize(width:number){setN(createNetwork(width,21,n.linear));setSelected(0);}
-  const f=forward(n,...point);
-  return <div><div className="nw-network-stage"><Instrument title="Follow the same input through a layer" tag="2 INPUTS → HIDDEN LAYER → 1 OUTPUT" caption="Every circle computes a weighted sum and bend. Line colors show positive and negative weights; circle colors show current activation. These weights begin untrained."><NetworkDiagram network={n} cursor={point} selected={selected} onSelect={setSelected}/></Instrument><Instrument title={`What hidden neuron ${selected+1} responds to`} tag="ACTIVATION MAP" caption="Click the map or use its arrow keys. The crosshair is the same input traveling through the network at left."><BoundaryPlot network={n} cursor={point} onCursor={setPoint} neuron={selected} title={`Hidden neuron ${selected+1} activation map`}/></Instrument></div>
-    <div className="nw-network-controls"><Choices label="Build a hidden layer" value={n.w.length} options={[1,2,4,6].map(v=>({value:v,label:`${v} neuron${v>1?'s':''}`}))} onChange={resize}/><Choices label="Bend after each hidden sum" value={n.linear?'linear':'tanh'} options={[{value:'tanh',label:'On · tanh'},{value:'linear',label:'Off · straight'}]} onChange={v=>setN({...n,linear:v==='linear'})}/><Range label="Input x" value={point[0]} min={-1} max={1} onChange={v=>setPoint([v,point[1]])}/><Range label="Input y" value={point[1]} min={-1} max={1} onChange={v=>setPoint([point[0],v])}/><Range label={`h${selected+1} · weight from x`} value={n.w[selected][0]} min={-4} max={4} onChange={v=>setN({...n,w:n.w.map((row,j)=>j===selected?[v,row[1]]:row)})}/><Range label={`h${selected+1} · weight from y`} value={n.w[selected][1]} min={-4} max={4} onChange={v=>setN({...n,w:n.w.map((row,j)=>j===selected?[row[0],v]:row)})}/></div><div className="nw-readout"><strong>h{selected+1} = {fmt(f.h[selected],3)}</strong><span>Output = {percent(f.p)} class 1</span><span>{n.linear?'Straight transformations collapse to a single straight transformation.':'The bend lets layers create boundaries that a single straight separator cannot.'}</span></div></div>;
-}
+export {NetworkDemo} from './NetworkDemo.tsx';
+
 type TrainingState={network:Network;step:number;history:{step:number;train:number;test:number}[];task:Task;diverse:boolean;rate:number;selected:number;comparison?:{label:string;train:number;test:number;step:number}};
 const sessions:Partial<Record<'training'|'generalization',TrainingState>>={};
 function initial(mode:'training'|'generalization',task:Task=mode==='training'?'xor':'shortcut',width=mode==='training'?6:4,diverse=false,linear=false):TrainingState {
