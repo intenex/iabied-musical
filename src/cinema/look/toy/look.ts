@@ -37,6 +37,8 @@ const DEBUG_SUB = typeof location !== 'undefined' && new URLSearchParams(locatio
 const FOLLOW_TRACE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfollowtrace')?.split(',').map(Number);
 const followTraced = new Set<number>();
 /** `&toyfollowold`: a wide follows only when its middle pan loses every head entirely (A/B for the margin) */
+/** look-dev: &toywidenold, the 9:16 wides' old widen limit (WIDE_WHOLE.widenPort) */
+const WIDEN_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toywidenold');
 const FOLLOW_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyfollowold');
 /** `&toysamples=<n>`: every frame at n sub-frames (A/B for STROBE); `&toystrobelog`: each frame's n in globalThis.__toySamples */
 const STROBE_FIXED = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toysamples') ? Number(new URLSearchParams(location.search).get('toysamples')) : null;
@@ -321,7 +323,13 @@ const FOLLOW_HEAD_R = 0.13;
  * back of his head off at the frame's edge for the whole shot. Not in the released films (look-approved.ts), which keep
  * their pans
  */
-const WIDE_WHOLE = { edge: 0.92, widen: 1.2 };
+const WIDE_WHOLE = { edge: 0.92, widen: 1.2, widenPort: WIDEN_OLD ? 1.2 : 1.3 };
+/*
+ * (`widenPort`, the 9:16 frame's limit, in every film: a portrait wide whose heads can't all stay whole followed the one
+ * moving and let the other slide past the edge after a sit, 16's establish at 8.0 and 9.7 (Felix 20-30% out), 14's wide
+ * at 16.75, 09's establish at 2.36; held a little wider, still, they stay whole. The released films without the `whole`
+ * rule take it too in 9:16 (their landscape wides are as released). `&toywidenold` plays the old limits)
+ */
 /**
  * a follow's last `lead` s: the next shot's subject claims the frame as a walker does (×`w` in the claim), so the pan
  * comes to rest on who the cut goes to instead of being caught mid-way. 13's portrait opening, with June's walk to the
@@ -336,7 +344,7 @@ const FOLLOW_NEXT = { lead: 1.0, w: 2 };
  * heads off the frame's edges); 1 otherwise, and in the released films
  */
 function wideFit(scene: SceneInfo, shot: { t0: number; t1: number }, master: CamPose, aspect: number, ids: string[]) {
-  if (APPROVED_WIDES[scene.id] && !APPROVED_RULES[scene.id]?.whole) return 1;
+  if (APPROVED_WIDES[scene.id] && !APPROVED_RULES[scene.id]?.whole && (aspect >= 1 || WIDEN_OLD)) return 1;
   const inv = camOf(master, aspect).matrixWorldInverse;
   const tanH = Math.tan((master.fov * Math.PI) / 360) * aspect;
   let need = 1;
@@ -354,7 +362,7 @@ function wideFit(scene: SceneInfo, shot: { t0: number; t1: number }, master: Cam
     }
     if (n > 1) need = Math.max(need, Math.tan((hi - lo) / 2) / (WIDE_WHOLE.edge * tanH));
   }
-  return need <= WIDE_WHOLE.widen ? need : 1;
+  return need <= (aspect < 1 ? WIDE_WHOLE.widenPort : WIDE_WHOLE.widen) ? need : 1;
 }
 /** the most a single or close-up swings round its subject to clear the other's props from the frame (rad) */
 const MAX_SWING = 1.0;
