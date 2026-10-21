@@ -5,6 +5,7 @@ import {AttentionDemo,TransformerDemo,SuperpositionDemo,CausalDemo} from './neur
 import {TextLoopDemo} from './neural/TextLoopDemo.tsx';
 import {DictionaryDemo} from './neural/DictionaryDemo.tsx';
 import {PatchPathsDemo} from './neural/PatchPathsDemo.tsx';
+import {BackpropDemo} from './neural/BackpropDemo.tsx';
 import {TEXT_LOOP_CHAPTER,DICTIONARY_CHAPTER} from './neural/bridge-chapters.tsx';
 import './neural-workshop.css';
 
@@ -46,7 +47,7 @@ export function NeuralWorkshop({initialId}:{initialId?:string}){
     <article className="nw-chapter" aria-labelledby="nw-chapter-title"><header className="nw-chapter-head"><p className="nw-eyebrow">Experiment {String(index+1).padStart(2,'0')} / {String(NEURAL_CHAPTERS.length).padStart(2,'0')} · {active.question}</p><h2 id="nw-chapter-title">{active.title}</h2><p>{firstMoves[active.id]}</p></header>
       <div className="nw-depth"><span>Choose your depth</span><div role="group" aria-label="Explanation depth">{([{id:'plain',label:'01 · Plain language'},{id:'mechanism',label:'02 · The mechanism'},{id:'math',label:'03 · Math & research'}] as const).map(d=><button key={d.id} aria-pressed={depth===d.id} onClick={()=>setDepth(d.id)}>{d.label}</button>)}</div></div>
       {depth!=='plain'&&<div className="nw-depth-content">{active.mechanism}{depth==='math'&&active.math}</div>}
-      {active.id==='neuron'&&<NeuronDemo/>}{active.id==='network'&&<NetworkDemo/>}{active.id==='training'&&<TrainingDemo mode="training"/>}{active.id==='generalization'&&<TrainingDemo mode="generalization"/>}{active.id==='text-loop'&&<TextLoopDemo/>}{active.id==='attention'&&<AttentionDemo/>}{active.id==='transformer'&&<TransformerDemo/>}{active.id==='superposition'&&<SuperpositionDemo/>}{active.id==='dictionary'&&<DictionaryDemo/>}{active.id==='interventions'&&<><CausalDemo/><details className="nw-advanced-bridge"><summary>A harder test: can two patches restore the same answer?</summary><PatchPathsDemo/></details></>}
+      {active.id==='neuron'&&<NeuronDemo/>}{active.id==='network'&&<NetworkDemo/>}{active.id==='training'&&<><TrainingDemo mode="training"/><details className="nw-advanced-bridge nw-backprop-bridge"><summary>Follow one update: how does an error change a weight?</summary><BackpropDemo/></details></>}{active.id==='generalization'&&<TrainingDemo mode="generalization"/>}{active.id==='text-loop'&&<TextLoopDemo/>}{active.id==='attention'&&<AttentionDemo/>}{active.id==='transformer'&&<TransformerDemo/>}{active.id==='superposition'&&<SuperpositionDemo/>}{active.id==='dictionary'&&<DictionaryDemo/>}{active.id==='interventions'&&<><CausalDemo/><details className="nw-advanced-bridge"><summary>A harder test: can two patches restore the same answer?</summary><PatchPathsDemo/></details></>}
       <details className="nw-start-explainer"><summary>Explain this from the beginning</summary><p>{active.intro}</p></details>
       <div className="nw-transfer"><p className="nw-eyebrow">Before you turn the page</p><p>{active.challenge}</p></div>
       <LearningCheckpoint id={`neural-${active.id}`} topic={checkpoint.topic} question={checkpoint.question} choices={checkpoint.choices} correctId={checkpoint.correctId} sourceIds={checkpoint.sourceIds}/>

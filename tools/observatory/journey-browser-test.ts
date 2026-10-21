@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { NO_APP_COPY } from '../../render/browser.ts';
+import { journeyHref } from '../../src/observatory/routing.ts';
 import { JOURNEYS } from '../../src/observatory/journey-model.ts';
 import { LEARNING_KEY } from '../../src/observatory/learning-model.ts';
 
@@ -30,7 +31,7 @@ try {
     assert.equal(await page.locator('.jy-stop').count(), 5);
     assert.equal(await page.locator('.jy-count').innerText(), '0 / 5 with local activity');
     const quickStart = page.locator('.jy-quick-start');
-    assert.equal(await quickStart.getAttribute('href'), '#/wish');
+    assert.equal(await quickStart.getAttribute('href'), journeyHref('#/wish','first-steps','wish'));
     assert.ok((await quickStart.boundingBox())!.y < 1000, `${width}px first room action is within the introductory screen`);
     await fits(width);
     await page.locator('.jy-route-panel').screenshot({ path: `${output}/trail-${width}.png` });
@@ -59,11 +60,11 @@ try {
     for (let index = 0; index < journey.stops.length; index++) {
       await page.locator('.jy-stop').nth(index).click();
       assert.equal(await page.locator('#jy-stop-title').innerText(), journey.stops[index].question);
-      assert.equal(await page.locator('.jy-open').getAttribute('href'), journey.stops[index].href);
+      assert.equal(await page.locator('.jy-open').getAttribute('href'), journeyHref(journey.stops[index].href,journey.id,journey.stops[index].id));
       assert.equal(await page.getByRole('button', { name: '← Previous stop', exact: true }).isDisabled(), index === 0);
       assert.equal(await page.getByRole('button', { name: 'Next stop →', exact: true }).isDisabled(), index === 4);
       await page.getByRole('button', { name: 'Connect it', exact: true }).click();
-      assert.equal(await page.locator('.jy-connection>a').getAttribute('href'), journey.stops[index].objection.href);
+      assert.equal(await page.locator('.jy-connection>a').getAttribute('href'), journeyHref(journey.stops[index].objection.href,journey.id,journey.stops[index].id));
     }
     checks.push(`${journey.id}: every map stop, question, launch destination and objection reachable`);
   }
@@ -81,7 +82,7 @@ try {
   await page.reload();
   await page.locator('.jy-stop[aria-pressed=true]').waitFor();
   assert.equal(await page.locator('#jy-stop-title').innerText(), 'What is inside a neuron?');
-  assert.equal(await page.locator('.jy-quick-start').getAttribute('href'), '#/learn/neuron');
+  assert.equal(await page.locator('.jy-quick-start').getAttribute('href'), journeyHref('#/learn/neuron','first-steps','neuron'));
   checks.push('Real optional checkpoint logs existing drill-proxy once, marks one related stop, survives reload and recommends the next unrecorded question');
   assert.deepEqual(errors, []);
   await writeFile(`${output}/result.json`, JSON.stringify({ checks, errors, base }, null, 2));

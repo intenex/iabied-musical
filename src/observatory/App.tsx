@@ -3,7 +3,10 @@ import { ARGUMENT_CLAIMS } from './content.ts';
 import { completeExperiment, resetNotebook, updateReflection, useDurableNotebook, useNotebook } from './notebook-store.ts';
 import { notebookText } from './notebook-model.ts';
 import { ObservatoryHome } from './ObservatoryHome.tsx';
-import { navigate, parseRoute, type Section } from './routing.ts';
+import { ObservatoryNavigation } from './ObservatoryNavigation.tsx';
+import { TrailContinuation } from './TrailContinuation.tsx';
+import { journeyContext } from './journey-context.ts';
+import { journeyHref, navigate, parseRoute, type Section } from './routing.ts';
 
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
 const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
@@ -26,6 +29,10 @@ export function App() {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
   const main = useRef<HTMLElement>(null);
   const initial = useRef(true);
+  function followRoute(section: string, id?: string) {
+    const context = journeyContext(route);
+    navigate(section, id, context ? { journey: context.journey.id, stop: context.stop.id } : undefined);
+  }
   useEffect(() => {
     const changed = () => setRoute(parseRoute(location.hash));
     addEventListener('hashchange', changed);
@@ -36,25 +43,31 @@ export function App() {
     if (initial.current) { initial.current = false; return; }
     window.scrollTo({ top: 0, behavior: 'instant' });
     main.current?.focus({ preventScroll: true });
-  }, [route.section, route.id]);
+  }, [route.section, route.id, route.journey, route.stop]);
   return <div className="ob-app">
     <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the experience</a>
     <header className="ob-header">
       <a className="ob-brand" href="#/" aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true">◎</span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
-      <nav className="ob-nav" aria-label="Explore the Observatory">
-        {([['home', 'Explore'], ['journey','Find a path'], ['learn','Learn AI'], ['research','Research'], ['map', 'The argument'], ['objections', 'Your doubts'], ['guide', 'Dialogue'], ['progress', 'Your learning'], ['notebook', 'Field notes']] as const).map(([s, title]) => <a href={s === 'home' ? '#/' : `#/${s}`} key={s} aria-current={route.section === s ? 'page' : undefined}>{title}</a>)}
-      </nav>
+      <ObservatoryNavigation section={route.section} routeId={route.id}/>
       <a className="ob-show-link" href="/#/show">The musical <span aria-hidden="true">↗</span></a>
     </header>
-    <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'}>
-      <RoomBoundary key={`${route.section}/${route.id ?? ''}`}>
+    <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'} onClick={event => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const context = journeyContext(route);
+      const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+      const target = anchor?.getAttribute('href');
+      if (!context || !anchor || !target?.startsWith('#/') || anchor.target || anchor.dataset.leaveTrail || anchor.dataset.trailNext || target.startsWith('#/journey')) return;
+      event.preventDefault(); location.hash = journeyHref(target, context.journey.id, context.stop.id);
+    }}>
+      <TrailContinuation route={route} compact/>
+      <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
           {route.section === 'home' && <ObservatoryHome />}
-          {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={navigate} />}
-          {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={navigate} />}
+          {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
+          {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} />}
           {route.section === 'learn' && <NeuralWorkshop initialId={route.id} />}
           {route.section === 'progress' && <LearningProgress />}
-          {route.section === 'journey' && <Journey initialId={route.id} />}
+          {route.section === 'journey' && <Journey key={`${route.id}/${route.stop ?? ''}`} initialId={route.id} initialStopId={route.stop} />}
           {route.section === 'notebook' && <Notebook />}
           {route.section === 'sources' && <ReadingRoom />}
           {route.section === 'guide' && <Guide initialClaim={route.id} />}
@@ -63,6 +76,7 @@ export function App() {
           {(route.section === 'court'||route.section === 'future') && <ReflectionRooms initial={route.section} />}
         </Suspense>
       </RoomBoundary>
+      <TrailContinuation route={route}/>
     </main>
     <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href="#/research">Research collection</a><a href="#/sources">Sources &amp; method</a><a href="#/notebook">Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
   </div>;
