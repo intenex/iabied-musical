@@ -382,6 +382,8 @@ export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, bro
 // at 0.3 and 0.12 the laughing eyes stayed open)
 export const LID_CRESCENT = { from: 0.15, to: 1.3, low: 0.42, up: 0.36, lowMax: 0.12, upDown: 0.2 };
 
+/** look-dev: `&toychzero=cheekRaiseL,cheekRaiseR,...`: those face channels held at 0 (which channel makes a shape) */
+const CH_ZERO = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toychzero')?.split(',') ?? null) : null;
 /** look-dev: `&toyfacelog`: each posed face's channels (clamped, as played), blink and FacePose.mouth to globalThis.__toyFaceLog[id] (tools/toyface/chlog.mts) */
 const FACE_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfacelog') !== null;
 
@@ -755,6 +757,8 @@ export class ToyFace {
       c.lipStretchR *= 1 - ROUND_OVER.stretch * rnd;
     }
     clampCh(c);
+    // (look-dev: &toychzero=channel,... zeroes those channels, to find which one makes a shape)
+    if (CH_ZERO) for (const n of CH_ZERO) if (n in c) c[n as keyof Channels] = 0;
   }
 
   /** each eye's turn in its socket as the look asks it (yaw with the eyes' own offsets, pitch), and the lids' inputs */
