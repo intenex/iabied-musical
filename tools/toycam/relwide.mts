@@ -17,7 +17,7 @@ if (side) {
   const parent = T(`book-${n}`);
   const before = parent.lines.filter((l: any) => l.src < first.src);
   const anchor = before.length ? before[before.length - 1].t1 : 0;
-  const seed = parent.events.filter((e: any) => (e.kind === 'do' || e.kind === 'set') && e.t <= anchor && !/^\S+\s+(look|gesture)\b/.test(e.text)).map((e: any) => ({ ...e, t: 0, line: 0 }));
+  const seed = parent.events.filter((e: any) => (e.kind === 'do' || e.kind === 'set') && e.src < first.src && !/^\S+\s+(look|gesture)\b/.test(e.text)).map((e: any) => ({ ...e, t: 0, line: 0 }));
   timing = { ...timing, events: [...seed, ...timing.events] };
 }
 const speakers = new Set<string>(timing.lines.map((l: any) => l.speaker));

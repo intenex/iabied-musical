@@ -1,0 +1,171 @@
+// npx tsx tools/toyface/speechalign.mts [worktree] [films...]   (pixar-face, run 6; no browser; ffmpeg)
+// Writes src/show/speech-align.ts: every line's words' syllable centres fitted to the line's clean voice clip
+// (show/voice/<key>.mp3 + .json), in final scene time, read by lipsync.ts (SPEECH_ALIGN). Run it again after a new take,
+// a new mix or a retime (the line's key holds its first character's time, so a moved line falls back to the aligner).
+//
+// The fit, per word (FIT below): the clip's energy (RMS dB, 20 ms windows every 5 ms, smoothed) inside the word's span in
+// the clip (the aligner's, which also places the word in the line); its local peaks within `range` dB of the word's loudest,
+// at least `sep` s apart, the strongest one per syllable (lipsync.ts syllableSpans), in time order: each syllable's centre
+// goes to its peak if every peak lies `edge` s inside the word, none moves more than `max` s, and the word is loud enough
+// (`floor` dB). Clip time maps to scene time through the line's own characters (the timing's character times are the clip's
+// less the tags and any retime cut, so the word's two ends give its offset). Prints, per film, how far the aligner's
+// syllable centres were from the peaks (before) and how many words were fitted.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
+const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
+const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6 };
+const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
+const out: Record<string, Record<number, number[]>> = {};
+const isL = (c: string) => /[a-z']/.test(c);
+let allBefore: number[] = [];
+for (const film of films) {
+  const timing = JSON.parse(readFileSync(`${R}/public/show/timing/${film}.json`, 'utf8'));
+  let nW = 0, nFit = 0;
+  const before: number[] = [];
+  for (const l of timing.lines ?? []) {
+    const c = l.chars;
+    if (!c || !l.clip) continue;
+    const jf = `${R}/${l.clip.replace(/\.mp3$/, '.json')}`, mp3 = `${R}/${l.clip}`;
+    if (!existsSync(jf) || !existsSync(mp3)) continue;
+    const a = JSON.parse(readFileSync(jf, 'utf8')).alignment;
+    if (!a) continue;
+    // the clip's characters without its [tags], whitespace runs as one space, each with its clip index
+    const plain: string[] = [], pIdx: number[] = [];
+    let depth = 0;
+    a.characters.forEach((x: string, i: number) => {
+      if (x === '[') return void depth++;
+      if (x === ']') return void depth--;
+      if (depth > 0) return;
+      const sp = /\s/.test(x);
+      if (sp && (!plain.length || plain[plain.length - 1] === ' ')) return;
+      plain.push(sp ? ' ' : x);
+      pIdx.push(i);
+    });
+    // the line's characters the same way, each with its index in c.text
+    const lin: string[] = [], lIdx: number[] = [];
+    [...c.text].forEach((x: string, i: number) => {
+      const sp = /\s/.test(x);
+      if (sp && (!lin.length || lin[lin.length - 1] === ' ')) return;
+      lin.push(sp ? ' ' : x);
+      lIdx.push(i);
+    });
+    const ls = lin.join('').trimEnd();
+    const at = plain.join('').indexOf(ls.trimStart());
+    if (at < 0) continue;
+    const lead = ls.length - ls.trimStart().length;
+    // c.text index -> clip index
+    const toClip = new Map<number, number>();
+    for (let q = lead; q < ls.length; q++) toClip.set(lIdx[q], pIdx[at + q - lead]);
+    const cs: number[] = a.character_start_times_seconds, ce: number[] = a.character_end_times_seconds;
+    // the clip's energy
+    const pcm = spawnSync('ffmpeg', ['-v', 'error', '-i', mp3, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'], { maxBuffer: 1 << 28 }).stdout as Buffer;
+    const x = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2));
+    const sr = 16000, H = Math.round(FIT.hop * sr), W = Math.round(FIT.win * sr);
+    const nF = Math.max(0, Math.floor((x.length - W) / H));
+    const raw = new Float64Array(nF);
+    for (let f = 0; f < nF; f++) {
+      let s = 0;
+      for (let k = f * H; k < f * H + W; k++) s += (x[k] / 32768) ** 2;
+      raw[f] = 20 * Math.log10(Math.sqrt(s / W) + 1e-9);
+    }
+    const db = raw.map((v, f) => (raw[Math.max(0, f - 1)] + v + raw[Math.min(nF - 1, f + 1)]) / 3);
+    const tOf = (f: number) => f * FIT.hop + FIT.win / 2;
+    const fits: Record<number, number[]> = {};
+    // the words, as lipsync.ts buildTrack cuts them from the characters (and their spans in the clip, for the neighbours)
+    const text: string = c.text;
+    const ws: { s0: number; k: number; ta: number; tb: number }[] = [];
+    {
+      let k = 0;
+      while (k < text.length) {
+        while (k < text.length && !isL(text[k].toLowerCase())) k++;
+        const s0 = k;
+        while (k < text.length && (isL(text[k].toLowerCase()) || /[A-Z]/.test(text[k]))) k++;
+        if (k <= s0) continue;
+        const i0 = toClip.get(s0), i1 = toClip.get(k - 1);
+        ws.push({ s0, k, ta: i0 === undefined ? NaN : cs[i0], tb: i1 === undefined ? NaN : ce[i1] });
+      }
+    }
+    // the k strongest separated peaks between wa and wb (s, clip), each `edge` inside, or null
+    const peaksIn = (wa: number, wb: number, k: number) => {
+      const f0 = Math.max(1, Math.ceil((wa - FIT.win / 2) / FIT.hop)), f1 = Math.min(nF - 2, Math.floor((wb - FIT.win / 2) / FIT.hop));
+      if (f1 - f0 < 4) return null;
+      let top = -Infinity;
+      for (let f = f0; f <= f1; f++) top = Math.max(top, db[f]);
+      if (top < FIT.floor) return null;
+      const cand: number[] = [];
+      for (let f = f0; f <= f1; f++) if (db[f] >= db[f - 1] && db[f] >= db[f + 1] && db[f] > top - FIT.range) cand.push(f);
+      cand.sort((p, q) => db[q] - db[p]);
+      const pk: number[] = [];
+      for (const f of cand) {
+        if (pk.every((p) => Math.abs(p - f) * FIT.hop >= FIT.sep)) pk.push(f);
+        if (pk.length === k) break;
+      }
+      if (pk.length !== k) return null;
+      const pt = pk.sort((p, q) => p - q).map(tOf);
+      return pt.some((p) => p < wa + FIT.edge || p > wb - FIT.edge) ? null : pt;
+    };
+    for (let wi = 0; wi < ws.length; wi++) {
+      const { s0, k } = ws[wi];
+      const word = text.slice(s0, k);
+      const spans = syllableSpans(word) as [number, number][] | null;
+      if (!spans || !spans.length) continue;
+      const i0 = toClip.get(s0), i1 = toClip.get(k - 1);
+      if (i0 === undefined || i1 === undefined) continue;
+      nW++;
+      const ta = cs[i0], tb = ce[i1];
+      // clip -> scene for this word: through its two ends
+      const sa = c.t0[s0], sb = c.t1[k - 1];
+      const toScene = (t: number) => (tb > ta ? sa + ((t - ta) * (sb - sa)) / (tb - ta) : sa);
+      const cen = spans.map(([q0, q1]) => {
+        const j0 = toClip.get(s0 + q0), j1 = toClip.get(s0 + q1);
+        return j0 === undefined || j1 === undefined ? NaN : (cs[j0] + ce[j1]) / 2;
+      });
+      if (cen.some((v) => !Number.isFinite(v))) continue;
+      // (inside the word; failing that, into the silence either side of it, `ext` s at most and not into the words round it: the
+      // aligner squeezed or shifted some words off their syllables)
+      const pw = ws[wi - 1], nw = ws[wi + 1];
+      let pt = peaksIn(ta, tb, spans.length);
+      if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), spans.length);
+      if (!pt) continue;
+      cen.forEach((v, q) => before.push(v - pt![q]));
+      // (a one-syllable word's one peak may move further, `max1`: it lies inside the word, and the aligner's split of the word's
+      // letters is the error; a longer word's peaks could be matched to the wrong syllables)
+      if (pt.some((p, q) => Math.abs(p - cen[q]) > (spans.length === 1 ? FIT.max1 : FIT.max))) continue;
+      fits[s0] = pt.map((p) => Math.round(toScene(p) * 1000) / 1000);
+      // (a b, p or m between two of its syllables: the clean dip between their peaks, `dip` dB under the softer, as the
+      // letter's own time, appended as letter index, time)
+      const lw = word.toLowerCase();
+      for (let q = 1; q < lw.length - 1; q++) {
+        if (!'bpm'.includes(lw[q]) || !'aeiouy'.includes(lw[q - 1]) || !'aeiouy'.includes(lw[q + 1])) continue;
+        const g = spans.findIndex(([, q1], gi) => q1 < q && spans[gi + 1] && spans[gi + 1][0] > q);
+        if (g < 0) continue;
+        const fa = Math.round((pt[g] - FIT.win / 2) / FIT.hop), fb = Math.round((pt[g + 1] - FIT.win / 2) / FIT.hop);
+        if (fb - fa < 4) continue;
+        let fm = fa + 1;
+        for (let f = fa + 1; f < fb; f++) if (db[f] < db[fm]) fm = f;
+        if (Math.min(db[fa], db[fb]) - db[fm] < FIT.dip) continue;
+        fits[s0].push(q, Math.round(toScene(tOf(fm)) * 1000) / 1000);
+      }
+      nFit++;
+    }
+    if (Object.keys(fits).length) out[`${l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')}@${c.t0[0].toFixed(3)}`] = fits;
+  }
+  const v = before.map(Math.abs);
+  const med = [...before].sort((p, q) => p - q)[Math.floor(before.length / 2)] ?? 0;
+  console.log(`${film.padEnd(22)} words ${nW}, fitted ${nFit}; the aligner's syllable centres vs the clean peaks: median ${med.toFixed(3)} s, mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)}, within 1 frame ${(v.filter((x) => x < 1 / 30).length / Math.max(1, v.length)).toFixed(2)}`);
+  allBefore = allBefore.concat(before);
+}
+const body = Object.entries(out).map(([key, fits]) => `  '${key}': { ${Object.entries(fits).map(([i, f]) => `${i}: [${f.join(', ')}]`).join(', ')} },`).join('\n');
+const head = `// generated by tools/toyface/speechalign.mts, don't edit by hand: npx tsx tools/toyface/speechalign.mts (after a new voice take, mix or retime)
+/** each line's (\`<clip key>@<its first character's time>\`) words (by their first character's index in the line's chars): the
+ *  syllables' centres in final scene time, fitted to the clean voice clip's energy, then any b/p/m between two syllables as its
+ *  letter's index in the word and its closure's time (lipsync.ts SPEECH_ALIGN) */
+export const SPEECH_ALIGN: Record<string, Record<number, number[]>> = {
+${body}
+};
+`;
+if (!filmsA.length || process.env.WRITE === '1') writeFileSync(`${R}/src/show/speech-align.ts`, head);
+const v = allBefore.map(Math.abs);
+console.log(`all: ${Object.keys(out).length} lines; mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)} s over ${v.length} syllables${!filmsA.length || process.env.WRITE === '1' ? '; wrote src/show/speech-align.ts' : ' (not written: films given; WRITE=1 to write)'}`);

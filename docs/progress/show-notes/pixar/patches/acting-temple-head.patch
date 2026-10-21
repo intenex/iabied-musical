@@ -1,0 +1,108 @@
+pixar-acting-r6, parked 2026-10-21 ~23:00 UTC (review r6 item 3): built, looked at, QA'd on 08 only, NOT clean, NOT landed.
+
+What: the index-to-the-temple stroke ('mind' words: acting.ts kind 'temple', gestures.ts TEMPLE) placed by the head's facing as
+the look will turn it, not the body's. gestures.ts: GestureEnv.headYaw; the temple's tip, finger direction, hand frame and pole
+use leftOf/fwdOf(headYaw). perform.ts: TEMPLE_HEAD { max: 1.2 } and headYawGuess(), which is the body's yaw plus its twist plus
+LOOK_HEAD_SHARE of the eased eye-line's turn from the body (lookPoint with a plain pointOf), the turn clamped at `max`. It's
+computed only while a temple stroke is up.
+Why: 08 24.4-25.3 ("I'd be the smarter mind"): June's head is turned toward her gesturing (left, far) hand, which brought her
+face onto the finger. By the body's axes the tip landed on her far brow and covered the far eye from the lens (review r6 #3;
+QA: face-hidden 1 in 16:9, 2 in 9:16).
+Result (A/B toy-qa against origin/main, 08 23.6-26.2, both aspects with the skin pass; <M>/q2, <M> = the acting-r6 scratchpad):
+the far eye is clear (face-hidden 1 -> 0 and 2 -> 0), but the hand now goes INTO her head: self JUNE.handL | JUNE.head 8.6 cm
+at 24.52-25.43, jaw 7.7, lowerFace 6.7, cheekL 4.7, chin 2.4, cheekR 1.5 (25.3-25.5, on the way down), plus cloth-through
+0 -> 1 (0.7 cm). At full size (<M>/k2/ab-08.jpg, <M>/k2/z08.jpg) the hand sits behind her head, the index hidden in the hair.
+Two causes: (1) along the head's side axis the tip, 0.305 x S1 x headScale out from the head's centre estimate, lands in the
+hair and bun mass behind the temple once the head has turned toward that hand; (2) the stroke's way up and back down runs
+straight between the prep (ahead of the body) and the tip, and with the face turned toward the hand it crosses the face.
+Seen in stills only, no QA (the machine went to the release renders): 05 55.85, 07~a-little-care 15.3, 14 32.05 (index beside
+the temple, the eye clear); 03 1.5, 10 17.95 and 09~speed-limits 0.9 (the hand barely in frame).
+Next: (a) place the tip by the POSED head rather than an estimate. After faceFor's two passes, add a temple round like the
+table-clearance rounds in pose(): the tip at the head's own temple (headWorld plus the head's side and forward axes from
+headGroup, forward of the hair: TEMPLE.fwd ~+0.04 in the head frame), the wrist shifted by tip-now minus wanted, weighted by
+the stroke's k*w, then re-pose. (b) Arc the way up and down out to the hand's side (an `out` bump at mid-stroke) so it never
+passes in front of the face. (c) If both fail, give a temple stroke to the hand on the side the head turns away from. Re-QA
+08 23.6-26.2 plus the six other temple strokes (03 0.4-3.0, 05 54.7-57.2, 07~a-little-care 14.2-16.7, 09~speed-limits 0-2.5,
+10 16.9-19.4, 14 30.9-33.5), both aspects with the skin pass.
+
+Base: the acting-r6 commit afb72ed4 (LOOK_FACE/LOOK_PACE) on bd8a57c5. Apply: git apply docs/progress/show-notes/pixar/patches/acting-temple-head.patch
+
+diff --git a/src/cinema/look/toy/gestures.ts b/src/cinema/look/toy/gestures.ts
+index 118efc3d..a7212ae2 100644
+--- a/src/cinema/look/toy/gestures.ts
++++ b/src/cinema/look/toy/gestures.ts
+@@ -168,6 +168,8 @@ export interface GestureEnv {
+   other: THREE.Vector3 | null;
+   /** the gesturer's own head (world, perform.ts approxHead), for a hand placed at it (TEMPLE) */
+   head?: THREE.Vector3;
++  /** the head's facing (world yaw) as the look will turn it (perform.ts headYawGuess), for the temple: by the body's facing */
++  headYaw?: number;
+   /** the cups standing on the table now (world, their base), for a seated hand riding over them (GESTURE_SIZE.liftSeated) */
+   cups?: THREE.Vector3[];
+   seated: boolean;
+@@ -277,13 +279,17 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
+       // (standing, further out: the estimate of a standing head sits nearer the body's line, and June's index went 6 cm into her
+       // head at the window, 06 at 23.25)
+       // (seated, a little further out too: Felix's fingertips went 2.3-2.7 cm into his brow on 'Minds', 12 at 11.6)
+-      const tip = head.addScaledVector(out, (TEMPLE.out + (env.seated ? TEMPLE.seatOut : TEMPLE.standOut)) * S1 * DIMS[c.id].headScale).addScaledVector(fw, TEMPLE.fwd * S1);
+-      const Z = UP.clone().multiplyScalar(0.75).addScaledVector(out, -0.55).addScaledVector(fw, 0.1).normalize();
++      // (by the head's own facing, as the look turns it: by the body's, a head turned toward the hand brought the face onto the
++      // finger, June's index on her far brow over the eye from the lens, 08 at 24.6, review r6)
++      const hy = env.headYaw ?? body.yaw;
++      const hFw = fwdOf(hy), hOut = leftOf(hy).multiplyScalar(sg);
++      const tip = head.addScaledVector(hOut, (TEMPLE.out + (env.seated ? TEMPLE.seatOut : TEMPLE.standOut)) * S1 * DIMS[c.id].headScale).addScaledVector(hFw, TEMPLE.fwd * S1);
++      const Z = UP.clone().multiplyScalar(0.75).addScaledVector(hOut, -0.55).addScaledVector(hFw, 0.1).normalize();
+       const wT = tip.addScaledVector(Z, -TEMPLE.len * S1);
+       wrist = at(P.prep).lerp(wT, k);
+-      hand = frameZY(Z, out.clone().addScaledVector(fw, 0.3));
++      hand = frameZY(Z, hOut.clone().addScaledVector(hFw, 0.3));
+       fingers = mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.3, 0, 1)));
+-      pole = out.clone().multiplyScalar(1.2).add(V(0, -0.5, 0)).addScaledVector(fw, -0.2);
++      pole = hOut.clone().multiplyScalar(1.2).add(V(0, -0.5, 0)).addScaledVector(hFw, -0.2);
+       break;
+     }
+     case 'self': {
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index e2936e86..3d1a5b42 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -1533,6 +1533,8 @@ const POINT_WARN = { across: 0.05, lean: 0.14, shrug: 0.35, jab: [0.02, 0.16] as
+ /** rub-eyes / facepalm: the hand rubs side to side (m at S 1.45, times over the gesture), the head dips into it (rad), the eyes shut */
+ /** the head's accents held off (RUB.hold) for an index at the temple: from `lead` s before its stroke lands to `after` s past its hold */
+ const TEMPLE_HOLD = { lead: 0.4, after: 0.35 };
++/** TEMPLE_HEAD (headYawGuess): the index at the temple follows the head's turn from the body up to `max` rad of the look's turn */
++const TEMPLE_HEAD = { max: 1.2 };
+ const RUB = { side: 0.014, rubs: 3, dip: 0.09, shut: 0.95, up: 0.078, out: 0.03, fwd: 0.215, tip: 0.15, inOut: [0.36, 0.64] as const, mouth: 0.75, arc: 0.08, side2: 1.6, brow: { side: 0.095, up: -0.01, fwd: 0.03, back: 0.08 }, hold: 0.85 };
+ 
+ /**
+@@ -4045,6 +4047,19 @@ export class Performer {
+     this.phraseHands.set(ph, out);
+     return out;
+   }
++  /**
++   * TEMPLE_HEAD: the head's facing (world yaw) as the look will turn it, before the face is posed: the body's facing and its
++   * twist, plus LOOK_HEAD_SHARE of the eased eye-line's turn from it (lookPoint, to people's and things' estimated places), the
++   * turn taken no further than `max` rad either way (the arm can't follow a head turned past the shoulder)
++   */
++  private headYawGuess(plan: ActorPlan, body: BodyPose, t: number, f: StageFrame) {
++    const eye = approxHead(plan.c, body);
++    const ahead = eye.clone().addScaledVector(fwdOf(body.yaw), 2);
++    const pointOf = (name: string | null) => (name ? (this.plans.has(name) ? this.approxHeadAt(name as CastId, t) : this.targetPoint(name, f, null)) : null) ?? ahead;
++    const p = this.lookPoint(plan, t, eye, body.yaw, pointOf, false, false, f);
++    const rel = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - body.yaw, 1);
++    return body.yaw + (body.spine?.twist ?? 0) + clamp(rel, -TEMPLE_HEAD.max, TEMPLE_HEAD.max) * LOOK_HEAD_SHARE;
++  }
+   private actingHands(plan: ActorPlan, body: BodyPose, t: number, f: StageFrame, seated: boolean, sitBlend: number) {
+     const phs = actingOf(this.scene).phraseAt(plan.id, t);
+     if (!phs.length) return;
+@@ -4058,7 +4073,9 @@ export class Performer {
+       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
+       if (m) cups.push(new THREE.Vector3().setFromMatrixPosition(m));
+     }
+-    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body), cups };
++    // (TEMPLE_HEAD: an index at the temple goes to the head's side as the look will turn it, headYawGuess)
++    const headYaw = phs.some((ph) => ph.strokes.some((x) => x.kind === 'temple')) ? this.headYawGuess(plan, body, t, f) : undefined;
++    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body), cups, headYaw };
+     for (const ph of phs) {
+       const hands = this.handsForPhrase(plan, ph);
+       if (!hands) continue;

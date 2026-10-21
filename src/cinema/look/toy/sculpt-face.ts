@@ -490,6 +490,20 @@ export const LID_FOLD = { on: true, reach: 0.0016, str: 0.22, r: 1.02 };
  * 0.9): thinned under the cell the shell meshed with a scratch on the dome's top (01 44.7 at 0.6 mm)
  */
 export const LID_TAPER = { k: 0.85, from: 0.2, to: 1.0, cell: 0.0004 };
+/**
+ * THE LOWER LID'S TONE (LID_TONE_D, run 6): the lower lid shell lightens toward the skin away from its edge, by `lift` of its
+ * baked occlusion (its `ao`, which the skin's albedo takes, face.ts LID_AO_ALB), from `from` to `to` x the eye's radius down
+ * from the edge. Raised into a smile's crescent, the lower lid showed as a darker band with a crisp lower outline under the
+ * eye (LID_TONE's shade and LID_FOLD's dark base, which ride up with the lid), a bag under a laughing eye (19 50.7, 51.0); now
+ * the band keeps its edge and fades into the cheek. A skin fillet over the shell's lower part (a lower LID_SKIN) and a
+ * stronger taper (LID_TAPER) changed the outline far less. Look-dev: &toylidtone=lift,from,to
+ */
+export const LID_TONE_D = (() => {
+  const d = { lift: 0.4, from: 0.15, to: 0.6 };
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toylidtone') : null;
+  if (q) { const [lift, f, t] = q.split(',').map(Number); Object.assign(d, { lift, from: f, to: t }); }
+  return d;
+})();
 export function lidField(id: CharId, which: 'U' | 'D'): Tagged {
   const r = FACE[id].eye.r;
   const li = which === 'U' ? LID.inner : LID.lowerInner;
@@ -678,7 +692,12 @@ export function facePiece(id: CharId, piece: string, ctx: FaceCtx): THREE.Buffer
       const hf = headSculpt(id).eval, lf = T.eval;
       const c = Math.cos(F.eye.splay), sn = Math.sin(F.eye.splay);
       const ao = sdf((x, y, z) => Math.min(lf(x, y, z), hf(c * x + sn * z + A.eyeL[0], y + A.eyeL[1], -sn * x + c * z + A.eyeL[2])));
-      return meshRigid(T, LID_TAPER.cell, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
+      const g = meshRigid(T, LID_TAPER.cell, LID_FOLD.reach, LID_FOLD.str, ao, [T.S.min, T.S.max]);
+      if (piece === 'lidD' && LID_TONE_D.lift) {
+        const P = g.getAttribute('position'), AO = g.getAttribute('ao');
+        for (let v = 0; v < P.count; v++) AO.setX(v, AO.getX(v) * (1 + LID_TONE_D.lift * ss(LID_TONE_D.from * F.eye.r, LID_TONE_D.to * F.eye.r, -P.getY(v))));
+      }
+      return g;
     }
     case 'lash':
       return meshRigid(lashField(id), 0.00045, 0.001, 0.1);

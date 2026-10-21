@@ -2,6 +2,135 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 6 integration, 2026-10-21 from ~05:45 UTC; on the branch `run6`, not main)
+
+Scratch: `<M>/keeper-int/` (`lanes.sh` the QA lanes, `clips.sh` the review clips, `c/0280b274` the QA, `fd/log.txt` finaldiff,
+`est/` 10's establish stills). **Trees and ports:** out/wt-kdev = the `run6` commit tree, its build served on :5199 (the clips'
+"after", finaldiff's B); out/wt-kbase = 44d1da03 (the release; new worktree), served on :5198 (the clips' "before",
+finaldiff's A); out/wt-props :5196 and out/wt-k2 :5197 = vite preview builds of 0280b274 (the QA, two lanes each). Not
+mine: 5182-5185, 5186/5188/5191/5193/5195 (another session's Observatory), 5189 (out/wt-rel, live 83b9c6ff, keep it).
+
+**Integration (`run6`, pushed, not main):** origin/main 63ce6225 + merge next-acting-r6b (360dc3c6; it holds next-acting-r6 and
+next-keeper-r6) + merge next-face-r6 (12078d0e), both clean; tsc clean. 0280b274: 10's 16:9 establish (i 0 in APPROVED_WIDES)
+is keeper-r6's candidate C2 (-1.2,1.9,-1.5 -> 1.5,1.1,0.2, fov 64), the director's call. Single-frame check (`est/sheet.jpg`:
+rows old pin | the candidate forced on 44d1da03 | the new pin on run6): the door centre-left with Felix, June from behind at the
+right. With the real pin Felix opens to this lens (face to camera, hand back on the handle) where the forced-camera candidate
+showed his back: the establish's performer camera is its pin (look.ts ctx.cam = the pinned wide), so this is expected.
+`&toycheatreal=0` doesn't change it (`est/sheet2.jpg`).
+
+**The A/B QA: done, all 36 films, both aspects (2026-10-21 05:49-07:59 UTC), no blocker.** run6 at 0280b274 in four lanes
+(`lanes.sh`, finalqa5.sh NOCHECKOUT=1, CROPS=6) into `c/0280b274`; base = the freeze's QA of F (`<M>/keeper-freeze/c/b1a79a09`;
+F = the release's code but d61b4730's eyeballs and identical re-pins). `qadiff-all.txt` (58 NEW/WORSE lines), judged at full
+size from window-QA crops (`chk/`). Reported to the director with owners:
+- Face kinds (teeth/lid/lip/iris) and strobe: nothing NEW or WORSE in any film. **The 01/10 eye-lines are NOT fixed**
+  (the director: the rendered irises sit away from the partner whatever the cheat; pixar-face-r7 owns the eye rig).
+- Acting: 16 45.23 Felix's brow-rub hand 2 cm into his forehead (visible, both aspects); one-sub-frame hand snaps 16 42.83
+  (9:16 June 16.6 px, visible), 15 22.60 (9:16 19.2 px, at the edge), 12 39.27, 08 25.60 (off-screen); 09~speed-limits
+  14.12 June's elbow 1.6 cm into the mug (below frame); 06~learn-values 2.47 Felix's hand ~3 cm into the sill (hidden);
+  twin-pose 13 2.6-3.75, 15 24-25.75 and twin-hands 15 9:16 5.1-7.75 WORSE.
+- Body: JUNE.outer cloth-through slivers (0.2-0.3 cm, 6-9 px, one sample each) in 10 films: the tee-sliver class.
+- Camera: 9:16 prop occluders 2-4% (glass/carton/sandwich: 01, 02, 05~retrain, 08~air-gap, 09, 09~sl, 12, 17~china), the
+  accepted class (cameras follow heads the cheat/HEAD_LENS moved). 10's door items: fixed (below); left the door-leaf edge
+  a few points bigger in Okafor's own shots (9.6-11.3, 18.4-28.5; his head moved with the cheat).
+- Better than the release: 04 jump 2->0/snap 1->0, 06 head-whip 8->0/strobe 2->0, 08 face-hidden 1->0 (9:16 2->0) and
+  head-whip 8->4, 17 framing 3->1, 10 occluder 4->1, 08~air-gap twin-hands 2->0, 17~china twin-pose 1->0.
+
+**Camera fixes on run6 (each QA'd: window QA, and 10's whole film at 9a8b6566 in `c/9a8b6566`):**
+- 6536aa46: 10's 9:16 two-shot (i 5, played as a single on Okafor) swung 0.72 -> 0.81: with CHEAT_REAL Okafor's head sits
+  ~5 cm further from the door and the pin landed 10 cm nearer the open leaf, which covered his face (`two/sheet2-3.jpg`).
+- 3a62d75d: CHEAT_PORCH (look.ts cheatCam): with the door open a cheat camera past the wall is held inside the landing's
+  box; it was pulled into the room beside the faces until it crossed the porch's z edge at 17.13 (10's 9:16 OTS on Felix)
+  and jumped back out: both heads 2-3 cm in a sub-frame, Okafor's 12 deg. Only 10 uses the landing.
+- 9a8b6566: 10's 16:9 two-shot (the director: replace d9eb6495's). Its camera stood inside the half-open door leaf (2 cm
+  from the outer face, culled faces) at fov 80: a bulging wide-angle two-shot. A true two-shot is impossible here (the
+  pair's line crosses the wall through the doorway; square to it is inside the wall; from the landing Okafor shows his
+  back: `two2/sheet.jpg`), so it plays as Okafor's OTS from the room: i 7's plan + twoAs, z 0.85 (fov 30). Stills
+  `two3/still/`. 10's whole film: the lens-near/foreground/occluder door items and the 17.13 jumps are gone.
+
+**finaldiff run6 vs 44d1da03** (`fdkeep.sh` = finaldiff keeping per-shot data in `fd/k/`; `fdshots.py <fd> <film> <asp>`
+lists every moved frame): 16:9 cameras hold to 0.4-2.2 cm (STEADY on heads); 9:16 singles/OTSes up to 9 cm where the
+head moved (01 24.3-27.9, 17 34-38, 19 9.8-36: the lower letter hold): framing the same relative to the head (A/B
+frames checked); 10's establish and two-shots intended; 00, 09b unmoved. All 36 done (`fd/log.txt`, ALLDONE 08:15):
+the sides whose staging changed with the script-order seeds (68f3488c) move by design: 05~retrain's single on Felix
+(143 cm: he's at the freezer, framed well), 09~speed-limits' closes (7-16 cm, no spoon, framed well), 17~china's 9:16
+single (33 cm, no letter, framed well), and **08~air-gap's single on Felix 10.87-13.52 (67-72 cm): with Felix at the
+counter its pinned swing (-0.32 land, -0.24 port) sees him in profile from behind his shoulder: re-pin it** (probes
+`ag/sheet2.jpg`: ang -0.55 shows his face but keepOutOfSolids pulls the lens in to fov 60; try a tighter z). 14~warning's
+closes 3-4 cm (heads).
+
+**Clips** (`clips.sh`, before :5198 = out/wt-kbase at 44d1da03, after :5199 = out/wt-kdev at run6, 1280x720 with audio,
+audio checked with `audchk.py`): out/review/8-<what>-<film>-<from>-<to>-{before,after}.mp4, 18 pairs (the director's list +
+speech-remember-10-62.5-66.5). Never rebuild a served dist while something renders from it: two after-clips were
+re-rendered for that (`stale/`).
+
+**Next:** the next freeze re-pins every film (the eye-lines and heads move everywhere; 10 gains its 9:16 two-shot ang
+0.81 and the 16:9 two-shot plan in the read-back: check them round-trip). Land run6 on main when the director says.
+
+## RESUME HERE (run 6, 2026-10-21 ~00:15 UTC; on the branch next-keeper-r6, not main)
+
+Run 6 was code and light probes only, while the release rendered (no QA, no renders, no finaldiff). Scratch:
+`<M>/keeper-r6/` (`cc-*.txt` the cheat-camera probes, `st/` full-size A/B stills, `st2/` the line probes). Tree: out/wt-kdev,
+detached at origin/main 59f7d77a plus my commits, pushed to `origin/next-keeper-r6` (merge them into main after the
+release): bdda44d7, adcc022a, d9eb6495, 28f783a0 and this note. Servers used: :5216 (dist-b4 = 59f7d77a), :5217
+(bdda44d7), :5218 (dist2, 28f783a0); all stopped.
+
+**bdda44d7 + adcc022a + 28f783a0, CHEAT_REAL (look.ts `cheatCam`): the eye-line cheat aims at the shot's real camera.**
+- The cause (pixar-acting's item 4): `cheatCtx` gave the performer frameShot's UNPINNED framing for every pinned film
+  without APPROVED_RULES' `cheat`, and in the films with it (and for searched plans) the plan's side or held OTS camera
+  without its swing. The singles' 0.12 cheat (0.35 in two-shots) turned the eyes toward a phantom lens.
+- Now every single, close, OTS and two-shot cheats to `cheatCam`: the plan's camera on the Blocking's approximate heads
+  (approxHeadPure): the plan's base or side (FG_SIDE, sideAt), the stand-in, otsPose and OTS_HOLD, the swing (swingAt),
+  rise and dolly (adjustCam), and keepInRoom/keepOutOfSolids (with frame()'s landing exception). Pure in t: no posed
+  cast, no last frame (the crown, portraitSingle's size, EYE_BAND and LOOK_ROOM are left out; they move the lens by
+  centimetres). Plan searches are untouched (they run with `marks`/`planning`), so no plan or pin changes.
+- `&toycheatreal=0` plays the old cheat (for A/B). The rule's `cheat` flag now only matters with that switch off.
+- Cheat camera against the real one, seen from the subject's face (`cheatcam.mts`, landscape; before -> after):
+  - 07 close of Felix 3/6/9: +25/+24/+25 -> 0/-1/-1 deg.
+  - 01 OTS on Felix 50/53/55: -21/-21/-19 -> -1/-1/+1.
+  - 10 OTS on Okafor 3/5/20/24: +53/+56/+52/+52 -> +1/+2/+4/+4; Felix's OTS 8.5: -49 -> +4 (17.0: +6);
+    Okafor's single 11.0: +111 -> +2; the two-shot 15.8 (after d9eb6495's pin): +6 Okafor, +11 Felix.
+  - 18 (a rule film): OTS on Felix 3.5 -52 -> +2; OTSes on June 8.0/27.0 +58 -> +3; Felix's single 13.5 -6 -> +2;
+    June's closes 16.0/42.0 +27/+3 -> +2/+3.
+  - 17 (a rule film): Felix's singles 13.5/35.0 +39/+55 -> 0/+3; June's closes 17.0/28.0 -19/-20 -> -1/-2; her single
+    33.0 -36 -> 0.
+  - The residue is the Blocking's head estimate against the posed head (Felix at 10's door: 17 cm).
+- Full size (`st/ab-*.jpg`, before above, after below): 07 6.0 Felix's look slightly less to the far side; 10 5.0
+  Okafor's eyes come off the frame's right edge onto Felix and the lens (before they looked past Felix's head); 01 53
+  Felix's eyes on June; 18 8.0 June's eyes a little nearer the lens; 17 35.0 (reading the letter) unchanged. Small, as
+  a 0.12 cheat should be; nothing else changed in those frames.
+- **It moves eye-lines (not cameras) in every film with faces**, so the next round's full A/B QA takes all 36 (base the
+  release commit, after = next-keeper-r6 merged): the eye-line share, the held-close eye-lines (the sit-close 56-60%
+  class), and the cast's heads (the cheat turns heads a little and STEADY follows heads, so expect sub-cm camera moves in
+  finaldiff; a shot moving more is a bug). The biggest changes should be where the phantom was furthest: 10's door
+  (1.7-27.5), 01's OTSes, 07's closes, 18's OTSes, 17's singles. The freeze's re-pin: re-read every film after the merge
+  (readback/genapproved); the pins should come back identical (the plans don't depend on the cheat).
+
+**d9eb6495, 10's line crossing (landscape).** Geometry (heads: Felix 1.98,-0.18; Okafor 2.82,-0.65): every single and
+OTS at the door is planned from the line's landing side (FG_SIDE bases near -1.45,1.5,0.36; Okafor screen-left of
+Felix). The establish (pinned wide 2.1,1.8,1.93) and the unpinned two-shot at 14.86 (15.5-16.5 as it plays, from
+3.62,1.62,1.80) were on the master's side.
+- **The two-shot: fixed.** Pinned (landscape, i 5) with 16.56's mirrored wide as its base. Before, from the master's
+  side the wall hid Felix and it played as Okafor alone by the door; now a two-shot across the doorway, Okafor left on
+  the landing, Felix right in the door (`st/ab-10-two-15.8.jpg`, `st2/sheet2.jpg`). Felix's shoulder is cut at the right
+  edge; the faces are whole.
+- **The establish: proposed, not pinned.** In landscape it ends before 1.7 and Okafor isn't on screen in it; Felix faces
+  screen-right to the door, so the cut to Okafor's OTS (Okafor left, looking right) flips the implied direction. Any
+  camera on the OTS side sees June from behind (she faces the master), so it's a trade the director/user should make:
+  candidate C2 `&toycam=-1.2,1.9,-1.5,1.5,1.1,0.2,64` (`st2/sheet3.jpg`: the kitchen left, the door centre-left with Felix
+  at it and Okafor coming in left of him, June at the laptop from behind at the right). C1 (-1.5,1.85,-0.6) puts June's
+  head as a dark blob in the corner: no. To take C2: replace 10's landscape establish in APPROVED_WIDES (i 0) with it.
+- 9:16 is already on the OTS side throughout (its establish at -1,1.45,-1.6, its two-shot played as an OTS on Okafor,
+  its OTSes; `st2/port.jpg`). Its two-shot at 15.8 is half door leaf in the foreground (the accepted door/coat class).
+- Re-QA 10 in both aspects with the rest (the two-shot is a camera change: check its cut in and out, 14.5-17.5).
+
+**Left (run 6), in order:**
+1. After the release renders: merge next-keeper-r6 into main (check it against next-acting-r6, which may touch
+   perform.ts's use of ctx.cam/cheat), then the full A/B QA of all 36 films, both aspects, and finaldiff (cameras should
+   hold to sub-cm except 10's two-shot 15.5-16.5 landscape).
+2. The director's (or the user's) call on 10's landscape establish: C2 above, or keep it (Okafor is never on screen in
+   it; only Felix's facing implies the side).
+3. The re-pin at the next freeze: every film (the eye-lines move everywhere; 10 gains its landscape two-shot pin).
+
 ## RESUME HERE: THE RELEASE FREEZE (2026-10-21, F = b1a79a09; the user approved releasing this version)
 
 The director runs step 5 (render and release); mine are the recipe's steps 0-4 below. Scratch: `<M>/keeper-freeze/` (tools in `tools/`).

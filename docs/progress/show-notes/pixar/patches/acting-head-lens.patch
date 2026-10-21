@@ -1,0 +1,86 @@
+pixar-acting-r6, parked 2026-10-21 ~23:00 UTC (review r6 item 2, "eyes look away"): built, probed, NOT landed. It waits on
+the camera fix below. The director's plan: the cheat-camera fix first (camera builder, next round), then this on top.
+
+What: perform.ts HEAD_LENS { margin 0.14, half 0.5, soft 0.05, lens [0.3, 0.7] }, in faceFor. On a person (onPersonK), in a
+single, close or OTS (ctx.cheat < EYE_CHEAT), the head's turn (headFollow of the eye-line from the chest, plus its yaw keys,
+as character.ts makes it) is held at least `margin` rad off the eye-line toward the lens (ctx.cam), never more than `half` of
+the way to it, eased over `soft`, and let go of as the lens goes round behind. The face cheats to the lens and the eyes lead
+to the partner: Pixar's cheat.
+Why: in 07 (Felix's close 2-11.5), 01 (OTS on Felix 49-56) and 10 (Okafor's OTS 18.5-27.5), the 3D look is on the partner
+(2-10 deg) but the head points at or past them, so the eyes sit on the lens's side of the head and read as looking away.
+Eye-in-head was +1..+16 deg toward screen-right in 07 and 01, and -3..-10 toward screen-left in 10 (tools: <M>/tools/gaze.mts,
+data <M>/g07.txt, g01.txt, g10.txt; <M> = the acting-r6 scratchpad).
+WHY IT'S PARKED: it made 07 worse (<M>/g07-hs.txt: the head 6-8 deg further from the real lens), because ctx.cam is NOT the
+real camera. look.ts cheatCtx gives the performer frameShot's unpinned default framing for every pinned film without
+`cheat` in APPROVED_RULES (look-approved.ts), which is 01-11, 13, 16 and their sides. Measured with <M>/tools/cheatcam.mts
+(?toycamdebug's cheat camera vs __toyQA.camAt), the angle between them seen from the face: 07's close 24-26 deg, 01's OTS
+19-24, 10's Okafor OTS 52-55 (Felix 75-81), Felix's OTS in 10 49-79. The eyes' own 0.12 single cheat (0.35 in two-shots)
+pulls them toward that phantom lens too: that is the root of the "eyes look away" findings.
+Order: (1) camera builder: cheatCtx cheats toward the shot's real pinned camera (the approved plan's position on the
+approximate heads) in every pinned film; this moves eye-lines, not cameras; QA eye-lines after. (2) Re-probe 07/01/10 with
+gaze.mts: the cheat alone may fix much of it. (3) Apply this, re-probe (want eye-in-head toward the partner, >= ~5 deg), look
+at full size beside the EYE_AIM easing (d61b4730), then a full-show A/B (it touches every single/close/OTS on a person) when
+the machine is free. Also for keeper: 10's cuts cross the Okafor-Felix line (the establish to ~2.4 and the two-shot
+15.5-16.5 have Okafor screen-right of Felix; his OTS, single and Felix's OTS have him screen-left).
+
+Base: the acting-r6 commit afb72ed4 (independent of acting-temple-head.patch). Apply: git apply docs/progress/show-notes/pixar/patches/acting-head-lens.patch
+
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 3d1a5b42..fb0ce320 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -537,6 +537,17 @@ const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
+ /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
+  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
+ const LOOK_FACE = 0.6;
++/**
++ * HEAD_LENS: on a person (onPersonK) in a single, close or OTS (PerformCtx.cheat under EYE_CHEAT), the head's turn (headFollow
++ * of the eye-line from the chest plus its yaw keys, as the rig makes it) is held at least `margin` rad off the eye-line toward
++ * the lens (ctx.cam), never more than `half` of the way to it, eased over `soft` rad, and let go of as the lens goes round
++ * behind (from `lens[1]` to `lens[0]` rad short of straight behind the eye-line): the face cheats to the lens and the eyes
++ * lead to the one looked at, Pixar's cheat. (With the chest turned past the one looked at, away from the lens, the head's
++ * share of the turn left it beyond them, and the eyes, on the person, sat on the lens's side of the head and read as looking
++ * away from them: 07's Felix up to 16 deg the wrong way in his close at 2-11.5, 01's OTS on him at 49-56, 10's Okafor in his
++ * OTS at 18.5-27.5, review r6)
++ */
++const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as const };
+ /**
+  * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
+  * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
+@@ -6740,13 +6751,32 @@ export class Performer {
+       accR = camLeft ? a : a * ACCENT.near;
+     }
+     const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
++    const headFollow = (() => {
++      const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
++      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
++    })();
++    // (HEAD_LENS: on a person in a single, close or OTS, the face cheats toward the lens and the eyes lead to the person)
++    {
++      const kP = ctx.cheat < EYE_CHEAT ? this.onPersonK(plan, t) : 0;
++      if (kP > 0) {
++        const eye = approxHead(c, body);
++        const chestYaw = body.yaw + (body.spine?.twist ?? 0);
++        const aL = Math.atan2(headLook.x - eye.x, headLook.z - eye.z);
++        const d = lerpAngle(0, Math.atan2(ctx.cam.x - eye.x, ctx.cam.z - eye.z) - aL, 1);
++        const s = Math.sign(d) || 1, H = HEAD_LENS;
++        // (the head's turn as the rig makes it: headFollow of the eye-line from the chest, plus the head's keys)
++        const LH = lerpAngle(0, aL - chestYaw, 1);
++        const off = lerpAngle(0, chestYaw + headFollow * LH + head.yaw - aL, 1) * s;
++        const want = Math.min(H.margin, Math.abs(d) * H.half);
++        const def = want - off;
++        const add = def <= -H.soft ? 0 : def >= H.soft ? def : (def + H.soft) ** 2 / (4 * H.soft);
++        head.yaw += s * add * kP * ss(H.lens[0], H.lens[1], Math.PI - Math.abs(d));
++      }
++    }
+     return {
+       look,
+       headLook,
+-      headFollow: (() => {
+-        const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
+-        return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+-      })(),
++      headFollow,
+       // (in their own close, the eyes' glance alone: the head doesn't take what the eyes can't turn)
+       headTakes: 1 - gw.subj,
+       behind: walkB,
