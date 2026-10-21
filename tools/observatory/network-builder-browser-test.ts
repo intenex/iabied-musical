@@ -14,12 +14,12 @@ const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_A
 async function state(page:Page){const root=page.locator('.nb-workbench');return {network:JSON.parse(await root.getAttribute('data-network')??'{}') as Network,point:JSON.parse(await root.getAttribute('data-point')??'[]') as [number,number],selected:Number(await root.getAttribute('data-selected'))};}
 async function check(page:Page){
  const s=await state(page),f=forward(s.network,...s.point),own=f.h[s.selected]*s.network.v[s.selected],rest=f.h.reduce((sum,h,i)=>sum+(i===s.selected?0:h*s.network.v[i]),s.network.c);
- assert.equal(await page.locator('.nb-hidden-total b').innerText(),format(f.z[s.selected],3));
- assert.equal(await page.locator('.nb-hidden-value').innerText(),format(f.h[s.selected],3));
- assert.equal(await page.locator('.nb-contribution>b').innerText(),signed(own));
- assert.equal(await page.locator('.nb-other>b').innerText(),signed(rest));
- assert.equal(await page.locator('.nb-logit>output').innerText(),format(f.logit,3));
- assert.equal(await page.locator('.nb-output-core>output').innerText(),`${Math.round(f.p*100)}%`);
+ assert.equal(await page.locator('.nb-hidden-total b').textContent(),format(f.z[s.selected],3));
+ assert.equal(await page.locator('.nb-hidden-value').textContent(),format(f.h[s.selected],3));
+ assert.equal(await page.locator('.nb-contribution>b').textContent(),signed(own));
+ assert.equal(await page.locator('.nb-other>b').textContent(),signed(rest));
+ assert.equal(await page.locator('.nb-logit>output').textContent(),format(f.logit,3));
+ assert.equal(await page.locator('.nb-output-core>output').textContent(),`${Math.round(f.p*100)}%`);
  assert(Math.abs(Number(await page.locator('.nb-workbench').getAttribute('data-output'))-f.p)<1e-12);
  const crosshair=await page.locator('.nb-field').first().locator('.nb-crosshair').getAttribute('transform');
  assert.equal(crosshair,`translate(${(s.point[0]+1)*80},${(1-s.point[1])*80})`);

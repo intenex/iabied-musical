@@ -66,7 +66,7 @@ export function App() {
       <TrailContinuation route={route} compact/>
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
         <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
-          {route.section === 'home' && <ObservatoryHome />}
+          {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} />}
           {route.section === 'learn' && (route.id === 'audit' ? <AuditSelectionLab /> : <NeuralWorkshop initialId={route.id} />)}
