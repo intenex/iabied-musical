@@ -2,6 +2,81 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-21 ~15:45-17:40 UTC; wrapped)
+
+**State at the wrap:** all four items done. Landed on main: 4d4bd001 (14~warning's single), cc570d66 (RIM_CLEAR, 15's
+fridge streak), fc867ff3 (the centred lens). 19's laugh close was checked and left as it is, and 10's 26.0 "focus pulse"
+went to acting as a head roll (both below). 13~ai-checks-ai 0-0.6 (June dropping into her chair) stays with acting; not
+touched. Nothing is uncommitted. My servers :5196-:5199 are stopped, and out/wt-k2, out/wt-kdev and out/wt-props are clean at fc867ff3 (rebuild wt-k2 when main moves).
+**At the next freeze's re-pin,** add 14~warning's landscape single (i 2: ang -0.15, z 0.8, lead 0) to the hand pins to
+check (it must read back as pinned). RIM_CLEAR and LENS_CENTRED are code and survive genapproved.
+
+Scratch: `<M>/keeper-r8/`. `tools/`: `rimscan.mts` (the rim panel's furniture scan, every film both aspects, posed fast,
+~30 s a film), `ab.sh` (main :5197 against a probe, frame pairs), `strobelog.mts` (each frame's sub-frame count),
+`poselog.mts` (an actor's spine and head keys), `pushstage.sh` (commit files on top of origin/main from a temporary
+index; nothing in a tree changes), `sheet.py`. `c/` holds the QA runs (`main` = 07915bd1 on :5197). Per item: `l19/` (19's
+laugh), `f15/` and `rim/` (the rim), `w14/` (14~warning), `f10/` (10's OTS), `ident2/` (the non-toy identity check).
+**Trees and ports:** out/wt-k2 = main 07915bd1 (the A/B base) on :5197; out/wt-kdev = the commit tree on :5199; out/wt-props
+= probes on :5196/:5198. For a probe, `&toyadjset=t0:ang:k:dy:lift` sets a close or single's adj. In wt-props only (not
+committed), a 5th and 6th field took z and lead.
+
+**Landed on main (each QA'd whole film, both aspects, against main):**
+- 4d4bd001: 14~warning's single on Felix ("That was small.", 11.54-13.24) is a clean single in 16:9. It had June's
+  standing cardigan as a blown-out mass over the left quarter, her head cut off (review-r7 item 8). No swing alone cleared
+  her: toward her front she became a face cut at the frame's top (`w14/sweep2.jpg`); behind her, her back filled the frame
+  (`w14/sweep.jpg`). The landscape pin (i 2) is now swing -0.15, z 0.8, lead 0 (was -0.48, 1, 1). Checked at 20 fps for
+  her edge: clean all shot (`w14/v1-left.jpg`). The 9:16 pin was already clean and is unchanged. QA 14~warning, both
+  aspects: other-in-single 1 -> 0, nothing new or worse. **A hand pin for the next freeze's re-pin** (check it reads back
+  as pinned).
+- cc570d66: RIM_CLEAR. The close-up rim's panel (a real 25 cm area light 55 cm behind the head) keeps 4 cm clear of the
+  furniture (SOLIDS but the chairs and the freezer's swing). It moves in along its line and shrinks with the distance, so
+  the light on the head stays the same. In 15's single at the stove (3.4-10.6) it stood 4-5 cm inside the freezer door's
+  corner: the hot white streak beside Felix's head (review-r7 item 7; `f15/rim-ab2.jpg`).
+  - What it touches (`rimscan.mts` over every film, both aspects, 2 fps):
+    - 05: 2-10 and 39-43, the same fridge glare;
+    - 05~retrain: 10.5-11.5;
+    - 14: 9-10, a white patch on the fridge beside June's bun;
+    - 10: the close at 33.5-36.5, a lit wedge on the wall behind Felix (the coats; the panel goes to its 0.2 m minimum);
+    - 06, 18 and 18~enforce: the plant's leaves, nothing visible;
+    - 15 in 9:16: the hood.
+  - A/Bs in `rim/` (`rim-zoom.jpg`). The hair rims read as before.
+  - QA of the eight films, both aspects (`c/main` -> `c/rim`): identical counts.
+  - `&toyrimclear=0` turns it off; `&toyrimlog` lists the frames it acts on.
+- fc867ff3: LENS_CENTRED. The depth of field is the sub-frames' aperture samples, and the golden spiral's first n points
+  don't average to the lens's middle (n 4: +0.14/+0.09 of the radius, n 5: -0.09/+0.03). Every soft thing moved by a
+  fraction of its blur wherever STROBE's count changed for a frame.
+  - cinema.ts Lens.centred (off by default) takes the mean off; only the toy look sets it (`&toylensold` plays the old).
+  - 10's soft foreground ear at the 5 -> 4 and 4 -> 5 frames (26.07, 26.13): frame-to-frame change 0.65 -> 0.39 grey
+    levels on average.
+  - Non-toy films are untouched: 12 frames of grown-3d, andyet-3d, ladder-3d and gohard-3d are byte-identical to main
+    (`ident2/`). Main against itself differs by 1 px at 1 level on a repeat, the GPU's noise.
+  - QA of 10 and 19, both aspects: identical counts.
+
+**Looked at, not changed:**
+- **19's laugh close (49.5-56.6) on main, both aspects at full size.**
+  - 9:16: the bun stays in frame the whole shot. Its top sits 5-8% below the frame's top, 12% at the head-back peak
+    (50.3-50.4). Natural.
+  - 16:9: the close crops through the top of the bun for the whole shot except 50.3-50.65. Her head goes back in the
+    laugh and the bun drops into frame, then leaves again as she leans in toward the lens (50.7-51.2). The lean motivates
+    that crop, and it then holds (`l19/options.jpg`, top row).
+  - 4efa4d48's 12 cm rise isn't what crops it: the same pin at dy 0 measures within a few px (`l19/sd0`).
+  - The alternatives are all worse:
+    - Keeping the bun whole after 51.2 needs the eyes at 56% or lower (lift -0.10 or more). That's too much headroom, and
+      past EYE_BAND's knee.
+    - Lift -0.04/-0.05 (eyes at 50-51.5%) holds the bun to 51.1, then leaves its top grazing the frame's edge for 1.7 s
+      (bottom row).
+    - Lift +0.035 (eyes at 43%) crops the bun all shot, tighter.
+  - Left as it is.
+- **10 at 25.97-26.03, the foreground ear's "focus pulse" in Okafor's OTS: it's motion, not focus.**
+  - The focus distance is constant: the camera is static and Okafor's head is steady.
+  - Felix's head roll key (the pose log's `face.head.roll`) goes -0.010 -> -0.066 rad over 25.94-26.04, about 32 deg/s.
+    It moves the soft foreground head 15 mm, 58 px at 1080.
+  - Its motion blur raises the strobe's travel from 2.6 to 11.7 px and the sub-frame count from 4 to 5. That's why the
+    ear reads softer for those frames.
+  - Sent back to acting with the numbers (the director, 2026-10-21).
+  - Underneath it, a lens flicker of my own: the aperture spiral's middle moved with the sub-frame count. Fixed in
+    fc867ff3 (above).
+
 ## RESUME HERE (run 7, third window: review-r7's camera and look items; 2026-10-22 from ~00:40 UTC)
 
 **State (in progress):** 14~warning's single landed (4d4bd001). The rim panel's furniture clearance (item 1, 15's fridge
