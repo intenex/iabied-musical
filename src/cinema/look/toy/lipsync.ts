@@ -50,7 +50,10 @@ const LIPS = { rise: 0.08, closeRise: 0.06, minRise: 0.035, fall: 0.09, closeMin
  * closure. With the jaw left at the vowels' height and the funnel of a rounded vowel spread over it, the mouth stood open
  * with the teeth showing on the B of "job" (01 40.30), "being" (16 45.67) and the P of "predict" (01 91.05, critic r9)
  */
-const CLOSE = { jaw: 0.06, part: 1 };
+// (`ant`, `antT`, run 6: the jaw lowers toward the next vowel in the closure's last `antT` s, up to `ant` of the way, the lips held
+// shut over it (face-rig's lipJaw x (1 - mouthClose)): released from 0.06 the jaw jumped to the vowel's 0.8-0.9 in one frame at
+// 30 fps after "part", "password", "product", "Mine" (171 times in the show), a chin that snapped)
+const CLOSE = { jaw: 0.06, part: 1, ant: 0.35, antT: 0.05 };
 const CLOSE_PARTS: Channel[] = ['lipFunnel', 'upperLipRaiseL', 'upperLipRaiseR', 'lowerLipDepressL', 'lowerLipDepressR', 'tongueUp', 'tongueOut'];
 /**
  * the rounded shapes (OO, O, W, R, SH/CH) spread into the sounds round them, as lips round ahead of the sound and hold it
@@ -1194,8 +1197,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   let fv = 0;
   // (a t/d/n/s/z over t: ALV)
   let alv = 0;
-  // (an M/B/P's closure over t: CLOSE)
-  let cl = 0;
+  // (an M/B/P's closure over t: CLOSE; and how far into its hold's end, CLOSE.ant)
+  let cl = 0, clAnt = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
   let rdV = 0;
   // the lips: each channel the most any shape over t asks of it
@@ -1208,7 +1211,10 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
     const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
     if (k.shape === 'FV') fv = Math.max(fv, e);
-    if (k.close) cl = Math.max(cl, e);
+    if (k.close && e >= cl) {
+      cl = e;
+      clAnt = ss(t1 - CLOSE.antT, t1, t);
+    }
     // (the teeth come together late and fast, as a closure does: LEAD.close, LIPS.closeRise; not eating the vowel before it)
     if (k.alv) {
       const ta = k.alvAt ?? k.t0 + LEAD.lips - LEAD.close;
@@ -1259,7 +1265,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (M/B/P: the jaw up and the lips' parting shapes off while the lips are shut, CLOSE; the jaw returned stays as spoken)
   if (cl > 0) {
     const j = ch.jawOpen ?? jaw;
-    ch.jawOpen = j + (Math.min(j, CLOSE.jaw) - j) * cl;
+    // (CLOSE.ant: lowering toward the next vowel at the hold's end)
+    const top = CLOSE.jaw + CLOSE.ant * clAnt * Math.max(0, j - CLOSE.jaw);
+    ch.jawOpen = j + (Math.min(j, top) - j) * cl;
     for (const c of CLOSE_PARTS) if (ch[c]) ch[c] = ch[c]! * (1 - CLOSE.part * cl);
   }
   // (SPEECH_SIDE: the speaker's habitual side)
