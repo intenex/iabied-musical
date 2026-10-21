@@ -23,7 +23,7 @@ try {
     await page.locator('.research-companion-content').waitFor({state:'visible'});
     const bounds=await page.locator('.research-companion-content').boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=width+1,'Open source drawer fits');
     if(await page.locator('.ob-source-peek-study').first().getAttribute('open')===null)await page.locator('.ob-source-peek-study > summary').first().click();
-    assert.ok(await page.locator('.research-companion .ob-research-visual').first().isVisible());
+    assert.ok(await page.locator('.research-companion .rv-mechanism').first().isVisible());
     const sources=await page.locator('.research-companion a[target="_blank"]').evaluateAll(links=>links.map(a=>(a as HTMLAnchorElement).href));
     assert.ok(sources.length>=2&&sources.every(url=>url.startsWith('https://')));
     await page.screenshot({path:`${output}/musical-sources-${width}.png`});

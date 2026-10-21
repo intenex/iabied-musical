@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode 
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { completeExperiment, resetNotebook, updateReflection, useDurableNotebook, useNotebook } from './notebook-store.ts';
 import { notebookText } from './notebook-model.ts';
+import { WorkshopInvitation } from './WorkshopInvitation.tsx';
 import { navigate, parseRoute, type Section } from './routing.ts';
 
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
@@ -10,7 +11,9 @@ const Guide = lazy(() => import('./Guide.tsx').then(m => ({ default: m.Guide }))
 const ResearchRoom = lazy(() => import('./ResearchRoom.tsx').then(m => ({ default: m.ResearchRoom })));
 const FrontierRooms = lazy(() => import('./FrontierRooms.tsx').then(m => ({ default: m.FrontierRooms })));
 const ReflectionRooms = lazy(() => import('./ReflectionRooms.tsx').then(m => ({ default: m.ReflectionRooms })));
-const routeTitles: Record<Section, string> = { home: 'The Observatory', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room', research:'The Evidence Observatory', mirror:'The Training Mirror', treaty:'The Treaty Table',court:'The Court of Possible Futures',future:'A Letter from Tomorrow' };
+const NeuralWorkshop = lazy(() => import('./NeuralWorkshop.tsx').then(m => ({ default: m.NeuralWorkshop })));
+const LearningProgress = lazy(() => import('./LearningProgress.tsx').then(m => ({ default: m.LearningProgress })));
+const routeTitles: Record<Section, string> = { home: 'The Observatory', wish: 'The Wish Machine', deployment: 'The Decision Room', map: 'The Argument Atlas', objections: 'The Skeptic’s Desk', notebook: 'Your Field Notes', sources: 'The Reading Room', guide: 'The Dialogue Room', research:'The Evidence Observatory', mirror:'The Training Mirror', treaty:'The Treaty Table',court:'The Court of Possible Futures',future:'A Letter from Tomorrow',learn:'The Neural Workshop',progress:'Your Learning Constellation' };
 
 class RoomBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = { failed: false };
@@ -38,7 +41,7 @@ export function App() {
     <header className="ob-header">
       <a className="ob-brand" href="#/" aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true">◎</span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
       <nav className="ob-nav" aria-label="Explore the Observatory">
-        {([['home', 'Explore'], ['research','Research'], ['map', 'The argument'], ['objections', 'Your doubts'], ['guide', 'Dialogue'], ['notebook', 'Field notes']] as const).map(([s, title]) => <a href={s === 'home' ? '#/' : `#/${s}`} key={s} aria-current={route.section === s ? 'page' : undefined}>{title}</a>)}
+        {([['home', 'Explore'], ['learn','Learn AI'], ['research','Research'], ['map', 'The argument'], ['objections', 'Your doubts'], ['guide', 'Dialogue'], ['progress', 'Your learning'], ['notebook', 'Field notes']] as const).map(([s, title]) => <a href={s === 'home' ? '#/' : `#/${s}`} key={s} aria-current={route.section === s ? 'page' : undefined}>{title}</a>)}
       </nav>
       <a className="ob-show-link" href="/#/show">The musical <span aria-hidden="true">↗</span></a>
     </header>
@@ -48,6 +51,8 @@ export function App() {
           {route.section === 'home' && <Home />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={navigate} />}
           {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={navigate} />}
+          {route.section === 'learn' && <NeuralWorkshop initialId={route.id} />}
+          {route.section === 'progress' && <LearningProgress />}
           {route.section === 'notebook' && <Notebook />}
           {route.section === 'sources' && <ReadingRoom />}
           {route.section === 'guide' && <Guide initialClaim={route.id} />}
@@ -99,6 +104,7 @@ function Home() {
       <div className="ob-hero-copy"><p className="ob-kicker"><span className="ob-live-dot" /> A place to think beyond the curtain</p><h1>The future isn’t<br />a <em>spectator</em><br />sport.</h1><p className="ob-hero-lede">The music makes you feel it.<br />Here, you get to take it apart.</p><p className="ob-hero-description">Build a wish. Break an assumption. Put the argument on trial. An interactive field guide to the ideas behind <i>If Anyone Builds It, Everyone Dies.</i></p><div className="ob-hero-actions"><a className="ob-button ob-button-primary" href="#/wish">Try your first experiment <span aria-hidden="true">↗</span></a><a className="ob-text-link" href="#/objections">Bring your strongest doubt →</a></div><p className="ob-small ob-muted">No background needed. No timer. No required conclusion.</p></div>
       <Orrery />
     </section>
+    <WorkshopInvitation />
     <section className="ob-entry" aria-labelledby="ob-start-title"><div><p className="ob-kicker">Find your way in</p><h2 id="ob-start-title">Where are you<br /><em>starting from?</em></h2></div><div className="ob-entry-options"><div className="ob-entry-tabs" role="group" aria-label="Choose your starting point">{Object.entries(paths).map(([id, p]) => <button key={id} aria-pressed={id === entry} onClick={() => setEntry(id)}>{p.label}</button>)}</div><div className="ob-entry-recommendation" aria-live="polite"><p>{path.text}</p><button className="ob-text-link" onClick={() => navigate(path.section)}>{path.button} ↗</button></div></div></section>
     <section className="ob-rooms" aria-labelledby="ob-rooms-title"><div className="ob-section-heading"><div><p className="ob-kicker">Follow your curiosity.</p><h2 id="ob-rooms-title">Don’t just read the idea.<br /><em>Do something with it.</em></h2></div><p>Every room starts with a question.<br />Every conclusion comes with its assumptions.</p></div>
       <div className="ob-room-grid">

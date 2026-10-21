@@ -45,10 +45,10 @@ try{
   await runWish.click();await shown('The shared garden');
   await page.getByRole('button',{name:'Reset experiment'}).click();
   assert.equal(await runWish.isDisabled(),true);
-  assert.equal(await page.getByRole('slider').inputValue(),'1');
+  assert.equal(await page.getByRole('slider',{name:'Optimization pressure'}).inputValue(),'1');
   assert.equal(await page.getByRole('checkbox',{name:/Check what is real/}).isChecked(),false);
   await page.getByRole('radio',{name:/Ecological health/}).check();
-  await page.getByRole('slider').press('Home');
+  await page.getByRole('slider',{name:'Optimization pressure'}).press('Home');
   await page.getByRole('radio',{name:/No, something gives/}).check();
   await runWish.click();await shown('A living refuge');
   await page.getByRole('checkbox',{name:/Keep room for people/}).check();
