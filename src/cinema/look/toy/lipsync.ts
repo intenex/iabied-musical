@@ -140,7 +140,13 @@ const TH_OVER_FV = 1.4;
 const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[], half: ['lipStretchL', 'lipStretchR'] as Channel[] };
 // (`room`, run 5: the rounding spreads back no further than VOWEL_ROOM.lead of the way through the unrounded vowel before it:
 // the oo of "to" puckered the "a" of "back" (16 12.0, its jaw 0.38 of 0.92), the er of "better" its "be" (03 33.3, 0.17))
-const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
+// (`glide`, `form`, run 6: the "oo" that ends an "ow" ("out", "about", "thousand", "loud", "hours") spread its rounding back over
+// the whole open "ah" before it, since ROUND.room skipped the vowels of its own syllable: every "ow" (46 in the show) read as a
+// rounded "oh-oo", the "ah" puckered 1.0+ at its middle; now 0.41 on average (tools/toyface/glide.mts), the "ah" open for 2-3
+// frames ("out" 01 84.83-84.87) before the "oo". It rounds from `glide` of the way through the "ah". And where `room`
+// stops the lead, the shape forms over `form` s from there, not LIPS.minRise: a W after an open vowel puckered 0 -> 1.3 in one
+// frame at 30 fps, "now." 01 61.03, "away" 14 28.03, "how" 08 21.37)
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
 /**
  * an r after a vowel that closes its syllable ("smart", "part", "for", "her") is the tongue's, not the lips' (RHOTIC, run 5):
  * its rounding at `post` of an R's and in its own time (no ROUND.lead): a full R's pucker, led 0.08 s, covered the "ah" of
@@ -562,7 +568,7 @@ const MISREAD = {
  *   `ai` a y or a ui said "eye": "guy", "buy";
  *   `uSilent` the u of "build", "built", "buy" (with gu before a vowel, "guess", "guide", "guy", the u is silent);
  *   `chK` words whose ch is a k: "technology", "school", "alchemist", "character";
- *   `sSh` words whose s is "sh": "sure", "sugar".
+ *   `sSh` words whose s is "sh": "sure", "sugar"; `wSilent` a silent w ("answer", "password"; and a first wr, "write").
  * And by rule (vowelShape): an a after a w is "ah" ("want", "watch", "water") or before an r "or" ("war", "warning", "reward");
  * an o after a w before an r is "er" ("work", "world", "worse", "worry"); an a before l + a consonant is "aw" ("all",
  * "small", "talk", "always", "also"), as is an au ("because", "paused") or an aw ("law", "claws"); an ur is "er" ("turn",
@@ -589,6 +595,8 @@ const SPELL = {
   chK: /^(tech|chem|chor|chao|chara|chrom|chris|sch|mech|psych|alchem|archit|orch|stomach|ache|echo)/,
   sSh: /^(sure|surely|sugar|assure|insur)/,
   oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
+  /** a silent w after an s (and a word-initial wr: "write", "wrong", "wrote", "written") */
+  wSilent: /^(answer|password|sword)/,
   /** an i said "eye" before these (and not in `iShort`) */
   iLong: /^(gh|gn(s|ed|ing)?$|mb(s|ed|ing)?$|nd(s|er|ers|ing|ed|ly|ness)?$|ld(s|er|ly)?$)/,
   iShort: new Set(['wind', 'winds', 'windy', 'children', 'build', 'builds', 'building', 'built', 'kindred']),
@@ -873,6 +881,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             lastK = lastW = null;
             continue;
           }
+          // (SPELL.wSilent: the w of "answer", "password" and of a first wr, "write", "wrong", "wrote", is silent: its pucker, 1.3,
+          // rounded "an-swer" and "Write" into an "oo", 01 21.10, 02 12.02)
+          if (ls[i].c === 'w' && ((i === 0 && ls[1]?.c === 'r') || (ls[i - 1]?.c === 's' && SPELL.wSilent.test(bareS)))) {
+            i++;
+            continue;
+          }
           // (SPELL: qu is a k and a w: "question", "quit", "quite", "quote")
           if (ls[i].c === 'q' && ls[i + 1]?.c === 'u') {
             const key: LipKey = { t0: ls[i].t0 - LEAD.lips, t1: ls[i + 1].t1 - LEAD.lips, shape: 'W', w: Math.min(1.15, g), snd: ls[i].t0 };
@@ -1098,12 +1112,19 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     if (ROUND.room)
       for (let j = i - 1; j >= 0; j--) {
         const p = tr.lips[j];
-        if (!p.vowel || (k.jk && p.jk === k.jk)) continue;
-        if (!ROUND.shapes.has(p.shape) && p.t1 > k.t0 - ROUND.lead - LIPS.rise) room = p.t0 + VOWEL_ROOM.lead * (p.t1 - p.t0);
+        if (!p.vowel) continue;
+        // (ROUND.glide: a glide's own open first half, the "ah" of "out", keeps its first part; its rounded first half, the "oh" of
+        // "know", lets the rounding through)
+        const own = !!k.jk && p.jk === k.jk;
+        if (own && ROUND.shapes.has(p.shape)) continue;
+        if (!ROUND.shapes.has(p.shape) && p.t1 > k.t0 - ROUND.lead - LIPS.rise) room = p.t0 + (own ? ROUND.glide : VOWEL_ROOM.lead) * (p.t1 - p.t0);
         break;
       }
-    const t0 = Math.max(k.t0 - ROUND.lead, Math.min(k.t0, room));
+    // (ROUND.form: from `room` the shape forms over at least `form` s, as far as its own key's start)
+    const t0 = Math.max(k.t0 - ROUND.lead, Math.min(k.t0, room + ROUND.form));
     if (room > -Infinity) k.riseFrom = Math.max(k.riseFrom ?? -Infinity, room);
+    // (and never quicker than `form`: in a squeezed word, "Now" 13 3.80 at 0.05 s, the room left the pucker one frame to form)
+    if (room > -Infinity && t0 - room < ROUND.form) k.rise = Math.max(k.rise ?? 0, ROUND.form);
     k.t1 = Math.max(k.t1 + lag, t0 + ROUND.min);
     k.t0 = t0;
   });
