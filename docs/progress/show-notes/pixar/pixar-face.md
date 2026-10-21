@@ -2,7 +2,7 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
-## RESUME HERE (run 7, 2026-10-21 07:30-10:10 UTC; branch `next-face-r7`; EYE_READ landed on main as 6e144c5b; for a session on any machine)
+## RESUME HERE (run 7, 2026-10-21 07:30-13:00 UTC; branch `next-face-r7`, each QA-clean step landed on main; for a session on any machine)
 
 `<M7>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/31a284c9-6ae2-43fd-af8d-6f1dcf762d5c/scratchpad/face-r7` (helpers in `<M7>/bin`: `var.sh <tag> <q> <film> <ts> [port]` frames of a variant into `<M7>/v/<tag>`; `tile.py` / `absheet.py` eye crops of variants, before/after at 720p and 540p; `qae.sh <out> <port> films...` the eye pass (iris-hidden) alone, both aspects; `clips.sh <what> film:from:to ...` before (:5194) / after (:5192) clips with audio into out/review/9-*). Builds: `<M7>/dist-main` (main b333c839, served by `vite preview --outDir` on :5194), `<M7>/dist-new` (this branch, :5192).
 
@@ -29,6 +29,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - Near-profiles (the far eye behind the nose; eyeread.py now skips |head| > 0.8).
   - Shut lids (02 53, 05~retrain 5); an eye behind the plant (01 3).
   - One real but minor pattern: in 3/4 views at 15-19 px (June in 14 19, 14~warning 1-3 9:16, 15 28 and 53 9:16, 17 39 9:16, 01 81 9:16) and two OTS (18 31 June, 06 2 Felix), the FAR eye's iris sits at the outer corner of its narrow seen opening while the near one is mid-way. The common read is in turn units, and the far eye's opening is narrower (half-width ~40 deg near, 23-30 deg far at a lens yaw of -40..-54).
+- Checked at 2160x3840 (15 28 and 53 in 9:16, the eye 51 px across; `<M7>/v/far15.png`): both irises look screen-right with the turned head, as a real three-quarter face's do. The far eye's opening is cut by the cheek's outline, so eyeread.py's read of it is a sliver's. Not a fault, closed.
 - Tried and not kept: reading in half-widths per eye (read = weighted mean of s_i (want_i - mid_i) / H_i, yaw_i = mid_i + s_i read H_i, H = 0.7 - 0.33 x max(0, -cy - 0.175) rad). The approved cases were unchanged (01 52 -0.24/-0.25, 10 22 +0.19/+0.13), and so were the WALL cases (15 28 9:16: June's far eye +0.79, near +0.16).
 - The far eye there is turned only +9 deg in its socket at a lens yaw of -52, about its fitted centre (7 deg), so the read measure is suspect at 16-px eyes: the far opening is ~6 px across. Next: check those at a larger render (`eyeline.mts --w 2160 --h 3840`) before changing anything.
 
@@ -54,6 +55,19 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - `tools/toyface/envcorr.mts <wt> [films]`: every frame of every line, the clean voice's loudness envelope against the jaw as played, correlated per line at lags of +-0.15 s. Whole show: 0.421 at a 30 ms jaw lead, 62% of lines peaking within a frame of it. 01/16/19: aligner only 0.368 -> SPEECH_ALIGN 0.401. Use it to judge any timing change.
 - `speechalign.mts` now prints why words go unfitted. The fit covers ~95% of words now (01: 207 of 219). Most leftovers are longer words with one syllable's peak 0.15-0.3 s from the aligner's centre. FIT_SHIFT=0.2 (accept a word whose peaks share one shift within 0.1) fits only 3 more of 477 words in 01/16/19: not written.
 
+**Step 5 (the next commit): the laugh's teeth are a curved row, not a flat glowing bar (sculpt-face.ts `TEETH.smile` 0.0022 -> 0.0042; face.ts `TEETH_SHOW.k` 2.5 -> 1.5, `LAUGH_FACE.teeth` 1.0 -> 0.6; the director's item (c)).**
+- The upper set's biting edge now lifts toward its ends with the smile.
+- The laugh's brightening (TEETH_SHOW at the laugh's raised lip, x 3.5) had clipped the teeth to one glowing slab. At x 2.5 they stay ivory and their side shading reads.
+- Sheet: `<M7>/ab_teeth.png` (1280x720 mouth crops, main ba4005ae | new: laughs 19 50.6/50.9, 01 31.2, 09 32.0, 14 10.5, 13~ai 14.2; speech 19 52.18 (the old "grey gum guard" frame), 16~the-number 10, 01 40.5/87; 12 10.46 under the blue key).
+- Variants: `<M7>/v/teeth2.png` (rows: before | smile 0.0042 | + brightening x 0.5), `<M7>/v/teeth3.png` (speech and blue light at x 1 | 0.7 | 0.5).
+- QA: face pass (teeth-through, lip-cross, lid-through) on all 34 speaking films, both aspects (`<M7>/qa/T`): none. The base has none either.
+
+**Lip-sync, judged frame by frame on the 8-speech clips (30 fps mouth sheets, `<M7>/bin/mouthsheet.py`; `<M7>/ls/`):**
+- "Talk me" closing two frames early: fixed (step 2, the silent l).
+- "was making" (01 40.50) and "-ber" (10 64.82): the lips close 30-40 ms before the M/B's sound. That's the closure's anticipation, natural for a nasal or stop, so left.
+- r-rounding: a word-initial r rounds (R: pucker and funnel 0.55-0.6 at "Remember" 10 64.45, "training" 64.97). A post-vocalic r is the tongue's (RHOTIC 0.4). Right, so left.
+- vowelvis's worst (11 under half): "basement" 18 40.17 (the aligner gave the "a" ~50 ms between the B's release and the S's clamp), "upgrade", "Nineteen", "wanting". Single words; the clean voice's timing inside the word would fix them (a letter-level fit: the next lever after the syllable fit).
+
 **Looked at this window, not changed (for the next session):**
 - Lip-sync, frame by frame at 30 fps from the run-6 clips (`<M7>/bin/mouthsheet.py <clip> <clip t0> <cx> <cy> <from> <to> <timing.json> <SPEAKER> <out>`: mouth crops with the word and letter at each frame; sheets in `<M7>/ls/`).
   - "Talk me out of it." (01 84.35-85.35): sound throughout. The "aw" opens wide, "out" opens then rounds (the ow glide), "of" bites, "it" shows the tongue. One fault: the lips meet on the k of "Talk" (84.58-84.65), two frames before the M needs them.
@@ -66,15 +80,19 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
   - (b) A jowl line along the lower near cheek toward the chin. It stays with every laugh channel zeroed (`<M7>/v/laughzero2.png` Z6, a neutral face), so it is the base sculpt's cheek over the jaw, seen from a low three-quarter camera with the head tipped back. It is not the laugh's.
   - Next: for (a), a laugh-time ease of the nasolabial bulge. That needs its own morph or a smaller sculpt-face.ts NASOLABIAL.bulge (0.0026). Baked in the workers, it can't be tried by URL; judge every smile, not only the laughs. For (b), the jaw's underside in a tipped-back three-quarter (sculpt-face JAW_UNDER / CHEEK). The temporary laugh-scaling hook is parked as `patches/face-laugh-dbg.patch`.
 
-**State at the 10:40 UTC usage pause:**
-- On main: EYE_READ, 6e144c5b (+ the eyeread tool, 1ae058de).
+**State (run 7, after the 10:40 UTC reset):**
+- On main: EYE_READ 6e144c5b (+ the eyeread tool 1ae058de), the silent l, SMILE_CHEEK (f7b44af6), NECK_AO (ba4005ae), the teeth (cfc2ac9e, step 5: face pass clean on 34 films, both aspects).
+- On the branch only: step 6, SPEECH_VOWEL (below), not QA'd.
 - The silent l (bb426ab1) is on main too (pushed with this note): its face pass (`<M7>/qa/F`, the 18 films with those words, both aspects) found no teeth-through, lip-cross or lid-through; the base has none.
 - New look-dev (committed): face.ts `&toychzero=channel,...` holds those face channels at 0, to find which channel makes a shape (`<M7>/bin/var.sh <tag> '&toychzero=lipCornerPullL,lipCornerPullR' book-19 50.6 <port> 1920 1080`). The laugh-scaling hook is parked as `patches/face-laugh-dbg.patch`.
 
 **Next, in order:**
-1. June's laugh cheeks (above: the hook, then a named constant in LAUGH_FACE; judge at full size on 19 50.4-51.3, 01 30.7-31.6, 09 32.0, 14 10.5, 13~ai-checks-ai 14.2; face-pass QA on those films).
-2. The far eye in small three-quarter views (above).
-3. Lip-sync items (11)-(12) of run 6's list below, judged with audio.
+1. Lip-sync, step 6 (on the branch only, NOT main, not yet QA'd): the vowels' length from the voice (lipsync.ts `SPEECH_VOWEL`, generator `FIT.vowel` 5 dB, `vmin` 0.06 s; src/show/speech-align.ts regenerated).
+   - The aligner gives a vowel ~53 ms of a word, where the clean voice holds it ~90 ms (median of 3346). The generator now writes each fitted syllable's vowel span: the frames round its peak within 5 dB, halfway to the next peak at most. fitWord anchors the vowel group's first letter's start / last letter's end there.
+   - Only lengthening: an anchor is kept only where the voice starts the vowel earlier or ends it later than the syllables' warp. Held to the voice's shorter vowels too (V 3-5, both ways), the vowels were seen less.
+   - Numbers (off -> on): envcorr 0.421 -> 0.437 (lines within a frame of the common lag 62% -> 64%); vowelvis under half 11 -> 7, under 0.7 119 -> 105 (open 49 -> 44); shut.mts merged closures 15 -> 14, vowels on the grid under 0.5 23 -> 16, under 0.7 164 -> 132; closures none under two frames; mouthpeak spread 0.029 -> 0.030 s (73% -> 71% within a frame).
+   - To land: snaps.mts (jaw turns, one-frame changes), the face pass (teeth-through, lip-cross) on every film in both aspects, and a look at the 8-speech clips with audio (01 36-48, 16 28-34, 19 50-57). A/B: `&toyvowelspan=0` / TOY_VOWEL=0.
+2. Felix's smile: SMILE_CHEEK is June's only; Felix's laughs read fine (09 32.0, 14 10.5), so leave unless a review says otherwise.
 
 ## RESUME HERE (run 6, 2026-10-21 00:40-05:30 UTC; on the branch `next-face-r6`, NOT main; for a session on any machine)
 
