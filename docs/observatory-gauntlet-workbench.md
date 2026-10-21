@@ -1,6 +1,6 @@
 # Observatory experience gauntlet
 
-Active work, 21 October 2026. This is a progress record, not a completion certificate.
+Active work, 22 October 2026. This is a progress record, not a completion certificate.
 
 ## Objective and review bar
 
@@ -250,3 +250,38 @@ The visual gauntlet corrected tablet diagram scale, forced-color contrast, mobil
 The full production build and 209 deterministic tests pass. The production browser harness passes 31 groups with actual parameter replay, forward-probability and outcome-table checks. An independent scientific review checks the objective, all 48 prototype checkpoints, port/API guards, causal controls and scope claims. A separate rendered/interaction reviewer passes eight lifecycle groups. Source snapshots, logs and release receipts are in `out/observatory-qa/fifteenth-release/`.
 
 No provider, credential, dependency, hosted job, paid runtime path or cost guard is changed. Concurrent musical work is preserved. This is another completed instrument increment; the broader Observatory objective remains active. Physical-device, representative novice-learning and public-deployment acceptance are separate evidence boundaries.
+
+
+## Sixteenth wave: musical first, living explanations and reported incidents
+
+Release `c2d8d40` makes the musical the dominant entrance action and puts deeper activities below it. A city, people and a powerful AI replace the abstract ribbon; the illustration explicitly does not present human review as a solution. Five learning-path scenes have distinct reversible actions, motion preferences and pause controls. The optical star and circle continue moving while visible rather than freezing after a short transition. Navigation and first explanations use simpler language.
+
+Nine primary-source accounts extend the research collection to 56 records: six real incidents, two authorized security demonstrations and one controlled field evaluation. Hugging Face and OpenAI's separate research cluster have distinct records and evidence boundaries. A source critic corrected the research-cluster chronology to include the earlier cache-poisoning attempt. Incident playback pauses offscreen and brings the actual scene into view on phones.
+
+The original Learn AI screenshot failure did not recur in the inspected tab. Controlled missing-asset tests verify one bounded refresh per loaded build, retained field notes, a persistent-error boundary and safe behavior when storage is unavailable. This is recovery evidence, not a proven diagnosis of the original screenshot.
+
+The same release adds a learned goal-navigation instrument and a source-filing activity. Numerical review checks the learned model independently; the interface conceals predictions until reveal and does not turn browsing or agreement into mastery.
+
+The clean release build passes full TypeScript and production compilation. Local verification passes 223 model/server tests, 185 home assertions, 20 main-entrance groups, 24 cross-room groups, monitoring checks at four widths and all nine incident timelines at desktop and phone widths. Separate visual, code and primary-source reviewers closed their scoped blocking findings. The current release source matches the preview assets. The new Learn AI route also opened in the rebuilt in-app browser. No public deployment or measured novice-learning outcome is implied.
+
+Evidence is consolidated under `out/observatory-qa/musical-first-release/`; redundant intermediate captures and temporary review copies were removed after hash and open-file checks. Active previews, dependencies and concurrent musical rendering were retained.
+
+## Seventeenth wave: show the mechanism and keep the reader's place
+
+Fresh first-visit review found three specific gaps: incident diagrams were numbered tiles whose meaning depended on prose; returning from a featured incident jumped deep into the collection; and a source-to-argument link left the chosen explanation more than two screens below the landing point.
+
+Nine authored incident scenes now change the relevant actors, permissions, documents, credentials and consequences. Visitors can step through them, play a finite sequence, or inspect the access boundary. Phone layouts preserve compact context while showing the current causal object and nearby transport. The first phone review found missing authority context and a long final consequence separated from its controls; explicit context labels, transport placement and direct-step framing repaired those failures.
+
+A separate primary-source critic checked each mechanism and corrected visual implications as well as prose. Host escalation and credential forging remain separate evaluation runs; Claude's distinct incident reactions are not depicted as one continuous attack. External email retrieval and outbound rendering/network behavior remain distinct. Public actions, uncertain operator involvement, authorized tests and bounded trials keep their stated limits. Decorative repetitions are not quantitative measurements.
+
+Research returns now focus the exact originating featured card, reading-trail link, filtered card or comparison link. Native trails reopen before focus returns. Direct claim and objection links reveal and focus the selected explanation. Bare argument-library entry still opens its overview.
+
+Verification on the local production preview at port 5195:
+
+- Full TypeScript and production build pass, along with all **223 unit/server tests**.
+- **44 continuity groups** at 320/390/768/1440 and **24 cross-room groups** pass with no browser errors, overflow or attempted writes. An initial continuity run exposed five obsolete fixture expectations from the previous navigation/copy revision; those expectations were corrected and the complete production suite passed.
+- Every step of all nine incident scenes passes at 1440/390/320, including changed state, original detail/source links, access-boundary inspection, no overflow, playback, explicit pause and offscreen suspension. On phones the current object and full transport remain visible together.
+- Independent implementation review checks offscreen, hidden-page and live reduced-motion cancellation. Independent visual review checks actual rendered causal meaning, twelve origin-return paths and three selected-claim landings. Final production spotchecks reproduce the reviewed phone behavior; no remaining scoped blocker was reported.
+- Source manifests and built assets match the HTTP-served production files. The rebuilt in-app browser opens the new scene and its manual steps.
+
+Evidence is under `out/observatory-qa/seventeenth-release/`, `incident-scenes/source-review.json`, and `next-first-visit/rereview/`. Reproducible checks and the edit map are in `observatory-musical-entry-and-incidents.md`. These are local browser/build and source-review results, not physical-device, complete assistive-technology, measured novice-learning or public-deployment acceptance. No provider, credential, hosted job, dependency, song, cinema or playback source changes were made. The broader Observatory objective remains active.

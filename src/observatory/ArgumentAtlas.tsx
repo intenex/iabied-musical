@@ -96,7 +96,7 @@ function HingeFinder({ onSelect, judgments }: { onSelect: (id: string) => void; 
 function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
   objection: Objection; expanded: boolean; onToggle: () => void; onNavigate: (section: string, id?: string) => void;
 }) {
-  return <article id={`ob-objection-${objection.id}`} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
+  return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
     <h2><button className="ob-objection-toggle" onClick={onToggle} aria-expanded={expanded} aria-controls={`ob-objection-body-${objection.id}`}>
       <span><span className="ob-kicker">{objection.category}</span><span className="ob-objection-title">{objection.title}</span></span><span className="ob-objection-toggle-icon" aria-hidden="true">{expanded ? '−' : '+'}</span>
     </button></h2>
@@ -129,12 +129,23 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
   const selectedClaim = claimById.get(selected) ?? ARGUMENT_CLAIMS[0];
   useEffect(() => {
     if (!initialId) return;
-    if (mode === 'map' && claimById.has(initialId)) setSelected(initialId);
+    if (mode === 'map' && claimById.has(initialId)) {
+      setSelected(initialId);
+      const frame = requestAnimationFrame(() => {
+        inspector.current?.focus({preventScroll:true});
+        inspector.current?.scrollIntoView({block:'start',behavior:'instant'});
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     if (mode === 'objections' && OBJECTIONS.some((objection) => objection.id === initialId)) {
       setExpanded(initialId);
       setCategory('all');
       setQuery('');
-      const frame = requestAnimationFrame(() => document.getElementById(`ob-objection-${initialId}`)?.scrollIntoView({ block: 'start' }));
+      const frame = requestAnimationFrame(() => {
+        const target=document.getElementById(`ob-objection-${initialId}`);
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:'start',behavior:'instant'});
+      });
       return () => cancelAnimationFrame(frame);
     }
   }, [initialId, mode]);
@@ -169,7 +180,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
     <ArgumentInstrument selected={selected} onSelect={setSelected} />
     </div>
-    <div ref={inspector} id="ob-atlas-selected-claim" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
+    <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
     {initialId&&<details className="ob-inference-optional"><summary>Optional: test whether the evidence supports a claim</summary><InferenceBridge onInspect={onNavigate}/></details>}
     <ReasoningWorkbench />
     <HingeFinder onSelect={(id) => { setSelected(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />

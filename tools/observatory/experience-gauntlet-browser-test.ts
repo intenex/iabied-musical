@@ -13,7 +13,7 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 const base = (process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/').split('#')[0];
 const site = process.env.OBSERVATORY_SITE_QA_URL === 'skip' ? undefined
   : process.env.OBSERVATORY_SITE_QA_URL ?? 'http://127.0.0.1:5193/';
-const out = 'out/observatory-qa/next-gauntlet';
+const out = process.env.EXPERIENCE_QA_OUT ?? 'out/observatory-qa/next-gauntlet';
 type Receipt = { name: string; width: number; status: 'passed' | 'failed'; evidence?: unknown; error?: string };
 const receipts: Receipt[] = [];
 const blockedRequests: { method: string; pathname: string }[] = [];
@@ -63,7 +63,9 @@ try {
       deviceScaleFactor: 1, reducedMotion: 'reduce' });
     await context.route('**/*', async route => {
       const request = route.request(), pathname = new URL(request.url()).pathname;
-      if (/^\/api(?:\/|$)/.test(pathname) || request.method() === 'POST') {
+      const allowedOrigin = new URL(request.url()).origin === new URL(base).origin
+        || (site && new URL(request.url()).origin === new URL(site).origin);
+      if (!allowedOrigin || /^\/api(?:\/|$)/.test(pathname) || request.method() !== 'GET') {
         blockedRequests.push({ method: request.method(), pathname });
         await route.abort();
       } else await route.continue();
@@ -179,7 +181,7 @@ try {
       const mechanisms = page.locator('.ob-comparison-mechanisms');
       assert.equal(await mechanisms.getAttribute('open'), null, 'Optional diagrams must not bury the paired findings');
       await mechanisms.locator(':scope > summary').click(); await paint(page);
-      assert.equal(await mechanisms.locator('.rv-scene,.ir-scene>svg').count(), 2);
+      assert.equal(await mechanisms.locator('.rv-scene,.is-mechanism').count(), 2);
       return { pairs };
     });
 
@@ -222,6 +224,6 @@ try {
   await writeFile(`${out}/experience-gauntlet-browser-report.json`, JSON.stringify(report, null, 2));
 }
 const failures = receipts.filter(item => item.status === 'failed');
-console.log(`${receipts.length - failures.length}/${receipts.length} experience checks passed; ${blockedRequests.length} API/POST requests blocked.`);
+console.log(`${receipts.length - failures.length}/${receipts.length} experience checks passed; ${blockedRequests.length} external/API/non-GET requests blocked.`);
 for (const failure of failures) console.error(`${failure.width} ${failure.name}: ${failure.error}`);
 if (failures.length || pageErrors.length) process.exitCode = 1;

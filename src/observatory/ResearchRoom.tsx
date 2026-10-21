@@ -16,16 +16,26 @@ export function ResearchRoom({initialId}:{initialId?:string}) {
   const [visibleCount,setVisibleCount]=useState(12);
   useEffect(()=>setVisibleCount(12),[category,signal,evidence,query,sort]);
   const compareRef=useRef<HTMLElement>(null);
+  const collectionRef=useRef<HTMLDivElement>(null);
   const previousRecord=useRef(initialId);
-  const returnStudy=useRef<string | undefined>(undefined);
+  const returnTarget=useRef<{id:string;area:'featured'|'trail'|'comparison'|'collection';trail?:string} | undefined>(undefined);
   useEffect(()=>{
     const returning=previousRecord.current&&!initialId;
     previousRecord.current=initialId;
     if(!returning)return;
     const frame=requestAnimationFrame(()=>{
-      const destination=returnStudy.current
-        ? [...document.querySelectorAll<HTMLAnchorElement>('.ob-study-title')].find(link=>link.getAttribute('href')===`#/research/${returnStudy.current}`)
-        : document.getElementById('research-results');
+      const root=collectionRef.current, target=returnTarget.current;
+      const origin=target?.area==='featured'?root?.querySelector('.ob-incident-featured')
+        :target?.area==='trail'?[...root?.querySelectorAll<HTMLElement>('[data-research-trail]')??[]].find(trail=>trail.dataset.researchTrail===target.trail)
+        :target?.area==='comparison'?root?.querySelector('.ob-research-comparison')
+        :root?.querySelector('.ob-research-grid');
+      const destination=(target&&[...origin?.querySelectorAll<HTMLAnchorElement>('a[href]')??[]].find(link=>link.getAttribute('href')===`#/research/${target.id}`))
+        ||root?.querySelector<HTMLElement>('#research-results');
+      // A reading trail is a native disclosure; reopen its path before restoring
+      // focus so the returning link is actually visible, not inside closed content.
+      for(let parent=destination?.parentElement;parent&&parent!==root;parent=parent.parentElement){
+        if(parent instanceof HTMLDetailsElement)parent.open=true;
+      }
       destination?.focus({preventScroll:true});
       destination?.scrollIntoView({behavior:'instant',block:'start'});
     });
@@ -38,15 +48,18 @@ export function ResearchRoom({initialId}:{initialId?:string}) {
   function showMore(all=false){setVisibleCount(all?results.length:visibleCount+12);requestAnimationFrame(()=>{const first=document.querySelectorAll<HTMLAnchorElement>('.ob-study-title')[visibleCount];first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'start'});});}
   if(initialId==='connections')return <ResearchConnections/>;
   if(study)return <StudyDossier study={study}/>;
-  return <div className="ob-research" onClickCapture={event=>{
-    const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('.ob-study-title'):null;
-    if(link)returnStudy.current=link.getAttribute('href')?.split('/').at(-1);
+  return <div className="ob-research" ref={collectionRef} onClickCapture={event=>{
+    const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[href^="#/research/"]'):null;
+    const id=link?.getAttribute('href')?.split('/').at(-1);
+    if(!link||!id||!getStudy(id))return;
+    const trail=link.closest<HTMLElement>('[data-research-trail]');
+    returnTarget.current={id,area:trail?'trail':link.closest('.ob-incident-featured')?'featured':link.closest('.ob-research-comparison')?'comparison':'collection',trail:trail?.dataset.researchTrail};
   }}>
     {initialId&&<p role="status" className="ob-research-notice">That study isn’t in this edition of the library. Explore the collection below.</p>}
     <section className="ob-research-hero ob-research-hero-play"><div><div className="ob-research-entryline"><p className="ob-kicker">The Evidence Observatory</p><span>{RESEARCH_STUDIES.length} source-backed records · papers, tests &amp; incidents</span></div><div className="ob-research-shortcuts"><a className="ob-text-link" href="#research-collection" onClick={e=>{e.preventDefault();const collection=document.getElementById('research-collection');collection?.scrollIntoView({behavior:'instant'});collection?.focus({preventScroll:true});}}>Go to the collection ↓</a><a className="ob-text-link ob-research-map-link" href="#/research/connections">Explore the connections →</a></div></div></section>
     <section className="ob-incident-entry" aria-labelledby="incident-entry-title"><div><p className="ob-kicker">Beyond the laboratory</p><h1 id="incident-entry-title">What has AI<br/><em>actually done?</em></h1><p>Read the experiments—and the times agents crossed real security boundaries. Each account explains what happened, how we know, and what remains uncertain.</p><button className="ob-button" onClick={()=>{setEvidence('incident');setCategory('all');setSignal('all');setQuery('');requestAnimationFrame(()=>{document.getElementById('research-collection')?.scrollIntoView({behavior:'instant'});document.getElementById('research-collection')?.focus({preventScroll:true});});}}>Browse real incidents ↓</button></div><div className="ob-incident-featured">{RESEARCH_STUDIES.filter(record=>record.incident?.classification==='real-world-incident').slice(0,2).map(record=><a key={record.id} href={`#/research/${record.id}`}><span>Incident report · {record.incident!.occurredOn}</span><h2>{record.shortTitle}</h2><p>{record.takeaway}</p><strong>Follow what happened <b aria-hidden="true">↗</b></strong></a>)}</div></section><details className="ob-research-lab-disclosure"><summary>Try it yourself: can an AI judge miss a problem?</summary><MonitorLab/></details>
     <details className="ob-research-field-map"><summary>Explore the six research fields</summary><EvidenceInstrument category={category} onChoose={chooseField}/></details>
-    <section className="ob-research-trails"><div className="ob-section-heading"><div><p className="ob-kicker">Follow a question</p><h2>Pick a thread.<br/><em>See where it leads.</em></h2></div><p>Short reading journeys.<br/>Each includes uncertainty, not just a conclusion.</p></div><div className="ob-trail-grid">{READING_TRAILS.map((trail,i)=><details className="ob-trail" key={trail.id}><summary><span className="ob-kicker">Journey 0{i+1}</span><h3>{trail.title}</h3><span aria-hidden="true">↗</span></summary><p>{trail.description}</p><ol>{trail.ids.map(id=>getStudy(id)).filter((s):s is ResearchStudy=>!!s).map(s=><li key={s.id}><a href={`#/research/${s.id}`}>{s.shortTitle}<span>{s.year} →</span></a></li>)}</ol></details>)}</div></section>
+    <section className="ob-research-trails"><div className="ob-section-heading"><div><p className="ob-kicker">Follow a question</p><h2>Pick a thread.<br/><em>See where it leads.</em></h2></div><p>Short reading journeys.<br/>Each includes uncertainty, not just a conclusion.</p></div><div className="ob-trail-grid">{READING_TRAILS.map((trail,i)=><details className="ob-trail" key={trail.id} data-research-trail={trail.id}><summary><span className="ob-kicker">Journey 0{i+1}</span><h3>{trail.title}</h3><span aria-hidden="true">↗</span></summary><p>{trail.description}</p><ol>{trail.ids.map(id=>getStudy(id)).filter((s):s is ResearchStudy=>!!s).map(s=><li key={s.id}><a href={`#/research/${s.id}`}>{s.shortTitle}<span>{s.year} →</span></a></li>)}</ol></details>)}</div></section>
     <section id="research-collection" tabIndex={-1} className="ob-research-collection" aria-labelledby="ob-collection-title"><div className="ob-section-heading"><div><p className="ob-kicker">The living collection · edition 22 October 2026</p><h2 id="ob-collection-title">Open the <em>evidence.</em></h2></div><p>Curated for explanatory importance.<br/>A reading order, not a risk ranking.</p></div>
       <div className="ob-research-controls"><label className="ob-research-search"><span>Search research & incidents</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try Hugging Face, hacking, deception…" /></label><label><span>What kind of result?</span><select value={signal} onChange={e=>setSignal(e.target.value)}><option value="all">All findings</option><option value="concern">Failure modes</option><option value="progress">Progress</option><option value="mixed">Mixed results</option><option value="framework">Frameworks</option></select></label><label><span>Evidence type</span><select value={evidence} onChange={e=>setEvidence(e.target.value)}><option value="all">All methods</option>{['incident','experiment','benchmark','theory','review','policy'].map(x=><option key={x} value={x}>{x==='incident'?'Real incidents':x}</option>)}</select></label><label><span>Reading order</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="editorial">Start with key results</option><option value="newest">Newest first</option><option value="oldest">Foundations first</option></select></label></div>
       <div className="ob-research-categories" role="group" aria-label="Research subject"><button aria-pressed={category==='all'} onClick={()=>setCategory('all')}>All subjects</button>{RESEARCH_CATEGORIES.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>setCategory(c.id)}><i style={{background:c.color}}/>{c.label}</button>)}</div>

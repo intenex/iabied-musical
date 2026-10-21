@@ -15,13 +15,13 @@ import { JOURNEYS } from '../../src/observatory/journey-model.ts';
 import { RESEARCH_CATEGORIES, RESEARCH_STUDIES, findStudies } from '../../src/observatory/research/index.ts';
 
 const base = (process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/').split('#')[0];
-const output = 'out/observatory-qa/continuity';
+const output = process.env.CONTINUITY_QA_OUT ?? 'out/observatory-qa/continuity';
 const checks: { width: number; name: string; passed: boolean; detail?: string }[] = [];
 const errors: string[] = [], writes: string[] = [], blockedApi: { method: string; path: string }[] = [];
 const overflow: { width: number; room: string; sizes: number[] }[] = [];
 const journey = JOURNEYS.find(item => item.id === 'first-steps')!;
 await mkdir(output, { recursive: true });
-assert.equal(RESEARCH_STUDIES.length, 47, 'This edition should expose 47 records');
+assert.equal(RESEARCH_STUDIES.length, 56, 'This edition should expose 56 records');
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 try {
   for (const width of [320, 390, 768, 1440]) {
@@ -35,10 +35,11 @@ try {
           ? route.fulfill({ contentType: 'application/json', body: '{"enabled":false}' })
           : route.abort('blockedbyclient');
       }
-      if (method === 'POST') {
+      if (method !== 'GET') {
         writes.push(`${method} ${path}`);
         return route.abort('blockedbyclient');
       }
+      if(new URL(request.url()).origin!==new URL(base).origin)return route.abort('blockedbyclient');
       return route.continue();
     });
     const page = await context.newPage();
@@ -101,7 +102,11 @@ try {
 
     await check('All rooms links and Escape focus', async () => {
       await room('journey/first-steps');
-      if (width <= 900) {
+      {
+        if (width > 900) {
+          const primary = page.getByRole('navigation', { name: 'Explore the Observatory', exact: true }).getByRole('link');
+          assert.deepEqual(await primary.evaluateAll(elements => elements.map(element => element.getAttribute('href'))), ['#/learn', '#/research', '#/map']);
+        }
         const menu = page.locator('.ob-room-menu'), trigger = menu.locator(':scope > summary');
         await trigger.click();
         const links = menu.getByRole('navigation', { name: 'All Observatory rooms' }).getByRole('link');
@@ -118,8 +123,6 @@ try {
         await ready();
         assert.equal(await menu.getAttribute('open'), null, 'Following a room closes the directory');
         assert.ok(await page.locator('main').evaluate(element => element === document.activeElement), 'Following a room focuses its main content');
-      } else {
-        assert.equal(await page.getByRole('navigation', { name: 'Explore the Observatory', exact: true }).getByRole('link').count(), 9);
       }
     });
 
@@ -136,7 +139,7 @@ try {
       const mapHash = new URL(page.url()).hash.split('?')[0];
       assert.ok(mapHash.startsWith('#/map/'));
       await contextAt(mapHash, 0);
-      await page.getByRole('button', { name: 'Talk through this premise', exact: false }).click();
+      await page.getByRole('button', { name: 'Talk through this claim', exact: false }).click();
       const guideHash = new URL(page.url()).hash.split('?')[0];
       assert.ok(guideHash.startsWith('#/guide/'));
       await contextAt(guideHash, 0);
@@ -187,8 +190,8 @@ try {
       assert.equal(await page.locator('.ob-study-card').count(), 12);
       assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
       assert.equal(await page.locator('.ob-trail[open]').count(), 0);
-      assert.match(await page.locator('#research-results').innerText(), /47 of 47 records · 12 shown/);
-      const preview = page.locator('.ob-study-preview').first();
+      assert.match(await page.locator('#research-results').innerText(), /56 of 56 records · 12 shown/);
+      const preview = page.locator('.ob-study-preview').filter({has:page.locator('.rv-scene')}).first();
       assert.ok(!(await preview.locator('.rv-scene').isVisible()));
       await preview.locator(':scope > summary').click();
       assert.ok(await preview.locator('.rv-scene').isVisible(), 'Disclosure exposes the real SVG mechanism');
@@ -201,25 +204,82 @@ try {
       await noOverflow('Research preview');
     });
 
-    await check('Research 12 to 24 to 47 focus and filter resets', async () => {
+    await check('Research 12 to 24 to 56 focus and filter resets', async () => {
       await room('research');
-      await page.getByRole('button', { name: 'Show 12 more studies', exact: false }).click();
+      await page.getByRole('button', { name: 'Show 12 more records', exact: false }).click();
       assert.equal(await page.locator('.ob-study-card').count(), 24);
       assert.ok(await page.locator('.ob-study-title').nth(12).evaluate(element => element === document.activeElement), 'Show more focuses the first new study');
       await shot('research-first-new');
-      await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
-      assert.equal(await page.locator('.ob-study-card').count(), 47);
+      await page.getByRole('button', { name: 'Show all 56 matching records', exact: true }).click();
+      assert.equal(await page.locator('.ob-study-card').count(), 56);
       assert.ok(await page.locator('.ob-study-title').nth(24).evaluate(element => element === document.activeElement), 'Show all focuses its first new study');
-      await page.getByLabel('Search the research', { exact: true }).fill('deception');
+      await page.getByLabel('Search research & incidents', { exact: true }).fill('deception');
       await page.waitForFunction(expected => document.querySelectorAll('.ob-study-card').length === expected, Math.min(12, findStudies({ query: 'deception' }).length));
-      await page.getByLabel('Search the research', { exact: true }).fill('');
+      await page.getByLabel('Search research & incidents', { exact: true }).fill('');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
-      await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
+      await page.getByRole('button', { name: 'Show all 56 matching records', exact: true }).click();
       await page.getByRole('combobox', { name: 'Reading order', exact: true }).selectOption('newest');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
       await page.getByRole('combobox', { name: 'What kind of result?', exact: true }).selectOption('progress');
       await page.waitForFunction(expected => document.querySelectorAll('.ob-study-card').length === expected, Math.min(12, findStudies({ signal: 'progress' }).length));
       await noOverflow('Research filtered');
+    });
+
+    await check('Research returns to the exact featured trail card or comparison origin', async () => {
+      async function openAndReturn(origin: string, browserBack = false) {
+        const link=page.locator(origin).first();
+        const href=await link.getAttribute('href');
+        await link.focus();await link.press('Enter');
+        await page.waitForURL(url=>url.hash===href);await ready();
+        if(browserBack)await page.goBack();
+        else await page.locator('.ob-dossier>a').first().click();
+        await page.waitForURL(url=>url.hash==='#/research');await ready();
+        await page.waitForFunction(({selector,href})=>{
+          const focused=document.activeElement;
+          return !!focused&&focused.matches(selector)&&focused.getAttribute('href')===href;
+        },{selector:origin,href});
+        assert(await page.evaluate(()=>{
+          const target=document.activeElement!,r=target.getBoundingClientRect();
+          return target.checkVisibility()&&r.top>=-1&&r.top<innerHeight-40;
+        }),'The invoking link is visible and focused after return');
+      }
+      await room('research');
+      await openAndReturn('.ob-incident-featured>a',true);
+      await shot('research-featured-return');
+      const trail=page.locator('[data-research-trail="incidents"]');
+      await trail.locator(':scope > summary').click();
+      await openAndReturn('[data-research-trail="incidents"] a');
+      assert.notEqual(await trail.getAttribute('open'),null,'Returning reopens the originating reading trail');
+      await shot('research-trail-return');
+      await page.getByLabel('Search research & incidents',{exact:true}).fill('hugging face');
+      await openAndReturn('.ob-study-title');
+      assert.equal(await page.getByLabel('Search research & incidents',{exact:true}).inputValue(),'hugging face');
+      await page.getByLabel('Search research & incidents',{exact:true}).fill('');
+      await page.getByRole('button',{name:/^Compare /}).first().click();
+      await page.getByRole('button',{name:/^Compare /}).first().click();
+      await page.getByRole('button',{name:'Compare studies',exact:false}).click();
+      await openAndReturn('.ob-comparison-sources a[href^="#/research/"]');
+      await noOverflow('Research return origins');
+    });
+
+    await check('Research premise and direct objection links reveal their chosen explanation', async () => {
+      await room('research/hugging-face-agent-intrusion');
+      const premise=page.locator('.ob-dossier-connections a').first();
+      const href=await premise.getAttribute('href');
+      const id=href!.split('/').at(-1)!;
+      await premise.focus();await premise.press('Enter');
+      await page.waitForURL(url=>url.hash===href);await ready();
+      await page.waitForFunction(()=>document.activeElement?.id==='ob-atlas-selected-claim');
+      assert.equal(await page.locator('#ob-atlas-claim-title').innerText(),ARGUMENT_CLAIMS.find(claim=>claim.id===id)!.title);
+      const heading=await page.locator('#ob-atlas-claim-title').boundingBox();
+      assert(heading&&heading.y>=0&&heading.y+heading.height<=page.viewportSize()!.height,'Chosen claim heading is in view immediately');
+      await shot('source-to-premise');
+      await page.reload();await ready();
+      await page.waitForFunction(()=>document.activeElement?.id==='ob-atlas-selected-claim');
+      await room(`objections/${OBJECTIONS[0].id}`);
+      await page.waitForFunction(id=>document.activeElement?.id===`ob-objection-${id}`,OBJECTIONS[0].id);
+      assert.notEqual(await page.locator(`#ob-objection-${OBJECTIONS[0].id} .ob-objection-body`).count(),0);
+      await noOverflow('Deep-linked explanations');
     });
 
     await check('Optional research field map selects and focuses the actual results', async () => {
