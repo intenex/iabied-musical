@@ -50,7 +50,13 @@ size from window-QA crops (`chk/`). Reported to the director with owners:
 **finaldiff run6 vs 44d1da03** (`fdkeep.sh` = finaldiff keeping per-shot data in `fd/k/`; `fdshots.py <fd> <film> <asp>`
 lists every moved frame): 16:9 cameras hold to 0.4-2.2 cm (STEADY on heads); 9:16 singles/OTSes up to 9 cm where the
 head moved (01 24.3-27.9, 17 34-38, 19 9.8-36: the lower letter hold): framing the same relative to the head (A/B
-frames checked); 10's establish and two-shots intended; 00, 09b unmoved.
+frames checked); 10's establish and two-shots intended; 00, 09b unmoved. All 36 done (`fd/log.txt`, ALLDONE 08:15):
+the sides whose staging changed with the script-order seeds (68f3488c) move by design: 05~retrain's single on Felix
+(143 cm: he's at the freezer, framed well), 09~speed-limits' closes (7-16 cm, no spoon, framed well), 17~china's 9:16
+single (33 cm, no letter, framed well), and **08~air-gap's single on Felix 10.87-13.52 (67-72 cm): with Felix at the
+counter its pinned swing (-0.32 land, -0.24 port) sees him in profile from behind his shoulder: re-pin it** (probes
+`ag/sheet2.jpg`: ang -0.55 shows his face but keepOutOfSolids pulls the lens in to fov 60; try a tighter z). 14~warning's
+closes 3-4 cm (heads).
 
 **Clips** (`clips.sh`, before :5198 = out/wt-kbase at 44d1da03, after :5199 = out/wt-kdev at run6, 1280x720 with audio,
 audio checked with `audchk.py`): out/review/8-<what>-<film>-<from>-<to>-{before,after}.mp4, 18 pairs (the director's list +
