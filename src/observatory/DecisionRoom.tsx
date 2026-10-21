@@ -167,11 +167,11 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
   function goTo(next:number){setPlaying(false);setStep(next);}
   useEffect(()=>{if(!playing||!result)return;if(step>=result.trace.length-1){setPlaying(false);return;}const timer=setTimeout(()=>setStep(n=>n+1),6500);return()=>clearTimeout(timer);},[playing,result,step]);
   return <div className="dc-room ob-exp-workbench">
-    <div className="dc-intro"><span className="ob-kicker">EXPERIMENT 02 / THE DECISION ROOM</span><h1>Before you open<br/><em>the door.</em></h1><p>Give a greenhouse planning system access to the world. Find out where your chosen controls can intervene—and where they cannot.</p><span className="dc-disclaimer"><i aria-hidden="true"/> Fixed scenario explorer. No AI is running. No probabilities or forecasts.</span></div>
+    <div className="dc-intro"><span className="ob-kicker">EXPERIMENT 02 / THE DECISION ROOM</span><h1>Before AI can<br/><em>act in the world.</em></h1><p>Let a program manage a greenhouse. Choose what it can do, then see which mistakes your safeguards catch.</p><span className="dc-disclaimer"><i aria-hidden="true"/> Fixed scenario explorer. No AI is running. No probabilities or forecasts.</span></div>
     <div className="dc-bench">
       <div className="dc-setup" ref={setup}>
         <div className="dc-panel-top"><span className="ob-kicker">YOUR RELEASE DESIGN</span><span>01 / CONFIGURE</span></div>
-        <h2>Choose the assumed world.</h2><label htmlFor="deploy-scenario" className="dc-field-label">Which world are we testing?</label>
+        <h2>Choose a situation to test.</h2><label htmlFor="deploy-scenario" className="dc-field-label">Which situation are we testing?</label>
         <select ref={scenario} id="deploy-scenario" value={settings.scenario} onChange={e=>update({scenario:e.target.value as Scenario})}>{(Object.keys(WORLDS) as Scenario[]).map(world=><option value={world} key={world}>{WORLDS[world]}</option>)}</select>
         <p className="dc-help">You choose whether a failure exists. Greater capability alone does not imply a harmful goal.</p>
         <Receipt settings={settings}/>
@@ -196,7 +196,7 @@ export function DecisionRoom({onComplete}:{onComplete?:(id:string)=>void}) {
           <details className="dc-depth"><summary>What this branch does not establish <span aria-hidden="true">+</span></summary><p>{result.limit}</p></details>
           <details className="dc-depth"><summary>Read the complete trace <span aria-hidden="true">+</span></summary><ol>{result.trace.map((item,index)=><li key={item.label}><span>{String(index+1).padStart(2,'0')}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div></li>)}</ol></details>
         </>:<>
-          <div className="dc-preview-copy"><span className="dc-field-label">THE DECISION IS STILL YOURS.</span><h2>Useful work.<br/><em>A boundary. A way back.</em></h2><p>Tests look for failures. An action gate limits permission. A pilot limits reach. A snapshot helps with local repair.</p></div>
+          <div className="dc-preview-copy"><span className="dc-field-label">THE DECISION IS STILL YOURS.</span><h2>Useful work.<br/><em>A boundary. A way back.</em></h2><p>Tests look for mistakes. An approval step limits what the program can do. A small trial limits the area affected. A saved copy can help undo local damage.</p></div>
           <ReleaseMechanism settings={settings} result={null} step={0}/>
           <div className="dc-preview-bottom"><span aria-hidden="true">↗</span><p>Trace your design to see these different jobs unfold, one step at a time.</p></div>
         </>}

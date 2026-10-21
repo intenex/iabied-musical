@@ -9,7 +9,7 @@ import { journeyHref } from './routing.ts';
 import './journey.css';
 
 type Depth = 'plain' | 'connections' | 'sources';
-const kindNames = { experiment: 'Try an experiment', mechanism: 'Open a mechanism', study: 'Inspect a study', argument: 'Question an argument' };
+const kindNames = { experiment: 'Try an experiment', mechanism: 'See how it works', study: 'Inspect a study', argument: 'Question an argument' };
 const points = [[100, 240], [300, 120], [500, 240], [700, 120], [900, 240]];
 const mobilePoints = [[100, 50], [300, 180], [100, 310], [300, 440], [100, 570]];
 const line = 'M100 240 C180 240 220 120 300 120 S420 240 500 240 S620 120 700 120 S820 240 900 240';
@@ -43,8 +43,8 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
 
   return <div className="jy-journey">
     <header className="jy-hero">
-      <div><p className="ob-kicker">Your learning journey · A question at a time</p><h1>Find your thread.<br /><em>Follow it further.</em></h1></div>
-      <div className="jy-hero-start"><p>Start with something you can try. Follow the mechanism into the evidence. Keep the questions that don’t have easy answers.</p><a className="ob-button ob-button-primary jy-quick-start" href={journeyHref(heroStop.href,journey.id,heroStop.id)}><span>{heroStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{returnedStop ? `Resume stop ${journey.stops.indexOf(returnedStop) + 1} of ${journey.stops.length}` : activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{heroStop.question}</p></div>
+      <div><p className="ob-kicker">Guided learning · Five steps at your pace</p><h1>Choose a question.<br /><em>Learn by trying.</em></h1></div>
+      <div className="jy-hero-start"><p>Choose a topic below. Each path links an experiment, an explanation, and research you can check. Start anywhere; every step is open.</p><a className="ob-button ob-button-primary jy-quick-start" href={journeyHref(heroStop.href,journey.id,heroStop.id)}><span>{heroStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{returnedStop ? `Resume stop ${journey.stops.indexOf(returnedStop) + 1} of ${journey.stops.length}` : activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{heroStop.question}</p></div>
     </header>
     <nav className="jy-intents" aria-label="Choose a learning journey">
       {JOURNEYS.map((path, index) => <a key={path.id} href={`#/journey/${path.id}`} aria-current={path.id === journey.id ? 'page' : undefined}><span aria-hidden="true">0{index + 1}</span>{path.label}<i aria-hidden="true">↗</i></a>)}
@@ -54,21 +54,21 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
       <div className="jy-path-heading"><div><p className="ob-kicker">Five stops · Any pace · Every stop is open</p><h2 id="jy-path-title">{journey.title}</h2><p>{journey.description}</p></div><p className="jy-destination"><span>Follow this question</span>{journey.destination}</p></div>
       <div className="jy-body">
         <div className="jy-route-panel">
-          <div className="jy-map-heading"><span className="ob-kicker">Choose a stop to inspect it</span><span className="jy-count">{activity.recorded} / {journey.stops.length} with local activity</span></div>
+          <div className="jy-map-heading"><span className="ob-kicker">Choose a step to see what you’ll try</span><span className="jy-count">{activity.recorded} / {journey.stops.length} with local activity</span></div>
           <TrailMap stops={journey.stops} evidence={activity.stops} selected={selectedIndex} onSelect={index => selectStop(index, true)} />
-          <div className="jy-legend"><span><i>○</i> No record</span><span><i>◌</i> Explored / attempted</span><span><i>✓</i> Related answer correct</span></div>
-          <div className="jy-next-question"><span className="ob-kicker">{activity.nextIndex === -1 ? 'A question worth revisiting' : 'Your next unexplored question'}</span><p>{journey.stops[Math.max(0, activity.nextIndex)].question}</p><button className="ob-text-link" onClick={() => selectStop(Math.max(0, activity.nextIndex), true)}>{activity.nextIndex === -1 ? 'Revisit the start' : 'Inspect this stop'} →</button></div>
+          <div className="jy-legend"><span><i>○</i> No record</span><span><i>◌</i> Activity tried</span><span><i>✓</i> Practice answer correct</span></div>
+          <div className="jy-next-question"><span className="ob-kicker">{activity.nextIndex === -1 ? 'A question worth revisiting' : 'Your next unexplored question'}</span><p>{journey.stops[Math.max(0, activity.nextIndex)].question}</p><button className="ob-text-link" onClick={() => selectStop(Math.max(0, activity.nextIndex), true)}>{activity.nextIndex === -1 ? 'Revisit the start' : 'See this step'} →</button></div>
         </div>
         <section className="jy-inspector" aria-labelledby="jy-stop-title">
           <div className="jy-stop-meta"><span>{String(selectedIndex + 1).padStart(2, '0')} / 05 · {kindNames[stop.kind]}</span><span className={`jy-evidence ${evidence.status}`}>{evidence.label}</span></div>
           <h3 id="jy-stop-title" ref={detailHeading} tabIndex={-1}>{stop.question}</h3>
-          <div className="jy-depth" role="group" aria-label="Journey explanation depth">{([{ id: 'plain', label: 'Start simply' }, { id: 'connections', label: 'Connect it' }, { id: 'sources', label: 'Follow the sources' }] as const).map(option => <button key={option.id} aria-pressed={depth === option.id} onClick={() => setDepth(option.id)}>{option.label}</button>)}</div>
+          <div className="jy-depth" role="group" aria-label="Journey explanation depth">{([{ id: 'plain', label: 'Start simply' }, { id: 'connections', label: 'Why it matters' }, { id: 'sources', label: 'Check the research' }] as const).map(option => <button key={option.id} aria-pressed={depth === option.id} onClick={() => setDepth(option.id)}>{option.label}</button>)}</div>
           <div className="jy-explanation" key={stop.id}>
             <p>{stop.explanation}</p>
             {depth !== 'plain' && <div className="jy-connection"><p className="ob-kicker">How this connects</p><p>{stop.connection}</p><a className="ob-text-link" href={journeyHref(stop.objection.href,journey.id,stop.id)}>{stop.objection.label} →</a></div>}
             {depth === 'sources' && <SourceTrail stop={stop} journeyId={journey.id} />}
           </div>
-          <div className="jy-small-move"><span className="ob-kicker">One small move</span><p>{stop.action}</p></div>
+          <div className="jy-small-move"><span className="ob-kicker">What to try</span><p>{stop.action}</p></div>
           <a className="ob-button ob-button-primary jy-open" href={journeyHref(stop.href,journey.id,stop.id)}>{stop.actionLabel} <span aria-hidden="true">↗</span></a>
           {stop.prerequisite && <p className="jy-prerequisite">Useful first: <a href={journeyHref(stop.prerequisite.href,journey.id,stop.id)}>{stop.prerequisite.label}</a>. You can also jump straight in.</p>}
           <p className="jy-boundary">{stop.boundary}</p>
@@ -77,7 +77,7 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
       </div>
       {checkpoint && <TransferQuestion key={`${journey.id}-${stop.id}`} challenge={checkpoint} />}
     </section>
-    <footer className="jy-method"><div><p className="ob-kicker">A trail of activity, not a verdict</p><p>Markers use existing practice answers and completed room activities saved in this browser. Opening a page does not earn a marker. A correct answer is evidence about that question, not mastery of a subject or agreement with the book.</p>{(!durable || !notebookDurable) && <p className="jy-storage" role="status">Browser storage is unavailable for some activity. Export your learning record and notes to keep a copy; this tab’s activity may not survive a reload.</p>}</div><div><a href="#/progress">Inspect or export your learning record →</a><a href="#/notebook">Keep a private question in your notes →</a><a href="#/research">Explore beyond these selected trails →</a><p>These are curated paths through this edition, with room to branch. They are not an exhaustive course or a research consensus.</p></div></footer>
+    <footer className="jy-method"><div><p className="ob-kicker">What the progress markers mean</p><p>Markers use existing practice answers and completed room activities saved in this browser. Opening a page does not earn a marker. A correct answer is evidence about that question, not mastery of a subject or agreement with the book.</p>{(!durable || !notebookDurable) && <p className="jy-storage" role="status">Browser storage is unavailable for some activity. Export your learning record and notes to keep a copy; this tab’s activity may not survive a reload.</p>}</div><div><a href="#/progress">Inspect or export your learning record →</a><a href="#/notebook">Keep a private question in your notes →</a><a href="#/research">Explore beyond these selected trails →</a><p>These are curated paths through this edition, with room to branch. They are not an exhaustive course or a research consensus.</p></div></footer>
   </div>;
 }
 
@@ -86,7 +86,7 @@ function TrailMap({ stops, evidence, selected, onSelect }: { stops: JourneyStop[
   return <div className="jy-map" role="group" aria-label="Interactive learning trail. The line shows a suggested order, not a causal relationship.">
     <svg className="jy-map-desktop" viewBox="0 0 1000 390" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id={`${id}-route`}><stop stopColor="#e3b56c" /><stop offset="1" stopColor="#8ed8cb" /></linearGradient></defs><path className="jy-map-guide" d="M0 120H1000M0 240H1000" /><path className="jy-route-shadow" d={line} /><path className="jy-route-line" stroke={`url(#${id}-route)`} d={line} />{points.map(([x, y], index) => <circle key={index} cx={x} cy={y} r={selected === index ? 42 : 30} className={selected === index ? 'jy-map-halo selected' : 'jy-map-halo'} />)}</svg>
     <svg className="jy-map-mobile" viewBox="0 0 400 650" preserveAspectRatio="none" aria-hidden="true"><path className="jy-route-shadow" d={mobileLine} /><path className="jy-route-line" d={mobileLine} stroke="#8ed8cb" />{mobilePoints.map(([x, y], index) => <circle key={index} cx={x} cy={y} r={selected === index ? 39 : 29} className={selected === index ? 'jy-map-halo selected' : 'jy-map-halo'} />)}</svg>
-    {stops.map((stop, index) => <button key={stop.id} className={`jy-stop ${selected === index ? 'is-selected' : ''} ${evidence[index].status}`} style={{ '--stop-x': `${points[index][0] / 10}%`, '--stop-y': `${points[index][1] / 3.9}%`, '--mobile-x': `${mobilePoints[index][0] / 4}%`, '--mobile-y': `${mobilePoints[index][1] / 6.5}%` } as CSSProperties} aria-pressed={selected === index} aria-label={`Stop ${index + 1}: ${stop.title}. ${evidence[index].label}.`} onClick={() => onSelect(index)}><span className="jy-stop-orb" aria-hidden="true">{evidence[index].status === 'answered' ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="jy-stop-kind">{stop.kind === 'mechanism' ? 'Inside the model' : stop.kind === 'study' ? 'Research' : stop.kind === 'experiment' ? 'Experiment' : 'A live question'}</span><strong>{stop.title}</strong>{selected === index && <span className="jy-selected-label">Inspecting ↓</span>}</button>)}
+    {stops.map((stop, index) => <button key={stop.id} className={`jy-stop ${selected === index ? 'is-selected' : ''} ${evidence[index].status}`} style={{ '--stop-x': `${points[index][0] / 10}%`, '--stop-y': `${points[index][1] / 3.9}%`, '--mobile-x': `${mobilePoints[index][0] / 4}%`, '--mobile-y': `${mobilePoints[index][1] / 6.5}%` } as CSSProperties} aria-pressed={selected === index} aria-label={`Stop ${index + 1}: ${stop.title}. ${evidence[index].label}.`} onClick={() => onSelect(index)}><span className="jy-stop-orb" aria-hidden="true">{evidence[index].status === 'answered' ? '✓' : String(index + 1).padStart(2, '0')}</span><span className="jy-stop-kind">{stop.kind === 'mechanism' ? 'Inside the model' : stop.kind === 'study' ? 'Research' : stop.kind === 'experiment' ? 'Experiment' : 'An open question'}</span><strong>{stop.title}</strong>{selected === index && <span className="jy-selected-label">Selected ↓</span>}</button>)}
   </div>;
 }
 
@@ -99,5 +99,5 @@ function SourceTrail({ stop, journeyId }: { stop: JourneyStop; journeyId: string
 
 function TransferQuestion({ challenge }: { challenge: (typeof LEARNING_DRILLS)[number] }) {
   const [open, setOpen] = useState(false);
-  return <details className="jy-transfer" onToggle={event => setOpen(event.currentTarget.open)}><summary><span>Try one transfer question</span><span>Optional · use the idea in a new setting +</span></summary>{open && <LearningCheckpoint {...challenge} />}</details>;
+  return <details className="jy-transfer" onToggle={event => setOpen(event.currentTarget.open)}><summary><span>Try the idea in a new situation</span><span>Optional · use the idea in a new setting +</span></summary>{open && <LearningCheckpoint {...challenge} />}</details>;
 }

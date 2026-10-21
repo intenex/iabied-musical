@@ -1,9 +1,17 @@
 export type ResearchCategory = 'alignment' | 'control' | 'interpretability' | 'evaluations' | 'governance' | 'foundations';
 export type ResearchSignal = 'concern' | 'progress' | 'mixed' | 'framework';
+/** Classification describes the setting, not severity or a probability of future harm. */
+export type ResearchIncident = {
+  classification: 'real-world-incident' | 'authorized-demonstration' | 'controlled-evaluation';
+  occurredOn: string; disclosedOn: string;
+  environment: string; access: string; trigger: string;
+  sequence: {title: string; detail: string}[];
+  impact: string; response: string; evidenceBasis: string;
+};
 export type ResearchStudy = {
   id: string; title: string; shortTitle: string; year: number; authors: string;
   category: ResearchCategory; signal: ResearchSignal;
-  evidence: 'experiment' | 'benchmark' | 'theory' | 'review' | 'policy';
+  evidence: 'experiment' | 'benchmark' | 'theory' | 'review' | 'policy' | 'incident';
   priority: number;
   takeaway: string; question: string; method: string; finding: string;
   limitation: string; whyItMatters: string;
@@ -11,8 +19,9 @@ export type ResearchStudy = {
   additionalSources?: {url: string; label: string}[];
   tags: string[]; claimIds: string[]; relatedIds?: string[];
   visual: {kind: 'comparison' | 'process' | 'matrix'; labels: string[]; values?: number[]; unit?: string; caption: string};
-  readingDepth: 'full-paper' | 'paper-sections' | 'abstract' | 'official-summary';
+  readingDepth: 'full-paper' | 'paper-sections' | 'abstract' | 'official-summary' | 'primary-report';
   reviewedOn: string;
+  incident?: ResearchIncident;
 };
 
 export const RESEARCH_CATEGORIES: {id: ResearchCategory; label: string; question: string; color: string}[] = [

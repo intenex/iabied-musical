@@ -129,7 +129,7 @@ try {
       const inspector = await rect(page.locator('.ob-court-inspector'));
       assert(inspector.y >= -1 && inspector.y < 80, 'Selected premise did not come into view');
       assert.match(await page.locator('.ob-court-inspector h2').innerText(), /alternatives/);
-      await page.getByRole('button', { name: /Choose another premise/ }).click(); await paint(page);
+      await page.getByRole('button', { name: /Choose another claim/ }).click(); await paint(page);
       assert(await card.evaluate(el => el === document.activeElement), 'Returning must focus the selected shelf card');
       return { inspector, card: await visible(page, card) };
     });
@@ -179,7 +179,7 @@ try {
       const mechanisms = page.locator('.ob-comparison-mechanisms');
       assert.equal(await mechanisms.getAttribute('open'), null, 'Optional diagrams must not bury the paired findings');
       await mechanisms.locator(':scope > summary').click(); await paint(page);
-      assert.equal(await mechanisms.locator('.rv-scene').count(), 2);
+      assert.equal(await mechanisms.locator('.rv-scene,.ir-scene>svg').count(), 2);
       return { pairs };
     });
 
@@ -197,12 +197,16 @@ try {
 
     if (site) await check(page, 'main-entrance-direct-paths', width, async () => {
       await page.goto(site, { waitUntil: 'networkidle' }); await paint(page);
-      const navigation = page.getByRole('navigation', {name:'Choose your way into the experience'});
+      const watch = page.getByRole('link', { name: 'Watch the musical', exact: true });
+      assert.equal(await watch.count(), 1);
+      assert.equal(await watch.getAttribute('href'), '#/show');
+      await visible(page, watch);
+      const navigation = page.getByRole('navigation', {name:'Explore the ideas behind the musical'});
       const quick = navigation.getByRole('link');
-      assert.equal(await quick.count(), 3);
+      assert.equal(await quick.count(), 2);
       const early = await quick.evaluateAll(es => es.map(el => ({ text: el.textContent, href: el.getAttribute('href'), top: el.getBoundingClientRect().top })));
-      assert.deepEqual(early.map(link=>link.href), ['#/show','/explore/#/wish','/explore/#/journey']);
-      const wish = quick.nth(1);
+      assert.deepEqual(early.map(link=>link.href), ['/explore/#/wish','/explore/#/']);
+      const wish = quick.first();
       await wish.focus();
       assert(await wish.evaluate(el=>el===document.activeElement), 'The direct experiment path accepts keyboard focus');
       await wish.click();

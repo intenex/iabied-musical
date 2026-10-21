@@ -120,15 +120,15 @@ export function TrainingMirror({ onComplete }: { onComplete?: (id: string) => vo
 
   return <div className="fr-room fr-mirror tm-room">
     <section className="fr-training-strip tm-entrance" aria-label="The training mirror and its shared lessons">
-      <header className="fr-intro"><span className="ob-kicker">THE TRAINING MIRROR / A GENERALIZATION EXPERIMENT</span><h1>Same lessons.<br /><em>Different rules.</em></h1><p>Bring back the blue seed. All four pupils ace these lessons. Do they follow the same rule?</p><div className="fr-disclosure">Four hand-written rules. No model is trained here.</div></header>
+      <header className="fr-intro"><span className="ob-kicker">THE TRAINING MIRROR / TEST WHAT CHANGED</span><h1>Same lessons.<br /><em>Different rules.</em></h1><p>Bring back the blue seed. All four pupils ace these lessons. Do they follow the same rule?</p><div className="fr-disclosure">Four hand-written rules. No model is trained here.</div></header>
       <TrainingLessons />
       <div className="fr-strip-heading"><span className="ob-kicker">01 / WHAT THE LESSONS LEAVE OPEN</span><p>The blue seed is also leftmost, triangular and nearest the beacon. Three lessons. Four explanations that still fit.</p><a href="#mirror-test-bench" className="ob-text-link" onClick={event => { event.preventDefault(); focusTest(); }}>Ready? Change one thing <span aria-hidden="true">↓</span></a></div>
     </section>
 
     <div className="fr-workbench" id="mirror-test-bench"><section className="fr-instrument fr-mirror-lab" aria-labelledby="mirror-board-heading">
       <div className="fr-instrument-top"><span className="ob-kicker">02 / THE TEST CHAMBER</span><span className="fr-counter">{survivors.length} OF 4 STILL FIT</span></div>
-      <h2 id="mirror-board-heading">Make the explanations disagree.</h2>
-      <p className="tm-lab-intro">Predict a pupil’s choice, reveal its route, then decide what the blue observation rules out.</p>
+      <h2 id="mirror-board-heading">Find a test that separates the rules.</h2>
+      <p className="tm-lab-intro">Guess what a pupil will choose. Reveal its path. Then use the blue pupil’s result to rule out explanations.</p>
       <ol className="tm-phases" aria-label="Experiment steps">{['Choose a test', 'Predict', 'Reveal', 'Record evidence'].map((label, index) => <li key={label} className={index === phase ? 'is-current' : index < phase ? 'is-done' : ''} aria-current={index === phase ? 'step' : undefined}><span>0{index + 1}</span>{label}</li>)}</ol>
 
       <div className="fr-mirror-test-bar"><div className="fr-mirror-test-selector"><label htmlFor="mirror-test-choice"><span>The next example</span></label><select id="mirror-test-choice" value={selected} onChange={event => setSelected(event.target.value)}>{MIRROR_TESTS.map((test, index) => <option key={test.id} value={test.id}>{String(index + 1).padStart(2, '0')} · {TEST_NOTES[test.id].label}{session.recorded.includes(test.id) ? ' · recorded' : ''}</option>)}</select></div><p>{TEST_NOTES[selected].description}<span>{observed ? 'Blue observation recorded in the evidence below.' : revealed ? 'Paths revealed. The evidence has not been recorded yet.' : 'Outcomes stay concealed until you choose to reveal.'}</span></p></div>

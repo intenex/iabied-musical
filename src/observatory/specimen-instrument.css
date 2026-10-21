@@ -16,10 +16,17 @@
 .specimen-optics{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
 .specimen-optics:not([data-optics-state=ready]){visibility:hidden}
 .specimen-assembly.has-optics .specimen-floating-object{opacity:0}
+.specimen-floating-object>.specimen-solid{animation:specimen-float 13s ease-in-out infinite;animation-play-state:paused;transform-origin:center;transform-box:fill-box}
+.specimen-floating-object[data-shape=circle]>.specimen-solid{animation-delay:-4s;animation-duration:16s}
+.specimen-assembly[data-motion=true]:not(.has-optics) .specimen-floating-object>.specimen-solid{animation-play-state:running}
+.specimen-assembly[data-paused=true] .specimen-floating-object{transition:none}
+.specimen-motion-toggle{position:absolute;right:1px;top:1px;z-index:2;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0!important;background:transparent;color:#9cb8d0!important;opacity:.65}
+.specimen-motion-toggle:hover,.specimen-motion-toggle:focus-visible{opacity:1;background:#b6dfff0c}
+@keyframes specimen-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-3px) rotate(1deg)}}
 @keyframes specimen-transmit{0%{stroke-dashoffset:108;opacity:0}12%{opacity:.95}88%{opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes specimen-readout{from{opacity:.2;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
 @media(max-width:1000px){.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:11px;letter-spacing:.8px}.specimen-scene .specimen-position-mark text{font-size:9px;letter-spacing:1.5px}}
 @media(max-width:680px){.specimen-assembly{margin-top:10px}.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:13px;letter-spacing:.5px}.specimen-scene .specimen-position-mark text{font-size:10px;letter-spacing:1.4px}}
 @media(max-width:370px){.specimen-scene .oh-object-label,.specimen-scene .oh-program-label{font-size:14px;letter-spacing:.2px}.specimen-scene .specimen-position-mark text{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.specimen-scene *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.specimen-motion-toggle{display:none}.specimen-scene *{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.specimen-optics{display:none}.specimen-assembly.has-optics .specimen-floating-object{opacity:1}.specimen-scene .specimen-atmosphere{display:none}.specimen-scene .specimen-solid path,.specimen-scene .specimen-solid circle{fill:Canvas;stroke:CanvasText;stroke-width:2}.specimen-scene text{fill:CanvasText}.specimen-scene .specimen-collector rect{stroke:CanvasText;fill:Canvas}.specimen-scene .specimen-signal path{stroke:CanvasText}}

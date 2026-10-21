@@ -1,4 +1,5 @@
 import { METHODS_PREMISE_BRIDGES, METHODS_READING_BRIDGES } from './research/methods-bridges.ts';
+import { INCIDENT_PREMISE_BRIDGES, INCIDENT_READING_BRIDGES } from './research/incidents-bridges.ts';
 import { ARGUMENT_CLAIMS, type SourceLink } from './content.ts';
 import { RESEARCH_STUDIES, type ResearchStudy } from './research/index.ts';
 import { RESEARCH_CONNECTION_GRAPH, type ConnectionFocus, type ResearchConnection } from './research-connections-model.ts';
@@ -17,6 +18,7 @@ export type ResearchBridgeContent = {
 
 /** Each association is written separately; absent content is never replaced with a synthetic rationale. */
 export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>> = {
+  ...INCIDENT_PREMISE_BRIDGES,
   ...METHODS_PREMISE_BRIDGES,
   'international-safety-2026': {
     'testing-gap': ['A wider view of the testing gap', 'The report surveys reliability and loss-of-control evidence; the premise asks when failures could outgrow correction. It places individual warning signs in a broader evidence landscape.', 'The synthesis does not show that correction must fail, or supply a date when it would.'],
@@ -226,6 +228,7 @@ export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>
 
 /** Pair keys use sorted IDs, matching the existing undirected reading graph. */
 export const READING_BRIDGES: Record<string, AuthoredExplanation> = {
+  ...INCIDENT_READING_BRIDGES,
   ...METHODS_READING_BRIDGES,
   'agentic-misalignment|agentic-misalignment-2026': ['The stress test expands to its judges', 'The earlier simulations probe conflict between assigned goals and operators; the later cases also examine consequential judging. Read them to ask whether the assessor shares a failure mode.', 'Both are selected simulated settings; neither supplies real-world incident rates.'],
   'agentic-misalignment-2026|ai-control': ['A reviewer can be part of the threat model', 'The later cases question agent and judge behavior; AI Control tests protocols under deliberate subversion. Together they ask which parts of an oversight chain must be trusted.', 'The later study does not test the AI Control protocols, so it is not a measured refutation of them.'],

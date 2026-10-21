@@ -1,5 +1,6 @@
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
+import { IncidentReplay } from './IncidentReplay.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -204,6 +205,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false}:{study:ResearchStudy;compact?:boolean}){
+ if(study.incident)return <IncidentReplay key={study.id} study={study} compact={compact}/>;
  return <ResearchMechanism key={study.id} study={study} compact={compact}/>;
 }
 function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}){
@@ -211,8 +213,23 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
  const [step,setStep]=useState(0),[lens,setLens]=useState(-1);
  const [view,setView]=useState<'fit'|'full'>('fit');
  const [pan,setPan]=useState({left:false,right:false});
+ const [playing,setPlaying]=useState(false),[onScreen,setOnScreen]=useState(false),[hidden,setHidden]=useState(false),[reduced,setReduced]=useState(true);
  const viewport=useRef<HTMLDivElement>(null);
  const uid=`rv-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
+ const moving=playing&&onScreen&&!hidden&&!reduced;
+ useEffect(()=>{
+  const media=matchMedia('(prefers-reduced-motion: reduce)');
+  const update=()=>{setReduced(media.matches);setHidden(document.hidden);};
+  update();media.addEventListener('change',update);document.addEventListener('visibilitychange',update);
+  const observer=new IntersectionObserver(([entry])=>setOnScreen(entry.isIntersecting),{threshold:.15});
+  if(viewport.current)observer.observe(viewport.current);
+  return()=>{observer.disconnect();media.removeEventListener('change',update);document.removeEventListener('visibilitychange',update);};
+ },[]);
+ useEffect(()=>{
+  if(!moving||!spec)return;
+  const timer=setTimeout(()=>{if(step>=spec.states.length-1)setPlaying(false);else{setStep(value=>value+1);setLens(-1);}},6500);
+  return()=>clearTimeout(timer);
+ },[moving,step,spec]);
  useEffect(()=>{
   const frame=viewport.current;
   if(!frame)return;
@@ -235,7 +252,7 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
  const isMethod=study.id in METHODS_VISUALS;
  const scene:ReactNode=isMethod?<MethodsResearchScene studyId={study.id} step={step}/>:<Scene study={study} spec={spec} step={step} uid={uid}/>;
  const canPan=view==='full'&&(pan.left||pan.right);
- function chooseState(index:number){setStep(index);setLens(-1);}
+ function chooseState(index:number){setPlaying(false);setStep(index);setLens(-1);}
  function panDrawing(event:KeyboardEvent<HTMLDivElement>){
   const frame=viewport.current;
   if(!frame||view!=='full')return;
@@ -256,10 +273,10 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
    <rect width="560" height="252" fill={`url(#${uid}-grid)`}/><path className="rv-stage-corners" d="M8 30V8H30M530 8H552V30M8 222V244H30M530 244H552V222" fill="none" stroke="#9fcdf4" strokeOpacity=".24" strokeWidth="1" aria-hidden="true"/><g key={step} className="rv-optical-state">{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}</g>
   </svg></div>
   <p className="rv-pan-help" id={`${uid}-pan-help`}>{view==='fit'?'Whole drawing in view. Choose Full size for larger labels.':canPan?'Swipe sideways, or focus the drawing and use ←/→, Home or End.':'The full-size drawing fits here. Resize or choose Fit drawing for the overview.'}</p>
-  <span className="rv-state-guide">Illustration navigation · does not run the experiment</span>
+  <div className="rv-playbar"><span className="rv-state-guide">Explore the explanation · this does not run the research experiment</span>{!reduced&&<button type="button" aria-pressed={playing} onClick={()=>{if(step===spec.states.length-1)setStep(0);setPlaying(value=>!value);}}>{playing?'Pause explanation':'Play explanation'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}</div>
   {compact?<button type="button" className="rv-advance" aria-label={`Inspect ${study.shortTitle}: ${spec.states[next].label}`} onClick={()=>chooseState(next)}><span>{spec.states[next].label}</span><span aria-hidden="true">{step===2?'↺':'→'}</span></button>
    :<div className="rv-controls" role="group" aria-label={`Change the illustration for ${study.shortTitle}`}>{spec.states.map((s,i)=><button type="button" key={s.label} aria-pressed={step===i} onClick={()=>chooseState(i)}>{s.label}</button>)}</div>}
-  <div className="rv-reading" role="status" aria-live="polite" aria-atomic="true"><strong>{current.label}</strong><p>{current.detail}</p></div>
+  <div className="rv-reading" role="status" aria-live={playing?'off':'polite'} aria-atomic="true"><strong>{current.label}</strong><p>{current.detail}</p></div>
   <Measurements study={study} step={step}/>
   <details className="rv-view-details"><summary><span>Optional: isolate a part{lens>=0&&<small>Showing {spec.legend[lens].toLocaleLowerCase()}</small>}</span><span aria-hidden="true">+</span></summary><p className="rv-lens-description">These lenses only dim parts of this authored drawing. They do not remove a component from a model or change a study result.</p><div className="rv-legend" role="group" aria-label={`Isolate a part of ${spec.title}`}><button type="button" className="rv-show-all" aria-pressed={lens===-1} onClick={()=>setLens(-1)}>Show all parts</button>{spec.legend.map((label,i)=><button type="button" key={label} aria-pressed={lens===i} onClick={()=>setLens(lens===i?-1:i)}><i className={`rv-key rv-key-${i}`}/>{label}</button>)}</div>{lens>=0&&<p className="rv-lens-note" role="status">Isolating {spec.legend[lens].toLocaleLowerCase()}. A different illustration state restores all parts.</p>}</details>
   <figcaption><span className="rv-boundary-label">{numeric?'SVG illustration has no scale. Bars above are reported data.':'Authored illustration · no numerical scale'}</span>{spec.boundary}{!compact&&<span className="rv-source-caption">{study.visual.caption}</span>}</figcaption>

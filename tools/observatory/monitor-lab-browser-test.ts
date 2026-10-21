@@ -13,7 +13,7 @@ try{
     const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/api/**',route=>{if(route.request().method()!=='GET')writes.push(route.request().url());return route.fulfill({contentType:'application/json',body:'{"enabled":false}'});});
-    await page.goto(`${base}#/research`);await page.locator('.ml-lab').waitFor();
+    await page.goto(`${base}#/research`);await page.locator('.ob-research-lab-disclosure>summary').click();await page.locator('.ml-lab').waitFor();
     await page.screenshot({path:`${out}/entry-${width}.png`});
     assert.equal(await page.locator('.ml-outcome').count(),0);
     assert.equal(await page.locator('.ml-unknown-bin .ml-token').count(),24);
@@ -96,7 +96,7 @@ try{
     assert.equal(await page.locator('#ml-cutoff').inputValue(),'60');
     assert.equal(await page.locator('#ml-cutoff').evaluate(element=>element===document.activeElement),true);
     await page.getByRole('button',{name:'Open the audit',exact:false}).click();
-    await page.reload();await page.locator('.ml-lab').waitFor();
+    await page.reload();await page.locator('.ob-research-lab-disclosure>summary').click();await page.locator('.ml-lab').waitFor();
     assert.equal(await page.locator('.ml-outcome').count(),0);
     checks.push(`${width}: hidden truth/prediction, exact24 outcomes, same/different checks, per-case cutoff updates, extremes/keyboard, source table, reset/reload, no stored credit`);
     await page.close();

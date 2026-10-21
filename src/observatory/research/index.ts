@@ -1,14 +1,16 @@
 import { METHODS_STUDIES } from './methods.ts';
 import { EMPIRICAL_STUDIES } from './empirical.ts';
 import { FOUNDATIONAL_STUDIES } from './foundations.ts';
+import { INCIDENT_STUDIES } from './incidents.ts';
 import type { ResearchStudy } from './types.ts';
 export { RESEARCH_CATEGORIES } from './types.ts';
-export type { ResearchStudy, ResearchCategory, ResearchSignal } from './types.ts';
+export type { ResearchStudy, ResearchCategory, ResearchSignal, ResearchIncident } from './types.ts';
 
-export const RESEARCH_STUDIES: ResearchStudy[] = [...EMPIRICAL_STUDIES, ...FOUNDATIONAL_STUDIES, ...METHODS_STUDIES]
+export const RESEARCH_STUDIES: ResearchStudy[] = [...EMPIRICAL_STUDIES, ...FOUNDATIONAL_STUDIES, ...METHODS_STUDIES, ...INCIDENT_STUDIES]
   .sort((a,b) => b.priority-a.priority || b.year-a.year || a.shortTitle.localeCompare(b.shortTitle));
 export const getStudy = (id: string) => RESEARCH_STUDIES.find(study => study.id === id);
 export const READING_TRAILS = [
+  {id:'incidents',title:'When an agent crosses a real boundary',description:'Follow documented intrusions, then compare a permission failure, an authorized demonstration and a bounded field trial.',ids:['hugging-face-agent-intrusion','openai-research-cluster','replit-production-deletion','github-mcp-injection','project-vend']},
   {id:'appearances',title:'When passing a test is not enough',description:'Follow the gap between observed behavior and behavior in a new setting.',ids:['goal-misgeneralization','sleeper-agents','alignment-faking','evaluation-awareness','anti-scheming']},
   {id:'control',title:'How much control can we build?',description:'Start with a promising protocol, then inspect the assumptions that make it work.',ids:['ai-control','reasoning-models-monitoring','monitoring-monitorability','cot-controllability','weak-judge-oversight']},
   {id:'inside',title:'A window into the black box',description:'From distributed representations to tracing circuits—and the limits of the microscope.',ids:['toy-superposition','monosemantic-features','scaling-monosemanticity','circuit-tracing','interp-illusions','interp-illusions-reply']},

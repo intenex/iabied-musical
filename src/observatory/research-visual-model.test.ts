@@ -3,12 +3,12 @@ import test from 'node:test';
 import {RESEARCH_STUDIES} from './research/index.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,percentageWidth,featureVector,featureSum} from './research-visual-model.ts';
 
-test('all 47 research records have explicitly authored three-state visual mechanisms',()=>{
- assert.equal(RESEARCH_STUDIES.length,47);
- assert.deepEqual(Object.keys(RESEARCH_VISUALS).sort(),RESEARCH_STUDIES.map(s=>s.id).sort());
+test('research mechanisms and incident replays have authored content for their distinct evidence types',()=>{
+ const mechanisms=RESEARCH_STUDIES.filter(s=>!s.incident);
+ assert.deepEqual(Object.keys(RESEARCH_VISUALS).sort(),mechanisms.map(s=>s.id).sort());
  assert.equal(new Set(Object.values(RESEARCH_VISUALS).map(s=>s.family)).size,10);
- assert.equal(new Set(Object.values(RESEARCH_VISUALS).map(s=>s.title)).size,47);
- for(const study of RESEARCH_STUDIES){
+ assert.equal(new Set(Object.values(RESEARCH_VISUALS).map(s=>s.title)).size,mechanisms.length);
+ for(const study of mechanisms){
   const visual=RESEARCH_VISUALS[study.id];
   assert.equal(visual.states.length,3,study.id);
   assert.equal(new Set(visual.states.map(s=>s.label)).size,3,study.id);

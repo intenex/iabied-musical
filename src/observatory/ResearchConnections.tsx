@@ -9,7 +9,7 @@ import { ResearchBridge } from './ResearchBridge.tsx';
 import { bridgeSummary, researchBridgeId } from './research-bridge-content.ts';
 import './research-connections.css';
 
-const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected paper sections', abstract: 'Abstract only', 'official-summary': 'Official research summary' };
+const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected paper sections', abstract: 'Abstract only', 'official-summary': 'Official research summary', 'primary-report': 'Primary incident / security report' };
 const signalNames = { concern: 'Failure mode', progress: 'Progress', mixed: 'Mixed finding', framework: 'Framework' };
 const colorFor = (study: ResearchStudy) => RESEARCH_CATEGORIES.find(category => category.id === study.category)?.color ?? '#94d8c7';
 

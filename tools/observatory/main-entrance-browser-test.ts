@@ -16,9 +16,10 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     const open = async () => { await page.goto(base); await page.locator('.ml-landing').waitFor(); await page.evaluate(() => document.fonts.ready); };
     await open();
-    const nav = page.getByRole('navigation', { name: 'Choose your way into the experience' });
-    assert.equal(await nav.getByRole('link').count(), 3);
-    assert.equal(await nav.getByRole('link', { name: /The musical/ }).getAttribute('href'), '#/show');
+    const nav = page.getByRole('navigation', { name: 'Explore the ideas behind the musical' });
+    assert.equal(await nav.getByRole('link').count(), 2);
+    assert.equal(await page.getByRole('link', {name:'Watch the musical'}).count(), 1);
+    assert.ok(await page.getByRole('link', {name:'Watch the musical'}).evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight), 'The musical is the clear first action');
     assert.equal(await page.getByRole('link', { name: 'Watch the musical' }).getAttribute('href'), '#/show');
     assert.ok(await page.locator('.ml-landing').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.screenshot({ path: `${out}/initial-${width}.png` });
@@ -40,9 +41,10 @@ try {
       return rail.children[0].getBoundingClientRect().left >= rail.getBoundingClientRect().left - 1;
     });
     checks.push(`${width}: all seven header links reveal fully during keyboard traversal and retain 44px targets`);
+    await page.locator('.ml-first-play>summary').click();
     const swap = page.getByRole('button', { name: 'Swap the places', exact: true });
     const scene = page.locator('.oh-shortcut-scene');
-    if (width <= 390) assert.ok(await swap.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'First action is visible on initial phone viewport');
+    await swap.scrollIntoViewIfNeeded();
     await swap.focus(); await swap.press('Enter');
     await page.waitForFunction(() => document.querySelector('.oh-run-test'));
     if (width <= 390) {
@@ -74,6 +76,7 @@ try {
     assert.equal(await page.evaluate(() => localStorage.length), 0);
     checks.push(`${width}: playable opening, optional predictions, exact observations, direct learning continuation, no stored progress`);
     await open();
+    await page.locator('.ml-first-play>summary').click();
     await swap.click(); await page.getByRole('button', { name: 'Run this test' }).click();
     await page.getByRole('button', { name: 'Reset the same-answer experiment' }).click();
     assert.equal(await page.locator('.oh-continue,.oh-test-log,.oh-run-test').count(), 0);
@@ -81,7 +84,7 @@ try {
     checks.push(`${width}: reset clears only ephemeral experiment`);
     for (const route of ['wish', 'journey']) {
       await open();
-      const link = nav.getByRole('link').nth(route === 'wish' ? 1 : 2);
+      const link = route === 'wish' ? nav.getByRole('link').first() : page.locator('.ml-footer a');
       await link.focus(); await link.press('Enter');
       await page.waitForURL(url => url.pathname === '/explore/' && url.hash === `#/${route}`);
       await page.locator('main h1').waitFor();

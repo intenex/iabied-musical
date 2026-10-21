@@ -71,24 +71,35 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
   const svg = useRef<SVGSVGElement>(null), inView = useRef(true);
   const [running, setRunning] = useState(false);
   const [threeReady, setThreeReady] = useState(false);
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => { inView.current = entry.isIntersecting; if (!entry.isIntersecting) setRunning(false); });
-    if (svg.current) observer.observe(svg.current);
-    return () => observer.disconnect();
-  }, []);
+  const [paused, setPaused] = useState(false);
+  const [motionAllowed, setMotionAllowed] = useState(false);
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if (!runSequence || draft || document.hidden || reduced.matches || !inView.current) { setRunning(false); return; }
+    const sync = () => {
+      const allowed = inView.current && !document.hidden && !reduced.matches;
+      setMotionAllowed(allowed);
+      if (!allowed) setRunning(false);
+    };
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
+      inView.current = entry.isIntersecting;
+      sync();
+    });
+    if (svg.current) observer?.observe(svg.current);
+    document.addEventListener('visibilitychange', sync); reduced.addEventListener('change', sync); sync();
+    return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', sync); reduced.removeEventListener('change', sync); };
+  }, []);
+  useEffect(() => {
+    if (!runSequence || draft || !motionAllowed || paused) { setRunning(false); return; }
     setRunning(true);
-    const stop = () => { if (document.hidden || reduced.matches) setRunning(false); };
     const timer = window.setTimeout(() => setRunning(false), 1250);
-    document.addEventListener('visibilitychange', stop); reduced.addEventListener('change', stop);
-    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', stop); reduced.removeEventListener('change', stop); };
+    return () => clearTimeout(timer);
   }, [runSequence, draft]);
+  useEffect(() => {
+    if (paused || !motionAllowed) setRunning(false);
+  }, [paused, motionAllowed]);
   const starX = places ? 378 : 162, circleX = places ? 162 : 378;
   const starMaterial: Material = colors ? 'teal' : 'gold', circleMaterial: Material = colors ? 'gold' : 'teal';
-  return <div className={`specimen-assembly${threeReady ? ' has-optics' : ''}`} data-draft={draft}>
+  return <div className={`specimen-assembly${threeReady ? ' has-optics' : ''}`} data-draft={draft} data-motion={motionAllowed && !paused} data-paused={paused}>
     <svg ref={svg} className="oh-shortcut-scene specimen-scene" viewBox="0 0 540 356" role="img" aria-label={label} data-running={running} data-draft={draft} data-run={runSequence}>
       <defs><MaterialDefinitions uid={uid}/></defs>
       <g className="specimen-atmosphere" aria-hidden="true">
@@ -124,6 +135,9 @@ export function SpecimenInstrument({ places, colors, draft, collectors, runSeque
       </g>)}
       <g className="specimen-readout-divider" stroke="#a9cce4" strokeOpacity=".1" strokeWidth=".5"><path d="M20 234h28m444 0h28"/></g>
     </svg>
-    <SpecimenOptics places={places} colors={colors} onReady={setThreeReady}/>
+    <SpecimenOptics places={places} colors={colors} paused={paused} onReady={setThreeReady}/>
+    <button type="button" className="specimen-motion-toggle" onClick={() => setPaused(value => !value)} aria-pressed={paused} aria-label={paused ? 'Resume specimen motion' : 'Pause specimen motion'} title={paused ? 'Resume specimen motion' : 'Pause specimen motion'}>
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">{paused ? <path d="m4 2 8 5-8 5Z" fill="currentColor"/> : <path d="M4 2v10M10 2v10" stroke="currentColor" strokeWidth="1.5"/>}</svg>
+    </button>
   </div>;
 }

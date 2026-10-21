@@ -12,7 +12,7 @@ const lenses: { id: Lens; label: string; cue: string }[] = [
   { id: 'connection', label: 'What follows', cue: 'The reason to read them together.' },
   { id: 'boundary', label: 'Where it stops', cue: 'Keep the inferential leap visible.' },
 ];
-const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected paper sections', abstract: 'Abstract only', 'official-summary': 'Official research summary' };
+const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected paper sections', abstract: 'Abstract only', 'official-summary': 'Official research summary', 'primary-report': 'Primary incident / security report' };
 
 /** A local comparison, with a reset for each edge and no progress or persistence side effects. */
 export function ResearchBridge({ connection, onInspect }: {

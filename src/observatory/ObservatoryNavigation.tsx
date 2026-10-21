@@ -3,13 +3,11 @@ import type { Section } from './routing.ts';
 import './observatory-navigation.css';
 
 const mainLinks = [
-  ['home', 'Explore'], ['journey', 'Find a path'], ['learn', 'Learn AI'],
-  ['research', 'Research'], ['map', 'The argument'], ['objections', 'Your doubts'],
-  ['guide', 'Dialogue'], ['progress', 'Your learning'], ['notebook', 'Field notes'],
+  ['learn', 'Learn AI'], ['research', 'Research'], ['map', 'The argument'],
 ] as const;
 const roomGroups: { title: string; rooms: [Section, string, string][] }[] = [
   { title: 'Learn and explore', rooms: [
-    ['home', 'The Observatory', 'Start with a small experiment'],
+    ['home', 'The Observatory', 'Start with the musical, then explore'],
     ['journey', 'Find a path', 'Follow a question through five stops'],
     ['learn', 'Neural Workshop', 'Build, train, and inspect a model'],
     ['research', 'Research', 'Open the evidence and its limits'],

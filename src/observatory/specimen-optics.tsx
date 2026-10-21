@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import type * as Three from 'three';
 
 type Material = 'gold' | 'teal';
-type Props = { places: boolean; colors: boolean; onReady: (ready: boolean) => void };
+type Props = { places: boolean; colors: boolean; paused: boolean; onReady: (ready: boolean) => void };
 const palette = {
   gold: { color: '#e8be78', absorption: '#be7c32' },
   teal: { color: '#43ccc9', absorption: '#087d92' },
 };
 
-/** Decorative optics, rendered only on entry, resize, or a finite interaction. SVG is the fallback. */
-export function SpecimenOptics({ places, colors, onReady }: Props) {
+/** Live optical materials. Motion sleeps offscreen, in hidden tabs, and when paused or reduced. */
+export function SpecimenOptics({ places, colors, paused, onReady }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef({ places, colors, onReady });
-  latest.current = { places, colors, onReady };
+  const latest = useRef({ places, colors, paused, onReady });
+  latest.current = { places, colors, paused, onReady };
   const draw = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState('waiting');
-  useEffect(() => { draw.current?.(); }, [places, colors]);
+  useEffect(() => { draw.current?.(); }, [places, colors, paused]);
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
@@ -42,7 +42,7 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
         const geometry = <T extends Three.BufferGeometry>(value: T) => { geometries.add(value); return value; };
         const material = <T extends Three.Material>(value: T) => { materials.add(value); return value; };
         renderer.setClearColor(0x000000, 0);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.1;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -68,7 +68,7 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
 
         function starGeometry(rim = false) {
           // A closed, inflated surface with a rounded five-point silhouette, rather than a flat badge.
-          const count = 240, rows = 48, depth = 20;
+          const count = 360, rows = 48, depth = 20;
           const corners = Array.from({ length: 10 }, (_, i) => { const a = (i * 36 + 90) * Math.PI / 180, r = i % 2 ? 25 : 57; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
           let boundary = Array.from({ length: count }, (_, i) => {
             const angle = i / count * Math.PI * 2, dx = Math.cos(angle), dy = Math.sin(angle);
@@ -85,7 +85,7 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
           for (let pass = 0; pass < 4; pass++) boundary = boundary.map((r, i) => (boundary[(i + count - 1) % count] + r * 2 + boundary[(i + 1) % count]) / 4);
           if (rim) {
             const contour = boundary.map((radius, i) => { const angle = i / count * Math.PI * 2; return new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0); });
-            return geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(contour, true, 'centripetal'), 300, 4.4, 16, true));
+            return geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(contour, true, 'centripetal'), 720, 4.4, 24, true));
           }
           const vertices: number[] = [], indices: number[] = [];
           for (let row = 0; row <= rows; row++) {
@@ -107,7 +107,7 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
             clearcoatRoughness: .05, envMapIntensity: 1.6, iridescence: .12,
             iridescenceIOR: 1.3, iridescenceThicknessRange: [160, 280],
           }));
-          const mesh = new THREE.Mesh(shape === 'star' ? starGeometry(true) : geometry(new THREE.SphereGeometry(49, 80, 48)), surface);
+          const mesh = new THREE.Mesh(shape === 'star' ? starGeometry(true) : geometry(new THREE.SphereGeometry(49, 96, 64)), surface);
           const inset = shape === 'star' ? material(new THREE.MeshPhysicalMaterial({ color: '#fff9ef', metalness: .1, roughness: .025, transparent: true, opacity: .17, transmission: .4, thickness: 7, ior: 1.3, attenuationDistance: 500, attenuationColor: '#d6b681', clearcoat: .5, iridescence: .12, iridescenceThicknessRange: [180, 360], envMapIntensity: .3 })) : null;
           if (inset) {
             const glass = new THREE.Mesh(starGeometry(), inset); glass.scale.set(.88, .88, .36); glass.position.z = 1; group.add(glass);
@@ -137,7 +137,8 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
         star.group.position.set(-108, 67, 0); circle.group.position.set(108, 67, 0);
         star.setMaterial(latest.current.colors ? 'teal' : 'gold'); circle.setMaterial(latest.current.colors ? 'gold' : 'teal');
         star.surface.color.copy(star.color); circle.surface.color.copy(circle.color);
-        let width = 0, height = 0, start = 0;
+        let width = 0, height = 0, pixelRatio = 0, start = 0;
+        let elapsed = 0, previousTime = 0, lastPaint = 0, ready = false;
         let previousPlaces = latest.current.places, previousColors = latest.current.colors;
         let fromStar = -108, fromCircle = 108, toStar = -108, toCircle = 108;
         if (previousPlaces) { fromStar = toStar = 108; fromCircle = toCircle = -108; }
@@ -148,24 +149,42 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const paint = (now = performance.now()) => {
           frame = 0;
-          if (cancelled || !visible || document.hidden || renderer.getContext().isContextLost()) return;
+          const motion = document.hidden ? 'hidden' : !visible ? 'offscreen' : latest.current.paused ? 'paused' : reduced.matches ? 'reduced' : 'active';
+          element.dataset.motionState = motion;
+          if (cancelled || !visible || document.hidden || renderer.getContext().isContextLost()) { previousTime = 0; return; }
+          const moving = motion === 'active';
+          if (moving && previousTime) elapsed += Math.min(now - previousTime, 64);
+          previousTime = moving ? now : 0;
+          // Thirty optical frames a second are enough for this quiet material study.
+          // The drawing buffer stays at device resolution; no blurred bitmap upscaling.
+          if (moving && now - lastPaint < 1000 / 30) { frame = requestAnimationFrame(paint); return; }
+          lastPaint = now;
           const bounds = element.getBoundingClientRect();
           if (!bounds.width || !bounds.height) return;
           const nextWidth = Math.round(bounds.width), nextHeight = Math.round(bounds.height);
-          if (width !== nextWidth || height !== nextHeight) { width = nextWidth; height = nextHeight; renderer.setSize(width, height, false); }
-          const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 850);
+          const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
+          if (width !== nextWidth || height !== nextHeight || pixelRatio !== nextRatio) {
+            width = nextWidth; height = nextHeight; pixelRatio = nextRatio;
+            renderer.setPixelRatio(pixelRatio); renderer.setSize(width, height, false);
+          }
+          const progress = !moving ? 1 : Math.min(1, (now - start) / 850);
           const eased = 1 - Math.pow(1 - progress, 4), arch = Math.sin(progress * Math.PI);
-          star.group.position.set(THREE.MathUtils.lerp(fromStar, toStar, eased), 67 + arch * 27, 0);
-          circle.group.position.set(THREE.MathUtils.lerp(fromCircle, toCircle, eased), 67 - arch * 22, 0);
-          star.group.rotation.y = -.28 + arch * .45; circle.group.rotation.y = .2 - arch * .4;
+          const t = elapsed / 1000;
+          star.group.position.set(THREE.MathUtils.lerp(fromStar, toStar, eased) + Math.sin(t * .38) * 1.8, 67 + arch * 27 + Math.sin(t * .57) * 3, 0);
+          circle.group.position.set(THREE.MathUtils.lerp(fromCircle, toCircle, eased) + Math.sin(t * .32 + 1) * 1.4, 67 - arch * 22 + Math.sin(t * .47 + 1.8) * 3, 0);
+          star.group.rotation.set(-.13 + Math.sin(t * .31) * .07, -.28 + arch * .45 + Math.sin(t * .42) * .12, -.08 + Math.sin(t * .29) * .035);
+          circle.group.rotation.set(.08 + Math.sin(t * .37) * .09, .2 - arch * .4 + Math.sin(t * .39) * .2, Math.sin(t * .28) * .07);
+          // A slowly travelling softbox changes the reflections and refracted inner film.
+          scene.environmentRotation.set(Math.sin(t * .17) * .035, Math.sin(t * .23) * .16, 0);
+          key.position.x = -160 + Math.sin(t * .26) * 35;
           star.surface.color.lerpColors(fromGold, star.color, eased); circle.surface.color.lerpColors(fromTeal, circle.color, eased);
           for (const property of ['metalness', 'transmission', 'roughness'] as const) {
             star.surface[property] = THREE.MathUtils.lerp(fromStarSurface[property], toStarSurface[property], eased);
             circle.surface[property] = THREE.MathUtils.lerp(fromCircleSurface[property], toCircleSurface[property], eased);
           }
           renderer.render(scene, camera);
-          if (renderer.info.render.calls > 0) { setStatus('ready'); latest.current.onReady(true); }
-          if (progress < 1) frame = requestAnimationFrame(paint);
+          if (!ready && renderer.info.render.calls > 0) { ready = true; setStatus('ready'); latest.current.onReady(true); }
+          if (moving) frame = requestAnimationFrame(paint);
         };
         const render = () => {
           const current = latest.current;
@@ -178,26 +197,25 @@ export function SpecimenOptics({ places, colors, onReady }: Props) {
             Object.assign(toStarSurface, properties(star.surface)); Object.assign(toCircleSurface, properties(circle.surface));
             previousPlaces = current.places; previousColors = current.colors; start = performance.now();
           }
-          cancelAnimationFrame(frame); paint();
+          cancelAnimationFrame(frame); lastPaint = 0; paint();
         };
         draw.current = render;
         const resize = new ResizeObserver(render); resize.observe(element); cleanup.push(() => resize.disconnect());
-        const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); setStatus('unavailable'); latest.current.onReady(false); };
+        const lost = (event: Event) => { event.preventDefault(); cancelAnimationFrame(frame); ready = false; element.dataset.motionState = 'unavailable'; setStatus('unavailable'); latest.current.onReady(false); };
         const restored = () => { start = 0; render(); };
-        const stop = () => { if (document.hidden || !visible) cancelAnimationFrame(frame); else { start = 0; render(); } };
-        const motionChange = () => { if (reduced.matches) { start = 0; render(); } };
+        const motionChange = () => { start = 0; render(); };
         element.addEventListener('webglcontextlost', lost); element.addEventListener('webglcontextrestored', restored);
-        document.addEventListener('visibilitychange', stop); reduced.addEventListener('change', motionChange);
-        cleanup.push(() => { element.removeEventListener('webglcontextlost', lost); element.removeEventListener('webglcontextrestored', restored); document.removeEventListener('visibilitychange', stop); reduced.removeEventListener('change', motionChange); });
+        reduced.addEventListener('change', motionChange);
+        cleanup.push(() => { element.removeEventListener('webglcontextlost', lost); element.removeEventListener('webglcontextrestored', restored); reduced.removeEventListener('change', motionChange); });
         render();
       } catch {
         dispose?.(); dispose = undefined;
         if (!cancelled) { setStatus('unavailable'); latest.current.onReady(false); }
       }
     };
-    const resume = () => { if (visible && !document.hidden) { void initialize(); draw.current?.(); } };
+    const resume = () => { if (visible && !document.hidden) void initialize(); draw.current?.(); };
     document.addEventListener('visibilitychange', resume);
-    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) { void initialize(); draw.current?.(); } });
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) void initialize(); draw.current?.(); });
     if (observer) observer.observe(element); else { visible = true; void initialize(); }
     return () => { cancelled = true; observer?.disconnect(); document.removeEventListener('visibilitychange', resume); draw.current = null; dispose?.(); };
   }, []);

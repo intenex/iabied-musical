@@ -31,6 +31,10 @@ try {
     await page.screenshot({ path: `${artifacts}/${width}-initial.png`, fullPage: true });
     await page.screenshot({ path: `${artifacts}/${width}-firstfold.png` });
 
+    const watch = page.getByRole('link', {name:'Watch the musical'});
+    check(await watch.count() === 1 && await watch.getAttribute('href') === '/#/show', `${width}: one primary musical entrance`);
+    check(await watch.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), `${width}: musical action in first viewport`);
+
     // Scroll width misses clipped text inside an overflow-hidden parent. Check actual text ranges too.
     const clippedText = await page.locator('.oh-home').evaluate(root => {
       const clipped: string[] = [];
@@ -113,6 +117,7 @@ try {
     check(routes.includes('#/notebook') && routes.includes('#/court') && routes.includes('#/treaty'), `${width}: supplemental routes present`);
     check(await page.getByRole('link', { name: 'Take the guided journey' }).first().isVisible(), `${width}: journey discoverable`);
 
+    await page.locator('.oh-deeper-workshop>summary').click();
     const slider = page.getByRole('slider', { name: 'Preview neuron input' });
     await slider.focus();
     await page.keyboard.press('Home');

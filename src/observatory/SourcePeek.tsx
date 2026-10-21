@@ -17,7 +17,7 @@ const signalLabels = {
 };
 const depthLabels = {
   'full-paper': 'Full paper reviewed', 'paper-sections': 'Selected sections reviewed',
-  abstract: 'Abstract reviewed', 'official-summary': 'Official summary reviewed',
+  abstract: 'Abstract reviewed', 'official-summary': 'Official summary reviewed', 'primary-report': 'Primary report',
 };
 
 export function SourcePeek({ids, claimIds, title = 'Research behind this question', compact = false, basePath = ''}: SourcePeekProps) {

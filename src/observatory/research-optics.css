@@ -76,3 +76,4 @@
   .rv-mechanism::before {display:none}
   .rv-mechanism .rv-viewbar button[aria-pressed=true],.rv-mechanism .rv-controls>button[aria-pressed=true] {border:2px solid Highlight}
 }
+.rv-playbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px;flex-wrap:wrap}.rv-playbar .rv-state-guide{margin:0;flex:1;min-width:140px}.rv-playbar>button{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:9px 13px;border:1px solid #aec8d950;border-radius:8px;color:#deedf8;background:linear-gradient(130deg,#34485d,#172a40);font:12px/1.5 var(--ob-sans)}.rv-playbar>button[aria-pressed=true]{border-color:#e5c489;color:#f0d3a5}.rv-playbar>button:focus-visible{outline:2px solid #e6faff;outline-offset:4px}
