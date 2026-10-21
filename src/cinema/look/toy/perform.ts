@@ -4196,7 +4196,9 @@ export class Performer {
       }
       if (w <= 0) continue;
       // (seated, a hand between the lap and the table goes up over the table's edge, never through it: lapMix)
-      const mixed = seated ? lapMix(c, body.arms, target, w, GESTURE_LAP_BACK) : mixArms(body.arms, target, w);
+      // (HAND_TURN: the way the forearm turns, where the two ways round are near equal)
+      const turn = abOn('handturn');
+      const mixed = seated ? lapMix(c, body.arms, target, w, GESTURE_LAP_BACK, turn) : mixArms(body.arms, target, w, turn);
       // (seated, up off the table and back down onto it on an arc, not along it: straight, a hand going to the chest brushed
       // the other resting on the table, 16's June at 20.5 s)
       if (seated && w > 0 && w < 1) for (const s of hands) mixed[s].wrist.addScaledVector(UP, PHRASE_ARC * (c.S / 1.45) * Math.sin(Math.PI * w));
@@ -7158,16 +7160,37 @@ function lapLerp(c: ToyCharacter, x: THREE.Vector3, y: THREE.Vector3, u: number,
 }
 
 /** two seated arm poses mixed u of the way, a hand between the lap and the table top on the arc over its edge (LAP_ARC) */
-function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, back = 0) {
-  const out = mixArms(a, b, u);
+function lapMix(c: ToyCharacter, a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, back = 0, turn = false) {
+  const out = mixArms(a, b, u, turn);
   if (u <= 0 || u >= 1) return out;
   for (const s of ['L', 'R'] as const) out[s].wrist.copy(lapLerp(c, a[s].wrist, b[s].wrist, u, 0, back));
   return out;
 }
 
-function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number) {
-  const m = (x: ArmPose, y: ArmPose): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
-  return { L: m(a.L, b.L), R: m(a.R, b.R) };
+function mixArms(a: { L: ArmPose; R: ArmPose }, b: { L: ArmPose; R: ArmPose }, u: number, turn = false) {
+  const m = (x: ArmPose, y: ArmPose, sd: 'L' | 'R'): ArmPose => ({ wrist: x.wrist.clone().lerp(y.wrist, u), hand: turn ? slerpTurn(x.hand, y.hand, u, sd) : x.hand.clone().slerp(y.hand, u), pole: (x.pole ?? V(0, -1, 0)).clone().lerp(y.pole ?? V(0, -1, 0), u), fingers: mixFingers(x.fingers ?? HANDS.relaxed, y.fingers ?? HANDS.relaxed, u), shrug: (x.shrug ?? 0) * (1 - u) + (y.shrug ?? 0) * u });
+  return { L: m(a.L, b.L, 'L'), R: m(a.R, b.R, 'R') };
+}
+
+/**
+ * HAND_TURN: a hand turned from its rest into a gesture's pose and back (actingHands) turns the way the forearm turns the palm
+ * up where the two ways round are near equal: the turn's quaternion taken toward `k` x its turn about the hand's own length
+ * (the left hand about +z, the right about -z), fully once |w| is under `near[1]`, from `near[0]` (the shorter way above it).
+ * So the way round holds through half a turn and on to ~230 deg that way, and a turn the other way changes over at ~127 deg,
+ * past the forearm's reach. (The shorter way flipped from one way round to the other as the turn passed half a turn, and
+ * Felix's fingers jumped 9.9 cm inside a frame bringing his hands down from "all.", 04 at 47.23, the freeze QA; with `k` 0.5
+ * and `near` [0.35, 0.15] it flipped later instead, at 203 deg, 3.7 cm in a frame at 47.45)
+ */
+const HAND_TURN = { k: 1, near: [0.6, 0.3] as const };
+function slerpTurn(qa: THREE.Quaternion, qb: THREE.Quaternion, u: number, side: 'L' | 'R') {
+  const rel = qa.clone().invert().multiply(qb);
+  const pref = side === 'L' ? 1 : -1;
+  const f = rel.w + HAND_TURN.k * pref * rel.z * (1 - ss(HAND_TURN.near[1], HAND_TURN.near[0], Math.abs(rel.w)));
+  if (f < 0) rel.set(-rel.x, -rel.y, -rel.z, -rel.w);
+  // (from no turn to rel along rel's own sign: three's slerp would take the shorter way)
+  const th = Math.acos(clamp(rel.w, -1, 1)), sn = Math.sin(th);
+  const q = sn < 1e-4 ? new THREE.Quaternion().slerp(rel, u) : new THREE.Quaternion(rel.x * Math.sin(u * th) / sn, rel.y * Math.sin(u * th) / sn, rel.z * Math.sin(u * th) / sn, Math.sin((1 - u) * th) / sn + rel.w * Math.sin(u * th) / sn);
+  return qa.clone().multiply(q.normalize());
 }
 
 /** lean-in (+) brings the chest over the table; sit-back (−) reclines and draws the hands to the table's edge */
