@@ -108,6 +108,7 @@ try {
 
     await check(page, 'treaty-local-payoff', width, async () => {
       await room(page, 'treaty');
+      await page.locator('.tt-terms > summary').click(); await paint(page);
       const detection = page.getByRole('slider', { name: /Chance a breach is detected/ });
       await detection.focus(); await detection.press('Home'); await paint(page);
       const before = await page.locator('.fr-live-lens').innerText();
