@@ -538,6 +538,19 @@ const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35 };
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
 const LOOK_FACE = 0.6;
 /**
+ * HEAD_LENS: on a person (onPersonK) in one's own single, close or OTS (PerformCtx.cheat under EYE_CHEAT), the head's turn (headFollow
+ * of the eye-line from the chest plus its yaw keys, as the rig makes it) is held at least `margin` rad off the eye-line toward
+ * the lens (ctx.cam), never more than `half` of the way to it, eased over `soft` rad, and let go of as the lens goes round
+ * behind (from `lens[1]` to `lens[0]` rad short of straight behind the eye-line): the face cheats to the lens and the eyes
+ * lead to the one looked at, Pixar's cheat. (With the chest turned past the one looked at, away from the lens, the head's
+ * share of the turn left it beyond them, and the eyes, on the person, sat on the lens's side of the head and read as looking
+ * away from them: 07's Felix up to 16 deg the wrong way in his close at 2-11.5, 01's OTS on him at 49-56, 10's Okafor in his
+ * OTS at 18.5-27.5, review r6)
+ */
+const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as const };
+/** look-dev: `&toyheadlens=0` plays without HEAD_LENS (for A/B) */
+const HEAD_LENS_ON = typeof location === 'undefined' || !location.search.includes('toyheadlens=0');
+/**
  * LOOK_TWIST: standing, a look past `from` rad round from the body's front turns the chest toward it too (the spine's twist,
  * `k` of the excess, at most `max` rad; let go of over `fade` s round a walk or a sit or stand), so the head gets further round than the neck alone takes it: June at the kettle kept
  * her face to the stove through Felix's "One try. Fine.", the head at the neck's limit (14 at 0.8-2.5, critic r8)
@@ -6723,13 +6736,34 @@ export class Performer {
       accR = camLeft ? a : a * ACCENT.near;
     }
     const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
+    const headFollow = (() => {
+      const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
+      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+    })();
+    // (HEAD_LENS: on a person in one's own single, close or OTS, the face cheats toward the lens and the eyes lead to the
+    // person; not the other's: June, in the foreground of 01's OTS on Felix at 53, turned her cheek and eye round to the lens)
+    {
+      const kP = HEAD_LENS_ON && ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? this.onPersonK(plan, t) : 0;
+      if (kP > 0) {
+        const eye = approxHead(c, body);
+        const chestYaw = body.yaw + (body.spine?.twist ?? 0);
+        const aL = Math.atan2(headLook.x - eye.x, headLook.z - eye.z);
+        const d = lerpAngle(0, Math.atan2(ctx.cam.x - eye.x, ctx.cam.z - eye.z) - aL, 1);
+        const s = Math.sign(d) || 1, H = HEAD_LENS;
+        // (the head's turn as the rig makes it: headFollow of the eye-line from the chest, plus the head's keys)
+        const LH = lerpAngle(0, aL - chestYaw, 1);
+        const off = lerpAngle(0, chestYaw + headFollow * LH + head.yaw - aL, 1) * s;
+        const want = Math.min(H.margin, Math.abs(d) * H.half);
+        const def = want - off;
+        const add = def <= -H.soft ? 0 : def >= H.soft ? def : (def + H.soft) ** 2 / (4 * H.soft);
+        // (to nothing as the lens comes onto the eye-line, where its side flips, and as it goes round behind)
+        head.yaw += s * add * kP * Math.min(1, Math.abs(d) / H.margin) * ss(H.lens[0], H.lens[1], Math.PI - Math.abs(d));
+      }
+    }
     return {
       look,
       headLook,
-      headFollow: (() => {
-        const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
-        return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
-      })(),
+      headFollow,
       // (in their own close, the eyes' glance alone: the head doesn't take what the eyes can't turn)
       headTakes: 1 - gw.subj,
       behind: walkB,
