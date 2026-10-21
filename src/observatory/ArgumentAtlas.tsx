@@ -1,11 +1,13 @@
 import { InferenceBridge } from './InferenceBridge.tsx';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { setClaimPosition, useDurableNotebook, useNotebook, type Position } from './notebook-store.ts';
 import './atlas.css';
 import { SourcePeek } from './SourcePeek.tsx';
 import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
+
+const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
 
 type Claim = (typeof ARGUMENT_CLAIMS)[number];
 type Objection = (typeof OBJECTIONS)[number];
@@ -96,6 +98,7 @@ function HingeFinder({ onSelect, judgments }: { onSelect: (id: string) => void; 
 function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
   objection: Objection; expanded: boolean; onToggle: () => void; onNavigate: (section: string, id?: string) => void;
 }) {
+  const [experimentOpen, setExperimentOpen] = useState(false);
   return <article id={`ob-objection-${objection.id}`} tabIndex={-1} className={`ob-objection-card ob-panel${expanded ? ' is-expanded' : ''}`}>
     <h2><button className="ob-objection-toggle" onClick={onToggle} aria-expanded={expanded} aria-controls={`ob-objection-body-${objection.id}`}>
       <span><span className="ob-kicker">{objection.category}</span><span className="ob-objection-title">{objection.title}</span></span><span className="ob-objection-toggle-icon" aria-hidden="true">{expanded ? '−' : '+'}</span>
@@ -103,6 +106,8 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
     {!expanded && <p className="ob-objection-preview">{objection.steelman}</p>}
     {expanded && <div className="ob-objection-body" id={`ob-objection-body-${objection.id}`}>
       <div className="ob-objection-case"><span className="ob-kicker">The strongest skeptical case</span><p>{objection.steelman}</p></div>
+      {objection.id === 'shutdown' && <div className="ob-objection-experiment"><button className="ob-button" aria-expanded={experimentOpen} aria-controls="ob-shutdown-experiment" onClick={() => setExperimentOpen(open => !open)}>{experimentOpen ? 'Close the experiment' : 'Try a small shutdown experiment'} <span aria-hidden="true">{experimentOpen ? '−' : '↗'}</span></button>{experimentOpen && <div id="ob-shutdown-experiment"><Suspense fallback={<p role="status">Opening the experiment…</p>}><ShutdownIncentiveLab onNavigate={onNavigate}/></Suspense></div>}</div>}
+      {objection.id === 'iteration' && <p className="ob-objection-experiment"><a className="ob-text-link" href="#/learn/audit">Try it: can choosing the best test score fool you? →</a></p>}
       <div className="ob-objection-response"><span className="ob-kicker">The book’s answer</span><p>{objection.reply}</p></div>
       <div className="ob-objection-unresolved"><span className="ob-kicker">What remains unresolved</span><p>{objection.uncertainty}</p></div>
       <div className="ob-objection-change"><span className="ob-kicker">What could change the picture</span><p>{objection.evidenceWouldChange}</p></div>

@@ -6,7 +6,7 @@ import {NO_APP_COPY} from '../../render/browser.ts';
 import {runDeployment,type DeploymentSettings} from '../../src/observatory/experiment-model.ts';
 const base=process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5188/explore/';
 const origin=new URL(base).origin;
-const out='out/observatory-qa/tenth-decision';await mkdir(out,{recursive:true});
+const out=process.env.DECISION_QA_OUT??'out/observatory-qa/tenth-decision';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 const errors:string[]=[],checks:string[]=[],geometry:unknown[]=[];
 type ElementBox = {top:number;bottom:number;height:number;width:number};
@@ -27,7 +27,9 @@ const cases:{name:string;settings:DeploymentSettings}[]=[
   {name:'pilot-repair',settings:{...defaults,rollback:false}},
   {name:'external-restore',settings:{...defaults,staged:false}},
   {name:'external-repair',settings:{...defaults,staged:false,rollback:false}},
-  {name:'research-test-miss',settings:{...defaults,capability:'research',adversarial:true}},
+  {name:'research-test-catches',settings:{...defaults,capability:'research',adversarial:true}},
+  {name:'research-test-miss',settings:{...defaults,scenario:'uncovered',capability:'research',adversarial:true}},
+  {name:'bounded-test-miss',settings:{...defaults,scenario:'uncovered',capability:'bounded',adversarial:true}},
 ];
 async function load(page:Page){await page.goto(`${base}#/deployment`);await page.locator('.dc-setup').waitFor();await page.locator('.ob-loading').waitFor({state:'hidden'});await page.evaluate(()=>document.fonts.ready);}
 async function configure(page:Page,s:DeploymentSettings){
@@ -78,7 +80,7 @@ try{
       if(['pilot-restore','visible-held','approval-manual'].includes(fixture.name))await page.locator('.dc-cockpit').screenshot({path:`${out}/${fixture.name}-${width}-last.png`});
       await page.getByRole('button',{name:'Revise this decision'}).click();await page.waitForFunction(()=>document.activeElement?.id==='deploy-scenario');assert.equal(await page.locator('#deploy-scenario').evaluate(e=>e===document.activeElement),true);assert.equal(await page.locator('#deploy-scenario').inputValue(),fixture.settings.scenario);
     }
-    checks.push(`${width}px: ten branch fixtures match every authored trace step; first-step controls, scene, receipt and result fit; revise returns focus`);
+    checks.push(`${width}px: ${cases.length} branch fixtures match every authored trace step; first-step controls, scene, receipt and result fit; revise returns focus`);
   }
   await page.setViewportSize({width:390,height:844});await configure(page,defaults);await page.getByRole('button',{name:'Trace this decision'}).click();
   await page.waitForFunction(()=>document.activeElement?.classList.contains('dc-cockpit'));
@@ -86,7 +88,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('.dc-current h2')?.textContent==='Evaluation returns no warning',undefined,{timeout:9000});
   await page.getByRole('button',{name:'Pause scenario'}).click();const paused=await page.locator('.dc-current h2').innerText();await page.waitForTimeout(300);assert.equal(await page.locator('.dc-current h2').innerText(),paused);
   await page.getByRole('button',{name:'Next step'}).focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.dc-current h2').innerText(),'Begin a limited pilot');
-  await page.locator('.dc-trace-receipt>summary').click();assert.match(await page.locator('.dc-receipt-world').innerText(),/A failure appears outside routine tests/);assert.match(await page.locator('.dc-trace-receipt .dc-receipt').innerText(),/No approval gate/);await page.locator('.dc-trace-receipt>summary').click();
+  await page.locator('.dc-trace-receipt>summary').click();assert.match(await page.locator('.dc-receipt-world').innerText(),/Only the challenge test can catch the failure/);assert.match(await page.locator('.dc-trace-receipt .dc-receipt').innerText(),/No approval gate/);await page.locator('.dc-trace-receipt>summary').click();
   checks.push('Reduced-motion keyboard Tab/Enter playback, automatic advance, pause and manual next work in an isolated browser');
   await page.getByRole('button',{name:'Reset experiment'}).click();await page.waitForFunction(()=>document.activeElement?.id==='deploy-scenario');assert.equal(await page.locator('#deploy-scenario').evaluate(e=>e===document.activeElement),true);assert.equal(await page.locator('.dc-setup .dc-receipt').innerText(),'System\nAdaptive\nTest\nRoutine suite\nReach\nOne greenhouse\nAction gate\nNo approval gate\nRestore\nVerified local snapshot');
   assert.deepEqual(errors,[]);await writeFile(`${out}/report.json`,JSON.stringify({base,checks,geometry,errors,paidCalls:0,browser:'isolated Playwright Chromium; local GET/HEAD only; reduced motion'},null,2));console.log(JSON.stringify({checks,errors,output:out},null,2));

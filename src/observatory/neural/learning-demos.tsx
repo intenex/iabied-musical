@@ -15,12 +15,14 @@ function initial(mode:'training'|'generalization',task:Task=mode==='training'?'x
   return {network,task,diverse,rate:mode==='training'?.6:.4,step:0,selected:0,history:[{step:0,train:metrics(network,train).loss,test:metrics(network,test).loss}]};
 }
 export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization'}){
-  const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(mode==='generalization');
-  const consoleRef=useRef<HTMLDivElement>(null),plotRef=useRef<HTMLDivElement>(null);
+  const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(false);
+  const [clueGuess,setClueGuess]=useState<'side'|'height'|null>(null),[observed,setObserved]=useState(false);
+  const consoleRef=useRef<HTMLDivElement>(null),plotRef=useRef<HTMLDivElement>(null),observationRef=useRef<HTMLParagraphElement>(null);
   const [visible,setVisible]=useState(false);
   const train=useMemo(()=>dataset(s.task,'train',64,s.diverse),[s.task,s.diverse]),test=useMemo(()=>dataset(s.task,'test',96),[s.task]);
   const m=metrics(s.network,train),held=metrics(s.network,test),g=gradient(s.network,train);
   useEffect(()=>{sessions[mode]=s;},[s,mode]);
+  useEffect(()=>{if(observed)observationRef.current?.focus({preventScroll:true});},[observed]);
   function update(count:number){setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss}]};});}
   useEffect(()=>{
     const stopWhenHidden=()=>{if(document.hidden)setPlaying(false);};
@@ -34,7 +36,11 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
   },[]);
   useEffect(()=>{if(!playing||!visible||document.hidden)return;const timer=setInterval(()=>update(10),75);return()=>clearInterval(timer);},[playing,visible,train]);
   useEffect(()=>{if(s.step>=1000)setPlaying(false);},[s.step]);
-  function reset(task=s.task,width=s.network.w.length,diverse=s.diverse,linear=s.network.linear){setPlaying(false);const comparison=s.step?{label:s.task==='shortcut'?(s.diverse?'Diverse examples':'Biased examples'):`${s.task.toUpperCase()} · ${s.network.linear?'straight':'tanh'} · ${s.network.w.length} neurons`,train:m.accuracy,test:held.accuracy,step:s.step}:s.comparison;setS({...initial(mode,task,width,diverse,linear),comparison});}
+  function reset(task=s.task,width=s.network.w.length,diverse=s.diverse,linear=s.network.linear){setPlaying(false);if(mode==='generalization'){setShowTest(false);setObserved(false);setClueGuess(null);}const comparison=s.step?{label:s.task==='shortcut'?(s.diverse?'Diverse examples':'Biased examples'):`${s.task.toUpperCase()} · ${s.network.linear?'straight':'tanh'} · ${s.network.w.length} neurons`,train:m.accuracy,test:held.accuracy,step:s.step}:s.comparison;setS({...initial(mode,task,width,diverse,linear),comparison});}
+  // Read the current model on the displayed evaluation points; this never updates weights.
+  const heightAgreement=mode==='generalization'?test.filter(p=>Number(forward(s.network,p.x,p.y).p>=.5)===Number(p.y>0)).length/test.length:0;
+  const observation=held.accuracy>heightAgreement+.1?'Its guesses follow left/right more closely here.':heightAgreement>held.accuracy+.1?'Its guesses follow height more closely here.':'Neither clue alone describes its guesses clearly yet.';
+  function inspectUnseen(){setPlaying(false);setShowTest(true);setObserved(true);consoleRef.current?.scrollIntoView({block:'start',behavior:'instant'});}
   const prediction=forward(s.network,...point).p;
   const target=s.task==='shortcut'?(Math.abs(point[0])<1e-12?null:Number(point[0]>0)):s.task==='xor'?Number(point[0]*point[1]>0):Number(point[0]+point[1]>.05);
   const guess=Number(prediction>=.5),colorName=(label:number)=>label?'Teal · 1':'Orange · 0';
@@ -43,7 +49,8 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     consoleRef.current?.scrollIntoView({block:'start',behavior:'instant'});
     setPlaying(true);
   }
-  return <div className="nt-training" data-task={s.task} data-step={s.step} data-diverse={s.diverse} data-width={s.network.w.length} data-linear={s.network.linear} data-rate={s.rate}>
+  return <div className="nt-training" data-task={s.task} data-step={s.step} data-diverse={s.diverse} data-width={s.network.w.length} data-linear={s.network.linear} data-rate={s.rate} data-observed={observed}>
+    {mode==='generalization'&&<details className="nt-clue-guess"><summary>Which clue will it learn? Make a guess · optional</summary><div role="group" aria-label="Your guess about the learned clue"><button aria-pressed={clueGuess==='side'} onClick={()=>setClueGuess(clueGuess==='side'?null:'side')}>Left versus right</button><button aria-pressed={clueGuess==='height'} onClick={()=>setClueGuess(clueGuess==='height'?null:'height')}>Height</button></div><p>{s.diverse?'Height varies freely in these examples; left/right still gives their labels.':'Both clues fit these training examples.'} Your guess is not scored or saved. Train, then try examples that separate the clues.</p></details>}
     <div className="nt-live-console" ref={consoleRef}>
       <div className="nw-run-controls nt-transport">
         <button className="nw-primary" disabled={s.step>=1000} onClick={toggleTraining}>{playing?'Ⅱ Pause training':'▶ Train the network'}</button>
@@ -54,13 +61,13 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       <div className="nt-map-key"><span><i className="nt-example-dot" aria-hidden="true"/><strong>Dots</strong> = the given answers</span><span><i className="nt-prediction-field" aria-hidden="true"/><strong>Background</strong> = the model’s guesses</span></div>
       <div className="nw-training-grid">
         <Instrument title={showTest?'Unseen examples · never used to update weights':'Training examples · used to update weights'} tag={`${showTest?96:64} DISTINCT POINTS`}>
-          <div ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Real signal · x':'Input x'} labelY={s.task==='shortcut'?'Shortcut signal · y':'Input y'}/></div>
+          <div ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Left / right · x':'Input x'} labelY={s.task==='shortcut'?'Height · y':'Input y'}/></div>
           <div className="nt-probe" aria-live={playing?'off':'polite'} aria-atomic="true" data-x={point[0]} data-y={point[1]} data-probability={prediction} data-target={target??'boundary'}>
             <div className="nt-probe-head"><span>At the crosshair</span><span>x {fmt(point[0],2)} · y {fmt(point[1],2)}</span></div>
             <div className="nt-probe-answers"><span>Rule says <strong data-class={target}>{target===null?'On the dividing line':colorName(target)}</strong></span><span>Model predicts <strong data-class={guess}>{colorName(guess)}</strong></span><b data-correct={target===guess}>{target===null?'Boundary':target===guess?'Match':'Mismatch'}</b></div>
-            <p>Model’s teal score: <strong>{percent(prediction)}</strong>. Click the map or use arrow keys. Moving the crosshair does not train the model.{s.task==='shortcut'&&<> The rule covers the whole map; accuracy uses only the sampled dots.</>}</p>
+            {mode==='generalization'&&s.step>0&&!observed?<div className="nt-clue-test"><button className="nw-primary" onClick={inspectUnseen}>Try examples where the clues disagree <span aria-hidden="true">→</span></button></div>:mode==='generalization'&&s.step>0&&showTest&&observed?<p className="nt-clue-observation" ref={observationRef} tabIndex={-1}>Unseen dots: <strong>{percent(held.accuracy)}</strong> match left/right; <strong>{percent(heightAgreement)}</strong> match height. {observation} These describe this run, not an intention.</p>:<p>Model’s teal score: <strong>{percent(prediction)}</strong>. Click the map or use arrow keys. Moving the crosshair does not train the model.{s.task==='shortcut'&&<> The rule covers the whole map; accuracy uses only the sampled dots.</>}</p>}
           </div>
-          <div className="nw-map-toggle"><button aria-pressed={!showTest} onClick={()=>setShowTest(false)}>Training set</button><button aria-pressed={showTest} onClick={()=>setShowTest(true)}>Held-out set</button></div>
+          <div className="nw-map-toggle"><button aria-pressed={!showTest} onClick={()=>setShowTest(false)}>Training set</button><button aria-pressed={showTest} onClick={()=>{setShowTest(true);if(mode==='generalization')setObserved(true);}}>Held-out set</button></div>
           <div className="nw-training-live"><span>Training <strong>{percent(m.accuracy)}</strong></span><span>Held-out <strong>{percent(held.accuracy)}</strong></span><span>{s.step} updates</span></div>
         </Instrument>
         <div className="nw-training-right"><div className="nw-scoreboard"><div><span>Training accuracy</span><strong>{percent(m.accuracy)}</strong><small>{fmt(m.loss,3)} loss</small></div><div><span>Held-out accuracy</span><strong>{percent(held.accuracy)}</strong><small>{fmt(held.loss,3)} loss</small></div></div><Instrument title="The error is measured after every update batch" tag={`${s.step} / 1,000 UPDATES`}><LossPlot history={s.history}/></Instrument><Range label="Learning rate · size of each adjustment" value={s.rate} min={.05} max={1} step={.05} onChange={v=>setS({...s,rate:v})}/><p className="nw-status" role="status">{s.step===0?'The network starts with seeded random weights. Press Train to begin.':s.step>=1000?'Run complete. Change the setup or reset for a new experiment.':playing?'Training with actual gradients in this browser. Pause at any time.':`Paused after ${s.step} updates. Every plotted point is measured.`}</p></div>
@@ -74,6 +81,6 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       {mode==='training'&&<Choices label="Hidden bend" value={s.network.linear?'linear':'tanh'} options={[{value:'tanh',label:'On'},{value:'linear',label:'Off'}]} onChange={v=>reset(s.task,s.network.w.length,s.diverse,v==='linear')}/>}
     </div><p>Changing a setting starts a fresh network with the same starting seed. {mode==='training'?'This task starts with opposite matching corners, six hidden neurons, and curved activations.':'This task starts with four hidden neurons. Try biased and diverse examples to compare what the network learns.'}</p></details>
     <details className="nw-live-inspection"><summary>Open the network you are training · inspect weights and activations</summary><NetworkDiagram network={s.network} cursor={point} selected={s.selected} onSelect={v=>setS({...s,selected:v})}/><div className="nw-gradient-readout"><p>Selected h{s.selected+1}: weights <strong>[{s.network.w[s.selected].map(v=>fmt(v,3)).join(', ')}]</strong>, bias <strong>{fmt(s.network.b[s.selected],3)}</strong>.</p><p>Current gradient for its x weight: <strong>{fmt(g.w[s.selected][0],5)}</strong>. Next update subtracts learning rate × this gradient. The held-out set contributes <strong>zero</strong> gradient.</p></div></details>
-    <p className="nw-tip">{mode==='training'?'Try it: train XOR for 800 updates with 6 hidden neurons. Open Change the setup, switch the bend off, and try again. Does adding straight layers solve the four corners?':'Try it: train the biased examples. Then inspect the held-out map, where y stops predicting the answer. Reset with diverse examples and compare. Labels always come from x; the network has to discover which correlation transfers.'}</p><p className="nw-local">Entirely local · maximum 1,000 updates per run · no AI service · pause or reset at any time. Training pauses when the map leaves view or the tab is hidden.</p>
+    <p className="nw-tip">{mode==='training'?'Try it: train XOR for 800 updates with 6 hidden neurons. Open Change the setup, switch the bend off, and try again. Does adding straight layers solve the four corners?':'Try it: train with biased examples, try unseen examples, then reset with diverse examples and compare. Labels always come from left/right; which training clue transfers?'}</p><p className="nw-local">Entirely local · maximum 1,000 updates per run · no AI service · pause or reset at any time. Training pauses when the map leaves view or the tab is hidden.</p>
   </div>;
 }

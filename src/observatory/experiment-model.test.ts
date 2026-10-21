@@ -42,7 +42,11 @@ const base:DeploymentSettings={capability:'adaptive',scenario:'hidden',staged:tr
 test('evaluation catches specified faults, but does not magically catch every hidden fault',()=>{
   assert.equal(runDeployment({...base,scenario:'visible'}).status,'hold');
   assert.equal(runDeployment({...base,adversarial:true}).status,'hold');
-  assert.notEqual(runDeployment({...base,adversarial:true,capability:'research'}).status,'hold');
+  for (const capability of ['bounded','adaptive','research'] as Capability[]) {
+    assert.equal(runDeployment({...base,adversarial:true,capability}).status,'hold');
+    assert.notEqual(runDeployment({...base,scenario:'uncovered',adversarial:true,capability}).status,'hold');
+    assert.notEqual(runDeployment({...base,scenario:'uncovered',adversarial:false,capability}).status,'hold');
+  }
 });
 test('staging, independent permissions, and restore affect different parts of the trace',()=>{
   const exposed=runDeployment({...base,staged:false});
@@ -59,7 +63,7 @@ test('staging, independent permissions, and restore affect different parts of th
 });
 test('clean scenarios can succeed for every capability; every control combination yields an explained trace',()=>{
   for(const capability of ['bounded','adaptive','research'] as Capability[])
-    for(const scenario of ['clean','visible','hidden'] as Scenario[])
+    for(const scenario of ['clean','visible','hidden','uncovered'] as Scenario[])
       for(let mask=0;mask<16;mask++){
         const result=runDeployment({capability,scenario,staged:Boolean(mask&1),adversarial:Boolean(mask&2),containment:Boolean(mask&4),rollback:Boolean(mask&8)});
         assert.ok(result.trace.length>=3);
