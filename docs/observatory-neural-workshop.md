@@ -62,3 +62,10 @@ No song, cinema, animation source, research dataset, server, dependency or deplo
 ## Independent review and corrections
 
 An independent agent reviewed numerical correctness, controls, source scope, and phone layout. Two valid findings were fixed: changing biased/diverse data now preserves the learner's chosen hidden-layer width, and the transformer explanation explicitly includes both the current and earlier positions in causal self-attention. A browser check selected six neurons and confirmed that switching data retained six. The reviewer subsequently reported no remaining blocking findings and independently checked exact update counts, pause/reset, prior-run comparison, causal-mask changes, specific patch recovery, and 320px math depth without overflow or runtime errors.
+
+
+## Optional learned sequence lab and first-neuron entrance
+
+The ten-chapter path remains intact. The Transformer chapter now offers a lazy-loaded optional continuation, **Can the routes learn themselves?** Opening it starts a fresh local two-pass attention model, not a pretrained demonstration. Users explicitly teach a fixed two-pair symbol lookup, inspect actual routing, remove routes and compare full-vector patches. Closing the continuation freezes computation and preserves the run for reopening. The final-query objective, fixed-layout evaluation, association overlap and shifted-layout failures are disclosed. See `observatory-sequence-lab.md` for the exact computational scope and scientific review.
+
+The first-neuron lesson now displays both weighted inputs, the bias-inclusive total, an actual sigmoid curve and the changing output alongside a native weight control on phones. All five parameters and optional four-step tracing remain available. See `observatory-neuron-instrument.md` for scales, lifecycle and browser checks.
