@@ -5,6 +5,7 @@ import { useLearningProgress } from './learning-store.ts';
 import { useDurableNotebook, useNotebook } from './notebook-store.ts';
 import { getStudy } from './research/index.ts';
 import { getJourney, JOURNEYS, journeyActivity, type JourneyStop, type StopEvidence } from './journey-model.ts';
+import { journeyHref } from './routing.ts';
 import './journey.css';
 
 type Depth = 'plain' | 'connections' | 'sources';
@@ -14,14 +15,16 @@ const mobilePoints = [[100, 50], [300, 180], [100, 310], [300, 440], [100, 570]]
 const line = 'M100 240 C180 240 220 120 300 120 S420 240 500 240 S620 120 700 120 S820 240 900 240';
 const mobileLine = 'M100 50 C300 50 100 180 300 180 C100 180 300 310 100 310 C300 310 100 440 300 440 C100 440 300 570 100 570';
 
-export function Journey({ initialId }: { initialId?: string }) {
+export function Journey({ initialId, initialStopId }: { initialId?: string; initialStopId?: string }) {
   const journey = getJourney(initialId);
   const { data, durable } = useLearningProgress();
   const notebook = useNotebook();
   const notebookDurable = useDurableNotebook();
   const activity = journeyActivity(journey, data, notebook.completed);
   const nextStop = journey.stops[Math.max(0, activity.nextIndex)];
-  const [selected, setSelected] = useState(() => Math.max(0, activity.nextIndex));
+  const returnedStop = journey.stops.find(stop => stop.id === initialStopId);
+  const heroStop = returnedStop ?? nextStop;
+  const [selected, setSelected] = useState(() => { const requested = journey.stops.findIndex(stop => stop.id === initialStopId); return requested >= 0 ? requested : Math.max(0, activity.nextIndex); });
   const [depth, setDepth] = useState<Depth>('plain');
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const stop = journey.stops[selected] ?? journey.stops[0];
@@ -41,7 +44,7 @@ export function Journey({ initialId }: { initialId?: string }) {
   return <div className="jy-journey">
     <header className="jy-hero">
       <div><p className="ob-kicker">Your learning journey · A question at a time</p><h1>Find your thread.<br /><em>Follow it further.</em></h1></div>
-      <div className="jy-hero-start"><p>Start with something you can try. Follow the mechanism into the evidence. Keep the questions that don’t have easy answers.</p><a className="ob-button ob-button-primary jy-quick-start" href={nextStop.href}><span>{nextStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{nextStop.question}</p></div>
+      <div className="jy-hero-start"><p>Start with something you can try. Follow the mechanism into the evidence. Keep the questions that don’t have easy answers.</p><a className="ob-button ob-button-primary jy-quick-start" href={journeyHref(heroStop.href,journey.id,heroStop.id)}><span>{heroStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{returnedStop ? `Resume stop ${journey.stops.indexOf(returnedStop) + 1} of ${journey.stops.length}` : activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{heroStop.question}</p></div>
     </header>
     <nav className="jy-intents" aria-label="Choose a learning journey">
       {JOURNEYS.map((path, index) => <a key={path.id} href={`#/journey/${path.id}`} aria-current={path.id === journey.id ? 'page' : undefined}><span aria-hidden="true">0{index + 1}</span>{path.label}<i aria-hidden="true">↗</i></a>)}
@@ -62,12 +65,12 @@ export function Journey({ initialId }: { initialId?: string }) {
           <div className="jy-depth" role="group" aria-label="Journey explanation depth">{([{ id: 'plain', label: 'Start simply' }, { id: 'connections', label: 'Connect it' }, { id: 'sources', label: 'Follow the sources' }] as const).map(option => <button key={option.id} aria-pressed={depth === option.id} onClick={() => setDepth(option.id)}>{option.label}</button>)}</div>
           <div className="jy-explanation" key={stop.id}>
             <p>{stop.explanation}</p>
-            {depth !== 'plain' && <div className="jy-connection"><p className="ob-kicker">How this connects</p><p>{stop.connection}</p><a className="ob-text-link" href={stop.objection.href}>{stop.objection.label} →</a></div>}
-            {depth === 'sources' && <SourceTrail stop={stop} />}
+            {depth !== 'plain' && <div className="jy-connection"><p className="ob-kicker">How this connects</p><p>{stop.connection}</p><a className="ob-text-link" href={journeyHref(stop.objection.href,journey.id,stop.id)}>{stop.objection.label} →</a></div>}
+            {depth === 'sources' && <SourceTrail stop={stop} journeyId={journey.id} />}
           </div>
           <div className="jy-small-move"><span className="ob-kicker">One small move</span><p>{stop.action}</p></div>
-          <a className="ob-button ob-button-primary jy-open" href={stop.href}>{stop.actionLabel} <span aria-hidden="true">↗</span></a>
-          {stop.prerequisite && <p className="jy-prerequisite">Useful first: <a href={stop.prerequisite.href}>{stop.prerequisite.label}</a>. You can also jump straight in.</p>}
+          <a className="ob-button ob-button-primary jy-open" href={journeyHref(stop.href,journey.id,stop.id)}>{stop.actionLabel} <span aria-hidden="true">↗</span></a>
+          {stop.prerequisite && <p className="jy-prerequisite">Useful first: <a href={journeyHref(stop.prerequisite.href,journey.id,stop.id)}>{stop.prerequisite.label}</a>. You can also jump straight in.</p>}
           <p className="jy-boundary">{stop.boundary}</p>
           <div className="jy-stop-controls"><button disabled={selectedIndex === 0} onClick={() => selectStop(selectedIndex - 1, true)}>← Previous stop</button><button disabled={selectedIndex === journey.stops.length - 1} onClick={() => selectStop(selectedIndex + 1, true)}>Next stop →</button></div>
         </section>
@@ -87,10 +90,10 @@ function TrailMap({ stops, evidence, selected, onSelect }: { stops: JourneyStop[
   </div>;
 }
 
-function SourceTrail({ stop }: { stop: JourneyStop }) {
+function SourceTrail({ stop, journeyId }: { stop: JourneyStop; journeyId: string }) {
   return <section className="jy-source-trail" aria-label="Original sources and evidence limits"><p className="ob-kicker">A route to the original evidence</p>{stop.reference && <div><a href={stop.reference.url} target="_blank" rel="noreferrer">{stop.reference.label} ↗</a><p>{stop.reference.scope}</p></div>}{stop.sourceIds.map(id => {
     const study = getStudy(id);
-    return study ? <div key={id}><a href={`#/research/${study.id}`}>{study.shortTitle} →</a><p>{study.takeaway}</p><p className="jy-source-limit"><strong>Limit:</strong> {study.limitation}</p><a className="jy-original" href={study.source.url} target="_blank" rel="noreferrer">Original source · {study.year} ↗</a></div> : null;
+    return study ? <div key={id}><a href={journeyHref(`#/research/${study.id}`,journeyId,stop.id)}>{study.shortTitle} →</a><p>{study.takeaway}</p><p className="jy-source-limit"><strong>Limit:</strong> {study.limitation}</p><a className="jy-original" href={study.source.url} target="_blank" rel="noreferrer">Original source · {study.year} ↗</a></div> : null;
   })}</section>;
 }
 

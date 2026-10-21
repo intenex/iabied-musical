@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { traceClaims } from './argument-model.ts';
 import './argument-instrument.css';
@@ -25,11 +25,33 @@ export function ArgumentInstrument({ selected, onSelect }: { selected: string; o
   const [withheld, setWithheld] = useState<string | null>(null);
   const [depth, setDepth] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
   const id = useId().replace(/:/g, '');
   const trace = traceClaims(selected, direction);
   const maxDepth = Math.max(...trace.values());
   const affected = withheld ? traceClaims(withheld, 'consequences') : new Map<string, number>();
   const active = ARGUMENT_CLAIMS.find(c => c.id === selected)!;
+  const neighbours = direction === 'support' ? active.dependsOn : ARGUMENT_CLAIMS.filter(claim => claim.dependsOn.includes(selected)).map(claim => claim.id);
+  function centerSelected() {
+    const container = viewport.current, node = container?.querySelector('.ai-node.is-selected');
+    if (!container || !node) return;
+    const box = node.getBoundingClientRect(), frame = container.getBoundingClientRect();
+    container.scrollTo({ left: container.scrollLeft + box.left - frame.left + box.width / 2 - container.clientWidth / 2, behavior: 'instant' });
+  }
+  function chooseNeighbour(claimId: string) {
+    onSelect(claimId);
+    requestAnimationFrame(() => {
+      const node = viewport.current?.querySelector<SVGElement>('.ai-node.is-selected');
+      node?.focus({ preventScroll: true });
+      node?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+  useEffect(() => {
+    centerSelected();
+    const observer = new ResizeObserver(centerSelected);
+    if (viewport.current) observer.observe(viewport.current);
+    return () => observer.disconnect();
+  }, [selected]);
   useEffect(() => { setDepth(0); setPlaying(false); }, [selected, direction]);
   useEffect(() => {
     if (!playing) return;
@@ -40,8 +62,8 @@ export function ArgumentInstrument({ selected, onSelect }: { selected: string; o
   return <section className="ai-instrument" aria-labelledby="ai-title">
     <div className="ai-top"><div><p className="ob-kicker">A working model of the argument</p><h2 id="ai-title">Follow the thread.<br/><em>Then loosen a knot.</em></h2></div><p>Choose a claim. Trace its support, or ask what would need rethinking if you withheld it.</p></div>
     <div className="ai-toolbar"><label>Inspect a premise<select aria-label="Select an argument premise" value={selected} onChange={e => onSelect(e.target.value)}>{ARGUMENT_CLAIMS.map((c, i) => <option value={c.id} key={c.id}>{String(i + 1).padStart(2, '0')} · {c.title}</option>)}</select></label><div className="ai-lenses" role="group" aria-label="Trace direction"><button aria-pressed={direction === 'support'} onClick={() => setDirection('support')}>What supports it?</button><button aria-pressed={direction === 'consequences'} onClick={() => setDirection('consequences')}>What draws on it?</button></div></div>
-    <p className="ai-pan-hint">Explore the map sideways, or use the premise selector above.</p>
-    <div className="ai-viewport" tabIndex={0} aria-label="Scrollable argument constellation">
+    <p className="ai-pan-hint">The selected premise stays in view. Pan sideways to explore more. <button onClick={centerSelected}>Center selected premise ↔</button></p>
+    <div className="ai-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable argument constellation">
       <svg className="ai-map" viewBox="0 0 1020 495" aria-label="The argument’s thirteen connected premises" role="group">
         <defs><pattern id={`${id}-grid`} width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#405455" opacity=".5"/></pattern><radialGradient id={`${id}-glow`}><stop stopColor="#8be0ce" stopOpacity=".14"/><stop offset="1" stopColor="#8be0ce" stopOpacity="0"/></radialGradient><marker id={`${id}-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4" fill="#8bc6bd"/></marker></defs>
         <rect width="1020" height="495" fill={`url(#${id}-grid)`}/><ellipse cx="520" cy="260" rx="480" ry="250" fill={`url(#${id}-glow)`}/>
@@ -64,6 +86,7 @@ export function ArgumentInstrument({ selected, onSelect }: { selected: string; o
         })}
       </svg>
     </div>
+    <div className="ai-nearby"><span>{direction === 'support' ? 'Direct supporting premises' : 'Claims that directly draw on this'}</span>{neighbours.length ? <div>{neighbours.map(claimId => <button key={claimId} onClick={() => chooseNeighbour(claimId)}>{ARGUMENT_CLAIMS.find(claim => claim.id === claimId)?.title}<span aria-hidden="true">→</span></button>)}</div> : <p>{direction === 'support' ? 'A starting premise in this map; its support still needs examination.' : 'No further claim draws directly on this in the authored map.'}</p>}</div>
     <div className="ai-playbar"><div><button className="ob-button" disabled={!maxDepth} onClick={() => { if (depth >= maxDepth) setDepth(0); setPlaying(!playing); }}>{playing ? 'Pause trace' : depth >= maxDepth ? 'Replay trace' : 'Trace the links'} <span aria-hidden="true">{playing ? 'Ⅱ' : '▷'}</span></button><button className="ai-step" disabled={depth >= maxDepth} onClick={() => { setPlaying(false); setDepth(d => Math.min(maxDepth, d + 1)); }}>One link further →</button></div><span role="status">{depth} / {maxDepth} {maxDepth === 1 ? 'layer' : 'layers'} revealed</span></div>
     <div className="ai-hinge"><div><span className="ob-kicker">The premise in your hand</span><h3>{active.title}</h3><p>{withheld ? <><strong>{ARGUMENT_CLAIMS.find(c => c.id === withheld)?.title}</strong> is withheld. The {affected.size - 1} later {affected.size === 2 ? 'claim' : 'claims'} on dashed paths need reassessment. This does not make them false; they may have other support.</> : 'Temporarily set this premise aside. The dashed paths will show where the authors’ stated reasoning needs another look.'}</p></div><button className={`ob-button${withheld ? '' : ' ai-withhold'}`} onClick={() => { setWithheld(withheld ? null : selected); setPlaying(false); }}>{withheld ? 'Restore the premise ↶' : 'Withhold this premise ✂'}</button></div>
     <div className="ai-legend"><span><i/> Draws on another claim</span><span><i className="is-lit"/> Traced connection</span><span><i className="is-questioned"/> Needs reassessment</span><span>Editorial dependencies, not a proof or risk score.</span></div>

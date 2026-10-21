@@ -1,5 +1,6 @@
 import { ResearchComparison } from './ResearchComparison.tsx';
-import { useRef, useState, type CSSProperties } from 'react';
+import { ResearchConnections } from './ResearchConnections.tsx';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { RESEARCH_CATEGORIES, RESEARCH_STUDIES, READING_TRAILS, findStudies, getStudy, type ResearchStudy } from './research/index.ts';
 import { ResearchVisual } from './ResearchVisual.tsx';
@@ -11,21 +12,45 @@ const depthNames={'full-paper':'Full paper','paper-sections':'Selected paper sec
 export function ResearchRoom({initialId}:{initialId?:string}) {
   const [category,setCategory]=useState('all'),[signal,setSignal]=useState('all'),[evidence,setEvidence]=useState('all'),[query,setQuery]=useState(''),[sort,setSort]=useState('editorial');
   const [comparison,setComparison]=useState<string[]>([]),[comparing,setComparing]=useState(false);
+  const [visibleCount,setVisibleCount]=useState(12);
+  useEffect(()=>setVisibleCount(12),[category,signal,evidence,query,sort]);
   const compareRef=useRef<HTMLElement>(null);
+  const previousRecord=useRef(initialId);
+  const returnStudy=useRef<string | undefined>(undefined);
+  useEffect(()=>{
+    const returning=previousRecord.current&&!initialId;
+    previousRecord.current=initialId;
+    if(!returning)return;
+    const frame=requestAnimationFrame(()=>{
+      const destination=returnStudy.current
+        ? [...document.querySelectorAll<HTMLAnchorElement>('.ob-study-title')].find(link=>link.getAttribute('href')===`#/research/${returnStudy.current}`)
+        : document.getElementById('research-results');
+      destination?.focus({preventScroll:true});
+      destination?.scrollIntoView({behavior:'instant',block:'start'});
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[initialId]);
   const study=initialId?getStudy(initialId):undefined;
   const results=findStudies({query,category,signal,evidence,sort});
   function toggleCompare(id:string){setComparison(old=>old.includes(id)?old.filter(x=>x!==id):old.length<2?[...old,id]:old);}
+  function chooseField(id:string){setCategory(id);requestAnimationFrame(()=>{const results=document.getElementById('research-results');results?.focus({preventScroll:true});results?.scrollIntoView({behavior:'instant',block:'start'});});}
+  function showMore(all=false){setVisibleCount(all?results.length:visibleCount+12);requestAnimationFrame(()=>{const first=document.querySelectorAll<HTMLAnchorElement>('.ob-study-title')[visibleCount];first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'start'});});}
+  if(initialId==='connections')return <ResearchConnections/>;
   if(study)return <StudyDossier study={study}/>;
-  return <div className="ob-research">
+  return <div className="ob-research" onClickCapture={event=>{
+    const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('.ob-study-title'):null;
+    if(link)returnStudy.current=link.getAttribute('href')?.split('/').at(-1);
+  }}>
     {initialId&&<p role="status" className="ob-research-notice">That study isn’t in this edition of the library. Explore the collection below.</p>}
-    <section className="ob-research-hero"><div><p className="ob-kicker">The Evidence Observatory</p><h1>Extraordinary claims.<br/><em>Inspect the evidence.</em></h1><p className="ob-room-lede">What have we actually found? What has worked? What is still a guess?</p><p className="ob-research-intro">Step inside the research behind the argument. Every result has a setting. Every method has a limit. Follow the thread all the way to its source.</p><div className="ob-research-stats"><span><strong>{RESEARCH_STUDIES.length}</strong> selected studies &amp; reports</span><span><strong>06</strong> fields of inquiry</span><span><strong>100%</strong> linked to original sources</span></div><a className="ob-text-link" href="#research-collection" onClick={e=>{e.preventDefault();const collection=document.getElementById('research-collection');collection?.scrollIntoView({behavior:'instant'});collection?.focus({preventScroll:true});}}>Enter the collection ↓</a></div><EvidenceInstrument category={category} onChoose={setCategory}/></section>
+    <section className="ob-research-hero"><div><p className="ob-kicker">The Evidence Observatory</p><h1>Extraordinary claims.<br/><em>Inspect the evidence.</em></h1><p className="ob-room-lede">What have we actually found? What has worked? What is still a guess?</p><p className="ob-research-intro">Step inside the research behind the argument. Every result has a setting. Every method has a limit. Follow the thread all the way to its source.</p><div className="ob-research-stats"><span><strong>{RESEARCH_STUDIES.length}</strong> selected studies &amp; reports</span><span><strong>06</strong> fields of inquiry</span><span><strong>100%</strong> linked to original sources</span></div><a className="ob-text-link" href="#research-collection" onClick={e=>{e.preventDefault();const collection=document.getElementById('research-collection');collection?.scrollIntoView({behavior:'instant'});collection?.focus({preventScroll:true});}}>Enter the collection ↓</a><a className="ob-text-link ob-research-map-link" href="#/research/connections">Explore the connections →</a></div><EvidenceInstrument category={category} onChoose={chooseField}/></section>
     <section className="ob-research-trails"><div className="ob-section-heading"><div><p className="ob-kicker">A path through the papers</p><h2>Pick a thread.<br/><em>See where it leads.</em></h2></div><p>Four short reading journeys.<br/>Each includes uncertainty, not just a conclusion.</p></div><div className="ob-trail-grid">{READING_TRAILS.map((trail,i)=><details className="ob-trail" key={trail.id}><summary><span className="ob-kicker">Journey 0{i+1}</span><h3>{trail.title}</h3><span aria-hidden="true">↗</span></summary><p>{trail.description}</p><ol>{trail.ids.map(id=>getStudy(id)).filter((s):s is ResearchStudy=>!!s).map(s=><li key={s.id}><a href={`#/research/${s.id}`}>{s.shortTitle}<span>{s.year} →</span></a></li>)}</ol></details>)}</div></section>
     <section id="research-collection" tabIndex={-1} className="ob-research-collection" aria-labelledby="ob-collection-title"><div className="ob-section-heading"><div><p className="ob-kicker">The living collection · edition 21 October 2026</p><h2 id="ob-collection-title">Open the <em>evidence.</em></h2></div><p>Curated for explanatory importance.<br/>A reading order, not a risk ranking.</p></div>
       <div className="ob-research-controls"><label className="ob-research-search"><span>Search the research</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try deception, oversight, benefits…" /></label><label><span>What kind of result?</span><select value={signal} onChange={e=>setSignal(e.target.value)}><option value="all">All findings</option><option value="concern">Failure modes</option><option value="progress">Progress</option><option value="mixed">Mixed results</option><option value="framework">Frameworks</option></select></label><label><span>Evidence type</span><select value={evidence} onChange={e=>setEvidence(e.target.value)}><option value="all">All methods</option>{['experiment','benchmark','theory','review','policy'].map(x=><option key={x}>{x}</option>)}</select></label><label><span>Reading order</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="editorial">Start with key results</option><option value="newest">Newest first</option><option value="oldest">Foundations first</option></select></label></div>
       <div className="ob-research-categories" role="group" aria-label="Research subject"><button aria-pressed={category==='all'} onClick={()=>setCategory('all')}>All subjects</button>{RESEARCH_CATEGORIES.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>setCategory(c.id)}><i style={{background:c.color}}/>{c.label}</button>)}</div>
-      <div className="ob-research-count" role="status"><span>{results.length} of {RESEARCH_STUDIES.length} records</span><span>Choose two to compare methods &amp; limits</span></div>
+      <div id="research-results" tabIndex={-1} className="ob-research-count" role="status"><span>{category==='all'?'All subjects':RESEARCH_CATEGORIES.find(item=>item.id===category)?.label} · {results.length} of {RESEARCH_STUDIES.length} records · {Math.min(visibleCount,results.length)} shown</span><span>Choose two to compare methods &amp; limits</span></div>
       {!results.length&&<div className="ob-panel"><h3>No studies match these filters.</h3><button className="ob-button" onClick={()=>{setQuery('');setCategory('all');setSignal('all');setEvidence('all');}}>Reset filters</button></div>}
-      <div className="ob-research-grid">{results.map(s=><StudyCard key={s.id} study={s} selected={comparison.includes(s.id)} disabled={comparison.length===2&&!comparison.includes(s.id)} onCompare={()=>toggleCompare(s.id)}/>)}</div>
+      <div className="ob-research-grid">{results.slice(0,visibleCount).map(s=><StudyCard key={s.id} study={s} selected={comparison.includes(s.id)} disabled={comparison.length===2&&!comparison.includes(s.id)} onCompare={()=>toggleCompare(s.id)}/>)}</div>
+    {visibleCount<results.length&&<div className="ob-research-more"><button className="ob-button" onClick={()=>showMore()}>Show {Math.min(12,results.length-visibleCount)} more studies ↓</button><button className="ob-text-link" onClick={()=>showMore(true)}>Show all {results.length} matching studies</button></div>}
     </section>
     {comparison.length>0&&<div className="ob-compare-dock"><div><span className="ob-kicker">Put the methods side by side</span><strong>{comparison.length} / 2 selected</strong></div><button className="ob-button ob-button-primary" disabled={comparison.length!==2} onClick={()=>{setComparing(true);setTimeout(()=>{compareRef.current?.scrollIntoView({behavior:'instant'});compareRef.current?.focus({preventScroll:true});},0);}}>Compare studies ↗</button><button className="ob-text-link" onClick={()=>{setComparison([]);setComparing(false);}}>Clear</button></div>}
     {comparing&&comparison.length===2&&<section className="ob-research-comparison" ref={compareRef} tabIndex={-1}><p className="ob-kicker">Compare what was actually tested</p><h2>Different experiments.<br/><em>Different boundaries.</em></h2><p className="ob-muted">Read the methods before comparing the conclusions. These studies do not share a common risk scale.</p><ResearchComparison studies={comparison.map(id=>getStudy(id)).filter((s):s is ResearchStudy=>!!s)}/></section>}
@@ -35,7 +60,7 @@ export function ResearchRoom({initialId}:{initialId?:string}) {
 
 function StudyCard({study:s,selected,disabled,onCompare}:{study:ResearchStudy;selected:boolean;disabled:boolean;onCompare:()=>void}) {
   const category=RESEARCH_CATEGORIES.find(c=>c.id===s.category)!;
-  return <article className={`ob-study-card signal-${s.signal}`} style={{'--study-color':category.color} as CSSProperties}><div className="ob-study-meta"><span>{category.label}</span><span>{s.year}</span></div><a href={`#/research/${s.id}`} className="ob-study-title"><h3>{s.shortTitle}</h3><span aria-hidden="true">↗</span></a><p className="ob-study-takeaway">{s.takeaway}</p><ResearchVisual study={s} compact/><div className="ob-study-limit"><span>Read with this limit</span><p>{s.limitation}</p></div><div className="ob-study-bottom"><span className={`ob-signal ${s.signal}`}>{signalNames[s.signal]}</span><span>{s.evidence} · {depthNames[s.readingDepth]}</span></div><div className="ob-study-actions"><a href={s.source.url} target="_blank" rel="noreferrer">Original source ↗</a><button aria-pressed={selected} aria-label={`${selected?'Remove':'Compare'} ${s.shortTitle}`} disabled={disabled} onClick={onCompare}>{selected?'✓ Selected':'+ Compare'}</button></div></article>;
+  return <article className={`ob-study-card signal-${s.signal}`} style={{'--study-color':category.color} as CSSProperties}><div className="ob-study-meta"><span>{category.label}</span><span>{s.year}</span></div><a href={`#/research/${s.id}`} className="ob-study-title"><h3>{s.shortTitle}</h3><span aria-hidden="true">↗</span></a><p className="ob-study-takeaway">{s.takeaway}</p><details className="ob-study-preview"><summary>Open visual summary &amp; evidence limit <span aria-hidden="true">+</span></summary><ResearchVisual study={s} compact/><div className="ob-study-limit"><span>Read with this limit</span><p>{s.limitation}</p></div></details><div className="ob-study-bottom"><span className={`ob-signal ${s.signal}`}>{signalNames[s.signal]}</span><span>{s.evidence} · {depthNames[s.readingDepth]}</span></div><div className="ob-study-actions"><a href={s.source.url} target="_blank" rel="noreferrer">Original source ↗</a><button aria-pressed={selected} aria-label={`${selected?'Remove':'Compare'} ${s.shortTitle}`} disabled={disabled} onClick={onCompare}>{selected?'✓ Selected':'+ Compare'}</button></div></article>;
 }
 
 function EvidenceInstrument({category,onChoose}:{category:string;onChoose:(id:string)=>void}) {

@@ -1,0 +1,24 @@
+.ob-room-menu{display:none}
+@media(max-width:900px){
+  .ob-header{flex-wrap:wrap;padding:17px 22px 0;gap:12px}
+  .ob-header .ob-nav{display:none}
+  .ob-header .ob-room-menu{display:block;order:3;width:100%;min-width:0}
+  .ob-room-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:46px;padding:10px 0;list-style:none;font:12px/1.4 var(--ob-sans)}
+  .ob-room-menu>summary::-webkit-details-marker{display:none}
+  .ob-room-current{color:var(--ob-muted);min-width:0;overflow-wrap:anywhere}
+  .ob-room-menu-label{display:flex;align-items:center;gap:13px;color:var(--ob-cream);white-space:nowrap}
+  .ob-room-menu-label>span{display:inline-grid;place-items:center;width:23px;height:23px;border:1px solid #647b78;border-radius:50%;font:17px/1 var(--ob-mono);color:var(--ob-teal);transition:transform .16s}
+  .ob-room-menu[open] .ob-room-menu-label>span{transform:rotate(45deg)}
+  .ob-room-menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px 30px;padding:22px 0;border-top:1px solid var(--ob-line)}
+  .ob-room-menu-grid h2{font:10px/1.6 var(--ob-mono);letter-spacing:1px;text-transform:uppercase;color:var(--ob-amber);margin:0 0 8px}
+  .ob-room-menu-grid ul{list-style:none;padding:0;margin:0}
+  .ob-room-menu-grid a{display:block;min-height:61px;padding:12px 0;text-decoration:none;border-bottom:1px solid #2a414640}
+  .ob-room-menu-grid a>span{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.45;color:var(--ob-cream)}
+  .ob-room-menu-grid a i{font-style:normal;color:var(--ob-teal);flex:none}
+  .ob-room-menu-grid a small{display:block;font-size:11px;line-height:1.55;color:var(--ob-muted);margin-top:4px}
+  .ob-room-menu-grid a[aria-current]>span{color:var(--ob-teal)}
+  .ob-room-menu-grid a:hover>span{color:var(--ob-amber)}
+  .ob-room-menu-musical{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:49px;border-top:1px solid var(--ob-line);font-size:13px;color:var(--ob-amber);text-decoration:none;margin:0 0 10px}
+}
+@media(max-width:480px){.ob-room-menu-grid{grid-template-columns:1fr;gap:22px}.ob-room-menu-grid a{min-height:66px}.ob-room-menu-grid a small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.ob-room-menu-label>span{transition:none}}

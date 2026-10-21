@@ -151,13 +151,13 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
 
   if (mode === 'objections') return <div className="ob-objection-page">
     <header className="ob-atlas-page-heading"><span className="ob-kicker">The other side of the table</span><h1>Make the strongest<br /><em>case against it.</em></h1><p>These are live disagreements, not obstacles to clear. Read the skeptical case first. Then decide whether the reply answers it.</p></header>
-    <ReasoningWorkbench />
     <div className="ob-objection-tools ob-panel">
-      <label className="ob-objection-search"><span className="ob-kicker">Find a question</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “unplug”, “evidence”, or “treaty”" /></label>
+      <label className="ob-objection-search"><span className="ob-kicker">Find a question</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “shutdown” or “evidence”" /></label>
       <div className="ob-objection-filters" aria-label="Filter objections by subject">{categories.map((value) => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)} className={category === value ? 'is-selected' : ''}>{value === 'all' ? 'All questions' : value}</button>)}</div>
     </div>
     <p className="ob-objection-count" role="status">{filteredObjections.length} {filteredObjections.length === 1 ? 'question' : 'questions'} to examine</p>
     {filteredObjections.length ? <div className="ob-objection-list">{filteredObjections.map((objection) => <ObjectionCard key={objection.id} objection={objection} expanded={expanded === objection.id} onToggle={() => { setExpanded(expanded === objection.id ? null : objection.id); }} onNavigate={onNavigate} />)}</div> : <div className="ob-objection-empty ob-panel"><h2>No questions match yet.</h2><p>Try a broader phrase or clear the subject filter.</p><button className="ob-button" onClick={() => { setQuery(''); setCategory('all'); }}>Show every question</button></div>}
+    <details className="ob-objection-practice"><summary>Optional practice: distinguish evidence, analogy, and inference</summary><ReasoningWorkbench /></details>
     <div className="ob-atlas-closing"><span className="ob-kicker">Keep the question open</span><p>You don’t owe this experience a particular conclusion.</p><button className="ob-button" onClick={() => onNavigate('map')}>Inspect the whole argument <span aria-hidden="true">↗</span></button></div>
   </div>;
 

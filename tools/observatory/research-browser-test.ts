@@ -50,7 +50,10 @@ try {
     for (const trail of READING_TRAILS) for (const id of trail.ids) assert.ok(ids.has(id), `${trail.id}: missing ${id}`);
   });
   await room();
-  await check('All 43 collection cards and original-source links appear', async () => {
+  await check('Collection starts with 12 cards; all 43 records and sources remain explicitly available', async () => {
+    assert.equal(await page.locator('.ob-study-card').count(), 12);
+    assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
+    await page.getByRole('button', { name: 'Show all 43 matching studies', exact: true }).click();
     assert.equal(await page.locator('.ob-study-card').count(), 43);
     assert.equal(await page.locator('.ob-study-actions a[href^="https://"]').count(), 43);
   });
@@ -68,15 +71,15 @@ try {
     const choice = page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true });
     await choice.focus(); await page.keyboard.press('Space');
     assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('.ob-study-card').count(), RESEARCH_STUDIES.filter(s => s.category === 'interpretability').length);
+    assert.equal(await page.locator('.ob-study-card').count(), Math.min(12, RESEARCH_STUDIES.filter(s => s.category === 'interpretability').length));
     assert.ok(await page.locator('.ob-research-count[role="status"]').innerText());
   });
   await check('Search, signal/evidence filters, sort, empty state and reset work together', async () => {
     await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'All subjects', exact: true }).click();
     await page.getByLabel('What kind of result?').selectOption('progress');
-    assert.equal(await page.locator('.ob-study-card').count(), RESEARCH_STUDIES.filter(s => s.signal === 'progress').length);
+    assert.equal(await page.locator('.ob-study-card').count(), Math.min(12, RESEARCH_STUDIES.filter(s => s.signal === 'progress').length));
     await page.getByLabel('Evidence type').selectOption('experiment');
-    assert.equal(await page.locator('.ob-study-card').count(), RESEARCH_STUDIES.filter(s => s.signal === 'progress' && s.evidence === 'experiment').length);
+    assert.equal(await page.locator('.ob-study-card').count(), Math.min(12, RESEARCH_STUDIES.filter(s => s.signal === 'progress' && s.evidence === 'experiment').length));
     await page.getByLabel('Search the research').fill('monosemanticity');
     assert.equal(await page.locator('.ob-study-card').count(), 2);
     const matching = await page.locator('.ob-study-title').evaluateAll(els => els.map(el => el.getAttribute('href')!.split('/').at(-1)).sort());
@@ -84,7 +87,7 @@ try {
     await page.getByLabel('Search the research').fill('zzzz-no-matching-study');
     await page.getByText('No studies match these filters.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
-    assert.equal(await page.locator('.ob-study-card').count(), 43);
+    assert.equal(await page.locator('.ob-study-card').count(), 12);
     assert.equal(await page.getByLabel('What kind of result?').inputValue(), 'all');
     assert.equal(await page.getByLabel('Evidence type').inputValue(), 'all');
     await page.getByLabel('Reading order').selectOption('oldest');
@@ -117,6 +120,35 @@ try {
     assert.equal(await page.locator('.ob-compare-dock').count(), 0);
     assert.equal(await page.locator('.ob-research-comparison').count(), 0);
   });
+  await check('Dossier detours preserve the collection filters, batch and selected-card focus', async () => {
+    await room();
+    await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true }).click();
+    await page.getByLabel('Reading order').selectOption('oldest');
+    await page.getByLabel('Search the research').fill('features');
+    const filteredTitles = await page.locator('.ob-study-title').allTextContents();
+    assert.ok(filteredTitles.length > 0);
+    const selectedHref = await page.locator('.ob-study-title').first().getAttribute('href');
+    await page.locator('.ob-study-title').first().click();
+    await page.locator('.ob-dossier h1').waitFor();
+    await page.goBack();
+    await page.locator('.ob-research h1').waitFor();
+    assert.equal(await page.getByLabel('Search the research').inputValue(), 'features');
+    assert.equal(await page.getByLabel('Reading order').inputValue(), 'oldest');
+    assert.equal(await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('.ob-study-title').allTextContents(), filteredTitles);
+    await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, selectedHref);
+    await page.getByLabel('Search the research').fill('');
+    await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'All subjects', exact: true }).click();
+    await page.getByLabel('Reading order').selectOption('editorial');
+    await page.getByRole('button', { name: 'Show 12 more studies', exact: false }).click();
+    const laterHref = await page.locator('.ob-study-title').nth(18).getAttribute('href');
+    await page.locator('.ob-study-title').nth(18).click();
+    await page.locator('.ob-dossier h1').waitFor();
+    await page.getByRole('link', { name: 'The research collection', exact: false }).first().click();
+    await page.locator('.ob-research h1').waitFor();
+    assert.equal(await page.locator('.ob-study-card').count(), 24);
+    await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, laterHref);
+  });
   for (const study of RESEARCH_STUDIES) await check(`Dossier route ${study.id}`, async () => {
     await room(study.id);
     assert.equal(await page.locator('.ob-dossier h1').innerText(), study.shortTitle);
@@ -134,12 +166,15 @@ try {
   });
   await check('Unknown dossier has an explicit fallback notice', async () => {
     await room('not-a-study'); await page.getByText('That study isn’t in this edition of the library.', { exact: false }).waitFor();
-    assert.equal(await page.locator('.ob-study-card').count(), 43);
+    assert.equal(await page.locator('.ob-study-card').count(), 12);
   });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await room(); await measureOverflow('research', width);
     await page.screenshot({ path: `${output}/research-mobile-${width}.png` });
+    assert.equal(await page.locator('.ob-study-card').count(), 12);
+    await page.locator('.ob-study-preview summary').first().click();
+    await page.locator('.ob-study-preview[open] svg').first().waitFor();
     await page.locator('.ob-study-card').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${output}/research-collection-${width}.png` });
     await page.locator('.ob-study-actions button').nth(0).click();
