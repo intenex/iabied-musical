@@ -431,9 +431,13 @@ const READ_SWAP = { dip: 0.1, out: 0.12 };
  * lights his face). It comes up `lag` s after a page would (and goes down when it would), so the lift off the table and the
  * rise to the face don't add up: together, the phone's corner went 8 cm in a frame as he took it up, 11 at 44.27.
  * Taken up off the table on an arc `arc` m high at its middle (m at S 1.45), the hand turning over the way the forearm turns.
+ * Read `hold` s longer than a page (it goes down that much later), and the eyes stay on its reading spot while it goes down,
+ * then go to the next eye-line at their own pace: following the phone down to the lap as the reading ended, Felix's head
+ * bowed till only his hair was in his close, then came up to stare into the lens (June is just behind it) before the cut,
+ * 11 at 49.6-50.25 (review r7). `__toyAB.phonehold = false` plays that ending.
  * `globalThis.__toyAB.phoneread = false` switches it off (held as a page is read)
  */
-const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06 };
+const PHONE_READ = { fwd: 0.1, down: 0.19, side: 0.1, elbowOut: 0.5, flat: 0.7, spin: 0.5, lag: 0.15, arc: 0.06, hold: 0.45 };
 /** a hand lying on the table: the fingers nearly flat, so the tips rest on the wood instead of sinking into it */
 const TABLE_FINGERS: FingerPose = { curl: [0.1, 0.12, 0.14], tip: 0.25, spread: 0.06, thumb: 0.05, thumbCurl: 0.1 };
 /** working a door, the window or the freezer: how long the hand takes to let go, and how far a hand can stay on a handle (share of the arm) */
@@ -5881,7 +5885,17 @@ export class Performer {
   private readingOf(plan: ActorPlan, prop: string, t: number, st?: ActorState) {
     const r = this.readingAt(plan, t, st);
     if (prop !== 'phone' || !abOn('phoneread')) return r;
-    return { read: Math.min(r.read, this.readingAt(plan, t - PHONE_READ.lag, st).read), show: r.show };
+    // (up `lag` later, and down `hold` later: each delay taken only on its own side of the read)
+    const up = Math.min(r.read, this.readingAt(plan, t - PHONE_READ.lag, st).read);
+    return { read: abOn('phonehold') ? Math.max(up, this.readingAt(plan, t - PHONE_READ.hold, st).read) : up, show: r.show };
+  }
+  /** PHONE_READ.hold: a phone being read is risen: the eyes stay on its reading spot from there until the eye-line moves on */
+  private phoneRisen(plan: ActorPlan, t: number) {
+    for (const l of this.scene.timing.lines) {
+      if (l.speaker !== plan.id || !l.tags.some((g) => /\bread/.test(g))) continue;
+      if (t >= l.t0 + 0.5 && t <= l.t1 + 3) return true;
+    }
+    return false;
   }
   /** how far into reading (page up in front of the face) and showing (page turned to the other) a holder is */
   readingAt(plan: ActorPlan, t: number, st?: ActorState): { read: number; show: number } {
@@ -6216,7 +6230,7 @@ export class Performer {
     const held = st.hold.L ?? st.hold.R;
     // (and only until it's turned to show the other: following the page as it swung out, the head turned 330 deg/s and its
     // features strobed, 01's Felix at 19.4 s; the eyes go to the other, at the eye-line's own pace, as the page turns)
-    const rdg = (held === 'letter' || held === 'phone') ? this.readingAt(plan, t, st) : null;
+    const rdg = (held === 'letter' || held === 'phone') ? this.readingOf(plan, held, t, st) : null;
     const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
     let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
     // (LOOK_FROM: a direction's looks from one to the other)
@@ -6714,7 +6728,9 @@ export class Performer {
         const hb = (name === 'letter' || name === 'phone') ? this.heldBy.get(name) : undefined;
         // (read and shown together: as one turns into the other the larger of the two dipped to half, and the eyes followed the
         // page halfway out as it swung, 258 deg/s)
-        const kRead = hb && hb.c === c ? Math.min(1, rd.read + rd.show) : 0;
+        // (a phone risen to read stays read where it was held as it goes down: following it down to the lap, Felix's head bowed
+        // until only his hair was in frame, 11 at 49.9, PHONE_READ.hold)
+        const kRead = hb && hb.c === c ? (name === 'phone' && abOn('phonehold') && this.phoneRisen(plan, t) ? 1 : Math.min(1, rd.read + rd.show)) : 0;
         p = kRead < 1 ? this.targetPoint(name, f, ctx, precise) : null;
         if (hb && kRead > 0) {
           const spot = readSpot(c, body, name, hb.hand);
