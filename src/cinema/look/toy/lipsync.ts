@@ -517,9 +517,11 @@ const ALIGN_ON = (() => {
  * ends there, anchors in the same warp. The aligner gives a vowel ~53 ms of a word (an even split of its letters) where the
  * voice holds it ~90 ms: "basement" (18 40.17) said its "a" in 50 ms between the B's release and the S's clamp. A vowel only
  * lengthens (an anchor is kept where the voice starts the vowel earlier or ends it later than the syllables' warp has it: held
- * to the voice's shorter vowels too, the mouth's vowels were seen less, vowelvis); anchors that would cross the others are
+ * to the voice's shorter vowels too, the mouth's vowels were seen less, vowelvis), and by at most `SPEECH_VOWEL_TAKE` of the
+ * letter beside it (the voice's loud span runs on into a nasal or a liquid); anchors that would cross the others are
  * dropped (the syllables' fit stands). `&toyvowelspan=0` (or TOY_VOWEL=0) turns it off
  */
+const SPEECH_VOWEL_TAKE = 0.5;
 const SPEECH_VOWEL_ON = (() => {
   if (typeof location !== 'undefined') return new URLSearchParams(location.search).get('toyvowelspan') !== '0';
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
@@ -530,12 +532,12 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   const cs = spans.map(([k0, k1]) => (rw.t0[k0] + rw.t1[k1]) / 2);
   // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order; a vowel group's first
   // letter + 1000 and its start, its last + 2000 and its end, SPEECH_VOWEL)
-  const cl: [number, number][] = [], vw: [number, number, number][] = [];
+  const cl: [number, number][] = [], vw: [number, number, number, number][] = [];
   for (let q = spans.length; q + 1 < fit.length; q += 2) {
     const i = fit[q];
     if (i >= 0 && i < n) cl.push([(rw.t0[i] + rw.t1[i]) / 2, fit[q + 1]]);
-    else if (i >= 1000 && i < 1000 + n) vw.push([rw.t0[i - 1000], fit[q + 1], -1]);
-    else if (i >= 2000 && i < 2000 + n) vw.push([rw.t1[i - 2000], fit[q + 1], 1]);
+    else if (i >= 1000 && i < 1000 + n) vw.push([rw.t0[i - 1000], fit[q + 1], -1, i - 1000]);
+    else if (i >= 2000 && i < 2000 + n) vw.push([rw.t1[i - 2000], fit[q + 1], 1, i - 2000]);
   }
   fit = fit.slice(0, spans.length);
   // (the word's onset moves with its first syllable when that comes earlier, its coda with its last when that comes later, as far
@@ -558,7 +560,15 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   if (!w0) return rw;
   // (SPEECH_VOWEL: a vowel only ever lengthens to the voice's, never shortens: a start anchor only where the voice starts it
   // earlier than the syllables' warp does, an end only where it ends later)
-  const ext = SPEECH_VOWEL_ON ? vw.filter(([x, y, s]) => (s < 0 ? y < w0(x) - 0.005 : y > w0(x) + 0.005)).map(([x, y]) => [x, y] as [number, number]) : [];
+  // (and it takes at most SPEECH_VOWEL_TAKE of the letter next to it: the voice's loud span runs on into an m, n, l, r or w, and
+  // taken whole, the M of "most" (17~china 13.0) was squeezed to 10 ms and the lips snapped from shut to a funnel)
+  const ext: [number, number][] = [];
+  if (SPEECH_VOWEL_ON)
+    for (const [x, y, s, k] of vw) {
+      const w = w0(x);
+      if (s < 0 && k > 0 && y < w - 0.005) ext.push([x, Math.max(y, w - SPEECH_VOWEL_TAKE * (w - w0(rw.t0[k - 1])))]);
+      else if (s > 0 && k < n - 1 && y > w + 0.005) ext.push([x, Math.min(y, w + SPEECH_VOWEL_TAKE * (w0(rw.t1[k + 1]) - w))]);
+    }
   const warp = (ext.length ? build(ext) : null) ?? w0;
   return { t0: rw.t0.map(warp), t1: rw.t1.map(warp) };
 }
