@@ -34,7 +34,9 @@ const TH_RISE = 0.04;
 /** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
  *  closed teeth; with the jaw opening for the vowel under it the whole tongue lay out in the open mouth, 0.8 of it at jaw
  *  0.35-0.42, "The" 01 31.57-31.67, as if licking the lips (review r11; TONGUE_JAW does the same for tongueUp) */
-const TONGUE_OUT_JAW = { from: 0.12, to: 0.32, by: 0.85 };
+const TONGUE_OUT_JAW = { on: true, from: 0.12, to: 0.32, by: 0.85 };
+/** look-dev: `&toythjaw=0` off */
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toythjaw') === '0') TONGUE_OUT_JAW.on = false;
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
 // (aw: the short o of "job", AW)
@@ -779,6 +781,8 @@ const MISREAD = {
  * "eye" ("die", "tried", "ties"); a ue is "oo" ("values", "true"); an ei or ai before r is "air" ("their", "air"); "door",
  * "floor" are "or"; and qu is a w ("question", "quit", "quite")
  */
+/** the lax oo (SPELL.ooLax) as R's half pucker; look-dev: `&toyoolax=0` off */
+const OO_LAX = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyoolax') === '0') };
 const SPELL = {
   aw: new Set(['honest', 'honestly', 'modern', 'proper', 'properly', 'promise', 'product', 'products', 'project', 'projects', 'comment', 'comments', 'common', 'model', 'models', 'monitor', 'monitors', 'novel', 'positive', 'possible', 'possibly', 'probably', 'obvious', 'obviously', 'hospital', 'document', 'documents', 'dollar', 'dollars', 'logic', 'logical', 'follow', 'following', 'gone', 'copied', 'operator', 'operators', 'optimize', 'rocket', 'rockets', 'body', 'bodies']),
   shortEA: new Set(['death', 'dead', 'head', 'heads', 'headed', 'ahead', 'heavy', 'ready', 'already', 'bread', 'breath', 'breakfast', 'health', 'healthy', 'wealth', 'weather', 'feather', 'leather', 'measure', 'pleasure', 'treasure', 'instead', 'spread', 'spreading', 'thread', 'threat', 'threats', 'sweat', 'meant', 'dealt', 'deaf', 'jealous', 'steady', 'weapon', 'weapons', 'warheads', 'yeah']),
@@ -918,7 +922,7 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
     return { a: 'O', b: 'U', jaw: 0.74 };
   }
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
-  if (/^oo/.test(g) && SPELL.ooLax.test(word)) return { a: 'R', jaw: 0.35 };
+  if (/^oo/.test(g) && OO_LAX.on && SPELL.ooLax.test(word)) return { a: 'R', jaw: 0.35 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
   // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
   // "don't", "most", "both", "roll", "folk")
@@ -1601,7 +1605,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
   if (ch.tongueUp) ch.tongueUp = ch.tongueUp * (1 - TONGUE_JAW.by * ss(TONGUE_JAW.from, TONGUE_JAW.to, ch.jawOpen ?? jaw));
   // (and its tip out between the teeth only while they're nearly together: TONGUE_OUT_JAW)
-  if (ch.tongueOut) ch.tongueOut = ch.tongueOut * (1 - TONGUE_OUT_JAW.by * ss(TONGUE_OUT_JAW.from, TONGUE_OUT_JAW.to, ch.jawOpen ?? jaw));
+  if (ch.tongueOut && TONGUE_OUT_JAW.on) ch.tongueOut = ch.tongueOut * (1 - TONGUE_OUT_JAW.by * ss(TONGUE_OUT_JAW.from, TONGUE_OUT_JAW.to, ch.jawOpen ?? jaw));
   // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
   // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
   if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);
