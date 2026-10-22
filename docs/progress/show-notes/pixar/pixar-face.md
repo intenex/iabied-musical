@@ -2,6 +2,11 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
+## RESUME HERE (run 8, window 3, pixar-face-r9, from 14:40 UTC 2026-10-22; branch `next-face-r9`, each QA-clean step lands on main)
+
+`<M9>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9` (this window's builds, QA and clips); `<M7>`'s helpers (below) still exist and are reused (`<M7>/bin/qaf.sh`, `<M7>/r8/metrics.sh`, `<M7>/bin/clipsab2.sh`). Ports 5191/5192/5194 (5193 is someone's dev server; 5184/5185 are full-r12's).
+- Trying (14:40 UTC): items 1 + 3 of the plan below together. `next-face-r9` = origin/main + the run-8 WIP (TONGUE_OUT_JAW, SPELL.ooLax) with switches `&toyoff=thjaw` / `&toyoff=oolax` for A/B; build `<M9>/dist-new` (:5192); one face pass on all 34 speaking films, both aspects (`bash <M7>/bin/qaf.sh <M9>/qa/N 5192 <films>` in three lanes, logs `<M9>/qa/n{0,1,2}.log`); metrics `bash <M7>/r8/metrics.sh <wt-face> r9` vs `<M7>/r8/m/*-th.txt` (main's lip-sync); clip pairs out/review/9-th2-book-01-30.6-32.4-* and 9-oolax-book-18-21.4-23.4-* (before = the same build with `&toyoff=...`). If the passes are clean, land the two as separate commits. Next command if cut off: `cd out/wt-face && git log --oneline origin/main..next-face-r9` then rebuild (`npx vite build --outDir <M9>/dist-new --emptyOutDir`) and run the face pass.
+
 ## RESUME HERE (run 8, window 2, from 09:30 UTC 2026-10-22; branch `next-face-r8`, each QA-clean step lands on main)
 
 **NEXT WINDOW (written 14:05 UTC at the stop; the plan, in order):**
