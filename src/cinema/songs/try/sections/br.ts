@@ -151,7 +151,6 @@ const section: CinemaSection = {
     Object.assign(G, { exposure: WOOD_GRADE.exposure, contrast: WOOD_GRADE.contrast, saturation: WOOD_GRADE.saturation, grain: WOOD_GRADE.grain, vignette: WOOD_GRADE.vignette, bloom: WOOD_GRADE.bloom });
     G.lift = [0.004, 0.003, 0.002];
     G.gain = [1.02, 1.0, 0.97];
-    const crash = ctx.clock.audio.kickP(t, 0.2) ?? 0;
     let pos: THREE.Vector3, tgt: THREE.Vector3, fov: number;
     const set = shot === 'S1' ? 'probe' : shot === 'S2' ? 'gauge' : shot === 'S3' ? 'lock' : shot === 'S4' ? 'grown' : 'alch';
     const O = SET[set];
@@ -180,12 +179,9 @@ const section: CinemaSection = {
         tgt.lerp(C3.tgtC.clone().add(O), k);
       }
     }
-    // half-time handheld: a slow float, a jolt on each crash
-    const amp = 0.006 + 0.012 * crash;
-    pos.x += (noise1(t * 0.7, 3) + 0.4 * noise1(t * 2.1, 4)) * amp;
-    pos.y += (noise1(t * 0.6, 5) + 0.4 * noise1(t * 1.9, 6)) * amp - 0.01 * crash;
+    // (the polish pass, 2026-10-23: no handheld float, roll or crash jolt; the slow pushes carry the half-time)
     W.pose(t, set, T, pos);
-    cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: shot === 'S5' ? 0.004 : 0.006, roll: noise1(t * 0.5, 9) * 0.006 });
+    cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: shot === 'S5' ? 0.004 : 0.006 });
   },
 
   hud(ctx, t) {

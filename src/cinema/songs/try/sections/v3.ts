@@ -239,10 +239,6 @@ function frame(cin: Cinema, c: [number, number, number], w: number, h: number, d
 function mix(a: View, b: View, u: number): View {
   return { pos: a.pos.clone().lerp(b.pos, u), target: a.target.clone().lerp(b.target, u), fov: a.fov + (b.fov - a.fov) * u };
 }
-function shake(v: View, t: number, amp: number, seed = 0): View {
-  const s = new THREE.Vector3(noise1(t * 0.9, seed) + 0.4 * noise1(t * 2.7, seed + 1), noise1(t * 0.8, seed + 2) + 0.4 * noise1(t * 2.3, seed + 3), noise1(t * 0.7, seed + 4) * 0.5).multiplyScalar(amp);
-  return { pos: v.pos.clone().add(s), target: v.target.clone().addScaledVector(s, 0.5), fov: v.fov };
-}
 
 // ---------------------------------------------------------------- the left counter's value at v3's start (ch2's last click)
 function leftAtStart(ctx: SectionCtx) {
@@ -519,12 +515,10 @@ const section: CinemaSection = {
     poseRules(s, t);
     poseAI(s, t);
 
-    // ------------------------------------------------ camera (cut on words; each sub-shot drifts slowly within itself)
-    const kick = ctx.clock.audio.kickP(t) ?? 0;
-    const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
+    // ------------------------------------------------ camera (cut on words; each sub-shot drifts slowly within itself;
+    // the polish pass, 2026-10-23: no handheld shake and no kick push)
     const cam = cameraAt(s, cin, sub.frameT, t);
-    let v = shake(cam.v, t, 0.025 + 0.12 * impact, 13);
-    v.pos.addScaledVector(new THREE.Vector3(0, 0, -1), kick * 0.04);
+    const v = cam.v;
     const pos = page.sheet.localToWorld(v.pos.clone());
     const tgt = page.sheet.localToWorld(v.target.clone());
     cin.shot(pos, tgt, { fov: v.fov, aperture: cam.ap });
@@ -532,6 +526,10 @@ const section: CinemaSection = {
     cin.grade.contrast = 1.16;
   },
 
+  // the falling, tumbling and spilling sorts (and the rule trays dropping in) render with more samples and a shorter
+  // shutter, so they blur smoothly instead of showing as stepped copies
+  samples: (ctx, t) => (busyAt(ctx, t) ? BUSY.samples : 8),
+  shutter: (ctx, t) => (busyAt(ctx, t) ? BUSY.shutter : 0.5),
   lyrics: (ctx) => {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
@@ -1002,3 +1000,14 @@ function poseAI(s: St, t: number) {
 }
 void UP;
 void clamp01;
+
+/** the windows where sorts fall, tumble and spill, or rule trays drop in: the 280 sorts landing, the spill and the
+ *  hijack, the rule trays, and the spill through the rules (word-keyed) */
+const BUSY = { samples: 16, shutter: 0.3 };
+function busyAt(ctx: SectionCtx, t: number) {
+  const s = ST.get(ctx);
+  if (!s) return false;
+  const T = s.T;
+  return (t >= T.l1 - 0.2 && t < T.l3) || (t >= T.l5 - 0.2 && t < T.l7);
+}
+

@@ -32,9 +32,10 @@ import { CH1_LEFT_BASE } from './ch1.ts';
  *   F3   → "You"         REWIND: the film's own pages, photocopied, slapped down one a beat, backwards (poster,
  *                        alchemist, lock, 2026, the odds, the probes, A's PRE and V1 pages); the HUD rewinds;
  *                        gaffer tape NO REWIND slaps across the stack on "rewind!"
- *   F4   → "First"       THE CROSSING: the camera rides low behind the AI (a blue light) past the copies and the
- *                        TRIES counter, through THE GAP standing up off the desk on "other", to the right counter,
- *                        whose plate turns to TRY 1 OF 1 · RETRIES 0 on "side"
+ *   F4   → "First"       THE CROSSING: one slow move from high over the BEFORE side down and across THE GAP to the
+ *                        right counter, while the AI (a blue light) travels past the copies and the TRIES counter,
+ *                        through THE GAP standing up off the desk on "other"; the plate turns to TRY 1 OF 1 · RETRIES 0
+ *                        on "side"
  *   F5   → "Nobody"      the right counter: FIRST TRY! slams down in front of it (the held "First … try!")
  *   F6   → scat          NOBODY slammed across the photocopied poster on the AFTER side
  *   F7   → "Nobody" (2)  the scat: both counters, THE GAP between them: the left spins out and stops dead; the
@@ -42,7 +43,8 @@ import { CH1_LEFT_BASE } from './ch1.ts';
  *   F8   → end of line   down on the pad: the last NOBODY on its AFTER column
  *   END  → 180           the end card on the pad (SHARED.endCard), both counters on it; held to the last frame
  * Words: copy.ts FINAL, SHARED.poster/tries/endCard, CHORUS_KIT. Word times: e-time.ts + chorusTimes.
- * Edit map: ../EDIT.md (E · BR + FINAL).
+ * Edit map: ../EDIT.md (E · BR + FINAL). The camera (the polish pass, 2026-10-23): every shot holds or makes one slow
+ * move; no handheld jitter, kicks or rolls.
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -67,11 +69,13 @@ const REWIND_PAGES = 8;
 const CROSS_CAP_IN = 0.25;
 /** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
 const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
-/** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
-const F4_CAM = { l: { lag: 0.1, off: V(-0.06, 0.1, 0.3), ahead: V(0.12, -0.02, -0.12), fov: 40 }, p: { lag: 0.1, off: V(-0.04, 0.09, 0.36), ahead: V(0.08, 0.0, -0.1), fov: 58 } };
-/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES) with THE GAP
- *  and its post in the right third, then cranes down behind the AI by "counts" */
-const F4_WIDE = { l: { pos: V(-0.6, 0.4, 1.62), tgt: V(-0.48, -0.02, 0.5), fov: 42 }, p: { pos: V(-0.52, 0.78, 2.3), tgt: V(-0.44, -0.04, 0.6), fov: 60 } };
+/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES) with THE GAP and
+ *  its post in the right third, and makes one slow move (from "You" to "First") down and across the line to the AFTER
+ *  side (F4_END: low over the right counter), while the AI's light travels through the frame */
+const F4_WIDE = { l: { pos: V(-0.42, 0.36, 1.58), tgt: V(-0.34, -0.02, 0.52), fov: 42 }, p: { pos: V(-0.4, 0.7, 2.2), tgt: V(-0.34, -0.04, 0.6), fov: 60 } };
+const F4_END = { l: { pos: V(0.22, 0.22, 1.36), tgt: V(0.1, 0.02, 0.6), fov: 40 }, p: { pos: V(0.16, 0.42, 1.9), tgt: V(0.08, 0.0, 0.62), fov: 56 } };
+/** F3: the camera creeps in over the stack by this share of its distance */
+const F3_CREEP = 0.05;
 /** F5: the right counter and the hook in front of it */
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
@@ -186,9 +190,10 @@ const section: CinemaSection = {
       cin.scene.background = new THREE.Color('#0A0405');
       poster.pose(t, PT.words, PT.words[NOTE_ON] + 0.12);
       const kick = poster.impact(t, PT.words);
+      // one slow push across the shout (the words slam; the camera holds steady)
       const push = POSTER_PUSH * smooth(seg(t, PT.g - 0.2, T.l1));
-      const pos = POSTER_AT.clone().add(V(noise1(t * 0.9, 3) * 0.004, -kick * 0.012 + noise1(t * 0.8, 5) * 0.004, poster.camDist * (1 - push)));
-      cin.shot(pos, POSTER_AT.clone().add(V(0, -kick * 0.006, 0)), { fov: poster.fov, focus: poster.camDist, aperture: 0.002, roll: noise1(t * 0.6, 7) * 0.004 + kick * 0.008 });
+      const pos = POSTER_AT.clone().add(V(0, 0, poster.camDist * (1 - push)));
+      cin.shot(pos, POSTER_AT.clone(), { fov: poster.fov, focus: poster.camDist, aperture: 0.002 });
       G.exposure = 1.0;
       G.contrast = 1.08;
       G.saturation = 1.04;
@@ -272,13 +277,13 @@ const section: CinemaSection = {
     }
 
     // ---------------------------------------------------------------- cameras
-    const jit = (amp: number, seed: number) => (noise1(t * 1.3, seed) + 0.5 * noise1(t * 3.1, seed + 1)) * amp;
+    // (the polish pass, 2026-10-23: no handheld jitter, kicks or rolls; each shot holds or makes one slow move)
     if (shot === 'F1') {
       const C = F1_CAM[P];
       const u = smooth(seg(t, T.l1 - CUT_LEAD, T.first1));
       const g = S.copierL.glassWorld(0.5, 0.5);
       const pos = V(g.x, g.y - C.dist, g.z + C.tilt - C.drift + 2 * C.drift * u);
-      cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: jit(0.004, 21) });
+      cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015 });
       cin.scene.background = new THREE.Color('#020403');
       G.bloom = 0.9;
       G.contrast = 1.15;
@@ -289,56 +294,40 @@ const section: CinemaSection = {
       const C = F2_CAM[P];
       const u = smooth(seg(t, T.first1 - 0.1, T.l2));
       const pos = C.a.clone().lerp(C.b, u);
-      const kick = S.hook.impact(t, c.hook) * 0.006 + c.cue.echo * 0.004;
-      pos.y -= kick;
-      pos.x += jit(0.002 + kick * 0.5, 3);
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(0.004, 7) });
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025 });
     } else if (shot === 'F3') {
       const C = F3_CAM[P];
-      const land = s.rewindAt.reduce((k, x) => Math.max(k, hit(t, x, 0.08)), 0) + 1.6 * hit(t, T.rewind, 0.1);
-      const pos = FPLACE.stack.clone().add(C.off);
+      // held over the stack while the pages slap down (a slow creep in)
       const tgt = FPLACE.stack.clone().add(C.tgt);
-      pos.y -= 0.012 * land;
-      pos.x += jit(0.003 + 0.004 * land, 31);
-      cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.002, roll: jit(0.01 * land, 33) });
+      const pos = FPLACE.stack.clone().add(C.off).lerp(tgt, F3_CREEP * seg(t, T.l2 - CUT_LEAD, T.l3));
+      cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.002 });
     } else if (shot === 'F4') {
-      const C = F4_CAM[P];
-      const axLag = curve(t - C.lag, s.aiKeys);
-      const azLag = lerp(FPLACE.aiFrom.z, FPLACE.aiTo.z, clamp01((axLag - FPLACE.aiFrom.x) / (FPLACE.aiTo.x - FPLACE.aiFrom.x)));
-      const ai = V(axLag, FPLACE.aiFrom.y, azLag);
-      const pos = ai.clone().add(C.off);
-      const tgt = ai.clone().add(C.ahead);
-      const Wd = F4_WIDE[P];
-      const crane = 1 - easeInOutCubic(seg(t, T.want - 0.2, T.counts));
-      pos.lerp(Wd.pos, crane);
-      tgt.lerp(Wd.tgt, crane);
-      // the crossing: a jolt as the camera passes through THE GAP
-      const cross = hit(t, T.other, 0.12);
-      pos.y += jit(0.003, 41) - 0.006 * cross;
-      cin.shot(pos, tgt, { fov: lerp(C.fov, Wd.fov, crane), focus: pos.distanceTo(F.ai.position), aperture: 0.004, roll: jit(0.006, 43) + 0.02 * cross });
+      // one slow move from high over the BEFORE side, down and across THE GAP to the AFTER side, while the AI's light
+      // travels through the frame and crosses the line on "other"
+      const A = F4_WIDE[P], B = F4_END[P];
+      const u = minJerk(seg(t, T.l3 - CUT_LEAD, T.ft - CUT_LEAD));
+      const pos = A.pos.clone().lerp(B.pos, u);
+      const tgt = A.tgt.clone().lerp(B.tgt, u);
+      cin.shot(pos, tgt, { fov: lerp(A.fov, B.fov, u), focus: pos.distanceTo(F.ai.position), aperture: 0.004 });
       // past the line the lamp falls away: it's cold and dark over there
       const after = smooth(seg(t, T.other - 0.05, T.side));
       S.lamp.intensity = lerp(6, 2.2, after);
       G.gain = [1 - 0.06 * after, 1 - 0.02 * after, 1 + 0.06 * after];
+      const cross = hit(t, T.other, 0.12);
       G.flashUnder = 0.35 * cross;
       G.flashColor = [1, 0.1, 0.08];
     } else if (shot === 'F5') {
       const C = F5_CAM[P];
       const u = smooth(seg(t, T.ft - CUT_LEAD, T.tags[0].t0));
       const pos = C.a.clone().lerp(C.b, u);
-      const kick = F.hookAfter.impact(t, c.hookFt) * 0.006 + c.cue.echo * 0.004;
-      pos.y -= kick;
-      pos.x += jit(0.002 + kick * 0.5, 51);
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.003, roll: jit(0.004, 53) });
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.003 });
       S.lamp.intensity = 2.6;
       G.gain = [0.95, 0.98, 1.06];
     } else if (shot === 'F6') {
       const C = F6_CAM[P];
       const kick = hit(t, nob, 0.12);
       const pos = C.pos.clone();
-      pos.y -= 0.02 * kick;
-      pos.x += jit(0.002 + 0.006 * kick, 61);
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(0.012 * kick, 63) });
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025 });
       G.flash = 0.25 * kick;
       G.flashColor = [1, 0.2, 0.15];
       S.lamp.intensity = 3.2;
@@ -346,9 +335,7 @@ const section: CinemaSection = {
       const C = F7_CAM[P];
       const u = smooth(seg(t, T.tags[0].t1, T.tags[1]?.t0 ?? T.end));
       const pos = C.a.clone().lerp(C.b, u);
-      const stopK = hit(t, s.spin[1], 0.15);
-      pos.y += jit(0.002, 71) - 0.004 * stopK;
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0035, roll: jit(0.003, 73) });
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0035 });
       S.lamp.intensity = 4;
     } else {
       // F8 / END: down on the pad
@@ -365,8 +352,7 @@ const section: CinemaSection = {
       const tgt = page.point(r.cx, r.cy, 0);
       const pos = page.point(r.cx, r.cy - Math.sin(tilt) * d, Math.cos(tilt) * d);
       const imp = s.lastStamp.impact(t);
-      pos.y += -0.003 * imp + noise1(t * 0.7, 81) * 0.0015;
-      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004, roll: noise1(t * 0.5, 83) * 0.004 });
+      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004 });
       S.lamp.intensity = 3.0;
       G.exposure = 0.78;
       G.contrast = 1.22;
