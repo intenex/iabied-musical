@@ -298,6 +298,10 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - LOUD is show-wide: a syllable's jaw scales by 1 + 0.025 per dB against its line's median, clamped to -10..+3 dB.
     - envcorr went 0.4651 -> 0.4730, and the face pass is clean on all 34 films. The off switch is `&toyloud=0`.
     - I asked face for evidence that normal lines don't go mumbly: jawpeaks, the 8 biggest stressed-syllable losses, and 9-loud pairs for 01 10.3 and 05 47.6.
+  - Acting landed d6433ae5 TURN_SIT, confirmed on origin/main. At 14 14.07 June's look stays within her head's and eyes' reach as she turns to sit; her eyes are asked 8-14 deg, down from 53-78.
+    - Only sits move (04, 09, 10, 13, 14, 15 and 16; heads by 11 deg at most), and the QA counts are the same in both aspects. The old turn-reach patch is removed.
+    - Director-checked on a 6 fps strip: natural, no new motion. The pair is 9-turnsit.
+    - STAND_ARMS v6 is in whole-show QA, and the LOOK_BACK cheat scan is running.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
