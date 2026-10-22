@@ -13,7 +13,7 @@ import { OPENING_NAMES, OPERATE as HANDLE_OP, OPENINGS, openness, handleWorld, l
 import { REACH, SWING, PULL, SIT, GESTURE } from '../../../show/stage/blocking.ts';
 import { UP, fwdOf, leftOf, sitPose, standPose, armsOnTable, armsHanging, mixPose, lerpAngle, seatLift, shoulderAt, feetStanding } from './poses.ts';
 import { actingOf, type Phrase } from './acting.ts';
-import { AIM_POINT, aimPointArm, phraseArm, templeShare } from './gestures.ts';
+import { AIM_POINT, aimPointArm, phraseArm, templeShare, type PointLive } from './gestures.ts';
 import { lipsyncAt } from './lipsync.ts';
 import { fingerJoints, handCapsules } from './hands.ts';
 import { headExact } from './sculpt-face.ts';
@@ -1667,6 +1667,15 @@ const SCRIPTED_NEAR = 0.3;
  * Don't use Ada." the one-shot had gone by the second "Don't", 16 at 30.6, and the user saw the point miss the line)
  */
 const POINT_HOLD = { cue: 0.25, after: 0.15, max: 3.2, up: 0.6, down: 0.4, re: /^(don't|no|stop|never)[.,!?]*$/i, rejab: 1.0, rejabDur: 0.24 };
+/**
+ * POINT_LIVE: a held point (POINT_HOLD, AIM_POINT) isn't frozen. From `from` of the gesture (the jab's overshoot spent) the
+ * arm settles `settle` m (at S 1.45) down and `back` m back along its line, a critically damped ease over `tau` s, lifted
+ * back on each re-jab and settling again; and the aim drifts `yaw` rad round out to the hand's own side and `pitch` rad up,
+ * about the shoulder, eased over the hold to the release (gestures.ts PointLive): the fingertip drifts ~20 px at 1280 wide over
+ * the hold, homing a little on her, a drift and never a wobble. (Review r11: Felix's point held dead level for 1.8 s, 16 at
+ * 29.7-31.6; at half these, 1.2 cm and 0.04 rad, it didn't show at full size.) `&toyoff=pointhold` plays the frozen hold
+ */
+const POINT_LIVE = { from: 0.3, settle: 0.024, back: 0.008, tau: 0.35, yaw: 0.08, pitch: 0.024 };
 /** a scripted point turns at most this far across the body from the front (rad) */
 const POINT_ACROSS = 0.3;
 /**
@@ -4514,7 +4523,22 @@ export class Performer {
           let kJ = POINT_WARN.over * Math.sin(Math.PI * clamp((u - POINT_WARN.jab[1]) / 0.14, 0, 1)) + ss(POINT_WARN.jab[0], POINT_WARN.jab[1], u);
           // (POINT_HOLD: the jab again on a later "Don't")
           for (const h of this.pointHolds(plan)) for (const tj of h.jabs) kJ += POINT_WARN.over * POINT_HOLD.rejab * Math.sin(Math.PI * clamp((f.t - tj + POINT_HOLD.rejabDur / 2) / POINT_HOLD.rejabDur, 0, 1));
-          const a = aimPointArm(c, body, ps, tp, kJ);
+          // (POINT_LIVE: the hold settles and drifts)
+          let live: PointLive | undefined;
+          if (abOn('pointhold'))
+            for (const h of this.pointHolds(plan)) {
+              if (f.t < h.t0 || f.t >= h.t1) continue;
+              const L = POINT_LIVE, ts = h.t0 + L.from * GESTURE, te = h.t1 - POINT_HOLD.down * GESTURE;
+              const crit = (x: number) => (x <= 0 ? 0 : 1 - (1 + x / L.tau) * Math.exp(-x / L.tau));
+              let sk = crit(f.t - ts);
+              for (const tj of h.jabs) {
+                const w = ss(tj - POINT_HOLD.rejabDur / 2, tj, f.t);
+                sk = sk * (1 - w) + crit(f.t - tj) * w;
+              }
+              const dk = minJerk(clamp((f.t - ts) / Math.max(0.3, te - ts), 0, 1));
+              live = { settle: L.settle * sk, back: L.back * sk, yaw: L.yaw * dk, pitch: L.pitch * dk };
+            }
+          const a = aimPointArm(c, body, ps, tp, kJ, live);
           set(ps, a.wrist, a.hand, a.fingers ?? HANDS.point);
           body.arms[ps].pole = (body.arms[ps].pole ?? V(0, -1, 0)).clone().lerp(a.pole ?? V(0, -1, 0), env);
           for (const s2 of ['L', 'R'] as const) body.arms[s2].shrug = (body.arms[s2].shrug ?? 0) + POINT_WARN.shrug * env;
