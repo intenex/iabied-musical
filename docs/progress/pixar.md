@@ -239,6 +239,10 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - envcorr went 0.459 -> 0.466 and closures are unchanged; vowel visibility is slightly lower on unstressed syllables. The face pass is clean on all 34 films.
     - 14's "eighty-six" says "six" with the voice. The pair is on the review page as 9-voicefit.
     - Left: six's first s, "we" at 07 28.7 (FV_OVER) and "your" at 04 7.5 (MISREAD.oo).
+  - Acting landed 849d3a1e PICK_PITCH (confirmed on origin/main). In 11 at 43.1, Felix's head dips up to 0.15 rad toward the phone on the table before he picks it up, only while he isn't speaking. Only 11 moves, with the same counts. The pair is 9-pickpitch, and 9-seatreach covers 18's eyes.
+    - Held eyes: 18 15-16.6 and 11 43.1 are fixed. 14 14.07 is open: the head lags the eyes during a fast body turn to sit, which needs head pacing; see pixar-acting.md.
+    - 14~warning 11.6 (EYE_READ's lens turn) and 18 16.8 (EYE_HOLD's onset) were routed to face.
+    - STAND_ARMS v3 is starting.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
