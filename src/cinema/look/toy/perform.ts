@@ -658,10 +658,11 @@ const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
 const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.3, max: 1.45 }, reach0: { soft: 1.35, max: 1.55 }, on: [0.35, 0.15] as const };
 /**
  * TURN_SIT: through a sit (from its cue, which may come before the walk to the chair, to its end), where LOOK_TWIST's twist
- * is let go of, the eye-line on someone is held within reach of the body (soft from `soft`, at most `max` rad: the neck
- * saturates near 1.0-1.1, so the eyes keep 10 deg or so in the head), taken up over `in` s before the cue (as the twist
- * goes), handed back to SEAT_TWIST.reach (and the twist) as it settles; let go of from `behind` rad round, where its side
- * flips. (Called to sit with Felix behind her, June turned away to the chair: the look at him went 64 -> 138 deg round
+ * is let go of, the eye-line on someone is held within reach of the body (soft from `soft`, at most `max` rad: with the
+ * head's share up, below, the neck takes it to ~1.15 and the eyes keep 13 deg or less in the head), taken up over `in` s
+ * before the cue (as the twist goes), handed back to SEAT_TWIST.reach (and the twist) as it settles; let go of from `behind`
+ * rad round, where its side flips. (At soft 1.0 it cheated looks the head and eyes already reached, Felix's 10 deg short of
+ * June as he set off for his chair, 15 at 10.4-10.8.) (Called to sit with Felix behind her, June turned away to the chair: the look at him went 64 -> 138 deg round
  * from her turning body, the neck stopped her head at 58-69 deg and her eyes were asked 53-78 deg past it, held in their
  * corners for 1.4 s, 14 at 14.1-15.5; held through every walk, TURN_REACH whipped heads where someone crossed behind a
  * walker, 08 at 13.75-13.93, 13 at 2.43-3.37.) A walk that ends less than `gap` s before the cue takes it up over its last
@@ -669,7 +670,7 @@ const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reac
  * (up to SEAT_TWIST.follow by `far`[1] rad round, from `far`[0]), as seated: at its usual share the eyes kept 0.3 of the
  * turn, 20 deg in the head. `__toyAB.turnsit`
  */
-const TURN_SIT = { in: 0.35, walk: 1.0, gap: 0.5, soft: 1.0, max: 1.2, far: [0.6, 1.1] as const, behind: [2.6, 2.9] as const };
+const TURN_SIT = { in: 0.35, walk: 1.0, gap: 0.5, soft: 1.2, max: 1.4, far: [0.7, 1.2] as const, behind: [2.6, 2.9] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
