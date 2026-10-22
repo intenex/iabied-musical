@@ -26,7 +26,11 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 // vowel showed for one frame and "job" read as a slit, critic r10 at 01 40.13-40.30)
 // (fv 0.065: an F before a vowel, "fix", "from", showed its bite for a frame or two and barely read, critic r13 at 19 52.98
 // and 53.32; it leads its sound a frame more)
-const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065 };
+// (th 0.02 and TH_RISE, run 8: a TH's tongue tip out between the teeth at the lips' lead and rise, 0.13 s ahead, poked out
+// for 5 frames in the silence before "The" (01 31.47-31.63, June, voice from 31.65): it read as licking her lips, review r11)
+const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.02 };
+/** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
+const TH_RISE = 0.04;
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
 // (aw: the short o of "job", AW)
@@ -1151,7 +1155,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
           const cs = two === 'ch' && SPELL.chK.test(bareS) ? { shape: null, keep: 0.5, n: 2 } : ls[i].c === 's' && ls[i + 1]?.c === 'u' && SPELL.sSh.test(bareS) ? { shape: 'CH' as VisemeCh, keep: 0.3, n: 1 } : consonant(two);
           const end = ls[Math.min(ls.length - 1, i + cs.n - 1)].t1;
           // (a silent final e, a doubled letter: skipped by the vowel scan; the h after t/s/c/p/w is taken by its digraph)
-          const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : LEAD.lips;
+          const ld = cs.close ? LEAD.close : cs.shape === 'FV' ? LEAD.fv : cs.shape === 'TH' ? LEAD.th : LEAD.lips;
           const alv = cs.alv ? (ls.slice(i + cs.n).some((x) => VOWELS.includes(x.c)) ? ALV.pre : ALV.post) : undefined;
           // (RHOTIC: an r after a vowel that closes its syllable)
           const post = ls[i].c === 'r' && i > 0 && VOWELS.includes(ls[i - 1].c) && !VOWELS.includes(ls[i + 1]?.c ?? '-');
@@ -1161,7 +1165,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             i += cs.n;
             continue;
           }
-          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : cs.shape === 'W' ? Math.max(LIPS_MIN.W, Math.min(1.15, g)) : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: 'close' in cs ? cs.close : undefined, alv, snd: ls[i].t0, post };
+          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, rise: cs.shape === 'TH' ? TH_RISE : undefined, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : cs.shape === 'W' ? Math.max(LIPS_MIN.W, Math.min(1.15, g)) : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: 'close' in cs ? cs.close : undefined, alv, snd: ls[i].t0, post };
           if (cs.shape) tr.lips.push(key);
           lastW = cs.shape === 'W' ? key : null;
           lastK = cs.shape ? key : null;
