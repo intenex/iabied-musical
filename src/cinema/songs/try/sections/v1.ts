@@ -34,8 +34,8 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  *  S3  → TRIES insert   ROW 3: the loop held wide while each stamp slams (BREAK, FIX, TRY + the LESSONS book,
  *                       which fattens as TRIES spins)
  *  S3b → "But"          TRIES close: it spins to 4,000 and lands
- *  S4  → end            across the line, the right side: BREAK on "breaks", then on "no" a cut in to the pen with
- *                       no hand, the blank book and slip 3
+ *  S4  → end            across the line, the right side held with a slow push: BREAK on "breaks", then the pen
+ *                       with no hand, the blank book and slip 3 (on "no")
  * Words: copy.ts V1. Word times: a-time.ts. Art: a-art.ts. Camera: a-cam.ts. Edit map: ../EDIT.md (A · V1).
  */
 
@@ -85,11 +85,10 @@ const CAM3: Record<string, Cam> = {
 };
 /** S3b: TRIES spinning to SPIN_TO */
 const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
-/** S4: the right side across the line (BREAK lands), then the cut in on "no": the pen with no hand, the blank book, slip 3 */
-const CAM4: Record<string, Cam> = {
-  right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.32, fovL: 34, fovP: 54 }],
-  after: [7.0, -13.2, 11.6, 8.2, { tilt: 0.5, yaw: -0.08, low: 0.32, fovL: 34, fovP: 54 }],
-};
+/** S4: the right side across the line, held with a slow push: BREAK lands, then the pen with no hand, the blank book, slip 3 */
+const CAM4: Record<string, Cam> = { right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.32, fovL: 34, fovP: 54 }] };
+/** S4's push (share of the distance) */
+const CAM4_PUSH = 0.12;
 /** each held framing creeps in by this share of its distance (a slow push, never a zoom) */
 const CAM_CREEP = 0.05;
 /** a cut lands this long before the word it is for (the frame is ready as the word lands) */
@@ -217,8 +216,8 @@ const section: CinemaSection = {
       // TRIES lands on 4,000 (framed above the lyric band), pushing in
       v = push(R(...CAM_SPIN)(), t, sh.a, sh.b, 0.14);
     } else {
-      // across the line to the right side: BREAK lands on "breaks"; on "no" a cut in to the pen with no hand
-      v = cuts([CAM4.right, CAM4.after].map((c) => R(...c)), [sh.a, T.no - L, sh.b], ft, t, CAM_CREEP * 1.6);
+      // across the line, the right side held with a slow push: BREAK lands on "breaks"; then the pen with no hand
+      v = push(R(...CAM4.right)(), t, sh.a, sh.b, CAM4_PUSH);
     }
     apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : 0.11 });
     deskGrade(cin.grade, 1);

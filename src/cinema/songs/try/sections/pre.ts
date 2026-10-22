@@ -24,9 +24,9 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
  *                     wrench; WEAK · CONTAINED · FIXABLE stamped on "weak"
  *   S2  → "Every"     RIGHT: the same rack, vast, inked across the right half from "After", the glow filling it
  *                     (light standing off the paper, a pool of blue on it); SMARTER THAN US · CAN'T BE CORRECTED on
- *                     "smarter" (a cut in to it). S2b from "all": the reach, lit from the lamp's side, the hand crossing the line with
- *                     the wrench; S2c on "change": an insert as the wrench slips out of the fingers into the blue and
- *                     is gone; S2d: the hand comes back empty by "ways"
+ *                     "smarter" (a cut in to it). S2b from "all": the reach, held wide, lit from the lamp's side: the
+ *                     hand crosses the line with the wrench; on "change" the wrench is pulled out of its fingers and
+ *                     dwindles into the blue; the hand comes back empty by "ways"
  *   S3  → "Only"      LEFT: checklists land one per beat, every box ticked; PASSED on "before"; then a cut to the
  *                     right side as "side" is sung: it is blank, and the slip lands
  *   S4  → end         a slow push into the right counter: TRY 1 OF 1
@@ -64,15 +64,19 @@ const LABEL_CAM = { cx: 7.4, cy: -1.6, w: 15.5, h: 6.0, tilt: 0.7, yaw: -0.22 };
 const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
 /** a warm light from the lamp's side on the reaching hand (so it reads as skin, not a silhouette) */
 const HAND_LIGHT = { pos: new THREE.Vector3(-26, -34, 30), intensity: 2600, angle: 0.32 };
-/** S2 cameras (page cm): the vast side (from the left, across the line); the reach (3/4 from the front) */
+/** S2 cameras (page cm): the vast side (from the left, across the line) */
 const S2_CAM = {
   vast: { l: { pos: [-9, -30, 23], tgt: [6.2, -3.5, 2.6], fov: 34 }, p: { pos: [-6, -34, 38], tgt: [6.0, -4.5, 1.5], fov: 50 } },
-  reach: { l: { pos: [-3, -27, 11], tgt: [2.5, -6, 4.4], fov: 31 }, p: { pos: [-2, -36, 15], tgt: [2.8, -6, 4.8], fov: 46 } },
 };
-/** S2c, the insert on the release: the lens's offset from where the wrench is let go (page cm), its fov, how far
- *  it drifts after the wrench (cm), and how long it holds after "change" (s) */
-const INSERT = { off: [-2.0, -12.0, 2.6], ahead: 5.0, fovL: 26, fovP: 38, lead: 3.0 };
-const INSERT_LEN = 0.62;
+/** S2b, the reach (from "all" to the checklists): one wide framing of the line, the hand's path and the glow (page cm
+ *  region, the lens's tilt and yaw; 16:9 l / 9:16 p), a slow push (share of the distance), a deep focus so the hand
+ *  and the line are both sharp */
+const REACH_CAM = {
+  l: { cx: -1.5, cy: -4.6, w: 30, h: 15, tilt: 0.6, yaw: 0.05 },
+  p: { cx: -0.5, cy: -4.6, w: 21, h: 22, tilt: 0.5, yaw: 0.05 },
+  push: 0.06,
+  aperture: 0.05,
+};
 /** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only" */
 const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
 const PUSH_FROM = { cx: 7.25, cy: 7.4, w: 13, h: 10.6, tilt: 0.8, z: 1.0, low: 0.28 };
@@ -103,7 +107,6 @@ interface St {
   stamps: Stamp[];
   pool: THREE.Mesh;
   handLight: THREE.SpotLight;
-  release: THREE.Vector3;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -214,16 +217,12 @@ const section: CinemaSection = {
     handLight.position.copy(HAND_LIGHT.pos);
     handLight.target.position.copy(REACH.to).add(new THREE.Vector3(6, 0, 0));
     page.sheet.add(handLight, handLight.target);
-    const release = new THREE.Vector3();
     if (gap.hand) {
       page.sheet.add(gap.hand.group);
       gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1) });
-      // where the wrench is let go (page-local: the hand lives on page.sheet), for the insert's lens
-      gap.hand.update(T.change - 0.01);
-      release.copy(gap.hand.wrench.position);
     }
 
-    ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps, pool, handLight, release });
+    ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps, pool, handLight });
   },
 
   update(ctx, sub: SubFrame) {
@@ -271,7 +270,7 @@ const section: CinemaSection = {
       const b = region(page, cin, -8.2, -6.8, 11.6, 11.6, { tilt: 0.42, yaw: -0.04, fovL: 32, fovP: 52 });
       v = blend(a, b, t, sh.a, sh.b);
     } else if (sh.s === 'S2') {
-      // sub-shots by the FRAME's time: the vast side → the reach → the insert on the release → back, empty
+      // sub-shots by the FRAME's time: the vast side → the label → the reach, held
       const P = (c: { pos: number[]; tgt: number[]; fov: number }, dx = 0): View => ({ pos: page.point(c.pos[0] + dx, c.pos[1], c.pos[2]), target: page.point(c.tgt[0] + dx * 0.5, c.tgt[1], c.tgt[2]), fov: c.fov });
       if (ft < T.all - 0.25) {
         // the vast side, then a crash zoom onto SMARTER THAN US · CAN'T BE CORRECTED as it slams
@@ -280,19 +279,12 @@ const section: CinemaSection = {
         const L = LABEL_CAM;
         if (ft < T.smarter - 0.04) v = P(c, -1.5 + 1.2 * minJerk(seg(t, sh.a, T.smarter)));
         else v = push(region(page, cin, L.cx, L.cy, L.w, L.h, { tilt: L.tilt, yaw: L.yaw, fovL: 32, fovP: 48 }), t, T.smarter - 0.04, T.all - 0.25, 0.06);
-      } else if (ft < T.change - 0.06) {
-        const c = cin.portrait ? S2_CAM.reach.p : S2_CAM.reach.l;
-        v = P(c, 2 * minJerk(seg(t, T.all - 0.25, T.change)));
-      } else if (ft >= T.change + INSERT_LEN) {
-        // S2d: follow the empty hand back across the line (and hold on the line as it leaves)
-        const c = cin.portrait ? S2_CAM.reach.p : S2_CAM.reach.l;
-        const wristX = REACH.to.x + (REACH.from.x - REACH.to.x) * minJerk(seg(t, T.change + 0.35, T.ways + 0.3));
-        v = P(c, Math.max(-6, wristX - REACH.to.x + 2));
       } else {
-        const o = INSERT.off;
-        const tgt = s.release.clone().add(new THREE.Vector3(INSERT.ahead + INSERT.lead * minJerk(seg(t, T.change - 0.06, T.change + INSERT_LEN)), 0, -1.0));
-        v = { pos: page.point(tgt.x + o[0], tgt.y + o[1], tgt.z + o[2] - warpZ(tgt.x + o[0], tgt.y + o[1])), target: page.point(tgt.x, tgt.y, tgt.z - warpZ(tgt.x, tgt.y)), fov: cin.portrait ? INSERT.fovP : INSERT.fovL };
-        ap = 0.22;
+        // the reach, held wide with a slow push: the hand carries the wrench across the line into the blue; on
+        // "change" the wrench is pulled out of its fingers and dwindles into the glow; the hand comes back empty
+        const C = cin.portrait ? REACH_CAM.p : REACH_CAM.l;
+        v = push(region(page, cin, C.cx, C.cy, C.w, C.h, { tilt: C.tilt, yaw: C.yaw, fovL: 32, fovP: 50, low: 0.3 }), t, T.all - 0.25, sh.b, REACH_CAM.push);
+        ap = REACH_CAM.aperture;
       }
     } else if (sh.s === 'S3') {
       // the checklists landing (held, a slow push); a cut to the blank right side as "side" is sung

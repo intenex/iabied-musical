@@ -22,9 +22,10 @@ import { slipDraw } from './a-art.ts';
  *   S2  "One," → +0.95 s    the left counter close: it clicks TRY 1 → TRY 2 on "four", and a typed slip lands
  *                           under it: THE ONLY SECOND TRY IN THIS SONG (SHARED.tries.countIn)
  *   S3  → HEADER_T0         a cut to the right counter: TRY 1 OF 1, NO RESET
- *   S4  → LINE_T0           the header fills itself in (SHARED.header, FT_PAGE): a still raking macro on each field
- *                           while the pen lays its value on the printed rule, a hard cut to the next field as its
- *                           writing starts (PROJECT → DATE → WITNESSED BY → PAGE); then a cut to the whole header
+ *   S4  → LINE_T0           the header fills itself in (SHARED.header): a still raking macro on each field while the
+ *                           pen lays its value on the printed rule, a hard cut to the next field as its writing starts
+ *                           (PROJECT: EVERYTHING → WITNESSED BY: NOBODY, IF IT GOES WRONG; DATE and PAGE are already
+ *                           filled in); then a cut to the whole header
  *   S5  → end               the camera finds the red line and cranes slowly down it, on the riff
  * The camera (the polish pass, 2026-10-23): every shot holds or makes one slow eased move; no handheld, no kick
  * punches, no whips (cuts instead).
@@ -45,7 +46,9 @@ const HEADER_T1 = 7.0;
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
 /** S5: the slow crane down THE GAP (page y from → to; the lens's angle off straight down; the share kept low) */
-const RIDE = { y0: 11.0, y1: 3.0, tilt: 1.0, tilt1: 0.85 };
+const RIDE = { y0: 11.0, y1: 6.5, tilt: 1.0, tilt1: 0.92, aperture: 0.05 };
+/** the order the header's fields are written in (writeHeader's order) */
+const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
 /**
  * S4: the header macro: a still frame round each field's whole value (its width + padX each side, at least wMin
  * page cm; h high), raking along the rule from the side the field is on (yaw, so the lens stays behind the
@@ -53,13 +56,18 @@ const RIDE = { y0: 11.0, y1: 3.0, tilt: 1.0, tilt1: 0.85 };
  * distance while it holds. The pen moves fast inside a still frame, so S4 renders with a short shutter and more
  * samples (MACRO_SHUTTER, MACRO_SAMPLES), or the nib turns into a fan of ghost copies.
  */
-const MACRO = { padX: 1.2, wMinL: 8.5, wMinP: 6.5, h: 2.4, tilt: 0.92, yaw: 0.8, fovL: 26, fovP: 38, lead: 0.14, creep: 0.05, aperture: 0.07 };
-const MACRO_SHUTTER = 0.2;
+const MACRO = { padX: 1.4, wMinL: 10.5, wMinP: 8.5, h: 2.6, tilt: 0.8, tiltP: 0.62, yaw: 0.45, yawP: 0.12, fovL: 26, fovP: 38, lead: 0.14, creep: 0.05, aperture: 0.02, dyL: 1.0, dyP: 3.0, hP: 7.2 };
+// (dyL / dyP raise the framed region above the field and hP is its height in 9:16: the field sits low in the frame with the
+//  binding and the dark desk above it, so the TRIES counter below the header stays out of the shot)
+/** per-field overrides: WITNESSED BY is long and runs across the middle, so it is seen nearly head-on and from higher
+ *  (from the side, the TRIES counter stands between the lens and the header) */
+const MACRO_FIELD: Partial<Record<(typeof FIELDS)[number], { yaw?: number; tilt?: number }>> = { witnessed: { yaw: 0.15, tilt: 0.66 } };
+/** the fields the pen writes on screen (the jokes); DATE and PAGE are already filled in */
+const WRITE = ['project', 'witnessed'] as const;
+const MACRO_SHUTTER = 0.08;
 const MACRO_SAMPLES = 24;
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
 const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
-/** the order the header's fields are written in (writeHeader's order) */
-const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
 
 interface St {
   T: IntroTimes;
@@ -93,7 +101,7 @@ const section: CinemaSection = {
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
     gap.left.click(T.four, 2);
-    const header = page.writeHeader(HEADER_T0, HEADER_T1);
+    const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
     page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25 });
@@ -118,7 +126,8 @@ const section: CinemaSection = {
     let ap = 0.1;
     if (sh.s === 'S0' || sh.s === 'S1') {
       const a = region(page, cin, 0, 11.8, 26, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.5, low: 0.25 });
-      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * minJerk(seg(t, 0, sh.b))) };
+      // one slow push across S0 and S1 (the same framing: the lamp snapping on is the event)
+      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * minJerk(seg(t, 0, T.one2 - 0.04))) };
     } else if (sh.s === 'S2') {
       const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
       v = { ...a, pos: a.pos.clone().lerp(a.target, 0.12 * minJerk(seg(t, sh.a, sh.b))) };
@@ -132,13 +141,16 @@ const section: CinemaSection = {
       // a still raking macro on the field being written (chosen by the FRAME's time), creeping in a little
       let k = 0;
       while (k + 1 < s.header.length && sub.frameT >= s.header[k + 1].t0 - MACRO.lead) k++;
-      const ink = s.header[k], f = HEADER[FIELDS[k]];
+      const ink = s.header[k], f = HEADER[WRITE[k]];
       const P = cin.portrait;
       const w = Math.max(P ? MACRO.wMinP : MACRO.wMinL, ink.width + 2 * MACRO.padX);
       const cx = f.rule.x0 + 0.15 + ink.width / 2;
       // the camera comes from the side the field is on (left fields from the left)
       const side = (f.rule.x0 + f.rule.x1) / 2 > 2 ? 1 : -1;
-      const r = region(page, cin, cx, f.y + 0.35, w, MACRO.h, { tilt: MACRO.tilt, yaw: side * MACRO.yaw, fovL: MACRO.fovL, fovP: MACRO.fovP, low: 0.04 });
+      const o = MACRO_FIELD[WRITE[k]] ?? {};
+      const tilt = P ? Math.min(MACRO.tiltP, o.tilt ?? MACRO.tiltP) : o.tilt ?? MACRO.tilt;
+      const yaw = P ? Math.min(MACRO.yawP, o.yaw ?? MACRO.yawP) : o.yaw ?? MACRO.yaw;
+      const r = region(page, cin, cx, f.y + 0.35 + (P ? MACRO.dyP : MACRO.dyL), w, P ? MACRO.hP : MACRO.h, { tilt, yaw: side * yaw, fovL: MACRO.fovL, fovP: MACRO.fovP, low: 0.04 });
       const t0 = ink.t0 - MACRO.lead;
       const t1 = k + 1 < s.header.length ? s.header[k + 1].t0 - MACRO.lead : HEADER_READ;
       v = push(r, t, t0, t1, MACRO.creep);
@@ -155,7 +167,7 @@ const section: CinemaSection = {
       const u = minJerk(seg(t, sh.a, s.end));
       const y = RIDE.y0 + (RIDE.y1 - RIDE.y0) * u;
       v = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt + (RIDE.tilt1 - RIDE.tilt) * u, fovL: 34, fovP: 54, low: 0.08 });
-      ap = 0.12;
+      ap = RIDE.aperture;
     }
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);

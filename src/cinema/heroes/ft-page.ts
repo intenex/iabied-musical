@@ -69,7 +69,8 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *       o = { x, y, w, h (cm), rot, t (lands at; default always there), until, drop (0.45 s fall), lift (z cm), curl (0.15 cm),
  *             tape ('corners' | 'top' | 'none'), stock ('newsprint' | 'card' | 'photo' | 'none': grain/tone added over src) }
  *       Paper = { group (page-local), mesh, tex (CanvasTexture: redraw your canvas then tex.needsUpdate = true in prepare) }
- *   page.writeHeader(t0, t1)             ink the header values (SHARED.header) into the printed blanks; DATE and PAGE from FT_PAGE.
+ *   page.writeHeader(t0, t1, only?)      ink the header values (SHARED.header) into the printed blanks; DATE and PAGE from FT_PAGE
+ *                                        (only = the fields written in [t0, t1]; the rest are already filled in).
  *   page.lamp(t) → 0..1                  the lamp's level (snaps on at create's lampOn with a filament flicker;
  *                                        create's { dim: (t) => 0..1 } dims it, e.g. so a glow reads)
  *   page.pen                             a technical pen (THREE.Group, page-local; its tip at the origin, +z the barrel).
@@ -1389,22 +1390,27 @@ export class FtPage {
     return { t0: o.t0, t1: o.t1, width, mesh, penAt };
   }
 
-  writeHeader(t0: number, t1: number) {
+  /** `only`: the fields written in [t0, t1] (shared by length); the others are already filled in (written at -20) */
+  writeHeader(t0: number, t1: number, only?: readonly (keyof typeof HEADER)[]) {
     const vals: [keyof typeof HEADER, string][] = [
       ['project', splitLabel(SHARED.header.project)[1]],
       ['date', FT_PAGE.date],
       ['witnessed', splitLabel(SHARED.header.witnessed)[1]],
       ['page', FT_PAGE.pageNo],
     ];
+    const live = (k: keyof typeof HEADER) => !only || only.includes(k);
     // share the window by length
-    const total = vals.reduce((a, [, v]) => a + v.length + 3, 0);
+    const total = vals.reduce((a, [k, v]) => a + (live(k) ? v.length + 3 : 0), 0);
     let acc = 0;
     const out: Ink[] = [];
     for (const [k, v] of vals) {
       const f = HEADER[k];
-      const a = t0 + ((t1 - t0) * acc) / total;
-      acc += v.length + 3;
-      const b = t0 + ((t1 - t0) * (acc - 3)) / total;
+      let a = -20, b = -19.9;
+      if (live(k)) {
+        a = t0 + ((t1 - t0) * acc) / total;
+        acc += v.length + 3;
+        b = t0 + ((t1 - t0) * (acc - 3)) / total;
+      }
       // fit the value to its rule
       const room = f.rule.x1 - f.rule.x0 - 0.3;
       let size = 0.5;

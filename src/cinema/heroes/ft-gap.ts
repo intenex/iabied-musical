@@ -529,6 +529,11 @@ export function buildWrench() {
 // ---------------------------------------------------------------- the hand
 const Y_UP = new THREE.Vector3(0, 1, 0);
 /** the wrench's centre in the fist (hand frame, metres): held like a pointer, its open end forward past the knuckles */
+/** the reaching hand's shirt sleeve and cuff */
+const SLEEVE_COLOR = 0x34425c;
+/** a lost wrench (plan.lose): pulled away along the reach (speed cm/s + accel cm/s², at the hand's scale 100), rising
+ *  off the paper (rise cm/s), turning (spin rad/s), dwindling between fade0 and fade1 s after the release */
+const LOSE = { speed: 3, accel: 9, rise: 2.5, spin: 1.2, fade0: 0.3, fade1: 1.1 };
 const WRENCH_GRIP = new THREE.Vector3(0.115, -0.026, -0.012);
 /** the wrench's axes in the hand frame: its long axis along the fingers (open end forward), lying flat (thickness along the back of the hand) */
 const WRENCH_BASIS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
@@ -627,7 +632,8 @@ export class FtHand {
     this.root.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
     // the engineer's shirt sleeve over the forearm's cut end (hand frame, metres; it rides the root)
-    const cotton = new THREE.MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.92 });
+    // (an oxford-blue shirt: a white one under the lamp's warm key read as more skin, the cuff as a crease in the arm)
+    const cotton = new THREE.MeshStandardMaterial({ color: SLEEVE_COLOR, roughness: 0.95 });
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.05, 0.6, 32, 1, true), cotton);
     sleeve.rotation.z = Math.PI / 2;
     sleeve.position.x = -0.08 - 0.3;
@@ -731,10 +737,12 @@ export class FtHand {
         const h = inHand(p.release!);
         const a = t - p.release!;
         if (p.lose) {
-          // it slips away (out of reach) and fades
-          this.wrench.position.copy(h.pos).addScaledVector(dir, a * 6).addScaledVector(up, -a * 2);
-          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a * 2, a * 1.3, 0)));
-          this.wrench.scale.setScalar(Math.max(0.001, 1 - seg(a, 0.4, 1.2)));
+          // it is pulled out of the fingers, away along the reach and up off the paper (never down through it),
+          // turning slowly, and dwindles into the glow
+          const L = LOSE;
+          this.wrench.position.copy(h.pos).addScaledVector(dir, (L.speed * a + L.accel * a * a) * this.scale / 100).addScaledVector(up, L.rise * a * this.scale / 100);
+          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a * L.spin, a * L.spin * 0.6, 0)));
+          this.wrench.scale.setScalar(Math.max(0.001, 1 - minJerk(seg(a, L.fade0, L.fade1))));
         } else {
           this.wrench.position.copy(h.pos).addScaledVector(up, -Math.min(a * a * 400, Math.max(0, h.pos.dot(up) - 0.3)));
           this.wrench.quaternion.copy(h.quat);
