@@ -100,9 +100,11 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; f
  * pinned wides that hold their master still (no follow pan, look.ts followAim), by aspect and start in the released
  * timing (within APPROVED_T0). 10's 9:16 wide at 42.62 (41.82 as it plays) followed June to the lamp switch beside the
  * lens and back, and Felix in from the door: ~70 deg of pans in 5.7 s, up to 51 deg/s. The action spans the room's width
- * (the switch to the door), which no 9:16 frame holds, and other camera places panned as much; held, June walks out to
- * the switch and back in, and the room going dark tells the switch. (Hand-kept: genapproved.py rewrites only the tables
- * below.)
+ * (the switch to the door), which no 9:16 frame holds, and other camera places panned as much. Held on the door and
+ * the table, June walked out to the switch and was off the left edge while she spoke (the 9:16 spot check at a6946902),
+ * so its pin (APPROVED_WIDES 'book-10' port i 12) now aims at June's side, her chair to the wall switch, with a wider lens
+ * (fov 66). She stays in frame all shot; Felix at the door, not speaking, is out. (Hand-kept: genapproved.py rewrites
+ * only the tables below.)
  */
 export const HOLD_WIDES: Record<string, { asp: 'land' | 'port'; t0: number }[]> = {
   'book-10': [{ asp: 'port', t0: 42.62 }],
@@ -760,7 +762,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 12, "asp": "land", "kind": "wide", "t0": 42.62, "pos": [-0.2676, 1.55, 2.9], "target": [0.282, 1.2612, 0.0258], "fov": 58},
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0.0, "pos": [-1, 1.45, -1.6], "target": [1.9, 1.2, -0.6], "fov": 64},
     {"i": 9, "asp": "port", "kind": "wide", "t0": 31.26, "pos": [-1, 1.45, -1.6], "target": [1.9, 1.2, -0.6], "fov": 64},
-    {"i": 12, "asp": "port", "kind": "wide", "t0": 42.62, "pos": [-1.9, 1.8, 2.2232], "target": [0.282, 1.2612, 0.0258], "fov": 58},
+    {"i": 12, "asp": "port", "kind": "wide", "t0": 42.62, "pos": [-1.9, 1.8, 2.2232], "target": [-1.25, 1.25, -0.05], "fov": 66},
   ],
   "book-11": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0.0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
