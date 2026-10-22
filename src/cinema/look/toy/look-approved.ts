@@ -103,11 +103,14 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; f
  * (the switch to the door), which no 9:16 frame holds, and other camera places panned as much. Held on the door and
  * the table, June walked out to the switch and was off the left edge while she spoke (the 9:16 spot check at a6946902),
  * so its pin (APPROVED_WIDES 'book-10' port i 12) now aims at June's side, her chair to the wall switch, with a wider lens
- * (fov 66). She stays in frame all shot; Felix at the door, not speaking, is out. (Hand-kept: genapproved.py rewrites
- * only the tables below.)
+ * (fov 66). She stays in frame all shot; Felix at the door, not speaking, is out. 13's 9:16 establish (0-6.89) is held
+ * too: its follow went after June's walk to the wall switch and lost Felix, who speaks the film's first line (1.00-5.01);
+ * its pin now stands back against the front wall with a wider lens (fov 74) that holds his place and her whole walk.
+ * (Hand-kept: genapproved.py rewrites only the tables below.)
  */
 export const HOLD_WIDES: Record<string, { asp: 'land' | 'port'; t0: number }[]> = {
   'book-10': [{ asp: 'port', t0: 42.62 }],
+  'book-13': [{ asp: 'port', t0: 0 }],
 };
 export function holdsWide(id: string, asp: 'land' | 'port', t0: number) {
   return !!HOLD_WIDES[id]?.some((h) => h.asp === asp && Math.abs(h.t0 - t0) < APPROVED_T0);
@@ -782,7 +785,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [-0.1747, 1.55, 2.9], "target": [-0.2623, 1.2053, 0.0606], "fov": 50.47},
     {"i": 4, "asp": "land", "kind": "wide", "t0": 23.48, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 9, "asp": "land", "kind": "wide", "t0": 49.56, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
-    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.9, 1.55, 2.6763], "target": [-0.2623, 1.2053, 0.0606], "fov": 58},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.95, 1.6, 2.9], "target": [-0.75, 1.2, 0.15], "fov": 74},
     {"i": 4, "asp": "port", "kind": "wide", "t0": 23.48, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 9, "asp": "port", "kind": "wide", "t0": 49.56, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
