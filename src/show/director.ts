@@ -86,6 +86,14 @@ const NOW = /^now\b/;
  * as if the line weren't there
  */
 const PORT_SHOT = /^port\s+/;
+/**
+ * LOOK_CUT: an `@shot insert <prop>` cuts on the look that leads to it, an eyeline match: where someone's `@do <who> look
+ * <prop>` falls in the gap before the line the insert is for, the cut comes `after` s past that look, and never before
+ * the last line has ended (never mid-word). 06's homework: Felix turns from June to the fridge as his line ends (7.15),
+ * and cutting at June's line (8.13) held a second of the back of his head, which filled the 9:16 close (review-r11).
+ * Now it cuts at 7.20. `&toylookcut=0` plays the cut at the line
+ */
+const LOOK_CUT = { after: 0.05, on: typeof location === 'undefined' || !/[?&]toylookcut=0\b/.test(location.search) };
 /** lines shorter than this in quick back-and-forth stay on a two-shot (s) */
 const QUICK = 1.4;
 /** every Nth cut is a wider shot, so the room stays readable */
@@ -458,9 +466,16 @@ export class Director {
       if (l.t1 <= est) continue;
       const prev = shots[shots.length - 1];
       const before = was ?? prev;
-      const at = Math.max(l.t0 - CUT_LEAD, before.t0 + MIN_SHOT);
-      if (at >= l.t1 - 0.4) continue; // no room for a cut: stay on the current shot
       const spec = overrides.get(k);
+      let at = Math.max(l.t0 - CUT_LEAD, before.t0 + MIN_SHOT);
+      // (LOOK_CUT: an insert cuts on the look that leads to it)
+      const ins = spec ? /^insert\s+(\S+)/.exec(spec) : null;
+      if (ins && LOOK_CUT.on) {
+        const lastEnd = k > 0 ? this.lines[k - 1].t1 : 0;
+        const look = this.timing.events.find((e) => e.kind === 'do' && e.t >= lastEnd - 0.01 && e.t < l.t0 && new RegExp(`^\\S+\\s+look\\s+${ins[1]}\\s*$`).test(e.text.trim()));
+        if (look) at = Math.min(at, Math.max(look.t + LOOK_CUT.after, lastEnd + LOOK_CUT.after, before.t0 + MIN_SHOT));
+      }
+      if (at >= l.t1 - 0.4) continue; // no room for a cut: stay on the current shot
       const len = l.t1 - l.t0;
       const nextL = this.lines[k + 1];
       const quick = len < QUICK && (!nextL || nextL.t1 - nextL.t0 < QUICK * 1.4) && nextL?.speaker !== l.speaker;

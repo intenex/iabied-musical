@@ -42,16 +42,18 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   (pos [-1.4,1.55,2.4] -> [-0.04,1.3,-0.27] fov 52): Felix centred at the stove. 06~learn-values' establish and 13.15 wide
   ([-0.15,1.45,3] -> [-0.75,1.25,-1.0] fov 48): the pair at the window centred, twice the size. QA: counts identical.
 
+- **06 7.20: the homework insert cuts on the look** (the commit "06: the homework insert cuts on the look..."). LOOK_CUT
+  (director.ts): an `@shot insert <prop>` cuts 0.05 s past a `@do <who> look <prop>` in the gap before its line, never
+  before the last line ends; `&toylookcut=0` is the old cut. The director chose it, both aspects. Shot lists of all films,
+  both aspects: only 06 changes. QA: counts identical. Clips `9-lookcut-book-06-5.5-9.5-*` (16:9), `9-port-06-5.5-9.5-*`.
+
 **Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
 (t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.75
 (k 0.8, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1); 05~retrain port establish i 0 (above); 06~learn-values port establish i 0 and wide i 4
 at 13.15 (above). (Plus run 7's list below.)
 
-**Now:** 06 7.0-8.13, the director chose (a): LOOK_CUT in director.ts, an `@shot insert X` cuts on a preceding `@do
-<who> look X` (06 at 7.20 instead of 8.13), WIP in out/wt-kdev and on next-keeper-r8; the 36-film shot-list diff (both
-aspects) shows only 06 (06's close ends 7.20, the insert starts there); 06's QA in both aspects is running (out/wt-kdev
-at 594e87da + LOOK_CUT, dist-06 on :5199; `<M>/keeper-r8w2/lookcut.patch`). Then the 16:9 OTS polish at 14~warning 11.54
-(the director: June's shoulder ~30% of the frame; k 0.8 -> 0.65 narrows it to ~18% at 30-31 deg). Diagnosed and left (the director agreed): the settle items (in all three
+**Now:** the 16:9 OTS polish at 14~warning 11.54 (the director: June's shoulder ~30% of the frame): land ang -0.78, k 0.8 -> 0.6
+narrows it to ~17% at 30 deg (eyeline.mts); QA in out/wt-props (dist-w14b, :5196) against the landed f0a5cbac state (`<M>/keeper-r8w2/c/w14`). Diagnosed and left (the director agreed): the settle items (in all three
 the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
 08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it) and 18 51.43's tee
 (the window's backlight as he turns; the close key lights the face only, a show-wide light change).
