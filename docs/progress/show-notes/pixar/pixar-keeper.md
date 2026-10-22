@@ -55,8 +55,12 @@ the middle, Felix at the right with his face in by 62.8, all clear of each other
 **Left:** QA 19 (running from :5198 `dist-p19` in out/wt-kdev, into `c/p19` against `c/m19`; diff `qa19-diff.txt`),
 then land.
 
-**13 0-6.89 (establish): not started.** The follow takes June (walking to the lamp switch) and drops Felix, who speaks
-1.00-5.01. It's the same in live. Probably a 9:16 hold (HOLD_WIDES) aimed to keep Felix and June's walk, like 10's.
+**13 0-6.89 (establish): planned, not built.** The 9:16 pin stands at the front left (pos [-1.9, 1.55, 2.68], fov
+58), and the follow pans after June. She walks from her chair (-0.72, 0.10) to the wall switch (-1.72, 0.15), while
+Felix (speaking) stands at (0.67, 0.04). From there they span 41 deg, and the frame is 34.6 deg across. From the front
+right (pos about [2.0, 1.6, 2.6], aimed 42 deg left, target about [0.0, 1.2, 0.37], fov 62 = 37.3 deg across), June's
+whole walk and Felix span about 29-31 deg. Pin that for 13's 9:16 establish (APPROVED_WIDES port i 0), add it to
+HOLD_WIDES (`{ asp: 'port', t0: 0 }`) so it holds still, check 0-6.89 at 0.5 s steps, QA 13.
 
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
