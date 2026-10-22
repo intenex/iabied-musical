@@ -9,6 +9,7 @@ import { TrailContinuation } from './TrailContinuation.tsx';
 import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
 import { journeyHref, navigate, parseRoute, practiceHref, type Section } from './routing.ts';
+import {incidentInferenceContext} from './incident-inference-model.ts';
 
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
 const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
@@ -47,7 +48,29 @@ export function App() {
     if (initial.current) { initial.current = false; return; }
     window.scrollTo({ top: 0, behavior: 'instant' });
     main.current?.focus({ preventScroll: true });
-  }, [route.section, route.id, route.journey, route.stop, route.practice]);
+  }, [route.section, route.id, route.journey, route.stop, route.practice, route.question, route.incident, route.inference, route.evidence]);
+  useEffect(() => {
+    const incidentDestination=route.incident && ((route.section==='research'&&route.id===route.incident)||(route.section==='map'&&route.id==='agency'));
+    if ((!route.question && !incidentDestination) || !main.current) return;
+    let frame = 0;
+    // Lazy rooms and optional exercises can appear after the route has changed.
+    // Reveal only the authored destination selected by this URL; record no attempt.
+    const reveal = () => {
+      const target = route.question
+        ? Array.from(main.current?.querySelectorAll<HTMLElement>('[data-challenge-id]') ?? []).find(node => node.dataset.challengeId === route.question)
+        : main.current?.querySelector<HTMLElement>('[data-incident-inference]');
+      if (!target) return false;
+      for (let parent = target.parentElement; parent && parent !== main.current; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      frame = requestAnimationFrame(() => { target.scrollIntoView({block:'start',behavior:'instant'}); target.focus({preventScroll:true}); });
+      return true;
+    };
+    if (reveal()) return () => cancelAnimationFrame(frame);
+    const observer = new MutationObserver(() => { if (reveal()) observer.disconnect(); });
+    observer.observe(main.current, {childList:true,subtree:true,attributes:true,attributeFilter:['data-challenge-id']});
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [route.section, route.id, route.question, route.incident, route.inference, route.evidence]);
   return <div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
     // Keep a practice return available through the header and footer as well as room links.
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !route.practice) return;
@@ -81,14 +104,14 @@ export function App() {
         <Suspense fallback={<div className="ob-loading" role="status">Opening the room…</div>}>
           {route.section === 'home' && <ObservatoryHome startAtExperiment={route.id === 'try'} />}
           {(route.section === 'wish' || route.section === 'deployment') && <Experiments key={route.section} initial={route.section} onComplete={completeExperiment} onNavigate={followRoute} />}
-          {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} />}
+          {(route.section === 'map' || route.section === 'objections') && <ArgumentAtlas mode={route.section} initialId={route.id} onNavigate={followRoute} incidentContext={incidentInferenceContext(route)} questionId={route.question} />}
           {route.section === 'learn' && (route.id === 'audit' ? <AuditSelectionLab /> : <NeuralWorkshop initialId={route.id} />)}
-          {route.section === 'progress' && <LearningProgress key={route.id??'all'} initialId={route.id} practiceId={route.practice}/>}
+          {route.section === 'progress' && <LearningProgress key={route.id??'all'} initialId={route.id} practiceId={route.practice} journeyId={route.journey} stopId={route.stop}/>}
           {route.section === 'journey' && <Journey key={`${route.id}/${route.stop ?? ''}`} initialId={route.id} initialStopId={route.stop} />}
           {route.section === 'notebook' && <Notebook />}
           {route.section === 'sources' && <ReadingRoom />}
           {route.section === 'guide' && <Guide initialClaim={route.id} />}
-          {route.section === 'research' && <ResearchRoom initialId={route.id} />}
+          {route.section === 'research' && <ResearchRoom initialId={route.id} incidentContext={incidentInferenceContext(route)} questionId={route.question} />}
           {(route.section === 'mirror'||route.section === 'treaty') && <FrontierRooms initial={route.section} onComplete={completeExperiment} />}
           {(route.section === 'court'||route.section === 'future') && <ReflectionRooms initial={route.section} />}
         </Suspense>

@@ -22,7 +22,7 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
   const sources=RESEARCH_STUDIES.filter(study=>sourceIds.includes(study.id));
   const activity=getPracticePath(id);
   function submit(event:React.FormEvent){event.preventDefault();if(!selected||answer!==null||!correct)return;setAnswer(selected);recordAttempt({challengeId:id,topic,correct:selected===correctId,confidence,practice:practice||practiceOnly});}
-  return <section className="ob-checkpoint" aria-labelledby={`${name}-title`}>
+  return <section className="ob-checkpoint" data-challenge-id={id} tabIndex={-1} aria-labelledby={`${name}-title`}>
     <p className="ob-kicker">Prediction → explanation → practice</p>
     <h3 id={`${name}-title`}>{title}</h3>
     <form onSubmit={submit}>

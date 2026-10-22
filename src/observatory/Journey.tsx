@@ -23,7 +23,9 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
   const activity = journeyActivity(journey, data, notebook.completed);
   const nextStop = journey.stops[Math.max(0, activity.nextIndex)];
   const returnedStop = journey.stops.find(stop => stop.id === initialStopId);
-  const heroStop = returnedStop ?? nextStop;
+  const returnedEvidence = returnedStop ? activity.stops[journey.stops.indexOf(returnedStop)] : undefined;
+  const continueFromAnswered = returnedEvidence?.status === 'answered' && activity.nextIndex >= 0;
+  const heroStop = continueFromAnswered ? nextStop : returnedStop ?? nextStop;
   const [selected, setSelected] = useState(() => { const requested = journey.stops.findIndex(stop => stop.id === initialStopId); return requested >= 0 ? requested : Math.max(0, activity.nextIndex); });
   const [depth, setDepth] = useState<Depth>('plain');
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -44,7 +46,7 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
   return <div className="jy-journey">
     <header className="jy-hero">
       <div><p className="ob-kicker">Guided learning · Five steps at your pace</p><h1>Choose a question.<br /><em>Learn by trying.</em></h1></div>
-      <div className="jy-hero-start"><p>Choose a topic below. Each path links an experiment, an explanation, and research you can check. Start anywhere; every step is open.</p><a className="ob-button ob-button-primary jy-quick-start" href={journeyHref(heroStop.href,journey.id,heroStop.id)}><span>{heroStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{returnedStop ? `Resume stop ${journey.stops.indexOf(returnedStop) + 1} of ${journey.stops.length}` : activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{heroStop.question}</p></div>
+      <div className="jy-hero-start"><p>{continueFromAnswered ? `You have a correct practice answer from “${returnedStop!.title}”. Keep the distinction, then try the next unexplored question.` : 'Choose a topic below. Each path links an experiment, an explanation, and research you can check. Start anywhere; every step is open.'}</p><a className="ob-button ob-button-primary jy-quick-start" href={journeyHref(heroStop.href,journey.id,heroStop.id)}><span>{continueFromAnswered ? `Continue: ${heroStop.title}` : heroStop.actionLabel}</span><span aria-hidden="true">↗</span></a><p className="jy-quick-question"><span>{continueFromAnswered ? `Next unexplored · Stop ${journey.stops.indexOf(heroStop) + 1} of ${journey.stops.length}` : returnedStop ? `${returnedEvidence?.status === 'answered' ? 'Revisit' : 'Resume'} stop ${journey.stops.indexOf(returnedStop) + 1} of ${journey.stops.length}` : activity.nextIndex === -1 ? 'Revisit this trail' : activity.recorded ? 'Continue your trail' : 'Begin this trail'}</span>{heroStop.question}</p>{continueFromAnswered && returnedStop ? <a className="ob-text-link jy-hero-revisit" href={journeyHref(returnedStop.href,journey.id,returnedStop.id)}>Revisit {returnedStop.id === 'wish' ? 'the garden' : `“${returnedStop.title}”`} ↗</a> : null}</div>
     </header>
     <nav className="jy-intents" aria-label="Choose a learning journey">
       {JOURNEYS.map((path, index) => <a key={path.id} href={`#/journey/${path.id}`} aria-current={path.id === journey.id ? 'page' : undefined}><span aria-hidden="true">0{index + 1}</span>{path.label}<i aria-hidden="true">↗</i></a>)}
@@ -77,7 +79,7 @@ export function Journey({ initialId, initialStopId }: { initialId?: string; init
       </div>
       {checkpoint && <TransferQuestion key={`${journey.id}-${stop.id}`} challenge={checkpoint} />}
     </section>
-    <footer className="jy-method"><div><p className="ob-kicker">What the progress markers mean</p><p>Markers use existing practice answers and completed room activities saved in this browser. Opening a page does not earn a marker. A correct answer is evidence about that question, not mastery of a subject or agreement with the book.</p>{(!durable || !notebookDurable) && <p className="jy-storage" role="status">Browser storage is unavailable for some activity. Export your learning record and notes to keep a copy; this tab’s activity may not survive a reload.</p>}</div><div><a href="#/progress">Inspect or export your learning record →</a><a href="#/notebook">Keep a private question in your notes →</a><a href="#/research">Explore beyond these selected trails →</a><p>These are curated paths through this edition, with room to branch. They are not an exhaustive course or a research consensus.</p></div></footer>
+    <footer className="jy-method"><div><p className="ob-kicker">What the progress markers mean</p><p>Markers use existing practice answers and completed room activities saved in this browser. Opening a page does not earn a marker. A correct answer is evidence about that question, not mastery of a subject or agreement with the book.</p>{(!durable || !notebookDurable) && <p className="jy-storage" role="status">Browser storage is unavailable for some activity. Export your learning record and notes to keep a copy; this tab’s activity may not survive a reload.</p>}</div><div><a href={journeyHref('#/progress',journey.id,stop.id)}>Inspect or export your learning record →</a><a href="#/notebook">Keep a private question in your notes →</a><a href="#/research">Explore beyond these selected trails →</a><p>These are curated paths through this edition, with room to branch. They are not an exhaustive course or a research consensus.</p></div></footer>
   </div>;
 }
 

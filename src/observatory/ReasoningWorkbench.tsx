@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { recordAttempt } from './learning-store.ts';
 import './reasoning-workbench.css';
 
@@ -17,13 +17,15 @@ const cases = [
   { id: 'test', text: 'All four candidate rules in the Training Mirror get every original example right.', kind: 'observation', why: 'This is checkable inside the specified toy task. It does not tell us which rule an actual model has learned.', link: '#/mirror', next: 'Design a test that separates them' },
 ] as const;
 
-export function ReasoningWorkbench() {
-  const [index, setIndex] = useState(0);
+export function ReasoningWorkbench({ questionId }: { questionId?: string }) {
+  const requested = cases.findIndex(item => `reasoning-${item.id}` === questionId);
+  const [index, setIndex] = useState(requested >= 0 ? requested : 0);
   const [choice, setChoice] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
+  useEffect(() => { if (requested >= 0) { setIndex(requested); setChoice(null); setChecked(false); } }, [questionId, requested]);
   const item = cases[index];
   const correct = choice === item.kind;
-  return <section className="rw-bench" aria-labelledby="rw-title">
+  return <section className="rw-bench" tabIndex={-1} data-challenge-id={`reasoning-${item.id}`} aria-labelledby="rw-title">
     <div className="rw-heading"><div><p className="ob-kicker">The inference detective · a six-card challenge</p><h2 id="rw-title">What kind of claim<br/><em>is in your hand?</em></h2></div><p>Separate what happened, what follows, what is a comparison, and what someone recommends. You can understand a claim without agreeing with it.</p></div>
     <div className="rw-stage">
       <div className={`rw-specimen${checked ? ' is-sorted' : ''}`}><span className="ob-kicker">Card {String(index + 1).padStart(2, '0')} / 06</span><p>{item.text}</p><span className="rw-corner" aria-hidden="true">⌖</span></div>

@@ -7,7 +7,7 @@ import { RESEARCH_CONNECTION_GRAPH as graph, type ResearchConnection } from '../
 import { getResearchBridge, BRIDGE_INFERENCE_CHECKS } from '../../src/observatory/research-bridge-content.ts';
 
 const base = process.env.OBSERVATORY_BRIDGES_QA_URL ?? process.env.OBSERVATORY_CONNECTIONS_QA_URL ?? `${process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/'}#/research/connections`;
-const output = new URL('../../out/observatory-bridges-qa/', import.meta.url).pathname;
+const output = process.env.OBSERVATORY_QA_OUT ?? new URL('../../out/observatory-bridges-qa/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
@@ -59,9 +59,57 @@ try {
       const bridge = await openEdge(edge);
       assert.equal(await page.locator('.rb-room h3').innerText(), bridge.relation);
       assert.deepEqual(await page.locator('.rb-endpoint h4').allTextContents(), bridge.endpoints.map(endpoint => endpoint.label));
-      assert.ok((await page.locator('.rb-panel').innerText()).includes(bridge.connection));
-      await page.locator('.rb-lenses').getByRole('button', { name: 'Where it stops' }).click();
-      assert.ok((await page.locator('.rb-panel').innerText()).includes(bridge.inference));
+      if (bridge.id === 'premise:hugging-face-agent-intrusion:agency') {
+        const lab = page.locator('[data-incident-inference]');
+        await lab.getByRole('button', { name: /An enduring independent goal/ }).click();
+        await lab.getByRole('button', { name: /03 Change the route/ }).click();
+        await lab.getByRole('button', { name: 'Fits both explanations', exact: true }).click();
+        assert.equal(await lab.getAttribute('data-inference'), 'enduring');
+        assert.equal(await lab.getAttribute('data-evidence'), 'adaptation');
+        assert.match(await lab.locator('.ii-reading').innerText(), /Changing methods.*both explanations/);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await lab.getByRole('button', { name: /Pursuit of the supplied task/ }).click();
+        await lab.getByRole('button', { name: /Reach a launchpad/ }).click();
+        await lab.getByRole('button', { name: 'Supports this claim', exact: true }).click();
+        assert.equal(await lab.locator('.ii-mechanism').getAttribute('data-mechanism'), 'access');
+        assert.match(await lab.locator('.ii-mechanism').innerText(), /Surrounding pattern/);
+        assert.equal(await lab.locator('.ii-visual-verdict').getAttribute('data-editorial-role'), 'insufficient', 'editorial evidence does not follow an invalid Supports placement');
+        await lab.getByRole('button', { name: /03 Change the route/ }).click();
+        await lab.getByRole('button', { name: 'Supports this claim', exact: true }).click();
+        assert.equal(await lab.locator('.ii-mechanism').getAttribute('data-mechanism'), 'adaptation');
+        assert.match(await lab.locator('.ii-mechanism').innerText(), /Remote request.*Blocked.*Local file read.*Files returned.*No code ran.*Template flaw.*Commands ran/s);
+        assert.equal(await lab.locator('.ii-visual-verdict').getAttribute('data-editorial-role'), 'supports');
+        const fixedMechanism = await lab.locator('.ii-mechanism').innerHTML();
+        assert.equal(await lab.locator('.ii-graph-trace').evaluate(el => getComputedStyle(el).animationName), 'ii-selection-trace');
+        assert.match(await lab.locator('.ii-graph-trace').getAttribute('d') ?? '', /H404$/);
+        await lab.getByRole('button', { name: /An enduring independent goal/ }).click();
+        assert.equal(await lab.locator('.ii-mechanism').innerHTML(), fixedMechanism, 'claim changes leave the historical mechanism fixed');
+        assert.match(await lab.locator('.ii-graph-trace').getAttribute('d') ?? '', /H324$/, 'stronger inference trace stops before the untested gap');
+        await page.waitForFunction(() => document.querySelector('.ii-drawing')?.getAnimations({ subtree: true }).every(animation => animation.playState === 'finished'));
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        assert.equal(await lab.locator('.ii-graph-trace').evaluate(el => getComputedStyle(el).display), 'none');
+        assert.equal(await lab.getAttribute('data-inference'), 'enduring');
+        for (const width of [1440, 390, 320]) {
+          await page.setViewportSize({ width, height: 844 });
+          await assertLayout();
+          assert.equal(await lab.locator('.ii-depth[open]').count(), 0, 'depth starts optional');
+          await lab.locator('.ii-connection').screenshot({ path: `${output}/incident-inference-${width}.png` });
+        }
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await lab.locator('.ii-source-depth>summary').click();
+        await lab.getByRole('button', { name: 'METR / Redwood Agent behavior', exact: true }).click();
+        assert.match(await lab.locator('.ii-source-selector').innerText(), /fool the automated scorer/);
+        assert.equal(await lab.locator('.ii-action-chain').getAttribute('data-lens'), 'behavior');
+        await lab.locator('.ii-record-source>summary').click();
+        assert.match(await lab.locator('.ii-record-source').innerText(), /Hugging Face security team/i);
+        assert.ok(await lab.locator('a[href*="#vector-1-hdf5-external-raw-storage-file-read"]').count());
+        assert.ok(await lab.locator('a[href*="#vector-2-jinja2-template-injection"]').count());
+        assert.match(await page.locator('.rb-endpoint-1 .rb-explore').getAttribute('href') ?? '', /inference=enduring&evidence=adaptation/);
+      } else {
+        assert.ok((await page.locator('.rb-panel').innerText()).includes(bridge.connection));
+        await page.locator('.rb-lenses').getByRole('button', { name: 'Where it stops' }).click();
+        assert.ok((await page.locator('.rb-panel').innerText()).includes(bridge.inference));
+      }
       await page.getByRole('button', { name: 'Back to this connection' }).click();
       assert.equal(await page.locator('.rb-room').count(), 0);
     }

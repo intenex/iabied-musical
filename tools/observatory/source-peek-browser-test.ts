@@ -28,6 +28,7 @@ async function inspectPhoneScene(peek:Locator, page:Page, width:number, label:st
       objects:Array.from(el.querySelectorAll('.is-zone[data-active=true] :is(svg,.is-server,.is-document,.is-records,.ri-object)')).map(node=>({width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})),
       labels:Array.from(el.querySelectorAll('.is-zone[data-active=true] :is(.is-agent strong,.is-server>strong,.is-document>strong,.is-message-board span)')).map(node=>({font:parseFloat(getComputedStyle(node).fontSize)})),
     }));
+    geometry.push({label,width,step:i,...measured});
     assert(measured.replay.width>=240,`${label}: preview needs a readable phone width`);
     assert(measured.narrative.width>=200&&measured.narrative.font>=14,`${label}: narrative must remain readable inside the nested card`);
     assert(measured.steps.every(s=>s.height>=44&&s.width>=200&&s.font>=12),`${label}: full-width readable step controls`);
@@ -35,7 +36,6 @@ async function inspectPhoneScene(peek:Locator, page:Page, width:number, label:st
     assert(measured.objects.some(o=>o.width>=40&&o.height>=20),`${label}: the step retains an actual visual object`);
     assert(measured.labels.every(l=>l.font>=12),`${label}: actor and object labels must remain readable`);
     assert(await replay.locator('.ir-controls button').evaluateAll(els=>els.every(el=>el.getBoundingClientRect().height>=44)),`${label}: touch targets`);
-    geometry.push({label,width,step:i,...measured});
   }
   await steps.first().click();
   const firstLink=peek.locator('.ob-source-peek-links a').first();
@@ -74,6 +74,7 @@ try {
           assert.ok(await peek.locator('.ob-source-peek-signal').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 11));
           await summary.focus(); await summary.press('Enter');
           assert.notEqual(await peek.getAttribute('open'), null);
+          await peek.locator('[data-source-visual="ready"]').waitFor();
           if (study.incident) assert.equal(await peek.locator('.ob-source-peek-setting').innerText(), evidenceExplanation(study));
           if(study.incident&&claim.id==='testing-gap')await inspectPhoneScene(peek,page,width,`map/${claim.id}/${study.id}`);
           assert.ok((await peek.locator('.ob-source-peek-credit').innerText()).includes(study.reviewedOn));
@@ -91,10 +92,11 @@ try {
       await objection.locator('.ob-objection-body').waitFor();
       if(await objection.locator('.os-discussion>summary').count())await objection.locator('.os-discussion>summary').click();
       await objection.locator('.ob-source-peek').waitFor();
-      const incidentPeeks=objection.locator('.ob-source-peek-study').filter({has:page.locator('.ir-replay')});
+      const incidentPeeks=objection.locator('.ob-source-peek-study').filter({has:page.locator('.ob-source-peek-scene')});
       assert(await incidentPeeks.count()>0,'Layered-control keeps an incident preview alongside the controlled study');
       for(let i=0;i<await incidentPeeks.count();i++){
         const peek=incidentPeeks.nth(i);await peek.locator(':scope>summary').click();
+        await peek.locator('.ir-replay').waitFor();
         await inspectPhoneScene(peek,page,width,`objections/layered-control/incident-${i+1}`);
         if(i===0)await peek.locator('.ir-replay').screenshot({path:`${output}/objection-scene-${width}.jpg`,type:'jpeg',quality:86});
         await peek.locator(':scope>summary').click();
