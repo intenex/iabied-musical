@@ -350,6 +350,11 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Director-checked on stills: Felix is bigger and central in 05~retrain, and both figures are larger in 06~learn-values. Pairs in 9-port-*.
     - 06 LOOK_CUT's shot-list diff over 36 films, both aspects, changes only 06 (the close runs 1.70-7.20, the insert from 7.20). Its QA is running.
     - The 14~warning shoulder polish is being probed: about 18% shoulder at the same 29 deg eye-line.
+  - Keeper landed 8cf13715 and a5c980bc, both confirmed on origin/main.
+    - **8cf13715 (06 LOOK_CUT):** the homework insert cuts on Felix's look at 7.20, not 8.13. Off switch `&toylookcut=0`.
+      - Only 06 changes in either aspect, the QA counts are the same, and there's no jump before the cut.
+      - Director-checked: about 0.25 s of his turn, not 1 s of the back of his head. Pairs: 9-lookcut and 9-port-06.
+    - **a5c980bc (14~warning shoulder polish):** June's shoulder is about 17% of the frame, not 30%, with the eye-line at 30 deg. Director-checked. **The keeper's list is done; it's wrapping.**
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
