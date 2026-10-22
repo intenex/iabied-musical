@@ -180,6 +180,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - keeper-r7b: Felix's hair as an opt-in switch, off by default.
     - Reviewer review-r9-eyehold: r8 against r9 for EYE_HOLD regressions, findings in `<M>/review-r9/findings.md`.
     - **If the limit cut them off, read each builder's RESUME HERE and `<M>/review-r9/findings.md` first.**
+    - 00:15 UTC (95%): added reviewer review-r9-lips, a lip-sync survey of 8-10 new samples on full-r9, with findings in `<M>/review-r9-lips/findings.md`. Route its faults to face.
     - Face's lid and iris check finished clean on all 26 films (fab4c770).
     - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
