@@ -1,0 +1,23 @@
+# The music-video polish pass: director's log (from 2026-10-22 20:45 UTC)
+
+The user's direction and the builders' brief: [brief.md](brief.md). One progress file per film: `NN.md` (each opens with its builder's RESUME HERE). Before/after clips and whole-film renders for the user: `out/review/mv/` (gitignored), one-line descriptions in `out/review/mv/<NN>.txt`.
+
+The user's rule for this pass: run each 5-hour window to about 98%, pause, resume as soon as it resets, until the weekly limit hits 100%. Nothing is released or deployed without the user's word.
+
+## Wave 1 (started ~20:50 UTC 2026-10-22): Act III and No. 08
+
+| film | builder | short / hero prefix | worktree / port | branch |
+|---|---|---|---|---|
+| 13 First Try | mv-13 | try / ft- | out/wt-mv-13 :5240 | next-mv-13 |
+| 14 Prompt Critical | mv-14 | pc / pc- | out/wt-mv-14 :5242 | next-mv-14 |
+| 15 Lead Into Gold (old-timey talkers) | mv-15 | gold / gd- | out/wt-mv-15 :5244 | next-mv-15 |
+| 16 I Don't Want to Be Alarmist (old-timey talkers) | mv-16 | alarm / al- | out/wt-mv-16 :5246 | next-mv-16 |
+| 17 Ladder in the Dark | mv-17 | ladder / ld- | out/wt-mv-17 :5248 | next-mv-17 |
+| 18 Shut It Down | mv-18 | shut / sd- | out/wt-mv-18 :5250 | next-mv-18 |
+| 08 Point a Stick (the talking, the obsidian sharpening) | mv-08 | stick / ps- | out/wt-mv-08 :5252 | next-mv-08 |
+
+## Next waves (as builders finish)
+Act II: 10 Sixteen Hours (sixteen / sh-), 11 Sable-Mini (mini / mn-), 12 The World Doesn't End (world / wd-). Old-timey talkers: 07 Hopes and Copes (hopes / hc-, the toy theatre), 09 Could a Superintelligence (quiz / qz-, the puppets), 04 Go Hard (gohard / gh-, the 1960s caper). Then 19 Where There's Life (life / wl-), 05, 06, and a last pass on 01-03.
+
+## If a session ends mid-pass
+Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's builder (model opus) with: "You are mv-NN, resuming. Read docs/progress/mv/brief.md in full, then docs/progress/mv/NN.md's RESUME HERE, and continue." plus the film's line from the table above.
