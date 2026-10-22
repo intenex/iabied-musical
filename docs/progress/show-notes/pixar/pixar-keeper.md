@@ -16,6 +16,18 @@ shots/).
 - Visible, not blockers: 18 23.37-25.07 (June's face cut at the right while Felix speaks), 10 15.5 (Felix a sliver of
   hair), 01 29.9 (Felix clipped under an empty ceiling).
 
+**The live release (run 5, out/wt-rel :5189), 9:16, same moments** (`<M>/keeper-r8/port/live/live.jpg`):
+- 19's final wide: **the same in live.** It's centred on June at the table, Felix is cut at the right edge, and Ada is
+  never in. Pre-existing.
+- 10 at 42.8/44.0/45.0: **live keeps June in frame.** Its follow panned with her to the switch, and Felix at the door
+  was out. So this is mine: 52c65ef4 (HOLD_WIDES, 10's 9:16 wide held still to stop 51 deg/s pans) holds the frame on the
+  door and the table, and she walks out. Fix: hold still, but aimed at June's side (her chair to the switch), not
+  centred.
+- 13 at 1.5/3.0/4.5: **the same in live.** Felix is in at 1.5, then the follow takes June and he's out. Pre-existing.
+- 13 at 64.5/66.8: **live pans to Felix for his line** (66.8 shows him at the table). Now it holds June alone, so this is
+  a regression from a newer camera rule. Suspects: 4d6309f5 (9:16 wides that can't hold everyone widen to 1.3 and hold
+  still) or the follow's claim for the next subject. Check with `&toywidenold`.
+
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
 least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each
