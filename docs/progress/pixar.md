@@ -220,6 +220,9 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - The aligner work is next. 6.3% of words have voice peaks too far from the aligner for the fit to accept, and 262 syllables are fitted onto a hiss.
       - Step A, voiced peaks only (envcorr 0.465), is in patches/face-voiced-fit-wip.patch.
       - Step B, still to do, lets a word with no voiced peak borrow a neighbour's surplus peak. That's the fix for "eighty-six".
+  - The keeper landed 1c114759 (confirmed on origin/main): HAIR_WIN on by default, cap 0.4, warm 0.5. Felix's hair stays brown at the window in 18 and 18~enforce. Director-checked at 18 13.75: browner, with a faint cool sheen left at the back. The keeper's whole-show stills were clean.
+    - It's now on the visible 9:16 items: 18 23.37 in QA, 01 29.9, 06 1.7 and 10 15.5.
+    - A whole-show speaker-in-frame scan of 9:16 wides found two more lost reaction cuts (10 72.4, 11 23.8). Their fix is in QA.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
