@@ -1,5 +1,6 @@
-// usage: R=<tree> npx tsx tools/toycam/shots.mts <NN> [side] -> the film's shot list as that tree's engine builds it
+// usage: [ASP=port] R=<tree> npx tsx tools/toycam/shots.mts <NN> [side] -> the film's shot list as that tree's engine builds it
 // (SHOT t0 t1 kind subject other), a side film's with the parent's state up to where it branches. R defaults to here.
+// ASP=port: the 9:16 list, with the script's `@shot port …` cuts (director.ts PORT_SHOT); else the 16:9 one.
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const R = process.env.R ?? fileURLToPath(new URL('../..', import.meta.url));
@@ -20,4 +21,5 @@ if (side) {
 }
 const speakers = new Set<string>(timing.lines.map((l: any) => l.speaker));
 const d = new Director(script, timing, [...speakers]);
+d.portrait = process.env.ASP === 'port';
 for (const s of d.shots) console.log('SHOT', s.t0.toFixed(2), Math.min(s.t1, timing.duration).toFixed(2), s.kind, s.subject ?? '', s.other ?? '');

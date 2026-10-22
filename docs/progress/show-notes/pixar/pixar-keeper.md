@@ -22,14 +22,25 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   head swinging back from the lens (25 and 23 cm) are gone. Clips `9-port-18~enforce-0-3.13-*`, `9-port-18-0-1.70-*`.
   **For acting (not a camera fault in general):** any wide whose lens stands on the far side of a seated looker from her
   target can do this; the cheat's lerp shouldn't push a look past LOOK_BACK's band.
+- **10 72.59, 11 24.32, 13 66.13 and 67.83: the restored reaction cuts play in 9:16 only** (the commit "The restored
+  reaction cuts play in 9:16 only..."). In 16:9 each was a second, nearly identical two-shot, a one-frame jump of 24-50 px
+  (review-r11); full-r10 (f196119c) had no cut at any of them (camAt). PORT_SHOT (director.ts): `@shot port <spec>` is an
+  override in the 9:16 list only; the director builds a list per aspect, and `director.portrait` (set by scene-section.ts
+  from the cinema) picks it. 16:9's lists of 10, 11 and 13 equal f196119c's, and its camera there matches f196119c's within
+  2 mm. **Tools:** shots.mts takes `ASP=port`; finaldiff.sh and planlog.mts use each aspect's list; readback.sh writes
+  `shots-port.txt` where the lists differ and genapproved.py uses it for 9:16 plans (relwide.mts, widescope.mts and
+  regtimes.mts still read the 16:9 list). Clip `9-jumpcut-book-13-65.5-68.5-*` (16:9).
 
 **Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
 (t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52. (Plus run 7's list below.)
 
-**Now:** the director's priority: 10 72.57, 11 24.30 and 13 66.10/67.80, the restored reaction cuts are one-frame
-jumps in 16:9; make them 9:16-only. Then 06 7.0-8.13 (diagnosed: no static framing keeps his face, he turns ~180 deg
-away to the homework; the fix is a cut on the look, the director's call), then the settle items (06 1.70 is Felix still
-arriving at the window into a held frame, not a camera settle).
+**Now:** 14~warning 11.57-13.23, Felix's single from June's side (the director's): his look is 58 deg off the lens in 16:9
+(38 in 9:16; tools/toyface/eyeline.mts). Probing the single's swing toward her eye-line (out/wt-kdev; land -0.75 gives 29
+deg as an over-the-shoulder, port -0.7 gives 27). Then 06 7.0-8.13 (diagnosed: no static framing keeps his face, he turns
+~180 deg away to the homework; the fix is a cut on the look, the director's call), the settle items (diagnosed: in all three
+the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
+08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it), and the item-4 pins
+(05~retrain and 06~learn-values' 9:16 wides re-aimed on the speakers: `<M>/keeper-r8w2/item4.patch`, not QA'd yet).
 
 ## RESUME HERE (run 7, 2026-10-22 ~01:00-06:45 UTC, with the reset at 04:35: 9:16 WIDE BLOCKERS from the spot check at a6946902, and the hair window light; wrapped)
 

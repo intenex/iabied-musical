@@ -8,7 +8,7 @@ const { parseScript } = await import(R + '/src/show/script.ts');
 const { Director } = await import(R + '/src/show/director.ts');
 const [base, out, ...films] = process.argv.slice(2);
 const T = (v: string) => JSON.parse(readFileSync(`${R}/public/show/timing/${v}.json`, 'utf8'));
-function shotsOf(v: string): { t0: number; t1: number; kind: string; subject: string }[] {
+function shotsOf(v: string, asp: 'land' | 'port'): { t0: number; t1: number; kind: string; subject: string }[] {
   const [, id, side] = v.match(/^book-([0-9]+b?)(?:~(.+))?$/)!;
   const f = readdirSync(R + '/show/book').find((x) => x.startsWith(id + '-'))!;
   const script = parseScript(readFileSync(R + '/show/book/' + f, 'utf8'), f);
@@ -23,13 +23,15 @@ function shotsOf(v: string): { t0: number; t1: number; kind: string; subject: st
   }
   const speakers = new Set<string>(timing.lines.map((l: any) => l.speaker));
   const d = new Director(script, timing, [...speakers]);
+  // (each aspect's own list: 9:16 has the script's `@shot port …` cuts, director.ts PORT_SHOT)
+  d.portrait = asp === 'port';
   return d.shots.map((s: any) => ({ t0: s.t0, t1: Math.min(s.t1, timing.duration), kind: s.kind, subject: s.subject ?? '' }));
 }
 const browser = await launch();
 const res: Record<string, unknown> = {};
 for (const v of films) {
-  const shots = shotsOf(v);
   for (const [asp, w, h] of [['land', 640, 360], ['port', 360, 640]] as const) {
+    const shots = shotsOf(v, asp);
     const t0 = performance.now();
     let logs: string[] = [];
     let cams: unknown[] = [];

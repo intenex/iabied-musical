@@ -12,9 +12,10 @@
 out=${1:a}; A=$2; B=$3; shift 3; mkdir -p $out
 ROOT=${0:a:h:h:h}; cd $ROOT; . $ROOT/tools/toyqa/env.sh
 for v in "$@"; do
-  if [[ $v == *~* ]]; then sh=$(R=${SHOTS:-$ROOT} npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} 2>/dev/null); else sh=$(R=${SHOTS:-$ROOT} npx tsx tools/toycam/shots.mts $v 2>/dev/null); fi
-  ts=$(echo "$sh" | awk '/^SHOT/ {a=$2; b=$3; for (k=0;k<5;k++) { f=(k==0?0.02:(k==4?0.98:k*0.25)); printf "%s%.3f", (c++?",":""), a+(b-a)*f }}')
   for asp in land port; do
+    # (each aspect's own list: 9:16 has the script's `@shot port …` cuts, director.ts PORT_SHOT)
+    if [[ $v == *~* ]]; then sh=$(ASP=$asp R=${SHOTS:-$ROOT} npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} 2>/dev/null); else sh=$(ASP=$asp R=${SHOTS:-$ROOT} npx tsx tools/toycam/shots.mts $v 2>/dev/null); fi
+    ts=$(echo "$sh" | awk '/^SHOT/ {a=$2; b=$3; for (k=0;k<5;k++) { f=(k==0?0.02:(k==4?0.98:k*0.25)); printf "%s%.3f", (c++?",":""), a+(b-a)*f }}')
     if [ $asp = port ]; then WH="--w 216 --h 384"; else WH="--w 384 --h 216"; fi
     for s in A B; do
       base=${(P)s}; rm -rf $out/f$s

@@ -53,5 +53,5 @@ JUNE: [quiet, storytelling] They've grown a new AI. Sable. [slow, steady] One ni
 FELIX: [quickly, reassuring himself] We'd be watching its thoughts. They think out loud, in English.
 JUNE: [quiet, pointed] For now. Remember training? [uneasy] Whatever thinking got the right answer gets stronger. [hushed] *Whatever* thinking.
 FELIX: [uneasy, quiet] So?
-@shot two JUNE
+@shot port two JUNE
 JUNE: [hushed, intent] So listen.

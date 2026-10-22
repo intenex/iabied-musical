@@ -24,8 +24,12 @@ cd $ROOT
 for v in "$@"; do
   O=$OUT/book-$v; mkdir -p $O; rm -f $O/*(N)
   if [[ $v == *~* ]]; then R=$W npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} > $O/shots.txt; else R=$W npx tsx tools/toycam/shots.mts $v > $O/shots.txt; fi
-  ts=$(awk '$4!="establish" && $4!="wide" {printf "%s%.3f", (c++?",":""), $2+0.02}' $O/shots.txt)
+  # (the 9:16 list, with the script's `@shot port …` cuts, PORT_SHOT; kept only where it differs from the 16:9 one)
+  if [[ $v == *~* ]]; then ASP=port R=$W npx tsx tools/toycam/shots.mts ${v%%~*} ${v#*~} > $O/shots-port.txt; else ASP=port R=$W npx tsx tools/toycam/shots.mts $v > $O/shots-port.txt; fi
+  cmp -s $O/shots.txt $O/shots-port.txt && rm -f $O/shots-port.txt
   for asp in land port; do
+    SH=$O/shots.txt; [ $asp = port ] && [ -f $O/shots-port.txt ] && SH=$O/shots-port.txt
+    ts=$(awk '$4!="establish" && $4!="wide" {printf "%s%.3f", (c++?",":""), $2+0.02}' $SH)
     if [ $asp = port ]; then WH="--w 216 --h 384"; else WH="--w 384 --h 216"; fi
     if [ -n "$ts" ]; then
       npx tsx render/frames.ts --video book-$v ${=WH} --base http://127.0.0.1:$port --at $ts --q "&toycamdebug" --out $O/f > $O/full.txt 2>&1

@@ -51,7 +51,7 @@ FELIX: [quietly, almost to himself] It melted.
 JUNE: [softly, sad] Easy call.
 @beat 0.8
 @do FELIX drop glass ~
-@shot two FELIX
+@shot port two FELIX
 FELIX: [hushed, defeated] One try.
-@shot two JUNE
+@shot port two JUNE
 JUNE: [barely above a whisper] One.

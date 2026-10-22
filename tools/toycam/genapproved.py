@@ -52,9 +52,11 @@ def retimed(d):
 
 def plan_entries(film, d):
     rt = retimed(d)
-    ss = [l.split() for l in open(os.path.join(d, 'shots.txt')) if l.startswith('SHOT')]
     out = []
     for asp in ('land', 'port'):
+        # (a 9:16 list of its own where the script has `@shot port …` cuts, PORT_SHOT: readback.sh's shots-port.txt)
+        sf = os.path.join(d, 'shots-port.txt') if asp == 'port' and os.path.exists(os.path.join(d, 'shots-port.txt')) else os.path.join(d, 'shots.txt')
+        ss = [l.split() for l in open(sf) if l.startswith('SHOT')]
         for l in open(os.path.join(d, f'plans-{asp}.txt')):
             m = re.match(r'\[toy-plan\] (\w+) (\w+) ([\d.]+) (.*)', l.strip())
             if not m or m.group(4).startswith('resumes'):

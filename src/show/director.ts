@@ -16,6 +16,7 @@ import { Blocking } from './stage/blocking.ts';
  *   const d = new Director(script, timing);
  *   d.actor('JUNE', t)  → ActorCue    (who she looks at, her mouth, blink, nod …)
  *   d.shot(t)           → ShotCue & { u }   (u = 0..1 through the shot; choose it from sub.frameT)
+ *   d.portrait = true   → the 9:16 shot list (with the `@shot port …` cuts, PORT_SHOT); the stage sets it from the cinema
  *   d.line(t)           → the line being spoken (or null), for subtitles
  */
 
@@ -77,6 +78,14 @@ const ESTABLISH = 3.2;
 const CUT_LEAD = 0.12;
 /** `@shot now <spec>`: a cut at its place in a gap instead of at the next line */
 const NOW = /^now\b/;
+/**
+ * PORT_SHOT: `@shot port <spec>` is an override in the 9:16 cut only. A 9:16 two-shot frames its subject, so a short line
+ * of the other's played off-screen there, and these restore the live release's cuts to the speaker (10's "So listen.",
+ * 11's "Our?", 13's "One try." and back). In 16:9 the two-shot holds both at the table, and the same cut was a second,
+ * nearly identical two-shot: a one-frame jump of 24-50 px (review-r11, against full-r10's steady wide). 16:9 builds its list
+ * as if the line weren't there
+ */
+const PORT_SHOT = /^port\s+/;
 /** lines shorter than this in quick back-and-forth stay on a two-shot (s) */
 const QUICK = 1.4;
 /** every Nth cut is a wider shot, so the room stays readable */
@@ -184,7 +193,14 @@ interface MouthKey {
 export class Director {
   readonly lines: TimedDialogue[];
   readonly cast: string[];
-  readonly shots: ShotCue[] = [];
+  /** the shot list for the aspect on screen (PORT_SHOT): the 9:16 list in portrait, else the 16:9 one */
+  get shots(): ShotCue[] {
+    return this.portrait ? this.shotsPort : this.shotsLand;
+  }
+  /** which list `shots` and `shot()` give: the stage sets it from the cinema's aspect (scene-section) before the looks */
+  portrait = false;
+  private shotsPort: ShotCue[] = [];
+  private shotsLand: ShotCue[] = [];
   /** the reaction cuts (REACT): the listener on screen during someone else's long line */
   readonly reactions: ReactionCut[] = [];
   readonly duration: number;
@@ -217,7 +233,13 @@ export class Director {
       if (m && this.cast.includes(m[1])) this.propLooks.push({ who: m[1], what: m[2], t0: ev.t, t1: ev.t + 1.8 });
     }
     this.blocking = new Blocking(timing, this.cast);
-    this.buildShots();
+    this.shotsPort = this.buildShots(true);
+    // (the same list unless the script has a 9:16-only override)
+    const portOnly = script.items.some((it) => it.kind === 'shot' && it.side === timing.side && PORT_SHOT.test(it.spec));
+    // (REACT's listener cuts are kept once, the 9:16 list's)
+    const nr = this.reactions.length;
+    this.shotsLand = portOnly ? this.buildShots(false) : this.shotsPort;
+    this.reactions.length = nr;
   }
 
   /**
@@ -380,7 +402,7 @@ export class Director {
     }
   }
 
-  private buildShots() {
+  private buildShots(portrait: boolean): ShotCue[] {
     const shots: ShotCue[] = [];
     const end = this.duration;
     const [a, b] = this.cast;
@@ -392,7 +414,10 @@ export class Director {
       let li = 0;
       for (const it of this.script.items) {
         if (it.side !== this.timing.side) continue;
-        if (it.kind === 'shot' && !NOW.test(it.spec)) pending = it.spec;
+        // (PORT_SHOT: in 16:9 a 9:16-only override is as if it weren't there)
+        if (it.kind === 'shot' && PORT_SHOT.test(it.spec)) {
+          if (portrait) pending = it.spec.replace(PORT_SHOT, '');
+        } else if (it.kind === 'shot' && !NOW.test(it.spec)) pending = it.spec;
         if (it.kind === 'line') {
           if (pending) overrides.set(li, pending);
           pending = null;
@@ -492,7 +517,7 @@ export class Director {
     if (last && tail.subject === last.speaker && tail.kind !== 'wide') tail.push = Math.max(tail.push, 0.8);
     for (let i = 0; i < shots.length; i++) shots[i].t1 = i + 1 < shots.length ? shots[i + 1].t0 : end;
     if (!a && !b) shots.splice(1);
-    this.shots.push(...shots);
+    return shots;
   }
 }
 

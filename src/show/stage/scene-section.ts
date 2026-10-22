@@ -66,6 +66,8 @@ function looksUsed(scene: SceneInfo): string[] {
 const section: CinemaSection = {
   async setup(ctx: SectionCtx) {
     const scene = ctx.shared.scene as SceneInfo;
+    // (the shot list for this aspect, before the looks plan on it: PORT_SHOT, director.ts)
+    scene.director.portrait = ctx.cin.portrait;
     const loaded: Loaded[] = [];
     for (const name of looksUsed(scene)) {
       const mod = await (LOOKS[name] ?? LOOKS.preview)();
@@ -106,6 +108,7 @@ function current(ctx: SectionCtx, frameT: number): Loaded | undefined {
 
 function frameAt(ctx: SectionCtx, t: number, frameT: number): StageFrame {
   const scene = ctx.shared.scene as SceneInfo;
+  scene.director.portrait = ctx.cin.portrait;
   const state = scene.blocking.at(t);
   const cues: StageFrame['cues'] = {};
   for (const id of scene.cast) cues[id] = scene.director.actor(id, t);
