@@ -49,6 +49,24 @@ The suggested fix is to cap or drop the downward pitch and damp it to zero while
 6. **The known dark hole on rounded vowels.**
 7. **Optional:** a 1-frame visual lead, the animation convention.
 
+### Lip-sync, second pass (7 samples: 19, 12, 16~the-number, 07, 04, 02, 17~china)
+- **The missing W is confirmed in 3 more films:** "one" at 19 55.22, 12 19.74 and 17~china 5.14; "once" at 17~china 7.86. Every W spelled with an "o" failed (10 of 10). Every W spelled "w" works at normal speed: want, Would, We're, whatever, what's, switch.
+- **Quiet lines opening wide is confirmed in 4 films:**
+  - "Honestly" at 16~the-number 2.70
+  - "wants" and "can't" at 07 26.6 and 27.7
+  - "thermostat" at 04 8.2
+  - mildly "inside" and "table" at 19
+
+  12's quiet line is sized right.
+- **The widest open sometimes lands on the letter "a", not the stressed syllable:** "ther-mo-STAT" at 04 8.20-8.33. It's right in 02 "smarter"/"smartest" and 19 "in-SIDE".
+- **Unstressed or narrow vowels open as wide as stressed ones:** "the", "thing" and "is" at 02 33-35.
+- **Fast "we" loses its W** (07 28.70).
+- **New:** a final "o" said "oo" loses it. "Two" at 17~china puckers early in silence (6.90-7.07), then opens wide while the "oo" sounds (7.17), so it reads "tw-ah". Also two, to, do, who. "your" isn't rounded (04).
+- **Good everywhere:**
+  - M/B/P closures, F/V, rests and pauses;
+  - timing on the word's start within 0-2 frames;
+  - June's laugh flowing into her line at 19 50.4-56.5, which reads natural.
+
 ## 9:16 spot check (12 films, 540x960 stills at a6946902)
 **Blockers, phone cut only, all with one cause.** In a wide, two-shot or establishing shot, the 9:16 frame keeps one person (or the middle of the set) and drops the other, even the speaker or the scripted actor. 16:9 is fine at the same moment. Routed to the **keeper**. Whether the live release has the same framing is to be checked.
 1. **19 59.84-63.03, the final wide.** Ada appears in the doorway at 58.28 and never enters the frame. Felix, who is speaking, is cut down to a sleeve at the right edge, so the ending is lost. Director-confirmed (`cmp-19.jpg`).
