@@ -120,7 +120,7 @@ export class QuartetInset {
     const open = Math.max(0, Math.min(1, o.open ?? 1));
     this.quad.visible = open > 0.002;
     if (!this.quad.visible) return;
-    this.quartet.update(sub.t, { spread: 0.43, ...o.pose, pos: { x: 0, y: 0, z: 0 } });
+    this.quartet.update(sub.t, { spread: 0.43, frameT: sub.frameT, sub: { k: sub.k, n: sub.n }, ...o.pose, pos: { x: 0, y: 0, z: 0 } });
     const tq = o.look === 'three-quarter';
     this.camera.position.set(tq ? 1.0 : 0, 1.66, tq ? 2.55 : 2.75);
     this.camera.lookAt(0, 1.56, 0);

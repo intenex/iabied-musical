@@ -251,7 +251,8 @@ const section: CinemaSection = {
       mega: s === 'short' ? 0.15 * seg(t, T.but, T.but + 0.4) : 0,
       lean: s === 'maestro' ? 0.08 * seg(t, T.maestro - 0.1, T.maestro + 0.2) : 0,
       nod: s === 'pinch' ? -0.05 : 0,
-      tilt: Math.sin(t * 1.3) * 0.04,
+      // (r2: no constant sine tilt; the head performs the words itself, al-people › PERFORM)
+      sub,
     });
     const portrait = cin.portrait;
     let pos: THREE.Vector3;

@@ -25,8 +25,19 @@ import { Tagged, meshSparse, bakeAO, bakeRegions, bakeSkin } from './qz-puppets-
 
 // ====================================================================== the cast: body and face specs per role
 export type Role = 'crooner' | 'barber' | 'midgley' | 'photographer' | 'millionaire' | 'friend' | 'lady' | 'sailor' | 'groom' | 'bride' | 'technician' | 'official';
-export type MouthName = 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile';
-export const MOUTH_SHAPES: MouthName[] = ['closed', 'A', 'E', 'O', 'F', 'smile'];
+/**
+ * THE MOUTH LIBRARY (the replacement mouths). A grid of in-betweens, as a replacement-animation puppet film keeps
+ * them: an open level 0..4 (MOUTH_LEVELS) × the lips' spread r (round) · n (neutral) · w (wide), e.g. 'm0n' closed,
+ * 'm4n' a full open A, 'm3w' an E, 'm3r' an O; plus 'F' (the lower lip tucked under the teeth). al-people.ts plays a
+ * continuous mouth through them (mouthState, pickMouth); every shape comes from one function (mouthParams), so
+ * neighbours differ only a little and the in-between frames read as one smooth movement.
+ */
+export const MOUTH_LEVELS = 5;
+export const MOUTH_SPREADS = ['r', 'n', 'w'] as const;
+type Lvl = 0 | 1 | 2 | 3 | 4;
+export type MouthName = `m${Lvl}${(typeof MOUTH_SPREADS)[number]}` | 'F';
+export const mouthGridName = (level: number, spread: number): MouthName => `m${Math.max(0, Math.min(4, level)) as Lvl}${MOUTH_SPREADS[Math.max(0, Math.min(2, spread))]}`;
+export const MOUTH_SHAPES: MouthName[] = [...[0, 1, 2, 3, 4].flatMap((l) => [0, 1, 2].map((k) => mouthGridName(l, k))), 'F'];
 
 export interface BodySpec {
   /** torso width ×, belly forward 0..1 */
@@ -537,15 +548,31 @@ interface MouthP {
   tuck: number;
 }
 const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, pucker: 0, teethU: 0, teethL: 0, tuck: 0, ...o });
-/** the replacement mouths (the face's rest smile is added to each) */
-export const MOUTHS: Record<MouthName, MouthP> = {
-  closed: MP({}),
-  A: MP({ jaw: 0.05, open: 0.78, w: 0.92, teethU: 0.85, teethL: 0.3 }),
-  E: MP({ jaw: 0.032, open: 0.46, w: 1.05, smile: 0.25, teethU: 1, teethL: 0.8 }),
-  O: MP({ jaw: 0.042, open: 0.6, w: 0.7, pucker: 0.8, teethU: 0.3, teethL: 0.2 }),
-  F: MP({ jaw: 0.015, open: 0.25, w: 1.0, tuck: 1, teethU: 1 }),
-  smile: MP({ jaw: 0.02, open: 0.3, w: 1.1, smile: 1, teethU: 1, teethL: 0.4 }),
-};
+/** what the library's full open (level 4) means: the lips' opening (MouthP.open) and the jaw's drop (rad). Kept modest:
+ *  a crooner's easy singing, never a shout (r1's A opened 0.78 and read as a fish's ring of lips) */
+export const MOUTH_OPEN = { open: 0.6, jaw: 0.04 };
+/** one library mouth from its open level (0..1) and spread (−1 round, 0 neutral, +1 wide); the face's rest smile is
+ *  added to each */
+export function mouthParams(o: number, spread: number): MouthP {
+  const r = spread < 0 ? 1 : 0;
+  const w = spread > 0 ? 1 : 0;
+  const n = 1 - r - w;
+  const O = MOUTH_OPEN;
+  return MP({
+    jaw: O.jaw * o * (n + 0.9 * r + 0.72 * w),
+    open: O.open * o * (n + 0.92 * r + 0.74 * w),
+    w: n * (1 - 0.06 * o) + r * (0.78 - 0.06 * o) + w * 1.06,
+    smile: w * 0.22,
+    pucker: r * (0.5 + 0.3 * o),
+    teethU: o <= 0 ? 0 : n * Math.min(0.85, o * 1.6) + w * Math.min(1, o * 2.2) + r * 0.3 * o,
+    teethL: n * 0.3 * o + w * 0.8 * o + r * 0.2 * o,
+  });
+}
+/** the replacement mouths (MOUTH_SHAPES; the face's rest smile is added to each) */
+export const MOUTHS: Record<MouthName, MouthP> = Object.fromEntries([
+  ...[0, 1, 2, 3, 4].flatMap((l) => [0, 1, 2].map((k) => [mouthGridName(l, k), mouthParams(l / 4, k - 1)] as const)),
+  ['F', MP({ jaw: 0.012, open: 0.22, w: 1.0, tuck: 1, teethU: 1 })] as const,
+]) as Record<MouthName, MouthP>;
 
 /** the face's front surface round the mouth, measured on a mouthless copy (cached per face): the lips sit ON it */
 const frontCache = new Map<string, (x: number, y: number) => number>();
@@ -995,7 +1022,7 @@ export function buildPiece(role: Role, variant: number, piece: string, detail: D
   if (piece === 'head' || piece.startsWith('mouth:')) {
     const mouthName = piece === 'head' ? null : (piece.slice(6) as MouthName);
     const T = tagged(HEAD_MIN, HEAD_MAX);
-    headSculpt(T, F, mouthName ? MOUTHS[mouthName] : MOUTHS.closed);
+    headSculpt(T, F, mouthName ? MOUTHS[mouthName] : MOUTHS.m0n);
     const MB = MOUTH_BOX;
     const boxSDF = (x: number, y: number, z: number) => Math.max(Math.abs(x) - MB.x, y - MB.y, MB.z - z, MB.y0 - y);
     const bs = 8 * CELL.head;
@@ -1003,7 +1030,7 @@ export function buildPiece(role: Role, variant: number, piece: string, detail: D
     let g: THREE.BufferGeometry;
     if (mouthName) {
       const rest = tagged(HEAD_MIN, HEAD_MAX);
-      headSculpt(rest, F, MOUTHS.closed);
+      headSculpt(rest, F, MOUTHS.m0n);
       const fr = rest.eval;
       const fk = T.eval;
       f = (x, y, z) => {

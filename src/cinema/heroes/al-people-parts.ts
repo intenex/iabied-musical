@@ -769,7 +769,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const mouths = {} as Record<MouthName, THREE.Object3D>;
   for (const mn of MOUTH_SHAPES) {
     const o = rigid(geo[`mouth:${mn}`], headMat);
-    o.visible = mn === 'closed';
+    o.visible = mn === 'm0n';
     headG.add(o);
     mouths[mn] = o;
   }

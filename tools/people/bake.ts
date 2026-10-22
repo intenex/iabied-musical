@@ -6,8 +6,12 @@
  *   npx tsx tools/people/bake.ts crooner barber  some roles
  *
  * Re-run it after editing a sculpt (the hash changes, so stale files are never used). Owner: al-c.
+ *
+ *   --reuse <old hash> --keep <regex>   copy the pieces whose name matches <regex> (e.g. '^(body|arms|head|hair|brow|lid)$')
+ *                                       from an older bake instead of re-meshing them: only when the edit can't have
+ *                                       touched them (e.g. a change to the mouth library alone). Hands are copied too.
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPiece, PIECES, specFor, pieceVariant, type Role, type Detail } from '../../src/cinema/heroes/al-people-sculpt.ts';
 import { SCULPT_SOURCES, sourceHash, cacheFile, encodeGeo, CACHE_DIR } from '../../src/cinema/heroes/al-people-cache.ts';
@@ -18,7 +22,18 @@ const hash = sourceHash(SCULPT_SOURCES.map((p) => readFileSync(join(ROOT, p), 'u
 const dir = join(ROOT, 'public', CACHE_DIR, hash);
 mkdirSync(dir, { recursive: true });
 const VARIANTS: Record<Role, number> = { crooner: 1, barber: 4, midgley: 1, photographer: 3, millionaire: 1, friend: 1, lady: 1, sailor: 3, groom: 1, bride: 1, technician: 1, official: 1 };
-const args = process.argv.slice(2) as Role[];
+const argv = process.argv.slice(2);
+const opt = (k: string) => {
+  const i = argv.indexOf(k);
+  if (i < 0) return null;
+  const v = argv[i + 1];
+  argv.splice(i, 2);
+  return v;
+};
+const reuse = opt('--reuse');
+const keep = new RegExp(opt('--keep') ?? '^$');
+const reuseDir = reuse ? join(ROOT, 'public', CACHE_DIR, reuse) : null;
+const args = argv as Role[];
 const roles = (args.length ? args : (Object.keys(VARIANTS) as Role[])).filter((r) => r in VARIANTS);
 console.log(`[bake] ${dir}`);
 for (const role of roles) {
@@ -31,6 +46,12 @@ for (const role of roles) {
         const pv = pieceVariant(role, v, piece);
         const file = join(dir, cacheFile(role, pv, piece, detail));
         if (existsSync(file)) continue;
+        const old = reuseDir ? join(reuseDir, cacheFile(role, pv, piece, detail)) : null;
+        if (old && keep.test(piece) && existsSync(old)) {
+          copyFileSync(old, file);
+          console.log(`[bake] ${role}/${pv} ${piece} ${detail}: reused from ${reuse}`);
+          continue;
+        }
         const t0 = performance.now();
         const d = buildPiece(role, pv, piece, detail);
         writeFileSync(file, new Uint8Array(encodeGeo(d)));
@@ -39,6 +60,7 @@ for (const role of roles) {
 }
 if (!args.length || args.includes('hand' as Role)) {
   const file = join(dir, 'hand.bin');
+  if (!existsSync(file) && reuseDir && existsSync(join(reuseDir, 'hand.bin'))) copyFileSync(join(reuseDir, 'hand.bin'), file);
   if (!existsSync(file)) {
     const P = restPose();
     const g = buildHandGeometry(P, handField(P), { cell: 0.0016 });

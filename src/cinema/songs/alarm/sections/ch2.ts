@@ -55,6 +55,8 @@ const LACE_LEVEL = [0.45, 0.8, 1.15];
 const LACE_FRONT = [0.42, 0.6, 0.78];
 /** the megaphone: at his chest (0 hip … 1 lips) */
 const MEGA_REST = 0.3;
+/** his head's resting nod (rad, + down): a crooner's easy, slightly lowered head (the words' own performance rides on it) */
+const CROONER_NOD = 0.04;
 /** the haze in front of the archway at each (no, no) */
 const HAZE = [0.8, 0.9, 1.0];
 /** the haze's grey: lit smoke reads light against the dark hall */
@@ -170,8 +172,9 @@ const section: CinemaSection = {
       ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
       mega,
       megaRev,
-      sway: Math.sin(t * Math.PI * 2 * (132.9 / 60 / 2)) * 0.025,
-      nod: 0.04 + Math.sin(t * Math.PI * 2 * (132.9 / 60)) * 0.015,
+      // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
+      nod: CROONER_NOD,
+      sub,
       twist: reach * 0.18,
     });
     const pop = K.quartet.popAt(t, [
@@ -179,7 +182,7 @@ const section: CinemaSection = {
       [T.no2 - 0.25, T.no2End + 0.1],
       [T.no3 - 0.25, T.no3End + 0.1],
     ]);
-    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2) });
+    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2), sub });
     for (const s of Object.values(K.slides)) s.projected.visible = false;
     // ---- the shot
     const rose = ROSE_FROM + (ROSE_TO - ROSE_FROM) * smooth(seg(t, 86.9, T.wordsEnd));

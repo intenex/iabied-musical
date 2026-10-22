@@ -207,7 +207,7 @@ export interface EStage {
   attach(ctx: SectionCtx): void;
   /** pose everything for t; `haze` scales every beam's haze (the section drops it when the camera stands in the
    *  follow-spot's beam, which would fill the frame with milk) */
-  update(t: number, frameT: number, o?: { haze?: number }): void;
+  update(t: number, frameT: number, o?: { haze?: number; sub?: { k: number; n: number } }): void;
   prepare(t: number): void;
   /** the knob turn's [t0, t1] */
   knob: [number, number];
@@ -473,7 +473,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
       parlourG.update(t);
       easel.update(t);
       // the crooner
-      poseCrooner(st, t, frameT);
+      poseCrooner(st, t, frameT, o.sub);
       // the quartet: up on each "(no, no)"
       const pop = quartet.popAt(t, [
         [T.no1 - 0.28, T.no1End + 0.1],
@@ -481,7 +481,7 @@ async function build(ctx: SectionCtx): Promise<EStage> {
         [T.no3 - 0.28, T.no3End + 0.1],
       ]);
       const qv = t < T.outroStart;
-      quartet.update(t, { pos: quartetPos, yaw: QUARTET.yaw, pop, spread: QUARTET.spread, visible: qv, smile: 0.7 });
+      quartet.update(t, { pos: quartetPos, yaw: QUARTET.yaw, pop, spread: QUARTET.spread, visible: qv, smile: 0.7, sub: o.sub });
     },
   };
   return st;
@@ -555,7 +555,7 @@ export function cartState(T: ETimes, t: number) {
 }
 
 // ---------------------------------------------------------------- the crooner
-function poseCrooner(st: EStage, t: number, frameT: number) {
+function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n: number }) {
   const T = st.T;
   const c = st.crooner;
   const pos = st.croonerPos(t);
@@ -600,6 +600,7 @@ function poseCrooner(st: EStage, t: number, frameT: number) {
     pos,
     yaw,
     frameT,
+    sub,
     arms: armsAt(t, ARMS(T)),
     ik,
     hands,

@@ -5,6 +5,7 @@ import { move } from '../kit/motion.ts';
 import { NEWSREEL_FPS } from './al-film.ts';
 import { boneOf, ANATOMY } from './ay-hand.ts';
 import { buildFigure, RIG, LID, HAND_SHAPES, type FigureParts, type Role, type Mode, type V3, type HandShape, type HandShapeName, type MouthName, type Detail } from './al-people-parts.ts';
+import { MOUTH_LEVELS, mouthGridName } from './al-people-sculpt.ts';
 
 export type { Role, Mode, HandShape, HandShapeName, Detail } from './al-people-parts.ts';
 export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from './al-people-parts.ts';
@@ -159,6 +160,10 @@ export interface PersonPose {
   yaw?: number;
   scale?: number;
   frameT?: number;
+  /** the sub-frame (pass { k: sub.k, n: sub.n }): the mouth's in-betweens dither evenly across the frame */
+  sub?: { k: number; n: number };
+  /** 0..1 how much the head performs the words (default 1 when it has lines; see PERFORM) */
+  perform?: number;
   film?: boolean;
   look?: THREE.Vector3Like | null;
   lookAmt?: number;
@@ -190,6 +195,10 @@ export interface PersonPose {
 export interface SpokenLine {
   words: { text: string; t0: number; t1: number }[];
 }
+
+/** the mouth at rest (between words), by how much the figure smiles (pose.smile): open (0..1) and spread (−1..1).
+ *  The crooner's smile (≥ 0.75) keeps the lips just parted on his teeth; a pleased face (> 0.45) closes wide */
+export const MOUTH_REST = { smile: { o: 0.2, s: 1 }, pleased: { o: 0, s: 0.6 }, plain: { o: 0, s: 0 } };
 
 /** newsreel undercranking: subjects move at about this many frames a second (A's filmT may override) */
 export const FILM_FPS = NEWSREEL_FPS;
@@ -287,21 +296,39 @@ export function mixArms(a: ArmMix, b: ArmMix, k: number): ArmMix {
   return out;
 }
 
-// ====================================================================== the mouth track (replacement mouths)
-/** viseme rules (from No. 09's puppets): how a syllable chooses the mouth */
-export const VISEME = { closeOnset: /^[mbp]/, closeDur: 0.055, fOnset: /^(f|v|ph)/, fDur: 0.06, gap: 0.11 };
+// ====================================================================== the mouth track (a continuous mouth through the replacement library)
+/**
+ * How the mouth moves (r2, after the user's "the people talking look really unnatural"): the words give a CONTINUOUS
+ * mouth (how open, the lips' spread round … wide, the F tuck, the m/b/p press), eased in and out of every syllable
+ * and blended across them (coarticulation), and short syllables never open fully. It is shown through the library
+ * of replacement mouths (al-people-sculpt.ts › MOUTH_SHAPES: open levels 0..4 × round/neutral/wide, plus F): each
+ * sub-frame shows one of the two nearest library mouths (a stratified dither), so a frame averages them and the
+ * mouth glides instead of popping. Seconds unless noted.
+ *   attack     the lips open toward a vowel this long before it
+ *   release    and let go of a syllable over this long round its end
+ *   press      m/b/p: the lips stay together this long from the syllable's start (closing `pressLead` before it)
+ *   tuck       f/v: the lower lip under the teeth this long
+ *   ampMin     the shortest syllables open this much of their vowel; a syllable of `ampFull` s or longer opens fully
+ *   hold       a held note's vowel relaxes this much (fraction) over its length (a singer's ease, not a fixed mask)
+ */
+export const MOUTH = { attack: 0.08, release: 0.12, press: 0.055, pressLead: 0.035, tuck: 0.06, ampMin: 0.48, ampFull: 0.3, hold: 0.14 };
+/** each vowel's place in the library: [open (0..1 of a full open), spread (−1 round … +1 wide)] */
+export const VOWELS = { A: [0.9, 0], E: [0.62, 0.8], I: [0.42, 1], O: [0.74, -1], U: [0.46, -1] } as const;
+type Vowel = keyof typeof VOWELS;
+/** the replacement-mouth names the old API used (pose.mouth), and the library mouth each now means */
+const LEGACY_MOUTH: Record<MouthShape, MouthName> = { closed: 'm0n', A: 'm4n', E: 'm3w', O: 'm3r', F: 'F', smile: 'm1w' };
 
-interface MouthKey {
-  t: number;
-  m: MouthShape;
-}
-function vowelShape(v: string, after: string): MouthShape {
-  if (/oo|ou|ow|oa|ew|ue|ui/.test(v)) return 'O';
-  if (/ee|ea|ie|ei|ey|ay|ai/.test(v)) return 'E';
+function vowelOf(v: string, after: string): Vowel {
+  if (/oo|ew|ue|ui/.test(v)) return 'U';
+  if (/ou|ow|oa/.test(v)) return 'O';
+  if (/ee|ie|ei|ey/.test(v)) return 'I';
+  if (/ea/.test(v)) return 'I';
+  if (/ay|ai/.test(v)) return 'E';
   if (v.startsWith('o')) return 'O';
-  if (v === 'u') return /^(ll|sh)/.test(after) || !after.length ? 'O' : 'A';
+  if (v === 'u') return /^(ll|sh)/.test(after) || !after.length ? 'U' : 'A';
   if (v === 'a') return /^(ll|w)/.test(after) ? 'O' : 'A';
   if (v === 'i') return /^gh/.test(after) ? 'A' : 'E';
+  if (v === 'y') return 'I';
   if (v.startsWith('a')) return 'A';
   return 'E';
 }
@@ -316,31 +343,160 @@ export function syllables(word: string) {
   if (!out.length) out.push({ onset: w, v: 'u', after: '' });
   return out;
 }
-export function mouthKeys(lines: SpokenLine[]): MouthKey[] {
-  const keys: MouthKey[] = [];
+/** one sung syllable: its start, the vowel's start, its end, the vowel's place, how far it opens, its onset */
+export interface Syllable {
+  st: number;
+  vt: number;
+  end: number;
+  o: number;
+  s: number;
+  amp: number;
+  press: boolean;
+  tuck: boolean;
+  /** the first syllable of its word */
+  first: boolean;
+}
+export function syllableTrack(lines: SpokenLine[]): Syllable[] {
+  const out: Syllable[] = [];
   const words = lines.flatMap((l) => l.words).filter((w) => w.t1 > w.t0).sort((a, b) => a.t0 - b.t0);
-  words.forEach((wd, i) => {
+  for (const wd of words) {
     const syl = syllables(wd.text);
     const d = (wd.t1 - wd.t0) / Math.max(1, syl.length);
     syl.forEach((s, k) => {
       const st = wd.t0 + k * d;
-      let vt = st;
-      if (VISEME.closeOnset.test(s.onset)) {
-        keys.push({ t: st - 0.02, m: 'closed' });
-        vt = st + Math.min(VISEME.closeDur, d * 0.35);
-      } else if (VISEME.fOnset.test(s.onset)) {
-        keys.push({ t: st - 0.02, m: 'F' });
-        vt = st + Math.min(VISEME.fDur, d * 0.35);
-      }
-      const shape = vowelShape(s.v, s.after);
-      keys.push({ t: vt, m: shape });
-      if (d > 0.5) keys.push({ t: vt + d * 0.6, m: shape === 'A' ? 'O' : shape });
+      const press = /^[mbp]/.test(s.onset);
+      const tuck = /^(f|v|ph)/.test(s.onset);
+      const vt = st + (press ? Math.min(MOUTH.press, d * 0.35) : tuck ? Math.min(MOUTH.tuck, d * 0.35) : 0);
+      const [o, sp] = VOWELS[vowelOf(s.v, s.after)];
+      const amp = MOUTH.ampMin + (1 - MOUTH.ampMin) * Math.min(1, Math.max(0, (d - 0.06) / (MOUTH.ampFull - 0.06)));
+      out.push({ st, vt, end: st + d, o, s: sp, amp, press, tuck, first: k === 0 });
     });
-    const next = words[i + 1];
-    if (!next || next.t0 > wd.t1 + VISEME.gap) keys.push({ t: wd.t1, m: 'closed' });
-  });
-  keys.sort((a, b) => a.t - b.t);
-  return keys;
+  }
+  return out;
+}
+const sstepM = (a: number, b: number, x: number) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+/** the continuous mouth at t: open (0..1), spread (−1..1), F tuck (0..1), and how much the words drive it (0..1) */
+export function mouthState(S: Syllable[], t: number, rest: { o: number; s: number }) {
+  let wsum = 0;
+  let os = 0;
+  let ss = 0;
+  let env = 0;
+  let press = 0;
+  let tuck = 0;
+  // the syllables near t (sorted by start: a binary search, then a short scan either side)
+  let lo = 0;
+  let hi = S.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (S[mid].st < t - 1.5) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < S.length && S[i].st < t + 0.4; i++) {
+    const y = S[i];
+    const A = MOUTH;
+    const w = Math.min(sstepM(y.vt - A.attack, y.vt + 0.012, t), 1 - sstepM(y.end - A.release * 0.35, y.end + A.release * 0.65, t));
+    if (w > 0) {
+      const relax = 1 - A.hold * sstepM(y.vt + 0.2, Math.max(y.vt + 0.25, y.end), t);
+      wsum += w;
+      os += w * y.o * y.amp * relax;
+      ss += w * y.s;
+      env = Math.max(env, w);
+    }
+    // the lips meet for m/b/p, the lower lip tucks for f/v, round the syllable's start
+    if (y.press || y.tuck) {
+      const len = y.vt - y.st;
+      const k = Math.min(sstepM(y.st - A.pressLead - 0.03, y.st - A.pressLead + 0.012, t), 1 - sstepM(y.st + len - 0.01, y.st + len + 0.035, t));
+      if (y.press) press = Math.max(press, k);
+      else tuck = Math.max(tuck, k);
+    }
+  }
+  const o0 = wsum > 0 ? os / wsum : rest.o;
+  const s0 = wsum > 0 ? ss / wsum : rest.s;
+  const drive = Math.max(env, press, tuck);
+  return { o: (rest.o + (o0 - rest.o) * env) * (1 - press) * (1 - 0.7 * tuck), s: rest.s + (s0 - rest.s) * env, f: tuck, drive };
+}
+/** the library mouth for a continuous state; r1, r2, r3 in [0, 1) choose between the two nearest (a stratified
+ *  dither across a frame's sub-frames averages them; 0.5 rounds to the nearest) */
+export function pickMouth(o: number, s: number, f: number, r1: number, r2: number, r3: number): MouthName {
+  if (f > r3 + 1e-6) return 'F';
+  const x = Math.min(1, Math.max(0, o)) * (MOUTH_LEVELS - 1);
+  const i0 = Math.floor(x);
+  const i = Math.min(MOUTH_LEVELS - 1, i0 + (x - i0 > r1 ? 1 : 0));
+  const y = Math.min(1, Math.max(-1, s)) + 1;
+  const k0 = Math.floor(y);
+  const k = Math.min(2, k0 + (y - k0 > r2 ? 1 : 0));
+  return mouthGridName(i, k);
+}
+
+// ====================================================================== the head's performance while it talks
+/**
+ * The head and chest perform the words (no sine bobbing: every move is an eased bump keyed on the aligned words,
+ * plus a slow, non-repeating drift). Radians; + nod is down.
+ *   lift / liftLead   the chin rises into each phrase as he breathes in (starts this long before its first word)
+ *   settle            and settles down after the phrase's last word
+ *   accent            a small nod into a long or stressed syllable (min-jerk in, a slow ease out over `accentOut` s),
+ *   accentTilt        with a little tilt to one side or the other (chosen per syllable, never a fixed alternation)
+ *   drift             a slow wander of turn / tilt / nod (and the body's sway) at about `hz` (smoothed noise), always on
+ *                     while performing
+ *   breath            the chest lifts into each phrase (rad of chest pitch)
+ *   brow              the brows lift a touch with the phrase (− 1..1 units of pose.brow)
+ */
+export const PERFORM = { lift: 0.032, liftLead: 0.38, settle: 0.022, accent: 0.02, accentTilt: 0.014, accentOut: 0.42, accentMin: 0.2, drift: { turn: 0.04, tilt: 0.024, nod: 0.012, sway: 0.014, hz: 0.21 }, breath: 0.012, brow: 0.22 };
+/** smooth 1D value noise in −1..1 (cubic-eased between hashed lattice points) */
+function smoothNoise(x: number, seed: number) {
+  const i = Math.floor(x);
+  const f = x - i;
+  const h = (n: number) => {
+    const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+    return (v - Math.floor(v)) * 2 - 1;
+  };
+  const u = f * f * (3 - 2 * f);
+  return h(i) * (1 - u) + h(i + 1) * u;
+}
+export function performAt(S: Syllable[], phrases: [number, number][], t: number, seed: number) {
+  const P = PERFORM;
+  let nod = 0;
+  let tilt = 0;
+  let lift = 0;
+  for (const [p0, p1] of phrases) {
+    if (t < p0 - P.liftLead - 0.1 || t > p1 + 1.6) continue;
+    const L = sstepM(p0 - P.liftLead, p0 - 0.04, t) * (1 - sstepM(p0 + 0.15, p0 + 0.95, t));
+    const D = sstepM(p1 - 0.08, p1 + 0.4, t) * (1 - sstepM(p1 + 0.7, p1 + 1.5, t));
+    lift = Math.max(lift, L);
+    nod += -P.lift * L + P.settle * D;
+  }
+  // accents: long or stressed syllables (the first syllable of a word held ≥ accentMin s)
+  let acc = 0;
+  let accT = 0;
+  let lo = 0;
+  let hi = S.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (S[mid].st < t - 1.2) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < S.length && S[i].st < t + 0.2; i++) {
+    const y = S[i];
+    const d = y.end - y.st;
+    if (!y.first || d < P.accentMin) continue;
+    const k = Math.min(1, (d - P.accentMin) / 0.3) * 0.6 + 0.4;
+    const a = sstepM(y.vt - 0.07, y.vt + 0.1, t) * (1 - sstepM(y.vt + 0.1, y.vt + 0.1 + P.accentOut, t));
+    if (a <= 0) continue;
+    const side = Math.sin(y.st * 91.7 + seed * 13.3) > 0 ? 1 : -1;
+    acc = Math.max(acc, a * k);
+    accT += a * k * side;
+  }
+  nod += P.accent * acc;
+  tilt += P.accentTilt * Math.max(-1, Math.min(1, accT));
+  const dz = P.drift;
+  const turn = dz.turn * smoothNoise(t * dz.hz, seed);
+  tilt += dz.tilt * smoothNoise(t * dz.hz * 0.83 + 17.3, seed);
+  nod += dz.nod * smoothNoise(t * dz.hz * 1.21 + 41.9, seed);
+  const sway = dz.sway * smoothNoise(t * dz.hz * 0.61 + 7.7, seed);
+  return { nod, tilt, turn, lift, sway };
 }
 
 // ====================================================================== blinks
@@ -401,7 +557,8 @@ export class AlPerson {
   readonly ready: Promise<void>;
   height = 1.78;
   private P: FigureParts | null = null;
-  private keys: MouthKey[] = [];
+  private syl: Syllable[] = [];
+  private phrases: [number, number][] = [];
   private lines: SpokenLine[] = [];
   private seed: number;
 
@@ -423,27 +580,26 @@ export class AlPerson {
     return this.P;
   }
 
-  /** add lines this figure sings or speaks (their words drive the replacement mouths) */
+  /** add lines this figure sings or speaks (their words drive the mouth and the head's performance) */
   speak(lines: SpokenLine[] | SpokenLine) {
     const arr = Array.isArray(lines) ? lines : [lines];
     this.lines.push(...arr);
-    this.keys = mouthKeys(this.lines);
+    this.syl = syllableTrack(this.lines);
+    this.phrases = this.lines
+      .map((l) => l.words.filter((w) => w.t1 > w.t0))
+      .filter((w) => w.length)
+      .map((w) => [Math.min(...w.map((x) => x.t0)), Math.max(...w.map((x) => x.t1))] as [number, number])
+      .sort((x, y) => x[0] - y[0]);
   }
 
-  /** the mouth the speak() track shows at t (null outside any word) */
-  mouthAt(t: number): MouthShape | null {
-    const K = this.keys;
-    if (!K.length || t < K[0].t - 0.001) return null;
-    let lo = 0;
-    let hi = K.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (K[mid].t <= t) lo = mid;
-      else hi = mid - 1;
-    }
-    const k = K[lo];
-    if (k.m === 'closed' && t > k.t + 0.3) return null;
-    return k.m;
+  /** the continuous mouth at t (see MOUTH): open 0..1, spread −1..1, F tuck 0..1, drive 0..1 */
+  mouthStateAt(t: number, rest = { o: 0, s: 0 }) {
+    return mouthState(this.syl, t, rest);
+  }
+
+  /** the head's performance at t (see PERFORM) */
+  performAt(t: number) {
+    return performAt(this.syl, this.phrases, t, this.seed);
   }
 
   /** pose everything for time t (pure) */
@@ -460,15 +616,20 @@ export class AlPerson {
     g.scale.setScalar(pose.scale ?? 1);
     const isCrooner = this.role === 'crooner';
 
+    // ---- the performance of the words (the head, the chest and the brows; see PERFORM): on while it has lines
+    const pf = pose.perform ?? (this.syl.length ? 1 : 0);
+    const perf = pf > 0 ? this.performAt(t) : null;
+
     // ---- body
     const br = pose.breathe ?? 1;
     const breath = Math.sin((t + this.seed) * 2 * Math.PI * 0.24) * br;
     const sit = pose.sit ?? 0;
     P.hips.position.y = RIG.hips - sit * (RIG.hips - 0.5);
-    P.hips.rotation.set(0, 0, (pose.sway ?? 0) * 0.4 + Math.sin((t + this.seed) * 0.7) * 0.008 * br);
+    const swayB = (pose.sway ?? 0) + (perf ? perf.sway * pf : 0);
+    P.hips.rotation.set(0, 0, swayB * 0.4 + Math.sin((t + this.seed) * 0.7) * 0.008 * br);
     const lean = pose.lean ?? 0;
-    P.spine.rotation.set(lean * 0.65 + breath * 0.004, (pose.twist ?? 0) * 0.4, (pose.sway ?? 0) * 0.35);
-    P.chest.rotation.set(lean * 0.35 - breath * 0.01, (pose.twist ?? 0) * 0.6, (pose.sway ?? 0) * 0.25);
+    P.spine.rotation.set(lean * 0.65 + breath * 0.004, (pose.twist ?? 0) * 0.4, swayB * 0.35);
+    P.chest.rotation.set(lean * 0.35 - breath * 0.01 - (perf ? PERFORM.breath * perf.lift * pf : 0), (pose.twist ?? 0) * 0.6, swayB * 0.25);
     // legs: sit and walk
     const wk = pose.walk;
     for (const s of ['L', 'R'] as const) {
@@ -478,8 +639,9 @@ export class AlPerson {
     }
 
     // ---- head: look, nod, tilt, turn
-    let yaw = pose.turn ?? 0;
-    let pitch = pose.nod ?? 0;
+    let yaw = (pose.turn ?? 0) + (perf ? perf.turn * pf : 0);
+    let pitch = (pose.nod ?? 0) + (perf ? perf.nod * pf : 0);
+    const tiltH = (pose.tilt ?? 0) + (perf ? perf.tilt * pf : 0);
     if (pose.look) {
       g.updateMatrixWorld(true);
       _v.set(pose.look.x, pose.look.y, pose.look.z);
@@ -490,20 +652,31 @@ export class AlPerson {
       yaw += Math.max(-1.2, Math.min(1.2, ly)) * amt;
       pitch += Math.max(-0.5, Math.min(0.5, lp)) * amt;
     }
-    P.neck.rotation.set(pitch * 0.35, yaw * 0.35, (pose.tilt ?? 0) * 0.3);
-    P.head.rotation.set(pitch * 0.65, yaw * 0.65, (pose.tilt ?? 0) * 0.7, 'YXZ');
+    P.neck.rotation.set(pitch * 0.35, yaw * 0.35, tiltH * 0.3);
+    P.head.rotation.set(pitch * 0.65, yaw * 0.65, tiltH * 0.7, 'YXZ');
 
-    // ---- face: the replacement mouth (swapped on whole film frames), lids, brows
+    // ---- face: the continuous mouth through the replacement library (see MOUTH), lids, brows
     const smile = pose.smile ?? (isCrooner ? 0.5 : 0.25);
-    const restMouth: MouthShape = smile >= 0.75 ? 'smile' : 'closed';
-    const said = (pose.talk ?? 1) >= 0.5 ? this.mouthAt(pose.frameT !== undefined ? Math.floor(pose.frameT * 24 + 1e-6) / 24 + 0.5 / 24 : t) : null;
-    const shown: MouthName = pose.mouth ?? said ?? restMouth;
+    const rest = smile >= 0.75 ? MOUTH_REST.smile : smile > 0.45 ? MOUTH_REST.pleased : MOUTH_REST.plain;
+    let shown: MouthName;
+    if (pose.mouth) shown = LEGACY_MOUTH[pose.mouth];
+    else {
+      const talk = pose.talk ?? 1;
+      const ms = this.syl.length && talk > 0 ? mouthState(this.syl, t, rest) : { o: rest.o, s: rest.s, f: 0, drive: 0 };
+      const o = rest.o + (ms.o - rest.o) * talk;
+      const sp = rest.s + (ms.s - rest.s) * talk;
+      // the dither: stratified over the frame's sub-frames (pose.sub), else hashed from the shutter offset
+      const fr = pose.sub ? (pose.sub.k + 0.5) / pose.sub.n : pose.frameT !== undefined && tIn !== fT ? hash((tIn - fT) * 9173.1) : 0.5;
+      const r2 = pose.sub || tIn !== fT ? (fr * 2.618034 + 0.27) % 1 : 0.5;
+      const r3 = pose.sub || tIn !== fT ? (fr * 1.618034 + 0.61) % 1 : 0.5;
+      shown = pickMouth(o, sp, ms.f * talk, fr, r2, r3);
+    }
     for (const [n, o] of Object.entries(P.mouths) as [MouthName, THREE.Object3D][]) o.visible = n === shown;
     const open = pose.eyes ?? (P.eyesOpen ? 1 : 0);
     const blink = P.eyesOpen ? autoBlink(t, this.seed) : 0;
     const closure = Math.max(1 - open, blink);
     for (const lid of P.lids) lid.rotation.x = LID.open + (LID.closed - LID.open) * closure;
-    const brow = pose.brow ?? (isCrooner ? 0.5 : 0);
+    const brow = (pose.brow ?? (isCrooner ? 0.5 : 0)) + (perf ? PERFORM.brow * perf.lift * pf : 0);
     P.brows.forEach((b, i) => {
       b.position.y = BROW_Y + brow * 0.0045;
       b.rotation.z = (i === 0 ? 1 : -1) * brow * 0.07;

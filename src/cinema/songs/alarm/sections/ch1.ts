@@ -85,6 +85,8 @@ const WISP = 0.18;
 const LICK = 0.85;
 /** the megaphone: held at his chest (0 hip … 1 at his lips); raised on the first line only */
 const MEGA_REST = 0.3;
+/** his head's resting nod (rad, + down): a crooner's easy, slightly lowered head (the words' own performance rides on it) */
+const CROONER_NOD = 0.04;
 const MEGA_UP = 0.55;
 /** the quartet's spacing behind the rail (m) */
 const QUARTET_SPREAD = 0.3;
@@ -191,8 +193,9 @@ const section: CinemaSection = {
       ik: ikL ? { L: ikL, wL: reach, fingL: fing, palmL: palm } : undefined,
       mega,
       megaRev,
-      sway: Math.sin(t * Math.PI * 2 * (132.9 / 60 / 2)) * 0.025,
-      nod: 0.04 + Math.sin(t * Math.PI * 2 * (132.9 / 60)) * 0.015,
+      // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
+      nod: CROONER_NOD,
+      sub,
       twist: reach * 0.18,
     });
     // his fingers pinch ALARM's rim: never through the barometer's case
@@ -206,7 +209,7 @@ const section: CinemaSection = {
       [T.no2 - 0.25, T.no2End + 0.1],
       [T.no3 - 0.25, T.no3End + 0.1],
     ]);
-    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2) });
+    K.quartet.update(t, { pos: V(ARCH.x, ARCH.hallFloor, ROOM.wallZ - 0.42), yaw: 0, pop, spread: QUARTET_SPREAD, lookAt: V(0, 1.6, 2), sub });
     // ---- slides off unless on
     for (const s of Object.values(K.slides)) s.projected.visible = false;
     // ---- the shot
