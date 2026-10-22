@@ -212,7 +212,8 @@ Scratch: `<C>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musi
   - 11 "software" 35.40-35.97: the same as r11, which already rounded here. The f's bite is clear 35.63-35.73, a small round W at 35.80-35.83 (in r12 a shade rounder), then "-ware" opens wide. `<C>/f2-11-software.jpg`.
   - 04~real-case "itself was" 8.40-8.95: fixed. The f's bite holds 8.43-8.57 in both. r12 then gives a small round W at 8.60-8.63; in r11 the bite went straight to an open "was". June is in a two-shot here (face about 140 px), so it's subtle but right. `<C>/d4-04rc-itselfwas.jpg`.
   - 19 "worried" 44.13: the W comes sooner, as a small pucker at 44.13-44.17 (r11: 44.20). But the f that FV_W pairs it with is misplaced; see the new fault below. `<C>/d5-19-worried.jpg`.
-  - Still to check once full-r12 has it: 07~a-little-care 5.78.
+  - 07~a-little-care "If we" 5.50-6.00: fixed. The f bites on its hiss (5.63-5.73; the audio's hiss is at 5.68-5.72), then r12 gives a small round W at 5.77-5.80, where r11 held the bite to 5.77 and went flat. Then come the "ee" (5.83-5.87) and the rounding of "could" (5.90-). `<C>/h1-07alc-if-we.jpg`.
+  - So FV_W is confirmed at all 7 of its places in full-r12: 03, 04~real-case, 07, 07~a-little-care, 11, 17~china and 19 (where it pairs with a misplaced f, below).
 - **In full-r12 itself:** June's eyes after the laugh (19 50.90-51.95) match the after clip, with the lids lower and no white above the iris (`<C>/d3-19-eyes-r12.jpg`). "Good" at 18 22.5 is identical to r11 (`<C>/d2-18-good-r12.jpg`).
 - **9:16 (full-r11-port vs full-r12-port, 720x1280):**
   - The TH at 01 31.47-31.85 is the same as 16:9 but more visible, because the phone cut frames June's face frontally. At 31.60-31.73 the mouth is wide open with the whole tongue lying over the lower teeth, filling the lower half. r12 starts the tongue one frame later (31.57 against 31.53). `<C>/d6-01-th-port.jpg`.
@@ -382,8 +383,24 @@ New observations, both pre-existing (identical in r11), for face, minor:
   - Also at 3x only, the mouth's dark interior has a hard vertical seam about two-thirds across, with the far part a shade darker (14.10-14.20 here, 18 22.80). Very minor.
 - **01 30.80-30.87, the tongue band in the laugh's first frames (full-r11 vs full-r12, identical). Open, for face (face-r9b is on it).** The shot cuts in at 30.80, so these are its first three frames. June's lips are parted in a smile by a thin gap. In the near (screen-left) 45-50% of the gap, a flat pink band fills the space between the lips where the upper teeth should be; the far half shows the white edge of the upper teeth. That holds for 30.80, 30.83 and 30.87. At 30.90 the band is gone and the teeth run all the way across, and at 30.93 the laugh opens on the upper teeth (good from there on). At speed it's a pink flicker as the shot starts, reading as the tongue pushed between the teeth. `<C>/c4-01-laughband.jpg` (4x), `<C>/a7-01-laughband.jpg` (the cut and wider context).
 
-### New fault found while checking FV_W
+### New fault found while checking FV_W: the f drawn after the next word's rounding (2 places)
 
+I swept every f or v word followed by a word starting with y, w, wh or u: 15 pairs in the show, 10 checked at 30 fps against the audio's hiss (`<C>/bin/aprof.sh`). Eight are right, with the f biting on its hiss and the rounding after it:
+- 19 19.88 "if you're" (`<C>/g1-19-if-youre-1988.jpg`): the bite at 19.73-19.87 against a hiss at 19.82-19.88, then rounded 19.90-20.03.
+- 05 20.89 "gave you" (`<C>/g2-05-gave-you.jpg`).
+- 05~retrain 4.23 "if you" (`<C>/h2-05rt-if-you.jpg`).
+- 14~warning 17.49 "give you" (`<C>/h3-14w-give-you.jpg`): the bite at 17.40-17.57, then rounded 17.60-17.70.
+- 07~a-little-care 5.69, 07 28.62, 17~china 1.90 and 04~real-case 8.59.
+
+(In "gave you" and "if you" the "you" stays a flat slit, the reduced "ya"; that's natural, not a fault.)
+
+Two are wrong, the same way:
+
+- **17 9.00-9.55 (16:9, Felix's close), "If we stop": the f's bite comes after "we"'s rounding, on the voiced "we". Pre-existing (r11 = r12), for face. FV_W doesn't fire here (it isn't among its 7 places).**
+  - **The audio:** the "I" is voiced at 9.02-9.05, the f's hiss is at 9.08-9.15, "we" is voiced 9.18-9.35, and the s of "stop" hisses 9.38-9.48.
+  - **The aligned words are late:** "If" 9.05-9.21 and "we" 9.33-9.45.
+  - **The mouth:** the "I" stays wide open through 9.17, so there's no bite on the hiss. 9.20-9.23 is a small rounded W. **9.27-9.40 is a full F bite** (the upper teeth on the lower lip) for 5 frames, over the voiced "we" and into the s. 9.43-9.47 is the s with both rows of teeth.
+  - `<C>/g3-17-if-we.jpg`.
 - **19 43.80-44.10 (16:9, Felix's close), "...if you're worried": the f of "if" is drawn about 0.13 s late, after the rounding for "you're". Pre-existing (r11 = r12), for face.**
   - **The audio** (`<C>/bin/aprof.sh book-19 43.70 44.35`): the f's hiss is at 43.80-43.87, with the voiced band down and the >4 kHz band up. "you're" is voiced from 43.90 to 44.03, there's a dip at 44.07-44.13, and "worried" runs from 44.17.
   - **The mouth:**
@@ -395,3 +412,4 @@ New observations, both pre-existing (identical in r11), for face, minor:
   - So the order on screen is round, then bite, then W, where the sound is bite, then round. At speed it reads as an "f" on "you're" and no f on "if".
   - FV_W listing "19 44.13 worried" among its 7 places means the f is timed right before "worried", which confirms that the f is placed at the end of "you're". It looks like the same FV_OVER/ROUND conflict as "if we", with the y of "you" in the W's place. The f's bite should sit at 43.80-43.87 (on the hiss), and "you're" round right after it.
   - `<C>/d5b-19-if-youre.jpg` (43.60-44.00), `<C>/d5-19-worried.jpg` (43.90-44.40).
+- **What the two have in common, for face to trace:** in both, the f's hiss sits well inside the aligned span of its word (17: the hiss ends at 9.15 and "If" is aligned to 9.21; 19: the hiss ends at 43.87 and "if" to 43.93). The bite is then drawn over the next word's aligned span, after that word's rounding has already started, so the round shape and the bite come out in the wrong order. In the eight good pairs, the bite overlaps its hiss. A fix that anchors the f/v's bite to the hiss inside its own word (or caps it at the next word's voiced onset) would cover both.
