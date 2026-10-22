@@ -40,6 +40,13 @@ port, swing -0.36). Landscape plays these "two" shots as wides, with both in, an
 finalqa5 on 13 into `c/m13` and `c/p13`, and writes the diff to `qa13-diff.txt`. If it's clean, land the patch's two
 files with pushstage (base 4f0eba3f).
 
+**10 41.82 fix, WIP** (`patches/keeper-port-wide10.patch`, 10984943; built in out/wt-kdev `dist-p10` :5199). It's the
+same held 9:16 wide, from the same camera place, re-aimed at June's side (target [-1.25, 1.25, -0.05], was
+[0.282, 1.2612, 0.0258]) with a wider lens (fov 58 -> 66). June stays in frame all shot: seated, standing to speak with
+her face in, at the switch near the left edge, and back (`<M>/keeper-r8/port/p10/p10b.jpg`). Felix at the door, not
+speaking, is out. **Left:** QA 10 in 9:16 (finalqa5, both aspects to be safe) against main, then land
+look-approved.ts. Also update the HOLD_WIDES comment (the frame holds June's side now).
+
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
 that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
