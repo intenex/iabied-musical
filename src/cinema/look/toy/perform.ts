@@ -565,8 +565,8 @@ const LOOK_HEAD_SHARE = 0.68;
 const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
 /**
- * LOOK_THING: a change of eye-line onto a thing or a place (not a person, not a thought 'away', not a GLANCE or a walk's
- * look, not on a startled line) is paced calmer, the head peaking at `rate` rad/s (~150 deg/s) instead of LOOK_RATE; and a
+ * LOOK_THING: seated and settled, a change of eye-line onto a thing or a place (not a person, not a thought 'away', not a
+ * GLANCE or a walk's look, not on a startled line) is paced calmer, the head peaking at `rate` rad/s (~150 deg/s) instead of LOOK_RATE; and a
  * big one (by the head's turn, over `big` rad) isn't begun before the looker's own word under way ends, so it may arrive
  * up to LOOK_TURN_MAX after its cue (lookPoint holds such a change open that long). The eyes still lead (EYE_LEAD).
  * (Felix's look from June to the stove after "And this one can.", 14 at 34.2-34.8, review r11: begun 0.5 s before its cue,
@@ -6734,7 +6734,15 @@ export class Performer {
         if (j === 0 || !nm || nm === 'away' || nm.startsWith('@') || this.plans.has(nm)) return false;
         // (not a GLANCE (before a move: its own pace, the eyes to the glass before the hand) nor a walk's look ahead)
         const t = c.t + 1e-3;
-        return this.glanceAt(plan, t) !== nm && this.walkLookAt(plan, t) !== nm;
+        if (this.glanceAt(plan, t) === nm || this.walkLookAt(plan, t) === nm) return false;
+        // (only seated and settled through it, no walk, sit or stand near: standing, the body turns toward what it looks at
+        // on the cue's own time (faceYawAt), and a look held back for the word kept the head on June while the body turned
+        // under it, the neck at its limit, then swung round, 06's Felix to the homework at 7.1-8.3)
+        const a = c.t - LOOK_TURN_MAX, b = c.t + LOOK_TURN_MAX;
+        const sat = (x: number) => { const st = this.scene.blocking.at(x).actors[plan.id]; return !!st && st.posture === 'sit' && st.postureU >= 1; };
+        if (!sat(a) || !sat(c.t) || !sat(b)) return false;
+        if ((this.postures.get(plan.id) ?? []).some((q) => q.t1 > a && q.t0 < b) || (this.walks.get(plan.id) ?? []).some((w) => w.t1 > a && w.t0 < b)) return false;
+        return true;
       });
       this.thingPace.set(tr, m);
     }
