@@ -370,6 +370,15 @@ export const STRETCH_ASYM = 0.15;
  */
 export const LAUGH_FACE = { jaw: [0.06, 0.3] as [number, number], upLip: 0.72, thinLow: 0.2, stretch: 0.6, tongue: 0.7, knee: 0.45, slope: 0.4, eyes: { upKeep: 0.25, pitchKeep: 0, lowUp: 0.06, squeeze: [0.45, 0.65] as [number, number] }, teeth: 0.6 };
 /**
+ * the tongue sits `back` (head units × k) further back than its sculpt (sculpt-face.ts TONGUE.back), less as it comes out
+ * (× (1 − tongueOut): a full TH's tip is where it was): at rest its tip lay inside the lower teeth (2% of the tongue, as deep
+ * as the teeth's middle; tools: the tongue's and the teeth's fields), so as it lifted (tongueUp 0-0.45) the line where it
+ * left the teeth swept across them, drawn by the shutter's sub-frames as a fan of white streaks over the tongue, and its
+ * tip showed pink through the teeth's rounded top edge (18 22.77, 19 44.33, 03~look-inside 14.23; review r12). At 0.004
+ * the fields don't meet at any lift. `&toyoff=tongueseat` off
+ */
+export const TONGUE_SEAT = { on: !TOY_OFF_F.has('tongueseat'), back: 0.004 };
+/**
  * a laughing mouth's resting tongue lies lower and further back while the jaw is barely open (LAUGH_TONGUE: head units × k,
  * `down` and `back`, in full from FacePose.laugh `full`, gone as the jaw opens from `open`[0] to [1]): the laugh's jaw parts
  * the lips about 3 frames before its upper lip lifts (LAUGH_FACE's lift waits for the jaw), and in three-quarter the narrow
@@ -662,7 +671,7 @@ export class ToyFace {
     // (LAUGH_TONGUE: a laugh's resting tongue lower and back, so the gap before its upper lip lifts reads dark)
     const lt = LAUGH_TONGUE.on ? Math.max(ss01(0, LAUGH_TONGUE.full, this.laughW), LAUGH_TONGUE_Q?.[2] ?? 0) * (1 - ss01(LAUGH_TONGUE.open[0], LAUGH_TONGUE.open[1], c.jawOpen)) : 0;
     this.tongue.matrix
-      .makeTranslation(tp[0], tp[1] + (c.tongueOut * TONGUE.outUp - lt * LAUGH_TONGUE.down) * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd - lt * LAUGH_TONGUE.back) * M.k)
+      .makeTranslation(tp[0], tp[1] + (c.tongueOut * TONGUE.outUp - lt * LAUGH_TONGUE.down) * M.k, tp[2] + (c.tongueOut * TONGUE.out + c.tongueUp * TONGUE.upFwd - lt * LAUGH_TONGUE.back - (TONGUE_SEAT.on ? TONGUE_SEAT.back * (1 - Math.min(1, c.tongueOut)) : 0)) * M.k)
       .multiply(new THREE.Matrix4().makeRotationX(-TONGUE.up * c.tongueUp))
       .multiply(new THREE.Matrix4().makeTranslation(-tp[0], -tp[1], -tp[2]));
     this.tongue.matrixWorldNeedsUpdate = true;
