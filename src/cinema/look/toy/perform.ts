@@ -7062,7 +7062,9 @@ export class Performer {
       for (const l of plan.laughs)
         if (t > l.t1 - LAUGH_EASE.out && t < l.t1 + LAUGH_GLOW.out) {
           glow = Math.max(glow, 1 - ss(l.t1 - LAUGH_GLOW.from, l.t1 + LAUGH_GLOW.out, t));
-          glowW = Math.max(glowW, 1 - ss(l.t1 - LAUGH_GLOW.from, l.t1 + LAUGH_GLOW.worryOut, t));
+          // (eased in over the laugh's fade: stepped 0 -> 1 as the window opened, it dropped the brows' raise in one frame
+          // 0.45 s before every laugh's end, Felix at 13~ai-checks-ai 14.50 and 01 89.70; code review r12, review-r12-f)
+          glowW = Math.max(glowW, ss(l.t1 - LAUGH_EASE.out, l.t1 - LAUGH_GLOW.from, t) * (1 - ss(l.t1 - LAUGH_GLOW.from, l.t1 + LAUGH_GLOW.worryOut, t)));
         }
     // the mouth: the viseme track, emotion's smile underneath, a laugh on top
     // (LIPSYNC_CH: the speech on the face rig's channels, lipsync.ts: the jaw per syllable and the lips per sound, leading the
