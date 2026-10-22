@@ -83,18 +83,25 @@ f3 -0.9 0.5 0.85 0 0.25: 21, ~25%. toTgt stays 20 in every try: the eyes' splay 
 g1 -0.86 0.55 0.8 0 0.25: 23 deg, her shoulder ~15-20% and her head's blur top-left (sheet `<S>/p/w14-g12.jpg`): CHOSEN.
 9:16 (`<S>/p/w14-port.jpg`; main -0.7 1 1 1 0: 27 deg, the laptop big in front): p1 dy 0.25 26; **p2 -0.8 1 1 1 0.25: 22
 deg, June's sleeve at the left edge, the laptop lower: CHOSEN**; p3 -0.8 0.8 1 1 0.25: 24.
-**QA (16:15 UTC):** the candidate is in out/wt-props (look-approved.ts only: land i 2 ang -0.86 k 0.55 z 0.8 lead 0 dy
-0.25; port i 2 ang -0.8 k 1 z 1 lead 1 dy 0.25, every key's ang the same). Next: `bash <S>/qa.sh w14 book-14~warning`
-(builds wt-props, serves :5196, finalqa5 vs main :5197 into `<S>/c/`, diff `<S>/qa-w14-diff.txt`), full-size frames,
-clips `bash <S>/landclip.sh book-14~warning 11.3 13.5 5197 5196 eyeline-book-14~warning-11.3-13.5-r9` and portclip.sh,
-then land look-approved.ts with pushstage.sh (absolute source paths).
+**LANDED 97839ce1 (16:45 UTC, on origin/main):** 16:9 23 deg, 9:16 22 deg (from 30/27). QA both aspects vs main
+(`<S>/qa-w14-diff.txt`): 16:9 other-in-single 1 -> 0, 9:16 laptop occluder 17% -> 9%, the rest identical; allshots: every
+film's shot lists unchanged. Frames `<S>/f/new-sheet.jpg`. Clips (rendering at the landing): out/review/
+9-eyeline-book-14~warning-11.3-13.5-r9-{before,after}.mp4 (16:9) and 9-port-14~warning-11.3-13.5-r9-{before,after}.mp4.
+**Hand pins for the next re-pin (replace window 2's 14~warning pair):** book-14~warning land single FELIX i 2 (t0
+11.54), APPROVED_PLANS: adj ang -0.86 (and every key), k 0.55, z 0.8, lead 0, dy 0.25; book-14~warning port single
+FELIX i 2 (t0 11.54): adj ang -0.8 (and every key), k 1, z 1, lead 1, dy 0.25.
 
-**Landed this window:** 033e9f20 PORT_SHOT's reaction cuts per aspect (review item a; 4fb73863 before it is an empty
-commit with the same message: the file came from the wrong tree); 04932124 the tools' aspect flag (item 3 and review
-item b); 781c512e restored three rows of review-r12.md that 04932124 dropped (pushstage.sh raced a fetch by another
-agent: it now pins origin/main's sha once).
+**Item 2, the 9:16 settles (checked 16:30 UTC, camlog at 9:16, `<S>/tools/camlog.mts`):** no camera settle in any of
+the three. The camera's pos/yaw/pitch are constant to 0.04 deg from the cut's first frame; the subject moves: 06 1.70
+Felix's head enters from past the right edge (screen u 1.06 -> 0.67 -> 0.43 over 0.2 s), 08 1.70 Felix slides to the
+centre (0.19 -> 0.02), 10 33.23 is the cut itself (still from 33.27). review-r12-b read them at full size the same way
+(a brief jolt on the cut, as in r11). Nothing to hold; left. The only lever is the edit's (cut those closes a few frames
+later, after the turn: director.ts, acting's) or acting (start the turn earlier).
 
-**Added by the director (15:20 UTC), after the list:** (a) review-r12.md "Code review: acting and keeper run 8": PORT_SHOT
+**Added by the director (15:20 UTC), after the list:** (a) and (b) LANDED (033e9f20, 04932124). (c) noted: LOOK_CUT
+moves 06's insert to 7.20 in BOTH aspects (live 16:9 cut at 8.01: the 16:9 close i 1 is 0.8 s shorter, the insert 0.8 s
+longer; `&toylookcut=0` is the old cut); the hair window's switch is `&toyhairwin=off` (materials.ts says so, and no doc
+names `&toyoff=hairwin`; materials.ts is face's, so it isn't wired to toyoff). The list as given: (a) review-r12.md "Code review: acting and keeper run 8": PORT_SHOT
 keeps only the 9:16 list's reaction cuts (director.ts 246-250) and acting.ts 1444/1471's listener nods, brow flashes and
 blinks read that list in 16:9 too: make `reactions` follow the aspect (a getter over reactPort/reactLand) or note why not;
 (b) the tools' aspect flag also for toycast/scene.mts and ahpcheck.mts (regsweep's 9:16 pass misses 9:16-only cuts);
@@ -171,7 +178,7 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
 **Hand pins for the next freeze's re-pin (this window; each must read back as pinned, look-approved.ts):**
 - book-18 port establish i 0 (t0 0), APPROVED_WIDES: pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52;
 - book-18~enforce port establish i 0 (t0 0), APPROVED_WIDES: the same;
-- book-14~warning land single FELIX i 2 (t0 11.54), APPROVED_PLANS: adj ang -0.78 (and every key), k 0.6, z 0.8, lead 0,
+- (SUPERSEDED by window 3's 97839ce1: ang -0.86 k 0.55 dy 0.25 / port ang -0.8 dy 0.25) book-14~warning land single FELIX i 2 (t0 11.54), APPROVED_PLANS: adj ang -0.78 (and every key), k 0.6, z 0.8, lead 0,
   dy 0 (it replaces run 7's -0.15 pin of this shot);
 - book-14~warning port single FELIX i 2 (t0 11.54), APPROVED_PLANS: adj ang -0.7 (and every key), k 1, z 1, lead 1;
 - book-05~retrain port establish i 0 (t0 0), APPROVED_WIDES: pos [-1.4, 1.55, 2.4], target [-0.04, 1.3, -0.27], fov 52;
