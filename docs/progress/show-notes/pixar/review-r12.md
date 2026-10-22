@@ -109,8 +109,10 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 |---|---|---|---|---|
 | 00 | 0/0 | 0/0 | none | none |
 | 01 | 6/6 | 24/24 | none | none |
+| 01~why-quit | 0/0 | 3/3 | none | none |
 | 02 | 1/1 | 12/12 | none | none |
 | 03 | 0/0 | 14/14 | none | none |
+| 03~look-inside | 0/0 | 3/3 | none | none |
 | 04 | 0/0 | 9/9 | none | none |
 | 05 | 1/1 | 13/13 | none | none |
 | 06 | 2/1 | 10/10 | 15.57: threshold artifact (1.506 vs r11 1.500), not new | +7.20 / -8.13 (LOOK_CUT, intended) |
@@ -118,6 +120,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 08 | 2/2 | 10/10 | none | none |
 | 09 | 0/0 | 6/6 | none | none |
 | 09b | 0/0 | 0/0 | none | none |
+| 09~speed-limits | 0/0 | 4/4 | none | none |
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
@@ -127,6 +130,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 16 | 0/0 | 11/11 | none | none |
 | 17 | 1/1 | 10/10 | none | none |
 | 18 | 3/2 | 10/10 | 51.57: Felix turning after the 51.43 cut, 1.61 vs r11 1.32; same motion (see 18 below) | none |
+| 19 | 0/0 | 15/15 | none | none |
 
 No new one-frame jumps so far, and the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
 
@@ -154,6 +158,8 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **18:** the opening establish (0-1.70) and the 23.4-25.1 wide hold the keeper's fix: Felix speaks facing us and June looks up at him, with no lens stare. The pop scan's one "new" spike, 51.57, is Felix turning from the window to face us right after the 51.43 cut. It is the same motion as r11, slightly faster at that frame (score 1.61 vs 1.32), most likely the standing-arms swing. Like the settles, it reads as about 0.25 s of motion-blurred turn at the head of the shot. The tee no longer looks dark by 51.67 (`<S>/i2/18-51.5-pp.jpg`). The rest is clean.
 - **09:** clean. Felix walks in and sits in the establish (0-4.7) while he speaks, which reads as a small figure in a tall wide (review-r11's item). The speaker is in frame at every line. At 28.5 June leans down to the laptop on a still camera before the cut to the wide.
 - **09b (wordless, 5.6 s):** clean. The two-shot holds June and Felix at the left and right edges with the table between them, identical to r11 (`<S>/i3/09b-pp.jpg`).
+- **19:** clean. The final wide (59.87-63.0) holds Ada in the doorway at the left and Felix whole at the right, identical to r11, so 4056335e holds (`<S>/i3/19-end-pp.jpg`). In June's close at 28.5-33.5 her far iris sits a touch nearer the middle than in r11 (EYE_FAR.read, c555bd4e). It reads at 9:16 size and is not wall-eyed (`<S>/i3/19-iris-pp.jpg`). Felix's letter closes (1.7-8.1, 9.8-15.5) keep the page and his face both in frame.
+- **01~why-quit, 03~look-inside, 09~speed-limits:** clean. The speaker is in frame at every line; each opens on the tall wide with small figures and then plays in singles.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
