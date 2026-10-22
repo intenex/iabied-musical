@@ -39,7 +39,7 @@ function SharedPlane({ input, mixed, uid }: { input: readonly number[]; mixed: r
 }
 
 /** Paper-linked direct manipulation; no training, model call, persistence or measured study data. */
-export function SuperpositionResearchLab({ compact = false }: { compact?: boolean }) {
+export function SuperpositionResearchLab({ compact = false,contextInNewTab=false }: { compact?: boolean;contextInNewTab?:boolean }) {
   const [input, setInput] = useState(INITIAL_INPUT);
   const [mode, setMode] = useState<StorageMode>('shared');
   const uid = `sr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -87,7 +87,7 @@ export function SuperpositionResearchLab({ compact = false }: { compact?: boolea
       <div className="sr-table-scroll" role="region" tabIndex={0} aria-label="Exact weights and current read-back, scroll horizontally"><table><caption>{mode === 'shared' ? 'Chosen weights and this input’s calculation' : 'Uncompressed copy · shared weights are unused'} · rounded to 2 decimals</caption><thead><tr><th>Pattern</th><th>W₁</th><th>W₂</th><th>Bias</th><th>{mode === 'shared' ? 'Before ReLU' : 'Copied input'}</th><th>Read-back</th></tr></thead><tbody>{PATTERNS.map((pattern, index) => <tr key={pattern.id}><th>{pattern.id} · {pattern.name}</th><td>{mode === 'shared' ? signed(TEACHING_WEIGHTS[index][0]) : '—'}</td><td>{mode === 'shared' ? signed(TEACHING_WEIGHTS[index][1]) : '—'}</td><td>{mode === 'shared' ? number(TEACHING_BIAS) : '—'}</td><td>{signed(result.scores[index])}</td><td>{number(result.recovered[index])}</td></tr>)}</tbody></table></div>
       <p>The diagram’s colored segments are contributions to the shared sum. Its directions, coordinates and bar values come from this calculation. They are not measurements from a language model. No image recognition or training runs here.</p>
       <a href="https://arxiv.org/pdf/2209.10652#page=10" target="_blank" rel="noreferrer">Paper: model equation &amp; nonlinear filtering, pp. 9–13 ↗</a>
-      <a href="#/learn/dictionary">Try learning directions in the separate Dictionary Lab →</a>
+      <a href="#/learn/dictionary" {...(contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{})}>Try learning directions in the separate Dictionary Lab{contextInNewTab?' in a new tab':''} →</a>
     </div></details>
     <figcaption>{compact ? 'The paper’s small synthetic networks do not establish how large real models work.' : 'The study used synthetic features with known answers. This example explains sharing and interference; it does not measure how many concepts a large model stores or how safe it is.'}</figcaption>
   </figure>;

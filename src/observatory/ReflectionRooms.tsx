@@ -1,6 +1,8 @@
 import { RoomCheckpoint } from './RoomCheckpoint.tsx';
 import {useEffect,useRef,useState} from 'react';
 import {SourcePeek} from './SourcePeek.tsx';
+import {SourceReader} from './SourceReader.tsx';
+import type {GuideSource} from './guide-stream.ts';
 import {getStudy} from './research/index.ts';
 import {updateReflection, useDurableNotebook, useNotebook} from './notebook-store.ts';
 import './reflection-rooms.css';
@@ -64,6 +66,16 @@ function Court({initialId}:{initialId?:string}) {
   const scienceEntry=initialId==='benefits';
   const inspector = useRef<HTMLElement>(null);
   const shelf = useRef<HTMLElement>(null);
+  const sourceTrigger = useRef<HTMLAnchorElement|null>(null);
+  const [source,setSource] = useState<GuideSource|null>(null);
+  function openSource(study:NonNullable<ReturnType<typeof getStudy>>,trigger:HTMLAnchorElement) {
+    sourceTrigger.current=trigger;
+    setSource({id:`R:${study.id}`,title:study.title,researchId:study.id});
+  }
+  function closeSource() {
+    setSource(null);
+    requestAnimationFrame(()=>{if(sourceTrigger.current?.isConnected)sourceTrigger.current.focus({preventScroll:true});});
+  }
   function inspect(id:string) { setSelected(id); requestAnimationFrame(()=>{inspector.current?.scrollIntoView({block:'start',behavior:'instant'});inspector.current?.focus({preventScroll:true});}); }
   function returnToShelf() { const card=shelf.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]'); card?.scrollIntoView({block:'center',behavior:'instant'});card?.focus({preventScroll:true}); }
   useEffect(()=>{if(scienceEntry)requestAnimationFrame(()=>{const target=inspector.current?.querySelector<HTMLElement>('.sb-exhibit');target?.scrollIntoView({block:'start',behavior:'instant'});});},[scienceEntry]);
@@ -84,7 +96,16 @@ function Court({initialId}:{initialId?:string}) {
   }
   const hasWork = LANES.some(lane=>board[lane.id].length || notes[lane.id].trim());
   const exportText=['COURT OF POSSIBLE FUTURES','A personal evidence board, not an automated verdict.','',...LANES.flatMap(lane=>[lane.title.toUpperCase(),...board[lane.id].map(id=>{const card=COURT_PREMISES.find(item=>item.id===id)!,record=records[lane.id][id];return `• ${card.title}\n${card.summary}\nQuestion: ${card.question}${record?`\nInterpretation examined: ${record.interpretation}\nExamined source: ${record.sourceLabel}\n${record.sourceUrl}\nMy reason / evidence request: ${record.note.trim()||'(Still open.)'}\nA further test to consider: ${record.request}`:''}`;}),notes[lane.id]||'(My reflection is still open.)','']),'SOURCES',sourceLines(LANES.flatMap(lane=>board[lane.id].flatMap(id=>COURT_PREMISES.find(card=>card.id===id)!.sources)))].join('\n');
-  return <div className="ob-reflection-room ob-court">
+  return <div className="ob-reflection-room ob-court" onClick={event=>{
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+    const link=(event.target as Element).closest<HTMLAnchorElement>('a');
+    if(!link||link.target==='_blank')return;
+    const url=new URL(link.href);
+    if(url.origin!==location.origin||url.pathname!==location.pathname)return;
+    const match=/^#\/research\/([^?]+)(?:\?.*)?$/.exec(url.hash);
+    const study=match?getStudy(decodeURIComponent(match[1])):undefined;
+    if(study){event.preventDefault();openSource(study,link);}
+  }}>
     <header className="ob-reflection-hero cd-hero"><div><p className="ob-kicker">The Court of Possible Futures · Your judgment</p><h1>Does the evidence<br /><em>support the warning?</em></h1></div><p className="ob-reflection-intro">Choose a claim about AI. Read its evidence and limits, then add it to the case for concern, the challenge to that case, or what would change your mind.</p></header>
     <section className="ob-court-workspace" aria-label="Select and examine evidence">
       <article className="ob-court-inspector" ref={inspector} tabIndex={-1} id="court-inspector" aria-label="Cross-examination of selected premise">
@@ -95,7 +116,7 @@ function Court({initialId}:{initialId?:string}) {
           {definition&&<CourtInference key={active.id} definition={definition} number={COURT_PREMISES.indexOf(active)+1} reading={readings[active.id]??emptyCourtReading(definition.evidence[0].id)} onChange={next=>setReadings(current=>({...current,[active.id]:next}))}/>}
           <CourtInstrument withInference={Boolean(definition)} number={COURT_PREMISES.indexOf(active)+1} placed={{case:board.case.includes(active.id),challenge:board.challenge.includes(active.id),change:board.change.includes(active.id)}} onPlace={lane=>place(lane,active.id)}/>
         </div>
-        <aside className="cd-cross-examination" aria-label="Test the selected premise"><p className="ob-kicker">Check what the claim depends on</p><div className="ob-court-assumption"><span>What must also be true</span><p>{active.assumption}</p></div><div className="ob-court-question"><span>A question to test</span><p>{active.question}</p></div><SourcePeek ids={active.sources} title="Inspect the sources" compact /><a className="ob-text-link" href="#/map">Trace the full argument →</a><button className="ob-text-link ob-court-return" onClick={returnToShelf}>Choose another claim ↓</button></aside>
+        <aside className="cd-cross-examination" aria-label="Test the selected premise"><p className="ob-kicker">Check what the claim depends on</p><div className="ob-court-assumption"><span>What must also be true</span><p>{active.assumption}</p></div><div className="ob-court-question"><span>A question to test</span><p>{active.question}</p></div><SourcePeek ids={active.sources} title="Inspect the sources" compact contextInNewTab onStudyOpen={openSource}/><a className="ob-text-link" href="#/map" target="_blank" rel="noopener noreferrer">Trace the full argument in a new tab ↗</a><button className="ob-text-link ob-court-return" onClick={returnToShelf}>Choose another claim ↓</button></aside>
       </article>
     </section>
     <p className="ob-reflection-sr" role="status">{announcement}</p>
@@ -107,6 +128,7 @@ function Court({initialId}:{initialId?:string}) {
     <div className="ob-court-record"><div><p className="ob-kicker">Keep an unfinished conclusion</p><h2>A useful position can<br />begin with <em>“I’m unsure.”</em></h2><p>You can save this board, return to a claim, or leave the question open. Your selections are held in this room until you explicitly save or export them.</p></div><NoteActions text={exportText} filename="my-evidence-board.txt" enabled={hasWork} onClear={()=>{setBoard({case:[],challenge:[],change:[]});setNotes({case:'',challenge:'',change:''});setReadings({});setRecords({case:{},challenge:{},change:{}});setAnnouncement('The current board draft is clear.');}} clearLabel="Clear this board draft" /></div>
     <RoomCheckpoint room="court"/>
     <a className="ob-reflection-next" href="#/future"><span>Another way to think</span><strong>Write a letter from tomorrow <span aria-hidden="true">→</span></strong></a>
+    {source&&<SourceReader key={source.id} source={source} onClose={closeSource} notice="Read the evidence, then return to your own judgment. Opening this source does not save or change your board." status="Your board and writing are still here."/>}
   </div>;
 }
 

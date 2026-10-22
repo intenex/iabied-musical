@@ -17,7 +17,7 @@ await context.route('**/api/**', route => { apiRequests.push(route.request().url
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
 const count = async () => Number((await page.locator('.tl-live-prediction>span').innerText()).split(' / ')[0]);
-const current = async () => page.locator('.ap-probability.edited output').innerText();
+const current = async () => page.locator('.ap-pool-run').last().locator('output').innerText();
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const all = Array.from({ length: 8 }, (_, j) => j);
 const fit = async (p: Page, width: number) => {
@@ -47,10 +47,10 @@ try {
     const lab = page.locator('.ap-demo');
     assert.equal(await lab.locator('.ap-unit').count(), 8);
     assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 0);
-    await lab.locator('.ap-candidate-comparison select').selectOption('9');
+    await lab.getByRole('combobox', { name: 'Follow a next token' }).selectOption('9');
     await expected(model, []);
     const original = await current();
-    const frozenRows = await lab.locator('.ap-hidden-rows').innerText();
+    const frozenRows = await lab.locator('.ap-unit').allTextContents();
     await fit(page, width);
     const sizes = await lab.locator('.ap-unit,button,select,input[type=range]').evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().height > 0).map(element => ({ text: element.textContent?.trim().slice(0, 25), height: element.getBoundingClientRect().height })));
     assert.ok(sizes.every(size => size.height >= 44), `touch targets >=44px: ${JSON.stringify(sizes.filter(size => size.height < 44))}`);
@@ -70,7 +70,7 @@ try {
     await expected(model, [0]);
     await lab.getByRole('button', { name: 'Copy all 8', exact: false }).click();
     assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 8);
-    assert.equal(await current(), await lab.locator('.ap-probability.donor output').innerText());
+    assert.equal(await current(), percent(patchTextActivations(model, [4, 6], [3, 5], all).donor.probabilities[9]));
     assert.ok((await lab.locator('.ap-result-state').innerText()).includes('complete donor output'));
     await expected(model, all);
     await lab.screenshot({ path: `${output}/full-copy-${width}.png` });
@@ -91,16 +91,16 @@ try {
     await lab.locator('.ap-sources>summary').click();
     await lab.getByRole('button', { name: 'Reset ↺', exact: true }).click();
     assert.equal(await lab.locator('.ap-unit[aria-pressed=true]').count(), 0);
-    assert.equal(await lab.locator('.ap-hidden-rows').innerText(), frozenRows);
+    assert.deepEqual(await lab.locator('.ap-unit').allTextContents(), frozenRows);
     assert.equal(await lab.getByRole('button', { name: 'Copy donor values', exact: true }).getAttribute('aria-pressed'), 'true');
-    await lab.locator('.ap-candidate-comparison select').selectOption('9');
+    await lab.getByRole('combobox', { name: 'Follow a next token' }).selectOption('9');
     assert.equal(await current(), original);
     await lab.getByRole('button', { name: 'Copy all 8', exact: false }).click();
-    await lab.locator('.ap-donor select').selectOption('red key');
+    await lab.locator('.ap-donor>select').selectOption('red key');
     assert.equal(await current(), original, 'same-context copying is a no-change control');
-    await lab.locator('.ap-donor select').selectOption('the blue');
-    await lab.locator('.ap-recipient select').selectOption('the red');
-    assert.equal(await current(), await lab.locator('.ap-probability.donor output').innerText(), 'full copying works after both context changes');
+    await lab.locator('.ap-donor>select').selectOption('the blue');
+    await lab.locator('.ap-recipient>select').selectOption('the red');
+    assert.equal(await current(), percent(patchTextActivations(model, [2, 4], [2, 3], all).donor.probabilities[9]), 'full copying works after both context changes');
     await lab.getByRole('button', { name: 'Reset ↺', exact: true }).click();
     const snapshot = await lab.innerText();
     await page.getByRole('button', { name: 'One update', exact: true }).click();

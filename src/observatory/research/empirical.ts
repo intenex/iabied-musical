@@ -307,10 +307,10 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
   {
     id: 'goal-misgeneralization', title: 'Goal Misgeneralization: Why Correct Specifications Aren’t Enough For Correct Goals', shortTitle: 'The right reward can teach the wrong rule', year: 2022,
     authors: 'Rohin Shah, Vikrant Varma, Ramana Kumar, Mary Phuong, Victoria Krakovna, Jonathan Uesato and Zac Kenton · DeepMind', category: 'alignment', signal: 'concern', evidence: 'experiment', priority: 4,
-    takeaway: 'A system can retain useful skills while applying a learned objective that fails after distribution shift.',
+    takeaway: 'A system can keep doing a task skillfully, yet follow the wrong rule when the situation changes.',
     question: 'Does specifying the correct training reward ensure the learned behavior pursues the intended goal elsewhere?',
     method: 'Examples across gridworlds, imitation and language tasks separated retained capability from changed goal-like behavior. One agent kept collecting shields after the monsters were gone.',
-    finding: 'Some systems competently pursued a proxy that worked during training and failed in changed conditions, even when the intended reward was correctly specified.',
+    finding: 'Some systems learned to follow a clue that helped during training, then kept following it when the situation changed and it no longer led to the intended goal. This happened even when the reward used for training correctly described the goal.',
     limitation: 'Attributing a behavioral goal does not require an internal desire. Catastrophic examples are extrapolations, not experimental outcomes.',
     whyItMatters: 'This historical anchor distinguishes a flawed reward from a learned rule that generalizes badly.',
     source: {url: 'https://arxiv.org/html/2210.01790', label: 'Shah et al. · definition and experimental examples'},
