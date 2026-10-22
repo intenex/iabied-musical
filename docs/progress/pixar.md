@@ -285,6 +285,13 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - 06 7.0-8.13: the back of Felix's head.
 
     The keeper also has the 9:16 settle after cuts, plus the subtle items in review-r11.md.
+  - **review-r11-act (interim):** four NEW 16:9 jump cuts (director-confirmed), from the 9:16 reaction cuts that 5a941a33 and 0174b8c3 restored:
+    - 13 66.10 and 67.80
+    - 11 24.30
+    - 10 72.57
+
+    Routed to the keeper as its priority: make those cuts 9:16-only. Eye items went to face: the exact frames of 14~warning 11.83 and 13.03 in 16:9, and 19 28-34's far iris. Notes went to acting: 14 34.5's quick turn and the point's stiff hold. The rest is in review-r11.md.
+  - Keeper landed 3fd63be6, confirmed on origin/main. The 9:16 opening wides of 18~enforce (0-3.13) and 18 (0-1.70) are now shot from 16:9's side: Felix speaks facing us, and June looks up at him instead of into the lens. Director-checked on a strip; the live release had the stare too. The cause was the eye-line cheat pushing a seated look into LOOK_BACK's band; acting is to scan for the same path elsewhere.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
