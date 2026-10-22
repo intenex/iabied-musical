@@ -1,0 +1,84 @@
+# acting-turn-reach.patch: TURN_REACH (the held-eye case 14 14.07, June), PARKED 2026-10-22 run 8 (WIP on next-acting-r8)
+#
+# What it does: through a walk's ends, a sit or a stand (where LOOK_TWIST's twist is let go of), the eye-line on someone is
+# held within SEAT_TWIST's reach of the body (holdReach, by (1 - k) x onPersonK), let go of from TURN_REACH.behind 2.6-2.9
+# rad round (where its side flips); the head's look too. `__toyAB.turnreach`.
+# Why: at 14 14.0-15.0 June turns away to sit with Felix behind her: the look at him goes 64 -> 138 deg round from her
+# turning body, the rig's behind-fade and the neck stop her head at 58-69 deg, and her eyes were asked 53-65 deg past it
+# (plog eyeY; `hyaw.mts book-14 JUNE 13.9 14.5`). With this: 20-30 deg (at the limit, not past it).
+# Why parked (continuity scans, scanab2 J=1 both aspects, key turnreach, <M>/sab):
+#   - without the behind fade: 08 13.75 Felix's face 38 cm inside a frame (the reach's side flipping as June crosses
+#     straight behind him on his walk), though 08 13.57's and 13 2.33's existing whips went away;
+#   - with it (this patch): 08 13.53-13.93 head-whips 1,194 -> 3,052 deg/s inside a frame, 13 2.43-3.37 1,440 -> 3,413 (the
+#     reach let go of fast as the look sweeps through 2.6-2.9 on a walk);
+#   - limited to sits and stands (no walks): 14 isn't reached (its moment is inside the walk's end fade).
+# Next try: only the walk's END into a sit (the last fifth and the sit), and only while the look stays clear of straight
+# behind over that whole stretch (decided once per walk end from the look track, not per frame); or hold the side the look
+# entered on through the walk (WALK_SIDE's side) and map within reach on that side only.
+diff --git a/src/cinema/look/toy/perform.ts b/src/cinema/look/toy/perform.ts
+index 833f1c3b..e13f2bf6 100644
+--- a/src/cinema/look/toy/perform.ts
++++ b/src/cinema/look/toy/perform.ts
+@@ -573,6 +573,8 @@ const LOOK_CHAIN = 10;
+ const LOOK_BEHIND = 2.45;
+ /** WALK_SIDE: walking, a look round past LOOK_BEHIND on the far side from LOOK_BACK's held one is mirrored onto it, taken up over `on` rad */
+ const WALK_SIDE = { on: 0.3 };
++/** TURN_REACH: through a walk's ends, a sit or a stand, the eye-line on someone held within SEAT_TWIST's reach of the body, let go of from `behind` rad round (`__toyAB.turnreach`) */
++const TURN_REACH = { behind: [2.6, 2.9] as const };
+ /**
+  * LOOK_BACK: not walking, someone or something round behind is looked at over a shoulder, held there: the eye-line no
+  * further round than `max` rad from the front (the head at the neck's limit, the eyes the rest), over the shoulder the
+@@ -6901,15 +6903,19 @@ export class Performer {
+     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true, f);
+     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
+     // (SEAT_TWIST: seated too, and the head takes more of it, seatFar)
+-    let seatFar = 0, reachK = 0;
++    let seatFar = 0, reachK = 0, reachTurn = false;
+     /** SEAT_TWIST.reach: a look point turned about the eyes to within reach of the seat's facing (by reachK) */
+-    const holdReach = (p: THREE.Vector3) => {
++    const holdReach = (p: THREE.Vector3, turn = false) => {
+       if (reachK <= 0) return;
+       const eye = approxHead(c, body);
+       const r0 = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - body.yaw, 1);
+       const R = abOn('seatreach') ? SEAT_TWIST.reach : SEAT_TWIST.reach0, a = Math.abs(r0);
+       if (a <= R.soft) return;
+-      const rot = (Math.sign(r0) * (R.soft + (R.max - R.soft) * Math.tanh((a - R.soft) / (R.max - R.soft))) - r0) * reachK;
++      // (TURN_REACH: let go of as the look nears straight behind, where its side flips: held there, someone crossing behind
++      // flipped Felix's face 38 cm inside a frame, 08 at 13.75)
++      const kB = turn ? 1 - ss(TURN_REACH.behind[0], TURN_REACH.behind[1], a) : 1;
++      if (kB <= 0) return;
++      const rot = (Math.sign(r0) * (R.soft + (R.max - R.soft) * Math.tanh((a - R.soft) / (R.max - R.soft))) - r0) * reachK * kB;
+       p.sub(eye).applyAxisAngle(UP, rot).add(eye);
+     };
+     {
+@@ -6923,11 +6929,20 @@ export class Performer {
+       for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) k *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
+       for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - F - 0.1 && t < p.t1 + F + 0.1) k *= 1 - ss(p.t0 - F, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t));
+       let tw = 0;
++      // (TURN_REACH: and through a walk's ends, a sit or a stand, where the twist is let go of, on someone: the body turning
++      // away to sit with Felix behind her, June's eyes were asked 53-69 deg past a head stopped by the neck (the rig's
++      // behind-fade judged on the turning body), 14 at 14.0-15.0, face-r7's list; `__toyAB.turnreach`)
++      const kT = abOn('turnreach') && k < 1 ? (1 - k) * this.onPersonK(plan, t) : 0;
++      if (kT > 0 && !(k > 0 && seated)) {
++        reachK = kT;
++        reachTurn = true;
++        holdReach(look, true);
++      }
+       if (k > 0) {
+         const eye = approxHead(c, body);
+         // (SEAT_TWIST.reach: seated, the eye-line held within reach of the body, as an actor cheats a look at someone behind)
+         if (seated) {
+-          reachK = k;
++          reachK = Math.max(k, kT);
+           holdReach(look);
+         }
+         const rel = lerpAngle(0, Math.atan2(look.x - eye.x, look.z - eye.z) - body.yaw, 1);
+@@ -6968,7 +6983,7 @@ export class Performer {
+     // (LAG.head: the head follows the eyes a little behind)
+     const headLook = LAG.head > 0 ? this.lookPoint(plan, t - LAG.head, approxHead(c, body), body.yaw, pointOf, false, false, f) : look.clone();
+     // (SEAT_TWIST.reach: the head's look held in reach as the eyes' is)
+-    holdReach(headLook);
++    holdReach(headLook, reachTurn);
+     // (GLANCE's cheat to the lens: the head turns the face at most GLANCE.away further from the lens than the look without
+     // the glance, and never past profile; measured round the way the glance turns it, so it never flips sides)
+     {
