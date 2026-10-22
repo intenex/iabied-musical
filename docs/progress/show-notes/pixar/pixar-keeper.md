@@ -39,10 +39,14 @@ candidates (:5196). WIP branch: `next-keeper-r9`.
 3. relwide/widescope/regtimes read the 9:16 list too (an aspect flag), so the release re-pin and finaldiff cover the
    phone cuts.
 
-**Now (14:10 UTC):** step 1, measuring 14~warning's single at origin/main in both aspects (`bash <S>/w14.sh <tag> land
-<ang> [k z lead]` swaps the pin in out/wt-kdev and runs eyeline + frames). Next command if cut off: re-sync the trees
-(`git -C out/wt-kdev checkout -q --detach origin/main`, same for wt-k2/wt-props), start :5198 (`cd out/wt-kdev && npx
-vite --port 5198 --strictPort --host 127.0.0.1`), then `bash <S>/w14.sh base land -0.78 0.6 0.8 0`.
+**Found (14:35 UTC):** face's "58 deg" was measured at 12:10 UTC, BEFORE f0a5cbac/a5c980bc landed (13:05/13:24 UTC). At
+origin/main (ee6dbd88) eyeline gives tgt-lens 30 deg in 16:9 and 27 in 9:16 (`<S>/eyl-head-*.txt`). From Felix the lens
+is 25 deg off June horizontally and 17 deg below her eyes (camera y 1.14 at his seated eye level, June's head 1.43):
+`<S>/cam-head-land.jsonl`. Per eye the pair diverges (one eye ~at the lens, the other past June: EYE_AIM's splay), which
+is face's; the camera can only shrink the angle. Frames: `<S>/f/head-land/`, eyes `<S>/f/head-eyes.jpg`.
+**Trying now:** raise the single (adj dy) toward June's eye height and swing a little more (ang), keeping her shoulder at
+~17%: `bash <S>/w14.sh <tag> land <ang> 0.6 0.8 0 <dy>` (wt-kdev :5198), then the same for port. If cut off: re-run
+the trees/servers per the lines above, then `bash <S>/w14.sh d2 land -0.78 0.6 0.8 0 0.2`.
 
 ## RESUME HERE (run 8, window 2, 10:30-13:30 UTC 2026-10-22: review-r11-port's 9:16 items and the director's adds; wrapped)
 
