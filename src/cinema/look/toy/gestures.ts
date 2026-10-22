@@ -327,7 +327,7 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
         // (with the standing habit the standing arms carry, STAND_ARMS: `out` is this hand's own side)
         const hb = standHabit(c, s === 'L' ? 1 : -1, 1);
         wrist = sh.clone().addScaledVector(UP, -(cd.upper + cd.fore) * 0.94 + hb.up).addScaledVector(out, 0.03 + hb.out).addScaledVector(fw, 0.04 + hb.fwd);
-        hand = frameZY(V(0, -1, 0).addScaledVector(fw, 0.12), out.clone().addScaledVector(fw, 0.3 + hb.turn));
+        hand = frameZY(V(0, -1, 0).addScaledVector(fw, Math.tan(Math.atan(0.12) + hb.tilt)), out.clone().addScaledVector(fw, 0.3 + hb.turn));
       }
       wrist = at(P.prep).lerp(wrist, k);
       fingers = HANDS.relaxed;
