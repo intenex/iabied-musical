@@ -7516,16 +7516,20 @@ const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)
  * glass, over the pencil jar on the sill in the over-the-shoulder, 18 at 2.0-2.9, review r8.) Never nearer the body than `body`
  * m in front of the pelvis along its facing. `__toyAB.wallreach = false`
  */
-const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35, reach: 0.09, body: 0.22 };
+const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35, reach: 0.09, body: 0.17 };
 function wallKeep(wrist: THREE.Vector3, w: number, S1: number, yaw: number, pelvis: THREE.Vector3) {
   if (w <= 0) return;
   const kn = WALL_KEEP.knee * S1;
   let lo = ROOM.back + WALL_KEEP.margin * S1;
   // (`reach`: facing the wall, a hand's length further; never nearer the body than `body` in front of the pelvis along its
-  // facing: standing a step from the window, the reach pulled Felix's wrist back to his own front and his forearm 3.3 cm into
-  // his chest, 06 at 3.5-5.0, its whole-film QA; there the reach gives way and the keep is the margin's)
-  const fz = fwdOf(yaw).z;
-  if (fz < 0 && abOn('wallreach')) lo = Math.max(lo, Math.min(lo + WALL_KEEP.reach * -fz * S1, pelvis.z + fz * WALL_KEEP.body * S1));
+  // facing (the wrist's z where (wrist - pelvis)·forward = body, at its own x): standing a step from the window, the reach
+  // pulled Felix's wrist back to his own front and his forearm 3.3 cm into his chest, 06 at 3.5-5.0, its whole-film QA;
+  // there the reach gives way and the keep is the margin's. 18's chop at the jar keeps it: 17.7 cm in front)
+  const fw = fwdOf(yaw);
+  if (fw.z < -0.2 && abOn('wallreach')) {
+    const near = pelvis.z + (WALL_KEEP.body * S1 - (wrist.x - pelvis.x) * fw.x) / fw.z;
+    lo = Math.max(lo, Math.min(lo + WALL_KEEP.reach * -fw.z * S1, near));
+  }
   // (a smooth max(v, lo) with a knee: v well above lo, lo well below)
   const keep = (v: number, lo: number) => {
     const d = v - lo;
