@@ -362,6 +362,18 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **keeper:** 3fd63be6 (18 and 18~enforce 9:16 establish), 70bd09d5 PORT_SHOT (the four 16:9 jump cuts), f0a5cbac and a5c980bc (14~warning's single), ecd4ee45 (05~retrain and 06~learn-values 9:16 wides), 8cf13715 LOOK_CUT (06).
 
     out/review/index.html section 9 has 56 pairs, every one described.
+  - **Face's last two landings (on origin/main, not yet director-checked; full-r12's review covers them):**
+    - a9d11486, LEAD.th and TH_RISE: the TH tongue comes out with its sound, at 01 31.5;
+    - c555bd4e, EYE_FAR.read 0.8: 19 28-34's far iris sits nearer the middle.
+
+    Face's WIP is on branch next-face-r8:
+    - cb01401a, TONGUE_OUT_JAW plus SPELL.ooLax for "Good" at 18 22.5's hole. Its face pass was stopped part-way.
+    - cd2622dc, the pucker blur parked as patches/face-wrel-wip.patch. That patch exists only on that branch.
+  - **14:00 UTC: full-r12 is rendering at fb3dd3fc** (origin/main at the wrap, with every landing above):
+    - out/review/full-r12 (16:9, log out/logs and qA/qB.log);
+    - out/review/full-r12-port (9:16), on :5184/:5185.
+
+    Both index.html pages are written. The renders are nohup'd and take about 1.5 h.
   - **RESUME HERE (run 8 window 3, a new session on any account; written 13:45 UTC 2026-10-22):**
     0. **Read first, in this order:**
        - CLAUDE.md;
@@ -379,10 +391,10 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
        - Never run git in ~/Dropbox/code/iabied-musical. Work in ~/code/iabied-musical.
        - Natural and calm beat critic scores.
        - Run each 5-hour window to about 90-95%, and use the weekly limit to 100% while keeping everything resumable: builders write their RESUME HERE before each try and push WIP as branches or patches.
-    1. **full-r12.** Check `ls out/review/full-r12/*.mp4 out/review/full-r12-port/*.mp4 | wc -l`. If it isn't running and isn't complete, start it at origin/main's head:
+    1. **full-r12 (started 14:00 UTC at fb3dd3fc).** Check `ls out/review/full-r12/*.mp4 out/review/full-r12-port/*.mp4 | wc -l` and `pgrep -f render/render.ts`. If it's neither running nor complete, the scripts skip finished films, so re-run them; if main has moved, render at the new head under a new name:
        - `bash out/review/fullrev.sh <sha> full-r12` builds out/wtrev, serves :5184/:5185 and renders 16:9 in two queues; it skips finished films.
        - Once both servers answer, run `bash out/review/fullrev-port.sh full-r12-port` (9:16 at 720x1280 from the same servers).
-       - Copy full-r11-port/index.html into full-r12-port, with the commit swapped.
+       - (full-r12-port/index.html is already written.)
 
        When both have 36 mp4s with audio and durations equal to full-r11 (an ffprobe loop), swap section 9's intro in out/review/mk9.py from full-r11 to full-r12 and full-r12-port. Rebuild with `python3 out/review/mk8.py && python3 out/review/mk9.py`, then tell the user what's new since full-r11:
        - **lip-sync:** "we", "six", the loudness rule, June's softer post-laugh eyes;
