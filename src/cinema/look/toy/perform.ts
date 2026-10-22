@@ -566,9 +566,9 @@ const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
 /**
  * LOOK_THING: seated and settled, a change of eye-line onto a thing or a place (not a person, not a thought 'away', not a
- * GLANCE or a walk's look, not on a startled line) is paced calmer, the head peaking at `rate` rad/s (~150 deg/s) instead of LOOK_RATE; and a
- * big one (by the head's turn, over `big` rad) isn't begun before the looker's own word under way ends, so it may arrive
- * up to LOOK_TURN_MAX after its cue (lookPoint holds such a change open that long). The eyes still lead (EYE_LEAD).
+ * GLANCE or a walk's look, not on a startled line) is paced calmer, the head peaking at `rate` rad/s (~150 deg/s) instead of LOOK_RATE,
+ * begun when it would have been and so arriving later; and a big one (by the head's turn, over `big` rad) isn't begun before
+ * the looker's own word under way ends. It arrives by LOOK_TURN_MAX after its cue (lookPoint holds such a change open that long). The eyes still lead (EYE_LEAD).
  * (Felix's look from June to the stove after "And this one can.", 14 at 34.2-34.8, review r11: begun 0.5 s before its cue,
  * inside "can.", the head 66 deg in 0.55 s at up to 285 deg/s.) `&toyoff=lookpace`
  */
@@ -6659,17 +6659,20 @@ export class Performer {
     const snap = this.lookSnapAt(plan, tr[i].t);
     // (LOOK_THING: onto a thing or a place, calmer)
     const thing = !snap && this.thingPaced(plan, tr, i);
-    const rate = snap ? LOOK_SNAP : thing ? LOOK_THING.rate : LOOK_RATE;
+    const rate = snap ? LOOK_SNAP : LOOK_RATE;
     const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
-    const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
+    let dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
     // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
     // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
     let tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
-    // (LOOK_THING: a big one waits for the end of the looker's own word under way, by how big it is (continuous in the turn,
-    // which moves a little from frame to frame), and arrives by LOOK_TURN_MAX after its cue at the latest)
+    // (LOOK_THING: begun when it would have been, slower, so it arrives later, by LOOK_TURN_MAX after its cue at the latest:
+    // begun sooner to arrive as before, the look at the door went before the knock was heard, 09b at 2.1; and a big one waits
+    // for the end of the looker's own word under way, by how big it is (continuous in the turn, which moves a little from
+    // frame to frame))
     if (thing) {
+      dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / LOOK_THING.rate));
       const end = this.ownWordEnd(plan.id, tw0, tr[i].t);
-      if (end > tw0) tw0 += (Math.min(end, tr[i].t + LOOK_TURN_MAX - dur) - tw0) * ss(LOOK_THING.big[0], LOOK_THING.big[1], turn * share);
+      if (end > tw0) tw0 += Math.max(0, Math.min(end, tr[i].t + LOOK_TURN_MAX - dur) - tw0) * ss(LOOK_THING.big[0], LOOK_THING.big[1], turn * share);
     }
     return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw };
   }
