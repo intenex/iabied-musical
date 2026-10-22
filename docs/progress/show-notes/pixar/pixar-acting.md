@@ -4,6 +4,22 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 8, window 3, pixar-acting-r9, from 14:20 UTC 2026-10-22; IN PROGRESS)
+
+`<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9` (tools copied from acting-r7's `<M>/tools`, paths rewritten to `<S>` and the tree out/wt-acting-base; `<S>/tools/notepush3.sh "<msg>"` pushes `<S>/w3note.md` as this section). Ports 5211-5213 (acting-r9b has 5214-5216). 16's point hold (aimPointArm/POINT_HOLD) is acting-r9b's, not mine.
+
+**The plan, in order:** (1) CHEAT_BACK try 2 (QA, land); (2) 14 34.5's look pacing (Felix's look June -> stove: calmer peak rate, not before "can." ends).
+
+**NOW (14:20 UTC): CHEAT_BACK try 2.** WIP = branch `next-acting-r9` (ab9289df = 3c588594 cherry-picked onto origin/main bcc5756b; tsc running). Tree out/wt-acting-base (detached on it), dist `dist-cb` served on :5211. Next commands (from out/wt-acting-base):
+- (a) stills 10 29.5-33.5 both aspects, base `&toyoff=cheatback` vs on (`<S>/tools/st.sh` or fr.sh);
+- (b) scope both aspects: `bash <S>/tools/hscope.sh cheatback 4 5211 <films>` (hdiff2.mts; add `port` as 5th arg for 9:16);
+- (c) J=1 windows: `PORT=5211 J=1 bash <S>/tools/scanab2.sh cheatback land,port "book-10 29.5 33.5" "book-06 0 1.5" "book-13 2.2 4.0" "book-18 0 3.5"`; 13 must stay one turn (`hyaw.mts book-13 JUNE 2.2 4.0`);
+- (d) whole-film QA of what moves, base `&toyoff=cheatback` (`Q='&toyoff=cheatback' bash <S>/tools/fqa-oneq.sh <S>/fcb/base 5211 <films>` and without Q into `<S>/fcb/new`; diff with tools/toyqa/qadiff.py);
+- (e) clip pair `bash <S>/tools/clips9q.sh 5211 cheatback "cheatback book-10 29.5 33"` (+ W=720 H=1280 for 9:16), a mk9.py sentence; land (squash onto main, tsc, checked push), remove patches/acting-cheat-back.patch.
+
+### Run 8 window 3 log (oldest first)
+- 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
+
 ## RESUME HERE (run 8, window 2, pixar-acting-r8, 09:30-13:40 UTC 2026-10-22; WRAPPED, the plan for the next window first)
 
 **WRAP (13:40 UTC). On main this window (each checked on origin/main):** d6433ae5 TURN_SIT (14 14.07; `turnsit`; clip 9-turnsit-book-14-13.6-17.5), 79b72fdb STAND_ARMS v6 (`standarms`; clip 9-standarms-book-15-4.8-8), 6dae4a9c CHEAT_BACK parked as patches/acting-cheat-back.patch; notes 3f8fda50, 3e90d9fe, 0f2d2b5f, 271d9a78 and this wrap. Servers stopped (5211-5215), build outputs removed (the dists, out/wt-acting-t2's worktree, this window's full-size still PNGs; the JPG sheets kept); out/wt-acting-base is detached on 79b72fdb-era main (dev server stopped). Left as found: out/wt-acting-h (dist, dist-f; ownership unclear) and older windows' stills under `<M>/st`.
