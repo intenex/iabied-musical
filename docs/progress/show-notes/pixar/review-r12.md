@@ -90,6 +90,14 @@ Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN
 - **01 41.0-45.0, June's talking close (review-r12-e's "sleepy or sly" lids at 42.2-43.1):** r12 is identical to r11 here, so it's not new. Her upper lids sit over the top third of the iris from 42.2 to 44.4 while she says "My job was making sure..." (tagged "quietly, voice tight, holding it together"). In these crops it reads as tired and holding back rather than sly, so it fits the line; a face call whether to lift them a little. At 43.80-44.00 one lid shows the pale lid-shell band across the iris for 2 frames as it lowers (the known face-lid-taper item). `<A>/strips/01-lids.jpg`.
 - 01 96.5-100.5, the glass insert: a hand on the glass and a second hand's blurred fingers at the right edge; the same as r11 (review-r11-port's blurred-sleeve note, 16:9 too).
 
+**02-16, watched whole at 2 fps (sheets), with anything doubtful at full size against r11: clean, nothing new.** Every shot holds a still camera; the faces are soft and round, eyes and lids calm, and nobody passes through furniture or props. Notes, all the same in r11 (so not caused by window 2's landings):
+- **June's heavy upper lids on dry or tired lines** (02 22.0, 04 24.5, 01 42.6): the lids sit over the top third of the iris for a second or two. At full size it reads as a dry, deadpan look that fits those lines; with review-r12-e's "sleepy or sly" note at 01 42.2 it's one face call (owner face): whether to cap how low a non-blink lid rests on lines that aren't tagged tired. Stills `<A>/stills/june-lids.jpg`.
+- 06 7.2-15.3: the homework insert now holds for 8 s (LOOK_CUT moved its start 0.9 s earlier) with only June's voice over it ("Ada's homework. Primes..."). It's the explanatory beat of the scene and the camera drifts slowly, so it's fine.
+- 10 30.5-31.5: Felix's turn from Okafor at the door toward the lens in the door wide (acting's CHEAT_BACK item, still open, unchanged).
+- 11 43.5-47.5: Felix's phone close looking down, lit from below; reads as reading the phone (PICK_PITCH; identical to r11). `<A>/stills/11-phone.jpg`.
+- 14 34.5-35.5: Felix's quick head turn away (acting's open "look pacing" item, unchanged).
+- 15 15.0: the cut lands on Felix's bowed head, which lifts by 16.0 (as r11).
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
