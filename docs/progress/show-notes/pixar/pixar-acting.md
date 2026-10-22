@@ -20,6 +20,14 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 ### Run 8 window 3 log (oldest first)
 - 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
 
+## RESUME HERE (run 8, window 3, pixar-acting-r9b: 16's point hold; started 14:20 UTC 2026-10-22)
+
+The item (review r11, NEXT WINDOW item 3 below): 16 29.7-31.6, Felix's AIM_POINT arm held dead level 1.8 s, the finger reading low (at June's hands/laptop). Code: perform.ts 'point' (POINT_HOLD holds u at `up`, so the pose is frozen) -> gestures.ts aimPointArm (AIM_POINT). Scope: only 08 and 16 script `FELIX gesture point`.
+`<M9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9b` (this Mac only). Tree out/wt-acting-r9b (detached on main), ports 5214-5216. WIP branch `next-acting-r9b`.
+- Step 1 (now): measure the posed index tip against June's head in the camera's view, 16 29.7-31.6, both aspects (`<M9b>/tools/ptip.mts`).
+- Step 2: a moving hold (switch `pointhold`, `&toyoff=pointhold`): a slow 1-1.5 cm settle and a 2-3 deg drift over the hold; the aim raised if step 1 says so.
+- Step 3: scope all 36 (expect 16, maybe 08), whole-film QA of the films that move both aspects vs `&toyoff=pointhold`, clips out/review/9-pointhold-book-16-28.5-32.5-{before,after}.mp4, land.
+
 ## RESUME HERE (run 8, window 2, pixar-acting-r8, 09:30-13:40 UTC 2026-10-22; WRAPPED, the plan for the next window first)
 
 **WRAP (13:40 UTC). On main this window (each checked on origin/main):** d6433ae5 TURN_SIT (14 14.07; `turnsit`; clip 9-turnsit-book-14-13.6-17.5), 79b72fdb STAND_ARMS v6 (`standarms`; clip 9-standarms-book-15-4.8-8), 6dae4a9c CHEAT_BACK parked as patches/acting-cheat-back.patch; notes 3f8fda50, 3e90d9fe, 0f2d2b5f, 271d9a78 and this wrap. Servers stopped (5211-5215), build outputs removed (the dists, out/wt-acting-t2's worktree, this window's full-size still PNGs; the JPG sheets kept); out/wt-acting-base is detached on 79b72fdb-era main (dev server stopped). Left as found: out/wt-acting-h (dist, dist-f; ownership unclear) and older windows' stills under `<M>/st`.
