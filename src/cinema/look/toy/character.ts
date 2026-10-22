@@ -1036,6 +1036,21 @@ export class ToyCharacter {
     }
   }
   /**
+   * CLOTH_WIN (look.ts): a share of the skin's exposure key on the clothes (not the skin, the hair, the face's own parts or
+   * the teeth): view-space direction, linear colour (null = off, as on every other frame of the show)
+   */
+  setClothKey(viewDir: THREE.Vector3 | null, col: THREE.Color) {
+    const skin = new Set(this.skinMats);
+    for (const { m } of this.allMats) {
+      if (skin.has(m)) continue;
+      const d = m.defines ?? {};
+      if ('TOY_HAIR' in d || 'TOY_FACE' in d || 'TOY_SKIN' in d || 'TOY_WARMLIT' in d) continue;
+      const u = m.userData.toyUniforms as { toyKeyDir: { value: THREE.Vector3 }; toyKeyCol: { value: THREE.Color } };
+      if (viewDir) u.toyKeyDir.value.copy(viewDir);
+      u.toyKeyCol.value.copy(viewDir ? col : new THREE.Color(0, 0, 0));
+    }
+  }
+  /**
    * a flag on the skin (look.ts EXPOSE): its share of the lamps' direct light, × CAST_DIRECT (1 = as the rest of the
    * figure; under 1 for a face the lamp lights more than the family's reference, so it keeps the family's tone)
    */

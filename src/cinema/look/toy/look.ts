@@ -192,6 +192,18 @@ const CLOSE_LIGHT = {
 const RIM_CLEAR = { off: typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyrimclear') === '0', clear: 0.04, min: 0.2 };
 const RIM_LOG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toyrimlog');
 /** the skin's fill with the lamp off (EXPOSE's key channel, from the camera side): a cool white, at `k` */
+/**
+ * CLOTH_WIN: in the grey hour, the clothes of a figure standing at the window take `share` of the warm key its skin gets
+ * from the camera side (EXPOSE, CLOSE_LIGHT), full within `near` m of the window's rectangle (the chest's distance), none
+ * from `far` out. Its back to the dawn window, the front of a figure takes none of the window's light (an area light lights
+ * only what faces it), and the key that keeps the face's tone stopped at the collar: in 18's last shot at the window
+ * (51.43-55.5) Felix's olive tee went from mustard, side-on to the glass, to a muddy dark brown under a bright face as he
+ * turned to the lens (review-r11). Only 18's grey hour has a figure at the window: 06's night window and every other
+ * frame of the show take nothing. `&toyclothwin=off` plays it off, `&toyclothwin=<share>[,<near>,<far>]` tries other values
+ */
+const CLOTH_WIN_S = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyclothwin') : null;
+const CLOTH_WIN_Q = CLOTH_WIN_S && CLOTH_WIN_S !== 'off' ? CLOTH_WIN_S.split(',').map(Number) : undefined;
+const CLOTH_WIN = CLOTH_WIN_S === 'off' ? null : { share: CLOTH_WIN_Q?.[0] ?? 0, near: CLOTH_WIN_Q?.[1] ?? 0.25, far: CLOTH_WIN_Q?.[2] ?? 1.0 };
 const DARK_FILL = { col: [1.0, 0.86, 0.78] as [number, number, number], k: 0.85 };
 const EXPOSE = { ref: 0.9, faceTilt: 0.35, wrap: 0.25, k: 12.5, up: 0.4, lampSide: 0.5, col: [1.0, 0.68, 0.48] as [number, number, number], floor: 2.0, flagMin: 0.55 };
 /**
@@ -2578,6 +2590,14 @@ class ToyLook implements Look {
         const cl = this.closeRim(c.headWorld(), cam, closeSide, closeLit);
         if (RIM_LOG && cl && cl.at) ((globalThis as any).__toyRimLog ??= []).push({ t: +f.t.toFixed(3), id, d: +cl.d.toFixed(3), at: cl.at, shot: `${f.shot.kind} ${f.shot.t0}` });
       } else c.setKey(eI > 0.005 ? eDir : null, eCol);
+      {
+        // (CLOTH_WIN: the key reaches the clothes of a figure at the window in the grey hour)
+        const ch = c.jointWorld('chest');
+        const onWin = V(Math.min(WINDOW.x1, Math.max(WINDOW.x0, ch.x)), Math.min(WINDOW.y1, Math.max(WINDOW.y0, ch.y)), WINDOW.glassZ);
+        const cw = CLOTH_WIN ? CLOTH_WIN.share * gh * (1 - smooth01((ch.distanceTo(onWin) - CLOTH_WIN.near) / (CLOTH_WIN.far - CLOTH_WIN.near))) : 0;
+        const kDir = closeKeyV ?? (eI > 0.005 ? eDir : null);
+        c.setClothKey(cw > 1e-3 && kDir ? kDir : null, eCol.clone().multiplyScalar(cw));
+      }
       if (scI > 0.005) c.setGlow(sDir, sCol);
       else c.setGlow(null, new THREE.Color(0, 0, 0));
       if (DEBUG_CAM) console.warn(`[toy-skin] t ${f.t.toFixed(2)} ${id} dB ${dB.toFixed(2)} lampLev ${lampLev.toFixed(3)} ref ${ref.toFixed(3)} deficit ${deficit.toFixed(3)} flag ${flag.toFixed(2)} eI ${eI.toFixed(2)} laptop ${nearLaptop.toFixed(2)} phone ${nearPhone.toFixed(2)} scI ${scI.toFixed(2)}`);
