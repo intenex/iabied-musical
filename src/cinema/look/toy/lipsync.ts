@@ -698,7 +698,7 @@ const MISREAD = {
   short: new Set(['water', 'having', 'giving', 'living', 'coming', 'given', 'driven', 'seven', 'eleven', 'never', 'ever', 'river', 'cover', 'over']),
   // (run 5: `oo` words whose o or ou is an "oo", a small rounded U at `ooJaw`, not the open "oh" (O, jaw 0.8) or the "oh-oo"
   // glide (O -> U, 0.74) the spelling gives: "you" 58 times in the scripts, "to" 45, "do" 15; and "does" is a short "uh")
-  oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth', 'doing', 'whoever']),
+  oo: new Set(['to', 'do', 'who', 'two', 'into', 'onto', 'you', "you're", "you've", "you'll", 'your', 'yours', 'through', 'move', 'moved', 'lose', 'prove', 'whose', 'whom', 'group', 'soup', 'youth', 'doing', 'whoever']),
   ooJaw: 0.32,
   // (`shortE`: words whose vowel stays short before a consonant and a final e, "have" (12 in the scripts, said "hayv"), "give"
   // (7, "guyv"), "live", "notice"; `ee`: an i said "ee", "machine", "police")
