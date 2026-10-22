@@ -4,6 +4,11 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 8, pixar-acting-r7 resumed, 2026-10-22 from 04:35 UTC; ~4 h)
+
+`<M>` as below (`.../scratchpad/acting-r7`). Tree out/wt-acting-base (detached on main; dev :5215). The director's list, in order: (1) the WALK_SIDE sweep (whole-film QA both aspects of the other walk films, base `&toyoff=walkside` vs new on one dist of main); (2) eyes held at their 20 deg limit by acting's rules (14 14.07 LOOK_BACK, 11 43.1 the phone, 18 15.0-17.0 June HEAD_LENS, 14~warning 11.6-13.2 Felix): the head follows as face's EYE_HOLD does, the face readable, the downward pitch small and none while speaking; face works in lipsync.ts and perform.ts `visemeTrack` this window, stay out of that region; (3) STAND_ARMS if there's time. Each landed fix gets out/review/9-<name>-<film>-<t0>-<t1>-{before,after}.mp4 and a review-page sentence.
+- 04:35 UTC, step 1 starting: dist of main 738f3e86 (out/wt-acting-base/dist-m10 on :5213), a head-direction scope of all 36 films (`<M>/tools/hdiff2.mts <film> 5213 walkside 10`, into `<M>/ws-scope.txt`), then whole-film QA of the films it moves, `<M>/fq13/{base,new}` (base `&toyoff=walkside`, `<M>/tools/fqa-oneq.sh`).
+
 ## RESUME HERE (run 7, fourth window, 2026-10-21 20:43-23:15 UTC; the last window this week)
 
 **LANDED 00:46 UTC (was IN PROGRESS from ~22:45, the director's order): the next try on patches/acting-wall-reach.patch, now on main (the patch file removed)** (18's pencil jar without 06's forearm into Felix's chest): a floor on WALL_KEEP.reach's extra keep at the chest's front (the reach part never pulls the wrist behind the chest's front + a clearance), measured first with `<M>/tools/jdump.mts` on 18 1.6-3.8 and 06 3.2-5.2. Work in out/wt-acting-base (dev :5215), WIP pushed to `next-acting-r7c`; nothing on main until 06, 18, 18~enforce are whole-film QA-clean.
