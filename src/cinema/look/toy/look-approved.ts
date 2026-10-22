@@ -287,7 +287,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 7, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 28.95, "plan": {"ots": {"D": 1.5, "th": 0.92, "hk": 0}}},
     {"i": 8, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 30.69, "plan": {"adj": {"ang": 0.48, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.3804, "ang": 0.48}, {"dt": 1.268, "ang": 0.48}, {"dt": 2.1556, "ang": 0.52}, {"dt": 2.9798, "ang": 0.48}]}}},
     {"i": 9, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 33.86, "plan": {"adj": {"ang": -0.84, "k": 0.5, "dy": 0, "lead": 0, "z": 0.9}}},
-    {"i": 1, "asp": "port", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.56, "k": 0.7, "dy": 0, "lead": 1, "z": 0.9}}},
+    {"i": 1, "asp": "port", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.45, "k": 0.7, "dy": 0, "lead": 1, "z": 0.9}}},
     {"i": 3, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 15.51, "plan": {"adj": {"ang": -0.8, "k": 0.7, "dy": 0, "lead": 1, "z": 0.72}}},
     {"i": 4, "asp": "port", "kind": "ots", "subject": "JUNE", "t0": 17.21, "plan": {"ots": {"D": 1.5, "th": 0.42, "hk": 0}}},
     {"i": 6, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 22.6, "plan": {"adj": {"ang": 0.44, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.762, "ang": 0.44}, {"dt": 2.54, "ang": 0.44}, {"dt": 4.318, "ang": 0.48}, {"dt": 5.969, "ang": 0.48}]}}},
