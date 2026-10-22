@@ -13,6 +13,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - Trying next (00:15 UTC): `PUCKER.hole` 0.0068 -> 0.005 and the hole split evenly between the lips (0.5 / 0.5), with SEAL.mid 0.6. Baked in the workers, so a build per value: `<M7>/dist-pk2` on :5194.
 - Result (WIP `8eceeb41`; `<M7>/v/pkh_sheet.png`): June's "sure" is still the same D. Zeroing channels on it (`<M7>/v/pkz_sheet.png`): without lipFunnel it's natural pursed lips with a small slit; without the jaw it's still the D. So the hole is the FUNNEL's parting (sculpt-face `funnelPart`, 0.0036 up / 0.0046 down x k, more than the round hole), which the seal (sealF) takes back only at the sides.
 - Trying next (00:22 UTC): sculpt-face `FUNNEL.sealMid` 0.5: under a seal, sealF takes back that share of the funnel's parting in the middle too (the flare forward stays). `<M7>/dist-pk3`.
+- Result (WIP `ec634cb5`; `<M7>/v/pkf_sheet.png`, rows base / hole 0.005 + SEAL.mid 0.6 / + FUNNEL.sealMid 0.5): both now read as pursed lips round a small dark opening, June's a smaller almond, Felix's a short oval. Next: the face pass (lip-cross, teeth-through, lid-through) on 01, 12, 16, 19 into `<M7>/qa/P`, and other rounded words at 1280 base (:5192) vs new (:5194).
 
 **Where this stopped (2026-10-21 ~23:00 UTC, the weekly limit near): AWAY_LENS (step 8, perform.ts `EYE_HOLD`) is on main with the double blinks (step 9) and the far eye's read (step 9b), merged with keeper's 18 close (d14720aa) and acting's f2217826 (merge `89594b51`).**
 - QA of the landed code (the details in step 8):
