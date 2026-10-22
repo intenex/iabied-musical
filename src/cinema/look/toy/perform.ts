@@ -618,7 +618,9 @@ const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as con
 // (speakingAt, eased round each line) or laughs; at max 0.22 a look DOWN at a glass or a paper bowed the head till the face
 // was hair, while they spoke: 15 15.3-16.9, 17 35.0-36.9, 13 61.6-63.9 and 01 92.3-94.0 Felix, and the dip cancelled
 // 02's laugh toss at 3.8-4.4, review r9; an upward add as before)
-const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, cut: 0.3, behind: [0.9, 1.3] as const, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22, down: 0.06 } };
+// (thing: a look at a thing (not 'away', not a person) comes in sooner, `after` 0.15 s and over `ease` 0.35 s: at 0.4 + 0.6
+// June's new look away from Felix in 18 at 16.8-17.3 sat in her eyes' corners for that second, review r9)
+const EYE_HOLD = { after: 0.4, ease: 0.6, thing: { after: 0.15, ease: 0.35 }, out: 0.35, cut: 0.3, behind: [0.9, 1.3] as const, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22, down: 0.06 } };
 const EYE_HOLD_ON = typeof location === 'undefined' || !location.search.includes('toyeyehold=0');
 // (look-dev: &toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax[,pitchDown])
 {
@@ -6521,7 +6523,8 @@ export class Performer {
     const i = this.lookIndex(plan, t), H = EYE_HOLD;
     let k = 0, kA = 0;
     for (let j = Math.max(0, i - 2); j <= i; j++) {
-      const kin = j === 0 ? 1 : minJerk(clamp((t - (tr[j].t + LOOK_TURN + H.after)) / H.ease, 0, 1));
+      const nm = tr[j].name, thing = !!nm && nm !== 'away' && !this.plans.has(nm);
+      const kin = j === 0 ? 1 : minJerk(clamp((t - (tr[j].t + LOOK_TURN + (thing ? H.thing.after : H.after))) / (thing ? H.thing.ease : H.ease), 0, 1));
       const nx = tr[j + 1];
       const kout = nx ? 1 - minJerk(clamp((t - (nx.t - H.out)) / (H.out + LOOK_TURN), 0, 1)) : 1;
       const w = kin * kout;
