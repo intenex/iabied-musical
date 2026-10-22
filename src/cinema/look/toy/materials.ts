@@ -571,9 +571,9 @@ const LIGHTS_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
 );
 if (!LIGHTS_CHUNK.includes('toyExtra * BRDF_Lambert')) console.warn('[look-toy] wrap lighting patch did not apply');
 /**
- * HAIR_WIN (look-dev, opt-in, off by default): `&toyhairwin=<scale>[,<warm>[,1]]` scales the hair's light from the
- * window's area light (set.ts `window`, the sky through the glass) by `scale` and turns its colour `warm` of the way to a
- * warm white of the same brightness, on the hair only, and only near the glass: all of it within 0.25 m of the window's
+ * HAIR_WIN (look-dev, opt-in, off by default): `&toyhairwin=<cap>[,<warm>[,1]]` caps the brightness (luminance) of the
+ * hair's light from the window's area light (set.ts `window`, the sky through the glass) at `cap`, and turns the colour of
+ * the share it takes off `warm` of the way to a warm white, on the hair only, and only near the glass: all of it within 0.25 m of the window's
  * rectangle, none from 1 m out (a third value 1 takes every area light, for diagnosis). Felix standing at the window in 18 has his head within ~30 cm of it,
  * where it gives nearly its whole luminance: its cool grey-blue on his dark brown hair read as greying (review-r8 item 7).
  * three.js has no light linking, so the hair's shader picks the window out of the area lights by its size (its half-width
@@ -581,7 +581,7 @@ if (!LIGHTS_CHUNK.includes('toyExtra * BRDF_Lambert')) console.warn('[look-toy] 
  * before. Not a default until a whole-show look
  */
 const HAIR_WIN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyhairwin')?.split(',').map(Number) : undefined;
-const HAIR_WIN = HAIR_WIN_Q && Number.isFinite(HAIR_WIN_Q[0]) ? { scale: HAIR_WIN_Q[0], warm: HAIR_WIN_Q[1] ?? 0, halfW: HAIR_WIN_Q[2] === 1 ? -1 : (WINDOW.x1 - WINDOW.x0) / 2, halfH: (WINDOW.y1 - WINDOW.y0) / 2 } : null;
+const HAIR_WIN = HAIR_WIN_Q && Number.isFinite(HAIR_WIN_Q[0]) ? { cap: HAIR_WIN_Q[0], warm: HAIR_WIN_Q[1] ?? 0, halfW: HAIR_WIN_Q[2] === 1 ? -1 : (WINDOW.x1 - WINDOW.x0) / 2, halfH: (WINDOW.y1 - WINDOW.y0) / 2 } : null;
 const LIGHTS_CHUNK_HAIRWIN = LIGHTS_CHUNK.replace(
   'vec3 lightColor = rectAreaLight.color;',
   `vec3 lightColor = rectAreaLight.color;
@@ -593,9 +593,12 @@ const LIGHTS_CHUNK_HAIRWIN = LIGHTS_CHUNK.replace(
 				+ rectAreaLight.halfWidth * clamp( dot( toyRel, rectAreaLight.halfWidth ) / dot( rectAreaLight.halfWidth, rectAreaLight.halfWidth ), -1.0, 1.0 )
 				+ rectAreaLight.halfHeight * clamp( dot( toyRel, rectAreaLight.halfHeight ) / dot( rectAreaLight.halfHeight, rectAreaLight.halfHeight ), -1.0, 1.0 );
 			float toyNear = 1.0 - smoothstep( 0.25, 1.0, length( geometryPosition - toyOn ) );
+			// (capped, not scaled: the night's dim window keeps its cool rim, the grey dawn's glare comes down to the cap; the
+			// warmth goes with the share taken off)
 			float toyLum = dot( lightColor, vec3( 0.2126, 0.7152, 0.0722 ) );
+			float toyCap = toyLum > toyHairWin.x ? toyHairWin.x / toyLum : 1.0;
 			vec3 toyWarm = vec3( 1.0, 0.8, 0.6 ) / dot( vec3( 1.0, 0.8, 0.6 ), vec3( 0.2126, 0.7152, 0.0722 ) );
-			lightColor = mix( lightColor, toyLum * toyWarm, toyHairWin.y * toyNear ) * mix( 1.0, toyHairWin.x, toyNear );
+			lightColor = mix( lightColor, toyLum * toyWarm, toyHairWin.y * ( 1.0 - toyCap ) * toyNear ) * mix( 1.0, toyCap, toyNear );
 		}`,
 );
 if (HAIR_WIN && LIGHTS_CHUNK_HAIRWIN === LIGHTS_CHUNK) console.warn('[look-toy] hair window patch did not apply');
@@ -658,7 +661,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     toyFillDir: { value: new THREE.Vector3(0, -1, 0) },
     toyFillCol: { value: new THREE.Color(0, 0, 0) },
     ...(o.face ?? {}),
-    ...(medium === 'hair' && HAIR_WIN ? { toyHairWin: { value: new THREE.Vector4(HAIR_WIN.scale, HAIR_WIN.warm, HAIR_WIN.halfW, HAIR_WIN.halfH) } } : {}),
+    ...(medium === 'hair' && HAIR_WIN ? { toyHairWin: { value: new THREE.Vector4(HAIR_WIN.cap, HAIR_WIN.warm, HAIR_WIN.halfW, HAIR_WIN.halfH) } } : {}),
   };
   const key = `toy-${medium}-${Object.keys(defines).sort().join(',')}`;
   m.defines = { ...(m.defines ?? {}), ...defines };
