@@ -292,6 +292,12 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
 
     Routed to the keeper as its priority: make those cuts 9:16-only. Eye items went to face: the exact frames of 14~warning 11.83 and 13.03 in 16:9, and 19 28-34's far iris. Notes went to acting: 14 34.5's quick turn and the point's stiff hold. The rest is in review-r11.md.
   - Keeper landed 3fd63be6, confirmed on origin/main. The 9:16 opening wides of 18~enforce (0-3.13) and 18 (0-1.70) are now shot from 16:9's side: Felix speaks facing us, and June looks up at him instead of into the lens. Director-checked on a strip; the live release had the stare too. The cause was the eye-line cheat pushing a seated look into LOOK_BACK's band; acting is to scan for the same path elsewhere.
+  - **review-r11-act is done.** Its final report adds nothing beyond the interim. Its alternative cause for the jump cuts, the framing following SEAT_TWIST's heads, went to the keeper to check against r10 before fixing.
+  - Face landed 4873bc75, confirmed on origin/main: LOUD, FIT.lineMap and FIT.hiss.
+    - Six's s brings the teeth together for 3 frames, and its i is smaller (jaw 0.52 -> 0.40). Director-checked on a strip; the pair is 9-six.
+    - LOUD is show-wide: a syllable's jaw scales by 1 + 0.025 per dB against its line's median, clamped to -10..+3 dB.
+    - envcorr went 0.4651 -> 0.4730, and the face pass is clean on all 34 films. The off switch is `&toyloud=0`.
+    - I asked face for evidence that normal lines don't go mumbly: jawpeaks, the 8 biggest stressed-syllable losses, and 9-loud pairs for 01 10.3 and 05 47.6.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
