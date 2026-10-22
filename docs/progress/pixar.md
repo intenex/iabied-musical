@@ -345,6 +345,11 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
       - two harmless new lines: 08's tee sliver moved, and 09~speed-limits' base run loaded with its props out of place.
     - Director-checked on a 2 fps strip of 15 4.8-8: natural, no jumps. The pair is 9-standarms.
     - CHEAT_BACK is next, narrowed to the LOOK_BACK cap only, so 06's two-shot cheat and 13's walk are untouched. It fixes 10 31.2.
+  - Keeper landed ecd4ee45, confirmed on origin/main: the 9:16 wides of 05~retrain (0-3.60) and 06~learn-values (0-4.80 and 13.15) frame the speaker, not the empty table.
+    - QA counts are the same in both aspects.
+    - Director-checked on stills: Felix is bigger and central in 05~retrain, and both figures are larger in 06~learn-values. Pairs in 9-port-*.
+    - 06 LOOK_CUT's shot-list diff over 36 films, both aspects, changes only 06 (the close runs 1.70-7.20, the insert from 7.20). Its QA is running.
+    - The 14~warning shoulder polish is being probed: about 18% shoulder at the same 29 deg eye-line.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
