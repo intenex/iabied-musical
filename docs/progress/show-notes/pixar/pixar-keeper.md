@@ -19,6 +19,13 @@ code).
 4. If they're clean: QA 18, 18~enforce, 06 and 09, then make it the default with the switch kept as the off-switch.
    Otherwise it stays opt-in, with what's worse written here.
 
+Done so far: step 1 is 9d84bf39. Step 2 (all 36 films, 2 fps, head centres): only four films have a head within 1 m
+of the glass, all in front of the window at 0.30-0.60 m:
+- 06 and 06~learn-values: Felix and June, every shot;
+- 18 and 18~enforce: Felix, every shot.
+
+June in 08 and 09 never comes within 1 m, so the switch doesn't touch them. Output: `<M>/keeper-r8/winscan-*.txt`.
+
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
   - It was the room's wide from the counter side, with June in the foreground from behind.
