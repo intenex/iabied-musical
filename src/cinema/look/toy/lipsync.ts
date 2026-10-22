@@ -198,6 +198,16 @@ const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL'
  * `&toyfvw=0` off
  */
 const FV_W = { fMin: 0.06, cross: 0.06, wMin: 0.03, jaw: 0.04, jawAfter: 0.06, on: true };
+/**
+ * W_EASE: "one"'s w (MISREAD.wOne: one, once, one's, someone, anyone, everyone) lets its pucker go with the jaw, not after
+ * it. Its vowel's jaw rises over `rise` s (not JAW.rise's 0.08, which took it 0.1 -> 0.6 in two frames), and the W key's
+ * lips are kept whole while the jaw is under `from`, giving way by `by` (straight, as the jaw moves: a smoothstep made a 0.32 one-frame step) as it opens to
+ * `to`, then fall over `fall` s: held to
+ * the vowel (MISREAD.wHold), a full pucker stood over the open jaw for a frame or two, a stretched blur ("once" 10 20.50,
+ * "one's" 03~look-inside 14.10, review r11). W_REL (cutting the key short) added one-frame pucker snaps. `&toywease=0` off
+ */
+const W_EASE = { rise: 0.12, from: 0.28, to: 0.62, by: 0.5, fall: 0.14, on: true };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toywease') === '0') W_EASE.on = false;
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfvw') === '0') FV_W.on = false;
 // (`room`, run 5: the rounding spreads back no further than VOWEL_ROOM.lead of the way through the unrounded vowel before it:
 // the oo of "to" puckered the "a" of "back" (16 12.0, its jaw 0.38 of 0.92), the er of "better" its "be" (03 33.3, 0.17))
@@ -346,6 +356,8 @@ interface JawKey {
   prim?: boolean;
   /** its vowel's own height before the stress, the mood and LOUD (STRESS.secMax compares like with like) */
   j0?: number;
+  /** the vowel after "one"'s w (W_EASE: a slower rise) */
+  wE?: boolean;
 }
 interface LipKey {
   t0: number;
@@ -385,6 +397,8 @@ interface LipKey {
   vt?: number;
   /** a W sequenced after an F/V's hold (FV_W): its lips rise as the bite lets go, not under FV_OVER */
   seq?: boolean;
+  /** "one"'s w (W_EASE: its lips give way as the jaw opens) */
+  wE?: boolean;
 }
 /** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
 const holdEnd = (k: LipKey) => {
@@ -1254,12 +1268,13 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot)
         const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, jk.J / Math.min(JAW.max, jRaw)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
         if (wait > 0) jk.t0 = Math.max(jk.t0, jk.tn - JAW.rise);
+        if (wOne) jk.wE = true;
         tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
         // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
         // ran through the "uh" and opened it to an "oh")
-        if (wOne) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips + MISREAD.wHold, shape: 'closed', w: 1, extra: MISREAD.wLips });
+        if (wOne) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips + MISREAD.wHold, shape: 'closed', w: 1, extra: MISREAD.wLips, wE: true });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
         // (LIPS_MIN: a rounded vowel's lips at least `round`, unless it's a fast to/you/do, REDUCED_OO)
         const roundMin = (sh: string, w: number) => (!fastOO && !unst && (sh === 'U' || sh === 'O') ? Math.max(LIPS_MIN.round, w) : w);
@@ -1526,11 +1541,11 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // the jaw: the highest syllable over t, each rising from its onset to its vowel, held, falling to its end (settling
   // longer where a pause follows)
   let jaw = 0;
-  for (let i = firstFrom(tr.jaw, t, 2); i < tr.jaw.length && tr.jaw[i].t0 - JAW.rise < t; i++) {
+  for (let i = firstFrom(tr.jaw, t, 2); i < tr.jaw.length && tr.jaw[i].t0 - Math.max(JAW.rise, W_EASE.rise) < t; i++) {
     const k = tr.jaw[i];
     const next = tr.jaw[i + 1];
     const pause = !next || next.t0 - k.t1 > JAW.pause;
-    const up0 = Math.min(k.t0, k.tn - JAW.rise);
+    const up0 = Math.min(k.t0, k.tn - (k.wE && W_EASE.on ? W_EASE.rise : JAW.rise));
     const dn1 = Math.max(k.t1, k.te + (pause ? JAW.settle : JAW.fall));
     if (t <= up0 || t >= dn1) continue;
     const e = ss(up0, k.tn, t) * (1 - ss(k.te, dn1, t));
@@ -1560,10 +1575,12 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     const k = tr.lips[i];
     const t1 = holdEnd(k);
     const next = tr.lips[i + 1];
-    const fall = k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
+    const wE = k.wE && W_EASE.on;
+    const fall = wE ? Math.max(W_EASE.fall, k.fall ?? 0) : k.fall ?? (!next || next.t0 - t1 > JAW.pause ? LIPS.settle : LIPS.fall);
     const rise = riseOf(k);
     if (t <= k.t0 - rise || t >= t1 + fall) continue;
-    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t));
+    // (W_EASE: "one"'s w gives way as the jaw opens)
+    const e = ss(k.t0 - rise, k.t0, t) * (1 - ss(t1, t1 + fall, t)) * (wE ? 1 - W_EASE.by * Math.min(1, Math.max(0, (jaw - W_EASE.from) / (W_EASE.to - W_EASE.from))) : 1);
     if (k.shape === 'FV') fv = Math.max(fv, e);
     if (k.close && e >= cl) {
       cl = e;
