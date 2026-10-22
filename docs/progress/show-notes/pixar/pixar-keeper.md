@@ -89,13 +89,20 @@ blockers on the old build. On main now:
   reaction cut, which is the director's timing and the same as live.
 - 16:9 (`speak-land-*.txt`): none.
 
-**Now (06:50-07:45 UTC): the 9:16 sheet check of the 22 films the spot check didn't see.** These are 02, 03, 05, 07,
-08, 11, 12, 15, 17, 01~why-quit, 03~look-inside, 04~real-case, 05~retrain, 06~learn-values, 07~a-little-care,
-09~speed-limits, 09b, 11~balance, 13~ai-checks-ai, 15~the-cures, 17~china and 18~enforce. Each sheet has 540x960 stills
-at every shot's first frame (+0.05 s) and midpoint, from main, built in out/wt-k2 on :5197, into
-`<M>/keeper-r8/ps/<film>/`. The check looks for cropped heads, faces cut by an edge, foreground blobs over faces, props
-or hands filling the frame, and empty frames. Clear faults get fixed the same way (QA both aspects, a clip pair, a
-sentence); the results go here.
+**The 9:16 sheet check of the 22 films the spot check didn't see (06:37-06:45 UTC): no clear faults; nothing changed.**
+Main at c855f165, 540x960 stills at every shot's first frame (+0.05 s) and midpoint (`<M>/keeper-r8/ps/<film>/sheet.jpg`;
+`ps/stackA.jpg`, `stackB.jpg` and `stackC.jpg` stack the side scenes).
+- **Fine:** 02, 03, 07, 08, 11 (its restored cut at 24.32 reads), 12, 17, 01~why-quit, 03~look-inside, 04~real-case,
+  05~retrain, 06~learn-values, 07~a-little-care, 09~speed-limits, 09b (one establish), 11~balance, 13~ai-checks-ai,
+  15~the-cures, 17~china and 18~enforce (its establish keeps June's face in the foreground). Every close and single
+  has a whole face. The heads are tight under the top in some closes, with a bun cut, the usual close crop. The OTS
+  shoulders are soft blobs at the edge, never over the subject's face.
+- **Noted, not faults:**
+  - 05's establish (0.05-0.85) and wide (25.66-26.89): June's head is a dark shape cut by the left edge in the
+    foreground, with Felix whole at the stove.
+  - 15's OTS June (23.93-25.84): Felix's hand is a soft blue shape at the bottom right.
+  - 15's close Felix at 15.20 opens on his bowed head as he looks down (acting).
+  - 08's closes on June have the laptop lid along the bottom.
 
 **Open:** 10's 0.75 s Felix line at 46.06 is off-screen in the 9:16 switch-walk wide. A cut would break the scripted wide,
 so it's left. The spot check's SUBTLE items (13 21.78, 19 8.07 and 10 31.5 two-shots reading as singles; small figures
