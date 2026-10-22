@@ -114,7 +114,9 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 03 | 0/0 | 14/14 | none | none |
 | 03~look-inside | 0/0 | 3/3 | none | none |
 | 04 | 0/0 | 9/9 | none | none |
+| 04~real-case | 0/0 | 3/3 | none | none |
 | 05 | 1/1 | 13/13 | none | none |
+| 05~retrain | 0/0 | 3/3 | none | none |
 | 06 | 2/1 | 10/10 | 15.57: threshold artifact (1.506 vs r11 1.500), not new | +7.20 / -8.13 (LOOK_CUT, intended) |
 | 07 | 0/0 | 10/10 | none | none |
 | 08 | 2/2 | 10/10 | none | none |
@@ -123,9 +125,12 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 09~speed-limits | 0/0 | 4/4 | none | none |
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
+| 11~balance | 0/0 | 3/3 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
 | 13 | 5/5 | 14/14 | none | none |
+| 13~ai-checks-ai | 0/0 | 3/3 | none | none |
 | 14 | 0/0 | 9/9 | none | none |
+| 14~warning | 0/0 | 3/3 | none | none |
 | 15 | 0/0 | 14/14 | none | none |
 | 16 | 0/0 | 11/11 | none | none |
 | 17 | 1/1 | 10/10 | none | none |
@@ -160,6 +165,8 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **09b (wordless, 5.6 s):** clean. The two-shot holds June and Felix at the left and right edges with the table between them, identical to r11 (`<S>/i3/09b-pp.jpg`).
 - **19:** clean. The final wide (59.87-63.0) holds Ada in the doorway at the left and Felix whole at the right, identical to r11, so 4056335e holds (`<S>/i3/19-end-pp.jpg`). In June's close at 28.5-33.5 her far iris sits a touch nearer the middle than in r11 (EYE_FAR.read, c555bd4e). It reads at 9:16 size and is not wall-eyed (`<S>/i3/19-iris-pp.jpg`). Felix's letter closes (1.7-8.1, 9.8-15.5) keep the page and his face both in frame.
 - **01~why-quit, 03~look-inside, 09~speed-limits:** clean. The speaker is in frame at every line; each opens on the tall wide with small figures and then plays in singles.
+- **05~retrain:** the establish holds ecd4ee45 in the full render: Felix stands mid-right holding his mug while he speaks. June's close (3.6-10.3, 12.0-15.5) is identical to r11. It is lit from below by the laptop, and the bottom third of the frame is the table washed near white by the screen's glow. That is unchanged from r11 and a look note rather than a 9:16 fault; if anyone works on the laptop glow, it reads hotter in the tall frame because the table fills more of it (`<S>/i3/05r-glow-pp.jpg`).
+- **04~real-case, 11~balance, 13~ai-checks-ai:** clean. The speaker is in frame at every line. 11~balance is the night version; June's dark cardigan stays readable against the window.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
