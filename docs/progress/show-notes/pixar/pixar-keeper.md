@@ -2,6 +2,30 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 8, window 3, pixar-keeper-r9, from 14:10 UTC 2026-10-22; IN PROGRESS)
+
+`<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9`
+(the window-2 tools copied there: w14.sh, probe.sh, qa.sh, landclip.sh, portclip.sh, tools/{allshots,camlog,poselog2}.mts,
+tools/pushstage.sh). Ports: 5196-5199 only (5188 is the Observatory's; 5184/5185 and out/wtrev are full-r12's: never touch).
+Trees: out/wt-k2 = origin/main built (`vite preview` :5197), out/wt-kdev = vite dev :5198 (probes), out/wt-props =
+candidates (:5196). WIP branch: `next-keeper-r9`.
+
+**The list (the director's, in order):**
+1. **14~warning 11.85 / 13.07 (16:9), Felix's single:** face's eyeline (pixar-face.md, "Eyes (12:10 UTC") says June is
+   58 deg off the lens from Felix, his head round to her, his eyes 5-7 deg in their sockets, so his look reads away. Fix
+   with the camera (the single's lens nearer his eye-line to June) or the singles' cheat, keeping a5c980bc's shoulder
+   (~17% of frame) and f0a5cbac. Both aspects; allshots diff over 36 films (only 14~warning moves); QA counts the same;
+   clips out/review/9-eyeline-book-14~warning-*; land if clean; add the new hand pin to the re-pin list.
+2. The 9:16 settle after cuts (06 1.70, 08 1.70, 10 33.23): look again at full size; hold the frame from the cut only if
+   a camera settle clearly reads as drift and the fix is clean.
+3. relwide/widescope/regtimes read the 9:16 list too (an aspect flag), so the release re-pin and finaldiff cover the
+   phone cuts.
+
+**Now (14:10 UTC):** step 1, measuring 14~warning's single at origin/main in both aspects (`bash <S>/w14.sh <tag> land
+<ang> [k z lead]` swaps the pin in out/wt-kdev and runs eyeline + frames). Next command if cut off: re-sync the trees
+(`git -C out/wt-kdev checkout -q --detach origin/main`, same for wt-k2/wt-props), start :5198 (`cd out/wt-kdev && npx
+vite --port 5198 --strictPort --host 127.0.0.1`), then `bash <S>/w14.sh base land -0.78 0.6 0.8 0`.
+
 ## RESUME HERE (run 8, window 2, 10:30-13:30 UTC 2026-10-22: review-r11-port's 9:16 items and the director's adds; wrapped)
 
 **State at the wrap (13:30 UTC):** every item is landed on main and confirmed with `git merge-base --is-ancestor`:
