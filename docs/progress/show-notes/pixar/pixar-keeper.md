@@ -2,7 +2,26 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 8, window 2, from 10:30 UTC 2026-10-22: review-r11-port's 9:16 items; IN PROGRESS)
+## RESUME HERE (run 8, window 2, 10:30-13:30 UTC 2026-10-22: review-r11-port's 9:16 items and the director's adds; wrapped)
+
+**State at the wrap (13:30 UTC):** every item is landed on main and confirmed with `git merge-base --is-ancestor`:
+db162fd2 (note), 3fd63be6 (18/18~enforce 9:16 establish), 70bd09d5 + 594e87da (PORT_SHOT; the scripts' exec bits),
+f0a5cbac + a5c980bc (14~warning's single toward June's eye-line, then less shoulder), ecd4ee45 (05~retrain and
+06~learn-values 9:16 wides), 8cf13715 (06 LOOK_CUT). Nothing uncommitted; the WIP branch next-keeper-r8 is deleted (all
+of it landed). Servers :5196-:5199 stopped; out/wt-k2, out/wt-kdev and out/wt-props parked at main, their build outputs
+removed. Clip pairs are in out/review with their sentences in mk9.py's DESC.
+- **Tools (scratch `<M>/keeper-r8w2/`):** `tools/camlog.mts` + `camtab.py` (the camera per t from `__toyQA.camAt`, every
+  actor's head, facing, look point and look name, and the subject's screen position), `tools/poselog2.mts` (per aspect),
+  `tools/allshots.mts` (every film's shot list in both aspects in one process: diff two trees in seconds), `probe.sh`
+  (swap one pin line in out/wt-kdev and grab frames), `w14.sh` (a single's swing + eyeline.mts), `qa.sh` (build
+  out/wt-props, finalqa5 against out/wt-k2's main, qadiff; it waits on the two QA jobs only), `landclip.sh` (1280x720)
+  and `portclip.sh` (540x960). The pushstage.sh in `<M>/keeper-r8/tools/` now keeps each file's git mode.
+- **Open, none blocking:** 18 51.43's tee in the window's backlight (the close key lights the face only; a show-wide light
+  change); the 9:16 settles at 06 1.70, 08 1.70 and 10 33.23 are the subject finishing a move into a still frame (an edit
+  or acting change if ever wanted); acting could keep the eye-line cheat from pushing a seated look past LOOK_BACK's band
+  (the cause of 18~enforce's stare, fixed here by the camera's side).
+- **At the next re-pin:** the hand pins below; readback.sh now writes shots-port.txt for films with `@shot port` cuts (10,
+  11, 13) and genapproved.py matches their 9:16 plans against it.
 
 **The list (the director's, in order):** (1) 18~enforce 0-3.13, the 9:16 opening wide: June stares into the lens through
 Felix's question; (2) 06 7.0-8.13, the back of Felix's head fills the 9:16 close; (3) the 9:16 frames settling after a
@@ -49,12 +68,20 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   before the last line ends; `&toylookcut=0` is the old cut. The director chose it, both aspects. Shot lists of all films,
   both aspects: only 06 changes. QA: counts identical. Clips `9-lookcut-book-06-5.5-9.5-*` (16:9), `9-port-06-5.5-9.5-*`.
 
-**Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
-(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.78
-(k 0.6, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1); 05~retrain port establish i 0 (above); 06~learn-values port establish i 0 and wide i 4
-at 13.15 (above). (Plus run 7's list below.)
+**Hand pins for the next freeze's re-pin (this window; each must read back as pinned, look-approved.ts):**
+- book-18 port establish i 0 (t0 0), APPROVED_WIDES: pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52;
+- book-18~enforce port establish i 0 (t0 0), APPROVED_WIDES: the same;
+- book-14~warning land single FELIX i 2 (t0 11.54), APPROVED_PLANS: adj ang -0.78 (and every key), k 0.6, z 0.8, lead 0,
+  dy 0 (it replaces run 7's -0.15 pin of this shot);
+- book-14~warning port single FELIX i 2 (t0 11.54), APPROVED_PLANS: adj ang -0.7 (and every key), k 1, z 1, lead 1;
+- book-05~retrain port establish i 0 (t0 0), APPROVED_WIDES: pos [-1.4, 1.55, 2.4], target [-0.04, 1.3, -0.27], fov 52;
+- book-06~learn-values port establish i 0 (t0 0) and port wide i 4 (t0 13.15), APPROVED_WIDES: pos [-0.15, 1.45, 3],
+  target [-0.75, 1.25, -1.0], fov 48.
+Code, not pins (they survive genapproved): PORT_SHOT's `@shot port` lines in 10, 11 and 13 (the 9:16 pins 10 i 17, 11 i 4
+and 13 i 13 index the 9:16 list, readback.sh's shots-port.txt), and LOOK_CUT (06's insert at 7.20; 06 has no insert pin).
+Plus run 7's list below.
 
-**Now:** the director's list is done; waiting for "wrap up". Diagnosed and left (the director agreed): the settle items (in all three
+Diagnosed and left (the director agreed): the settle items (in all three
 the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
 08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it) and 18 51.43's tee
 (the window's backlight as he turns; the close key lights the face only, a show-wide light change).
