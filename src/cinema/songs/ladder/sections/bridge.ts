@@ -11,7 +11,7 @@ import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, 
 import { move } from '../../../kit/motion.ts';
 import { hit, shake, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
-import { CREW, FLAG_RUNGS, WORLD_W } from './e-world.ts';
+import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { ease } from './cam.ts';
 import { checkClimber } from './c-row.ts';
@@ -56,12 +56,17 @@ const WORLD_PLATES = 7;
 const SLIDE_DX = 16;
 const SLIDE_DZ = 0.35;
 const RACE_RUNG = 6;
-/** the slide: starts this long before "Build", lands on "lab" */
+/** the slide: starts this long before "Build", lands SLIDE_SETTLE s before "lab" (one min-jerk move)
+ *  The calm pass (2026-10-23): the towers used to slide all the way to the middle and through one another (eight
+ *  ladders, plates and climbers smeared into one pile for ~0.5 s). Now they huddle up: each stops SLIDE_END m from its
+ *  neighbour, plate to plate and never inside another, and the fuse (the flash and the cut on "lab") makes them one */
 const SLIDE_LEAD = 0.1;
+const SLIDE_SETTLE = 0.06;
+const SLIDE_END = 11.4;
 /** the flash as they fuse (grade.flash) and its decay (s) */
-const FUSE_FLASH = 0.1;
+const FUSE_FLASH = 0.05;
 /** the towers vanish this long after "lab"; the world ladder, its ring and the signs start striking this long before */
-const FUSE_HANDOVER = 0.08;
+const FUSE_HANDOVER = 0;
 const FUSE_LEAD = 0.06;
 const FUSE_TAU = 0.06;
 /** the companies' signs fly from their towers' feet to the lab's parapet at the fuse: the stagger between them (in
@@ -101,8 +106,8 @@ const WORLD_GLASS = 1.8;
 /** "still the dark": the dark rungs' electrode embers (B's `standby`, 0..1) in that shot, the crane's rise (m) and
  *  how far its aim tilts up past the lens's height by the end (m at the ladder) */
 const STILL_STANDBY = 0.7;
-const STILL_RISE = 3.6;
-const STILL_TILT = 3.6;
+const STILL_RISE = 2.8;
+const STILL_TILT = 3.0;
 /** the calm pass (2026-10-23): one eased move per shot, never a whip
  *  WIDEN_LEAD   the pull back from the ring's lettering starts this long before "nation" and lands before "Still"
  *  STILL_CALM   "Still a ladder. Still the dark.": the crane up the dark rungs runs from "Still" to just before
@@ -127,7 +132,7 @@ const flags: { f: NeonFlag; i: number; side: number }[] = [];
 let spinner: FlagSpinner;
 let race: EnamelPlate;
 let rider: EnamelPlate;
-const sliders: { tower: Tower; ladder: Ladder; fig: Figure; x0: number; z0: number }[] = [];
+const sliders: { tower: Tower; ladder: Ladder; fig: Figure; x0: number; x1: number; z0: number }[] = [];
 const signs: { s: CompanySign; slot: THREE.Vector3 }[] = [];
 let bayA: LabWindow;
 let bayB: LabWindow;
@@ -207,7 +212,7 @@ const section: CinemaSection = {
     let d = 0;
     for (const i of FLAG_RUNGS) {
       for (const side of ['left', 'right'] as const) {
-        const f = new NeonFlag({ design: d % 14, width: 0.8, seed: 80 + d, light: 0.6 });
+        const f = new NeonFlag({ design: d % 14, width: STILE_FLAG_W, seed: 80 + d, light: 0.6 });
         const fr = world.flagFrame(i, side);
         f.group.position.copy(fr.pos);
         f.group.quaternion.copy(fr.quat);
@@ -238,7 +243,7 @@ const section: CinemaSection = {
       tower.ladderFrame.add(ladder.group);
       const fig = new Figure({ role: 'climber', name: SHARED.companies[i].name, ladder, seed: 70 + i, poses: ['stop', 'climbL', 'climbR'] });
       ctx.group.add(tower.group, fig.group);
-      sliders.push({ tower, ladder, fig, x0, z0 });
+      sliders.push({ tower, ladder, fig, x0, x1: (i - 3.5) * SLIDE_END, z0 });
       // the company's sign: at the tower's foot while it slides; on the lab's parapet after the fuse
       const s = new CompanySign({ name: SHARED.companies[i].name, sub: SHARED.companies[i].sub, cap: 0.42, seed: i, id: `ladder/bridge/sign-${i}` });
       ctx.group.add(s.group);
@@ -297,12 +302,13 @@ const section: CinemaSection = {
 
     // ---- the slide and the fuse
     // the companies' towers hand their light to the world ladder: they go a beat after it starts to strike
+    // (the handover is on the cut, so the huddled towers and the world ladder are never on screen together)
     const fused = ft >= T.lab + FUSE_HANDOVER;
-    const slide = easeInOutCubic(seg(t, T.build - SLIDE_LEAD, T.lab));
+    const slide = ease(t, T.build - SLIDE_LEAD, T.lab - SLIDE_SETTLE);
     sliders.forEach((s, i) => {
       s.tower.group.visible = !fused;
       s.fig.group.visible = !fused;
-      s.tower.group.position.set(s.x0 * (1 - slide), CENTRE.roofY, s.z0);
+      s.tower.group.position.set(s.x0 + (s.x1 - s.x0) * slide, CENTRE.roofY, s.z0);
       s.tower.group.updateMatrixWorld(true);
       if (!fused) {
         s.ladder.update(cin, t, { frameT: ft, rungs: RACE_RUNG, payout: RACE_RUNG - 1, top: RACE_RUNG, tags: RACE_RUNG, dollars: RACE_RUNG - 1, x5: RACE_RUNG - 1, chaseRate: 11 + i * 1.7 });
@@ -325,8 +331,8 @@ const section: CinemaSection = {
     });
 
     // ---- the world ladder, its ring, the crew, the flags
-    world.group.visible = ft >= T.lab - FUSE_LEAD;
-    ring.group.visible = ft >= T.lab - FUSE_LEAD;
+    world.group.visible = ft >= T.lab;
+    ring.group.visible = ft >= T.lab;
     const sb = id === 'still' || id === 'crane' ? STILL_STANDBY : 0;
     world.update(cin, t, { ...worldState(), frameT: ft, glass: WORLD_GLASS, standby: sb } as LadderState);
     ring.update(ft, { on: T.lab - FUSE_LEAD, rise: RING_RISE, lettersOn: T.put, letterStep: LETTER_STEP, cin });
@@ -336,7 +342,7 @@ const section: CinemaSection = {
       if (fused) checkClimber(`bridge/crew-${k}`, ft, c.fig, world, 1);
       if (c.pennant) {
         c.pennant.group.visible = fused;
-        c.pennant.group.position.copy(c.fig.slot('shoulderL')).add(V(0.2, 0.25, 0.05));
+        c.pennant.group.position.copy(c.fig.slot('shoulderL')).add(PENNANT_AT);
         c.pennant.update(ft, { on: T.put + k * 0.06 + 0.1, cin });
       }
     });

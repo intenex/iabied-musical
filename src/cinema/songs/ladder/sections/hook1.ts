@@ -87,7 +87,7 @@ const TRILLION_PULL = { lead: 0.3, land: 0.05, back: 2.8, side: 1.3 };
 const X5_RISE = 2.6;
 const X5_LEAD = 0.1;
 const X5_LAND = 0.4;
-const TOP_TILT = 5.0;
+const TOP_TILT = 4.0;
 /** the lens's pitch toward (y above it, flat distance), so a tilt can be eased in angle rather than aim height */
 const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);
 

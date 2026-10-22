@@ -164,7 +164,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     }
     case 'tunnel': {
       // inside the cage above the climber's head, looking up the hoops and dark rungs into the cloud, rising
-      const e = easeInOutCubic(seg(t, T.ends - TUNNEL_LEAD, T.endsEnd + 0.4));
+      const e = ease(t, T.ends - TUNNEL_LEAD, T.dark0 - 0.05);
       const y = 8.3 + TUNNEL_RISE * e;
       return portrait
         ? { pos: L(HERO, [0.15, y, 0.66]), tg: L(HERO, [-0.15, y + 6, 0.3]), fov: 74, ap: 0.012, focus: 2.2 }

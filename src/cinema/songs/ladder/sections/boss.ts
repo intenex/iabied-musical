@@ -77,6 +77,10 @@ const CAPTION = { w: 2.7, h: 0.95, at: new THREE.Vector3(0, 2.15, 1.12) };
 const REACH = 2;
 /** the grade: wide and medium shots, and the close-ups on the badge */
 const GRADE = { exposure: 1.0, bloom: 0.5, closeExposure: 0.78, closeBloom: 0.26 };
+/** S1's pull back (the calm pass): it starts `lead` s before "stop," and lands `land` s before "Better" (≈2.4 s; was
+ *  2 s); 9:16 swings `pswing` m out to his left and aims `paim` m down the row (were 8 and 10: a 75 px/frame sweep);
+ *  he stays inside the frame's left third */
+const S1_PULL = { lead: 0.5, land: 0.05, pswing: 6.5, paim: 8 };
 /** the camera's aim keys on the boss's ladder plus this (m): where his chest sits on average between poses */
 const CAM_X_OFF = 0;
 /** S6: the right rival's chest above his rung (m), for the camera's aim (his figure's chest moves with his poses) */
@@ -321,15 +325,15 @@ const section: CinemaSection = {
       case 'S1a':
       case 'S1b': {
         // one shot: medium on THE BOSS, then (from "stop") it eases back to the three towers as his rivals pass him
-        const u = minJerk(seg(t, T.stop, T.higher + 0.35));
+        const u = minJerk(seg(t, T.stop - S1_PULL.lead, T.better - S1_PULL.land));
         // 16:9 opens with him at the right third and his lit rung-1 PAYOUT whole at the left; 9:16 is tight on
         // him, the plates outside the frame
         const p0 = portrait ? new THREE.Vector3(bx, chestY - 0.35, face + 4.5) : new THREE.Vector3(bx - 3.0, chestY - 0.35, face + 7.6);
         const t0 = portrait ? new THREE.Vector3(bx, chestY - 0.25, face) : new THREE.Vector3(bx - 3.0, chestY - 0.25, face);
         // (9:16 can't hold three towers 16 m apart side by side: it swings out to his left and looks along the
         // row, THE BOSS near at the left, the right-hand rival beyond him climbing past)
-        const p1 = portrait ? new THREE.Vector3(bx - 8, chestY + 0.6, face + 6) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
-        const t1 = portrait ? new THREE.Vector3(bx + 10, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + 2.4, face);
+        const p1 = portrait ? new THREE.Vector3(bx - S1_PULL.pswing, chestY + 0.6, face + 6.5) : new THREE.Vector3(bx, chestY + 0.9, face + 27);
+        const t1 = portrait ? new THREE.Vector3(bx + S1_PULL.paim, chestY + 2.4, face - 2.4) : new THREE.Vector3(bx, chestY + 2.4, face);
         pos = p0.lerp(p1, u);
         tgt = t0.lerp(t1, u);
         fov = portrait ? 56 + u * 10 : 38 + u * 6;

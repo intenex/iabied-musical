@@ -101,7 +101,7 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
       // great hit: from that framing, one pull back until the board and the whole ladder share the frame
       const e = smooth(seg(t, T.easy - 0.4, T.easy + 1.2));
       const d = smooth(seg(t, T.hard - 0.6, T.hard + 0.6));
-      const w = id === 'swell' ? ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land) : 0;
+      const w = ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land);
       return P
         ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - 2.4 * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
         : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - 5.0 * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };

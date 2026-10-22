@@ -50,6 +50,11 @@ export const SPINNER = { w: 0.95, x: -2.25, z: 0.42, designs: [1, 2, 3, 4, 5, 6,
 /** the payout plates' strike lag after their rung's word (s) */
 export const PAYOUT_LAG = 0.3;
 /** D's flags along the stiles: rungs that carry a flag on each side */
+/** a leader's pennant: its centre from his left shoulder (m): up and out beside his head (it sat over his face) */
+export const PENNANT_AT = new THREE.Vector3(-0.42, 0.55, 0.05);
+/** the flags on the world ladder's stiles: their width (m; they fit between the stile and the plates, clear of the
+ *  outer climbers' fists on the stile) */
+export const STILE_FLAG_W = 0.56;
 export const FLAG_RUNGS = [1, 2, 3, 4, 5, 6, 7];
 /**
  * The enamel plates (ladder-local; B's world ladder wraps PAYOUT 5–7 round the plates' outer corner at x ≈ −7.5, the
@@ -157,7 +162,7 @@ export class World {
     let d = 0;
     for (const i of FLAG_RUNGS) {
       for (const side of ['left', 'right'] as const) {
-        const f = new NeonFlag({ design: d % FLAGS.length, width: 0.8, seed: 80 + d, light: 0.6, env: cin.envMap });
+        const f = new NeonFlag({ design: d % FLAGS.length, width: STILE_FLAG_W, seed: 80 + d, light: 0.6, env: cin.envMap });
         const fr = L.flagFrame(i, side);
         f.group.position.copy(fr.pos);
         f.group.quaternion.copy(fr.quat);
@@ -336,7 +341,7 @@ export class World {
       checkClimber(`e/crew-${this.crew.indexOf(c)}`, t, c.fig, this.ladder, p.rung);
       if (c.pennant) {
         const s = c.fig.slot('shoulderL');
-        c.pennant.group.position.copy(s).add(new THREE.Vector3(0.2, 0.25, 0.05));
+        c.pennant.group.position.copy(s).add(PENNANT_AT);
         c.pennant.update(ft, { level: o.master, cin });
       }
     }

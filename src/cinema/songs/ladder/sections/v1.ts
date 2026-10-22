@@ -54,6 +54,10 @@ const LOOK_R = 0.42;
 const LOOKSHOT = { x: 0.9, z: 4.4, pz: 6.2, fov: 40, pfov: 58 };
 /** F3: the macro on the left hand closing on rung 4: the camera sits this far from the hand (m, ladder axes), looking past it */
 const MACRO = { grip: new THREE.Vector3(-0.38, 1.0, 0.05), off: new THREE.Vector3(-0.16, 0.06, 1.2), poff: new THREE.Vector3(-0.1, 0.06, 1.45), fov: 30, pfov: 44, push: 0.15 };
+/** F3, the polish pass (2026-10-23): the macro read as an abstract neon hook. It now stands `back` × further off and
+ *  aims `aim` m from the hand (toward his head), so the climber's raised arm, his head and the fist closing on the
+ *  rung are all in frame: a neon man's hand on a rung */
+const MACRO_FRAME = { back: 2.1, aim: new THREE.Vector3(0.2, -0.4, 0) };
 /** F3b: the register shot starts this long before "money"; the camera in front of the roundel (m) */
 const REG_LEAD = 0.12;
 const REGSHOT = { dist: 2.6, pdist: 3.4, x: -0.55, fov: 40, pfov: 56 };
@@ -123,10 +127,11 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   if (shot === 3) {
     // frontal and tight on the hand on rung 4: before "Hands" on where it will close (its slot in the climbL frame)
     const grip = HAND_AT.clone();
+    const aim = grip.clone().add(MACRO_FRAME.aim);
     const drift = smooth(seg(t, T.hands - 0.1, T.money));
-    const off = (P ? MACRO.poff : MACRO.off).clone().multiplyScalar(1 - MACRO.push * drift);
-    const cam = grip.clone().add(off);
-    levelShot(cin, cam, grip, { fov: P ? MACRO.pfov : MACRO.fov, aperture: 0.005, focus: cam.distanceTo(grip) });
+    const off = (P ? MACRO.poff : MACRO.off).clone().multiplyScalar(MACRO_FRAME.back * (1 - MACRO.push * drift));
+    const cam = aim.clone().add(off);
+    levelShot(cin, cam, aim, { fov: P ? MACRO.pfov : MACRO.fov, aperture: 0.005, focus: cam.distanceTo(grip) });
     return;
   }
   if (shot === 6) {

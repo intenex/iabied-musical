@@ -86,6 +86,9 @@ import { NeonSign, neonFrame, strike, sputter, warm, ldSurface, NIGHT, LD_U, LD_
  * Call NIGHT.hook(ctx.group) once in your section's setup (ld-neon) so the lights reach the steel.
  */
 
+/** a stile flag's centre sits this far outside the stile (m): a 0.56 m flag then clears the stile, the climbers'
+ *  fists on it and the plates beyond (the polish pass, 2026-10-23: it straddled the stile, through the fists) */
+export const FLAG_OUT = 0.42;
 export const LADDER = {
   spacing: 1.0,
   width: 1.4,
@@ -756,7 +759,7 @@ export class Ladder {
     const n = this.rails.length;
     const kk = Math.max(0, Math.min(n - 1, k));
     const rx = side === 'left' ? this.rails[kk] : this.rails[n - 1 - kk];
-    const x = rx + (side === 'left' ? -0.12 : 0.12) * (kk === 0 ? 1 : 0);
+    const x = rx + (side === 'left' ? -FLAG_OUT : FLAG_OUT) * (kk === 0 ? 1 : 0);
     return { pos: this.local(x, this.rungY(i) + 0.5, 0.06), quat: this.worldQuat() };
   }
   ringFrame() {

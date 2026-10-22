@@ -26,6 +26,15 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 ## Lyric looks (director)
 `look.ts` › `CLIMB`: the narrator spoken in cream roman (`roman` on `night`), the narrator rapping in cold condensed caps (`display` on `night`), the gang chant in gold condensed caps (`display` on `gold`). A `neon` ground and an `enamel` ground are proposed for the kit (storyboard › The voices on screen); `look.ts` switches to them when they land and no section changes.
 
+## The calm camera (the polish pass, 2026-10-23)
+Every move in the film is ONE slow, eased, motivated move, or a still frame (the user's rule: never jerky, never fidgety). The helpers are in `sections/cam.ts`: `ease(t, t0, t1)` (minimum-jerk: no corner at a start or a stop; use it instead of `smooth`/`easeInOutCubic` for camera moves), `glideV3` (keyed holds), `steady` (a time filter for a camera that follows something discrete). Rules the pass found:
+- **Never key a camera on a neon figure's slot** (`fig.slot('chest')`): a pose is a switch of tubes, so the slot jumps a few cm on every switch and the camera pops with it. Key on the ladder (`ladder.rungFrame(i).pos`) instead (boss `CAM_X_OFF`).
+- **Never climb a camera a step per word** (a sum of `smooth()` steps): one `ease()` over the whole phrase (`X5_RISE`, `RACE_RISE`, hook 3 `PAST_RISE`).
+- **Ease a tilt's pitch, not its aim point's height**: a linear aim bunches the turn where the aim passes lens height (`pitchY` in hook 1/3, intro S3, v1 F5).
+- **A whip across a long lens is a cut**: the bridge's bays cut on "Nobody"; hook 3's 9:16 payoff cuts on "which"; the coda cuts down the facade on the beat.
+- `levelShot` (ld-night) eases a target onto lens height over `LEVEL_SOFT` (no corner when a move crosses level).
+- **Measure it:** `npx tsx tools/mvqa/campath.mts --video ladder-3d --base http://127.0.0.1:<port> [--w 216 --h 384] > cam.jsonl` then `python3 tools/mvqa/camana.py cam.jsonl` (per-shot screen px per frame, kinks, one-frame pops, whips; `--speed t0 t1` for a chart). After the pass: no whips, no pops; the biggest move is the tilt down at "Climb down." (≈77 px/frame at its peak, smooth).
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `sections/v1.ts`, `sections/a-time.ts` (every intro and v1 word by text: `introTimes(ctx)`, `v1Times(ctx)`, plus `beatAfter` / `downbeat` from the take's beat map), the shared heroes `src/cinema/heroes/ld-neon.ts` (THE NEON KIT) and `src/cinema/heroes/ld-night.ts` (THE NIGHT). Words: `copy.ts` › `A_INTRO`, `A_V1` (all from SHARED: the companies, the transformer's stencil, the DANGER plate and its rider). Uses B's `Ladder`, C's `Figure`, D's `CompanySign`, `EnamelPlate`, `RegisterSign`.
@@ -51,21 +60,21 @@ Full API in the file header (stable; it only grows).
 |---|---|---|---|
 | S1 roof | 0 → stomp + `OPEN_HOLD` (≈7.5) | a low lens at tower 3's foot: the transformer's red pilot (`A_INTRO.transformer`), AI CORP.'s electrodes warming orange; the sign strikes in front of the lens on the stomp | `OPEN` (from/to, portrait), `PILOT_ON`, `WARM`, `TRANSFORMER_AT`, `OPEN_HOLD` |
 | S2 wide | → "Picture" − `GLIDE_LEAD` | low over the wet set roof, the row receding left from tower 4 (AI & SONS) past AI CORP. and AI LAB: every company sign strikes in a cascade out from tower 3, each reflected in the puddles | `WIDE` (exposure too), `CASCADE`, `GLOW.s2` |
-| S3 glide | → "Every" (13.78) | level glide to AI CORP. (fills the frame on "company"); tilt UP the ladder on "ladder" into cloud by "dark." | `GLIDE` |
-| S4 rungs | → "And" (21.16) | rungs 1–4 strike on the beats from "Every"; SMARTER AI tags on "smarter"; slide left to the PAYOUT column, the `$` crests on "more" | `RUNGS`, `TAG_STEP`, `DOLLAR_STEP` |
-| S5 danger | → "First" (26.64) | crane up the ladder looking up at the dark DANGER plate all the way (dark rungs passing, their electrodes' embers climbing into the cloud), drifting over to it: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `PLATE`, `RIDER_LAG`, `S5_STANDBY` (the dark rungs' electrode embers), `A_INTRO.danger` |
-| S6 rung 1 | → 31.57 | rung 1 strikes on "rung:", PAYOUT $10,000,000,000 on "ten", TOP RUNG? on "billion", the `$` on "dollars."; the climber lights on "dollars." and steps on at the drum fill | `S6` (portrait pans PAYOUT → TOP RUNG?) |
-Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go dark at "blows" (out of frame) so rung 1 re-strikes in S6; hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1 and `$` 1 lit.
+| S3 glide | → "Every" (13.78) | level glide to AI CORP. (fills the frame on "company"); one slow tilt UP the ladder from "ladder" to the cut, the lens backing off and rising a little | `GLIDE`, `GLIDE_CALM` |
+| S4 rungs | → "And" (21.16) | rungs 1–4 strike on the beats from "Every"; SMARTER AI tags on "smarter"; slide left to the PAYOUT column, the `$` crests on "more" | `RUNGS`, `RUNGS_CALM`, `TAG_STEP`, `DOLLAR_STEP` |
+| S5 danger | → "First" (26.64) | a short slow crane up onto the dark DANGER plate (it starts near, rises `CRANE_CALM.rise`), looking up at it all the way: its lamp clicks on "blows", the rider plate on the second "and" | `CRANE`, `CRANE_CALM`, `PLATE`, `RIDER_LAG`, `S5_STANDBY`, `A_INTRO.danger` |
+| S6 rung 1 | → 31.57 | rung 1 strikes on "rung:", PAYOUT $10,000,000,000 on "ten", TOP RUNG? on "billion", the `$` on "dollars."; the climber lights on "dollars." and steps on at the drum fill | `S6` (portrait pans PAYOUT → TOP RUNG? over `S6_PAN`, ≈1.6 s) |
+The breaker's flash on the stomp is `STOMP_FLASH` (a breath: 0.12 read as a grey glitch). Cloud base per shot `CLOUD`, the city's glow `GLOW`. The premise's rungs (S4) go dark at "blows" (out of frame) so rung 1 re-strikes in S6; hook 1 inherits rung 1, PAYOUT 1, TOP RUNG? 1, tag 1 and `$` 1 lit.
 
 ### V1 (56.52–68.66): the forest of ladders
 | shot | frame time | what | constants (v1.ts) |
 |---|---|---|---|
 | F1 forest | → "see" − `LOOK_LEAD` | the skyline from above the set roof's parapet: `FOREST_N` labs, each climber stepping on its own beat loop | `SKY`, `FOREST_N`, `PLATED`, `STEP_P` |
 | F2 look | → "Hands" | the nearest lab's climber looks left on "see", right after it | `LOOKSHOT`, `LOOK_R`, `NEAR` |
-| F3 hand | → "money" − `REG_LEAD` | frontal macro on rung 4's left end: the hand switches onto it on "Hands" and the rung strikes | `MACRO` |
+| F3 hand | → "money" − `REG_LEAD` | the climber's raised arm, head and fist: the hand closes on the rung on "Hands" and the rung strikes (framed wide enough to read as a hand) | `MACRO`, `MACRO_FRAME` |
 | F3b ring | → "Each" | D's RegisterSign on the tower: rings on "ring" | `REGSHOT`, `REGISTER` |
 | F4 step | → "One" | the step onto rung 4 on "step", SMARTER AI on "smarter", ×5 on "five", PAYOUT 4 on "pay" | `STEPSHOT` |
-| F5 up | → 68.66 | from beside the TOP RUNG? column looking up it: on "Which" each `??` above strikes in turn and recedes into the cloud | `UP`, `QSTEP` |
+| F5 up | → 68.66 | from beside the TOP RUNG? column looking up it, one slow tilt from "last": on "Which" each `??` above strikes in turn and recedes into the cloud | `UP`, `UP_CALM`, `F5_SHUTTER`, `QSTEP` |
 
 ### Recipes
 - **A hit lands early or late:** the named leads at the top of `intro.ts` / `v1.ts`; words are found by text in `a-time.ts`.
@@ -95,11 +104,11 @@ Full API in the file header (stable; it only grows).
 | S1a echo | 31.57 → "fifty" − `FIFTY_LEAD` (33.43) | rung 2 strikes on "Climb", the climber steps up; tower 4 in the right background strikes its rung on "(climb)" (the echo); a slow crane, a kick on each stomp | `camera('echo')`, `KICK`, `KICK_TAU`, `HERO_TOWER`, `ECHO_TOWER` |
 | S1b step | → 2nd "Climb" (34.84) | close on the ladder and PAYOUT 2: $50,000,000,000 on "fifty" | `camera('step')`, `FIFTY_LEAD` |
 | S2 list | → 3rd "Climb" (37.95) | along the PAYOUT column from its outer end; $250,000,000,000 on "two-fifty" | `camera('list')` |
-| S3 trillion | → 4th "Climb" (41.07) | front-on PAYOUT 4, $1,250,000,000,000 on "trillion", held, then the pull back past the ladder on "and a quarter" | `camera('trillion')` (the hold ends 0.55 s after "trillion") |
+| S3 trillion | → 4th "Climb" (41.07) | front-on PAYOUT 4, $1,250,000,000,000 on "trillion", held, then one pull back past the ladder on "and a quarter" | `camera('trillion')`, `TRILLION_PULL` |
 | S4 into | → "In" (44.66) | rung 5 strikes (its PAYOUT stays dark: the book stops at rung 4); crane up the dark rungs as a TOP RUNG? `??` sputters on at rungs 6, 7, 8 ("nobody", "knows", "where"), the last at the cloud's edge where the ladder vanishes | `camera('into')`, `INTO_TOPS`, `INTO_CLOUD`, `INTO_EXPOSURE` |
 | S5 dark | → "Every" (47.80) | THE "IN THE DARK" FRAME (`darkShot`, rung `DARK_RUNG` = 5); the cloud closes a notch on each "dark" (45.00, 46.56) | `DARK_RUNG`, ld-ladder `framings.dark`, `DARK_CLOUD` |
-| S6 x5 | → "And" (50.15) | the ×5 arrows light one per word up the PAYOUT column, the camera climbing with the chaser | `camera('x5')`; arrow times = b-hook `x5` (the six words) |
-| S7 top | → "(boom)" (51.24) | under the climber, tilting up into the black | `camera('top')` |
+| S6 x5 | → "And" (50.15) | the ×5 arrows light one per word up the PAYOUT column while the camera rises in ONE slow move across the six words | `camera('x5')`, `X5_RISE`, `X5_LEAD`, `X5_LAND`; arrow times = b-hook `x5` |
+| S7 top | → "(boom)" (51.24) | under the climber, tilting up into the black (eased in pitch) | `camera('top')`, `TOP_TILT` |
 | S8 black | → "Nobody" (54.34) | black on one frame; the top lit rung's `??` sputters alone from "(boom)"'s end + `KEEP_LAG` | `camera('black')`, `BLACK_EXPOSURE`, b-hook `KEEP_LAG` |
 | S9 rack | → 56.52 | the lights re-strike; along the TOP RUNG? column, focus racking up it to rung 5 on "top" | `camera('rack')`, `AP.rack` |
 
@@ -111,9 +120,9 @@ Full API in the file header (stable; it only grows).
 | R2 pair | → 3rd "Climb" (94.15) | tower 4's PAYOUT 3 big, tower 3's beyond: $250,000,000,000 together | `camera('pair')`, `PAIR` |
 | R3 file | → 4th "Climb" (97.26) | the diagonal file from tower 3's $1,250,000,000,000 | `camera('file')` |
 | R4 past | → "ends" − `TUNNEL_LEAD` (99.74) | plates 5–6 front-on with the enamel plate (SHARED.plates.extrapolation; lamp on at "nobody"); rung 5 on "Climb", $6,250,000,000,000 on "nobody", rung 6 on "where", $31,250,000,000,000 on "ladder"; 9:16 holds on the enamel and the numbers' leading digits | `camera('past')`, `ENAMEL` (centre, size), `plan()` |
-| R5 tunnel | → "In" (100.73) | inside tower 3's cage above the climber, looking up the hoops into the cloud by "ends" | `camera('tunnel')`, `TUNNEL_LEAD` |
+| R5 tunnel | → "In" (100.73) | inside tower 3's cage above the climber, looking up the hoops into the cloud by "ends" | `camera('tunnel')`, `TUNNEL_LEAD`, `TUNNEL_RISE` |
 | R6 darkrow | → "Every" (103.90) | the whole row front-on from far: the cloud down a notch on each of the four "dark"s | `camera('darkrow')`, the cloud in `update()` |
-| R7 race | → "And" (106.25) | front-on at tower 3's ×5 arrows chasing up between its PAYOUT column and its ladder a word at a time, the camera climbing with them (short shutter) | `camera('race')`, `FAST_SHUTTER`, `CHASE(i)` (bulb chase speeds) |
+| R7 race | → "And" (106.25) | front-on at tower 3's ×5 arrows chasing up between its PAYOUT column and its ladder a word at a time, the camera rising in one slow move | `camera('race')`, `RACE_RISE`, `CHASE(i)` (bulb chase speeds) |
 | R8 tops | → "(boom)" (107.32) | low under the row, looking up its tops into the cloud | `camera('tops')` |
 | R9 redline | → "Nobody" (110.48) | black; the eight top `??`s sputter one by one from tower 2 rightward, a receding red line (9:16: close on tower 2's, the first to try) | `camera('redline')`, `REDLINE_STEP`, `KEEP_GAIN`, `BLACK_EXPOSURE` |
 | R10 qrow | → 112.83 | the lights back; dolly along the row of TOP RUNG? signs, every one `??` | `camera('qrow')` |
@@ -147,18 +156,18 @@ Files: `sections/boss.ts`, `sections/v2.ts`, helpers `sections/c-time.ts` (word 
 | time (on screen) | shot | what's on screen | copy | constants |
 |---|---|---|---|---|
 | start–"somebody" 70.18 | S1 (medium) | THE BOSS (tower 3, AI CORP.) climbs to rung 1 on "says", halts on "stop," (fists on the rails); 16:9 has him at the right third and his lit $10,000,000,000 whole at the left, 9:16 is tight on him | `BOSS.towers[3]` | `T_BOSS`, `BOSS_FIRST` |
-| "stop" 69.90–"Better" 71.90 | S1 (pull-back) | the camera eases back from "stop" to the three towers; the rivals (towers 2, 4) climb past him to rung 3 on "somebody"/"climbs" and "else"/"higher"; he looks left, then right. 9:16 swings out to his left and looks along the row: him near, the right rival beyond | `BOSS.towers` | `RIVAL_FIRST`, `RIVAL_TOP`, `T_LEFT`, `T_RIGHT` |
+| "stop" 69.90–"Better" 71.90 | S1 (pull-back) | the camera eases back from just before "stop" to the three towers (`S1_PULL`; keyed on his ladder, never his figure: `CAM_X_OFF`); the rivals (towers 2, 4) climb past him to rung 3 on "somebody"/"climbs" and "else"/"higher"; he looks left, then right. 9:16 swings out to his left and looks along the row: him near, the right rival beyond | `BOSS.towers` | `RIVAL_FIRST`, `RIVAL_TOP`, `T_LEFT`, `T_RIGHT` |
 | "Better" 71.90–"I'm" 75.26 | S2 | THE BOSS and his bubble big at the left, the right rival on the next tower at the right: BETTER ME THAN HIM strikes over every boss at once (each bubble turned to the camera, `s2Cam`); on "worse" THE BOSS's arrow strikes across the gap toward the rival (who re-strikes) and the rival's points back; on "liar" a red LIAR? tag beside each: each is the other's "worse one" | `BOSS.bubble`, `BOSS.liar` | `BUBBLE`, `ARROW_LEN`, `ARROW_NEAR`, `LIAR`, `s2Cam()` |
 | "I'm" 75.26–"So" 77.92 | S3 (close) | the badge on his chest strikes gold on "eighty": 80% / SURE I CAN TAME IT | `BOSS.badgeFront` | `BADGE_R`, `BADGE_OUT`, `BADGE_DROP`, `GRADE.close*` |
-| "So"–"Flip" 81.96 | S4 | double time: a pose every half beat, a rung on "duty", "get", "first" (1 → 4), plates striking under him; the camera cranes with him | — | `HALF_BEAT` |
+| "So"–"Flip" 81.96 | S4 | double time: a pose every half beat, a rung on "duty", "get", "first" (1 → 4), plates striking under him; the camera cranes with him in one smooth move (keyed on his ladder: no pop on each pose) | — | `HALF_BEAT`, `CAM_X_OFF` |
 | "Flip"–"And" 84.24 | S5 (close) | the badge spins half a turn on its mount on "Flip" (square-on by ≈82.5); the red back sputters, then strikes so it is fully lit on "five,": 1 IN 5 / IT KILLS EVERYONE | `BOSS.badgeBack` | `FLIP_DUR`, `BACK_SPUTTER`, `BACK_LEAD` |
 | "And"–end 87.89 | S6 | along the row from the right rival's right (S2's mirror): red "1 IN 5" speech bubbles strike over three other bosses on "bosses"; the enamel caption under the near one, its lamp on at "bosses" | `BOSS.quote`, `BOSS.caption` | `SPEECH`, `CAPTION` |
 
 ### V2 · 112.83–124.80 (`v2.ts`)
 | time | shot | what's on screen | copy | constants |
 |---|---|---|---|---|
-| start–"national" 114.20 | W1 | level on tower 3, the foot sign and the climber above it both in frame: on "World" AI CORP.'s foot sign turns on its mount (D's SignMount) and comes round as its fictional flag (D's NeonFlag; every tower's does, 3 then 4, 5); on "leaders" the climber sign goes out and a leader (sash, medal, his flag as a pennant over his shoulder) strikes in its place, and the camera pushes and cranes up to a medium on him (short shutter); on "climbing," he steps up | `BOSS.towers`, flags `FLAG_OF` | `TURN`, `SWAP_GAP`, `MOUNT_H`, `FLAG_W`, `PENNANT`, `W1_PUSH_LAG`, `W1_PUSH`, `W1_SHUTTER` |
-| "national"–"No" 118.82 | W2 | frontal between the flag towers 3 and 4: NATIONAL SECURITY in stencilled neon strikes word by word; THEY WILL! arrows (mirror images) strike on "they" and "will,"; both leaders step up together on "get" and "me" | `V2.security`, `V2.theyWill` | `SECURITY`, `ARROW` |
+| start–"national" 114.20 | W1 (push: `W1_CALM`, `W1_SHUTTER`) | level on tower 3, the foot sign and the climber above it both in frame: on "World" AI CORP.'s foot sign turns on its mount (D's SignMount) and comes round as its fictional flag (D's NeonFlag; every tower's does, 3 then 4, 5); on "leaders" the climber sign goes out and a leader (sash, medal, his flag as a pennant over his shoulder) strikes in its place, and the camera pushes and cranes up to a medium on him (short shutter); on "climbing," he steps up | `BOSS.towers`, flags `FLAG_OF` | `TURN`, `SWAP_GAP`, `MOUNT_H`, `FLAG_W`, `PENNANT`, `W1_PUSH_LAG`, `W1_PUSH`, `W1_SHUTTER` |
+| "national"–"No" 118.82 | W2 | frontal between the flag towers 3 and 4: NATIONAL SECURITY in stencilled neon strikes word by word; THEY WILL! arrows (mirror images) strike on "they" and "will,"; both leaders step up together on "get" and "me" (the lyric sits low and narrow between them: `W2_LYRIC_W`) | `V2.security`, `V2.theyWill` | `SECURITY`, `ARROW`, `W2_LYRIC_W` |
 | "No"–"Is" 121.40 | W3 | the scientist beside the FATAL RUNG CALCULATOR (in the dark gap between the flag towers' plates; title strikes on "No"; the plates' lamps click on), Nixies dark; he shrugs on "fatal". 16:9 reads it left to right; 9:16 stacks it (title, DANGER ABOVE, Nixies, AI CHIPS?) | `V2.calcTitle`, `V2.plateBefore`, `V2.plateAfter` | `CALC`, `CALC_STACK`, `SCI`, `TITLE_UP`, `TITLE_LIGHT` |
 | "Is"–end 124.80 | W4 (close) | DANGER ABOVE [Nixies] AI CHIPS?: they roll and show 257,000 on "two-fifty-seven"; 100,000 on "Nobody", 99,999, 8 on "can", ? in every tube on "do"; the scientist (head and shoulders, 16:9) points, then shrugs on "Nobody"; 9:16 the stack large and central, the lyric under it | `V2.tries` | `NIXIES`, `TRY_99999` |
 
@@ -186,20 +195,20 @@ Files: `sections/loop.ts`, `sections/bridge.ts`, `sections/d-time.ts` (every wor
 |---|---|---|---|
 | J jackpot | loopOn → "Then" (127.98) | the climber on rung 5; PAYOUT 5 strikes `$6,250,000,000,000` on "fine" (nothing explodes); a gold neon `Rich!` with chaser bulbs blinks on over him on "somebody" and holds; a geyser of gold coins on "rich"; the enamel extrapolation plate on the tower, in frame through the loop (16:9) | `jackpotCam`, `RICH_*`, `COINS`, `COIN_*`, `EXTRA`, `KICK` |
 | D dark | "Then" → 1st "One" (131.11) | hook 1's "In the dark" frame by construction: B's `darkShot` on rung `DARK_I` = 6 (the climber steps up on the cut, `STEP6_LEAD` = 0); the cloud closes a notch on "dark" and "pitch" | `DARK_I`, `STEP6_LEAD`, ld-ladder `darkShot` |
-| C cycles ×4 | "One" ×4 → bridgeOn | four identical cycles: on "One" the next rung strikes and he steps up; on "more" the PAYOUT he left strikes (×5 again: $31.25T, $156.25T, $781.25T, $3,906.25T: SHARED.rungs 6–9); on "rung" the new rung's `??`; then a crane of exactly one rung to the same frame one rung higher; the staircase of ever-longer numbers | `cycleCam`, `CYCLE_*`, `CRANE_IN`, `CRANE_LAND`, `CYCLE_CLOUD` |
+| C cycles ×4 (cranes min-jerk) | "One" ×4 → bridgeOn | four identical cycles: on "One" the next rung strikes and he steps up; on "more" the PAYOUT he left strikes (×5 again: $31.25T, $156.25T, $781.25T, $3,906.25T: SHARED.rungs 6–9); on "rung" the new rung's `??`; then a crane of exactly one rung to the same frame one rung higher; the staircase of ever-longer numbers | `cycleCam`, `CYCLE_*`, `CRANE_IN`, `CRANE_LAND`, `CYCLE_CLOUD` |
 
 Lyrics: `low` in the jackpot and the cycles (over the oldest numbers), `high` in the dark frame (as hook 1). The grade is hook 1's (`GRADE`).
 
 ### BRIDGE (≈137.22–153.18): one world lab (A's 'centre' layout; B's world ladder with E's options)
 | shot | frame time | what | constants (bridge.ts) |
 |---|---|---|---|
-| M merge | bridgeOn → "Still" (140.46) | the eight companies' towers (ld-night `makeTower`, B's ladders lit to rung 6 and racing, C's climbers) slide in from across the rooftops from "Build" and fuse on "lab" into the world ladder; its rung 1 strikes ($10B), the ring strikes round to `ONE WORLD LAB · EVERY NATION` (WorldRing); the companies' signs land on the lab's parapet; the crew (E's CREW) abreast on rung 1 on "put"; every flag (E's FLAG_RUNGS × sides) up the rungs on "nation"; the NOTICE plate's lamp on "ladder" | `SLIDE_*`, `RACE_RUNG`, `FUSE_*`, `FLAG_STEP`, `RACE`, `CLOUD.merge` |
-| S still | "Still" → "Doesn't" (142.04) | from the NOTICE (ONE LAB: NO MORE RACE.) a crane up past the crew and the flags, tilting up the dark rungs: the unlit rungs and rails silhouetted against the ring's top arc, their electrodes' dull embers (B's `standby`), into the cloud; a far TOP RUNG? starts sputtering its `??` on "dark" | `STILL_RISE`, `STILL_TILT`, `STILL_STANDBY`, `FAR_TOP`, `CLOUD.still` |
+| M merge | bridgeOn → "Still" (140.46) | the eight companies' towers (ld-night `makeTower`, B's ladders lit to rung 6 and racing, C's climbers) slide in from across the rooftops from "Build" and huddle plate to plate (`SLIDE_END`: never through one another); on "lab" the flash and the cut make them the world ladder (`FUSE_HANDOVER` 0: the towers and the world ladder never share a frame); its rung 1 strikes ($10B), the ring strikes round to `ONE WORLD LAB · EVERY NATION` (WorldRing); the companies' signs land on the lab's parapet; the crew (E's CREW) abreast on rung 1 on "put"; every flag (E's FLAG_RUNGS × sides) up the rungs on "nation"; the NOTICE plate's lamp on "ladder" | `SLIDE_*`, `RACE_RUNG`, `FUSE_*`, `FLAG_STEP`, `RACE`, `CLOUD.merge` |
+| S still | "Still" → "Doesn't" (142.04) | from the NOTICE (ONE LAB: NO MORE RACE.) one crane (`STILL_CALM`) up past the crew and the flags, tilting up the dark rungs: the unlit rungs and rails silhouetted against the ring's top arc, their electrodes' dull embers (B's `standby`), into the cloud; a far TOP RUNG? starts sputtering its `??` on "dark" | `STILL_RISE`, `STILL_TILT`, `STILL_STANDBY`, `FAR_TOP`, `CLOUD.still` |
 | P plates | "Doesn't" → "It" (143.10) | the rider plate's lamp (under it) clicks on: STILL CLIMBING. | `RIDER` |
 | W window | "It" → "Nobody" (144.78) | across the street, the lab's top-floor bay A: a flag sign flickering through nations, UNDER NEW MANAGEMENT strikes in violet on "charge" | `BAY_A_X`, `BAY`, `managerFlags` designs |
-| H hiring | "Nobody" → "It" (146.96) | a dolly to bay B: NOW HIRING strikes on "Nobody"; the enamel card SOMEONE WHO KNOWS HOW TO TAME THE BLAST; `APPLICANTS ALIVE:` and a Nixie rolling from "alive" to 0 on "tame" | `BAY_B_X`, ALIVE_LABEL/ALIVE_N (split from SHARED) |
+| H hiring | "Nobody" → "It" (146.96) | a CUT to bay B on "Nobody" (the long lens made a dolly a whip): NOW HIRING strikes on "Nobody"; the enamel card SOMEONE WHO KNOWS HOW TO TAME THE BLAST; `APPLICANTS ALIVE:` and a Nixie rolling from "alive" to 0 on "tame" | `BAY_B_X`, ALIVE_LABEL/ALIVE_N (split from SHARED) |
 | F flag | "It" → "If" (149.68) | locked off, level with the flag sign standing on rung 1 (the top lit rung) in front of the crew: it spins through every flag (one per half-turn), fastest on "flag", settling after "rung"; the dark above unchanged | `SPIN_X`, `SPIN_W`, `SPIN_Z`, `SPIN_STOP_LAG`, `FLAG_SHUTTER`, `CLOUD.flag` |
-| C crane | "If" → end | a crane up the world ladder into the black; nothing on "done" | `CLOUD.flag` |
+| C crane | "If" → end | one crane up the world ladder into the black, landing after "done" | `CLOUD.flag`, `CRANE_LAND` |
 
 End state = E's hook 3 start (agreed with ld-e): rung 1 lit (payout, tag, `??`), the crew in 'stop' on rung 1, every flag lit, the ring lit with its beam running (no `on`), the spinner on design 0. Lyrics: `low` in the merge and the window shots, `high` elsewhere.
 
@@ -242,12 +251,12 @@ Files: `sections/hook3.ts`, `sections/outro.ts`, and E's helpers `sections/e-*.t
 | W1 open | 153.18 → 2nd "Climb" | From the set roof's edge, low and level: the whole world ladder, its flags, the crew abreast on rung 1. Rung 2 strikes on "Climb". The companies step up, the nations echo on "(climb)". `$50,000,000,000` strikes on "fifty". | `camera('open')`, `KICK`, `G.setRoofZ`, `G.eyeY` |
 | W2 column | → 3rd "Climb" | Low at the PAYOUT column's outer end, looking up it. `$250,000,000,000` strikes on "two-fifty". | `camera('column')` |
 | W3 trillion | → 4th "Climb" | Front-on PAYOUT 4, `$1,250,000,000,000` on "trillion". Pull back on "and a quarter". | `camera('trillion')` |
-| W4 past | → "In" | Rung 5 on the 4th "Climb", 6 on "nobody", 7 on "ladder" (`e-world.ts › ladderState`). The camera cranes up and arcs round the plates' corner until the wrapped `$156,250,000,000,000` reads across it. Over it, on one bracket, two enamel plates: MORE THAN THE WHOLE WORLD EARNS IN A YEAR, and above it the our-arithmetic caveat. The caveat's work lamp clicks on at the 4th "Climb" + 0.5 s. | `camera('past')` (`ang`, `R`), `ENAMEL`, `PAYOUT_LAG` |
+| W4 past | → "In" | Rung 5 on the 4th "Climb", 6 on "nobody", 7 on "ladder" (`e-world.ts › ladderState`). The camera cranes up (one move: `PAST_RISE`, `PAST_LAND`) and arcs round the plates' corner until the wrapped `$156,250,000,000,000` reads across it. Over it, on one bracket, two enamel plates: MORE THAN THE WHOLE WORLD EARNS IN A YEAR, and above it the our-arithmetic caveat. The caveat's work lamp clicks on at the 4th "Climb" + 0.5 s. | `camera('past')` (`ang`, `R`), `ENAMEL`, `PAYOUT_LAG` |
 | W5 dark | → "Every" | The same frame, a slow push. The cloud closes a notch on each "dark". | `CLOUD` |
-| W6 x5 | → "And" | The ×5 arrows light one per word, and the camera climbs the price list with them. | `camera('x5')`, `T.chase` |
-| W7 top | → "(boom)" | From under the crew, a tilt up into the black. | `camera('top')` |
+| W6 x5 | → "And" | The ×5 arrows light one per word while the camera rises up the price list in one slow move. | `camera('x5')`, `X5_RISE`, `T.chase` |
+| W7 top | → "(boom)" | From under the crew, a tilt up into the black (eased in pitch). | `camera('top')`, `TOP_TILT` |
 | W8 black | → "Nobody" | Black on one frame. From 0.4 s after "(boom)" every `??` sputters red in the black (`keep: 'all'`). | `camera('black')` |
-| W9 payoff | → 178.27 | The lights come back: the whole ladder from the front-left, every PAYOUT readable to the dollar, every TOP RUNG? still `??`. | `camera('payoff')` |
+| W9 payoff | → 178.27 | The lights come back: the whole ladder from the front-left, every PAYOUT readable to the dollar, every TOP RUNG? still `??`; 16:9 pans to the TOP RUNG? column (`PAYOFF_PAN`), 9:16 cuts to it on "which". | `camera('payoff')`, `PAYOFF_PAN`, `PAN_SHUTTER` |
 
 Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes high in the black, low-right over the rungs in W4–W6 and W9 (never over a plate's numbers), and centred in the black.
 
@@ -257,9 +266,9 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 | O1 wide | 178.27 → "Easy" −0.4 | From the set roof's right: the lit ladder and the dark verdict board beside the TOP RUNG? column. | `camera('wide')`, `BOARD_AT` |
 | O2 easy | → "Hard" −0.5 | EASY CALL strikes on "Easy". IF WE KEEP CLIMBING, WE DON'T MAKE IT. strikes word by word as it's said, and the lyric goes quiet while it does. | `camera('easy')`, e-verdict `BOARD` |
 | O3 hard | → 189.25 | HARD CALL (a dashed tube, one wobbly letter: `BOARD.wobbly`). WHEN? strikes on "when." and then only sputters. | `camera('hard')` |
-| O4 swell | 189.25 → "Climb" | The great hit: every tube surges (`BOARD.surge`). Pull back to the board and the whole ladder. | `camera('swell')`, `KICK` |
-| O5 down | "Climb" 190.72 → 192.45 | One thump: everything above rung 2 goes dark (`FIRST_RUNGS`). Looking up from the set roof's edge (zoomed: `TILT.fovUp`), the crew steps down a rung on "down." (`stepDownAt`). Then the first tilt down in the film: past the tower's foot, the transformer rack and its conduits into the AI CHIPS vent (`e-world.ts › POWER`), over the parapet into the street. | `TILT` (from, lead, shutter), `downCam()` |
-| O6 coda | 192.45 → 207.21 | The street below (e-street.ts), every window in lamplight. The camera climbs down in steps that land on the downbeats: 8F (old man and cat; mother and baby), 5F (kitchen dance; homework), 2F (nurse; late supper), then the front door. The end card is a porcelain enamel NOTICE plate with a maker's-mark rider, held still to the last frame. | e-coda `DESCENT` (hold, fov, reveal, end, step, plunge, pairX), `DOOR`, `CODA_GRADE`/`GRADE.coda` |
+| O4 swell | 189.25 → "Climb" | The great hit: every tube surges (`BOARD.surge`). One pull back, continuing from the hard call's framing, to the board and the whole ladder. | `camera('swell')`, `SWELL` |
+| O5 down | "Climb" 190.72 → the coda + `DOWN_LAND` (≈194.95) | One thump: everything above rung 2 goes dark (`FIRST_RUNGS`). Looking up from the set roof's edge (zoomed: `TILT.fovUp`), the crew steps down a rung on "down." (`stepDownAt`). Then the first tilt down in the film, one ≈2.6 s turn of the lens (the choir comes in as the lit windows appear): past the tower's foot, the transformer rack and its conduits into the AI CHIPS vent (`e-world.ts › POWER`), over the parapet into the street, landing on the reveal. | `TILT` (from, lead, shutter), e-coda `DOWN_LAND`, `downCam()` |
+| O6 coda | 192.45 → 207.21 | The street below (e-street.ts), every window in lamplight. From the reveal (a slow drift down, `REVEAL`) the camera climbs down the facade in CUTS on the beat, three beats a floor pair, each hold a slow drift down and in: 8F (old man and cat; mother and baby), 5F (kitchen dance; homework), 2F (nurse; late supper), then the front door. The end card is a porcelain enamel NOTICE plate with a maker's-mark rider, held still to the last frame. | e-coda `DESCENT` (hold, fov, reveal, end, pairX), `CODA_CUTS` (bar, beats), `REVEAL`, `DOWN_LAND`, `DOOR`, `CODA_GRADE`/`GRADE.coda` |
 
 ### E's helpers (APIs in each file's header)
 - `e-world.ts › World` is the shared world for hook 3 and the outro. D's `WorldRing` (`ring.mount(ladder)`) is at the foot. It holds ld-night 'centre' with `carve` + `centreBuilding: false` (E's street replaces the centre building), and B's `Ladder({ world: true, width: 7.5, plates: 7 })`. It also holds the crew (`CREW`), D's flags (`FLAG_RUNGS`: D's bridge hangs the same), the enamel plates (`ENAMEL`), and the power (`POWER`, outro only).
@@ -274,7 +283,8 @@ Grade: `GRADE` (the hottest hook). Lyric placement: `lyrics()`. The line goes hi
 - **Change the verdict wording:** `SHARED.verdict` (director). Then check the fit: `qa-fit` (ids `ladder/outro/verdict-land/*`, `-port/*`).
 - **Change the end card:** `SHARED.endCard` (lines 1–2 on the NOTICE plate; next, title and sub on the rider). The header word is `E_OUTRO.notice`. Plate sizes and placement are in `e-coda.ts › DOOR.plate / DOOR.rider`, and the hold framing in `DESCENT.end`.
 - **Change who is in a window:** edit that room's builder in `e-rooms.ts` (`oldman`, `baby`, `dance`, `homework`, `nurse`, `supper`): Folk specs (clothes, hair) and the `tick(t)` pose. Move a room with `ROOM_CELLS`; the street shader opens those windows automatically.
-- **The descent's rhythm:** `DESCENT.plunge` (the first drop), `DESCENT.step` (each step's length, landing on `T.bars[6]`, `T.bars[7]`), and `DESCENT.hold` (distances).
+- **The descent's rhythm:** `CODA_CUTS` in e-coda.ts (each cut as [bar, beats] on the outro's downbeats `T.bars`), `DOWN_LAND` (when the tilt lands on the reveal), `DESCENT.hold` (distances).
+- **The flags and pennants on the world ladder:** `e-world.ts › STILE_FLAG_W`, `PENNANT_AT` (both the bridge and hook 3/outro); a stile flag's distance outside the stile is ld-ladder `FLAG_OUT`.
 
 ### Re-render (both aspects)
 ```bash

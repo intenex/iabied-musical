@@ -55,7 +55,7 @@ const PAN_SHUTTER = 0.4;
 const PAST_RISE = 3.0;
 const PAST_LAND = 0.8;
 const X5_RISE = 3.4;
-const TOP_TILT = 5.5;
+const TOP_TILT = 4.5;
 const PAYOFF_PAN = { lead: 0.1, land: 0.35 };
 /** a tilt eased in the lens's pitch: the aim's height above the lens for (y0 → y1 at flat distance) at u */
 const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);

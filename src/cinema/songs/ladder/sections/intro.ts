@@ -65,7 +65,7 @@ const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THR
 /** S3: the glide starts this long before "Picture" (the cut out of the wide) */
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
-const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, pfov: 66 };
+const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 12.0, fov: 46, pfov: 66 };
 /** S3, the calm pass (2026-10-23): the glide is one min-jerk move from the cut to `settle` s after "company"; the
  *  tilt up the ladder starts `tiltLead` s before "ladder" and lands `tiltLand` s before "Every" (the cut), so it
  *  takes ≈2.8 s instead of 1.5; the lens backs off `back` m and rises `rise` m as it tilts, so the angle is smaller;
@@ -99,6 +99,9 @@ const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxPay: -3.2, pxTo
 /** S6 9:16: the pan from PAYOUT to TOP RUNG? (s around "ten" … "billion"): it starts `panLead` s before "ten"'s
  *  strike lands and ends `panLand` s after "billion", one min-jerk move (was 0.6 s, a whip) */
 const S6_PAN = { panLead: 0.4, panLand: 0.4 };
+/** the breaker's flash on the stomp (grade.flash): 0.12 lifted the whole dark frame to grey for two frames (it read
+ *  as a glitch); the sign striking is the light now, the flash only a breath of it */
+const STOMP_FLASH = 0.035;
 /** the DANGER plates' size (m) */
 const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
 
@@ -288,7 +291,7 @@ const section: CinemaSection = {
     g.vignette = 0.42;
     g.grain = 0.055;
     g.contrast = 1.08;
-    g.flash = 0.12 * hit(ft, T.stomp, 0.09);
+    g.flash = STOMP_FLASH * hit(ft, T.stomp, 0.09);
     g.flashColor = [1, 0.9, 0.8];
   },
 

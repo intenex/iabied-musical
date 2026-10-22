@@ -5,7 +5,7 @@ import { CLIMB } from '../look.ts';
 import { ease } from './cam.ts';
 import { SHARED } from '../copy.ts';
 import { Night } from '../../../heroes/ld-night.ts';
-import { Ladder, darkShot, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Ladder, darkShot, framings, DARK_CLOUD, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
@@ -136,8 +136,14 @@ function jackpotCam(portrait: boolean, u: number) {
   const e = easeInOutCubic(u);
   const xL = -1.4 - hero.payoutW[4] - 0.35;
   if (portrait) {
+    // (9:16 lands exactly on the "In the dark" frame's first pose, so "Then" is no cut: the two framings were a
+    //  rung apart, a jump cut. The polish pass, 2026-10-23)
     const cx = (xL + 1.5) / 2;
-    return { p: [cx + 0.15 * e, 5.4 + 0.15 * e, 14.0 - 1.0 * e], tg: [cx, 7.3 + 0.15 * e, 0], fov: 56 };
+    const d = framings.dark(hero, DARK_I, true, 0);
+    const dp = hero.group.worldToLocal(d.pos.clone());
+    const dt = hero.group.worldToLocal(d.target.clone());
+    const L = (a: number, b: number) => a + (b - a) * e;
+    return { p: [L(cx, dp.x), L(5.4, dp.y), L(14.0, dp.z)], tg: [L(cx, dt.x), L(7.3, dt.y), L(0, dt.z)], fov: L(56, d.fov) };
   }
   const cx = (xL + EXTRA.x + EXTRA.w / 2 + 0.3) / 2;
   return { p: [cx + 0.2 * e, 5.8 + 0.1 * e, 10.4 - 0.8 * e], tg: [cx, 6.8 + 0.1 * e, 0], fov: 40 };
@@ -214,7 +220,8 @@ const section: CinemaSection = {
       tg = hero.local(...(c.tg as [number, number, number]));
       fov = c.fov;
       ap = AP.jackpot;
-      cloudLocal = 5 + 3.2;
+      // (9:16 runs on into the dark frame without a cut: its cloud must already sit where that frame's starts)
+      cloudLocal = portrait ? DARK_I + DARK_CLOUD[0] : 5 + 3.2;
     } else if (id === 'dark') {
       const d = darkShot(hero, DARK_I, portrait, T.then, T.one[0], [T.dark, T.pitch], t, ft);
       pos = d.shot.pos;

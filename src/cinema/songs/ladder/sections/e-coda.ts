@@ -178,7 +178,7 @@ export const DESCENT = {
   hold: { land: [5.9, 5.25], port: [10.4, 9.6] },
   fov: { land: 38, port: 54 },
   /** the reveal: where the camera hangs over the street as the choir returns (above the roof line, pitched down) */
-  reveal: { lift: -1.2, dist: 11.8, look: -16 },
+  reveal: { lift: -1.2, dist: 11.8, look: -11 },
   /** the end card: camera (x, y, dist) and fov */
   end: { land: { x: 1.72, y: 1.45, d: 2.75, fov: 38 }, port: { x: DOOR.plate.x, y: 1.42, d: 2.75, fov: 50 } },
   /** the pair's centre x (street coords: bays 3 and 4) */
@@ -198,7 +198,7 @@ export const DESCENT = {
  */
 export const CODA_CUTS = { f8: [6, -2], f5: [6, 1], f2: [7, 0], door: [7, 3] } as const;
 export const REVEAL = { drift: 0.5 };
-export const DOWN_LAND = 1.9;
+export const DOWN_LAND = 2.5;
 
 /** the coda's cut times (song s) */
 export function codaCuts(T: ETimes) {
