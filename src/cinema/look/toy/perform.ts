@@ -7059,7 +7059,9 @@ export class Performer {
         for (const p of this.postures.get(plan.id) ?? []) {
           if (p.posture !== 'sit' || t > p.t1 + F) continue;
           const w = (this.walks.get(plan.id) ?? []).find((x) => x.t1 <= p.t0 + 0.05 && x.t1 > p.t0 - TURN_SIT.gap);
-          const [a, b] = w ? [w.t1 - TURN_SIT.walk, w.t1] : [p.t0 - TURN_SIT.in, p.t0];
+          // (not before LOOK_TWIST's weight lets it in, `F` before the walk: on a walk shorter than TURN_SIT.walk - F ending by a
+          // sit, the take-up was already part way as the gate opened, and turnK stepped on in one frame; codereview-acting-r8)
+          const [a, b] = w ? [abOn('turnsitgate') ? Math.max(w.t1 - TURN_SIT.walk, w.t0 - F) : w.t1 - TURN_SIT.walk, w.t1] : [p.t0 - TURN_SIT.in, p.t0];
           if (t < a) continue;
           g = Math.max(g, ss(a, b, t) * (1 - ss(p.t1, p.t1 + F, t)));
         }
