@@ -657,7 +657,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 15, "asp": "land", "kind": "wide", "t0": 79.75, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 20, "asp": "land", "kind": "wide", "t0": 94.67, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.9, 1.55, -0.4218], "target": [0.6235, 1.0994, -0.2839], "fov": 52.18},
-    {"i": 5, "asp": "port", "kind": "wide", "t0": 29.07, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
+    {"i": 5, "asp": "port", "kind": "wide", "t0": 29.07, "pos": [-0.15, 1.36, 3], "target": [0.376, 0.95, -0.56], "fov": 60},
     {"i": 15, "asp": "port", "kind": "wide", "t0": 79.75, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 20, "asp": "port", "kind": "wide", "t0": 94.67, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
