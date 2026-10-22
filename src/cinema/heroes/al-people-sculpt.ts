@@ -574,6 +574,15 @@ export const MOUTHS: Record<MouthName, MouthP> = Object.fromEntries([
   ['F', MP({ jaw: 0.012, open: 0.22, w: 1.0, tuck: 1, teethU: 1 })] as const,
 ]) as Record<MouthName, MouthP>;
 
+/** the men's lips (r2): their roll radii [upper, lower] (m; r1 0.0017, 0.0023) and how deep each roll is seated into
+ *  the face (fraction of its radius; r1 0.62, 0.68). Thinner and seated deeper, so the mouth no longer stands proud
+ *  of the face as a dark ring (the women's keep r1's fuller lips) */
+export const LIP = { male: [0.00145, 0.00195], seat: [0.72, 0.78] };
+/** the crooner's closed eyes (r2): the painted lash line's width (m, + in its middle) and the carved fold above the
+ *  lid (radius, + in its middle, carve smoothing; r1 0.0011, 0.0009, 0.0034). The lash line now leads and the fold
+ *  is soft, so the lids read as closed rather than as blank open eyes */
+export const CLOSED_EYE = { lash: [0.0008, 0.0016], fold: [0.0007, 0.0006, 0.0026] };
+
 /** the face's front surface round the mouth, measured on a mouthless copy (cached per face): the lips sit ON it */
 const frontCache = new Map<string, (x: number, y: number) => number>();
 function mouthFront(F: FaceSpec) {
@@ -600,8 +609,8 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
   const front = mouthFront(F);
   const mz = front(0, my) + 0.0008;
   const curve = 0.046;
-  const ru = F.female ? 0.0026 : 0.0017;
-  const rl = F.female ? 0.0034 : 0.0023;
+  const ru = F.female ? 0.0026 : LIP.male[0];
+  const rl = F.female ? 0.0034 : LIP.male[1];
   const N = 13;
   const up: V3[] = [];
   const lo: V3[] = [];
@@ -619,11 +628,11 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
     const rU = ru * (0.25 + 0.75 * taper) * (1 - 0.1 * smile) + 0.0004;
     // each lip is seated on the face where it is (the upper lip rises when the mouth opens)
     const pk = m.pucker * 0.0028 * (1 - u * u);
-    up.push([x, yu, front(x, yu) + 0.0008 + pk - rU * 0.62]);
+    up.push([x, yu, front(x, yu) + 0.0008 + pk - rU * LIP.seat[0]]);
     rus.push(rU);
     const yl = my - 0.0026 - m.open * 0.006 * Math.pow(1 - u * u, 1.0) + smile * 0.004 * u * u + m.tuck * 0.0028;
     const rL = rl * (0.25 + 0.75 * taper) + 0.0004;
-    v.set(x, yl, front(x, yl) + 0.0008 + pk - rL * 0.68 - m.tuck * 0.004).applyMatrix4(jawM);
+    v.set(x, yl, front(x, yl) + 0.0008 + pk - rL * LIP.seat[1] - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
     rls.push(rL);
   }
@@ -753,7 +762,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
             w = Math.sin(Math.PI * ((i + t) / (arc.length - 1)));
           }
         }
-        return d - (0.0006 + 0.0013 * w);
+        return d - (CLOSED_EYE.lash[0] + CLOSED_EYE.lash[1] * w);
       };
       lashSD.push((x, y, z) => (z < c[2] + 0.006 ? 1 : arcD(x, y)));
       // the soft fold where the lid meets the brow
@@ -762,7 +771,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
         const u = i / 8;
         fold.push([c[0] + s * (-0.012 + 0.025 * u), c[1] + 0.0108 + 0.0016 * Math.sin(Math.PI * u), c[2] + 0.0118 - 0.004 * (2 * u - 1) * (2 * u - 1)]);
       }
-      T.sub(chain(fold, fold.map((_, i) => 0.0011 + 0.0009 * Math.sin((Math.PI * i) / 8)), 0.0015), 0.0034);
+      T.sub(chain(fold, fold.map((_, i) => CLOSED_EYE.fold[0] + CLOSED_EYE.fold[1] * Math.sin((Math.PI * i) / 8)), 0.0015), CLOSED_EYE.fold[2]);
     } else {
       // the eyeball (its iris painted), the lower lid's rim
       const eye = sphere([c[0], c[1], c[2] + 0.0008], FACE.eyeR);

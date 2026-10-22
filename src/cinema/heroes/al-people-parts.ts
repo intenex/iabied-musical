@@ -76,7 +76,8 @@ export const WARDROBE = {
   skin: L(0xe2b898, 0.7, 0.62, 'skin', { sheen: 0.32, coat: 0.03, cav: 0.38 }),
   skinOld: L(0xd6a888, 0.64, 0.64, 'skin', { sheen: 0.28, coat: 0.02, cav: 0.42 }),
   skinWoman: L(0xecc6aa, 0.76, 0.58, 'skin', { sheen: 0.34, coat: 0.03, cav: 0.32 }),
-  lips: L(0xa8484c, 0.34, 0.38, 'gloss', { coat: 0.3 }),
+  // (r2: the men's lips a lighter silver, 0.34 → 0.46: the period's dark lips without a dark ring round the mouth)
+  lips: L(0xa8484c, 0.46, 0.38, 'gloss', { coat: 0.3 }),
   lipsWoman: L(0xb0303a, 0.22, 0.3, 'gloss', { coat: 0.5 }),
   inner: L(0x3a0e0e, 0.04, 0.8, 'gloss'),
   teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),

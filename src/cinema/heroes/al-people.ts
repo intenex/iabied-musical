@@ -944,8 +944,9 @@ export class AlPerson {
 const BROW_Y = 0.1215;
 
 // ====================================================================== the quartet
-/** the quartet's pop: how far below they duck (m), the spring of the rise */
-export const POP = { depth: 0.75, freq: 5.5, zeta: 0.42, duck: 0.16 };
+/** the quartet's pop: how far below they duck (m); the rise (s) with a small overshoot and settle (a jaunty pop that
+ *  still reads: r1's 5.5 Hz spring rose in ~0.06 s and ghosted under the shutter); the duck (s) */
+export const POP = { depth: 0.75, rise: 0.3, over: 0.06, settle: 0.32, duck: 0.2 };
 /** the "no, no" head tilt: angle (rad), how long each tilt takes, the stagger man to man (s) */
 export const NO_NO = { angle: 0.32, dur: 0.34, stagger: 0.03 };
 
@@ -989,16 +990,12 @@ export class AlQuartet {
     return tilt;
   }
 
-  /** a springy pop up at each tUp and a quick duck at each tDown: 0..1 (pure) */
+  /** a jaunty pop up at each tUp (eased, a small overshoot and settle) and a quick duck at each tDown: 0..1 (pure) */
   popAt(t: number, spans: [number, number][]) {
     let v = 0;
     for (const [a, b] of spans) {
       if (t < a) continue;
-      const up = t - a;
-      const w = POP.freq * 2 * Math.PI;
-      const zd = POP.zeta;
-      const wd = w * Math.sqrt(1 - zd * zd);
-      let rise = 1 - Math.exp(-zd * w * up) * (Math.cos(wd * up) + (zd / Math.sqrt(1 - zd * zd)) * Math.sin(wd * up));
+      let rise = move(t, a, a + POP.rise, { over: POP.over, settle: POP.settle, pIn: 1.6, pOut: 2.4 });
       if (t > b) rise *= Math.max(0, 1 - sstep(0, POP.duck, t - b));
       v = Math.max(v, rise);
     }

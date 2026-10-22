@@ -185,9 +185,10 @@ const section: CinemaSection = {
         const dFill = portrait ? HOUSE.screen.h / 2 / Math.tan(half) : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
         const p1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z + dFill * 0.94);
         const tg1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z);
-        // the push accelerates into the screen (an ease-in: we fly into the picture)
+        // the push into the screen: eased in and out, arriving softly as the screen fills the frame, so the film takes
+        // over without a lurch (r1 accelerated into the cut: up to 35 px a frame in 16:9, 60 in 9:16)
         const u = clamp01((t - WIDE.cut) / (T.folks - WIDE.cut));
-        const e = u * u * (1.6 - 0.6 * u);
+        const e = minJerk(u);
         const pos = p0.clone().lerp(p1, e);
         pos.y += Math.sin(e * Math.PI) * 0.6;
         const tgt = tg0.clone().lerp(tg1, minJerk(u));

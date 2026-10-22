@@ -50,8 +50,9 @@ const LAMP_AFTER_AI = 0.0;
 const SAID_LEAD = 0.05;
 /** the radio from this long before "But" */
 const RADIO_LEAD = 0.16;
-/** the aside's closer framing on the dial from this long before "rounds" */
-const DIAL_LEAD = 0.25;
+/** the creep in on the dial for the aside: from this long before "rounds" to this long after (s). r1 took 0.9 s (up
+ *  to 54 px a frame); r2 a slow tripod creep that arrives as the knob turns the black hand down */
+const DIAL_PUSH = { lead: 1.55, after: 0.3 };
 /** the respect title from this long before "others" */
 const RESPECT_LEAD = 0.18;
 /** the quartet's iris inset on the aside: opens this long before "He", closes after "less"; its corner per aspect */
@@ -202,7 +203,7 @@ const section: CinemaSection = {
         const wide = P ? { p: new THREE.Vector3(0.06, 0.08, 1.3), l: new THREE.Vector3(0.06, -0.06, 0), fov: 44 } : { p: new THREE.Vector3(0.3, 0.1, 0.92), l: new THREE.Vector3(0.14, 0.0, 0), fov: 32 };
         const close = P ? { p: new THREE.Vector3(0.02, 0.03, 0.62), l: new THREE.Vector3(0.0, -0.01, 0), fov: 40 } : { p: new THREE.Vector3(0.02, 0.03, 0.46), l: new THREE.Vector3(0.0, 0.0, 0), fov: 32 };
         // the aside moves in on the dial (a slow tripod creep, eased)
-        const k = minJerk(seg(t, T.rounds - DIAL_LEAD - 0.6, T.rounds - DIAL_LEAD + 0.3));
+        const k = minJerk(seg(t, T.rounds - DIAL_PUSH.lead, T.rounds + DIAL_PUSH.after));
         const pos = dial.clone().add(wide.p.clone().lerp(close.p, k));
         const at = dial.clone().add(wide.l.clone().lerp(close.l, k));
         cin.shot(pos, at, { fov: lerp(wide.fov, close.fov, k), focus: pos.distanceTo(dial), aperture: 0.004 });
