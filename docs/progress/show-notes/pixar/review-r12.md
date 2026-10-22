@@ -78,6 +78,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 03 | 0/0 | 14/14 | none | none |
 | 04 | 0/0 | 9/9 | none | none |
 | 05 | 1/1 | 13/13 | none | none |
+| 06 | 2/1 | 10/10 | 15.57(1.5/0.0 r11 25.4) | +7.20 / -8.13 |
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
@@ -98,6 +99,8 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **05:** clean apart from two unchanged notes. Felix's medium under the lamp (1.7-10.5, 30.4-33.2) has the lampshade across the top third (review-r11's subtle item). In the wide at 43.2-47.4, June speaks for about 2 s (44.5-46.4) seen from behind, in lost profile, with her face hidden. That matches r11 and the keeper's "June's dark foreground head in 05's wide"; it is optional for the **keeper** if 05's wide is ever re-pinned. `<S>/i3/05-43-pp.jpg`.
 - **13:** clean. The establish keeps Felix speaking at the right (49e227f8 holds). At 4.17-4.33 the scene's time-skip changes the light and clothes; it is the same in r11 and is not a camera jump (`<S>/i3/13-4s-pp.jpg`). Felix's "One try." at 62.5-63.5 is delivered head-down over the glass (same as r11).
 - **Pop-scan spikes looked at (all also in r11):** 01 19.37-19.43 is the letter whipping across the frame (motion, natural). 01 92.23 is the frame after the 92.20 cut, a slow head lower with no visible pop at 360x640 (`<S>/i3/01-92-strip.jpg`, `<S>/i3/01-19-strip.jpg`).
+- **14:** clean. June's turn to sit at 14.07 (TURN_SIT) reads smoothly in 9:16: she turns in place from the stove toward the table while the camera holds, the same path as r11 with the shoulders a little more open (`<S>/i3/14-14s-pp.jpg`). At 34.5-36.0, Felix's close holds him in profile looking off-screen left for about 1.5 s after his line, so it reads as a back-of-the-head moment. It is identical to r11 and is acting's 14 34.5 look pacing (r9c), not a camera item (`<S>/i3/14-35s-pp.jpg`).
+- **15:** clean. In Felix's walk out of the lamp medium at 10.8-11.6, he leaves toward the right edge before the cut to June, the same as r11 (`<S>/i3/15-11s-pp.jpg`). In his head-down close at 15.2-17.0, reading the laptop, the top of his hair is cropped while his eyes stay in frame. That is the same as r11 and is a natural lean, so it is not a fault (`<S>/i3/15-16s-pp.jpg`). The lampshade still fills the top of the over-the-shoulder at 3.4-11.5 (review-r11's subtle item).
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
