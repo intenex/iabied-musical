@@ -569,6 +569,8 @@ const LOOK_CHAIN = 10;
 /** a look round behind past this (rad from the front) turns the head less, back toward the front by straight behind, as
  * the rig does it (character.ts' BEHIND_FADE.still): a change's pace is reckoned on the turn the head shows */
 const LOOK_BEHIND = 2.45;
+/** WALK_SIDE: walking, a look round past LOOK_BEHIND on the far side from LOOK_BACK's held one is mirrored onto it, taken up over `on` rad */
+const WALK_SIDE = { on: 0.3 };
 /**
  * LOOK_BACK: not walking, someone or something round behind is looked at over a shoulder, held there: the eye-line no
  * further round than `max` rad from the front (the head at the neck's limit, the eyes the rest), over the shoulder the
@@ -6845,8 +6847,13 @@ export class Performer {
             // (WALK_SIDE, WIP: walking, the raw look on someone crossing straight behind is mirrored onto the held side (the same
             // distance from straight behind), so the rig's behind-fade doesn't swing the head from one shoulder to the other as
             // they cross: June walking to the lamp switch with Felix behind her, head-body -56 -> +52 deg over 13 at 3.0-3.4; 08 13.53)
+            // (by a weight, not a gate: the walk's own envelope x how far past LOOK_BEHIND, over WALK_SIDE.on rad; switched whole at
+            // the walk's end, Felix's head stepped back 46 deg in a tenth of a second, 08 at 13.9)
             let raw = p;
-            if (abOn('walkside') && kStill < 1 && Math.abs(r) > LOOK_BEHIND && Math.sign(r) !== Math.sign(r2)) raw = eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r));
+            if (abOn('walkside') && Math.sign(r) !== Math.sign(r2)) {
+              const wM = (1 - kStill) * ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r));
+              if (wM > 0) raw = p.clone().lerp(eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r)), wM);
+            }
             p = kB >= 1 ? held : raw.clone().lerp(held, kB);
           }
         }
