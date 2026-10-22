@@ -5,7 +5,8 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_PRE1 } from '../copy.ts';
 import { SD } from '../palette.ts';
-import { seg, smooth, easeInOutCubic, hit, shake } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
 import { seatIndex, seatFrame, bowlPoint } from '../../../heroes/sd-stadium.ts';
 import { INK, INK_HEX, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
@@ -23,8 +24,8 @@ import { aislePos } from './a-cams.ts';
  * Shots (chosen on the frame time, moving on sub.t):
  *   C1 clock   start → "when?"           the long lens from the south stand's platform on the scoreboard's clock:
  *                                       every numeral reads NOW; the hands spin and stop on "when?"
- *   C2 when    "when?" → If(2) + LEAD2   a whip zoom out from the clock to the board and the north end under it,
- *                                       which flips WHEN? from the centre out (the clock still says NOW)
+ *   C2 when    "when?" → If(2) + LEAD2   a hard cut on "when?" from the clock to the board and the north end under
+ *                                       it, which flips WHEN? from the centre out (the clock still says NOW)
  *   C3 who     → "who?" − US_CUT        cut in on the north end: WHO? wipes across it on "If not us"
  *   C4 us      → "It"                   behind a row of the south stand (D's people, cards on their laps), the
  *                                       north end beyond them: on "who?" they point at themselves, and the north
@@ -33,7 +34,7 @@ import { aislePos } from './a-cams.ts';
  *                                       NEEDED tips in word by word, then NOT EASY. JUST EVERYONE. is pushed in on
  *                                       "miracle" (the fixture's lines go out)
  *   C6 earth   → "live"                 the money shot from the west stand: the east stand flips into THE EARTH on
- *                                       "world", complete but for one card; the lens finds the hole
+ *                                       "world", complete but for one card; one slow push toward the hole
  *   C7 gap     → "means"                close: YOUR seat, empty, its card lying on it, the slip taped to the card:
  *                                       SEC 37 · ROW 12 · SEAT 9 · YOU; the neighbours' cards up either side
  *   C8 pov     → "you" + POV_TAIL       point of view in that seat: your hands come up, pick the card up and lift
@@ -51,8 +52,11 @@ const SPIN = { turns: 3, dur: 1.35 };
 const CLOCK_FOV = { land: [2.1, 1.85], port: [3.6, 3.2] };
 /** C1 (9:16): the frame's foot on the board (board y, m): just above line1's keyline (its top 12.05 + 0.16) */
 const CLOCK_FOOT = 12.3;
-/** C2: the whip zoom out (s) and where it ends (fov deg, the target's height between the stand and the board) */
-const ZOOM = { dur: 0.5, land: 27, port: 40, tgtY: 30 };
+/** C2: on "when?" a hard cut from the clock to the board and the north end (WHEN?): the frame's fov (deg, at least
+ *  `land`), its aim's height between the stand and the board, and how much wider it opens (a fraction of the fov)
+ *  before it creeps in over the shot. (It was a 0.5 s whip zoom out from 2° to 27°: a snap zoom, the polish pass.)
+ *  9:16 holds A's north framing and pushes in once from "when?" to "It" (C2, C3 and C4 one move: no restarts) */
+const WHEN = { land: 27, tgtY: 30, creep: 0.04 };
 /** C2 → C3: the cut comes this long after "If" (s) */
 const LEAD2 = 0.2;
 /** C3: the cut-in on the north end (fov deg) and the target's height */
@@ -74,10 +78,12 @@ const MIRACLE_AT = 0.45;
 const NOTEASY_LEAD = 0.05;
 /** C6: the Earth on the east stand (globe centre lon/lat, disc radius as a fraction of the stand), its ripple (s) */
 const EARTH = { lon0: 28, lat0: 16, r: 0.46, ripple: 0.55 };
-/** C6: the money shot's aim below the picture's centre (m, so the sky above holds the lyric), the zoom into the
- *  hole: starts this long after "world" (s), ends at "live" − 0.05, its end fov (deg) */
+/** C6: the money shot's aim below the picture's centre (m, so the sky above holds the lyric); from "world" to "live"
+ *  one slow push toward YOUR hole: the fov narrows by `zoom` (a ratio) and the aim slides `toGap` of the way to the
+ *  gap. (It was a crash zoom from 21° to 2.2° in half a second, the polish pass: the gap close that follows shows
+ *  the empty seat itself.) */
 const MONEY = { drop: -5.5, fov: 21, pfov: 40 };
-const FIND = { from: 0.45, endFov: 2.2, pendFov: 3.4 };
+const FIND = { zoom: 1.45, toGap: 0.5 };
 /** C7: the close on YOUR seat (seat coords: in front of it and above, looking down at the card) */
 /** (from above and behind, over the row behind: you see the neighbours' backs and the backs of their cards, never a face) */
 const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 40, pfov: 54, push: 0.18 };
@@ -90,8 +96,11 @@ const NEIGHBOURS: [number, number][] = [
 ];
 /** C7: the seat behind YOURS stays empty (the camera hangs over it) */
 const BEHIND = seatIndex(37, 13, 9);
-/** C8: the point of view: hands up (s from "means"), the pick, the lift onto "you"; the cut after "you" (s) */
-const POV = { handsIn: 0.22, pick: [0.1, 0.5], lift: [-0.12, 0.22], fov: 52, pfov: 72, above: 0.12 };
+/** C8: the point of view: hands up (s from "means"), the pick, the lift onto "you"; the cut after "you" (s). The head
+ *  makes ONE eased tilt (min-jerk, `look`: s from "means" to s from "you") from `pitch0` (deg: the card on the seat)
+ *  to `pitch1` (the card held up, the far stand beyond); it was two stacked moves that whipped the lens up 60° in
+ *  half a second (the polish pass) */
+const POV = { handsIn: 0.22, pick: [0.1, 0.5], lift: [-0.12, 0.22], fov: 58, pfov: 74, look: [0.05, 0.3], pitch0: -40, pitch1: -12 };
 const POV_TAIL = 0.34;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
@@ -134,6 +143,9 @@ type Cam = { p: THREE.Vector3; tg: THREE.Vector3; fov: number; ap: number; focus
 const moneyEye = () => cardsEye(FAR_U.uc).add(V(0, PULL.lift, 0));
 const moneyTarget = () => W.cards.regionCentre(ST.FAR_ROUND).add(V(0, -MONEY.drop, 0));
 
+/** 9:16: C2 → C4 are one framing of the north end with one slow push, "when?" to "It" (so no shot restarts it) */
+const northPushP = (t: number) => smooth(seg(t, T.when, T.it));
+
 /** 9:16's clock shot: aimed so the frame's foot is at CLOCK_FOOT (board y), above the long rows the narrow frame
  *  would cut at its sides */
 function clockAimP(fov: number) {
@@ -161,20 +173,19 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return { p: P ? aislePos(0) : south, tg: P ? clockAimP(fov) : clock, fov, ap: 0, near: 0.5 };
     }
     case 'when': {
-      const f = P ? CLOCK_FOV.port : CLOCK_FOV.land;
-      const u = easeInOutCubic(seg(t, T.when - 0.02, T.when - 0.02 + ZOOM.dur));
-      // the zoom ends on the north end's picture framed whole (16:9: fitted from the platform; 9:16: A's framing)
-      const pv = P ? portraitView('north') : null;
-      const end = pv ? pv.target : V(0, ZOOM.tgtY, clock.z + 12);
-      const fEnd = pv ? pv.fov : Math.max(ZOOM.land, regionFov(W.cards, ST.NORTH, south, 16 / 9, 1.06, end));
-      // fov eases in log space (a zoom's perceived speed is constant in log fov)
-      const fov = Math.exp(Math.log(f[1]) + (Math.log(fEnd) - Math.log(f[1])) * u);
-      return { p: pv ? pv.pos : south, tg: (P ? clockAimP(f[1]) : clock).lerp(end, u), fov, ap: 0, near: 0.5 };
+      // the cut on "when?": the board and the north end whole (16:9 fitted from the platform; 9:16 A's framing,
+      // pushing in once through C2–C4)
+      const pv = P ? portraitView('north', northPushP(t)) : null;
+      if (pv) return { p: pv.pos, tg: pv.target, fov: pv.fov, ap: pv.aperture, near: pv.near };
+      const end = V(0, WHEN.tgtY, clock.z + 12);
+      const fEnd = Math.max(WHEN.land, regionFov(W.cards, ST.NORTH, south, 16 / 9, 1.06, end));
+      const fov = fEnd * (1 + WHEN.creep * (1 - smooth(seg(t, T.when, T.if2 + LEAD2))));
+      return { p: south, tg: end, fov, ap: 0, near: 0.5 };
     }
     case 'who': {
       const u = smooth(seg(t, T.if2 + LEAD2, T.who));
       if (P) {
-        const v = portraitView('north', u);
+        const v = portraitView('north', northPushP(t));
         return { p: v.pos, tg: v.target, fov: v.fov, ap: v.aperture, near: v.near };
       }
       const tg = V(0, WHO_FOV.tgtY, -128);
@@ -184,9 +195,10 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       // behind the row and to its east: their backs and pointing arms low in the frame, the north end's whole picture
       // across the top (16:9 turns toward the row; 9:16 looks straight over their heads at the slice)
       const u = smooth(seg(t, T.who - US_CUT, T.it));
-      // 9:16 can't hold a row 3 m away and a stand 250 m away whole: it answers on the north end, framed whole
+      // 9:16 can't hold a row 3 m away and a stand 250 m away whole: it answers on the north end, framed whole (the
+      // same push as C2–C3, no restart)
       if (P) {
-        const v = portraitView('north', u);
+        const v = portraitView('north', northPushP(t));
         return { p: v.pos, tg: v.target, fov: v.fov, ap: v.aperture, near: v.near };
       }
       const a = seatFrame(rowSeats[0]);
@@ -212,11 +224,11 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     }
     case 'earth': {
       const gap = seatFrame(GAP).cardSeated;
-      const u = easeInOutCubic(seg(t, T.world + FIND.from, T.live - 0.05));
+      const u = minJerk(seg(t, T.world, T.live));
       const pv = P ? portraitView('far') : null;
       const fov0 = pv ? pv.fov : MONEY.fov;
-      const fov = Math.exp(Math.log(fov0) + (Math.log(P ? FIND.pendFov : FIND.endFov) - Math.log(fov0)) * u);
-      return { p: pv ? pv.pos : moneyEye(), tg: (pv ? pv.target : moneyTarget()).lerp(gap, u), fov, ap: 0, near: 0.5 };
+      const fov = fov0 / Math.pow(FIND.zoom, u);
+      return { p: pv ? pv.pos : moneyEye(), tg: (pv ? pv.target : moneyTarget()).lerp(gap, FIND.toGap * u), fov, ap: 0, near: 0.5 };
     }
     case 'gap': {
       const sc = W.seat!;
@@ -232,12 +244,11 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       // your eyes: down at the card on the seat as you pick it up, then up with it toward the far side as you
       // lift it (an eased tilt on its own clock, not glued to the card, so the card moves in the frame)
       const f = seatFrame(GAP);
-      const far = bowlPoint(f.u + 0.5, 0.3);
-      const fwd = far.clone().sub(eye).normalize();
-      const down = new THREE.Vector3().copy(f.facing).multiplyScalar(0.55).add(V(0, -1, 0)).normalize();
-      const look = smooth(seg(t, T.you + POV.lift[0] - 0.05, T.you + POV.lift[1] + 0.15));
-      const pick = smooth(seg(t, T.means, T.means + POV.pick[1]));
-      const dir = down.clone().lerp(f.facing.clone().add(V(0, -0.45, 0)).normalize(), pick).lerp(fwd.clone().add(V(0, POV.above, 0)), look).normalize();
+      // toward the far side (the seat's facing, level), pitched by one min-jerk tilt from the seat to the far stand
+      const fwd = bowlPoint(f.u + 0.5, 0.3).sub(eye).setY(0).normalize();
+      const k = minJerk(seg(t, T.means + POV.look[0], T.you + POV.look[1]));
+      const pitch = THREE.MathUtils.degToRad(POV.pitch0 + (POV.pitch1 - POV.pitch0) * k);
+      const dir = fwd.multiplyScalar(Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
       return { p: eye, tg: eye.clone().addScaledVector(dir, 10), fov: P ? POV.pfov : POV.fov, ap: 0.003, focus: eye.distanceTo(sc.cardCentre()), near: 0.03 };
     }
     case 'whole': {
@@ -377,8 +388,8 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const id = shotAt(ft);
     const c = camera(id, t, P);
-    const k = id === 'whole' ? 0.05 * hit(t, T.you + POV_TAIL + LAST_CARD, 0.2) : id === 'pov' ? 0.004 * hit(t, T.you, 0.25) : 0;
-    const pos = c.p.clone().add(shake(t, k, 3));
+    // (no handheld shake on YOUR card or the last card up: the lens holds; the flip carries it)
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(c.tg), aperture: c.ap });
     W.update(cin, ctx, sub, {
       stadium: { near: c.near ?? 0.2 },
@@ -389,7 +400,6 @@ const section: CinemaSection = {
     });
     Object.assign(cin.grade, CARD_GRADE);
   },
-  shutter: (ctx, t) => (T && t >= T.when - 0.05 && t < T.when + ZOOM.dur + 0.05 ? 0.25 : 0.5),
   hud(ctx, t) {
     if (!location.search.includes('cdebug')) return;
     const c = ctx.cin.hud;

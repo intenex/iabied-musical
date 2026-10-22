@@ -80,15 +80,4 @@ export function crowdShot(u: number, target: THREE.Vector3, fov: number, headroo
   return { ...v, aperture: CROWD.aperture, focus: pos.distanceTo(target), missing: empty, down: [seatIndex(sec, r - 2, c)] };
 }
 
-/**
- * The chant's kick on the camera: a short angular jolt (radians, decaying over `tau` s) on each of the given hits (the
- * chant's "down!"s), handheld-shaped. Call after cin.shot(); keep it small on long lenses.
- */
-export function chantKick(cam: THREE.Camera, t: number, hits: number[], amp = 0.0028, tau = 0.16) {
-  let k = 0;
-  for (const h of hits) if (t >= h) k = Math.max(k, Math.exp(-(t - h) / tau));
-  if (k < 1e-3) return;
-  const n = (x: number, s: number) => Math.sin(x * 37.1 + s) * 0.6 + Math.sin(x * 61.7 + s * 2.3) * 0.4;
-  cam.rotateX(n(t, 1.3) * amp * k);
-  cam.rotateY(n(t, 4.1) * amp * k);
-}
+// (chantKick, the chant's handheld jolt on every "down!", was removed in the polish pass: cameras hold still.)

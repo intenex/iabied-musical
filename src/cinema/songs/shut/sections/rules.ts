@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_RULES } from '../copy.ts';
-import { seg, smooth, easeInOutCubic, easeOutBack, hit, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeOutBack, hit } from '../../../kit/anim.ts';
 import { INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
 import { countTimes, unwatchedAt, type CountTimes } from '../../../heroes/sd-map.ts';
 import { rulesTimes, type RulesTimes } from './c-time.ts';
@@ -122,8 +122,9 @@ function camera(id: Shot, t: number, P: boolean): Cam {
   // 9:16: A's portrait camera in the opposite stand's balcony aisle, the stand's slice framed whole (a-cams › framed)
   if (P && id !== 'count') {
     const which = id === 'garage' || id === 'silence' ? 'north' : 'far';
-    const t0 = id === 'racks' ? T.start : id === 'garage' ? T.nine - 0.1 : id === 'silence' ? T.illegal - 0.05 : T.a - 0.1;
-    const t1 = id === 'racks' ? T.count : id === 'garage' ? T.illegal : id === 'silence' ? T.a : T.end;
+    // (the garage and the silence are one framing and one push: a restart at "Illegal" popped the lens)
+    const t0 = id === 'racks' ? T.start : id === 'garage' || id === 'silence' ? T.nine - 0.1 : T.a - 0.1;
+    const t1 = id === 'racks' ? T.count : id === 'garage' || id === 'silence' ? T.illegal : T.end;
     const v = portraitView(which, smooth(seg(t, t0, t1)));
     return { p: v.pos, tg: v.target, fov: v.fov, ap: v.aperture, near: v.near };
   }
@@ -145,12 +146,12 @@ function camera(id: Shot, t: number, P: boolean): Cam {
     }
     case 'garage':
     case 'silence': {
-      // a push from a little wide to the exact fit; held all but still in the silence
-      const u = id === 'garage' ? smooth(seg(t, T.nine, T.illegal)) : easeInOutCubic(seg(t, T.illegal - 0.05, T.a));
+      // a push from a little wide to the exact fit by "Illegal", then held still through the silence (one camera:
+      // the silence's own push restarted 40% wide at the cut and popped the lens, the polish pass)
+      const u = smooth(seg(t, T.nine, T.illegal));
       const tg = V(0, NORTH_SHOT.tgtY, northZ);
       const fit = regionFov(W.cards, ST.NORTH, south, 16 / 9, FIT_MARGIN, tg);
-      const from = id === 'garage' ? PUSH_FROM : 1 + (PUSH_FROM - 1) * 0.4;
-      return { p: south, tg, fov: fit * (from + (1 - from) * u), ap: 0, near: 0.5 };
+      return { p: south, tg, fov: fit * (PUSH_FROM + (1 - PUSH_FROM) * u), ap: 0, near: 0.5 };
     }
     case 'recipe': {
       const { eye, tg } = money();
@@ -224,10 +225,8 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const id = shotAt(ft);
     const c = camera(id, t, P);
-    let k = 0;
-    if (id === 'recipe') k += 0.25 * hit(t, T.publish, 0.12);
-    if (id === 'silence') k += 0.05 * hit(t, T.illegal, 0.2);
-    const pos = c.p.clone().add(shake(t, k, 9));
+    // (no handheld shake on "publish" or "Illegal": the stamp's flip and its flash carry the hit; the lens holds)
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: pos.distanceTo(c.tg), aperture: c.ap });
     W.update(cin, ctx, sub, {
       stadium: { near: c.near ?? 0.2 },

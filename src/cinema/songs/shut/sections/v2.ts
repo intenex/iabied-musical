@@ -4,7 +4,8 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_V2 } from '../copy.ts';
-import { seg, smooth, easeInOutCubic, hit, shake } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
 import { SECTIONS, VIEWS } from '../../../heroes/sd-stadium.ts';
 import { INK, DOWN, CARD_GRADE, cardsEye, type Layer, type Picture } from '../../../heroes/sd-cards.ts';
@@ -38,7 +39,8 @@ import { NORTH, NORTH_U, planesPic, planesInk, onePercentPic, onePercentInk } fr
  */
 
 // ---------------------------------------------------------------- tweakables
-/** V1–V2: the platform's lens (deg) on the north end and the board, and the push to the board (deg, s) */
+/** V1–V2: the platform's lens (deg) on the north end and the board, and the push to the board (deg): V2 is one
+ *  min-jerk push from its cut on "sixty" to "planes" (it was a 2× zoom in 0.85 s: a snap zoom, the polish pass) */
 const POSTER = { fov: 23, pfov: 40, tgtY: 34, boardFov: 10.5, pboardFov: 19, boardY: 9.2, pboardY: 8 };
 /** V1: the poster ripples in from the centre on "World" (s) */
 const POSTER_RIPPLE = 0.5;
@@ -48,8 +50,10 @@ const AERIAL = { height: 150, tilt: 34, pheight: 190, ptilt: 44, rise: 18 };
 const SPREAD = 0.7;
 /** V4: the wide from the platform (deg) and its aim */
 const WIDE = { fov: 30, pfov: 50, tgtY: 28 };
-/** V5: the one section (north end, upper tier, under the board) and the lens closing on board and section */
-const ONE = { sec: 62, fov: 7.5, pfov: 14, dur: 0.9 };
+/** V5: the one section (north end, upper tier, under the board) and the lens closing on board and section: the wide
+ *  holds `hold` s while the bowl goes dark, then one min-jerk push over `dur` s to `fov` (deg; it was a 3.7× zoom
+ *  in 0.9 s, the polish pass); the lyric moves beside the board `side` s after "one" */
+const ONE = { sec: 62, fov: 9.5, pfov: 16, hold: 0.3, dur: 1.2, side: 0.54 };
 /** board cues: after their words (s) */
 const CUE = { title: 0.08, mobilized: 0.1, planes: 0.1, stadiums: 0.25, arithmetic: 0.55, whole: 0.35, one: 0.12, stop: 0.04 };
 
@@ -97,11 +101,10 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return { p: south, tg: V(0, POSTER.tgtY + 1.5 * u, northZ), fov: (P ? POSTER.pfov : POSTER.fov) - 1.5 * u, ap: 0, near: 0.5 };
     }
     case 'numbers': {
-      const u = easeInOutCubic(seg(t, T.sixty - 0.05, T.million + 0.15));
-      const v = smooth(seg(t, T.million, T.planes));
+      const u = minJerk(seg(t, T.sixty - 0.05, T.planes - 0.06));
       const f0 = (P ? POSTER.pfov : POSTER.fov) - 1.5;
       const f1 = P ? POSTER.pboardFov : POSTER.boardFov;
-      const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u) * (1 - 0.05 * v);
+      const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u);
       const tg = V(0, POSTER.tgtY + 1.5, northZ).lerp(W.board.world(0, P ? POSTER.pboardY : POSTER.boardY, 0), u);
       return { p: south, tg, fov, ap: 0, near: 0.5 };
     }
@@ -116,7 +119,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       return { p: south, tg: V(0, WIDE.tgtY + 1 * u, northZ), fov: (P ? WIDE.pfov : WIDE.fov) - 2 * u, ap: 0, near: 0.5 };
     }
     case 'one': {
-      const u = easeInOutCubic(seg(t, T.one - 0.04, T.one - 0.04 + ONE.dur));
+      const u = minJerk(seg(t, T.one - 0.04 + ONE.hold, T.one - 0.04 + ONE.hold + ONE.dur));
       const sec = SECTIONS[ONE.sec].centre;
       const board = W.board.world(0, BOARD.h * 0.45, 0);
       const both = board.clone().lerp(sec, 0.45);
@@ -169,8 +172,8 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const id = shotAt(ft);
     const c = camera(id, t, P);
-    const k = id === 'one' ? 0.06 * hit(t, T.one, 0.25) : 0;
-    const pos = c.p.clone().add(shake(t, k, 5));
+    // (no handheld shake on "one": the bowl going dark carries it)
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: pos.distanceTo(c.tg), aperture: c.ap });
     W.update(cin, ctx, sub, {
       stadium: { near: c.near ?? 0.2 },
@@ -191,7 +194,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
     // the close on the board and the one section: the line in the dark sky beside the board, off the picture
-    if (id === 'one' && T && t > T.one + ONE.dur * 0.6) return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
+    if (id === 'one' && T && t > T.one + ONE.side) return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
     // 9:16: the sky over the board is the calm dark; 16:9: low over the field
     return { ...RALLY, place: P ? 0.15 : 0.9 };
   },

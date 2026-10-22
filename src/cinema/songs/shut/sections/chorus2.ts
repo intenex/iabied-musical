@@ -10,7 +10,6 @@ import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorus2Pictures, chorus2Layers, chorusBoard, FAR_C, NORTH_EYE, NORTH_SPAN_P, MAP_WIN, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
 import { ease, lerp, lerp3, moneyShot, withHeadroom, aboutAxis, crowdShot, CROWD } from './b-cam.ts';
 import { framed } from './a-cams.ts';
-import { chantKick } from './b-cam.ts';
 
 /**
  * CHORUS 2 (103.97–124.67, builder B): THE COUNT, UNWATCHED 12 → 3, and the one that hides: an island's
@@ -33,8 +32,8 @@ import { chantKick } from './b-cam.ts';
  *   S8 island   → "Not" − 0.1             the money shot on the map's Indian Ocean: the island pulsing gold
  *   S9 gestures → "press" − GEST_CUT      from the pitch, looking north: the three gestures up and face down
  *   S10 letter  → "Shut" (3rd) − 0.1      the money shot: the sealed letter, its label A SOMBERLY WRITTEN LETTER
- *   S11 ring    → "And" − 0.1             from the far stand's foot across the field, low: the map back, the bowl red,
- *                                         three waves; the island ringed red on the last "down!)"
+ *   S11 ring    → "And" − 0.1             (16:9 still in the letter's seat inside the crowd, easing in) the map back,
+ *                                         the bowl red, three waves; the island ringed red on the last "down!)"
  *   S12 breathe → 124.67                  high over the west, turning: the red lifts off, the ocean round the map,
  *                                         the breath both ways round the bowl
  */
@@ -54,11 +53,12 @@ const METER = { from: 0.15, to: 0.35 };
 /** the crooked 3 (rad, + = clockwise) */
 const CROOKED = 0.13;
 const GRADE = { ...CARD_GRADE };
-/** the shots that take the chant's camera kick (b-cam › chantKick) */
-const KICK_SHOTS = ['chant', 'echo', 'ring'] as const;
+/** (no camera kick on the chant's "down!"s: it was a handheld wobble, the polish pass; the cards carry the hits) */
 const HEADROOM = 0.085;
-/** 16:9 from inside the crowd: the letter's lens */
+/** 16:9 from inside the crowd: the letter's lens; S11 ring stays in that seat and eases in (`zoom`: the fov's
+ *  fraction) and toward the island (`toIsland`: the aim's fraction of the way) */
 const LETTER_FOV = 27;
+const RING_PUSH = { zoom: 0.22, toIsland: 0.35 };
 /** 9:16: the chant from the SW pylon (a narrower lens, so the stand fills the tall frame) and the breathe from the NE
  *  pylon down the east stand (chorus 1's comes up it from the SE) */
 const CHANT_P = { fov: 24 };
@@ -237,9 +237,13 @@ const section: CinemaSection = {
           cin.shot(v.pos, tg, { fov: v.fov * (1.0 - 0.25 * ease(u)), aperture: v.aperture, focus: v.focus });
           break;
         }
-        const v = moneyShot(VIEWS, { u: FAR_C, portrait: false, fov: 30, from: { v: 0.04, lift: 1.6 }, headroom: 0.05 });
-        const tg = lerp3(v.target, islandPoint(R, false), 0.35 * ease(u));
-        cin.shot(v.pos, tg, { fov: v.fov * (1.0 - 0.22 * ease(u)), aperture: 0 });
+        // 16:9 stays in the letter's seat inside the crowd (a cut between the two near-identical framings read as a
+        // jump, the polish pass): the same lens, now easing toward the island as the map comes back
+        const fov = LETTER_FOV * (1.0 - RING_PUSH.zoom * ease(u));
+        const c = crowdShot(FAR_C, lerp3(cards.regionCentre(R.far), islandPoint(R, false), RING_PUSH.toIsland * ease(u)), fov);
+        cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
+        crowd = c;
+        near = 0.05;
         break;
       }
       case 'breathe': {
@@ -255,15 +259,13 @@ const section: CinemaSection = {
         break;
       }
     }
-    // the chant's "down!"s jolt the camera a touch (handheld on the hits)
-    if ((KICK_SHOTS as readonly string[]).includes(sh.id)) chantKick(cin.camera, sub.t, [C.down1, C.echoDown1, C.down2, C.echoDown2, ...C.down3]);
     st.pose(cin, sub.t, { near });
     const pl = planFor(por);
     cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
   },
   // the shots from inside the crowd: more lens samples, so the soft heads in front blur smoothly
-  samples: (ctx: SectionCtx, t: number) => (!ctx.cin.portrait && shotAt(t).id === 'letter' ? CROWD.samples : 8),
+  samples: (ctx: SectionCtx, t: number) => (!ctx.cin.portrait && (shotAt(t).id === 'letter' || shotAt(t).id === 'ring') ? CROWD.samples : 8),
   lyrics(ctx: SectionCtx, t: number) {
     const sh = shotAt(t);
     // low over the field and track: the board (its plates and captions) and the north end's pictures fill the top

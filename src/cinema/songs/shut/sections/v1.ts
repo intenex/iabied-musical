@@ -8,7 +8,7 @@ import { eye, aislePos, framed, farSpan, nearSpan } from './a-cams.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { paintWorld, type WorldOpts } from '../../../heroes/sd-map.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { seg, smooth, easeInOutCubic, hit, shake, lerp } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { layoutOf, labs, ramp, horse, bandWords, wallWind, type Layout } from './a-pics.ts';
 import { seatWords, bandSeatWords } from './a-font.ts';
@@ -22,13 +22,13 @@ import { seatWords, bandSeatWords } from './a-font.ts';
  *                                one) flips in; "reckless" the middle one sends up red flares; "company" a red padlock
  *                                snaps shut on it; the others keep building (cranes swinging, floors going up a beat)
  *   S2  → Q1_OUT                 C's board: THE FIX? / CLOSE ONE RECKLESS LAB? landing on "lab"
- *   S3  → "it," − RAMP_LEAD       THE BOWL'S NO (from high over the near rim): the far stand a huge white NO on red,
+ *   S3  → "it," − RAMP_LEAD       THE BOWL'S NO (the ramp's camera, pushing in): the far stand a huge white NO on red,
  *                                the rest of the bowl red, on the stomp, held a bar
- *   S4  → "versus" + Q2_SLIP      THE RAMP (far stand): white hats and black hats racing up the same ramp, from both ends,
+ *   S4  → "versus" + Q2_SLIP      THE RAMP (far stand, the same camera and push as S3: only the cards change): white hats and black hats racing up the same ramp, from both ends,
  *                                to the same banner (A_V1.finish); the white hats flash on "good"
  *   S5  → "bad" + Q2_OUT          C's board: LET THE GOOD GUYS WIN THE RACE? landing on "bad"
- *   S6  → "reins" − HORSE_IN      NO again, low from the track
- *   S7  → BARE3 (30.74)          THE HORSE (far stand, lower), in on "reins": galloping in four flip frames, its
+ *   S6  → "reins" − HORSE_IN      NO again (the horse's camera, pushing in)
+ *   S7  → BARE3 (30.74)          THE HORSE (far stand, lower; S6's camera and push), in on "reins": galloping in four flip frames, its
  *                                blanket chip blue (AI), reins flying loose; both hats grab for them and miss
  *   S8  → "If"                   C's board: NOBODY CAN HOLD THE REINS / A MIND THAT SMART WON'T JUST DO WHAT ITS MAKERS
  *                                WANT
@@ -60,15 +60,14 @@ const Q2_SLIP = 0.24;
 /** S13: the board's map questions land on these words; the cut back to the map comes on "wall" − Q3_BACK */
 const Q3_BACK = 0.12;
 /** where each stand shot's camera stands (16:9: the opposite stand at this v, this lift over the seats; 9:16 is
- *  always the aisle camera across from the picture); every shot frames the whole picture (a-cams › framed) */
+ *  always the aisle camera across from the picture); every shot frames the whole picture (a-cams › framed).
+ *  Each NO and the picture after it share ONE camera and one slow push (S3 + S4 on `ramp`, S6 + S7 on `horse`): two
+ *  near-identical framings cut together read as a jump (the polish pass), so the cards change and the lens holds */
 const CAM = {
   money: { v: 0.36, lift: 2.2 },
   ramp: { v: 0.78, lift: 1.8 },
   horse: { v: 0.16, lift: 1.9 },
-  noHigh: { v: 1.0, lift: 7 },
 };
-/** S6: from the track below the near stand */
-const NOCAM_LOW = { u: 0.75, back: 6 };
 /** S11: high over the far rim, the near stand square on across the field, the bowl round it (16:9, 9:16) */
 const DIESCAM = { fromV: 0.95, lift: 9, v: 0.42, fov: 44, pfov: 66 };
 /** S11 in 9:16: the span of the near stand the frame holds */
@@ -267,7 +266,6 @@ const section: CinemaSection = {
     const shot = shotAt(ft);
     const [b1, , b3] = T.bare;
     let v: View & { aperture?: number };
-    let kick = 0;
     switch (shot) {
       case 1:
         v = standView(portrait, aspect, easeInOutCubic(seg(t, T.its - 0.12, b1)));
@@ -284,20 +282,14 @@ const section: CinemaSection = {
         break;
       }
       case 3:
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.it2)), CAM.noHigh);
-        kick = hit(t, T.noLab, 0.25);
-        break;
       case 4:
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.it2, T.versus + Q2_SLIP)), CAM.ramp);
+        // NO, then the ramp: one camera, one push from the board cut to the end of the ramp
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.lab + Q1_OUT, T.versus + Q2_SLIP)), CAM.ramp);
         break;
-      case 6: {
-        const p = VIEWS.pitchside(NOCAM_LOW.u, { back: NOCAM_LOW.back });
-        v = framed(p.pos, farSpan(portrait), aspect, { push: easeInOutCubic(seg(t, T.bad + Q2_OUT, T.reins)) });
-        kick = hit(t, T.noGood, 0.25);
-        break;
-      }
+      case 6:
       case 7:
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.reins - HORSE_IN, b3)), CAM.horse);
+        // NO again, then the horse: one camera, one push
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, T.bad + Q2_OUT, b3)), CAM.horse);
         break;
       case 9:
         v = standView(portrait, aspect, easeInOutCubic(seg(t, T.if4, T.everyone - 0.3)));
@@ -312,13 +304,13 @@ const section: CinemaSection = {
         const b = VIEWS.opposite({ u: 0.75, v: DIESCAM.v, portrait, fov: (portrait ? DIESCAM.pfov : DIESCAM.fov) - DIES_PUSH * k, from: { v: DIESCAM.fromV, lift: DIESCAM.lift } });
         // 9:16: the black stand fills the tall frame (the whole near stand, its curve running off both sides)
         v = portrait ? framed(b.pos, DIES_PSPAN, aspect, { push: k }) : b;
-        kick = 0.6 * hit(t, T.dies, 0.3);
         break;
       }
       default:
         v = standView(portrait, aspect, easeInOutCubic(seg(t, shot === 12 ? T.it6 : T.wall - Q3_BACK, shot === 12 ? T.problem : T.end)));
     }
-    const pos = v.pos.clone().add(shake(t, 0.18 * kick, 7));
+    // (no handheld shake on the NOs or DIES: the cut and the cards carry the hit; the lens holds its push)
+    const pos = v.pos.clone();
     const ap = v.aperture ?? 0;
     cin.shot(pos, v.target, { fov: v.fov, aperture: ap, focus: ap ? v.focus : undefined });
     st.pose(cin, t, { near: v.near });

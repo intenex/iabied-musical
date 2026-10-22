@@ -7,7 +7,8 @@ import { Stadium, VIEWS, SEATS, SECTIONS, BOWL, seatIndex, seatFrame, bowlPoint,
 import { CardSection, INK, CLEAR, hs, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson, SdTorches, TRACK, trackPoint, preloadSdPeople, type SdRole } from '../../../heroes/sd-people.ts';
-import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
+import { smooth, seg, hash } from '../../../kit/anim.ts';
+import { minJerk, curve } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { chantPicture, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { March, MARCH } from './d-march.ts';
@@ -33,9 +34,10 @@ import { contactCheck } from '../../../kit/contact.ts';
  *                                      lifts their card: on "too" the picture is solid
  *   O  hundred   BOARD100 → ROW        the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE
  *                                      EVERYONE ELSE'S
- *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, the camera
- *                                      tracking along it: each one on their word: a mum (a baby on her back), a dad
- *                                      (a child on his shoulders), a police officer, a soldier, all the same card up
+ *   R  row       ROW → "Would"         behind one row of the east stand, against the far stand's light, one slow
+ *                                      track along it (16:9 holds all four): each one acts on their word: a mum (a
+ *                                      baby on her back), a dad (a child on his shoulders), a police officer, a
+ *                                      soldier, all the same card up
  *   A  aisles    "Would" → "right"     from the south-west pylon: people stream down every aisle of the east stand,
  *                                      out through the front wall and round the track, cards up
  *   K  walk      "right" → end         walking with them on the track at shoulder height; on "you" a stranger
@@ -73,6 +75,8 @@ const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row:
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
 const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
+/** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
+const GLANCE = { at: 0.1, dur: 0.38, amt: 0.5 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
 const TORCH = { n: 220, secs: 2, spread: 1.7 };
 /** the row: east stand band 1, this row, starting at this seat; the cast in seat order */
@@ -89,8 +93,13 @@ const ROW_CAST: [SdRole, number][] = [
 ];
 /** which cast member is centred on which word (index into ROW_CAST) */
 const ROW_BEATS = { moms: 1, dads: 2, cops: 4, soldiers: 5 };
-/** the tracking camera: how far behind the row (m), how high over the row's tread, the lens */
-const ROW_CAM = { back: 1.4, up: 1.6, fov: 40, fovP: 56 };
+/**
+ * the row's camera: how far behind the row (m), how high over the row's tread, the lens, and ONE slow min-jerk track
+ * along the row over the whole shot, from cast index to cast index (`land`: 16:9 holds all four heroes in one frame
+ * and drifts under a seat; `port`: 9:16, narrower, travels from the mum to the soldier, each one near the middle on
+ * their word). It was a stop-start step per word (0.42 s each, 100+ px a frame), the polish pass
+ */
+const ROW_CAM = { back: 2.3, up: 2.0, aimUp: 2.0, fov: 40, fovP: 56, land: [2.6, 3.4], port: [1.25, 4.75] };
 /** how high the row holds its cards (1 = in front of the face: arms bent, the stunt's hold) */
 const ROW_CARD = 0.97;
 /**
@@ -106,8 +115,6 @@ const BACKLIT = {
 };
 /** how long the mum's turn to the baby and the dad's look up at his daughter hold after their word (s) */
 const ROW_BEAT_HOLD = 0.9;
-/** the tracking camera moves to the next person over this long, arriving on their word (s) */
-const ROW_MOVE = 0.42;
 /** the march: the east stand's band-0 aisles, how many marchers, when the first set off (off screen) */
 const MARCH_U: [number, number] = [0.12, 0.38];
 const MARCH_N = 2200;
@@ -116,7 +123,7 @@ const AISLES_CAM = { u0: 0.175, u1: 0.255, d: -9, y: 15, fov: 38 };
 const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
-const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007 };
+const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008 };
 /** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] */
 const WALKERS: [SdRole, number, number, number][] = [
   ['fan', 31, 0.6, 1.3],
@@ -389,7 +396,7 @@ const section: CinemaSection = {
         // behind and above her right shoulder, down the dark stand toward the field
         const pos = aF.pos.clone().addScaledVector(aF.facing, -ALONE_CAM.back).addScaledVector(aF.right, -ALONE_CAM.side).add(new THREE.Vector3(0, ALONE_CAM.up, 0));
         const target = aF.pos.clone().addScaledVector(aF.facing, 30).addScaledVector(aF.right, 2.5).add(new THREE.Vector3(0, -2.5, 0));
-        pos.add(shake(t, 0.006, 3));
+        // (held still behind her: no handheld noise)
         cin.shot(pos, target, { fov: portrait ? 52 : 36, focus: ALONE_CAM.back + 0.1, aperture: 0.025 });
         exposure = EXPOSURE.alone;
         near = 0.04;
@@ -399,7 +406,8 @@ const section: CinemaSection = {
         // her eyes, turned round: up the stand behind her at the rows holding their cards up
         const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
         const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + (portrait ? 2.2 : 0) + u * 0.8, 0));
-        cin.shot(eye.add(shake(t, 0.01, 7)), target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
+        // (her eyes, steady: no handheld noise; the slow tilt up the rows is the only move)
+        cin.shot(eye, target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
         exposure = EXPOSURE.pov * (1 - 0.45 * smooth(seg(t, T.else, T.else + 0.5)));
         near = 0.05;
         break;
@@ -414,31 +422,16 @@ const section: CinemaSection = {
         break;
       }
       case 'R': {
-        // track along the row from behind: each one centred on their word
-        const beats: [number, number][] = [
-          [T.moms - 0.9, ROW_BEATS.moms - 0.9],
-          [T.moms, ROW_BEATS.moms],
-          [T.dads, ROW_BEATS.dads],
-          [T.cops, ROW_BEATS.cops],
-          [T.soldiers, ROW_BEATS.soldiers],
-          [T.would + 0.4, ROW_BEATS.soldiers + 0.6],
-        ];
-        let k = 0;
-        while (k < beats.length - 2 && t > beats[k + 1][0]) k++;
-        const [ta, ia] = beats[k];
-        const [tb, ib] = beats[k + 1];
-        // hold on each one through their word, then move to the next, arriving ON its word
-        const f = smooth(seg(t, Math.max(ta, tb - ROW_MOVE), tb));
-        const idx = ia + (ib - ia) * f;
-        const i0 = Math.max(0, Math.min(row.length - 1, Math.floor(idx)));
-        const i1 = Math.min(row.length - 1, i0 + 1);
+        // behind the row, against the far stand's light: one slow track along it (ROW_CAM)
+        const span = portrait ? ROW_CAM.port : ROW_CAM.land;
+        const idx = span[0] + (span[1] - span[0]) * minJerk(u);
+        const i0 = Math.max(0, Math.min(row.length - 2, Math.floor(idx)));
         const a = seatFrame(row[i0].seat);
-        const b = seatFrame(row[i1].seat);
-        const ff = idx - Math.floor(idx);
-        const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, ff)));
+        const b = seatFrame(row[i0 + 1].seat);
+        const p = a.pos.clone().lerp(b.pos, Math.max(0, Math.min(1, idx - i0)));
         const tread = SEATS.tread[row[i0].seat];
         const pos = p.clone().addScaledVector(a.facing, -ROW_CAM.back).setY(tread + ROW_CAM.up);
-        const target = p.clone().addScaledVector(a.facing, 12).setY(tread + 2.2);
+        const target = p.clone().addScaledVector(a.facing, 12).setY(tread + ROW_CAM.aimUp);
         cin.shot(pos, target, { fov: portrait ? ROW_CAM.fovP : ROW_CAM.fov, focus: ROW_CAM.back + 0.2, aperture: 0.02 });
         exposure = EXPOSURE.row;
         near = 0.05;
@@ -459,8 +452,9 @@ const section: CinemaSection = {
       case 'K': {
         // walking with them: the lens at shoulder height on the track, the march ahead and the east stand beside
         const fwd = new THREE.Vector3(Math.sin(camP.yaw ?? 0), 0, Math.cos(camP.yaw ?? 0));
-        const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * 0.018;
-        const pos = camP.clone().setY(WALK.y + bob).add(shake(t, 0.012, 9));
+        // a steadicam walking with them: a faint step bob (WALK.bob m), no handheld noise
+        const bob = Math.sin(((camS / 0.72) * Math.PI) / 1) * WALK.bob;
+        const pos = camP.clone().setY(WALK.y + bob);
         const target = pos.clone().addScaledVector(fwd, 10).add(new THREE.Vector3(0, -0.15, 0)).addScaledVector(new THREE.Vector3(fwd.z, 0, -fwd.x), -1.2);
         cin.shot(pos, target, { fov: portrait ? WALK.fovP : WALK.fov, focus: 2.4, aperture: WALK.aperture });
         exposure = EXPOSURE.walk;
@@ -532,8 +526,10 @@ const section: CinemaSection = {
       lights: { torches: TL, level: back ? back.cards : 1 },
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
-    // ---- the lone woman: up with the quarter; looks left and right; turns round on "that"
-    const look = s.id === 'L' ? Math.sin((t - s.t0) * 2.2) * 0.55 : 0;
+    // ---- the lone woman: up with the quarter; one glance to her left (eased, held: GLANCE) and back; turns round on
+    // "that" (it was a sine, left-right-left like a metronome, the polish pass)
+    const g0 = T.quarter + CUT.alone;
+    const look = curve(t, [{ t: g0 + GLANCE.at, v: 0 }, { t: g0 + GLANCE.at + GLANCE.dur, v: GLANCE.amt, d: 0 }, { t: T.that - 0.05, v: GLANCE.amt * 0.6, d: 0 }, { t: T.that + 0.35, v: 0 }]);
     const turnK = smooth(seg(t, T.that, T.everyone2 + 0.2));
     alone.update(t, {
       seat: aloneSeat,
@@ -589,7 +585,7 @@ const section: CinemaSection = {
     void TRACK;
   },
 
-  // the walk's camera moves (steps, shake) and its rim light edges every walker: a shorter shutter keeps the edges
+  // the walk's camera moves (its steps) and its rim light edges every walker: a shorter shutter keeps the edges
   // from stepping into ghost outlines
   shutter: (ctx, t) => (T && shotAt(t).id === 'K' ? WALK_SHUTTER : 0.5),
 

@@ -6,7 +6,8 @@ import { A_INTRO } from '../copy.ts';
 import { Stadium, VIEWS, PYLONS, SECTIONS, SEATS, BOWL, AISLES, bankOn, sectionAt, seatIndex, seatFrame, bowlPoint, pathPoint, treadD, treadY, type BankState } from '../../../heroes/sd-stadium.ts';
 import { CardSection, INK, DOWN, CLEAR, CARD_GRADE, cardsEye, type Region, type Picture, type Layer } from '../../../heroes/sd-cards.ts';
 import { Scoreboard } from '../../../heroes/sd-board.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01 } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { eye, aislePos, framed, farSpan, aimUnder } from './a-cams.ts';
 import { layoutOf, race, chantBands, type Layout } from './a-pics.ts';
@@ -15,10 +16,11 @@ import { bandSeatWords } from './a-font.ts';
 /**
  * INTRO (0 → ≈20.26; builder A). THE NARRATOR, spoken, over the stomp and the crowd's hum; then THE CROWD's first two
  * chants. The bowl wakes, the far stand draws the race, the scoreboard names it, and the stadium answers.
- *   S1  0 → "The" (3.58)         THE BOWL WAKES: night; outside the bowl at the SW pylon's foot, the camera rises up
- *                                its caged ladder past the concrete facade and over the rim; the floodlights clank on
- *                                pylon by pylon on the stomps (SW, NW, NE, SE; each head's four banks a beat apart),
- *                                haze blooming in each beam; across the bowl the nations' banners catch the light
+ *   S1  0 → "The" (3.58)         THE BOWL WAKES: night; (a) at the SW pylon's foot, a slow crane up looking up its
+ *                                caged ladder at the lamp head as it clanks on; on the second stomp (b) a cut to over
+ *                                the SW rim, the camera rising over the parapet as the bowl comes up into frame; the
+ *                                floodlights clank on pylon by pylon on the stomps (SW, NW, NE, SE; each head's four
+ *                                banks a beat apart), haze blooming in each beam
  *   S2  "The" → "than" (6.94)   THE RACE (the money shot: a long lens from the opposite stand at the far, east
  *                                stand): the cards flip in as lanes of unmarked racers charging at the finish, a
  *                                stride per beat; on "AI" their visors flip chip blue; on "smarter" the finish banner
@@ -41,22 +43,19 @@ import { bandSeatWords } from './a-font.ts';
  *  head's four banks (s) */
 const PYLON_ORDER = [2, 3, 0, 1];
 const BANK_GAP = 0.075;
-/** S1: the rise up the SW pylon's ladder (world), the look (from the head to the far stand), lens */
+/**
+ * S1 is two shots, cut on the second stomp (NW's lamps clank on), each one slow eased move (the polish pass: the old
+ * single rise swung 180° round while pitched up at the lamp, a whip, then held a second on blank facade):
+ *   a) at the SW pylon's foot, in the gap by the facade: a slow crane up, looking up the caged ladder at the lamp
+ *      head as it clanks on (`a`: from, to, the look from, to)
+ *   b) over the SW rim: the camera rises over the parapet and the bowl comes up into frame as NW, NE and SE clank on
+ *      (`b`); the look holds on the far side of the bowl
+ */
 const RISE = {
-  /** in the gap between the facade and the SW pylon, off to one side, then up and in over the rim */
-  from: new THREE.Vector3(-77.5, 2.2, 153.5),
-  to: new THREE.Vector3(-81, 56, 142),
-  /** the look: up the pylon's ladder, up to its lamp head, then down over the rim into the bowl (times from 0) */
-  looks: [
-    { t: 0, at: new THREE.Vector3(-94, 20, 143) },
-    { t: 1.3, at: new THREE.Vector3(-94, 68, 143) },
-    { t: 2.35, at: new THREE.Vector3(-35, 80, 70) },
-    { t: 3.45, at: new THREE.Vector3(50, 6, -22) },
-  ],
+  a: { from: new THREE.Vector3(-77.5, 2.2, 153.5), to: new THREE.Vector3(-78.2, 7.6, 151.6), look0: new THREE.Vector3(-94, 30, 143), look1: new THREE.Vector3(-94, 50, 143) },
+  b: { from: new THREE.Vector3(-80.3, 47.0, 145.4), to: new THREE.Vector3(-81, 56, 142), look0: new THREE.Vector3(50, 3, -22), look1: new THREE.Vector3(50, 6, -22) },
   fov: 52,
   pfov: 68,
-  /** the ease: hold low for the first stomp, rise through the rest */
-  t0: 0.25,
 };
 /** S1's exposure lift in the dark before the first bank (the bowl reads by the city's glow) */
 const DARK_EXPOSURE = 2.2;
@@ -179,14 +178,14 @@ const section: CinemaSection = {
     let focus: number | undefined;
 
     if (shot === 1) {
-      // S1: up the ladder and over the rim
-      const k = easeInOutCubic(seg(t, RISE.t0, T.the + 0.1));
-      const pos = RISE.from.clone().lerp(RISE.to, k);
-      const L = RISE.looks;
-      const j = t < L[1].t ? 0 : t < L[2].t ? 1 : 2;
-      const look = L[j].at.clone().lerp(L[j + 1].at, easeInOutCubic(seg(t, L[j].t, L[j + 1].t)));
-      pos.add(shake(t, 0.05 * hit(t, T.stomps[0], 0.25) + 0.03 * hit(t, T.stomps[1], 0.25), 3));
-      cin.shot(pos, look, { fov: portrait ? RISE.pfov : RISE.fov, aperture: 0.02, focus: lerp(12, 120, k) });
+      // S1: (a) up the ladder at the lamp head; on the second stomp (b) over the rim into the bowl. Each shot one
+      // min-jerk move from rest to rest; the cut is chosen on the frame time
+      const b = ft >= T.stomps[1];
+      const R = b ? RISE.b : RISE.a;
+      const k = minJerk(b ? seg(t, T.stomps[1], T.the + 0.1) : seg(t, 0, T.stomps[1]));
+      const pos = R.from.clone().lerp(R.to, k);
+      const look = R.look0.clone().lerp(R.look1, k);
+      cin.shot(pos, look, { fov: portrait ? RISE.pfov : RISE.fov, aperture: 0.02, focus: pos.distanceTo(look) });
       // dark until the first bank: the eye opens a little on the city's glow
       exposure = lerp(DARK_EXPOSURE, 1.0, smooth(seg(t, T.stomps[0], T.stomps[0] + 0.6)));
       bloom = 0.16;
@@ -204,8 +203,8 @@ const section: CinemaSection = {
       const k = easeInOutCubic(seg(t, T.roar, T.down1 + S4_HOLD));
       const from = portrait ? aislePos(0.25) : VIEWS.opposite({ u: 0.25, from: { v: S4.fromV, lift: S4.lift } }).pos;
       const v = framed(from, farSpan(portrait), cin.aspect, { push: k, aperture: portrait ? 0.05 : 0 });
-      const pos = v.pos.clone().add(shake(t, 0.12 * hit(t, T.down1, 0.3), 5));
-      cin.shot(pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
+      // (no handheld shake on "down!": the camera holds its push; the cards carry the hit)
+      cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
     } else if (shot === 5) {
       // S5: in front of the far stand's front rows, over the apron, behind the front wall's rail: the red cards held
       // up in hands, each at its own tilt, the rows climbing the rake behind; a slow dolly along the wall

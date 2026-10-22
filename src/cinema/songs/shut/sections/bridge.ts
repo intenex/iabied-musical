@@ -10,7 +10,7 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { SdPerson } from '../../../heroes/sd-people.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { HOLD_ALLOW } from './d-time.ts';
-import { smooth, seg, shake, hash } from '../../../kit/anim.ts';
+import { smooth, seg, hash } from '../../../kit/anim.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { SEAM_AISLE, SIDE, WEST_TOP, WEST_BOT, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -270,7 +270,7 @@ const section: CinemaSection = {
         const f = seatFrame(seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1));
         const pos = new THREE.Vector3(f.pos.x, SEATS.tread[seatIndex(SEAM_AISLE.secCW, MARCH_ROW, 1)] + MARCH_CAM.y, f.pos.z).addScaledVector(f.right, MARCH_CAM.aisle);
         const target = bowlPoint(0.25, MARCH_CAM.aimV, 1);
-        pos.add(shake(t, 0.01, 5));
+        // (held still: no handheld noise; the people rising in front are the movement)
         cin.shot(pos, target, { fov: portrait ? 46 : 40, focus: MARCH_CAM.focus, aperture: MARCH_CAM.aperture });
         exposure = EXPOSURE.march;
         near = 0.05;

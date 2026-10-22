@@ -4,7 +4,8 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, E_CHORUS3 } from '../copy.ts';
-import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { seg, smooth, hit, hash } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { VIEWS, PYLONS, bowlPoint, bankOn, type BankState } from '../../../heroes/sd-stadium.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { chorusShot, chorusShotStart, CUT, type ChorusShot } from './e-shots.ts';
@@ -91,12 +92,18 @@ export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, 
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
 const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
 export const GRADE_CARDS_HALF = { exposure: 1.0 };
-/** the shutter (fraction of a frame) for the crane up in E2 */
-export const SHUTTER = { echo: 0.25 };
-/** the camera kick on the band's slam and on each wave (m), and its decay (s) */
-const KICK = { slam: 0.35, wave: 0.12, hang: 0.03, tau: 0.22 };
-/** the breathe aerial: start (oblique) and end (nearly straight down) tilt (deg), heights (m), the slow turn (deg) */
-export const AERIAL = { tilt0: 48, tilt1: 74, h0: 230, h1: [205, 245] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
+/** E2: a high wide over the west of the field, drifting gently up and back (from → to, world m) while the echo runs
+ *  round the bowl; it aims at `look`. (It was a 70 m crane up from the marchers in 1.4 s, a swoop at 57–77 px a
+ *  frame: the polish pass.) No camera kick on the slam, the waves or the 0's hang either (a handheld wobble; the
+ *  floods, the waves and the plate carry those hits) */
+export const ECHO_CAM = { from: new THREE.Vector3(-52, 61, 93), to: new THREE.Vector3(-57, 67.3, 100), look: new THREE.Vector3(10, 6, -20) };
+/**
+ * E8 waves + E9 breathe are ONE aerial move (a cut between two near-identical aerials read as a jump, the polish
+ * pass): from the waves' cut over the south-west (`wave`: height m, tilt deg, yaw deg) to the breathe's steep end
+ * (`tilt1`, `h1` per aspect [16:9, 9:16], its yaw + `turn`), one min-jerk ending `rise` s after "breathe", then held;
+ * `ahead`: the aim's offset north up the frame (m)
+ */
+export const AERIAL = { wave: { h: 150, tilt: 40, yaw: 30 }, tilt1: 74, h1: [205, 245] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
 
 let T: ETimes;
 let W: EWorld;
@@ -121,9 +128,9 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       return { p: V(C.x + 2.0 * e, C.y, 8), tg: far.clone().setY(far.y + C.lookUp), fov: C.fov, ap: 0.015, focus: 85 };
     }
     case 'echo': {
-      // a crane up and back over the marchers: the red runs round the whole bowl
-      const e = easeInOutCubic(seg(t, t0, T.every1));
-      return { p: V(-29 - 28 * e, 3.3 + 64 * e, 8 + 92 * e), tg: V(18 - 8 * e, 6, -10 - 10 * e), fov: P ? 62 : 50, ap: 0.01 };
+      // high over the marchers, drifting up and back: the red runs round the whole bowl
+      const e = minJerk(seg(t, t0, T.every1));
+      return { p: ECHO_CAM.from.clone().lerp(ECHO_CAM.to, e), tg: ECHO_CAM.look, fov: P ? 62 : 50, ap: 0.01 };
     }
     case 'map':
     case 'gestures':
@@ -157,26 +164,21 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
       const e = smooth(seg(t, t0, t0 + CUT.slamLen));
       return { p: V(0, SLAM_CAM.y, SLAM_CAM.z - 3 * e), tg: V(0, SLAM_CAM.lookY, -150), fov: P ? 70 : SLAM_CAM.fov, ap: 0.004, near: 0.5 };
     }
-    case 'waves': {
-      // from high over the south-west, the whole bowl: three red waves run round it and across the marchers; the
-      // camera climbs toward the breathe aerial
-      const e = easeInOutCubic(seg(t, t0, T.and + 0.4));
-      const v = VIEWS.aerial({ height: 150 + 70 * e, tilt: 40 + 10 * e, yaw: (P ? 0 : 90) * e + 30 * (1 - e), target: V(0, 0, 0), portrait: P });
-      return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.002, near: 1 };
-    }
+    case 'waves':
     case 'breathe': {
-      // the slow aerial: from a high oblique to steep (not straight down: the far stands' cards still face the lens, so
-      // the breath reads as it runs round them), north up the frame, turning a little
-      const e = easeInOutCubic(seg(t, t0, T.breathe + AERIAL.rise));
-      const drift = seg(t, T.breathe, T.outroStart);
+      // one slow aerial from the waves' cut to the breathe: high over the south-west, the whole bowl, three red waves
+      // round it and across the marchers; then on up to steep (not straight down: the far stands' cards still face
+      // the lens, so the breath reads as it runs round them), north up the frame, turning a little, and held
+      const e = minJerk(seg(t, chorusShotStart(T, 'waves'), T.breathe + AERIAL.rise));
+      const w = AERIAL.wave;
       const v = VIEWS.aerial({
-        height: AERIAL.h0 + (AERIAL.h1[P ? 1 : 0] - AERIAL.h0) * e,
-        tilt: AERIAL.tilt0 + (AERIAL.tilt1 - AERIAL.tilt0) * e,
-        yaw: (P ? 0 : 90) + AERIAL.turn * drift,
-        target: P ? V(0, 0, -AERIAL.ahead) : V(AERIAL.ahead, 0, 0),
+        height: w.h + (AERIAL.h1[P ? 1 : 0] - w.h) * e,
+        tilt: w.tilt + (AERIAL.tilt1 - w.tilt) * e,
+        yaw: w.yaw + ((P ? 0 : 90) + AERIAL.turn - w.yaw) * e,
+        target: (P ? V(0, 0, -AERIAL.ahead) : V(AERIAL.ahead, 0, 0)).multiplyScalar(e),
         portrait: P,
       });
-      // the camera is south (9:16) / west (16:9) of the centre, so north is up the frame
+      // the camera ends south (9:16) / west (16:9) of the centre, so north is up the frame
       return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.002, near: 1 };
     }
   }
@@ -326,11 +328,8 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const P = cin.portrait;
     const id = chorusShot(T, ft);
-    let k = KICK.slam * hit(t, T.band, KICK.tau);
-    for (const w of T.waves) k += KICK.wave * hit(t, w, KICK.tau);
-    if (id === 'zero') k += KICK.hang * hit(t, T.zero, KICK.tau);
     const c = camera(id, t, P);
-    const pos = c.p.clone().add(shake(t, k, 7));
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(c.tg), aperture: c.ap });
 
     W.update(cin, ctx, sub, {
@@ -348,8 +347,6 @@ const section: CinemaSection = {
     if (CARD_SHOTS.has(id)) Object.assign(g, CARD_GRADE, ft < T.band ? GRADE_CARDS_HALF : {});
     g.flash = 0.35 * hit(t, T.band, 0.18);
   },
-  // the fast crane up over the marchers smears under a full shutter: a shorter one keeps their cards crisp
-  shutter: (_ctx, t) => (T && chorusShot(T, t) === 'echo' ? SHUTTER.echo : 0.5),
   hud(ctx, t) {
     if (!location.search.includes('edebug')) return;
     const c = ctx.cin.hud;

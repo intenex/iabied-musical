@@ -9,7 +9,9 @@ import { Scoreboard } from '../../../heroes/sd-board.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { chorusRegions, chorusPictures, chorusLayers, chorusBoard, FAR_C, MAP_WIN, type ChorusRegions, type ChorusPictures } from './b-chorus.ts';
 import { ease, lerp, lerp3, withHeadroom, moneyShot, crowdShot, CROWD } from './b-cam.ts';
-import { chantKick } from './b-cam.ts';
+import { minJerk } from '../../../kit/motion.ts';
+/** 0..1 through [a, b] */
+const seg01 = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
 /**
  * CHORUS 1 (52.06–72.20, builder B): THE COUNT begins, UNWATCHED 24 → 12. The choreography (what every card does
@@ -31,9 +33,11 @@ import { chantKick } from './b-cam.ts';
  *                                        from the far stand
  *   S7 treaty   → "Not" − 0.1            the money shot: the treaty's page; the signature on "sign", the seals
  *                                        stamped on "mean", the tick on "it"
- *   S8 not      → "Shut" (3rd) − 0.1     the three gestures, each from its own angle, turned face down
- *   S9 crane    → "And" − 0.1            three red waves: from the backs of the west stand's fans, a crane up into
- *                                        the floodlight haze over their raised cards, the far stand red
+ *   S8 not      → "Shut" (3rd) − 0.1     the three gestures, turned face down one after another; S7 and S8 are ONE
+ *                                        camera and one slow push (TREATY_SPAN): the old three angles were near-
+ *                                        identical framings cut together, which read as jumps
+ *   S9 crane    → "And" − 0.1            three red waves: from behind the west stand's fans, looking across at the
+ *                                        far stand, one slow crane up into the floodlight haze over their raised cards
  *   S10 earth   → 72.20                  aerial: the red flips off, the whole bowl becomes the Earth, and on
  *                                        "world" one slow breath runs round it; held through the stomp-claps
  */
@@ -59,11 +63,12 @@ const HEADROOM = 0.085;
 const RING_SITE = 2;
 /** grade (on top of CARD_GRADE) */
 const GRADE = { ...CARD_GRADE };
-/** the shots that take the chant's camera kick (b-cam › chantKick) */
-const KICK_SHOTS = ['chant', 'echo', 'crane'] as const;
 /** S9: the crane starts in the west stand (band 1, opposite the far stand) at this row's aisle end (A's rowLevel),
- *  this much over its seated eye height, and rises this far */
-const CRANE = { band: 1, row: 16, lift: 0.18, rise: 24 };
+ *  this much over its seated eye height, already looking across at the far stand over the rows in front, and rises
+ *  this far (m), drifting this far toward the field (m), in one min-jerk move. (It turned 90° from along the row to
+ *  the far stand while rising 24 m in under 3 s, 140–160 px a frame: the polish pass.) No camera kick on the
+ *  chant's "down!"s anywhere in the chorus (it was a handheld wobble; the cards carry the hits) */
+const CRANE = { band: 1, row: 16, lift: 0.18, rise: 9, toField: 3 };
 const CRANE_SHUTTER = 0.25;
 /** S10: over the breathing Earth: the camera's height and how far west of centre (m), the point it looks at (m east),
  *  and its slow turn round the bowl (deg over the shot) */
@@ -194,27 +199,23 @@ const section: CinemaSection = {
         cin.shot(lerp3(v.pos, v.pos.clone().add(new THREE.Vector3(4, -2, -6)), ease(u)), v.target, { fov: v.fov, aperture: 0 });
         break;
       }
-      case 'treaty': {
+      case 'treaty':
+      case 'notA':
+      case 'notB':
+      case 'notC': {
+        // the treaty and the three gestures: one camera, one slow push from "sign" to the third "Shut" (16:9 from
+        // inside the crowd, 9:16 the balcony aisle)
+        const k = ease(seg01(sub.t, C.sign - 0.12, C.shut3[0] - 0.1));
         if (por) {
-          const v = moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: ease(u) });
+          const v = moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: k });
           cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
         } else {
-          const fov = TREATY_FOV * (1.03 - 0.03 * ease(u));
+          const fov = TREATY_FOV * (1.04 - 0.04 * k);
           const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov);
           cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
           crowd = c;
           near = 0.05;
         }
-        break;
-      }
-      case 'notA':
-      case 'notB':
-      case 'notC': {
-        const du = sh.id === 'notA' ? 0 : sh.id === 'notB' ? -0.045 : 0.045;
-        const v = por
-          ? moneyShot(VIEWS, { u: FAR_C, portrait: true, aspect: cin.aspect, push: 0.6 + 0.4 * ease(u) })
-          : moneyShot(VIEWS, { u: FAR_C, portrait: false, fov: 25, from: { u: FAR_C + 0.5 + du, v: sh.id === 'notA' ? 0.36 : 0.2 }, headroom: HEADROOM });
-        cin.shot(v.pos, v.target, { fov: v.fov * (por ? 1 : 1.02 - 0.02 * ease(u)), aperture: v.aperture, focus: v.focus });
         break;
       }
       case 'crane': {
@@ -223,12 +224,11 @@ const section: CinemaSection = {
         const sec = sectionAt(FAR_C + 0.5, CRANE.band);
         const rv = VIEWS.rowLevel(sec, CRANE.row, { portrait: por });
         const look = cards.regionCentre(R.far);
-        const k = ease(u);
+        const k = minJerk(u);
         const start = rv.pos.clone().add(new THREE.Vector3(0, CRANE.lift, 0));
-        const end = start.clone().add(new THREE.Vector3(0, CRANE.rise, 0)).add(look.clone().sub(rv.pos).setY(0).normalize().multiplyScalar(8));
+        const end = start.clone().add(new THREE.Vector3(0, CRANE.rise, 0)).add(look.clone().sub(rv.pos).setY(0).normalize().multiplyScalar(CRANE.toField));
         const pos = lerp3(start, end, k);
-        const tg = lerp3(rv.target, look, ease(Math.min(1, u * 1.15)));
-        cin.shot(pos, tg, { fov: lerp(rv.fov, por ? 56 : 40, k), aperture: 0.01 * (1 - k), focus: lerp(rv.focus, 110, k * k) });
+        cin.shot(pos, look, { fov: por ? 56 : 40, aperture: 0.006 * (1 - k), focus: pos.distanceTo(look) });
         near = 0.03;
         break;
       }
@@ -249,15 +249,13 @@ const section: CinemaSection = {
         break;
       }
     }
-    // the chant's "down!"s jolt the camera a touch (handheld on the hits)
-    if ((KICK_SHOTS as readonly string[]).includes(sh.id)) chantKick(cin.camera, sub.t, [C.down1, C.echoDown1, C.down2, C.echoDown2, ...C.down3]);
     st.pose(cin, sub.t, { near });
     const pl = planFor(por);
     cards.update(cin, sub, { base: DOWN, layers: pl.layers, waves: pl.waves(sub.frameT), missing: crowd?.missing, down: crowd?.down });
     board.update(sub.t, { floods: 1, windows: [1, 1] });
   },
   // the shots from inside the crowd: more lens samples, so the soft heads in front blur smoothly
-  samples: (ctx: SectionCtx, t: number) => (!ctx.cin.portrait && (shotAt(t).id === 'map' || shotAt(t).id === 'treaty') ? CROWD.samples : 8),
+  samples: (ctx: SectionCtx, t: number) => (!ctx.cin.portrait && ['map', 'treaty', 'notA', 'notB', 'notC'].includes(shotAt(t).id) ? CROWD.samples : 8),
   // the crane turns ~90° in under three seconds: a shorter shutter keeps the heads from smearing
   shutter: (_ctx: SectionCtx, t: number) => (shotAt(t).id === 'crane' ? CRANE_SHUTTER : 0.5),
   lyrics(ctx: SectionCtx, t: number) {

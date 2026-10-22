@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, C_PRE2 } from '../copy.ts';
 import { SD } from '../palette.ts';
-import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { seg, smooth, hash } from '../../../kit/anim.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
 import { SEATS, seatIndex, seatFrame, bowlPoint, VIEWS } from '../../../heroes/sd-stadium.ts';
 import { INK, INK_HEX, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture, type Region } from '../../../heroes/sd-cards.ts';
@@ -25,8 +25,8 @@ import { FAR_U, stands, wordPic, earthPic, usPic, inkMap, regionFov, portraitVie
  *   Q2 when    → If(2) + 0.2            from the south-west pylon's platform under its lamps: the north end flips
  *                                       WHEN? (drawn to read from the pylon)
  *   Q3 who     → "who?"                 the money shot from the west stand: the east stand flips WHO?
- *   Q4 us      → "It"                   cut in on the east stand: US, with an arrow either side pointing down at
- *                                       the stand's own people
+ *   Q4 us      → "It"                   the same camera, still pushing slowly in: US, with an arrow either side
+ *                                       pointing down at the stand's own people
  *   Q5 board   → "world" − 0.05         up at the scoreboard from the track: NO MIRACLE NEEDED, then NOT EASY.
  *                                       JUST EVERYONE. pushed in on "miracle"
  *   Q6 earth   → "means"                from high in the west stand's upper tier: the east stand flips into the
@@ -44,8 +44,9 @@ const UP = { pos: new THREE.Vector3(-3, 1.8, -93), fov: 13, pwide: 1.1, push: 3 
 const SPIN = { turns: 4, dur: 1.4 };
 /** Q2: the south-west pylon (A's PYLONS index 2) platform view at the north end */
 const PYLON = { p: 2, fov: 30, pfov: 48 };
-/** Q3–Q4: the money shot (fov deg, lift m) and the cut-in on US */
-const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, cutIn: 15, pcutIn: 32 };
+/** Q3–Q4: the money shot (fov deg, lift m) and its one slow push from "If" to "It" (`push`: the fov's fraction). Q3
+ *  and Q4 are one camera: the 8% cut-in on US read as a jump (the polish pass) */
+const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 0.1 };
 /** Q4: US lands this long after "who?" (s) */
 const US_AT = 0.06;
 /** Q5: up at the board from the track (world camera; aim on the board, deg) */
@@ -127,10 +128,9 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       }
       const eye = cardsEye(FAR_U.uc).add(V(0, MONEY.lift, 0));
       const tg = W.cards.regionCentre(ST.FAR).add(V(0, MONEY.aimY, 0));
-      const cut = id === 'us';
-      const u = smooth(seg(t, cut ? T.who : T.if2, cut ? T.it : T.who));
+      const u = smooth(seg(t, T.if2, T.it));
       const pf = regionFov(W.cards, ST.FAR, eye, P ? 9 / 16 : 16 / 9, P ? 1.05 : 1.04, tg);
-      const fov = (cut ? pf * 0.92 : pf) * (1 - 0.03 * u);
+      const fov = pf * (1 - MONEY.push * u);
       return { p: eye, tg, fov, ap: 0, near: 0.5 };
     }
     case 'board': {
@@ -258,8 +258,8 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const id = shotAt(ft);
     const c = camera(id, t, P);
-    const k = id === 'whole' ? 0.05 * hit(t, T.you + 0.1, 0.25) : 0;
-    const pos = c.p.clone().add(shake(t, k, 4));
+    // (no handheld shake as the gaps fill: the lens holds its pull)
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(c.tg), aperture: c.ap });
     W.update(cin, ctx, sub, {
       stadium: { near: c.near ?? 0.2 },

@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { RALLY } from '../look.ts';
 import { SHARED, E_OUTRO, C_SEATCARD } from '../copy.ts';
 import { SD } from '../palette.ts';
-import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
+import { seg, smooth, hash } from '../../../kit/anim.ts';
 import { seatIndex, seatFrame, bankOff, type BankState } from '../../../heroes/sd-stadium.ts';
 import { INK, type CardFrame, type Layer } from '../../../heroes/sd-cards.ts';
 import { SeatCard, SLIP } from '../../../heroes/sd-seatcard.ts';
@@ -88,7 +88,6 @@ export const GRADE = {
   quiet: { exposure: 1.0, bloom: 0.42, halation: 0.28, saturation: 1.0, contrast: 1.06, vignette: 0.48 },
   dark: { exposure: 1.02, bloom: 0.5, halation: 0.32, saturation: 1.0, contrast: 1.1, vignette: 0.55 },
 };
-const KICK = { hit: 0.06, tau: 0.2 };
 /** F4: the scoreboard framing (board metres: y the aim, how far out, how far below the aim the camera stands, the
  *  push over the shot, the vertical fov): the face and its NEXT FIXTURE panel fill about two thirds of the height */
 export const FULL_CAM = {
@@ -272,8 +271,7 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const P = cin.portrait;
     const id = outroShot(T, ft);
-    // the great hit kicks the camera (the reading shots stay dead still: the slip must read crisp on every frame)
-    const k = KICK.hit * hit(t, T.hit, KICK.tau);
+    // (no camera kick on the great hit: every card coming up at once carries it, and the board must read still)
     // the slip: turned over at the start, each ask underlined over its spoken line, held dead still (life 0). Pose it
     // before aiming: the camera aims at this frame's card, never the last one's
     const lines = [
@@ -293,7 +291,7 @@ const section: CinemaSection = {
     };
     SC.update(t, pose);
     const c = camera(id, t, P);
-    const pos = c.p.clone().add(shake(t, k, 3));
+    const pos = c.p.clone();
     cin.shot(pos, c.tg, { fov: c.fov, focus: c.focus, aperture: c.ap });
 
     SC.group.visible = id === 'card' || id === 'talk';
