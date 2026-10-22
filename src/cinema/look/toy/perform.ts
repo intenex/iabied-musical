@@ -4328,7 +4328,7 @@ export class Performer {
       if (!seated && w > 0 && w < 1 && t > ph.strokes[ph.strokes.length - 1].tH && ph.strokes[ph.strokes.length - 1].kind === 'self') for (const s of hands) mixed[s].wrist.addScaledVector(leftOf(body.yaw), (s === 'L' ? 1 : -1) * PHRASE_OUT * (c.S / 1.45) * Math.sin(Math.PI * w));
       for (const s of hands) body.arms[s] = mixed[s];
       // (WALL_KEEP: standing, a stroke's wrist kept off the room's walls, softly, by the phrase's weight)
-      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45, body.yaw);
+      if (!seated && abOn('wallkeep')) for (const s of hands) wallKeep(body.arms[s].wrist, ss(0, WALL_KEEP.on, w), c.S / 1.45, body.yaw, body.pelvis);
       // (PHRASE_TABLE: each hand's phrase weight, seated)
       if (seated) for (const s of hands) this.phraseW.set(`${plan.id}|${s}`, Math.max(this.phraseW.get(`${plan.id}|${s}`) ?? 0, w));
       // (TEMPLE_POSED: the index's share at the temple, placed on the posed head after the face is solved)
@@ -7513,12 +7513,19 @@ const TABLE_DIRS = [V(0, 1, 0), V(-1, 0, 0), V(1, 0, 0), V(0, 0, -1), V(0, 0, 1)
  * main since the release.) `globalThis.__toyAB.wallkeep = false` switches it off.
  * `reach`: facing the wall, the hand's own length further (by how square the body faces it): the fingers go on past the wrist
  * toward it. (Felix at the window, facing it, chopped on "stop" with his wrist kept 13 cm off and his fingers on toward the
- * glass, over the pencil jar on the sill in the over-the-shoulder, 18 at 2.0-2.9, review r8.) `__toyAB.wallreach = false`
+ * glass, over the pencil jar on the sill in the over-the-shoulder, 18 at 2.0-2.9, review r8.) Never nearer the body than `body`
+ * m in front of the pelvis along its facing. `__toyAB.wallreach = false`
  */
-const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35, reach: 0.09 };
-function wallKeep(wrist: THREE.Vector3, w: number, S1: number, yaw: number) {
+const WALL_KEEP = { margin: 0.13, knee: 0.06, on: 0.35, reach: 0.09, body: 0.22 };
+function wallKeep(wrist: THREE.Vector3, w: number, S1: number, yaw: number, pelvis: THREE.Vector3) {
   if (w <= 0) return;
-  const m = (WALL_KEEP.margin + (abOn('wallreach') ? WALL_KEEP.reach * Math.max(0, -fwdOf(yaw).z) : 0)) * S1, kn = WALL_KEEP.knee * S1;
+  const kn = WALL_KEEP.knee * S1;
+  let lo = ROOM.back + WALL_KEEP.margin * S1;
+  // (`reach`: facing the wall, a hand's length further; never nearer the body than `body` in front of the pelvis along its
+  // facing: standing a step from the window, the reach pulled Felix's wrist back to his own front and his forearm 3.3 cm into
+  // his chest, 06 at 3.5-5.0, its whole-film QA; there the reach gives way and the keep is the margin's)
+  const fz = fwdOf(yaw).z;
+  if (fz < 0 && abOn('wallreach')) lo = Math.max(lo, Math.min(lo + WALL_KEEP.reach * -fz * S1, pelvis.z + fz * WALL_KEEP.body * S1));
   // (a smooth max(v, lo) with a knee: v well above lo, lo well below)
   const keep = (v: number, lo: number) => {
     const d = v - lo;
@@ -7526,7 +7533,7 @@ function wallKeep(wrist: THREE.Vector3, w: number, S1: number, yaw: number) {
   };
   // (the back wall only, the window's: at the front door Okafor stands in the doorway, past the front wall's plane, and kept
   // inside it his hands were pulled 30 cm into the room, 10 at 2-28)
-  wrist.z += (keep(wrist.z, ROOM.back + m) - wrist.z) * w;
+  wrist.z += (keep(wrist.z, lo) - wrist.z) * w;
 }
 
 function tableClear(pts: THREE.Vector3[]) {
