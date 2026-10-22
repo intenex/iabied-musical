@@ -102,6 +102,17 @@ Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN
 
 **Item 4 for the 20 main films in 16:9: no new faults.** Nothing unnatural that r11 didn't already have, and every r11-to-r12 change I could find reads as intended. The open items it touched are already routed (CHEAT_BACK 10 30.5-31.5 and 14 34.5's look pacing to acting; the TH at 01 31.5 and the resting lids to face).
 
+### 5. The 15 side scenes in 16:9 (review-r12-d's item 1, left at its wrap)
+
+All 15 are complete in full-r12 (durations equal to full-r11's, no render writing them). Each got the same pop scan and r11-to-r12 change map as the main films, and a 2 fps watch (`<A>/ps2-book-NN~*.txt`, `<A>/chg3-book-NN~*.txt`, sheets `<A>/sheets/r12-book-NN~*-01.jpg`, pop stills `<A>/pops/side1.jpg`, `side2.jpg`).
+
+**Clean: no new one-frame jumps, no cut changes, nothing unnatural.**
+- Pop scan: cuts identical to r11 in all 15. The new flags (01~why-quit 8.57, 03~look-inside 12.50, 06~learn-values 7.93, 07~a-little-care 12.77, 09~speed-limits 11.63, 15~the-cures 9.60, 16~the-number 7.43, 18~enforce 16.40) are all mouth shapes or a blink, the same as r11 frame for frame (r12 a hair smaller on some).
+- What changed from r11: mouths; hanging arms (STAND_ARMS) in 03~look-inside 8.5-12.1, 06~learn-values 16.6-18.4, 13~ai-checks-ai 0-4.3 and 18~enforce 0-3.1 (Felix's arms now hang at his sides at the window instead of a hand at the hip); 14~warning's new single at 11.57-13.23 (Felix's face frontal and warm, over June's soft cardigan shoulder, `<A>/stills/14w-12.jpg`). All natural.
+- 04~real-case and 11~balance have no visible change from r11.
+- 06~learn-values' 16:9 opening wide (0-4.8, 13.2-15.6) has two small standing figures at the back of the room with the table in front; it's identical to the live release (`<A>/stills/lv-live-r12.jpg`), so not a regression (the keeper's ecd4ee45 fixed the 9:16 one).
+- The 9:16 side scenes are in review-r12-b's section (it covers all 36 in 9:16).
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
