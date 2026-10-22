@@ -6847,11 +6847,11 @@ export class Performer {
             // (WALK_SIDE, WIP: walking, the raw look on someone crossing straight behind is mirrored onto the held side (the same
             // distance from straight behind), so the rig's behind-fade doesn't swing the head from one shoulder to the other as
             // they cross: June walking to the lamp switch with Felix behind her, head-body -56 -> +52 deg over 13 at 3.0-3.4; 08 13.53)
-            // (by a weight, not a gate: the walk's own envelope x how far past LOOK_BEHIND, over WALK_SIDE.on rad; switched whole at
-            // the walk's end, Felix's head stepped back 46 deg in a tenth of a second, 08 at 13.9)
+            // (by a weight, not a gate: how far past LOOK_BEHIND, over WALK_SIDE.on rad, and let go of by LOOK_BACK's own take-up
+            // (kB) rather than the walk's end: switched whole there, Felix's head stepped back 46 deg in a tenth of a second, 08 at 13.9)
             let raw = p;
             if (abOn('walkside') && Math.sign(r) !== Math.sign(r2)) {
-              const wM = (1 - kStill) * ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r));
+              const wM = ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r));
               if (wM > 0) raw = p.clone().lerp(eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r)), wM);
             }
             p = kB >= 1 ? held : raw.clone().lerp(held, kB);
