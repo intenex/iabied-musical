@@ -252,7 +252,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
   - **Window 1 of run 8 wrapped at 07:40 UTC (5-hour 70%+, weekly about 12%).** All builders are stopped.
     - **full-r11** is rendering at 539295ea into out/review/full-r11 (16:9, log out/logs/fullrev-r11.log).
     - **full-r11-port** is new: all 36 phone cuts at 720x1280 with audio (out/review/fullrev-port.sh, out/review/full-r11-port).
-  - **RESUME HERE (window 2, after the 09:30 UTC reset):**
+  - **(Done; history.) RESUME HERE (window 2, after the 09:30 UTC reset):**
     1. Check full-r11 and full-r11-port: 36 mp4s each with audio, durations equal to full-r10. Link both at the top of section 9 (mk9.py intro) in place of full-r10, and tell the user.
     2. Run a fresh-eyes review of full-r11 with both aspects, one or two opus reviewers. Cover:
        - the lip-sync batch (JAW_CEIL and the voiced fit change every film; watch for mumbly or under-open mouths on normal lines);
@@ -356,6 +356,70 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
       - Director-checked: about 0.25 s of his turn, not 1 s of the back of his head. Pairs: 9-lookcut and 9-port-06.
     - **a5c980bc (14~warning shoulder polish):** June's shoulder is about 17% of the frame, not 30%, with the eye-line at 30 deg. Director-checked. **The keeper's list is done; it's wrapping.**
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
+  - **Window 2 wrapped at 13:45 UTC (5-hour 79%, weekly 26%). The user is switching accounts: a NEW SESSION ON ANOTHER ACCOUNT takes over from here.** Keeper and acting are wrapped; face was told to stop and push. Every landing this window is checked on origin/main and director-checked on frames:
+    - **face:** 7845eb02 FV_W, 4873bc75 LOUD and six's s, 86fd170c LAUGH_GLOW;
+    - **acting:** d6433ae5 TURN_SIT, 79b72fdb STAND_ARMS v6;
+    - **keeper:** 3fd63be6 (18 and 18~enforce 9:16 establish), 70bd09d5 PORT_SHOT (the four 16:9 jump cuts), f0a5cbac and a5c980bc (14~warning's single), ecd4ee45 (05~retrain and 06~learn-values 9:16 wides), 8cf13715 LOOK_CUT (06).
+
+    out/review/index.html section 9 has 56 pairs, every one described.
+  - **RESUME HERE (run 8 window 3, a new session on any account; written 13:45 UTC 2026-10-22):**
+    0. **Read first, in this order:**
+       - CLAUDE.md;
+       - this file's top section "THE USER'S VERDICT";
+       - this run-8 block;
+       - docs/progress/show-notes/pixar/review-r11.md (the full-r11 reviews and where each finding went);
+       - each builder's RESUME HERE: pixar-face.md, pixar-acting.md, pixar-keeper.md.
+
+       **Standing rules:**
+       - Never deploy or release without the user's word.
+       - Every browser is Playwright's Chrome for Testing (`channel: 'chromium'`), never the user's Chrome; tell every builder.
+       - Use Opus (`model: "opus"`) for every agent.
+       - Commit small and push to main; no attribution lines or model names in commits.
+       - Verify every landing: the push's exit status, then `git fetch && git merge-base --is-ancestor <sha> origin/main`.
+       - Never run git in ~/Dropbox/code/iabied-musical. Work in ~/code/iabied-musical.
+       - Natural and calm beat critic scores.
+       - Run each 5-hour window to about 90-95%, and use the weekly limit to 100% while keeping everything resumable: builders write their RESUME HERE before each try and push WIP as branches or patches.
+    1. **full-r12.** Check `ls out/review/full-r12/*.mp4 out/review/full-r12-port/*.mp4 | wc -l`. If it isn't running and isn't complete, start it at origin/main's head:
+       - `bash out/review/fullrev.sh <sha> full-r12` builds out/wtrev, serves :5184/:5185 and renders 16:9 in two queues; it skips finished films.
+       - Once both servers answer, run `bash out/review/fullrev-port.sh full-r12-port` (9:16 at 720x1280 from the same servers).
+       - Copy full-r11-port/index.html into full-r12-port, with the commit swapped.
+
+       When both have 36 mp4s with audio and durations equal to full-r11 (an ffprobe loop), swap section 9's intro in out/review/mk9.py from full-r11 to full-r12 and full-r12-port. Rebuild with `python3 out/review/mk8.py && python3 out/review/mk9.py`, then tell the user what's new since full-r11:
+       - **lip-sync:** "we", "six", the loudness rule, June's softer post-laugh eyes;
+       - **acting:** June's turn to sit at 14 14.07, the standing-arms habit;
+       - **camera:**
+         - the four 16:9 jump cuts gone (9:16 keeps the reaction cuts);
+         - 18 and 18~enforce's 9:16 opening without June's lens stare;
+         - Felix looking at June in 14~warning;
+         - 06's cut to the homework on Felix's look;
+         - 05~retrain's and 06~learn-values' 9:16 wides on the speaker.
+    2. **A short fresh-eyes check of full-r12**, one or two opus reviewers, no code edits, ffmpeg only, findings written after every item:
+       - a frame-difference pop scan of all 36 in both aspects, against full-r11;
+       - each landing above at its time;
+       - LOUD on 6-8 more normal lines;
+       - a whole-show 2 fps watch for anything unnatural.
+
+       Use review-r11's method (scratch folders `<M>/review-r11-*`) as the model.
+    3. **Builders' next items** (each builder's RESUME HERE has the detail):
+       - **face:** the TH tongue leading the sound at 01 31.47; 19 28-34's far iris (EYE_FAR.read); the 2-frame pucker blur; the pucker hole on "Good" at 18 22.5.
+       - **acting:**
+         - CHEAT_BACK try 2: code on branch next-acting-r8-cheatback (3c588594), tsc-clean, no QA yet. It fixes Felix turning from Okafor to the lens at 10 31.2-32.0 in 16:9, and its parked try's 9:16 head-whip at 31.20.
+         - 14 34.5's look pacing.
+         - 16's point hold, held dead level.
+       - **keeper:** nothing open but the release re-pin. Left as agreed:
+         - the 9:16 settle after cuts at 06 1.70, 08 1.70 and 10 33.23 (subject motion);
+         - 18 51.43's shirt in the backlight (a show-wide light change);
+         - tools relwide/widescope/regtimes reading only the 16:9 shot list.
+       - **body:** the cardigan/tee slivers (not visible at full size).
+    4. **Before any release, only on the user's word:**
+       - Re-pin every hand pin: the run-8 window-1 list above plus 18 i 10, and pixar-keeper.md's window-2 list:
+         - 18 and 18~enforce port establish i 0;
+         - 14~warning single FELIX i 2, land ang -0.78 / k 0.6, port ang -0.7;
+         - 05~retrain port establish i 0;
+         - 06~learn-values port establish i 0 and port wide i 4.
+       - Archive superseded revs; never delete.
+       - Follow the release recipe in pixar-keeper.md.
+    5. At the next weekly wrap, re-create a one-time scheduled resume task. The weekly limit resets 2026-10-26 10:00 UTC.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
