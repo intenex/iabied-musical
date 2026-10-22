@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as ROOM_LOOK, MANUAL as MANUAL_LOOK } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
-import { easeIO, minJerk } from '../../../kit/motion.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import type { RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 
@@ -41,8 +41,13 @@ export const STRIKE_DUR = 0.28;
 export const LAMP_FRAME_H = 0.3;
 /** the LAMP shot's lyric line in 9:16 (fraction of the frame height: the gap under the lamp column) */
 export const LAMP_PLACE_P = 0.82;
-/** the camera reaches the next row this long after its line starts (s) */
-export const MOVE_DUR = 0.7;
+/** the reading camera (one path over PAGE-IN … CRIT): it lands on the § 4.2 heading PAGE_IN_END s after "That's called
+ *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
+ *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
+export const PAGE_IN_END = 1.2;
+export const MOVE_LEAD = 0.3;
+export const MOVE_DUR = 0.8;
+export const LIFT_OFF = 0.04;
 /** pc-room's light knobs, as v1 and the intro use them: reflections from a probe of this hall (no studio light boxes
  *  in the chrome) and the ceiling lit round each fixture */
 export const ROOM_ENV = true;
@@ -85,68 +90,29 @@ function build(ctx: SectionCtx) {
   const G = set.at('center');
   const NIX = set.at('nixies');
 
+  /**
+   * the reading camera, ONE continuous path over the four manual shots (they only differ in what the lyric does): out
+   * of the whiteout down onto the § 4.2 heading by the end of "That's called prompt critical.", then across to each
+   * definition row as its line starts, then a lift off the page after "stop". Each leg starts where the last one rests
+   * (mv-14: each shot used to restart its own ease part-way in, so the camera jumped at every line)
+   */
+  const readCam = (t: number, o: Cam) => {
+    const k1 = minJerk(seg(t, start, D.d1 + PAGE_IN_END));
+    const k2 = minJerk(seg(t, D.d2 - MOVE_LEAD, D.d2 + MOVE_DUR));
+    const k3 = minJerk(seg(t, D.d3 - MOVE_LEAD, D.d3 + MOVE_DUR));
+    over(spread, rd() * 2.4, o.pos).lerp(over(heading, rd() * 1.05, tmpA), k1).lerp(over(row1, rd(), tmpA), k2).lerp(over(row2, rd(), tmpA), k3);
+    o.target.copy(spread).lerp(heading, k1).lerp(row1, k2).lerp(row2, k3);
+    o.pos.addScaledVector(n, LIFT_OFF * minJerk(seg(t, D.d3Stop, D.d4)));
+    o.fov = p() ? 38 : 32;
+    o.aperture = 0.0025;
+  };
+  void tmpB;
+
   shots = [
-    {
-      id: 'PAGE-IN',
-      t0: -Infinity,
-      t1: D.d1,
-      look: 'manual',
-      cam(t, o) {
-        const k = easeIO(seg(t, start, D.d1 + 0.6), 1.4, 2.6);
-        over(spread, rd() * 2.4, tmpA);
-        over(heading, rd() * 1.3, tmpB);
-        o.pos.lerpVectors(tmpA, tmpB, k);
-        o.target.lerpVectors(spread, heading, k);
-        o.fov = p() ? 38 : 32;
-        o.aperture = 0.003;
-      },
-    },
-    {
-      id: 'TERM',
-      t0: D.d1,
-      t1: D.d2,
-      look: 'manual',
-      cam(t, o) {
-        const k = easeIO(seg(t, D.d1 - 0.4, D.d1 + 1.2), 1.4, 2.6);
-        over(spread, rd() * 2.4, tmpA).lerp(over(heading, rd() * 1.3, tmpB), 1);
-        over(heading, rd() * 1.05, tmpB);
-        o.pos.lerpVectors(tmpA.copy(over(heading, rd() * 1.3, tmpA)), tmpB, k);
-        o.target.copy(heading);
-        o.fov = p() ? 38 : 32;
-        o.aperture = 0.0025;
-      },
-    },
-    {
-      id: 'PROMPT',
-      t0: D.d2,
-      t1: D.d3,
-      look: 'manual',
-      cam(t, o) {
-        const k = easeIO(seg(t, D.d2 - 0.15, D.d2 + MOVE_DUR), 1.5, 2.5);
-        over(heading, rd() * 1.05, tmpA);
-        over(row1, rd(), tmpB);
-        o.pos.lerpVectors(tmpA, tmpB, k);
-        o.target.lerpVectors(heading, row1, k);
-        o.fov = p() ? 38 : 32;
-        o.aperture = 0.0025;
-      },
-    },
-    {
-      id: 'CRIT',
-      t0: D.d3,
-      t1: D.d4,
-      look: 'manual',
-      cam(t, o) {
-        const k = easeIO(seg(t, D.d3 - 0.15, D.d3 + MOVE_DUR), 1.5, 2.5);
-        over(row1, rd(), tmpA);
-        over(row2, rd(), tmpB);
-        o.pos.lerpVectors(tmpA, tmpB, k);
-        o.target.lerpVectors(row1, row2, k);
-        o.pos.addScaledVector(n, 0.04 * seg(t, D.d3Stop, D.d4));
-        o.fov = p() ? 38 : 32;
-        o.aperture = 0.0025;
-      },
-    },
+    { id: 'PAGE-IN', t0: -Infinity, t1: D.d1, look: 'manual', cam: readCam },
+    { id: 'TERM', t0: D.d1, t1: D.d2, look: 'manual', cam: readCam },
+    { id: 'PROMPT', t0: D.d2, t1: D.d3, look: 'manual', cam: readCam },
+    { id: 'CRIT', t0: D.d3, t1: D.d4, look: 'manual', cam: readCam },
     {
       id: 'LAMP',
       t0: D.d4,
@@ -157,7 +123,7 @@ function build(ctx: SectionCtx) {
         // lyric zone at the foot of the frame. 9:16: the whole column with its plates, the lyric in the gap
         // between COMPLICATIONS and the CAN'T tiles
         const L1 = room.anchor('curseLamp1');
-        const k = easeIO(seg(t, D.d4, D.d6), 1.5, 2.5);
+        const k = minJerk(seg(t, D.d4, D.d6));
         if (p()) {
           const fov = 34;
           const h = 1.05;
@@ -182,7 +148,8 @@ function build(ctx: SectionCtx) {
       t1: Infinity,
       look: 'room',
       cam(t, o) {
-        const k = easeIO(seg(t, D.d6, D.d6End + 0.2), 1.3, 2.2);
+        // one eased move that comes to rest on "gone", before the cut to the hook's tubes
+        const k = minJerk(seg(t, D.d6, D.d6Gone));
         const fov = p() ? 34 : 30;
         const asp = ctx.cin.camera.aspect;
         if (p()) {
