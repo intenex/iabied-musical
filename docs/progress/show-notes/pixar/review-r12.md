@@ -45,6 +45,24 @@ Notes (pre-existing, not new, for face's list at low priority):
 - 11 38.70 -> 38.73: a wide-open mouth drops to a small pucker in one frame (r11 the same). At speed it's a fast W.
 - 11 21.47-21.50: r12's opening reads as a flat black slot where r11 showed the tongue's red. Very subtle; `<A>/pops/book-11-644.png`.
 
+### 3. LOUD on 7 more normal lines (full-r11 against full-r12, 16:9)
+
+Lines whose tags fall in lipsync.ts's base mood (not quiet, hushed or intense), June and Felix, none of the three the director already compared. Each is a mouth crop at 15 fps, r11 above r12, with the word times from the timing JSON (`<A>/strips/loud-*.jpg`), plus a numeric r11-r12 difference inside the same crop (`<A>/abdiff.sh`).
+
+| film, time | line | result |
+|---|---|---|
+| 02 31.70-35.00, Felix | "And smarter than us? We're the smartest thing there is." | same as r11; SMAR-, US, SMART-, THING and IS all open wide |
+| 03 45.70-48.00, Felix | "It's still just predicting the next word." | same as r11 (crop difference at the encode-noise floor, max 2.2 of 255) |
+| 03 25.80-30.40, June | "Billions of random numbers. Show it some text, it guesses the next word." | same; BIL-, RAN-, NUM-, SHOW, TEXT, GUESS- and WORD open on their vowels |
+| 04 7.20-9.90, June | "Does your thermostat want the room at seventy?" | same as r11 (see the note) |
+| 04 41.90-46.50, Felix | "It's still a machine that solves problems. Without wanting anything at all." | same; -CHINE, PROB-, WANT-, AN- and ALL open, the W's pucker |
+| 10 11.20-14.60, Felix | "A job offer. Building an AI smarter than people." | same as r11 (noise floor, max 2.2) |
+| 13 6.50-11.50, Felix | "That was one story. Every big technology was dangerous. Planes crashed." | same; EV-, BIG, -NOL-, DAN- and PLANES open wide |
+
+**LOUD is not making normal lines mumbly.** On these 7 lines r12's mouths match r11's frame for frame within a hair; stressed vowels still open more than their neighbours, and closures and puckers are unchanged. LOUD's effect is too small to see on ordinary lines, which matches the director's 01 10.3 check.
+
+Note (pre-existing, both renders, face, low priority): in 04 7.74-8.10 "THER-mostat", the stressed THER opens for only one frame, with the tongue out for the TH, and "-mostat" stays small until "-stat" at 8.20. It's a little under-opened for a stressed syllable in a close; at speed it reads fine. `<A>/strips/loud-04-thermo.jpg`.
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
