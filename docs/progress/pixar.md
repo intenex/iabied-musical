@@ -298,6 +298,11 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - LOUD is show-wide: a syllable's jaw scales by 1 + 0.025 per dB against its line's median, clamped to -10..+3 dB.
     - envcorr went 0.4651 -> 0.4730, and the face pass is clean on all 34 films. The off switch is `&toyloud=0`.
     - I asked face for evidence that normal lines don't go mumbly: jawpeaks, the 8 biggest stressed-syllable losses, and 9-loud pairs for 01 10.3 and 05 47.6.
+    - **LOUD accepted as is.**
+      - Jaw p50/p90 by mood barely move: untagged 0.62/0.79 -> 0.61/0.79, intense p50 0.60 -> 0.64.
+      - 2 of 480 stressed content words lose more than 0.12, both phrase-final.
+      - On the director's mouth crops of 01 10.3-12.9, before and after are nearly identical.
+      - Pairs: 9-loud for 01, 05 and 18. The pre-existing pucker hole on "Good" (18 22.5) is on face's later list.
   - Acting landed d6433ae5 TURN_SIT, confirmed on origin/main. At 14 14.07 June's look stays within her head's and eyes' reach as she turns to sit; her eyes are asked 8-14 deg, down from 53-78.
     - Only sits move (04, 09, 10, 13, 14, 15 and 16; heads by 11 deg at most), and the QA counts are the same in both aspects. The old turn-reach patch is removed.
     - Director-checked on a 6 fps strip: natural, no new motion. The pair is 9-turnsit.
