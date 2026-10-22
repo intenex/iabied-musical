@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
@@ -368,7 +368,6 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.006;
       focus = pos.distanceTo(lens);
-      pos.add(shake(t, 0.006 * hit(t, T.begin, 0.25), 7));
     } else {
       const c = CAM[shot][k];
       pos = c.a.clone().lerp(c.b, u);
@@ -377,7 +376,7 @@ const section: CinemaSection = {
       aperture = 0.016;
       focus = shot === 'I10c' ? pos.distanceTo(HALL.slots.tripod) : 12;
     }
-    pos.add(shake(t, 0.003, 3));
+    // (no handheld shake: the frame holds still; the shutter's click is the flash)
     cin.shot(pos, tgt, { fov, aperture, focus });
 
     // ---- grade: the log's world is clean and cool; the exposure gets grain and red halation

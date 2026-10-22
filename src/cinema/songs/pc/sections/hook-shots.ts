@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp } from '../../../kit/anim.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { seg, smooth, shake, lerp } from '../../../kit/anim.ts';
+import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import type { RoomState } from '../../../heroes/pc-room.ts';
@@ -23,9 +23,9 @@ import type { HookT } from './hook-time.ts';
 /** whiteout on "Gone.": this many output frames at full white, then it falls off over GONE_FLASH_FALL */
 export const GONE_FLASH_FRAMES = 2;
 export const GONE_FLASH_FALL = 0.35;
-/** GONE's slow push over the shot (fraction of the distance; mv-14: the handheld shake on "Gone." is gone, the whiteout
- *  and the needle's kick carry the hit) */
-export const GONE_PUSH = 0.05;
+/** handheld kick on "Gone." (metres) and its decay (s) */
+export const GONE_SHAKE = 0.012;
+export const GONE_SHAKE_DECAY = 0.5;
 /** the macro lenses: aperture radius (m) for the tubes and the dial */
 export const AP_NIXIE = 0.0032;
 export const AP_DIAL = 0.0026;
@@ -44,28 +44,16 @@ export const ROOM_ENV = true;
 export const CEILING_GLOW = 1;
 /** …and in the final's dark room: the hall's reflections only (they go dark with its tubes; no ceiling glow) */
 export const FINAL_ROOM_ENV = true;
-/** the final's pull-back to the AI MIND twin: starts this long after "But", lands this long before "AI" (as its tag
- *  comes up) */
+/** the final's pull-back to the AI MIND twin: starts this long after "But", lands by "line" */
 export const PULL_LEAD = 0.1;
-export const PULL_LAND = 0.2;
 /** a whole gauge's frame height in 16:9 (m): the 0.81 m instrument high in frame, the lyric under it */
 export const WHOLE_H = 1.1;
 /** the lyric's place under a whole gauge (fraction of the frame height) */
 export const LOW_UNDER = 0.92;
 /** the final's SAFE close-up: frame height (m) in 16:9 */
 export const F_SAFE_H = 0.42;
-/** MATH (the slide rule on the desk) cuts to LINE (the dial framed high, the red line brushed on) this long before
- *  "where" (mv-14: it was a whip-crane from the desk up to the dial); MATH's push toward the table (m) */
-export const MATH_CUT_LEAD = 0.45;
-export const MATH_PUSH = 0.03;
-/** LINE: after the brush (from "line" + 0.3) the camera creeps in this much (m: 16:9, 9:16), at rest by "But" */
-export const LINE_CREEP = { land: 0.025, port: 0.04 };
-/** the final's F-LINE (the red stroke in close-up) cuts to F-DIAL (the whole dial) this long before "where" */
-export const F_LINE_CUT_LEAD = 0.1;
-/** RUN / F-RUN: the move onto the tubes lands this long after "sixty-five" (so the count reads still) */
-export const RUN_LAND = 1.4;
-/** BLANK (hook): the truck onto the dark second dial runs from BLANK_FROM after "But" to "mind" */
-export const BLANK_FROM = 0.1;
+/** the shutter (fraction of a frame) while MATH's crane whips from the desk up to the dial */
+export const CRANE_SHUTTER = 0.14;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 /** the HAIR flags' names come up this long after each flag starts to swing in (so both are named before "A hair…") */
@@ -185,7 +173,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   };
   const shots: Shot[] = [];
   const add = (s: Shot) => shots.push(s);
-  /** LINE's last pose (BLANK carries on from it) */
+  /** MATH's last pose (BLANK carries on from it) */
   const mathEnd: Cam = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30, aperture: 0, roll: 0 };
   if (mode === 'hook') {
     add({
@@ -193,7 +181,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t0: -Infinity,
       t1: T.safe,
       cam(t, u, o) {
-        const k = minJerk(seg(t, start, T.safe));
+        const k = easeIO(seg(t, start, T.safe), 1.6, 2.4);
         nixieCam(portrait(), lerp(0.12, -0.05, k), 0, o);
         o.roll = -0.02;
       },
@@ -205,9 +193,9 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t0: T.safe,
       t1: T.h3,
       cam(t, u, o) {
-        // the whole instrument, held still: 10,006 on the tubes and SAFE lit under them, one read (the twin stays out)
+        // the whole instrument: 10,006 on the tubes and SAFE lit under them, one read (the twin stays out of frame)
         const f = wholeGauge(portrait());
-        o.pos.copy(f.pos);
+        o.pos.copy(f.pos).add(V(0, 0, -0.06 * u));
         o.target.copy(f.target);
         o.fov = f.fov;
         o.aperture = 0.004;
@@ -221,18 +209,20 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t1: T.gone,
       cam(t, u, o) {
         const p = portrait();
-        const k = minJerk(seg(t, T.h3, T.h3SixtyFive + RUN_LAND));
+        const k = easeIO(seg(t, T.h3, T.h3SixtyFive + 0.5), 1.4, 2.6);
         if (p) {
-          // 9:16: the instrument held (a slow drift in, no push onto the tubes: the two-line lyric needs the panel)
+          // 9:16: the instrument held (a drift, no push: the two-line lyric needs the panel under it)
           const f = wholeGauge(true, 0);
-          o.pos.copy(f.pos).add(V(0.03 * k, 0, -0.09 * k));
+          o.pos.copy(f.pos).add(V(0.03 * k, 0, -0.06 - 0.03 * k));
           o.target.copy(f.target);
           o.fov = f.fov;
           o.aperture = 0.004;
         } else {
           const f = wholeGauge(false);
+          const a = f.pos.clone().add(V(0, 0, -0.06));
           const b = V(NIX.x + 0.03, NIX.y - 0.03, NIX.z + 0.33);
-          o.pos.lerpVectors(f.pos, b, k);
+          o.pos.lerpVectors(a, b, k);
+          o.pos.x += 0.01 * Math.sin(t * 0.7);
           o.target.lerpVectors(f.target, V(NIX.x + 0.01, NIX.y - 0.005, NIX.z), k);
           o.fov = 30;
           o.aperture = lerp(0.004, AP_NIXIE, k);
@@ -249,7 +239,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       cam(t, u, o) {
         // the dark room after "Shut it down": THE GAUGE strikes again, seen from the left along the board
         const p = portrait();
-        const k = minJerk(u);
+        const k = easeIO(u, 1.5, 2.5);
         const f = wholeGauge(p);
         o.pos.copy(f.pos).add(V(-0.35 + 0.15 * k, 0.02, 0.25 - 0.15 * k));
         o.target.copy(f.target);
@@ -264,7 +254,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t0: T.h1Make,
       t1: T.safe,
       cam(t, u, o) {
-        const k = minJerk(u);
+        const k = easeIO(u, 1.6, 2.4);
         nixieCam(portrait(), lerp(-0.12, 0.03, k), 0.05, o);
         o.roll = 0.02;
       },
@@ -282,7 +272,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const h = p ? 0.5 : F_SAFE_H;
         const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
         o.target.set(SAFE.x + (p ? 0.02 : 0.07), SAFE.y + 0.02 + (p ? 0.04 : 0), SAFE.z);
-        o.pos.set(o.target.x + 0.07, o.target.y + 0.03, SAFE.z + dist * (1 - 0.05 * minJerk(u)));
+        o.pos.set(o.target.x + 0.07, o.target.y + 0.03, SAFE.z + dist * (1 - 0.05 * u));
         o.fov = fov;
         o.aperture = 0.003;
         o.roll = 0;
@@ -295,7 +285,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t1: T.gone,
       cam(t, u, o) {
         const p = portrait();
-        const k = minJerk(seg(t, T.h3, T.h3SixtyFive + RUN_LAND));
+        const k = easeIO(seg(t, T.h3, T.h3SixtyFive + 0.5), 1.4, 2.6);
         if (p) {
           const f = wholeGauge(true, 0);
           o.pos.copy(f.pos).add(V(0.25 * (1 - k), -0.05, -0.06));
@@ -319,14 +309,15 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
     t0: T.gone,
     t1: T.h5,
     cam(t, u, o) {
-      // GONE burning red under the ringing needle; a slow push, no shake (the whiteout and the needle carry the hit)
+      // GONE burning red under the ringing needle; handheld kick
       const p = portrait();
+      const s = shake(t, GONE_SHAKE * Math.exp(-(t - T.gone) / GONE_SHAKE_DECAY), 7);
       const side = mode === 'hook' ? 1 : -1;
       const h = p ? 0.42 / ctx.cin.camera.aspect : 0.6;
       const fov = p ? 34 : 32;
       const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
       o.target.set(DIAL.x + side * 0.03, GAUGE_BOTTOM + h * 0.3, DIAL.z);
-      o.pos.set(o.target.x + side * 0.16, o.target.y + 0.06, DIAL.z + dist * (1 - GONE_PUSH * minJerk(u)));
+      o.pos.set(o.target.x + side * 0.16, o.target.y + 0.06, DIAL.z + dist * (1 - 0.05 * u)).add(s);
       o.fov = fov;
       o.aperture = 0.004;
       o.roll = side * 0.035;
@@ -341,7 +332,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       // the dial's top in macro: the flags at 10,006 and 10,065 a hair apart, a little above centre so the
       // lyric falls between the 10,000 numeral and the hub
       const p = portrait();
-      const k = minJerk(seg(t, T.h5, T.h6Gone + 0.4));
+      const k = easeIO(seg(t, T.h5, T.h6Gone + 0.4), 1.5, 2.5);
       const side = mode === 'hook' ? 1 : -1;
       o.target.copy(HAIRP);
       o.target.y -= p ? 0.03 : 0.012;
@@ -356,50 +347,41 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
     add({
       id: 'MATH',
       t0: T.h7,
-      t1: T.h7Where - MATH_CUT_LEAD,
+      t1: T.h8,
       cam(t, u, o) {
-        // TABLE 4-1 and the slide rule on the open manual ("the math": the slide runs, the cursor settles, 10,065 is
-        // circled), a slow push toward the table; then a CUT up to the dial (mv-14: it was a whip-crane)
+        // TABLE 4-1 and the slide rule on the open manual ("the math") → crane up to the dial as the red line
+        // goes on at 10,065 ("where that line is")
         const p = portrait();
+        const k = easeIO(seg(t, T.h7Math + 0.2, T.h7Where - 0.02), 1.6, 2.4);
         const n = set.manual.normal();
         const tbl = set.manual.boxAt('L', 'table');
         const down = new THREE.Vector3(0, -1, 0).applyQuaternion(set.manual.group.quaternion);
         const d0 = p ? 0.5 : 0.3;
-        o.pos.copy(tbl).addScaledVector(n, d0 - MATH_PUSH * minJerk(u)).addScaledVector(down, d0 * 0.35);
-        o.target.copy(tbl);
-        o.fov = p ? 34 : 30;
-        o.aperture = 0.0025;
-        o.roll = 0;
-      },
-      // 16:9: one row, low, as LINE has it (over the slide rule on the desk, then under the dial's face)
-      look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
-      lookP: { place: 'low' },
-    });
-    add({
-      id: 'LINE',
-      t0: T.h7Where - MATH_CUT_LEAD,
-      t1: T.h8,
-      cam(t, u, o) {
-        // the dial, held still while the red line is brushed on at 10,065 ("where that line is"): 16:9 the whole dial
-        // framed high, the lyric's one row under its face (director r2 note 2); 9:16 the dial's upper half over the
-        // lyric. Then a slow creep in, at rest by "But" (BLANK carries on from here)
-        const p = portrait();
+        const a = tbl.clone().addScaledVector(n, d0).addScaledVector(down, d0 * 0.35);
+        a.x += 0.012 * Math.sin(t * 0.8);
         const fov = p ? 34 : 30;
+        // the crane's end: 9:16 the dial's upper half over the lyric; 16:9 the whole dial framed high, the lyric's
+        // one row under its face (director r2 note 2)
+        let tb: THREE.Vector3, b: THREE.Vector3;
         if (p) {
           const h = 0.36 / ctx.cin.camera.aspect;
           const dist = h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
-          o.target.set(DIAL.x + 0.035, DIAL.y + 0.02, DIAL.z);
-          o.pos.set(o.target.x + 0.05, o.target.y - 0.02, DIAL.z + dist);
+          tb = V(DIAL.x + 0.035, DIAL.y + 0.02, DIAL.z);
+          b = V(tb.x + 0.05, tb.y - 0.02, DIAL.z + dist);
         } else {
           const f = dialHigh();
-          o.target.copy(f.target);
-          o.pos.copy(f.pos);
+          tb = f.target;
+          b = f.pos;
         }
-        o.pos.z -= (p ? LINE_CREEP.port : LINE_CREEP.land) * minJerk(seg(t, T.h7Line + 0.3, T.h8));
+        o.pos.lerpVectors(a, b, k);
+        o.pos.z += 0.1 * Math.sin(Math.PI * k);
+        o.target.lerpVectors(tbl, tb, k);
+        if (t > T.h7Line + 0.3) o.pos.z -= (p ? 0.04 : 0.025) * minJerk(seg(t, T.h7Line + 0.3, T.h8 + 0.4));
         o.fov = fov;
-        o.aperture = 0.0035;
+        o.aperture = lerp(0.0025, 0.0035, k);
         o.roll = 0;
       },
+      // 16:9: one row, low, the whole shot (over the slide rule on the desk, then under the dial's face)
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
       lookP: { place: 'low' },
     });
@@ -408,11 +390,11 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       t0: T.h8,
       t1: Infinity,
       cam(t, u, o) {
-        // from where LINE left off (one continuous move, so the lyric under the dial's face stays clear of its print),
-        // a slow truck right onto the dark second dial: blank, its plate out of frame, soft
+        // from where MATH's crane left off (one continuous move, so the lyric under the dial's face stays clear of
+        // its print), truck right onto the dark second dial: blank, its plate out of frame, soft
         const p = portrait();
-        const k = minJerk(seg(t, T.h8 + BLANK_FROM, T.h8Mind));
-        const m = shots.find((x) => x.id === 'LINE')!;
+        const k = easeIO(seg(t, T.h8Knows - 0.2, T.h8Line + 0.6), 1.5, 3);
+        const m = shots.find((x) => x.id === 'MATH')!;
         m.cam(T.h8 - 1e-4, 1, mathEnd);
         const b = V(TWD.x - 0.2, TWD.y - 0.04, TWD.z + (p ? 0.8 : 0.5));
         o.pos.lerpVectors(mathEnd.pos, b, k);
@@ -431,54 +413,35 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
     add({
       id: 'F-LINE',
       t0: T.h7,
-      t1: T.h7Where - F_LINE_CUT_LEAD,
+      t1: T.h8,
       cam(t, u, o) {
-        // the painted red line in close-up, drifting slowly down the stroke; then a CUT to the whole dial (F-DIAL) for
-        // "where that line is" (mv-14: it was a fast pull-back, 4× out in under a second)
+        // the painted red line in close-up, then back to the whole dial ("where that line is")
         const p = portrait();
-        const k = minJerk(u);
+        const k = easeIO(seg(t, T.h7, T.h7Where), 1.5, 2.5);
+        // 9:16 pulls back over the end of the line; 16:9 from "where" so the dial is whole (and the lyric under its
+        // face) by "line"
+        const k2 = p ? easeIO(seg(t, T.h7Line - 0.2, T.h8), 1.5, 2.5) : easeIO(seg(t, T.h7Where, T.h7Line + 0.3), 1.5, 2.5);
         if (p) {
           // 9:16: along the stroke in macro, rim inwards, the lyric under it
           const rim = set.dialAt(GAUGE.redLine, GAUGE.dial.r * 0.98), inner = set.dialAt(GAUGE.redLine, GAUGE.dial.r * 0.62);
           const tp = rim.clone().lerp(inner, k);
-          o.target.copy(tp);
-          o.pos.set(tp.x + 0.05, tp.y - 0.06, tp.z + 0.3);
+          o.target.copy(tp).lerp(V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z), k2);
+          o.pos.set(tp.x + 0.05, tp.y - 0.06, tp.z + 0.3).lerp(V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9), k2);
           o.fov = 34;
         } else {
           // 16:9: the whole stroke rides high in the frame, the lyric's one row under it on blank face (never across
-          // the paint), drifting down the stroke
+          // the paint), drifting down the stroke; then back to the dial framed high, the lyric under its face
           const mid = set.dialAt(GAUGE.redLine, GAUGE.dial.r * 0.74);
           const dist = F_LINE_H / 2 / Math.tan(THREE.MathUtils.degToRad(15));
-          o.target.set(mid.x, mid.y - F_LINE_H * (0.06 + 0.04 * k), mid.z);
-          o.pos.set(o.target.x + 0.04, o.target.y - 0.03, o.target.z + dist * (1 - 0.06 * k));
-          o.fov = 30;
-        }
-        o.aperture = 0.0025;
-        o.roll = -0.03;
-      },
-      look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
-      lookP: { place: 'low' },
-    });
-    add({
-      id: 'F-DIAL',
-      t0: T.h7Where - F_LINE_CUT_LEAD,
-      t1: T.h8,
-      cam(t, u, o) {
-        // the whole dial held still, its red line at 10,065 ("where that line is"): 16:9 framed high, the lyric under its
-        // face; 9:16 the whole dial. F-PULL starts from exactly here
-        const p = portrait();
-        if (p) {
-          o.target.set(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z);
-          o.pos.set(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9);
-          o.fov = 34;
-        } else {
+          const ta = V(mid.x, mid.y - F_LINE_H * (0.06 + 0.04 * k), mid.z);
+          const pa = V(ta.x + 0.04, ta.y - 0.03, ta.z + dist * (1 - 0.06 * k));
           const f = dialHigh();
-          o.target.copy(f.target);
-          o.pos.copy(f.pos);
+          o.target.copy(ta).lerp(f.target, k2);
+          o.pos.copy(pa).lerp(f.pos, k2);
           o.fov = 30;
         }
-        o.aperture = 0.0035;
-        o.roll = 0;
+        o.aperture = lerp(0.0025, 0.0035, k2);
+        o.roll = -0.03 * (1 - k2);
       },
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
       lookP: { place: 'low' },
@@ -492,25 +455,23 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         // the reactor's dial with its red line → back and across until BOTH dials sit whole in one frame, the
         // reactor's red-lined one beside the AI MIND's blank one, held there to the end (the song's argument in
         // one image); the AI twin strikes up as it comes into frame
-        const k1 = minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND));
-        // from where F-DIAL holds (16:9: the dial framed high; 9:16: the whole dial)
+        const k1 = easeIO(seg(t, T.h8 + PULL_LEAD, T.h8Line + 0.3), 1.4, 2.4);
+        // from where F-LINE left off (16:9: the dial framed high; 9:16: the whole dial)
         const d = dialHigh();
         const a = p ? V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9) : d.pos;
         const ta = p ? V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z) : d.target;
         const f = holdFrame(p);
         o.pos.lerpVectors(a, f.pos, k1);
-        // the lens widens with the move from F-DIAL's (no jump in scale at the handoff)
-        const fov0 = p ? 34 : 30;
         // a gentle drift in on the hold, so the image stays alive
-        o.pos.z -= (p ? 0.12 : 0.05) * smooth(seg(t, T.h8AI - PULL_LAND, end));
+        o.pos.z -= (p ? 0.12 : 0.05) * smooth(seg(t, T.h8Line + 0.3, end));
         o.target.lerpVectors(ta, f.target, k1);
-        o.fov = lerp(fov0, f.fov, k1);
+        o.fov = f.fov;
         o.aperture = lerp(0.0035, 0.004, k1);
         o.roll = 0;
       },
       // the lyric eases down with the pull-back: 9:16 from over the dial to the dark desk front under the pair (clear
       // of the EMERGENCY STOP), 16:9 under the housings
-      lookAt: (t, p) => ({ place: p ? lerp(0.83, PULL_PLACE_P, minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND))) : DIAL_HIGH_PLACE }),
+      lookAt: (t, p) => ({ place: p ? lerp(0.83, PULL_PLACE_P, easeIO(seg(t, T.h8 + PULL_LEAD, T.h8Line + 0.3), 1.4, 2.4)) : DIAL_HIGH_PLACE }),
     });
   }
   const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];
@@ -563,7 +524,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         cin.grade.flash = fg < GONE_FLASH_FRAMES / 30 ? 1 : 1 - smooth(seg(fg, GONE_FLASH_FRAMES / 30, GONE_FLASH_FRAMES / 30 + GONE_FLASH_FALL));
         cin.grade.flashColor = [1, 0.96, 0.9];
       }
-      cin.grade.bloom = s.id === 'HAIR' || s.id === 'MATH' || s.id === 'LINE' ? 0.24 : 0.4;
+      cin.grade.bloom = s.id === 'HAIR' || s.id === 'MATH' ? 0.24 : 0.4;
       cin.grade.halation = s.id === 'HAIR' ? 0.12 : 0.22;
       cin.grade.exposure = GRADE_EXPOSURE;
       cin.grade.vignette = 0.45;
@@ -571,7 +532,10 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       cin.grade.lift = [0.0, 0.002, 0.004];
     },
     shutter(t) {
-      return shotAt(t).id === 'GONE' ? 0.3 : 0.5;
+      const s = shotAt(t);
+      // MATH's crane is a whip: a short shutter while it travels, so the lamps it passes don't strobe into rings
+      if (s.id === 'MATH' && t > T.h7Math + 0.25 && t < T.h7Where - 0.05) return CRANE_SHUTTER;
+      return s.id === 'GONE' || s.id === 'MATH' ? 0.3 : 0.5;
     },
   };
 }
@@ -625,7 +589,7 @@ export function gaugeHud(ctx: SectionCtx, kit: ShotKit, t: number) {
     tag(10006, HOOK.safeFlag, '#14692F', T.h5, T.h6Safe, -1);
     tag(10065, HOOK.goneFlag, '#A3170F', T.h5Prompt2, T.h6Gone, 1);
   }
-  if (s.id === 'LINE' && kit.mode === 'hook') {
+  if (s.id === 'MATH' && kit.mode === 'hook') {
     const a = seg(t, T.h7Line + 0.25, T.h7Line + 0.6) * (1 - seg(t, T.h8 - 0.2, T.h8));
     if (a > 0) {
       const p = cin.project(kit.set.dialAt(GAUGE.redLine, GAUGE.dial.r * 1.05));

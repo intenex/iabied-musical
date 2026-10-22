@@ -6,7 +6,7 @@ import { WHISPER } from '../look.ts';
 import { SH } from '../palette.ts';
 import { SHARED, BR } from '../copy.ts';
 import { nightHour, runClock } from '../night.ts';
-import { seg, lerp, shake } from '../../../kit/anim.ts';
+import { seg, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
@@ -104,6 +104,9 @@ const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
 /** S8: the uplink set (world; outside the hall, which is hidden in this shot) and the camera (close → wide, relative to the port) */
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
+/** S8: the pull back runs from "world" to the cut and goes this share of the way near → far (it used to start after
+ *  "world" ended and get cut off mid-move at 60 px a frame) */
+const S8_PULL = 0.35;
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
 const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
@@ -260,7 +263,7 @@ const section: CinemaSection = {
     if (shot.id === 's1') {
       const c = P ? S1.p : S1.l;
       const pos = camLerp(c.a, c.b, u);
-      pos.add(shake(t, 0.004, 3)).y += kick * 0.006;
+      // (no handheld shake and no bump on the heartbeat: the door's red seam pulses instead)
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.025, focus: pos.distanceTo(c.tgt) });
       gradeExposure(cin, { exposure: 0.95 });
     } else if (shot.id === 's2') {
@@ -314,7 +317,7 @@ const section: CinemaSection = {
       gradeLog(cin, { exposure: 0.95 });
     } else {
       const c = P ? S8.p : S8.l;
-      const pull = minJerk(seg(t, T.worldEnd + 0.1, T.end));
+      const pull = S8_PULL * minJerk(seg(t, T.world, T.worldEnd + S8B.after));
       const port = Uplink.PORT.clone().add(UPLINK_AT);
       const pos = port.clone().add(c.near.clone().lerp(c.far, pull));
       const tgt = port.clone().add(V(0, 0.02 * pull, -0.6 * pull));

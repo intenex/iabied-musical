@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit, clamp01 } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, OUTRO } from '../copy.ts';
@@ -16,6 +16,7 @@ import { nightHour, runClock } from '../night.ts';
 import { outroTimes, type OutroTimes } from './intro-time.ts';
 import { Exterior, EXT } from './intro-exterior.ts';
 import { ContactSheet, DeskCalendar, Windows, Laptop } from './outro-sheet.ts';
+import { glide } from './cam.ts';
 
 /**
  * OUTRO · 223.6 → 273.7 · the morning after. THE LOG reads the morning report one sentence at a time (each prints on
@@ -86,7 +87,10 @@ const OFFICE_AT = V3(0, 0, -3000);
 const SHEET_AT = V3(-2.6, 0.76, 0.8);
 
 const CAM = {
-  O0: { l: { a: V3(1.1, 1.9, -6.8), b: V3(0.8, 1.8, -8.0), tgt: V3(0, 1.6, -60), fov: 40 }, p: { a: V3(0.9, 1.9, -6.4), b: V3(0.7, 1.8, -7.6), tgt: V3(0, 2.2, -60), fov: 64 } },
+  /** O0: a clean cut on the outro's downbeat to the tripod seen from its front right, low, the control room's green
+   *  window far behind (it used to start a hair off the final chorus's last framing: a 108 px jump that read as a
+   *  glitch); a creep a → b. O1's close on the lens is a cut-in on the same axis */
+  O0: { l: { a: V3(1.9, 1.05, -15.0), b: V3(1.78, 1.08, -14.65), tgt: V3(0.0, 1.38, -11.2), fov: 40 }, p: { a: V3(1.55, 1.05, -15.4), b: V3(1.45, 1.08, -15.05), tgt: V3(0.0, 1.32, -11.2), fov: 62 } },
   /** O1: the lens and the timer below it, three-quarter front (offset from the tripod's feet) */
   O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.56, -11.96), b: V3(0.3, 1.54, -11.84), tgt: V3(0.0, 1.45, -11.22), fov: 46 } },
   O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
@@ -331,6 +335,9 @@ const section: CinemaSection = {
       enlarger: 0,
     });
     st.ext.update({ dawn: EXT_DAWN, carsT: -1, windows: 0.55, sign: 0.9, pxH: cin.pxH });
+    // the loupe's resting place on the language frame (O4 aims there, still, and the loupe slides into the frame)
+    st.sheet.placeLoupe(1);
+    const loupeRest = st.sheet.anchor('loupe');
     st.sheet.placeLoupe(easeInOutCubic(seg(t, T.model - 0.2, T.model + 0.7)));
     st.wins.update({ flip: smooth(seg(t, starts(T).O9 + 0.6, starts(T).O9 + 0.6 + FLIP_DUR)), dawn: 1 });
     st.laptop.update({ on: seg(t, starts(T).O9 + LAPTOP_FLIP - 0.06, starts(T).O9 + LAPTOP_FLIP + 0.06) });
@@ -341,7 +348,14 @@ const section: CinemaSection = {
     let fov = 35;
     let aperture = 0.01;
     let focus: number | undefined;
-    if (shot === 'O0' || shot === 'O7') {
+    if (shot === 'O0') {
+      const c = CAM.O0[k];
+      pos = c.a.clone().lerp(c.b, glide(seg(t, s0, s1)));
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.016;
+      focus = pos.distanceTo(c.tgt);
+    } else if (shot === 'O7') {
       const c = CAM[shot][k];
       pos = c.a.clone().lerp(c.b, u);
       tgt = c.tgt.clone();
@@ -355,7 +369,6 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.005;
       focus = pos.distanceTo(hall.anchor('lens'));
-      pos.add(shake(t, 0.004 * hit(t, T.hour, 0.2), 9));
     } else if (shot === 'O2') {
       const c = CAM.O2[k];
       pos = c.a.clone().lerp(c.b, u);
@@ -371,7 +384,8 @@ const section: CinemaSection = {
       focus = pos.distanceTo(SHEET_AT);
     } else if (shot === 'O4') {
       const c = CAM.O4[k];
-      const lp = st.sheet.anchor('loupe');
+      // a still frame on the loupe's resting place (it used to ride the sliding loupe); a creep of 2 cm
+      const lp = loupeRest;
       pos = lp.clone().add(c.off).add(V3(0, -0.02 * u, 0));
       tgt = lp.clone().add(V3(0, -0.01, P ? -0.035 : 0));
       fov = c.fov;
@@ -393,7 +407,8 @@ const section: CinemaSection = {
       aperture = 0.006;
       focus = pos.distanceTo(tgt);
     } else if (shot === 'O6') {
-      const lifted = t > T.releaseEnd + LIFT_AT + 0.4;
+      // the framing switches to the drying line as a cut, so it's picked on the FRAME's time (on sub.t it blended)
+      const lifted = sub.frameT > T.releaseEnd + LIFT_AT + 0.4;
       const f = dr.framing(lifted ? 'line' : 'trayMacro', P);
       const f0 = dr.framing('tray', P);
       const v = lifted ? 1 : smooth(seg(t, s0, T.prepare + 1.2));
@@ -420,7 +435,7 @@ const section: CinemaSection = {
       pos = V3(0, 1.6, 0).add(OFFICE_AT);
       tgt = V3(0, 1.6, -5).add(OFFICE_AT);
     }
-    pos.add(shake(t, 0.002, 4));
+    // (no handheld shake: the frame holds still)
     cin.shot(pos, tgt, { fov, aperture, focus });
 
     // ---- grade

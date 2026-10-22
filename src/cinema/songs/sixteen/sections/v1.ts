@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
-import { move, curveV3, type KeyV3 } from '../../../kit/motion.ts';
+import { softFollow, glide } from './cam.ts';
 import { VOICES } from '../look.ts';
 import { V1, SHARED } from '../copy.ts';
 import { SH } from '../palette.ts';
@@ -81,11 +81,9 @@ const S4_TRACK = 0.13;
 /** S4: the push toward the rack face (m) over the shot */
 const S4_PUSH = 0.06;
 const S4_FOV = { l: 30, p: 46 };
-/** S5: the pull back's end (the whole field) */
-/** S5: seconds from the cut until the camera arrives over the hall (then it drifts) */
-const S5_ARRIVE = 1.8;
-/** S5: seconds of short shutter at the start of the pull back (the whip out of the rack) */
-const S5_WHIP = 0.45;
+/** S5: the whole field from high over the hall: the cut on "times" lands here, then one slow crane up and back by
+ *  S5_RISE (m, from the end position) over the shot. (It used to whip out of the rack macro to here in 1.8 s.) */
+const S5_RISE = new THREE.Vector3(0, -0.7, 1.4);
 const S5_END = {
   l: { pos: new THREE.Vector3(0.4, 7.2, -4.6), tgt: new THREE.Vector3(0.6, 0.8, -60), fov: 44 },
   p: { pos: new THREE.Vector3(0.3, 7.2, -4.6), tgt: new THREE.Vector3(0.4, 0.4, -50), fov: 68 },
@@ -95,6 +93,8 @@ const S6_CAM = {
   l: { line: 3, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.23), fov: 24 },
   p: { line: 3, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.28), fov: 44 },
 };
+/** S6: how softly the camera follows the sum up the paper (s each side of a Hann window) */
+const SUM_FOLLOW = 0.6;
 /** the sum's print speed (characters a second) and where it starts (column) */
 const SUM_CPS = 230;
 /** blank lines fed after the total and after (AT LEAST), so each clears the ribbon the moment it's printed */
@@ -265,14 +265,14 @@ const section: CinemaSection = {
     if (s === 'S1') {
       const c = S1_CAM[k];
       const dir = c.tgt.clone().sub(c.pos).normalize();
-      const pos = c.pos.clone().addScaledVector(dir, S1_DOLLY * move(t, T.t0, b + 0.5, { pIn: 1.4, pOut: 1.6 }));
+      const pos = c.pos.clone().addScaledVector(dir, S1_DOLLY * glide(seg(t, T.t0, b)));
       focus = pos.distanceTo(V(-1.6, 1.5, 4.2));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus });
     } else if (s === 'S2a') {
       // the printer alone on its stand, the hall's blue through the glass behind it
       const c = S2A_CAM[k];
       const tgt = log.anchor('print').add(c.look);
-      const push = 0.25 * move(t, a, b, { pIn: 1.5, pOut: 1.5 });
+      const push = 0.25 * glide(seg(t, a, b));
       const pos = c.pos.clone();
       pos.addScaledVector(tgt.clone().sub(pos).normalize(), push);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.012, focus: pos.distanceTo(tgt) });
@@ -280,43 +280,38 @@ const section: CinemaSection = {
       const c = S2B_CAM[k];
       const tgt = log.panel.anchor('staff');
       const dir = tgt.clone().sub(c.pos).normalize();
-      const pos = c.pos.clone().addScaledVector(dir, 0.35 * move(t, a, b + 0.4, { pIn: 1.3, pOut: 1.8 }));
+      const pos = c.pos.clone().addScaledVector(dir, 0.35 * glide(seg(t, a, b)));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.01, focus: pos.distanceTo(tgt) });
     } else if (s === 'S3') {
       const c = S3_CAM[k];
-      const pos = c.a.clone().lerp(c.b, move(t, a - 0.3, b + 0.6, { pIn: 1.6, pOut: 1.4 }));
+      const pos = c.a.clone().lerp(c.b, glide(seg(t, a, b)));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.025, focus: 14 });
     } else if (s === 'S4' || s === 'S5') {
       const R = st.rail;
       const mid = R.a.clone().lerp(R.b, HERO_LED / 7);
       const off = S4_OFF[k];
-      const tr = S4_TRACK * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.2, pOut: 1.2 });
-      const push = S4_PUSH * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.4, pOut: 1.4 });
+      // the track and push stay inside the shot (they used to start before the cut and end after it)
+      const tr = S4_TRACK * glide(seg(t, T.a - 0.1, T.times - 0.08));
+      const push = S4_PUSH * glide(seg(t, T.a - 0.1, T.times - 0.08));
       const p4 = mid.clone().add(off).add(V(push * Math.sign(-off.x), 0, -tr));
       const t4 = mid.clone().add(V(0, off.y * 0.5, off.z - tr * 0.6));
       if (s === 'S4') {
         cin.shot(p4, t4, { fov: S4_FOV[k], aperture: 0.0025, focus: p4.distanceTo(t4) });
       } else {
-        // the pull back: out of the rack face, back into the main aisle and up over the hall
+        // the whole field from high over the hall: one slow crane up and back as the links build
         const E = S5_END[k];
-        const keys: KeyV3[] = [
-          { t: a, p: p4, d: V(-0.35, 0.03, 0.05) },
-          { t: a + 0.7, p: V(0.9, 1.8, mid.z + 2.2) },
-          { t: a + S5_ARRIVE, p: E.pos.clone().add(V(0, -0.4, -0.8)) },
-          { t: b + 0.4, p: E.pos },
-        ];
-        const pos = curveV3(t, keys);
-        const w = smooth(seg(t, a, a + S5_ARRIVE));
-        const tgt = t4.clone().lerp(E.tgt, w);
-        const fov = S4_FOV[k] + (E.fov - S4_FOV[k]) * smooth(seg(t, a + 0.3, b));
-        cin.shot(pos, tgt, { fov, aperture: 0.006 + 0.01 * w, focus: Math.max(0.2, pos.distanceTo(tgt) * (0.12 + 0.6 * w)) });
+        const pos = E.pos.clone().add(S5_RISE.clone().multiplyScalar(1 - glide(seg(t, a, b))));
+        cin.shot(pos, E.tgt, { fov: E.fov, aperture: 0.016, focus: pos.distanceTo(E.tgt) * 0.72 });
       }
     } else {
       // S6: the sum, close on the newest printed line
       const c = S6_CAM[k];
       // follow the sum block as the paper feeds and tears off (line `line` of the block, counted from its first line)
-      const tgt = log.linePoint(st.sumJobs.first + c.line, t, c.col);
-      const drift = move(t, a, b, { pIn: 1.3, pOut: 1.3 });
+      // an operator's soft follow of that line (SUM_FOLLOW s each side): the sum stays framed through the feeds and
+      // the tear-off lift, with no jerk (the camera used to ride every step of the paper exactly)
+      const ln = st.sumJobs.first + c.line;
+      const tgt = softFollow((tt) => log.linePoint(ln, tt, c.col), t, SUM_FOLLOW);
+      const drift = glide(seg(t, a, b));
       const pos = tgt.clone().add(c.off).add(V(0.01 * drift, -0.01 * drift, -0.025 * drift));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });
     }
@@ -383,13 +378,7 @@ const section: CinemaSection = {
     }
   },
 
-  /** a shorter shutter for the whip out of the rack at the start of S5 (it smeared into a blur) */
-  shutter(ctx, t) {
-    const st = ST.get(ctx);
-    if (!st) return 0.5;
-    const { s, a } = shotAt(st.T, t);
-    return s === 'S5' && t < a + S5_WHIP ? 0.22 : 0.5;
-  },
+  shutter: 0.5,
 
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01 } from '../../../kit/anim.ts';
+import { steadyOn, aim, glide } from './cam.ts';
 import { chorusState } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
@@ -38,13 +39,16 @@ import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
  *                                    the log's ALARMS RUNG: 0 ✓
  *   S5 SOLVE    line 5 → line 6       the gold critical line rising out of the task cluster; a crane follows the pen
  *                                    climbing bead by bead toward the Q.E.D. box
- *   S6 WONT     line 6 → S6_END       close on the gap: the pen stops a hair short on "won't", the box stays empty,
- *                                    the line folds itself away like a carpenter's rule; the honest caption
+ *   S6 WONT     line 6 → its end      close on the gap, a still frame: the pen climbs into it and stops a hair short
+ *                                    on "won't", the box stays empty
+ *   S6b FOLD    → S6_END              back on the whole line (still): it folds itself away like a carpenter's rule;
+ *                                    the honest caption
  *   S7 MODEST   S6_END → line 8       inside the control room: the printer types RESULT: MODEST ✓, the hall's storm
  *                                    of light beyond the glass
  *   S8a SMART   line 8 → "smart"      close on the paper: A LITTLE SMART ✓
  *   S8b TILE    "smart" → S9          the panel tile CAPABILITY: AS EXPECTED glows green
- *   S9 AFTER    → end                 the after-glow: a slow crane from the tripod up to the skylight's star arcs
+ *   S9 AFTER    → S9b                 the after-glow: close on the tripod's timer, its run hand on the first hour
+ *   S9b SKY     → end (S9B_BARS)      behind the tripod, a slow crane and tilt up the aisle to the skylight's star arcs
  * Words: copy.ts CH1 and CHORUS_KIT. Word times: ch1-time.ts. Edit map: ../EDIT.md (C · CH1 + CH2).
  */
 
@@ -80,28 +84,30 @@ const AISLE_Z = -25.2;
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** S5: low and wide, the whole line from its foot to the empty Q.E.D. box (a → b crane up as the pen climbs) */
 const S5_CAM = { l: { a: V(1.55, 0.8, -12.4), b: V(1.3, 2.2, -13.2), aim: [0.42, 0.62], fov: 50 }, p: { a: V(1.3, 0.8, -12.0), b: V(1.1, 2.1, -12.8), aim: [0.45, 0.6], fov: 72 } };
-/** S6: close on the gap under the box, pulling back as the line folds */
-const S6_CAM = { l: { near: V(0.55, -0.12, 1.25), far: V(2.6, -3.6, 10.5), fov: 30 }, p: { near: V(0.45, -0.16, 1.5), far: V(2.2, -3.8, 12.0), fov: 46 } };
-/** S6: the gold dims this close (the frame and pen would bloom out); full again as the camera pulls back */
+/** S6: close on the gap under the box, level with it, a still frame (offset from the gap; a → b: a creep of a few cm
+ *  over the shot). The pen climbs into the frame from below; the camera never rides it (it climbs in steps) */
+const S6_CAM = { l: { a: V(0.55, -0.12, 1.25), b: V(0.53, -0.12, 1.19), fov: 30 }, p: { a: V(0.45, -0.16, 1.5), b: V(0.43, -0.16, 1.43), fov: 46 } };
+/** S6: the gold dims this close (the frame and pen would bloom out) */
 const S6_GLOW = 0.32;
-/** S6: the pull back starts this long after "won't" and takes S6_PULL s */
-const S6_PULL_AT = 0.45;
-/** S6: how far below the gap the camera starts (it rides up with the pen), m */
-const S6_RIDE = 1.4;
-const S6_PULL = 1.1;
-/** S6 runs this long past "won't"'s line end (the fold) before S7 */
+/** S6 → S6b: the cut back to the whole line, this long after line 6 ends (the fold starts 0.15 s after it) */
+const S6B_AFTER = 0.05;
+/** S6b: the whole line from low three-quarter (S5's end framing, so the fold reads in the shot we know), a slow
+ *  creep back (a → b); `aim` = the share of the line's height the lens looks at */
+const S6B_CAM = { l: { a: V(1.3, 2.2, -13.2), b: V(1.42, 2.1, -12.75), aim: 0.56, fov: 50 }, p: { a: V(1.1, 2.1, -12.8), b: V(1.2, 2.0, -12.35), aim: 0.54, fov: 72 } };
+/** S6b runs this long past "won't"'s line end (the fold) before S7 */
 const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
 const S7_CAM = { l: { a: V(0.14, 0.16, 0.42), b: V(0.1, 0.13, 0.34), look: V(0, 0.03, 0), fov: 30 }, p: { a: V(0.1, 0.18, 0.5), b: V(0.08, 0.15, 0.42), look: V(0, 0.05, 0), fov: 44 } };
 /** S8a: above the paper looking down at the newest lines; S8b: on the panel's CAPABILITY tile */
 const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
-/** S9: the after-glow crane (start → end), from the tripod up to the skylight */
-/** S9: the after-glow: close on the tripod's timer (offset from it; its run hand on the night's first hour), then a
- *  crane up past the camera to the skylight's star arcs (end position and look point; S9_HOLD = the share of the shot
- *  spent on the timer) */
-const S9_CAM = { l: { timerOff: V(0.24, 0.07, -0.4), b: V(0.6, 1.45, -13.2), sky: V(0, 9.4, -25.5), fov: 30, fovB: 52 }, p: { timerOff: V(0.2, 0.07, -0.46), b: V(0.5, 1.45, -13.0), sky: V(0, 9.6, -24.5), fov: 44, fovB: 72 } };
-const S9_HOLD = 0.32;
+/** S9: the after-glow, close on the tripod's timer (offset from it; its run hand on the night's first hour), a creep
+ *  of a few cm (a → b). (It used to crane up past the camera to the skylight in one move: a whip through the dark.) */
+const S9_CAM = { l: { a: V(0.24, 0.07, -0.4), b: V(0.24, 0.09, -0.36), fov: 30 }, p: { a: V(0.2, 0.07, -0.46), b: V(0.2, 0.09, -0.42), fov: 44 } };
+/** S9b: cut this many bars before the section's end (on a downbeat) to behind the tripod, low, looking up the aisle:
+ *  a slow crane (a → b) and a tilt of the lens (pitch, radians) up to the skylight's star arcs */
+const S9B_BARS = 2;
+const S9B_CAM = { l: { a: V(0.85, 1.2, -8.4), b: V(0.8, 1.45, -8.7), pitch: [0.15, 0.27], yaw: -0.035, fov: 46 }, p: { a: V(0.5, 1.2, -8.0), b: V(0.46, 1.45, -8.3), pitch: [0.2, 0.34], yaw: 0.07, fov: 70 } };
 /** blank lines fed after each, so the printed line rises out of the printer into view */
 const PRINT_FEED = 3;
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
@@ -112,14 +118,16 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S4: { l: 0.16, p: 0.14 },
   S5: { l: 0.86, p: 0.84 },
   S6: { l: 0.86, p: 0.84 },
+  S6b: { l: 0.86, p: 0.84 },
   S7: { l: 0.86, p: 0.82 },
   S8a: { l: 0.86, p: 0.84 },
   S8b: { l: 0.86, p: 0.84 },
   S9: { l: 0.86, p: 0.84 },
+  S9b: { l: 0.86, p: 0.84 },
 };
 
 // ---------------------------------------------------------------- shots
-type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8a' | 'S8b' | 'S9';
+type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S6b' | 'S7' | 'S8a' | 'S8b' | 'S9' | 'S9b';
 function bounds(T: Ch1Times) {
   return {
     s2: T.l2 - 0.1,
@@ -127,10 +135,12 @@ function bounds(T: Ch1Times) {
     s4: T.l4 - 0.1,
     s5: T.l5 - 0.1,
     s6: T.l6 - 0.1,
+    s6b: T.l6End + S6B_AFTER,
     s7: T.l6End + S6_HOLD,
     s8a: T.l8 - 0.1,
     s8b: T.smart2 - 0.12,
     s9: T.l8End + 0.35,
+    s9b: T.end - S9B_BARS * T.bar,
   };
 }
 function shotAt(T: Ch1Times, t: number): Shot {
@@ -140,11 +150,13 @@ function shotAt(T: Ch1Times, t: number): Shot {
   if (t < b.s4) return 'S3';
   if (t < b.s5) return 'S4';
   if (t < b.s6) return 'S5';
-  if (t < b.s7) return 'S6';
+  if (t < b.s6b) return 'S6';
+  if (t < b.s7) return 'S6b';
   if (t < b.s8a) return 'S7';
   if (t < b.s8b) return 'S8a';
   if (t < b.s9) return 'S8b';
-  return 'S9';
+  if (t < b.s9b) return 'S9';
+  return 'S9b';
 }
 
 function config(T: Ch1Times, portrait: boolean): WorldCfg {
@@ -224,16 +236,13 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const b = bounds(T);
     const c = chorusState(T, t);
-    const kick = ctx.clock.audio.kickP(t, 0.12);
 
     let pos = new THREE.Vector3();
     let tgt = new THREE.Vector3();
     let fov = 40;
     let focus: number | undefined;
     let aperture = 0.02;
-    let s6pull = 0;
     const lineTop = LINE.pos.y + LINE.height;
-    const penY = LINE.pos.y + (LINE.height / 3) * W.line.penY(c.pen.progress, c.pen.stop);
     if (shot === 'S1') {
       const C = S1_CAM[k];
       const u = easeInOutCubic(seg(t, T.start, b.s2));
@@ -282,25 +291,32 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
       aperture = 0.02;
     } else if (shot === 'S6') {
+      // level with the gap under the box, a still frame: the pen climbs into it and stops a hair short on "won't"
       const C = S6_CAM[k];
-      // level with the gap under the box: the pen climbs into frame and stops a hair short; then the pull back
-      // the camera rides up with the pen and settles level with the gap as the pen stops
-      const gapTop = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
-      const gap = V(LINE.pos.x, Math.min(gapTop.y, Math.max(penY + 0.08, gapTop.y - S6_RIDE)), LINE.pos.z);
-      const u = easeInOutCubic(seg(t, T.wont + S6_PULL_AT, T.wont + S6_PULL_AT + S6_PULL));
-      pos = gap.clone().add(C.near.clone().lerp(C.far, u));
-      // as the rule folds down toward its foot the aim follows it down
-      tgt = gap.clone().add(V(0, -0.02 - lerp(2.6, LINE.height - 1.6, smooth(seg(t, T.l6End + 0.3, b.s7))) * u, 0));
+      const gap = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
+      const u = glide(seg(t, b.s6, b.s6b));
+      pos = gap.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = gap.clone().add(V(0, -0.02, 0));
       fov = C.fov;
-      focus = pos.distanceTo(gap.clone().add(V(0, -2.2 * u, 0)));
-      aperture = lerp(0.012, 0.02, u);
-      s6pull = u;
+      focus = pos.distanceTo(gap);
+      aperture = 0.012;
+    } else if (shot === 'S6b') {
+      // back on the whole line (still, a slow creep back): it folds itself away
+      const C = S6B_CAM[k];
+      const u = glide(seg(t, b.s6b, b.s7));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = V(LINE.pos.x, LINE.pos.y + LINE.height * C.aim, LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(tgt);
+      aperture = 0.02;
     } else if (shot === 'S7') {
-      // on the paper where RESULT: MODEST ✓ is typed: the head zips along it, then the feed lifts it into view
+      // on the paper where RESULT: MODEST ✓ is typed: a still frame where the line spends the shot (the paper feeds
+      // and lifts inside it; the camera never rides the paper's steps)
       const C = S7_CAM[k];
-      const u = easeInOutCubic(seg(t, b.s7, b.s8a));
+      const u = glide(seg(t, b.s7, b.s8a));
       st.modestLine = st.modestLine ?? W.jobLine(CHORUS_KIT.print.modest.split(' ✓')[0]);
-      const ln = st.modestLine >= 0 ? W.log.linePoint(st.modestLine, t) : W.log.anchor('print');
+      const ml = st.modestLine;
+      const ln = ml >= 0 ? steadyOn((tt) => W.log.linePoint(ml, tt), b.s7, b.s8a) : W.log.anchor('print');
       pos = ln.clone().add(C.a.clone().lerp(C.b, u));
       tgt = ln.clone().add(C.look);
       fov = C.fov;
@@ -310,8 +326,9 @@ const section: CinemaSection = {
       const C = S8A_CAM[k];
       const u = easeInOutCubic(seg(t, b.s8a, b.s8b));
       st.smartLine = st.smartLine ?? W.jobLine(CHORUS_KIT.print.smart.split(' ✓')[0]);
-      // follow the line as it rises out of the printer (the paper's own motion is smooth)
-      const ln = st.smartLine >= 0 ? W.log.linePoint(st.smartLine, t) : W.log.anchor('print');
+      // a still frame where the line spends the shot as it rises out of the printer (never riding the paper's steps)
+      const sl = st.smartLine;
+      const ln = sl >= 0 ? steadyOn((tt) => W.log.linePoint(sl, tt), b.s8a, b.s8b) : W.log.anchor('print');
       pos = ln.clone().add(C.off).add(V(0.03 * u, 0, -0.04 * u));
       tgt = ln.clone();
       fov = C.fov;
@@ -325,35 +342,41 @@ const section: CinemaSection = {
       tgt = tile.clone();
       fov = C.fov;
       aperture = 0.02;
-    } else {
+    } else if (shot === 'S9') {
+      // the timer close, a creep of a few cm: the run hand on the night's first hour
       const C = S9_CAM[k];
       const timer = W.hall.anchor('timer');
-      const u = seg(t, b.s9, T.end);
-      const v = easeInOutCubic(seg(u, S9_HOLD, 1));
-      const near = timer.clone().add(C.timerOff).add(V(0, 0.03 * u, -0.06 * u));
-      pos = near.clone().lerp(C.b, v);
-      pos.y += Math.sin(Math.PI * v) * 0.35;
-      tgt = timer.clone().lerp(C.sky, smooth(seg(v, 0.05, 0.9)));
-      fov = lerp(C.fov, C.fovB, v);
-      focus = lerp(pos.distanceTo(timer), 14, smooth(seg(v, 0.0, 0.6)));
-      aperture = lerp(0.008, 0.015, v);
+      const u = glide(seg(t, b.s9, b.s9b));
+      pos = timer.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = timer.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(timer);
+      aperture = 0.008;
+    } else {
+      // behind the tripod, low: one slow crane up as the lens tilts up the aisle to the skylight's star arcs
+      const C = S9B_CAM[k];
+      const u = glide(seg(t, b.s9b, T.end));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = aim(pos, C.yaw, lerp(C.pitch[0], C.pitch[1], u), 20);
+      fov = C.fov;
+      focus = 14;
+      aperture = 0.015;
     }
-    // a little life on the kick and the hook's hits
-    pos.add(shake(t, 0.004 + 0.012 * c.cue.hook + 0.01 * c.cue.wont + 0.004 * kick, 3));
+    // (no handheld shake and no bump on the beat: the frame holds still, the light moves inside it)
     cin.shot(pos, tgt, { fov, focus, aperture });
 
     const inRoom = shot === 'S7' || shot === 'S8a' || shot === 'S8b';
     W.update(ctx, sub, {
       c,
       breath: c.cue.i,
-      ambientGain: shot === 'S9' ? lerp(1, 0.7, seg(t, b.s9, T.end)) : 1,
-      exposure: shot === 'S9' ? lerp(1.6, 3.5, seg(t, b.s9, T.end)) : 1.6,
+      ambientGain: shot === 'S9' || shot === 'S9b' ? lerp(1, 0.7, seg(t, b.s9, T.end)) : 1,
+      exposure: shot === 'S9' || shot === 'S9b' ? lerp(1.6, 3.5, seg(t, b.s9, T.end)) : 1.6,
       // the bell aisle's script would show far behind the critical line's foot: out while the line has the frame
-      glyphGain: shot === 'S2' ? 1.1 : shot === 'S5' || shot === 'S6' ? 0 : 1,
+      glyphGain: shot === 'S2' ? 1.1 : shot === 'S5' || shot === 'S6' || shot === 'S6b' ? 0 : 1,
       hookGain: shot === 'S1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
-      lineShow: shot === 'S5' || shot === 'S6' || shot === 'S7' ? 1 : 0.0001,
-      lineGlow: shot === 'S6' ? lerp(S6_GLOW, 1, s6pull) : 1,
+      lineShow: shot === 'S5' || shot === 'S6' || shot === 'S6b' || shot === 'S7' ? 1 : 0.0001,
+      lineGlow: shot === 'S6' ? S6_GLOW : 1,
       bellShine: shot === 'S3' || shot === 'S4' ? BELL_SHINE : 1,
       streams: undefined,
       roomLight: inRoom ? 0.35 : 0.2,
@@ -392,7 +415,7 @@ const section: CinemaSection = {
       drawTag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', t, tIn: T.l5, size: P ? 30 : 24 });
       void foot;
     }
-    if (shot === 'S6' || shot === 'S7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

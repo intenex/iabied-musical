@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
-import { seg, clamp01, hash } from '../../../kit/anim.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
+import { minJerk, springKick } from '../../../kit/motion.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { PcRoom, ROOM as RM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
@@ -73,18 +73,6 @@ const PHRASE_RISE = 0.14;
 const POWER_RISE = 0.55;
 /** S1: the reactor panel push (metres closer over the shot) and the drift right */
 const S1_PUSH = 0.28;
-/** S1: the one move from the whole panel in to the two lower rows runs from S1_MOVE[0] before L1 ends to S1_MOVE[1] after
- *  L2 starts (s) */
-const S1_MOVE = [0.5, 1.4];
-/** S5b: the pull back from AI No. 1 to both sheets runs from PLANS_PULL[0] before L15 to PLANS_PULL[1] after its
- *  "smarter" (s) */
-const PLANS_PULL = [0.7, 0.95];
-/** S6b: the move in to the label runs from in[0] before L17 to in[1] after the second "piece"; the move back to the
- *  whole specimen from back[0] before "grown" to back[1] after "numbers" (s). The first must end before the second
- *  starts (piece(2) + in[1] ≤ grown − back[0]) */
-const SPEC_MOVES = { in: [0.12, 0.15], back: [0.5, 0.2] };
-/** S6b: the window's opening frame (m wide, high): close enough that the move in to the label stays slow */
-const SPEC_WIN = { l: [0.78, 0.66], p: [0.68, 0.58] };
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
@@ -360,6 +348,10 @@ interface View {
 function mixV(a: View, b: View, u: number): View {
   return { pos: a.pos.clone().lerp(b.pos, u), target: a.target.clone().lerp(b.target, u), fov: a.fov + (b.fov - a.fov) * u, aperture: a.aperture + (b.aperture - a.aperture) * u };
 }
+function handheld(v: View, t: number, amp: number, seed = 0): View {
+  const s = V(noise1(t * 0.6, seed) + 0.4 * noise1(t * 1.9, seed + 1), noise1(t * 0.55, seed + 2) + 0.4 * noise1(t * 1.7, seed + 3), 0).multiplyScalar(amp);
+  return { ...v, pos: v.pos.clone().add(s), target: v.target.clone().addScaledVector(s, 0.6) };
+}
 /** a framing from A's room, as a View */
 function fr(room: PcRoom, cin: Cinema, name: string, ap = AP_ROOM): View {
   const f = room.framing(name, cin.W / cin.H);
@@ -391,15 +383,16 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const r2 = room.anchor('curseLamp2'), r3 = room.anchor('curseLamp3');
       const whole = frameAt(cin, c.clone().add(V(0.0, P ? 0.02 : -0.04, 0)), P ? 0.92 : 1.05, P ? 1.05 : 1.18, V(-0.14, 0.05, 1), P ? 40 : 30, P ? 0.14 : 0.17);
       const rows = frameAt(cin, V(c.x + (P ? 0.17 : 0.08), (r2.y + r3.y) / 2 + 0.035, 0.12), P ? 0.6 : 0.86, 0.36, V(0.1, 0.03, 1), P ? 40 : 30, 0.2);
-      // held on the whole panel, then ONE slow move in to the rows, then held (mv-14: linear creeps before and after
-      // the move and a handheld wobble throughout)
-      return mixV(whole, rows, minJerk(seg(t, T.l1End - S1_MOVE[0], T.l2 + S1_MOVE[1])));
+      const k = minJerk(seg(t, T.l1End - 0.2, T.l2 + 0.9));
+      const v = mixV(whole, rows, k);
+      v.pos.addScaledVector(v.target.clone().sub(v.pos).normalize(), 0.05 * seg(t, T.start, T.l1End) + 0.04 * seg(t, T.l2 + 0.9, T.l4));
+      return handheld(v, t, 0.0015, 1);
     }
     case 'S2': {
       // across to the AI twin while it powers up
       const a = P ? frameAt(cin, room.anchor('cursesAI').add(V(-0.45, 0, 0)), 0.95, 1.2, V(0.2, 0.05, 1), 44, 0.16) : frameAt(cin, room.anchor('cursesBoth'), 2.1, 1.25, V(0.15, 0.05, 1), 32, 0.18);
       const b = frameAt(cin, room.anchor('cursesAI').add(V(0, -0.02, 0)), 1.05, 1.15, V(0.08, 0.04, 1), P ? 40 : 30, 0.18);
-      return mixV(a, b, minJerk(seg(t, T.l4, T.check)));
+      return handheld(mixV(a, b, minJerk(seg(t, T.l4, T.check))), t, 0.002, 2);
     }
     case 'S3a':
     case 'S4a':
@@ -417,6 +410,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const target = lamp.clone().lerp(worse, D.aim).add(V(0, D.drop, -0.03));
       const fLamp = pos.distanceTo(lamp), fWorse = pos.distanceTo(worse);
       const rack = minJerk(seg(t, tc + WORSE_LAG - 0.12, tc + WORSE_LAG + 0.18));
+      const kick = springKick(t, tc + WORSE_LAG, 7, 0.35) * 0.003;
+      pos.y += kick;
       return { pos, target, fov: D.fov, aperture: AP_MACRO * 1.2, focus: fLamp + (fWorse - fLamp) * rack };
     }
     case 'S3b': {
@@ -452,7 +447,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const near = { pos: s1.clone().add(up.clone().multiplyScalar(PLANS_CAM.near)).add(V(-0.04, 0, 0.02)), target: s1.clone().add(PLANS_CAM.nearAim), fov: P ? 46 : 34, aperture: AP_MACRO };
       const mid = s1.clone().lerp(s2, P ? 0.82 : 0.55);
       const far = { pos: mid.clone().add(up.clone().multiplyScalar(P ? PLANS_CAM.farP : PLANS_CAM.far)).add(V(0, 0.05, 0.05)), target: mid.clone().add(P ? PLANS_CAM.farAimP : PLANS_CAM.farAim), fov: P ? 50 : 36, aperture: AP_MACRO };
-      return mixV(near, far, minJerk(seg(t, T.l15 - PLANS_PULL[0], T.smarter15 + PLANS_PULL[1])));
+      return mixV(near, far, minJerk(seg(t, T.l15 - 0.15, T.smarter15 + 0.2)));
     }
     case 'S6b': {
       // the window: the shutter rises; in to the museum label on "piece by piece" (WIRING DIAGRAM: NONE); up the
@@ -461,21 +456,19 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const card = st.spec.world('card');
       const crown = st.spec.world('crown');
       const fov = P ? 40 : 30;
-      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[P ? 'p' : 'l'][0], SPEC_WIN[P ? 'p' : 'l'][1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
-      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), 0.95, 0.8, V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
+      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.24 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
-      // one slow move in to the label over "Nobody built it piece by piece" (WIRING DIAGRAM: NONE), held; then one slow
-      // move back to the whole specimen as it surges on "grown", held for "billions of numbers" (mv-14: a whip in to
-      // the label and three moves in the shot)
-      void tall;
-      if (t < T.grown - SPEC_MOVES.back[0]) return mixV(win, lab, minJerk(seg(t, T.l17 - SPEC_MOVES.in[0], Math.min(T.piece2 + SPEC_MOVES.in[1], T.grown - SPEC_MOVES.back[0]))));
-      return mixV(lab, all, minJerk(seg(t, T.grown - SPEC_MOVES.back[0], T.numbers + SPEC_MOVES.back[1])));
+      // in to the label early (by "built"), then hold still on it through "piece by piece" so it reads without smear
+      if (t < T.piece2 + 0.3) return mixV(win, lab, minJerk(seg(t, T.l17 - 0.12, T.built + 0.22)));
+      if (t < T.l18 - 0.1) return mixV(lab, tall, minJerk(seg(t, T.grown - 0.25, T.grown + 0.6)));
+      return mixV(tall, all, minJerk(seg(t, T.l18 - 0.1, T.numbers + 0.3)));
     }
     case 'S6c': {
       const c = room.anchor('cursesAI').lerp(room.anchor('specimen'), 0.5);
-      // held still: the lamps stutter and the mind twitches inside the frame (mv-14: a handheld wobble grew on "strange")
-      return frameAt(cin, c, 2.0, 1.1, V(0.25, 0.05, 1), P ? 44 : 32, 0.18);
+      const v = frameAt(cin, c, 2.0, 1.1, V(0.25, 0.05, 1), P ? 44 : 32, 0.18);
+      return handheld(v, t, 0.004 * seg(t, T.acting, T.strange), 3);
     }
     case 'S7a': {
       // along the row of brake-rod levers from the left: the hand comes in from the operator's side, hovers over one
@@ -490,7 +483,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const off = room.anchor('offAxis');
       const D = camTrial(S7B_CAM[P ? 'p' : 'l']);
       const pos = off.clone().add(D.pos);
-      return { pos, target: off.clone().add(D.aim), fov: D.fov, aperture: AP_OFF, focus: pos.distanceTo(off) };
+      const v = { pos, target: off.clone().add(D.aim), fov: D.fov, aperture: AP_OFF, focus: pos.distanceTo(off) };
+      return handheld(v, t, 0.001 + 0.003 * springKick(t, T.down, 5, 0.4), 6);
     }
   }
   return fr(room, cin, 'wide');

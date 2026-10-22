@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, clamp01, lerp, hit, easeInOutCubic, shake } from '../../../kit/anim.ts';
+import { seg, smooth, clamp01, lerp, hit, easeInOutCubic } from '../../../kit/anim.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
 import { ShHall, gradeExposure } from '../../../heroes/sh-hall.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
@@ -164,9 +164,7 @@ const section: CinemaSection = {
         focus = c.pos.distanceTo(ORIGIN);
         ap = 0.02;
     }
-    // a kick on each "loose"
-    const kk = hit(t, T.loose1, 0.15) + hit(t, T.loose2, 0.15);
-    c.pos.add(shake(t * 2, 0.004 + 0.02 * kk, 11));
+    // (no handheld shake and no kick on "loose": the frame holds still; the tape thins on the beats)
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
 
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line

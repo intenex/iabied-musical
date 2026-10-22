@@ -26,9 +26,6 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
  */
 
 const SKIN = 0xc39a80;
-/** PRESS's thumb (ay-hand: metacarpal flex toward the palm, swing, roll; MCP and IP flex): raised and spread so it
- *  rides beside the cap, never into it (render/qa-contact.ts and build.ts poseHand's dome check prove it) */
-const PRESS_THUMB = { flex0: -0.3, swing: -0.3, roll: -0.25, flex: [0.1, 0.07] as [number, number] };
 const POSES = (() => {
   const lift = restPose();
   lift.fingers.forEach((f, i) => {
@@ -39,8 +36,7 @@ const POSES = (() => {
   press.fingers.forEach((f, i) => {
     f.flex = [-0.12 + 0.03 * i, 0.18 + 0.04 * i, 0.08];
   });
-  // the thumb spread out level with the palm, clear of the dome (mv-14: it hung down and sank into the red cap)
-  press.thumb = { ...PRESS_THUMB, flex: [...PRESS_THUMB.flex] as [number, number] };
+  press.thumb = { flex0: 0.3, swing: -0.05, roll: -0.25, flex: [0.18, 0.12] };
   return { lift, press };
 })();
 

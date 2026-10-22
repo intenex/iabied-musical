@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { softFollow, steadyOn, glide, softMax, softMin } from './cam.ts';
 import { chorusState } from '../../../heroes/sh-chorus.ts';
 import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
@@ -73,10 +74,16 @@ const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.4
 const F4 = { near: 7.5, l: { a: V(0.78, -0.26, -1.12), b: V(0.68, -0.23, -1.02), look: V(-0.7, 0.04, -0.22), fov: 40 }, p: { a: V(0.5, -0.3, -1.4), b: V(0.44, -0.27, -1.3), look: V(-0.12, 0.08, -0.1), fov: 58 } };
 /** the critical line (C's place) */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
-/** F5: from the floor under the line, looking up (the target follows the pen) */
+/** F5: from the floor under the line, looking up (the aim follows the pen softly, F5_FOLLOW s each side: the pen
+ *  climbs bead by bead and a hard follow jerked the frame on every bead) */
+const F5_FOLLOW = 0.45;
+/** the aim's floor and ceiling are rounded by this much (m): a hard clamp kinks the tilt when it lets go */
+const AIM_ROUND = 0.8;
 const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: { a: V(0.8, 0.22, -17.4), b: V(0.7, 0.3, -17.7), fov: 74 } };
-/** F6: from above the box, looking down the line; how long F6 holds past line 6's end */
-const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.6, 8.6, -16.2), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.3, 8.8, -15.8), fov: 56 } };
+/** F6: from above the box, looking down the line; one slow drift back (a → b) and a tilt down the line by F6_TILT m
+ *  as it folds (half the old move: it peaked at 52 px a frame); how long F6 holds past line 6's end */
+const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.3, 8.35, -16.8), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.1, 8.5, -16.45), fov: 56 } };
+const F6_TILT = 1.2;
 const F6_HOLD = 0.9;
 /** F7: in front of the printer (offset from its print line) and where it looks */
 /** (close on the paper over the printer: the camera follows the first THEOREM line as it rises out of the platen;
@@ -241,14 +248,16 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const b = bounds(T);
     const c = chorusState(T, t);
-    const kick = ctx.clock.audio.kickP(t, 0.12);
 
     let pos = new THREE.Vector3();
     let tgt = new THREE.Vector3();
     let fov = 40;
     let focus: number | undefined;
     let aperture = 0.02;
-    const penY = LINE.pos.y + (LINE.height / 3) * W.line.penY(c.pen.progress, c.pen.stop);
+    const penAt = (tt: number) => {
+      const cc = chorusState(T, tt);
+      return LINE.pos.y + (LINE.height / 3) * W.line.penY(cc.pen.progress, cc.pen.stop);
+    };
     const boxY = LINE.pos.y + LINE.height;
     if (shot === 'F1') {
       const C = F1[k];
@@ -288,17 +297,18 @@ const section: CinemaSection = {
       aperture = 0.016;
     } else if (shot === 'F5') {
       const C = F5[k];
-      const u = easeInOutCubic(seg(t, b.f5, b.f6));
+      const u = glide(seg(t, b.f5, b.f6));
       pos = C.a.clone().lerp(C.b, u);
-      tgt = V(LINE.pos.x, Math.min(Math.max(penY, LINE.pos.y + 2.2), boxY - 0.6), LINE.pos.z);
+      const pen = softFollow((tt) => V(LINE.pos.x, penAt(tt), LINE.pos.z), t, F5_FOLLOW);
+      tgt = V(LINE.pos.x, softMin(softMax(pen.y, LINE.pos.y + 2.2, AIM_ROUND), boxY - 0.6, AIM_ROUND), LINE.pos.z);
       fov = C.fov;
-      focus = pos.distanceTo(V(LINE.pos.x, penY, LINE.pos.z));
+      focus = pos.distanceTo(pen);
       aperture = 0.02;
     } else if (shot === 'F6') {
       const C = F6[k];
-      const u = easeInOutCubic(seg(t, T.wont, b.f7));
+      const u = glide(seg(t, T.wont, b.f7));
       pos = C.a.clone().lerp(C.b, u);
-      tgt = V(LINE.pos.x, boxY - 0.5 - 2.4 * u, LINE.pos.z);
+      tgt = V(LINE.pos.x, boxY - 0.5 - F6_TILT * u, LINE.pos.z);
       fov = C.fov;
       focus = pos.distanceTo(V(LINE.pos.x, boxY - 0.4, LINE.pos.z));
       aperture = 0.02;
@@ -306,7 +316,9 @@ const section: CinemaSection = {
       const C = F7[k];
       const u = easeInOutCubic(seg(t, b.f7, b.f8a));
       st.theorem = st.theorem ?? W.jobLine(F7_MATCH);
-      const ln = st.theorem >= 0 ? W.log.linePoint(st.theorem, t) : W.log.anchor('print');
+      // a still frame where the line spends the shot (never riding the paper's feeds and lifts)
+      const th = st.theorem;
+      const ln = th >= 0 ? steadyOn((tt) => W.log.linePoint(th, tt), b.f7, b.f8a) : W.log.anchor('print');
       pos = ln.clone().add(C.a.clone().lerp(C.b, u));
       tgt = ln.clone().add(C.look);
       fov = C.fov;
@@ -331,7 +343,7 @@ const section: CinemaSection = {
       focus = lerp(5, 20, u);
       aperture = 0.016;
     }
-    pos.add(shake(t, 0.004 + 0.014 * c.cue.hook + 0.01 * c.cue.wont + 0.005 * kick, 7));
+    // (no handheld shake and no bump on the beat: the frame holds still, the light moves inside it)
     cin.shot(pos, tgt, { fov, focus, aperture });
 
     const inRoom = shot === 'F7' || shot === 'F8a';

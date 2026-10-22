@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
+import { seg, clamp01, shake, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO } from '../../../kit/motion.ts';
 import { ROOM as ROOM_LOOK, MANUAL } from '../look.ts';
 import { SHARED, BUILD } from '../copy.ts';
@@ -85,13 +85,8 @@ const RODS_AFTER = 0.02;
 /** THE GAUGE through the night (sparks per 10,000): stalling, back to steady, the climb, the creep after the stop,
  *  the reading just under the red line when the drop hits, then slammed to the stop pin */
 const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 10063, slamTo: 10990 };
-/** THE GAUGE's "Stop!" on screen: its nixie caps big (S8b, and its pre-roll under S8) */
-const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
-/** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
-const STOP_HIDDEN = 0.01;
-/** S9: the camera's move from the rod clock across to the millisecond counter runs from "eighteen" to this long after
- *  "down" ends (s) */
-const RACE_PAN_END = 0.5;
+/** the ATTEMPT 4 stamp: camera kick (m) */
+const STAMP_KICK = 0.006;
 /** the hall's tubes: the pool over the shot's subject (row nearest the board) and the night level elsewhere */
 const POOL = { near: 1.0, mid: 0.3, far: 0.06, back: 0.4 };
 /** the hall's master level before the alarm, and under it */
@@ -138,8 +133,6 @@ const DROP_GLOW = 1.3;
 const DROP_POWER = 4;
 const DROP_SPARKS = 1.0;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
-/** the drop: the model's tremble (pc-core shake, cm): steady part and the part on each kick */
-const DROP_TREMBLE = [0.12, 0.3];
 /** the alarm after the hit (the beacons stay, dimmer: the supply is browning out) */
 const ALARM_DROP = 0.15;
 /** the upper plate: how high it's thrown (cm, the model's scale), and where it lands when it falls back (D4): upside
@@ -578,8 +571,7 @@ const section: CinemaSection = {
           ? Math.max(0.2 * seg(t, T.first, T.hottestEnd), DROP_STEAM.flash * easeIO(seg(t, D0 + 0.5, D1), 1.4, 1.4))
           : DROP_STEAM.flash + (DROP_STEAM.over - DROP_STEAM.flash) * seg(t, D2 - 0.4, D2 + 0.6) + (DROP_STEAM.hall - DROP_STEAM.over) * seg(t, D3, D3 + 1.5) +
             0.3 * Math.exp(-Math.max(0, t - (D3 + LID_LAND)) / 0.5) * (t > D3 + LID_LAND ? 1 : 0),
-      // the model trembles as it tears itself apart (the camera holds still: mv-14 took its handheld shake out)
-      shake: t < T.drop ? 0.04 * seg(t, T.hottest, T.drop) : (DROP_TREMBLE[0] + DROP_TREMBLE[1] * kickP) * (1 - 0.6 * seg(t, D3, D5)),
+      shake: t < T.drop ? 0.06 * seg(t, T.hottest, T.drop) : (0.25 + 0.8 * kickP) * (1 - 0.6 * seg(t, D3, D5)),
       sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : 1.8 + (DROP_SPARKS - 1.8) * seg(t, D0, D1),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
@@ -621,6 +613,7 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const u = clamp01((sub.t - sh.a) / Math.max(0.01, sh.b - sh.a));
     let pos = V(0, 1.7, 3), tgt = V(0, 1.6, 0), fov = 32, aperture = 0.004, roll = 0;
+    let jolt = 0;
     const deskN = room.deskNormal();
     const upSlope = V(0, ROOM.board.faceY0 - ROOM.board.deskFrontY, -ROOM.board.deskFrontZ).normalize();
     const coreW = (p: THREE.Vector3) => core.group.localToWorld(p.clone());
@@ -643,7 +636,7 @@ const section: CinemaSection = {
       case 'S0': {
         // the wall clock over UNIT 4, at night: a slow tilt down from it toward the desk
         const ck = room.anchor('clock');
-        const k = minJerk(u);
+        const k = easeIO(u, 1.4, 1.8);
         // 9:16: the clock over UNIT 4, both whole, with the dark wall above them for the printout strip (lyrics())
         const a = P ? fit(lerpV(ck, room.anchor('unit4'), S0_P_MID), V(0.1, -0.12, 1), 0.6, S0_P_H, 30, A, 0) : fit(ck, V(0.1, -0.12, 1), 0.9, 0.5, 30, A, 0);
         pos = a.pos.clone().add(V(0.05 * k, -0.06 * k, -0.1 * k));
@@ -658,7 +651,7 @@ const section: CinemaSection = {
         const dir = deskN.clone().add(V(0.18, 0, 0.42));
         const a = fit(lerpV(C, title, 0.4), dir, P ? 0.28 : 0.44, P ? 0.46 : 0.3, 30, A, 0.12);
         const b = fit(title.clone().addScaledVector(upSlope, -0.02), dir.clone().add(V(-0.08, 0, 0)), P ? 0.24 : 0.36, P ? 0.38 : 0.22, 30, A, 0.14);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.4, 2);
         pos = lerpV(a.pos, b.pos, k);
         tgt = lerpV(a.target, b.target, k);
         fov = 30;
@@ -667,7 +660,7 @@ const section: CinemaSection = {
       }
       case 'S2': {
         const a = raise(coreView('face'), P ? CORE_RAISE_P : CORE_RAISE_L);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.5, 2);
         pos = lerpV(a.pos.clone().add(V(0.05, 0.08, 0.15)), a.pos.clone().add(V(-0.03, -0.02, -0.05)), k);
         tgt = lerpV(a.target.clone().add(V(0, 0.03, 0)), a.target.clone().add(V(0, -0.02, 0)), k);
         fov = a.fov;
@@ -679,16 +672,17 @@ const section: CinemaSection = {
         const tab = C.clone().addScaledVector(upSlope, 0.297 * (0.5 - (SHEET.rowY[0] + SHEET.rowH * 2.1) / SHEET.H)).add(V(0.01, 0, 0));
         const dir = deskN.clone().add(V(-0.16, 0, 0.36));
         const a = fit(tab, dir, P ? 0.22 : 0.3, P ? 0.36 : 0.19, 30, A, 0.1);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.2, 2);
         pos = a.pos.clone().addScaledVector(dir.clone().normalize(), 0.06 * (1 - k));
         tgt = a.target;
         fov = 30;
         aperture = 0.003;
+        jolt = STAMP_KICK * springKick(t, T.fourth, 7, 0.3);
         break;
       }
       case 'S4a': {
         const f = room.framing('rods', A);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.4, 2);
         // the board sits a little high in frame so the read-along strip clears its bottom row of dials
         const lift = P ? 0 : S4A_LIFT;
         pos = push(f, P ? 1.0 : 1.24, P ? 0.86 : 1.1, k, V(-0.1 + 0.08 * k, 0.02 - lift, 0));
@@ -704,56 +698,61 @@ const section: CinemaSection = {
         // the counter (with its RODS IN plate) over the rule plate, all kept above the lyric band; a gentle push for "eight"
         const a = fit(mid, V(0.12, 0.06, 1), P ? 0.44 : 0.68, P ? 0.7 : 0.46, 30, A, 0.2);
         const b = fit(mid.clone().lerp(cnt, 0.12), V(0.06, 0.05, 1), P ? 0.4 : 0.6, P ? 0.62 : 0.41, 30, A, 0.22);
-        const k = minJerk(seg(t, T.they - 0.2, T.eightEnd + 0.2));
+        const k = easeIO(seg(t, T.they - 0.2, T.eightEnd + 0.2), 1.5, 2.5) * 0.85 + 0.15 * u;
         pos = lerpV(a.pos, b.pos, k);
         tgt = lerpV(a.target, b.target, k);
         fov = 30;
         aperture = 0.004;
+        jolt = 0.002 * springKick(t, T.eight, 8, 0.35);
         break;
       }
       case 'S5': {
         const f = room.framing('chart', A);
         const pen = room.anchor('chartPen0');
-        const k = minJerk(u);
+        const k = easeIO(u, 1.2, 1.8);
         pos = push(f, 0.8, 0.6, k, V(0.04, -0.02, 0));
         tgt = lerpV(f.target, pen, 0.3 + 0.2 * k);
         fov = f.fov;
         aperture = 0.005;
+        jolt = 0.0015 * seg(t, T.climbing1, T.climbing2);
         break;
       }
       case 'S6': {
         // the four curse lamps burn together under their sign: a fast push in (the caption rides above)
         const f = room.framing('curses', A);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.1, 1.6);
         const a = fit(f.target.clone().add(V(0, 0.1, 0)), f.pos.clone().sub(f.target), P ? 1.0 : 1.2, P ? 1.5 : 1.0, f.fov, A, P ? S6_LOW_P : 0.14);
         pos = a.pos.clone().lerp(a.target, 0.22 * k).add(V(-0.16 + 0.12 * k, 0.02, 0));
         tgt = a.target.clone();
         fov = f.fov;
         aperture = 0.006;
         roll = 0.03 * (1 - k);
+        jolt = 0.004;
         break;
       }
       case 'S7': {
         // down the hall from its left end at speed (the core stands far off at the right, small)
-        const k = minJerk(u);
+        const k = easeIO(u, 1.3, 1.3);
         pos = V(HALL_LEFT.pos[0] + 1.5 * k, HALL_LEFT.pos[1] - 0.05 * k, HALL_LEFT.pos[2] - 0.5 * k);
         tgt = V(HALL_LEFT.target[0] + 0.4 * k, HALL_LEFT.target[1], HALL_LEFT.target[2]);
         fov = P ? 62 : 44;
         aperture = 0.008;
         roll = -0.02 + 0.03 * k;
+        jolt = 0.012;
         break;
       }
       case 'S8': {
         // from the front-left: the EMERGENCY STOP plate reads; the right hand comes in from the front-right
         const es = room.anchor('estop');
         const plateAt = room.deskPoint(0, 0.86, 0);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.4, 2);
         const a = fit(lerpV(es, plateAt, 0.3).addScaledVector(deskN, 0.02), V(-0.4, 0.8, 0.6), P ? 0.46 : 0.78, P ? 0.78 : 0.47, 30, A, 0.1);
         // a slow drift right, toward the hand's side (no push: the cap and the plate both stay in the frame)
         pos = a.pos.clone().add(V(0.05 * k, -0.01 * k, 0));
         tgt = a.target.clone().add(V(0.02 * k, 0, 0));
         fov = 30;
         aperture = 0.004;
+        jolt = 0.003 * springKick(t, T.stop, 7, 0.3);
         break;
       }
       case 'S8b':
@@ -761,22 +760,23 @@ const section: CinemaSection = {
         // THE GAUGE: "Stop!" (the needle creeping under the red line), then the drop: the slam past it, GONE
         const dial = st.set.at('dial');
         const f = room.framing('gauge', A);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.2, 1.8);
         const dir = f.pos.clone().sub(f.target).normalize().add(V(-0.08, 0.04, 0));
         const a = fit(dial, dir, P ? 0.36 : 0.62, P ? 0.6 : 0.4, f.fov, A, 0.1);
         pos = a.pos.clone().lerp(a.target, (sh.s === 'S8b' ? 0.08 : 0.12) * k);
         tgt = a.target;
         fov = f.fov;
         aperture = 0.004;
+        jolt = sh.s === 'S8b' ? 0.004 * springKick(t, T.gaugeStop, 6, 0.3) : 0.012 * springKick(t, T.drop, 6, 0.3) + 0.004 * kickP;
         break;
       }
       case 'S9': {
         const f = room.framing('timer', A);
         const clockP = room.slots.timer.localToWorld(timer.anchor('clock'));
         const cntP = room.slots.timer.localToWorld(timer.anchor('counter'));
-        const k = minJerk(u);
+        const k = easeIO(u, 1.3, 2);
         // on "eighteen" lean into the clock; on "seconds … down" across to the millisecond counter
-        const pan = minJerk(seg(t, T.eighteen, T.downEnd + RACE_PAN_END));
+        const pan = easeIO(seg(t, T.seconds - 0.2, T.downEnd + 0.1), 1.6, 2);
         const lean = lerpV(clockP, cntP, pan);
         if (P) {
           // 9:16: the core stands a metre in front of this panel, so stay close: the clock, then across to the counter
@@ -800,6 +800,7 @@ const section: CinemaSection = {
         tgt = lerpV(a.target, b.target, k);
         fov = a.fov + (b.fov - a.fov) * k * 0.85;
         aperture = 0.004;
+        jolt = 0.002 * springKick(t, T.hottest, 6, 0.35);
         break;
       }
       case 'S11': {
@@ -814,33 +815,34 @@ const section: CinemaSection = {
         const a = P
           ? fit(figC, n.clone().addScaledVector(pageUp, -0.25), PLATE_W * 0.9, PLATE_W * 0.9 * 0.6, 30, A, 0.08)
           : fit(c.clone().addScaledVector(pageUp, -0.004), n.clone().addScaledVector(pageUp, -0.22), PLATE_W * 1.02, ph * 1.24, 30, A, 0.11);
-        const k = minJerk(u);
+        const k = easeIO(u, 1.2, 1.6);
         pos = a.pos.clone().addScaledVector(n, -0.03 * k);
         tgt = a.target;
         fov = 30;
         aperture = 0.002;
+        jolt = 0.002 * springKick(t, T.gas, 7, 0.3);
         break;
       }
       case 'D1': {
-        // white-hot from the bottom up, the water flashing to steam: hold the face, a slow pull back
+        // white-hot from the bottom up, the water flashing to steam: hold the face, a slow pull back with the shake
         const a = coreView('face');
-        const k = minJerk(u);
-        pos = a.pos.clone().add(V(0, 0.03, 0.12 + 0.3 * k));
+        pos = a.pos.clone().add(V(0, 0.03, 0.12 + 0.3 * u));
         tgt = a.target.clone();
-        fov = a.fov * (1 + 0.08 * k);
+        fov = a.fov * (1 + 0.08 * u);
         aperture = 0.003;
+        jolt = 0.006 + 0.012 * kickP;
         break;
       }
       case 'D2': {
         // the plate lifts: rise with it
         const a = coreView('face');
         const b = coreView('plate');
-        // it opens exactly where D1 ends (D1 ends still; a near-identical framing cut in would read as a jump)
-        const k = minJerk(u);
-        pos = lerpV(a.pos.clone().add(V(0, 0.03, 0.42)), b.pos.clone().add(V(0.05, -0.08, 0.35)), k);
+        const k = easeIO(u, 1.4, 1.8);
+        pos = lerpV(a.pos.clone().add(V(0, 0.03, 0.4)), b.pos.clone().add(V(0.05, -0.08, 0.35)), k);
         tgt = lerpV(a.target, b.target.clone().add(V(0, 0.1, 0)), k);
-        fov = a.fov * 1.08 * (1 - k) + b.fov * 1.1 * k;
+        fov = (a.fov * (1 - k) + b.fov * k) * 1.1;
         aperture = 0.003;
+        jolt = 0.006 + 0.014 * kickP;
         break;
       }
       case 'D3': {
@@ -848,25 +850,32 @@ const section: CinemaSection = {
         // on its plinth (the plinth's top edge stays in frame for scale); low, a slow tilt up with the plate, which
         // reads as a silhouette lit from below against the dark board top and ceiling
         const cc = coreW(core.anchor('center'));
-        const k = minJerk(u);
+        const k = easeIO(u, 1.3, 2);
         const o = P ? OVER_CAM.p : OVER_CAM.l;
         tgt = cc.clone().add(V(0, o.up[0] + (o.up[1] - o.up[0]) * k, 0));
         pos = cc.clone().add(V(o.off[0], o.up[0] + o.off[1], o.off[2] * (1 - 0.05 * k)));
         fov = o.fov;
         aperture = 0.003;
+        jolt = 0.004 + 0.012 * kickP;
         break;
       }
       case 'D4':
       case 'D5': {
         // down the hall as the lights die, the core's glow at the right
         const f = room.framing('hall', A);
-        const k = minJerk(clamp01((t - D3) / (D5 - D3 + 0.6)));
+        const k = easeIO(clamp01((t - D3) / (D5 - D3 + 0.6)), 1.2, 1.8);
         pos = f.pos.clone().add(V(0.3 - 0.5 * k, 0.05, 0.4 - 0.4 * k));
         tgt = f.target.clone();
         fov = f.fov;
         aperture = 0.006;
+        jolt = 0.003 + 0.006 * kickP * (1 - k) + 0.01 * springKick(t, D3 + LID_LAND, 6, 0.3);
         break;
       }
+    }
+    if (jolt > 0) {
+      const s = shake(t * 3, jolt, 11);
+      pos.add(s);
+      tgt.add(s.multiplyScalar(0.5));
     }
     cin.shot(pos, tgt, { fov, aperture, roll });
     cin.scene.background = new THREE.Color(PC.night);
@@ -976,11 +985,8 @@ const section: CinemaSection = {
     if (sh === 'S11') return { ...MANUAL, place: 'low' };
     // S0 in 9:16: the strip on the dark wall above the clock (low, it would sit on UNIT 4's big letters)
     if (sh === 'S0' && ctx.cin.portrait) return { ...ROOM_LOOK, place: 'high' };
-    // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it (S8b). Under S8 its pre-roll is
-    // kept off the engineer's printout strip (the strip's paper spans every line in the stack: "STOP!" printed faint
-    // on it for the last 0.3 s of S8, mv-14), so it arrives with the cut to the gauge that sings it
-    if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
-    if (sh === 'S8') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
+    // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it
+    if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { font: 'display', theme: 'fire', scale: 1.7 } } };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
     return { ...ROOM_LOOK, place: 'low' };
   },
@@ -1076,76 +1082,23 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   // along its front's normal; from then on clear the cap, collar and desk along the desk's normal
   const stages: [Box[], THREE.Vector3][] = lifting || t < tB1 + 0.15 ? [[guardBoxes, guardN]] : [];
   if (!lifting) stages.push([restBoxes, yE]);
-  // the red cap is a squashed dome (pc-room: a hemisphere of r 4.5 cm scaled 0.55 tall): checked as that shape, not its
-  // inscribed box, whenever the hand is over it (mv-14: the thumb sank into the dome's rim, inside the old box)
-  const dome = estopDome(room, yE, zE, X);
-  const domePen = (sp: { c: THREE.Vector3; r: number }) => sp.r - dome.dist(sp.c);
   for (const [seatOn, dir] of stages)
     for (let pass = 0; pass < 10; pass++) {
       let pen = 0;
-      for (const sp of hand.spheres()) {
-        for (const b of seatOn) pen = Math.max(pen, sp.r - boxDistance(b, sp.c));
-        if (!lifting) pen = Math.max(pen, domePen(sp));
-      }
+      for (const sp of hand.spheres()) for (const b of seatOn) pen = Math.max(pen, sp.r - boxDistance(b, sp.c));
       if (pen <= 0) break;
       pos = pos.clone().addScaledVector(dir, pen + 0.0003);
       hand.apply(pos, quat, pose, true);
     }
-  // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap (its dome:
-  // a slab tangent to it under whichever part of the hand comes closest), the collar and the desk. The finger pads
-  // may rest on the guard's front edge and the heel on the cap (a hair).
-  contactCheck(
-    'build estop',
-    t,
-    () => hand.spheres(),
-    () => [...estopBoxes(room, yE, zE, X, guardAt(T, t), room.anchor('estopCap')), dome.slabUnder(hand.spheres())],
-    {
-      tol: 0.0006,
-      allow: [
-        { box: 'guard-front', parts: ['index.2', 'middle.2', 'index.1', 'middle.1'], depth: 0.0015 },
-        { box: 'cap', parts: ['palm'], depth: 0.002 },
-        { box: 'cap-dome', parts: ['palm'], depth: 0.002 },
-      ],
-    },
-  );
-}
-
-/** the EMERGENCY STOP's red dome (pc-room: a hemisphere of radius ESTOP_DOME.r scaled ESTOP_DOME.sy tall, its top at
- *  the estopCap anchor): a signed distance (first order, metres) and, for the contact QA, a thin slab tangent to the
- *  dome under the hand part closest to it */
-const ESTOP_DOME = { r: 0.045, sy: 0.55, topAboveCentre: 0.025 };
-function estopDome(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X: THREE.Vector3) {
-  const { r: R, sy: SY } = ESTOP_DOME;
-  const c = room.anchor('estopCap').addScaledVector(yE, -ESTOP_DOME.topAboveCentre);
-  const local = (p: THREE.Vector3) => {
-    const d = p.clone().sub(c);
-    return V(d.dot(X), d.dot(yE), d.dot(zE));
-  };
-  const dist = (p: THREE.Vector3) => {
-    const q = local(p);
-    if (q.y < 0) return Math.max(Math.hypot(q.x, q.z) - R, -q.y);
-    const L = Math.hypot(q.x, q.y / SY, q.z);
-    const g = Math.hypot(q.x, q.y / (SY * SY), q.z) / Math.max(1e-9, L);
-    return (L - R) / g;
-  };
-  const slabUnder = (spheres: { c: THREE.Vector3; r: number }[]): Box => {
-    let best = spheres[0]?.c ?? c.clone().addScaledVector(yE, 1), bd = Infinity;
-    for (const sp of spheres) {
-      const d = dist(sp.c) - sp.r;
-      if (d < bd) (bd = d), (best = sp.c);
-    }
-    // the dome's normal at the nearest point (gradient of the scaled sphere), the slab's top on the surface
-    const q = local(best);
-    const qy = Math.max(0, q.y);
-    const n = V(q.x, qy / (SY * SY), q.z).normalize();
-    const nW = X.clone().multiplyScalar(n.x).addScaledVector(yE, n.y).addScaledVector(zE, n.z).normalize();
-    const surf = best.clone().addScaledVector(nW, -dist(best));
-    const o = new THREE.Object3D();
-    o.position.copy(surf).addScaledVector(nW, -0.004);
-    o.quaternion.setFromUnitVectors(V(0, 1, 0), nW);
-    return boxOf(o, { x: 0.012, y: 0.008, z: 0.012 }, 'cap-dome');
-  };
-  return { dist, slabUnder };
+  // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap, the
+  // collar and the desk. The finger pads may rest on the guard's front edge and the heel on the cap (a hair).
+  contactCheck('build estop', t, () => hand.spheres(), () => estopBoxes(room, yE, zE, X, guardAt(T, t), room.anchor('estopCap')), {
+    tol: 0.0006,
+    allow: [
+      { box: 'guard-front', parts: ['index.2', 'middle.2', 'index.1', 'middle.1'], depth: 0.0015 },
+      { box: 'cap', parts: ['palm'], depth: 0.002 },
+    ],
+  });
 }
 
 /** the EMERGENCY STOP's parts as oriented boxes (A's geometry in pc-room.ts: the guard hinged at estopHinge, the

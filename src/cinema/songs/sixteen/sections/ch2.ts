@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { softFollow, glide, softMax } from './cam.ts';
 import { chorusState, type AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
@@ -49,7 +50,8 @@ const VIOLET = 0.7;
 /** B0: low in the cold aisle (a → b creep, then lift by B0_LIFT m over the last B0_LIFT_DUR s) */
 const B0_CAM = { l: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.5, -40), fov: 40 }, p: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.9, -40), fov: 62 } };
 const B0_LIFT = 1.4;
-const B0_LIFT_DUR = 1.2;
+/** (the lift eases in over this long before C1, minimum-jerk, so it blends into the creep without a corner) */
+const B0_LIFT_DUR = 2.2;
 /** B0: lines of script written ACROSS the cold aisle overhead, one after another deeper down it (depths, heights,
  *  body height, the aisle's width they span) */
 const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
@@ -76,10 +78,16 @@ const C4_HEARS = { along: 0.4, y: 2.28 };
 const AISLE_Z = -25.2;
 /** the critical line: longer than ch1's (ten zeros), over the task cluster */
 const LINE = { pos: V(0, 0.55, -19.6), height: 7.4, zeros: 10, yaw: Math.PI };
-/** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen) */
+/** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen; the aim follows the
+ *  pen softly, C5_FOLLOW s each side, since the pen climbs bead by bead) */
+const C5_FOLLOW = 0.45;
+/** the aim's floor and ceiling are rounded by this much (m): a hard clamp kinks the tilt when it lets go */
+const AIM_ROUND = 0.8;
 const C5_CAM = { l: { a: V(1.3, 0.9, -26.5), b: V(1.0, 4.6, -25.0), fov: 46 }, p: { a: V(1.1, 0.9, -26.8), b: V(0.9, 4.4, -25.4), fov: 68 } };
-/** C6: above the box looking down the line (offset from the box; a → b pull up as it folds) */
-const C6_CAM = { l: { a: V(0.7, 1.1, -1.2), b: V(1.6, 3.4, -3.6), fov: 40 }, p: { a: V(0.6, 1.2, -1.4), b: V(1.4, 3.6, -4.2), fov: 58 } };
+/** C6: above the box looking down the line, a still frame (offset from the box; a → b a creep of a few cm): the pen
+ *  stops a hair short below it and the rule folds away down the line inside the frame. (It used to pull up and back in
+ *  1.1 s as the line folded: a whip.) */
+const C6_CAM = { l: { a: V(0.7, 1.1, -1.2), b: V(0.76, 1.16, -1.28), fov: 40 }, p: { a: V(0.6, 1.2, -1.4), b: V(0.65, 1.26, -1.48), fov: 58 } };
 const C6_HOLD = 1.1;
 const C6_GLOW = 0.6;
 /** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
@@ -193,7 +201,6 @@ const section: CinemaSection = {
     const shot = shotAt(T, sub.frameT);
     const b = bounds(T);
     const c = chorusState(T, t);
-    const kick = ctx.clock.audio.kickP(t, 0.12);
 
     let pos = new THREE.Vector3();
     let tgt = new THREE.Vector3();
@@ -201,13 +208,16 @@ const section: CinemaSection = {
     let focus: number | undefined;
     let aperture = 0.02;
     const k3 = LINE.height / 3;
-    const penY = LINE.pos.y + k3 * W.line.penY(c.pen.progress, c.pen.stop);
+    const penAt = (tt: number) => {
+      const cc = chorusState(T, tt);
+      return LINE.pos.y + k3 * W.line.penY(cc.pen.progress, cc.pen.stop);
+    };
     const boxY = LINE.pos.y + LINE.height;
     if (shot === 'B0') {
       const C = B0_CAM[k];
       const u = easeInOutCubic(seg(t, T.start, b.c1));
       pos = C.a.clone().lerp(C.b, u);
-      pos.y += B0_LIFT * easeInOutCubic(seg(t, b.c1 - B0_LIFT_DUR, b.c1));
+      pos.y += B0_LIFT * glide(seg(t, b.c1 - B0_LIFT_DUR, b.c1));
       tgt = C.tgt.clone();
       fov = C.fov;
       focus = 4.5;
@@ -250,20 +260,22 @@ const section: CinemaSection = {
       aperture = 0.012;
     } else if (shot === 'C5') {
       const C = C5_CAM[k];
-      const u = easeInOutCubic(seg(t, b.c5, b.c6));
+      const u = glide(seg(t, b.c5, b.c6));
       pos = C.a.clone().lerp(C.b, u);
-      tgt = V(LINE.pos.x, lerp(LINE.pos.y + 2.5, Math.max(penY, LINE.pos.y + 2.5) + 0.6, 0.7), LINE.pos.z);
+      // the aim follows the pen softly (it climbs bead by bead: a hard follow jerks the frame on every bead)
+      const pen = softFollow((tt) => V(LINE.pos.x, penAt(tt), LINE.pos.z), t, C5_FOLLOW);
+      tgt = V(LINE.pos.x, lerp(LINE.pos.y + 2.5, softMax(pen.y, LINE.pos.y + 2.5, AIM_ROUND) + 0.6, 0.7), LINE.pos.z);
       fov = C.fov;
-      focus = pos.distanceTo(V(LINE.pos.x, penY, LINE.pos.z));
+      focus = pos.distanceTo(pen);
       aperture = 0.02;
     } else if (shot === 'C6') {
       const C = C6_CAM[k];
       const box = V(LINE.pos.x, boxY, LINE.pos.z);
-      const u = easeInOutCubic(seg(t, T.l6End, b.c7));
+      const u = glide(seg(t, b.c6, b.c7));
       pos = box.clone().add(C.a.clone().lerp(C.b, u));
-      tgt = box.clone().add(V(0, -0.5 - 3.0 * u, 0));
+      tgt = box.clone().add(V(0, -0.5, 0));
       fov = C.fov;
-      focus = pos.distanceTo(box) + 1.5 * u;
+      focus = pos.distanceTo(box);
       aperture = 0.016;
     } else if (shot === 'C7') {
       const C = C7_CAM[k];
@@ -275,14 +287,14 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else {
       const C = C8_CAM[k];
-      const u = easeInOutCubic(seg(t, b.c8, T.end + 0.6));
+      const u = glide(seg(t, b.c8, T.end));
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
       focus = pos.distanceTo(tgt);
       aperture = 0.016;
     }
-    pos.add(shake(t, 0.004 + 0.012 * c.cue.hook + 0.01 * c.cue.wont + 0.005 * kick, 7));
+    // (no handheld shake and no bump on the beat: the frame holds still, the light moves inside it)
     cin.shot(pos, tgt, { fov, focus, aperture });
 
     W.update(ctx, sub, {

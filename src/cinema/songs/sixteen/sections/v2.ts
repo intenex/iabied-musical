@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, clamp01, lerp, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { steadyOn, glide } from './cam.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
 import { AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { ShHall, HALL, rackAt, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
@@ -89,8 +90,12 @@ const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
   [1, -10.8, 'hold'],
   [1, -11.9, null],
 ];
-/** C: camera travel time between panels */
-const POSTER_MOVE = 0.42;
+/** C: the poster's framings change by a CUT this long before "words" (panel 2) and "yesterday" (panel 3); each framing
+ *  creeps in by POSTER_CREEP of its distance. (They used to whip from panel to panel in 0.42 s.) */
+const POSTER_CUT = 0.3;
+const POSTER_CREEP = 0.05;
+/** B: the push from the guard onto its LISTEN FOR card runs from "listen" to this long after "escape" */
+const CARD_PUSH_END = 0.3;
 /** C: the beacon sweeps this many passes over this long from "yesterday" */
 const BEACON = { passes: 2, dur: 1.1 };
 /** D: the chart spreads over this long, starting this far before "language" */
@@ -318,8 +323,8 @@ const section: CinemaSection = {
         // the push: from the aisle onto the bell (landing on "guard"), then onto its card on "escape"
         const gong = bellGong();
         const card = S.bell.anchor('card');
-        const u1 = smooth(seg(t, T.db[4], T.guard + 0.1));
-        const u2 = smooth(seg(t, T.escape - 0.45, T.escape + 0.35));
+        const u1 = glide(seg(t, T.db[4], T.guard + 0.1));
+        const u2 = glide(seg(t, T.listen, T.escape + CARD_PUSH_END));
         const look = gong.clone().lerp(card, u2);
         const far = V(0.1, 1.85, -5.4);
         const near = gong.clone().add(V(-1.05, -0.02, 0.85));
@@ -333,30 +338,23 @@ const section: CinemaSection = {
         break;
       }
       case 'C': {
-        // the whole poster on "But he only knows", panel 2 on "words", panel 3 on "yesterday"
-        const k2 = T.words - POSTER_MOVE * 0.7;
-        const k3 = T.yesterday - POSTER_MOVE;
-        const whole = S.poster.panelCentre(1).add(V(0, -0.011, 0));
+        // three still framings, cut on the words: the whole poster on "But he only knows", panel 2 on "words",
+        // panel 3 on "yesterday" (picked on the FRAME's time, so a cut never blends two framings)
+        const k2 = T.words - POSTER_CUT;
+        const k3 = T.yesterday - POSTER_CUT;
+        const ph = sub.frameT < k2 ? 0 : sub.frameT < k3 ? 1 : 2;
+        const [p0, p1] = ph === 0 ? [T.but - CUT.C, k2] : ph === 1 ? [k2, k3] : [k3, T.now - CUT.D];
+        const u = glide(seg(t, p0, p1));
         // a panel close-up sits high in frame, its caption clear of the lyric line
         const drop = V(0, P ? -0.045 : -0.065, 0);
-        const p2 = S.poster.panelCentre(1).add(drop);
-        const p3 = S.poster.panelCentre(2).add(drop);
-        const u2 = easeInOutCubic(seg(t, k2, k2 + POSTER_MOVE));
-        const u3 = easeInOutCubic(seg(t, k3, k3 + POSTER_MOVE));
-        const c = whole.clone().lerp(p2, u2).lerp(p3, u3);
-        // distance: the whole poster, then a panel with its caption above the lyric line
-        const dWhole = P ? 2.6 : 1.42;
-        const dPanel = P ? 0.82 : 0.85;
-        const d = lerp(dWhole, dPanel, u2);
+        const c = ph === 0 ? S.poster.panelCentre(1).add(V(0, -0.011, 0)) : S.poster.panelCentre(ph).add(drop);
+        // distance: the whole poster, then a panel with its caption above the lyric line; a slow creep in
+        const d = (ph === 0 ? (P ? 2.6 : 1.42) : P ? 0.82 : 0.85) * (1 - POSTER_CREEP * u);
         tgt = c.clone();
-        pos = tgt.clone().add(V(0.08 - 0.12 * u3, 0.02, -d));
-        pos.x += seg(t, T.but, T.now) * 0.02;
+        pos = tgt.clone().add(V(ph === 2 ? -0.04 : 0.08, 0.02, -d));
         fov = P ? 50 : 36;
         ap = APERTURE.macro;
         focus = d;
-        const jolt = hit(t, T.yesterday, 0.18);
-        pos.add(shake(t * 7, 0.005 * jolt, 3));
-        roll = 0.012 * jolt * Math.sin(t * 60);
         const bu = seg(t, T.yesterday - 0.05, T.yesterday - 0.05 + BEACON.dur);
         const on = t > T.yesterday - 0.05 && bu < 1 ? Math.sin(bu * Math.PI) : 0;
         S.poster.update({ beacon: on, sweep: (bu * BEACON.passes) % 1, lamp: 1 - on * 0.4 });
@@ -395,12 +393,14 @@ const section: CinemaSection = {
         break;
       }
       case 'E2b': {
-        // close on the all-clear line as it's typed and fed up (it follows the paper)
-        const pr = S.monK >= 0 ? S.log.linePoint(S.monK, t, 24) : S.log.anchor('print');
+        // close on the all-clear line as it's typed and fed up: a still frame where the line spends the shot (it used
+        // to ride the paper's feeds, a jerk on each)
+        const mk = S.monK;
+        const pr = mk >= 0 ? steadyOn((tt) => S.log.linePoint(mk, tt, 24), T.all - CUT.E2b, T.half1 - CUT.F) : S.log.anchor('print');
         tgt = pr.clone();
         tgt.y -= P ? 0.02 : 0.025;
         pos = pr.clone().add(P ? V(0.03, 0.03, 0.3) : V(0.05, 0.02, 0.24));
-        pos.lerp(pr, seg(t, T.all - CUT.E2b, T.half1) * 0.1);
+        pos.lerp(pr, glide(seg(t, T.all - CUT.E2b, T.half1 - CUT.F)) * 0.08);
         fov = P ? 44 : 30;
         ap = APERTURE.close;
         focus = pos.distanceTo(pr);
@@ -411,7 +411,6 @@ const section: CinemaSection = {
         // a slow drift that reveals the next racks' locks behind the hero row
         const c = camLerp('Fa', 'Fb', seg(t, T.half1 - CUT.F, T.half2), P);
         ({ pos, tgt, fov } = c);
-        pos.add(shake(t * 3, 0.0015 * hit(t, T.broke, 0.2), 5));
         ap = APERTURE.close;
         focus = pos.distanceTo(S.locks.anchor(0, 3));
         break;
