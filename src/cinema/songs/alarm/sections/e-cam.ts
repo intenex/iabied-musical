@@ -63,6 +63,9 @@ export const distForW = (width: number, fov: number, aspect: number, fill = 1) =
 // ---------------------------------------------------------------- shot constants (seconds relative to words; m; degrees)
 /** the beams' haze in shots that stand inside the follow-spot's beam (most of them); wide shots set their own */
 export const HAZE_CLOSE = 0.12;
+/** F2, the knob in the burning house: the lens's aperture, where focus sits between the dial (0) and his face (1),
+ *  the haze */
+export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
 /** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
 export const CARD_EXPOSURE = 0.92;
 /** …and their bloom and halation (× the section's GRADE): the flames behind would veil the ink */
@@ -134,7 +137,10 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const g = par.clone().add(V(0, -0.17, 0.08));
     const tgt = g.clone().lerp(head, 0.45);
     const pos = P ? tgt.clone().add(V(0.75, 0.15, 1.9)) : tgt.clone().add(V(1.05, 0.12, 1.75));
-    S({ id: 'F2 knob', from: T.wouldnt1 - CUT.knob, ap: 0.045, keys: [{ t: T.wouldnt1 - CUT.knob, pos, tgt, fov: P ? 46 : 32, focus: g }, { t: T.no2, pos: pos.clone().lerp(tgt, 0.1), tgt, fov: P ? 46 : 32, focus: g }] });
+    // (r2: r1's aperture 0.045 focused on the dial left his face a ghost in the haze; now his face, his hand and the
+    // dial all read)
+    const fp = g.clone().lerp(head, F2_KNOB.focus);
+    S({ id: 'F2 knob', from: T.wouldnt1 - CUT.knob, ap: F2_KNOB.ap, haze: F2_KNOB.haze, keys: [{ t: T.wouldnt1 - CUT.knob, pos, tgt, fov: P ? 46 : 32, focus: fp }, { t: T.no2, pos: pos.clone().lerp(tgt, 0.1), tgt, fov: P ? 46 : 32, focus: fp }] });
   }
   // F3 "(no, no)": the quartet again, from below the box
   {

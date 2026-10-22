@@ -76,6 +76,9 @@ const LACE_LEVEL = [0.45, 0.8, 1.15];
 const LACE_FRONT = [0.42, 0.6, 0.78];
 /** the megaphone: at his chest (0 hip … 1 lips) */
 const MEGA_REST = 0.3;
+/** "whisper" (r2): the megaphone rises to his lips over `lift` s, then turns round over `turn` s, the bell arriving on
+ *  the word (r1 did both at once in 0.45 s and swapped the megaphone's two poses halfway: a white blur over his face) */
+const WHISPER = { lift: 0.4, turn: 0.45 };
 /** his head's resting nod (rad, + down): a crooner's easy, slightly lowered head (the words' own performance rides on it) */
 const CROONER_NOD = 0.04;
 /** the haze in front of the archway at each (no, no) */
@@ -185,8 +188,11 @@ const section: CinemaSection = {
     const palm = KNOB_PALM.clone().normalize();
     const pinchAt = grip.pos.clone().addScaledVector(grip.normal, KNOB_PINCH_OUT);
     const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm) : undefined;
-    const megaRev = hold(t, T.whisper - 0.45, T.whisper, T.fireEnd + 0.3, T.fireEnd + 0.8);
-    const mega = Math.max(MEGA_REST, megaRev, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
+    // "whisper": up to his lips first, then turned round there (the bell arrives at his lips on the word); lowered
+    // after "fire", turned back once it's down (see WHISPER)
+    const lift = hold(t, T.whisper - WHISPER.turn - WHISPER.lift, T.whisper - WHISPER.turn, T.fireEnd + 0.3, T.fireEnd + 0.8);
+    const megaRev = hold(t, T.whisper - WHISPER.turn, T.whisper, T.fireEnd + 0.9, T.fireEnd + 1.4);
+    const mega = Math.max(MEGA_REST, lift, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
     K.crooner.update(t, {
       pos: CROONER,
       yaw: 0,

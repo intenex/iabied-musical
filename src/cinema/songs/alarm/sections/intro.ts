@@ -57,6 +57,8 @@ const PAD_LAND = { off: 0.0, step: 0.26 };
 const FLASH_FRAMES = 4;
 /** "Maestro!": the cut comes this long before the word; the snap lands this long after it (s) */
 const MAESTRO = { lead: 0.16, snap: 0.12 };
+/** the pinch on "teeny": the hand starts up this long before the word (s) */
+const PINCH_LEAD = 0.62;
 /** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
 const IRIS = { t0: 0.12, t1: 0.95 };
 /** the sound short's film look */
@@ -240,7 +242,8 @@ const section: CinemaSection = {
       [0, 'rest'],
       [T.alarmist, 'wave'],
       [T.but + 0.15, 'rest'],
-      [T.teeny, 'pinch'],
+      // (r2: the hand comes up to his face over PINCH_LEAD; r1's 0.32 s smeared it across the close-up)
+      [T.teeny, 'pinch', PINCH_LEAD],
       [T.one + 0.5, 'rest'],
       [T.maestro + MAESTRO.snap, 'snap'],
       [T.maestroEnd + 0.4, 'rest'],

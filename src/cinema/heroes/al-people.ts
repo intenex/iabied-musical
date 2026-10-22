@@ -265,6 +265,10 @@ export const ARM_DEFS: Record<ArmPose, PoseDef> = {
 export const CROONER_REST: ArmDef = { w: [-0.2, -0.24, 0.2], fing: [1, -0.05, 0.08], palm: [0.05, 1, 0.05], pole: [-0.6, -0.4, -0.6], hand: 'grip' };
 /** where the megaphone sits at his mouth (head space): the mouthpiece's offset forward of the lips, its droop and its swing to his right */
 export const MEGA_AT_MOUTH = { ahead: 0.012, droop: 0.14, swing: -0.12 };
+/** turned round ("whisper"): its droop and swing to his right once the bell is at his lips (turned out to the side, so
+ *  the cone reads side-on and his face stays in view), the way it spins (−1: the bell swings out to his right), and
+ *  how far it's carried forward mid-turn (head units) so it clears his nose and the boater's brim */
+export const MEGA_REV = { droop: 0.2, swing: -0.55, turn: -1, push: 0.09 };
 
 export interface ArmsAtOpts {
   lead?: number;
@@ -272,14 +276,15 @@ export interface ArmsAtOpts {
   over?: number;
   settle?: number;
 }
-/** a performed arm timeline: keys [[t, pose | mix], …]; each change ARRIVES at its key */
-export function armsAt(t: number, keys: [number, ArmPose | ArmMix][], o: ArmsAtOpts = {}): ArmMix {
+/** a performed arm timeline: keys [[t, pose | mix, lead?], …]; each change ARRIVES at its key, starting `lead` s
+ *  before it (per key, else o.lead; a big move wants a longer lead or it blurs) */
+export function armsAt(t: number, keys: [number, ArmPose | ArmMix, number?][], o: ArmsAtOpts = {}): ArmMix {
   if (!keys.length) return { rest: 1 };
-  const lead = o.lead ?? 0.32;
   const asMix = (p: ArmPose | ArmMix): ArmMix => (typeof p === 'string' ? { [p]: 1 } : p);
   let cur = asMix(keys[0][1]);
   for (let i = 1; i < keys.length; i++) {
-    const [tk, pk] = keys[i];
+    const [tk, pk, lk] = keys[i];
+    const lead = lk ?? o.lead ?? 0.32;
     const t0 = tk - lead;
     if (t < t0) break;
     const u = move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
@@ -844,33 +849,41 @@ export class AlPerson {
     const G = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]);
     M.position.copy(G).sub(P.megaGrip!.clone().applyQuaternion(M.quaternion));
   }
-  /** the right hand's chest-space wrist and directions that put the megaphone at his mouth (rev 1 = turned round) */
+  /** the right hand's chest-space wrist and directions that put the megaphone at his mouth (rev 1 = turned round).
+   *  rev in between TURNS it round (r2): the megaphone spins about its handle (the hand turning with it) while the
+   *  handle slides out along the axis, so the bell arrives at his lips; r1 swapped the two poses at rev 0.5 (a pop). */
   private handFrameForMega(rev: number) {
     const P = this.P!;
     const A = MEGA_AT_MOUTH;
+    const R = MEGA_REV;
+    const e = sstep(0, 1, rev);
     const mouth = new THREE.Vector3(...RIG.mouth);
-    const qm = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.droop, A.swing, 0, 'YXZ'));
+    const qm = new THREE.Quaternion().setFromEuler(new THREE.Euler(A.droop + (R.droop - A.droop) * e, A.swing + (R.swing - A.swing) * e, 0, 'YXZ'));
     const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(qm);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(qm);
+    const Ym = new THREE.Vector3(0, 1, 0).applyQuaternion(qm);
     const L = 0.364;
-    const flip = rev > 0.5;
-    const origin = flip ? mouth.clone().addScaledVector(ax, L + A.ahead + 0.012) : mouth.clone().addScaledVector(ax, A.ahead);
-    const Zm = flip ? ax.clone().negate() : ax.clone();
-    const Ym = up.clone();
-    const Xm = new THREE.Vector3().crossVectors(Ym, Zm);
+    const g = P.megaGrip!;
+    // the handle's slide that lands the bell at his lips after half a turn (head units)
+    const slide = L + 0.012 - 2 * g.z;
+    const O0 = mouth.clone().addScaledVector(ax, A.ahead);
+    const Xm0 = new THREE.Vector3().crossVectors(Ym, ax);
+    const G = O0.clone().addScaledVector(Xm0, g.x).addScaledVector(Ym, g.y).addScaledVector(ax, g.z);
+    G.addScaledVector(ax, slide * e + R.push * Math.sin(Math.PI * e));
+    const th = R.turn * Math.PI * e;
+    const Zm = ax.clone().applyAxisAngle(Ym, th);
+    const Xm = Xm0.clone().applyAxisAngle(Ym, th);
     P.head.updateMatrixWorld(true);
     const hq = P.head.getWorldQuaternion(new THREE.Quaternion());
-    const oW = P.head.localToWorld(origin.clone());
+    const gripW = P.head.localToWorld(G.clone());
     const XmW = Xm.applyQuaternion(hq);
-    const YmW = Ym.applyQuaternion(hq);
+    const YmW = Ym.clone().applyQuaternion(hq);
     const ZmW = Zm.applyQuaternion(hq);
     const Xh = ZmW.clone().negate();
     const Yh = XmW.clone().negate();
     const Zh = YmW.clone();
     const k = P.k * this.group.scale.x;
-    const gripW = oW.clone().addScaledVector(XmW, P.megaGrip!.x * k).addScaledVector(YmW, P.megaGrip!.y * k).addScaledVector(ZmW, P.megaGrip!.z * k);
-    const G = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]).multiplyScalar(k);
-    const wristW = gripW.clone().addScaledVector(Xh, -G.x).addScaledVector(Yh, -G.y).addScaledVector(Zh, -G.z);
+    const Gh = new THREE.Vector3(-HAND_PTS.grip[0], HAND_PTS.grip[1], HAND_PTS.grip[2]).multiplyScalar(k);
+    const wristW = gripW.clone().addScaledVector(Xh, -Gh.x).addScaledVector(Yh, -Gh.y).addScaledVector(Zh, -Gh.z);
     return { w: wristW.applyMatrix4(this.chestInv()), fing: this.dirToChest(Yh.clone().negate()), palm: this.dirToChest(Zh) };
   }
 
