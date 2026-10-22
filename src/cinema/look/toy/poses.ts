@@ -30,15 +30,38 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
 /** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the little finger, the fingers a touch back
  *  (flexed in, 0.15, June's hanging hand went 6 cm into her cardigan's hem at the hip, 14 at 13.4) */
 const HANG_WRIST = [-0.06, -0.12];
-/** arms hanging at the sides, a little forward, elbows soft */
-export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
+/**
+ * STAND_ARMS: standing, each character's own habit in the hanging arms, so two people standing don't hang as each other's
+ * mirror (as SEAT_LEGS for sitting): per hand, the wrist `fwd` ahead, `up` (the elbow bent that much more), `out` from the
+ * body (m at S 1.45), and the palm turned `turn` toward the back (+, in the hand's facing hint). June carries her left hand
+ * a touch forward and bent, its palm turned back; Felix his right. Carried by EVERY hanging-arm source with one weight, the
+ * standing-ness (`habit` of armsHanging: 1 standing, 1 - the walk's carriage walking, fading out as a sit goes down, and the
+ * standing 'lap' stroke's hang), so the hand never jumps where the arms' source changes: in the standing pose alone (v3) the
+ * wrist jumped 4 cm as a walk handed over to it and back, 15's Felix at 2.60 and 10.63. `__toyAB.standarms = false` or
+ * `&toyoff=standarms` hangs the mirror
+ */
+const STAND_ARMS: Record<string, Partial<Record<'L' | 'R', { fwd: number; up: number; out: number; turn: number }>>> = {
+  june: { L: { fwd: 0.025, up: 0.02, out: 0.005, turn: 0.15 }, R: { fwd: -0.01, up: 0, out: 0, turn: -0.05 } },
+  felix: { L: { fwd: -0.01, up: 0, out: 0.005, turn: -0.05 }, R: { fwd: 0.03, up: 0.025, out: 0, turn: 0.15 } },
+};
+const standArmsOn = () => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.standarms !== false && !(typeof location !== 'undefined' && /[?&]toyoff=[^&]*\bstandarms\b/.test(location.search));
+/** STAND_ARMS's habit for hand s (1 left, -1 right) at weight k, scaled to the character: the wrist's offsets and the palm's turn */
+export function standHabit(c: ToyCharacter, s: number, k: number): { fwd: number; up: number; out: number; turn: number } {
+  const hb = k > 0 && standArmsOn() ? STAND_ARMS[c.id]?.[s > 0 ? 'L' : 'R'] : undefined;
+  if (!hb) return { fwd: 0, up: 0, out: 0, turn: 0 };
+  const m = k * (c.S / 1.45);
+  return { fwd: hb.fwd * m, up: hb.up * m, out: hb.out * m, turn: hb.turn * k };
+}
+/** arms hanging at the sides, a little forward, elbows soft (and, by `habit` 0..1, each character's own, STAND_ARMS) */
+export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0, habit = 0): { L: ArmPose; R: ArmPose } {
   const D = c.dims;
   const lft = leftOf(yaw);
   const fw = fwdOf(yaw);
   const mk = (s: number): ArmPose => {
+    const hb = standHabit(c, s, habit);
     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
-    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
-    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
+    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94 + hb.up).addScaledVector(lft, (0.03 + hb.out) * s).addScaledVector(fw, 0.04 + hb.fwd);
+    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3 + hb.turn));
     return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
   };
   return { L: mk(1), R: mk(-1) };
@@ -47,7 +70,7 @@ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
 export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, face: FacePose = {}): BodyPose {
   const D = c.dims;
   const pelvis = new THREE.Vector3(x, D.hip * 0.985, z);
-  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw), spine: { lean: 0.02 }, face };
+  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw, 0, 1), spine: { lean: 0.02 }, face };
 }
 
 /**

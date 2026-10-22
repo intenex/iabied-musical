@@ -542,6 +542,8 @@ const SIT_ARC = 0.07;
 const LAP_ARC = { under: [0.08, 0.04] as const, on: 0.01, clear: 0.04, dip: 0.02 };
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
+/** STAND_ARMS (poses.ts): the standing habit in the hanging arms is gone by this much of a sit's eased progress (u) */
+const STAND_ARMS_SIT = 0.35;
 /**
  * seated, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it): through
  * the sit to its end, and in every rest pose, each before they're mixed (let go of over the sit's last tenth, the table's
@@ -2899,7 +2901,8 @@ export class Performer {
         const vEnd = this.restVariantAt(plan, span ? (sitting ? span.t1 + SIT_HAND.after : span.t0) : t).cur;
         const nearS: 'L' | 'R' = leftOf(body.yaw).z < 0 ? 'R' : 'L';
         const lead: 'L' | 'R' = vEnd === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
-        const hang = armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u));
+        // (STAND_ARMS: the standing habit going out as the body goes down, coming in as it rises)
+        const hang = armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u), 1 - ss(0, STAND_ARMS_SIT, u));
         body.arms = sitting ? this.sitDownArms(c, hang, rb.arms, lin, body, lead, seatO) : this.sitArms(c, hang, rb.arms, bArms, body, lead);
         // (and within the arm's reach of the rig's own shoulder, softly: the table's spot was past it as the body went down
         // and back, and the straightened arm's elbow swung about)
@@ -4066,7 +4069,8 @@ export class Performer {
   }
 
   private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
-    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry);
+    // (STAND_ARMS: the standing habit out as the walk's carriage comes in, back as it goes)
+    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry, 1 - g.carry);
     const fw = fwdOf(g.yaw);
     for (const s of ['L', 'R'] as const) {
       // the arm opposite the swinging leg swings forward
