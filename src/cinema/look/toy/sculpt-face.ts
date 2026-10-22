@@ -748,7 +748,9 @@ export const LIPS = {
 // 0.58, 0.013, 0.005 and 0.55 an OO was a small protruding nub with a dark hole and no lip roll, a black dot in 12's blue light)
 // (run 4: narrow 0.4, fwd 0.006, evert 0.001: at 0.48, 0.0095, 0.0016 an OO was a duck's pout pushed out of puffed cheeks,
 // the user, 2026-10-19: "natural, not exaggerated")
-export const PUCKER = { narrow: 0.4, fwd: 0.006, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.0068, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.001, evertY: 0.0005 };
+// (hole 0.005, holeUp 0.5: at 0.0068 with 0.45 of it the upper lip's, a full pucker opened a dark D under a flat upper
+// lip, "Don't" 16 30.8-31.1 and "sure" 01 40.87-41.07, review r8's "pucker holes")
+export const PUCKER = { narrow: 0.4, fwd: 0.006, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.005, holeUp: 0.5, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.001, evertY: 0.0005 };
 export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
 export const TUCK = { up: 0.003, back: 0.003, roll: 0.0022 };
 /**
@@ -1124,7 +1126,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
       const tc = Math.sqrt(Math.max(0, 1 - (x / (PUCKER.holeW * hw)) ** 2));
       // (and the hole's rims roll out, forward and apart, PUCKER.evert/evertY: the lips' wet inner faces show round it)
       const e = edge(x, y, z) * tc;
-      return [0, PUCKER.hole * k * tc * (0.45 * lipU(x, y, z, s, 0.012) - 0.55 * lipD(x, y, z, s, 0.014)) + PUCKER.evertY * k * e * (s > 0 ? 1 : -1), PUCKER.evert * k * e];
+      return [0, PUCKER.hole * k * tc * (PUCKER.holeUp * lipU(x, y, z, s, 0.012) - (1 - PUCKER.holeUp) * lipD(x, y, z, s, 0.014)) + PUCKER.evertY * k * e * (s > 0 ? 1 : -1), PUCKER.evert * k * e];
     },
     lipFunnel: (x, y, z, s) => {
       const m = soft(x, y, z, PUCKER.reach * 0.9, PUCKER.wide * 0.85);
