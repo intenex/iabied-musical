@@ -4,7 +4,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { DAY } from '../look.ts';
 import { A_V1 } from '../copy.ts';
 import { WD } from '../palette.ts';
-import { View, viewState, viewCam, viewCamPose, closePose, blendPose, shoot, type Pose } from '../../../heroes/wd-view.ts';
+import { View, viewState, viewCam, viewCamPose, closePose, arcPose, shoot, type Pose } from '../../../heroes/wd-view.ts';
 import { printGrade, frame, hdr, slip, frameInset } from '../../../heroes/wd-print.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { introTimes, v1Times, type IntroTimes, type V1Times } from './intro-time.ts';
@@ -17,7 +17,7 @@ import { hudIntro } from './intro.ts';
  * Book: Ch. 9's opening: the Earth doesn't end when you die; the birds keep singing, the sun keeps rising, the
  * factories keep running, staffed by the dwindling humans and by androids; more factories, fewer farms.
  *
- * Shots (chosen by the FRAME's time; the camera moves within them on sub.t):
+ * Shots (one continuous camera, no cuts: it holds still between eased moves, MOVE below):
  *   S0  start → "The"(1)+     the print settles (the intro's timeline finishes here: the sheet fills the frame,
  *                             the AFTER NO. 11 slip lingers to explain "you")
  *   S1  "The world doesn't end when you die"   THE FULL PRINT: the swallows begin to sing (tiny printed notes),
@@ -25,7 +25,7 @@ import { hudIntro } from './intro.ts';
  *   S2  "The birds keep singing,"   CLOSE ON THE BIRDS: two more swallows swoop in and land on "birds"; the
  *                             song swells on "singing"
  *   S3  "the sun still climbs the sky"   up to THE SUN: its disc climbs through the bokashi on "climbs"
- *   S4  → "The factories hum,"  back out, and in to THE FACTORY: the chimneys smoke harder on "hum"
+ *   S4  → "The factories hum,"  down from the sun to THE FACTORY: the chimneys smoke harder on "hum"
  *   S5  "the androids work the line"   the androids filing to the gate; slip STAFFED BY … RUN BY THE AI;
  *                             on "line" the camera pulls back wide and the parcels nearest the factory turn to
  *                             bare earth one by one (slip: MORE FACTORIES. FEWER FARMS.)
@@ -34,21 +34,25 @@ import { hudIntro } from './intro.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (seconds relative to words)
-/** S1's slow push (0..1 of viewCam's push) over the first line */
+/** S1's slow push (0..1 of viewCam's push), from "The"(1) until the camera sets off for the birds */
 const S1_PUSH = 0.14;
-/** S2: start the move to the birds this long before "The"(2); arrive this long after "birds" */
-const S2_IN = [0.55, 0.95] as const;
+/**
+ * The camera's moves, one after another (each a min-jerk arc from where the last one left it; it holds still
+ * between them). Every move starts from rest and lands at rest, and no move starts before the last one has
+ * landed, so the camera never jumps (the r1 chain cut from a half-finished move to the next one's start at
+ * 46.63, and its target lerp whipped up to the sun at 42.4). [start, end] in seconds relative to their words:
+ *   BIRDS  after "die"(1) ends → after "birds"     the locked view → close on the swallows
+ *   SUN    after "singing" ends → after "climbs"   the swallows → up to the sun
+ *   FACTORY after "sky" ends → before "hum"        the sun → down to the factory (one move, not out and back in)
+ *   GATE   before "androids" → after "work"        the factory → the gate where the androids file in
+ *   WIDE   before "line", over WIDE[1] seconds      the gate → the locked view
+ */
+const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15], GATE: [-0.4, 0.2] } as const;
+const WIDE = [-0.15, 2.4] as const;
 /** the two arriving swallows: start this long before "birds", settle this long after "singing" */
 const LAND = [0.5, 0.5] as const;
-/** S3: the move from the birds to the sun, from "sun" − a to "climbs" + b */
-const S3_IN = [0.35, 0.4] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
 const SUN = { start: 0.3, climbed: 0.47, end: 0.52 };
-/** S4: back out from the sun, then in to the factory (from "The"(3) − a to "hum" + b) */
-const S4_OUT = 1.3;
-const S4_IN = [0.4, 0.35] as const;
-/** S5: toward the gate on "androids", wide again from "line" − a over b seconds */
-const S5_WIDE = [0.15, 2.2] as const;
 /** the parcels turning to earth (view param `field`): from → to, over ["work", "The"(4)] */
 const FIELD = { from: 0.86, to: 0.5 };
 /** the caption slips: box as fractions of the image area (l = 16:9, p = 9:16) */
@@ -67,29 +71,30 @@ function gatePose(cin: Cinema): Pose {
   return { pos: f.pos.clone().add({ x: -0.6, y: -0.6, z: 3 }), target: f.target.clone().add({ x: -1.5, y: -2.2, z: 0 }), fov: f.fov * 1.05 };
 }
 
-/** the camera for frame-time ft at sub-time t */
-function camera(cin: Cinema, ft: number, t: number) {
-  const locked = (push = 0) => viewCamPose(cin, { push });
-  const s1 = minJerk(seg(t, T.the1, T.the2)) * S1_PUSH;
-  const kB = minJerk(seg(t, T.the2 - S2_IN[0], T.birds + S2_IN[1]));
-  const kS = minJerk(seg(t, T.sun - S3_IN[0], T.climbs + S3_IN[1]));
-  const kOut = minJerk(seg(t, T.skyEnd + 0.2, T.skyEnd + 0.2 + S4_OUT));
-  const kF = minJerk(seg(t, T.the3 - S4_IN[0], T.hum + S4_IN[1]));
-  const kG = minJerk(seg(t, T.androids - 0.4, T.work + 0.2));
-  const kW = minJerk(seg(t, T.line - S5_WIDE[0], T.line - S5_WIDE[0] + S5_WIDE[1]));
-  if (ft < T.the2 - S2_IN[0]) {
-    // S0/S1: the locked view (fitted to the sheet while it settles)
-    viewCam(cin, { fit: introState(IT, t).sheet, push: s1 });
+/** the camera at sub-time t: the S1 push, then the MOVE chain (pure; no cut inside v1, so no frame-time switch) */
+function camera(cin: Cinema, t: number) {
+  const moves: { t0: number; t1: number; to: Pose }[] = [
+    { t0: T.die1End + MOVE.BIRDS[0], t1: T.birds + MOVE.BIRDS[1], to: closePose(cin, 'birds') },
+    { t0: T.singingEnd + MOVE.SUN[0], t1: T.climbs + MOVE.SUN[1], to: closePose(cin, 'sun') },
+    { t0: T.skyEnd + MOVE.FACTORY[0], t1: T.hum + MOVE.FACTORY[1], to: closePose(cin, 'factory') },
+    { t0: T.androids + MOVE.GATE[0], t1: T.work + MOVE.GATE[1], to: gatePose(cin) },
+    { t0: T.line + WIDE[0], t1: T.line + WIDE[0] + WIDE[1], to: viewCamPose(cin) },
+  ];
+  if (t < moves[0].t0) {
+    // S0/S1: the locked view (fitted to the sheet while it settles), the slow push easing to rest at the first move
+    viewCam(cin, { fit: introState(IT, t).sheet, push: minJerk(seg(t, T.the1, moves[0].t0)) * S1_PUSH });
     return;
   }
-  let p: Pose;
-  if (ft < T.sun - S3_IN[0]) p = blendPose(locked(S1_PUSH), closePose(cin, 'birds'), kB);
-  else if (ft < T.skyEnd + 0.2) p = blendPose(closePose(cin, 'birds'), closePose(cin, 'sun'), kS);
-  else if (ft < T.the3 - S4_IN[0]) p = blendPose(closePose(cin, 'sun'), locked(0.04), kOut);
-  else if (ft < T.androids - 0.4) p = blendPose(locked(0.04), closePose(cin, 'factory'), kF);
-  else if (ft < T.line - S5_WIDE[0]) p = blendPose(closePose(cin, 'factory'), gatePose(cin), kG);
-  else if (ft < T.the4) p = blendPose(gatePose(cin), locked(0), kW);
-  else p = viewCamPose(cin, { push: minJerk(seg(t, T.the4, T.end)) * 0.05 });
+  if (t >= T.the4) {
+    // S6: the locked view, a breath of push to the end (v2 pushes in from it)
+    shoot(cin, viewCamPose(cin, { push: minJerk(seg(t, T.the4, T.end)) * 0.05 }));
+    return;
+  }
+  let p = viewCamPose(cin, { push: S1_PUSH });
+  for (const m of moves) {
+    if (t < m.t0) break;
+    p = arcPose(p, m.to, minJerk(seg(t, m.t0, m.t1)));
+  }
   shoot(cin, p);
 }
 
@@ -121,7 +126,7 @@ const section: CinemaSection = {
     // the print's last passes are still soaking in as v1 begins
     const s = introState(IT, t);
     view.passes(s.passes, s.wet);
-    camera(ctx.cin, sub.frameT, t);
+    camera(ctx.cin, t);
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
   },

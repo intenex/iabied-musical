@@ -91,6 +91,7 @@ import {
  *                             at = 'birds' | 'sun' | 'factory' | 'road' | 'field' | 'sea' | 'hills'
  *   viewCamPose(cin, {push}) / closePose(cin, at) / blendPose(a, b, k) / shoot(cin, pose, o?)
  *                             the same poses without shooting, so you can blend any two and shoot the result
+ *   arcPose(a, b, k)          blend two poses along an arc (even turn rate): use it whenever one target is far
  *
  * Everything is a pure function of (params, t): no state carries between frames.
  */
@@ -311,6 +312,29 @@ export function closePose(cin: Cinema, at: keyof typeof CLOSE): Pose {
 /** blend two poses (k 0..1; ease it yourself): position, target and fov */
 export function blendPose(a: Pose, b: Pose, k: number): Pose {
   return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), fov: a.fov + (b.fov - a.fov) * k };
+}
+
+/**
+ * Blend two poses along an arc (k 0..1; ease it yourself): the position lerps, the look direction turns at an
+ * even rate (a slerp), the look distance and the zoom blend geometrically. Use it for any move between a near
+ * target and a far one (the birds → the sun): blendPose's target lerp swings the view round almost all at once
+ * at the start of such a move (a whip), because the far target dominates the lerp.
+ */
+export function arcPose(a: Pose, b: Pose, k: number): Pose {
+  const pos = a.pos.clone().lerp(b.pos, k);
+  const da = a.target.clone().sub(a.pos);
+  const db = b.target.clone().sub(b.pos);
+  const la = Math.max(1e-4, da.length());
+  const lb = Math.max(1e-4, db.length());
+  da.divideScalar(la);
+  db.divideScalar(lb);
+  const turn = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(da, db), k);
+  const dir = da.applyQuaternion(turn);
+  const len = la * Math.pow(lb / la, k);
+  const ta = Math.tan((a.fov * Math.PI) / 360);
+  const tb = Math.tan((b.fov * Math.PI) / 360);
+  const fov = (2 * Math.atan(ta * Math.pow(tb / ta, k)) * 180) / Math.PI;
+  return { pos, target: pos.clone().addScaledVector(dir, len), fov };
 }
 
 /** shoot a pose (sets the shared sheet scale back to 1; focus on the target unless given) */

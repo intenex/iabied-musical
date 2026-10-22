@@ -73,6 +73,11 @@ const video: CinemaVideoDef = {
   score,
   audio: { src: '/audio/the-world-doesnt-end-when-you-die.m4a', timing: '/timing/the-world-doesnt-end-when-you-die.json' },
   samples: 8,
+  // QA hook: `&wdcam=1` exposes the Cinema as window.__wdCin, so a probe can read the camera
+  // every frame (the polish pass's camera check; it changes nothing on screen)
+  shared(cin) {
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('wdcam')) (window as unknown as { __wdCin: unknown }).__wdCin = cin;
+  },
   sections: {
     intro: () => import('./sections/intro.ts'),
     v1: () => import('./sections/v1.ts'),
