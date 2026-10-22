@@ -37,7 +37,7 @@ const BOARD_RISE = 2.2;
 /** lead of each cut before its word (s) */
 const CUT_LEAD = 0.35;
 /** S2: the page starts to tear this long before "twenty-sixth" (so the 26 shows as he says it) */
-const TEAR_LEAD = 0.25;
+const TEAR_LEAD = 0.5;
 /** S1: the hall's light: pools under the fixtures, the even fill turned down, the grade's contrast, the dust */
 const HALL_POOLS = 1.8;
 const HALL_FILL = 0.55;

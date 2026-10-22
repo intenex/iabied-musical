@@ -13,8 +13,13 @@ import { SHARED, PC_INTRO } from '../copy.ts';
 // ---------------------------------------------------------------- tweakables
 /** where the calendar hangs: on the far (left) end wall, right of the door (m; it faces +x) */
 export const CAL_POS = new THREE.Vector3(-8.47, 1.56, 5.95);
-/** seconds the torn page takes to flip up and fall away */
+/** the torn page (s, scaled by TEAR_DUR): its foot is pulled out TEAR_PULL rad about the binding over the first TEAR_GRAB
+ *  of TEAR_DUR, then it tears free and falls away under TEAR_G m/s², fluttering (mv-14: it flipped up over the top of
+ *  the pad, and its back read as a dark green sheet) */
 const TEAR_DUR = 0.9;
+const TEAR_GRAB = 0.3;
+const TEAR_PULL = 0.65;
+const TEAR_G = 4.0;
 /** seconds per typed character on the log (a fast typist) */
 export const TYPE_CPS = 0.016;
 
@@ -99,9 +104,20 @@ export class Calendar {
     this.torn.position.set(0, 0.06, 0.0265);
     G.add(this.torn);
     const geo = new THREE.PlaneGeometry(0.21, 0.23, 1, 12).translate(0, -0.115, 0);
-    const tm = new THREE.MeshStandardMaterial({ map: mkTexture(pageCanvas(PC_INTRO.calendar.prevDay, PC_INTRO.calendar.prevWeekday, 2)), roughness: 0.92, side: THREE.DoubleSide, ...env });
+    const face = pageCanvas(PC_INTRO.calendar.prevDay, PC_INTRO.calendar.prevWeekday, 2);
+    const tm = new THREE.MeshStandardMaterial({ map: mkTexture(face), roughness: 0.92, side: THREE.FrontSide, ...env });
     this.tornMesh = new THREE.Mesh(geo, tm);
     this.torn.add(this.tornMesh);
+    // its back: the same paper, the print showing through faintly (mirrored)
+    const [bk, bkc] = mkCanvas(face.width, face.height);
+    bkc.fillStyle = '#ECE6D6';
+    bkc.fillRect(0, 0, face.width, face.height);
+    bkc.globalAlpha = 0.12;
+    bkc.translate(face.width, 0);
+    bkc.scale(-1, 1);
+    bkc.drawImage(face, 0, 0);
+    const backMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: mkTexture(bk), roughness: 0.95, side: THREE.BackSide, ...env }));
+    this.torn.add(backMesh);
     this.baseZ = (geo.attributes.position as THREE.BufferAttribute).array.slice() as Float32Array;
   }
   private baseZ: Float32Array;
@@ -117,17 +133,22 @@ export class Calendar {
       this.curl(0);
       return;
     }
-    if (u > 1.6) {
+    if (u > 1.8) {
       T.visible = false;
       return;
     }
     T.visible = true;
-    const lift = clamp01(u * 1.8);
-    this.curl(Math.sin(Math.min(1, u) * Math.PI) * 0.9 + lift * 0.3);
-    // flips up about the binding, then lets go and falls, turning
-    const fall = Math.max(0, u - 0.45);
-    T.rotation.set(-lift * 1.9 - fall * 2.2, fall * 1.1, (h1(3) - 0.5) * 0.4 * fall);
-    T.position.set(fall * 0.08, 0.06 + lift * 0.02 - fall * fall * 1.6, 0.0265 + lift * 0.05 + fall * 0.35);
+    // pulled out at its foot (it swings toward the camera about the binding, curling), then torn free: it drops,
+    // drifting forward once its top edge is clear of the binding (never through the pad or the bar), and flutters
+    const g = clamp01(u / TEAR_GRAB);
+    const grab = g * g * g * (10 + g * (-15 + 6 * g));
+    const fs = Math.max(0, u - TEAR_GRAB) * TEAR_DUR;
+    const y = 0.06 - 0.5 * TEAR_G * fs * fs;
+    const z = 0.0265 + 0.35 * Math.max(0, 0.052 - y);
+    const flutter = Math.min(1, fs * 4);
+    this.curl(0.5 * grab + 0.35 * Math.min(1, fs * 2));
+    T.rotation.set(-(TEAR_PULL * grab + 0.9 * fs + 0.18 * Math.sin(fs * 11) * flutter), (h1(3) - 0.5) * 0.6 * fs, 0.25 * Math.sin(fs * 7) * flutter);
+    T.position.set(0.04 * fs, y, z);
   }
   private curl(k: number) {
     const pos = this.tornMesh.geometry.attributes.position as THREE.BufferAttribute;
