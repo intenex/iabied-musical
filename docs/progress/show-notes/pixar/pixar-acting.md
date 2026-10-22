@@ -21,6 +21,14 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 - 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
 - 14:30 UTC: the director moved 14 34.5's look pacing to pixar-acting-r9c. Probes running: `<S>/h10/{base,new}-{land,port}.txt` (hyaw book-10 FELIX 29.5-33.5 at 30 fps, base AB cheatback false), stills `<S>/st10/{base,new}-{land,port}/` (machine load 350-800).
 
+## RESUME HERE (run 8, window 3, pixar-acting-r9c: 14 34.5's look pacing; started 14:40 UTC 2026-10-22)
+
+The item (review r11; NEXT WINDOW item 2 below): 14 34.25-34.8, Felix's look June -> stove (a thing, cue 34.68): the head turns 66 deg in 0.55 s, peak ~260 deg/s at 34.6, begun 0.43 s before the cue (LOOK_TURN_MAX's lead), before his own "can." ends. Lever: a big look at a thing paced at a calmer peak (~150-200 deg/s, the eyes leading) and not begun before the speaker's own word ends. Switch `lookpace` (`&toyoff=lookpace`).
+`<M9c>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9c` (this Mac only). Tree out/wt-acting-r9c (detached on main), ports 5224-5227. WIP branch `next-acting-r9c`.
+- Step 1 (now): find the look-turn code (LOOK_TURN_MAX) and measure Felix's head yaw per frame 14 34.0-35.2 (hyaw.mts book-14 FELIX 34.0 35.2).
+- Step 2: LOOK_PACE (a named constant + the switch), re-measure.
+- Step 3: scope all 36 both aspects, whole-film QA of what moves vs `&toyoff=lookpace`, clips out/review/9-lookpace-book-14-33.5-36.0-{before,after}.mp4, land.
+
 ## RESUME HERE (run 8, window 3, pixar-acting-r9b: 16's point hold; started 14:20 UTC 2026-10-22)
 
 The item (review r11, NEXT WINDOW item 3 below): 16 29.7-31.6, Felix's AIM_POINT arm held dead level 1.8 s, the finger reading low (at June's hands/laptop). Code: perform.ts 'point' (POINT_HOLD holds u at `up`, so the pose is frozen) -> gestures.ts aimPointArm (AIM_POINT). Scope: only 08 and 16 script `FELIX gesture point`.
