@@ -71,3 +71,8 @@ Grids in `<S>/i3/g-<film>-NN.jpg` (144x256 per cell; anything doubtful re-checke
 - **11:** clean. Felix's head nod at 2.8-3.8 stays in frame (identical to r11, `<S>/i3/11-3s-pp.jpg`). The 24.33 reaction cut lands 0.3 s into June's line (accepted, as live).
 - **June's 9:16 closes in 10 and 11 crop the top of her bun** (10 47.6-59.5, 63.2-70.5; 11 7.6-22.6). The skull is in frame; the cut is the top of the bun, standard close framing and unchanged from r11. Not a fault.
 
+
+## Side scenes and the live floor (review-r12-d)
+
+Scratch: `<D>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-d (`sheets.sh` 2 fps contact sheets per film and aspect in `<D>/sheets`: 16:9 is 6 per row, 9:16 is 11 per row, cell k is t = k x 0.5 s; full-size stills and live | new pairs in `<D>/stills`). No side scene had finished in full-r12 when this started, so the 15 side scenes are read from full-r11 (539295ea; r12's changes since are small: LOUD, FV_W, LAUGH_GLOW, TURN_SIT, STAND_ARMS, the 05~retrain/06~learn-values/14~warning/18~enforce camera fixes). **The live floor** is the run-5 release (scene-films.ts 9e8a7639, all 15 sides at r3, 04~real-case and 07~a-little-care at r5): `out/scenes/<id>_1920x1080.mp4` and `_1080x1920.mp4` are those release renders (checked: a frame of book-01~why-quit at 10.0 s matches the live HLS `out/films-site/book-01~why-quit/r3/landscape/v1080` at 45 dB). The machine ran at load ~520 under the r12 render queues, so everything is from frames, not real-time playback.
+
