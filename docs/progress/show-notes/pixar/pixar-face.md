@@ -16,10 +16,29 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 `<M9c>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9c` (builds, crops, QA, metrics). Ports 5220-5223 only; at most 2 QA lanes / 2 render workers (the director, load ~650). The parked W_REL try (adds pucker snaps) is `patches/face-wrel-wip.patch` on `origin/next-face-r8`.
 - Trying (15:15 UTC): one named constant in lipsync.ts with an off switch: after a W (and "one"'s w, MISREAD.wOne) the vowel's jaw rises slower, and the W's pucker is eased out over that rise (kept while the jaw is under ~0.3), so no frame shows a full pucker over an open jaw and no new one-frame pucker moves over 0.3. Measure with `<M7>/r8/kt.mts` at 10 20.3-20.7 and 03~look-inside 13.9-14.3, then metrics (`<M9>/metrics.sh`-style into `<M9c>/m`) vs main, mouth crops of every W of one/once/one's/someone/anyone/everyone/no one, the face pass on all 34 (2 lanes), clip pair `out/review/9-wblur-book-10-19.6-21.4-{before,after}.mp4`. Next command if cut off: `cd out/wt-face-r9c && git fetch && git log --oneline origin/main..origin/next-face-r9c` (the WIP), then `grep -n "W_EASE" src/cinema/look/toy/lipsync.ts`.
 
-## RESUME HERE (run 8, window 3, pixar-face-r9b: the laugh's tongue band at 01 30.80-30.87; from 14:50 UTC 2026-10-22; branch `next-face-r9b`, worktree `out/wt-face-r9b`)
+## RESUME HERE (run 8, window 3, pixar-face-r9b: the laugh's tongue band at 01 30.80-30.87; 14:50-15:30 UTC 2026-10-22; WRAPPED, handed to face-r9)
 
-`<M9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9b` (builds, crops, QA). Ports 5200-5203 only. Separate from face-r9's TONGUE_OUT_JAW / TH work (lipsync.ts): if the fix needs that code, a note here instead.
-- Trying (14:50 UTC): find which channel puts the tongue band in June's laugh at 01 30.80-30.87 (the laugh's mouth shape, a tongueOut / tongue-up left over from the line before, or the TH lead) with a debug build (channel log per frame) and mouth crops at full size, both aspects; then fix so the laugh opens with teeth and a dark mouth, the tongue low and back. Next command if cut off: `cd out/wt-face-r9b && git log --oneline origin/main..next-face-r9b`, then `grep -n "tongue" src/cinema/look/toy/*.ts | head -50`.
+`<M9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9b` (kept: the channel log and crops below; dist, server and worktree removed). No code written: there is no WIP branch, and nothing landed but this note.
+- **Measured, not a tongue channel (main at ee6dbd88).** chlog of June in 01 at 30 fps, 30.50-31.10 (`<M9b>/ch01-main.txt`): tongueUp and tongueOut are 0 all through 30.50-30.93, then 0.03 at 30.97-31.03. So it's not left over from the line before (Felix's "Is that your desk?" ends 30.43, and June's laugh tag runs 30.73-31.60) and not the TH lead (31.5, after the laugh).
+- **What shows.** Crops of the 16:9 frames at 1920x1080 (`<M9b>/m169z.png`: box 905,580,1000,625 at 6x; `<M9b>/m169a.png` covers 30.70-31.00, with a cut at 30.80 where the earlier frames are another shot):
+  - 30.80-30.87 is a slit of a smile, with the lower teeth's edge on the far (screen-right) half and a pink band on the near (screen-left) half. The band is the resting tongue's top, which reaches the lower teeth's edge on the near side in three-quarter.
+  - The upper teeth aren't showing yet. The channels at 30.800 / .833 / .867: jawOpen 0.11/0.14/0.17, upperLipRaise 0.07/0.14/0.26, lipCornerPull 0.75/0.83/0.91, lipRollInD 0/0.04/0.07.
+  - By 30.933 the laugh's D is in (jaw 0.34, upper lip 0.72, the upper teeth in a band; fine).
+  - **Cause:** face.ts LAUGH_FACE ties the upper lip's lift to the jaw (`os = lf * ss01(jaw[0] 0.06, jaw[1] 0.3, jawOpen)`), and lf (laughU) is itself still ramping in. So the jaw parts the lips about 3 frames before the upper lip lifts, and the gap shows the lower teeth and the rest tongue instead of the upper teeth over a dark mouth.
+- **Fix ideas (none tried; all in face.ts, none touch lipsync.ts or TONGUE_OUT_JAW):**
+  - (a) A laugh-only tongue drop: in face.ts's tongue matrix (~l.646), lower and pull back the rest tongue by k x `this.laughW` (a few mm down and back, about TONGUE.out's scale). The gap would then read dark behind the teeth. It touches no other channel, so speech and every laugh's D are unchanged except the tongue. This is the smallest fix and the first to try.
+  - (b) Lead the upper lip in the laugh's first frames (os from a softer jaw knee, e.g. LAUGH_FACE.jaw [0.03, 0.18]). Risk: the "cheese" grin between the "ha"s that `jaw` from 0.06 was set against (01 at 89.7).
+  - (c) Hold the jaw's laugh share under ~0.15 until os is up.
+- **How to check:**
+  - Crops at 30.80-30.87 in both aspects. 9:16 isn't rendered yet: `render/frames.ts --w 1080 --h 1920`.
+  - Every other laugh tag in the show (from public/show/timing): 01 24.39 / 48.9 / 68.09 / 76.63 / 89.25, 02 3.77, 04 17.9, 06 19.89, 09 31.79, 13~ai-checks-ai 14.05, 14 9.99, 15 3.5, 19 50.2. Look at each laugh's first 0.2 s for the same band, and check that nothing else changes.
+  - Then the face pass (lip-cross, teeth-through, lid-through, both aspects) on those films: `bash <M7>/bin/qaf.sh` (at most 2 lanes).
+  - Then the clip pair `out/review/9-laughtongue-book-01-30.2-32.0-{before,after}.mp4`, with an off switch (e.g. `&toyoff=laughtongue`) as the before.
+- **Next commands:**
+  - In a worktree at origin/main, build: `npx vite build --outDir <dist> --emptyOutDir`, then `npx vite preview --outDir <dist> --port <p> --strictPort --host 127.0.0.1`.
+  - Channel log: `npx tsx tools/toyface/chlog.mts --base http://127.0.0.1:<p> --video book-01 --who june --from 30.7 --to 31.0 --step 0.03333`.
+  - Frames: `npx tsx render/frames.ts --base http://127.0.0.1:<p> --video book-01 --at 30.800,30.833,30.867,30.900 --w 1920 --h 1080 --out <dir>`.
+  - Crops: `python3.11 <M9b>/bin/msheet.py <out.png> 905,580,1000,625 6 <dir>`. The box is June's mouth in the 16:9 shot at 30.80-30.87, and it drifts after that.
 
 ## RESUME HERE (run 8, window 2, from 09:30 UTC 2026-10-22; branch `next-face-r8`, each QA-clean step lands on main)
 
