@@ -337,6 +337,14 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - QA: 16:9 other-in-single 0 -> 1 (her shoulder, intended); the 9:16 laptop occluder 8 -> 17%, below his chest.
     - Director-checked: he clearly looks at her, and the face reads frontal and warm. The pairs are 9-eyeline and 9-port-14~warning.
     - Polish asked, if cheap: the 16:9 foreground is about 30% blurred cardigan with no head (close to review-r7's old note). A sliver of her hair or jaw, or less shoulder, would help.
+  - Acting landed 79b72fdb STAND_ARMS, confirmed on origin/main. Each character has their own hanging-arm habit, with the fingers following the forearm, carried by one weight that eases round sits and stands.
+    - Whole-show QA, 36 films in both aspects, against `&toyoff=standarms`:
+      - twin-hands go down in 13 (5 -> 0), 15, 08, 16, 18, 13~ai-checks-ai, 06~learn-values and 10;
+      - 06 penetration 3 -> 1, and 18~enforce skin-through 2 -> 0;
+      - v1's failures stay gone;
+      - two harmless new lines: 08's tee sliver moved, and 09~speed-limits' base run loaded with its props out of place.
+    - Director-checked on a 2 fps strip of 15 4.8-8: natural, no jumps. The pair is 9-standarms.
+    - CHEAT_BACK is next, narrowed to the LOOK_BACK cap only, so 06's two-shot cheat and 13's walk are untouched. It fixes 10 31.2.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
