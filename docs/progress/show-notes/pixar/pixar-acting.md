@@ -4,6 +4,11 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 8, window 2, pixar-acting-r8, from 09:30 UTC 2026-10-22)
+
+The director's list: (1) STAND_ARMS v4 (the habit carried into every hanging-arm source by one eased weight; whole-show QA vs `&toyoff=standarms`; v1's old failures in the patch header must stay gone); (2) 14 14.07 June's head lagging her eyes in the fast body turn to sit (head pacing; must not whip heads on walks as TURN_REACH did at 08 13.75-13.93, 13 2.43-3.37); (3) the reviewers' forwarded acting findings (before 2 once they arrive, if visible). Tree out/wt-acting-base (detached on origin/main), ports 5211-5215 (dev :5215). `<M>` as below.
+- 09:35 UTC: trying STAND_ARMS v4. WIP on the branch `next-acting-r8` (reset onto main 408c3e9f + v4). Old dists and my window-1 servers removed/stopped.
+
 ## RESUME HERE (run 8, pixar-acting-r7 resumed, 2026-10-22 04:35-07:30 UTC; wrapped for full-r11)
 
 **WRAP (07:30 UTC). On main (each whole-film QA-clean in both aspects, base the same dist with the step's `&toyoff=` key; clips in out/review/9-*, sentences in out/review/mk9.py):**
