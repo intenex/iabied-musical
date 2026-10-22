@@ -11,7 +11,7 @@ const origin=new URL(base).origin,records:unknown[]=[],errors:string[]=[],blocke
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 async function open(width:number,motion:'reduce'|'no-preference'='reduce'){
-  const context=await browser.newContext({viewport:{width,height:width>760?1000:844},reducedMotion:motion});
+  const context=await browser.newContext({viewport:{width,height:width===375?667:width>760?1000:844},reducedMotion:motion});
   await context.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==origin||url.pathname.startsWith('/api/')||request.method()!=='GET'){blocked.push(request.url());return route.abort();}return route.continue();});
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));await page.goto(`${base}#/learn/network`);await page.locator('.ns-story').waitFor();await page.evaluate(()=>document.fonts.ready);return {context,page};
 }
@@ -24,12 +24,13 @@ async function check(page:Page){
   return {network,point,selected,p:f.p,shown:shown.p,omitted,step:Number(await story.getAttribute('data-step'))};
 }
 try{
-  for(const width of [1440,768,390,320]){
+  for(const width of [1440,768,390,375,320]){
     const {context,page}=await open(width),before=await page.evaluate(()=>JSON.stringify(localStorage)),initial=await check(page);
     assert.deepEqual(initial.network,createNetwork(4,21));assert.deepEqual(initial.point,[.5,-.4]);assert.equal(initial.selected,0);assert.equal(initial.step,0);
     assert.equal(await page.locator('.nb-full-builder').getAttribute('open'),null);assert.equal(await page.getByRole('button',{name:'Previous signal step'}).isDisabled(),true);
     const first=await page.locator('.ns-story').evaluate(e=>Object.fromEntries(['.ns-transport','.ns-point>svg','.ns-live-position','.ns-color'].map(selector=>[selector,e.querySelector(selector)!.getBoundingClientRect().toJSON()])));
-    assert(first['.ns-transport'].bottom<=844,'First-screen step control is visible');assert(first['.ns-point>svg'].top<844&&first['.ns-color'].top<844,'First screen reaches the concrete dot/color task');
+    const viewportHeight=page.viewportSize()!.height;
+    assert(first['.ns-point>svg'].top<viewportHeight&&first['.ns-color'].top<viewportHeight,'First screen reaches the concrete dot/color task');
     if(width===390)assert(first['.ns-live-position'].top>=0&&first['.ns-live-position'].bottom<=844&&first['.ns-color'].bottom<=844,'Phone shows changing coordinates and their color result together');
     await page.screenshot({path:`${out}/${width}-first.png`});
     const map=page.getByRole('group',{name:/Dot position:/});await map.press('ArrowLeft');await map.press('ArrowUp');let s=await check(page);assert(Math.abs(s.point[0]-.45)<1e-12&&Math.abs(s.point[1]+.35)<1e-12);assert.deepEqual(s.network,initial.network);
@@ -37,6 +38,12 @@ try{
     const stages=[];
     for(let stage=1;stage<=4;stage++){
       await page.getByRole('button',{name:'Next step →',exact:true}).click();s=await check(page);assert.equal(s.step,stage);stages.push(s.step);
+      if(width<=760){
+        await page.waitForFunction(()=>{const r=document.querySelector('.ns-transport')!.getBoundingClientRect();return r.top>=0&&r.top<30;});
+        const frame=await page.locator('.ns-story').evaluate(e=>({transport:e.querySelector('.ns-transport')!.getBoundingClientRect().toJSON(),detail:e.querySelector('.ns-detail')!.getBoundingClientRect().toJSON()}));
+        assert(frame.detail.top>=frame.transport.bottom&&frame.detail.top-frame.transport.bottom<20,'Next action sits directly beside current calculation');
+        assert(frame.detail.bottom<=viewportHeight,`${width}px step ${stage+1}: entire calculation and transport visible together`);
+      }
       if(stage===2){const curve=page.locator('.ns-bending>svg');assert(await curve.isVisible());assert((await curve.getAttribute('aria-label'))?.includes('Smooth tanh bend'));}
       if(width===390||width===1440)await page.locator('.ns-story').screenshot({path:`${out}/${width}-step-${stage+1}.png`});
     }

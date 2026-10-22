@@ -42,7 +42,7 @@ try {
       while (walker.nextNode()) {
         const node = walker.currentNode;
         const element = node.parentElement;
-        if (!node.textContent?.trim() || !element?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        if (!node.textContent?.trim() || element?.closest('.ob-sr-only') || !element?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const rect of range.getClientRects()) {
@@ -81,7 +81,9 @@ try {
     await page.keyboard.press('Space');
     check(await page.locator('.oh-prediction-grid button[aria-pressed=true]').count() === 0, `${width}: new trial clears guesses`);
     await page.getByRole('button', { name: 'Run this test' }).click();
-    check((await result.innerText()).includes('A chooses the star; B and C choose the circle'), `${width}: both swaps separate B and C`);
+    check((await result.innerText()).includes('A chooses the star; B and C choose the circle'), `${width}: both swaps compute actual outputs`);
+    check((await result.innerText()).includes('Together, your examples distinguish all three rules'), `${width}: earlier place-only evidence retained in cumulative conclusion`);
+    check(await page.locator('.oh-evidence-board').getAttribute('data-identified') === '3', `${width}: each candidate rule distinguished`);
     check((await scene.getAttribute('aria-label'))?.includes('Program A chooses the star. Program B chooses the circle. Program C chooses the circle.') ?? false, `${width}: combined outputs`);
     await page.getByRole('button', { name: 'Reveal the three rules' }).click();
     check(await page.getByText('Pick the gold object', { exact: true }).isVisible(), `${width}: rules inspectable`);

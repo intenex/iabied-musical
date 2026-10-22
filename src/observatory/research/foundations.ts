@@ -137,7 +137,7 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
   {
     id: 'toy-superposition', title: 'Toy Models of Superposition', shortTitle: 'More features than neurons', year: 2022,
     authors: 'Nelson Elhage and colleagues', category: 'interpretability', signal: 'framework', evidence: 'experiment', priority: 4,
-    takeaway: 'A neuron can mix several features because sparse concepts can share limited representational space.',
+    takeaway: 'Small networks can store several patterns in shared numbers, so reading one neuron at a time can miss them.',
     question: 'Why do individual neurons often respond to seemingly unrelated things?',
     method: 'Train small ReLU networks on synthetic sparse features, varying feature sparsity and importance.',
     finding: 'The networks represent more features than available dimensions in some regimes; simple computations can also occur in superposition.',

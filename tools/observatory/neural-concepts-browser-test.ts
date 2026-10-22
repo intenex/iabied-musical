@@ -54,6 +54,16 @@ try{
       assert.equal(saved.records.find((r:{id:string})=>r.id==='neural-network')?.attempts,1);
       await page.locator('.pc-history > summary').click();
       assert.equal(await page.locator('.ob-learning-xp strong').innerText(),'110');
+      for(const trail of ['first-steps','inside-networks']){
+        await page.goto(`${base}#/journey/${trail}`);await page.reload();
+        await page.locator('.jy-count').waitFor();
+        assert.equal(await page.locator('.jy-count').innerText(),'4 / 5 with local activity',`${trail}: beginner answers count on cold trail entry`);
+        assert.equal(await page.locator('.jy-stop.answered').count(),4,`${trail}: one answered marker per related stop`);
+        assert.equal(await page.locator('.jy-stop.unrecorded').count(),1,`${trail}: unrelated room or research stop stays unrecorded`);
+      }
+      const afterTrails=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??'{}'),LEARNING_KEY);
+      assert.deepEqual(afterTrails,saved,'Opening trails adds no record or duplicate credit');
+      checks.push(`${width}px: both neural trails recognize beginner checks after reload; original and beginner network answers make one stop; visits leave saved history unchanged`);
       await page.goto(`${base}#/learn/network`);
       const beginner=page.locator('.nw-chapter > .ob-checkpoint');
       await beginner.getByRole('radio',{name:NEURAL_CONCEPT_CHECKS.network.choices[0].text,exact:true}).check();

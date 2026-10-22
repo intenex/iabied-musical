@@ -7,3 +7,6 @@
 
 .ns-live-position{display:grid;grid-template-columns:1fr;gap:3px;margin-top:7px;font-size:11px;line-height:1.5;color:#adc8d0}.ns-live-position>span{display:flex;justify-content:space-between;gap:8px}.ns-live-position b{font:13px var(--ob-mono);color:#c7efdf;font-weight:400}.ns-up-axis{top:77px}.ns-watch-row{display:flex;align-items:center;gap:12px;margin:0 22px 15px}.ns-watch-row>span{font-size:11px;line-height:1.5;color:#a1bdca}.ns-story .ns-watch-row>button{font-size:12px;flex-shrink:0}
 @media(max-width:760px){.ns-live-position{margin-top:6px;font-size:10px;gap:2px}.ns-live-position b{font-size:12px}.ns-up-axis{top:67px}.ns-watch-row{margin:0 12px 12px;gap:10px}.ns-watch-row>span{font-size:10px}.ns-story .ns-watch-row>button{font-size:11px;min-height:44px;padding:7px 10px}}
+
+/* Keep each manual step beside its changing calculation on compact screens. */
+.ns-transport{scroll-margin-top:12px;margin-bottom:14px}

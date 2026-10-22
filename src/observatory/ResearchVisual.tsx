@@ -1,6 +1,7 @@
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
+import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -206,6 +207,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false}:{study:ResearchStudy;compact?:boolean}){
  if(study.incident)return <IncidentReplay key={study.id} study={study} compact={compact}/>;
+ if(study.id==='toy-superposition')return <SuperpositionResearchLab key={study.id} compact={compact}/>;
  return <ResearchMechanism key={study.id} study={study} compact={compact}/>;
 }
 function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}){

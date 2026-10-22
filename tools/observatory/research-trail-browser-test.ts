@@ -14,7 +14,13 @@ const page = await browser.newPage({viewport:{width:1440,height:1100},reducedMot
 page.setDefaultTimeout(15000);
 const checks:string[]=[], failures:Array<{check:string,error:string}>=[], errors:string[]=[], overflow:unknown[]=[], writes:string[]=[];
 page.on('pageerror',e=>errors.push(e.message));
-await page.route('**/api/observatory',r=>{if(r.request().method()!=='GET')writes.push(r.request().method());return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,availableProviders:[],requiresAccessCode:true})});});
+await page.route('**/*',r=>{
+ const request=r.request(),url=new URL(request.url());
+ if(url.origin!==new URL(base).origin)return r.abort('blockedbyclient');
+ if(url.pathname.startsWith('/api/')){if(request.method()!=='GET')writes.push(request.method());return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:false,availableProviders:[],requiresAccessCode:true})});}
+ if(!['GET','HEAD'].includes(request.method())){writes.push(request.method());return r.abort('blockedbyclient');}
+ return r.continue();
+});
 async function check(name:string,run:()=>Promise<void>){try{await run();checks.push(name);}catch(e){failures.push({check:name,error:e instanceof Error?e.message:String(e)});}}
 async function inspectOverflow(width:number){const result=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth}));if(result.document>width+1||result.body>width+1)overflow.push({width,...result});}
 try{
@@ -52,15 +58,17 @@ await check('The selected station exposes its actual incident or research mechan
  await page.getByRole('group',{name:'Choose a research journey'}).getByRole('button',{name:TRAIL_LABELS.inside,exact:true}).click();
  const mechanism=page.locator('.rt-live-mechanism .rv-mechanism');
  assert.equal(await mechanism.getAttribute('data-study'),'toy-superposition');
- const firstState=await mechanism.getAttribute('data-state');
- await mechanism.locator('.rv-advance').click();
- assert.notEqual(await mechanism.getAttribute('data-state'),firstState);
+ assert.equal(await mechanism.getAttribute('data-input'),'10000');
+ await mechanism.getByRole('button',{name:'C · Square',exact:true}).click();
+ assert.equal(await mechanism.getAttribute('data-input'),'10100');
+ assert.ok(Number(await mechanism.locator('[data-pattern="B"]').getAttribute('data-value'))>0);
  await page.getByRole('group',{name:'Choose a research journey'}).getByRole('button',{name:TRAIL_LABELS.incidents,exact:true}).click();
  const replay=page.locator('.rt-live-mechanism .ir-replay');assert.equal(await replay.getAttribute('data-step'),'0');
  await replay.locator('.ir-steps button').nth(1).click();assert.equal(await replay.getAttribute('data-step'),'1');
 });
 await check('Pausing the final explanation state keeps its drawing; replay starts over intentionally',async()=>{
  await page.getByRole('group',{name:'Choose a research journey'}).getByRole('button',{name:TRAIL_LABELS.inside,exact:true}).click();
+ await page.getByRole('button',{name:'Next source in this journey'}).click();
  const mechanism=page.locator('.rt-live-mechanism .rv-mechanism');
  try{
   await page.emulateMedia({reducedMotion:'no-preference'});
