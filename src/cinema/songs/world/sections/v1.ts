@@ -53,9 +53,10 @@ const WIDE = [-0.15, 2.4] as const;
 /**
  * The factory close, shot from in front of the wire (the shared close framing stands past it, so the move down
  * from the sun dollied under the swallows and they swept across the top of the frame, huge and blurred). The
- * lens tightens by the extra distance so the factory frames the same.
+ * lens tightens by the extra distance so the factory frames the same. 16:9 keeps the swallows on the wire over
+ * the sun, whole, in the corner; 9:16 stands a metre right so they fall outside its narrow frame (not cut in half).
  */
-const FACTORY_FROM = new THREE.Vector3(3.2, 2.3, 10.5);
+const FACTORY_FROM = { l: new THREE.Vector3(3.2, 2.3, 10.5), p: new THREE.Vector3(4.2, 2.3, 10.5) };
 /** the two arriving swallows: start this long before "birds", settle this long after "singing" */
 const LAND = [0.5, 0.5] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
@@ -75,9 +76,10 @@ let T: V1Times;
 /** the factory close (FACTORY_FROM) */
 function factoryPose(cin: Cinema): Pose {
   const c = closePose(cin, 'factory');
-  const k = c.pos.distanceTo(c.target) / FACTORY_FROM.distanceTo(c.target);
+  const from = cin.portrait ? FACTORY_FROM.p : FACTORY_FROM.l;
+  const k = c.pos.distanceTo(c.target) / from.distanceTo(c.target);
   const fov = (2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * k) * 180) / Math.PI;
-  return { pos: FACTORY_FROM.clone(), target: c.target, fov };
+  return { pos: from.clone(), target: c.target, fov };
 }
 
 /** the gate: the factory framing slid down to the road's end, where the androids file in */
