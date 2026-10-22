@@ -2,6 +2,22 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 8, window 2, from 10:30 UTC 2026-10-22: review-r11-port's 9:16 items; IN PROGRESS)
+
+**The list (the director's, in order):** (1) 18~enforce 0-3.13, the 9:16 opening wide: June stares into the lens through
+Felix's question; (2) 06 7.0-8.13, the back of Felix's head fills the 9:16 close; (3) the 9:16 frames settling after a
+cut (06 1.70, 08 1.70, 10 33.23); (4) if cheap: 05~retrain 0-3.60, 06~learn-values' tall wide, 18 51.43's shirt.
+Findings: `<M>/review-r11-port/findings.md`. Scratch: `<M>/keeper-r8w2/` (probe.sh swaps one pin in out/wt-kdev,
+`tools/poselog2.mts` logs head, look point and look target per aspect). Trees: out/wt-k2 = origin/main built, `vite
+preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates, :5196. WIP: branch `next-keeper-r8`.
+
+**Now trying:** (1) 18~enforce. Diagnosis so far: June's look target is FELIX all through 0-3.13 (pose log). The 9:16
+establish (pinned with book-18's, pos [-1.64,1.55,2.22]) stands on her far side from Felix, so the eye-line cheat
+(perform.ts, the look point lerped 0.35 to the lens) moves her look point round behind her (+159 deg off her seat's
+facing; Felix is at +123), into LOOK_BACK's band, which hands the look to the camera's shoulder: a straight lens stare.
+16:9's camera is in front of her, so the cheat stays at +91 deg. The live release's phone cut has the same stare
+(out/scenes/book-18~enforce_1080x1920.mp4). Trying the 9:16 establish from 16:9's side (pin edit, out/wt-kdev).
+
 ## RESUME HERE (run 7, 2026-10-22 ~01:00-06:45 UTC, with the reset at 04:35: 9:16 WIDE BLOCKERS from the spot check at a6946902, and the hair window light; wrapped)
 
 **State at the wrap (06:45 UTC):** every item on the coordinator's list is landed on main, and each is confirmed with
