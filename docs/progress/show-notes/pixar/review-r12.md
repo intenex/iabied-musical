@@ -106,6 +106,14 @@ Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
 
+**Summary (all 36 phone cuts of full-r12 at fb3dd3fc, watched against full-r11-port): no blockers and no regressions.** Every keeper window-2 9:16 fix holds in the full render. The pop scan finds no new jumps. At 2 fps the speaker is in frame at every line, except deliberate reactions and pre-laps that are the same as r11. The known settles (06 1.70, 08 1.70, 10 33.23) are about 3 motion-blurred frames of the subject finishing a move at the head of the shot, the same as r11, and I agree with leaving them.
+
+Routed (none blocking, all unchanged from r11):
+- **keeper (optional):** 08~air-gap 3.4-10.9, where June speaks as a small figure under the lampshade (`<S>/i3/08ag-pp.jpg`); 05 44.5-46.4, where June speaks seen from behind in the wide (`<S>/i3/05-43-pp.jpg`); 06 7.20-15.53, where the homework insert now holds 8.3 s over June's whole line (`<S>/i3/g-book-06-01.jpg`).
+- **acting (already on its list):** 14 34.5-36.0, Felix's look away after his line reads as the back of his head in 9:16 (`<S>/i3/14-35s-pp.jpg`). For 06 1.70, starting the head turn 3 frames earlier would remove the jolt (`<S>/i3/06-1.70-settle.jpg`).
+- **face, body:** nothing from 9:16. 19's far iris (c555bd4e) reads well at 9:16 size (`<S>/i3/19-iris-pp.jpg`).
+- **look note:** 05~retrain's laptop glow washes the bottom third of June's 9:16 close (`<S>/i3/05r-glow-pp.jpg`).
+
 ### 1. The keeper's window-2 9:16 fixes at their times
 
 Read from the keeper's after-clips in out/review (540x960) where full-r12-port wasn't done yet, and from full-r12-port for 10.
@@ -123,7 +131,7 @@ Read from the keeper's after-clips in out/review (540x960) where full-r12-port w
 No faults to route from item 1.
 
 
-### 2. Pop scan, full-r12-port against full-r11-port (all 36 as they finish)
+### 2. Pop scan, full-r12-port against full-r11-port (all 36)
 
 Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg scdet scores at 180x320; a one-frame spike is a non-cut frame scoring over 1.5 and 2.5x its 13-frame median; a spike is NEW when r11 has none within a frame. Cuts are compared within 2 frames. Per film: `<S>/i2/pop-<film>.txt` (driver `<S>/drive.sh`, log `<S>/drive.log`).
 
@@ -166,9 +174,9 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 18~enforce | 0/0 | 3/3 | none | none |
 | 19 | 0/0 | 15/15 | none | none |
 
-No new one-frame jumps so far, and the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
+All 36 films are scanned. There are no new one-frame jumps: 06's and 18's flagged frames are explained in item 3 and are not new. The only shot-list change in 9:16 is 06's LOOK_CUT, which is intended.
 
-### 3. Whole-film 2 fps watch (all 36 as they finish)
+### 3. Whole-film 2 fps watch (all 36)
 
 Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame after each cut, the speaker under each). Anything doubtful is re-checked at 216x384 or larger against r11 (`pp` sheets: r12 left, r11 right).
 
@@ -201,6 +209,7 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **07~a-little-care, 15~the-cures:** clean. The speaker is in frame at every line.
 - **08~air-gap:** clean and identical to r11. June's 3.4-10.9 shot is a high mid-wide down past the hanging lamp: she speaks as a small figure behind the laptop, with the lampshade across the top fifth. That is the same as r11 (review-r11's "08's laptop lid" and lampshade notes). It is optional for the **keeper**: a tighter 9:16 framing would put her face at a readable size for her 7 s line (`<S>/i3/08ag-pp.jpg`). Felix's profile medium at 10.9-13.5 reads well.
 - **16~the-number, 17~china:** clean. The speaker is in frame at every line.
+- **18~enforce:** clean. In the opening wide (0-3.13), Felix speaks facing us at the window while June looks up at him in the foreground. There is no lens stare, so 3fd63be6 holds in the full render. The speaker is in frame at every line.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
