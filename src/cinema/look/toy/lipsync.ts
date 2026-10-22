@@ -28,9 +28,19 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 // and 53.32; it leads its sound a frame more)
 // (th 0.02 and TH_RISE, run 8: a TH's tongue tip out between the teeth at the lips' lead and rise, 0.13 s ahead, poked out
 // for 5 frames in the silence before "The" (01 31.47-31.63, June, voice from 31.65): it read as licking her lips, review r11)
-const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.02 };
+// (th 0.01 with TH_RISE 0.06, run 8 window 3: at 0.02 / 0.04 (1.2 frames) the tongue could go 0.02 -> 0.98 between two frames,
+// a pop where the jaw stays low ("with", "both"); now two frames out, full a hair before the sound. (Its end stays at
+// LEAD.th: the code review r12's item 3 ends it with LEAD.lips, 0.04 s sooner, but TONGUE_OUT_JAW already draws it back
+// into the vowel, and the sooner end let an F's tucked lip under it back for a frame, "give them" 03~look-inside 11.07))
+const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.01 };
 /** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
-const TH_RISE = 0.04;
+const TH_RISE = 0.06;
+/** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
+ *  closed teeth; with the jaw opening for the vowel under it the whole tongue lay out in the open mouth, 0.8 of it at jaw
+ *  0.35-0.42, "The" 01 31.57-31.67, as if licking the lips (review r11; TONGUE_JAW does the same for tongueUp) */
+const TONGUE_OUT_JAW = { on: true, from: 0.12, to: 0.32, by: 0.85 };
+/** look-dev: `&toythjaw=0` off */
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toythjaw') === '0') TONGUE_OUT_JAW.on = false;
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
 // (aw: the short o of "job", AW)
@@ -1594,6 +1604,9 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
   // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
   if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);
+  // (and its tip out between the teeth only while they're nearly together: TONGUE_OUT_JAW; after TH_OVER_FV, which goes by
+  // the TH's own key: cut by the jaw first, it let an F's tucked lip back for a frame in "of the", "out of" as the jaw opened)
+  if (ch.tongueOut && TONGUE_OUT_JAW.on) ch.tongueOut = ch.tongueOut * (1 - TONGUE_OUT_JAW.by * ss(TONGUE_OUT_JAW.from, TONGUE_OUT_JAW.to, ch.jawOpen ?? jaw));
   // (M/B/P: the jaw up and the lips' parting shapes off while the lips are shut, CLOSE; the jaw returned stays as spoken)
   if (cl > 0) {
     const j = ch.jawOpen ?? jaw;
