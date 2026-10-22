@@ -574,7 +574,7 @@ if (!LIGHTS_CHUNK.includes('toyExtra * BRDF_Lambert')) console.warn('[look-toy] 
  * HAIR_WIN (look-dev, opt-in, off by default): `&toyhairwin=<scale>[,<warm>[,1]]` scales the hair's light from the
  * window's area light (set.ts `window`, the sky through the glass) by `scale` and turns its colour `warm` of the way to a
  * warm white of the same brightness, on the hair only, and only near the glass: all of it within 0.25 m of the window's
- * plane, none from 1 m out (a third value 1 takes every area light, for diagnosis). Felix standing at the window in 18 has his head within ~30 cm of it,
+ * rectangle, none from 1 m out (a third value 1 takes every area light, for diagnosis). Felix standing at the window in 18 has his head within ~30 cm of it,
  * where it gives nearly its whole luminance: its cool grey-blue on his dark brown hair read as greying (review-r8 item 7).
  * three.js has no light linking, so the hair's shader picks the window out of the area lights by its size (its half-width
  * and half-height, which the view's rotation keeps). Without the switch nothing is compiled in: every film renders as
@@ -586,8 +586,13 @@ const LIGHTS_CHUNK_HAIRWIN = LIGHTS_CHUNK.replace(
   'vec3 lightColor = rectAreaLight.color;',
   `vec3 lightColor = rectAreaLight.color;
 		if ( toyHairWin.z < 0.0 || ( abs( length( rectAreaLight.halfWidth ) - toyHairWin.z ) < 0.01 && abs( length( rectAreaLight.halfHeight ) - toyHairWin.w ) < 0.01 ) ) {
-			// (by the hair's distance from the glass: the whole change within 0.25 m, none from 1 m out)
-			float toyNear = 1.0 - smoothstep( 0.25, 1.0, abs( dot( geometryPosition - rectAreaLight.position, normalize( cross( rectAreaLight.halfWidth, rectAreaLight.halfHeight ) ) ) ) );
+			// (by the hair's distance from the glass, the window's rectangle (not its plane, which runs along the back wall
+			// past the stove and the fridge): the whole change within 0.25 m, none from 1 m out)
+			vec3 toyRel = geometryPosition - rectAreaLight.position;
+			vec3 toyOn = rectAreaLight.position
+				+ rectAreaLight.halfWidth * clamp( dot( toyRel, rectAreaLight.halfWidth ) / dot( rectAreaLight.halfWidth, rectAreaLight.halfWidth ), -1.0, 1.0 )
+				+ rectAreaLight.halfHeight * clamp( dot( toyRel, rectAreaLight.halfHeight ) / dot( rectAreaLight.halfHeight, rectAreaLight.halfHeight ), -1.0, 1.0 );
+			float toyNear = 1.0 - smoothstep( 0.25, 1.0, length( geometryPosition - toyOn ) );
 			float toyLum = dot( lightColor, vec3( 0.2126, 0.7152, 0.0722 ) );
 			vec3 toyWarm = vec3( 1.0, 0.8, 0.6 ) / dot( vec3( 1.0, 0.8, 0.6 ), vec3( 0.2126, 0.7152, 0.0722 ) );
 			lightColor = mix( lightColor, toyLum * toyWarm, toyHairWin.y * toyNear ) * mix( 1.0, toyHairWin.x, toyNear );
