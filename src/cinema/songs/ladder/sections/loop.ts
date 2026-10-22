@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
+import { ease } from './cam.ts';
 import { SHARED } from '../copy.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { Ladder, darkShot, type LadderState } from '../../../heroes/ld-ladder.ts';
@@ -66,8 +67,8 @@ const COIN_NEAR = [2.2, 5.0];
 const KICK = 0.03;
 const KICK_TAU = 0.18;
 /** a cycle's crane starts this long after its "rung" and lands this long before the next "One" */
-const CRANE_IN = 0.06;
-const CRANE_LAND = 0.08;
+const CRANE_IN = 0.0;
+const CRANE_LAND = 0.04;
 /** hook 1's grade (hook1.ts GRADE): the loop wears the same light */
 const GRADE = { exposure: 1.0, bloom: 0.5, bloomRadius: 0.85, halation: 0.32, saturation: 1.04, contrast: 1.08, vignette: 0.45 };
 /** the cloud above the climber through the cycles (m above his rung; hook 1's last notch) */
@@ -225,7 +226,7 @@ const section: CinemaSection = {
     } else {
       // each cycle: hold on dark(rung) while the rung, the number and the `??` strike, then crane exactly one rung
       const { c, end } = cycleOf(ft);
-      const e = easeInOutCubic(seg(t, T.rung[c] + CRANE_IN, end - CRANE_LAND));
+      const e = ease(t, T.rung[c] + CRANE_IN, end - CRANE_LAND);
       const a = cycleCam(DARK_I + c, portrait);
       const b = cycleCam(DARK_I + c + 1, portrait);
       const pp = a.p.clone().lerp(b.p, e);

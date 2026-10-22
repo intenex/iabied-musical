@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CLIMB } from '../look.ts';
+import { ease } from './cam.ts';
 import { hit, shake, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import { eTimes, type ETimes } from './e-time.ts';
@@ -42,8 +43,22 @@ const KICK = 0.045;
 const KICK_TAU = 0.16;
 /** grade: hook 3 is the hottest of the three hooks */
 export const GRADE = { exposure: 1.05, bloom: 0.62, bloomRadius: 0.9, halation: 0.4, saturation: 1.12, contrast: 1.1, vignette: 0.45 };
-/** the shutter while the payoff pans from the money to the TOP RUNG? column */
-const PAN_SHUTTER = 0.2;
+/** the shutter while the payoff pans from the money to the TOP RUNG? column (16:9; 0.2 strobed once it was slowed) */
+const PAN_SHUTTER = 0.4;
+/** the calm pass (2026-10-23): one eased move per shot, never a stepped crane or a whip
+ *  PAST_RISE   W4/W5's crane (m) as ONE min-jerk move with the arc, from the 4th "Climb" to `PAST_LAND` s after
+ *              "ladder" (it was three steps, one per rung)
+ *  X5_RISE     W6's crane (m) in one min-jerk move across the six words (it stepped a plate per word, 5.9 m)
+ *  TOP_TILT    W7's tilt (m the aim rises at the ladder), eased in pitch
+ *  PAYOFF_PAN  W9 16:9: the pan from the money to the TOP RUNG? column runs from `lead` s after "Nobody" to `land` s
+ *              after "top" (was 0.9 s); 9:16 CUTS to the TOP RUNG? column on "which" instead of a 12 m whip */
+const PAST_RISE = 3.0;
+const PAST_LAND = 0.8;
+const X5_RISE = 3.4;
+const TOP_TILT = 5.5;
+const PAYOFF_PAN = { lead: 0.1, land: 0.35 };
+/** a tilt eased in the lens's pitch: the aim's height above the lens for (y0 → y1 at flat distance) at u */
+const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);
 /** apertures (world m) */
 const AP = { wide: 0.03, mid: 0.045, rack: 0.07 };
 /** the cloud's base above the top lit rung (ladder-local m), and the notch it closes on each "dark" */
@@ -75,7 +90,7 @@ function shotId(ft: number) {
 const G = { corner: -7.5, setRoofZ: 25.4, eyeY: -5.0, topX: 5.4 };
 
 /** the camera for a shot at time t, in ladder-local metres (z toward the set roof) */
-function camera(id: string, t: number, P: boolean): Cam {
+function camera(id: string, t: number, P: boolean, ft: number): Cam {
   switch (id) {
     case 'open': {
       // from the set roof's edge, low and level: the whole lit world ladder, a slow crane up
@@ -105,9 +120,8 @@ function camera(id: string, t: number, P: boolean): Cam {
       // past the book's four rungs: crane up with rungs 5, 6, 7 while arcing round the plates' corner (the wrapped
       // digits come into view), settling three-quarter-on to rung 7: the whole number across the corner, the enamel
       // plate over it; held (a slow push) through "In the dark"
-      const up = smooth(seg(t, T.climb4 - 0.1, T.climb4 + 0.7)) + smooth(seg(t, T.nobody1 - 0.1, T.nobody1 + 0.7)) + smooth(seg(t, T.ladder - 0.15, T.ladder + 0.8));
-      const y = 4.75 + up;
-      const arc = easeInOutCubic(seg(t, T.climb4, T.ladder + 0.8));
+      const arc = ease(t, T.climb4, T.ladder + PAST_LAND);
+      const y = 4.75 + PAST_RISE * arc;
       const push = smooth(seg(t, T.ends, T.every));
       const ang = THREE.MathUtils.lerp(0.25, 0.8, arc); // radians round the corner from dead front
       const R = (P ? 9.6 : 8.2) - 0.6 * push;
@@ -118,19 +132,17 @@ function camera(id: string, t: number, P: boolean): Cam {
     }
     case 'x5': {
       // the chaser's head climbs a plate per word; the camera climbs the whole price list with it, front-left
-      let head = 0;
-      for (const w of T.chase) head += smooth(seg(t, w - 0.08, w + 0.32));
-      const y = 1.4 + head * 0.98;
+      const y = 1.4 + X5_RISE * ease(t, T.chase[0] - 0.1, T.chase[T.chase.length - 1] + 0.4);
       return P
         ? { p: [-10.4, y - 0.3, 11.6], tg: [-5.6, y + 0.6, 0], fov: 52, ap: AP.mid }
         : { p: [-12.4, y - 0.4, 8.8], tg: [-3.6, y + 0.4, 0], fov: 40, ap: AP.mid };
     }
     case 'top': {
       // under the crew on rung 7, tilting up the dark rungs into the black
-      const e = easeInOutCubic(seg(t, T.and, T.boom));
+      const e = ease(t, T.and, T.boom);
       return P
-        ? { p: [0.4, 6.4, 5.4], tg: [0.1, 8.4 + 7 * e, -0.5 * e], fov: 56, ap: AP.wide }
-        : { p: [0.6, 6.5, 5.2], tg: [0.1, 8.2 + 6.5 * e, -0.5 * e], fov: 48, ap: AP.wide };
+        ? { p: [0.4, 6.4, 5.4], tg: [0.1, 6.4 + pitchY(2.0, 2.0 + TOP_TILT, 5.4, e), -0.5 * e], fov: 56, ap: AP.wide }
+        : { p: [0.6, 6.5, 5.2], tg: [0.1, 6.5 + pitchY(1.7, 1.7 + TOP_TILT, 5.2, e), -0.5 * e], fov: 48, ap: AP.wide };
     }
     case 'black': {
       // the TOP RUNG? column from its outer side, looking up it: seven `??` sputtering red in the black
@@ -143,7 +155,7 @@ function camera(id: string, t: number, P: boolean): Cam {
       // the whole world ladder, front-left so the wrapped numbers read: every PAYOUT to the dollar, every TOP RUNG? `??`
       const e = smooth(seg(t, T.nobody2, T.one2End + 0.4));
       // 9:16 can't hold both columns: it starts on the money and pans to the TOP RUNG? column by "top"
-      const pan = easeInOutCubic(seg(t, T.knows2, T.top2 - 0.1));
+      const pan = P ? (ft >= T.which ? 1 : 0) : ease(t, T.nobody2 + PAYOFF_PAN.lead, T.top2 + PAYOFF_PAN.land);
       return P
         ? { p: [-13.6 + 0.6 * e + 12.0 * pan, 4.4 + 0.3 * e + 1.0 * pan, 14.4 - 0.6 * e - 2.0 * pan], tg: [-4.4 + 9.6 * pan, 5.0 + 0.3 * e + 1.4 * pan, 0], fov: 54, ap: AP.wide }
         : { p: [-15.2 + 0.8 * e + 6.0 * pan, 4.6 + 0.3 * e, 14.6 - 0.8 * e], tg: [-2.2 + 5.2 * pan, 5.0 + 0.3 * e, 0], fov: 38, ap: AP.wide };
@@ -187,7 +199,7 @@ const section: CinemaSection = {
     let k = 0;
     for (const s of T.climbs) k += hit(t, s, KICK_TAU);
     const sh = shake(t, KICK * Math.min(1, k), 9);
-    const c = camera(id, t, cin.portrait);
+    const c = camera(id, t, cin.portrait, ft);
     const pos = W.local(...c.p).add(sh);
     const tg = W.local(...c.tg);
     levelShot(cin, pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(tg), aperture: c.ap });
@@ -208,7 +220,7 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     if (!T) return 0.5;
     // the payoff's pan to the TOP RUNG? column (9:16) is quick: a short shutter keeps the `??`s legible
-    if (shotId(t) === 'payoff' && t > T.knows2 - 0.1 && t < T.top2 + 0.1) return PAN_SHUTTER;
+    if (!ctx.cin.portrait && shotId(t) === 'payoff' && t > T.nobody2 + PAYOFF_PAN.lead && t < T.top2 + PAYOFF_PAN.land) return PAN_SHUTTER;
     return 0.5;
   },
   lyrics: (ctx, t): LyricLook => {

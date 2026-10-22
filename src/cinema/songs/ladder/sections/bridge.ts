@@ -13,6 +13,7 @@ import { hit, shake, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
 import { CREW, FLAG_RUNGS, WORLD_W } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
+import { ease } from './cam.ts';
 import { checkClimber } from './c-row.ts';
 
 /**
@@ -100,8 +101,17 @@ const WORLD_GLASS = 1.8;
 /** "still the dark": the dark rungs' electrode embers (B's `standby`, 0..1) in that shot, the crane's rise (m) and
  *  how far its aim tilts up past the lens's height by the end (m at the ladder) */
 const STILL_STANDBY = 0.7;
-const STILL_RISE = 6.5;
-const STILL_TILT = 4.6;
+const STILL_RISE = 3.6;
+const STILL_TILT = 3.6;
+/** the calm pass (2026-10-23): one eased move per shot, never a whip
+ *  WIDEN_LEAD   the pull back from the ring's lettering starts this long before "nation" and lands before "Still"
+ *  STILL_CALM   "Still a ladder. Still the dark.": the crane up the dark rungs runs from "Still" to just before
+ *               "Doesn't" (it whipped 6.5 m up in 1.25 s); its rise and tilt are STILL_RISE / STILL_TILT
+ *  CRANE_LAND   the closing crane lands this long after "done" (it whipped up by "top" + 0.6)
+ *  The lab's windows: bay A → bay B is now a CUT on "Nobody" (the long lens made the 7 m dolly a whip). */
+const WIDEN_LEAD = 0.3;
+const STILL_CALM = { lead: 0.0, land: 0.05 };
+const CRANE_LAND = 0.4;
 /** the cloud base (ladder-local y) per shot: high in the merge (the ring's lettering clear), low after */
 const CLOUD = { merge: 15.5, still: 8.0, flag: 6.2 };
 /** grade: the bridge is the coolest stretch (no race, no money) */
@@ -386,26 +396,18 @@ const section: CinemaSection = {
         kick = hit(t, T.lab, 0.2);
         break;
       }
-      case 'letters': {
-        // the ring's top arc: ONE WORLD LAB · EVERY NATION strikes letter by letter on "put every nation"
-        const e = smooth(seg(t, T.put, T.nation));
-        const top = world.local(0, RING_TOP, RING_Z);
-        pos = portrait ? V(0, top.y - 3.6, top.z + 26 - 0.8 * e) : V(0, top.y - 2.8, top.z + 19.5 - 0.8 * e);
-        tg = V(0, top.y - 0.4 + 0.1 * e, top.z);
-        fov = portrait ? 60 : 42;
-        ap = 0.03;
-        cloudLocal = CLOUD.merge;
-        break;
-      }
+      case 'letters':
       case 'widen': {
-        // pull back to the whole: the ring, the world ladder with every flag striking up its rungs, the crew, the
-        // companies' signs on the lab's parapet
-        const e = easeInOutCubic(seg(t, T.nation - 0.05, T.still1 + 0.2));
+        // the ring's top arc: ONE WORLD LAB · EVERY NATION strikes letter by letter on "put every nation"; then one
+        // pull back (from WIDEN_LEAD before "nation") to the whole: the ring, the world ladder with every flag
+        // striking up its rungs, the crew, the companies' signs on the lab's parapet
+        const e1 = smooth(seg(t, T.put, T.nation));
+        const e = ease(t, T.nation - WIDEN_LEAD, T.still1 - 0.05);
         const top = world.local(0, RING_TOP, RING_Z);
-        const a = portrait ? V(0, top.y - 3.6, top.z + 25.2) : V(0, top.y - 2.8, top.z + 18.7);
+        const a = portrait ? V(0, top.y - 3.6, top.z + 26 - 0.8 * e1) : V(0, top.y - 2.8, top.z + 19.5 - 0.8 * e1);
         const b = portrait ? V(0, 9.4, -14.5) : V(0, 9.0, -15.5);
         pos = a.lerp(b, e);
-        tg = V(0, top.y - 0.3, top.z).lerp(portrait ? V(0, 12.2, -40) : V(0, 11.0, -40), e);
+        tg = V(0, top.y - 0.4 + 0.1 * e1, top.z).lerp(portrait ? V(0, 12.2, -40) : V(0, 11.0, -40), e);
         fov = portrait ? 60 + 6 * e : 42 + 8 * e;
         ap = 0.03;
         cloudLocal = CLOUD.merge;
@@ -415,7 +417,7 @@ const section: CinemaSection = {
         // from the notice up the ladder past the crew and the flags, tilting up the dark rungs: they climb past the
         // ring's top arc (it backlights the rails) into the cloud, their electrodes' dull embers marking each rung,
         // and on "dark" a TOP RUNG? far up sputters its `??`
-        const e = easeInOutCubic(seg(t, T.ladder2 - 0.1, T.dark2 + 0.35));
+        const e = ease(t, T.still1 + STILL_CALM.lead, T.doesnt - STILL_CALM.land);
         const y = 0.45 + STILL_RISE * e;
         pos = W(0.2, y, portrait ? 10.5 : 8.6);
         tg = W(0.3 * e, y + 0.1 + STILL_TILT * e, 0.6);
@@ -434,7 +436,7 @@ const section: CinemaSection = {
       case 'window':
       case 'hiring': {
         // across the street from the set roof's parapet (its coping in the foreground), level with the lab's bays
-        const toB = easeInOutCubic(seg(t, T.nobody, T.nobody + 0.7));
+        const toB = ft >= T.nobody ? 1 : 0;
         const x = BAY_A_X + (BAY_B_X - BAY_A_X) * toB;
         const push = smooth(seg(t, T.it3, T.it5));
         pos = V(x + 0.6, 1.3, -13.2 - 1.2 * push);
@@ -459,7 +461,7 @@ const section: CinemaSection = {
       default: {
         // crane up the world ladder past the crew and the flags into the black, coming to rest looking up at the
         // TOP RUNG? sputtering `??` in the cloud on "top"; nothing on "done"
-        const e = easeInOutCubic(seg(t, T.if6, T.top + 0.6));
+        const e = ease(t, T.if6, T.done + CRANE_LAND);
         const far = world.plateFrame(FAR_TOP, 'top').center;
         const a = W(-0.9, 1.2, portrait ? 9.5 : 8.0);
         const b = W(1.0, FAR_TOP - 3.1, portrait ? 9.8 : 8.6);

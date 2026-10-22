@@ -48,11 +48,11 @@ const FIRST_RUNG = 1;
 const TURN = { dur: 0.5, lead: 0.1, stagger: 0.16 };
 /** the climber → leader switch: the climber's tubes go out, the leader's strike this much later (s) */
 const SWAP_GAP = 0.06;
-/** W1's push and crane up to the leader: it starts this long after "leaders" and takes this long (s) */
-const W1_PUSH_LAG = 0.05;
-const W1_PUSH = 0.8;
+/** W1's push and crane up to the leader; the calm pass (2026-10-23): W1's push starts `lead` s after "World" and lands `land` s before "national" (≈1.2 s
+ *  instead of 0.8), and ends `pull` m further out than before, so the push is half as fast */
+const W1_CALM = { lead: 0.1, land: 0.05, pull: 1.0 };
 /** the shutter during that move (a shorter one keeps the plates from smearing) */
-const W1_SHUTTER = 0.25;
+const W1_SHUTTER = 0.45;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
 const MOUNT_H = 2.3;
 const FLAG_W = 2.6;
@@ -330,12 +330,12 @@ const section: CinemaSection = {
         const signY = n.y + MOUNT_H / 2;
         // (a fixed point: his chest once he has stepped up on "climbing,", so the move never jumps with the step)
         const chest = { y: row[1].ladder.rungFrame(FIRST_RUNG + 1).pos.y + 1.2 };
-        const u = minJerk(seg(t, T.leaders + W1_PUSH_LAG, T.leaders + W1_PUSH_LAG + W1_PUSH));
+        const u = minJerk(seg(t, T.world + W1_CALM.lead, T.national - W1_CALM.land));
         const off = portrait ? 0.2 : -1.0;
         const yA = (signY + chest.y) / 2 - 0.45;
         const yB = chest.y + 0.3;
         const pA = new THREE.Vector3(n.x + off, yA, n.z + (portrait ? 7.8 : 9.6));
-        const pB = new THREE.Vector3(n.x + off * 0.6, yB, n.z + (portrait ? 5.0 : 5.4));
+        const pB = new THREE.Vector3(n.x + off * 0.6, yB, n.z + (portrait ? 5.0 : 5.4) + W1_CALM.pull);
         pos = pA.lerp(pB, u);
         tgt = new THREE.Vector3(n.x + off * (1 - 0.4 * u), pos.y + 0.02, n.z);
         fov = portrait ? 64 - u * 6 : 44 - u * 4;
@@ -388,7 +388,7 @@ const section: CinemaSection = {
     cin.grade.halation = 0.3;
   },
 
-  shutter: (ctx, t) => (T && t >= T.leaders + W1_PUSH_LAG && t < T.leaders + W1_PUSH_LAG + W1_PUSH ? W1_SHUTTER : 0.5),
+  shutter: (ctx, t) => (T && t >= T.world + W1_CALM.lead && t < T.national - W1_CALM.land ? W1_SHUTTER : 0.5),
 
   // the rap high in the black over the towers and the roof; low under the arrows in W2
   lyrics: (ctx, t) => {

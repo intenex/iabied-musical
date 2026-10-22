@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { curveV3, curve, type KeyV3 } from '../../../kit/motion.ts';
 import type { ETimes } from './e-time.ts';
 import { LD } from '../palette.ts';
 import { E_OUTRO } from '../copy.ts';
@@ -167,9 +166,8 @@ export { HERO, STREET };
 
 // ---------------------------------------------------------------- the descent (camera in street coords)
 /**
- * The camera climbs down: from over the roof's edge (pitched down: the first look down in the film) it descends in
- * steps that land on the coda's downbeats, holding on each lit floor pair (5F, 3F, 1F) with a slow push, then
- * steps down to the door and holds still on the NOTICE plate to the last frame.
+ * The descent's framings (street coords; the times are in codaCam below): the reveal over the street, the holds on
+ * the lit floor pairs (8F, 5F, 2F) and the end card.
  */
 export const DESCENT = {
   /** eye height above a floor while holding on it (m): above the window head, looking down into the rooms */
@@ -183,72 +181,63 @@ export const DESCENT = {
   reveal: { lift: -1.2, dist: 11.8, look: -16 },
   /** the end card: camera (x, y, dist) and fov */
   end: { land: { x: 1.72, y: 1.45, d: 2.75, fov: 38 }, port: { x: DOOR.plate.x, y: 1.42, d: 2.75, fov: 50 } },
-  /** how long each step down takes (s), landing on a downbeat */
-  step: 0.95,
-  /** the first drop, from the roof's edge to the first lit pair (s after the coda's downbeat; a kick lands there) */
-  plunge: 1.8,
   /** the pair's centre x (street coords: bays 3 and 4) */
   pairX: 2.0,
 };
 
-const camCache = new Map<string, { pos: KeyV3[]; tgt: KeyV3[]; fov: { t: number; v: number; d?: number }[]; tEnd: number }>();
+/**
+ * THE CALM DESCENT (the polish pass, 2026-10-23). The camera used to drop three floors in 0.95 s between holds
+ * (whips of ~115 px a frame with hard starts and stops). Now the tilt down (outro.ts › downCam) lands on the reveal,
+ * which drifts slowly down; then the descent CUTS down the facade on the beat, three beats a floor pair, each hold
+ * a slow drift down and in (the camera still "climbs down", a floor pair at a time, and each pair gets longer on
+ * screen): 8F (old man and cat; mother and baby), 5F (kitchen dance; homework), 2F (nurse; late supper), then the
+ * door and the end card held to the last frame.
+ *   CODA_CUTS  each cut as [bar, beats after it] on the outro's downbeats (T.bars): 8F, 5F, 2F, the door
+ *   REVEAL     the reveal's slow drift down (m) from the tilt's landing to the first cut
+ *   DOWN_LAND  when the tilt down lands on the reveal (s after the coda's downbeat; outro.ts uses it)
+ */
+export const CODA_CUTS = { f8: [6, -2], f5: [6, 1], f2: [7, 0], door: [7, 3] } as const;
+export const REVEAL = { drift: 0.5 };
+export const DOWN_LAND = 1.9;
 
-function codaKeys(T: ETimes, portrait: boolean) {
-  const key = `${portrait}|${T.coda}`;
-  const hit = camCache.get(key);
-  if (hit) return hit;
+/** the coda's cut times (song s) */
+export function codaCuts(T: ETimes) {
+  const beat = (T.bars[1] - T.bars[0]) / 4;
+  const at = ([bar, k]: readonly [number, number]) => T.bars[bar] + k * beat;
+  return { f8: at(CODA_CUTS.f8), f5: at(CODA_CUTS.f5), f2: at(CODA_CUTS.f2), door: at(CODA_CUTS.door) };
+}
+
+/** the coda camera at song time t (street coords); the hold on screen is picked on the frame's time `ft` (a cut
+ *  never straddles a frame's sub-frames) */
+export function codaCam(T: ETimes, t: number, portrait: boolean, ft = t) {
   const D = DESCENT;
   const A = portrait ? 'port' : 'land';
   const [d0, d1] = D.hold[A];
-  const fy = (f: number) => HERO.gH + (f - 1) * HERO.floorH + D.eye;
-  const B = T.bars;
-  // holds: [arrive, leave, floor]
-  const holds: [number, number, number][] = [
-    [T.coda + D.plunge, B[6] - D.step, 8],
-    [B[6], B[7] - D.step, 5],
-    [B[7], B[7] + 1.25, 2],
-  ];
-  const tEnd = holds[2][1] + D.step;
-  const pos: KeyV3[] = [];
-  const tgt: KeyV3[] = [];
-  const top = HERO.h + D.reveal.lift;
-  pos.push({ t: T.coda, p: { x: D.pairX - 0.6, y: top, z: D.reveal.dist } });
-  tgt.push({ t: T.coda, p: { x: D.pairX - 0.2, y: HERO.h + D.reveal.look, z: -1 } });
-  for (const [a, b, f] of holds) {
-    const y = fy(f);
-    const drift = (b - a) > 0 ? 1 / (b - a) : 0;
-    const vx = 0.12 * drift, vy = -0.18 * drift, vz = -(d0 - d1) * drift;
-    const x0 = D.pairX - 0.06, x1 = D.pairX + 0.06;
-    pos.push({ t: a, p: { x: x0, y: y + 0.09, z: d0 }, d: { x: vx, y: vy, z: vz } });
-    pos.push({ t: b, p: { x: x1, y: y - 0.09, z: d1 }, d: { x: vx, y: vy, z: vz } });
-    const ly = y - D.eye + D.look.y;
-    tgt.push({ t: a, p: { x: x0, y: ly + 0.05, z: D.look.z }, d: { x: vx, y: vy, z: 0 } });
-    tgt.push({ t: b, p: { x: x1, y: ly - 0.12, z: D.look.z }, d: { x: vx, y: vy, z: 0 } });
-  }
-  const e = D.end[A];
-  pos.push({ t: tEnd, p: { x: e.x, y: e.y, z: e.d }, d: { x: 0, y: 0, z: -0.02 } });
-  pos.push({ t: T.end + 0.5, p: { x: e.x, y: e.y, z: e.d - 0.1 }, d: { x: 0, y: 0, z: -0.02 } });
-  tgt.push({ t: tEnd, p: { x: e.x, y: e.y, z: 0 }, d: { x: 0, y: 0, z: 0 } });
-  tgt.push({ t: T.end + 0.5, p: { x: e.x, y: e.y, z: 0 }, d: { x: 0, y: 0, z: 0 } });
   const fv = D.fov[A];
-  const fov = [
-    { t: T.coda, v: fv + 8, d: 0 },
-    { t: T.coda + D.plunge, v: fv, d: 0 },
-    { t: holds[2][1], v: fv, d: 0 },
-    { t: tEnd, v: e.fov, d: 0 },
-  ];
-  const out = { pos, tgt, fov, tEnd };
-  camCache.set(key, out);
-  return out;
-}
-
-/** the coda camera at song time t (street coords) */
-export function codaCam(T: ETimes, t: number, portrait: boolean) {
-  const k = codaKeys(T, portrait);
-  const pos = curveV3(t, k.pos);
-  const tgt = curveV3(t, k.tgt);
-  const fov = curve(t, k.fov);
-  // focus: into the rooms while holding on a floor (the people), on the wall at the end (the plate)
-  const atEnd = curve(t, [{ t: k.tEnd - 0.8, v: 0, d: 0 }, { t: k.tEnd, v: 1, d: 0 }]);
-  return { pos, tgt, fov, focus: Math.max(1, pos.z + 1.4 * (1 - atEnd)) };
+  const C = codaCuts(T);
+  const fy = (f: number) => HERO.gH + (f - 1) * HERO.floorH + D.eye;
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const lin = (a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+  if (ft < C.f8) {
+    // the reveal: over the street above the roof line, pitched down at the lit facade; a slow drift down
+    const land = T.coda + DOWN_LAND;
+    const u = t <= land ? 0 : Math.min(1, (t - land) / (C.f8 - land));
+    const k = u * u * (3 - 2 * u);
+    const top = HERO.h + D.reveal.lift - REVEAL.drift * k;
+    return { pos: V(D.pairX - 0.6, top, D.reveal.dist), tgt: V(D.pairX - 0.2, HERO.h + D.reveal.look - REVEAL.drift * k, -1), fov: fv + 8, focus: D.reveal.dist + 1.4 };
+  }
+  if (ft < C.door) {
+    // a hold on a floor pair: a slow, even drift down and in (into the rooms' lamplight)
+    const [a, b, f] = ft < C.f5 ? [C.f8, C.f5, 8] : ft < C.f2 ? [C.f5, C.f2, 5] : [C.f2, C.door, 2];
+    const u = lin(a, b);
+    const y = fy(f) + 0.09 - 0.18 * u;
+    const z = d0 + (d1 - d0) * u;
+    const x = D.pairX - 0.06 + 0.12 * u;
+    const ly = fy(f) - D.eye + D.look.y + 0.05 - 0.17 * u;
+    return { pos: V(x, y, z), tgt: V(x, ly, D.look.z), fov: fv, focus: Math.max(1, z + 1.4) };
+  }
+  // the door and the end card, held still to the last frame (a 10 cm push)
+  const e = D.end[A];
+  const z = e.d - 0.1 * lin(C.door, T.end);
+  return { pos: V(e.x, e.y, z), tgt: V(e.x, e.y, 0), fov: e.fov, focus: Math.max(1, z) };
 }

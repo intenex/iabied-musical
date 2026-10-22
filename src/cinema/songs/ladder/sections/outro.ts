@@ -3,11 +3,12 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CLIMB } from '../look.ts';
-import { smooth, seg, easeInOutCubic, hit, shake } from '../../../kit/anim.ts';
+import { smooth, seg, hit, shake } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import type { LadderState } from '../../../heroes/ld-ladder.ts';
 import { eTimes, type ETimes } from './e-time.ts';
-import { Coda, codaCam } from './e-coda.ts';
+import { Coda, codaCam, DOWN_LAND } from './e-coda.ts';
+import { ease } from './cam.ts';
 import { World } from './e-world.ts';
 import { Verdict } from './e-verdict.ts';
 
@@ -48,11 +49,20 @@ export const GRADE = {
 export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 /** the tilt down: when it starts after "down." (s), the shutter while it sweeps, where the camera stands looking up
  *  (street coords; it moves out over the parapet as it tilts, to the coda's first key), and the zoom (fov) on the crew */
-export const TILT = { lead: 0.02, shutter: 0.22, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
+export const TILT = { lead: 0.2, shutter: 0.4, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
 /** the rain eases off for the end card (nothing crosses its text): from → to (s after the coda's step to the door) */
 export const RAIN_END = { from: 201.0, to: 202.4, level: 0.08 };
-/** the camera kick on each stomp (m) and on the swell */
-const KICK = { stomp: 0.02, swell: 0.05, thump: 0.06, tau: 0.18 };
+/** the camera kick on each stomp (m) and on the swell (0: the swell's pull back carries the hit, a kick on top read
+ *  as a jolt), and the thump on "Climb" */
+const KICK = { stomp: 0.02, swell: 0, thump: 0.06, tau: 0.18 };
+/** the calm pass (2026-10-23)
+ *  SWELL     the pull back on the great hit continues from the hard call's framing (it cut to a framing 0.5 m away:
+ *            a jump) and travels `back` m out and `side` m left, from `lead` s before the hit to `land` s before
+ *            "Climb" (one min-jerk move; was 10 m in 1.47 s)
+ *  the tilt down (TILT.lead after "down.") lands on the coda's reveal DOWN_LAND s after the coda's downbeat
+ *            (e-coda.ts): one ≈2.6 s turn of the lens's pitch instead of a 0.6 s whip, the choir entering as the lit
+ *            windows come into view */
+const SWELL = { lead: 0.1, land: 0.05, back: 8, side: 3.2, pback: 7, pside: 1.4 };
 
 interface St {
   T: ETimes;
@@ -69,7 +79,7 @@ function shotId(T: ETimes, ft: number) {
   if (ft < T.hard - 0.5) return 'easy';
   if (ft < T.swell) return 'hard';
   if (ft < T.climbDown) return 'swell';
-  if (ft < T.coda) return 'down';
+  if (ft < T.coda + DOWN_LAND) return 'down';
   return 'coda';
 }
 
@@ -85,20 +95,16 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
         : { p: [9.5 - 0.8 * e, -2.6 + 0.4 * e, 22.5 - 1.5 * e], tg: [3.8, 4.6, 0], fov: 36, ap: 0.03 };
     }
     case 'easy':
-    case 'hard': {
-      // in on the board, the TOP RUNG? column at the left edge; drifting toward row 2 for the hard call
+    case 'hard':
+    case 'swell': {
+      // in on the board, the TOP RUNG? column at the left edge; drifting toward row 2 for the hard call; then the
+      // great hit: from that framing, one pull back until the board and the whole ladder share the frame
       const e = smooth(seg(t, T.easy - 0.4, T.easy + 1.2));
       const d = smooth(seg(t, T.hard - 0.6, T.hard + 0.6));
+      const w = id === 'swell' ? ease(t, T.swell - SWELL.lead, T.climbDown - SWELL.land) : 0;
       return P
-        ? { p: [B.x - 1.4, B.y + 0.2 - 0.6 * d, 14.0 - 3.0 * e], tg: [B.x - 0.6, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 }
-        : { p: [B.x - 2.4, B.y - 0.7 - 0.2 * d, 13.0 - 3.2 * e], tg: [B.x - 1.2, B.y - 0.35 - 0.2 * d, 0], fov: 38, ap: 0.035 };
-    }
-    case 'swell': {
-      // the great hit: pull back until the board and the whole ladder share the frame
-      const e = easeInOutCubic(seg(t, T.swell, T.climbDown));
-      return P
-        ? { p: [B.x - 0.6 - 1.6 * e, B.y - 0.4 - 0.6 * e, 11.0 + 9 * e], tg: [B.x - 0.4 - 2.6 * e, B.y + 0.1, 0], fov: 52, ap: 0.03 }
-        : { p: [B.x - 2.8 - 4.0 * e, B.y - 0.4 - 1.4 * e, 9.8 + 10 * e], tg: [B.x - 1.8 - 6.0 * e, B.y + 0.1 - 0.6 * e, 0], fov: 38, ap: 0.03 };
+        ? { p: [B.x - 1.4 - SWELL.pside * w, B.y + 0.2 - 0.6 * d - 0.6 * w, 14.0 - 3.0 * e + SWELL.pback * w], tg: [B.x - 0.6 - 2.4 * w, B.y + 0.35 - 0.6 * d, 0], fov: 52, ap: 0.035 - 0.005 * w }
+        : { p: [B.x - 2.4 - SWELL.side * w, B.y - 0.7 - 0.2 * d - 1.0 * w, 13.0 - 3.2 * e + SWELL.back * w], tg: [B.x - 1.2 - 5.0 * w, B.y - 0.35 - 0.2 * d + 0.1 * w, 0], fov: 38, ap: 0.035 - 0.005 * w };
     }
   }
   return { p: [0, 2, 20], tg: [0, 4, 0], fov: 40, ap: 0.03 };
@@ -108,8 +114,8 @@ function camera(T: ETimes, id: string, t: number, P: boolean): Cam {
 function downCam(s: St, t: number, P: boolean) {
   const { T, W } = s;
   // the camera stays where the coda's descent begins (its first key), so the tilt hands over without a cut
-  const c0 = codaCam(T, T.coda, P);
-  const u = easeInOutCubic(seg(t, T.down + TILT.lead, T.coda));
+  const c0 = codaCam(T, T.coda + DOWN_LAND, P);
+  const u = ease(t, T.down + TILT.lead, T.coda + DOWN_LAND);
   const from = new THREE.Vector3(TILT.from.x, TILT.from.y, TILT.from.z);
   const pos = from.lerp(c0.pos, u).add(W.streetAt);
   const tgEnd = c0.tgt.clone().add(W.streetAt);
@@ -153,7 +159,7 @@ const section: CinemaSection = {
 
     // the camera
     if (id === 'coda') {
-      const c = codaCam(T, t, P);
+      const c = codaCam(T, t, P, ft);
       const pos = c.pos.clone().add(W.streetAt);
       const tg = c.tgt.clone().add(W.streetAt);
       levelShot(cin, pos, tg, { fov: c.fov, focus: c.focus, aperture: 0.015, allowDown: true });
@@ -161,7 +167,7 @@ const section: CinemaSection = {
       const c = downCam(s, t, P);
       // the one thump on "Climb" (the beat has stopped; everything above the first rungs goes dark with it)
       c.pos.add(shake(t, hit(t, T.climbDown, KICK.tau * 1.4) * KICK.thump, 17));
-      levelShot(cin, c.pos, c.tg, { fov: c.fov, focus: Math.max(8, c.pos.distanceTo(W.local(0, 7.9, 0)) * (1 - smooth(seg(t, T.down, T.coda)) * 0.6)), aperture: 0.02, allowDown: ft >= T.climbDown });
+      levelShot(cin, c.pos, c.tg, { fov: c.fov, focus: Math.max(8, c.pos.distanceTo(W.local(0, 7.9, 0)) * (1 - ease(t, T.down + TILT.lead, T.coda + DOWN_LAND) * 0.6)), aperture: 0.02, allowDown: ft >= T.climbDown });
     } else {
       const c = camera(T, id, t, P);
       let k = 0;
@@ -211,7 +217,7 @@ const section: CinemaSection = {
     if (!s) return 0.5;
     const T = s.T;
     // the tilt sweeps fast: a short shutter keeps the tower's foot from smearing; the coda's steps too
-    if (t > T.down && t < T.coda + 0.2) return TILT.shutter;
+    if (t > T.down + TILT.lead && t < T.coda + DOWN_LAND) return TILT.shutter;
     return 0.5;
   },
   lyrics: (ctx, t): LyricLook => {

@@ -77,6 +77,10 @@ const CAPTION = { w: 2.7, h: 0.95, at: new THREE.Vector3(0, 2.15, 1.12) };
 const REACH = 2;
 /** the grade: wide and medium shots, and the close-ups on the badge */
 const GRADE = { exposure: 1.0, bloom: 0.5, closeExposure: 0.78, closeBloom: 0.26 };
+/** the camera's aim keys on the boss's ladder plus this (m): where his chest sits on average between poses */
+const CAM_X_OFF = 0;
+/** S6: the right rival's chest above his rung (m), for the camera's aim (his figure's chest moves with his poses) */
+const RIVAL_CHEST_Y = 1.25;
 /** lens: aperture per shot */
 const AP = { close: 0.014, mid: 0.022, wide: 0.01 };
 
@@ -304,7 +308,10 @@ const section: CinemaSection = {
     // ---- the camera (shots picked on frameT; motion on t)
     const portrait = cin.portrait;
     const bossChest = boss.fig.slot('chest');
-    const bx = bossChest.x;
+    // the camera keys on his LADDER, never on his figure: a neon figure changes pose by switching tubes, so its
+    // chest jumps a few cm on every switch and a camera tied to it jumped with it (one-frame pops on "says",
+    // "stop" and every half beat of the scramble; the calm pass, 2026-10-23)
+    const bx = boss.ladder.rungFrame(BOSS_FIRST).pos.x + CAM_X_OFF;
     let pos!: THREE.Vector3;
     let tgt!: THREE.Vector3;
     let fov = 40;
@@ -376,7 +383,8 @@ const section: CinemaSection = {
         // along the row from the right rival's right (S2's mirror: what they think, then what they say): his red
         // "1 IN 5" near, the caption plate under his feet, THE BOSS's red badge and the far bubbles beyond
         const u = minJerk(seg(t, T.and, T.end));
-        const r = row[2].fig.slot('chest');
+        // (keyed on his ladder, not his figure's chest: see bx above)
+        const r = row[2].ladder.rungFrame(RIVAL_TOP).pos.clone().add(new THREE.Vector3(CAM_X_OFF, RIVAL_CHEST_Y, 0));
         pos = portrait ? new THREE.Vector3(r.x + 1.8 - u * 0.3, r.y - 0.8, face + 9.4 + u * 0.3) : new THREE.Vector3(r.x + 4.6 - u * 0.5, r.y - 0.2, face + 9.6 + u * 0.4);
         tgt = portrait ? new THREE.Vector3(r.x - 0.8, r.y + 1.0, face - 1) : new THREE.Vector3(r.x - 6, r.y + 1.1, face - 1);
         fov = portrait ? 64 : 48;

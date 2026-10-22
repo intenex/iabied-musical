@@ -5,6 +5,7 @@ import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { Ladder, LADDER, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
+import { ease } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { sputter } from '../../../heroes/ld-neon.ts';
@@ -80,6 +81,11 @@ const AP = { wide: 0.04, mid: 0.05, tight: 0.06 };
 /** the camera kick on each "Climb" (m) and its decay (s) */
 const KICK = 0.03;
 const KICK_TAU = 0.16;
+/** the calm pass (2026-10-23): R7 cranes RACE_RISE m in ONE min-jerk move across the six words (it climbed a step
+ *  per word); R5's rise inside the cage (m) is TUNNEL_RISE (was 2.2: the hoops flashed past in a whip); R8's tilt
+ *  is eased in angle */
+const RACE_RISE = 2.4;
+const TUNNEL_RISE = 1.0;
 
 // ---------------------------------------------------------------- state
 let T: HookTimes;
@@ -159,7 +165,7 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     case 'tunnel': {
       // inside the cage above the climber's head, looking up the hoops and dark rungs into the cloud, rising
       const e = easeInOutCubic(seg(t, T.ends - TUNNEL_LEAD, T.endsEnd + 0.4));
-      const y = 8.3 + 2.2 * e;
+      const y = 8.3 + TUNNEL_RISE * e;
       return portrait
         ? { pos: L(HERO, [0.15, y, 0.66]), tg: L(HERO, [-0.15, y + 6, 0.3]), fov: 74, ap: 0.012, focus: 2.2 }
         : { pos: L(HERO, [0.2, y, 0.68]), tg: L(HERO, [-0.2, y + 6, 0.25]), fov: 70, ap: 0.012, focus: 2.2 };
@@ -174,18 +180,17 @@ function camera(id: string, t: number, portrait: boolean): Cam {
     }
     case 'race': {
       // front-on at tower 3's ×5 arrows (its PAYOUT column at the left, the ladder at the right), climbing with the chaser
-      let head = 0;
-      for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
-      const y = 1.6 + head * 0.85;
+      const y = 1.6 + RACE_RISE * ease(t, T.every[0] - 0.1, T.every[T.every.length - 1] + 0.4);
       return portrait
         ? { pos: L(HERO, [-3.4, y - 0.5, 11]), tg: L(HERO, [-3.4, y + 0.6, 0]), fov: 52, ap: AP.mid }
         : { pos: L(HERO, [-1.1, y - 0.45, 6.6]), tg: L(HERO, [-2.3, y + 0.45, 0]), fov: 40, ap: AP.mid };
     }
     case 'tops': {
       // low under the row, looking up its dark tops into the cloud (a slow tilt up toward "(boom)")
-      const e = easeInOutCubic(seg(t, T.and, T.boom));
+      const e = ease(t, T.and, T.boom);
       const pos = L(HERO, [8, 1.0, 14]);
-      const tg = L(HERO, [8, 7 + 8 * e, -2]);
+      // (the lens's pitch eased evenly from aiming 6 m up to 14 m up at 16 m)
+      const tg = L(HERO, [8, 1.0 + 16 * Math.tan(Math.atan2(6, 16) + (Math.atan2(14, 16) - Math.atan2(6, 16)) * e), -2]);
       return portrait ? { pos: L(HERO, [8, 1.0, 16]), tg, fov: 66, ap: 0.03 } : { pos, tg, fov: 56, ap: 0.03 };
     }
     case 'redline': {

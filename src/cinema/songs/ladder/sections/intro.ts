@@ -11,6 +11,7 @@ import { CompanySign, EnamelPlate, lampOn, signShopReady } from '../../../heroes
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { clamp01, seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
 import { introTimes, checkClimber, type IntroTimes } from './a-time.ts';
+import { ease, mj } from './cam.ts';
 
 /**
  * INTRO (0 → ≈31.57; builder A). THE NARRATOR, spoken, over a drone and a stomp. One colossal neon sign at night:
@@ -65,6 +66,11 @@ const WIDE = { pos: new THREE.Vector3(14, 0.95, 9.5), push: 1.6, target: new THR
 const GLIDE_LEAD = 0.3;
 /** S3: glide from x0 (world) to the hero; distance to the sign at "company"; the tilt's top (ladder-local y) */
 const GLIDE = { x0: 14, z0: 6.5, y: 2.0, signDist: 4.2, tiltTop: 13.5, fov: 46, pfov: 66 };
+/** S3, the calm pass (2026-10-23): the glide is one min-jerk move from the cut to `settle` s after "company"; the
+ *  tilt up the ladder starts `tiltLead` s before "ladder" and lands `tiltLand` s before "Every" (the cut), so it
+ *  takes ≈2.8 s instead of 1.5; the lens backs off `back` m and rises `rise` m as it tilts, so the angle is smaller;
+ *  `lookAhead` (m) is how far down the row the lens looks while it glides */
+const GLIDE_CALM = { settle: 0.9, tiltLead: 0.25, tiltLand: 0.3, back: 1.6, rise: 1.2, lookAhead: 6 };
 /** cloud base (world y) per shot */
 const CLOUD = { s1: 13.5, s2: 13.5, s3: 13.0, s4: 13.0, s5: 17.4, s6: 10.5 };
 /** the city's sodium glow on the cloud's underside per shot (the towers' silhouettes read against it) */
@@ -73,16 +79,26 @@ const GLOW = { s1: 3.0, s2: 3.4, s3: 4.0, s4: 1.6, s5: 3.6, s6: 1.4 };
 const S5_STANDBY = 0.55;
 /** S4: the frontal crane on the ladder (ladder-local camera z, y from → to), then the slide left to the PAYOUT column */
 const RUNGS = { z: 4.6, y0: 1.4, y1: 3.1, slideX: -2.9, pslideX: -1.9, slideZ: 5.8, fov: 42, pfov: 62 };
+/** S4, the calm pass: the slide left to the PAYOUT column starts `lead` s before the second "Every" and lands `land`
+ *  s after "money" (one min-jerk move of ≈2.5 s; was 1.7 s) */
+const RUNGS_CALM = { lead: 0.6, land: 0.7 };
 /** S4: the `$` crests light one after another upward from "more" (s apart) */
 const DOLLAR_STEP = 0.11;
 /** S4: the SMARTER AI tags light one after another upward from "smarter" (s apart) */
 const TAG_STEP = 0.08;
 /** S5: the crane from the ladder up to the DANGER plate arrives by "blows" (it starts at "And") */
 const CRANE = { dist: 5.2, pdist: 6.6, push: 0.45, fov: 38, pfov: 52, drop: 0.62, pdrop: 0.15 };
+/** S5, the calm pass: the cut lands `rise` m below the plate's framing, `side` m right of it and `back` m further
+ *  out, and the crane eases up onto it (min-jerk) from the cut to `land` s after "blows": a short, slow rise past the
+ *  last dark rungs instead of a 9 m whip */
+const CRANE_CALM = { rise: 2.2, side: 0.9, back: 0.9, land: 0.75 };
 /** S5: the rider plate's lamp clicks this long after the second "and" */
 const RIDER_LAG = 0.0;
 /** S6: the climber's step onto rung 1 (the drum fill beat), and the push in */
 const S6 = { x: -1.35, y: 1.3, py: 1.9, dist: 7.9, pdist: 7.6, pxPay: -3.2, pxTop: 1.3, push: 0.5, fov: 40, pfov: 58 };
+/** S6 9:16: the pan from PAYOUT to TOP RUNG? (s around "ten" … "billion"): it starts `panLead` s before "ten"'s
+ *  strike lands and ends `panLand` s after "billion", one min-jerk move (was 0.6 s, a whip) */
+const S6_PAN = { panLead: 0.4, panLand: 0.4 };
 /** the DANGER plates' size (m) */
 const PLATE = { w: 1.55, h: 1.06, riderH: 0.5, gap: 0.42 };
 
@@ -134,21 +150,30 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const sign = signs[HERO];
     const sc = W(tw.footFrame, 0, sign.height * 0.5, 0);
     const front = sc.clone().add(new THREE.Vector3(0, GLIDE.y - sc.y, GLIDE.signDist + (P ? 2.4 : 0)));
-    const g = easeInOutCubic(seg(t, T.picture - GLIDE_LEAD, T.company));
+    const g = ease(t, T.picture - GLIDE_LEAD, T.company + GLIDE_CALM.settle);
     const start = new THREE.Vector3(GLIDE.x0, GLIDE.y, GLIDE.z0);
     const pos = start.clone().lerp(front, g);
-    pos.y = GLIDE.y;
-    // look along the row toward the hero while gliding; then the tilt UP the ladder from "ladder" to past "dark."
-    const along = new THREE.Vector3(sc.x - 9 * (1 - g), Math.max(GLIDE.y, sc.y), sc.z);
-    const tilt = easeInOutCubic(seg(t, T.ladder - 0.05, T.darkEnd + 0.3));
-    const up = W(tw.ladderFrame, 0, GLIDE.tiltTop * tilt + 1.2 * (1 - tilt), 0);
-    const tgt = along.clone().lerp(new THREE.Vector3(up.x, up.y, up.z), tilt);
+    // look along the row toward the hero while gliding; then the tilt UP the ladder from "ladder" to the cut, the
+    // lens backing off and rising a little as it tilts (one slow move; the angle no wider than it needs to be)
+    const tilt = ease(t, T.ladder - GLIDE_CALM.tiltLead, T.every2 - GLIDE_CALM.tiltLand);
+    pos.y = GLIDE.y + GLIDE_CALM.rise * tilt;
+    pos.z += GLIDE_CALM.back * tilt;
+    const along = new THREE.Vector3(sc.x - GLIDE_CALM.lookAhead * (1 - g), Math.max(GLIDE.y, sc.y), sc.z);
+    const up = W(tw.ladderFrame, 0, GLIDE.tiltTop, 0);
+    // the tilt turns the lens at an even rate (its pitch eased, not the aim point's height: that bunched the turn
+    // up as the aim passed lens height)
+    const tgt = along.clone().lerp(up, tilt);
+    const flat = Math.hypot(along.x - pos.x, along.z - pos.z);
+    const pitch0 = Math.atan2(along.y - pos.y, flat);
+    const pitch1 = Math.atan2(up.y - pos.y, Math.hypot(up.x - pos.x, up.z - pos.z));
+    const reach = Math.hypot(tgt.x - pos.x, tgt.z - pos.z);
+    tgt.y = pos.y + reach * Math.tan(pitch0 + (pitch1 - pitch0) * tilt);
     levelShot(cin, pos, tgt, { fov: P ? GLIDE.pfov : GLIDE.fov, aperture: 0.02, focus: pos.distanceTo(sc) });
     return;
   }
   if (shot === 4) {
     const climb = smooth(seg(t, T.every2, T.every3 + 0.4));
-    const slide = easeInOutCubic(seg(t, T.every3 - 0.2, T.money + 0.3));
+    const slide = ease(t, T.every3 - RUNGS_CALM.lead, T.money + RUNGS_CALM.land);
     const ly = RUNGS.y0 + (RUNGS.y1 - RUNGS.y0) * climb;
     const sx = P ? RUNGS.pslideX : RUNGS.slideX;
     const pos = W(lad.group, sx * slide * 0.85, ly, RUNGS.z + (RUNGS.slideZ - RUNGS.z) * slide + (P ? 5 : 0));
@@ -161,24 +186,23 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
   if (shot === 5) {
     const pc = W(tw.dangerFrame, 0, -(PLATE.riderH + PLATE.gap) / 2, 0);
     const d = P ? CRANE.pdist : CRANE.dist;
-    const rise = easeInOutCubic(seg(t, T.and4, T.blows));
-    const push = smooth(seg(t, T.blows, T.first));
-    const startY = W(lad.group, 0, RUNGS.y1 + 0.4, 0).y;
+    // one slow crane up onto the plate's framing (the calm pass: it starts near, rises CRANE_CALM.rise, lands
+    // after "blows"), then the slow push
+    const rise = ease(t, T.and4 - 0.05, T.blows + CRANE_CALM.land);
+    const push = mj(seg(t, T.blows, T.first));
     // ends level with the rider plate, the DANGER plate above it: both clear of the low lyric
     const endY = pc.y - (P ? CRANE.pdrop : CRANE.drop);
-    const y = startY + (endY - startY) * rise;
-    const lx = W(lad.group, 0, 0, 0).x;
-    const drift = easeInOutCubic(seg(t, T.and4 + 0.35, T.blows));
-    const x = lx + (pc.x + 0.35 - lx) * drift;
-    const pos = new THREE.Vector3(x, y, pc.z + d + 3 * (1 - rise) - CRANE.push * push);
+    const y = endY - CRANE_CALM.rise * (1 - rise);
+    const x = pc.x + 0.35 + CRANE_CALM.side * (1 - rise);
+    const pos = new THREE.Vector3(x, y, pc.z + d + CRANE_CALM.back * (1 - rise) - CRANE.push * push);
     // looking up at the dark plate all the way (the camera rule: up or level), so the lamp's click is a reveal
-    const tgt = new THREE.Vector3(lx + (pc.x - lx) * (0.55 + 0.45 * drift), Math.max(y, y + (pc.y + 0.25 - y) * (1 - rise)), pc.z);
+    const tgt = new THREE.Vector3(pc.x + 0.2 * (1 - rise), Math.max(y, y + (pc.y + 0.25 - y) * (1 - rise)), pc.z);
     levelShot(cin, pos, tgt, { fov: P ? CRANE.pfov : CRANE.fov, aperture: 0.015, focus: pos.distanceTo(pc) });
     return;
   }
   // S6: rung 1 at eye level, PAYOUT and TOP RUNG? either side (portrait: pans from PAYOUT on "ten" to TOP RUNG? on "billion")
   const u = smooth(seg(t, T.first, T.hook1));
-  const pan = easeInOutCubic(seg(t, T.billion - 0.35, T.billion + 0.25));
+  const pan = ease(t, T.ten - S6_PAN.panLead, T.billion + S6_PAN.panLand);
   const x = P ? S6.pxPay + (S6.pxTop - S6.pxPay) * pan : S6.x;
   const d = (P ? S6.pdist : S6.dist) - S6.push * u;
   const y = P ? S6.py : S6.y;

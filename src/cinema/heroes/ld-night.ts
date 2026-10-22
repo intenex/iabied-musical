@@ -149,8 +149,12 @@ export interface NightUpdate {
 }
 
 /** THE CAMERA RULE: a target below the lens is raised to the lens's height (until "Climb down.") */
+/** THE CAMERA RULE's soft floor (m): a target that sinks toward lens height is eased onto it over this band (a smooth
+ *  max, never below the lens), so a move that crosses level has no corner in its tilt (the polish pass, 2026-10-23) */
+export const LEVEL_SOFT = 0.3;
 export function levelShot(cin: Cinema, pos: V3, target: V3, o: { fov?: number; focus?: number; aperture?: number; roll?: number; allowDown?: boolean } = {}) {
-  const ty = o.allowDown ? target.y : Math.max(target.y, pos.y);
+  const h = Math.max(LEVEL_SOFT - Math.abs(target.y - pos.y), 0) / LEVEL_SOFT;
+  const ty = o.allowDown ? target.y : Math.max(target.y, pos.y) + (h * h * LEVEL_SOFT) / 4;
   cin.shot(pos, { x: target.x, y: ty, z: target.z }, o);
 }
 

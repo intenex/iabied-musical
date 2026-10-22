@@ -10,6 +10,7 @@ import { hit, shake, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, type HookPlan } from './b-hook.ts';
 import { Night } from '../../../heroes/ld-night.ts';
+import { ease } from './cam.ts';
 
 /**
  * HOOK 1 (31.57–56.52, builder B): ONE COMPANY'S LADDER, rungs 2–4 (the gang chant, `choir`). Every "Climb" strikes
@@ -77,6 +78,18 @@ const BLACK_EXPOSURE = 1.6;
 /** the haze between the signs (ld-night multiplier): lower than the night's default so the numerals stay crisp */
 const HAZE = 0.55;
 const AP = { wide: 0.035, mid: 0.05, rack: 0.075 };
+/** the calm pass (2026-10-23): one eased move per shot, never a whip or a stepped climb
+ *  TRILLION_PULL: S3's pull back starts `lead` s after "trillion" and lands `land` s before the cut, `back` m out
+ *  X5_RISE: S6 cranes this far (m) in ONE min-jerk move across the six words while the arrows chase up past it (it
+ *           climbed in a step per word, 5.5 m); X5_LEAD/X5_LAND: s before the first word and after the last
+ *  TOP_TILT: S7's tilt up into the black (m the aim rises at the ladder; the lens's pitch is eased evenly) */
+const TRILLION_PULL = { lead: 0.3, land: 0.05, back: 2.8, side: 1.3 };
+const X5_RISE = 2.6;
+const X5_LEAD = 0.1;
+const X5_LAND = 0.4;
+const TOP_TILT = 5.0;
+/** the lens's pitch toward (y above it, flat distance), so a tilt can be eased in angle rather than aim height */
+const pitchY = (y0: number, y1: number, flat: number, u: number) => flat * Math.tan(Math.atan2(y0, flat) + (Math.atan2(y1, flat) - Math.atan2(y0, flat)) * u);
 
 // ---------------------------------------------------------------- state
 let T: HookTimes;
@@ -133,10 +146,10 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     }
     case 'trillion': {
       // hold still while the number fills, then pull back on "and a quarter" so the ladder enters at the right
-      const e = easeInOutCubic(seg(t, T.trillion + 0.55, T.climb[3] - 0.1));
+      const e = ease(t, T.trillion + TRILLION_PULL.lead, T.climb[3] - TRILLION_PULL.land);
       return portrait
-        ? { p: [plate4x + 0.9 * e, 4.05, 9.6 + 3.2 * e], tg: [plate4x + 0.9 * e, 4.12 + 0.6 * e, 0], fov: 50, ap: AP.mid }
-        : { p: [plate4x + 0.6 + 1.6 * e, 4.04, 4.9 + 3.6 * e], tg: [plate4x + 0.6 + 1.6 * e, 4.1, 0], fov: 38, ap: AP.mid };
+        ? { p: [plate4x + 0.9 * e, 4.05, 9.6 + TRILLION_PULL.back * 0.9 * e], tg: [plate4x + 0.9 * e, 4.12 + 0.6 * e, 0], fov: 50, ap: AP.mid }
+        : { p: [plate4x + 0.6 + TRILLION_PULL.side * e, 4.04, 4.9 + TRILLION_PULL.back * e], tg: [plate4x + 0.6 + TRILLION_PULL.side * e, 4.1, 0], fov: 38, ap: AP.mid };
     }
     case 'into': {
       // hold on the step to rung 5, then crane up the dark rungs (their electrodes glowing) as a TOP RUNG? `??`
@@ -149,19 +162,17 @@ function camera(id: string, t: number, portrait: boolean, end: number): Cam {
     }
     case 'x5': {
       // climb with the chaser's head: arrow k sits between plate k and k+1
-      let head = 0;
-      for (let k = 0; k < T.every.length; k++) head += smooth(seg(t, T.every[k] - 0.08, T.every[k] + 0.3));
-      const y = 1.4 + head * 0.92;
+      const y = 1.4 + X5_RISE * ease(t, T.every[0] - X5_LEAD, T.every[T.every.length - 1] + X5_LAND);
       return portrait
         ? { p: [-3.4, y - 0.3, 9.6], tg: [-2.6, y + 0.8, 0], fov: 52, ap: AP.mid }
         : { p: [-4.4, y - 0.35, 5.8], tg: [-2.6, y + 0.4, 0], fov: 42, ap: AP.mid };
     }
     case 'top': {
       // under the climber on rung 5, tilting up the dark ladder into the black
-      const e = easeInOutCubic(seg(t, T.and, T.boom));
+      const e = ease(t, T.and, T.boom);
       return portrait
-        ? { p: [0.9, 4.4, 4.6], tg: [0.1, 6.4 + 7 * e, -0.5 * e], fov: 56, ap: AP.wide }
-        : { p: [1.1, 4.5, 4.2], tg: [0.1, 6.0 + 6.5 * e, -0.5 * e], fov: 46, ap: AP.wide };
+        ? { p: [0.9, 4.4, 4.6], tg: [0.1, 4.4 + pitchY(2.0, 2.0 + TOP_TILT, 4.6, e), -0.5 * e], fov: 56, ap: AP.wide }
+        : { p: [1.1, 4.5, 4.2], tg: [0.1, 4.5 + pitchY(1.5, 1.5 + TOP_TILT, 4.2, e), -0.5 * e], fov: 46, ap: AP.wide };
     }
     case 'black': {
       // the top lit rung's TOP RUNG? plate, from below and to the right: its `??` the only light

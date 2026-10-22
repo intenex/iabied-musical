@@ -10,6 +10,7 @@ import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import type { PoseName } from '../../../heroes/ld-figures-shape.ts';
 import { seg, smooth, easeInOutCubic, hit, shake, hash } from '../../../kit/anim.ts';
 import { v1Times, beatAfter, checkClimber, type V1Times } from './a-time.ts';
+import { ease } from './cam.ts';
 
 /**
  * V1 (≈56.52 → ≈68.66; builder A). THE NARRATOR, rapped. THE FOREST OF LADDERS: dozens of AI labs' sign towers
@@ -62,8 +63,12 @@ const REGISTER = { at: new THREE.Vector3(3.7, -0.45, 0.15), size: 1.25 };
 const STEPSHOT = { x: -1.3, px: -2.4, y: 4.9, z: 7.6, pz: 11.5, fov: 42, pfov: 60, push: 0.6 };
 /** F5: low at rung 4 looking up the TOP RUNG? column (ladder-local), the tilt up on "Which" */
 const UP = { cam: new THREE.Vector3(3.3, 4.1, 4.3), pcam: new THREE.Vector3(3.0, 4.1, 5.2), top: 10.0, fov: 46, pfov: 62 };
-/** F5's shutter (fraction of a frame) during the tilt */
-const F5_SHUTTER = 0.2;
+/** F5's shutter (fraction of a frame) during the tilt (0.2 strobed once the tilt was slowed; 0.35 keeps the letters
+ *  readable and the move smooth) */
+const F5_SHUTTER = 0.35;
+/** F5, the calm pass (2026-10-23): the tilt up the column starts `lead` s after "One" (on "last") and lands `land` s
+ *  after "say."; the lens's pitch is eased (an even turn), one ≈2.2 s move instead of a 1.5 s whip */
+const UP_CALM = { lead: 0.8, land: 0.12 };
 /** the ?? plates above rung 4 strike this far apart (s), upward from "Which" */
 const QSTEP = 0.11;
 /** cloud base (world y) per shot, and the city's glow */
@@ -141,9 +146,13 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     return;
   }
   // F5: look up the ladder; tilt up the ?? column on "Which"
-  const tilt = easeInOutCubic(seg(t, T.which - 0.15, T.say + 0.2));
+  const tilt = ease(t, T.one + UP_CALM.lead, T.say + UP_CALM.land);
   const cam = W(lad.group, (P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
-  const tgt = W(lad.group, 2.45, UP.cam.y + 1.4 + (UP.top - UP.cam.y) * tilt, 0);
+  const camL = new THREE.Vector3((P ? UP.pcam : UP.cam).x, UP.cam.y, (P ? UP.pcam : UP.cam).z);
+  const flat = Math.hypot(camL.x - 2.45, camL.z);
+  const a0 = Math.atan2(1.4, flat);
+  const a1 = Math.atan2(UP.top - UP.cam.y, flat);
+  const tgt = W(lad.group, 2.45, UP.cam.y + flat * Math.tan(a0 + (a1 - a0) * tilt), 0);
   levelShot(cin, cam, tgt, { fov: P ? UP.pfov : UP.fov, aperture: 0.015 });
 }
 
