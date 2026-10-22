@@ -841,7 +841,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},
     {"i": 5, "asp": "land", "kind": "wide", "t0": 23.37, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.6353, 1.55, 2.2185], "target": [-0.9561, 1.1312, -0.9086], "fov": 56.66},
-    {"i": 5, "asp": "port", "kind": "wide", "t0": 23.37, "pos": [-1.6733, 1.55, 2.2046], "target": [-0.845, 1.1267, -0.886], "fov": 53.32},
+    {"i": 5, "asp": "port", "kind": "wide", "t0": 23.37, "pos": [0.5, 1.5, 1.6], "target": [-1.2, 1.25, -1.0], "fov": 56},
   ],
   "book-18~enforce": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},
