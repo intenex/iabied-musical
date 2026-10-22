@@ -50,6 +50,9 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 00 | 0/0 | 0/0 | none | none |
 | 01 | 6/6 | 24/24 | none | none |
 | 02 | 1/1 | 12/12 | none | none |
+| 03 | 0/0 | 14/14 | none | none |
+| 04 | 0/0 | 9/9 | none | none |
+| 05 | 1/1 | 13/13 | none | none |
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
@@ -63,6 +66,7 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **01:** the speaker is in frame at every line except the deliberate reactions, the same as r11: June's lines over Felix's medium at 93.0-94.7 (he looks at the glass) and over the glass insert at 96.4-100.7. Felix's lean-in closes at 28-29 and his laugh at 77 come near the top edge but keep his hair in frame (same as r11). 92.07-92.33, around critic-r12's "head drop at 92.10": in 9:16 it is a cut at 92.20 to a looser framing, then a slow head lower to the glass, the same as r11, no pop. The glass insert's blurred sleeve (97-100) is unchanged from r11 (review-r11's subtle item). `<S>/i3/01-pp-a.jpg`, `<S>/i3/01-pp-b.jpg`.
 - **10:** the speaker is in frame at every line but the known ones: Okafor's voice behind the door in the door wides (1.00-1.70 and 30.5-32.0; the second is CHEAT_BACK's 16:9 item, and in 9:16 it reads the same) and 46.06 (accepted). In Okafor's door close at 2.5-3.5 his lean puts the door's edge over half his face at 3.50 (staging, the same in r11). **33.23 (known settle):** at full size it is one motion-blurred frame of Felix finishing his turn, then sharp and still from 33.27. It reads as a cut on motion, not a camera drift, so leave it. `<S>/i3/10-33.23-settle.jpg`, `<S>/i3/10-okafor-pp.jpg`.
 - **11:** clean. Felix's nod at 2.8-3.8 stays in frame (identical to r11, `<S>/i3/11-3s-pp.jpg`). The phone close at 44.5-50 holds the phone at his chin, under the mouth (identical to r11, `<S>/i3/11-phone-pp.jpg`). The 24.33 reaction cut lands 0.3 s into June's line (accepted, as live).
+- **00, 02, 03, 04, 12:** clean. The speaker is in frame at every line. The opening wides of 03 (0-1.7, 15.7-19.3) and 04 (17.8-20.4) keep Felix small at the back while he speaks (review-r11's subtle item, unchanged). At 03 39.0 and 52.0, June's line starts 0.2-0.4 s before the cut to her, which is a normal pre-lap. In 04 48.5-50.0, June leans in toward the top edge and back on a still camera, the same as r11 (`<S>/i3/04-48-pp.jpg`).
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
