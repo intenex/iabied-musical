@@ -8,7 +8,7 @@ import { PRE } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
 import { preTimes, v1Times, introTimes, type PreTimes } from './a-time.ts';
-import { region, blend, handheld, apply, push, punch, type View } from './a-cam.ts';
+import { region, blend, apply, push, type View } from './a-cam.ts';
 import { aTries } from './a-tries.ts';
 import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, hazeSprite, hazeMaterial } from './a-art.ts';
 
@@ -24,12 +24,14 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
  *                     wrench; WEAK · CONTAINED · FIXABLE stamped on "weak"
  *   S2  → "Every"     RIGHT: the same rack, vast, inked across the right half from "After", the glow filling it
  *                     (light standing off the paper, a pool of blue on it); SMARTER THAN US · CAN'T BE CORRECTED on
- *                     "smarter". S2b from "all": the reach, lit from the lamp's side, the hand crossing the line with
+ *                     "smarter" (a cut in to it). S2b from "all": the reach, lit from the lamp's side, the hand crossing the line with
  *                     the wrench; S2c on "change": an insert as the wrench slips out of the fingers into the blue and
  *                     is gone; S2d: the hand comes back empty by "ways"
- *   S3  → "Only"      LEFT: checklists land one per beat, every box ticked; PASSED on "before"; then the camera
- *                     pans right on "side": the right side is blank, and the slip lands
- *   S4  → end         a hard push into the right counter: TRY 1 OF 1, a jolt on "counts"
+ *   S3  → "Only"      LEFT: checklists land one per beat, every box ticked; PASSED on "before"; then a cut to the
+ *                     right side as "side" is sung: it is blank, and the slip lands
+ *   S4  → end         a slow push into the right counter: TRY 1 OF 1
+ * The camera (the polish pass, 2026-10-23): every shot holds or makes one slow eased move; no handheld, no kick
+ * punches, no crash zooms (cuts instead).
  * Words: copy.ts PRE. Word times: a-time.ts. Art: a-art.ts. Camera: a-cam.ts. Edit map: ../EDIT.md (A · PRE).
  */
 
@@ -54,9 +56,9 @@ const DIM_BIG = 0.62;
 const BIG_RACK = { x: 1.6, y: -17.2, w: 12.0, h: 20.2 };
 /** the vast glow: light standing off the paper (camera-facing haze layers) and a pool of blue on it */
 const BIG_GLOW = { x: 7.6, y: -7.0, size: 34, gain: 0.24, layers: 6, rise: 1.6, back: 11, pool: { w: 26, h: 34, gain: 0.38 } };
-/** stamped across the vast rack on "smarter" (the camera crash-zooms onto it) */
+/** stamped across the vast rack on "smarter" (the camera cuts in to it) */
 const AFTER_STAMP = { x: 7.4, y: -1.2, w: 13.0, h: 2.0, rot: 0.02 };
-/** S2a's crash zoom onto the label (page cm framed) */
+/** S2a's cut in to the label on "smarter" (page cm framed), held with a slow push to the reach */
 const LABEL_CAM = { cx: 7.4, cy: -1.6, w: 15.5, h: 6.0, tilt: 0.7, yaw: -0.22 };
 /** the reach (page-local cm): from off the bottom-left into the glow */
 const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
@@ -71,10 +73,11 @@ const S2_CAM = {
  *  it drifts after the wrench (cm), and how long it holds after "change" (s) */
 const INSERT = { off: [-2.0, -12.0, 2.6], ahead: 5.0, fovL: 26, fovP: 38, lead: 3.0 };
 const INSERT_LEN = 0.62;
-/** S4: where the hard push ends (the right counter, framed above the lyrics) */
+/** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only" */
 const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
-/** the kick's crash zoom (share of the distance) */
-const KICK_PUNCH = 0.04;
+const PUSH_FROM = { cx: 7.25, cy: 7.4, w: 13, h: 10.6, tilt: 0.8, z: 1.0, low: 0.28 };
+/** S3: the cut from the ticked checklists to the blank right side lands this long before "side" */
+const BLANK_CUT = 0.4;
 /** checklists: centres and tilts; they land on P3's words in order */
 const CHECKS = [
   { x: -7.6, y: -5.6, rot: 0.06 },
@@ -86,7 +89,7 @@ const CHECK_W = 8.2;
 const CHECK_H = 6.4;
 /** the caption slip on the blank right side: high up, so it stays in frame into S4's push; it lands mid-pan */
 const SLIP = { x: 7.2, y: 4.4, w: 12.4, h: 2.7, rot: -0.01 };
-const SLIP_AFTER_BEFORE = 0.45;
+const SLIP_AFTER_BEFORE = 0.62;
 
 interface St {
   T: PreTimes;
@@ -260,8 +263,7 @@ const section: CinemaSection = {
     s.wrench.visible = t < T.p2 - 0.08;
 
     const sh = shotAt(T, sub.frameT);
-    const kick = ctx.clock.audio.kickP(t) ?? 0;
-    const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
+    const ft = sub.frameT;
     let v: View;
     let ap = 0.11;
     if (sh.s === 'S1') {
@@ -270,15 +272,14 @@ const section: CinemaSection = {
       v = blend(a, b, t, sh.a, sh.b);
     } else if (sh.s === 'S2') {
       // sub-shots by the FRAME's time: the vast side → the reach → the insert on the release → back, empty
-      const ft = sub.frameT;
       const P = (c: { pos: number[]; tgt: number[]; fov: number }, dx = 0): View => ({ pos: page.point(c.pos[0] + dx, c.pos[1], c.pos[2]), target: page.point(c.tgt[0] + dx * 0.5, c.tgt[1], c.tgt[2]), fov: c.fov });
       if (ft < T.all - 0.25) {
         // the vast side, then a crash zoom onto SMARTER THAN US · CAN'T BE CORRECTED as it slams
+        // the vast side drifting slowly; a cut in to SMARTER THAN US · CAN'T BE CORRECTED as it slams on "smarter"
         const c = cin.portrait ? S2_CAM.vast.p : S2_CAM.vast.l;
-        const wide = P(c, -1.5 + 2 * minJerk(seg(t, sh.a, T.all)));
         const L = LABEL_CAM;
-        const lab = push(region(page, cin, L.cx, L.cy, L.w, L.h, { tilt: L.tilt, yaw: L.yaw, fovL: 32, fovP: 48 }), t, T.smarter, T.all, 0.06);
-        v = blend(wide, lab, t, T.smarter - 0.04, T.smarter + 0.12);
+        if (ft < T.smarter - 0.04) v = P(c, -1.5 + 1.2 * minJerk(seg(t, sh.a, T.smarter)));
+        else v = push(region(page, cin, L.cx, L.cy, L.w, L.h, { tilt: L.tilt, yaw: L.yaw, fovL: 32, fovP: 48 }), t, T.smarter - 0.04, T.all - 0.25, 0.06);
       } else if (ft < T.change - 0.06) {
         const c = cin.portrait ? S2_CAM.reach.p : S2_CAM.reach.l;
         v = P(c, 2 * minJerk(seg(t, T.all - 0.25, T.change)));
@@ -294,22 +295,19 @@ const section: CinemaSection = {
         ap = 0.22;
       }
     } else if (sh.s === 'S3') {
-      const a = region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 });
-      const b = region(page, cin, 7.2, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 });
-      v = blend(a, b, t, T.before - 0.1, T.side + 0.1);
+      // the checklists landing (held, a slow push); a cut to the blank right side as "side" is sung
+      const cut = T.side - BLANK_CUT;
+      if (sub.frameT < cut) v = push(region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 }), t, sh.a, cut, 0.06);
+      else v = push(region(page, cin, 7.2, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
     } else {
-      // the hard push into the right counter
-      // the counter close, held above the lyric band
+      // one slow push into the right counter from "Only" to the end of the line (the counter close held above the
+      // lyric band)
       const f = region(page, cin, PUSH.cx, PUSH.cy, cin.portrait ? PUSH.pw : PUSH.w, PUSH.h, { tilt: PUSH.tilt, z: PUSH.z, low: PUSH.low, fovL: 28, fovP: 42 });
-      const wide = region(page, cin, 7.25, 7.4, 13, 10.6, { tilt: 0.8, fovL: 32, fovP: 52, z: 1.0, low: 0.28 });
-      const u = minJerk(seg(t, sh.a, T.counts));
-      v = { pos: wide.pos.clone().lerp(f.pos, u), target: wide.target.clone().lerp(f.target, u), fov: wide.fov + (f.fov - wide.fov) * u };
-      v.pos.lerp(v.target, 0.12 * seg(t, T.counts, sh.b));
+      const W = PUSH_FROM;
+      const wide = region(page, cin, W.cx, W.cy, W.w, W.h, { tilt: W.tilt, fovL: 32, fovP: 52, z: W.z, low: W.low });
+      v = blend(wide, f, t, sh.a, sh.b);
       ap = 0.05;
     }
-    // the kicks crash-zoom the lens (not in the insert); the stamps hit harder
-    if (ap < 0.2) v = punch(v, Math.max(kick, impact * 1.6), KICK_PUNCH);
-    v = handheld(v, t, 0.06 + 0.15 * impact + (sh.s === 'S4' ? 0.25 * Math.exp(-Math.max(0, t - T.counts) / 0.12) * (t > T.counts ? 1 : 0) : 0), kick * 0.6, 5);
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
     // the vast glow cools the grade

@@ -87,3 +87,16 @@ export function whips(views: (() => View)[], at: number[], t: number, whip = 0.1
   if (i === 0) return cur;
   return blend(views[i - 1](), cur, t, at[i], at[i] + whip);
 }
+
+/**
+ * Hard cuts between held framings (the polish pass: no whips). `views[i]` is on screen from `at[i]` to `at[i + 1]`
+ * (ascending; `at` has one more entry than `views`, the last being the end), chosen by the FRAME's time `ft` so a cut
+ * never straddles a frame; inside its window each framing creeps in by `creep` of its distance on the sub-frame time
+ * `t` (a slow, steady push).
+ */
+export function cuts(views: (() => View)[], at: number[], ft: number, t: number, creep = 0.05): View {
+  let i = 0;
+  while (i + 1 < views.length && ft >= at[i + 1]) i++;
+  return push(views[i](), t, at[i], Math.max(at[i] + 0.05, at[i + 1] ?? at[i] + 1), creep);
+}
+

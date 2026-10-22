@@ -8,7 +8,7 @@ import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, HEADER, type Ink } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { introTimes, v1Times, type IntroTimes } from './a-time.ts';
-import { region, blend, handheld, apply, punch, push, type View } from './a-cam.ts';
+import { region, apply, push, type View } from './a-cam.ts';
 import { slipDraw } from './a-art.ts';
 
 /**
@@ -21,10 +21,13 @@ import { slipDraw } from './a-art.ts';
  *   S1  "One!" → "One,"     the lamp snaps on: the top of the page, both counters and BEFORE | AFTER
  *   S2  "One," → +0.95 s    the left counter close: it clicks TRY 1 → TRY 2 on "four", and a typed slip lands
  *                           under it: THE ONLY SECOND TRY IN THIS SONG (SHARED.tries.countIn)
- *   S3  → HEADER_T0         a whip pan right to the right counter: TRY 1 OF 1, NO RESET
- *   S4  → LINE_T0           the header fills itself in (SHARED.header, FT_PAGE): a macro on the pen laying each
- *                           value on its printed rule, whipping field to field (PROJECT → DATE → WITNESSED BY → PAGE)
- *   S5  → end               the camera finds the red line and rides down it, low, on the riff
+ *   S3  → HEADER_T0         a cut to the right counter: TRY 1 OF 1, NO RESET
+ *   S4  → LINE_T0           the header fills itself in (SHARED.header, FT_PAGE): a still raking macro on each field
+ *                           while the pen lays its value on the printed rule, a hard cut to the next field as its
+ *                           writing starts (PROJECT → DATE → WITNESSED BY → PAGE); then a cut to the whole header
+ *   S5  → end               the camera finds the red line and cranes slowly down it, on the riff
+ * The camera (the polish pass, 2026-10-23): every shot holds or makes one slow eased move; no handheld, no kick
+ * punches, no whips (cuts instead).
  * Words: copy.ts SHARED.tries, SHARED.header, INTRO. Word times: a-time.ts. Camera: a-cam.ts. Edit map: ../EDIT.md.
  */
 
@@ -41,19 +44,22 @@ const HEADER_T1 = 7.0;
 /** the whole header held so it reads (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG) from here */
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
-/** S5: the ride down THE GAP (page y from → to), height of the lens above the line's travel */
-const RIDE = { y0: 12.0, y1: -15.5, tilt: 1.05 };
+/** S5: the slow crane down THE GAP (page y from → to; the lens's angle off straight down; the share kept low) */
+const RIDE = { y0: 11.0, y1: 3.0, tilt: 1.0, tilt1: 0.85 };
 /**
- * S4: the header macro: the frame (page cm wide × high) round the nib, raking along the rule from the side the
- * field is on (yaw, so the lens stays behind the counters), the whip between fields (s); then the read framing.
+ * S4: the header macro: a still frame round each field's whole value (its width + padX each side, at least wMin
+ * page cm; h high), raking along the rule from the side the field is on (yaw, so the lens stays behind the
+ * counters); it cuts to the next field `lead` s before that field's writing starts and creeps in by `creep` of the
+ * distance while it holds. The pen moves fast inside a still frame, so S4 renders with a short shutter and more
+ * samples (MACRO_SHUTTER, MACRO_SAMPLES), or the nib turns into a fan of ghost copies.
  */
-const MACRO = { w: 5.6, wP: 3.3, h: 2.2, tilt: 0.95, yaw: 1.0, fovL: 26, fovP: 38, whip: 0.13 };
+const MACRO = { padX: 1.2, wMinL: 8.5, wMinP: 6.5, h: 2.4, tilt: 0.92, yaw: 0.8, fovL: 26, fovP: 38, lead: 0.14, creep: 0.05, aperture: 0.07 };
+const MACRO_SHUTTER = 0.2;
+const MACRO_SAMPLES = 24;
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
 const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
 /** the order the header's fields are written in (writeHeader's order) */
 const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
-/** the crash zoom on each kick in S5 (share of the distance) */
-const KICK_PUNCH = 0.05;
 
 interface St {
   T: IntroTimes;
@@ -71,7 +77,7 @@ function shotAt(T: IntroTimes, ft: number): { s: ShotId; a: number; b: number } 
     ['S1', T.one - 0.02],
     ['S2', T.one2 - 0.04],
     ['S3', T.one2 + S2_LEN],
-    ['S4', HEADER_T0 - 0.15],
+    ['S4', HEADER_T0 - MACRO.lead],
     ['S5', LINE_T0],
   ];
   let i = 0;
@@ -94,7 +100,8 @@ const section: CinemaSection = {
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(11.6, -6.5, 2.3, HEADER_T1 + 0.15);
     ctx.group.add(page.group);
-    ST.set(ctx, { T, page, gap, header, end: V.l1 });
+    // the intro ends where v1's section starts (its first line comes later, so no pull-in)
+    ST.set(ctx, { T, page, gap, header, end: Math.min(V.l1, ctx.clock.range('v1')[0]) });
   },
   update(ctx, sub: SubFrame) {
     const s = ST.get(ctx)!;
@@ -107,58 +114,60 @@ const section: CinemaSection = {
     page.update(t);
     s.gap.update(t);
     const sh = shotAt(T, sub.frameT);
-    const kick = ctx.clock.audio.kickP(t) ?? 0;
     let v: View;
     let ap = 0.1;
     if (sh.s === 'S0' || sh.s === 'S1') {
       const a = region(page, cin, 0, 11.8, 26, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.5, low: 0.25 });
-      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * seg(t, 0, sh.b)) };
+      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * minJerk(seg(t, 0, sh.b))) };
     } else if (sh.s === 'S2') {
       const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
-      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.12 * seg(t, sh.a, sh.b)) };
+      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.12 * minJerk(seg(t, sh.a, sh.b))) };
       ap = 0.06;
     } else if (sh.s === 'S3') {
-      // the whip: a fast pan from left counter to right counter, then a hold
-      const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
+      // a cut to the right counter (TRY 1 OF 1, NO RESET), held with a slow push
       const b = region(page, cin, 7.25, 9.6, 9.5, 6.0, { tilt: 1.0, yaw: -0.12, fovL: 30, fovP: 50, z: 1.4, low: 0.22 });
-      v = blend(a, b, t, sh.a, sh.a + 0.22);
+      v = push(b, t, sh.a, sh.b, 0.06);
       ap = 0.06;
-    } else if (sh.s === 'S4') {
-      // a macro on the nib laying each value on its rule; a whip to the next field as it starts
-      const field = (k: number) => {
-        const ink = s.header[k], f = HEADER[FIELDS[k]];
-        const x0 = f.rule.x0 + 0.15;
-        const u = minJerk(seg(t, ink.t0 - 0.1, ink.t1));
-        const mw = cin.portrait ? MACRO.wP : MACRO.w;
-        const x = x0 + Math.min(ink.width, mw * 0.5) * 0.35 + Math.max(0, ink.width - mw * 0.5) * u;
-        // the camera comes from the side the field is on (left fields from the left)
-        const side = (f.rule.x0 + f.rule.x1) / 2 > 2 ? 1 : -1;
-        return region(page, cin, x, f.y + 0.3, cin.portrait ? MACRO.wP : MACRO.w, MACRO.h, { tilt: MACRO.tilt, yaw: side * MACRO.yaw, fovL: MACRO.fovL, fovP: MACRO.fovP, low: 0.04 });
-      };
+    } else if (sh.s === 'S4' && sub.frameT < HEADER_READ) {
+      // a still raking macro on the field being written (chosen by the FRAME's time), creeping in a little
       let k = 0;
-      while (k + 1 < s.header.length && t >= s.header[k + 1].t0 - MACRO.whip) k++;
-      v = k === 0 ? field(0) : blend(field(k - 1), field(k), t, s.header[k].t0 - MACRO.whip, s.header[k].t0);
-      ap = 0.22;
-      if (t > HEADER_READ - 0.05) {
-        // pull back: the whole header reads, the counters below it
-        const P = cin.portrait;
-        const r = region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
-        v = blend(v, push(r, t, HEADER_READ + 0.3, LINE_T0, 0.06), t, HEADER_READ - 0.05, HEADER_READ + 0.3);
-        ap = 0.22 - 0.14 * seg(t, HEADER_READ - 0.05, HEADER_READ + 0.3);
-      }
+      while (k + 1 < s.header.length && sub.frameT >= s.header[k + 1].t0 - MACRO.lead) k++;
+      const ink = s.header[k], f = HEADER[FIELDS[k]];
+      const P = cin.portrait;
+      const w = Math.max(P ? MACRO.wMinP : MACRO.wMinL, ink.width + 2 * MACRO.padX);
+      const cx = f.rule.x0 + 0.15 + ink.width / 2;
+      // the camera comes from the side the field is on (left fields from the left)
+      const side = (f.rule.x0 + f.rule.x1) / 2 > 2 ? 1 : -1;
+      const r = region(page, cin, cx, f.y + 0.35, w, MACRO.h, { tilt: MACRO.tilt, yaw: side * MACRO.yaw, fovL: MACRO.fovL, fovP: MACRO.fovP, low: 0.04 });
+      const t0 = ink.t0 - MACRO.lead;
+      const t1 = k + 1 < s.header.length ? s.header[k + 1].t0 - MACRO.lead : HEADER_READ;
+      v = push(r, t, t0, t1, MACRO.creep);
+      ap = MACRO.aperture;
+    } else if (sh.s === 'S4') {
+      // a cut to the whole header, held to read (PROJECT: EVERYTHING · WITNESSED BY: NOBODY, IF IT GOES WRONG), the
+      // counters below it, with a slow push
+      const P = cin.portrait;
+      const r = region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
+      v = push(r, t, HEADER_READ, LINE_T0, 0.06);
+      ap = 0.08;
     } else {
-      // the ride down THE GAP
+      // a slow crane down THE GAP from BEFORE | AFTER, coming to rest as v1 takes over
       const u = minJerk(seg(t, sh.a, s.end));
       const y = RIDE.y0 + (RIDE.y1 - RIDE.y0) * u;
-      const a = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt - 0.25 * u, fovL: 34, fovP: 54, low: 0.08 + 0.2 * u });
-      v = a;
-      ap = 0.16;
+      v = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt + (RIDE.tilt1 - RIDE.tilt) * u, fovL: 34, fovP: 54, low: 0.08 });
+      ap = 0.12;
     }
-    if (sh.s === 'S5') v = punch(v, kick, KICK_PUNCH);
-    v = handheld(v, t, sh.s === 'S4' ? 0.012 : 0.05 + (sh.s === 'S5' ? 0.08 : 0), sh.s === 'S4' ? 0 : kick, 1);
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
   },
   lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  // the header macro: a fast nib in a still frame needs a short shutter and more samples (no ghost copies)
+  samples: (ctx, t) => (macroAt(ctx, t) ? MACRO_SAMPLES : 8),
+  shutter: (ctx, t) => (macroAt(ctx, t) ? MACRO_SHUTTER : 0.5),
 };
 export default section;
+
+function macroAt(ctx: SectionCtx, t: number) {
+  const s = ST.get(ctx);
+  return !!s && shotAt(s.T, t).s === 'S4' && t < HEADER_READ;
+}

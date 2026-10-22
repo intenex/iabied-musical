@@ -8,7 +8,7 @@ import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { v1Times, introTimes, type V1Times } from './a-time.ts';
-import { region, blend, handheld, apply, punch, push, whips, type View } from './a-cam.ts';
+import { region, apply, push, cuts, type View } from './a-cam.ts';
 import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
 import { aTries, SPIN_TO } from './a-tries.ts';
 
@@ -25,17 +25,17 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  *   RIGHT, row 3     the loop crosses the line: BREAK lands, and nothing else. The pen lies with no hand, the book
  *                    open and blank; slip 3: WITH THIS ONE, "NO ONE LEFT" MEANS EVERYONE.
  *
- * Shots (chosen by the FRAME's time; inside each, cut on the beat with whips and crash zooms, see CAM*):
- *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge", slip 1 on "standing"); a crash zoom
- *                       onto the pen's redraw on "some"; a whip up to TRIES for its click (3) on "fell"; back
- *                       to the row for STIFFER DECK
- *  S2  → "That's"       ROW 2 wide (cyanotype on "plane", the wing re-tried from "flying"); a crash zoom onto
- *                       the 1903 flyer, BUILT ON THEIR NOTES and slip 2 on "wings"; a whip to TRIES (4) on "floor"
- *  S3  → TRIES insert   ROW 3: the loop wide, then a whip onto each stamp as it slams (BREAK, FIX, TRY + the
- *                       LESSONS book, which fattens as TRIES spins)
+ * Shots (chosen by the FRAME's time; inside each, hard cuts on the words between held framings, see CAM*; the
+ * polish pass, 2026-10-23: no whips, no crash zooms, no handheld: each framing holds with a slow push):
+ *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge", slip 1 on "standing"); a cut to the
+ *                       pen's redraw on "some"; a cut to TRIES for its click (3) on "fell"
+ *  S2  → "That's"       ROW 2 wide (cyanotype on "plane", the wing re-tried from "flying"); a cut to the 1903
+ *                       flyer, BUILT ON THEIR NOTES and slip 2 on "wings"; a cut to TRIES (4) for "floor"
+ *  S3  → TRIES insert   ROW 3: the loop held wide while each stamp slams (BREAK, FIX, TRY + the LESSONS book,
+ *                       which fattens as TRIES spins)
  *  S3b → "But"          TRIES close: it spins to 4,000 and lands
- *  S4  → end            from the loop, across the line to the right: BREAK on "breaks", then on "no" a punch in
- *                       to the pen with no hand, the blank book and slip 3
+ *  S4  → end            across the line, the right side: BREAK on "breaks", then on "no" a cut in to the pen with
+ *                       no hand, the blank book and slip 3
  * Words: copy.ts V1. Word times: a-time.ts. Art: a-art.ts. Camera: a-cam.ts. Edit map: ../EDIT.md (A · V1).
  */
 
@@ -79,21 +79,21 @@ const CAM2: Record<string, Cam> = {
   flyer: [-5.6, -7.6, 11.5, 6.6, { tilt: 0.5, yaw: 0.06 }],
   counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
 };
-/** S3: the loop wide, then onto BREAK, FIX, TRY (+ the LESSONS book) */
+/** S3: the loop wide (BREAK, FIX, TRY and the LESSONS book), held while the stamps slam */
 const CAM3: Record<string, Cam> = {
   wide: [-7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, low: 0.32, fovL: 34, fovP: 54 }],
-  break: [-9.4, -13.2, 8.6, 5.0, { tilt: 0.34, yaw: 0.06, low: 0.32, fovL: 34, fovP: 54 }],
-  fix: [-7.2, -14.4, 8.6, 5.4, { tilt: 0.34, yaw: -0.05, low: 0.32, fovL: 34, fovP: 54 }],
-  try: [-5.4, -15.6, 10.4, 6.4, { tilt: 0.38, yaw: 0.03, low: 0.32, fovL: 34, fovP: 54 }],
 };
 /** S3b: TRIES spinning to SPIN_TO */
 const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
-/** S4: the punch in on "no": the pen with no hand, the blank book, slip 3 */
-const CAM4: Record<string, Cam> = { after: [7.0, -13.2, 11.6, 8.2, { tilt: 0.5, yaw: -0.08, low: 0.32, fovL: 34, fovP: 54 }] };
-/** a whip's length (s); how long the TRIES close holds after "fell"; the kick's crash zoom (share of distance) */
-const CAM_WHIP = 0.14;
-const CAM_COUNTER_HOLD = 0.5;
-const KICK_PUNCH = 0.045;
+/** S4: the right side across the line (BREAK lands), then the cut in on "no": the pen with no hand, the blank book, slip 3 */
+const CAM4: Record<string, Cam> = {
+  right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.32, fovL: 34, fovP: 54 }],
+  after: [7.0, -13.2, 11.6, 8.2, { tilt: 0.5, yaw: -0.08, low: 0.32, fovL: 34, fovP: 54 }],
+};
+/** each held framing creeps in by this share of its distance (a slow push, never a zoom) */
+const CAM_CREEP = 0.05;
+/** a cut lands this long before the word it is for (the frame is ready as the word lands) */
+const CUT_LEAD = 0.06;
 
 interface St {
   T: V1Times;
@@ -198,36 +198,28 @@ const section: CinemaSection = {
     (s.book.userData.setThick as (k: number) => void)(BOOK.thick0 + (BOOK.thick1 - BOOK.thick0) * clamp01((s.gap.left.value(t) - 4) / (SPIN_TO - 4)) ** 0.5);
 
     const sh = shotAt(T, sub.frameT);
-    const kick = ctx.clock.audio.kickP(t) ?? 0;
-    const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
+    const ft = sub.frameT;
     let v: View;
     const R = (cx: number, cy: number, w: number, h: number, o: Cam[4] = {}) => () => region(page, cin, cx, cy + (cin.portrait ? o.pdy ?? 0 : 0), cin.portrait && o.pw ? o.pw : w, h, { fovL: 32, fovP: 52, ...o });
+    const L = CUT_LEAD;
     if (sh.s === 'S1') {
-      // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); crash zoom onto the pen's redraw
-      // on "some"; a whip up to TRIES for its click on "fell"; back to the row for STIFFER DECK
-      v = whips([CAM1.wide, CAM1.pen, CAM1.counter, CAM1.pen].map((c) => R(...c)), [sh.a, T.some - 0.05, T.fell - 0.12, T.fell + CAM_COUNTER_HOLD], t, CAM_WHIP);
+      // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); a cut to the pen's redraw on
+      // "some"; a cut to TRIES for its click on "fell"
+      v = cuts([CAM1.wide, CAM1.pen, CAM1.counter].map((c) => R(...c)), [sh.a, T.some - L, T.fell - L, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S2') {
-      // wide on row 2 (the cyanotype lands on "plane"); crash zoom to the 1903 flyer and its slip on "wings";
-      // a whip up to TRIES for its click on "floor"
-      v = whips([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - 0.05, T.hit], t, CAM_WHIP);
+      // wide on row 2 (the cyanotype lands on "plane"); a cut to the 1903 flyer and its slip on "wings"; a cut to
+      // TRIES for its click on "floor"
+      v = cuts([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - L, T.hit, sh.b], ft, t, CAM_CREEP);
     } else if (sh.s === 'S3') {
-      // round the loop: a whip onto each stamp as it slams on its word
-      v = whips([CAM3.wide, CAM3.break, CAM3.fix, CAM3.try].map((c) => R(...c)), [sh.a, T.break - 0.1, T.fix - 0.1, T.try - 0.1], t, CAM_WHIP);
+      // the loop held wide while BREAK, FIX and TRY slam on their words
+      v = push(R(...CAM3.wide)(), t, sh.a, sh.b, CAM_CREEP * 1.6);
     } else if (sh.s === 'S3b') {
       // TRIES lands on 4,000 (framed above the lyric band), pushing in
       v = push(R(...CAM_SPIN)(), t, sh.a, sh.b, 0.14);
     } else {
-      // across the line: from the loop to the right side; BREAK lands; on "no" a punch in to the pen with no hand
-      const a = region(page, cin, -6.0, -14.2, 13, 8.4, { tilt: 0.4, fovL: 34, fovP: 54, low: 0.32 });
-      const b = region(page, cin, 6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, fovL: 34, fovP: 54, low: 0.32 });
-      v = blend(a, b, t, sh.a + 0.15, T.breaks - 0.1);
-      v = blend(v, R(...CAM4.after)(), t, T.no - 0.06, T.no + CAM_WHIP);
-      // a slow push on the empty side while it sinks in
-      v = push(v, t, T.no + CAM_WHIP, sh.b, 0.1);
+      // across the line to the right side: BREAK lands on "breaks"; on "no" a cut in to the pen with no hand
+      v = cuts([CAM4.right, CAM4.after].map((c) => R(...c)), [sh.a, T.no - L, sh.b], ft, t, CAM_CREEP * 1.6);
     }
-    // the kicks crash-zoom the lens; the stamps hit harder
-    v = punch(v, Math.max(kick, impact * 1.6), KICK_PUNCH);
-    v = handheld(v, t, 0.06 + 0.15 * impact, kick * 0.6, 3);
     apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : 0.11 });
     deskGrade(cin.grade, 1);
   },
