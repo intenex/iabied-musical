@@ -10,6 +10,15 @@ closing shot, `hair/` the window rim, `c/m527` and `c/e18` the QA). The clip pai
 `out/review/9-closing-book-18-55-59.3-{before,after}.mp4` (1280x720 with audio; before = main 527e90b6, after = d14720aa's
 code).
 
+**Now (2026-10-22 ~00:40 UTC): HAIR_WIN's whole-show look.** These are the steps, each pushed as it lands:
+1. The fade measures the distance to the window's rectangle, not its whole plane. The plane runs along the back wall, so
+   it also reached heads at the stove and the fridge.
+2. Scan every film for heads within 1 m of the window in a shot (`tools/winscan.mts` in `<M>/keeper-r8`).
+3. Main-vs-switch stills (0.15,0.5) of those shots, both aspects, into `out/review/11-hairwin-*`. Three stills 0.1 s apart
+   where a head crosses the fade.
+4. If they're clean: QA 18, 18~enforce, 06 and 09, then make it the default with the switch kept as the off-switch.
+   Otherwise it stays opt-in, with what's worse written here.
+
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
   - It was the room's wide from the counter side, with June in the foreground from behind.
