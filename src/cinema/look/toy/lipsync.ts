@@ -197,8 +197,22 @@ const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead:
 const STOP_GAP = { max: 0.15, keep: 0.01 };
 /** a W before a vowel holds its pucker this long (s) into the word before the jaw drops into the vowel */
 const W_HOLD = 0.05;
-/** tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen) */
-const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9 };
+/**
+ * tongueUp gives way by `by` as the jaw opens from `from` to `to` (jawOpen), the jaw read `spoken` of the way from the posed
+ * jaw to the spoken one (before the F/V, alveolar, rounding and closure clamps; it never snaps): read on the posed jaw, an
+ * alveolar's late, fast closure (ALV: 0.34 -> 0.19 in 0.03 s) opened the gate 0.2 -> 0.86 and the whole tongue swung up to
+ * the teeth and back inside a frame (tongueUp 0.15 -> 0.98 -> 0.2 in 0.07 s, "enough" 18 22.77), drawn by the shutter's
+ * sub-frames as a fan of streaks and, at its peak, a flat card over the opening (also 03~look-inside 13.73-14.23, 19 44.33;
+ * review r12). And it waits for a closing jaw: the gate reads the more open of the jaw now and `lag` s ago, so a word's last
+ * t/d/n/l rises behind teeth already shut, not in the closing opening (the t of "next" 03~look-inside 13.90: up 0.13 -> 0.96
+ * in 0.025 s as the jaw fell). `&toytonguejaw=k[,lag]` sets `spoken` (0: the posed jaw, as before) and `lag` (0: none)
+ */
+const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9, spoken: 1, lag: 0.04 };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toytonguejaw') !== null) {
+  const [k, lag] = new URLSearchParams(location.search).get('toytonguejaw')!.split(',').map(Number);
+  TONGUE_JAW.spoken = k;
+  if (Number.isFinite(lag)) TONGUE_JAW.lag = lag;
+}
 /** how much of F/V's tucked lip a TH's tongue takes away, per unit of tongueOut */
 const TH_OVER_FV = 1.4;
 /** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
@@ -1580,7 +1594,7 @@ function firstFrom<T extends { t0: number }>(keys: T[], t: number, span: number)
  * the speech channels at t (jawOpen and the lips' and tongue's), and the jaw alone (0..1), for the mouth's other users
  * (a pressed mouth between words). Zero in silence.
  */
-export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: ChannelPose; jaw: number; on: number } {
+export function lipsyncAt(scene: SceneInfo, id: string, t: number, inner = false): { ch: ChannelPose; jaw: number; on: number } {
   const tr = trackOf(scene, id);
   // the jaw: the highest syllable over t, each rising from its onset to its vowel, held, falling to its end (settling
   // longer where a pause follows)
@@ -1677,7 +1691,13 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     ch.jawOpen = j + (Math.min(j, ALV.jaw) - j) * alv;
   }
   // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
-  if (ch.tongueUp) ch.tongueUp = ch.tongueUp * (1 - TONGUE_JAW.by * ss(TONGUE_JAW.from, TONGUE_JAW.to, ch.jawOpen ?? jaw));
+  // (on the spoken jaw, TONGUE_JAW.spoken: the alveolar's fast clamp doesn't flick it)
+  // (and the more open of now and TONGUE_JAW.lag ago: a closing jaw's tongue rises behind the shut teeth)
+  if (ch.tongueUp) {
+    const pj = ch.jawOpen ?? jaw;
+    const sj = TONGUE_JAW.lag > 0 && !inner ? Math.max(jaw, lipsyncAt(scene, id, t - TONGUE_JAW.lag, true).jaw) : jaw;
+    ch.tongueUp = ch.tongueUp * (1 - TONGUE_JAW.by * ss(TONGUE_JAW.from, TONGUE_JAW.to, pj + TONGUE_JAW.spoken * (sj - pj)));
+  }
   // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
   // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
   if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);
