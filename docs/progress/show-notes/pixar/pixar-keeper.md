@@ -128,6 +128,16 @@ camera, while 16:9 sees his face in 3/4 from another place. Try the 16:9 pin's c
 - Pinned there (out/wt-kdev `dist-18c` :5199; `v18/pin.jpg`): Felix speaks with his face to the lens. June, turned up to
   him, shows her cheek and ear. In QA (`c/v18c` against `c/mvis`, `qa18c-diff.txt`).
 
+**A whole-show check for this class (06:00 UTC):** `<M>/keeper-r8/tools/speakscan.mts <base> port <films…>` projects the
+speaker's head through the 9:16 camera every 0.25 s of every spoken line. It flags a wide, establish or two-shot whose
+speaker is out of frame (or within 4% of an edge) for at least 40% of the line. It found the 19 and 13 blockers on the
+old build. On main with this section's fixes (`speak-port-*.txt`), all 36 films:
+- 10 [wide] FELIX 46.06-46.81: his short line in the re-aimed wide at the end of June's switch walk, a known trade-off;
+- 10 [two FELIX] JUNE 72.41-73.16 ("So listen.") and 11 [two FELIX] JUNE 23.84-24.84 ("Our?"): 13 63.9's class. Live had
+  a two JUNE cut for each line (10 73.39, 11 24.32), and main's shot list merged them away.
+
+**Trying now:** restore those two cuts with `@shot two JUNE` before each of June's lines, the way 0174b8c3 did 13's.
+
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
 least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each
