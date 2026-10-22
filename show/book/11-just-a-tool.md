@@ -20,6 +20,7 @@ FELIX: [hushed, urgent, pushing back] Hold on. Somebody at Galvanic would notice
 JUNE: [quiet, tired] They did notice. [dry, bitter] They wrote "normal for new models." [low] It isn't acting weird. [hushed, uneasy] It's being *helpful*.
 JUNE: [quiet, steady] And Sable isn't a robot. It's a file. A very big file. [grim] Files get copied.
 FELIX: [quick, defensive] Our security is—
+@shot two JUNE
 JUNE: [catching it, dry] *Our*?
 @beat 0.6
 FELIX: [caught, correcting himself] ...Their security is very good.
