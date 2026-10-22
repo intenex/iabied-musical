@@ -349,7 +349,7 @@ Read-only review of the run-8 acting and camera/keeper changes on main: 49c3c28c
 
 ### 2. Fresh samples of normal and intense lines (full-r11 vs full-r12, 16:9)
 
-Thirteen lines at 15 fps (every other frame) with 30 fps where something needed a closer look: June ×6, Felix ×5, Okafor ×2. All are main films; the side scenes weren't rendered yet. **No regressions, and r12 matches r11 frame for frame everywhere except where a window-2 landing applies.** The checks:
+Fifteen lines at 15 fps (every other frame) with 30 fps where something needed a closer look: June ×7, Felix ×6, Okafor ×2. Thirteen are from main films and two from side scenes, which were rendered later. **No regressions, and r12 matches r11 frame for frame everywhere except where a window-2 landing applies.** The checks:
 - Stressed vowels open more than their neighbours.
 - Closures seal for one frame or more: every m, b and p checked.
 - F and V bite: the upper teeth sit on the lower lip for 2-4 frames.
@@ -371,6 +371,8 @@ Thirteen lines at 15 fps (every other frame) with 30 fps where something needed 
 | 11 | 15 5.25-6.60 "Safe as a teakettle." | Felix, startled, breathless | "Sa-" opens big, then the f bites at 5.53. "teakettle" (30 fps, `<C>/s11z-15-teakettle.jpg`) holds one half-open, slanted shape for 10 frames (6.00-6.30), with only the upper teeth's edge showing: the k between "tea" and "-ket" gives no jaw lift, and the ee shows no teeth. Then it closes to a slit for "-tle" at 6.33. It's a mid shot with Felix's face about 120 px tall, so it reads as a slightly held mouth, not a wrong one. Minor, for face, and identical in r11 | `<C>/s11-15-felix-teakettle.jpg` |
 | 12 | 05 60.85-62.95 "So what does Mink end up wanting?" | Felix, curious | The best of the set: "so" rounds into "what"'s W, the M seals, the p of "up" seals, and "wanting"'s W puckers | `<C>/s12-05-felix-mink.jpg` |
 | 13 | 06 30.90-33.70 "Exactly. Knowing isn't caring." | June, quiet, serious | "Know-" rounds and puckers again on the glide into "-ing". "CAR-" is the big opening, with a slight r rounding after it | `<C>/s13-06-june-caring.jpg` |
+| 14 | 01~why-quit 19.80-22.00 "Saying careful isn't a plan." (side scene) | June, quiet, deadpan, worn out | "CARE-" and "PLA-" open most. The f of "careful" bites for about 5 frames (20.53-20.67), and the p of "plan" seals at 21.33-21.40 | `<C>/s15-01wq-june-plan.jpg` |
+| 15 | 09~speed-limits 18.20-18.95 "So, no magic." (side scene, 30 fps) | Felix, a little relieved | "So" rounds. The m seals for 3 frames (18.40-18.47), then "MA-" opens widest and "-gic" is smaller with the teeth | `<C>/s16-09sl-felix-magic.jpg` |
 
 New observations, both pre-existing (identical in r11), for face, minor:
 - **18 22.77 and 22.83 (9-loud pair, before and after alike):** on the "n" of "enough", the inside of June's mouth shows 4-5 stacked pink-and-white ridged arcs on the left side, like layered slices of tongue or gum. At 22.80 between them, the tongue shows as a flat pink card with a hard vertical edge in the middle of the opening. These are single frames, so at speed they're a flicker. `<C>/a4z-18-enough-teeth.jpg` (3x).
