@@ -904,6 +904,17 @@ const LAUGH_EASE = { in: 0.32, out: 0.45 };
  */
 const LAUGH_AFTER = { lead: 0.1, ease: 0.35 };
 /**
+ * LAUGH_GLOW: a laugh's afterglow (pixar-face, run 8). Its eyes' smile, the lower lids lifted by `squint` and the cheeks by
+ * `cheek`, and the upper lids resting `lids` lower, let go over `out` s from `from` s before the laugh's end, and the worried
+ * brow LAUGH_WORRY eases comes back over `worryOut` s, not with the laugh's LAUGH_EASE.out fade and LAUGH_AFTER's 0.35 s. As
+ * it was, June's eyes went from the laugh's squeeze to wide open in 0.3 s and her inner brows from 0.26 to 1.30 in 0.2 s,
+ * white over the iris: startled, not warm, on "Three years" (19 at 51.0-51.4, review r11; the user: her laugh "attractive and
+ * normal"). The squint is a ceiling (0.2: more reads sleepy or smug through the line after); the brows' raise (the expression's
+ * brow keys, UPPER's raise, a stressed word's ACCENT: "Three" flashed 0.13 -> 0.92 0.4 s after the laugh) comes back with
+ * the worried brow. `&toyoff=laughglow` off
+ */
+const LAUGH_GLOW = { from: 0.2, out: 1.2, squint: 0.2, cheek: 0.15, lids: 0.05, worryOut: 0.7 };
+/**
  * a laugh's mouth pulses with its "ha"s: the laugh viseme's opening goes from `floor` of itself between them to all of it
  * at a peak, and the jaw drops `jaw` more on it (at 0.7 of the opening between, June held one grin for 8 frames, critic
  * r11, 19 at 51.07-51.73)
@@ -7029,6 +7040,14 @@ export class Performer {
     // (LAUGH_AFTER: UPPER's face held off through the laugh's fade, back over LAUGH_AFTER.ease after it)
     let laughUp = laughU;
     for (const l of plan.laughs) if (t > l.t1 - LAUGH_EASE.out && t < l.t1 + LAUGH_AFTER.ease) laughUp = Math.max(laughUp, 1 - ss(l.t1 - LAUGH_AFTER.lead, l.t1 + LAUGH_AFTER.ease, t));
+    // (LAUGH_GLOW: the laugh's afterglow, its eyes' smile and the brow's ease letting go slowly)
+    let glow = 0, glowW = 0;
+    if (abOn('laughglow'))
+      for (const l of plan.laughs)
+        if (t > l.t1 - LAUGH_EASE.out && t < l.t1 + LAUGH_GLOW.out) {
+          glow = Math.max(glow, 1 - ss(l.t1 - LAUGH_GLOW.from, l.t1 + LAUGH_GLOW.out, t));
+          glowW = Math.max(glowW, 1 - ss(l.t1 - LAUGH_GLOW.from, l.t1 + LAUGH_GLOW.worryOut, t));
+        }
     // the mouth: the viseme track, emotion's smile underneath, a laugh on top
     // (LIPSYNC_CH: the speech on the face rig's channels, lipsync.ts: the jaw per syllable and the lips per sound, leading the
     // voice; the old mouth track then carries only the smile and the breath. Off: the old letter track)
@@ -7094,15 +7113,15 @@ export class Performer {
     const asym = ex[EX.asym];
     // (acting.ts: blinks on thought changes and at rest; and here, on a look that turns to or from something new)
     const blink = Math.max(actingOf(this.scene).blink(plan.id, t), this.turnBlink(plan, t, approxHead(c, body), body.yaw, pointOf, f), RUB.shut * rubG, Math.max(lg.shut * Math.min(1, lg.k), LAUGH_LIDS.between) * laughU);
-    const lids = base.lids + ex[EX.lids] - laughU * 0.1 + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
-    const squint = ex[EX.squint] + laughU * 0.6 + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
+    const lids = base.lids + ex[EX.lids] - Math.max(laughU * 0.1, LAUGH_GLOW.lids * glow) + AF.anger.lids * af.anger + AF.hurt.lids * af.hurt + AF.fear.lids * af.fear + AF.hush.lids * af.hush + up.lids * (1 - laughUp);
+    const squint = ex[EX.squint] + Math.max(laughU * 0.6, LAUGH_GLOW.squint * glow) + AF.anger.squint * af.anger + up.squint * (1 - laughUp);
     // (the face rig's channels the old inputs don't reach: anger's wrinkled nose, and its lips pressed between words)
     const shut = 1 - clamp((mouth.open + (ls?.jaw ?? 0)) * 3, 0, 1);
     const ch: ChannelPose = {};
     if (af.anger > 0) Object.assign(ch, { noseWrinkleL: AF.anger.wrinkle * af.anger, noseWrinkleR: AF.anger.wrinkle * af.anger * 0.75, lipPress: AF.anger.press * af.anger * shut, lidUpL: AF.anger.lidUp * af.anger, lidUpR: AF.anger.lidUp * af.anger });
     if (up.press > 0) ch.lipPress = (ch.lipPress ?? 0) + up.press * shut * (1 - laughUp);
-    if (laughU > 0) {
-      const ck = LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up, 0, 1));
+    if (laughU > 0 || glow > 0) {
+      const ck = Math.max(LAUGH_CHEEK * laughU * (0.75 + 0.25 * clamp(lg.up, 0, 1)), LAUGH_GLOW.cheek * glow);
       ch.cheekRaiseL = (ch.cheekRaiseL ?? 0) + ck;
       ch.cheekRaiseR = (ch.cheekRaiseR ?? 0) + ck * 0.9;
       // (LAUGH_JAW: the jaw drops on each "ha")
@@ -7137,7 +7156,8 @@ export class Performer {
     if (up.acc > 0) {
       const hd = approxHead(c, body);
       const camLeft = lerpAngle(0, Math.atan2(ctx.cam.x - hd.x, ctx.cam.z - hd.z) - body.yaw, 1) > 0;
-      const a = up.acc * (1 - laughUp);
+      // (and eased back in with the laugh's afterglow, LAUGH_GLOW)
+      const a = up.acc * (1 - Math.max(laughUp, glowW));
       accL = camLeft ? a * ACCENT.near : a;
       accR = camLeft ? a : a * ACCENT.near;
     }
@@ -7244,8 +7264,8 @@ export class Performer {
       lids,
       squint,
       brows: {
-        L: { raise: accented(ex[EX.raise] + brow + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise, accL), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry) * (1 - LAUGH_WORRY * laughUp), angry: angL },
-        R: { raise: accented(ex[EX.raise] + brow + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise, accR), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry) * (1 - LAUGH_WORRY * laughUp), angry: angR },
+        L: { raise: accented(ex[EX.raise] + brow * (1 - glowW) + fa.brow + asym * 0.6 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.L.raise * (1 - glowW), accL), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.L.worry) * (1 - LAUGH_WORRY * Math.max(laughUp, glowW)), angry: angL },
+        R: { raise: accented(ex[EX.raise] + brow * (1 - glowW) + fa.brow - asym * 0.2 + laughU * 0.3 + AF.anger.raise * af.anger + AF.fear.raise * af.fear + up.R.raise * (1 - glowW), accR), worry: (base.worry + ex[EX.worry] + AF.hurt.worry * af.hurt + AF.fear.worry * af.fear + up.R.worry) * (1 - LAUGH_WORRY * Math.max(laughUp, glowW)), angry: angR },
       },
       mouth,
       ch,
