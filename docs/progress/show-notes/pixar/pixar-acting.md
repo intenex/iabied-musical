@@ -4,17 +4,52 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
-## RESUME HERE (run 8, window 3, pixar-acting-r10b: 14 34.5's look pacing, then 16's point hold; IN PROGRESS)
+## RESUME HERE (run 8, window 3, pixar-acting-r10b: look pacing, the point hold, the lost mind gestures; WRAPPED on the director's word)
 
-A second acting builder beside pixar-acting-r9 (who has CHEAT_BACK, WALK_SIDE's flip, TURN_SIT). `<S10>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r10b` (this Mac only; tools in `<S10>/tools`, `notepush.sh "<msg>"` pushes `<S10>/w3note.md` as this section). Tree out/wt-acting-r10b (detached on origin/main), ports 5224-5227, WIP branch `next-acting-r10b`.
+A second acting builder beside pixar-acting-r9. Wrapped when the director called the end of this round of book-scene edits. Servers (5224-5227) stopped, dists and worktrees (out/wt-acting-r10b, -r10b2, -r10b3) removed. `<S10>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r10b` (this Mac only). It holds the probes in `<S10>/tools`: hyaw2.mts (the head's yaw split into body, chest and neck, per frame), scope.sh (hdiff2 in both aspects), wscope.sh (wdiff), fqa.sh/qadd.sh (whole-film QA and its diff), clips.sh, st.sh and ptip.mts. The measurements and strips are there too.
 
-**Item 1, 14 34.5's look pacing: measured (base c053f61c, `<S10>/h14-base-{land,port}.txt`, `<S10>/tools/hyaw2.mts book-14 FELIX 34.0 35.6 <port> 60`: the head's world yaw split into the body, the chest off the body and the neck off the chest).** Felix is seated; his body doesn't move. The head peaks at 285 deg/s at 34.58 (both aspects): the neck 212 deg/s plus the chest's twist 120 deg/s at the same moment. The chest is SEAT_TWIST: its person weight (onPersonK, a window keyed to the look track's cue times) is still 1 at 34.53 while the eye-line, begun 0.5 s before the cue, already passes SEAT_TWIST.from (63 deg) on its way to the stove, so the twist snaps on (0 -> 2 deg/frame in one frame) and unwinds over the next second; seatFar raises the head's share mid-turn the same way, and EX.place (the place's 0.88 share) eases in over 34.53-34.83, mid-turn, too. The eyes begin at 34.18, the head at 34.28, both inside "can." (34.00-34.51).
+**LANDED: 852bbf26 POINT_LIVE** (16's point hold; checked on origin/main). This is r9b's 72627ca0 with the settle and drift doubled: settle 0.024, back 0.008, tau 0.35, yaw 0.08, pitch 0.024. At r9b's values it didn't show at full size. Over the hold the fingertip now drifts ~20 px at 1280 wide, smoothly, and the side miss goes 22 -> 14 cm. Scope: only 16 moves, at 30.1-31.9. Whole-film QA of 16 in both aspects against `&toyoff=pointhold` gives the same counts. The clip pair is out/review/9-pointhold-book-16-28.5-32.5-*, with a mk9.py sentence; the page is rebuilt.
 
-**LOOK_THING (switch `lookpace`, `&toyoff=lookpace`), WIP on `next-acting-r10b` (head = the try under scope):** seated and settled (no walk, sit or stand within LOOK_TURN_MAX of the cue), a change onto a thing or place (not a person, 'away', a GLANCE, a walk's look or a startled line) begins when it would have (LOOK_RATE's start) but turns at LOOK_THING.rate 2.6 (head peak ~150 deg/s), so it arrives later; a big one (head turn over 0.3-0.6 rad) also waits for the looker's own word under way; arrival by cue + LOOK_TURN_MAX (lookPoint holds such a change open that long; turnBlink's loop runs LOOK_TURN_MAX back; EYE_HOLD's take-up counts from the real arrival); and the place's head share (LOOK_PLACE_SHARE, EX.place, eased over the cue) is taken up with the head's progress (placeTurnK), which had added ~25 deg/s mid-turn. Measured (hyaw2, 30 fps): 14 Felix 285 -> 158 deg/s, no chest twist (SEAT_TWIST's pulse gone: the turn now starts as its person weight lets go), begun after "can." (34.51), arrives ~35.35, same end pose; 09b's look at the door after the knock 195 -> 152 (an earlier try that kept the arrival began it before the knock was heard: hence "begun when it would have been"); 17 34.08 Felix to the letter calmer; 01 9.2 Felix to the letter 236 -> ~160. **Standing is excluded** (06's Felix: the body turns to the homework on the cue's time, and a held-back look kept his head on June while the body turned under it). Scope (`<S10>/scope4/{A,B}.txt`, hdiff2 both aspects, running): 14 Felix 34.5-35.25 (60 deg), 13 Felix 61.0-61.75 (4), so far. Next: finish the scope, whole-film QA of the movers vs `&toyoff=lookpace`, the clip pair to out/review (both aspects checked), land.
+**PARKED on branch `next-acting-r10b`** (4 LOOK_THING commits on c053f61c, then MIND_LIFT e01a0255). It merges cleanly with origin/main at 3208a931. Neither change had its whole-film QA finish before the wrap: the Mac's load was 450-750.
+1. **LOOK_THING** (14 34.5's look pacing; switch `lookpace`, `&toyoff=lookpace`; perform.ts).
+   - **What it does.** It applies only when seated and settled, with no walk, sit or stand within LOOK_TURN_MAX of the cue. It covers a change of eye-line onto a thing or a place, but not a person, 'away', a GLANCE, a walk's look or a startled line.
+     - The change begins when it would have, at LOOK_RATE's start, but turns at LOOK_THING.rate 2.6 (the head peaks ~150 deg/s), so it arrives later.
+     - A big one (a head turn over 0.3-0.6 rad) also waits for the end of the looker's own word under way.
+     - It always arrives by cue + LOOK_TURN_MAX. lookPoint holds these changes open that long (the late-look gotcha), turnBlink's loop looks LOOK_TURN_MAX back, and EYE_HOLD's take-up counts from the real arrival.
+     - The place's head share (EX.place, eased over the cue) is taken up with the head's progress instead (placeTurnK).
+   - **The cause, measured.** 14's 285 deg/s was the neck at 212 deg/s plus SEAT_TWIST's chest at 120 deg/s. The twist's person weight (onPersonK) is keyed to the cue, so it was still on while the eye-line, begun 0.5 s early, swung to the stove. The place share easing in mid-turn added more.
+   - **Results.**
+     - 14 Felix: 285 -> 158 deg/s. No chest pulse. He turns after "can." ends (34.51) and arrives ~35.35 in the same end pose, so the 9:16 profile hold is 0.85 s instead of 1.35.
+     - 09b's look at the door after the knock: 195 -> 152.
+     - 17 34.1 and 01 9.2 (looks at the letter): calmer.
+     - 13 61.0: 4 deg, at the cut.
+   - **Why standing is excluded.** On 06 the body turns to the homework on the cue's time, and a held-back look kept Felix's head on June while his body turned under it.
+   - **Scope** (all 37 ids in both aspects, `<S10>/scope4`): only 14, 13, 01, 17 and 09b move.
+   - **Clips** (from an earlier try with the same 14 result): `<S10>/clips{,-port}/9-lookpace-book-14-33.5-36.0-*`.
+2. **MIND_LIFT** (review-r12-f's two lost gestures; switch `mindlift`, `&toyoff=mindlift`; acting.ts Stroke.mind, gestures.ts MIND_LIFT).
+   - **What it does.** A 'mind' word's offer or wipe (MIND_AS) rides 12 cm higher and 3 cm nearer, so the close sees it. The temple stays retired.
+   - **Stills** (`<S10>/ml/ab05.jpg`, `ab14.jpg`, `ab07.jpg`; 9:16 in `<S10>/mlp/abp.jpg`):
+     - 05 55.8: June's open palm presents "a thought experiment" at the close's lower left.
+     - 14 32.0: a flat hand sweeps out at chest height, in frame.
+     - 07~a-little-care 15.1: Felix's offer on "Some smart people" now shows in his close too.
+     - In 9:16, 05 already showed the offer and 14's hand is off the right edge either way.
+   - **Scope** (wdiff on the five films with a MIND_AS word): only 05 55.25-56.75, 14 31.25-33.0 and 07~a-little-care 14.5-16.25 move (the hand, 11-13 cm).
+   - **QA.** Only book-05's base QA run finished before the wrap.
 
-**Item 2, POINT_LIVE: LANDED 852bbf26 (checked on origin/main).** r9b's 72627ca0 with the settle and drift doubled (settle 0.024, back 0.008, tau 0.35, yaw 0.08, pitch 0.024; at r9b's values it didn't show at full size): over the hold the fingertip drifts ~20 px at 1280 wide, smoothly, the side miss 22 -> 14 cm (`<S10>/ptip-{on,off}.txt`, strips `<S10>/f16/{r-ab,p-ab}.png`). Scope (wdiff both aspects): only 16 30.1-31.9; whole-film QA of 16 both aspects vs `&toyoff=pointhold`: the same counts. Clips out/review/9-pointhold-book-16-28.5-32.5-{before,after}.mp4, mk9.py sentence, page rebuilt.
-
-**Item 3 (the director, after 1 and 2): review-r12-f's two lost gestures in closes** (05 55.2-56.6 "It's a thought experiment", MIND_AS.held f2217826; 14 31.5-32.6 "And it couldn't even think", the MIND_AS wipe 8805fa54: both strokes sat below the close's frame). Trying MIND_LIFT (switch `mindlift`; branch `next-acting-r10b-mind` 1a46febe, tree out/wt-acting-r10b3, dist-ml :5224): a 'mind' word's offer or wipe (acting.ts Stroke.mind, only the MIND_AS strokes: 05, 14 and 07~a-little-care 15.05) rides 12 cm higher and 3 cm nearer (gestures.ts MIND_LIFT). 16:9 stills (`<S10>/ml/ab05.jpg`, `ab14.jpg`): 05's open palm-up hand presents the idea at the close's lower left, 14's flat hand sweeps out at chest height in frame; the temple stays retired. 9:16 (`<S10>/mlp/abp.jpg`): 05's offer already showed and now sits a little higher; 14's wipe is off the right edge either way. 07~a-little-care 15.1 (`<S10>/ml/ab07.jpg`): Felix's palm-up offer on "Some smart people" now shows in his close too. Scope (wdiff key mindlift, the five films with a MIND_AS word): 05 55.25-56.75, 14 31.25-33.0, 07~a-little-care 14.5-16.25 (11-13 cm, the hand); 13~ai-checks-ai and 15~the-cures no change. Running: whole-film QA of 05, 14, 07~a-little-care both aspects vs `&toyoff=mindlift` (`<S10>/fml/{base,new}`, logs `<S10>/fml-*.log`). Then clip pairs 9-mindlift-book-05-54.8-57.0, 9-mindlift-book-14-30.8-32.8 (and 07~a-little-care 14.3-16.6), land.
+**Next, in order** (fresh tree: `git worktree add --detach out/wt-X origin/main && cd out/wt-X && git cherry-pick <the commits>`, or `bash tools/dev/filmtree.sh`):
+1. **MIND_LIFT:**
+   - cherry-pick e01a0255;
+   - build and serve;
+   - whole-film QA of 05, 14 and 07~a-little-care in both aspects against `&toyoff=mindlift`: `Q='&toyoff=mindlift' bash <S10>/tools/fqa.sh <tree> <dir>/base <port> book-05 book-14 book-07~a-little-care`, then the same without Q into `<dir>/new`, then `<S10>/tools/qadd.sh <dir>/base <dir>/new <films>`; watch for penetration with the cardigan and the table;
+   - clip pairs 9-mindlift-book-05-54.8-57.0, 9-mindlift-book-14-30.8-32.8 and 9-mindlift-book-07~a-little-care-14.3-16.6 (clips.sh with TREE=<tree>);
+   - mk9.py sentences; land.
+2. **LOOK_THING:**
+   - cherry-pick 323d8714 47219e51 f08eb1e4 4f08b6ff (squash);
+   - whole-film QA of 14, 13, 01, 17 and 09b in both aspects against `&toyoff=lookpace`;
+   - clip pair 9-lookpace-book-14-33.5-36.0 (check 9:16 too);
+   - look at 09b 2.0-3.6 at full size: the knock at 2:51 a.m. is now a slower look round (152 deg/s); if it should stay sharp, exclude looks right after an @sfx;
+   - land.
+3. **Not tried:** for a thing far round behind in one's own close (14's stove in 9:16), hold the look a little short toward the lens.
 
 ## RESUME HERE (run 8, window 3, pixar-acting-r9, from 14:20 UTC 2026-10-22; IN PROGRESS)
 
