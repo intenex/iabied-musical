@@ -47,3 +47,27 @@ Scratch: `<C>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musi
 - **The TH of "The", 01 31.43-31.93 (full-r11 vs full-r12): one frame later, the shape is still wrong. Routed to face.** In r11 the tongue tip shows at 31.53. In r12 the lips are still a closed slit at 31.53, and a thin tongue edge appears at 31.57. From 31.60 to 31.73 r12 is the same as r11: the jaw drops to a vowel-sized opening (about the height of the "ee" in 07's "we"), and the whole tongue lies flat in the lower half of the open mouth with its tip resting on the lower lip, under the upper teeth. That lasts 5 frames. The voice's onset in the wave is at about 31.70, so the tongue is out for 4 frames (31.57-31.67) before any sound, then 2-3 frames with it, and the lips close by 31.83. At full size this reads as resting the tongue on the lip or a "lah", not a TH. A TH wants the jaw nearly closed (teeth about a tongue's thickness apart) with only the tip showing between the teeth, and the jaw shouldn't drop until the vowel. Fix for face: cap the jaw during the TH's lead so it's no more open than the closed slit at 31.53, and start the lead no more than 2 frames before the voice's onset. `<C>/a3b-01-th.jpg` (taller crop) and `<C>/a3-01-th.jpg`.
 - **June's eyes after the laugh, 19 50.90-51.95 (9-laughglow pair): fixed.** Through "Three years" (51.17-51.60), after rests the upper lids a little lower, so the top of the iris sits under the lid with no white above it. The brows sit a few pixels lower and flatter (51.27: the near brow is about 8 px lower at 1280x720). Before, the eyes were rounder, with white showing around the iris. It reads soft and warm, not startled. No pop between frames. `<C>/a6-19-eyes-after-laugh.jpg`, `<C>/a6b-19-eyes-brows.jpg` (brows at 51.27/51.37/51.50).
 - Still to check once full-r12 has them: "yet." 08 40.30 (LOUD), FV_W's other 5 places (03 35.74, 04~real-case 8.61, 07~a-little-care 5.78, 11 35.79, 19 44.13), and 07 28.7 in full-r12 itself.
+
+### 2. Pop scan, full-r12-port against full-r11-port (running as films finish)
+
+Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg scdet scores at 180x320, a one-frame spike is a non-cut frame scoring over 1.5 and 2.5x its 13-frame median; a spike is NEW when r11 has none within a frame. Cuts are compared within 2 frames. Results in `<S>/i2/pop-batch*.txt`.
+
+| film | spikes r12/r11 | cuts r12/r11 | new spikes | cut changes |
+|---|---|---|---|---|
+| 00 | 0/0 | 0/0 | none | none |
+| 01 | 6/6 | 24/24 | none | none |
+| 02 | 1/1 | 12/12 | none | none |
+| 10 | 4/4 | 17/17 | none | none |
+| 11 | 0/0 | 10/10 | none | none |
+| 12 | 1/1 | 9/9 | none | none |
+
+No new one-frame jumps so far; the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
+
+### 3. Whole-film 2 fps watch (running as films finish)
+
+Grids in `<S>/i3/g-<film>-NN.jpg` (144x256 per cell; anything doubtful re-checked at 216x384 or larger against r11).
+
+- **10:** speaker in frame at every line but the known ones: Okafor's off-screen voice behind the door in the door wides (1.00-1.70 and 30.5-32.0; the second is CHEAT_BACK's 16:9 item, it reads the same in 9:16) and 46.06 (accepted). Okafor's door close at 2.5-3.5: his lean puts the door's edge over half his face at 3.50 (same in r11, staging). **33.23 (known settle):** at full size it is one motion-blurred frame of Felix finishing his turn, then sharp and still from 33.27; it reads as a cut on motion, not a camera drift. Leave it. `<S>/i3/10-33.23-settle.jpg`, `<S>/i3/10-okafor-pp.jpg`.
+- **11:** clean. Felix's head nod at 2.8-3.8 stays in frame (identical to r11, `<S>/i3/11-3s-pp.jpg`). The 24.33 reaction cut lands 0.3 s into June's line (accepted, as live).
+- **June's 9:16 closes in 10 and 11 crop the top of her bun** (10 47.6-59.5, 63.2-70.5; 11 7.6-22.6). The skull is in frame; the cut is the top of the bun, standard close framing and unchanged from r11. Not a fault.
+
