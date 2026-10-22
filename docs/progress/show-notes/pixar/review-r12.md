@@ -85,6 +85,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 13 | 5/5 | 14/14 | none | none |
 | 14 | 0/0 | 9/9 | none | none |
 | 15 | 0/0 | 14/14 | none | none |
+| 16 | 0/0 | 11/11 | none | none |
 
 No new one-frame jumps so far, and the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
 
@@ -101,6 +102,10 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **Pop-scan spikes looked at (all also in r11):** 01 19.37-19.43 is the letter whipping across the frame (motion, natural). 01 92.23 is the frame after the 92.20 cut, a slow head lower with no visible pop at 360x640 (`<S>/i3/01-92-strip.jpg`, `<S>/i3/01-19-strip.jpg`).
 - **14:** clean. June's turn to sit at 14.07 (TURN_SIT) reads smoothly in 9:16: she turns in place from the stove toward the table while the camera holds, the same path as r11 with the shoulders a little more open (`<S>/i3/14-14s-pp.jpg`). At 34.5-36.0, Felix's close holds him in profile looking off-screen left for about 1.5 s after his line, so it reads as a back-of-the-head moment. It is identical to r11 and is acting's 14 34.5 look pacing (r9c), not a camera item (`<S>/i3/14-35s-pp.jpg`).
 - **15:** clean. In Felix's walk out of the lamp medium at 10.8-11.6, he leaves toward the right edge before the cut to June, the same as r11 (`<S>/i3/15-11s-pp.jpg`). In his head-down close at 15.2-17.0, reading the laptop, the top of his hair is cropped while his eyes stay in frame. That is the same as r11 and is a natural lean, so it is not a fault (`<S>/i3/15-16s-pp.jpg`). The lampshade still fills the top of the over-the-shoulder at 3.4-11.5 (review-r11's subtle item).
+- **06:** the pop scan's only change is LOOK_CUT moving the insert cut from 8.13 to 7.20, as intended. Its "new" 15.57 is the frame after the 15.53 cut; it scores 1.506 in r12 and 1.500 in r11, so it is a threshold artifact and not new (`<S>/i2/06-15.57-pp.jpg`).
+  - **1.70 (known settle):** at full size Felix's head swings in from mid-frame to the right over the first 3 frames (1.70-1.77), motion-blurred, with half his face at the right edge for 2 frames, then still from 1.80. It reads as a small jolt at the cut, visible but brief, the same as r11. I agree with leaving it, unless acting ever starts that head turn 3 frames earlier (`<S>/i3/06-1.70-settle.jpg`).
+  - **7.20-15.53, observation for the keeper/director (not new, low priority):** with LOOK_CUT the homework insert now holds for 8.3 s (r11: 7.4 s) in both aspects, and June is off-screen for her whole 7.1 s line (8.25-15.33, "Ada's homework. Primes... Is ninety-one prime?"). It is a deliberate voice-over on the prop. If it ever feels long, cutting back to June for "Is ninety-one prime?" would put the speaker on screen. `<S>/i3/g-book-06-01.jpg`, `<S>/i3/06-insert-land.jpg` (16:9).
+  - The rest is clean. June's closes from 22.6 have her head near the top with the bun cropped, the standard close.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
