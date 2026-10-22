@@ -8,10 +8,10 @@ import { loadFonts } from '../../../../motion/fonts.ts';
 import { DAY, NIGHT } from '../look.ts';
 import { C_V3, SHARED } from '../copy.ts';
 import { WD } from '../palette.ts';
-import { View, viewState, viewCam, viewCamPose, closePose, blendPose, shoot, type Pose } from '../../../heroes/wd-view.ts';
+import { View, viewState, viewCam, viewCamPose, closePose, blendPose, arcPose, shoot, type Pose } from '../../../heroes/wd-view.ts';
 import { printGrade, frame, hdr, slip, paperCanvas } from '../../../heroes/wd-print.ts';
 import { chorusTimes, chorusState, chorusView, drawCounters, countersBox } from '../../../heroes/wd-chorus.ts';
-import { v3Times, downbeatNear, type V3Times } from './v3-time.ts';
+import { v3Times, downbeatNear, beatNear, type V3Times } from './v3-time.ts';
 import { Plate, WeekPad, type Rect, type Place, type LabelKey } from './v3-plate.ts';
 import { LITHO, setPrint, labelMaterial as labelMat } from './v3-litho.ts';
 import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
@@ -37,7 +37,8 @@ import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, plane
  * Shots (chosen from sub.frameT; motion on sub.t):
  *  IN    start → cutIn       the view (as ch1 left it), the counters lift off; a push down into the grass
  *  PLATE cutIn → cutOut      a rostrum over the plate (plateKeys): it holds still on each framing while its labels
- *                            print and are read, and whips between framings (a short shutter); every framing is
+ *                            print and are read; neighbouring framings are joined by eased moves, far ones by
+ *                            cuts on the beat (never whips); every framing is
  *                            solved from the layout (solveFrame): labels whole, none in the lyric band:
  *        cutIn               close on Fig. 1, the blade of grass; pull back: the plate laid out
  *        → "A"               Fig. 2, an algae cell, prints and divides 1 → 2 → 4 (PROOF IT'S POSSIBLE …)
@@ -62,7 +63,7 @@ import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, plane
 
 // ───────────────────────────────────────────────────────────── tweakables
 /** IN: the push into the grass starts this long after the span start; the tuft it ends on */
-const IN_PUSH_START = 0.3;
+const IN_PUSH_START = 0.1;
 const GRASS_AT = new THREE.Vector3(0.66, 0.62, 8.05);
 const GRASS_FROM = { land: new THREE.Vector3(0.66, 0.72, 9.3), port: new THREE.Vector3(0.66, 0.78, 9.6) };
 const GRASS_FOV = { land: 30, port: 44 };
@@ -83,8 +84,17 @@ const SAFE = { side: 0.035, top: 0.04, pad: 0.1, table: 0.5 };
 /** the lyric band's sides: the band spans the frame's width less this fraction each side (labels may sit whole in the bottom corners) */
 const PLATE_BAND_X = { land: 0.13, port: 0.05 };
 let cin_portrait = false;
-/** the plate camera's moves (s): the reveal of the whole plate, a quick move between figures, a move to or from the whole plate */
-const MOVE = { reveal: 1.3, whip: 0.8, wide: 1.0 };
+/** the beat nearest t within CUT_SNAP (set in setup, where the clock is) */
+let beatAt: (t: number) => number = (t) => t;
+/**
+ * The plate camera's moves (s): the reveal of the whole plate, a move between neighbouring framings, a move to or
+ * from the whole plate. Framings far apart are joined by a CUT on the nearest beat (within CUT_SNAP s of its word),
+ * never a whip: r1 whipped between them in 0.8 s at up to 150 px a frame; now the camera holds still on each.
+ */
+const MOVE = { reveal: 2.4, near: 1.2, wide: 1.2 };
+const CUT_SNAP = 0.45;
+/** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
+const ZOOM_ABOUT = 0.5;
 /** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
 const PUSH = { pad: 0.42, dur: 2.6 };
 /** the week's close-up: room around the pad (plate units) */
@@ -100,6 +110,9 @@ const SWARM_END = 0.15;
 /** the swarm into the coils: each machine's flight (s), the stagger across the swarm (s) */
 const FLY_DUR = 0.9;
 const FLY_STAGGER = 1.1;
+/** the swarm into the coils: how far each flight curls round the coils' centre (radians, at its start); 0 = a straight
+ * gather (any curl swings the machines at the plate's ends out past its edge) */
+const FLY_CURL = 0;
 /** OUT: the view's print number across the shot (fractional views blend) and the heat */
 const OUT_VIEW = [2.5, 2.9] as const;
 const OUT_HEAT = { start: 0.18, perPlant: 0.06, wall: 0.5 };
@@ -110,7 +123,7 @@ const THERMO_X = 0.32;
 /** OUT: the gauges and caption lift off over this long before the section ends */
 const GAUGES_OUT = 0.45;
 /** shutter: short on the push into the grass */
-const SHUTTER = { IN: 0.3, whip: 0.18, other: 0.5 };
+const SHUTTER = { IN: 0.3, whip: 0.3, other: 0.5 };
 
 // ───────────────────────────────────────────────────────────── state
 let view: View;
@@ -132,6 +145,8 @@ let cellMats: Mats = [];
 let cmachine: { mesh: THREE.Mesh; mats: Mats };
 let swarm: ReturnType<typeof figInstanced>;
 let swarmSlots: THREE.Vector2[] = [];
+/** each copy's parent: the nearest machine already there when it is born, each parent copying once an hour */
+let swarmParent: number[] = [];
 let coils: CoilFig;
 const coilHolder = new THREE.Group();
 let leader: THREE.Mesh;
@@ -150,7 +165,8 @@ const place = (o: THREE.Object3D, p: Place, z = 0) => {
 
 /**
  * The plate camera is a ROSTRUM: it holds still on each framing while its labels print and are read, and makes
- * quick eased moves between framings (with a short shutter, so the move is a clean whip, never a smear of type).
+ * eased moves between neighbouring framings (a shorter shutter, so type doesn't smear) and cuts on the beat
+ * between far ones (MOVE, CUT_SNAP).
  * Each framing is SOLVED at setup from what it must show (frameFor): its figures and labels whole, every label
  * above the lyric band (PLATE_BAND), and any other printed label either wholly in the frame or wholly out of it.
  * So the framing follows the layout: move a figure or a label in v3-plate.ts and the cameras re-frame themselves.
@@ -182,30 +198,32 @@ let RECTS: Rect[] = [];
 
 function plateKeys(portrait: boolean): PlateKey[] {
   const L = plate.L;
+  const cut = (t: number) => beatAt(t);
   return [
     // the cut from the grass in the view onto the same blade on the plate
     { id: 'grass', t: cutIn, dur: 0, rect: L.cam.grassClose },
     // pull back: the plate laid out (instrumental: no lyric band)
-    { id: 'full', t: cutIn + 0.2, dur: MOVE.reveal, spec: { sheet: true, noBand: true } },
-    // Fig. 2, the algae cell dividing
-    { id: 'alga', t: cutIn + 2.3, dur: MOVE.whip, spec: { figs: [alga.group], labels: ['alga', 'proof'] } },
+    { id: 'full', t: cutIn + 0.15, dur: MOVE.reveal, spec: { sheet: true, noBand: true } },
+    // Fig. 2, an algae cell dividing (a cut, once the whole plate has been seen)
+    { id: 'alga', t: cut(cutIn + 0.15 + MOVE.reveal + 0.45), dur: 0, spec: { figs: [alga.group], labels: ['alga', 'proof'] } },
     // "A week with ribosomes, the tiny factories in cells": the ribosome beside the cell it works in (9:16: the
-    // ribosome alone: the upright plate's row is too wide to hold both close; its label says where it works)
+    // ribosome alone, a cut: the upright plate's row is too wide to hold both close; its label says where it works)
     ...(portrait
       ? [
-          { id: 'ribo', t: T.a1 - 0.45, dur: MOVE.whip, spec: { figs: [ribo.group], labels: ['ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } },
+          { id: 'ribo', t: cut(T.a1 - 0.3), dur: 0, spec: { figs: [ribo.group], labels: ['ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } },
         ]
-      : [{ id: 'pair', t: T.a1 - 0.45, dur: MOVE.whip, spec: { figs: [alga.group, ribo.group], labels: ['alga', 'proof', 'ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } }]),
-    // the week
-    { id: 'week', t: T.cells1End - 0.35, dur: MOVE.whip, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
-    // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation
-    { id: 'never', t: T.then1 - 0.2, dur: MOVE.whip, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] } },
+      : [{ id: 'pair', t: T.a1 - 0.6, dur: MOVE.near, spec: { figs: [alga.group, ribo.group], labels: ['alga', 'proof', 'ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } }]),
+    // the week (a cut)
+    { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
+    // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut)
+    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] } },
     // Fig. 6, the diamond machine
-    { id: 'machine', t: T.diamond - 0.45, dur: MOVE.whip, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
+    // (9:16: a cut; the upright plate's machine is a long way from the tools)
+    { id: 'machine', t: portrait ? cut(T.diamond - 0.3) : T.diamond - 0.75, dur: portrait ? 0 : MOVE.near, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
     // Fig. 7, "the size of cells"
-    { id: 'compare', t: T.size - 0.4, dur: MOVE.whip, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    { id: 'compare', t: T.size - 0.6, dur: MOVE.near, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
     // "a copy every hour": the whole plate fills
-    { id: 'swarm', t: T.copy - 0.1, dur: MOVE.wide, spec: { sheet: true } },
+    { id: 'swarm', t: T.copy - 0.2, dur: MOVE.wide, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in
     { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'], pad: PUSH.pad } },
     { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] } },
@@ -348,16 +366,24 @@ function solveKeys(cin: Cinema) {
   if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] plate keys', JSON.stringify(KEYS.map((k, i) => [k.id, +k.t.toFixed(2), +(k.t + k.dur).toFixed(2), RECTS[i].x.toFixed(2), RECTS[i].y.toFixed(2), RECTS[i].h.toFixed(2)])));
 }
 
-function rectAt(t: number): Rect {
+/** the plate camera's frame at sub-time t (a cut key switches on the FRAME's time ft, so no frame straddles it) */
+function rectAt(t: number, ft = t): Rect {
   let cur = RECTS[0];
   for (let i = 0; i < KEYS.length; i++) {
     const k = KEYS[i];
-    if (t < k.t) break;
+    if (k.dur > 0 ? t < k.t : ft < k.t) break;
     const target = RECTS[i];
     const u = k.dur > 0 ? minJerk(seg(t, k.t, k.t + k.dur)) : 1;
     // zoom in log space so pushes feel even
     const h = Math.exp(lerp(Math.log(cur.h), Math.log(target.h), u));
-    cur = { x: lerp(cur.x, target.x, u), y: lerp(cur.y, target.y, u), h };
+    const zr = Math.log(target.h / cur.h);
+    if (Math.abs(zr) > ZOOM_ABOUT) {
+      // a big change of size: zoom about the one point that keeps its place on screen from the first framing to the
+      // last (no pan on top of the zoom: r1's reveal panned 6 plate units while it zoomed, 150 px a frame)
+      const px = (cur.x * target.h - target.x * cur.h) / (target.h - cur.h);
+      const py = (cur.y * target.h - target.y * cur.h) / (target.h - cur.h);
+      cur = { x: px + (cur.x - px) * (h / cur.h), y: py + (cur.y - py) * (h / cur.h), h };
+    } else cur = { x: lerp(cur.x, target.x, u), y: lerp(cur.y, target.y, u), h };
   }
   return cur;
 }
@@ -367,8 +393,8 @@ function whipping(t: number) {
   return KEYS.some((k) => !k.slow && k.dur > 0 && t > k.t + 0.02 && t < k.t + k.dur - 0.02);
 }
 
-function plateCam(cin: Cinema, t: number) {
-  const r = rectAt(t);
+function plateCam(cin: Cinema, t: number, ft = t) {
+  const r = rectAt(t, ft);
   const fov = cin.portrait ? PLATE_FOV.port : PLATE_FOV.land;
   const d = r.h / 2 / Math.tan((fov * Math.PI) / 360);
   const target = new THREE.Vector3(r.x, r.y, 0);
@@ -420,6 +446,34 @@ function buildSlots() {
   return pts.slice(0, N_SWARM);
 }
 
+/**
+ * Who copies whom: in hour g the 2^(g-1) machines already there each make one copy, and every copy buds off the
+ * NEAREST of them (a greedy match), so it slides one slot over to its own place. (r1 sent copy k out of copy
+ * k - 2^(g-1), often across the plate, through the machines already there, in a blur.)
+ */
+function buildParents(slots: THREE.Vector2[]) {
+  const parent = [0];
+  for (let g = 1; 1 << (g - 1) < slots.length; g++) {
+    const n = 1 << (g - 1);
+    const used = new Set<number>();
+    for (let k = n; k < Math.min(2 * n, slots.length); k++) {
+      let best = 0;
+      let bd = Infinity;
+      for (let p = 0; p < n; p++) {
+        if (used.has(p)) continue;
+        const d = slots[p].distanceTo(slots[k]);
+        if (d < bd) {
+          bd = d;
+          best = p;
+        }
+      }
+      used.add(best);
+      parent[k] = best;
+    }
+  }
+  return parent;
+}
+
 function poseSwarm(t: number) {
   const L = plate.L;
   const h = hoursAt(t);
@@ -435,7 +489,7 @@ function poseSwarm(t: number) {
     const g = k === 0 ? 0 : Math.floor(Math.log2(k)) + 1;
     const born = g === 0 ? 0 : g - 1;
     const u = k === 0 ? 1 : minJerk(seg(h, born, born + 0.85));
-    const parent = k === 0 ? 0 : k - (1 << (g - 1));
+    const parent = swarmParent[k] ?? 0;
     const from = swarmSlots[parent];
     const to = swarmSlots[k];
     let x = lerp(from.x, to.x, u);
@@ -449,12 +503,13 @@ function poseSwarm(t: number) {
     if (fu > 0) {
       const tgt = coilW[(k * 2) % coilW.length].clone().applyMatrix4(holderM);
       const f = minJerk(fu);
-      // a curl as they go (a gather, not a straight line)
-      const ang = (1 - f) * 1.6 * (k % 2 ? 1 : -1);
-      const mx = lerp(x, tgt.x, f);
-      const my = lerp(y, tgt.y, f);
+      // a slight curl as they gather (FLY_CURL), always turning toward the plate's middle row so no flight leaves
+      // the sheet (r1 curled 1.6 rad either way: the far ones swung off the plate and across the lyric)
       const cx = L.coils.x;
       const cy = L.coils.y;
+      const ang = (1 - f) * FLY_CURL * (Math.sign((cx - x) * (y - cy)) || 1);
+      const mx = lerp(x, tgt.x, f);
+      const my = lerp(y, tgt.y, f);
       const rx = mx - cx;
       const ry = my - cy;
       x = cx + rx * Math.cos(ang) - ry * Math.sin(ang);
@@ -575,11 +630,9 @@ function mercuryAt(t: number) {
 
 function outCam(cin: Cinema, t: number) {
   const k = minJerk(seg(t, cutOut + 0.5, T.heats - 0.1));
-  const p = blendPose(closePose(cin, 'hills'), viewCamPose(cin), k);
-  const kick = hit(t, T.wall, 0.18) * 0.01;
-  p.pos.x += Math.sin(t * 57) * kick;
-  p.pos.y += Math.sin(t * 43 + 1) * kick;
-  shoot(cin, p);
+  // an arc: the view turns from the far hills to the near birds at an even rate (a target lerp bunched the whole
+  // turn into the move's last half second); no shake on "wall" (the thermometer's stop is the hit)
+  shoot(cin, arcPose(closePose(cin, 'hills'), viewCamPose(cin), k));
 }
 
 /** the printed inset of the two gauges (FUEL beside HEAT) and the caption under them */
@@ -716,6 +769,7 @@ const section: CinemaSection = {
     if (cutIn < T.start + CUT_IN_MIN) cutIn = downbeatNear(ctx, cutIn + 3.6);
     const db = downbeatNear(ctx, T.fusion);
     cutOut = db <= T.fusion && T.fusion - db < CUT_OUT_WINDOW ? db : T.fusion - 0.12;
+    beatAt = (t) => beatNear(ctx, t, CUT_SNAP);
     view = new View();
     ctx.group.add(view.group);
     // the plate
@@ -758,6 +812,7 @@ const section: CinemaSection = {
     swarm = figInstanced(machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true }), N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
     for (const m of swarm.mats) m.uniforms.uPlateZ.value = 0.9;
     swarmSlots = buildSlots();
+    swarmParent = buildParents(swarmSlots);
     // the coils
     coils = coilTorus();
     coils.group.rotation.set(0, 0, 0);
@@ -800,7 +855,7 @@ const section: CinemaSection = {
     if (shot === 'PLATE') {
       plateRoot.updateMatrixWorld(true);
       posePlate(t);
-      plateCam(cin, t);
+      plateCam(cin, t, sub.frameT);
       printGrade(cin);
       cin.scene.background = hdr(LITHO.ground);
       return;

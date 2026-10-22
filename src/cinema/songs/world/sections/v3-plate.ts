@@ -106,7 +106,7 @@ const LAND: Layout = {
     reaction: { x: 0.85, y: 2.68, w: 3.1, h: 0.66 },
   },
   cam: {
-    grassClose: { x: -6.45, y: 0.2, h: 1.5 },
+    grassClose: { x: -6.45, y: 0.2, h: 2.6 },
   },
 };
 
@@ -156,7 +156,7 @@ const PORT: Layout = {
     reaction: { x: 0.95, y: 0.1, w: 2.7, h: 0.85 },
   },
   cam: {
-    grassClose: { x: -3.45, y: 1.0, h: 2.6 },
+    grassClose: { x: -3.45, y: -0.5, h: 4.0 },
   },
 };
 

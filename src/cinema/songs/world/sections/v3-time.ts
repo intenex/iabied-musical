@@ -126,3 +126,23 @@ export function downbeatNear(ctx: SectionCtx, t: number): number {
   }
   return best;
 }
+
+/** the beat (the score's grid) nearest t, if one lies within `snap` seconds of it; else t itself */
+export function beatNear(ctx: SectionCtx, t: number, snap: number): number {
+  const c = ctx.clock as unknown as { T: (bar: number, beat?: number) => number; score: { beatsPerBar?: number } };
+  const per = c.score?.beatsPerBar ?? 4;
+  let best = t;
+  let bd = snap;
+  for (let b = 0; b < 400; b++) {
+    if (c.T(b) > t + 5) break;
+    for (let k = 0; k < per; k++) {
+      const tb = c.T(b, k);
+      const d = Math.abs(tb - t);
+      if (d < bd) {
+        bd = d;
+        best = tb;
+      }
+    }
+  }
+  return best;
+}
