@@ -751,7 +751,9 @@ export const LIPS = {
 // (hole 0.005, holeUp 0.5: at 0.0068 with 0.45 of it the upper lip's, a full pucker opened a dark D under a flat upper
 // lip, "Don't" 16 30.8-31.1 and "sure" 01 40.87-41.07, review r8's "pucker holes")
 export const PUCKER = { narrow: 0.4, fwd: 0.006, cornerDown: 0.0016, reach: 0.03, wide: 2.0, hole: 0.005, holeUp: 0.5, holeW: 0.66, sealW: 0.66, sealP: 0.7, arc: 0.5, flat: [0.8, 1.6] as [number, number], evert: 0.001, evertY: 0.0005 };
-export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12 };
+// (sealMid 0.5: under a pucker's seal the funnel's parting is taken back by that share in the middle too, sealF; with the
+// sides only, a full pucker on a funnel (SH, OO: "sure" 01 40.87-41.07) opened a dark D under a flat upper lip, review r8)
+export const FUNNEL = { narrow: 0.2, fwd: 0.0062, oval: 1.12, sealMid: 0.5 };
 export const TUCK = { up: 0.003, back: 0.003, roll: 0.0022 };
 /**
  * THE BROWS' SHAPES (head units × k; faceFields): `innerUp` the inner end's lift and `innerIn` its pull toward the middle
@@ -1120,7 +1122,7 @@ export function faceFields(id: CharId): Record<Morph, Field> {
     // a thin slit stayed open from the hole to each corner)
     sealA: (x, y, z, s) => sealOf(fitA(true)(x, y, z, s), fitA(false)(x, y, z, s), x, y),
     sealB: (x, y, z, s) => sealOf(fitB(true)(x, y, z, s), fitB(false)(x, y, z, s), x, y),
-    sealF: (x, y, z, s) => [0, -funnelPart(x, y, z, s) * sealSide(x), 0],
+    sealF: (x, y, z, s) => [0, -funnelPart(x, y, z, s) * (sealSide(x) + FUNNEL.sealMid * (1 - sealSide(x))), 0],
     // (the hole on an ellipse PUCKER.holeW × the half-width across: on a parabola both lips came to a point, a diamond)
     sealH: (x, y, z, s) => {
       const tc = Math.sqrt(Math.max(0, 1 - (x / (PUCKER.holeW * hw)) ** 2));
