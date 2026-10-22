@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
