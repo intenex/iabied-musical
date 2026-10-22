@@ -273,6 +273,13 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **pixar-acting-r8:** STAND_ARMS v4 (one eased weight over every hanging-arm source), then 14 14.07 (head pacing in a fast body turn), then forwarded findings.
 
     Both builders land QA-clean steps on main with checked pushes, and write their RESUME HERE before each try.
+  - **10:06 UTC: full-r11 and full-r11-port are complete.** Both have 36 films with audio, durations equal to full-r10, and the phone cuts at 720x1280. Both are linked at the top of section 9 in place of full-r10; full-r11-port/index.html is a copy of full-r11's page with narrower players.
+  - **review-r11-lips is done.** No regressions, and the W and quiet-line faults are fixed (review-r11.md). Its faults went to face, worst first:
+    - June's post-laugh eye pop at 19 51.0-51.4 (director-confirmed);
+    - six's i, too wide;
+    - "we";
+    - 01 31.5's early tongue;
+    - the 2-frame pucker blur.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
