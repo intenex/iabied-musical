@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { PS } from '../songs/stick/palette.ts';
 import { loadFonts } from '../../motion/fonts.ts';
+import { CORE_AT, CORE_SHAPE, CORNER_I, HAMMER, PROP_MARGIN, corePivot, knapAt } from './ps-knap.ts';
 
 /**
  * THE CODEX PEOPLE AND GLYPHS (No. 08 "Point a Stick", builder A; shared by
@@ -400,6 +401,8 @@ interface PartDef {
   free?: boolean;
   /** where the part's joint sits in its PARENT's drawing space (default: its own pivot) */
   at?: P2;
+  /** paper margin round the drawing (cm; default MARGIN): small props take a thinner one */
+  margin?: number;
 }
 
 interface Cell {
@@ -517,7 +520,7 @@ function buildAtlas(defs: PartDef[], baseRes: number, blank: string): Atlas {
       const closed = op.k !== 'ink' || op.closed;
       pathOn(pc, op.pts, closed);
       if (closed) pc.fill();
-      pc.lineWidth = (op.k === 'ink' ? op.w : 0) + MARGIN * 2;
+      pc.lineWidth = (op.k === 'ink' ? op.w : 0) + (def.margin ?? MARGIN) * 2;
       pc.stroke();
     }
     // 2. paint
@@ -1347,6 +1350,126 @@ const J = {
 const HAND_F: P2 = [J.elbowF[0] + 0.5, J.elbowF[1] - 26.5];
 const HAND_B: P2 = [J.elbowB[0] + 0.5, J.elbowB[1] - 26.5];
 
+/**
+ * the knapper's kit (the skeptic, seated: `pose({ seat: 1, knap: [strike times] })`, heroes/ps-knap.ts):
+ * the hammerstone in the near hand, the obsidian core on a leather pad on the near thigh, the flakes it
+ * sheds, and his macuahuitl laid by, leaning on the stone behind him.
+ */
+const FLAKES = 10;
+const KNAP_PARTS = ['hammer', 'core', 'pad', 'bladeRest', ...Array.from({ length: FLAKES }, (_, i) => 'flake' + i)];
+function knapParts(): PartDef[] {
+  const out: PartDef[] = [];
+  // the hammerstone: a dark river cobble held in the near fist, its centre HAMMER.ahead along the hand
+  out.push({
+    id: 'hammer',
+    parent: 'armFF',
+    box: [-HAMMER.r - 2, HAMMER.ahead - HAMMER.r - 2, HAMMER.r + 2, HAMMER.ahead + HAMMER.r + 2],
+    pivot: [0, 0],
+    at: HAND_F,
+    res: 18,
+    z: 3.3,
+    margin: PROP_MARGIN,
+    paint(pen) {
+      const c: P2 = [0, HAMMER.ahead];
+      const r = HAMMER.r;
+      const st = cr([
+        [c[0] - r * 0.98, c[1] - r * 0.1],
+        [c[0] - r * 0.6, c[1] - r * 0.86],
+        [c[0] + r * 0.35, c[1] - r * 1.0],
+        [c[0] + r * 0.95, c[1] - r * 0.35],
+        [c[0] + r * 0.9, c[1] + r * 0.55],
+        [c[0] + r * 0.2, c[1] + r * 1.0],
+        [c[0] - r * 0.7, c[1] + r * 0.78],
+      ]);
+      pen.fill(st, '#8D877C', W1);
+      pen.clip(st);
+      // a lighter band of quartz and the battered striking face (pecked white)
+      pen.fill(cr([[c[0] - r, c[1] + 0.6], [c[0] + r, c[1] - 0.4], [c[0] + r, c[1] + 0.5], [c[0] - r, c[1] + 1.5]]), '#B4AC9C');
+      for (let i = 0; i < 9; i++) {
+        const a = -0.9 + i * 0.22;
+        pen.fill(circle(c[0] + Math.cos(a) * r * 0.86, c[1] + Math.sin(a) * r * 0.86, 0.28, 8), '#D8D1C2');
+      }
+      pen.clip();
+    },
+  });
+  // the core: a nodule of obsidian on the pad, its platform flat on top, flake scars on its faces
+  const coreShape = CORE_SHAPE.map(([x, y]) => [x + CORE_AT[0], y + CORE_AT[1]] as P2);
+  out.push({
+    id: 'core',
+    box: [CORE_AT[0] - 10, CORE_AT[1] - 2, CORE_AT[0] + 10, CORE_AT[1] + 11],
+    pivot: CORE_AT,
+    res: 18,
+    z: 3.0,
+    free: true,
+    margin: PROP_MARGIN,
+    paint(pen) {
+      const sh = coreShape.map((p, i) => (i === CORNER_I ? ([p[0], p[1], 1] as [number, number, number]) : ([p[0], p[1]] as P2)));
+      const body = cr(sh as P2[], true, 4);
+      pen.fill(body, CODEX.obs);
+      pen.clip(body);
+      // the faceted, glassy faces: older flake scars in two tones of black glass
+      const [cx, cy] = CORE_AT;
+      pen.fill(cr([[cx - 2, cy + 9], [cx + 7.5, cy + 9], [cx + 7.6, cy + 3.6], [cx + 3.2, cy + 5.2]]), '#262331');
+      pen.fill(cr([[cx - 8, cy + 3], [cx - 3.6, cy + 6.2], [cx + 0.6, cy + 2.4], [cx - 2.8, cy - 0.5]]), '#1E1C27');
+      for (const [a, b, r] of [[cx + 4.2, cy + 7.6, 2.4], [cx + 5.0, cy + 7.2, 3.6], [cx - 3.4, cy + 2.6, 2.2]] as const)
+        pen.ink(cr([[a - r, b - r * 0.3], [a - r * 0.3, b - r * 0.75], [a + r * 0.4, b - r * 0.8]], false), W3 * 0.7);
+      pen.clip();
+      pen.gloss(body);
+      pen.ink(body, W1, true);
+    },
+  });
+  // the pad: folded leather on the near thigh, over the knee (the seated legs' ground coordinates)
+  out.push({
+    id: 'pad',
+    parent: 'legsSeat',
+    box: [6, 44, 36, 62],
+    pivot: [0, 44],
+    z: 1.7,
+    margin: PROP_MARGIN,
+    paint(pen) {
+      const pad = cr([[9, 53.6, 1], [9.6, 56.9], [18, 57.2], [26.5, 57.0], [30.6, 55.4], [32.6, 51.2], [32.0, 48.4, 1], [29.6, 49.0], [28.6, 52.6], [24, 54.6], [12, 54.2]]);
+      pen.fill(pad, '#7A4A2B', W1);
+      pen.ink(cr([[11, 55.6], [20, 56.0], [27.5, 55.6], [30.5, 52.5]], false), W3);
+      // a thong tying it round the knee
+      pen.ink([[29.4, 56.2], [30.9, 49.4]], W2);
+    },
+  });
+  // his macuahuitl laid by, leaning on the stone behind him
+  out.push({
+    id: 'bladeRest',
+    box: [-10, -22, 10, 88],
+    pivot: [0, -12],
+    res: 16,
+    z: -5.5,
+    free: true,
+    paint(pen) {
+      drawMacuahuitl(pen);
+    },
+  });
+  // flakes: even slots a flake, odd slots a small chip; glassy black, no paper of their own
+  for (let i = 0; i < FLAKES; i++) {
+    const big = i % 2 === 0;
+    const s = big ? 1 : 0.55;
+    out.push({
+      id: 'flake' + i,
+      box: [-3, -2.4, 3, 2.4],
+      pivot: [0, 0],
+      res: 30,
+      z: 3.1,
+      free: true,
+      margin: 0.12,
+      paint(pen) {
+        const j = (k: number) => 0.18 * Math.sin(i * 3.1 + k * 1.7);
+        const f = cr([[-1.7 * s, -0.5 * s + j(1)], [-0.4 * s, -0.95 * s], [1.6 * s, -0.4 * s + j(2), 1], [0.9 * s, 0.7 * s], [-1.2 * s, 0.75 * s + j(3)]]);
+        pen.fill(f, CODEX.obs);
+        pen.gloss(f);
+        pen.clip(f).fill(cr([[-0.6 * s, 0.1 * s], [1.2 * s, -0.2 * s], [0.4 * s, 0.6 * s]]), '#2C2938').clip();
+      },
+    });
+  }
+  return out;
+}
+
 function figureParts(kind: FigureKind): PartDef[] {
   const s = SPECS[kind];
   const skin = s.skin;
@@ -1642,6 +1765,7 @@ function figureParts(kind: FigureKind): PartDef[] {
         pen.ink(cr([[-3.6, 0.2], [0, 1], [3.4, 0.4]], false), W3);
       }),
     );
+    parts.push(...knapParts());
   }
   if (s.shield) {
     const sd = s.shield;
@@ -1691,7 +1815,7 @@ export interface FigurePose {
   grip?: number;
   /** what the near hand holds: 'none' (open hand), 'conch' (lookout's default), 'brush' (lookout), 'stick'
    *  (skeptic's driftwood), 'whetstone' (skeptic; the seated default) */
-  hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone';
+  hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone' | 'hammer';
   /** the held prop's angle in the hand (rad, like grip; default continues the forearm) */
   propGrip?: number;
   /** 0..1 (lookout, skeptic) kneeling: the near knee down, the far foot planted (≥ 0.5 swaps the legs) */
@@ -1706,6 +1830,9 @@ export interface FigurePose {
   /** extra breathing amount (1) */
   breathe?: number;
   show?: number;
+  /** seated (skeptic): knapping obsidian instead of the whetstone: the strike times (s, sorted). The billet,
+   *  the core on its pad, the flakes and the laid-by macuahuitl are posed by heroes/ps-knap.ts */
+  knap?: number[];
 }
 
 /** two-bone arm IK in a drawing frame: angles [shoulder, elbow] that put the hand (L1 + L2 from S) on T */
@@ -1727,6 +1854,8 @@ const KNEEL_DROP = 0.38;
 const SEAT_HILT: P2 = [6, 102];
 const SEAT_BLADE_RISE = 0.21;
 const SEAT_RUN: [number, number] = [14, 44];
+/** knapping: the macuahuitl laid by, its grip end in the sand behind the stone (body cm above the sand), leaning back */
+const BLADE_REST = { at: [-29, 1] as P2, rot: 0.32 };
 
 /** pose presets (spread into pose()) */
 export const FIGURE_POSES: Record<string, Partial<FigurePose>> = {
@@ -1773,7 +1902,7 @@ export class CodexFigure {
     // a soft contact shadow under the feet
     this.shadow = contactShadow();
     this.root.add(this.shadow);
-    for (const id of ['legsSeat', 'legsKneel', 'brush', 'stick', 'whetstone']) if (this.parts[id]) this.parts[id].visible = false;
+    for (const id of ['legsSeat', 'legsKneel', 'brush', 'stick', 'whetstone', ...KNAP_PARTS]) if (this.parts[id]) this.parts[id].visible = false;
   }
 
   speak(t0: number, t1: number, o: { kind?: 'say' | 'laugh' | 'whisper'; words?: number[]; size?: number } = {}) {
@@ -1810,10 +1939,11 @@ export class CodexFigure {
     const Pt = this.parts;
     // the body
     P.body.position.set(0, (p.lift ?? 0) - drop, 0);
-    const torsoRot = -(p.lean ?? (seated ? 0.12 : 0)) - sway;
+    const knapLean = seated && p.knap && Pt.core ? knapAt(t, p.knap, drop * 100, 0).lean : 0;
+    const torsoRot = -(p.lean ?? (seated ? 0.12 : 0)) - knapLean - sway;
     Pt.torso.rotation.z = torsoRot;
     Pt.torso.scale.y = 1 + breath;
-    Pt.head.rotation.z = -(p.head ?? (seated ? 0.16 : 0)) + sway * 0.6;
+    Pt.head.rotation.z = -(p.head ?? (knapLean !== 0 || (seated && p.knap) ? 0.26 : seated ? 0.16 : 0)) + sway * 0.6;
     const stride = p.stride ?? 0.16;
     for (const [id, show] of [['legsSeat', seated], ['legsKneel', kneeling]] as const) {
       const g = Pt[id];
@@ -1847,7 +1977,15 @@ export class CodexFigure {
     let gripAuto: number | undefined;
     let glintAuto: number | undefined;
     let holdAuto: FigurePose['hold'];
-    if (seated) {
+    const knapping = seated && !!p.knap && !!Pt.core;
+    let knap: ReturnType<typeof knapAt> | undefined;
+    if (knapping) {
+      // knapping (heroes/ps-knap.ts): the far hand holds the core on the pad, the near hand swings the hammerstone
+      knap = knapAt(t, p.knap!, drop * 100, FLAKES);
+      back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(knap.hold), -1);
+      arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(knap.grip), 1);
+      holdAuto = 'hammer';
+    } else if (seated) {
       // the blade lies forward across his knees, gripped at the hilt; the whetstone runs along its edge
       const rise = SEAT_BLADE_RISE;
       const dir: P2 = [Math.cos(rise), Math.sin(rise)];
@@ -1881,12 +2019,37 @@ export class CodexFigure {
     Pt.armBF.rotation.z = back[1];
     // the near hand: what it holds
     const hold = p.hold ?? holdAuto ?? (this.kind === 'lookout' ? 'conch' : 'none');
-    for (const id of ['conch', 'brush', 'stick', 'whetstone']) if (Pt[id]) Pt[id].visible = hold === id;
+    for (const id of ['conch', 'brush', 'stick', 'whetstone', 'hammer']) if (Pt[id]) Pt[id].visible = hold === id;
     if (Pt.armFHo) Pt.armFHo.visible = hold === 'none' || !Pt[hold];
     if (Pt.armFHf) Pt.armFHf.visible = hold !== 'none' && !!Pt[hold];
     const propDef = hold === 'conch' ? -Math.PI / 2 : hold === 'stick' ? Math.PI - 0.35 : Math.PI;
     if (Pt[hold]) Pt[hold].rotation.z = p.propGrip ?? propDef;
+    if (knap && Pt.hammer) {
+      // the stone sits along the knapper's angle: its drawn +y is that direction (rad from +x) in the body
+      const rho = knap.ang - Math.PI / 2;
+      Pt.hammer.rotation.z = rho - torsoRot - arm[0] - arm[1];
+    }
+    // the knapping kit: the core on its pad (posed about its heel), the flakes, the macuahuitl laid by
+    for (const id of KNAP_PARTS) if (Pt[id]) Pt[id].visible = !!knap && (id === 'hammer' ? hold === 'hammer' : true);
+    if (knap) {
+      const S = 0.01;
+      const cp = corePivot(knap.core);
+      const zc = Pt.core.userData.home.z as number;
+      Pt.core.position.set(cp.at[0] * S, cp.at[1] * S, zc);
+      Pt.core.rotation.set(0, 0, cp.rot);
+      // the sword leans on the stone behind him (its grip end in the sand)
+      Pt.bladeRest.position.set(BLADE_REST.at[0] * S, (BLADE_REST.at[1] + drop * 100) * S, Pt.bladeRest.userData.home.z);
+      Pt.bladeRest.rotation.set(0, 0, BLADE_REST.rot);
+      knap.flakes.forEach((f, i) => {
+        const g = Pt['flake' + i];
+        if (!g) return;
+        g.visible = f.show;
+        g.position.set(f.x * S, f.y * S, (g.userData.home as THREE.Vector3).z + f.dz * S);
+        g.rotation.set(-f.lie * (Math.PI / 2 - 0.08), 0, f.spin, 'XYZ');
+      });
+    }
     // weapons are drawn pointing +y from the grip; 0 = along the forearm back toward the elbow
+    if (Pt.weapon) Pt.weapon.visible = !knap;
     if (Pt.weapon) {
       const def = gripAuto ?? (this.spec.weapon === 'macuahuitl' ? Math.PI - 0.55 : 0.08);
       Pt.weapon.rotation.z = p.grip ?? def;
@@ -1899,6 +2062,12 @@ export class CodexFigure {
       P.U.uGlintAxis.value.set(0, 1, 0);
       P.U.uGlintPos.value = lerp(0.04, len, p.glintAt ?? glintAuto ?? 0.5);
       P.U.uGlintW.value = 0.032;
+      if (knap) {
+        // the core's glassy faces flash as he tips it to the fire (its local frame: a few cm about the pivot)
+        P.U.uGlint.value = (p.glint ?? 0) + knap.glint;
+        P.U.uGlintPos.value = lerp(-0.05, 0.13, knap.glintAt);
+        P.U.uGlintW.value = 0.02;
+      }
     }
     // shield: on the near forearm, or planted in the sand
     if (Pt.shield) {

@@ -20,8 +20,9 @@ import { MIND } from './final-mind.ts';
  *
  * One continuous shot, keyed to the two spoken lines (outro-time.ts):
  *   A  229.3 → "This"-CRANE_LEAD  out of the final's black: the fire low in its brazier; THE SKEPTIC sits on his
- *                                 stone beside it, facing the fire, his back to the sea, sharpening his obsidian
- *                                 blade with slow strokes, calm and dignified; his scroll unfurls
+ *                                 stone beside it, facing the fire, his back to the sea, knapping obsidian for his
+ *                                 blade (a core on a pad on his thigh, an antler billet; a flake on "beach" and one
+ *                                 every bar after), calm and dignified; his scroll unfurls
  *                                                             "We'll beat them on the beach."
  *   B  → "mind" + MIND_HOLD       the camera cranes up over him toward the sea: THE LOOKOUT stands at the waterline
  *                                 facing the other way, out to the horizon, where the lattice MIND hangs over the
@@ -44,8 +45,16 @@ const GUTTER = 0.7;
 /** C: the fire starts to die this long after "mind" ends, and is out FIRE_OUT s later */
 const FIRE_LAG = 1.0;
 const FIRE_OUT = 2.0;
-/** the sharpening: one stroke every STROKE s (two per bar of the take's 90.2 BPM) */
-const STROKE = 1.33;
+/** the knapping (heroes/ps-knap.ts): he strikes a flake off the obsidian on "beach" (+ KNAP_LAG), then once
+ *  every KNAP_EVERY s (a bar of the take's 90.2 BPM), with a little human variation (KNAP_JITTER s), KNAP_N
+ *  strikes in all. Between strikes he rests, tips the core up to look at the edge, rubs the platform, aims. */
+const KNAP_LAG = 0;
+const KNAP_EVERY = 2.662;
+const KNAP_JITTER = 0.12;
+const KNAP_N = 5;
+/** the strikes are fast: more sub-frames for this long round each contact (smooth motion blur, no copies) */
+const KNAP_SAMPLES = 20;
+const KNAP_SAMPLE_WINDOW = 0.22;
 /** B: the crane starts this long before "This" and lands this long after "ship" */
 const CRANE_LEAD = 1.5;
 const CRANE_TAIL = 0.7;
@@ -65,7 +74,7 @@ const CARD_Y_P = 190;
  *  waterline looking out to the mind */
 const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
 const LOOKOUT_AT = new THREE.Vector3(-2.4, 0, SHORE.waterZ + 0.55);
-/** his shield rests in the sand behind him (so his hands and the whetstone show) */
+/** his shield rests in the sand behind him (so his hands and the work show) */
 const SHIELD_AT = new THREE.Vector3(-2.45, 0, 0.3);
 /** the lookout's self-light (builder A's lift2), so she reads against the mind's glade */
 const LOOKOUT_LIFT = 0.28;
@@ -98,6 +107,9 @@ interface World {
 }
 let W: World;
 let T: OutroTimes;
+let HITS: number[] = [];
+const knapHits = () =>
+  Array.from({ length: KNAP_N }, (_, i) => T.beach + KNAP_LAG + i * KNAP_EVERY + (i ? KNAP_JITTER * Math.sin(i * 2.3 + 0.7) : 0));
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const craneK = (t: number) => easeInOutCubic(seg(t, T.this - CRANE_LEAD, T.ship + CRANE_TAIL));
@@ -137,6 +149,7 @@ function camFor(ctx: SectionCtx, t: number) {
 const section: CinemaSection = {
   async setup(ctx) {
     T = outroTimes(ctx);
+    HITS = knapHits();
     const cin = ctx.cin;
     await codexReady();
     const shore = new PsShore(cin);
@@ -159,10 +172,8 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     // the mind first (the shore reads its light for the glade on the waves)
     W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND.shipPos(), scale: MIND.scale, heading: MIND.heading, light: 1 });
-    // he faces the fire (to his right, +x), his back to the sea; a slow saw of the stone along the blade
-    const stroke = ((t - T.t0) / STROKE) % 1;
-    const glint = Math.pow(Math.sin(Math.PI * stroke), 6) * (0.6 + 0.6 * fireAt(t));
-    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, sharpen: stroke, glint, glintAt: stroke, head: 0.12, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
+    // he faces the fire (to his right, +x), his back to the sea, knapping a fresh edge onto his obsidian
+    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, knap: HITS, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
     // she looks out to the mind (to her left, -x), still
     W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
@@ -174,6 +185,7 @@ const section: CinemaSection = {
   },
 
   shutter: 0.5,
+  samples: (_ctx, t) => (HITS.some((h) => Math.abs(t - h) < KNAP_SAMPLE_WINDOW) ? KNAP_SAMPLES : 8),
 
   hud(ctx, t) {
     const cin = ctx.cin;
