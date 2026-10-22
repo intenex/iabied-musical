@@ -96,7 +96,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 03 | 0/0 | 14/14 | none | none |
 | 04 | 0/0 | 9/9 | none | none |
 | 05 | 1/1 | 13/13 | none | none |
-| 06 | 2/1 | 10/10 | 15.57(1.5/0.0 r11 25.4) | +7.20 / -8.13 |
+| 06 | 2/1 | 10/10 | 15.57: threshold artifact (1.506 vs r11 1.500), not new | +7.20 / -8.13 (LOOK_CUT, intended) |
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
@@ -124,6 +124,7 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
   - **1.70 (known settle):** at full size Felix's head swings in from mid-frame to the right over the first 3 frames (1.70-1.77), motion-blurred, with half his face at the right edge for 2 frames, then still from 1.80. It reads as a small jolt at the cut, visible but brief, the same as r11. I agree with leaving it, unless acting ever starts that head turn 3 frames earlier (`<S>/i3/06-1.70-settle.jpg`).
   - **7.20-15.53, observation for the keeper/director (not new, low priority):** with LOOK_CUT the homework insert now holds for 8.3 s (r11: 7.4 s) in both aspects, and June is off-screen for her whole 7.1 s line (8.25-15.33, "Ada's homework. Primes... Is ninety-one prime?"). It is a deliberate voice-over on the prop. If it ever feels long, cutting back to June for "Is ninety-one prime?" would put the speaker on screen. `<S>/i3/g-book-06-01.jpg`, `<S>/i3/06-insert-land.jpg` (16:9).
   - The rest is clean. June's closes from 22.6 have her head near the top with the bun cropped, the standard close.
+- **16:** clean, and identical to r11 at every moment checked. Felix's point at June (29.4-31.8) aims across his body to screen-left, where she sits off-screen, and reads as pointing at her. The brow-rub at 45.0-45.9 lands on the brow without sinking in (`<S>/i3/16-45-pp.jpg`). June's leans at 26.4-27.0 and 42.7-42.9 keep the bun in frame (`<S>/i3/16-26-pp.jpg`). The tall establish (0-10.3) and the wide at 51.2-54.9 keep both figures small, which is review-r11's subtle item.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
