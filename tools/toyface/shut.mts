@@ -7,7 +7,7 @@ const fps = Number(fpsS ?? 30);
 const fs = await import('node:fs');
 const { lipsyncAt, lipKeysOf } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const films = fs.readdirSync(R + '/public/show/timing').filter((f: string) => /^book-\d/.test(f)).map((f: string) => f.replace('.json', ''));
-const RND = new Set(['U', 'O', 'W', 'R', 'CH']);
+const RND = new Set(['U', 'UL', 'O', 'W', 'R', 'CH']);
 let nC = 0, c0 = 0, c1 = 0, merged = 0, nV = 0, v5 = 0, v7 = 0, sumV = 0;
 const ex0: string[] = [], ex1: string[] = [], exM: string[] = [], exV: { r: number; s: string }[] = [];
 for (const film of films) {
