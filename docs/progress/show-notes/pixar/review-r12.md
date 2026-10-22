@@ -130,6 +130,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 06 | 2/1 | 10/10 | 15.57: threshold artifact (1.506 vs r11 1.500), not new | +7.20 / -8.13 (LOOK_CUT, intended) |
 | 06~learn-values | 0/0 | 5/5 | none | none |
 | 07 | 0/0 | 10/10 | none | none |
+| 07~a-little-care | 0/0 | 3/3 | none | none |
 | 08 | 2/2 | 10/10 | none | none |
 | 09 | 0/0 | 6/6 | none | none |
 | 09b | 0/0 | 0/0 | none | none |
@@ -143,6 +144,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 14 | 0/0 | 9/9 | none | none |
 | 14~warning | 0/0 | 3/3 | none | none |
 | 15 | 0/0 | 14/14 | none | none |
+| 15~the-cures | 0/0 | 4/4 | none | none |
 | 16 | 0/0 | 11/11 | none | none |
 | 17 | 1/1 | 10/10 | none | none |
 | 18 | 3/2 | 10/10 | 51.57: Felix turning after the 51.43 cut, 1.61 vs r11 1.32; same motion (see 18 below) | none |
@@ -179,6 +181,8 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **05~retrain:** the establish holds ecd4ee45 in the full render: Felix stands mid-right holding his mug while he speaks. June's close (3.6-10.3, 12.0-15.5) is identical to r11. It is lit from below by the laptop, and the bottom third of the frame is the table washed near white by the screen's glow. That is unchanged from r11 and a look note rather than a 9:16 fault; if anyone works on the laptop glow, it reads hotter in the tall frame because the table fills more of it (`<S>/i3/05r-glow-pp.jpg`).
 - **04~real-case, 11~balance, 13~ai-checks-ai:** clean. The speaker is in frame at every line. 11~balance is the night version; June's dark cardigan stays readable against the window.
 - **14~warning:** clean. Felix's single (11.57-13.27) holds the keeper's swing in the full render: he faces June off-screen left, warm and frontal, with the laptop at the bottom and no shoulder sliver (9:16 has none by design). June's window close (4.93-11.5, 13.27-18.5) is identical to r11. Her near cardigan shoulder fills the lower left as an over-her-own-shoulder framing, and the top of the bun is cropped (`<S>/i3/14w-june-pp.jpg`).
+- **06~learn-values:** both tall wides hold ecd4ee45 in the full render. In the establish (0-4.80) and the 13.17-16.57 wide, both standing figures are about 1.5x r11's size and mid-frame rather than over an empty table; Felix gestures while speaking and June reads clearly at the left (`<S>/i3/06lv-pp.jpg`). June's "You know exactly what the ants..." starts 1.0 s before the cut to her (9.91 vs 10.93) over Felix's close as he is interrupted ("Then—"), which is the same cut as r11 and reads as intended. The rest is clean.
+- **07~a-little-care, 15~the-cures:** clean. The speaker is in frame at every line.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
