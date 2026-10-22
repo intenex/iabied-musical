@@ -31,14 +31,13 @@ shots/).
   `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
   aspects like their neighbours, QA 13 both aspects.
 
-**13 63.89 fix, WIP** (`docs/progress/show-notes/pixar/patches/keeper-port-wides.patch`, built in wt-props `dist-p13`):
-the two `@shot` lines give exactly live's cuts. Felix's "One try." is now on him in 9:16 (66.8), and 16:9 shows both at
-the table in all three (`<M>/keeper-r8/port/n13/n13.jpg`). The new two FELIX at 66.13 is the planner's (swing -0.36,
-unpinned); the two JUNE at 67.83 resumes 63.89's pin. The new 9:16 shot is now pinned in the patch (4f0eba3f; i 13,
-port, swing -0.36). Landscape plays these "two" shots as wides, with both in, and has no plan pins here. **QA running
-(01:13 UTC):** `<M>/keeper-r8/qa13.sh` builds main in wt-k2 :5197 and the patch in wt-props :5196 (`dist-p13`), runs
-finalqa5 on 13 into `c/m13` and `c/p13`, and writes the diff to `qa13-diff.txt`. If it's clean, land the patch's two
-files with pushstage (base 4f0eba3f).
+**13 63.89: landed, 0174b8c3.** The two `@shot` lines restore live's cuts (63.89 two JUNE, 66.13 two FELIX, 67.83 two
+JUNE), so Felix's "One try." is on him in 9:16. The new 9:16 two FELIX is pinned (i 13, swing -0.36). QA 13 in both
+aspects: the 9:16 counts are identical. One new 16:9 cloth-through, JUNE top|outer at 69.00-69.10, from the side: the
+accepted sliver class, and nothing shows at 1280x720 (`port/c13/c13z.jpg`).
+- **A slip, reverted:** bce1b4b5 first pushed the wrong files. pushstage's `path=@` takes the file from out/wt-kdev, which
+  held the unQA'd 10 and 19 pins. 0b999a42 reverted it before the right commit. Pass explicit file paths to pushstage,
+  never `@`, unless the change is in wt-kdev.
 
 **10 41.82 fix, WIP** (`patches/keeper-port-wide10.patch`, 10984943; built in out/wt-kdev `dist-p10` :5199). It's the
 same held 9:16 wide, from the same camera place, re-aimed at June's side (target [-1.25, 1.25, -0.05], was
