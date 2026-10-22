@@ -307,6 +307,17 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Only sits move (04, 09, 10, 13, 14, 15 and 16; heads by 11 deg at most), and the QA counts are the same in both aspects. The old turn-reach patch is removed.
     - Director-checked on a 6 fps strip: natural, no new motion. The pair is 9-turnsit.
     - STAND_ARMS v6 is in whole-show QA, and the LOOK_BACK cheat scan is running.
+  - **Eye-line items found by measurement (12:20 UTC):**
+    - **14~warning 11.6-13.2, Felix's single.** Face measured it: June is 58 deg off the lens as seen from Felix. His head already points at her (about 44 deg round), and his eyes turn only 5-7 deg in their sockets. So the corner-iris read is the camera angle. Routed to the keeper: re-aim the single nearer June's eye-line (under about 30 deg), keeping the hand pin's eye level.
+    - **The cheat into LOOK_BACK.** Acting's scan of all 36 films in both aspects found the lens cheat pushing a look on a person past LOOK_BACK's band at these spots:
+      - 18 and 18~enforce, the 9:16 establish (fixed by the keeper's 3fd63be6);
+      - 10 16:9 30.6-31.0: Felix turns from Okafor at the door to the lens at about 31.2. Visible, and not caught by the reviewers;
+      - 10 9:16 31.6-32.8;
+      - 13 3.0-3.2;
+      - 06 9:16 0.0-0.4;
+      - 15 2.2.
+
+      The fix is CHEAT_BACK (branch next-acting-r8-cheatback, key `cheatback`): a cheat never pushes a look on a person further round than 0.5 rad past the true look, or past LOOK_BACK.max. It lands after STAND_ARMS if the QA is clean.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
