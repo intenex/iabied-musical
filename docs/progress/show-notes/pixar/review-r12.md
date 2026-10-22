@@ -288,6 +288,13 @@ One line a film; "worse than live" findings are at the end.
 - **01 (redone):** same in both pairs. 1.0-4.5: one still wide in both, June walking in with the box. 41.0-44.5: the lids match live (above).
 - **00:** same, frame for frame.
 - **02:** same. Same cuts and acting; new's mouths are a touch smaller. The most different stretch, 48.9-52.9, is June's head angle (live turned further to her left, new nearer frontal), with her eyes off the lens toward Felix in both.
+- **03:** same. Felix's chewing close at 45-47 is framed a little tighter; otherwise the faces and acting match.
+- **10: better (camera, eyes) in 0-29; the same after.**
+  - The establish is on the OTS side, so the cut to Okafor's door close no longer crosses the line.
+  - At 14.5-18.5, "Smarter than you?" stays on Okafor's face over Felix's shoulder. Live cut to a corridor wide, with Okafor small and side-on.
+  - At 19-24, Okafor's eyes are on Felix; live's looked off to screen-left. Still: out/review/lvn/book-10-15.3-okafor.png.
+- **11: better (clarity).** At 44.4-49.4 the phone is in frame in Felix's hands while he reads; in live it was below the frame (out/review/lvn/book-11-46.5-phone.png). Same elsewhere.
+- **12: better (eyes) at 3.7-8.2; the same elsewhere.** June's eyes are on Felix over his shoulder; in live they were off to screen-left (out/review/lvn/book-12-4.0-june.png). The "af" of "afternoon" at 45.2 is smaller (secMax, above), but at speed it reads as a whisper.
 
 **Worse than live:** none so far.
 
