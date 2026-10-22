@@ -374,6 +374,13 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - out/review/full-r12-port (9:16), on :5184/:5185.
 
     Both index.html pages are written. The renders are nohup'd and take about 1.5 h.
+  - **Window 3 started 14:15 UTC on another account** (5-hour 0%, weekly 95%). The user asked to use the weekly limit to 100% within about 20 minutes on real work, with everything resumable. The director's `<M>` is `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad`. full-r12 was rendering (2/36 16:9, 1/36 9:16 at 14:15). Six opus agents started, each told to write its RESUME HERE before every try and push WIP to a branch:
+    - **pixar-face-r9:** the TH tongue (TONGUE_OUT_JAW), the 19 far-iris clip pair, "Good"'s hole (SPELL.ooLax), the pucker blur; WIP branch next-face-r9.
+    - **pixar-acting-r9:** CHEAT_BACK try 2 (QA and land), then 14 34.5's look pacing; WIP branch next-acting-r9.
+    - **pixar-acting-r9b:** 16's point hold (gestures.ts); WIP branch next-acting-r9b.
+    - **pixar-keeper-r9:** 14~warning 11.85/13.07 Felix's eye-line in his single (routed from face), the 9:16 settle after cuts, relwide/widescope/regtimes reading the 9:16 list; WIP branch next-keeper-r9.
+    - **review-r12-a / review-r12-b:** the window-2 landings at full size, pop scans of full-r12 against full-r11 (16:9 / 9:16), LOUD on more lines, a 2 fps watch; findings in show-notes/pixar/review-r12.md.
+    - **If the limit cut them off:** read each builder's RESUME HERE (window 3 section) and review-r12.md first, then continue this block's steps 1-5 below (full-r12's check and mk9.py swap are still the director's).
   - **RESUME HERE (run 8 window 3, a new session on any account; written 13:45 UTC 2026-10-22):**
     0. **Read first, in this order:**
        - CLAUDE.md;
