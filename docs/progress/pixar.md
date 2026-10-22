@@ -182,6 +182,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **If the limit cut them off, read each builder's RESUME HERE and `<M>/review-r9/findings.md` first.**
     - 00:15 UTC (95%): added reviewer review-r9-lips, a lip-sync survey of 8-10 new samples on full-r9, with findings in `<M>/review-r9-lips/findings.md`. Route its faults to face.
     - 00:40 UTC: keeper's `&toyhairwin=0.15,0.5` (707991e4, off by default; notes a3a75013) turns Felix's hair from silver back to dark brown at the window in 18. It's byte-identical to main when off, with stills in `out/review/10-hairwin-*.jpg`. The keeper is now running the whole-show window look and would make it the default only if every shot is clean.
+    - 00:50 UTC (weekly 97%): the combined QA at a6946902 is clean on 18 (both aspects) and 05 (landscape), with the same counts as `&toyeyehold=0`; 18~enforce is still running. review-r9-lips is on a second pass of about 6 samples in 02, 04, 07, 12, 16~the-number, 17~china and 19, appending to `<M>/review-r9-lips/findings.md`. **If the cut-off stops it, copy any new samples into review-r9.md.**
     - 00:32 UTC: added reviewer review-r9-portrait, a 9:16 spot check at a6946902 via frames.ts on :5184, findings in `<M>/review-r9-port/findings.md`. Route framing items to the keeper.
     - **00:30 UTC: review-r9-eyehold found a regression from EYE_HOLD (director-confirmed at 15 15.3).** In downward holds, the head bows until the mouth is hidden, often mid-line:
       - 15 15.3-16.9, Felix (strong);
