@@ -14,6 +14,7 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 - `69b5e44d` "your"/"yours" rounded (MISREAD.oo).
 - Each passed the face pass (lip-cross, teeth-through, lid-through, both aspects) on its films, the bigger ones on all 34 speaking films, and the no-browser metrics (envcorr, snaps, shut, closures, vowelvis); all logged below with their numbers.
 - Still open from review r9 (smaller): "we" 07 28.7 (the F of "if" bites over the W: FV_OVER suppresses the W's pucker while the F releases; idea: exempt a W consonant key's own pucker from FV_OVER once the F is past its hold); six's first "s" (14 38.3) isn't drawn (jaw stays 0.3-0.5 from "ty" into "i"); "the/thing/is" 02 33-35 reads wide mostly from Felix's [cocky] grin; "FAC-tories" not reproduced (needs the reviewer's frame). Next big lever, if wanted: the 172 words the fit still calls "too far" from the aligner (speechalign's log).
+- Trying (06:55 UTC): "we" after "if": a W consonant key's own pucker and funnel are exempt from FV_OVER (the bite gives way to a W that follows it; the rounding that spreads from a vowel still yields). Check 07 28.6-28.9 by trace, the metrics, and a face pass on all 34.
 - Times in the entries below were written a few minutes ahead of the clock in places; the order is right.
 
 **Run 7, window from 04:35 UTC 2026-10-22 (lip-sync, the user's "final degree of quality"; the coordinator's order):**
