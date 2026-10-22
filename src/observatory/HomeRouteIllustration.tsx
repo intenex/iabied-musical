@@ -1,5 +1,6 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
+import { ChallengePreview } from './ChallengePreview.tsx';
 import './home-route-illustration.css';
 
 const COPY: Record<string, { action: string; undo: string; before: string; after: string }> = {
@@ -54,32 +55,6 @@ function BuildPreview() {
     <div className="route-build-control"><label htmlFor={`${id}-input`}>Input signal <output htmlFor={`${id}-input`} aria-hidden="true">{input}<small> / 10</small></output></label><input id={`${id}-input`} type="range" min="0" max="10" step="1" value={input} aria-describedby={`${id}-calculation ${id}-boundary`} onChange={event => { setInput(Number(event.target.value)); setTouched(true); }}/><div className="route-build-equation" id={`${id}-calculation`} aria-live="polite"><span>{input} × 2 − 8 = {raw}</span><strong>Output <b>{output}</b></strong></div></div>
     <p className="home-route-caption route-build-explanation">{raw < 0 ? 'A negative result becomes zero. Try an input above 4.' : output === 0 ? 'At 4, the result is exactly zero. Go one step higher.' : 'The signal gets through. Lower the input to see where it stops.'}</p>
     <div className="route-preview-foot"><p id={`${id}-boundary`}>A hand-set teaching neuron.<br/>The rule stays fixed.</p><PreviewMotionControl motion={motion}/></div>
-  </div>;
-}
-
-type Objection = 'name' | 'new-case';
-
-function ChallengePreview() {
-  const id = `challenge-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [objection, setObjection] = useState<Objection | null>(null);
-  const motion = useHomeMotion<HTMLDivElement>();
-  const relevant = objection === 'new-case';
-  const result = relevant ? 'A failure in a new situation challenges that assumption. It doesn’t settle the whole safety question.' : objection === 'name' ? 'Disliking its name doesn’t test that assumption. The gap between test results and safety remains.' : 'The missing step: do these tests cover what the system will face in use?';
-  return <div ref={motion.ref} className="home-route-art route-challenge route-argument-preview" data-motion={motion.running ? 'running' : 'paused'} data-objection={objection ?? 'none'}>
-    <p className="route-argument-claim"><span>Try this argument</span>“It passed the tests.<br/>So it will be safe in use.”</p>
-    <svg viewBox="0 0 360 190" role="img" aria-label={`The argument links passing tests to safety in use, through the assumption that the tests cover real use. ${result}`}>
-      <PreviewMaterials id={id}/>
-      <ellipse cx="180" cy="108" rx="173" ry="80" fill={`url(#${id}-halo)`}/>
-      <path d="m22 134 147-56 169 57-148 45Z" fill={`url(#${id}-glass)`} stroke="#8ca5c7" strokeOpacity=".4"/>
-      <g className="route-premise-link" fill="none"><path d="M89 80h39m103 0h40" stroke="#a5b9da" strokeWidth="3"/><path className="route-assumption-wire" d="M89 80h182" stroke="currentColor" strokeWidth="2" strokeDasharray="4 5"/></g>
-      <g><path d="m33 42 28-11 28 11v71l-28 11-28-11Z" fill={`url(#${id}-metal)`} stroke="#c4dbe7" strokeWidth=".8"/><path d="M41 51h40v53H41Z" fill="#0b2330" stroke="#9dbdd0" strokeWidth=".7"/><path d="m50 67 7 6 15-17m-22 30 7 6 15-17" fill="none" stroke="#b8ded4" strokeWidth="2"/><text x="61" y="145" textAnchor="middle">TESTS PASSED</text></g>
-      <g className="route-assumption"><path d="M128 57h103v46H128Z" fill="#142535" stroke="currentColor" strokeWidth="1"/><path d="m128 57 10-9h103l-10 9m0 0 10-9v46l-10 9" fill={`url(#${id}-metal)`} stroke="#a8bfd4" strokeWidth=".6"/><text className="route-assumption-label" x="180" y="76" textAnchor="middle">TESTS COVER</text><text className="route-assumption-label" x="180" y="91" textAnchor="middle">REAL USE?</text><path className="route-assumption-marker" d="M143 109h74" stroke="#f3ce96" strokeWidth="3"/></g>
-      <g><path d="m271 42 28-11 28 11v71l-28 11-28-11Z" fill={`url(#${id}-metal)`} stroke="#c4dbe7" strokeWidth=".8"/><path d="M279 51h40v53h-40Z" fill="#0b2330" stroke="#9dbdd0" strokeWidth=".7"/><text className="route-verdict-question" x="299" y="88" textAnchor="middle">?</text><text x="299" y="145" textAnchor="middle">SAFE IN USE?</text></g>
-      {objection && <g key={objection} className="route-objection-card"><path d={relevant ? 'M180 160v-43' : 'M53 162h49'} fill="none" stroke={relevant ? '#efc896' : '#7b93af'} strokeWidth="1.5" strokeDasharray="3 4"/>{relevant && <path d="m175 122 5-6 5 6" fill="none" stroke="#efc896" strokeWidth="1.5"/>}<rect x={relevant ? 137 : 34} y="153" width="86" height="28" rx="4" fill={relevant ? '#39302c' : '#1b293b'} stroke={relevant ? '#e4bb87' : '#829bb5'} strokeWidth=".8"/><text className="route-objection-label" x={relevant ? 180 : 77} y="171" textAnchor="middle">{relevant ? 'NEW TEST FAILS' : 'NAME DISLIKED'}</text></g>}
-    </svg>
-    <fieldset className="route-objection-controls"><legend>Which objection tests the missing step?</legend><div>{([{ id: 'name', label: '“I dislike its name.”' }, { id: 'new-case', label: '“It fails a new example.”' }] as const).map(choice => <button type="button" key={choice.id} aria-pressed={objection === choice.id} onClick={() => setObjection(previous => previous === choice.id ? null : choice.id)}>{choice.label}</button>)}</div></fieldset>
-    <p className="home-route-caption route-objection-result" aria-live="polite">{result}</p>
-    <div className="route-preview-foot"><p>An illustrated argument.<br/>The safety question stays open.</p><PreviewMotionControl motion={motion}/></div>
   </div>;
 }
 

@@ -17,6 +17,7 @@ const measurements: unknown[] = [];
 const check = (ok: boolean, label: string) => { checks.push(label); if (!ok) failures.push(label); };
 const sourceHashes = Object.fromEntries(await Promise.all([
   'src/observatory/HomeRouteIllustration.tsx', 'src/observatory/home-route-illustration.css',
+  'src/observatory/ChallengePreview.tsx', 'src/observatory/challenge-preview.css', 'src/observatory/challenge-preview-model.ts',
 ].map(async path => [path, createHash('sha256').update(await readFile(path)).digest('hex')])));
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 
@@ -78,30 +79,30 @@ try {
     if (reducedMotion === 'reduce' && width !== 390) await build.screenshot({ path: `${output}/${width}-calculation.png` });
 
     await page.getByRole('button', { name: '04 Challenge', exact: true }).press('Enter');
-    const challenge = page.locator('.route-argument-preview');
+    const challenge = page.locator('.challenge-preview');
     await challenge.scrollIntoViewIfNeeded();
-    check(await challenge.getAttribute('data-objection') === 'none', `${label}: no objection selected initially`);
-    check(await challenge.locator('.route-verdict-question').textContent() === '?', `${label}: conclusion starts unresolved`);
-    const unrelated = challenge.getByRole('button', { name: '“I dislike its name.”', exact: true });
-    const relevant = challenge.getByRole('button', { name: '“It fails a new example.”', exact: true });
-    await unrelated.press('Enter');
-    check(await unrelated.getAttribute('aria-pressed') === 'true' && await relevant.getAttribute('aria-pressed') === 'false', `${label}: objection selection exposed`);
-    check((await challenge.locator('.route-objection-result').innerText()).includes('doesn’t test that assumption'), `${label}: unrelated objection explains missing relevance`);
-    check(await challenge.locator('.route-assumption-marker').evaluate(element => Number(getComputedStyle(element).opacity)) < .01, `${label}: unrelated objection does not highlight dependency`);
-    if (reducedMotion === 'reduce' && width === 320) await challenge.screenshot({ path: `${output}/${width}-unrelated-objection.png` });
-    await relevant.press('Space');
-    if (reducedMotion !== 'reduce') await page.waitForTimeout(300);
-    check(await challenge.getAttribute('data-objection') === 'new-case' && await unrelated.getAttribute('aria-pressed') === 'false', `${label}: relevant objection replaces unrelated one`);
-    check(await challenge.locator('.route-assumption-marker').evaluate(element => Number(getComputedStyle(element).opacity)) > .99, `${label}: relevant objection highlights exact assumption`);
-    check((await challenge.locator('.route-objection-result').innerText()).includes('doesn’t settle the whole safety question'), `${label}: no automatic verdict`);
-    check(await challenge.locator('.route-verdict-question').textContent() === '?', `${label}: conclusion stays unresolved`);
-    check((await challenge.innerText()).includes('The safety question stays open'), `${label}: interpretation boundary remains visible`);
+    check(await challenge.getAttribute('data-case') === 'open', `${label}: original test starts with both paths open`);
+    check(await challenge.locator('.challenge-premise b').textContent() === '?', `${label}: conclusion starts unresolved`);
+    await challenge.getByRole('button', { name: 'Close long', exact: true }).press('Enter');
+    check(await challenge.getAttribute('data-observation') === 'not-run', `${label}: changing a condition is not an observation`);
+    await challenge.getByRole('button', { name: 'Run this case', exact: false }).press('Enter');
+    check(await challenge.getAttribute('data-observation') === 'pass', `${label}: closing unused long path still passes`);
+    check((await challenge.locator('.challenge-result').innerText()).includes('does not tell us what happens when the short path closes'), `${label}: a new pass does not establish coverage`);
+    if (reducedMotion === 'reduce' && width === 320) await challenge.screenshot({ path: `${output}/${width}-passing-control.png` });
+    await challenge.getByRole('button', { name: 'Close short', exact: true }).press('Space');
+    check(await challenge.getAttribute('data-observation') === 'not-run', `${label}: counterexample awaits execution`);
+    await challenge.getByRole('button', { name: 'Run this case', exact: false }).press('Space');
+    check(await challenge.getAttribute('data-observation') === 'fail', `${label}: fixed planner fails with short path closed`);
+    check(await challenge.locator('.challenge-premise>strong').evaluate(element => getComputedStyle(element).borderTopStyle) === 'solid', `${label}: failure marks coverage premise`);
+    check((await challenge.locator('.challenge-result').innerText()).includes('although the long path is open'), `${label}: feasible alternative is explicit`);
+    check(await challenge.locator('.challenge-premise b').textContent() === '?', `${label}: conclusion stays unresolved`);
+    check((await challenge.innerText()).includes('This example cannot settle AI safety'), `${label}: interpretation boundary remains visible`);
     if (reducedMotion === 'reduce') {
       check((await challenge.evaluate(element => element.getAnimations({ subtree: true }).length)) === 0, `${label}: argument has no animation timelines`);
-      if (width !== 390) await challenge.screenshot({ path: `${output}/${width}-relevant-objection.png` });
+      if (width !== 390) await challenge.screenshot({ path: `${output}/${width}-failing-case.png` });
     }
-    await relevant.press('Enter');
-    check(await challenge.getAttribute('data-objection') === 'none' && await challenge.locator('.route-objection-card').count() === 0, `${label}: selection reversible`);
+    await challenge.getByRole('button', { name: 'Start again', exact: false }).press('Enter');
+    check(await challenge.getAttribute('data-case') === 'open' && await challenge.locator('.challenge-courier-run').count() === 0, `${label}: experiment resets`);
     const bounds = await challenge.boundingBox();
     check((bounds?.height ?? 1000) < 700, `${label}: action and consequence fit a mobile viewport`);
     const shortControls = await challenge.locator('button').evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().height < 43.5).length);

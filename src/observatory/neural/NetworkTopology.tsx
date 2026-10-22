@@ -29,7 +29,7 @@ export function NetworkTopology({network,point,selected,onSelect}:{network:Netwo
     const hidden=()=>{if(document.hidden)setPlaying(false);};document.addEventListener('visibilitychange',hidden);
     return()=>{preference.removeEventListener('change',change);observer.disconnect();document.removeEventListener('visibilitychange',hidden);};
   },[]);
-  useEffect(()=>{setPlaying(false);setPhase(-1);},[network,point]);
+  useEffect(()=>{if(playing)setPlaying(false);if(phase!==-1)setPhase(-1);},[network,point]);
   useEffect(()=>{
     if(!playing||reduced||!visible||document.hidden)return;
     if(phase>=3){setPlaying(false);return;}

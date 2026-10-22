@@ -7,7 +7,7 @@ import { RESEARCH_STUDIES, RESEARCH_CATEGORIES, READING_TRAILS } from '../../src
 import { ARGUMENT_CLAIMS } from '../../src/observatory/content.ts';
 
 const base = process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/';
-const output = process.env.OBSERVATORY_QA_OUTPUT ?? new URL('../../out/observatory-qa/twentyfourth-research/', import.meta.url).pathname;
+const output = process.env.OBSERVATORY_QA_OUT ?? process.env.OBSERVATORY_QA_OUTPUT ?? new URL('../../out/observatory-qa/twentyfourth-research/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
@@ -114,10 +114,11 @@ try {
     }
     await page.getByLabel('Evidence type').selectOption('all');
   });
-  await check('Reading journey opens with keyboard and links to a real dossier', async () => {
-    const summary = page.locator('.ob-trail summary').first(); await summary.focus(); await page.keyboard.press('Enter');
-    assert.equal(await page.locator('.ob-trail').first().getAttribute('open'), '');
-    assert.equal(await page.locator('.ob-trail').first().locator('li a').count(), READING_TRAILS[0].ids.length);
+  await check('Reading journey opens with keyboard and exposes its canonical source stations', async () => {
+    const summary = page.locator('.rt-explorer > summary'); await summary.focus(); await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.rt-explorer').getAttribute('open'), '');
+    assert.equal(await page.locator('.rt-stations button').count(), READING_TRAILS[0].ids.length);
+    assert.equal(await page.locator('.rt-dossier-link').getAttribute('href'), `#/research/${READING_TRAILS[0].ids[0]}`);
   });
   await check('Compare has a two-record bound and moves keyboard focus to methods/limits', async () => {
     await page.locator('.ob-study-actions button').nth(0).click();

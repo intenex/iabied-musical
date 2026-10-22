@@ -13,8 +13,8 @@ await mkdir(out,{recursive:true});
 async function localPage(width:number,motion:'reduce'|'no-preference'='reduce'){
   const context=await browser.newContext({viewport:{width,height:width>760?1000:844},reducedMotion:motion});
   await context.route('**/*',route=>{const r=route.request(),u=new URL(r.url());if(u.origin!==origin||r.method()!=='GET'||u.pathname.startsWith('/api/')){blocked.push(r.url());return route.abort();}return route.continue();});
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`${base}#/learn/network`);await page.locator('.nb-topology').waitFor();await page.evaluate(()=>document.fonts.ready);
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack??e.message));
+  await page.goto(`${base}#/learn/network`);await page.locator('.nb-workbench').waitFor();await page.locator('.nb-full-builder>summary').click();await page.locator('.nb-topology').waitFor();await page.evaluate(()=>document.fonts.ready);await page.locator('.nb-console').scrollIntoViewIfNeeded();
   return {context,page};
 }
 async function calculated(page:Page){
@@ -37,7 +37,7 @@ try{
     const initial=await calculated(page);
     const first=await page.locator('.nb-workbench').evaluate(e=>Object.fromEntries(['.nb-mechanism','.nb-tuner input','.nb-field'].map(selector=>[selector,e.querySelector(selector)!.getBoundingClientRect().toJSON()])));
     await page.screenshot({path:`${out}/${width}-first.png`});
-    if(width<=760)for(const bounds of Object.values(first))assert(bounds.top>=0&&bounds.bottom<=844,`${width}px first action shows topology, map and slider: ${JSON.stringify(first)}`);
+    if(width<=760)for(const bounds of Object.values(first))assert(bounds.top>=0&&bounds.bottom<=844,`${width}px opened builder shows topology, map and slider: ${JSON.stringify(first)}`);
     for(const size of [1,2,4,6]){
       await page.getByRole('group',{name:'Build a hidden layer',exact:true}).getByRole('button',{name:String(size),exact:true}).click();await calculated(page);
       const nodes=page.locator('.nb-topology-neuron');

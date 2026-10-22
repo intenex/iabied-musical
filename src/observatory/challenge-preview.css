@@ -1,0 +1,50 @@
+.challenge-preview{max-width:420px;color:#bba4dc}
+.challenge-claim{margin:0;text-align:center;color:#dce3ef;font-size:17px;line-height:1.35;letter-spacing:-.02em}
+.challenge-claim>span{display:block;margin-bottom:7px;color:#a0afc8;font:9px 'Martian Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.challenge-task{margin:15px 0 0;color:#bfd0dc;text-align:center;font-size:12px;line-height:1.5}
+.challenge-task>strong{font-weight:500;color:#e1e9ed;margin-right:5px}
+.challenge-route-canvas{position:relative;margin:0 0 4px;overflow:hidden}
+.challenge-route-canvas svg{filter:drop-shadow(0 8px 10px #02071166)}
+.challenge-path-label{position:absolute;left:0;right:0;text-align:center;font-size:11px;line-height:1.3;color:#9eafc3;pointer-events:none}
+.challenge-path-label>b{font-weight:500;color:#c3d7dc}
+.challenge-short-label{top:26%}
+.challenge-long-label{bottom:0}
+.challenge-preview[data-case=short] .challenge-short-label>b,.challenge-preview[data-case=long] .challenge-long-label>b{color:#f0bd92}
+.challenge-courier-run{position:absolute;inset:0;animation:challenge-courier-travel 1.25s cubic-bezier(.2,.55,.45,1) both;pointer-events:none}
+.challenge-courier-run>span{position:absolute;left:17.8%;top:48%;display:grid;place-items:center;width:17px;height:17px;border:1px solid #fff1d3;border-radius:3px;background:#d5b98b;color:#273c4b;font-size:11px;transform:translate(-50%,-50%);box-shadow:0 0 10px #efd8a444}
+@keyframes challenge-courier-travel{from{transform:translateX(0)}to{transform:translateX(var(--challenge-travel))}}
+.challenge-rule{margin:3px 0 12px;text-align:center;font-size:11px;line-height:1.5;color:#98acbd}
+.challenge-rule>strong{color:#cbd5e4;font-weight:500}
+.challenge-case-controls{border:0;padding:0;margin:0;min-width:0}
+.challenge-case-controls legend{display:block;padding:0;margin:0 0 7px;color:#bfcddd;font-size:12px;line-height:1.4}
+.challenge-case-controls>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ob-app[data-theme=optical] .challenge-case-controls button{min-width:0;min-height:44px;display:grid;place-items:center;margin:0;padding:7px 5px;border:1px solid #9db2d34d;border-radius:6px;background:#15233888;box-shadow:none;color:#c2cfdf;font-size:12px;line-height:1.3;letter-spacing:0;cursor:pointer}
+.ob-app[data-theme=optical] .challenge-case-controls button[aria-pressed=true]{border-color:#c0addc;background:#ab93d822;color:#f0eaf7}
+.ob-app[data-theme=optical] .challenge-case-controls button:hover{transform:none;border-color:#d3c6e8}
+.challenge-run-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px}
+.ob-app[data-theme=optical] .challenge-run-row button{min-height:44px;margin:0;padding:6px 0;border:0;background:transparent;box-shadow:none;color:#dac8ed;font-size:12px;line-height:1.4;letter-spacing:0;cursor:pointer}
+.ob-app[data-theme=optical] .challenge-run-row button:hover{color:#f0e7fc;transform:none}
+.challenge-run>span{margin-left:14px;font-size:18px}
+.ob-app[data-theme=optical] .challenge-run-row .challenge-reset{color:#93a9be;font-size:10px}
+.challenge-preview button:focus-visible{outline:2px solid #e8cffc;outline-offset:3px}
+.challenge-evidence{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.challenge-evidence>div{min-width:0;border:1px solid #8399b333;border-radius:5px;padding:8px 9px;background:#101c2b70}
+.challenge-evidence span{display:block;color:#91a7be;font-size:10px;line-height:1.4}
+.challenge-evidence strong{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:3px 0 2px;color:#cddce3;font-size:12px;line-height:1.4;font-weight:500}
+.challenge-evidence b{color:#a6dbcd;font-size:17px;line-height:1}
+.challenge-evidence small{display:block;color:#a2b6c9;font-size:10px;line-height:1.5}
+.challenge-evidence [data-result=fail]{border-color:#d3a0737a;background:#9b632714}
+.challenge-evidence [data-result=fail] strong,.challenge-evidence [data-result=fail] b{color:#efc29c}
+.challenge-evidence [data-result=pending] strong{color:#a1b2c8}
+.challenge-result{min-height:51px;margin:10px 0 9px;color:#b4c4d4;font-size:12px;line-height:1.5}
+.challenge-preview[data-observation=fail] .challenge-result{color:#e1c19e}
+.challenge-premise{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 0;border-top:1px solid #8fafbd26;color:#90a6bf;font-size:10px;line-height:1.4}
+.challenge-premise>strong{padding:5px 6px;border:1px dashed #9fa9cd6b;border-radius:4px;color:#c3c9dd;font-size:11px;font-weight:500}
+.challenge-premise i{font-style:normal;color:#7f94af}
+.challenge-premise b{margin-left:2px;color:#d1d9e6;font-size:16px}
+.challenge-preview[data-coverage=challenged] .challenge-premise>strong{border-style:solid;border-color:#d5ac7c;color:#efc391;background:#bd8b3b14}
+.challenge-preview .challenge-foot{margin:0;padding-top:3px}
+.challenge-preview .challenge-foot p{font-size:10px;line-height:1.5}
+@media(max-width:680px){.challenge-preview{max-width:350px}.challenge-claim{font-size:17px}.challenge-task{font-size:12px;margin-top:12px}.challenge-route-canvas{margin-top:4px}.ob-app[data-theme=optical] .challenge-case-controls button{font-size:11px}.challenge-evidence>div{padding:7px}.challenge-result{min-height:69px}.challenge-premise{gap:3px}.challenge-premise>strong{padding:5px}}
+@media(prefers-reduced-motion:reduce){.challenge-preview *{animation:none!important;transition:none!important}.challenge-courier-run{transform:translateX(var(--challenge-travel))}}
+@media(forced-colors:active){.oh-home .oh-question-art:has(.challenge-preview){display:flex}.challenge-preview .challenge-route-canvas svg{filter:none}.challenge-preview svg path{stroke:CanvasText}.challenge-preview svg .challenge-short-path{stroke:LinkText}.challenge-preview .challenge-closed-gate path{fill:Canvas;stroke:CanvasText}.challenge-preview .challenge-courier-run>span{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:CanvasText}.challenge-preview .challenge-path-label,.challenge-preview .challenge-path-label>b{color:CanvasText}.ob-app[data-theme=optical] .challenge-preview button{border:1px solid ButtonText;color:ButtonText;background:ButtonFace}.ob-app[data-theme=optical] .challenge-case-controls button[aria-pressed=true]{forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:Highlight}.challenge-evidence>div,.challenge-premise>strong{border-color:CanvasText}.challenge-preview[data-coverage=challenged] .challenge-premise>strong{outline:2px solid CanvasText}.challenge-preview button:focus-visible{outline-color:Highlight}}
