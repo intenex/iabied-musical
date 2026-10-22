@@ -28,9 +28,12 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 // and 53.32; it leads its sound a frame more)
 // (th 0.02 and TH_RISE, run 8: a TH's tongue tip out between the teeth at the lips' lead and rise, 0.13 s ahead, poked out
 // for 5 frames in the silence before "The" (01 31.47-31.63, June, voice from 31.65): it read as licking her lips, review r11)
-const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.02 };
+// (th 0.01 with TH_RISE 0.06, run 8 window 3: at 0.02 / 0.04 (1.2 frames) the tongue could go 0.02 -> 0.98 between two frames,
+// a pop where the jaw stays low ("with", "both"); now two frames out, full a hair before the sound. The key's END keeps
+// LEAD.lips (the code review r12 item 3: with LEAD.th off the end too the tongue stayed out 0.03 s longer into the vowel))
+const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.01 };
 /** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
-const TH_RISE = 0.04;
+const TH_RISE = 0.06;
 /** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
  *  closed teeth; with the jaw opening for the vowel under it the whole tongue lay out in the open mouth, 0.8 of it at jaw
  *  0.35-0.42, "The" 01 31.57-31.67, as if licking the lips (review r11; TONGUE_JAW does the same for tongueUp) */
@@ -1178,7 +1181,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
             i += cs.n;
             continue;
           }
-          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - ld, rise: cs.shape === 'TH' ? TH_RISE : undefined, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : cs.shape === 'W' ? Math.max(LIPS_MIN.W, Math.min(1.15, g)) : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: 'close' in cs ? cs.close : undefined, alv, snd: ls[i].t0, post };
+          const key: LipKey = { t0: ls[i].t0 - ld, t1: end - (cs.shape === 'TH' ? LEAD.lips : ld), rise: cs.shape === 'TH' ? TH_RISE : undefined, shape: cs.shape ?? 'closed', w: cs.close || cs.shape === 'FV' ? 1 : cs.shape === 'W' ? Math.max(LIPS_MIN.W, Math.min(1.15, g)) : Math.min(1.15, g) * (post ? RHOTIC.post : 1), close: 'close' in cs ? cs.close : undefined, alv, snd: ls[i].t0, post };
           if (cs.shape) tr.lips.push(key);
           lastW = cs.shape === 'W' ? key : null;
           lastK = cs.shape ? key : null;
