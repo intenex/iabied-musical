@@ -125,3 +125,62 @@ Read-only review of run 8's face, lip-sync and eye commits on main (a9226134/7a6
 - **FV_W (7845eb02):** `&toyfvw=0` skips the whole pass and `seq` is never set, so lipsyncAt's `seqCh` stays empty: exact restore. Minor: with a hold VOWEL_ROOM.release or BETWEEN had cut under 0.06 s, FV_W's `fMin` lengthens it back to 0.06 (lipsync.ts:1441-1443); harmless at 2 frames.
 - **EYE_FAR.read 0.8 (c555bd4e):** smooth in the eye's lens angle, no state, per-aspect only through the lens; no crossing at 0.8 since the far eye keeps 20% of the read.
 - **Determinism and frame rate:** no Math.random/Date.now in the changed code; everything is pure in t (lipsync's tracks are cached per scene, LAUGH_GLOW/EYE_HOLD are functions of t and the plans), so preview and render agree. The only step-size issue is TH_RISE (item 3).
+
+## Code review: acting and keeper run 8 (codereview-acting-r8)
+
+Read-only review of the run-8 acting and camera/keeper changes on main: 49c3c28c, 514416b2, 849d3a1e, d6433ae5, 79b72fdb, f77ba940; 4056335e, 49e227f8, aa15b718, 0174b8c3, 65c16fb6, d208f355, 6c686ba0, 59621445, 5a941a33, 1c114759, 3fd63be6, 70bd09d5, f0a5cbac, a5c980bc, ecd4ee45, 8cf13715, 4d4bd001, d14720aa; 63d40130. Nothing rendered; the shot lists came from `tools/toycam/shots.mts` (ASP=land/port) and a Director-only script.
+
+### Findings
+
+1. **WALK_SIDE's gate changes sign inside the band (acting; medium, latent).** perform.ts:6923, `Math.sign(r) !== Math.sign(r2)`.
+   - `r2 = LOOK_BACK.max * (own*(1-k) + camS*k)` is the held side while it is still moving from the target's own side to the camera's. On the far side it passes zero inside the band, where `(1-k) = |camS|*k`. With |camS| = 1 that's k = 0.5, so |r| = 2.65, and there wM = ss(2.45, 2.75, 2.65) = 0.74.
+   - Mid-walk, kB = 0 (kBack and kStill are both 0), so p = raw. In one frame the look point jumps from 2.65 rad round on the far side to about 2.89 rad round on the held side (0.74 of the way along the chord to its mirror). That is the shoulder-to-shoulder swing WALK_SIDE removes, back as a one-frame step. It happens whenever a walker's target crosses 2.65 rad on the far side, in either direction, with the camera's side clear (|camS| > 0.5).
+   - It wasn't seen in the run-8 sweep (only 13 moved, and its QA was clean), so it's latent. It can fire in any of the walk films the note still lists to check (01, 05, 06, 10, 14, 15, 18, 19, the sides).
+   - Fix: gate on the band's end side, `Math.sign(r) !== Math.sign(camS)`. wM is already 0 for |camS| < 0.5 and for |r| < 2.45, so the weight stays continuous.
+2. **TURN_SIT can switch on in one frame before a short walk (acting; low, latent).** perform.ts, the `if (k < 1 && abOn('turnsit'))` block.
+   - In the walk case the take-up starts at `w.t1 - TURN_SIT.walk` (1.0 s), but the gate opens only when k drops below 1, at `w.t0 - LOOK_TWIST.fade` (0.35 s).
+   - Take a walk shorter than 0.65 s that ends within TURN_SIT.gap (0.5 s) of a sit cue. When the gate opens, g = ss(w.t1 - 1, w.t1, w.t0 - 0.35) > 0, so turnK steps on, and with it the look's hold toward 1.2-1.4 rad and turnFar's head share.
+   - This is a concrete input only; I didn't confirm that any film has such a walk.
+   - Fix: start the take-up at `max(w.t1 - walk, w.t0 - F)`, or drop the `k < 1` gate (g is already 0 outside the sit's span).
+3. **PORT_SHOT keeps the 9:16 list's REACT cuts for both aspects (keeper; low, latent).** director.ts:248-250.
+   - `this.reactions.length = nr` throws away the 16:9 build's reactions. acting.ts:1444 (the listener's nod or brow flash) and :1471 (its blink) read `director.reactions` whatever the aspect.
+   - In a film where a `@shot port` cut changes which shot carries a long line, 16:9 would play a listener's reaction beat with no cut to them, and would lose the beats for its own reaction cuts.
+   - Checked: 10, 11 and 13 (the only films with `@shot port`) have no REACT cuts in either list, so no film is affected today.
+   - Fix: keep a reactions list per aspect behind a getter, as `shots` has.
+4. **The acting now differs by aspect where the lists differ (keeper/acting; info).**
+   - CUT_BLINK (acting.ts:1497, 2087) and perform's `director.shot()` calls (the look track's glances at :6441, :6522, PUT's carry at :4254) read the list for the page's aspect. So 9:16 acting can differ from 16:9 at 10 72.59, 11 24.32 and 13 66.13-67.83 (retimed).
+   - Any acting probe that builds a Director in node without setting `portrait` measures the 16:9 acting only.
+   - The renders are consistent, because scene-section sets `portrait` before the looks and acting are built (actingOf is lazy).
+5. **The keeper's tools still read only the 16:9 list (keeper; low, already on the open list).**
+   - regtimes.mts, relwide.mts, widescope.mts, toycast/scene.mts and ahpcheck.mts never set `portrait`.
+   - In practice, regsweep.sh's 9:16 pass samples the 16:9 midpoints, and its shotdiff misses the port-only cuts listed in item 4.
+   - Fix before the release re-pin's sweep.
+6. **LOOK_CUT changes 16:9 too (keeper; info).** director.ts:470-476.
+   - It isn't gated by aspect: 06's 16:9 cut to the homework insert is now at 7.20 (released: 8.01). Felix's pinned 16:9 close (i 1, t0 1.70) is 0.8 s shorter and the insert 0.8 s longer than the live film.
+   - The commit and the keeper note describe only the 9:16 problem, so the director should know. Only 06 changes: 01's `@shot insert glass` has no `look glass` in its gap.
+   - The off switch `&toylookcut=0` restores the old cut exactly.
+
+### Checked, no fault found
+- **SEAT_TWIST.reach (514416b2):** `seatreach` off plays reach0 everywhere it's read (eyes and head, through the shared holdReach).
+- **TURN_SIT's refactor (d6433ae5):**
+  - With `turnsit` off, holdReach and headFollow are as before: turnK = 0, turnFar = 0, and `rS - r0` equals the old rot.
+  - The sit-end side is continuous: g reaches 0 at p.t1 + F before k can return to 1. The behind side is too: kT is 0 from 2.9 rad, before sign(r0) flips.
+- **PICK_PITCH (849d3a1e):** continuous (an eased share and `need` in the look) and stateless (onNameK and lookIndex are binary searches). It's off while reading or speaking; `pickpitch` off adds nothing.
+- **PHONE_READ.hold (f77ba940):** phoneRisen is a hard gate. At l.t0 + 0.5, kRead is already 1. At l.t1 + 3 it drops to 0, but in 11 the look has left the phone by then (`look phone 4` ends 47.56, the read eases out by about 50.7, the film's last line ends 51.75), so nothing pops.
+- **STAND_ARMS v6 (79b72fdb):**
+  - Off (`standarms`) gives exactly the old hands: tan(atan(0.12)) = 0.12, and the habit's zeros.
+  - One weight serves every hanging source: walk (1 - carry)·hk, standing, the sit's stand pose, the sitDownArms hang, and the 'lap' stroke via habitW. habitW is a WeakMap per BodyPose, set in the same pose call that reads it.
+  - standPose's habit defaults to 1, so only the labs pose June and Felix with it unasked. The exterior look's callers are Okafor and Ada, who have no habit.
+- **The close key's swing (63d40130):**
+  - `@eye` is sampled for the subject in every face-shot kind and both aspects. The samples are pure poses cached per shot, and each enters the window at zero weight, so the side is continuous and seek-safe.
+  - It falls back to the hard switch only under NO_STEADY, FORCE_CAM or FREE_CAM (look-dev).
+- **HAIR_WIN default-on (1c114759):**
+  - The window is picked by its half-size (0.9 x 0.7). The only other light the window's width (city, 0.9 x 0.3) doesn't match.
+  - `&toyhairwin=off` restores the old shader chunk exactly. `&toyoff=hairwin` does nothing: it isn't an abOn key.
+- **PORT_SHOT's list switch (70bd09d5):**
+  - The getter is read live, and scene-section sets `portrait` in both setup and frameAt. Pins match by aspect, kind, subject and t0, so the extra 9:16 shots don't shift 16:9 pins.
+  - genapproved.py uses shots-port.txt for 9:16. Verified: the 16:9 lists of 10, 11 and 13 are full-r10's steady two-shots, and 9:16 has the extra cuts.
+- **Hand pins:**
+  - Every run-8 pin edit sits under the film its commit names. 3fd63be6's two lines are book-18 and book-18~enforce; ecd4ee45's are book-05~retrain and book-06~learn-values.
+  - Each is on pixar.md's release re-pin list: 13 i 13, 10 i 12, 19 i 15, 13 i 0 plus HOLD_WIDES, 06 i 1, 10 i 5, 01 i 5, 18 i 5, 10 i 17, 11 i 4, 18 and 18~enforce i 0, 14~warning i 2 in both aspects, 05~retrain i 0, and 06~learn-values i 0 and i 4.
+- **Determinism:** no randomness and no carried per-frame state in any of these changes. Everything is a function of t, the plans and the aspect.
