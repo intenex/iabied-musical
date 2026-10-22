@@ -10,6 +10,7 @@ import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
 import { journeyHref, navigate, parseRoute, practiceHref, type Section } from './routing.ts';
 import {incidentInferenceContext} from './incident-inference-model.ts';
+import { InferenceVisitContext, type InferenceVisit } from './inference-visit.ts';
 
 const Experiments = lazy(() => import('./Experiments.tsx').then(m => ({ default: m.Experiments })));
 const ArgumentAtlas = lazy(() => import('./ArgumentAtlas.tsx').then(m => ({ default: m.ArgumentAtlas })));
@@ -34,6 +35,7 @@ export function App() {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
   const main = useRef<HTMLElement>(null);
   const initial = useRef(true);
+  const inferenceVisit = useRef<InferenceVisit | null>(null);
   function followRoute(section: string, id?: string) {
     const context = journeyContext(route);
     navigate(section, id, { ...(context ? { journey: context.journey.id, stop: context.stop.id } : {}), practice: route.practice });
@@ -50,20 +52,28 @@ export function App() {
     main.current?.focus({ preventScroll: true });
   }, [route.section, route.id, route.journey, route.stop, route.practice, route.question, route.incident, route.inference, route.evidence]);
   useEffect(() => {
+    const returningInference = inferenceVisit.current?.hash === location.hash;
     const incidentDestination=route.incident && ((route.section==='research'&&route.id===route.incident)||(route.section==='map'&&route.id==='agency'));
-    if ((!route.question && !incidentDestination) || !main.current) return;
+    if ((!returningInference && !route.question && !incidentDestination) || !main.current) return;
     let frame = 0;
     // Lazy rooms and optional exercises can appear after the route has changed.
-    // Reveal only the authored destination selected by this URL; record no attempt.
+    // Reveal an authored URL destination or the in-memory source-return bookmark.
+    // Neither navigation records an attempt or writes browser storage.
     const reveal = () => {
-      const target = route.question
+      const target = returningInference
+        ? main.current?.querySelector<HTMLElement>('[data-inference-dossier]')
+        : route.question
         ? Array.from(main.current?.querySelectorAll<HTMLElement>('[data-challenge-id]') ?? []).find(node => node.dataset.challengeId === route.question)
         : main.current?.querySelector<HTMLElement>('[data-incident-inference]');
       if (!target) return false;
       for (let parent = target.parentElement; parent && parent !== main.current; parent = parent.parentElement) {
         if (parent instanceof HTMLDetailsElement) parent.open = true;
       }
-      frame = requestAnimationFrame(() => { target.scrollIntoView({block:'start',behavior:'instant'}); target.focus({preventScroll:true}); });
+      frame = requestAnimationFrame(() => {
+        target.scrollIntoView({block:returningInference ? 'center' : 'start',behavior:'instant'});
+        target.focus({preventScroll:true});
+        if (returningInference) inferenceVisit.current = null;
+      });
       return true;
     };
     if (reveal()) return () => cancelAnimationFrame(frame);
@@ -71,7 +81,7 @@ export function App() {
     observer.observe(main.current, {childList:true,subtree:true,attributes:true,attributeFilter:['data-challenge-id']});
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [route.section, route.id, route.question, route.incident, route.inference, route.evidence]);
-  return <div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
+  return <InferenceVisitContext.Provider value={inferenceVisit}><div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
     // Keep a practice return available through the header and footer as well as room links.
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !route.practice) return;
     const anchor = event.target instanceof Element ? event.target.closest('a') : null;
@@ -119,7 +129,7 @@ export function App() {
       <TrailContinuation route={route}/>
     </main>
     <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href="#/research">Research collection</a><a href="#/sources">Sources &amp; method</a><a href="#/notebook">Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
-  </div>;
+  </div></InferenceVisitContext.Provider>;
 }
 
 function Notebook() {

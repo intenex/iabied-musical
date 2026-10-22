@@ -1,4 +1,5 @@
-import { useId, useRef, useState } from 'react';
+import { useContext, useId, useRef, useState } from 'react';
+import { InferenceVisitContext } from './inference-visit.ts';
 import {
   INFERENCE_BRIDGE_CASES, getInferenceBridgeCase, inferenceBridgeState, interventionRouteOutputs,
   type InferenceBridgeCase, type InferenceBridgeCaseId, type InferencePlank,
@@ -114,9 +115,12 @@ function TwoRouteCircuit({ blocked }: { blocked: boolean }) {
 }
 
 export function InferenceBridge({ onInspect }: InferenceBridgeProps) {
-  const [caseId, setCaseId] = useState<InferenceBridgeCaseId>('goal-transfer');
-  const [choice, setChoice] = useState<InferencePlank | null>(null);
-  const [changed, setChanged] = useState(false);
+  const visit = useContext(InferenceVisitContext);
+  const [restored] = useState(() => visit?.current?.hash === location.hash ? visit.current : null);
+  const [caseId, setCaseId] = useState<InferenceBridgeCaseId>(restored?.caseId ?? 'goal-transfer');
+  const [choice, setChoice] = useState<InferencePlank | null>(restored?.choice ?? null);
+  const [changed, setChanged] = useState(restored?.changed ?? false);
+  const [depthOpen, setDepthOpen] = useState(restored?.depthOpen ?? false);
   const uniqueId = useId().replace(/:/g, '');
   const scene = useRef<HTMLDivElement>(null), condition = useRef<HTMLFieldSetElement>(null), chosenButton = useRef<HTMLButtonElement | null>(null);
   const revealScene = () => requestAnimationFrame(() => { scene.current?.focus({preventScroll:true}); scene.current?.scrollIntoView({block:'start',behavior:'instant'}); });
@@ -125,13 +129,17 @@ export function InferenceBridge({ onInspect }: InferenceBridgeProps) {
   const exercise = getInferenceBridgeCase(caseId);
   const state = inferenceBridgeState(caseId, choice, changed);
   const index = INFERENCE_BRIDGE_CASES.findIndex(item => item.id === caseId);
-  function chooseCase(next: InferenceBridgeCaseId) { setCaseId(next); setChoice(null); setChanged(false); }
+  function chooseCase(next: InferenceBridgeCaseId) { setCaseId(next); setChoice(null); setChanged(false); setDepthOpen(false); }
+  function inspectDossier() {
+    if (visit) visit.current = { hash: location.hash, caseId, choice, changed, depthOpen };
+    onInspect('research', exercise.nextStudy);
+  }
   return <section className="ib-bridge" aria-labelledby={`${uniqueId}-title`} data-case={caseId} data-verdict={state.verdict} data-condition={state.span}>
     <header className="ib-heading"><div><p className="ib-eyebrow">The inference bridge · an authored exercise</p><h2 id={`${uniqueId}-title`}>How far can this<br /><em>evidence carry you?</em></h2></div><p>Choose a plank. Change a condition. Keep the finding—and notice the gap.</p></header>
     <div className="ib-case-nav" role="group" aria-label="Choose an inference exercise">{INFERENCE_BRIDGE_CASES.map((item, i) => <button type="button" key={item.id} aria-pressed={caseId === item.id} onClick={() => chooseCase(item.id)}><span aria-hidden="true">0{i + 1}</span>{item.tab}</button>)}</div>
     <div className="ib-observation"><span className="ib-eyebrow">{String(index + 1).padStart(2, '0')} · The measured result</span><p>{exercise.observation}</p></div>
     <div className="ib-workspace">
-      <fieldset className="ib-prediction"><legend>{exercise.title}<span>Which inference can this result support?</span></legend><div className="ib-plank-choices">{exercise.choices.map((plank, i) => <button type="button" key={plank.id} aria-pressed={choice === plank.id} onClick={event => { chosenButton.current = event.currentTarget; setChoice(plank.id); setChanged(false); revealScene(); }} className={choice === plank.id ? 'is-selected' : ''}><span className="ib-choice-number" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span>{plank.text}</span><span className="ib-choice-end" aria-hidden="true">{choice === plank.id ? '↳' : '+'}</span></button>)}</div><p className="ib-choice-note">Choose before the explanation appears. You can try another plank.</p></fieldset>
+      <fieldset className="ib-prediction"><legend>{exercise.title}<span>Which inference can this result support?</span></legend><div className="ib-plank-choices">{exercise.choices.map((plank, i) => <button type="button" key={plank.id} ref={node => { if (choice === plank.id) chosenButton.current = node; }} aria-pressed={choice === plank.id} onClick={event => { chosenButton.current = event.currentTarget; setChoice(plank.id); setChanged(false); revealScene(); }} className={choice === plank.id ? 'is-selected' : ''}><span className="ib-choice-number" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span>{plank.text}</span><span className="ib-choice-end" aria-hidden="true">{choice === plank.id ? '↳' : '+'}</span></button>)}</div><p className="ib-choice-note">Choose before the explanation appears. You can try another plank.</p></fieldset>
       <div className="ib-scene" ref={scene} tabIndex={-1}>
         {choice ? <p className="ib-scene-caption"><span>{exercise.testedLabel}</span>{exercise.sceneObservation}</p> : null}
         <div className="ib-visual" role="img" aria-label={`${state.title} ${choice ? state.feedback : 'A measured result sits on the left, its bounded inference in the middle, and a wider claim beyond an unbuilt span.'} ${changed ? state.gap : ''}`}>
@@ -146,6 +154,6 @@ export function InferenceBridge({ onInspect }: InferenceBridgeProps) {
       </div>
     </div>
     <div className="ib-footer"><p>Bridge length shows claim scope, never probability or strength of evidence.</p><button type="button" className="ib-reset" disabled={!choice && !changed} onClick={() => { setChoice(null); setChanged(false); }}>Reset this case <span aria-hidden="true">↶</span></button></div>
-    <details className="ib-depth" key={caseId}><summary>Inspect the wider claim, sources and limits <span aria-hidden="true">+</span></summary><div className="ib-depth-body"><div className="ib-depth-comparison"><div><span className="ib-eyebrow">What survives</span><p>{exercise.survives}</p></div><div><span className="ib-eyebrow">What this does not establish</span><p>{exercise.widerClaim}</p></div></div><p className="ib-limit">{exercise.limit}</p><ul>{exercise.sources.map(source => <li key={source.id}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}<span aria-hidden="true"> ↗</span></a><p>{source.scope}</p></li>)}</ul><div className="ib-deeper-actions"><button type="button" onClick={() => onInspect('research', exercise.nextStudy)}>Inspect the research dossier →</button><button type="button" onClick={() => onInspect('map', exercise.claimId)}>Find this premise in the atlas →</button></div></div></details>
+    <details className="ib-depth" key={caseId} open={depthOpen} onToggle={event => setDepthOpen(event.currentTarget.open)}><summary>Inspect the wider claim, sources and limits <span aria-hidden="true">+</span></summary><div className="ib-depth-body"><div className="ib-depth-comparison"><div><span className="ib-eyebrow">What survives</span><p>{exercise.survives}</p></div><div><span className="ib-eyebrow">What this does not establish</span><p>{exercise.widerClaim}</p></div></div><p className="ib-limit">{exercise.limit}</p><ul>{exercise.sources.map(source => <li key={source.id}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}<span aria-hidden="true"> ↗</span></a><p>{source.scope}</p></li>)}</ul><div className="ib-deeper-actions"><button type="button" data-inference-dossier onClick={inspectDossier}>Inspect the research dossier →</button><button type="button" onClick={() => onInspect('map', exercise.claimId)}>Find this premise in the atlas →</button></div></div></details>
   </section>;
 }

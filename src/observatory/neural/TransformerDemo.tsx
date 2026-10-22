@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {attention,KEYS,TOKENS,VALUES,transformerTrace} from './model.ts';
+import {TransformerLens} from './TransformerLens.tsx';
 import './transformer.css';
 
 const STATIONS=[
@@ -60,7 +61,7 @@ function Chamber({stage,t,gain,residual,baseContext,a,source,onSelect}:{stage:nu
 
 export function TransformerDemo(){
   const [stage,setStage]=useState(0),[playing,setPlaying]=useState(false),[gain,setGain]=useState(1),[mlp,setMlp]=useState(1),[residual,setResidual]=useState(true),[query,setQuery]=useState('object'),[control,setControl]=useState<Control>('attention'),[source,setSource]=useState(2);
-  const id=useId(),cockpit=useRef<HTMLDivElement>(null),chamber=useRef<HTMLDivElement>(null);
+  const id=useId(),cockpit=useRef<HTMLDivElement>(null),chamber=useRef<HTMLDivElement>(null),controls=useRef<HTMLDivElement>(null),pointerDown=useRef(false),revealFrame=useRef<number|undefined>(undefined);
   const q=query==='object'?[4,0]:[0,4],a=attention(q),t=transformerTrace(q,gain,mlp,residual),baseContext=a.output;
   const original=residual?t.embedding:[0,0],winner=t.probs.indexOf(Math.max(...t.probs));
   const current=stage===2&&!residual?{...STATIONS[2],title:'The original path is removed.',detail:'The first addition receives [0, 0] from the removed path. Only the attention write reaches the MLP.'}:stage===4?{...STATIONS[4],detail:t.mlp.every(v=>v===0)?'The MLP write is zero, so this addition passes the incoming stream through unchanged.':'The incoming stream already carries station 03’s result. Add the MLP write coordinate by coordinate.'}:STATIONS[stage];
@@ -78,9 +79,29 @@ export function TransformerDemo(){
     if(chamber.current)observer.observe(chamber.current);
     return()=>{document.removeEventListener('visibilitychange',pauseHidden);observer.disconnect();};
   },[playing]);
+  function revealFocusedControl(){
+    if(revealFrame.current!==undefined)window.cancelAnimationFrame(revealFrame.current);
+    revealFrame.current=window.requestAnimationFrame(()=>{
+      revealFrame.current=undefined;
+      if(pointerDown.current)return;
+      const active=document.activeElement;
+      if(!(active instanceof HTMLElement)||!controls.current?.contains(active))return;
+      const group=active.closest('.tf-gain-control,.tf-query,.tf-residual-control'),lens=controls.current.parentElement?.querySelector('.tf-control-lens');
+      if(!group||!lens)return;
+      const target=group.getBoundingClientRect(),mechanism=lens.getBoundingClientRect(),top=mechanism.bottom+12,bottom=window.innerHeight-12;
+      // Native focus can consider a control visible even when a sticky sibling
+      // covers it. Reveal the whole label/control once, never on a value tick.
+      const delta=target.top<top?target.top-top:target.bottom>bottom?target.bottom-bottom:0;
+      if(delta)window.scrollBy({top:delta,behavior:'instant'});
+    });
+  }
+  useEffect(()=>{
+    const finishPointer=()=>{if(pointerDown.current){pointerDown.current=false;revealFocusedControl();}};
+    window.addEventListener('pointerup',finishPointer);window.addEventListener('pointercancel',finishPointer);
+    return()=>{window.removeEventListener('pointerup',finishPointer);window.removeEventListener('pointercancel',finishPointer);if(revealFrame.current!==undefined)window.cancelAnimationFrame(revealFrame.current);};
+  },[]);
   function selectStation(next:number){setPlaying(false);setStage(next);cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});}
   function intervene(which:Control){setPlaying(false);setControl(which);}
-  const consequence=control==='mlp'?{label:'MLP write',values:t.mlp,detail:'This write is added at station 05.'}:control==='residual'?{label:'Original path',values:original,detail:residual?'The original vector reaches the first addition.':'Only the attention write enters the first addition.'}:control==='query'?{label:'Routed attention write',values:t.context,detail:`Query ${vector(q)} seeks the ${query} direction.`}:{label:'Attention write',values:t.context,detail:'This write is added at station 03.'};
   return <div className="tf-workbench" data-stage={stage} data-playing={playing}>
     <div className="tf-shell">
       <div className="tf-instrument-bar"><span><i aria-hidden="true"/> RESIDUAL STREAM / OPEN BLOCK</span><span>2 COORDINATES · INVENTED WEIGHTS</span></div>
@@ -103,13 +124,15 @@ export function TransformerDemo(){
             <div className="tf-output-heading"><div><span>{stage===5?'STATION 06 / SOFTMAX':'FINAL-CALCULATION PREVIEW'}</span><h4>Next-token distribution</h4></div><span className="tf-live-badge"><i/> LIVE</span></div>
             <div className="tf-distribution" role="group" aria-label="Final next-token probabilities">{WORDS.map((word,i)=><div key={word} className={winner===i?'tf-winning-token':''} data-token={word} data-probability={t.probs[i]}><span>{word}</span><div className="tf-probability-track"><i style={{width:`${t.probs[i]*100}%`}}/></div><output>{probability(t.probs[i])}</output></div>)}</div>
             <p className="tf-preview-note">{stage===5?'Softmax uses all four scores shown in the chamber.':'Preview runs all six stations with your current settings.'} No token has been sampled.</p>
-            <div className={`tf-consequence tf-consequence-${control}`} aria-live="polite" aria-atomic="true"><span>{consequence.label}<output data-control-effect={control} data-values={JSON.stringify(consequence.values)}>{vector(consequence.values)}</output></span><p>{consequence.detail}</p></div>
           </div>
-          <div className="tf-controls">
+          <div className="tf-control-lab">
+          <TransformerLens control={control} t={t} a={a} gain={gain} mlp={mlp} residual={residual} query={query}/>
+          <div className="tf-controls" ref={controls} onFocusCapture={revealFocusedControl} onPointerDownCapture={()=>{pointerDown.current=true;}}>
             <fieldset className="tf-query"><legend>What should attention seek?</legend><div>{['object','color'].map(direction=><button key={direction} aria-pressed={query===direction} onClick={()=>{intervene('query');setQuery(direction);}}>{direction==='object'?'Object direction':'Color direction'}</button>)}</div></fieldset>
             <div className="tf-gain-control tf-attention-control"><label htmlFor={`${id}-attention`}>Attention contribution <output>{gain.toFixed(2)}×</output></label><input id={`${id}-attention`} aria-label="Attention contribution" type="range" min="0" max="2" step="0.05" value={gain} style={{'--tf-gain':`${gain/2*100}%`} as CSSProperties} onFocus={()=>setControl('attention')} onChange={e=>{intervene('attention');setGain(Number(e.target.value));}}/><div className="tf-control-endpoints"><span>0 · no write</span><span>2 · double</span></div></div>
             <div className="tf-gain-control tf-mlp-control"><label htmlFor={`${id}-mlp`}>MLP contribution <output>{mlp.toFixed(2)}×</output></label><input id={`${id}-mlp`} aria-label="MLP contribution" type="range" min="0" max="2" step="0.05" value={mlp} style={{'--tf-gain':`${mlp/2*100}%`} as CSSProperties} onFocus={()=>setControl('mlp')} onChange={e=>{intervene('mlp');setMlp(Number(e.target.value));}}/><div className="tf-control-endpoints"><span>0 · no write</span><span>2 · double</span></div></div>
             <label className="tf-residual-control"><input type="checkbox" checked={residual} onFocus={()=>setControl('residual')} onChange={e=>{intervene('residual');setResidual(e.target.checked);}}/><span>Keep the original residual path<small>The later mixed + MLP addition stays in place.</small></span></label>
+          </div>
           </div>
         </aside>
       </div>

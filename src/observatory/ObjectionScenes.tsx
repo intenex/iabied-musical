@@ -1,8 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { advanceMaterialLab, canContinueTask, initialSamples, toolRouteAt, type LabSettings, type Sample, type SampleStage, type ToolConstraints } from './objection-scene-model.ts';
 import './objection-scenes.css';
+import { DistributedDefense } from './DistributedDefense.tsx';
 
-export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction';
+export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense';
 
 function StationIcon({ kind }: { kind: 'model' | 'paper' | 'review' | 'shelf' | 'memory' | 'design' | 'make' | 'test' | 'result' }) {
   return <svg viewBox="0 0 84 76" aria-hidden="true" focusable="false">
@@ -158,6 +159,7 @@ function PhysicalFrictionScene() {
 }
 
 export function ObjectionScene({ id }: { id: string }) {
+  if (id === 'distributed-defense') return <DistributedDefense/>;
   if (id === 'bounded-agency') return <BoundedToolScene/>;
   if (id === 'physical-friction') return <PhysicalFrictionScene/>;
   return null;
