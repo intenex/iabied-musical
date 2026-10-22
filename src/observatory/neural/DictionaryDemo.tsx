@@ -1,5 +1,6 @@
 import {useEffect,useId,useMemo,useState} from 'react';
 import {createDictionary,dictionaryData,dictionaryForward,dictionaryMetrics,trainDictionary,matchDictionary,DICTIONARY_MAX_UPDATES,DICTIONARY_BATCH,DICTIONARY_RATE,type DictionaryModel,type Vec3} from './dictionary-model.ts';
+import {DictionaryRebuild} from './DictionaryRebuild.tsx';
 import './dictionary.css';
 
 const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
@@ -47,9 +48,11 @@ export function DictionaryDemo(){
   }
   function selectLatent(j:number){setSelected(j);setInspected(true);}
   return <section className="dl-lab" aria-label="Dictionary Lab" data-updates={run.updates} data-mse={m.mse} data-active={m.active}>
-    <p className="dl-kicker">6 learned latents · 3D synthetic inputs</p>
+    <p className="dl-kicker">Six learned pieces · a small teaching model</p>
     <div className="dl-workbench">
       <div className="dl-actions"><button className="dl-primary" disabled={run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button onClick={()=>restart()}>Reset</button></div>
+      <DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing}/>
+      <details className="dl-deep-inspection"><summary>Inspect every dot &amp; change the sparsity pressure<small>Activation cloud · learned directions · held-out measurements</small></summary>
       <div className="dl-metrics" aria-label="Measured on 96 held-out synthetic examples"><span>Reconstruction error<strong data-testid="dictionary-mse">{number(m.mse,4)}</strong><small>Mean squared error · 3D</small></span><span>Active latents / input<strong data-testid="dictionary-active">{number(m.active,2)} <i>/ 6</i></strong><small>{m.inactive} inactive on this set</small></span></div>
       <div className="dl-stage">
         <div className="dl-cloud-panel">
@@ -78,6 +81,7 @@ export function DictionaryDemo(){
           <div className="dl-reconstruction"><span><i/> Input <code>{vector(data.heldout[sample].h)}</code></span><span><b>×</b> Reconstructed <code>{vector(f.reconstructed)}</code></span><p>All three coordinates are shown here. The gold line on the plot shows only the projected error.</p></div>
         </div>
       </div>
+      </details>
       <p className="dl-status" role="status">{playing?'Learning locally · ':run.updates===0?'Start with Train dictionary · ':run.updates>=DICTIONARY_MAX_UPDATES?'Run limit reached · ':'Paused · '}<strong>{run.updates.toLocaleString()} / 2,000 updates</strong></p>
     </div>
     {previous&&<p className="dl-previous">Previous run: seed {previous.seed}, λ {number(previous.lambda)}, A/B coupling {number(previous.coupling*100,0)}%, {previous.updates} updates. Held-out MSE <strong>{number(previous.mse,4)}</strong>; active latents <strong>{number(previous.active,2)}</strong>. Compare equal update counts and settings when testing a seed.</p>}

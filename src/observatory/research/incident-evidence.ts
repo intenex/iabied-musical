@@ -202,25 +202,25 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
     },
   },
   'cline-release-compromise': {
-    'Turn issue text into commands': {
+    'Turn a report into a command': {
       observer: 'Cline; Adnan Khan', basis: 'Vendor postmortem and discoverer’s account',
       paraphrase: 'Cline describes an issue-triage agent with shell access. Khan distinguishes his mirror proof of concept from a separate actor’s exploitation of Cline.',
       limitation: 'The researcher’s authorized mirror test and the later real compromise are distinct events.',
       sources: [{url: textPassage(CLINE, 'How did it happen?'), label: 'Cline postmortem', location: 'How did it happen: issue triage and shell access'}, {url: textPassage(CLINE_RESEARCH, 'UPDATE - NPM Package'), label: 'Discoverer’s clarification', location: 'Opening update: mirror demonstration and separate actor'}],
     },
-    'Cross the shared-cache boundary': {
+    'Reuse altered files in publishing': {
       observer: 'Cline', basis: 'Vendor’s reconstruction of the workflow chain',
       paraphrase: 'The vendor describes code execution in triage poisoning a shared cache that a more privileged release workflow would restore.',
       limitation: 'Restricted repository permissions did not isolate the shared cache. Potential release reach is broader than the package change actually delivered.',
       sources: [{url: textPassage(CLINE, 'How did it happen?'), label: 'Cline postmortem', location: 'How did it happen: cache scope and publication secrets'}],
     },
-    'A token survives attempted revocation': {
+    'Leave the stolen key working': {
       observer: 'Cline', basis: 'Vendor’s correction to its credential-rotation account',
       paraphrase: 'Cline says the wrong npm token was deleted, leaving the exposed publication credential usable after the vulnerable workflows were removed.',
       limitation: 'A clean-looking management dashboard did not establish revocation of the specific exposed credential.',
       sources: [{url: textPassage(CLINE, 'We failed to rotate the NPM token'), label: 'Cline postmortem', location: 'How did it happen: failed npm-token rotation'}],
     },
-    'Publish an unauthorized installation': {
+    'Deliver an extra program': {
       observer: 'Cline', basis: 'Published package advisory and forensic comparison',
       paraphrase: 'The advisory identifies an unauthorized CLI version that added an OpenClaw installation while leaving the CLI binary unchanged.',
       limitation: 'The installed package was legitimate. The advisory does not describe malware delivery or compromise of the IDE extensions.',

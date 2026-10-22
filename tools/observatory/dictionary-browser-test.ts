@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {NO_APP_COPY} from '../../render/browser.ts';
 
 const target=process.env.OBSERVATORY_DICTIONARY_URL??`${process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5188/explore/'}#/learn/dictionary`;
-const out='out/observatory-qa/dictionary';await mkdir(out,{recursive:true});
+const out=process.env.OBSERVATORY_QA_OUT??'out/observatory-qa/dictionary';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const apiRequests:{url:string;method:string}[]=[];
@@ -26,6 +26,7 @@ try{
   await lab.getByRole('button',{name:'Pause training',exact:true}).click();const stopped=(await read()).updates;await page.waitForTimeout(250);assert.equal((await read()).updates,stopped);checks.push('Play performs real bounded work; pause stops subsequent updates');
   await lab.getByRole('button',{name:'Reset',exact:true}).click();for(let i=0;i<12;i++)await lab.getByRole('button',{name:'100 updates',exact:true}).click();
   const trained=await read();assert.equal(trained.updates,1200);assert.ok(trained.mse<baseline.mse*.5);
+  await lab.locator('.dl-deep-inspection>summary').click();
   await lab.getByRole('button',{name:'Inspect latent 2',exact:true}).click();assert.equal(await lab.getByRole('button',{name:'Inspect latent 2',exact:true}).getAttribute('aria-pressed'),'true');assert.match(await lab.locator('.dl-latent-detail').innerText(),/Latent 2/);
   await lab.getByRole('slider',{name:'Dictionary input example',exact:true}).press('End');assert.match(await lab.locator('.dl-example-control').innerText(),/96 \/ 96/);
   await lab.getByRole('combobox',{name:'Dictionary projection',exact:true}).selectOption('xz');assert.match(await lab.locator('.dl-plot-controls').innerText(),/y not shown/);

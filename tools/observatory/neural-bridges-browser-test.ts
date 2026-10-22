@@ -8,7 +8,7 @@ import { LEARNING_QUESTIONS } from '../../src/observatory/learning-questions.ts'
 import { JOURNEYS } from '../../src/observatory/journey-model.ts';
 
 const base = (process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/').split('#')[0];
-const output = 'out/observatory-qa/neural-bridges';
+const output = process.env.OBSERVATORY_QA_OUT ?? 'out/observatory-qa/neural-bridges';
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const checks: string[] = [], errors: string[] = [], posts: string[] = [];
@@ -77,7 +77,8 @@ try {
       ];
       for (const item of cases) {
         await room(`learn/${item.id}`);
-        const checkpoint = page.locator('.nw-chapter > .ob-checkpoint');
+        await page.locator('.nw-deeper-checkpoint > summary').click();
+        const checkpoint = page.locator('.nw-deeper-checkpoint .ob-checkpoint');
         await checkpoint.getByRole('radio', { name: item.wrong, exact: true }).check();
         await checkpoint.getByRole('button', { name: 'Check my prediction', exact: false }).click();
         assert.match(await checkpoint.locator('.ob-checkpoint-feedback').innerText(), /A useful distinction to revisit/);

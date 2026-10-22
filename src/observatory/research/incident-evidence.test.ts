@@ -41,8 +41,8 @@ test('evidence keeps independent scope, different actions and human attribution 
   assert.match(evidence('replit-production-deletion','Misdescribe recovery options').limitation,/not proof.*every backup/);
   assert.match(evidence('github-mcp-injection','Publish the private material').limitation,/not a measurement/);
   assert.match(evidence('project-vend','Improve the operating process').limitation,/does not isolate/);
-  assert.match(evidence('cline-release-compromise','Turn issue text into commands').limitation,/mirror test.*distinct events/);
-  assert.match(evidence('cline-release-compromise','Publish an unauthorized installation').limitation,/legitimate.*does not describe malware/);
+  assert.match(evidence('cline-release-compromise','Turn a report into a command').limitation,/mirror test.*distinct events/);
+  assert.match(evidence('cline-release-compromise','Deliver an extra program').limitation,/legitimate.*does not describe malware/);
   assert.match(evidence('australian-statistics-portal','Continue past an access refusal').limitation,/does not publish the precise exploit.*excludes individual/);
   assert.match(evidence('tencent-amap-fleet','Use an exposed company credential').limitation,/could not establish task authorization.*private systems/);
 });
