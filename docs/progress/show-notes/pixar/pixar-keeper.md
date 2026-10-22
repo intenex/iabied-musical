@@ -72,6 +72,18 @@ Felix all in and clear). QA: Ada's own-hand face-hidden for one sample, and her 
   (HOLD_WIDES 'book-13' port t0 0). Both are in all shot: June's walk to the switch at the left, and Felix's face at the
   right (`port/e13/e13b.jpg`). The probe tree is out/wt-props `dist-e13` :5196.
 
+**The visible items, being tried (05:00 UTC; main's frames in `<M>/keeper-r8/vis/vis.jpg`):**
+- 18 23.37-25.07 (9:16 wide, APPROVED_WIDES port i 5): June's face is cut at the right while Felix speaks at the window.
+  Re-aim a little right.
+- 10 15.5 (two OKAFOR, played as a single, port pin swing 0.81): Felix is a sliver of hair at the right edge. Swing until
+  he's clear, or until he reads as a real shoulder.
+- 01 29.9 (9:16 wide at 29.07): Felix is clipped at the right, under a third of empty ceiling. Aim lower and to the
+  right.
+- 06 1.70-3 (close FELIX, port pin swing -0.56): Felix is hard on the right edge, with June's blurred hair over the left
+  40%. Swing to clear her.
+
+Swings are probed with `&toyadjset` on :5199 (main); the wides are probed with a pin edited in a probe build.
+
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
 that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
