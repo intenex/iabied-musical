@@ -216,6 +216,10 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
 
     The four 9-port pairs and 9-walkside are on the review page.
   - Acting found that 14~warning 11.6's corner eyes are face.ts EYE_READ's extra turn for the lens (a three-quarter single), so they belong to face. It's trying LENS_FAR (key `lensfar`) for 18 15-17. The keeper is testing the hair cap (`&toyhairwin`) as the default, after its whole-show stills came back clean.
+  - Face landed 34b5e827, confirmed on origin/main: lip-sync batch 2 plus the pucker holes. It covers the silent w of "two", ROUND_WAIT, STRESS.secMax, LIPS_MIN, REDUCED_LIPS, and SEAL.mid/PUCKER.hole/FUNNEL.sealMid. The face pass is clean on all 34 speaking films, envcorr 0.459. Director-checked at 17~china 6.9, and the three 9-lips2 pairs are on the review page. Still open: "we" at 07 28.7 (FV_OVER).
+    - The aligner work is next. 6.3% of words have voice peaks too far from the aligner for the fit to accept, and 262 syllables are fitted onto a hiss.
+      - Step A, voiced peaks only (envcorr 0.465), is in patches/face-voiced-fit-wip.patch.
+      - Step B, still to do, lets a word with no voiced peak borrow a neighbour's surplus peak. That's the fix for "eighty-six".
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
