@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""shotdiff.py <film dir>: the release commit's shot list against HEAD's (cuts moved, kinds or subjects changed, duration)"""
+"""shotdiff.py <film dir> [port]: the release commit's shot list against HEAD's (cuts moved, kinds or subjects changed, duration)
+(port: the 9:16 lists, rel-port.json and head-port.json, with the script's `@shot port …` cuts: PORT_SHOT)"""
 import json, sys
 D = sys.argv[1]
-a, b = json.load(open(D + '/rel.json')), json.load(open(D + '/head.json'))
-out = [f"{a['id']}: duration {a['dur']:.2f} -> {b['dur']:.2f} s; shots {len(a['shots'])} -> {len(b['shots'])}"]
+X = '-port' if len(sys.argv) > 2 and sys.argv[2] == 'port' else ''
+a, b = json.load(open(D + f'/rel{X}.json')), json.load(open(D + f'/head{X}.json'))
+out = [f"{a['id']}{' 9:16' if X else ''}: duration {a['dur']:.2f} -> {b['dur']:.2f} s; shots {len(a['shots'])} -> {len(b['shots'])}"]
 sa = [(round(s['t0'], 2), s['kind'], s['subject']) for s in a['shots']]
 sb = [(round(s['t0'], 2), s['kind'], s['subject']) for s in b['shots']]
 for s in sa:

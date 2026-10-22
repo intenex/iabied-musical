@@ -1,5 +1,7 @@
 // usage: R=<tree> npx tsx tools/toycam/relwide.mts NN [side] -> every establish/wide master as that tree's pickWide chooses it
-// (pos, target, fov), both aspects, one JSON line each (readback.sh)
+// (pos, target, fov), both aspects, one JSON line each (readback.sh). Each aspect's masters come from its own shot list
+// (director.ts PORT_SHOT: the 9:16 list has the script's `@shot port …` cuts), with i the index in that list
+// (ASP=land or ASP=port: that aspect only)
 import { readFileSync, readdirSync } from 'node:fs';
 const R = process.env.R!;
 (globalThis as any).location = undefined;
@@ -27,10 +29,12 @@ const blocking = new Blocking(timing, cast, { lamp: 'on', window: 'closed', door
 const scene = { id: side ? `book-${n}~${side}` : 'book-' + n, meta: script.meta, script, timing, director: new Director(script, timing, cast.filter((c) => speakers.has(c))), blocking, cast, clock0: 0 };
 const d = scene.director;
 const r3 = (v: any) => v.toArray().map((x: number) => +x.toFixed(4));
-d.shots.forEach((s: any, i: number) => {
-  if (s.kind !== 'establish' && s.kind !== 'wide') return;
-  for (const P of [false, true]) {
+for (const P of [false, true]) {
+  if (process.env.ASP && process.env.ASP !== (P ? 'port' : 'land')) continue;
+  d.portrait = P;
+  d.shots.forEach((s: any, i: number) => {
+    if (s.kind !== 'establish' && s.kind !== 'wide') return;
     const c = look.pickWide(scene as any, s, look.layoutCams(P), P ? 9 / 16 : 16 / 9);
     console.log(JSON.stringify({ i, kind: s.kind, t0: +s.t0.toFixed(2), asp: P ? 'port' : 'land', pos: r3(c.pos), target: r3(c.target), fov: +c.fov.toFixed(2) }));
-  }
-});
+  });
+}

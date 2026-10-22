@@ -1,4 +1,5 @@
-// usage: R=<repo> npx tsx regtimes.mts NN [side]  -> JSON: the shot list, the do-events and 8-12 key times (shot midpoints, staged moments, the last shot)
+// usage: [ASP=port] R=<repo> npx tsx regtimes.mts NN [side]  -> JSON: the shot list, the do-events and 8-12 key times (shot midpoints, staged moments, the last shot)
+// ASP=port: the 9:16 list, with the script's `@shot port …` cuts (director.ts PORT_SHOT); else the 16:9 one
 import { readFileSync, readdirSync } from 'node:fs';
 const R = process.env.R ?? new URL('../..', import.meta.url).pathname;
 const { parseScript } = await import(R + '/src/show/script.ts');
@@ -18,6 +19,7 @@ if (side) {
 }
 const speakers = new Set<string>(timing.lines.map((l: any) => l.speaker));
 const d = new Director(script, timing, [...speakers]);
+d.portrait = process.env.ASP === 'port';
 const dur = timing.duration;
 const shots = d.shots.map((s: any) => ({ t0: +s.t0.toFixed(3), t1: +Math.min(s.t1, dur).toFixed(3), kind: s.kind, subject: s.subject ?? '', other: s.other ?? '' }));
 const events = timing.events.filter((e: any) => e.kind === 'do' || e.kind === 'set').map((e: any) => ({ t: +e.t.toFixed(3), text: e.text }));
@@ -36,4 +38,4 @@ for (const e of staged) {
   if (picks.every((p) => Math.abs(p.t - t) > 0.7)) picks.push({ t, why: `after ${e.text}` });
 }
 picks.sort((a, b) => a.t - b.t);
-console.log(JSON.stringify({ id: side ? `book-${id}~${side}` : `book-${id}`, dur, shots, events, times: picks }));
+console.log(JSON.stringify({ id: side ? `book-${id}~${side}` : `book-${id}`, asp: d.portrait ? 'port' : 'land', dur, shots, events, times: picks }));

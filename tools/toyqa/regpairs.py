@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""regpairs.py <dir> <times>: LIVE (left) | HEAD (right) pairs per time, labelled, and sheets of 3 pairs per aspect"""
+"""regpairs.py <dir> <times> [portTimes]: LIVE (left) | HEAD (right) pairs per time, labelled, and sheets of 3 pairs per aspect
+(9:16 at portTimes when given: its own shot list's times, PORT_SHOT)"""
 import sys, os, glob
 from PIL import Image, ImageDraw, ImageFont
 D, AT = sys.argv[1], sys.argv[2].split(',')
+ATP = sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else AT
 V = os.path.basename(D)
 try:
     font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', 24)
@@ -17,7 +19,7 @@ for asp, (w, h) in (('land', (960, 540)), ('port', (540, 960))):
     live = sorted(glob.glob(f'{D}/live/{asp}/f*.png'))
     head = sorted(x for x in glob.glob(f'{D}/head/{asp}/*.png') if 'sheet' not in x)
     pairs = []
-    for k, t in enumerate(AT):
+    for k, t in enumerate(ATP if asp == 'port' else AT):
         if k >= len(live) or k >= len(head): break
         a = Image.open(live[k]).convert('RGB').resize((w, h), Image.LANCZOS)
         b = Image.open(head[k]).convert('RGB').resize((w, h), Image.LANCZOS)

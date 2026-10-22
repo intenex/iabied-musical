@@ -7,7 +7,9 @@ for D in sys.argv[1:]:
     for asp in ('land', 'port'):
         live = sorted(glob.glob(f'{D}/live/{asp}/f*.png'))
         head = sorted(x for x in glob.glob(f'{D}/head/{asp}/*.png') if 'sheet' not in x)
-        ts = open(f'{D}/times.txt').read().strip().split(',')
+        # (9:16 at its own list's times where regsweep.sh wrote them: PORT_SHOT)
+        tf = f'{D}/times-port.txt' if asp == 'port' and os.path.exists(f'{D}/times-port.txt') else f'{D}/times.txt'
+        ts = open(tf).read().strip().split(',')
         row = []
         for k, (a, b) in enumerate(zip(live, head)):
             sz = (192, 108) if asp == 'land' else (108, 192)

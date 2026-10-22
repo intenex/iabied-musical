@@ -1,4 +1,5 @@
 // R=<tree> npx tsx scope.mts "<query>" NN [side]: each 9:16 establish/wide's followAim camera at 2 fps, defaults vs the query's switches
+// (the 9:16 shot list, with the script's `@shot port …` cuts: director.ts PORT_SHOT)
 import { readFileSync, readdirSync } from 'node:fs';
 const R = process.env.R!;
 const [q, n, side] = process.argv.slice(2);
@@ -26,6 +27,7 @@ for (const e of timing.events) if (e.kind === 'do' && !cast.includes(e.text.spli
 const blocking = new Blocking(timing, cast, { lamp: 'on', window: 'closed', door: 'closed', phone: 'down', laptop: 'on', icecube: 1 });
 const scene = { id: side ? `book-${n}~${side}` : 'book-' + n, meta: script.meta, script, timing, director: new Director(script, timing, cast.filter((c) => speakers.has(c))), blocking, cast, clock0: 0 };
 const asp = 9 / 16;
+scene.director.portrait = true;
 const out: string[] = [];
 scene.director.shots.forEach((s: any) => {
   if (s.kind !== 'establish' && s.kind !== 'wide') return;
