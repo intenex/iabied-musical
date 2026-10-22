@@ -280,6 +280,12 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - "we";
     - 01 31.5's early tongue;
     - the 2-frame pucker blur.
+  - **review-r11-port is done.** Every keeper fix holds; 06 1.70 is only better. Its two visible faults went to a fresh keeper, pixar-keeper-r8 (trees wt-k2/kdev/props, ports 5196-5199):
+    - 18~enforce 0-3.13: June stares into the lens in the 9:16 opening wide (director-confirmed);
+    - 06 7.0-8.13: the back of Felix's head.
+
+    The keeper also has the 9:16 settle after cuts, plus the subtle items in review-r11.md.
+  - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
