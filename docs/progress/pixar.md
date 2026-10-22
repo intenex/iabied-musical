@@ -191,7 +191,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Face's lid and iris check finished clean on all 26 films (fab4c770).
     - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
-    1. `git pull`. Check full-r9 has 36 mp4s with audio and durations equal to full-r8. Add it to the top of section 9 (mk9.py intro) in place of full-r8, and tell the user.
+    1. `git pull`. full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
     2. Read `<M>/combo-r9/diff.txt`, acting's lane (fdd.sh) and face's lid and iris check. Route anything NEW or WORSE to its builder: face for EYE_HOLD or the blinks, acting for WARM_OPEN or LISTEN.button.
     3. Open items, in order:
        - Face: the pucker holes on rounded vowels ("Don't" at 16 30.8, "sure" at 01 40.9), then eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS).
