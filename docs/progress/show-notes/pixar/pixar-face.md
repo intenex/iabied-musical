@@ -20,11 +20,45 @@ The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's sha
 
 ## RESUME HERE (run 8, window 3, pixar-face-r9, from 14:40 UTC 2026-10-22; branch `next-face-r9`, each QA-clean step lands on main)
 
-**STATUS (20:35 UTC, the lipsync.ts items; for the next session):**
-- Landed this window, each after a clean face pass on its films in both aspects and checked with `git merge-base --is-ancestor`: 31fbbc23 the TH's tongue (TONGUE_OUT_JAW), 942c7b79 LAUGH_GLOW's ease-in, ae6da645 STRESS.like, 10263f02 the jawceil look-dev guard, 36af95dd W_EASE (also 11 38.70), f86590a0 the late f (ALIGN.share), 6c1b7fd3 + 83976037 "Good" (MIN_WORD.voice + the UL viseme), 89416310 THER-mostat (ROUND.rJaw). Clip pairs for each are in out/review/9-{th3,glowin,stress,wblur,latef,good,rjaw}-*.
-- In progress: `next-face-loudlips` bf9e1cd0 (code review item 4: JAW_CEIL's lip ratio without LOUD's share). Its face pass runs in `<M9>/qa/LL` (lanes u0-u3 on :5191 = `<M9>/dist-loudlips`). Land it if all 34 are clean: rebase on origin/main, then `git push origin HEAD:main`.
-- Parked: `next-face-lids` 2aabb83d CORNERS.downPull (lipsync.ts, the visemes' corner pull off in hurt/angry phrases). It goes with r10b's lids polish. The face.ts half (LIDS.stack, eb6e0230) is r10b's to take.
-- Not done (low): code item 6 (`&toyloud=0` keeps the fit's lineMap/hiss moves; it needs a regenerated speech-align for a true before). The 15 "teakettle" k's shallow dip was left as is.
+**WRAPPED (21:15 UTC; the director's final round of book-scene edits for now). For the next session:**
+- **Landed this window.** Each passed a clean face pass on its films in both aspects (lip-cross, teeth-through, lid-through) and was checked with `git merge-base --is-ancestor`:
+  - 31fbbc23: the TH's tongue (TONGUE_OUT_JAW, LEAD.th 0.01, TH_RISE 0.06).
+  - 942c7b79: LAUGH_GLOW's brows ease in.
+  - ae6da645: STRESS.like.
+  - 10263f02: the `&toyjawceil=` parse guard.
+  - 36af95dd: W_EASE (also fixes 11 38.70).
+  - f86590a0: the late f (ALIGN.share).
+  - 6c1b7fd3 + 83976037: "Good" (MIN_WORD.voice and the UL viseme). The message on 6c1b7fd3 says "WIP" but the code was QA'd.
+  - 89416310: THER-mostat (ROUND.rJaw).
+  - e9935d4d: code review item 4, JAW_CEIL's lips without LOUD's share (`<M9>/qa/LL` clean).
+  - tsc is clean at e9935d4d.
+- **Clip pairs** for the review page, in out/review/:
+  - 9-th3-book-01-30.6-32.4-*
+  - 9-glowin-book-13~ai-checks-ai-13.6-15.4-*
+  - 9-stress-book-{12-44.4-46.4,05-14.2-15.8}-*
+  - 9-wblur-book-{10-19.6-21.4,03~look-inside-13.4-15.0}-*, and 9-wblur-book-10-19.6-21.4-port-*
+  - 9-latef-book-{17-8.4-10.0,19-43.2-44.8}-*
+  - 9-good-book-18-21.4-23.4-*
+  - 9-rjaw-book-04-7.2-8.8-*
+  - 9-farread-book-19-28-34-* (EYE_FAR.read 0.8, already on main)
+- **Parked:**
+  - `next-face-lids` 2aabb83d CORNERS.downPull (lipsync.ts): in a hurt or angry phrase, the visemes' corner pull goes. It belongs with r10b's lids polish; no face pass yet.
+  - eb6e0230 LIDS.stack (face.ts) on the same branch is r10b's to take or leave.
+  - The older WIP branches next-face-r8, next-face-r9, land-th and next-face-{glow,stress,wease,latef,good,rjaw,loudlips,jawceil} are all landed or superseded and can be deleted.
+- **Open, in order (lipsync.ts; all low):**
+  1. Whatever the user's directed feedback names.
+  2. Code item 6: `&toyloud=0` keeps the fit's lineMap/hiss moves. A true before needs speech-align regenerated with FIT_LINEMAP=0 FIT_HISS=0.
+  3. "teakettle" 15 6.13: the k's shallow jaw dip.
+  4. The 55 words ALIGN.share now leaves on the aligner's letters (`<M9>/sharecnt.txt`). The generator (tools/toyface/speechalign.mts) could keep both words' fits by not giving two words the same peak.
+- **The method** (all helpers in `<M9>` and `<M7>`):
+  - Branch from origin/main in out/wt-face and change lipsync.ts.
+  - Trace: `npx tsx <M9>/chtr.mts <main tree> <wt> jawOpen,lipPucker film:SPK:t0:t1`.
+  - Metrics: `bash <M9>/metrics.sh <tree> <tag>`, compared with `<M9>/m/*-main4.txt`.
+  - Build: `npx vite build --outDir <dist> --emptyOutDir`. Serve: `./node_modules/.bin/vite preview --outDir <dist> --port 519x`.
+  - Face pass: `bash <M7>/bin/qaf.sh <out> <port> <films>`, 4 lanes. Check that every film's `*-qa.md` says "0 suspect samples in 0 issues".
+  - Clip pair: `bash <M9>/clipq.sh <what> <port> '<before query>' film:a:b`.
+  - Land: rebase on origin/main; if the rebase fails, stop. Then `git push origin HEAD:main` and check it with merge-base. WIP goes only to `next-face-*` branches.
+- **Cleanup:** servers stopped and dists removed. `<M9>` keeps the reports, metrics and comparison sheets (43 MB). out/wt-face is left on `next-face-loudlips` (landed); check out origin/main before new work.
 
 (Clock times in this section before 17:23 UTC are approximate; the TH landed at 16:52 by the machine's clock.) `<M9>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9` (this window's builds, QA and clips); `<M7>`'s helpers (below) still exist and are reused (`<M7>/bin/qaf.sh`, `<M7>/r8/metrics.sh`, `<M7>/bin/clipsab2.sh`). Ports 5191/5192/5194 (5193 is someone's dev server; 5184/5185 are full-r12's).
 - Trying (14:40 UTC): items 1 + 3 of the plan below together. `next-face-r9` = origin/main + the run-8 WIP (TONGUE_OUT_JAW, SPELL.ooLax) with switches `&toyoff=thjaw` / `&toyoff=oolax` for A/B; build `<M9>/dist-new` (:5192); one face pass on all 34 speaking films, both aspects (`bash <M7>/bin/qaf.sh <M9>/qa/N 5192 <films>` in three lanes, logs `<M9>/qa/n{0,1,2}.log`); metrics `bash <M7>/r8/metrics.sh <wt-face> r9` vs `<M7>/r8/m/*-th.txt` (main's lip-sync); clip pairs out/review/9-th2-book-01-30.6-32.4-* and 9-oolax-book-18-21.4-23.4-* (before = the same build with `&toyoff=...`). If the passes are clean, land the two as separate commits (rebase onto origin/main before each landing: r9b, the laugh tongue, and r9c also land face changes).
