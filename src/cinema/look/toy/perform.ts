@@ -6751,6 +6751,25 @@ export class Performer {
     }
     return !!m[i];
   }
+  /**
+   * LOOK_THING: the place's share of the head's turn (LOOK_PLACE_SHARE's weight) through a paced change onto or off a place,
+   * taken up with the head's own progress round, or null (the expression's, EX.place, eased over its cue): eased in round the
+   * cue, it raised the head's share in the middle of the turn and added to its pace, 09b's Felix to the door at 3.0
+   */
+  private placeTurnK(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, f: StageFrame): number | null {
+    if (!abOn('lookpace')) return null;
+    const tr = this.lookTrack(plan);
+    const W = EXPR_EASE.mood / 2;
+    for (let j = this.lookIndex(plan, t + LOOK_TURN_MAX - LOOK_TURN); j > 0 && tr[j].t + LOOK_TURN_MAX + W + LAG.head >= t; j--) {
+      const p0 = this.isPlace(tr[j - 1].name) ? 1 : 0, p1 = this.isPlace(tr[j].name) ? 1 : 0;
+      if (p0 === p1 || !this.thingPaced(plan, tr, j)) continue;
+      const lt = this.lookTurn(plan, tr, j, eye, yaw, pointOf(tr[j - 1].name), pointOf(tr[j].name), f);
+      const a = Math.min(lt.tw0 + LAG.head, tr[j].t - W), b = Math.max(lt.tw0 + lt.dur + LAG.head, tr[j].t + W);
+      if (t < a || t > b) continue;
+      return p0 + (p1 - p0) * minJerk(clamp((t - LAG.head - lt.tw0) / lt.dur, 0, 1));
+    }
+    return null;
+  }
   /** the end of the latest of this actor's own words under way after `a` that began before `cue` (or -Infinity) */
   private ownWordEnd(id: CastId, a: number, cue: number) {
     let e = -Infinity;
@@ -7241,8 +7260,10 @@ export class Performer {
     }
     const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
     const headFollow = (() => {
-      const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
-      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * Math.max(seatFar, turnFar)) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+      // (LOOK_THING: the place's share by the head's progress through a paced change, placeTurnK)
+      const pk = this.placeTurnK(plan, t, approxHead(c, body), body.yaw, pointOf, f);
+      const sh = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * (pk ?? ex[EX.place]);
+      return (sh + (Math.max(sh, SEAT_TWIST.follow) - sh) * Math.max(seatFar, turnFar)) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
     })();
     // (HEAD_LENS: on a person in one's own single, close or OTS, the face cheats toward the lens and the eyes lead to the
     // person; not the other's: June, in the foreground of 01's OTS on Felix at 53, turned her cheek and eye round to the lens)
