@@ -2,6 +2,24 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 8, window 3, pixar-keeper-r9b: 18 51.43's shirt in the window's backlight; IN PROGRESS, 14:40 UTC)
+
+`<S9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9b`.
+Tree: out/wt-keeper-r9b (detached, origin/main). Ports 5228-5231 only. WIP branch: `next-keeper-r9b`. At most 2 render
+workers (the director, 14:35 UTC: the Mac's load is ~650).
+
+**Diagnosis so far (full-r11 frames, `<S9b>/r11/seq/ltile.jpg`):** at 18 51.40-51.56 Felix stands side-on to the window
+and its light falls on the front of his tee (mustard). By 51.64 he has turned to the lens, his back to the window, and the
+tee drops to a muddy dark brown for the rest of the shot, under a face that stays bright. The face holds because the
+exposure key and CLOSE_LIGHT (look.ts ~2530-2580: `c.setKey`) light the skin only ("clothes keep the room's light").
+At the window the tee gets only FILL_FLOOR's table bounce and the env, because the window's area light (LTC) gives
+nothing to a surface that faces away. Same in 9:16.
+
+**Next:** scan 18, 18~enforce, 06 and 06~learn-values (the only films with a head near the window, winscan) for
+Felix's or June's front-lit cloth in the window's backlight. Then try a scoped cloth fix: a share of the skin's key on
+cloth near the window, with an off switch, like HAIR_WIN. If it can't be scoped cleanly, write a proposal here and land
+nothing.
+
 ## RESUME HERE (run 8, window 3, pixar-keeper-r9, from 14:10 UTC 2026-10-22; IN PROGRESS)
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9`
