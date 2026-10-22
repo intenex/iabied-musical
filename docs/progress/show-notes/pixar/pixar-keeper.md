@@ -11,12 +11,25 @@ Findings: `<M>/review-r11-port/findings.md`. Scratch: `<M>/keeper-r8w2/` (probe.
 `tools/poselog2.mts` logs head, look point and look target per aspect). Trees: out/wt-k2 = origin/main built, `vite
 preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates, :5196. WIP: branch `next-keeper-r8`.
 
-**Now trying:** (1) 18~enforce. Diagnosis so far: June's look target is FELIX all through 0-3.13 (pose log). The 9:16
-establish (pinned with book-18's, pos [-1.64,1.55,2.22]) stands on her far side from Felix, so the eye-line cheat
-(perform.ts, the look point lerped 0.35 to the lens) moves her look point round behind her (+159 deg off her seat's
-facing; Felix is at +123), into LOOK_BACK's band, which hands the look to the camera's shoulder: a straight lens stare.
-16:9's camera is in front of her, so the cheat stays at +91 deg. The live release's phone cut has the same stare
-(out/scenes/book-18~enforce_1080x1920.mp4). Trying the 9:16 establish from 16:9's side (pin edit, out/wt-kdev).
+**Landed:**
+- **18~enforce 0-3.13 and 18 0-1.70, the 9:16 opening wide** (the commit "18 and 18~enforce: the 9:16 opening wide sees
+  Felix's face..."). June's look target is Felix all through, but the 9:16 establish (pinned at [-1.64,1.55,2.22], the
+  same in both films since 10-12, so also in the live release and full-r10) stood on her far side from him. The eye-line
+  cheat (look point lerped 0.35 to the lens) took her look round behind her (+159 deg off her seat's facing; Felix is at
+  +123) into LOOK_BACK's band, which hands the look to the camera's shoulder: a straight lens stare. Now the establish
+  stands on 16:9's side, further back (pos [1.3,1.5,1.7], target [-1.0,1.25,-1.1], fov 52): Felix speaks facing us,
+  June looks up at him. QA both aspects: counts identical but 18~enforce skin-through 2 -> 0; the 9:16 cut-jumps of her
+  head swinging back from the lens (25 and 23 cm) are gone. Clips `9-port-18~enforce-0-3.13-*`, `9-port-18-0-1.70-*`.
+  **For acting (not a camera fault in general):** any wide whose lens stands on the far side of a seated looker from her
+  target can do this; the cheat's lerp shouldn't push a look past LOOK_BACK's band.
+
+**Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
+(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52. (Plus run 7's list below.)
+
+**Now:** the director's priority: 10 72.57, 11 24.30 and 13 66.10/67.80, the restored reaction cuts are one-frame
+jumps in 16:9; make them 9:16-only. Then 06 7.0-8.13 (diagnosed: no static framing keeps his face, he turns ~180 deg
+away to the homework; the fix is a cut on the look, the director's call), then the settle items (06 1.70 is Felix still
+arriving at the window into a held frame, not a camera settle).
 
 ## RESUME HERE (run 7, 2026-10-22 ~01:00-06:45 UTC, with the reset at 04:35: 9:16 WIDE BLOCKERS from the spot check at a6946902, and the hair window light; wrapped)
 
