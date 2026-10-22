@@ -51,7 +51,16 @@ so nothing changes). Not judged yet: no frames were rendered.
 **If the user prefers it:** this is a light change on one shot, so they could also pick "leave it" (the darkening is
 physically what a back-to-the-window front does). The proposal and the frames are enough for them to choose.
 
-## RESUME HERE (run 8, window 3, pixar-keeper-r9, 14:10-17:20 UTC 2026-10-22; wrapped)
+## RESUME HERE (run 8, window 3, pixar-keeper-r9, 14:10 UTC 2026-10-22-; reopened 17:30 UTC for review-r12-b's optional items)
+
+**Reopened (17:30 UTC): review-r12-b's optional 9:16 items (the director: fix only what's clearly better and calm),
+stills in `<R12b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b/i3/`:**
+(a) 08~air-gap 3.4-10.9 9:16, June's 7 s line as a small figure under the lampshade (08ag-pp.jpg): a tighter 9:16 pin;
+(b) 05 44.5-46.4 9:16, June speaks from behind in the wide (05-43-pp.jpg): likely leave (the wide is Felix's);
+(c) 06 7.20-15.53, the homework insert holds 8.3 s over June's whole line (both aspects): only by moving an existing cut
+(no extra cut beyond live); (d) 05~retrain 9:16 June's close, the laptop glow washes the bottom third (05r-glow-pp.jpg):
+a tighter 9:16 close instead of a light change. Trees: out/wt-k2 rebuilt at main on :5197, out/wt-kdev dev :5198
+(probe.sh swaps one pin line). Now: (a), then (d).
 
 **State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
 --is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
