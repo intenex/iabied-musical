@@ -422,6 +422,8 @@ const SCOOT = { delay: 0.2, dur: 0.8, lead: 0.9 };
 const SCOOT_STEP = { share: 0.55, lift: 0.035 };
 /** reading a held page: the most the head pitches down (rad); the eyes do the rest */
 const READ_PITCH = 0.1;
+/** PICK_PITCH: looking down at the phone before picking it up, the head takes what's past `eyes` rad of the eyes' share, at most `max` rad (`__toyAB.pickpitch`) */
+const PICK_PITCH = { eyes: 0.3, max: 0.15 };
 /** where a page being read is held, from the head (m at S 1.45): forward, down (its top under the chin), out to the holding hand's side (clear of the face from the front) */
 const READ = { fwd: 0.28, down: 0.265, side: 0.2 };
 /** a page turned from the reader to the other dips this far at the middle of the turn, and goes this far out to its hand's side (m at S 1.45) */
@@ -6432,6 +6434,18 @@ export class Performer {
    * track spends on someone, eased (SEAT_TWIST is for a look at someone: on a glance at a glass beside him, the chest turned
    * 11 deg and Felix's eyes dropped out of his single's band, 01 at 92.5)
    */
+  /** the look track's eased share on the thing `name` round t (as onPersonK for people) */
+  private onNameK(plan: ActorPlan, t: number, name: string) {
+    const tr = this.lookTrack(plan);
+    if (!tr.length) return 0;
+    const a = t - SEAT_TWIST.on[0], b = t + SEAT_TWIST.on[1];
+    let on = 0;
+    for (let i = this.lookIndex(plan, a); i < tr.length && tr[i].t < b; i++) {
+      const s0 = Math.max(a, tr[i].t), s1 = Math.min(b, i + 1 < tr.length ? tr[i + 1].t : Infinity);
+      if (s1 > s0 && tr[i].name === name) on += s1 - s0;
+    }
+    return ss(0, 1, on / (b - a));
+  }
   private onPersonK(plan: ActorPlan, t: number) {
     const tr = this.lookTrack(plan);
     if (!tr.length) return 0;
@@ -7121,6 +7135,21 @@ export class Performer {
         // (to nothing as the lens comes onto the eye-line, where its side flips, and as it goes round behind)
         head.yaw += s * add * kP * Math.min(1, Math.abs(d) / H.margin) * ss(H.lens[0], H.lens[1], Math.PI - Math.abs(d));
       }
+    }
+    // (PICK_PITCH: a look down at the phone before it's risen to be read, not speaking, the head takes the part of the look
+    // down that the eyes can't (past `eyes` rad below the head's own share of it), at most `max`: picking it up off the table
+    // Felix's eyes were asked 52 deg down with his head at its usual share and sat at the bottom of their sockets, 11 at
+    // 43.2-44.2, review r9; let go of as it rises (the look comes up) and while he speaks)
+    // (by the look track's share on the phone round t (as onPersonK), not its name at t: switched on at the name's cue, with the
+    // eyes already on their way down, Felix's head stepped 7 deg inside a frame, 11 at 43.27; by the eye-line's nearness to
+    // it, the phone's own placing stepped it at 12 0.60 and it took looks at things beside it, 15 14.2 and 17 34.3)
+    const kPh = abOn('pickpitch') ? this.onNameK(plan, t, 'phone') : 0;
+    if (kPh > 0) {
+      const eye = approxHead(c, body);
+      const dv = look.clone().sub(eye);
+      const lp = Math.atan2(-dv.y, Math.hypot(dv.x, dv.z));
+      const need = lp * (1 - headFollow * 0.75) - PICK_PITCH.eyes;
+      if (need > 0) head.pitch += Math.min(PICK_PITCH.max, need) * kPh * (1 - this.speakingAt(plan.id, t)) * (1 - Math.min(1, rd.read + rd.show));
     }
     // (EYE_HOLD: a held look with the eyes far round in the head brings the head round under them; measured on the head as
     // the first pass posed it, so only in the second)

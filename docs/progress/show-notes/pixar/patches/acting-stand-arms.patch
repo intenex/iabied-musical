@@ -1,0 +1,79 @@
+# acting-stand-arms.patch (pixar-acting-r7, 2026-10-21): PARKED, not on main.
+# STAND_ARMS (poses.ts armsHanging): each character's own habit in the hanging arms, so two people standing don't hang as
+# mirrors (run 6 QA (c) twin-hands; the director's ask). v1 (this patch): June's left hand 2.5 cm forward, 2 cm more bent,
+# palm turned 0.15 rad back, her right 1 cm back; Felix the same with his right.
+# What it fixed (window A/B): twin-hands 15 9:16 4.8-8.0 Felix 63% -> 34%; 13 2.0-4.5 Felix 82% -> 3%, June 79% -> 46%; 06
+# 0.5-8.0 Felix 98% -> 42%. Whole-film QA (scratch acting-r7/fq5, all 36 films both aspects vs main f7b44af6): 15 clean
+# (self 2 -> 1, twin-hands down), but NEW elsewhere:
+#   - twin-hands where the habit cancels an asymmetry from elsewhere (the body's twist and sway): 06 June 19.9-22.5 (51%),
+#     06 Felix 37.1-38.5, 08 Felix 25.25-26.5 (78%), 06~learn-values June 0-4.75 and 13.25-16.5, 08~air-gap Felix 12.5-13.5;
+#   - 01 36.5-36.6, June's left hand 2.8 cm into her pelvis as she goes to sit (base 1.6 cm, 4 -> 64 samples);
+#   - 13 1.63, Felix standing up: a 3 px strobe of his left fingers, a 2.4 cm wrist step in 9:16;
+#   - 08 18.40 a 1.9 cm cloth-through of Felix's top (9:16), 13.2 his hand through his legs 0.9 cm; 06~learn-values 2.50 the
+#     sill 1.1 -> 2.3 cm.
+# v2 (scratch acting-r7/stand-arms-v2.diff: the habit hand only, up 3.5 cm, fwd and out 1.5 cm, turn 0.2) kept most of these
+# (06 June 19.9-22.5 still new, 01's pelvis 3.4 cm).
+# Next try: an asymmetry the twin test can't cancel and that keeps hands off the body: e.g. one hand resting against the
+# thigh (a different finger pose and the wrist turned in) or in a pocket for Felix, decided per standing stretch so the
+# twist's own asymmetry adds to it (pick the hand the twist already brings forward); and keep the habit off the sit/stand
+# transitions (sitArms' `hang`) so 01's sit and 13's stand are untouched.
+From bdd970e3dcc39e667fbc8c01d8c16965962b132d Mon Sep 17 00:00:00 2001
+From: Ben Yu <intenex@gmail.com>
+Date: Wed, 21 Oct 2026 20:54:57 +0900
+Subject: [PATCH] STAND_ARMS: each character's own habit in the hanging arms,
+ so two people standing never hang as mirrors
+
+armsHanging hung both arms as each other's exact mirror: standing still, a pair of hands was 42-98% alike (15 in 9:16 at
+5.1-7.75, 54% after run 6; 06 at 0.5-1.3, 98%; 13 at 2.0-4.1, 82%), and with the other standing opposite, a twin pose.
+Now, as SEAT_LEGS does for sitting, each character carries one hand a touch differently: June her left 2.5 cm forward,
+its elbow 2 cm more bent and its palm turned 0.15 rad back, her right 1 cm back; Felix the same with his right, his left
+1 cm back. Okafor and Ada as before. Nothing moves more than 3 cm. __toyAB.standarms = false hangs the mirror.
+
+Window A/B (30 fps geometry): twin-hands 15 9:16 4.8-8.0 Felix 83 samples at 63% -> 2 at 34%; 13 2.0-4.5 Felix 64 at 82%
+-> 58 at 3%, June 12 at 79% -> 11 at 46%; 06 0.5-8.0 Felix 98% -> 42%; 13's twin-pose 31% -> 29%. 06's pre-existing hand
+in the window's reveal (back wall 6.0 cm, sill 3.0 cm at 3.3-5.0, in main too) 6.0 -> 6.5 cm and 3.0 -> 3.1 cm.
+---
+ src/cinema/look/toy/poses.ts | 21 ++++++++++++++++++---
+ 1 file changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/src/cinema/look/toy/poses.ts b/src/cinema/look/toy/poses.ts
+index 77217a8c..72a32f36 100644
+--- a/src/cinema/look/toy/poses.ts
++++ b/src/cinema/look/toy/poses.ts
+@@ -30,15 +30,30 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
+ /** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the little finger, the fingers a touch back
+  *  (flexed in, 0.15, June's hanging hand went 6 cm into her cardigan's hem at the hip, 14 at 13.4) */
+ const HANG_WRIST = [-0.06, -0.12];
+-/** arms hanging at the sides, a little forward, elbows soft */
++/**
++ * STAND_ARMS: each character's own habit in the hanging arms, so two people standing never hang as each other's mirror (as
++ * SEAT_LEGS for sitting): per hand, the wrist `fwd` ahead, `up` (the elbow bent that much more), `out` from the body (m at
++ * S 1.45), and the palm turned `turn` rad toward the back (+) about the arm. June carries her left hand a touch forward
++ * and bent, its palm turned back; Felix his right. (Mirrored exactly, standing still they were 42-54% alike as a pair of
++ * hands, and with the other standing opposite a twin pose, 15 at 5.1-7.75 in 9:16 and 24.0-25.75, run 6's QA)
++ */
++const STAND_ARMS: Record<string, Partial<Record<'L' | 'R', { fwd: number; up: number; out: number; turn: number }>>> = {
++  june: { L: { fwd: 0.025, up: 0.02, out: 0.005, turn: 0.15 }, R: { fwd: -0.01, up: 0, out: 0, turn: -0.05 } },
++  felix: { L: { fwd: -0.01, up: 0, out: 0.005, turn: -0.05 }, R: { fwd: 0.03, up: 0.025, out: 0, turn: 0.15 } },
++};
++/** look-dev: `globalThis.__toyAB.standarms = false` hangs both arms as each other's mirror (A/B) */
++const standArmsOn = () => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.standarms !== false;
++/** arms hanging at the sides, a little forward, elbows soft (and each character's habit, STAND_ARMS) */
+ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
+   const D = c.dims;
+   const lft = leftOf(yaw);
+   const fw = fwdOf(yaw);
+   const mk = (s: number): ArmPose => {
++    const hb = standArmsOn() ? STAND_ARMS[c.id]?.[s > 0 ? 'L' : 'R'] : undefined;
++    const k = c.S / 1.45;
+     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
+-    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
+-    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
++    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94 + (hb?.up ?? 0) * k).addScaledVector(lft, (0.03 + (hb?.out ?? 0) * k) * s).addScaledVector(fw, 0.04 + (hb?.fwd ?? 0) * k);
++    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3 + (hb?.turn ?? 0)));
+     return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
+   };
+   return { L: mk(1), R: mk(-1) };
+-- 
+2.54.0 (Apple Git-157)
+
