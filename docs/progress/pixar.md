@@ -380,6 +380,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **pixar-acting-r9b:** 16's point hold (gestures.ts); WIP branch next-acting-r9b.
     - **pixar-keeper-r9:** 14~warning 11.85/13.07 Felix's eye-line in his single (routed from face), the 9:16 settle after cuts, relwide/widescope/regtimes reading the 9:16 list; WIP branch next-keeper-r9.
     - **review-r12-a / review-r12-b:** the window-2 landings at full size, pop scans of full-r12 against full-r11 (16:9 / 9:16), LOUD on more lines, a 2 fps watch; findings in show-notes/pixar/review-r12.md.
+    - Added at 14:22 UTC: **review-r12-c** (lip-sync of full-r12, its section of review-r12.md), **pixar-face-r9b** (the tongue band in 01 30.80-30.87's laugh; WIP branch next-face-r9b, worktree out/wt-face-r9b), **storage-audit** (report in docs/progress/storage-2026-10-22.md; removes only regenerable build outputs, defers old worktrees to the user).
     - **If the limit cut them off:** read each builder's RESUME HERE (window 3 section) and review-r12.md first, then continue this block's steps 1-5 below (full-r12's check and mk9.py swap are still the director's).
   - **RESUME HERE (run 8 window 3, a new session on any account; written 13:45 UTC 2026-10-22):**
     0. **Read first, in this order:**
