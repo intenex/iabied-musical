@@ -6,16 +6,39 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
-## RESUME HERE (run 8, window 3, pixar-body-r9; started 23:45 JST 2026-10-22)
+## RESUME HERE (run 8, window 3, pixar-body-r9; wrapped 00:15 JST 2026-10-23 on the director's word)
 
-**Task:** the cardigan/tee slivers (cloth-through) and 09~speed-limits' "props out of place" base run (pixar.md run-8 block, item 3).
-**Where:** worktree `out/wt-body-r9` (detached at origin/main), vite on :5208 (edits) / :5209 (QA), scratch
-`/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/body-r9/`.
-WIP (if any) is pushed to branch `next-body-r9`.
-**Now trying (step 1):** a cloth-through census on HEAD: 08 first, then 01, 16, 19, 14, 07, 10, 15, 18 in both aspects:
-`npx tsx render/toy-qa.ts --base http://127.0.0.1:5209 --video book-08 --kinds cloth-through --crops 0 --out <scratch>/qa/book-08`
-(and `--scanport` for 9:16). **Next:** judge each at full size (render/frames.ts stills at the time), fix the ones that show in
-sculpt.ts/character.ts with a named constant and a `&toyoff=` switch, A/B QA both aspects, clips `out/review/9-sliver-*`.
+**State:** nothing landed in code, and there's no WIP (no branch next-body-r9). The census got through 08 only before the wrap.
+The server and worktree are removed.
+
+**The census so far (HEAD 178b6499, `toy-qa --kinds cloth-through,skin-through --crops 0`, both aspects):**
+- **08:** two items, both 9:16 only. Neither has been judged at full size yet: the stills hadn't rendered by the wrap.
+  - **18.40, 9:16:** FELIX.top through his overshirt, a 1.9 cm, 24 px patch, side view (72 deg).
+    - 0% of it is inside the overshirt's solid, and 38% of its edge has the overshirt 2 cm or more in front.
+    - So it's the tee seen through an opening (the armhole or side gap between the sleeve tube and the body), not a hole.
+    - This is the "moved" sliver from STAND_ARMS's QA (it was 18.5/18.9).
+  - **11.50, 9:16:** JUNE.outer, i.e. her cardigan's sleeve tube (part 1) through the cardigan's own body (part 0).
+    - A 0.2 cm, 7 px patch, front view, one sample.
+    - It's the same knit material on both sides, so at most a shading seam.
+    - This is the "JUNE.outer slivers in 10 films" class in keeper's run-6 QA, not the tee.
+- **16, 01, 19:** not run (stopped at the wrap).
+
+**09~speed-limits' "props out of place" (STAND_ARMS's base run):** not reproduced here. pixar-acting.md says the base was
+re-run (`<M>/fsa6/base2`, not on this Mac) and gave the same counts as the new run. A base run that's wrong once and clean on
+a re-run of the same code points to a load race in the QA run (props not yet placed when the scan started), not a code fault.
+Unverified by me: to confirm, run `toy-qa --video book-09~speed-limits --kinds held-inside,float,penetration --crops 0`
+twice on one build and compare.
+
+**Next, in order:**
+1. Look at 08 18.40 and 11.50 at full size (720x1280).
+   - `npx tsx render/frames.ts --video book-08 --at 11.5,18.4 --w 720 --h 1280 --base <port> --out <dir>`
+   - Crop the frame boxes: x 0.715-0.725, y 0.454-0.458 at 18.40; x 0.208-0.211, y 0.736-0.741 at 11.50.
+2. Finish the census with `<scratch>/census.sh` (one film at a time: `toy-qa --kinds cloth-through,skin-through --crops 0`) on 16, 01, 19, 14, 07, 10, 15, 18.
+3. Fixes, only if something shows:
+   - For Felix's armhole view: close the sleeve-to-body gap under the arm in outerPiece (felix), or tuck the tee's side under
+     the arm, as TEE_TUCK does at the front.
+   - For June's sleeve-in-body seam: SLEEVE's tube blend at the shoulder.
+   - Each fix gets a named constant and a `&toyoff=` switch, an A/B QA in both aspects, and clips `out/review/9-sliver-*`.
 
 ## RESUME HERE (run 4 stood down 2026-10-19; for a session on any machine)
 
