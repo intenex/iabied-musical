@@ -171,6 +171,8 @@ export interface GestureEnv {
   /** the cups standing on the table now (world, their base), for a seated hand riding over them (GESTURE_SIZE.liftSeated) */
   cups?: THREE.Vector3[];
   seated: boolean;
+  /** the standing habit's weight the body's hanging arms carry (poses.ts STAND_ARMS), for the standing 'lap' stroke's hang */
+  habit?: number;
 }
 
 /** fingers for a count of n (index, middle, ring; the thumb in) */
@@ -325,7 +327,7 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
         hand = frameZY(fw.clone().addScaledVector(out, -0.5).setY(-0.3), UP);
       } else {
         // (with the standing habit the standing arms carry, STAND_ARMS: `out` is this hand's own side)
-        const hb = standHabit(c, s === 'L' ? 1 : -1, 1);
+        const hb = standHabit(c, s === 'L' ? 1 : -1, env.habit ?? 0);
         wrist = sh.clone().addScaledVector(UP, -(cd.upper + cd.fore) * 0.94 + hb.up).addScaledVector(out, 0.03 + hb.out).addScaledVector(fw, 0.04 + hb.fwd);
         hand = frameZY(V(0, -1, 0).addScaledVector(fw, Math.tan(Math.atan(0.12) + hb.tilt)), out.clone().addScaledVector(fw, 0.3 + hb.turn));
       }

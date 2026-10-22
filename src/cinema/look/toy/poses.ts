@@ -34,11 +34,13 @@ const HANG_WRIST = [-0.06, -0.12];
  * STAND_ARMS: standing, each character's own habit in the hanging arms, so two people standing don't hang as each other's
  * mirror (as SEAT_LEGS for sitting): per hand, the wrist `fwd` ahead, `up` (the elbow bent that much more), `out` from the
  * body (m at S 1.45), and the palm turned `turn` toward the back (+, in the hand's facing hint). June carries her left hand
- * a touch forward and bent, its palm turned back; Felix his right. Carried by EVERY hanging-arm source with one weight, the
- * standing-ness (`habit` of armsHanging: 1 standing, 1 - the walk's carriage walking, fading out as a sit goes down, and the
- * standing 'lap' stroke's hang), so the hand never jumps where the arms' source changes: in the standing pose alone (v3) the
- * wrist jumped 4 cm as a walk handed over to it and back, 15's Felix at 2.60 and 10.63. `__toyAB.standarms = false` or
- * `&toyoff=standarms` hangs the mirror
+ * a touch forward and bent, its fingers on along the forearm, its palm turned back; Felix his right. Carried by EVERY
+ * hanging-arm source with one weight (`habit` of armsHanging: perform.ts standHabitK, 1 standing, eased out round each sit
+ * and stand, times 1 - the walk's carriage walking; the standing 'lap' stroke's hang too), so the hand never jumps where
+ * the arms' source changes: in the standing pose alone (v3) the wrist jumped 4 cm as a walk handed over to it and back,
+ * 15's Felix at 2.60 and 10.63; and it's out through a sit or a stand, as v3 had it: carried into them, June's hand went
+ * 2.8 cm into her pelvis as she sat (01 at 36.5) and Felix's fingers strobed as he stood (13 at 1.63).
+ * `__toyAB.standarms = false` or `&toyoff=standarms` hangs the mirror
  */
 // (`tilt`: the fingers tilted forward (+, rad), the hand carrying on the line of the forearm the more-bent elbow brings
 // forward. Turned only about the vertical (`turn`) and moved fore and aft, the habit was undone by the chest's own twist,
@@ -75,10 +77,11 @@ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
   return { L: mk(1), R: mk(-1) };
 }
 
-export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, face: FacePose = {}): BodyPose {
+/** standing on a spot, the arms hanging with `habit` of the standing habit (STAND_ARMS; perform.ts eases it round sits and stands) */
+export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, face: FacePose = {}, habit = 1): BodyPose {
   const D = c.dims;
   const pelvis = new THREE.Vector3(x, D.hip * 0.985, z);
-  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw, 0, 1), spine: { lean: 0.02 }, face };
+  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw, 0, habit), spine: { lean: 0.02 }, face };
 }
 
 /**
