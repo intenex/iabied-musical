@@ -705,7 +705,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
   ],
   "book-05~retrain": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
-    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.4, 1.55, 2.4], "target": [-0.04, 1.3, -0.27], "fov": 52},
   ],
   "book-06": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
@@ -718,8 +718,8 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
   "book-06~learn-values": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 4, "asp": "land", "kind": "wide", "t0": 13.15, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
-    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
-    {"i": 4, "asp": "port", "kind": "wide", "t0": 13.15, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-0.15, 1.45, 3], "target": [-0.75, 1.25, -1.0], "fov": 48},
+    {"i": 4, "asp": "port", "kind": "wide", "t0": 13.15, "pos": [-0.15, 1.45, 3], "target": [-0.75, 1.25, -1.0], "fov": 48},
   ],
   "book-07": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},

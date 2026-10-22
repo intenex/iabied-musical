@@ -37,14 +37,21 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   -0.7; eyeline.mts: 29 and 27 deg. QA: 16:9 other-in-single 0 -> 1 (her shoulder, meant), 9:16 laptop occluder 8 -> 17%.
   Clips `9-eyeline-book-14~warning-11.3-13.5-*`, `9-port-14~warning-11.3-13.5-*`.
 
+- **05~retrain 0-3.60 and 06~learn-values 0-4.80 / 13.15-16.55: the 9:16 wides frame the speaker** (the commit
+  "05~retrain and 06~learn-values: the 9:16 wides frame the speaker..."). 05~retrain's establish from the back left
+  (pos [-1.4,1.55,2.4] -> [-0.04,1.3,-0.27] fov 52): Felix centred at the stove. 06~learn-values' establish and 13.15 wide
+  ([-0.15,1.45,3] -> [-0.75,1.25,-1.0] fov 48): the pair at the window centred, twice the size. QA: counts identical.
+
 **Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
 (t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.75
-(k 0.8, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1). (Plus run 7's list below.)
+(k 0.8, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1); 05~retrain port establish i 0 (above); 06~learn-values port establish i 0 and wide i 4
+at 13.15 (above). (Plus run 7's list below.)
 
 **Now:** 06 7.0-8.13, the director chose (a): LOOK_CUT in director.ts, an `@shot insert X` cuts on a preceding `@do
 <who> look X` (06 at 7.20 instead of 8.13), WIP in out/wt-kdev and on next-keeper-r8; the 36-film shot-list diff (both
-aspects) must show only 06. The item-4 pins (05~retrain's and 06~learn-values' 9:16 wides re-aimed on the speakers) are in QA
-(out/wt-props, `<M>/keeper-r8w2/item4.patch`). Diagnosed and left (the director agreed): the settle items (in all three
+aspects) shows only 06 (06's close ends 7.20, the insert starts there); 06's QA in both aspects is running (out/wt-kdev
+at 594e87da + LOOK_CUT, dist-06 on :5199; `<M>/keeper-r8w2/lookcut.patch`). Then the 16:9 OTS polish at 14~warning 11.54
+(the director: June's shoulder ~30% of the frame; k 0.8 -> 0.65 narrows it to ~18% at 30-31 deg). Diagnosed and left (the director agreed): the settle items (in all three
 the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
 08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it) and 18 51.43's tee
 (the window's backlight as he turns; the close key lights the face only, a show-wide light change).
