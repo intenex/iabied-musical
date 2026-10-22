@@ -10,7 +10,7 @@ Scratch: `<A>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musi
 
 A whole-frame and a cropped frame-difference scan of every pair shows no new one-frame jumps: the only spikes are the cuts, at the same frames before and after (06's LOOK_CUT moves its cut from 8.13 to 7.20, as intended).
 
-- **9-th, 01 31.47 (a9d11486 LEAD.th, TH_RISE): slightly better, no new fault.** The tongue for "The" now shows from 31.57, one frame later than before (31.53), for 5 frames; the voice's bump is at about 31.67, so it still leads by about 3 frames. At speed it reads as a TH, not as licking the lips. 30.80-31.27 is identical before and after (the pink band at 30.83-30.90 is still there; minor). `<A>/strips/th-mouth.jpg`, `<A>/strips/th-early.jpg`.
+- **9-th, 01 31.47 (a9d11486 LEAD.th, TH_RISE): one frame later, no new jump; the shape is still review-r12-c's fault (face).** The tongue for "The" now shows from 31.57, one frame later than before (31.53), for 5 frames, still about 3 frames ahead of the voice. I first read it as a passable TH at speed; review-r12-c's taller crop with the audio wave shows the jaw drops to a vowel-sized opening with the tongue flat on the lower lip, which is the fault to fix (their item, routed to face). 30.80-31.27 is identical before and after (the pink band at 30.83-30.90 is face's measured rest-tongue item). `<A>/strips/th-mouth.jpg`, `<A>/strips/th-early.jpg`.
 - **9-turnsit, 14 13.6-17.5 (d6433ae5 TURN_SIT): better.** In June's close at 14.20-14.60 her eyes were pinned in the outer corners (a side-eye); now they rest near the middle with a small glance, and the head carries the turn. The wide from 14.70 (the walk and the sit) is the same, with no new motion. `<A>/strips/turnsit-face.jpg`, `<A>/strips/turnsit.jpg`.
 - **9-standarms, 15 4.8-8 (79b72fdb STAND_ARMS v6): natural, no pops.** Felix's hanging arms are relaxed, palms in, and the local (arm-crop) difference scan is the same as before frame for frame. The only visible change: at the clip's start his near hand eases down from the counter edge to hanging over 4.80-5.03 (7 frames, smooth; before, it was hidden behind his body). `<A>/strips/standarms.jpg`, `<A>/strips/standarms-start.jpg`.
 - **9-laughglow, 19 49.8-53 (86fd170c LAUGH_GLOW): better, natural.** Out of the laugh (51.10-51.40) the lids now sit a little lower and the brows come in lower and flatter; the startled wide-eyed look with white above the iris is gone, and she reads warm. The laugh itself (50.70-51.00) is the same. No new jumps. `<A>/strips/laughglow.jpg`.
@@ -19,6 +19,31 @@ A whole-frame and a cropped frame-difference scan of every pair shows no new one
 - **9-loud (4873bc75):** the director already compared all three pairs; item 3 below checks fresh lines instead.
 - **The 19 28-34 far iris (c555bd4e EYE_FAR.read):** no clip pair was made; it's checked in full-r12's 19 against full-r11 when 19 finishes (below).
 - **In full-r12's finished films:** 01 31.5's TH matches the after-clip (`<A>/stills/th-r12-check.png`).
+
+### 2. Pop scan, full-r12 16:9 against full-r11 (as the films finish)
+
+Method: `<A>/popscan.py` (4x3 blocks) and `<A>/popscan2.py` (8x6 blocks, finer): every frame-to-frame difference at 160x90 per block; a one-frame jump is a block whose difference is over 4 (of 255) above, and 2.5x, both neighbours'; a cut is a whole-frame difference over 22. A jump is NEW when r11 has none within 2 frames. Every NEW flag is looked at as 4 frames of r11 over r12 at full size (`<A>/popview.sh`, stills `<A>/pops/<film>-<frame>.png`, sets `<A>/pops/s2.jpg`-`s5.jpg`). Results per film: `<A>/ps2-<film>.txt`.
+
+| film | cuts r12/r11 | cut changes | NEW flags | what they are |
+|---|---|---|---|---|
+| 01 | 24/24 | none | 59.50, 59.67 | mouth opening on a syllable, the same shapes as r11 (r12 closes one frame tighter at 59.47) |
+| 02 | 12/12 | none | none | |
+| 03 | 14/14 | none | 29.67 | mouth opening, same as r11 |
+| 04 | 9/9 | none | 36.10 | a blink, same as r11 |
+| 05 | 13/13 | none | 60.00 | a blink, same as r11 |
+| 06 | 10/10 | 8.13 -> 7.20 (LOOK_CUT, intended) | 19.23, 27.40 | background move behind Felix and the pencil cup, identical to r11 (r11's was just under the threshold) |
+| 10 | 17/17 | none | 40.83, 66.33 | a closure and a pucker, same as r11 |
+| 11 | 9/9 | none | 21.47, 38.73 | mouth shapes, same as r11 (see the note below) |
+| 12 | 9/9 | none | none | |
+| 13 | 12/12 | none | 8.80 | a smile's closure, same as r11 |
+| 14 | 9/9 | none | 2.50 | a head turn, same as r11 |
+| 15 | 14/14 | none | 41.50 | mouth closing, same as r11 |
+
+**No new one-frame jumps in these 12 films.** The scan does see the four r11 jump cuts, and all four are gone in r12: 10 72.60, 11 24.33, 13 66.13 and 67.83 flag only in r11 (the keeper's 70bd09d5 holds). 00 is 6.5 s with no flags.
+
+Notes (pre-existing, not new, for face's list at low priority):
+- 11 38.70 -> 38.73: a wide-open mouth drops to a small pucker in one frame (r11 the same). At speed it's a fast W.
+- 11 21.47-21.50: r12's opening reads as a flat black slot where r11 showed the tongue's red. Very subtle; `<A>/pops/book-11-644.png`.
 
 ## 9:16 (review-r12-b)
 
