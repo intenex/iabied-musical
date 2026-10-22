@@ -68,3 +68,36 @@ There are no blockers. The jump scan found no camera jumps or whip pans inside s
    - 01 97-100: a blurred sleeve fills the glass insert.
    - 05 and 15: a lampshade fills the top of the over-the-shoulder shots.
    - Small figures in the tall wides of 03, 08, 14 and 16.
+
+## Acting, eyes and body (r10 against r11, 16:9)
+**Regression: four new one-frame jump cuts in 16:9 (director-confirmed at 13 67.8).** All four are in seated two-shot wides:
+- 13 66.10 and 67.80 ("One try.")
+- 11 24.30 ("Our?")
+- 10 72.57 ("So listen.")
+
+They are the reaction cuts that 5a941a33 and 0174b8c3 restored for 9:16. In 16:9 the "two" framing is nearly the wide's, so each plays as a 25-50 px jump. These are the same spots review-r5 and r6 flagged, and r10 is steady at all four. Routed to the **keeper**: make the cuts 9:16-only.
+
+**Targeted checks:**
+- **Fixed:**
+  - WALK_SIDE (13 2.5-3.6: one natural look round)
+  - HAIR_WIN (18 13.4)
+  - PICK_PITCH (11 43.3: reads as looking at the phone)
+- **Better:**
+  - SEAT_TWIST.reach (18 14.5-16.6: June's smile reads warm, not sly)
+  - 17 34.8 (the face sits above the paper)
+- **Same as r10:**
+  - EYE_HOLD.thing at 18 16.8: it already read fine.
+  - The bowed head at 15, 13 61.4, 01 92 and 02 3.6: all fixed against r9 already in r10.
+  - 14 13.8-16.4: the held eyes read as a 0.3 s glance back at 15.30, which is acceptable.
+
+**Pop scan:** apart from the four jump cuts and 13's lamp, all 146 non-cut flags are mouth shapes, blinks or fast hand gestures. There are no head or body pops.
+
+**Faults:**
+1. **14~warning 11.57-13.23, Felix's single ("That was small."), 16:9 (face; same as r10).** The irises sit in the corners while the head doesn't turn, which reads as a shifty sideways glance. Worst at 11.83-11.87 (#355-356) and 13.03-13.10 (#391-393).
+2. **19 28-34, June's close (face; same as r10).** Her far iris sits in the outer corner of its opening, a mild wall-eye at full size.
+3. **14 34.47-34.67, Felix (acting; subtle, pre-existing).** A 60° head turn in 6 frames, starting before his line ends.
+4. **Felix's point at June, 16 29.7-31.6 ("Don't. Don't use Ada.").** It reads clearly and naturally, with his eyes on her. One nit for acting: the arm is held dead level for 1.8 s and the finger aims a little low.
+
+**June's laugh at 19 50 and 01 31:** attractive and normal at playback speed. The lip-sync reviewer's and director's post-laugh eye pop is at 51.0-51.4; face is softening it (LAUGH_GLOW).
+
+**Clean:** every other film.
