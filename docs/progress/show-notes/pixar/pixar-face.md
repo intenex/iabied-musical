@@ -2,6 +2,16 @@
 
 The face: rubric rows 1 (appeal of the head), 2 (expression), 3 (the mouth's shapes) and 4 (the eyes and lids). Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-face. What's built, the constants and the recipes: [../look-toy.md](../look-toy.md) › "pixar-face now".
 
+## RESUME HERE (run 8, window 3, pixar-face-r10b, from 17:15 UTC 2026-10-22; branch `next-face-r10b`, each QA-clean step lands on main)
+
+`<M10>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r10b`. Worktree `out/wt-face-r10b` (detached at origin/main, node_modules linked). Ports 5200-5203 only; at most 3 QA lanes. face-r9 keeps lipsync.ts; this builder owns the face.ts items, in order:
+1. The laugh's tongue band, 01 30.80-30.87 (face-r9b's cause below): fix (a), the resting tongue down and back × `laughW` (face.ts tongue matrix), a named constant with an off switch; check every laugh tag (01 24.39 / 48.9 / 68.09 / 76.63 / 89.25, 02 3.77, 04 17.9, 06 19.89, 09 31.79, 13~ai-checks-ai 14.05, 14 9.99, 15 3.5, 19 50.2) in both aspects; clip pair `out/review/9-laughtongue-book-01-30.2-32.0-*`.
+2. The tongue-rise interior glitch (18 22.77, 03~look-inside 13.73-14.23, 19 44.33): find the cause at full size. First guess to test: STROBE's sub-frames (look.ts strobePoints follows the jaw, not the tongue's tip, so a fast tongueUp is drawn as 4 copies: "a fan of white streaks"); else a mesh/depth fault.
+3. The lid band for 2 frames at 01 43.8 (maybe the same sub-frame cause on a fast lid).
+4. Polish: June's resting upper lids on dry/tired lines (01 42.2-44.4, 02 22.0, 04 24.5, 17 15.9-25); only if a slightly higher rest reads clearly more present and natural (a clip pair either way). face-r9's `next-face-lids` (eb6e0230 LIDS.stack) is an option.
+- Now (17:15): building origin/main into `<M10>/dist-main` (served on :5200) for the baseline frames of all four items.
+- Next command if cut off: `cd out/wt-face-r10b && git fetch && git log --oneline origin/main..origin/next-face-r10b` (the WIP), rebuild `npx vite build --outDir <M10>/dist-<x> --emptyOutDir`, serve `npx vite preview --outDir <M10>/dist-<x> --port 5201 --strictPort --host 127.0.0.1`.
+
 ## RESUME HERE (run 8, window 3, pixar-face-r9, from 14:40 UTC 2026-10-22; branch `next-face-r9`, each QA-clean step lands on main)
 
 `<M9>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/face-r9` (this window's builds, QA and clips); `<M7>`'s helpers (below) still exist and are reused (`<M7>/bin/qaf.sh`, `<M7>/r8/metrics.sh`, `<M7>/bin/clipsab2.sh`). Ports 5191/5192/5194 (5193 is someone's dev server; 5184/5185 are full-r12's).
