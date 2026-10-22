@@ -36,6 +36,8 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   sideways glance. Swing (i 2) 16:9 -0.15 -> -0.75 (an over-the-shoulder, June's back soft at the left), 9:16 -0.44 ->
   -0.7; eyeline.mts: 29 and 27 deg. QA: 16:9 other-in-single 0 -> 1 (her shoulder, meant), 9:16 laptop occluder 8 -> 17%.
   Clips `9-eyeline-book-14~warning-11.3-13.5-*`, `9-port-14~warning-11.3-13.5-*`.
+  Then the director's polish (the commit "14~warning: the over-the-shoulder ... takes less of June's shoulder"): 16:9
+  k 0.8 -> 0.6 and ang -0.78, her shoulder ~30% -> ~17% of the frame at 30 deg; other-in-single 14% -> 6%.
 
 - **05~retrain 0-3.60 and 06~learn-values 0-4.80 / 13.15-16.55: the 9:16 wides frame the speaker** (the commit
   "05~retrain and 06~learn-values: the 9:16 wides frame the speaker..."). 05~retrain's establish from the back left
@@ -48,12 +50,11 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   both aspects: only 06 changes. QA: counts identical. Clips `9-lookcut-book-06-5.5-9.5-*` (16:9), `9-port-06-5.5-9.5-*`.
 
 **Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
-(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.75
-(k 0.8, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1); 05~retrain port establish i 0 (above); 06~learn-values port establish i 0 and wide i 4
+(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.78
+(k 0.6, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1); 05~retrain port establish i 0 (above); 06~learn-values port establish i 0 and wide i 4
 at 13.15 (above). (Plus run 7's list below.)
 
-**Now:** the 16:9 OTS polish at 14~warning 11.54 (the director: June's shoulder ~30% of the frame): land ang -0.78, k 0.8 -> 0.6
-narrows it to ~17% at 30 deg (eyeline.mts); QA in out/wt-props (dist-w14b, :5196) against the landed f0a5cbac state (`<M>/keeper-r8w2/c/w14`). Diagnosed and left (the director agreed): the settle items (in all three
+**Now:** the director's list is done; waiting for "wrap up". Diagnosed and left (the director agreed): the settle items (in all three
 the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
 08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it) and 18 51.43's tee
 (the window's backlight as he turns; the close key lights the face only, a show-wide light change).
