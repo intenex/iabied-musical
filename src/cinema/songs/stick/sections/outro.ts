@@ -90,6 +90,12 @@ const CAM = {
    *  waterline in the middle, the mind over the sea at the upper right (she turns to face it here) */
   bP: { pos: new THREE.Vector3(-0.2, 2.75, 4.4), tgt: new THREE.Vector3(-10.6, -6.75, -54.7), fov: 50 },
 };
+/** the fire is behind his card's plane, so its light never reaches the face we see: a warm bounce off the
+ *  fire-lit sand in front of him (a point light low on the camera side) lights his hands and the work, and
+ *  dies with the fire. Position (world m), intensity at FIRE_LOW, range */
+const BOUNCE = { at: new THREE.Vector3(-0.9, 0.42, 1.55), power: 1.6, range: 2.6, color: 0xff9a52 };
+/** his self-light (builder A's lift2): a touch more than the default so the obsidian work reads */
+const SKEPTIC_LIFT = 0.07;
 /** the moon's and the mind's glade on the wave crests (builder A's glade, 1 = default) */
 const GLADE = 0.55;
 /** lens */
@@ -100,6 +106,7 @@ const GRADE = { exposure: 1.02, vignette: 0.55 };
 
 // ---------------------------------------------------------------- state
 interface World {
+  bounce: THREE.PointLight;
   shore: PsShore;
   skeptic: CodexFigure;
   lookout: CodexFigure;
@@ -164,7 +171,10 @@ const section: CinemaSection = {
     lookout.speak(T.this, T.mindEnd + 0.3, { kind: 'whisper', words: [T.this, T.time, T.the, T.ship, T.mind] });
     const mind = new LatticeShip(cin);
     ctx.group.add(mind.group);
-    W = { shore, skeptic, lookout, mind };
+    const bounce = new THREE.PointLight(BOUNCE.color, 0, BOUNCE.range, 1.5);
+    bounce.position.copy(BOUNCE.at);
+    ctx.group.add(bounce);
+    W = { bounce, shore, skeptic, lookout, mind };
   },
 
   update(ctx, sub: SubFrame) {
@@ -173,7 +183,8 @@ const section: CinemaSection = {
     // the mind first (the shore reads its light for the glade on the waves)
     W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND.shipPos(), scale: MIND.scale, heading: MIND.heading, light: 1 });
     // he faces the fire (to his right, +x), his back to the sea, knapping a fresh edge onto his obsidian
-    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, knap: HITS, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
+    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, knap: HITS, lift2: SKEPTIC_LIFT, shieldPlant: 1, shieldAt: SHIELD_AT });
+    W.bounce.intensity = BOUNCE.power * (fireAt(t) / FIRE_LOW);
     // she looks out to the mind (to her left, -x), still
     W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
