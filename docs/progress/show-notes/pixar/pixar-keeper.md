@@ -60,7 +60,10 @@ stills in `<R12b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied
 (c) 06 7.20-15.53, the homework insert holds 8.3 s over June's whole line (both aspects): only by moving an existing cut
 (no extra cut beyond live); (d) 05~retrain 9:16 June's close, the laptop glow washes the bottom third (05r-glow-pp.jpg):
 a tighter 9:16 close instead of a light change. Trees: out/wt-k2 rebuilt at main on :5197, out/wt-kdev dev :5198
-(probe.sh swaps one pin line). Now: (a), then (d).
+(probe.sh swaps one pin line; run it with BLK=0, the plans table: without it the regex finds nothing after the wides
+table and the frames are of the unchanged pin). (a) probed: port i 1's ots fov 40 -> 26 (D, th, hk kept) frames June at a
+readable medium size with the lampshade out (`<S>/p/ag-full7.jpg`, a1): the candidate. Now probing (d): 05~retrain port i 1
+and i 3 (asSingle ots on June) with z 0.8 / 0.75 to lift the frame's bottom off the glowing table.
 
 **State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
 --is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
