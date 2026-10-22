@@ -73,6 +73,13 @@ out/review/9-port-08~air-gap-3.0-11.2-r9-{before,after}.mp4, 9-port-05~retrain-3
 {D 1.5, th 0.38, hk 0.35, fov 26}; book-05~retrain port ots JUNE i 1 (t0 3.57) and i 3 (t0 11.98): adj z 0.8 (ang 0.52
 and every key, k 1, dy 0, lead 1, asSingle kept). Servers stopped and dists removed again at 18:45.
 
+**Agreed with face-r10b (18:55 UTC):** it may land FACE_STROBE in look.ts strobePoints: 5 head-space points per face
+(the lids' edge middles and the tongue tip, from face.ts strobePoints) after the jaw's two, `&toyoff=facestrobe` off,
+for 01 44.07's lid band (a blink drawn as 3-4 stacked edges). My conditions: always 5 points per figure (NaN when
+hidden), fresh vectors, toyoff parsed in look.ts with a byte-identical off check, the sub-frame cost (`&toystrobelog` sum
+of n on 01, 16 and 19, both aspects) in its commit, and the QA's strobe/snap and continuity kinds. No camera or pin
+change.
+
 **State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
 --is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
 before it is an empty commit with the same message), 04932124 (the tools' aspect flag), 781c512e (review-r12.md's three
