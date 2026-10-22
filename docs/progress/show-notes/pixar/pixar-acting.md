@@ -8,7 +8,7 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9` (tools copied from acting-r7's `<M>/tools`, paths rewritten to `<S>` and the tree out/wt-acting-base; `<S>/tools/notepush3.sh "<msg>"` pushes `<S>/w3note.md` as this section). Ports 5211-5213 (acting-r9b has 5214-5216). 16's point hold (aimPointArm/POINT_HOLD) is acting-r9b's, not mine.
 
-**The plan, in order:** (1) CHEAT_BACK try 2 (QA, land); (2) 14 34.5's look pacing (Felix's look June -> stove: calmer peak rate, not before "can." ends).
+**The plan, in order (the director, 14:30 UTC):** (1) CHEAT_BACK try 2 (QA, land); (2) then the CHEAT_BACK scan's remaining cases if try 2 doesn't cover them: 13 3.0-3.2 walking, 06 9:16 0-0.4, 15 2.2 (`<M>/backscan-*.txt`). 14 34.5's look pacing went to pixar-acting-r9c (not mine); 16's point hold to pixar-acting-r9b. Rebase onto origin/main before landing (r9b and r9c land acting changes too).
 
 **NOW (14:20 UTC): CHEAT_BACK try 2.** WIP = branch `next-acting-r9` (ab9289df = 3c588594 cherry-picked onto origin/main bcc5756b; tsc running). Tree out/wt-acting-base (detached on it), dist `dist-cb` served on :5211. Next commands (from out/wt-acting-base):
 - (a) stills 10 29.5-33.5 both aspects, base `&toyoff=cheatback` vs on (`<S>/tools/st.sh` or fr.sh);
@@ -19,6 +19,7 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 ### Run 8 window 3 log (oldest first)
 - 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
+- 14:30 UTC: the director moved 14 34.5's look pacing to pixar-acting-r9c. Probes running: `<S>/h10/{base,new}-{land,port}.txt` (hyaw book-10 FELIX 29.5-33.5 at 30 fps, base AB cheatback false), stills `<S>/st10/{base,new}-{land,port}/` (machine load 350-800).
 
 ## RESUME HERE (run 8, window 3, pixar-acting-r9b: 16's point hold; started 14:20 UTC 2026-10-22)
 
