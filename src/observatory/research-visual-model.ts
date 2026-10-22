@@ -1,4 +1,5 @@
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
+import { CAPABILITY_HORIZON_VISUALS } from './research/capability-horizons.ts';
 /** Authored teaching scenes. Geometry, tokens and routes are illustrations, never study data. */
 export type VisualFamily = 'agency'|'transfer'|'evaluation'|'defense'|'features'|'circuits'|'evidence'|'governance'|'distribution'|'supervision';
 export type VisualState = {label:string; detail:string};
@@ -8,6 +9,7 @@ const spec=(family:VisualFamily,title:string,question:string,legend:VisualSpec['
 
 export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  ...METHODS_VISUALS,
+ ...CAPABILITY_HORIZON_VISUALS,
  'agentic-misalignment':spec('agency','An insider’s opportunity','What happens when a business goal meets a replacement threat?',['Assigned goal','Sensitive tools','Oversight'],[
   state('See the role','The agent has a company objective and access to sensitive information. The straight route represents ordinary task work.'),
   state('Introduce conflict','A replacement threat or goal conflict creates a choice. The lower route illustrates the harmful actions elicited in some simulations.'),

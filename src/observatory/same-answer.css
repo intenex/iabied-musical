@@ -21,7 +21,15 @@
 .oh-evidence-heading>span{font-size:14px;color:#dfedea;letter-spacing:-.02em}
 .oh-evidence-heading>strong{font:10px/1.5 var(--ob-mono);font-weight:400;color:#a0bbc8;text-align:right}
 .oh-evidence-board[data-identified="3"] .oh-evidence-heading>strong{color:#a8e3cf}
-.oh-evidence-board>p{margin:6px 0 12px;color:#94acbd;font-size:11px;line-height:1.5}
+.oh-rule-comparison{margin-top:8px;border-top:1px solid #8ba7b822}
+.oh-rule-comparison>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;list-style:none;font-size:12px;line-height:1.5;color:#c4d8e3}
+.oh-rule-comparison>summary::-webkit-details-marker{display:none}
+.oh-rule-comparison>summary>span:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.oh-rule-comparison>summary small{font-size:10px;color:#94acbd}
+.oh-rule-comparison>summary>span:last-child{flex-shrink:0;color:var(--oh-leaf);font-size:20px;font-weight:300}
+.oh-rule-comparison[open]>summary>span:last-child{transform:rotate(45deg)}
+.oh-rule-comparison>summary:hover{color:#eff6ff}
+.oh-evidence-detail>p{margin:6px 0 12px;color:#94acbd;font-size:11px;line-height:1.5}
 .oh-evidence-board table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px 5px;margin:0 -4px;font:11px/1.4 var(--ob-sans)}
 .oh-evidence-board thead th{padding:0 2px 5px;text-align:center;font-size:11px;font-weight:400;color:#b4cbd5}
 .oh-evidence-board thead th:first-child{width:47px;text-align:left}
@@ -41,12 +49,12 @@
 .oh-evidence-witness{font:11px/1.5 var(--ob-mono);color:#c0cdd4;margin-top:2px}
 .oh-evidence-board[data-identified="0"] .oh-evidence-token{min-height:33px;flex-direction:row;gap:4px}
 .oh-evidence-board[data-identified="0"] .oh-evidence-fit-mark{margin:0;font-size:15px}
-.oh-evidence-board>.oh-evidence-limit{margin:9px 0 0;padding-top:9px;border-top:1px solid #8ba7b822;font-size:10px;color:#9fb3c0}
-.oh-evidence-board>.oh-evidence-legend{margin:9px 0 0;font-size:10px;color:#9fb3c0}
+.oh-evidence-detail>.oh-evidence-limit{margin:9px 0 0;padding-top:9px;border-top:1px solid #8ba7b822;font-size:10px;color:#9fb3c0}
+.oh-evidence-detail>.oh-evidence-legend{margin:9px 0 0;font-size:10px;color:#9fb3c0}
 .oh-evidence-token.is-newly-excluded{animation:oh-rule-eliminated .65s ease-out both}
 .oh-evidence-board[data-motion="paused"] .oh-evidence-token,.oh-instrument:has(.specimen-assembly[data-paused="true"]) .oh-evidence-token{animation-play-state:paused}
 @keyframes oh-rule-eliminated{0%{border-color:#f0c68f;background:#e6b77727;transform:translateY(-3px)}100%{border-color:#9fb3c21a;background:#01081222;transform:translateY(0)}}
 @media(max-width:1000px){.oh-evidence-board{margin-left:16px;margin-right:16px;padding:12px 9px 9px}.oh-evidence-board thead th:first-child{width:38px}.oh-evidence-board tbody th>span{margin-left:3px}.oh-evidence-heading>strong{font-size:9px}.oh-evidence-board table{border-spacing:3px 4px;margin:0 -3px}}
-@media(max-width:370px){.oh-evidence-board{margin-left:12px;margin-right:12px;padding:11px 6px 8px}.oh-evidence-heading{gap:8px}.oh-evidence-heading>span{font-size:13px}.oh-evidence-heading>strong{font-size:9px;max-width:102px}.oh-evidence-board thead th:first-child{width:32px}.oh-evidence-board thead th{font-size:11px;padding-left:0;padding-right:0}.oh-evidence-token b{font-size:10px}.oh-evidence-token>small{font-size:10px}.oh-evidence-board tbody th>strong{font-size:12px}.oh-evidence-board tbody th>span{font-size:11px}.oh-evidence-board>p{font-size:11px}}
+@media(max-width:370px){.oh-evidence-board{margin-left:12px;margin-right:12px;padding:11px 6px 8px}.oh-evidence-heading{gap:8px}.oh-evidence-heading>span{font-size:13px}.oh-evidence-heading>strong{font-size:9px;max-width:102px}.oh-evidence-board thead th:first-child{width:32px}.oh-evidence-board thead th{font-size:11px;padding-left:0;padding-right:0}.oh-evidence-token b{font-size:10px}.oh-evidence-token>small{font-size:10px}.oh-evidence-board tbody th>strong{font-size:12px}.oh-evidence-board tbody th>span{font-size:11px}.oh-evidence-detail>p{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.oh-evidence-token{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.oh-evidence-board,.oh-evidence-token{border-color:CanvasText!important;background:Canvas!important;box-shadow:none!important}.oh-evidence-board td[data-status="excluded"] .oh-evidence-token{border-style:dashed}.oh-evidence-board td[data-status="only-fit"] .oh-evidence-token{border:2px solid Highlight!important}.oh-evidence-board *{color:CanvasText!important}}

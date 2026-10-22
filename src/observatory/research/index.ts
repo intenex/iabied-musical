@@ -2,11 +2,12 @@ import { METHODS_STUDIES } from './methods.ts';
 import { EMPIRICAL_STUDIES } from './empirical.ts';
 import { FOUNDATIONAL_STUDIES } from './foundations.ts';
 import { INCIDENT_STUDIES } from './incidents.ts';
+import { CAPABILITY_HORIZON_STUDIES } from './capability-horizons.ts';
 import type { ResearchStudy } from './types.ts';
 export { RESEARCH_CATEGORIES } from './types.ts';
 export type { ResearchStudy, ResearchCategory, ResearchSignal, ResearchIncident } from './types.ts';
 
-export const RESEARCH_STUDIES: ResearchStudy[] = [...EMPIRICAL_STUDIES, ...FOUNDATIONAL_STUDIES, ...METHODS_STUDIES, ...INCIDENT_STUDIES]
+export const RESEARCH_STUDIES: ResearchStudy[] = [...EMPIRICAL_STUDIES, ...FOUNDATIONAL_STUDIES, ...METHODS_STUDIES, ...INCIDENT_STUDIES, ...CAPABILITY_HORIZON_STUDIES]
   .sort((a,b) => b.priority-a.priority || b.year-a.year || a.shortTitle.localeCompare(b.shortTitle));
 export const getStudy = (id: string) => RESEARCH_STUDIES.find(study => study.id === id);
 export const READING_TRAILS = [

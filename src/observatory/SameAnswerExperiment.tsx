@@ -15,6 +15,7 @@ function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions
   const motion = useHomeMotion<HTMLElement>();
   return <section ref={motion.ref} className="oh-evidence-board" aria-label="What your examples distinguish" data-identified={identified} data-motion={motion.running ? 'running' : 'paused'}>
     <div className="oh-evidence-heading"><span>What still fits?</span><strong>{identified === 3 ? 'All three distinguished' : `${identified} of 3 distinguished`}</strong></div>
+    <details className="oh-rule-comparison"><summary><span>Compare the possible rules <small>Optional</small></span><span aria-hidden="true">+</span></summary><div className="oh-evidence-detail">
     <p>Could it pick the star, the gold object, or the left object?</p>
     <table><caption className="ob-sr-only">Three possible rules: pick the star, pick the gold object, or pick the left object. Compare each program using only examples you have run. A ruled-out option disagrees with an observed answer.</caption><thead><tr><th scope="col">Program</th>{RULES.map(rule => <th scope="col" key={rule.id} aria-label={rule.label}>{rule.short}</th>)}</tr></thead><tbody>{RULES.map(program => {
       const evidence = homeRuleEvidence(program.id, tested);
@@ -28,6 +29,7 @@ function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions
     })}</tbody></table>
     <p className="oh-evidence-legend">In each ruled-out cell: expected answer ≠ observed answer.</p>
     <p className="oh-evidence-limit">{identified === 3 ? 'These examples separate these three rules. Other rules could still fit.' : '“Still fits” means possible, not proven. A different example can change that.'}</p>
+    </div></details>
   </section>;
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createSequenceModel, createSequenceTraining, SEQUENCE_CONFIG, SEQUENCE_DATA, SEQUENCE_LIMITS, SEQUENCE_SYMBOLS, sequenceExample, sequenceForward, sequenceMetrics, sequenceRouteWrite, sequenceSplit, trainSequenceChunk, type SequenceMetrics, type SequenceRoute, type SequenceTrace } from './sequence-model';
 import './sequence-lab.css';
+import {SequenceComputationStory} from './SequenceComputationStory.tsx';
 
 const COLORS = ['#e9ba81', '#b2dcce', '#c6b2e2', '#a6cfe7', '#e8aaa8', '#d2dca1'];
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
@@ -118,6 +119,7 @@ export function SequenceLab({ active = true }: { active?: boolean }) {
       <div className="sq-readout"><div><span>{resultLabel}</span><strong><SymbolMark id={trace.prediction}/>{symbol(trace.prediction)}<small>{percent(trace.final[trace.prediction])}</small></strong></div><p>{trace.prediction === example.target ? <>Matches this rule answer.</> : <>The rule wants <b>{symbol(example.target)}</b>. {stateRef.current.steps === 0 ? 'Random weights have not learned the task.' : mode === 'clean' ? 'This is a measured miss.' : 'The intervention changed the computation.'}</>}<small>Probability of {symbol(example.target)}: {percent(initial.final[example.target])} at initialization → {percent(trace.final[example.target])} now.</small></p></div>
       <ProbabilityBars trace={trace} target={example.target}/>
     </div>
+    <SequenceComputationStory model={model} clean={clean} trace={trace} steps={stateRef.current.steps} running={running} active={active} route={route} mode={mode} target={example.target} onFreeze={freezeForProbe} onSelect={chooseRoute} onIntervene={intervene}/>
     <p className="sq-status" role="status">{message}</p>
     <div className="sq-score-strip" aria-label={`Clean model evaluation at update ${measures.step}`}>
       <div><span>Training · 596 strings</span><strong>{percent(measures.train.accuracy)}</strong><small>final-query accuracy</small></div><div><span>Held-out · 124 strings</span><strong>{percent(measures.heldout.accuracy)}</strong><small>measured; never trained on</small></div><p>Clean model at update {measures.step}. All six symbols are familiar; the test withholds exact pair permutations. Reversed pair associations can appear in training.</p>

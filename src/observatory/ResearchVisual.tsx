@@ -1,4 +1,5 @@
 import {ScienceBenefits,ScienceResearchResource} from './ScienceBenefits.tsx';
+import { TaskHorizon } from './TaskHorizon.tsx';
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
@@ -207,6 +208,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='metr-task-horizons')return <TaskHorizon compact={compact} contextInNewTab={contextInNewTab}/>;
  const contextLink=contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{};
  if(study.id==='ai-antibiotic-discovery')return compact?<div className="sb-source-entry"><strong>Choose a rack. Open the actual results.</strong><p>{study.visual.caption}</p><a href="#/court/benefits" {...contextLink}>Try the scientific bench{contextInNewTab?' in a new tab':''} →</a></div>:<ScienceBenefits/>;
  if(study.id==='alphafold-structure-prediction')return compact?<div className="sb-source-entry"><strong>A research resource is a useful destination.</strong><p>{study.visual.caption}</p><a href="#/research/alphafold-structure-prediction" {...contextLink}>Inspect the resource and its limits{contextInNewTab?' in a new tab':''} →</a></div>:<section className="sb-exhibit" aria-label="AlphaFold research resource and patient evidence"><ScienceResearchResource/></section>;

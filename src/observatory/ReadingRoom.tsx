@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { ARGUMENT_CLAIMS, CONTENT_SCOPE } from './content.ts';
 import { getStudy } from './research/index.ts';
+import { SourceReader } from './SourceReader.tsx';
+import type { GuideSource } from './guide-stream.ts';
 import './reading-room.css';
 
 type Kind = 'finding' | 'inference' | 'scenario' | 'toy';
@@ -35,6 +37,8 @@ export function ReadingRoom() {
   const [dragOver, setDragOver] = useState<Kind | null>(null);
   const [answers, setAnswers] = useState<Partial<Record<string, Kind>>>({});
   const [lens, setLens] = useState<'method' | 'boundary'>('boundary');
+  const [source, setSource] = useState<GuideSource | null>(null);
+  const sourceTrigger = useRef<HTMLAnchorElement | null>(null);
   const cardHeading = useRef<HTMLHeadingElement>(null);
   const responseHeading = useRef<HTMLHeadingElement>(null);
   const firstDrawer = useRef<HTMLButtonElement>(null);
@@ -45,6 +49,16 @@ export function ReadingRoom() {
   const claim = item.claimId ? ARGUMENT_CLAIMS.find(c => c.id === item.claimId) : undefined;
   const locators = [...new Set(ARGUMENT_CLAIMS.flatMap(c => c.locators.map(l => `${l.chapter}${l.section ? ` · ${l.section}` : ''}`)))];
   const examined = CASES.filter(c => answers[c.id]).length;
+  function inspectSource(event: MouseEvent<HTMLAnchorElement>, reference: GuideSource) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    sourceTrigger.current = event.currentTarget;
+    setSource(reference);
+  }
+  function closeSource() {
+    setSource(null);
+    requestAnimationFrame(() => { if (sourceTrigger.current?.isConnected) sourceTrigger.current.focus({ preventScroll: true }); });
+  }
   function openCase(next: number, focus = false) { setIndex(next); setLens('boundary'); if (focus) requestAnimationFrame(() => cardHeading.current?.focus()); }
   function classify(destination: Kind) {
     setDragging(false); setDragOver(null); setAnswers(previous => ({ ...previous, [item.id]: destination })); setLens('boundary');
@@ -73,7 +87,7 @@ export function ReadingRoom() {
         })}</div>
       </div>
       <div className="rr-response" aria-live="polite" aria-atomic="true">{chosen ? <div className="rr-response-content" key={item.id}><div className="rr-response-icon" aria-hidden="true"><KindSymbol kind={item.kind}/></div><div><p className="rr-response-label">{chosen===item.kind ? 'That distinction holds.' : `You chose ${KINDS.find(k=>k.id===chosen)!.title.toLowerCase()}. Look at its basis.`}</p><h3 ref={responseHeading} tabIndex={-1}>{kind.title}</h3><p>{item.why}</p></div></div> : <div className="rr-response-prompt"><span aria-hidden="true">↗</span><p>A useful first question: <strong>was it measured, inferred, imagined, or written into the rules?</strong></p></div>}</div>
-      {chosen && <section className="rr-lens" aria-label="Inspect the claim’s support and limits"><div className="rr-lens-heading"><p className="ob-kicker">02 / The context lens</p><div role="group" aria-label="Choose what to inspect"><button aria-pressed={lens==='boundary'} onClick={()=>setLens('boundary')}>What it doesn’t show</button><button aria-pressed={lens==='method'} onClick={()=>setLens('method')}>How it was made</button></div></div><div className="rr-lens-body"><div className={`rr-scope-mark rr-scope-${lens}`} aria-hidden="true"><span/><i/><b/></div><div><h3>{lens==='boundary' ? 'Keep the conclusion inside the evidence.' : kind.question}</h3><p>{lens==='boundary' ? item.boundary : study?.method ?? item.method ?? claim?.claim}</p>{lens==='method' && item.kind==='inference' && claim && <div className="rr-premises"><h4>Premises to inspect</h4><ul>{claim.premises.map(p=><li key={p}>{p}</li>)}</ul><p><strong>What could break the inference?</strong> {claim.challenge}</p></div>}{lens==='boundary' && <p className="rr-probability-note">The type of claim is not a confidence score. Neither a finding nor a story, by itself, supplies a probability of AI catastrophe.</p>}<div className="rr-source-links">{study && <><a href={`#/research/${study.id}`}>Study, findings &amp; caveats →</a><a href={study.source.url} target="_blank" rel="noreferrer">Original research ↗</a></>}{!study && item.href && <a href={item.href} {...(item.href.startsWith('https:') ? {target:'_blank',rel:'noreferrer'} : {})}>{item.linkLabel} {item.href.startsWith('https:') ? '↗' : '→'}</a>}{claim && <a href={`#/map/${claim.id}`}>Trace the related argument →</a>}</div>{claim && <details className="rr-case-locators"><summary>Book chapter locators</summary><ul>{claim.locators.map(l=><li key={`${l.chapter}/${l.section}`}>{l.chapter}{l.section ? ` · ${l.section}` : ''}</li>)}</ul></details>}</div></div></section>}
+      {chosen && <section className="rr-lens" aria-label="Inspect the claim’s support and limits"><div className="rr-lens-heading"><p className="ob-kicker">02 / The context lens</p><div role="group" aria-label="Choose what to inspect"><button aria-pressed={lens==='boundary'} onClick={()=>setLens('boundary')}>What it doesn’t show</button><button aria-pressed={lens==='method'} onClick={()=>setLens('method')}>How it was made</button></div></div><div className="rr-lens-body"><div className={`rr-scope-mark rr-scope-${lens}`} aria-hidden="true"><span/><i/><b/></div><div><h3>{lens==='boundary' ? 'Keep the conclusion inside the evidence.' : kind.question}</h3><p>{lens==='boundary' ? item.boundary : study?.method ?? item.method ?? claim?.claim}</p>{lens==='method' && item.kind==='inference' && claim && <div className="rr-premises"><h4>Premises to inspect</h4><ul>{claim.premises.map(p=><li key={p}>{p}</li>)}</ul><p><strong>What could break the inference?</strong> {claim.challenge}</p></div>}{lens==='boundary' && <p className="rr-probability-note">The type of claim is not a confidence score. Neither a finding nor a story, by itself, supplies a probability of AI catastrophe.</p>}<div className="rr-source-links">{study && <><a href={`#/research/${study.id}`} onClick={event=>inspectSource(event,{id:`R:${study.id}`,title:study.title,researchId:study.id})}>Study, findings &amp; caveats →</a><a href={study.source.url} target="_blank" rel="noreferrer">Original research ↗</a></>}{!study && item.href && <a href={item.href} onClick={event=>{const related=item.href?.startsWith('#/research/')?getStudy(item.href.slice('#/research/'.length)):undefined;if(related)inspectSource(event,{id:`R:${related.id}`,title:related.title,researchId:related.id});}} {...(item.href.startsWith('https:') ? {target:'_blank',rel:'noopener noreferrer'} : {})}>{item.linkLabel} {item.href.startsWith('https:') ? '↗' : '→'}</a>}{claim && <a href={`#/map/${claim.id}`} onClick={event=>inspectSource(event,{id:`C:${claim.id}`,title:claim.title,claimId:claim.id})}>Trace the related argument →</a>}</div>{claim && <details className="rr-case-locators"><summary>Book chapter locators</summary><ul>{claim.locators.map(l=><li key={`${l.chapter}/${l.section}`}>{l.chapter}{l.section ? ` · ${l.section}` : ''}</li>)}</ul></details>}</div></div></section>}
       <div className="rr-bench-footer"><span>{examined} of {CASES.length} cases examined · stays in this open page</span><div>{chosen && <button className="rr-text-button" onClick={()=>{setAnswers(previous=>{const next={...previous};delete next[item.id];return next;});requestAnimationFrame(()=>firstDrawer.current?.focus());}}>Try this one again</button>}<button className="rr-next" onClick={()=>openCase((index+1)%CASES.length,true)}>{index===CASES.length-1?'Return to first case':'Next case'} <span aria-hidden="true">→</span></button></div></div>
     </section>
     <section className="rr-reading-path" aria-labelledby="rr-reading-path-title"><div><p className="ob-kicker">Keep investigating</p><h2 id="rr-reading-path-title">Follow the thread.</h2><p>This is a companion to a forceful argument. Understanding it includes understanding where someone can reasonably disagree.</p></div><a href="#/research"><span>PRIMARY RESEARCH</span><b>Go from headline<br/>to method.</b><i aria-hidden="true">↗</i></a><a href="#/objections"><span>THE SKEPTIC’S DESK</span><b>Give the strongest<br/>objection a hearing.</b><i aria-hidden="true">↗</i></a></section>
@@ -83,5 +97,6 @@ export function ReadingRoom() {
       <details><summary><span>03</span>What the dialogue guide can know <b aria-hidden="true">+</b></summary><div><p>The dialogue guide receives selected, authored summaries and source locators, plus the conversation you choose to send. It does not receive your field notes, the full copyrighted book, or a live view of the world.</p><p>AI answers can be mistaken. A displayed source is material supplied to the guide, not proof that every sentence in its answer is supported. Open the original reference and inspect the argument yourself.</p><a href="#/guide">Ask a question →</a></div></details>
       <details><summary><span>04</span>Your notes &amp; your independence <b aria-hidden="true">+</b></summary><div><p>There is no persuasion score, psychological profile, or penalty for disagreement. Your positions and reflections are stored in your browser; export or erase them whenever you like.</p><p>Your field notes are never sent to the dialogue guide or an AI provider. Browser data can be cleared; an export is yours to keep.</p><p>The musical tells a story. These rooms let you inspect the case behind it, including benefits, uncertainty, safety proposals, and the costs of the authors’ policy recommendations.</p><p>This claim-sorting desk keeps your choices only while this room is open. It does not add a knowledge score or store your answers.</p><a href="#/notebook">Open your private field notes →</a></div></details>
     </div></section>
+    {source && <SourceReader source={source} onClose={closeSource} heading="Behind this claim" notice="Your filed claims and current explanation stay on this desk." status={`${examined} of ${CASES.length} claims kept on your desk.`}/>}
   </div>;
 }
