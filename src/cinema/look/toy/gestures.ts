@@ -137,8 +137,12 @@ export function bigPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other
  * the side not at June": BIG_POINT sent it up and out to the hand's own side with the index bent halfway back, 16 at 29.5-31.8)
  */
 export const AIM_POINT = { drop: -0.04, reach: 0.95, pole: [0.35, -1, -0.2] as const, cock: 0.12, cockUp: 0.03, twist: 0.5, twistMax: 0.3 };
-/** AIM_POINT's arm at k (0 the cock, 1 out; past 1 the jab's overshoot along the line), the other's head `other` (world) */
-export function aimPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other: THREE.Vector3, k: number): ArmPose {
+/** a held point's life (perform.ts POINT_LIVE): the wrist `settle` m down and `back` m back along the line, the aim `yaw` rad
+ *  round out to the hand's own side and `pitch` rad up, about the shoulder (m at S 1.45) */
+export interface PointLive { settle: number; back: number; yaw: number; pitch: number }
+/** AIM_POINT's arm at k (0 the cock, 1 out; past 1 the jab's overshoot along the line), the other's head `other` (world),
+ *  alive through a hold by `live` */
+export function aimPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other: THREE.Vector3, k: number, live?: PointLive): ArmPose {
   const D = DIMS[c.id];
   const S1 = c.S / 1.45;
   const P = AIM_POINT;
@@ -148,10 +152,18 @@ export function aimPointArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', other
   const out = leftOf(body.yaw + tw).multiplyScalar(s === 'L' ? 1 : -1);
   const sh = c.shoulderFor(body.pelvis, body.yaw, body.pitch ?? 0, body.spine?.lean ?? 0, s).sub(body.pelvis).applyAxisAngle(UP, tw).add(body.pelvis);
   const tgt = other.clone().addScaledVector(UP, -P.drop * S1);
+  if (live) {
+    // (the aim round about the shoulder: out to the hand's own side, then up)
+    const v = tgt.clone().sub(sh).applyAxisAngle(UP, live.yaw * (s === 'L' ? 1 : -1));
+    const ax = v.clone().cross(UP);
+    if (ax.lengthSq() > 1e-9) v.applyAxisAngle(ax.normalize(), live.pitch);
+    tgt.copy(sh).add(v);
+  }
   const dir = tgt.clone().sub(sh).normalize();
   const ext = sh.clone().addScaledVector(dir, (D.upper + D.fore) * c.S * P.reach);
   const cock = ext.clone().addScaledVector(dir, -P.cock * S1).addScaledVector(UP, P.cockUp * S1);
   const wrist = cock.lerp(ext, k);
+  if (live) wrist.addScaledVector(UP, -live.settle * S1).addScaledVector(dir, -live.back * S1);
   const z = tgt.clone().sub(wrist).normalize();
   const pole = out.clone().multiplyScalar(P.pole[0]).addScaledVector(UP, P.pole[1]).addScaledVector(fw, P.pole[2]);
   return { wrist, hand: frameZY(z, UP.clone().addScaledVector(out, 0.2)), fingers: mixFingers(HANDS.rest, HANDS.point, minJerk(clamp(k * 1.4, 0, 1))), pole };
