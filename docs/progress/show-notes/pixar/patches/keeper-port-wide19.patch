@@ -1,6 +1,6 @@
-# keeper-port-wide19.patch (WIP, a first probe, not QA'd): 19's final 9:16 wide (59.84-63.03, APPROVED_WIDES port i 15) moved from the front middle to the right front corner (pos [1.6,1.4,2.2] -> target [-0.14,1.05,-0.24], fov 60), so Felix (speaking), June and Ada in the doorway are all in frame (before: centred on June, Felix a sleeve, Ada never in). Ada is partly behind June's head from here (<M>/keeper-r8/port/p19/p19b.jpg); a camera nearer the middle separates them more but needs a wider lens. See pixar-keeper.md RESUME HERE.
+# keeper-port-wide19.patch (WIP, not QA'd): 19's final 9:16 wide (59.84-63.03, APPROVED_WIDES port i 15) moved from the front middle (pos [-0.15,1.36,3] -> [-0.1,1.1,-0.6], fov 60) to the front right, higher (pos [1.0,1.7,2.6] -> target [-0.19,1.05,-0.15], fov 66): Ada in the doorway at the left, June, and Felix (speaking) at the right, all in frame and clear of each other (<M>/keeper-r8/port/p19/p19c.jpg). Before: centred on June, Felix a sleeve, Ada never in. See pixar-keeper.md RESUME HERE.
 diff --git a/src/cinema/look/toy/look-approved.ts b/src/cinema/look/toy/look-approved.ts
-index 3f8e9427..c905dfd8 100644
+index 3f8e9427..c071c357 100644
 --- a/src/cinema/look/toy/look-approved.ts
 +++ b/src/cinema/look/toy/look-approved.ts
 @@ -847,6 +847,6 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
@@ -8,7 +8,7 @@ index 3f8e9427..c905dfd8 100644
      {"i": 0, "asp": "port", "kind": "establish", "t0": 0.0, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
      {"i": 5, "asp": "port", "kind": "wide", "t0": 15.92, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
 -    {"i": 15, "asp": "port", "kind": "wide", "t0": 60.54, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
-+    {"i": 15, "asp": "port", "kind": "wide", "t0": 60.54, "pos": [1.6, 1.4, 2.2], "target": [-0.14, 1.05, -0.24], "fov": 60},
++    {"i": 15, "asp": "port", "kind": "wide", "t0": 60.54, "pos": [1.0, 1.7, 2.6], "target": [-0.19, 1.05, -0.15], "fov": 66},
    ],
  };
 
