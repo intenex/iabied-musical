@@ -706,6 +706,13 @@ const AVOID_PTS = { along: [0.0, 0.35, 0.7, 1.0], edge: [[0.35, 0.24], [0.7, 0.2
  * aside) is more than `far` rad off that eye-line
  */
 const AWAY_LENS = { turn: 0.45, dist: 2, down: 0.5, far: 1.0 };
+/**
+ * THINK_BACK: a thinking look away (the Director's 'away' on a long line) comes back to the one it left after `max` s; and in
+ * the actor's own close or single it always swings off the eye-line to them (AWAY_LENS), `turn` rad aside on the side away
+ * from the body's front, where the close's lens stands, and AWAY_LENS.down m down: by the seed's side it went past the lens,
+ * June's eyes 10 deg the far side of it under lowered lids, sly, 01 at 42.2-44.6 (`__toyAB.thinkback`)
+ */
+const THINK_BACK = { max: 1.4, turn: 0.3 };
 /** a look at a prop aims this far above its base (m) */
 const PROP_LOOK_UP = 0.05;
 /** a hand's push off a cup or a flat prop is taken up over this much of the way into its clearance (m at S 1.45) */
@@ -6328,6 +6335,14 @@ export class Performer {
     const rdg = (held === 'letter' || held === 'phone') ? this.readingOf(plan, held, t, st) : null;
     const reads = !!rdg && rdg.read > 0.5 && rdg.show <= 0.02;
     let name = reads && held ? held : (st.look ?? this.scene.director.actor(plan.id, t).lookAt);
+    // (THINK_BACK.max: a thinking look away comes back to the one it left after `max` s: the Director holds it over 25-55% of
+    // a long line, 2.7 s on June's "My job was making sure the AI we're building doesn't go wrong", and it read as a held
+    // sidelong look, 01 at 41.9-44.6)
+    if (name === 'away' && !st.look && !reads && abOn('thinkback')) {
+      const l = this.scene.timing.lines.find((x) => x.speaker === plan.id && t >= x.t0 && t <= x.t1);
+      const ta = l ? l.t0 + 0.25 * (l.t1 - l.t0) : t;
+      if (t > ta + THINK_BACK.max) name = this.scene.director.actor(plan.id, Math.max(0, ta - 0.05)).lookAt;
+    }
     // (LOOK_FROM: a direction's looks from one to the other)
     if (!st.look && !reads) for (const lk of this.cues(plan).looks) if (t >= lk.t0 && t < lk.t1) name = lk.name;
     return { name, reads, own: reads || !!st.look };
@@ -6514,7 +6529,7 @@ export class Performer {
    * long lines (18 at 16.7-19.3, 18~enforce 12.3-15.1, 14~warning 14.5-15.9). Fixed per glance, so a cut inside it doesn't
    * move it
    */
-  private thinkFrom(plan: ActorPlan, t: number): string | null {
+  private thinkFrom(plan: ActorPlan, t: number): { name: string; side: number } | null {
     const tr = this.lookTrack(plan);
     let best = -1, bestD = Infinity;
     for (let i = 1; i < tr.length; i++) {
@@ -6537,7 +6552,11 @@ export class Performer {
     const yaw = this.place(st).yaw, sd = plan.seed % 2 ? 1 : -1;
     const old = fwdOf(yaw).multiplyScalar(2).addScaledVector(leftOf(yaw), 0.8 * sd);
     const off = Math.abs(lerpAngle(0, Math.atan2(old.x, old.z) - Math.atan2(o.x - e.x, o.z - e.z), 1));
-    return off > AWAY_LENS.far ? prev : null;
+    // (THINK_BACK: the side away from the body's front, judged once per glance from the mark's facing: the close's lens stands
+    // on the front's side of the eye-line)
+    const rel = lerpAngle(0, Math.atan2(o.x - e.x, o.z - e.z) - yaw, 1);
+    const side = abOn('thinkback') ? (Math.abs(rel) > 0.05 ? Math.sign(rel) : sd) : sd;
+    return off > AWAY_LENS.far || abOn('thinkback') ? { name: prev, side } : null;
   }
   private glanceW(plan: ActorPlan, t: number) {
     const win = (a: number, b: number, out = LOOK_TURN) => ss(a - LOOK_TURN, a + LOOK_TURN, t) * (1 - ss(b - out, b + out, t));
@@ -7010,11 +7029,11 @@ export class Performer {
         // (AWAY_LENS: in their own close or single, off the eye-line to the one they were looking at, not off the body's facing)
         const from = away ? this.thinkFrom(plan, t) : null;
         const eye = approxHead(c, body);
-        const q = from ? this.targetPoint(from, f, ctx, precise) : null;
+        const q = from ? this.targetPoint(from.name, f, ctx, precise) : null;
         if (q) {
           const d = q.clone().sub(eye).setY(0);
           if (d.lengthSq() < 1e-6) d.copy(fwdOf(body.yaw));
-          d.normalize().applyAxisAngle(UP, AWAY_LENS.turn * (plan.seed % 2 ? 1 : -1));
+          d.normalize().applyAxisAngle(UP, (abOn('thinkback') ? THINK_BACK.turn : AWAY_LENS.turn) * (from?.side ?? 1));
           p = eye.clone().addScaledVector(d, AWAY_LENS.dist).addScaledVector(UP, -AWAY_LENS.down);
         } else p = eye.addScaledVector(fwdOf(body.yaw), 2).addScaledVector(UP, away ? -0.5 : -0.1).addScaledVector(leftOf(body.yaw), away ? 0.8 * (plan.seed % 2 ? 1 : -1) : 0);
       }
