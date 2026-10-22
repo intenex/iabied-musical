@@ -207,6 +207,20 @@ export class GdDeath {
 }
 
 // ---------------------------------------------------------------- the procession
+/** a march's speed ramps up and down over this fraction of it at each end */
+const MARCH_EASE = 0.15;
+/** progress 0..1 with a trapezoid speed profile (ramps of a at each end) and its speed (per unit u) */
+function trap(u: number, a: number) {
+  const x = clamp01(u), v = 1 / (1 - a);
+  if (x < a) return (v * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (v * (1 - x) * (1 - x)) / (2 * a);
+  return v * (x - a / 2);
+}
+function trapV(u: number, a: number) {
+  const x = clamp01(u), v = 1 / (1 - a);
+  return x < a ? (v * x) / a : x > 1 - a ? (v * (1 - x)) / a : v;
+}
+
 export class GdProcession {
   readonly group: THREE.Group;
   private walkers: { g: THREE.Group; spec: WalkerSpec }[] = [];
@@ -259,8 +273,9 @@ export class GdProcession {
     for (const s of this.steps) {
       if (t < s.t0) break;
       const u = seg(t, s.t0, s.t0 + s.dur);
-      a += s.n * (s.march ? u : minJerk(u));
-      if (u > 0 && u < 1) v += s.march ? s.n / s.dur : (s.n / s.dur) * 30 * u * u * (1 - u) * (1 - u);
+      // a march sets off and draws up gently (a trapezoid of speed, MARCH_EASE at each end); a step is one smooth move
+      a += s.n * (s.march ? trap(u, MARCH_EASE) : minJerk(u));
+      if (u > 0 && u < 1) v += s.march ? (s.n / s.dur) * trapV(u, MARCH_EASE) : (s.n / s.dur) * 30 * u * u * (1 - u) * (1 - u);
     }
     return { a, v };
   }

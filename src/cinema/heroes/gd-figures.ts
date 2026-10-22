@@ -150,8 +150,9 @@ export const TALK = {
   bodyK: 0.3,
 };
 
-/** the joints that follow the upper arm a beat later in every pose change (s), with a little overshoot as they land */
-const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22 };
+/** the joints that follow the upper arm a beat later in every pose change (s), with a little overshoot as they land;
+ *  zeta: the damping of a 'spring' pose (lower flops more on its pins; 0.58 overshoots about a tenth) */
+const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22, zeta: 0.58 };
 
 export interface FigPose {
   armN?: number;
@@ -711,7 +712,7 @@ export class GdFigure {
         if (to === undefined) continue;
         const lag = key === 'elbowN' || key === 'elbowF' ? FOLLOW.elbow : key === 'head' ? FOLLOW.head : key === 'baby' ? FOLLOW.baby : 0;
         let u: number;
-        if (k.ease === 'spring') u = springStep(t, k.t0 + lag, 1.6 / dur, 0.42);
+        if (k.ease === 'spring') u = springStep(t, k.t0 + lag, 1.6 / dur, FOLLOW.zeta);
         else {
           const v = seg(t, k.t0 + lag, k.t0 + lag + dur * (lag > 0 ? 1.15 : 1));
           u = minJerk(v) + (lag > 0 ? FOLLOW.over * Math.sin(Math.PI * v) * v * v : 0);
