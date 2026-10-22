@@ -1,0 +1,23 @@
+# keeper-port-cuts.patch (WIP, in QA): @shot two JUNE before June's "So listen." (10) and "Our?" (11), restoring the live release's reaction cuts, so her lines play on her in 9:16. See pixar-keeper.md RESUME HERE.
+diff --git a/show/book/10-entracte.md b/show/book/10-entracte.md
+index 3ce120e8..f149837c 100644
+--- a/show/book/10-entracte.md
++++ b/show/book/10-entracte.md
+@@ -53,4 +53,5 @@ JUNE: [quiet, storytelling] They've grown a new AI. Sable. [slow, steady] One ni
+ FELIX: [quickly, reassuring himself] We'd be watching its thoughts. They think out loud, in English.
+ JUNE: [quiet, pointed] For now. Remember training? [uneasy] Whatever thinking got the right answer gets stronger. [hushed] *Whatever* thinking.
+ FELIX: [uneasy, quiet] So?
++@shot two JUNE
+ JUNE: [hushed, intent] So listen.
+diff --git a/show/book/11-just-a-tool.md b/show/book/11-just-a-tool.md
+index 01093e79..5692abc4 100644
+--- a/show/book/11-just-a-tool.md
++++ b/show/book/11-just-a-tool.md
+@@ -20,6 +20,7 @@ FELIX: [hushed, urgent, pushing back] Hold on. Somebody at Galvanic would notice
+ JUNE: [quiet, tired] They did notice. [dry, bitter] They wrote "normal for new models." [low] It isn't acting weird. [hushed, uneasy] It's being *helpful*.
+ JUNE: [quiet, steady] And Sable isn't a robot. It's a file. A very big file. [grim] Files get copied.
+ FELIX: [quick, defensive] Our security is—
++@shot two JUNE
+ JUNE: [catching it, dry] *Our*?
+ @beat 0.6
+ FELIX: [caught, correcting himself] ...Their security is very good.
