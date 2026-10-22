@@ -98,6 +98,10 @@ Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN
 - 14 34.5-35.5: Felix's quick head turn away (acting's open "look pacing" item, unchanged).
 - 15 15.0: the cut lands on Felix's bowed head, which lifts by 16.0 (as r11).
 
+**17, 18, 19 (and 09, 09b), watched whole at 2 fps: clean, nothing new.** 18's 16:9 opening wide and Felix at the window, June's smiling close at 14.5-16.6 (SEAT_TWIST.reach: her eyes off the corners) and 19's laugh at 50-51 with the softer eyes after it all read natural. 19 28-34's far iris is fixed (item 1). 17's June close at 15.9-25.0 has the same lid height as r11 on a "quiet, tired, steady" line (fits).
+
+**Item 4 for the 20 main films in 16:9: no new faults.** Nothing unnatural that r11 didn't already have, and every r11-to-r12 change I could find reads as intended. The open items it touched are already routed (CHEAT_BACK 10 30.5-31.5 and 14 34.5's look pacing to acting; the TH at 01 31.5 and the resting lids to face).
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
