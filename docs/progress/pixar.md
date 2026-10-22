@@ -265,6 +265,14 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
        - Acting: 14 14.07 (turn-reach, with head pacing during a fast body turn) and STAND_ARMS v3's pose-switch jumps.
        - Body: the cardigan/tee slivers (not visible at full size).
     4. Before any release, which happens only on the user's word: re-pin every hand pin (the keeper's list above, plus 18 i 10 and 14~warning's single), archive superseded revs, and do the release recipe in pixar-keeper.md.
+  - **Window 2 started at 09:20 UTC** (5-hour 77% before the 09:30 reset, weekly 13%). full-r11 had all 20 main films in 16:9, and full-r11-port had 18; the side scenes were still rendering. Started, all opus, no code edits for the reviewers:
+    - **review-r11-lips:** review-r9's lip-sync faults, r10 against r11; 8-10 fresh samples checking for JAW_CEIL or voiced-fit regressions on normal lines; June's laugh. Output `<M>/review-r11-lips/findings.md`.
+    - **review-r11-act:** a pop scan of all 36; WALK_SIDE, SEAT_TWIST, PICK_PITCH, EYE_HOLD.thing and the bow fix, r10 against r11; the hair; 14~warning 11.6's exact frame; Felix's point. Output `<M>/review-r11-act/findings.md`.
+    - **review-r11-port:** the keeper's 9:16 fixes, then a whole-show 9:16 pass. Output `<M>/review-r11-port/findings.md`.
+    - **pixar-face-r8:** "we" 07 28.7 (sequence the W after the F's hold), then six's first s, then forwarded findings.
+    - **pixar-acting-r8:** STAND_ARMS v4 (one eased weight over every hanging-arm source), then 14 14.07 (head pacing in a fast body turn), then forwarded findings.
+
+    Both builders land QA-clean steps on main with checked pushes, and write their RESUME HERE before each try.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
