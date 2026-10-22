@@ -36,7 +36,7 @@ function sourceLines(ids: string[]) {
   return [...new Set(ids)].map(id => getStudy(id)).filter(Boolean).map(study => `${study!.title} (${study!.year})\n${study!.source.url}`).join('\n\n');
 }
 
-function NoteActions({text,filename,enabled,onClear,clearLabel='Clear this draft'}:{text:string;filename:string;enabled:boolean;onClear:()=>void;clearLabel?:string}) {
+function NoteActions({text,filename,enabled,onClear,clearLabel='Clear this draft',contextInNewTab=false}:{text:string;filename:string;enabled:boolean;onClear:()=>void;clearLabel?:string;contextInNewTab?:boolean}) {
   const notebook = useNotebook();
   const durable = useDurableNotebook();
   const [status,setStatus] = useState<'saved'|'full'|'exported'|'download-error'|'already'|''>('');
@@ -57,7 +57,7 @@ function NoteActions({text,filename,enabled,onClear,clearLabel='Clear this draft
   const messages = {saved:durable?'Saved in Field Notes on this browser.':'The copy is in memory, but browser storage is unavailable. Export it before leaving.',full:'Your Field Notes would exceed their storage limit. Export this draft, or make space in Field Notes, then save again.',exported:'Text export requested. Check your browser’s downloads.', 'download-error':'The download could not start. You can select and copy your writing from this room.',already:'This version is already in your Field Notes.'};
   return <div className="ob-reflection-actions">
     <div><button className="ob-button ob-button-primary" disabled={!enabled || (savedText===text && notebook.reflections.includes(text))} onClick={save}>Save to Field Notes <span aria-hidden="true">↗</span></button><button className="ob-button" disabled={!enabled} onClick={download}>Export text <span aria-hidden="true">↓</span></button><button className="ob-reflection-clear" disabled={!enabled} onClick={()=>{onClear();setStatus('');setSavedText('');}}>{clearLabel}</button></div>
-    <p className="ob-reflection-local">Saving is your choice. Writing stays in this browser; this room makes no AI requests and sends no letter. <a href="#/notebook">Manage saved copies in Field Notes →</a></p>
+    <p className="ob-reflection-local">Saving is your choice. Writing stays in this browser; this room makes no AI requests and sends no letter. <a href="#/notebook" {...(contextInNewTab?{target:"_blank",rel:"noopener noreferrer"}:{})}>Manage saved copies in Field Notes{contextInNewTab?" in a new tab":""} →</a></p>
     <p className="ob-reflection-status" role="status">{status==='saved' && savedText!==text ? 'Your draft has changed since the last save.' : status ? messages[status] : ''}</p>
   </div>;
 }
@@ -133,6 +133,16 @@ function Court({initialId}:{initialId?:string}) {
 }
 
 function FutureLetter() {
+  const sourceTrigger=useRef<HTMLAnchorElement|null>(null);
+  const [source,setSource]=useState<GuideSource|null>(null);
+  function openSource(study:NonNullable<ReturnType<typeof getStudy>>,trigger:HTMLAnchorElement) {
+    sourceTrigger.current=trigger;
+    setSource({id:`R:${study.id}`,title:study.title,researchId:study.id});
+  }
+  function closeSource() {
+    setSource(null);
+    requestAnimationFrame(()=>{if(sourceTrigger.current?.isConnected)sourceTrigger.current.focus({preventScroll:true});});
+  }
   const [conditions,setConditions] = useState<FutureConditions>({oversight:true,benefits:true,cooperation:true});
   const [recipient,setRecipient] = useState('');
   const [letter,setLetter] = useState('');
@@ -142,11 +152,12 @@ function FutureLetter() {
   const exportText=['LETTER FROM TOMORROW','A personal, fictional reflection — not a forecast.','',recipient.trim()?`To ${recipient.trim()},`:'To tomorrow,','',letter.trim(),'','IMAGINED CONDITIONS',...FUTURE_CONDITIONS.map(condition=>`• ${conditions[condition.id]?condition.held:condition.thin}`),'','RESEARCH THAT INFORMED THE QUESTIONS',sourceLines(sourceIds)].join('\n');
   return <div className="ob-reflection-room ob-future">
     <header className="ob-reflection-hero fw-hero"><div><p className="ob-kicker">Room 08 · A private act of imagination</p><h1>A Letter<br />from <em>Tomorrow.</em></h1></div><div><p className="ob-reflection-intro">Imagine a future with different AI safeguards, benefits, and international cooperation. Change those conditions below, then write a private letter to someone living with the results. This is imagination, not a prediction.</p><button className="fw-hero-link" onClick={goToLetter}>Go to your private letter <span aria-hidden="true">↓</span></button></div></header>
-    <FutureWorkbench conditions={conditions} onChange={setConditions} onWrite={goToLetter}/>
-    <section className="ob-future-writing" aria-labelledby="future-letter-title"><aside className="ob-future-prompts"><p className="ob-kicker">Your words, your future</p><h2 id="future-letter-title" ref={letterTitle} tabIndex={-1}>What do you hope<br />they can <em>still enjoy?</em></h2><p>A person. A community. A future version of you. You choose who this letter is for.</p><div><span>A place to begin</span><p>What ordinary thing do you hope they will still be able to enjoy?</p><p>What uncertainty do you want to be honest about?</p><p>What is one choice you can make without pretending to control the whole future?</p></div><span className="ob-future-private"><span aria-hidden="true">◇</span> Private by default<br /><span>No AI generation. No automatic save or sharing.</span></span></aside><div className="ob-future-paper"><div className="ob-future-paper-heading"><span>PERSONAL CORRESPONDENCE</span><span aria-hidden="true">✳</span></div><p className="fw-letter-context">Your letter will include these imagined conditions when you save or export it.</p><ul className="fw-letter-conditions" aria-label="Conditions included with your letter">{FUTURE_CONDITIONS.map(condition=><li key={condition.id}>{condition.label}: {conditions[condition.id]?condition.heldShort:condition.thinShort}</li>)}</ul><label htmlFor="future-recipient">To</label><input id="future-recipient" value={recipient} maxLength={80} autoComplete="off" placeholder="Someone I care about, or my future self" onChange={event=>setRecipient(event.target.value)}/><label htmlFor="future-letter">Your letter</label><textarea id="future-letter" value={letter} maxLength={6000} rows={13} placeholder={'Dear tomorrow,\n\nI hope…'} onChange={event=>setLetter(event.target.value)} aria-describedby="future-draft-note"/><div className="ob-future-paper-footer"><span id="future-draft-note">Current draft · save a copy below</span><span>{letter.length.toLocaleString()} / 6,000</span></div><NoteActions text={exportText} filename="my-letter-from-tomorrow.txt" enabled={Boolean(letter.trim())} onClear={()=>{setRecipient('');setLetter('');}} clearLabel="Clear this letter draft" /></div></section>
+    <FutureWorkbench conditions={conditions} onChange={setConditions} onWrite={goToLetter} onStudyOpen={openSource}/>
+    <section className="ob-future-writing" aria-labelledby="future-letter-title"><aside className="ob-future-prompts"><p className="ob-kicker">Your words, your future</p><h2 id="future-letter-title" ref={letterTitle} tabIndex={-1}>What do you hope<br />they can <em>still enjoy?</em></h2><p>A person. A community. A future version of you. You choose who this letter is for.</p><div><span>A place to begin</span><p>What ordinary thing do you hope they will still be able to enjoy?</p><p>What uncertainty do you want to be honest about?</p><p>What is one choice you can make without pretending to control the whole future?</p></div><span className="ob-future-private"><span aria-hidden="true">◇</span> Private by default<br /><span>No AI generation. No automatic save or sharing.</span></span></aside><div className="ob-future-paper"><div className="ob-future-paper-heading"><span>PERSONAL CORRESPONDENCE</span><span aria-hidden="true">✳</span></div><p className="fw-letter-context">Your letter will include these imagined conditions when you save or export it.</p><ul className="fw-letter-conditions" aria-label="Conditions included with your letter">{FUTURE_CONDITIONS.map(condition=><li key={condition.id}>{condition.label}: {conditions[condition.id]?condition.heldShort:condition.thinShort}</li>)}</ul><label htmlFor="future-recipient">To</label><input id="future-recipient" value={recipient} maxLength={80} autoComplete="off" placeholder="Someone I care about, or my future self" onChange={event=>setRecipient(event.target.value)}/><label htmlFor="future-letter">Your letter</label><textarea id="future-letter" value={letter} maxLength={6000} rows={13} placeholder={'Dear tomorrow,\n\nI hope…'} onChange={event=>setLetter(event.target.value)} aria-describedby="future-draft-note"/><div className="ob-future-paper-footer"><span id="future-draft-note">Current draft · save a copy below</span><span>{letter.length.toLocaleString()} / 6,000</span></div><NoteActions text={exportText} filename="my-letter-from-tomorrow.txt" enabled={Boolean(letter.trim())} onClear={()=>{setRecipient('');setLetter('');}} clearLabel="Clear this letter draft" contextInNewTab /></div></section>
     <RoomCheckpoint room="future"/>
-    <SourcePeek ids={sourceIds} title="Questions grounded in research" compact />
-    <a className="ob-reflection-next" href="#/court"><span>Bring your assumptions with you</span><strong>Return to the Court of Possible Futures <span aria-hidden="true">→</span></strong></a>
+    <SourcePeek ids={sourceIds} title="Questions grounded in research" compact contextInNewTab onStudyOpen={openSource}/>
+    <a className="ob-reflection-next" href="#/court" target="_blank" rel="noopener noreferrer"><span>Bring your assumptions with you</span><strong>Open the Court of Possible Futures in a new tab <span aria-hidden="true">↗</span></strong></a>
+    {source&&<SourceReader key={source.id} source={source} onClose={closeSource} notice="Read the evidence, then return to the future you are imagining. Opening this source does not save or send your letter." status="Your letter and chosen conditions are still here."/>}
   </div>;
 }
 

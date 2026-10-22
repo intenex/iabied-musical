@@ -90,7 +90,7 @@ function FutureHorizon({conditions,active,overview}:{conditions:FutureConditions
   </svg>;
 }
 
-export function FutureWorkbench({conditions,onChange,onWrite}:{conditions:FutureConditions;onChange:(next:FutureConditions)=>void;onWrite:()=>void}) {
+export function FutureWorkbench({conditions,onChange,onWrite,onStudyOpen}:{conditions:FutureConditions;onChange:(next:FutureConditions)=>void;onWrite:()=>void;onStudyOpen:(study:NonNullable<ReturnType<typeof getStudy>>,trigger:HTMLAnchorElement)=>void}) {
   const [active,setActive]=useState<FutureKey>('oversight');
   const [announcement,setAnnouncement]=useState('');
   const [overview,setOverview]=useState(false);
@@ -110,7 +110,7 @@ export function FutureWorkbench({conditions,onChange,onWrite}:{conditions:Future
       <div className={`fw-panel fw-panel-${active}`} id="future-condition-panel"><div className="fw-panel-label"><span>0{FUTURE_CONDITIONS.indexOf(condition)+1} / {condition.label}</span><span>Change this condition ↓</span></div><h3>{condition.title}</h3>
         <div className="fw-choices" role="group" aria-label={condition.title}><button aria-pressed={held} onClick={()=>change(true)}><span className="fw-choice-dot" aria-hidden="true">{held?'●':'○'}</span><span>{condition.held}</span></button><button aria-pressed={!held} onClick={()=>change(false)}><span className="fw-choice-dot" aria-hidden="true">{!held?'●':'○'}</span><span>{condition.thin}</span></button></div>
         <div className="fw-consequence"><span>ONE POSSIBLE CONSEQUENCE</span><p>{held?condition.hope:condition.fragile}</p></div>
-        <details className="fw-evidence" key={`${active}-${held}`}><summary>What informs this question?<span aria-hidden="true">+</span></summary><div><p>{held?condition.heldBoundary:condition.thinBoundary}</p><a href={`#/research/${study.id}`}>{study.title} <span aria-hidden="true">↗</span></a></div></details>
+        <details className="fw-evidence" key={`${active}-${held}`}><summary>What informs this question?<span aria-hidden="true">+</span></summary><div><p>{held?condition.heldBoundary:condition.thinBoundary}</p><a href={`#/research/${study.id}`} target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" onClick={event=>{if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;event.preventDefault();onStudyOpen(study,event.currentTarget);}}>{study.title} <span aria-hidden="true">↗</span><span className="ob-sr-only"> (read here)</span></a></div></details>
       </div>
       <div className="fw-footnote"><span aria-hidden="true">◇</span><p>These structures are metaphors for possibilities, not measured effects. The research informs narrower questions; it does not validate this whole city. No choice here is a complete account of the future.</p><button onClick={onWrite}>Write from this world <span aria-hidden="true">↓</span></button></div>
     </div><p className="ob-reflection-sr" role="status">{announcement}</p>

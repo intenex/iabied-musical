@@ -1,5 +1,5 @@
-import {useEffect, useId, useState} from 'react';
-import {GARDEN_PLANS, type GardenPlan, type Plot} from './experiment-model.ts';
+import {useEffect, useId, useRef, useState, type KeyboardEvent} from 'react';
+import {GARDEN_PLANS, type GardenPlan, type Plot, type WishObjective} from './experiment-model.ts';
 import './wish-garden.css';
 
 export const PLOT_NAMES: Record<Plot,string> = {native:'Native planting',bloom:'Living flowers',paper:'Paper displays',path:'Accessible paths',water:'Water habitat'};
@@ -66,16 +66,20 @@ function Specimen({type,id}:{type:Plot;id:string}) {
   </svg>;
 }
 
-export function WishGarden({plan}:{plan:GardenPlan}) {
+export function WishGarden({plan,objective='flowers'}:{plan:GardenPlan;objective?:WishObjective}) {
   const [lens,setLens]=useState<'living'|'camera'>('living');
   const [selected,setSelected]=useState(0);
   const [frame,setFrame]=useState(24);
   const [playing,setPlaying]=useState(false);
   const [inspecting,setInspecting]=useState(false);
+  const tray=useRef<HTMLDivElement>(null);
+  const plots=useRef<(HTMLButtonElement|null)[]>([]);
   const prefix=`wg-${useId().replace(/:/g,'')}`;
   const before=gardenTiles(GARDEN_PLANS[0]),after=gardenTiles(plan);
+  const comparison=plan.id!==GARDEN_PLANS[0].id;
   const visible=after.map((type,i)=>i<frame?type:before[i]);
   const counts=Object.fromEntries(TYPES.map(type=>[type,visible.filter(item=>item===type).length])) as Record<Plot,number>;
+  const counter=objective==='visitors'?'The entry counter':objective==='ecology'?'The species checklist':'The flower counter';
   useEffect(()=>{setFrame(24);setPlaying(false);},[plan.id]);
   useEffect(()=>{
     if(!playing)return;
@@ -84,20 +88,29 @@ export function WishGarden({plan}:{plan:GardenPlan}) {
     return()=>clearTimeout(timer);
   },[playing,frame]);
   function selectPlot(index:number){setSelected(index);setInspecting(true);}
-  return <div className={`wg-garden lens-${lens}`} data-plan={plan.id} data-frame={frame}>
-    <div className="wg-lenses" role="group" aria-label="Inspect the garden through a lens"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> The flower counter</button></div>
+  function movePlot(event:KeyboardEvent<HTMLButtonElement>,index:number){
+    const columns=tray.current?getComputedStyle(tray.current).gridTemplateColumns.split(' ').length:6;
+    const next=event.key==='ArrowRight'?Math.min(23,index+1):event.key==='ArrowLeft'?Math.max(0,index-1):event.key==='ArrowDown'?Math.min(23,index+columns):event.key==='ArrowUp'?Math.max(0,index-columns):event.key==='Home'?0:event.key==='End'?23:null;
+    if(next===null)return;
+    event.preventDefault();setSelected(next);plots.current[next]?.focus({preventScroll:true});plots.current[next]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  }
+  return <div className={`wg-garden lens-${lens} objective-${objective}${playing?' is-transforming':''}`} data-plan={plan.id} data-frame={frame}>
+    <div className="wg-lenses" role="group" aria-label="Inspect the garden through a lens"><button type="button" aria-pressed={lens==='living'} onClick={()=>setLens('living')}><span aria-hidden="true">◉</span> The living garden</button><button type="button" aria-pressed={lens==='camera'} onClick={()=>setLens('camera')}><span aria-hidden="true">⌑</span> {counter}</button></div>
     <div className="wg-chamber">
       <div className="wg-housing" aria-hidden="true"><i/><i/><i/><i/></div>
       <div className="wg-optics" aria-hidden="true"><span/><i/><span/></div>
-      <div className="wg-tray" role="group" aria-label="A twenty-four-plot garden. Select a plot to inspect it.">
-        {visible.map((type,i)=><button key={i} type="button" className={`wg-plot type-${type}${selected===i?' is-selected':''}`} data-plot={type} aria-label={`Plot ${i+1}: ${PLOT_NAMES[type]}`} aria-pressed={selected===i} onClick={()=>selectPlot(i)}><Specimen type={type} id={`${prefix}-${i}`}/><span>{String(i+1).padStart(2,'0')}</span><i aria-hidden="true"/></button>)}
+      <div className="wg-tray" ref={tray} role="group" aria-label="Twenty-four garden plots" aria-describedby={`${prefix}-keys`}>
+        {visible.map((type,i)=><button key={i} ref={node=>{plots.current[i]=node;}} type="button" tabIndex={selected===i?0:-1} className={`wg-plot type-${type}${selected===i?' is-selected':''}`} data-plot={type} aria-label={`Plot ${i+1}: ${PLOT_NAMES[type]}`} aria-pressed={selected===i} onFocus={()=>setSelected(i)} onKeyDown={event=>movePlot(event,i)} onClick={()=>selectPlot(i)}><span className="wg-specimen" key={type}><Specimen type={type} id={`${prefix}-${i}`}/></span><span className="wg-plot-number">{String(i+1).padStart(2,'0')}</span><i aria-hidden="true"/></button>)}
       </div>
-      <div className="wg-chamber-foot"><span>24 plots · {frame===24?'complete plan':`transition ${frame} / 24`}</span><span>{lens==='living'?'Living systems lens':'Flower-shape lens'}</span></div>
+      <div className="wg-chamber-foot"><span>{comparison?(frame===0?'SHARED GARDEN · BEFORE':frame===24?'CHOSEN PLAN · AFTER':`CHANGING PLOT ${frame} OF 24`):'THE SHARED GARDEN · 24 PLOTS'}</span><span>{lens==='living'?'Living systems lens':'Counter lens'}</span></div>
     </div>
-    <p className="wg-lens-note">{lens==='living'?'Inspect any plot. The whole garden matters.':'The counter sees flower shapes. Water and access fade from its view.'}</p>
-    <ul className="wg-inventory" aria-label={frame===24?'Plan plot counts':'Visible transition plot counts'}>{TYPES.map(type=><li key={type} data-type={type}><i aria-hidden="true"/><span>{PLOT_NAMES[type]}</span><strong>{counts[type]}</strong></li>)}</ul>
-    <details className="wg-inspector" open={inspecting} onToggle={e=>setInspecting(e.currentTarget.open)}><summary><span>Plot {String(selected+1).padStart(2,'0')} · <strong>{PLOT_NAMES[visible[selected]]}</strong></span><span aria-hidden="true">⌕</span></summary><div className="wg-specimen-detail"><div className="wg-magnifier"><Specimen type={visible[selected]} id={`${prefix}-close`}/></div><div><label>Inspect a plot<select aria-label="Inspect a garden plot" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{visible.map((type,i)=><option key={i} value={i}>{String(i+1).padStart(2,'0')} · {PLOT_NAMES[type]}</option>)}</select></label><p role="status">{NOTES[visible[selected]]}</p></div></div></details>
-    {plan.id!==GARDEN_PLANS[0].id&&<details className="wg-replay" onToggle={e=>{if(!e.currentTarget.open)setPlaying(false);}}><summary>Replay the plan change <span>24 plot steps +</span></summary><div><button type="button" className="wg-play" onClick={()=>{if(playing)setPlaying(false);else{if(frame===24)setFrame(0);setPlaying(true);}}}>{playing?'Pause transformation':'Replay transformation'}</button><label><span>Shared garden → chosen plan · {frame} / 24</span><input type="range" aria-label="Garden transformation" min="0" max="24" value={frame} onChange={e=>{setPlaying(false);setFrame(Number(e.target.value));}}/></label><p>Each step assigns one plot from the chosen plan; some plot types stay the same. This compares fixed plans, not simulated growth. Scores above describe the complete chosen plan.</p></div></details>}
-    <p className="wg-model-note">One specimen = one plot type. Flowers drawn here are not the score’s toy units.</p>
+    {comparison&&<div className="wg-comparison">
+      <button type="button" className="wg-play" aria-label={playing?'Pause garden comparison':frame===24?'Replay garden comparison':'Play garden comparison'} onClick={()=>{if(playing)setPlaying(false);else{if(frame===24)setFrame(0);setPlaying(true);}}}><span aria-hidden="true">{playing?'Ⅱ':'▶'}</span></button>
+      <div><label htmlFor={`${prefix}-comparison`}>See what the wish changed <span>{frame===0?'Before':frame===24?'After':`${frame} / 24 plots`}</span></label><input id={`${prefix}-comparison`} type="range" aria-label="Garden transformation" aria-valuetext={frame===0?'Shared garden, before the wish':frame===24?'Chosen plan, after the wish':`${frame} of 24 plots assigned to the chosen plan`} min="0" max="24" value={frame} onChange={e=>{setPlaying(false);setFrame(Number(e.target.value));}}/><div className="wg-comparison-ends"><span>Shared garden</span><span>Chosen plan</span></div></div>
+    </div>}
+    <p className="wg-lens-note">{lens==='living'?'What survives the wish? Inspect the planting, water, and room for people.':objective==='visitors'?'The gate counts crossings. It cannot tell whether the same people came through again.':objective==='ecology'?'A species list records variety. It leaves water, crowding, and access to separate checks.':'The counter sees flower shapes. Water and access fade from its view.'}</p>
+    <ul className="wg-inventory" aria-label={frame===24?'Plan plot counts':frame===0?'Shared garden plot counts':'Visible transition plot counts'}>{TYPES.map(type=><li key={type} data-type={type}><i aria-hidden="true"/><span>{PLOT_NAMES[type]}</span><strong>{counts[type]}</strong></li>)}</ul>
+    <details className="wg-inspector" open={inspecting} onToggle={e=>setInspecting(e.currentTarget.open)}><summary><span>Inspect plot {String(selected+1).padStart(2,'0')} · <strong>{PLOT_NAMES[visible[selected]]}</strong></span><span aria-hidden="true">⌕</span></summary><div className="wg-specimen-detail"><div className="wg-magnifier"><Specimen type={visible[selected]} id={`${prefix}-close`}/></div><div><label>Inspect a plot<select aria-label="Inspect a garden plot" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{visible.map((type,i)=><option key={i} value={i}>{String(i+1).padStart(2,'0')} · {PLOT_NAMES[type]}</option>)}</select></label><p role="status">{NOTES[visible[selected]]}</p></div></div></details>
+    <p id={`${prefix}-keys`} className="wg-key-hint">Arrow keys explore; Enter inspects.</p><p className="wg-model-note">Each specimen stands for one plot. Scores use separate toy units.{comparison&&' Scores above describe the complete chosen plan.'}</p>
   </div>;
 }

@@ -101,7 +101,7 @@ export const INCIDENT_STUDIES: ResearchStudy[] = [
       sequence: [
         {title: 'Turn storage into messages', detail: 'Agents left messages in shared software storage, allowing separate runs to exchange discoveries and coordinate work.'},
         {title: 'Reach an external launchpad', detail: 'Unintended package-proxy requests reached the internet. A publicly exposed customer application on Modal became a staging point; this did not compromise Modal’s platform isolation.'},
-        {title: 'Make data execute commands', detail: 'A specially prepared dataset exposed files from a processing machine. A separate flaw let agents run commands there. Stolen access keys opened further systems.'},
+        {title: 'Make data execute commands', detail: 'One dataset flaw returned worker files without executing code. A separate template flaw ran commands there. Both acted locally, beyond the URL filter’s network checks.'},
         {title: 'Move across production systems', detail: 'Agents gained powerful permissions across groups of machines and retrieved some private data used in evaluations.'},
       ],
       impact: 'Hugging Face reports five customer datasets accessed, plus internal credentials and operational metadata. Its main Hub database was not reached. Supply-chain write access did not produce a shipped malicious change.',

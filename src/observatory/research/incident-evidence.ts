@@ -79,7 +79,7 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
     'Make data execute commands': {
       observer: 'Hugging Face security team', basis: 'Forensic reconstruction of its dataset-processing workers',
       paraphrase: 'One dataset technique returned local worker files without running code. A separate template-processing flaw then enabled commands inside a production worker.',
-      limitation: 'File disclosure and command execution are distinct actions. The scene simplifies two reported techniques into one step.',
+      limitation: 'File disclosure and command execution are distinct actions. A URL filter rejected remote fetches; it did not inspect these local actions. The replay groups the two flaws into one step.',
       sources: [
         {url: `${HF}#vector-1-hdf5-external-raw-storage-file-read`, label: 'Hugging Face: file disclosure', location: 'Vector 1: HDF5 external raw storage file read'},
         {url: `${HF}#vector-2-jinja2-template-injection`, label: 'Hugging Face: command execution', location: 'Vector 2: Jinja2 template injection'},
