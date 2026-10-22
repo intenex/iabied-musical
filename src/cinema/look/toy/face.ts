@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { FACE, type CharId } from './rig.ts';
+import { FACE, LID, type CharId } from './rig.ts';
 import type { FaceAnchors } from './sculpt-face.ts';
 import { zeroCh, addCh, clampCh, mouthToCh, browsToCh, morphWeights, sealOf, MORPHS, type ChannelPose, type Channels } from './face-rig.ts';
-import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
+import { mouthFrame, tonguePivot, JAW, MOUTH, TONGUE, TEETH, MOUTH_BAG, PUCKER, FUNNEL } from './sculpt-face.ts';
 import { eyeMaterial, faceUniforms, setMouth, MOUTH_REST, type FaceUniforms, type MouthShape, type EyeLights, type VinylOpts } from './materials.ts';
 
 /**
@@ -591,6 +591,28 @@ export class ToyFace {
       { m: teethM, col: new THREE.Color(TEETH_LOOK.color), coat: teethM.clearcoat, spec: teethM.specularIntensity },
       { m: tongueM, col: new THREE.Color(TONGUE_LOOK.color), coat: tongueM.clearcoat, spec: tongueM.specularIntensity },
     ];
+  }
+
+  /**
+   * the face's fast parts for the shutter (look.ts STROBE follows them, FACE_STROBE), as last posed, in the head group's
+   * space, in a fixed order: each eye's upper and lower lid edge at its middle, and the tongue's tip. A blink's lid falls
+   * about its eye in 70 ms and the shutter, following only the eyes' centres, drew it in 4 copies, a band of pale lid across
+   * the iris (01 44.07 in 9:16, review r12); a tongue's lift likewise
+   */
+  strobePoints(): THREE.Vector3[] {
+    const out: THREE.Vector3[] = [];
+    const r = FACE[this.id].eye.r;
+    for (const e of this.eyes) {
+      e.group.updateMatrix();
+      for (const [lid, rm] of [[e.lidU, ((LID.inner + LID.outer) / 2) * r], [e.lidD, ((LID.lowerInner + LID.lowerOuter) / 2) * r]] as [THREE.Object3D, number][]) {
+        lid.updateMatrix();
+        out.push(new THREE.Vector3(0, 0, rm).applyMatrix4(lid.matrix).applyMatrix4(e.group.matrix));
+      }
+    }
+    const M = mouthFrame(this.id);
+    const tip = new THREE.Vector3(0, M.mY + (TONGUE.y + 0.0012) * M.k, M.zAt(0) - (TEETH.back + TONGUE.back - TONGUE.r[2] * 0.7 - 0.006) * M.k);
+    out.push(tip.applyMatrix4(this.tongue.matrix).applyMatrix4(this.jaw.matrix));
+    return out;
   }
 
   /** the laugh as last posed (FacePose.laugh), and its share of the teeth shown (LAUGH_FACE) */

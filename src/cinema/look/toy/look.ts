@@ -64,6 +64,8 @@ const PLAN_LOG = typeof location !== 'undefined' && new URLSearchParams(location
  * counted inside `edge` of the half-frame
  */
 const STROBE = { px: 2.5, ref: 1920, min: 4, max: 48, propPts: 35, edge: 1.25, probes: 9, handPts: 16 };
+/** STROBE follows the face's fast parts too (each lid's edge, the tongue's tip: face.ts strobePoints); `&toyoff=facestrobe` leaves them out */
+const FACE_STROBE = !(typeof location !== 'undefined' && (new URLSearchParams(location.search).get('toyoff') ?? '').split(',').includes('facestrobe'));
 /** `&toysidediff`: count, per shot, the frames the held side (SIDE_LOCK) changes (globalThis.__toySideDiff) */
 const SIDE_DIFF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('toysidediff');
 /** `&toyadjtry=<ang>`: with &toycamdebug, a single's plan cost broken down at that swing */
@@ -876,6 +878,9 @@ class ToyLook implements Look {
       for (const l of loc) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(M) : off());
       // (the jaw: the lower lip's front and the chin as the jaw carries them, so a fast-closing jaw gets its sub-frames)
       for (const l of [[0, A.mouth[1] - 0.012, A.mouth[2]], [F.chin.c[0], F.chin.c[1] - F.chin.r[1], F.chin.c[2]]]) out.push(show ? V(l[0], l[1], l[2]).applyMatrix4(c.faceRig.jaw.matrix).applyMatrix4(M) : off());
+      // (the lids' edges and the tongue's tip, face.ts strobePoints: a blink's lid drawn in 4 copies was a pale band across
+      // the iris, 01 44.07 in 9:16; FACE_STROBE)
+      if (FACE_STROBE) for (const p of c.faceRig.strobePoints()) out.push(show ? p.applyMatrix4(M) : off());
       for (const sd of ['L', 'R'] as const) {
         out.push(show ? c.jointWorld(`fore${sd}`) : off());
         // (the hand's own joints, the fingers' and the thumb's, and each finger's tip a joint's length beyond its last)
