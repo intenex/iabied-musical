@@ -231,7 +231,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - A whole-show speaker-in-frame scan is clean in 16:9. 9:16 leaves 11's "Our?" first 0.6 s (as live) and 10 46.06, where Felix's 0.75 s line is off-screen in the switch-walk wide; I accepted that rather than add a cut.
     - **New hand pins for the next re-pin:** 13 two FELIX i 13; 10 wide i 12; 19 wide i 15; 13 establish i 0 plus HOLD_WIDES; 06 close i 1; 10 two OKAFOR i 5; 01 wide i 5; 18 wide i 5; 10 two JUNE i 17 (released t0 73.39); 11 two JUNE i 4. Plus 18 i 10 from run 7.
     - Every pair is on the review page.
-    - The keeper is now running a 9:16 check of the 22 films the spot check didn't cover.
+    - The keeper's 9:16 check of the 22 films the spot check didn't cover is clean, with no changes (61fdf450). It noted, but didn't fault, June's dark foreground head in 05's establish and wide, Felix's soft hand in 15's over-the-shoulder, and 08's laptop lid. Every 9:16 film has now been looked at.
   - Acting landed 514416b2, SEAT_TWIST.reach 1.3/1.45. June's eyes come off the corners in her smiling close at 18 15.0-16.6, and heads move up to 8° in 00, 01, 14, 14~warning, 18, 18~enforce and 19. PICK_PITCH is in QA, and 14 14.07 is diagnosed.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
