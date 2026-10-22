@@ -588,6 +588,14 @@ const WALK_SIDE = { on: 0.3 };
  * and it's taken up by how far round the look is too (over `band`), where the camera's side is clear (|camS| over `sideFrom`),
  * so the head never follows someone crossing straight behind from one shoulder to the other (13 at 2.8-3.4)
  */
+/**
+ * CHEAT_BACK: the lens cheat (EYE_CHEAT) never takes a look on a person past LOOK_BACK.max from the front unless it truly is
+ * (then no further round than it is), let go of as the true look goes round from `behind`[0] to [1] rad and through a walk;
+ * and with the lens round behind the body (from `off`[0] to [1] rad off its front) the cheat fades out as the lens goes round
+ * from `lens`[0] to [1] rad off the one looked at, seen from the eyes, and turns the look at most `prop` of the way the true
+ * look is already round from the front, or `min` rad, a small cheat to a lost profile (`__toyAB.cheatback`)
+ */
+const CHEAT_BACK = { behind: [2.3, 2.6] as const, lens: [2.2, 2.8] as const, off: [1.75, 2.1] as const, prop: 0.6, min: 0.35 };
 const LOOK_BACK = { max: 1.95, band: [2.45, 2.85] as const, camSoft: 0.35, tail: 0.5, sideFrom: [0.5, 0.85] as const };
 /** LOOK_FACE: standing, the body turns this share of the way from its mark's facing to what it looks at (faceYawAt); a look
  *  is judged round behind (LOOK_BACK) from the facing it asks for there (backYaw) */
@@ -6867,7 +6875,76 @@ export class Performer {
           p = p ? p.lerp(spot, kRead) : spot;
         }
         // cheat toward the lens when looking at another actor
-        if (p && this.plans.has(name) && ctx.cheat > 0) p.lerp(ctx.cam, ctx.cheat);
+        if (p && this.plans.has(name) && ctx.cheat > 0) {
+          const p0 = p.clone();
+          // (CHEAT_BACK.lens: the cheat fades out as the lens goes round opposite the one looked at, seen from the eyes: there
+          // it swung the look round behind toward a lens at the actor's back, Felix's face from Okafor at the door to the camera,
+          // 10 at 31.3-32.0, and its turn flipped sides at the opposite, a 162 deg head-whip inside a frame, 10's 9:16 at 31.20)
+          let ch = ctx.cheat;
+          // (CHEAT_BACK.off: how far round behind the body the lens is, seen from the eyes; the lens fade and the share below
+          // act only there: with the lens in front, the cheat round to a lens nearly opposite the one looked at is the classic
+          // profile to the camera, Felix to June in 06 at 0.0, and faded it was the back of his head)
+          const eyeC = approxHead(c, body);
+          const camYaw = Math.atan2(ctx.cam.x - eyeC.x, ctx.cam.z - eyeC.z);
+          let wOff = abOn('cheatback') ? ss(CHEAT_BACK.off[0], CHEAT_BACK.off[1], Math.abs(lerpAngle(0, camYaw - body.yaw, 1))) : 0;
+          // (let go of through a walk, by its envelope as LOOK_BACK's kStill: a walker's body turns under the look, up to 300
+          // deg/s as Felix sets off in 06 at 0.9, and the weight swept in in 0.07 s, his look 50 deg, a head-whip)
+          for (const w of this.walks.get(plan.id) ?? []) {
+            if (wOff <= 0 || t < w.t0 || t > w.t1) continue;
+            const dw = w.t1 - w.t0;
+            wOff *= 1 - ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t));
+          }
+          let fade = 0;
+          if (wOff > 0) {
+            const gap = Math.abs(lerpAngle(0, camYaw - Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z), 1));
+            fade = ss(CHEAT_BACK.lens[0], CHEAT_BACK.lens[1], gap);
+            ch *= 1 - fade * wOff;
+          }
+          p.lerp(ctx.cam, ch);
+          // (CHEAT_BACK.prop: with the lens round behind the body no cheat can open the face, it only turns the head from the one
+          // looked at round to the lens, and the nearer they stand the further (the lerp's lens term outweighs a near one's ~3:1):
+          // Felix at the door, the wide's lens 124-157 deg behind him, turned his face 95-110 deg from Okafor, 0.65 m in front of
+          // him, to the camera, and as Okafor walked past him and the lens fade let the cheat back in his head whipped round, 10
+          // at 30.5-31.9 in both aspects. Faded whole there, it lost the two-shot's lost profile of someone beside, June's eye
+          // to the lens at Felix 88 deg round, 06 at 38.75-48: so the turn is held to a share of how far round the true look
+          // already is, little for someone in front, June's 46 deg kept)
+          if (wOff > 0) {
+            const a0 = Math.atan2(p0.x - eyeC.x, p0.z - eyeC.z);
+            const d = lerpAngle(0, Math.atan2(p.x - eyeC.x, p.z - eyeC.z) - a0, 1);
+            // (`min`: a small turn is kept for someone in front too, the lost profile of the one with her back to the lens: held to
+            // the share alone, June's eye went and left the back of her head, 05~retrain's 9:16 at 2.25)
+            // (and going with the lens fade, as the lens goes opposite: held at `min` there, the small turn left as the cheat
+            // faded swung the look 20 deg in a tenth of a second as Okafor passed close by, 10's 9:16 at 31.0)
+            const allow = Math.max(CHEAT_BACK.min * (1 - fade), CHEAT_BACK.prop * Math.abs(lerpAngle(0, a0 - body.yaw, 1)));
+            if (Math.abs(d) > allow) p.sub(eyeC).applyAxisAngle(UP, (Math.sign(d) * allow - d) * wOff).add(eyeC);
+          }
+          // (CHEAT_BACK: never past LOOK_BACK.max from the front unless the look truly is, and then no further round than it
+          // is: with the lens on the far side from the one looked at, the cheat took the eye-line
+          // round behind into LOOK_BACK's band, which hands the look over to the camera's shoulder: June stared into the lens
+          // through Felix's line, 18~enforce's 9:16 opening at 0-3.1, and Felix at the door turned his face from Okafor to the
+          // camera behind him, 10 at 30.6-31.2 (the true look 1 deg round, cheated 143). Capped 0.5 rad past the true look
+          // as well, it undid the two-shot's own cheat, the faces opened to the lens, 06 at 20-22.5 and 36.75-48)
+          if (abOn('cheatback')) {
+            const eye = approxHead(c, body);
+            const yawB = this.backYaw(plan.id, t, p0, body.yaw);
+            const a0 = Math.atan2(p0.x - eye.x, p0.z - eye.z), r0 = lerpAngle(0, a0 - yawB, 1);
+            const d = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - a0, 1);
+            const cap = Math.max(Math.abs(r0), LOOK_BACK.max);
+            // (let go of as the true look nears straight behind, where its side flips, and through a walk (its envelope, as
+            // LOOK_BACK's kStill): there the cheat carried June's look across straight behind as Felix crossed behind her, and
+            // held back from it her head swung from one shoulder to the other, 13 at 2.8-3.2, which WALK_SIDE keeps one turn)
+            let wG = 1 - ss(CHEAT_BACK.behind[0], CHEAT_BACK.behind[1], Math.abs(r0));
+            for (const w of this.walks.get(plan.id) ?? []) {
+              if (t < w.t0 || t > w.t1) continue;
+              const dw = w.t1 - w.t0;
+              wG *= 1 - ss(w.t0, w.t0 + 0.2 * dw, t) * (1 - ss(w.t1 - 0.2 * dw, w.t1, t));
+            }
+            if (wG > 0 && Math.abs(r0 + d) > cap) {
+              const d2 = Math.sign(r0 + d) * cap - r0;
+              p.sub(eye).applyAxisAngle(UP, (d2 - d) * wG).add(eye);
+            }
+          }
+        }
         // (LOOK_BACK: round behind, over a shoulder and held there; let go of over a walk's start and taken up over its end,
         // as the walk's own look behind is: switched off as a walk set off, the eye-line jumped round, June's head 37 deg in
         // a frame, 14 at 12.92 s)
