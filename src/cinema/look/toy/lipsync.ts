@@ -657,12 +657,16 @@ const MISREAD = {
   ee: new Set(['machine', 'machines', 'police', 'magazine', 'routine', 'unique', 'prestige']),
   // (`wOne`: the "one" said "wun" gets a W's pucker (`wLips`) from `wLead` s before its vowel: "one" is in the scripts 49 times
   // with "everyone" and "anyone", and said "uhn" it lost its w)
-  wOne: /^(one|ones|once|everyone|anyone|someone|noone)$/,
+  wOne: /^(one|ones|once|everyone|anyone|someone|noone|no-one)$/,
   // (`body`: the o of "-body" is the short "ah" (AW): "nobody" 18 in the scripts, "somebody" 10, "everybody" 6 said "boh-dee", an
   // open o before a consonant and a vowel)
   body: /^(body|nobody|somebody|everybody|anybody|bodies|copy|copies|copied)$/,
-  wLead: 0.04,
-  wLips: { lipPucker: 0.7, lipFunnel: 0.3 } as ChannelPose,
+  // (wLead 0.09, wHold 0.05 (the W held that far into the vowel and the jaw waiting for it, as W_HOLD after a spelled w),
+  // pucker 1.0: at 0.04 s, no hold and 0.7 the w never showed, "one" read "un" and "once" "unce" (11~balance 5.92, 10 20.50,
+  // 03~look-inside 12.81 and 14.09, 13~ai-checks-ai "one try"; review r9's lip-sync survey))
+  wLead: 0.09,
+  wHold: 0.05,
+  wLips: { lipPucker: 1.0, lipFunnel: 0.35 } as ChannelPose,
 };
 /**
  * MORE WORDS THE SPELLING MISREADS (SPELL, run 5: the sweep of every word in the scripts, tools/toyface/wordsyl.mts). Each
@@ -1111,7 +1115,9 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const t1s = jn < ls.length ? ls[Math.min(ls.length - 1, jn)].t1 : te;
         // (W_HOLD: after a W the jaw waits for the pucker: with the jaw rising from the W's start, "want" opened to an "ah" on
         // its first frame, never puckering, critic r16 at 12 11.96)
-        const wh = lastW ? W_HOLD : 0;
+        // (MISREAD.wOne: "one", "once", "someone" start with a w the spelling hasn't; the group may be "eo" or "yo")
+        const wOne = !lastW && /o$/.test(grp) && MISREAD.wOne.test(bareS) && /^n/.test(ls.slice(j).map((x) => x.c).join(''));
+        const wh = lastW ? W_HOLD : wOne ? MISREAD.wHold : 0;
         if (lastW) lastW.t1 += W_HOLD;
         // (UNSTRESSED: an ending's vowel or a `pre` word's first, in a word of two syllables or more)
         const end = (grp + fol.map((x) => x.c).join('')).replace(/'/g, '');
@@ -1131,7 +1137,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
         // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
         // ran through the "uh" and opened it to an "oh")
-        if (grp === 'o' && MISREAD.wOne.test(bareS) && /^n/.test(ls.slice(j).map((x) => x.c).join(''))) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips, shape: 'closed', w: 1, extra: MISREAD.wLips });
+        if (wOne) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips + MISREAD.wHold, shape: 'closed', w: 1, extra: MISREAD.wLips });
         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
         tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: Math.min(1.15, g) * lw, vowel: true, extra: sq, jk, weak: unst });
         if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: Math.min(1.1, g) * lw, vowel: true, extra: sq, jk, weak: unst });
