@@ -100,10 +100,11 @@ Swings are probed with `&toyadjset` on :5199 (main); the wides are probed with a
 
 QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`).
 
-**The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
-dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
-that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
-(`patches/keeper-hairwin-cap.patch`) as the opt-in version, then redo step 3's stills with it before any default.
+**The hair switch: the cap version is on main, opt-in (7ef8cba0).** `&toyhairwin=0.4,0.5` makes 18's dawn hair dark
+brown and keeps 06's night rim (`<M>/keeper-r8/hwc/cap.jpg`). **Next (item 4):** redo the near-window stills with it
+(`hwlook.sh` with `&toyhairwin=0.4,0.5`: 06, 06~learn-values, 18 and 18~enforce, both aspects) and the 06 1.4-2.0
+fade crossing. If they're clean, QA 18, 18~enforce, 06 and 09, then make 0.4,0.5 the default, with `&toyhairwin=off`
+kept as the off-switch.
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
