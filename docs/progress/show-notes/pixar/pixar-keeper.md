@@ -2,23 +2,54 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 8, window 3, pixar-keeper-r9b: 18 51.43's shirt in the window's backlight; IN PROGRESS, 14:40 UTC)
+## RESUME HERE (run 8, window 3, pixar-keeper-r9b: 18 51.43's shirt in the window's backlight; wrapped 15:10 UTC, nothing landed)
 
-`<S9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9b`.
-Tree: out/wt-keeper-r9b (detached, origin/main). Ports 5228-5231 only. WIP branch: `next-keeper-r9b`. At most 2 render
-workers (the director, 14:35 UTC: the Mac's load is ~650).
+`<S9b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9b`
+(frames: `r11/seq/ltile.jpg`; contact sheets of 06, 06~learn-values, 18 and 18~enforce: `scan/`). The director called the
+wrap before the first probe. Nothing is on main but these notes. The tree and the :5228 server are removed.
 
-**Diagnosis so far (full-r11 frames, `<S9b>/r11/seq/ltile.jpg`):** at 18 51.40-51.56 Felix stands side-on to the window
-and its light falls on the front of his tee (mustard). By 51.64 he has turned to the lens, his back to the window, and the
-tee drops to a muddy dark brown for the rest of the shot, under a face that stays bright. The face holds because the
-exposure key and CLOSE_LIGHT (look.ts ~2530-2580: `c.setKey`) light the skin only ("clothes keep the room's light").
-At the window the tee gets only FILL_FLOOR's table bounce and the env, because the window's area light (LTC) gives
-nothing to a surface that faces away. Same in 9:16.
+**Diagnosis (full-r11, 1280x720 and 720x1280; the same in both aspects):**
+- **What it looks like:** at 18 51.40-51.56 Felix stands side-on to the window, and its light falls on the front of his
+  olive tee, which reads mustard. By 51.64 he has turned to the lens with his back to the window. From then to the
+  shot's end (~55.5) the tee is a muddy dark brown under a face that stays bright. The change happens over his quick turn,
+  in about 0.1 s.
+- **Which light:** the window is set.ts's area light (`window`, LTC), and an area light lights only surfaces that face it,
+  so the front of the tee gets none of it. The face holds its tone because the exposure key and CLOSE_LIGHT's key
+  (look.ts ~2530-2580, `c.setKey`) go to the skin only, by design ("clothes keep the room's light"). The tee gets only
+  FILL_FLOOR's table bounce (0.4 at the window) and the env. In the grey hour (SKIN_DAY: the window up about fourfold),
+  the gap between the bright window and the dark front is the show's largest.
+- **Which material:** the clothes, mostly the tee (olive jersey). The navy overshirt darkens too but still reads navy.
+  It isn't the hair: HAIR_WIN already handles that.
+- **Where else:** only here. In 18, Felix's other window shots (2-7, 13, 40-43) and 18~enforce 9-10 are side-on to the
+  glass, so the window lights the tee and it reads well. In 06 and 06~learn-values at night (Felix facing the lens at the
+  window, 06 16 and 34-36), the dark tee reads as a natural night. No other film has a figure at the window (winscan).
 
-**Next:** scan 18, 18~enforce, 06 and 06~learn-values (the only films with a head near the window, winscan) for
-Felix's or June's front-lit cloth in the window's backlight. Then try a scoped cloth fix: a share of the skin's key on
-cloth near the window, with an off switch, like HAIR_WIN. If it can't be scoped cleanly, write a proposal here and land
-nothing.
+**The proposed fix: CLOTH_WIN.** WIP on the branch `next-keeper-r9b` (dcd73748, tsc clean, opt-in: share 0 by default,
+so nothing changes). Not judged yet: no frames were rendered.
+- In the grey hour only, a figure's clothes take `share` of the warm key its skin gets from the camera side.
+- The key's direction is closeKeyV or eDir.
+- The share is full within 0.25 m of the window's rectangle (the chest's distance) and none from 1 m out.
+- The clothes are every material but the skin, the hair, the face and the teeth (character.ts `setClothKey`).
+- The scale is gh × the window's nearness. 06's night has gh 0, so it is excluded by construction, and so is every
+  frame away from the window.
+- `&toyclothwin=<share>[,<near>,<far>]` tries values; `off` is the off switch.
+- If it reads well, make the default share 0.3-0.4. Then only 18 51.4-55.5 should change.
+
+**Next steps, in order:**
+1. `git worktree add --detach out/wt-keeper-r9b origin/next-keeper-r9b`, then rebase it on origin/main.
+2. Start the dev server: `npx vite --port 5228 --strictPort --host 127.0.0.1`.
+3. Render stills of 18 at 51.5, 51.8, 53.0 and 55.0, both aspects, with `--q '&toyclothwin=0.35'` against no flag
+   (render/frames.ts, `--w 1280 --h 720` and `--w 720 --h 1280`).
+4. Judge at full size: is the tee olive in a soft light, the face unchanged, nothing veiled?
+5. Check the key's wrap on the overshirt's inner side. If it glows, multiply the key by vAO for non-skin materials in
+   materials.ts. That is a no-op elsewhere, since cloth's key is 0 on every other frame.
+6. If clean, run the whole-show stills in both aspects (only 18 51.4-55.5 may differ) and the QA of 18, 18~enforce, 06
+   and 06~learn-values against main.
+7. Make the clip pair `out/review/9-shirtback-book-18-50.0-53.0-{before,after}.mp4`.
+8. Set the default share, keep `off`, and land. look-approved.ts is not touched.
+
+**If the user prefers it:** this is a light change on one shot, so they could also pick "leave it" (the darkening is
+physically what a back-to-the-window front does). The proposal and the frames are enough for them to choose.
 
 ## RESUME HERE (run 8, window 3, pixar-keeper-r9, from 14:10 UTC 2026-10-22; IN PROGRESS)
 
