@@ -564,6 +564,15 @@ const LOOK_HEAD_SHARE = 0.68;
  * looking the other way (12's Felix down the hall at 48.5 s) */
 const LOOK_PLACE_SHARE = 0.88;
 const LOOK_TURN_MAX = 1.2;
+/**
+ * LOOK_THING: a change of eye-line onto a thing or a place (not a person, not a thought 'away', not a GLANCE or a walk's
+ * look, not on a startled line) is paced calmer, the head peaking at `rate` rad/s (~150 deg/s) instead of LOOK_RATE; and a
+ * big one (by the head's turn, over `big` rad) isn't begun before the looker's own word under way ends, so it may arrive
+ * up to LOOK_TURN_MAX after its cue (lookPoint holds such a change open that long). The eyes still lead (EYE_LEAD).
+ * (Felix's look from June to the stove after "And this one can.", 14 at 34.2-34.8, review r11: begun 0.5 s before its cue,
+ * inside "can.", the head 66 deg in 0.55 s at up to 285 deg/s.) `&toyoff=lookpace`
+ */
+const LOOK_THING = { rate: 2.6, big: [0.3, 0.6] as const };
 /** LOOK_PACE (paceYaw): standing at one mark from `before` s ahead of an eye-line change, it's paced round the facing the
  *  look before it asks for, `at` s before its cue */
 const LOOK_PACE = { before: LOOK_TURN_MAX, at: 0.02 };
@@ -6550,14 +6559,17 @@ export class Performer {
   /** EYE_HOLD's weight at t, and how much of it is on a look at nothing ('away'): each of the last few eye-lines held from
    *  `after` s past its arrival, let go of from `out` s before the next one's cue through its turn; each window with its own
    *  look's kind, so neither jumps at a change (the one before is still counted) */
-  private eyeHoldK(plan: ActorPlan, t: number) {
+  private eyeHoldK(plan: ActorPlan, t: number, arrive?: (j: number) => number) {
     const tr = this.lookTrack(plan);
     if (!tr.length) return { k: 0, away: 0 };
     const i = this.lookIndex(plan, t), H = EYE_HOLD;
     let k = 0, kA = 0;
     for (let j = Math.max(0, i - 2); j <= i; j++) {
       const nm = tr[j].name, thing = !!nm && nm !== 'away' && !this.plans.has(nm);
-      const kin = j === 0 ? 1 : minJerk(clamp((t - (tr[j].t + LOOK_TURN + (thing ? H.thing.after : H.after))) / (thing ? H.thing.ease : H.ease), 0, 1));
+      // (LOOK_THING: from its own arrival, which may come later than LOOK_TURN after its cue: taken up mid-turn, the hold
+      // turned the head on under the eyes leading it and sped it up)
+      const arr = j > 0 && arrive && this.thingPaced(plan, tr, j) ? Math.max(tr[j].t + LOOK_TURN, arrive(j)) : tr[j].t + LOOK_TURN;
+      const kin = j === 0 ? 1 : minJerk(clamp((t - (arr + (thing ? H.thing.after : H.after))) / (thing ? H.thing.ease : H.ease), 0, 1));
       const nx = tr[j + 1];
       const kout = nx ? 1 - minJerk(clamp((t - (nx.t - H.out)) / (H.out + LOOK_TURN), 0, 1)) : 1;
       const w = kin * kout;
@@ -6644,12 +6656,21 @@ export class Performer {
     // flipped the way round the front and the face 17 cm between two frames: Felix's in 10 at 33.8 s, Okafor gone)
     const shown = (r: number) => r * (1 - ss(LOOK_BEHIND, Math.PI, Math.abs(r)));
     const turn = Math.hypot(Math.abs(shown(rb) - shown(ra)) * kF + Math.abs(lerpAngle(0, rb - ra, 1)) * (1 - kF), pb - pa);
-    const rate = this.lookSnapAt(plan, tr[i].t) ? LOOK_SNAP : LOOK_RATE;
+    const snap = this.lookSnapAt(plan, tr[i].t);
+    // (LOOK_THING: onto a thing or a place, calmer)
+    const thing = !snap && this.thingPaced(plan, tr, i);
+    const rate = snap ? LOOK_SNAP : thing ? LOOK_THING.rate : LOOK_RATE;
     const share = this.isPlace(tr[i].name) ? LOOK_PLACE_SHARE : LOOK_HEAD_SHARE;
     const dur = Math.min(LOOK_TURN_MAX, Math.max(LOOK_TURN, (1.875 * turn * share) / rate));
     // (never started before its someone is there: from where they weren't yet, the eye-line eased toward the front and
     // jumped round to them as they came on, 16.6 cm, 19's June to Ada at 59.0 s)
-    const tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
+    let tw0 = late ? Math.max(tr[i].t, tr[i].t + LOOK_TURN - dur) : tr[i].t + LOOK_TURN - dur;
+    // (LOOK_THING: a big one waits for the end of the looker's own word under way, by how big it is (continuous in the turn,
+    // which moves a little from frame to frame), and arrives by LOOK_TURN_MAX after its cue at the latest)
+    if (thing) {
+      const end = this.ownWordEnd(plan.id, tw0, tr[i].t);
+      if (end > tw0) tw0 += (Math.min(end, tr[i].t + LOOK_TURN_MAX - dur) - tw0) * ss(LOOK_THING.big[0], LOOK_THING.big[1], turn * share);
+    }
     return { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw };
   }
   /**
@@ -6702,6 +6723,32 @@ export class Performer {
     const o = this.scene.blocking.at(tr[i].t - (LOOK_TURN_MAX - LOOK_TURN)).actors[nm];
     return !o || !(o.present || o.u < 1);
   }
+  /** LOOK_THING: is eye-line change `i` (of this track) one onto a thing or a place it paces (once per track, lazily) */
+  private thingPace = new WeakMap<object, boolean[]>();
+  private thingPaced(plan: ActorPlan, tr: { t: number; name: string | null }[], i: number) {
+    if (!abOn('lookpace') || i <= 0) return false;
+    let m = this.thingPace.get(tr);
+    if (!m) {
+      m = tr.map((c, j) => {
+        const nm = c.name;
+        if (j === 0 || !nm || nm === 'away' || nm.startsWith('@') || this.plans.has(nm)) return false;
+        // (not a GLANCE (before a move: its own pace, the eyes to the glass before the hand) nor a walk's look ahead)
+        const t = c.t + 1e-3;
+        return this.glanceAt(plan, t) !== nm && this.walkLookAt(plan, t) !== nm;
+      });
+      this.thingPace.set(tr, m);
+    }
+    return !!m[i];
+  }
+  /** the end of the latest of this actor's own words under way after `a` that began before `cue` (or -Infinity) */
+  private ownWordEnd(id: CastId, a: number, cue: number) {
+    let e = -Infinity;
+    for (const l of this.scene.timing.lines) {
+      if (l.speaker !== id || l.t1 < a || l.t0 > cue) continue;
+      for (const w of l.words) if (w.t0 < cue && w.t1 > a) e = Math.max(e, w.t1);
+    }
+    return e;
+  }
   /**
    * the point the eyes are on at t: the current look, eased in from the one before it (and that from the one before), turning
    * the direction from the eyes (a straight line between two points can pass by the head and swing the eyes round).
@@ -6714,7 +6761,8 @@ export class Performer {
     const at = (i: number, depth: number): THREE.Vector3 => {
       const p = pointOf(tr[i].name);
       if (i === 0 || depth >= LOOK_CHAIN) return p;
-      if (t - tr[i].t >= (this.lookLate(tr, i) ? LOOK_TURN_MAX : LOOK_TURN)) return p;
+      // (LOOK_THING's waited ones arrive up to LOOK_TURN_MAX after the cue: held open as long, or they snapped home at LOOK_TURN)
+      if (t - tr[i].t >= (this.lookLate(tr, i) || this.thingPaced(plan, tr, i) ? LOOK_TURN_MAX : LOOK_TURN)) return p;
       const q = at(i - 1, depth + 1);
       const { a, b, pa, pb, ra, rb, kF, turn, dur, tw0, yaw: yP } = this.lookTurn(plan, tr, i, eye, yaw, q, p, f);
       const la = Math.max(0.05, a.length()), lb = Math.max(0.05, b.length());
@@ -6824,7 +6872,8 @@ export class Performer {
     const tr = this.lookTrack(plan);
     let b = 0;
     for (let i = this.lookIndex(plan, t + LOOK_TURN_MAX); i > 0; i--) {
-      if (tr[i].t + LOOK_TURN < t - 0.3) break;
+      // (LOOK_TURN_MAX: LOOK_THING's waited ones begin as late as that)
+      if (tr[i].t + LOOK_TURN_MAX < t - 0.3) break;
       // (on the eyes' move, as it starts: EYE_LEAD; and only a big one, TURN_BLINK.min)
       const lt = this.lookTurn(plan, tr, i, eye, yaw, pointOf(tr[i - 1].name), pointOf(tr[i].name), f);
       if (lt.turn < TURN_BLINK.min) continue;
@@ -7229,7 +7278,11 @@ export class Performer {
     // the first pass posed it, so only in the second)
     const holdEyes = { x: 0, y: 0 };
     if (precise && EYE_HOLD_ON && abOn('eyehold')) {
-      const eh = this.eyeHoldK(plan, t);
+      const eh = this.eyeHoldK(plan, t, (j) => {
+        const tr = this.lookTrack(plan);
+        const lt = this.lookTurn(plan, tr, j, approxHead(c, body), body.yaw, pointOf(tr[j - 1].name), pointOf(tr[j].name), f);
+        return lt.tw0 + lt.dur;
+      });
       // (in one's own single, close or OTS, from a little after the cut onto it: where the eyes are seen)
       const kS = ctx.cheat < EYE_CHEAT && f.shot.subject === plan.id ? ss(f.shot.t0, f.shot.t0 + EYE_HOLD.cut, f.frameT ?? t) : 0;
       // (not on a person where HEAD_LENS cheats the face to the lens: turning the head on toward them undid its cheat, and the
