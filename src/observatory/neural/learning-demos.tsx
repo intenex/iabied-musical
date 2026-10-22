@@ -26,7 +26,18 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
   const train=useMemo(()=>dataset(s.task,'train',64,s.diverse),[s.task,s.diverse]),test=useMemo(()=>dataset(s.task,'test',96),[s.task]);
   const m=metrics(s.network,train),held=metrics(s.network,test),g=gradient(s.network,train);
   useEffect(()=>{sessions[mode]=s;},[s,mode]);
-  useEffect(()=>{if(observed)observationRef.current?.focus({preventScroll:true});},[observed]);
+  useEffect(()=>{
+    const observation=observationRef.current;
+    if(!observed||!showTest||!observation)return;
+    observation.focus({preventScroll:true});
+    const frame=requestAnimationFrame(()=>{
+      const scene=plotRef.current?.parentElement,plot=plotRef.current,controls=scene?.querySelector('.nw-map-toggle');
+      if(!scene||!plot||!controls)return;
+      const top=plot.getBoundingClientRect().top,bottom=Math.max(observation.getBoundingClientRect().bottom,controls.getBoundingClientRect().bottom);
+      if(top<12||bottom>innerHeight-12)scene.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[observed,showTest]);
   function update(count:number){setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss}]};});}
   useEffect(()=>{const query=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>{setReducedMotion(query.matches);if(query.matches)setPlaying(false);};query.addEventListener('change',change);return()=>query.removeEventListener('change',change);},[]);
   useEffect(()=>{
@@ -47,7 +58,13 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
   // Read the current model on the displayed evaluation points; this never updates weights.
   const heightAgreement=mode==='generalization'?test.filter(p=>Number(forward(s.network,p.x,p.y).p>=.5)===Number(p.y>0)).length/test.length:0;
   const observation=held.accuracy>heightAgreement+.1?'Its guesses follow left/right more closely here.':heightAgreement>held.accuracy+.1?'Its guesses follow height more closely here.':'Neither clue alone describes its guesses clearly yet.';
-  function inspectUnseen(){setPlaying(false);setShowTest(true);setObserved(true);consoleRef.current?.scrollIntoView({block:'start',behavior:'instant'});}
+  function inspectUnseen(){setPlaying(false);setShowTest(true);setObserved(true);}
+  function changeExamples(diverse:boolean){
+    reset('shortcut',s.network.w.length,diverse);
+    // Keep the chosen native button focused while showing the actual new dots,
+    // seeded prediction field and next training action in the same working view.
+    requestAnimationFrame(()=>consoleRef.current?.scrollIntoView({block:'start',behavior:'instant'}));
+  }
   const prediction=forward(s.network,...point).p;
   const target=s.task==='shortcut'?(Math.abs(point[0])<1e-12?null:Number(point[0]>0)):s.task==='xor'?Number(point[0]*point[1]>0):Number(point[0]+point[1]>.05);
   const guess=Number(prediction>=.5),colorName=(label:number)=>label?'Teal · 1':'Orange · 0';
@@ -64,6 +81,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
   return <div className="nt-training" data-mode={mode} data-task={s.task} data-step={s.step} data-diverse={s.diverse} data-width={s.network.w.length} data-linear={s.network.linear} data-rate={s.rate} data-observed={observed}>
     {mode==='generalization'&&<details className="nt-clue-guess"><summary>Which clue will it learn? Make a guess · optional</summary><div role="group" aria-label="Your guess about the learned clue"><button aria-pressed={clueGuess==='side'} onClick={()=>setClueGuess(clueGuess==='side'?null:'side')}>Left versus right</button><button aria-pressed={clueGuess==='height'} onClick={()=>setClueGuess(clueGuess==='height'?null:'height')}>Height</button></div><p>{s.diverse?'Height varies freely in these examples; left/right still gives their labels.':'Both clues fit these training examples.'} Your guess is not scored or saved. Train, then try examples that separate the clues.</p></details>}
     <div className="nt-live-console" ref={consoleRef}>
+      {mode==='generalization'&&<div className="nt-example-choice"><Choices label="Which examples does it learn from?" value={s.diverse?'diverse':'shortcut'} options={[{value:'shortcut',label:'Biased · y predicts the label'},{value:'diverse',label:'Diverse · y varies freely'}]} onChange={v=>changeExamples(v==='diverse')}/><p>{s.diverse?'Height varies; left/right still gives the answers.':'Height and left/right agree on these training dots.'} Changing examples resets the weights.</p></div>}
       <div className="nw-run-controls nt-transport">
         <button className="nw-primary" disabled={s.step>=1000} onClick={()=>toggleTraining()}>{playing?'Ⅱ Pause training':'▶ Train the network'}</button>
         <button disabled={playing||s.step>=1000} onClick={()=>update(1)}>One update</button>
@@ -74,7 +92,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       {mode==='training'&&<><div ref={continuityRef}><TrainingContinuity network={s.network} data={train} point={point} onPoint={setPoint} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} target={target} accuracy={m.accuracy}/></div><button type="button" className="nt-full-view-toggle" aria-expanded={fullView} aria-controls="nt-training-overview" onClick={()=>{setPlaying(false);setFullView(!fullView);}}>{fullView?'Hide':'Open'} larger map &amp; all {s.network.w.length} pieces <span aria-hidden="true">{fullView?'−':'+'}</span></button></>}
       <div className="nw-training-grid" id={mode==='training'?'nt-training-overview':undefined} data-expanded={fullView}>
         <Instrument title={showTest?'Unseen examples · never used to update weights':'Training examples · used to update weights'} tag={`${showTest?96:64} DISTINCT POINTS`}>
-          <div ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Left / right · x':'Input x'} labelY={s.task==='shortcut'?'Height · y':'Input y'}/></div>
+          <div className="nt-plot" ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Left / right · x':'Input x'} labelY={s.task==='shortcut'?'Height · y':'Input y'}/></div>
           <div className="nt-probe" aria-live={playing?'off':'polite'} aria-atomic="true" data-x={point[0]} data-y={point[1]} data-probability={prediction} data-target={target??'boundary'}>
             <div className="nt-probe-head"><span>At the crosshair</span><span>x {fmt(point[0],2)} · y {fmt(point[1],2)}</span></div>
             <div className="nt-probe-answers"><span>Rule says <strong data-class={target}>{target===null?'On the dividing line':colorName(target)}</strong></span><span>Model predicts <strong data-class={guess}>{colorName(guess)}</strong></span><b data-correct={target===guess}>{target===null?'Boundary':target===guess?'Match':'Mismatch'}</b></div>
@@ -83,11 +101,10 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
           <div className="nw-map-toggle"><button aria-pressed={!showTest} onClick={()=>setShowTest(false)}>Training set</button><button aria-pressed={showTest} onClick={()=>{setShowTest(true);if(mode==='generalization')setObserved(true);}}>Held-out set</button></div>
           <div className="nw-training-live"><span>Training <strong>{percent(m.accuracy)}</strong></span><span>Held-out <strong>{percent(held.accuracy)}</strong></span><span>{s.step} updates</span></div>
         </Instrument>
-        <div className="nw-training-right">{mode==='training'?<><div ref={partsRef}><TrainingParts network={s.network} point={point} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} onToggleTraining={()=>toggleTraining(false)} onInspect={()=>setPlaying(false)}/></div>{scores}{status}</>:<>{scores}{curve}{rate}{status}</>}</div>
+        <div className="nw-training-right">{mode==='training'?<><div ref={partsRef}><TrainingParts network={s.network} point={point} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} onToggleTraining={()=>toggleTraining(false)} onInspect={()=>setPlaying(false)}/></div>{scores}{status}</>:<>{scores}<details className="nt-generalization-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}{status}<p>The curve measures both sets, but only training examples change the weights. Changing the examples starts from the same seeded weights; train again before comparing the learned rules.</p></div></details></>}</div>
       </div>
     </div>
     {mode==='training'&&<details className="nt-training-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}<p>The curve records actual error after each batch. Lower is better. Accuracy counts which side of 50% each dot falls on; loss also responds to the model’s score. Held-out examples never supply an update.</p></div></details>}
-    {mode==='generalization'&&<div className="nt-example-choice"><Choices label="Which examples does it see?" value={s.diverse?'diverse':'shortcut'} options={[{value:'shortcut',label:'Biased · y predicts the label'},{value:'diverse',label:'Diverse · y varies freely'}]} onChange={v=>reset('shortcut',s.network.w.length,v==='diverse')}/><p>Change the examples to start a fresh run. The previous score stays below for comparison.</p></div>}
     {s.comparison&&<div className="nw-comparison"><span>Previous run · {s.comparison.label} · {s.comparison.step} updates</span><strong>{percent(s.comparison.train)} training</strong><strong>{percent(s.comparison.test)} held-out</strong><span>Kept for comparison; the current run starts fresh.</span></div>}
     <details className="nt-setup"><summary>Change the setup · {mode==='training'?'pattern, size and bend':'network size'}</summary><div className="nw-training-toolbar">
       {mode==='training'&&<Choices label="Choose the pattern to learn" value={s.task} options={[{value:'xor',label:'Opposite corners · XOR'},{value:'line',label:'Straight boundary'}]} onChange={v=>reset(v)}/>}

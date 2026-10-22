@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { GuideSource } from './guide-stream.ts';
 
-export function GuideAnswer({text,sources=[]}:{text:string;sources?:GuideSource[]}) {
+export function GuideAnswer({text,sources=[],onCitation}:{text:string;sources?:GuideSource[];onCitation?:(source:GuideSource,event:MouseEvent<HTMLAnchorElement>)=>void}) {
   const references=new Map(sources.map((source,i)=>[source.id,{...source,number:i+1}]));
   function inline(value:string,depth=0):ReactNode[] {
     return value.split(/(\[(?:C|O|P|R):[a-z0-9-]+\]|\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((part,i)=>{
@@ -10,7 +10,7 @@ export function GuideAnswer({text,sources=[]}:{text:string;sources?:GuideSource[
       const source=references.get(part.slice(1,-1));if(!source)return part;
       const href=source.researchId?`#/research/${encodeURIComponent(source.researchId)}`:source.objectionId?`#/objections/${encodeURIComponent(source.objectionId)}`:source.claimId?`#/map/${encodeURIComponent(source.claimId)}`:source.url?.startsWith('https://')?source.url:undefined;
       if(!href)return part;
-      return <a key={i} className="ob-guide-citation" href={href} title={source.title} aria-label={`Source ${source.number}: ${source.title}`} {...(href.startsWith('https:')?{target:'_blank',rel:'noreferrer'}:{})}>[{source.number}]</a>;
+      return <a key={i} className="ob-guide-citation" href={href} title={source.title} aria-label={`Source ${source.number}: ${source.title}`} aria-haspopup={onCitation?'dialog':undefined} onClick={onCitation?event=>onCitation(source,event):undefined} {...(href.startsWith('https:')?{target:'_blank',rel:'noreferrer'}:{})}>[{source.number}]</a>;
     });
   }
   const lines=text.replace(/\r\n/g,'\n').split('\n'),blocks:ReactNode[]=[];

@@ -2,7 +2,7 @@ import { MonitorLab } from './MonitorLab.tsx';
 import { ResearchComparison } from './ResearchComparison.tsx';
 import { ResearchTrailExplorer } from './ResearchTrailExplorer.tsx';
 import { INITIAL_TRAIL_SELECTION } from './research-trail-model.ts';
-import { ResearchConnections } from './ResearchConnections.tsx';
+import { ResearchConnections, type ResearchConnectionsVisit } from './ResearchConnections.tsx';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ARGUMENT_CLAIMS } from './content.ts';
 import { RESEARCH_CATEGORIES, RESEARCH_STUDIES, findStudies, getStudy, type ResearchStudy } from './research/index.ts';
@@ -24,6 +24,8 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
   const [visibleCount,setVisibleCount]=useState(12);
   const [featured,setFeatured]=useState(INITIAL_INCIDENT_ENTRANCE);
   const [trailSelection,setTrailSelection]=useState(INITIAL_TRAIL_SELECTION);
+  const atlasVisit=useRef<ResearchConnectionsVisit | undefined>(undefined);
+  useEffect(()=>{if(!initialId)atlasVisit.current=undefined;},[initialId]);
   useEffect(()=>setVisibleCount(12),[category,signal,evidence,query,sort]);
   const compareRef=useRef<HTMLElement>(null);
   const collectionRef=useRef<HTMLDivElement>(null);
@@ -56,7 +58,7 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
   function toggleCompare(id:string){setComparison(old=>old.includes(id)?old.filter(x=>x!==id):old.length<2?[...old,id]:old);}
   function chooseField(id:string){setCategory(id);requestAnimationFrame(()=>{const results=document.getElementById('research-results');results?.focus({preventScroll:true});results?.scrollIntoView({behavior:'instant',block:'start'});});}
   function showMore(all=false){setVisibleCount(all?results.length:visibleCount+12);requestAnimationFrame(()=>{const first=document.querySelectorAll<HTMLAnchorElement>('.ob-study-title')[visibleCount];first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'start'});});}
-  if(initialId==='connections')return <ResearchConnections/>;
+  if(initialId==='connections')return <ResearchConnections visit={atlasVisit.current} onStudyVisit={visit=>{atlasVisit.current=visit;}} onBrowseCollection={()=>{atlasVisit.current=undefined;}}/>;
   if(study)return <StudyDossier key={`${study.id}:${incidentContext?.inference ?? ''}:${incidentContext?.evidence ?? ''}`} study={study} incidentContext={incidentContext} questionId={questionId}/>;
   return <div className="ob-research" ref={collectionRef} onClickCapture={event=>{
     const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[href^="#/research/"]'):null;

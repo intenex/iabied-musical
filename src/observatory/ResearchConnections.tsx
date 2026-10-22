@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { RESEARCH_CATEGORIES, type ResearchStudy } from './research/index.ts';
 import type { Claim } from './content.ts';
 import {
@@ -13,19 +13,30 @@ const depthNames = { 'full-paper': 'Full paper', 'paper-sections': 'Selected pap
 const signalNames = { concern: 'Failure mode', progress: 'Progress', mixed: 'Mixed finding', framework: 'Framework' };
 const colorFor = (study: ResearchStudy) => RESEARCH_CATEGORIES.find(category => category.id === study.category)?.color ?? '#94d8c7';
 
-export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCollection }: {
+/** A visit-only bookmark for following an atlas thread into its research dossier. */
+export type ResearchConnectionsVisit = {
+  category: string; query: string; focus: ConnectionFocus; leftPage: number; rightPage: number;
+  selectedBridge: ResearchConnection | null; bridgeTriggerLabel?: string;
+  returnLink: { href: string; area: 'focus' | 'bridge' | 'choice' };
+};
+
+export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCollection, visit, onStudyVisit }: {
   initialStudyId?: string; initialClaimId?: string; onBrowseCollection?: () => void;
+  visit?: ResearchConnectionsVisit; onStudyVisit?: (visit: ResearchConnectionsVisit) => void;
 }) {
-  const [category, setCategory] = useState('all');
-  const [query, setQuery] = useState('');
-  const [focus, setFocus] = useState<ConnectionFocus>(() => initialStudyId && graph.studies.some(study => study.id === initialStudyId)
+  const [category, setCategory] = useState(visit?.category ?? 'all');
+  const [query, setQuery] = useState(visit?.query ?? '');
+  const [focus, setFocus] = useState<ConnectionFocus>(() => visit?.focus ?? (initialStudyId && graph.studies.some(study => study.id === initialStudyId)
     ? { kind: 'study', id: initialStudyId }
-    : { kind: 'claim', id: graph.claims.some(claim => claim.id === initialClaimId) ? initialClaimId! : 'generalization' });
-  const [leftPage, setLeftPage] = useState(0), [rightPage, setRightPage] = useState(0);
+    : { kind: 'claim', id: graph.claims.some(claim => claim.id === initialClaimId) ? initialClaimId! : 'generalization' }));
+  const [leftPage, setLeftPage] = useState(visit?.leftPage ?? 0), [rightPage, setRightPage] = useState(visit?.rightPage ?? 0);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [selectedBridge, setSelectedBridge] = useState<ResearchConnection | null>(null);
+  const [selectedBridge, setSelectedBridge] = useState<ResearchConnection | null>(visit?.selectedBridge ?? null);
+  const roomRef = useRef<HTMLElement>(null);
   const bridgeRef = useRef<HTMLDivElement>(null);
   const bridgeTrigger = useRef<HTMLButtonElement | null>(null);
+  const bridgeTriggerLabel = useRef(visit?.bridgeTriggerLabel);
+  const studyChoiceRef = useRef<HTMLDivElement>(null);
   const id = useId();
   const filtered = filterConnectionStudies(graph, category, query);
   const selectedStudy = focus.kind === 'study' ? filtered.find(study => study.id === focus.id) : undefined;
@@ -40,10 +51,37 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
   const right = connectionPage(shownRelated, rightPage);
   const leftStudies = !selectedStudy ? (left.items as ResearchStudy[]).slice(0, 2) : [];
   const rightStudies = selectedStudy ? right.items : (left.items as ResearchStudy[]).slice(2);
+  const field = RESEARCH_CATEGORIES.find(item => item.id === category);
+
+  useEffect(() => {
+    if (!visit) return;
+    const frame = requestAnimationFrame(() => {
+      bridgeTrigger.current = [...roomRef.current?.querySelectorAll<HTMLButtonElement>('.rc-explain-edge') ?? []]
+        .find(button => button.getAttribute('aria-label') === visit.bridgeTriggerLabel) ?? null;
+      const area = roomRef.current?.querySelector(visit.returnLink.area === 'bridge' ? '.rc-bridge-panel' : visit.returnLink.area === 'choice' ? '.rc-study-choice' : '.rc-focus');
+      const link = [...area?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []].find(item => item.getAttribute('href') === visit.returnLink.href);
+      const target = link ?? titleRef.current;
+      for (let parent = target?.parentElement; parent && parent !== roomRef.current; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Restore once, on the specific return from a dossier; normal choices keep native focus.
+  }, []);
 
   function inspect(next: ConnectionFocus, moveFocus = false) {
     setFocus(next); setLeftPage(0); setRightPage(0); setSelectedBridge(null);
     if (moveFocus) requestAnimationFrame(() => titleRef.current?.focus());
+  }
+  function chooseStudy(studyId: string) {
+    inspect({ kind: 'study', id: studyId });
+    requestAnimationFrame(() => {
+      const group = studyChoiceRef.current, rect = group?.getBoundingClientRect();
+      // The native selector keeps focus. Reveal only an obscured inline consequence.
+      if (rect && (rect.top < 8 || rect.bottom > innerHeight - 8)) group?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
   }
   function changeFilters(nextCategory: string, nextQuery: string) {
     setCategory(nextCategory); setQuery(nextQuery); setLeftPage(0); setRightPage(0); setSelectedBridge(null);
@@ -62,18 +100,27 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
   function explain(next: ConnectionFocus, trigger: HTMLButtonElement) {
     const edge = connectionTo(next);
     if (!edge) return;
-    bridgeTrigger.current = trigger; setSelectedBridge(edge);
+    bridgeTrigger.current = trigger; bridgeTriggerLabel.current = trigger.getAttribute('aria-label') ?? undefined; setSelectedBridge(edge);
     requestAnimationFrame(() => { bridgeRef.current?.focus({ preventScroll: true }); bridgeRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); });
   }
   function closeBridge() {
     setSelectedBridge(null);
-    requestAnimationFrame(() => { bridgeTrigger.current?.focus({ preventScroll: true }); bridgeTrigger.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    requestAnimationFrame(() => {
+      const target = bridgeTrigger.current?.isConnected ? bridgeTrigger.current
+        : [...roomRef.current?.querySelectorAll<HTMLButtonElement>('.rc-explain-edge') ?? []]
+          .find(button => button.getAttribute('aria-label') === bridgeTriggerLabel.current) ?? titleRef.current;
+      target?.focus({ preventScroll: true }); target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
   }
   function explanationProps(next: ConnectionFocus) {
     const edge = connectionTo(next);
     return { explain: (trigger: HTMLButtonElement) => explain(next, trigger), connectionLabel: edge ? bridgeSummary(edge) : undefined };
   }
   function reset() { setCategory('all'); setQuery(''); inspect({ kind: 'claim', id: 'generalization' }); }
+  function followThread() {
+    titleRef.current?.focus({ preventScroll: true });
+    titleRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   function arrowNavigation(event: KeyboardEvent<HTMLDivElement>) {
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     const nodes = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-rc-node]'));
@@ -85,13 +132,31 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
     nodes[next]?.focus();
   }
 
-  return <section className="rc-room" id="research-connections" aria-labelledby={`${id}-title`}>
+  return <section ref={roomRef} className="rc-room" id="research-connections" aria-labelledby={`${id}-title`} onClickCapture={event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/research/"]') : null;
+    const href = link?.getAttribute('href');
+    if (!link || !href || !graph.studies.some(study => href === `#/research/${study.id}`)) return;
+    onStudyVisit?.({ category, query, focus, leftPage, rightPage, selectedBridge, bridgeTriggerLabel: bridgeTriggerLabel.current,
+      returnLink: { href, area: link.closest('.rc-bridge-panel') ? 'bridge' : link.closest('.rc-study-choice') ? 'choice' : 'focus' } });
+  }}>
     <header className="rc-header">
       <div><p className="ob-kicker">The Evidence Observatory / Connections atlas</p><h1 id={`${id}-title`}>Follow a result.<br /><em>Find the question.</em></h1><p>How does one finding connect to the next? Choose a field, open a question, and follow the evidence.</p></div>
       <div className="rc-edition"><span className="rc-edition-mark" aria-hidden="true">✳</span><strong>{graph.studies.length} studies. {graph.claims.length} premises.<br />One connection at a time.</strong><a href="#/research" className="ob-text-link" onClick={onBrowseCollection}>Browse all studies →</a></div>
     </header>
 
     <div className="rc-field-heading"><span className="ob-kicker">01 / Choose a field</span><button onClick={() => changeFilters('all', '')} aria-pressed={category === 'all' && !query}>All {graph.studies.length} studies <span aria-hidden="true">↗</span></button></div>
+    <div className="rc-phone-field">
+      <label><span>Choose a research field</span><select value={category} onChange={event => changeFilters(event.target.value, query)}>
+        <option value="all">All research fields</option>{RESEARCH_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      <div className="rc-field-result" role="status" aria-live="polite" aria-atomic="true">
+        <p className="ob-kicker">{field?.question ?? 'What question would you like to follow?'}</p>
+        {visible ? <><strong>{selectedStudy?.shortTitle ?? selectedClaim?.title}</strong><p>{selectedStudy?.takeaway ?? selectedClaim?.summary}</p><span>{filtered.length} studies in this field{query ? ' and search' : ''} · current thread</span></>
+          : <><strong>No thread matches these choices.</strong><p>Try another field or clear the search below.</p></>}
+      </div>
+      {visible && <button className="ob-text-link rc-follow-thread" onClick={followThread}>Follow this thread <span aria-hidden="true">↓</span></button>}
+    </div>
     <div className="rc-fields" role="group" aria-label="Atlas research fields">{RESEARCH_CATEGORIES.map((field, index) => <button key={field.id}
       className="rc-field" aria-pressed={category === field.id} onClick={() => changeFilters(category === field.id ? 'all' : field.id, query)}
       style={{ '--rc-color': field.color } as CSSProperties}>
@@ -106,9 +171,9 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
         onChange={event => event.target.value && inspect({ kind: 'claim', id: event.target.value })}>
         <option value="">Choose a question ({availableClaims.length})</option>{availableClaims.map(claim => <option key={claim.id} value={claim.id}>{claim.title} ({studiesForClaim(graph, claim.id, filtered).length})</option>)}
       </select></label>
-      <label><span>Inspect a study</span><select value={selectedStudy?.id ?? ''} onChange={event => event.target.value && inspect({ kind: 'study', id: event.target.value })}>
+      <div ref={studyChoiceRef} className="rc-study-choice"><label><span>Inspect a study</span><select value={selectedStudy?.id ?? ''} onChange={event => event.target.value && chooseStudy(event.target.value)}>
         <option value="">Choose a study ({filtered.length})</option>{filtered.map(study => <option key={study.id} value={study.id}>{study.shortTitle}</option>)}
-      </select></label>
+      </select></label>{selectedStudy && <div className="rc-study-result"><div role="status" aria-live="polite" aria-atomic="true"><strong>{selectedStudy.shortTitle}</strong><p>{selectedStudy.takeaway}</p></div><a className="ob-text-link" href={`#/research/${selectedStudy.id}`}>Read this study <span aria-hidden="true">↗</span></a></div>}</div>
     </div>
     <div className="rc-count" role="status"><span>{filtered.length} of {graph.studies.length} studies · {availableClaims.length} connected premises</span>{(category !== 'all' || query) && <button onClick={reset}>Reset atlas ↺</button>}</div>
 
