@@ -270,9 +270,26 @@ Scratch: `<D>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musi
 - **01, 1.0-4.5, opening wide: better (camera).** Live has June already at the table and cuts to the kitchen two-shot at about 2.7 s. New holds one still wide while June walks in from the door with the box. The faces read the same at this size. Not checked at full size: her feet during the walk. Files: out/review/lvn/book-01-1.0.{mp4,jpg}, book-01-1.0-strip.jpg.
 - **01, 41.0-44.5, June's talking close: mixed, lean worse (eyes).** Same framing, still camera and soft round face as live. New's mouth is smaller and softer on the open vowels, which is good. But at about 42.2-43.1 new's upper lids sit half-closed with the eyes forward, which reads sleepy or sly; live's eyes were open and on Felix there.
   - **Worse than live:** film 01, t 42.2-43.1, 16:9. Still: out/review/lvn/book-01-41.0-lids.jpg (live top, new bottom) and book-01-41.0-strip.jpg. Owner: face (the lid height) / acting (the eye-line). Check at full size before acting on it.
+  - **Correction (review-r12-f): this finding and the one above came from misaligned pairs; not worse than live.** pair.sh cut the live side with an input `-ss` on the HLS, and on these 4 s fMP4 segments that always lands on the NEXT segment boundary: `-ss 41.0` gave live at 44.0 and `-ss 1.0` gave 4.0 (out/review/lvn/hls-seek-check-01.png). Aligned (see below), live at 42.1-43.2 has June's upper lids just as low (over the top third of the iris, eyes to screen-right): out/review/lvn/book-01-42.1-lids-aligned.png.
 - **Left, not done:** 00, 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19.
   - At wrap, full-r12 had 00, 01, 02, 03, 10, 11 and 12 complete; the rest need full-r11 or the finished r12.
   - For 10, 11, 12, 14, 15, 16 and 19, map the new time to live through the "retimed" cuts in public/show/timing/book-NN.json (src/show/retime-map.ts `beforeRetime`), since live predates the pause trims.
+  - Correction (review-r12-f): not needed for the current live. The run-5 release (scene-films.ts 9e8a7639) already has the trims: 10, 11, 12, 14, 15, 16 and 19's live durations equal full-r12's, and the audio of live and new lines up within a frame (10 and 19 checked at 40 s: lag 0.025 s, correlation 0.99/0.98).
+
+### Live | new, continued (review-r12-f)
+
+Scratch: `<F>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-f. The method:
+- `<F>/bin/pair.sh` is review-r12-e's script with the live source fixed. It reads out/scenes/<id>_1920x1080.mp4, the release render of the live rev, which matches the live HLS at 42 dB with an accurate seek.
+- `<F>/bin/diffscan.sh <film>` is a whole-film PSNR scan of live against new at 5 fps, used to find where they differ most.
+- `<F>/bin/lines.py <film>` lists the lines.
+- Pairs, stills and 6-frame strips are in out/review/lvn/ (the page). Faces are checked at full size where the strips show a difference.
+
+One line a film; "worse than live" findings are at the end.
+- **01 (redone):** same in both pairs. 1.0-4.5: one still wide in both, June walking in with the box. 41.0-44.5: the lids match live (above).
+- **00:** same, frame for frame.
+- **02:** same. Same cuts and acting; new's mouths are a touch smaller. The most different stretch, 48.9-52.9, is June's head angle (live turned further to her left, new nearer frontal), with her eyes off the lens toward Felix in both.
+
+**Worse than live:** none so far.
 
 ## Code review: face run 8 (codereview-face-r8)
 
