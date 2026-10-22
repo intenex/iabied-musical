@@ -6,6 +6,17 @@ Parked patches go in [patches/](patches/) (committed, so they survive a new mach
 
 Mine (after the face split, 00c36c00): `character.ts` (all but face.ts), `sculpt.ts` (hair, garments, hands, the body), `rig.ts`, `bake.ts`, `worker.ts`, `hands.ts`, `follow.ts`, the hand lab `src/cinema/labs/look-toy-hands.ts`.
 
+## RESUME HERE (run 8, window 3, pixar-body-r9; started 23:45 JST 2026-10-22)
+
+**Task:** the cardigan/tee slivers (cloth-through) and 09~speed-limits' "props out of place" base run (pixar.md run-8 block, item 3).
+**Where:** worktree `out/wt-body-r9` (detached at origin/main), vite on :5208 (edits) / :5209 (QA), scratch
+`/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/body-r9/`.
+WIP (if any) is pushed to branch `next-body-r9`.
+**Now trying (step 1):** a cloth-through census on HEAD: 08 first, then 01, 16, 19, 14, 07, 10, 15, 18 in both aspects:
+`npx tsx render/toy-qa.ts --base http://127.0.0.1:5209 --video book-08 --kinds cloth-through --crops 0 --out <scratch>/qa/book-08`
+(and `--scanport` for 9:16). **Next:** judge each at full size (render/frames.ts stills at the time), fix the ones that show in
+sculpt.ts/character.ts with a named constant and a `&toyoff=` switch, A/B QA both aspects, clips `out/review/9-sliver-*`.
+
 ## RESUME HERE (run 4 stood down 2026-10-19; for a session on any machine)
 
 **State:** nothing of run 4 is in the code. main stopped the run after the user watched the run-3 release ("fidgety and scary";
