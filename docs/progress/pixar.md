@@ -243,6 +243,9 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Held eyes: 18 15-16.6 and 11 43.1 are fixed. 14 14.07 is open: the head lags the eyes during a fast body turn to sit, which needs head pacing; see pixar-acting.md.
     - 14~warning 11.6 (EYE_READ's lens turn) and 18 16.8 (EYE_HOLD's onset) were routed to face.
     - STAND_ARMS v3 is starting.
+  - **Face wrapped (a89c6c32), six landings this window**, all confirmed on origin/main: a9226134 (W of one), 2379dc88 (JAW_CEIL), 34b5e827 (batch 2 and the pucker holes), 51208f38 (voiced fit), 69b5e44d ("your" rounded) and 958df91d (EYE_HOLD.thing: a held look at an object turns the head about 0.4 s sooner, 18 16.8).
+    - 14~warning 11.6: measured in the camera's view, the pair reads toward June in both aspects with EYE_READ; easing it undid approved shots, so it was reverted. It needs the reviewer's exact frame and aspect before any change.
+    - Open: "we" at 07 28.7, six's first s, and "FAC-tories", which wasn't reproduced. FIT_MAX is kept as a knob.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
