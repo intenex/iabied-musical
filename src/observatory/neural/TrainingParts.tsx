@@ -5,7 +5,7 @@ import {changedTrainingNumbers,trainingParts,trainingPartScale,trainingPushColor
 
 const signed=(n:number,d=2)=>`${n>=0?'+':'−'}${fmt(Math.abs(n),d)}`;
 
-function PieceMap({network,index,scale,point}:{network:Network;index:number;scale:number;point:[number,number]}) {
+export function PieceMap({network,index,scale,point}:{network:Network;index:number;scale:number;point:[number,number]}) {
   const cells=useMemo(()=>{
     const size=18;return Array.from({length:size*size},(_,cell)=>{
       const row=Math.floor(cell/size),col=cell%size,x=(col+.5)/size*2-1,y=1-(row+.5)/size*2;

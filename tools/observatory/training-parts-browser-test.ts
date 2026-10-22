@@ -28,13 +28,13 @@ async function verify(p:Page,before?:Network) {
   values.forEach((value,j)=>close(shown[j],value,`piece ${j+1}`));
   const combination=await p.locator('.nt-piece-combination').evaluate(el=>({piece:Number(el.getAttribute('data-piece')),other:Number(el.getAttribute('data-other')),total:Number(el.getAttribute('data-total')),p:Number(el.getAttribute('data-probability'))}));
   close(combination.p,probe.p,'linked probability');close(combination.piece+combination.other,combination.total,'contribution addition');
-  const totalText=await p.locator('.nt-piece-total b').innerText();
+  const totalText=await p.locator('.nt-parts .nt-piece-total b').innerText();
   assert.ok(Math.abs(Number(totalText.replace('−','-'))-combination.total)<=.0051,'The signed total is visible before its color conversion');
   assert.equal(await p.locator('.nt-conversion-score').innerText(),`${Math.round(probe.p*100)}% teal`);
   assert.match(await p.locator('.nt-piece-conversion').innerText(),/negative total.*less than 50%.*zero gives 50%.*positive total.*more/s);
   const scale=Number(await p.locator('.nt-parts').getAttribute('data-scale'));
   close(scale,trainingPartScale(n,before),'shared scale');
-  const sampled=await p.locator('.nt-piece-map g:first-child rect').evaluateAll(els=>els.map(el=>Number(el.getAttribute('data-value'))));
+  const sampled=await p.locator('.nt-parts .nt-piece-map g:first-child rect').evaluateAll(els=>els.map(el=>Number(el.getAttribute('data-value'))));
   for(let j=0;j<s.width;j++)for(let row=0;row<18;row++)for(let col=0;col<18;col++){
     const x=(col+.5)/18*2-1,y=1-(row+.5)/18*2,z=n.w[j][0]*x+n.w[j][1]*y+n.b[j],expected=(n.linear?z:Math.tanh(z))*n.v[j];
     close(sampled[j*324+row*18+col],expected,`map ${j+1}/${row}/${col}`);assert(Math.abs(expected)<=scale+1e-11);
@@ -55,7 +55,9 @@ try {
     const context=await browser.newContext({viewport:{width,height:width>900?1080:844},reducedMotion:'reduce',serviceWorkers:'block'});
     await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin!==new URL(base).origin||url.pathname.startsWith('/api/')||route.request().method()!=='GET'){blocked.push(url.pathname);return route.abort();}return route.continue();});
     page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(`${base}#/learn/training`);await page.locator('.nt-parts').waitFor();await page.evaluate(()=>document.fonts.ready);
+    await page.goto(`${base}#/learn/training`);await page.locator('.nt-training').waitFor();await page.evaluate(()=>document.fonts.ready);
+    if(width<=900){await page.locator('.nt-full-view-toggle').click();await page.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));}
+    await page.locator('.nt-parts').waitFor();
     const initial=await verify(page),train=page.getByRole('button',{name:/Train the network/});
     const box=await train.boundingBox();assert(box&&box.y>=0&&box.y+box.height<844,'First action visible');
     await page.getByRole('button',{name:'One update',exact:true}).click();const one=await verify(page,createNetwork(6));assert.equal(one.step,1);
@@ -76,7 +78,7 @@ try {
     if(width===1440){await page.locator('.nt-live-console').scrollIntoViewIfNeeded();await page.screenshot({path:`${out}/training-desktop.jpg`,type:'jpeg',quality:86});}
     if(width===390){await page.locator('.nt-parts').scrollIntoViewIfNeeded();await page.screenshot({path:`${out}/training-pieces-390.jpg`,type:'jpeg',quality:86});}
     if(width===320){await page.locator('.nt-probe').scrollIntoViewIfNeeded();await page.screenshot({path:`${out}/training-map-320.jpg`,type:'jpeg',quality:86});}
-    // On phones the contribution maps are below the output map; they remain a live view of the same training run.
+    // The optional full overview remains a live view of the same training run.
     await page.emulateMedia({reducedMotion:'no-preference'});
     await page.getByRole('button',{name:'Reset weights',exact:true}).click();
     await train.click();

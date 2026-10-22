@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {createNetwork,dataset,forward,gradient,metrics,trainStep,type Network,type Task} from './model.ts';
 import {BoundaryPlot,Choices,fmt,Instrument,LossPlot,NetworkDiagram,percent,Range} from './instruments.tsx';
 import {TrainingParts} from './TrainingParts.tsx';
+import {TrainingContinuity} from './TrainingContinuity.tsx';
 import {type TrainingBatch} from './training-parts-model.ts';
 
 import './training-console.css';
@@ -18,8 +19,8 @@ function initial(mode:'training'|'generalization',task:Task=mode==='training'?'x
 }
 export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization'}){
   const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(false);
-  const [clueGuess,setClueGuess]=useState<'side'|'height'|null>(null),[observed,setObserved]=useState(false);
-  const consoleRef=useRef<HTMLDivElement>(null),plotRef=useRef<HTMLDivElement>(null),partsRef=useRef<HTMLDivElement>(null),observationRef=useRef<HTMLParagraphElement>(null);
+  const [clueGuess,setClueGuess]=useState<'side'|'height'|null>(null),[observed,setObserved]=useState(false),[fullView,setFullView]=useState(false);
+  const consoleRef=useRef<HTMLDivElement>(null),plotRef=useRef<HTMLDivElement>(null),partsRef=useRef<HTMLDivElement>(null),continuityRef=useRef<HTMLDivElement>(null),observationRef=useRef<HTMLParagraphElement>(null);
   const [visible,setVisible]=useState(false);
   const [reducedMotion,setReducedMotion]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const train=useMemo(()=>dataset(s.task,'train',64,s.diverse),[s.task,s.diverse]),test=useMemo(()=>dataset(s.task,'test',96),[s.task]);
@@ -36,7 +37,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       const shown=[...shownTargets.values()].some(Boolean);
       setVisible(shown);if(!shown)setPlaying(false);
     },{threshold:.1});
-    for(const target of [plotRef.current,partsRef.current])if(target)observer.observe(target);
+    for(const target of [plotRef.current,partsRef.current,continuityRef.current])if(target)observer.observe(target);
     document.addEventListener('visibilitychange',stopWhenHidden);
     return()=>{observer.disconnect();document.removeEventListener('visibilitychange',stopWhenHidden);};
   },[]);
@@ -70,7 +71,8 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
         <button onClick={()=>reset()}>Reset weights</button>
       </div>
       <div className="nt-map-key"><span><i className="nt-example-dot" aria-hidden="true"/><strong>Dots</strong> = the given answers</span><span><i className="nt-prediction-field" aria-hidden="true"/><strong>Background</strong> = the model’s guesses</span></div>
-      <div className="nw-training-grid">
+      {mode==='training'&&<><div ref={continuityRef}><TrainingContinuity network={s.network} data={train} point={point} onPoint={setPoint} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} target={target} accuracy={m.accuracy}/></div><button type="button" className="nt-full-view-toggle" aria-expanded={fullView} aria-controls="nt-training-overview" onClick={()=>{setPlaying(false);setFullView(!fullView);}}>{fullView?'Hide':'Open'} larger map &amp; all {s.network.w.length} pieces <span aria-hidden="true">{fullView?'−':'+'}</span></button></>}
+      <div className="nw-training-grid" id={mode==='training'?'nt-training-overview':undefined} data-expanded={fullView}>
         <Instrument title={showTest?'Unseen examples · never used to update weights':'Training examples · used to update weights'} tag={`${showTest?96:64} DISTINCT POINTS`}>
           <div ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Left / right · x':'Input x'} labelY={s.task==='shortcut'?'Height · y':'Input y'}/></div>
           <div className="nt-probe" aria-live={playing?'off':'polite'} aria-atomic="true" data-x={point[0]} data-y={point[1]} data-probability={prediction} data-target={target??'boundary'}>

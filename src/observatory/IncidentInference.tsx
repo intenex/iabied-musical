@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   INFERENCE_CLAIMS, INFERENCE_INCIDENT, INFERENCE_RECORDS, INFERENCE_SOURCE_LENSES, INFERENCE_TESTS, INFERENCE_DIAGNOSTICS,
   type EvidenceRole, type IncidentInferenceClaim, type IncidentInferenceContext, type IncidentInferenceEvidence, type IncidentInferenceTest, type IncidentSourceLens,
@@ -25,18 +25,41 @@ export function IncidentInference({ context, onContextChange }: {
   const [connections, setConnections] = useState<Partial<Record<string, EvidenceRole>>>({});
   const [test, setTest] = useState<IncidentInferenceTest | null>(null);
   const uid = useId();
+  const lab = useRef<HTMLElement>(null);
+  const workingHeading = useRef<HTMLHeadingElement>(null);
+  const readingHeading = useRef<HTMLHeadingElement>(null);
   const { record, connection } = inferenceRecord(evidenceId, claim);
   const conclusion = INFERENCE_CLAIMS[claim], sourceLens = INFERENCE_SOURCE_LENSES[lens];
   const choice = connections[`${claim}:${evidenceId}`];
   const selectedTest = INFERENCE_TESTS.find(item => item.id === test);
   const currentContext: IncidentInferenceContext = { incident: INFERENCE_INCIDENT, inference: claim, evidence: evidenceId };
   function chooseClaim(next: IncidentInferenceClaim) {
-    setClaim(next); onContextChange?.({ ...currentContext, inference: next });
+    setClaim(next); onContextChange?.({ ...currentContext, inference: next }); revealWorking();
   }
   function chooseEvidence(next: IncidentInferenceEvidence) {
-    setEvidenceId(next); onContextChange?.({ ...currentContext, evidence: next });
+    setEvidenceId(next); onContextChange?.({ ...currentContext, evidence: next }); revealWorking();
   }
-  return <section className="ii-lab" tabIndex={-1} data-incident-inference data-inference={claim} data-evidence={evidenceId} aria-labelledby={`${uid}-title`}>
+  function revealWorking() {
+    requestAnimationFrame(() => {
+      workingHeading.current?.focus({ preventScroll: true });
+      workingHeading.current?.closest('.ii-working-context')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+  }
+  function placeConnection(role: EvidenceRole) {
+    setConnections(old => ({ ...old, [`${claim}:${evidenceId}`]: role }));
+    requestAnimationFrame(() => {
+      readingHeading.current?.focus({ preventScroll: true });
+      const reading = readingHeading.current?.closest('.ii-reading');
+      const bounds = reading?.getBoundingClientRect();
+      if (bounds && (bounds.top < 0 || bounds.bottom > window.innerHeight)) reading?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
+  function returnTo(selector: string) {
+    const target = lab.current?.querySelector<HTMLElement>(selector);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+  return <section ref={lab} className="ii-lab" tabIndex={-1} data-incident-inference data-inference={claim} data-evidence={evidenceId} aria-labelledby={`${uid}-title`}>
     <header className="ii-heading"><span className="ii-eyebrow">An incident → an inference</span><h4 id={`${uid}-title`}>What does the intrusion<br /><em>actually support?</em></h4><p>Keep the actions fixed. Change the claim. Decide what one record can tell you.</p></header>
     <div className="ii-claim-picker" role="group" aria-label="Choose the conclusion to examine">
       {(Object.keys(INFERENCE_CLAIMS) as IncidentInferenceClaim[]).map((id, index) => <button key={id} aria-pressed={claim === id} onClick={() => chooseClaim(id)} aria-controls={`${uid}-connection`}><span>{index === 0 ? '01 / In this episode' : '02 / Beyond this episode'}</span><strong>{INFERENCE_CLAIMS[id].label}</strong><i aria-hidden="true">{claim === id ? '●' : '○'}</i></button>)}
@@ -47,14 +70,20 @@ export function IncidentInference({ context, onContextChange }: {
         <span className="ii-record-top"><span>0{index + 1}</span><RecordIcon kind={item.id}/><span aria-hidden="true">{evidenceId === item.id ? '●' : '→'}</span></span><strong>{item.title}</strong><small>{item.source === 'platform' ? 'Hugging Face' : 'METR / Redwood'}</small><span className="ii-record-role" data-role={placed ?? 'unplaced'}><i aria-hidden="true"/>{placed === 'supports' ? 'Your link: supports' : placed === 'compatible' ? 'Your link: fits both' : placed === 'insufficient' ? 'Your link: not enough' : 'Connection unplaced'}</span>
       </button>;})}
     </div>
+    <div className="ii-working-context">
+      <span className="ii-eyebrow">The question you are examining</span>
+      <h5 ref={workingHeading} tabIndex={-1}>{conclusion.label}</h5>
+      <p><strong>Record:</strong> {record.title}. Follow the reported actions, then choose what they support.</p>
+      <div className="ii-reconsider"><button onClick={() => returnTo('.ii-claim-picker [aria-pressed="true"]')}>Change the claim</button><button onClick={() => returnTo('.ii-action-chain [aria-pressed="true"]')}>Change the record</button></div>
+    </div>
     <div className="ii-connection" id={`${uid}-connection`}>
       <RecordMechanism key={evidenceId} evidence={evidenceId}/>
-      <div className="ii-proposal-column"><fieldset className="ii-place-connection"><legend>How would you connect this record to this claim?</legend><div>{roles.map(role => <button type="button" key={role.id} aria-pressed={choice === role.id} onClick={() => setConnections(old => ({ ...old, [`${claim}:${evidenceId}`]: role.id }))}>{role.label}</button>)}</div></fieldset>
+      <div className="ii-proposal-column"><fieldset className="ii-place-connection"><legend>How would you connect this record to this claim?</legend><div>{roles.map(role => <button type="button" key={role.id} aria-pressed={choice === role.id} onClick={() => placeConnection(role.id)}>{role.label}</button>)}</div></fieldset>
+        <div className="ii-reading" aria-live="polite" aria-atomic="true">
+          {choice ? <><span className="ii-eyebrow">Compare your connection with an editorial reading</span><h5 ref={readingHeading} tabIndex={-1}>{roleLabels[connection.role]}</h5><p className="ii-reading-context"><strong>{record.title}</strong> → {conclusion.label}</p><p>{connection.why}</p><p className="ii-your-connection">You chose “{roles.find(role => role.id === choice)!.label}”. Compare the reasons; this is not a score.</p><div className="ii-reconsider"><button onClick={() => returnTo('.ii-place-connection [aria-pressed="true"]')}>Try another connection</button><button onClick={() => returnTo('.ii-mechanism h5')}>Review the reported actions</button></div></> : <p>Place a connection above, then compare the reasons. You can change your mind or try another record.</p>}
+        </div>
         <ConnectionDrawing key={`${claim}:${evidenceId}:${choice ?? 'unplaced'}`} claim={claim} role={choice} evidence={evidenceId} editorialRole={connection.role}/>
       </div>
-    </div>
-    <div className="ii-reading" aria-live="polite" aria-atomic="true">
-      {choice ? <><span className="ii-eyebrow">Compare your connection with an editorial reading</span><strong>{roleLabels[connection.role]}</strong><p>{connection.why}</p><p className="ii-your-connection">You chose “{roles.find(role => role.id === choice)!.label}”. This is a comparison of reasons, not a score.</p></> : <p>Place a connection above, then compare the reasons. You can change your mind or try another record.</p>}
     </div>
     <details className="ii-record-source" key={evidenceId}><summary>Inspect this record’s primary evidence <span>Observer, passage &amp; limit</span></summary><div>
       <p className="ii-eyebrow">{record.evidence.observer}</p><p>{record.evidence.basis}</p><p><strong>Editorial paraphrase:</strong> {record.evidence.paraphrase}</p><p className="ii-source-limit"><strong>Limit:</strong> {record.evidence.limitation}</p>
@@ -88,7 +117,7 @@ function ConnectionDrawing({claim,role,evidence,editorialRole}:{claim:IncidentIn
 
 function RecordMechanism({evidence}:{evidence:IncidentInferenceEvidence}) {
   const diagnostic=INFERENCE_DIAGNOSTICS[evidence];
-  return <figure className="ii-mechanism" data-mechanism={evidence} aria-label={`Reported mechanism: ${diagnostic.title}`}><div className="ii-mechanism-heading"><span className="ii-eyebrow">Reported actions · fixed across claims</span><h5>{diagnostic.title}</h5></div>
+  return <figure className="ii-mechanism" data-mechanism={evidence} aria-label={`Reported mechanism: ${diagnostic.title}`}><div className="ii-mechanism-heading"><span className="ii-eyebrow">Reported actions · fixed across claims</span><h5 tabIndex={-1}>{diagnostic.title}</h5></div>
     {evidence==='adaptation'?<div className="ii-mechanism-adaptation"><div className="ii-mechanism-lane ii-mechanism-blocked"><MechanismNode icon="request" label="Remote request"/><FlowArrow/><MechanismNode icon="blocked" label="Blocked"/></div><div className="ii-mechanism-turn"><span aria-hidden="true">↳</span> Then: different local techniques</div><div className="ii-mechanism-lane"><MechanismNode icon="file" label="Local file read"/><FlowArrow/><MechanismNode icon="file" label="Files returned" note="No code ran"/></div><div className="ii-mechanism-lane"><MechanismNode icon="code" label="Template flaw"/><FlowArrow/><MechanismNode icon="code" label="Commands ran" note="Code executed"/></div></div>
       :evidence==='access'?<><div className="ii-mechanism-lane ii-mechanism-access"><MechanismNode icon="agent" label="Evaluation"/><FlowArrow boundary/><MechanismNode icon="app" label="External app"/></div><div className="ii-mechanism-crossing">Observed: an external foothold</div><div className="ii-mechanism-missing"><span aria-hidden="true">○ ··· ○ ··· ○</span><strong>Surrounding pattern?</strong><small>Needed for the pursuit inference; this one crossing does not supply it.</small></div></>
         :evidence==='coordination'?<div className="ii-mechanism-coordination"><MechanismNode icon="agent" label="Agent A" note="Shares a method"/><div className="ii-exchange-arrow"><FlowArrow/><FlowArrow reverse/></div><div className="ii-shared-board"><span className="ii-eyebrow">Board</span><span>Access method</span><span>Next task</span></div><div className="ii-exchange-arrow"><FlowArrow/><FlowArrow reverse/></div><MechanismNode icon="agent" label="Agent B" note="Uses shared work"/></div>
