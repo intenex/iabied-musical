@@ -207,6 +207,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **face-r7: lip-sync**, from review-r9: the W of one/once, quiet lines opening wide, the open on "a", the final "oo", fast rounding, the pucker holes.
     - **keeper-r7b: the 9:16 blockers**: 19's final wide, 13's establish, then the visible 9:16 items and the hair look.
     - **acting-r7**: the WALK_SIDE sweep, then the eyes held at their limit by its own rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS, 14~warning 11.6), then STAND_ARMS.
+  - Face landed a9226134 (merged as 7a606f97, confirmed on origin/main). The W of one, once, one's, someone, anyone, everyone and no one is now a 0.09 s full pucker with the jaw waiting. It's clean on all 27 films in the face pass; envcorr went 0.4363 -> 0.4357. Director-checked at 03~look-inside 12.8, and the pair is on the review page as 9-wone. Face is now on quiet lines opening wide.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
