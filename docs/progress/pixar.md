@@ -324,6 +324,15 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - QA counts are the same, and 13's cloth goes 1 -> 0.
     - Director-checked on a 30 fps strip of 13 67.7-67.9: before jumps, after is a smooth move. The pair is 9-jumpcut.
     - The keeper is now on 14~warning's single, which measures 58 deg off-lens in 16:9 and 38 deg in 9:16. The try swings it toward June's eye-line: 29 deg in 16:9 (a clean over-the-shoulder) and 27 deg in 9:16.
+  - Face landed 86fd170c LAUGH_GLOW, confirmed on origin/main; it touches only perform.ts's laugh lines.
+    - Out of a laugh, the squint (at most 0.2) and cheeks (0.15) ease out over 1.2 s, and the upper lids rest 0.05 lower.
+    - The worried brow, the brow pulse, UPPER's raise and the accent return over 0.7 s, not 0.2-0.35 s. At 19 51.27-51.40 the inner brow had jumped 0.26 -> 1.30.
+    - The toy-qa counts are the same on 19, 01, 02, 09, 14 and 13~ai-checks-ai, in both aspects.
+    - Director-checked on an eye strip at 51.1-51.9: the brows come in lower and flatter, with no white above the iris. Soft, not startled. The pair is 9-laughglow.
+  - The keeper's diagnosis of the rest of the 9:16 items:
+    - **06 7.0-8.13:** Felix turns about 180 deg through the window side to the homework, so no camera keeps his face; the live release has the same. The fix is editorial, (a) in both aspects: cut to the homework insert on his look, about 7.2, after his line. The keeper builds it after 14~warning's single, as a rule that cuts an insert on a look at its prop; a shot-list diff must show it fires only in 06.
+    - **The settle after cuts (06 1.70, 08 1.70, 10 33.23):** the camera is still from the first frame; the blur is the subject finishing a move, which covers about 3x more of a 9:16 frame. Left alone.
+    - **18 51.43's shirt:** the tee turns into the window's backlight. A show-wide light change, so left alone.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
