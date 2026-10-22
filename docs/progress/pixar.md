@@ -246,7 +246,25 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
   - **Face wrapped (a89c6c32), six landings this window**, all confirmed on origin/main: a9226134 (W of one), 2379dc88 (JAW_CEIL), 34b5e827 (batch 2 and the pucker holes), 51208f38 (voiced fit), 69b5e44d ("your" rounded) and 958df91d (EYE_HOLD.thing: a held look at an object turns the head about 0.4 s sooner, 18 16.8).
     - 14~warning 11.6: measured in the camera's view, the pair reads toward June in both aspects with EYE_READ; easing it undid approved shots, so it was reverted. It needs the reviewer's exact frame and aspect before any change.
     - Open: "we" at 07 28.7, six's first s, and "FAC-tories", which wasn't reproduced. FIT_MAX is kept as a knob.
-  - Next: render full-r11 once this batch lands, then a fresh-eyes review.
+  - Acting wrapped (539295ea).
+    - On main: WALK_SIDE, SEAT_TWIST.reach and PICK_PITCH.
+    - Parked: patches/acting-turn-reach.patch (14 14.07; it whips heads on walks in 08 and 13) and patches/acting-stand-arms.patch v3 (it adds 4 cm wrist jumps at 15 2.60 and 10.63 where the arms switch poses).
+  - **Window 1 of run 8 wrapped at 07:40 UTC (5-hour 70%+, weekly about 12%).** All builders are stopped.
+    - **full-r11** is rendering at 539295ea into out/review/full-r11 (16:9, log out/logs/fullrev-r11.log).
+    - **full-r11-port** is new: all 36 phone cuts at 720x1280 with audio (out/review/fullrev-port.sh, out/review/full-r11-port).
+  - **RESUME HERE (window 2, after the 09:30 UTC reset):**
+    1. Check full-r11 and full-r11-port: 36 mp4s each with audio, durations equal to full-r10. Link both at the top of section 9 (mk9.py intro) in place of full-r10, and tell the user.
+    2. Run a fresh-eyes review of full-r11 with both aspects, one or two opus reviewers. Cover:
+       - the lip-sync batch (JAW_CEIL and the voiced fit change every film; watch for mumbly or under-open mouths on normal lines);
+       - WALK_SIDE, SEAT_TWIST, PICK_PITCH and EYE_HOLD.thing;
+       - the 9:16 framing against the keeper's fixes;
+       - the hair.
+       Route findings to face, acting and keeper.
+    3. Open items:
+       - Face: "we" at 07 28.7, six's first s, and 14~warning 11.6 (needs the exact frame and aspect).
+       - Acting: 14 14.07 (turn-reach, with head pacing during a fast body turn) and STAND_ARMS v3's pose-switch jumps.
+       - Body: the cardigan/tee slivers (not visible at full size).
+    4. Before any release, which happens only on the user's word: re-pin every hand pin (the keeper's list above, plus 18 i 10 and 14~warning's single), archive superseded revs, and do the release recipe in pixar-keeper.md.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
