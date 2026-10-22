@@ -5,8 +5,9 @@ import { DistributedDefense } from './DistributedDefense.tsx';
 import { ResearchFeedback } from './ResearchFeedback.tsx';
 import { ResourceAppetite } from './ResourceAppetite.tsx';
 import { TaskHorizon } from './TaskHorizon.tsx';
+import { CorrectionWindowLab } from './CorrectionWindowLab.tsx';
 
-export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling';
+export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling' || id === 'iteration';
 
 function StationIcon({ kind }: { kind: 'model' | 'paper' | 'review' | 'shelf' | 'memory' | 'design' | 'make' | 'test' | 'result' }) {
   return <svg viewBox="0 0 84 76" aria-hidden="true" focusable="false">
@@ -162,6 +163,7 @@ function PhysicalFrictionScene() {
 }
 
 export function ObjectionScene({ id }: { id: string }) {
+  if (id === 'iteration') return <CorrectionWindowLab/>;
   if (id === 'scaling-ceiling') return <TaskHorizon/>;
   if (id === 'satiation') return <ResourceAppetite/>;
   if (id === 'slow-feedback') return <ResearchFeedback/>;

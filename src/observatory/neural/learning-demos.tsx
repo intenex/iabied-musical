@@ -4,6 +4,8 @@ import {BoundaryPlot,Choices,fmt,Instrument,LossPlot,NetworkDiagram,percent,Rang
 import {TrainingParts} from './TrainingParts.tsx';
 import {TrainingContinuity} from './TrainingContinuity.tsx';
 import {type TrainingBatch} from './training-parts-model.ts';
+import {TrainingUpdate} from './TrainingUpdate.tsx';
+import {type TrainingUpdateReceipt} from './training-update-model.ts';
 
 import './training-console.css';
 
@@ -20,6 +22,8 @@ function initial(mode:'training'|'generalization',task:Task=mode==='training'?'x
 export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization'}){
   const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(false);
   const [clueGuess,setClueGuess]=useState<'side'|'height'|null>(null),[observed,setObserved]=useState(false),[fullView,setFullView]=useState(false);
+  const [traceOpen,setTraceOpen]=useState(false);
+  const updateCheckpoint=useRef<TrainingState|null>(null);
   const consoleRef=useRef<HTMLDivElement>(null),plotRef=useRef<HTMLDivElement>(null),partsRef=useRef<HTMLDivElement>(null),continuityRef=useRef<HTMLDivElement>(null),observationRef=useRef<HTMLParagraphElement>(null);
   const [visible,setVisible]=useState(false);
   const [reducedMotion,setReducedMotion]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -38,7 +42,16 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     });
     return()=>cancelAnimationFrame(frame);
   },[observed,showTest]);
-  function update(count:number){setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss}]};});}
+  function update(count:number){updateCheckpoint.current=null;setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss}]};});}
+  function applyTracedUpdate(receipt:TrainingUpdateReceipt){setPlaying(false);if(s.network===receipt.before&&s.rate===receipt.rate&&s.step<1000)updateCheckpoint.current=s;setS(prev=>{
+    if(prev.network!==receipt.before||prev.rate!==receipt.rate||prev.step>=1000)return prev;
+    const step=prev.step+1;
+    return {...prev,network:receipt.after,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(receipt.after,train).loss,test:metrics(receipt.after,test).loss}]};
+  });}
+  function undoTracedUpdate(receipt:TrainingUpdateReceipt){setPlaying(false);const checkpoint=updateCheckpoint.current;updateCheckpoint.current=null;setS(prev=>{
+    if(!checkpoint||prev.network!==receipt.after||prev.rate!==receipt.rate||prev.step!==checkpoint.step+1)return prev;
+    return checkpoint;
+  });}
   useEffect(()=>{const query=matchMedia('(prefers-reduced-motion: reduce)'),change=()=>{setReducedMotion(query.matches);if(query.matches)setPlaying(false);};query.addEventListener('change',change);return()=>query.removeEventListener('change',change);},[]);
   useEffect(()=>{
     const stopWhenHidden=()=>{if(document.hidden)setPlaying(false);};
@@ -112,6 +125,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       {mode==='training'&&<Choices label="Hidden bend" value={s.network.linear?'linear':'tanh'} options={[{value:'tanh',label:'On'},{value:'linear',label:'Off'}]} onChange={v=>reset(s.task,s.network.w.length,s.diverse,v==='linear')}/>}
     </div><p>Changing a setting starts a fresh network with the same starting seed. {mode==='training'?'This task starts with opposite matching corners, six hidden neurons, and curved activations.':'This task starts with four hidden neurons. Try biased and diverse examples to compare what the network learns.'}</p></details>
     <details className="nw-live-inspection"><summary>Open the network you are training · inspect weights and activations</summary><NetworkDiagram network={s.network} cursor={point} selected={s.selected} onSelect={v=>setS({...s,selected:v})}/><div className="nw-gradient-readout"><p>Selected h{s.selected+1}: weights <strong>[{s.network.w[s.selected].map(v=>fmt(v,3)).join(', ')}]</strong>, bias <strong>{fmt(s.network.b[s.selected],3)}</strong>.</p><p>Current gradient for its x weight: <strong>{fmt(g.w[s.selected][0],5)}</strong>. Next update subtracts learning rate × this gradient. The held-out set contributes <strong>zero</strong> gradient.</p></div></details>
+    {mode==='training'&&<details className="nw-advanced-bridge nt-current-update" onToggle={event=>{const open=event.currentTarget.open;setTraceOpen(open);if(open)setPlaying(false);}}><summary>Follow one update: trace this network’s actual learning</summary>{traceOpen&&<TrainingUpdate network={s.network} data={train} rate={s.rate} step={s.step} selected={s.selected} point={point} onApply={applyTracedUpdate} onUndo={undoTracedUpdate}/>}</details>}
     <p className="nw-tip">{mode==='training'?'Try it: train XOR for 800 updates with 6 hidden neurons. Open Change the setup, switch the bend off, and try again. Does adding straight layers solve the four corners?':'Try it: train with biased examples, try unseen examples, then reset with diverse examples and compare. Labels always come from left/right; which training clue transfers?'}</p><p className="nw-local">Entirely local · maximum 1,000 updates per run · no AI service · pause or reset at any time. Training pauses when {mode==='training'?'both the prediction map and its pieces leave view':'the map leaves view'} or the tab is hidden. {reducedMotion?'Reduced motion: Train computes 100 updates at once, then stops.':''}</p>
   </div>;
 }

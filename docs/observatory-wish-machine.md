@@ -41,3 +41,11 @@ The complete result garden ends at or before 718px in the 844px-high phone viewp
 The isolated headless Playwright Chromium browser imports `NO_APP_COPY` from `render/browser.ts`. All nonlocal-origin requests, API paths, and non-GET requests are blocked. The browser closes in `finally`. The script creates no recurring or hosted job, installs no dependencies, and makes no AI or other paid calls. It does not attach to the user's browser profile or CDP session.
 
 Evidence is in `out/observatory-qa/eleventh-wish/`: `report.json`, initial viewport/full-page captures, all seven outcomes at all three widths, and paper-plan comparison steps 0, 7, and 24. The builder visually inspected desktop entrance, phone entrance, the paper result at 390px, the festival result at 320px, and the saved transition frames. This is local rendered-browser evidence; physical-device, assistive-technology, independent-review, and production acceptance are separate evidence boundaries.
+
+## Short-screen result continuity — 23 October 2026
+
+The result now shows starting → chosen values directly above the changed garden. Revision and the delivery practice follow the complete garden, so the invitation cannot displace the visible consequence of running a wish. Simulation rules, scores, plot rendering, journey context, and focus destinations are unchanged.
+
+`tools/observatory/wish-machine-result-browser-test.ts` passes on the local source preview at 320×568, 390×664, and 1440×900 under normal and reduced motion. It operates the first guided trail, runs the wish using native keyboard controls, checks the changed 24-plot plan, lenses and plot inspection, enters and returns from delivery practice, and revises while retaining settings and prediction. The changed chamber begins at 310px, 278px, and 315px respectively after the result focus handoff; plot targets remain at least 47×49px on the smallest viewport. No horizontal overflow or page errors were observed. Scoped Observatory TypeScript also passes.
+
+Evidence: `out/observatory-qa/thirtyninth-entry-audit/result-verification.json` and `repaired-result-*.png`. The desktop, both phone results, and 320px reduced-motion result were visually inspected. This verifies local source-browser behavior; independent comparative review and release integration remain separate.
