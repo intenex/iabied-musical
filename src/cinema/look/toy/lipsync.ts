@@ -387,7 +387,7 @@ interface Track {
   /** the spans the floor holds the jaw a little open (words), and the phrase ends (for the settle) */
   words: { t0: number; t1: number; g: number }[];
   /** the corners' attitude (CORNERS): a held key per phrase and an accent per stressed word, on a side (+1 the left) */
-  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number] }[];
+  corners: { t0: number; t1: number; ch: ChannelPose; ease: [number, number]; down?: boolean }[];
 }
 
 /**
@@ -400,8 +400,11 @@ interface Track {
  */
 // (scale 0.6: at full size the corners pulled and dropped on every phrase and the mouth rested lopsided between words, busy
 // and mannered; the user, 2026-10-19: "a calm mouth between phrases", "insanely natural")
+// (downPull: in a hurt or angry phrase the speech shapes' own corner pull (E, I: lipCornerPull 0.1-0.15) goes by this share: with
+// the stretch it made a smile on a frightened line, June's "making sure" at 01 42.2, the director, run 8)
 const CORNERS = {
   scale: 0.6,
+  downPull: 1,
   gap: 0.25, maxLen: 1.4, stress: 1.2, ease: [0.18, 0.3] as [number, number], acc: [0.07, 0.22] as [number, number],
   phrase: {
     wry: { lead: { lipCornerPull: 0.5 }, other: { dimple: 0.3 }, mouthSide: 0.12 },
@@ -419,6 +422,11 @@ const CORNERS = {
     neutral: { lipCornerPull: 0.28 },
   } as Record<string, Record<string, number>>,
 };
+/** look-dev: `&toydownpull=k` (0 off) */
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toydownpull') : null;
+  if (q !== null && Number.isFinite(Number(q))) CORNERS.downPull = Number(q);
+}
 /** a tag's mood for the corners (the first match) */
 const MOODS: [string, RegExp][] = [
   ['angry', /angry|sharp|furious|snap|hiss|frustrat|exasperat|bitter|cold|hard|firm/],
@@ -1002,7 +1010,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const ch: ChannelPose = { ...sided(P.lead, side, CORNERS.scale), ...sided(P.other, -side, CORNERS.scale) };
         if (P.mouthSide) ch.mouthSide = P.mouthSide * side * CORNERS.scale;
         if (P.chinRaise) ch.chinRaise = P.chinRaise * CORNERS.scale;
-        tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease });
+        tr.corners.push({ t0: ws[i].t0 - LEAD.lips, t1: ws[j].t1 - LEAD.lips, ch, ease: CORNERS.ease, down: mood === 'hurt' || mood === 'angry' });
         for (let k = i; k <= j; k++)
           if (st[k] >= CORNERS.stress) tr.corners.push({ t0: ws[k].t0 - LEAD.lips, t1: ws[k].t1 - LEAD.lips, ch: sided(CORNERS.accent[mood], side, CORNERS.scale), ease: CORNERS.acc });
         side = -side;
@@ -1630,12 +1638,15 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   // (CORNERS: the phrase's corner attitude and the stressed words' accents, summed, each channel at least as the shapes ask)
   {
     const add: ChannelPose = {};
+    let down = 0;
     for (let i = firstFrom(tr.corners, t, 15); i < tr.corners.length && tr.corners[i].t0 - tr.corners[i].ease[0] < t; i++) {
       const k = tr.corners[i];
       if (t >= k.t1 + k.ease[1]) continue;
       const e = ss(k.t0 - k.ease[0], k.t0, t) * (1 - ss(k.t1, k.t1 + k.ease[1], t));
       for (const c in k.ch) add[c as Channel] = (add[c as Channel] ?? 0) + (k.ch[c as Channel] ?? 0) * e;
+      if (k.down) down = Math.max(down, e);
     }
+    if (down > 0) for (const c of ['lipCornerPullL', 'lipCornerPullR'] as const) if (ch[c]) ch[c] = ch[c]! * (1 - CORNERS.downPull * down);
     for (const c in add) {
       const v = add[c as Channel]!;
       if (c === 'mouthSide') ch.mouthSide = (ch.mouthSide ?? 0) + v;
