@@ -536,7 +536,7 @@ function reweigh(text: string, t0: number[], t1: number[], sil: Set<number> = ne
 }
 
 /** a word's letters with their times: as spoken (an acronym by its letters' names, spread over its time) */
-function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number): Letter[] {
+function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: number, hi?: number, nextC?: number): Letter[] {
   const word = text.replace(/[^A-Za-z']/g, '');
   if (word.length >= 2 && word.length <= 4 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
     const out: { c: string; t0: number; t1: number }[] = [];
@@ -560,6 +560,11 @@ function spoken(text: string, t0: number[], t1: number[], fit?: number[], lo?: n
   const weak = new Set<number>();
   for (const g of groups) if (g.weak) for (let q = g.i; q < g.j; q++) weak.add(kept[q]);
   let rw = plain ? reweigh(text, t0, t1, sil, weak) : { t0, t1 };
+  // (ALIGN.share: a fit whose last syllable lies past the word's own end, on the next word's first syllable (within `share` s
+  // of it), took the next word's voice: "If" of "If we" (17 9.05) and "if" of "if you're" (19 43.77) were fitted onto
+  // "we"'s and "you're"'s peaks, so their f's bite came after the next word's rounding, over its voice (review-r12-c); the
+  // aligner's letters stand for it)
+  if (fit && nextC !== undefined && groups.length && fit[groups.length - 1] > t1[t1.length - 1] && fit[groups.length - 1] > nextC - ALIGN.share) fit = undefined;
   // (SPEECH_ALIGN: the syllables' centres from the clean voice clip; the letters warped onto them, the word's ends kept)
   if (fit && fit.length >= groups.length && (fit.length - groups.length) % 2 === 0 && groups.length) rw = fitWord(rw, groups.map((g) => [kept[g.i], kept[g.j - 1]] as [number, number]), fit, lo, hi);
   // (SILENT_E: the letter before a silent e ends a stem: the vowel before it reads it, "base" in "basement")
@@ -592,7 +597,12 @@ type Letter = { c: string; t0: number; t1: number; stemE?: boolean; syl?: Syllab
  */
 // (max 0.35: the generator holds a fit within 0.15 s of the aligner's raw letters (0.25 for a one-syllable word), and reweigh's
 // letters can sit 0.15+ from those, "nobody's" 01 47.0, whose n had 0.16 s: at 0.15 its fit was refused)
-const ALIGN = { max: 0.35, gap: 0.01 };
+const ALIGN = { max: 0.35, gap: 0.01, share: ALIGN_SHARE() };
+/** `&toyalignshare=0` (TOY_ALIGN_SHARE=0) off: -Infinity, never shared */
+function ALIGN_SHARE() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyalignshare') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_ALIGN_SHARE;
+  return q === '0' ? -Infinity : 0.08;
+}
 const ALIGN_ON = (() => {
   if (typeof location !== 'undefined') return new URLSearchParams(location.search).get('toyalign') !== '0';
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
@@ -1107,7 +1117,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       // (SPEECH_ALIGN: a fitted word may widen as far as its neighbours, ALIGN.gap from them)
       const lo = wi > 0 ? words[wi - 1].t1[words[wi - 1].t1.length - 1] + ALIGN.gap : l.t0 - MIN_WORD.lineLead;
       const hi = wi + 1 < words.length ? words[wi + 1].t0[0] - ALIGN.gap : l.t1 + MIN_WORD.lineLead;
-      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.at], lo, hi);
+      const ls = spoken(w.text, w.t0, w.t1, fits?.[w.at], lo, hi, wi + 1 < words.length ? fits?.[words[wi + 1].at]?.[0] : undefined);
       if (!ls.length) continue;
       // (STOP_GAP: a B or a P's closure is the gap before its word)
       if (wi > 0 && 'bp'.includes(ls[0].c)) {
