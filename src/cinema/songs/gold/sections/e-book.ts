@@ -1,7 +1,7 @@
 import type { SectionCtx } from '../../../song.ts';
 import { GdBook, candleOut, mkCanvas, mkTexture } from '../../../heroes/gd-book.ts';
 import { seg } from '../../../kit/anim.ts';
-import { eTimes, type ETimes } from './e-time.ts';
+import { eTimes, findLine, FINAL_LINES, type ETimes } from './e-time.ts';
 import { buildSplit, LAND, type Split } from './e-split.ts';
 import { buildFold, type Fold } from './e-fold.ts';
 import { buildRiffle, RIFFLE, type Riffle } from './e-riffle.ts';
@@ -78,6 +78,10 @@ export class EBook {
     const book = await GdBook.create(ctx.cin, { at: BOOK_AT });
     const E = new EBook(book, ctx);
     await E.build();
+    // lip-sync: the brother on his lines, the sister on hers, both on the last (the three Death lines share one text)
+    const W = (k: keyof typeof FINAL_LINES, nth = 0) => findLine(ctx, 'final', FINAL_LINES[k], nth)?.words ?? [];
+    E.split.brother.say([...W('F1'), ...W('F3'), ...W('F5'), ...W('F7', 2)]);
+    E.split.sister.say([...W('F2', 0), ...W('F4', 1), ...W('F6'), ...W('F7', 2)]);
     return E;
   }
 

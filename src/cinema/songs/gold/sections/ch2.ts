@@ -5,7 +5,7 @@ import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { chorusTimes, deathTimes, beatAt, type ChorusTimes } from './b-time.ts';
+import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildRoad, at, ROAD, type Road } from './b-road.ts';
 import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, type Dance } from './b-dance.ts';
@@ -73,6 +73,7 @@ const section: CinemaSection = {
     road.dial.creep(T.first - 0.3, T.first + 0.8, DIAL.first);
     road.dial.creep(T.still - 0.2, T.stillEnd + 0.4, DIAL.still);
     road.brother.fig.sing(T.if - 0.2, T.stillEnd);
+    road.brother.fig.say((['C1', 'C2', 'C3', 'C4'] as const).flatMap((k) => findLine(ctx, 'ch2', LINES[k])?.words ?? []));
     road.brother.fig.pose(T.i - 0.15, 'boast', 0.4, 'spring');
     // and the woodcut the leaf turns to at the end (death2's, by night, with the whole town in the line)
     const dance = await buildDance(book, 'dance2', { walkers: DEATH2_WALKERS, night: true, notebook: false, start: 0, spacing: 2.6 });

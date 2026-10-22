@@ -39,8 +39,8 @@ export { ROLES } from './gd-figures-costume.ts';
  *   page.mount(4, -6).add(sis.group);  book.adopt(sis.group);
  *   sis.raise(T.go - 0.8, 0.7);                       rises off the page on its fold
  *   sis.pose(T.go, 'plead', 0.4);                     arms forward, palms up
- *   sis.sing(T.go, T.goEnd);                          the singer's lift (chin up, chest out, a breath on each word)
- *   sis.say(words);                                   the mouth opens on each sung word ({ t0, t1 }[] from the clock)
+ *   sis.sing(T.go, T.goEnd);                          the singer's lift (a small inhale, then chin up, chest out)
+ *   sis.say(words);                                   lip-sync: the mouth on each word's syllables, the head on its stresses
  *   sis.pose(T.tonight, { armN: 2.4, elbowN: 0.2 }, 0.3, 'spring');   a raw pose, flopping on its pins
  *   update(ctx, sub) → sis.update(sub.t)
  *   lyrics: (ctx) => ({ ...BOOK, ...bandLook(ctx.cin, sis) })   the banderole beside her mouth
@@ -70,8 +70,10 @@ export { ROLES } from './gd-figures-costume.ts';
  *   fig.setRaised(v)        the raise before any scheduled raise/lower
  *   fig.turn(t0, dur = 0.5) swivel half a turn on the fold: the double-sided print now faces the other way (each call
  *                           turns it again)
- *   fig.sing(t0, t1, amp = 1)   the singer's lift between t0 and t1 (chin up, chest out, a breath before)
- *   fig.say(words, amp = 1)     the mouth opens on each word: words = [{ t0, t1 }] (clock word times)
+ *   fig.sing(t0, t1, amp = 1)   the singer's lift between t0 and t1 (a small inhale, then chin up, chest out; TALK)
+ *   fig.say(words, amp = 1)     lip-sync on words = [{ t0, t1, text? }] (clock words): the mouth opens on each syllable
+ *                               (counted from the text), half-open through a phrase, smoothed; the head lifts on long
+ *                               (stressed) words and the body follows (TALK)
  *   fig.update(t)           pure function of t; call every sub-frame
  *   fig.anchor(name, out?) → THREE.Vector3 in the figure's GROUP frame (cm; as of the last update):
  *                           'mouth' | 'head' | 'top' | 'chest' | 'feet' | 'handN' | 'handF' | 'band' (where a
@@ -106,6 +108,50 @@ export const FIG = {
   strutAt: 0.5,
   strutLen: 1.12,
 };
+
+/**
+ * THE MOUTH on the head's print (figure units; gd-figures-costume head() draws it at the same place for every role):
+ * the open mouth (B) is scaled down from the upper lip's line `top`, within ±halfW of x, so a barely open mouth is a
+ * slit `slit` × the full opening's height (GLSL floats as strings)
+ */
+const MOUTH = { x: '0.043', halfW: '0.016', top: '0.8962', slit: '0.14' };
+
+/**
+ * HOW A FIGURE TALKS (say/sing; the user, 2026-10-22: the old-timey talkers looked unnatural, make them smooth and
+ * sincere). The mouth follows each word's syllables (counted from its text) and stays a little open through a
+ * phrase, opening wider on long syllables, smoothed so it never snaps; the head lifts on the stressed (long) words
+ * with weight and settles; the body follows the head a little later; no constant bob.
+ */
+export const TALK = {
+  /** the mouth leads the sound by this long (s) */
+  lead: 0.04,
+  /** the mouth's opening on a short / long syllable (0..1), and the syllable length that opens it fully (s) */
+  openMin: 0.42,
+  openMax: 0.92,
+  openFull: 0.42,
+  /** inside a phrase the lips never quite close (0..1); words closer than `joins` s are one phrase */
+  phraseOpen: 0.2,
+  joins: 0.28,
+  /** the low-pass on the mouth (± s, Hann taps): no snapping open or shut */
+  smooth: 0.055,
+  smoothTaps: 7,
+  /** the head's lift on a stressed word: rad at full stress, the time to its peak (s), and the stress length (s) */
+  accent: 0.045,
+  accentPeak: 0.2,
+  stressDur: 0.32,
+  /** the head's lift and lean through a sung phrase (rad), its ease in/out (s), and the small dip (an inhale) before */
+  lift: 0.05,
+  liftLean: 0.012,
+  liftIn: 0.6,
+  liftOut: 0.8,
+  inhale: 0.02,
+  /** the body follows the head this long later, by this fraction of the head's accents (lean) */
+  bodyLag: 0.09,
+  bodyK: 0.3,
+};
+
+/** the joints that follow the upper arm a beat later in every pose change (s), with a little overshoot as they land */
+const FOLLOW = { elbow: 0.055, head: 0.075, baby: 0.11, over: 0.22 };
 
 export interface FigPose {
   armN?: number;
@@ -185,8 +231,21 @@ const FIG_FRAG_PARS = /* glsl */ `
   uniform float uFigMouth;
   uniform float uFigBack;
   uniform float uFigWashK;
+  uniform vec4 uFigBox;
   varying vec2 vFigUv;
   varying vec2 vFigP;
+  // the mouth: closed lips (G) give way to the open mouth (B), which grows down from the upper lip's line as the
+  // jaw drops (a slit first, then the whole opening): one continuous shape, never two drawings crossfading
+  float figMouth(vec2 p, vec4 s){
+    float m = uFigMouth;
+    float k = mix(${MOUTH.slit}, 1.0, m);
+    float inMouth = step(abs(p.x - ${MOUTH.x}), ${MOUTH.halfW}) * step(p.y, ${MOUTH.top});
+    vec2 q = vec2(p.x, mix(p.y, ${MOUTH.top} - (${MOUTH.top} - p.y) / k, inMouth));
+    vec2 quv = vec2((q.x - uFigBox.x) / uFigBox.z, (uFigBox.y + uFigBox.w - q.y) / uFigBox.w);
+    float b = texture2D(tFigStrokes, quv).b;
+    float closed = s.g * (1.0 - smoothstep(0.06, 0.3, m));
+    return max(closed, b * smoothstep(0.0, 0.1, m));
+  }
   float figCov(float f, float w){
     float aa = fwidth(f) * 0.95;
     float x = abs(fract(f) - 0.5);
@@ -236,7 +295,7 @@ const FIG_FRAG_MAP = /* glsl */ `
   vec4 figF = texture2D(tFigFields, vFigUv);
   vec2 figPh = texture2D(tFigPhase, vFigUv).rg;
   vec4 figS = texture2D(tFigStrokes, vFigUv);
-  float figInk = max(figEngrave(vFigP, figF.r, figPh, figF.g), max(figS.r, mix(figS.g, figS.b, uFigMouth)));
+  float figInk = max(figEngrave(vFigP, figF.r, figPh, figF.g), max(figS.r, figMouth(vFigP, figS)));
   // the ink takes the paper's tooth
   float figTooth = vnoise(vec3(figP * 140.0, 7.0));
   figInk = clamp(figInk * (0.86 + 0.24 * figTooth), 0.0, 1.0);
@@ -294,6 +353,7 @@ function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean) {
     uFigMouth: { value: 0 },
     uFigBack: { value: back ? 1 : 0 },
     uFigWashK: { value: FIG.washK },
+    uFigBox: { value: new THREE.Vector4(pb.x0, pb.y0, pb.w, pb.h) },
   };
   m.userData.fig = U;
   m.onBeforeCompile = (sh) => {
@@ -458,7 +518,12 @@ export class GdFigure {
   private raised0: number;
   private turns: { t0: number; dur: number }[] = [];
   private sings: { t0: number; t1: number; amp: number }[] = [];
-  private words: { t0: number; t1: number; amp: number }[] = [];
+  /** the mouth's syllables (lip-sync, built by say()): each opens to `a` around its nucleus */
+  private syl: { t0: number; t1: number; a: number }[] = [];
+  /** the phrases said (the lips stay a little open through each) */
+  private phrases: { t0: number; t1: number; amp: number }[] = [];
+  /** the stressed words (the head lifts on each) */
+  private stress: { t: number; a: number }[] = [];
   private headMat: THREE.MeshStandardMaterial | null = null;
   private facing: 1 | -1;
   private J: RoleArt['joints'];
@@ -597,23 +662,60 @@ export class GdFigure {
   }
   sing(t0: number, t1: number, amp = 1) {
     this.sings.push({ t0, t1, amp });
+    this.sings.sort((a, b) => a.t0 - b.t0);
     return this;
   }
-  say(words: { t0: number; t1: number }[], amp = 1) {
-    for (const w of words) this.words.push({ t0: w.t0, t1: w.t1, amp });
+  /**
+   * the mouth (and the head's stresses) on each word: words = [{ t0, t1, text? }] (clock word times). Each word's
+   * syllables are counted from its text (or its length), and the mouth opens on each, wider on the long ones.
+   */
+  say(words: { t0: number; t1: number; text?: string }[], amp = 1) {
+    const ws = [...words].filter((w) => w.t1 > w.t0).sort((a, b) => a.t0 - b.t0);
+    let ph: { t0: number; t1: number; amp: number } | null = null;
+    for (const w of ws) {
+      const dur = w.t1 - w.t0;
+      const n = Math.max(1, Math.min(6, w.text ? syllables(w.text) : Math.round(dur / 0.22)));
+      // the syllables share the word evenly
+      for (let i = 0; i < n; i++) {
+        const a0 = w.t0 + (dur * i) / n, a1 = w.t0 + (dur * (i + 1)) / n;
+        const len = a1 - a0;
+        const open = TALK.openMin + (TALK.openMax - TALK.openMin) * clamp01((len - 0.08) / (TALK.openFull - 0.08));
+        this.syl.push({ t0: a0 - TALK.lead, t1: a1 - TALK.lead, a: open * amp });
+      }
+      if (dur >= TALK.stressDur) this.stress.push({ t: w.t0 - TALK.lead, a: amp * clamp01(0.55 + (dur - TALK.stressDur) * 1.2) });
+      if (ph && w.t0 - ph.t1 < TALK.joins) ph.t1 = w.t1;
+      else {
+        ph = { t0: w.t0, t1: w.t1, amp };
+        this.phrases.push(ph);
+      }
+    }
+    this.syl.sort((a, b) => a.t0 - b.t0);
+    this.stress.sort((a, b) => a.t - b.t);
+    this.phrases.sort((a, b) => a.t0 - b.t0);
     return this;
   }
 
   // ---------------------------------------------------------------- state at t
-  /** the pose at t (eased between keys; 'spring' keys overshoot and settle on their pins) */
+  /**
+   * the pose at t (eased between keys; 'spring' keys overshoot and settle on their pins). The upper arms, the lean
+   * and the bob lead; the forearms, the head and the baby follow a beat later and land with a little overshoot, so a
+   * gesture travels through the doll instead of every part moving at once (FOLLOW)
+   */
   poseAt(t: number): FullPose {
     const cur: FullPose = { ...this.rest };
     for (const k of this.poses) {
       if (t <= k.t0) break;
-      const u = k.ease === 'spring' ? springStep(t, k.t0, 1.6 / Math.max(0.15, k.dur), 0.42) : minJerk(seg(t, k.t0, k.t0 + k.dur));
+      const dur = Math.max(0.15, k.dur);
       for (const key of POSE_KEYS) {
         const to = k.p[key];
         if (to === undefined) continue;
+        const lag = key === 'elbowN' || key === 'elbowF' ? FOLLOW.elbow : key === 'head' ? FOLLOW.head : key === 'baby' ? FOLLOW.baby : 0;
+        let u: number;
+        if (k.ease === 'spring') u = springStep(t, k.t0 + lag, 1.6 / dur, 0.42);
+        else {
+          const v = seg(t, k.t0 + lag, k.t0 + lag + dur * (lag > 0 ? 1.15 : 1));
+          u = minJerk(v) + (lag > 0 ? FOLLOW.over * Math.sin(Math.PI * v) * v * v : 0);
+        }
         // ease from the value that held at k.t0 (cur, which already blends earlier keys at t: close enough when keys
         // don't overlap; overlapping keys blend smoothly)
         cur[key] = cur[key] + (to - cur[key]) * u;
@@ -644,36 +746,82 @@ export class GdFigure {
     const n = Math.round(this.turnsAt(t));
     return (n % 2 === 0 ? this.facing : -this.facing) as 1 | -1;
   }
+  /** how far into a sung phrase at t (0..1: eased in before it, out after it) */
   private singAt(t: number) {
     let s = 0;
-    for (const k of this.sings) s = Math.max(s, k.amp * clamp01(Math.min((t - k.t0 + 0.25) / 0.35, (k.t1 + 0.3 - t) / 0.4)));
+    for (const k of this.sings) {
+      if (t < k.t0 - TALK.liftIn || t > k.t1 + TALK.liftOut) continue;
+      s = Math.max(s, k.amp * minJerk(seg(t, k.t0 - TALK.liftIn * 0.6, k.t0 + TALK.liftIn * 0.4)) * (1 - minJerk(seg(t, k.t1, k.t1 + TALK.liftOut))));
+    }
     return s;
   }
-  private mouthAt(t: number) {
+  /** the inhale before each sung phrase: the chin dips a hair, then the lift carries it up (0..1) */
+  private inhaleAt(t: number) {
+    let v = 0;
+    for (const k of this.sings) {
+      const u = (t - (k.t0 - 0.5)) / 0.55;
+      if (u > 0 && u < 1) v = Math.max(v, k.amp * Math.sin(Math.PI * u) ** 2);
+    }
+    return v;
+  }
+  /** the head's accents at t: each stressed word lifts the chin with weight and lets it settle (soft-capped) */
+  private accentAt(t: number) {
+    let a = 0;
+    const T = TALK.accentPeak;
+    for (const k of this.stress) {
+      const x = (t - k.t) / T;
+      if (x <= 0) break;
+      if (x > 8) continue;
+      a += k.a * x * x * Math.exp(2 * (1 - x));
+    }
+    return Math.tanh(a);
+  }
+  /** the mouth's raw opening at t: the syllables' bumps over the phrase's half-open lips */
+  private mouthRaw(t: number) {
     let m = 0;
-    for (const w of this.words) {
-      if (t < w.t0 - 0.06 || t > w.t1 + 0.1) continue;
-      const up = clamp01((t - w.t0 + 0.06) / 0.07);
-      const down = clamp01((w.t1 + 0.1 - t) / 0.09);
-      m = Math.max(m, w.amp * Math.min(up, down));
+    for (const p of this.phrases) if (t > p.t0 - TALK.lead && t < p.t1 - TALK.lead) m = Math.max(m, TALK.phraseOpen * p.amp);
+    for (const s of this.syl) {
+      if (s.t0 > t + 0.2) break;
+      if (t < s.t0 - 0.03 || t > s.t1 + 0.08) continue;
+      // open quickly at the onset, hold through the nucleus, close into the next syllable (which overlaps it, so
+      // the lips dip between syllables instead of shutting)
+      const u = (t - (s.t0 - 0.03)) / (s.t1 + 0.08 - (s.t0 - 0.03));
+      const sm = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      m = Math.max(m, s.a * sm(u / 0.25) * (1 - sm((u - 0.6) / 0.4)));
     }
     return m;
+  }
+  /** the mouth at t: the raw opening low-passed (Hann taps over ±TALK.smooth) */
+  private mouthAt(t: number) {
+    if (!this.syl.length) return 0;
+    const n = TALK.smoothTaps, r = TALK.smooth;
+    let acc = 0, wsum = 0;
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      const w = 0.5 + 0.5 * Math.cos(Math.PI * x);
+      acc += w * this.mouthRaw(t + x * r);
+      wsum += w;
+    }
+    return clamp01(acc / wsum);
   }
 
   update(t: number) {
     const P = this.poseAt(t);
     const sing = this.singAt(t);
-    // the singer's lift: chin up, chest out, a breath (the whole doll rises a hair on its fold)
-    const breath = sing * (0.5 + 0.5 * Math.sin(t * 2.4)) * 0.004;
+    // the singer's lift (chin up, chest out) after a small inhale, the head's accents on the stressed words, and the
+    // body following the head a little later (TALK)
+    const acc = this.accentAt(t), accBody = this.accentAt(t - TALK.bodyLag);
+    const headTalk = TALK.lift * sing - TALK.inhale * this.inhaleAt(t) + TALK.accent * acc;
+    const leanTalk = TALK.liftLean * sing - TALK.accent * TALK.bodyK * accBody;
     this.parts.armN!.rotation.z = P.armN;
     this.parts.foreN!.rotation.z = P.elbowN;
     this.parts.armF!.rotation.z = P.armF;
     this.parts.foreF!.rotation.z = P.elbowF;
-    this.parts.head!.rotation.z = P.head + 0.09 * sing;
+    this.parts.head!.rotation.z = P.head + headTalk;
     if (this.parts.baby) this.parts.baby.rotation.z = P.baby;
     // lean about the feet (negative z-rotation leans toward +x, the facing side)
-    this.leanG.rotation.z = -P.lean + 0.025 * sing;
-    this.leanG.position.y = (P.bob + breath) * this.cm;
+    this.leanG.rotation.z = -P.lean + leanTalk;
+    this.leanG.position.y = P.bob * this.cm;
     const r = this.raisedAt(t);
     const th = clamp01(r) * Math.PI / 2 + (r - clamp01(r)) * Math.PI / 2;
     this.stand.rotation.x = th;
@@ -721,6 +869,15 @@ export class GdFigure {
     this.group.updateWorldMatrix(true, false);
     return this.group.worldToLocal(out);
   }
+}
+
+/** a word's syllables, roughly (vowel groups; a silent final e; at least one) */
+export function syllables(word: string) {
+  const w = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (!w) return 1;
+  const groups = w.match(/[aeiouy]+/g)?.length ?? 1;
+  const silentE = w.length > 3 && /[^aeiouy]e$/.test(w) && !/[^aeiouy]le$/.test(w) ? 1 : 0;
+  return Math.max(1, groups - silentE);
 }
 
 const PIN_GEO = (() => {

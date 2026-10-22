@@ -8,7 +8,7 @@ import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
 import { TownPlate } from './a-town.ts';
-import { chorusTimes, deathTimes, beatAt, type ChorusTimes } from './b-time.ts';
+import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
 import { buildDream, type Dream } from './b-dream.ts';
 import { buildPack, schedulePack, PACK, type Pack } from './b-pack.ts';
@@ -110,6 +110,7 @@ const section: CinemaSection = {
     brother.group.rotation.z = -0.45;
     book.adopt(brother.group);
     brother.sing(T.if - 0.2, T.skillEnd);
+    brother.say([...(findLine(ctx, 'ch1', LINES.C1)?.words ?? []), ...(findLine(ctx, 'ch1', LINES.C2)?.words ?? [])]);
     brother.pose(T.if - 0.1, 'point', 0.4, 'spring');
     brother.pose(T.somebody - 0.1, 'fist', 0.4, 'spring');
     town.left.note(CH1.noteRivals, { x: -10.2, y: -8.2, w: 10.6, h: 2.9 }, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
@@ -121,6 +122,7 @@ const section: CinemaSection = {
     // ---- P: the brother packed, his furnace; and the woodcut the leaf turns to at the end
     const pack = await buildPack(book, 'pack');
     schedulePack(pack, T);
+    pack.brother.say(findLine(ctx, 'ch1', LINES.C4)?.words ?? []);
     const dance = await buildDance(book, 'dance', { walkers: DEATH1_WALKERS, start: 0 });
     const DT = deathTimes(ctx, 'death1');
     scheduleDeath1(dance, DT, beatAt(ctx, DT.there1));

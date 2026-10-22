@@ -482,9 +482,7 @@ export async function buildSplit(book: GdBook, T: ETimes, turnAway: number): Pro
   sister.sing(T.there3, T.death3End);
   brother.pose(T.there3, 'plead', 0.5);
   death.pose(T.death3 - 0.2, { armN: 2.5, armF: 0.6, head: 0.15, lean: -0.05 }, 0.45);
-  // say: mouths on words
-  const words = (a: number, b: number) => [{ t0: a, t1: b }];
-  void words;
+  // (lip-sync: e-book.ts gives each singer its lines' words)
   // fold everything flat before the turn
   const f0 = turnAway - FOLD.lead;
   for (const f of [brother, sister]) f.lower(f0, FOLD.dur);
