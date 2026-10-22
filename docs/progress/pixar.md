@@ -196,6 +196,18 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Face then started the W of "one": a 40 ms W key at pucker 0.7 that the jaw doesn't wait for. A WIP fix is in patches/face-wone-wip.patch, not QA'd or judged.
     - Face's lid and iris check finished clean on all 26 films (fab4c770).
     - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
+- **Run 8 (from 04:30 UTC 2026-10-22; the user reset the limits early and said to continue).**
+  - full-r10 (f196119c) is complete: 36 films with audio, durations equal to full-r9. It's linked at the top of section 9 in place of full-r9.
+  - The scheduled `iabied-pixar-run8-resume` is disabled, since this director is running. Re-create one at the next weekly wrap.
+  - The keeper landed two phone-cut fixes at the end of run 7:
+    - aa15b718: 10 41.8's 9:16 wide keeps June in frame;
+    - 0174b8c3: 13 63.9's "One try." on Felix, with live's reaction cuts restored.
+  - Neither is in full-r10, and neither is WALK_SIDE (4c53f87f).
+  - Resumed builders:
+    - **face-r7: lip-sync**, from review-r9: the W of one/once, quiet lines opening wide, the open on "a", the final "oo", fast rounding, the pucker holes.
+    - **keeper-r7b: the 9:16 blockers**: 19's final wide, 13's establish, then the visible 9:16 items and the hair look.
+    - **acting-r7**: the WALK_SIDE sweep, then the eyes held at their limit by its own rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS, 14~warning 11.6), then STAND_ARMS.
+  - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
