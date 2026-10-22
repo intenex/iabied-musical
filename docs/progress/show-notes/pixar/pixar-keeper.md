@@ -13,9 +13,20 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric r
 Each landed fix gets a 540x960 clip pair with audio, `out/review/9-port-<film>-<t0>-<t1>-{before,after}.mp4`, plus a
 one-sentence note for the review page. Every new hand pin is listed below for the next freeze's re-pin.
 
+**Review-page sentences** (clip pairs in `out/review/9-port-*`):
+- 19 59.84-63.03: In 9:16 the film's last shot now shows Ada arriving in the doorway, June at the table and Felix
+  speaking, where before it held June alone and cut Felix to a sleeve.
+- 13 0-6.89: In 9:16 the opening now keeps Felix's face while he speaks the first line, with June crossing to switch off
+  the lamp, where before it followed her and lost him.
+- 10 41.82-47.54: In 9:16 June now stays in frame while she speaks and gets up to switch off the light.
+- 13 63.89-69.50: In 9:16 Felix's "One try." now plays on him, with the live release's cut restored, where before it
+  played on June.
+
 **Hand pins added in this section (for the re-pin):**
 - 13 port i 13, two FELIX at 66.13 (0174b8c3);
-- 10 port wide i 12 at 42.62, re-aimed (aa15b718).
+- 10 port wide i 12 at 42.62, re-aimed (aa15b718);
+- 19 port wide i 15 at 60.54 (4056335e);
+- 13 port establish i 0, and HOLD_WIDES 'book-13' port t0 0 (49e227f8).
 
 **The plan (the coordinator, ~01:00 UTC):** in each of these, a 9:16 wide keeps one person or the set's middle and drops the
 other while they speak or act. 16:9 is fine at the same moments. Sheets and notes: `<M>/review-r9-port/` (findings.md,
