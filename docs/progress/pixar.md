@@ -318,6 +318,12 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
       - 15 2.2.
 
       The fix is CHEAT_BACK (branch next-acting-r8-cheatback, key `cheatback`): a cheat never pushes a look on a person further round than 0.5 rad past the true look, or past LOOK_BACK.max. It lands after STAND_ARMS if the QA is clean.
+  - Keeper landed 70bd09d5 (and 594e87da, two scripts' exec bits), confirmed on origin/main. **The four 16:9 jump cuts are fixed.**
+    - The restored reaction cuts now play in 9:16 only, through `@shot port <spec>` (director.ts PORT_SHOT, one shot list per aspect). full-r10 had no cut at any of the four, so the cause was the restored cuts, not SEAT_TWIST.
+    - The 16:9 shot lists of 10, 11 and 13 equal f196119c's, with cameras within 2 mm and 0.05 deg. The 9:16 cameras and speaker scan are unchanged.
+    - QA counts are the same, and 13's cloth goes 1 -> 0.
+    - Director-checked on a 30 fps strip of 13 67.7-67.9: before jumps, after is a smooth move. The pair is 9-jumpcut.
+    - The keeper is now on 14~warning's single, which measures 58 deg off-lens in 16:9 and 38 deg in 9:16. The try swings it toward June's eye-line: 29 deg in 16:9 (a clean over-the-shoulder) and 27 deg in 9:16.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
