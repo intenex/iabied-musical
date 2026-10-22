@@ -304,6 +304,11 @@ export const TEETH_SHOW = { k: 1.5 };
  *   upSquint  squint lowers the upper lid this much (0.08: at 0.16 every smile was heavy-lidded, critic r12)
  *   droop     lidDown lowers the upper lid (lidUp raises it) this much
  *   browLid   browDown lowers the upper lid this much: anger's lids cut the top of the iris
+ *   pitch     the upper lid follows the eyes' pitch this much (rad per rad)
+ *   stack     looking down, the lid's follow and the knit's pull (browLid) don't add: the larger of the two, plus `stack` of the
+ *             smaller. Summed, a worried knit (browDown 0.6-0.7) on eyes looking down 0.1-0.17 rad took June's upper lids to
+ *             half over the iris, sleepy or sly on a frightened line (01 42.2-43.1, run 8; live had them open). Looking up or
+ *             level they add as before (anger's knit on eyes raised to the other, 16 31.07, keeps its lids)
  *   gap       the lower lid stops this far under the upper
  *   worry, angry   the upper lid's tilt with the brows: its inner end up with browInnerUp, down with browDown
  *   worryOpen  browInnerUp lifts the upper lid this much (the grief brow's eyes open and wet, not heavy: critic r15, 16
@@ -389,7 +394,15 @@ export const LID_TONE = { k: 0.86, warm: [1.0, 0.95, 0.93] as [number, number, n
 export const FLESH_LAG = { gain: 150, max: 1 };
 // (cheek 0.6, run 4: at 0.9 a smile's cheek pushed the lower lid up into a round pad over a bag, lumpy, not Pixar's clean
 // crescent with a smooth cheek under it, the director at 20e257e8)
-export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14 };
+export const LIDS = { cheek: 0.6, lowGain: 0.5, upSquint: 0.08, droop: 0.45, browLid: 0.4, gap: 0.04, worry: 0.22, worryOpen: 0.12, angry: 0.18, squeeze: 0.14, pitch: 0.75, stack: 0 };
+/** look-dev: `&toylids=key:value,...` overrides LIDS */
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toylids') : null;
+  for (const kv of q?.split(',') ?? []) {
+    const [k, v] = kv.split(':');
+    if (k in LIDS && Number.isFinite(Number(v))) (LIDS as Record<string, number>)[k] = Number(v);
+  }
+}
 /**
  * THE LIDS' CRESCENT (rad, at the lid edge's middle): squinting hard (squint with the cheek's push, from `from` to `to`),
  * the lids' edges arch up in the middle, the lower `low`, the upper `up`, so a laugh's eyes are upward crescents and a
@@ -882,7 +895,9 @@ export class ToyFace {
       const cr = cr0 * (1 - EYE_FAR.bend * kFar);
       // (LAUGH_FACE.eyes: laughing, the upper lid stays relaxed and the lower lid makes the crescent)
       const lw = this.laughW, LE = LAUGH_FACE.eyes;
-      const open = F.lidUp - droop * LIDS.droop - pitch * 0.75 * (1 - LE.pitchKeep * lw) - squint * LIDS.upSquint - brow * LIDS.browLid - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift) + (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar;
+      const fol = pitch * LIDS.pitch * (1 - LE.pitchKeep * lw), knit = brow * LIDS.browLid;
+      const down = fol > 0 && knit > 0 ? Math.max(fol, knit) + LIDS.stack * Math.min(fol, knit) : fol + knit;
+      const open = F.lidUp - droop * LIDS.droop - down - squint * LIDS.upSquint - LID_CRESCENT.upDown * cr * (1 - LE.upKeep * lw) + LIDS.worryOpen * Math.min(1.3, lift) + (EYE_FAR.open + EYE_FAR.openSq * cr0) * kFar;
       const shut = -0.16 - pitch * 0.2 + LIDS.squeeze * Math.min(squint, 1.6);
       const eU = open + (shut - open) * (blink + (ss01(LE.squeeze[0], LE.squeeze[1], blink) - blink) * lw);
       const lowOpen = Math.min(F.lidDown + squint * LIDS.lowGain - pitch * 0.3 + LE.lowUp * lw, open - LIDS.gap, LID_CRESCENT.lowMax + LE.lowUp * lw - pitch * 0.3 + (1 - cr) * 0.6) - EYE_FAR.low * kFar * cr0;
