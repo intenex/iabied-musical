@@ -24,8 +24,15 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 | 11 Sable-Mini | mv-11 | mini / mn- | out/wt-mv-11 :5256 | next-mv-11 |
 | 12 The World Doesn't End | mv-12 | world / wd- | out/wt-mv-12 :5258 | next-mv-12 |
 
+## Wave 2 (started ~21:55 UTC): old-timey talkers
+
+| film | builder | short / hero prefix | worktree / port | branch |
+|---|---|---|---|---|
+| 07 Hopes and Copes (toy theatre) | mv-07 | hopes / hc- | out/wt-mv-07 :5260 | next-mv-07 |
+| 09 Could a Superintelligence (puppets) | mv-09 | quiz / qz- | out/wt-mv-09 :5262 | next-mv-09 |
+
 ## Next waves (as builders finish)
-Old-timey talkers: 07 Hopes and Copes (hopes / hc-, the toy theatre), 09 Could a Superintelligence (quiz / qz-, the puppets), 04 Go Hard (gohard / gh-, the 1960s caper). Then 19 Where There's Life (life / wl-), 05, 06, and a last pass on 01-03.
+Old-timey talkers: 04 Go Hard (gohard / gh-, the 1960s caper). Then 19 Where There's Life (life / wl-), 05, 06, and a last pass on 01-03.
 
 ## If a session ends mid-pass
 Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's builder (model opus) with: "You are mv-NN, resuming. Read docs/progress/mv/brief.md in full, then docs/progress/mv/NN.md's RESUME HERE, and continue." plus the film's line from the table above.
