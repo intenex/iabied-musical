@@ -62,7 +62,9 @@ const LOWER_CAM = { from: new THREE.Vector3(-10.4, 2.9, 2.9), to: new THREE.Vect
 const LOWER_DROP = 3.4;
 /** where No. 8 hangs when it's level with the deck (its drop from the davit heads, m) and how far it goes down after */
 const BOARD_DROP = 1.62;
-const DOWN_DROP = 6.5;
+/** (r2: 6.5 m in ~1.6 s, on the undercranked clock, dropped the boat-relative camera in 18 fps jumps of up to 77 px a
+ *  frame; now a slower, smooth descent: the hull slides up behind at a lifeboat's pace) */
+const DOWN_DROP = 2.4;
 /** the split: the deck turned to recede from the lens, its rail on the frame's centre line (the matte line);
  *  past the rail, the dinghy on black water (x per aspect) */
 const SPLIT = { dolly: 1.6, cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
@@ -394,7 +396,9 @@ const section: CinemaSection = {
       drop = BOARD_DROP;
       swing = 0.01 * Math.sin(tf * 3.1);
     } else if (shot.id === 'down' || shot.id === 'sank') {
-      drop = BOARD_DROP + DOWN_DROP * minJerk(seg(tf, shot.t0 - 0.2, shot.t1 + 0.6));
+      // on the smooth clock: the camera rides down with the boat (a crane shot), so an undercranked step would jolt
+      // the whole frame
+      drop = BOARD_DROP + DOWN_DROP * minJerk(seg(t, shot.t0 - 0.2, shot.t1 + 0.6));
       swing = 0.02 * Math.sin(tf * 4.1);
     }
     deck.update({ boatDrop: drop, boatSwing: swing, boatTilt: shot.id === 'lower' ? 0.03 * Math.sin(tf * 2.2) : 0 });

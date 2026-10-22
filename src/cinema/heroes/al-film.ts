@@ -71,6 +71,12 @@ import { SHARED } from '../songs/alarm/copy.ts';
 export const FILM_FPS = 24;
 /** default undercranked newsreel rate */
 export const NEWSREEL_FPS = 18;
+/** the frame line slipping into view after a cut: the picture's jump per film frame after the cut (fraction of the
+ *  frame's height). r1 jumped [0.045, 0.022, 0.008] on EVERY cut: a hiccup on each cut (mv-16's camera probe: a
+ *  15–25 px jolt per cut); r2 keeps the cuts clean, as the user asked of every camera ("never jerky") */
+export const CUT_SLIP = [0, 0, 0];
+/** a splice through the gate: how far the picture jumps (design px; r1 7) and how often (per film frame × wear) */
+export const SPLICE = { jump: 3, rate: 0.004 };
 
 export type Tint = 'amber' | 'night' | 'sepia' | 'rose' | 'none';
 type V3 = [number, number, number];
@@ -573,15 +579,15 @@ export class FilmStock {
       // splices: now and then a glue line goes through the gate and the picture jumps
       const spl = U.uSplice.value as THREE.Vector4;
       spl.set(0, 0, 0, 0);
-      if ((o.splices ?? true) && !frozen && h(f, 51) < 0.006 * (o.wear ?? 1)) {
+      if ((o.splices ?? true) && !frozen && h(f, 51) < SPLICE.rate * (o.wear ?? 1)) {
         spl.set(1, H * (h(f, 52) < 0.5 ? 0.04 + 0.08 * h(f, 53) : 0.88 + 0.08 * h(f, 53)), 3 + 3 * h(f, 54), 0);
-        wy += 7 * (h(f, 55) < 0.5 ? -1 : 1);
+        wy += SPLICE.jump * (h(f, 55) < 0.5 ? -1 : 1);
       }
       // the frame line slips into view for three frames after a cut
       let slip = 0;
       if (o.cut != null && sub.frameT >= o.cut) {
         const k = filmFrame(sub.frameT) - filmFrame(o.cut);
-        if (k < 3) slip = [0.045, 0.022, 0.008][k] * H;
+        if (k < 3) slip = CUT_SLIP[k] * H;
       }
       U.uSlip.value = slip;
       wy += slip;

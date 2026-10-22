@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { curve, curveV3, type KeyV3, type Key } from '../../../kit/motion.ts';
 import { HOUSE } from '../../../heroes/al-house.ts';
 import { CURTAIN } from './e-curtain-art.ts';
-import { CROONER, ROW, CURTAIN_Z, HEM_GAP, ROW_SETTLE, END_PASTE, type EStage } from './e-stage.ts';
+import { CROONER, ROW, CURTAIN_Z, HEM_GAP, END_PASTE, type EStage } from './e-stage.ts';
 import { END } from './e-bill.ts';
 import type { ETimes } from './e-time.ts';
 
@@ -69,6 +69,8 @@ export const CARD_EXPOSURE = 0.92;
 export const CARD_GLOW = 0.25;
 /** leads: a cut lands this long before the word it serves */
 export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.15, tiny: 0.12, wide: 0.1 };
+/** F6a: the cut from the first pair of gauges (lead, ship) to the second (dose, radio) comes this long before "be" */
+export const ROW_CUT_LEAD = 0.04;
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
 export const GLIDE = {
   order: ['ethyl', 'steamer', 'doily', 'news', 'kettle'] as const,
@@ -76,6 +78,8 @@ export const GLIDE = {
   arrive: [1.72, 3.55, 5.37, 7.2, 9.02],
   /** each move between ads takes this long (s) */
   move: 0.75,
+  /** the cut from his exit to the first ad comes this long before its downbeat (s) */
+  cutLead: 0.04,
   /** how much of the frame's width an ad fills (16:9) / (9:16) */
   fill: 0.86,
   fillP: 0.92,
@@ -164,19 +168,11 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       return { pos: tgt.clone().add(V(0, 0.08, d)), tgt };
     };
     const A = pair(xLead, xShip), B = pair(xDose, xRadio);
-    const tA = T.i2 - CUT.row, slide = T.i2 + ROW_SETTLE.lead + 2 * ROW_SETTLE.step - 0.45;
-    S({
-      id: 'F6a row',
-      from: tA,
-      ap: 0.03,
-      fast: [slide, slide + 0.45],
-      keys: [
-        { t: tA, ...A, fov },
-        { t: slide, ...A, fov },
-        { t: slide + 0.45, ...B, fov },
-        { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.04), tgt: B.tgt, fov },
-      ],
-    });
+    // (r2: r1 whipped from the first pair to the second in 0.45 s, up to 207 px a frame; now a cut on "be", just
+    // before the dose gauge settles, and each pair holds with a slow push)
+    const tA = T.i2 - CUT.row, tB = T.be2 - ROW_CUT_LEAD;
+    S({ id: 'F6a row', from: tA, ap: 0.03, keys: [{ t: tA, ...A, fov }, { t: tB, pos: A.pos.clone().lerp(A.tgt, 0.025), tgt: A.tgt, fov }] });
+    S({ id: 'F6a row 2', from: tB, ap: 0.03, keys: [{ t: tB, ...B, fov }, { t: T.no3, pos: B.pos.clone().lerp(B.tgt, 0.03), tgt: B.tgt, fov }] });
   }
   // F6b "(no, no)": the quartet, wide, the burning proscenium's edge beside them
   {
@@ -290,7 +286,11 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const c2 = curtainPt(ct.x + ct.w * 0.48, ct.y + ct.h * 0.71);
     const fov = P ? 56 : 34;
     const d = P ? distForW(ct.w * 0.98, fov, aspect) : distFor(ct.h * 0.6, fov);
-    S({ id: 'O2 ban', from: T.took - 0.2, ap: 0.02, keys: [{ t: T.took - 0.2, pos: c2.clone().add(V(0.1, -0.4, d * 1.03)), tgt: c2, fov }, { t: T.imagine - 0.3, pos: c2.clone().add(V(0.1, -0.4, d)), tgt: c2, fov }] });
+    // (r2: r1 cut here between two near-identical framings, a 133 px jump; now the same shot eases on from O1's
+    // last framing to the notice)
+    const o1 = shots[shots.length - 1].keys;
+    const e1 = o1[o1.length - 1];
+    S({ id: 'O2 ban', from: T.took - 0.2, ap: 0.02, keys: [{ t: T.took - 0.2, pos: e1.pos.clone(), tgt: e1.tgt.clone(), fov: e1.fov }, { t: T.banning + 0.2, pos: c2.clone().add(V(0.1, -0.4, d * 1.02)), tgt: c2, fov }, { t: T.imagine - 0.3, pos: c2.clone().add(V(0.1, -0.4, d)), tgt: c2, fov }] });
   }
   // O3 "Imagine that!": the icebox winks; he tips his boater and walks off
   {
@@ -314,13 +314,11 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       const lift = id === 'doily' ? GLIDE.doilyLift : id === 'steamer' ? GLIDE.steamerLift : -0.35;
       return { pos: c.clone().add(V(0, lift, d)), tgt: c.clone().add(V(0, -0.05, 0)) };
     };
-    const tStart = T.thatEnd + 1.2;
-    const first = frameOf(GLIDE.order[0]);
-    const o3 = shots[shots.length - 1].keys[1];
-    keys.push({ t: tStart, pos: o3.pos.clone(), tgt: o3.tgt.clone(), fov: o3.fov });
+    // (r2: r1 glided from his exit to the first ad in 0.5 s, up to 41 px a frame; now a cut on the first downbeat)
+    const tStart = T.thatEnd + GLIDE.arrive[0] - GLIDE.cutLead;
     GLIDE.order.forEach((id, i) => {
-      const f = i === 0 ? first : frameOf(id);
-      const ta = T.thatEnd + GLIDE.arrive[i];
+      const f = frameOf(id);
+      const ta = i === 0 ? tStart : T.thatEnd + GLIDE.arrive[i];
       keys.push({ t: ta, ...f, fov });
       const next = GLIDE.arrive[i + 1];
       const hold = next ? T.thatEnd + next - GLIDE.move : ta + 0.6;
