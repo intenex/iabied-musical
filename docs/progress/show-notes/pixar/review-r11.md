@@ -43,3 +43,28 @@ The batch did its job and broke nothing that shows at speed.
    - The new puckers jump to the vowel in about 2 frames, leaving one blurred frame with the lower teeth through the lip (10 20.47, 03~look-inside 14.07). Invisible at speed.
    - "its" at 05~retrain 8.83 closes through its hiss.
 5. **Left:** "wants" at 07 26.63 still opens big, because its tag is "serious, slow".
+
+## 9:16 phone cuts (all 36)
+There are no blockers. The jump scan found no camera jumps or whip pans inside shots. Apart from deliberate reaction shots, whoever speaks is on screen at every line.
+
+**The keeper's fixes:**
+- Fixed:
+  - 19's final wide: Ada in the doorway and Felix whole.
+  - 13 at 0 and at 63.9: "One try." is now a reaction cut, 66.13-67.83.
+  - 10 at 41.8, 14.86 and 72.4.
+  - 01 29.07, 18 23.37 and 11 23.8.
+  - Felix's hair in 18 and 18~enforce.
+- Better: 06 1.70. The blurred hair is gone, but the first frames after the cut still show half his face off the edge.
+- The accepted items (10 46.06 and the start of 11's "Our?") look no worse.
+
+**Faults, routed to the keeper (pixar-keeper-r8):**
+1. **18~enforce 0-3.13 (visible, new; director-confirmed).** In the 9:16 opening wide, Felix asks his question in profile at the window. June, in the foreground, faces the lens and stares into it with a fixed half-smile for the whole line, which reads as her addressing the audience. In 16:9 the camera is on the other side: June's back to us, Felix facing us. Film 18 opens the same way for about 0.7 s.
+2. **06 7.0-8.13 (visible; known staging that reads worse in 9:16).** For about 1.1 s the frame is roughly 70% the back of Felix's head and shoulders.
+3. **The camera settles after a cut (subtle).** For 3-6 frames the subject is blurred or off-centre at 06 1.70, 08 1.70 and 10 33.23, while 16:9 is sharp.
+4. **Subtle:**
+   - 05~retrain 0-3.6: Felix is a tiny figure at the edge.
+   - 06~learn-values: the tall wides are framed on the empty table.
+   - 18 51.43-51.80: Felix's shirt darkens as he turns at the window, in both aspects.
+   - 01 97-100: a blurred sleeve fills the glass insert.
+   - 05 and 15: a lampshade fills the top of the over-the-shoulder shots.
+   - Small figures in the tall wides of 03, 08, 14 and 16.
