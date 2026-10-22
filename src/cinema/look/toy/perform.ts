@@ -6842,7 +6842,12 @@ export class Performer {
               kStill = Math.min(kStill, 1 - ss(w.t0, w.t0 + 0.2 * d, t) * (1 - ss(w.t1 - 0.2 * d, w.t1, t)));
             }
             const kB = abOn('backbehind') ? Math.max(kBack, ss(LOOK_BACK.band[0], LOOK_BACK.band[1], Math.abs(r)) * ss(LOOK_BACK.sideFrom[0], LOOK_BACK.sideFrom[1], Math.abs(camS)) * kStill) : kBack;
-            p = kB >= 1 ? held : p.clone().lerp(held, kB);
+            // (WALK_SIDE, WIP: walking, the raw look on someone crossing straight behind is mirrored onto the held side (the same
+            // distance from straight behind), so the rig's behind-fade doesn't swing the head from one shoulder to the other as
+            // they cross: June walking to the lamp switch with Felix behind her, head-body -56 -> +52 deg over 13 at 3.0-3.4; 08 13.53)
+            let raw = p;
+            if (abOn('walkside') && kStill < 1 && Math.abs(r) > LOOK_BEHIND && Math.sign(r) !== Math.sign(r2)) raw = eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r));
+            p = kB >= 1 ? held : raw.clone().lerp(held, kB);
           }
         }
       }
