@@ -31,6 +31,10 @@ import { SPEECH_ALIGN } from '../../../show/speech-align.ts';
 const LEAD = { jaw: 0.04, lips: 0.05, close: 0.045, fv: 0.065, th: 0.02 };
 /** a TH's tongue comes out over this (s) to its key, with the sound, not LIPS.rise ahead of it */
 const TH_RISE = 0.04;
+/** a TH's tongue (tongueOut) draws back by `by` as the jaw opens from `from` to `to` (jawOpen): a th is the tip between nearly
+ *  closed teeth; with the jaw opening for the vowel under it the whole tongue lay out in the open mouth, 0.8 of it at jaw
+ *  0.35-0.42, "The" 01 31.57-31.67, as if licking the lips (review r11; TONGUE_JAW does the same for tongueUp) */
+const TONGUE_OUT_JAW = { from: 0.12, to: 0.32, by: 0.85 };
 /** the jaw's height for each vowel (jawOpen at gain 1) */
 // (raised from a 0.9, o 0.74, e 0.56, i 0.4, u 0.38: the critics' "years" a slit, "Fine." the chin barely moving, r6)
 // (aw: the short o of "job", AW)
@@ -797,6 +801,10 @@ const SPELL = {
   chK: /^(tech|chem|chor|chao|chara|chrom|chris|sch|mech|psych|alchem|archit|orch|stomach|ache|echo)/,
   sSh: /^(sure|surely|sugar|assure|insur)/,
   oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
+  /** an oo said with the lax, lightly rounded vowel of "put" (not the "oo" of "food"): a half pucker (R's shape), not U's full
+   *  round: "Good" (18 22.5) puckered 1.18 with the funnel 0.67 over the jaw's 0.2, a dark round hole, for 0.3 s from the
+   *  silence before it (run 8) */
+  ooLax: /^(good|goods|goodness|goodnight|goodbye|book|books|book's|look|looks|looked|looking|took|cook|cooks|cooked|cooking|foot|wood|wooden|stood|understood|hood|childhood|hook|hooked|shook|wool)$/,
   /** a silent w after an s (and a word-initial wr: "write", "wrong", "wrote", "written") */
   wSilent: /^(answer|password|sword)/,
   // (`wSilentT`: the w after the t of "two": it played as a W, a full pucker 150 ms ahead of the word in silence, "tw-ah",
@@ -910,6 +918,7 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
     return { a: 'O', b: 'U', jaw: 0.74 };
   }
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
+  if (/^oo/.test(g) && SPELL.ooLax.test(word)) return { a: 'R', jaw: 0.35 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
   // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
   // "don't", "most", "both", "roll", "folk")
@@ -1591,6 +1600,8 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   }
   // (the tongue's tip rises only while the jaw is nearly shut: TONGUE_JAW)
   if (ch.tongueUp) ch.tongueUp = ch.tongueUp * (1 - TONGUE_JAW.by * ss(TONGUE_JAW.from, TONGUE_JAW.to, ch.jawOpen ?? jaw));
+  // (and its tip out between the teeth only while they're nearly together: TONGUE_OUT_JAW)
+  if (ch.tongueOut) ch.tongueOut = ch.tongueOut * (1 - TONGUE_OUT_JAW.by * ss(TONGUE_OUT_JAW.from, TONGUE_OUT_JAW.to, ch.jawOpen ?? jaw));
   // (TH's tongue out takes the F's tucked lip away: an F running into a TH ("of them") tucked the lower lip back into the
   // tongue's way, the tongue 1.5 mm through the lip and chin, keeper's teeth-through at 12 13.8; TH_OVER_FV)
   if (ch.tongueOut && ch.lipTuckD) ch.lipTuckD = ch.lipTuckD * Math.max(0, 1 - TH_OVER_FV * ch.tongueOut);
