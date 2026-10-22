@@ -199,7 +199,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     3. Open items, in order:
        - Face: **EYE_HOLD's downward bow first (review-r9.md; a must before any release)**, then review-r9's lip-sync items: the W of "one"/"once", quiet lines opening wide, a late stressed open, fast rounding, and "eighty-six". Then the pucker holes on rounded vowels ("Don't" at 16 30.8, "sure" at 01 40.9), and eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS, 14~warning 11.6).
        - Acting: `patches/acting-wall-reach.patch` (06's forearm), STAND_ARMS, and the 08/13 head swing inside walks.
-       - Keeper: the window light on Felix's hair (a whole-show look session).
+       - Keeper: **the 9:16 wides that drop the speaker or the scripted actor (review-r9.md: 19's final wide loses Ada and Felix, 10 41.8, 13 0-6.9, 13 63.9). These come before any release that ships phone cuts.** Then the window light on Felix's hair (`&toyhairwin`, opt-in; the whole-show look).
     4. A release only on the user's word. Before one: archive superseded revs (never delete) and re-pin every hand pin, including 14~warning's single and 18 i 10.
 - **RESUME HERE (run 5):** (1) `git pull`; check the full renders are complete (36 mp4s in out/review/full, else run resume.sh); (2) read pixar-face.md and pixar-acting.md › RESUME HERE and relaunch both builders fresh (model "opus") on the open items there (the laugh, lip-sync, eyes, the point at June), with the same brief as run 5 (the user's notes above); (3) add the 7-* before/after clips to out/review/index.html for the user; (4) the user's notes on the full renders come next; release only after the user approves.
 

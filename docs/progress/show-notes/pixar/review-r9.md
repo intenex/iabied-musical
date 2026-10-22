@@ -49,5 +49,26 @@ The suggested fix is to cap or drop the downward pitch and damp it to zero while
 6. **The known dark hole on rounded vowels.**
 7. **Optional:** a 1-frame visual lead, the animation convention.
 
-## 9:16 spot check
-(See below when it reports.)
+## 9:16 spot check (12 films, 540x960 stills at a6946902)
+**Blockers, phone cut only, all with one cause.** In a wide, two-shot or establishing shot, the 9:16 frame keeps one person (or the middle of the set) and drops the other, even the speaker or the scripted actor. 16:9 is fine at the same moment. Routed to the **keeper**. Whether the live release has the same framing is to be checked.
+1. **19 59.84-63.03, the final wide.** Ada appears in the doorway at 58.28 and never enters the frame. Felix, who is speaking, is cut down to a sleeve at the right edge, so the ending is lost. Director-confirmed (`cmp-19.jpg`).
+2. **10 41.82-47.54, the scripted wide.** June speaks (42.80-45.66) and gets up to switch off the light, but she's off the left edge for most of it (`sheet-10b.jpg`).
+3. **13 0-6.89, the establishing shot.** Felix speaks the first line (1.00-5.01) but is out of shot from about 2.5 s (`sheet-13b.jpg`).
+4. **13 63.89-69.50, the two-shot.** Only June is in frame; Felix's line at 66.25-67.52 is off-screen.
+
+**Visible:**
+- **18 23.37-25.07, the wide.** June's face is cut by the right edge while Felix speaks with his back to us (`cmp-18.jpg`).
+- **06 about 6.5-8.13.** The back of Felix's head fills his close for the end of his line. It's the same in 16:9, so it's staging.
+- **06 1.70-3.** Felix's face is hard against the right edge, and June's blurred hair covers the left 40%.
+- **01 29.9, the wide.** Felix is clipped at the right, with empty ceiling above.
+- **10 15.5, the two-shot.** Felix is a sliver of hair.
+
+**Subtle:**
+- Two-shots that turn into singles with the speaker in frame (13 22.5, 19 8.9).
+- Small figures in tall wides (06, 16).
+- 01 98.0's insert, where Felix's blurred sleeve fills the left half.
+- 16 15.0: Felix's mouth smeared mid-word.
+
+**Fine:** 04, 09, 14~warning, 16, 08~air-gap and 16~the-number. Closes, singles and over-the-shoulder shots are clean in all 12 films, and no pans or jumps showed in six sets of three stills 0.1 s apart.
+
+Sheets are in `<M>/review-r9-port/`, and the shot lists in `shots/`.
