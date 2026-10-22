@@ -128,6 +128,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 05 | 1/1 | 13/13 | none | none |
 | 05~retrain | 0/0 | 3/3 | none | none |
 | 06 | 2/1 | 10/10 | 15.57: threshold artifact (1.506 vs r11 1.500), not new | +7.20 / -8.13 (LOOK_CUT, intended) |
+| 06~learn-values | 0/0 | 5/5 | none | none |
 | 07 | 0/0 | 10/10 | none | none |
 | 08 | 2/2 | 10/10 | none | none |
 | 09 | 0/0 | 6/6 | none | none |
@@ -177,6 +178,7 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **01~why-quit, 03~look-inside, 09~speed-limits:** clean. The speaker is in frame at every line; each opens on the tall wide with small figures and then plays in singles.
 - **05~retrain:** the establish holds ecd4ee45 in the full render: Felix stands mid-right holding his mug while he speaks. June's close (3.6-10.3, 12.0-15.5) is identical to r11. It is lit from below by the laptop, and the bottom third of the frame is the table washed near white by the screen's glow. That is unchanged from r11 and a look note rather than a 9:16 fault; if anyone works on the laptop glow, it reads hotter in the tall frame because the table fills more of it (`<S>/i3/05r-glow-pp.jpg`).
 - **04~real-case, 11~balance, 13~ai-checks-ai:** clean. The speaker is in frame at every line. 11~balance is the night version; June's dark cardigan stays readable against the window.
+- **14~warning:** clean. Felix's single (11.57-13.27) holds the keeper's swing in the full render: he faces June off-screen left, warm and frontal, with the laptop at the bottom and no shoulder sliver (9:16 has none by design). June's window close (4.93-11.5, 13.27-18.5) is identical to r11. Her near cardigan shoulder fills the lower left as an over-her-own-shoulder framing, and the top of the bun is cropped (`<S>/i3/14w-june-pp.jpg`).
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
