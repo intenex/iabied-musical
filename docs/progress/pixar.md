@@ -196,7 +196,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     1. `git pull`. full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
     2. Read `<M>/combo-r9/diff.txt`, acting's lane (fdd.sh) and face's lid and iris check. Route anything NEW or WORSE to its builder: face for EYE_HOLD or the blinks, acting for WARM_OPEN or LISTEN.button.
     3. Open items, in order:
-       - Face: the pucker holes on rounded vowels ("Don't" at 16 30.8, "sure" at 01 40.9), then eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS).
+       - Face: **EYE_HOLD's downward bow first (review-r9.md; a must before any release)**, then review-r9's lip-sync items: the W of "one"/"once", quiet lines opening wide, a late stressed open, fast rounding, and "eighty-six". Then the pucker holes on rounded vowels ("Don't" at 16 30.8, "sure" at 01 40.9), and eyes held at their limit by other rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS, 14~warning 11.6).
        - Acting: `patches/acting-wall-reach.patch` (06's forearm), STAND_ARMS, and the 08/13 head swing inside walks.
        - Keeper: the window light on Felix's hair (a whole-show look session).
     4. A release only on the user's word. Before one: archive superseded revs (never delete) and re-pin every hand pin, including 14~warning's single and 18 i 10.
