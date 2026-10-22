@@ -8,7 +8,7 @@ import { patchTextActivations } from '../../src/observatory/neural/activation-pa
 import { LEARNING_KEY } from '../../src/observatory/learning-model.ts';
 
 const base = process.env.ACTIVATION_PATCH_QA_URL ?? 'http://127.0.0.1:5188/explore/#/learn/text-loop';
-const output = new URL('../../out/observatory-qa/activation-patch/', import.meta.url).pathname;
+const output = process.env.ACTIVATION_PATCH_QA_OUT ?? new URL('../../out/observatory-qa/activation-patch/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -36,8 +36,8 @@ try {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.locator('.tl-demo').waitFor();
-    await page.getByRole('button', { name: 'Train the model', exact: false }).click();
-    await page.waitForFunction(() => Number(document.querySelector('.tl-live-prediction>span')!.textContent!.split(' / ')[0]) >= 300);
+    for (let step = 0; step < 4; step++) await page.getByRole('button', { name: 'Train 80 updates', exact: true }).click();
+    assert.equal(await count(), 320, 'four explicit training batches perform 320 updates');
     await page.locator('.tl-patch-lab>summary').click();
     await page.locator('.ap-demo').waitFor();
     const updates = await count();

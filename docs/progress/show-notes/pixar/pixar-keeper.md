@@ -2,23 +2,77 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
+## RESUME HERE (run 7, 2026-10-22 ~01:00 UTC: 9:16 WIDE BLOCKERS from the spot check at a6946902; in progress)
+
+**The plan (the coordinator, ~01:00 UTC):** in each of these, a 9:16 wide keeps one person or the set's middle and drops the
+other while they speak or act. 16:9 is fine at the same moments. Sheets and notes: `<M>/review-r9-port/` (findings.md,
+shots/).
+1. 19 59.84-63.03, the final wide. Ada appears in the doorway at 58.28 and never enters the 9:16 frame; Felix, speaking,
+   is a sleeve at the right edge.
+2. 10 41.82-47.54, the scripted wide (HOLD_WIDES 9:16, 52c65ef4). June speaks at 42.80-45.66 and goes to the switch,
+   off the left edge most of the time.
+3. 13 0-6.89, the establish. Felix speaks the first line (1.00-5.01), but the follow takes June and he's out from ~2.5.
+4. 13 63.89-69.50, the two-shot. Only June is in frame; Felix's line at 66.25-67.52 is off-screen.
+- Visible, not blockers: 18 23.37-25.07 (June's face cut at the right while Felix speaks), 10 15.5 (Felix a sliver of
+  hair), 01 29.9 (Felix clipped under an empty ceiling).
+
+**The live release (run 5, out/wt-rel :5189), 9:16, same moments** (`<M>/keeper-r8/port/live/live.jpg`):
+- 19's final wide: **the same in live.** It's centred on June at the table, Felix is cut at the right edge, and Ada is
+  never in. Pre-existing.
+- 10 at 42.8/44.0/45.0: **live keeps June in frame.** Its follow panned with her to the switch, and Felix at the door
+  was out. So this is mine: 52c65ef4 (HOLD_WIDES, 10's 9:16 wide held still to stop 51 deg/s pans) holds the frame on the
+  door and the table, and she walks out. Fix: hold still, but aimed at June's side (her chair to the switch), not
+  centred.
+- 13 at 1.5/3.0/4.5: **the same in live.** Felix is in at 1.5, then the follow takes June and he's out. Pre-existing.
+- 13 at 64.5/66.8: **live has two reaction cuts here:** 63.89 two JUNE, 66.13 two FELIX for his line, 67.83 two JUNE.
+  Main has one shot, two JUNE FELIX 63.89-69.50 (shots.mts on wt-rel against main). A 9:16 "two" frames its subject,
+  so Felix's line plays on June. This isn't the camera: `&toywidenold` and `&toyfollowold` change nothing
+  (`port/p13/p13.jpg`). The director's shot list lost the cut. Fix: `@shot two FELIX` before his line and
+  `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
+  aspects like their neighbours, QA 13 both aspects.
+
+**The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
+set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
+least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each
+film in 9:16 before pushing; push WIP as `docs/progress/show-notes/pixar/patches/keeper-port-wides.patch`.
+
 ## RESUME HERE (run 7, fourth window: review-r8's keeper items; 2026-10-21 ~20:45-21:50 UTC; wrapped)
 
-**State at the wrap:** item 2 landed (d14720aa), item 7 parked with a diagnosis. Nothing is uncommitted. My servers
+**State at the wrap (2026-10-22 ~00:30 UTC):** item 2 landed (d14720aa); item 7 has an opt-in switch on main (707991e4, off by default) waiting for a whole-show look. Nothing is uncommitted. My servers
 :5196-:5199 are stopped. out/wt-k2, out/wt-kdev and out/wt-props are clean at main. Scratch: `<M>/keeper-r8/` (`e18/` the
 closing shot, `hair/` the window rim, `c/m527` and `c/e18` the QA). The clip pair is
 `out/review/9-closing-book-18-55-59.3-{before,after}.mp4` (1280x720 with audio; before = main 527e90b6, after = d14720aa's
 code).
 
-**Now trying (2026-10-21 ~23:58 UTC, the coordinator's request):** an opt-in switch, off by default, that scales and
-warms the hair's response to the window's area light only (`&toyhairwin=<scale>,<warm>`, a define compiled in only when
-the switch is on, so main's shaders don't change). Before/after stills of 18 at 2.0, 14.0, 38.0 and 01's hair under the
-lamp go to `out/review/10-hairwin-*`. If cut off: the WIP is `docs/progress/show-notes/pixar/patches/keeper-hairwin.patch` (tsc clean; built in out/wt-props
-`dist-hw`; renders in `<M>/keeper-r8/hw/`). **Finding so far:** the window's area light is the whole cause (scale 0 on the
-hair gives dark brown hair, `hw/hw14crop.jpg`), and it's far over-exposed on a head this near the glass: 0.5 and 0.35 still
-read silver (the tone curve's shoulder), 0.15 reads dark brown with a soft sheen, 0.06 nearly none (`hw/hw14b.jpg`). A
-flat scale would also take the window's light off every hair in the show, so the next try is a falloff by the hair's
-distance from the window's plane (full light from ~1 m out, down near the glass).
+**Now (2026-10-22 ~00:40 UTC): HAIR_WIN's whole-show look.** These are the steps, each pushed as it lands:
+1. The fade measures the distance to the window's rectangle, not its whole plane. The plane runs along the back wall, so
+   it also reached heads at the stove and the fridge.
+2. Scan every film for heads within 1 m of the window in a shot (`tools/winscan.mts` in `<M>/keeper-r8`).
+3. Main-vs-switch stills (0.15,0.5) of those shots, both aspects, into `out/review/11-hairwin-*`. Three stills 0.1 s apart
+   where a head crosses the fade.
+4. If they're clean: QA 18, 18~enforce, 06 and 09, then make it the default with the switch kept as the off-switch.
+   Otherwise it stays opt-in, with what's worse written here.
+
+Done so far: step 1 is 9d84bf39. Step 2 (all 36 films, 2 fps, head centres): only four films have a head within 1 m
+of the glass, all in front of the window at 0.30-0.60 m:
+- 06 and 06~learn-values: Felix and June, every shot;
+- 18 and 18~enforce: Felix, every shot.
+
+June in 08 and 09 never comes within 1 m, so the switch doesn't touch them. Output: `<M>/keeper-r8/winscan-*.txt`.
+
+**Step 3, the first finding (worse): night.** In 06 (night, the window dim), the window gives Felix's quiff a cool blue rim
+as he comes to the glass (1.8-2.0). The switch turns it a dimmer warm grey: a lost night rim
+(`<M>/keeper-r8/hwl/fade/fade-zoom.jpg`, off on top). There's no seam through the fade (06 1.4-2.0 in 0.1 s steps, both
+aspects). A fixed scale and warmth is wrong for a dim window. **The next try:** cap the window light's brightness on the
+hair near the glass instead (its colour scaled down only above a cap, warm 0). The dawn glare in 18 would be tamed and
+the night's cool rim kept.
+
+**Hair state when the priority changed (2026-10-22 ~01:00 UTC):** the cap version is
+`docs/progress/show-notes/pixar/patches/keeper-hairwin-cap.patch`. It applies on main and is tsc clean, but nothing has
+been judged. Renders at 0.4,0.5 and 0.25,0.5 of 18 at 14.0 and 06 at 2.0 were under way into `<M>/keeper-r8/hwc/`. To pick
+up: rebuild with the patch, compare 18 14.0 (dawn, should be dark brown) and 06 2.0 (night, should keep its blue rim) on
+and off, then redo the near-window stills (`<M>/keeper-r8/hwlook.sh`, step 3) before any default. Main still has the
+scale version (9d84bf39), opt-in and off.
 
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
@@ -31,8 +85,24 @@ distance from the window's plane (full light from ~1 m out, down near the glass)
     (`e18/plan-*.log`).
   - QA of 18 and 18~enforce, both aspects: twin-hands 2 -> 1 in 18 (Felix's hands in the old wide), nothing new or worse.
   - **A hand pin for the next freeze's re-pin.**
+- 707991e4: HAIR_WIN, an **opt-in switch, off by default** (the coordinator's request, 2026-10-21 ~23:58 UTC):
+  `&toyhairwin=<scale>[,<warm>]` scales and warms the hair's light from the window's area light only, and only near the
+  glass. It takes all of it within 0.25 m of the window's plane and none from 1 m out. materials.ts picks the window out
+  of the area lights by its half-size; a third value 1 takes every area light, for diagnosis.
+  - The finding: that light is the whole cause. At 0 the hair is dark brown (`<M>/keeper-r8/hw/hw14crop.jpg`), and it's
+    far over-exposed this near the glass: 0.5 and 0.35 still read silver (the tone curve's shoulder), 0.15 reads dark
+    brown with a soft sheen (`hw/hw14b.jpg`).
+  - The candidate is **0.15,0.5**. Stills, main on the left, the switch on the right:
+    `out/review/10-hairwin-18-{0002,0014,0038}.000.jpg` (and `-916` for 14.0 and 38.0 in 9:16). 01's hair under the lamp
+    is unchanged, 0 pixels (`10-hairwin-01-0040.000.jpg`, `-0083.300.jpg`).
+  - Off, it's byte-identical to main (18 at 2/14/38, 01 at 40/83.3).
+  - **Next:** a whole-show look with the switch on (every film, both aspects, the singles and closes near the window:
+    June at the sash in 06/08/09, Felix in 18/18~enforce). Then decide whether to make it the default, with a QA of the films
+    it touches.
+  - The WIP patch `docs/progress/show-notes/pixar/patches/keeper-hairwin.patch` is superseded by 707991e4 (kept as a
+    record).
 
-**Parked:**
+**Parked (superseded by 707991e4 above; the diagnosis is kept):**
 - **Felix's silver hair in 18's window singles (review-r8 item 7).** It's the window's area light (set.ts `window`, the
   sky through the glass), not the close-up light: `&toyclose=0` renders the same (`hair/hair1.jpg`).
   - He stands with his head within about 30 cm of the window's plane. There the area light gives nearly its full

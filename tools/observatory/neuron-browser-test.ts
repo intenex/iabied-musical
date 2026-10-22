@@ -20,6 +20,11 @@ async function check(page:Page){
   assert.equal(await page.getByLabel('Lamp brightness command',{exact:true}).innerText(),`${Math.round(output*100)}%`);
   assert(Math.abs(Number(await page.locator('.nn-room-glow').getAttribute('opacity'))-output)<1e-12,'Visible lamp uses the actual output');
   assert.equal(Number(await page.locator('.nn-room-person').getAttribute('opacity')),values[0]);
+  if(await page.locator('.nn-trace-result').count()){
+    assert.equal(await page.getByLabel('Trace lamp brightness',{exact:true}).innerText(),`${Math.round(output*100)}%`);
+    assert(Math.abs(Number(await page.locator('.nn-trace-result').getAttribute('data-output'))-output)<1e-12);
+    assert(Math.abs(Number(await page.locator('.nn-trace-lamp-glow').getAttribute('opacity'))-output)<1e-12,'The nearby room uses the same actual output');
+  }
   assert.equal(await page.locator('.nn-soma>output').innerText(),f(total,3));
   assert.equal(await page.locator('.nn-output-lens>output').innerText(),`${Math.round(output*100)}%`);
   const point=page.locator('.nn-bend-window circle');
@@ -36,7 +41,10 @@ async function check(page:Page){
   return {values,total,output};
 }
 async function traceFrame(page:Page,action:string){
-  const boxes=await page.locator('.nn-trace-working').evaluate(e=>Object.fromEntries(['.nn-mechanism','.nn-trace>summary','.nn-stages','.nn-trace-transport p','.nn-trace-buttons'].map(selector=>[selector,e.querySelector(selector)!.getBoundingClientRect().toJSON()])));
+  // Native details queues onToggle; wait for the mounted result and reveal before measuring.
+  await page.locator('.nn-trace-result').waitFor({state:'visible'});
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  const boxes=await page.locator('.nn-trace-working').evaluate(e=>Object.fromEntries(['.nn-mechanism','.nn-trace>summary','.nn-stages','.nn-trace-transport p','.nn-trace-buttons','.nn-trace-result'].map(selector=>[selector,e.querySelector(selector)!.getBoundingClientRect().toJSON()])));
   const {width,height}=page.viewportSize()!;
   for(const [selector,box] of Object.entries(boxes))assert(box.top>=-1&&box.bottom<=height+1&&box.left>=-1&&box.right<=width+1,`${action}: ${selector} must share the viewport with the controls ${JSON.stringify(boxes)}`);
   assert.equal(await page.getByRole('button',{name:/^(Play|Pause) trace$/}).count(),1,'One native transport control');
@@ -49,6 +57,7 @@ try{
   activeWidth=width;phase='entry';console.log(JSON.stringify({width,phase}));
   const page=await browser.newPage({viewport:{width,height:width===1280?720:width>760?1000:844},reducedMotion:'reduce'});
   page.setDefaultTimeout(10000);
+  page.setDefaultNavigationTimeout(30000);
   await page.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==origin||url.pathname.startsWith('/api/')||request.method()!=='GET'){blocked.push(request.url());return route.abort();}return route.continue();});
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}#/learn/neuron`);await page.locator('.nn-workbench').waitFor();await page.evaluate(()=>document.fonts.ready);
@@ -79,6 +88,8 @@ try{
   for(const index of [2,3,4])await (await choose(page,index)).press('Home');assert.equal((await check(page)).total,-8);
   await page.locator('.nn-trace>summary').click();
   const frames=[await traceFrame(page,'open trace')];
+  await check(page);
+  await page.getByRole('button',{name:'Reset',exact:true}).click();await check(page);
   await page.getByRole('button',{name:/Count each reading/}).click();frames.push(await traceFrame(page,'choose first stage'));await page.getByRole('button',{name:'Next step',exact:true}).click();assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'1');frames.push(await traceFrame(page,'manual next'));
   await page.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'0');
   assert(await page.getByRole('button',{name:'Play trace',exact:true}).isDisabled(),'Reduced motion uses manual tracing');

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WINDOW } from './set-layout.ts';
 
 /**
  * DESIGNER TOY · MATERIALS.
@@ -569,6 +570,35 @@ const LIGHTS_CHUNK = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) + toyExtra * BRDF_Lambert( material.diffuseContribution );',
 );
 if (!LIGHTS_CHUNK.includes('toyExtra * BRDF_Lambert')) console.warn('[look-toy] wrap lighting patch did not apply');
+/**
+ * HAIR_WIN (look-dev, opt-in, off by default): `&toyhairwin=<scale>[,<warm>[,1]]` scales the hair's light from the
+ * window's area light (set.ts `window`, the sky through the glass) by `scale` and turns its colour `warm` of the way to a
+ * warm white of the same brightness, on the hair only, and only near the glass: all of it within 0.25 m of the window's
+ * rectangle, none from 1 m out (a third value 1 takes every area light, for diagnosis). Felix standing at the window in 18 has his head within ~30 cm of it,
+ * where it gives nearly its whole luminance: its cool grey-blue on his dark brown hair read as greying (review-r8 item 7).
+ * three.js has no light linking, so the hair's shader picks the window out of the area lights by its size (its half-width
+ * and half-height, which the view's rotation keeps). Without the switch nothing is compiled in: every film renders as
+ * before. Not a default until a whole-show look
+ */
+const HAIR_WIN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyhairwin')?.split(',').map(Number) : undefined;
+const HAIR_WIN = HAIR_WIN_Q && Number.isFinite(HAIR_WIN_Q[0]) ? { scale: HAIR_WIN_Q[0], warm: HAIR_WIN_Q[1] ?? 0, halfW: HAIR_WIN_Q[2] === 1 ? -1 : (WINDOW.x1 - WINDOW.x0) / 2, halfH: (WINDOW.y1 - WINDOW.y0) / 2 } : null;
+const LIGHTS_CHUNK_HAIRWIN = LIGHTS_CHUNK.replace(
+  'vec3 lightColor = rectAreaLight.color;',
+  `vec3 lightColor = rectAreaLight.color;
+		if ( toyHairWin.z < 0.0 || ( abs( length( rectAreaLight.halfWidth ) - toyHairWin.z ) < 0.01 && abs( length( rectAreaLight.halfHeight ) - toyHairWin.w ) < 0.01 ) ) {
+			// (by the hair's distance from the glass, the window's rectangle (not its plane, which runs along the back wall
+			// past the stove and the fridge): the whole change within 0.25 m, none from 1 m out)
+			vec3 toyRel = geometryPosition - rectAreaLight.position;
+			vec3 toyOn = rectAreaLight.position
+				+ rectAreaLight.halfWidth * clamp( dot( toyRel, rectAreaLight.halfWidth ) / dot( rectAreaLight.halfWidth, rectAreaLight.halfWidth ), -1.0, 1.0 )
+				+ rectAreaLight.halfHeight * clamp( dot( toyRel, rectAreaLight.halfHeight ) / dot( rectAreaLight.halfHeight, rectAreaLight.halfHeight ), -1.0, 1.0 );
+			float toyNear = 1.0 - smoothstep( 0.25, 1.0, length( geometryPosition - toyOn ) );
+			float toyLum = dot( lightColor, vec3( 0.2126, 0.7152, 0.0722 ) );
+			vec3 toyWarm = vec3( 1.0, 0.8, 0.6 ) / dot( vec3( 1.0, 0.8, 0.6 ), vec3( 0.2126, 0.7152, 0.0722 ) );
+			lightColor = mix( lightColor, toyLum * toyWarm, toyHairWin.y * toyNear ) * mix( 1.0, toyHairWin.x, toyNear );
+		}`,
+);
+if (HAIR_WIN && LIGHTS_CHUNK_HAIRWIN === LIGHTS_CHUNK) console.warn('[look-toy] hair window patch did not apply');
 
 let matId = 0;
 
@@ -628,6 +658,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
     toyFillDir: { value: new THREE.Vector3(0, -1, 0) },
     toyFillCol: { value: new THREE.Color(0, 0, 0) },
     ...(o.face ?? {}),
+    ...(medium === 'hair' && HAIR_WIN ? { toyHairWin: { value: new THREE.Vector4(HAIR_WIN.scale, HAIR_WIN.warm, HAIR_WIN.halfW, HAIR_WIN.halfH) } } : {}),
   };
   const key = `toy-${medium}-${Object.keys(defines).sort().join(',')}`;
   m.defines = { ...(m.defines ?? {}), ...defines };
@@ -640,7 +671,7 @@ export function vinyl(o: VinylOpts): THREE.MeshPhysicalMaterial {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${knitNoAttr ? VERT_BODY.replace('vKnit = knit;', 'vKnit = vec2(0.0);') : VERT_BODY}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_COMMON}`)
-      .replace('#include <lights_physical_pars_fragment>', LIGHTS_CHUNK)
+      .replace('#include <lights_physical_pars_fragment>', medium === 'hair' && HAIR_WIN ? `uniform vec4 toyHairWin;\n${LIGHTS_CHUNK_HAIRWIN}` : LIGHTS_CHUNK)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOR}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1.0 - 0.28 * toyLipGloss), 1.0, toyMouthIn);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${FRAG_NORMAL}`)

@@ -1,10 +1,12 @@
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
+import {lazy,Suspense,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {RESEARCH_STUDIES} from './research/index.ts';
 import {MAX_LEARNING_ATTEMPTS,type Challenge,type Confidence} from './learning-model.ts';
 import {recordAttempt,registerLearningChallenge,useLearningProgress} from './learning-store.ts';
 import {getPracticePath} from './practice-paths.ts';
 import {practiceHref} from './routing.ts';
+import {isPracticeVisualId} from './practice-visual-model.ts';
 import './learning.css';
+const PracticeVisual=lazy(()=>import('./PracticeVisual.tsx').then(module=>({default:module.PracticeVisual})));
 export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean};
 export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false}:LearningCheckpointProps){
   const name=useId();const firstInput=useRef<HTMLInputElement>(null);
@@ -39,6 +41,7 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
       <p><strong>{correct.text}</strong> {correct.explanation}</p>
       <p className="ob-small ob-muted">{answer===correctId?'Correct on this question. Each question can earn 10 practice XP once.':'Your attempt is recorded. Read the explanation, then test the distinction again.'} A retry is practice; a successful return after 24 hours without logged practice is marked as a retest, with no extra XP.</p>
     </>}</div>
+    {answer!==null&&isPracticeVisualId(id)&&<Suspense fallback={<p className="ob-small" role="status">Opening visual example…</p>}><PracticeVisual key={id} challengeId={id}/></Suspense>}
     {answer!==null&&activity&&<div className="ob-practice-next"><p className="ob-kicker">Try the distinction in action</p><p>{activity.action}</p><a className="ob-text-link" href={practiceHref(activity.href,id)}>{activity.label} <span aria-hidden="true">→</span></a></div>}
     {answer!==null&&<div className="ob-checkpoint-footer"><button className="ob-text-link" onClick={()=>{setPractice(true);setAnswer(null);setSelected('');requestAnimationFrame(()=>firstInput.current?.focus());}}>Try again from memory <span aria-hidden="true">↺</span></button>{continuation??<a className="ob-text-link" href="#/progress">View my learning map →</a>}</div>}
     {answer!==null&&sources.length>0&&<ul className="ob-checkpoint-sources" aria-label="Sources for this explanation">{sources.map(source=><li key={source.id}><a href={source.source.url} target="_blank" rel="noreferrer">{source.source.label} ↗</a></li>)}</ul>}

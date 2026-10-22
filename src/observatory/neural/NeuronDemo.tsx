@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {sigmoid} from './model.ts';
+import {NeuronRoomResult} from './NeuronRoomResult.tsx';
 import './neuron.css';
 
 const INITIAL=[1,.35,3,-3,-1];
@@ -101,6 +102,7 @@ export function NeuronDemo(){
             <div className="nn-sum-stage"><div className="nn-soma"><span>Total incl. bias</span><output>{f(sum,3)}</output><small>bias {f(bias)}</small></div><span className="nn-stage-label">Add the readings</span></div>
             <div className="nn-output-stage"><div className="nn-output-lens"><span>Lamp command</span><output>{percent}<small>%</small></output><svg className="nn-bend-window" viewBox="0 0 100 65" role="img" aria-label={`Sigmoid transforms total ${sum.toFixed(3)} to output ${output.toFixed(4)}. Total axis minus eight to plus eight; output axis zero to one.`}><path d="M6 9V57H94M50 9V57" stroke="#89b8cb40" fill="none"/><path d={miniCurve} stroke="#7ee3d5" strokeWidth="2" fill="none"/><path d={`M${6+(sum+8)*5.5} 57V${57-output*48}H6`} stroke="#e5c68d" strokeWidth="1" strokeDasharray="2 2" fill="none"/><circle cx={6+(sum+8)*5.5} cy={57-output*48} r="3.4" fill="#ffe0a4"/></svg></div><span className="nn-stage-label">The sigmoid bend</span></div>
           </div>
+          {traceOpen&&<NeuronRoomResult daylight={daylight} presence={presence} output={output} active={stage===3}/>}
           </div>
           <div className="nn-control-deck">
             <div className="nn-control-heading"><label htmlFor={`${id}-parameter`}>Adjust<select id={`${id}-parameter`} aria-label="Choose a neuron control" value={selected} onChange={e=>{setPlaying(false);setSelected(Number(e.target.value));}}>{PARAMETERS.map(p=><option key={p.index} value={p.index}>{p.label}</option>)}</select></label><output htmlFor={`${id}-range`}>{f(values[selected])}</output></div>
