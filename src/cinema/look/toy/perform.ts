@@ -6851,7 +6851,7 @@ export class Performer {
             // (kB) rather than the walk's end: switched whole there, Felix's head stepped back 46 deg in a tenth of a second, 08 at 13.9)
             let raw = p;
             if (abOn('walkside') && Math.sign(r) !== Math.sign(r2)) {
-              const wM = ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r));
+              const wM = ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r)) * ss(LOOK_BACK.sideFrom[0], LOOK_BACK.sideFrom[1], Math.abs(camS));
               if (wM > 0) raw = p.clone().lerp(eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r)), wM);
             }
             p = kB >= 1 ? held : raw.clone().lerp(held, kB);
