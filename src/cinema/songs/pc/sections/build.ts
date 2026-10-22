@@ -89,6 +89,9 @@ const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 1006
 const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
 /** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
 const STOP_HIDDEN = 0.01;
+/** S9: the camera's move from the rod clock across to the millisecond counter runs from "eighteen" to this long after
+ *  "down" ends (s) */
+const RACE_PAN_END = 0.5;
 /** the hall's tubes: the pool over the shot's subject (row nearest the board) and the night level elsewhere */
 const POOL = { near: 1.0, mid: 0.3, far: 0.06, back: 0.4 };
 /** the hall's master level before the alarm, and under it */
@@ -773,7 +776,7 @@ const section: CinemaSection = {
         const cntP = room.slots.timer.localToWorld(timer.anchor('counter'));
         const k = minJerk(u);
         // on "eighteen" lean into the clock; on "seconds … down" across to the millisecond counter
-        const pan = minJerk(seg(t, T.seconds - 0.2, T.downEnd + 0.1));
+        const pan = minJerk(seg(t, T.eighteen, T.downEnd + RACE_PAN_END));
         const lean = lerpV(clockP, cntP, pan);
         if (P) {
           // 9:16: the core stands a metre in front of this panel, so stay close: the clock, then across to the counter
@@ -832,10 +835,11 @@ const section: CinemaSection = {
         // the plate lifts: rise with it
         const a = coreView('face');
         const b = coreView('plate');
+        // it opens exactly where D1 ends (D1 ends still; a near-identical framing cut in would read as a jump)
         const k = minJerk(u);
-        pos = lerpV(a.pos.clone().add(V(0, 0.03, 0.4)), b.pos.clone().add(V(0.05, -0.08, 0.35)), k);
+        pos = lerpV(a.pos.clone().add(V(0, 0.03, 0.42)), b.pos.clone().add(V(0.05, -0.08, 0.35)), k);
         tgt = lerpV(a.target, b.target.clone().add(V(0, 0.1, 0)), k);
-        fov = (a.fov * (1 - k) + b.fov * k) * 1.1;
+        fov = a.fov * 1.08 * (1 - k) + b.fov * 1.1 * k;
         aperture = 0.003;
         break;
       }

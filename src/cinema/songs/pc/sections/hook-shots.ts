@@ -44,8 +44,10 @@ export const ROOM_ENV = true;
 export const CEILING_GLOW = 1;
 /** …and in the final's dark room: the hall's reflections only (they go dark with its tubes; no ceiling glow) */
 export const FINAL_ROOM_ENV = true;
-/** the final's pull-back to the AI MIND twin: starts this long after "But", lands by "line" */
+/** the final's pull-back to the AI MIND twin: starts this long after "But", lands this long before "AI" (as its tag
+ *  comes up) */
 export const PULL_LEAD = 0.1;
+export const PULL_LAND = 0.2;
 /** a whole gauge's frame height in 16:9 (m): the 0.81 m instrument high in frame, the lyric under it */
 export const WHOLE_H = 1.1;
 /** the lyric's place under a whole gauge (fraction of the frame height) */
@@ -490,7 +492,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         // the reactor's dial with its red line → back and across until BOTH dials sit whole in one frame, the
         // reactor's red-lined one beside the AI MIND's blank one, held there to the end (the song's argument in
         // one image); the AI twin strikes up as it comes into frame
-        const k1 = minJerk(seg(t, T.h8 + PULL_LEAD, T.h8Line + 0.3));
+        const k1 = minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND));
         // from where F-DIAL holds (16:9: the dial framed high; 9:16: the whole dial)
         const d = dialHigh();
         const a = p ? V(DIAL.x + 0.08, DIAL.y + 0.02, DIAL.z + 0.9) : d.pos;
@@ -500,7 +502,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         // the lens widens with the move from F-DIAL's (no jump in scale at the handoff)
         const fov0 = p ? 34 : 30;
         // a gentle drift in on the hold, so the image stays alive
-        o.pos.z -= (p ? 0.12 : 0.05) * smooth(seg(t, T.h8Line + 0.3, end));
+        o.pos.z -= (p ? 0.12 : 0.05) * smooth(seg(t, T.h8AI - PULL_LAND, end));
         o.target.lerpVectors(ta, f.target, k1);
         o.fov = lerp(fov0, f.fov, k1);
         o.aperture = lerp(0.0035, 0.004, k1);
@@ -508,7 +510,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       },
       // the lyric eases down with the pull-back: 9:16 from over the dial to the dark desk front under the pair (clear
       // of the EMERGENCY STOP), 16:9 under the housings
-      lookAt: (t, p) => ({ place: p ? lerp(0.83, PULL_PLACE_P, minJerk(seg(t, T.h8 + PULL_LEAD, T.h8Line + 0.3))) : DIAL_HIGH_PLACE }),
+      lookAt: (t, p) => ({ place: p ? lerp(0.83, PULL_PLACE_P, minJerk(seg(t, T.h8 + PULL_LEAD, T.h8AI - PULL_LAND))) : DIAL_HIGH_PLACE }),
     });
   }
   const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[shots.length - 1];

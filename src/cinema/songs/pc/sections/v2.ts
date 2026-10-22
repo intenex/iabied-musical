@@ -255,7 +255,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
       f = blend(f, near, minJerk(seg(t, T.boils - BOIL_PUSH[0], T.boils + BOIL_PUSH[1])));
-      f = blend(f, back, minJerk(seg(t, T.gone + 0.15, T.still + 0.2)));
+      f = blend(f, back, minJerk(seg(t, T.gone + 0.05, sh.b - 0.05)));
       return { f, ap: APERTURE.core };
     }
     case 'S5': {

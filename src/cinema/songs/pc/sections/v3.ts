@@ -84,7 +84,7 @@ const PLANS_PULL = [0.7, 0.95];
  *  starts (piece(2) + in[1] ≤ grown − back[0]) */
 const SPEC_MOVES = { in: [0.12, 0.15], back: [0.5, 0.2] };
 /** S6b: the window's opening frame (m wide, high): close enough that the move in to the label stays slow */
-const SPEC_WIN = [0.78, 0.66];
+const SPEC_WIN = { l: [0.78, 0.66], p: [0.68, 0.58] };
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
@@ -461,8 +461,8 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const card = st.spec.world('card');
       const crown = st.spec.world('crown');
       const fov = P ? 40 : 30;
-      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[0], SPEC_WIN[1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
-      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.24 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
+      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[P ? 'p' : 'l'][0], SPEC_WIN[P ? 'p' : 'l'][1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
+      const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.3 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       // one slow move in to the label over "Nobody built it piece by piece" (WIRING DIAGRAM: NONE), held; then one slow

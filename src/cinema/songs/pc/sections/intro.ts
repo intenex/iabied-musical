@@ -62,6 +62,8 @@ const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number;
 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
+/** S6: the crane up to the sign starts this long before "Four things" and takes this long (s) */
+const CURSE_CRANE = { lead: 0.3, dur: 2.2 };
 /** S6: lamp-test step between the four lamps (s) */
 const LAMP_TEST_STEP = 0.16;
 /** S6: how bright each lamp flashes in the test (1 = lit; more blows out to white) */
@@ -302,7 +304,7 @@ const section: CinemaSection = {
       case 'curses': {
         // straight on to the REACTOR panel, then up to take in the sign as it lights
         const cp = room.anchor('curses');
-        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + 0.2) / 1.4)));
+        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + CURSE_CRANE.lead) / CURSE_CRANE.dur)));
         const t1 = cp.clone().add(new THREE.Vector3(portrait ? 0 : 0.42, portrait ? -0.25 : 0, 0));
         const p1 = t1.clone().add(new THREE.Vector3(0, 0.02, portrait ? 2.6 : 1.85));
         const mid = new THREE.Vector3().lerpVectors(cp, room.anchor('curseSign'), 0.45);
