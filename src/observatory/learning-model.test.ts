@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RESEARCH_STUDIES} from './research/index.ts';
+import {NEURAL_CONCEPT_CHECKS} from './neural-concept-checks.ts';
 import {applyAttempt,blankLearning,LEARNING_DRILLS,LEARNING_TOPICS,learningSummary,MAX_LEARNING_ATTEMPTS,parseLearning,registerChallenge,RESEARCH_CHALLENGES,RETEST_DELAY_MS,type Attempt} from './learning-model.ts';
 const first=LEARNING_DRILLS[0];
 const answer:Attempt={challengeId:first.id,topic:first.topic,correct:true,confidence:'confident'};
@@ -59,6 +60,23 @@ test('registration cannot reassign an existing challenge topic',()=>{
   registerChallenge(first.id,'arguments');
   assert.equal(applyAttempt(blankLearning(),{...answer,topic:'arguments'},1).records.length,0);
   assert.equal(applyAttempt(blankLearning(),answer,1).records.length,1);
+});
+test('beginner checks and original neural challenges keep separate progress through a cold read',()=>{
+  let data=blankLearning();
+  for(const [chapter,check] of Object.entries(NEURAL_CONCEPT_CHECKS)){
+    assert.equal(check.id,`neural-concept-${chapter}`);
+    assert.equal(check.choices.filter(choice=>choice.id===check.correctId).length,1);
+    assert.equal(new Set(check.choices.map(choice=>choice.id)).size,3);
+    data=applyAttempt(data,{challengeId:`neural-${chapter}`,topic:check.topic,correct:false},1);
+    data=applyAttempt(data,{challengeId:check.id,topic:check.topic,correct:true},2);
+  }
+  const restored=parseLearning(JSON.stringify(data));
+  assert.equal(restored.records.length,20);
+  assert.equal(learningSummary(restored).xp,100);
+  for(const [chapter,check] of Object.entries(NEURAL_CONCEPT_CHECKS)){
+    assert.equal(restored.records.find(record=>record.id===`neural-${chapter}`)?.solvedAt,undefined);
+    assert.equal(restored.records.find(record=>record.id===check.id)?.solvedAt,2);
+  }
 });
 test('1000 attempt bound applies across questions and does not stop answer rendering',()=>{
   let data=blankLearning();for(let i=0;i<MAX_LEARNING_ATTEMPTS+100;i++)data=applyAttempt(data,answer,i);

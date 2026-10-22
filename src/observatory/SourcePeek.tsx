@@ -1,6 +1,7 @@
 import {RESEARCH_STUDIES, getStudy} from './research/index.ts';
 import type {ResearchStudy} from './research/types.ts';
 import {ResearchVisual} from './ResearchVisual.tsx';
+import {evidenceLabel, evidenceExplanation} from './research-labels.ts';
 import './research.css';
 import './source-peek.css';
 
@@ -13,7 +14,7 @@ type SourcePeekProps = {
 };
 
 const signalLabels = {
-  concern: 'Concern', progress: 'Progress', mixed: 'Mixed evidence', framework: 'Framework',
+  concern: 'Failure mode', progress: 'Progress', mixed: 'Mixed results', framework: 'Framework',
 };
 const depthLabels = {
   'full-paper': 'Full paper reviewed', 'paper-sections': 'Selected sections reviewed',
@@ -35,16 +36,18 @@ export function SourcePeek({ids, claimIds, title = 'Research behind this questio
       {preview.map(study => <details className={`ob-source-peek-study signal-${study.signal}`} key={study.id}>
         <summary>
           <span className="ob-source-peek-year">{study.year}</span>
-          <span className="ob-source-peek-summary"><span className="ob-source-peek-name">{study.shortTitle}</span><span className="ob-source-peek-signal">{signalLabels[study.signal]} · {study.evidence}</span></span>
+          <span className="ob-source-peek-summary"><span className="ob-source-peek-name">{study.shortTitle}</span><span className="ob-source-peek-signal">{signalLabels[study.signal]} · {evidenceLabel(study)}</span></span>
           <span className="ob-source-peek-toggle" aria-hidden="true">+</span>
         </summary>
         <div className="ob-source-peek-body">
           <p className="ob-source-peek-takeaway">{study.takeaway}</p>
+          {study.incident && <p className="ob-source-peek-setting">{evidenceExplanation(study)}</p>}
+          {study.incident && <a className="ob-source-peek-scene" href={`${basePath}#/research/${encodeURIComponent(study.id)}`}>Open the full incident scene <span aria-hidden="true">→</span></a>}
           <ResearchVisual study={study} compact />
           <p className="ob-source-peek-boundary"><strong>What this doesn’t establish</strong>{study.limitation}</p>
-          <p className="ob-source-peek-credit">{study.authors}<span>{depthLabels[study.readingDepth]}</span></p>
+          <p className="ob-source-peek-credit">{study.authors}<span>{depthLabels[study.readingDepth]} · Source checked {study.reviewedOn}</span></p>
           <div className="ob-source-peek-links">
-            <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`}>Study &amp; context <span aria-hidden="true">→</span></a>
+            <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`}>{study.incident ? 'Account' : 'Study'} &amp; context <span aria-hidden="true">→</span></a>
             <a href={study.source.url} target="_blank" rel="noopener noreferrer" aria-label={`${study.source.label} (opens in a new tab)`}>Original source <span aria-hidden="true">↗</span></a>
           </div>
         </div>

@@ -1,20 +1,68 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
+import { ChallengePreview } from './ChallengePreview.tsx';
 import './home-route-illustration.css';
 
 const COPY: Record<string, { action: string; undo: string; before: string; after: string }> = {
-  build: { action: 'Strengthen the input', undo: 'Lower the input', before: 'A signal travels through a tiny network.', after: 'A stronger input lights up the output.' },
   test: { action: 'Change the example', undo: 'Restore the first example', before: 'The same easy example passes both tests.', after: 'A new example reveals a rule that fails.' },
   decide: { action: 'Add: keep the park', undo: 'Try just: more homes', before: '“Build more homes.” This proposal builds over the park.', after: 'The park stays. The homes move farther away. What else matters?' },
-  challenge: { action: 'Add a counterargument', undo: 'Remove the counterargument', before: 'One side has made its case.', after: 'A counterargument changes the balance.' },
   imagine: { action: 'Make space for nature', undo: 'Return to the first design', before: 'A city grows. What should it leave room for?', after: 'A different choice gives trees room to grow.' },
 };
 
 export function HomeRouteIllustration({ kind }: { kind: string }) {
+  if (kind === 'build') return <BuildPreview />;
+  if (kind === 'challenge') return <ChallengePreview />;
+  return <IllustratedRoute kind={kind} />;
+}
+
+function PreviewMaterials({ id }: { id: string }) {
+  return <defs>
+    <linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e2eff0"/><stop offset=".22" stopColor="#7399ab"/><stop offset=".45" stopColor="#173347"/><stop offset=".65" stopColor="#abc5ce"/><stop offset="1" stopColor="#163147"/></linearGradient>
+    <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#99d9dc" stopOpacity=".24"/><stop offset=".45" stopColor="#173e4b" stopOpacity=".8"/><stop offset="1" stopColor="#071a2b"/></linearGradient>
+    <radialGradient id={`${id}-halo`}><stop stopColor="currentColor" stopOpacity=".18"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></radialGradient>
+  </defs>;
+}
+
+function PreviewMotionControl({ motion }: { motion: ReturnType<typeof useHomeMotion<HTMLDivElement>> }) {
+  return <button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'Route animation off: reduced motion' : motion.paused ? 'Play route illustration' : 'Pause route illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? '▶ Play' : 'Ⅱ Pause'}</button>;
+}
+
+function BuildPreview() {
+  const id = `build-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const [input, setInput] = useState(3);
+  const [touched, setTouched] = useState(false);
+  const motion = useHomeMotion<HTMLDivElement>();
+  // This is an inspectable ReLU calculation with hand-set parameters, not training.
+  const doubled = input * 2;
+  const raw = doubled - 8;
+  const output = Math.max(0, raw);
+  const description = `Input ${input}, doubled to ${doubled}, minus 8 gives ${raw}. ${raw < 0 ? 'A negative result becomes zero.' : `Output ${output}.`}`;
+  return <div ref={motion.ref} className="home-route-art route-build route-calculation" data-motion={motion.running ? 'running' : 'paused'} data-output={output} style={{ '--route-input': input / 10, '--route-output': output / 12 } as CSSProperties}>
+    <svg viewBox="0 0 360 220" role="img" aria-label={description}>
+      <PreviewMaterials id={id}/>
+      <ellipse cx="180" cy="112" rx="172" ry="106" fill={`url(#${id}-halo)`}/>
+      <path d="m24 175 153-61 159 62-151 39Z" fill={`url(#${id}-glass)`} stroke="#82a8b9" strokeOpacity=".5"/>
+      <ellipse cx="179" cy="185" rx="144" ry="15" fill="#020a12" opacity=".65"/>
+      <g className="route-build-connections" fill="none" stroke="#3c6673" strokeWidth="5"><path d="M87 115h43m91 0h43"/></g>
+      <path d="M87 115h43" fill="none" stroke="currentColor" strokeWidth={1 + input / 3} opacity={.2 + input / 13}/>
+      <path d="M221 115h43" fill="none" stroke="currentColor" strokeWidth={1 + output / 3} opacity={output ? .85 : .14}/>
+      <g className="route-input-vessel"><path d="M39 61q24-14 48 0v106q-24 15-48 0Z" fill={`url(#${id}-metal)`} stroke="#b7d8df" strokeWidth=".8"/><ellipse cx="63" cy="61" rx="24" ry="10" fill="#244450" stroke="#b3d8db" strokeWidth=".8"/><rect x="48" y="77" width="30" height="80" rx="13" fill="#061824" stroke="#74a8ad" strokeWidth=".7"/><rect className="route-input-fill" x="53" y="82" width="20" height="70" rx="9" fill="currentColor"/><path d="M45 169q18 8 36 0" fill="none" stroke="#d1e5df" strokeWidth="1.5"/></g>
+      <g className="route-build-processor"><path d="m130 66 45-18 46 18v104l-46 19-45-19Z" fill={`url(#${id}-metal)`} stroke="#bedbe0" strokeWidth=".8"/><path d="m130 66 45 19 46-19m-46 19v104" fill="none" stroke="#d9eded" strokeWidth=".6"/><path d="M140 86h70v74h-70Z" fill="#0c2531" stroke="#82b3ba" strokeWidth=".8"/><path d="M141 123h68" stroke="#587d88" strokeWidth=".7"/><text className="route-build-operation" x="175" y="113" textAnchor="middle">× 2</text><text className="route-build-operation" x="175" y="148" textAnchor="middle">− 8</text><path d="M144 171h18m26 0h19" stroke="currentColor" strokeWidth="2"/></g>
+      <g className="route-output-vessel"><circle cx="289" cy="116" r="40" fill={`url(#${id}-metal)`} stroke="#d1e7e8" strokeWidth=".8"/><circle cx="289" cy="116" r="32" fill={`url(#${id}-glass)`} stroke="currentColor" strokeOpacity=".5"/><circle className="route-output-meter" cx="289" cy="116" r="32" fill="none" stroke="currentColor" strokeWidth="3" pathLength="100" strokeDasharray={`${output / 12 * 100} 100`} transform="rotate(-90 289 116)"/><text className="route-build-value" x="289" y="123" textAnchor="middle">{output}</text><path d="M268 159v13h42v-13" fill={`url(#${id}-metal)`} stroke="#a5c8d0" strokeWidth=".8"/></g>
+      <text className="route-build-value" x="63" y="42" textAnchor="middle">{input}</text><text x="63" y="196" textAnchor="middle">INPUT</text><text x="175" y="209" textAnchor="middle">FIXED RULE</text><text x="289" y="196" textAnchor="middle">OUTPUT</text>
+      {touched && <g key={input} className="route-build-signal" fill="none" stroke="currentColor" strokeWidth="3"><path className="route-build-pulse" d="M89 115h39"/>{output > 0 && <path className="route-build-pulse route-build-pulse-out" d="M223 115h37"/>}</g>}
+    </svg>
+    <div className="route-build-control"><label htmlFor={`${id}-input`}>Input signal <output htmlFor={`${id}-input`} aria-hidden="true">{input}<small> / 10</small></output></label><input id={`${id}-input`} type="range" min="0" max="10" step="1" value={input} aria-describedby={`${id}-calculation ${id}-boundary`} onChange={event => { setInput(Number(event.target.value)); setTouched(true); }}/><div className="route-build-equation" id={`${id}-calculation`} aria-live="polite"><span>{input} × 2 − 8 = {raw}</span><strong>Output <b>{output}</b></strong></div></div>
+    <p className="home-route-caption route-build-explanation">{raw < 0 ? 'A negative result becomes zero. Try an input above 4.' : output === 0 ? 'At 4, the result is exactly zero. Go one step higher.' : 'The signal gets through. Lower the input to see where it stops.'}</p>
+    <div className="route-preview-foot"><p id={`${id}-boundary`}>A hand-set teaching neuron.<br/>The rule stays fixed.</p><PreviewMotionControl motion={motion}/></div>
+  </div>;
+}
+
+function IllustratedRoute({ kind }: { kind: string }) {
   const id = `route-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [changed, setChanged] = useState(false);
   const motion = useHomeMotion<HTMLDivElement>();
-  const copy = COPY[kind] ?? COPY.build;
+  const copy = COPY[kind] ?? COPY.test;
   return <div ref={motion.ref} className={`home-route-art route-${kind}`} data-motion={motion.running ? 'running' : 'paused'} data-changed={changed}>
     <svg viewBox="0 0 360 260" role="img" aria-label={changed ? copy.after : copy.before}>
       <defs>
@@ -24,12 +72,6 @@ export function HomeRouteIllustration({ kind }: { kind: string }) {
       </defs>
       <ellipse cx="180" cy="133" rx="174" ry="119" fill={`url(#${id}-glow)`}/><ellipse cx="180" cy="225" rx="133" ry="16" fill="#020812" opacity=".7"/>
       {kind !== 'decide' && <path d="m41 202 136-62 143 62-136 44Z" fill={`url(#${id}-glass)`} stroke="#98b9ca" strokeOpacity=".3" strokeWidth=".7"/>}
-      {kind === 'build' && <g>
-        <g fill="none" stroke="#38586c" strokeWidth="2">{[66,130,194].map(y=><path key={y} d={`M76 ${y} 178 96M76 ${y} 178 161`}/>)}<path d="M178 96 280 130M178 161 280 130"/></g>
-        <g className="route-flow" fill="none" stroke="currentColor" strokeWidth="2.1"><path d="M76 66 178 96 280 130M76 194 178 161 280 130"/><path className="route-extra-input" d="M76 130 178 96 280 130"/></g>
-        {[[76,66],[76,130],[76,194],[178,96],[178,161],[280,130]].map(([x,y],i)=><g key={i} className={`route-node route-node-${i}`}><circle cx={x} cy={y+6} r={i===5?25:20} fill="#071321"/><circle cx={x} cy={y} r={i===5?25:20} fill={`url(#${id}-metal)`} stroke="#d4e8ee" strokeWidth=".6"/><circle cx={x} cy={y} r={i===5?19:14} fill={`url(#${id}-glass)`} stroke="currentColor" strokeWidth=".8"/><circle className="route-node-light" cx={x} cy={y} r={i===5?10:6} fill="currentColor"/></g>)}
-        <text x="76" y="237" textAnchor="middle">INPUT</text><text x="280" y="187" textAnchor="middle">OUTPUT</text>
-      </g>}
       {kind === 'test' && <g>
         {[0,1].map(i=><g key={i} transform={`translate(${55+i*132} ${50+i*12})`}><path d="m0 0 92 8 12 12v123l-104-8Z" fill={`url(#${id}-metal)`} stroke="#bfd8e6" strokeWidth=".7"/><path d="m8 13 86 9v107l-86-8Z" fill={`url(#${id}-glass)`} stroke="#789fb5" strokeWidth=".7"/><path d="m8 94 86 9" stroke="#58788d" strokeWidth=".7"/><g className={i?'route-test-object second':'route-test-object'}><path d="m50 39 5 13 14 1-11 9 3 15-12-8-12 6 3-14-10-10 14 1Z" fill={i?'#d8b780':'currentColor'} stroke="#f5e1c3" strokeWidth=".6"/></g><circle className="route-test-new" cx="50" cy="58" r="17" fill="currentColor" stroke="#e5f1ed"/><path className="route-test-check" d="m40 112 8 7 15-13" fill="none" stroke="#a8ead8" strokeWidth="2"/>{i===1&&<path className="route-test-fail" d="m42 109 18 15m0-15-18 15" stroke="#f1b17e" strokeWidth="2"/>}</g>)}
         <path className="route-scanner" d="m36 84 287 32" stroke="#e3f9fa" strokeWidth="1.5"/><text x="105" y="222" textAnchor="middle">RULE A</text><text x="244" y="222" textAnchor="middle">RULE B</text>
@@ -49,11 +91,6 @@ export function HomeRouteIllustration({ kind }: { kind: string }) {
           <path d="M201 201Q220 251 267 241T299 222" fill="none" stroke="#cbb992" strokeWidth="7"/><path className="route-flow" d="M201 201Q220 251 267 241T299 222" fill="none" stroke="#fff0bd" strokeWidth="1.5"/>
         </g>
         <text x="165" y="235" textAnchor="middle" className="route-wish-label">{changed ? 'PARK KEPT' : 'PARK LEFT OUT'}</text><text x="291" y="266" textAnchor="middle" className="route-wish-distance">LONGER JOURNEY</text>
-      </g>}
-      {kind === 'challenge' && <g>
-        <path d="m147 216 33-14 34 14-33 14Z" fill={`url(#${id}-metal)`} stroke="#c4dce8" strokeWidth=".7"/><path d="M180 213V74" stroke={`url(#${id}-metal)`} strokeWidth="8"/><circle cx="180" cy="72" r="11" fill={`url(#${id}-metal)`} stroke="#c3dce9"/>
-        <g className="route-balance"><path d="M72 83h216" stroke={`url(#${id}-metal)`} strokeWidth="6"/><g stroke="#bfd3e0" strokeWidth="1" fill="none"><path d="m89 83-27 75h54Zm182 0-27 75h54Z"/></g><path d="M58 158h62q-31 38-62 0Zm182 0h62q-31 38-62 0Z" fill={`url(#${id}-glass)`} stroke="currentColor"/><g className="route-argument"><path d="m72 144 18-9 19 9-19 10Z" fill="#b4ccdc" stroke="#d9e8ed"/><path d="m72 139 18-9 19 9-19 10Z" fill={`url(#${id}-metal)`}/></g><g className="route-counterargument"><path d="m254 144 18-9 19 9-19 10Z" fill="currentColor"/><path d="m254 139 18-9 19 9-19 10Z" fill={`url(#${id}-metal)`} stroke="currentColor"/></g></g>
-        <text x="91" y="218" textAnchor="middle">THE CASE</text><text x="273" y="218" textAnchor="middle">THE CHALLENGE</text>
       </g>}
       {kind === 'imagine' && <g>
         <circle cx="252" cy="65" r="23" fill="currentColor" opacity=".65"/><path d="M55 193 180 138l131 53-127 50Z" fill="#183d3d" stroke="#769f9f" strokeWidth=".8"/>

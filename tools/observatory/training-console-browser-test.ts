@@ -48,7 +48,8 @@ for(const width of [1440,768,390,320]){
    for(let i=0;i<10;i++)await p.getByRole('button',{name:'100 updates',exact:true}).click();assert.deepEqual((await verify(p)).scores,['100%','100%']);
    await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();assert.match(await p.locator('.nt-clue-observation').innerText(),/follow left\/right more closely/);
   }
-  await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();await p.waitForFunction(()=>Number(document.querySelector('.nt-training')?.getAttribute('data-step'))>0);await p.getByRole('button',{name:/Pause training/}).click();const paused=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),paused);
+  await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();assert.equal((await snapshot(p)).step,100,'Reduced motion computes one finite batch');await p.waitForTimeout(200);assert.equal((await snapshot(p)).step,100,'Reduced motion must not keep training');
+  await p.emulateMedia({reducedMotion:'no-preference'});await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();await p.waitForFunction(()=>Number(document.querySelector('.nt-training')?.getAttribute('data-step'))>0);await p.locator('.nt-transport').getByRole('button',{name:/Pause training/}).click();const paused=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),paused);
   {const boxes=await Promise.all([train,p.locator('.nt-training .nw-map'),p.locator('.nt-probe'),p.locator('.nw-training-live')].map(el=>el.boundingBox()));assert(boxes.every(b=>b&&b.y>=0&&b.y+b.height<=p.viewportSize()!.height),`Control/map/probe/results not together at ${width}: ${JSON.stringify(boxes)}`);}
   await train.click();await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(150);const offscreen=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),offscreen);await p.locator('.nt-live-console').scrollIntoViewIfNeeded();await p.waitForTimeout(150);assert.deepEqual(await snapshot(p),offscreen,'Scrolling back must not restart training');
   await train.click();await p.waitForTimeout(100);await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});await p.waitForTimeout(100);const hidden=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),hidden);await p.evaluate(()=>{delete (document as unknown as Record<string,unknown>).hidden;document.dispatchEvent(new Event('visibilitychange'));});
@@ -58,6 +59,7 @@ for(const width of [1440,768,390,320]){
   await p.getByRole('button',{name:'One update',exact:true}).click();await verify(p);
   if(width===390){await p.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));await p.screenshot({path:`${out}/${mode}-390.jpg`,type:'jpeg',quality:85});}
   receipts.push({width,mode,opening,initial,fitted,paused,offscreen,hidden,dimensions});
+  await p.emulateMedia({reducedMotion:'reduce'});
  }
  assert.equal(await p.evaluate(()=>localStorage.length),0,'Training must not write learning credit');await context.close();
 }

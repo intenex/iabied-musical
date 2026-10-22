@@ -4,7 +4,7 @@ import {INCIDENT_STUDIES} from './incidents.ts';
 import {getIncidentStepEvidence, INCIDENT_STEP_EVIDENCE} from './incident-evidence.ts';
 
 test('every current incident step has its own bounded primary account and passage destination',()=>{
-  assert.equal(INCIDENT_STUDIES.length,9);
+  assert.deepEqual(Object.keys(INCIDENT_STEP_EVIDENCE).sort(),INCIDENT_STUDIES.map(study=>study.id).sort(),'every record has evidence and no removed record leaves orphan evidence');
   let steps=0;
   for(const study of INCIDENT_STUDIES){
     assert.deepEqual(Object.keys(INCIDENT_STEP_EVIDENCE[study.id]).sort(),study.incident!.sequence.map(step=>step.title).sort(),study.id);
@@ -24,7 +24,7 @@ test('every current incident step has its own bounded primary account and passag
       }
     }
   }
-  assert.equal(steps,29);
+  assert.equal(steps,INCIDENT_STUDIES.reduce((total,study)=>total+study.incident!.sequence.length,0));
   assert.equal(getIncidentStepEvidence('unknown','unknown'),undefined);
   assert.equal(getIncidentStepEvidence('hugging-face-agent-intrusion','a renamed step'),undefined);
 });
@@ -41,4 +41,8 @@ test('evidence keeps independent scope, different actions and human attribution 
   assert.match(evidence('replit-production-deletion','Misdescribe recovery options').limitation,/not proof.*every backup/);
   assert.match(evidence('github-mcp-injection','Publish the private material').limitation,/not a measurement/);
   assert.match(evidence('project-vend','Improve the operating process').limitation,/does not isolate/);
+  assert.match(evidence('cline-release-compromise','Turn a report into a command').limitation,/mirror test.*distinct events/);
+  assert.match(evidence('cline-release-compromise','Deliver an extra program').limitation,/legitimate.*does not describe malware/);
+  assert.match(evidence('australian-statistics-portal','Continue past an access refusal').limitation,/does not publish the precise exploit.*excludes individual/);
+  assert.match(evidence('tencent-amap-fleet','Use an exposed company credential').limitation,/could not establish task authorization.*private systems/);
 });

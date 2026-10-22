@@ -31,6 +31,40 @@ shots/).
   `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
   aspects like their neighbours, QA 13 both aspects.
 
+**13 63.89: landed, 0174b8c3.** The two `@shot` lines restore live's cuts (63.89 two JUNE, 66.13 two FELIX, 67.83 two
+JUNE), so Felix's "One try." is on him in 9:16. The new 9:16 two FELIX is pinned (i 13, swing -0.36). QA 13 in both
+aspects: the 9:16 counts are identical. One new 16:9 cloth-through, JUNE top|outer at 69.00-69.10, from the side: the
+accepted sliver class, and nothing shows at 1280x720 (`port/c13/c13z.jpg`).
+- **A slip, reverted:** bce1b4b5 first pushed the wrong files. pushstage's `path=@` takes the file from out/wt-kdev, which
+  held the unQA'd 10 and 19 pins. 0b999a42 reverted it before the right commit. Pass explicit file paths to pushstage,
+  never `@`, unless the change is in wt-kdev.
+
+**10 41.82: landed, aa15b718.** It's the same held 9:16 camera, aimed at June's side (target [-1.25, 1.25, -0.05], fov
+66), and she's in frame all shot (`port/p10/p10b.jpg`, `full.jpg`). QA 10, both aspects: 9:16 framing 3 -> 2 and
+twin-hands 5 -> 4. New now that she's in frame: a head-whip and a 3 px strobe as she turns at 43.4-43.7, and a hand
+skin-through at 43.10 (nothing visible at 1080x1920). The left shelf is a dark foreground (14%), and it overlaps her by 2%
+at the switch.
+
+**19 59.84 final wide, WIP** (`patches/keeper-port-wide19.patch`). From the front middle, Ada (the doorway, head at
+-1.99, 0.99, -0.78), June (-0.68, 1.13, 0.07) and Felix (0.76, 1.16, 0.01) span 43 deg, wider than a 9:16 frame at fov 60
+(36 deg). The right front corner (pos [1.6, 1.4, 2.2]) holds all three but lines Ada up behind June (`port/p19/p19b.jpg`).
+**The candidate** is pos [1.0, 1.7, 2.6], target [-0.19, 1.05, -0.15], fov 66. Ada is in the doorway at the left, June in
+the middle, Felix at the right with his face in by 62.8, all clear of each other (`<M>/keeper-r8/port/p19/p19c.jpg`).
+**Left:** QA 19 (running from :5198 `dist-p19` in out/wt-kdev, into `c/p19` against `c/m19`; diff `qa19-diff.txt`),
+then land.
+
+**13 0-6.89 (establish): planned, not built.** The 9:16 pin stands at the front left (pos [-1.9, 1.55, 2.68], fov
+58), and the follow pans after June. She walks from her chair (-0.72, 0.10) to the wall switch (-1.72, 0.15), while
+Felix (speaking) stands at (0.67, 0.04). From there they span 41 deg, and the frame is 34.6 deg across. From the front
+right (pos about [2.0, 1.6, 2.6], aimed 42 deg left, target about [0.0, 1.2, 0.37], fov 62 = 37.3 deg across), June's
+whole walk and Felix span about 29-31 deg. Pin that for 13's 9:16 establish (APPROVED_WIDES port i 0), add it to
+HOLD_WIDES (`{ asp: 'port', t0: 0 }`) so it holds still, check 0-6.89 at 0.5 s steps, QA 13.
+
+**The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
+dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
+that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
+(`patches/keeper-hairwin-cap.patch`) as the opt-in version, then redo step 3's stills with it before any default.
+
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
 least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each

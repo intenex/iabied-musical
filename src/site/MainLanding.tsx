@@ -37,7 +37,7 @@ export function MainLanding() {
         <div className="ml-title-block">
           <p className="ml-kicker"><span className="ml-live-mark" aria-hidden="true"/> The interactive musical</p>
           <h1 id="ml-title"><span>If anyone<br/>{' '}builds it,</span><em>{' '}everyone dies<span className="ml-period">.</span></em></h1>
-          <p className="ml-intro">We’re building machines more powerful than ourselves. Can we keep a say in what happens next?</p>
+          <p className="ml-intro">We want machines to help us. What if a powerful AI follows the goal we gave it, and misses what we meant?</p>
           <p className="ml-story-note">A big question. Nineteen songs. Come for the story, and decide what you think.</p>
           <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a>
           <p className="ml-watch-note">Start at the beginning. Follow the words as you listen.</p>

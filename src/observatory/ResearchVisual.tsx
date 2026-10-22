@@ -1,6 +1,7 @@
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
+import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -206,6 +207,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false}:{study:ResearchStudy;compact?:boolean}){
  if(study.incident)return <IncidentReplay key={study.id} study={study} compact={compact}/>;
+ if(study.id==='toy-superposition')return <SuperpositionResearchLab key={study.id} compact={compact}/>;
  return <ResearchMechanism key={study.id} study={study} compact={compact}/>;
 }
 function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}){
@@ -273,7 +275,7 @@ function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}
    <rect width="560" height="252" fill={`url(#${uid}-grid)`}/><path className="rv-stage-corners" d="M8 30V8H30M530 8H552V30M8 222V244H30M530 244H552V222" fill="none" stroke="#9fcdf4" strokeOpacity=".24" strokeWidth="1" aria-hidden="true"/><g key={step} className="rv-optical-state">{scene}{!isMethod&&<SceneLabels study={study} spec={spec}/>}</g>
   </svg></div>
   <p className="rv-pan-help" id={`${uid}-pan-help`}>{view==='fit'?'Whole drawing in view. Choose Full size for larger labels.':canPan?'Swipe sideways, or focus the drawing and use ←/→, Home or End.':'The full-size drawing fits here. Resize or choose Fit drawing for the overview.'}</p>
-  <div className="rv-playbar"><span className="rv-state-guide">Explore the explanation · this does not run the research experiment</span>{!reduced&&<button type="button" aria-pressed={playing} onClick={()=>{if(step===spec.states.length-1)setStep(0);setPlaying(value=>!value);}}>{playing?'Pause explanation':'Play explanation'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}</div>
+  <div className="rv-playbar"><span className="rv-state-guide">Explore the explanation · this does not run the research experiment</span>{!reduced&&<button type="button" aria-pressed={playing} onClick={()=>{if(!playing&&step===spec.states.length-1)setStep(0);setPlaying(value=>!value);}}>{playing?'Pause explanation':'Play explanation'} <span aria-hidden="true">{playing?'Ⅱ':'▷'}</span></button>}</div>
   {compact?<button type="button" className="rv-advance" aria-label={`Inspect ${study.shortTitle}: ${spec.states[next].label}`} onClick={()=>chooseState(next)}><span>{spec.states[next].label}</span><span aria-hidden="true">{step===2?'↺':'→'}</span></button>
    :<div className="rv-controls" role="group" aria-label={`Change the illustration for ${study.shortTitle}`}>{spec.states.map((s,i)=><button type="button" key={s.label} aria-pressed={step===i} onClick={()=>chooseState(i)}>{s.label}</button>)}</div>}
   <div className="rv-reading" role="status" aria-live={playing?'off':'polite'} aria-atomic="true"><strong>{current.label}</strong><p>{current.detail}</p></div>

@@ -33,10 +33,11 @@ try{
   await page.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==origin||url.pathname.startsWith('/api/')||request.method()!=='GET'){blocked.push(request.url());return route.abort();}return route.continue();});
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(`${base}#/learn/network`);await page.locator('.nb-workbench').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await page.locator('.nb-full-builder>summary').click();await page.locator('.nb-console').scrollIntoViewIfNeeded();
   const before=await page.evaluate(()=>JSON.stringify(localStorage)),initial=await check(page);
   assert.deepEqual(initial.network,createNetwork(4,21));assert.deepEqual(initial.point,[.5,-.4]);assert.equal(initial.selected,0);
   const first=await page.locator('.nb-workbench').evaluate(e=>Object.fromEntries(['.nb-mechanism','.nb-tuner input','.nb-field'].map(selector=>[selector,e.querySelector(selector)!.getBoundingClientRect().toJSON()])));
-  if(width<=760)for(const rect of Object.values(first))assert(rect.top>=0&&rect.bottom<=844,`${width} first viewport has complete mechanism, map and native control: ${JSON.stringify(first)}`);
+  if(width<=760)for(const rect of Object.values(first))assert(rect.top>=0&&rect.bottom<=844,`${width} opened builder viewport has complete mechanism, map and native control: ${JSON.stringify(first)}`);
   await page.screenshot({path:`${out}/${width}-first.png`});
   const cases=[];
   for(const [id,min,max] of [['wx',-4,4],['wy',-4,4],['bias',-4,4],['out',-4,4],['x',-1,1],['y',-1,1],['c',-4,4]] as const){

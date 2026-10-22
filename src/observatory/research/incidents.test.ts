@@ -5,7 +5,8 @@ import { findStudies, getStudy, READING_TRAILS } from './index.ts';
 import { buildGuideContext } from '../../../server/observatory/context.ts';
 
 test('incident records preserve setting, access, chronology, impact and limits at their evidence boundary',()=>{
-  assert.equal(INCIDENT_STUDIES.length,9);
+  assert.ok(INCIDENT_STUDIES.length>0);
+  assert.equal(new Set(INCIDENT_STUDIES.map(study=>study.id)).size,INCIDENT_STUDIES.length,'incident IDs must be unique');
   for(const study of INCIDENT_STUDIES){
     const incident=study.incident!;
     assert.ok(incident,study.id);
@@ -49,4 +50,27 @@ test('the guide retrieves requested incident names and retains the source limita
     const packet=JSON.parse(context.system.split('SOURCE_DATA_JSON_START\n')[1].split('\nSOURCE_DATA_JSON_END')[0]);
     assert.equal(packet.research.find((record:{id:string})=>record.id===`R:${id}`).limitation,getStudy(id)!.limitation);
   }
+});
+
+test('recent cases distinguish a real release change, uncertain authorization and bounded government impact',()=>{
+  const cline=getStudy('cline-release-compromise')!, australia=getStudy('australian-statistics-portal')!, tencent=getStudy('tencent-amap-fleet')!;
+  for(const study of [cline,australia,tencent]){
+    assert.equal(study.incident!.classification,'real-world-incident');
+    assert.equal(study.evidence,'incident');
+    assert.equal(study.readingDepth,'primary-report');
+  }
+  assert.match(cline.limitation,/mirror.*separate from exploitation/);
+  assert.match(cline.limitation,/legitimate package/);
+  assert.match(cline.incident!.sequence[2].detail,/wrong npm token/);
+  assert.match(cline.incident!.impact,/eight-hour.*unchanged CLI binaries/);
+  assert.equal(new URL(cline.source.url).hostname,'cline.bot');
+  assert.equal(australia.incident!.occurredOn,'June 2026');
+  assert.match(australia.incident!.disclosedOn,/10 September 2026.*24 September/);
+  assert.match(australia.limitation,/precise exploit.*Medicare claims, payments or personal records/);
+  assert.equal(new URL(australia.source.url).hostname,'www.minister.defence.gov.au');
+  assert.match(tencent.finding,/exposed Amap key returning place data/);
+  assert.match(tencent.limitation,/cannot establish whether key use was authorized/);
+  assert.match(tencent.limitation,/no real-time agent coordination.*Model identity is uncertain/);
+  assert.equal(new URL(tencent.source.url).hostname,'swarmcha.se');
+  assert.ok(!tencent.visual.values,'trace volume must not become an invented severity measurement');
 });

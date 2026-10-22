@@ -16,8 +16,16 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
   const [step, setStep] = useState(0), [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(false), [hidden, setHidden] = useState(false), [reduced, setReduced] = useState(true);
   const scene = useRef<HTMLDivElement>(null);
+  const replay = useRef<HTMLElement>(null);
   const uid = `incident-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const moving = playing && visible && !hidden && !reduced;
+  useEffect(() => {
+    const element = replay.current;
+    // Native toggle does not bubble; capture covers nested technical/source disclosures.
+    const pauseForReading = (event: Event) => { if (event.target instanceof HTMLDetailsElement && event.target.open) setPlaying(false); };
+    element?.addEventListener('toggle', pauseForReading, true);
+    return () => element?.removeEventListener('toggle', pauseForReading, true);
+  }, []);
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => { setReduced(media.matches); setHidden(document.hidden); if (media.matches) setPlaying(false); };
@@ -49,7 +57,7 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
     });
   }
   const controls = <div className="ir-controls"><button disabled={step===0} onClick={()=>choose(step-1)}>← Previous</button>{!reduced&&<button aria-pressed={playing} onClick={()=>{if(playing){setPlaying(false);return;}if(step===incident.sequence.length-1)setStep(0);scene.current?.scrollIntoView({block:'start',behavior:'instant'});setPlaying(true);}}>{playing?'Pause replay':step===incident.sequence.length-1?'Replay the sequence':'Play the sequence'}</button>}<button disabled={step===incident.sequence.length-1} onClick={()=>choose(step+1)}>Next →</button></div>;
-  return <figure className={`ir-replay ${compact ? 'ir-compact' : ''}`} data-moving={moving} data-step={step} aria-labelledby={`${uid}-title`}>
+  return <figure ref={replay} className={`ir-replay ${compact ? 'ir-compact' : ''}`} data-moving={moving} data-step={step} aria-labelledby={`${uid}-title`}>
     <div className="ir-topline"><span className="ir-type">{INCIDENT_LABELS[incident.classification]}</span><span>{incident.occurredOn}</span></div>
     <h3 id={`${uid}-title`}>Follow what happened.</h3>
     <p className="ir-context">{incident.environment}</p>
@@ -59,7 +67,7 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
     </div>
 
     <div className="ir-current" aria-live={playing?'off':'polite'} aria-atomic="true"><span>Step {step+1} of {incident.sequence.length}</span><h4>{current.title}</h4><p>{current.detail}</p></div>
-    {evidence&&<details className="ir-evidence" key={`${study.id}:${safeStep}`} onToggle={event=>{if(event.currentTarget.open)setPlaying(false);}}>
+    {evidence&&<details className="ir-evidence" key={`${study.id}:${safeStep}`}>
       <summary>What supports this step?<span>Inspect the account and its limits</span></summary>
       <div className="ir-evidence-body">
         <p className="ir-evidence-observer"><span>Who reports this</span><strong>{evidence.observer}</strong><small>{evidence.basis}</small></p>

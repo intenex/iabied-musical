@@ -1,5 +1,5 @@
 import { InferenceBridge } from './InferenceBridge.tsx';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { setClaimPosition, useDurableNotebook, useNotebook, type Position } from './notebook-store.ts';
 import './atlas.css';
@@ -7,6 +7,8 @@ import { SourcePeek } from './SourcePeek.tsx';
 import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
 import { hasObjectionScene, ObjectionScene } from './ObjectionScenes.tsx';
+import { DoubtStarter } from './DoubtStarter.tsx';
+import './argument-inspector.css';
 
 const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
 
@@ -25,6 +27,47 @@ const kindLabels: Record<string, string> = {
   'observed-finding': 'A result observed in a study',
 };
 const claimById = new Map(ARGUMENT_CLAIMS.map((claim) => [claim.id, claim]));
+
+function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) => void }) {
+  const [direction, setDirection] = useState<'support' | 'consequences'>(claim.dependsOn.length ? 'support' : 'consequences');
+  const [linkId, setLinkId] = useState('');
+  const [aside, setAside] = useState(false);
+  const experimentRef = useRef<HTMLDivElement>(null);
+  const selectId = useId();
+  const links = direction === 'support'
+    ? claim.dependsOn.map(id => claimById.get(id)!).filter(Boolean)
+    : ARGUMENT_CLAIMS.filter(item => item.dependsOn.includes(claim.id));
+  const linked = links.find(item => item.id === linkId) ?? links[0];
+  const from = direction === 'support' ? linked : claim;
+  const to = direction === 'support' ? claim : linked;
+  const changeDirection = (next: typeof direction) => { setDirection(next); setLinkId(''); setAside(false); };
+  return <section className="ac-link" aria-label="Examine one reasoning link" data-direction={direction} data-aside={aside}>
+    <div className="ac-link-head"><span className="ob-kicker">One reasoning link at a time</span><div className="ac-direction" role="group" aria-label="Which side of the claim to examine">
+      <button type="button" aria-pressed={direction === 'support'} onClick={() => changeDirection('support')}>What supports it?</button>
+      <button type="button" aria-pressed={direction === 'consequences'} onClick={() => changeDirection('consequences')}>What uses it?</button>
+    </div></div>
+    {linked ? <>
+      <div className="ac-picker"><label htmlFor={selectId}>{direction === 'support' ? 'Choose a supporting claim' : 'Choose a claim that uses it'}<span>{links.length} {links.length === 1 ? 'connection' : 'connections'} in this map</span></label>
+        <select id={selectId} value={linked.id} onChange={event => { setLinkId(event.target.value); setAside(false); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+      </div>
+      <div className="ac-experiment" ref={experimentRef}><button type="button" aria-pressed={aside} aria-controls={`${selectId}-flow`} onClick={() => {setAside(value => !value);requestAnimationFrame(() => experimentRef.current?.scrollIntoView({block:'start',behavior:'instant'}));}}>{aside ? 'Restore this support' : 'Set this support aside'}<span aria-hidden="true">{aside ? '↶' : '−'}</span></button>
+        <p role="status">{aside ? <>This route of support needs reassessment. The later claim may still have other support; setting one claim aside does not make it false.</> : <>Try setting the supporting claim aside. What happens to the claim that uses it?</>}</p>
+      </div>
+      <div className="ac-flow" id={`${selectId}-flow`} role="group" aria-label={`The book uses “${from!.title}” to support “${to!.title}”`}>
+        <div className="ac-statement ac-from" data-claim={from!.id}>
+          <div><span className="ac-number">{String(ARGUMENT_CLAIMS.indexOf(from!) + 1).padStart(2, '0')}</span><span>{from!.id === claim.id ? 'Selected claim · used as support' : 'A supporting claim'}</span>{aside && <strong>Set aside</strong>}</div>
+          <p>{from!.summary}</p>
+        </div>
+        <div className="ac-connection" aria-hidden="true"><span>{aside ? 'link questioned' : 'used to support'}</span><i/><b>→</b></div>
+        <div className="ac-statement ac-to" data-claim={to!.id}>
+          <div><span className="ac-number">{String(ARGUMENT_CLAIMS.indexOf(to!) + 1).padStart(2, '0')}</span><span>{to!.id === claim.id ? 'Selected claim' : 'A claim that uses it'}</span>{aside && <strong>Reassess this link</strong>}</div>
+          <p>{to!.summary}</p>
+        </div>
+      </div>
+      <div className="ac-link-foot"><p>The arrow shows a dependency in the book’s reasoning, not proof that the later claim is true.</p><button type="button" onClick={() => onSelect(linked.id)}>Examine claim {String(ARGUMENT_CLAIMS.indexOf(linked) + 1).padStart(2, '0')} <span aria-hidden="true">↗</span></button></div>
+    </> : <div className="ac-end"><p className="ac-end-claim">{claim.summary}</p><span className="ob-kicker">{direction === 'support' ? 'A starting point in this map' : 'The end of this map'}</span><p>{direction === 'support' ? 'No earlier claim is connected here. This starting claim still needs evidence; the map does not establish it.' : 'No later claim is connected here. Try “What supports it?” to examine the reasoning behind this claim.'}</p></div>}
+  </section>;
+}
 
 function SourceNotes({ item }: { item: Claim | Objection }) {
   return (
@@ -49,27 +92,28 @@ function ClaimInspector({ claim, judgment, onJudge, onSelect, onNavigate }: {
 }) {
   const objections = OBJECTIONS.filter((objection) => objection.claimIds.includes(claim.id));
   const durable = useDurableNotebook();
-  return <article className="ob-atlas-inspector ob-panel" aria-labelledby="ob-atlas-claim-title">
+  return <article className="ob-atlas-inspector ob-panel ac-inspector" aria-labelledby="ob-atlas-claim-title">
     <div className="ob-atlas-inspector-heading">
       <span className="ob-kicker">Under examination</span>
       <span className={`ob-tag ob-atlas-kind-${claim.kind}`}>{kindLabels[claim.kind] ?? claim.kind}</span>
     </div>
     <h2 id="ob-atlas-claim-title">{claim.title}</h2>
-    <p className="ob-atlas-claim-text">{claim.claim || claim.summary}</p>
-    <div className="ob-atlas-chain">
-      <h3>What this rests on</h3>
-      {claim.dependsOn.length ? <div className="ob-atlas-dependencies">
-        {claim.dependsOn.map((dependency) => <button className="ob-atlas-dependency" key={dependency} onClick={() => onSelect(dependency)}>
-          <span aria-hidden="true">↖</span> {claimById.get(dependency)?.title ?? dependency}
-        </button>)}
-      </div> : <p>This claim is a starting point in the map. You still need to check its support.</p>}
-      {claim.premises.length > 0 && <ul>{claim.premises.map((premise) => <li key={premise}>{premise}</li>)}</ul>}
-      <p className="ob-atlas-caveat">A thread means the authors draw on another claim. It does not mean the conclusion follows inevitably, or that these are all its assumptions.</p>
+    <ClaimLink key={claim.id} claim={claim} onSelect={onSelect}/>
+    <div className="ac-question"><span className="ob-kicker">The open question</span><h3>{claim.challenge}</h3></div>
+    <div className="ac-depth">
+      <details className="ac-formulation"><summary>Read the full claim &amp; its assumptions</summary><div>
+        <p className="ob-atlas-claim-text">{claim.claim || claim.summary}</p>
+        <h3>What the authors need to be true</h3>
+        {claim.premises.length > 0 && <ul>{claim.premises.map(premise => <li key={premise}>{premise}</li>)}</ul>}
+        <p className="ob-atlas-caveat">These are stated assumptions to examine, not established facts or an exhaustive list.</p>
+      </div></details>
+      <details className="ac-evidence"><summary>Inspect evidence, sources &amp; uncertainty</summary><div>
+        <h3>What remains uncertain</h3><p>{claim.uncertainty}</p>
+        <h3>What evidence would change this?</h3><p>{claim.evidenceWouldChange}</p>
+        <SourceNotes item={claim} />
+        <SourcePeek claimIds={[claim.id]} title="Research behind this claim" compact />
+      </div></details>
     </div>
-    <div className="ob-atlas-challenge"><span className="ob-kicker">The question to test</span><h3>{claim.challenge}</h3><p>{claim.uncertainty}</p></div>
-    <details className="ob-atlas-change"><summary>What evidence would change this?</summary><p>{claim.evidenceWouldChange}</p></details>
-    <SourceNotes item={claim} />
-    <SourcePeek claimIds={[claim.id]} title="Research behind this claim" compact />
     <fieldset className="ob-atlas-judgment">
       <legend>Your view, for now</legend>
       <div>{(Object.keys(judgmentLabels) as Judgment[]).map((value) => <button key={value} type="button" aria-pressed={value === judgment}
@@ -108,7 +152,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
       <div className="ob-objection-unresolved"><span className="ob-kicker">What remains unresolved</span><p>{objection.uncertainty}</p></div>
       <div className="ob-objection-change"><span className="ob-kicker">What could change the picture</span><p>{objection.evidenceWouldChange}</p></div>
       <SourceNotes item={objection} />
-      <SourcePeek claimIds={objection.claimIds} title="Investigate the research" compact />
+      <SourcePeek ids={objection.id === 'layered-control' ? ['ai-control'] : undefined} claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
       {objection.claimIds[0] && <div className="ob-atlas-dialogue"><button className="ob-button" onClick={() => onNavigate('guide', objection.claimIds[0])}>Explore this disagreement with the guide <span aria-hidden="true">↗</span></button></div>}
   </>;
@@ -160,7 +204,11 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
   }, [initialId, mode]);
   const chooseClaim = (id: string) => {
     setSelected(id);
-    if (window.matchMedia('(max-width: 1000px)').matches) inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    onNavigate('map', id);
+    requestAnimationFrame(() => {
+      inspector.current?.focus({ preventScroll: true });
+      inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    });
   };
   const judge = (value: Judgment) => {
     setClaimPosition(selected, value);
@@ -171,8 +219,9 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
     (!normalizedQuery || `${objection.title} ${objection.steelman} ${objection.reply} ${objection.uncertainty}`.toLowerCase().includes(normalizedQuery)));
 
   if (mode === 'objections') return <div className="ob-objection-page">
-    <header className="ob-atlas-page-heading"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>Choose an objection. Read the strongest case against the book, then its reply. Decide which questions the reply leaves unanswered.</p></header>
-    <div className="ob-objection-tools ob-panel">
+    <header className="ob-atlas-page-heading ob-doubt-opening"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>This companion examines <cite>If Anyone Builds It, Everyone Dies</cite> and its warning that powerful AI could escape human control. You don’t need to agree.</p>{!initialId && <a className="ds-skip" href="#ob-doubt-search" onClick={event => { event.preventDefault(); const search = document.querySelector<HTMLInputElement>('#ob-doubt-search input'); search?.focus(); search?.scrollIntoView({ block: 'center', behavior: 'instant' }); }}>Go straight to all 23 questions ↓</a>}</header>
+    {!initialId && <DoubtStarter/>}
+    <div className="ob-objection-tools ob-panel" id="ob-doubt-search">
       <label className="ob-objection-search"><span className="ob-kicker">Find a question</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “shutdown” or “evidence”" /></label>
       <div className="ob-objection-filters" aria-label="Filter objections by subject">{categories.map((value) => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)} className={category === value ? 'is-selected' : ''}>{value === 'all' ? 'All questions' : value}</button>)}</div>
     </div>
@@ -187,12 +236,12 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
     {!initialId&&<><InferenceBridge onInspect={onNavigate}/><a className="ob-inference-map-jump" href="#ob-whole-argument" onClick={event=>{event.preventDefault();const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});}}>Explore all thirteen claims below ↓</a></>}
     <div id="ob-whole-argument" tabIndex={-1}>
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
-    <ArgumentInstrument selected={selected} onSelect={setSelected} />
+    <ArgumentInstrument selected={selected} onSelect={setSelected} onInspect={() => chooseClaim(selected)} />
     </div>
-    <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
+    <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector key={selectedClaim.id} claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
     {initialId&&<details className="ob-inference-optional"><summary>Optional: test whether the evidence supports a claim</summary><InferenceBridge onInspect={onNavigate}/></details>}
-    <ReasoningWorkbench />
-    <HingeFinder onSelect={(id) => { setSelected(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />
+    <details className="ob-inference-optional"><summary>Optional practice: tell an observation from a conclusion</summary><ReasoningWorkbench /></details>
+    <HingeFinder onSelect={(id) => { chooseClaim(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />
     <div className="ob-atlas-closing"><span className="ob-kicker">Doubt is a way in</span><p>A good objection deserves more than a reassuring answer.</p><button className="ob-button" onClick={() => onNavigate('objections')}>Read the strongest objections <span aria-hidden="true">↗</span></button></div>
   </div>;
 }

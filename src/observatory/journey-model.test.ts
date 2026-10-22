@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { LEARNING_DRILLS, RESEARCH_CHALLENGES, LEARNING_TOPICS, applyAttempt, blankLearning, isRegisteredChallenge, type LearningData } from './learning-model.ts';
 import { getStudy } from './research/index.ts';
+import { NEURAL_CONCEPT_CHECKS } from './neural-concept-checks.ts';
 import { getJourney, JOURNEYS, journeyActivity, stopEvidence } from './journey-model.ts';
 
 test('five focused trails link all ten neural chapters and keep every destination real', () => {
@@ -74,4 +75,25 @@ test('mismatched imported topics do not create apparent progress, and all-record
   assert.equal(journeyActivity(journey, data, []).recorded, 5);
   assert.equal(journeyActivity(journey, data, []).nextIndex, -1);
   assert.equal(getJourney('missing').id, 'first-steps');
+});
+
+
+test('beginner and original neural checks each mark only their matching trail stop', () => {
+  for (const journey of JOURNEYS) {
+    for (const stop of journey.stops.filter(item => item.href.startsWith('#/learn/'))) {
+      const chapter = stop.href.slice('#/learn/'.length);
+      const concept = NEURAL_CONCEPT_CHECKS[chapter];
+      assert.ok(concept, `${chapter}: real beginner question`);
+      for (const id of [concept.id, `neural-${chapter}`]) {
+        const attempted = applyAttempt(blankLearning(), {challengeId:id, topic:concept.topic, correct:false}, 1);
+        assert.equal(stopEvidence(stop, attempted, []).status, 'attempted', `${id}: attempt is visible`);
+        const answered = applyAttempt(attempted, {challengeId:id, topic:concept.topic, correct:true, practice:true}, 2);
+        assert.equal(stopEvidence(stop, answered, []).status, 'answered', `${id}: corrected answer is visible`);
+        assert.equal(journeyActivity(journey, answered, []).recorded, 1, `${id}: no other stop gains a marker`);
+      }
+      const both = [concept.id, `neural-${chapter}`].reduce((data, id) =>
+        applyAttempt(data, {challengeId:id, topic:concept.topic, correct:true}, 1), blankLearning());
+      assert.equal(journeyActivity(journey, both, []).recorded, 1, `${chapter}: two questions remain one stop`);
+    }
+  }
 });

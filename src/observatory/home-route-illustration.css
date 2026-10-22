@@ -4,3 +4,53 @@
 
 /* The Decide preview repeats the request-and-omission story, with a visible tradeoff. */
 .home-route-art svg .route-wish-request{font-size:10px;fill:#d9e4e6;letter-spacing:.035em}.route-wish-park{opacity:.15;transition:opacity .7s}.route-wish-proposal{opacity:1;transform-origin:175px 186px;transition:opacity .6s,transform .7s}.route-wish-remote,.home-route-art svg .route-wish-distance{opacity:0;transition:opacity .7s}.home-route-art[data-changed=true] .route-wish-park{opacity:1}.home-route-art[data-changed=true] .route-wish-proposal{opacity:0;transform:scaleY(.1)}.home-route-art[data-changed=true] .route-wish-remote,.home-route-art[data-changed=true] svg .route-wish-distance{opacity:1}.home-route-art svg .route-wish-label{font-size:9px;fill:#d5c8a7}.home-route-art svg .route-wish-distance{font-size:8px;fill:#e5c58b;letter-spacing:.02em}.route-decide svg{padding-bottom:12px}.route-decide .home-route-caption{max-width:350px;margin:2px auto 9px;font-size:12px;min-height:40px}.route-decide .route-flow{stroke-dasharray:3 8}.route-decide .home-route-try{max-width:190px}@media(prefers-reduced-motion:reduce){.route-wish-city *{animation:none!important;transition:none!important}}
+
+/* These two previews expose a rule or a dependency instead of playing a verdict. */
+.route-calculation,.route-argument-preview{max-width:420px}
+.route-calculation svg,.route-argument-preview svg{filter:drop-shadow(0 13px 13px #02071166)}
+.home-route-art svg .route-build-value{font:500 25px 'Martian Mono',monospace;letter-spacing:-.04em;fill:#e5f7f2}
+.home-route-art svg .route-build-operation{font:500 20px 'Martian Mono',monospace;letter-spacing:-.035em;fill:#d5e9e5}
+.route-input-fill{transform-box:fill-box;transform-origin:center bottom;transform:scaleY(var(--route-input));opacity:.74;transition:transform .25s}
+.route-output-meter{transition:stroke-dasharray .25s;filter:drop-shadow(0 0 3px #a8e6dc66)}
+.route-build-control{margin:3px 20px 0}
+.route-build-control label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:#c9e3df}
+.route-build-control output{font:14px 'Martian Mono',monospace;color:#deeee9}
+.route-build-control output small{font-size:10px;color:#8ca9ae}
+.ob-app[data-theme=optical] .route-build-control input[type=range]{display:block;box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:8px 0 0;padding:0;accent-color:#a0dacf;cursor:ew-resize}
+.route-build-equation{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #8fafbd33;color:#9db9c4;font:12px 'Martian Mono',monospace}
+.route-build-equation strong{display:flex;align-items:center;gap:11px;font:12px var(--ob-sans,system-ui);color:#b9d2d6}
+.route-build-equation b{font:500 23px 'Martian Mono',monospace;color:#ddf5eb;min-width:1.5ch;text-align:right}
+.route-calculation .route-build-explanation{font-size:12px;line-height:1.5;text-align:left;min-height:36px;margin:0 20px;color:#acc3ce}
+.route-preview-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 20px 0;border-top:1px solid #8fafbd26;padding-top:6px}
+.route-preview-foot p{font-size:10px;line-height:1.5;color:#819eaf;margin:0}
+.ob-app[data-theme=optical] .route-preview-foot .home-route-pause{min-height:44px;min-width:62px;padding:6px 0;border:0;background:transparent;box-shadow:none;color:#9ab1c2;font-size:10px;line-height:1.4;letter-spacing:0;cursor:pointer}
+.ob-app[data-theme=optical] .route-preview-foot .home-route-pause:hover{color:#d5e5ec;transform:none}
+.ob-app[data-theme=optical] .route-preview-foot .home-route-pause:disabled{cursor:default}
+.route-build-pulse{stroke-dasharray:11 60;animation:route-build-send .6s linear both;filter:drop-shadow(0 0 4px currentColor)}
+.route-build-pulse-out{animation-delay:.38s}
+@keyframes route-build-send{0%{stroke-dashoffset:15;opacity:0}15%{opacity:1}85%{opacity:1}100%{stroke-dashoffset:-43;opacity:0}}
+.route-argument-claim{text-align:center;margin:0 15px 0;color:#d9e2ee;font-size:18px;line-height:1.35;letter-spacing:-.02em}
+.route-argument-claim>span{display:block;margin-bottom:9px;color:#9caec9;font:9px 'Martian Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.route-assumption{transition:filter .25s}
+.home-route-art svg .route-assumption-label{font-size:10px;letter-spacing:.035em;fill:#d4ddec}
+.home-route-art svg .route-verdict-question{font:400 31px var(--ob-sans,system-ui);fill:#e2e8f4}
+.route-assumption-marker{opacity:0;transition:opacity .25s}
+.route-argument-preview[data-objection=new-case] .route-assumption{filter:drop-shadow(0 0 5px #f3ce963b)}
+.route-argument-preview[data-objection=new-case] .route-assumption-wire{stroke:#efc896}
+.route-argument-preview[data-objection=new-case] .route-assumption-marker{opacity:1}
+.route-objection-card{animation:route-objection-arrives .45s ease-out both}
+.home-route-art svg .route-objection-label{font-size:8px;letter-spacing:.035em;fill:#cfdae7}
+.route-argument-preview[data-objection=new-case] svg .route-objection-label{fill:#f2d7b1}
+.route-objection-controls{border:0;padding:0;margin:0 15px;min-width:0}
+.route-objection-controls legend{display:block;width:100%;margin-bottom:11px;padding:0;color:#bdccdc;font-size:12px;line-height:1.5}
+.route-objection-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ob-app[data-theme=optical] .route-objection-controls button{min-height:48px;min-width:0;display:flex;align-items:center;justify-content:center;border:1px solid #9db2d34d;border-radius:7px;background:#16243788;box-shadow:inset 0 1px #dce9f00d;padding:9px 10px;color:#bbcddd;font-size:12px;line-height:1.4;letter-spacing:0;cursor:pointer;transition:background .2s,border-color .2s}
+.ob-app[data-theme=optical] .route-objection-controls button:hover{transform:none;border-color:#c9b9e3;background:#23324a}
+.ob-app[data-theme=optical] .route-objection-controls button[aria-pressed=true]{border-color:#c4b1df;background:#ab93d822;color:#f0eaf7}
+.ob-app[data-theme=optical] .route-objection-controls button[aria-pressed=true]:last-child{border-color:#dfbc8c;background:#a17a3726;color:#f1d7b6}
+.route-argument-preview .route-objection-result{text-align:left;font-size:12px;line-height:1.55;min-height:57px;margin:13px 15px 0;color:#aebfd2}
+.route-argument-preview[data-objection=new-case] .route-objection-result{color:#e0c7a3}
+.route-argument-preview .route-preview-foot{margin-left:15px;margin-right:15px}
+@keyframes route-objection-arrives{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:680px){.route-calculation,.route-argument-preview{max-width:350px}.route-build-control{margin-left:12px;margin-right:12px}.route-calculation .route-build-explanation,.route-calculation .route-preview-foot{margin-left:12px;margin-right:12px}.route-argument-claim{font-size:17px}.route-objection-controls{margin-left:7px;margin-right:7px}.ob-app[data-theme=optical] .route-objection-controls button{font-size:11px;padding:8px 7px}.route-argument-preview .route-objection-result,.route-argument-preview .route-preview-foot{margin-left:7px;margin-right:7px}.route-argument-preview .route-objection-result{min-height:75px}.route-build-equation{font-size:11px}.route-build-control label{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.route-calculation *,.route-argument-preview *{animation:none!important;transition:none!important}.route-build-signal{display:none}}

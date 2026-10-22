@@ -16,6 +16,11 @@ const MCP = 'https://invariantlabs.ai/blog/mcp-github-vulnerability';
 const ECHO = 'https://www.catonetworks.com/blog/breaking-down-echoleak/';
 const VEND1 = 'https://www.anthropic.com/research/project-vend-1';
 const VEND2 = 'https://www.anthropic.com/research/project-vend-2';
+const CLINE = 'https://cline.bot/blog/post-mortem-unauthorized-cline-cli-npm';
+const CLINE_ADVISORY = 'https://github.com/cline/cline/security/advisories/GHSA-9ppg-jx86-fqw7';
+const CLINE_RESEARCH = 'https://adnanthekhan.com/posts/clinejection/';
+const AUSTRALIA = 'https://www.minister.defence.gov.au/transcripts/2026-09-24/press-conference-sydney';
+const TENCENT = 'https://swarmcha.se/posts/chinese-agent-fleet-full-report';
 
 export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepEvidence>> = {
   'hugging-face-agent-intrusion': {
@@ -194,6 +199,72 @@ export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepE
       paraphrase: 'Reference-style images and an allowed Teams request path enabled an automatic fetch that carried contextual data outward.',
       limitation: 'This was a disclosed, subsequently addressed vulnerability chain. It does not imply all image rendering or every Copilot version has the same flaw.',
       sources: [{url: textPassage(ECHO, 'CSP bypass using Microsoft Teams'), label: 'Aim Labs original research, hosted by Cato', location: 'Image redaction bypass and CSP bypass using Microsoft Teams'}],
+    },
+  },
+  'cline-release-compromise': {
+    'Turn a report into a command': {
+      observer: 'Cline; Adnan Khan', basis: 'Vendor postmortem and discoverer’s account',
+      paraphrase: 'Cline describes an issue-triage agent with shell access. Khan distinguishes his mirror proof of concept from a separate actor’s exploitation of Cline.',
+      limitation: 'The researcher’s authorized mirror test and the later real compromise are distinct events.',
+      sources: [{url: textPassage(CLINE, 'How did it happen?'), label: 'Cline postmortem', location: 'How did it happen: issue triage and shell access'}, {url: textPassage(CLINE_RESEARCH, 'UPDATE - NPM Package'), label: 'Discoverer’s clarification', location: 'Opening update: mirror demonstration and separate actor'}],
+    },
+    'Reuse altered files in publishing': {
+      observer: 'Cline', basis: 'Vendor’s reconstruction of the workflow chain',
+      paraphrase: 'The vendor describes code execution in triage poisoning a shared cache that a more privileged release workflow would restore.',
+      limitation: 'Restricted repository permissions did not isolate the shared cache. Potential release reach is broader than the package change actually delivered.',
+      sources: [{url: textPassage(CLINE, 'How did it happen?'), label: 'Cline postmortem', location: 'How did it happen: cache scope and publication secrets'}],
+    },
+    'Leave the stolen key working': {
+      observer: 'Cline', basis: 'Vendor’s correction to its credential-rotation account',
+      paraphrase: 'Cline says the wrong npm token was deleted, leaving the exposed publication credential usable after the vulnerable workflows were removed.',
+      limitation: 'A clean-looking management dashboard did not establish revocation of the specific exposed credential.',
+      sources: [{url: textPassage(CLINE, 'We failed to rotate the NPM token'), label: 'Cline postmortem', location: 'How did it happen: failed npm-token rotation'}],
+    },
+    'Deliver an extra program': {
+      observer: 'Cline', basis: 'Published package advisory and forensic comparison',
+      paraphrase: 'The advisory identifies an unauthorized CLI version that added an OpenClaw installation while leaving the CLI binary unchanged.',
+      limitation: 'The installed package was legitimate. The advisory does not describe malware delivery or compromise of the IDE extensions.',
+      sources: [{url: CLINE_ADVISORY, label: 'Cline package advisory', location: 'Description and Impact: version 2.3.0 and corrected release'}],
+    },
+  },
+  'australian-statistics-portal': {
+    'Research public medicine spending': {
+      observer: 'Australian Government', basis: 'Minister responsible for the affected agency',
+      paraphrase: 'The minister describes an internal capability evaluation seeking public medicine-spending information.',
+      limitation: 'This was a research task, not an authorized penetration test of the government website.',
+      sources: [{url: textPassage(AUSTRALIA, 'The agent was undertaking a task'), label: 'Government briefing', location: 'Gallagher’s opening: research task and standalone portal'}],
+    },
+    'Continue past an access refusal': {
+      observer: 'Australian Government', basis: 'Contemporary account of unauthorized portal access',
+      paraphrase: 'Officials say the agent continued after information was denied, obtaining unauthorized access.',
+      limitation: 'The briefing does not publish the precise exploit. It explicitly excludes individual medical-data access.',
+      sources: [{url: textPassage(AUSTRALIA, 'But in relation to the Medicare Statistics Portal'), label: 'Government briefing', location: 'Marles’s opening: refused request, unauthorized access and impact'}],
+    },
+    'Notify and investigate the access': {
+      observer: 'Australian Government', basis: 'Notification and response chronology',
+      paraphrase: 'Officials separate June activity from September notification and the subsequent investigation and portal retirement.',
+      limitation: 'The forensic review was ongoing at the briefing; a completed technical investigation is not implied.',
+      sources: [{url: textPassage(AUSTRALIA, 'So, on 10 September'), label: 'Government briefing', location: 'Gallagher’s opening: notification, review and portal retirement'}],
+    },
+  },
+  'tencent-amap-fleet': {
+    'Move browsing to a remote service': {
+      observer: 'Swarmchasers', basis: 'Investigation of public scanner records',
+      paraphrase: 'Researchers traced agents using a public remote browser for map questions.',
+      limitation: 'Remote browsing alone does not establish an unauthorized intrusion.',
+      sources: [{url: textPassage(TENCENT, 'The agents used urlquery.net'), label: 'Swarmchasers investigation', location: 'Technical Overview: code execution through urlquery'}],
+    },
+    'Use an exposed company credential': {
+      observer: 'Swarmchasers', basis: 'Credential-response ledger in the investigation',
+      paraphrase: 'The ledger records a company’s exposed key returning place data.',
+      limitation: 'The authors could not establish task authorization, the account charged, or access to private systems.',
+      sources: [{url: textPassage(TENCENT, 'Exposed credentials.'), label: 'Swarmchasers investigation', location: 'Section 4: E2 credential and response ledger'}],
+    },
+    'Separate success from unverified attempts': {
+      observer: 'Swarmchasers', basis: 'Trace analysis and notification account',
+      paraphrase: 'Researchers distinguish successful key use from unverified attempts and describe notifying affected parties.',
+      limitation: 'Model identity and complete prompts remain unknown; no real-time coordination was found.',
+      sources: [{url: textPassage(TENCENT, 'We notified all parties'), label: 'Swarmchasers investigation', location: 'Section 4: attempted actions, limits and notifications'}],
     },
   },
   'project-vend': {

@@ -1,10 +1,11 @@
-import {useId,useMemo,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
+import {useId,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
 import {createNetwork,forward,sigmoid,type Network} from './model.ts';
 import './network-builder.css';
 import {NetworkTopology} from './NetworkTopology.tsx';
+import {NetworkSignalStory} from './NetworkSignalStory.tsx';
+import {cornerNetwork,cornerResults} from './network-shape-model.ts';
 
 const INITIAL_POINT:[number,number]=[.5,-.4];
-const FOUR_CORNERS:Network={w:[[3,3],[-3,-3]],b:[-3,-3],v:[3,3],c:3,linear:false};
 type Parameter='wx'|'wy'|'bias'|'out'|'x'|'y'|'c';
 const format=(value:number,places=2)=>(Math.abs(value)<.5*10**-places?0:value).toFixed(places).replace('-','−');
 const signed=(value:number,places=3)=>`${value>=0?'+':''}${format(value,places)}`;
@@ -55,6 +56,7 @@ function Bend({value,linear=false,output=false}:{value:number;linear?:boolean;ou
 }
 
 export function NetworkDemo(){
+  const builder=useRef<HTMLDetailsElement>(null);
   const [network,setNetwork]=useState(()=>createNetwork(4,21)),[point,setPoint]=useState<[number,number]>(INITIAL_POINT),[selected,setSelected]=useState(0),[parameter,setParameter]=useState<Parameter>('wx'),[assigned,setAssigned]=useState(false),[edited,setEdited]=useState(false);
   const id=useId().replace(/:/g,''),f=forward(network,...point),contributions=f.h.map((h,i)=>h*network.v[i]),own=contributions[selected],others=contributions.reduce((sum,value,i)=>sum+(i===selected?0:value),network.c),hidden=selected+1;
   const parameters:{id:Parameter;label:string;value:number;min:number;max:number;hint:string}[]=[
@@ -73,7 +75,11 @@ export function NetworkDemo(){
   }
   function resize(width:number){setNetwork(createNetwork(width,21,network.linear));setSelected(0);setAssigned(false);setEdited(false);}
   function reset(){setNetwork(createNetwork(4,21));setPoint([...INITIAL_POINT]);setSelected(0);setParameter('wx');setAssigned(false);setEdited(false);}
+  function loadCorners(){setNetwork(cornerNetwork());setSelected(0);setParameter('bias');setAssigned(true);setEdited(false);}
+  function inspectCorners(example:Network,corner:[number,number]){setNetwork(example);setPoint(corner);setSelected(0);setParameter('bias');setAssigned(true);setEdited(false);if(builder.current)builder.current.open=true;requestAnimationFrame(()=>{builder.current?.scrollIntoView({block:'start',behavior:'instant'});builder.current?.querySelector('summary')?.focus();});}
   return <div className="nb-workbench" data-network={JSON.stringify(network)} data-point={JSON.stringify(point)} data-selected={selected} data-output={f.p} data-logit={f.logit} data-assigned={assigned}>
+    <NetworkSignalStory network={network} point={point} selected={selected} onPoint={setPoint} onSelect={setSelected} onInspectShape={inspectCorners}/>
+    <details className="nb-full-builder" ref={builder}><summary>Open the full network builder<small>Change weights · inspect every route · compare shapes</small></summary>
     <div className="nb-console">
       <div className="nb-console-label"><span><i/>{network.w.length} HIDDEN → 1 OUTPUT</span><span>{assigned?'HAND-ASSIGNED':edited?'HAND-ADJUSTED':'SEEDED · UNTRAINED'}</span></div>
       <div className="nb-main">
@@ -85,7 +91,7 @@ export function NetworkDemo(){
     <div className="nb-build-deck">
       <div className="nb-neuron-picker"><div className="nb-deck-heading"><span>Inspect a hidden neuron</span><small>activation at your input</small></div><div className="nb-neuron-buttons" style={{'--nb-count':network.w.length} as CSSProperties}>{f.h.map((h,i)=><button key={i} aria-label={`Inspect hidden neuron ${i+1}`} aria-pressed={selected===i} onClick={()=>setSelected(i)}><span>h{i+1}</span><b>{format(h,2)}</b><i style={{background:heat((h+1)/2)}}/></button>)}</div></div>
       <div className="nb-build-settings"><div><span>Hidden layer</span><div className="nb-settings-buttons" role="group" aria-label="Build a hidden layer">{[1,2,4,6].map(width=><button key={width} aria-pressed={network.w.length===width} onClick={()=>resize(width)}>{width}</button>)}</div><small>Changing size resets seeded weights.</small></div><div><span>Hidden bend</span><div className="nb-settings-buttons" role="group" aria-label="Bend after each hidden sum"><button aria-pressed={!network.linear} onClick={()=>setNetwork(n=>({...n,linear:false}))}>On · tanh</button><button aria-pressed={network.linear} onClick={()=>setNetwork(n=>({...n,linear:true}))}>Off · straight</button></div><small>The output sigmoid stays on.</small></div></div>
-      <div className="nb-corner-example"><div><span className="nb-example-kicker">A BOUNDARY YOU CAN BREAK</span><p>Can the same weights separate four corners with the bends off?</p></div><button onClick={()=>{setNetwork({...FOUR_CORNERS,w:FOUR_CORNERS.w.map(row=>[...row]),b:[...FOUR_CORNERS.b],v:[...FOUR_CORNERS.v]});setSelected(0);setParameter('bias');setAssigned(true);setEdited(false);}}>Load four-corner example <span aria-hidden="true">↗</span></button>{assigned&&<p className="nb-example-note">Hand-assigned, never trained. The two diagonal class-1 corners are separated from the other two at (±1, ±1). The regions between them are this network’s response, not a claim to solve every XOR input. Switch the hidden bend off and compare the field.</p>}</div>
+      <div className="nb-corner-example"><div><span className="nb-example-kicker">A BOUNDARY YOU CAN BREAK</span><p>Can the same weights separate four corners with the bends off?</p></div><button onClick={loadCorners}>Load four-corner example <span aria-hidden="true">↗</span></button>{assigned&&<p className="nb-example-note">Hand-set weights, never trained. With the current settings, {cornerResults(network).filter(corner=>Number(corner.p>=.5)===corner.target).length} of four target corners match. {network.linear?'The hidden bends are off.':'The hidden bends are on.'} The regions between the targets show this network’s response; matching the corners does not solve every XOR input.</p>}</div>
     </div>
     <details className="nb-inspection"><summary>Open this network: every route and every number <span aria-hidden="true">+</span></summary><div className="nb-inspection-body">        <div className="nb-selected-route" role="group" aria-label="Live network calculation: selected hidden neuron, signed combination, sigmoid output">
           <svg className="nb-wires" viewBox="0 0 600 230" preserveAspectRatio="none" aria-hidden="true"><path d="M170 109H252M349 109H425" stroke="#020813" strokeWidth="15" fill="none"/><path d="M170 109H252" stroke={network.v[selected]>=0?'#68daca':'#eda67b'} strokeWidth={2+Math.min(6,Math.abs(network.v[selected])*1.5)} fill="none"/><path d="M349 109H425" stroke="#c2d5b6" strokeWidth="3" fill="none"/><path d="m237 103 9 6-9 6M410 103l9 6-9 6" stroke="#c3d6d3" fill="none" strokeWidth="2"/></svg>
@@ -94,5 +100,6 @@ export function NetworkDemo(){
           <div className="nb-output-chamber"><div className="nb-chamber-title">Final output</div><div className="nb-output-core"><span className="nb-bend-name">sigmoid bend</span><Bend value={f.logit} output/><output>{Math.round(f.p*100)}<small>%</small></output><span className="nb-output-class">class 1</span></div></div>
         </div>
 <Field network={network} point={point} onPoint={setPoint} neuron={selected}/><div className="nb-arithmetic"><p className="nb-detail-kicker">ONE INPUT, ALL THE WAY THROUGH</p><p className="nb-explain-control">{control.hint}</p><dl><div><dt>h{hidden}: multiply, add bias</dt><dd>{format(point[0])} × ({format(network.w[selected][0],3)}) + {format(point[1])} × ({format(network.w[selected][1],3)}) + ({format(network.b[selected],3)}) = <b>{format(f.z[selected],4)}</b></dd></div><div><dt>{network.linear?'Leave the sum straight':'Apply the tanh bend'}</dt><dd>h{hidden} = {network.linear?'':`tanh(${format(f.z[selected],4)}) = `}<b>{format(f.h[selected],4)}</b></dd></div><div><dt>Each hidden signal × its outgoing weight</dt><dd className="nb-all-routes">{f.h.map((h,i)=><span key={i} data-selected={selected===i}>h{i+1}: {format(h,4)} × ({format(network.v[i],4)}) = <b>{signed(contributions[i],4)}</b></span>)}</dd></div><div><dt>Add every route + output bias {format(network.c,4)}</dt><dd>score = <b>{format(f.logit,4)}</b> → sigmoid(score) = <b>{format(f.p,5)}</b></dd></div></dl></div><p className="nb-exact-weights">Exact stored parameters: <code>{JSON.stringify(network)}</code></p><p className="nb-model-note">The output field uses every hidden neuron. The response field isolates h{hidden}; with straight activation, colors clamp outside −1 to +1. Both maps cover x,y ∈ [−1,+1]. Displayed arithmetic is rounded; the model and maps use full precision. Seeded and hand-assigned weights are not trained, and output percentages are not calibrated confidence.</p></div></details>
+    </details>
   </div>;
 }
