@@ -47,6 +47,17 @@ her face in, at the switch near the left edge, and back (`<M>/keeper-r8/port/p10
 speaking, is out. **Left:** QA 10 in 9:16 (finalqa5, both aspects to be safe) against main, then land
 look-approved.ts. Also update the HOLD_WIDES comment (the frame holds June's side now).
 
+**19 59.84 final wide, a first probe** (`patches/keeper-port-wide19.patch`, ec9ed5f8). From the front middle, Ada (the
+doorway, head at -1.99, 0.99, -0.78), June (-0.68, 1.13, 0.07) and Felix (0.76, 1.16, 0.01) span 43 deg, and a 9:16 frame at
+fov 60 is 36 deg across. The probe moves the camera to the right front corner (pos [1.6, 1.4, 2.2], target
+[-0.14, 1.05, -0.24], fov 60). All three are in: Felix in the foreground, three-quarter back turning to profile; June;
+Ada, but she's partly behind June's head, because they line up from there (`<M>/keeper-r8/port/p19/p19b.jpg`, main on
+the left). **Next:** a place between the two that keeps Ada clear of June. For example pos about [1.0, 1.7, 2.6]
+aimed about 23 deg left, fov 64-66: Ada and June 8 deg apart, the span about 36 deg. Then QA 19 in 9:16.
+
+**13 0-6.89 (establish): not started.** The follow takes June (walking to the lamp switch) and drops Felix, who speaks
+1.00-5.01. It's the same in live. Probably a 9:16 hold (HOLD_WIDES) aimed to keep Felix and June's walk, like 10's.
+
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
 that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
