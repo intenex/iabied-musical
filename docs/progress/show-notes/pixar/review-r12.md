@@ -63,6 +63,23 @@ Lines whose tags fall in lipsync.ts's base mood (not quiet, hushed or intense), 
 
 Note (pre-existing, both renders, face, low priority): in 04 7.74-8.10 "THER-mostat", the stressed THER opens for only one frame, with the tongue out for the TH, and "-mostat" stays small until "-stat" at 8.20. It's a little under-opened for a stressed syllable in a close; at speed it reads fine. `<A>/strips/loud-04-thermo.jpg`.
 
+Where LOUD does show (from item 4's change map): it shrinks unstressed syllables, which is right. At 02 16.80-16.90, the unstressed "a-" of "away" is now a small opening instead of a wide one, and the stressed WAY (17.03-17.20) opens exactly as wide as in r11. `<A>/strips/02-away.jpg`.
+
+### 4. Whole-film watch, full-r12 16:9 (as the films finish)
+
+Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN.jpg`, 8x6 cells of 320x180, cell k of sheet NN is t = ((NN-1) x 48 + k) / 2 s). Since review-r11 already watched r11 whole, I also mapped exactly where r12 differs from r11 (`<A>/chg3.py`: the r11-r12 difference in 32x18 blocks per frame; spans over 14 of 255 with their peak block; `<A>/chg3-all.txt`), and looked at every large span as r11-over-r12 strips at 4-15 fps (`<A>/strips/b-*.jpg`, `<A>/pops/c01.jpg`, `c02.jpg`, `c03.jpg`).
+
+**What changed between r11 and r12, and how it reads (films 01-08, 10-16):**
+- **Mouths (LOUD, FV_W, TH):** many 1-6 frame spans on every speaking film; the mouths are a little smaller on unstressed syllables and otherwise the same. Natural.
+- **Hanging arms and hands (STAND_ARMS):** standing figures' free hands in 01 (June at the box, 30.8-36.0), 03 (Felix's free hand while he holds the sandwich, 0-8.7, 37.6-40, 45.6-52.2), 06 (15.5-19.8, 29-30.7, 34.9-36.7), 08 (1.8-6.2, 24.3-27.0, 41.5-45.4), 10 (6.8-17.3), 13 (23.5: Felix's free arm now hangs straight at his side instead of bent at the hip) and 15. Each is a slightly different, relaxed hand or arm pose; no jumps, no hands through bodies or props. Natural.
+- **Sits and turns (TURN_SIT):** 04 1.0-1.5 (Felix sits with the mug), 14 12.8-15.7, 16 6.4-7.1 (June's turn). The head carries the turn and the eyes stay inside their reach; natural.
+- **Cameras:** 06's shorter close (1.70-7.20) now pushes in over a shorter shot, so the framing drifts apart from r11's smoothly over 1.8-7.0 s (no jump), and the homework insert starts at 7.20; 10 70.9-74.1, 11 22.6-26.0 and 13 63.9-69.4 are the four restored reaction cuts, now gone from 16:9 (smooth, as the keeper said).
+- **13 6.9 (over Felix's single):** June's foreground head shows a little more at the left edge in r12 (a soft dark hair shape about 50 px wide). Harmless.
+
+**01, watched whole at 2 fps (and the moments above at full size): clean.** Notes:
+- **01 41.0-45.0, June's talking close (review-r12-e's "sleepy or sly" lids at 42.2-43.1):** r12 is identical to r11 here, so it's not new. Her upper lids sit over the top third of the iris from 42.2 to 44.4 while she says "My job was making sure..." (tagged "quietly, voice tight, holding it together"). In these crops it reads as tired and holding back rather than sly, so it fits the line; a face call whether to lift them a little. At 43.80-44.00 one lid shows the pale lid-shell band across the iris for 2 frames as it lowers (the known face-lid-taper item). `<A>/strips/01-lids.jpg`.
+- 01 96.5-100.5, the glass insert: a hand on the glass and a second hand's blurred fingers at the right edge; the same as r11 (review-r11-port's blurred-sleeve note, 16:9 too).
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
