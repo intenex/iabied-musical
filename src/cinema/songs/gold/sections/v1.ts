@@ -6,7 +6,7 @@ import { SHARED, A_V1 } from '../copy.ts';
 import { GdBook, bookGrade, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { GdCrucible } from '../../../heroes/gd-crucible.ts';
-import { clamp01, shake } from '../../../kit/anim.ts';
+import { clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, findLine, V1_LINES, introTimes, type V1Times } from './a-time.ts';
 import { TownPlate, townFolk, TOWN_FLAP } from './a-town.ts';
@@ -49,6 +49,16 @@ const NAME_ROW = 0.55;
 /** the reader's note by the PROTONS window */
 const PNOTE = { dur: 1.3 };
 const SLIP_SCALE = 0.7;
+/**
+ * THE CAMERA (polish pass: hold, or one slow move; cut between details, never whip). Cuts land this long before
+ * their word (s): the dial on "brassy", the jars on "Boil", the dial again on "yellow", the decree on "The King",
+ * the dial and PROTONS on "I'm close!", the two singers on "And if you fail?". `creep`: how far a held close shot
+ * creeps in over its length (fraction of the distance). `people`: the glide down to the people under the flap
+ * starts this long before "Me" (s).
+ */
+const CUT = { dial: 0.3, shelf: 0.05, yellow: 0.3, decree: 0.1, both: 0.15, pair: 0.3, wont: 0.15 };
+const CREEP = 0.04;
+const PEOPLE_GLIDE = 1.5;
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
 
@@ -88,30 +98,41 @@ function cams(portrait: boolean) {
   } satisfies Record<string, Cam>;
 }
 
+/** cam moved toward its target by fraction k */
+const creepIn = (c: Cam, k: number): Cam => ({ ...c, pos: c.tgt.clone().add(c.pos.clone().sub(c.tgt).multiplyScalar(1 - k)) });
+
 function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   const C = cams(ctx.cin.portrait);
   const ft = sub.frameT, t = sub.t;
   const seg = (a: number, b: number) => minJerk(clamp01((t - a) / (b - a)));
+  /** a held close shot from a to b, creeping in */
+  const held = (c: Cam, a: number, b: number) => creepIn(c, CREEP * seg(a, b));
   const back = V.ifYou - TURN_T.lead;
-  // a hard cut on v1's downbeat from the intro's close glide to the spread, where the leaf turns
+  // a hard cut on v1's downbeat from the intro's note to the spread, where the leaf turns
   if (ft < v1Start + TURN_W.dur) return C.spread;
-  if (ft < V.brassy - 0.3) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, V.calamine + 0.4));
-  if (ft < V.boil) return lerpCam(C.furnace, C.dial, seg(V.brassy - 0.3, V.brassy + 0.2));
-  if (ft < V.sulfur + 0.6) return lerpCam(C.dial, C.shelf, seg(V.boil - 0.1, V.sulfur));
-  if (ft < V.theKing - 0.1) return lerpCam(C.shelf, C.dial, seg(V.sulfur + 0.6, V.yellow - 0.05));
-  if (ft < V.imClose - 0.2) return lerpCam(C.dial, C.decree, seg(V.theKing - 0.1, V.fortune));
+  // one slow glide down to the brother at his furnace
+  const tDial = V.brassy - CUT.dial;
+  if (ft < tDial) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, V.calamine + 0.4));
+  // cuts between the details, each held: the dial (BRASSY), the jars, the dial (A YELLOW SHEEN), the decree
+  const tShelf = V.boil - CUT.shelf, tYellow = V.yellow - CUT.yellow, tDecree = V.theKing - CUT.decree, tBoth = V.imClose - CUT.both;
+  if (ft < tShelf) return held(C.dial, tDial, tShelf);
+  if (ft < tYellow) return held(C.shelf, tShelf, tYellow);
+  if (ft < tDecree) return held(C.dial, tYellow, tDecree);
+  if (ft < tBoth) return held(C.decree, tDecree, tBoth);
   // "I'm close!": the dial at CLOSE! and the PROTONS window together, both legible; the note lands under PROTONS
-  if (ft < V.ifYouFail - 0.5) return lerpCam(C.decree, C.both, seg(V.imClose - 0.25, V.close + 0.1));
+  const tPair = V.ifYouFail - CUT.pair;
+  if (ft < tPair) return held(C.both, tBoth, tPair);
   if (ctx.cin.portrait) {
-    if (ft < V.wont - 0.15) return lerpCam(C.both, C.sisterP, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.1));
-    if (ft < back) return lerpCam(C.sisterP, C.brotherP, seg(V.wont - 0.15, V.wont + 0.15));
-    if (ft < back + TURN_T.dur) return C.town;
-  }
-  if (ft < back) return lerpCam(C.both, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
+    // 9:16 can't hold both singers large: a cut to her, then to him on "I won't fail!"
+    const tWont = V.wont - CUT.wont;
+    if (ft < tWont) return held(C.sisterP, tPair, tWont);
+    if (ft < back) return held(C.brotherP, tWont, back);
+  } else if (ft < back) return held(C.pair, tPair, back);
   // a hard cut to the town's wide on "If", where the leaf turns back
   if (ft < back + TURN_T.dur) return C.town;
-  if (ft < V.me - FLAP.lead - 0.4) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.town + 0.4));
-  if (ft < V.youEnd + 0.1) return lerpCam(C.townPush, C.people, seg(V.me - FLAP.lead - 0.4, V.me + 0.1));
+  if (ft < V.me - PEOPLE_GLIDE) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.me - PEOPLE_GLIDE));
+  // one slow glide down to the people as the flap lifts
+  if (ft < V.youEnd + 0.1) return lerpCam(C.townPush, C.people, seg(V.me - PEOPLE_GLIDE, V.me + 0.05));
   return lerpCam(C.people, C.end, seg(V.youEnd + 0.1, ctx.clock.T(ctx.clock.sec('ch1').bar)));
 }
 
@@ -271,7 +292,7 @@ const section: CinemaSection = {
     void workshopL;
     void workshopR;
     const c = shotAt(ctx, sub);
-    const pos = c.pos.clone().add(shake(t, 0.05, 11));
+    const pos = c.pos.clone();
     ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
@@ -294,14 +315,16 @@ const section: CinemaSection = {
     const pt = ctx.cin.portrait;
     const band = (f: GdFigure) => ({ ...BOOK, scale: pt ? 0.9 : 0.8, ...bandLook(ctx.cin, f, { maxWidth: pt ? 0.86 : 0.42 }) });
     // 9:16, the brother at the foot of his furnace: the scroll goes up over the wall, clear of the fire
-    if (pt && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.9, place: 0.1 };
+    const tPair = V.ifYouFail - CUT.pair, tWont = V.wont - CUT.wont;
+    if (pt && t < tPair) return { ...BOOK, scale: 0.9, place: 0.1 };
     // the furnace shot: beside the brother; the dial, shelf and decree close-ups: low, wholly in frame (he's out of
     // shot); "I'm close!" over the dial and PROTONS: high, out of their way
-    if (t < V.brassy - 0.3) return band(brother);
-    if (t > V.imClose - 0.3 && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.8, place: 0.09 };
-    if (t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.8, place: 0.9 };
-    if (t < V.wont - 0.2) return band(sister);
-    if (t < V.ifYou - 0.3) return band(brother);
+    if (t < V.brassy - CUT.dial) return band(brother);
+    if (t > V.imClose - CUT.both && t < tPair) return { ...BOOK, scale: 0.8, place: 0.09 };
+    if (t < tPair) return { ...BOOK, scale: 0.8, place: 0.9 };
+    if (t < tWont) return band(sister);
+    // 9:16, his close: the scroll above his cap, never on it
+    if (t < V.ifYou - 0.3) return pt ? { ...BOOK, scale: 0.9, place: 0.09 } : band(brother);
     // in the town: high over the sky until she stands under the flap, then beside her
     // the town, and the people under the flap: the scroll rides high, over the roofs, never over their faces
     return { ...BOOK, scale: pt ? 0.9 : 0.8, place: pt ? 0.1 : 0.1 };

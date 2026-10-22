@@ -23,10 +23,10 @@ import { chorusTimes } from './b-time.ts';
  *   W1 WOODCUT   section start → ≈65.2   "There is no winner but Death" ×2   the plate, the camera settling in on
  *                the grave; a racer goes in on each "Death"; the reader's note under the plate on the 2nd:
  *                "☞ It doesn't matter who wins the race. Whoever gets there, everyone dies."
- *   W2 NOTEBOOK  ≈65.2 → ≈68.45          "You don't know how, you only hope"   a glide across the gutter to the left
+ *   W2 NOTEBOOK  ≈65.2 → ≈68.45          "You don't know how, you only hope"   a cut across the gutter to the left
  *                page: the notebook's cover lifts on "how" (its leaves are empty), "hope" writes itself in it on
  *                "hope", and the note "☞ No recipe. Only hope." on "only"
- *   W3 DEATH     ≈68.45 → 71.44          "There is no winner but Death"   back across to Death at the grave, closer;
+ *   W3 DEATH     ≈68.45 → 71.44          "There is no winner but Death"   a cut back to Death at the grave, closer;
  *                the brother steps down into the earth on "Death"; Death raises the hourglass
  *
  * Words: copy.ts › DEATH1. Times: b-time.ts (deathTimes). Spread: b-dance.ts. Edit map: EDIT.md › B.
@@ -36,8 +36,8 @@ import { chorusTimes } from './b-time.ts';
 // (the leaf's turn from the brother's PACK spread to the woodcut: b-dance.ts › turnTime, TURN_DUR)
 /** the notebook's cover lifts on "how" over this long */
 const FLAP_OPEN = 0.75;
-/** shot boundaries (glides across the spread), as offsets from the words */
-const GLIDE = 0.65;
+/** how far the notebook shot creeps in while it holds (fraction of the distance) */
+const W2_CREEP = 0.05;
 /** the camera: W1 opens wide on the plate and settles on the grave; W2 the notebook; W3 Death */
 const W1_A = { x: -0.2, y: -0.8, w: 32, wP: 19.5, tilt: 0.3 };
 const W1_B = { x: 1.2, y: -2.6, w: 23, wP: 15, tilt: 0.36 };
@@ -104,16 +104,16 @@ const section: CinemaSection = {
     const w1 = mixShot(mixShot(turnShot(book, P), shot(d.right, W1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, st.turn + TURN_DUR + 1.0))), shot(d.right, W1_B), minJerk(seg(t, st.turn + TURN_DUR + 1.0, st.w2)));
     const w2 = shot(d.left, W2);
     const w3 = mixShot(shot(d.right, W3_A), shot(d.right, W3_B), minJerk(seg(t, st.w3, T.death3End + 0.8)));
+    // W1 the woodcut (in from the turn, then one slow push); a CUT to W2 the notebook on "You", held, creeping in;
+    // a CUT to W3 Death at the grave (polish pass: cut, never whip)
     let s: Shot;
     let left = 0;
-    if (t < st.w2) s = w1;
-    else if (t < st.w3) {
-      left = minJerk(seg(t, st.w2, st.w2 + GLIDE));
-      s = mixShot(w1, w2, left);
-    } else {
-      left = 1 - minJerk(seg(t, st.w3, st.w3 + GLIDE));
-      s = mixShot(w2, w3, 1 - left);
-    }
+    const ft = sub.frameT;
+    if (ft < st.w2) s = w1;
+    else if (ft < st.w3) {
+      left = 1;
+      s = { ...w2, pos: w2.target.clone().add(w2.pos.clone().sub(w2.target).multiplyScalar(1 - W2_CREEP * minJerk(seg(t, st.w2, st.w3)))) };
+    } else s = w3;
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
     cin.grade.exposure = EXPOSURE + (EXPOSURE_LEFT - EXPOSURE) * left;
     bookGrade(cin.grade);
@@ -131,8 +131,8 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // over the woodcut's sky (the procession and the grave are low); over the notebook's chapter text on the left
     // page; beside Death's skull, over the sky on the left, at the end
-    if (t >= st.w3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
-    if (t >= st.w2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.84 : 'low' };
+    if (t >= st.w3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
+    if (t >= st.w2) return { ...BOOK, place: P ? 0.84 : 'low' };
     return { ...BOOK, place: P ? 0.16 : 'high' };
   },
 };

@@ -5,8 +5,8 @@ import { BOOK } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { GdBook, bookGrade, contactShadow, type GdPage } from '../../../heroes/gd-book.ts';
 import { GdFigure, preloadRoles } from '../../../heroes/gd-figures.ts';
-import { clamp01, shake } from '../../../kit/anim.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { clamp01 } from '../../../kit/anim.ts';
+import { minJerk, curveV3 } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { TownPlate, townFolk } from './a-town.ts';
 import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse, paintMarbled, drawMarbledVeins } from './intro-art.ts';
@@ -39,13 +39,22 @@ const TURN2 = { lead: 0.62, dur: 0.92 };
 const CUT1 = 0.12;
 /** the King rises on "King" (lead before the word, duration), offers his purse on "promise", and folds flat before the turn */
 const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 };
-/** the seal lands this long after "frauds" starts, and kicks the camera (cm) */
-const SEAL = { after: 0.08, kick: 0.22 };
+/** the seal lands this long after "frauds" starts (the camera holds still: no kick) */
+const SEAL = { after: 0.08 };
 /** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s) */
 const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08 };
 /** the reader's note under the town writes itself after the line, while the camera holds on it (start after
  *  "them", duration); the camera reaches it NOTE.move s before it starts and leaves NOTE.hold s after it ends */
 const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
+/**
+ * THE CAMERA (polish pass, the user's rule: hold still within a shot or make one slow, eased move; cut between
+ * framings, never whip). The establishing shot breathes in; a cut on "Long" to the title page, on "King" to the
+ * King; the turns are watched in the wide; one slow glide down the broadside from the prize to the rule; the town,
+ * then a cut to the reader's note, held until v1's downbeat.
+ *   pushes: the fraction of the way to the target a shot creeps in over its length (0 = still)
+ *   cuts: s before the word they land on
+ */
+const CAM = { deskPush: 0.06, titlePush: 0.08, kingPush: 0.05, titleCut: 0.06, kingCut: 0.12, notePush: 0.05, ruleHoldUntil: 0.3, fullBack: 1.4, noteCut: 0.02 };
 /** the lyric slip's size (the director: ~0.7 of the default) */
 const SLIP_SCALE = 0.7;
 
@@ -102,30 +111,44 @@ export function introEndCam(portrait: boolean) {
   return cams(portrait).workshop;
 }
 
+/** cam moved toward its target by fraction k (k < 0 backs off) */
+const pushIn = (c: Cam, k: number): Cam => ({ ...c, pos: c.tgt.clone().add(c.pos.clone().sub(c.tgt).multiplyScalar(1 - k)) });
+
 function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   const C = cams(ctx.cin.portrait);
   const ft = sub.frameT, t = sub.t;
   const seg = (a: number, b: number) => minJerk(clamp01((t - a) / (b - a)));
-  const turn1 = T.whoever - TURN1.lead;
-  const turn2 = T.whole - TURN2.lead;
+  const turn1 = T.whoever - TURN1.lead, land1 = turn1 + TURN1.dur;
+  const turn2 = T.whole - TURN2.lead, land2 = turn2 + TURN2.dur;
   const v1 = ctx.clock.T(ctx.clock.sec('v1').bar);
-  // the establishing shot holds the candle and the closed book while the cover swings open, then moves in
-  if (ft < T.long) return lerpCam(C.desk, C.cover, seg(DESK_HOLD, T.long + 0.15));
-  if (ft < T.king - 0.3) return lerpCam(C.cover, C.title, seg(T.long - 0.4, T.king - 0.3));
-  // a hard cut to the spread after "promise" (a pull-back that fast would smear), so the leaf turns in the wide
-  if (ft < T.promiseEnd + CUT1) return lerpCam(C.title, C.king, seg(T.king - 0.3, T.promise + 0.2));
-  if (ft < turn1 + TURN1.dur) return lerpCam(C.turn1, C.turn1, 0);
-  if (ft < T.gold) return lerpCam(C.turn1, C.head, seg(turn1 + TURN1.dur - 0.15, T.gold));
-  if (ft < T.but - 0.2) return lerpCam(C.head, C.headEnd, seg(T.gold, T.but));
-  if (ft < T.whoever2) return lerpCam(C.headEnd, C.rule, seg(T.but - 0.2, T.frauds - 0.15));
-  if (ft < T.hangs + 0.1) return lerpCam(C.rule, C.ruleEnd, seg(T.whoever2, T.hangs + 0.1));
-  if (ft < turn2 - 0.05) return lerpCam(C.ruleEnd, C.full, seg(T.hangs + 0.1, turn2 - 0.05));
-  if (ft < turn2 + TURN2.dur) return lerpCam(C.full, C.turn2, seg(turn2 - 0.05, turn2 + TURN2.dur));
-  const land = turn2 + TURN2.dur;
-  const n0 = T.themEnd + NOTE.after, n1 = n0 + NOTE.dur + NOTE.hold;
-  if (ft < n0 - NOTE.move) return lerpCam(C.turn2, C.town, seg(land - 0.1, land + 0.6));
-  if (ft < n1) return lerpCam(C.town, C.note, seg(n0 - NOTE.move, n0));
-  return lerpCam(C.note, C.workshop, seg(n1, v1));
+  const n0 = T.themEnd + NOTE.after;
+  // S0 the candle and the closed book while the cover swings open, breathing in
+  const tTitle = T.long - CAM.titleCut;
+  if (ft < tTitle) return pushIn(C.desk, CAM.deskPush * seg(0, tTitle));
+  // S1 a cut to the title page on "Long", creeping in; a cut to the King on "King", who rises and offers his purse
+  const tKing = T.king - CAM.kingCut;
+  if (ft < tKing) return lerpCam(pushIn(C.title, -CAM.titlePush), C.title, seg(tTitle, tKing));
+  if (ft < T.promiseEnd + CUT1) return pushIn(C.king, CAM.kingPush * seg(tKing, T.promiseEnd + CUT1));
+  // S2 a cut to the wide spread; the leaf turns in it
+  if (ft < land1) return C.turn1;
+  // S3–S4 a cut to the broadside's head as the leaf lands, then one slow glide down it: the prize, then the rule as
+  // the King's seal drops on "frauds"
+  if (ft < T.hangs - CAM.ruleHoldUntil) {
+    const keys = [
+      { t: land1, cam: C.head },
+      { t: T.but - 1.0, cam: C.headEnd },
+      { t: T.frauds - 0.15, cam: C.rule },
+    ];
+    const pos = curveV3(t, keys.map((k) => ({ t: k.t, p: k.cam.pos })));
+    const tgt = curveV3(t, keys.map((k) => ({ t: k.t, p: k.cam.tgt })));
+    return { pos, tgt, fov: C.rule.fov, ap: C.rule.ap };
+  }
+  // S5–S6 the rule clause held, then a slow pull back to the whole broadside and its border of the town's people
+  if (ft < turn2) return lerpCam(C.rule, C.full, seg(T.hangs - CAM.ruleHoldUntil, T.hangs - CAM.ruleHoldUntil + CAM.fullBack));
+  // S7 a cut to the wide spread for the turn to the town; after it lands, a slow settle onto the town
+  if (ft < n0 - CAM.noteCut) return lerpCam(C.turn2, C.town, seg(land2, n0));
+  // S8 a cut to the reader's note as it writes itself, held (creeping in) until v1's downbeat
+  return pushIn(C.note, CAM.notePush * seg(n0 - CAM.noteCut, v1));
 }
 
 const section: CinemaSection = {
@@ -246,7 +269,8 @@ const section: CinemaSection = {
     const kick = seal.update(t, T.frauds + SEAL.after);
     // the camera
     const c = shotAt(ctx, sub);
-    const pos = c.pos.clone().add(shake(t, 0.06, 3)).add(shake(t * 3, SEAL.kick * kick, 7));
+    void kick;
+    const pos = c.pos.clone();
     ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);

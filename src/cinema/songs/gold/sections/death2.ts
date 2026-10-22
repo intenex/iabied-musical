@@ -43,7 +43,8 @@ const N2P = { x: 2.2, y: DANCE2_LEFT.dial[1] - 3.0 };
 /** N3: Death at the grave */
 const N3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
 const N3_B = { x: 5.6, y: -0.6, w: 13.5, wP: 10, tilt: 0.42 };
-const GLIDE = 0.7;
+/** how far the dial-page shot creeps in while it holds (fraction of the distance) */
+const N2_CREEP = 0.05;
 const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
@@ -103,16 +104,16 @@ const section: CinemaSection = {
     );
     const n2 = P ? shot(d.left, { ...N2, ...N2P }) : shot(d.left, N2);
     const n3 = mixShot(shot(d.right, N3_A), shot(d.right, N3_B), minJerk(seg(t, st.n3, T.death3End + 0.8)));
+    // N1 the night woodcut; a CUT to N2 the dial page, held, creeping in; a CUT to N3 Death at the grave (polish
+    // pass: cut, never whip)
     let s: Shot;
     let left = 0;
-    if (t < st.n2) s = n1;
-    else if (t < st.n3) {
-      left = minJerk(seg(t, st.n2, st.n2 + GLIDE));
-      s = mixShot(n1, n2, left);
-    } else {
-      left = 1 - minJerk(seg(t, st.n3, st.n3 + GLIDE));
-      s = mixShot(n2, n3, 1 - left);
-    }
+    const ft = sub.frameT;
+    if (ft < st.n2) s = n1;
+    else if (ft < st.n3) {
+      left = 1;
+      s = { ...n2, pos: n2.target.clone().add(n2.pos.clone().sub(n2.target).multiplyScalar(1 - N2_CREEP * minJerk(seg(t, st.n2, st.n3)))) };
+    } else s = n3;
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
     cin.grade.exposure = EXPOSURE + (EXPOSURE_LEFT - EXPOSURE) * left;
     bookGrade(cin.grade);
@@ -129,9 +130,9 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // over the night sky; over the facing page's chapter text by the dial (its names are at its top: lyric low
     // under it); beside Death's skull at the end
-    if (t >= st.n3 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
+    if (t >= st.n3) return { ...BOOK, place: P ? 0.14 : 'high', x: P ? 0.5 : 0.3 };
     // (16:9: over the chapter's text, so the note under the dial stays clear)
-    if (t >= st.n2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.86 : 'high' };
+    if (t >= st.n2) return { ...BOOK, place: P ? 0.86 : 'high' };
     return { ...BOOK, place: P ? 0.16 : 'high' };
   },
 };

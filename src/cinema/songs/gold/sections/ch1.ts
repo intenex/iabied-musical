@@ -68,6 +68,13 @@ const D_B = { x: -3.6, y: 2.4, xP: 0, yP: 0.0, w: 32.5, wP: 20, tilt: 0.3 };
 /** the pack shot: his furnace and dial with the brother standing beside them (right page) */
 const P_A = { x: 1.8, y: 1.6, w: 27, wP: 17, tilt: 0.6, lift: 1.4 };
 const P_B = { x: 2.4, y: 1.9, w: 24, wP: 15.5, tilt: 0.64, lift: 1.6 };
+/**
+ * THE CAMERA'S CUTS (polish pass: hold, or one slow move; cut, never whip): to the rivals' lanes this long before
+ * "someone", down to the brother and the note before "half", to the wide spread this long before each leaf turns,
+ * and in to the next plate this long after it lands (s). `creep`: how far a held shot creeps in over its length.
+ */
+const CUT = { r2: 0.25, r3: 0.15, wide: 0.22, after: 0.06 };
+const CREEP = 0.04;
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 1.0;
@@ -166,19 +173,24 @@ const section: CinemaSection = {
       return shot(at.side < 0 ? st.town.left : st.town.right, { ...s, x: at.x });
     };
     const spread = turnShot(book, P);
-    const r1 = shot(st.town.left, R_A);
-    // R2: across the lanes as the rivals rise, one on each word
-    const r2 = mixShot(mixShot(townShot(R_B0), townShot(R_B1), minJerk(seg(t, T.someone - 0.3, T.worse + 0.2))), shot(st.town.left, P ? R_CP : R_C), minJerk(seg(t, T.worse + 0.25, T.skill + 0.35)));
-    const dS = mixShot(shot(st.dream.right, D_A), shot(st.dream.right, D_B), minJerk(seg(t, st.turn1 + TURN_D, st.turn2)));
-    const pS = mixShot(shot(st.pack.right, P_A), shot(st.pack.right, P_B), minJerk(seg(t, st.turn2 + TURN_D, st.turn3)));
+    const ft = sub.frameT;
+    const k = (a: number, b: number) => minJerk(seg(t, a, b));
+    const creep = (a: Shot, u: number): Shot => ({ ...a, pos: a.target.clone().add(a.pos.clone().sub(a.target).multiplyScalar(1 - CREEP * u)) });
+    const tR2 = T.someone - CUT.r2, tR3 = T.half - CUT.r3;
+    const tW1 = st.turn1 - CUT.wide, tD = st.turn1 + TURN_D + CUT.after;
+    const tW2 = st.turn2 - CUT.wide, tP = st.turn2 + TURN_D + CUT.after;
+    const tW3 = st.turn3 - CUT.wide;
     let s: Shot;
-    if (t < T.go + 0.6) s = r1;
-    else if (t < st.turn1 - 0.45) s = mixShot(r1, r2, minJerk(seg(t, T.go + 0.6, T.someone + 0.1)));
-    else if (t < st.turn1 + TURN_D * 0.5) s = mixShot(r2, spread, minJerk(seg(t, st.turn1 - 0.45, st.turn1 + 0.05)));
-    else if (t < st.turn2 - 0.45) s = mixShot(spread, dS, minJerk(seg(t, st.turn1 + TURN_D * 0.5, st.turn1 + TURN_D + 0.45)));
-    else if (t < st.turn2 + TURN_D * 0.5) s = mixShot(dS, spread, minJerk(seg(t, st.turn2 - 0.45, st.turn2 + 0.05)));
-    else if (t < st.turn3 - 0.55) s = mixShot(spread, pS, minJerk(seg(t, st.turn2 + TURN_D * 0.5, st.turn2 + TURN_D + 0.45)));
-    else s = mixShot(pS, spread, minJerk(seg(t, st.turn3 - 0.55, st.turn3 + 0.05)));
+    // R1 low on the brother; R2 a cut to the lanes, one slow truck across them as the rivals rise; R3 a cut down to
+    // the brother and the reader's note; the wide spread for each turn; the dream and the pack held, creeping in
+    if (ft < tR2) s = creep(shot(st.town.left, R_A), k(T.if - 0.3, tR2));
+    else if (ft < tR3) s = mixShot(townShot(R_B0), townShot(R_B1), k(tR2, tR3));
+    else if (ft < tW1) s = creep(shot(st.town.left, P ? R_CP : R_C), k(tR3, tW1));
+    else if (ft < tD) s = spread;
+    else if (ft < tW2) s = mixShot(shot(st.dream.right, D_A), shot(st.dream.right, D_B), k(tD, tW2));
+    else if (ft < tP) s = spread;
+    else if (ft < tW3) s = mixShot(shot(st.pack.right, P_A), shot(st.pack.right, P_B), k(tP, tW3));
+    else s = spread;
     // a deeper focus where a note must read across the frame (the rivals' margin, the dream's facing page)
     const deep = Math.max(minJerk(seg(t, T.half - 0.2, T.skill)) * (t < st.turn1 + TURN_D ? 1 : 0), t > st.turn1 && t < st.turn2 ? 1 : 0);
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE * (1 - 0.7 * deep) });
@@ -190,10 +202,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
     if (!st) return 0.5;
-    const near = (a: number) => t > a - 0.45 && t < a + TURN_D + 0.5;
-    // and the crane down from the town to the brother and the note
-    const crane = t > st.T.worse + 0.25 && t < st.T.skill + 0.35;
-    return near(st.turn1) || near(st.turn2) || crane || t > st.turn3 - 0.5 ? 0.25 : 0.5;
+    const near = (a: number) => t > a - 0.3 && t < a + TURN_D + 0.1;
+    return near(st.turn1) || near(st.turn2) || t > st.turn3 - 0.3 ? 0.25 : 0.5;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -201,7 +211,7 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // R: the banderole beside the singing brother, then over the sky of the town; D: over the emblem's motto;
     // P: over the pack spread's head
-    if (t < st.T.go + 0.6) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
+    if (t < st.T.someone - CUT.r2) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
     if (t < st.turn1 + TURN_D) return { ...BOOK, place: P ? 0.12 : 'high' };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
     if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
