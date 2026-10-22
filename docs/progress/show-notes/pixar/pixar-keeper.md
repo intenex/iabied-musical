@@ -34,8 +34,11 @@ shots/).
 **13 63.89 fix, WIP** (`docs/progress/show-notes/pixar/patches/keeper-port-wides.patch`, built in wt-props `dist-p13`):
 the two `@shot` lines give exactly live's cuts. Felix's "One try." is now on him in 9:16 (66.8), and 16:9 shows both at
 the table in all three (`<M>/keeper-r8/port/n13/n13.jpg`). The new two FELIX at 66.13 is the planner's (swing -0.36,
-unpinned); the two JUNE at 67.83 resumes 63.89's pin. **Left:** pin 66.13 in both aspects, QA 13 both aspects
-(finalqa5/qadiff), push.
+unpinned); the two JUNE at 67.83 resumes 63.89's pin. The new 9:16 shot is now pinned in the patch (4f0eba3f; i 13,
+port, swing -0.36). Landscape plays these "two" shots as wides, with both in, and has no plan pins here. **QA running
+(01:13 UTC):** `<M>/keeper-r8/qa13.sh` builds main in wt-k2 :5197 and the patch in wt-props :5196 (`dist-p13`), runs
+finalqa5 on 13 into `c/m13` and `c/p13`, and writes the diff to `qa13-diff.txt`. If it's clean, land the patch's two
+files with pushstage (base 4f0eba3f).
 
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
