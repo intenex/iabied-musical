@@ -139,7 +139,11 @@ Scratch: `<C>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musi
 - **LOUD, "enough." 18 22.76 (9-loud pair): no visible change, and not mumbly.** "e-NOUGH" opens wide on the stressed syllable at 22.87-22.97 in both; after is at most a hair smaller. Good. The hole on "Good" before it is item 3.
 - **The TH of "The", 01 31.43-31.93 (full-r11 vs full-r12): one frame later, the shape is still wrong. Routed to face.** In r11 the tongue tip shows at 31.53. In r12 the lips are still a closed slit at 31.53, and a thin tongue edge appears at 31.57. From 31.60 to 31.73 r12 is the same as r11: the jaw drops to a vowel-sized opening (about the height of the "ee" in 07's "we"), and the whole tongue lies flat in the lower half of the open mouth with its tip resting on the lower lip, under the upper teeth. That lasts 5 frames. The voice's onset in the wave is at about 31.70, so the tongue is out for 4 frames (31.57-31.67) before any sound, then 2-3 frames with it, and the lips close by 31.83. At full size this reads as resting the tongue on the lip or a "lah", not a TH. A TH wants the jaw nearly closed (teeth about a tongue's thickness apart) with only the tip showing between the teeth, and the jaw shouldn't drop until the vowel. Fix for face: cap the jaw during the TH's lead so it's no more open than the closed slit at 31.53, and start the lead no more than 2 frames before the voice's onset. `<C>/a3b-01-th.jpg` (taller crop) and `<C>/a3-01-th.jpg`.
 - **June's eyes after the laugh, 19 50.90-51.95 (9-laughglow pair): fixed.** Through "Three years" (51.17-51.60), after rests the upper lids a little lower, so the top of the iris sits under the lid with no white above it. The brows sit a few pixels lower and flatter (51.27: the near brow is about 8 px lower at 1280x720). Before, the eyes were rounder, with white showing around the iris. It reads soft and warm, not startled. No pop between frames. `<C>/a6-19-eyes-after-laugh.jpg`, `<C>/a6b-19-eyes-brows.jpg` (brows at 51.27/51.37/51.50).
-- Still to check once full-r12 has them: "yet." 08 40.30 (LOUD), FV_W's other 5 places (03 35.74, 04~real-case 8.61, 07~a-little-care 5.78, 11 35.79, 19 44.13), and 07 28.7 in full-r12 itself.
+- **FV_W in full-r12 itself (r11 vs r12):**
+  - 07 28.67-28.70: the same as the after clip. The W is there in the film. `<C>/a1b-07-ifwe-r12.jpg`.
+  - 03 "of words" 35.60-35.97: better. The v's bite holds 35.60-35.70 in both. r12 then gives one clean small round pucker at 35.73 and a rounded "wor" opening from 35.77. In r11 the bite was still held at 35.73 and "words" opened flat. `<C>/f1-03-ofwords.jpg`.
+  - 11 "software" 35.40-35.97: the same as r11, which already rounded here. The f's bite is clear 35.63-35.73, a small round W at 35.80-35.83 (in r12 a shade rounder), then "-ware" opens wide. `<C>/f2-11-software.jpg`.
+  - Still to check once full-r12 has them: 04~real-case 8.61, 07~a-little-care 5.78, 19 44.13.
 
 ## Side scenes and the live floor (review-r12-d)
 
@@ -242,3 +246,32 @@ Read-only review of the run-8 acting and camera/keeper changes on main: 49c3c28c
   - Every run-8 pin edit sits under the film its commit names. 3fd63be6's two lines are book-18 and book-18~enforce; ecd4ee45's are book-05~retrain and book-06~learn-values.
   - Each is on pixar.md's release re-pin list: 13 i 13, 10 i 12, 19 i 15, 13 i 0 plus HOLD_WIDES, 06 i 1, 10 i 5, 01 i 5, 18 i 5, 10 i 17, 11 i 4, 18 and 18~enforce i 0, 14~warning i 2 in both aspects, 05~retrain i 0, and 06~learn-values i 0 and i 4.
 - **Determinism:** no randomness and no carried per-frame state in any of these changes. Everything is a function of t, the plans and the aspect.
+
+### 2. Fresh samples of normal and intense lines (full-r11 vs full-r12, 16:9)
+
+Thirteen lines at 15 fps (every other frame) with 30 fps where something needed a closer look: June ×6, Felix ×5, Okafor ×2. All are main films; the side scenes weren't rendered yet. **No regressions, and r12 matches r11 frame for frame everywhere except where a window-2 landing applies.** The checks:
+- Stressed vowels open more than their neighbours.
+- Closures seal for one frame or more: every m, b and p checked.
+- F and V bite: the upper teeth sit on the lower lip for 2-4 frames.
+- Rounding holds: W, "o", "ow" and "sh".
+- No jaw chatter in fast speech, no lag against the wave, and nothing mumbly.
+
+| # | Line | Speaker, tag | What it shows | Sheet |
+|---|---|---|---|---|
+| 1 | 11 33.45-36.20 "Even if it gets out, it's just software!" | Felix, frustrated, voice rising | "out" opens widest and then rounds to a small pucker on its t. "gets" opens nearly as wide (fine for a rising, frustrated line). Clear bites on "if" and "soft-" | `<C>/s1-11-felix-software.jpg` |
+| 2 | 13 26.93-28.15 "...you run before." | June, intense, quiet, quick | "you" is a small pucker, "run" is the big opening. The b of "before" seals at 27.73-27.80 | `<C>/s2-13-june-intense.jpg` |
+| 3 | 10 1.65-3.45 "It's three in the morning." | Okafor, sleepy, gravelly | "three"'s th shows the tongue with its sound. The m of "morning" seals 2.80-2.87 | `<C>/s3-10-okafor-morning.jpg` |
+| 4 | 10 25.60-27.40 "This thing gonna need you to show up?" | Okafor, plain, quiet | "show" rounds with the teeth, then a small pucker on its w. The p of "up" seals. "you to" (26.69-26.93) stays a wide, flat slit, as a reduced "ya ta" would (30 fps, `<C>/c2-10-you-to.jpg`); natural in a quiet line, not a fault | `<C>/s4-10-okafor-showup.jpg` |
+| 5 | 02 31.70-34.55 "And smarter than us? We're the smartest thing there" | Felix, incredulous, grinning | Both m's seal (31.83, 33.70). "us?" is the big grin opening. "We're"'s pucker starts about 0.12 s before the sound (natural lead) | `<C>/s5-02-felix-smarter.jpg` |
+| 6 | 03 21.60-23.20 "Nobody builds the plant." | June, gently | All three closures seal (b 21.73-21.80, b 22.07-22.13, p 22.60-22.67). "PLANT" is the biggest opening | `<C>/s6-03-june-plant.jpg` |
+| 7 | 04 47.50-50.10 "Say that again. Louder." | June, dry | "-GAIN" and "LOU-" open most. "Lou-" then rounds to a small pucker (49.63-49.70), and the L shows the tongue tip behind the upper teeth (49.43) | `<C>/s7-04-june-louder.jpg` |
+| 8 | 12 9.15-12.05 "Say it wins. Minds want lots of things" | Felix, anxious, talking fast | No chatter: each syllable alternates open and slit. The W puckers of "wins" and "want" start during the consonants before them ("it", "-nds"), which is natural coarticulation. The f of "of" bites at 11.63 | `<C>/s8-12-felix-fast.jpg` |
+| 9 | 14 24.45-27.55 "Partly. Under pressure, on a machine" | June, fair, tired | The p's and the m seal. "pressure" pushes the lips forward on "pr" and "sh". "Under" opens about 2 frames before its voice (natural) | `<C>/s9-14-june-partly.jpg` |
+| 10 | 16 24.88-27.15 "Ten percent of everyone, Felix." | June, low, intense | "CENT", "EV-" and "FE-" open most. The p seals, and the v of "of" and the F of "Felix" bite. One blurred frame at 26.17 is a head move, the same in r11 | `<C>/s10-16-june-intense.jpg` |
+| 11 | 15 5.25-6.60 "Safe as a teakettle." | Felix, startled, breathless | "Sa-" opens big, then the f bites at 5.53. "teakettle": see below | `<C>/s11-15-felix-teakettle.jpg` |
+| 12 | 05 60.85-62.95 "So what does Mink end up wanting?" | Felix, curious | The best of the set: "so" rounds into "what"'s W, the M seals, the p of "up" seals, and "wanting"'s W puckers | `<C>/s12-05-felix-mink.jpg` |
+| 13 | 06 30.90-33.70 "Exactly. Knowing isn't caring." | June, quiet, serious | "Know-" rounds and puckers again on the glide into "-ing". "CAR-" is the big opening, with a slight r rounding after it | `<C>/s13-06-june-caring.jpg` |
+
+New observations, both pre-existing (identical in r11), for face, minor:
+- **18 22.77 and 22.83 (9-loud pair, before and after alike):** on the "n" of "enough", the inside of June's mouth shows 4-5 stacked pink-and-white ridged arcs on the left side, like layered slices of tongue or gum. At 22.80 between them, the tongue shows as a flat pink card with a hard vertical edge in the middle of the opening. These are single frames, so at speed they're a flicker. `<C>/a4z-18-enough-teeth.jpg` (3x).
+- **04 48.50:** the tongue tip pokes between nearly closed lips for one frame after "again." ends (48.42). It's the n's tongue left up after the sound. Invisible at speed, so no action.
