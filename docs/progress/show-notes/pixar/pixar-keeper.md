@@ -13,8 +13,12 @@ code).
 **Now trying (2026-10-21 ~23:58 UTC, the coordinator's request):** an opt-in switch, off by default, that scales and
 warms the hair's response to the window's area light only (`&toyhairwin=<scale>,<warm>`, a define compiled in only when
 the switch is on, so main's shaders don't change). Before/after stills of 18 at 2.0, 14.0, 38.0 and 01's hair under the
-lamp go to `out/review/10-hairwin-*`. If cut off: the WIP is `docs/progress/show-notes/pixar/patches/keeper-hairwin.patch` (d1858ff2; tsc clean; built in
-out/wt-props `dist-hw`; first renders `<M>/keeper-r8/hw/`: off, `0.5,0.6` and `0.35,0.8`).
+lamp go to `out/review/10-hairwin-*`. If cut off: the WIP is `docs/progress/show-notes/pixar/patches/keeper-hairwin.patch` (tsc clean; built in out/wt-props
+`dist-hw`; renders in `<M>/keeper-r8/hw/`). **Finding so far:** the window's area light is the whole cause (scale 0 on the
+hair gives dark brown hair, `hw/hw14crop.jpg`), and it's far over-exposed on a head this near the glass: 0.5 and 0.35 still
+read silver (the tone curve's shoulder), 0.15 reads dark brown with a soft sheen, 0.06 nearly none (`hw/hw14b.jpg`). A
+flat scale would also take the window's light off every hair in the show, so the next try is a falloff by the hair's
+distance from the window's plane (full light from ~1 m out, down near the glass).
 
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).

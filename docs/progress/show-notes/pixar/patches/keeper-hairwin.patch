@@ -1,6 +1,6 @@
-# keeper-hairwin.patch (WIP, not QA'd): an opt-in &toyhairwin=<scale>[,<warm>] switch scaling/warming the hair's light from the window's area light only (review-r8 item 7, Felix greying at the window in 18). Off by default: nothing compiles in without the switch. Apply on main with git apply; see pixar-keeper.md RESUME HERE.
+# keeper-hairwin.patch (WIP, not QA'd): an opt-in &toyhairwin=<scale>[,<warm>[,1 = every area light]] switch scaling/warming the hair's light from the window's area light only (review-r8 item 7, Felix greying at the window in 18). Off by default: nothing compiles in without the switch. Finding: the window light is the whole cause and it is far over-exposed on hair near the glass: 0.5 and 0.35 still read silver (saturated), 0.15 reads dark brown with a soft sheen (`<M>/keeper-r8/hw/hw14b.jpg`). Apply on main with git apply; see pixar-keeper.md RESUME HERE.
 diff --git a/src/cinema/look/toy/materials.ts b/src/cinema/look/toy/materials.ts
-index c2c59da3..90a9d6a0 100644
+index c2c59da3..03a923af 100644
 --- a/src/cinema/look/toy/materials.ts
 +++ b/src/cinema/look/toy/materials.ts
 @@ -1,4 +1,5 @@
@@ -23,11 +23,11 @@ index c2c59da3..90a9d6a0 100644
 + * before. Not a default until a whole-show look
 + */
 +const HAIR_WIN_Q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyhairwin')?.split(',').map(Number) : undefined;
-+const HAIR_WIN = HAIR_WIN_Q && Number.isFinite(HAIR_WIN_Q[0]) ? { scale: HAIR_WIN_Q[0], warm: HAIR_WIN_Q[1] ?? 0, halfW: (WINDOW.x1 - WINDOW.x0) / 2, halfH: (WINDOW.y1 - WINDOW.y0) / 2 } : null;
++const HAIR_WIN = HAIR_WIN_Q && Number.isFinite(HAIR_WIN_Q[0]) ? { scale: HAIR_WIN_Q[0], warm: HAIR_WIN_Q[1] ?? 0, halfW: HAIR_WIN_Q[2] === 1 ? -1 : (WINDOW.x1 - WINDOW.x0) / 2, halfH: (WINDOW.y1 - WINDOW.y0) / 2 } : null;
 +const LIGHTS_CHUNK_HAIRWIN = LIGHTS_CHUNK.replace(
 +  'vec3 lightColor = rectAreaLight.color;',
 +  `vec3 lightColor = rectAreaLight.color;
-+		if ( abs( length( rectAreaLight.halfWidth ) - toyHairWin.z ) < 0.01 && abs( length( rectAreaLight.halfHeight ) - toyHairWin.w ) < 0.01 ) {
++		if ( toyHairWin.z < 0.0 || ( abs( length( rectAreaLight.halfWidth ) - toyHairWin.z ) < 0.01 && abs( length( rectAreaLight.halfHeight ) - toyHairWin.w ) < 0.01 ) ) {
 +			float toyLum = dot( lightColor, vec3( 0.2126, 0.7152, 0.0722 ) );
 +			vec3 toyWarm = vec3( 1.0, 0.8, 0.6 ) / dot( vec3( 1.0, 0.8, 0.6 ), vec3( 0.2126, 0.7152, 0.0722 ) );
 +			lightColor = mix( lightColor, toyLum * toyWarm, toyHairWin.y ) * toyHairWin.x;
