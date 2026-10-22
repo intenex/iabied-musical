@@ -21,13 +21,26 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 - 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
 - 14:30 UTC: the director moved 14 34.5's look pacing to pixar-acting-r9c. Probes running: `<S>/h10/{base,new}-{land,port}.txt` (hyaw book-10 FELIX 29.5-33.5 at 30 fps, base AB cheatback false), stills `<S>/st10/{base,new}-{land,port}/` (machine load 350-800).
 
-## RESUME HERE (run 8, window 3, pixar-acting-r9c: 14 34.5's look pacing; started 14:40 UTC 2026-10-22)
+## RESUME HERE (run 8, window 3, pixar-acting-r9c: 14 34.5's look pacing; WRAPPED 15:00 UTC 2026-10-22 on the director's word, handed to pixar-acting-r9)
 
-The item (review r11; NEXT WINDOW item 2 below): 14 34.25-34.8, Felix's look June -> stove (a thing, cue 34.68): the head turns 66 deg in 0.55 s, peak ~260 deg/s at 34.6, begun 0.43 s before the cue (LOOK_TURN_MAX's lead), before his own "can." ends. Lever: a big look at a thing paced at a calmer peak (~150-200 deg/s, the eyes leading) and not begun before the speaker's own word ends. Switch `lookpace` (`&toyoff=lookpace`).
-`<M9c>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9c` (this Mac only). Tree out/wt-acting-r9c (detached on main), ports 5224-5227. WIP branch `next-acting-r9c`.
-- Step 1 (now): find the look-turn code (LOOK_TURN_MAX) and measure Felix's head yaw per frame 14 34.0-35.2 (hyaw.mts book-14 FELIX 34.0 35.2).
-- Step 2: LOOK_PACE (a named constant + the switch), re-measure.
-- Step 3: scope all 36 both aspects, whole-film QA of what moves vs `&toyoff=lookpace`, clips out/review/9-lookpace-book-14-33.5-36.0-{before,after}.mp4, land.
+The item (review r11; NEXT WINDOW item 2 below): 14 34.25-34.8, Felix's look June -> stove (`@do FELIX look stove 2`, cue 34.68 = the line's t1), the head 66 deg in 0.55 s, peak ~260 deg/s at 34.6, begun 0.43 s before the cue, before his own "can." ends. Switch to add: `lookpace` (`&toyoff=lookpace`; not used anywhere yet; note the constant name LOOK_PACE is taken, by paceYaw's facing, so call the new one e.g. LOOK_THING).
+
+**State: nothing measured or built beyond the diagnosis; no code WIP (no branch). Worktree and dist removed.** What the code reading found (perform.ts, all in lookTurn/lookPoint ~6630-6740):
+- The stove is a set-layout LOOK_AT place (`stove: [1.27, 1.02, -1.85]`), so isPlace -> share LOOK_PLACE_SHARE 0.88 (the head carries 88% of the turn).
+- dur = min(LOOK_TURN_MAX 1.2, max(LOOK_TURN 0.28, 1.875 * turn * share / LOOK_RATE 3.3)); tw0 = cue + LOOK_TURN - dur (every change arrives LOOK_TURN after its cue; a longer one starts sooner). minJerk's peak is 1.875x the mean, so by design the head's neck share peaks at LOOK_RATE = 189 deg/s. **The measured 260 deg/s is more than that: find what adds first** (a seated shoulder twist, SEAT_TWIST/LOOK_TWIST, or the body's facing turning under it, or LAG.head 0.08's catch-up): hyaw's head/body/twist columns show it.
+- Word times (public/show/timing/book-14.json, line i 7): "can." 34.00-34.51; the cue 34.68; June's "April." starts 36.24 (room to arrive late).
+- **Gotcha for a later start:** lookPoint's `at()` treats a change as done at `t - tr[i].t >= LOOK_TURN` (LOOK_TURN_MAX only for lookLate ones), so an arrival pushed past cue + 0.28 snaps to the target there. A paced-later change must use the late branch's bound (done at cue + LOOK_TURN_MAX), and keep tw0 + dur <= cue + LOOK_TURN_MAX. Also check the other users of the "arrives LOOK_TURN after its cue" assumption: line ~6518 (`bestD > LOOK_TURN_MAX + 0.1`), ~6826 (`lookIndex(plan, t + LOOK_TURN_MAX)`), the turn blink (EYE_BLINK's comment at ~713, landing on the eyes' start), and approxHeadPure/the eye-line cheat if they time looks.
+- The proposed change (LOOK_THING, switch `lookpace`): for a look at a thing or place (not a person, not a startled line): (1) rate ~2.6-2.8 rad/s (head peak ~150-160 deg/s) so dur is longer (14: ~0.9 s); (2) tw0 = max(cue + LOOK_TURN - dur, the end of the looker's own word under way at that time) (14: start 34.51, arrive ~35.4, before "April." at 36.24); (3) the eyes still lead (eyeLeadTime). Then measure the head's deg/frame before/after.
+
+**Exact next commands** (a fresh worktree; build ~35 s):
+```
+cd ~/code/iabied-musical && git worktree add --detach out/wt-acting-lp origin/main && cd out/wt-acting-lp && ln -s ~/code/iabied-musical/node_modules node_modules
+export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH; npx vite build --outDir dist-lp --emptyOutDir
+(nohup node node_modules/.bin/vite preview --outDir dist-lp --port <port> --strictPort --host 127.0.0.1 >/dev/null 2>&1 &)
+npx tsx <tools>/hyaw.mts book-14 FELIX 34.0 35.6 <port> 60          # base: head/body/twist, dHead per frame (x60 = deg/s)
+ASP=port npx tsx <tools>/hyaw.mts book-14 FELIX 34.0 35.6 <port> 60 # 9:16
+```
+(`<tools>` = acting-r9's `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9/tools`; hyaw.mts reads `AB='{"lookpace":false}'` for the before side once the switch exists.) Then scope all 36 both aspects (hscope.sh/hdiff2.mts with key lookpace, `port` as the 5th arg for 9:16: every @do look at a thing and every director look at a prop/place may move, so expect many films; judge each), whole-film QA of what moves vs `&toyoff=lookpace` (max 2 lanes: the Mac's load), clips out/review/9-lookpace-book-14-33.5-36.0-{before,after}.mp4 (clips9q.sh), land.
 
 ## RESUME HERE (run 8, window 3, pixar-acting-r9b: 16's point hold; started 14:20 UTC 2026-10-22)
 
