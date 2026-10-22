@@ -497,10 +497,10 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
   ],
   "book-14~warning": [
     {"i": 1, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 1.5, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": -16.5115, "y": 1.5, "z": 24.49}}},
-    {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.15, "k": 0.8, "dy": 0, "lead": 0, "z": 0.8, "keys": [{"dt": 0.204, "ang": -0.15}, {"dt": 0.68, "ang": -0.15}, {"dt": 1.156, "ang": -0.15}, {"dt": 1.598, "ang": -0.15}]}, "sideAt": {"x": -16.5421, "y": 1.5, "z": 24.4816}}},
+    {"i": 2, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.75, "k": 0.8, "dy": 0, "lead": 0, "z": 0.8, "keys": [{"dt": 0.204, "ang": -0.75}, {"dt": 0.68, "ang": -0.75}, {"dt": 1.156, "ang": -0.75}, {"dt": 1.598, "ang": -0.75}]}, "sideAt": {"x": -16.5421, "y": 1.5, "z": 24.4816}}},
     {"i": 3, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 1.5, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": -18.5177, "y": 1.5, "z": 23.0622}}},
     {"i": 1, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 4.92, "plan": {"adj": {"ang": 1.2, "k": 0.8, "dy": 0.1, "lead": 1, "z": 0.9}, "sideAt": {"x": -16.5319, "y": 1.36, "z": 24.4775}}},
-    {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.44, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": -0.44}, {"dt": 0.68, "ang": -0.44}, {"dt": 1.156, "ang": -0.44}, {"dt": 1.598, "ang": -0.44}]}, "sideAt": {"x": -16.61, "y": 1.36, "z": 24.4369}}},
+    {"i": 2, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 11.54, "plan": {"adj": {"ang": -0.7, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": -0.7}, {"dt": 0.68, "ang": -0.7}, {"dt": 1.156, "ang": -0.7}, {"dt": 1.598, "ang": -0.7}]}, "sideAt": {"x": -16.61, "y": 1.36, "z": 24.4369}}},
     {"i": 3, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 13.24, "plan": {"adj": {"ang": 1.2, "k": 0.8, "dy": 0.1, "lead": 1, "z": 1}, "sideAt": {"x": -18.4966, "y": 1.36, "z": 23.0792}}},
   ],
   "book-15": [

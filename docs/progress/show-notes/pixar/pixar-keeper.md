@@ -31,16 +31,23 @@ preview` :5197; out/wt-kdev = vite dev :5198 (probes); out/wt-props = candidates
   `shots-port.txt` where the lists differ and genapproved.py uses it for 9:16 plans (relwide.mts, widescope.mts and
   regtimes.mts still read the 16:9 list). Clip `9-jumpcut-book-13-65.5-68.5-*` (16:9).
 
-**Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
-(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52. (Plus run 7's list below.)
+- **14~warning 11.54-13.24, Felix's single swings toward June's eye-line** (the commit "14~warning: Felix's single
+  ... swings toward June's eye-line"). June was 58 deg off the lens from him in 16:9 (38 in 9:16), so his eyes read as a
+  sideways glance. Swing (i 2) 16:9 -0.15 -> -0.75 (an over-the-shoulder, June's back soft at the left), 9:16 -0.44 ->
+  -0.7; eyeline.mts: 29 and 27 deg. QA: 16:9 other-in-single 0 -> 1 (her shoulder, meant), 9:16 laptop occluder 8 -> 17%.
+  Clips `9-eyeline-book-14~warning-11.3-13.5-*`, `9-port-14~warning-11.3-13.5-*`.
 
-**Now:** 14~warning 11.57-13.23, Felix's single from June's side (the director's): his look is 58 deg off the lens in 16:9
-(38 in 9:16; tools/toyface/eyeline.mts). Probing the single's swing toward her eye-line (out/wt-kdev; land -0.75 gives 29
-deg as an over-the-shoulder, port -0.7 gives 27). Then 06 7.0-8.13 (diagnosed: no static framing keeps his face, he turns
-~180 deg away to the homework; the fix is a cut on the look, the director's call), the settle items (diagnosed: in all three
+**Hand pins for the next freeze's re-pin (this window):** 18~enforce port establish i 0 and 18 port establish i 0
+(t0 0): pos [1.3, 1.5, 1.7], target [-1.0, 1.25, -1.1], fov 52; 14~warning single FELIX i 2 at 11.54, land ang -0.75
+(k 0.8, z 0.8, lead 0; it replaces run 7's -0.15 pin) and port ang -0.7 (k 1, z 1). (Plus run 7's list below.)
+
+**Now:** 06 7.0-8.13, the director chose (a): LOOK_CUT in director.ts, an `@shot insert X` cuts on a preceding `@do
+<who> look X` (06 at 7.20 instead of 8.13), WIP in out/wt-kdev and on next-keeper-r8; the 36-film shot-list diff (both
+aspects) must show only 06. The item-4 pins (05~retrain's and 06~learn-values' 9:16 wides re-aimed on the speakers) are in QA
+(out/wt-props, `<M>/keeper-r8w2/item4.patch`). Diagnosed and left (the director agreed): the settle items (in all three
 the camera holds still from the first frame; the subject is finishing a walk or turn, 06 1.70 Felix arriving at the window,
-08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it), and the item-4 pins
-(05~retrain and 06~learn-values' 9:16 wides re-aimed on the speakers: `<M>/keeper-r8w2/item4.patch`, not QA'd yet).
+08 1.70 a step, 10 33.23 a lean; a 9:16 frame is narrower, so the same move is a bigger share of it) and 18 51.43's tee
+(the window's backlight as he turns; the close key lights the face only, a show-wide light change).
 
 ## RESUME HERE (run 7, 2026-10-22 ~01:00-06:45 UTC, with the reset at 04:35: 9:16 WIDE BLOCKERS from the spot check at a6946902, and the hair window light; wrapped)
 
