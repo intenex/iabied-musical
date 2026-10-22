@@ -1,0 +1,14 @@
+# keeper-port-wide10.patch (WIP, not QA'd): 10's held 9:16 wide at 41.82-47.54 (HOLD_WIDES) re-aimed at June's side, her chair to the lamp's wall switch, with a wider lens (fov 58 -> 66; same camera place), so she stays in frame while she speaks and switches the light off. Felix at the door, not speaking, is out. See pixar-keeper.md RESUME HERE.
+diff --git a/src/cinema/look/toy/look-approved.ts b/src/cinema/look/toy/look-approved.ts
+index 3f8e9427..59b45ec6 100644
+--- a/src/cinema/look/toy/look-approved.ts
++++ b/src/cinema/look/toy/look-approved.ts
+@@ -759,7 +759,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
+     {"i": 12, "asp": "land", "kind": "wide", "t0": 42.62, "pos": [-0.2676, 1.55, 2.9], "target": [0.282, 1.2612, 0.0258], "fov": 58},
+     {"i": 0, "asp": "port", "kind": "establish", "t0": 0.0, "pos": [-1, 1.45, -1.6], "target": [1.9, 1.2, -0.6], "fov": 64},
+     {"i": 9, "asp": "port", "kind": "wide", "t0": 31.26, "pos": [-1, 1.45, -1.6], "target": [1.9, 1.2, -0.6], "fov": 64},
+-    {"i": 12, "asp": "port", "kind": "wide", "t0": 42.62, "pos": [-1.9, 1.8, 2.2232], "target": [0.282, 1.2612, 0.0258], "fov": 58},
++    {"i": 12, "asp": "port", "kind": "wide", "t0": 42.62, "pos": [-1.9, 1.8, 2.2232], "target": [-1.25, 1.25, -0.05], "fov": 66},
+   ],
+   "book-11": [
+     {"i": 0, "asp": "land", "kind": "establish", "t0": 0.0, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
