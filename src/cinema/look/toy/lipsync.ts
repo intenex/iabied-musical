@@ -169,6 +169,16 @@ const TONGUE_JAW = { from: 0.12, to: 0.4, by: 0.9 };
 const TH_OVER_FV = 1.4;
 /** while F/V's lip is under the teeth, these channels from the sounds round it give way by `by` of the bite */
 const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL', 'lowerLipDepressR', 'lipCornerPullL', 'lipCornerPullR'] as Channel[], half: ['lipStretchL', 'lipStretchR'] as Channel[] };
+/**
+ * FV_W: an F/V whose bite would still hold when the W after it ("if we", "of one", "have one") should round: the two share
+ * the span from the F's key to the W's end, in turn. The F holds at least `fMin` s (two frames at 30 fps), then its release
+ * and the W's rise cross over `cross` s, and the W is full at least `wMin` s. Each held whole (LIPS.fvMin, ROUND.lead), the
+ * W's key lay inside the F's hold and release and FV_OVER cut its pucker to 0.2-0.46: "if we" (07 28.7) read "if ee",
+ * review r9. The vowel's jaw waits for the W (as W_HOLD): its peak at least `jawAfter` s after the W is full, moved at most `jaw` s.
+ * `&toyfvw=0` off
+ */
+const FV_W = { fMin: 0.06, cross: 0.06, wMin: 0.03, jaw: 0.04, jawAfter: 0.06, on: true };
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfvw') === '0') FV_W.on = false;
 // (`room`, run 5: the rounding spreads back no further than VOWEL_ROOM.lead of the way through the unrounded vowel before it:
 // the oo of "to" puckered the "a" of "back" (16 12.0, its jaw 0.38 of 0.92), the er of "better" its "be" (03 33.3, 0.17))
 // (`glide`, `form`, run 6: the "oo" that ends an "ow" ("out", "about", "thousand", "loud", "hours") spread its rounding back over
@@ -335,6 +345,10 @@ interface LipKey {
   rise?: number;
   /** an unstressed syllable's vowel (vowelGroups) */
   weak?: boolean;
+  /** a vowel's own sound starts here (its lip key may lead it, ROUND.lead; FV_W) */
+  vt?: number;
+  /** a W sequenced after an F/V's hold (FV_W): its lips rise as the bite lets go, not under FV_OVER */
+  seq?: boolean;
 }
 /** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
 const holdEnd = (k: LipKey) => {
@@ -1209,8 +1223,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const roundMin = (sh: string, w: number) => (!fastOO && !unst && (sh === 'U' || sh === 'O') ? Math.max(LIPS_MIN.round, w) : w);
         // (fin: the word ends on this vowel, ROUND_WAIT)
         const fin = j >= ls.length;
-        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b });
-        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin });
+        tr.lips.push({ t0: tn - LEAD.lips, t1: mid - LEAD.lips, shape: sq && vs.a === 'O' ? 'AW' : vs.a, w: roundMin(vs.a, Math.min(1.15, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin: fin && !vs.b, vt: tn });
+        if (vs.b) tr.lips.push({ t0: mid - LEAD.lips, t1: te - LEAD.lips, shape: vs.b, w: roundMin(vs.b, Math.min(1.1, g) * lw), vowel: true, extra: sq, jk, weak: unst, fin, vt: mid });
         onset = j < ls.length ? ls[j].t0 : te;
         i = j;
       }
@@ -1388,6 +1402,42 @@ function buildTrack(scene: SceneInfo, id: string): Track {
     k.t1 = Math.max(k.t1 + lag, t0 + ROUND.min);
     k.t0 = t0;
   });
+  // (FV_W: an F/V and the W after it in turn, not one inside the other's hold)
+  if (FV_W.on) {
+    tr.lips.sort((a, b) => a.t0 - b.t0);
+    tr.lips.forEach((k, i) => {
+      if (k.shape !== 'FV') return;
+      const h1 = holdEnd(k), f1 = k.fall ?? LIPS.fall;
+      // (the next rounded consonant: a W, or "one"'s w (MISREAD.wOne, a key with the W's lips in `extra`))
+      const w = tr.lips.slice(i + 1, i + 5).find((x) => !x.vowel && !x.close && x.snd !== undefined ? x.shape === 'W' : !x.vowel && !!x.extra?.lipPucker && x.shape === 'closed');
+      if (!w || w.t0 >= h1 + f1 || w.t0 < k.t0) return;
+      // (only when no vowel comes between them: "if we", not "fewer"; the W's own vowel starts after its sound)
+      // (by the sounds' times: a vowel's lip key may lead it, ROUND.lead)
+      const wSnd = w.snd ?? w.t0 + LEAD.lips + MISREAD.wLead, fSnd = k.snd ?? k.t0 + LEAD.fv;
+      const vs = tr.lips.filter((x) => x.vt !== undefined && x.vt > fSnd - 0.3 && x.vt < wSnd + 0.3).sort((a, b) => a.vt! - b.vt!);
+      if (vs.some((x) => x.vt! > fSnd && x.vt! < wSnd)) return;
+      const ownV = vs.find((x) => x.vt! >= wSnd);
+      const avail = w.t1 - k.t0;
+      const hF = Math.max(FV_W.fMin, Math.min(h1 - k.t0, avail - FV_W.cross - FV_W.wMin));
+      const hEnd = Math.max(k.t1, k.t0 + hF);
+      k.holdTo = hEnd;
+      k.fall = FV_W.cross;
+      w.riseFrom = hEnd;
+      w.rise = FV_W.cross;
+      w.t0 = hEnd + FV_W.cross;
+      w.t1 = Math.max(w.t1, w.t0 + FV_W.wMin);
+      // (and the vowel's jaw waits for the W, as W_HOLD: its peak `jawAfter` s after the W is full, at most `jaw` s later)
+      const jk = ownV?.jk;
+      if (jk) {
+        const sh = Math.min(FV_W.jaw, Math.max(0, w.t0 + FV_W.jawAfter - jk.tn));
+        jk.t0 = Math.max(jk.t0, Math.min(jk.tn + sh, jk.t0 + sh));
+        jk.tn += sh;
+        jk.te = Math.max(jk.te, jk.tn);
+        jk.t1 = Math.max(jk.t1, jk.te);
+      }
+      w.seq = true;
+    });
+  }
   tr.jaw.sort((a, b) => a.t0 - b.t0);
   tr.lips.sort((a, b) => a.t0 - b.t0);
   tr.corners.sort((a, b) => a.t0 - b.t0);
@@ -1458,6 +1508,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
   let cl = 0, clAnt = 0;
   // (the rounding of the vowels under t: ROUND.jaw)
   let rdV = 0;
+  const seqCh: ChannelPose = {};
   // the lips: each channel the most any shape over t asks of it
   for (let i = firstFrom(tr.lips, t, 2.5); i < tr.lips.length && tr.lips[i].t0 - LIPS.rise < t; i++) {
     const k = tr.lips[i];
@@ -1481,15 +1532,17 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     }
     const shape = VISEME_CH[k.shape] as ChannelPose;
     if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
+    // (FV_W: a W sequenced after a bite rises as the bite lets go, past FV_OVER)
+    const to = k.seq ? seqCh : ch;
     for (const c in shape) {
       if (c === 'jawOpen') continue;
       const v = (shape[c as Channel] ?? 0) * k.w * e;
-      if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
+      if (v > (to[c as Channel] ?? 0)) to[c as Channel] = v;
     }
     if (k.extra)
       for (const c in k.extra) {
         const v = (k.extra[c as Channel] ?? 0) * e;
-        if (v > (ch[c as Channel] ?? 0)) ch[c as Channel] = v;
+        if (v > (to[c as Channel] ?? 0)) to[c as Channel] = v;
       }
   }
   // (F/V: the jaw held nearly shut while the lower lip is under the upper teeth, FV_JAW: rising early into the next vowel
@@ -1503,6 +1556,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
     // (the next vowel's stretch only half: it thinned the tucked lip, "fix" at 19 52.98)
     for (const c of FV_OVER.half) if (ch[c]) ch[c] = ch[c]! * (1 - 0.5 * FV_OVER.by * fv);
   }
+  for (const c in seqCh) if (seqCh[c as Channel]! > (ch[c as Channel] ?? 0)) ch[c as Channel] = seqCh[c as Channel];
   // (rounded, the jaw opens less: OO and W are a small round opening pushed forward, not a dropped jaw under drawn-in
   // corners, whose lower lip hung in a V; ROUND.jaw)
   // (a rounded VOWEL only: a W's pucker spreading into the open vowel after it took the jaw of "was" and "we're" down by
