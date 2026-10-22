@@ -92,7 +92,7 @@ export function NeuronDemo(){
             <details className="nn-trace" onToggle={e=>{setTraceOpen(e.currentTarget.open);if(!e.currentTarget.open)setPlaying(false);}}>
           <summary>Follow the signal, one step at a time <span aria-hidden="true">+</span></summary>
           <div className="nn-trace-content"><div className="nn-stages" role="group" aria-label="Neuron calculation steps">{STAGES.map((s,i)=><button key={s.title} aria-pressed={stage===i} onClick={()=>chooseStage(i)}><small>0{i+1}</small>{s.title}</button>)}</div>
-            <div className="nn-trace-transport"><p aria-live="polite"><strong>{STAGES[stage].title}.</strong> {STAGES[stage].text}</p><div className="nn-trace-buttons"><button disabled={stage===0} onClick={()=>chooseStage(stage-1)}>Back</button><button disabled={stage===3} onClick={()=>chooseStage(stage+1)}>Next step</button><button disabled={reduced} onClick={()=>{if(playing)setPlaying(false);else{setStage(0);setPlaying(true);reveal();}}}>{playing?'Pause trace':'Play trace'}</button></div></div>
+            <div className="nn-trace-transport"><p aria-live="polite"><strong>{STAGES[stage].title}.</strong> {STAGES[stage].text}</p><div className="nn-trace-buttons"><button aria-disabled={stage===0} onClick={()=>{if(stage>0)chooseStage(stage-1);}}>Back</button><button onClick={()=>chooseStage(stage===3?0:stage+1)}>{stage===3?'Start again':'Next step'}</button><button disabled={reduced} onClick={()=>{if(playing)setPlaying(false);else{setStage(0);setPlaying(true);reveal();}}}>{playing?'Pause trace':'Play trace'}</button></div></div>
             {reduced&&<p className="nn-motion-note">Automatic tracing is paused for reduced motion. Use Next step at your own pace.</p>}
           </div>
             </details>

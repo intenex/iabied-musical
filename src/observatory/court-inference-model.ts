@@ -1,6 +1,8 @@
+import type {CourtExhibitDefinition} from './court-exhibit-types.ts';
+
 /** Authored readings of cited evidence. No scores, estimates, or stance verdicts. */
 export type CourtChoice = 'route' | 'rate' | 'all' | 'open';
-export type CourtReading = {choice: CourtChoice | ''; source: string; note: string};
+export type CourtReading = {choice: string; source: string; note: string};
 export type CourtRecord = CourtReading & {interpretation: string; sourceLabel: string; sourceUrl: string; request: string};
 export type CourtEvidence = {
   id: string; label: string; title: string; setup: string; observed: string;
@@ -58,5 +60,15 @@ export function firstCourtResponse(choice:CourtChoice,source:string) {
 export function emptyCourtReading(source='goal-misgeneralization'):CourtReading {return {choice:'',source,note:''};}
 export function firstCourtRecord(reading:CourtReading):CourtRecord {
   const evidence=FIRST_COURT_EVIDENCE.find(item=>item.id===reading.source)??FIRST_COURT_EVIDENCE[0];
-  return {...reading,interpretation:FIRST_COURT_CHOICES.find(item=>item.id===reading.choice)?.short??'No interpretation selected',source:evidence.id,sourceLabel:evidence.label,sourceUrl:evidence.url,request:reading.choice?firstCourtResponse(reading.choice,evidence.id).request:'What evidence would move my view?'};
+  const choice=FIRST_COURT_CHOICES.find(item=>item.id===reading.choice);
+  return {...reading,choice:choice?.id??'',interpretation:choice?.short??'No interpretation selected',source:evidence.id,sourceLabel:evidence.label,sourceUrl:evidence.url,request:choice?firstCourtResponse(choice.id,evidence.id).request:'What evidence would move my view?'};
+}
+
+/** A placement is an independent snapshot, never a reference to a changing draft. */
+export function courtRecord(reading:CourtReading,definition:CourtExhibitDefinition):CourtRecord {
+  const evidence=definition.evidence.find(item=>item.id===reading.source)??definition.evidence[0];
+  const choice=definition.choices.find(item=>item.id===reading.choice);
+  return {...reading,choice:choice?.id??'',source:evidence.id,sourceLabel:evidence.label,sourceUrl:evidence.url,
+    interpretation:choice?.short??'No interpretation selected',
+    request:choice?definition.respond(choice.id,evidence.id).request:'What evidence would move my view?'};
 }

@@ -11,7 +11,7 @@ export function useCourtMove() {
     function finish(){cancelled=true;cancelAnimationFrame(frame);setProgress(1);setRunning(false);}
     if(preference.matches){finish();return;}
     const begin=performance.now();
-    function tick(now:number){if(cancelled)return;const next=Math.min(1,(now-begin)/1250);setProgress(next);if(next<1)frame=requestAnimationFrame(tick);else setRunning(false);}
+    function tick(now:number){if(cancelled)return;const next=Math.max(0,Math.min(1,(now-begin)/1250));setProgress(next);if(next<1)frame=requestAnimationFrame(tick);else setRunning(false);}
     const changed=()=>{if(preference.matches)finish();};
     preference.addEventListener('change',changed);frame=requestAnimationFrame(tick);
     return()=>{cancelled=true;cancelAnimationFrame(frame);preference.removeEventListener('change',changed);};

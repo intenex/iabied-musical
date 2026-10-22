@@ -32,7 +32,7 @@ try {
     const resultPosition=await page.locator('.ci-response h4').boundingBox();assert.ok(resultPosition&&resultPosition.y>=0&&resultPosition.y<844,'Result is focused and visible after choosing');
     await page.getByRole('button',{name:/Try another reading/}).click();await choices.nth(1).click();
     assert.match(await page.locator('.ci-response h4').innerText(),/not a frequency estimate/);
-    assert.match(await page.locator('.ci-scope').innerText(),/Not measured here/i);
+    assert.match(await page.locator('.ci-scope').innerText(),/Not established here/i);
     assert.match(await page.locator('.ci-missing').innerText(),/representative set/);
     const rateText=await page.locator('.ci-response').innerText();
     assert.notEqual(routeText,rateText);

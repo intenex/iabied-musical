@@ -6,7 +6,8 @@ import {updateReflection, useDurableNotebook, useNotebook} from './notebook-stor
 import './reflection-rooms.css';
 import {CourtInstrument} from './CourtInstrument.tsx';
 import {CourtInference} from './CourtInference.tsx';
-import {emptyCourtReading,firstCourtRecord,type CourtReading,type CourtRecord} from './court-inference-model.ts';
+import {emptyCourtReading,courtRecord,type CourtReading,type CourtRecord} from './court-inference-model.ts';
+import {getCourtExhibit} from './court-exhibits.tsx';
 import './court-desk.css';
 import {FutureWorkbench,FUTURE_CONDITIONS,type FutureConditions} from './FutureWorkbench.tsx';
 
@@ -71,10 +72,12 @@ function Court() {
   const [records,setRecords] = useState<Record<Lane,Record<string,CourtRecord>>>({case:{},challenge:{},change:{}});
   const [announcement,setAnnouncement] = useState('');
   const active = COURT_PREMISES.find(card=>card.id===selected)!;
+  const definition=getCourtExhibit(active.id);
   function place(lane: Lane,id: string) {
     const included=board[lane].includes(id);
     setBoard(current=>({...current,[lane]:included?current[lane].filter(item=>item!==id):[...current[lane],id]}));
-    if(id==='visible-behavior') setRecords(current=>{const next={...current,[lane]:{...current[lane]}};if(included)delete next[lane][id];else next[lane][id]=firstCourtRecord(readings[id]??emptyCourtReading());return next;});
+    const exhibit=getCourtExhibit(id);
+    if(exhibit) setRecords(current=>{const next={...current,[lane]:{...current[lane]}};if(included)delete next[lane][id];else next[lane][id]=courtRecord(readings[id]??emptyCourtReading(exhibit.evidence[0].id),exhibit);return next;});
     setAnnouncement(`${included?'Removed from':'Added to'} ${LANES.find(item=>item.id===lane)!.title.toLowerCase()}.`);
   }
   const hasWork = LANES.some(lane=>board[lane.id].length || notes[lane.id].trim());
@@ -87,8 +90,8 @@ function Court() {
           <div className="cd-select"><label htmlFor="court-premise-select">Choose a claim to examine</label><select id="court-premise-select" value={selected} onChange={event=>setSelected(event.target.value)}>{COURT_PREMISES.map((card,i)=><option key={card.id} value={card.id}>{String(i+1).padStart(2,'0')} · {card.title}</option>)}</select></div>
           <p className="cd-exhibit-label"><span>EXHIBIT {String(COURT_PREMISES.indexOf(active)+1).padStart(2,'0')}</span>{active.label}</p>
           <h2>{active.title}</h2><p className="ob-court-premise">{active.summary}</p>
-          {active.id==='visible-behavior'&&<CourtInference reading={readings[active.id]??emptyCourtReading()} onChange={next=>setReadings(current=>({...current,[active.id]:next}))}/>}
-          <CourtInstrument withInference={active.id==='visible-behavior'} number={COURT_PREMISES.indexOf(active)+1} placed={{case:board.case.includes(active.id),challenge:board.challenge.includes(active.id),change:board.change.includes(active.id)}} onPlace={lane=>place(lane,active.id)}/>
+          {definition&&<CourtInference key={active.id} definition={definition} number={COURT_PREMISES.indexOf(active)+1} reading={readings[active.id]??emptyCourtReading(definition.evidence[0].id)} onChange={next=>setReadings(current=>({...current,[active.id]:next}))}/>}
+          <CourtInstrument withInference={Boolean(definition)} number={COURT_PREMISES.indexOf(active)+1} placed={{case:board.case.includes(active.id),challenge:board.challenge.includes(active.id),change:board.change.includes(active.id)}} onPlace={lane=>place(lane,active.id)}/>
         </div>
         <aside className="cd-cross-examination" aria-label="Test the selected premise"><p className="ob-kicker">Check what the claim depends on</p><div className="ob-court-assumption"><span>What must also be true</span><p>{active.assumption}</p></div><div className="ob-court-question"><span>A question to test</span><p>{active.question}</p></div><SourcePeek ids={active.sources} title="Inspect the sources" compact /><a className="ob-text-link" href="#/map">Trace the full argument →</a><button className="ob-text-link ob-court-return" onClick={returnToShelf}>Choose another claim ↓</button></aside>
       </article>
