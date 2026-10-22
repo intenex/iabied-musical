@@ -664,9 +664,12 @@ const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reac
  * flips. (Called to sit with Felix behind her, June turned away to the chair: the look at him went 64 -> 138 deg round
  * from her turning body, the neck stopped her head at 58-69 deg and her eyes were asked 53-78 deg past it, held in their
  * corners for 1.4 s, 14 at 14.1-15.5; held through every walk, TURN_REACH whipped heads where someone crossed behind a
- * walker, 08 at 13.75-13.93, 13 at 2.43-3.37.) `__toyAB.turnsit`
+ * walker, 08 at 13.75-13.93, 13 at 2.43-3.37.) A walk that ends less than `gap` s before the cue takes it up over its last
+ * `walk` s instead (14's June comes to the table, then is called to the chair). And the head takes more of the held look
+ * (up to SEAT_TWIST.follow by `far`[1] rad round, from `far`[0]), as seated: at its usual share the eyes kept 0.3 of the
+ * turn, 20 deg in the head. `__toyAB.turnsit`
  */
-const TURN_SIT = { in: 0.35, soft: 1.0, max: 1.2, behind: [2.6, 2.9] as const };
+const TURN_SIT = { in: 0.35, walk: 0.6, gap: 0.5, soft: 1.0, max: 1.2, far: [0.6, 1.1] as const, behind: [2.6, 2.9] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
@@ -6915,7 +6918,7 @@ export class Performer {
     const look = this.lookPoint(plan, t, approxHead(c, body), body.yaw, pointOf, false, true, f);
     // (LOOK_TWIST: standing, the chest turns toward a look far round; set from the body's own twist, so the two passes agree)
     // (SEAT_TWIST: seated too, and the head takes more of it, seatFar)
-    let seatFar = 0, reachK = 0, turnK = 0;
+    let seatFar = 0, reachK = 0, turnK = 0, turnFar = 0;
     /** SEAT_TWIST.reach: a look point turned about the eyes to within reach of the seat's facing (by reachK); TURN_SIT's (by turnK) */
     const holdReach = (p: THREE.Vector3) => {
       if (reachK <= 0 && turnK <= 0) return;
@@ -6944,14 +6947,21 @@ export class Performer {
       if (k < 1 && abOn('turnsit')) {
         let g = 0;
         for (const p of this.postures.get(plan.id) ?? []) {
-          if (p.posture !== 'sit' || t < p.t0 - TURN_SIT.in || t > p.t1 + F) continue;
-          g = Math.max(g, ss(p.t0 - TURN_SIT.in, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t)));
+          if (p.posture !== 'sit' || t > p.t1 + F) continue;
+          const w = (this.walks.get(plan.id) ?? []).find((x) => x.t1 <= p.t0 + 0.05 && x.t1 > p.t0 - TURN_SIT.gap);
+          const [a, b] = w ? [w.t1 - TURN_SIT.walk, w.t1] : [p.t0 - TURN_SIT.in, p.t0];
+          if (t < a) continue;
+          g = Math.max(g, ss(a, b, t) * (1 - ss(p.t1, p.t1 + F, t)));
         }
         if (g > 0) turnK = g * this.onPersonK(plan, t);
       }
       // (SEAT_TWIST.reach: seated, the eye-line held within reach of the body, as an actor cheats a look at someone behind)
       if (k > 0 && seated) reachK = k;
       holdReach(look);
+      if (turnK > 0) {
+        const eye = approxHead(c, body);
+        turnFar = turnK * ss(TURN_SIT.far[0], TURN_SIT.far[1], Math.abs(lerpAngle(0, Math.atan2(look.x - eye.x, look.z - eye.z) - body.yaw, 1)));
+      }
       let tw = 0;
       if (k > 0) {
         const eye = approxHead(c, body);
@@ -7133,7 +7143,7 @@ export class Performer {
     const accented = (v: number, a: number) => (a > 0 ? Math.min(v + a, Math.max(v, ACCENT.cap)) : v);
     const headFollow = (() => {
       const f = LOOK_HEAD_SHARE + (LOOK_PLACE_SHARE - LOOK_HEAD_SHARE) * ex[EX.place];
-      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * seatFar) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
+      return (f + (Math.max(f, SEAT_TWIST.follow) - f) * Math.max(seatFar, turnFar)) * (1 - (1 - GLANCE.head) * gw.w) * (1 - gw.subj);
     })();
     // (HEAD_LENS: on a person in one's own single, close or OTS, the face cheats toward the lens and the eyes lead to the
     // person; not the other's: June, in the foreground of 01's OTS on Felix at 53, turned her cheek and eye round to the lens)
