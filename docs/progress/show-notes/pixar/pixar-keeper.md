@@ -58,19 +58,19 @@ twin-hands 5 -> 4. New now that she's in frame: a head-whip and a 3 px strobe as
 skin-through at 43.10 (nothing visible at 1080x1920). The left shelf is a dark foreground (14%), and it overlaps her by 2%
 at the switch.
 
-**19 59.84 final wide: QA done, landing next.** The candidate is pos [1.0, 1.7, 2.6], target [-0.19, 1.05, -0.15],
-fov 66: Ada at the left, June in the middle, Felix at the right (`port/p19/p19c.jpg`). QA 19, both aspects
-(`qa19-diff.txt`): new only in 9:16 and only because Ada is in frame now. Her own hand over 22% of her face for one sample
-(59.88), and her hands hanging alike for 1.0 s (60.25-61.25). Both are acting's class.
+**19 59.84 final wide: landed, 4056335e** (pos [1.0, 1.7, 2.6], target [-0.19, 1.05, -0.15], fov 66; Ada, June and
+Felix all in and clear). QA: Ada's own-hand face-hidden for one sample, and her hanging twin-hands (acting). Clip pair:
+`out/review/9-port-19-59.84-63.03-{before,after}.mp4`. **A hand pin:** 19 port wide i 15.
 
 **13 0-6.89 (establish): try 1 rejected, try 2 next.**
 - From the front left, June at the wall switch (-1.72, 0.15) and Felix (0.67, 0.04) span 41 deg, and the 9:16 frame at
   fov 58 is 34.6 deg across.
 - Try 1, from the front right (pos [2.0, 1.6, 2.6], fov 62, held): June's walk is in frame, but Felix is the back of a
   head cut by the right edge from 2.5, so the speaker's face is lost (`port/e13/e13.jpg`).
-- **Try 2:** the old front-left place pulled back to the front wall (pos [-1.95, 1.6, 2.9]), aimed between them, with
-  a wider lens (fov 72, about 45 deg across) and held (HOLD_WIDES 'book-13' port t0 0). Felix's face stays in from his
-  left front.
+- **Try 2, in QA (`qa13e.sh` into `c/e13` against `c/m13b`):** the old front-left place pulled back to the front wall
+  (pos [-1.95, 1.6, 2.9]), aimed between them (target [-0.75, 1.2, 0.15]), with a wider lens (fov 74) and held
+  (HOLD_WIDES 'book-13' port t0 0). Both are in all shot: June's walk to the switch at the left, and Felix's face at the
+  right (`port/e13/e13b.jpg`). The probe tree is out/wt-props `dist-e13` :5196.
 
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
