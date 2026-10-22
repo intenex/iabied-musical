@@ -248,10 +248,14 @@ export const EYE_TURN = { soft: 0.25, max: 0.35, away: 0.04, side: [0.6, 1.5] as
  * the animators' far-eye cheat. There the upper lid opens `open` rad, and in a squint (× the squint's crescent share) `openSq`
  * more, the lower lid drops `low` rad and the crescent's bend eases by `bend`, so the far eye reads as the same expression as
  * the near one; and its read (EYE_READ) is `read` less: its opening is narrow, and the same turn took its iris into its outer
- * corner while the near one sat nearer the middle, a mild wall-eye (19 at 28-34 and 51.3-52.3, review r8).
+ * corner while the near one sat nearer the middle, a mild wall-eye (19 at 28-34 and 51.3-52.3, review r8). (`read` 0.8, run 8:
+ * at 0.4 the far eye still read +0.25 of its narrow opening against the near one's +0.29, its iris filling the outer half
+ * with white on the nose's side, and review r11 still saw the wall-eye at 19 29-33; at 0.8 it reads +0.16..+0.21, the pair
+ * nearer the look's own read in every EYE_READ reference case (01 50.5-54, 07 5-8, 16~the-number 10-11, 19 51.6-52, 14~warning
+ * 11.85-13.07; 10's Okafor unchanged) and none crossed, tools/toyface/eyeread.py)
  * `&toyeyefar=open,openSq,low,bend` (0,0,0,0: off), `&toyeyefarread=k`
  */
-export const EYE_FAR = { from: 0.2, to: 0.75, open: 0.04, openSq: 0.1, low: 0.1, bend: 0.8, read: 0.4 };
+export const EYE_FAR = { from: 0.2, to: 0.75, open: 0.04, openSq: 0.1, low: 0.1, bend: 0.8, read: 0.8 };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyefar') : null;
   if (q) [EYE_FAR.open, EYE_FAR.openSq, EYE_FAR.low, EYE_FAR.bend] = q.split(',').map(Number);
