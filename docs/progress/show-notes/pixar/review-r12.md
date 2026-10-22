@@ -17,7 +17,8 @@ A whole-frame and a cropped frame-difference scan of every pair shows no new one
 - **9-fvw, 07 28.7 "if we" and 17~china 1.2-2.8 (7845eb02 FV_W): better.** In 07 the f's bite holds at 28.63, then the lips round into a small W for 2 frames (28.67-28.70) before the vowel opens at 28.73; before, the bite went straight to a flat "ee". In 17~china the change is a frame or two of rounding after the bite (1.80-1.87), hard to see at Felix's size; no new fault. `<A>/strips/fvw07.jpg`, `<A>/strips/fvw17.jpg`.
 - **9-lookcut, 06 5.5-9.5 (8cf13715 LOOK_CUT): as described.** About 0.3 s of Felix's turn (6.80-7.17), then the homework insert from 7.20; the back of his head no longer fills 7.2-8.1. No jump before the cut. `<A>/strips/lookcut.jpg`.
 - **9-loud (4873bc75):** the director already compared all three pairs; item 3 below checks fresh lines instead.
-- **The 19 28-34 far iris (c555bd4e EYE_FAR.read):** no clip pair was made; it's checked in full-r12's 19 against full-r11 when 19 finishes (below).
+- **The 19 28-34 far iris (c555bd4e EYE_FAR.read), full-r11 against full-r12: fixed.** In r11 June's far iris sat in the outer corner of its opening with white on the inner side (the mild wall-eye); in r12 it sits nearer the middle at every sample from 28.0 to 33.5, so both eyes read as looking at the same thing. No new motion. `<A>/strips/19-fareye.jpg`.
+- **FV_W in 19 at 44.13 (full-r12):** the lips hold a small round W for 2 frames (44.13-44.17) where r11 went straight to an open mouth. `<A>/pops/book-19-1324.png`.
 - **In full-r12's finished films:** 01 31.5's TH matches the after-clip (`<A>/stills/th-r12-check.png`).
 
 ### 2. Pop scan, full-r12 16:9 against full-r11 (as the films finish)
@@ -38,8 +39,16 @@ Method: `<A>/popscan.py` (4x3 blocks) and `<A>/popscan2.py` (8x6 blocks, finer):
 | 13 | 12/12 | none | 8.80 | a smile's closure, same as r11 |
 | 14 | 9/9 | none | 2.50 | a head turn, same as r11 |
 | 15 | 14/14 | none | 41.50 | mouth closing, same as r11 |
+| 07 | 10/10 | none | none | |
+| 08 | 10/10 | none | none | |
+| 09 | 6/6 | none | 10.13, 29.37 | a mouth shape; June's arm at the table with its motion blur, same as r11 |
+| 09b | 0/0 | none | none | |
+| 16 | 11/11 | none | none | |
+| 17 | 10/10 | none | none | |
+| 18 | 10/10 | none | 4.53-5.63, 50.97, 53.9-55.1 | Felix's hand passing the pencil cup on the sill (motion blur), and a one-frame shimmer on the sill's surface at 5.63 that r11 has too; a mouth; the sill's light at the window. Same as r11 (`<A>/pops/s6.jpg`, `<A>/stills/18-5.6.jpg`) |
+| 19 | 15/15 | none | 40.80, 44.13 | mouth shapes; 44.13 is FV_W's new W |
 
-**No new one-frame jumps in these 12 films.** The scan does see the four r11 jump cuts, and all four are gone in r12: 10 72.60, 11 24.33, 13 66.13 and 67.83 flag only in r11 (the keeper's 70bd09d5 holds). 00 is 6.5 s with no flags.
+**No new one-frame jumps in all 20 main films (00-19 and 09b).** The scan does see the four r11 jump cuts, and all four are gone in r12: 10 72.60, 11 24.33, 13 66.13 and 67.83 flag only in r11 (the keeper's 70bd09d5 holds). 00 is 6.5 s with no flags.
 
 Notes (pre-existing, not new, for face's list at low priority):
 - 11 38.70 -> 38.73: a wide-open mouth drops to a small pucker in one frame (r11 the same). At speed it's a fast W.
@@ -74,6 +83,7 @@ Method: 2 fps contact sheets per film (`<A>/sheet.sh`; `<A>/sheets/r12-<film>-NN
 - **Hanging arms and hands (STAND_ARMS):** standing figures' free hands in 01 (June at the box, 30.8-36.0), 03 (Felix's free hand while he holds the sandwich, 0-8.7, 37.6-40, 45.6-52.2), 06 (15.5-19.8, 29-30.7, 34.9-36.7), 08 (1.8-6.2, 24.3-27.0, 41.5-45.4), 10 (6.8-17.3), 13 (23.5: Felix's free arm now hangs straight at his side instead of bent at the hip) and 15. Each is a slightly different, relaxed hand or arm pose; no jumps, no hands through bodies or props. Natural.
 - **Sits and turns (TURN_SIT):** 04 1.0-1.5 (Felix sits with the mug), 14 12.8-15.7, 16 6.4-7.1 (June's turn). The head carries the turn and the eyes stay inside their reach; natural.
 - **Cameras:** 06's shorter close (1.70-7.20) now pushes in over a shorter shot, so the framing drifts apart from r11's smoothly over 1.8-7.0 s (no jump), and the homework insert starts at 7.20; 10 70.9-74.1, 11 22.6-26.0 and 13 63.9-69.4 are the four restored reaction cuts, now gone from 16:9 (smooth, as the keeper said).
+- **08, 09, 17, 18, 19:** the same kinds of change: mouths; hanging hands and arms at the window and the counter (08 1.8-6.2, 24.3-27.0, 41.5-45.4; 18 3-6.3, 22.8-25.1, 37.8-38.1, 51.4-56.3); sits (09 1.2-1.5); June's softer eyes after the laugh (19 51.3-51.5). All natural. `<A>/chg3-b.txt`, `<A>/strips/b-18*.jpg`.
 - **13 6.9 (over Felix's single):** June's foreground head shows a little more at the left edge in r12 (a soft dark hair shape about 50 px wide). Harmless.
 
 **01, watched whole at 2 fps (and the moments above at full size): clean.** Notes:
