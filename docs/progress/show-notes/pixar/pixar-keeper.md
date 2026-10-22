@@ -61,9 +61,14 @@ stills in `<R12b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied
 (no extra cut beyond live); (d) 05~retrain 9:16 June's close, the laptop glow washes the bottom third (05r-glow-pp.jpg):
 a tighter 9:16 close instead of a light change. Trees: out/wt-k2 rebuilt at main on :5197, out/wt-kdev dev :5198
 (probe.sh swaps one pin line; run it with BLK=0, the plans table: without it the regex finds nothing after the wides
-table and the frames are of the unchanged pin). (a) probed: port i 1's ots fov 40 -> 26 (D, th, hk kept) frames June at a
-readable medium size with the lampshade out (`<S>/p/ag-full7.jpg`, a1): the candidate. Now probing (d): 05~retrain port i 1
-and i 3 (asSingle ots on June) with z 0.8 / 0.75 to lift the frame's bottom off the glowing table.
+table and the frames are of the unchanged pin). (a) and (d) chosen (`<S>/p/ag-full7.jpg` a1; `<S>/p/rt-sheet.jpg` z 0.8: no glowing table, the laptop as the
+foreground, her raised finger in frame; z 0.7 cuts the lid). (b) left: the 05 wide is Felix's master and the 9:16 can't show
+June's face without losing his; a 2 s line in lost profile reads as film grammar. (c) left: putting June on screen for "Is
+ninety-one prime?" needs one cut more than live (insert -> June -> Felix's "...Yes."), and the script/edit is not the
+keeper's; review-r12 read the 8.3 s insert as the scene's explanatory beat, fine; `&toylookcut=0` would give live's 7.5 s.
+**QA now (18:10 UTC):** out/wt-props = origin/main + look-approved.ts: 08~air-gap port i 1 ots fov 26 (D 1.5, th 0.38,
+hk 0.35 kept); 05~retrain port i 1 and i 3 z 1 -> 0.8. `bash <S>/qa.sh port9 book-08~air-gap book-05~retrain`, then clips
+`bash <S>/portclip.sh book-08~air-gap 3.0 11.2 5197 5196 r9` and `book-05~retrain 3.3 10.5`, land with pushstage.sh.
 
 **State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
 --is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
