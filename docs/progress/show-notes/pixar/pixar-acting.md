@@ -4,7 +4,20 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
-## RESUME HERE (run 8, pixar-acting-r7 resumed, 2026-10-22 from 04:35 UTC; ~4 h)
+## RESUME HERE (run 8, pixar-acting-r7 resumed, 2026-10-22 04:35-07:30 UTC; wrapped for full-r11)
+
+**WRAP (07:30 UTC). On main (each whole-film QA-clean in both aspects, base the same dist with the step's `&toyoff=` key; clips in out/review/9-*, sentences in out/review/mk9.py):**
+1. 49c3c28c WALK_SIDE (13 2.7-3.4 only; `walkside`). Clip 9-walkside-book-13-2-4.5.
+2. 514416b2 SEAT_TWIST.reach 1.3/1.45 (00, 01, 14, 14~warning, 18, 18~enforce, 19; `seatreach`). Clip 9-seatreach-book-18-14.5-17.
+3. 849d3a1e PICK_PITCH (11 43.3-44.2 only; `pickpitch`; eyes-low framing 4 -> 5% accepted). Clip 9-pickpitch-book-11-42.8-45.
+
+**Held-eye cases (the director's step 2):** 18 15.0-16.6 June DONE (514416b2); 11 43.1 Felix DONE (849d3a1e); 14 14.07 June OPEN, parked as patches/acting-turn-reach.patch (its header: the cause, the numbers, why parked, the next try); 14~warning 11.6-13.2 Felix and 18 16.8-17.3 June are face's (EYE_READ's turn for a three-quarter lens; EYE_HOLD's own onset on a non-person look), measured below.
+
+**STAND_ARMS (step 3): PARKED.** patches/acting-stand-arms.patch now carries v3 (the habit in standPose only; the diff first, v1 after) with its partial QA: 15 twin-hands down (2 -> 1, 9:16 2 -> 0) but NEW 4 cm wrist/finger jumps at 2.60 and 10.63 where the arms' source switches (standPose's rest vs a phrase's or a sit's hanging arms); 02 the same. The lane was stopped at the wrap. Next: carry the habit into every hanging-arm source by one eased weight. The WIP is also `next-acting-r8`'s head.
+
+**Not landed, the branches:** `next-acting-r8` (STAND_ARMS v3 WIP, the run's notes); `next-acting-r7d` (WALK_SIDE's tries, superseded by main). Dropped tries recorded below: LENS_HOLD, LENS_FAR, WALK_REACH, TURN_REACH.
+
+### Run 8 log (newest first)
 
 `<M>` as below (`.../scratchpad/acting-r7`). Tree out/wt-acting-base (detached on main; dev :5215). The director's list, in order: (1) the WALK_SIDE sweep (whole-film QA both aspects of the other walk films, base `&toyoff=walkside` vs new on one dist of main); (2) eyes held at their 20 deg limit by acting's rules (14 14.07 LOOK_BACK, 11 43.1 the phone, 18 15.0-17.0 June HEAD_LENS, 14~warning 11.6-13.2 Felix): the head follows as face's EYE_HOLD does, the face readable, the downward pitch small and none while speaking; face works in lipsync.ts and perform.ts `visemeTrack` this window, stay out of that region; (3) STAND_ARMS if there's time. Each landed fix gets out/review/9-<name>-<film>-<t0>-<t1>-{before,after}.mp4 and a review-page sentence.
 - **04:45 UTC: WALK_SIDE was NOT on main** (4c53f87f's push was rejected; my push loop took git's "! [rejected] HEAD -> main" for success; pushes are now checked by exit status). Re-applied on main f648bbd6 as 56bc99e1 (`next-acting-r8`), dist-ws8 on :5213. Scope of all 36 films (`<M>/wsc/*.txt`, hdiff2 walkside at 10 fps, base = the same page with the key off): **only 13 changes** (JUNE 2.70-3.40, up to 49 deg: the swing removed); every other film no head move > 2 deg, 08 included (its camera side isn't clear, so the gate keeps it out). Whole-film QA of 13 and 08 vs today's main running: `<M>/fq13/{base,new}` (base `&toyoff=walkside`), logs `<M>/fq13-{base,new}.log`.

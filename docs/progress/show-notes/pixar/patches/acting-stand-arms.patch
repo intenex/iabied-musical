@@ -1,3 +1,67 @@
+# acting-stand-arms.patch: STAND_ARMS, PARKED (v1 2026-10-21; v3 2026-10-22 run 8, WIP on next-acting-r8). The v3 diff is
+# first below (apply it to main); v1's original patch follows it for reference.
+#
+# v3: v1's per-character habit (June's left / Felix's right hand 2.5-3 cm forward, 2-2.5 cm more bent, palm turned 0.15 rad
+# back) only in standPose, the standing pose itself (armsHanging(..., habit = true)); not the sit/stand hang (perform.ts
+# sitArms' `hang`) nor walkArms. `__toyAB.standarms = false` or `&toyoff=standarms` hangs the mirror.
+# v3's QA (scratch acting-r7/fsa, base `&toyoff=standarms` on the same dist; stopped at the run-8 wrap after 15 and 02):
+#   - 15: twin-hands 2 -> 1 (16:9) and 2 -> 0 (9:16), but NEW: Felix's right wrist and fingers jump 4.0 cm inside a frame at
+#     2.60 (both aspects) and 4.1 cm between frames at 10.63, with finger/wrist snaps: the habit switches on and off whole
+#     where the arms change source (standPose's rest vs a phrase's or a sit's own hanging arms, which don't carry it).
+#   - 02: the same counts.
+# Next: carry the habit into every hanging-arm source by the same weight (or ease it in and out over the standing stretch,
+# by the posture/phrase weights already used for the rest), so there's no switch; then re-check 15 2.6 and 10.63, 13 1.63,
+# 01 36.5, and the twist-cancel twins below (06, 08, 06~learn-values, 08~air-gap) in a whole-show QA.
+diff --git a/src/cinema/look/toy/poses.ts b/src/cinema/look/toy/poses.ts
+index 77217a8c..17f71a94 100644
+--- a/src/cinema/look/toy/poses.ts
++++ b/src/cinema/look/toy/poses.ts
+@@ -30,15 +30,30 @@ export function feetStanding(c: ToyCharacter, x: number, z: number, yaw: number,
+ /** a hanging hand's break at the wrist (FingerPose.wrist: flex, deviate; rad): toward the little finger, the fingers a touch back
+  *  (flexed in, 0.15, June's hanging hand went 6 cm into her cardigan's hem at the hip, 14 at 13.4) */
+ const HANG_WRIST = [-0.06, -0.12];
+-/** arms hanging at the sides, a little forward, elbows soft */
+-export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0): { L: ArmPose; R: ArmPose } {
++/**
++ * STAND_ARMS (v3, run 8, WIP): standing still, each character's own habit in the hanging arms, so two people standing don't
++ * hang as each other's mirror (as SEAT_LEGS for sitting): per hand, the wrist `fwd` ahead, `up` (the elbow bent that much
++ * more), `out` from the body (m at S 1.45), and the palm turned `turn` rad toward the back (+). Only in the standing pose
++ * itself (standPose, `habit`), not the sit's and stand's hang nor the walk's arms: v1 (patches/acting-stand-arms.patch) put
++ * June's hand 2.8 cm into her pelvis as she sat, 01 at 36.5, and strobed Felix's fingers as he stood, 13 at 1.63.
++ * `__toyAB.standarms = false` hangs the mirror
++ */
++const STAND_ARMS: Record<string, Partial<Record<'L' | 'R', { fwd: number; up: number; out: number; turn: number }>>> = {
++  june: { L: { fwd: 0.025, up: 0.02, out: 0.005, turn: 0.15 }, R: { fwd: -0.01, up: 0, out: 0, turn: -0.05 } },
++  felix: { L: { fwd: -0.01, up: 0, out: 0.005, turn: -0.05 }, R: { fwd: 0.03, up: 0.025, out: 0, turn: 0.15 } },
++};
++const standArmsOn = () => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.standarms !== false && !(typeof location !== 'undefined' && /[?&]toyoff=[^&]*\bstandarms\b/.test(location.search));
++/** arms hanging at the sides, a little forward, elbows soft (and, `habit`, each character's own, STAND_ARMS) */
++export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number, lean = 0, habit = false): { L: ArmPose; R: ArmPose } {
+   const D = c.dims;
+   const lft = leftOf(yaw);
+   const fw = fwdOf(yaw);
+   const mk = (s: number): ArmPose => {
++    const hb = habit && standArmsOn() ? STAND_ARMS[c.id]?.[s > 0 ? 'L' : 'R'] : undefined;
++    const k = c.S / 1.45;
+     const shoulder = pelvis.clone().addScaledVector(UP, D.shoulderY).addScaledVector(lft, D.shoulderX * s).addScaledVector(fw, lean * D.shoulderY);
+-    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94).addScaledVector(lft, 0.03 * s).addScaledVector(fw, 0.04);
+-    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3));
++    const wrist = shoulder.clone().addScaledVector(UP, -(D.upper + D.fore) * 0.94 + (hb?.up ?? 0) * k).addScaledVector(lft, (0.03 + (hb?.out ?? 0) * k) * s).addScaledVector(fw, 0.04 + (hb?.fwd ?? 0) * k);
++    const hand = frameZY(new THREE.Vector3(0, -1, 0).addScaledVector(fw, 0.12).addScaledVector(lft, 0.04 * s), lft.clone().multiplyScalar(s).addScaledVector(fw, 0.3 + (hb?.turn ?? 0)));
+     return { wrist, hand, fingers: { ...HANDS.relaxed, wrist: HANG_WRIST }, pole: lft.clone().multiplyScalar(0.3 * s).addScaledVector(fw, -1) };
+   };
+   return { L: mk(1), R: mk(-1) };
+@@ -47,7 +62,7 @@ export function armsHanging(c: ToyCharacter, pelvis: THREE.Vector3, yaw: number,
+ export function standPose(c: ToyCharacter, x: number, z: number, yaw: number, face: FacePose = {}): BodyPose {
+   const D = c.dims;
+   const pelvis = new THREE.Vector3(x, D.hip * 0.985, z);
+-  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw), spine: { lean: 0.02 }, face };
++  return { pelvis, yaw, pitch: 0.02, feet: feetStanding(c, x, z, yaw), arms: armsHanging(c, pelvis, yaw, 0, true), spine: { lean: 0.02 }, face };
+ }
+ 
+ /**
+
+# ---- v1 (bdd970e3) as parked 2026-10-21 ----
 # acting-stand-arms.patch (pixar-acting-r7, 2026-10-21): PARKED, not on main.
 # STAND_ARMS (poses.ts armsHanging): each character's own habit in the hanging arms, so two people standing don't hang as
 # mirrors (run 6 QA (c) twin-hands; the director's ask). v1 (this patch): June's left hand 2.5 cm forward, 2 cm more bent,
