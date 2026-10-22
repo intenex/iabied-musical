@@ -233,6 +233,12 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Every pair is on the review page.
     - The keeper's 9:16 check of the 22 films the spot check didn't cover is clean, with no changes (61fdf450). It noted, but didn't fault, June's dark foreground head in 05's establish and wide, Felix's soft hand in 15's over-the-shoulder, and 08's laptop lid. Every 9:16 film has now been looked at.
   - Acting landed 514416b2, SEAT_TWIST.reach 1.3/1.45. June's eyes come off the corners in her smiling close at 18 15.0-16.6, and heads move up to 8° in 00, 01, 14, 14~warning, 18, 18~enforce and 19. PICK_PITCH is in QA, and 14 14.07 is diagnosed.
+  - Face landed 51208f38 (merged as 1bcb698e, confirmed on origin/main), the voiced fit.
+    - speechalign.mts fits a syllable only to a voiced peak. A one-syllable word with no voiced peak borrows a surplus peak from the word before, at most 0.25 s, 32 times over the show.
+    - src/show/speech-align.ts is regenerated. No timing JSON was touched and voice.ts was not run.
+    - envcorr went 0.459 -> 0.466 and closures are unchanged; vowel visibility is slightly lower on unstressed syllables. The face pass is clean on all 34 films.
+    - 14's "eighty-six" says "six" with the voice. The pair is on the review page as 9-voicefit.
+    - Left: six's first s, "we" at 07 28.7 (FV_OVER) and "your" at 04 7.5 (MISREAD.oo).
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
