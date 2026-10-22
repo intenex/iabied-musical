@@ -6,7 +6,7 @@ const N = Number(nS ?? 30);
 const fs = await import('node:fs');
 const { lipsyncAt, lipKeysOf } = await import(R + '/src/cinema/look/toy/lipsync.ts');
 const films = filmsA.length ? filmsA : fs.readdirSync(R + '/public/show/timing').filter((f: string) => /^book-\d/.test(f)).map((f: string) => f.replace('.json', ''));
-const RND = new Set(['U', 'O', 'W', 'R', 'CH']);
+const RND = new Set(['U', 'UL', 'O', 'W', 'R', 'CH']);
 const rows: { r: number; vis: number; J: number; s: string }[] = [];
 for (const film of films) {
   const timing = JSON.parse(fs.readFileSync(R + '/public/show/timing/' + film + '.json', 'utf8'));
