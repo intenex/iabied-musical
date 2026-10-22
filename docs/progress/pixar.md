@@ -197,6 +197,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - Face's lid and iris check finished clean on all 26 films (fab4c770).
     - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
+    0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
     1. `git pull`. **full-r10 (f196119c, with the bow fix) was rendering at the cut-off: check 36 mp4s with audio and durations equal to full-r9, then link it in place of full-r9.** full-r9 is done: 36 films with audio and durations equal to full-r8, linked at the top of section 9 with a note on the EYE_HOLD downward-bow fault, at 00:30 UTC on 10-22. Once face's EYE_HOLD fix is on main, render full-r10 (`bash out/review/fullrev.sh <commit> full-r10`) and swap the link.
     2. Read `<M>/combo-r9/diff.txt`, acting's lane (fdd.sh) and face's lid and iris check. Route anything NEW or WORSE to its builder: face for EYE_HOLD or the blinks, acting for WARM_OPEN or LISTEN.button.
     3. Open items, in order:
