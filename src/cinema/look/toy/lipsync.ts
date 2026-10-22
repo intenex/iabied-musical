@@ -1307,8 +1307,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(REDUCED, jaw0) : jaw0 };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
-        // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot)
-        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, jk.J / Math.min(JAW.max, jRaw)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
+        // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot; by the
+        // ceiling of the jaw without LOUD's share: with it, a louder syllable's lips shrank as its jaw grew, ~4% at +3 dB,
+        // code review r12 item 4)
+        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, ceilJaw(jRaw / lk, tg) / Math.min(JAW.max, jRaw / lk)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
         if (wait > 0) jk.t0 = Math.max(jk.t0, jk.tn - JAW.rise);
         if (wOne) jk.wE = true;
         tr.jaw.push(jk);
