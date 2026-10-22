@@ -10,7 +10,9 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 **The plan, in order (the director, 14:30 UTC):** (1) CHEAT_BACK try 2 (QA, land); (2) then the CHEAT_BACK scan's remaining cases if try 2 doesn't cover them: 13 3.0-3.2 walking, 06 9:16 0-0.4, 15 2.2 (`<M>/backscan-*.txt`). 14 34.5's look pacing went to pixar-acting-r9c (not mine); 16's point hold to pixar-acting-r9b. Rebase onto origin/main before landing (r9b and r9c land acting changes too).
 
-**NOW (14:20 UTC): CHEAT_BACK try 2.** WIP = branch `next-acting-r9` (ab9289df = 3c588594 cherry-picked onto origin/main bcc5756b; tsc running). Tree out/wt-acting-base (detached on it), dist `dist-cb` served on :5211. Next commands (from out/wt-acting-base):
+**NOW (15:30 UTC): CHEAT_BACK try 3** (try 2 FAILED on 10, below): try 2 + the cheat also fades out as the LENS goes round behind the actor's BODY (`CHEAT_BACK.off`, the camera's bearing from the eyes vs body.yaw, ~100-120 deg). WIP on `next-acting-r9` (commit after try 2). Try 2's commands below apply to it.
+
+**(was) CHEAT_BACK try 2.** WIP = branch `next-acting-r9` (ab9289df = 3c588594 cherry-picked onto origin/main bcc5756b; tsc running). Tree out/wt-acting-base (detached on it), dist `dist-cb` served on :5211. Next commands (from out/wt-acting-base):
 - (a) stills 10 29.5-33.5 both aspects, base `&toyoff=cheatback` vs on (`<S>/tools/st.sh` or fr.sh);
 - (b) scope both aspects: `bash <S>/tools/hscope.sh cheatback 4 5211 <films>` (hdiff2.mts; add `port` as 5th arg for 9:16);
 - (c) J=1 windows: `PORT=5211 J=1 bash <S>/tools/scanab2.sh cheatback land,port "book-10 29.5 33.5" "book-06 0 1.5" "book-13 2.2 4.0" "book-18 0 3.5"`; 13 must stay one turn (`hyaw.mts book-13 JUNE 2.2 4.0`);
@@ -20,6 +22,8 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 ### Run 8 window 3 log (oldest first)
 - 14:20 UTC: started; try 2 rebased onto main as ab9289df (pushed to `next-acting-r9`), dist-cb on :5211.
 - 14:30 UTC: the director moved 14 34.5's look pacing to pixar-acting-r9c. Probes running: `<S>/h10/{base,new}-{land,port}.txt` (hyaw book-10 FELIX 29.5-33.5 at 30 fps, base AB cheatback false), stills `<S>/st10/{base,new}-{land,port}/` (machine load 350-800).
+- 15:25 UTC, **try 2 FAILS on 10** (`<S>/h10`, `<S>/tools/bdbg.mts` on a debug dist `dist-cbdbg` :5213 = try 2 + `<S>/backdbg3.diff`, logs the cheat camera; `<S>/tools/cbgeo.mts`): at 30.5 the shot is a wide with the lens BEHIND Felix (16:9: lens -34 deg world, body 123, i.e. 157 deg off his front; 9:16: lens -113, 124 deg off), and Okafor, 0.6-0.7 m away, walks past Felix's right into the room (bearing 120 -> 34 over 30.7-31.9). The cheat lerps the look point 0.35 toward a lens 3.4-3.8 m away, which with a target that near turns the look 100+ deg toward the lens (the camera term outweighs the target ~3:1). Try 2's gap fade (lens vs target from the eyes, 126-160 deg) lets the cheat back in as Okafor comes round (gap 154 -> 68): 16:9 a NEW mid-shot whip at 30.7-30.9 (head 109 -> 32, 450 deg/s), then the face to the lens till 31.9 as base; 9:16 base's whip at 31.4 (177 deg) moves to 31.0 (56 deg/frame). Base (main) has both problems too: 16:9 faces the lens from the cut at 30.47, 9:16 whips at 31.4. Stills `<S>/st10/ab-land.jpg`.
+- Scope of try 2 (`<S>/cbs/{1,2}.txt`, hdiff2 both aspects; lane 3 stopped at the director's lane cap after 01~why-quit, 03~look-inside, 04~real-case, 05~retrain): moves 10, 06 0-1 Felix (44 deg land), 05~retrain port June 0-3.5 (17), 03~look-inside port June 2-2.5 (7), small elsewhere. Superseded by try 3; re-scope.
 
 ## RESUME HERE (run 8, window 3, pixar-acting-r9c: 14 34.5's look pacing; WRAPPED 15:00 UTC 2026-10-22 on the director's word, handed to pixar-acting-r9)
 
