@@ -185,7 +185,7 @@ Read-only review of the run-8 acting and camera/keeper changes on main: 49c3c28c
   - `&toyhairwin=off` restores the old shader chunk exactly. `&toyoff=hairwin` does nothing: it isn't an abOn key.
 - **PORT_SHOT's list switch (70bd09d5):**
   - The getter is read live, and scene-section sets `portrait` in both setup and frameAt. Pins match by aspect, kind, subject and t0, so the extra 9:16 shots don't shift 16:9 pins.
-  - genapproved.py uses shots-port.txt for 9:16. Verified: the 16:9 lists of 10, 11 and 13 are full-r10's steady two-shots, and 9:16 has the extra cuts.
+  - genapproved.py uses shots-port.txt for 9:16. Verified with shots.mts: 10, 11 and 13's 16:9 lists hold one two-shot across 70.89-74.17, 22.62-26.02 and 63.89-69.50 (retimed), and the 9:16 lists have the extra cuts.
 - **Hand pins:**
   - Every run-8 pin edit sits under the film its commit names. 3fd63be6's two lines are book-18 and book-18~enforce; ecd4ee45's are book-05~retrain and book-06~learn-values.
   - Each is on pixar.md's release re-pin list: 13 i 13, 10 i 12, 19 i 15, 13 i 0 plus HOLD_WIDES, 06 i 1, 10 i 5, 01 i 5, 18 i 5, 10 i 17, 11 i 4, 18 and 18~enforce i 0, 14~warning i 2 in both aspects, 05~retrain i 0, and 06~learn-values i 0 and i 4.
