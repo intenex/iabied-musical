@@ -4,6 +4,14 @@ Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-acting. Rubric r
 
 `<M>` (run 4) = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/f357b1fc-1d35-416d-b848-fa0eda5fe374/scratchpad` (older notes below name older scratchpads).
 
+## RESUME HERE (run 8, window 3, pixar-acting-r10b: 14 34.5's look pacing, then 16's point hold; IN PROGRESS)
+
+A second acting builder beside pixar-acting-r9 (who has CHEAT_BACK, WALK_SIDE's flip, TURN_SIT). `<S10>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r10b` (this Mac only; tools in `<S10>/tools`, `notepush.sh "<msg>"` pushes `<S10>/w3note.md` as this section). Tree out/wt-acting-r10b (detached on origin/main), ports 5224-5227, WIP branch `next-acting-r10b`.
+
+**Item 1, 14 34.5's look pacing: measured (base c053f61c, `<S10>/h14-base-{land,port}.txt`, `<S10>/tools/hyaw2.mts book-14 FELIX 34.0 35.6 <port> 60`: the head's world yaw split into the body, the chest off the body and the neck off the chest).** Felix is seated; his body doesn't move. The head peaks at 285 deg/s at 34.58 (both aspects): the neck 212 deg/s plus the chest's twist 120 deg/s at the same moment. The chest is SEAT_TWIST: its person weight (onPersonK, a window keyed to the look track's cue times) is still 1 at 34.53 while the eye-line, begun 0.5 s before the cue, already passes SEAT_TWIST.from (63 deg) on its way to the stove, so the twist snaps on (0 -> 2 deg/frame in one frame) and unwinds over the next second; seatFar raises the head's share mid-turn the same way, and EX.place (the place's 0.88 share) eases in over 34.53-34.83, mid-turn, too. The eyes begin at 34.18, the head at 34.28, both inside "can." (34.00-34.51).
+
+**Trying: LOOK_THING (switch `lookpace`, `&toyoff=lookpace`)**: a big change onto a thing or place (not a person, 'away', a GLANCE, a walk's look or a startled line) paced at ~155 deg/s for the head and not begun before the looker's own word under way ends, arriving by cue + LOOK_TURN_MAX at the latest (lookPoint's done-bound for these is LOOK_TURN_MAX, the gotcha); EYE_HOLD's take-up counts from its real arrival; then the person-only weights (SEAT_TWIST, seatFar, HEAD_LENS) let go as such a turn starts if they still add. Next: build, hyaw2 on/off, scope all 36 both aspects.
+
 ## RESUME HERE (run 8, window 3, pixar-acting-r9, from 14:20 UTC 2026-10-22; IN PROGRESS)
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/acting-r9` (tools copied from acting-r7's `<M>/tools`, paths rewritten to `<S>` and the tree out/wt-acting-base; `<S>/tools/notepush3.sh "<msg>"` pushes `<S>/w3note.md` as this section). Ports 5211-5213 (acting-r9b has 5214-5216). 16's point hold (aimPointArm/POINT_HOLD) is acting-r9b's, not mine.
