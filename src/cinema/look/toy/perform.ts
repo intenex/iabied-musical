@@ -6997,7 +6997,12 @@ export class Performer {
             // (by a weight, not a gate: how far past LOOK_BEHIND, over WALK_SIDE.on rad, and let go of by LOOK_BACK's own take-up
             // (kB) rather than the walk's end: switched whole there, Felix's head stepped back 46 deg in a tenth of a second, 08 at 13.9)
             let raw = p;
-            if (abOn('walkside') && Math.sign(r) !== Math.sign(r2)) {
+            // (WALK_SIDE.cam: mirrored when the target is on the other side from the camera's, the band's end side, not from the
+            // held point's side r2: that one moves over from the target's own side to the camera's inside the band and passed zero
+            // at |r| 2.65 with the mirror already 74% on, a one-frame step of the look point across straight behind, the very
+            // swing WALK_SIDE removes (codereview-acting-r8); wM is 0 for |camS| < sideFrom[0] and |r| < LOOK_BEHIND, so the
+            // weight stays continuous)
+            if (abOn('walkside') && Math.sign(r) !== Math.sign(abOn('walkcam') ? camS : r2)) {
               const wM = ss(LOOK_BEHIND, LOOK_BEHIND + WALK_SIDE.on, Math.abs(r)) * ss(LOOK_BACK.sideFrom[0], LOOK_BACK.sideFrom[1], Math.abs(camS));
               if (wM > 0) raw = p.clone().lerp(eye.clone().add(p.clone().sub(eye).applyAxisAngle(UP, -2 * r)), wM);
             }
