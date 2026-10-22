@@ -100,6 +100,9 @@ try {
     check(await page.locator('.oh-test-log tbody tr').count() === 4, `${width}: four unique observations retained`);
     check(await page.evaluate(() => localStorage.length === 0), `${width}: exploration creates no stored mastery or notes`);
     await page.getByRole('button', { name: 'Reset the same-answer experiment' }).click();
+    // Reset restores focus on the next frame; wait before issuing another key.
+    await page.waitForFunction(() => document.activeElement?.matches('.oh-experiment-controls > button:first-child'));
+    check(await places.evaluate(element => element === document.activeElement), `${width}: reset restores experiment-control focus`);
     check((await result.innerText()).includes('One example. Three identical answers.'), `${width}: reset notice`);
     check(await page.getByRole('button', { name: 'Reveal the three rules' }).getAttribute('aria-expanded') === 'false', `${width}: reset closes disclosure`);
     check(await page.locator('.oh-test-log').count() === 0, `${width}: reset clears comparison`);
@@ -109,6 +112,7 @@ try {
     for (let index = 0; index < questions.length; index++) {
       await stops.nth(index).focus();
       await page.keyboard.press('Enter');
+      await page.getByRole('heading', { name: questions[index], exact: true }).waitFor({ state: 'visible' });
       check(await page.getByRole('heading', { name: questions[index], exact: true }).isVisible(), `${width}: question ${index + 1} by keyboard`);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}: question ${index + 1} fits`);
     }
@@ -129,7 +133,10 @@ try {
     check(await slider.inputValue() === '100', `${width}: neuron End key`);
     check((await page.locator('.wi-instrument > svg').getAttribute('aria-label'))?.includes('outputs 99 percent') ?? false, `${width}: high sigmoid output`);
     const shortControls = await page.locator('.oh-home button:visible,.oh-home a:visible,.oh-home input:visible').evaluateAll(elements => elements.flatMap(element => {
-      const bounds = element.getBoundingClientRect();
+      // A native checkbox is activated through its associated visible label.
+      const target = element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type)
+        ? element.labels?.[0] ?? element : element;
+      const bounds = target.getBoundingClientRect();
       return bounds.height < 43.5 ? [`${element.textContent?.trim().slice(0, 45)}: ${bounds.height}px`] : [];
     }));
     check(!shortControls.length, `${width}: touch controls at least 44px (${shortControls.join('; ')})`);

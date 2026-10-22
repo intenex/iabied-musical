@@ -7,6 +7,7 @@ import { SourcePeek } from './SourcePeek.tsx';
 import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
 import { hasObjectionScene, ObjectionScene } from './ObjectionScenes.tsx';
+import { DoubtStarter } from './DoubtStarter.tsx';
 import './argument-inspector.css';
 
 const ShutdownIncentiveLab = lazy(() => import('./ShutdownIncentiveLab.tsx').then(m => ({ default: m.ShutdownIncentiveLab })));
@@ -151,7 +152,7 @@ function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
       <div className="ob-objection-unresolved"><span className="ob-kicker">What remains unresolved</span><p>{objection.uncertainty}</p></div>
       <div className="ob-objection-change"><span className="ob-kicker">What could change the picture</span><p>{objection.evidenceWouldChange}</p></div>
       <SourceNotes item={objection} />
-      <SourcePeek claimIds={objection.claimIds} title="Investigate the research" compact />
+      <SourcePeek ids={objection.id === 'layered-control' ? ['ai-control'] : undefined} claimIds={objection.claimIds} title="Investigate the research" compact />
       {objection.claimIds.length > 0 && <div className="ob-atlas-dependencies"><span className="ob-kicker">Examine the relevant claims</span>{objection.claimIds.map((id) => <button className="ob-atlas-dependency" key={id} onClick={() => onNavigate('map', id)}>{claimById.get(id)?.title ?? id}<span aria-hidden="true"> ↗</span></button>)}</div>}
       {objection.claimIds[0] && <div className="ob-atlas-dialogue"><button className="ob-button" onClick={() => onNavigate('guide', objection.claimIds[0])}>Explore this disagreement with the guide <span aria-hidden="true">↗</span></button></div>}
   </>;
@@ -218,8 +219,9 @@ export function ArgumentAtlas({ mode, initialId, onNavigate }: {
     (!normalizedQuery || `${objection.title} ${objection.steelman} ${objection.reply} ${objection.uncertainty}`.toLowerCase().includes(normalizedQuery)));
 
   if (mode === 'objections') return <div className="ob-objection-page">
-    <header className="ob-atlas-page-heading"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>Choose an objection. Read the strongest case against the book, then its reply. Decide which questions the reply leaves unanswered.</p></header>
-    <div className="ob-objection-tools ob-panel">
+    <header className="ob-atlas-page-heading ob-doubt-opening"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>This companion examines <cite>If Anyone Builds It, Everyone Dies</cite> and its warning that powerful AI could escape human control. You don’t need to agree.</p>{!initialId && <a className="ds-skip" href="#ob-doubt-search" onClick={event => { event.preventDefault(); const search = document.querySelector<HTMLInputElement>('#ob-doubt-search input'); search?.focus(); search?.scrollIntoView({ block: 'center', behavior: 'instant' }); }}>Go straight to all 23 questions ↓</a>}</header>
+    {!initialId && <DoubtStarter/>}
+    <div className="ob-objection-tools ob-panel" id="ob-doubt-search">
       <label className="ob-objection-search"><span className="ob-kicker">Find a question</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “shutdown” or “evidence”" /></label>
       <div className="ob-objection-filters" aria-label="Filter objections by subject">{categories.map((value) => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)} className={category === value ? 'is-selected' : ''}>{value === 'all' ? 'All questions' : value}</button>)}</div>
     </div>

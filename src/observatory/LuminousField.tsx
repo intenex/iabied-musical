@@ -1,13 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
+import { CITY_BLOCKS_REQUESTED, cityPlan, cityTripSeconds, cityRoutePath } from './home-city-model.ts';
 import './luminous-field.css';
-
-type CityStage = 'today' | 'proposal' | 'revised';
-const SCENES: Record<CityStage, { label: string; action: string; caption: string; description: string }> = {
-  today: { label: 'Our city, before the request', action: 'Ask for more homes', caption: 'More homes. A place to play. What would you want a machine to keep?', description: 'A warm neighborhood surrounds a green park. People gather beside a pond and a playground. A much larger, glass AI tower waits across the river.' },
-  proposal: { label: 'One possible machine proposal', action: 'Add: keep the park', caption: 'More homes—but the proposed buildings cover the park. What did the request leave out?', description: 'Translucent proposed apartment buildings rise over the park. The housing request did not mention the trees, the playground, or the people who use them.' },
-  revised: { label: 'A revision, with another tradeoff', action: 'Try the example again', caption: 'The park stays. The new homes are farther from town. What else did we miss?', description: 'The park returns. Proposed homes now stand on a distant site, connected to town by a long illuminated road. Keeping the park has left another tradeoff: a longer journey.' },
-};
 
 function Tree({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return <g transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy="6" rx="14" ry="6" fill="#071e1c" opacity=".6"/><path d="M0 5v-29" stroke="#d3b582" strokeWidth="3"/><path d="M-14-12Q-22-27-7-40Q0-53 10-40Q25-28 15-14Q2-5-14-12Z" fill="#408d69" stroke="#9ac99b" strokeWidth=".8"/><path d="M-10-25Q-13-37-4-41Q1-48 7-41" fill="none" stroke="#c1db9d" strokeWidth="2" opacity=".5"/></g>;
@@ -26,18 +20,30 @@ function Person({ x, y, color = '#e5ad79', size = 1 }: { x: number; y: number; c
   return <g transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy="2" rx="7" ry="3" fill="#06131e" opacity=".6"/><path d="M-2-10-4 1m7-11 2 11" stroke="#a8c3cf" strokeWidth="2.8"/><path d="M-4-21Q0-24 4-20L3-9h-6Z" fill={color}/><path d="m-4-19-5 8m13-7 5 6" fill="none" stroke={color} strokeWidth="2"/><circle cy="-28" r="4.2" fill="#e6bd96"/><path d="M-4-30q3-5 8 0" stroke="#443e38" strokeWidth="2"/></g>;
 }
 
-/** A fictional request and revision. It illustrates a tradeoff, not predicted AI behavior. */
+/** The reader can change a constraint in the visible, explicitly authored planner. */
 export function LuminousField({ className = '' }: { className?: string }) {
   const id = `future-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [stage, setStage] = useState<CityStage>('today');
-  const scene = SCENES[stage];
+  const [keepPark, setKeepPark] = useState(false);
+  const plan = cityPlan(keepPark);
+  const route = cityRoutePath(plan);
   const motion = useHomeMotion<HTMLDivElement>();
-  function nextScene() { setStage(value => value === 'today' ? 'proposal' : value === 'proposal' ? 'revised' : 'today'); }
-  return <div ref={motion.ref} className={`future-scene ${className}`} data-motion={motion.running ? 'running' : 'paused'} data-stage={stage}>
-    <div className="future-scene-top"><span><i aria-hidden="true"/> A future we still get to choose</span><button type="button" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'Animation off: reduced motion' : motion.paused ? 'Play future illustration' : 'Pause future illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? '▶ Play' : 'Ⅱ Pause'}</button></div>
-    <div className="future-scene-chapter" aria-live="polite"><span>{stage === 'today' ? '01' : stage === 'proposal' ? '02' : '03'}</span>{scene.label}</div>
+  function changeCondition(value: boolean) {
+    setKeepPark(value);
+    // A phone visitor can reach the request before its consequence is in view.
+    if (matchMedia('(max-width:720px)').matches) requestAnimationFrame(() => motion.ref.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  }
+  const result = keepPark
+    ? 'The park stays. Three new apartment blocks go to the edge of town, with a longer journey. What else did we leave out?'
+    : 'Three new apartment blocks, close to town. But the park is gone. The request never said to keep it.';
+  return <div ref={motion.ref} className={`future-scene ${className}`} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'}>
+    <div className="future-scene-top"><span>A small version of a much bigger question</span><span className="future-model-label">A toy planner</span></div>
+    <div className="future-request">
+      <p><span>Our request</span><strong>“Build three apartment blocks.”</strong></p>
+      <label className="future-condition"><input type="checkbox" checked={keepPark} onChange={event => changeCondition(event.target.checked)} aria-describedby={`${id}-condition-hint`}/><span>Keep our park.</span></label>
+      <span id={`${id}-condition-hint`} className="future-condition-hint">{keepPark ? 'Remove the condition to compare.' : 'Try adding one condition.'}</span>
+    </div>
     <svg className="future-world" viewBox="0 0 640 460" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
-      <title id={`${id}-title`}>More homes. What else matters?</title><desc id={`${id}-desc`}>{scene.description} This is a fictional illustration, not a prediction or a working AI safeguard.</desc>
+      <title id={`${id}-title`}>The same housing request, with one condition changed</title><desc id={`${id}-desc`}>{result} Both sites fit three blocks. This toy planner chooses the nearest site the request allows. The journey lengths belong to this drawing, not a real city.</desc>
       <defs>
         <radialGradient id={`${id}-sky`}><stop stopColor="#35647d" stopOpacity=".5"/><stop offset=".6" stopColor="#172d48" stopOpacity=".25"/><stop offset="1" stopColor="#06101c" stopOpacity="0"/></radialGradient>
         <linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#38635e"/><stop offset=".38" stopColor="#1b4144"/><stop offset="1" stopColor="#102430"/></linearGradient>
@@ -66,7 +72,7 @@ export function LuminousField({ className = '' }: { className?: string }) {
       </g>
       <g className="future-park-proposal"><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings"><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
       <g className="future-distant-site"><path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#091c2b" stroke="#51758a" strokeWidth=".7"/><path d="m448 399 92-43 76 35-92 44Z" fill="#25444b" stroke="#82a7ad" strokeWidth=".8"/><path d="m460 399 65 29 77-37" fill="none" stroke="#a3c9cb" strokeDasharray="3 5" strokeWidth="1"/>
-        <g className="future-remote-homes"><Home x={504} y={405} height={45} id={id} proposed/><Home x={556} y={384} height={42} id={id} proposed/></g>
+        <g className="future-remote-homes"><Home x={478} y={402} height={48} id={id} proposed/><Home x={531} y={378} height={53} id={id} proposed/><Home x={581} y={405} height={48} id={id} proposed/></g>
       </g>
       <g className="future-long-road"><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#172c3b" strokeWidth="16"/><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#c3b492" strokeWidth="11"/><path className="future-commute" d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#fff1c8" strokeWidth="2" strokeDasharray="4 13"/><path d="M349 416v18m68-11v15m58-29v16" stroke="#60818d" strokeWidth="4"/><path d="m388 414 11 1 1 5-11-1Z" fill="#e8c996" stroke="#fff0cd" strokeWidth=".6"/></g>
       <g className="future-tower">
@@ -77,11 +83,16 @@ export function LuminousField({ className = '' }: { className?: string }) {
         <path d="M444 85v166l50 29V111m0 169 50-28V84" fill="none" stroke={`url(#${id}-metal)`} strokeWidth="4"/>
         <ellipse className="future-core-aura" cx="494" cy="62" rx="52" ry="47" fill={`url(#${id}-light)`}/><g className="future-crown"><path d="m465 60 29-15 29 15-29 16Z" fill="#153b50" stroke="#bef9f5" strokeWidth=".8"/><path d="m465 60 29 16 29-16v12l-29 16-29-16Z" fill={`url(#${id}-glass)`} stroke="#9ad1e8" strokeWidth=".8"/><text x="494" y="66" textAnchor="middle" fill="#e1ffff" fontFamily="system-ui" fontWeight="600" fontSize="14">AI</text></g>
       </g>
-      <path className="future-request-signal" d="M353 362 410 335 460 300" fill="none" stroke="#edcf96" strokeWidth="2" strokeDasharray="5 10"/><path className="future-plan-signal" d={stage === 'revised' ? 'M494 299Q579 299 555 335' : 'M456 294Q355 205 227 281'} fill="none" stroke="#a8ddf7" strokeWidth="1.8" strokeDasharray="5 10"/>
+      <path className="future-request-signal" d="M353 362 410 335 460 300" fill="none" stroke="#edcf96" strokeWidth="1.4" strokeDasharray="4 7" opacity=".5"/>
+      <g className="future-current-journey" aria-hidden="true"><path d={route} fill="none" stroke="#0b1a28" strokeWidth="11" strokeLinejoin="round"/><path d={route} fill="none" stroke="#f2d59d" strokeWidth="2" strokeDasharray="4 5"/><circle cx={plan.route.at(-1)![0]} cy={plan.route.at(-1)![1]} r="5" fill="#f5d699" stroke="#102539" strokeWidth="2"/></g>
       <g className="future-people"><path d="m316 385 40-21 45 21-40 21Z" fill={`url(#${id}-metal)`} stroke="#9cbec9" strokeWidth=".7"/><path d="m316 385 45 21v9l-45-21Zm45 21 40-21v9l-40 21Z" fill="#173247" stroke="#7691a2" strokeWidth=".5"/><path d="m335 357 23-11 26 12-25 12Z" fill="#dbc399" stroke="#ffedc8" strokeWidth=".8"/><path d="m335 357 24 13v13l-24-13Zm24 13 25-12v13l-25 12Z" fill="#3a5356" stroke="#acbdb3" strokeWidth=".7"/><path d="m342 356 16-7 18 8-17 9Z" fill="#193a42" stroke="#bde6d6" strokeWidth=".9"/><Person x={326} y={386} color="#d7e5df" size={1.1}/><Person x={393} y={400} color="#e5b277" size={1.1}/><path d="m331 365 12-5m43 17-14-8" stroke="#f1d0a5" strokeWidth="3" strokeLinecap="round"/></g>
-      <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill="#d8ddba">OUR PARK</text><text x="490" y="331" fill="#9abbd0" textAnchor="middle">THE MACHINE</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">PROPOSED HOMES</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-distance-label" x="407" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
+      <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill={keepPark ? '#c7e4ba' : '#e4b7a8'}>{keepPark ? 'OUR PARK STAYS' : 'PARK REPLACED'}</text><text x="490" y="331" fill="#9abbd0" textAnchor="middle">THE MACHINE</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">THREE NEW BLOCKS</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-distance-label" x="407" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
+      <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>
     </svg>
-    <div className="future-scene-bottom"><button type="button" className="future-compare" onClick={nextScene} aria-label={scene.action}><span aria-hidden="true">{stage === 'revised' ? '↶' : '↗'}</span>{scene.action}</button><p aria-live="polite">{scene.caption}</p></div>
-    <p className="future-illustration-note">An illustrated example, not a prediction. Real systems may not follow our revisions.</p>
+    <div className="future-outcomes" aria-label="Plan comparison" data-blocks={CITY_BLOCKS_REQUESTED}>
+      <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{keepPark ? 'Longer' : 'Shorter'}</strong></span>
+    </div>
+    <p className="future-consequence" aria-live="polite" aria-atomic="true">{result}</p>
+    <p className="future-illustration-note">Two sites fit three blocks. This toy planner picks the nearest allowed site. Real AI may not follow our revisions; this is no safety test.</p>
   </div>;
 }
