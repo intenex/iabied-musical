@@ -489,6 +489,8 @@ export interface Stroke {
   big?: boolean;
   /** HURT_BEAT: on the other hand, joining the stroke before it (held up with it) */
   other?: boolean;
+  /** MIND_AS: a 'mind' word's stroke in place of the temple (gestures.ts MIND_LIFT raises it into the close) */
+  mind?: boolean;
 }
 export interface Phrase {
   /** the hand: 'P' the primary (the camera's side), 'S' the other, 'B' both */
@@ -1027,7 +1029,7 @@ function buildActor(scene: SceneInfo, id: string): ActorActing {
       // (HURT_BEAT's lap: held into the pause after the sentence, up to `lapHold` s)
       if (hurtAt.get(p.i) === 'c') tH = Math.max(tS + 0.6, Math.min(tS + HURT_BEAT.lapHold, (ws[p.i + 1]?.t0 ?? l.t1 + 1) - PREP));
       const big = bigAt.has(p.i);
-      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)) * (p.w.unsure && !forced.has(p.i) ? KNOW.amp : 1), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b' });
+      strokes.push({ kind, tS, tH, amp: amp * (0.85 + 0.3 * Math.min(1, p.w.stress / 2.5)) * (p.w.unsure && !forced.has(p.i) ? KNOW.amp : 1), n, word: p.w.text, line: l.i, h, big, other: hurtAt.get(p.i) === 'b', mind: p.w.cls === 'mind' && !!p.w.mindAs && kind === p.w.mindAs });
       if (big) {
         // (the palm on "Ada." eases the torso back, the point comes in: critic r12)
         out.bigs.push({ t: tS - STRIKE - BIG_BEAT.on, dur: tH - tS + STRIKE + BIG_BEAT.on + BIG_BEAT.off, amp: kind === 'stop' ? -amp * BIG_BEAT.back : amp });

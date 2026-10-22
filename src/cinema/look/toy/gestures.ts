@@ -18,6 +18,15 @@ import { minJerk } from '../../kit/motion.ts';
 
 /** a palm-up offer lifts the gesturing shoulder this much at the stroke (the arm's shrug, as 'shrug' lifts 0.6) */
 const OFFER_SHRUG = 0.35;
+/**
+ * MIND_LIFT: a 'mind' word's offer or wipe in place of the index at the temple (acting.ts MIND_AS) rides `up` higher and
+ * `back` nearer (m at S 1.45), the hand up by the shoulder where the speaker's close sees it: at the usual height it sat
+ * below the close's frame, and the line lost its gesture, June's "It's a thought experiment" (05 at 55.7) and "And it
+ * couldn't even think." (14 at 31.9), review-r12-f's live | new. `&toyoff=mindlift` off
+ */
+const MIND_LIFT = { up: 0.12, back: 0.03 };
+const TOY_OFF_G = new Set(typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('toyoff') ?? '').split(',').filter(Boolean) : []);
+const mindLiftOn = () => (globalThis as { __toyAB?: Record<string, boolean> }).__toyAB?.mindlift !== false && !TOY_OFF_G.has('mindlift');
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const ss = (a: number, b: number, x: number) => {
@@ -230,7 +239,9 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
     }
     gU = GESTURE_SIZE.liftSeated * near;
   }
-  const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, v[0] * S1 * amp * gA).addScaledVector(out, v[1] * S1 * amp * GESTURE_SIZE.out).addScaledVector(UP, (v[2] + gU) * S1);
+  // (MIND_LIFT: a mind word's stroke up by the shoulder, in the close)
+  const mL = st.mind && mindLiftOn() ? 1 : 0;
+  const at = (v: [number, number, number]) => sh.clone().addScaledVector(ahead, (v[0] * amp * gA - MIND_LIFT.back * mL) * S1).addScaledVector(out, v[1] * S1 * amp * GESTURE_SIZE.out).addScaledVector(UP, (v[2] + gU + MIND_LIFT.up * mL) * S1);
   let wrist = at(P.prep).lerp(at(P.stroke), k);
   // (BIG_POINT: a big point at someone across the body goes up and out to the hand's own side: pointed across, the forearm
   // lay over his chest, critic r10, 16 at 30.25)
