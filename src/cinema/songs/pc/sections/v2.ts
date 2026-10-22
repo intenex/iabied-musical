@@ -60,8 +60,6 @@ const SLAM_A = 0.32;
 const SLAM_B = 0.68;
 /** S8: how hard the tips speed things up round them (CoreState.flare) */
 const SLAM_FLARE = 2.2;
-/** S8: the camera on "slam": a jolt (m) and a punch in (fraction of the distance), both decaying */
-const SLAM_KICK = { jolt: 0.01, punch: 0.06 };
 /** the manual lies open on the desk here (room x, m; s 0..1 from the board's face to the desk's front edge) */
 const MANUAL_AT = { x: 2.85, s: 0.52 };
 /** S3/S7: page regions the camera frames (u, v, w, h fractions of the page; regions may run off the page, which
@@ -85,10 +83,21 @@ const S7_FRAMES = {
 const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 /** S1/S4: the camera on the curse panel: from the left at `yaw`° (so the lamp is nearer than its label, and a rack
  *  focus between them reads), `pitch`° above; the close frames hw × hh m round the lamp and label; the label's
- *  centre is `labelDx` m right of the lamp; after the word the camera trucks `truck` m right; focus racks from the
+ *  centre is `labelDx` m right of the lamp; focus racks from the
  *  lamp to the label `rackAt` s after the word (as the lamp has warmed), over `rackDur` s, so the label holds sharp
  *  for the rest of the shot (S1 is short: ≈0.25 s); a fast lens (aperture m) so the rack shows */
-const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, truck: 0.05, rackAt: 0.18, rackDur: 0.32, aperture: 0.03 };
+const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, rackAt: 0.18, rackDur: 0.32, aperture: 0.03 };
+/** S1/S4: the shots are short (the lamp's word ≈0.9 s after the cut), so the camera opens most of the way in (this
+ *  share of the way from the whole panel to the close frame) and makes ONE slow push in that rests LAMP_PUSH_REST s after
+ *  the word (mv-14: it ratcheted in one snap per beat and trucked after the word: fidgety) */
+const LAMP_PUSH_FROM = 0.72;
+const LAMP_PUSH_REST = 0.35;
+/** S2: the push in close on the boiling runs from BOIL_PUSH[0] before "boils" to BOIL_PUSH[1] after it (s); 9:16's close
+ *  frame is a little wider (cm) so that push stays slow */
+const BOIL_PUSH = [0.9, 0.5];
+const BOIL_NEAR_P = { hw: 21, hh: 38 };
+/** S3: the tilt down to panel 3b runs from S3_TILT[0] before "switches" to S3_TILT[1] after "off" (s) */
+const S3_TILT = [0.6, 0.4];
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
 /** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
@@ -122,11 +131,12 @@ interface St {
   room: PcRoom;
   core: PcCore;
   manual: Manual;
+  /** when v2 takes the screen (the hook's last line holds it a little past v2's downbeat: video.ts sectionAt) */
+  onScreen: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
 const lamp = (t: number, at: number) => (t < at ? 0 : clamp01((t - at) / LAMP_WARM) * (1 + 0.12 * Math.sin(t * 40) * Math.exp(-(t - at) * 4)));
-const kick = (t: number, at: number, amp: number, decay = 3) => (t < at ? 0 : amp * Math.exp(-(t - at) * decay));
 
 /** the core's state at t for shot s (pure) */
 function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
@@ -152,7 +162,8 @@ function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
     case 'S8': {
       const a = THREE.MathUtils.smootherstep(t, T.slam - 0.05, T.fast) * SLAM_A;
       const b = minJerk(seg(t, T.fast, T.down3 + 0.3)) * (SLAM_B - SLAM_A);
-      return { power: 1.1, bias: -0.3, rods: a + b, flare: SLAM_FLARE, water: 1, shake: kick(t, T.slam, 0.35) };
+      // no buzz on the model (mv-14): the rods slam home with weight, the tips flare
+      return { power: 1.1, bias: -0.3, rods: a + b, flare: SLAM_FLARE, water: 1 };
     }
     default:
       return { power: 1.1, rods: 0 };
@@ -191,14 +202,6 @@ function onPage(m: Manual, R: { u: number; v: number; w: number; h: number }, ti
   const dir = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(top, -Math.sin(a)).normalize();
   return { pos: c.clone().addScaledVector(dir, d), target: c, fov };
 }
-/** a dolly that ratchets on the beat: one eased step per beat (fast in the first RATCHET_STEP of the beat, then
- *  holding), normalised so it lands at 1 after `total` beats (fractional totals land on the last partial step) */
-const RATCHET_STEP = 0.42;
-function ratchet(b: number, total: number) {
-  if (total <= 0) return 1;
-  const step = (x: number) => Math.floor(x) + minJerk(clamp01((x - Math.floor(x)) / RATCHET_STEP));
-  return clamp01(step(Math.max(0, b)) / step(total + 1e-6));
-}
 /** move a framing down by `k` of its frame height (its subject rises in the frame) */
 function raise(f: Framing, k: number): Framing {
   const h = 2 * f.pos.distanceTo(f.target) * Math.tan(THREE.MathUtils.degToRad(f.fov) / 2);
@@ -216,9 +219,8 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
   switch (sh.s) {
     case 'S1':
     case 'S4': {
-      // from the panel's left at an angle (so the lamp is nearer than its label): the whole panel → the lamp,
-      // ratcheting in on the stomp (one eased step per beat, landing on the word); then focus racks from the lit
-      // lamp to its engraved label while the camera trucks right a hair (parallax over the bezel)
+      // from the panel's left at an angle (so the lamp is nearer than its label): most of the way in on the lamp, one
+      // slow push that rests just after the word; then focus racks from the lit lamp to its engraved label
       const k = sh.s === 'S1' ? 2 : 3;
       const word = sh.s === 'S1' ? T.feeds : T.complications;
       const lamp = room.anchor(`curseLamp${k}`);
@@ -234,11 +236,9 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       const panel = room.anchor('curses');
       const wide = fit(panel, P ? 0.55 : 0.62, 0.62, 32, P ? LAMP_LIFT.wideP : LAMP_LIFT.wide);
       const close = fit(lamp.clone().lerp(label, 0.45), P ? LAMP_SHOT.hwP : LAMP_SHOT.hw, LAMP_SHOT.hh, 30, P ? LAMP_LIFT.closeP : LAMP_LIFT.close);
-      const p = ratchet(st.beat(t) - st.beat(sh.a), st.beat(word) - st.beat(sh.a));
-      const f = blend(wide, close, p);
-      const right = V(Math.cos(yaw), 0, Math.sin(yaw));
-      f.pos.addScaledVector(right, LAMP_SHOT.truck * minJerk(seg(t, word, sh.b)));
-      f.target.addScaledVector(right, LAMP_SHOT.truck * minJerk(seg(t, word, sh.b)));
+      // the push runs from the moment the shot is on screen (v2 opens behind the hook's held last line)
+      const on = Math.max(sh.a, st.onScreen);
+      const f = blend(wide, close, LAMP_PUSH_FROM + (1 - LAMP_PUSH_FROM) * minJerk(seg(t, on, word + LAMP_PUSH_REST)));
       // focus: the lamp until it has lit, then rack to the label
       const rack = minJerk(seg(t, word + LAMP_SHOT.rackAt, word + LAMP_SHOT.rackAt + LAMP_SHOT.rackDur));
       const focus = THREE.MathUtils.lerp(f.pos.distanceTo(lamp), f.pos.distanceTo(label), rack);
@@ -249,10 +249,10 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       // boiling; D: back out, the whole core running hotter
       const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? 16 : 30, P ? 30 : 22, 12, 3, 28, asp, 0.14);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, 12, 3, 28, asp, 0.14);
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water)));
-      f = blend(f, near, minJerk(seg(t, T.boils - 0.5, T.boils + 0.4)));
+      f = blend(f, near, minJerk(seg(t, T.boils - BOIL_PUSH[0], T.boils + BOIL_PUSH[1])));
       f = blend(f, back, minJerk(seg(t, T.gone + 0.15, T.still + 0.2)));
       return { f, ap: APERTURE.core };
     }
@@ -270,12 +270,8 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
     case 'S8': {
       const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, 16, 7, 30, asp);
       const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp, 0.16);
+      // one slow move down to the bottom as the tips go in (no jolt or punch: the rods' slam and the flare carry it)
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
-      // the slam's kick: a short jolt on the camera and a punch in toward the core that springs back
-      const j = kick(t, T.slam, SLAM_KICK.jolt, 5);
-      f.pos.x += j * Math.sin(t * 71);
-      f.pos.y += j * Math.sin(t * 53 + 1.7);
-      f.pos.lerp(f.target, kick(t, T.slam, SLAM_KICK.punch, 6) * Math.min(1, (t - T.slam) * 30));
       return { f, ap: APERTURE.core };
     }
     case 'S3': {
@@ -286,7 +282,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
         return { f: blend(a, b, minJerk(seg(t, sh.a, sh.b))), ap: APERTURE.page };
       }
       const a = onPage(manual, S3_FRAMES.a, 16, 30, asp, 1.04), b = onPage(manual, S3_FRAMES.b, 14, 30, asp, 1.04);
-      return { f: blend(a, b, minJerk(seg(t, T.switches - 0.25, T.off + 0.1))), ap: APERTURE.page };
+      return { f: blend(a, b, minJerk(seg(t, T.switches - S3_TILT[0], T.off + S3_TILT[1]))), ap: APERTURE.page };
     }
     case 'S7': {
       // 16:9: the whole page right of centre (the lyric sits left, on the binder's open board), then in to ALL THE
@@ -321,7 +317,12 @@ const section: CinemaSection = {
     // everything in the room takes the room's light (reflections scale with the tubes; shadows from the key)
     room.adopt(core.group);
     room.adopt(manual.group);
-    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual });
+    const hookLines = ctx.clock.linesIn('hook');
+    const hookLast = hookLines[hookLines.length - 1];
+    const v2First = ctx.clock.linesIn('v2')[0];
+    const bar = ctx.clock.range('v2')[0];
+    const onScreen = Math.max(bar, Math.min(hookLast ? hookLast.t1 + 0.25 : bar, v2First ? v2First.t0 - 0.12 : bar));
+    ST.set(ctx, { T: v2Times(ctx), beat: (t) => ctx.clock.map.timeToBeat(t), room, core, manual, onScreen });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx)!;
@@ -341,11 +342,6 @@ const section: CinemaSection = {
     core.pose(t, { ...coreState(T, sh.s, t), glass });
     core.group.visible = sh.s === 'S2' || sh.s === 'S5' || sh.s === 'S6' || sh.s === 'S8';
     const { f, ap, focus } = camera(st, sh, t, cin.camera.aspect);
-    // the stamp's thump on the page
-    if (sh.s === 'S7') {
-      const j = kick(t, T.paper, 0.0025, 9);
-      f.pos.y -= j;
-    }
     cin.shot(f.pos, f.target, { fov: f.fov, aperture: ap, focus });
   },
   hud(ctx, t) {
