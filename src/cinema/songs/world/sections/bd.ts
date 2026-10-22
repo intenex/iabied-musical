@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { seg, smooth, easeInOutCubic } from '../../../kit/anim.ts';
-import { curveV3, curve, type KeyV3 } from '../../../kit/motion.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { loadFonts } from '../../../../motion/fonts.ts';
 import { NIGHT } from '../look.ts';
 import { E_BD } from '../copy.ts';
@@ -17,7 +17,7 @@ import { Atlas, AT } from './bd-atlas.ts';
  * and check it by reading each other; the aliens would know we meant no harm, and still wish we had never been;
  * the young species whose stars were eaten before they could grow up).
  *
- * One continuous camera (keys below, each keyed to a sung word):
+ * One continuous camera that holds still between eased moves (camPlan below, each move keyed to a sung word):
  *   B1  "Somewhere far, some aliens who got their AI right"  close on their sky (it fills the frame, a match on
  *       br's night), pulling up off the page to the plate: their constellations, the cartouche COELUM ALTERUM.
  *       On "AI right" the Keeper, CUSTOS (a lantern on a crook: their AI), floods with gold; the camera settles
@@ -54,6 +54,13 @@ const CLOSE = [0.0, 0.7] as const;
 const LAMP = [0.9, 0.25] as const;
 /** the slips: [from, to] as word keys + offsets (see slips()) */
 const SLIP_FADE = 0.35;
+/**
+ * The camera's moves (camPlan), in seconds relative to their words: the rise to the Keeper lands `rise` after "AI";
+ * the move across the gutter starts `wallFrom` after "right" ends and lands `wall` after "wall"; the push to TERRA
+ * starts `terraFrom` after "night" (after both seals have stamped on the held wide) and lands `terra` after "mean"; the pull back over the young worlds lands `young`
+ * after "never". Longer moves are calmer: keep each one's peak under ~25 px a frame (tools/mvqa/camana.py).
+ */
+const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.7, young: 1.6 };
 /** lens */
 const APERTURE = 0.05;
 /** fov (16:9, 9:16) */
@@ -67,30 +74,49 @@ let built: Promise<void> | null = null;
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** the camera's keys: [time, target (world), offset from the target (world), fov scale] */
-function camKeys(portrait: boolean): { t: number; tgt: THREE.Vector3; off: THREE.Vector3; f: number }[] {
+/**
+ * The camera's plan: a held pose per shot and one eased move into it, keyed to words. The camera holds still
+ * between the moves (r1 drifted through 13 spline keys for all 31 s and never rested, peaking at 60 px a frame);
+ * each move starts and lands at rest. [move start, move end] in seconds; target (world), offset from the target
+ * (world), fov scale. The first entry is the opening pose (no move).
+ */
+function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector3; off: THREE.Vector3; f: number }[] {
   const a = (px: number, py: number) => atlas.at(px, py);
   const P = portrait;
   return [
-    // B1: on their sky, close; up off the page; low beside the Keeper
-    { t: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
-    { t: T.aliens, tgt: a(0.3, 0.48), off: v(0, 4.9, 1.6), f: 1 },
-    { t: T.ai, tgt: a(0.38, 0.55), off: v(P ? -0.2 : -0.5, 7.4, 4.6), f: 1 },
-    { t: T.rightEnd + 0.4, tgt: a(0.44, 0.5), off: v(P ? -0.3 : -0.8, 4.2, 4.4), f: 0.92 },
-    // B2: across the gutter to the right page; the wall
-    { t: T.wall, tgt: a(1.2, 0.5), off: v(P ? -0.3 : -0.9, 7.6, 5.4), f: 1 },
-    { t: T.night, tgt: a(1.22, 0.47), off: v(P ? -0.3 : -0.8, 8.2, 6.0), f: 1 },
-    // B3: in to TERRA
-    { t: T.night + 1.6, tgt: a(P ? 1.12 : 1.18, 0.42), off: v(P ? -0.3 : -0.8, 8.6, 6.4), f: 1 },
-    { t: T.know + 1.4, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.5, 2.9, 2.6), f: 1 },
-    // B4: across the ink, the young worlds
-    { t: T.never + 0.6, tgt: P ? a(1.42, 0.33) : a(1.36, 0.36), off: P ? v(-0.1, 5.0, 3.8) : v(-0.6, 4.1, 3.4), f: 1 },
-    { t: T.allEnd + 1.6, tgt: P ? a(1.38, 0.38) : a(1.3, 0.42), off: P ? v(-0.2, 6.8, 5.0) : v(-0.8, 5.8, 4.6), f: 1 },
-    // B5: back to the whole book, then down onto its closed cover
-    { t: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
-    { t: T.all2End + 0.8, tgt: v(-1.6, 0.9, 0.2), off: v(0, P ? 22 : 13.5, P ? 11 : 8.5), f: 1 },
-    { t: T.all2End + 2.2, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
+    // B1: close on their sky (a match on br's night) ...
+    { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
+    // ... one slow rise off the page to the plate and the Keeper, landing as CUSTOS floods gold on "AI"
+    { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.4, 0.44) : a(0.38, 0.55), off: v(P ? -0.2 : -0.5, 7.4, 4.6), f: 1 },
+    // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
+    // engrave, the treaty draws and the seals stamp
+    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: v(P ? -0.3 : -0.8, 8.6, 6.4), f: 1 },
+    // B3: in to TERRA, landing on "mean"
+    { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.5, 2.9, 2.6), f: 1 },
+    // B4: back out over the ink as the young worlds surface in it
+    { t0: T.that - 0.1, t1: T.never + MOVE_IN.young, tgt: P ? a(1.36, 0.42) : a(1.3, 0.42), off: P ? v(-0.2, 6.8, 5.0) : v(-0.8, 5.8, 4.6), f: 1 },
+    // B5: back to the whole book, landing on "been" (it closes there, held) ...
+    { t0: T.allEnd + 1.4, t1: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
+    // ... then down onto its closed cover as the lamp goes out
+    { t0: T.all2End + 0.6, t1: T.end - 0.3, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
   ];
+}
+
+/** the camera at t: hold the last pose reached, or ease (min-jerk) from it into the next one */
+function camAt(portrait: boolean, t: number) {
+  const plan = camPlan(portrait);
+  let tgt = plan[0].tgt.clone();
+  let off = plan[0].off.clone();
+  let f = plan[0].f;
+  for (let i = 1; i < plan.length; i++) {
+    const m = plan[i];
+    if (t <= m.t0) break;
+    const k = minJerk(seg(t, m.t0, m.t1));
+    tgt = tgt.lerp(m.tgt, k);
+    off = off.lerp(m.off, k);
+    f += (m.f - f) * k;
+  }
+  return { tgt, off, f };
 }
 
 const section: CinemaSection = {
@@ -122,11 +148,8 @@ const section: CinemaSection = {
       lamp: 1 - smooth(seg(t, T.all2End + LAMP[0], T.end - LAMP[1])),
       glow: 1,
     });
-    // ---- the camera: one continuous move through word-keyed poses
-    const keys = camKeys(cin.portrait);
-    const tgt = curveV3(t, keys.map((k) => ({ t: k.t, p: k.tgt }) as KeyV3));
-    const off = curveV3(t, keys.map((k) => ({ t: k.t, p: k.off }) as KeyV3));
-    const f = curve(t, keys.map((k) => ({ t: k.t, v: k.f })));
+    // ---- the camera: held poses and one eased move into each (camPlan)
+    const { tgt, off, f } = camAt(cin.portrait, t);
     const pos = tgt.clone().add(off);
     const fov = (cin.portrait ? FOV.p : FOV.l) * f;
     cin.shot(pos, tgt, { fov, aperture: APERTURE, focus: off.length() });
