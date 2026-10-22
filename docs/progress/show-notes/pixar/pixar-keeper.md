@@ -122,6 +122,11 @@ Clip pair: `out/review/9-hair-18-12.75-14.45-{before,after}.mp4` (1280x720).
 camera, while 16:9 sees his face in 3/4 from another place. Try the 16:9 pin's camera place for 9:16 (pos
 [0.9, 1.45, 1.1]) aimed between June (near, left) and Felix (target about [-1.26, 1.25, -0.98]); they span about
 24 deg, and the 9:16 frame at fov 53 is 31 deg across. 3dbf5a8a (June's face whole) stands until this is judged.
+- Free-camera probes (`<M>/keeper-r8/v18/v18.jpg`): from the 16:9 place, June's face is half cut at the left. From
+  [0.5, 1.5, 1.6] to [-1.2, 1.25, -1.0] at fov 56, June is in the foreground left and Felix is in the background right
+  with his face in 3/4.
+- Pinned there (out/wt-kdev `dist-18c` :5199; `v18/pin.jpg`): Felix speaks with his face to the lens. June, turned up to
+  him, shows her cheek and ear. In QA (`c/v18c` against `c/mvis`, `qa18c-diff.txt`).
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
