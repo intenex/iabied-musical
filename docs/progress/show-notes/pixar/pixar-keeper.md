@@ -31,6 +31,17 @@ shots/).
   `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
   aspects like their neighbours, QA 13 both aspects.
 
+**13 63.89 fix, WIP** (`docs/progress/show-notes/pixar/patches/keeper-port-wides.patch`, built in wt-props `dist-p13`):
+the two `@shot` lines give exactly live's cuts. Felix's "One try." is now on him in 9:16 (66.8), and 16:9 shows both at
+the table in all three (`<M>/keeper-r8/port/n13/n13.jpg`). The new two FELIX at 66.13 is the planner's (swing -0.36,
+unpinned); the two JUNE at 67.83 resumes 63.89's pin. **Left:** pin 66.13 in both aspects, QA 13 both aspects
+(finalqa5/qadiff), push.
+
+**The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
+dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
+that rim a little (`<M>/keeper-r8/hwc/cap.jpg`). The candidate is **0.4,0.5**. Land the cap patch
+(`patches/keeper-hairwin-cap.patch`) as the opt-in version, then redo step 3's stills with it before any default.
+
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
 least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each
