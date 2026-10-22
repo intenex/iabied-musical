@@ -298,7 +298,7 @@ One line a film; "worse than live" findings are at the end.
 - **04: better (camera) at 30.4-41.8.** Live holds June's close for 21 s (20.5-41.8). New cuts to a medium of her at the laptop for "they're agents... they do it on a computer", with her eyes just off the lens (out/review/lvn/book-04-33.0.png). The rest is the same; the opening wide holds about 1.3 s longer.
 - **05: same, except one lost gesture (below).** The "E" of "Evolution" and the "En" of "Engineer" are smaller (secMax, above).
 - **06: better (camera).** The cut to the homework comes at 7.20 on Felix's look; live cut at 8.13, after 0.8 s of the back of his head. The rest is the same.
-- **07:** same (the closest of any film, 33 dB).
+- **07:** same (33 dB mean, among the closest).
 - **08:** same. The one difference is deliberate: live's temple tap on "And it knows that." (7.0) is gone, by KNOW (ba1a3976), which review r6 asked for. The temple on "I'd be the smarter mind" (24.2) is kept in both.
 - **09:** same. The cut to Felix's OTS at 4-5 comes about half a second later.
 - **09b:** same (42 dB).
