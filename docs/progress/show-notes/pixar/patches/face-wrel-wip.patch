@@ -1,0 +1,64 @@
+# face-wrel-wip.patch (pixar-face, run 8 window 2; on top of the TH change, next-face-r8): W_REL, a W's pucker lets go from 0.4 of
+# its vowel's jaw rise over 0.08 s, not after the jaw is open (review r11 item 4: "one" 10 20.47, 03~look-inside 14.07, a
+# full pucker over an open jaw for a frame). 10 20.50 pucker 1.0 -> 0.54 at jaw 0.59, 03 14.10 0.97 -> 0.35; the frame
+# before (jaw 0.27, pucker 1.0) is unchanged. Metrics vs TH: shut / closures / vowelvis / jawpeaks identical; pucker
+# one-frame moves over 0.3 2175 -> 2191 (fall 0.08; the key's own fall 2220, 0.1 2251). Parked: minor, and it adds snaps;
+# no face pass run. Apply with git apply after removing these header lines.
+diff --git a/src/cinema/look/toy/lipsync.ts b/src/cinema/look/toy/lipsync.ts
+index 25998305..25ec9284 100644
+--- a/src/cinema/look/toy/lipsync.ts
++++ b/src/cinema/look/toy/lipsync.ts
+@@ -181,6 +181,14 @@ const FV_OVER = { by: 0.85, chans: ['lipPucker', 'lipFunnel', 'lowerLipDepressL'
+  * review r9. The vowel's jaw waits for the W (as W_HOLD): its peak at least `jawAfter` s after the W is full, moved at most `jaw` s.
+  * `&toyfvw=0` off
+  */
++/**
++ * W_REL: a W's pucker lets go as its vowel's jaw opens, from `at` of the jaw's rise, over `fall` s, not after it: held whole
++ * to the vowel (W_HOLD, MISREAD.wHold) while the jaw rose 0.1 -> 0.6 in two frames, the mouth stood as a full pucker over an
++ * open jaw for a frame, the lower teeth through the lip ("one", 10 20.47 and 03~look-inside 14.07, review r11). The W keeps
++ * at least `min` s full. `&toywrel=0` off
++ */
++const W_REL = { at: 0.4, fall: 0.08, min: 0.05, on: true };
++if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toywrel') === '0') W_REL.on = false;
+ const FV_W = { fMin: 0.06, cross: 0.06, wMin: 0.03, jaw: 0.04, jawAfter: 0.06, on: true };
+ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyfvw') === '0') FV_W.on = false;
+ // (`room`, run 5: the rounding spreads back no further than VOWEL_ROOM.lead of the way through the unrounded vowel before it:
+@@ -363,6 +371,8 @@ interface LipKey {
+   vt?: number;
+   /** a W sequenced after an F/V's hold (FV_W): its lips rise as the bite lets go, not under FV_OVER */
+   seq?: boolean;
++  /** a W's vowel's jaw key (W_REL: the pucker lets go as that jaw opens) */
++  wv?: JawKey;
+ }
+ /** a closure's or F/V's hold end as lipsyncAt plays it (its minimum hold, capped by holdTo) */
+ const holdEnd = (k: LipKey) => {
+@@ -1233,11 +1243,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+         const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : reduced ? REDUCED_LIPS : 1) * (jRaw > 0 ? Math.min(1, jk.J / Math.min(JAW.max, jRaw)) : 1) * (lk < 1 ? 1 - LOUD.lips * (1 - lk) : 1);
+         if (wait > 0) jk.t0 = Math.max(jk.t0, jk.tn - JAW.rise);
+         tr.jaw.push(jk);
++        if (lastW) lastW.wv = jk;
+         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
+         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
+         // (as the closed shape with the W's lips in `extra`: a W key is a ROUND shape, held at least ROUND.min, and its pucker
+         // ran through the "uh" and opened it to an "oh")
+-        if (wOne) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips + MISREAD.wHold, shape: 'closed', w: 1, extra: MISREAD.wLips });
++        if (wOne) tr.lips.push({ t0: tn - LEAD.lips - MISREAD.wLead, t1: tn - LEAD.lips + MISREAD.wHold, shape: 'closed', w: 1, extra: MISREAD.wLips, wv: jk });
+         // (said through a square mouth, an O opens to AW: rounded, the lips' stretch was taken away, face.ts ROUND_OVER)
+         // (LIPS_MIN: a rounded vowel's lips at least `round`, unless it's a fast to/you/do, REDUCED_OO)
+         const roundMin = (sh: string, w: number) => (!fastOO && !unst && (sh === 'U' || sh === 'O') ? Math.max(LIPS_MIN.round, w) : w);
+@@ -1422,6 +1433,15 @@ function buildTrack(scene: SceneInfo, id: string): Track {
+     k.t1 = Math.max(k.t1 + lag, t0 + ROUND.min);
+     k.t0 = t0;
+   });
++  // (W_REL: a W's pucker lets go with its vowel's jaw, not after it)
++  if (W_REL.on)
++    for (const k of tr.lips) {
++      if (!k.wv) continue;
++      const rel = k.wv.tn - JAW.rise * (1 - W_REL.at);
++      if (rel >= k.t1) continue;
++      k.t1 = Math.max(k.t0 + W_REL.min, rel);
++      k.fall = W_REL.fall;
++    }
+   // (FV_W: an F/V and the W after it in turn, not one inside the other's hold)
+   if (FV_W.on) {
+     tr.lips.sort((a, b) => a.t0 - b.t0);
