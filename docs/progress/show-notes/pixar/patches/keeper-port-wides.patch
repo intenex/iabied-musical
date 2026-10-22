@@ -1,0 +1,25 @@
+# keeper-port-wides.patch (WIP, built, not QA'd): the 9:16 blockers. 13 63.89-69.50: @shot two FELIX before "One try." and @shot two JUNE before "One." restore the live release's reaction cuts (63.89 two JUNE, 66.13 two FELIX, 67.83 two JUNE), so Felix's line plays on him in 9:16; the new 9:16 two FELIX pinned as planned (i 13, swing -0.36). Still to do: QA 13 both aspects against main, push. See pixar-keeper.md RESUME HERE.
+diff --git a/show/book/13-first-try.md b/show/book/13-first-try.md
+index cc06b0be..890bc66b 100644
+--- a/show/book/13-first-try.md
++++ b/show/book/13-first-try.md
+@@ -51,5 +51,7 @@ FELIX: [quietly, almost to himself] It melted.
+ JUNE: [softly, sad] Easy call.
+ @beat 0.8
+ @do FELIX drop glass ~
++@shot two FELIX
+ FELIX: [hushed, defeated] One try.
++@shot two JUNE
+ JUNE: [barely above a whisper] One.
+diff --git a/src/cinema/look/toy/look-approved.ts b/src/cinema/look/toy/look-approved.ts
+index 3f8e9427..e1f7d3b2 100644
+--- a/src/cinema/look/toy/look-approved.ts
++++ b/src/cinema/look/toy/look-approved.ts
+@@ -460,6 +460,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
+     {"i": 10, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 51.59, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.1208, "ang": 0.28}, {"dt": 3.736, "ang": 0.28}, {"dt": 6.3512, "ang": 0.28}, {"dt": 8.7796, "ang": 0.28}]}, "sideAt": {"x": -0.0299, "y": 1.36, "z": 30.0605}}},
+     {"i": 11, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 60.93, "plan": {"adj": {"ang": -0.48, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.3552, "ang": -0.48}, {"dt": 1.184, "ang": -0.48}, {"dt": 2.0128, "ang": -0.48}, {"dt": 2.7824, "ang": -0.48}]}, "sideAt": {"x": -1.5101, "y": 1.36, "z": 30.0604}}},
+     {"i": 12, "asp": "port", "kind": "two", "subject": "JUNE", "t0": 63.89, "plan": {"asSingle": true, "twoAs": true, "adj": {"ang": 0.16, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.2688, "ang": 0.16}, {"dt": 0.896, "ang": 0.16}, {"dt": 1.5232, "ang": 0.16}, {"dt": 2.1056, "ang": 0.16}]}, "sideAt": {"x": -0.1342, "y": 1.36, "z": 30.0666}}},
++    {"i": 13, "asp": "port", "kind": "two", "subject": "FELIX", "t0": 66.13, "plan": {"asSingle": true, "twoAs": true, "adj": {"ang": -0.36, "k": 1, "dy": 0, "lead": 1, "z": 1}, "sideAt": {"x": -0.3185, "y": 1.36, "z": 30.0971}}},
+   ],
+   "book-13~ai-checks-ai": [
+     {"i": 1, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 4.35, "plan": {"adj": {"ang": 0.28, "k": 1, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 1.1496, "ang": 0.28}, {"dt": 3.832, "ang": 0.28}, {"dt": 6.5144, "ang": 0.28}, {"dt": 9.0052, "ang": 0.28}]}, "sideAt": {"x": -0.5993, "y": 1.5, "z": 30.0633}}},
