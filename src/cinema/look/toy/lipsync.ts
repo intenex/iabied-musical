@@ -231,6 +231,10 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 // frames ("out" 01 84.83-84.87) before the "oo". It rounds from `glide` of the way through the "ah". And where `room`
 // stops the lead, the shape forms over `form` s from there, not LIPS.minRise: a W after an open vowel puckered 0 -> 1.3 in one
 // frame at 30 fps, "now." 01 61.03, "away" 14 28.03, "how" 08 21.37)
+function TOY_RJAW() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyrjaw') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_RJAW;
+  return q !== null && q !== undefined && Number.isFinite(Number(q)) ? Number(q) : 0.5;
+}
 /**
  * ROUND_WAIT: a vowel right after a word that ends on a rounded one (U, O: "two", "to", "do", "who", "you", "go") waits for it: its jaw starts to rise no earlier than the rounded
  * vowel's end + `hold` (s), its peak and lips shifted by at most `max` s. With the jaw rising LEAD.jaw + JAW.rise ahead of the
@@ -239,7 +243,11 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 // (not after a W, which rounds on into its own vowel (W_HOLD), and at most `share` of the vowel: "you want" and "to invent"
 // lost their vowels, vowelvis)
 const ROUND_WAIT = { hold: 0.04, max: 0.06, share: 0.35 };
-const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'UL', 'O', 'W', 'R', 'CH']) };
+// (`rJaw`, run 8: an R vowel (er, ir, ur: "ther", "first", "work") is a loose rounding, and an unstressed rounded vowel a
+// reduced one, so each takes this share of ROUND.jaw's cut: at the full cut the stressed "THER" of "thermostat" (04 7.74)
+// opened 0.37 of its 0.6 for 3 frames, cut by its own R and the unstressed "mo"'s O rounding in, and read as stressed on
+// "stat", review-r12-a; `&toyrjaw=1` the full cut, as before)
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'UL', 'O', 'W', 'R', 'CH']), rJaw: TOY_RJAW() };
 /**
  * an r after a vowel that closes its syllable ("smart", "part", "for", "her") is the tongue's, not the lips' (RHOTIC, run 5):
  * its rounding at `post` of an R's and in its own time (no ROUND.lead): a full R's pucker, led 0.08 s, covered the "ah" of
@@ -1628,7 +1636,7 @@ export function lipsyncAt(scene: SceneInfo, id: string, t: number): { ch: Channe
       alv = Math.max(alv, k.alv * ss(ta - ra, ta, t) * (1 - ss(t1, t1 + fall, t)));
     }
     const shape = VISEME_CH[k.shape] as ChannelPose;
-    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)));
+    if (k.vowel && ROUND.shapes.has(k.shape)) rdV = Math.max(rdV, e * Math.min(1, (shape.lipPucker ?? 0) + 0.5 * (shape.lipFunnel ?? 0)) * (k.shape === 'R' || k.weak ? ROUND.rJaw : 1));
     // (FV_W: a W sequenced after a bite rises as the bite lets go, past FV_OVER)
     const to = k.seq ? seqCh : ch;
     for (const c in shape) {
