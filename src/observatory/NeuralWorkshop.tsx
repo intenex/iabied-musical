@@ -1,4 +1,7 @@
-import {useEffect,useState,type ReactNode} from 'react';
+import {useEffect,useRef,useState,type MouseEvent,type ReactNode} from 'react';
+import {SourceReader} from './SourceReader.tsx';
+import {getStudy} from './research/index.ts';
+import type {GuideSource} from './guide-stream.ts';
 import {navigate,parseRoute} from './routing.ts';
 import {LearningCheckpoint} from './LearningCheckpoint.tsx';
 import {NEURAL_CONCEPT_CHECKS} from './neural-concept-checks.ts';
@@ -46,7 +49,14 @@ const CHECKPOINTS:Record<string,{topic:'signals'|'representations'|'learning'|'g
 export function NeuralWorkshop({initialId}:{initialId?:string}){
   const active=NEURAL_CHAPTERS.find(c=>c.id===initialId)??NEURAL_CHAPTERS[0],index=NEURAL_CHAPTERS.indexOf(active);
   const [depth,setDepth]=useState<Depth>('plain');
-  useEffect(()=>setDepth('plain'),[active.id]);
+  const [source,setSource]=useState<GuideSource|null>(null),sourceTrigger=useRef<HTMLAnchorElement|null>(null);
+  useEffect(()=>{setDepth('plain');setSource(null);},[active.id]);
+  function inspectEvidence(event:MouseEvent<HTMLAnchorElement>){
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!active.research)return;
+    const study=getStudy(active.research);if(!study)return;
+    event.preventDefault();sourceTrigger.current=event.currentTarget;setSource({id:`R:${study.id}`,title:study.title,researchId:study.id});
+  }
+  function closeEvidence(){setSource(null);requestAnimationFrame(()=>sourceTrigger.current?.focus({preventScroll:true}));}
   const checkpoint=CHECKPOINTS[active.id];
   const firstMoves:Record<string,string>={neuron:'Move Daylight toward dark. Does the lamp brighten? Two readings enter a small calculation called a neuron. You can change how strongly each reading counts.',network:'Move the dot. This small network turns its position into an orange-to-teal color. Use Next step to follow the same two numbers through its calculations.',training:'Press Train the network. Its internal numbers change; the known colors of the dots stay fixed. Watch the small patterns change and combine into the large prediction map.',generalization:'These training examples fit two clues: left versus right, and height. Which will the network use? Train it, then try new examples where the clues disagree.','text-loop':'Train 80 updates. Watch the next-word bars change. Then write: each new word becomes the next input.',attention:'Press Train 40 updates. Then choose a color: the model should copy the shape beside it. Swap two shapes and see whether the answer follows. This way of mixing information is called attention.',transformer:'Press Step to see how words contribute to a shared calculation. Change what attention looks for, then watch the next-word predictions change.',superposition:'The five signals A–E are numbers that can be switched on together. Train both models to store them in just two numbers. Pause, switch on two signals, and compare what each model can recover.',dictionary:'Use Step to follow one dot: read its numbers, find six strengths, then add their contributions to rebuild it. Train dictionary changes the learned pieces. Leave one piece out to see what it contributes.',interventions:'Change input A to B. Then copy one original number into the changed run. Compare identity with display: the input stays B in both tests. Which copy brings back the original answer?'};
   return <div className="nw-workshop nw-workshop-compact"><header className="nw-hero nw-experiment-header"><p className="ob-kicker">The Neural Workshop</p><div className="nw-compass"><label htmlFor="nw-chapter-picker">Your experiment<select id="nw-chapter-picker" value={active.id} onChange={event=>navigate('learn',event.target.value,parseRoute(location.hash))}>{NEURAL_CHAPTERS.map((chapter,i)=><option key={chapter.id} value={chapter.id}>{String(i+1).padStart(2,'0')} · {chapter.short}</option>)}</select></label></div></header>
@@ -60,9 +70,10 @@ export function NeuralWorkshop({initialId}:{initialId?:string}){
         <div className="nw-transfer"><p className="nw-eyebrow">Try explaining it yourself</p><p>{active.challenge}</p></div>
         <LearningCheckpoint id={`neural-${active.id}`} title="A deeper challenge" topic={checkpoint.topic} question={checkpoint.question} choices={checkpoint.choices} correctId={checkpoint.correctId} sourceIds={checkpoint.sourceIds}/>
       </details>
-      <details className="nw-sources"><summary>Go deeper · original sources &amp; evidence limits</summary><p>These are source references, not claims that this classroom toy reproduces the research. Primary source pages checked 21 October 2026; large pages may offer PDF versions.</p>{active.sources.map(s=><div key={s.url}><a href={s.url} target={s.url.startsWith('#')?undefined:'_blank'} rel="noreferrer">{s.title} ↗</a><p>{s.scope}</p></div>)}{active.research&&<a className="nw-research-link" href={`#/research/${active.research}`}>Open the evidence record and its limitations →</a>}</details>
+      <details className="nw-sources"><summary>Go deeper · original sources &amp; evidence limits</summary><p>These are source references, not claims that this classroom toy reproduces the research. Primary source pages checked 21 October 2026; large pages may offer PDF versions.</p>{active.sources.map(s=><div key={s.url}><a href={s.url} target={s.url.startsWith('#')?undefined:'_blank'} rel="noreferrer">{s.title} ↗</a><p>{s.scope}</p></div>)}{active.research&&<a className="nw-research-link" href={`#/research/${active.research}`} target="_blank" rel="noopener noreferrer" onClick={inspectEvidence}>Read the evidence without leaving your experiment →</a>}</details>
       <details className="nw-chapter-directory nw-all-chapters"><summary>Explore all {NEURAL_CHAPTERS.length} chapters</summary><nav className="nw-chapter-nav" aria-label="Neural workshop chapters">{NEURAL_CHAPTERS.map((c,i)=><a key={c.id} href={`#/learn/${c.id}`} aria-current={c.id===active.id?'step':undefined}><span>{String(i+1).padStart(2,'0')}</span>{c.short}{c.id===active.id&&<i aria-hidden="true">↗</i>}</a>)}</nav><a href="#/journey/inside-networks">Prefer a guided trail? →</a></details>
       <section className="nw-evidence-boundary"><strong>Keep going, in the direction you choose.</strong><p>Take a question to the AI guide: ask for another example, help with the math, or a different explanation. You can edit the prepared question before sending it. An invitation code from the host is required.</p><a href={`#/guide/neural-${active.id}`}>Explore this chapter with the guide ↗</a></section>
     </article><footer className="nw-next"><div><p className="nw-eyebrow">Try the next experiment</p><p>{active.next}</p></div>{index<NEURAL_CHAPTERS.length-1?<a className="nw-primary" href={`#/learn/${NEURAL_CHAPTERS[index+1].id}`}>{String(index+2).padStart(2,'0')} · {NEURAL_CHAPTERS[index+1].short} <span aria-hidden="true">→</span></a>:<a className="nw-primary" href="#/research">Explore the research <span aria-hidden="true">→</span></a>}</footer>
+    {source&&<SourceReader source={source} onClose={closeEvidence} notice="Reading this source keeps your experiment open. It does not save or send its settings." status="Your experiment and chosen settings are still here."/>}
   </div>;
 }

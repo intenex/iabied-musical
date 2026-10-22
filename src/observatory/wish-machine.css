@@ -35,3 +35,40 @@
 
 .wm-room .wm-bench>.wm-result-actions{margin-top:0;padding:0 22px 2px;border-top:1px solid var(--wm-line)}.wm-room .wm-bench>.wm-result-actions>.wm-revise{margin-top:14px}.wm-room .wm-bench>.wm-result-actions .wm-handoff{margin-bottom:20px}.wm-room .wv-exhibit+.wm-eyebrow{display:block}
 @media(max-width:700px){.wm-room .wm-bench>.wm-result-actions{padding:0 12px 1px}.wm-room .wm-bench>.wm-result-actions>.wm-revise{margin-top:12px}.wm-room .wm-bench>.wm-result-actions .wm-handoff{margin-bottom:15px}}
+
+/* Keep the intervention, the chosen world, and its readout in one experiment. */
+.wm-room .wm-compare{margin:0 0 13px;padding:0 0 12px;border-bottom:1px solid var(--wm-line)}
+.wm-room .wm-compare label{display:block;font-size:12px;line-height:1.5;color:#e0edcf}
+.wm-room .wm-compare select{display:block;width:100%;min-width:0;min-height:44px;padding:8px 10px;margin-top:5px;border:1px solid #bcdaa673;border-radius:8px;color:#edf4df;background:#17313b;font-size:14px}
+.wm-room .wm-compare p{margin:5px 0 0;font-size:11px;line-height:1.4;color:#bbcec5}
+.wm-room .wm-compare select:focus-visible,.wm-room .wm-scene-tabs button:focus-visible{outline:2px solid #e8fac0;outline-offset:3px}
+.wm-room .wm-scene-tabs{display:flex;gap:6px;margin:0 0 7px}
+.wm-room .wm-scene-tabs button{flex:1;min-height:44px;padding:8px;border:1px solid #c0d6ad50;border-radius:8px;background:#142935;color:#c8d8cd;font-size:12px}
+.wm-room .wm-scene-tabs button[aria-pressed=true]{border-color:#d1dfad;background:#31504a;color:#f0f7d7}
+.wm-room .wm-display>.wm-result-actions{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:8px;align-items:start;border-top:1px solid var(--wm-line);padding-top:12px;margin-top:12px}
+.wm-room .wm-display>.wm-result-actions>.wm-revise{width:100%;margin:0;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.wm-room .wm-display>.wm-result-actions .wm-handoff{border:0;background:none;box-shadow:none;border-radius:0;margin:0;padding:0;min-width:0}
+.wm-room .wm-display>.wm-result-actions .wm-next{font-size:13px;padding:10px;gap:7px}
+.wm-room .wm-display>.wm-result-actions .wm-handoff>small{font-size:10px;margin-top:5px}
+.wm-room .wm-gate-scene .wv-exhibit{margin:0}
+@media(max-width:700px){
+ .ob-app[data-theme=optical] .wm-room.has-result .wm-display{padding:10px 6px}
+ .wm-room .wm-compare{margin-bottom:8px;padding-bottom:7px}
+ .wm-room .wm-compare select{font-size:13px;margin-top:3px}
+ .wm-room .wm-compare p{margin-top:3px}
+ .wm-room .wm-result-heading h2{font-size:21px;line-height:1.15;margin:3px 0 0}
+ .wm-room .wm-scoreboard{margin-bottom:8px}
+ .wm-room .wm-metrics{margin:8px 0 5px}
+ .wm-room .wm-metrics>div{padding:6px 8px}
+ .wm-room .wm-metrics strong{font-size:28px;line-height:1.2}
+ .wm-room .wm-metrics>div>span,.wm-room .wm-metrics>div>small{font-size:11px;line-height:1.35}
+ .wm-room .wm-actual{margin:5px 0 0;line-height:1.4}
+ .wm-room .wm-display>.wm-result-actions{gap:6px;margin-top:8px;padding-top:8px}
+ .wm-room .wm-display>.wm-result-actions .wm-next{font-size:12px;min-height:46px;padding:8px}
+ .wm-room .wm-display>.wm-result-actions>.wm-revise{font-size:12px;min-height:46px;padding:8px}
+ .wm-room .wm-outcome{padding:15px 12px}
+}
+@media(max-width:360px){.wm-room .wm-result-heading h2{font-size:19px}.wm-room .wm-metrics strong{font-size:26px}.wm-room .wm-metrics>div{padding:6px}.wm-room .wm-compare label{font-size:11px}.wm-room .wm-compare p{font-size:10px}.wm-room .wm-metrics>div>small{font-size:10px}}
+.wm-room .wm-score-caption{font-size:11px;line-height:1.4;color:#bed0c7;margin:8px 0 0}.wm-room .wm-score-caption+.wm-metrics{margin-top:4px}
+@media(max-width:700px){.wm-room .wm-score-caption{font-size:10px;margin-top:6px}}
+@media(max-width:700px){.ob-app[data-theme=optical] .wm-room.has-result .wm-display{scroll-margin-top:6px}}

@@ -33,3 +33,31 @@
 
 
 .wm-room .wg-comparison{margin:10px 0 11px}.wm-room .wg-comparison input{height:44px;min-height:44px}
+
+.wm-room .wg-inspector>.wg-lens-note,.wm-room .wg-inspector>.wg-inventory,.wm-room .wg-inspector>.wg-key-hint,.wm-room .wg-inspector>.wg-model-note{margin-left:12px;margin-right:12px}.wm-room .wg-inspector>.wg-model-note{margin-bottom:12px}
+.wm-room.has-result .wg-chamber{max-width:440px;margin-inline:auto}
+@media(max-width:700px){
+ .wm-room .wg-tray{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+ .wm-room button.wg-plot{aspect-ratio:1/.78;min-height:44px}
+ .wm-room .wg-chamber{padding:21px 0 4px;border-radius:25px 25px 10px 10px}
+ .wm-room .wg-housing{inset:5px 3px 20px;border-radius:20px 20px 7px 7px}
+ .wm-room .wg-optics{top:6px}
+ .wm-room .wg-chamber-foot{padding:4px 6px 0;margin-top:3px;font-size:8px;line-height:1.4}
+ .wm-room .wg-chamber-foot>span:last-child{display:none}
+ .wm-room .wg-lenses{margin-bottom:6px;gap:5px}
+ .wm-room .wg-lenses button{font-size:11px;padding:7px 4px}
+ .wm-room .wg-comparison{padding:6px 7px;gap:7px;margin:7px 0}
+ .wm-room .wg-comparison label{font-size:11px;gap:4px}
+ .wm-room .wg-comparison label>span{font-size:10px}
+ .wm-room .wg-comparison-ends{font-size:9px}
+ .wm-room .wg-inspector{margin-top:7px}
+ .wm-room .wg-inspector summary{padding:8px;font-size:11px}
+ .wm-room .wg-specimen-detail{grid-template-columns:64px minmax(0,1fr)}
+}
+@media(max-width:360px){
+ .ob-app[data-theme=optical] .wm-room:not(.has-result) .wm-display{padding-inline:6px}
+ .wm-room .wg-plot>.wg-plot-number{font-size:7px}
+ .wm-room .wg-comparison label{font-size:10px}
+}
+.wm-room .wg-frame-note{font-size:11px;line-height:1.4;color:#d2e3c8;padding:6px 8px;margin:0 0 7px;border-left:2px solid #b8d3a9;background:#c5dfb509}
+@media(max-width:700px){.wm-room .wg-chamber{padding-top:19px;padding-bottom:2px}.wm-room .wg-chamber-foot{margin-top:1px}}

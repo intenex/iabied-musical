@@ -82,6 +82,13 @@ export function WishGarden({plan,objective='flowers'}:{plan:GardenPlan;objective
   const counter=objective==='visitors'?'The entry counter':objective==='ecology'?'The species checklist':'The flower counter';
   useEffect(()=>{setFrame(24);setPlaying(false);},[plan.id]);
   useEffect(()=>{
+    const pause=()=>{if(document.hidden)setPlaying(false);};
+    const observer=new IntersectionObserver(entries=>{if(!entries[0]?.isIntersecting)setPlaying(false);});
+    if(tray.current)observer.observe(tray.current);
+    document.addEventListener('visibilitychange',pause);
+    return()=>{observer.disconnect();document.removeEventListener('visibilitychange',pause);};
+  },[]);
+  useEffect(()=>{
     if(!playing)return;
     if(frame>=24){setPlaying(false);return;}
     const timer=setTimeout(()=>setFrame(current=>Math.min(24,current+1)),180);
@@ -105,12 +112,14 @@ export function WishGarden({plan,objective='flowers'}:{plan:GardenPlan;objective
       <div className="wg-chamber-foot"><span>{comparison?(frame===0?'SHARED GARDEN · BEFORE':frame===24?'CHOSEN PLAN · AFTER':`CHANGING PLOT ${frame} OF 24`):'THE SHARED GARDEN · 24 PLOTS'}</span><span>{lens==='living'?'Living systems lens':'Counter lens'}</span></div>
     </div>
     {comparison&&<div className="wg-comparison">
-      <button type="button" className="wg-play" aria-label={playing?'Pause garden comparison':frame===24?'Replay garden comparison':'Play garden comparison'} onClick={()=>{if(playing)setPlaying(false);else{if(frame===24)setFrame(0);setPlaying(true);}}}><span aria-hidden="true">{playing?'Ⅱ':'▶'}</span></button>
+      <button type="button" className="wg-play" aria-label={playing?'Pause garden comparison':frame===24?'Replay garden comparison':'Play garden comparison'} onClick={()=>{if(playing)setPlaying(false);else{tray.current?.scrollIntoView({block:'nearest',behavior:'instant'});if(frame===24)setFrame(0);setPlaying(true);}}}><span aria-hidden="true">{playing?'Ⅱ':'▶'}</span></button>
       <div><label htmlFor={`${prefix}-comparison`}>See what the wish changed <span>{frame===0?'Before':frame===24?'After':`${frame} / 24 plots`}</span></label><input id={`${prefix}-comparison`} type="range" aria-label="Garden transformation" aria-valuetext={frame===0?'Shared garden, before the wish':frame===24?'Chosen plan, after the wish':`${frame} of 24 plots assigned to the chosen plan`} min="0" max="24" value={frame} onChange={e=>{setPlaying(false);setFrame(Number(e.target.value));}}/><div className="wg-comparison-ends"><span>Shared garden</span><span>Chosen plan</span></div></div>
     </div>}
+    {comparison&&frame<24&&<p className="wg-frame-note" role="status">Replay changes the plots. Scores stay on the full chosen plan.</p>}
+    <details className="wg-inspector" open={inspecting} onToggle={e=>setInspecting(e.currentTarget.open)}><summary><span>Inspect plot {String(selected+1).padStart(2,'0')} · <strong>{PLOT_NAMES[visible[selected]]}</strong></span><span aria-hidden="true">⌕</span></summary>
     <p className="wg-lens-note">{lens==='living'?'What survives the wish? Inspect the planting, water, and room for people.':objective==='visitors'?'The gate counts crossings. It cannot tell whether the same people came through again.':objective==='ecology'?'A species list records variety. It leaves water, crowding, and access to separate checks.':'The counter sees flower shapes. Water and access fade from its view.'}</p>
     <ul className="wg-inventory" aria-label={frame===24?'Plan plot counts':frame===0?'Shared garden plot counts':'Visible transition plot counts'}>{TYPES.map(type=><li key={type} data-type={type}><i aria-hidden="true"/><span>{PLOT_NAMES[type]}</span><strong>{counts[type]}</strong></li>)}</ul>
-    <details className="wg-inspector" open={inspecting} onToggle={e=>setInspecting(e.currentTarget.open)}><summary><span>Inspect plot {String(selected+1).padStart(2,'0')} · <strong>{PLOT_NAMES[visible[selected]]}</strong></span><span aria-hidden="true">⌕</span></summary><div className="wg-specimen-detail"><div className="wg-magnifier"><Specimen type={visible[selected]} id={`${prefix}-close`}/></div><div><label>Inspect a plot<select aria-label="Inspect a garden plot" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{visible.map((type,i)=><option key={i} value={i}>{String(i+1).padStart(2,'0')} · {PLOT_NAMES[type]}</option>)}</select></label><p role="status">{NOTES[visible[selected]]}</p></div></div></details>
-    <p id={`${prefix}-keys`} className="wg-key-hint">Arrow keys explore; Enter inspects.</p><p className="wg-model-note">Each specimen stands for one plot. Scores use separate toy units.{comparison&&' Scores above describe the complete chosen plan.'}</p>
+    <div className="wg-specimen-detail"><div className="wg-magnifier"><Specimen type={visible[selected]} id={`${prefix}-close`}/></div><div><label>Inspect a plot<select aria-label="Inspect a garden plot" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{visible.map((type,i)=><option key={i} value={i}>{String(i+1).padStart(2,'0')} · {PLOT_NAMES[type]}</option>)}</select></label><p role="status">{NOTES[visible[selected]]}</p></div></div>
+    <p id={`${prefix}-keys`} className="wg-key-hint">Arrow keys explore; Enter inspects.</p><p className="wg-model-note">Each specimen stands for one plot. Scores use separate toy units.{comparison&&' Scores above describe the complete chosen plan.'}</p></details>
   </div>;
 }

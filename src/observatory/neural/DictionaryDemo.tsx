@@ -1,6 +1,7 @@
-import {useEffect,useId,useMemo,useState} from 'react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createDictionary,dictionaryData,dictionaryForward,dictionaryMetrics,trainDictionary,matchDictionary,DICTIONARY_MAX_UPDATES,DICTIONARY_BATCH,DICTIONARY_RATE,type DictionaryModel,type Vec3} from './dictionary-model.ts';
 import {DictionaryRebuild} from './DictionaryRebuild.tsx';
+import {DictionaryExamples} from './DictionaryExamples.tsx';
 import './dictionary.css';
 
 const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
@@ -32,6 +33,7 @@ export function DictionaryDemo(){
   const [seed,setSeed]=useState(21),[lambda,setLambda]=useState(.035),[coupling,setCoupling]=useState(0),[run,setRun]=useState(()=>initial(21,.035,0)),[playing,setPlaying]=useState(false);
   const [selected,setSelected]=useState(2),[sample,setSample]=useState(3),[projection,setProjection]=useState('xy'),[reveal,setReveal]=useState(false),[previous,setPrevious]=useState<Previous>();
   const [inspected,setInspected]=useState(false),[answer,setAnswer]=useState('');
+  const trainingControls=useRef<HTMLDivElement>(null),rebuild=useRef<HTMLDivElement>(null);
   const id=useId(),data=useMemo(()=>dictionaryData(coupling),[coupling]),m=useMemo(()=>dictionaryMetrics(run.model,data.heldout,lambda),[run.model,data,lambda]);
   const f=dictionaryForward(run.model,data.heldout[sample].h),axes=PROJECTIONS[projection],omitted=AXES.find((_,k)=>!axes.includes(k));
   const match=useMemo(()=>reveal?matchDictionary(run.model,data.directions):undefined,[reveal,run.model,data]);
@@ -42,16 +44,19 @@ export function DictionaryDemo(){
   function advance(count:number){setRun(old=>{const next=trainDictionary(old.model,data.train,lambda,old.updates,count);return next.updates===old.updates?old:{...next,history:[...old.history,measurement(next.model,lambda,next.updates,coupling)]};});}
   useEffect(()=>{if(!playing)return;const timer=setInterval(()=>advance(8),60);return ()=>clearInterval(timer);},[playing,data,lambda]);
   useEffect(()=>{if(run.updates>=DICTIONARY_MAX_UPDATES)setPlaying(false);},[run.updates]);
+  useEffect(()=>{const hidden=()=>{if(document.hidden)setPlaying(false);};const observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)setPlaying(false);});if(trainingControls.current)observer.observe(trainingControls.current);document.addEventListener('visibilitychange',hidden);return()=>{observer.disconnect();document.removeEventListener('visibilitychange',hidden);};},[]);
   function restart(nextSeed=seed,nextLambda=lambda,nextCoupling=coupling){
     setPlaying(false);if(run.updates)setPrevious({seed,lambda,coupling,updates:run.updates,mse:m.mse,active:m.active});
     setSeed(nextSeed);setLambda(nextLambda);setCoupling(nextCoupling);setRun(initial(nextSeed,nextLambda,nextCoupling));
   }
   function selectLatent(j:number){setSelected(j);setInspected(true);}
+  function inspectExample(index:number){setSample(index);requestAnimationFrame(()=>{const button=rebuild.current?.querySelector<HTMLButtonElement>('.dr-play');button?.scrollIntoView({block:'center',behavior:'instant'});button?.focus({preventScroll:true});});}
   return <section className="dl-lab" aria-label="Dictionary Lab" data-updates={run.updates} data-mse={m.mse} data-active={m.active}>
     <p className="dl-kicker">Six learned pieces · a small teaching model</p>
     <div className="dl-workbench">
-      <div className="dl-actions"><button className="dl-primary" disabled={run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button onClick={()=>restart()}>Reset</button></div>
-      <DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing}/>
+      <div className="dl-actions" ref={trainingControls}><button className="dl-primary" disabled={run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button onClick={()=>restart()}>Reset</button></div>
+      <div ref={rebuild}><DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing}/></div>
+      <DictionaryExamples model={run.model} examples={data.heldout} selected={selected} onSelect={selectLatent} onInspect={inspectExample} training={playing} updates={run.updates}/>
       <details className="dl-deep-inspection"><summary>Inspect every dot &amp; change the sparsity pressure<small>Activation cloud · learned directions · held-out measurements</small></summary>
       <div className="dl-metrics" aria-label="Measured on 96 held-out synthetic examples"><span>Reconstruction error<strong data-testid="dictionary-mse">{number(m.mse,4)}</strong><small>Mean squared error · 3D</small></span><span>Active latents / input<strong data-testid="dictionary-active">{number(m.active,2)} <i>/ 6</i></strong><small>{m.inactive} inactive on this set</small></span></div>
       <div className="dl-stage">
