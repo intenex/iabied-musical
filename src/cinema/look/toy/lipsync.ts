@@ -205,7 +205,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 // (not after a W, which rounds on into its own vowel (W_HOLD), and at most `share` of the vowel: "you want" and "to invent"
 // lost their vowels, vowelvis)
 const ROUND_WAIT = { hold: 0.04, max: 0.06, share: 0.35 };
-const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'UL', 'O', 'W', 'R', 'CH']) };
 /**
  * an r after a vowel that closes its syllable ("smart", "part", "for", "her") is the tongue's, not the lips' (RHOTIC, run 5):
  * its rounding at `post` of an R's and in its own time (no ROUND.lead): a full R's pucker, led 0.08 s, covered the "ah" of
@@ -781,7 +781,7 @@ const MISREAD = {
  * "eye" ("die", "tried", "ties"); a ue is "oo" ("values", "true"); an ei or ai before r is "air" ("their", "air"); "door",
  * "floor" are "or"; and qu is a w ("question", "quit", "quite")
  */
-/** the lax oo (SPELL.ooLax) as R's half pucker; look-dev: `&toyoolax=0` off */
+/** the lax oo (SPELL.ooLax) as UL, a loose rounding; look-dev: `&toyoolax=0` off */
 const OO_LAX = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyoolax') === '0') };
 const SPELL = {
   aw: new Set(['honest', 'honestly', 'modern', 'proper', 'properly', 'promise', 'product', 'products', 'project', 'projects', 'comment', 'comments', 'common', 'model', 'models', 'monitor', 'monitors', 'novel', 'positive', 'possible', 'possibly', 'probably', 'obvious', 'obviously', 'hospital', 'document', 'documents', 'dollar', 'dollars', 'logic', 'logical', 'follow', 'following', 'gone', 'copied', 'operator', 'operators', 'optimize', 'rocket', 'rockets', 'body', 'bodies']),
@@ -805,7 +805,7 @@ const SPELL = {
   chK: /^(tech|chem|chor|chao|chara|chrom|chris|sch|mech|psych|alchem|archit|orch|stomach|ache|echo)/,
   sSh: /^(sure|surely|sugar|assure|insur)/,
   oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
-  /** an oo said with the lax, lightly rounded vowel of "put" (not the "oo" of "food"): a half pucker (R's shape), not U's full
+  /** an oo said with the lax, lightly rounded vowel of "put" (not the "oo" of "food"): UL's loose rounding, not U's full
    *  round: "Good" (18 22.5) puckered 1.18 with the funnel 0.67 over the jaw's 0.2, a dark round hole, for 0.3 s from the
    *  silence before it (run 8) */
   ooLax: /^(good|goods|goodness|goodnight|goodbye|book|books|book's|look|looks|looked|looking|took|cook|cooks|cooked|cooking|foot|wood|wooden|stood|understood|hood|childhood|hook|hooked|shook|wool)$/,
@@ -922,7 +922,7 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
     return { a: 'O', b: 'U', jaw: 0.74 };
   }
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
-  if (/^oo/.test(g) && OO_LAX.on && SPELL.ooLax.test(word)) return { a: 'R', jaw: 0.35 };
+  if (/^oo/.test(g) && OO_LAX.on && SPELL.ooLax.test(word)) return { a: 'UL', jaw: 0.3 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
   // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
   // "don't", "most", "both", "roll", "folk")

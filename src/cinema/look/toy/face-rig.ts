@@ -108,11 +108,20 @@ export const VISEME_CH = {
   // over the vowel round it, critic r13 at 19 51.98-52.32)
   R: { jawOpen: 0.2, lipPucker: 0.55, lipFunnel: 0.55 },
   W: { jawOpen: 0.05, lipPucker: 1.15, lipFunnel: 0.35 },
+  // (UL: the lax oo of "good", "book", "look" (SPELL.ooLax): the lips loosely rounded, the corners in, a soft small oval. As U
+  // "Good" (18 22.5) was a small dark round hole held 0.25 s; as R (pucker 0.55, under SEAL.from) not rounded at all, a wide
+  // toothy "eh" (run 8). Look-dev: `&toyul=jawOpen,pucker,funnel`)
+  UL: { jawOpen: 0.1, lipPucker: 0.8, lipFunnel: 0.45 },
   CH: { jawOpen: 0.14, lipFunnel: 1, lipPucker: 0.5, ...both('upperLipRaise', 0.2) },
   smile: { ...both('lipCornerPull', 1), ...both('cheekRaise', 0.55), ...both('squint', 0.2) },
   laugh: { jawOpen: 0.8, ...both('lipCornerPull', 1), ...both('cheekRaise', 1), ...both('upperLipRaise', 0.45), ...both('squint', 0.45) },
 } satisfies Record<string, ChannelPose>;
 export type VisemeCh = keyof typeof VISEME_CH;
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyul') : null;
+  const v = q?.split(',').map(Number);
+  if (v && v.length === 3 && v.every(Number.isFinite)) Object.assign(VISEME_CH.UL, { jawOpen: v[0], lipPucker: v[1], lipFunnel: v[2] });
+}
 
 /**
  * the old MouthShape (materials.ts: open, wide, smile, round, press, fv, teeth, tongue) as channels, so every mouth
