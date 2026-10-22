@@ -21,6 +21,10 @@ one-sentence note for the review page. Every new hand pin is listed below for th
 - 10 41.82-47.54: In 9:16 June now stays in frame while she speaks and gets up to switch off the light.
 - 13 63.89-69.50: In 9:16 Felix's "One try." now plays on him, with the live release's cut restored, where before it
   played on June.
+- 06 1.70-4.00: In 9:16 Felix's close at the window no longer has June's blurred hair over the left of the frame.
+- 10 14.86-16.50: In 9:16 Okafor's shot at the door is a clean over-the-shoulder, not a sliver of Felix's hair at the
+  edge.
+- 18 23.37-25.07: In 9:16 June's face stays whole in the foreground while Felix speaks at the window.
 
 **Hand pins added in this section (for the re-pin):**
 - 13 port i 13, two FELIX at 66.13 (0174b8c3);
@@ -98,7 +102,13 @@ Swings are probed with `&toyadjset` on :5199 (main); the wides are probed with a
 - 18 port wide i 5 aimed 2.4 deg right: June's face is in, and Felix stays at the window;
 - 01 port wide i 5 aimed right and lower (target [0.376, 0.95, -0.56]): Felix whole, less ceiling.
 
-QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`).
+QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`). **Landed:**
+- 06: 65c16fb6 (9:16 other-in-single 1 -> 0);
+- 10: d208f355 (9:16 foreground 5 -> 4);
+- 18: 3dbf5a8a (one 23 px back-view skin-through of Felix's hand at 23.70).
+
+01 is still in QA. Clip pairs follow (before :5197, after :5199 `dist-vis`). **Hand pins:** 06 port close i 1, 10 port two
+OKAFOR i 5, 18 port wide i 5.
 
 **The hair switch: the cap version is on main, opt-in (7ef8cba0).** `&toyhairwin=0.4,0.5` makes 18's dawn hair dark
 brown and keeps 06's night rim (`<M>/keeper-r8/hwc/cap.jpg`). **Next (item 4):** redo the near-window stills with it
