@@ -183,7 +183,15 @@ export const MORPHS = [
  */
 // (open [0.12, 0.35, 1]: from [0.2, 0.55, 0.9] a W going into an open vowel ("want", "years") held a sealed keyhole over
 // the vowel's opening, a black smear in 12's light, critic r13 at 12 11.88-11.96 and 19 51.98-52.32)
-export const SEAL = { from: 0.6, full: 0.8, open: [0.12, 0.35, 1] as [number, number, number] };
+// (mid: under a seal the lips' middle takes only (1 - mid x seal) of the jaw's parting as well, and the sides' take-back
+// with it, so they stay met: with all of it, a full pucker over a jaw at 0.15-0.21 ("Don't" 16 30.8-31.1, "sure" 01
+// 40.87-41.07) dropped the lower lip under a flat upper one, a dark D cut in the face, review r8; the chin still drops)
+export const SEAL = { from: 0.6, full: 0.8, open: [0.12, 0.35, 1] as [number, number, number], mid: 0.6 };
+// (look-dev: &toysealmid=k)
+const SEAL_MID = (() => {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toysealmid') : null;
+  return q !== null && Number.isFinite(+q) ? +q : SEAL.mid;
+})();
 const ss01 = (u: number) => {
   const t = Math.max(0, Math.min(1, u));
   return t * t * (3 - 2 * t);
@@ -201,16 +209,18 @@ export function morphWeights(c: Channels, out: number[] = new Array(MORPHS.lengt
   // (the seal gives way as the jaw opens wide, SEAL.open: sealed, a dropped jaw under a pucker opened a tall narrow slot,
   // 12 at 11.96 "want"; let go, the sides part with it into a rounder O)
   const seal = sealOf(c.lipPucker) * (1 - SEAL.open[2] * ss01((w - SEAL.open[0]) / (SEAL.open[1] - SEAL.open[0])));
+  // (SEAL.mid: the lips' parting held back under the seal, middle and sides alike)
+  const lipK = keep * (1 - SEAL_MID * seal);
   MORPHS.forEach((m, i) => {
     switch (m) {
-      case 'sealA': out[i] = w * keep * seal; break;
-      case 'sealB': out[i] = w * w * keep * seal; break;
+      case 'sealA': out[i] = w * lipK * seal; break;
+      case 'sealB': out[i] = w * w * lipK * seal; break;
       case 'sealF': out[i] = c.lipFunnel * seal; break;
       case 'sealH': out[i] = seal * keep; break;
       case 'jawA': out[i] = w; break;
       case 'jawB': out[i] = w * w; break;
-      case 'lipJawA': out[i] = w * keep; break;
-      case 'lipJawB': out[i] = w * w * keep; break;
+      case 'lipJawA': out[i] = w * lipK; break;
+      case 'lipJawB': out[i] = w * w * lipK; break;
       default: out[i] = c[m];
     }
   });
