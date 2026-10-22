@@ -63,8 +63,14 @@ const JAW = { floor: 0.1, max: 1.0, rise: 0.08, fall: 0.09, settle: 0.2, pause: 
 const JAW_CEIL = { knee: 0.55, base: 0.85, quiet: 0.72, hushed: 0.68, on: true };
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyjawceil') : null;
+  // (each field only where it parses: "0.5" alone or "0.0" left base/quiet/hushed undefined and the jaw NaN, code review r12)
   if (q === '0') JAW_CEIL.on = false;
-  else if (q) [JAW_CEIL.knee, JAW_CEIL.base, JAW_CEIL.quiet, JAW_CEIL.hushed] = q.split(',').map(Number);
+  else if (q) {
+    const v = q.split(',').map(Number), keys = ['knee', 'base', 'quiet', 'hushed'] as const;
+    keys.forEach((k, i) => {
+      if (Number.isFinite(v[i])) JAW_CEIL[k] = v[i];
+    });
+  }
 }
 /** a syllable's jaw under its mood's ceiling (JAW_CEIL; `tg` the line's tag gain at the word, tagGain) */
 function ceilJaw(J: number, tg: number) {
