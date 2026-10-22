@@ -61,9 +61,9 @@ export const LINE_CREEP = { land: 0.025, port: 0.04 };
 /** the final's F-LINE (the red stroke in close-up) cuts to F-DIAL (the whole dial) this long before "where" */
 export const F_LINE_CUT_LEAD = 0.1;
 /** RUN / F-RUN: the move onto the tubes lands this long after "sixty-five" (so the count reads still) */
-export const RUN_LAND = 0.9;
-/** BLANK (hook): the truck onto the dark second dial runs from BLANK_FROM before "knows" to "AI" */
-export const BLANK_FROM = 0.3;
+export const RUN_LAND = 1.4;
+/** BLANK (hook): the truck onto the dark second dial runs from BLANK_FROM after "But" to "mind" */
+export const BLANK_FROM = 0.1;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 /** the HAIR flags' names come up this long after each flag starts to swing in (so both are named before "A hair…") */
@@ -409,7 +409,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         // from where LINE left off (one continuous move, so the lyric under the dial's face stays clear of its print),
         // a slow truck right onto the dark second dial: blank, its plate out of frame, soft
         const p = portrait();
-        const k = minJerk(seg(t, T.h8Knows - BLANK_FROM, T.h8AI));
+        const k = minJerk(seg(t, T.h8 + BLANK_FROM, T.h8Mind));
         const m = shots.find((x) => x.id === 'LINE')!;
         m.cam(T.h8 - 1e-4, 1, mathEnd);
         const b = V(TWD.x - 0.2, TWD.y - 0.04, TWD.z + (p ? 0.8 : 0.5));
@@ -497,10 +497,12 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         const ta = p ? V(DIAL.x + 0.03, DIAL.y + 0.04, DIAL.z) : d.target;
         const f = holdFrame(p);
         o.pos.lerpVectors(a, f.pos, k1);
+        // the lens widens with the move from F-DIAL's (no jump in scale at the handoff)
+        const fov0 = p ? 34 : 30;
         // a gentle drift in on the hold, so the image stays alive
         o.pos.z -= (p ? 0.12 : 0.05) * smooth(seg(t, T.h8Line + 0.3, end));
         o.target.lerpVectors(ta, f.target, k1);
-        o.fov = f.fov;
+        o.fov = lerp(fov0, f.fov, k1);
         o.aperture = lerp(0.0035, 0.004, k1);
         o.roll = 0;
       },

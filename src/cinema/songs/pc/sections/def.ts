@@ -45,8 +45,8 @@ export const LAMP_PLACE_P = 0.82;
  *  prompt critical." starts; it leaves for each next row MOVE_LEAD s before that row's line and reaches it MOVE_DUR s
  *  after; after "stop" it lifts LIFT_OFF m off the page, still by the cut to the lamp */
 export const PAGE_IN_END = 1.2;
-export const MOVE_LEAD = 0.3;
-export const MOVE_DUR = 0.8;
+export const MOVE_LEAD = 0.4;
+export const MOVE_DUR = 1.0;
 export const LIFT_OFF = 0.04;
 /** pc-room's light knobs, as v1 and the intro use them: reflections from a probe of this hall (no studio light boxes
  *  in the chrome) and the ceiling lit round each fixture */

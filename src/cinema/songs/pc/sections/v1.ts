@@ -39,7 +39,7 @@ const SPEED_LAG = 0.02;
 /** S1: both panels held, then ONE slow eased push in to the SPEED row (its lamp and plate): it starts `lead` s before
  *  the cut to the name card and takes `dur` s, so the camera is still for the last (lead − dur) s before the cut
  *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety) */
-const PANELS_PUSH = { lead: 3.1, dur: 2.7 };
+const PANELS_PUSH = { lead: 3.8, dur: 3.4 };
 /** S1b: the cut to the curse's name card lands this long before "Curse" (s); the name words' lyric scale; the lamp's
  *  distance and how soft it is behind the words (focus in front of it) */
 const NAME_LEAD = 0.45;

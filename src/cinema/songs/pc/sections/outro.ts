@@ -38,7 +38,7 @@ const OPEN_LAND = 1.9;
 /** the slow push while the plate holds, and on the end card (fraction closer) */
 const HOLD_PUSH = 0.035;
 /** O3: the travel down to the end card takes this long from the groove (mv-14: 1.8 s ran 74 px/frame in 9:16) */
-const TRAVEL = 2.4;
+const TRAVEL = 3.0;
 /** the end card's three print-ins, in beats after the groove comes in: line 1, line 2, the rest */
 const END_BEATS = [4, 6, 10];
 /** the kettle's pose on the page: yaw (3/4 view) and pitch (seen a little from above) */

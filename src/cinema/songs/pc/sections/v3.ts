@@ -79,9 +79,12 @@ const S1_MOVE = [0.5, 1.4];
 /** S5b: the pull back from AI No. 1 to both sheets runs from PLANS_PULL[0] before L15 to PLANS_PULL[1] after its
  *  "smarter" (s) */
 const PLANS_PULL = [0.7, 0.95];
-/** S6b: the move in to the label runs from in[0] before L17 to in[1] before the second "piece"; the move back to the
- *  whole specimen from back[0] before "grown" to back[1] after "numbers" (s) */
+/** S6b: the move in to the label runs from in[0] before L17 to in[1] after the second "piece"; the move back to the
+ *  whole specimen from back[0] before "grown" to back[1] after "numbers" (s). The first must end before the second
+ *  starts (piece(2) + in[1] ≤ grown − back[0]) */
 const SPEC_MOVES = { in: [0.12, 0.15], back: [0.5, 0.2] };
+/** S6b: the window's opening frame (m wide, high): close enough that the move in to the label stays slow */
+const SPEC_WIN = [0.78, 0.66];
 /** S4b: the camera's distance from the paper in the tilt (macro), and at the pull-back */
 const CHART_NEAR = 0.36;
 const CHART_FAR_PAD = 1.12;
@@ -458,7 +461,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       const card = st.spec.world('card');
       const crown = st.spec.world('crown');
       const fov = P ? 40 : 30;
-      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), 0.95, 0.8, V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
+      const win = frameAt(cin, c.clone().add(V(-0.04, 0.0, 0)), SPEC_WIN[0], SPEC_WIN[1], V(-0.14, 0.03, 1), fov, 0.18, AP_MACRO * 2);
       const lab = frameAt(cin, card.clone().add(V(P ? 0.03 : 0.07, 0.03, 0)), P ? 0.24 : 0.36, 0.22, V(0.12, 0.08, 1), fov, 0.2, AP_MACRO * 1.2);
       const tall = frameAt(cin, crown.clone().add(V(0, -0.04, 0)), 0.6, 0.62, V(-0.05, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
       const all = frameAt(cin, c.clone().add(V(-0.02, -0.02, 0)), 0.66, 0.66, V(-0.08, 0.02, 1), fov, 0.16, AP_MACRO * 1.6);
@@ -466,7 +469,7 @@ function camera(ctx: SectionCtx, st: St, sub: SubFrame): View {
       // move back to the whole specimen as it surges on "grown", held for "billions of numbers" (mv-14: a whip in to
       // the label and three moves in the shot)
       void tall;
-      if (t < T.grown - SPEC_MOVES.back[0]) return mixV(win, lab, minJerk(seg(t, T.l17 - SPEC_MOVES.in[0], T.piece2 - SPEC_MOVES.in[1])));
+      if (t < T.grown - SPEC_MOVES.back[0]) return mixV(win, lab, minJerk(seg(t, T.l17 - SPEC_MOVES.in[0], Math.min(T.piece2 + SPEC_MOVES.in[1], T.grown - SPEC_MOVES.back[0]))));
       return mixV(lab, all, minJerk(seg(t, T.grown - SPEC_MOVES.back[0], T.numbers + SPEC_MOVES.back[1])));
     }
     case 'S6c': {

@@ -95,6 +95,8 @@ const LAMP_PUSH_REST = 0.35;
 /** S2: the push in close on the boiling runs from BOIL_PUSH[0] before "boils" to BOIL_PUSH[1] after it (s); 9:16's close
  *  frame is a little wider (cm) so that push stays slow */
 const BOIL_PUSH = [0.9, 0.5];
+/** S2: the first move (the case in the room → the face) rests this long after "water" (s) */
+const FACE_LAND = 0.4;
 const BOIL_NEAR_P = { hw: 21, hh: 38 };
 /** S3: the tilt down to panel 3b runs from S3_TILT[0] before "switches" to S3_TILT[1] after "off" (s) */
 const S3_TILT = [0.6, 0.4];
@@ -251,7 +253,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
       const near = onCore(core, V(fx * 0.6, y0 + H * 0.42), P ? BOIL_NEAR_P.hw : 30, P ? BOIL_NEAR_P.hh : 22, 12, 3, 28, asp, 0.14);
       const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
-      let f = blend(wide, face, minJerk(seg(t, sh.a, T.water)));
+      let f = blend(wide, face, minJerk(seg(t, sh.a, T.water + FACE_LAND)));
       f = blend(f, near, minJerk(seg(t, T.boils - BOIL_PUSH[0], T.boils + BOIL_PUSH[1])));
       f = blend(f, back, minJerk(seg(t, T.gone + 0.15, T.still + 0.2)));
       return { f, ap: APERTURE.core };

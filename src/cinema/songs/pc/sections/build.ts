@@ -87,6 +87,8 @@ const RODS_AFTER = 0.02;
 const GAUGE_NIGHT = { stall: 9988, climbTo: 10035, stopTo: 10052, dropFrom: 10063, slamTo: 10990 };
 /** THE GAUGE's "Stop!" on screen: its nixie caps big (S8b, and its pre-roll under S8) */
 const STOP_LOOK = { font: 'display' as const, theme: 'fire' as const, scale: 1.7 };
+/** …and its scale while S8 is still on screen (next to nothing: it must not sit on the engineer's strip) */
+const STOP_HIDDEN = 0.01;
 /** the hall's tubes: the pool over the shot's subject (row nearest the board) and the night level elsewhere */
 const POOL = { near: 1.0, mid: 0.3, far: 0.06, back: 0.4 };
 /** the hall's master level before the alarm, and under it */
@@ -970,10 +972,11 @@ const section: CinemaSection = {
     if (sh === 'S11') return { ...MANUAL, place: 'low' };
     // S0 in 9:16: the strip on the dark wall above the clock (low, it would sit on UNIT 4's big letters)
     if (sh === 'S0' && ctx.cin.portrait) return { ...ROOM_LOOK, place: 'high' };
-    // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it. It pre-rolls under S8 at the same
-    // size (and waits for the engineer's strip to rise clear), so the strip rises by its full height and the two never
-    // overlap (mv-14: "STOP!" was drawn on top of "PRESS THE EMERGENCY STOP!" for the last 0.3 s of S8)
-    if (sh === 'S8b' || sh === 'S8') return { ...ROOM_LOOK, place: 'low', clearFirst: sh === 'S8', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
+    // THE GAUGE's "Stop!": its nixie caps big, beside the instrument that sings it (S8b). Under S8 its pre-roll is
+    // kept off the engineer's printout strip (the strip's paper spans every line in the stack: "STOP!" printed faint
+    // on it for the last 0.3 s of S8, mv-14), so it arrives with the cut to the gauge that sings it
+    if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
+    if (sh === 'S8') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
     return { ...ROOM_LOOK, place: 'low' };
   },
