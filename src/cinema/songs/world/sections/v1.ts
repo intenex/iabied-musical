@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -49,6 +50,12 @@ const S1_PUSH = 0.14;
  */
 const MOVE = { BIRDS: [1.0, 0.6], SUN: [0.6, 0.3], FACTORY: [0.15, -0.15], GATE: [-0.4, 0.2] } as const;
 const WIDE = [-0.15, 2.4] as const;
+/**
+ * The factory close, shot from in front of the wire (the shared close framing stands past it, so the move down
+ * from the sun dollied under the swallows and they swept across the top of the frame, huge and blurred). The
+ * lens tightens by the extra distance so the factory frames the same.
+ */
+const FACTORY_FROM = new THREE.Vector3(3.2, 2.3, 10.5);
 /** the two arriving swallows: start this long before "birds", settle this long after "singing" */
 const LAND = [0.5, 0.5] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
@@ -65,9 +72,17 @@ let view: View;
 let IT: IntroTimes;
 let T: V1Times;
 
+/** the factory close (FACTORY_FROM) */
+function factoryPose(cin: Cinema): Pose {
+  const c = closePose(cin, 'factory');
+  const k = c.pos.distanceTo(c.target) / FACTORY_FROM.distanceTo(c.target);
+  const fov = (2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * k) * 180) / Math.PI;
+  return { pos: FACTORY_FROM.clone(), target: c.target, fov };
+}
+
 /** the gate: the factory framing slid down to the road's end, where the androids file in */
 function gatePose(cin: Cinema): Pose {
-  const f = closePose(cin, 'factory');
+  const f = factoryPose(cin);
   return { pos: f.pos.clone().add({ x: -0.6, y: -0.6, z: 3 }), target: f.target.clone().add({ x: -1.5, y: -2.2, z: 0 }), fov: f.fov * 1.05 };
 }
 
@@ -76,7 +91,7 @@ function camera(cin: Cinema, t: number) {
   const moves: { t0: number; t1: number; to: Pose }[] = [
     { t0: T.die1End + MOVE.BIRDS[0], t1: T.birds + MOVE.BIRDS[1], to: closePose(cin, 'birds') },
     { t0: T.singingEnd + MOVE.SUN[0], t1: T.climbs + MOVE.SUN[1], to: closePose(cin, 'sun') },
-    { t0: T.skyEnd + MOVE.FACTORY[0], t1: T.hum + MOVE.FACTORY[1], to: closePose(cin, 'factory') },
+    { t0: T.skyEnd + MOVE.FACTORY[0], t1: T.hum + MOVE.FACTORY[1], to: factoryPose(cin) },
     { t0: T.androids + MOVE.GATE[0], t1: T.work + MOVE.GATE[1], to: gatePose(cin) },
     { t0: T.line + WIDE[0], t1: T.line + WIDE[0] + WIDE[1], to: viewCamPose(cin) },
   ];
