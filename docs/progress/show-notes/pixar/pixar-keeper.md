@@ -51,7 +51,27 @@ so nothing changes). Not judged yet: no frames were rendered.
 **If the user prefers it:** this is a light change on one shot, so they could also pick "leave it" (the darkening is
 physically what a back-to-the-window front does). The proposal and the frames are enough for them to choose.
 
-## RESUME HERE (run 8, window 3, pixar-keeper-r9, from 14:10 UTC 2026-10-22; IN PROGRESS)
+## RESUME HERE (run 8, window 3, pixar-keeper-r9, 14:10-17:20 UTC 2026-10-22; wrapped)
+
+**State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
+--is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
+before it is an empty commit with the same message), 04932124 (the tools' aspect flag), 781c512e (review-r12.md's three
+rows that 04932124 dropped, restored). Not landed: CLOTH_WIN (below). Nothing uncommitted; no WIP branch (next-keeper-r9
+was never needed: every step landed). Servers :5196-:5198 stopped; out/wt-k2, out/wt-kdev and out/wt-props parked at
+main with their build outputs removed.
+- **CLOTH_WIN (keeper-r9b's dcd73748 on next-keeper-r9b), judged, NOT landed:** stills of 18 at 51.5/51.8/53.0/55.0
+  (16:9) and 51.8/53.0 (9:16), off against `&toyclothwin=0.35` (`<S>/cw/`; for the user: out/review/
+  9-shirtback-book-18-51.5-55.0-off-top-vs-clothwin0.35-bottom.jpg and 9-shirtback-book-18-port-53.0-off-left-vs-
+  clothwin0.35-right.jpg). Side-on to the glass (51.5) nothing changes; facing the lens (53-55) the tee goes from a dark
+  ochre-brown to a brighter ochre, the overshirt a touch lighter, the face unchanged, nothing veiled (mean frame change
+  1.5-2 of 255). Scoped (one shot) but a modest gain, not clearly better, and it changes the approved look and adds to
+  character.ts (body's): left opt-in on its branch for the user's word. review-r12-b also read the tee as no longer dark
+  by 51.67 in full-r12.
+- **For the director:** pixar.md's RESUME HERE step 4 still lists 14~warning's pins as "land ang -0.78 / k 0.6, port ang
+  -0.7"; they are now land ang -0.86 k 0.55 z 0.8 lead 0 dy 0.25 and port ang -0.8 k 1 z 1 lead 1 dy 0.25. mk9.py's DESC
+  has the two new clip pairs (`*-r9`).
+- **Tool fix:** `<S>/tools/pushstage.sh` now pins origin/main's sha once (it raced another agent's fetch and dropped their
+  rows) and refuses `@` (it took the file from out/wt-kdev, not the edited tree: the empty 4fb73863). Copy it from here.
 
 `<S>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/keeper-r9`
 (the window-2 tools copied there: w14.sh, probe.sh, qa.sh, landclip.sh, portclip.sh, tools/{allshots,camlog,poselog2}.mts,
