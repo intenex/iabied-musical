@@ -39,12 +39,11 @@ accepted sliver class, and nothing shows at 1280x720 (`port/c13/c13z.jpg`).
   held the unQA'd 10 and 19 pins. 0b999a42 reverted it before the right commit. Pass explicit file paths to pushstage,
   never `@`, unless the change is in wt-kdev.
 
-**10 41.82 fix, WIP** (`patches/keeper-port-wide10.patch`, 10984943; built in out/wt-kdev `dist-p10` :5199). It's the
-same held 9:16 wide, from the same camera place, re-aimed at June's side (target [-1.25, 1.25, -0.05], was
-[0.282, 1.2612, 0.0258]) with a wider lens (fov 58 -> 66). June stays in frame all shot: seated, standing to speak with
-her face in, at the switch near the left edge, and back (`<M>/keeper-r8/port/p10/p10b.jpg`). Felix at the door, not
-speaking, is out. **Left:** QA 10 in 9:16 (finalqa5, both aspects to be safe) against main, then land
-look-approved.ts. Also update the HOLD_WIDES comment (the frame holds June's side now).
+**10 41.82: landed, aa15b718.** It's the same held 9:16 camera, aimed at June's side (target [-1.25, 1.25, -0.05], fov
+66), and she's in frame all shot (`port/p10/p10b.jpg`, `full.jpg`). QA 10, both aspects: 9:16 framing 3 -> 2 and
+twin-hands 5 -> 4. New now that she's in frame: a head-whip and a 3 px strobe as she turns at 43.4-43.7, and a hand
+skin-through at 43.10 (nothing visible at 1080x1920). The left shelf is a dark foreground (14%), and it overlaps her by 2%
+at the switch.
 
 **19 59.84 final wide, WIP** (`patches/keeper-port-wide19.patch`). From the front middle, Ada (the doorway, head at
 -1.99, 0.99, -0.78), June (-0.68, 1.13, 0.07) and Felix (0.76, 1.16, 0.01) span 43 deg, wider than a 9:16 frame at fov 60
