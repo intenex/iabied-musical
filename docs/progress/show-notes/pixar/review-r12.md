@@ -36,7 +36,7 @@ Read from the keeper's after-clips in out/review (540x960) where full-r12-port w
 - **06 LOOK_CUT 7.20 (8cf13715): as described.** About 0.2 s (7.00-7.17) of the back of Felix's head as he turns, then the homework insert from 7.20, held through June's line (8.5-9.4). No jump before the cut. In the 5.5-6.5 close his cheek touches the left edge (a tight close, not new). `<S>/i1/06look.jpg`.
 - **10 72.59 reaction cut, 9:16 only (70bd09d5): present in full-r12-port and good.** Felix's single, then June's close at 72.60 for her line (it starts 72.53, so 2 frames late; fine), calm, eyes off-lens. `<S>/i1/10-react.jpg`.
 - **11 24.32 reaction cut, 9:16 only: present and good.** June's close from 24.33 for the rest of her line, calm. `<S>/i1/11-react.jpg`.
-- 13 66.13/67.83: checked in item 3 once 13 finishes.
+- **13 66.13 and 67.83 reaction cuts, 9:16 only: present and good.** Felix's medium for "One try." (66.5-67.5), then back to June's line at 67.83, clean in and out. `<S>/i1/13-react.jpg`.
 
 No faults to route from item 1.
 
@@ -56,6 +56,9 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 10 | 4/4 | 17/17 | none | none |
 | 11 | 0/0 | 10/10 | none | none |
 | 12 | 1/1 | 9/9 | none | none |
+| 13 | 5/5 | 14/14 | none | none |
+| 14 | 0/0 | 9/9 | none | none |
+| 15 | 0/0 | 14/14 | none | none |
 
 No new one-frame jumps so far, and the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
 
@@ -67,6 +70,9 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
 - **10:** the speaker is in frame at every line but the known ones: Okafor's voice behind the door in the door wides (1.00-1.70 and 30.5-32.0; the second is CHEAT_BACK's 16:9 item, and in 9:16 it reads the same) and 46.06 (accepted). In Okafor's door close at 2.5-3.5 his lean puts the door's edge over half his face at 3.50 (staging, the same in r11). **33.23 (known settle):** at full size it is one motion-blurred frame of Felix finishing his turn, then sharp and still from 33.27. It reads as a cut on motion, not a camera drift, so leave it. `<S>/i3/10-33.23-settle.jpg`, `<S>/i3/10-okafor-pp.jpg`.
 - **11:** clean. Felix's nod at 2.8-3.8 stays in frame (identical to r11, `<S>/i3/11-3s-pp.jpg`). The phone close at 44.5-50 holds the phone at his chin, under the mouth (identical to r11, `<S>/i3/11-phone-pp.jpg`). The 24.33 reaction cut lands 0.3 s into June's line (accepted, as live).
 - **00, 02, 03, 04, 12:** clean. The speaker is in frame at every line. The opening wides of 03 (0-1.7, 15.7-19.3) and 04 (17.8-20.4) keep Felix small at the back while he speaks (review-r11's subtle item, unchanged). At 03 39.0 and 52.0, June's line starts 0.2-0.4 s before the cut to her, which is a normal pre-lap. In 04 48.5-50.0, June leans in toward the top edge and back on a still camera, the same as r11 (`<S>/i3/04-48-pp.jpg`).
+- **05:** clean apart from two unchanged notes. Felix's medium under the lamp (1.7-10.5, 30.4-33.2) has the lampshade across the top third (review-r11's subtle item). In the wide at 43.2-47.4, June speaks for about 2 s (44.5-46.4) seen from behind, in lost profile, with her face hidden. That matches r11 and the keeper's "June's dark foreground head in 05's wide"; it is optional for the **keeper** if 05's wide is ever re-pinned. `<S>/i3/05-43-pp.jpg`.
+- **13:** clean. The establish keeps Felix speaking at the right (49e227f8 holds). At 4.17-4.33 the scene's time-skip changes the light and clothes; it is the same in r11 and is not a camera jump (`<S>/i3/13-4s-pp.jpg`). Felix's "One try." at 62.5-63.5 is delivered head-down over the glass (same as r11).
+- **Pop-scan spikes looked at (all also in r11):** 01 19.37-19.43 is the letter whipping across the frame (motion, natural). 01 92.23 is the frame after the 92.20 cut, a slow head lower with no visible pop at 360x640 (`<S>/i3/01-92-strip.jpg`, `<S>/i3/01-19-strip.jpg`).
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
