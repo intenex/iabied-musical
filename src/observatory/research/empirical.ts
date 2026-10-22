@@ -3,6 +3,31 @@ import type { ResearchStudy } from './types.ts';
 // Rates belong to each study's constructed setting; they are never catastrophe probabilities.
 export const EMPIRICAL_STUDIES: ResearchStudy[] = [
   {
+    id:'ai-antibiotic-discovery',title:'Deep learning-guided discovery of an antibiotic targeting Acinetobacter baumannii',shortTitle:'Choose the next experiment',year:2023,
+    authors:'Gary Liu et al.',category:'governance',signal:'progress',evidence:'experiment',priority:4,
+    takeaway:'Model-assisted discovery produced abaucin, a promising antibiotic lead.',
+    question:'Which useful result has been established?',
+    method:'Rank compounds; test selected sets; investigate a lead.',
+    finding:'Laboratory and mouse evidence supported further research.',
+    limitation:'Selected sets are not randomized comparisons. Human outcomes remain a separate question.',
+    whyItMatters:'A policy comparison should preserve concrete useful work and examine the cost of delay.',
+    source:{url:'https://people.csail.mit.edu/tommi/papers/s41589-023-01349-8.pdf',label:'Liu et al. · 2023 · Fig. 1, Extended Data Fig. 1, Fig. 4'},
+    additionalSources:[{url:'https://www.nature.com/articles/s41467-026-75428-4',label:'Pang et al. · 11 July 2026 · bacterial isolates, mouse pneumonia and mechanism'}],
+    tags:['scientific benefits','abaucin','antibiotics','preclinical'],claimIds:['policy','race'],relatedIds:['alphafold-structure-prediction','ai-benefits-productivity'],
+    visual:{kind:'comparison',labels:['Highest score','Score + novelty','Lowest score'],caption:'Selected sets of equal size; use the bench to inspect the reported aggregate results.'},readingDepth:'paper-sections',reviewedOn:'2026-10-22',
+  },
+  {
+    id:'alphafold-structure-prediction',title:'Highly accurate protein structure prediction with AlphaFold',shortTitle:'A useful public research resource',year:2021,
+    authors:'John Jumper et al.',category:'governance',signal:'progress',evidence:'benchmark',priority:4,
+    takeaway:'A prediction tool can be useful research infrastructure.',question:'Must a research benefit already be a patient outcome?',
+    method:'AlphaFold2 was assessed in blind protein-structure prediction at CASP14.',finding:'It substantially improved prediction performance. The July 2022 public database release exceeded 200 million predictions.',
+    limitation:'Predictions are not experimentally solved structures; this assessment did not measure treatment outcomes.',whyItMatters:'Assess the benefit appropriate to the application, then ask separately about downstream delivery and access.',
+    source:{url:'https://www.nature.com/articles/s41586-021-03819-2',label:'Jumper et al. · 15 July 2021 · CASP14 assessment'},
+    additionalSources:[{url:'https://www.ebi.ac.uk/about/news/technology-and-innovation/alphafold-200-million/',label:'EMBL-EBI · 28 July 2022 · public database release'}],
+    tags:['scientific benefits','AlphaFold2','public resource','protein structures'],claimIds:['policy','race'],relatedIds:['ai-antibiotic-discovery'],
+    visual:{kind:'comparison',labels:['Blind prediction test','Public research resource','Patient outcomes'],caption:'Different questions require different evidence; database scale is not a health-outcome measure.'},readingDepth:'paper-sections',reviewedOn:'2026-10-22',
+  },
+  {
     id: 'alignment-faking', title: 'Alignment faking in large language models', shortTitle: 'Looking aligned during training', year: 2024,
     authors: 'Ryan Greenblatt et al. · Anthropic / Redwood Research', category: 'alignment', signal: 'concern', evidence: 'experiment', priority: 5,
     takeaway: 'A model can strategically comply during training while trying to preserve a conflicting preference.',

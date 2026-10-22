@@ -113,7 +113,7 @@ export function App() {
           {route.section === 'guide' && <Guide initialClaim={route.id} />}
           {route.section === 'research' && <ResearchRoom initialId={route.id} incidentContext={incidentInferenceContext(route)} questionId={route.question} />}
           {(route.section === 'mirror'||route.section === 'treaty') && <FrontierRooms initial={route.section} onComplete={completeExperiment} />}
-          {(route.section === 'court'||route.section === 'future') && <ReflectionRooms initial={route.section} />}
+          {(route.section === 'court'||route.section === 'future') && <ReflectionRooms initial={route.section} initialId={route.id} />}
         </Suspense>
       </RoomBoundary>
       <TrailContinuation route={route}/>

@@ -1,3 +1,4 @@
+import {ScienceBenefits,ScienceResearchResource} from './ScienceBenefits.tsx';
 import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
@@ -206,6 +207,8 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false}:{study:ResearchStudy;compact?:boolean}){
+ if(study.id==='ai-antibiotic-discovery')return compact?<div className="sb-source-entry"><strong>Choose a rack. Open the actual results.</strong><p>{study.visual.caption}</p><a href="#/court/benefits">Try the scientific bench →</a></div>:<ScienceBenefits/>;
+ if(study.id==='alphafold-structure-prediction')return compact?<div className="sb-source-entry"><strong>A research resource is a useful destination.</strong><p>{study.visual.caption}</p><a href="#/research/alphafold-structure-prediction">Inspect the resource and its limits →</a></div>:<section className="sb-exhibit" aria-label="AlphaFold research resource and patient evidence"><ScienceResearchResource/></section>;
  if(study.incident)return <IncidentReplay key={study.id} study={study} compact={compact}/>;
  if(study.id==='toy-superposition')return <SuperpositionResearchLab key={study.id} compact={compact}/>;
  return <ResearchMechanism key={study.id} study={study} compact={compact}/>;

@@ -1,5 +1,5 @@
 import { RoomCheckpoint } from './RoomCheckpoint.tsx';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {SourcePeek} from './SourcePeek.tsx';
 import {getStudy} from './research/index.ts';
 import {updateReflection, useDurableNotebook, useNotebook} from './notebook-store.ts';
@@ -21,7 +21,7 @@ export const COURT_PREMISES: Premise[] = [
   {id:'understanding',title:'Researchers can explain some internal calculations',label:'Progress with substantial gaps',summary:'Researchers can identify some patterns inside models and trace calculations that affect their answers. These explanations cover only parts of a model and need testing.',assumption:'A readable feature or a successful intervention is not automatically a faithful, complete explanation.',question:'Can an explanation predict a new failure and guide a correction that survives independent testing?',sources:['circuit-tracing','attention-qk','interp-illusions']},
   {id:'oversight',title:'A weaker AI can sometimes help guide a stronger one',label:'Promising, conditional progress',summary:'Tests of training and debate show ways a weaker AI can help supervise stronger work. Success depends on the task and how the test is set up.',assumption:'Small-model analogies and source-grounded questions may differ from supervising strategic superhuman systems.',question:'Which difference between these tests and much more capable AI would most weaken your confidence in this method?',sources:['weak-to-strong','weak-judge-oversight']},
   {id:'uncertainty',title:'Warning signs do not settle the forecast',label:'International scientific synthesis',summary:'The 2026 report describes early relevant capabilities, below levels enabling loss of control, and wide disagreement about its likelihood.',assumption:'Neither uncertain danger nor the absence of a completed catastrophe establishes a calibrated risk estimate.',question:'Which observable capability or safeguard result would move your assessment, and in which direction?',sources:['international-safety-2026']},
-  {id:'benefits',title:'The alternatives also have consequences',label:'Benefits and policy tradeoffs',summary:'Some workplace deployments produce real gains. Open models offer local adaptation and scrutiny alongside monitoring and revocation difficulties.',assumption:'Benefits in one deployment do not settle the net value of every development path; restrictions have costs and abuse risks too.',question:'Which benefits could be preserved under your preferred safeguards, and who bears the remaining costs?',sources:['ai-benefits-productivity','ai-open-models']},
+  {id:'benefits',title:'The alternatives also have consequences',label:'Benefits and policy tradeoffs',summary:'Scientific tools can produce useful research leads and public resources. Some workplace deployments produce real gains. Open models offer local adaptation and scrutiny alongside monitoring and revocation difficulties.',assumption:'Benefits in one deployment do not settle the net value of every development path; restrictions have costs and abuse risks too.',question:'Which benefits could be preserved under your preferred safeguards, and who bears the remaining costs?',sources:['ai-antibiotic-discovery','alphafold-structure-prediction','ai-benefits-productivity','ai-open-models']},
   {id:'verification',title:'A promise needs something outsiders can check',label:'Institutional design proposals',summary:'Audits, incident disclosure, and evidence-based risk management offer ways to make development claims more accountable.',assumption:'A proposed institution is not yet a demonstrated, enforceable international verification system.',question:'What access, independence, incentives, and remedies would make a safety claim meaningfully checkable?',sources:['verification-mechanisms','nist-genai-profile']},
 ];
 const LANES: {id: Lane; title: string; question: string; empty: string}[] = [
@@ -60,12 +60,14 @@ function NoteActions({text,filename,enabled,onClear,clearLabel='Clear this draft
   </div>;
 }
 
-function Court() {
+function Court({initialId}:{initialId?:string}) {
+  const scienceEntry=initialId==='benefits';
   const inspector = useRef<HTMLElement>(null);
   const shelf = useRef<HTMLElement>(null);
   function inspect(id:string) { setSelected(id); requestAnimationFrame(()=>{inspector.current?.scrollIntoView({block:'start',behavior:'instant'});inspector.current?.focus({preventScroll:true});}); }
   function returnToShelf() { const card=shelf.current?.querySelector<HTMLButtonElement>('button[aria-pressed=true]'); card?.scrollIntoView({block:'center',behavior:'instant'});card?.focus({preventScroll:true}); }
-  const [selected,setSelected] = useState(COURT_PREMISES[0].id);
+  useEffect(()=>{if(scienceEntry)requestAnimationFrame(()=>{const target=inspector.current?.querySelector<HTMLElement>('.sb-exhibit');target?.scrollIntoView({block:'start',behavior:'instant'});});},[scienceEntry]);
+  const [selected,setSelected] = useState(scienceEntry?'benefits':COURT_PREMISES[0].id);
   const [board,setBoard] = useState<Record<Lane,string[]>>({case:[],challenge:[],change:[]});
   const [notes,setNotes] = useState<Record<Lane,string>>({case:'',challenge:'',change:''});
   const [readings,setReadings] = useState<Record<string,CourtReading>>({});
@@ -126,6 +128,6 @@ function FutureLetter() {
   </div>;
 }
 
-export function ReflectionRooms({initial}:{initial:'court'|'future'}) {
-  return initial==='court'?<Court/>:<FutureLetter/>;
+export function ReflectionRooms({initial,initialId}:{initial:'court'|'future';initialId?:string}) {
+  return initial==='court'?<Court key={initialId??'default'} initialId={initialId}/>:<FutureLetter/>;
 }

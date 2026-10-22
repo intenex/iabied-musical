@@ -2,6 +2,7 @@ import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {useCourtMove} from './court-mechanism-motion.ts';
 import {AUDIT_STOPS,FORECAST_BASES,auditOutcome,debateComparison,forecastEndpoint,incidentRoute,pointOnSystemRoute,systemPath,type DebateProtocol,type DebateTask,type ForecastBasis,type NistAction} from './court-systems-model.ts';
 import './court-systems-mechanisms.css';
+import {ScienceBenefits} from './ScienceBenefits.tsx';
 
 function revealSystemResult(root:Element|null){const result=root?.querySelector('.cs-result');if(!result)return;const bounds=result.getBoundingClientRect();if(bounds.top<0||bounds.bottom>window.innerHeight)result.scrollIntoView({block:'nearest',behavior:'instant'});}
 function Frame({name,title,children,boundary,running=false,complete=false}:{name:string;title:string;children:ReactNode;boundary:string;running?:boolean;complete?:boolean}){
@@ -146,7 +147,7 @@ function OpenCopies(){
     <Result title={recalled?'Removing the origin does not recall the copies':complete?'Local use and control separate':'Release changes the available choices'} gap={recalled}>{recalled?'The same copying that enables local adaptation and outside scrutiny makes monitoring and revocation harder. Net benefit still needs comparison with realistic alternatives.':complete?'Others can run, adapt and inspect their copies. Try removing the original: those independent copies are no longer controlled by that download.':'The analysis identifies benefits and risks of widely available weights. Release a copy to reveal the control tradeoff.'}</Result>
   </Frame>;
 }
-export function CourtBenefits({sourceId}:{sourceId:string}){return sourceId==='ai-open-models'?<OpenCopies/>:<WorkplaceKnowledge/>;}
+export function CourtBenefits({sourceId}:{sourceId:string}){return sourceId==='ai-antibiotic-discovery'?<ScienceBenefits/>:sourceId==='ai-open-models'?<OpenCopies/>:<WorkplaceKnowledge/>;}
 
 function AuditAccess(){
   const [access,setAccess]=useState(false),[independent,setIndependent]=useState(false),[scope,setScope]=useState<'bounded'|'all'>('bounded'),[traced,setTraced]=useState(false);const motion=useCourtMove();

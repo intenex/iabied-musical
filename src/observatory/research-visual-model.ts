@@ -156,6 +156,14 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
   state('Measure','The inspection sector examines evidence such as predeployment testing and provenance. A completed checklist is not a safety measurement.'),
   state('Manage and return','The return connection carries action and incident information back into reassessment. Context and new evidence can change the next decision.')], 'The loop is an authored depiction of the framework, not a quantitative safety score or current legal requirement.'),
 
+ 'ai-antibiotic-discovery':spec('distribution','The next experiment is a choice','Which result can a chosen experiment establish?',['Selection rule','Laboratory receipt','Patient evidence'],[
+  state('Choose an objective','Choosing what to search for comes before opening the evidence. The interactive bench separates the objective from the observed tally.'),
+  state('Open a receipt','Use the dedicated experiment bench to compare the selected sets. A displayed aggregate does not supply a randomized discovery-rate estimate.'),
+  state('Check the claim','Follow the useful lead without skipping the next evidence question. A research result and a patient outcome require different receipts.')], 'The rack is an authored reconstruction of reported aggregates, not a live model, assay or clinical experiment.'),
+ 'alphafold-structure-prediction':spec('distribution','A research shelf is a useful destination','What kind of benefit does an open prediction resource deliver?',['Prediction assessment','Research shelf','Patient outcome'],[
+  state('Assess the tool','Judge a structure-prediction system by evidence relevant to that task. Keep the assessment separate from a clinical efficacy question.'),
+  state('Use the resource','A public research resource can be a delivered benefit in its own right. Ask what work it enables before treating it as an unfinished medicine.'),
+  state('Ask a different question','A patient-outcome claim needs another evidence path. Counts of predictions and access to a database cannot answer that question alone.')], 'An editorial contrast between research infrastructure and health outcomes; no lives-saved estimate is supplied.'),
  'ai-benefits-productivity':spec('distribution','An average hides different experiences','Who benefited in the customer-support rollout?',['Support assistant','Novice workers','Experienced workers'],[
   state('One workplace','A support tool connects to workers in a single organization. The study measures resolved issues per hour, not economy-wide prosperity.'),
   state('Inspect the distribution','The novice-worker route is highlighted: gains were larger for novice and lower-skilled workers; the highest-skilled gained little.'),

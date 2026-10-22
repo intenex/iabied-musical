@@ -4,7 +4,7 @@ import { READING_TRAILS, getStudy } from './research/index.ts';
 import { chooseTrail, chooseTrailStudy, INITIAL_TRAIL_SELECTION, moveTrail, trailContext, TRAIL_LABELS, TRAIL_SIGNPOSTS } from './research-trail-model.ts';
 
 test('Every reading journey preserves canonical order, source links, settings and explicit boundaries', () => {
-  assert.deepEqual(READING_TRAILS.map(trail => [trail.id, trail.ids.length]), [['incidents',5],['appearances',5],['control',5],['inside',6],['choices',5]]);
+  assert.deepEqual(READING_TRAILS.map(trail => [trail.id, trail.ids.length]), [['incidents',5],['appearances',5],['control',5],['inside',6],['choices',7]]);
   for (const trail of READING_TRAILS) {
     assert.ok(TRAIL_LABELS[trail.id]);
     const context = trailContext(chooseTrail(INITIAL_TRAIL_SELECTION, trail.id));

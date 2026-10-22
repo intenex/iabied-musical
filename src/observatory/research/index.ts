@@ -14,7 +14,7 @@ export const READING_TRAILS = [
   {id:'appearances',title:'When passing a test is not enough',description:'Follow the gap between observed behavior and behavior in a new setting.',ids:['goal-misgeneralization','sleeper-agents','alignment-faking','evaluation-awareness','anti-scheming']},
   {id:'control',title:'How much control can we build?',description:'Start with a promising protocol, then inspect the assumptions that make it work.',ids:['ai-control','reasoning-models-monitoring','monitoring-monitorability','cot-controllability','weak-judge-oversight']},
   {id:'inside',title:'A window into the black box',description:'From distributed representations to tracing circuits—and the limits of the microscope.',ids:['toy-superposition','monosemantic-features','scaling-monosemanticity','circuit-tracing','interp-illusions','interp-illusions-reply']},
-  {id:'choices',title:'The choices outside the lab',description:'Benefits, uncertainty, measurement, and institutions belong in the same conversation.',ids:['ai-benefits-productivity','international-safety-2026','nist-genai-profile','verification-mechanisms','ai-open-models']},
+  {id:'choices',title:'The choices outside the lab',description:'Benefits, uncertainty, measurement, and institutions belong in the same conversation.',ids:['ai-antibiotic-discovery','alphafold-structure-prediction','ai-benefits-productivity','international-safety-2026','nist-genai-profile','verification-mechanisms','ai-open-models']},
 ];
 
 export function findStudies({query='',category='all',signal='all',evidence='all',sort='editorial'}:{query?:string;category?:string;signal?:string;evidence?:string;sort?:string}) {

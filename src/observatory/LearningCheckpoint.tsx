@@ -10,11 +10,23 @@ const PracticeVisual=lazy(()=>import('./PracticeVisual.tsx').then(module=>({defa
 export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean};
 export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false}:LearningCheckpointProps){
   const name=useId();const firstInput=useRef<HTMLInputElement>(null);
+  const feedback=useRef<HTMLDivElement>(null),resultHeading=useRef<HTMLHeadingElement>(null);
   const [practice,setPractice]=useState(false);
   const [selected,setSelected]=useState('');const [confidence,setConfidence]=useState<Confidence>('unsure');const [answer,setAnswer]=useState<string|null>(null);
   const {summary,durable}=useLearningProgress();
   useEffect(()=>{registerLearningChallenge(id,topic);},[id,topic]);
   useEffect(()=>{setSelected('');setAnswer(null);setConfidence('unsure');setPractice(false);},[id]);
+  useEffect(()=>{
+    if(answer===null)return;
+    const frame=requestAnimationFrame(()=>{
+      resultHeading.current?.focus({preventScroll:true});
+      const bounds=feedback.current?.getBoundingClientRect();
+      if(bounds&&(bounds.top<0||bounds.bottom>window.innerHeight)){
+        feedback.current?.scrollIntoView({block:bounds.height>window.innerHeight-32?'start':'center',behavior:'instant'});
+      }
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[answer]);
   // Deterministic authored-question ordering varies the position without moving options during a retry.
   const seed=Array.from(id).reduce((n,c)=>n+c.charCodeAt(0),0);
   const ordered=choices.map((_,index)=>choices[(index+seed)%choices.length]);
@@ -35,8 +47,8 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
         <button type="submit" className="ob-button" disabled={!selected||!correct}>Check my prediction <span aria-hidden="true">↗</span></button>
       </>}
     </form>
-    <div aria-live="polite" aria-atomic="true" className="ob-checkpoint-feedback">{answer!==null&&correct&&<>
-      <p className="ob-checkpoint-result">{answer===correctId?'Your prediction holds.':'A useful distinction to revisit.'}</p>
+    <div ref={feedback} aria-live="polite" aria-atomic="true" className="ob-checkpoint-feedback">{answer!==null&&correct&&<>
+      <h4 ref={resultHeading} tabIndex={-1} className="ob-checkpoint-result">{answer===correctId?'Your prediction holds.':'A useful distinction to revisit.'}</h4>
       {answer!==correctId&&chosen&&<p>{chosen.explanation}</p>}
       <p><strong>{correct.text}</strong> {correct.explanation}</p>
       <p className="ob-small ob-muted">{answer===correctId?'Correct on this question. Each question can earn 10 practice XP once.':'Your attempt is recorded. Read the explanation, then test the distinction again.'} A retry is practice; a successful return after 24 hours without logged practice is marked as a retest, with no extra XP.</p>
