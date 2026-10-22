@@ -4,7 +4,11 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, easeOutBack, shake, hit, clamp01, noise1 } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { PaperPuppet, REST_ARM } from '../../../heroes/hc-puppet.ts';
+import { follow, minJerk, hold } from '../../../kit/motion.ts';
+import { lineTalk, jawAt, accentAt, phraseAt, askAt, type Talk } from './speech.ts';
+import { dameAct } from './dame-act.ts';
 import { HcStamp, InkPrint, slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
@@ -12,7 +16,7 @@ import { letterReady } from '../../../heroes/hc-letter.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { CODA, SHARED } from '../copy.ts';
 import { HC } from '../palette.ts';
-import { codaTimes, type CodaTimes } from './coda-time.ts';
+import { codaTimes, type CodaTimes, CODA_LINES } from './coda-time.ts';
 import { psCard, vignette, specSheet } from './coda-art.ts';
 import { PaperCard, faceToward } from './coda-paper.ts';
 import { CodaLight, LEAF_OPEN } from './coda-light.ts';
@@ -133,6 +137,19 @@ const CARD_REST = rel(YOUTH, SLIDE + CARD_AHEAD + CARD_SKID, 0, -0.024);
 const CARD_YAW = 0.16;
 /** the standee turns his face plane this much toward the camera (rad) */
 const YOUTH_YAW = 0.12;
+/**
+ * A/H: the young man is a jointed paper puppet (heroes/hc-puppet.ts) and he says his line: the jaw on
+ * each syllable, the head dipping into "least" and "meaningful" and lifting on the question, his card
+ * rocking in its slot as he is pushed along and stopped (rad per m of lag, its spring, the largest lean);
+ * on "meaningful death?" his forearm opens toward the card (shoulder, elbow, rad); in H he looks up at
+ * her shadow as she answers (head, rad)
+ */
+const YOUTH_ACT = { jaw: 0.95, dip: 0.07, breath: 0.03, ask: 0.09, slideGain: 0.7, slideFreq: 1.5, slideZeta: 0.4, slideMax: 0.09, open: { shoulder: 0.32, elbow: 0.4 }, lookUp: 0.13 };
+/** A: the two-shot he speaks in: him whole (head and all) and his card, after the candle (world offsets from YOUTH; l / p) */
+const A_TWO = {
+  l: { pos: V(0.2, 0.27, 0.54), tgt: V(0.235, 0.09, -0.01), fov: 30 },
+  p: { pos: V(0.24, 0.33, 0.66), tgt: V(0.25, 0.1, -0.01), fov: 46 },
+};
 /** where the held cards sit in the blue light (world) */
 const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
 /** the paper hand's height (m; most of it is the sleeve running down out of frame) */
@@ -204,7 +221,10 @@ interface World {
   light: CodaLight;
   lattice: Lattice;
   theatre: Theatre;
-  youth: Silhouette;
+  youth: PaperPuppet;
+  /** his line, and hers in H (speech.ts) */
+  youthTalk: Talk;
+  dameTalk: Talk;
   card: PaperCard;
   print: InkPrint;
   stamp: HcStamp;
@@ -265,6 +285,26 @@ function cardPos(t: number) {
   const skid = CARD_SKID * smooth(seg(t, T.meaningful - 0.05, T.meaningful + 0.45));
   return youthPos(t).add(V(CARD_AHEAD + skid, 0, -0.004));
 }
+/** the young man's performance (pure in t): his line, the slide's lean, the open hand, looking up at her in H */
+function youthPose(t: number) {
+  const A = YOUTH_ACT;
+  const talk = W.youthTalk;
+  const x = (s: number) => youthPos(s).x;
+  const lag = follow(t, x, { freq: A.slideFreq, zeta: A.slideZeta, window: 2.2, hz: 240 }) - x(t);
+  const lean = Math.max(-A.slideMax, Math.min(A.slideMax, -A.slideGain * lag));
+  const open = hold(t, T.meaningful - 0.3, T.meaningful + 0.25, T.deathEnd + 0.35, T.deathEnd + 1.0);
+  const openLag = follow(t, (s) => hold(s, T.meaningful - 0.3, T.meaningful + 0.25, T.deathEnd + 0.35, T.deathEnd + 1.0), { freq: 2.0, zeta: 0.45, window: 1.4, hz: 240 });
+  const look = minJerk(seg(t, T.so2 - 0.25, T.so2 + 0.45));
+  const head = -A.dip * accentAt(t, talk) + A.breath * phraseAt(t, talk) + A.ask * askAt(t, talk) + A.lookUp * look;
+  return {
+    lean,
+    head,
+    jaw: A.jaw * jawAt(t, talk),
+    shoulder: REST_ARM.shoulder + A.open.shoulder * open,
+    elbow: REST_ARM.elbow + A.open.elbow * openLag,
+  };
+}
+
 /** which held card is up, and how far up (0 down .. 1 held in the light) */
 const HELD: { key: 'laugh' | 'stars' | 'hands' | 'locket'; at: (T: CodaTimes) => number }[] = [
   { key: 'laugh', at: (T) => T.laugh },
@@ -305,13 +345,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'A': {
       // the candle in the dark, then the young man slides his card in: wide enough to see him whole,
       // pushing in until the handwriting reads; focus racks from the flame to the card on "But"
-      const k = easeInOutCubic(seg(t, T.but, T.deathEnd + 0.3));
-      const pos = (P ? rel(BLOT, -0.18, 0.3, 0.83) : rel(BLOT, -0.22, 0.2, 0.66)).lerp(P ? rel(BLOT, -0.05, 0.3, 0.48) : rel(BLOT, -0.07, 0.22, 0.38), k);
-      const tgt = rel(BLOT, -0.13, 0.09, 0.03).lerp(rel(CARD_REST, -0.015, 0, 0), k);
+      // (the polish pass: he says the line, so the push ends on a two-shot that keeps his head and his card, A_TWO)
+      const k = minJerk(seg(t, T.but - 0.25, T.deathEnd + 0.1));
+      const two = A_TWO[P ? 'p' : 'l'];
+      const pos = (P ? rel(BLOT, -0.18, 0.3, 0.83) : rel(BLOT, -0.22, 0.2, 0.66)).lerp(YOUTH.clone().add(two.pos), k);
+      const tgt = rel(BLOT, -0.13, 0.09, 0.03).lerp(YOUTH.clone().add(two.tgt), k);
       const flame = W.light.flamePos();
       const rack = smooth(seg(t, T.but - 0.35, T.but + 0.45));
-      const focus = lerp(pos.distanceTo(flame), pos.distanceTo(cardPos(t)), rack);
-      return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.005 };
+      const focus = lerp(pos.distanceTo(flame), pos.distanceTo(youthPos(t).add(V(0.04, 0.08, 0))), rack);
+      return { pos, tgt, fov: lerp(P ? 46 : 30, two.fov, k), focus, ap: lerp(0.005, 0.003, k) };
     }
     case 'B': {
       // low behind his card, the door beyond it: the blade of blue falls across the card as the door
@@ -422,7 +464,7 @@ const section: CinemaSection = {
     theatre.root.position.copy(OFFICE.theatre.pos);
     theatre.root.scale.setScalar(OFFICE.theatre.scale);
     ctx.group.add(theatre.root);
-    const youth = new Silhouette({ kind: 'youth', figure: 'full', mode: 'standee', height: 0.2, arm: 0.35, env: cin.envMap, seed: 7 });
+    const youth = new PaperPuppet({ kind: 'youth', height: 0.2, env: cin.envMap, seed: 7, legs: 'stout' });
     ctx.group.add(youth.root);
     const card = new PaperCard(cin, { w: 0.105, h: 0.068, front: psCard() });
     ctx.group.add(card.group);
@@ -479,7 +521,9 @@ const section: CinemaSection = {
     });
     const burn = new Burn();
     ctx.group.add(burn.mesh);
-    W = { office, light, lattice, theatre, youth, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn };
+    const youthTalk = lineTalk(ctx, 'coda', CODA_LINES.death);
+    const dameTalk = lineTalk(ctx, 'coda', CODA_LINES.so);
+    W = { office, light, lattice, theatre, youth, youthTalk, dameTalk, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn };
   },
 
   update(ctx, sub: SubFrame) {
@@ -505,7 +549,7 @@ const section: CinemaSection = {
         behindGlow: s === 'B' ? BEHIND_GLOW_B : BEHIND_GLOW,
         dust: 0,
         limelight: s === 'H' || s === 'I' ? dame : 0,
-        dame: { x: DAME_X, pose: 'still', time: t },
+        dame: { x: DAME_X, pose: dameAct(t, { talk: W.dameTalk, base: () => DAME_POSES.still, amount: dame }), time: t },
         jolt: sl.jolt,
         show: HIDE,
       },
@@ -526,7 +570,7 @@ const section: CinemaSection = {
     W.youth.root.visible = !away && s !== 'C' && s !== 'D';
     W.youth.root.position.copy(yp);
     W.youth.root.rotation.y = YOUTH_YAW;
-    W.youth.update({ t, fade: 0 });
+    W.youth.set(youthPose(t));
     const cp = cardPos(t);
     W.card.set({ pos: cp, yaw: CARD_YAW - 0.05, bend: 0.0015, show: away ? 0 : 1 });
     W.card.group.updateMatrixWorld(true);

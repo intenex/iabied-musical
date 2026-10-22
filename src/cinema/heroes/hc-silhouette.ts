@@ -1101,3 +1101,9 @@ export class Silhouette {
     return out.copy(this.eye).applyMatrix4(this.paper.matrixWorld);
   }
 }
+
+// ---------------------------------------------------------------- the outlines, for jointed figures
+/** the head-unit outlines and helpers, read by heroes/hc-puppet.ts (the jointed paper puppet). Read-only. */
+export type SilPoint = P;
+export const SIL_OUTLINES = { HEADS, BUSTS, NECKWEAR, HATS, FULL, EYE } as const;
+export { splinePath as silSplinePath, extent as silExtent };

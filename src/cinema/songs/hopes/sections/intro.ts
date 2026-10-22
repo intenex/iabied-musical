@@ -10,7 +10,10 @@ import { Envelope, Tally, flight, letterReady, LETTER } from '../../../heroes/hc
 import { HcStamp } from '../../../heroes/hc-stamp.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
 import { Broadside, CastCard, Match } from './intro-title.ts';
-import { introTimes, type IntroTimes } from './intro-time.ts';
+import { introTimes, type IntroTimes, LINES_INTRO } from './intro-time.ts';
+import { lineTalk, merge, type Talk } from './speech.ts';
+import { dameAct } from './dame-act.ts';
+import { move, follow, easeIO, minJerk } from '../../../kit/motion.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈16.74) · "Ladies and gentlemen! … The
@@ -71,6 +74,14 @@ const LIME_LEAD = 0.12;
 /** B: her shadow sweeps in from (wall x, m; landscape / portrait: the 9:16 frame is narrower, so she starts in it) */
 const DAME_FROM = { l: -2.6, p: -1.75 };
 const DAME_TO = { l: -1.15, p: -0.8 };
+/** B: she is pushed off this long before "Ladies" and lands this long after "gentlemen" (a long soft landing) */
+const DAME_PUSH = 0.08;
+const DAME_LAND = 0.12;
+/** B: the MC's fling on "gentlemen": starts FLING.lead before it, lands FLING.after past it, with a small draw-back
+ *  (antic), an overshoot (over) and a settle (s); the forearm trails the upper arm (trail × the lag, rad) */
+const FLING = { lead: 0.2, after: 0.12, antic: 0.07, over: 0.09, settle: 0.5, trail: -0.9 };
+/** B: after the line her arm comes halfway down over [gentlemenEnd + SETTLE[0], + SETTLE[1]] */
+const SETTLE = [0.55, 1.5] as const;
 /** B: her playbill drops down the wall into the limelight beside her from "gentlemen" + CARD_LAG, over
  *  CARD_SLIDE s (a poster-sized cast card: scale × the little card, on the wall left of her shadow) */
 const CARD_LAG = 0.2;
@@ -139,6 +150,8 @@ interface State {
   stamp: HcStamp;
   T: IntroTimes;
   trayT: number[];
+  /** her two lines (speech.ts): "Ladies and gentlemen!" and the reasons line she starts before the cut */
+  talk: Talk;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -188,7 +201,8 @@ const section: CinemaSection = {
     ctx.group.add(stamp.group);
     const T = introTimes(ctx);
     const trayT = TRAY_WORDS.map((w) => T[w]);
-    ST.set(ctx, { office, theatre, match, env, tray, sheet, debCard, choCard, tally, stamp, T, trayT });
+    const talk = merge([lineTalk(ctx, 'intro', LINES_INTRO[0]), lineTalk(ctx, 'intro', LINES_INTRO[1])]);
+    ST.set(ctx, { office, theatre, match, env, tray, sheet, debCard, choCard, tally, stamp, T, trayT, talk });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -203,10 +217,19 @@ const section: CinemaSection = {
     const lampOn = t < LAMP_CLICK ? 0 : 1 - Math.exp(-(t - LAMP_CLICK) / 0.035);
     const chain = t >= LAMP_CLICK - 0.12 ? Math.sin(clamp01((t - LAMP_CLICK + 0.12) / 0.3) * Math.PI) : 0;
     const limeOn = smooth(seg(t, T.ladies - LIME_LEAD, T.ladies - LIME_LEAD + 0.06));
-    const sweep = easeInOutCubic(seg(t, T.ladies - 0.05, T.gentlemen + 0.05));
-    const fling = smooth(seg(t, T.gentlemen - 0.15, T.gentlemen + 0.12));
-    const settle = smooth(seg(t, T.gentlemenEnd + 0.6, T.gentlemenEnd + 1.4));
-    const pose = damePose(damePose(DAME_POSES.idle, DAME_POSES.mc, fling), DAME_POSES.idle, settle * 0.5);
+    // her slide along the wall: pushed off on "Ladies", a long soft landing on "gentlemen"
+    const dameX = (s: number) => lerp(DAME_FROM[P ? 'p' : 'l'], DAME_TO[P ? 'p' : 'l'], easeIO(seg(s, T.ladies - DAME_PUSH, T.gentlemen + DAME_LAND), 1.7, 2.6));
+    // the MC's arm: a small draw back, the fling on "gentlemen", an overshoot and a settle; the forearm trails it
+    const fling = (s: number) => move(s, T.gentlemen - FLING.lead, T.gentlemen + FLING.after, { antic: FLING.antic, anticDur: 0.16, over: FLING.over, settle: FLING.settle });
+    const settle = minJerk(seg(t, T.gentlemenEnd + SETTLE[0], T.gentlemenEnd + SETTLE[1]));
+    const base = (s: number) => {
+      const f = fling(s);
+      const p = damePose(damePose(DAME_POSES.idle, DAME_POSES.mc, f), DAME_POSES.idle, minJerk(seg(s, T.gentlemenEnd + SETTLE[0], T.gentlemenEnd + SETTLE[1])) * 0.5);
+      p.arm = lerp(lerp(DAME_POSES.idle.arm, DAME_POSES.mc.arm, f), DAME_POSES.idle.arm, settle * 0.5);
+      return p;
+    };
+    const elbowLag = follow(t, fling, { freq: 2.2, zeta: 0.4, window: 1.2, hz: 240 }) - fling(t);
+    const pose = dameAct(t, { talk: S.talk, base: (s) => ({ ...base(s), elbow: elbowLag * FLING.trail }), x: dameX, amount: limeOn });
     // the limelight fades as the camera leaves the wall (her shadow stays in the room, unseen)
     const lime = limeOn * (1 - smooth(seg(t, T.the - 0.2, T.the + 0.6)));
     const shots = [T.the + SHOT_LAG, ...S.trayT.map((x) => x - 0.32)];
@@ -218,7 +241,7 @@ const section: CinemaSection = {
         door: 1,
         dust: shot === 'A1' ? 0.6 : 1,
         limelight: lime,
-        dame: { x: lerp(DAME_FROM[P ? 'p' : 'l'], DAME_TO[P ? 'p' : 'l'], sweep), pose, time: t },
+        dame: { x: dameX(t), pose, time: t },
         flap: tubeFlap(t, shots),
         jolt: tubeThunk(t, shots) * 0.4,
       },

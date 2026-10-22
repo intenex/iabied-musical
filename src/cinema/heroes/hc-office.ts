@@ -124,7 +124,19 @@ export interface DamePose {
   lean: number;
   nod: number;
   plume: number;
+  /** the hinged jaw, 0 shut .. 1 open (DAME_JAW_MAX); driven by songs/hopes/sections/speech.ts */
+  jaw?: number;
+  /** the plumes' follow-through (rad, added; + sweeps them back): the caller springs it after the head */
+  plumeLag?: number;
+  /** the forearm's own bend (rad, added at the elbow) and the gloved hand's turn (rad, added) */
+  elbow?: number;
+  wrist?: number;
 }
+/** the dame's jaw at its widest (rad) */
+export const DAME_JAW_MAX = 0.3;
+/** the jaw's hinge, just behind and above the mouth's corner, and the corner itself (head-local dame units) */
+const DAME_HINGE: [number, number] = [0.025, 0.07];
+const DAME_MOUTH: [number, number] = [0.038, 0.0615];
 export const DAME_POSES: Record<'idle' | 'mc' | 'still' | 'point', DamePose> = {
   idle: { arm: 0.15, fan: 0.6, lean: 0, nod: 0, plume: 0.6 },
   mc: { arm: 1, fan: 1, lean: -0.35, nod: 0.2, plume: 1 },
@@ -133,7 +145,18 @@ export const DAME_POSES: Record<'idle' | 'mc' | 'still' | 'point', DamePose> = {
 };
 export function damePose(a: DamePose, b: DamePose, k: number): DamePose {
   const u = clamp01(k);
-  return { arm: lerp(a.arm, b.arm, u), fan: lerp(a.fan, b.fan, u), lean: lerp(a.lean, b.lean, u), nod: lerp(a.nod, b.nod, u), plume: lerp(a.plume, b.plume, u) };
+  const o = (x?: number) => x ?? 0;
+  return {
+    arm: lerp(a.arm, b.arm, u),
+    fan: lerp(a.fan, b.fan, u),
+    lean: lerp(a.lean, b.lean, u),
+    nod: lerp(a.nod, b.nod, u),
+    plume: lerp(a.plume, b.plume, u),
+    jaw: lerp(o(a.jaw), o(b.jaw), u),
+    plumeLag: lerp(o(a.plumeLag), o(b.plumeLag), u),
+    elbow: lerp(o(a.elbow), o(b.elbow), u),
+    wrist: lerp(o(a.wrist), o(b.wrist), u),
+  };
 }
 export interface DameState {
   x?: number;
@@ -547,6 +570,7 @@ class DameCutout {
   private armU = new THREE.Group();
   private armL = new THREE.Group();
   private hand = new THREE.Group();
+  private jawG = new THREE.Group();
   private plumes: THREE.Group[] = [];
   constructor() {
     // never drawn to the camera (no colour, no depth), but it renders into the shadow maps
@@ -555,6 +579,20 @@ class DameCutout {
       const sh = new THREE.Shape();
       sh.moveTo(pts[0][0], pts[0][1]);
       sh.splineThru(pts.slice(1).concat([pts[0]]).map(([x, y]) => new THREE.Vector2(x, y)));
+      return sh;
+    };
+    // a closed Catmull-Rom outline as Béziers, with sharp corners where a point's third value is 1
+    // (the profile's nose tip, lips and chin keep their edge; the cranium stays round)
+    const profile = (pts: [number, number, number?][]) => {
+      const sh = new THREE.Shape();
+      const n = pts.length;
+      const at = (i: number) => pts[((i % n) + n) % n];
+      sh.moveTo(at(0)[0], at(0)[1]);
+      for (let i = 0; i < n; i++) {
+        const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+        const k1 = p1[2] ? 0 : 1 / 6, k2 = p2[2] ? 0 : 1 / 6;
+        sh.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * k1, p1[1] + (p2[1] - p0[1]) * k1, p2[0] - (p3[0] - p1[0]) * k2, p2[1] - (p3[1] - p1[1]) * k2, p2[0], p2[1]);
+      }
       return sh;
     };
     const poly = (pts: [number, number][]) => {
@@ -611,24 +649,52 @@ class DameCutout {
     // the head: profile toward +x (brow, nose, lips, chin), a chignon behind
     this.head.position.set(0, 0.85, 0);
     this.body.add(this.head);
+    // the head, cut for a hinged jaw (a shadow puppet's mouth on a thread): a grande dame's profile (high
+    // brow, a straight nose, full lips, a firm chin). The upper head keeps the brow, nose, upper lip, the
+    // throat and the back of the head; the jaw (the lower lip and the chin) hangs from a hinge just behind
+    // the mouth's corner and tucks under the cheek, so the lips part in a wedge when it drops
     mesh(
-      smooth([
-        [-0.04, 0.0],
-        [0.02, 0.0],
-        [0.045, 0.02],
-        [0.052, 0.035],
-        [0.048, 0.045],
-        [0.056, 0.058],
-        [0.068, 0.075],
-        [0.056, 0.082],
-        [0.055, 0.1],
-        [0.045, 0.13],
-        [0.0, 0.15],
-        [-0.045, 0.13],
-        [-0.058, 0.08],
+      profile([
+        [DAME_MOUTH[0], DAME_MOUTH[1], 1],
+        [0.053, 0.0615, 1],
+        [0.0572, 0.0662],
+        [0.0545, 0.0718, 1],
+        [0.0556, 0.0776],
+        [0.0624, 0.0842, 1],
+        [0.0508, 0.0995],
+        [0.0525, 0.1118],
+        [0.0455, 0.128],
+        [0.0215, 0.1452],
+        [-0.02, 0.1458],
+        [-0.0505, 0.1118],
+        [-0.0555, 0.075],
+        [-0.036, 0.04],
+        [-0.03, 0.0, 1],
+        [0.012, 0.0, 1],
+        [0.018, 0.02],
+        [0.03, 0.03],
+        [0.036, 0.046],
       ]),
       this.head,
     );
+    this.jawG.position.set(DAME_HINGE[0], DAME_HINGE[1], 0);
+    this.head.add(this.jawG);
+    const jawMesh = mesh(
+      profile([
+        [DAME_MOUTH[0], DAME_MOUTH[1], 1],
+        [0.053, 0.0612, 1],
+        [0.0556, 0.0578],
+        [0.0512, 0.0522, 1],
+        [0.0542, 0.0442],
+        [0.0498, 0.0352, 1],
+        [0.035, 0.028],
+        [0.024, 0.036],
+        [0.02, 0.056],
+        [0.024, 0.071, 1],
+      ]),
+      this.jawG,
+    );
+    jawMesh.position.set(-DAME_HINGE[0], -DAME_HINGE[1], 0);
     mesh(smooth([[-0.05, 0.07], [-0.095, 0.085], [-0.1, 0.115], [-0.07, 0.13], [-0.04, 0.12]]), this.head);
     // the hat: a broad brim cocked up in front, a crown, a bow, three towering ostrich plumes sweeping back
     mesh(
@@ -711,12 +777,16 @@ class DameCutout {
   set(p: DamePose, time: number) {
     this.body.rotation.z = p.lean * 0.1;
     this.head.rotation.z = p.nod * 0.2 + p.arm * 0.08;
-    // the arm: 0 hangs by her side, 1 flung up and out toward +x (presenting the door)
-    this.armU.rotation.z = lerp(0.12, 2.25, p.arm) + Math.sin(time * 2.3) * 0.03 * p.arm;
-    this.armL.rotation.z = lerp(0.18, 0.1, p.arm);
-    this.hand.rotation.z = lerp(0.1, -0.35, p.arm);
+    this.jawG.rotation.z = -DAME_JAW_MAX * clamp01(p.jaw ?? 0);
+    // the arm: 0 hangs by her side, 1 flung up and out toward +x (presenting the door); the caller
+    // performs it (no idle wobble of its own)
+    this.armU.rotation.z = lerp(0.12, 2.25, p.arm);
+    this.armL.rotation.z = lerp(0.18, 0.1, p.arm) + (p.elbow ?? 0);
+    this.hand.rotation.z = lerp(0.1, -0.35, p.arm) + (p.wrist ?? 0);
+    // the plumes: a slow drift in the room's air, and the follow-through the caller springs after her head
     this.plumes.forEach((pl, i) => {
-      pl.rotation.z = [-0.05, 0.2, -0.35][i] + Math.sin(time * (1.4 + i * 0.37) + i * 1.7) * 0.05 * (0.3 + p.plume);
+      const drift = Math.sin(time * (0.55 + i * 0.13) + i * 1.7) * 0.035 * (0.3 + p.plume);
+      pl.rotation.z = [-0.05, 0.2, -0.35][i] + drift + (p.plumeLag ?? 0) * [1, 1.25, 0.8][i];
     });
   }
 }

@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01, shake } from '../../../kit/anim.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
 import { Theatre, PAINT } from '../../../heroes/hc-theatre.ts';
@@ -11,7 +11,9 @@ import { Cabinet } from '../../../heroes/hc-cabinet.ts';
 import { VOICES } from '../look.ts';
 import { CABINET, CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
 import { HC } from '../palette.ts';
-import { finalTimes, type FinalTimes } from './final-time.ts';
+import { finalTimes, type FinalTimes, FINAL_LINE } from './final-time.ts';
+import { lineTalk, merge, type Talk } from './speech.ts';
+import { dameAct } from './dame-act.ts';
 import { wallCaster } from './coda-light.ts';
 import { PLACE } from './v4-set.ts';
 
@@ -82,6 +84,8 @@ const SWIRL_AP = 0.014;
 const SECONDARY = 0.2;
 /** the debunker's shadow on the wall (builder A's DameState x) */
 const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
+/** her two lines with the company (speech.ts) */
+let DAME_TALK: Talk;
 /** grade */
 const GRADE = { exposure: 0.92, vignette: 0.45, bloom: 0.36 };
 /** A: the toy stage's footlights */
@@ -224,6 +228,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
 const section: CinemaSection = {
   async setup(ctx) {
     T = finalTimes(ctx);
+    DAME_TALK = merge([lineTalk(ctx, 'final', FINAL_LINE, 0), lineTalk(ctx, 'final', FINAL_LINE, 1)]);
     const cin = ctx.cin;
     await letterReady();
     const office = await HcOffice.create(cin, { dust: 700 });
@@ -288,7 +293,8 @@ const section: CinemaSection = {
         doorOpen: 1,
         behindGlow: 0.2,
         limelight: s === 'A' ? lerp(1, SECONDARY, craneK(t)) : 0,
-        dame: { x: DAME_X, pose: 'mc', time: t },
+        // she sings with the company ("in full cry"): the jaw, the head into the words, the arm's lift (dame-act.ts)
+        dame: { x: DAME_X, pose: dameAct(t, { talk: DAME_TALK, base: () => DAME_POSES.mc }), time: t },
         jolt: 0.4 * button,
         show: { tray: false, tube: false, pigeonholes: false, lamp: false },
       },
