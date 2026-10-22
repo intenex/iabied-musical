@@ -669,7 +669,7 @@ const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reac
  * (up to SEAT_TWIST.follow by `far`[1] rad round, from `far`[0]), as seated: at its usual share the eyes kept 0.3 of the
  * turn, 20 deg in the head. `__toyAB.turnsit`
  */
-const TURN_SIT = { in: 0.35, walk: 0.6, gap: 0.5, soft: 1.0, max: 1.2, far: [0.6, 1.1] as const, behind: [2.6, 2.9] as const };
+const TURN_SIT = { in: 0.35, walk: 1.0, gap: 0.5, soft: 1.0, max: 1.2, far: [0.6, 1.1] as const, behind: [2.6, 2.9] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
