@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: 0.15, max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
@@ -67,11 +67,20 @@ for (const film of films) {
     const sr = 16000, H = Math.round(FIT.hop * sr), W = Math.round(FIT.win * sr);
     const nF = Math.max(0, Math.floor((x.length - W) / H));
     const raw = new Float64Array(nF);
+    // (each frame's zero-crossing rate, Hz: a vowel's under ~1500, an s's, sh's or f's hiss 3000-7000; FIT.zcr)
+    const zcr = new Float64Array(nF);
     for (let f = 0; f < nF; f++) {
-      let s = 0;
-      for (let k = f * H; k < f * H + W; k++) s += (x[k] / 32768) ** 2;
+      let s = 0, z = 0;
+      for (let k = f * H; k < f * H + W; k++) {
+        s += (x[k] / 32768) ** 2;
+        if (k > f * H && x[k] >= 0 !== x[k - 1] >= 0) z++;
+      }
       raw[f] = 20 * Math.log10(Math.sqrt(s / W) + 1e-9);
+      zcr[f] = z / (W / sr) / 2;
     }
+    const voiced1 = (f: number) => !(FIT.zcr > 0) || zcr[Math.max(0, Math.min(nF - 1, f))] < FIT.zcr;
+    // (a vowel is voiced for `vlen` frames each side of its peak: a stop's release burst, one frame, isn't one; "six"'s k at 14)
+    const voiced = (f: number) => { for (let g = f - FIT.vlen; g <= f + FIT.vlen; g++) if (!voiced1(g)) return false; return true; };
     const db = raw.map((v, f) => (raw[Math.max(0, f - 1)] + v + raw[Math.min(nF - 1, f + 1)]) / 3);
     const tOf = (f: number) => f * FIT.hop + FIT.win / 2;
     const fits: Record<number, number[]> = {};
@@ -93,11 +102,13 @@ for (const film of films) {
     const peaksIn = (wa: number, wb: number, k: number) => {
       const f0 = Math.max(1, Math.ceil((wa - FIT.win / 2) / FIT.hop)), f1 = Math.min(nF - 2, Math.floor((wb - FIT.win / 2) / FIT.hop));
       if (f1 - f0 < 4) return null;
+      // (FIT.zcr: only voiced frames: the loudest 20 ms of "us", "is", "it's" is often its s, and 262 syllables over the show
+      // were fitted to a hiss, the vowel opening on the s; "eighty-six" 14 38.36 and 38.92)
       let top = -Infinity;
-      for (let f = f0; f <= f1; f++) top = Math.max(top, db[f]);
+      for (let f = f0; f <= f1; f++) if (voiced(f)) top = Math.max(top, db[f]);
       if (top < FIT.floor) return null;
       const cand: number[] = [];
-      for (let f = f0; f <= f1; f++) if (db[f] >= db[f - 1] && db[f] >= db[f + 1] && db[f] > top - FIT.range) cand.push(f);
+      for (let f = f0; f <= f1; f++) if (voiced(f) && db[f] >= db[f - 1] && db[f] >= db[f + 1] && db[f] > top - FIT.range) cand.push(f);
       cand.sort((p, q) => db[q] - db[p]);
       const pk: number[] = [];
       for (const f of cand) {
@@ -108,6 +119,30 @@ for (const film of films) {
       const pt = pk.sort((p, q) => p - q).map(tOf);
       return pt.some((p) => p < wa + FIT.edge || p > wb - FIT.edge) ? null : pt;
     };
+    // (FIT.borrow: a one-syllable word with no voiced peak in its span or the silence round it takes the last voiced peak of the
+    // word before when that word's span holds one more than its syllables, and the word before refits short of it: the
+    // aligner ran "eighty"'s y over six's vowel, 14 38.24-38.56 against the voice's i at 38.47-38.63, and put "six" on its "ks")
+    const borrow = new Map<number, number>(), endAt = new Map<number, number>();
+    if (FIT.borrow > 0)
+      for (let wi = 1; wi < ws.length; wi++) {
+        const w = ws[wi], pw = ws[wi - 1];
+        if (![w.ta, w.tb, pw.ta, pw.tb].every(Number.isFinite)) continue;
+        const sp = syllableSpans(text.slice(w.s0, w.k)) as [number, number][] | null, spp = syllableSpans(text.slice(pw.s0, pw.k)) as [number, number][] | null;
+        if (!sp || sp.length !== 1 || !spp || !spp.length) continue;
+        // (not a word that starts on the lips, b p m f v: squeezed to the new boundary, the B of "But" (09~speed-limits 10.74)
+        // never shut)
+        if (/^[bpmfv]/i.test(text.slice(w.s0, w.k))) continue;
+        const nw = ws[wi + 1];
+        if (peaksIn(w.ta, w.tb, 1) || peaksIn(Math.max(w.ta - FIT.ext, pw.tb), Math.min(w.tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), 1)) continue;
+        const pp = peaksIn(pw.ta, Math.max(pw.tb, w.ta), spp.length + 1);
+        if (!pp) continue;
+        const b = pp[pp.length - 1];
+        if (w.ta - b > FIT.borrow) continue;
+        borrow.set(wi, b);
+        if (process.env.BORROW) console.log(`  borrow: ${film} "${text.slice(pw.s0, pw.k)} ${text.slice(w.s0, w.k)}" ${(w.ta - b).toFixed(3)} s`);
+        endAt.set(wi - 1, b - FIT.sep / 2);
+      }
+    const bound = new Map<number, number>();
     for (let wi = 0; wi < ws.length; wi++) {
       const { s0, k } = ws[wi];
       const word = text.slice(s0, k);
@@ -128,8 +163,9 @@ for (const film of films) {
       // (inside the word; failing that, into the silence either side of it, `ext` s at most and not into the words round it: the
       // aligner squeezed or shifted some words off their syllables)
       const pw = ws[wi - 1], nw = ws[wi + 1];
-      let pt = peaksIn(ta, tb, spans.length);
-      if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity), spans.length);
+      const bw = borrow.get(wi);
+      let pt = bw !== undefined ? [bw] : peaksIn(ta, Math.min(tb, endAt.get(wi) ?? tb), spans.length);
+      if (!pt) pt = peaksIn(Math.max(ta - FIT.ext, pw && Number.isFinite(pw.tb) ? pw.tb : -Infinity), Math.min(tb + FIT.ext, nw && Number.isFinite(nw.ta) ? nw.ta : Infinity, endAt.get(wi) ?? Infinity), spans.length);
       if (!pt) {
         why[spans.length === 1 ? 'peaks1' : 'peaksN']++;
         continue;
@@ -146,7 +182,9 @@ for (const film of films) {
       // the pause, so its last syllable may come `maxEnd` s earlier, "basement." 18 40.17's "-ment" 0.245 s)
       const last = spans.length > 1 && FIT.maxEnd > 0 && (!nw || !Number.isFinite(nw.ta) || nw.ta - tb >= FIT.pause || /[.,!?;:]/.test(text.slice(k, k + 1)));
       const lim = (q: number) => (spans.length === 1 ? FIT.max1 : last && q === spans.length - 1 && offs[q] < 0 ? FIT.maxEnd : FIT.max);
-      if (!shifted && offs.some((o, q) => Math.abs(o) > lim(q))) {
+      // (and the word that lent its last peak refits as far as FIT.borrow: its aligner span ran over the next word's vowel)
+      const lent = endAt.has(wi);
+      if (bw === undefined && !shifted && offs.some((o, q) => Math.abs(o) > (lent ? Math.max(lim(q), FIT.borrow) : lim(q)))) {
         if (process.env.WHY) console.log(`  far: ${word} ${offs.map((o) => o.toFixed(3)).join(' ')} (span ${(tb - ta).toFixed(3)})`);
         why[spans.length === 1 ? 'far1' : 'farN']++;
         continue;
@@ -175,8 +213,8 @@ for (const film of films) {
           const lo = q ? (pt[q - 1] + p) / 2 : wa, hi = q < pt.length - 1 ? (p + pt[q + 1]) / 2 : wb;
           const fp = Math.round((p - FIT.win / 2) / FIT.hop), lim = db[fp] - FIT.vowel;
           let f0 = fp, f1 = fp;
-          while (f0 > 0 && tOf(f0 - 1) >= lo && db[f0 - 1] >= lim) f0--;
-          while (f1 < nF - 1 && tOf(f1 + 1) <= hi && db[f1 + 1] >= lim) f1++;
+          while (f0 > 0 && tOf(f0 - 1) >= lo && db[f0 - 1] >= lim && voiced1(f0 - 1)) f0--;
+          while (f1 < nF - 1 && tOf(f1 + 1) <= hi && db[f1 + 1] >= lim && voiced1(f1 + 1)) f1++;
           let v0 = tOf(f0), v1 = tOf(f1);
           if (v1 - v0 < FIT.vmin) { const m = (v0 + v1) / 2; v0 = m - FIT.vmin / 2; v1 = m + FIT.vmin / 2; }
           const [k0, k1] = spans[q];
@@ -184,6 +222,14 @@ for (const film of films) {
           fits[s0].push(1000 + k0, Math.round(toScene(v0) * 1000) / 1000, 2000 + k1, Math.round(toScene(v1) * 1000) / 1000);
         });
       }
+      // (FIT.borrow: the new boundary between the two words, written for both as code 3000 (the lender's end) and 4000 (the
+      // borrower's start); lipsync.ts fitWord moves the word's ends there)
+      if (endAt.has(wi) && borrow.has(wi + 1)) {
+        const T = Math.round(toScene((pt[pt.length - 1] + borrow.get(wi + 1)!) / 2) * 1000) / 1000;
+        fits[s0].push(3000, T);
+        bound.set(wi + 1, T);
+      }
+      if (bw !== undefined && bound.has(wi)) fits[s0].push(4000, Math.round((bound.get(wi)! + 0.01) * 1000) / 1000);
       nFit++;
     }
     if (Object.keys(fits).length) out[`${l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')}@${c.t0[0].toFixed(3)}`] = fits;

@@ -578,9 +578,13 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   // (after the syllables, a closure's letter index and time: its anchors join the syllables', in order; a vowel group's first
   // letter + 1000 and its start, its last + 2000 and its end, SPEECH_VOWEL)
   const cl: [number, number][] = [], vw: [number, number, number, number][] = [];
+  // (codes 3000 / 4000: the word's new end / start where the generator moved a vowel across the aligner's boundary, FIT.borrow)
+  let endT: number | undefined, startT: number | undefined;
   for (let q = spans.length; q + 1 < fit.length; q += 2) {
     const i = fit[q];
-    if (i >= 0 && i < n) cl.push([(rw.t0[i] + rw.t1[i]) / 2, fit[q + 1]]);
+    if (i === 3000) endT = fit[q + 1];
+    else if (i === 4000) startT = fit[q + 1];
+    else if (i >= 0 && i < n) cl.push([(rw.t0[i] + rw.t1[i]) / 2, fit[q + 1]]);
     else if (i >= 1000 && i < 1000 + n) vw.push([rw.t0[i - 1000], fit[q + 1], -1, i - 1000]);
     else if (i >= 2000 && i < 2000 + n) vw.push([rw.t1[i - 2000], fit[q + 1], 1, i - 2000]);
   }
@@ -588,7 +592,7 @@ function fitWord(rw: { t0: number[]; t1: number[] }, spans: [number, number][], 
   // (the word's onset moves with its first syllable when that comes earlier, its coda with its last when that comes later, as far
   // as the words round it: anchored, "smarter" (08 24.1) kept its start while its "a" came 0.07 s earlier, and the S and the M
   // were squeezed into 0.025 s)
-  const a2 = Math.max(Math.min(a, lo), a + Math.min(0, fit[0] - cs[0])), b2 = Math.min(Math.max(b, hi), b + Math.max(0, fit[fit.length - 1] - cs[cs.length - 1]));
+  const a2 = startT ?? Math.max(Math.min(a, lo), a + Math.min(0, fit[0] - cs[0])), b2 = endT ?? Math.min(Math.max(b, hi), b + Math.max(0, fit[fit.length - 1] - cs[cs.length - 1]));
   const build = (extra: [number, number][]) => {
     const inner = [...cs.map((x, q) => [x, fit[q]] as [number, number]), ...cl, ...extra].sort((p, q) => p[0] - q[0]);
     const xs = [a, ...inner.map((p) => p[0]), b], ys = [a2, ...inner.map((p) => p[1]), b2];
