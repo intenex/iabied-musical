@@ -42,7 +42,9 @@ async function open() {
   const r = await openRenderPage(browser, base, video!, w, h, '&samples=1');
   duration = r.duration;
   await r.page.evaluate(async () => {
-    const m: any = await import('/src/cinema/cinema.ts');
+    // Resolve this dev-server URL inside the browser, not against the host filesystem.
+    const cinemaModuleUrl: string = '/src/cinema/cinema.ts';
+    const m: any = await import(cinemaModuleUrl);
     const P = m.Cinema.prototype;
     (globalThis as any).__camRows = [];
     P.frame = function (t: number, update: any) {
