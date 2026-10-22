@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { SpecimenInstrument } from './specimen-instrument.tsx';
 import { useHomeMotion } from './home-motion.ts';
 import { HOME_EXAMPLES, HOME_RULES as RULES, homeEvidenceSummary, homeRuleChoice, homeRuleEvidence, type HomeExample, type HomeRule as Rule, type HomeShape as Shape } from './same-answer-model.ts';
@@ -7,6 +7,23 @@ import './same-answer.css';
 export { homeRuleChoice } from './same-answer-model.ts';
 
 const shapeMark = (shape: Shape) => shape === 'star' ? '★' : '●';
+
+// Keep this small experiment when a visitor follows a room link and comes back.
+// This is page memory only; reloading starts fresh and earns no practice credit.
+type ExperimentSession = {
+  places: boolean; colors: boolean; touched: boolean; draft: boolean;
+  predictions: Partial<Record<Rule, Shape>>; tested: HomeExample[];
+  lastNewTest: HomeExample | null; showRules: boolean; runSequence: number;
+  transferOpen: boolean; transferPracticed: boolean;
+};
+let retainedSession: ExperimentSession | undefined;
+const ShortcutTransfer = lazy(async () => {
+  const [{ LearningCheckpoint }, { LEARNING_DRILLS }] = await Promise.all([
+    import('./LearningCheckpoint.tsx'), import('./learning-model.ts'),
+  ]);
+  const challenge = LEARNING_DRILLS.find(item => item.id === 'drill-signal')!;
+  return { default: ({ practiceOnly, routeBase }: { practiceOnly: boolean; routeBase: string }) => <LearningCheckpoint {...challenge} practiceOnly={practiceOnly} routeBase={routeBase} /> };
+});
 
 function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions }: {
   tested: HomeExample[]; draft: boolean; lastNewTest: HomeExample | null; places: boolean; colors: boolean; predictions: Partial<Record<Rule, Shape>>;
@@ -38,15 +55,18 @@ function Star({ x = 0, y = 0, size = 1, color = 'currentColor' }: { x?: number; 
 }
 
 export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { nextHref?: string }) {
-  const [places, setPlaces] = useState(false);
-  const [colors, setColors] = useState(false);
-  const [touched, setTouched] = useState(false);
-  const [draft, setDraft] = useState(false);
-  const [predictions, setPredictions] = useState<Partial<Record<Rule, Shape>>>({});
-  const [tested, setTested] = useState<HomeExample[]>(['00']);
-  const [lastNewTest, setLastNewTest] = useState<HomeExample | null>(null);
-  const [showRules, setShowRules] = useState(false);
-  const [runSequence, setRunSequence] = useState(0);
+  const initial = useRef(retainedSession);
+  const [places, setPlaces] = useState(initial.current?.places ?? false);
+  const [colors, setColors] = useState(initial.current?.colors ?? false);
+  const [touched, setTouched] = useState(initial.current?.touched ?? false);
+  const [draft, setDraft] = useState(initial.current?.draft ?? false);
+  const [predictions, setPredictions] = useState<Partial<Record<Rule, Shape>>>(initial.current?.predictions ?? {});
+  const [tested, setTested] = useState<HomeExample[]>(initial.current?.tested ?? ['00']);
+  const [lastNewTest, setLastNewTest] = useState<HomeExample | null>(initial.current?.lastNewTest ?? null);
+  const [showRules, setShowRules] = useState(initial.current?.showRules ?? false);
+  const [runSequence, setRunSequence] = useState(initial.current?.runSequence ?? 0);
+  const [transferOpen, setTransferOpen] = useState(initial.current?.transferOpen ?? false);
+  const [transferPracticed, setTransferPracticed] = useState(initial.current?.transferPracticed ?? false);
   const resultRef = useRef<HTMLDivElement>(null);
   const instrumentRef = useRef<HTMLDivElement>(null);
   const changed = places || colors;
@@ -54,6 +74,9 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
   const attempted = RULES.filter(rule => predictions[rule.id]);
   const correct = attempted.filter(rule => predictions[rule.id] === homeRuleChoice(rule.id, places, colors)).length;
   const cumulative = homeEvidenceSummary(tested);
+  useEffect(() => {
+    retainedSession = { places, colors, touched, draft, predictions, tested, lastNewTest, showRules, runSequence, transferOpen, transferPracticed };
+  }, [places, colors, touched, draft, predictions, tested, lastNewTest, showRules, runSequence, transferOpen, transferPracticed]);
   const conclusion = cumulative.identified === 3 ? 'Together, your examples distinguish all three rules, among these options.'
     : `Your examples still leave more than one explanation. Try a ${cumulative.next === 'places' ? 'places-only' : 'colors-only'} test.`;
   function swap(kind: 'places' | 'colors') {
@@ -76,12 +99,21 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
   function reset() {
     setPlaces(false); setColors(false); setTouched(false); setShowRules(false); setDraft(false);
     setPredictions({}); setTested(['00']); setLastNewTest(null); setRunSequence(0);
+    setTransferOpen(false);
     requestAnimationFrame(() => instrumentRef.current?.querySelector<HTMLButtonElement>('.oh-experiment-controls > button')?.focus());
   }
   const notice = draft ? 'The new example is ready. Make a prediction, or run the test and see. Earlier evidence stays below.'
     : !touched ? 'One example. Three identical answers. Design a test that could tell the programs apart.'
     : `${!changed ? 'All three choose the star again.' : places && colors ? 'A chooses the star; B and C choose the circle.' : places ? 'A and B choose the star; C chooses the circle.' : 'A and C choose the star; B chooses the circle.'} ${conclusion}`;
-  return <div className="oh-instrument" ref={instrumentRef} aria-label="The same-answer experiment">
+  return <div className="oh-instrument" ref={instrumentRef} aria-label="The same-answer experiment" onClick={event => {
+    if (!touched || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target instanceof Element ? event.target.closest('a') : null;
+    if (!anchor?.getAttribute('href')?.startsWith('#/') || anchor.target) return;
+    // The existing explicit experiment entry reopens the disclosure on Back.
+    // Keep any trail/practice context already attached to this home entry.
+    const query = location.hash.split('?')[1];
+    history.replaceState(history.state, '', `${location.pathname}${location.search}#/home/try${query ? `?${query}` : ''}`);
+  }}>
     <div className="oh-instrument-top"><span><i aria-hidden="true" /> Experiment 00</span><span>No background needed</span></div>
     <div className="oh-task"><span>The task</span><strong>Choose the star.</strong><span className="oh-example-state">{draft ? 'Ready to test' : changed ? 'Observed result' : 'The first example'}</span></div>
     <div className="oh-first-example"><span>First example</span><svg viewBox="0 0 96 40" aria-hidden="true"><Star x={23} y={20} size={.34} color="#f5c67b"/><circle cx="73" cy="20" r="11" fill="#65e5e0"/></svg><strong>A · B · C → star</strong></div>
@@ -93,6 +125,16 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
     <div className="oh-experiment-result" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true"><span className="oh-result-mark" aria-hidden="true">{draft ? '?' : disagree ? '≠' : '='}</span><div><p>{notice}</p>{!draft && touched && attempted.length > 0 && <p className="oh-prediction-feedback">{correct} of your {attempted.length} predictions matched. {correct === attempted.length ? 'Now try an example that tests a different explanation.' : 'A surprise is useful: it rules out a guess.'}</p>}</div></div>
     <EvidenceBoard tested={tested} draft={draft} lastNewTest={lastNewTest} places={places} colors={colors} predictions={predictions}/>
     {tested.length > 1 && <details className="oh-test-log"><summary>Compare your {tested.length} examples <span aria-hidden="true">+</span></summary><table><caption>These answers come from the three hand-written rules.</caption><thead><tr><th>Example</th>{RULES.map(rule => <th key={rule.id}>{rule.letter}</th>)}</tr></thead><tbody>{tested.map(key => <tr key={key}><th scope="row">{HOME_EXAMPLES[key].label}</th>{RULES.map(rule => <td key={rule.id}>{shapeMark(homeRuleChoice(rule.id, key[0] === '1', key[1] === '1'))}<span className="ob-sr-only">{homeRuleChoice(rule.id, key[0] === '1', key[1] === '1')}</span></td>)}</tr>)}</tbody></table></details>}
+    {!draft && cumulative.identified === 3 && <details className="oh-transfer" open={transferOpen} onToggle={event => setTransferOpen(event.currentTarget.open)}>
+      <summary><span><small>You separated the three rules</small><strong>Can you spot the shortcut somewhere new?</strong></span><span aria-hidden="true">+</span></summary>
+      <div className="oh-transfer-body" onSubmit={event => {
+        if (event.target instanceof HTMLFormElement && event.target.querySelector('.ob-checkpoint-options input:checked')) setTransferPracticed(true);
+      }}>
+        <p>Try one prediction about animal photos. Answers join your local practice log; running the examples adds no points.</p>
+        {transferOpen && <Suspense fallback={<p role="status">Opening your next question…</p>}><ShortcutTransfer practiceOnly={transferPracticed} routeBase={nextHref.split('#')[0]}/></Suspense>}
+        <p className="oh-transfer-memory">These examples stay while this page is open. Reloading starts them fresh. Practice answers use your existing browser log.</p>
+      </div>
+    </details>}
     {!draft && touched && <a className="oh-continue" href={nextHref}>Train a real network; test its shortcut <span aria-hidden="true">→</span></a>}
     <p className="oh-toy-caption">Three simple rules, not a trained model.</p>
     <div className="oh-rule-disclosure"><button aria-expanded={showRules} onClick={() => setShowRules(value => !value)}>{showRules ? 'Hide' : 'Reveal'} the three rules <span aria-hidden="true">{showRules ? '−' : '+'}</span></button>{(touched || draft) && <button className="oh-reset" onClick={reset} aria-label="Reset the same-answer experiment">Start again ↺</button>}</div>

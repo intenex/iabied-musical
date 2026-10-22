@@ -4,6 +4,7 @@ import { MethodsResearchScene } from './MethodsResearchScene.tsx';
 import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
 import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
+import { GoalMisgeneralizationLab } from './GoalMisgeneralizationLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -214,6 +215,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='alphafold-structure-prediction')return compact?<div className="sb-source-entry"><strong>A research resource is a useful destination.</strong><p>{study.visual.caption}</p><a href="#/research/alphafold-structure-prediction" {...contextLink}>Inspect the resource and its limits{contextInNewTab?' in a new tab':''} →</a></div>:<section className="sb-exhibit" aria-label="AlphaFold research resource and patient evidence"><ScienceResearchResource/></section>;
  if(study.incident)return <IncidentReplay key={study.id} study={study} compact={compact}/>;
  if(study.id==='toy-superposition')return <SuperpositionResearchLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
+ if(study.id==='goal-misgeneralization')return <GoalMisgeneralizationLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  return <ResearchMechanism key={study.id} study={study} compact={compact}/>;
 }
 function ResearchMechanism({study,compact}:{study:ResearchStudy;compact:boolean}){

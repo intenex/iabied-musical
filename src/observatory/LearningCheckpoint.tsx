@@ -7,8 +7,8 @@ import {practiceHref} from './routing.ts';
 import {isPracticeVisualId} from './practice-visual-model.ts';
 import './learning.css';
 const PracticeVisual=lazy(()=>import('./PracticeVisual.tsx').then(module=>({default:module.PracticeVisual})));
-export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean};
-export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false}:LearningCheckpointProps){
+export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean;routeBase?:string};
+export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false,routeBase=''}:LearningCheckpointProps){
   const name=useId();const firstInput=useRef<HTMLInputElement>(null);
   const feedback=useRef<HTMLDivElement>(null),resultHeading=useRef<HTMLHeadingElement>(null);
   const [practice,setPractice]=useState(false);
@@ -33,6 +33,9 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
   const correct=choices.find(choice=>choice.id===correctId);const chosen=choices.find(choice=>choice.id===answer);
   const sources=RESEARCH_STUDIES.filter(study=>sourceIds.includes(study.id));
   const activity=getPracticePath(id);
+  // An embedded question can live outside the companion's router. Keep that
+  // document and its in-memory experiment open while following a room link.
+  const roomLinkProps=routeBase?{target:'_blank',rel:'noopener noreferrer'}:{};
   function submit(event:React.FormEvent){event.preventDefault();if(!selected||answer!==null||!correct)return;setAnswer(selected);recordAttempt({challengeId:id,topic,correct:selected===correctId,confidence,practice:practice||practiceOnly});}
   return <section className="ob-checkpoint" data-challenge-id={id} tabIndex={-1} aria-labelledby={`${name}-title`}>
     <p className="ob-kicker">Prediction → explanation → practice</p>
@@ -54,8 +57,8 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
       <p className="ob-small ob-muted">{answer===correctId?'Correct on this question. Each question can earn 10 practice XP once.':'Your attempt is recorded. Read the explanation, then test the distinction again.'} A retry is practice; a successful return after 24 hours without logged practice is marked as a retest, with no extra XP.</p>
     </>}</div>
     {answer!==null&&isPracticeVisualId(id)&&<Suspense fallback={<p className="ob-small" role="status">Opening visual example…</p>}><PracticeVisual key={id} challengeId={id}/></Suspense>}
-    {answer!==null&&activity&&<div className="ob-practice-next"><p className="ob-kicker">Try the distinction in action</p><p>{activity.action}</p><a className="ob-text-link" href={practiceHref(activity.href,id)}>{activity.label} <span aria-hidden="true">→</span></a></div>}
-    {answer!==null&&<div className="ob-checkpoint-footer"><button className="ob-text-link" onClick={()=>{setPractice(true);setAnswer(null);setSelected('');requestAnimationFrame(()=>firstInput.current?.focus());}}>Try again from memory <span aria-hidden="true">↺</span></button>{continuation??<a className="ob-text-link" href="#/progress">View my learning map →</a>}</div>}
+    {answer!==null&&activity&&<div className="ob-practice-next"><p className="ob-kicker">Try the distinction in action</p><p>{activity.action}</p><a className="ob-text-link" href={`${routeBase}${practiceHref(activity.href,id)}`} {...roomLinkProps}>{activity.label}{routeBase?' (new tab)':''} <span aria-hidden="true">→</span></a></div>}
+    {answer!==null&&<div className="ob-checkpoint-footer"><button className="ob-text-link" onClick={()=>{setPractice(true);setAnswer(null);setSelected('');requestAnimationFrame(()=>firstInput.current?.focus());}}>Try again from memory <span aria-hidden="true">↺</span></button>{continuation??<a className="ob-text-link" href={`${routeBase}#/progress`} {...roomLinkProps}>View my learning map{routeBase?' (new tab)':''} →</a>}</div>}
     {answer!==null&&sources.length>0&&<ul className="ob-checkpoint-sources" aria-label="Sources for this explanation">{sources.map(source=><li key={source.id}><a href={source.source.url} target="_blank" rel="noreferrer">{source.source.label} ↗</a></li>)}</ul>}
     {showStorageNotice&&!durable&&<p className="ob-small ob-learning-warning" role="status">Browser storage is unavailable. Your practice is held in this tab and may be lost when you leave. Export from your learning map to keep a copy.</p>}
     {showStorageNotice&&summary.practiceAttempts>=MAX_LEARNING_ATTEMPTS&&<p className="ob-small ob-learning-warning">The local log has reached its {MAX_LEARNING_ATTEMPTS}-attempt limit. You can keep practicing; new attempts are no longer saved. Export or erase the learning log from your map.</p>}

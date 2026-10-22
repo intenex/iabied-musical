@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import { PATCH_OUTPUT_WEIGHTS, runPatchPath, type PatchState } from './patch-path-model.ts';
+import {PatchDirectionGeometry} from './PatchDirectionGeometry.tsx';
 import './patch-paths.css';
 
 const number = (value: number) => (Math.abs(value) < .0005 ? 0 : value).toFixed(3).replace(/\.?0+$/, '');
@@ -83,6 +84,7 @@ export function PatchPathsDemo() {
     </div>}
     {revealed && <div className="pp-revealed">
       <div className="pp-answer" role="status"><p>{!prediction ? 'The worked comparison.' : prediction === 'both' ? 'Your prediction holds.' : 'A useful surprise.'} <strong>At full strength, both patches restore the output to 1.</strong></p><div><span>A <b>{number(a.patched.output)}</b></span><i aria-hidden="true">=</i><span>B <b>{number(b.patched.output)}</b></span><small>Full-strength presets · the same output can have different channel contributions.</small></div></div>
+      <PatchDirectionGeometry degrees={degrees} amount={amount} onDirection={setDegrees}/>
       <div className="pp-lab">
         <div className="pp-controls"><div className="pp-control-top"><p className="pp-eyebrow">Your intervention</p><div><span>Live output</span><output aria-label="Current patch output">{number(current.output)}</output></div></div><div className="pp-presets" role="group" aria-label="Choose a patch direction"><button aria-pressed={degrees === 0} onClick={() => setDegrees(0)}><span>A</span>The h3 direction</button><button aria-pressed={degrees === 90} onClick={() => setDegrees(90)}><span>B</span>Mix h1 and h2</button></div>
           <label className="pp-range"><span>Rotate the patch direction <output>{degrees}°</output></span><input type="range" min="0" max="90" step="1" value={degrees} aria-label="Patch direction angle" aria-valuetext={`${degrees} degrees; ${mode}`} onChange={event => setDegrees(Number(event.target.value))} /><small>0° is A. 90° is B. Try halfway.</small></label>
