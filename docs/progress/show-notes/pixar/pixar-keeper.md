@@ -112,18 +112,16 @@ QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`
 Clip pairs: before :5197, after :5199 `dist-vis`. **Hand pins:** 06 port close i 1, 10 port two OKAFOR i 5, 18 port wide
 i 5, 01 port wide i 5.
 
-**The hair switch: the cap version is on main, opt-in (7ef8cba0).** `&toyhairwin=0.4,0.5` makes 18's dawn hair dark
-brown and keeps 06's night rim (`<M>/keeper-r8/hwc/cap.jpg`). **Next (item 4):** redo the near-window stills with it
-(`hwlook.sh` with `&toyhairwin=0.4,0.5`: 06, 06~learn-values, 18 and 18~enforce, both aspects) and the 06 1.4-2.0
-fade crossing. If they're clean, QA 18, 18~enforce, 06 and 09, then make 0.4,0.5 the default, with `&toyhairwin=off`
-kept as the off-switch.
-- **The stills are done** (`<M>/keeper-r8/hwl2/`; `hw18l.jpg` and `hw18p.jpg`, off on top). 06 and 06~learn-values:
-  0 pixels change in every shot, both aspects. The night window is under the cap, so the one fade crossing in the show
-  (06 1.4-2.0) is untouched. 18 and 18~enforce: only Felix's window shots change. His hair reads dark brown against the
-  dawn window, not too dark, with a soft rim, and nothing else in frame moves. He stays 0.42-0.55 m from the glass all
-  film, so there's no crossing there.
-- **Trying now:** 0.4,0.5 as the default (`&toyhairwin=off` is the off-switch), built in out/wt-props `dist-hwd`. QA 18,
-  18~enforce, 06 and 09, both aspects, against `dist-hwc` (main, switch off).
+**The hair switch: on by default, 1c114759** (cap 0.4, warm 0.5; `&toyhairwin=off` plays the old look). The near-window
+stills (`<M>/keeper-r8/hwl2/`): 06 and 06~learn-values 0 px in every shot, both aspects (the night window is under the
+cap, so the show's one fade crossing at 06 1.4-2.0 is untouched); in 18 and 18~enforce only Felix's window shots change,
+his hair dark brown against the dawn window with a soft rim. QA of 18, 18~enforce, 06 and 09, both aspects: identical.
+Clip pair: `out/review/9-hair-18-12.75-14.45-{before,after}.mp4` (1280x720).
+
+**Trying now (06:00 UTC): 18 23.37-25.07 again.** The spot check also says Felix speaks there with his back to the 9:16
+camera, while 16:9 sees his face in 3/4 from another place. Try the 16:9 pin's camera place for 9:16 (pos
+[0.9, 1.45, 1.1]) aimed between June (near, left) and Felix (target about [-1.26, 1.25, -0.98]); they span about
+24 deg, and the 9:16 frame at fov 53 is 31 deg across. 3dbf5a8a (June's face whole) stands until this is judged.
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
