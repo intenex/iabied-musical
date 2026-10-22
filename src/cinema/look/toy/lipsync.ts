@@ -164,6 +164,17 @@ const AFTER_CLOSE = { show: 0.05, part: 0.5, max: 0.08, rel: 0.06, into: 0.03 };
  * -> 5.43 a second (no chatter); "Remember" (10 64.60-64.73) now shut, shut, open, open, shut (was five frames shut)
  */
 const BETWEEN = { gap: 0.05, hold: 0.058, rel: 0.04, rise: 0.03, lead: 0.01, fvHold: 0.07, fvRel: 0.05, weakFirst: true };
+/** `&toyminvoice=0` (TOY_MINVOICE=0) off */
+function TOY_MINVOICE() {
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyminvoice') : (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.TOY_MINVOICE;
+  return q === '0' ? Infinity : 0.04;
+}
+/** the clean voice's first vowel start in a word's fit (SPEECH_ALIGN's code 1000 + a letter index), if it has one */
+function fitVowelStart(fit?: number[]) {
+  let v = Infinity;
+  if (fit) for (let q = 0; q + 1 < fit.length; q++) if (fit[q] >= 1000 && fit[q] < 2000 && Number.isInteger(fit[q])) v = Math.min(v, fit[q + 1]);
+  return v;
+}
 /**
  * a word the voice's timing squeezes (MIN_WORD): the first word after a pause often gets 10-30 ms ("And" 0.02 s at 01 46.90,
  * "Three" 0.012 s at 19 51.28, "But", "Give", "Now"; 110 words in the show) while the voice starts it 0.1-0.2 s earlier, and the
@@ -173,7 +184,10 @@ const BETWEEN = { gap: 0.05, hold: 0.058, rel: 0.04, rise: 0.03, lead: 0.01, fvH
  */
 // (`join`, run 6: squeezed words closer than this to each other are a run, stretched together: the second of "How does",
 // "So is", "Then they", "Not the", "Even if" stayed squeezed behind the first, 38 runs in the show)
-const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1, join: 0.06 };
+// (`voice`, run 8: where the clean voice's fit (SPEECH_ALIGN) gives the word's first vowel, the word starts no earlier than
+// `voice` s per letter before it: "Good" (18 22.60, 80 ms, its vowel at 22.62 in the voice) was stretched back to 22.51, and the
+// jaw opened under the oo's rounding in the silence, a dark keyhole 5-6 frames before the voice, review-r12-c)
+const MIN_WORD = { base: 0.03, perLetter: 0.035, max: 0.22, gap: 0.06, lineLead: 0.1, join: 0.06, voice: TOY_MINVOICE() };
 /**
  * a B or a P after a short gap (STOP_GAP, run 5): the aligner leaves the stop's closure, a silence, out of the word, so a word
  * starting with one began after a gap of a few hundredths ("a better guess", 03 33.20-33.28; "Give me", "go back"): the gap is
@@ -225,7 +239,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
 // (not after a W, which rounds on into its own vowel (W_HOLD), and at most `share` of the vowel: "you want" and "to invent"
 // lost their vowels, vowelvis)
 const ROUND_WAIT = { hold: 0.04, max: 0.06, share: 0.35 };
-const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'O', 'W', 'R', 'CH']) };
+const ROUND = { lead: 0.08, lag: 0.05, min: 0.12, jaw: 0.4, room: true, glide: 0.5, form: 0.06, shapes: new Set(['U', 'UL', 'O', 'W', 'R', 'CH']) };
 /**
  * an r after a vowel that closes its syllable ("smart", "part", "for", "her") is the tongue's, not the lips' (RHOTIC, run 5):
  * its rounding at `post` of an R's and in its own time (no ROUND.lead): a full R's pucker, led 0.08 s, covered the "ah" of
@@ -821,6 +835,8 @@ const MISREAD = {
  * "eye" ("die", "tried", "ties"); a ue is "oo" ("values", "true"); an ei or ai before r is "air" ("their", "air"); "door",
  * "floor" are "or"; and qu is a w ("question", "quit", "quite")
  */
+/** the lax oo (SPELL.ooLax) as UL, a loose rounding; look-dev: `&toyoolax=0` off */
+const OO_LAX = { on: !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('toyoolax') === '0') };
 const SPELL = {
   aw: new Set(['honest', 'honestly', 'modern', 'proper', 'properly', 'promise', 'product', 'products', 'project', 'projects', 'comment', 'comments', 'common', 'model', 'models', 'monitor', 'monitors', 'novel', 'positive', 'possible', 'possibly', 'probably', 'obvious', 'obviously', 'hospital', 'document', 'documents', 'dollar', 'dollars', 'logic', 'logical', 'follow', 'following', 'gone', 'copied', 'operator', 'operators', 'optimize', 'rocket', 'rockets', 'body', 'bodies']),
   shortEA: new Set(['death', 'dead', 'head', 'heads', 'headed', 'ahead', 'heavy', 'ready', 'already', 'bread', 'breath', 'breakfast', 'health', 'healthy', 'wealth', 'weather', 'feather', 'leather', 'measure', 'pleasure', 'treasure', 'instead', 'spread', 'spreading', 'thread', 'threat', 'threats', 'sweat', 'meant', 'dealt', 'deaf', 'jealous', 'steady', 'weapon', 'weapons', 'warheads', 'yeah']),
@@ -843,6 +859,10 @@ const SPELL = {
   chK: /^(tech|chem|chor|chao|chara|chrom|chris|sch|mech|psych|alchem|archit|orch|stomach|ache|echo)/,
   sSh: /^(sure|surely|sugar|assure|insur)/,
   oR: new Set(['door', 'doors', 'floor', 'floors', 'poor']),
+  /** an oo said with the lax, lightly rounded vowel of "put" (not the "oo" of "food"): UL's loose rounding, not U's full
+   *  round: "Good" (18 22.5) puckered 1.18 with the funnel 0.67 over the jaw's 0.2, a dark round hole, for 0.3 s from the
+   *  silence before it (run 8) */
+  ooLax: /^(good|goods|goodness|goodnight|goodbye|book|books|book's|look|looks|looked|looking|took|cook|cooks|cooked|cooking|foot|wood|wooden|stood|understood|hood|childhood|hook|hooked|shook|wool)$/,
   /** a silent w after an s (and a word-initial wr: "write", "wrong", "wrote", "written") */
   wSilent: /^(answer|password|sword)/,
   // (`wSilentT`: the w after the t of "two": it played as a W, a full pucker 150 ms ahead of the word in silence, "tw-ah",
@@ -956,6 +976,7 @@ function vowelShape(g: string, after = '', rest = '', word = '', prev = '', firs
     return { a: 'O', b: 'U', jaw: 0.74 };
   }
   if (/^(oi|oy)/.test(g)) return { a: 'O', b: 'I', jaw: 0.68 };
+  if (/^oo/.test(g) && OO_LAX.on && SPELL.ooLax.test(word)) return { a: 'UL', jaw: 0.3 };
   if (/^oo/.test(g)) return { a: 'U', jaw: 0.3 };
   // (the short o of a closed syllable is an open "ah", a little rounded: "job", "not", "wrong"; not the long o of "told",
   // "don't", "most", "both", "roll", "folk")
@@ -1116,7 +1137,10 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       const want = Math.min(MIN_WORD.max, MIN_WORD.base + MIN_WORD.perLetter * n);
       if (n < 2 || b - a >= want) return;
       const prev = i > 0 ? words[i - 1].t1[words[i - 1].t1.length - 1] : l.t0 - MIN_WORD.lineLead;
-      const a2 = Math.max(prev + MIN_WORD.gap, b - want);
+      // (MIN_WORD.voice: no earlier than the voice's first vowel allows, by the letters before it)
+      const onsetN = (w.text.match(/^[^aeiouyAEIOUY]*/)?.[0].replace(/[^A-Za-z]/g, '').length ?? 0) || 1;
+      const vs = fitVowelStart(fits?.[w.at]);
+      const a2 = Math.max(prev + MIN_WORD.gap, b - want, vs < Infinity ? vs - MIN_WORD.voice * onsetN : -Infinity);
       if (a2 >= a) return;
       const k = (b - a2) / Math.max(1e-4, b - a);
       w.t0 = w.t0.map((x) => b - (b - x) * k);
