@@ -216,6 +216,23 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
 
     The four 9-port pairs and 9-walkside are on the review page.
   - Acting found that 14~warning 11.6's corner eyes are face.ts EYE_READ's extra turn for the lens (a three-quarter single), so they belong to face. It's trying LENS_FAR (key `lensfar`) for 18 15-17. The keeper is testing the hair cap (`&toyhairwin`) as the default, after its whole-show stills came back clean.
+  - Face landed 34b5e827, confirmed on origin/main: lip-sync batch 2 plus the pucker holes. It covers the silent w of "two", ROUND_WAIT, STRESS.secMax, LIPS_MIN, REDUCED_LIPS, and SEAL.mid/PUCKER.hole/FUNNEL.sealMid. The face pass is clean on all 34 speaking films, envcorr 0.459. Director-checked at 17~china 6.9, and the three 9-lips2 pairs are on the review page. Still open: "we" at 07 28.7 (FV_OVER).
+    - The aligner work is next. 6.3% of words have voice peaks too far from the aligner for the fit to accept, and 262 syllables are fitted onto a hiss.
+      - Step A, voiced peaks only (envcorr 0.465), is in patches/face-voiced-fit-wip.patch.
+      - Step B, still to do, lets a word with no voiced peak borrow a neighbour's surplus peak. That's the fix for "eighty-six".
+  - The keeper landed 1c114759 (confirmed on origin/main): HAIR_WIN on by default, cap 0.4, warm 0.5. Felix's hair stays brown at the window in 18 and 18~enforce. Director-checked at 18 13.75: browner, with a faint cool sheen left at the back. The keeper's whole-show stills were clean.
+    - It's now on the visible 9:16 items: 18 23.37 in QA, 01 29.9, 06 1.7 and 10 15.5.
+    - A whole-show speaker-in-frame scan of 9:16 wides found two more lost reaction cuts (10 72.4, 11 23.8). Their fix is in QA.
+  - **The keeper's 9:16 work is done (cfb9b02f), all confirmed on origin/main.**
+    - The blockers: 19 (4056335e), 13 at 0 (49e227f8), 10 at 41.8 (aa15b718) and 13 at 63.9 (0174b8c3).
+    - The visible items: 06 1.70 (65c16fb6), 10 14.86 (d208f355), 01 29.07 (6c686ba0) and 18 23.37 (59621445).
+    - The lost reaction cuts: 10 "So listen." and 11 "Our?" (5a941a33).
+    - The hair cap on by default (1c114759).
+    - A whole-show speaker-in-frame scan is clean in 16:9. 9:16 leaves 11's "Our?" first 0.6 s (as live) and 10 46.06, where Felix's 0.75 s line is off-screen in the switch-walk wide; I accepted that rather than add a cut.
+    - **New hand pins for the next re-pin:** 13 two FELIX i 13; 10 wide i 12; 19 wide i 15; 13 establish i 0 plus HOLD_WIDES; 06 close i 1; 10 two OKAFOR i 5; 01 wide i 5; 18 wide i 5; 10 two JUNE i 17 (released t0 73.39); 11 two JUNE i 4. Plus 18 i 10 from run 7.
+    - Every pair is on the review page.
+    - The keeper's 9:16 check of the 22 films the spot check didn't cover is clean, with no changes (61fdf450). It noted, but didn't fault, June's dark foreground head in 05's establish and wide, Felix's soft hand in 15's over-the-shoulder, and 08's laptop lid. Every 9:16 film has now been looked at.
+  - Acting landed 514416b2, SEAT_TWIST.reach 1.3/1.45. June's eyes come off the corners in her smiling close at 18 15.0-16.6, and heads move up to 8° in 00, 01, 14, 14~warning, 18, 18~enforce and 19. PICK_PITCH is in QA, and 14 14.07 is diagnosed.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.

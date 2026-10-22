@@ -74,3 +74,21 @@ test('recent cases distinguish a real release change, uncertain authorization an
   assert.equal(new URL(tencent.source.url).hostname,'swarmcha.se');
   assert.ok(!tencent.visual.values,'trace volume must not become an invented severity measurement');
 });
+
+
+test('new primary accounts preserve recovery, separate monitoring failures and unresolved motive',()=>{
+  const railway=getStudy('railway-production-deletion')!, monitoring=getStudy('openai-monitoring-changes')!;
+  assert.ok(findStudies({query:'Railway database deletion',evidence:'incident'}).includes(railway));
+  assert.ok(findStudies({query:'OpenAI monitoring October',evidence:'incident'}).includes(monitoring));
+  assert.match(railway.incident!.occurredOn,/April 2026.*precise day not stated/);
+  assert.match(railway.finding,/recovered all/);
+  assert.match(railway.limitation,/does not name the customer.*model/);
+  assert.match(railway.incident!.response,/48-hour/);
+  assert.equal(new URL(railway.source.url).hostname,'blog.railway.com');
+  assert.match(monitoring.incident!.occurredOn,/3 October 2026.*6 October 2026/);
+  assert.match(monitoring.finding,/checks still ran and saved reports.*separate Astra case/);
+  assert.match(monitoring.limitation,/has not resolved/);
+  assert.match(monitoring.incident!.environment,/actual internal coding deployments.*not a controlled trial/);
+  assert.match(monitoring.incident!.impact,/Neither.*P0.*neither run was automatically killed/);
+  assert.equal(new URL(monitoring.source.url).hostname,'alignment.openai.com');
+});

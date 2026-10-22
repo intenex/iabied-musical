@@ -2,18 +2,54 @@
 
 Brief: [../../pixar-briefs.md](../../pixar-briefs.md) › pixar-keeper. Rubric row 10 (polish) and keeping the show releasable while pixar-face, pixar-body and pixar-acting change the cast. Mine: `src/cinema/look/toy/qa.ts`, `render/toy-qa.ts`, `src/cinema/look/toy/look.ts`, `look-approved.ts`, `set*.ts`, `tools/toyqa/*`, `tools/toycam/*`, `tools/toycast/*`.
 
-## RESUME HERE (run 7, 2026-10-22 from ~01:00 UTC, resumed 04:35 after the reset: 9:16 WIDE BLOCKERS from the spot check at a6946902; in progress)
+## RESUME HERE (run 7, 2026-10-22 ~01:00-06:45 UTC, with the reset at 04:35: 9:16 WIDE BLOCKERS from the spot check at a6946902, and the hair window light; wrapped)
 
-**Order now (the coordinator, 04:35 UTC):**
-1. 19's final wide;
-2. 13's establish;
-3. the visible items (18 23.37-25.07, 10 15.5, 01 29.9, 06 1.70-3);
-4. the hair switch's whole-show look.
+**State at the wrap (06:45 UTC):** every item on the coordinator's list is landed on main, and each is confirmed with
+`git merge-base --is-ancestor`. Nothing is uncommitted. My servers :5196-:5199 are stopped, and out/wt-k2, out/wt-kdev
+and out/wt-props are parked at main. Scratch: `<M>/keeper-r8/`.
+- Tools: `tools/speakscan.mts` (the speaker-in-frame scan below), `rimscan.mts`, `winscan.mts`, `windist.mts`,
+  `pushstage.sh` (it now confirms the push landed on origin/main), `portclip.sh` (540x960 clip pairs with audio),
+  `mknotes2.py` (writes this section in place).
+- **pushstage: pass explicit file paths, never `path=@`.** `@` takes the file from out/wt-kdev. bce1b4b5 pushed
+  unQA'd pins that way, and 0b999a42 reverted them.
 
-Each landed fix gets a 540x960 clip pair with audio, `out/review/9-port-<film>-<t0>-<t1>-{before,after}.mp4`, plus a
-one-sentence note for the review page. Every new hand pin is listed below for the next freeze's re-pin.
+**The rule followed:** a 9:16 wide keeps the speaker and the scripted actor in frame, and Ada's entrance outranks a
+centred set. First checked against the live release (run 5, out/wt-rel :5189; `port/live/live.jpg`):
+- 19's final wide and 13's establish were the same in live (pre-existing).
+- 10 41.8 was mine: 52c65ef4's hold kept the door, and June walked out.
+- 13 63.9, 10 72.4 and 11 23.8 are reaction cuts that live had and main's shot list merged away. A 9:16 "two" frames its
+  subject, so the other's line played off-screen. The camera rules weren't the cause (`&toywidenold` and
+  `&toyfollowold` change nothing).
 
-**Review-page sentences** (clip pairs in `out/review/9-port-*`):
+**Landed (each QA'd with finalqa5/qadiff in both aspects against main; clip pairs in `out/review/`):**
+- **10 41.82-47.54, aa15b718.** The held 9:16 wide is re-aimed at June's side, her chair to the wall switch (target
+  [-1.25, 1.25, -0.05], fov 58 -> 66). New now that she's in frame: a head-whip and a 3 px strobe as she turns, and a hand
+  skin-through not visible at 1080x1920. The left shelf is a dark 14% foreground. **The trade-off:** Felix's 0.75 s line at
+  46.06 is now off-screen at the door.
+- **13 63.89-69.50, 0174b8c3.** `@shot two FELIX` and `@shot two JUNE` restore live's cuts. The new 9:16 two FELIX is
+  pinned (i 13).
+- **19 59.84-63.03, 4056335e.** The final 9:16 wide comes from the front right, higher (pos [1.0, 1.7, 2.6], target
+  [-0.19, 1.05, -0.15], fov 66): Ada in the doorway, June, and Felix speaking, all clear. A probe from the corner lined Ada
+  up behind June.
+- **13 0-6.89, 49e227f8.** The 9:16 establish stands back against the front wall at fov 74, aimed between them, and it's
+  held (HOLD_WIDES 'book-13'). Felix's face stays in while he speaks, and June walks to the switch. A try from the front
+  right showed only the back of his head.
+- **06 1.70, 65c16fb6.** The 9:16 close's swing goes -0.56 -> -0.45, and June's blurred hair is out.
+- **10 14.86, d208f355.** The 9:16 two OKAFOR swings 0.81 -> 0.95, a clean OTS instead of a sliver of Felix's hair.
+- **01 29.07, 6c686ba0.** The 9:16 wide aims right and lower: Felix is whole, with less ceiling.
+- **18 23.37-25.07, 3dbf5a8a then 59621445.** The 9:16 wide comes from the room's middle (pos [0.5, 1.5, 1.6], target
+  [-1.2, 1.25, -1.0], fov 56). Felix speaks with his face to the lens, and June is in the foreground. Before, he had his
+  back to us and her face was cut.
+- **10 72.59 and 11 24.32, 5a941a33.** `@shot two JUNE` restores live's cuts for "So listen." and "Our?", and the new
+  9:16 shots are pinned.
+- **The hair window light, 1c114759** (after 707991e4, 9d84bf39 and 7ef8cba0): HAIR_WIN is on by default at cap 0.4,
+  warm 0.5. It caps the window's area light on hair near the glass only, and `&toyhairwin=off` plays the old look.
+  - Only 06, 06~learn-values, 18 and 18~enforce have heads within 1 m of the glass (`winscan`).
+  - 06's night window is under the cap: 0 px change, and its cool rim stays.
+  - In 18 and 18~enforce, Felix's hair reads dark brown instead of silver.
+  - QA of 18, 18~enforce, 06 and 09: identical. Off, it renders byte-identical to the old main.
+
+**Review-page sentences** (clip pairs `out/review/9-port-<film>-<t0>-<t1>-{before,after}.mp4`, 540x960 with audio):
 - 19 59.84-63.03: In 9:16 the film's last shot now shows Ada arriving in the doorway, June at the table and Felix
   speaking, where before it held June alone and cut Felix to a sleeve.
 - 13 0-6.89: In 9:16 the opening now keeps Felix's face while he speaks the first line, with June crossing to switch off
@@ -24,109 +60,53 @@ one-sentence note for the review page. Every new hand pin is listed below for th
 - 06 1.70-4.00: In 9:16 Felix's close at the window no longer has June's blurred hair over the left of the frame.
 - 10 14.86-16.50: In 9:16 Okafor's shot at the door is a clean over-the-shoulder, not a sliver of Felix's hair at the
   edge.
-- 18 23.37-25.07: In 9:16 June's face stays whole in the foreground while Felix speaks at the window.
+- 18 23.37-25.07: In 9:16 Felix now speaks to the lens at the window, with June in the foreground, where before he had
+  his back to us and her face was cut at the edge.
 - 01 29.07-31.00: In 9:16 Felix is whole at the table while he speaks, with less empty ceiling above.
+- 10 70.89-74.17 and 11 22.62-26.02: In 9:16 June's short lines ("So listen.", "Our?") now cut to her, as in the released
+  films, instead of playing over Felix.
+- Hair (`9-hair-18-12.75-14.45-{before,after}.mp4`, 1280x720): At the dawn window in 18, Felix's dark hair no longer
+  reads silver-grey; it stays brown with a soft rim.
 
-**Hand pins added in this section (for the re-pin):**
-- 13 port i 13, two FELIX at 66.13 (0174b8c3);
-- 10 port wide i 12 at 42.62, re-aimed (aa15b718);
-- 19 port wide i 15 at 60.54 (4056335e);
-- 13 port establish i 0, and HOLD_WIDES 'book-13' port t0 0 (49e227f8).
+**Hand pins for the next freeze's re-pin** (each must read back as pinned):
+- 13 port two FELIX i 13 at 66.13;
+- 10 port wide i 12 at 42.62;
+- 19 port wide i 15 at 60.54;
+- 13 port establish i 0, and HOLD_WIDES 'book-13' port t0 0;
+- 06 port close FELIX i 1;
+- 10 port two OKAFOR i 5;
+- 01 port wide i 5 at 29.07;
+- 18 port wide i 5 at 23.37;
+- 10 port two JUNE i 17 at released t0 73.39 (10 plays 0.80 s early);
+- 11 port two JUNE i 4 at 24.32.
 
-**The plan (the coordinator, ~01:00 UTC):** in each of these, a 9:16 wide keeps one person or the set's middle and drops the
-other while they speak or act. 16:9 is fine at the same moments. Sheets and notes: `<M>/review-r9-port/` (findings.md,
-shots/).
-1. 19 59.84-63.03, the final wide. Ada appears in the doorway at 58.28 and never enters the 9:16 frame; Felix, speaking,
-   is a sleeve at the right edge.
-2. 10 41.82-47.54, the scripted wide (HOLD_WIDES 9:16, 52c65ef4). June speaks at 42.80-45.66 and goes to the switch,
-   off the left edge most of the time.
-3. 13 0-6.89, the establish. Felix speaks the first line (1.00-5.01), but the follow takes June and he's out from ~2.5.
-4. 13 63.89-69.50, the two-shot. Only June is in frame; Felix's line at 66.25-67.52 is off-screen.
-- Visible, not blockers: 18 23.37-25.07 (June's face cut at the right while Felix speaks), 10 15.5 (Felix a sliver of
-  hair), 01 29.9 (Felix clipped under an empty ceiling).
+HOLD_WIDES and the HAIR_WIN default are code, so they survive genapproved.
 
-**The live release (run 5, out/wt-rel :5189), 9:16, same moments** (`<M>/keeper-r8/port/live/live.jpg`):
-- 19's final wide: **the same in live.** It's centred on June at the table, Felix is cut at the right edge, and Ada is
-  never in. Pre-existing.
-- 10 at 42.8/44.0/45.0: **live keeps June in frame.** Its follow panned with her to the switch, and Felix at the door
-  was out. So this is mine: 52c65ef4 (HOLD_WIDES, 10's 9:16 wide held still to stop 51 deg/s pans) holds the frame on the
-  door and the table, and she walks out. Fix: hold still, but aimed at June's side (her chair to the switch), not
-  centred.
-- 13 at 1.5/3.0/4.5: **the same in live.** Felix is in at 1.5, then the follow takes June and he's out. Pre-existing.
-- 13 at 64.5/66.8: **live has two reaction cuts here:** 63.89 two JUNE, 66.13 two FELIX for his line, 67.83 two JUNE.
-  Main has one shot, two JUNE FELIX 63.89-69.50 (shots.mts on wt-rel against main). A 9:16 "two" frames its subject,
-  so Felix's line plays on June. This isn't the camera: `&toywidenold` and `&toyfollowold` change nothing
-  (`port/p13/p13.jpg`). The director's shot list lost the cut. Fix: `@shot two FELIX` before his line and
-  `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
-  aspects like their neighbours, QA 13 both aspects.
+**The whole-show check** (`speakscan.mts`, every spoken line of all 36 films, 4 fps; it flags a wide, establish or
+two-shot whose speaker is out of frame or within 4% of an edge for at least 40% of the line). It caught the 19 and 13
+blockers on the old build. On main now:
+- 9:16 (`speak-port-*.txt` and the re-scan): only 10's 46.06 trade-off, and 11's first 0.6 s of "Our?" before the
+  reaction cut, which is the director's timing and the same as live.
+- 16:9 (`speak-land-*.txt`): none.
 
-**13 63.89: landed, 0174b8c3.** The two `@shot` lines restore live's cuts (63.89 two JUNE, 66.13 two FELIX, 67.83 two
-JUNE), so Felix's "One try." is on him in 9:16. The new 9:16 two FELIX is pinned (i 13, swing -0.36). QA 13 in both
-aspects: the 9:16 counts are identical. One new 16:9 cloth-through, JUNE top|outer at 69.00-69.10, from the side: the
-accepted sliver class, and nothing shows at 1280x720 (`port/c13/c13z.jpg`).
-- **A slip, reverted:** bce1b4b5 first pushed the wrong files. pushstage's `path=@` takes the file from out/wt-kdev, which
-  held the unQA'd 10 and 19 pins. 0b999a42 reverted it before the right commit. Pass explicit file paths to pushstage,
-  never `@`, unless the change is in wt-kdev.
+**The 9:16 sheet check of the 22 films the spot check didn't see (06:37-06:45 UTC): no clear faults; nothing changed.**
+Main at c855f165, 540x960 stills at every shot's first frame (+0.05 s) and midpoint (`<M>/keeper-r8/ps/<film>/sheet.jpg`;
+`ps/stackA.jpg`, `stackB.jpg` and `stackC.jpg` stack the side scenes).
+- **Fine:** 02, 03, 07, 08, 11 (its restored cut at 24.32 reads), 12, 17, 01~why-quit, 03~look-inside, 04~real-case,
+  05~retrain, 06~learn-values, 07~a-little-care, 09~speed-limits, 09b (one establish), 11~balance, 13~ai-checks-ai,
+  15~the-cures, 17~china and 18~enforce (its establish keeps June's face in the foreground). Every close and single
+  has a whole face. The heads are tight under the top in some closes, with a bun cut, the usual close crop. The OTS
+  shoulders are soft blobs at the edge, never over the subject's face.
+- **Noted, not faults:**
+  - 05's establish (0.05-0.85) and wide (25.66-26.89): June's head is a dark shape cut by the left edge in the
+    foreground, with Felix whole at the stove.
+  - 15's OTS June (23.93-25.84): Felix's hand is a soft blue shape at the bottom right.
+  - 15's close Felix at 15.20 opens on his bowed head as he looks down (acting).
+  - 08's closes on June have the laptop lid along the bottom.
 
-**10 41.82: landed, aa15b718.** It's the same held 9:16 camera, aimed at June's side (target [-1.25, 1.25, -0.05], fov
-66), and she's in frame all shot (`port/p10/p10b.jpg`, `full.jpg`). QA 10, both aspects: 9:16 framing 3 -> 2 and
-twin-hands 5 -> 4. New now that she's in frame: a head-whip and a 3 px strobe as she turns at 43.4-43.7, and a hand
-skin-through at 43.10 (nothing visible at 1080x1920). The left shelf is a dark foreground (14%), and it overlaps her by 2%
-at the switch.
-
-**19 59.84 final wide: landed, 4056335e** (pos [1.0, 1.7, 2.6], target [-0.19, 1.05, -0.15], fov 66; Ada, June and
-Felix all in and clear). QA: Ada's own-hand face-hidden for one sample, and her hanging twin-hands (acting). Clip pair:
-`out/review/9-port-19-59.84-63.03-{before,after}.mp4`. **A hand pin:** 19 port wide i 15.
-
-**13 0-6.89 establish: landed, 49e227f8.** The 9:16 pin stands back against the front wall, aimed between them, at
-fov 74 (pos [-1.95, 1.6, 2.9], target [-0.75, 1.2, 0.15]), and it's held (HOLD_WIDES 'book-13' port t0 0). Felix's face
-is in all shot and June walks to the switch at the left (`port/e13/e13b.jpg`). Try 1 from the front right showed only the
-back of his head. QA: 9:16 snap 1 -> 0. New now that he's in frame: his twin hands on the lap, his and June's twin pose,
-and a 9.4 deg head turn of June at 2.70 (acting). Clip pair: `out/review/9-port-13-0-6.89-{before,after}.mp4`. **A hand
-pin:** 13 port establish i 0, and the HOLD_WIDES entry.
-
-**The visible items, being tried (05:00 UTC; main's frames in `<M>/keeper-r8/vis/vis.jpg`):**
-- 18 23.37-25.07 (9:16 wide, APPROVED_WIDES port i 5): June's face is cut at the right while Felix speaks at the window.
-  Re-aim a little right.
-- 10 15.5 (two OKAFOR, played as a single, port pin swing 0.81): Felix is a sliver of hair at the right edge. Swing until
-  he's clear, or until he reads as a real shoulder.
-- 01 29.9 (9:16 wide at 29.07): Felix is clipped at the right, under a third of empty ceiling. Aim lower and to the
-  right.
-- 06 1.70-3 (close FELIX, port pin swing -0.56): Felix is hard on the right edge, with June's blurred hair over the left
-  40%. Swing to clear her.
-
-Swings are probed with `&toyadjset` on :5199 (main); the wides are probed with a pin edited in a probe build.
-**Chosen, in QA** (`patches/keeper-port-visible.patch`, built in out/wt-kdev `dist-vis` :5199; before/after
-`<M>/keeper-r8/vis/vis2.jpg`, main on top):
-- 06 port close swing -0.56 -> -0.45: June's blur is gone;
-- 10 port two OKAFOR swing 0.81 -> 0.95: a clean OTS, with Felix's head and shoulder soft at the right;
-- 18 port wide i 5 aimed 2.4 deg right: June's face is in, and Felix stays at the window;
-- 01 port wide i 5 aimed right and lower (target [0.376, 0.95, -0.56]): Felix whole, less ceiling.
-
-QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`). **Landed:**
-- 06: 65c16fb6 (9:16 other-in-single 1 -> 0);
-- 10: d208f355 (9:16 foreground 5 -> 4);
-- 18: 3dbf5a8a (one 23 px back-view skin-through of Felix's hand at 23.70);
-- 01: 6c686ba0 (identical counts).
-
-Clip pairs: before :5197, after :5199 `dist-vis`. **Hand pins:** 06 port close i 1, 10 port two OKAFOR i 5, 18 port wide
-i 5, 01 port wide i 5.
-
-**The hair switch: on by default, 1c114759** (cap 0.4, warm 0.5; `&toyhairwin=off` plays the old look). The near-window
-stills (`<M>/keeper-r8/hwl2/`): 06 and 06~learn-values 0 px in every shot, both aspects (the night window is under the
-cap, so the show's one fade crossing at 06 1.4-2.0 is untouched); in 18 and 18~enforce only Felix's window shots change,
-his hair dark brown against the dawn window with a soft rim. QA of 18, 18~enforce, 06 and 09, both aspects: identical.
-Clip pair: `out/review/9-hair-18-12.75-14.45-{before,after}.mp4` (1280x720).
-
-**Trying now (06:00 UTC): 18 23.37-25.07 again.** The spot check also says Felix speaks there with his back to the 9:16
-camera, while 16:9 sees his face in 3/4 from another place. Try the 16:9 pin's camera place for 9:16 (pos
-[0.9, 1.45, 1.1]) aimed between June (near, left) and Felix (target about [-1.26, 1.25, -0.98]); they span about
-24 deg, and the 9:16 frame at fov 53 is 31 deg across. 3dbf5a8a (June's face whole) stands until this is judged.
-
-**The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
-set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
-least change, probably a 9:16 wide pin (APPROVED_WIDES port entries) or the follow's claim for the speaker. QA each
-film in 9:16 before pushing; push WIP as `docs/progress/show-notes/pixar/patches/keeper-port-wides.patch`.
+**Open:** 10's 0.75 s Felix line at 46.06 is off-screen in the 9:16 switch-walk wide. A cut would break the scripted wide,
+so it's left. The spot check's SUBTLE items (13 21.78, 19 8.07 and 10 31.5 two-shots reading as singles; small figures
+in 06's wides) are unchanged.
 
 ## RESUME HERE (run 7, fourth window: review-r8's keeper items; 2026-10-21 ~20:45-21:50 UTC; wrapped)
 

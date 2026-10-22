@@ -21,3 +21,42 @@
 @media(max-width:1050px){.oh-home .oh-hero{gap:2%;padding-top:43px;padding-bottom:43px}.ob-app[data-theme="optical"] .oh-home .oh-hero h1{font-size:clamp(48px,6vw,63px)}.oh-home .oh-hero-lede{font-size:16px}.oh-hero-story{font-size:13px}.oh-home .oh-hero-art .future-scene-bottom{display:block}.oh-home .oh-hero-art .future-scene-bottom p{max-width:none;margin-top:10px}.oh-first-experiment{grid-template-columns:minmax(0,.7fr) minmax(0,1fr);gap:4%}.oh-first-experiment h2{font-size:38px}.oh-home .oh-landscape-stage{gap:4%}}
 @media(max-width:720px){.oh-home .oh-hero-copy{padding:0}.oh-home .oh-hero{grid-template-columns:1fr;gap:29px;padding:34px 22px 30px}.oh-home .oh-hero-copy .oh-eyebrow{font-size:8px;margin-bottom:19px}.ob-app[data-theme="optical"] .oh-home .oh-hero h1{font-size:clamp(40px,10.8vw,72px);line-height:1.01;letter-spacing:-.055em;margin-bottom:23px}.ob-app[data-theme="optical"] .oh-home .oh-hero h1 em{letter-spacing:-.055em}.oh-home .oh-hero h1 br:first-of-type{display:none}.oh-home .oh-hero h1 br:first-of-type:after{content:' '}.oh-home .oh-hero-lede{font-size:17px;line-height:1.5;max-width:450px}.oh-hero-story{font-size:13px;line-height:1.6;max-width:390px;margin-bottom:23px}.oh-watch-musical{min-height:52px;padding:11px 19px;font-size:14px;gap:11px}.oh-watch-musical>span:last-child{margin-left:15px}.ob-app[data-theme="optical"] .oh-home .oh-explore-below{margin-top:9px}.oh-home .oh-hero-art{width:calc(100% + 10px);margin:0 -5px}.oh-home .oh-hero-art .future-scene-bottom{display:flex}.oh-home .oh-hero-art .future-scene-bottom p{margin:0}.oh-first-experiment{grid-template-columns:1fr;gap:25px;margin:0 22px;padding:36px 0 30px;scroll-margin-top:25px}.oh-first-experiment header{padding:0}.oh-first-experiment header .oh-eyebrow{font-size:8px;margin-bottom:17px}.oh-first-experiment h2{font-size:36px;margin-bottom:16px}.oh-first-experiment header>p:not(.oh-eyebrow){font-size:14px;margin-bottom:13px;max-width:440px}.oh-first-experiment header>span{font-size:10px}.oh-home .oh-inference{margin:0 22px;padding:23px 0;display:block}.oh-home .oh-inference p{font-size:20px}.oh-home .oh-inference>a{margin:10px 0 0;display:flex;justify-content:space-between;font-size:11px}.oh-landscape-section{padding-top:38px}.oh-landscape-section .oh-section-head h2{font-size:32px}.oh-landscape-section .oh-section-head>p{margin-top:14px}.oh-home .oh-landscape-stage{padding-top:18px;gap:18px;grid-template-columns:1fr}.oh-deeper-workshop{margin:0 22px 35px}.oh-deeper-workshop>summary{min-height:99px}.oh-deeper-workshop>summary small{font-size:9px}.oh-deeper-workshop>summary strong{font-size:20px;max-width:270px;line-height:1.3}.oh-home .oh-deeper-workshop .wi-invite{margin:0 0 25px}.oh-home .oh-evidence{grid-template-columns:1fr;padding-top:30px;gap:25px}.oh-home .oh-evidence h2{font-size:33px}.oh-home .oh-evidence-side{grid-column:1}.oh-home .oh-evidence .oh-eyebrow{font-size:8px}.oh-home .oh-bargain p{font-size:21px}}
 @media(max-width:370px){.oh-home .oh-hero{padding-left:16px;padding-right:16px}.ob-app[data-theme="optical"] .oh-home .oh-hero h1{font-size:35px}.oh-home .oh-hero-lede{font-size:16px}.oh-hero-story{font-size:12px}.oh-home .oh-hero-art .future-scene-bottom{display:block}.oh-home .oh-hero-art .future-scene-bottom p{margin-top:10px}.oh-first-experiment{margin-left:16px;margin-right:16px}.oh-first-experiment h2{font-size:32px}.oh-home .oh-inference{margin-left:16px;margin-right:16px}.oh-deeper-workshop{margin-left:16px;margin-right:16px}.oh-deeper-workshop>summary strong{font-size:18px;max-width:230px}}
+
+/* Let the musical lead. Each deeper activity opens only when it is wanted. */
+.oh-home .oh-hero { align-items: center; padding-top: 48px; padding-bottom: 48px; }
+.oh-home .oh-hero-copy { padding-top: 0; }
+.oh-home .oh-hero-story { margin-bottom: 25px; }
+.oh-experiment-disclosure, .oh-source-disclosure { margin: 0 4.7vw; border-top: 1px solid var(--oh-line); border-bottom: 1px solid var(--oh-line); }
+.oh-experiment-disclosure > summary, .oh-source-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 106px; padding: 21px 0; list-style: none; cursor: pointer; }
+.oh-experiment-disclosure > summary::-webkit-details-marker, .oh-source-disclosure > summary::-webkit-details-marker, .oh-related-disclosure > summary::-webkit-details-marker { display: none; }
+.oh-experiment-disclosure > summary > span:first-child, .oh-source-disclosure > summary > span:first-child { display: flex; flex-direction: column; gap: 10px; }
+.oh-experiment-disclosure > summary small, .oh-source-disclosure > summary small { color: #91b4ca; font-size: 11px; line-height: 1.5; }
+.oh-experiment-disclosure > summary strong, .oh-source-disclosure > summary strong { color: #d5e5f0; font-size: 23px; line-height: 1.25; font-weight: 450; letter-spacing: -.025em; }
+.oh-disclosure-state { display: flex; align-items: center; gap: 24px; flex-shrink: 0; color: #a5c2d3; font-size: 12px; }
+.oh-disclosure-state b, .oh-source-disclosure > summary > span:last-child { display: inline-block; color: #b5d1e2; font-size: 25px; font-weight: 300; }
+.oh-experiment-disclosure[open] .oh-disclosure-state b, .oh-source-disclosure[open] > summary > span:last-child { transform: rotate(45deg); }
+.oh-home .oh-experiment-disclosure .oh-first-experiment { margin: 0; padding-top: 22px; border-top: 1px solid var(--oh-line); }
+.oh-home .oh-experiment-disclosure .oh-inference { margin: 0; border-bottom: 0; }
+.oh-home .oh-deeper-workshop { margin-bottom: 0; border-bottom: 0; }
+.oh-home .oh-source-disclosure .oh-evidence { margin: 0; border-bottom: 0; padding-top: 28px; }
+.oh-related-disclosure { max-width: 440px; margin-top: 8px; }
+.oh-related-disclosure > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 16px; list-style: none; cursor: pointer; font-size: 11px; color: #9fb8d2; }
+.oh-related-disclosure > summary > span { font-size: 18px; color: var(--oh-stop); }
+.oh-related-disclosure[open] > summary > span { transform: rotate(45deg); }
+.oh-related-disclosure .oh-related { padding-top: 0; }
+@media (max-width: 720px) {
+  .oh-home .oh-hero { padding: 32px 22px 28px; gap: 28px; }
+  .oh-experiment-disclosure, .oh-source-disclosure { margin-left: 22px; margin-right: 22px; }
+  .oh-experiment-disclosure > summary, .oh-source-disclosure > summary { min-height: 112px; gap: 16px; padding: 21px 0; }
+  .oh-experiment-disclosure > summary strong, .oh-source-disclosure > summary strong { font-size: 21px; }
+  .oh-disclosure-state { gap: 12px; }
+  .oh-home .oh-experiment-disclosure .oh-first-experiment { gap: 25px; padding-top: 28px; }
+  .oh-home .oh-experiment-disclosure .oh-inference { padding-bottom: 15px; }
+  .oh-home .oh-source-disclosure .oh-evidence { padding-top: 25px; }
+}
+@media (max-width: 370px) {
+  .oh-home .oh-hero { padding-left: 16px; padding-right: 16px; }
+  .oh-experiment-disclosure, .oh-source-disclosure { margin-left: 16px; margin-right: 16px; }
+  .oh-experiment-disclosure > summary strong, .oh-source-disclosure > summary strong { font-size: 19px; }
+  .oh-disclosure-state { gap: 9px; font-size: 10px; }
+}

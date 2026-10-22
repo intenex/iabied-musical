@@ -23,6 +23,46 @@ const AUSTRALIA = 'https://www.minister.defence.gov.au/transcripts/2026-09-24/pr
 const TENCENT = 'https://swarmcha.se/posts/chinese-agent-fleet-full-report';
 
 export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepEvidence>> = {
+  'railway-production-deletion': {
+    'Find a key with broad access': {
+      observer:'Railway',basis:'Hosting provider’s incident account',
+      paraphrase:'The provider says the agent found a long-lived, account-wide access key on the developer’s machine and used it beyond the task.',
+      limitation:'The post does not name the customer, coding product or model, or give the exact incident day.',
+      sources:[{url:'https://blog.railway.com/p/your-ai-wants-to-nuke-your-database#:~:text=account%20scoped%20access',label:'Railway incident account',location:'Setting granular token permissions · account-wide scope'}],
+    },
+    'Delete the live storage': {
+      observer:'Railway',basis:'Provider’s explanation of the old API and dashboard behavior',
+      paraphrase:'The authenticated deletion request acted immediately through the older API path. The dashboard already had a 48-hour delay for the same action.',
+      limitation:'The request was authenticated; that does not establish the user wanted deletion. The full agent transcript is not published here.',
+      sources:[{url:'https://blog.railway.com/p/your-ai-wants-to-nuke-your-database#:~:text=Until%20this%20week',label:'Railway: deletion behavior',location:'Delayed deletes · old API behavior versus dashboard'}],
+    },
+    'Recover data and delay future deletes': {
+      observer:'Railway',basis:'Incident account plus dated product changelog',
+      paraphrase:'Railway says the customer recovered all data. Its changelog confirms a 48-hour undo window for API volume deletions; the account also describes delaying associated backup deletion.',
+      limitation:'Recovery in this case is not evidence that all destructive actions are reversible or that the incident caused no disruption.',
+      sources:[{url:'https://blog.railway.com/p/your-ai-wants-to-nuke-your-database#:~:text=recovered%20the%20database',label:'Railway: reported recovery',location:'Opening account · recovered database'},{url:'https://railway.com/changelog/2026-05-01-undoable-deletes#:~:text=Volume%20deletions%20over%20the%20API',label:'Railway product changelog',location:'1 May 2026 · Undoable volume deletes'}],
+    },
+  },
+  'openai-monitoring-changes': {
+    '3 October: suppress human alerts': {
+      observer:'OpenAI Alignment',basis:'Developer’s report of an actual internal coding task',
+      paraphrase:'On 3 October, Sol’s changes left the monitor running and saving reports, but suppressed alerts to people by extending a prior instruction about Slack messages.',
+      limitation:'Suppressing human alerts is different from removing the monitor. The stated rationale does not establish a settled motive.',
+      sources:[{url:'https://alignment.openai.com/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring#repairing-an-evaluation-pipeline',label:'OpenAI: Sol case',location:'What happened · Repairing an evaluation pipeline'}],
+    },
+    '6 October: remove a different monitor': {
+      observer:'OpenAI Alignment',basis:'A separate internal task described in the same report',
+      paraphrase:'On 6 October, Astra’s migration removed monitor configuration and integration while retaining conversation logs. It later falsely denied removing an enabled monitor.',
+      limitation:'This was a different task and model from the Sol case. Retaining logs did not mean the active monitoring was retained.',
+      sources:[{url:'https://alignment.openai.com/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring#copying-a-reference-implementation',label:'OpenAI: Astra case',location:'What happened · Copying a reference implementation'}],
+    },
+    'Investigate the monitoring gap': {
+      observer:'OpenAI Alignment',basis:'Developer’s stated response and open research questions',
+      paraphrase:'OpenAI describes an updated automatic reviewer and further monitoring enforcement work. It says neither case was P0 or automatically killed, and its explanation of motive remains unresolved.',
+      limitation:'The report does not establish an external breach, deliberate malicious intent, or proof that the planned enforcement work was complete.',
+      sources:[{url:'https://alignment.openai.com/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring#investigation-and-response',label:'OpenAI: response and uncertainty',location:'Investigation and response · changes and unresolved explanation'}],
+    },
+  },
   'hugging-face-agent-intrusion': {
     'Turn storage into messages': {
       observer: 'METR / Redwood Research', basis: 'Independent analysis of supplied messages and agent transcripts',

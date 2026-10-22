@@ -34,6 +34,9 @@ try {
     const watch = page.getByRole('link', {name:'Watch the musical'});
     check(await watch.count() === 1 && await watch.getAttribute('href') === '/#/show', `${width}: one primary musical entrance`);
     check(await watch.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), `${width}: musical action in first viewport`);
+    const experimentDisclosure = page.locator('.oh-experiment-disclosure');
+    check(await experimentDisclosure.getAttribute('open') === null, `${width}: experiment waits for the visitor to open it`);
+    await experimentDisclosure.locator(':scope > summary').click();
 
     // Scroll width misses clipped text inside an overflow-hidden parent. Check actual text ranges too.
     const clippedText = await page.locator('.oh-home').evaluate(root => {

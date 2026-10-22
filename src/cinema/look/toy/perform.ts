@@ -648,7 +648,10 @@ const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
  * further than it did, the eyes 11 deg in the head instead of 20 at their limit. Only for a look at someone (eased over the
  * look track's share on a person in [t - on[0], t + on[1]], onPersonK)
  */
-const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.35, max: 1.55 }, on: [0.35, 0.15] as const };
+// (reach 1.35/1.55 -> 1.3/1.45, run 8: at 1.55 the neck's limit still stopped the head short of a look 81 deg round from her
+// seated chest and June's eyes sat 14-16 deg round, sly in her smiling close, 18 at 15.0-16.6, review r8/r9; `reach0` is the
+// old one, `__toyAB.seatreach = false` plays it)
+const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.3, max: 1.45 }, reach0: { soft: 1.35, max: 1.55 }, on: [0.35, 0.15] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
@@ -6890,7 +6893,7 @@ export class Performer {
       if (reachK <= 0) return;
       const eye = approxHead(c, body);
       const r0 = lerpAngle(0, Math.atan2(p.x - eye.x, p.z - eye.z) - body.yaw, 1);
-      const R = SEAT_TWIST.reach, a = Math.abs(r0);
+      const R = abOn('seatreach') ? SEAT_TWIST.reach : SEAT_TWIST.reach0, a = Math.abs(r0);
       if (a <= R.soft) return;
       const rot = (Math.sign(r0) * (R.soft + (R.max - R.soft) * Math.tanh((a - R.soft) / (R.max - R.soft))) - r0) * reachK;
       p.sub(eye).applyAxisAngle(UP, rot).add(eye);

@@ -21,7 +21,7 @@ function Person({ x, y, color = '#e5ad79', size = 1 }: { x: number; y: number; c
 }
 
 /** The reader can change a constraint in the visible, explicitly authored planner. */
-export function LuminousField({ className = '' }: { className?: string }) {
+export function LuminousField({ className = '', presentation = 'interactive' }: { className?: string; presentation?: 'interactive' | 'story' }) {
   const id = `future-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [keepPark, setKeepPark] = useState(false);
   const plan = cityPlan(keepPark);
@@ -35,13 +35,19 @@ export function LuminousField({ className = '' }: { className?: string }) {
   const result = keepPark
     ? 'The park stays. Three new apartment blocks go to the edge of town, with a longer journey. What else did we leave out?'
     : 'Three new apartment blocks, close to town. But the park is gone. The request never said to keep it.';
-  return <div ref={motion.ref} className={`future-scene ${className}`} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'}>
-    <div className="future-scene-top"><span>A small version of a much bigger question</span><span className="future-model-label">A toy planner</span></div>
-    <div className="future-request">
+  const request = <div className="future-request">
       <p><span>Our request</span><strong>“Build three apartment blocks.”</strong></p>
       <label className="future-condition"><input type="checkbox" checked={keepPark} onChange={event => changeCondition(event.target.checked)} aria-describedby={`${id}-condition-hint`}/><span>Keep our park.</span></label>
       <span id={`${id}-condition-hint`} className="future-condition-hint">{keepPark ? 'Remove the condition to compare.' : 'Try adding one condition.'}</span>
+    </div>;
+  const outcomes = <><div className="future-outcomes" aria-label="Plan comparison" data-blocks={CITY_BLOCKS_REQUESTED}>
+      <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{keepPark ? 'Longer' : 'Shorter'}</strong></span>
     </div>
+    <p className="future-consequence" aria-live="polite" aria-atomic="true">{result}</p>
+    <p className="future-illustration-note">Two sites fit three blocks. This toy planner picks the nearest allowed site. Real AI may not follow our revisions; this is no safety test.</p></>;
+  return <div ref={motion.ref} className={`future-scene ${className}`} data-presentation={presentation} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'}>
+    <div className="future-scene-top"><span>{presentation === 'story' ? 'What we ask for. What we leave out.' : 'A small version of a much bigger question'}</span><span className="future-model-label">{presentation === 'story' ? 'An illustrated example' : 'A toy planner'}</span></div>
+    {presentation === 'interactive' && request}
     <svg className="future-world" viewBox="0 0 640 460" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
       <title id={`${id}-title`}>The same housing request, with one condition changed</title><desc id={`${id}-desc`}>{result} Both sites fit three blocks. This toy planner chooses the nearest site the request allows. The journey lengths belong to this drawing, not a real city.</desc>
       <defs>
@@ -89,10 +95,9 @@ export function LuminousField({ className = '' }: { className?: string }) {
       <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill={keepPark ? '#c7e4ba' : '#e4b7a8'}>{keepPark ? 'OUR PARK STAYS' : 'PARK REPLACED'}</text><text x="490" y="331" fill="#9abbd0" textAnchor="middle">THE MACHINE</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">THREE NEW BLOCKS</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-distance-label" x="407" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
       <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>
     </svg>
-    <div className="future-outcomes" aria-label="Plan comparison" data-blocks={CITY_BLOCKS_REQUESTED}>
-      <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{keepPark ? 'Longer' : 'Shorter'}</strong></span>
-    </div>
-    <p className="future-consequence" aria-live="polite" aria-atomic="true">{result}</p>
-    <p className="future-illustration-note">Two sites fit three blocks. This toy planner picks the nearest allowed site. Real AI may not follow our revisions; this is no safety test.</p>
+    {presentation === 'interactive' ? outcomes : <>
+      <div className="future-story-caption"><p aria-live="polite">{keepPark ? 'The homes move. The park stays. What else did we leave out?' : 'We asked for new homes. We forgot to say: keep our park.'}</p><button type="button" className="future-motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'City animation off: reduced motion' : motion.paused ? 'Play city illustration' : 'Pause city illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? 'Play motion' : 'Pause motion'}</button></div>
+      <details className="future-story-details"><summary>Try changing the request <span aria-hidden="true">+</span></summary>{request}{outcomes}</details>
+    </>}
   </div>;
 }

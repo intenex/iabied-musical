@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { NO_APP_COPY } from '../../render/browser.ts';
 
 const base = `${(process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/').split('#')[0]}#/guide`;
-const output = new URL('../../out/observatory-qa/', import.meta.url).pathname;
+const output = process.env.OBSERVATORY_QA_OUT ?? new URL('../../out/observatory-qa/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });

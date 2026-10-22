@@ -19,6 +19,8 @@ try {
   await page.route('**/api/**',route=>route.fulfill({contentType:'application/json',body:'{"enabled":false}'}));
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url,{waitUntil:'networkidle'});
+  const activity=page.locator('.oh-experiment-disclosure');
+  if(await activity.count()&&await activity.getAttribute('open')===null)await activity.locator(':scope > summary').click();
   const stage=page.locator('.specimen-assembly');const canvas=stage.locator('canvas');
   await stage.scrollIntoViewIfNeeded();
   await canvas.waitFor({state:'visible'});
