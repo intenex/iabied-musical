@@ -83,7 +83,7 @@ const EARTH = { lon0: 28, lat0: 16, r: 0.46, ripple: 0.55 };
  *  gap. (It was a crash zoom from 21° to 2.2° in half a second, the polish pass: the gap close that follows shows
  *  the empty seat itself.) */
 const MONEY = { drop: -5.5, fov: 21, pfov: 40 };
-const FIND = { zoom: 1.45, toGap: 0.5 };
+const FIND = { zoom: 1.45, toGap: 0.5, pzoom: 1.25, ptoGap: 0.3 };
 /** C7: the close on YOUR seat (seat coords: in front of it and above, looking down at the card) */
 /** (from above and behind, over the row behind: you see the neighbours' backs and the backs of their cards, never a face) */
 const GAPCAM = { pos: new THREE.Vector3(0.05, 1.08, -0.36), ppos: new THREE.Vector3(0.04, 1.12, -0.3), tgt: new THREE.Vector3(0.0, 0.05, 0.06), fov: 40, pfov: 54, push: 0.18 };
@@ -96,11 +96,12 @@ const NEIGHBOURS: [number, number][] = [
 ];
 /** C7: the seat behind YOURS stays empty (the camera hangs over it) */
 const BEHIND = seatIndex(37, 13, 9);
-/** C8: the point of view: hands up (s from "means"), the pick, the lift onto "you"; the cut after "you" (s). The head
- *  makes ONE eased tilt (min-jerk, `look`: s from "means" to s from "you") from `pitch0` (deg: the card on the seat)
- *  to `pitch1` (the card held up, the far stand beyond); it was two stacked moves that whipped the lens up 60° in
- *  half a second (the polish pass) */
-const POV = { handsIn: 0.22, pick: [0.1, 0.5], lift: [-0.12, 0.22], fov: 58, pfov: 74, look: [0.05, 0.3], pitch0: -40, pitch1: -12 };
+/** C8: the point of view: hands up (s from "means"), the pick (s from "means") and the lift (s from "you"), which
+ *  overlap so the card travels in one flowing move (the seat card eases each itself); the cut after "you" (s). The
+ *  head makes ONE eased tilt (min-jerk, `look`: s from "means" to s from "you") from `pitch0` (deg: the card on the
+ *  seat) to `pitch1` (the card held up, the far stand round it); it was two stacked moves that whipped the lens up
+ *  60° in half a second, and a pick and lift eased twice (the polish pass) */
+const POV = { handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 78, look: [0.0, 0.32], pitch0: -47, pitch1: -3 };
 const POV_TAIL = 0.34;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
@@ -227,8 +228,8 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const u = minJerk(seg(t, T.world, T.live));
       const pv = P ? portraitView('far') : null;
       const fov0 = pv ? pv.fov : MONEY.fov;
-      const fov = fov0 / Math.pow(FIND.zoom, u);
-      return { p: pv ? pv.pos : moneyEye(), tg: (pv ? pv.target : moneyTarget()).lerp(gap, FIND.toGap * u), fov, ap: 0, near: 0.5 };
+      const fov = fov0 / Math.pow(P ? FIND.pzoom : FIND.zoom, u);
+      return { p: pv ? pv.pos : moneyEye(), tg: (pv ? pv.target : moneyTarget()).lerp(gap, (P ? FIND.ptoGap : FIND.toGap) * u), fov, ap: 0, near: 0.5 };
     }
     case 'gap': {
       const sc = W.seat!;
@@ -271,8 +272,8 @@ function seatPose(id: Shot, t: number) {
   if (id !== 'pov') return undefined;
   return {
     hands: seg(t, T.means - 0.05, T.means + POV.handsIn),
-    pick: smooth(seg(t, T.means + POV.pick[0], T.means + POV.pick[1])),
-    lift: smooth(seg(t, T.you + POV.lift[0], T.you + POV.lift[1])),
+    pick: seg(t, T.means + POV.pick[0], T.means + POV.pick[1]),
+    lift: seg(t, T.you + POV.lift[0], T.you + POV.lift[1]),
   };
 }
 

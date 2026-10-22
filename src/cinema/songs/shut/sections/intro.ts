@@ -52,7 +52,7 @@ const BANK_GAP = 0.075;
  *      (`b`); the look holds on the far side of the bowl
  */
 const RISE = {
-  a: { from: new THREE.Vector3(-77.5, 2.2, 153.5), to: new THREE.Vector3(-78.2, 7.6, 151.6), look0: new THREE.Vector3(-94, 30, 143), look1: new THREE.Vector3(-94, 50, 143) },
+  a: { from: new THREE.Vector3(-77.5, 2.2, 153.5), to: new THREE.Vector3(-78.0, 6.2, 152.1), look0: new THREE.Vector3(-94, 30, 143), look1: new THREE.Vector3(-94, 50, 143) },
   b: { from: new THREE.Vector3(-80.3, 47.0, 145.4), to: new THREE.Vector3(-81, 56, 142), look0: new THREE.Vector3(50, 3, -22), look1: new THREE.Vector3(50, 6, -22) },
   fov: 52,
   pfov: 68,

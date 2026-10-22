@@ -31,9 +31,9 @@ import { NORTH, NORTH_U, planesPic, planesInk, onePercentPic, onePercentInk } fr
  *   V4 whole    → "one" − 0.04           the platform again, wide: the board's caption 600,000 PLANES = THIS STADIUM
  *                                       FULL, SIX TIMES OVER, the NEXT panel OUR ARITHMETIC ON THE BOOK'S FIGURES;
  *                                       THE WHOLE STADIUM = WORLD WAR II tips in over the full bowl
- *   V5 one      → end                    on "one percent" every section goes dark but the one under the board,
- *                                       which holds the shutdown's little picture with seats to spare; the lens
- *                                       closes on board and section: ONE SECTION = 1% under THE WHOLE STADIUM =
+ *   V5 one      → "percent" + ONE.cut    the wide held: on "one" every section goes dark but the one under the
+ *                                       board, which holds the shutdown's little picture with seats to spare
+ *   V6 close    → end                    a cut in to board and section: ONE SECTION = 1% under THE WHOLE STADIUM =
  *                                       WORLD WAR II, then STOPPING THE RACE: LESS THAN 1% on "same"
  * Words: copy.ts › C_V2 (all SHARED.ww2). Times: c-time.ts › v2Times. Edit map: ../EDIT.md › C.
  */
@@ -50,10 +50,10 @@ const AERIAL = { height: 150, tilt: 34, pheight: 190, ptilt: 44, rise: 18 };
 const SPREAD = 0.7;
 /** V4: the wide from the platform (deg) and its aim */
 const WIDE = { fov: 30, pfov: 50, tgtY: 28 };
-/** V5: the one section (north end, upper tier, under the board) and the lens closing on board and section: the wide
- *  holds `hold` s while the bowl goes dark, then one min-jerk push over `dur` s to `fov` (deg; it was a 3.7× zoom
- *  in 0.9 s, the polish pass); the lyric moves beside the board `side` s after "one" */
-const ONE = { sec: 62, fov: 9.5, pfov: 16, hold: 0.3, dur: 1.2, side: 0.54 };
+/** V5: the one section (north end, upper tier, under board): the wide holds while the bowl goes dark on "one"; then
+ *  V6 a hard cut `cut` s after "percent" to board and section close (`fov` deg), creeping in by `creep` (a fraction
+ *  of the fov). It was a 3.7× zoom in 0.9 s (a snap zoom, the polish pass) */
+const ONE = { sec: 62, fov: 7.5, pfov: 14, cut: 0.3, creep: 0.03 };
 /** board cues: after their words (s) */
 const CUE = { title: 0.08, mobilized: 0.1, planes: 0.1, stadiums: 0.25, arithmetic: 0.55, whole: 0.35, one: 0.12, stop: 0.04 };
 
@@ -64,13 +64,14 @@ let W: CWorld;
 let ONE_PIC: Picture;
 const posterCache = new Map<number, Picture>();
 
-type Shot = 'poster' | 'numbers' | 'bowl' | 'whole' | 'one';
+type Shot = 'poster' | 'numbers' | 'bowl' | 'whole' | 'one' | 'close';
 function shotAt(ft: number): Shot {
   if (ft < T.sixty - 0.05) return 'poster';
   if (ft < T.planes - 0.06) return 'numbers';
   if (ft < T.war2 + 0.03) return 'bowl';
   if (ft < T.one - 0.04) return 'whole';
-  return 'one';
+  if (ft < T.percent + ONE.cut) return 'one';
+  return 'close';
 }
 
 /** the flip frame (one per beat from "World") */
@@ -118,15 +119,16 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const u = smooth(seg(t, T.war2, T.one));
       return { p: south, tg: V(0, WIDE.tgtY + 1 * u, northZ), fov: (P ? WIDE.pfov : WIDE.fov) - 2 * u, ap: 0, near: 0.5 };
     }
-    case 'one': {
-      const u = minJerk(seg(t, T.one - 0.04 + ONE.hold, T.one - 0.04 + ONE.hold + ONE.dur));
+    case 'one':
+      // the wide held as every section but one goes dark (the end of the 'whole' push)
+      return { p: south, tg: V(0, WIDE.tgtY + 1, northZ), fov: (P ? WIDE.pfov : WIDE.fov) - 2, ap: 0, near: 0.5 };
+    case 'close': {
+      // the cut in: the board and the one section together, a slow creep
+      const u = smooth(seg(t, T.percent + ONE.cut, T.end));
       const sec = SECTIONS[ONE.sec].centre;
       const board = W.board.world(0, BOARD.h * 0.45, 0);
       const both = board.clone().lerp(sec, 0.45);
-      const f0 = (P ? WIDE.pfov : WIDE.fov) - 2;
-      const f1 = P ? ONE.pfov : ONE.fov;
-      const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u);
-      return { p: south, tg: V(0, WIDE.tgtY + 1, northZ).lerp(both, u), fov, ap: 0, near: 0.5 };
+      return { p: south, tg: both, fov: (P ? ONE.pfov : ONE.fov) * (1 + ONE.creep * (1 - u)), ap: 0, near: 0.5 };
     }
   }
 }
@@ -194,7 +196,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
     // the close on the board and the one section: the line in the dark sky beside the board, off the picture
-    if (id === 'one' && T && t > T.one + ONE.side) return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
+    if (id === 'close') return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
     // 9:16: the sky over the board is the calm dark; 16:9: low over the field
     return { ...RALLY, place: P ? 0.15 : 0.9 };
   },

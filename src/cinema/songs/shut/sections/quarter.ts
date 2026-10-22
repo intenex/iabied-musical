@@ -60,7 +60,7 @@ const MOON = { pos: new THREE.Vector3(640, 150, 60), color: '#A8C0F0', power: 1.
 /** the night sky's glow over the rim while the floods are off (A's pose sky) */
 const DARK_SKY = 1.0;
 /** the dark shot zooms in by this fraction as the quarter of cards rise */
-const DARK_ZOOM = 0.62;
+const DARK_ZOOM = 0.5;
 /** the quarter of the cards go up over this long from "believed" (s), so they hold up a while before the board */
 const QUARTER_UP = 0.55;
 /** the fraction of the cards held up in the dark */
