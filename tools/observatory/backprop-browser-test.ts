@@ -6,7 +6,7 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 import { BP_PARAMETERS, backpropTrace, backpropUpdate, initialBackpropNetwork } from '../../src/observatory/neural/backprop-model.ts';
 
 const base = process.env.OBSERVATORY_BACKPROP_URL ?? 'http://127.0.0.1:5188/explore/#/learn/training';
-const output = 'out/observatory-qa/backprop';
+const output = process.env.OBSERVATORY_QA_OUT ?? 'out/observatory-qa/backprop';
 const start = initialBackpropNetwork(), before = backpropTrace(start);
 const checks: string[] = [], errors: string[] = [], blockedWrites: string[] = [];
 const readability: { viewport: number; graphWidth: number; graphMinFont: number; chartMinFont?: number }[] = [];
@@ -29,6 +29,9 @@ try {
     const outer = page.locator('details').filter({ has: demo }).first();
     if (await outer.count() && !(await outer.getAttribute('open'))) await outer.locator(':scope > summary').click();
     await demo.waitFor({ state: 'visible' });
+    // This regression inspects the complete model; the continuity tool covers the default local view.
+    const fullModel = demo.locator('.bp-full-model');
+    await fullModel.locator(':scope > summary').click();
     const snapshot = () => page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))));
     const storageBefore = await snapshot();
     const noOverflow = async () => {
@@ -76,6 +79,7 @@ try {
     const slider = demo.getByRole('slider', { name: 'Step size' });
     await slider.focus(); await slider.press('End');
     assert.match(await demo.locator('.bp-outcome').innerText(), /makes the loss worse/);
+    await demo.locator('.bp-landscape > summary').click();
     const chartFont = await demo.locator('.bp-loss-curve svg').evaluate(svg => Math.min(...Array.from(svg.querySelectorAll('text')).map(text => parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM()!.a)));
     assert.ok(chartFont >= 11, `Loss-curve numeric labels must remain readable at ${width}: ${chartFont}px`);
     measured.chartMinFont = chartFont;

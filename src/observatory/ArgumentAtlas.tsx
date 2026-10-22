@@ -8,6 +8,7 @@ import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
 import { hasObjectionScene, ObjectionScene } from './ObjectionScenes.tsx';
 import { DoubtStarter } from './DoubtStarter.tsx';
+import { LayeredControlExample } from './LayeredControlExample.tsx';
 import './argument-inspector.css';
 import { ResearchBridge } from './ResearchBridge.tsx';
 import { INFERENCE_INCIDENT, type IncidentInferenceContext } from './incident-inference-model.ts';
@@ -143,12 +144,13 @@ function HingeFinder({ onSelect, judgments }: { onSelect: (id: string) => void; 
   </div>;
 }
 
-function ObjectionCard({ objection, expanded, onToggle, onNavigate }: {
-  objection: Objection; expanded: boolean; onToggle: () => void; onNavigate: (section: string, id?: string) => void;
+function ObjectionCard({ objection, expanded, onToggle, onNavigate, direct = false }: {
+  objection: Objection; expanded: boolean; direct?: boolean; onToggle: () => void; onNavigate: (section: string, id?: string) => void;
 }) {
   const [experimentOpen, setExperimentOpen] = useState(false);
   const discussion = <>
       <div className="ob-objection-case"><span className="ob-kicker">The strongest skeptical case</span><p>{objection.steelman}</p></div>
+      {direct && objection.id === 'layered-control' && <LayeredControlExample/>}
       {objection.id === 'shutdown' && <div className="ob-objection-experiment"><button className="ob-button" aria-expanded={experimentOpen} aria-controls="ob-shutdown-experiment" onClick={() => setExperimentOpen(open => !open)}>{experimentOpen ? 'Close the experiment' : 'Try a small shutdown experiment'} <span aria-hidden="true">{experimentOpen ? '−' : '↗'}</span></button>{experimentOpen && <div id="ob-shutdown-experiment"><Suspense fallback={<p role="status">Opening the experiment…</p>}><ShutdownIncentiveLab onNavigate={onNavigate}/></Suspense></div>}</div>}
       {objection.id === 'iteration' && <p className="ob-objection-experiment"><a className="ob-text-link" href="#/learn/audit">Try it: can choosing the best test score fool you? →</a></p>}
       <div className="ob-objection-response"><span className="ob-kicker">The book’s answer</span><p>{objection.reply}</p></div>
@@ -233,7 +235,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
       <div className="ob-objection-filters" aria-label="Filter objections by subject">{categories.map((value) => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)} className={category === value ? 'is-selected' : ''}>{value === 'all' ? 'All questions' : value}</button>)}</div>
     </div>
     <p className="ob-objection-count" role="status">{filteredObjections.length} {filteredObjections.length === 1 ? 'question' : 'questions'} to examine</p>
-    {filteredObjections.length ? <div className="ob-objection-list">{filteredObjections.map((objection) => <ObjectionCard key={objection.id} objection={objection} expanded={expanded === objection.id} onToggle={() => { setExpanded(expanded === objection.id ? null : objection.id); }} onNavigate={onNavigate} />)}</div> : <div className="ob-objection-empty ob-panel"><h2>No questions match yet.</h2><p>Try a broader phrase or clear the subject filter.</p><button className="ob-button" onClick={() => { setQuery(''); setCategory('all'); }}>Show every question</button></div>}
+    {filteredObjections.length ? <div className="ob-objection-list">{filteredObjections.map((objection) => <ObjectionCard key={objection.id} direct={initialId === objection.id} objection={objection} expanded={expanded === objection.id} onToggle={() => { setExpanded(expanded === objection.id ? null : objection.id); }} onNavigate={onNavigate} />)}</div> : <div className="ob-objection-empty ob-panel"><h2>No questions match yet.</h2><p>Try a broader phrase or clear the subject filter.</p><button className="ob-button" onClick={() => { setQuery(''); setCategory('all'); }}>Show every question</button></div>}
     <details className="ob-objection-practice" open={questionId?.startsWith('reasoning-')||undefined}><summary>Optional practice: tell a study result from a comparison or conclusion</summary><ReasoningWorkbench questionId={questionId} /></details>
     <div className="ob-atlas-closing"><span className="ob-kicker">Keep the question open</span><p>You don’t owe this experience a particular conclusion.</p><button className="ob-button" onClick={() => onNavigate('map')}>Inspect the whole argument <span aria-hidden="true">↗</span></button></div>
   </div>;

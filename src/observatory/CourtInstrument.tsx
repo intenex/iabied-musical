@@ -8,15 +8,14 @@ const sockets: {id:Lane;title:string;hint:string;color:string;x:number}[] = [
 ];
 
 /** The connections encode the visitor's placements only; there is no score. */
-export function CourtInstrument({number,placed,onPlace}:{number:number;placed:Record<Lane,boolean>;onPlace:(lane:Lane)=>void}) {
+export function CourtInstrument({number,placed,onPlace,withInference=false}:{number:number;placed:Record<Lane,boolean>;onPlace:(lane:Lane)=>void;withInference?:boolean}) {
   const id=useId().replace(/:/g,'');
-  return <section className="cd-instrument" aria-label="Place the selected premise on your evidence board">
-    <div className="cd-instrument-caption"><span>Your placements</span><span>One premise can inform several sides</span></div>
-    <CourtOptics id={`${id}-wide`} number={number} placed={placed}/>
-    <CourtOptics id={`${id}-narrow`} number={number} placed={placed} compact/>
+  return <section className={`cd-instrument${withInference?' cd-placement-only':''}`} aria-label="Place the selected premise on your evidence board">
+    <div className="cd-instrument-caption"><span>{withInference?'2 · Keep your reading':'Your placements'}</span><span>One premise can inform several sides</span></div>
+    {!withInference&&<><CourtOptics id={`${id}-wide`} number={number} placed={placed}/><CourtOptics id={`${id}-narrow`} number={number} placed={placed} compact/></>}
 
     <fieldset className="ob-court-place cd-sockets"><legend>Place this premise on your board</legend>{sockets.map(socket=><button key={socket.id} aria-pressed={placed[socket.id]} onClick={()=>onPlace(socket.id)} style={{'--cd-accent':socket.color} as CSSProperties}><span className="cd-socket-status" aria-hidden="true">{placed[socket.id]?'✓':'+'}</span><strong>{socket.title}</strong><span className="cd-socket-hint">{placed[socket.id]?'On your board · select to remove':socket.hint}</span></button>)}</fieldset>
-    <p className="cd-placement-boundary">The lit connections show where you placed this premise. They do not weigh evidence or decide a verdict.</p>
+    <p className="cd-placement-boundary">{withInference?'Adding a side keeps your current reading and your words with this exhibit. You can edit each reason on the board, use several sides, or remove a placement.':'The lit connections show where you placed this premise. They do not weigh evidence or decide a verdict.'}</p>
   </section>;
 }
 

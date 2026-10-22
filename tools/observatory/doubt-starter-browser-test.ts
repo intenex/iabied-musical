@@ -124,7 +124,8 @@ try {
     await page.locator('#ob-doubt-search input').fill('layers');
     assert.equal(await page.locator('.ob-objection-card').count(), 1, 'Existing search still works');
     await page.goto(`${base}#/objections/layered-control`);
-    assert.equal(await page.locator('.ds-starter').count(), 0, 'Deep links go directly to their objection');
+    assert.equal(await page.locator('.ds-starter').count(), 0, 'Deep links keep the example optional');
+    assert.equal(await page.getByRole('button', { name: 'Try two checks on one mistake', exact: true }).count(), 1, 'Direct layered-control offers the existing example');
     await page.locator('#ob-objection-layered-control.is-expanded').waitFor();
     assert.match(await page.locator('#ob-objection-layered-control').innerText(), /The strongest skeptical case/i);
     checks.push(`${width}px: keyboard flow, shared mistake, separate catch, combined failure, all eight settings, false block, reset, optional sources, skip/search/deep link; no overflow or autosave`);

@@ -273,10 +273,10 @@ export const OBJECTIONS: Objection[] = [
   },
   {
     id: 'layered-control', category: 'control', title: 'Can layers of monitoring buy enough safety?',
-    steelman: 'No individual defense needs to be perfect if independent layers limit access, detect suspicious behavior, and keep consequences reversible.',
-    reply: 'The authors worry that apparent independence fails when one capable adversary can exploit shared blind spots and choose its opportunity.',
-    uncertainty: 'Control experiments show that protocols can improve safety in limited coding settings. Their transfer to substantially more capable adversaries remains unresolved.',
-    evidenceWouldChange: 'Replicated control results with stronger red teams, genuinely separate trust boundaries, and realistic opportunity budgets.',
+    steelman: 'One safeguard can miss something without the whole system failing. Restrict what the AI can do, check its actions, and keep a way to stop or undo them. Checks that fail in different ways may work better together.',
+    reply: 'The authors worry that a more capable AI could find one weakness shared by several checks, then act when it can get past them all.',
+    uncertainty: 'Coding experiments show that combinations of checks can help against deliberate attacks. We do not yet know how well those results carry over to much stronger AI, new tasks, or checks that can be fooled together.',
+    evidenceWouldChange: 'Independent teams test the same safeguards against stronger attackers and new tasks. They verify that the checks really use separate information and cannot all be bypassed through one weak point.',
     claimIds: ['testing-gap', 'research', 'power'], locators: [locate(7), locate(10), locate(11)], sources: [book(10), control],
   },
   {

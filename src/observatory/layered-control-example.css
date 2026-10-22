@@ -1,0 +1,17 @@
+.ob-layered-example{margin:24px 0;padding:20px 0;border-block:1px solid #c6a8de30}
+.ob-layered-example>p{max-width:54ch;margin:0 0 16px;color:#d2c2df}
+.ob-layered-example-content{margin-top:20px}
+.ob-layered-example-content .ds-starter{margin-bottom:12px}
+.ob-layered-example-content .ds-heading{display:block;padding:22px 18px 18px}
+.ob-layered-example-content .ds-heading h3{font-size:34px;line-height:1.08;font-weight:450;letter-spacing:-.045em;scroll-margin-top:100px}
+.ob-layered-example-content .ds-heading>p{max-width:40ch;font-size:13px;line-height:1.6;margin:12px 0 0}
+.ob-layered-example-content .ds-heading br{display:none}
+.ob-layered-example-content .ds-desk{padding-inline:16px}
+.ob-layered-example-content .ds-checks>div{display:block;padding:11px 10px}
+.ob-layered-example-content .ds-checks span,.ob-layered-example-content .ds-checks strong{display:block}
+.ob-layered-example-content .ds-feedback p{font-size:12px;line-height:1.7;margin:8px 0 0}
+.ob-layered-example-content .ds-actions{display:block}
+.ob-layered-example-content .ds-actions>span{display:block;max-width:none;margin-top:10px}
+.ob-layered-example-content .ds-primary{width:100%}
+.ob-layered-example-content>.ob-text-link{min-height:44px;text-align:left;font-size:13px;line-height:1.6}
+@media(max-width:380px){.ob-layered-example-content{margin-inline:-10px}.ob-layered-example-content .ds-heading h3{font-size:29px}.ob-layered-example-content .ds-desk{padding-inline:10px}}
