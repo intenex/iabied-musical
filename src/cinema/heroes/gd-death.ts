@@ -50,6 +50,10 @@ import { GD } from '../songs/gold/palette.ts';
  * Drawings: heroes/gd-b-woodcut.ts. Colours: GD (palette.ts). Paper, ink, light: gd-book. Owner: builder B (gd-b).
  */
 
+/** the dance step: the swing takes this fraction of each step (the rest is a hold), the arms and skull follow the
+ *  legs this long later (s), and he hops this high through each swing (cm) */
+const DANCE = { move: 0.5, lag: 0.05, hop: 0.12 };
+
 type Pose = { armN: number; armF: number; legN: number; legF: number; head: number; lean: number; bob: number };
 const REST: Pose = { armN: 0.3, armF: -0.25, legN: 0.18, legF: -0.14, head: 0, lean: 0.03, bob: 0 };
 
@@ -154,20 +158,23 @@ export class GdDeath {
     for (const d of this.dances) {
       if (t < d.t0 - 0.35 || t > d.t1 + 0.35) continue;
       const w = Math.min(seg(t, d.t0 - 0.35, d.t0), 1 - seg(t, d.t1, d.t1 + 0.35)) * d.amp;
-      // a paper puppet's dance: a quick move on each step, then a hold (snappy, and no smear under the shutter)
+      // a paper puppet's dance: on each step a smooth swing (DANCE.move of the step), then a hold; he hops a little
+      // through each swing and lands; the arms and the skull follow the legs a moment later (DANCE.lag)
       const x = (t - d.t0) / d.step;
-      const n = Math.floor(x);
-      const f = x - n;
-      const snap = minJerk(Math.min(1, f / 0.28));
-      const ph = (n + snap) * Math.PI;
-      const sw = Math.sin(ph + Math.PI / 2);
-      cur.legN += w * 0.42 * sw;
-      cur.legF -= w * 0.42 * sw;
-      cur.armN += w * (0.7 - 0.45 * sw);
-      cur.armF += w * (0.35 + 0.6 * sw);
-      cur.head += w * 0.16 * sw;
-      cur.bob += w * 0.14 * (1 - Math.abs(Math.sin(Math.PI * snap)) * 0.0) * Math.abs(Math.cos(ph));
-      cur.lean += w * (0.05 + 0.05 * sw);
+      const sw = (lag: number) => {
+        const xl = x - lag / d.step;
+        const n = Math.floor(xl);
+        const snap = minJerk(Math.min(1, (xl - n) / DANCE.move));
+        return { s: Math.sin((n + snap) * Math.PI + Math.PI / 2), snap };
+      };
+      const L = sw(0), A = sw(DANCE.lag), H = sw(DANCE.lag * 1.6);
+      cur.legN += w * 0.42 * L.s;
+      cur.legF -= w * 0.42 * L.s;
+      cur.armN += w * (0.7 - 0.45 * A.s);
+      cur.armF += w * (0.35 + 0.6 * A.s);
+      cur.head += w * 0.16 * H.s;
+      cur.bob += w * DANCE.hop * Math.sin(Math.PI * L.snap);
+      cur.lean += w * (0.05 + 0.05 * A.s);
     }
     return cur;
   }
