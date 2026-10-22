@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import type { GdBook } from '../../../heroes/gd-book.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { noise1 } from '../../../kit/anim.ts';
 
 /**
  * Builder D's camera (alch + rocket): a reader's macro rig over the book. Shots are poses aimed at page points;
- * a key arrives at time t after a move of `dur` seconds (minJerk), then holds (with a slow breath of drift) until
- * the next key's move begins. Choose cuts with frameT; moves run on sub.t (docs/07-cinema.md).
+ * a key arrives at time t after a move of `dur` seconds (minJerk), then holds (still, or a slow push) until the next
+ * key's move begins; dur 0 (`cut`) is a hard cut. Choose cuts with frameT; moves run on sub.t (docs/07-cinema.md).
  *
  *   aim(book, side, x, y, size, portrait, o?) → Pose    a framing of page-local (x, y) on page `side` (−1 | 1) with
  *       `size` cm of page across the frame's SHORT side; o.elev (deg above the page, default 62), o.az (deg round
@@ -58,11 +57,19 @@ export function aim(
 export function key(t: number, dur: number, p: Pose, push = 0): CamKey {
   return { ...p, pos: p.pos.clone(), target: p.target.clone(), t, dur, push };
 }
+/** a hard cut to p at t (chosen by the frame's time) */
+export function cut(t: number, p: Pose, push = 0): CamKey {
+  return key(t, 0, p, push);
+}
 
-/** where the camera is at t (keys sorted by t) */
-export function camAt(keys: CamKey[], t: number): Pose {
+/**
+ * where the camera is at sub-time t of the frame at frameT (keys sorted by t). A key with dur 0 is a CUT, chosen by
+ * the frame's time (so a cut frame never averages two shots); moves run on t. The camera holds still between keys
+ * (polish pass: no handheld drift).
+ */
+export function camAt(keys: CamKey[], t: number, frameT = t): Pose {
   let i = 0;
-  while (i + 1 < keys.length && keys[i + 1].t - keys[i + 1].dur <= t) i++;
+  while (i + 1 < keys.length && (keys[i + 1].dur > 0 ? keys[i + 1].t - keys[i + 1].dur <= t : keys[i + 1].t <= frameT)) i++;
   const k = keys[i];
   let pos: THREE.Vector3, target: THREE.Vector3, fov: number, ap: number;
   if (i > 0 && t < k.t && k.dur > 0) {
@@ -81,9 +88,7 @@ export function camAt(keys: CamKey[], t: number): Pose {
     fov = p.fov;
     ap = p.ap;
   }
-  // a breath of drift (a hand-held rig at rest), a few millimetres
-  pos = pos.clone().add(new THREE.Vector3(0.12 * noise1(t * 0.31, 3), 0.08 * noise1(t * 0.27, 4), 0.1 * noise1(t * 0.23, 5)));
-  return { pos, target, fov, ap };
+  return { pos: pos.clone(), target, fov, ap };
 }
 
 function pushed(k: CamKey, t: number): Pose {

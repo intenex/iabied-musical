@@ -4,7 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
 import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
-import { aim, key, camAt, type CamKey } from './d-cam.ts';
+import { aim, key, cut, camAt, type CamKey } from './d-cam.ts';
 import { STAGE } from './alch-stage.ts';
 
 /**
@@ -67,6 +67,12 @@ interface St {
 const ST = new WeakMap<SectionCtx, St>();
 
 /** alch's camera keys (rocket.ts continues from them so the move into rocket four runs across the cut) */
+/**
+ * THE CUTS (polish pass: cut between framings, never whip; slow moves only): in after a leaf has landed (s after the
+ * turn starts), to the wide spread this long before a leaf turns, and this long before the word a cut lands on
+ */
+const CUTS = { landed: 1.15, wide: 0.22, word: 0.1 };
+
 export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   const { book, T, turns } = B;
   const k: CamKey[] = [];
@@ -75,14 +81,14 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.alchStart - 1, 0, spread(A0_ELEV)));
   if (P) {
     // A1 the opening page, then a cut to the flap on "They're"
-    k.push(key(turns.ch2 + 1.1 + 1.0, 1.0, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
+    k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
     k.push(key(T.theyre, 0, aim(book, -1, 0, -0.6, 13, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
   } else {
-    k.push(key(turns.ch2 + 1.1 + 0.8, 0.8, aim(book, 1, -11, 1.2, 37, P, { elev: 64, ap: APERTURE * 0.7 }), 0.01));
+    k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, -11, 1.2, 37, P, { elev: 64, ap: APERTURE * 0.7 }), 0.01));
     k.push(key(T.minds + A2_LAND, A2_PUSH_LEAD + (T.minds - T.theyre) + A2_LAND, aim(book, -1, 0, -0.8, A2_SIZE, P, { elev: 58, az: 5, ap: APERTURE * 0.8 }), 0.015));
   }
-  // S0 the turn to the stage: back to the spread
-  k.push(key(turns.stage + 0.7, 0.9, spread(58)));
+  // S0 the turn to the stage: a cut to the spread
+  k.push(cut(turns.stage - CUTS.wide, spread(58)));
   // S1 down to the keynote, low
   k.push(key(T.listen + 0.2, 1.2, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
   // S2–S4 each boss in turn (and the dial above)
@@ -92,17 +98,17 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.s2 + 0.15, 0.6, bossAt(STAGE.bosses[1][0]), 0.008));
   k.push(key(T.s3 + 0.1, 0.5, bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
-  k.push(key(T.s4 + 0.3, 0.5, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE })));
-  k.push(key(T.ai + EMBLEM_AFTER + 0.85, 0.85, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
-  // W0 the turn: pull back to the spread
-  k.push(key(turns.wishes + 0.9, 0.9, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
+  k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE }), 0.008));
+  k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
+  // W0 the turn: a cut to the spread
+  k.push(cut(turns.wishes - CUTS.wide, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
   // W1 the blueprint beside the well
   if (P) k.push(key(T.blueprints, 0.6, aim(book, -1, 0, 0.5, 19, P, { elev: 60, ap: APERTURE * 0.8 })));
   else k.push(key(T.blueprints, 0.6, aim(book, 1, -11, -0.5, WISH_SIZE, P, { elev: 50, ap: APERTURE * 0.6 }), 0.01));
   // W2 low on the well as the slips drop in
-  k.push(key(T.those2 + 0.1, 0.8, aim(book, 1, 0.4, -2.5, P ? 16 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));
+  k.push(cut(T.those2 - CUTS.word, aim(book, 1, 0.4, -2.5, P ? 16 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));
   // into the turn to rocket four (the rocket section takes the camera at the cut)
-  k.push(key(turns.rocket + 0.6, 0.6, spread(56)));
+  k.push(cut(turns.rocket - CUTS.wide, spread(56)));
   return k;
 }
 
@@ -123,7 +129,7 @@ const section: CinemaSection = {
     const { B } = st;
     B.attach(ctx);
     B.update(sub.t);
-    const p = camAt(st.keys, sub.t);
+    const p = camAt(st.keys, sub.t, sub.frameT);
     ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);

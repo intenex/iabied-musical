@@ -7,7 +7,7 @@ import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, deathTimes, beatAt, findLine, LINES, type ChorusTimes } from './b-time.ts';
 import { pageShot, mixShot, type Shot } from './b-cam.ts';
-import { buildRoad, at, ROAD, type Road } from './b-road.ts';
+import { buildRoad, at, walkEase, ROAD, type Road } from './b-road.ts';
 import { buildDance, scheduleDeath2, turnTime2, turnShot, TURN_DUR, DEATH2_WALKERS, type Dance } from './b-dance.ts';
 
 /**
@@ -46,7 +46,11 @@ const M3 = { X: ROAD.vision.X, y: ROAD.vision.Y - 0.3, w: 17, wP: 11, tilt: 0.5,
 const M4 = { X: ROAD.dial[0] - 3.2, y: ROAD.dial[1] - 0.6, w: 21, wP: 13.5, tilt: 0.5, lift: 0.3 };
 const M4P = { X: ROAD.dial[0], y: ROAD.dial[1] - 0.4 };
 const FOLLOW = { w: 17, wP: 11, tilt: 0.85, lift: 2.2, ahead: 1.6 };
-const GLIDE = 0.75;
+/** cuts (polish pass: cut between framings, never whip): to the wide spread this long before the leaf turns (s);
+ *  held shots creep in by CREEP of the distance; M1 follows the walking brother smoothed over ±FOLLOW_SMOOTH s */
+const CUT_WIDE = 0.22;
+const CREEP = 0.04;
+const FOLLOW_SMOOTH = 0.45;
 const FOV = 24;
 const APERTURE = 0.03;
 const EXPOSURE = 0.88;
@@ -96,7 +100,7 @@ const section: CinemaSection = {
       walk: (i) => {
         const w = WALK[i] ?? WALK[0];
         const t0 = w.word === 'start' ? start : T[w.word];
-        return seg(t, t0, t0 + w.dur);
+        return walkEase(seg(t, t0, t0 + w.dur));
       },
       vision: minJerk(seg(t, T.feed - 0.15, T.feed - 0.15 + VISION_OPEN)) * (1 - minJerk(seg(t, st.turn - 0.3, st.turn + 0.2))),
     });
@@ -111,17 +115,37 @@ const section: CinemaSection = {
       const a = at(s.X);
       return pageShot(a.side < 0 ? road.left : road.right, a.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
     };
-    // M1 walks with him: the camera's target is just ahead of him on his road
-    const bp = road.brother.group.position, bo = road.brother.origin;
-    const m1 = pageShot(road.left, bo[0] + bp.x + FOLLOW.ahead * 0.8, bo[1] + bp.y + FOLLOW.ahead * 0.3, { w: P ? FOLLOW.wP : FOLLOW.w, tilt: FOLLOW.tilt, fov: FOV, aspect, lift: FOLLOW.lift, yaw: -0.15 });
+    // M1 walks with him: the camera's target is just ahead of him on his road, following his path smoothed over
+    // ±FOLLOW_SMOOTH s (so its corners and his setting off don't jolt the frame)
+    const bo = road.brother.origin, path = road.brother.path;
+    const posAt = (tt: number) => {
+      const f = walkEase(seg(tt, start, start + WALK[0].dur));
+      const n = path.length - 1, x = f * n, j = Math.min(n - 1, Math.floor(x)), r = x - j;
+      const a = path[j], b = path[Math.min(n, j + 1)];
+      return [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r];
+    };
+    let fx = 0, fy = 0, fw = 0;
+    for (let i = -4; i <= 4; i++) {
+      const w = Math.cos((i / 5) * (Math.PI / 2));
+      const [px, py] = posAt(t + (i / 4) * FOLLOW_SMOOTH);
+      fx += w * px;
+      fy += w * py;
+      fw += w;
+    }
+    const m1 = pageShot(road.left, bo[0] + fx / fw + FOLLOW.ahead * 0.8, bo[1] + fy / fw + FOLLOW.ahead * 0.3, { w: P ? FOLLOW.wP : FOLLOW.w, tilt: FOLLOW.tilt, fov: FOV, aspect, lift: FOLLOW.lift, yaw: -0.15 });
+    const creep = (a: Shot, u: number): Shot => ({ ...a, pos: a.target.clone().add(a.pos.clone().sub(a.target).multiplyScalar(1 - CREEP * u)) });
     const m2 = spreadShot(M2), m3 = spreadShot(M3), m4 = spreadShot(P ? { ...M4, ...M4P } : M4);
     const spread = turnShot(book, P);
+    const ft = sub.frameT, tWide = st.turn - CUT_WIDE;
+    const k = (a: number, b: number) => minJerk(seg(t, a, b));
+    // M1 with him; CUTS to M2 the rivals' roads, M3 the dream slip, M4 the dial, each held and creeping in; the wide
+    // spread for the turn
     let s: Shot;
-    if (t < st.m2) s = m1;
-    else if (t < st.m3) s = mixShot(m1, m2, minJerk(seg(t, st.m2, st.m2 + GLIDE + 0.3)));
-    else if (t < st.m4) s = mixShot(m2, m3, minJerk(seg(t, st.m3, st.m3 + GLIDE)));
-    else if (t < st.turn - 0.5) s = mixShot(m3, m4, minJerk(seg(t, st.m4, st.m4 + GLIDE)));
-    else s = mixShot(m4, spread, minJerk(seg(t, st.turn - 0.5, st.turn + 0.05)));
+    if (ft < st.m2) s = m1;
+    else if (ft < st.m3) s = creep(m2, k(st.m2, st.m3));
+    else if (ft < st.m4) s = creep(m3, k(st.m3, st.m4));
+    else if (ft < tWide) s = creep(m4, k(st.m4, tWide));
+    else s = spread;
     cin.shot(s.pos, s.target, { fov: s.fov, focus: s.focus, aperture: APERTURE });
     cin.grade.exposure = EXPOSURE;
     bookGrade(cin.grade);
@@ -129,7 +153,7 @@ const section: CinemaSection = {
   },
   shutter: (ctx, t) => {
     const st = ST.get(ctx);
-    return st && t > st.turn - 0.5 ? 0.25 : 0.5;
+    return st && t > st.turn - 0.3 ? 0.25 : 0.5;
   },
   lyrics: (ctx, t) => {
     const st = ST.get(ctx);
@@ -137,7 +161,7 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // over the map's sky while he walks; low while the note is written in the sky over the rivals; low by the
     // dream slip and the dial (whose names are at its top)
-    if (t < st.m2 + GLIDE * 0.5) return { ...BOOK, place: P ? 0.14 : 'high' };
+    if (t < st.m2) return { ...BOOK, place: P ? 0.14 : 'high' };
     return { ...BOOK, place: P ? 0.86 : 'low' };
   },
 };

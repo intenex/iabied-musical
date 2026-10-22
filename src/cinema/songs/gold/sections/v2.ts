@@ -4,7 +4,7 @@ import { BOOK } from '../look.ts';
 import { GdBook, GdPage, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure, bandLook, preloadRoles } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { seg, shake } from '../../../kit/anim.ts';
+import { seg } from '../../../kit/anim.ts';
 import { GD_V2 } from '../copy.ts';
 import { v2Times, type V2T } from './c-time.ts';
 import { drawCouncil, drawScales, drawPrinciples, tableFront, pullFace, chamberWall, LAYOUT } from './c-art.ts';
@@ -47,6 +47,9 @@ const CARD_FILL = 0.84;
 const CARD_TURN = 0.7;
 /** how long a figure takes to fold flat ("stop every alchemist") */
 const FOLD_DOWN = 0.42;
+/** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
+const HEADS_CREEP = 0.05;
+const SCALES_SETTLE = 1.6;
 /** the camera's thin-lens aperture */
 const APERTURE = 0.035;
 /** a standing figure's height on these pages (cm) */
@@ -73,17 +76,28 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const over = (p: GdPage, x: number, y: number, up: number, toward = 0) => p.point(x, Math.max(-16, Math.min(16, y)), 0).add(V(0, up, toward));
 
 interface Shot {
-  id: 'council' | 'row' | 'heads' | 'scales' | 'name' | 'card' | 'swivel' | 'sister';
+  id: 'wide' | 'council' | 'row' | 'heads' | 'scales' | 'name' | 'card' | 'swivel' | 'sister';
   t0: number;
   t1: number;
 }
+/**
+ * the shot list (polish pass): every page turn is watched in a still wide of the whole spread, from the moment the
+ * pop-ups start folding until the leaf has landed (TURN_WIDE_AFTER), then a cut in; nothing whips
+ */
+const TURN_WIDE_AFTER = 0.06;
 function shots(): Shot[] {
+  const inEnd = TURN_IN.at + TURN_IN.dur + TURN_WIDE_AFTER;
+  const sEnd = TURN_SCALES.at + TURN_SCALES.dur + TURN_WIDE_AFTER;
+  const pEnd = TURN_PRIN.at + TURN_PRIN.dur + TURN_WIDE_AFTER;
   return [
-    { id: 'council', t0: T.start, t1: T.stop - 0.06 },
+    { id: 'wide', t0: T.start, t1: inEnd },
+    { id: 'council', t0: inEnd, t1: T.stop - 0.06 },
     { id: 'row', t0: T.stop - 0.06, t1: T.eThe - 0.08 },
-    { id: 'heads', t0: T.eThe - 0.08, t1: TURN_SCALES.at },
-    { id: 'scales', t0: TURN_SCALES.at, t1: TURN_PRIN.at },
-    { id: 'name', t0: TURN_PRIN.at, t1: T.name - 0.12 },
+    { id: 'heads', t0: T.eThe - 0.08, t1: TURN_SCALES.at - FOLD_BEFORE },
+    { id: 'wide', t0: TURN_SCALES.at - FOLD_BEFORE, t1: sEnd },
+    { id: 'scales', t0: sEnd, t1: TURN_PRIN.at - FOLD_BEFORE },
+    { id: 'wide', t0: TURN_PRIN.at - FOLD_BEFORE, t1: pEnd },
+    { id: 'name', t0: pEnd, t1: T.name - 0.12 },
     { id: 'card', t0: T.name - 0.12, t1: T.cWhy - 0.3 },
     { id: 'swivel', t0: T.cWhy - 0.3, t1: T.cName - 0.12 },
     { id: 'sister', t0: T.cName - 0.12, t1: T.end + 1 },
@@ -230,6 +244,14 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     let pos: THREE.Vector3, tgt: THREE.Vector3, fov = P ? 50 : 34, focus: THREE.Vector3 | null = null;
     switch (shot.id) {
+      case 'wide': {
+        // the whole spread from above, still, while the pop-ups fold and the leaf turns
+        const f = book.framing('spread', P);
+        pos = f.pos;
+        tgt = f.target;
+        fov = f.fov;
+        break;
+      }
       case 'council': {
         // low at the right page's foot: the sister in front, the elders rising behind their table, the chest
         const k = u(shot.t0, shot.t1);
@@ -254,31 +276,31 @@ const section: CinemaSection = {
         break;
       }
       case 'heads': {
-        // the brother springs back up (left), then a push in on the elders by "never": their heads whip about on
-        // the pull-tab, one turns his blank back, two swivel away on "agree"
-        const k = u(shot.t0 + 0.25, T.never - 0.05);
-        const a = over(L1, 7.2, -16, P ? 14 : 12.0, P ? 12 : 7.0);
+        // a cut in on the five elders (the brother sings off): their heads whip about on the pull-tab, one turns
+        // his blank back, two swivel away on "agree"; the camera holds, creeping in
+        const k = u(shot.t0, shot.t1);
         const b = over(R1, -1.6, -8.5, P ? 13 : 10.5, P ? 6 : 3.0);
-        pos = a.lerp(b, k);
-        tgt = over(R1, -2.0, 4.6, 3.6).lerp(over(R1, -1.2, 4.6, P ? 4.6 : 4.4), k);
+        tgt = over(R1, -1.2, 4.6, P ? 4.6 : 4.4);
+        pos = tgt.clone().add(b.sub(tgt).multiplyScalar(1 - HEADS_CREEP * k));
         focus = over(R1, -1.0, 6.0, 4.5);
         fov = P ? 56 : 38;
         break;
       }
       case 'scales': {
         // the page lands; the balance with its two pans; on "Think of all…" in to the town's pan
-        const kIn = u(shot.t0, shot.t0 + 1.1);
-        const kTown = u(T.wThink - 0.2, T.wEnd);
+        // (the town's pan is aimed at where it hangs after the slam, a fixed point: never its live swing)
+        const kIn = u(shot.t0, shot.t0 + SCALES_SETTLE);
+        const kTown = u(T.wThink - 0.2, shot.t1 - 0.05);
         const wide = over(R2, -4.5, -16, P ? 19 : 15, P ? 25 : 20);
         const mid = over(R2, -2.0, -16, P ? 16 : 12.5, P ? 21 : 17);
+        balance.update(T.wThink);
         const town = balance.world('town', new THREE.Vector3());
+        balance.update(t);
         const close = town.clone().add(V(-3.0, P ? 3.0 : 2.6, P ? 15 : 12.5));
         pos = wide.lerp(mid, kIn).lerp(close, kTown * 0.85);
         tgt = over(R2, -1.0, 0.5, 6.4).lerp(town.clone().add(V(0, 0.8, 0)), kTown);
         focus = tgt;
         fov = P ? 58 : 40;
-        // the slam: a jolt through the desk
-        if (t > T.wrong) pos.add(shake(t, 0.12 * Math.exp(-(t - T.wrong) / 0.25), 7));
         break;
       }
       case 'name': {
@@ -349,12 +371,15 @@ const section: CinemaSection = {
     const s = shotAt(t);
     const P = ctx.cin.portrait;
     switch (s.id) {
+      case 'wide':
+        return { ...BOOK, place: P ? 0.12 : 0.12, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'council':
         return { ...BOOK, ...bandAbove(ctx.cin, sister1) };
       case 'row':
         return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : 0.62 };
       case 'heads':
-        return { ...BOOK, ...bandAbove(ctx.cin, brother1, { place: P ? 0.13 : 0.15 }) };
+        // over the elders' heads (the brother sings off)
+        return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'scales':
         return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'name':

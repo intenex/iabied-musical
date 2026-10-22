@@ -263,6 +263,17 @@ export function paintMap(c: CanvasRenderingContext2D, S: Scale) {
   washPath(c, S, rectPts(-19.4, 9.4, -9.6, 11.8), GD.ochre, { alpha: 0.3, stray: 0.1, seed: 5 });
 }
 
+/** a walker's rock on its tab as it's pushed along: rad, rad/s, and the stretch fraction it eases in/out over */
+const WALK_ROCK = { amp: 0.045, rate: 7, ease: 0.08 };
+/** a walker's progress along its stretch from linear time: it sets off and stops gently (a trapezoid of speed) */
+export function walkEase(u: number, a = 0.12) {
+  const x = Math.max(0, Math.min(1, u));
+  const v = 1 / (1 - a);
+  if (x < a) return (v * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (v * (1 - x) * (1 - x)) / (2 * a);
+  return v * (x - a / 2);
+}
+
 /** a walker on a road (a gd-c figure gliding along a slit cut on the road), in page cm on its page */
 export interface Traveller {
   fig: GdFigure;
@@ -397,8 +408,9 @@ export async function buildRoad(book: GdBook, name = 'road', o: { portrait?: boo
         const x = f * n, j = Math.min(n - 1, Math.floor(x)), r = x - j;
         const a = w.path[j], b = w.path[Math.min(n, j + 1)];
         w.group.position.set(a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r, 0);
-        // a paper walker rocks on its tab as it's pushed along
-        w.group.rotation.z = 0.05 * Math.sin(t * 8 + i) * (f > 0 && f < 1 ? 1 : 0);
+        // a paper walker rocks on its tab as it's pushed along (the rock eases in as it sets off and out as it stops)
+        const env = Math.min(1, f / WALK_ROCK.ease, (1 - f) / WALK_ROCK.ease);
+        w.group.rotation.z = WALK_ROCK.amp * Math.sin(t * WALK_ROCK.rate + i) * env * env * (3 - 2 * env);
         w.fig.update(t);
       });
       vision.set(u.vision);
