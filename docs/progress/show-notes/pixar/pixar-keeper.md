@@ -27,12 +27,17 @@ one-sentence note for the review page. Every new hand pin is listed below for th
 - 18 23.37-25.07: In 9:16 Felix now speaks to the lens at the window, with June in the foreground, where before he
   had his back to us and her face was cut at the edge.
 - 01 29.07-31.00: In 9:16 Felix is whole at the table while he speaks, with less empty ceiling above.
+- 10 70.89-74.17 and 11 22.62-26.02: In 9:16 June's short lines ("So listen.", "Our?") now cut to her, as in the
+  released films, instead of playing over Felix.
 
 **Hand pins added in this section (for the re-pin):**
 - 13 port i 13, two FELIX at 66.13 (0174b8c3);
 - 10 port wide i 12 at 42.62, re-aimed (aa15b718);
 - 19 port wide i 15 at 60.54 (4056335e);
-- 13 port establish i 0, and HOLD_WIDES 'book-13' port t0 0 (49e227f8).
+- 13 port establish i 0, and HOLD_WIDES 'book-13' port t0 0 (49e227f8);
+- 06 port close i 1 (65c16fb6), 10 port two OKAFOR i 5 (d208f355), 01 port wide i 5 (6c686ba0);
+- 18 port wide i 5 (3dbf5a8a, then 59621445);
+- 10 port two JUNE i 17 at released t0 73.39, and 11 port two JUNE i 4 (5a941a33).
 
 **The plan (the coordinator, ~01:00 UTC):** in each of these, a 9:16 wide keeps one person or the set's middle and drops the
 other while they speak or act. 16:9 is fine at the same moments. Sheets and notes: `<M>/review-r9-port/` (findings.md,
@@ -138,7 +143,10 @@ old build. On main with this section's fixes (`speak-port-*.txt`), all 36 films:
 - 10 [two FELIX] JUNE 72.41-73.16 ("So listen.") and 11 [two FELIX] JUNE 23.84-24.84 ("Our?"): 13 63.9's class. Live had
   a two JUNE cut for each line (10 73.39, 11 24.32), and main's shot list merged them away.
 
-**Trying now:** restore those two cuts with `@shot two JUNE` before each of June's lines, the way 0174b8c3 did 13's.
+**Landed: 5a941a33.** Two `@shot two JUNE` lines restore the cuts the way 0174b8c3 did 13's. QA 10 and 11, both
+aspects: identical, and 11's cloth-through 4 -> 2. A re-scan leaves 11's first 0.6 s of "Our?" on Felix before the cut
+at 24.32, which is the director's reaction timing and the same as live, plus 10's short Felix line at 46.06 (the
+trade-off above). Clip pairs `9-port-10-70.89-74.17` and `9-port-11-22.62-26.02`.
 They give exactly live's structure (10: 70.89 two FELIX, 72.59 two JUNE; 11: 22.62 two FELIX, 24.32 two JUNE), and June
 speaks on screen (`<M>/keeper-r8/cuts/cuts.jpg`). The new 9:16 shots are pinned as planned: 10 i 17 at released t0
 73.39 (10 plays 0.80 s early), 11 i 4. In QA (`qacuts.sh`, `c/cuts` against `c/mcuts`).
