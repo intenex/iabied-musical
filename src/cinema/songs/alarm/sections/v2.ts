@@ -609,7 +609,14 @@ const section: CinemaSection = {
       lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: view === 2 ? 'present' : 'rest', smile: 0.4 });
       const h = lookdev.height;
       // chest-up mediums (three-quarter, then front): the closest framing the period look carries
-      if (view === 0) cin.shot(W(new THREE.Vector3(0.75, h * 0.9, -2 + 1.15)), W(new THREE.Vector3(0, h * 0.86, -2)), { fov: 30, focus: 1.37, aperture: 0.004 });
+      // ?alhead=<angle°>: a head close-up from that angle round the head (0 = the front, 90 = its left side)
+      const hd = typeof location !== 'undefined' ? /[?&]alhead=(-?[0-9.]+)/.exec(location.search) : null;
+      if (hd) {
+        const a = (Number(hd[1]) * Math.PI) / 180;
+        const c = lookdev.anchor('eyes');
+        const aim = c.clone().add(new THREE.Vector3(0, -0.075, 0));
+        cin.shot(aim.clone().add(new THREE.Vector3(Math.sin(a) * 0.95, 0.03, Math.cos(a) * 0.95)), aim, { fov: 30, focus: 0.95, aperture: 0 });
+      } else if (view === 0) cin.shot(W(new THREE.Vector3(0.75, h * 0.9, -2 + 1.15)), W(new THREE.Vector3(0, h * 0.86, -2)), { fov: 30, focus: 1.37, aperture: 0.004 });
       else if (view === 1) cin.shot(W(new THREE.Vector3(0.1, h * 0.9, -2 + 1.35)), W(new THREE.Vector3(0, h * 0.86, -2)), { fov: 30, focus: 1.35, aperture: 0.004 });
       else cin.shot(W(new THREE.Vector3(0.6, h * 0.62, -2 + 3.2)), W(new THREE.Vector3(0, h * 0.52, -2)), { fov: 36, focus: 3.2, aperture: 0 });
     }

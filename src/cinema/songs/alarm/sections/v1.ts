@@ -64,6 +64,10 @@ const OFFICIAL = { x: 0.68, z: 0.2, yaw: -Math.PI / 2, lean: 0.24 };
 const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
+/** the toll card keeps this fraction of the frame's height clear at the bottom for the read-along: the line change
+ *  under it ("…proven, see?" → "So he washed his hands…") briefly stacks four lyric lines (r1's 0.22 let them
+ *  cover the card's last line for a third of a second) */
+const TOLL_RESERVE = 0.36;
 /** S6: the basin shot starts this long after the second "gasoline" (the flash pans fire on "press") */
 const BASIN_AFTER = 0.22;
 /** S6b: the cut to the gauge, this long before "safe" */
@@ -209,7 +213,7 @@ const section: CinemaSection = {
   prepare(ctx, t) {
     const s = shotAt(t).id;
     if (s === 'reel') reel.set(ctx.cin, { style: 'reel', reel: 0, id: 'alarm/v1/reel1' });
-    if (s === 'toll') toll.set(ctx.cin, { style: 'fact', kicker: A_V1.toll.kicker, text: A_V1.toll.text, reserve: 0.22, id: 'alarm/v1/toll' });
+    if (s === 'toll') toll.set(ctx.cin, { style: 'fact', kicker: A_V1.toll.kicker, text: A_V1.toll.text, reserve: TOLL_RESERVE, id: 'alarm/v1/toll' });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {

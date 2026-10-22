@@ -860,6 +860,10 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
   else jawPrims(M4(), M4());
 }
 
+/** the hairline (r2): the z range over which it slides from the sideburn's line to the forehead's, and how soft its
+ *  edge is (m) */
+export const HAIRLINE = { blend: [-0.005, 0.04], edge: 0.004 };
+
 /** the cranium alone (exact): the hair grows from it */
 function skull(F: FaceSpec): SDF {
   const fem = F.female ? 1 : 0;
@@ -887,9 +891,14 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
       // the hairline: high on the forehead (a widow's peak for the crooner), down at the temples to the
       // sideburns, round behind the ears to the nape
       const front = 0.168 - (style === 'slick' ? 0.006 * Math.exp(-((x / 0.014) ** 2)) : 0) - 0.07 * Math.max(0, (Math.abs(x) - 0.042) / 0.04) ** 1.4;
-      const aboveFront = z < 0.02 ? 1 : Math.max(0, Math.min(1, (y - front) / 0.0014 + 0.5));
       // the sideburns come down in front of the ear, the hair behind it down to the nape (continuous in z: no crack)
       const sideY = 0.03 + 0.042 * Math.max(0, Math.min(1, (z + 0.03) / 0.04));
+      // (r2) the hairline slides continuously from the forehead's line (front of the head) down to the sideburn's
+      // (beside the ear) over HAIRLINE.blend in z, with a soft edge: r1 switched from one to the other at the plane
+      // z = 0.02 with a 1.4 mm edge, a cliff in the hair that meshed as a jagged dark block in front of the ear
+      const kz = Math.max(0, Math.min(1, (z - HAIRLINE.blend[0]) / (HAIRLINE.blend[1] - HAIRLINE.blend[0])));
+      const lineY = sideY + (front - sideY) * kz * kz * (3 - 2 * kz);
+      const aboveFront = Math.max(0, Math.min(1, (y - lineY) / HAIRLINE.edge + 0.5));
       // (blended in across |x| 0.045–0.062, so there is no seam where the sides begin)
       const sideK = Math.max(0, Math.min(1, (Math.abs(x) - 0.045) / 0.017));
       const side = 1 - sideK * (1 - Math.max(0, Math.min(1, (y - sideY) / 0.0065)));

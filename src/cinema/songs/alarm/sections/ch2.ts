@@ -9,6 +9,7 @@ import { AlFire } from '../../../heroes/al-fire.ts';
 import { chorusTimes, type ChorusTimes } from './b-time.ts';
 import { buildChorus, shootSlides, type Chorus } from './b-chorus.ts';
 import { CROONER, BAROMETER, ARCH, ROOM, WINDOW } from './b-parlour.ts';
+import { contactCheck, boxOf } from '../../../kit/contact.ts';
 
 /**
  * CH2 (86.87 → 116.35; builder B): the parlour again, later in the fire: the lace curtains alight behind him,
@@ -47,6 +48,26 @@ const BLACK_CREPT = 0.42;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
 const REACH_LEAD = 0.55;
 const REACH_HOLD = 0.5;
+/**
+ * the knob shot (r2): r1 looked down from high over the barometer, and his reaching arm crossed just under the lens as
+ * a dark, defocused blob. Now the camera stands three-quarter from his left, a little LOWER than ch1's (eye level),
+ * the burning window behind him: his face, his hand on ALARM and the crept-up black hand in one frame. Its position
+ * (16:9 / 9:16), the aim between his face (0) and the dial (1), the ease toward the dial and the push as he turns
+ * it, when that lands (s after "scene"), the aperture
+ */
+const KNOB_CAM = new THREE.Vector3(1.12, 1.6, -0.08);
+const KNOB_CAM_P = new THREE.Vector3(1.05, 1.62, 0.8);
+const KNOB_AIM = 0.45;
+const KNOB_AIM_P = 0.38;
+const KNOB_LEAN = 0.08;
+const KNOB_PUSH = 0.1;
+const KNOB_LEAN_LAND = 0.3;
+const KNOB_APERTURE = 0.0025;
+/** his hand on ALARM (as ch1, tuned against the contact probe): the fingers' and palm's directions (world) and how far
+ *  in front of the knob's rim the pinch sits (m). r1's fingers pointed into the wall */
+const KNOB_FING = new THREE.Vector3(0.9, -0.35, -0.2);
+const KNOB_PALM = new THREE.Vector3(0.1, 0.15, -1);
+const KNOB_PINCH_OUT = 0.028;
 /** the red needle's climb to ALARMING (s before / after "absurd") */
 const CLIMB_LEAD = 1.0;
 const CLIMB_LAND = 0.3;
@@ -159,10 +180,11 @@ const section: CinemaSection = {
     const g = K.P.gauge;
     const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - 0.35, T.sceneEnd + REACH_HOLD);
     const grip = g.knobGrip(t);
-    const ka = g.knobAngle(t);
-    const fing = V(0.15, -0.25, -1).normalize();
-    const palm = V(Math.cos(ka), Math.sin(-ka), 0.2).normalize().multiplyScalar(-1);
-    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', grip.pos, fing, palm) : undefined;
+    // the pinch on the knob's front rim, the fingers along the wall (as ch1; qa-contact: ch2/crooner-hand-vs-barometer)
+    const fing = KNOB_FING.clone().normalize();
+    const palm = KNOB_PALM.clone().normalize();
+    const pinchAt = grip.pos.clone().addScaledVector(grip.normal, KNOB_PINCH_OUT);
+    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm) : undefined;
     const megaRev = hold(t, T.whisper - 0.45, T.whisper, T.fireEnd + 0.3, T.fireEnd + 0.8);
     const mega = Math.max(MEGA_REST, megaRev, hold(t, T.just - 0.4, T.just, T.dearsEnd, T.dearsEnd + 0.4) * 0.6);
     K.crooner.update(t, {
@@ -177,6 +199,10 @@ const section: CinemaSection = {
       sub,
       twist: reach * 0.18,
     });
+    if (reach > 0.05)
+      contactCheck('ch2/crooner-hand-vs-barometer', t, () => K.crooner.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [
+        boxOf(g.group, { x: g.size.w * 0.5, y: g.size.h * 0.55, z: g.size.d }, 'barometer case', { x: 0, y: -g.size.h * 0.2, z: g.size.d / 2 }),
+      ]);
     const pop = K.quartet.popAt(t, [
       [T.no1 - 0.25, T.no1End + 0.1],
       [T.no2 - 0.25, T.no2End + 0.1],
@@ -211,12 +237,14 @@ const section: CinemaSection = {
         break;
       }
       case 'knob': {
-        // high over the barometer: the hand turning ALARM, the hands of the dial below it
-        const u = minJerk(seg(t, shot.t0, shot.t1));
-        const dial = BAROMETER.clone().add(V(0, -0.05, 0.08));
-        const p = dial.clone().add(cin.portrait ? V(0.1, 0.5, 0.95 - 0.05 * u) : V(0.32, 0.55, 0.8 - 0.06 * u));
-        const tg = dial.clone().add(V(-0.12, -0.02, 0));
-        cin.shot(p, tg, { fov: cin.portrait ? 50 : 38, aperture: 0.005, focus: p.distanceTo(dial) });
+        // three-quarter from his left at eye level, the burning window behind him: his face, his hand on ALARM and the
+        // black hand that crept up in the heat, turned back down to TEENY on "scene" (see KNOB_CAM)
+        const u = minJerk(seg(t, shot.t0, T.scene + KNOB_LEAN_LAND));
+        const head = V(CROONER.x, 1.62, CROONER.z);
+        const dial = BAROMETER.clone().add(V(0, 0.02, 0.08));
+        const tg = head.clone().lerp(dial, (cin.portrait ? KNOB_AIM_P : KNOB_AIM) + KNOB_LEAN * u).add(V(0, -0.05, 0));
+        const p = (cin.portrait ? KNOB_CAM_P : KNOB_CAM).clone().add(V(-0.05 * u, 0, -KNOB_PUSH * u));
+        cin.shot(p, tg, { fov: cin.portrait ? 46 : 34, aperture: KNOB_APERTURE, focus: p.distanceTo(head) });
         break;
       }
       case 'silo': {
