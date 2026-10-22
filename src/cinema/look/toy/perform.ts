@@ -610,12 +610,20 @@ const HEAD_LENS = { margin: 0.14, half: 0.5, soft: 0.05, lens: [0.3, 0.7] as con
  * to the lens and the eyes sat at their 20 deg limit for seconds, June 2.6 s in 18~enforce at 12.5-15.1 (25.8 deg down
  * too), 18 at 16.8, 14 at 14.07; 8 s of June's closes and 10 of Felix's singles and OTS over the show.) `&toyeyehold=0`
  */
-const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, cut: 0.3, behind: [0.9, 1.3] as const, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22 } };
+// (pitch.down 0.06: a downward add is held to that, well under the sideways turn, and goes to 0 while the character speaks
+// (speakingAt, eased round each line) or laughs; at max 0.22 a look DOWN at a glass or a paper bowed the head till the face
+// was hair, while they spoke: 15 15.3-16.9, 17 35.0-36.9, 13 61.6-63.9 and 01 92.3-94.0 Felix, and the dip cancelled
+// 02's laugh toss at 3.8-4.4, review r9; an upward add as before)
+const EYE_HOLD = { after: 0.4, ease: 0.6, out: 0.35, cut: 0.3, behind: [0.9, 1.3] as const, yaw: { settle: 0.12, on: [0.22, 0.3] as const, max: 0.25 }, pitch: { settle: 0.2, on: [0.3, 0.38] as const, max: 0.22, down: 0.06 } };
 const EYE_HOLD_ON = typeof location === 'undefined' || !location.search.includes('toyeyehold=0');
-// (look-dev: &toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax)
+// (look-dev: &toyeyeholdp=yawSettle,yawMax,pitchSettle,pitchMax[,pitchDown])
 {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyeyeholdp') : null;
-  if (q) [EYE_HOLD.yaw.settle, EYE_HOLD.yaw.max, EYE_HOLD.pitch.settle, EYE_HOLD.pitch.max] = q.split(',').map(Number);
+  if (q) {
+    const v = q.split(',').map(Number);
+    [EYE_HOLD.yaw.settle, EYE_HOLD.yaw.max, EYE_HOLD.pitch.settle, EYE_HOLD.pitch.max] = v;
+    if (v.length > 4) EYE_HOLD.pitch.down = v[4];
+  }
 }
 /** look-dev: `&toyheadlens=0` plays without HEAD_LENS (for A/B) */
 const HEAD_LENS_ON = typeof location === 'undefined' || !location.search.includes('toyheadlens=0');
@@ -7130,8 +7138,11 @@ export class Performer {
         const hy = hold(ey, eyeTurn(ey), EYE_HOLD.yaw), hp = hold(ep, clamp(ep, -0.4, 0.45), EYE_HOLD.pitch);
         // (not the pitch while reading: the face stays up and the eyes drop to the page, READ_PITCH)
         const kRd = 1 - Math.max(rd.read, rd.show);
+        // (EYE_HOLD.pitch.down: a downward add held well under the sideways turn, and none while speaking or laughing: the
+        // face stays readable whenever they talk)
+        const pDown = EYE_HOLD.pitch.down * (1 - Math.max(this.speakingAt(plan.id, t), laughUp));
         head.yaw += hy.add;
-        head.pitch += hp.add * kRd;
+        head.pitch += (hp.add > 0 ? Math.min(hp.add, pDown) : hp.add) * kRd;
         holdEyes.x = -hy.back;
         holdEyes.y = -hp.back * kRd;
       }
