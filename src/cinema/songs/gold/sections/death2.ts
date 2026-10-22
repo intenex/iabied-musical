@@ -45,6 +45,9 @@ const N3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
 const N3_B = { x: 5.6, y: -0.6, w: 13.5, wP: 10, tilt: 0.42 };
 /** how far the dial-page shot creeps in while it holds (fraction of the distance) */
 const N2_CREEP = 0.05;
+/** the cuts land as the next sung line arrives (it shows 0.4 s before its first word), so its scroll never moves
+ *  mid-line */
+const LINE_IN = 0.42;
 const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
@@ -79,7 +82,7 @@ const section: CinemaSection = {
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
     d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
-    ST.set(ctx, { T, book, road, d, turn, n2: T.you - 0.35, n3: T.there3 - 0.35 });
+    ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const st = ST.get(ctx)!;

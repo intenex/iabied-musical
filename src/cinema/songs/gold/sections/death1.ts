@@ -44,6 +44,9 @@ const W1_B = { x: 1.2, y: -2.6, w: 23, wP: 15, tilt: 0.36 };
 const W2 = { x: NOTEBOOK.x - NOTEBOOK.w / 2, y: NOTEBOOK.y + 2.0, w: 25, wP: 14, tilt: 0.3, xP: NOTEBOOK.x - 0.6, yP: NOTEBOOK.y + 1.4 };
 const W3_A = { x: 4.6, y: -1.5, w: 17, wP: 12.5, tilt: 0.36 };
 const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
+/** the cuts land as the next sung line arrives (it shows 0.4 s before its first word), so its scroll never moves
+ *  mid-line */
+const LINE_IN = 0.42;
 const FOV = 24;
 const APERTURE = 0.035;
 /** exposure: the woodcut, and the notebook on the brighter left page (nearer the candle) */
@@ -79,7 +82,7 @@ const section: CinemaSection = {
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
     d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 1.8, w: 16.8, h: 1.5 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
-    ST.set(ctx, { T, book, d, p, turn, w2: T.you - 0.35, w3: T.there3 - 0.35 });
+    ST.set(ctx, { T, book, d, p, turn, w2: T.you - LINE_IN, w3: T.there3 - LINE_IN });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);

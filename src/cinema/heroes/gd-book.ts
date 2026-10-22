@@ -932,6 +932,9 @@ function leafW(u: number, s: number, y: number) {
   return w * w * (3 - 2 * w);
 }
 
+/** a mount on the page a turning leaf is landing on hides once the leaf's swing over it passes this (0..1) */
+const COVERED_HIDE = 0.97;
+
 /** how much candle light passes through a turning leaf at its upright moment */
 const LEAF_GLOW = 0.32;
 
@@ -1627,10 +1630,13 @@ export class GdBook {
             const revealed = ls.fwd ? ls.to.right === pg : ls.to.left === pg;
             if (onStaticL || onStaticR) {
               this.surfaceFrame(pg.side, mt.x, mt.y, m4);
-              // what's on the page being uncovered appears once the leaf has lifted off it (never through the leaf)
+              // what's on the page being uncovered appears once the leaf has lifted off it (never through the leaf);
+              // what's on the page being covered hides as the leaf comes down onto it (a flat figure stands a hair
+              // proud of the paper and would poke through the landed leaf in the last frame)
               const sx = pg.side > 0 ? mt.x + W / 2 : W / 2 - mt.x;
               const w = leafW(pu, sx, mt.y);
-              vis = !revealed || (pg.side > 0 ? w > 0.32 : w < 0.68);
+              if (revealed) vis = pg.side > 0 ? w > 0.32 : w < 0.68;
+              else vis = pg.side > 0 ? w > 1 - COVERED_HIDE : w < COVERED_HIDE;
             } else if (onLeafF) {
               this.leafFrame(mt.x, mt.y, false, m4);
               // on the leaf's face: shown until the face turns down past upright

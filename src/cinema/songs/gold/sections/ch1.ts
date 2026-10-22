@@ -211,10 +211,13 @@ const section: CinemaSection = {
     if (!st) return { ...BOOK };
     // R: the banderole beside the singing brother, then over the sky of the town; D: over the emblem's motto;
     // P: over the pack spread's head
-    if (t < st.T.someone - CUT.r2) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
-    if (t < st.turn1 + TURN_D) return { ...BOOK, place: P ? 0.12 : 'high' };
+    // (each placement holds from the moment its line arrives, 0.42 s before its first word, so a scroll never moves
+    // mid-line)
+    const T = st.T;
+    if (t < T.somebody - 0.42) return { ...BOOK, place: P ? 0.1 : 0.1, x: P ? 0.5 : 0.64 };
+    if (t < T.with - 0.42) return { ...BOOK, place: P ? 0.12 : 'high' };
     // the dream: low on the left, over the empty foot of the left page (the motto and the emblem stay clear)
-    if (t < st.turn2 + TURN_D) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
+    if (t < T.i - 0.42) return { ...BOOK, place: P ? 0.88 : 'low', x: P ? 0.5 : 0.21, width: P ? undefined : 0.36 };
     return { ...BOOK, place: P ? 0.1 : 'high' };
   },
 };

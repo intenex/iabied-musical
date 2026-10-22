@@ -319,7 +319,8 @@ const section: CinemaSection = {
     if (pt && t < tPair) return { ...BOOK, scale: 0.9, place: 0.1 };
     // the furnace shot: beside the brother; the dial, shelf and decree close-ups: low, wholly in frame (he's out of
     // shot); "I'm close!" over the dial and PROTONS: high, out of their way
-    if (t < V.brassy - CUT.dial) return band(brother);
+    // (16:9: the first line's scroll sits low from the start, as it will over the dial after the cut on "brassy": it
+    // never moves mid-line)
     if (t > V.imClose - CUT.both && t < tPair) return { ...BOOK, scale: 0.8, place: 0.09 };
     if (t < tPair) return { ...BOOK, scale: 0.8, place: 0.9 };
     if (t < tWont) return band(sister);
