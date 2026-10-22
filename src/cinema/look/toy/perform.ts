@@ -542,6 +542,8 @@ const SIT_ARC = 0.07;
 const LAP_ARC = { under: [0.08, 0.04] as const, on: 0.01, clear: 0.04, dip: 0.02 };
 /** the share of a sit's time (1 = seated) over which the arms travel between hanging and the table: from, to */
 const SIT_ARMS = [0.05, 0.9] as const;
+/** STAND_ARMS (poses.ts): the standing habit in the hanging arms is let go of over this (s) before each sit or stand and taken up over it after */
+const STAND_ARMS_EASE = 0.5;
 /**
  * seated, the hands kept within this share of the arm's length from the rig's shoulder (softly from 0.85 of it): through
  * the sit to its end, and in every rest pose, each before they're mixed (let go of over the sit's last tenth, the table's
@@ -2733,6 +2735,8 @@ export class Performer {
     const walking = st.walkT < 1 && st.u < 1;
     let body: BodyPose;
     const sitBlend = st.posture === 'sit' ? st.postureU : 1 - st.postureU; // 1 = seated
+    // (STAND_ARMS: the standing habit in the hanging arms, eased out round each sit and stand)
+    const hk = this.standHabitK(plan, t);
     const at = this.place(st);
     // (standing, the facing a walk due to set off sets off with, from 0.04 s before it, as the walk takes it: turning on to
     // its start, the body turned 0.22 rad between the last standing sample and the first walking one, the hands 4.4 cm, 14's
@@ -2789,7 +2793,8 @@ export class Performer {
       const gArms = rsIn ? { ...gArms0, swing: gArms0.swing * (1 - CHAIR_ROUND.swingCut * ss(rsIn.last - 0.55, rsIn.last - 0.25, st.u)) } : gArms0;
       // (BOX_WALK: carrying the box the torso leans back against it and the shoulders turn less; WALK_BOB.twist the counter-turn)
       const boxK = this.heldIn(plan, t, 'R') === 'box' || this.heldIn(plan, t, 'L') === 'box' ? 1 : 0;
-      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry + BOX_WALK.lean * boxK * g.carry, twist: -g.swing * WALK_BOB.twist * (1 - (1 - BOX_WALK.twistK) * boxK), sway: -g.swing * WALK_BOB.roll }, feet: g.feet, arms: this.walkArms(c, gArms), face: {}, step: { w: g.w, k: g.carry } };
+      body = { pelvis: g.pelvis, yaw: g.yaw, pitch: 0.02 + 0.02 * g.carry, spine: { lean: 0.02 + 0.03 * g.carry + BOX_WALK.lean * boxK * g.carry, twist: -g.swing * WALK_BOB.twist * (1 - (1 - BOX_WALK.twistK) * boxK), sway: -g.swing * WALK_BOB.roll }, feet: g.feet, arms: this.walkArms(c, gArms, hk), face: {}, step: { w: g.w, k: g.carry } };
+      this.habitW.set(body, (1 - gArms.carry) * hk);
       // (CHAIR_ROUND.armsOut: turning in to the gap, the hands a little out from the hips: the body's turn there carried the
       // hanging forearm 1-1.4 cm into her hip, 14 at 15.79, 16 at 7.17)
       if (gapIn) {
@@ -2819,7 +2824,7 @@ export class Performer {
       const sfw = fwdOf(at.seat.yaw);
       const seatO = { ...at.seat, hip: [at.seat.hip[0] - sfw.x * o, at.seat.hip[1], at.seat.hip[2] - sfw.z * o] as [number, number, number] };
       const seated = sitPose(c, seatO, TABLE, {}, { lean: 0.12 });
-      const stand = standPose(c, at.x, at.z, at.seat.yaw);
+      const stand = standPose(c, at.x, at.z, at.seat.yaw, {}, hk);
       // scooting in or out while seated: the feet step after the body, one and then the other, lifted (never dragged)
       if (st.postureU >= 1 && st.posture === 'sit') {
         const sc = this.scootAt(plan.id, st.to, t);
@@ -2925,7 +2930,7 @@ export class Performer {
         const vEnd = this.restVariantAt(plan, span ? (sitting ? span.t1 + SIT_HAND.after : span.t0) : t).cur;
         const nearS: 'L' | 'R' = leftOf(body.yaw).z < 0 ? 'R' : 'L';
         const lead: 'L' | 'R' = vEnd === 'lap' ? (nearS === 'L' ? 'R' : 'L') : nearS;
-        const hang = armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u));
+        const hang = armsHanging(c, body.pelvis, body.yaw, 0.2 * ss(0, 0.35, u), hk);
         body.arms = sitting ? this.sitDownArms(c, hang, rb.arms, lin, body, lead, seatO) : this.sitArms(c, hang, rb.arms, bArms, body, lead);
         // (and within the arm's reach of the rig's own shoulder, softly: the table's spot was past it as the body went down
         // and back, and the straightened arm's elbow swung about)
@@ -3098,7 +3103,7 @@ export class Performer {
       // thighs cross: 10's Felix turning from the door to June)
       const feetYaw = Math.atan2(Math.sin(standFeet.L.yaw) + Math.sin(standFeet.R.yaw), Math.cos(standFeet.L.yaw) + Math.cos(standFeet.R.yaw));
       const ahead = lerpAngle(0, faceYaw - feetYaw, 1);
-      body = standPose(c, at.x, at.z, Math.abs(ahead) > STAND_TURN.lead ? feetYaw + Math.sign(ahead) * STAND_TURN.lead : faceYaw);
+      body = standPose(c, at.x, at.z, Math.abs(ahead) > STAND_TURN.lead ? feetYaw + Math.sign(ahead) * STAND_TURN.lead : faceYaw, {}, hk);
       body.feet = standFeet;
       // working the door / window / freezer: turn to it (a hand on the handle, or the hip into the leaf)
       opNow = this.operationAt(plan, f, body);
@@ -3128,7 +3133,7 @@ export class Performer {
           fullYaw = lerpAngle(faceYaw, want + (sideL ? -Math.PI / 2 : Math.PI / 2), BUMP.turn);
           yaw = lerpAngle(faceYaw, fullYaw, opNow.w);
         }
-        body = standPose(c, at.x, at.z, yaw);
+        body = standPose(c, at.x, at.z, yaw, {}, hk);
         // the feet stay planted through a small turn (the hips twist); through a big one they step round to the facing it
         // turns to, the one on the turn's side first, as the turn goes (each lifted before it travels)
         {
@@ -3251,6 +3256,7 @@ export class Performer {
         }
       }
     }
+    if (!this.habitW.has(body)) this.habitW.set(body, hk);
     // (PRE_SIT: the sit's anticipation and its weight, over whichever branch posed the body: the walk's last steps, the sit)
     this.preSit(plan, body, st, t);
     const trace = POSE_LOG ? this.traceFor(plan.id) : null;
@@ -4091,8 +4097,9 @@ export class Performer {
     return { L: mk('L'), R: mk('R') };
   }
 
-  private walkArms(c: ToyCharacter, g: Gait): { L: ArmPose; R: ArmPose } {
-    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry);
+  private walkArms(c: ToyCharacter, g: Gait, hk: number): { L: ArmPose; R: ArmPose } {
+    // (STAND_ARMS: the standing habit out as the walk's carriage comes in, back as it goes)
+    const arms = armsHanging(c, g.pelvis, g.yaw, 0.05 * g.carry, (1 - g.carry) * hk);
     const fw = fwdOf(g.yaw);
     for (const s of ['L', 'R'] as const) {
       // the arm opposite the swinging leg swings forward
@@ -4345,7 +4352,7 @@ export class Performer {
       const m = propMatrix(name, this.droppedAtBefore(plan, name, t));
       if (m) cups.push(new THREE.Vector3().setFromMatrixPosition(m));
     }
-    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body), cups };
+    const env = { other: other ? this.targetPoint(other, f, null) : null, seated: sitBlend > 0.5, head: approxHead(c, body), cups, habit: this.habitW.get(body) ?? 0 };
     for (const ph of phs) {
       const hands = this.handsForPhrase(plan, ph);
       if (!hands) continue;
@@ -6804,6 +6811,15 @@ export class Performer {
    */
   /** LOOK_TWIST: each body's twist before the look's share is added (faceFor runs twice per pose) */
   private twistBase = new WeakMap<BodyPose, number>();
+  /** STAND_ARMS: the standing habit's weight each body's hanging arms were posed with (for a stroke's own hang) */
+  private habitW = new WeakMap<BodyPose, number>();
+  /** STAND_ARMS: the standing habit's weight at t, 1 standing, let go of over STAND_ARMS_EASE before each sit or stand and taken up after it */
+  private standHabitK(plan: ActorPlan, t: number) {
+    let k = 1;
+    const E = STAND_ARMS_EASE;
+    for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - E && t < p.t1 + E) k *= 1 - ss(p.t0 - E, p.t0, t) * (1 - ss(p.t1, p.t1 + E, t));
+    return k;
+  }
   private turnBlink(plan: ActorPlan, t: number, eye: THREE.Vector3, yaw: number, pointOf: (name: string | null) => THREE.Vector3, f?: StageFrame) {
     const tr = this.lookTrack(plan);
     let b = 0;

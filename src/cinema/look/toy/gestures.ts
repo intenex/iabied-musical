@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HANDS, frameZY, mixFingers, type ArmPose, type BodyPose, type FingerPose, type ToyCharacter } from './character.ts';
 import { KITCHEN, TABLE } from './set-layout.ts';
-import { UP, fwdOf, leftOf } from './poses.ts';
+import { UP, fwdOf, leftOf, standHabit } from './poses.ts';
 import { DIMS } from './rig.ts';
 import { ACTING_TIMES, type GestureKind, type Phrase, type Stroke } from './acting.ts';
 import { minJerk } from '../../kit/motion.ts';
@@ -171,6 +171,8 @@ export interface GestureEnv {
   /** the cups standing on the table now (world, their base), for a seated hand riding over them (GESTURE_SIZE.liftSeated) */
   cups?: THREE.Vector3[];
   seated: boolean;
+  /** the standing habit's weight the body's hanging arms carry (poses.ts STAND_ARMS), for the standing 'lap' stroke's hang */
+  habit?: number;
 }
 
 /** fingers for a count of n (index, middle, ring; the thumb in) */
@@ -324,8 +326,10 @@ export function strokeArm(c: ToyCharacter, body: BodyPose, s: 'L' | 'R', st: Str
         wrist = body.pelvis.clone().addScaledVector(fw, cd.thigh * LAP.fwd).addScaledVector(out, cd.hipX * LAP.out).addScaledVector(UP, cd.pelvisY * (LAP.up[c.id] ?? LAP.upDefault));
         hand = frameZY(fw.clone().addScaledVector(out, -0.5).setY(-0.3), UP);
       } else {
-        wrist = sh.clone().addScaledVector(UP, -(cd.upper + cd.fore) * 0.94).addScaledVector(out, 0.03).addScaledVector(fw, 0.04);
-        hand = frameZY(V(0, -1, 0).addScaledVector(fw, 0.12), out.clone().addScaledVector(fw, 0.3));
+        // (with the standing habit the standing arms carry, STAND_ARMS: `out` is this hand's own side)
+        const hb = standHabit(c, s === 'L' ? 1 : -1, env.habit ?? 0);
+        wrist = sh.clone().addScaledVector(UP, -(cd.upper + cd.fore) * 0.94 + hb.up).addScaledVector(out, 0.03 + hb.out).addScaledVector(fw, 0.04 + hb.fwd);
+        hand = frameZY(V(0, -1, 0).addScaledVector(fw, Math.tan(Math.atan(0.12) + hb.tilt)), out.clone().addScaledVector(fw, 0.3 + hb.turn));
       }
       wrist = at(P.prep).lerp(wrist, k);
       fingers = HANDS.relaxed;
