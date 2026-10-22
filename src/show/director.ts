@@ -209,8 +209,17 @@ export class Director {
   portrait = false;
   private shotsPort: ShotCue[] = [];
   private shotsLand: ShotCue[] = [];
-  /** the reaction cuts (REACT): the listener on screen during someone else's long line */
-  readonly reactions: ReactionCut[] = [];
+  /**
+   * the reaction cuts (REACT) of the aspect on screen: the listener on screen during someone else's long line. Each list
+   * keeps its own (PORT_SHOT), so the listener's beats on a cut to them (acting.ts REACTION) follow the cuts on screen
+   */
+  get reactions(): ReactionCut[] {
+    return this.portrait ? this.reactPort : this.reactLand;
+  }
+  private reactPort: ReactionCut[] = [];
+  private reactLand: ReactionCut[] = [];
+  /** (where REACT's cuts go while a list is built) */
+  private reactTo: ReactionCut[] = [];
   readonly duration: number;
   private mouths = new Map<number, MouthKey[]>();
   private emphTimes = new Map<string, number[]>();
@@ -241,13 +250,13 @@ export class Director {
       if (m && this.cast.includes(m[1])) this.propLooks.push({ who: m[1], what: m[2], t0: ev.t, t1: ev.t + 1.8 });
     }
     this.blocking = new Blocking(timing, this.cast);
+    this.reactTo = this.reactPort;
     this.shotsPort = this.buildShots(true);
-    // (the same list unless the script has a 9:16-only override)
+    // (the same list, and the same reaction cuts, unless the script has a 9:16-only override)
     const portOnly = script.items.some((it) => it.kind === 'shot' && it.side === timing.side && PORT_SHOT.test(it.spec));
-    // (REACT's listener cuts are kept once, the 9:16 list's)
-    const nr = this.reactions.length;
+    this.reactTo = portOnly ? this.reactLand : this.reactPort;
     this.shotsLand = portOnly ? this.buildShots(false) : this.shotsPort;
-    this.reactions.length = nr;
+    if (!portOnly) this.reactLand = this.reactPort;
   }
 
   /**
@@ -406,7 +415,7 @@ export class Director {
         add.push({ ...sh, t0: c.t1, t1: 0, push: Math.min(sh.push, 0.3) });
       }
       shots.splice(i + 1, 0, ...add);
-      this.reactions.push(...cuts.map((c) => ({ ...c, listener, speaker: l.speaker })));
+      this.reactTo.push(...cuts.map((c) => ({ ...c, listener, speaker: l.speaker })));
     }
   }
 
