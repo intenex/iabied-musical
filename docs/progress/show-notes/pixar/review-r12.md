@@ -105,6 +105,7 @@ Method: `<S>/pop.py` (review-r11-port's jumps.py run on both renders): ffmpeg sc
 | 14 | 0/0 | 9/9 | none | none |
 | 15 | 0/0 | 14/14 | none | none |
 | 16 | 0/0 | 11/11 | none | none |
+| 17 | 1/1 | 10/10 | none | none |
 
 No new one-frame jumps so far, and the 9:16 shot lists are unchanged (PORT_SHOT kept 9:16's cameras).
 
@@ -127,6 +128,7 @@ Grids: `<S>/i3/g-<film>-NN.jpg` (144x256 a cell, 2 fps plus the first frame afte
   - The rest is clean. June's closes from 22.6 have her head near the top with the bun cropped, the standard close.
 - **16:** clean, and identical to r11 at every moment checked. Felix's point at June (29.4-31.8) aims across his body to screen-left, where she sits off-screen, and reads as pointing at her. The brow-rub at 45.0-45.9 lands on the brow without sinking in (`<S>/i3/16-45-pp.jpg`). June's leans at 26.4-27.0 and 42.7-42.9 keep the bun in frame (`<S>/i3/16-26-pp.jpg`). The tall establish (0-10.3) and the wide at 51.2-54.9 keep both figures small, which is review-r11's subtle item.
 - **07:** clean. The speaker is in frame at every line. In Felix's close at 1.7-12.0, the top of his hair is cropped by the frame top at 2.0-4.0, a normal close framing that is unchanged. The closing wide at 40.5-42.5 has June speaking as a small figure, which is review-r11's subtle item.
+- **17:** clean. The pop spike at 34.13 is the frame after the 34.10 cut into Felix's letter close and is identical in r11. His head drops into the letter at 34.3-35.0 as a reading lean, the same as r11 (`<S>/i3/17-34-pp.jpg`). While he reads aloud at 35.0-37.5 his face is down over the page, with his eyes on the letter, which is the approved letter staging.
 - **June's 9:16 closes crop the top of her bun** (10 47.6-59.5 and 63.2-70.5; 11 7.6-22.6). The skull stays in frame and only the top of the bun is cut. That is standard close framing and unchanged from r11, so it is not a fault.
 
 ## Lip-sync (review-r12-c)
