@@ -105,6 +105,13 @@ brown and keeps 06's night rim (`<M>/keeper-r8/hwc/cap.jpg`). **Next (item 4):**
 (`hwlook.sh` with `&toyhairwin=0.4,0.5`: 06, 06~learn-values, 18 and 18~enforce, both aspects) and the 06 1.4-2.0
 fade crossing. If they're clean, QA 18, 18~enforce, 06 and 09, then make 0.4,0.5 the default, with `&toyhairwin=off`
 kept as the off-switch.
+- **The stills are done** (`<M>/keeper-r8/hwl2/`; `hw18l.jpg` and `hw18p.jpg`, off on top). 06 and 06~learn-values:
+  0 pixels change in every shot, both aspects. The night window is under the cap, so the one fade crossing in the show
+  (06 1.4-2.0) is untouched. 18 and 18~enforce: only Felix's window shots change. His hair reads dark brown against the
+  dawn window, not too dark, with a soft rim, and nothing else in frame moves. He stays 0.42-0.55 m from the glass all
+  film, so there's no crossing there.
+- **Trying now:** 0.4,0.5 as the default (`&toyhairwin=off` is the off-switch), built in out/wt-props `dist-hwd`. QA 18,
+  18~enforce, 06 and 09, both aspects, against `dist-hwc` (main, switch off).
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
