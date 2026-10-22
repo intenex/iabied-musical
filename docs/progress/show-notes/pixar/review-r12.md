@@ -302,6 +302,20 @@ One line a film; "worse than live" findings are at the end.
 - **08:** same. The one difference is deliberate: live's temple tap on "And it knows that." (7.0) is gone, by KNOW (ba1a3976), which review r6 asked for. The temple on "I'd be the smarter mind" (24.2) is kept in both.
 - **09:** same. The cut to Felix's OTS at 4-5 comes about half a second later.
 - **09b:** same (42 dB).
+- **13:** same, a little better at 61-63. On "It melted." new's Felix dips his head less, so his eyes stay in view; live showed the top of his hair (out/review/lvn/book-13-61.0-felix.png).
+- **14:** same, except "think" lost its gesture at 31.5-32.6 (minor; below).
+- **15:** same.
+- **16:** same.
+  - The cut to June's close at the start of her line comes at 10.33, against live's 9.07.
+  - Live's temple tap on "Nobody knows." (41.6) is now a palm-up shrug, by KNOW (deliberate).
+- **17:** same.
+- **18: better (clarity) on the last line.** For "So is everybody in a stadium." new cuts at 56.33 to June's warm close. Live cut to the wide, with her from behind (out/review/lvn/book-18-57.0.png).
+- **19:** same. The laugh's close at 50-56 is framed a little tighter, and her eyes are softer out of the laugh (LAUGH_GLOW).
+- **Summary of the 21 main films:**
+  - Better than live: 04, 06, 10, 11, 12 and 18 (cameras, eye-lines, the phone in frame).
+  - Two minor regressions, both lost gestures (below).
+  - Everything else is the same. New's mouths are a touch smaller on open vowels throughout, which reads calmer.
+  - Nothing is scarier, jitterier or busier than live.
 
 **Worse than live:**
 - **05, 55.2-56.6, 16:9: June's "It's a thought experiment" lost its gesture (minor).**
@@ -309,7 +323,13 @@ One line a film; "worse than live" findings are at the end.
   - In new the hands stay below her close; only a fingertip shows at the lower-left edge. MIND_AS.held (f2217826) changed this one stroke to an open-hand offer, and the close's framing cuts it off.
   - It has been missing since at least full-r10.
   - Stills: out/review/lvn/book-05-55.6-temple.png (live left) and book-05-53.5-r10-r11-r12.png.
+  - This was deliberate: f2217826 changed exactly this stroke to retire the stock temple pose. But the replacement doesn't show, so the line now has no gesture.
   - Owner: acting. Either lift the offered hand into the close or keep the temple tap for this line ("thought" is the word). Check 9:16 too.
+- **14, 31.5-32.6, 16:9: "And it couldn't even think." lost its gesture (minor; the same pattern).**
+  - Live taps her temple. New's hands stay low and out of the close.
+  - MIND_AS (8805fa54) made this a wave-off for "a mind that can't"; its commit notes the hands stay out of frame in closes.
+  - Strip: out/review/lvn/book-14-30.9-think.png (live top).
+  - Owner: acting, with 05's. If the wave-off is kept, bring it into the close; otherwise the beat plays flat.
 
 ## Code review: face run 8 (codereview-face-r8)
 
