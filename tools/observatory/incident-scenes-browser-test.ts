@@ -82,7 +82,7 @@ try {
         await replay.locator('.is-mechanism').screenshot({path: `${out}/${study.id}-${width}.jpg`, type: 'jpeg', quality: 77});
       }
     }
-    checks.push(`${width}px: all nine cases and all steps change explanatory state; inspector, source text and primary links retained; no page/diagram overflow`);
+    checks.push(`${width}px: all ${INCIDENT_STUDIES.length} cases and all steps change explanatory state; inspector, source text and primary links retained; no page/diagram overflow`);
     if (width < 600) checks.push(`${width}×844: every step keeps at least half the active causal object or 150px visible with the full transport`);
     await context.close();
   }

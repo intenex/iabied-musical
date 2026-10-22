@@ -7,7 +7,7 @@ import { RESEARCH_STUDIES, RESEARCH_CATEGORIES, READING_TRAILS } from '../../src
 import { ARGUMENT_CLAIMS } from '../../src/observatory/content.ts';
 
 const base = process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/';
-const output = new URL('../../out/observatory-qa/', import.meta.url).pathname;
+const output = process.env.OBSERVATORY_QA_OUTPUT ?? new URL('../../out/observatory-qa/twentyfourth-research/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
@@ -24,7 +24,7 @@ async function check(name: string, run: () => void | Promise<void>) {
 async function room(id?: string) {
   await page.goto(`${base}#/research${id ? `/${id}` : ''}`);
   if (id && RESEARCH_STUDIES.some(s => s.id === id)) await page.locator('.ob-dossier h1').filter({ hasText: RESEARCH_STUDIES.find(s => s.id === id)!.shortTitle }).waitFor();
-  else await page.locator('.ob-research h1').waitFor();
+  else await page.locator('#incident-entry-title').waitFor();
 }
 async function measureOverflow(route: string, width: number) {
   const result = await page.evaluate(() => ({ viewport: innerWidth, body: document.body.scrollWidth, document: document.documentElement.scrollWidth,
@@ -33,8 +33,8 @@ async function measureOverflow(route: string, width: number) {
   if (result.body > result.viewport + 1 || result.document > result.viewport + 1) overflow.push({ route, width, ...result });
 }
 try {
-  await check('47 unique route IDs, HTTPS original/additional sources, existing category/claim/related/trail references', () => {
-    assert.equal(RESEARCH_STUDIES.length, 47); assert.equal(new Set(RESEARCH_STUDIES.map(s => s.id)).size, 47);
+  await check('Unique route IDs, HTTPS original/additional sources, existing category/claim/related/trail references', () => {
+    assert.ok(RESEARCH_STUDIES.length >= 56); assert.equal(new Set(RESEARCH_STUDIES.map(s => s.id)).size, RESEARCH_STUDIES.length);
     const ids = new Set(RESEARCH_STUDIES.map(s => s.id)); const claims = new Set(ARGUMENT_CLAIMS.map(c => c.id));
     for (const study of RESEARCH_STUDIES) {
       assert.match(study.id, /^[a-z0-9-]+$/); assert.ok(RESEARCH_CATEGORIES.some(c => c.id === study.category), study.id);
@@ -50,12 +50,12 @@ try {
     for (const trail of READING_TRAILS) for (const id of trail.ids) assert.ok(ids.has(id), `${trail.id}: missing ${id}`);
   });
   await room();
-  await check('Collection starts with 12 cards; all 47 records and sources remain explicitly available', async () => {
+  await check('Collection starts with 12 cards; every record and original source remains explicitly available', async () => {
     assert.equal(await page.locator('.ob-study-card').count(), 12);
     assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
-    await page.getByRole('button', { name: 'Show all 47 matching studies', exact: true }).click();
-    assert.equal(await page.locator('.ob-study-card').count(), 47);
-    assert.equal(await page.locator('.ob-study-actions a[href^="https://"]').count(), 47);
+    await page.getByRole('button', { name: `Show all ${RESEARCH_STUDIES.length} matching records`, exact: true }).click();
+    assert.equal(await page.locator('.ob-study-card').count(), RESEARCH_STUDIES.length);
+    assert.equal(await page.locator('.ob-study-actions a[href^="https://"]').count(), RESEARCH_STUDIES.length);
   });
   await page.screenshot({ path: `${output}/research-desktop.png` });
   await page.locator('#research-collection').scrollIntoViewIfNeeded();
@@ -65,10 +65,10 @@ try {
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'research-collection');
     await page.keyboard.press('Tab');
-    assert.equal(await page.getByLabel('Search the research').evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.getByLabel('Search research & incidents').evaluate(el => el === document.activeElement), true);
   });
   await check('Visible card headline finds its research record', async () => {
-    const search=page.getByLabel('Search the research');
+    const search=page.getByLabel('Search research & incidents');
     await search.fill('A move predictor');
     await page.locator('.ob-study-title[href="#/research/othello-world-model"]').waitFor();
     assert.equal(await page.locator('.ob-study-card').count(),1);
@@ -88,12 +88,12 @@ try {
     assert.equal(await page.locator('.ob-study-card').count(), Math.min(12, RESEARCH_STUDIES.filter(s => s.signal === 'progress').length));
     await page.getByLabel('Evidence type').selectOption('experiment');
     assert.equal(await page.locator('.ob-study-card').count(), Math.min(12, RESEARCH_STUDIES.filter(s => s.signal === 'progress' && s.evidence === 'experiment').length));
-    await page.getByLabel('Search the research').fill('monosemanticity');
+    await page.getByLabel('Search research & incidents').fill('monosemanticity');
     assert.equal(await page.locator('.ob-study-card').count(), 2);
     const matching = await page.locator('.ob-study-title').evaluateAll(els => els.map(el => el.getAttribute('href')!.split('/').at(-1)).sort());
     assert.deepEqual(matching, ['monosemantic-features', 'scaling-monosemanticity']);
-    await page.getByLabel('Search the research').fill('zzzz-no-matching-study');
-    await page.getByText('No studies match these filters.', { exact: true }).waitFor();
+    await page.getByLabel('Search research & incidents').fill('zzzz-no-matching-study');
+    await page.getByText('No records match these filters.', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Reset filters', exact: true }).click();
     assert.equal(await page.locator('.ob-study-card').count(), 12);
     assert.equal(await page.getByLabel('What kind of result?').inputValue(), 'all');
@@ -103,6 +103,16 @@ try {
     await page.getByLabel('Reading order').selectOption('newest');
     assert.match(await page.locator('.ob-study-card').first().locator('.ob-study-meta').innerText(), /2026/);
     await page.getByLabel('Reading order').selectOption('editorial');
+  });
+  await check('Reported settings are separately selectable and labeled on every result', async () => {
+    for (const [value,label] of [['incident','Real-world incident'],['authorized-demonstration','Authorized security test'],['controlled-evaluation','Controlled trial']]) {
+      await page.getByLabel('Evidence type').selectOption(value);
+      const expected=RESEARCH_STUDIES.filter(study=>value==='incident'?study.evidence==='incident':study.incident?.classification===value);
+      await page.waitForFunction(count=>document.querySelectorAll('.ob-study-card').length===count,Math.min(12,expected.length));
+      assert.deepEqual(await page.locator('.ob-study-title').evaluateAll(els=>els.map(el=>el.getAttribute('href')!.split('/').at(-1))),expected.slice(0,12).map(study=>study.id));
+      assert.ok((await page.locator('.ob-study-setting').allTextContents()).every(text=>text===label));
+    }
+    await page.getByLabel('Evidence type').selectOption('all');
   });
   await check('Reading journey opens with keyboard and links to a real dossier', async () => {
     const summary = page.locator('.ob-trail summary').first(); await summary.focus(); await page.keyboard.press('Enter');
@@ -118,6 +128,7 @@ try {
     await page.locator('.ob-research-comparison').waitFor();
     await page.waitForFunction(() => document.activeElement?.classList.contains('ob-research-comparison'));
     assert.equal(await page.locator('.ob-comparison-columns article').count(), 2);
+    if (!await page.locator('.ob-comparison-lenses').isVisible()) await page.locator('details').filter({has:page.locator('.ob-comparison-lenses')}).locator('summary').first().click();
     for (const dimension of ['Question', 'Method', 'Finding', 'Limit']) {
       await page.locator('.ob-comparison-lenses').getByRole('button', { name: new RegExp(dimension) }).click();
       assert.equal(await page.locator('.ob-comparison-columns dt').filter({ hasText: dimension }).count(), 2);
@@ -132,28 +143,28 @@ try {
     await room();
     await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true }).click();
     await page.getByLabel('Reading order').selectOption('oldest');
-    await page.getByLabel('Search the research').fill('features');
+    await page.getByLabel('Search research & incidents').fill('features');
     const filteredTitles = await page.locator('.ob-study-title').allTextContents();
     assert.ok(filteredTitles.length > 0);
     const selectedHref = await page.locator('.ob-study-title').first().getAttribute('href');
     await page.locator('.ob-study-title').first().click();
     await page.locator('.ob-dossier h1').waitFor();
     await page.goBack();
-    await page.locator('.ob-research h1').waitFor();
-    assert.equal(await page.getByLabel('Search the research').inputValue(), 'features');
+    await page.locator('#incident-entry-title').waitFor();
+    assert.equal(await page.getByLabel('Search research & incidents').inputValue(), 'features');
     assert.equal(await page.getByLabel('Reading order').inputValue(), 'oldest');
     assert.equal(await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'Inside the model', exact: true }).getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.ob-study-title').allTextContents(), filteredTitles);
     await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, selectedHref);
-    await page.getByLabel('Search the research').fill('');
+    await page.getByLabel('Search research & incidents').fill('');
     await page.getByRole('group', { name: 'Research subject' }).getByRole('button', { name: 'All subjects', exact: true }).click();
     await page.getByLabel('Reading order').selectOption('editorial');
-    await page.getByRole('button', { name: 'Show 12 more studies', exact: false }).click();
+    await page.getByRole('button', { name: 'Show 12 more records', exact: false }).click();
     const laterHref = await page.locator('.ob-study-title').nth(18).getAttribute('href');
     await page.locator('.ob-study-title').nth(18).click();
     await page.locator('.ob-dossier h1').waitFor();
     await page.getByRole('link', { name: 'The research collection', exact: false }).first().click();
-    await page.locator('.ob-research h1').waitFor();
+    await page.locator('#incident-entry-title').waitFor();
     assert.equal(await page.locator('.ob-study-card').count(), 24);
     await page.waitForFunction(href => document.activeElement?.getAttribute('href') === href, laterHref);
   });
@@ -182,7 +193,7 @@ try {
     await page.screenshot({ path: `${output}/research-mobile-${width}.png` });
     assert.equal(await page.locator('.ob-study-card').count(), 12);
     await page.locator('.ob-study-preview summary').first().click();
-    await page.locator('.ob-study-preview[open] svg').first().waitFor();
+    await page.locator('.ob-study-preview[open]').locator('svg, .ir-replay').first().waitFor();
     await page.locator('.ob-study-card').first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${output}/research-collection-${width}.png` });
     await page.locator('.ob-study-actions button').nth(0).click();

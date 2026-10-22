@@ -19,6 +19,6 @@ export const READING_TRAILS = [
 
 export function findStudies({query='',category='all',signal='all',evidence='all',sort='editorial'}:{query?:string;category?:string;signal?:string;evidence?:string;sort?:string}) {
   const terms=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  return RESEARCH_STUDIES.filter(s => (category==='all'||s.category===category) && (signal==='all'||s.signal===signal) && (evidence==='all'||s.evidence===evidence) && terms.every(term=>`${s.title} ${s.shortTitle} ${s.takeaway} ${s.tags.join(' ')} ${s.authors} ${s.year}`.toLocaleLowerCase().includes(term)))
+  return RESEARCH_STUDIES.filter(s => (category==='all'||s.category===category) && (signal==='all'||s.signal===signal) && (evidence==='all'||s.evidence===evidence||s.incident?.classification===evidence) && terms.every(term=>`${s.title} ${s.shortTitle} ${s.takeaway} ${s.tags.join(' ')} ${s.authors} ${s.year}`.toLocaleLowerCase().includes(term)))
     .sort((a,b)=>sort==='newest'?b.year-a.year||b.priority-a.priority:sort==='oldest'?a.year-b.year||b.priority-a.priority:b.priority-a.priority||b.year-a.year||a.shortTitle.localeCompare(b.shortTitle));
 }

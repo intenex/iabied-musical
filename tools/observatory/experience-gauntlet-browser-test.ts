@@ -173,6 +173,7 @@ try {
       await page.getByRole('button', { name: /^Compare / }).first().click();
       await page.getByRole('button', { name: /^Compare / }).first().click();
       await page.getByRole('button', { name: /Compare studies/ }).click(); await paint(page);
+      await page.locator('.rcomp-depth > summary').click(); await paint(page);
       const lenses = page.getByRole('group', { name: 'Compare one research dimension at a time' });
       const pairs: Record<string, string[]> = {};
       for (const label of ['Question', 'Method', 'Finding', 'Limit']) {

@@ -20,7 +20,7 @@ const positions: Record<string, [number, number, string, string]> = {
 };
 const symbols = ['M-12 8 0-13 12 8M-8 2H8', 'M-12 0a12 12 0 1 1 12 12m-5-5 5 5 5-5', 'M-12-10h24v20h-24zm4 4 16 12m0-12L-8 6', 'M-14 0h28M0-14v28m-8-8 8 8 8-8', 'M-14 10 0-10 14 10M0-10v25', 'M-13-7H13M-13 7H13M8-14-8 14', 'M-12-8h24v20h-24zm0 6h24m-12-12v26', 'M-11-12v24h22v-24zm5 12h18m-5-5 5 5-5 5', 'M-12-12h24v24h-24m6-7 4 4 9-13', 'M-12 10 0-13 12 10ZM-6 10v5M6 10v5', 'M-14-8h28M-14 8h28M-5-14l8 6-8 6m10 4-8 6 8 6', 'M-13 5 0-12 13 5M-13 5l13 10L13 5M0-12v27', 'M-10-9q10-10 20 0t-10 12v4M0 14v1'];
 
-export function ArgumentInstrument({ selected, onSelect }: { selected: string; onSelect: (id: string) => void }) {
+export function ArgumentInstrument({ selected, onSelect, onInspect }: { selected: string; onSelect: (id: string) => void; onInspect: () => void }) {
   const [direction, setDirection] = useState<'support' | 'consequences'>('support');
   const [withheld, setWithheld] = useState<string | null>(null);
   const [depth, setDepth] = useState(0);
@@ -62,6 +62,7 @@ export function ArgumentInstrument({ selected, onSelect }: { selected: string; o
   return <section className="ai-instrument" aria-labelledby="ai-title">
     <div className="ai-top"><div><p className="ob-kicker">A working model of the argument</p><h2 id="ai-title">Follow the thread.<br/><em>Then loosen a knot.</em></h2></div><p>Choose a claim. Trace its support, or ask what would need rethinking if you withheld it.</p></div>
     <div className="ai-toolbar"><label>Inspect a premise<select aria-label="Select an argument premise" value={selected} onChange={e => onSelect(e.target.value)}>{ARGUMENT_CLAIMS.map((c, i) => <option value={c.id} key={c.id}>{String(i + 1).padStart(2, '0')} · {c.title}</option>)}</select></label><div className="ai-lenses" role="group" aria-label="Trace direction"><button aria-pressed={direction === 'support'} onClick={() => setDirection('support')}>What supports it?</button><button aria-pressed={direction === 'consequences'} onClick={() => setDirection('consequences')}>What draws on it?</button></div></div>
+    <div className="ai-read-claim"><span>{active.summary}</span><button type="button" onClick={onInspect}>Examine this claim <span aria-hidden="true">↓</span></button></div>
     <p className="ai-pan-hint">The selected premise stays in view. Pan sideways to explore more. <button onClick={centerSelected}>Center selected premise ↔</button></p>
     <div className="ai-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable argument constellation">
       <svg className="ai-map" viewBox="0 0 1020 495" aria-label="The argument’s thirteen connected premises" role="group">

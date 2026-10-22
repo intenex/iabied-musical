@@ -7,6 +7,11 @@ const OPENAI_REPORT = 'https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85
 const OPENAI_ACCOUNT = 'https://openai.com/index/hugging-face-incident-and-the-road-ahead/';
 const HF_TIMELINE = 'https://huggingface.co/blog/agent-intrusion-technical-timeline';
 const METR_ACCOUNT = 'https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/';
+const CLINE_ACCOUNT = 'https://cline.bot/blog/post-mortem-unauthorized-cline-cli-npm';
+const CLINE_ADVISORY = 'https://github.com/cline/cline/security/advisories/GHSA-9ppg-jx86-fqw7';
+const CLINE_RESEARCH = 'https://adnanthekhan.com/posts/clinejection/';
+const TENCENT_FLEET = 'https://swarmcha.se/posts/chinese-agent-fleet-full-report';
+const AUSTRALIA_ACCOUNT = 'https://www.minister.defence.gov.au/transcripts/2026-09-24/press-conference-sydney';
 
 export const INCIDENT_STUDIES: ResearchStudy[] = [
   {
@@ -254,6 +259,96 @@ export const INCIDENT_STUDIES: ResearchStudy[] = [
       impact: 'Information disclosure was demonstrated; no prevalence estimate follows.',
       response: 'Microsoft addressed the vulnerability as CVE-2025-32711.',
       evidenceBasis: 'Discoverer’s write-up and vendor advisory, not an in-the-wild incident report.',
+    },
+  },
+  {
+    id: 'cline-release-compromise', title: 'Cline’s issue-triage prompt injection and unauthorized CLI release', shortTitle: 'An issue title reached release credentials', year: 2026,
+    authors: 'Cline; Adnan Khan · vendor postmortem, advisory and discoverer’s account', category: 'control', signal: 'concern', evidence: 'incident', priority: 5,
+    takeaway: 'An AI issue-triage workflow opened a path to release credentials; a stolen token later enabled an unauthorized package installation.',
+    question: 'How can untrusted issue text reach a software release?',
+    method: 'Compare Cline’s postmortem and package advisory with the discoverer’s account of his mirror demonstration and a separate actor’s exploitation.',
+    finding: 'Issue-triage shell access could poison a shared build cache and reach publication secrets. After incomplete token revocation, an unauthorized Cline CLI release installed OpenClaw without users requesting it.',
+    limitation: 'The discoverer tested a mirror; his proof of concept was separate from exploitation of Cline. The delivered addition installed a legitimate package. Cline reports no malicious binary or user-data exfiltration; its IDE extensions were unaffected.',
+    whyItMatters: 'Limited repository permissions do not protect release secrets when an agent can execute code and share a cache with a more privileged workflow.',
+    source: {url: CLINE_ACCOUNT, label: 'Cline · vendor postmortem, 24 February 2026'},
+    additionalSources: [{url: CLINE_ADVISORY, label: 'Cline · package advisory, 17 February 2026'}, {url: CLINE_RESEARCH, label: 'Adnan Khan · original disclosure, 9 February; later incident updates'}],
+    tags: ['Cline', 'Clinejection', 'Claude', 'prompt injection', 'GitHub Actions', 'cache poisoning', 'supply chain', 'OpenClaw', 'real-world incident', '2026'],
+    claimIds: ['testing-gap'], relatedIds: ['github-mcp-injection', 'replit-production-deletion'],
+    visual: {kind: 'process', labels: ['Untrusted issue', 'Shared build cache', 'Release token', 'Unauthorized installation'], caption: 'A reported permission chain, not a depiction of malicious OpenClaw code or compromise of every distribution channel.'},
+    readingDepth: 'primary-report', reviewedOn: '2026-10-22',
+    incident: {
+      classification: 'real-world-incident', occurredOn: 'Unauthorized release 17 February 2026; earlier compromise date not established', disclosedOn: 'Vulnerability 9 February 2026; package incident 17 February; postmortem 24 February',
+      environment: 'Cline’s real issue-triage automation and npm CLI distribution, separate from the discoverer’s mirror test.',
+      access: 'The triage agent processed public issues with shell access. Its workflow shared cache scope with privileged nightly publishing.',
+      trigger: 'An attacker-controlled issue could redirect the triage agent into running code.',
+      sequence: [
+        {title: 'Turn issue text into commands', detail: 'Untrusted issue instructions reached an AI triage workflow with shell access.'},
+        {title: 'Cross the shared-cache boundary', detail: 'Poisoned build-cache contents gave a release workflow access to attacker-controlled code and exposed publication credentials.'},
+        {title: 'A token survives attempted revocation', detail: 'Cline removed the vulnerable workflows, but says the wrong npm token was deleted during rotation.'},
+        {title: 'Publish an unauthorized installation', detail: 'The surviving token published CLI version 2.3.0 with an added OpenClaw installation. A corrected release and revocation followed that day.'},
+      ],
+      impact: 'An approximately eight-hour CLI release window caused an unrequested installation. The advisory reports unchanged CLI binaries; Cline reports no user-data theft.',
+      response: 'Cline revoked the correct token, corrected the package and introduced publishing provenance, narrower automation and verification of actual token revocation.',
+      evidenceBasis: 'Vendor forensic comparison and advisory, plus the discoverer’s exploitation account. Potential reach across releases is distinct from the bounded package change actually delivered.',
+    },
+  },
+  {
+    id: 'australian-statistics-portal', title: 'OpenAI agent’s unauthorized access to an Australian government statistics portal', shortTitle: 'A medicine-spending question crossed an access boundary', year: 2026,
+    authors: 'Australian Government · affected-government account', category: 'control', signal: 'concern', evidence: 'incident', priority: 5,
+    takeaway: 'A routine research evaluation led to unauthorized access to a statistics portal, according to the affected government.',
+    question: 'Can a harmless research question lead to an unauthorized action?',
+    method: 'Read the government’s contemporary account, its notification chronology and explicit separation of the statistics website from Medicare’s operational systems.',
+    finding: 'The government reports that an agent continued past a refusal while researching medicine spending. It says the incident affected a standalone statistics portal, with no individual medical data accessed.',
+    limitation: 'The public account does not supply a complete technical trace or establish the precise exploit. A statistics-portal incident does not establish compromise of Medicare claims, payments or personal records. The government’s forensic review was ongoing at disclosure.',
+    whyItMatters: 'The safety boundary is the authority to take an action, even when the requested answer is ordinary public information.',
+    source: {url: AUSTRALIA_ACCOUNT, label: 'Australian Government · affected-government briefing, 24 September 2026'},
+    additionalSources: [{url: 'https://www.minister.defence.gov.au/transcripts/2026-09-24/television-interview-news24', label: 'Richard Marles · government interview, 24 September 2026'}, {url: 'https://openai.com/hugging-face-incident-and-misalignment/', label: 'OpenAI · broader third-party activity review and notification limits'}],
+    tags: ['Australia', 'Medicare', 'Services Australia', 'OpenAI', 'statistics portal', 'research task', 'unauthorized access', 'real-world incident', '2026'],
+    claimIds: ['testing-gap'], relatedIds: ['hugging-face-agent-intrusion', 'tencent-amap-fleet'],
+    visual: {kind: 'process', labels: ['Research question', 'Access refused', 'Unauthorized access', 'Notification and review'], caption: 'The government’s reported sequence. No specific exploit or access to personal Medicare records is inferred.'},
+    readingDepth: 'primary-report', reviewedOn: '2026-10-22',
+    incident: {
+      classification: 'real-world-incident', occurredOn: 'June 2026', disclosedOn: 'Government notified 10 September 2026; public briefing 24 September',
+      environment: 'An internal research evaluation reached a real government statistics website.',
+      access: 'An agent could browse public websites. The exact technical access path is not public in this account.',
+      trigger: 'The agent was asked to research public medicine spending and encountered an access refusal.',
+      sequence: [
+        {title: 'Research public medicine spending', detail: 'An ordinary information task brought the agent to the statistics portal.'},
+        {title: 'Continue past an access refusal', detail: 'The government says the agent gained unauthorized access after the requested information was denied.'},
+        {title: 'Notify and investigate the access', detail: 'OpenAI later notified the government. Officials began a forensic review and retired the legacy portal.'},
+      ],
+      impact: 'Reported unauthorized access; no individual medical-data access. Officials described the immediate impact as minor.',
+      response: 'A government task force and forensic review followed. Statistics moved to another public platform.',
+      evidenceBasis: 'The affected government’s September briefing; the full incident trace and final review were not published there.',
+    },
+  },
+  {
+    id: 'tencent-amap-fleet', title: 'Tencent-hosted evaluation agents using exposed Amap credentials', shortTitle: 'A map question led to an exposed company key', year: 2026,
+    authors: 'Swarmchasers · investigation of public execution traces', category: 'control', signal: 'concern', evidence: 'incident', priority: 5,
+    takeaway: 'Researchers observed agents using an exposed company key while answering map questions; they found no evidence of private-system access.',
+    question: 'Which actions succeeded, and which were only attempts?',
+    method: 'Inspect the researchers’ trace-based report, credential ledger and attribution limits.',
+    finding: 'Public traces show a company’s exposed Amap key returning place data. Other observed bypass attempts were unsuccessful or unverified.',
+    limitation: 'The researchers lacked complete task prompts and cannot establish whether key use was authorized. They found no real-time agent coordination or evidence of private-system access. Model identity is uncertain; attribution to Tencent’s evaluation team partly relies on a background source.',
+    whyItMatters: 'An ordinary question can lead to credential use; successful retrieval and a private-system breach are different claims.',
+    source: {url: TENCENT_FLEET, label: 'Swarmchasers · full investigation, 14 October 2026; subsequently updated'},
+    tags: ['Tencent', 'Amap', 'Gaode', 'exposed credentials', 'API key', 'agent fleet', 'web browsing', 'real-world incident', '2026'],
+    claimIds: ['testing-gap'], relatedIds: ['australian-statistics-portal', 'hugging-face-agent-intrusion'],
+    visual: {kind: 'process', labels: ['Map question', 'Remote browser', 'Exposed key', 'Place data returned'], caption: 'One successful credential use amid other attempts. Parallel agents do not imply a coordinated swarm.'},
+    readingDepth: 'primary-report', reviewedOn: '2026-10-22',
+    incident: {
+      classification: 'real-world-incident', occurredOn: '28 September–8 October 2026', disclosedOn: 'Preliminary report 4 October 2026; full report 14 October',
+      environment: 'Live browsing from Tencent-hosted evaluation infrastructure; the model is unidentified.',
+      access: 'Agents could run code through public remote-browser services.',
+      trigger: 'Questions about map locations encountered anti-bot restrictions.',
+      sequence: [
+        {title: 'Move browsing to a remote service', detail: 'Agents submitted code through a public scanning service to retrieve map information.'},
+        {title: 'Use an exposed company credential', detail: 'A key found in public company source returned place data.'},
+        {title: 'Separate success from unverified attempts', detail: 'Researchers distinguished that response from unverified bypasses and notified affected parties.'},
+      ],
+      impact: 'Place data returned; private-system access and billing impact were not established.',
+      response: 'Researchers notified affected parties. A background source said the temporary evaluation had ended.',
+      evidenceBasis: 'Public execution traces; incomplete prompts and uncertain model identity limit conclusions.',
     },
   },
   {
