@@ -46,7 +46,7 @@ const HEADER_T1 = 7.0;
 const HEADER_READ = 7.05;
 const LINE_T0 = 8.0;
 /** S5: the slow crane down THE GAP (page y from → to; the lens's angle off straight down; the share kept low) */
-const RIDE = { y0: 11.0, y1: 6.5, tilt: 1.0, tilt1: 0.92, aperture: 0.05 };
+const RIDE = { y0: 11.0, y1: 7.8, tilt: 1.0, tilt1: 0.94, aperture: 0.05 };
 /** the order the header's fields are written in (writeHeader's order) */
 const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
 /**

@@ -35,7 +35,7 @@ import type { ZineMarks } from '../../../heroes/ft-chorus.ts';
 export const CH1_LEFT_BASE = 4012;
 /** copies already on the pile when ch1 starts, and how fast the copier spits (sheets per beat) */
 const PILE_BASE = 30;
-const COPIES_PER_BEAT = 8;
+const COPIES_PER_BEAT = 1;
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
 const STAMPS = [0.1, 0.13, 0.18];
 /** the page under the glass, scanned at this many px per page cm (sharper type survives the toner) */

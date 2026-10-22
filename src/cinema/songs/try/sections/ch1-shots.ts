@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, noise1, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED } from '../copy.ts';
@@ -15,38 +16,43 @@ import { ChorusSet, PLACE } from './ch1-set.ts';
  *   S1 SCAN   start → "first"       under the left copier's glass: the page face down, the light bar sweeping it
  *   S2 HOOK   "first" → "No"        the copy as a zine page right of the line: FIRST on "first", TRY! on "try!";
  *                                   on "(First try!)" a copy of the copy slides in
- *   S3 TAPE   "No" → "You"          the deck: the SECOND-CHANCE PLAN sticker on "second"; push into the taped REW
+ *   S3 TAPE   "No" → "You"          the deck: the SECOND-CHANCE PLAN sticker on "second"; a cut in to the taped REW
  *                                   key on "do-overs"; it strains on "rewind!"; the caption
- *   S4 PILE   "You" → "First"       truck along the desk past the pile (COPIES: ∞), across the red line, push
- *                                   into the right copier's COPIES: 1 on "other side"
- *   S5 GANG   "First" → end         the zine page: the hook slams again; a NOBODY stamp on each "Nobody"
+ *   S4 PILE   "You" → "First"       close on the left copier's COPIES: ∞; a cut on "want" to the desk (the pile, the
+ *                                   red line), trucking slowly toward the line; a cut on "other" to the right
+ *                                   copier's COPIES: 1
+ *   S5 GANG   "First" → end         the zine page: the hook slams again; a NOBODY stamp on each "Nobody" (a slow
+ *                                   pull back after each); after the last, a cut to both counters
+ * The camera (the polish pass, 2026-10-23): every shot holds or makes one slow eased move; no handheld jitter, no
+ * kicks, no whips (cuts on the words instead).
  */
-
-/** a scalar handheld jitter (two octaves of noise), amplitude in metres or radians */
-const jit = (t: number, amp: number, seed = 0) => (noise1(t * 1.3, seed) + 0.5 * noise1(t * 3.1, seed + 1)) * amp;
 
 // ---------------------------------------------------------------- shared tweakables (both choruses)
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** S1: under the glass, looking up at the page (a → b drift with the bar); 16:9 / 9:16 */
 // (tilt must stay larger than drift: the camera must never pass under the page's centre, or lookAt flips the view)
 const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, roll: 0, drift: 0.01, tilt: 0.03 } };
-/** S2: over the zine page (a → b creep), kicked by each letter */
+/** S2: over the zine page (a → b creep) */
 const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
-/** S3: the deck: wide on its front for the sticker, then a push into the taped REW key */
+/** S3: the deck: wide on its front for the sticker, then a cut in to the taped REW key (close), creeping in */
 const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.25, 0.2), fov: 30 }, p: { wide: V(0.06, 0.24, 0.5), close: V(0.05, 0.28, 0.24), fov: 44 } };
-/** S3: the push starts on "do-overs" and lands just before "rewind!" */
-const S3_PUSH_LEAD = 0.05;
-/** S4: truck along the desk from the pile to the right copier (x from → to); height, distance, look height */
-const S4_CAM = { l: { x0: -1.1, x1: 0.4, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -1.2, x1: 0.5, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
-/** S4: the push into the right copier's COPIES: 1 starts on "other" and lands by the line's end */
-const S4_PUSH = { from: -0.1, to: 0.35 };
-/** S5: on the zine page: close, then a pull-back per stamp (distance multipliers) */
+/** S3: the cut in to the REW key lands this long before "do-overs"; the close creeps in by S3_CREEP of the distance */
+const S3_CUT_LEAD = 0.05;
+const S3_CREEP = 0.08;
+/** S4: the desk (a slow truck from x0 to x1 between the cuts on "want" and "other"); height, distance, look height;
+ *  the close on each copier's display (lcd offset from it, fov) */
+const S4_CAM = { l: { x0: -0.62, x1: -0.12, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -0.7, x1: -0.2, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
+/** S4: the cuts land this long before "want" and "other"; each display close creeps in by S4_CREEP */
+const S4_CUT_LEAD = 0.06;
+const S4_CREEP = 0.06;
+/** S5: on the zine page: close, then a slow pull-back after each stamp (distance multipliers; it takes S5_PULL s) */
 const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 1.45] }, p: { off: V(0.03, 0.46, 0.36), fov: 46, pulls: [1, 1.1, 1.24, 1.4] } };
+const S5_PULL = 1.4;
 /** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
 const S5_AIM = { l: { u: 0.16, v: 0.0 }, p: { u: 0.04, v: 0.02 } };
-/** S5: the reveal after the last stamp: when (s after it), how long at most (it shortens to fit the section), where the camera aims (world: between the zine
- *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind) */
-const S5_REVEAL = { at: 0.3, dur: 1.2, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+/** S5: the cut to the counters after the last stamp: when (s after it), where the camera aims (world: between the zine
+ *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep */
+const S5_REVEAL = { at: 0.3, creep: 0.05, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** the zine shots' grade: a cold copier-white key on the desk lamp, hard contrast, a little less colour, more grain */
 const ZINE_GRADE = { key: '#E9F1FF', contrast: 1.34, saturation: 0.78, grain: 0.13 };
 /** the desk lamp's warm key elsewhere */
@@ -172,7 +178,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const u = smooth(seg(t, T.start, T.first1));
       const g = S.copierL.glassWorld(0.5, 0.5);
       const pos = V(g.x, g.y - C.dist, g.z + C.tilt - C.drift + 2 * C.drift * u);
-      cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: C.roll + jit(t, 0.004, 21) });
+      cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: C.roll });
       cin.scene.background = new THREE.Color('#020403');
       G.bloom = 0.9;
       G.contrast = 1.15;
@@ -202,58 +208,59 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const C = S2_CAM[P];
       const u = smooth(seg(t, T.first1 - 0.1, T.l2));
       const pos = C.a.clone().lerp(C.b, u);
-      const kick = S.hook.impact(t, c.hook) * 0.006 + c.cue.echo * 0.004;
-      pos.y -= kick;
-      pos.x += jit(t, 0.002 + kick * 0.5, 3);
-      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(t + 4, 0.004, 7) });
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025 });
     } else if (shot === 'S3') {
       const C = S3_CAM[P];
-      const rew = S.deck.anchor('rew');
-      const win = S.deck.anchor('window');
-      const u = easeInOutCubic(seg(t, T.doovers + S3_PUSH_LEAD, T.rewind - 0.05));
-      const tgt = win.clone().lerp(rew, u);
-      const pos = PLACE.deck.clone().add(C.wide.clone().lerp(C.close, u));
-      pos.x += jit(t, 0.001 + 0.003 * c.cue.rewind, 5);
-      pos.y += jit(t + 2, 0.001 + 0.003 * c.cue.rewind + 0.003 * c.cue.second, 9);
+      // wide on the deck (the sticker slaps on on "second"); a cut in to the taped REW key on "do-overs"
+      const close = sub.frameT >= T.doovers - S3_CUT_LEAD;
+      // (the close aims at the key row's rest point, not the REW key itself: the key shivers as it strains)
+      const tgt = close ? S.deck.anchor('keys') : S.deck.anchor('window');
+      const pos = PLACE.deck.clone().add(close ? C.close : C.wide);
+      if (close) pos.lerp(tgt, S3_CREEP * seg(t, T.doovers - S3_CUT_LEAD, T.l3));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
     } else if (shot === 'S4') {
       const C = S4_CAM[P];
-      // A: close on the left copier's display, COPIES: ∞, copies flying past; pull back to the truck on "want"
-      const a = 1 - easeInOutCubic(seg(t, T.test, T.want + 0.15));
-      // B: truck right along the desk, across the red line
-      const u = easeInOutCubic(seg(t, T.want - 0.1, T.other));
-      const x = lerp(C.x0, C.x1, u);
-      const pos = V(x, C.y, C.z);
-      const tgt = V(x + 0.06, C.ty, C.tz);
-      const lcdL = S.copierL.lcdWorld();
-      pos.lerp(lcdL.clone().add(C.lcd), a);
-      tgt.lerp(lcdL, a);
-      // C: push into the right copier's display: COPIES: 1
-      const k = easeInOutCubic(seg(t, T.other + S4_PUSH.from, T.side + S4_PUSH.to));
-      const lcd = S.copierR.lcdWorld();
-      pos.lerp(lcd.clone().add(C.lcd), k);
-      tgt.lerp(lcd, k);
-      pos.y += jit(t, 0.002, 11) + 0.003 * c.cue.beat * (1 - k);
-      cin.shot(pos, tgt, { fov: lerp(C.fov, C.lcdFov, Math.max(k, a)), focus: pos.distanceTo(tgt), aperture: 0.003 });
+      const ft = sub.frameT;
+      const cutA = T.want - S4_CUT_LEAD, cutB = T.other - S4_CUT_LEAD;
+      let pos: THREE.Vector3, tgt: THREE.Vector3, fov: number;
+      if (ft < cutA || ft >= cutB) {
+        // close on a display: the left copier's COPIES: ∞ (copies flying past), then the right one's COPIES: 1
+        const lcd = ft < cutA ? S.copierL.lcdWorld() : S.copierR.lcdWorld();
+        tgt = lcd;
+        pos = lcd.clone().add(C.lcd);
+        pos.lerp(tgt, S4_CREEP * (ft < cutA ? seg(t, T.l3 - 0.08, cutA) : seg(t, cutB, T.ft)));
+        fov = C.lcdFov;
+      } else {
+        // the desk: the pile of copies, the red line ahead; one slow truck toward the line
+        const x = lerp(C.x0, C.x1, minJerk(seg(t, cutA, cutB)));
+        pos = V(x, C.y, C.z);
+        tgt = V(x + 0.06, C.ty, C.tz);
+        fov = C.fov;
+      }
+      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.003 });
     } else if (shot === 'S5') {
       const C = S5_CAM[P];
-      const nIdx = c.stamps.filter((x) => t >= x).length; // pull back after each stamp
+      const nIdx = c.stamps.filter((x) => t >= x).length; // a slow pull back after each stamp
       const pullT = c.stamps[nIdx - 1] ?? T.ft;
       const k0 = C.pulls[Math.max(0, nIdx - 1)] ?? 1;
       const k1 = C.pulls[nIdx] ?? k0;
-      const k = nIdx === 0 ? 1 : lerp(k0, k1, smooth(seg(t, pullT + 0.15, pullT + 0.9)));
-      // after the last stamp: tilt down and back to the zine with both counters in front of it (TRIES still
-      // ticking, TRY 1 OF 1 still)
+      const k = nIdx === 0 ? 1 : lerp(k0, k1, minJerk(seg(t, pullT + 0.15, pullT + 0.15 + S5_PULL)));
+      // after the last stamp: a cut to the zine with both counters in front of it (TRIES still ticking, TRY 1 OF 1
+      // still), creeping in
       const lastT = c.stamps[c.stamps.length - 1] ?? T.end;
-      const revDur = Math.min(S5_REVEAL.dur, Math.max(0.35, (T.end - lastT - S5_REVEAL.at) * 0.6));
-        const r = easeInOutCubic(seg(t, lastT + S5_REVEAL.at, lastT + S5_REVEAL.at + revDur));
+      const cut = lastT + S5_REVEAL.at;
       const R5 = S5_REVEAL[P];
-      const center = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v).lerp(R5.aim, r);
-      const pos = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v).add(C.off.clone().multiplyScalar(k)).lerp(R5.pos, r);
-      const kick = c.cue.nobody * 0.012 + c.cue.first * 0.004;
-      pos.y -= kick;
-      pos.x += jit(t, 0.002 + kick * 0.4, 13);
-      cin.shot(pos, center, { fov: C.fov, focus: lerp(pos.distanceTo(center), pos.distanceTo(PLACE.counterL) + 0.04, r), aperture: 0.0025, roll: jit(t + 1, 0.006 * c.cue.nobody, 17) });
+      let pos: THREE.Vector3, center: THREE.Vector3, focus: number;
+      if (sub.frameT >= cut) {
+        center = R5.aim.clone();
+        pos = R5.pos.clone().lerp(center, S5_REVEAL.creep * seg(t, cut, T.end));
+        focus = pos.distanceTo(PLACE.counterL) + 0.04;
+      } else {
+        center = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v);
+        pos = center.clone().add(C.off.clone().multiplyScalar(k));
+        focus = pos.distanceTo(center);
+      }
+      cin.shot(pos, center, { fov: C.fov, focus, aperture: 0.0025 });
       G.flash = 0.25 * c.cue.nobody;
       G.flashColor = [1, 0.2, 0.15];
     }

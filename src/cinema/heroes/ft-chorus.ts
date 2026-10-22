@@ -1421,6 +1421,10 @@ function stickerCanvas() {
   return c;
 }
 
+/** the SECOND-CHANCE PLAN sticker on the deck's face: its width (m), centre (share of the deck's width from its centre),
+ *  how far it stands proud of the face (m: in front of the cassette window's glass) */
+const STICKER = { w: 0.086, x: -0.3, lift: 0.006 };
+
 export class CassetteDeck {
   static W = 0.34;
   static H = 0.11;
@@ -1536,10 +1540,11 @@ export class CassetteDeck {
     keysA.position.set(W * 0.08, H + 0.01, D / 2 - 0.03);
     k.group.add(keysA);
     k.anchors.keys = keysA;
-    // the sticker (front left, over the grille's edge)
+    // the sticker (front left, over the grille, clear of the cassette window so its TRY 1 OF 1 and ALSO ONLY GETS
+    // ONE SHOT read whole; stuck proud of everything on the face)
     const sc = stickerCanvas();
-    k.sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.09, (0.09 * sc.height) / sc.width), stdMat(cin, { map: tex(sc), transparent: true, alphaTest: 0.5, roughness: 0.25, env: 0.35 }));
-    k.stickerHome.set(-W * 0.2, H * 0.5, D / 2 + 0.003);
+    k.sticker = new THREE.Mesh(new THREE.PlaneGeometry(STICKER.w, (STICKER.w * sc.height) / sc.width), stdMat(cin, { map: tex(sc), transparent: true, alphaTest: 0.5, roughness: 0.25, env: 0.35 }));
+    k.stickerHome.set(STICKER.x * W, H * 0.5, D / 2 + STICKER.lift);
     k.sticker.position.copy(k.stickerHome);
     k.sticker.rotation.z = 0.12;
     k.group.add(k.sticker);

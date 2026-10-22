@@ -12,7 +12,7 @@ import { drawZineCaption } from '../../../heroes/ft-chorus.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
-import { frame, blend, handheld, apply, type View } from './v2-cam.ts';
+import { frame, blend, apply, push, type View } from './v2-cam.ts';
 import { CARD, cardFront, cardBack, lostArt, slipDraw, type ReportWords } from './v2-art.ts';
 import { ProbeCard, cardStamp, buildStampTool, HINGE_GAP } from './v2-card.ts';
 import { patchArt, DESIGNS, PATCH_R } from './v2-patch.ts';
@@ -110,6 +110,14 @@ export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
 export const SLIP = { x: -7.0, y: -11.0, w: 13.4, h: 4.0, rot: 0.012 };
 /** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
 export const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
+/** S2–S5 cuts: out to the wide this long before the flip, back in on the report this long after it (the flip takes
+ *  0.77 s), and every held framing creeps in by `creep` of its distance; Viking's cut back for the gang's line lands
+ *  `home` s before "round" */
+const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06 };
+/** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
+const END_CUT = { all: 0.3, creep: 0.04 };
+/** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
+const S1_PAN_DELAY = 0.2;
 /** portrait: the camera rides the twine with the update from "battery" + [0] to "turned" + [1] (s) */
 const VIKING_RIDE = [0.15, 0.15];
 /** portrait: the row shots aim this far up the page (cm) so the card sits mid-frame */
@@ -258,16 +266,14 @@ const section: CinemaSection = {
     for (const c of s.cards) c.update(t);
     poseViking(s, t);
     poseEnd(s, t);
-    const kick = ctx.clock.audio.kickP(t) ?? 0;
-    const impact = Math.max(s.impacts.reduce((m, f) => Math.max(m, f(t)), 0), s.zero.impact(t));
     let v: View;
     let ap = 0.09;
-    if (sh.s === 'S2' || sh.s === 'S3' || sh.s === 'S4' || sh.s === 'S5') v = rowCam(ctx, s, t, ['S2', 'S3', 'S4', 'S5'].indexOf(sh.s));
+    // (the polish pass, 2026-10-23: no handheld and no kicks; each framing holds or makes one slow move, cuts between)
+    if (sh.s === 'S2' || sh.s === 'S3' || sh.s === 'S4' || sh.s === 'S5') v = rowCam(ctx, s, t, sub.frameT, ['S2', 'S3', 'S4', 'S5'].indexOf(sh.s));
     else {
-      v = endCam(ctx, s, t, sh.s);
+      v = endCam(ctx, s, t, sub.frameT, sh.s);
       ap = 0.06;
     }
-    v = handheld(v, t, 0.05 + 0.12 * impact, kick * 0.03 + impact * 0.1, 7);
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
     // the tangle cools the grade
@@ -443,8 +449,10 @@ function poseEnd(s: St, t: number) {
 }
 
 // ---------------------------------------------------------------- cameras
-/** S2–S5: close on the patch (left), out wide as the card goes over the line, in on the report (right) */
-function rowCam(ctx: SectionCtx, s: St, t: number, i: number): View {
+/** S2–S5: close on the patch (left, drifting slowly); a cut out wide as the card goes over the line (held while it
+ *  flips and settles); a cut in on the report (right). Viking: after the report, the twine; a cut back on "round" for
+ *  the gang's "There goes the line home!" (portrait rides the twine with the update). Cuts are chosen on the frame time. */
+function rowCam(ctx: SectionCtx, s: St, t: number, ft: number, i: number): View {
   const { cin } = ctx;
   const { page, T } = s;
   const y = ROWS[i];
@@ -453,31 +461,30 @@ function rowCam(ctx: SectionCtx, s: St, t: number, i: number): View {
   const o = { fovL: 32, fovP: 48, low: 0.3 };
   // portrait: aim a little up the page so the card sits mid-frame above the lyrics, not at the top
   const py = P ? PORTRAIT_AIM : 0;
+  const a0 = [T.l2, T.l3, T.l4, T.l5][i] - 0.06;
   const patch = frame(page, cin, -9.0, y + py, P ? 9 : 14.5, 7.2, { ...o, tilt: 0.42, yaw: 0.1 });
   const patch2 = frame(page, cin, -8.4, y + py, P ? 8.6 : 14, 7, { ...o, tilt: 0.4, yaw: 0.06 });
   // seen from the right, so the card's face rises toward us as it goes over (head-on it would be edge-on)
   const wide = frame(page, cin, 0.5, y + 0.6 + py, P ? 22 : 30, 11, { ...o, tilt: 0.72, yaw: 0.4 });
-  const viking = i === 3;
-  if (viking) {
-    // landscape: both halves (Earth, the line, the antenna). Portrait: Earth and the tag, then pan with the update
-    // to the antenna, then back to see the twine fall across the line
+  const cutWide = f - ROW_CUT.wide, cutBack = f + ROW_CUT.back;
+  if (ft < cutWide) return blend(patch, patch2, t, a0, cutWide);
+  if (ft < cutBack) return push(wide, t, cutWide, cutBack, ROW_CUT.creep);
+  if (i === 3) {
+    // Viking: landscape: both halves (Earth, the line, the antenna). Portrait: Earth and the tag, then pan with the
+    // update to the antenna (one slow move, motivated by the update riding the twine)
     const back = P ? frame(page, cin, -3.0, y + py, 15, 8, { ...o, tilt: 0.5 }) : frame(page, cin, -0.5, y + 0.3, 27.5, 8, { ...o, tilt: 0.5 });
-    const v1 = blend(blend(patch, patch2, t, f - 0.6, f), wide, t, f - 0.14, f + 0.22);
-    let v2 = blend(v1, back, t, f + 0.3, f + 0.75);
-    // portrait: ride along the twine with the update (slow enough to read), to the antenna as it turns
-    if (P) v2 = blend(v2, frame(page, cin, 6.8, y + py, 15, 8, { ...o, tilt: 0.5 }), t, T.battery + VIKING_RIDE[0], T.turned + VIKING_RIDE[1]);
     const home = frame(page, cin, P ? 1.0 : -1.2, y - 0.3 + py, P ? 24 : 30, 9.5, { ...o, tilt: 0.55 });
-    return blend(v2, home, t, T.round, T.home + 0.2);
+    if (ft >= T.round - ROW_CUT.home) return push(home, t, T.round - ROW_CUT.home, T.l6, ROW_CUT.creep);
+    if (P) return blend(back, frame(page, cin, 6.8, y + py, 15, 8, { ...o, tilt: 0.5 }), t, T.battery + VIKING_RIDE[0], T.turned + VIKING_RIDE[1]);
+    return push(back, t, cutBack, T.round, ROW_CUT.creep);
   }
   const back = frame(page, cin, 6.9, y + py, P ? 13.8 : 15.5, 7.2, { ...o, tilt: 0.45, yaw: -0.05 });
-  // drift a little on the patch, then breathe out over the flip and in on the back
-  const drift = blend(patch, patch2, t, f - 1.0, f);
-  const v1 = blend(drift, wide, t, f - 0.14, f + 0.22);
-  return blend(v1, back, t, f + 0.3, f + 0.75);
+  return push(back, t, cutBack, [T.l3, T.l4, T.l5][i] ?? cutBack + 2, ROW_CUT.creep);
 }
 
-/** S6–S8: the whole page; the meter; the swing to the tangle */
-function endCam(ctx: SectionCtx, s: St, t: number, shot: ShotId): View {
+/** S6–S8: the whole page; the meter; then a cut down low beside the meter as the tangle grows, and a cut back out to
+ *  see it all on "knows" */
+function endCam(ctx: SectionCtx, s: St, t: number, ft: number, shot: ShotId): View {
   const { cin } = ctx;
   const { page, T } = s;
   const P = cin.portrait;
@@ -488,13 +495,15 @@ function endCam(ctx: SectionCtx, s: St, t: number, shot: ShotId): View {
     const wideS6 = frame(page, cin, 0, -4.6, P ? 26.5 : 28.5, 26, { ...o, tilt: P ? 0.3 : 0.52, low: 0.2 });
     return blend(near, wideS6, t, T.l6, T.bolt6 + 0.2);
   }
-  const push = frame(page, cin, 0, -4.4, P ? 25.5 : 29, 25, { ...o, tilt: P ? 0.32 : 0.52 });
-  if (shot === 'S7') return blend(wide, push, t, T.g2, T.fell + 0.05);
-  // S8: down low beside the meter, the tangle growing over the AFTER side behind the line; then back out to see it all
+  const push2 = frame(page, cin, 0, -4.4, P ? 25.5 : 29, 25, { ...o, tilt: P ? 0.32 : 0.52 });
+  if (shot === 'S7') return blend(wide, push2, t, T.g2, T.fell + 0.05);
+  // S8: a cut down low beside the meter, the tangle growing over the AFTER side behind the line; a cut back out to see
+  // it all as the meter reads 0 on "knows"
   const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5 });
   const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: 0.2 });
-  const v1 = blend(push, low, t, T.l7 - 0.05, T.built);
-  return blend(v1, all, t, T.knows - 0.3, T.single + 0.3);
+  const cutAll = T.knows - END_CUT.all;
+  if (ft < cutAll) return push(low, t, T.l7 - 0.06, cutAll, END_CUT.creep);
+  return push(all, t, cutAll, T.l7End + 0.6, END_CUT.creep);
 }
 
 // ---------------------------------------------------------------- S1
@@ -510,7 +519,7 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   const C = cin.portrait ? S1_CAM.p : S1_CAM.l;
   const k = minJerk(seg(t, a0, T.l2));
   const pos = C.pos0.clone().lerp(C.pos1, k);
-  const tgt = C.tgt0.clone().lerp(C.tgt1, minJerk(seg(t, T.launched - 0.2, T.wrench)));
+  const tgt = C.tgt0.clone().lerp(C.tgt1, minJerk(seg(t, a0 + S1_PAN_DELAY, T.wrench)));
   // the wrench: drifts in from the right edge on "Nobody's", tumbling, receding, to its place in the frame
   const w = 1 - Math.pow(1 - seg(t, T.nobodys - 0.3, T.wrench), 2.2);
   const WP = cin.portrait ? WRENCH.p : WRENCH.l;
@@ -528,8 +537,6 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   // focus: the probe and the line far off, then pulled to the wrench as it passes
   const fw = seg(t, T.nobodys - 0.1, T.nobodys + 0.5);
   const focus = (1 - fw) * pos.distanceTo(space.probe.position) + fw * pos.distanceTo(wpos);
-  pos.x += 0.012 * Math.sin(t * 1.3);
-  pos.y += 0.01 * Math.sin(t * 1.7 + 1);
   cin.shot(pos, tgt, { fov: C.fov, focus, aperture: S1_APERTURE });
   const G = cin.grade;
   G.exposure = 1;

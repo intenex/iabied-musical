@@ -79,7 +79,7 @@ const REACH_CAM = {
 };
 /** S4: where the slow push ends (the right counter, framed above the lyrics); it starts wide (PUSH_FROM) on "Only" */
 const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
-const PUSH_FROM = { cx: 7.25, cy: 7.4, w: 13, h: 10.6, tilt: 0.8, z: 1.0, low: 0.28 };
+const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low: 0.3 };
 /** S3: the cut from the ticked checklists to the blank right side lands this long before "side" */
 const BLANK_CUT = 0.4;
 /** checklists: centres and tilts; they land on P3's words in order */

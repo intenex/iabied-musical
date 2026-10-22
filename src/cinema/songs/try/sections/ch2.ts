@@ -23,7 +23,7 @@ import { v2PageArt } from './v2-pages.ts';
 // ---------------------------------------------------------------- tweakables (ch2)
 /** copies on the pile when ch2 starts (ch1 left ~110), and the copier's speed (sheets per beat) */
 const PILE_BASE = 160;
-const COPIES_PER_BEAT = 10;
+const COPIES_PER_BEAT = 1;
 /** the one NOBODY stamp's width (m) */
 const STAMPS = [0.18];
 /** the zine's red marker on v2's page (sheet fractions): a ring round UNDERSTOOD: 0.000%, AFTER underlined, the

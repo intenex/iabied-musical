@@ -67,3 +67,9 @@ export function handheld(v: View, t: number, amp: number, kick = 0, seed = 0): V
 export function apply(cin: Cinema, v: View, o: { aperture?: number; roll?: number; focus?: number } = {}) {
   cin.shot(v.pos, v.target, { fov: v.fov, aperture: o.aperture ?? 0.1, roll: o.roll, focus: o.focus });
 }
+
+/** a slow, steady push in by `amount` of the distance over [t0, t1] (a held framing creeping in) */
+export function push(v: View, t: number, t0: number, t1: number, amount: number): View {
+  const u = seg(t, t0, Math.max(t0 + 0.05, t1));
+  return { pos: v.pos.clone().lerp(v.target, amount * u), target: v.target.clone(), fov: v.fov };
+}
