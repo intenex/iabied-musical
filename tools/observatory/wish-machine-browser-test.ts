@@ -7,7 +7,7 @@ import {GARDEN_PLANS,OBJECTIVES,GUARDS,runWish,wellbeing,habitatQuality,type Wis
 
 type ElementBox={top:number;bottom:number;width:number;height:number};
 type EntranceMetrics={viewport:number;width:number;documentWidth:number;garden:ElementBox;objective:ElementBox;run:ElementBox;firstPlot:ElementBox;lastPlot:ElementBox};
-type ContinuityMetrics={viewport:number;width:number;documentWidth:number;result:ElementBox;scores:ElementBox;garden:ElementBox;revise:ElementBox;fonts:{selector:string;size:number}[]};
+type ContinuityMetrics={viewport:number;width:number;documentWidth:number;result:ElementBox;scores:ElementBox;garden:ElementBox;next:ElementBox;revise:ElementBox;fonts:{selector:string;size:number}[]};
 
 const base=process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5188/explore/';
 const origin=new URL(base).origin;
@@ -60,8 +60,8 @@ try{
       assert.match(await page.locator('.wm-metrics>div').nth(1).innerText(),new RegExp(`\\b${expected.wellbeing}\\b`));
       assert.match(await page.locator('.wm-actual').innerText(),new RegExp(`\\b${expected.actual}\\b`));
       await checkPlots(page,gardenTiles(expected.chosen));
-      const continuity=await page.evaluate<ContinuityMetrics>(`(()=>{const box=(selector)=>{const r=document.querySelector(selector).getBoundingClientRect();return{top:r.top,bottom:r.bottom,width:r.width,height:r.height};};return{width:innerWidth,viewport:innerHeight,documentWidth:document.documentElement.scrollWidth,result:box('.wm-display'),scores:box('.wm-scoreboard'),garden:box('.wg-chamber'),revise:box('.wm-revise'),fonts:['.wm-actual','.wm-metrics span','.wg-lens-note','.wg-model-note','.wm-takeaway p'].map(selector=>({selector,size:parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)}))};})()`);
-      assert.ok(continuity.documentWidth<=width+1);assert.ok(continuity.result.top>=-1&&continuity.result.top<80);assert.ok(continuity.revise.height>=44);assert.ok(continuity.garden.bottom<=continuity.viewport,`${width}: complete result garden fits (${continuity.garden.bottom})`);for(const item of continuity.fonts)assert.ok(item.size>=12,`${item.selector} readable at ${width}`);
+      const continuity=await page.evaluate<ContinuityMetrics>(`(()=>{const box=(selector)=>{const r=document.querySelector(selector).getBoundingClientRect();return{top:r.top,bottom:r.bottom,width:r.width,height:r.height};};return{width:innerWidth,viewport:innerHeight,documentWidth:document.documentElement.scrollWidth,result:box('.wm-display'),scores:box('.wm-scoreboard'),garden:box('.wg-chamber'),next:box('.wm-next'),revise:box('.wm-revise'),fonts:['.wm-actual','.wm-metrics span','.wg-lens-note','.wg-model-note','.wm-takeaway p'].map(selector=>({selector,size:parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)}))};})()`);
+      assert.ok(continuity.documentWidth<=width+1);assert.ok(continuity.result.top>=-1&&continuity.result.top<80);assert.ok(continuity.revise.height>=44);assert.ok(continuity.next.top>=0&&continuity.next.bottom<=continuity.viewport&&continuity.next.height>=44,`${width}: next practice action stays with the result`);assert.ok(continuity.garden.top<continuity.viewport-100,`${width}: result garden remains visibly available below the next step`);for(const item of continuity.fonts)assert.ok(item.size>=12,`${item.selector} readable at ${width}`);
       if(width!==1440||index<3)geometry.push({phase:'result',plan:expected.chosen.id,...continuity});
       if(!captured.has(expected.chosen.id)){await page.screenshot({path:`${out}/result-${width}-${expected.chosen.id}.png`});captured.add(expected.chosen.id);}
       await page.getByRole('button',{name:/Revise the wish/}).click();await page.waitForFunction(()=>document.activeElement?.classList.contains('wm-bench'));

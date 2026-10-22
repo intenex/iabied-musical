@@ -39,9 +39,14 @@ try {
       check(await watch.evaluate(element => { const r = element.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - 12; }), `${label}: full musical action has first-fold breathing room`);
       if (main) check(await page.locator('.ml-watch-note').evaluate(element => element.getBoundingClientRect().bottom <= innerHeight - 12), `${label}: musical supporting label fully visible`);
       const scene = page.locator('.future-scene');
-      const condition = page.getByRole('checkbox', { name: 'Keep our park.', exact: true });
+      const story = await scene.getAttribute('data-presentation') === 'story';
+      const condition = scene.locator('.future-condition input');
       check(await scene.getAttribute('data-plan') === 'park' && !await condition.isChecked(), `${label}: unqualified request uses nearer park site`);
       if (reducedMotion === 'reduce') await page.screenshot({ path: `${output}/${width}-firstfold.png` });
+      if (story) {
+        check(await scene.locator('.future-story-details').getAttribute('open') === null, `${label}: hero request controls wait for an explicit try`);
+        await scene.locator('.future-story-details > summary').press('Enter');
+      }
       // Use the actual reachable control from the first viewport, without first revealing its result.
       await condition.focus();
       await page.keyboard.press('Space');
@@ -92,8 +97,8 @@ try {
         await page.evaluate(() => { delete (document as unknown as { hidden?: boolean }).hidden; document.dispatchEvent(new Event('visibilitychange')); });
         await page.waitForFunction(() => document.querySelector('.future-scene')?.getAttribute('data-motion') === 'running');
         await page.waitForTimeout(shortDuration * 1000 + 80);
-        check(await traveler.evaluate(element => element.getAnimations().every(animation => animation.playState === 'finished')), `${label}: journey stops after one trip`);
-        check(await scene.evaluate(element => !element.getAnimations({ subtree: true }).some(animation => animation.effect?.getTiming().iterations === Infinity)), `${label}: city has no continuous decorative animation`);
+        check(await traveler.evaluate((element, repeating) => element.getAnimations().every(animation => repeating ? animation.playState === 'running' && animation.effect?.getTiming().iterations === Infinity : animation.playState === 'finished'), story), `${label}: ${story ? 'story continues its actual journey' : 'planner journey stops after one trip'}`);
+        check(await scene.evaluate(element => !element.getAnimations({ subtree: true }).some(animation => animation.effect?.getTiming().iterations === Infinity && !['future-trip', 'future-request-flow', 'future-processing'].includes((animation as CSSAnimation).animationName))), `${label}: city repeats only the actual journey and request-processing signals`);
       }
       if (await condition.isChecked()) await condition.press('Space');
       await page.waitForTimeout(reducedMotion === 'reduce' ? 30 : 850);
