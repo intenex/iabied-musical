@@ -294,6 +294,10 @@ const STRESS = {
   // (secMax 1.0: a listed word's full secondary syllable no wider than this x its primary's jaw; "ther-mo-STAT" 04 8.2 opened
   // its "stat" 0.82 over "ther" 0.58, the widest open on the a, not the stress, review r9)
   secMax: 1.0,
+  /** a secondary with a more open vowel than the primary's may open (its vowel's height / the primary's)^`like` x the
+   *  primary's jaw: 0.5, half way (in the log) between the primary's opening and its own vowel's (at 1 the whole way, "Ev" of
+   *  "EvoLUtion" opened 0.74 and shut on the v in one frame); `&toystresslike=0`: the absolute jaws, as before */
+  like: typeof location !== 'undefined' && new URLSearchParams(location.search).get('toystresslike') === '0' ? 0 : 0.5,
   words: {
     nobody: [0], "nobody's": [0], somebody: [0], everyone: [0, 2], everybody: [0, 2], "everybody's": [0, 2],
     anybody: [0, 2], anyone: [0, 2], anything: [0], everything: [0], anyway: [0, 2], maybe: [0], whatever: [1],
@@ -334,6 +338,8 @@ interface JawKey {
   J: number;
   /** its word's primary stress (STRESS.secMax) */
   prim?: boolean;
+  /** its vowel's own height before the stress, the mood and LOUD (STRESS.secMax compares like with like) */
+  j0?: number;
 }
 interface LipKey {
   t0: number;
@@ -1236,7 +1242,7 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (LOUD: the voice's own level for this syllable against its line)
         const lk = loudK(ls[i].loud);
         const jRaw = (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1) * lk;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim };
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg), prim: !!syl?.prim, j0: reduced ? Math.min(REDUCED, jaw0) : jaw0 };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
         // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot)
@@ -1259,12 +1265,16 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         i = j;
       }
       // (STRESS.secMax: in a word with a listed secondary stress, a full syllable opens no wider than secMax x the primary's
-      // jaw, its vowel's lips with it)
+      // jaw, its vowel's lips with it; a more open vowel than the primary's may open more, by its vowel's own height (j0)
+      // against the primary's to STRESS.like: against the primary's absolute jaw alone, an "oo" or "ee" primary cut an open secondary to its own small
+      // opening, "af" of "afterNOON" 12 45.19 at 23% of r10, "Ev" of "EvoLUtion" 05 14.89 at 35%, "En" of "EngiNEER" 05
+      // 57.99 at 50% (code review r12, review-r12-f). (Not the shares alone: that cut every syllable LOUD made louder than
+      // the primary, "calculator" 04 5.09 0.71 -> 0.60, "sabotage" 18~enforce 12.30 0.76 -> 0.61)
       if ((STRESS.words[bareS as keyof typeof STRESS.words] as number[] | undefined)?.length! > 1) {
         const ks = tr.jaw.slice(jw0), pj = ks.find((k) => k.prim);
         if (pj)
           for (const k of ks) {
-            const cap = pj.J * STRESS.secMax;
+            const cap = pj.J * STRESS.secMax * (STRESS.like && k.j0 && pj.j0 ? Math.max(1, k.j0 / pj.j0) ** STRESS.like : 1);
             if (k.prim || k.J <= cap) continue;
             const r = cap / k.J;
             k.J = cap;
