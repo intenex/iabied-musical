@@ -24,7 +24,8 @@ one-sentence note for the review page. Every new hand pin is listed below for th
 - 06 1.70-4.00: In 9:16 Felix's close at the window no longer has June's blurred hair over the left of the frame.
 - 10 14.86-16.50: In 9:16 Okafor's shot at the door is a clean over-the-shoulder, not a sliver of Felix's hair at the
   edge.
-- 18 23.37-25.07: In 9:16 June's face stays whole in the foreground while Felix speaks at the window.
+- 18 23.37-25.07: In 9:16 Felix now speaks to the lens at the window, with June in the foreground, where before he
+  had his back to us and her face was cut at the edge.
 - 01 29.07-31.00: In 9:16 Felix is whole at the table while he speaks, with less empty ceiling above.
 
 **Hand pins added in this section (for the re-pin):**
@@ -125,8 +126,9 @@ camera, while 16:9 sees his face in 3/4 from another place. Try the 16:9 pin's c
 - Free-camera probes (`<M>/keeper-r8/v18/v18.jpg`): from the 16:9 place, June's face is half cut at the left. From
   [0.5, 1.5, 1.6] to [-1.2, 1.25, -1.0] at fov 56, June is in the foreground left and Felix is in the background right
   with his face in 3/4.
-- Pinned there (out/wt-kdev `dist-18c` :5199; `v18/pin.jpg`): Felix speaks with his face to the lens. June, turned up to
-  him, shows her cheek and ear. In QA (`c/v18c` against `c/mvis`, `qa18c-diff.txt`).
+- **Landed: 59621445** (it supersedes 3dbf5a8a's aim). Felix speaks with his face to the lens; June, turned up to him,
+  shows her cheek and ear (`v18/pin.jpg`). QA 18, both aspects: skin-through 1 -> 0. The clip pair's after is
+  re-rendered from this version.
 
 **A whole-show check for this class (06:00 UTC):** `<M>/keeper-r8/tools/speakscan.mts <base> port <films…>` projects the
 speaker's head through the 9:16 camera every 0.25 s of every spoken line. It flags a wide, establish or two-shot whose
@@ -137,6 +139,9 @@ old build. On main with this section's fixes (`speak-port-*.txt`), all 36 films:
   a two JUNE cut for each line (10 73.39, 11 24.32), and main's shot list merged them away.
 
 **Trying now:** restore those two cuts with `@shot two JUNE` before each of June's lines, the way 0174b8c3 did 13's.
+They give exactly live's structure (10: 70.89 two FELIX, 72.59 two JUNE; 11: 22.62 two FELIX, 24.32 two JUNE), and June
+speaks on screen (`<M>/keeper-r8/cuts/cuts.jpg`). The new 9:16 shots are pinned as planned: 10 i 17 at released t0
+73.39 (10 plays 0.80 s early), 11 i 4. In QA (`qacuts.sh`, `c/cuts` against `c/mcuts`).
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
