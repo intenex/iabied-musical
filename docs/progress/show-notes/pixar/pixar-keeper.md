@@ -24,9 +24,12 @@ shots/).
   door and the table, and she walks out. Fix: hold still, but aimed at June's side (her chair to the switch), not
   centred.
 - 13 at 1.5/3.0/4.5: **the same in live.** Felix is in at 1.5, then the follow takes June and he's out. Pre-existing.
-- 13 at 64.5/66.8: **live pans to Felix for his line** (66.8 shows him at the table). Now it holds June alone, so this is
-  a regression from a newer camera rule. Suspects: 4d6309f5 (9:16 wides that can't hold everyone widen to 1.3 and hold
-  still) or the follow's claim for the next subject. Check with `&toywidenold`.
+- 13 at 64.5/66.8: **live has two reaction cuts here:** 63.89 two JUNE, 66.13 two FELIX for his line, 67.83 two JUNE.
+  Main has one shot, two JUNE FELIX 63.89-69.50 (shots.mts on wt-rel against main). A 9:16 "two" frames its subject,
+  so Felix's line plays on June. This isn't the camera: `&toywidenold` and `&toyfollowold` change nothing
+  (`port/p13/p13.jpg`). The director's shot list lost the cut. Fix: `@shot two FELIX` before his line and
+  `@shot two JUNE` after it in show/book/13-first-try.md, the way 19d46d1a did 04's. That restores live's cuts; pin both
+  aspects like their neighbours, QA 13 both aspects.
 
 **The rule to aim for:** a 9:16 wide keeps the speaker and the scripted actor in frame. Ada's entrance outranks a centred
 set. **First:** check whether the live release (run 5) frames them the same, and note it here. **Then:** per item, the
