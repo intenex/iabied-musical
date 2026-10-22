@@ -113,6 +113,11 @@ All 15 are complete in full-r12 (durations equal to full-r11's, no render writin
 - 06~learn-values' 16:9 opening wide (0-4.8, 13.2-15.6) has two small standing figures at the back of the room with the table in front; it's identical to the live release (`<A>/stills/lv-live-r12.jpg`), so not a regression (the keeper's ecd4ee45 fixed the 9:16 one).
 - The 9:16 side scenes are in review-r12-b's section (it covers all 36 in 9:16).
 
+**Live | r12 on 8 side-scene moments (review-r12-d's item 2, 16:9; the live release renders `out/scenes/<id>_1920x1080.mp4`, same scene time):** `<A>/live/lvn1.jpg`, `<A>/live/lvn2.jpg`.
+- **Better than live:** 14~warning 12.0 (Felix now looks at June, over her shoulder; live read as a sideways glance with the irises in the corners); 16~the-number 9.0 (one small hand beat instead of both hands up mid-line: calmer).
+- **Same as live (face, framing, light):** 01~why-quit 10.0, 07~a-little-care 9.0, 09~speed-limits 4.0, 13~ai-checks-ai 7.0, 15~the-cures 10.0, 17~china 6.0. The faces are the same soft, round shapes as live, and the cameras frame identically.
+- **Worse than live:** none found.
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
