@@ -62,15 +62,12 @@ at the switch.
 Felix all in and clear). QA: Ada's own-hand face-hidden for one sample, and her hanging twin-hands (acting). Clip pair:
 `out/review/9-port-19-59.84-63.03-{before,after}.mp4`. **A hand pin:** 19 port wide i 15.
 
-**13 0-6.89 (establish): try 1 rejected, try 2 next.**
-- From the front left, June at the wall switch (-1.72, 0.15) and Felix (0.67, 0.04) span 41 deg, and the 9:16 frame at
-  fov 58 is 34.6 deg across.
-- Try 1, from the front right (pos [2.0, 1.6, 2.6], fov 62, held): June's walk is in frame, but Felix is the back of a
-  head cut by the right edge from 2.5, so the speaker's face is lost (`port/e13/e13.jpg`).
-- **Try 2, in QA (`qa13e.sh` into `c/e13` against `c/m13b`):** the old front-left place pulled back to the front wall
-  (pos [-1.95, 1.6, 2.9]), aimed between them (target [-0.75, 1.2, 0.15]), with a wider lens (fov 74) and held
-  (HOLD_WIDES 'book-13' port t0 0). Both are in all shot: June's walk to the switch at the left, and Felix's face at the
-  right (`port/e13/e13b.jpg`). The probe tree is out/wt-props `dist-e13` :5196.
+**13 0-6.89 establish: landed, 49e227f8.** The 9:16 pin stands back against the front wall, aimed between them, at
+fov 74 (pos [-1.95, 1.6, 2.9], target [-0.75, 1.2, 0.15]), and it's held (HOLD_WIDES 'book-13' port t0 0). Felix's face
+is in all shot and June walks to the switch at the left (`port/e13/e13b.jpg`). Try 1 from the front right showed only the
+back of his head. QA: 9:16 snap 1 -> 0. New now that he's in frame: his twin hands on the lap, his and June's twin pose,
+and a 9.4 deg head turn of June at 2.70 (acting). Clip pair: `out/review/9-port-13-0-6.89-{before,after}.mp4`. **A hand
+pin:** 13 port establish i 0, and the HOLD_WIDES entry.
 
 **The visible items, being tried (05:00 UTC; main's frames in `<M>/keeper-r8/vis/vis.jpg`):**
 - 18 23.37-25.07 (9:16 wide, APPROVED_WIDES port i 5): June's face is cut at the right while Felix speaks at the window.
@@ -83,6 +80,14 @@ Felix all in and clear). QA: Ada's own-hand face-hidden for one sample, and her 
   40%. Swing to clear her.
 
 Swings are probed with `&toyadjset` on :5199 (main); the wides are probed with a pin edited in a probe build.
+**Chosen, in QA** (`patches/keeper-port-visible.patch`, built in out/wt-kdev `dist-vis` :5199; before/after
+`<M>/keeper-r8/vis/vis2.jpg`, main on top):
+- 06 port close swing -0.56 -> -0.45: June's blur is gone;
+- 10 port two OKAFOR swing 0.81 -> 0.95: a clean OTS, with Felix's head and shoulder soft at the right;
+- 18 port wide i 5 aimed 2.4 deg right: June's face is in, and Felix stays at the window;
+- 01 port wide i 5 aimed right and lower (target [0.376, 0.95, -0.56]): Felix whole, less ceiling.
+
+QA of 06, 10, 18 and 01, both aspects, into `c/vis` against `c/mvis` (`qavis.sh`).
 
 **The hair cap (from the earlier section): judged, it's the better switch.** `&toyhairwin=0.4,0.5` makes 18 at 14.0
 dark brown, like the scale version, and leaves 06 at 2.0 (night) with its blue rim, nearly identical to off. 0.25 dims
