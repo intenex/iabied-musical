@@ -180,6 +180,14 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - keeper-r7b: Felix's hair as an opt-in switch, off by default.
     - Reviewer review-r9-eyehold: r8 against r9 for EYE_HOLD regressions, findings in `<M>/review-r9/findings.md`.
     - **If the limit cut them off, read each builder's RESUME HERE and `<M>/review-r9/findings.md` first.**
+    - 00:15 UTC (95%): added reviewer review-r9-lips, a lip-sync survey of 8-10 new samples on full-r9, with findings in `<M>/review-r9-lips/findings.md`. Route its faults to face.
+    - **00:30 UTC: review-r9-eyehold found a regression from EYE_HOLD (director-confirmed at 15 15.3).** In downward holds, the head bows until the mouth is hidden, often mid-line:
+      - 15 15.3-16.9, Felix (strong);
+      - 17 35.0-36.9, Felix (strong);
+      - 13 61.6-63.9, Felix;
+      - 01 92.3-94.0, Felix;
+      - 02 3.8-4.4, where Felix's laugh is shrunk.
+      Sideways holds improved (18~enforce confirmed). 14~warning 11.6 is unchanged, and 18 15-17 is only slightly better. The findings are in `<M>/review-r9/findings.md`. It's routed to face-r7: cap or drop the downward pitch, and damp it while speaking or laughing. **No release with EYE_HOLD as it is at a6946902.** If face-r7 didn't land a fix, either fix it first or switch it off by default (`&toyeyehold=0` is the off switch).
     - Face's lid and iris check finished clean on all 26 films (fab4c770).
     - Combined QA on 18 is clean, with the same counts as `&toyeyehold=0`. The diff in combo-r9/run.sh had a path bug, so for 05 and 18~enforce rerun `python3.11 tools/toyqa/qadiff.py <M>/combo-r9/base/land <M>/combo-r9/new/land book-NN`, and the same with port.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
