@@ -295,8 +295,21 @@ One line a film; "worse than live" findings are at the end.
   - At 19-24, Okafor's eyes are on Felix; live's looked off to screen-left. Still: out/review/lvn/book-10-15.3-okafor.png.
 - **11: better (clarity).** At 44.4-49.4 the phone is in frame in Felix's hands while he reads; in live it was below the frame (out/review/lvn/book-11-46.5-phone.png). Same elsewhere.
 - **12: better (eyes) at 3.7-8.2; the same elsewhere.** June's eyes are on Felix over his shoulder; in live they were off to screen-left (out/review/lvn/book-12-4.0-june.png). The "af" of "afternoon" at 45.2 is smaller (secMax, above), but at speed it reads as a whisper.
+- **04: better (camera) at 30.4-41.8.** Live holds June's close for 21 s (20.5-41.8). New cuts to a medium of her at the laptop for "they're agents... they do it on a computer", with her eyes just off the lens (out/review/lvn/book-04-33.0.png). The rest is the same; the opening wide holds about 1.3 s longer.
+- **05: same, except one lost gesture (below).** The "E" of "Evolution" and the "En" of "Engineer" are smaller (secMax, above).
+- **06: better (camera).** The cut to the homework comes at 7.20 on Felix's look; live cut at 8.13, after 0.8 s of the back of his head. The rest is the same.
+- **07:** same (the closest of any film, 33 dB).
+- **08:** same. The one difference is deliberate: live's temple tap on "And it knows that." (7.0) is gone, by KNOW (ba1a3976), which review r6 asked for. The temple on "I'd be the smarter mind" (24.2) is kept in both.
+- **09:** same. The cut to Felix's OTS at 4-5 comes about half a second later.
+- **09b:** same (42 dB).
 
-**Worse than live:** none so far.
+**Worse than live:**
+- **05, 55.2-56.6, 16:9: June's "It's a thought experiment" lost its gesture (minor).**
+  - Live taps her temple with her index on "thought", which reads clearly and with a wink.
+  - In new the hands stay below her close; only a fingertip shows at the lower-left edge. MIND_AS.held (f2217826) changed this one stroke to an open-hand offer, and the close's framing cuts it off.
+  - It has been missing since at least full-r10.
+  - Stills: out/review/lvn/book-05-55.6-temple.png (live left) and book-05-53.5-r10-r11-r12.png.
+  - Owner: acting. Either lift the offered hand into the close or keep the temple tap for this line ("thought" is the word). Check 9:16 too.
 
 ## Code review: face run 8 (codereview-face-r8)
 
