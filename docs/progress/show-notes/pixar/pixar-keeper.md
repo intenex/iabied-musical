@@ -26,6 +26,13 @@ of the glass, all in front of the window at 0.30-0.60 m:
 
 June in 08 and 09 never comes within 1 m, so the switch doesn't touch them. Output: `<M>/keeper-r8/winscan-*.txt`.
 
+**Step 3, the first finding (worse): night.** In 06 (night, the window dim), the window gives Felix's quiff a cool blue rim
+as he comes to the glass (1.8-2.0). The switch turns it a dimmer warm grey: a lost night rim
+(`<M>/keeper-r8/hwl/fade/fade-zoom.jpg`, off on top). There's no seam through the fade (06 1.4-2.0 in 0.1 s steps, both
+aspects). A fixed scale and warmth is wrong for a dim window. **The next try:** cap the window light's brightness on the
+hair near the glass instead (its colour scaled down only above a cap, warm 0). The dawn glare in 18 would be tamed and
+the night's cool rim kept.
+
 **Landed:**
 - d14720aa: 18's closing line ("So is everybody in a stadium.", 56.30-59.33) plays on June's face (review-r8 item 2).
   - It was the room's wide from the counter side, with June in the foreground from behind.
