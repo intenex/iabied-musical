@@ -103,11 +103,14 @@ export const APPROVED_RULES: Record<string, { whole?: boolean; next?: boolean; f
  * (the switch to the door), which no 9:16 frame holds, and other camera places panned as much. Held on the door and
  * the table, June walked out to the switch and was off the left edge while she spoke (the 9:16 spot check at a6946902),
  * so its pin (APPROVED_WIDES 'book-10' port i 12) now aims at June's side, her chair to the wall switch, with a wider lens
- * (fov 66). She stays in frame all shot; Felix at the door, not speaking, is out. (Hand-kept: genapproved.py rewrites
- * only the tables below.)
+ * (fov 66). She stays in frame all shot; Felix at the door, not speaking, is out. 13's 9:16 establish (0-6.89) is held
+ * too: its follow went after June's walk to the wall switch and lost Felix, who speaks the film's first line (1.00-5.01);
+ * its pin now stands back against the front wall with a wider lens (fov 74) that holds his place and her whole walk.
+ * (Hand-kept: genapproved.py rewrites only the tables below.)
  */
 export const HOLD_WIDES: Record<string, { asp: 'land' | 'port'; t0: number }[]> = {
   'book-10': [{ asp: 'port', t0: 42.62 }],
+  'book-13': [{ asp: 'port', t0: 0 }],
 };
 export function holdsWide(id: string, asp: 'land' | 'port', t0: number) {
   return !!HOLD_WIDES[id]?.some((h) => h.asp === asp && Math.abs(h.t0 - t0) < APPROVED_T0);
@@ -284,7 +287,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 7, "asp": "land", "kind": "ots", "subject": "FELIX", "t0": 28.95, "plan": {"ots": {"D": 1.5, "th": 0.92, "hk": 0}}},
     {"i": 8, "asp": "land", "kind": "close", "subject": "JUNE", "t0": 30.69, "plan": {"adj": {"ang": 0.48, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.3804, "ang": 0.48}, {"dt": 1.268, "ang": 0.48}, {"dt": 2.1556, "ang": 0.52}, {"dt": 2.9798, "ang": 0.48}]}}},
     {"i": 9, "asp": "land", "kind": "single", "subject": "FELIX", "t0": 33.86, "plan": {"adj": {"ang": -0.84, "k": 0.5, "dy": 0, "lead": 0, "z": 0.9}}},
-    {"i": 1, "asp": "port", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.56, "k": 0.7, "dy": 0, "lead": 1, "z": 0.9}}},
+    {"i": 1, "asp": "port", "kind": "close", "subject": "FELIX", "t0": 1.7, "plan": {"adj": {"ang": -0.45, "k": 0.7, "dy": 0, "lead": 1, "z": 0.9}}},
     {"i": 3, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 15.51, "plan": {"adj": {"ang": -0.8, "k": 0.7, "dy": 0, "lead": 1, "z": 0.72}}},
     {"i": 4, "asp": "port", "kind": "ots", "subject": "JUNE", "t0": 17.21, "plan": {"ots": {"D": 1.5, "th": 0.42, "hk": 0}}},
     {"i": 6, "asp": "port", "kind": "close", "subject": "JUNE", "t0": 22.6, "plan": {"adj": {"ang": 0.44, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.762, "ang": 0.44}, {"dt": 2.54, "ang": 0.44}, {"dt": 4.318, "ang": 0.48}, {"dt": 5.969, "ang": 0.48}]}}},
@@ -390,7 +393,7 @@ export const APPROVED_PLANS: Record<string, ApprovedPlan[]> = {
     {"i": 2, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 6.76, "plan": {"ots": {"D": 1.5, "th": 0.32, "hk": 0}, "sideAt": {"x": -14.3409, "y": 1.36, "z": -25.3124}, "base": {"pos": [-1.7269, 1.36, 0.6554], "target": [1.6262, 1.1, 1.9665], "fov": 60}}},
     {"i": 3, "asp": "port", "kind": "single", "subject": "OKAFOR", "t0": 9.6, "plan": {"adj": {"ang": 0.72, "k": 0.8, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": 0.72}, {"dt": 0.68, "ang": 0.72}, {"dt": 1.156, "ang": 0.72}, {"dt": 1.598, "ang": 0.72}]}, "sideAt": {"x": -15.2029, "y": 1.36, "z": -24.7558}, "base": {"pos": [-1.6881, 1.36, 0.8721], "target": [1.7459, 1.1, 1.9539], "fov": 60}}},
     {"i": 4, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 11.3, "plan": {"ots": {"D": 1.5, "th": 0.3, "hk": 0}, "sideAt": {"x": -13.9471, "y": 1.36, "z": -25.5981}, "base": {"pos": [-1.7831, 1.36, 0.484], "target": [1.5253, 1.1, 1.9041], "fov": 60}}},
-    {"i": 5, "asp": "port", "kind": "two", "subject": "OKAFOR", "t0": 14.86, "plan": {"asSingle": true, "twoAs": true, "adj": {"ang": 0.81, "k": 0.8, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": 0.81}, {"dt": 0.68, "ang": 0.81}, {"dt": 1.156, "ang": 0.81}, {"dt": 1.598, "ang": 0.81}]}, "sideAt": {"x": -12.9371, "y": 1.36, "z": -26.2027}, "base": {"pos": [-1.8219, 1.36, 0.1897], "target": [1.3656, 1.1, 1.8636], "fov": 60}}},
+    {"i": 5, "asp": "port", "kind": "two", "subject": "OKAFOR", "t0": 14.86, "plan": {"asSingle": true, "twoAs": true, "adj": {"ang": 0.95, "k": 0.8, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.204, "ang": 0.95}, {"dt": 0.68, "ang": 0.95}, {"dt": 1.156, "ang": 0.95}, {"dt": 1.598, "ang": 0.95}]}, "sideAt": {"x": -12.9371, "y": 1.36, "z": -26.2027}, "base": {"pos": [-1.8219, 1.36, 0.1897], "target": [1.3656, 1.1, 1.8636], "fov": 60}}},
     {"i": 6, "asp": "port", "kind": "ots", "subject": "FELIX", "t0": 16.56, "plan": {"ots": {"D": 1.5, "th": 0.36, "hk": 0}, "sideAt": {"x": -12.4494, "y": 1.36, "z": -26.4965}, "base": {"pos": [-1.8507, 1.36, 0.012], "target": [1.2701, 1.1, 1.8073], "fov": 60}}},
     {"i": 7, "asp": "port", "kind": "ots", "subject": "OKAFOR", "t0": 18.35, "plan": {"asSingle": true, "adj": {"ang": 0.76, "k": 0.8, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.8844, "ang": 0.76}, {"dt": 2.948, "ang": 0.76}, {"dt": 5.0116, "ang": 0.76}, {"dt": 6.9278, "ang": 0.76}]}, "sideAt": {"x": -13.791, "y": 1.36, "z": -25.6669}, "base": {"pos": [-1.7641, 1.36, 0.4829], "target": [1.5284, 1.1, 1.9395], "fov": 60}}},
     {"i": 8, "asp": "port", "kind": "single", "subject": "FELIX", "t0": 29.39, "plan": {"adj": {"ang": -0.76, "k": 0.7, "dy": 0, "lead": 1, "z": 1, "keys": [{"dt": 0.2244, "ang": -0.76}, {"dt": 0.748, "ang": -0.76}, {"dt": 1.2716, "ang": -0.76}, {"dt": 1.7578, "ang": -0.76}]}, "sideAt": {"x": -13.9448, "y": 1.36, "z": -25.6011}, "base": {"pos": [-1.7845, 1.36, 0.482], "target": [1.524, 1.1, 1.902], "fov": 60}}},
@@ -654,7 +657,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 15, "asp": "land", "kind": "wide", "t0": 79.75, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 20, "asp": "land", "kind": "wide", "t0": 94.67, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.9, 1.55, -0.4218], "target": [0.6235, 1.0994, -0.2839], "fov": 52.18},
-    {"i": 5, "asp": "port", "kind": "wide", "t0": 29.07, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
+    {"i": 5, "asp": "port", "kind": "wide", "t0": 29.07, "pos": [-0.15, 1.36, 3], "target": [0.376, 0.95, -0.56], "fov": 60},
     {"i": 15, "asp": "port", "kind": "wide", "t0": 79.75, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 20, "asp": "port", "kind": "wide", "t0": 94.67, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
@@ -782,7 +785,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [-0.1747, 1.55, 2.9], "target": [-0.2623, 1.2053, 0.0606], "fov": 50.47},
     {"i": 4, "asp": "land", "kind": "wide", "t0": 23.48, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
     {"i": 9, "asp": "land", "kind": "wide", "t0": 49.56, "pos": [0.1, 1.5, 2.75], "target": [0, 0.98, -0.9], "fov": 38},
-    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.9, 1.55, 2.6763], "target": [-0.2623, 1.2053, 0.0606], "fov": 58},
+    {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.95, 1.6, 2.9], "target": [-0.75, 1.2, 0.15], "fov": 74},
     {"i": 4, "asp": "port", "kind": "wide", "t0": 23.48, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
     {"i": 9, "asp": "port", "kind": "wide", "t0": 49.56, "pos": [-0.15, 1.36, 3], "target": [-0.1, 1.1, -0.6], "fov": 60},
   ],
@@ -838,7 +841,7 @@ export const APPROVED_WIDES: Record<string, ApprovedWide[]> = {
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},
     {"i": 5, "asp": "land", "kind": "wide", "t0": 23.37, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},
     {"i": 0, "asp": "port", "kind": "establish", "t0": 0, "pos": [-1.6353, 1.55, 2.2185], "target": [-0.9561, 1.1312, -0.9086], "fov": 56.66},
-    {"i": 5, "asp": "port", "kind": "wide", "t0": 23.37, "pos": [-1.6733, 1.55, 2.2046], "target": [-0.9941, 1.1267, -0.9224], "fov": 53.32},
+    {"i": 5, "asp": "port", "kind": "wide", "t0": 23.37, "pos": [-1.6733, 1.55, 2.2046], "target": [-0.845, 1.1267, -0.886], "fov": 53.32},
   ],
   "book-18~enforce": [
     {"i": 0, "asp": "land", "kind": "establish", "t0": 0, "pos": [0.9, 1.45, 1.1], "target": [-0.8, 1.3, -1.9], "fov": 40},

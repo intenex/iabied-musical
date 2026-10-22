@@ -1,0 +1,170 @@
+/** Manual local QA. Fresh synthetic contexts only; no user profile or provider requests. */
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { chromium, type Page } from 'playwright-core';
+import { NO_APP_COPY } from '../../render/browser.ts';
+import { LEARNING_KEY, applyAttempt, blankLearning, type LearningData } from '../../src/observatory/learning-model.ts';
+import { NOTEBOOK_KEY } from '../../src/observatory/notebook-model.ts';
+import { CHALLENGE_METADATA } from '../../src/observatory/challenge-metadata.ts';
+import { journeyHref } from '../../src/observatory/routing.ts';
+
+const base = process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/';
+const output = resolve(process.env.OBSERVATORY_QA_OUT ?? new URL('../../out/observatory-qa/twentyninth-journey-build/', import.meta.url).pathname);
+await mkdir(output, {recursive:true});
+const browser = await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
+const context = await browser.newContext({viewport:{width:1440,height:1100},reducedMotion:'reduce'});
+const errors: string[] = [];
+const blocked: string[] = [];
+const checks: string[] = [];
+await context.route('**/api/**', route => {
+  if (route.request().method() === 'GET' && new URL(route.request().url()).pathname === '/api/observatory') return route.fulfill({contentType:'application/json',body:'{"enabled":false}'});
+  blocked.push(route.request().url());
+  return route.abort('blockedbyclient');
+});
+const page = await context.newPage();
+page.on('pageerror', error => errors.push(error.message));
+async function readLog(): Promise<LearningData | null> { return page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), LEARNING_KEY); }
+async function openProgress() { await page.goto(`${base}#/progress?journey=first-steps&stop=wish`); await page.locator('.pc-reopen-question').waitFor(); }
+async function fits(page: Page, width: number) {
+  const size = await page.evaluate(() => ({body:document.body.scrollWidth,doc:document.documentElement.scrollWidth}));
+  assert.ok(size.body <= width + 1 && size.doc <= width + 1, `${width}px fits ${JSON.stringify(size)}`);
+}
+
+try {
+  await page.goto(`${base}#/progress`);
+  await page.getByText('Your first prediction starts a record.', {exact:true}).waitFor();
+  assert.equal(await readLog(), null, 'viewing a learning map does not create practice');
+  await page.goto(`${base}#/journey/first-steps`);
+  await page.locator('.jy-quick-start').click();
+  await page.getByText('No, something gives', {exact:true}).click();
+  await page.getByRole('button', {name:'Run the wish'}).click();
+  assert.equal(await readLog(), null, 'running a toy experiment adds no practice answer');
+  const checkpoint = page.locator('[data-challenge-id="experiment-wish-proxy"]');
+  await checkpoint.getByText('Confirm that the delivered counter rises.', {exact:true}).click();
+  await checkpoint.getByRole('button', {name:'Check my prediction'}).click();
+  await checkpoint.getByRole('button', {name:'Try again from memory'}).click();
+  await checkpoint.getByText('Independently check that recipients actually receive intact parcels.', {exact:true}).click();
+  await checkpoint.getByText('Confident', {exact:true}).click();
+  await checkpoint.getByRole('button', {name:'Check my prediction'}).click();
+  const gardenLog = (await readLog())!;
+  assert.equal(gardenLog.records.length, 1);
+  assert.equal(gardenLog.records[0].firstCorrect, false);
+  assert.equal(gardenLog.records[0].firstConfidence, 'unsure');
+  assert.equal(gardenLog.records[0].attempts, 2);
+  assert.ok(gardenLog.records[0].solvedAt !== undefined);
+  assert.equal(gardenLog.records[0].retestedAt, undefined);
+  await checkpoint.getByRole('link', {name:'View my learning map'}).click();
+  await page.locator('.pc-reopen-question').waitFor();
+  assert.match(page.url(), /journey=first-steps/);
+  checks.push('Actual garden run adds no practice; wrong unsure first answer then confident correction retains first evidence and unique success');
+  console.log('Actual garden practice recorded; checking responsive receipt and continuation.');
+
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width,height:1100});
+    await openProgress();
+    await page.reload();
+    await page.locator('.pc-reopen-question').waitFor();
+    assert.equal(await page.locator('#pc-saved-title').innerText(), 'Delivery: did the parcel arrive?');
+    assert.match(await page.locator('.pc-saved-practice').innerText(), /First prediction: not correct · not sure yet/);
+    assert.match(await page.locator('.pc-saved-practice').innerText(), /Correct at least once · 2 attempts/);
+    assert.equal(await page.locator('.pc-trail-forward').getAttribute('href'), journeyHref('#/learn/neuron','first-steps','neuron'));
+    assert.match(await page.locator('.pc-trail-forward').innerText(), /Continue: One calculation/);
+    assert.match(await page.locator('.pc-trail-revisit').innerText(), /Revisit the garden/);
+    await fits(page,width);
+    await page.locator('.pc-practice-thread').screenshot({path:`${output}/receipt-${width}.png`});
+    const forward = await page.locator('.pc-trail-forward').boundingBox();
+    assert.ok(forward && forward.y < 1450, `${width}px continuation precedes the practice bay and map`);
+    await page.locator('.pc-reopen-question').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-challenge-id') === 'experiment-wish-proxy');
+    assert.match(page.url(), /question=experiment-wish-proxy/);
+    assert.deepEqual(await readLog(), gardenLog, 'reopening a named question changes no evidence');
+    await openProgress();
+    await page.locator('.pc-trail-forward').focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('slider', {name:'Daylight',exact:true}).waitFor();
+    assert.match(page.url(), /stop=neuron/);
+    await page.getByRole('slider', {name:'Daylight',exact:true}).fill('0');
+    await page.getByRole('button', {name:'Someone here',exact:true}).click();
+    assert.deepEqual(await readLog(), gardenLog, 'moving controls never awards knowledge');
+    await fits(page,width);
+    await page.goto(`${base}#/journey/first-steps?stop=wish`);
+    await page.locator('.jy-hero-revisit').waitFor();
+    assert.equal(await page.locator('.jy-quick-start').getAttribute('href'), journeyHref('#/learn/neuron','first-steps','neuron'));
+    assert.equal(await page.locator('.jy-stop[aria-pressed=true] strong').innerText(), 'Give it a goal');
+    assert.equal(await page.locator('#jy-stop-title').innerText(), 'What can a number leave out?');
+    assert.ok((await page.locator('.jy-quick-start').boundingBox())!.y < 1000, `${width}px forward action stays in introductory view`);
+    await fits(page,width);
+    if (width === 320) await page.locator('.jy-hero').screenshot({path:`${output}/journey-return-320.png`});
+    await page.getByRole('link',{name:'Inspect or export your learning record'}).click();
+    await page.locator('.pc-trail-forward').waitFor();
+    assert.match(page.url(),/journey=first-steps&stop=wish/);
+    assert.equal(await page.locator('.pc-trail-forward').getAttribute('href'),journeyHref('#/learn/neuron','first-steps','neuron'));
+    checks.push(`${width}px reduced motion: named receipt survives reload; keyboard reopens exact question; one-click next neuron keeps correct context; selected completed stop remains inspectable with distinct revisit; controls award no credit; no overflow`);
+  }
+
+  const syntheticNotes = 'SYNTHETIC PRIVATE REFLECTION - must not enter the learning export';
+  await page.evaluate(({key,notes}) => {localStorage.setItem(key,JSON.stringify({version:1,positions:{},reflections:notes,completed:['wish']}));localStorage.setItem('synthetic-unrelated','keep');}, {key:NOTEBOOK_KEY,notes:syntheticNotes});
+  await openProgress();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', {name:'Export learning log'}).click();
+  const download = await downloadPromise;
+  const exportedText = await readFile((await download.path())!, 'utf8');
+  const exported = JSON.parse(exportedText);
+  assert.deepEqual(exported.records,gardenLog.records);
+  assert.equal(exported.version,1);
+  assert.equal(exportedText.includes(syntheticNotes),false);
+  await download.delete();
+  await page.getByRole('button', {name:'Erase this learning log…',exact:true}).click();
+  await page.getByRole('button', {name:'Keep it',exact:true}).click();
+  assert.deepEqual(await readLog(),gardenLog);
+  await page.getByRole('button', {name:'Erase this learning log…',exact:true}).click();
+  await page.getByRole('button', {name:'Erase learning log',exact:true}).click();
+  assert.equal(await readLog(),null);
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).reflections,NOTEBOOK_KEY),syntheticNotes);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('synthetic-unrelated')),'keep');
+  await page.getByText('Your first prediction starts a record.',{exact:true}).waitFor();
+  checks.push('Export keeps existing v1 fields and excludes synthetic private notes; cancel preserves evidence; erase removes only learning log and updates empty state');
+  console.log('Responsive path, export and selective erase passed; checking named history and exact disclosures.');
+
+  // A separate isolated page seeds authored records only to exercise bounded history and exact reopening.
+  let historyData = blankLearning();
+  for (const item of CHALLENGE_METADATA.slice(0,9)) historyData = applyAttempt(historyData,{challengeId:item.id,topic:item.topic,correct:true,confidence:'guess'},1000+historyData.records.length);
+  historyData = applyAttempt(historyData,{challengeId:'neural-neuron',topic:'signals',correct:true},2000);
+  historyData = applyAttempt(historyData,{challengeId:'research-permission-refund',topic:'control',correct:false,confidence:'unsure'},3000);
+  historyData = applyAttempt(historyData,{challengeId:'reasoning-plant',topic:'arguments',correct:true},4000);
+  await page.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key:LEARNING_KEY,data:historyData});
+  await page.goto(`${base}#/progress`);
+  await page.reload();
+  await page.locator('.pc-named-history>summary').waitFor();
+  await page.locator('.pc-named-history>summary').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.pc-named-history li').count(),6);
+  await page.locator('.pc-history-more').click();
+  assert.equal(await page.locator('.pc-named-history li').count(),historyData.records.length-1);
+  const namedTitles = await page.locator('.pc-named-history li h3').allTextContents();
+  assert.match(namedTitles[0],/Recommend a refund/);
+  assert.match(namedTitles[1],/When contributions cancel/);
+  await page.locator('.pc-named-history a[href*="neural-neuron"]').click();
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('data-challenge-id')==='neural-neuron');
+  assert.ok(await page.locator('.nw-deeper-checkpoint').getAttribute('open')!==null);
+  await page.goto(`${base}#/progress`);
+  await page.locator('.pc-named-history>summary').click();
+  await page.locator('.pc-named-history a[href*="research-permission-refund"]').click();
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('data-challenge-id')==='research-permission-refund');
+  assert.ok(await page.locator('.ob-incident-activity').getAttribute('open')!==null);
+  await page.goto(`${base}#/progress`);
+  await page.locator('.pc-reopen-question').click();
+  await page.waitForFunction(()=>document.activeElement?.getAttribute('data-challenge-id')==='reasoning-plant');
+  assert.match(await page.locator('.rw-specimen').innerText(),/growing a plant/);
+  assert.deepEqual(await readLog(),JSON.parse(JSON.stringify(historyData)));
+  checks.push('Named history sorts by last attempt, initially shows six, expands on request, reopens deeper workshop and incident disclosures plus exact reasoning card without changing stored evidence');
+  await page.goto(`${base}#/progress?journey=unknown&stop=wish`);
+  await page.locator('.pc-room').waitFor();
+  assert.equal(await page.locator('.pc-trail-continuation').count(),0);
+  assert.deepEqual(blocked,[],'no provider or non-configuration API request');
+  assert.deepEqual(errors,[]);
+  await writeFile(`${output}/result.json`,JSON.stringify({base,checks,errors,blocked,storage:'fresh isolated synthetic browser context only'},null,2));
+  console.log(JSON.stringify({checks,errors,blocked,output},null,2));
+} finally { await context.close(); await browser.close(); }

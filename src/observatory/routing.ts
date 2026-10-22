@@ -1,7 +1,9 @@
 import {isPracticeId} from './practice-paths.ts';
+import {isReceiptQuestionId} from './receipt-question-ids.ts';
+import {incidentInferenceContext, type IncidentInferenceContext} from './incident-inference-model.ts';
 export const sections = ['home', 'wish', 'deployment', 'map', 'objections', 'notebook', 'sources', 'guide', 'research', 'mirror', 'treaty', 'court', 'future', 'learn', 'progress', 'journey'] as const;
 export type Section = typeof sections[number];
-export type Route = { section: Section; id?: string; journey?: string; stop?: string; practice?: string };
+export type Route = { section: Section; id?: string; journey?: string; stop?: string; practice?: string; question?: string } & Partial<IncidentInferenceContext>;
 export function parseRoute(hash: string): Route {
   const [path, search = ''] = hash.replace(/^#\/?/, '').split('?');
   const [section = '', rawId] = path.split('/');
@@ -10,7 +12,9 @@ export function parseRoute(hash: string): Route {
   let id: string | undefined;
   try { id = rawId ? decodeURIComponent(rawId).slice(0, 80) : undefined; } catch { id = undefined; }
   const practice=params.get('practice')??undefined;
-  const context = { ...(contextId('journey') ? { journey: contextId('journey') } : {}), ...(contextId('stop') ? { stop: contextId('stop') } : {}), ...(isPracticeId(practice)?{practice}:{}) };
+  const question=params.get('question')??undefined;
+  const incident=incidentInferenceContext({incident:params.get('incident')??undefined,inference:params.get('inference')??undefined,evidence:params.get('evidence')??undefined});
+  const context = { ...(contextId('journey') ? { journey: contextId('journey') } : {}), ...(contextId('stop') ? { stop: contextId('stop') } : {}), ...(isPracticeId(practice)?{practice}:{}), ...(isReceiptQuestionId(question)?{question}:{}), ...incident };
   if (section === 'lab') return { section: id === 'deployment' || id === 'oversight' ? 'deployment' : 'wish', ...context };
   return { section: sections.includes(section as Section) ? section as Section : 'home', id, ...context };
 }

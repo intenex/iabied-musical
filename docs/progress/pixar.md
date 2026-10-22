@@ -208,6 +208,14 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **keeper-r7b: the 9:16 blockers**: 19's final wide, 13's establish, then the visible 9:16 items and the hair look.
     - **acting-r7**: the WALK_SIDE sweep, then the eyes held at their limit by its own rules (14 14.07 LOOK_BACK, 11 43.1 reading, 18 15-17 HEAD_LENS, 14~warning 11.6), then STAND_ARMS.
   - Face landed a9226134 (merged as 7a606f97, confirmed on origin/main). The W of one, once, one's, someone, anyone, everyone and no one is now a 0.09 s full pucker with the jaw waiting. It's clean on all 27 films in the face pass; envcorr went 0.4363 -> 0.4357. Director-checked at 03~look-inside 12.8, and the pair is on the review page as 9-wone. Face is now on quiet lines opening wide.
+  - Face landed 2379dc88 JAW_CEIL (confirmed on origin/main). Above a knee of 0.55, a syllable's jaw eases toward a ceiling set by the line's mood: 0.85 untagged, 0.72 quiet, 0.68 hushed, intense unchanged at 1.0. envcorr went 0.436 -> 0.459 and one-frame jaw jumps 1654 -> 1165. The face pass is clean on 9 films in both aspects, and the off switch is `&toyjawceil=0`. Director-checked at 13~ai-checks-ai 17.9, and the pair is on the review page as 9-quiet. Next from face: the silent w of "two", ROUND_WAIT and STRESS.secMax, in the whole-show face pass.
+  - Keeper landed 49e227f8: 13's 9:16 establish keeps Felix. 19's final 9:16 wide has a clip pair (9-port-19) showing Ada in the doorway; the landing report is pending.
+  - Landed and confirmed on origin/main:
+    - keeper 4056335e: 19's final 9:16 wide holds Ada's entrance and Felix. With aa15b718, 0174b8c3 and 49e227f8, all four 9:16 blockers in review-r9 are fixed.
+    - acting 49c3c28c: WALK_SIDE, clean against today's main; only 13 moves.
+
+    The four 9-port pairs and 9-walkside are on the review page.
+  - Acting found that 14~warning 11.6's corner eyes are face.ts EYE_READ's extra turn for the lens (a three-quarter single), so they belong to face. It's trying LENS_FAR (key `lensfar`) for 18 15-17. The keeper is testing the hair cap (`&toyhairwin`) as the default, after its whole-show stills came back clean.
   - Next: render full-r11 once this batch lands, then a fresh-eyes review.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
