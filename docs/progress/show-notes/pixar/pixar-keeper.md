@@ -98,6 +98,12 @@ centre (0.19 -> 0.02), 10 33.23 is the cut itself (still from 33.27). review-r12
 (a brief jolt on the cut, as in r11). Nothing to hold; left. The only lever is the edit's (cut those closes a few frames
 later, after the turn: director.ts, acting's) or acting (start the turn earlier).
 
+**Now (16:55 UTC): item (d), keeper-r9b's CLOTH_WIN (dcd73748, branch next-keeper-r9b; touches character.ts, body's,
+with setClothKey).** Applied to out/wt-kdev (dev :5198) on origin/main; stills of 18 at 51.5, 51.8, 53.0, 55.0 both
+aspects, `--q '&toyclothwin=0.35'` vs none, into `<S>/cw/`. Next if cut off: `cd out/wt-kdev && git checkout -q -- . &&
+git checkout -q --detach origin/main && git show dcd73748 | git apply`, then the frames (render/frames.ts --base
+http://127.0.0.1:5198). Land only if tightly scoped and clearly better; the default share stays 0 unless it is.
+
 **Added by the director (15:20 UTC), after the list:** (a) and (b) LANDED (033e9f20, 04932124). (c) noted: LOOK_CUT
 moves 06's insert to 7.20 in BOTH aspects (live 16:9 cut at 8.01: the 16:9 close i 1 is 0.8 s shorter, the insert 0.8 s
 longer; `&toylookcut=0` is the old cut); the hair window's switch is `&toyhairwin=off` (materials.ts says so, and no doc
