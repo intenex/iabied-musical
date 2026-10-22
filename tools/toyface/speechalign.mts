@@ -15,12 +15,13 @@ import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 const R = (process.argv[2] && !process.argv[2].startsWith('book') ? process.argv[2] : process.cwd()).replace(/\/$/, '');
 const filmsA = process.argv.slice(process.argv[2] && !process.argv[2].startsWith('book') ? 3 : 2);
 const { syllableSpans } = await import(R + '/src/cinema/look/toy/lipsync.ts');
-const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1) };
+const FIT = { hop: 0.005, win: 0.02, range: 12, sep: 0.05, edge: 0.005, max: Number(process.env.FIT_MAX ?? 0.15), max1: 0.25, floor: -40, ext: 0.08, dip: 6, zcr: Number(process.env.FIT_ZCR ?? 2500), vlen: Number(process.env.FIT_VLEN ?? 3), borrow: Number(process.env.FIT_BORROW ?? 0.25), maxEnd: Number(process.env.FIT_MAXEND ?? 0), pause: 0.15, vowel: Number(process.env.FIT_VOWEL ?? 5), vmin: 0.06, shift: Number(process.env.FIT_SHIFT ?? 0), resid: Number(process.env.FIT_RESID ?? 0.1), lineMap: process.env.FIT_LINEMAP !== '0', hiss: process.env.FIT_HISS !== '0', loud: process.env.FIT_LOUD !== '0' };
 const films = filmsA.length ? filmsA : readdirSync(R + '/public/show/timing').filter((f) => /^book-\d/.test(f)).map((f) => f.replace(/\.json$/, ''));
 const out: Record<string, Record<number, number[]>> = {};
 const isL = (c: string) => /[a-z']/.test(c);
 let allBefore: number[] = [];
 const vstat: [number, number][] = [];
+const lstat: number[] = [];
 for (const film of films) {
   const timing = JSON.parse(readFileSync(`${R}/public/show/timing/${film}.json`, 'utf8'));
   let nW = 0, nFit = 0;
@@ -98,6 +99,28 @@ for (const film of films) {
         ws.push({ s0, k, ta: i0 === undefined ? NaN : cs[i0], tb: i1 === undefined ? NaN : ce[i1] });
       }
     }
+    // (clip -> scene for the whole line: piecewise through every word's two ends, slope 1 past the first and the last; a
+    // word's own span maps through its own ends, a point between two words through theirs. Mapped through the word's own ends
+    // alone, a peak outside its span (FIT.ext, FIT.borrow) took that word's stretch: "six" (14 38.45) is 0.31 s in the scene's
+    // characters against 0.24 in the clip, and its borrowed vowel landed 0.04 s early, on the voice's s; FIT.lineMap)
+    const knots: [number, number][] = [];
+    for (const w of ws) {
+      if (!Number.isFinite(w.ta) || !Number.isFinite(w.tb)) continue;
+      for (const [tc, ts] of [[w.ta, c.t0[w.s0]], [w.tb, c.t1[w.k - 1]]] as [number, number][]) {
+        const lk = knots[knots.length - 1];
+        if (!lk || (tc > lk[0] && ts > lk[1])) knots.push([tc, ts]);
+      }
+    }
+    const lineScene = (t: number) => {
+      if (!knots.length) return NaN;
+      if (t <= knots[0][0]) return knots[0][1] + (t - knots[0][0]);
+      const L = knots[knots.length - 1];
+      if (t >= L[0]) return L[1] + (t - L[0]);
+      let q = 1;
+      while (knots[q][0] < t) q++;
+      const [a0, b0] = knots[q - 1], [a1, b1] = knots[q];
+      return b0 + ((t - a0) * (b1 - b0)) / (a1 - a0);
+    };
     // the k strongest separated peaks between wa and wb (s, clip), each `edge` inside, or null
     const peaksIn = (wa: number, wb: number, k: number) => {
       const f0 = Math.max(1, Math.ceil((wa - FIT.win / 2) / FIT.hop)), f1 = Math.min(nF - 2, Math.floor((wb - FIT.win / 2) / FIT.hop));
@@ -143,6 +166,8 @@ for (const film of films) {
         endAt.set(wi - 1, b - FIT.sep / 2);
       }
     const bound = new Map<number, number>();
+    // (FIT.loud: each fitted syllable's peak loudness (dB), for its level against the line's own, written as code 5000 + q)
+    const loud: [number, number, number][] = [];
     for (let wi = 0; wi < ws.length; wi++) {
       const { s0, k } = ws[wi];
       const word = text.slice(s0, k);
@@ -154,7 +179,8 @@ for (const film of films) {
       const ta = cs[i0], tb = ce[i1];
       // clip -> scene for this word: through its two ends
       const sa = c.t0[s0], sb = c.t1[k - 1];
-      const toScene = (t: number) => (tb > ta ? sa + ((t - ta) * (sb - sa)) / (tb - ta) : sa);
+      const toWord = (t: number) => (tb > ta ? sa + ((t - ta) * (sb - sa)) / (tb - ta) : sa);
+      const toScene = (t: number) => (FIT.lineMap && (t < ta || t > tb) && Number.isFinite(lineScene(t)) ? lineScene(t) : toWord(t));
       const cen = spans.map(([q0, q1]) => {
         const j0 = toClip.get(s0 + q0), j1 = toClip.get(s0 + q1);
         return j0 === undefined || j1 === undefined ? NaN : (cs[j0] + ce[j1]) / 2;
@@ -225,12 +251,38 @@ for (const film of films) {
       // (FIT.borrow: the new boundary between the two words, written for both as code 3000 (the lender's end) and 4000 (the
       // borrower's start); lipsync.ts fitWord moves the word's ends there)
       if (endAt.has(wi) && borrow.has(wi + 1)) {
-        const T = Math.round(toScene((pt[pt.length - 1] + borrow.get(wi + 1)!) / 2) * 1000) / 1000;
+        // (FIT.hiss: when the lender ends on a vowel and the borrower starts on a voiceless fricative (s, f, sh, a soft c), the
+        // boundary is where the hiss starts between the two peaks, not their midpoint: "eighty six" (14 38.3), the voice's s
+        // 38.31-38.45 and the midpoint 38.37, so six's s was drawn for one frame)
+        let tb2 = (pt[pt.length - 1] + borrow.get(wi + 1)!) / 2;
+        const nxt = ws[wi + 1] ? text.slice(ws[wi + 1].s0, ws[wi + 1].k) : '';
+        if (FIT.hiss && /[aeiouy]$/i.test(word) && /^(s|f|sh|c[eiy])/i.test(nxt)) {
+          const fa = Math.round((pt[pt.length - 1] - FIT.win / 2) / FIT.hop), fb = Math.round((borrow.get(wi + 1)! - FIT.win / 2) / FIT.hop);
+          for (let f = fa + Math.round(FIT.sep / 2 / FIT.hop); f < fb; f++)
+            if (!voiced1(f) && db[f] > FIT.floor) {
+              tb2 = tOf(f);
+              break;
+            }
+        }
+        const T = Math.round(toScene(tb2) * 1000) / 1000;
         fits[s0].push(3000, T);
         bound.set(wi + 1, T);
       }
       if (bw !== undefined && bound.has(wi)) fits[s0].push(4000, Math.round((bound.get(wi)! + 0.01) * 1000) / 1000);
+      if (FIT.loud) pt.forEach((p, q) => loud.push([s0, q, db[Math.max(0, Math.min(nF - 1, Math.round((p - FIT.win / 2) / FIT.hop)))]]));
       nFit++;
+    }
+    // (FIT.loud: a syllable's peak against the line's median syllable peak, dB, as code 5000 + its syllable's index and the
+    // difference; within one clip the levels compare (a take is level-matched as a whole, so across lines they don't): June's
+    // "six" (14 38.5) is said 9 dB under the line, its "i" nearly whispered, and opened as wide as "EIGH"; lipsync.ts LOUD)
+    if (FIT.loud && loud.length >= 3) {
+      const med = [...loud.map((x) => x[2])].sort((p, q) => p - q)[Math.floor(loud.length / 2)];
+      for (const [s0, q, d] of loud) {
+        const rel = Math.round((d - med) * 10) / 10;
+        if (Math.abs(rel) >= 0.5) fits[s0].push(5000 + q, rel);
+        lstat.push(rel);
+        if (process.env.LOUD) console.log(`  loud: ${film} ${text.slice(s0, s0 + 14).split(/[^A-Za-z']/)[0]} [${q}] ${rel.toFixed(1)} dB`);
+      }
     }
     if (Object.keys(fits).length) out[`${l.clip.replace(/^.*\//, '').replace(/\.mp3$/, '')}@${c.t0[0].toFixed(3)}`] = fits;
   }
@@ -238,6 +290,10 @@ for (const film of films) {
   const med = [...before].sort((p, q) => p - q)[Math.floor(before.length / 2)] ?? 0;
   console.log(`${film.padEnd(22)} words ${nW}, fitted ${nFit} (unfitted: no peak per syllable ${why.peaks1} one-syllable / ${why.peaksN} longer, too far ${why.far1} / ${why.farN}); the aligner's syllable centres vs the clean peaks: median ${med.toFixed(3)} s, mean |off| ${(v.reduce((s, x) => s + x, 0) / Math.max(1, v.length)).toFixed(3)}, within 1 frame ${(v.filter((x) => x < 1 / 30).length / Math.max(1, v.length)).toFixed(2)}`);
   allBefore = allBefore.concat(before);
+}
+if (lstat.length) {
+  const so = [...lstat].sort((p, q) => p - q), at = (f: number) => so[Math.floor(f * (so.length - 1))].toFixed(1);
+  console.log(`syllable loudness against its line (dB): ${so.length}; p5 ${at(0.05)}, p25 ${at(0.25)}, median ${at(0.5)}, p75 ${at(0.75)}, p95 ${at(0.95)}`);
 }
 if (vstat.length) {
   const med = (a: number[]) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
