@@ -42,9 +42,9 @@ async function open() {
   const r = await openRenderPage(browser, base, video!, w, h, '&samples=1');
   duration = r.duration;
   await r.page.evaluate(async () => {
-    // Resolve this dev-server URL inside the browser, not against the host filesystem.
-    const cinemaModuleUrl: string = '/src/cinema/cinema.ts';
-    const m: any = await import(cinemaModuleUrl);
+    // (a variable specifier: resolved by the page's dev server, not by tsc)
+    const spec = '/src/cinema/cinema.ts';
+    const m: any = await import(spec);
     const P = m.Cinema.prototype;
     (globalThis as any).__camRows = [];
     P.frame = function (t: number, update: any) {
