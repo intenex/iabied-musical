@@ -657,15 +657,16 @@ const LOOK_TWIST = { from: 0.9, k: 0.6, max: 0.45, fade: 0.35 };
 // old one, `__toyAB.seatreach = false` plays it)
 const SEAT_TWIST = { from: 1.1, k: 0.55, max: 0.2, full: 1.6, follow: 0.95, reach: { soft: 1.3, max: 1.45 }, reach0: { soft: 1.35, max: 1.55 }, on: [0.35, 0.15] as const };
 /**
- * TURN_SIT: walking in to sit with someone looked at round behind, the eye-line on them is held within `reach` rad of the
- * turning body (soft from `soft`, at most `max`: about the neck's 1.2, the eyes a little past it), taken up over the walk's
- * last `in` s (only a walk a sit follows within `gap` s), held through the sit and handed over to SEAT_TWIST.reach as
- * LOOK_TWIST's fade lets it in; let go of from `behind` rad round, where its side flips. (Turning away to sit with Felix
- * behind her, the look at him went 64 -> 138 deg round from her turning body, the neck stopped her head at 58-69 deg and
- * her eyes were asked 53-65 deg past it, held in their corners for 0.8 s, 14 at 14.0-15.0; held through every walk, TURN_REACH
- * whipped heads where someone crossed behind a walker, 08 at 13.75-13.93, 13 at 2.43-3.37.) `__toyAB.turnsit`
+ * TURN_SIT: through a sit (from its cue, which may come before the walk to the chair, to its end), where LOOK_TWIST's twist
+ * is let go of, the eye-line on someone is held within reach of the body (soft from `soft`, at most `max` rad: the neck
+ * saturates near 1.0-1.1, so the eyes keep 10 deg or so in the head), taken up over `in` s before the cue (as the twist
+ * goes), handed back to SEAT_TWIST.reach (and the twist) as it settles; let go of from `behind` rad round, where its side
+ * flips. (Called to sit with Felix behind her, June turned away to the chair: the look at him went 64 -> 138 deg round
+ * from her turning body, the neck stopped her head at 58-69 deg and her eyes were asked 53-78 deg past it, held in their
+ * corners for 1.4 s, 14 at 14.1-15.5; held through every walk, TURN_REACH whipped heads where someone crossed behind a
+ * walker, 08 at 13.75-13.93, 13 at 2.43-3.37.) `__toyAB.turnsit`
  */
-const TURN_SIT = { in: 0.6, gap: 0.5, soft: 1.1, max: 1.3, behind: [2.6, 2.9] as const };
+const TURN_SIT = { in: 0.35, soft: 1.0, max: 1.2, behind: [2.6, 2.9] as const };
 /** a GLANCE that starts at least `before` s ahead of another's first word and ends less than `after` s past it is cut short
  *  at the word (else dropped, as glances over a line are) */
 const GLANCE_CLIP = { before: 0.2, after: 0.45 };
@@ -6938,15 +6939,13 @@ export class Performer {
       const F = LOOK_TWIST.fade;
       for (const w of this.walks.get(plan.id) ?? []) if (t > w.t0 - F - 0.1 && t < w.t1 + F + 0.1) k *= 1 - ss(w.t0 - F, w.t0, t) * (1 - ss(w.t1, w.t1 + F, t));
       for (const p of this.postures.get(plan.id) ?? []) if (t > p.t0 - F - 0.1 && t < p.t1 + F + 0.1) k *= 1 - ss(p.t0 - F, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t));
-      // (TURN_SIT: walking in to sit, the eye-line on someone held within reach of the turning body, from the walk's last
-      // `in` s through the sit, handed over to SEAT_TWIST as the twist's fade lets it in)
+      // (TURN_SIT: through a sit, from its cue, the eye-line on someone held within reach of the body, handed over to
+      // SEAT_TWIST as the twist's fade lets it in)
       if (k < 1 && abOn('turnsit')) {
         let g = 0;
-        for (const w of this.walks.get(plan.id) ?? []) {
-          if (t < w.t1 - TURN_SIT.in) continue;
-          const p = (this.postures.get(plan.id) ?? []).find((x) => x.posture === 'sit' && x.t0 > w.t1 - TURN_SIT.gap && x.t0 < w.t1 + TURN_SIT.gap);
-          if (!p || t > p.t1 + F) continue;
-          g = Math.max(g, ss(w.t1 - TURN_SIT.in, w.t1, t) * (1 - ss(p.t1, p.t1 + F, t)));
+        for (const p of this.postures.get(plan.id) ?? []) {
+          if (p.posture !== 'sit' || t < p.t0 - TURN_SIT.in || t > p.t1 + F) continue;
+          g = Math.max(g, ss(p.t0 - TURN_SIT.in, p.t0, t) * (1 - ss(p.t1, p.t1 + F, t)));
         }
         if (g > 0) turnK = g * this.onPersonK(plan, t);
       }
