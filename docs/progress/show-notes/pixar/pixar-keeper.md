@@ -80,8 +80,19 @@ d0 -0.78 0.6 0.8 0 0 (main) 30; d1 dy 0.2 27; d2 -0.9 0.6 0.8 0 0.2 21 (her shou
 high clean single, no June, head cut at 13.07 (no); e2 -0.86 dy 0.45; e3 -0.86 dy 0.3 (her head blur top-left, ~25%);
 f1 -0.86 0.5 0.8 0 0.3: 23 deg, shoulder a corner sliver (~8%, gone by 13.07); f2 -0.82 0.6 0.8 0 0.2: 25, ~22%;
 f3 -0.9 0.5 0.85 0 0.25: 21, ~25%. toTgt stays 20 in every try: the eyes' splay (face's), not the camera.
-**Trying now:** between f1 and f2 for a ~15% shoulder: `bash <S>/w14.sh g1 land -0.86 0.55 0.8 0 0.25` and
-`g2 land -0.84 0.55 0.8 0 0.3`; then the 9:16 pin (now ang -0.7 k 1 z 1 lead 1: 27 deg) with a dy.
+g1 -0.86 0.55 0.8 0 0.25: 23 deg, her shoulder ~15-20% and her head's blur top-left (sheet `<S>/p/w14-g12.jpg`): CHOSEN.
+9:16 (`<S>/p/w14-port.jpg`; main -0.7 1 1 1 0: 27 deg, the laptop big in front): p1 dy 0.25 26; **p2 -0.8 1 1 1 0.25: 22
+deg, June's sleeve at the left edge, the laptop lower: CHOSEN**; p3 -0.8 0.8 1 1 0.25: 24.
+**QA (16:15 UTC):** the candidate is in out/wt-props (look-approved.ts only: land i 2 ang -0.86 k 0.55 z 0.8 lead 0 dy
+0.25; port i 2 ang -0.8 k 1 z 1 lead 1 dy 0.25, every key's ang the same). Next: `bash <S>/qa.sh w14 book-14~warning`
+(builds wt-props, serves :5196, finalqa5 vs main :5197 into `<S>/c/`, diff `<S>/qa-w14-diff.txt`), full-size frames,
+clips `bash <S>/landclip.sh book-14~warning 11.3 13.5 5197 5196 eyeline-book-14~warning-11.3-13.5-r9` and portclip.sh,
+then land look-approved.ts with pushstage.sh (absolute source paths).
+
+**Landed this window:** 033e9f20 PORT_SHOT's reaction cuts per aspect (review item a; 4fb73863 before it is an empty
+commit with the same message: the file came from the wrong tree); 04932124 the tools' aspect flag (item 3 and review
+item b); 781c512e restored three rows of review-r12.md that 04932124 dropped (pushstage.sh raced a fetch by another
+agent: it now pins origin/main's sha once).
 
 **Added by the director (15:20 UTC), after the list:** (a) review-r12.md "Code review: acting and keeper run 8": PORT_SHOT
 keeps only the 9:16 list's reaction cuts (director.ts 246-250) and acting.ts 1444/1471's listener nods, brow flashes and
