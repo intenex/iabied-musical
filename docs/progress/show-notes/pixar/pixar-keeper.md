@@ -75,9 +75,21 @@ origin/main (ee6dbd88) eyeline gives tgt-lens 30 deg in 16:9 and 27 in 9:16 (`<S
 is 25 deg off June horizontally and 17 deg below her eyes (camera y 1.14 at his seated eye level, June's head 1.43):
 `<S>/cam-head-land.jsonl`. Per eye the pair diverges (one eye ~at the lens, the other past June: EYE_AIM's splay), which
 is face's; the camera can only shrink the angle. Frames: `<S>/f/head-land/`, eyes `<S>/f/head-eyes.jpg`.
-**Trying now:** raise the single (adj dy) toward June's eye height and swing a little more (ang), keeping her shoulder at
-~17%: `bash <S>/w14.sh <tag> land <ang> 0.6 0.8 0 <dy>` (wt-kdev :5198), then the same for port. If cut off: re-run
-the trees/servers per the lines above, then `bash <S>/w14.sh d2 land -0.78 0.6 0.8 0 0.2`.
+**Tries (15:30 UTC, 16:9, `<S>/p/eyl-<tag>.txt`, sheets `<S>/p/w14-{d012,e123,f123}.jpg`; ang k z lead dy -> tgt-lens):**
+d0 -0.78 0.6 0.8 0 0 (main) 30; d1 dy 0.2 27; d2 -0.9 0.6 0.8 0 0.2 21 (her shoulder ~35%: too much); e1 -0.78 dy 0.45 a
+high clean single, no June, head cut at 13.07 (no); e2 -0.86 dy 0.45; e3 -0.86 dy 0.3 (her head blur top-left, ~25%);
+f1 -0.86 0.5 0.8 0 0.3: 23 deg, shoulder a corner sliver (~8%, gone by 13.07); f2 -0.82 0.6 0.8 0 0.2: 25, ~22%;
+f3 -0.9 0.5 0.85 0 0.25: 21, ~25%. toTgt stays 20 in every try: the eyes' splay (face's), not the camera.
+**Trying now:** between f1 and f2 for a ~15% shoulder: `bash <S>/w14.sh g1 land -0.86 0.55 0.8 0 0.25` and
+`g2 land -0.84 0.55 0.8 0 0.3`; then the 9:16 pin (now ang -0.7 k 1 z 1 lead 1: 27 deg) with a dy.
+
+**Added by the director (15:20 UTC), after the list:** (a) review-r12.md "Code review: acting and keeper run 8": PORT_SHOT
+keeps only the 9:16 list's reaction cuts (director.ts 246-250) and acting.ts 1444/1471's listener nods, brow flashes and
+blinks read that list in 16:9 too: make `reactions` follow the aspect (a getter over reactPort/reactLand) or note why not;
+(b) the tools' aspect flag also for toycast/scene.mts and ahpcheck.mts (regsweep's 9:16 pass misses 9:16-only cuts);
+(c) notes: LOOK_CUT moves 06's insert to 7.20 in BOTH aspects (live 16:9 cuts at 8.01); `&toyoff=hairwin` does nothing,
+the switch is `&toyhairwin=off`: fix the docs or make both work; (d) then keeper-r9b's CLOTH_WIN (dcd73748 on
+next-keeper-r9b): land only if tightly scoped and clearly better (the approved look must not change without the user).
 
 ## RESUME HERE (run 8, window 2, 10:30-13:30 UTC 2026-10-22: review-r11-port's 9:16 items and the director's adds; wrapped)
 
