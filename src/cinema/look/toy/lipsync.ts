@@ -38,6 +38,27 @@ const JAW_OF: Record<string, number> = { a: 0.95, o: 0.8, aw: 0.75, e: 0.66, i: 
 // (`sag`: a held vowel's jaw eases back this much of its height by the vowel's end (over the vowel and `sagTail` s more):
 // held dead still for 6-8 frames ("AI" at 01 41.37-41.57) it read as a mouth set open, not one saying a vowel)
 const JAW = { floor: 0.1, max: 1.0, rise: 0.08, fall: 0.09, settle: 0.2, pause: 0.22, sag: 0.14, sagTail: 0.12 };
+/**
+ * JAW_CEIL: a syllable's jaw eases toward a ceiling by the line's mood instead of clipping at JAW.max: linear up to `knee`,
+ * then K + (C - K)(1 - e^(-(J - K)/(C - K))) for the mood's ceiling C (`base`, `quiet`, `hushed`; an intense line's is
+ * JAW.max as before). (Review r9: quiet lines opened as wide as shouts, "stack" 13~ai-checks-ai 17.9, "traps" 06~learn-values
+ * 17.1, "Honestly" 16~the-number 2.7, "wants"/"can't" 07 26.6/27.7, "thermostat" 04 8.2: a stressed A, 0.85 x content x
+ * stress, hit 1.0 in any mood; 20% of the words in untagged lines opened to 0.9+, 29% of an intense line's, 9% of a quiet
+ * line's, tools/toyface/jawpeaks.mts.) `&toyjawceil=0` off, `&toyjawceil=knee,base,quiet,hushed` for look-dev
+ */
+const JAW_CEIL = { knee: 0.55, base: 0.85, quiet: 0.72, hushed: 0.68, on: true };
+{
+  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('toyjawceil') : null;
+  if (q === '0') JAW_CEIL.on = false;
+  else if (q) [JAW_CEIL.knee, JAW_CEIL.base, JAW_CEIL.quiet, JAW_CEIL.hushed] = q.split(',').map(Number);
+}
+/** a syllable's jaw under its mood's ceiling (JAW_CEIL; `tg` the line's tag gain at the word, tagGain) */
+function ceilJaw(J: number, tg: number) {
+  const C = !JAW_CEIL.on || tg >= GAIN.intense ? JAW.max : tg >= GAIN.base ? JAW_CEIL.base : tg >= GAIN.quiet ? JAW_CEIL.quiet : JAW_CEIL.hushed;
+  const K = JAW_CEIL.knee;
+  if (C >= JAW.max || J <= K) return Math.min(JAW.max, J);
+  return K + (C - K) * (1 - Math.exp(-(J - K) / (C - K)));
+}
 /** the lips' shapes rise over `rise` s and fall over `fall` s; a closure holds at least `closeMin` s, F/V's bite `fvMin` */
 // (closeMin 0.085, two frames at 24 fps: at 0.07 a closure under a jaw still open read as an open mouth, critic r9)
 // (rise 0.08, closeRise 0.06, fall 0.09, run 5: at 0.045, 0.035 and 0.06 a pucker went 0.1 -> 1.3 and a closure 0 -> 1 in one frame
@@ -1002,7 +1023,8 @@ function buildTrack(scene: SceneInfo, id: string): Track {
       const st = stressAt((w.t0[0] + w.t1[w.t1.length - 1]) / 2);
       // (a function word stressed hard, a drawn-out "you", is said full; a pronoun's class stress, 1, isn't enough)
       const reduced = FUNC.has(bare) && !acro && !emph.has(bare) && st < GAIN.funcFull;
-      let g = gainAt(l, w.at) * (emph.has(bare) || acro ? GAIN.emph : reduced ? GAIN.func : GAIN.content * (1 + GAIN.stressK * Math.min(GAIN.stressMax, Math.max(0, st - 1))));
+      const tg = gainAt(l, w.at);
+      let g = tg * (emph.has(bare) || acro ? GAIN.emph : reduced ? GAIN.func : GAIN.content * (1 + GAIN.stressK * Math.min(GAIN.stressMax, Math.max(0, st - 1))));
       g = Math.min(GAIN.max, g);
       // (SQUARE: an angry stressed word's vowels through a square mouth)
       const sq: ChannelPose | undefined =
@@ -1128,10 +1150,12 @@ function buildTrack(scene: SceneInfo, id: string): Track {
         // (a `pre` word's first vowel is a schwa: "uh-bout", "bih-cause")
         if (pre) Object.assign(vs, { a: grp[0] === 'e' ? 'I' : 'A', b: undefined });
         const jaw0 = unst ? Math.min(vs.jaw, /^(y|ys|ey|ies|ied|ier|iest|ily)$/.test(end) ? UNSTRESSED.ee : UNSTRESSED.jaw) : vs.jaw;
-        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: Math.min(JAW.max, (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1)) };
+        const jRaw = (reduced ? Math.min(REDUCED, jaw0) : jaw0) * g * (syl?.prim && !acro ? STRESS.prim : 1);
+        const jk: JawKey = { t0: (lastW ? tn : onset) - LEAD.jaw + wh, tn: tn - LEAD.jaw + wh, te: Math.max(te - LEAD.jaw, tn - LEAD.jaw + wh), t1: Math.max(t1s - LEAD.jaw, tn - LEAD.jaw + wh), J: ceilJaw(jRaw, tg) };
         // (REDUCED_OO: a fast unstressed "to", "you", "do")
         const fastOO = reduced && MISREAD.oo.has(bareS) && w.t1[w.t1.length - 1] - w.t0[0] < REDUCED_OO.fast;
-        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : 1);
+        // (JAW_CEIL: the vowel's lips come down with its jaw, so a quiet line's open vowel is a smaller mouth, not a slot)
+        const lw = (unst ? UNSTRESSED.lips : 1) * (fastOO ? REDUCED_OO.lips : 1) * (jRaw > 0 ? Math.min(1, jk.J / Math.min(JAW.max, jRaw)) : 1);
         tr.jaw.push(jk);
         const mid = vs.b ? tn + (te - tn) * 0.55 : te;
         // (MISREAD.wOne: the "one" of "one", "once", "everyone" starts with a w the spelling hasn't: a pucker into the vowel)
