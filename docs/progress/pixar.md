@@ -333,6 +333,10 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
     - **06 7.0-8.13:** Felix turns about 180 deg through the window side to the homework, so no camera keeps his face; the live release has the same. The fix is editorial, (a) in both aspects: cut to the homework insert on his look, about 7.2, after his line. The keeper builds it after 14~warning's single, as a rule that cuts an insert on a look at its prop; a shot-list diff must show it fires only in 06.
     - **The settle after cuts (06 1.70, 08 1.70, 10 33.23):** the camera is still from the first frame; the blur is the subject finishing a move, which covers about 3x more of a 9:16 frame. Left alone.
     - **18 51.43's shirt:** the tee turns into the window's backlight. A show-wide light change, so left alone.
+  - Keeper landed f0a5cbac, confirmed on origin/main. **14~warning's single now swings toward June's eye-line:** Felix's look is 58 -> 29 deg off the lens in 16:9 (now an over-June's-shoulder) and 38 -> 27 deg in 9:16.
+    - QA: 16:9 other-in-single 0 -> 1 (her shoulder, intended); the 9:16 laptop occluder 8 -> 17%, below his chest.
+    - Director-checked: he clearly looks at her, and the face reads frontal and warm. The pairs are 9-eyeline and 9-port-14~warning.
+    - Polish asked, if cheap: the 16:9 foreground is about 30% blurred cardigan with no head (close to review-r7's old note). A sliver of her hair or jaw, or less shoulder, would help.
   - Face landed 7845eb02 FV_W, confirmed on origin/main. In "if we" (07 28.7), the f's bite holds 2 frames, then the lips round for the w. It fires 7 times; the face pass is clean and envcorr is unchanged. Director-checked on a mouth strip; the pair is 9-fvw.
   - **RESUME HERE (run 8, after the weekly reset on 2026-10-26 10:00 UTC):**
     0. A one-time scheduled task, `iabied-pixar-run8-resume`, fires at 2026-10-26 10:10 UTC and starts a fresh director with these steps. If a director is already running, it should stand down.
