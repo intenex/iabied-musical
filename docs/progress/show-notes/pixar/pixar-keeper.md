@@ -51,7 +51,7 @@ so nothing changes). Not judged yet: no frames were rendered.
 **If the user prefers it:** this is a light change on one shot, so they could also pick "leave it" (the darkening is
 physically what a back-to-the-window front does). The proposal and the frames are enough for them to choose.
 
-## RESUME HERE (run 8, window 3, pixar-keeper-r9, 14:10 UTC 2026-10-22-; reopened 17:30 UTC for review-r12-b's optional items)
+## RESUME HERE (run 8, window 3, pixar-keeper-r9, 14:10-18:45 UTC 2026-10-22, with review-r12-b's optional items from 17:30; wrapped)
 
 **Reopened (17:30 UTC): review-r12-b's optional 9:16 items (the director: fix only what's clearly better and calm),
 stills in `<R12b>` = `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b/i3/`:**
@@ -66,9 +66,12 @@ foreground, her raised finger in frame; z 0.7 cuts the lid). (b) left: the 05 wi
 June's face without losing his; a 2 s line in lost profile reads as film grammar. (c) left: putting June on screen for "Is
 ninety-one prime?" needs one cut more than live (insert -> June -> Felix's "...Yes."), and the script/edit is not the
 keeper's; review-r12 read the 8.3 s insert as the scene's explanatory beat, fine; `&toylookcut=0` would give live's 7.5 s.
-**QA now (18:10 UTC):** out/wt-props = origin/main + look-approved.ts: 08~air-gap port i 1 ots fov 26 (D 1.5, th 0.38,
-hk 0.35 kept); 05~retrain port i 1 and i 3 z 1 -> 0.8. `bash <S>/qa.sh port9 book-08~air-gap book-05~retrain`, then clips
-`bash <S>/portclip.sh book-08~air-gap 3.0 11.2 5197 5196 r9` and `book-05~retrain 3.3 10.5`, land with pushstage.sh.
+**LANDED 3ce52896 (18:40 UTC, on origin/main):** (a) and (d). QA both aspects vs main: 9:16 occluder 1 -> 0
+(08~air-gap) and 2 -> 0 (05~retrain), every other kind the same, 16:9 untouched. Clips (sentences in mk9.py's DESC):
+out/review/9-port-08~air-gap-3.0-11.2-r9-{before,after}.mp4, 9-port-05~retrain-3.3-10.5-r9-{before,after}.mp4.
+**Hand pins for the next re-pin (add to the list):** book-08~air-gap port ots JUNE i 1 (t0 3.37), APPROVED_PLANS: ots
+{D 1.5, th 0.38, hk 0.35, fov 26}; book-05~retrain port ots JUNE i 1 (t0 3.57) and i 3 (t0 11.98): adj z 0.8 (ang 0.52
+and every key, k 1, dy 0, lead 1, asSingle kept). Servers stopped and dists removed again at 18:45.
 
 **State at the wrap (17:20 UTC):** the whole list is done. Landed and confirmed on origin/main (`git merge-base
 --is-ancestor`): 97839ce1 (14~warning's single, both aspects), 033e9f20 (PORT_SHOT's reaction cuts per aspect; 4fb73863
