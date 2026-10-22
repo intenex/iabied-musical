@@ -2,6 +2,18 @@
 
 Reviewer agents made no code edits. review-r12-a owns this file except the 9:16 section below.
 
+## 16:9 and the window-2 landings (review-r12-a)
+
+Scratch: `<A>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-a (`strip2.sh` before/after strips, `fd.sh` an ffmpeg frame-difference scan; strips in `<A>/strips`, stills in `<A>/stills`). The machine ran at load 500-760 under the two render queues, so everything here is from frame strips, not real-time playback.
+
+### 1. Window 2's landings from their clip pairs (before vs after, full size)
+
+A whole-frame and a cropped frame-difference scan of every pair shows no new one-frame jumps: the only spikes are the cuts, at the same frames before and after (06's LOOK_CUT moves its cut from 8.13 to 7.20, as intended).
+
+- **9-th, 01 31.47 (a9d11486 LEAD.th, TH_RISE): slightly better, no new fault.** The tongue for "The" now shows from 31.57, one frame later than before (31.53), for 5 frames; the voice's bump is at about 31.67, so it still leads by about 3 frames. At speed it reads as a TH, not as licking the lips. 30.80-31.27 is identical before and after (the pink band at 30.83-30.90 is still there; minor). `<A>/strips/th-mouth.jpg`, `<A>/strips/th-early.jpg`.
+- **9-turnsit, 14 13.6-17.5 (d6433ae5 TURN_SIT): better.** In June's close at 14.20-14.60 her eyes were pinned in the outer corners (a side-eye); now they rest near the middle with a small glance, and the head carries the turn. The wide from 14.70 (the walk and the sit) is the same, with no new motion. `<A>/strips/turnsit-face.jpg`, `<A>/strips/turnsit.jpg`.
+- **9-standarms, 15 4.8-8 (79b72fdb STAND_ARMS v6): natural, no pops.** Felix's hanging arms are relaxed, palms in, and the local (arm-crop) difference scan is the same as before frame for frame. The only visible change: at the clip's start his near hand eases down from the counter edge to hanging over 4.80-5.03 (7 frames, smooth; before, it was hidden behind his body). `<A>/strips/standarms.jpg`, `<A>/strips/standarms-start.jpg`.
+
 ## 9:16 (review-r12-b)
 
 Scratch: `<S>` = /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/d6437f05-53be-47e5-93dd-d226406cfa9e/scratchpad/review-r12-b (`sheet.py` = review-r11-port's, with `pp` mode: r12 port left, r11 port right; strips in `<S>/i1`, `<S>/i2`, `<S>/i3`).
