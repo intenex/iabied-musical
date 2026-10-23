@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { PcRoom, ROOM as RM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
@@ -143,7 +143,12 @@ const FILL_A = { colour: 0xdfe6ff, level: 0.025, at: V(0.0, 0.3, 0.2) };
 const AI_GLOW = { colour: 0xa9bcff, level: 0.6, w: 0.78, h: 0.95 };
 /** …it comes down onto the handle from HOOK_ABOVE (m) over its last HOOK_SEAT s, then the fingers close */
 const HOOK_ABOVE = 0.012;
-const HOOK_SEAT = 0.14;
+const HOOK_SEAT = 0.2;
+/** S7b: the hand's way in starts this long after "out" (before the cut: it is already travelling when the shot opens)
+ *  and eases in with a quick start and a long soft landing (kit/motion easeIO powers) (mv-14: it started at the cut and
+ *  crossed half a metre in 0.6 s) */
+const HOOK_IN_FROM = -0.1;
+const HOOK_IN_EASE = [1.5, 2.8];
 /** the organism surges to full over this after "grown" */
 const GROW_DUR = 0.95;
 /** the AI lamp close-ups (S3a, S4a, S5a, S6a): the camera's offset from the lamp (m), where it aims along the row
@@ -317,7 +322,7 @@ function poseHand(st: St, t: number, sh: ShotId) {
   const deskPt = room.deskPoint(RM.at.curses, 0.5, 0);
   const L = leverMatrix(deskPt, n, offP);
   const arrive = T.shut - HOOK_ARRIVE;
-  const u = minJerk(seg(t, T.out + 0.4, arrive - HOOK_SEAT));
+  const u = easeIO(seg(t, T.out + HOOK_IN_FROM, arrive - HOOK_SEAT), HOOK_IN_EASE[0], HOOK_IN_EASE[1]);
   const down = minJerk(seg(t, arrive - HOOK_SEAT, arrive - 0.03));
   const P = mixPose(POSES.open, st.hookPose, minJerk(seg(t, arrive - 0.06, arrive + 0.08)));
   const seat = L.clone().multiply(new THREE.Matrix4().makeTranslation(st.hook.x, st.hook.y + HOOK_ABOVE * (1 - down), st.hook.z)).multiply(HOOK_BASIS);
