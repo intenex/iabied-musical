@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CLIMB } from '../look.ts';
 import { ease } from './cam.ts';
-import { hit, shake, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
+import { hit, shake, smooth, seg, easeInOutCubic, softHit } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { World } from './e-world.ts';
@@ -197,7 +197,7 @@ const section: CinemaSection = {
     const ft = sub.frameT;
     const id = shotId(ft);
     let k = 0;
-    for (const s of T.climbs) k += hit(t, s, KICK_TAU);
+    for (const s of T.climbs) k += softHit(t, s, KICK_TAU);
     const sh = shake(t, KICK * Math.min(1, k), 9);
     const c = camera(id, t, cin.portrait, ft);
     const pos = W.local(...c.p).add(sh);

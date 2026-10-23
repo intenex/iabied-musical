@@ -51,8 +51,9 @@ const SWAP_GAP = 0.06;
 /** W1's push and crane up to the leader; the calm pass (2026-10-23): W1's push starts `lead` s after "World" and lands `land` s before "national" (≈1.2 s
  *  instead of 0.8), and ends `pull` m further out than before, so the push is half as fast */
 const W1_CALM = { lead: 0.1, land: 0.05, pull: 1.0 };
-/** W2's lyric width (fraction of the frame): narrow enough to sit between the two leaders' towers */
-const W2_LYRIC_W = { land: 0.4, port: 0.5 };
+/** W2's lyric width in 16:9 (fraction of the frame): narrow enough to sit between the two leaders' towers (9:16 puts
+ *  it high in the black above the sign instead) */
+const W2_LYRIC_W = { land: 0.4 };
 /** the shutter during that move (a shorter one keeps the plates from smearing) */
 const W1_SHUTTER = 0.45;
 /** the foot sign mount: spindle height (m), the flag's width (m) */
@@ -400,7 +401,8 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'W1';
     // (low and narrow, between the two leaders' towers: wider, it covered them stepping up on "get" and "me"; high, it
     //  sits on NATIONAL SECURITY as the camera cranes)
-    if (s === 'W2') return { ...CLIMB, place: 'low', width: ctx.cin.portrait ? W2_LYRIC_W.port : W2_LYRIC_W.land };
+    // (9:16: high in the black over NATIONAL SECURITY, full width: between the towers it wrapped to four rows)
+    if (s === 'W2') return ctx.cin.portrait ? { ...CLIMB, place: 'high' } : { ...CLIMB, place: 'low', width: W2_LYRIC_W.land };
     if (s === 'W4') return { ...CLIMB, place: 'low', width: 0.66 };
     // (16:9: to the left of the tower, clear of the leader's head)
     if (s === 'W1') return ctx.cin.portrait ? { ...CLIMB, place: 'high' } : { ...CLIMB, place: 'high', x: 0.25, width: 0.4 };

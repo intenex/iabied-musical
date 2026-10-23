@@ -10,7 +10,7 @@ import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { sputter } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
-import { hit, shake, smooth, seg, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { hit, shake, smooth, seg, easeInOutCubic, lerp, softHit } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
 
@@ -282,7 +282,7 @@ const section: CinemaSection = {
     const id = shotId(ft);
     const c = camera(id, t, cin.portrait);
     let k = 0;
-    for (const s of T.climb) k += hit(t, s, KICK_TAU);
+    for (const s of T.climb) k += softHit(t, s, KICK_TAU);
     const pos = c.pos.clone().add(shake(t, KICK * Math.min(1, k), 9));
     const tg = c.tg.clone();
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down

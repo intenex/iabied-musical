@@ -85,6 +85,8 @@ const S1_PULL = { lead: 0.5, land: 0.05, pswing: 6.5, paim: 8 };
 const CAM_X_OFF = 0;
 /** S6: the right rival's chest above his rung (m), for the camera's aim (his figure's chest moves with his poses) */
 const RIVAL_CHEST_Y = 1.25;
+/** S5's lyric in 16:9: its anchor (fraction of the frame's height; 'low' is 0.86) and width (fraction; default 0.72) */
+const S5_LYRIC = { place: 0.9, width: 0.82 };
 /** lens: aperture per shot */
 const AP = { close: 0.014, mid: 0.022, wide: 0.01 };
 
@@ -412,6 +414,9 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'S1a';
     if (s === 'S2') return { ...CLIMB, place: 'low', x: 0.62, width: 0.62 };
     if (s === 'S6') return { ...CLIMB, place: 'high', x: 0.36, width: 0.58 };
+    // (S5, 16:9: a little lower and wider, so the next line's pre-roll is one row and never climbs over EVERYONE
+    //  on the badge in the shot's last moments)
+    if (s === 'S5' && !ctx.cin.portrait) return { ...CLIMB, place: S5_LYRIC.place, width: S5_LYRIC.width };
     if (s === 'S3' || s === 'S5') return { ...CLIMB, place: 'low' };
     return { ...CLIMB, place: 'high' };
   },

@@ -9,7 +9,7 @@ import { Ladder, darkShot, framings, DARK_CLOUD, type LadderState } from '../../
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
-import { hit, shake, seg, easeInOutCubic, hash } from '../../../kit/anim.ts';
+import { hit, shake, seg, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
 import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { checkClimber } from './c-row.ts';
@@ -213,7 +213,7 @@ const section: CinemaSection = {
     // ---- the camera
     let pos: THREE.Vector3, tg: THREE.Vector3, fov: number, ap: number, focus: number | undefined;
     let cloudLocal: number;
-    let kick = hit(t, T.fine, KICK_TAU);
+    let kick = softHit(t, T.fine, KICK_TAU);
     if (id === 'jackpot') {
       const c = jackpotCam(portrait, seg(t, T.loopOn, T.then));
       pos = hero.local(...(c.p as [number, number, number]));
@@ -245,7 +245,7 @@ const section: CinemaSection = {
       focus = a.p.z - 0.12;
       ap = AP.cycle;
       cloudLocal = DARK_I + c + e + CYCLE_CLOUD;
-      kick += hit(t, T.one[c], KICK_TAU);
+      kick += softHit(t, T.one[c], KICK_TAU);
     }
     pos.add(shake(t, KICK * Math.min(1, kick), 9));
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
