@@ -70,7 +70,7 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *                                          //   (the shutter is closed, before "Begin."); default hour 0, open true
  *     room?: { light?: number, green?: number, door?: number },  // the control room: ceiling light 0..1 (1),
  *                                          //   the panel's green glow on the room (1), door swing 0 shut .. 1 open
- *     tripod?: { shutter?: number, timer?: string, limit?: number, press?: number, flash?: number, visible?: boolean },
+ *     tripod?: { wind?: number (the timer key's turn), shutter?: number, timer?: string, limit?: number, press?: number, flash?: number, visible?: boolean },
  *                                          // THE TRIPOD CAMERA: shutter 0 closed .. 1 open; timer = the dial's
  *                                          //   readout ('16:00:00' or runClock(...)); limit = the red set index on
  *                                          //   the 16-hour dial, in hours (16); hand = the run hand (hours; default
@@ -234,7 +234,7 @@ export interface HallState {
   dawn?: number;
   stars?: { hour: number; open?: boolean; gain?: number };
   room?: { light?: number; green?: number; door?: number };
-  tripod?: { shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
+  tripod?: { wind?: number; shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
   floor?: { reflect?: number };
   /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */

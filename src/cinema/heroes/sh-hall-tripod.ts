@@ -87,7 +87,14 @@ function bellowsGeometry(r0: number, r1: number, L: number, folds: number) {
   return g;
 }
 
+/** the clockwork timer on the front leg: its box's turn about y (the face looks along the box's local +z), the face's
+ *  depth in front of the box's centre, the winding key on top (box-local) and the key's turn once wound (the intro's
+ *  ghost hand winds it from 0 to this; every later section shows it wound); a hand that winds it uses these */
+export const TIMER = { yaw: 0.55 + Math.PI, face: 0.026, key: new THREE.Vector3(0, 0.07, 0), wound: 2.1 };
+
 export interface TripodState {
+  /** the winding key's turn (radians about the box's up axis) */
+  wind?: number;
   shutter?: number;
   timer?: string;
   limit?: number;
@@ -105,6 +112,7 @@ export class TripodCam {
   readonly timerWorld = new THREE.Vector3();
   private blades: THREE.Mesh[] = [];
   private plunger: THREE.Mesh;
+  private key!: THREE.Mesh;
   private plungerY = 0;
   private flashMat: THREE.MeshBasicMaterial;
   private groundMat: THREE.MeshBasicMaterial;
@@ -363,19 +371,20 @@ export class TripodCam {
     const tp = head.clone().lerp(new THREE.Vector3(Math.sin(legA) * 0.58, 0, Math.cos(legA) * 0.58), 0.16);
     const tgroup = new THREE.Group();
     tgroup.position.copy(tp).add(new THREE.Vector3(0.05, 0, -0.05));
-    tgroup.rotation.y = 0.55 + Math.PI;
+    tgroup.rotation.y = TIMER.yaw;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.05), std(cin, { color: '#14100C', roughness: 0.35, env: 0.25 }));
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.005, 10, 48), brass);
-    bezel.position.z = 0.026;
+    bezel.position.z = TIMER.face;
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.046, 48), new THREE.MeshBasicMaterial({ map: this.timerTex, toneMapped: false }));
     face.position.z = 0.0255;
     const key = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.004), brass);
-    key.position.set(0, 0.07, 0);
+    key.position.copy(TIMER.key);
+    this.key = key;
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.06), std(cin, { color: '#2A1A10', roughness: 0.8 }));
     strap.position.z = -0.03;
     tgroup.add(box, bezel, face, key, strap);
     G.add(tgroup);
-    this.timerWorld.copy(tgroup.position).add(new THREE.Vector3(0, 0, 0.026).applyAxisAngle(new THREE.Vector3(0, 1, 0), tgroup.rotation.y));
+    this.timerWorld.copy(tgroup.position).add(new THREE.Vector3(0, 0, TIMER.face).applyAxisAngle(new THREE.Vector3(0, 1, 0), tgroup.rotation.y));
     this.drawTimer('00:00:00', 0);
   }
 
@@ -463,5 +472,6 @@ export class TripodCam {
     this.flashMat.opacity = Math.min(1, o.flash ?? 0);
     this.flashMat.color.setScalar(2.5 * (o.flash ?? 0));
     this.drawTimer(o.timer ?? '00:00:00', o.limit ?? 16, o.hand);
+    this.key.rotation.y = o.wind ?? TIMER.wound;
   }
 }

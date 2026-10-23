@@ -7,7 +7,9 @@ import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { Ghost } from '../../../heroes/sh-trails.ts';
+import { TimerHand } from './intro-hand.ts';
+import { TIMER } from '../../../heroes/sh-hall-tripod.ts';
+import { easeIO } from '../../../kit/motion.ts';
 import { nightHour, runClock } from '../night.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
 import { Exterior, EXT } from './intro-exterior.ts';
@@ -64,12 +66,15 @@ const I5_LYRIC_X = 0.22;
 const PRINT_LAG = 0.2;
 /** I6: the banks come on one by one from "Two" to "chips"' end; each takes BANK_STUTTER s to settle */
 const BANK_STUTTER = 0.16;
-/** I7: the ghost's hand turns the timer from this long after "Sixteen" to "overnight"' end */
+/** I7: a ghost's hand (intro-hand.ts) comes down onto the timer's winding key from this long after "Sixteen"
+ *  (HAND_REACH s), winds it as the red index sweeps to 16 (until "overnight"' end), lets go and lifts away
+ *  (HAND_LEAVE s) */
 const HAND_IN = 0.1;
-/** I7: where the ghost stands, relative to the timer dial (frame right of the close-up, within arm's reach) */
-const GHOST_FROM_DIAL = new THREE.Vector3(-0.45, 0, 0.04);
-/** I7: how solid the ghost reads (the dial must read through its arm) */
-const GHOST_OPACITY = 0.3;
+const HAND_REACH = 0.42;
+const HAND_LEAVE = 0.5;
+/** I7: how far the hand turns the key (rad: a forearm's comfortable turn), and how solid the hand reads */
+const KEY_TURN = TIMER.wound;
+const HAND_ALPHA = 0.5;
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */
@@ -104,8 +109,9 @@ const CAM = {
   I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.4, 3.6), b: V3(1.0, 1.42, 4.2), fov: 46 } },
   /** I6: from the glass, low, craning up and forward over the main aisle */
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
-  /** I7: close on the timer (offset from hall.anchor('timer')) */
-  I7: { l: { off: V3(0.2, 0.08, -0.34), fov: 30 }, p: { off: V3(0.18, 0.08, -0.4), fov: 44 } },
+  /** I7: close on the timer (offset from hall.anchor('timer')), looking `up` m above the dial's centre so the winding key
+   *  on the box's top and the ghost's hand on it are in frame */
+  I7: { l: { off: V3(0.24, 0.11, -0.41), up: 0.05, fov: 30 }, p: { off: V3(0.2, 0.1, -0.46), up: 0.045, fov: 44 } },
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
@@ -141,7 +147,7 @@ interface State {
   log: ShLog;
   ext: Exterior;
   plate: RiemannPlate;
-  ghost: Ghost;
+  hand: TimerHand;
   T: IntroTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -219,9 +225,9 @@ const section: CinemaSection = {
     const plate = await RiemannPlate.create(cin);
     plate.group.position.copy(PLATE_AT);
     ctx.group.add(plate.group);
-    const ghost = new Ghost({ carry: 'none', seed: 3, color: '#FFE2C2' });
-    ctx.group.add(ghost.group);
-    ST.set(ctx, { hall, log, ext, plate, ghost, T });
+    const hand = new TimerHand();
+    ctx.group.add(hand.group);
+    ST.set(ctx, { hall, log, ext, plate, hand, T });
   },
 
   prepare(ctx, t) {
@@ -273,24 +279,19 @@ const section: CinemaSection = {
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: 1 },
-      tripod: { shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
+      tripod: { wind: t < T.begin ? KEY_TURN * easeIO(setU, 1.6, 2.2) : KEY_TURN, shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
       streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));
     log.update(t);
     st.ext.update({ dawn: 0, carsT: t - (T.galvanic - 5.2), windows: 1, sign: 1, pxH: cin.pxH });
     st.plate.update({ slide: easeInOutCubic(seg(t, T.the - 0.15, T.the - 0.15 + PLATE_SLIDE)), lamp: 1 });
-    // the ghost's hand on the timer (I7): standing beside the tripod, reaching for the dial's bezel
+    // the ghost's hand on the timer (I7): down onto the winding key, a turn of the forearm, then away
     const dial = hall.anchor('timer');
-    const reachA = smooth(seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + 0.35)) * (1 - smooth(seg(t, T.overnightEnd, T.overnightEnd + 0.4)));
-    const rest = dial.clone().add(V3(-0.3, -0.25, -0.04));
-    const turn = setU * 0.9;
-    const hand = rest.clone().lerp(dial.clone().add(V3(0.02 + Math.cos(turn) * 0.035, Math.sin(turn) * 0.035, -0.03)), reachA);
-    st.ghost.group.visible = shot === 'I7';
-    // the ghost stands within arm's reach of the dial, on the close-up's frame-right side (outside its lens)
-    const gpos = dial.clone().add(GHOST_FROM_DIAL).setY(0);
-    const gdir = dial.clone().sub(gpos);
-    st.ghost.update(t, { at: () => ({ pos: gpos, yaw: Math.atan2(-gdir.x, -gdir.z), gait: 0, arms: 'reach', reach: hand }), smear: 0.45, copies: 8, opacity: GHOST_OPACITY, light: 0.7 });
+    const reach = seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + HAND_REACH) * (1 - seg(t, T.overnightEnd, T.overnightEnd + HAND_LEAVE));
+    const pinch = smooth(seg(t, T.sixteen + HAND_IN + HAND_REACH * 0.7, T.sixteen + HAND_IN + HAND_REACH + 0.08)) * (1 - smooth(seg(t, T.overnightEnd - 0.05, T.overnightEnd + 0.12)));
+    const wind = KEY_TURN * easeIO(setU, 1.6, 2.2);
+    st.hand.update(TimerHand.keyFrom(dial), { reach, turn: wind, pinch, alpha: shot === 'I7' ? HAND_ALPHA : 0 });
 
     // ---- camera
     let pos = new THREE.Vector3();
@@ -340,7 +341,7 @@ const section: CinemaSection = {
     } else if (shot === 'I7') {
       const c = CAM.I7[k];
       pos = dial.clone().add(c.off).add(V3(0, 0, 0.04 * u));
-      tgt = dial.clone().add(V3(-0.02, 0, 0));
+      tgt = dial.clone().add(V3(-0.02, c.up, 0));
       fov = c.fov;
       aperture = 0.004;
       focus = pos.distanceTo(dial);
