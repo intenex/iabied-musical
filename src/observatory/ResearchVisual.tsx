@@ -2,6 +2,7 @@ import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
 import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
 import {CircuitTracingLab} from './CircuitTracingLab.tsx';
 import {PatchingIllusionLab} from './PatchingIllusionLab.tsx';
+import {OffSwitchGameLab} from './OffSwitchGameLab.tsx';
 import {RewardTamperingLab} from './RewardTamperingLab.tsx';
 import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
 import {AntiSchemingLab} from './AntiSchemingLab.tsx';
@@ -226,6 +227,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='off-switch-game'&&!compact)return <OffSwitchGameLab/>;
  if(study.id==='weak-to-strong'&&!compact)return <WeakSupervisionLab/>;
  if(study.id==='reward-tampering'&&!compact)return <RewardTamperingLab/>;
  if(study.id==='shutdown-resistance'&&!compact)return <ShutdownEvidenceLab/>;

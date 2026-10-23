@@ -72,10 +72,11 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
   }, [tracing, storyPlaying, motion.running, worldVisible]);
   useEffect(() => { if (sequence && sequence.time >= CITY_STORY_DURATION) setStoryPlaying(false); }, [sequence]);
   useEffect(() => { if (motion.reduced) { setSequence(null); setStoryPlaying(false); } }, [motion.reduced]);
-  function traceChange(from: boolean | number, to: boolean) {
+  function traceChange(from: boolean | number, to: boolean, followRequest = comparisonOpen) {
     lastChange.current = { from, to };
     const play = !motion.paused && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setSequence(play ? { from, to, time: 0 } : null);
+    // The first edit shows its consequence directly. The full request is opt-in.
+    setSequence(play ? { from, to, time: followRequest ? 0 : 4200 } : null);
     setStoryPlaying(play);
   }
   function changeCondition(value: boolean) {
@@ -86,6 +87,9 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
   }
   const story = cityStoryAt(sequence ?? { from: keepPark, to: keepPark, time: CITY_STORY_DURATION });
   const { time, parkAmount, phase, requestProgress, surveyProgress, decisionReady, siteProgress, outcomeReady } = story;
+  // A reversed request can hold a fractional relocation during its survey.
+  // Keep one set of three homes at that position until the next move begins.
+  const homesMoving = tracing && (phase === 'build' || (parkAmount > 0 && parkAmount < 1));
   const visualKeepPark = parkAmount >= .5;
   const visualPlan = cityPlan(visualKeepPark);
   const visualRoute = cityRoutePath(visualPlan);
@@ -105,7 +109,7 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
   const request = <div className="future-request">
       <p><span>Our request</span><strong>“Build three apartment blocks.”</strong></p>
       <label className="future-condition"><input type="checkbox" checked={keepPark} onChange={event => changeCondition(event.target.checked)} aria-describedby={`${id}-condition-hint`}/><span>Keep our park.</span></label>
-      <span id={`${id}-condition-hint`} className="future-condition-hint">{keepPark ? 'Remove the condition to compare.' : 'Try adding one condition.'}</span>
+      <span id={`${id}-condition-hint`} className="future-condition-hint">{keepPark ? 'Try leaving this out.' : 'Try adding this condition.'}</span>
     </div>;
   const pending = tracing && !outcomeReady;
   const outcomes = <><div className="future-outcomes" aria-label="Plan comparison" aria-busy={pending} data-blocks={CITY_BLOCKS_REQUESTED}>
@@ -126,9 +130,9 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
     <input id={`${id}-story-time`} type="range" min="0" max={CITY_STORY_DURATION} step="100" value={time} onChange={event => inspectStory(Number(event.target.value))} aria-describedby={`${id}-story-readout`}/>
   </div>;
   return <div ref={motion.ref} className={`future-scene ${className}`} data-presentation={presentation} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'} data-planning={planning} data-tracing={tracing} data-story-playing={storyPlaying && motion.running && worldVisible} data-trace-phase={tracing ? phase : undefined} data-trace-time={sequence ? Math.round(time) : undefined}>
-    <div className="future-scene-top"><span>{presentation === 'story' ? 'A place to live. A place worth keeping.' : 'A small version of a much bigger question'}</span><span className="future-model-label">{presentation === 'story' ? 'An illustrated example' : 'A toy planner'}</span></div>
+    <div className="future-scene-top"><span>{presentation === 'story' ? 'What should our request preserve?' : 'A small version of a much bigger question'}</span><span className="future-model-label">{presentation === 'story' ? 'An illustrated example' : 'A toy planner'}</span></div>
     {transport}
-    {presentation === 'interactive' && request}
+    {request}
     <svg ref={worldRef} className="future-world" viewBox="0 100 640 360" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
       <title id={`${id}-title`}>The same housing request, with one condition changed</title><desc id={`${id}-desc`}>{tracing ? phaseText : result} Both sites fit three blocks. This toy planner chooses the nearest site the request allows. The journey lengths belong to this drawing, not a real city.</desc>
       <defs>
@@ -161,11 +165,12 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
           <g className="future-park-cyclist" aria-hidden="true"><Cyclist/></g><Person x={185} y={339} color="#eeb986" size={.85}/><Person x={256} y={356} color="#b5d4cb" size={.85}/><Person x={269} y={365} color="#e6c46c" size={.58}/>
         </g>
       </g>
-      <g className="future-park-proposal" style={{ opacity: 1 - parkAmount }}><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings" style={{ transform: `scaleY(${.05 + .95 * (1 - parkAmount)})` }}><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
+      <g className="future-park-proposal" style={{ opacity: 1 - parkAmount }}><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings" style={{ opacity: homesMoving ? 0 : 1, transform: `scaleY(${.05 + .95 * (1 - parkAmount)})` }}><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
       <g className="future-distant-site" style={{ opacity: .25 + .75 * parkAmount }}><path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#091c2b" stroke="#51758a" strokeWidth=".7"/><path d="m448 399 92-43 76 35-92 44Z" fill="#25444b" stroke="#82a7ad" strokeWidth=".8"/><path d="m460 399 65 29 77-37" fill="none" stroke="#a3c9cb" strokeDasharray="3 5" strokeWidth="1"/>
-        <g className="future-remote-homes" style={{ opacity: parkAmount, transform: `translateY(${12 * (1 - parkAmount)}px)` }}><Home x={478} y={402} height={70} id={id} proposed/><Home x={531} y={378} height={82} id={id} proposed/><Home x={581} y={405} height={70} id={id} proposed/></g>
+        <g className="future-remote-homes" style={{ opacity: homesMoving ? 0 : parkAmount, transform: `translateY(${12 * (1 - parkAmount)}px)` }}><Home x={478} y={402} height={70} id={id} proposed/><Home x={531} y={378} height={82} id={id} proposed/><Home x={581} y={405} height={70} id={id} proposed/></g>
       </g>
       <g className="future-long-road" style={{ opacity: parkAmount }}><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#172c3b" strokeWidth="16"/><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#c3b492" strokeWidth="11"/><path className="future-commute" d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#fff1c8" strokeWidth="2" strokeDasharray="4 13"/><path d="M349 416v18m68-11v15m58-29v16" stroke="#60818d" strokeWidth="4"/><path d="m388 414 11 1 1 5-11-1Z" fill="#e8c996" stroke="#fff0cd" strokeWidth=".6"/></g>
+      {homesMoving && <g className="future-moving-homes" aria-hidden="true">{[[162,332,95,478,402,70],[224,305,112,531,378,82],[285,337,96,581,405,70]].map(([x,y,height,edgeX,edgeY,edgeHeight], index) => <Home key={index} x={x + (edgeX - x) * parkAmount} y={y + (edgeY - y) * parkAmount - Math.sin(parkAmount * Math.PI) * 35} height={height + (edgeHeight - height) * parkAmount} id={id} proposed/>)}</g>}
       <g className="future-tower" transform="translate(173 90) scale(.65)">
         <ellipse cx="494" cy="288" rx="86" ry="29" fill="#020b16"/>
         <path d="m414 279 79-39 83 38-78 42Z" fill={`url(#${id}-metal)`} stroke="#b5deef" strokeWidth=".8"/><path d="m414 279 84 41v12l-84-41Zm84 41 78-42v12l-78 42Z" fill="#1b344c" stroke="#658899" strokeWidth=".5"/>
@@ -201,7 +206,7 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
         })}
       </g>}
       {pending ? null : comparisonOpen ? <g className="future-walk-manual" transform={`translate(${walk.point[0]} ${walk.point[1]})`} aria-hidden="true"><Person x={0} y={0} size={1} color="#fff1cb"/></g> : <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>}
-      {tracing && <g className="future-request-trace" aria-hidden="true">
+      {planning && tracing && <g className="future-request-trace" aria-hidden="true">
         <path d="M353 362Q438 302 494 150" fill="none" stroke="#071522" strokeWidth="9"/>
         <path d="M353 362Q438 302 494 150" fill="none" stroke="#ffe1a2" strokeWidth="4" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - requestProgress}/>
         {time >= 1300 && time < 4200 && <><ellipse cx="494" cy="139" rx="43" ry="22" fill="#efce8b22" stroke="#ffe1a2" strokeWidth="2"/><circle cx="494" cy="139" r="6" fill="#ffe9b6"/></>}
@@ -213,7 +218,7 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
     {planning && <div className="future-site-key" aria-label="The two building sites">{CITY_SITES.map(site => <div key={site.id} data-selected={decisionReady && site.id === plan.id}><strong>{site.id === 'park' ? 'A · Park site' : 'B · Edge site'}</strong><span>{!decisionReady ? (site.id === 'park' ? 'Shorter way home' : 'Longer way home') : keepPark && !site.preservesPark ? 'Protected · ruled out' : site.id === plan.id ? 'Nearest allowed · chosen' : 'Allowed · farther away'}</span></div>)}</div>}
     {presentation === 'interactive' ? outcomes : <>
       <div className="future-story-caption"><p id={`${id}-story-readout`} aria-live="polite">{tracing ? phaseText : keepPark ? 'Three new blocks. Our park stays. But home is farther away.' : 'We asked for new homes. We forgot to say: keep our park.'}</p><button type="button" className="future-motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'City animation off: reduced motion' : motion.paused ? 'Play city illustration' : 'Pause city illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? 'Play motion' : 'Pause motion'}</button></div>
-      <details className="future-story-details" onToggle={event => { if (event.target !== event.currentTarget) return; setComparisonOpen(event.currentTarget.open); if (!event.currentTarget.open) { setSequence(null); setStoryPlaying(false); } }}><summary>{keepPark ? 'What if we forget the park?' : 'Can we keep the park?'} <span aria-hidden="true">+</span></summary>{request}
+      <details className="future-story-details" onToggle={event => { if (event.target !== event.currentTarget) return; setComparisonOpen(event.currentTarget.open); if (event.currentTarget.open) traceChange(lastChange.current?.from ?? keepPark, keepPark, true); else { setSequence(null); setStoryPlaying(false); } }}><summary>Follow the request <span aria-hidden="true">+</span></summary>
         {outcomes}</details>
     </>}
   </div>;
