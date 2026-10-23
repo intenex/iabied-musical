@@ -104,7 +104,7 @@ const DRAW_LOOKOUT = new THREE.Vector3(0.38, 0, -1.74);
 /** P7/P8: the skeptic stands back a little, watching her draw */
 const SKEPTIC_WATCH = new THREE.Vector3(2.35, 0, -1.4);
 const P7_CAM = { land: [new THREE.Vector3(1.5, 2.05, 0.85), new THREE.Vector3(0.85, 0.3, -1.7)], port: [new THREE.Vector3(1.1, 2.45, -0.6), new THREE.Vector3(1.08, 0.06, -1.65)] };
-const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.12, 2.35, -0.75), new THREE.Vector3(1.1, 0.04, -1.66)] };
+const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.3, 1.78, -0.42), new THREE.Vector3(1.28, 0.04, -1.72)] };
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
 /** exposure per shot */
