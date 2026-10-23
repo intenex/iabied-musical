@@ -6,7 +6,6 @@ import { V1 } from '../copy.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { UI, caption, card } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
-import { minJerk } from '../../../kit/motion.ts';
 import { Crowd } from '../../../heroes/mn-chorus.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
@@ -52,7 +51,19 @@ const BACKDROP = 0.75;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
 /** S5: the pull back out of the LED to the aisle (s) */
-const RACK_PULL = 2.9;
+const RACK_PULL = 3.0;
+/** S5: the share of the pull spent easing in and out (the rest runs at a constant zoom rate) */
+const RACK_EASE = 0.22;
+/** 0..1 at a constant rate between sine ease-in and ease-out ramps of share e at each end (C1) */
+function softLinear(x: number, e: number) {
+  const u = x < 0 ? 0 : x > 1 ? 1 : x;
+  // the constant segment's slope: two ramps (each v·e·2/π) and the middle (v·(1 − 2e)) add up to 1
+  const v = 1 / (1 - 2 * e + (4 * e) / Math.PI);
+  const ramp = (w: number) => ((v * e * 2) / Math.PI) * (1 - Math.cos((w / e) * (Math.PI / 2)));
+  if (u < e) return ramp(u);
+  if (u > 1 - e) return 1 - ramp(1 - u);
+  return ramp(e) + v * (u - e);
+}
 /** S5: how far from the LED the pull starts (m, x out of the rack into the aisle) */
 const RACK_NEAR = 0.075;
 const RACK_CAM = { pos: new THREE.Vector3(0.15, 1.45, 1.9), target: new THREE.Vector3(-0.1, 1.05, -5.5), fov: 38, fovP: 52 };
@@ -264,7 +275,9 @@ const section: CinemaSection = {
         // out of one blue LED (the subpixel we pushed into), back to the aisle
         const led = rack.ledAt(RACK_LED);
         // a calm pull: it holds on the blue LED a beat (the match to the subpixel), then eases back to the aisle
-        const u = minJerk(seg(t, s0, s0 + RACK_PULL));
+        // an even zoom: a constant rate with soft ends (RACK_EASE of the pull at each end), not a minimum-jerk
+        // ease whose middle ran at nearly twice the average rate
+        const u = softLinear(seg(t, s0, s0 + RACK_PULL), RACK_EASE);
         // (the lens's near plane is 5 cm: start just beyond it, the LED filling most of the frame)
         const near = led.clone().add(new THREE.Vector3(RACK_NEAR, 0, RACK_NEAR * 0.3));
         // the distance grows geometrically (an even zoom out; a linear pull from 7 cm raced through its start)
