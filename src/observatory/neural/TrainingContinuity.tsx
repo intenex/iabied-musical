@@ -3,7 +3,7 @@ import {color,fmt,percent} from './instruments.tsx';
 import {forward,metrics,type Network,type Point} from './model.ts';
 import {TrainingReplay,ReplayExample} from './TrainingReplay.tsx';
 import {type TrainingCheckpoint} from './training-replay-model.ts';
-import {PieceMap} from './TrainingParts.tsx';
+import {TrainingFlow} from './TrainingFlow.tsx';
 import {trainingParts,trainingPartScale,type TrainingBatch} from './training-parts-model.ts';
 
 const signed=(n:number)=>`${n>=0?'+':'−'}${fmt(Math.abs(n))}`;
@@ -34,20 +34,14 @@ export function TrainingContinuity({network:latest,data,point,onPoint,selected,o
   useEffect(()=>{setReplaying(false);setReplayIndex(0);},[latest]);
   const checkpoint=checkpoints[Math.min(replayIndex,checkpoints.length-1)],network=replaying?checkpoint.network:latest,step=replaying?checkpoint.step:latestStep,accuracy=replaying?metrics(network,data).accuracy:latestAccuracy;
   const id=useId(),current=trainingParts(network,...point),piece=current.parts[selected],other=current.logit-piece,scale=replaying?Math.max(...checkpoints.map(c=>trainingPartScale(c.network))):trainingPartScale(network,batch?.before),before=batch?trainingParts(batch.before,...point):undefined;
-  return <section className="nt-continuity" aria-labelledby={`${id}-title`} data-replaying={replaying} data-checkpoint={step} data-selected={selected} data-scale={scale} data-x={point[0]} data-y={point[1]} data-piece={piece} data-other={other} data-total={current.logit} data-probability={current.p}>
+  return <section className="nt-continuity nt-flow-continuity" aria-labelledby={`${id}-title`} data-replaying={replaying} data-checkpoint={step} data-selected={selected} data-scale={scale} data-x={point[0]} data-y={point[1]} data-piece={piece} data-other={other} data-total={current.logit} data-probability={current.p}>
     <div className="nt-focus-heading"><h3 id={`${id}-title`}>Small pieces. One prediction.</h3><span>{replaying?'REPLAY · ':''}{playing?'TRAINING':`${step} UPDATES`}</span></div>
     <p className="nt-focus-intro">{replaying?'Earlier calculations, same example dots.':'Train to change how these pieces combine.'}</p>
     {checkpoints.length>1&&<TrainingReplay checkpoints={checkpoints} index={replayIndex} onIndex={setReplayIndex} onOpen={onReplay} open={replaying} onToggle={setReplaying}>{replaying&&<ReplayExample checkpoints={checkpoints} index={replayIndex} data={data} point={point} onPoint={onPoint}/>}</TrainingReplay>}
-    <label className="nt-focus-selector"><span>Follow a piece</span><select aria-label="Follow a piece" value={selected} onChange={event=>onSelect(Number(event.target.value))}>{network.w.map((_,j)=><option key={j} value={j}>Piece {j+1} of {network.w.length}</option>)}</select></label>
-    <div className="nt-focus-fields">
-      <figure><figcaption>Piece {selected+1}<small>One contribution</small></figcaption><PieceMap network={network} index={selected} scale={scale} point={point}/><span className="nt-focus-field-key">Orange ← push → Teal</span></figure>
-      <span className="nt-focus-route" aria-hidden="true">→</span>
-      <figure><figcaption>All {network.w.length} together<small>Combined prediction</small></figcaption><PredictionMap network={network} data={data} point={point} onPoint={onPoint}/><span className="nt-focus-field-key">Tap here to move ⊕</span></figure>
-    </div>
-    <p className="nt-focus-legend">Dots = given answers · prediction colors = guesses</p>
+    <TrainingFlow network={network} point={point} selected={selected} onSelect={onSelect} scale={scale} playing={playing} onFollow={onReplay} prediction={<PredictionMap network={network} data={data} point={point} onPoint={onPoint}/>}/>
+    <p className="nt-focus-legend">Dots = given answers · output map = guesses</p>
     <div className="nt-focus-calculation" aria-live={playing?'off':'polite'} aria-atomic="true">
       <div className="nt-focus-coordinate">At both crosshairs <span>x {fmt(point[0])} · y {fmt(point[1])}</span></div>
-      <div className="nt-piece-sum"><span><small>Piece {selected+1}</small><b data-sign={piece>=0?'positive':'negative'}>{signed(piece)}</b></span><i aria-hidden="true">+</i><span><small>Other pieces<br/>&amp; offset</small><b>{signed(other)}</b></span><i aria-hidden="true">=</i><span className="nt-piece-total"><small>Total</small><b>{signed(current.logit)}</b></span></div>
       <div className="nt-focus-result"><span>Final bend → teal score</span><strong>{percent(current.p)}</strong></div>
       <div className="nt-conversion-bar" aria-hidden="true"><i style={{left:`${current.p*100}%`}}/></div><div className="nt-conversion-key"><span>0% orange</span><span>50%</span><span>100% teal</span></div>
       <p className="nt-focus-explanation">{piece>=0?`Piece ${selected+1} pushes toward teal here.`:`Piece ${selected+1} pushes toward orange here.`} The other pieces can reinforce or oppose it.</p>

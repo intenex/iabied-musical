@@ -13,7 +13,7 @@ const origin = new URL(base).origin;
 assert(['localhost', '127.0.0.1', '[::1]'].includes(new URL(base).hostname));
 await mkdir(output, { recursive: true });
 const checks: string[] = [], errors: string[] = [], blocked: string[] = [];
-const files = ['src/observatory/ArgumentAtlas.tsx', 'src/observatory/ArgumentInstrument.tsx', 'src/observatory/argument-inspector.css'];
+const files = ['src/observatory/ArgumentAtlas.tsx', 'src/observatory/ArgumentInstrument.tsx', 'src/observatory/argument-inspector.css', 'src/observatory/ClaimSupportScene.tsx', 'src/observatory/claim-support-scene.css'];
 const fingerprint = async () => Object.fromEntries(await Promise.all(files.map(async file => [file, createHash('sha256').update(await readFile(file)).digest('hex')])));
 const source = await fingerprint();
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
@@ -40,7 +40,7 @@ async function claim(page: Page, id: string) {
 }
 async function fit(page: Page, width: number) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px page fit`);
-  const boxes = await page.locator('.ac-link :is(button,select)').evaluateAll(elements => elements.map(element => {
+  const boxes = await page.locator('.ac-link :is(button,select)').evaluateAll(elements => elements.filter(element => element.getClientRects().length > 0).map(element => {
     const box = element.getBoundingClientRect();
     return { label: element.textContent?.slice(0, 60), width: box.width, height: box.height, left: box.left, right: box.right };
   }));
@@ -63,8 +63,8 @@ try {
     assert.equal(await inspector.locator('.ac-evidence').getAttribute('open'), null, 'Research begins optional');
     const link = inspector.locator('.ac-link');
     assert.equal(await link.getAttribute('data-direction'), 'support');
-    assert.equal(await link.locator('.ac-from').getAttribute('data-claim'), 'generalization');
-    assert.equal(await link.locator('.ac-to').getAttribute('data-claim'), 'conclusion');
+    assert.equal(await link.locator('.cs-source').getAttribute('data-claim'), 'generalization');
+    assert.equal(await link.locator('.cs-target').getAttribute('data-claim'), 'conclusion');
     const firstAction = await link.getByRole('button', { name: 'Set this support aside', exact: false }).boundingBox();
     assert(firstAction && firstAction.y >= 0 && firstAction.y + firstAction.height <= 900, `${width}px first intervention is visible at the direct claim landing`);
     await fit(page, width);
@@ -72,16 +72,16 @@ try {
     const setAside = link.getByRole('button', { name: 'Set this support aside', exact: false });
     await setAside.press('Enter');
     assert.equal(await link.getAttribute('data-aside'), 'true');
-    assert.match(await link.locator('[role=status]').innerText(), /may still have other support/);
-    assert.equal(await link.locator('.ac-to p').innerText(), ARGUMENT_CLAIMS.find(item => item.id === 'conclusion')!.summary, 'Questioning support never erases the authored conclusion');
-    assert.equal(await link.locator('.ac-from').evaluate(element => getComputedStyle(element).borderTopStyle), 'dashed', 'Aside has a non-color visual cue');
+    assert.match(await link.locator('[role=status]').innerText(), /other links stay visible/);
+    assert.equal(await link.locator('.cs-target p').innerText(), ARGUMENT_CLAIMS.find(item => item.id === 'conclusion')!.summary, 'Questioning support never erases the authored conclusion');
+    assert.equal(await link.locator('.cs-source').evaluate(element => getComputedStyle(element).borderTopStyle), 'dashed', 'Aside has a non-color visual cue');
     assert.equal(await link.getByRole('button', { name: 'Restore this support', exact: false }).getAttribute('aria-pressed'), 'true');
     await fit(page, width);
     await inspector.screenshot({ path: `${output}/${width}-aside.jpg`, type: 'jpeg', quality: 78 });
     await link.getByRole('button', { name: 'Restore this support', exact: false }).press('Space');
     assert.equal(await link.getAttribute('data-aside'), 'false');
     await link.getByRole('button', { name: 'What uses it?', exact: true }).press('Enter');
-    assert.equal(await link.locator('.ac-flow').count(), 0, 'Terminal claim invents no consequence');
+    assert.equal(await link.locator('.cs-support').count(), 0, 'Terminal claim invents no consequence');
     assert.match(await link.locator('.ac-end').innerText(), /No later claim/);
     await link.getByRole('button', { name: 'What supports it?', exact: true }).press('Enter');
     await link.getByLabel('Choose a supporting claim', { exact: false }).selectOption('power');
@@ -98,6 +98,7 @@ try {
     await fit(page, width);
     checks.push(`${width}px: two authored statements, aside/restore by keyboard, non-color state, terminal boundary, reset, focus, optional depth, static reduced motion, 44px targets, no page overflow or notebook write`);
     await page.goto(base + '#/map');
+    if (await page.locator('.ao-full-map').getAttribute('open') === null) await page.locator('.ao-full-map > summary').click();
     await page.locator('.ai-toolbar select').selectOption('agency');
     await page.locator('.ai-read-claim').getByRole('button', { name: 'Examine this claim', exact: false }).press('Enter');
     await page.waitForFunction(() => document.activeElement?.id === 'ob-atlas-selected-claim');
@@ -114,14 +115,14 @@ try {
         for (const direction of ['support', 'consequences'] as const) {
           await stage.getByRole('button', { name: direction === 'support' ? 'What supports it?' : 'What uses it?', exact: true }).click();
           const neighbours = direction === 'support' ? item.dependsOn : ARGUMENT_CLAIMS.filter(candidate => candidate.dependsOn.includes(item.id)).map(candidate => candidate.id);
-          if (!neighbours.length) { assert.equal(await stage.locator('.ac-flow').count(), 0); continue; }
+          if (!neighbours.length) { assert.equal(await stage.locator('.cs-support').count(), 0); continue; }
           for (const id of neighbours) {
             await stage.locator('select').selectOption(id);
             const from = direction === 'support' ? id : item.id, to = direction === 'support' ? item.id : id;
-            assert.equal(await stage.locator('.ac-from').getAttribute('data-claim'), from);
-            assert.equal(await stage.locator('.ac-to').getAttribute('data-claim'), to);
-            assert.equal(await stage.locator('.ac-from p').innerText(), ARGUMENT_CLAIMS.find(candidate => candidate.id === from)!.summary);
-            assert.equal(await stage.locator('.ac-to p').innerText(), ARGUMENT_CLAIMS.find(candidate => candidate.id === to)!.summary);
+            assert.equal(await stage.locator('.cs-source').getAttribute('data-claim'), from);
+            assert.equal(await stage.locator('.cs-target').getAttribute('data-claim'), to);
+            assert.equal(await stage.locator('.cs-source p').innerText(), ARGUMENT_CLAIMS.find(candidate => candidate.id === from)!.summary);
+            assert.equal(await stage.locator('.cs-target p').innerText(), ARGUMENT_CLAIMS.find(candidate => candidate.id === to)!.summary);
             await stage.getByRole('button', { name: 'Set this support aside', exact: false }).click();
             assert.equal(await stage.getAttribute('data-aside'), 'true');
             await stage.getByRole('button', { name: 'Restore this support', exact: false }).click();

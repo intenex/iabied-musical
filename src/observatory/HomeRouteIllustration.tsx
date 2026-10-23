@@ -1,16 +1,17 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import { ChallengePreview } from './ChallengePreview.tsx';
+import { TestCluePreview } from './TestCluePreview.tsx';
 import './home-route-illustration.css';
 
 const COPY: Record<string, { action: string; undo: string; before: string; after: string }> = {
-  test: { action: 'Change the example', undo: 'Restore the first example', before: 'The same easy example passes both tests.', after: 'A new example reveals a rule that fails.' },
   decide: { action: 'Add: keep the park', undo: 'Try just: more homes', before: '“Build more homes.” This proposal builds over the park.', after: 'The park stays. The homes move farther away. What else matters?' },
   imagine: { action: 'Make space for nature', undo: 'Return to the first design', before: 'A city grows. What should it leave room for?', after: 'A different choice gives trees room to grow.' },
 };
 
 export function HomeRouteIllustration({ kind }: { kind: string }) {
   if (kind === 'build') return <BuildPreview />;
+  if (kind === 'test') return <TestCluePreview />;
   if (kind === 'challenge') return <ChallengePreview />;
   return <IllustratedRoute kind={kind} />;
 }
@@ -62,7 +63,7 @@ function IllustratedRoute({ kind }: { kind: string }) {
   const id = `route-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [changed, setChanged] = useState(false);
   const motion = useHomeMotion<HTMLDivElement>();
-  const copy = COPY[kind] ?? COPY.test;
+  const copy = COPY[kind] ?? COPY.decide;
   return <div ref={motion.ref} className={`home-route-art route-${kind}`} data-motion={motion.running ? 'running' : 'paused'} data-changed={changed}>
     <svg viewBox="0 0 360 260" role="img" aria-label={changed ? copy.after : copy.before}>
       <defs>
@@ -72,10 +73,6 @@ function IllustratedRoute({ kind }: { kind: string }) {
       </defs>
       <ellipse cx="180" cy="133" rx="174" ry="119" fill={`url(#${id}-glow)`}/><ellipse cx="180" cy="225" rx="133" ry="16" fill="#020812" opacity=".7"/>
       {kind !== 'decide' && <path d="m41 202 136-62 143 62-136 44Z" fill={`url(#${id}-glass)`} stroke="#98b9ca" strokeOpacity=".3" strokeWidth=".7"/>}
-      {kind === 'test' && <g>
-        {[0,1].map(i=><g key={i} transform={`translate(${55+i*132} ${50+i*12})`}><path d="m0 0 92 8 12 12v123l-104-8Z" fill={`url(#${id}-metal)`} stroke="#bfd8e6" strokeWidth=".7"/><path d="m8 13 86 9v107l-86-8Z" fill={`url(#${id}-glass)`} stroke="#789fb5" strokeWidth=".7"/><path d="m8 94 86 9" stroke="#58788d" strokeWidth=".7"/><g className={i?'route-test-object second':'route-test-object'}><path d="m50 39 5 13 14 1-11 9 3 15-12-8-12 6 3-14-10-10 14 1Z" fill={i?'#d8b780':'currentColor'} stroke="#f5e1c3" strokeWidth=".6"/></g><circle className="route-test-new" cx="50" cy="58" r="17" fill="currentColor" stroke="#e5f1ed"/><path className="route-test-check" d="m40 112 8 7 15-13" fill="none" stroke="#a8ead8" strokeWidth="2"/>{i===1&&<path className="route-test-fail" d="m42 109 18 15m0-15-18 15" stroke="#f1b17e" strokeWidth="2"/>}</g>)}
-        <path className="route-scanner" d="m36 84 287 32" stroke="#e3f9fa" strokeWidth="1.5"/><text x="105" y="222" textAnchor="middle">RULE A</text><text x="244" y="222" textAnchor="middle">RULE B</text>
-      </g>}
       {kind === 'decide' && <g className="route-wish-city">
         <text x="180" y="24" textAnchor="middle" className="route-wish-request">{changed ? 'MORE HOMES + KEEP THE PARK' : 'THE REQUEST: MORE HOMES'}</text>
         <path d="m25 164 136-60 127 58-137 64-126-55Z" fill="#0a1b2a" stroke="#6b93a4" strokeWidth=".7"/><path d="m25 164 136-60 127 58-137 57Z" fill="#294c48" stroke="#95b4ae" strokeWidth=".8"/>
