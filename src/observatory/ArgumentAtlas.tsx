@@ -1,5 +1,5 @@
 import { InferenceBridge } from './InferenceBridge.tsx';
-import { ClaimSupportScene } from './ClaimSupportScene.tsx';
+import { ArgumentLinkQuestion } from './ArgumentLinkQuestion.tsx';
 import { ArgumentOpening } from './ArgumentOpening.tsx';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
@@ -57,9 +57,9 @@ function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) =
         <select id={selectId} value={linked.id} onChange={event => { setLinkId(event.target.value); setAside(false); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
       </div>
       <div className="ac-experiment" ref={experimentRef}><button type="button" aria-pressed={aside} aria-controls={`${selectId}-flow`} onClick={() => {setAside(value => !value);requestAnimationFrame(() => experimentRef.current?.scrollIntoView({block:'start',behavior:'instant'}));}}>{aside ? 'Restore this support' : 'Set this support aside'}<span aria-hidden="true">{aside ? '↶' : '−'}</span></button>
-        <p role="status">{aside ? <>This route of support needs reassessment. Look below: the selected link is disconnected, and the other links stay visible. This does not make the later claim false.</> : <>Try setting the supporting claim aside. What happens to the claim that uses it?</>}</p>
+        <p role="status">{aside ? <>This support is set aside. The question and the later claim remain open.</> : <>Try setting the supporting claim aside. What happens to the claim that uses it?</>}</p>
       </div>
-      <div id={`${selectId}-flow`}><ClaimSupportScene key={`${from!.id}-${to!.id}`} from={from!} to={to!} aside={aside} onSelect={onSelect}/></div>
+      <div id={`${selectId}-flow`}><ArgumentLinkQuestion key={`${from!.id}-${to!.id}`} from={from!} to={to!} aside={aside} onSelect={onSelect}/></div>
       <div className="ac-link-foot"><p>The arrow shows a dependency in the book’s reasoning, not proof that the later claim is true.</p><button type="button" onClick={() => onSelect(linked.id)}>Examine claim {String(ARGUMENT_CLAIMS.indexOf(linked) + 1).padStart(2, '0')} <span aria-hidden="true">↗</span></button></div>
     </> : <div className="ac-end"><p className="ac-end-claim">{claim.summary}</p><span className="ob-kicker">{direction === 'support' ? 'A starting point in this map' : 'The end of this map'}</span><p>{direction === 'support' ? 'No earlier claim is connected here. This starting claim still needs evidence; the map does not establish it.' : 'No later claim is connected here. Try “What supports it?” to examine the reasoning behind this claim.'}</p></div>}
   </section>;
