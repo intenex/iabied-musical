@@ -20,3 +20,23 @@ export function cityPlan(keepPark: boolean): CitySite {
 }
 
 export const cityTripSeconds = (site: CitySite) => cityRouteLength(site) / CITY_TRAVEL_SPEED;
+
+/** Sample the drawn polyline by distance, so both walkers cover equal ground per tick. */
+export function cityWalkAt(site: CitySite, elapsed: number) {
+  const length = cityRouteLength(site);
+  const distance = Math.min(length, Math.max(0, Number.isFinite(elapsed) ? elapsed : 0) * CITY_TRAVEL_SPEED);
+  let remaining = distance;
+  let point: readonly [number, number] = site.route[0];
+  for (let i = 1; i < site.route.length; i++) {
+    const from = site.route[i - 1]!, to = site.route[i]!;
+    const segment = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (remaining <= segment) {
+      const fraction = segment ? remaining / segment : 0;
+      point = [from[0] + (to[0] - from[0]) * fraction, from[1] + (to[1] - from[1]) * fraction];
+      break;
+    }
+    remaining -= segment;
+    point = to;
+  }
+  return { point, distance, progress: distance / length, arrived: distance >= length };
+}

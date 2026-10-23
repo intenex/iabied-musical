@@ -31,6 +31,10 @@ const book = (n: number): SourceLink => {
   if (n === 14) return { label: 'Book companion · resources index (no chapter 14 appendix)', url: 'https://ifanyonebuildsit.com/resources' };
   return { label: `Book companion · chapter ${n}`, url: `https://ifanyonebuildsit.com/${n}` };
 };
+/** Chapter metadata shared with the source finder; no book text is reproduced. */
+export const BOOK_CHAPTERS = Object.entries(chapterTitles).map(([number,title]) => ({
+  number:Number(number),title,part:Number(number)<=6?'I':Number(number)<=9?'II':'III',source:book(Number(number)),
+}));
 const goal: SourceLink = { label: 'Shah et al. · Goal Misgeneralization (2022)', url: 'https://arxiv.org/abs/2210.01790' };
 const faking: SourceLink = { label: 'Anthropic / Redwood · Alignment faking, including caveats (2024)', url: 'https://www.anthropic.com/research/alignment-faking' };
 const control: SourceLink = { label: 'Greenblatt et al. · AI Control (2023 / revised 2024)', url: 'https://arxiv.org/abs/2312.06942' };

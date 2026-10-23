@@ -1,6 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
-import { CITY_BLOCKS_REQUESTED, cityPlan, cityTripSeconds, cityRoutePath } from './home-city-model.ts';
+import { HomeCityWalk } from './HomeCityWalk.tsx';
+import { CITY_BLOCKS_REQUESTED, cityPlan, cityTripSeconds, cityRoutePath, cityWalkAt } from './home-city-model.ts';
 import './luminous-field.css';
 
 function Tree({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
@@ -38,7 +39,10 @@ function Person({ x, y, color = '#e5ad79', size = 1 }: { x: number; y: number; c
 export function LuminousField({ className = '', presentation = 'interactive' }: { className?: string; presentation?: 'interactive' | 'story' }) {
   const id = `future-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [keepPark, setKeepPark] = useState(presentation === 'story');
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [walkTime, setWalkTime] = useState(0);
   const plan = cityPlan(keepPark);
+  const walk = cityWalkAt(plan, walkTime);
   const route = cityRoutePath(plan);
   const motion = useHomeMotion<HTMLDivElement>();
   function changeCondition(value: boolean) {
@@ -58,6 +62,7 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
       <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{keepPark ? 'Longer' : 'Shorter'}</strong></span>
     </div>
     <p className="future-consequence" aria-live="polite" aria-atomic="true">{result}</p>
+    {presentation === 'story' && <HomeCityWalk keepPark={keepPark} active={comparisonOpen} cityRunning={motion.running} onTime={setWalkTime}/>}
     <p className="future-illustration-note">Two sites fit three blocks. This toy planner picks the nearest allowed site. Real AI may not follow our revisions; this is no safety test.</p></>;
   return <div ref={motion.ref} className={`future-scene ${className}`} data-presentation={presentation} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'}>
     <div className="future-scene-top"><span>{presentation === 'story' ? 'A place to live. A place worth keeping.' : 'A small version of a much bigger question'}</span><span className="future-model-label">{presentation === 'story' ? 'An illustrated example' : 'A toy planner'}</span></div>
@@ -111,11 +116,11 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
       <g className="future-current-journey" aria-hidden="true"><path d={route} fill="none" stroke="#0b1a28" strokeWidth="11" strokeLinejoin="round"/><path d={route} fill="none" stroke="#f2d59d" strokeWidth="2" strokeDasharray="4 5"/><circle cx={plan.route.at(-1)![0]} cy={plan.route.at(-1)![1]} r="5" fill="#f5d699" stroke="#102539" strokeWidth="2"/></g>
       <g className="future-people"><path d="m316 385 40-21 45 21-40 21Z" fill={`url(#${id}-metal)`} stroke="#9cbec9" strokeWidth=".7"/><path d="m316 385 45 21v9l-45-21Zm45 21 40-21v9l-40 21Z" fill="#173247" stroke="#7691a2" strokeWidth=".5"/><path d="m335 357 23-11 26 12-25 12Z" fill="#dbc399" stroke="#ffedc8" strokeWidth=".8"/><path d="m335 357 24 13v13l-24-13Zm24 13 25-12v13l-25 12Z" fill="#3a5356" stroke="#acbdb3" strokeWidth=".7"/><path d="m342 356 16-7 18 8-17 9Z" fill="#193a42" stroke="#bde6d6" strokeWidth=".9"/><Person x={326} y={386} color="#d7e5df" size={1.1}/><Person x={393} y={400} color="#e5b277" size={1.1}/><path d="m331 365 12-5m43 17-14-8" stroke="#f1d0a5" strokeWidth="3" strokeLinecap="round"/></g>
       <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill={keepPark ? '#c7e4ba' : '#e4b7a8'}>{keepPark ? 'OUR PARK STAYS' : 'PARK REPLACED'}</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">THREE NEW BLOCKS</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-remote-label" x="534" y="452" textAnchor="middle" fill="#c5dedf" fontSize="11">THREE NEW BLOCKS</text><text className="future-distance-label" x="350" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
-      <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>
+      {comparisonOpen ? <g className="future-walk-manual" transform={`translate(${walk.point[0]} ${walk.point[1]})`} aria-hidden="true"><Person x={0} y={0} size={1} color="#fff1cb"/></g> : <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>}
     </svg>
     {presentation === 'interactive' ? outcomes : <>
       <div className="future-story-caption"><p aria-live="polite">{keepPark ? 'Three new blocks. Our park stays. But home is farther away.' : 'We asked for new homes. We forgot to say: keep our park.'}</p><button type="button" className="future-motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'City animation off: reduced motion' : motion.paused ? 'Play city illustration' : 'Pause city illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? 'Play motion' : 'Pause motion'}</button></div>
-      <details className="future-story-details"><summary>{keepPark ? 'What if we forget the park?' : 'Can we keep the park?'} <span aria-hidden="true">+</span></summary>{request}{outcomes}</details>
+      <details className="future-story-details" onToggle={event => setComparisonOpen(event.currentTarget.open)}><summary>{keepPark ? 'What if we forget the park?' : 'Can we keep the park?'} <span aria-hidden="true">+</span></summary>{request}{outcomes}</details>
     </>}
   </div>;
 }

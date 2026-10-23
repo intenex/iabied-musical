@@ -1,5 +1,6 @@
 .rr-room { --rr-ice:#badde5; --rr-violet:#c6bbfa; --rr-edge:rgba(209,219,240,.18); color:#eaeaf1; }
 .rr-room * { box-sizing:border-box; }
+.rr-optional-desk{border:1px solid var(--rr-edge);border-radius:9px;margin:24px 0;background:#12141d88;overflow:clip}.rr-optional-desk>summary{padding:20px 22px;cursor:pointer;font:450 16px/1.6 var(--ob-sans);color:#d2d5e4;min-height:60px}.rr-optional-desk>summary>span{display:block;color:#a5adc2;font:12px/1.7 var(--ob-sans);margin-top:5px}.rr-optional-desk>.rr-workbench{border:0;border-top:1px solid var(--rr-edge);border-radius:0;box-shadow:none}.rr-optional-desk>.rr-workbench:before{display:none}
 .rr-room button,.rr-room a { -webkit-tap-highlight-color:transparent; }
 .rr-room button { font:inherit; cursor:pointer; }
 .rr-room button:focus-visible,.rr-room a:focus-visible,.rr-room summary:focus-visible { outline:2px solid #d4c8ff; outline-offset:5px; }

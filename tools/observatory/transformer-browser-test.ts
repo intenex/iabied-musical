@@ -43,7 +43,17 @@ async function compare(page:Page,query:string,gain:number,mlp:number,residual:bo
   ];
   for(const n of allStations?[0,1,2,3,4,5]:[Number(await page.locator('.tf-workbench').getAttribute('data-stage'))]){
     if(allStations)await station(page,n);
-    for(const [name,values] of expected[n]){
+    if(n===3){
+      const circuit=page.locator('.tm-circuit'),unit=Number(await circuit.getAttribute('data-unit'));
+      close(JSON.parse((await circuit.getAttribute('data-input'))!),t.mixed);
+      close(await circuit.locator('.tm-heading button output').evaluateAll(es=>es.map(e=>Number(e.textContent!.replace('−','-')))),t.hidden.map(v=>Number(v.toFixed(3))));
+      const pre=unit===0?t.mixed[0]-.3*t.mixed[1]:t.mixed[1]-.5*t.mixed[0];
+      close([Number(await circuit.getAttribute('data-preactivation')),Number(await circuit.getAttribute('data-activation'))],[pre,t.hidden[unit]]);
+      close(await circuit.locator('[data-write-coordinate]').evaluateAll(es=>es.map(e=>Number(e.getAttribute('data-value')))),t.mlp);
+      const products=unit===0?[t.mixed[0],-.3*t.mixed[1]]:[-.5*t.mixed[0],t.mixed[1]];
+      close(await circuit.locator('[data-product]').evaluateAll(es=>es.map(e=>Number(e.getAttribute('data-value')))),products);
+    }
+    for(const [name,values] of n===3?[]:expected[n]){
       const cartridge=page.locator(`.tf-chamber [data-vector="${name}"]`);
       close(JSON.parse((await cartridge.getAttribute('data-values'))!),values);
       assert.deepEqual(await cartridge.locator('output').allTextContents(),values.map(format));

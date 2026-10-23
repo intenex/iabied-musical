@@ -96,6 +96,7 @@ try {
     }
 
     await page.goto(`${base}#/sources`);
+    await page.locator('.rr-optional-desk > summary').click();
     await page.locator('.rr-workbench').waitFor();
     const sourceStorage = await storage(page);
     const buttonNames = ['File as an observed finding', 'File as an argument or inference', 'File as an analogy or scenario', 'File as an authored toy model', 'File as an observed finding', 'File as an analogy or scenario'];

@@ -16,7 +16,7 @@ try{for(const [width,height] of [[320,400],[390,844],[1440,900]]){
   const errors:string[]=[],blocked:string[]=[];
   await context.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==base.origin||request.method()!=='GET'||url.pathname.startsWith('/api/')){blocked.push(`${request.method()} ${url.href}`);return route.abort();}return route.continue();});
   const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(`${base}#/sources`);await page.locator('.rr-workbench').waitFor();
+  await page.goto(`${base}#/sources`);await page.locator('.rr-optional-desk > summary').click();await page.locator('.rr-workbench').waitFor();
   const storage=await page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
   const cases=width===390?[0,1,2,3,4,5]:[0,3];let readers=0,tabs=0;
   for(const [examined,index] of cases.entries()){
@@ -60,7 +60,7 @@ try{for(const [width,height] of [[320,400],[390,844],[1440,900]]){
   await page.getByRole('button',{name:'Try this one again',exact:true}).click();
   assert.equal(await page.locator('.rr-examined').count(),cases.length-1);
   assert.equal(await page.getByRole('button',{name:'File as an observed finding',exact:true}).evaluate(element=>element===document.activeElement),true);
-  await page.reload();await page.locator('.rr-workbench').waitFor();assert.equal(await page.locator('.rr-examined').count(),0);
+  await page.reload();await page.locator('.rr-optional-desk > summary').click();await page.locator('.rr-workbench').waitFor();assert.equal(await page.locator('.rr-examined').count(),0);
   assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
   checks.push({width,height,cases:cases.length,readers,tabs,choicesAndLensPreserved:true,exactFocus:true,noStorageWrites:true,retryAndReload:true,errors,blocked});
   await context.close();

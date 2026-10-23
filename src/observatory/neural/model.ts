@@ -1,4 +1,5 @@
 /** Fully local numerical teaching models. No network calls or hidden pretrained weights. */
+import { transformerMlpTrace } from './transformer-mlp-model.ts';
 export type Point = {x:number;y:number;label:number};
 export type Task = 'xor'|'line'|'shortcut';
 export type Network = {w:number[][];b:number[];v:number[];c:number;linear:boolean};
@@ -67,8 +68,7 @@ export function causalRun(mode:Intervention,strength=1) {
 export function transformerTrace(query:number[],attentionGain=1,mlpGain=1,residual=true) {
   const embedding=[.7,-.3],context=attention(query).output.map(v=>v*attentionGain);
   const mixed=embedding.map((v,i)=>(residual?v:0)+context[i]);
-  const hidden=[Math.max(0,mixed[0]-.3*mixed[1]),Math.max(0,mixed[1]-.5*mixed[0])];
-  const mlp=[.35*hidden[0]-.2*hidden[1],-.1*hidden[0]+.6*hidden[1]].map(v=>v*mlpGain);
+  const {hidden,write:mlp}=transformerMlpTrace(mixed,mlpGain);
   const final=mixed.map((v,i)=>v+mlp[i]);
   const logits=[final[0]-.2*final[1],-.7*final[0],final[1],.6*final[0]+.3*final[1]];
   return {embedding,context,mixed,hidden,mlp,final,logits,probs:softmax(logits)};

@@ -1,6 +1,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {attention,KEYS,TOKENS,VALUES,transformerTrace} from './model.ts';
 import {TransformerLens} from './TransformerLens.tsx';
+import {TransformerMlpCircuit} from './TransformerMlpCircuit.tsx';
 import './transformer.css';
 
 const STATIONS=[
@@ -50,11 +51,11 @@ function AttentionCircuit({q,a,source}:{q:number[];a:Attention;source:number}){
     <div className="tf-circuit-receipt"><p><b>{TOKENS[source]} · selected route</b></p><code>score = ({number(q[0])} × {number(KEYS[source][0])} + {number(q[1])} × {number(KEYS[source][1])}) / √2 = {number(a.scores[source])}<br/>share = exp(score − largest score) / Σ exp(each score − largest score)<br/>share = {number(exp[source])} / {number(total)} = {a.weights[source].toFixed(6)}<br/>mixture = sum of all six share × value vectors = {vector(a.output)}</code><p>Subtracting the largest score keeps the exponential calculation stable and leaves the shares unchanged. The bar heights use a common 0–100% scale; route thickness is proportional to the same shares. Selection only inspects a route.</p></div>
   </section>;
 }
-function Chamber({stage,t,gain,residual,baseContext,a,source,onSelect}:{stage:number;t:Trace;gain:number;residual:boolean;baseContext:number[];a:Attention;source:number;onSelect:(source:number)=>void}){
+function Chamber({stage,t,gain,mlpGain,residual,baseContext,a,source,onSelect,onInteract}:{stage:number;t:Trace;gain:number;mlpGain:number;residual:boolean;baseContext:number[];a:Attention;source:number;onSelect:(source:number)=>void;onInteract:()=>void}){
   if(stage===0)return <div className="tf-embedding-scene"><div className="tf-token"><span>input token</span><strong>door</strong><small>assigned lookup</small></div><span className="tf-flow-arrow" aria-hidden="true">→</span><Cartridge name="embedding" label="Token vector · r₀" values={t.embedding}/><p className="tf-scene-note">Two coordinates, x and y.<br/>Their meanings are assigned for this demonstration.</p></div>;
   if(stage===1)return <><AttentionRoutes a={a} source={source} onSelect={onSelect}/><div className="tf-attention-scene"><Cartridge name="context-unscaled" label="Sum · mixture" kind="attention" values={baseContext}/><span className="tf-gain-lens"><small>gain</small><b>× {gain.toFixed(2)}</b></span><Cartridge name="context" label="Attention write" kind="attention" values={t.context}/></div></>;
   if(stage===2)return <Addition input={residual?t.embedding:[0,0]} write={t.context} output={t.mixed} original/>;
-  if(stage===3)return <><div className="tf-operation-grid tf-mlp-operation"><Cartridge name="mixed" label="Incoming stream" values={t.mixed}/><span className="tf-flow-arrow" aria-hidden="true">→</span><Cartridge name="hidden" label="After ReLU" coordinates={['h₁','h₂']} kind="hidden" values={t.hidden}/><span className="tf-flow-arrow" aria-hidden="true">→</span><Cartridge name="mlp" label="MLP write" kind="mlp" values={t.mlp}/></div><p className="tf-scene-note tf-mlp-note">Hidden h₁ / h₂ use a separate space. ReLU replaces negative values with zero.</p></>;
+  if(stage===3)return <TransformerMlpCircuit input={t.mixed} gain={mlpGain} onInteract={onInteract}/>;
   if(stage===4)return <Addition input={t.mixed} write={t.mlp} output={t.final}/>;
   return <div className="tf-readout-scene"><Cartridge name="final" label="Final stream · r₂" values={t.final}/><span className="tf-flow-arrow" aria-hidden="true">→</span><div className="tf-logit-list"><span>Output weights → score</span>{WORDS.map((word,i)=><div key={word}><span>{word}<small>{['x − 0.2y','−0.7x','y','0.6x + 0.3y'][i]}</small></span><output data-logit={i} data-value={t.logits[i]}>{number(t.logits[i])}</output></div>)}</div></div>;
 }
@@ -113,7 +114,7 @@ export function TransformerDemo(){
           <div className="tf-current" aria-live="polite" aria-atomic="true"><h3>{current.title}</h3><p>{current.detail}</p></div>
           <div className={`tf-chamber tf-chamber-${stage}`} ref={chamber} role="group" aria-label={`${stage+1}. ${current.label}`}>
             <div className="tf-chamber-heading"><span>{stage===5?'FINAL READOUT':stage===3?'TRANSFORM → WRITE':'FOLLOW THE NUMBERS'}</span><span>x / y</span></div>
-            <div className="tf-chamber-interior"><Chamber stage={stage} t={t} gain={gain} residual={residual} baseContext={baseContext} a={a} source={source} onSelect={next=>{setPlaying(false);setSource(next);}}/></div>
+            <div className="tf-chamber-interior"><Chamber stage={stage} t={t} gain={gain} mlpGain={mlp} residual={residual} baseContext={baseContext} a={a} source={source} onSelect={next=>{setPlaying(false);setSource(next);}} onInteract={()=>setPlaying(false)}/></div>
             {stage<5?<div className={`tf-bypass ${stage<3&&!residual?'tf-bypass-removed':''}`} data-values={JSON.stringify(stage<3?original:t.mixed)}><svg viewBox="0 0 480 48" preserveAspectRatio="none" aria-hidden="true"><path d="M8 5V24Q8 38 22 38H458Q472 38 472 24V5"/><path d="m466 11 6-6 6 6"/></svg><span><i aria-hidden="true"/>{stage<3?(residual?'Original bypass':'Original bypass removed'):'Incoming stream bypasses MLP'} <strong>{vector(stage<3?original:t.mixed)}</strong></span></div>:<p className="tf-readout-route">Final stream <span>→</span> four scores <span>→</span> softmax</p>}
             <div className="tf-scale"><span>Vector gauges · shared scale</span><span>−4 <i/> 0 <i/> +4</span></div>
           </div>
