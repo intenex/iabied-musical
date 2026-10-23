@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TRANSFORMER_MLP_READ, TRANSFORMER_MLP_WRITE, transformerMlpTrace } from './transformer-mlp-model.ts';
+import { TransformerNeuronTest } from './TransformerNeuronTest.tsx';
 import './transformer-mlp-circuit.css';
 
 const number = (value: number) => (Math.abs(value) < .0005 ? 0 : value).toFixed(3).replace('-', '−');
@@ -73,5 +74,6 @@ export function TransformerMlpCircuit({ input, gain, onInteract }: { input: numb
     </div>)}</div>
     <div className="tm-foot"><p>{pre <= 0 ? 'Zero activation means zero contribution along both outgoing wires.' : 'One activation can add to one coordinate and subtract from another.'}</p>{reduced ? <span>Reduced motion · use the steps</span> : <button onClick={animate} aria-pressed={moving}>{moving ? 'Pause flow' : progress < 1 ? 'Resume flow' : 'Trace this neuron'}</button>}<button className="tm-mobile-next" onClick={() => { onInteract(); stop(); setPart(value => 1 - value); }}>{part === 0 ? 'Follow the write →' : '← Back to the gate'}</button></div>
     <p className="tm-try">Try <b>Color direction</b>, then vary <b>Attention contribution</b>. Can you make h2 cross zero? Neuron selection only inspects; the controls change the actual stream.</p>
+    <TransformerNeuronTest key={unit} input={input} gain={gain} unit={unit} onInteract={() => { onInteract(); stop(); }}/>
   </div>;
 }

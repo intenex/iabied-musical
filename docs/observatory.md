@@ -4,7 +4,7 @@ The musical supplies the emotional experience. The Observatory lets a visitor te
 
 ## The experience
 
-The entrance is an interactive astronomical instrument with three lenses: capability, objectives, and control. Visitors can start as a newcomer, a skeptic, someone who wants the reasoning, or someone who needs space. No profile is inferred and no agreement score is kept.
+The entrance puts the musical first. An optional animated city-planning example lets visitors change a request, inspect the two-site choice, and follow its consequences. The companion then offers small experiments and question-led routes into learning, evidence and objections. No profile is inferred and no agreement score is kept.
 
 1. **The Wish Machine.** Make a prediction, specify a greenhouse objective, change optimization pressure and guardrails, and inspect the resulting garden. Seven fixed plans make the difference between a measured goal and wider wellbeing visible. Every rule and invented score is inspectable. Both successful and undesirable outcomes are possible.
 2. **The Decision Room.** Set a system’s capability, choose deployment controls, and select the assumed world. Trace where a failure could be caught, how its reach could be limited, and what might be reversible. The visitor chooses the hidden failure assumption; the experience does not smuggle in inevitable catastrophe.
@@ -15,10 +15,10 @@ The entrance is an interactive astronomical instrument with three lenses: capabi
 7. **The Treaty Table.** A six-round coordination game with inspectable payoffs, verification costs, enforcement assumptions and three published neighbor strategies. Changing settings affects future rounds while the record preserves earlier terms.
 8. **The Court of Possible Futures.** Nine sourced premises can be assembled into the strongest case, the strongest challenge, and evidence that would change the visitor’s mind. Visitors write their own brief; no synthetic jury score or forced conclusion is generated.
 9. **A Letter from Tomorrow.** An explicitly fictional future changes with oversight, benefit distribution and cooperation assumptions. The visitor writes a private letter and explicitly chooses whether to export it or append a copy to field notes.
-10. **The Evidence Observatory.** Forty-three primary-source research records across six categories, with visual mechanisms, methods, findings, limits and original-source links. Search, intersecting filters, two-study comparison, four reading journeys and stable study deep links make the material explorable. The reading depth and source-check date are visible. This is a curated collection, not an exhaustive review.
+10. **The Evidence Observatory.** A curated collection of primary-source studies and documented incidents, with interactive mechanisms, methods, findings, limits and original-source links. Search, intersecting filters, two-study comparison, reading journeys, evidence connections and stable study deep links make the material explorable. The reading depth and source-check date are visible. This is a curated collection, not an exhaustive review.
 11. **Field notes and the Reading Room.** Browser-local reflections and claim positions can be exported or erased. A blocked-storage browser keeps notes in memory with an explicit warning. The method explains the differences between findings, arguments, analogies, fictional scenarios, and toy models.
 
-The visual language uses the existing locally hosted fonts with dark instrument panels, cream type, brass accents, and teal diagrams. Interaction changes the argument or experiment state; no continuous motion or new cinematic engine is required. Mobile, keyboard, and reduced-motion use are first-class.
+The visual language uses locally hosted fonts, dark instrument panels, warm highlights and precise diagrams. Finite animations follow actual changes in the authored experiments; pause controls and manual steps support inspection. Optional depth keeps the opening approachable. Mobile, keyboard and reduced-motion use are design requirements; per-wave receipts distinguish runtime checks from source-only checks.
 
 ## Run and verify
 
