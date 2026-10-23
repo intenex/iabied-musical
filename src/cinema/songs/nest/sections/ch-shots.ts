@@ -160,8 +160,11 @@ const HERE_TRAILS = [6, 11, 0];
 const HERE_GLOW = { core: [16, 26], coreK: [0.9, 2.2], halo: [90, 70], haloK: [0.25, 0.45], light: 0.12 };
 /** the GlowPoints slot used for the nest's halo (slots 1.. are the comets) */
 const HALO_SLOT = 40;
-/** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start */
-const BIRDS_INST = { at: new THREE.Vector3(-0.42, 0.0, 0.32), size: 0.3 };
+/** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start.
+ *  It stands clear in front of him (it used to stand against his breast: its dial read as pushed into him) */
+const BIRDS_INST = { at: new THREE.Vector3(-0.56, 0.0, 0.42), size: 0.3 };
+/** ch3 HERE: how far the macro camera follows the instrument's move from its old spot (the framing is kept) */
+const BIRDS_INST_SHIFT = new THREE.Vector3(-0.14, 0, 0.1);
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
 const HERE3_CLEAR = [0.9, 0.4];
 const HERE3_TILT = 0;
@@ -723,8 +726,8 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     // a macro on their instrument, then the pull-back
     const H3 = P ? HERE3_CAM.port : HERE3_CAM.land;
     const k0 = easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9));
-    const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(0.92), k0));
-    const t0 = home.clone().add(H3[1]);
+    const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(0.92), k0)).add(BIRDS_INST_SHIFT);
+    const t0 = home.clone().add(H3[1]).add(BIRDS_INST_SHIFT);
     // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
     const p1 = mix3(H0[0], H0[1], k);
     p1.y = groundY(p1.x, p1.z) + lerp(HERE3_CLEAR[0], HERE3_CLEAR[1], Math.sqrt(k));

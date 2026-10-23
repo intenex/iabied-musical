@@ -4,6 +4,7 @@ import { Nest } from '../../../heroes/cn-nest.ts';
 import { CN } from '../palette.ts';
 import { Embers, slabGeometry, boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
+import { hopState, poseHop } from './bird-moves.ts';
 
 /**
  * VERSE 3 · the festival set (builder D), on builder A's world (heroes/cn-world.ts):
@@ -57,6 +58,8 @@ export const ROCK_TOP = 0.3;
 export const CROWD_TURN = 0.75;
 /** the elder's facing once it's in place (rad; -π/2 = toward the heap, in profile to the B camera) */
 export const OLD_YAW = -Math.PI * 0.42;
+/** the elder starts on the plinth this far from its spot by the heap (m, plinth local) and hops in */
+export const OLD_HOP_FROM = V(0.34, 0, -0.06);
 
 export interface FestState {
   t: number;
@@ -72,6 +75,8 @@ export interface FestState {
   away: number;
   /** the old bird: walk-in 0..1, a peck pulse 0..1, a nod pulse 0..1 */
   oldWalk: number;
+  /** the old bird's two hops to the heap: takeoff times (s); without them it stands at the heap (oldWalk 1) */
+  oldHops?: number[];
   oldPeck: number;
   oldNod: number;
   /** where the old bird looks (world), e.g. the row being laid */
@@ -196,26 +201,31 @@ export class Festival {
         scale: 0.9 + 0.2 * h1(seed * 1.9),
       };
     });
-    // the old bird
-    const w = s.oldWalk;
-    const ease = w * w * (3 - 2 * w);
-    const from = Festival.OLD_FROM.clone();
-    from.y = groundY(FEST_XZ.x + from.x, FEST_XZ.z + from.z) - this.origin.y;
-    const pos = from.lerp(Festival.OLD_AT, ease);
-    // a little hop up onto the plinth half-way
-    pos.y += Math.sin(Math.min(1, Math.max(0, (w - 0.35) / 0.3)) * Math.PI) * 0.08;
-    const face = Math.atan2(Festival.OLD_AT.x - Festival.OLD_FROM.x, Festival.OLD_AT.z - Festival.OLD_FROM.z);
-    // walking, then turned to the heap and the grid (between them, in front of it)
-    // ...in profile to the camera (backlit by the moon it must read as a bird's silhouette, never a round blob)
-    const yaw = THREE.MathUtils.lerp(face, OLD_YAW, Math.min(1, Math.max(0, (w - 0.8) / 0.2)));
-    this.old.pose({
-      t,
-      pos,
-      yaw,
-      action: s.oldPeck > 0.02 ? 'peck' : 'idle',
-      u: s.oldPeck > 0.02 ? 0.5 - 0.5 * Math.cos(Math.PI * s.oldPeck) : undefined,
-      look: s.oldLook ?? null,
-      head: { pitch: 0.25 * s.oldNod },
-    });
+    // the old bird: two hops along the plinth to the heap (keyed to "someone"), then the peck on "laid"
+    // (it used to slide 1.9 m across the turf in 0.75 s with one bounce)
+    const from = Festival.OLD_AT.clone().add(OLD_HOP_FROM);
+    const mid = from.clone().lerp(Festival.OLD_AT, 0.5);
+    const hops = s.oldHops ?? [];
+    const st =
+      hops.length >= 2
+        ? hopState(t, from, [
+            { t: hops[0], to: mid, h: 0.05, air: 0.2 },
+            { t: hops[1], to: Festival.OLD_AT.clone(), h: 0.05, air: 0.2 },
+          ])
+        : hopState(t, s.oldWalk > 0.5 ? Festival.OLD_AT.clone() : from, []);
+    const face = Math.atan2(Festival.OLD_AT.x - from.x, Festival.OLD_AT.z - from.z);
+    // hopping toward the heap, then turned to the heap and the grid (in profile to the camera)
+    const turned = hops.length >= 2 ? Math.min(1, Math.max(0, (t - hops[1] - 0.3) / 0.35)) : 1;
+    const yaw = THREE.MathUtils.lerp(face, OLD_YAW, turned * turned * (3 - 2 * turned));
+    const base = { t, yaw, look: s.oldLook ?? null, head: { pitch: 0.25 * s.oldNod } };
+    if (s.oldPeck > 0.02) {
+      this.old.pose({
+        ...base,
+        pos: st.pos,
+        action: 'peck',
+        u: 0.5 - 0.5 * Math.cos(Math.PI * s.oldPeck),
+        look: s.oldLook ?? null,
+      });
+    } else poseHop(this.old, st, base);
   }
 }

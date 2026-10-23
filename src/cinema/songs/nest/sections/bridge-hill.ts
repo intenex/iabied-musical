@@ -99,7 +99,11 @@ export class Hill {
       her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt };
     } else if (P.shot === 'E1') {
       him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: starAt };
-      her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: (P.turn ?? 0) > 0.5 ? this.him.headWorld() : starAt, head: { tilt: 0.15 * (P.turn ?? 0) } };
+      // her head turns from the star to him (a blend of the two looks: it used to snap at turn 0.5)
+      const tk = P.turn ?? 0;
+      const turnK = tk * tk * (3 - 2 * tk);
+      this.him.pose(him);
+      her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt.clone().lerp(this.him.headWorld(), turnK), head: { tilt: 0.15 * tk } };
     } else if (P.shot === 'F') {
       him = { t, pos: HILL.him, yaw: HILL.yaw, action: 'lie', look: starAt };
       her = { t, pos: HILL.her, yaw: HILL.yaw, action: 'lie', look: starAt };

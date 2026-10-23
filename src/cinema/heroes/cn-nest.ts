@@ -407,6 +407,10 @@ function radiusOf(slots: Slot[], s: number) {
 const HEAP = { r: 0.88, crown: 0.9, scale: 1.5 };
 /** the warm light a lit nest throws on the grass and the birds (point light intensity per 10 cm of radius) */
 const LIGHT_K = 0.15;
+/** the 7 × 13 grid: each stone flies for this many rows' worth of time (it lands on its row's beat), and its
+ *  arc's peak clears the cairn's crown by this many stone half-lengths (it never passes through the heap) */
+const GRID_FLIGHT = 2;
+const GRID_CLEAR = 2.5;
 
 export interface NestOpts {
   n: number;
@@ -443,6 +447,7 @@ export class Nest {
   readonly radius: number;
   glowNow = 0;
   private slots: Slot[];
+  private layout: 'nest' | 'heap' | 'row' = 'nest';
   private meshes: THREE.InstancedMesh[] = [];
   private mat: THREE.MeshPhysicalMaterial;
   private rim?: THREE.Mesh;
@@ -458,6 +463,7 @@ export class Nest {
     this.s = o.stone ?? 0.028;
     this.seed = o.seed ?? 1;
     const layout = o.layout ?? 'nest';
+    this.layout = layout;
     this.slots = layout === 'heap' ? heapLayout(this.n, this.s) : layout === 'row' ? rowLayout(this.n, this.s) : nestLayout(this.n, this.s);
     this.radius = radiusOf(this.slots, this.s);
     const geos = riverStoneGeometries();
@@ -575,13 +581,22 @@ export class Nest {
       if (grid && vis) {
         const row = Math.floor(i / grid.cols);
         const colI = i % grid.cols;
-        const kr = Math.min(1, Math.max(0, grid.done - row));
+        // each stone's flight spans GRID_FLIGHT rows' worth of time and still lands on its row's beat
+        // (stones leave the crown first: slot 0 is the top of the cairn)
+        const start = Math.max(0, row - (GRID_FLIGHT - 1));
+        const kr = Math.min(1, Math.max(0, (grid.done - start) / (row + 1 - start)));
         const kc = Math.min(1, Math.max(0, kr * 1.7 - (colI / Math.max(1, grid.cols - 1)) * 0.7));
         const e = kc < 0.5 ? 4 * kc * kc * kc : 1 - Math.pow(-2 * kc + 2, 3) / 2;
         if (e > 0) {
           const gp = this.gridLocal(i, grid, gap, st.gridAt);
-          p.lerp(gp, e);
-          p.y += Math.sin(e * Math.PI) * this.s * 0.8;
+          // an arc OVER the cairn (it used to slide straight through the stones still in it): a quadratic
+          // curve whose peak clears the heap's crown by GRID_CLEAR stones
+          const p0 = p.clone();
+          const peak = Math.max(p0.y, gp.y, this.heapTop()) + this.s * GRID_CLEAR;
+          const c = p0.clone().lerp(gp, 0.5);
+          c.y = 2 * peak - (p0.y + gp.y) / 2;
+          const a = 1 - e;
+          p = p0.multiplyScalar(a * a).addScaledVector(c, 2 * a * e).addScaledVector(gp, e * e);
           s = this.scales[i] * THREE.MathUtils.lerp(sl.k ?? 1, 1, e);
           q.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (h1(i * 4.1) - 0.5) * 0.3), e);
         }
@@ -634,6 +649,11 @@ export class Nest {
     if (this.light) this.light.intensity = g * (LIGHT_K + flash * 0.12) * flick * Math.max(1, this.radius / 0.1) * (st.light ?? 1);
   }
 
+  /** the cairn's crown height (local y; 0 for a woven nest) */
+  private heapTop() {
+    if (this.layout !== 'heap') return 0;
+    return heapSize(this.n, this.s).Hc + this.s;
+  }
   stoneWorld(i: number) {
     this.group.updateMatrixWorld(true);
     return this.cur[Math.min(i, this.n - 1)].clone().applyMatrix4(this.group.matrixWorld);

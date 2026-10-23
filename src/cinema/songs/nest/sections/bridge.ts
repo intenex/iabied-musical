@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, smooth, lerp, clamp01, shake } from '../../../kit/anim.ts';
+import { easeIO } from '../../../kit/motion.ts';
 import { compassReady, MindInstrument, moonEnv } from '../../../heroes/cn-compass.ts';
 import { CityConstellation, MindPattern } from './bridge-city.ts';
 import { Flight } from './bridge-flight.ts';
@@ -78,7 +79,9 @@ const A_PAN_SHUTTER = 0.1;
 /** A: the read-along sits in the calm sky between the birds and the star */
 const A_LYRIC_PLACE = 0.2;
 /** A: the wing starts rising this long before "See", fully up this long after */
-const A_WING: [number, number] = [0.5, 0.05];
+const A_WING: [number, number] = [0.5, 0.3];
+/** A: the raise's ease: a quick lift and a long soft arrival (in, out powers; motion.ts easeIO) */
+const A_WING_EASE: [number, number] = [1.6, 3.2];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
 const FLIGHT_SHUTTER = 0.22;
 /** C: the datacenter. The seed of the mind on the floor, the growth box, the instrument at its heart */
@@ -203,7 +206,7 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   const fov0 = cin.portrait ? A_CAM.fovP : A_CAM.fov;
   const fov = fov0 * lerp(1, A_CAM.pushFov, push);
   cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: A_CAM.aperture * (1 - pan), focus: lerp(pos.distanceTo(HILL.him), 300, pan) });
-  hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2), grassHeight: A_CAM.grass, camAt: pos });
+  hill.pose(cin, sub, { shot: 'A', t, wing: easeIO(seg(t, T.see - A_WING[0], T.see + A_WING[1]), A_WING_EASE[0], A_WING_EASE[1]), solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2), grassHeight: A_CAM.grass, camAt: pos });
   Object.assign(cin.grade, NIGHT_GRADE);
   cin.grade.saturation = 0.8;
   cin.grade.exposure = 1.08;

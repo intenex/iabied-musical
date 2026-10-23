@@ -84,8 +84,10 @@ const CHIP_IN = 0.5;
 const CHIP_OUT = 0.6;
 /** B: each grid row takes one eighth note to slide in; the count-off pops this long after it lands */
 const ROW_TICK_LAG = 0.02;
-/** B: the old bird walks in over this long from "someone" */
+/** B: the old bird walks in over this long from "someone" (G and A only: B hops it in, OLD_HOPS) */
 const OLD_WALK = 0.75;
+/** B: the old bird's two hops to the heap: takeoffs (s after "someone") */
+const OLD_HOPS: [number, number] = [-0.12, 0.16];
 /** B: the glow drains over [wall1 + DRAIN_LAG, wallEnd + DRAIN_TAIL] */
 const DRAIN_LAG = 0.35;
 const DRAIN_TAIL = 0.15;
@@ -531,10 +533,12 @@ const section: CinemaSection = {
         t,
         rows,
         glow: s === 'G' ? 0 : glow91 * Math.max(GLOW_FLOOR, 1 - rows / GRID.rows),
-        rim: s === 'G' ? 0 : 1 - smooth(seg(t, ROWS[0] - 0.2, ROWS[3])),
+        // the emptied woven nest stays where it was (it used to squash flat as the stones left: flat orange discs)
+        rim: s === 'G' ? 0 : 1,
         lights: s === 'G' ? 0.55 : 1,
         away: s === 'A' ? 0 : s === 'G' ? 1 : smooth(seg(t, T.wall2, T.wallEnd + 0.4)),
         oldWalk: s === 'A' ? 0 : s === 'G' ? 1 : seg(t, T.someone - 0.1, T.someone - 0.1 + OLD_WALK),
+        oldHops: s === 'B' ? [T.someone + OLD_HOPS[0], T.someone + OLD_HOPS[1]] : undefined,
         oldPeck: peck,
         oldNod: s === 'B' ? Math.min(1, nod) : 0,
         // the elder watches the row being laid, then the whole rectangle
