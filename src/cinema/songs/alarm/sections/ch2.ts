@@ -46,8 +46,12 @@ const TINT_SLIDE = 0.35;
 const RED_START = 0.5;
 const BLACK_CREPT = 0.42;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
-const REACH_LEAD = 0.55;
-const REACH_HOLD = 0.5;
+const REACH_LEAD = 0.7;
+const REACH_HOLD = 0.8;
+/** (r2) the hand lets go over this long (s; r1 0.35: the arm dropped away in a fling), and the reach's path bows out
+ *  from the wall and up through its middle (world m) instead of sweeping the arm round like a lever */
+const REACH_RELEASE = 0.6;
+const REACH_ARC = new THREE.Vector3(0.03, 0.07, 0.16);
 /**
  * the knob shot (r2): r1 looked down from high over the barometer, and his reaching arm crossed just under the lens as
  * a dark, defocused blob. Now the camera stands three-quarter from his left, a little LOWER than ch1's (eye level),
@@ -181,13 +185,13 @@ const section: CinemaSection = {
     L.back.intensity = silo ? 4 : 14 + 12 * glow;
     // ---- the crooner: the same calm performance (he never turns round)
     const g = K.P.gauge;
-    const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - 0.35, T.sceneEnd + REACH_HOLD);
+    const reach = hold(t, T.make - REACH_LEAD, T.make, T.sceneEnd + REACH_HOLD - REACH_RELEASE, T.sceneEnd + REACH_HOLD);
     const grip = g.knobGrip(t);
     // the pinch on the knob's front rim, the fingers along the wall (as ch1; qa-contact: ch2/crooner-hand-vs-barometer)
     const fing = KNOB_FING.clone().normalize();
     const palm = KNOB_PALM.clone().normalize();
     const pinchAt = grip.pos.clone().addScaledVector(grip.normal, KNOB_PINCH_OUT);
-    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm) : undefined;
+    const ikL = reach > 0.001 ? K.crooner.wristFor('L', 'pinch', pinchAt, fing, palm).addScaledVector(REACH_ARC, Math.sin(Math.PI * reach) / reach) : undefined;
     // "whisper": up to his lips first, then turned round there (the bell arrives at his lips on the word); lowered
     // after "fire", turned back once it's down (see WHISPER)
     const lift = hold(t, T.whisper - WHISPER.turn - WHISPER.lift, T.whisper - WHISPER.turn, T.fireEnd + 0.3, T.fireEnd + 0.8);

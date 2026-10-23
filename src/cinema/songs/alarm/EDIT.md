@@ -31,6 +31,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 Sections: `sections/intro.ts`, `sections/v1.ts`. Word times (every hit, by text): `sections/a-time.ts` (`introTimes(ctx)`, `v1Times(ctx)`; fallbacks are the take's own seconds). Sets and art: `intro-set.ts` (the sound short's stage: the painted sunburst drape, velvet side drapes, standard lamp, aspidistra, its studio lights), `a-calendar.ts` (the year pad whose leaves fly back), `v1-lab.ts` (Midgley's 1921 lab: door, bench, glassware, the bottle, the pipette and its drop, the test engine that knocks then purrs, the wash stand and basin, the gauge's wall mount, `Smoke`), `v1-art.ts` (every canvas: the door's gilt lettering, the blackboard, the wall calendar, labels, the newspaper's photo, the ETHYL slide's ink and dyes). Words: `copy.ts` › `A_INTRO`, `A_V1` (+ `SHARED.house`, `SHARED.premise`, `SHARED.newsreel`, `SHARED.facts.vacation`, `SHARED.gauge.faces.lead`). Shared heroes owned: `heroes/al-film.ts`, `heroes/al-house.ts`. Used: C's `al-people` (crooner, midgley, official, photographer), B's `al-gauge` (lead face), D's `al-press` (LanternSlide, Newspaper, PrintedCard calendar leaves).
 
 ### THE FILM STOCK · `heroes/al-film.ts` (shared hero; full docs in the file header)
+(r2) Cuts are clean: r1 slipped the frame line into view for three film frames after EVERY cut (a 15–25 px jolt per cut); `CUT_SLIP` is now zero, and a splice's jump is `SPLICE` (3 px, rarer).
 How it works: a camera-locked overlay (two full-frame quads drawn last in your group): a MULTIPLY pass (grain, flicker, hot-spot, gate, dark dust and scratches, the hair, the iris, the burn's char) and an ADD pass (white dust and scratches, the cue dot, the burn's lamp and glowing edges), in HDR before the tone curve. The grade never desaturates: the tint is a gain/lift/gamma after the tone curve, so stencil hues survive. All wear is a pure function of the film frame (24 fps from `sub.frameT`).
 - **`new FilmStock(ctx.group, { seed })`** (one per section); **`film.look(cin, sub, o)`** LAST in update (after `cin.shot`: the gate weave turns the camera a hair). `o`: `tint` 'amber'|'night'|'sepia'|'rose'|'none', `tintAmt`, `tintTo` + `tintMix` (cross-dye), `exposure`, `contrast` [1.34], `halation` [0.6, neutral bloom], `hotspot`, `flicker`, `weave`, `grain`, `grainSize`, `wear` (or `dust`, `scratches`), `hair` 0..1, `gate` (rounded corners), `splices`, `cut` (shot's cut time: frame-line slip for 3 frames), `cueAt` (reel-change time(s): the cue dot in the 6 frames before), `iris { x, y (0..1), r (fraction of the half-diagonal; ≥1 open), soft }`, `burn { p 0..1, x, y, lamp }` (blister, spreading holes with glowing edges, the white lamp; lamp → 0 = dark), `freeze` (the film stops in the gate), `fade`, `on:false` (hide), `grade:false` (overlay only, keep the caller's grade).
 - **`filmGrade(cin, o)`** (the grade part only) · **`filmT(sub, fps = 18)`** undercranked newsreel time · **`filmFrame(t)`**.
@@ -50,7 +51,7 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | 0 | HOUSE: THE TRANQUIL in the dark from the aisle among the hats; the beam strikes with a stutter; the tabs part on the programme card; the crane up and push into the screen, the film taking over | live colour | `SHARED.house.presents` (the screen's card) | `BEAM_ON`, `TABS`, `DRIFT`, `PUSH`, `FILM_IN`, `HOUSE_LIGHTS` |
 | "Folks," 2.94 | SHORT: the crooner before his painted drape; tips the boater on "Folks,", a little wave on "alarmist," | amber | `A_INTRO.drapeBanner`, `drapeSub` (the drape) | `SHORT_LOOK`; `intro-set.ts` › `STAGE` |
 | "the" 7.42 | PREMISE: the fact card, ≈5 s | none | `SHARED.premise.card` | `PREMISE_OUT` |
-| "Oh," −0.24 | PINCH: close on him, finger and thumb pinched on "teeny" | amber | none | |
+| "Oh," −0.24 | PINCH: close on him, finger and thumb pinched on "teeny" (the hand comes up over `PINCH_LEAD`) | amber | none | `PINCH_LEAD` |
 | "one!" −0.06 | TINY: the vast frame, the tiniest type | none | `SHARED.premise.teeny` | `TINY` |
 | "Why," +0.36 | PAD: the reel runs backwards: leaves fly back onto the pad, a year earlier each; 1921 slaps down on "ones." | sepia | `A_INTRO.years`, `padHead`, `padFoot` | `PAD_LAND`; `a-calendar.ts` › `PAD` |
 | "history's", "full" | FLASH: a reel card for 4 film frames each | sepia | `SHARED.newsreel.reels[A_INTRO.flashReels]` | `FLASH_FRAMES` |
@@ -64,7 +65,7 @@ Metres: stage floor y = 1.05 (`HOUSE.stageY`), the proscenium opening 12.4 × 8.
 | "Put" −0.1 | PIPETTE: the drop falls into the GASOLINE cup on "lead" (a ripple); the knocking engine purrs | sepia | `A_V1.cup` | `PIPETTE_LEAD`, `DROP`, `PURR_AFTER`; `Lab.engine` |
 | "motor" −0.68 | SLIDE: the ETHYL lantern slide (the lantern's own colours) and its small print | lantern | `A_V1.ethyl` | `SLIDE_LEAD`, `SLIDE_FILL`, `SLIDE_UP`; `v1-art.ts` › `ethylInk`, `ethylDye` |
 | "poison" −0.3 | GAUGE: red to POISON on "poison"; a gloved hand turns ALARM, black to NOT PROVEN on "proven" | sepia | `SHARED.gauge.faces.lead` | `GAUGE_LEAD`, `KNOB`; gauge calls in `setup()` |
-| "proven" +0.45 | TOLL: what it cost | none | `A_V1.toll` | `TOLL_AFTER` |
+| "proven" +0.45 | TOLL: what it cost (kept clear of the lyric handover under it) | none | `A_V1.toll` | `TOLL_AFTER`, `TOLL_RESERVE` |
 | "gasoline"(2) +0.22 | BASIN: he rubs his hands in the basin of TETRAETHYL LEAD; the flash pans fire on "press" (flash, smoke) | sepia | `A_V1.basin` | `BASIN_AFTER`; `Smoke` |
 | "safe" −0.28 | SAFE: the black hand to SAFE AS CAN BE; red stays on POISON | sepia | (the gauge) | `SAFE_LEAD` |
 | "be" −0.24 | PAGE: THE EVENING UNDERSTATEMENT spins in | sepia | `A_V1.page` | `PAGE` |
@@ -102,7 +103,7 @@ Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set
 | 57.41–58.96 | `mcu` | his medium close-up from the right | alarmist (2nd) | |
 | 58.96–60.06 | `no3` | the quartet, low from the left | (no, no) | |
 | 60.06–63.12 | `gauge` | the barometer close; the red creeps to WORRYING on "absurd" | absurd | `CREEP_LEAD`, `CREEP_LAND`, `GAUGE_D0/1`, `RED_START`, `BLACK_START` |
-| 63.12–68.00 | `whisper` | megaphone turned round on "whisper"; the camera eases back to the window: smoke, a lick of flame at the sill on "fire" | whisper, house, fire | `WISP`, `LICK`, `MEGA_REST`, `MEGA_UP` |
+| 63.12–68.00 | `whisper` | the megaphone up to his lips, then turned round there, the bell landing on "whisper"; the camera eases back to the window: smoke, a lick of flame at the sill on "fire" | whisper, house, fire | `WISP`, `LICK`, `MEGA_REST`, `MEGA_UP`, `WHISPER` |
 | 68.00–71.15 | `calm` | the tiny-type card (`SHARED.calm`); the cue dot before REEL 2 | words | `TINT_CARD`; `T.reelChange` |
 
 ### CH2 shot table (86.87 → 116.35; amber crossing to rose; the curtains alight)
@@ -110,13 +111,13 @@ Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set
 |---|---|---|---|---|
 | 86.87–89.66 | `low` | low past the barometer up at him; the lace burning at his back | "I don't want to be alarmist" | `LACE_LEVEL`, `LACE_FRONT` |
 | 89.66–90.79 | `no1` | the quartet through a lit haze | (no, no) | `HAZE`, `HAZE_GREY` |
-| 90.79–93.21 | `knob` | high over the barometer: the black hand had crept up in the heat; ALARM back to TEENY on "scene" | make, scene | `BLACK_CREPT`, `REACH_LEAD/HOLD` |
+| 90.79–93.21 | `knob` | (r2) three-quarter from his left at eye level, the burning window behind him: his face, his hand on ALARM (ch1's grip, contact-checked) and the black hand that crept up in the heat, back to TEENY on "scene" | make, scene | `BLACK_CREPT`, `REACH_LEAD/HOLD`, `KNOB_CAM`, `KNOB_AIM`, `KNOB_FING/PALM/PINCH_OUT` |
 | 93.21–94.14 | `no2` | the quartet through thicker haze, low | (no, no) | |
 | 94.14–98.18 | `silo` | wide and low: his calm figure against the burning window; the fire flares on "kills" | kills | the silo light values in `update` |
 | 98.18–103.60 | `slides` | the sober slides: 1 IN 100 (a rocket that carries people), pushed to WOULD YOU BOARD ONE AT 10 IN 100? on "between" | Say, between | `GAIN`, `SLIDE_FILL`, `PUSH` |
 | 103.60–105.16 | `no3` | the quartet through the thickest haze | (no, no) | |
 | 105.16–108.26 | `gauge` | the barometer from below right; the red climbs to ALARMING on "absurd" | absurd | `CLIMB_LEAD`, `CLIMB_LAND` |
-| 108.26–113.14 | `whisper` | his close-up, the megaphone turned round; the camera pulls back as the fire climbs; it flares on "fire" | whisper, house, fire | `LACE_LEVEL[2]`, `LACE_FRONT[2]` |
+| 108.26–113.14 | `whisper` | his close-up, the megaphone up and turned round (`WHISPER`); the camera pulls back as the fire climbs; it flares on "fire" | whisper, house, fire | `LACE_LEVEL[2]`, `LACE_FRONT[2]`, `WHISPER` |
 | 113.14–116.35 | `calm` | the tiny card, and the push into its type finds his apology (`B_CH2.calmFoot`); the cue dot before REEL 3 | calmest → words | `CALM_ZOOM`, `CALM_ZOOM_PORTRAIT` |
 
 ### Recipes
@@ -165,7 +166,7 @@ Section: `sections/v2.ts`. Helpers: `c-time.ts` (every word time, by line and wo
 | 79.80–80.84 | `rail` | an arc past a lettered lifebuoy (soft) to the millionaire at the rail, facing us from outboard; focus racks to him on "millionaire"; THE GAUGE (ship face) on its post behind him: black SAFER HERE, red leaning toward SINKING | said, millionaire | `RAIL_CAM` (from → to, `rack`), `BUOYS`; `gauge.ease(...)` in setup |
 | 80.84–82.88 | `board` | a slow push: the lady steps through the rail's opening down into No. 8; her friend waves his handkerchief from "friend" | and, friend, glee | `BOARD_CAM` (from → to), `RAIL_GAP`, `BOARD_DROP` |
 | 82.88–84.81 | `pass` | the friend's printed pass RE-ADMIT ONE, held still; TOMORROW MORNING stamped on "tomorrow", then a gentle push | pass, tomorrow | `PASS_DIST`, `PASS_END`; `V2.pass` |
-| 84.81–85.60 | `down` | the camera goes down with No. 8 past the black hull; the friend waves at the rail above | wait | `DOWN_CAM` (boat-relative), `DOWN_DROP`, `DOWN_HOLD` |
+| 84.81–85.60 | `down` | the camera goes down with No. 8 past the black hull (a smooth descent on the studio clock); the friend waves at the rail above | wait | `DOWN_CAM` (boat-relative), `DOWN_DROP`, `DOWN_HOLD` |
 | 85.60–86.80 | `sank` | THE GAUGE close (its little lamp): red swings to SINKING, black still SAFER HERE; the card THE SHIP SANK BEFORE MORNING under it, against "…and see!" | wait + DOWN_HOLD | `SANK_CAM`; `SHARED.facts.sank`, `V2.sankKicker` |
 
 ### Recipes (v2)
@@ -192,6 +193,8 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
   - `ik` world wrist targets, with `wristFor(side, 'palm'|'grip'|'pinch'|'tip', point, fing, palm)`.
   - `hands` shapes (relaxed, open, flat, fist, grip, point, pinch, snap).
   - `smile`, `mouth`, `talk`, `eyes`, `brow`.
+  - `sub: { k: sub.k, n: sub.n }`: pass it (every section here does) so the mouth's in-betweens dither evenly across the frame.
+  - `perform` 0..1: how much the head performs the words (default 1 once it has lines; 0 for a still head).
   - `hat` 0..1 tips the hat with the left hand.
   - The crooner's megaphone: `mega` 0..1 lifts it to his lips; `megaRev` turns it round.
   - `sit`, `walk`, `visible`.
@@ -202,7 +205,14 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 71 --to 87.1
   - `al-people-sculpt.ts`: the SDF sculpts (`specFor` per role: tailoring and face; `MOUTHS`; `FACE`; cell sizes).
   - `al-people-mat.ts`: region materials, cloth media.
   - `al-people-cache.ts` plus `tools/people/bake.ts`: the baked meshes.
-- **After editing a sculpt,** re-bake: `npx tsx tools/people/bake.ts` (writes gitignored `public/.cache/al-people/<hash>/`; the hash of the sculpt sources invalidates old bakes automatically; pages mesh live, slower, when a bake is missing).
+- **How they talk (r2, the user's "the people talking look really unnatural"; all in `al-people.ts`):**
+  - **The mouth** is continuous: the aligned syllables give how open it is, the lips' spread (round … wide), the F tuck and the m/b/p press, eased into and out of every syllable and blended across them; short syllables open less (`MOUTH`: attack, release, press, tuck, ampMin/ampFull, hold; `VOWELS`: each vowel's open and spread). It's shown through the library of replacement mouths in `al-people-sculpt.ts` › `MOUTH_SHAPES` (open levels 0–4 × round/neutral/wide, plus F; one function `mouthParams` makes them all, `MOUTH_OPEN` is a full open) and each sub-frame shows one of the two nearest, so a frame averages them and the mouth glides (`pickMouth`). The rest mouth by `pose.smile`: `MOUTH_REST`.
+  - **The head** performs the words with eased bumps keyed on them: a lift into each phrase, a settle after it, a small nod and tilt into long or stressed syllables, a slow drift of turn/tilt/nod and the body's sway, the chest's breath and the brows (`PERFORM`). No sine bobbing anywhere (r1's choruses nodded on the beat).
+  - **The quartet's pop** is an eased rise with a small overshoot (`POP`); the "no, no" tilt is `NO_NO`.
+  - **The megaphone turned round** ("whisper") spins about its handle at his lips and lands side-on (`MEGA_REV`); the sections lift it first, then turn it (`WHISPER` in ch1/ch2, `MEGA_TURN` in e-stage).
+  - **The faces (sculpt):** `LIP` (the men's thinner, deeper-seated lips), `CLOSED_EYE` (the crooner's lash line and lid fold), `HAIRLINE` (a continuous, soft hairline from forehead to sideburn); the film lip tone is `al-people-parts.ts` › `WARDROBE.lips`.
+  - **Look-dev a head:** `npx tsx render/frames.ts --video alarm-3d --q "&alpeople=crooner&hero=1&alhead=40" --at 75.1 --out /tmp/head` (any role; `alhead` = the camera's angle round the head, 0 = the front).
+- **After editing a sculpt,** re-bake: `npx tsx tools/people/bake.ts` (writes gitignored `public/.cache/al-people/<hash>/`; the hash of the sculpt sources invalidates old bakes automatically; pages mesh live, slower, when a bake is missing). When an edit can only have touched some pieces (e.g. the mouths), copy the rest from the old bake: `npx tsx tools/people/bake.ts --reuse <old hash> --keep '^(body|arms|brow|lid)$'`. No. 18's sd-people builds on these heads: bake every role before landing a sculpt change.
 
 ## D · V3 + TODAY + BRIDGE (builder D)
 
@@ -224,7 +234,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | "aside" end ≈124.15 | REEL4: A's reel card (`reel: 3`); the cue dot flashes in the desk's last frames | none | `SHARED.newsreel.reels[3]` | `REEL4_AFTER_ASIDE` |
 | "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI", the programme board | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
 | "at" −0.05 ≈126.01 | SAID: dialogue title, "At least 10%." | none | `D_V3.said` | `SAID_LEAD` |
-| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; closer on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_LEAD`, `INSET`; `Radio.setTimeline` (d-radio) |
+| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; a slow creep in on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_PUSH`, `INSET`; `Radio.setTimeline` (d-radio) |
 | "others" −0.18 ≈133.24 | RESPECT: fact title, held into today until ≈134.95 | none | `D_V3.respect` | `RESPECT_LEAD`; `RESPECT_CARD` (d-cards) |
 
 ### Shot table: TODAY (on screen ≈134.62–146.68; constants at the top of `today.ts`)
@@ -232,8 +242,8 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 |---|---|---|---|---|
 | todayOn ≈134.62 | RESPECT (held) | none | `D_V3.respect` | |
 | "Today" −0.85 ≈134.95 | CALENDAR: the leaves rip away, 1986 … 2026 (short shutter) | amber | `D_TODAY.calendar` | `CAL_LEAD`, `CAL_SHOT`, `CAL_SHUTTER`; `Calendar.update` |
-| "Today" −0.06 ≈135.74 | PAPER: THE EVENING UNDERSTATEMENT spins in (`SPIN`), then reads down to the photo of the forced test box on "broke" | none | `SHARED.facts.today` (headline, deck), `D_TODAY.paper`, `PRESS` | `PAPER_LEAD`, `SPIN`, `READ_DOWN`, `PAGE_FILL`; the photo is `paintTestBox` (d-today) |
-| "makers" −0.42 ≈139.82 | TEA: the doily card on its salver, the today gauge (black to TWO WEEKS on "two weeks"), the near-silence held; the ribbon ties its bow on "sweet" | amber | `D_TODAY.doily` (`SHARED.facts.today.response`) | `TEA_LEAD`; `Tea.setTimeline`, `Tea.layout`, `Ribbon` (d-today) |
+| "Today" −0.06 ≈135.74 | PAPER: THE EVENING UNDERSTATEMENT spins in (`SPIN`), then reads slowly down to the photo of the forced test box round "broke" | none | `SHARED.facts.today` (headline, deck), `D_TODAY.paper`, `PRESS` | `PAPER_LEAD`, `SPIN`, `READ_DOWN`, `PAGE_FILL`; the photo is `paintTestBox` (d-today) |
+| "makers" −0.42 ≈139.82 | TEA: the doily card on its salver, the today gauge (black to TWO WEEKS on "two weeks"), the near-silence held; the camera eases in on the bow, which ties itself on "sweet" | amber | `D_TODAY.doily` (`SHARED.facts.today.response`) | `TEA_LEAD`, `BOW_IN`; `Tea.setTimeline`, `Tea.layout`, `Ribbon` (d-today) |
 
 ### Shot table: BRIDGE (on screen 146.68–173.98; constants at the top of `bridge.ts`; drawings in `d-cartoon.ts`)
 | time (word) | beat | words | constants |
@@ -298,11 +308,11 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 |---|---|---|---|
 | 173.98 → 174.03 | F0 spot | the follow-spot snaps on (a carbon-arc flutter) on him in the dark house the bridge hands over, his head haloed by the burned screen's glowing hole; on "I" (174.40) the fire WHOOMPS up across the stage (tabs, valance, proscenium edges, the stage floor under the screen, through the hole); push in | `SPOT_SNAP`, `SPOT_LEVEL`, `BURN`, `FLARE_T`, `FIRE.*` |
 | 176.98 "(no, no)" | F1 box | the quartet pops up in the house-right box | `QUARTET`, `CUT.quartet` |
-| 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down: the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling | `KNOB`, `PARLOUR` |
+| 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down: the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling; his face, hand and dial all sharp | `KNOB`, `PARLOUR`; e-cam `F2_KNOB` |
 | 180.60 "(no, no)" | F3 box low | the quartet from below the box | |
 | 181.44 "Just a teeny chance..." | F4 easel | the card flips to A TEENY CHANCE on "teeny" | e-easel · `E_FINAL.easel.teeny` |
 | 185.08 "Say ten percent..." | F5 numbers | the numbers card flips in on "ten"; bulbs light on "ten" (the two 10s), "twenty" (1 IN 5), flash on "between" | `SHARED.estimates` |
-| 188.76 "I don't wanna be alarmin'" | F6a row | the five era gauges settle one by one (red to its reading, black to its polite word): lead + ship, a slide, dose + radio | `ROW_SETTLE` |
+| 188.76 "I don't wanna be alarmin'" | F6a row | the five era gauges settle one by one (red to its reading, black to its polite word): lead + ship, then a cut on "be" to dose + radio (r1 whipped across) | `ROW_SETTLE`; e-cam `ROW_CUT_LEAD` |
 | 191.44 "(no, no)" | F6b box wide | the quartet, wide | |
 | 192.28 "Wouldn't wanna sound absurd" | F6c parlour | today + his barometer; its red slams FIRE! on "absurd"; focus to his smile | |
 | 195.82 "So I'll whisper..." | F7 pull back | megaphone the wrong way round on "whisper"; the long pull back up the house; the fire flares on "fire" | `FIRE.*`, `EMBERS` |
@@ -310,9 +320,9 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | 204.88 "...little words" | F8b widest | the widest frame; he bows on "words" | `BOW` |
 | 207.62 "Oh, and Midgley?" | O0 drop | from the widest frame the fire curtain drops over the burning stage; push in | `FC`, `HEM_GAP`, `FIRE.hem` |
 | 209.80 "Freon," | O1 freon | the cartouche's spot opens; puffs of cold gas; on "hole" the ozone layer tears open (THE OZONE HOLE) and the camera goes in | `CART_SPOT`, `cartState` · `SHARED.freon`, `E_CURTAIN.layer` |
-| 214.84 "banning" | O2 ban | the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
+| 214.84 "banning" | O2 ban | (the same camera eases on from O1's framing, no cut) the notice unrolls over the icebox; the hole starts to mend; the IT WORKED. snipe on "one" | `curtain.ban/snipe.paste` · `E_CURTAIN.banHead/banSub`, `SHARED.freon.ban/worked` |
 | 217.12 "Imagine that!" | O3 exit | the icebox winks; he tips his boater and walks off | `EXIT`, `cartState.wink` |
-| ≈219.5 … 226.8 | O4 glide | ETHYL, the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat of the button | `GLIDE` · `E_CURTAIN.ads` |
+| ≈219.5 … 226.8 | O4 glide | a cut to ETHYL on the button's first downbeat, then a glide: the unsinkable steamer, the two-week pause, TEENY-TONE NEWS, the teakettle, each arriving on a downbeat | `GLIDE` (`cutLead`) · `E_CURTAIN.ads` |
 | ≈228.4 → 234.37 | O5 end card | the playbill unrolls over the centre on the button's last phrase; held still to the last frame | `END_PASTE`, `END` · `SHARED.endCard`, `E_END` |
 
 ### Recipes
