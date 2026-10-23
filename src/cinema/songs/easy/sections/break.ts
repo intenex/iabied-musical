@@ -172,7 +172,7 @@ const section: CinemaSection = {
     const ht = lerp(3.4, -0.6, smooth(seg(t, T.w2 - 0.5, T.end)));
     const cam = V3(Math.sin(yaw) * R, ht, Math.cos(yaw) * R).add(POS);
     const tgt = V3(0, lerp(-0.4, -1.4, e), 0).add(POS);
-    cam.add(shake(t, 0.02 + 0.05 * hit(t, T.ends3, 0.3), 41));
+    cam.add(shake(t, 0.02, 41));
     const focus = cam.distanceTo(V3(0, -1.6, 0.6).add(POS));
     cin.shot(cam, tgt, { fov: pf(P, lerp(30, 34, e), 1.5), focus, aperture: lerp(0.08, 0.16, e), roll: 0.02 * Math.sin(t * 0.4) });
     W.dust.points.position.copy(cam).addScaledVector(tgt.clone().sub(cam).normalize(), 9);

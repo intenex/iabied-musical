@@ -36,6 +36,12 @@ const CUT_LEAD = { tape: 0.05, quote: 0.06, flyer: 0.04, corridor: 0.05, prints:
 const BUILD_CHIP_LEAD = 0.25;
 /** the base grade (shots set exposure; the build flashes on "does") */
 const GRADE = { bloom: 0.38, vignette: 0.5, contrast: 1.1, grain: 0.05, halation: 0.3 };
+/**
+ * the corridor's lateral track keeps its word-keyed stops (keys in pose()), smoothed through a raised-cosine
+ * window this wide (s) over CORR_CAM_TAPS samples, so it glides instead of kinking at every key (mv-01, 2026-10-23)
+ */
+const CORR_CAM_WIN = 0.9;
+const CORR_CAM_TAPS = 15;
 
 // ---------------------------------------------------------------- timing
 interface Times {
@@ -754,10 +760,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     fov = portrait ? 52 : 30;
     focus = 0.56;
     aperture = 0.0035;
-    // each key strike jolts the lens a hair
-    let strike = 0;
-    for (const s of sched) strike += hit(t, s, 0.05);
-    pos.add(shake(t, 0.0008 + 0.0015 * strike, 2));
+    pos.add(shake(t, 0.0008, 2));
     G.exposure = 1.0;
   } else if (shot === 'quote') {
     // the forecast hangs in the dusk sky over the wreck
@@ -819,7 +822,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     sm.uWind.value.set(-1, -0.1).normalize();
     sm.uCol.value.setRGB(0.95, 0.94, 0.9);
     sm.uLift.value = 0.5;
-    pos.add(shake(t, 0.012 + 0.02 * hit(t, T.l4[4] ?? t, 0.2), 4));
+    pos.add(shake(t, 0.012, 4));
     G.exposure = 1.0;
   } else if (shot === 'corridor') {
     // a lateral track along time: the struck forecasts, the AI jumps flaring on each word, then the fog
@@ -834,16 +837,26 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       [wf[3], 8.6],
       [T.cPrints, 11.6],
     ];
-    let cx = keys[keys.length - 1][1];
-    for (let i = 0; i < keys.length - 1; i++) {
-      const [ta, xa] = keys[i];
-      const [tb, xb] = keys[i + 1];
-      if (t < tb) {
-        const u = clamp01((t - ta) / Math.max(1e-3, tb - ta));
-        cx = lerp(xa, xb, u * 0.55 + smooth(u) * 0.45);
-        break;
+    const keyX = (tt: number) => {
+      for (let i = 0; i < keys.length - 1; i++) {
+        const [ta, xa] = keys[i];
+        const [tb, xb] = keys[i + 1];
+        if (tt < tb) {
+          const u = clamp01((tt - ta) / Math.max(1e-3, tb - ta));
+          return lerp(xa, xb, u * 0.55 + smooth(u) * 0.45);
+        }
       }
+      return keys[keys.length - 1][1];
+    };
+    let cx = 0;
+    let cw = 0;
+    for (let i = 0; i < CORR_CAM_TAPS; i++) {
+      const x = (i + 0.5) / CORR_CAM_TAPS;
+      const wgt = Math.sin(Math.PI * x) ** 2;
+      cx += wgt * keyX(t + CORR_CAM_WIN * (x - 0.5));
+      cw += wgt;
     }
+    cx /= cw;
     const intoFog = smooth(seg(t, wf[0], T.cPrints));
     pos = v3(cx, lerp(2.0, 1.3, intoFog), lerp(portrait ? 15 : 9.6, portrait ? 8 : 5.2, intoFog));
     tgt = v3(cx + lerp(0.8, 2.4, intoFog), lerp(1.15, 1.2, intoFog), -0.4);
@@ -886,7 +899,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       s.u.uAmb.value.setRGB(0.06, 0.07, 0.09);
       s.u.uFogD.value = 0.0;
     }
-    pos.add(shake(t, 0.004 + 0.015 * ws.reduce((a2, w) => a2 + hit(t, w, 0.12), 0), 6));
+    pos.add(shake(t, 0.004, 6));
     G.exposure = 1.0;
   } else {
     // the drafting table: blueprints dealt under a lamp, then the build
@@ -946,9 +959,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       focus = pos.distanceTo(tgt);
       aperture = 0.02;
       roll = 0.02;
-      let land2 = 0;
-      for (const l of land) land2 += hit(t, l, 0.08);
-      pos.add(shake(t, 0.004 + 0.012 * land2, 7));
+      pos.add(shake(t, 0.004, 7));
     } else {
       const k = seg(t, T.cBuild, T.end);
       const e = easeInOutCubic(k);
@@ -960,7 +971,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
       fov = portrait ? 60 : 38;
       focus = pos.distanceTo(tgt);
       aperture = 0.025;
-      pos.add(shake(t, 0.002 + 0.01 * hit(t, wb[4], 0.2), 8));
+      pos.add(shake(t, 0.002, 8));
       G.flash = 0.25 * hit(t, wb[4], 0.12);
       G.flashColor = [0.6, 0.75, 1.0];
     }

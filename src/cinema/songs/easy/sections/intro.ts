@@ -256,7 +256,6 @@ function slamPose(T: T, t: number, P: boolean) {
     const u = easeInOutCubic(seg(t, T.some2 - 0.05, PUSH_AT));
     const pos = new THREE.Vector3(lerp(0.2, 1.4, u), lerp(5.6, 5.8, u), lerp(18.9, 18.1, u));
     const tgt = new THREE.Vector3(lerp(1.2, 1.8, u), 7.95, 0);
-    pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
     return { pos, tgt, fov: 34 };
   }
   // portrait can't hold FROM and DESTINATION at once: it reads FROM, then travels so that as the slams land the
@@ -267,7 +266,6 @@ function slamPose(T: T, t: number, P: boolean) {
   const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, PUSH_AT));
   const pos = new THREE.Vector3(x, 7.1, 14.6);
   const tgt = new THREE.Vector3(x, 8.25, 0);
-  pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
   return { pos, tgt, fov: 50 };
 }
 
@@ -328,7 +326,6 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
     fov = sp.fov;
     ap = 0.022;
     focus = pos.distanceTo(new THREE.Vector3(tgt.x, 8.4, 0));
-    pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
   } else {
     // push into row 1's STATUS: its first flap fills the frame
     const e = cellPos(0, COLS.status[0]);

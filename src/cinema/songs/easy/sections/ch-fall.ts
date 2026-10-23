@@ -135,8 +135,8 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       state.st = st;
       const cam = camFor(s, t, st, cin.portrait);
       state.cam = cam;
-      const k = hit(t, tTip, 0.15) * 0.6 + hit(t, tFall, 0.2) * 0.5;
-      const pos = cam.pos.clone().add(shake(t, 0.006 + 0.02 * k, 17));
+      // (a faint drift only: the kicks on the tip and the fall jumped the lens a frame; mv-01 2026-10-23)
+      const pos = cam.pos.clone().add(shake(t, 0.006, 17));
       const focus = pos.distanceTo(st.centre);
       cin.shot(pos, cam.tgt, { fov: cam.fov, focus, aperture: cam.aperture, roll: cam.roll });
       // the backdrop pool sits on the far wall behind the glass as seen from this frame's camera

@@ -223,7 +223,6 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       let coreF = 0;
       let swarmK = 0;
       let pointI = 0;
-      let kick = 0;
       const corePos = P.world(cd, 0.004);
       if (s.mode === 'builders') {
         const tAny = wordT(s, 'anyone', 0, s.t0 + 0.2);
@@ -243,7 +242,6 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         pp.ringCol = RING;
         pp.ringI = t > tE - 0.04 ? (0.9 + 0.8 * hit(t, tE, 0.15)) * (1 - 0.6 * smooth(seg(t, tE + 0.45, tD + 0.3))) : 0;
         pp.rimBoost = 2.2 * hit(t, tE + 0.42, 0.3) + 0.8 * smooth(seg(t, tE + 0.3, tD));
-        kick = hit(t, tB, 0.14) * 0.6 + hit(t, tE, 0.14) * 0.4 + hit(t, tD, 0.12) * 0.3;
       } else if (s.mode === 'lightsOut') {
         const { tAny, tB, tD, w0 } = waveTimes(s);
         const camD = camAt(s, tD, portrait);
@@ -266,7 +264,6 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         pp.engrave = 1 - 0.45 * after;
         pp.cloud = 0.9 - 0.3 * after;
         pp.airglow = 1 + 0.25 * after;
-        kick = hit(t, w0, 0.2) * 0.3 + hit(t, tD, 0.25) * 0.5;
       } else if (s.mode === 'notYet') {
         const tBut = wordT(s, 'but', 0, s.t0 + 0.08);
         const tNob = wordT(s, "nobody's", 0, tBut + 0.1);
@@ -292,7 +289,6 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         pp.lights = 1.3;
         pp.engrave = lerp(0.55, 1, smooth(seg(t, tBut, tYet)));
         pp.shimmer = 0.6 * hit(t, tYet2, 0.5) + 0.4 * hit(t, tNot, 0.4);
-        kick = hit(t, tYet, 0.15) * 0.4;
       } else if (s.mode === 'collapse') {
         const tAnd = wordT(s, 'and', 0, s.t0 + 0.08);
         const tKnow = wordT(s, 'know', 0, tAnd + 0.96);
@@ -315,7 +311,8 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       rig.motes.points.position.copy(camAt(s, (s.t0 + s.t1) / 2, portrait).pos);
       rig.motes.mat.uniforms.uAmt.value = 0.32;
       // ------------------------------------------------ camera
-      const pos = cam.pos.clone().add(shake(t, 0.004 + 0.012 * kick, 31));
+      // (a faint drift only: the word kicks it used to add jumped the lens a frame on each hit; mv-01 2026-10-23)
+      const pos = cam.pos.clone().add(shake(t, 0.004, 31));
       cin.shot(pos, cam.tgt, { fov: cam.fov, roll: cam.roll, aperture: 0.004, focus: pos.distanceTo(cam.tgt) * 0.98 });
       // flares (sized in design units; they face the shot's camera)
       rig.core.update(cin.camera, cam.fov, corePos, { core: 5, halo: 46, spikes: 1, i: coreF * 0.75, col: CHER, hUnits: cin.H });

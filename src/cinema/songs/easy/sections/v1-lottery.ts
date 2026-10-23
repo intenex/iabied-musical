@@ -34,6 +34,13 @@ const STAMP_GONE = 0.75;
 /** shot H: the EASY CALL chip starts landing this long after the slam; the odds readout fades in over [from, to] after the slam */
 const TICKET_CHIP_AFTER = 0.02;
 const ODDS_IN: [number, number] = [0.05, 0.25];
+/**
+ * shot E: the camera follows the printed paper through a smoothing window this wide (s), weighted by a raised
+ * cosine over E_CAM_TAPS samples, so it glides up as the printer feeds each number in its quick step (mv-01,
+ * 2026-10-23: it used to follow every 0.085 s step, so the whole frame jumped on each sung word)
+ */
+const E_CAM_WIN = 0.7;
+const E_CAM_TAPS = 15;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DRUM_AT = V3(80, 0, 0);
@@ -111,6 +118,19 @@ export function feedAt(t: number, T: V1Times) {
   return f;
 }
 
+/** the paper's emerged length as the shot-E camera sees it: feedAt smoothed over E_CAM_WIN */
+function feedCamAt(t: number, T: V1Times) {
+  let sum = 0;
+  let wsum = 0;
+  for (let i = 0; i < E_CAM_TAPS; i++) {
+    const x = (i + 0.5) / E_CAM_TAPS;
+    const w = Math.sin(Math.PI * x) ** 2;
+    sum += w * feedAt(t + E_CAM_WIN * (x - 0.5), T);
+    wsum += w;
+  }
+  return sum / wsum;
+}
+
 export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1Times, shot: 'E' | 'F' | 'G' | 'H') {
   const t = sub.t;
   const cin = ctx.cin;
@@ -149,18 +169,17 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     });
     tk.mesh.updateMatrixWorld();
     if (shot === 'E') {
-      // low and close at the slot as the header rises, then lift with the paper; a nudge per printed number
+      // low and close at the slot as the header rises, then lift with the paper (smoothly: feedCamAt)
       const u = seg(t, T.db[4], T.db[5]);
       const e = easeInOutCubic(u);
-      const fe = Math.max(feed, 2.5);
+      const fc = feedCamAt(t, T);
+      const fe = Math.max(fc, 2.5);
       const mid = tk.feedPoint(0.5, (fe * 0.5) / TICKET.l, fe, CURL);
-      const newest = tk.feedPoint(0.5, Math.max(0.02, (feed - 0.9) / TICKET.l), feed, CURL);
+      const newest = tk.feedPoint(0.5, Math.max(0.02, (fc - 0.9) / TICKET.l), fc, CURL);
       tgt = mid.clone().lerp(newest, 0.35);
       const dist = (P ? 15 : 10.5) + fe * (P ? 1.1 : 0.85);
       cam = tgt.clone().add(V3(lerp(-3.2, -2.2, e), lerp(-1.2, 0.4, e), dist));
-      let kick = 0;
-      for (const w of T.ticketWords) kick += hit(t, w, 0.08);
-      cam.add(shake(t, 0.015 + 0.05 * kick, 31));
+      cam.add(shake(t, 0.015, 31));
       fov = pf(P, 30, 1.45);
       focus = cam.distanceTo(newest);
       aperture = 0.13;
@@ -197,7 +216,7 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     fov = pf(P, 32, 1.4);
     focus = cam.distanceTo(c) - 2;
     aperture = 0.16;
-    cam.add(shake(t, 0.03 + 0.12 * hit(t, T.say, 0.15), 35));
+    cam.add(shake(t, 0.03, 35));
   } else {
     // H: the ticket on the desk, the stamp
     tk.mesh.position.copy(DESK_AT).add(V3(0, 0.05, 0));
@@ -232,7 +251,8 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     const imprint = DESK_AT.clone().add(V3(0, 0, (0.44 - 0.5) * TICKET.l));
     cam.lerp(imprint.clone().add(V3(-1.0, P ? 21 : 15.5, P ? 9 : 7.5)), push * (P ? 0.55 : 0.85));
     tgt.lerp(imprint.clone().add(V3(P ? 0 : -2.2, 0, P ? -0.6 : 0.2)), push);
-    cam.add(shake(t, 0.01 + 0.22 * jolt, 37));
+    // the slam's one dip, which settles (no random jolt: mv-01 2026-10-23)
+    cam.add(shake(t, 0.01, 37));
     cam.y -= 0.35 * jolt;
     fov = pf(P, 34, 1.5);
     focus = cam.distanceTo(c);

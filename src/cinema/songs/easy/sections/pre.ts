@@ -528,6 +528,18 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     return v3(x, Math.max(ws.height(x, z) + 0.6, P.y + 1.25) + 0.08 * k, z);
   };
   const tImpact = T.path;
+  // where the ridge shot aims: before the drop the camera searches the fog; it settles on the crest as the drop
+  // falls. The crane starts from this aim, so the two read as one move (mv-01: it used to jump 0.2 m at the cut)
+  const ridgeAim = (tt: number) => {
+    const a = v3(P.x + c2.x * 0.6, P.y - 0.25, P.z + c2.y * 0.6);
+    const look0 = smooth(seg(tt, T.D0, tImpact - 0.6));
+    const searchA = (1 - look0) * 0.35 * Math.sin((tt - T.D0) * 1.1);
+    const off = new THREE.Vector2(c2.y, -c2.x).multiplyScalar(searchA * 2.5);
+    a.x += off.x;
+    a.z += off.y;
+    a.y -= (1 - look0) * 0.4;
+    return a;
+  };
 
   // the drop and its split (ridge + the first beat of the crane)
   if (shot === 'ridge' || (shot === 'crane' && t < T.cCrane + 1.3)) {
@@ -596,18 +608,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     F.uDeckR.value = 0;
     F.uDeckC.value.set(P.x, P.z);
     pos = camRidge(t);
-    tgt = v3(P.x + c2.x * 0.6, P.y - 0.25, P.z + c2.y * 0.6);
-    // before the drop the camera searches the fog; it settles on the crest as the drop falls
-    const look0 = smooth(seg(t, T.D0, tImpact - 0.6));
-    const searchA = (1 - look0) * 0.35 * Math.sin((t - T.D0) * 1.1);
-    const off = new THREE.Vector2(c2.y, -c2.x).multiplyScalar(searchA * 2.5);
-    tgt.x += off.x;
-    tgt.z += off.y;
-    tgt.y -= (1 - look0) * 0.4;
+    tgt = ridgeAim(t);
     fov = portrait ? 58 : 36;
     focus = pos.distanceTo(P);
     aperture = 0.012;
-    pos.add(shake(t, 0.003 + 0.012 * hit(t, tImpact, 0.15), 3));
+    pos.add(shake(t, 0.003, 3));
     roll = -0.03;
   } else if (shot === 'crane') {
     // up out of the cloud: the range revealed, every rivulet threading to the sea
@@ -623,11 +628,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     // ease the altitude in first (a crane, not a dolly)
     pos.y = lerp(p0.y, high.y, easeInOutCubic(seg(t, T.cCrane, T.go - 0.1)));
     pos.add(v3(0, 1.5 * e2, 0).addScaledVector(toSea, 2.5 * e2));
-    const tg0 = v3(P.x + c2.x * 0.4, P.y - 0.05, P.z + c2.y * 0.4);
+    const tg0 = ridgeAim(T.cCrane);
     const tg1 = sea.clone().addScaledVector(toSea, -2);
     tgt = tg0.lerp(tg1, easeInOutCubic(seg(t, T.cCrane + 0.1, T.go)));
     fov = lerp(portrait ? 58 : 36, portrait ? 66 : 42, e);
-    focus = pos.distanceTo(tgt);
+    focus = lerp(pos.distanceTo(P), pos.distanceTo(tgt), e);
     aperture = lerp(0.012, 0.0, e);
     // the cloud cap stays on the ridge as we rise out of it
     // the cloud sea settles into the valleys as we rise
@@ -647,7 +652,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     su.uFlare.value = 1.4 * hit(t, T.go, 0.4) + 0.35 * seg(t, T.go, T.go + 0.3);
     G.flash = 0.06 * hit(t, T.go, 0.1);
     G.flashColor = [0.6, 0.75, 1.0];
-    pos.add(shake(t, 0.01 + 0.06 * hit(t, T.go, 0.2), 5));
+    // the ridge's drift, growing a little as we rise (the same noise, so the cut from the ridge is seamless)
+    pos.add(shake(t, lerp(0.003, 0.01, e), 3));
     roll = lerp(-0.03, 0.02, e);
   } else if (shot === 'map') {
     // a slow drift across the basin from the east rim; a map blows past and is gone
@@ -664,7 +670,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     focus = lerp(dPaper, pos.distanceTo(tgt), PS.visible ? rack : 1);
     aperture = lerp(0.012, 0.004, rack);
     su.uFlare.value = 0.5;
-    pos.add(shake(t, 0.006 + 0.012 * hit(t, T.map, 0.08), 6));
+    pos.add(shake(t, 0.006, 6));
     roll = 0.015;
   } else {
     // the dive: down one river, fast, into the light

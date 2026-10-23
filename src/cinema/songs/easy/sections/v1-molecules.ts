@@ -383,7 +383,7 @@ export function poseMolecules(ctx: SectionCtx, sub: SubFrame, M: Molecules, H: H
   hu.uTime.value = t;
 
   const cm = camB(t, P, H, T);
-  cm.cam.add(shake(t, 0.25 * g + 0.05 + 0.12 * hit(t, T.single, 0.12), 21));
+  cm.cam.add(shake(t, 0.25 * g + 0.05, 21));
   cin.shot(cm.cam, cm.tgt, { fov: cm.fov, focus: cm.focus, aperture: lerp(0.1, 0.14, lock), roll: cm.roll + 0.05 * g });
   const hp = a.p;
   return { hero: hp };

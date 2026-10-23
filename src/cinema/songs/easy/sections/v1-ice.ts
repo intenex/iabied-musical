@@ -202,7 +202,7 @@ export function poseIce(ctx: SectionCtx, sub: SubFrame, ice: IceScene, T: V1Time
     focus = cam.distanceTo(c.pos) - ICE_S * lerp(0.9, 0.5, u);
     aperture = lerp(0.012, 0.05, u);
     roll = lerp(-0.08, 0.02, u);
-    cam.add(shake(t, 0.018 * hit(t, T.water, 0.22) + 0.004, 11));
+    cam.add(shake(t, 0.004, 11));
   } else {
     const d = camD(t, P, T);
     cam = d.cam;

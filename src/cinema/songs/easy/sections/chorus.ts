@@ -72,6 +72,15 @@ const MONO_BLANKS: [number, number[], number, number][] = [
 ];
 /** the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3), and ch2's lower level */
 const WHITE = { peak: 0.75, tau: [0.26, 0.1, 0.12], ch2: 0.6 };
+/**
+ * the echo shots' backing line ("Easy, easy call") reads this much larger than a normal echo. It pre-rolls under
+ * the call shot before the cut, so the call shots size the backing voice the same; lead lines keep their normal
+ * size through the echo (mv-01, 2026-10-23: the whole look used to scale, so "It's an easy call" grew 1.75x at
+ * the cut into the echo and the next lead line pre-rolled huge, then shrank at the cut out of it)
+ */
+const ECHO_LYRIC_SCALE = 1.75;
+/** where the monumental board's lyric sits (0..1 from the top), both aspects */
+const MONO_LYRIC_PLACE = 0.9;
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -615,22 +624,18 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         tb = V3(dst.x + 3.9, y + 0.3, 0);
       }
       const c: Cam = { pos: mix3(a, b, w), tgt: mix3(ta, tb, w), fov, ap: 0.026, roll: v === 2 ? 0.04 * Math.sin(t * 1.3) : 0 };
-      if (v === 2) c.pos.add(shake(t, 0.02 + 0.03 * hit(t, allT, 0.2), 9));
+      if (v === 2) c.pos.add(shake(t, 0.02, 9));
       c.focus = c.pos.distanceTo(mix3(dep, dst, w));
-      c.pos.add(shake(t, 0.035 * hit(t, allT, 0.16), 11));
       return c;
     }
     case 'mono': {
       const iab = T.iab[0];
-      const kicks = ['if', 'anyone', 'builds', 'it', 'everyone', 'dies'].map((x, i) => wt(iab, x, sp.t0 + FB_LINE.monoFirst + i * FB_LINE.monoStep));
-      const k = kicks.reduce((a, x, i) => a + hit(t, x, 0.12) * (i === 5 ? 1.6 : i === 4 ? 1.2 : 0.7), 0);
       if (v === 0) {
         const c: Cam = { pos: mix3(V3(-2.0, 8.2, 12.6), V3(-1.1, 8.9, 14.2), e), tgt: mix3(V3(0, 17.6, 0), V3(0, 17.3, 0), e), fov: 52, ap: 0.022 };
         if (P) {
           c.pos = mix3(V3(-1.2, 5.0, 21), V3(-0.8, 6.0, 23), e);
           c.fov = 70;
         }
-        c.pos.add(shake(t, 0.05 * k, 13));
         c.focus = c.pos.distanceTo(monoPos(1.5, 4));
         return c;
       }
@@ -640,7 +645,6 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
           c.pos.z += 14;
           c.fov = 52;
         }
-        c.pos.add(shake(t, 0.06 * k, 14));
         c.focus = c.pos.distanceTo(monoPos(1.5, 4));
         return c;
       }
@@ -651,7 +655,6 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.tgt.x = 0;
         c.fov = 62;
       }
-      c.pos.add(shake(t, 0.07 * k, 15));
       c.focus = c.pos.distanceTo(monoPos(1.5, 4));
       return c;
     }
@@ -698,7 +701,6 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         const D = P ? 6.2 : 4.4;
         const near = V3(xc - 0.6, y - 0.35, D);
         const c: Cam = { pos: mix3(near, P ? V3(1.5, 5.0, 44) : V3(2.2, 6.4, 27), k), tgt: mix3(V3(xc + 0.4, y + 0.35, 0), V3(P ? 0.5 : 0.8, P ? 11.8 : 11.6, 0), k), fov: P ? lerp(46, 58, k) : lerp(34, 46, k), ap: lerp(0.025, 0.02, k) };
-        c.pos.add(shake(t, 0.03 * hit(t, easyT + 0.02, 0.15), 21));
         c.focus = c.pos.distanceTo(mix3(V3(xc, y, 0), V3(0, 9, 0), k));
         return c;
       }
@@ -752,7 +754,6 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
           c.fov = 52;
         }
         c.focus = c.pos.distanceTo(sp0);
-        c.pos.add(shake(t, 0.03 * hit(t, stillT, 0.2), 16));
         return c;
       }
       // 2) "decide": DECISION: … STILL OURS slams; 3) the echo: whip left, NOW lands in DEPARTS (the only departure that
@@ -770,7 +771,6 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       const far = P ? V3(0, 4.6, 40) : V3(0, 5.6, 20.5);
       const c: Cam = { pos: mix3(near, far, back), tgt: mix3(V3(xc, y8 + 0.55, 0), V3(0, 7.3, 0), back), fov: P ? 52 : lerp(34, 38, back), ap: 0.022 };
       c.focus = c.pos.distanceTo(mix3(V3(xc, y8, 0), V3(0, 7.3, 0), back));
-      c.pos.add(shake(t, 0.035 * hit(t, decideT, 0.2) + 0.03 * hit(t, echoT + 0.02, 0.2), 17));
       return c;
     }
     default:
@@ -1032,16 +1032,19 @@ const section: CinemaSection = {
     if (T.v === 0 && sp.shot === 'call1' && whiteAt(T, t) > 0.32) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
     switch (sp.shot) {
       case 'mono':
-        return { mode: 'quiet', place: P ? 0.9 : 0.9, scale: 1.25, theme: 'night', pulse };
+        // full size and ground, like the shots either side (it pre-rolls under 'when' and lingers into the planet):
+        // the quiet look's thin ground let the board's EASY CALL header read through the words (mv-01, 2026-10-23)
+        return { place: MONO_LYRIC_PLACE, theme: 'night', pulse };
       case 'not':
         return { place: P ? 0.82 : 'low', theme: 'night', pulse };
       case 'know':
         return { font: 'serif', place: P ? 0.2 : 0.17, scale: P ? 1.1 : 1.15, theme: 'night' };
       case 'echo1':
       case 'echo2':
-        return { place: P ? 0.86 : 0.88, scale: 1.75, theme: 'night', pulse };
+        return { place: P ? 0.86 : 0.88, theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
+      case 'call1':
       case 'call2':
-        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
       case 'when':
         return { place: P ? 0.9 : 'low', theme: 'night', pulse };
       default:
