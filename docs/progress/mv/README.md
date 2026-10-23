@@ -38,6 +38,10 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 | 04 Go Hard (1960s caper, old-timey talkers) | mv-04 | gohard / gh- | out/wt-mv-04 :5264 | next-mv-04 |
 | 19 Where There's Life (finale) | mv-19 | life / wl- | out/wt-mv-19 :5266 | next-mv-19 |
 
+## Status
+- **17 Ladder in the Dark: DONE (mv-17, ~03:15 UTC).** Whole films `out/review/mv/ladder-in-the-dark-new-{720p,720x1280}.mp4`; director-checked side by side with the release at 10.5, 21.5, 49, 78.5, 138 (the merge: towers huddle, no pass-through), 143.5, 191.5 (flags off the heads), 198. Open (minor): 84.2's pre-roll over the badge, a 4-row lyric in 9:16 at "If we don't, they will". Its whole-film render predates the kit's lyric-scrim change (1c0e774b): re-render before any release.
+- **05 Ice Cream:** mv-05 started ~04:30 UTC (port 5268, branch next-mv-05) in 17's slot.
+
 ## Next waves (as builders finish)
 Old-timey talkers: (done: 04) (gohard / gh-, the 1960s caper). Then 05, 06, and a last pass on 01-03.
 
