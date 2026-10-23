@@ -7,8 +7,8 @@ import { MN } from '../palette.ts';
  * scoop cut out of it with a folded hem and double topstitching in amber
  * thread, a copper rivet at the corner, the waistband above. The phone slides
  * down into the gap between the front panel and the pocket facing behind it;
- * its screen then glows THROUGH the twill (a soft rectangle of lilac with the
- * weave showing in it) and spills out of the pocket mouth onto the hem.
+ * its screen then glows THROUGH the twill (a soft, diffused glow of lilac with the
+ * weave showing in it, GLOW) and spills out of the pocket mouth onto the hem.
  *
  * Built in the phone's world units (1 = 10 cm). Origin: the deepest point of
  * the scoop on the panel's centre line; +x across the thigh (to the side seam),
@@ -28,8 +28,8 @@ const CURVE_R = 6.5;
 export const GAP = 0.13;
 /** thread pitch (units): 1.6 mm, a touch coarser than real denim so the twill reads at this distance */
 const PITCH = 0.016;
-/** panel extent */
-const PX = [-2.8, 2.8];
+/** panel extent: wide enough that the denim fills a 16:9 frame (the leg rolls away into the dark at the sides) */
+const PX = [-5.6, 5.2];
 const PY = [-3.4, 2.5];
 
 export class Pocket {
@@ -60,7 +60,7 @@ export class Pocket {
         extensions: { derivatives: true } as never,
       });
     const geo = () => {
-      const g = new THREE.PlaneGeometry(PX[1] - PX[0], PY[1] - PY[0], 160, 160);
+      const g = new THREE.PlaneGeometry(PX[1] - PX[0], PY[1] - PY[0], 300, 160);
       g.translate((PX[0] + PX[1]) / 2, (PY[0] + PY[1]) / 2, 0);
       return g;
     };
@@ -90,7 +90,15 @@ export class Pocket {
   }
 }
 
+/** the screen's glow through the front panel: it fades from GLOW_IN inside the screen's edge to GLOW_OUT outside
+ *  it (units), with a flat share and a share through the weave's gaps */
+const GLOW = { in: 0.3, out: 0.16, flat: 0.012, weave: 0.15 };
+
 const COMMON = /* glsl */ `
+const float GLOW_IN = ${GLOW.in.toFixed(3)};
+const float GLOW_OUT = ${GLOW.out.toFixed(3)};
+const float GLOW_FLAT = ${GLOW.flat.toFixed(4)};
+const float GLOW_WEAVE = ${GLOW.weave.toFixed(4)};
 uniform vec3 uPhone; uniform vec3 uLight; uniform float uLum, uAmb, uLayer, uPhoneW, uPhoneH;
 uniform vec3 uIndigo, uWeft, uThread, uCopper;
 const float CURVE_R = ${CURVE_R.toFixed(3)};
@@ -206,8 +214,11 @@ void main(){
   if (front){
     float inPocket = smoothstep(0.02, -0.05, uPhone.y + uPhoneH * 0.5 - my - 0.0);
     float under = step(p.y, my);
-    float soft = exp(-max(box, 0.0) / 0.12) * smoothstep(0.35, -0.05, box);
-    trans = L * soft * under * (0.035 + 0.22 * gap * gap) * (0.6 + 0.4 * (1.0 - wear));
+    // the screen sits a centimetre behind the panel, so its light arrives diffused: brightest over the middle of
+    // the screen, falling off softly past its edges (no hard-edged card), and mostly through the gaps in the weave
+    float soft = smoothstep(GLOW_OUT, -GLOW_IN, box);
+    soft *= soft;
+    trans = L * soft * under * (GLOW_FLAT + GLOW_WEAVE * gap * gap) * (0.6 + 0.4 * (1.0 - wear));
     trans *= mix(1.0, 1.0, inPocket);
   }
   // the light that escapes the mouth: onto the hem and the facing just above it, near the phone

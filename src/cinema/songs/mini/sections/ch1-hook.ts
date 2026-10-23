@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame, Cinema } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, shake, clamp01, easeOutBack } from '../../../kit/anim.ts';
-import { springKick } from '../../../kit/motion.ts';
+import { seg, smooth, lerp, clamp01, easeOutBack } from '../../../kit/anim.ts';
+import { springKick, minJerk } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
 import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
@@ -63,9 +63,10 @@ const ORB_LEAN = 0.32;
 const ORB_BEHIND = V(-7, 11, -30);
 const ORB_BIG = { k: 1.55, r: 1.05 };
 const SCREEN_ORB = { x: 195, y: 372, r: 74 };
-/** ORB: the shrink starts this long before "(mini)" and ends this long after "in" */
-const SHRINK_LEAD = 0.08;
-const SHRINK_TAIL = 0.06;
+/** ORB: the shrink starts this long before "(mini)" and ends this long after "in" (negative: before it), so the
+ *  camera has settled on the phone before the cut to the pocket (no snap pull-back) */
+const SHRINK_LEAD = 0.62;
+const SHRINK_TAIL = -0.16;
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre) */
 const POCKET_X = 0.1;
@@ -86,7 +87,10 @@ const CHIP_CAM = { fill: { l: 0.92, p: 0.8 }, aimY: { l: 410, p: 380 }, shift: {
 /** the read-along's x in 16:9 for the phone shots with the phone shifted right */
 const LYRIC_X = 0.27;
 /** ch2 CHIP opens close on the RESOURCES widget and the news (fill, aim in UI points), then tilts to CHIP_CAM */
-const CHIP_RES = { fill: { l: 1.9, p: 1.02 }, aimY: { l: 190, p: 250 } };
+const CHIP_RES = { fill: { l: 1.65, p: 1.02 }, aimY: { l: 210, p: 250 } };
+/** ch2 CHIP: the tilt from the widget down to the chip starts this long after the shot opens and ends this long
+ *  before "AIs" (s) */
+const CHIP_TILT = { after: 0.05, before: 0.25 };
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
 const THUMB_REST = { x: 430, y: 490, lift: -2 };
 /** close room shots: A's soft city bokeh behind the phone (depth where the room is black) */
@@ -96,9 +100,17 @@ const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
 /** ch1 ONE → DRIFT: the cut to the facades this long after the first post line ends */
 const DRIFT_AFTER = 2.0;
+/** ONE: the pull back from the bubble to over the shoulder starts this long into the shot (s) and goes this far
+ *  (0..1 of the way); ch2's shot is short, so it starts at once and goes half as far (was a 0.7 s whip) */
+const ONE_PULL = { ch1: { delay: 1.2, amount: 0.85 }, ch2: { delay: 0.3, amount: 0.3 } };
+/** ch1 DRIFT → CRANE: the cut to the crane this long after the second post line ends (s); the crane rises from
+ *  CRANE_FROM (crowd coords, looking at CRANE_LOOK) to DRIFT_CRANE over the city, one slow move to the end */
+const CRANE_AFTER = 0.05;
+const CRANE_FROM = { l: V(-18, 62, 150), p: V(-18, 66, 158) };
+const CRANE_LOOK = { from: V(4, 24, -10), to: V(0, 18, 0) };
 /** DRIFT: dolly along a facade (crowd coords), bubbles per wave */
 /** DRIFT: a dolly along an edge tower's face (offsets from its left end: x along the face, y up, z out), looking a
- *  little ahead; then a crane up and back over the whole city */
+ *  little ahead; CRANE (its own shot, after a cut): up and back over the whole city */
 const DRIFT_CAM = { l: { a: V(-2, 17, 15), b: V(13, 22, 14), ahead: 5, fov: 40 }, p: { a: V(4, 17, 18), b: V(12, 23, 17), ahead: 0, fov: 58 } };
 const DRIFT_CRANE = { l: V(-30, 120, 260), p: V(-30, 130, 270) };
 const N_BUBBLES = 18;
@@ -111,7 +123,8 @@ const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, ab
 /** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   ORB: { l: 0.86, p: 0.82 },
-  POCKET: { l: 0.15, p: 0.14 },
+  // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
+  POCKET: { l: 0.86, p: 0.84 },
   CITY: { l: 0.84, p: 0.8 },
   CITY2: { l: 0.84, p: 0.8 },
   TOOL: { l: 0.86, p: 0.84 },
@@ -119,6 +132,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   RIPPLE: { l: 0.86, p: 0.84 },
   ONE: { l: 0.86, p: 0.84 },
   DRIFT: { l: 0.86, p: 0.84 },
+  CRANE: { l: 0.86, p: 0.84 },
 };
 
 export interface HookCfg {
@@ -137,7 +151,7 @@ export interface HookCfg {
   drift: boolean;
 }
 
-type Shot = 'ORB' | 'POCKET' | 'CITY' | 'CITY2' | 'TOOL' | 'CHIP' | 'RIPPLE' | 'ONE' | 'DRIFT';
+type Shot = 'ORB' | 'POCKET' | 'CITY' | 'CITY2' | 'TOOL' | 'CHIP' | 'RIPPLE' | 'ONE' | 'DRIFT' | 'CRANE';
 
 function bounds(T: HookTimes, cfg: HookCfg) {
   const p0 = T.post[0];
@@ -151,6 +165,7 @@ function bounds(T: HookTimes, cfg: HookCfg) {
     ripple: T.just - 0.06,
     one: rippleEnd,
     drift: cfg.drift && p0 ? p0.t1 + DRIFT_AFTER : Infinity,
+    crane: cfg.drift && T.post[1] ? T.post[1].t1 + CRANE_AFTER : Infinity,
   };
 }
 function shotAt(T: HookTimes, cfg: HookCfg, t: number): Shot {
@@ -163,10 +178,11 @@ function shotAt(T: HookTimes, cfg: HookCfg, t: number): Shot {
   if (t < b.ripple) return 'CHIP';
   if (t < b.one) return 'RIPPLE';
   if (t < b.drift) return 'ONE';
-  return 'DRIFT';
+  if (t < b.crane) return 'DRIFT';
+  return 'CRANE';
 }
 const ROOM_SHOTS: Shot[] = ['ORB', 'TOOL', 'CHIP', 'ONE', 'POCKET'];
-const CITY_SHOTS: Shot[] = ['CITY', 'CITY2', 'RIPPLE', 'DRIFT'];
+const CITY_SHOTS: Shot[] = ['CITY', 'CITY2', 'RIPPLE', 'DRIFT', 'CRANE'];
 
 interface State {
   T: HookTimes;
@@ -360,7 +376,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const up = phone.screenUp();
         const right = new THREE.Vector3().crossVectors(up, n).normalize();
         // the shrink: radius falls exponentially (it reads as steady), the orb sinks onto the glass
-        const s = shot === 'ORB' ? smooth(seg(t, (Number.isFinite(T.mini1) ? T.mini1 : T.sable1End - 0.35) - SHRINK_LEAD, T.l2 + SHRINK_TAIL)) : 0;
+        const s = shot === 'ORB' ? minJerk(seg(t, (Number.isFinite(T.mini1) ? T.mini1 : T.sable1End - 0.35) - SHRINK_LEAD, T.l2 + SHRINK_TAIL)) : 0;
         const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
         // TOOL: "(mini)" squashes it small for a beat
         const squash = shot === 'TOOL' && Number.isFinite(T.mini2) ? 0.22 * Math.sin(Math.PI * clamp01((t - T.mini2) / 0.55)) * (t > T.mini2 ? 1 : 0) : 0;
@@ -371,23 +387,23 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         orb.backdropPhone(phone);
         orb.update({ center: C, radius: R, t, breath, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kick });
         // camera: along the screen's normal, looking down at the orb; a slow push, then out as it shrinks
-        const D = ORB_CAM[k] * (shot === 'ORB' ? lerp(0.95, 1.08, smooth(s)) - 0.05 * smooth(seg(t, b.pocket - 2.2, b.pocket)) * (1 - s) : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
+        const D = ORB_CAM[k] * (shot === 'ORB' ? lerp(0.95, 1.08, s) - 0.05 * smooth(seg(t, b.pocket - 2.2, b.pocket)) * (1 - s) : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
         const behind = C.clone().sub(ORB_BEHIND).normalize();
         const lean = n.clone().lerp(behind, ORB_LEAN).normalize();
-        const dir = lean.clone().lerp(n, smooth(s)).normalize();
+        const dir = lean.clone().lerp(n, s).normalize();
         // the distance: radii of the big orb while it's big, then the plain screen framing as it shrinks
         const RR = (shot === 'ORB' ? ORB_RADII : TOOL_RADII)[k];
         const shotU = shot === 'ORB' ? smooth(seg(t, T.start, Number.isFinite(T.mini1) ? T.mini1 : T.sable1End)) : smooth(seg(t, b.tool, b.chip));
         const Dbig = ORB_BIG.r * lerp(RR[0], RR[1], shotU);
-        const Dcam = lerp(Dbig, D, smooth(s));
+        const Dcam = lerp(Dbig, D, s);
         pos = C.clone().addScaledVector(dir, Dcam);
-        tgt = C.clone().lerp(S, smooth(s));
+        tgt = C.clone().lerp(S, s);
         void right;
         void up;
         fov = P ? 38 : 28;
         // focus on the front skin (A: dist − 0.85·r; aperture ≤ r × 0.003)
         focus = Math.max(0.2, pos.distanceTo(C) - R * 0.85);
-        aperture = Math.min(0.05, R * 0.003 + 0.02 * smooth(s));
+        aperture = Math.min(0.05, R * 0.003 + 0.02 * s);
         // TOOL: the badge flies in and snaps onto the glass on "tool"
         if (shot === 'TOOL') {
           const camDir = pos.clone().sub(C).normalize();
@@ -407,7 +423,6 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           badge.group.scale.setScalar(R * BADGE.size * (u > 0 ? 1 : 0.0001) * (1 + 0.08 * badgeHit));
           badge.group.visible = u > 0;
         }
-        pos.add(shake(t, 0.006 + 0.03 * c.cue.hook * 0.3 + 0.02 * badgeHit * 0.3, 7));
       } else if (shot === 'POCKET') {
         // the phone drops into the pocket: falls, lands on "pocket", settles
         const tLand = T.pocket + 0.06;
@@ -430,7 +445,6 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         fov = C.fov;
         focus = pos.distanceTo(POCKET_AT.clone().add(V(POCKET_X, my, 0)));
         aperture = 0.05;
-        pos.add(shake(t, 0.006 + 0.03 * c.cue.pocket, 9));
       } else if (shot === 'CHIP') {
         const L = suggestLayout(CHIP_RECT).chip;
         const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
@@ -439,12 +453,12 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const u = smooth(seg(t, b.chip, b.ripple));
         // ch2: start close on the RESOURCES widget and the news (it has grown all through v2), tilt down to the
         // chip as "AI involvement: none" types in
-        const tilt = cfg.resources ? smooth(seg(t, b.chip + 0.2, T.ais - 0.3)) : 1;
+        const tilt = cfg.resources ? minJerk(seg(t, b.chip + CHIP_TILT.after, T.ais - CHIP_TILT.before)) : 1;
         const fill = cfg.resources ? lerp(CHIP_RES.fill[k], CHIP_CAM.fill[k], tilt) : CHIP_CAM.fill[k];
         const aimY = cfg.resources ? lerp(CHIP_RES.aimY[k], CHIP_CAM.aimY[k], tilt) : CHIP_CAM.aimY[k];
         const F = phone.framing('screen', { fill, v: aimY / UI.h, fov: fovC });
-        const n = phone.screenNormal();
-        const upv = phone.screenUp();
+        const n = phone.restNormal();
+        const upv = phone.restUp();
         const rgt = new THREE.Vector3().crossVectors(upv, n).normalize();
         const dd = F.pos.distanceTo(F.target);
         const sh = rgt.multiplyScalar(-CHIP_CAM.shift[k] * dd * Math.tan(THREE.MathUtils.degToRad(fovC / 2)) * (cin.W / cin.H));
@@ -453,17 +467,17 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         fov = F.fov;
         focus = pos.distanceTo(F.target);
         aperture = 0.03;
-        pos.add(shake(t, 0.004 + 0.012 * c.cue.tap, 5));
       } else if (shot === 'ONE') {
         const p0 = T.post[0];
         const tEnd = cfg.drift ? b.drift : T.end;
         const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
         phone.update(t, { pose: 'held', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST, shake: 0.004, backdrop: BACKDROP * (1 - beatCut) });
-        const u = smooth(seg(t, b.one + 1.2, tEnd));
+        const pull = ONE_PULL[cfg.id];
+        const u = minJerk(seg(t, b.one + pull.delay, tEnd));
         const F0 = phone.framing('screen', { fill: P ? 1.35 : 1.9, v: 0.84, fov: P ? 34 : 26 });
         const F1 = phone.framing('overShoulder');
-        pos = F0.pos.clone().lerp(F1.pos, u * 0.85);
-        tgt = F0.target.clone().lerp(F1.target, u * 0.85);
+        pos = F0.pos.clone().lerp(F1.pos, u * pull.amount);
+        tgt = F0.target.clone().lerp(F1.target, u * pull.amount);
         fov = lerp(F0.fov, F1.fov, u);
         focus = pos.distanceTo(phone.ptToWorld(UI.w / 2, UI.h * 0.78));
         aperture = lerp(0.02, 0.06, u);
@@ -494,19 +508,24 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           tgt = W(C.look);
           fov = C.fov;
           aperture = 0.0;
-          pos.add(shake(t, 0.25 * c.cue.tap + 0.15, 4));
+        } else if (shot === 'CRANE') {
+          // one slow move up and back over the whole city, from the cut to the end
+          const cr = minJerk(seg(t, b.crane, T.end));
+          pos = W(CRANE_FROM[k].clone().lerp(DRIFT_CRANE[k], cr));
+          tgt = W(CRANE_LOOK.from.clone().lerp(CRANE_LOOK.to, cr));
+          fov = DRIFT_CAM[k].fov - 6;
+          aperture = 0.0;
         } else {
+          // the dolly along the tower's face: one slow move over the shot
           const C = DRIFT_CAM[k];
           const F = V(st.facade.x0, 0, st.facade.z);
-          const u = smooth(seg(t, b.drift, T.end));
-          const d = smooth(seg(u, 0, 0.66));
-          const cr = smooth(seg(u, 0.6, 1));
+          const d = minJerk(seg(t, b.drift, b.crane));
           const dolly = F.clone().add(C.a.clone().lerp(C.b, d));
-          pos = W(dolly).lerp(W(DRIFT_CRANE[k]), cr);
-          tgt = W(V(dolly.x + C.ahead, dolly.y + 1.5, F.z)).lerp(W(V(0, 18, 0)), cr);
-          fov = lerp(C.fov, C.fov - 6, cr);
-          focus = lerp(dolly.z - F.z + 1, 200, cr);
-          aperture = lerp(0.08, 0.0, cr);
+          pos = W(dolly);
+          tgt = W(V(dolly.x + C.ahead, dolly.y + 1.5, F.z));
+          fov = C.fov;
+          focus = dolly.z - F.z + 1;
+          aperture = 0.08;
           // the bubbles: wave one pops window by window from the first post line's end; wave two all at once on
           // the second "I'm here for you."
           const p1 = T.post[1];
