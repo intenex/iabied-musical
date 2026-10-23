@@ -52,6 +52,9 @@ const REACH_HOLD = 0.8;
  *  from the wall and up through its middle (world m) instead of sweeping the arm round like a lever */
 const REACH_RELEASE = 0.6;
 const REACH_ARC = new THREE.Vector3(0.03, 0.07, 0.16);
+/** how far his shoulders turn (rad, + toward his left) and his body leans (+ toward his left) into the reach */
+const REACH_TWIST = 0.36;
+const REACH_SWAY = 0.05;
 /**
  * the knob shot (r2): r1 looked down from high over the barometer, and his reaching arm crossed just under the lens as
  * a dark, defocused blob. Now the camera stands three-quarter from his left, a little LOWER than ch1's (eye level),
@@ -207,7 +210,10 @@ const section: CinemaSection = {
       // (r2: no metronome bob on the beat; the head performs the words itself, al-people › PERFORM)
       nod: CROONER_NOD,
       sub,
-      twist: reach * 0.18,
+      // his shoulders turn into the reach (r2: 0.18 → REACH_TWIST) so the arm reaches forward of the shoulder, not out
+      // sideways like a lever with the armhole open
+      twist: reach * REACH_TWIST,
+      sway: reach * REACH_SWAY,
     });
     if (reach > 0.05)
       contactCheck('ch2/crooner-hand-vs-barometer', t, () => K.crooner.spheres().map((q) => ({ c: q.c, r: q.r, part: q.name })), () => [
