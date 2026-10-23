@@ -13,6 +13,7 @@ import { Poster } from './final-poster.ts';
 import { FinalSet, FPLACE } from './final-set.ts';
 import { endSlips } from './final-end.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
+import { ECHO_SAMPLES, ECHO_WINDOW } from './ch1-shots.ts';
 
 /**
  * FINAL · 144.2–180 · THE SHOUT, THE CROSSING, THE END CARD (builder E).
@@ -405,6 +406,11 @@ const section: CinemaSection = {
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
   },
 
+  // the echo copy slides in fast on "(First try!)" (F2): more sub-frames there, or it smears as stepped copies
+  samples: (ctx, t) => {
+    const s = ST.get(ctx);
+    return s && Math.abs(t - s.T.echo1) < ECHO_WINDOW ? ECHO_SAMPLES : 8;
+  },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
     const shot = s ? shotAt(s.T, t) : 'P';

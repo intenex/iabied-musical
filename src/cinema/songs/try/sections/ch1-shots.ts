@@ -51,8 +51,12 @@ const S5_PULL = 1.4;
 /** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
 const S5_AIM = { l: { u: 0.16, v: 0.0 }, p: { u: 0.04, v: 0.02 } };
 /** S5: the cut to the counters after the last stamp: when (s after it: the stamp has lifted and its NOBODY has read), where the camera aims (world: between the zine
- *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep */
-const S5_REVEAL = { at: 0.7, creep: 0.05, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+ *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep
+ *  (share of the distance, over creepDur s) */
+const S5_REVEAL = { at: 0.7, creep: 0.05, creepDur: 2.5, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+/** the echo copy's slide (ft-chorus chorusState.echoCopy, around "(First try!)"): sub-frames within ECHO_WINDOW s of it */
+export const ECHO_SAMPLES = 24;
+export const ECHO_WINDOW = 0.35;
 /** the zine shots' grade: a cold copier-white key on the desk lamp, hard contrast, a little less colour, more grain */
 const ZINE_GRADE = { key: '#E9F1FF', contrast: 1.34, saturation: 0.78, grain: 0.13 };
 /** the desk lamp's warm key elsewhere */
@@ -255,7 +259,8 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       let pos: THREE.Vector3, center: THREE.Vector3, focus: number;
       if (sub.frameT >= cut) {
         center = R5.aim.clone();
-        pos = R5.pos.clone().lerp(center, S5_REVEAL.creep * seg(t, cut, T.end));
+        // (a steady creep that outlasts the shot: T.end can fall just after the cut, and a creep that ends there stops dead)
+        pos = R5.pos.clone().lerp(center, S5_REVEAL.creep * seg(t, cut, cut + S5_REVEAL.creepDur));
         focus = pos.distanceTo(PLACE.counterL) + 0.04;
       } else {
         center = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v);
@@ -304,6 +309,11 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     shutter: (_ctx, t) => {
       const T = st?.T;
       return T && shotAt(T, t) === 'S5' ? 0.3 : 0.45;
+    },
+    // the echo copy slides in fast on "(First try!)": more sub-frames there, or it smears as stepped copies
+    samples: (_ctx, t) => {
+      const T = st?.T;
+      return T && Math.abs(t - T.echo1) < ECHO_WINDOW ? ECHO_SAMPLES : 8;
     },
   };
 }
