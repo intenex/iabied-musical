@@ -25,8 +25,16 @@ export type Kind = 'hostess' | 'skeptic';
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'upperL', 'foreL', 'handL', 'upperR', 'foreR', 'handR', 'thighL', 'shinL', 'thighR', 'shinR'] as const;
 const BI = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BONES)[number], number>;
 
-export const MOUTH_SHAPES = ['closed', 'A', 'E', 'O', 'F', 'smile', 'grim'] as const;
+/**
+ * The replacement mouths. The key shapes (closed, A, E, O, F, smile, grim) plus IN-BETWEENS, as a real
+ * replacement-animation kit has: A1 and A2 (the A a third and two thirds open), E1, O1 and smile1 (half
+ * way), so a mouth opens and closes through its in-betweens instead of popping (heroes/qz-perform.ts picks
+ * them from a continuous opening). An in-between is `MOUTH_TWEENS[name]` of the way from closed to its key.
+ */
+export const MOUTH_SHAPES = ['closed', 'A1', 'A2', 'A', 'E1', 'E', 'O1', 'O', 'F', 'smile1', 'smile', 'grim'] as const;
 export type MouthName = (typeof MOUTH_SHAPES)[number];
+/** the in-between mouths: [their key shape, how far from closed toward it] */
+export const MOUTH_TWEENS = { A1: ['A', 0.4], A2: ['A', 0.7], E1: ['E', 0.5], O1: ['O', 0.5], smile1: ['smile', 0.5] } as const;
 
 interface MouthP {
   /** jaw drop (rad), lip opening 0..1, width ×, corners up (+) / down (−), pucker 0..1, teeth showing, lower lip tucked (F) */
@@ -40,13 +48,17 @@ interface MouthP {
   tuck: number;
 }
 const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, pucker: 0, teethU: 0, teethL: 0, tuck: 0, ...o });
-/** the replacement mouths, per puppet */
-export const MOUTHS: Record<Kind, Record<MouthName, MouthP>> = {
+type KeyMouth = Exclude<MouthName, keyof typeof MOUTH_TWEENS>;
+/**
+ * the key replacement mouths, per puppet. O is a rounded open mouth (lips a little forward), never a
+ * pucker: a tiny kiss on every "o" read as a duck face at full size (polish pass 2026-10-23)
+ */
+const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
   hostess: {
     closed: MP({ smile: 0.25 }),
     A: MP({ jaw: 0.09, open: 1, w: 0.88, smile: 0.2, teethU: 0.8 }),
     E: MP({ jaw: 0.04, open: 0.55, w: 1.03, smile: 0.55, teethU: 1, teethL: 0.9 }),
-    O: MP({ jaw: 0.07, open: 0.7, w: 0.62, pucker: 1, teethU: 0.4, teethL: 0.3 }),
+    O: MP({ jaw: 0.08, open: 0.95, w: 0.82, pucker: 0.15, teethU: 0.35, teethL: 0.2 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.02, smile: 0.15, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.02, open: 0.3, w: 1.06, smile: 1, teethU: 1, teethL: 0.35 }),
     grim: MP({ w: 0.95, smile: -0.4 }),
@@ -55,12 +67,25 @@ export const MOUTHS: Record<Kind, Record<MouthName, MouthP>> = {
     closed: MP({ smile: -0.32 }),
     A: MP({ jaw: 0.085, open: 1, w: 0.95, smile: -0.1, teethU: 0.8, teethL: 0.5 }),
     E: MP({ jaw: 0.035, open: 0.55, w: 1.1, smile: 0.2, teethU: 1, teethL: 0.9 }),
-    O: MP({ jaw: 0.065, open: 0.7, w: 0.66, pucker: 1, teethU: 0.3, teethL: 0.3 }),
+    O: MP({ jaw: 0.075, open: 0.95, w: 0.86, pucker: 0.15, teethU: 0.3, teethL: 0.25 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.0, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.012, open: 0.2, w: 1.12, smile: 0.85, teethU: 0.9 }),
     grim: MP({ w: 0.9, smile: -0.8 }),
   },
 };
+/** an in-between: k of the way from a to b (the teeth come in late, so a barely open mouth shows none) */
+function tweenMouth(a: MouthP, b: MouthP, k: number): MouthP {
+  const l = (x: number, y: number) => x + (y - x) * k;
+  return { jaw: l(a.jaw, b.jaw), open: l(a.open, b.open), w: l(a.w, b.w), smile: l(a.smile, b.smile), pucker: l(a.pucker, b.pucker), teethU: b.teethU * k * k, teethL: b.teethL * k * k, tuck: l(a.tuck, b.tuck) };
+}
+/** every replacement mouth, per puppet: the keys and their in-betweens */
+export const MOUTHS: Record<Kind, Record<MouthName, MouthP>> = Object.fromEntries(
+  (['hostess', 'skeptic'] as Kind[]).map((kind) => {
+    const K = KEY_MOUTHS[kind];
+    const tw = Object.fromEntries(Object.entries(MOUTH_TWEENS).map(([n, [key, k]]) => [n, tweenMouth(K.closed, K[key], k)]));
+    return [kind, { ...K, ...tw } as Record<MouthName, MouthP>];
+  }),
+) as Record<Kind, Record<MouthName, MouthP>>;
 
 /** the box each replacement mouth lives in (figure space): |x| < x, y < y, z > z */
 export const MOUTH_BOX: Record<Kind, { x: number; y: number; z: number }> = {

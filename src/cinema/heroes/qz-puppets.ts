@@ -3,6 +3,9 @@ import { minJerk, move, springKick, wobble } from '../kit/motion.ts';
 import type { Frame } from '../kit/motion.ts';
 import type { Sphere, Box } from '../kit/contact.ts';
 import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from './qz-puppets-parts.ts';
+import { MOUTH_SHAPES, type MouthName } from './qz-puppets-sculpt.ts';
+import { lipsync, acting, LIPSYNC, ACTING, type Lipsync, type Acting, type SungWord } from './qz-perform.ts';
+export { syllables, LIPSYNC, ACTING } from './qz-perform.ts';
 
 /**
  * THE PUPPETS (No. 09 "Could a Superintelligence Do That?", builder B; used by
@@ -24,8 +27,9 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *   hostess.speak(ctx.clock.linesIn('v1').filter((l) => l.voice === 'lead'));   // her mouths
  *   skeptic.speak(ctx.clock.linesIn('v1').filter((l) => l.voice === 'duet'));   // his mouths
  *     speak(lines) adds lines (anything with words [{ text, t0, t1 }]) to the puppet's
- *     REPLACEMENT-MOUTH track: every syllable swaps in a sculpted mouth (closed, A open,
- *     E wide, O round, F/V, smile) from the aligned word times; m/b/p close the lips first.
+ *     REPLACEMENT-MOUTH track and its PERFORMANCE (heroes/qz-perform.ts): the mouth opens and closes
+ *     through in-between replacement mouths sized to each syllable (LIPSYNC), and the head and body
+ *     perform each phrase (a posture, dips on the stressed words, a breath before, blinks; ACTING).
  *     Call it for every line the puppet sings in your section (or once with all of them).
  *
  * ── Every sub-frame (update; pure function of time) ──────────────────────
@@ -36,11 +40,14 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *     look                            world point the puppet looks at (head turns, clamped ±75°;
  *                                     the eyes track the rest); null/undefined = straight ahead
  *     lookAmt                         0..1 how far the head follows (default 0.75; the eyes always do)
+ *     lookKeys                        [[t, point], …] a look that changes on keys: the eyes lead, the head
+ *                                     follows eased (LOOK_EASE); use it instead of switching `look`
  *     lean, sway, twist               body: forward (+) / back, sideways (+ toward its left),
  *                                     turn of the shoulders (+ toward its left), radians
  *     nod, tilt                       head nod (+ down) and tilt (+ toward its left), radians
- *     arms                            a named arm pose or a weighted mix { cardUp: 0.7, rest: 0.3 }
- *                                     (see ARM_POSES; use armsAt() for timed, performed changes)
+ *     arms                            a named arm pose, a weighted mix { cardUp: 0.7, rest: 0.3 }, or a
+ *                                     timeline (u) => armsAt(u, keys) (performed changes; a timeline gets
+ *                                     overlapping action: forearm and hand ARM_LAG behind the upper arm)
  *     ik                              { L?, R?, wL?, wR? } world WRIST targets blended over the arms
  *                                     (weight 0..1): to touch something exactly (the buzzer).
  *                                     Use puppet.wristForPalm(side, palmPoint, palmNormal) to aim the palm.
@@ -54,6 +61,7 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *     mouth                           force a mouth: 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile' | 'grim'
  *                                     (default: the speak() track, else the rest mouth)
  *     talk                            0..1 how much the speak() track drives the mouth (default 1)
+ *     perform                         0..1 how much the singing performance moves head and body (default 1)
  *     card                            hostess: question card number in her LEFT glove (0 = none)
  *     cardText                        override the card's face text (default PUPPETS.card(n))
  *     cardFace                        'camera' (the printed face turned away from her, to the audience) |
@@ -100,7 +108,7 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *   Proportions, colours and the sculpts: heroes/qz-puppets-parts.ts (RIG, LOOK, the sculpt
  *   functions, one comment per primitive). Arm poses: ARM_DEFS below (wrist targets in figure
  *   space, authored for the LEFT arm with +x = outward; the right arm mirrors). Mouth rules:
- *   VISEME below. Blink timing: BLINK. Card face: PUPPETS in songs/quiz/copy.ts.
+ *   heroes/qz-perform.ts (LIPSYNC, ACTING). Blink timing: BLINK. Arm overlap: ARM_LAG. Card face: PUPPETS in songs/quiz/copy.ts.
  */
 
 export type PuppetKind = 'hostess' | 'skeptic';
@@ -108,8 +116,9 @@ export type PuppetKind = 'hostess' | 'skeptic';
 export const ARM_POSES = ['rest', 'present', 'cardUp', 'mic', 'point', 'crossArms', 'scoff', 'protest', 'slam', 'shrug', 'podium', 'take', 'wave'] as const;
 export type ArmPose = (typeof ARM_POSES)[number];
 export type ArmMix = Partial<Record<ArmPose, number>>;
-export type MouthShape = 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile' | 'grim';
-export const MOUTHS: MouthShape[] = ['closed', 'A', 'E', 'O', 'F', 'smile', 'grim'];
+/** a replacement mouth: the key shapes (closed, A, E, O, F, smile, grim) and their in-betweens (A1, A2, E1, O1, smile1) */
+export type MouthShape = MouthName;
+export const MOUTHS: MouthShape[] = [...MOUTH_SHAPES];
 export type Side = 'L' | 'R';
 
 export interface IkTargets {
@@ -125,13 +134,19 @@ export interface PuppetPose {
   scale?: number;
   frameT?: number;
   look?: THREE.Vector3Like | null;
+  /** a look that changes: [[t, world point], …] in time order (overrides `look`). At each key the eyes move first
+   *  (a quick saccade, LOOK_EASE.eyes) and the head follows over LOOK_EASE.head, starting LOOK_EASE.lag later:
+   *  a head never snaps to a new target */
+  lookKeys?: [number, THREE.Vector3Like][];
   lookAmt?: number;
   lean?: number;
   sway?: number;
   twist?: number;
   nod?: number;
   tilt?: number;
-  arms?: ArmPose | ArmMix;
+  /** a pose, a mix, or a timeline `(t) => ArmMix` (e.g. `(u) => armsAt(u, keys)`): a timeline gets overlapping
+   *  action, the forearm and the hand following the upper arm ARM_LAG late */
+  arms?: ArmPose | ArmMix | ((t: number) => ArmMix);
   ik?: IkTargets;
   hands?: { L?: keyof typeof HAND_SHAPES; R?: keyof typeof HAND_SHAPES };
   smile?: number;
@@ -143,6 +158,9 @@ export interface PuppetPose {
   eyesOpen?: number;
   mouth?: MouthShape;
   talk?: number;
+  /** 0..1 how much the singing performance (heroes/qz-perform.ts: the head's postures and dips, the breath, the
+   *  phrase blinks, the chest following) moves the puppet while it sings (default 1) */
+  perform?: number;
   card?: number;
   cardText?: string;
   cardFace?: 'camera' | 'her' | number;
@@ -336,88 +354,35 @@ export function mixArms(a: ArmMix, b: ArmMix, k: number): ArmMix {
   return out;
 }
 
-// ====================================================================== the mouth track (replacement mouths)
-/** viseme rules: how a syllable's vowels and onset choose the replacement mouth */
-export const VISEME = {
-  /** onset consonants that press the lips shut first (and for how long, s) */
-  closeOnset: /^[mbp]/,
-  closeDur: 0.055,
-  /** f/v onsets: the lower lip tucks under the teeth first */
-  fOnset: /^(f|v|ph)/,
-  fDur: 0.06,
-  /** gaps between words longer than this close the mouth (s) */
-  gap: 0.11,
-};
-
-interface MouthKey {
-  t: number;
-  m: MouthShape;
-}
-
-function vowelShape(v: string, before: string, after: string): MouthShape {
-  if (/oo|ou|ow|oa|ew|ue|ui/.test(v)) return 'O';
-  if (/ee|ea|ie|ei|ey|ay|ai/.test(v)) return 'E';
-  if (v === 'o') return after.length ? 'O' : 'O';
-  if (v === 'u') return /^(ll|sh)/.test(after) || !after.length ? 'O' : 'A';
-  if (v === 'a') return /^(ll|w)/.test(after) ? 'O' : 'A';
-  if (v === 'i') return /^gh/.test(after) ? 'A' : 'E';
-  if (v === 'y') return before.length ? 'E' : 'E';
-  if (v.startsWith('o')) return 'O';
-  if (v.startsWith('a')) return 'A';
-  return 'E';
-}
-
-/** split a sung word into syllables: [onset consonants, vowel group, following letters] */
-export function syllables(word: string): { onset: string; v: string; after: string }[] {
-  let w = word.toLowerCase().replace(/[^a-z]/g, '');
-  if (!w) return [];
-  // a silent final e (not "the", "be", not "-le")
-  if (w.length > 3 && w.endsWith('e') && !w.endsWith('le') && /[aeiouy][^aeiouy]+e$/.test(w)) w = w.slice(0, -1);
-  const out: { onset: string; v: string; after: string }[] = [];
-  const re = /([^aeiouy]*)([aeiouy]+)/g;
-  let m: RegExpExecArray | null;
-  let last = 0;
-  while ((m = re.exec(w))) {
-    out.push({ onset: m[1], v: m[2], after: w.slice(re.lastIndex) });
-    last = re.lastIndex;
+// ====================================================================== overlapping action
+/**
+ * ARM_LAG: with an arm timeline (`arms: (t) => armsAt(t, keys)`), the forearm follows the upper arm `elbow` s
+ * late and the hand (the wrist and the fingers) `wrist` s late, so a gesture leads from the arm and the hand
+ * drags into place and settles after it (the polish pass: every joint arriving together read as robotic)
+ */
+// (elbow 0: a lagging forearm swings the hand low and forward through the lectern's top as the arm comes in,
+// 30 mm deep at v1 43.08, qa-contact; the hand's lag alone gives the follow-through)
+export const ARM_LAG = { elbow: 0, wrist: 0.06 };
+/** a keyed look's change (lookKeys): the eyes get there over `eyes` s, the head starts `lag` s later and takes `head` s */
+export const LOOK_EASE = { eyes: 0.07, head: 0.42, lag: 0.05 };
+/** a world point along keyed looks at t, each change eased over dur (pure) */
+function lookAlong(t: number, keys: [number, THREE.Vector3Like][], dur: number, lag: number, out: THREE.Vector3) {
+  out.set(keys[0][1].x, keys[0][1].y, keys[0][1].z);
+  for (let i = 1; i < keys.length; i++) {
+    const t0 = keys[i][0] + lag;
+    if (t <= t0) break;
+    const u = minJerk(Math.min(1, (t - t0) / dur));
+    const p = keys[i][1];
+    out.set(out.x + (p.x - out.x) * u, out.y + (p.y - out.y) * u, out.z + (p.z - out.z) * u);
   }
-  if (!out.length) out.push({ onset: w, v: 'u', after: '' });
-  void last;
   return out;
 }
-
-/** build the replacement-mouth keys for some lines (sorted) */
-export function mouthKeys(lines: SpokenLine[], rest: MouthShape): MouthKey[] {
-  const keys: MouthKey[] = [];
-  const words = lines.flatMap((l) => l.words).filter((w) => w.t1 > w.t0).sort((a, b) => a.t0 - b.t0);
-  words.forEach((wd, i) => {
-    const syl = syllables(wd.text);
-    const n = Math.max(1, syl.length);
-    const d = (wd.t1 - wd.t0) / n;
-    syl.forEach((s, k) => {
-      const st = wd.t0 + k * d;
-      let vt = st;
-      if (VISEME.closeOnset.test(s.onset) && (k > 0 || i === 0 || words[i - 1].t1 < st - 0.02 || true)) {
-        keys.push({ t: st - 0.02, m: 'closed' });
-        vt = st + Math.min(VISEME.closeDur, d * 0.35);
-      } else if (VISEME.fOnset.test(s.onset)) {
-        keys.push({ t: st - 0.02, m: 'F' });
-        vt = st + Math.min(VISEME.fDur, d * 0.35);
-      }
-      keys.push({ t: vt, m: vowelShape(s.v, s.onset, s.after) });
-      // a long held vowel: the jaw eases a touch (a second shape late in a long syllable)
-      if (d > 0.5) keys.push({ t: vt + d * 0.6, m: keys[keys.length - 1].m === 'A' ? 'O' : keys[keys.length - 1].m });
-    });
-    const next = words[i + 1];
-    if (!next || next.t0 > wd.t1 + VISEME.gap) keys.push({ t: wd.t1, m: rest });
-  });
-  keys.sort((a, b) => a.t - b.t);
-  return keys;
-}
+/** how far the brows lift with a stressed word's dip, per puppet (she's expressive; he's sober) */
+const PERFORM_BROW: Record<PuppetKind, number> = { hostess: 0.22, skeptic: 0.08 };
 
 // ====================================================================== blinks
 /** automatic blinks: one every `every` s (± jitter), each `dur` s; sometimes a double */
-export const BLINK = { every: 3.4, jitter: 1.6, dur: 0.16, double: 0.25 };
+export const BLINK = { every: 3.4, jitter: 1.6, dur: 0.16, double: 0.25, clear: 0.9 };
 
 function hash(n: number) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -425,12 +390,13 @@ function hash(n: number) {
 }
 
 /** 0..1 lid closure at t (pure) */
-export function autoBlink(t: number, seed: number) {
+export function autoBlink(t: number, seed: number, skip?: (t0: number) => boolean) {
   const B = BLINK;
   const k = Math.floor(t / B.every);
   let c = 0;
   for (let j = k - 1; j <= k + 1; j++) {
     const t0 = j * B.every + hash(j * 13.1 + seed) * B.jitter;
+    if (skip?.(t0)) continue;
     for (let r = 0; r < (hash(j * 7.7 + seed) < B.double ? 2 : 1); r++) {
       const u = (t - (t0 + r * B.dur * 1.4)) / B.dur;
       if (u > 0 && u < 1) c = Math.max(c, u < 0.35 ? u / 0.35 : 1 - (u - 0.35) / 0.65);
@@ -442,6 +408,8 @@ export function autoBlink(t: number, seed: number) {
 // ====================================================================== the puppet
 const _v = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+const _v4 = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -463,7 +431,8 @@ export class Puppet {
   readonly ready: Promise<void>;
   height = 1.7;
   private P!: PuppetParts;
-  private keys: MouthKey[] = [];
+  private lips: Lipsync = lipsync([]);
+  private act: Acting = acting([], 0, 0);
   private lines: SpokenLine[] = [];
   private seed: number;
   private env?: THREE.Texture;
@@ -480,37 +449,20 @@ export class Puppet {
     this.P = await buildPuppetParts(this.kind, { env: this.env });
     this.group.add(this.P.root);
     this.height = this.P.rig.crown;
-    // re-key any lines spoken before the parts were ready
-    this.keys = mouthKeys(this.lines, this.restMouth(0));
   }
 
-  private restMouth(smile: number): MouthShape {
-    if (this.kind === 'hostess') return 'smile';
-    return smile > 0.5 ? 'smile' : 'closed';
-  }
-
-  /** add lines this puppet sings (their words drive the replacement mouths) */
+  /** add lines this puppet sings (their words drive the replacement mouths and the performance) */
   speak(lines: SpokenLine[] | SpokenLine) {
     const arr = Array.isArray(lines) ? lines : [lines];
     this.lines.push(...arr);
-    this.keys = mouthKeys(this.lines, this.restMouth(0));
+    const words: SungWord[] = this.lines.flatMap((l) => l.words);
+    this.lips = lipsync(words);
+    this.act = acting(words, this.seed, PERFORM_BROW[this.kind]);
   }
 
-  /** the mouth the speak() track shows at t (null outside any word) */
+  /** the mouth the speak() track shows at t (null outside the singing, where the pose's rest mouth shows) */
   mouthAt(t: number): MouthShape | null {
-    const K = this.keys;
-    if (!K.length || t < K[0].t - 0.001) return null;
-    let lo = 0;
-    let hi = K.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (K[mid].t <= t) lo = mid;
-      else hi = mid - 1;
-    }
-    const k = K[lo];
-    // after the last key of a phrase the rest mouth holds; report null so smile/rest can take over
-    if (k.m === this.restMouth(0) && t > k.t + 0.25) return null;
-    return k.m;
+    return this.lips.at(t).mouth;
   }
 
   update(t: number, pose: PuppetPose = {}) {
@@ -526,57 +478,81 @@ export class Puppet {
     this.group.position.set(pose.pos?.x ?? 0, pose.pos?.y ?? 0, pose.pos?.z ?? 0);
     this.group.rotation.set(0, pose.yaw ?? 0, 0);
     this.group.scale.setScalar(s);
+    // ---- the singing performance (heroes/qz-perform.ts): a posture per phrase, dips on the stressed words, the
+    // breath before a phrase, the chest following the head; `perform` scales it
+    const pf = pose.perform ?? 1;
+    const A = this.act.at(t);
     // ---- body: lean, sway, twist, breathing and a slow weight shift
     const breath = Math.sin(t * 1.6 + this.seed) * br;
     const shift = Math.sin(t * 0.37 + this.seed * 2) * br;
+    const lean = pose.lean ?? 0;
+    const twist = pose.twist ?? 0;
+    const sway = pose.sway ?? 0;
+    const swell = pf * A.breath * ACTING.breath.chest;
     const B = P.bones;
     B.hips.position.set(R.J.hips[0] + shift * 0.006, R.J.hips[1], R.J.hips[2]);
-    B.hips.rotation.set((pose.lean ?? 0) * 0.35, (pose.twist ?? 0) * 0.3, -(pose.sway ?? 0) * 0.4 + shift * 0.01);
-    B.spine.rotation.set((pose.lean ?? 0) * 0.35 - breath * 0.004, (pose.twist ?? 0) * 0.3, -(pose.sway ?? 0) * 0.3 - shift * 0.006);
-    B.chest.rotation.set((pose.lean ?? 0) * 0.3 - breath * 0.008, (pose.twist ?? 0) * 0.4, -(pose.sway ?? 0) * 0.3);
-    B.chest.scale.set(1 + breath * 0.004, 1, 1 + breath * 0.006);
+    B.hips.rotation.set(lean * 0.35, twist * 0.3, -sway * 0.4 + shift * 0.01);
+    B.spine.rotation.set(lean * 0.35 - breath * 0.004 + pf * A.chestPitch * 0.4, twist * 0.3 + pf * A.chestYaw * 0.4, -sway * 0.3 - shift * 0.006 + pf * A.chestRoll * 0.4);
+    B.chest.rotation.set(lean * 0.3 - breath * 0.008 + pf * A.chestPitch * 0.6, twist * 0.4 + pf * A.chestYaw * 0.6, -sway * 0.3 + pf * A.chestRoll * 0.6);
+    B.chest.scale.set(1 + breath * 0.004 + swell, 1, 1 + breath * 0.006 + swell * 1.4);
     // legs stay planted: counter the hip rotation at the thighs
-    B.thighL.rotation.set(-(pose.lean ?? 0) * 0.35, -(pose.twist ?? 0) * 0.3, (pose.sway ?? 0) * 0.4 - shift * 0.01);
+    B.thighL.rotation.set(-lean * 0.35, -twist * 0.3, sway * 0.4 - shift * 0.01);
     B.thighR.rotation.copy(B.thighL.rotation);
-    // ---- arms
-    const mix = typeof pose.arms === 'string' ? { [pose.arms]: 1 } : (pose.arms ?? { rest: 1 });
-    this.poseArms(mix as ArmMix, pose, t);
+    // ---- arms (a timeline gets overlapping action: the forearm and the hand ARM_LAG behind the upper arm)
+    const armsF = typeof pose.arms === 'function' ? pose.arms : null;
+    const mix: ArmMix = armsF ? armsF(t) : typeof pose.arms === 'string' ? { [pose.arms]: 1 } : ((pose.arms as ArmMix | undefined) ?? { rest: 1 });
+    const mixW = armsF ? armsF(t - ARM_LAG.wrist) : mix;
+    this.poseArms(mix, armsF ? armsF(t - ARM_LAG.elbow) : mix, mixW, pose, t);
     // ---- head and eyes
     this.group.updateMatrixWorld(true);
     let yawH = 0;
     let pitchH = 0;
     let eyeYaw = 0;
     let eyePitch = 0;
-    if (pose.look) {
+    const keyed = pose.lookKeys && pose.lookKeys.length ? pose.lookKeys : null;
+    const headAim = keyed ? lookAlong(t, keyed, LOOK_EASE.head, LOOK_EASE.lag, _v3) : pose.look ? _v3.set(pose.look.x, pose.look.y, pose.look.z) : null;
+    const eyeAim = keyed ? lookAlong(t, keyed, LOOK_EASE.eyes, 0, _v4) : headAim;
+    if (headAim && eyeAim) {
       B.neck.parent!.updateMatrixWorld(true);
       const headW = B.head.getWorldPosition(_v);
-      const local = B.neck.parent!.worldToLocal(_v2.set(pose.look.x, pose.look.y, pose.look.z)).sub(B.neck.parent!.worldToLocal(headW.clone()));
-      const yaw = Math.atan2(local.x, local.z);
-      const pitch = -Math.atan2(local.y, Math.hypot(local.x, local.z));
+      const base = B.neck.parent!.worldToLocal(headW.clone());
+      const dirOf = (p: THREE.Vector3) => {
+        const local = B.neck.parent!.worldToLocal(_v2.copy(p)).sub(base);
+        return { yaw: Math.atan2(local.x, local.z), pitch: -Math.atan2(local.y, Math.hypot(local.x, local.z)) };
+      };
+      const h = dirOf(headAim);
+      const e = dirOf(eyeAim);
       const amt = pose.lookAmt ?? 0.75;
       const lim = 1.3;
-      yawH = THREE.MathUtils.clamp(yaw * amt, -lim, lim);
-      pitchH = THREE.MathUtils.clamp(pitch * amt, -0.6, 0.6);
-      eyeYaw = THREE.MathUtils.clamp(yaw - yawH, -0.45, 0.45);
-      eyePitch = THREE.MathUtils.clamp(pitch - pitchH, -0.35, 0.35);
+      yawH = THREE.MathUtils.clamp(h.yaw * amt, -lim, lim);
+      pitchH = THREE.MathUtils.clamp(h.pitch * amt, -0.6, 0.6);
+      eyeYaw = THREE.MathUtils.clamp(e.yaw - yawH, -0.45, 0.45);
+      eyePitch = THREE.MathUtils.clamp(e.pitch - pitchH, -0.35, 0.35);
     }
-    const nod = (pose.nod ?? 0) + breath * 0.006;
-    B.neck.rotation.set(pitchH * 0.4 + nod * 0.4, yawH * 0.4, (pose.tilt ?? 0) * 0.3, 'YXZ');
-    B.head.rotation.set(pitchH * 0.6 + nod * 0.6, yawH * 0.6, (pose.tilt ?? 0) * 0.7, 'YXZ');
-    // ---- face
-    const autoB = autoBlink(ft, this.seed);
-    const blink = pose.blink ?? autoB;
+    const nod = (pose.nod ?? 0) + breath * 0.006 + pf * A.nod;
+    const tilt = (pose.tilt ?? 0) + pf * A.tilt;
+    const turn = pf * A.turn;
+    B.neck.rotation.set(pitchH * 0.4 + nod * 0.4, yawH * 0.4 + turn * 0.4, tilt * 0.3, 'YXZ');
+    B.head.rotation.set(pitchH * 0.6 + nod * 0.6, yawH * 0.6 + turn * 0.6, tilt * 0.7, 'YXZ');
+    // ---- face (the lids and the mouth change on whole frames: crisp swaps, as stop motion)
+    // (the idle blinks keep BLINK.clear s from the phrase blinks: two blinks 0.35 s apart read as a twitch)
+    const autoB = autoBlink(ft, this.seed, pf > 0 ? (t0) => this.act.blinkNear(t0, BLINK.clear) : undefined);
+    const blink = pose.blink ?? Math.max(autoB, pf * this.act.at(ft).blink);
     const talk = pose.talk ?? 1;
-    const said = talk > 0.5 ? this.mouthAt(ft) : null;
+    const L = talk > 0.5 ? this.lips.at(ft) : null;
     const smile = pose.smile ?? (this.kind === 'hostess' ? 0.7 : 0);
-    const mouth: MouthShape = pose.mouth ?? said ?? (smile > 0.45 ? 'smile' : this.kind === 'skeptic' ? 'grim' : 'closed');
+    const rest: MouthShape = smile > 0.45 ? 'smile' : this.kind === 'skeptic' ? 'grim' : 'closed';
+    let said: MouthShape | null = L?.mouth ?? null;
+    // to and from her smile through its in-between
+    if (!said && L && rest === 'smile' && Math.min(L.since - LIPSYNC.restAfter, L.until) < LIPSYNC.restTween) said = 'smile1';
+    const mouth: MouthShape = pose.mouth ?? said ?? rest;
     P.face({
       eyeYaw,
       eyePitch,
       blink,
       wink: pose.wink ?? 0,
       open: pose.eyesOpen ?? 1,
-      brow: pose.brow ?? 0,
+      brow: (pose.brow ?? 0) + pf * A.brow,
       browL: pose.browL ?? 0,
       browR: pose.browR ?? 0,
       smile,
@@ -592,7 +568,7 @@ export class Puppet {
     else {
       let tot = 0;
       let up = 0;
-      for (const [k, w] of Object.entries(mix) as [ArmPose, number][]) {
+      for (const [k, w] of Object.entries(mixW) as [ArmPose, number][]) {
         tot += Math.max(0, w);
         if (k === 'cardUp' || k === 'present') up += Math.max(0, w);
         if (k === 'point') up += 0.6 * Math.max(0, w);
@@ -654,8 +630,8 @@ export class Puppet {
     return { sh: qU, el: qE, wr: qW };
   }
 
-  private poseArms(mix: ArmMix, pose: PuppetPose, t: number) {
-    const P = this.P;
+  /** blend one side's arm over a mix of poses (joint rotations slerped, hand shapes lerped) */
+  private blendArm(mix: ArmMix, side: Side, t: number): ArmSolve | null {
     const defs = ARM_DEFS[this.kind];
     let tot = 0;
     for (const k of Object.keys(mix) as ArmPose[]) tot += Math.max(0, mix[k] ?? 0);
@@ -663,31 +639,46 @@ export class Puppet {
       mix = { rest: 1 };
       tot = 1;
     }
+    let acc: ArmSolve | null = null;
+    let wsum = 0;
+    for (const k of Object.keys(mix) as ArmPose[]) {
+      const w = Math.max(0, mix[k] ?? 0) / tot;
+      if (w <= 1e-5) continue;
+      let def = defs[k][side];
+      if (k === 'wave' && side === 'R') {
+        // the wave's swing: the hand sweeps side to side
+        const sw = Math.sin(t * 9.5) * 0.08;
+        def = { ...def, w: [def.w[0] + sw, def.w[1], def.w[2]], fing: [def.fing[0] + sw * 3, def.fing[1], def.fing[2]] };
+      }
+      const s = this.solveArm(def, side);
+      if (!acc) {
+        acc = { sh: s.sh.clone(), el: s.el.clone(), wr: s.wr.clone(), hand: scaleHand(s.hand, 1), shrug: s.shrug * w };
+        wsum = w;
+      } else {
+        wsum += w;
+        const f = w / wsum;
+        acc.sh.slerp(s.sh, f);
+        acc.el.slerp(s.el, f);
+        acc.wr.slerp(s.wr, f);
+        acc.hand = lerpHand(acc.hand, s.hand, f);
+        acc.shrug += s.shrug * w;
+      }
+    }
+    return acc;
+  }
+
+  /** pose both arms: the upper arm from `mix`, the forearm from `mixE`, the hand from `mixW` (overlap when they differ) */
+  private poseArms(mix: ArmMix, mixE: ArmMix, mixW: ArmMix, pose: PuppetPose, t: number) {
+    const P = this.P;
     for (const side of ['L', 'R'] as Side[]) {
-      let acc: ArmSolve | null = null;
-      let wsum = 0;
-      for (const k of Object.keys(mix) as ArmPose[]) {
-        const w = Math.max(0, mix[k] ?? 0) / tot;
-        if (w <= 1e-5) continue;
-        let def = defs[k][side];
-        if (k === 'wave' && side === 'R') {
-          // the wave's swing: the hand sweeps side to side
-          const sw = Math.sin(t * 9.5) * 0.08;
-          def = { ...def, w: [def.w[0] + sw, def.w[1], def.w[2]], fing: [def.fing[0] + sw * 3, def.fing[1], def.fing[2]] };
-        }
-        const s = this.solveArm(def, side);
-        if (!acc) {
-          acc = { sh: s.sh.clone(), el: s.el.clone(), wr: s.wr.clone(), hand: { ...s.hand, curl: [...s.hand.curl] as HandShape['curl'] }, shrug: s.shrug * w };
-          acc.hand = scaleHand(s.hand, 1);
-          wsum = w;
-        } else {
-          wsum += w;
-          const f = w / wsum;
-          acc.sh.slerp(s.sh, f);
-          acc.el.slerp(s.el, f);
-          acc.wr.slerp(s.wr, f);
-          acc.hand = lerpHand(acc.hand, s.hand, f);
-          acc.shrug += s.shrug * w;
+      const acc = this.blendArm(mix, side, t);
+      if (acc && (mixE !== mix || mixW !== mix)) {
+        const e = mixE === mix ? acc : this.blendArm(mixE, side, t);
+        const w = mixW === mix ? acc : mixW === mixE ? e : this.blendArm(mixW, side, t);
+        if (e) acc.el.copy(e.el);
+        if (w) {
+          acc.wr.copy(w.wr);
+          acc.hand = w.hand;
         }
       }
       if (!acc) continue;
