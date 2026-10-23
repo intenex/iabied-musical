@@ -83,7 +83,8 @@ export const WARDROBE = {
   teeth: L(0xf0ead8, 0.86, 0.3, 'gloss', { coat: 0.4 }),
   lash: L(0x1a120e, 0.06, 0.6, 'gloss'),
   sclera: L(0xf0ebe2, 0.84, 0.2, 'gloss', { coat: 1 }),
-  iris: L(0x4a6688, 0.62, 0.2, 'gloss', { coat: 1 }),
+  // (r2: the light irises a mid silver, 0.62 → 0.36: true to ortho stock, which pales blue eyes, but not blank)
+  iris: L(0x4a6688, 0.36, 0.2, 'gloss', { coat: 1 }),
   irisBrown: L(0x4a3020, 0.18, 0.2, 'gloss', { coat: 1 }),
   hairBlack: L(0x120e0b, 0.05, 0.22, 'hair', { coat: 1, sheen: 0.5 }),
   hairBrown: L(0x3e2818, 0.12, 0.32, 'hair', { coat: 0.6, sheen: 0.4 }),

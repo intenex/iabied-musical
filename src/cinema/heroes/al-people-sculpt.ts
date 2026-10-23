@@ -576,8 +576,11 @@ export const MOUTHS: Record<MouthName, MouthP> = Object.fromEntries([
 
 /** the men's lips (r2): their roll radii [upper, lower] (m; r1 0.0017, 0.0023) and how deep each roll is seated into
  *  the face (fraction of its radius; r1 0.62, 0.68). Thinner and seated deeper, so the mouth no longer stands proud
- *  of the face as a dark ring (the women's keep r1's fuller lips) */
-export const LIP = { male: [0.00145, 0.00195], seat: [0.72, 0.78] };
+ *  of the face as a dark ring (the women's keep r1's fuller lips); `blend` is how softly the lips meet the face (m;
+ *  r1 0.0058 swelled the whole mouth into a pout) */
+export const LIP = { male: [0.00145, 0.00195], seat: [0.72, 0.78], blend: 0.004 };
+/** the open eyes (r2): the pupil's radius (m) inside the 5.8 mm iris */
+export const EYE = { pupil: 0.0024 };
 /** the crooner's closed eyes (r2): the painted lash line's width (m, + in its middle) and the carved fold above the
  *  lid (radius, + in its middle, carve smoothing; r1 0.0011, 0.0009, 0.0034). The lash line now leads and the fold
  *  is soft, so the lids read as closed rather than as blank open eyes */
@@ -678,8 +681,8 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
   }
   const lipU = chain(up, rus, 0.002);
   const lipL = chain(lo, rls, 0.002);
-  T.add(lipU, h, 0.0058, H.lips);
-  T.add(lipL, h, 0.0058, H.lips);
+  T.add(lipU, h, LIP.blend, H.lips);
+  T.add(lipL, h, LIP.blend, H.lips);
   // the lip colour sits on the lip rolls (ortho film darkens it: the period's dark lips)
   const reach = 0.0011;
   T.paint(H.lips, (x, y, z) => {
@@ -821,7 +824,12 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
       return d;
     }, S);
   }
-  if (irisSD.length) T.paint(H.iris, (x, y, z) => Math.min(...irisSD.map((f) => f(x, y, z))), H.sclera);
+  if (irisSD.length) {
+    T.paint(H.iris, (x, y, z) => Math.min(...irisSD.map((f) => f(x, y, z))), H.sclera);
+    // (r2) the pupils, painted dark in each iris: r1's irises had none, and the pale ortho irises read as blank eyes
+    const pupils = irisSD.map((f) => (x: number, y: number, z: number) => f(x, y, z) + 0.0058 - EYE.pupil);
+    T.paint(H.lash, (x, y, z) => Math.min(...pupils.map((f) => f(x, y, z))), H.iris);
+  }
   // ---- the nose: a straight, fine bridge, a soft round tip, the wings and nostrils
   const n = F.nose;
   const tip = F.noseTip ?? 1;
