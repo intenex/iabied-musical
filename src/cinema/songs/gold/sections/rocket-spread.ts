@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GdBook, GdPage, Scale } from '../../../heroes/gd-book.ts';
 import { INKC } from '../../../heroes/gd-book.ts';
 import * as G from '../../../heroes/gd-print.ts';
-import { GdFigure, preloadRoles, type Role } from '../../../heroes/gd-figures.ts';
+import { GdFigure, preloadRoles, type Role, FIG } from '../../../heroes/gd-figures.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { GD } from '../palette.ts';
@@ -52,6 +52,8 @@ export const CREW: { deck: number; role: Role; variant?: number; x: number; faci
 
 /** the engineer and the AI maker back to back on one fold swivel half round this long before "talk", over this long (s) */
 const SWIVEL = { lead: 0.3, dur: 0.7 };
+/** the AI maker's height against a standard man (FIG.height): a little smaller, so he hides behind the engineer */
+const BOSS_SCALE = 0.88;
 
 export const RS = {
   mother: { x: -5.2, y: 5.4, h: 7.2 },
@@ -298,7 +300,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   engineer.group.rotation.z = -0.3;
   book.adopt(engineer.group);
   // back to back on one fold: turned half round about the page's normal, so he faces away until the pair swivels
-  const boss = new GdFigure({ role: 'boss', variant: 3, facing: -1, raised: 0 });
+  const boss = new GdFigure({ role: 'boss', variant: 3, facing: -1, raised: 0, height: FIG.height * BOSS_SCALE });
   right.mount(RS.boss.x, RS.boss.y).add(boss.group);
   boss.group.rotation.z = -0.3 + Math.PI;
   book.adopt(boss.group);

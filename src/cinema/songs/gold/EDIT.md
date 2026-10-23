@@ -27,6 +27,33 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 ## Lyric looks (director)
 `look.ts` › `BOOK`: the storyteller's spoken lines in an upright roman on a pasted slip of laid paper (`roman` / `print`), the brother in vermilion ink on a banderole (`bandRed`), the sister in black ink (`bandInk`), both together in gold ink (`bandGold`). The banderole and print grounds are drawn by `kit/lyrics.ts` (`banderole()`, `printSlip()`).
 
+## Polish pass (2026-10-23, mv-15): the camera's rules, the talking figures, and every new constant
+The user's rule for every camera here: **hold still within a shot, or make one slow, eased move; cut between framings, never whip; no handheld drift.** Every former whip is now a hard cut on a word (chosen by `sub.frameT`, so a cut frame never averages two shots), each held shot creeps in a few per cent, and every page turn is watched in a still wide of the spread. Check any camera edit with the probe (no edits while it runs: each reloads its page):
+```bash
+npx tsx tools/mvqa/campath.mts --video gold-3d --base http://127.0.0.1:<port> > cam.jsonl && python3 tools/mvqa/camana.py cam.jsonl   # add --w 216 --h 384 for 9:16
+```
+After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame (9:16 ≤ 44 at 1920 tall).
+
+**A scroll changes place only between lines** (the moment the line before has been sung), never mid-line: each section's `lyrics()` switches on a line's end (ch1 `willEnd`/`skillEnd`/`illEnd`, final `death2End`/`illEnd`), and the rocket places a singer's scroll once per line from the singer's pose `BAND_AT` s into it.
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `heroes/gd-figures.ts` | `TALK` (lead, openMin/openMax/openFull, phraseOpen, joins, smooth/smoothTaps, accent/accentPeak/stressDur, lift/liftLean/liftIn/liftOut/inhale, bodyLag/bodyK), `FOLLOW` (elbow, head, baby, over, zeta), `MOUTH` | how every paper figure talks: `say(words)` opens the mouth on each word's syllables (counted from its text by `syllables()`), half-open through a phrase, low-passed; the head lifts on long (stressed) words with weight and the body follows; `sing()` is an inhale then a gentle lift (no bob). The mouth is one shape: the open mouth grows down from the upper lip's line (`MOUTH`, in the head shader's `figMouth`). In every pose change the forearms, head and baby follow the upper arms a beat later (`FOLLOW`); a 'spring' pose overshoots about a tenth (`FOLLOW.zeta`) |
+| `heroes/gd-death.ts` | `DANCE` (move, lag, hop), `MARCH_EASE` | Death's dance step: a smooth swing over `move` of each step, a hold, a hop through the swing, arms and skull `lag` s behind; a procession's march sets off and draws up gently |
+| `heroes/gd-book.ts` | `COVERED_HIDE` | a mount on the page a landing leaf covers hides once the leaf's swing over it passes this (a flat figure stood a hair proud and poked through the landed leaf) |
+| `sections/intro.ts` | `CAM` (deskPush, titlePush, kingPush, notePush, titleCut, kingCut, ruleHoldUntil, fullBack, noteCut, townCutP) | the establishing shot breathes in; cuts on "Long" (title) and "King"; the turns in the wide; one slow glide down the broadside (prize → rule, `curveV3`); the rule held, a slow pull back to the whole broadside; the note held to v1's downbeat (9:16 cuts in to the town after the turn) |
+| `sections/v1.ts` | `CUT` (dial, shelf, yellow, decree, both, pair, wont), `CREEP`, `PEOPLE_GLIDE`, `LINE1_X` | one slow glide to the furnace, then cuts: the dial on "brassy", the jars on "Boil", the dial on "yellow", the decree on "The King", dial + PROTONS on "I'm close!", the two singers on "And if you fail?" (9:16: her, then him on "I won't fail!"); a cut to the town on "If"; one slow glide down to the people from `PEOPLE_GLIDE` s before "Me" |
+| `sections/ch1.ts` | `CUT` (r2, r3, wide, after), `CREEP` | R1 held; a cut to the lanes (one slow truck); a cut down to the brother and the note; the wide spread for each turn; the dream and the pack held, creeping in |
+| `sections/death1.ts`, `death2.ts` | `IN_MOVE`, `LINE_IN`, `W2_CREEP` / `N2_CREEP` | one slow move in from the turn's wide (from the section's first frame); cuts to the notebook / dial page and back to Death as each line arrives |
+| `sections/ch2.ts`, `b-road.ts` | `CUT_WIDE`, `CREEP`, `FOLLOW_SMOOTH`; `WALK_ROCK`, `walkEase` | M1 follows the walking brother smoothed; cuts to M2, M3, M4, each held; the walkers set off and stop gently, their rock eases in and out |
+| `sections/v2.ts` | `TURN_WIDE_AFTER`, `HEADS_CREEP`, `SCALES_SETTLE`, `SISTER_UP`, `SISTER_HIGH_X` | the shot list gains a still `wide` for each of the three turns (from the folds to the landing); the heads shot is a held close on the elders; the scales aim at the town's pan where it hangs after the slam (never its live swing); no desk shake |
+| `sections/d-cam.ts` | `cut(t, pose)` | a dur-0 key is a hard cut chosen by `frameT`; no handheld drift |
+| `sections/alch.ts` | `CUTS` (landed, wide, word), `S1_MOVE`, `BOSS_MOVE` | one slow push from the spread to the flap; a cut to the spread for each turn; a slow crane to the keynote; each boss's framing over 1 s; cuts to the dial on "AI", the emblem, the well |
+| `sections/rocket.ts` | `RCUT` (word, stamp, crazy), `BAND_AT`, `DOOR_PUSH_FROM`, `TELL.atP` | the wide held into a cut to the porthole on "rocket" (the two-shot is gone); cuts on "Relax", "Rockets", "Show", "Can't", "experts", the stamp, "crazy", "That's", "And"; a slower push in through the door; 9:16 frames "Tell me why…" on the mother |
+| `sections/rocket-spread.ts` | `SWIVEL` (lead, dur), `BOSS_SCALE` | the engineer and the AI maker stand back to back on one fold; on "talk" the pair swivels half round and the AI maker faces us (no figure folds through another); he is a little smaller, so he hides wholly behind the engineer until then |
+| `sections/e-cam.ts` | `CUT` (word, click, bill, wide), `VISION_TILT`, `F8_FROM`, `O9_MOVE` | the final's whips across the gutter are cuts on each singer's first word; a slow tilt up to the vision; a cut back to the whole spread on the last "There"; one slow rise as everything folds; one slow move as the plate unfolds; cuts to the cutaway, the slip, the bill, the refold, the dials, today's dial, the last spread and the end card |
+| `sections/final.ts` | (`placeScroll`) | the vision's low scroll holds for the whole of "With the gold…" |
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).
@@ -34,19 +61,19 @@ Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the g
 ### Shots
 | time (aligned word) | shot | file › function | copy | constants |
 |---|---|---|---|---|
-| 0 → 1.26 | the closed book on the desk; the cover swings open | `intro.ts` › `shotAt` (desk → cover) | — | `COVER` |
-| 1.26 "Long" → 4.2 | the engraved title page; the King rises on "King", holds out his purse on "promise", folds flat before the turn | `intro-art.ts` › `drawTitlePage`; `intro.ts` setup (king) | `SHARED.book`, `A_INTRO.plinthL/R/motto` | `KING`, `TITLE_KING` |
+| 0 → 1.26 | the closed book on the desk; the cover swings open (the camera breathes in) | `intro.ts` › `shotAt` (desk) | — | `COVER`, `CAM.deskPush` |
+| 1.26 "Long" → 4.2 | a cut to the engraved title page; a cut on "King" to the King, who rises, holds out his purse on "promise", folds flat before the turn | `intro-art.ts` › `drawTitlePage`; `intro.ts` setup (king) | `SHARED.book`, `A_INTRO.plinthL/R/motto` | `KING`, `TITLE_KING`, `CAM.titleCut/kingCut` |
 | 4.22 → 5.08 | page turn to the decree spread | `intro.ts` › `book.schedule` | — | `TURN1` |
 | 5.1 → 7.98 | the broadside on the gate: BY THE KING, the prize (16:9: the slip in the right margin) | `intro-art.ts` › `drawBroadside`, `drawGatePlate` | `SHARED.decree`, `A_INTRO.border/decreeFoot/gate*` | `BROADSIDE`, `RULE_BOX` |
-| 8.94 "frauds" | the King's wax seal drops on the rule | `intro-art.ts` › `WaxSeal`; `intro.ts` update | — | `SEAL`, `SEAL_AT` |
+| 8.94 "frauds" | the King's wax seal drops on the rule (the camera holds: no kick) | `intro-art.ts` › `WaxSeal`; `intro.ts` update | — | `SEAL`, `SEAL_AT` |
 | 9.9 → 13.66 | the rule clause, then the whole broadside with its border of townsfolk | `intro.ts` › `shotAt` (rule → full) | — | — |
 | 13.66 → 14.58 | page turn on "whole hometown" to the town | schedule | — | `TURN2` |
-| 14.6 → 18.09 | the town stands up (folds + people); the reader's note writes after "them" while the camera holds; glide to the workshop | `a-town.ts`; `intro.ts` | `SHARED.decree.note`, `A_TOWN` | `POPUP`, `NOTE` |
+| 14.6 → 18.09 | the town stands up (folds + people) in the wide; a cut to the reader's note as it writes itself after "them", held to v1's downbeat | `a-town.ts`; `intro.ts` | `SHARED.decree.note`, `A_TOWN` | `POPUP`, `NOTE`, `CAM.noteCut/notePush` |
 | 18.09 → 18.9 | the town folds flat, the leaf turns to the workshop | `v1.ts` | — | `TURN_W`, `FOLD_DOWN` |
 | 18.82 → 25.0 | the furnace; dial → BRASSY on "brassy" (21.22); the jars on "sulfur"; → A YELLOW SHEEN on "yellow" (23.76) | `v1.ts`; `v1-art.ts` › `drawRoom`, `vessel` | `A_V1.jars` | `DIAL` |
 | 25.14 → 28.3 | the decree on the wall, its purse of gold, on "fortune" | `v1-art.ts` › `drawWallDecree` | `A_V1.wallDecree`, `SHARED.decree.head` | `WS.decree` |
 | 28.34 → 31.7 | CLOSE! on "close", nudged on "so close"; PROTONS 82; the note writes from "feel" | `v1.ts` | `SHARED.protons.note` | `DIAL`, `PNOTE` |
-| 31.94 / 33.28 | the sister stands up in the doorway: "And if you fail?"; "I won't fail!" (9:16 cuts between them) | `v1.ts` (sister, brother) | — | `WS.sister`, `WS.brother` |
+| 31.94 / 33.28 | a cut to the two singers: the sister stands up in the doorway: "And if you fail?"; "I won't fail!" (9:16 cuts between them; his scroll high, over his cap) | `v1.ts` (sister, brother) | — | `WS.sister`, `WS.brother`, `CUT.pair/wont` |
 | 33.8 → 34.66 | the leaf turns back to the town | schedule | — | `TURN_T` |
 | 38.88 → 43.7 | the flap lifts; the people stand as she names them, named in a reader's hand | `v1.ts` (row) | `SHARED.town`, `A_V1.you` | `FLAP`, `PEOPLE` |
 | 43.7 → 45.64 | the whole town (ch1's rivals rise from here) | `v1.ts` | — | — |
@@ -173,7 +200,7 @@ The bridge is ONE gd-book shared by both sections. `sections/d-bridge.ts` builds
 | time (aligned word) | shot | on screen | file | copy | constants |
 |---|---|---|---|---|---|
 | 123.10 (the bar) | A0 TURN | the leaf turns from `d-end` to `d-ch2`; the morning starts to grow | alch.ts, d-bridge.ts | D_ALCH.endPage | `TURN_CH2_DUR`, `A0_SIZE`, `A0_ELEV` |
-| "Five hundred years later…" 123.44 | A1 OPENING | 16:9: the spread (the lab facing CHAP. II); 9:16: the opening page | alch.ts | D_ALCH.opening, SHARED.book.chapter2 | `MORNING_FROM/TO`, `MORNING_MAX`, `CANDLE_MORNING` |
+| "Five hundred years later…" 123.44 | A1 OPENING | 16:9: the spread (the lab facing CHAP. II), then one slow push to the flap; 9:16: a cut to the opening page | alch.ts | D_ALCH.opening, SHARED.book.chapter2 | `MORNING_FROM/TO`, `MORNING_MAX`, `CANDLE_MORNING`, `CUTS.landed` |
 | "They're making minds." 127.24 | A2 MINDS | push (9:16: cut) to the flap; it swings open on "minds" to show A MIND | alch.ts, alch-lab.ts | D_ALCH.lab | `A2_PUSH_LEAD`, `A2_SIZE`, `FLAP_LEAD`, `FLAP_DUR`, `FLAP_OPEN` |
 | after "minds" | S0 TURN | the turn to the stage; the pop-ups rise as the spread opens | d-bridge.ts | | `TURN_STAGE_AFTER`, `TURN_STAGE_DUR` |
 | "Listen to how they talk." 129.54 | S1 LISTEN | THE KEYNOTE, low and wide | alch.ts | D_ALCH.stage | `STAGE_ELEV`, `STAGE_LIFT`, `STAGE_SIZE` |
@@ -183,13 +210,13 @@ The bridge is ONE gd-book shared by both sections. `sections/d-bridge.ts` builds
 | "Those aren't blueprints." 144.46 | W1 BLUEPRINT | A BLUEPRINT beside the well | alch.ts, alch-wishes.ts | D_ALCH.wishes | `WISH_SIZE` |
 | "Those are wishes." 146.28 | W2 WISHES | low on the well: the slips drop in, one per `SLIP_IN_GAP`; the note writes itself | alch.ts, d-bridge.ts | D_ALCH.wishes.note | `WELL_SIZE`, `WELL_ELEV`, `SLIP_IN_GAP` |
 | after "wishes" | R0 TURN | the turn to `d-rocket`; the rocket, the sky, the figures rise | d-bridge.ts | | `TURN_ROCKET_AFTER/DUR` |
-| "My children are on that rocket!" 147.82 | R1 CHILDREN | two-shot (mother and rocket); the porthole opens on "children"; push to it (her two children); on "Tell" a cut to the mother from her left, low, with her questions and the rocket in frame | rocket.ts, rocket-spread.ts | D_ROCKET.right.children | `R1_ELEV`, `TWO_AZ`, `TWO_SIZE`, `PORT_SIZE`, `PORT_LAND`, `PORT_MOVE`, `TELL` |
+| "My children are on that rocket!" 147.82 | R1 CHILDREN | the wide spread as the leaf lands and the mother and the rocket stand up; the porthole opens on "children"; a cut to it on "rocket" (her two children); on "Tell" a cut to the mother from her left, low, with her questions and the rocket in frame (9:16: on her) | rocket.ts, rocket-spread.ts | D_ROCKET.right.children | `PORT_SIZE`, `RCUT.word`, `TELL` (`atP` 9:16) |
 | "Relax! It won't!…" 152.00 | R2 RELAX | the engineer waves at the rocket's foot | rocket.ts | | `FIG_SIZE/ELEV/LIFT` |
 | "Rockets blow up all the time…" 155.18 | R3 NUMBERS | down the table row by row (9:16: each row close, `ROW_P`); on "Show me how you know!" back to her with the table | rocket.ts, rocket-art.ts | SHARED.rocket.rows, tableHead | `TABLE_ELEV`, `TABLE_SIZE`, `ROW_P`, `RK.table`, `STRIP_W` |
 | "Can't know until we launch it!…" 159.04 | R4 STAMP | the shrug, PULL TO LAUNCH twitches on "launch"; the note on "experts"; the stamp presses on "twenty" | rocket.ts, rocket-spread.ts | SHARED.rocket.note, claim; D_ROCKET.left.claimBy | `stampContact()`, `RS.stamp`, `STAMP_SIZE` |
 | "Ten or twenty percent?!" 163.70 | R5 TEN | the two rows close: 1 burst in 100 over 10 to 20 | rocket.ts | | `STAMP_SIZE` |
 | "Only crazy people say it's more!" 165.22 | R6 CRAZY | the fool's cap drops on the expert's note on "crazy" | rocket-spread.ts | | `RS.cap` |
-| "That's how they talk about the AI." 167.78 | R7 TALK | the engineer folds down on "talk"; the AI maker behind him stands | rocket-spread.ts | D_ROCKET.right | `RS.engineer`, `RS.boss` |
+| "That's how they talk about the AI." 167.78 | R7 TALK | the engineer and the AI maker, back to back on one fold, swivel half round on "talk": the AI maker faces us | rocket-spread.ts | D_ROCKET.right | `RS.engineer`, `RS.boss`, `SWIVEL`, `BOSS_SCALE` |
 | "And the rocket is all of us." 170.70 | R8 ALL | the whole rocket, low; the hull door opens on "rocket" on everyone aboard (gd-c figures on three lamp-lit decks: the sister, the brother, children, the washing-woman and her baby, an elder, townsfolk, the mother, an AI maker in his gown); push in through the door from "all"; the spoken slip right of the hull (16:9); "Today the town is everyone." | rocket.ts, rocket-spread.ts, rocket-art.ts | SHARED.town.everyone | `ALL_SIZE`, `ALL_ELEV`, `CROWD_SIZE(_P)`, `CROWD_SHIFT`, `CREW`, `CREW_DEPTH`, `DOOR_Z`, `RK.hull`, `CABIN` |
 
 ### Light and grade
@@ -250,22 +277,22 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 |---|---|---|---|
 | 173.55 | F0 cut | the leaf lands on the split spread (the argument page glimpsed); backdrops and the gutter slip stand up; the brother rises | e-split `LAND`, `RISE` · `E_FINAL.pre` |
 | 174.22 "If I don't go" | F1 brother | 'point'; a rival alchemist springs up on "someone" | e-split choreography |
-| 177.82 "There is no winner" | F2 sister (whip) | 'stop'; Death rises on "Death" | e-split `RISE.death` |
-| 180.84 "Somebody worse" | F3 brother (whip) | the shabbiest rival springs up on "worse"; the brother points on "half" | |
-| 184.28 "There is no winner" | F4 wide | Death dances; both rivals fall flat on "Death" | |
-| 186.90 "With the gold" | F5 brother → vision | the cloud bank slides up on "feed"; the sick man sits up on "cure" | e-split `CLOUD`, `SICK`; e-vision `SLIDE` · `E_FINAL.cloud/fed/cured` |
+| 177.82 "There is no winner" | F2 sister (a cut across the gutter) | 'stop'; Death rises on "Death" | e-split `RISE.death`; e-cam `CUT.word` |
+| 180.84 "Somebody worse" | F3 brother (a cut) | the shabbiest rival springs up on "worse"; the brother points on "half" | e-cam `CUT.word` |
+| 184.28 "There is no winner" | F4 wide (a cut) | Death dances (gd-death `DANCE`); both rivals fall flat on "Death" | e-cam `CUT.word` |
+| 186.90 "With the gold" | F5 brother (a cut) → a slow tilt up to the vision | the cloud bank slides up on "feed"; the sick man sits up on "cure"; the scroll low for the whole line | e-split `CLOUD`, `SICK`; e-vision `SLIDE`; e-cam `VISION_TILT` · `E_FINAL.cloud/fed/cured` |
 | 189.98 "You don't know how!" | F6 cut to the gutter | PROTONS 82 close; the sister points on "how"; the reader's note writes on the road beside the slip; the cloud slides back on "hope" | e-split `NOTE_BOX`, `SPOT.card` · `E_FINAL.note` |
-| 192.38 "There is no winner but Death" (both) | F7 wide | gold scroll centred; Death's hourglass up on "Death" | final.ts `BAND.xC` |
-| ≈194.6–196.6 | F8 / O0 | everything folds flat; the page turns to the fold-out | e-split `FOLD`, e-book `TURN_FOLD` · `E_OUTRO.foldBack` |
-| 197.20 "Lead" | O1 | P2 then P3 swing open over the desk; the wide plate | e-fold `UNFOLD` · `E_OUTRO.title/ring/town` |
-| 200.84 "atom smashers" | O2 cutaway | the tunnel cut open, its blue magnets | e-fold `CUT` · `E_OUTRO.cutaway` |
+| 192.38 "There is no winner but Death" (both) | F7 wide (a cut) | gold scroll centred; Death's hourglass up on "Death" | final.ts `BAND.xC` |
+| ≈194.2–196.6 | F8 | one slow rise over the book as everything folds flat; the page turns to the fold-out | e-split `FOLD`, e-book `TURN_FOLD`; e-cam `F8_FROM` · `E_OUTRO.foldBack` |
+| 197.20 "Lead" | O1 | once the leaf lands, one slow move up and back as P2 then P3 swing open over the desk; the wide plate | e-fold `UNFOLD` · `E_OUTRO.title/ring/town` |
+| 200.84 "atom smashers" | O2 cutaway (a cut on "atom") | the tunnel cut open, its blue magnets | e-fold `CUT` · `E_OUTRO.cutaway` |
 | ≈201.7 | O3 slip | PROTONS clicks 82 → 79 (one number per 0.32 s); the reader's note | e-fold `CLICK`, `NOTE_DUR` · `SHARED.protons.fact` |
 | 203.68 "far more than it's worth" | O4 bill (held still) | THE BILL and its whole total in frame; the red total writes from "far", done before "worth" | e-fold `TOTAL_AFTER`, `TOTAL_DONE` · `E_OUTRO.bill`, `SHARED.closing.smasherCost` |
-| ≈205.6 | O5 | the plate folds back | e-fold `REFOLD` |
+| ≈205.6 | O5 (a cut) | the plate folds back, seen whole | e-fold `REFOLD` |
 | 206.64 "You didn't fail" | O6 riffle | five trials turn by: the dial creeping, PROTONS 82, NOT GOLD | e-riffle `RIFFLE` · `E_TRIALS` |
 | 210.78 "never" | O7–O8 | the brother's dial turned over and laid down | e-dials `FLIP` · `SHARED.dial.back` |
 | 213.94 "thought" | O9 | in on its back and the loose thread | |
-| 218.06 "neither" | O10–O11 | across the gutter: today's dial turned over too | `GD_CRUCIBLE.safeBack` |
+| 218.06 "neither" | O10–O11 | a cut across the gutter on "And": today's dial turned over too | `GD_CRUCIBLE.safeBack` |
 | ≈220.7 → 222.2 "they" | O12 | the twin's back held ~1 s, then the page turns to the last spread; the errata slip drops once the leaf lands and is pasted down as "they" ends | e-book `TURN_END`, e-dials `ERRATA` · `SHARED.closing.errata` |
 | ≈223.9 → 227.6 | O13 | the candle is snuffed; the colophon (the end card) in the window's light, held still to the last frame | e-book `CANDLE_OUT_AFTER`, `MOON` · `SHARED.endCard`, `E_END` |
 

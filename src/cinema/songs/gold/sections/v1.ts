@@ -58,6 +58,8 @@ const SLIP_SCALE = 0.7;
  */
 const CUT = { dial: 0.3, shelf: 0.05, yellow: 0.3, decree: 0.1, both: 0.15, pair: 0.3, wont: 0.15 };
 const CREEP = 0.04;
+/** 16:9: the first line's scroll sits this far across (0..1), left of the plate's caption in the furnace shot */
+const LINE1_X = 0.4;
 const PEOPLE_GLIDE = 3.6;
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
@@ -321,6 +323,7 @@ const section: CinemaSection = {
     // (16:9: the first line's scroll sits low from the start, as it will over the dial after the cut on "brassy": it
     // never moves mid-line)
     if (t > V.imClose - CUT.both && t < tPair) return { ...BOOK, scale: 0.8, place: 0.09 };
+    if (t < V.boil - 0.42) return { ...BOOK, scale: 0.8, place: 0.9, x: LINE1_X };
     if (t < tPair) return { ...BOOK, scale: 0.8, place: 0.9 };
     if (t < tWont) return band(sister);
     // 9:16, his close: the scroll above his cap, never on it

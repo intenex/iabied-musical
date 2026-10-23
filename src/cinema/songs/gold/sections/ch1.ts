@@ -57,8 +57,8 @@ const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
 /** R1: low on the brother; R2: a truck across the town's lanes (spread X → page cm in the shot code) */
 const R_A = { x: BROTHER_AT[0] - 0.6, y: BROTHER_AT[1] + 1.6, w: 15, wP: 10, tilt: 1.0, lift: 3.2 };
-const R_B0 = { X: -6.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
-const R_B1 = { X: 5.5, y: 0.6, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
+const R_B0 = { X: -6.5, y: 2.2, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
+const R_B1 = { X: 5.5, y: 2.2, w: 21, wP: 13, tilt: 0.92, lift: 1.6 };
 /** R3: back down to the brother at the plate's foot, the reader's note written in the margin under him */
 const R_C = { x: -0.6, y: -8.6, w: 25, wP: 15.5, tilt: 0.66, lift: 1.0 };
 /** 9:16: R3 holds on the note (the brother just out of frame to the right) */

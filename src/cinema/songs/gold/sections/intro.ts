@@ -54,7 +54,7 @@ const NOTE = { after: 0.2, dur: 1.1, move: 0.45, hold: 0.15 };
  *   pushes: the fraction of the way to the target a shot creeps in over its length (0 = still)
  *   cuts: s before the word they land on
  */
-const CAM = { deskPush: 0.06, titlePush: 0.08, kingPush: 0.05, titleCut: 0.06, kingCut: 0.12, notePush: 0.05, ruleHoldUntil: 0.3, fullBack: 1.4, noteCut: 0.02 };
+const CAM = { townCutP: 0.05, deskPush: 0.06, titlePush: 0.08, kingPush: 0.05, titleCut: 0.06, kingCut: 0.12, notePush: 0.05, ruleHoldUntil: 0.3, fullBack: 1.4, noteCut: 0.02 };
 /** the lyric slip's size (the director: ~0.7 of the default) */
 const SLIP_SCALE = 0.7;
 
@@ -100,7 +100,8 @@ function cams(portrait: boolean) {
     full: { pos: view(P.bsFull, portrait ? 46 : 40, 66, 0), tgt: off(P.bsFull), fov: 34 * pf, ap: 0.04 },
     turn2: { pos: view(P.spread, portrait ? 100 : 74, 60, 0), tgt: P.spread, fov: 34, ap: 0.05 },
     town: portrait ? { pos: view(P.townR, 58, 56, 0), tgt: P.townR, fov: 40, ap: 0.05 } : { pos: view(P.townMid, 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
-    note: { pos: view(P.noteTgt, portrait ? 40 : 30, 62, -4), tgt: P.noteTgt.clone().add(new THREE.Vector3(portrait ? 0 : 3.0, 0, -2.6)), fov: 34, ap: 0.04 },
+    // (9:16: far enough back that the whole note, 18.8 cm, is in the frame's width)
+    note: { pos: view(P.noteTgt, portrait ? 62 : 30, portrait ? 66 : 62, portrait ? 0 : -4), tgt: P.noteTgt.clone().add(new THREE.Vector3(portrait ? 0 : 3.0, 0, -2.6)), fov: 34, ap: 0.04 },
     // the last move: a slow push from the note toward the brother's workshop (v1 cuts to the spread on its downbeat)
     workshop: { pos: view(P.workshop, portrait ? 44 : 40, 46, -6), tgt: P.workshop, fov: 34, ap: 0.06 },
   } satisfies Record<string, Cam>;
@@ -146,7 +147,7 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   // S5–S6 the rule clause held, then a slow pull back to the whole broadside and its border of the town's people
   if (ft < turn2) return lerpCam(C.rule, C.full, seg(T.hangs - CAM.ruleHoldUntil, T.hangs - CAM.ruleHoldUntil + CAM.fullBack));
   // S7 a cut to the wide spread for the turn to the town, held while the town stands up
-  if (ft < n0 - CAM.noteCut) return C.turn2;
+  if (ft < n0 - CAM.noteCut) return ctx.cin.portrait && ft >= land2 + CAM.townCutP ? C.town : C.turn2;
   // S8 a cut to the reader's note as it writes itself, held (creeping in) until v1's downbeat
   return pushIn(C.note, CAM.notePush * seg(n0 - CAM.noteCut, v1));
 }

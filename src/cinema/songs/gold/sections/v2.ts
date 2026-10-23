@@ -52,6 +52,8 @@ const HEADS_CREEP = 0.05;
 const SCALES_SETTLE = 1.6;
 /** the sister shot's slow rise up and back to the note at her feet (s after "name") */
 const SISTER_UP = [0.25, 2.15];
+/** ...and its high framing sits this far right of the note's centre (cm): the brother falls out of frame cleanly */
+const SISTER_HIGH_X = 1.8;
 /** the camera's thin-lens aperture */
 const APERTURE = 0.035;
 /** a standing figure's height on these pages (cm) */
@@ -354,8 +356,9 @@ const section: CinemaSection = {
         const k = u(T.cName + SISTER_UP[0], T.cName + SISTER_UP[1]);
         const nb = KP.noteBurden;
         const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
-        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, noteC[0] + 0.6, -16, P ? 23 : 19, P ? 15 : 13), k);
-        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, noteC[0] + 0.6, noteC[1] + (P ? 3.6 : 3.2), P ? 4.8 : 4.2), k);
+        const hx = noteC[0] + 0.6 + (P ? 0 : SISTER_HIGH_X);
+        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, hx, -16, P ? 23 : 19, P ? 15 : 13), k);
+        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, hx, noteC[1] + (P ? 3.6 : 3.2), P ? 4.8 : 4.2), k);
         focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
         fov = P ? 56 : 38;
         break;
@@ -391,7 +394,9 @@ const section: CinemaSection = {
         // over the card's head, never over its words
         return { ...BOOK, place: P ? 0.14 : 0.16, x: 0.5, width: P ? 0.86 : 0.56 };
       default:
-        return { ...BOOK, ...bandAbove(ctx.cin, sister3, { side: 'front', width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
+        // the sister's close and her rise to the note: the same high centred place as the card shots before it (her
+        // line began over the card), so the scroll never moves mid-line
+        return { ...BOOK, place: P ? 0.14 : 0.16, x: 0.5, width: P ? 0.86 : 0.56 };
     }
   },
 };
