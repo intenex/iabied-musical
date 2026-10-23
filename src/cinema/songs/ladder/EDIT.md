@@ -327,10 +327,11 @@ npx tsx render/frames.ts --video ladder-3d --at 4.0,10.0,25.0,31.0,40.0,43.0,52.
 npx tsx render/frames.ts --video ladder-3d --at 4.0,10.0,25.0,31.0,40.0,43.0,52.0,61.0,74.7,82.0,87.1,94.0,100.0,110.2,118.0,124.0,127.0,136.0,142.0,145.0,148.0,157.0,166.0,178.6,187.0,190.0,193.0,199.0,205.0 --w 1080 --h 1920 --out /tmp/ld-p --sheet
 ```
 
-## Open for r2 (from the builders' final reports, `docs/progress/17-notes/`, and the director's last review)
-- v1: the hand close-up reads as a neon hook more than a hand (it needs C's figure); the forest in the 16:9 opening wide could be denser and nearer (A).
-- boss S1 in 9:16: the rival is small in the distance; v2 W1: the flags are emblems rather than big banners (C).
-- hook 2: R6 (the far row, front-on) is static, and R8 (under the row) is mostly steel and cloud; in 9:16, R9 shows one `??` because the red line of eight can't fit (B).
-- bridge: the towers are small at the start of the slide-in shot; the `??` far up in the cloud at 151–153 is small (D).
-- coda: the child at homework is the smallest silhouette; the generic windows have only curtains and blinds (E).
-- The crane into the dark at about 21.6 is deliberately near-black (A); keep it that way unless viewers find it lost.
+## Open for r2 (from the builders' final reports, `docs/progress/17-notes/`, and the director's last review; status after the polish pass, 2026-10-23, `docs/progress/mv/17.md`)
+- v1: the hand close-up read as a neon hook: **done** (`MACRO_FRAME`: the arm, head and fist). The forest in the 16:9 opening wide could be denser and nearer (A): open.
+- boss S1 in 9:16: the rival is small in the distance: **better** (`S1_PULL`: a smaller swing, the boss stays in frame); v2 W1: the flags are emblems rather than big banners (C): open (a design choice).
+- hook 2: R6 (the far row, front-on) is static: kept still (the calm-camera rule); R8 (under the row) is mostly steel and cloud; in 9:16, R9 shows one `??` (B): open.
+- bridge: the towers are small at the start of the slide-in shot; the `??` far up in the cloud at 151–153 is small (D): open.
+- coda: the child at homework is the smallest silhouette; the generic windows have only curtains and blinds (E): open.
+- The crane into the dark at about 21.6 is now a short slow rise onto the DANGER plate (`CRANE_CALM`).
+- Minor: at 84.2 the next line's pre-roll covers EVERYONE on the badge for 0.3 s; the 9:16 W2 lyric wraps to four lines.
