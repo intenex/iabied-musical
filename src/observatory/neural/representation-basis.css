@@ -1,0 +1,117 @@
+.lr-experiment .rb-disclosure{margin:24px 0;border:1px solid #a6c9d333;border-radius:14px;background:linear-gradient(140deg,#102637,#081421 68%);color:#dceaf0;overflow:hidden;scroll-margin-top:12px}
+.lr-experiment .rb-disclosure>summary{position:relative;list-style:none;cursor:pointer;padding:23px 52px 23px 24px;font-size:19px;line-height:1.4;letter-spacing:-.025em;color:#e5f4ef;min-height:80px}
+.lr-experiment .rb-disclosure>summary::-webkit-details-marker{display:none}
+.lr-experiment .rb-disclosure>summary:after{content:'+';position:absolute;right:24px;top:24px;font-size:25px;font-weight:300;color:#a9e4d1}
+.lr-experiment .rb-disclosure[open]>summary:after{content:'−'}
+.lr-experiment .rb-disclosure>summary small{display:block;font-size:14px;line-height:1.7;color:#a5bdca;letter-spacing:0;margin-top:5px}
+.lr-experiment .rb-panel{border-top:1px solid #a6c9d333;padding:29px 25px 12px;min-width:0}
+.lr-experiment .rb-panel p{font-size:14px;line-height:1.75;color:#afc5d2;margin:0 0 14px}
+.lr-experiment .rb-panel :is(h3,h4){color:#e4f1ee;margin:0;line-height:1.25;font-weight:500;letter-spacing:-.025em}
+.lr-experiment .rb-heading>p:first-child{font-size:12px;letter-spacing:.12em;color:#9adcc9;margin-bottom:13px}
+.lr-experiment .rb-heading h3{font-size:clamp(30px,4vw,47px);line-height:1.12;margin-bottom:18px;letter-spacing:-.045em}
+.lr-experiment .rb-heading h3 em{font-style:normal;color:#9fdbc9}
+.lr-experiment .rb-heading>p:last-child{max-width:65ch;font-size:16px;line-height:1.65;margin-bottom:24px}
+.rb-context{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #9ebdc52b;border-bottom:1px solid #9ebdc52b;padding:16px 0;margin-bottom:21px}
+.lr-experiment .rb-panel label{font-size:14px;color:#c4d7df;line-height:1.6}
+.rb-context label{display:grid;gap:6px;min-width:190px}
+.lr-experiment .rb-context>p{font-size:14px;margin:0;max-width:350px}
+.lr-experiment .rb-panel select{font:inherit;min-height:44px;color:#e1ede9;background:#0b1b2a;border:1px solid #a8c6cf55;padding:8px 10px;border-radius:6px;max-width:100%}
+.rb-stage{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:28px;align-items:start}
+.rb-spatial{min-width:0}
+.rb-geometry{margin:0;min-width:0}
+.rb-geometry svg{display:block;width:100%;height:auto;max-width:450px;margin:0 auto;overflow:visible}
+.rb-grid{fill:none;stroke:#9cbbca20;stroke-width:1}
+.rb-grid>path{stroke:#b9d4e450;stroke-width:1}
+.rb-grid .rb-unit{stroke:#99cdb548;stroke-dasharray:2 4}
+.rb-axis-labels{font:16px var(--font-mono,monospace);fill:#b4c9d6}
+.rb-axis-labels text:nth-child(n+3){font-size:18px;fill:#829ead}
+.rb-start-directions{stroke:#bdcbd35c;stroke-dasharray:4 5;stroke-width:1.5}
+.rb-learned-directions line{stroke:var(--rb-feature);stroke-width:1.7;opacity:.5}
+.rb-learned-directions circle{fill:var(--rb-feature);opacity:.6}
+.rb-learned-directions [data-selected=true] line{stroke-width:2.4;opacity:.95}
+.rb-learned-directions [data-selected=true] circle{opacity:1;stroke:#081421;stroke-width:1}
+.rb-input-additions line{stroke:var(--rb-feature);stroke-width:3;stroke-linecap:round}
+.rb-input-additions circle{fill:#081421;stroke:var(--rb-feature);stroke-width:1.4}
+.rb-sum-ray{fill:none;stroke:#e5ffef;stroke-width:1.3;stroke-dasharray:3 4;opacity:.75}
+.rb-stored-state{fill:#e1ffef;stroke:#0d2533;stroke-width:1.3}
+.rb-edit-path{fill:none;stroke:#a4c6ff;stroke-width:1.8;stroke-dasharray:4 4}
+.rb-edited-state{fill:#071521;stroke:#a4c6ff;stroke-width:2}
+.rb-origin{fill:#c7dcdf;stroke:#081421;stroke-width:1}
+.lr-experiment .rb-geometry figcaption{font-size:14px;line-height:1.6;color:#91adbe;text-align:center;margin:5px 0 15px}
+.rb-feature-key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.lr-experiment .rb-feature-key button{min-height:61px;border:1px solid color-mix(in srgb,var(--rb-feature) 25%,transparent);background:#091724;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;color:var(--rb-feature)}
+.lr-experiment .rb-feature-key button[aria-pressed=true]{border-color:var(--rb-feature);background:color-mix(in srgb,var(--rb-feature) 10%,#091724)}
+.rb-feature-key b{font-size:17px;font-weight:500}
+.rb-feature-key span{font-size:12px;line-height:1.5;color:#b4c8d2;white-space:nowrap}
+.lr-experiment .rb-plot-key{font-size:14px;line-height:1.6;margin:14px 0}
+.rb-diamond{color:#dcffed;font-size:17px}
+.rb-edit-diamond{color:#a4c6ff;font-size:19px}
+.lr-experiment .rb-show-start{display:flex;align-items:flex-start;gap:9px;margin:14px 0 0;font-size:14px;line-height:1.6}
+.rb-show-start input{width:19px;height:19px;flex-shrink:0;accent-color:#a2e4cf;margin:2px 0 0}
+.rb-console{padding:22px 21px;border:1px solid #a7c5cc30;background:#071521b3;border-radius:12px;min-width:0}
+.rb-angle{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.lr-experiment .rb-angle label{max-width:130px;color:#d1e3e8;font-size:16px;line-height:1.4}
+.rb-angle output{color:#c1efdf;font:400 36px var(--font-mono,monospace);letter-spacing:-.06em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rb-angle output span{font-size:26px;color:#8cadb5;margin-left:3px}
+.lr-experiment .rb-angle-slider{display:block;width:100%;height:44px;margin:11px 0 8px;accent-color:#ace7d2;cursor:ew-resize;padding:0}
+.rb-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lr-experiment .rb-presets button,.lr-experiment .rb-modes button{background:#102635;border:1px solid #a4c7d338;border-radius:6px;color:#b9d2df;min-height:44px;padding:9px 7px;font-size:14px;line-height:1.4}
+.lr-experiment .rb-presets button[aria-pressed=true],.lr-experiment .rb-modes button[aria-pressed=true]{color:#dffff0;border-color:#b5e8d19c;background:#a9e3ca16}
+.lr-experiment .rb-motion-note{font-size:14px;line-height:1.6;margin:13px 0 25px;color:#98b4c2}
+.rb-meter{border-top:1px solid #8fb4c22b;padding-top:15px;margin-top:15px}
+.rb-meter header{display:flex;align-items:baseline;gap:8px;justify-content:space-between;font-size:14px;color:#c3d6e0}
+.rb-meter output{font:18px var(--font-mono,monospace);color:#c9f4e3}
+.rb-meter-track{position:relative;height:34px;margin-top:8px;background:#adc9df08;border-radius:3px;overflow:hidden}
+.rb-meter-track>b{position:absolute;left:50%;top:1px;bottom:1px;width:1px;background:#cfdee14d}
+.rb-meter-track i{position:absolute;top:9px;height:16px;background:#a3e4ce}
+.rb-meter-track .rb-meter-original{height:3px;top:3px;background:#b9cddd82}
+.rb-meter[data-erased=true] output{color:#a4c6ff}
+.lr-experiment .rb-meter p{font-size:14px;margin:5px 0 0;font-variant-numeric:tabular-nums}
+.rb-meter p>span{color:#66899c;margin:0 5px}
+.lr-experiment .rb-meter-key{font-size:14px;line-height:1.6;color:#8faebe;margin:18px 0}
+.rb-equivalence{border:1px solid #b4e4d62e;background:#abd9bf08;padding:13px 14px;border-radius:7px}
+.rb-equivalence>span{display:block;font-size:18px;color:#b7efd9;line-height:1.4;margin-bottom:6px}
+.rb-equivalence strong{display:block;font-size:14px;font-weight:500;color:#b5cbd7;line-height:1.6;overflow-wrap:anywhere}
+.lr-experiment .rb-equivalence p{font-size:14px;line-height:1.6;margin:8px 0 0}
+.rb-equivalence[data-equivalent=false]{border-color:#f3bda18a}
+.rb-reconstruction{margin:27px 0 24px;padding:22px;border:1px solid #a7c5cc30;border-radius:10px;background:#0b1b28}
+.rb-reconstruction>header{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border-bottom:1px solid #97b8c432;padding-bottom:14px;margin-bottom:16px}
+.lr-experiment .rb-reconstruction h4{font-size:21px;flex-shrink:0}
+.lr-experiment .rb-reconstruction>header>p{font-size:14px;margin:0;line-height:1.6;text-align:right}
+.rb-output{display:grid;grid-template-columns:20px minmax(60px,1fr) minmax(125px,auto);gap:14px;align-items:center;margin:17px 0}
+.rb-output>b{font-size:18px;font-weight:500;color:var(--rb-feature)}
+.rb-output-tracks{display:grid;gap:4px;min-width:0}
+.rb-output-tracks>span{height:5px;display:block;background:#a7c5cc10;border-radius:2px;overflow:hidden}
+.rb-output-tracks i{height:100%;display:block;background:var(--rb-feature)}
+.rb-output-tracks>span[data-run='0']{opacity:.4}
+.rb-output-tracks>span[data-run='2'] i{background:#a4c6ff}
+.rb-output>output{font:14px var(--font-mono,monospace);color:#c5dadf;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rb-output>output>span{color:#648899}
+.rb-output>output>strong{color:#aecfff;font-weight:500}
+.lr-experiment .rb-reconstruction>p{font-size:14px;margin:16px 0 0;color:#97b2c3}
+.rb-interventions,.rb-method{border-top:1px solid #94b8c32b}
+.lr-experiment .rb-panel :is(.rb-interventions,.rb-method)>summary{font-size:15px;line-height:1.6;color:#cbdfe5;min-height:65px;padding:19px 0;cursor:pointer}
+.rb-interventions>div,.rb-method>div{padding:2px 0 20px}
+.rb-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.lr-experiment .rb-modes button{font-size:14px;min-height:54px}
+.lr-experiment .rb-intervention-choice{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:19px 0;font-size:14px}
+.rb-intervention-choice select{max-width:60%}
+.rb-intervention-receipt{border-left:2px solid #9bbdee99;padding:3px 0 0 16px;margin-top:20px}
+.lr-experiment .rb-intervention-receipt h4{font-size:18px;margin:0 0 12px}
+.lr-experiment .rb-intervention-receipt p{font-size:14px;line-height:1.7}
+.rb-intervention-receipt strong{font-family:var(--font-mono,monospace);font-weight:500;color:#cae0f4;overflow-wrap:anywhere}
+.lr-experiment .rb-panel .rb-formula{font:16px/1.9 var(--font-mono,monospace);color:#d7ede3;border:1px solid #9cbdce27;background:#0b1c29;padding:15px;border-radius:6px;margin:17px 0;overflow-wrap:anywhere}
+.rb-method a{font-size:14px;line-height:1.7;color:#b7e6dc;display:inline-block;margin:0 0 12px}
+.lr-experiment .rb-disclosure :is(button,input,select,summary,a):focus-visible{outline:2px solid #daf3bf;outline-offset:4px}
+@media(max-width:900px){.rb-stage{grid-template-columns:minmax(0,1fr);gap:23px}.rb-spatial{max-width:470px;width:100%;margin:0 auto}.rb-console{padding:23px}.rb-angle output{font-size:42px}.rb-angle label{max-width:none}.rb-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.rb-meter header{align-items:flex-start;flex-direction:column;gap:5px}.rb-angle-slider{max-width:none}}
+@media(max-width:600px){.lr-experiment .rb-disclosure{border-radius:10px;margin:22px 0}.lr-experiment .rb-disclosure>summary{font-size:19px;padding:19px 40px 19px 16px}.lr-experiment .rb-disclosure>summary:after{right:15px;top:17px}.lr-experiment .rb-disclosure>summary small{font-size:14px;line-height:1.6}.lr-experiment .rb-panel{padding:24px 15px 4px}.lr-experiment .rb-heading h3{font-size:32px}.lr-experiment .rb-heading>p:first-child{font-size:12px;letter-spacing:.055em}.lr-experiment .rb-heading>p:last-child{font-size:16px}.rb-context{align-items:stretch;flex-direction:column;gap:13px}.rb-context label{min-width:0}.lr-experiment .rb-context>p{font-size:14px;max-width:none}.rb-stage{gap:20px}.rb-geometry svg{max-width:360px}.rb-axis-labels{font-size:18px}.rb-feature-key{gap:4px}.lr-experiment .rb-feature-key button{min-height:62px;padding:6px 1px}.rb-feature-key span{font-size:12px}.rb-console{padding:20px 14px}.rb-angle{gap:10px}.lr-experiment .rb-angle label{font-size:16px;max-width:110px}.rb-angle output{font-size:36px}.rb-meters{grid-template-columns:1fr;gap:0}.rb-meter header{flex-direction:row;gap:10px;align-items:baseline}.rb-reconstruction{padding:19px 12px;margin-top:23px}.rb-reconstruction>header{align-items:flex-start;flex-direction:column;gap:7px}.lr-experiment .rb-reconstruction>header>p{text-align:left}.rb-output{grid-template-columns:18px minmax(0,1fr);gap:8px 12px;margin:19px 0}.rb-output>output{grid-column:2;font-size:14px;text-align:left}.rb-output-tracks>span{height:6px}.rb-modes{grid-template-columns:1fr;gap:7px}.lr-experiment .rb-modes button{min-height:46px;text-align:left;padding:10px 13px}.lr-experiment .rb-intervention-choice{align-items:stretch;flex-direction:column;gap:8px}.rb-intervention-choice select{max-width:100%;width:100%}.lr-experiment .rb-panel .rb-formula{font-size:14px;padding:12px}.rb-intervention-receipt{padding-left:12px}.lr-experiment .rb-panel :is(.rb-interventions,.rb-method)>summary{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.rb-disclosure *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){.lr-experiment .rb-disclosure,.lr-experiment .rb-panel,.rb-console,.rb-reconstruction,.rb-equivalence,.lr-experiment .rb-panel .rb-formula{background:Canvas;color:CanvasText;border-color:CanvasText}.lr-experiment .rb-panel :is(p,h3,h4,em,label,span,strong,output),.lr-experiment .rb-disclosure>summary,.lr-experiment .rb-disclosure>summary small{color:CanvasText}.lr-experiment .rb-panel button,.lr-experiment .rb-panel select{background:ButtonFace;color:ButtonText;border-color:ButtonText}.lr-experiment .rb-panel button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}.rb-grid{stroke:GrayText}.rb-grid>path{stroke:CanvasText}.rb-learned-directions line,.rb-input-additions line,.rb-input-additions circle{stroke:CanvasText}.rb-learned-directions circle,.rb-origin,.rb-stored-state{fill:CanvasText}.rb-sum-ray{stroke:CanvasText}.rb-edit-path,.rb-edited-state{stroke:Highlight}.rb-meter-track,.rb-output-tracks>span{outline:1px solid CanvasText}.rb-meter-track i,.rb-output-tracks i{background:Highlight}.rb-axis-labels,.rb-axis-labels text:nth-child(n+3){fill:CanvasText}.rb-start-directions{stroke:GrayText}}
+
+/* Keep the angle control with the plot, including in the stacked phone layout. */
+.rb-rotation-controls{grid-column:1/-1;display:grid;grid-template-columns:180px minmax(100px,1fr) 280px;gap:12px 24px;align-items:center;padding:18px;border:1px solid #a7c5cc30;border-radius:10px;background:#071521b3}
+.lr-experiment .rb-rotation-controls .rb-angle label{font-size:14px}
+.rb-rotation-controls .rb-angle output{font-size:28px}
+.lr-experiment .rb-rotation-controls .rb-motion-note{grid-column:1/-1;margin:0}
+.lr-experiment .rb-geometry .rb-axis-labels text{font-size:18px}
+@media(max-width:800px){.rb-rotation-controls{grid-template-columns:1fr;padding:14px;gap:6px}.lr-experiment .rb-rotation-controls .rb-angle label{max-width:none}.lr-experiment .rb-rotation-controls .rb-motion-note{font-size:14px;margin-top:6px}}
