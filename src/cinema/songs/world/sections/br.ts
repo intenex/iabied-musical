@@ -87,8 +87,9 @@ const GUTTER = { l: 18, p: 16 };
 const BAND = { l: 92, p: 124 };
 /** E (9:16): the stacked sheets end at this fraction of the frame height, clear of the lyric slip */
 const P_STACK_BOTTOM = 0.755;
-/** E → F: the sheets merge back into one print over this span before "Probes"(1) */
-const MERGE = [0.62, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) − b
+/** E → F: the sheets merge back into one print over this span before "Probes"(1), once the ink has covered all three
+ * (r1 took 0.56 s: the sheets' borders flew off in a smear of doubled lines) */
+const MERGE = [1.0, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) − b
 /** F: the camera tilts up into the sky (degrees by 228.0) */
 const TILT = { l: 16, p: 27 };
 /** F: the map key's box (design units) */
