@@ -81,6 +81,10 @@ const FB = {
 const CUT_LEAD = 0.06;
 /** 16:9: the river shot's lyric sits a little left of centre, so the human (right of frame) stays clear of the words */
 const RIVER_LYRIC_X = 0.44;
+/** 16:9: the lyric's max width (fraction of the frame) in the town, routes and wheel shots. At the house 0.72 the Steer
+ *  line wrapped with "hand" alone on its second row; at 0.62 it breaks "...find the nerve / for your hand", and the
+ *  Predict and Zillion lines keep their wraps (Predict one row, 1135 of 1190 px; Zillion "...right one. / Understand?") */
+const STEER_LYRIC_W = 0.62;
 /** the slate's paper slip slides in this long after the section starts (as the pull-out reveals the bright board) */
 const SLIP_IN = 0.55;
 /** balance: the push through the brain lasts this long from the section start */
@@ -818,6 +822,7 @@ const section: CinemaSection = {
       return { theme: 'paper', place: P ? 0.92 : 0.115 + 0.2 * room, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
     }
     if (s === 'river' && !P) return { theme: 'paper', place: 'low', x: RIVER_LYRIC_X };
+    if (!P && (s === 'town' || s === 'routes' || s === 'hand')) return { theme: 'paper', place: 'low', width: STEER_LYRIC_W };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };
