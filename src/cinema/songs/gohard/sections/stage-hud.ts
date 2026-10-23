@@ -14,6 +14,9 @@ const TONE: Record<TagTone, { card: string; ink: string; line: string; sub: stri
   blue: { card: '#3D7BFF', ink: '#05070B', line: 'rgba(120,170,255,0.95)', sub: 'rgba(200,220,255,0.95)', glow: '#3D7BFF' },
 };
 
+/** a tag's card stays at least this far from the frame's edges (design px; the house rule is 64) */
+const TAG_SAFE = 64;
+
 const ls = (c: CanvasRenderingContext2D, px: number) => ((c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
 
 /**
@@ -26,6 +29,23 @@ export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, l
   const g = cin.glow;
   const T = TONE[tone];
   const right = lx >= x;
+  // keep the card (and its note) at least TAG_SAFE from the frame's edges: slide the leader's end so the card fits
+  {
+    const fs0 = 30 * k;
+    c.save();
+    c.font = `800 ${fs0}px "Big Shoulders Display"`;
+    ls(c, fs0 * 0.06);
+    let w = c.measureText(label).width + 24 * k;
+    if (sub) {
+      c.font = `italic 460 ${22 * k}px "Fraunces"`;
+      ls(c, 0);
+      w = Math.max(w, c.measureText(sub).width + 2 * k);
+    }
+    c.restore();
+    const lo = right ? TAG_SAFE : TAG_SAFE + w;
+    const hi = right ? cin.W - TAG_SAFE - w : cin.W - TAG_SAFE;
+    if (hi > lo) lx = Math.min(hi, Math.max(lo, lx));
+  }
   const draw = Math.min(1, a * 1.6);
   const ex = x + (lx - x) * draw;
   const ey = y + (ly - y) * draw;
