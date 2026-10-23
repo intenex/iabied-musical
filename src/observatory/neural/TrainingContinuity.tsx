@@ -32,7 +32,7 @@ function PredictionMap({network,data,point,onPoint}:{network:Network;data:Point[
 
 export function TrainingContinuity({network:latest,data,point,onPoint,selected,onSelect,batch,playing,step:latestStep,target,accuracy:latestAccuracy,checkpoints,onReplay}:{network:Network;data:Point[];point:[number,number];onPoint:(p:[number,number])=>void;selected:number;onSelect:(n:number)=>void;batch?:TrainingBatch;playing:boolean;step:number;target:number|null;accuracy:number;checkpoints:TrainingCheckpoint[];onReplay:()=>void}) {
   const [replaying,setReplaying]=useState(false),[replayIndex,setReplayIndex]=useState(0);
-  useEffect(()=>{setReplaying(false);setReplayIndex(0);},[latest]);
+  useEffect(()=>{setReplaying(false);setReplayIndex(0);},[latest,data]);
   const checkpoint=checkpoints[Math.min(replayIndex,checkpoints.length-1)],network=replaying?checkpoint.network:latest,step=replaying?checkpoint.step:latestStep,accuracy=replaying?metrics(network,data).accuracy:latestAccuracy;
   const id=useId(),current=trainingParts(network,...point),piece=current.parts[selected],other=current.logit-piece,scale=replaying?Math.max(...checkpoints.map(c=>trainingPartScale(c.network))):trainingPartScale(network,batch?.before),before=batch?trainingParts(batch.before,...point):undefined;
   return <section className="nt-continuity nt-flow-continuity" aria-labelledby={`${id}-title`} data-replaying={replaying} data-checkpoint={step} data-selected={selected} data-scale={scale} data-x={point[0]} data-y={point[1]} data-piece={piece} data-other={other} data-total={current.logit} data-probability={current.p}>

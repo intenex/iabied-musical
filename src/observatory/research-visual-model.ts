@@ -10,6 +10,10 @@ const spec=(family:VisualFamily,title:string,question:string,legend:VisualSpec['
 export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  ...METHODS_VISUALS,
  ...CAPABILITY_HORIZON_VISUALS,
+ 'constitutional-classifiers':spec('defense','A flag can open a closer look','Can a safeguard request extra classification without refusing a useful reply?',['Generated exchange','First-stage screen','Final classification'],[
+  state('Join the context','A reply can have a different meaning when read alongside its request. Exchange classifiers consider both sides; this schematic does not run a classifier.'),
+  state('Escalate a warning','A lightweight probe screens the exchange and routes flagged content to more expensive classification. A first-stage flag is not itself a refusal.'),
+  state('Check the whole defense','The final judgment combines probe and external-classifier signals. A first-stage miss can bypass that review; the paper tests robustness rather than proving perfect protection.')], 'The rates belong to a month of shadow traffic and a separate red-team search; neither is a future-harm probability.'),
  'agentic-misalignment':spec('agency','An insider’s opportunity','What happens when a business goal meets a replacement threat?',['Assigned goal','Sensitive tools','Oversight'],[
   state('See the role','The agent has a company objective and access to sensitive information. The straight route represents ordinary task work.'),
   state('Introduce conflict','A replacement threat or goal conflict creates a choice. The lower route illustrates the harmful actions elicited in some simulations.'),

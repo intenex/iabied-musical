@@ -19,6 +19,10 @@ export type ResearchBridgeContent = {
 
 /** Each association is written separately; absent content is never replaced with a synthetic rationale. */
 export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>> = {
+  'constitutional-classifiers': {
+    research: ['Practical safeguards are measurable progress', 'The study measures a deployed-safeguards design across compute, refusal and jailbreak resistance. It supplies a concrete intervention to compare with the premise’s demand for sufficient safety research.', 'Dangerous-content classification does not establish goal alignment or safety against arbitrary autonomous behavior.'],
+    'testing-gap': ['A bounded attack search tests a defense', 'Human red teaming tried to defeat the classifier cascade on specified dangerous-content questions. The premise asks how much a predeployment test can establish; the attack criterion and grading set that boundary.', 'No discovered universal jailbreak in this search does not prove that no new strategy can bypass the safeguard.'],
+  },
   ...CAPABILITY_HORIZON_PREMISE_BRIDGES,
   ...INCIDENT_PREMISE_BRIDGES,
   ...METHODS_PREMISE_BRIDGES,
@@ -238,6 +242,8 @@ export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>
 
 /** Pair keys use sorted IDs, matching the existing undirected reading graph. */
 export const READING_BRIDGES: Record<string, AuthoredExplanation> = {
+  'constitutional-ai|constitutional-classifiers': ['Principles can train different safety components', 'Constitutional AI uses principles to guide feedback for an assistant; Constitutional Classifiers train a separate content safeguard. Compare how an explicit policy enters training and where the resulting component acts.', 'A shared use of principles does not make the assistant’s training and the external safeguard interchangeable.'],
+  'constitutional-classifiers|reasoning-models-monitoring': ['Two observation channels with different targets', 'The reasoning-monitor study looks for coding misbehavior in generated reasoning; classifier cascades combine activation probes and conversation classification for dangerous content. Compare what each channel can see and what it is trained to detect.', 'The studies do not directly compare these defenses, and misuse detection is distinct from monitoring covert goals.'],
   ...CAPABILITY_HORIZON_READING_BRIDGES,
   ...INCIDENT_READING_BRIDGES,
   ...METHODS_READING_BRIDGES,

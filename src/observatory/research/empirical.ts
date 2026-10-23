@@ -3,6 +3,20 @@ import type { ResearchStudy } from './types.ts';
 // Rates belong to each study's constructed setting; they are never catastrophe probabilities.
 export const EMPIRICAL_STUDIES: ResearchStudy[] = [
   {
+    id:'constitutional-classifiers',title:'Constitutional Classifiers++: Efficient Production-Grade Defenses against Universal Jailbreaks',shortTitle:'A warning can trigger review without refusal',year:2026,
+    authors:'Hoagy Cunningham, Jerry Wei, Zihan Wang et al. · Anthropic',category:'control',signal:'progress',evidence:'experiment',priority:4,
+    takeaway:'Context-aware classifier cascades improved jailbreak defenses while reducing compute overhead.',
+    question:'Can safeguards block misuse while preserving useful answers at practical cost?',
+    method:'Researchers tested exchange classifiers, cascades and internal probes with CBRN red teaming, then measured the final system in a month of shadow deployment on Claude Sonnet 4.5 traffic.',
+    finding:'The final system escalated about 5.5% of shadow traffic and flagged 0.05% for refusal. In about 1,736 red-team hours, one high-risk vulnerability was found; no attack met the all-eight-question universal-jailbreak criterion.',
+    limitation:'Developer-run evaluations target particular dangerous-content queries and use LLM rubric grading. Shadow flags do not show actual blocking or independently labeled harmless-query errors. A bounded failure search is not a guarantee against future attacks or agent misalignment.',
+    whyItMatters:'A defense can make concrete progress on misuse without solving alignment. Escalation, refusal, robustness and compute are different properties that need separate measurements.',
+    source:{url:'https://arxiv.org/html/2601.04603v1',label:'Cunningham et al. · 8 January 2026 · §§3–6, Table 1 and Appendix B'},
+    additionalSources:[{url:'https://www.anthropic.com/research/next-generation-constitutional-classifiers',label:'Anthropic · 9 January 2026 · architecture and deployment summary'},{url:'https://www.anthropic.com/research/constitutional-classifiers',label:'Anthropic · February 2025 · earlier automated test and public-demo update'}],
+    tags:['jailbreaks','safeguards','classifiers','cascade','probes','CBRN','mitigation','overrefusal'],claimIds:['research','testing-gap'],relatedIds:['constitutional-ai','reasoning-models-monitoring'],
+    visual:{kind:'process',labels:['Join input and output','Screen with a probe','Escalate selected exchanges','Combine classifier judgments'],caption:'Authored museum example explains routing and context. Separately labeled numbers come from the paper’s shadow deployment and red-team study.'},readingDepth:'paper-sections',reviewedOn:'2026-10-23',
+  },
+  {
     id:'ai-antibiotic-discovery',title:'Deep learning-guided discovery of an antibiotic targeting Acinetobacter baumannii',shortTitle:'Choose the next experiment',year:2023,
     authors:'Gary Liu et al.',category:'governance',signal:'progress',evidence:'experiment',priority:4,
     takeaway:'Model-assisted discovery produced abaucin, a promising antibiotic lead.',

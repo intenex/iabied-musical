@@ -1,6 +1,20 @@
 # Empirical research catalog: source audit
 
-Reviewed 2026-10-21. This is the source audit for the 22 authored records in `src/observatory/research/empirical.ts`. It supplements the book/companion audit in `docs/observatory-source-notes.md`; it does not replace it.
+Initial audit 2026-10-21; additions below carry their own review dates. This is the source audit for `src/observatory/research/empirical.ts`. It supplements the book/companion audit in `docs/observatory-source-notes.md`; it does not replace it.
+
+## 23 October 2026 addition: deployed jailbreak safeguards
+
+The prior 66-record collection covered assistant training, covert behavior, reasoning monitoring, interpretability, evaluation integrity, incidents, benefits and governance. It lacked a deployment-time dangerous-content classifier defense. `constitutional-classifiers` adds that distinct intervention as progress with explicit threat-model limits; it does not imply that misuse classification solves goal alignment.
+
+Fresh primary-source review opened [Cunningham et al., Constitutional Classifiers++ v1, 8 January 2026](https://arxiv.org/html/2601.04603v1), especially §§3–6, Table 1 and Appendix B; [Anthropic’s 9 January summary](https://www.anthropic.com/research/next-generation-constitutional-classifiers); and [the first-generation February 2025 report and demo update](https://www.anthropic.com/research/constitutional-classifiers). Reading depth is selected paper sections. The author-run measurements and private training/evaluation data were not independently reproduced.
+
+The paper and summary use subtly different deployment language. The UI follows §6: **shadow deployment** on Claude Sonnet 4.5 traffic, 1 December 2025–1 January 2026, about **5.5% escalated** and **0.05% flagged for refusal**. This does not establish that those queries were blocked, nor an independently labeled harmless-query false-positive rate. The separately reported red-team search used about **1,736 hours / 198K attempts**, with **one high-risk vulnerability** and no all-eight-target universal jailbreak. §3 defines high-risk as more than five target queries above an LLM-rubric detail threshold; no-discovery is bounded by that search.
+
+The first-generation **86% → 4.4%** result belongs to **10,000 generated prompts / Claude 3.5 Sonnet**, while the public challenge later found one universal jailbreak. The UI keeps that history collapsed and does not merge it with the ++ cohort. Table 1’s compute values are **normalized classifier overhead**, with baseline **100.0**, exchange-only **150.0**, intermediate cascade **27.8**, final **3.5**. They are not percentages of total model compute, and changes in model/pipeline prevent attributing the whole gain to routing alone.
+
+The museum and bluebird examples are newly authored harmless analogies. Their warning switch and final decisions are scripted; no classifier is run, trained, scored or calibrated. A warning requests a second classifier, not a human reviewer. The context view changes what the learner sees; the routing bench explicitly carries the request and reply together. A missed first-stage warning bypasses second-stage classification. The operational reference was [Bartosz Ciechanowski’s Gears](https://ciechanow.ski/gears/): the fan speed slider was dragged to its minimum and visibly changed the fan motion. The design borrows nearby controls and continuous geometry, without reusing its assets or presenting schematic paths as data.
+
+Local QA receipts: `out/observatory-qa/fifty-sixth-research`. Model tests cover divergent routing, false-positive escalation versus refusal, missed escalation, evidence constants, record search and primary-source linkage. Browser QA uses the actual running app through CUA; no ad-hoc browser runner.
 
 ## Scope and reading standard
 
