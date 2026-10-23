@@ -66,22 +66,22 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
-| 16.30–18.31 | A drop | the cube falls into steaming water (short shutter), PLATE I, ICE / WATER tags; splash on "water" (17.64) | "Drop an ice cube in the water" | `v1-ice.ts` `poseIce()` (shot A camera), `hudDrop()` | `V1.plateI`, `dropTags` | `v1.ts` `CUT_FLASH`, `FLASH_OUT`; `v1-ice.ts` `ICE_S`, `FALL_V`; `shutter` 0.2 |
-| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL` |
+| 16.30–18.31 | A drop | the cube falls into steaming water (short shutter), PLATE I, ICE / WATER tags; splash on "water" (17.64) | "Drop an ice cube in the water" | `v1-ice.ts` `poseIce()` (shot A camera), `hudDrop()` | `V1.plateI`, `dropTags` | `v1.ts` `CUT_FLASH`, `FLASH_OUT`; `v1-ice.ts` `ICE_S`, `FALL_V`, `AIM_FLOOR_SOFT`; `shutter` 0.2 |
+| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL`, `GUST_CAM_ATTACK`, `GUST_CAM_TAU` (the camera's zoom on "storm") |
 | 22.34–24.36 | D melt | time-lapse melt; THERMAL VIEW beside NAKED EYE; the graph meets at 74 °C on "warm"; EASY CALL (23.84) | "I can tell you it gets warm" | `v1-ice.ts` `camD()`, `hudThermFrame()`, `hudMelt()`, `temps()` | `V1.thermFrame`, `graph`, `meltChip`, `facts` | `MELT_FROM`, `MELT_DONE_AFTER_WARM` |
-| 24.36–26.37 | E prints | the terminal prints the ticket, one number per word; PLATE II | "Buy a ticket for the lottery" | `v1-lottery.ts` `poseLottery('E')`, `feedAt()` | `V1.plateII`, `ticket` | `CURL`, `SLOT` |
-| 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | none |
+| 24.36–26.37 | E prints | the terminal prints the ticket, one number per word; PLATE II | "Buy a ticket for the lottery" | `v1-lottery.ts` `poseLottery('E')`, `feedAt()` | `V1.plateII`, `ticket` | `CURL`, `SLOT`, `E_CAM_WIN`, `E_CAM_TAPS` (the camera follows the paper smoothed over this window) |
+| 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | `v1.ts` `F_LYRIC` (16:9: the lyric beside the ticket) |
 | 28.39–30.40 | G drum | 69 "?" balls tumbling; HARD CALL on "say" (29.86) | "Couldn't tell you what the balls will say" | `poseLottery('G')`, `hudLottery()` | `V1.draw`, `ballTag`, `ballMark`, `drawChip` | none |
-| 30.40–32.41 | H stamp | the stamp slams WILL NOT WIN on "this" (31.38); odds; EASY CALL | "I can tell you this:" | `poseLottery('H')`, `hudLottery()` | `V1.stamp`, `odds`, `ticketChip` | `STAMP_SLAM_LEAD`, `STAMP_DROP`, `STAMP_SQUASH`, `STAMP_GONE`, `TICKET_CHIP_AFTER`, `ODDS_IN` |
+| 30.40–32.41 | H stamp | the stamp slams WILL NOT WIN on "this" (31.38); odds; EASY CALL | "I can tell you this:" | `poseLottery('H')`, `hudLottery()` | `V1.stamp`, `odds`, `ticketChip` | `STAMP_SLAM_LEAD`, `STAMP_DROP`, `STAMP_SQUASH`, `STAMP_GONE`, `TICKET_CHIP_AFTER`, `ODDS_IN`, `STAMP_PUSH` |
 
 ### Pre-chorus 1 · the watershed by dawn (`pre.ts`, `ctx.id` 'pre1')
 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 32.41–34.62 | ridge | inside a cloud on a ridge; dashed route guesses die; a drop hits on "path" (34.14) and splits; HARD CALL | "I can't see the path" | `pre.ts` `pose()` 'ridge', `hudDraw()` | `PRE.slate`, `guess`, `forecast`, `dropTag`, `routeChip`, `streamMark` | `DROP_FALL` |
-| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` |
+| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` (the crane starts from the ridge's aim, `ridgeAim()`) |
 | 36.40–38.54 | map | an engraved ROUTE MAP tumbles in, stamped NOT REQUIRED on "map" (38.08), and blows away | "You don't need a map" | `pose()` 'map', `paperState()`, `posePaper()`; `pre-map.ts` `drawMap()` | `PRE.mapStamp`, `map` | `CUT_LEAD_MAP` |
-| 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD` |
+| 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD`, `DIVE_GLIDE`, `DIVE_BRAKE` (the glide into the whiteout) |
 
 Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NIGHT`.
 
@@ -90,12 +90,12 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 41.90–43.98 | call1 | out of the whiteout: a wide board from low; STATUS cascades to EASY CALL, the last on "call" | "It's an easy call" | `buildProgs()`, `camFor()` 'call1' | `SHARED.board.*` | `OPEN_LEAD`, `WHITE`, `FB_START.easy1/call1` |
-| 43.98–46.14 | echo1 | macro: the SUPERINTELLIGENCE row's STATUS flaps E-A-S-Y, E-A-S-Y, CALL | "(Easy, easy call)" | `buildProgs()`, `camFor()` 'echo1' | `CHORUS.echo` | `CUT_LEAD` |
+| 43.98–46.14 | echo1 | macro: the SUPERINTELLIGENCE row's STATUS flaps E-A-S-Y, E-A-S-Y, CALL | "(Easy, easy call)" | `buildProgs()`, `camFor()` 'echo1' | `CHORUS.echo` | `CUT_LEAD`, `ECHO_LYRIC_SCALE` (the backing echo's size, also while it pre-rolls and leaves) |
 | 46.14–49.98 | **fall** | a crystal tumbler tips on "Don't", falls in slow motion; IMPACT: CERTAIN · TIME: —; EASY CALL on "fall"; cut before it lands | "Don't have to see it coming to see the fall" | `ch-fall.ts` `buildFallShot()` (`camFor()` inside; `ch-fall-glass.ts` `glassState()`) | `FALL.*` | `CHIP_LEAD`, `ARC_LEAD`, `RETICLE_AFTER`, `GRADE`, per-angle `LAMP`, `AIM`, `CONE`, `BACK_I` |
 | 49.98–52.26 | call2 | overhead down the STATUS column; slams again | "It's an easy call" | `camFor()` 'call2' | none | `FB_START.easy2/call2` |
 | 52.26–54.00 | echo2 | the header's big flaps: EASY, EASY, CALL | "(Easy, easy call)" | `camFor()` 'echo2' | `CHORUS.echo` | `FB_START.echo2` |
 | 54.00–58.26 | when | DEPARTS riffles (HARD CALL · WHEN on "when"); whip to DESTINATION, EVERYONE lands on "all" (EASY CALL · WHO: EVERYONE) | "I can't tell you when, but I can tell you all" | `buildProgs()`, `camFor()` 'when', `hud()` | `CHORUS.everyone`, `dies`, `whenChip`, `allChip` | `FB_START.when/but/all`, `FB_LINE.but/all` |
-| 58.26–60.38 | mono | the monumental board spells IF ANYONE / BUILDS IT / EVERYONE / DIES, each word on its sung start; red lamps | "If anyone builds it, everyone dies" (1st) | `buildProgs()`, `camFor()` 'mono', `update()` (status lamps) | `CHORUS.monoWords` | `MONO_RIFFLE_AFTER_ALL`, `MONO_BLANKS`, `FB_START.if…dies` |
+| 58.26–60.38 | mono | the monumental board spells IF ANYONE / BUILDS IT / EVERYONE / DIES, each word on its sung start; red lamps | "If anyone builds it, everyone dies" (1st) | `buildProgs()`, `camFor()` 'mono', `update()` (status lamps) | `CHORUS.monoWords` | `MONO_RIFFLE_AFTER_ALL`, `MONO_BLANKS`, `FB_START.if…dies`, `MONO_LYRIC_PLACE` |
 | 60.38–62.42 | **builders** | the night Earth; sites ignite on "anyone" (ANY LAB…); a core on "builds"; a ring on "everyone" | (2nd) | `ch-planet.ts` `views()` 'builders', `update()`, `hud()` | `PLANET.count`, `tags`, `core`, `everyone` | `CORE_AT`, `GRADE` |
 | 62.42–65.94 | **lightsOut** | a dark wave sweeps the city lights, the last out on "dies"; PROJECTION · IF BUILT; EVERYONE · EVERYWHERE | (3rd) | `ch-planet.ts` `waveTimes()`, `views()` 'lightsOut' | `PLANET.projection`, `builders`, `everywhere` | `CORE_AT` |
 | 65.94–69.76 | not | A METAPHOR / A SCARE / SOMEDAY, MAYBE-SO each land CANCELLED + NO with a red strike | "Not a metaphor, not a scare, not a someday maybe-so" | `buildProgs()`, `camFor()` 'not', `update()` (strikes) | `CHORUS.nots`, `cancelled`, `no` | `FB_LINE.metaphor/scare/maybeso` |
@@ -110,7 +110,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 | 80.45–82.36 | tape | a typed strip: FROM WILBUR · TO ORVILLE — (SIGH) | "Told his brother with a sigh" | `pose()` 'tape'; `v2-paper.ts` `tapeTexture()` | `V2.tape` | `CUT_LEAD.quote` |
 | 82.36–86.46 | quote | "Man won't fly for a thousand years" rises word by word in the sky; the gauge swings to 1000 on "thousand" | the quote | `pose()` 'quote', `gauge()` | `V2.quote`, `gauge` | `CUT_LEAD.flyer` |
 | 86.46–88.47 | flyer | 17 Dec 1903; the Flyer lifts off its rail; 1000 YEARS struck, a blue 2 on "sky" (87.92) | "Nineteen-oh-three, they're in the sky" | `pose()` 'flyer', `flyerState()`, `morningLook()`, `gauge()` | `V2.stamp1903`, `correction`, `parts` | `CUT_LEAD.corridor` |
-| 88.47–92.17 | corridor | the wall of wrong forecasts; an AI jump flares per word; the line runs into fog; HARD CALL on "fog" (90.82) | "Nobody ever calls the when" / "The when is fog, it always was" | `pose()` 'corridor' | `V2.corridorTitle`, `milestones`, `floorYears`, `cards`, `card`, `whenChip` | `CUT_LEAD.prints` |
+| 88.47–92.17 | corridor | the wall of wrong forecasts; an AI jump flares per word; the line runs into fog; HARD CALL on "fog" (90.82) | "Nobody ever calls the when" / "The when is fog, it always was" | `pose()` 'corridor' | `V2.corridorTitle`, `milestones`, `floorYears`, `cards`, `card`, `whenChip` | `CUT_LEAD.prints`, `CORR_CAM_WIN`, `CORR_CAM_TAPS` (the track's word-keyed stops, smoothed) |
 | 92.17–94.41 | prints | blueprints dealt (flight, nuclear, moon, brain), stamped CALLED IN ADVANCE; EXISTENCE PROOF on "possible" | "But if physics says it's possible" | `pose()` 'prints'; `v2-paper.ts` `blueprintTexture()` | `V2.printsTitle`, `printStamp`, `blueprints`, `proof` | `CUT_LEAD.build` |
 | 94.41–96.36 | build | the brain's lines rise into a datacenter; RACKS ONLINE; EASY CALL slams on "does" (95.94) | "Somebody builds it. Somebody does." | `pose()` 'build'; `v2-build.ts` | `V2.racks`, `buildChip` | `BUILD_CHIP_LEAD`, `GRADE` |
 
@@ -240,6 +240,8 @@ The world's light lives here:
 - outro: `camAt()`
 
 Each pose sets position, target, fov, aperture and focus. Portrait usually has its own numbers (`P ? … : …`), so check both aspects.
+
+No camera is kicked by a word any more (the 2026-10-23 polish removed every `shake(t, … * hit(t, word))`: each one jumped the lens a frame on its word; the faint constant `shake(t, small)` drifts stay). Give a hit a light flash, a riffle or a slam on the board instead; if a move must start on a word, ease it in (see `GUST_CAM_ATTACK`). Check any camera change with the probe: `npx tsx tools/mvqa/campath.mts --video easy-3d --base <dev server> [--w 216 --h 384] > cam.jsonl && python3 tools/mvqa/camana.py cam.jsonl`.
 
 **Adjust lyric placement or theme for a shot.**
 1. Each section's `lyrics(ctx, t)` returns the look for its lines: `place` ('low' / 'high' / 0..1 from the top), `x`, `width`, `theme` ('night' / 'paper' / 'red'), `font` ('serif' / 'mono' / default display), `scale`, `mode: 'quiet'` (when hero type already says the words) and `pulse`.
@@ -387,6 +389,7 @@ These are documented steps. Run them only when the edit is approved. Releases ar
   - the timeline years and milestones (v2.ts)
 
   It's marked SETUP in copy.ts. Hot reload usually re-runs setup, but if a still looks stale, reload the page. Also, a card's paper grain and a blueprint's mottling are seeded by the length of its text, so changing their words slightly changes that texture.
+- **HUD labels that track 3D points stay inside the frame.** The pre2 route tags and ridge guesses clamp to the HUD margin `M` and fade over `TAG_EDGE_FADE` px once their point leaves the frame (pre.ts); the bridge's height label keeps its box and its sub line clear of the right edge (`heightLine()`, bridge-hud.ts). In 9:16 these used to run off the edge.
 - **Board strings must fit fixed cell counts.** THE BOARD is split-flap cells:
 
   | part | cells |
