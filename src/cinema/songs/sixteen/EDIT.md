@@ -41,7 +41,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 |---|---|---|---|---|
 | 0 → "A" | I1 dark room, one tile | `sections/intro.ts` | — | `FIRST_TILE`, `FIRST_TILE_AT`, `CAM.I1` |
 | "A" → "One" | I2 banner page (B's canonical) | intro.ts | — | `ROOM_ON_LAG`, `CAM.I2` |
-| "One" → "Galvanic" | I3 framing line | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
+| "One" → "Galvanic" | I3 framing line: square on the printer, low, a slow pull back against the dark glass | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
 | "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
 | "New" → "Two" | I5 SABLE LOADED | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5` |
 | "Two" → "Sixteen" | I6 hall reveal, banks on | intro.ts | `INTRO.chips` | `BANK_STUTTER`, `CAM.I6` |
@@ -188,7 +188,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 ### V2 shot table (shots chosen by `sub.frameT` in `shotAt`)
 | time (take) | shot | what | constants / copy |
 |---|---|---|---|
-| 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`; `V2.hour.caption` |
+| 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout (16:9: the caption sits left of it, `HALL_CAP`) | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`, `HALL_CAP`; `V2.hour.caption` |
 | 113.0 → 117.8 (db4) | A2 | close on three HERO lines (eras step old → new) | `CAM.A2a/A2b`, `HERO` (v2-stream); `V2.hour.caption2` |
 | 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, a slow push onto the card from "listen" to "escape" | `GUARD`, `CARD_PUSH_END`; `V2.guard.caption` |
 | "But" → "Now" | C | the training poster on the control room's back wall: three still framings, cut on the words: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep) | `POSTER_AT`, `POSTER_CUT`, `POSTER_CREEP`, `BEACON`; `V2.poster` |
@@ -244,7 +244,7 @@ const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.targe
 ### BR · ≈178.65–202.36 (`sections/br.ts`; word times `br-time.ts`; words copy.ts `BR`)
 | shot | starts | what | file / constants |
 |---|---|---|---|
-| S1 DOOR | screen start | the dark hall at hour 8 (heartbeat field), creep to A's darkroom door, red seam under it | `S1`, `DOOR_LAMP`, `FIELD`; `br-props.ts` DoorSeam |
+| S1 DOOR | screen start | the dark hall at hour 8 (heartbeat field), a short creep on A's darkroom door (its sign legible from the first frame), red seam under it | `S1`, `S1_EXPOSURE`, `DOOR_LAMP`, `DOOR_LAMP_POWER`, `FIELD`; `br-props.ts` DoorSeam |
 | S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP) |
 | S3 SEEDS | "So" − 0.12 | the braids of reasoning into the glass, amber beads pressed in on "hide"→"answer"; tag `BR.seedTag`, THE LOG SEES strip, caption `BR.captionSeeds` | `S3`, `S3_TAG`, `BRAIDS`; `br-seeds.ts` |
 | S4 DEVELOPER | "And" − 0.12 | the darkroom: the sheet slides into the developer, the camera sinks to the macro, the seeds come up first; caption `BR.captionGrow` | `S4.sink`; develop/slide in `update()` |
@@ -263,7 +263,8 @@ C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.
 | F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
 | F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past; tag `FINAL.seeds` | `F4` |
 | F5 SOLVE | line 5 − 0.1 | under the critical line looking up; the aim follows the pen softly | `LINE`, `F5`, `F5_FOLLOW`, `AIM_ROUND` |
-| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: stop, fold (one slow drift back and a short tilt down the line); printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_TILT`, `F6_HOLD` |
+| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: the stop (one slow drift back and a short tilt down the line); printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_TILT` |
+| F6b FOLD | line 6 end + `F6B_AFTER` | the whole line from low three-quarter, still: it folds away | `F6B_AFTER`, `F6B`, `F6_HOLD` |
 | F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart" (a still frame where the line spends the shot); tag `FINAL.modest` | `F7`, `PRINT_LEAD` |
 | F8a REPORT | line 8 − 0.1 | the panel: RESULTS: EXCELLENT, NORMAL FOR NEW MODELS relabel and flicker on; RELEASE warms; caption `FINAL.report` | `F8A`, `REPORT`, `RELEASE_WARM` |
 | F8b DAWN | line 8 end − 0.15 | behind the tripod: the first blue of dawn in the skylight (dawn → `DAWN.end` = 0.42 at 223.6) | `F8B`, `DAWN` |
@@ -272,6 +273,7 @@ C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.
 - Move a hit: each shot's start is a named LEAD or a word in `br-time.ts` / `final-time.ts`; the prop hits are in `update()` keyed to `T.<word>`.
 - Change a caption or label: copy.ts E block (`BR`, `FINAL`, `DARKROOM`). Captions use the house look (`heroes/sh-caption.ts`) through `br-hud.ts`.
 - The print's image: `drawNightExposure()` in sh-darkroom.ts (the seeds: `SEED_PATH`, and the step along each stream).
+- The ghost hand on the tongs: its forearm fades toward the elbow over `ARM_FADE` (sh-darkroom.ts; m along the arm from its centre).
 
 ### Re-render
 ```bash
