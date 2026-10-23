@@ -46,6 +46,9 @@ export const TALK = {
   /** the nod on a stressed word (rad) and how fast it settles (s) */
   nod: 0.035,
   nodTau: 0.13,
+  /** the hands' beat: how fast it settles (s) and its size on the near arm (rad at the shoulder, the elbow) */
+  beatTau: 0.2,
+  beatArm: [0.05, 0.07] as [number, number],
   /** the chin lifting through a phrase (rad) */
   lift: 0.03,
   /** a pause longer than this ends a phrase (s) */
@@ -168,6 +171,19 @@ export class VoiceTrack {
       lift = Math.max(lift, sstep(p.t0 - 0.25, p.t0 + 0.35, t) * (1 - sstep(p.t1 + 0.05, p.t1 + 0.85, t)));
     }
     return nod - lift * TALK.lift;
+  }
+  /** the hands' beat (0..~1): a speaker's arm lifts a touch on the stressed words and settles (slower than the
+   *  head; the wrist trails the voice), and rises a little more at a phrase's first word */
+  gesture(t: number) {
+    let g = 0;
+    for (const w of this.words) {
+      const x = t - w.t0 + 0.02;
+      if (x <= 0) break;
+      if (x > 1.6) continue;
+      const u = x / TALK.beatTau;
+      g += (w.stress > 0.5 ? w.stress : 0) * u * Math.exp(1 - u);
+    }
+    return Math.tanh(g * 0.7);
   }
   /** the chest: an inhale (+) just before each phrase, let out through it */
   breath(t: number) {

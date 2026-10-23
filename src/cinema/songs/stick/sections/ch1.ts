@@ -10,6 +10,7 @@ import { VOICES } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
+import { laughAt } from './laugh.ts';
 
 /**
  * CHORUS 1 (builder B) · 66.2–91.4 · "Point a stick (and you fall)".
@@ -131,6 +132,9 @@ interface State {
   specs: StickSpec[];
 }
 let S: State;
+/** the laugh started in pre on "stick" of "A stick!" (laugh.ts); the take's time if the aligner loses it */
+const LAUGH_FB = 65.6;
+let LAUGH_T0 = LAUGH_FB;
 
 function spans(T: Ch1Times): Span[] {
   const cut = (x: number) => x - CUT_LEAD;
@@ -168,6 +172,7 @@ const section: CinemaSection = {
     await codexReady();
     const cin = ctx.cin;
     const T = ch1Times(ctx);
+    LAUGH_T0 = ctx.clock.linesIn('pre').find((l) => /^A stick/.test(l.text))?.words[1]?.t0 ?? LAUGH_FB;
     const W = new PsShore(cin);
     const ship = new LatticeShip(cin);
     const sticks = new StickSet(cin, 12);
@@ -224,8 +229,9 @@ const section: CinemaSection = {
       const C = P ? MOCK_CAM.port : MOCK_CAM.land;
       cam = C.pos.clone();
       cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.016 });
-      const laugh = Math.sin(t * 17) * 0.05;
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [1.25 + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 + laugh * 0.6, lean: -0.08 });
+      // the same laugh as pre's last shot, carried across the cut (laugh.ts, from the "stick" of "A stick!")
+      const L = laughAt(t, LAUGH_T0);
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [1.25 + L.arm, 0.15], backArm: [-0.1, 0.4], head: -0.18 + L.head, lean: -0.04 + L.lean });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { head: 0.1 });
     } else if (sp.shot === 'S1' || sp.shot === 'S1b') {
       // S1 HARD CUT WIDE: the circle, the warriors at its edge, the ship in the dark; one ruled line.

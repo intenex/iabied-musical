@@ -9,6 +9,8 @@ import { VOICES } from '../look.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
+import { laughAt } from './laugh.ts';
+import { move } from '../../../kit/motion.ts';
 
 /**
  * PRE-CHORUS (builder B) · 44.1–66.2 · "Spell it out!".
@@ -318,9 +320,10 @@ const section: CinemaSection = {
       look = C.tgt;
       fov = C.fov;
       aperture = 0.016;
-      const laugh = Math.sin(t * 17) * 0.05;
-      const up = easeOutExpo(seg(t, T.a - 0.1, T.stick2));
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [lerp(0.3, 1.25, up) + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 * up + laugh * 0.6, lean: -0.08 * up });
+      // he raises the stick on "A", and laughs from "stick" (laugh.ts: ha-ha bursts dying away, the stick waggling)
+      const L = laughAt(t, T.stick2);
+      const up = move(t, T.a - 0.25, T.stick2 + 0.05, { antic: 0.08, over: 0.06, settle: 0.3 });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [lerp(0.3, 1.25, up) + L.arm, 0.15], backArm: [-0.1, 0.4], head: -0.18 * up + L.head, lean: -0.04 * up + L.lean });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { head: 0.1 });
       placeSheet(t, slamT, cam);
     }

@@ -2056,8 +2056,13 @@ export class CodexFigure {
       // laughing after the words: ha, ha, ha
       const laugh = this.speeches.find((sp) => sp.kind === 'laugh' && t > sp.t0 && t < sp.t1);
       if (laugh) {
-        const ha = 0.5 + 0.38 * Math.abs(Math.sin((t - laugh.t0) * Math.PI * 4.6));
-        open = Math.max(open, ha * smooth(seg(t, laugh.t0, laugh.t0 + 0.15)) * (1 - smooth(seg(t, laugh.t1 - 0.3, laugh.t1))));
+        // the ha-ha starts as the laughed words end (four or five breaths a second), and dies away
+        const said = v ? v.words.filter((w) => w.t0 >= laugh.t0 - 0.05 && w.t0 < laugh.t1).map((w) => w.t1) : [];
+        const x = t - Math.max(laugh.t0, ...said);
+        if (x > 0) {
+          const ha = (0.42 + 0.48 * Math.pow(Math.abs(Math.sin(x * Math.PI * 4.4)), 1.2)) * (1 - Math.exp(-x / 0.06)) * Math.exp(-x / 1.8);
+          open = Math.max(open, ha * (1 - smooth(seg(t, laugh.t1 - 0.3, laugh.t1))));
+        }
       }
       const whisper = this.speeches.some((sp) => sp.kind === 'whisper' && t > sp.t0 - 0.2 && t < sp.t1 + 0.2);
       Pt.jaw.rotation.z = -TALK.jawOpen * open * (whisper ? 0.55 : 1) * (p.mouth ?? 1) * talkK;
@@ -2137,8 +2142,10 @@ export class CodexFigure {
     if (p.backArmToWorld) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.backArmToWorld)), bend);
     else if (p.backArmTo) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(p.backArmTo), bend);
     const ik = seated || !!(p.armTo || p.armToWorld);
-    Pt.armFU.rotation.z = arm[0] + (ik ? 0 : sway * 0.4);
-    Pt.armFF.rotation.z = arm[1];
+    // a speaker's near hand beats on the stressed words (not when it holds a point in the world)
+    const beat = !ik && v ? v.gesture(t) * talkK : 0;
+    Pt.armFU.rotation.z = arm[0] + (ik ? 0 : sway * 0.4) + beat * TALK.beatArm[0];
+    Pt.armFF.rotation.z = arm[1] + beat * TALK.beatArm[1];
     Pt.armBU.rotation.z = back[0] - (seated || p.backArmTo || p.backArmToWorld ? 0 : sway * 0.3);
     Pt.armBF.rotation.z = back[1];
     // the near hand: what it holds

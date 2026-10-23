@@ -84,7 +84,20 @@ reedCard, glyphCard(cin, 'dot'|'flag'|'feather'), numeralRow, footprintCard, map
 canoeCard(cin, { paddlers, length }), templeCard, shieldCard;   new CodexCard(cin, { box, anchor, res, paint(pen), layers })
 card.set({ pos, yaw, tilt, roll, scale, draw, unInk, lift2, show }); card.world(x, y); card.layer(i)
 ```
-`unInk`: 0–0.58 the strokes rewind (last drawn first), 0.3–0.75 the colour drains to blank paper, 0.75–1 the blank card tips back into the sand. `seat: 1` (skeptic) lays the blade across his knees with a whetstone in his near hand; `sharpen` runs it hilt → tip and the glint follows. Speech scroll colours come from the figure (lookout turquoise, skeptic obsidian with a red edge and a paper margin, warriors maize).
+`unInk`: 0–0.58 the strokes rewind (last drawn first), 0.3–0.75 the colour drains to blank paper, 0.75–1 the blank card tips back into the sand. `seat: 1` (skeptic) lays the blade across his knees with a whetstone in his near hand; `sharpen` runs it hilt → tip and the glint follows. `seat: 1, knap: [strike times]` (skeptic) knaps instead (`heroes/ps-knap.ts`): the core, its pad, the hammerstone, the flakes and the macuahuitl laid by are parts of his atlas. Speech scroll colours come from the figure (lookout turquoise, skeptic obsidian with a red edge and a paper margin, warriors maize).
+
+### The talking (heroes/ps-talk.ts, the polish pass of 2026-10-23)
+
+The singers' faces follow their own aligned words. Every codex head is cut like a puppet's: the upper face and a hinged jaw (`JAW_HINGE`, in front of the ear) with an eyelid; under the jaw the upper piece is painted as the cheek, the upper teeth and the dark inside of the mouth, so the opening never shows the night.
+```ts
+fig.listen(voiceWords(ctx.clock, 'lookout'));   // sections/talk.ts: the lookout sings `lead`/`spoken`, the skeptic `duet`
+fig.pose({ …, talk?: 0..1 (1), mouth?: scale (1), blinks?: [extra blink times] })
+```
+- The jaw opens just ahead of each syllable's vowel (a, o wide; e middling; i, u small), holds on a held note and closes between syllables and words; a whisper opens it half; a `'laugh'` speech adds ha-ha breaths after its words.
+- The head nods a little on each word (content words more) and lifts through each phrase; the chest inhales before a phrase; the near hand beats on the stressed words (not while it holds a world point); the eyes blink at irregular intervals.
+- The speech scroll (volute) starts in front of the lips (`SCROLL.gap`), unfurls over the first word, swells a little with the voice and, when the line ends, lets go of the mouth and drifts off (`SCROLL` in ps-codex.ts). Two per figure, so a new line's scroll can unfurl while the last one leaves.
+- Tweakables: `TALK` in ps-talk.ts (`jawOpen`, `nod`, `lift`, `beatArm`, `breath`, the blinks).
+- The skeptic's laugh ("A stick!", pre P9 → ch1 S0): `laughAt()` in `sections/laugh.ts` (`LAUGH`: breaths a second, decay, the head tipping back, the stick's waggle), one laugh across the cut.
 
 ### Recipes (A)
 
@@ -248,7 +261,7 @@ Files: `sections/ch2.ts` (chorus 2 on the boards), `sections/final.ts` (the fina
 | → "You"³ −0.25 | D | the camera tilts out to the horizon: HOW WAS THAT ALLOWED? stands huge on the board as unlit codex cards (a two-line sign in 9:16), each struck by a line from the mind on the held line's words; tag THE NEW SHIP | final.ts | `FINAL.how`, `FINAL.mind` | `D_LEAD`, `TILT`, `HOW_SIZE`, `HOW_SIZE_P`, `HOW_AT`, `HOW_AT_P`, `HOW_LEAN`, `HOW_GLOW`, `MIND_D`, `D_NEAR`, `CAM.d/dP` |
 | → "allowed"³ | E | a hard cut back over the lit square (it sinks toward it) while thin ruled lines rule themselves toward it from every side; all arrive on the last "allowed" | final.ts | — | `E_LEAD`, `E_SWOOP` (0 = cut), `E_SINK`, `CONVERGE_N`, `CONVERGE_R`, `CONVERGE_W`, `CONVERGE_SPREAD`, `CAM.e/eP` |
 | → 229.3 | X | black (exposure 0, so the read-along finishes over it) | final.ts | — | `BLACK_LAG` |
-| outro 229.3 → "This" −1.5 | A | out of black: the fire low and guttering; the skeptic seated on his stone, facing the fire, his back to the sea, running the whetstone along the obsidian edge in slow strokes; his calm say-scroll | outro.ts | — | `FADE_IN`, `FIRE_LOW`, `GUTTER`, `STROKE`, `SKEPTIC_AT`, `SHIELD_AT`, `CAM.a/aP`, `AP_A` |
+| outro 229.3 → "This" −1.5 | A | out of black: the fire low and guttering; the skeptic seated on his stone, facing the fire, his back to the sea, knapping obsidian: the core in his near hand on a leather pad over the knee, a hammerstone in the far hand (aim, two rubs of the platform, cock, swing, a flake struck off the edge on "beach" and once a bar after, follow-through, recoil, a look at the new edge); the flakes fall and stay on the sand; his macuahuitl leans on the stone beside him; a warm bounce off the sand lights the work; his calm say-scroll | outro.ts, heroes/ps-knap.ts | — | `FADE_IN`, `FIRE_LOW`, `GUTTER`, `KNAP_LAG`, `KNAP_EVERY`, `KNAP_JITTER`, `KNAP_N`, `KNAP_SAMPLES`, `BOUNCE`, `SKEPTIC_LIFT`, `SKEPTIC_AT`, `SHIELD_AT`, `CAM.a/aP`, `AP_A`; the moves: `KNAP` in ps-knap.ts |
 | → "mind" | B | the crane up and back: the mind far out over the sea at the upper left, the lookout at the waterline looking out at it (thin whisper-scroll), the skeptic facing the fire with his back to it; focus racks to the mind on "ship", it brightens on "mind" | outro.ts, final-mind.ts | — | `CRANE_LEAD`, `CRANE_TAIL`, `RACK`, `MIND_GLOW`, `MIND_HOLD`, `LOOKOUT_AT`, `GLADE`, `CAM.b/bP`, `AP_B` |
 | → 242 | C | hold; the fire gutters out; the end card high in the night sky (right of the mind in 16:9, centred in 9:16) over the last waves | outro.ts | `SHARED.endCard` | `FIRE_LAG`, `FIRE_OUT`, `CARD_LAG`, `CARD_FADE`, `CARD_RIGHT`, `CARD_Y`, `CARD_Y_P` |
 
@@ -265,7 +278,7 @@ Lyrics: each section's `lyrics()` spreads `VOICES` (look.ts). ch2 places the rea
 - **The question cards**: ch2 `HOW_SIZE`/`HOW_SIZE_P` (lying on the squares, `HOW_RANKS` step off); final `HOW_SIZE`, `HOW_AT`, `HOW_LEAN`, `HOW_GLOW` (standing, unlit; 9:16 is `signAt()`).
 - **More / fewer converging lines**: final `CONVERGE_N`, `CONVERGE_R` (start ring, m), `CONVERGE_W`.
 - **The fire in the outro lower / out sooner**: outro `FIRE_LOW`, `GUTTER`, `FIRE_LAG`, `FIRE_OUT`; the end card follows `CARD_LAG` after the fire starts to die.
-- **The sharpening faster**: outro `STROKE` (s per stroke; builder A's `sharpen` 0→1 runs the stone hilt to tip).
+- **The knapping (outro)**: when he strikes: `KNAP_LAG` (after "beach"), `KNAP_EVERY` (s between strikes), `KNAP_JITTER`, `KNAP_N` in outro.ts. How each strike moves (the ready, the aim, the rubs, the cock, the swing's arc, the follow-through, the recoil, the look, the flakes' flight): `KNAP` in `heroes/ps-knap.ts` (body cm, seated). The pieces: `CORE_AT`/`CORE_SHAPE` (the core in the near hand), `HAMMER` (the stone in the far fist), `HOLD_LOCAL`. After any change run `npx tsx src/cinema/songs/stick/probes/knap-probe.ts`: it steps the outro at 240 fps and fails if the stone or the fist ever overlaps the core (contact itself is a paper-edge touch).
 - **Re-frame a shot**: its `CAM` entry (16:9 / `…P` for 9:16); ch2's are offsets from the shot's subject square.
 - **Re-render** the D sections' key frames (add `--w 1080 --h 1920` for 9:16):
   `npx tsx render/frames.ts --video stick-3d --at 135.4,136.8,138,139.4,141,143.5,145,147.8,150.5,153,155.8,207.7,209,210.3,212.8,215.5,217.3,219.9,222.7,225,227.3,230,232,234.5,236.8,240 --out /tmp/ps-d --sheet`
