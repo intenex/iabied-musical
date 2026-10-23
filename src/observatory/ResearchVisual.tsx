@@ -1,4 +1,5 @@
 import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
+import {PixelDebateLab} from './PixelDebateLab.tsx';
 import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
 import {CircuitTracingLab} from './CircuitTracingLab.tsx';
 import {PatchingIllusionLab} from './PatchingIllusionLab.tsx';
@@ -239,6 +240,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='circuit-tracing'&&!compact)return <CircuitTracingLab/>;
  if(study.id==='interp-illusions'&&!compact)return <PatchingIllusionLab/>;
  if(study.id==='weak-judge-oversight'&&!compact)return <DebateEvidenceLab/>;
+ if(study.id==='ai-debate'&&!compact)return <PixelDebateLab/>;
  if(study.id==='sandbagging'&&!compact)return <SandbaggingCueLab/>;
  if(study.id==='ai-control'&&!compact)return <AIControlRoutingLab/>;
  if(study.id==='anti-scheming'&&!compact)return <AntiSchemingLab/>;
