@@ -34,11 +34,7 @@ import { RS, stampContact } from './rocket-spread.ts';
 
 // ---------------------------------------------------------------- tweakables (cm across the short side; deg; s)
 const APERTURE = 0.14;
-/** R1: the spread, low; the push to the porthole (size) after "children" */
-const R1_ELEV = 16;
-/** R1 the two-shot (mother and rocket): how far round to her side the camera swings (deg), and the framing */
-const TWO_AZ = -28;
-const TWO_SIZE = 30;
+/** R1: the porthole's framing (cm across the short side), cut to on "rocket" */
 const PORT_SIZE = 8.5;
 /**
  * THE CUTS (polish pass: cut between framings, never whip): each lands this long before its word (s): the porthole
@@ -49,6 +45,8 @@ const PORT_SIZE = 8.5;
 const RCUT = { word: 0.1, stamp: 0.75, crazy: 0.3 };
 /** a singer's scroll is placed from the singer's pose this long into the line (s) */
 const BAND_AT = 0.4;
+/** the slow push in through the open door starts this long after "And" (s) */
+const DOOR_PUSH_FROM = 0.35;
 /** figures: framing size and elevation, how high the target rides above the page */
 const FIG_SIZE = 14;
 const FIG_ELEV = 22;
@@ -89,9 +87,8 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   const porthole = { x: rocketH.x + RK.hull.x + RK.port.x, lift: RK.hull.y + rocketH.h / 2 + RK.port.y };
   const tb = RK.table.y1 - 0.35 - 1.55;
   const rowY = (i: number) => tb - i * RK.rowH - 1.0;
-  // R1 low from the mother's side: her (left page) and the rocket (right page) in one frame as the spread opens,
-  // then in to the porthole
-  k.push(key(T.my + 0.35, 0.75, aim(book, 1, P ? rocketH.x - 4 : -9.5, rocketH.y + 1.5, P ? 22 : TWO_SIZE, P, { elev: R1_ELEV, az: TWO_AZ, lift: 7.5, ap: APERTURE * 0.7 })));
+  // R1 the wide spread (alch's last key) holds while the leaf lands and the mother and the rocket stand up; then a
+  // cut in to the porthole on "rocket"
   k.push(cut(T.rocket - RCUT.word, aim(book, 1, porthole.x, rocketH.y, P ? PORT_SIZE * 0.85 : PORT_SIZE, P, { elev: 12, lift: porthole.lift, ap: APERTURE * 0.6 }), 0.01));
   // "Tell me why it won't explode!": a cut to the mother from her left, low: her questions printed behind her, the
   // rocket she points at across the gutter
@@ -127,7 +124,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(cut(T.and - RCUT.word, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 })));
   // then in through the open door to the people aboard, from "all" to the section's end
   const door = { x: rocketH.x + RK.hull.x, lift: RK.hull.y + rocketH.h / 2 };
-  k.push(key(T.usEnd + 0.4, T.usEnd + 0.4 - (T.all - 0.35), aim(book, 1, door.x + (P ? 0 : CROWD_SHIFT), rocketH.y, P ? CROWD_SIZE_P : CROWD_SIZE, P, { elev: 10, az: -4, lift: door.lift - (P ? 0.9 : 0), ap: APERTURE * 0.5 }), 0.012));
+  k.push(key(T.usEnd + 0.4, T.usEnd + 0.4 - (T.and + DOOR_PUSH_FROM), aim(book, 1, door.x + (P ? 0 : CROWD_SHIFT), rocketH.y, P ? CROWD_SIZE_P : CROWD_SIZE, P, { elev: 10, az: -4, lift: door.lift - (P ? 0.9 : 0), ap: APERTURE * 0.5 }), 0.012));
   return k;
 }
 

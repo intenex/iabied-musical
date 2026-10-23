@@ -53,12 +53,12 @@ const SLIP_SCALE = 0.7;
  * THE CAMERA (polish pass: hold, or one slow move; cut between details, never whip). Cuts land this long before
  * their word (s): the dial on "brassy", the jars on "Boil", the dial again on "yellow", the decree on "The King",
  * the dial and PROTONS on "I'm close!", the two singers on "And if you fail?". `creep`: how far a held close shot
- * creeps in over its length (fraction of the distance). `people`: the glide down to the people under the flap
- * starts this long before "Me" (s).
+ * creeps in over its length (fraction of the distance). PEOPLE_GLIDE: the glide down from the town to the people
+ * under the flap starts this long before "Me" (s), after the leaf has landed.
  */
 const CUT = { dial: 0.3, shelf: 0.05, yellow: 0.3, decree: 0.1, both: 0.15, pair: 0.3, wont: 0.15 };
 const CREEP = 0.04;
-const PEOPLE_GLIDE = 1.5;
+const PEOPLE_GLIDE = 3.6;
 /** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
 const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
 
@@ -112,7 +112,7 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   if (ft < v1Start + TURN_W.dur) return C.spread;
   // one slow glide down to the brother at his furnace
   const tDial = V.brassy - CUT.dial;
-  if (ft < tDial) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, V.calamine + 0.4));
+  if (ft < tDial) return lerpCam(C.spread, C.furnace, seg(v1Start + TURN_W.dur - 0.1, tDial - 0.1));
   // cuts between the details, each held: the dial (BRASSY), the jars, the dial (A YELLOW SHEEN), the decree
   const tShelf = V.boil - CUT.shelf, tYellow = V.yellow - CUT.yellow, tDecree = V.theKing - CUT.decree, tBoth = V.imClose - CUT.both;
   if (ft < tShelf) return held(C.dial, tDial, tShelf);
@@ -130,9 +130,8 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   } else if (ft < back) return held(C.pair, tPair, back);
   // a hard cut to the town's wide on "If", where the leaf turns back
   if (ft < back + TURN_T.dur) return C.town;
-  if (ft < V.me - PEOPLE_GLIDE) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.me - PEOPLE_GLIDE));
-  // one slow glide down to the people as the flap lifts
-  if (ft < V.youEnd + 0.1) return lerpCam(C.townPush, C.people, seg(V.me - PEOPLE_GLIDE, V.me + 0.05));
+  // one slow glide from the town down to the people as the flap lifts
+  if (ft < V.youEnd + 0.1) return lerpCam(C.town, C.people, seg(Math.max(back + TURN_T.dur, V.me - PEOPLE_GLIDE), V.me + 0.05));
   return lerpCam(C.people, C.end, seg(V.youEnd + 0.1, ctx.clock.T(ctx.clock.sec('ch1').bar)));
 }
 

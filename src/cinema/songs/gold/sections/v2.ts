@@ -50,6 +50,8 @@ const FOLD_DOWN = 0.42;
 /** the heads shot creeps in by this fraction of the distance; the scales shot settles in over this long (s) */
 const HEADS_CREEP = 0.05;
 const SCALES_SETTLE = 1.6;
+/** the sister shot's slow rise up and back to the note at her feet (s after "name") */
+const SISTER_UP = [0.25, 2.15];
 /** the camera's thin-lens aperture */
 const APERTURE = 0.035;
 /** a standing figure's height on these pages (cm) */
@@ -349,7 +351,7 @@ const section: CinemaSection = {
         // the sister close, singer and scroll together (from her right, the card out of frame); then up and back to
         // a high look down on the note at her feet as it writes itself, she standing whole above it
         const KP = LAYOUT.principles;
-        const k = u(T.cName + 0.5, T.cName + 1.7);
+        const k = u(T.cName + SISTER_UP[0], T.cName + SISTER_UP[1]);
         const nb = KP.noteBurden;
         const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
         pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, noteC[0] + 0.6, -16, P ? 23 : 19, P ? 15 : 13), k);

@@ -47,6 +47,8 @@ const W3_B = { x: 5.4, y: -1.1, w: 14.5, wP: 10.5, tilt: 0.4 };
 /** the cuts land as the next sung line arrives (it shows 0.4 s before its first word), so its scroll never moves
  *  mid-line */
 const LINE_IN = 0.42;
+/** the slow move in from the turn's wide to the woodcut (s), from the section's first frame */
+const IN_MOVE = 2.0;
 const FOV = 24;
 const APERTURE = 0.035;
 /** exposure: the woodcut, and the notebook on the brighter left page (nearer the candle) */
@@ -61,6 +63,7 @@ interface St {
   turn: number;
   w2: number;
   w3: number;
+  start: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -82,7 +85,7 @@ const section: CinemaSection = {
     d.left.note(DEATH1.bookTitleHand, { x: NOTEBOOK.x - NOTEBOOK.w / 2 + 0.9, y: NOTEBOOK.y + NOTEBOOK.h / 2 - 0.5, w: NOTEBOOK.w - 1.6, h: 1.1 }, { t0: -1e9, t1: -1e9 + 1, size: 0.72, align: 'center', ink: 'black' });
     d.left.note(DEATH1.bookHope, { x: NOTEBOOK.x - 1.5, y: NOTEBOOK.y + 1.2, w: 3.0, h: 1.1 }, { t0: T.hope, t1: T.hopeEnd + 0.2, size: 0.8, align: 'center', ink: 'black' });
     d.left.note(DEATH1.noteHope, { x: -8.4, y: NOTEBOOK.y + NOTEBOOK.h / 2 + 1.8, w: 16.8, h: 1.5 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.5, size: 0.6, lines: 1, align: 'center' });
-    ST.set(ctx, { T, book, d, p, turn, w2: T.you - LINE_IN, w3: T.there3 - LINE_IN });
+    ST.set(ctx, { T, book, d, p, turn, w2: T.you - LINE_IN, w3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death1').bar) });
   },
   prepare(ctx, t) {
     const st = ST.get(ctx);
@@ -104,7 +107,8 @@ const section: CinemaSection = {
     const aspect = cin.W / cin.H;
     const shot = (page: typeof d.right, s: { x: number; y: number; xP?: number; yP?: number; w: number; wP: number; tilt: number }) => pageShot(page, P ? s.xP ?? s.x : s.x, P ? s.yP ?? s.y : s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect });
     // out of the turn: from the spread (the leaf landing) down onto the woodcut
-    const w1 = mixShot(mixShot(turnShot(book, P), shot(d.right, W1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, st.turn + TURN_DUR + 1.0))), shot(d.right, W1_B), minJerk(seg(t, st.turn + TURN_DUR + 1.0, st.w2)));
+    const a0 = Math.max(st.turn + TURN_DUR * 0.5, st.start), a1 = a0 + IN_MOVE;
+    const w1 = mixShot(mixShot(turnShot(book, P), shot(d.right, W1_A), minJerk(seg(t, a0, a1))), shot(d.right, W1_B), minJerk(seg(t, a1, st.w2)));
     const w2 = shot(d.left, W2);
     const w3 = mixShot(shot(d.right, W3_A), shot(d.right, W3_B), minJerk(seg(t, st.w3, T.death3End + 0.8)));
     // W1 the woodcut (in from the turn, then one slow push); a CUT to W2 the notebook on "You", held, creeping in;

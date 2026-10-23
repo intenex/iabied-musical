@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
-import { getBridge, gradeBridge, type Bridge } from './d-bridge.ts';
+import { getBridge, gradeBridge, TURN_CH2_DUR, TURN_STAGE_DUR, TURN_WISHES_DUR, type Bridge } from './d-bridge.ts';
 import { aim, key, cut, camAt, type CamKey } from './d-cam.ts';
 import { STAGE } from './alch-stage.ts';
 
@@ -72,6 +72,9 @@ const ST = new WeakMap<SectionCtx, St>();
  * turn starts), to the wide spread this long before a leaf turns, and this long before the word a cut lands on
  */
 const CUTS = { landed: 1.15, wide: 0.22, word: 0.1 };
+/** the crane down to the keynote (s); each boss's framing arrives this long after his slogan starts, over this long */
+const S1_MOVE = 1.5;
+const BOSS_MOVE = [0.35, 1.0];
 
 export function alchKeys(B: Bridge, P: boolean): CamKey[] {
   const { book, T, turns } = B;
@@ -84,26 +87,28 @@ export function alchKeys(B: Bridge, P: boolean): CamKey[] {
     k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, 0, 4.5, 20, P, { elev: 66, az: -3, ap: APERTURE }), 0.012));
     k.push(key(T.theyre, 0, aim(book, -1, 0, -0.6, 13, P, { elev: 60, az: 4, ap: APERTURE * 0.8 }), 0.02));
   } else {
-    k.push(cut(turns.ch2 + CUTS.landed, aim(book, 1, -11, 1.2, 37, P, { elev: 64, ap: APERTURE * 0.7 }), 0.01));
-    k.push(key(T.minds + A2_LAND, A2_PUSH_LEAD + (T.minds - T.theyre) + A2_LAND, aim(book, -1, 0, -0.8, A2_SIZE, P, { elev: 58, az: 5, ap: APERTURE * 0.8 }), 0.015));
+    // one slow push from the spread (once the leaf has landed) in to the flap, which opens on "minds"
+    const a0 = turns.ch2 + TURN_CH2_DUR + 0.05;
+    k.push(key(T.minds + A2_LAND, T.minds + A2_LAND - a0, aim(book, -1, 0, -0.8, A2_SIZE, P, { elev: 58, az: 5, ap: APERTURE * 0.8 }), 0.015));
   }
   // S0 the turn to the stage: a cut to the spread
   k.push(cut(turns.stage - CUTS.wide, spread(58)));
   // S1 down to the keynote, low
-  k.push(key(T.listen + 0.2, 1.2, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
+  // (a slow crane down once the leaf has landed)
+  k.push(key(turns.stage + TURN_STAGE_DUR + S1_MOVE, S1_MOVE, aim(book, 1, 0, 1.5, P ? 20 : STAGE_SIZE, P, { elev: STAGE_ELEV, lift: STAGE_LIFT, ap: APERTURE }), 0.01));
   // S2–S4 each boss in turn (and the dial above)
   // each slogan: the speaker a little off centre, the whole dial above the three bosses, the scroll on the floor below
   const bossAt = (x: number) => aim(book, 1, x * BOSS_LEAN, BOSS_FRONT, P ? 14.5 : BOSS_SIZE, P, { elev: BOSS_ELEV, lift: BOSS_LIFT, az: -x * 1.0, ap: APERTURE });
-  k.push(key(T.s1 + 0.1, 0.7, bossAt(STAGE.bosses[0][0]), 0.008));
-  k.push(key(T.s2 + 0.15, 0.6, bossAt(STAGE.bosses[1][0]), 0.008));
-  k.push(key(T.s3 + 0.1, 0.5, bossAt(STAGE.bosses[2][0]), 0.008));
+  k.push(key(T.s1 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[0][0]), 0.008));
+  k.push(key(T.s2 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[1][0]), 0.008));
+  k.push(key(T.s3 + BOSS_MOVE[0], BOSS_MOVE[1], bossAt(STAGE.bosses[2][0]), 0.008));
   // S5 the dial at SO CLOSE (the stage again), then across to the emblem
   k.push(cut(T.s4 - CUTS.word, aim(book, 1, 0, 4.5, P ? 15 : 18, P, { elev: 24, lift: 11.5, ap: APERTURE }), 0.008));
   k.push(cut(T.ai + EMBLEM_AFTER, aim(book, -1, 0, EMBLEM_Y, P ? 17 : EMBLEM_SIZE, P, { elev: 62, az: 4, ap: APERTURE }), 0.012));
   // W0 the turn: a cut to the spread
   k.push(cut(turns.wishes - CUTS.wide, aim(book, 1, -11, 0, P ? 30 : WISH_SIZE + 4, P, { elev: 52, ap: APERTURE * 0.6 })));
   // W1 the blueprint beside the well
-  if (P) k.push(key(T.blueprints, 0.6, aim(book, -1, 0, 0.5, 19, P, { elev: 60, ap: APERTURE * 0.8 })));
+  if (P) k.push(cut(turns.wishes + TURN_WISHES_DUR + 0.05, aim(book, -1, 0, 0.5, 19, P, { elev: 60, ap: APERTURE * 0.8 }), 0.01));
   else k.push(key(T.blueprints, 0.6, aim(book, 1, -11, -0.5, WISH_SIZE, P, { elev: 50, ap: APERTURE * 0.6 }), 0.01));
   // W2 low on the well as the slips drop in
   k.push(cut(T.those2 - CUTS.word, aim(book, 1, 0.4, -2.5, P ? 16 : WELL_SIZE, P, { elev: WELL_ELEV, lift: 3.2, ap: APERTURE }), 0.01));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { minJerk } from '../../../kit/motion.ts';
-import { TURN_END, type EBook } from './e-book.ts';
+import { TURN_END, TURN_FOLD, type EBook } from './e-book.ts';
 import { RIFFLE } from './e-riffle.ts';
 
 /**
@@ -83,7 +83,11 @@ const CHEST = 3.9;
  * before the leaf lifts
  */
 const CUT = { word: 0.1, click: 0.25, bill: 0.05, wide: 0.2 };
-const VISION_TILT = 1.3;
+const VISION_TILT = 1.8;
+/** F8 the slow rise over the book as everything folds flat starts this long after the last "Death" ends (s) */
+const F8_FROM = 0.1;
+/** O9 the slow move in on the dial's back and its loose thread (s) */
+const O9_MOVE = 2.2;
 
 export function shotKeys(E: EBook, P: boolean): Key[] {
   const { T, turns: U, split: S, fold: F, dials: D } = E;
@@ -108,12 +112,11 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // F7 "There is no winner but Death" (both): a cut back to the whole spread
   k.push(key(T.there3 - CUT.word, 0, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // F8 everything folds flat; up over the book for the turn
-  k.push(key(U.fold + 0.1, 1.3, view(S.at('spread'), P ? 32 : 36, P, { elev: 58, lift: 0.5, ap: AP_PLATE })));
+  k.push(key(U.fold + 0.1, U.fold + 0.1 - (T.death3End + F8_FROM), view(S.at('spread'), P ? 32 : 36, P, { elev: 58, lift: 0.5, ap: AP_PLATE })));
   // ---------- OUTRO
-  // O0 the folded plate on the right page
-  k.push(key(U.fold + 1.0, 0.9, view(F.at('page'), P ? 26 : 30, P, { elev: 62, az: 8, ap: AP_PLATE })));
-  // O1 "Lead can turn to gold": up and back as the plate unfolds over the desk, the great ring
-  k.push(key(F.times.open1 + 0.05, F.times.open1 - F.times.open0 - 0.1, view(P ? F.at('ring') : F.at('plateHigh'), P ? 39 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
+  // O1 "Lead can turn to gold": once the leaf has landed, one slow move up and back as the plate unfolds over the
+  // desk, the great ring
+  k.push(key(F.times.open1 + 0.05, F.times.open1 + 0.05 - (U.fold + TURN_FOLD.dur), view(P ? F.at('ring') : F.at('plateHigh'), P ? 39 : 40, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
   // O2 "with atom smashers": down to the tunnel cut open, its blue magnets one after another
   k.push(key(T.atom - CUT.word, 0, view(F.at('cutaway'), P ? 15 : 12.5, P, { elev: 58, ap: AP_PLATE }), { cut: true, push: 0.012 }));
   // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
@@ -122,15 +125,15 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // (held still: the reader writes the total here)
   k.push(key(F.times.noteEnd - CUT.bill, 0, view(F.at(P ? 'bill' : 'billAll'), P ? 19 : 16.5, P, { elev: 68, ap: AP_PLATE }), { cut: true }));
   // O5 the plate folds back into the book
-  k.push(key(F.times.refold1, 0.85, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
+  k.push(key(F.times.refold0 - CUT.word, 0, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE }), { cut: true }));
   // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view
-  k.push(key(U.riffle + 0.75, 0.8, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
+  k.push(key(U.riffle + 1.0, 1.1, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
   // O7 the dials spread lands: the brother's dial
   k.push(key(U.dials + RIFFLE.dur + 0.05, 0, view(D.at(P ? 'goldLow' : 'gold'), 17, P, { elev: 56, az: 8, ap: AP_PLATE }), { cut: true }));
   // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)
   k.push(key(T.never + 0.5, 1.2, view(D.at(P ? 'goldLow' : 'goldBack'), P ? 15 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
   // O9 "You only thought you were": in on the back and its loose thread
-  k.push(key(T.thought + 0.4, 1.6, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
+  k.push(key(T.thought + 0.4 + (O9_MOVE - 1.6), O9_MOVE, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
   // O10 across the gutter to today's dial
   k.push(key(T.and - CUT.word, 0, view(D.at(P ? 'safeLow' : 'safe'), 17, P, { elev: 56, az: 8, ap: AP_PLATE }), { cut: true }));
   // O11 "And neither are they.": closer as it too is turned over

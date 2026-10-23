@@ -145,8 +145,8 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   }
   // S5–S6 the rule clause held, then a slow pull back to the whole broadside and its border of the town's people
   if (ft < turn2) return lerpCam(C.rule, C.full, seg(T.hangs - CAM.ruleHoldUntil, T.hangs - CAM.ruleHoldUntil + CAM.fullBack));
-  // S7 a cut to the wide spread for the turn to the town; after it lands, a slow settle onto the town
-  if (ft < n0 - CAM.noteCut) return lerpCam(C.turn2, C.town, seg(land2, n0));
+  // S7 a cut to the wide spread for the turn to the town, held while the town stands up
+  if (ft < n0 - CAM.noteCut) return C.turn2;
   // S8 a cut to the reader's note as it writes itself, held (creeping in) until v1's downbeat
   return pushIn(C.note, CAM.notePush * seg(n0 - CAM.noteCut, v1));
 }

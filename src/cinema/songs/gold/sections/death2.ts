@@ -48,6 +48,8 @@ const N2_CREEP = 0.05;
 /** the cuts land as the next sung line arrives (it shows 0.4 s before its first word), so its scroll never moves
  *  mid-line */
 const LINE_IN = 0.42;
+/** the slow move in from the turn's wide to the line (at least this long, s), from the section's first frame */
+const IN_MOVE = 2.0;
 const FOV = 24;
 const APERTURE = 0.035;
 /** by night the woodcut is darker: a touch more exposure; the facing page is lit as before */
@@ -62,6 +64,7 @@ interface St {
   turn: number;
   n2: number;
   n3: number;
+  start: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -82,7 +85,7 @@ const section: CinemaSection = {
     for (const w of [road.brother, ...road.rivals]) w.fig.lower(turn - 0.2, 0.5);
     d.right.note(DEATH2.noteTown, { x: -8.6, y: -13.35, w: 17.2, h: 1.6 }, { t0: T.death2 - 0.2, t1: T.death2 + 1.4, size: 0.6, lines: 1, align: 'center' });
     d.left.note(DEATH2.noteHope, { x: -8.6, y: DANCE2_LEFT.dial[1] - 5.6, w: 17.2, h: 1.6 }, { t0: T.only - 0.1, t1: T.hopeEnd + 0.4, size: 0.66, lines: 1, align: 'center', ink: 'black' });
-    ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN });
+    ST.set(ctx, { T, book, road, d, turn, n2: T.you - LINE_IN, n3: T.there3 - LINE_IN, start: ctx.clock.T(ctx.clock.sec('death2').bar) });
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const st = ST.get(ctx)!;
@@ -100,8 +103,12 @@ const section: CinemaSection = {
     const aspect = cin.W / cin.H;
     const shot = (page: typeof d.right, s: { x: number; y: number; w: number; wP: number; tilt: number; lift?: number }) => pageShot(page, s.x, s.y, { w: P ? s.wP : s.w, tilt: s.tilt, fov: FOV, aspect, lift: s.lift });
     const land = st.turn + TURN_DUR;
+    // one slow move in from the turn's wide (from the section's first frame) down the line to the grave, then a slow
+    // truck along it
+    const a0 = Math.max(st.turn + TURN_DUR * 0.5, st.start);
+    void land;
     const n1 = mixShot(
-      mixShot(mixShot(turnShot(book, P), shot(d.right, N1_A), minJerk(seg(t, st.turn + TURN_DUR * 0.5, land + 0.9))), shot(d.right, N1_B), minJerk(seg(t, land + 0.9, T.death1 + 0.6))),
+      mixShot(turnShot(book, P), shot(d.right, N1_B), minJerk(seg(t, a0, Math.max(a0 + IN_MOVE, T.death1 + 0.6)))),
       shot(d.right, N1_C),
       minJerk(seg(t, T.there2 - 0.2, st.n2 - 0.2)),
     );
