@@ -1,3 +1,4 @@
+import {EmergentMisalignmentLab} from './EmergentMisalignmentLab.tsx';
 import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
 import {MonitoringEvidenceLab} from './MonitoringEvidenceLab.tsx';
 import {AlignmentFakingEvidenceLab} from './AlignmentFakingEvidenceLab.tsx';
@@ -215,6 +216,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='reasoning-models-monitoring'&&!compact)return <MonitoringEvidenceLab/>;
  if(study.id==='sleeper-agents'&&!compact)return <SleeperTriggerLab/>;
  if(study.id==='alignment-faking'&&!compact)return <AlignmentFakingEvidenceLab/>;
+ if(study.id==='emergent-misalignment'&&!compact)return <EmergentMisalignmentLab/>;
  if(study.id==='metr-task-horizons')return <TaskHorizon compact={compact} contextInNewTab={contextInNewTab}/>;
  const contextLink=contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{};
  if(study.id==='ai-antibiotic-discovery')return compact?<div className="sb-source-entry"><strong>Choose a rack. Open the actual results.</strong><p>{study.visual.caption}</p><a href="#/court/benefits" {...contextLink}>Try the scientific bench{contextInNewTab?' in a new tab':''} →</a></div>:<ScienceBenefits/>;

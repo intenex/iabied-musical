@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {createNetwork,dataset,forward,gradient,metrics,trainStep,type Network,type Task} from './model.ts';
 import {BoundaryPlot,Choices,fmt,Instrument,LossPlot,NetworkDiagram,percent,Range} from './instruments.tsx';
 import {TrainingParts} from './TrainingParts.tsx';
+import {GeneralizationProbe} from './GeneralizationProbe.tsx';
 import {TrainingContinuity} from './TrainingContinuity.tsx';
 import {type TrainingBatch} from './training-parts-model.ts';
 import {TrainingUpdate} from './TrainingUpdate.tsx';
@@ -115,7 +116,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
           <div className="nw-map-toggle"><button aria-pressed={!showTest} onClick={()=>setShowTest(false)}>Training set</button><button aria-pressed={showTest} onClick={()=>{setShowTest(true);if(mode==='generalization')setObserved(true);}}>Held-out set</button></div>
           <div className="nw-training-live"><span>Training <strong>{percent(m.accuracy)}</strong></span><span>Held-out <strong>{percent(held.accuracy)}</strong></span><span>{s.step} updates</span></div>
         </Instrument>
-        <div className="nw-training-right">{mode==='training'?<><div ref={partsRef}><TrainingParts network={s.network} point={point} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} onToggleTraining={()=>toggleTraining(false)} onInspect={()=>setPlaying(false)}/></div>{scores}{status}</>:<>{scores}<details className="nt-generalization-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}{status}<p>The curve measures both sets, but only training examples change the weights. Changing the examples starts from the same seeded weights; train again before comparing the learned rules.</p></div></details></>}</div>
+        <div className="nw-training-right">{mode==='training'?<><div ref={partsRef}><TrainingParts network={s.network} point={point} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} onToggleTraining={()=>toggleTraining(false)} onInspect={()=>setPlaying(false)}/></div>{scores}{status}</>:<>{scores}<GeneralizationProbe playing={playing} network={s.network} point={point} onPoint={setPoint} onInspect={()=>setPlaying(false)} step={s.step}/><details className="nt-generalization-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}{status}<p>The curve measures both sets, but only training examples change the weights. Changing the examples starts from the same seeded weights; train again before comparing the learned rules.</p></div></details></>}</div>
       </div>
     </div>
     {mode==='training'&&<details className="nt-training-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}<p>The curve records actual error after each batch. Lower is better. Accuracy counts which side of 50% each dot falls on; loss also responds to the model’s score. Held-out examples never supply an update.</p></div></details>}

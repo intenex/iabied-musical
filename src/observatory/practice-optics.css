@@ -222,3 +222,29 @@
   .ob-app .pc-room .ob-learning-current .ob-checkpoint-options>label.is-selected { border:2px solid Highlight;background:Canvas;color:CanvasText;box-shadow:none; }
   .ob-app .pc-room :is(button,select,summary,a):focus-visible { outline:2px solid Highlight;box-shadow:none; }
 }
+
+/* Bring the first prediction into view before optional history and navigation. */
+.ob-app .pc-room .pc-bay-heading { padding:18px 27px 12px;gap:12px; }
+.ob-app .pc-room .pc-bay-heading h2 { font-size:18px;line-height:1.4;letter-spacing:-.2px; }
+.ob-app .pc-question-count { color:var(--pc-muted);font:12px/1.5 var(--ob-mono);white-space:nowrap; }
+.ob-app .pc-room .pc-topic-select { padding-bottom:12px; }
+.ob-app .pc-room .pc-topic-select>span { font-size:12px; }
+.ob-app .pc-room .ob-learning-current>.ob-checkpoint { padding-top:13px; }
+.ob-app .pc-room .ob-learning-current .ob-checkpoint>.ob-kicker { display:none; }
+.ob-app .pc-room .ob-learning-question-nav { grid-template-columns:minmax(80px,1fr) minmax(82px,1fr) minmax(63px,1fr); }
+.ob-app .pc-room .ob-learning-question-nav>p strong,.ob-app .pc-room .ob-learning-question-nav>.ob-button { font-size:12px; }
+.ob-app .pc-room :is(.ob-confidence legend,.ob-confidence label,.ob-learning-question-history,.pc-next-invitation>span) { font-size:12px; }
+.ob-app .pc-practice-thread:has(.pc-trail-continuation):not(:has(.pc-saved-practice)) { grid-template-columns:minmax(0,1fr); }
+.ob-app .pc-practice-thread:not(:has(.pc-saved-practice)) .pc-trail-continuation { border-left:0;padding-left:0; }
+@media(max-width:600px) {
+  .ob-app .pc-room .pc-bay-heading { padding:16px 18px 10px; }
+  .ob-app .pc-room .pc-topic-select { display:flex;gap:12px;align-items:center;padding-bottom:10px; }
+  .ob-app .pc-room .pc-topic-select>span { flex:0 0 52px;white-space:normal;margin:0; }
+  .ob-app .pc-room .pc-topic-select select { flex:1;width:0; }
+}
+
+.ob-app .pc-room :is(.pc-room-index>.ob-kicker,.pc-room-index>span,.pc-receipt-heading>.ob-kicker,.pc-receipt-heading>span,.pc-receipt-limit,.pc-receipt-date,.pc-named-history>summary>span,.pc-history-question>span,.pc-trail-continuation>.ob-kicker,.pc-instrument-top .ob-kicker,.pc-map-toolbar>span,.pc-map-toolbar .pc-all-topics,.pc-node-label,.pc-node-count,.pc-map-legend,.pc-map-legend p,.pc-selected-readout div>span,.pc-selected-readout p,.pc-evidence-ribbon div>span,.pc-evidence-ribbon>p,.pc-history>summary .ob-kicker,.pc-history-summary,.ob-learning-xp>span,.ob-learning-stats span,.ob-learning-milestones div>span,.ob-learning-milestones small,.ob-learning-storage p,.ob-checkpoint-feedback .ob-small,.ob-checkpoint-footer .ob-text-link) { font-size:12px; }
+.ob-app .pc-room-index { flex-wrap:wrap;gap:8px 18px; }
+.ob-app .pc-room-index>span { max-width:none; }
+.ob-app .pc-room .pc-map-toolbar { flex-wrap:wrap; }
+.ob-app .pc-room .pc-history-summary { max-width:none; }

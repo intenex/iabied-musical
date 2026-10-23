@@ -66,6 +66,12 @@ try {
       await page.setViewportSize({width,height:1000});
       await room(page,'progress');await page.locator('.pc-network-stage').waitFor();
       await fits(page,width);
+      assert.equal(await page.locator('.pc-receipt-empty').count(),0,'Fresh practice does not lead with an empty history panel');
+      const firstChoice=await page.locator('.ob-checkpoint-options>label').first().boundingBox();
+      assert(firstChoice&&firstChoice.y+firstChoice.height<900,'A new visitor can see an answer choice in the first phone viewport');
+      const navigation=await page.locator('.ob-learning-question-nav').boundingBox();
+      const prompt=await page.locator('.ob-checkpoint-options').boundingBox();
+      assert(navigation&&prompt&&navigation.y>prompt.y+prompt.height,'The question comes before browsing controls');
       await page.locator('.pc-next-invitation').focus();await page.keyboard.press('Tab');
       assert.equal(await page.locator('#practice-topic').evaluate(element=>element===document.activeElement),true,'Tab reaches the visible question controls before the optional atlas');
       assert.equal(await page.locator('.ob-map-topic').count(),LEARNING_TOPICS.length);
