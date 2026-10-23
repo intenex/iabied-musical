@@ -44,7 +44,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 - **06 Correct Nest:** mv-06 started ~04:50 UTC (port 5270, branch next-mv-06) in 10's slot.
 - **Kit (director):** abc880b5 the lyric ground stays fully on through a hand-off (no blink between close lines; No. 12 br 209.9).
 - **07 Hopes and Copes: DONE (mv-07, ~06:30 UTC).** Whole films `out/review/mv/hopes-and-copes-new-{720p,720x1280}.mp4`; rubric 4+ everywhere, Camera 5/5, Idea 5/5. Open (minor, kept): the young man's tiny jaw at desk scale, his legs at the coda stamp's edge, the candle behind his head, the theatre covering her shadow at 178-180 (16:9).
-- **mv-review-a** (fresh eyes, ~06:35 UTC) reviews the finished films (07, 10, 17) against Nos. 01-03 and their releases; findings in `docs/progress/mv/review-a.md`. Route its defects back to the films' builders (resume them with SendMessage).
+- **16 I Don't Want to Be Alarmist: DONE (mv-16, ~06:55 UTC).** Whole films `out/review/mv/i-dont-want-to-be-alarmist-new-{720p,720x1280}.mp4` (with the lyric-scrim changes); rubric 4+ in both aspects after 3 rounds. Open (low): the lifeboat step 81-82 dim; the faces are period sculpts by design.
+- **mv-review-a** (fresh eyes, ~06:35 UTC) reviews the finished films (07, 10, 17, then 16) against Nos. 01-03 and their releases; findings in `docs/progress/mv/review-a.md`. Route its defects back to the films' builders (resume them with SendMessage).
 - **05 Ice Cream:** mv-05 started ~04:30 UTC (port 5268, branch next-mv-05) in 17's slot.
 
 - **~05:05 UTC 2026-10-23: paused for the 5-hour limit (89%, resets 06:00 UTC).** All 14 active builders (04, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15, 16, 18, 19) were told to push WIP, update RESUME HERE and stop. After the reset, resume each with SendMessage ("resume: git status first, then carry on from your RESUME HERE"); a fresh session relaunches them from the table above and their RESUME HERE.
