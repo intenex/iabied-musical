@@ -394,8 +394,9 @@ const section: CinemaSection = {
     const shot = s ? shotAt(s.T, t) : 'P';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
     if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl };
-    // the crossing is lit low and goes dark past the line: the words print light
-    if (shot === 'F4') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
+    // the crossing is lit low and goes dark past the line, and the rewind's band lies mostly on the dark desk round
+    // the stack: the words print light
+    if (shot === 'F4' || shot === 'F3') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
   },
 
