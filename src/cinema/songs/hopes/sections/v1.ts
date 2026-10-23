@@ -15,6 +15,7 @@ import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST } from './intro.ts';
 import { slamShutter } from './slam-shutter.ts';
+import { easeIO } from '../../../kit/motion.ts';
 
 /**
  * VERSE 1 · v1's first word − 0.12 (≈16.74) → v2's downbeat (≈30.9) · Proposition No. 1:
@@ -111,6 +112,8 @@ const C_APERTURE = 0.004;
  *  the vertical layout, its foot clear of the paper so the read-along sits on the dark desk below it) */
 const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: new THREE.Vector3(0.12, 0.0088, 0.1) };
 const TL_SLIDE = 0.5;
+/** D1: it settles from this far up (m), this far right (m) and this much turned (rad) over TL_SLIDE from "And" */
+const TL_DROP = { lift: 0.012, slide: 0.012, yaw: 0.03 };
 /** D1: the card fills this much of the frame, its centre this far above frame centre (fraction of the frame
  *  height: leaves a clear band for the read-along), the camera's tilt off vertical (rad), lens, and a slow push */
 const D1_FILL = { l: 0.8, p: 0.88 };
@@ -277,10 +280,12 @@ const section: CinemaSection = {
     S.print.set(inkMotion(t, T.keeping));
 
     // ---- the timeline card
-    const tlIn = easeOutBack(seg(t, T.and - 0.1, T.and - 0.1 + TL_SLIDE), 1.1);
+    // (the polish pass: the card used to slide in from off frame right across the full-frame shot, a smear; now
+    // the cut lands on it as it settles onto the desk: a short drop and a hair of slide, eased)
+    const tlIn = easeIO(seg(t, T.and - 0.1, T.and - 0.1 + TL_SLIDE), 1.6, 3);
     const tl = TL_AT[k];
     const fl = (i: number) => clamp01((t - (T.robots - FLIP_LEAD + i * FLIP_STAGGER)) / FLIP_DUR);
-    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: 0, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: (shot === 'D1' || shot === 'D2' || shot === 'E') && tlIn > 0 ? 1 : 0 });
+    S.timeline.set({ pos: { x: lerp(tl.x + TL_DROP.slide, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: TL_DROP.yaw * (1 - tlIn), flip: [fl(0), fl(1), fl(2), fl(3)], lift: TL_DROP.lift * (1 - tlIn), show: shot === 'D1' || shot === 'D2' || shot === 'E' ? 1 : 0 });
 
     // ---- the glue pot
     S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
