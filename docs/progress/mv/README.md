@@ -112,10 +112,10 @@ Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's
 - **~16:45 UTC: all 19 films re-rendering from main d8e0d942** for the user's review (`tools/mvqa/renderall.sh`, 3 jobs, its own dev server on :5290 in `out/wt-renderall`): `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, all 16:9 first, then 9:16; ~20 fps per job with the builders off. The review site http://127.0.0.1:8765/ shows each fresh render as it lands.
 - **2026-10-23 20:13 UTC: the fresh set is COMPLETE, 38 of 38** (no FAIL). `bash tools/mvqa/checkrenders.sh`: every file ok (1280x720 / 720x1280, aac audio, length within 0.02 s of its release). The site plays `current/` for all 19 films in both aspects (seeking works: 206 ranges). The renderall dev server (:5290) is stopped and `out/wt-renderall` removed; the review site (:8765) stays up for the user.
 
-## RELEASE IN PROGRESS (the user's go, 2026-10-24 ~21:50 UTC): all 19 films to the live site
+## RELEASE IN PROGRESS (the user's go, 2026-10-23 ~21:50 UTC, which is 2026-10-24 06:50 on the Mac's JST clock): all 19 films to the live site
 
 The user said to deploy all the polished films. `tools/mvqa/releaseall.sh` runs it unattended and detached (started 21:50 UTC, sha d8e0d942 = the reviewed set): 1080p renders of all 38 -> checks -> HLS into new `out/films-site/<slug>/rN` folders (`out/release/mv/d8e0d942/revs.tsv`) and 720p fallbacks -> wrangler films deploy -> waits for every master's 200 -> fallbacks into `public/films` (old ones in `out/release/mv/d8e0d942/prev-films/`), `src/content/catalog.ts` bumped, committed, pushed -> `render/show-release.sh site` -> checks the live bundle.
-- **Watch:** `tail -f out/release/mv/d8e0d942/release.log` (lines "ok", "FAIL", "done"). Renders take roughly 6-8 h.
+- **Watch:** `tail -f out/release/mv/d8e0d942/release.log` (lines "ok", "FAIL", "done"). Renders take roughly 6-8 h on the shared Mac (23:42 UTC: 12 of 38 done, three at a time, ~28 min each).
 - **Picking up (another session or account):** first check whether it's still running: `ps -p $(cat out/release/mv/d8e0d942/release.pid)`. If it isn't, and the log has no final "done" line, rerun `nohup bash tools/mvqa/releaseall.sh d8e0d942 > /dev/null 2>&1 &`. It resumes, skipping every finished step (FILMS_DEPLOYED and SITE_DEPLOYED mark the deploys). On a FAIL, fix what its line names, then rerun.
 - **After "done":**
   - Update the song table in docs/13-handoff.md (each film "Released <rev> 2026-10-2x, the polish pass") and this README.
