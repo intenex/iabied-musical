@@ -28,6 +28,7 @@ import { WeakSupervisionLab } from './WeakSupervisionLab.tsx';
 import { PreferenceRewardLab } from './PreferenceRewardLab.tsx';
 import { CotControlLab } from './CotControlLab.tsx';
 import {SleeperProbeLab} from './SleeperProbeLab.tsx';
+import {FeatureEvidenceLab} from './FeatureEvidenceLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -232,6 +233,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='scaling-monosemanticity'&&!compact)return <FeatureEvidenceLab/>;
  if(study.id==='off-switch-game'&&!compact)return <OffSwitchGameLab/>;
  if(study.id==='weak-to-strong'&&!compact)return <WeakSupervisionLab/>;
  if(study.id==='rlhf-preferences'&&!compact)return <PreferenceRewardLab/>;

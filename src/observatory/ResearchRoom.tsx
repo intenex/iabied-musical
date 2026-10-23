@@ -131,7 +131,7 @@ function CollectionSubjects({category,studies,filtered,onChoose}:{category:strin
       <span className="ob-subject-meta"><span>{field.label}</span><span><b>{field.count}</b> {field.count===1?'record':'records'}</span></span>
       <span className="ob-subject-bar" aria-hidden="true"><i/></span>
     </button>)}</div>
-    <div className="ob-subject-context"><p id="ob-subject-note">{filtered?'Counts match your search and result filters, across all subjects.':'Counts show records in the whole collection.'} Longest bar = largest matching subject. Counts do not measure risk or evidence strength.</p><a href="#research-results" onClick={event=>{event.preventDefault();const results=document.getElementById('research-results');results?.focus({preventScroll:true});results?.scrollIntoView({behavior:'instant',block:'start'});}}>See {selected?.count??studies.length} {selected?'matching':'available'} records ↓</a></div>
+    <div className="ob-subject-context"><p id="ob-subject-note">{filtered?'Counts match your search and result filters, across all subjects.':'Counts show records in the whole collection.'} Longest bar = largest matching subject. Counts do not measure risk or evidence strength.</p><a href="#research-results" onClick={event=>{event.preventDefault();const results=document.getElementById('research-results');results?.focus({preventScroll:true});results?.scrollIntoView({behavior:'instant',block:'start'});}}>See {selected?.count??studies.length} {selected?'matching':'available'} {(selected?.count??studies.length)===1?'record':'records'} ↓</a></div>
   </section>;
 }
 

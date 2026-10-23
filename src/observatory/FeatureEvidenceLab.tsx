@@ -1,0 +1,51 @@
+import {useId,useState,type ReactNode} from 'react';
+import {FEATURE_CASES,FEATURE_PAPER,FEATURE_SOURCES,TRANSIT_MISS,featureEvidence,type FeatureCaseId,type FeatureLens} from './feature-evidence-model.ts';
+import './feature-evidence.css';
+
+const LENSES=[['observe','01','Watch it fire'],['clamp','02','Force it on'],['misses','03','Look for misses']] as const;
+function Scene({kind,missing=false}:{kind:FeatureCaseId;missing?:boolean}){
+ return <svg className="fe-scene" viewBox="0 0 380 190" aria-hidden="true">
+  <path className="fe-ground" d="M8 157Q100 130 187 153T372 151M15 166Q110 145 190 165T368 163"/>
+  {kind==='bridge'?<g className="fe-landmark"><path d="M36 125H345M105 133V41h12v92M267 133V41h12v92M38 112Q106 106 111 50Q190 143 273 50Q287 107 345 112"/>{[58,79,137,158,179,200,221,242,302,323].map(x=><path key={x} d={`M${x} 125v-${x<100||x>290?15:Math.round(17+Math.abs(190-x)*.38)}`}/>)}<path d="M111 133v25m162-25v25M63 147h18m209 25h22"/></g>
+  :missing?<g className="fe-road"><ellipse cx="171" cy="100" rx="101" ry="48"/><ellipse cx="171" cy="100" rx="79" ry="32"/><path d="M9 99h68m182 0h110M171 10v42m0 97v31M270 62q25-30 54 0v72h-18V69q-7-12-16 0v34"/><path className="fe-dashes" d="M15 105h60m194 0h89M90 100a81 34 0 1 0 162 0 81 34 0 1 0-162 0"/><path d="M119 80V61h20v18m35-12V42h19v26m15 50v24h23v-28"/></g>
+  :<g className="fe-transit"><path d="M24 115h126v-52H24Zm0-52 14-18h94l18 18M38 83h25V66H38Zm40 0h25V66H78Zm40 0h17V66h-17M12 126h151m-137 9h128"/><circle cx="47" cy="114" r="9"/><circle cx="128" cy="114" r="9"/><path d="M196 118h130l-22 29h-86Zm33 0V79h58v39m-45-40V59h17v20m-19 16h12m12 0h12M179 155q14-10 28 0t28 0t28 0t28 0t28 0t28 0"/></g>}
+  <circle className="fe-map-dot" cx={kind==='bridge'?111:missing?272:47} cy={kind==='bridge'?47:missing?100:114} r="5"/>
+ </svg>;
+}
+function Signal({on,label}:{on:boolean;label:string}){
+ return <div className="fe-signal" data-on={on}><div className="fe-signal-cells" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i}/>)}</div><strong><span aria-hidden="true">{on?'●':'○'}</span> {label}</strong></div>;
+}
+function Source({href,children}:{href:string;children:ReactNode}){return <a className="fe-source-link" href={href} target="_blank" rel="noreferrer">{children} ↗</a>;}
+function AnswerIllustration({clamped}:{clamped:boolean}){
+ return <div className="fe-answer-sheet" data-clamped={clamped} aria-hidden="true"><span className="fe-answer-label">Answer illustration</span>{clamped?<div className="fe-answer-theme"><Scene kind="bridge"/><strong>A bridge enters the answer</strong></div>:<div className="fe-answer-neutral"><i/><i/><i/><i/><span>Without the forced setting</span></div>}</div>;
+}
+export function FeatureEvidenceLab(){
+ const [lens,setLens]=useState<FeatureLens>('observe'),[selected,setSelected]=useState<FeatureCaseId>('bridge'),[clamped,setClamped]=useState(false);
+ const uid=`fe-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`,evidence=featureEvidence(lens,selected),{item,caseId}=evidence;
+ function chooseLens(next:FeatureLens){setLens(next);setClamped(false);}
+ return <section className="fe-lab" aria-labelledby={`${uid}-title`} data-study="scaling-monosemanticity" data-lens={lens}>
+  <header className="fe-heading"><p className="fe-kicker">Inside Claude 3 Sonnet · published cases, 2024</p><h2 id={`${uid}-title`}>A light inside.<br/><em>What does it tell us?</em></h2><p>Researchers found patterns in model activity that respond to recognizable ideas. They call each pattern a feature. See one respond, force it on, then look at what it misses.</p></header>
+  <div className="fe-lenses" role="group" aria-label="Choose an evidence question">{LENSES.map(([id,number,label])=><button key={id} type="button" aria-pressed={lens===id} onClick={()=>chooseLens(id)}><span>{number}</span>{label}</button>)}</div>
+  <div className="fe-instrument">
+   <div className="fe-instrument-top"><span>{lens==='observe'?'Observe a pattern':lens==='clamp'?'Change an internal value':'Reverse the question'}</span><span>{lens==='misses'?'July follow-up · preliminary':'May research article'}</span></div>
+   {lens!=='misses'&&<div className="fe-case-picker" role="group" aria-label="Published feature case">{(Object.keys(FEATURE_CASES) as FeatureCaseId[]).map(id=><button type="button" key={id} aria-pressed={selected===id} onClick={()=>{setSelected(id);setClamped(false);}}>{FEATURE_CASES[id].label}</button>)}</div>}
+   {lens==='observe'?<>
+    <div className="fe-path"><div className="fe-context"><span className="fe-eyebrow">Published examples that activate it</span><Scene kind={caseId}/><p>{item.contexts}</p></div><span className="fe-arrow" aria-hidden="true">→</span><div className="fe-detector"><span className="fe-eyebrow">One feature found in model activity</span><div className="fe-detector-orbit" aria-hidden="true"><i/><i/><i/><b>✦</b></div><h3>{item.label}</h3><code>{item.feature}</code><Signal on label="Feature responds"/></div></div>
+    <p className="fe-caption">Authored illustration of reported contexts. The glowing cells indicate “active,” not measured strengths or token activations.</p>
+    <div className="fe-reading"><strong>When this feature fires, what is present?</strong><p>Strong activations often fit the researchers’ label. Related contexts can also activate it; the label is an interpretation of a pattern.</p><Source href={FEATURE_SOURCES.activation}>Inspect the four published feature examples</Source></div>
+   </>:lens==='clamp'?<>
+    <div className="fe-clamp-layout"><div className="fe-machine" data-clamped={clamped}><span className="fe-eyebrow">Hold one feature at a chosen value</span><div className="fe-clamp-dial"><div className="fe-dial-ring" aria-hidden="true"/><strong>{clamped?`${item.clamp}×`:'OFF'}</strong><span>{clamped?'its observed maximum':'no forced setting'}</span></div><Signal on={clamped} label={clamped?'Artificially forced on':'Originally inactive'}/><button className="fe-clamp-button" type="button" aria-pressed={clamped} onClick={()=>setClamped(!clamped)}>{clamped?'Remove forced setting':`Force feature on at ${item.clamp}×`} <span aria-hidden="true">{clamped?'↶':'→'}</span></button></div><div className="fe-response" data-clamped={clamped} role="status" aria-live="polite" aria-atomic="true"><span className="fe-eyebrow">Published comparison · paraphrased</span><AnswerIllustration clamped={clamped}/><h3>{clamped?'With the forced setting':'Without the forced setting'}</h3><p>{clamped?item.after:item.before}</p></div></div>
+    <p className="fe-caption">Researchers call this a “clamp”: holding a feature at a chosen value. Here, × means times its highest observed activity in the autoencoder’s training data. This switch shows two published conditions; it does not run Claude or simulate intermediate doses. Dial and answer drawing are illustrations.</p>
+    <div className="fe-reading"><strong>Forcing the feature changed the answer.</strong><p>{item.conclusion}</p><Source href={FEATURE_SOURCES.clamp}>Read the intervention settings and examples</Source></div>
+   </>:<>
+    <div className="fe-question-flip"><span>Feature fires → concept present?</span><b aria-hidden="true">↶</b><strong>Concept present → feature fires?</strong></div>
+    <div className="fe-miss-pair"><div className="fe-miss-card"><span className="fe-eyebrow">May article · activating contexts</span><Scene kind="transit"/><h3>Trains. Ferries. Tunnels.</h3><Signal on label="Selected feature responds"/><p>The paper’s transit feature responds across these transport contexts.</p><Source href={FEATURE_SOURCES.activation}>Published activation examples</Source></div><div className="fe-miss-card fe-missed"><span className="fe-eyebrow">July follow-up · one missed snippet</span><Scene kind="transit" missing/><h3>Roads. Commuting. Tunnels.</h3><Signal on={false} label="Selected feature stays off"/><p>{TRANSIT_MISS.summary}</p><Source href={FEATURE_SOURCES.misses}>Published missed snippet</Source></div></div>
+    <p className="fe-caption">Same selected feature: transit infrastructure · 1M/3. Scenes and summaries are authored reconstructions; this pair is not a measured hit rate or a matched experiment.</p>
+    <div className="fe-reading"><strong>A dark feature does not mean the concept is absent.</strong><p>The follow-up reports no activation on any token in this relevant snippet. Other features may carry the information; this one label does not cover the whole concept.</p><p className="fe-gap">Golden Gate Bridge: the follow-up had insufficient data to assess it. No bridge sensitivity result is shown here.</p><Source href={FEATURE_SOURCES.sensitivity}>Read the filtering method and its limits</Source></div>
+   </>}
+  </div>
+  <p className="fe-takeaway">A readable pattern offers clues about what a model represents. Forcing it on tests whether it changes the answer. Neither alone tells us what the model intends.</p>
+  <details className="fe-depth"><summary>How did researchers test this?</summary><div><p><strong>May 2024:</strong> researchers used sparse autoencoders—tools that separate model activity into features—to study a middle layer of Claude 3 Sonnet. They inspected examples and forced selected features to chosen values. Understanding some features does not mean understanding the whole model.</p><p><strong>July 2024:</strong> a preliminary follow-up filtered 160,000 snippets of 128 tokens per concept using Claude 3.5 Sonnet relevance judgments, with human spot checks of the method. Feature activity was examined within a larger context. This was not an evaluation of deception detection.</p><p>{TRANSIT_MISS.method} The no-activation claim concerns the selected feature, not all features or the model’s knowledge.</p><Source href={`${FEATURE_PAPER}#assessing-interp`}>Original article · assessing interpretability</Source><Source href={FEATURE_SOURCES.sensitivity}>Original follow-up · feature sensitivity</Source></div></details>
+  <footer className="fe-footer"><Source href={`${FEATURE_PAPER.replace('index.html','')}features/index.html?featureId=${item.browserId}`}>Explore this feature in the original browser</Source><button type="button" onClick={()=>{setLens('observe');setSelected('bridge');setClamped(false);}}>Reset inspection ↺</button><small>Local interaction · no model call · nothing saved</small></footer>
+ </section>;
+}
