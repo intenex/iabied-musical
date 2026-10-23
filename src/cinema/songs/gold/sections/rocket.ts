@@ -45,6 +45,8 @@ const PORT_SIZE = 8.5;
 const RCUT = { word: 0.1, stamp: 0.75, crazy: 0.3 };
 /** a singer's scroll is placed from the singer's pose this long into the line (s) */
 const BAND_AT = 0.4;
+/** 9:16: the fool's-cap shot aims this far up the page (cm), so the low scroll sits on the margin, not the table's heading */
+const CAP_UP_P = 2.2;
 /** the mother's "Tell me why…" and the engineer's "Relax!…" scrolls: fixed places in their shots (16:9 l, 9:16 p) */
 const BAND_TELL = { l: { place: 0.2, x: 0.56, align: 'center' as const, width: 0.36 }, p: { place: 0.1, x: 0.5, align: 'center' as const, width: 0.86 } };
 const BAND_RELAX = { l: { place: 0.12, x: 0.3, align: 'center' as const, width: 0.42 }, p: { place: 0.1, x: 0.5, align: 'center' as const, width: 0.86 } };
@@ -120,7 +122,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   // R5 the two rows close
   k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2, P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
-  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2, P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
+  k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? CAP_UP_P : 0), P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer folds down: behind him the AI maker
   k.push(cut(T.thats - RCUT.word, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone
