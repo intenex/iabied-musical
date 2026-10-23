@@ -33,7 +33,7 @@ const N_MOL = 5200;
  * settles as before; the swarm's own gust is unchanged (mv-01, 2026-10-23: it used to switch on in one frame,
  * a 5-degree snap zoom)
  */
-const GUST_CAM_ATTACK = 0.12;
+const GUST_CAM_ATTACK = 0.2;
 const GUST_CAM_TAU = 0.65;
 /** the camera's gust envelope 0..1 at t */
 const gustCam = (t: number, gustT: number) => smooth(seg(t, gustT - GUST_CAM_ATTACK, gustT)) * (t < gustT ? 1 : Math.exp(-(t - gustT) / GUST_CAM_TAU));

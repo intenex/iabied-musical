@@ -66,6 +66,10 @@ const LIFT_NIGHT: [number, number, number] = [0.0008, 0.001, 0.0018];
  * (mv-01, 2026-10-23: in 9:16 NEW ARCHITECTURE / OPEN WEIGHTS were cut by the frame edge)
  */
 const TAG_EDGE_FADE = 60;
+/** the dive glides on into the whiteout after "know" at DIVE_GLIDE m/s, easing down to it from the dive's own speed
+ * over DIVE_BRAKE s (mv-01, 2026-10-23: it used to drop to that speed in one frame as the whiteout began) */
+const DIVE_GLIDE = 12;
+const DIVE_BRAKE = 0.3;
 
 // ---------------------------------------------------------------- timing (aligned words, matched by text)
 interface Times {
@@ -684,7 +688,10 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     const e = Math.pow(k, 1.6) * 0.75 + k * 0.25;
     const s0 = Math.max(0, W.dive.mouthS - 40);
     const s1 = W.dive.mouthS + 3;
-    const s = lerp(s0, s1, e) + Math.max(0, t - T.know) * 12;
+    // after "know": from the dive's speed at the word (de/dk = 1.45 at k = 1) down to the glide, smoothly
+    const v1 = ((s1 - s0) * 1.45) / Math.max(0.1, T.know - T.cDive);
+    const dk = Math.max(0, t - T.know);
+    const s = lerp(s0, s1, e) + DIVE_GLIDE * dk + Math.max(0, v1 - DIVE_GLIDE) * DIVE_BRAKE * (1 - Math.exp(-dk / DIVE_BRAKE));
     const c = pathAt(W.dive.p, W.dive.s, s);
     // aim down the valley: a long look-ahead along the river, blended toward the sea
     const ah = pathAt(W.dive.p, W.dive.s, s + 16);
