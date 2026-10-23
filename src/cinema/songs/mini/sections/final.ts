@@ -51,6 +51,8 @@ const SPILL = { color: '#B79BFF', power: 7, dist: 9, lift: 0.35 };
 /** F3: the phone in your hand, close on the orb (visible screen height in pt start → end; the screen point it centres) */
 // (16:9 a little wider than it was, so the hand round the phone reads as a hand, not fingertip blobs at the edge)
 const F3 = { l: { size: [880, 740], v: 0.47 }, p: { size: [820, 700], v: 0.47 } };
+/** F4: where the thumb comes to hover before the tap (the chip's right end; pt below its middle; lift mm) */
+const F4_THUMB = { along: 0.95, below: 18, lift: 5 };
 /** F4: close on the field and the chip (visible screen height in pt start → end; the screen point it centres) */
 const F4 = { l: { size: [380, 300], v: 0.6 }, p: { size: [800, 720], v: 0.6 } };
 /** desaturation carried from the bridge (1 = full colour), per shot */
@@ -174,10 +176,12 @@ const section: CinemaSection = {
       } else {
         // F4: the thumb comes to the chip and hovers (the tap is on "tools", in F5)
         const L = st.chip;
-        const cx = L ? L.chip.x + L.chip.w / 2 : 195;
+        // it hovers over the chip's right end (F4_THUMB: a share of the chip's width, pt below its middle), so the
+        // words "AIs are just tools" stay readable up to the cut (it covered half of them)
+        const cx = L ? L.chip.x + L.chip.w * F4_THUMB.along : 195;
         const cy = L ? L.chip.y + L.chip.h / 2 : 555;
         const arrive = smooth(seg(t, b.f5 - 0.55, b.f5 - 0.05));
-        const thumb = { x: lerp(370, cx + 40, arrive), y: lerp(800, cy + 8, arrive), lift: lerp(12, 4, arrive) };
+        const thumb = { x: lerp(370, cx, arrive), y: lerp(800, cy + F4_THUMB.below, arrive), lift: lerp(12, F4_THUMB.lift, arrive) };
         phone.update(t, { pose: 'held', thumb });
         const C = F4[k];
         const u = easeInOutCubic(seg(t, b.f4, b.f5));
