@@ -10,6 +10,17 @@ move on `sub.t`.**
 (all 19 films have both). Each candidate the detector found was confirmed or rejected by eye (the frame before, the
 candidate and the frame after, at 30 fps). This is read-only: no film code was changed.
 
+## Summary
+**Five films have visible blended cuts; the other fourteen are clean** (in both aspects unless a row says otherwise):
+- **No. 06 Correct Nest:** five, all in its last half minute (175.4-200.0). That stretch most likely picks its shots on `sub.t`.
+- **No. 16 I Don't Want to Be Alarmist:** one, the most visible in the whole musical: a grey frame at 172.667.
+- **No. 18 Shut It Down:** one, at 35.267.
+- **No. 02 And Yet:** one, at 150.667 (16:9).
+- **No. 05 Ice Cream:** one, at 176.933.
+- **No. 03:** only a faint two-frame trace at 107.3 remains after its fix.
+
+The fix in each case is the same as No. 03's: hold every sub-frame on the output frame's side of the cut. Either choose the shot from `sub.frameT`, or copy `src/cinema/songs/grown/sections/cutlock.ts` into the film's folder and register the section's cut times. Then re-check the moment with a 30 fps strip in both aspects.
+
 ## Results, ranked by how visible the blend is
 
 `ghost` is the share of the other shot inside the blended frame (from the fit). `vis` is that ghost times how much the
@@ -26,7 +37,7 @@ on a still. Films with no row have no visible blended cut in that aspect.
 | 6 | 06 Correct Nest | 9:16 (16:9 faint) | 186.067 | the glowing heart and the town's lights over the two birds | 17-20% | 7-9 |
 | 7 | 02 And Yet | 16:9 | 150.667 | the blue spotlight cone over the dome piece of the next shot ("you laughed") | 32% | 8.8 |
 | 8 | 06 Correct Nest | 16:9 and 9:16 | 193.267 | the compass town dims toward the starry sky (faint) | 20-22% | 8-10 |
-| 9 | 05 Ice Cream | 16:9 | 176.933 | the music box dips toward black for one frame on "Ice cream" (may be a designed fade: check) | 34% | 13.6 |
+| 9 | 05 Ice Cream | 16:9 and 9:16 | 176.933 | the music box dims to about two thirds for one frame, then cuts to black, on "Ice cream" (a one-frame fade is too short to be designed: the cut to black blends) | 34-35% | 14-16 |
 | 10 | 03 Grown, Not Crafted | 16:9 and 9:16 | 107.27-107.30 | the terminal -> canyon cut over two frames (faint) | 11-17% | 2-3 |
 
 ## Per film
@@ -60,7 +71,10 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **04 Go Hard, 9:16:** clean (the chessboard's light beams flashing at 62.1-62.2 and 166.93, clean cuts at 25.87, 71.1
   and 190.57).
 - **14 Prompt Critical, 9:16:** clean (the "Speed." glow at 42.4, clean cuts at 235.6 and 261.67).
-- **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
+- **05 Ice Cream, 9:16:** the same box-to-black frame at 176.933 (rank 9); 13.23 is the porthole opening (designed).
+- **07 Hopes and Copes, 9:16:** clean (no candidates).
+- **15 Lead Into Gold, 9:16:** clean (18.1 is a clean cut to the book).
+- **9:16, the other films (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
   The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
   drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
   9:16: the frames there are in a fast move, so check it by eye when No. 02's cut is fixed.
