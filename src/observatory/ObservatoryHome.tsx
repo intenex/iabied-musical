@@ -6,7 +6,7 @@ import { HomeRouteIllustration } from './HomeRouteIllustration.tsx';
 import './observatory-home.css';
 
 const STOPS = [
-  { id: 'build', label: 'Build', x: 10, y: 64, color: '#91d3c5', eyebrow: 'Begin inside the machine', question: 'How does a machine learn?', text: 'Turn a number up or down and watch the answer change. Then teach a tiny network using examples.', main: 'Build your first neuron', href: '#/learn/neuron', related: [{ title: 'Go straight to training', href: '#/learn/training' }, { title: 'Open a transformer', href: '#/learn/transformer' }] },
+  { id: 'build', label: 'Build', x: 10, y: 64, color: '#91d3c5', eyebrow: 'Begin inside the machine', question: 'How does a machine learn?', text: 'Teach one small model with an example. Watch its answer move closer, then try a different input.', main: 'Build your first neuron', href: '#/learn/neuron', related: [{ title: 'Go straight to training', href: '#/learn/training' }, { title: 'Open a transformer', href: '#/learn/transformer' }] },
   { id: 'test', label: 'Test', x: 29, y: 32, color: '#edbd74', eyebrow: 'Look beyond the score', question: 'What did it actually learn?', text: 'Give four rules a revealing new test. Find out why identical scores can hide very different behavior.', main: 'Try the Training Mirror', href: '#/mirror', related: [{ title: 'Train away a shortcut', href: '#/learn/generalization' }, { title: 'Inspect the original research', href: '#/research/goal-misgeneralization' }] },
   { id: 'decide', label: 'Decide', x: 49, y: 60, color: '#a5bddb', eyebrow: 'Take the controls', question: 'What would you ask it to do?', text: 'Give a machine one simple goal. Discover the gap between a number and what you meant.', main: 'Enter the Wish Machine', href: '#/wish', related: [{ title: 'Make a launch decision', href: '#/deployment' }, { title: 'Build a treaty that holds', href: '#/treaty' }] },
   { id: 'challenge', label: 'Challenge', x: 70, y: 25, color: '#bba4dc', eyebrow: 'Keep your right to disagree', question: 'Does the argument follow?', text: 'Break the argument into small claims. Read both sides and decide which parts make sense to you.', main: 'Unfold the Argument Atlas', href: '#/map', related: [{ title: 'Bring your strongest objection', href: '#/objections' }, { title: 'Put both sides on trial', href: '#/court' }] },
@@ -16,7 +16,7 @@ type Stop = typeof STOPS[number];
 
 function StopDetail({ stop }: { stop: Stop }) {
   return <div className="oh-stop-detail" style={{ '--oh-stop': stop.color } as CSSProperties}>
-    <p className="oh-eyebrow">{stop.eyebrow}</p><h3>{stop.question}</h3><p className="oh-stop-description">{stop.text}</p><a className="oh-route-action" href={stop.href}>{stop.main}<span aria-hidden="true">↗</span></a><details className="oh-related-disclosure"><summary>More on this question <span aria-hidden="true">+</span></summary><div className="oh-related">{stop.related.map(link => <a href={link.href} key={link.href}>{link.title}<span aria-hidden="true">→</span></a>)}</div></details>
+    <a className="oh-route-action" href={stop.href}>{stop.main}<span aria-hidden="true">↗</span></a><details className="oh-related-disclosure"><summary>More on this question <span aria-hidden="true">+</span></summary><div className="oh-related">{stop.related.map(link => <a href={link.href} key={link.href}>{link.title}<span aria-hidden="true">→</span></a>)}</div></details>
   </div>;
 }
 
@@ -26,7 +26,7 @@ function LearningLandscape() {
   return <section className="oh-landscape-section" aria-labelledby="oh-landscape-title" id="oh-landscape" tabIndex={-1}>
     <div className="oh-section-head"><div><p className="oh-eyebrow">When you’re ready to go further</p><h2 id="oh-landscape-title">Explore the ideas.<br/><em>One question at a time.</em></h2></div><p>Choose a question.<br/>Try a small, working example.</p></div>
     <div className="oh-question-rail" role="group" aria-label="Choose a learning question">{STOPS.map((s,i)=><button key={s.id} className="oh-map-stop" style={{'--oh-stop':s.color} as CSSProperties} onClick={()=>setSelected(i)} aria-pressed={selected===i} aria-controls="oh-selected-question"><span>0{i+1}</span><strong>{s.label}</strong><i aria-hidden="true">{selected===i?'↘':'↗'}</i></button>)}</div>
-    <div className="oh-landscape-stage" id="oh-selected-question" style={{'--oh-stop':stop.color} as CSSProperties}><div className="oh-question-art"><HomeRouteIllustration key={stop.id} kind={stop.id}/></div><StopDetail stop={stop}/></div>
+    <div className="oh-landscape-stage" id="oh-selected-question" style={{'--oh-stop':stop.color} as CSSProperties}><div className="oh-question-intro"><p className="oh-eyebrow">{stop.eyebrow}</p><h3>{stop.question}</h3><p className="oh-stop-description">{stop.text}</p></div><div className="oh-question-art"><HomeRouteIllustration key={stop.id} kind={stop.id}/></div><StopDetail stop={stop}/></div>
     <div className="oh-guided-route"><span><i aria-hidden="true">⌁</i> Prefer a little company along the way?</span><a href="#/journey">Take the guided journey <span aria-hidden="true">→</span></a></div>
   </section>;
 }

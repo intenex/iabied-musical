@@ -1,4 +1,5 @@
 import { useId, useState, type CSSProperties } from 'react';
+import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryPrediction, learnEntryExample, newEntryLearner, type EntryLearningStep } from './entry-neuron-model.ts';
 import { useHomeMotion } from './home-motion.ts';
 import { ChallengePreview } from './ChallengePreview.tsx';
 import { TestCluePreview } from './TestCluePreview.tsx';
@@ -30,32 +31,41 @@ function PreviewMotionControl({ motion }: { motion: ReturnType<typeof useHomeMot
 
 function BuildPreview() {
   const id = `build-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [input, setInput] = useState(3);
-  const [touched, setTouched] = useState(false);
+  const [model, setModel] = useState(newEntryLearner);
+  const [lastStep, setLastStep] = useState<EntryLearningStep | null>(null);
+  const [testInput, setTestInput] = useState(3);
   const motion = useHomeMotion<HTMLDivElement>();
-  // This is an inspectable ReLU calculation with hand-set parameters, not training.
-  const doubled = input * 2;
-  const raw = doubled - 8;
-  const output = Math.max(0, raw);
-  const description = `Input ${input}, doubled to ${doubled}, minus 8 gives ${raw}. ${raw < 0 ? 'A negative result becomes zero.' : `Output ${output}.`}`;
-  return <div ref={motion.ref} className="home-route-art route-build route-calculation" data-motion={motion.running ? 'running' : 'paused'} data-output={output} style={{ '--route-input': input / 10, '--route-output': output / 12 } as CSSProperties}>
-    <svg viewBox="0 0 360 220" role="img" aria-label={description}>
-      <PreviewMaterials id={id}/>
-      <ellipse cx="180" cy="112" rx="172" ry="106" fill={`url(#${id}-halo)`}/>
-      <path d="m24 175 153-61 159 62-151 39Z" fill={`url(#${id}-glass)`} stroke="#82a8b9" strokeOpacity=".5"/>
-      <ellipse cx="179" cy="185" rx="144" ry="15" fill="#020a12" opacity=".65"/>
-      <g className="route-build-connections" fill="none" stroke="#3c6673" strokeWidth="5"><path d="M87 115h43m91 0h43"/></g>
-      <path d="M87 115h43" fill="none" stroke="currentColor" strokeWidth={1 + input / 3} opacity={.2 + input / 13}/>
-      <path d="M221 115h43" fill="none" stroke="currentColor" strokeWidth={1 + output / 3} opacity={output ? .85 : .14}/>
-      <g className="route-input-vessel"><path d="M39 61q24-14 48 0v106q-24 15-48 0Z" fill={`url(#${id}-metal)`} stroke="#b7d8df" strokeWidth=".8"/><ellipse cx="63" cy="61" rx="24" ry="10" fill="#244450" stroke="#b3d8db" strokeWidth=".8"/><rect x="48" y="77" width="30" height="80" rx="13" fill="#061824" stroke="#74a8ad" strokeWidth=".7"/><rect className="route-input-fill" x="53" y="82" width="20" height="70" rx="9" fill="currentColor"/><path d="M45 169q18 8 36 0" fill="none" stroke="#d1e5df" strokeWidth="1.5"/></g>
-      <g className="route-build-processor"><path d="m130 66 45-18 46 18v104l-46 19-45-19Z" fill={`url(#${id}-metal)`} stroke="#bedbe0" strokeWidth=".8"/><path d="m130 66 45 19 46-19m-46 19v104" fill="none" stroke="#d9eded" strokeWidth=".6"/><path d="M140 86h70v74h-70Z" fill="#0c2531" stroke="#82b3ba" strokeWidth=".8"/><path d="M141 123h68" stroke="#587d88" strokeWidth=".7"/><text className="route-build-operation" x="175" y="113" textAnchor="middle">× 2</text><text className="route-build-operation" x="175" y="148" textAnchor="middle">− 8</text><path d="M144 171h18m26 0h19" stroke="currentColor" strokeWidth="2"/></g>
-      <g className="route-output-vessel"><circle cx="289" cy="116" r="40" fill={`url(#${id}-metal)`} stroke="#d1e7e8" strokeWidth=".8"/><circle cx="289" cy="116" r="32" fill={`url(#${id}-glass)`} stroke="currentColor" strokeOpacity=".5"/><circle className="route-output-meter" cx="289" cy="116" r="32" fill="none" stroke="currentColor" strokeWidth="3" pathLength="100" strokeDasharray={`${output / 12 * 100} 100`} transform="rotate(-90 289 116)"/><text className="route-build-value" x="289" y="123" textAnchor="middle">{output}</text><path d="M268 159v13h42v-13" fill={`url(#${id}-metal)`} stroke="#a5c8d0" strokeWidth=".8"/></g>
-      <text className="route-build-value" x="63" y="42" textAnchor="middle">{input}</text><text x="63" y="196" textAnchor="middle">INPUT</text><text x="175" y="209" textAnchor="middle">FIXED RULE</text><text x="289" y="196" textAnchor="middle">OUTPUT</text>
-      {touched && <g key={input} className="route-build-signal" fill="none" stroke="currentColor" strokeWidth="3"><path className="route-build-pulse" d="M89 115h39"/>{output > 0 && <path className="route-build-pulse route-build-pulse-out" d="M223 115h37"/>}</g>}
-    </svg>
-    <div className="route-build-control"><label htmlFor={`${id}-input`}>Input signal <output htmlFor={`${id}-input`} aria-hidden="true">{input}<small> / 10</small></output></label><input id={`${id}-input`} type="range" min="0" max="10" step="1" value={input} aria-describedby={`${id}-calculation ${id}-boundary`} onChange={event => { setInput(Number(event.target.value)); setTouched(true); }}/><div className="route-build-equation" id={`${id}-calculation`} aria-live="polite"><span>{input} × 2 − 8 = {raw}</span><strong>Output <b>{output}</b></strong></div></div>
-    <p className="home-route-caption route-build-explanation">{raw < 0 ? 'A negative result becomes zero. Try an input above 4.' : output === 0 ? 'At 4, the result is exactly zero. Go one step higher.' : 'The signal gets through. Lower the input to see where it stops.'}</p>
-    <div className="route-preview-foot"><p id={`${id}-boundary`}>A hand-set teaching neuron.<br/>The rule stays fixed.</p><PreviewMotionControl motion={motion}/></div>
+  const prediction = entryPrediction(model, ENTRY_EXAMPLE.input);
+  const testPrediction = entryPrediction(model, testInput);
+  const display = (value: number) => value.toFixed(2);
+  function learn() {
+    const step = learnEntryExample(model);
+    if (!step) return;
+    setModel(step.after); setLastStep(step);
+  }
+  function reset() { setModel(newEntryLearner()); setLastStep(null); setTestInput(3); }
+  return <div className="home-route-art route-build entry-learner" data-motion={motion.running ? 'running' : 'paused'} data-updates={model.updates} data-weight={model.weight}>
+    <p className="entry-learn-example"><span>One teaching example</span><strong>Show 2. Ask for 6.</strong></p>
+    <div className="entry-learn-mechanism" ref={motion.ref}>
+      <svg viewBox="0 0 360 142" role="img" aria-label={`Training input 2, multiplier ${display(model.weight)}, prediction ${display(prediction)}, target 6. ${lastStep ? `Before learning: multiplier ${display(lastStep.before.weight)}, prediction ${display(lastStep.beforePrediction)}.` : 'No learning steps yet.'}`}>
+        <PreviewMaterials id={id}/>
+        <path d="m16 112 157-53 169 53-159 28Z" fill={`url(#${id}-glass)`} stroke="#82a8b9" strokeOpacity=".3"/>
+        <path d="M77 66h48m108 0h45" fill="none" stroke="#3c6673" strokeWidth="4"/>
+        <g><circle cx="48" cy="66" r="28" fill={`url(#${id}-metal)`} stroke="#bddce1"/><circle cx="48" cy="66" r="23" fill="#0a2430"/><text className="entry-learn-value" x="48" y="75" textAnchor="middle">2</text><text className="entry-learn-label" x="48" y="123" textAnchor="middle">INPUT</text></g>
+        <g><path d="m124 29 54-19 55 19v69l-55 21-54-21Z" fill={`url(#${id}-metal)`} stroke="#c0dce0"/><path d="m124 29 54 22 55-22m-55 22v68" fill="none" stroke="#b6d5dc" strokeWidth=".7"/><rect x="130" y="48" width="97" height="39" rx="4" fill="#092431" stroke="#9bc9c7" strokeWidth=".7"/><text className="entry-learn-weight" x="178" y="74" textAnchor="middle">× {display(model.weight)}</text><text className="entry-learn-label" x="178" y="138" textAnchor="middle">MULTIPLIER</text></g>
+        <g><circle cx="310" cy="66" r="32" fill={`url(#${id}-metal)`} stroke="#c0dce0"/><circle cx="310" cy="66" r="27" fill="#0a2430"/><text className="entry-learn-value" x="310" y="74" textAnchor="middle">{display(prediction)}</text><text className="entry-learn-label" x="310" y="123" textAnchor="middle">ANSWER</text></g>
+        {lastStep && <g key={model.updates} className="entry-learn-signal" fill="none" stroke="currentColor" strokeWidth="3"><path className="entry-learn-send" d="M79 66h43"/><path className="entry-learn-send entry-learn-send-out" d="M235 66h41"/></g>}
+      </svg>
+      <div className="entry-learn-comparison" aria-label="Prediction compared with the teaching example" style={{ '--entry-before': `${(lastStep?.beforePrediction ?? prediction) / 6 * 100}%`, '--entry-after': `${prediction / 6 * 100}%` } as CSSProperties}>
+        <div className="entry-learn-comparison-labels"><span>{lastStep ? <>Before <b>{display(lastStep.beforePrediction)}</b></> : <>First answer <b>{display(prediction)}</b></>}</span><span>Target <b>6.00</b></span></div>
+        <div className="entry-learn-track" aria-hidden="true"><span className="entry-learn-gap"/><i className="entry-learn-before"/><i key={model.updates} className="entry-learn-now"/><i className="entry-learn-target"/></div>
+        <p className="entry-learn-receipt" aria-live="polite" aria-atomic="true">{lastStep ? <>Learning step {model.updates}: <strong>{display(lastStep.beforePrediction)} → {display(prediction)}</strong><span>Multiplier {display(lastStep.before.weight)} → {display(model.weight)}. Closer to 6.</span></> : <>The answer is <strong>{display(6 - prediction)} too low.</strong><span>Learning will change the multiplier.</span></>}</p>
+      </div>
+    </div>
+    <div className="entry-learn-actions"><button type="button" onClick={learn} disabled={model.updates >= ENTRY_UPDATE_LIMIT}>{model.updates >= ENTRY_UPDATE_LIMIT ? '8 steps complete' : model.updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">→</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
+    <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Try another input <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => setTestInput(Number(event.target.value))} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>Input {testInput} <span aria-hidden="true">→</span> answer <strong>{display(testPrediction)}</strong></p><p id={`${id}-test-boundary`}>Testing uses the current multiplier. It does not teach.</p></div>
+    <details className="entry-learn-math"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><p>Only one number can change: the multiplier. Each step reduces squared error on the teaching example.</p>{lastStep ? <p>Error: 6 − {lastStep.beforePrediction} = {lastStep.error}.<br/>Adjustment: ⅛ × 2 × {lastStep.error} = {lastStep.adjustment}.<br/>New multiplier: {model.weight}.</p> : <p>Prediction = input × multiplier.<br/>Adjustment = ⅛ × input × (target − prediction).</p>}<p>Values shown are rounded. One example cannot establish the right rule for other inputs.</p></details>
+    <div className="route-preview-foot"><p>A tiny model with one learned multiplier.<br/>This is not a test of a powerful AI.</p><PreviewMotionControl motion={motion}/></div>
   </div>;
 }
 

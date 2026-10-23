@@ -1,4 +1,4 @@
-/** Manual, local-only regression for the home calculation and argument previews. */
+/** Manual, local-only regression for the home learning and argument previews. */
 import { chromium } from 'playwright-core';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -16,7 +16,7 @@ const errors: string[] = [];
 const measurements: unknown[] = [];
 const check = (ok: boolean, label: string) => { checks.push(label); if (!ok) failures.push(label); };
 const sourceHashes = Object.fromEntries(await Promise.all([
-  'src/observatory/HomeRouteIllustration.tsx', 'src/observatory/home-route-illustration.css',
+  'src/observatory/HomeRouteIllustration.tsx', 'src/observatory/home-route-illustration.css', 'src/observatory/entry-neuron-model.ts',
   'src/observatory/ChallengePreview.tsx', 'src/observatory/challenge-preview.css', 'src/observatory/challenge-preview-model.ts',
 ].map(async path => [path, createHash('sha256').update(await readFile(path)).digest('hex')])));
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
@@ -39,44 +39,41 @@ try {
     check(await watch.evaluate(element => element.getBoundingClientRect().bottom <= innerHeight), `${label}: musical action above fold`);
 
     await page.getByRole('button', { name: '01 Build', exact: true }).press('Enter');
-    const build = page.locator('.route-calculation');
+    const build = page.locator('.entry-learner');
     await build.scrollIntoViewIfNeeded();
-    const slider = build.getByRole('slider', { name: 'Input signal' });
-    await slider.focus();
-    await page.keyboard.press('Home');
-    check(await slider.inputValue() === '0' && await build.getAttribute('data-output') === '0', `${label}: zero input gives zero output`);
+    const slider = build.getByRole('slider', { name: 'Try another input' });
+    await slider.focus(); await page.keyboard.press('Home');
+    check(await slider.inputValue() === '0' && (await build.locator('.entry-learn-test>p').first().innerText()).includes('0.00'), `${label}: zero input gives zero output`);
     await page.keyboard.press('End');
-    check(await slider.inputValue() === '10' && await build.getAttribute('data-output') === '12', `${label}: maximum gives output 12`);
-    check((await build.locator('svg').getAttribute('aria-label'))?.includes('Input 10, doubled to 20, minus 8 gives 12. Output 12.') ?? false, `${label}: complete calculation accessible`);
-    await page.keyboard.press('Home');
-    for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowRight');
-    check(await slider.inputValue() === '4' && await build.getAttribute('data-output') === '0', `${label}: threshold four still gives zero`);
-    await page.keyboard.press('ArrowRight');
-    check(await slider.inputValue() === '5' && await build.getAttribute('data-output') === '2', `${label}: crossing threshold gives two`);
-    check((await build.locator('.route-build-equation').innerText()).includes('5 × 2 − 8 = 2'), `${label}: displayed arithmetic follows input`);
-    check((await build.innerText()).includes('hand-set teaching neuron'), `${label}: fixed teaching model identified`);
-
+    check(await slider.inputValue() === '4' && (await build.locator('.entry-learn-test>p').first().innerText()).includes('2.00'), `${label}: test input uses original weight`);
+    check(await build.getAttribute('data-weight') === '0.5' && await build.getAttribute('data-updates') === '0', `${label}: testing does not teach`);
+    const learn = build.locator('.entry-learn-actions>button').first();
+    await learn.press('Enter');
+    check(await build.getAttribute('data-weight') === '1.75' && await build.getAttribute('data-updates') === '1', `${label}: actual learning updates weight`);
+    check((await build.locator('svg').getAttribute('aria-label'))?.includes('prediction 3.50, target 6') ?? false, `${label}: prediction and target accessible`);
+    check((await build.locator('.entry-learn-receipt').innerText()).includes('1.00 → 3.50'), `${label}: before and after visible`);
+    check((await build.locator('.entry-learn-test>p').first().innerText()).includes('7.00'), `${label}: held-out test uses learned weight`);
+    check((await build.innerText()).includes('one learned multiplier'), `${label}: tiny model identified`);
     if (reducedMotion === 'reduce') {
       check(await build.getAttribute('data-motion') === 'paused', `${label}: build motion remains off`);
       check((await build.evaluate(element => element.getAnimations({ subtree: true }).length)) === 0, `${label}: build has no animation timelines`);
       check(await build.getByRole('button', { name: 'Route animation off: reduced motion' }).isDisabled(), `${label}: motion control reflects preference`);
     } else {
-      await page.waitForFunction(() => document.querySelector('.route-calculation')?.getAttribute('data-motion') === 'running');
+      await page.waitForFunction(() => document.querySelector('.entry-learner')?.getAttribute('data-motion') === 'running');
       await build.getByRole('button', { name: 'Pause route illustration', exact: true }).press('Enter');
-      await slider.press('Home');
+      await learn.press('Enter');
       check(await build.getAttribute('data-motion') === 'paused', `${label}: build can pause`);
-      const before = await build.locator('.route-build-signal').evaluate(element => element.getAnimations({ subtree: true }).map(animation => animation.currentTime));
+      const before = await build.locator('.entry-learn-signal').evaluate(element => element.getAnimations({ subtree: true }).map(animation => animation.currentTime));
       await page.waitForTimeout(100);
-      check(JSON.stringify(before) === JSON.stringify(await build.locator('.route-build-signal').evaluate(element => element.getAnimations({ subtree: true }).map(animation => animation.currentTime))), `${label}: paused signal time stays fixed`);
-      await slider.press('End');
-      check(await build.getAttribute('data-output') === '12', `${label}: calculation usable while paused`);
+      check(JSON.stringify(before) === JSON.stringify(await build.locator('.entry-learn-signal').evaluate(element => element.getAnimations({ subtree: true }).map(animation => animation.currentTime))), `${label}: paused signal time stays fixed`);
+      check(await build.getAttribute('data-weight') === '2.375', `${label}: learning remains usable while paused`);
       await build.getByRole('button', { name: 'Play route illustration', exact: true }).press('Enter');
       await page.locator('.oh-hero').scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => document.querySelector('.route-calculation')?.getAttribute('data-motion') === 'paused');
-      check(await build.getAttribute('data-motion') === 'paused', `${label}: calculation motion pauses offscreen`);
+      await page.waitForFunction(() => document.querySelector('.entry-learner')?.getAttribute('data-motion') === 'paused');
+      check(await build.getAttribute('data-motion') === 'paused', `${label}: learning motion pauses offscreen`);
       await build.scrollIntoViewIfNeeded();
     }
-    if (reducedMotion === 'reduce' && width !== 390) await build.screenshot({ path: `${output}/${width}-calculation.png` });
+    if (reducedMotion === 'reduce' && width !== 390) await build.screenshot({ path: `${output}/${width}-learning.png` });
 
     await page.getByRole('button', { name: '04 Challenge', exact: true }).press('Enter');
     const challenge = page.locator('.challenge-preview');
@@ -120,8 +117,12 @@ try {
       return result;
     });
     check(clipped.length === 0, `${label}: all argument text inside viewport`);
+    // The Test preview already uses its two-rule trace; this selector repair is independent of the new Build model.
+    await page.getByRole('button', { name: '02 Test', exact: true }).press('Enter');
+    const testPreview = page.locator('.tcp-preview');
+    await testPreview.getByRole('button', { name: 'Change color', exact: false }).press('Enter');
+    check((await testPreview.locator('svg').getAttribute('aria-label'))?.includes('Teal star') ?? false, `${label}: 02 Test still responds`);
     for (const [name, selector, action] of [
-      ['02 Test', '.route-test', 'Change the example'],
       ['03 Decide', '.route-decide', 'Add: keep the park'],
       ['05 Imagine', '.route-imagine', 'Make space for nature'],
     ]) {

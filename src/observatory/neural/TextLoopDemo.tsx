@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { cloneTextModel, createTextTraining, generateTextToken, MAX_GENERATED_TOKENS, MAX_TEXT_UPDATES, TEXT_END, TEXT_HELD_OUT_SENTENCES, TEXT_HIDDEN_SIZE, TEXT_LEARNING_RATE, TEXT_TRAINING_EXAMPLES, TEXT_TRAINING_SENTENCES, TEXT_VOCAB, textArgmax, textContext, textEmbeddingContribution, textEncode, textForward, textObservedCounts, trainTextUpdates, type TextContext, type TextModel, type TextTrainingState } from './text-loop-model.ts';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { cloneTextModel, createTextTraining, MAX_GENERATED_TOKENS, MAX_TEXT_UPDATES, TEXT_END, TEXT_HELD_OUT_SENTENCES, TEXT_HIDDEN_SIZE, TEXT_LEARNING_RATE, TEXT_TRAINING_EXAMPLES, TEXT_TRAINING_SENTENCES, TEXT_VOCAB, textArgmax, textContext, textEmbeddingContribution, textEncode, textForward, textObservedCounts, trainTextUpdates, type TextContext, type TextModel, type TextTrainingState } from './text-loop-model.ts';
 import { ActivationPatchDemo } from './ActivationPatchDemo.tsx';
+import { TextTokenPicker } from './TextTokenPicker.tsx';
+import { nextTextDraw, textTokenPick } from './text-token-picker-model.ts';
 import './text-loop.css';
 
 const prompts = ['the red', 'the blue', 'the bird', 'the key'];
@@ -21,6 +23,7 @@ export function TextLoopDemo() {
   const [training, setTraining] = useState(createTextTraining);
   const [playing, setPlaying] = useState(false);
   const actionRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const [initialModel] = useState(() => createTextTraining().model);
   const [patchSnapshot, setPatchSnapshot] = useState<{ model: TextModel; updates: number; revision: number } | null>(null);
   const [mode, setMode] = useState<'training' | 'generation'>('training');
@@ -28,6 +31,7 @@ export function TextLoopDemo() {
   const [inspectionContext, setInspectionContext] = useState<TextContext | null>(null);
   const [generation, setGeneration] = useState(() => newGeneration(training, prompts[0]));
   const [sampling, setSampling] = useState<'likely' | 'sample'>('likely');
+  const [drawOverride, setDrawOverride] = useState<number | null>(null);
   const [slot, setSlot] = useState<0 | 1>(1), [unit, setUnit] = useState(0), [candidate, setCandidate] = useState(5);
   const [example, setExample] = useState(2);
   const model = mode === 'training' ? training.model : generation.model;
@@ -40,6 +44,7 @@ export function TextLoopDemo() {
   const other = textEmbeddingContribution(model, context, slot === 0 ? 1 : 0, unit);
   const latest = training.history.at(-1)!;
   const canGenerate = !ended && generation.added < MAX_GENERATED_TOKENS;
+  const pick = textTokenPick(generation.model, ended ? generation.tokens.slice(0, -1) : generation.tokens, sampling, drawOverride ?? nextTextDraw(generation.seed).draw);
   const rankedCandidates = TEXT_VOCAB.map((_, id) => id).slice(1).sort((a, b) => trace.probabilities[b] - trace.probabilities[a]);
   const shownCandidates = [...new Set([candidate, ...rankedCandidates])].slice(0, 5);
   const initialProbabilities = textForward(initialModel, context).probabilities;
@@ -61,13 +66,19 @@ export function TextLoopDemo() {
     return () => clearInterval(timer);
   }, [playing, mode]);
   useEffect(() => { if (training.updates >= MAX_TEXT_UPDATES) setPlaying(false); }, [training.updates]);
+  useLayoutEffect(() => {
+    if (mode !== 'generation' || canGenerate) return;
+    // The optional add button unmounts on completion. Keep focus on the actual receipt.
+    statusRef.current?.focus({ preventScroll: true });
+    actionRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [mode, canGenerate]);
 
   function capturePatchSnapshot() {
     setPlaying(false);
     setPatchSnapshot(previous => ({ model: cloneTextModel(model), updates: mode === 'training' ? training.updates : generation.trainedAt, revision: (previous?.revision ?? 0) + 1 }));
   }
   function choosePrompt(value: string) {
-    setPrompt(value); setInspectionContext(null); setSlot(1);
+    setPrompt(value); setInspectionContext(null); setSlot(1); setDrawOverride(null);
     if (mode === 'generation') setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, value));
     const nextContext = textContext(textEncode(value));
     const counts = textObservedCounts(nextContext);
@@ -75,15 +86,19 @@ export function TextLoopDemo() {
   }
   function generate() {
     if (!canGenerate) return;
-    const seed = (Math.imul(1664525, generation.seed) + 1013904223) >>> 0;
-    const next = generateTextToken(generation.model, generation.tokens, sampling, seed / 4294967296);
-    const tokens = [...generation.tokens, next.token];
-    setGeneration({ ...generation, tokens, seed, lastStep: { context: next.context, token: next.token, probability: next.probability, probabilities: trace.probabilities }, added: generation.added + 1, last: `Added “${word(next.token)}” from this distribution (${percent(next.probability)}). ${next.token === TEXT_END ? 'The sentence has ended.' : 'The last two tokens now feed the next calculation.'} Weights have not changed.` });
-    setCandidate(next.token === TEXT_END ? TEXT_END : textArgmax(textForward(generation.model, textContext(tokens)).probabilities)); setSlot(1);
+    // Recompute against the state being committed, rather than trusting an earlier preview.
+    setGeneration(previous => {
+      if (previous.tokens.at(-1) === TEXT_END || previous.added >= MAX_GENERATED_TOKENS) return previous;
+      const seed = nextTextDraw(previous.seed);
+      const next = textTokenPick(previous.model, previous.tokens, sampling, drawOverride ?? seed.draw);
+      const tokens = [...previous.tokens, next.token];
+      return { ...previous, tokens, seed: seed.seed, lastStep: { context: next.context, token: next.token, probability: next.probability, probabilities: next.probabilities }, added: previous.added + 1, last: `Added “${word(next.token)}” from this distribution (${percent(next.probability)}). ${next.token === TEXT_END ? 'The sentence has ended.' : 'The last two tokens now feed the next calculation.'} Weights have not changed.` };
+    });
+    setDrawOverride(null); setCandidate(pick.token === TEXT_END ? TEXT_END : textArgmax(textForward(generation.model, textContext([...generation.tokens, pick.token])).probabilities)); setSlot(1);
   }
   function startGeneration() {
     if (mode === 'generation') return;
-    setPlaying(false); setInspectionContext(null); setGeneration(newGeneration(training, prompt)); setMode('generation');
+    setPlaying(false); setInspectionContext(null); setDrawOverride(null); setGeneration(newGeneration(training, prompt)); setMode('generation');
   }
   function reset() {
     setPlaying(false); setTraining(createTextTraining()); setPrompt(prompts[0]); setInspectionContext(null); setCandidate(5); setUnit(0); setSlot(1);
@@ -107,13 +122,14 @@ export function TextLoopDemo() {
         <div className="tl-window-secondary"><button disabled={playing || training.updates >= MAX_TEXT_UPDATES} onClick={() => setTraining(previous => trainTextUpdates(previous, 1))}>One update</button><button onClick={reset}>Reset weights ↺</button><button onClick={startGeneration}>Now write a sentence →</button></div>
       </> : <>
         <GenerationFeedback generation={generation} context={context} ended={ended}/>
-        <div className="tl-actions"><button className="ob-button ob-button-primary" disabled={!canGenerate} onClick={generate}>{ended ? 'Sentence ended' : generation.added >= MAX_GENERATED_TOKENS ? 'Token limit reached' : 'Add next token'}<span aria-hidden="true">↳</span></button><button onClick={() => { setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, generation.prompt)); setCandidate(5); }}>Restart ↺</button></div>
+        <div className="tl-actions"><button className="ob-button ob-button-primary" disabled={!canGenerate} onClick={generate}>{ended ? 'Sentence ended' : generation.added >= MAX_GENERATED_TOKENS ? 'Token limit reached' : 'Add next token'}<span aria-hidden="true">↳</span></button><button onClick={() => { setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, generation.prompt)); setDrawOverride(null); setCandidate(5); }}>Restart ↺</button></div>
         <PredictionComparison ids={generationIds} before={generation.lastStep?.probabilities ?? trace.probabilities} after={trace.probabilities} beforeLabel={generation.lastStep ? 'Previous input' : 'Same input'} afterLabel={ended ? 'Final prediction' : 'Next prediction'} />
         <p className="tl-mode-label">Weights frozen after {generation.trainedAt} updates</p>
         <p className="tl-window-explanation">{ended ? 'The end marker stops the loop. The final prediction stays in view.' : 'The added token becomes input. The same learned numbers now make a new prediction.'}</p>
+        {canGenerate && <TextTokenPicker pick={pick} lastAdded={generation.lastStep?.token} onMode={setSampling} onDraw={setDrawOverride} onNewDraw={() => { setGeneration(previous => ({ ...previous, seed: nextTextDraw(previous.seed).seed })); setDrawOverride(null); }} onAdd={generate}/>}
       </>}
     </div>
-    <p className="tl-status" role="status">{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Before learning: random guesses. Train to see the bars change.' : `Paused after ${training.updates} updates. Compare before learning with now, or try another input.` : generation.last}</p>
+    <p ref={statusRef} className="tl-status" role="status" tabIndex={-1}>{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Before learning: random guesses. Train to see the bars change.' : `Paused after ${training.updates} updates. Compare before learning with now, or try another input.` : generation.last}</p>
     {mode === 'generation' && <div className="tl-generated"><div className="tl-generated-heading"><span className="ob-kicker">The growing sentence</span><span>{ended ? 'The end marker stops the loop' : 'Highlighted tokens enter the next prediction'}</span></div><div className="tl-generated-chips" aria-label="Generated sentence">{generation.tokens.map((id, index) => <span key={index} className={`${index < textEncode(generation.prompt).length ? 'is-prompt' : 'is-generated'} ${ended ? index >= generation.tokens.length - 3 && index < generation.tokens.length - 1 ? 'in-context' : '' : index >= generation.tokens.length - 2 ? 'in-context' : ''}`}><small>{index < textEncode(generation.prompt).length ? 'prompt' : 'added'}</small>{word(id)}</span>)}</div></div>}
 
     <details className="tl-details tl-calculation"><summary>Follow the numbers inside <span>IDs → learned vectors → next-token scores +</span></summary>
@@ -127,7 +143,7 @@ export function TextLoopDemo() {
     <div className="tl-measurements"><div><span>Training loss · 84 targets</span><strong>{fixed(latest.training)}</strong><small>These examples change the weights.</small></div><div><span>Held-out loss · 14 targets</span><strong>{fixed(latest.heldOut)}</strong><small>Measured only; no gradient comes from them.</small></div><p>{mode === 'generation' ? `These scores describe the training model at ${training.updates} updates. Generation uses its frozen snapshot from update ${generation.trainedAt}.` : 'Lower loss means more probability on the actual next tokens, averaged over examples. The held-out score can worsen while training improves. These 14 targets come from only two withheld sentences; many two-token fragments also occur in training.'}</p></div>
 
     <details className="tl-details tl-patch-lab" onToggle={event => { if (event.currentTarget.open) { setPlaying(false); if (!patchSnapshot) capturePatchSnapshot(); } }}><summary>Try activation surgery <span>Change a hidden signal. Does the next word change? +</span></summary><div className="tl-patch-entry"><p>Pause and freeze these weights. Compare two prompts, borrow hidden numbers, and watch the next-token distribution change.</p>{patchSnapshot && <><div className="tl-patch-snapshot"><span>Using a fixed copy from update <strong>{patchSnapshot.updates}</strong>. Training or resetting above does not change this experiment.</span><button onClick={capturePatchSnapshot}>Capture current weights ↻</button></div><ActivationPatchDemo key={patchSnapshot.revision} model={patchSnapshot.model} updates={patchSnapshot.updates} /></>}</div></details>
-    <details className="tl-details"><summary>Open the mechanism <span>Exact weights, data and training +</span></summary><div className="tl-mechanism"><div><h4>What is actually learned?</h4><p>Each ID looks up a two-number vector. The two vectors are joined in order, transformed by eight tanh units, then read out through learned output weights. Every update averages gradients from all {TEXT_TRAINING_EXAMPLES.length} training targets; the learning rate is {TEXT_LEARNING_RATE}. Generation makes no gradient update.</p><p className="tl-equation">h = tanh(W[E[a]; E[b]] + b)<br />p = softmax(Uh + c)<br />L = mean(−log p[next token])</p><p>The selected unit’s input weights for “{word(contribution.token)}” are [{contribution.weights.map(value => fixed(value, 4)).join(', ')}]. Multiply them by [{contribution.coordinates.map(value => fixed(value, 4)).join(', ')}] to obtain the contribution above. All {TEXT_HIDDEN_SIZE} hidden values contribute to the selected output score.</p><p className="tl-equation">logit[{word(candidate)}] = {fixed(model.outputBias[candidate], 4)} + Σ U[{candidate}, j] × h[j]<br />= {fixed(trace.logits[candidate], 4)}</p><details className="tl-weight-table"><summary>Show the eight output contributions</summary><div><table><thead><tr><th>Unit</th><th>Activation</th><th>Readout weight</th><th>Product</th></tr></thead><tbody>{trace.hidden.map((value, index) => <tr key={index}><th scope="row">h{index + 1}</th><td>{fixed(value, 4)}</td><td>{fixed(model.output[candidate][index], 4)}</td><td>{fixed(value * model.output[candidate][index], 4)}</td></tr>)}</tbody></table></div></details></div><div><h4>The complete classroom corpus</h4><p>This word-level tokenizer splits lower-case words and full stops. Its fixed vocabulary has {TEXT_VOCAB.length} IDs: 12 output candidates and a context-only start marker. Modern language models commonly use more sophisticated subword tokenizers.</p><ul className="tl-corpus">{datasetGroups.map(group => <li key={group.sentence}><span>{group.sentence}</span><b>× {group.count}</b></li>)}</ul><p>Repeated sentences deliberately change observed frequencies. They are not independent discoveries.</p><p><strong>Held out from every update:</strong></p><ul className="tl-heldout">{TEXT_HELD_OUT_SENTENCES.map(sentence => <li key={sentence}>{sentence}</li>)}</ul><p>These whole sentences are untrained; many two-token fragments are familiar. Two sentences cannot estimate broad language competence.</p><label htmlFor={`${uid}-example`}>Inspect one actual training target</label><select id={`${uid}-example`} value={example} disabled={mode === 'generation'} onChange={event => inspectExample(Number(event.target.value))}>{TEXT_TRAINING_EXAMPLES.map((item, index) => <option key={index} value={index}>Sentence {item.sentence + 1}, position {item.position + 1}: {item.context.map(word).join(' ')} → {word(item.target)}</option>)}</select><p className="tl-example-note">{TEXT_TRAINING_EXAMPLES[example].context.some(id => id === 0) ? 'This early position uses explicit start padding. The main instrument now shows those IDs and the target it is learning.' : 'Selecting a target places its context and answer in the main instrument while you are training.'}</p></div></div><LossHistory history={training.history} />{mode === 'generation' && <label className="tl-sampling" htmlFor={`${uid}-sample`}>How to choose the next token<select id={`${uid}-sample`} value={sampling} onChange={event => setSampling(event.target.value as 'likely' | 'sample')}><option value="likely">Always choose the most likely</option><option value="sample">Sample from the distribution · seeded</option></select><span>Sampling can choose a less likely token. Both choices use the same frozen weights.</span></label>}</details>
+    <details className="tl-details"><summary>Open the mechanism <span>Exact weights, data and training +</span></summary><div className="tl-mechanism"><div><h4>What is actually learned?</h4><p>Each ID looks up a two-number vector. The two vectors are joined in order, transformed by eight tanh units, then read out through learned output weights. Every update averages gradients from all {TEXT_TRAINING_EXAMPLES.length} training targets; the learning rate is {TEXT_LEARNING_RATE}. Generation makes no gradient update.</p><p className="tl-equation">h = tanh(W[E[a]; E[b]] + b)<br />p = softmax(Uh + c)<br />L = mean(−log p[next token])</p><p>The selected unit’s input weights for “{word(contribution.token)}” are [{contribution.weights.map(value => fixed(value, 4)).join(', ')}]. Multiply them by [{contribution.coordinates.map(value => fixed(value, 4)).join(', ')}] to obtain the contribution above. All {TEXT_HIDDEN_SIZE} hidden values contribute to the selected output score.</p><p className="tl-equation">logit[{word(candidate)}] = {fixed(model.outputBias[candidate], 4)} + Σ U[{candidate}, j] × h[j]<br />= {fixed(trace.logits[candidate], 4)}</p><details className="tl-weight-table"><summary>Show the eight output contributions</summary><div><table><thead><tr><th>Unit</th><th>Activation</th><th>Readout weight</th><th>Product</th></tr></thead><tbody>{trace.hidden.map((value, index) => <tr key={index}><th scope="row">h{index + 1}</th><td>{fixed(value, 4)}</td><td>{fixed(model.output[candidate][index], 4)}</td><td>{fixed(value * model.output[candidate][index], 4)}</td></tr>)}</tbody></table></div></details></div><div><h4>The complete classroom corpus</h4><p>This word-level tokenizer splits lower-case words and full stops. Its fixed vocabulary has {TEXT_VOCAB.length} IDs: 12 output candidates and a context-only start marker. Modern language models commonly use more sophisticated subword tokenizers.</p><ul className="tl-corpus">{datasetGroups.map(group => <li key={group.sentence}><span>{group.sentence}</span><b>× {group.count}</b></li>)}</ul><p>Repeated sentences deliberately change observed frequencies. They are not independent discoveries.</p><p><strong>Held out from every update:</strong></p><ul className="tl-heldout">{TEXT_HELD_OUT_SENTENCES.map(sentence => <li key={sentence}>{sentence}</li>)}</ul><p>These whole sentences are untrained; many two-token fragments are familiar. Two sentences cannot estimate broad language competence.</p><label htmlFor={`${uid}-example`}>Inspect one actual training target</label><select id={`${uid}-example`} value={example} disabled={mode === 'generation'} onChange={event => inspectExample(Number(event.target.value))}>{TEXT_TRAINING_EXAMPLES.map((item, index) => <option key={index} value={index}>Sentence {item.sentence + 1}, position {item.position + 1}: {item.context.map(word).join(' ')} → {word(item.target)}</option>)}</select><p className="tl-example-note">{TEXT_TRAINING_EXAMPLES[example].context.some(id => id === 0) ? 'This early position uses explicit start padding. The main instrument now shows those IDs and the target it is learning.' : 'Selecting a target places its context and answer in the main instrument while you are training.'}</p></div></div><LossHistory history={training.history} /></details>
     <details className="tl-details tl-sources"><summary>Sources &amp; limits <span>What this model can teach +</span></summary><div><p>This is a small feedforward language model with two-token context, trained on authored sentences. It has learned embeddings and real gradients. It has no attention, transformer blocks, instruction tuning, pretrained knowledge or evidence of general language understanding. Its probabilities are next-token predictions, not truth or safety estimates. Nothing is sent to an AI service, and this session clears on reload.</p><a href="https://www.jmlr.org/papers/volume3/bengio03a/bengio03a.pdf" target="_blank" rel="noreferrer">Bengio et al. · A Neural Probabilistic Language Model (2003) ↗</a><p>Primary reference for jointly learning token representations and next-token probabilities with a feedforward neural network. Our smaller architecture and corpus are classroom choices, not a reproduction of its results.</p><a href="https://arxiv.org/html/1706.03762v7#S3.SS4" target="_blank" rel="noreferrer">Vaswani et al. · Embeddings and Softmax (2017), §3.4 ↗</a><p>Connects learned embeddings, output scores and next-token probabilities in the transformer architecture. This instrument omits that architecture; the workshop’s attention and transformer chapters continue the bridge.</p><a href="https://aclanthology.org/P16-1162.pdf" target="_blank" rel="noreferrer">Sennrich et al. · Subword Units (2016) ↗</a><p>Reference for why a real tokenizer may use subword pieces. The simple word splitter here does not implement BPE.</p></div></details>
     <p className="tl-local-note">Word-level model · local and bounded · {TEXT_VOCAB.length} token IDs · two-token context · {MAX_TEXT_UPDATES} updates per run · {MAX_GENERATED_TOKENS} generated tokens per sentence · no background training when paused.</p>
   </section>;
