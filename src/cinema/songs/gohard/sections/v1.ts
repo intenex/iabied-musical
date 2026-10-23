@@ -5,6 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { setText, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, path } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
+import { easeIO } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
@@ -362,10 +363,15 @@ function fovFor(ctx: SectionCtx, fov: number, keep = 0.72) {
 }
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** G: the cut from the wide to the pipe lands this long before "found"; the close shot starts this much further back
+ *  (a multiple of r1's close framing's distance) and pushes in to it */
+const G_CUT_LEAD = 0.08;
+const G_CLOSE_FROM = 1.12;
 /** camera kicks (world units): the title slams (A), the vault door's slam (B into C) */
 const SLAM_KICK = 0.05;
 const DOOR_KICK = 0.12;
-function camera(ctx: SectionCtx, s: Shot, t: number) {
+/** the camera: `ft` (the output frame's time) picks any cut inside a shot; moves run on `t` */
+function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
   const cin = ctx.cin;
   const P = cin.portrait;
   const a = shotStart(s);
@@ -478,19 +484,25 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       break;
     }
     case 'G': {
-      // wide over the room as they all turn, then in on the pipe and the crack
-      // (the push in starts as soon as they've turned, so it spreads over the whole line: r1 peaked at 96 px a frame)
+      // wide over the room as they all turn and lean in to study the pipe; a hard cut on "found" to the pipe, close,
+      // held with a slow push as the crack glows (r1 craned from the wide to the pipe in a second: 96 px a frame)
+      const close = ft >= T.found - G_CUT_LEAD;
       const e1 = easeInOutCubic(seg(t, a, T.studied + 0.45));
-      const e2 = easeInOutCubic(seg(t, T.studied + 0.25, b));
+      const e2 = close ? smooth(seg(t, T.found - G_CUT_LEAD, b)) : 0;
       const p0 = P ? V3(-10, 17, 2) : V3(-12, 15, -1);
       const p1 = P ? V3(-2, 12, 0) : V3(-4, 10.5, -1.5);
       const p2 = P ? V3(10.6, 3.5, -0.9) : V3(11.4, 3.4, -0.6);
-      // (the push in is a geometric crane: it moves evenly on screen instead of rushing at the end)
-      const c1 = crane(p0.clone().lerp(p1, e1), V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3), p2, P ? V3(17.2, 4.4, -3.1) : V3(17.2, 3.7, -2.0), e2);
-      pos = c1.pos;
-      tgt = c1.look;
-      fov = fovFor(ctx, lerp(44, 40, e2), 0.78);
-      ap = lerp(0.015, 0.04, e2);
+      const look2 = P ? V3(17.2, 4.4, -3.1) : V3(17.2, 3.7, -2.0);
+      if (close) {
+        // from a little further back, pushing in to r1's framing of the crack
+        pos = look2.clone().add(p2.clone().sub(look2).multiplyScalar(lerp(G_CLOSE_FROM, 1, e2)));
+        tgt = look2.clone();
+      } else {
+        pos = p0.clone().lerp(p1, e1).add(V3(0, -0.6, 0.3).multiplyScalar(smooth(seg(t, T.studied + 0.45, T.found))));
+        tgt = V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3);
+      }
+      fov = fovFor(ctx, close ? 40 : 44, 0.78);
+      ap = close ? 0.04 : 0.015;
       focus = pos.distanceTo(tgt);
       const ct = t - T.crack;
       pos.y -= 0.03 * kick(t, T.crack, 0.15);
@@ -499,8 +511,9 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     }
     case 'H':
     default: {
-      // over the funnel, up and over the right wall with the stream, back to the globe
-      const e = easeInOutCubic(u);
+      // over the funnel, up and over the right wall with the stream, back to the globe (eased over the whole shot
+      // and slower at the start, so the climb out of the funnel doesn't lurch)
+      const e = easeIO(u, 2.6, 1.8);
       const pts = P
         ? [V3(4, 18, 10), V3(20, 27, 13), V3(36, 34, 24), V3(58, 44, 40)]
         : [V3(5, 16, 8), V3(21, 25, 11), V3(38, 30, 20), V3(62, 40, 36)];
@@ -824,10 +837,11 @@ const section: CinemaSection = {
     W.counter.group.visible = s === 'B';
     W.sandbox.set(t, T.sandbox + 0.06, { from: -2.5, spin: -0.15 });
     W.noNet.set(t, T.internet - 0.02, { from: -2.5, spin: 0.2 });
-    W.tools.set(t, T.downloading - 0.04, { from: 2.2, tOut: T.found - 0.1 });
+    // (TOOL DOWNLOADS ONLY flies out while we're still on the wide, so it's gone when we cut in to the pipe)
+    W.tools.set(t, T.downloading - 0.04, { from: 2.2, tOut: T.found - G_CUT_LEAD - 0.3 });
     W.zero.set(t, T.human - ZERO_LEAD, { from: 2.2, spin: -0.18 });
     light(s, sub);
-    camera(ctx, s, t);
+    camera(ctx, s, t, sub.frameT);
     if (s === 'F') {
       G.vignette = 0.6;
       G.contrast = 1.12;
