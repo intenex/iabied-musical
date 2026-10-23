@@ -3,7 +3,8 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { setText, whenSynced, type Text3D } from '../../../kit/text3d.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, clamp01, path } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, path } from '../../../kit/anim.ts';
+import { crane, kick } from './stage-anim.ts';
 import { HUD } from '../../../hud.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
@@ -361,6 +362,9 @@ function fovFor(ctx: SectionCtx, fov: number, keep = 0.72) {
 }
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** camera kicks (world units): the title slams (A), the vault door's slam (B into C) */
+const SLAM_KICK = 0.05;
+const DOOR_KICK = 0.12;
 function camera(ctx: SectionCtx, s: Shot, t: number) {
   const cin = ctx.cin;
   const P = cin.portrait;
@@ -384,8 +388,9 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       ap = 0.05;
       focus = pos.distanceTo(V3(0.5, 4.4, -2));
       const k = W.lab.kick(t, T);
-      pos.add(shake(t * 3, 0.06 * k, 3));
-      roll = -0.01 * k;
+      // each title slam: one small dip (r1: noise at three times speed, a one-frame pop per slam)
+      pos.y -= SLAM_KICK * k;
+      roll = -0.006 * k;
       break;
     }
     case 'B': {
@@ -402,11 +407,10 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, lerp(40, 44, d2), 0.92);
       ap = lerp(0.025, 0.035, d2);
       focus = pos.distanceTo(V3(0, 4, 15));
-      const sl = t - T.sealed;
-      if (sl > 0) {
-        pos.add(shake(t * 6, 0.25 * Math.exp(-sl / 0.08), 7));
-        roll = 0.01 * Math.exp(-sl / 0.1);
-      }
+      // the door slams: one hard dip and a touch of roll, settling (r1: a 25 cm burst of noise)
+      const dk = kick(t, T.sealed, 0.1, 0.04);
+      pos.y -= DOOR_KICK * dk;
+      roll = 0.008 * dk;
       break;
     }
     case 'C': {
@@ -418,23 +422,26 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, lerp(42, 46, up), 0.82);
       ap = 0.035;
       focus = pos.distanceTo(V3(0, 3, 14));
-      pos.add(shake(t * 5, 0.14 * Math.exp(-Math.max(0, sl) / 0.09), 9));
-      const bt = t - (T.sandbox + BOLT_LAG);
-      if (bt > 0) pos.add(shake(t * 7, 0.05 * Math.exp(-bt / 0.07), 4));
-      roll = 0.008 * Math.exp(-Math.max(0, sl) / 0.12);
+      // the slam carries over the cut and settles; the bolts shoot home with a small push
+      const dk = kick(t, T.sealed, 0.1, 0.04);
+      pos.y -= 0.5 * DOOR_KICK * dk + 0.04 * kick(t, T.sandbox + BOLT_LAG, 0.08);
+      roll = 0.006 * dk;
+      void sl;
       break;
     }
     case 'D': {
       // along the right wall to the pipe; on "through the wall" crane up and over to see it go out
       // close on the pipe and its placard; from "downloading" a slow rise and drift back over
       // the room until the wall top drops away and the pipe is seen going out to the TOOLS kiosk
+      // (the rise moves evenly on screen and lands on the cut: r1 lerped it and was cut off mid-move at 60–80 px a frame)
       const e = easeInOutCubic(seg(t, a, T.downloading));
-      const over = easeInOutCubic(seg(t, T.downloading - 0.1, b + 0.25));
+      const over = easeInOutCubic(seg(t, T.downloading - 0.1, b - 0.02));
       const p0 = P ? V3(9.0, 3.0, 3.6) : V3(8.4, 2.9, 2.6);
       const p1 = P ? V3(9.8, 3.4, 2.4) : V3(9.6, 3.2, 1.4);
       const p2 = P ? V3(15.2, 23, 6.5) : V3(14.6, 21.5, 5.2);
-      pos = p0.clone().lerp(p1, e).lerp(p2, over);
-      tgt = V3(lerp(16.2, 16.6, e), lerp(3.3, 3.5, e), -3.2).lerp(V3(21.6, 1.4, -3.4), over);
+      const c0 = crane(p0.clone().lerp(p1, e), V3(lerp(16.2, 16.6, e), lerp(3.3, 3.5, e), -3.2), p2, V3(21.6, 1.4, -3.4), over);
+      pos = c0.pos;
+      tgt = c0.look;
       fov = fovFor(ctx, lerp(36, 34, over), 0.75);
       ap = lerp(0.035, 0.015, over);
       focus = pos.distanceTo(V3(lerp(16.3, 20.5, over), 2.6, -3.2));
@@ -466,14 +473,15 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       ap = 0.025;
       focus = pos.distanceTo(V3(sf.x - 0.05, 0.32, sf.z + 0.35));
       const bp = t - T.hits;
-      if (bp > 0) pos.add(shake(t * 6, 0.03 * Math.exp(-bp / 0.08), 5));
-      shk = 0.006;
+      pos.y -= 0.025 * kick(t, T.hits, 0.1);
+      void bp;
       break;
     }
     case 'G': {
       // wide over the room as they all turn, then in on the pipe and the crack
-      const e1 = easeInOutCubic(seg(t, a, T.studied + 0.2));
-      const e2 = easeInOutCubic(seg(t, T.found - 0.5, b));
+      // (the push in starts as soon as they've turned, so it spreads over the whole line: r1 peaked at 96 px a frame)
+      const e1 = easeInOutCubic(seg(t, a, T.studied + 0.45));
+      const e2 = easeInOutCubic(seg(t, T.studied + 0.25, b));
       const p0 = P ? V3(-10, 17, 2) : V3(-12, 15, -1);
       const p1 = P ? V3(-2, 12, 0) : V3(-4, 10.5, -1.5);
       const p2 = P ? V3(10.6, 3.5, -0.9) : V3(11.4, 3.4, -0.6);
@@ -483,7 +491,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       ap = lerp(0.015, 0.04, e2);
       focus = pos.distanceTo(tgt);
       const ct = t - T.crack;
-      if (ct > 0) pos.add(shake(t * 6, 0.025 * Math.exp(-ct / 0.15), 2));
+      pos.y -= 0.03 * kick(t, T.crack, 0.15);
+      void ct;
       break;
     }
     case 'H':
@@ -491,8 +500,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // over the funnel, up and over the right wall with the stream, back to the globe
       const e = easeInOutCubic(u);
       const pts = P
-        ? [V3(4, 18, 10), V3(20, 27, 13), V3(40, 36, 26), V3(76, 52, 52)]
-        : [V3(5, 16, 8), V3(21, 25, 11), V3(42, 31, 22), V3(82, 46, 46)];
+        ? [V3(4, 18, 10), V3(20, 27, 13), V3(36, 34, 24), V3(58, 44, 40)]
+        : [V3(5, 16, 8), V3(21, 25, 11), V3(38, 30, 20), V3(62, 40, 36)];
       const tg = [V3(13, 0.8, -3), V3(19, 0, -3.2), V3(26, -6, -4), V3(26, -14, -6)];
       pos = path(pts, e);
       tgt = path(tg, e);
@@ -502,7 +511,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       break;
     }
   }
-  pos.add(shake(t, shk, 1));
+  void shk;
   cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt), roll });
 }
 

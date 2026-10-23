@@ -4,8 +4,8 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Pawns } from '../../../heroes/gh-pawns.ts';
 import { Dust } from '../../../dust.ts';
 import { applyEnv } from '../../../heroes/gh-professor.ts';
-import { clamp01, easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
-import { InkSheet, Teletype, TT, carriageSmooth, type Schedule, type Stroke, type Return, type Note, type Underline } from './break-teletype.ts';
+import { clamp01, easeInOutCubic, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
+import { InkSheet, Teletype, TT, carriageAt, type Schedule, type Stroke, type Return, type Note, type Underline } from './break-teletype.ts';
 import { receipt } from './stage-hud.ts';
 import { BREAK } from '../copy.ts';
 
@@ -198,6 +198,25 @@ function strikeP(t: number, tau = 0.08) {
 }
 
 // ---------------------------------------------------------------- the camera
+/**
+ * The paper's position for the camera: the carriage averaged over a centred, bell-shaped window CAM_WIN s wide.
+ * r1 rode a 0.3 s box average of the carriage, so the frame stepped with every letter and whipped back with every
+ * carriage return (144 px a frame, wobbling). Centred and wide, the frame glides: it starts back a little before
+ * a return (the eye's anticipation) and settles after it, and the letters' steps vanish in the average.
+ */
+const CAM_WIN = 1.1;
+const CAM_TAPS = 40;
+function carriageCam(t: number) {
+  let a = 0;
+  let w = 0;
+  for (let i = 0; i < CAM_TAPS; i++) {
+    const u = (i + 0.5) / CAM_TAPS;
+    const k = 0.5 - 0.5 * Math.cos(2 * Math.PI * u);
+    a += k * carriageAt(S, t + (u - 0.5) * CAM_WIN);
+    w += k;
+  }
+  return a / w;
+}
 interface Cam {
   pos: THREE.Vector3;
   tgt: THREE.Vector3;
@@ -226,7 +245,7 @@ function readCam(ctx: SectionCtx, t: number, near: number): Cam {
   // the column the frame centres on: the middle of a full line, then the middle of the short red line
   // (portrait is narrow: it keeps whole lines in frame, so it never re-centres on the short red line)
   const col = lerp(READ_COL, P ? READ_COL - 1 : READ_NEAR_COL, near);
-  const x = carriageSmooth(S, t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
+  const x = carriageCam(t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
   const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.97 : READ_DIST * 0.5, near);
   const lookY = St.y + lerp(READ_LOOK_Y, 1.6, near);
   const tgt = V3(x, lookY, St.z - 0.6);
@@ -234,12 +253,13 @@ function readCam(ctx: SectionCtx, t: number, near: number): Cam {
   return { pos, tgt, fov: P ? 44 : 32, ap: lerp(READ_AP, READ_AP * 1.6, near), roll: 0, focus: V3(x, St.y + 0.6, St.z) };
 }
 
-function camAt(ctx: SectionCtx, t: number): Cam {
+/** the shot (the sheet or the macro) is picked by the output frame's time `ft`; moves run on `t` */
+function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   const St = TT.strike;
   const ret = T.returns;
   // B0: the sheet, as v2 left it: centred, a little over half the frame, a hair crooked
-  const sx = carriageSmooth(S, t);
+  const sx = carriageCam(t);
   const sheet: Cam = { pos: V3(sx + SHEET_CAM.x, SHEET_CAM.y, P ? SHEET_CAM.zP : SHEET_CAM.z), tgt: V3(sx, St.y + (P ? 7.5 : 9.5), St.z - 4), fov: P ? 40 : 30, ap: 0.05, roll: -0.035, focus: V3(sx, St.y + 9, St.z - 3) };
   // B1: a hard cut on "External" to the strike point, held (slugs flick up through the ribbon, the word lands)
   const mk = smooth(seg(t, T.first, T.firstEnd));
@@ -251,7 +271,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     roll: 0.015,
     focus: St.clone().add(V3(-1.0, 0.4, 0)),
   };
-  let c = t < T.first - MACRO_CUT_LEAD ? sheet : macro;
+  let c = ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
   // then out to the reading frame for the rest of the first thought, pushing in slowly through the break
   const push = smooth(seg(t, T.first, T.redAt));
   c = mixCam(c, readCam(ctx, t, 0.25 * push), easeInOutCubic(seg(t, T.firstEnd - 0.05, T.firstEnd + 0.6)));
@@ -260,9 +280,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
   // B5: the page, the machine, the lamp, and the one who wrote it
   const wide: Cam = { pos: V3(13, 33, P ? 104 : 74), tgt: V3(9, 17, 0), fov: P ? 40 : 30, ap: 0.05, roll: 0, focus: V3(10, 14, 2) };
   c = mixCam(c, wide, easeInOutCubic(seg(t, T.reveal, T.reveal + 1.7)));
-  // the held breath, and a kick on each red strike
-  c.pos.add(shake(t, 0.06, 23));
-  c.pos.add(V3(0, 0, -0.3 * strikeP(t) * smooth(clamp01((t - T.redAt) / 0.2)) * (1 - seg(t, T.reveal, T.reveal + 0.4))));
+  // (r1 added a handheld breath and a kick on every red letter: a buzz; the push in on the red line carries it)
   void ret;
   return c;
 }
@@ -336,7 +354,7 @@ const section: CinemaSection = {
     W.dust.mat.uniforms.uAmt.value = 0.0;
     W.dust.mat.uniforms.uScale.value = 1;
     // camera + grade
-    const c = camAt(ctx, t);
+    const c = camAt(ctx, t, sub.frameT);
     if (DEBUG_CAM) {
       c.pos.set(DEBUG_CAM[0], DEBUG_CAM[1], DEBUG_CAM[2]);
       c.tgt.set(DEBUG_CAM[3], DEBUG_CAM[4], DEBUG_CAM[5]);

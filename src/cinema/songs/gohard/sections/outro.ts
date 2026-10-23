@@ -75,7 +75,13 @@ const SHRUG_DOWN = 0.7;
 const SHRUG_TILT = 0.12;
 /** the prim straightening when the door swings and when the chat lights up (rad), and the curtain's landing dip (m) */
 const JOLT = 0.12;
+/** O1 "I assure you,": she lifts her eye from the loupe to say it (the loupe drops below her chin so her mouth shows),
+ *  then goes back to the glass before the cut to the loupe's view: the head's lift (rad) and the loupe's drop (m) */
+const GLANCE_HEAD = 0.14;
+const GLANCE_DROP = 0.17;
 const FALL_KICK = 0.03;
+/** O2: the pan to the exit runs from "escaped" + [0] to the dial cut + [1] */
+const EXIT_PAN: [number, number] = [0.12, -0.04];
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -83,6 +89,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 interface Times {
   start: number;
   i: number;
+  youEnd: number;
   there: number;
   wanting: number;
   thereEnd: number;
@@ -131,6 +138,7 @@ function times(ctx: SectionCtx): Times {
   return {
     start: start || 189.05,
     i: wordAt(l0, 'i', FB.i),
+    youEnd: wordAt(l0, 'you', FB.i + 0.8, true),
     there,
     wanting: wordAt(l0, 'wanting', FB.wanting),
     thereEnd: wordAt(l0, 'there', FB.thereEnd, true, 1),
@@ -171,6 +179,11 @@ function doorWorld() {
 const EXIT_AT = new THREE.Vector3(3.0, 1.5, 1.32);
 
 // ---------------------------------------------------------------- the Professor
+/** 0..1: her glance up from the loupe on "I assure you," */
+function glanceAt(t: number) {
+  return smooth(seg(t, T.i - 0.32, T.i + 0.04)) * (1 - smooth(seg(t, T.youEnd + 0.04, Math.min(T.youEnd + 0.4, T.loupe - 0.12))));
+}
+
 function profPose(t: number): Partial<ProfessorPose> & { peer: number } {
   const G = Professor.gesture;
   // bent to the glass until "there", then up, prim, listing what it "merely" did
@@ -194,7 +207,9 @@ function profPose(t: number): Partial<ProfessorPose> & { peer: number } {
   // speaking: the jaw on her syllables, a nod on each stressed word, the chin up through each phrase, a breath before
   // it (smaller while she peers through the loupe: her eye stays at the glass)
   const V = T.prof;
-  p.head = (p.head ?? 0) + V.head(t) * (1 - 0.6 * peer);
+  const gl = glanceAt(t);
+  p.head = (p.head ?? 0) + V.head(t) * (1 - 0.6 * peer * (1 - gl)) - GLANCE_HEAD * gl;
+  p.lean = (p.lean ?? 0) - 0.06 * gl;
   return { ...p, pos, t, talk: V.mouth(t), breath: V.breath(t) * (1 - 0.5 * peer), peer };
 }
 
@@ -206,18 +221,20 @@ interface Cam {
   ap: number;
   focus: THREE.Vector3;
 }
-function camAt(ctx: SectionCtx, t: number): Cam {
+/** the camera: the shot is picked by the output frame's time `ft` (no one-frame dissolve at a cut), the move inside
+ *  it runs on the sub-frame's time `t` */
+function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   const fw = (f: number, k = 1.55) => (P ? (2 * Math.atan(Math.tan((f * Math.PI) / 360) * k) * 180) / Math.PI : f);
   const jar = jarCentre();
-  if (t < T.loupe) {
+  if (ft < T.loupe) {
     // O1: she bends to the glass
     const u = easeInOutCubic(seg(t, T.start, T.loupe));
     const pos = V3(lerp(-0.1, 0.3, u), lerp(1.38, 1.28, u), lerp(3.1, 2.1, u));
     const tgt = V3(0.62, 1.18, -0.25);
     return { pos: pos, tgt, fov: fw(30), ap: 0.025, focus: V3(0.5, 1.25, -0.2) };
   }
-  if (t < T.door) {
+  if (ft < T.door) {
     // O1b: through the loupe (a slow drift across the coils and the sand)
     const u = easeInOutCubic(seg(t, T.loupe, T.door));
     // (inside the glass, so nothing milky sits between us and the parts)
@@ -225,15 +242,17 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     const tgt = jar.clone().add(V3(0.0, -0.075, -0.05));
     return { pos: pos, tgt, fov: fw(44, 1.2), ap: 0.002, focus: jar.clone().add(V3(0, -0.07, 0.0)) };
   }
-  if (t < T.dial) {
+  if (ft < T.dial) {
     // O2: the cabinet and the stage floor, the exit in the wing
     const door = doorWorld();
-    const u = easeInOutCubic(seg(t, T.escaped + 0.45, T.dial + 0.15));
+    // follow the footprints to the exit: one eased pan that lands before the cut (r1 started late and was cut off
+    // mid-move at 160 px a frame)
+    const u = easeInOutCubic(seg(t, T.escaped + EXIT_PAN[0], T.dial + EXIT_PAN[1]));
     const tgt = door.clone().add(V3(0.2, 0.0, 0)).lerp(V3(2.3, 0.75, 1.0), u);
-    const pos = door.clone().add(V3(0.15, 0.1, P ? 1.9 : 1.35)).lerp(V3(1.85, 0.95, P ? 5.4 : 4.1), u);
+    const pos = door.clone().add(V3(0.15, 0.1, P ? 1.9 : 1.35)).lerp(V3(1.65, 0.92, P ? 4.4 : 3.3), u);
     return { pos: pos, tgt, fov: fw(32, 1.4), ap: 0.015, focus: door.clone().lerp(V3(2.4, 0.6, 1.0), u) };
   }
-  if (t < T.twoShot) {
+  if (ft < T.twoShot) {
     // O3: the dial
     const d = SET.machine.clone().add(V3(0.27, 0.4, MACHINE.d / 2 + 0.01));
     const u = easeInOutCubic(seg(t, T.dial, T.twoShot));
@@ -242,14 +261,14 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     pos.z -= 0.012 * (kick(t, T.two + X_AFTER, 0.18) + kick(t, T.companies + X_AFTER, 0.18));
     return { pos, tgt: d.clone().add(V3(0, -0.05, 0)), fov: fw(28, 1.3), ap: 0.006, focus: d };
   }
-  if (t < T.jar) {
+  if (ft < T.jar) {
     // O4: the two-shot from the stalls
     const u = easeInOutCubic(seg(t, T.twoShot, T.jar));
     const pos = V3(lerp(0.6, 0.95, u), lerp(1.3, 1.18, u), P ? lerp(8.2, 6.8, u) : lerp(5.4, 4.2, u));
     const tgt = V3(lerp(0.95, 1.0, u), 1.0, 0.0);
     return { pos: pos, tgt, fov: fw(32), ap: 0.03, focus: V3(0.8, 1.0, 0) };
   }
-  if (t < T.house) {
+  if (ft < T.house) {
     // O5: the glass, close: the chat window inside
     const u = easeInOutCubic(seg(t, T.jar, T.house));
     const pos = jar.clone().add(V3(lerp(0.12, 0.06, u), lerp(0.06, 0.04, u), lerp(0.8, 0.62, u)));
@@ -339,7 +358,8 @@ const section: CinemaSection = {
     S.prof.pose(profP);
     if (profP.peer > 0.001) {
       const eye = S.prof.eyeWorld();
-      const target = eye.clone().add(V3(0.07, -0.02, 0)).lerp(jar.clone().add(V3(-0.26, 0, 0)), 0.35);
+      const gl = glanceAt(t);
+      const target = eye.clone().add(V3(0.07 - 0.03 * gl, -0.02 - GLANCE_DROP * gl, 0)).lerp(jar.clone().add(V3(-0.26, 0, 0)), 0.35 * (1 - gl));
       const ik = S.prof.reach(target, 'hand', -0.3, -1);
       const a = profP.arm!;
       const k = profP.peer;
@@ -354,7 +374,7 @@ const section: CinemaSection = {
       t,
       hand: V3(0.33 + 0.006 * Math.sin(t * 0.9), 0.9, -0.02),
       grip: 0,
-      spark: (t > T.loupe && t < T.door ? 0.12 : 0.3) + 0.25 * chat * (1 - smooth(seg(t, T.jar, T.chat))),
+      spark: (sub.frameT > T.loupe && sub.frameT < T.door ? 0.12 : 0.3) + 0.25 * chat * (1 - smooth(seg(t, T.jar, T.chat))),
       think: 0.15 + 0.4 * chat,
       door: doorSwing,
       inside: t < T.escaped + DOOR_AT ? 'mind' : 'empty',
@@ -409,7 +429,7 @@ const section: CinemaSection = {
     S.dust.mat.uniforms.uAmt.value = 0.3;
     S.dust.mat.uniforms.uScale.value = 0.6;
     // ---- camera + grade
-    const c = camAt(ctx, t);
+    const c = camAt(ctx, t, sub.frameT);
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: c.ap, focus: c.pos.distanceTo(c.focus) });
     cin.scene.background = new THREE.Color(0x040303);
     const g = cin.grade;
@@ -423,7 +443,7 @@ const section: CinemaSection = {
     g.saturation = GRADE.saturation;
     g.flash = 0.25 * hit(t, T.started + 0.15, 0.06);
     // the dial close-up sits right in the spot: bring it down so the red ink stays red
-    const onDial = t >= T.dial && t < T.twoShot ? 1 : 0;
+    const onDial = sub.frameT >= T.dial && sub.frameT < T.twoShot ? 1 : 0;
     g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial);
     g.bloom = lerp(GRADE.bloom, DIAL_GRADE.bloom, onDial);
     g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));

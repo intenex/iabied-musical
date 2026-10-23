@@ -1,4 +1,5 @@
 import type { ProfessorPose } from '../../../heroes/gh-professor.ts';
+import * as THREE from 'three';
 import { lerp } from '../../../kit/anim.ts';
 
 /** shared puppet animation helpers for the lecture-stage sections (intro, outro; builder A) */
@@ -52,4 +53,21 @@ export function wordAt(line: { words: { text: string; t0: number; t1: number }[]
   const ws = line?.words.filter((q) => norm(q.text) === norm(word)) ?? [];
   const x = ws[nth];
   return (end ? x?.t1 : x?.t0) ?? fb;
+}
+
+/**
+ * a crane from close to far that moves evenly ON SCREEN: the distance to the subject grows geometrically and the
+ * direction turns on a great circle (a lerped position whips near the subject and crawls at the far end; No. 04's v3
+ * crane from the pawn ran 180 px a frame)
+ */
+export function crane(fromPos: THREE.Vector3, fromLook: THREE.Vector3, toPos: THREE.Vector3, toLook: THREE.Vector3, u: number) {
+  const look = fromLook.clone().lerp(toLook, u);
+  const a = fromPos.clone().sub(fromLook);
+  const b = toPos.clone().sub(toLook);
+  const da = a.length();
+  const db = b.length();
+  const qa = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), a.clone().normalize());
+  const qb = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().normalize());
+  const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(qa.slerp(qb, u));
+  return { pos: look.clone().addScaledVector(dir, da * Math.pow(db / da, u)), look };
 }

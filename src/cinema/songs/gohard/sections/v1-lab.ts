@@ -355,12 +355,19 @@ export class LabSet {
   }
 
   /** the slam's camera kick: 1 at a landing, decaying */
+  /** the title slams' camera kick, 0..1 */
   kick(t: number, T: LabTimes) {
     let k = 0;
     for (const at of ['summer', 'twentySix', 'runs'] as const) {
+      // an eased rise (never a one-frame jump), then a settle
       const d = t - (T[at] - 0.05 + SLAM_DUR * 0.8);
-      if (d > 0) k = Math.max(k, Math.exp(-d / 0.12));
+      if (d > 0) k = Math.max(k, smoothRise(d / 0.06) * Math.exp(-Math.max(0, d - 0.06) / 0.12));
     }
     return k;
   }
+}
+
+function smoothRise(x: number) {
+  const u = x < 0 ? 0 : x > 1 ? 1 : x;
+  return u * u * (3 - 2 * u);
 }

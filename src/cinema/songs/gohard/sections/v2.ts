@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
+import { kick } from './stage-anim.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, lerp, clamp01 } from '../../../kit/anim.ts';
 import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
 import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
 import { buildFacade, buildBack, FAC, BACK, bookWorld, type Facade, type Back } from './v2-library.ts';
@@ -70,6 +71,17 @@ const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.4, back: 0.45, clo
 const CRATE_FROM = -6.5;
 const TAG_FLIP_LEAD = 0.08;
 /** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room */
+/** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
+const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
+const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
+/** the cut to the processing room lands this long before "slipped"; then the room frame pushes in this much (0..1 of
+ *  BACK_CAM.push) until the clock */
+const BACK_ROOM_CUT_LEAD = 0.06;
+const BACK_ROOM_DRIFT = 0.6;
+/** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
+const CLOCK_TILT_LEAD = 0.35;
+/** the map: the push into the lab starts on "around" and stops this far short of the windows (a gentler dive) */
+const MAP_PUSH_STOP = 0.75;
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.62, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.8, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -143,6 +155,8 @@ function timesFor(ctx: SectionCtx): Times {
     },
   };
 }
+/** the output frame's time (set each sub-frame in update): cuts inside a shot's pose are picked on it */
+let FT = 0;
 function shotAt(T: Times, t: number): Shot {
   const c = T.cut;
   if (t < c.facade) return 'split';
@@ -305,16 +319,16 @@ function facadeCam(T: Times, t: number, portrait = false) {
   const f0 = T.w('figured', 'figured');
   const key = T.w('figured', 'key');
   const face = T.w('figured', 'face');
-  // 1) low behind the swarm → 2) the lit window ("answer key") → 3) back and up to take in the name ("Hugging Face") → 4) up and over to the corner
-  const u1 = easeInOutCubic(seg(t, f0 - 0.1, key + 0.35));
-  const sitting = T.w('figured', 'sitting');
+  // 1) low behind the swarm → one slow push over the whole line to a frame that holds the lit window ("answer key")
+  // and the name ("Hugging Face") together → 2) up and over to the corner. (r1 dived in to the window in 1.3 s and
+  // straight back out for the name: a yo-yo at 80 px a frame.)
+  void key;
   const hug = T.w('figured', 'hugging');
-  const u2 = easeInOutCubic(seg(t, sitting - 0.05, hug + 0.12));
+  const u1 = easeInOutCubic(seg(t, f0 - 0.1, hug + 0.1));
   const turn = easeInOutCubic(seg(t, face + 0.25, face + 2.1));
-  let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, 2.15, 4.35, 7.6), u1);
-  let tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, 2.3, 4.85, 0), u1);
-  pos = lerpV(pos, portrait ? at(O, 0.4, 5.0, 18.5) : at(O, 1.0, 4.4, 13.4), u2);
-  tgt = lerpV(tgt, portrait ? at(O, 0.2, 6.3, 0) : at(O, 0.7, 6.0, 0), u2);
+  const M = portrait ? FACADE_MID_P : FACADE_MID;
+  let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, M.pos[0], M.pos[1], M.pos[2]), u1);
+  let tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
   pos = lerpV(pos, at(O, 14.5, 7.2, 9.5), turn);
   tgt = lerpV(tgt, at(O, 8.8, 0.6, -3.5), turn);
   // a slow drift on toward the alley until the wipe
@@ -620,19 +634,19 @@ function poseBack(ctx: SectionCtx, w: World, T: Times, t: number) {
     fog: [0.006, 0.01, 0.012],
     fogD: 0.01,
   });
-  // camera: locked on the crate while it arrives and the x-ray reads (a slow push), then on "slipped" a
-  // truck through the wall to the processing room
+  // camera: locked on the crate while it arrives and the x-ray reads (a slow push), then a hard cut on "slipped"
+  // to the processing room, held while the crate bursts through the shutter (r1 trucked 1.2 frame widths through
+  // the wall in 0.7 s: a 300 px-a-frame whip)
   const P = cin.portrait;
-  const go = easeInOutCubic(seg(t, slip - 0.06, thr + 0.12));
-  const push = seg(t, T.cut.back, slip);
+  const go = FT >= slip - BACK_ROOM_CUT_LEAD ? 1 : 0;
+  const push = go ? BACK_ROOM_DRIFT * seg(t, slip, T.cut.clock) : seg(t, T.cut.back, slip);
   const A = P ? BACK_CAM.portrait : BACK_CAM.landscape;
   const cx2 = lerp(A.door.x, A.room.x, go);
   const cy2 = lerp(A.door.y, A.room.y, go);
-  const dist = lerp(A.door.d - A.push * push, A.room.d, go);
+  const dist = (go ? A.room.d : A.door.d) - A.push * push;
   const fov = lerp(A.door.fov, A.room.fov, go);
   const crateZ = crateW.z;
-  const kick = shake(t, 0.03 * hit(t, thr + 0.18, 0.18), 3);
-  const pos = at(O, cx2 + kick.x, cy2 + 0.25 + kick.y, crateZ + dist);
+  const pos = at(O, cx2, cy2 + 0.25 - 0.03 * kick(t, thr + 0.18, 0.18), crateZ + dist);
   const tgt = at(O, cx2, cy2, crateZ);
   cin.shot(pos, tgt, { fov, aperture: 0.06, focus: dist });
   // the near rail sits just inside the bottom of the frame (horizontal parallax only)
@@ -688,7 +702,7 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   }
   // camera: a slow push on the clock, a tilt down to the desk for the keys, a hit on HIJACKED
   const push = easeInOutCubic(seg(t, T.cut.clock, master));
-  const tilt = easeInOutCubic(seg(t, master - 0.15, keysT + 0.1));
+  const tilt = easeInOutCubic(seg(t, T.w('thirteen', 'held') - CLOCK_TILT_LEAD, keysT + 0.15));
   const cx = cin.portrait ? 0 : 0.55;
   let pos = lerpV(at(O, cx + 0.3, 4.1, 10.6), at(O, cx + 0.1, 4.25, 9.0), push);
   let tgt = lerpV(at(O, cx, 4.2, -0.8), at(O, cx, 4.3, -0.8), push);
@@ -696,8 +710,7 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   // portrait: a crane up to look down on the desk, so the keys land clear of the counter
   pos = lerpV(pos, cin.portrait ? at(O, kx, 6.6, 10.4) : at(O, kx, 3.4, 8.6), tilt);
   tgt = lerpV(tgt, cin.portrait ? at(O, kx - 0.05, 1.7, 1.6) : at(O, kx - 0.05, 1.95, 1.2), tilt);
-  const kick = shake(t, 0.05 * hit(t, keysT, 0.15) + 0.07 * hit(t, hij, 0.2), 5);
-  pos.add(kick);
+  pos.y -= 0.05 * kick(t, keysT, 0.15) + 0.07 * kick(t, hij, 0.2);
   if (cin.portrait) {
     pos.z += 0.8;
     pos.y -= 0.4 * (1 - tilt);
@@ -754,8 +767,9 @@ function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
   const their = T.w('thenthey', 'their');
   const L = MAP.lab;
   const wide = { pos: at(O, 1.4, 4.9, 6.2), tgt: at(O, -0.2, 0, -0.1) };
-  const push = easeInOutCubic(seg(t, broke - 0.1, their + 0.45));
+  const push = easeInOutCubic(seg(t, T.w('thenthey', 'around') - 0.05, their + 0.45)) * MAP_PUSH_STOP;
   const close = { pos: at(O, L.x + 0.45, 1.05, L.z + 3.3), tgt: at(O, L.x + 0.05, 0.85, L.z + 0.2) };
+  void broke;
   const pos = lerpV(wide.pos, close.pos, push);
   const tgt = lerpV(wide.tgt, close.tgt, push);
   // a slow drift before the push
@@ -987,7 +1001,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     const u = easeInOutCubic(seg(t, T.cut.racks, T.cut.board + 0.2));
     pos = lerpV(at(O, -1.7, 1.15, 6.4), at(O, -0.6, 1.4, 4.6), u);
     tgt = lerpV(at(O, 0.4, 1.45, LAB.rackZ), at(O, 0.1, 1.55, LAB.rackZ), u);
-    pos.add(shake(t, 0.04 * hit(t, mach, 0.2), 9));
+    pos.y -= 0.04 * kick(t, mach, 0.2);
   } else if (shot === 'board') {
     // behind the racks, close on the board as it goes up and fills; on "behind the scenes" the
     // camera backs out through the gap in the rack row, so the red racks close in round the board
@@ -1005,7 +1019,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     // a whip toward the flashlight's source and back on "found"; a jolt on the rip
     const whip = Math.sin(Math.PI * seg(t, found - 0.2, found + 0.35)) * 0.6;
     tgt.x += whip;
-    pos.add(shake(t, 0.06 * hit(t, wiped + 0.05, 0.25) + 0.03 * hit(t, built, 0.2), 12));
+    pos.y -= 0.05 * kick(t, wiped + 0.05, 0.25) + 0.03 * kick(t, built, 0.2);
     fov = cin.portrait ? 58 : 40;
     focus = pos.distanceTo(BOARD_C);
     ap = 0.025;
@@ -1279,7 +1293,10 @@ const section: CinemaSection = {
   update(ctx, sub) {
     if (!W || !TT) return;
     const t = sub.t;
-    const shot = shotAt(TT, t);
+    // the shot is picked by the output frame's time (a cut never splits a frame's sub-frames into a one-frame
+    // dissolve); every move inside it runs on the sub-frame's time
+    FT = sub.frameT;
+    const shot = shotAt(TT, sub.frameT);
     if (shot === 'split') poseSplit(ctx, W, TT, sub);
     else if (shot === 'facade') {
       show(W, 'facade');

@@ -457,19 +457,26 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
 }
 
 /** camera, shots 1–2: each name gets its own spotlight; then the wide for the same move */
-export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean) {
+/** the cut to the wide on "Three" lands this long before the word; the wide then pushes in this far (m) */
+export const WIDE_CUT_LEAD = 0.08;
+export const WIDE_PUSH = 0.45;
+/** the cameras: which mind (or the wide) is picked by the output frame's time `ft` (a cut never splits a frame's
+ *  sub-frames); the push inside each runs on `t` */
+export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean, ft = t) {
   const w = T.w;
   const xs = portrait ? SLOT_X_P : SLOT_X;
-  // shot 1: the camera slides to each mind as it is named (landscape: a slow pan; portrait: hops)
-  const slot = t < spotOn(T, 1) ? 0 : t < spotOn(T, 2) ? 1 : 2;
+  // shot 1: a hard cut to each mind as it is named
+  const slot = ft < spotOn(T, 1) ? 0 : ft < spotOn(T, 2) ? 1 : 2;
   // a hard cut to each mind on its name (a pan smeared the placards), with a slow push inside each cut
   const pan = xs[slot];
   const push = seg(t, spotOn(T, slot), slot < 2 ? spotOn(T, slot + 1) : w.three);
-  const wideU = smooth(seg(t, w.three - 0.1, w.minds + 0.2));
+  // shot 2: a hard cut to the wide on "Three" (r1 pulled back from the kid in 0.9 s: 87 px a frame), a slow push
+  const wideU = ft >= w.three - WIDE_CUT_LEAD ? 1 : 0;
   const near = new THREE.Vector3(pan + 0.12 * push, 1.25 - 0.05 * push, (portrait ? 3.0 : 3.3) - 0.25 * push);
   // (looking a little low, so the placard sits above the lyric line)
   const nearLook = new THREE.Vector3(pan, portrait ? 1.0 : 0.86, -0.2);
-  const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4) : new THREE.Vector3(0, 1.75, 7.0);
+  const wp = smooth(seg(t, w.three - WIDE_CUT_LEAD, T.L[2]));
+  const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4 - WIDE_PUSH * wp) : new THREE.Vector3(0, 1.75, 7.0 - WIDE_PUSH * wp);
   const wideLook = new THREE.Vector3(0, portrait ? 1.6 : 1.55, -0.4);
   const pos = near.clone().lerp(wide, wideU);
   const look = nearLook.clone().lerp(wideLook, wideU);

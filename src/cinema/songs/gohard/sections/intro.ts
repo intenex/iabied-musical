@@ -281,10 +281,12 @@ function armAt(t: number) {
 }
 
 // ---------------------------------------------------------------- shots
-function camAt(ctx: SectionCtx, t: number) {
+/** the camera: the shot is picked by the output frame's time `ft` (so a cut never splits a frame's sub-frames into a
+ *  one-frame dissolve), the move inside it runs on the sub-frame's time `t` */
+function camAt(ctx: SectionCtx, t: number, ft = t) {
   const P = ctx.cin.portrait;
   const mx = SET.machine;
-  if (t < T.s2) {
+  if (ft < T.s2) {
     // S1: back of the house, a slow push in; a kick on the slam and the whip
     const u = easeInOutCubic(seg(t, 0, T.s2));
     const pos = V3(lerp(0.0, 0.35, u), lerp(0.95, 1.25, u), lerp(P ? 11.5 : 10.2, P ? 6.3 : 6.6, u));
@@ -296,7 +298,7 @@ function camAt(ctx: SectionCtx, t: number) {
     pos.y -= CAM_KICK * (kick(t, TITLE_SLAM[0], 0.18) + 0.6 * kick(t, TITLE_SLAM[1], 0.18) + 1.2 * kick(t, T.behold, 0.22));
     return { pos, tgt, fov: P ? 52 : S1_FOV, focus: pos.distanceTo(V3(0.2, 1.2, 0.2)), aperture: 0.02 };
   }
-  if (t < T.s3) {
+  if (ft < T.s3) {
     // S2: close on the machine, an arc across the glass
     const u = easeInOutCubic(seg(t, T.s2, T.s3));
     const c = mx.clone().add(V3(0, 1.11, -0.1));
@@ -305,7 +307,7 @@ function camAt(ctx: SectionCtx, t: number) {
     const pos = c.clone().add(V3(Math.sin(a) * R, lerp(0.1, 0.02, u), Math.cos(a) * R));
     return { pos, tgt: c, fov: P ? 46 : 30, focus: pos.distanceTo(c) - 0.05, aperture: 0.012 };
   }
-  if (t < T.s4) {
+  if (ft < T.s4) {
     // S3: the lecture, from the stalls: eye level, heads soft in the foreground, a slow drift right
     const u = easeInOutCubic(seg(t, T.s3, T.s4));
     // a slow dolly in and across: she is the subject, then her claim and the machine share the frame
@@ -313,7 +315,7 @@ function camAt(ctx: SectionCtx, t: number) {
     const tgt = V3(lerp(-1.0, -0.2, u), lerp(1.04, 0.98, u), 0.0);
     return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(V3(-1.1, 1.0, 0.2)), aperture: 0.035 };
   }
-  if (t < T.s4b) {
+  if (ft < T.s4b) {
     // S4a "Nah.": the Student leans in from the right and pushes his knight; a still frame holds his head (the
     // shades, the jaw on "Nah.") and his fingertip on the knight together, a slow drift in
     const u = easeInOutCubic(seg(t, T.s4, T.s4b));
@@ -389,7 +391,8 @@ const section: CinemaSection = {
     const profP = profPose(t);
     const profAim = (profP.pos as THREE.Vector3).clone().add(V3(0.35, 0.95, 0));
     const lectureAim = SET.profLecture.clone().lerp(SET.placard, 0.45).add(V3(0, 0.9, 0));
-    const followAt = t < T.s2 ? curtainSpot.clone().lerp(profAim, spotPan) : t < T.s3 ? profAim : lectureAim;
+    const ft = sub.frameT;
+    const followAt = ft < T.s2 ? curtainSpot.clone().lerp(profAim, spotPan) : ft < T.s3 ? profAim : lectureAim;
     const reveal = seg(t, T.behold, T.behold + 0.25);
     S.stage.pose({
       t,
@@ -397,13 +400,15 @@ const section: CinemaSection = {
       drop: 0,
       house: 1 - smooth(seg(t, 0.3, 1.6)),
       wash: 1 - smooth(seg(t, OPEN_AT, OPEN_AT + OPEN_DUR + 0.6)),
-      spot: t < T.s2 ? 0.75 + 0.25 * spotPan : 1,
+      spot: ft < T.s2 ? 0.75 + 0.25 * spotPan : 1,
       mspot: 0.35 + 0.65 * reveal,
-      back: 1 - 0.75 * smooth(seg(t, T.s4b - 0.05, T.s4b + 0.05)),
+      back: ft < T.s4b ? 1 : 0.25,
       foot: 0.7 + 0.3 * smooth(seg(t, 0, 1.6)),
       followAt,
       machineAt: SET.machine.clone().add(V3(0, 0.95, 0)),
-      footFrom: t < T.s2 ? V3(0.0, 0.14, 1.94) : t < T.s4 ? V3(-1.2, 0.14, 1.94) : V3(1.6, 0.14, 1.94),
+      // the footlight key steers the big shadows on the backdrop; in S4a it stays stage left, so the Student's own
+      // shadow falls away to the right and his black profile reads against the lit wall
+      footFrom: ft < T.s2 ? V3(0.0, 0.14, 1.94) : ft < T.s4b ? V3(-1.2, 0.14, 1.94) : V3(1.6, 0.14, 1.94),
       flash: hit(t, T.behold + 0.1, 0.06),
       titleAt: TITLE_SLAM,
       titleFallAt: OPEN_AT + 0.15,
@@ -490,7 +495,7 @@ const section: CinemaSection = {
     S.dust.mat.uniforms.uAmt.value = 0.35;
     S.dust.mat.uniforms.uScale.value = 0.6;
     // ---- camera + grade
-    const c = camAt(ctx, t);
+    const c = camAt(ctx, t, ft);
     if (DEBUG_CAM) {
       c.pos.set(DEBUG_CAM[0], DEBUG_CAM[1], DEBUG_CAM[2]);
       c.tgt.set(DEBUG_CAM[3], DEBUG_CAM[4], DEBUG_CAM[5]);

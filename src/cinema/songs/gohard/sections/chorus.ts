@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
-import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
+import { kick } from './stage-anim.ts';
 import { ChessArrow, ChessGame, ChessLights, ChessTag, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
 import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
@@ -242,6 +243,13 @@ function spanAt(S: State, t: number): Span {
 }
 
 // ---------------------------------------------------------------- cameras
+/** a camera kick on a hit (m): one eased dip that settles (stage-anim kick), never handheld noise */
+const CAM_KICK = 0.04;
+/** MOVES: where the camera looks at the start and the end of the four moves (one slow drift between them) */
+/** ch3's march: the camera follows the marching pawn's position averaged over TRACK_WIN s (TRACK_TAPS samples) */
+const TRACK_WIN = 1.2;
+const TRACK_TAPS = 24;
+const MOVES_AIM = [new THREE.Vector3(1.2, 0.22, -0.4), new THREE.Vector3(2.0, 0.28, -1.9)];
 interface Cam {
   pos: THREE.Vector3;
   tgt: THREE.Vector3;
@@ -287,7 +295,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       }
       const c: Cam = { pos: mix3(pos0, pos1, e), tgt, fov: P ? 56 : 38, ap: 0.03, roll: v === 2 ? 0.05 : -0.02 };
       c.focus = c.pos.distanceTo(mid.clone().add(V3(0, 0.5, 0)));
-      c.pos.add(shake(t, 0.02 * hit(t, T.call1, 0.2), 3));
+      c.pos.y -= CAM_KICK * 0.6 * kick(t, T.call1, 0.2);
       return c;
     }
     case 'card': {
@@ -301,36 +309,29 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const c: Cam = { pos: mid.clone().add(V3(Math.sin(arc) * dd + (P ? 0.1 : 0.2), (P ? 0.45 : 0.42) + 0.12 * Math.sin(Math.PI * u), Math.cos(arc) * dd)), tgt: mid.clone(), fov: P ? 50 : 33, ap: 0.034 };
       const rack = smooth(seg(t, T.doesnt - 0.25, T.doesnt + 0.1)) * (1 - smooth(seg(t, T.wants2 - 0.1, T.wants2 + 0.2)));
       c.focus = c.pos.distanceTo(mix3(cs.card, cs.placard, rack));
-      const fm = flipMotion(t, [T.wants1 + FLIP_AFTER_WANTS, T.wants2 + FLIP_AFTER_WANTS]);
-      c.pos.add(shake(t, 0.012 + 0.03 * fm.kick + 0.025 * hit(t, T.itw2, 0.15), 5));
+      c.pos.y -= CAM_KICK * 0.7 * (kick(t, T.wants1 + FLIP_AFTER_WANTS, 0.14) + kick(t, T.wants2 + FLIP_AFTER_WANTS, 0.14) + 0.8 * kick(t, T.itw2, 0.15));
       return c;
     }
     case 'moves': {
-      // one high three-quarter view of the king's side; the frame leans toward each move as it lands
-      const keys = [T.guards - 0.1, T.queen, T.trap, T.gap, T.game, sp.t1];
-      const tg = [V3(0.9, 0.2, 0.2), V3(1.6, 0.25, 0.4), V3(2.4, 0.25, -0.9), V3(1.2, 0.25, -1.7), V3(2.4, 0.3, -2.5), V3(2.5, 0.3, -2.8)];
-      let tgt = tg[0];
-      for (let i = 0; i < keys.length - 1; i++) {
-        const k = easeInOutCubic(seg(t, keys[i] - 0.15, keys[i + 1] - 0.15));
-        if (t >= keys[i] - 0.15) tgt = mix3(tg[i], tg[i + 1], k);
-      }
+      // one high three-quarter view of the king's side, every move in frame; one slow push and drift toward the
+      // mate across the whole line (r1 re-aimed at each move as it landed: four quick pans in three seconds)
+      const tgt = mix3(MOVES_AIM[0], MOVES_AIM[1], e);
       const pos = P ? mix3(V3(5.6, 8.4, 8.6), V3(5.2, 7.8, 7.4), e) : mix3(V3(7.2, 5.4, 7.6), V3(6.4, 5.0, 6.6), e);
       if (v === 1) pos.add(V3(-1.2, 0.6, 0.8));
       if (v === 2) pos.add(V3(0.6, -0.8, 0.4));
       const c: Cam = { pos, tgt, fov: P ? 54 : 36, ap: 0.03 };
       c.focus = c.pos.distanceTo(tgt);
-      const k = [T.queen, T.trap, T.gap, T.game].reduce((a, x) => a + hit(t, x, 0.13), 0);
-      c.pos.add(shake(t, 0.035 * k, 7));
+      c.pos.y -= CAM_KICK * 0.6 * [T.queen, T.trap, T.gap, T.game].reduce((a, x) => a + kick(t, x, 0.13), 0);
       return c;
     }
     case 'same': {
       if (v === 2) {
         // ch3: high over the card on the table as it turns back to the definition and takes the stamp
         const at = STAMP_AT(P);
-        const st = hit(t, T.want4 + STAMP_AFTER_WANT, 0.14);
+        const st = kick(t, T.want4 + STAMP_AFTER_WANT, 0.14);
         const c: Cam = { pos: at.clone().add(P ? V3(0.1, lerp(4.6, 4.2, e), 1.9) : V3(0.25, lerp(3.4, 3.05, e), 2.0)), tgt: at.clone().add(V3(0, 0, -0.1)), fov: P ? 50 : 36, ap: 0.018 };
         c.focus = c.pos.distanceTo(at);
-        c.pos.add(shake(t, 0.06 * st, 9));
+        c.pos.y -= CAM_KICK * 1.2 * st;
         return c;
       }
       const king = sq('g8');
@@ -340,7 +341,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const tgt = mix3(sq('g8').add(V3(0.2, 0.3, 0.4)), P ? V3(2.15, 1.5, -4.0) : V3(2.05, 0.95, -3.7), up);
       const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.032 };
       c.focus = c.pos.distanceTo(mix3(sq('g8').add(V3(0.3, 0.2, 0.2)), V3(2.2, 0.9, -4.4), up));
-      c.pos.add(shake(t, 0.035 * hit(t, T.same, 0.15), 9));
+      c.pos.y -= CAM_KICK * 0.7 * kick(t, T.same, 0.15);
       void king;
       return c;
     }
@@ -363,10 +364,16 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
     case 'vault':
     default: {
       const k = easeInOutCubic(seg(t, sp.t0, T.test + 0.6));
-      const shakeAmt = 0.04 * hit(t, T.hard6, 0.18) + 0.02 * hit(t, T.locked, 0.2);
+      const shakeAmt = CAM_KICK * (kick(t, T.hard6, 0.18) + 0.5 * kick(t, T.locked, 0.2));
       if (v === 2) {
         // ch3: high as the walls rise, then down behind the marching pawn, then the hero angle on the new queen
-        const pz = S.game.posOf('e2', t);
+        // the pawn marches a square a beat: the camera tracks its average over a beat or so, so it glides instead of
+        // stepping with every square (r1 stepped: kinks of 11–21 px a frame on each beat)
+        const pz = new THREE.Vector3();
+        for (let i = 0; i < TRACK_TAPS; i++) {
+          const uu = (i + 0.5) / TRACK_TAPS;
+          pz.addScaledVector(S.game.posOf('e2', t + (uu - 0.5) * TRACK_WIN), 1 / TRACK_TAPS);
+        }
         const high = P ? V3(1.4, 7.6, 11.5) : V3(1.8, 6.6, 10.8);
         const highT = V3(0.4, 0.3, -1.0);
         const track = P ? V3(pz.x + 0.9, 2.2, pz.z + 4.6) : V3(pz.x + 1.4, 1.7, pz.z + 4.3);
@@ -379,7 +386,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
         const tgt = mix3(mix3(highT, trackT, u1), heroT, u2);
         const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: lerp(0.025, 0.04, u2) };
         c.focus = c.pos.distanceTo(mix3(mix3(highT, pz.clone().add(V3(0, 0.4, 0)), u1), sq('e8').add(V3(0, 0.8, 0)), u2));
-        c.pos.add(shake(t, shakeAmt + 0.03 * hit(t, breachAt(T), 0.2), 11));
+        c.pos.y -= shakeAmt + CAM_KICK * 0.7 * kick(t, breachAt(T), 0.2);
         return c;
       }
       if (v === 1) {
@@ -390,7 +397,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
         const tgt = mix3(V3(0.6, 0.4, -1.6), V3(BREACH_X, 0.9, -7.0), out);
         const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.025 };
         c.focus = c.pos.distanceTo(mix3(V3(0.6, 0.4, -2), V3(BREACH_X, 0, -6), out));
-        c.pos.add(shake(t, shakeAmt, 11));
+        c.pos.y -= shakeAmt;
         return c;
       }
       // ch1: over the near wall as the walls rise, then down into the box toward the far wall and its crack
@@ -400,7 +407,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const end = P ? V3(2.6, 3.4, 1.8) : V3(2.8, 3.0, 2.2);
       const c: Cam = { pos: mix3(pos, end, 0.6 * k2), tgt: mix3(tgt, V3(2.6, 1.0, -4.2), 0.7 * k2), fov: P ? 56 : 38, ap: 0.025 };
       c.focus = c.pos.distanceTo(c.tgt);
-      c.pos.add(shake(t, shakeAmt, 11));
+      c.pos.y -= shakeAmt;
       return c;
     }
   }
@@ -497,7 +504,9 @@ const section: CinemaSection = {
     const t = sub.t;
     const T = S.T;
     const v = T.v;
-    const sp = spanAt(S, t);
+    // the shot is picked by the output frame's time (a cut never splits a frame's sub-frames into a one-frame
+    // dissolve); everything moves on the sub-frame's time
+    const sp = spanAt(S, sub.frameT);
     const P = ctx.cin.portrait;
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
     ctx.cin.scene.background = new THREE.Color(0x010102);

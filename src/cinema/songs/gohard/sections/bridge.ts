@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
-import { seg, shake, hit } from '../../../kit/anim.ts';
+import { seg, hit } from '../../../kit/anim.ts';
+import { kick } from './stage-anim.ts';
 import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
 import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
 import { buildMinds, poseMinds, cameraMinds, TABLE_H, type MindsSet } from './bridge-minds.ts';
@@ -69,12 +70,12 @@ function slate(ctx: SectionCtx) {
   c.restore();
 }
 
-function shotMinds(ctx: SectionCtx, t: number) {
+function shotMinds(ctx: SectionCtx, t: number, ft = t) {
   const T = W.T;
   W.minds.group.visible = true;
   poseMinds(W.minds, T, t, ctx.cin.portrait);
-  const cam = cameraMinds(T, t, ctx.cin.portrait);
-  cam.pos.add(shake(t, 0.004 + 0.02 * hit(t, T.w.move, 0.2), 21));
+  const cam = cameraMinds(T, t, ctx.cin.portrait, ft);
+  cam.pos.y -= 0.02 * kick(t, T.w.move, 0.2);
   // (a small aperture: the placards on the table fronts must stay readable)
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: MINDS_APERTURE, focus: cam.pos.distanceTo(new THREE.Vector3(cam.look.x, 0.85, 0.3)) });
 }
@@ -85,7 +86,7 @@ const BOARDS_CAM = {
   look: new THREE.Vector3(0, 0.55, -0.35),
   posP: new THREE.Vector3(0.2, 6.2, 3.6),
   lookP: new THREE.Vector3(0.0, 0.5, -0.75),
-  crane: 0.9,
+  crane: 1.4,
 };
 
 function shotBoards(ctx: SectionCtx, t: number) {
@@ -111,7 +112,7 @@ function shotBoards(ctx: SectionCtx, t: number) {
   const look = wide.look.clone().lerp(P ? BOARDS_CAM.lookP : BOARDS_CAM.look, u);
   const drift = smooth(seg(t, T.L[3], T.L[4]));
   pos.y -= 0.25 * drift;
-  pos.add(shake(t, 0.004 + 0.015 * (hit(t, T.w.scarce, 0.2) + hit(t, T.w.guard2, 0.2) + hit(t, T.w.gap, 0.2)), 23));
+  pos.y -= 0.015 * (kick(t, T.w.scarce, 0.2) + kick(t, T.w.guard2, 0.2) + kick(t, T.w.gap, 0.2));
   ctx.cin.shot(pos, look, { fov: P ? 52 : 40, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
   // (after the camera: the step labels hang in front of it)
   poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), P, ctx.cin.camera);
@@ -123,7 +124,7 @@ function shotAd(ctx: SectionCtx, t: number) {
   const t0 = T.L[4] - CUT_LEAD;
   poseAdvert(W.ad, T, t, t0);
   const cam = cameraAdvert(T, t, t0, ctx.cin.portrait);
-  cam.pos.add(shake(t, 0.004 + 0.012 * (hit(t, T.w.quit, 0.2) + hit(t, T.w.selling, 0.2)), 25));
+  cam.pos.y -= 0.012 * (kick(t, T.w.quit, 0.2) + kick(t, T.w.selling, 0.2));
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.015, focus: cam.pos.distanceTo(cam.look) });
   ctx.cin.scene.background = new THREE.Color('#1A120C');
   ctx.cin.grade.vignette = 0.45;
@@ -192,7 +193,7 @@ const section: CinemaSection = {
       m.game.group.position.y = TABLE_H + 0.058;
       if (m.term) m.term.visible = true;
     });
-    if (s <= 2) shotMinds(ctx, t);
+    if (s <= 2) shotMinds(ctx, t, sub.frameT);
     else if (s <= 4) shotBoards(ctx, t);
     else shotAd(ctx, t);
     void sub;
