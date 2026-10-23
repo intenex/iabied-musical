@@ -59,8 +59,11 @@ export function callout(
   const vw = value ? c.measureText(value).width : 0;
   mono(c, Math.round(13 * k), 500);
   const boxW = Math.max(tw, vw) + pd * 2;
-  const Wc = c.canvas.width;
-  const Hc = c.canvas.height;
+  // the frame in design units: the HUD draws under the cinema's scale transform, so the canvas's
+  // device size divided by that scale (at the design size the scale is 1 and nothing changes)
+  const tf = c.getTransform();
+  const Wc = c.canvas.width / (Math.abs(tf.a) || 1);
+  const Hc = c.canvas.height / (Math.abs(tf.d) || 1);
   const m = Math.round(Math.min(Wc, Hc) * CALLOUT_SAFE);
   let right = lx > x;
   const fits = (rt: boolean) => (rt ? lx + 28 + boxW <= Wc - m : lx - 28 - boxW >= m);
