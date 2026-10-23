@@ -79,6 +79,10 @@ export interface LyricLook {
   clearFirst?: boolean;
 }
 
+/** after an outgoing line has faded, how long the scrim/slip takes to ease back to the newer line's width
+ * (it keeps the outgoing line's full width while that line is still visible, so the old line's ends never
+ * hang past the paper; No. 12's poem-slip hand-offs, mv-12 2026-10-23) */
+const SLIP_SETTLE = 0.25;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
 
@@ -313,6 +317,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!mine || !only || only(l)));
   // every lead on screen (whoever draws it), so a line can make room for its successor
   const leadAll = active(leads, false);
+  // this call's lead lines that faded within SLIP_SETTLE: they size the scrim's width (only) as it eases back
+  const leaving = leads
+    .map((l, i) => ({ l, w: only ? handed(leads, i) : win(leads, i) }))
+    .filter(({ l, w }) => t > w.vanish && t <= w.vanish + SLIP_SETTLE && (!only || only(l)));
   const back = active(backs, true);
   if (!leadAll.some(({ l }) => !only || only(l)) && !back.length) return;
   const H = cin.H;
@@ -351,21 +359,27 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   let maxWidth = 0;
   let span = 0;
   let rise = 0;
-  // a line on its way out (its successor already in) gives up its room on the
-  // scrim as it fades, so the scrim eases back to one line instead of snapping
-  // (No. 12's chorus hand-offs: the poem slip jumped from two lines to one)
   const newest = drawn[drawn.length - 1];
-  const keep = (d: (typeof all2)[number]) => {
-    if (d === newest) return 1;
-    // (a hand-off can cut the window short of the line's end: keep the fade inside it)
-    const x = seg(t, Math.min(Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish - 0.12), d.w.vanish);
-    return 1 - x * x * x; // late, so the paper stays under the words while they're still visible
-  };
+  // the scrim keeps an outgoing line's full room (width and height) while that line is still visible,
+  // so its ends never hang past the paper, then eases back to the newer line over SLIP_SETTLE once it
+  // has gone (below); keep() is no longer applied here
   for (const d of [...drawn].reverse()) {
-    const k = keep(d);
-    maxWidth += Math.max(0, Math.max(...d.lay.rows.map((r) => r.width)) - maxWidth) * k;
-    span += Math.max(0, d.off + blockH(d.lay) - span) * k;
-    rise += Math.max(0, d.off - rise) * k;
+    maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
+    span = Math.max(span, d.off + blockH(d.lay));
+    rise = Math.max(rise, d.off);
+  }
+  if (drawn.length) {
+    for (const g of leaving) {
+      const x = seg(t, g.w.vanish, g.w.vanish + SLIP_SETTLE);
+      const f = 1 - x * x * (3 - 2 * x);
+      const lay = layout(cin, clock, g.l, look, false);
+      // where it sat when it left: just older than every line still on screen (the stacking loop above)
+      const first = all2[0];
+      const offG = look.place === 'high' && first ? push + (blockH(lay) + 12) * easeOut(seg(t, first.w.appear, first.w.appear + 0.3)) : push;
+      maxWidth += Math.max(0, Math.max(...lay.rows.map((r) => r.width)) - maxWidth) * f;
+      span += Math.max(0, offG + blockH(lay) - span) * f;
+      rise += Math.max(0, offG - rise) * f;
+    }
   }
   let backH = 0;
   for (const b of backLays) {
