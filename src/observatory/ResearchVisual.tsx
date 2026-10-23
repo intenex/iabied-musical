@@ -24,6 +24,7 @@ import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
 import { GoalMisgeneralizationLab } from './GoalMisgeneralizationLab.tsx';
 import { WeakSupervisionLab } from './WeakSupervisionLab.tsx';
 import { PreferenceRewardLab } from './PreferenceRewardLab.tsx';
+import { CotControlLab } from './CotControlLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -231,6 +232,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='off-switch-game'&&!compact)return <OffSwitchGameLab/>;
  if(study.id==='weak-to-strong'&&!compact)return <WeakSupervisionLab/>;
  if(study.id==='rlhf-preferences'&&!compact)return <PreferenceRewardLab/>;
+ if(study.id==='cot-controllability'&&!compact)return <CotControlLab/>;
  if(study.id==='reward-tampering'&&!compact)return <RewardTamperingLab/>;
  if(study.id==='shutdown-resistance'&&!compact)return <ShutdownEvidenceLab/>;
  if(study.id==='evaluation-awareness'&&!compact)return <BrowseCompRouteLab/>;

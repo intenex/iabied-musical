@@ -1,10 +1,49 @@
-.tcp-preview{max-width:430px;width:100%;margin:auto;color:#edbd74;contain:layout style}.tcp-intro{text-align:center;line-height:1.5;margin:0 0 5px}.tcp-intro span{display:block;font-size:11px;color:#9db5c8}.tcp-intro strong{display:block;font-size:17px;font-weight:500;color:#e0e8e8}.tcp-preview svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 12px 12px #0007)}.tcp-preview svg text{font:9px var(--ob-mono,monospace);fill:#a8c4d0;letter-spacing:.025em}.tcp-wire{stroke:#365562;stroke-width:2;fill:none}.tcp-signal{fill:none;stroke:#f0d6a8;stroke-width:3;stroke-dasharray:12 240;stroke-dashoffset:260;opacity:0}.tcp-rule{opacity:.45;transition:opacity .2s}.tcp-rule[data-active=true]{opacity:1}.tcp-preview svg .tcp-rule-name{fill:#e1d9c7;font-size:11px}.tcp-preview svg .tcp-rule-copy{fill:#a4c0cc;font-size:10px}.tcp-verdict circle{fill:#10232c;stroke:#536d74}.tcp-verdict text{fill:#7d97a5;font:22px var(--ob-sans,system-ui)}.tcp-verdict[data-visible=true][data-accept=true] circle{stroke:#8ed8cb;fill:#193b36}.tcp-verdict[data-visible=true][data-accept=true] text{fill:#b0ecda}.tcp-verdict[data-visible=true][data-accept=false] circle{stroke:#e5b480;fill:#3f2f27}.tcp-verdict[data-visible=true][data-accept=false] text{fill:#f0c899}.tcp-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 12px}.ob-app[data-theme=optical] .tcp-inputs button{display:block;min-height:52px;padding:8px 6px;border:1px solid #b4c8d34d;background:#152a36;box-shadow:none;color:#e1e7e5;font-size:12px;line-height:1.5;border-radius:7px;letter-spacing:0;cursor:pointer}.tcp-inputs button span{display:block;color:#a6bbc7;font-size:10px}.ob-app[data-theme=optical] .tcp-inputs button:hover{transform:none;border-color:#edbd74;background:#26323a}.tcp-result{margin:14px 12px 0;min-height:78px;padding:12px 0 0;border-top:1px solid #a5bac533}.tcp-result>span{font:10px var(--ob-mono,monospace);color:#e4c28e}.tcp-result p{color:#b6c9d4;font-size:12px;line-height:1.55;margin:7px 0 0}.tcp-foot{margin:0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #a5bac526;padding-top:6px}.tcp-foot p{font-size:10px;color:#8fa8b7;line-height:1.5;margin:0}.tcp-playback{display:flex;gap:4px;align-items:center}.ob-app[data-theme=optical] .tcp-playback button{min-height:44px;min-width:54px;border:0;box-shadow:none;background:transparent;color:#cad8df;padding:5px;font-size:10px;letter-spacing:0;cursor:pointer}.ob-app[data-theme=optical] .tcp-playback button:hover{color:#f1d1a2;transform:none}.tcp-playback>span{font-size:10px;color:#8fa8b7}.tcp-preview[data-step="0"] .tcp-shape-signal{animation:tcp-trace .95s linear both}.tcp-preview[data-step="1"] .tcp-color-signal{animation:tcp-trace .95s linear both}.tcp-preview[data-running=false] .tcp-signal{animation-play-state:paused}@keyframes tcp-trace{0%{stroke-dashoffset:260;opacity:0}10%,80%{opacity:1}100%{stroke-dashoffset:-10;opacity:0}}@media(max-width:680px){.tcp-preview{max-width:350px}.tcp-intro strong{font-size:15px}.tcp-intro span{font-size:10px}.tcp-inputs,.tcp-result,.tcp-foot{margin-left:3px;margin-right:3px}.tcp-result{min-height:92px}.tcp-foot p{font-size:9px}}@media(prefers-reduced-motion:reduce){.tcp-preview *{animation:none!important;transition:none!important}}
-.tcp-readout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 12px 12px;font-size:12px;color:#a6bfca;line-height:1.5}.tcp-readout>span{display:flex;gap:7px;justify-content:center}.tcp-readout strong{font-weight:500;color:#e3ddce}.tcp-preview svg .tcp-rule-name{font-size:13px}.tcp-preview svg .tcp-rule-copy{font-size:12px}@media(max-width:680px){.tcp-readout{margin-left:0;margin-right:0;font-size:11px;gap:5px}}
-
-/* Keep the optional preview readable at the narrowest supported entrance. */
-.tcp-preview :is(.tcp-intro span,.tcp-readout,.tcp-inputs button span,.tcp-result>span,.tcp-foot p,.tcp-playback>span){font-size:12px}
-.ob-app[data-theme=optical] .tcp-preview .tcp-playback button{font-size:12px}
-.tcp-preview .tcp-foot,.tcp-preview .tcp-playback{flex-wrap:wrap}
-.tcp-preview svg text{font-size:18px;letter-spacing:0}
-.tcp-preview svg :is(.tcp-rule-name,.tcp-rule-copy){font-size:18px}
-.tcp-preview svg .tcp-verdict text{font-size:22px}
+.tcp-preview{max-width:430px;width:100%;margin:auto;color:#edbd74;contain:layout style}
+.tcp-intro{text-align:center;line-height:1.5;margin:0 0 5px}
+.tcp-intro span{display:block;font-size:12px;color:#9db5c8}
+.tcp-intro strong{display:block;font-size:17px;font-weight:500;color:#e0e8e8}
+.tcp-preview svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 12px 12px #0007)}
+.tcp-preview svg text{font:18px var(--ob-mono,monospace);fill:#a8c4d0;letter-spacing:0}
+.tcp-wire{stroke:#365562;stroke-width:2;fill:none}
+.tcp-signal{fill:none;stroke:#f0d6a8;stroke-width:3;stroke-dasharray:12 240;stroke-dashoffset:260;opacity:0}
+.tcp-rule{opacity:.45;transition:opacity .2s}
+.tcp-rule[data-active=true]{opacity:1}
+.tcp-preview svg .tcp-rule-name{fill:#e1d9c7}
+.tcp-preview svg .tcp-rule-copy{fill:#a4c0cc}
+.tcp-specimen[data-previous=true]{opacity:.8}
+.tcp-preview svg .tcp-before-label{fill:#9bb4c0}
+.tcp-preview svg .tcp-now-label{fill:#edbd74}
+.tcp-change-arrow{stroke:#edbd74;stroke-width:2;fill:none}
+.tcp-verdict circle{fill:#10232c;stroke:#536d74}
+.tcp-preview svg .tcp-verdict text{font:22px var(--ob-sans,system-ui)}
+.tcp-verdict[data-accept=true] circle{stroke:#8ed8cb;fill:#193b36}
+.tcp-verdict[data-accept=true] text{fill:#b0ecda}
+.tcp-verdict[data-accept=false] circle{stroke:#e5b480;fill:#3f2f27}
+.tcp-verdict[data-accept=false] text{fill:#f0c899}
+.tcp-readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 12px 12px;font-size:12px;color:#a6bfca;line-height:1.5}
+.tcp-readout>div{text-align:center;padding:7px 3px;border:1px solid #a5bac526;border-radius:7px;background:#14283166}
+.tcp-readout>div[data-changed=true]{border-color:#edbd7488;background:#493c2e40}
+.tcp-readout>div>span{display:block}
+.tcp-readout strong{display:flex;justify-content:center;gap:7px;color:#e3ddce;font-size:13px;font-weight:500}
+.tcp-readout .tcp-previous-verdict{color:#9cb4c1}
+.tcp-readout .tcp-verdict-arrow{color:#c6b494}
+.tcp-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 12px}
+.ob-app[data-theme=optical] .tcp-inputs button{display:block;min-height:52px;padding:8px 6px;border:1px solid #b4c8d34d;background:#152a36;box-shadow:none;color:#e1e7e5;font-size:12px;line-height:1.5;border-radius:7px;letter-spacing:0;cursor:pointer}
+.tcp-inputs button span{display:block;color:#a6bbc7;font-size:12px}
+.ob-app[data-theme=optical] .tcp-inputs button:hover{transform:none;border-color:#edbd74;background:#26323a}
+.ob-app[data-theme=optical] .tcp-preview button:focus-visible{outline:2px solid #edbd74;outline-offset:3px}
+.tcp-result{margin:14px 12px 0;min-height:100px;padding:12px 0 10px;border-top:1px solid #a5bac533}
+.tcp-result>span{font:12px var(--ob-mono,monospace);color:#e4c28e}
+.tcp-result p{color:#b6c9d4;font-size:12px;line-height:1.55;margin:7px 0 0}
+.tcp-foot{margin:0 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid #a5bac526;padding-top:6px}
+.tcp-foot p{font-size:12px;color:#8fa8b7;line-height:1.5;margin:0}
+.tcp-playback{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ob-app[data-theme=optical] .tcp-playback button{min-height:44px;min-width:54px;border:0;box-shadow:none;background:transparent;color:#cad8df;padding:5px;font-size:12px;letter-spacing:0;cursor:pointer}
+.ob-app[data-theme=optical] .tcp-playback button:hover{color:#f1d1a2;transform:none}
+.tcp-playback>span{font-size:12px;color:#8fa8b7}
+.tcp-preview[data-step="0"] .tcp-shape-signal{animation:tcp-trace .95s linear both}
+.tcp-preview[data-step="1"] .tcp-color-signal{animation:tcp-trace .95s linear both}
+.tcp-preview[data-running=false] .tcp-signal{animation-play-state:paused}
+@keyframes tcp-trace{0%{stroke-dashoffset:260;opacity:0}10%,80%{opacity:1}100%{stroke-dashoffset:-10;opacity:0}}
+@media(max-width:680px){.tcp-preview{max-width:350px}.tcp-intro strong{font-size:15px}.tcp-inputs,.tcp-readout,.tcp-result,.tcp-foot{margin-left:3px;margin-right:3px}.tcp-readout{gap:5px}.tcp-readout strong{gap:5px}}
+@media(prefers-reduced-motion:reduce){.tcp-preview *{animation:none!important;transition:none!important}}
