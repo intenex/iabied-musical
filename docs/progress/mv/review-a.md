@@ -7,7 +7,7 @@ Tools (no repo changes): an image-motion probe on the rendered mp4s (cuts, one-f
 Evidence stills (gitignored, local): `out/review/mv/review-a/` (JPEG). Each defect names its file.
 
 ## Status (RESUME HERE for this review)
-- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). Resumed ~11:05 UTC: Nos. 10 and 17 done; No. 16 in progress (added by the director: special attention to the talking people).
+- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). Resumed ~11:05 UTC; **all four films reviewed** (07, 10, 17, 16). Nothing left in flight.
 
 ## No. 07 Hopes and Copes (`hopes-and-copes-new-{720p,720x1280}.mp4`, vs the r1 release)
 
@@ -74,3 +74,21 @@ Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4.5/
 Checked and fine: the climbers' hands and feet on the rungs (no pass-through seen at 30 fps), the national-security billboard (114-118), the FATAL RUNG CALCULATOR (119-125), the blacks with the red ?? (51.5-53.5, 108-110, 173-175.5: the "boom", on purpose), the end NOTICE.
 
 Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4.5/4.5 · Depth 4/4 · Camera 4/4 (113.63) · Type 4.5/4 (ORP) · Sync 4/4 · Idea 5/5 · Lyrics 4/4 · Clarity 4/4 · Style 5/5.
+
+## No. 16 I Don't Want to Be Alarmist (`i-dont-want-to-be-alarmist-new-{720p,720x1280}.mp4`, vs the r1 release)
+
+**Verdict: at Nos. 01-03's level for camera, staging and wit; the talkers are much better but remain its weakest element.** The cameras are calm (probe, release to new: moves over 40 px/frame 13 to 5 in 16:9, 12 to 8 in 9:16; jerks 52 to 24 and 66 to 26; what's left over 40 is the quartet's pop, the calendar pages flying at 135, the cartoon ship's gag at 166 and cuts), the cuts no longer jolt the frame, and the film's three media (the tinted silent reels, the white-line cartoon, the burning picture palace) read as real. Nothing is worse than the release. Sheets: `out/review/mv/review-a/16-sheet-{16x9,9x16}-NN.jpg`.
+
+### The talking people (the director's special attention)
+- **Clearly better than the release.** At 30 fps the crooner's mouth now opens and closes through in-betweens and holds shapes across syllables (`16-crooner-mouth-12.8-30fps-new-top-release-bottom.jpg`: the release jumps between a closed line and a dark ring); the head lifts into a phrase and drifts instead of nodding on the beat; Midgley's eyes have pupils; the barbershop quartet rises with an eased pop and a small overshoot (`16-quartet-pop-47.95-30fps.jpg`); the megaphone comes up to his lips and turns side-on so his face stays visible (63-65, 108-110, 195-197); the knob reaches arc out and let go downwards.
+- **Still unnatural, in the close-ups only** (see defect 1). At the wide and mid sizes (the parlour 41-45, the quartet, the deck, the final's fire) the talkers read as period mechanical figures and the smoothed speech fits the style. In the close-ups the face is too big to hide the limits of the sculpt.
+
+### Defects (ranked, worst first)
+1. **The crooner's close-ups read as a stone bust whose lips move (12.5-14.2 "Oh, just a teeny one!", 57.4-58.9 "I don't want to be alarmist", both aspects).** `16-crooner-close-12.6-15fps.jpg`, `16-crooner-close-57.4-15fps.jpg`, `16-crooner-knob-46.0-15fps.jpg`. The eyes are closed for the whole song, the jaw doesn't drop (only the lips part a few pixels), and at 57.4-58.9 the window's haze washes the face so the mouth barely reads at all. To a first-time viewer he's singing with his eyes shut and his teeth together. The builder notes this needs a new sculpt, not polish; I agree, and it's the main gap to the user's "make the talkers smoother and natural". *Fix should achieve:* in the close-ups, a visible jaw drop on the open vowels ("teeny", "alarmist"), eyelids that open (half-lidded, crooner-sleepy) at least at phrase starts and on "teeny", and the 57.4 close lit so the mouth reads through the haze.
+2. **The lifeboat boarding doesn't read (v2, 81.0-82.6, both aspects).** `16-boarding-81.0.jpg`, `16-9x16-boarding-81.2.jpg`. In 16:9 the lady turns and walks out of frame right, and only her hat comes back in at the bottom right; in 9:16 she turns her back and walks toward the lens until her hat and back fill the bottom of the frame. Either way nobody sees her step down into Boat No. 8, which is the point of the verse (the people who left the "safe" ship lived). Dim, and the builder's own open item. *Fix should achieve:* one clear, lit beat of her stepping over the rail and down into the boat, framed in both aspects.
+3. **Half a second of pure white (bridge burn, 172.0-172.5, both aspects).** The cartoon burns through to a full white frame before the cut to the projector. On purpose (the lamp), but at phone brightness it's a flash. *Fix should achieve:* keep the burn, but let the white peak below full and shorter (or let the burning edges show), so it reads as the lamp, not a blank frame.
+4. **The first lyric line pre-rolls over the title card's credits (2.4-2.9, both aspects).** `16-title-lyric-2.65-new-left-release-right.jpg`. As the push nears THE TRANQUIL's title, the "Folks, I don't want to be alarmist…" box arrives over "a TEENY-TONE programme / introduced by THE CROONER". Same as the release (the new push is a little closer, so both credit lines are under the box). *Fix should achieve:* the line arrives after the cut to the crooner (or the push stops with the credits clear of it).
+
+Checked and fine: the hand-wash for the press (34.5-36: the hands go into the basin), the knob reaches (46, 91, 178: the gloved hand meets the knob), "Imagine that!" (217-219, the lyric beside him, not over him), the 9:16 framings of the parlour, the cards and the final (the subject whole in every sheet), the cartoon's Sinclair caption and the 1914 line, the end card.
+
+Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4.5/4.5 · Type 4.5/4.5 · Sync 4/4 · Idea 5/5 · Lyrics 4/4 · Clarity 4/4 (the boarding) · Style 4.5/4.5; the talking close-ups are a 3 next to Nos. 01-03.
