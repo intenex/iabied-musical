@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import { HomeCityWalk } from './HomeCityWalk.tsx';
 import { CITY_BLOCKS_REQUESTED, cityPlan, cityTripSeconds, cityRoutePath, cityWalkAt } from './home-city-model.ts';
@@ -41,15 +41,63 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
   const [keepPark, setKeepPark] = useState(presentation === 'story');
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [walkTime, setWalkTime] = useState(0);
+  const [sequence, setSequence] = useState<{ from: boolean; to: boolean; time: number } | null>(null);
+  const lastChange = useRef<{ from: boolean; to: boolean } | null>(null);
+  const worldRef = useRef<SVGSVGElement>(null);
+  const [worldVisible, setWorldVisible] = useState(false);
   const plan = cityPlan(keepPark);
   const walk = cityWalkAt(plan, walkTime);
   const route = cityRoutePath(plan);
   const motion = useHomeMotion<HTMLDivElement>();
+  const tracing = sequence !== null;
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => setWorldVisible(entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .08)), { threshold: .08 });
+    if (worldRef.current) observer.observe(worldRef.current);
+    return () => observer.disconnect();
+  }, []);
+  // A resumed frame excludes time spent paused, offscreen, or in a hidden tab.
+  useEffect(() => {
+    if (!tracing || !motion.running || !worldVisible) return;
+    let frame = 0, previous = 0;
+    const tick = (now: number) => {
+      const delta = previous ? Math.min(now - previous, 80) : 0;
+      previous = now;
+      setSequence(current => current && current.time + delta < 6400 ? { ...current, time: current.time + delta } : null);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [tracing, motion.running, worldVisible]);
+  useEffect(() => { if (motion.reduced) setSequence(null); }, [motion.reduced]);
+  function traceChange(from: boolean, to: boolean) {
+    lastChange.current = { from, to };
+    setSequence(!motion.paused && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { from, to, time: 0 } : null);
+  }
   function changeCondition(value: boolean) {
+    if (presentation === 'story') traceChange(keepPark, value);
     setKeepPark(value);
     // A phone visitor can reach the request before its consequence is in view.
     if (matchMedia('(max-width:720px)').matches) requestAnimationFrame(() => motion.ref.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
   }
+  const time = sequence?.time ?? 6400;
+  const build = Math.max(0, Math.min(1, (time - 3600) / 1400));
+  const parkAmount = sequence ? Number(sequence.from) + (Number(sequence.to) - Number(sequence.from)) * build : Number(keepPark);
+  const visualKeepPark = parkAmount >= .5;
+  const visualPlan = cityPlan(visualKeepPark);
+  const visualRoute = cityRoutePath(visualPlan);
+  const phase = time < 1500 ? 'request' : time < 2600 ? 'planner' : time < 3600 ? 'site' : time < 5200 ? 'build' : 'consequence';
+  const requestProgress = Math.min(1, time / 1500);
+  const siteProgress = Math.max(0, Math.min(1, (time - 2600) / 1000));
+  const selectedSite = keepPark ? [534, 390] : [224, 328];
+  const pointOnCurve = (p: number, start: number[], control: number[], end: number[]) => start.map((value, index) => (1 - p) ** 2 * value + 2 * (1 - p) * p * control[index]! + p ** 2 * end[index]!);
+  const requestPoint = pointOnCurve(requestProgress, [353, 362], [438, 302], [494, 150]);
+  const siteControl = keepPark ? [584, 224] : [344, 160];
+  const sitePoint = pointOnCurve(siteProgress, [494, 150], siteControl, selectedSite);
+  const phaseText = phase === 'request' ? (keepPark ? 'Send: three blocks + keep our park.' : 'Send: three blocks. No park condition.')
+    : phase === 'planner' ? (keepPark ? 'The park is ruled out.' : 'The park is the nearest allowed site.')
+    : phase === 'site' ? (keepPark ? 'Choose the site beyond the river.' : 'Choose the site inside the park.')
+    : phase === 'build' ? 'The same three blocks. A different place.'
+    : keepPark ? 'Park kept. A longer way home.' : 'Homes nearby. Our park replaced.';
   const result = keepPark
     ? 'The park stays. Three new apartment blocks go to the edge of town, with a longer journey. What else did we leave out?'
     : 'Three new apartment blocks, close to town. But the park is gone. The request never said to keep it.';
@@ -58,17 +106,19 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
       <label className="future-condition"><input type="checkbox" checked={keepPark} onChange={event => changeCondition(event.target.checked)} aria-describedby={`${id}-condition-hint`}/><span>Keep our park.</span></label>
       <span id={`${id}-condition-hint`} className="future-condition-hint">{keepPark ? 'Remove the condition to compare.' : 'Try adding one condition.'}</span>
     </div>;
-  const outcomes = <><div className="future-outcomes" aria-label="Plan comparison" data-blocks={CITY_BLOCKS_REQUESTED}>
-      <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{keepPark ? 'Longer' : 'Shorter'}</strong></span>
+  const pending = tracing && time < 5200;
+  const outcomes = <><div className="future-outcomes" aria-label="Plan comparison" aria-busy={pending} data-blocks={CITY_BLOCKS_REQUESTED}>
+      <span><small>New blocks</small><strong>+{CITY_BLOCKS_REQUESTED}</strong></span><span><small>Our park</small><strong>{pending ? 'Choosing…' : keepPark ? 'Kept' : 'Replaced'}</strong></span><span><small>Journey</small><strong>{pending ? 'Choosing…' : keepPark ? 'Longer' : 'Shorter'}</strong></span>
     </div>
-    <p className="future-consequence" aria-live="polite" aria-atomic="true">{result}</p>
-    {presentation === 'story' && <HomeCityWalk keepPark={keepPark} active={comparisonOpen} cityRunning={motion.running} onTime={setWalkTime}/>}
+    <p className="future-consequence" aria-live="polite" aria-atomic="true">{pending ? 'Follow the request through the planner. Then compare what this plan keeps and what it gives up.' : result}</p>
+    {presentation === 'story' && <HomeCityWalk keepPark={keepPark} active={comparisonOpen} cityRunning={motion.running && !tracing} onTime={setWalkTime}/>}
     <p className="future-illustration-note">Two sites fit three blocks. This toy planner picks the nearest allowed site. Real AI may not follow our revisions; this is no safety test.</p></>;
-  return <div ref={motion.ref} className={`future-scene ${className}`} data-presentation={presentation} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'}>
+  return <div ref={motion.ref} className={`future-scene ${className}`} data-presentation={presentation} data-motion={motion.running ? 'running' : 'paused'} data-plan={plan.id} data-stage={keepPark ? 'revised' : 'proposal'} data-tracing={tracing} data-trace-phase={tracing ? phase : undefined} data-trace-time={sequence ? Math.round(time) : undefined}>
     <div className="future-scene-top"><span>{presentation === 'story' ? 'A place to live. A place worth keeping.' : 'A small version of a much bigger question'}</span><span className="future-model-label">{presentation === 'story' ? 'An illustrated example' : 'A toy planner'}</span></div>
+    {tracing && <div className="future-trace-steps" aria-label="Following your request"><span data-current={phase === 'request'}><b>1</b> Request</span><i aria-hidden="true">→</i><span data-current={phase === 'planner' || phase === 'site'}><b>2</b> Choose a site</span><i aria-hidden="true">→</i><span data-current={phase === 'build' || phase === 'consequence'}><b>3</b> Tradeoff</span></div>}
     {presentation === 'interactive' && request}
-    <svg className="future-world" viewBox="0 100 640 360" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
-      <title id={`${id}-title`}>The same housing request, with one condition changed</title><desc id={`${id}-desc`}>{result} Both sites fit three blocks. This toy planner chooses the nearest site the request allows. The journey lengths belong to this drawing, not a real city.</desc>
+    <svg ref={worldRef} className="future-world" viewBox="0 100 640 360" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
+      <title id={`${id}-title`}>The same housing request, with one condition changed</title><desc id={`${id}-desc`}>{tracing ? phaseText : result} Both sites fit three blocks. This toy planner chooses the nearest site the request allows. The journey lengths belong to this drawing, not a real city.</desc>
       <defs>
         <radialGradient id={`${id}-sky`}><stop stopColor="#35647d" stopOpacity=".5"/><stop offset=".6" stopColor="#172d48" stopOpacity=".25"/><stop offset="1" stopColor="#06101c" stopOpacity="0"/></radialGradient>
         <linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#38635e"/><stop offset=".38" stopColor="#1b4144"/><stop offset="1" stopColor="#102430"/></linearGradient>
@@ -93,17 +143,17 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
         <Tree x={350} y={274} size={.73}/><Tree x={292} y={234} size={.6}/>
 
       </g>
-      <g className="future-park-ground"><path d="m108 332 115-52 113 51-115 53Z" fill="#315f43" stroke="#a7ba80" strokeWidth="1.5"/><path d="m125 332 99-44 93 43-97 44Z" fill="#537747" stroke="#9bc088" strokeWidth=".7"/><path d="m129 334 92 41 88-40" fill="none" stroke="#b6bf85" strokeWidth="2" opacity=".5"/><path d="M142 330q31-30 58-13t39 22q34 9 60-13" fill="none" stroke="#dbc89b" strokeWidth="7"/><ellipse cx="218" cy="346" rx="29" ry="13" fill={`url(#${id}-water)`} stroke="#a6c5b7" strokeWidth="1"/><path className="future-pond-ripple" d="M200 346q19 7 38-2" fill="none" stroke="#d0e8d5" strokeWidth="1"/>
+      <g className="future-park-ground" style={{ opacity: .12 + .88 * parkAmount, filter: 'none' }}><path d="m108 332 115-52 113 51-115 53Z" fill="#315f43" stroke="#a7ba80" strokeWidth="1.5"/><path d="m125 332 99-44 93 43-97 44Z" fill="#537747" stroke="#9bc088" strokeWidth=".7"/><path d="m129 334 92 41 88-40" fill="none" stroke="#b6bf85" strokeWidth="2" opacity=".5"/><path d="M142 330q31-30 58-13t39 22q34 9 60-13" fill="none" stroke="#dbc89b" strokeWidth="7"/><ellipse cx="218" cy="346" rx="29" ry="13" fill={`url(#${id}-water)`} stroke="#a6c5b7" strokeWidth="1"/><path className="future-pond-ripple" d="M200 346q19 7 38-2" fill="none" stroke="#d0e8d5" strokeWidth="1"/>
         <g className="future-park-life"><Tree x={133} y={325} size={.9}/><Tree x={175} y={304} size={1.05}/><Tree x={280} y={326} size={1.05}/><Tree x={250} y={302} size={.8}/><Tree x={306} y={335} size={.55}/><Lamp x={149} y={342}/><path d="m157 346 22 10v5l-22-10Z" fill="#d8ac76" stroke="#f0d8ac" strokeWidth=".5"/><path d="m160 352-1 7m16 0-1 7" stroke="#2d3e40" strokeWidth="2"/>
           <g transform="translate(291 345)"><path d="M-12 0v-23l23 10v23" fill="none" stroke="#efd09b" strokeWidth="2.5"/><path d="m-10-25 13-6 11 13-12 4Z" fill="#cd9b68"/><path d="m3-13-4 14 16 8" fill="none" stroke="#a8c8ba" strokeWidth="2"/><path d="m-5-11-7 16" stroke="#bfd9ce" strokeWidth="1"/></g>
           <g className="future-park-cyclist" aria-hidden="true"><Cyclist/></g><Person x={185} y={339} color="#eeb986" size={.85}/><Person x={256} y={356} color="#b5d4cb" size={.85}/><Person x={269} y={365} color="#e6c46c" size={.58}/>
         </g>
       </g>
-      <g className="future-park-proposal"><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings"><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
-      <g className="future-distant-site"><path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#091c2b" stroke="#51758a" strokeWidth=".7"/><path d="m448 399 92-43 76 35-92 44Z" fill="#25444b" stroke="#82a7ad" strokeWidth=".8"/><path d="m460 399 65 29 77-37" fill="none" stroke="#a3c9cb" strokeDasharray="3 5" strokeWidth="1"/>
-        <g className="future-remote-homes"><Home x={478} y={402} height={70} id={id} proposed/><Home x={531} y={378} height={82} id={id} proposed/><Home x={581} y={405} height={70} id={id} proposed/></g>
+      <g className="future-park-proposal" style={{ opacity: 1 - parkAmount }}><path d="m103 333 122-57 118 54-123 58Z" fill="#29577d44" stroke="#c0ecff" strokeWidth="1" strokeDasharray="5 4"/><g className="future-park-plan-buildings" style={{ transform: `scaleY(${.05 + .95 * (1 - parkAmount)})` }}><Home x={162} y={332} height={95} id={id} proposed/><Home x={224} y={305} height={112} id={id} proposed/><Home x={285} y={337} height={96} id={id} proposed/></g></g>
+      <g className="future-distant-site" style={{ opacity: .25 + .75 * parkAmount }}><path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#091c2b" stroke="#51758a" strokeWidth=".7"/><path d="m448 399 92-43 76 35-92 44Z" fill="#25444b" stroke="#82a7ad" strokeWidth=".8"/><path d="m460 399 65 29 77-37" fill="none" stroke="#a3c9cb" strokeDasharray="3 5" strokeWidth="1"/>
+        <g className="future-remote-homes" style={{ opacity: parkAmount, transform: `translateY(${12 * (1 - parkAmount)}px)` }}><Home x={478} y={402} height={70} id={id} proposed/><Home x={531} y={378} height={82} id={id} proposed/><Home x={581} y={405} height={70} id={id} proposed/></g>
       </g>
-      <g className="future-long-road"><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#172c3b" strokeWidth="16"/><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#c3b492" strokeWidth="11"/><path className="future-commute" d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#fff1c8" strokeWidth="2" strokeDasharray="4 13"/><path d="M349 416v18m68-11v15m58-29v16" stroke="#60818d" strokeWidth="4"/><path d="m388 414 11 1 1 5-11-1Z" fill="#e8c996" stroke="#fff0cd" strokeWidth=".6"/></g>
+      <g className="future-long-road" style={{ opacity: parkAmount }}><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#172c3b" strokeWidth="16"/><path d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#c3b492" strokeWidth="11"/><path className="future-commute" d="M291 359Q334 426 408 422T500 411" fill="none" stroke="#fff1c8" strokeWidth="2" strokeDasharray="4 13"/><path d="M349 416v18m68-11v15m58-29v16" stroke="#60818d" strokeWidth="4"/><path d="m388 414 11 1 1 5-11-1Z" fill="#e8c996" stroke="#fff0cd" strokeWidth=".6"/></g>
       <g className="future-tower" transform="translate(173 90) scale(.65)">
         <ellipse cx="494" cy="288" rx="86" ry="29" fill="#020b16"/>
         <path d="m414 279 79-39 83 38-78 42Z" fill={`url(#${id}-metal)`} stroke="#b5deef" strokeWidth=".8"/><path d="m414 279 84 41v12l-84-41Zm84 41 78-42v12l-78 42Z" fill="#1b344c" stroke="#658899" strokeWidth=".5"/>
@@ -113,14 +163,23 @@ export function LuminousField({ className = '', presentation = 'interactive' }: 
         <ellipse className="future-core-aura" cx="494" cy="62" rx="52" ry="47" fill={`url(#${id}-light)`}/><g className="future-crown"><path d="m465 60 29-15 29 15-29 16Z" fill="#153b50" stroke="#bef9f5" strokeWidth=".8"/><path d="m465 60 29 16 29-16v12l-29 16-29-16Z" fill={`url(#${id}-glass)`} stroke="#9ad1e8" strokeWidth=".8"/><text x="494" y="66" textAnchor="middle" fill="#e1ffff" fontFamily="system-ui" fontWeight="600" fontSize="14">AI</text></g>
       </g>
       <path className="future-request-signal" d="M353 362Q421 325 474 304" fill="none" stroke="#edcf96" strokeWidth="1.4" strokeDasharray="4 7" opacity=".5"/>
-      <g className="future-current-journey" aria-hidden="true"><path d={route} fill="none" stroke="#0b1a28" strokeWidth="11" strokeLinejoin="round"/><path d={route} fill="none" stroke="#f2d59d" strokeWidth="2" strokeDasharray="4 5"/><circle cx={plan.route.at(-1)![0]} cy={plan.route.at(-1)![1]} r="5" fill="#f5d699" stroke="#102539" strokeWidth="2"/></g>
+      <g className="future-current-journey" style={{ opacity: tracing && time < 5000 ? 0 : 1 }} aria-hidden="true"><path d={visualRoute} fill="none" stroke="#0b1a28" strokeWidth="11" strokeLinejoin="round"/><path d={visualRoute} fill="none" stroke="#f2d59d" strokeWidth="2" strokeDasharray="4 5"/><circle cx={visualPlan.route.at(-1)![0]} cy={visualPlan.route.at(-1)![1]} r="5" fill="#f5d699" stroke="#102539" strokeWidth="2"/></g>
       <g className="future-people"><path d="m316 385 40-21 45 21-40 21Z" fill={`url(#${id}-metal)`} stroke="#9cbec9" strokeWidth=".7"/><path d="m316 385 45 21v9l-45-21Zm45 21 40-21v9l-40 21Z" fill="#173247" stroke="#7691a2" strokeWidth=".5"/><path d="m335 357 23-11 26 12-25 12Z" fill="#dbc399" stroke="#ffedc8" strokeWidth=".8"/><path d="m335 357 24 13v13l-24-13Zm24 13 25-12v13l-25 12Z" fill="#3a5356" stroke="#acbdb3" strokeWidth=".7"/><path d="m342 356 16-7 18 8-17 9Z" fill="#193a42" stroke="#bde6d6" strokeWidth=".9"/><Person x={326} y={386} color="#d7e5df" size={1.1}/><Person x={393} y={400} color="#e5b277" size={1.1}/><path d="m331 365 12-5m43 17-14-8" stroke="#f1d0a5" strokeWidth="3" strokeLinecap="round"/></g>
-      <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill={keepPark ? '#c7e4ba' : '#e4b7a8'}>{keepPark ? 'OUR PARK STAYS' : 'PARK REPLACED'}</text><g className="future-proposal-label"><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">THREE NEW BLOCKS</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-remote-label" x="534" y="452" textAnchor="middle" fill="#c5dedf" fontSize="11">THREE NEW BLOCKS</text><text className="future-distance-label" x="350" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
-      {comparisonOpen ? <g className="future-walk-manual" transform={`translate(${walk.point[0]} ${walk.point[1]})`} aria-hidden="true"><Person x={0} y={0} size={1} color="#fff1cb"/></g> : <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>}
+      <g className="future-world-labels" fontFamily="system-ui" fontSize="12" fontWeight="500"><text x="191" y="406" textAnchor="middle" fill={visualKeepPark ? '#c7e4ba' : '#e4b7a8'}>{visualKeepPark ? 'OUR PARK STAYS' : 'PARK REPLACED'}</text><g className="future-proposal-label" style={{ opacity: 1 - parkAmount }}><rect x="147" y="111" width="150" height="27" rx="13.5" fill="#0b2036" stroke="#97c8e3" strokeOpacity=".6" strokeWidth=".8"/><text x="222" y="129" textAnchor="middle" fill="#d0efff" fontSize="11">THREE NEW BLOCKS</text><path d="M222 139v27" stroke="#97c8e3" strokeWidth=".8" strokeDasharray="2 3"/></g><text className="future-remote-label" style={{ opacity: parkAmount }} x="534" y="452" textAnchor="middle" fill="#c5dedf" fontSize="11">THREE NEW BLOCKS</text><text className="future-distance-label" style={{ opacity: parkAmount }} x="350" y="452" textAnchor="middle" fill="#ecd1a5">A LONGER WAY HOME</text></g>
+      {tracing ? null : comparisonOpen ? <g className="future-walk-manual" transform={`translate(${walk.point[0]} ${walk.point[1]})`} aria-hidden="true"><Person x={0} y={0} size={1} color="#fff1cb"/></g> : <g key={plan.id} className="future-journey-traveler" style={{ offsetPath: `path('${route}')`, '--future-trip': `${cityTripSeconds(plan)}s` } as CSSProperties} aria-hidden="true"><Person x={0} y={0} size={.8} color="#fff1cb"/></g>}
+      {tracing && <g className="future-request-trace" aria-hidden="true">
+        <path d="M353 362Q438 302 494 150" fill="none" stroke="#071522" strokeWidth="9"/>
+        <path d="M353 362Q438 302 494 150" fill="none" stroke="#ffe1a2" strokeWidth="4" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - requestProgress}/>
+        {time >= 1500 && <><ellipse cx="494" cy="139" rx="43" ry="22" fill="#efce8b22" stroke="#ffe1a2" strokeWidth="3"/><circle cx="494" cy="139" r="8" fill="#ffe9b6"/></>}
+        {time >= 2600 && <><path d={`M494 150Q${siteControl.join(' ')} ${selectedSite.join(' ')}`} fill="none" stroke="#071522" strokeWidth="9"/><path d={`M494 150Q${siteControl.join(' ')} ${selectedSite.join(' ')}`} fill="none" stroke="#ffe1a2" strokeWidth="4" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - siteProgress}/></>}
+        {time >= 3600 && <ellipse cx={selectedSite[0]} cy={selectedSite[1]} rx="59" ry="29" fill="#ffe1a216" stroke="#ffe1a2" strokeWidth="3"/>}
+        {keepPark && time >= 1500 && <g><path d="m103 333 122-57 118 54-123 58Z" fill="none" stroke="#c7edb4" strokeWidth="3"/><g transform="translate(221 351)"><rect x="-12" y="-8" width="24" height="20" rx="4" fill="#173f35" stroke="#d1f6be" strokeWidth="2"/><path d="M-7-8v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#d1f6be" strokeWidth="3"/><circle r="2" fill="#d1f6be"/></g></g>}
+        {time < 3600 && <g transform={`translate(${time < 2600 ? requestPoint[0] : sitePoint[0]} ${time < 2600 ? requestPoint[1] : sitePoint[1]})`}><circle r="19" fill="#102c3d" stroke="#ffe1a2" strokeWidth="2"/><rect x="-11" y="-8" width="22" height="16" rx="2" fill="#ffe6ae"/><path d="m-10-7 10 8 10-8" fill="none" stroke="#5b513b" strokeWidth="2"/></g>}
+      </g>}
     </svg>
     {presentation === 'interactive' ? outcomes : <>
-      <div className="future-story-caption"><p aria-live="polite">{keepPark ? 'Three new blocks. Our park stays. But home is farther away.' : 'We asked for new homes. We forgot to say: keep our park.'}</p><button type="button" className="future-motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'City animation off: reduced motion' : motion.paused ? 'Play city illustration' : 'Pause city illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? 'Play motion' : 'Pause motion'}</button></div>
-      <details className="future-story-details" onToggle={event => setComparisonOpen(event.currentTarget.open)}><summary>{keepPark ? 'What if we forget the park?' : 'Can we keep the park?'} <span aria-hidden="true">+</span></summary>{request}{outcomes}</details>
+      <div className="future-story-caption"><p aria-live="polite">{tracing ? phaseText : keepPark ? 'Three new blocks. Our park stays. But home is farther away.' : 'We asked for new homes. We forgot to say: keep our park.'}</p><button type="button" className="future-motion-control" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced ? 'City animation off: reduced motion' : motion.paused ? 'Play city illustration' : 'Pause city illustration'}>{motion.reduced ? 'Motion off' : motion.paused ? 'Play motion' : 'Pause motion'}</button></div>
+      <details className="future-story-details" onToggle={event => setComparisonOpen(event.currentTarget.open)}><summary>{keepPark ? 'What if we forget the park?' : 'Can we keep the park?'} <span aria-hidden="true">+</span></summary>{request}{lastChange.current && <button type="button" className="future-trace-replay" onClick={() => { const change = lastChange.current; if (change) traceChange(change.from, change.to); }} disabled={motion.reduced || motion.paused}>Replay the request → plan <span aria-hidden="true">↺</span></button>}{outcomes}</details>
     </>}
   </div>;
 }

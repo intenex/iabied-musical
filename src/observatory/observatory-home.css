@@ -23,7 +23,7 @@
 @media(max-width:370px){.oh-home .oh-hero{padding-left:16px;padding-right:16px}.ob-app[data-theme="optical"] .oh-home .oh-hero h1{font-size:35px}.oh-home .oh-hero-lede{font-size:16px}.oh-hero-story{font-size:12px}.oh-home .oh-hero-art .future-scene-bottom{display:block}.oh-home .oh-hero-art .future-scene-bottom p{margin-top:10px}.oh-first-experiment{margin-left:16px;margin-right:16px}.oh-first-experiment h2{font-size:32px}.oh-home .oh-inference{margin-left:16px;margin-right:16px}.oh-deeper-workshop{margin-left:16px;margin-right:16px}.oh-deeper-workshop>summary strong{font-size:18px;max-width:230px}}
 
 /* Let the musical lead. Each deeper activity opens only when it is wanted. */
-.oh-home .oh-hero { align-items: center; padding-top: 48px; padding-bottom: 48px; }
+.oh-home .oh-hero { align-items: start; padding-top: 48px; padding-bottom: 48px; }
 .oh-home .oh-hero-copy { padding-top: 0; }
 .oh-home .oh-hero-story { margin-bottom: 25px; }
 .oh-experiment-disclosure, .oh-source-disclosure { margin: 0 4.7vw; border-top: 1px solid var(--oh-line); border-bottom: 1px solid var(--oh-line); }

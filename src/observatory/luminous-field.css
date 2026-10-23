@@ -39,3 +39,23 @@
 .future-scene .future-motion-control:focus-visible { outline: 2px solid #d0f1ff; outline-offset: 3px; }
 @keyframes future-park-ride { 0% { offset-distance: 0%; opacity: 0; } 8%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .future-park-cyclist { animation: none; opacity: 1; } }
+
+/* One authored request, followed once. The same clock drives every changed surface. */
+.future-trace-steps { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 5% 0; color:#6f8d9e; font-size:11px; line-height:1.5; }
+.future-trace-steps span { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.future-trace-steps b { display:grid; place-items:center; width:21px; height:21px; border:1px solid #69859770; border-radius:50%; font-size:10px; font-weight:500; }
+.future-trace-steps i { color:#5e7b8d; font-style:normal; }
+.future-trace-steps [data-current=true] { color:#ffe1a2; }
+.future-trace-steps [data-current=true] b { color:#102c3d; background:#ffe1a2; border-color:#ffe1a2; }
+.future-scene[data-tracing=true] :is(.future-park-ground,.future-park-proposal,.future-park-plan-buildings,.future-distant-site,.future-remote-homes,.future-long-road,.future-distance-label,.future-proposal-label,.future-remote-label) { transition:none; }
+.future-scene[data-tracing=true] .future-park-cyclist { visibility:visible; animation-play-state:paused; }
+.future-scene .future-trace-replay, .ob-app[data-theme=optical] .future-trace-replay { display:flex; align-items:center; justify-content:space-between; gap:18px; width:100%; min-height:44px; margin:0; padding:8px 0; background:none; box-shadow:none; border:0; border-radius:0; color:#c9dcdf; font:12px/1.5 'Inter Tight',system-ui,sans-serif; text-align:left; cursor:pointer; }
+.future-scene .future-trace-replay:hover { color:#ffe1a2; }
+.future-scene .future-trace-replay:disabled { opacity:.5; cursor:default; }
+.future-scene .future-trace-replay:focus-visible { outline:2px solid #d0f1ff; outline-offset:3px; }
+/* The original decorative request/server loops now yield to the deliberate trace. */
+.future-scene[data-presentation=story] :is(.future-request-signal,.future-server) { animation:none; }
+.future-scene[data-tracing=true] .future-request-signal { visibility:hidden; }
+@media(max-width:720px) { .future-trace-steps { margin-left:2%; margin-right:2%; gap:5px; font-size:10px; } .future-trace-steps span { gap:5px; } .future-trace-steps b { width:18px; height:18px; font-size:9px; } }
+.future-scene[data-motion=paused] :is(.future-park-ground,.future-park-proposal,.future-park-plan-buildings,.future-distant-site,.future-remote-homes,.future-long-road,.future-distance-label,.future-proposal-label,.future-remote-label) { transition:none; }
+.future-scene[data-tracing=true] .future-outcomes[aria-busy=true] strong { color:#9cb4c2; font-size:16px; }
