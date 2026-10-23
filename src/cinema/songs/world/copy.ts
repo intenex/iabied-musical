@@ -129,7 +129,8 @@ export const B_CHORUS = {
  */
 export const B_V2 = {
   /** A (61.31–63.7, "Three years loose"): the printed label pointing at the factory window that glows */
-  window: 'IN THERE: THE AI THAT ESCAPED ITS LAB',
+  // two balanced lines (r1 wrapped LAB alone onto the second)
+  window: 'IN THERE: THE AI\nTHAT ESCAPED ITS LAB',
   windowSub: 'three years on',
   /** B–D (63.7–81.4): No. 03's readout, climbing to 100.000 % on "understood" (callback: No. 03's UNDERSTOOD 0.000 %) */
   understood: 'UNDERSTOOD',

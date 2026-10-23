@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { DAY } from '../look.ts';
@@ -11,6 +11,8 @@ import type { Cinema } from '../../../cinema.ts';
 import { introTimes, v1Times, type IntroTimes, type V1Times } from './intro-time.ts';
 import { introState } from './intro-print.ts';
 import { hudIntro } from './intro.ts';
+import { v2Times } from './v2-time.ts';
+import { V1_END, PUSH, HELD_PUSH, pushK, windowPushPose } from './v1-window.ts';
 
 /**
  * VERSE 1 · 32.3–61.3 · View 1 "Morning, after you" · HER (builder A).
@@ -30,7 +32,8 @@ import { hudIntro } from './intro.ts';
  *   S5  "the androids work the line"   the androids filing to the gate; slip STAFFED BY … RUN BY THE AI;
  *                             on "line" the camera pulls back wide and the parcels nearest the factory turn to
  *                             bare earth one by one (slip: MORE FACTORIES. FEWER FARMS.)
- *   S6  "The world doesn't end when you die"   THE LOCKED VIEW, held to the end (v2 pushes in from it)
+ *   S6  "The world doesn't end when you die"   THE LOCKED VIEW, held; in the instrumental after it the telephoto
+ *                             push into the factory window begins (v2 lands it on "AI": v1-window.ts)
  * Words: copy.ts A_V1. Word times: intro-time.ts (v1Times). Edit map: ../EDIT.md (A · INTRO + V1).
  */
 
@@ -60,9 +63,9 @@ const FACTORY_FROM = { l: new THREE.Vector3(3.2, 2.3, 10.5), p: new THREE.Vector
 /** the two arriving swallows: start this long before "birds", settle this long after "singing" */
 const LAND = [0.5, 0.5] as const;
 /** the sun's climb (view param) across v1: at the start, after "sky", at the end */
-const SUN = { start: 0.3, climbed: 0.47, end: 0.52 };
+const SUN = { start: 0.3, climbed: 0.47, end: V1_END.sun };
 /** the parcels turning to earth (view param `field`): from → to, over ["work", "The"(4)] */
-const FIELD = { from: 0.86, to: 0.5 };
+const FIELD = { from: 0.86, to: V1_END.field };
 /** the caption slips: box as fractions of the image area (l = 16:9, p = 9:16) */
 const SLIP_STAFF = { l: { x: 0.04, y: 0.05, w: 0.36, h: 0.13 }, p: { x: 0.05, y: 0.05, w: 0.66, h: 0.09 } };
 const SLIP_FARMS = { l: { x: 0.04, y: 0.2, w: 0.36, h: 0.15 }, p: { x: 0.05, y: 0.15, w: 0.66, h: 0.1 } };
@@ -72,6 +75,7 @@ const SLIP_HOLD = 1.6;
 let view: View;
 let IT: IntroTimes;
 let T: V1Times;
+let ctxRef: SectionCtx;
 
 /** the factory close (FACTORY_FROM) */
 function factoryPose(cin: Cinema): Pose {
@@ -103,8 +107,14 @@ function camera(cin: Cinema, t: number) {
     return;
   }
   if (t >= T.the4) {
-    // S6: the locked view, a breath of push to the end (v2 pushes in from it)
-    shoot(cin, viewCamPose(cin, { push: minJerk(seg(t, T.the4, T.end)) * 0.05 }));
+    // S6: the locked view, a breath of push that comes to rest; then, in the instrumental after the line, the
+    // telephoto push into the factory window begins (v2 finishes it with no cut: v1-window.ts)
+    const t0 = T.die4End + PUSH.lead;
+    if (t < t0) shoot(cin, viewCamPose(cin, { push: minJerk(seg(t, T.the4, t0)) * HELD_PUSH }));
+    else {
+      const p = windowPushPose(cin, pushK(t, t0, v2Times(ctxRef).ai - PUSH.land));
+      shoot(cin, p, { focus: p.focus });
+    }
     return;
   }
   let p = viewCamPose(cin, { push: S1_PUSH });
@@ -121,13 +131,14 @@ const section: CinemaSection = {
     ctx.group.add(view.group);
     IT = introTimes(ctx);
     T = v1Times(ctx);
+    ctxRef = ctx;
   },
   update(ctx, sub) {
     const t = sub.t;
     const sing = smooth(seg(t, T.the1 - 0.3, T.world1)) * (0.75 + 0.25 * smooth(seg(t, T.singing - 0.2, T.singing + 0.3)));
     const sun = SUN.start + (SUN.climbed - SUN.start) * minJerk(seg(t, T.sun, T.skyEnd)) + (SUN.end - SUN.climbed) * seg(t, T.skyEnd, T.end);
     const field = FIELD.from + (FIELD.to - FIELD.from) * seg(t, T.work, T.the4);
-    const smoke = 0.7 + 0.3 * smooth(seg(t, T.hum - 0.1, T.hum + 0.4)) * (1 - 0.5 * seg(t, T.humEnd + 1, T.humEnd + 4));
+    const smoke = 0.7 + 0.3 * smooth(seg(t, T.hum - 0.1, T.hum + 0.4)) * (1 - 0.5 * seg(t, T.humEnd + 1, T.humEnd + 4)); // → V1_END.smoke
     view.update(
       viewState(1, {
         birds: 4,
@@ -136,7 +147,7 @@ const section: CinemaSection = {
         sun,
         field,
         smoke,
-        androids: 0.6 + 0.25 * seg(t, T.the3, T.androids),
+        androids: 0.6 + (V1_END.androids - 0.6) * seg(t, T.the3, T.androids),
       }),
       t,
     );

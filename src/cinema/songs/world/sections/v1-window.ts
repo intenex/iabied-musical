@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { viewCamPose, ANCHOR, type Pose } from '../../../heroes/wd-view.ts';
+
+/**
+ * THE HAND-OFF FROM V1 TO V2 (mv-12, the polish pass): v1's last held view runs straight into v2's push into the
+ * factory window with no cut between them, so both sections pose the print and the camera from here.
+ *
+ *  - V1_END: the print as v1 leaves it (v2's shot A continues it; r1 snapped the farmland, the sun, the road folk
+ *    and the grade back to View 1's defaults at 61.31, a jump in the middle of a held shot).
+ *  - windowPush(): a telephoto push into the window from behind the wire. The lens zooms and the camera barely
+ *    moves, so nothing near the lens streaks past (r1 flew under the swallows and through the road folk,
+ *    accelerating into the cut at up to 700 px a frame). One min-jerk move that starts in v1's instrumental tail
+ *    (PUSH.lead after "die" ends) and lands PUSH.land before "AI"; it holds on the lit window until the cut.
+ */
+
+/** the print at v1's end (v1 eases into these; v2's shot A holds them): sun, farmland left, smoke, road folk */
+export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
+
+/** the push: starts `lead` s after v1's last "die" ends, lands `land` s before "AI"; ends with `frame` world units of
+ * the wall in frame height (16:9, 9:16), the camera raised `rise` so the window clears the figures on the road */
+export const PUSH = { lead: 1.4, land: 0.2, frame: { land: 5.2, port: 7.0 }, rise: 0.5 };
+
+/** v1's held view before the push: the locked view with this much push toward the birds */
+export const HELD_PUSH = 0.05;
+
+/** the push's progress (0..1, min-jerk) at t, between t0 (v1: "die" end + lead) and t1 ("AI" − land) */
+export const pushK = (t: number, t0: number, t1: number) => minJerk(seg(t, t0, t1));
+
+/** the camera's pose at push progress k (0 = v1's held view) */
+export function windowPushPose(cin: Cinema, k: number): Pose & { focus: number } {
+  const p0 = viewCamPose(cin, { push: HELD_PUSH });
+  const win = ANCHOR.window;
+  const pos = p0.pos.clone().add(new THREE.Vector3(0, PUSH.rise * k, 0));
+  const d = pos.distanceTo(win);
+  // the lens: from the locked view's fov to the one that frames PUSH.frame of the wall, eased in log space
+  const ta = Math.tan((p0.fov * Math.PI) / 360);
+  const tb = (cin.portrait ? PUSH.frame.port : PUSH.frame.land) / 2 / d;
+  const tk = ta * Math.pow(tb / ta, k);
+  const fov = (2 * Math.atan(tk) * 180) / Math.PI;
+  // the aim: the window's offset from the frame's centre (in frame heights) shrinks as the lens closes, so the
+  // window grows where it stands and settles to the middle (no pan on top of the zoom)
+  const toWin = win.clone().sub(pos).normalize();
+  const toAim = p0.target.clone().sub(p0.pos).normalize();
+  const ang0 = toWin.angleTo(toAim);
+  if (ang0 < 1e-6) return { pos, target: win.clone(), fov, focus: d };
+  const off0 = Math.tan(ang0) / ta;
+  const ang = Math.atan(off0 * (1 - k) * tk);
+  const axis = new THREE.Vector3().crossVectors(toWin, toAim).normalize();
+  const dir = toWin.clone().applyAxisAngle(axis, ang);
+  return { pos, target: pos.clone().addScaledVector(dir, d), fov, focus: d };
+}

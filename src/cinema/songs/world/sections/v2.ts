@@ -9,7 +9,10 @@ import { printGrade, frame, hdr, keyLine, keyMaterial, setPass, slip, frameInset
 import { callout, HUD } from '../../../hud.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
+import { v1Times } from './intro-time.ts';
+import { V1_END, PUSH, pushK, windowPushPose } from './v1-window.ts';
 import { Mind, Orb, REGIONS } from './v2-mind.ts';
 import { Dust } from '../../../dust.ts';
 
@@ -21,8 +24,8 @@ import { Dust } from '../../../dust.ts';
  * On-screen words: copy.ts B_V2. Edit map: ../EDIT.md › B.
  *
  * Shots (chosen from sub.frameT; motion on sub.t):
- *  A  WINDOW   61.31 → "AI"          the print (View 1): one factory window lights machine blue; the camera
- *                                    pushes off the locked view, under the birds, into that window   "Three years loose, the AI…"
+ *  A  WINDOW   61.31 → "AI"          the print (View 1, as v1 left it): one factory window lights machine blue;
+ *                                    the telephoto push begun in v1's tail lands on it (v1-window.ts)   "Three years loose, the AI…"
  *  B  MIND     "AI" → "understood"   No. 03's medium: Sable's orb (No. 11), the grown tangle inside; five
  *                                    regions (the book's list) read one by one, UNDERSTOOD 0.000 → 100.000 %   "…reads the last page of its own mind / Every thought now understood"
  *  C  CRAFTED  "understood" → "Smarter"  the tangle redraws itself as a designed diagram; it writes a smarter
@@ -34,14 +37,8 @@ import { Dust } from '../../../dust.ts';
  */
 
 // ───────────────────────────────────────────────────────────── tweakables
-/** A: the push into the window: start (fraction of the way from the span start to "AI"), the end distance (world units) */
-const PUSH_START = 0.1;
-const PUSH_END_D = 1.0;
-/** A: the first part of the push is a zoom to this fov (the window grows without streaking), then the dolly */
-const ZOOM_SPLIT = 0.5;
-const PUSH_FOV = { land: 14, port: 24 };
-/** shutter per shot: short on the fly-in and the rewrites */
-const SHUTTER = { A: 0.22, D: 0.3, other: 0.5 };
+/** shutter per shot: short on the rewrites */
+const SHUTTER = { A: 0.3, D: 0.3, other: 0.5 };
 /** A: the window lights this long before "Three" */
 const WINDOW_LEAD = 0.35;
 /** A: the print's frame fades out over the last part of the push (fractions of the push) */
@@ -188,6 +185,7 @@ const section: CinemaSection = {
   update(ctx, sub) {
     const cin = ctx.cin;
     const T = v2Times(ctx);
+    const T1 = v1Times(ctx);
     const t = sub.t;
     const shot = shotAt(T, sub.frameT);
     const inPrint = shot === 'A' || shot === 'E';
@@ -199,24 +197,12 @@ const section: CinemaSection = {
     if (shot === 'A') {
       // ── A: the window lights; the push off the locked view, under the birds, into it
       const glow = smooth(seg(t, T.three - WINDOW_LEAD, T.three + 0.6));
-      view.update(viewState(1, { windowGlow: glow }), t);
-      const p0 = viewCamPose(cin, { push: 0.05 });
-      const t0 = lerp(T.start, T.ai, PUSH_START);
-      const u = seg(t, t0, T.ai);
-      // phase 1: a telephoto push (the lens zooms toward the window; nothing streaks), phase 2: the dolly in
-      const z = smooth(seg(u, 0, ZOOM_SPLIT));
-      const fov = lerp(p0.fov, cin.portrait ? PUSH_FOV.port : PUSH_FOV.land, z);
-      const e = Math.pow(seg(u, ZOOM_SPLIT * 0.7, 1), 2.0);
-      const win = ANCHOR.window;
-      const d0 = p0.pos.distanceTo(win);
-      const d = d0 * Math.pow(PUSH_END_D / d0, e);
-      const dir = p0.pos.clone().sub(win).normalize();
-      const pos = win.clone().addScaledVector(dir, d);
-      pos.y += 1.1 * Math.pow(4 * e * (1 - e), 2);
-      const aim = smooth(seg(u, 0, ZOOM_SPLIT));
-      const target = p0.target.clone().lerp(win, aim);
-      shoot(cin, { pos, target, fov });
-      printGrade(cin, { glow: 0.35 + glow * 0.4 * (0.4 + e) });
+      // the print as v1 left it (no cut between them), the window lighting
+      view.update(viewState(1, { ...V1_END, windowGlow: glow }), t);
+      const k = pushK(t, T1.die4End + PUSH.lead, T.ai - PUSH.land);
+      const p = windowPushPose(cin, k);
+      shoot(cin, p, { focus: p.focus });
+      printGrade(cin, { glow: glow * (0.35 + 0.4 * (0.4 + k)) });
       cin.scene.background = hdr(WD.washi);
       return;
     }
@@ -224,7 +210,7 @@ const section: CinemaSection = {
     if (shot === 'E') {
       // ── E: the print again: the factory and the reactor cut clumsy; its clean sketch beside them
       const clumsy = smooth(seg(t, T.looks, T.reactors + 0.5));
-      view.update(viewState(1, { reactor: 1, factory: 1.25, clumsy, windowGlow: 0, field: 0.75 }), t);
+      view.update(viewState(1, { ...V1_END, reactor: 1, factory: 1.25, clumsy, windowGlow: 0 }), t);
       const c = cin.portrait ? E_CAM.port : E_CAM.land;
       const k = smooth(seg(t, T.it4, T.end + 0.6));
       const a: Pose = { pos: c.pos.clone().add(new THREE.Vector3(-1.0, 0.3, 2.5)), target: c.target.clone().add(new THREE.Vector3(-1.5, 0, 0)), fov: c.fov + 2 };
@@ -297,21 +283,19 @@ const section: CinemaSection = {
     const fov = pr ? MIND.pfov : MIND.fov;
     const ctr = new THREE.Vector3(0, pr ? MIND.paim : MIND.aim, 0);
     let pose: Pose;
+    // every move is min-jerk (it starts and lands at rest) and each starts where the last one landed; no shake on
+    // the rewrites (r1 kicked the camera with a 50 Hz wobble on each, and its settle began 0.1 s before its shot)
     if (t < T.understood) {
-      const u = smooth(seg(t, T.ai, T.mind));
-      const ang = lerp(0.2, -0.16, smooth(seg(t, T.ai, T.understood)));
+      const u = minJerk(seg(t, T.ai, T.mind));
+      const ang = lerp(0.2, -0.16, minJerk(seg(t, T.ai, T.understood)));
       const dist = lerp(far * 1.45, near, u);
       pose = { pos: new THREE.Vector3(Math.sin(ang) * dist, lerp(0.9, 0.35, u), Math.cos(ang) * dist), target: ctr, fov };
     } else {
-      const u = smooth(seg(t, T.understood - 0.1, T.understood + 1.8));
+      const u = minJerk(seg(t, T.understood, T.understood + 1.9));
       const ang = lerp(-0.16, 0, u);
-      const dist = lerp(near, far, u) - (rw.g ? lerp(0, far * 0.12, smooth(seg(t, T.smarter3, T.it4))) : 0);
+      const dist = lerp(near, far, u) - lerp(0, far * 0.12, minJerk(seg(t, T.smarter3, T.it4)));
       pose = { pos: new THREE.Vector3(Math.sin(ang) * dist, lerp(0.35, 0.0, u), Math.cos(ang) * dist), target: ctr, fov };
     }
-    // a kick on each rewrite
-    const kick = rw.g ? Math.exp(-rw.since * 6) * 0.05 : 0;
-    pose.pos.x += Math.sin(t * 53) * kick;
-    pose.pos.y += Math.sin(t * 41 + 1) * kick;
     cin.shot(pose.pos, pose.target, { fov: pose.fov, aperture: shot === 'B' ? MIND.aperture : MIND.aperture * 0.4, focus: pose.pos.length() });
     const fIn = Math.max(0, 1 - (t - T.ai) / 0.5) * 0.7;
     const fOut = smooth(seg(t, T.it4 - 0.16, T.it4));
@@ -328,7 +312,7 @@ const section: CinemaSection = {
     const H = cin.H;
     const pr = cin.portrait;
     if (shot === 'A') {
-      const t0 = lerp(T.start, T.ai, PUSH_START);
+      const t0 = v1Times(ctx).die4End + PUSH.lead;
       const u = seg(t, t0, T.ai);
       frame(cin, { view: 1, alpha: 1 - smooth(seg(u, FRAME_OUT[0], FRAME_OUT[1])) });
       // the printed label: what's in there
