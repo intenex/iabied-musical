@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { clamp01, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { clamp01, smooth, lerp } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { MnPhone, PHONE, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { drawResources, resourceLog, resourcesHeight, resourceTick, type ResourceEntry } from '../../../heroes/mn-resources.ts';
 import { VOICES } from '../look.ts';
@@ -107,9 +108,10 @@ const _v = new THREE.Vector3();
  * turned `yaw`/`pitch` degrees off the glass's normal; rolled so the screen reads upright (plus `roll`°).
  */
 function aim(ctx: SectionCtx, u: number, v: number, size: number, o: { yaw?: number; pitch?: number; fov?: number; ap?: number; roll?: number } = {}) {
-  const target = phone.screenPoint(u, v);
-  const n = phone.screenNormal();
-  const up = phone.screenUp();
+  // framed on the phone's REST pose: the camera holds still while the phone floats and buzzes in the hand
+  const target = phone.restPoint(u, v);
+  const n = phone.restNormal();
+  const up = phone.restUp();
   const right = new THREE.Vector3().crossVectors(up, n).normalize();
   const yw = THREE.MathUtils.degToRad(o.yaw ?? 0);
   const pt = THREE.MathUtils.degToRad(o.pitch ?? 0);
@@ -155,7 +157,11 @@ interface Key {
   fx?: number;
   /** the screen x (pt) placed at fx (default the screen's centre, 195) */
   cx?: number;
+  /** a hard cut to this framing at t (picked on the frame's time), instead of a move */
+  cut?: boolean;
 }
+/** the shortest camera move (s): slower than this reads as a whip */
+const CALM_D = 1.0;
 /** the banknote's microprint line on the top note (screen v), for the macro on "lobbyist" */
 const MICRO_V = (150 + 49) / 844;
 /** 16:9, the chip taps: the camera looks down the screen from above-left, so the thumb (coming from the lower
@@ -171,7 +177,7 @@ function keysFor(id: ShotId, P: boolean): Key[] {
   if (P) {
     // 9:16: the whole lower screen in view, the band below for the lyrics; gentle pushes and turns
     const k: Record<ShotId, Key[]> = {
-      maps: [{ t: t.t0, s: 1250, yaw: 10, pitch: -6 }, { t: t.lonely, s: 960, yaw: 3, d: t.man - t.lonely + 0.1 }],
+      maps: [{ t: t.t0, s: 1250, yaw: 10, pitch: -6 }, { t: t.lonely - 0.5, s: 960, yaw: 3, d: 1.5 }],
       cards: [{ t: t.let - 0.1, s: 1000, yaw: -8, pitch: 5 }, { t: t.win - 0.1, s: 940, yaw: -3, pitch: 2, d: 1.2 }],
       cam: [{ t: t.now - 0.1, s: 1000, yaw: 6, pitch: -3 }, { t: t.six - 0.1, s: 940, yaw: 2, d: 2.2 }],
       chapel: [{ t: t.some - 0.1, s: 1000, yaw: -6 }, { t: t.built, s: 950, yaw: -2, d: 1.4 }, { t: t.didnt - 0.1, s: 980, yaw: 2, d: 1.2 }],
@@ -182,67 +188,77 @@ function keysFor(id: ShotId, P: boolean): Key[] {
     };
     return k[id];
   }
-  // 16:9: the camera travels over the screen to what each word is about. At s >= 360 the whole screen width
-  // fits in the left 62% of the frame; the few closer keys (macros) put their subject `cx` at fx instead.
+  // 16:9: the camera reads the screen calmly (the user's rule, 2026-10-22: no whips, no fidgeting). Each shot
+  // holds, makes at most one or two slow eased moves (CALM_D and up), and changes subject by a CUT (`cut`), never
+  // a whip. At s >= 360 the whole screen width fits in the left 62% of the frame; the few closer keys put their
+  // subject `cx` at fx instead.
   const k: Record<ShotId, Key[]> = {
+    // the Maps app zooms itself; the camera pushes in once, from the whole phone to the farm, as the pin drops
     maps: [
       { t: t.t0, v: 0.5, s: 1100, yaw: 10, pitch: -6, fx: 0.33 },
-      { t: t.lonely, v: 0.4, s: 400, yaw: 3, d: t.man - t.lonely + 0.1 },
-      { t: t.dakota - 0.05, v: 0.56, s: 400, yaw: 1, d: 0.7 },
+      { t: t.found - 0.4, v: 0.47, s: 430, yaw: 3, d: 2.0 },
     ],
+    // the aces flip on "win" in a close framing; then one slow widen to YOU WIN and the streak
     cards: [
-      { t: t.let - 0.1, v: 0.31, s: 390, yaw: -8, pitch: 4 },
-      { t: t.win + 0.3, v: 0.455, s: 540, yaw: -3, pitch: 1, d: 0.6 },
+      { t: t.let - 0.1, v: 0.33, s: 430, yaw: -7, pitch: 4 },
+      { t: t.win + 0.12, v: 0.455, s: 540, yaw: -3, pitch: 1, d: CALM_D },
     ],
+    // the barn feed: a slow push onto the robots as they're boxed; on "never" a cut down to the readout
     cam: [
-      { t: t.now - 0.1, v: 0.287, s: 370, yaw: 5, pitch: -2 },
-      { t: t.six - 0.08, v: 0.3, s: 240, cx: 190, yaw: 2, d: 0.55 },
-      { t: t.never1 - 0.12, v: 0.63, s: 370, yaw: 1, d: 0.6 },
+      { t: t.now - 0.1, v: 0.29, s: 350, yaw: 5, pitch: -2 },
+      { t: t.six - 0.35, v: 0.3, s: 285, cx: 190, yaw: 3, d: 1.6 },
+      { t: t.never1 - 0.08, v: 0.6, s: 390, yaw: 1, cut: true },
     ],
+    // the album, the tap on "built", then one slow widen so the window, the group's message and the caption share
+    // the frame from "didn't"
     chapel: [
-      { t: t.some - 0.1, v: 0.3, s: 370, yaw: -6 },
-      { t: t.built, v: 0.34, s: 390, yaw: -3, d: 0.6 },
-      { t: t.church - 0.1, v: 0.19, s: 220, yaw: -1, d: 0.6 },
-      { t: t.church + 0.45, v: 0.335, s: 480, yaw: 1, d: 0.5 },
+      { t: t.some - 0.1, v: 0.32, s: 400, yaw: -5 },
+      { t: t.church - 0.35, v: 0.335, s: 480, yaw: 1, d: 1.0 },
     ],
+    // the three notes; a cut to the microprint loupe on "lobbyist" (it reads along the line), a cut back on
+    // "freelance", one slow pull out on "coding"
     money: [
       { t: t.a3 - 0.1, v: 0.25, s: 370, yaw: 7, pitch: -3 },
-      { t: t.lobbyist - 0.04, v: MICRO_V, s: 70, cx: 205, yaw: 2, d: 0.34 },
-      { t: t.freelance - 0.2, v: 0.25, s: 370, yaw: 4, d: 0.22 },
-      { t: t.coding - 0.05, v: 0.45, s: 600, yaw: 6, pitch: -3, d: 0.7 },
+      { t: t.lobbyist - 0.06, v: MICRO_V, s: 80, cx: 196, yaw: 2, cut: true },
+      { t: t.lobbyist + 0.02, v: MICRO_V, s: 80, cx: 214, yaw: 2, d: 0.7 },
+      { t: t.freelance - 0.12, v: 0.26, s: 380, yaw: 4, cut: true },
+      { t: t.freelance + 0.25, v: 0.45, s: 600, yaw: 6, pitch: -3, d: 1.4 },
     ],
+    // the loss curve: a slow push to where it goes flat ("bugs"); a cut to the field for the chip on "trace"
     rival: [
       { t: t.every - 0.1, v: 0.3, s: 380, yaw: -6, pitch: 3 },
-      { t: t.bugs - 0.12, v: 0.37, s: 240, cx: 249, yaw: -2, d: 0.45 },
-      { t: t.never2 - 0.25, v: 0.62, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.45 },
+      { t: t.rivals - 0.1, v: 0.35, s: 280, cx: 240, yaw: -3, d: 1.3 },
+      { t: t.never2 - 0.3, v: 0.62, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, cut: true },
     ],
+    // the tagged press photos, held; one slow move down to the chip for the tap on "place"
     news: [
-      { t: t.scandals - 0.1, v: 0.27, s: 370, yaw: 6 },
-      { t: t.minds - 0.15, v: 0.4, s: 380, yaw: 3, d: 0.5 },
-      { t: t.keep - 0.15, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.5 },
+      { t: t.scandals - 0.1, v: 0.33, s: 400, yaw: 0 },
+      { t: t.keep - 0.6, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.35 },
     ],
+    // INTRUSION DETECTED, held; down to the chip for "Some"; back up to CASE CLOSED for "tools"
     report: [
-      { t: t.they - 0.1, v: 0.29, s: 370, yaw: -4, pitch: 2 },
-      { t: t.breaking - 0.1, v: 0.27, s: 370, yaw: -2, d: 0.5 },
-      { t: t.shrug - 0.15, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.5 },
-      { t: t.tools - 0.25, v: 0.42, s: 400, yaw: 1, d: 0.5 },
+      { t: t.they - 0.1, v: 0.29, s: 380, yaw: -5, pitch: 4 },
+      { t: t.shrug - 0.8, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 1.5 },
+      { t: t.ai - 0.8, v: 0.42, s: 420, yaw: -2, d: 1.6 },
     ],
   };
   return k[id];
 }
 
-function keyAt(keys: Key[], t: number) {
+/**
+ * The key in force and the camera at time t. The key index is picked on the frame's time (a cut never straddles
+ * a frame's sub-frames); moves run on the sub-frame's time with a minimum-jerk ease (no snap start, no snap stop).
+ */
+function keyAt(keys: Key[], t: number, frameT: number) {
   let i = 0;
-  for (let k = 0; k < keys.length; k++) if (t >= keys[k].t) i = k;
+  for (let k = 0; k < keys.length; k++) if (frameT >= keys[k].t) i = k;
   const cur = keys[i];
   const prev = keys[Math.max(0, i - 1)];
-  const k = i === 0 ? 1 : easeInOutCubic(clamp01((t - cur.t) / (cur.d ?? 0.6)));
+  const k = i === 0 || cur.cut ? 1 : minJerk(clamp01((t - cur.t) / (cur.d ?? CALM_D)));
   const L = (a: number | undefined, b: number | undefined, dflt: number) => lerp(a ?? dflt, b ?? dflt, k);
-  // a slow creep inward while a key holds (the camera never sits dead still)
-  const creep = 1 - 0.025 * Math.max(0, t - cur.t - (cur.d ?? 0.6));
   return {
     v: L(prev.v, cur.v, 0.5),
-    s: L(prev.s, cur.s, 400) * creep,
+    s: L(prev.s, cur.s, 400),
     yaw: L(prev.yaw, cur.yaw, 0),
     pitch: L(prev.pitch, cur.pitch, 0),
     fx: L(prev.fx, cur.fx, L_FX),
@@ -251,9 +267,18 @@ function keyAt(keys: Key[], t: number) {
 }
 
 /** the shot's camera at sub-frame time t (the shot itself was chosen from the frame's time) */
-function camera(ctx: SectionCtx, id: ShotId, t: number): Aim {
+function camera(ctx: SectionCtx, id: ShotId, t: number, frameT: number): Aim {
   const P = ctx.cin.portrait;
-  const c = keyAt(keysFor(id, P), t);
+  let keys = keysFor(id, P);
+  // 9:16 is one take: each app opens where the last shot's camera rests (the screen changes in your hand; a
+  // near-identical framing cut jumped), then makes its own slow move
+  const i = SHOTS.findIndex((x) => x.id === id);
+  if (P && i > 0) {
+    const prev = keysFor(SHOTS[i - 1].id, P);
+    const end = prev[prev.length - 1];
+    keys = [{ ...keys[0], s: end.s, yaw: end.yaw, pitch: end.pitch, v: end.v }, ...keys.slice(1)];
+  }
+  const c = keyAt(keys, t, frameT);
   if (P) {
     // the screen's bottom edge at P_BOTTOM of the frame
     const v = (844 - (P_BOTTOM - 0.5) * c.s) / 844;
@@ -267,8 +292,10 @@ function camera(ctx: SectionCtx, id: ShotId, t: number): Aim {
 // ---------------------------------------------------------------- the thumb
 /** where the thumb waits, off the screen's lower right (pt, lift mm) */
 const THUMB_REST = { x: 450, y: 990, lift: 30 };
-/** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly */
-const THUMB_REACH = 0.32;
+/** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly; and it
+ *  is back out of frame this long after its press (s) */
+const THUMB_REACH = 0.36;
+const THUMB_BACK = 0.34;
 /** the taps (pt, s): the album's first photo on "built", each alibi chip on its word */
 function tapList() {
   return [
@@ -278,18 +305,12 @@ function tapList() {
     { ...chipCentre('report'), t: T.some2 },
   ];
 }
-/** the thumb path: from rest it reaches each tap (landing exactly on its t), presses, and returns */
+/** the thumb path: from rest it reaches each tap on an arc (a quick departure, a soft arrival, the drop into the
+ *  glass on the tap's t; MnPhone.tapAt), and goes back out of frame over THUMB_BACK s */
 function thumbAt(t: number) {
   for (const k of tapList()) {
-    if (t < k.t - THUMB_REACH || t > k.t + 0.36) continue;
-    const go = smooth((t - (k.t - THUMB_REACH)) / (THUMB_REACH - 0.08));
-    const back = smooth((t - (k.t + 0.08)) / 0.26);
-    const u = go * (1 - back);
-    const x = lerp(THUMB_REST.x, k.x, u);
-    const y = lerp(THUMB_REST.y, k.y, u);
-    const down = t < k.t ? smooth((t - (k.t - 0.16)) / 0.16) : 1 - smooth((t - (k.t + 0.1)) / 0.12);
-    const lift = Math.max(0, lerp(THUMB_REST.lift, 5, u) * (1 - down));
-    return { x, y, lift };
+    if (t < k.t - THUMB_REACH || t > k.t + 0.12 + THUMB_BACK) continue;
+    return phone.tapAt(t, [{ x: k.x, y: k.y, t: k.t, approach: THUMB_REACH }], THUMB_REST, { back: THUMB_BACK });
   }
   return null;
 }
@@ -312,7 +333,7 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     const taps = [...log.map((e) => e.t), ...tapList().map((k) => k.t)];
     phone.update(t, { pose: 'held', thumb: thumbAt(t), rest: THUMB_REST, taps, shake: 0.004 + 0.004 * resourceTick(t, log) });
-    const f = camera(ctx, s.id, t);
+    const f = camera(ctx, s.id, t, sub.frameT);
     ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
     const g = ctx.cin.grade;
     Object.assign(g, ROOM_GRADE);

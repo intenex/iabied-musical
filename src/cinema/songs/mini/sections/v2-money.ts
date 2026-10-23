@@ -1,5 +1,5 @@
 import { clamp01, smooth, easeOutBack, hash, lerp } from '../../../kit/anim.ts';
-import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { fitText, drawFitted, withoutTextAudit } from '../../../kit/fit.ts';
 import { appIcon, type IconKind } from '../../../heroes/mn-ui.ts';
 import { drawOrb } from '../../../heroes/mn-orb.ts';
 import { MN } from '../palette.ts';
@@ -286,11 +286,17 @@ export function drawMoney(c: C2, t: number, T: V2Times) {
     c.restore();
     drawOrb(c, ox, oy, 13, { t, halo: 0.5, glow: 0.7 });
     // the notification: the app's icon and name in a cartouche, its line in the band under the bank's name
-    appIcon(c, 112, 58, 22, ICONS[i]);
-    label(c, n.app.toUpperCase(), 140, 69, 110, { id: 'mini/v2/money/app', size: 11, weight: 750, color: INKS[i], tracking: 0.08 });
-    const fr = fitText(c, n.title, { x: 112, y: 84, w: 150, h: 34 }, { id: 'mini/v2/money/title', family: SANS, weight: 650, maxSize: 12.5, minSize: 7, align: 'left', valign: 'top', lineHeight: 1.12, padding: 1 });
-    c.fillStyle = '#1E1C18';
-    drawFitted(c, fr);
+    const words = () => {
+      appIcon(c, 112, 58, 22, ICONS[i]);
+      label(c, n.app.toUpperCase(), 140, 69, 110, { id: 'mini/v2/money/app', size: 11, weight: 750, color: INKS[i], tracking: 0.08 });
+      const fr = fitText(c, n.title, { x: 112, y: 84, w: 150, h: 34 }, { id: 'mini/v2/money/title', family: SANS, weight: 650, maxSize: 12.5, minSize: 7, align: 'left', valign: 'top', lineHeight: 1.12, padding: 1 });
+      c.fillStyle = '#1E1C18';
+      drawFitted(c, fr);
+    };
+    // while a note drops in from above the screen its words are meant to be cut by the screen's top edge: exempt
+    // from the text-fit audit only until it lands (as the chapel's banner)
+    if (k < 1) withoutTextAudit(words);
+    else words();
     c.restore();
   }
   const kc = clamp01((t - (T.coding - 0.1)) / 0.4);
