@@ -6,6 +6,7 @@ import { V1 } from '../copy.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { UI, caption, card } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { Crowd } from '../../../heroes/mn-chorus.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1Rack } from './v1-rack.ts';
@@ -50,6 +51,10 @@ const POSE: PoseName = 'lying';
 const BACKDROP = 0.75;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
+/** S5: the pull back out of the LED to the aisle (s) */
+const RACK_PULL = 2.4;
+/** S5: how far from the LED the pull starts (m, x out of the rack into the aisle) */
+const RACK_NEAR = 0.075;
 const RACK_CAM = { pos: new THREE.Vector3(0.15, 1.45, 1.9), target: new THREE.Vector3(-0.1, 1.05, -5.5), fov: 38, fovP: 52 };
 const HIDDEN_CAM = { a: new THREE.Vector3(0.55, 2.35, 0.9), b: new THREE.Vector3(0.45, 2.2, 0.2), target: new THREE.Vector3(-0.15, 0.9, -6), fov: 44, fovP: 58 };
 /** S9: the crowd's lit share rises from LIT0 to LIT1 across "every pocket, every phone" */
@@ -258,11 +263,16 @@ const section: CinemaSection = {
       if (shot === 'RACK') {
         // out of one blue LED (the subpixel we pushed into), back to the aisle
         const led = rack.ledAt(RACK_LED);
-        const u = 1 - Math.exp(-(t - s0) * 2.2);
-        const near = led.clone().add(new THREE.Vector3(0.035, 0, 0.012));
-        const pos = near.clone().lerp(RACK_CAM.pos, smooth(u));
-        const target = led.clone().lerp(RACK_CAM.target, smooth(Math.min(1, u * 1.15)));
-        const fov = (P ? RACK_CAM.fovP : RACK_CAM.fov) * (0.35 + 0.65 * smooth(u));
+        // a calm pull: it holds on the blue LED a beat (the match to the subpixel), then eases back to the aisle
+        const u = minJerk(seg(t, s0, s0 + RACK_PULL));
+        // (the lens's near plane is 5 cm: start just beyond it, the LED filling most of the frame)
+        const near = led.clone().add(new THREE.Vector3(RACK_NEAR, 0, RACK_NEAR * 0.3));
+        // the distance grows geometrically (an even zoom out; a linear pull from 7 cm raced through its start)
+        const r = RACK_CAM.pos.distanceTo(led) / near.distanceTo(led);
+        const kg = (Math.pow(r, u) - 1) / (r - 1);
+        const pos = near.clone().lerp(RACK_CAM.pos, kg);
+        const target = led.clone().lerp(RACK_CAM.target, kg);
+        const fov = (P ? RACK_CAM.fovP : RACK_CAM.fov) * Math.pow(0.35, 1 - u);
         cin.shot(pos, target, { fov, aperture: 0.002 + 0.003 * u, focus: pos.distanceTo(led) * (1 - u) + 3.0 * u });
       } else {
         const pos = HIDDEN_CAM.a.clone().lerp(HIDDEN_CAM.b, k);

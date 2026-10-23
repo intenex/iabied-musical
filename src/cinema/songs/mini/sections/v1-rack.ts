@@ -30,6 +30,13 @@ export const RACK = {
   /** servers per rack, chips per server */
   servers: 10,
   chips: 8,
+  /** the status LEDs' size (m) */
+  led: 0.011,
+  /** the servers' own light seen through the perforated doors (emissive intensity) and the cage's ceiling light,
+   *  so the cage reads as rows of cabinets, not dotted rails (no backlight: on the glossy floor it glared white) */
+  doorGlow: 0.55,
+  top: 1.3,
+  steel: 0.14,
 };
 
 const lin = (hex: string) => new THREE.Color(hex);
@@ -61,12 +68,32 @@ export class V1Rack {
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     })();
-    const body = new THREE.MeshStandardMaterial({ color: lin('#1A1B22'), roughness: 0.55, metalness: 0.6, envMap: env, envMapIntensity: 0.06 });
-    const door = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.6, metalness: 0.5, envMap: env, envMapIntensity: 0.05 });
+    // what shows through the door's holes: the servers inside, ten bands of cool light (brighter at each server's
+    // face, dark between), so every rack reads as a cabinet full of running machines
+    const glowTex = (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 512;
+      const c = cv.getContext('2d')!;
+      c.fillStyle = '#000000';
+      c.fillRect(0, 0, 128, 512);
+      for (let y = 6; y < 512; y += 7)
+        for (let x = 6 + ((y / 7) % 2) * 3; x < 122; x += 7) {
+          const band = 0.5 + 0.5 * Math.cos(((y / 512) * RACK.servers) * Math.PI * 2);
+          const v = 0.25 + 0.75 * band * band;
+          c.fillStyle = `rgba(61,123,255,${v.toFixed(3)})`;
+          c.fillRect(x, y, 3, 3);
+        }
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+    const body = new THREE.MeshStandardMaterial({ color: lin('#1A1B22'), roughness: 0.45, metalness: 0.6, envMap: env, envMapIntensity: RACK.steel });
+    const door = new THREE.MeshStandardMaterial({ map: doorTex, emissiveMap: glowTex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: RACK.doorGlow, roughness: 0.55, metalness: 0.5, envMap: env, envMapIntensity: RACK.steel * 0.8 });
     const rackGeo = new THREE.BoxGeometry(RACK.d, RACK.h, RACK.w * 0.96);
     const doorGeo = new THREE.PlaneGeometry(RACK.w * 0.92, RACK.h * 0.96);
     const ledN = (RACK.left + RACK.right) * RACK.servers * RACK.chips;
-    const ledGeo = new THREE.PlaneGeometry(0.007, 0.007);
+    const ledGeo = new THREE.PlaneGeometry(RACK.led, RACK.led);
     this.ledMat = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uFlicker: { value: 1 }, uGain: { value: 1 }, uCol: { value: lin(MN.cherenkov).multiplyScalar(4.5) }, uHot: { value: lin(MN.core).multiplyScalar(4.2) } },
       vertexShader: /* glsl */ `
@@ -132,10 +159,11 @@ export class V1Rack {
     this.group.add(back);
     // the LEDs light the aisle: a few blue fills along it
     // a faint cool light from the cage's ceiling so the racks' doors and the trays read as forms
-    const top = new THREE.DirectionalLight(new THREE.Color(0.35, 0.42, 0.6), 0.9);
+    const top = new THREE.DirectionalLight(new THREE.Color(0.35, 0.42, 0.6), RACK.top);
     top.position.set(0.5, 4, 1);
     top.target.position.set(0, 0, -5);
     this.group.add(top, top.target);
+
     for (let i = 0; i < 4; i++) {
       const l = new THREE.PointLight(lin(MN.cherenkov), 0.35, 4, 2);
       l.position.set(0, 1.2, -1 - i * 2.2);
