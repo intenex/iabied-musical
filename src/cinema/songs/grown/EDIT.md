@@ -55,14 +55,14 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 
 | time (s) | section / shot | on screen | lyric | file · function | copy | key constants |
 |---|---|---|---|---|---|---|
-| 0.24–2.12 | intro A | looking down into the basket of typebars as the lamp warms | – | `intro.ts` · `update` (camera branch `t < tB`) | `INTRO.hud`, `INTRO.typewriter` | `FB_B`, `HUD_IN`, `GRADE` |
+| 0.24–2.12 | intro A | looking down into the basket of typebars as the lamp warms | – | `intro.ts` · `update` (camera branch `t < tB`) | `INTRO.hud`, `INTRO.typewriter` | `FB_B`, `HUD_IN`, `GRADE`, `SAMPLES_BASKET` |
 | 2.12–4.50 | intro B | macro on the print point; each letter strikes on its word; the probability instrument rises; the m types itself in blue light | Once upon a ti— · (m) | `intro.ts` · `buildStrikes`, `camB`, `update`; `intro-instrument.ts` | `INTRO.keystrokes`, `INTRO.instrument` | `FB_M`, `T_THINK`, `SAMPLES_STRIKES`, `STRIKES_WIN`, `B_OFF`, `B_OFF_P` |
-| 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1` |
+| 4.50–7.55 | intro C | crane up: our line is one of thousands; the corpus sparks blue; tracker chip | – | `intro.ts` · `camC`, `hud` | `INTRO.crane`, `INTRO.corpus` | `T_C`, `T_C1`, `CRANE_SMOOTH`, `CRANE_SMOOTH_EASE` |
 | 7.05–9.68 | intro D | GROWN, NOT CRAFTED assembles from flying corpus glyphs; cut to black on the downbeat | – | `intro.ts` · `titleLayout`; `intro-title.ts` | `INTRO.title` | `T_D`, `SAMPLES_TITLE`, `FB_END` |
-| 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | `V1.recipe` (checklist, all verse) | `GRADE` |
+| 9.68–12.00 | v1 S1 | face-down cards under one lamp | (instrumental) | `v1.ts` · `camAt` (s1) | `V1.recipe` (checklist, all verse) | `GRADE`, `SAMPLES_FIELD`, `S2_BLEND_LEAD` |
 | 12.00–15.76 | v1 S2 | O N C stand up and split-flap into 15 14 03; the digits slam out on each number | Turn the letters into numbers · Fifteen, fourteen, three | `v1.ts` · `standOf`, `slamOf`, `camAt` (s2); `v1-flap.ts` | `V1.flaps`, `V1.slamDigits`, `V1.cards` | words `turn` `into` `fif` `four` `three` |
 | 15.76–17.44 | v1 S3 | fast pull back: a trillion slots flip to random; the parameter odometer | Fill a trillion slots with random | `v1.ts` · `camAt` (s3), `hud` | `V1.odometer` | `SAMPLES_STACK` |
-| 17.44–19.54 | v1 S4 | the field lifts into six glass panes; heights become weights; pane labels | Call 'em weights and let 'em be | `v1.ts` · `camAt` (overview); `v1-panes.ts` | `V1.panes` | `GAP` |
+| 17.44–19.54 | v1 S4 | the field lifts into six glass panes; heights become weights; pane labels | Call 'em weights and let 'em be | `v1.ts` · `camAt` (overview); `v1-panes.ts` | `V1.panes` | `GAP`, `OVER_AIM_DROP`, `PORTRAIT_TILT` (9:16) |
 | 19.54–20.88 | v1 S5 | light climbs the stack pane by pane; the sum callout | Multiply 'em, add 'em up | `v1.ts` · `hops`, `litTimes`, `camAt` (cascade) | `V1.panes` | words `mult` `em1` `add` `em2` `up` |
 | 20.88–22.72 | v1 S6 | every negative cell shuts; the ReLU inset | Every negative to zero | `v1.ts` · `camAt` (relu), `hud` | `V1.relu` | words `neg` `zero` |
 | 22.72–24.72 | v1 S7 | the output pops; the instrument guesses; the big serif b | Out pops a guess, "the next letter's b" | `v1.ts` · `update` (output), `hud` | `V1.guess` | `OUT` |
@@ -80,10 +80,10 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 38.20–40.64 | pre1 numbers | skimming the ocean of numbers, low and fast | Nobody reads the numbers · Nobody could. | `pre1.ts` · `pose` (`'numbers'`) | `PRE1.numbers` | |
 | 40.64–41.22 | pre1 then | everything drains to black but the bead | And then... | `pre1.ts` · `pose` (else branch) | – | |
 | 41.22–44.78 | ch1 burst | the bead bursts into growth; crane up and down the tunnel; BUILD struck by a branch, GREW overgrown | It talks · We didn't build it, we grew it | `chorus.ts` · `shotBurst` | `CHORUS.burst`, `CHORUS.build`, `CHORUS.grew` | `FB_BARS`, `ROOT`, `BUILD_POS`, `GREW_POS` |
-| 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS` |
+| 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS`, `GROWN_PORTRAIT_PULL` (9:16) |
 | 48.33–53.60 | ch1 city | inside the growth: a city of firing activations; INTERPRETABILITY gauge; neuron callouts | Nobody knows how the numbers make it talk | `chorus.ts` · `shotCity` | `CHORUS.city` | |
 | 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` + `CHORUS.eyeValue` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_SHOG*` |
-| 57.86–59.58 | ch1 write | `function intelligence() {}` with a blinking cursor; it crumbles into branches on "grew" | We didn't write it, we grew it | `chorus.ts` · `shotWrite`; `chorus-code.ts` | `CHORUS.write` | `CODE_POS` |
+| 57.86–59.58 | ch1 write | `function intelligence() {}` with a blinking cursor; it crumbles into branches on "grew" | We didn't write it, we grew it | `chorus.ts` · `shotWrite`; `chorus-code.ts` | `CHORUS.write` | `CODE_POS`, `CODE_PORTRAIT_PULL` (9:16) |
 | 59.58–62.90 | ch1 grown2 | GROWN again, the thing behind it | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, true)` | `CHORUS.grown` | |
 | 62.90–66.53 | ch1 panel | the recipe as a glass checklist; boxes tick on We / know / how / to / make; COMPLETE on "it" | We know how to make it | `chorus.ts` · `shotPanel`; `chorus-panel.ts` | `CHORUS.panel` | `PANEL_POS` |
 | 66.53–68.08 | ch1 made | hard cut, face to face with it; every eye stares on "what"; glitch on "made" | We don't know what we made | `chorus.ts` · `shotMade` | – | |
@@ -136,7 +136,7 @@ Bridge cuts are set in `bridge.ts` from line onsets:
 | 198.31–215.00 | drop3 tower | the chant stacks into a tower: one ring of WE DON'T KNOW WHAT WE MADE per repetition, word by word; rings turn against each other; the shoggoth rises behind, one eye per chant | We don't know what we made ×9 (tier 0 slams in on the downbeat; then 198.96, 200.79, 202.63, 204.48, 206.34, 208.17, 210.66, 212.52) | `drop-tower.ts` · `Tower.setup/update/hud` | `TOWER.phrase`, `TOWER.hud`, `SHARED.eyeLabels` | `EYE_ORDER`, `GRADE` |
 | 215.00–218.53 | drop3 tail | letters shake loose, turn into DNA (A C G T) and fall like sparks; C · A · T · T · C · A; fade | (backing chant) | `drop-tower.ts` · `update` (`dt > 0` branch) | `TOWER.dna`, `TOWER.hud.tail` | `SPILL_NOT_BEFORE`, `SPILL_AFTER_FULL` |
 | 218.53–221.32 | outro | the typewriter and lamp, tiny in the dark; "Nobody knows" types itself, no hands | Nobody knows | `outro.ts` · `buildStrikes`, `update` | `OUTRO.hud` | `FB_RET`, `RETURN_AFTER`, `GRADE` |
-| 221.32–225.42 | outro | carriage return; the second "Nobody knows"; the camera settles on the m's column; end card from 224.52 | Nobody knows | `outro.ts` · `carriageX`, `hud` | `OUTRO.endCard` | `FB_L2` |
+| 221.32–225.42 | outro | carriage return; the second "Nobody knows"; the camera settles on the m's column; end card from 224.52 | Nobody knows | `outro.ts` · `carriageX`, `hud` | `OUTRO.endCard` | `FB_L2`, `DESCENT_SMOOTH`, `DESCENT_SMOOTH_EASE` |
 | 225.42–225.87 | outro | the last m glows blue, the only light left; the lamp goes out | (m) | `outro.ts` · `update` | `OUTRO.modelToken` | `FB_M`, `LAMP_OFF_AFTER_M` |
 
 **Chorus shot times for ch2 and ch3.** Every cut keys off a word; see `shotAt()` in `chorus.ts`.
@@ -222,8 +222,8 @@ Change the returned object for the shot (it branches on the same shot times as t
 
 ### 3.6 Change samples or shutter
 `samples` (sub-frames per frame) and `shutter` (fraction of a frame, default 0.5) are per section. Several grown sections set `section.samples` in `prepare` per shot:
-- intro: `SAMPLES`, `SAMPLES_STRIKES`, `SAMPLES_TITLE`
-- v1: `SAMPLES`, `SAMPLES_STACK`
+- intro: `SAMPLES`, `SAMPLES_BASKET` (shot A's deep defocus), `SAMPLES_STRIKES`, `SAMPLES_TITLE`
+- v1: `SAMPLES`, `SAMPLES_FIELD` (S1-S2's deep defocus), `SAMPLES_STACK`
 - chorus: `SAMPLES`, `SAMPLES_SHOG`, `SAMPLES_SHOG_FULL`, chosen in `prepare` by shot
 - bridge: the `samples` function in `bridge.ts`
 - v2: `SAMPLES` (12)
@@ -333,6 +333,8 @@ The dev server runs at http://127.0.0.1:5178 (`npm run dev`). `frames.ts` render
 
 ## 6. Gotchas
 
+- **Hard cuts inside a section must be registered (one-shot cut frames).** A frame averages its sub-frames across the shutter, so a cut that falls inside it would blend two shots into a one-frame dissolve. Each section holds its sub-frames on the output frame's side of its cuts with [`sections/cutlock.ts`](sections/cutlock.ts): the chorus and pre1 bisect their `shotAt()` (pre1's `cutKey()` adds the time-lapse jump cuts), while intro (`tB`), v2, pre2 and the sea (`tDiff`) list their cut times at the top of `update`. **If you add a hard cut, add it there**, or that cut's frame may show both shots. The bridge already picks its shot on `sub.frameT`; the drops and the outro have no inside cuts.
+- **Smoothed camera paths.** The intro crane and the outro descent are averaged over a short window by [`sections/camsmooth.ts`](sections/camsmooth.ts) (`CRANE_SMOOTH`, `DESCENT_SMOOTH`), because `path()` runs each Catmull-Rom segment at its own speed and the speed stepped where segments join. Edit the path points as before; the smoothing follows.
 - **Per-id shared state.** `ch1`, `ch2` and `ch3` are one module with one world:
   - Anything you change in `buildWorld` (meshes, text, materials) changes all three choruses. Branch on `V(ctx.id)` (0, 1, 2) to vary one.
   - Times are cached per id in `timesCache`.
