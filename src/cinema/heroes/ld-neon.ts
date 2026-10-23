@@ -869,6 +869,10 @@ interface LightDecl {
   power: number;
 }
 
+/** a tube leg's electrode sleeve on the backer's face: at most `len` m long and never more than `frac` of the
+ *  tube's standoff, so it never reaches the glass in front of it */
+export const ELECTRODE = { len: 0.07, frac: 0.55 };
+
 export class NeonSign {
   readonly group = new THREE.Group();
   readonly tubeMat: THREE.ShaderMaterial;
@@ -1302,8 +1306,13 @@ export class NeonSign {
         paint = f.paint;
         if (d.electrodes) {
           for (const L of [legA, legB]) {
-            const g = new THREE.CylinderGeometry(d.radius * 1.9, d.radius * 1.9, 0.07, 10, 1, false);
-            g.translate(0, -0.035, 0);
+            // the sleeve (a PK housing boot) stands on the backer's face round the leg and stops short of the
+            // letter's plane: it was 7 cm long, so on a 3–5 cm mount it stuck out in front of the glass and, seen at
+            // an angle, its dark cylinders cut across the lit strokes (SMARTER AI read "SMARIER", the A's lost their
+            // bars). The polish pass, 2026-10-23
+            const len = Math.min(ELECTRODE.len, d.mount * ELECTRODE.frac);
+            const g = new THREE.CylinderGeometry(d.radius * 1.9, d.radius * 1.9, len, 10, 1, false);
+            g.translate(0, -len / 2, 0);
             const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.frame.normal.clone().negate());
             g.applyQuaternion(q);
             g.translate(L.x, L.y, L.z);
