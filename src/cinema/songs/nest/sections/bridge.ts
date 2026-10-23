@@ -70,7 +70,7 @@ const A_CAM = {
   pushFov: 0.45,
   grass: 0.32,
 };
-/** A2: the whip-pan up the line of his wing starts this long before "little" and lands this long after "yellow" */
+/** A2: the cut from his wing to the star comes this long before "little" ([1] unused since the whip-pan became a cut) */
 const A_PAN: [number, number] = [0.02, 0.1];
 /** A: the sight-line starts this far (m) out from his chest along the aim (about the wingtip) */
 const A_TIP = 0.2;
@@ -100,6 +100,8 @@ const DC_BOX = new THREE.Box3(new THREE.Vector3(-0.6, 0.2, -10.5), new THREE.Vec
 const DC_HEART = new THREE.Vector3(0, 1.12, -4.25);
 /** the instrument's size in the datacenter (m tall) */
 const INST_S = 0.42;
+/** C: the datacenter camera's handheld shake (m): 0, it holds still (the user's 2026-10-22 verdict: no handheld wobble) */
+const DC_HANDHELD = 0;
 /** C: the growth's front (0..1) at each keyed word */
 const C_FRONT = { growing: 0.02, numbers: 0.3, as: 0.55, be: 1.0 };
 /** C: camera keys (pos, target) */
@@ -196,8 +198,10 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   // wing rising up and forward toward the little yellow star, just off the top of frame; A2: the camera
   // follows the line of his wing, a whip-pan up to the star, and the lens pushes in on it
   const u = seg(t, T.t0, T.star);
-  const pan = smooth(seg(t, T.little - A_PAN[0], T.yellow + A_PAN[1]));
-  const push = smooth(seg(t, T.yellow, T.star - 0.02));
+  // A2 is a CUT on "little" (picked on the frame's time) from his pointing wing to the little yellow star, then a
+  // slow push in on it (it was a whip-pan up the wing's line at up to 351 px/frame and a 0.5 s snap zoom)
+  const pan = sub.frameT >= T.little - A_PAN[0] ? 1 : 0;
+  const push = smooth(seg(t, T.little - A_PAN[0], T.star - 0.02));
   const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-A_CAM.dolly * u, 0, 0));
   pos.y = groundY(pos.x, pos.z) + A_CAM.height;
   const body = HILL.him.clone().add(new THREE.Vector3(0, cin.portrait ? A_CAM.refP : A_CAM.ref, cin.portrait ? A_CAM.leadP : A_CAM.lead));
@@ -267,7 +271,7 @@ function shotC(ctx: SectionCtx, t: number) {
     tgt = C_CAM.wide.tgt.clone().lerp(C_CAM.inst.tgt, e);
     pos.lerp(C_CAM.inst.pos2, seg(t, T.be, T.and));
   }
-  pos.add(shake(t, 0.004, 3));
+  pos.add(shake(t, DC_HANDHELD, 3));
   const inC3 = t >= T.as - CUT_LEAD;
   const focus = inC3 ? pos.distanceTo(inst.anchor('dial')) * seg(t, T.as, T.smart) + pos.distanceTo(tgt) * (1 - seg(t, T.as, T.smart)) : pos.distanceTo(tgt);
   cin.shot(pos, tgt, { fov: P ? 58 : inC3 ? 44 : 38, aperture: ap, focus });

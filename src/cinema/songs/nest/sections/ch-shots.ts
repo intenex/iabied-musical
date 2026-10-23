@@ -131,7 +131,9 @@ const ARROWS_STAGE = {
 };
 /** ARROWS: the close start on the two throttles [pos, target] per aspect, and the pull-back's timing round the launch (s before, s after) */
 const ARROWS_NEAR = { land: [[0.15, 1.25, -2.5], [0.15, 0.6, 0]], port: [[0.1, 1.45, -3.3], [0.1, 0.62, 0]] };
-export const ARROWS_PULL = [0.15, 0.95];
+/** ARROWS: the pull back into the sky starts this long before the launch and lands this long after it (one
+ *  eased move; it was [0.15, 0.95], 71 px/frame and a whip in 9:16) */
+export const ARROWS_PULL = [0.35, 1.85];
 /** ch2 ARROWS: the birds' flock (warm arrows that fly together) and the fan of other minds */
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
@@ -167,6 +169,9 @@ const BIRDS_INST = { at: new THREE.Vector3(-0.56, 0.0, 0.42), size: 0.3 };
 const BIRDS_INST_SHIFT = new THREE.Vector3(-0.14, 0, 0.1);
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
 const HERE3_CLEAR = [0.9, 0.4];
+/** ch3 HERE: the hand-over from the macro to the crane (s after the shot starts): one slow blend (it was 0.6-1.6,
+ *  65 px/frame with a kink) */
+const HERE3_HANDOFF = [0.4, 2.2];
 const HERE3_TILT = 0;
 const HERE3_CAM = {
   land: [new THREE.Vector3(-0.1, 0.42, 0.95), new THREE.Vector3(-0.36, 0.17, 0.32)],
@@ -195,6 +200,14 @@ export function smartAt(T: ChorusTimes, t: number) {
   }
   return Math.min(1, s);
 }
+/** the camera's shake on a lever click and on ch2's drum kicks (m): 0, the cameras hold still (the user's
+ *  2026-10-22 verdict: no handheld wobble; the click's one-frame shakes read as pops) */
+const CAM_KICK = 0;
+const CAM_DRUM = 0;
+/** how hard a click hits the instrument (its pip flash and its 5 Hz shudder, which doubled the brass rings
+ *  under the shutter at 1.0), and how much a click adds to the gimbal's rocking in NEEDLE */
+const INST_KICK = 0.45;
+const NEEDLE_SWAY_KICK = 0.3;
 /** the hero's kick (lever clicks) at t */
 export function kickAt(T: ChorusTimes, t: number) {
   return hit(t, T.steer + 0.12, 0.12) + hit(t, T.not2 + 0.12, 0.12) + hit(t, T.where2 + 0.12, 0.12) + hit(t, T.steer2 + 0.12, 0.12);
@@ -311,7 +324,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       place(H, O);
       const smart = smartAt(T, t);
       const kick = kickAt(T, t);
-      H.update(t, { smart, wantsAt: V3(0, 0.5, 0).addScaledVector(HEAD, 100), sway: 0.25 + 0.6 * smart, kick, glow: v === 2 ? 0.85 + 0.3 * smart : 1 });
+      H.update(t, { smart, wantsAt: V3(0, 0.5, 0).addScaledVector(HEAD, 100), sway: 0.25 + 0.6 * smart, kick: kick * INST_KICK, glow: v === 2 ? 0.85 + 0.3 * smart : 1 });
       rig(W, V3(0, 0.5, 0));
       const arc = P ? TRAIL_ARC.port : TRAIL_ARC.land;
       poseTrail(W.steer, H, smart, 2, arc, tintOf(v, 'steer'), { ...(v === 2 ? GROWN_TRAIL : {}), rise: P ? TRAIL_RISE.port : TRAIL_RISE.land });
@@ -320,7 +333,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       const pos = mix3(cam[0], cam[1], e);
       const c: Cam = { pos, tgt: cam[2], fov: P ? 50 : 30, ap: 0.01 };
       c.focus = pos.distanceTo(V3(0.15, 0.5, 0.05));
-      c.pos.add(shake(t, 0.004 * kick + (v === 1 ? 0.003 * ctx.clock.audio.kickP(t) : 0), 1));
+      c.pos.add(shake(t, CAM_KICK * kick + (v === 1 ? CAM_DRUM * ctx.clock.audio.kickP(t) : 0), 1));
       return c;
     }
     case 'needle': {
@@ -329,7 +342,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       const smart = smartAt(T, t);
       const kick = kickAt(T, t);
       const tgt = V3(0, 0.5, 0).addScaledVector(HEAD, 100);
-      H.update(t, { smart, wantsAt: tgt, mark: v === 1 ? H.bearingTo(tgt) : 0, sway: 0.5 + 0.8 * kick, kick });
+      H.update(t, { smart, wantsAt: tgt, mark: v === 1 ? H.bearingTo(tgt) : 0, sway: 0.5 + NEEDLE_SWAY_KICK * kick, kick: kick * INST_KICK });
       rig(W, V3(0, 0.5, 0));
       poseTrail(W.steer, H, smart, 2, P ? TRAIL_ARC.port : TRAIL_ARC.land, tintOf(v, 'needle'), v === 2 ? GROWN_TRAIL : {});
       // over the glass, looking down the needle; a slow drift round the dial
@@ -341,7 +354,7 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       const pos = dial.clone().add(V3(Math.sin(ang) * dist * Math.cos(el), Math.sin(el) * dist, Math.cos(ang) * dist * Math.cos(el)));
       const c: Cam = { pos, tgt: dial.clone().addScaledVector(HEAD, P ? 0.02 : 0.05), fov: P ? 40 : 32, ap: 0.006 };
       c.focus = pos.distanceTo(H.anchor('needle'));
-      c.pos.add(shake(t, 0.006 * kick, 2));
+      c.pos.add(shake(t, CAM_KICK * kick, 2));
       return c;
     }
     case 'name':
@@ -537,7 +550,7 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
   }
   const c: Cam = { pos: camPos, tgt: camTgt, fov: st.fov, ap: 0.006 };
   c.focus = lerp(camPos.distanceTo(V3(0, 0.5, 0)), camPos.distanceTo(sweeping ? habAt : nestAt), 0.45);
-  if (v === 1) c.pos.add(shake(t, 0.003 * ctx.clock.audio.kickP(t), 4));
+  if (v === 1) c.pos.add(shake(t, CAM_DRUM * ctx.clock.audio.kickP(t), 4));
   return c;
 }
 
@@ -603,7 +616,7 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   const tgt = mix3(near[1], cam[2], kb);
   const c: Cam = { pos, tgt, fov: P ? lerp(46, 58, kb) : lerp(34, 42, kb), ap: lerp(0.01, 0.006, kb) };
   c.focus = lerp(pos.distanceTo(V3(0, 0.6, 0)), pos.distanceTo(V3(0, 0.6, 0)), kb);
-  if (v === 1) c.pos.add(shake(t, 0.003 * ctx.clock.audio.kickP(t), 5));
+  if (v === 1) c.pos.add(shake(t, CAM_DRUM * ctx.clock.audio.kickP(t), 5));
   return c;
 }
 
@@ -731,7 +744,7 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
     const p1 = mix3(H0[0], H0[1], k);
     p1.y = groundY(p1.x, p1.z) + lerp(HERE3_CLEAR[0], HERE3_CLEAR[1], Math.sqrt(k));
-    const kk = smooth(seg(t, sp.t0 + 0.6, sp.t0 + 1.6));
+    const kk = smooth(seg(t, sp.t0 + HERE3_HANDOFF[0], sp.t0 + HERE3_HANDOFF[1]));
     const pos = mix3(p0, p1, kk);
     const tgt = mix3(t0, mix3(H0[2], H0[3], k).add(V3(0, HERE3_TILT * k, 0)), kk);
     return { pos, tgt, fov: P ? lerp(44, 54, kk) : lerp(34, 38, kk), ap: lerp(0.004, 0.002, k), focus: pos.distanceTo(mix3(t0, home, kk)) };

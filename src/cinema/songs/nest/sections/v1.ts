@@ -101,8 +101,11 @@ const C_GLOW = 0.9;
  *  the lit nests it has passed glow out of focus in the near foreground; it arrives C_TRUCK after each word */
 const C_CAM_OFF = { l: new THREE.Vector3(0.12, 0.07, 0.92), p: new THREE.Vector3(0.1, 0.1, 1.25) };
 const C_TRUCK = 0.6;
-/** C: the truck passes each nest this long after its word (one continuous move through all five) */
-const C_FLOW_LAG = 0.12;
+/** C: the truck ends this long after "eleven"; it ramps up and down over this fraction of its time at each end
+ *  (a cruise: one calm move along the arc, never stop-start); the camera covers C_TRUCK_K of the arc, the aim all of it */
+const C_FLOW_LAG = 0.3;
+const C_CRUISE_RAMP = 0.28;
+const C_TRUCK_K = 0.6;
 /** C: on "right" it cuts wide: from behind the near end of the arc (relative to C_AT), all five nests glowing
  *  and receding toward RIGHT in the sky, pushing in slowly; focus on the word, the nests a little soft */
 const C_WIDE = { l: new THREE.Vector3(2.35, 0.72, 1.55), p: new THREE.Vector3(1.6, 0.45, 1.9) };
@@ -177,6 +180,14 @@ const shotEnd = (s: Shot) => {
 };
 /** when each nest's number is sung */
 const nestTimes = () => [T.two, T.three, T.five, T.seven, T.eleven];
+/** 0 → 1 at a constant pace with smooth (C1) ramps of `a` (fraction of the time) at each end */
+function cruise(u: number, a: number) {
+  const x = Math.min(1, Math.max(0, u));
+  const v = 1 / (1 - a);
+  if (x < a) return (v * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (v * (1 - x) * (1 - x)) / (2 * a);
+  return v * (x - a / 2);
+}
 const birdPos = (side: -1 | 1) => V3(side * A_BIRD_X, groundY(side * A_BIRD_X, A_BIRD_Z), A_BIRD_Z);
 
 /** C: which nest the camera is on (0..4, continuous) and how far it has racked up to RIGHT (0..1) */
@@ -185,7 +196,10 @@ function cState(t: number) {
   // keys flow through, the ends ease). It used to stop and start at every nest (0.36-0.9 s apart: a stepped
   // move at up to 89 px/frame, with a kick per nest)
   const nt = nestTimes();
-  const idx = curve(t, nt.map((tn, i) => ({ t: tn + C_FLOW_LAG, v: i })));
+  // a near-constant pace from the cut to just after "eleven" (soft start and stop): the numbers come 0.36-0.9 s
+  // apart, so a move keyed to each word can't be calm
+  const u = seg(t, shotStart('C'), nt[nt.length - 1] + C_FLOW_LAG);
+  const idx = (nt.length - 1) * cruise(u, C_CRUISE_RAMP);
   // the rack to RIGHT happens in the wide (after the cut), never in the close shot's last frames
   const r = smooth(seg(t, T.right - CUT_LEAD, T.right + 0.35));
   return { idx, r };
@@ -266,7 +280,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         return { pos: wwp, tgt: fieldToWorld(wtg), fov: P ? C_FOV.p : C_FOV.l, focus: wwp.distanceTo(rp), ap: C_WIDE_APERTURE };
       }
       void nt;
-      const ci = cState(t).idx;
+      // the camera trucks part of the way (C_TRUCK_K); the aim and focus go all the way to the newest nest
+      const ci = cState(t).idx * C_TRUCK_K;
       const off = (P ? C_CAM_OFF.p : C_CAM_OFF.l).clone();
       const pos = C_AT.clone().add(arcAt(ci)).add(off);
       // a slow drift while it holds on a nest

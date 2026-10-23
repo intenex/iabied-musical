@@ -98,6 +98,8 @@ const DRAIN_TAIL = 0.15;
 const B_PAN = 0.32;
 /** B: the heap's glow follows the stones still in it, down to this floor, until "wall to wall" drains the rest */
 const GLOW_FLOOR = 0;
+/** B: the camera's kick as the last row lands (m): 0, the camera holds still */
+const B_LAST_ROW_KICK = 0;
 /** B: shutter for the sliding stones (fraction of a frame) */
 const B_SHUTTER = 0.35;
 /** C: the history's nests (copy.ts V3.history.counts): distance along the line from the instrument (m) and side offset */
@@ -517,7 +519,7 @@ const section: CinemaSection = {
     // ---- camera first (the world's sky and grass follow it)
     FRAME_T = sub.frameT;
     const cam = camFor(ctx, s, t);
-    if (s === 'B') cam.pos.add(shake(t * 2, 0.004 * hit(t, ROWS[ROWS.length - 1], 0.25), 3));
+    if (s === 'B') cam.pos.add(shake(t * 2, B_LAST_ROW_KICK * hit(t, ROWS[ROWS.length - 1], 0.25), 3));
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll });
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
     if (dbg) {

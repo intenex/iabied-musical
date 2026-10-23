@@ -84,6 +84,8 @@ const C_LIGHT = 0.3;
 /** C: the camera (offset from the nest), landscape / portrait */
 const C_CAM = { l: new THREE.Vector3(-0.05, 0.42, 1.05), p: new THREE.Vector3(0.0, 0.62, 1.15) };
 const SETTLE = 0.16;
+/** C: the camera's kick when the stone lands (m): 0, the camera holds still */
+const C_KICK = 0;
 /** D: the row along the ridge (x positions, landscape) and its stone counts */
 const ROW_X = [-0.9, -0.54, -0.18, 0.18, 0.54, 0.9];
 const ROW_N = [2, 3, 4, 5, 6, 7];
@@ -317,7 +319,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const pos = mid.clone().add(P ? C_CAM.p : C_CAM.l);
       pos.add(V3(0.0, -0.05, -0.16).multiplyScalar(u));
       const tgt = mid.clone().add(V3(0, P ? -0.02 : 0.02, 0));
-      pos.add(shake(t * 3, 0.002 * hit(t, T.right, 0.2), 3));
+      pos.add(shake(t * 3, C_KICK * hit(t, T.right, 0.2), 3));
       return { pos, tgt, fov: P ? 40 : 30, focus: pos.distanceTo(n), ap: 0.006 };
     }
     case 'D': {

@@ -108,6 +108,8 @@ const GRID_GAP = 0.075;
 /** D: the mind's look (a quick ray from its dial to the nest) from "know" */
 const RAY_LEN = 0.35;
 /** D/E: camera (offsets from the instrument) */
+/** D: the camera's kick when the mind answers (m): 0, the camera holds still */
+const D_ANSWER_KICK = 0;
 const D_CAM = new THREE.Vector3(0.05, 0.95, 2.6);
 const D_TGT = new THREE.Vector3(-0.35, 0.45, 0);
 const E_CAM = new THREE.Vector3(0.25, 1.05, 1.35);
@@ -239,7 +241,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const k = easeInOutCubic(u);
       const pos = m.clone().add((P ? D_CAM_P : D_CAM).clone().add(V3(0.15 * (1 - k), 0, 0.25 * (1 - k))));
       // a small kick when it answers
-      pos.add(shake(t * 3, 0.006 * hit(t, T.once, 0.15), 3));
+      pos.add(shake(t * 3, D_ANSWER_KICK * hit(t, T.once, 0.15), 3));
       const tgt = m.clone().add(P ? D_TGT_P : D_TGT);
       return { pos, tgt, fov: P ? D_FOV.p : D_FOV.l, focus: pos.distanceTo(m.clone().add(V3(-0.4, 0.5, 0.2))), ap: 0.01 };
     }

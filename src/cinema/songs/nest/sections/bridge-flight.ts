@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp01, seg, smooth, lerp } from '../../../kit/anim.ts';
+import { curveV3, easeIO } from '../../../kit/motion.ts';
 import { SpaceStars, SkyDome, Sun, Rock, Orbits } from './bridge-space.ts';
 import { BlueEarth, DC_LL } from './bridge-earth.ts';
 import { llDir } from '../../../heroes/planet.ts';
@@ -43,6 +44,10 @@ const GLIDE = [new THREE.Vector3(-26, 6.5, 44), new THREE.Vector3(2, 6, 40), new
 const ORBITS_DIM = 0;
 /** the push from planet 3 toward the datacenter's pinpoint (altitude above it, planet radii, at the cut) */
 const PUSH_ALT = 0.42;
+/** the approach's ease (in, out powers): out of rest at the cut, a long soft arrival beside the sun */
+const APPROACH_EASE: [number, number] = [1.3, 2.6];
+/** shot H's pull back from the Earth: its ease (in, out powers) */
+const ALONE_EASE: [number, number] = [1.4, 2.4];
 /** Earth's axis (world, roughly): north leans a little toward -x, -z */
 const EARTH_NORTH = new THREE.Vector3(-0.2, 1, -0.1).normalize();
 /** where the datacenter sits (world direction from Earth's centre): on the visible disc, just past the dusk line (+x is night) */
@@ -132,7 +137,8 @@ export class Flight {
     const tP1 = T.growing;
     if (t < tA1) {
       const u = clamp01((t - tA0) / (tA1 - tA0));
-      const e = 1 - Math.pow(1 - u, 2.6);
+      // out of rest (it used to leave the cut at full speed), a long glide in beside the sun
+      const e = easeIO(u, APPROACH_EASE[0], APPROACH_EASE[1]);
       pos = FLY_FROM.clone().lerp(FLY_SUN, e);
       tgt = new THREE.Vector3(0, 0, 0);
       this.sunScale = SUN_START + (1 - SUN_START) * smooth(u * 1.15);
@@ -149,8 +155,9 @@ export class Flight {
         [T.number, this.planetPos[1]],
         [T.three, this.earthC],
       ];
-      tgt = keys[0][1].clone();
-      for (let i = 1; i < keys.length; i++) if (t >= keys[i - 1][0]) tgt = keys[i - 1][1].clone().lerp(keys[i][1], smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+      // ONE smooth sweep of the look through the bodies (motion.ts curveV3: it flows through each key) instead of
+      // stop-and-go pans between them (up to 218 px/frame where "number" and "three" are close)
+      tgt = curveV3(t, keys.map(([kt, p]) => ({ t: kt, p })));
     } else {
       const u = clamp01((t - tG1) / (tP1 - tG1));
       const e = u * u * (3 - 2 * u) * 0.6 + u * u * 0.4;
@@ -179,7 +186,8 @@ export class Flight {
 
   poseAlone(t: number, t0: number, t1: number, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }) {
     const u = clamp01((t - t0) / (t1 - t0));
-    const e = 1 - Math.pow(1 - u, 2.2);
+    // out of rest (it started at full speed on the cut: a one-frame pop), a long soft pull back
+    const e = easeIO(u, ALONE_EASE[0], ALONE_EASE[1]);
     const R = PLANETS[2].R;
     this.sunScale = 1;
     const dist = lerp(ALONE_DIST[0], ALONE_DIST[1], e) * R;

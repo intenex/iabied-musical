@@ -94,6 +94,8 @@ const shotEnd = (s: Shot) => {
 
 // ---------------------------------------------------------------- the pair
 const pairC = () => G(PAIR.x, PAIR.z, 0.07);
+/** between their heads at full rest (setup): outro C's camera frames this fixed point */
+let restHeads = new THREE.Vector3();
 /** the solved shift (setup: solveNestle) */
 let shift = NESTLE;
 function herShift(t: number) {
@@ -152,7 +154,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     case 'C': {
       // in front of them, a little to her side: both faces in the moonlight, her head on his
-      const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+      // framed on where their heads rest at the end of the shot (fixed: a camera keyed to moving heads pops)
+      const heads = restHeads.clone();
       // a gentle push in as she rests her head on his (C_PUSH of the way to them), a touch of arc
       const off = (P ? C_CAM.p : C_CAM.l).clone();
       const pos = heads.clone().add(off.multiplyScalar(1 - C_PUSH * u)).add(V3(-0.03 * u, 0.006 * u, 0));
@@ -239,6 +242,8 @@ const section: CinemaSection = {
     ctx.group.add(nest.group);
     W = { w, him, her, nest };
     shift = solveNestle();
+    posePair(T.hope + 0.3);
+    restHeads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
     (globalThis as { __cnNestle?: number }).__cnNestle = shift;
   },
 
