@@ -29,8 +29,9 @@ import { h1, houseHoles, lerp, merge, spline, type P2, type Sched, type Stitch, 
  * `panel5Sched(T)` when its parts are worked, `panel5Back()` the travelling thread. P5 has the cameras' points.
  */
 
-/** the gold's couched thread width (m): bold, so THEY WERE NOT ALONE reads across the hall */
-export const GOLD_W = 0.0055;
+/** the gold's couched thread width (m): bold, so THEY WERE NOT ALONE reads across the hall (the polish pass: 0.0055 read as a
+ * dotted outline at the payoff; now several couched pairs side by side, solid gold strokes) */
+export const GOLD_W = 0.0095;
 
 /** the panel's length (m): the crossing screen's cloth (wl-hall) */
 export const P5_LEN = 5.0;

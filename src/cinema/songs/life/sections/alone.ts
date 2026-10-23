@@ -43,8 +43,10 @@ import type { Sched } from './c-plan.ts';
 const CUT_LEAD = 0.1;
 /** the cut to the back lands this long before "alone," (s) */
 const ROUND_LAND = 0.05;
-/** S6, 16:9: where the slow push from the whole screen (FRAMES.web.a) ends: the houses and the whole gold band */
-const REVEAL_END: Rect = [1.42, 0.285, 2.35, 0.3];
+/** S6, 16:9: the slow push's start (the screen in the sun: houses, the thread's shadow, the signatures) and its end
+ * (the houses and the whole gold band, as big as the frame allows) */
+const REVEAL_FROM: Rect = [2.05, 0.26, 3.0, 0.33];
+const REVEAL_END: Rect = [1.3, 0.3, 1.95, 0.26];
 /** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
 const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 1.8, rise: 0.55 };
 /** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
@@ -60,16 +62,14 @@ const LECTERN_AT = new THREE.Vector3(28.15, 0, 6.5);
 
 type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitchDeg?: number];
 /** framings on Panel 5 (panel-local m: centre x, y, width, height, eye yaw and pitch, degrees), start a / end b */
-const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
+const FRAMES: Record<'row' | 'back' | 'sign' | 'gold', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the truck along the row, north to south (reading order from the west)
   row: { land: { a: [0.55, 0.255, 0.9, 0.3, -10], b: [2.05, 0.255, 0.9, 0.3, -6] }, por: { a: [0.5, 0.25, 0.5, 0.3, -8], b: [1.95, 0.25, 0.5, 0.3, -5] } },
   // the back: along the thread, from the last house back up the row (the back is mirrored)
   back: { land: { a: [2.15, 0.21, 0.85, 0.24, 14], b: [1.0, 0.21, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.4, 0.21, 0.46, 0.27, 6] } },
   // the letter and the first signatures (a), the field of a thousand (b)
   sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
-  // the reveal: the web through the signatures (a) → the houses and the gold (b)
-  // the whole screen in the sun from behind: the one thread joining every house and every signature (a), drifting
-  web: { land: { a: [2.45, 0.25, 3.5, 0.34], b: [2.25, 0.26, 3.2, 0.32] }, por: { a: [1.28, 0.27, 1.6, 0.3], b: [1.28, 0.28, 1.5, 0.28] } },
+  // the reveal, 9:16: along the gold band, THEY WERE (a) → NOT ALONE (b) (16:9: REVEAL_FROM → REVEAL_END)
   gold: { land: { a: [1.28, 0.31, 2.02, 0.24], b: [1.28, 0.315, 1.9, 0.22] }, por: { a: [0.92, 0.33, 0.84, 0.14], b: [1.66, 0.33, 0.84, 0.14] } },
 };
 
@@ -151,7 +151,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'reveal': {
       // 16:9: one slow push from the whole screen in the sun onto the houses and the gold band; 9:16: one slow pan
       // along the band, THEY WERE → NOT ALONE, as it's laid and couched
-      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), mj(u)) : lerpPose(fr('web', 'a'), F(REVEAL_END), mj(u));
+      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), mj(u)) : lerpPose(F(REVEAL_FROM), F(REVEAL_END), mj(u));
       break;
     }
   }

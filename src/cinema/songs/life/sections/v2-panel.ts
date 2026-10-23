@@ -122,7 +122,7 @@ export const P2X = {
 
 /** the walnut banderole under AND THERE WAS NO NUCLEAR WAR: its margins round the caption (m), its top (clear of the
  * upper border at 0.42), its wool, and the gold strokes' width (bolder than a single couched pair) */
-export const GOLD_BAND = { m: 0.014, mv: 0.007, top: 0.417, wool: WL.walnut, giltW: 0.0042 };
+export const GOLD_BAND = { m: 0.014, mv: 0.007, top: 0.417, wool: WL.walnut, giltW: 0.0052 };
 /** the hotline's single thread: madder wool (warm, human; gold is kept for AND THERE WAS NO NUCLEAR WAR) */
 export const HOTLINE_WOOL = WL.madder;
 
