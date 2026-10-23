@@ -52,7 +52,7 @@ const DOOR_AT = -0.12;
 /** the X stamps land this long after "two" and after "companies" */
 const X_AFTER = 0.04;
 /** the curtain falls this long after "Aight." and takes FALL_DUR */
-const FALL_AFTER = 0.45;
+const FALL_AFTER = 1.25;
 const FALL_DUR = 0.55;
 /** the end card slams in this long after the curtain lands; the frame fades over the last FADE seconds */
 const CARD_AFTER = 0.25;
@@ -73,6 +73,10 @@ const SHRUG_UP = 0.28;
 const SHRUG_HOLD = 0.35;
 const SHRUG_DOWN = 0.7;
 const SHRUG_TILT = 0.12;
+/** the shrug's arm (rad added at the shoulder, the elbow, the wrist; + = toward where he faces) */
+const SHRUG_ARM: [number, number, number] = [0.05, 1.45, 0.5];
+/** the Student's mark in the outro (m right of SET.student) */
+const STU_OUTRO_X = 0.14;
 /** the prim straightening when the door swings and when the chat lights up (rad), and the curtain's landing dip (m) */
 const JOLT = 0.12;
 /** O1 "I assure you,": she lifts her eye from the loupe to say it (the loupe drops below her chin so her mouth shows),
@@ -82,6 +86,14 @@ const GLANCE_DROP = 0.3;
 const FALL_KICK = 0.03;
 /** O2: the cut from the door to the footprints' run to the exit, after "escaped" */
 const EXIT_CUT = 0.55;
+/** O7 "Aight.": a cut to the Student for his word and his shrug (from this long before it, held this long after it),
+ *  then back to the house as the curtain falls (r1 played it in the far wide, where his shrug barely read) */
+const AIGHT_LEAD = 0.3;
+const AIGHT_HOLD = 1.1;
+const AIGHT_CAM = { pos: [1.2, 1.5, 2.55], tgt: [1.78, 1.38, -0.12], fov: 32, posP: [1.28, 1.45, 3.1], tgtP: [1.74, 1.3, -0.12], fovP: 46 };
+/** ...and for that shot the footlight comes from stage right, so his own shadow falls away behind the machine and his
+ *  black profile reads against the lit gold wall */
+const AIGHT_FOOT = new THREE.Vector3(2.6, 0.14, 1.94);
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -277,6 +289,14 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     const pos = jar.clone().add(V3(lerp(0.12, 0.06, u), lerp(0.06, 0.04, u), lerp(0.8, 0.62, u)));
     return { pos: pos, tgt: jar.clone().add(V3(0, 0.04, 0)), fov: fw(30, 1.35), ap: 0.01, focus: jar.clone().add(V3(0, 0.05, 0.02)) };
   }
+  if (ft >= T.aight - AIGHT_LEAD && ft < T.aight + AIGHT_HOLD) {
+    // O7a: close on the Student: "Aight." and the shrug (a slow push)
+    const u = smooth(seg(t, T.aight - AIGHT_LEAD, T.aight + AIGHT_HOLD));
+    const A = AIGHT_CAM;
+    const tgt = V3(...((P ? A.tgtP : A.tgt) as [number, number, number]));
+    const pos = V3(...((P ? A.posP : A.pos) as [number, number, number])).lerp(tgt, 0.06 * u);
+    return { pos, tgt, fov: P ? A.fovP : A.fov, ap: 0.02, focus: tgt.clone().add(V3(0, 0.1, 0)) };
+  }
   // O6–O7: from the back of the house, over the laughing audience; the curtain falls
   const u = easeInOutCubic(seg(t, T.house, T.fall + 1.2));
   const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(8.6, 11.5, u) : lerp(7.8, 9.6, u));
@@ -348,7 +368,7 @@ const section: CinemaSection = {
       foot: 1,
       followAt: (profP.pos as THREE.Vector3).clone().add(V3(0.3, 1.0, 0)),
       machineAt: SET.machine.clone().add(V3(0, 0.95, 0)),
-      footFrom: V3(0.6, 0.14, 1.94),
+      footFrom: sub.frameT >= T.aight - AIGHT_LEAD && sub.frameT < T.aight + AIGHT_HOLD ? AIGHT_FOOT : V3(0.6, 0.14, 1.94),
       flash: hit(t, T.started + 0.15, 0.06),
       laugh: smooth(seg(t, T.laugh - 0.1, T.laugh + 0.3)) * (1 - smooth(seg(t, T.aight - 0.2, T.aight + 0.5))),
       titleAt: [-100, -100],
@@ -401,10 +421,13 @@ const section: CinemaSection = {
       const sa = T.aight - SHRUG_LEAD;
       const shrug = smooth(seg(t, sa, sa + SHRUG_UP)) * (1 - smooth(seg(t, sa + SHRUG_UP + SHRUG_HOLD, sa + SHRUG_UP + SHRUG_HOLD + SHRUG_DOWN)));
       S.student.pose({
-        pos: SET.student.clone().add(V3(0.05, 0, 0)),
+        // (a step further from the machine than the intro's mark, so his shrugging hand clears its brass arm)
+        pos: SET.student.clone().add(V3(STU_OUTRO_X, 0, 0)),
         lean: 0.05 + 0.06 * L.env,
         head: -0.05 + SHRUG_TILT * shrug + T.stu.head(t),
-        arm: [0.15 + 0.9 * shrug, 0.35 - 0.9 * shrug, 0.1 + 0.8 * shrug],
+        // the shrug: the upper arm stays by his side, the forearm comes up and forward, palm up (r1 flung the whole
+        // arm out toward the machine's brass arm)
+        arm: [0.15 + SHRUG_ARM[0] * shrug, 0.35 + SHRUG_ARM[1] * shrug, 0.1 + SHRUG_ARM[2] * shrug],
         jaw: T.stu.mouth(t),
         laugh: L.env,
         ha: L.ha,
