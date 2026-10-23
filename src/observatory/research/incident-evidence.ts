@@ -1,4 +1,5 @@
 import type {IncidentStepEvidence} from './types.ts';
+import {SCOPE_STEP_EVIDENCE} from './incident-scope-additions.ts';
 
 // Primary accounts and destination passages checked 22 October 2026. Keys match
 // authored step titles so a reordered replay cannot silently inherit another step's evidence.
@@ -23,6 +24,7 @@ const AUSTRALIA = 'https://www.minister.defence.gov.au/transcripts/2026-09-24/pr
 const TENCENT = 'https://swarmcha.se/posts/chinese-agent-fleet-full-report';
 
 export const INCIDENT_STEP_EVIDENCE: Record<string, Record<string, IncidentStepEvidence>> = {
+  ...SCOPE_STEP_EVIDENCE,
   'railway-production-deletion': {
     'Find a key with broad access': {
       observer:'Railway',basis:'Hosting provider’s incident account',

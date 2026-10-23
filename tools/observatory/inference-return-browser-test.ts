@@ -26,6 +26,9 @@ try {
     await page.setViewportSize({ width, height: 844 });
     for (const exercise of INFERENCE_BRIDGE_CASES) {
       await page.goto(`${base}#/map`);
+      const exerciseDisclosure=page.locator('.ob-inference-optional:has(.ib-bridge)');
+      await exerciseDisclosure.waitFor({state:'attached'});
+      if(!await exerciseDisclosure.evaluate((e:HTMLDetailsElement)=>e.open)) await exerciseDisclosure.locator(':scope > summary').click();
       const bridge = page.locator('.ib-bridge');
       await bridge.waitFor();
       const storage = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));

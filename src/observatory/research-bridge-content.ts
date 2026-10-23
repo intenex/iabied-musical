@@ -1,5 +1,6 @@
 import { METHODS_PREMISE_BRIDGES, METHODS_READING_BRIDGES } from './research/methods-bridges.ts';
 import { INCIDENT_PREMISE_BRIDGES, INCIDENT_READING_BRIDGES } from './research/incidents-bridges.ts';
+import {CAPABILITY_HORIZON_PREMISE_BRIDGES,CAPABILITY_HORIZON_READING_BRIDGES} from './research/capability-horizons-bridges.ts';
 import { ARGUMENT_CLAIMS, type SourceLink } from './content.ts';
 import { RESEARCH_STUDIES, type ResearchStudy } from './research/index.ts';
 import { RESEARCH_CONNECTION_GRAPH, type ConnectionFocus, type ResearchConnection } from './research-connections-model.ts';
@@ -18,6 +19,7 @@ export type ResearchBridgeContent = {
 
 /** Each association is written separately; absent content is never replaced with a synthetic rationale. */
 export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>> = {
+  ...CAPABILITY_HORIZON_PREMISE_BRIDGES,
   ...INCIDENT_PREMISE_BRIDGES,
   ...METHODS_PREMISE_BRIDGES,
   'international-safety-2026': {
@@ -236,6 +238,7 @@ export const PREMISE_BRIDGES: Record<string, Record<string, AuthoredExplanation>
 
 /** Pair keys use sorted IDs, matching the existing undirected reading graph. */
 export const READING_BRIDGES: Record<string, AuthoredExplanation> = {
+  ...CAPABILITY_HORIZON_READING_BRIDGES,
   ...INCIDENT_READING_BRIDGES,
   ...METHODS_READING_BRIDGES,
   'ai-antibiotic-discovery|alphafold-structure-prediction':['Different useful destinations','Compare a candidate for further experimental work with a public research resource. The benefit question changes with the application, rather than every tool having to become a medicine.','This is an editorial comparison, not a claim that AlphaFold discovered abaucin or that either study measured lives saved.'],

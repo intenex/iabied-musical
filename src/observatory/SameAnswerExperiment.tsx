@@ -17,13 +17,7 @@ type ExperimentSession = {
   transferOpen: boolean; transferPracticed: boolean;
 };
 let retainedSession: ExperimentSession | undefined;
-const ShortcutTransfer = lazy(async () => {
-  const [{ LearningCheckpoint }, { LEARNING_DRILLS }] = await Promise.all([
-    import('./LearningCheckpoint.tsx'), import('./learning-model.ts'),
-  ]);
-  const challenge = LEARNING_DRILLS.find(item => item.id === 'drill-signal')!;
-  return { default: ({ practiceOnly, routeBase }: { practiceOnly: boolean; routeBase: string }) => <LearningCheckpoint {...challenge} practiceOnly={practiceOnly} routeBase={routeBase} /> };
-});
+const ShortcutTransfer = lazy(() => import('./EntryShortcutTransfer.tsx').then(module => ({ default: module.EntryShortcutTransfer })));
 
 function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions }: {
   tested: HomeExample[]; draft: boolean; lastNewTest: HomeExample | null; places: boolean; colors: boolean; predictions: Partial<Record<Rule, Shape>>;
@@ -130,7 +124,7 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
       <div className="oh-transfer-body" onSubmit={event => {
         if (event.target instanceof HTMLFormElement && event.target.querySelector('.ob-checkpoint-options input:checked')) setTransferPracticed(true);
       }}>
-        <p>Try one prediction about animal photos. Answers join your local practice log; running the examples adds no points.</p>
+        <p>Two rules can pass the same animal examples. Choose a new test, then reveal what each rule does.</p>
         {transferOpen && <Suspense fallback={<p role="status">Opening your next question…</p>}><ShortcutTransfer practiceOnly={transferPracticed} routeBase={nextHref.split('#')[0]}/></Suspense>}
         <p className="oh-transfer-memory">These examples stay while this page is open. Reloading starts them fresh. Practice answers use your existing browser log.</p>
       </div>

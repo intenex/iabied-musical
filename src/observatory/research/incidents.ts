@@ -1,4 +1,5 @@
 import type { ResearchStudy } from './types.ts';
+import {SCOPE_INCIDENT_STUDIES} from './incident-scope-additions.ts';
 
 // Primary disclosures checked 22 October 2026. A real intrusion can begin inside an
 // evaluation; classify the observed consequence, while retaining that origin.
@@ -14,6 +15,7 @@ const TENCENT_FLEET = 'https://swarmcha.se/posts/chinese-agent-fleet-full-report
 const AUSTRALIA_ACCOUNT = 'https://www.minister.defence.gov.au/transcripts/2026-09-24/press-conference-sydney';
 
 export const INCIDENT_STUDIES: ResearchStudy[] = [
+  ...SCOPE_INCIDENT_STUDIES,
   {
     id:'railway-production-deletion', title:'Railway’s account of an AI agent deleting a customer’s production storage', shortTitle:'A broad access key let an agent delete live data', year:2026,
     authors:'Railway · hosting provider’s incident account and product changelog', category:'control', signal:'concern', evidence:'incident', priority:5,

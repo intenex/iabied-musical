@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { INCIDENT_STUDIES } from './incidents.ts';
+import {SCOPE_INCIDENT_STUDIES} from './incident-scope-additions.ts';
 import { findStudies, getStudy, READING_TRAILS } from './index.ts';
 import { buildGuideContext } from '../../../server/observatory/context.ts';
 
@@ -18,7 +19,7 @@ test('incident records preserve setting, access, chronology, impact and limits a
     for(const step of incident.sequence){assert.ok(step.title.length>8);assert.ok(step.detail.length>35);}
     assert.ok(!study.visual.values,'incident replays must not manufacture measurements');
     assert.equal(study.readingDepth,'primary-report');
-    assert.equal(study.reviewedOn,'2026-10-22');
+    assert.equal(study.reviewedOn,SCOPE_INCIDENT_STUDIES.some(item=>item.id===study.id)?'2026-10-23':'2026-10-22');
   }
 });
 

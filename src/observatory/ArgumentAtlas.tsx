@@ -1,4 +1,5 @@
 import { InferenceBridge } from './InferenceBridge.tsx';
+import { ArgumentOpening } from './ArgumentOpening.tsx';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { setClaimPosition, useDurableNotebook, useNotebook, type Position } from './notebook-store.ts';
@@ -185,11 +186,13 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   const judgments = useNotebook().positions;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<(typeof categories)[number]>('all');
+  const [mapOpen, setMapOpen] = useState(Boolean(initialId));
   const inspector = useRef<HTMLDivElement>(null);
   const selectedClaim = claimById.get(selected) ?? ARGUMENT_CLAIMS[0];
   useEffect(() => {
     if (!initialId) return;
     if (mode === 'map' && claimById.has(initialId)) {
+      setMapOpen(true);
       setSelected(initialId);
       // Receipt reopening has its own exact-question focus in App. Do not let
       // the ordinary premise landing race that focus after the lazy room mounts.
@@ -213,6 +216,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
     }
   }, [initialId, mode, questionId, incidentContext?.incident, incidentContext?.inference, incidentContext?.evidence]);
   const chooseClaim = (id: string) => {
+    setMapOpen(true);
     setSelected(id);
     onNavigate('map', id);
     requestAnimationFrame(() => {
@@ -242,16 +246,17 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   </div>;
 
   return <div className="ob-atlas-page">
-    {initialId?<header className="ob-atlas-page-heading"><span className="ob-kicker">An argument you can take apart</span><h1>Which claim<br /><em>do you doubt?</em></h1><p>The book’s conclusion depends on smaller claims, called premises. Choose one to see its evidence, assumptions, and strongest challenge.</p></header>:<header className="ob-inference-entryline"><h1>The argument workshop</h1><span>See what supports the book’s warning about AI.</span></header>}
-    {!initialId&&<><InferenceBridge onInspect={onNavigate}/><a className="ob-inference-map-jump" href="#ob-whole-argument" onClick={event=>{event.preventDefault();const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});}}>Explore all thirteen claims below ↓</a></>}
+    {initialId?<header className="ob-atlas-page-heading"><span className="ob-kicker">An argument you can take apart</span><h1>Which claim<br /><em>do you doubt?</em></h1><p>The book’s conclusion depends on smaller claims, called premises. Choose one to see its evidence, assumptions, and strongest challenge.</p></header>:<ArgumentOpening onInspect={chooseClaim} onAll={()=>{setMapOpen(true);requestAnimationFrame(()=>{const target=document.getElementById('ob-whole-argument');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start',behavior:'instant'});});}}/>}
+    <details className="ao-full-map" open={mapOpen} onToggle={event=>setMapOpen(event.currentTarget.open)}><summary>All 13 claims · evidence, assumptions and objections</summary>
     <div id="ob-whole-argument" tabIndex={-1}>
     <div className="ob-atlas-reading-key"><span><i className="ob-atlas-legend-thread" aria-hidden="true" /> A line means “draws on”</span><span><i className="ob-atlas-legend-dot" aria-hidden="true" /> Your view stays yours</span><span>No probabilities are being calculated</span></div>
     <ArgumentInstrument selected={selected} onSelect={setSelected} onInspect={() => chooseClaim(selected)} />
     </div>
     <div ref={inspector} id="ob-atlas-selected-claim" tabIndex={-1} aria-labelledby="ob-atlas-claim-title" className="ob-atlas-inspector-anchor"><span className="ob-atlas-sr-status" role="status">Examining: {selectedClaim?.title}</span>{selectedClaim && <ClaimInspector key={selectedClaim.id} incidentContext={incidentContext} claim={selectedClaim} judgment={judgments[selectedClaim.id] ?? 'unexamined'} onJudge={judge} onSelect={chooseClaim} onNavigate={onNavigate} />}</div>
-    {initialId&&<details className="ob-inference-optional"><summary>Optional: test whether the evidence supports a claim</summary><InferenceBridge onInspect={onNavigate}/></details>}
-    <details className="ob-inference-optional" open={questionId?.startsWith('reasoning-')||undefined}><summary>Optional practice: tell an observation from a conclusion</summary><ReasoningWorkbench questionId={questionId} /></details>
     <HingeFinder onSelect={(id) => { chooseClaim(id); inspector.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }} judgments={judgments} />
+    </details>
+    <details className="ob-inference-optional"><summary>Optional: test whether the evidence supports a claim</summary><InferenceBridge onInspect={onNavigate}/></details>
+    <details className="ob-inference-optional" open={questionId?.startsWith('reasoning-')||undefined}><summary>Optional practice: tell an observation from a conclusion</summary><ReasoningWorkbench questionId={questionId} /></details>
     <div className="ob-atlas-closing"><span className="ob-kicker">Doubt is a way in</span><p>A good objection deserves more than a reassuring answer.</p><button className="ob-button" onClick={() => onNavigate('objections')}>Read the strongest objections <span aria-hidden="true">↗</span></button></div>
   </div>;
 }

@@ -7,8 +7,8 @@ import {practiceHref} from './routing.ts';
 import {isPracticeVisualId} from './practice-visual-model.ts';
 import './learning.css';
 const PracticeVisual=lazy(()=>import('./PracticeVisual.tsx').then(module=>({default:module.PracticeVisual})));
-export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean;routeBase?:string};
-export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false,routeBase=''}:LearningCheckpointProps){
+export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean;routeBase?:string;choiceVisual?:(choiceId:string,state:{selected:boolean;revealed:boolean})=>ReactNode;answerVisual?:(choiceId:string)=>ReactNode};
+export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false,routeBase='',choiceVisual,answerVisual}:LearningCheckpointProps){
   const name=useId();const firstInput=useRef<HTMLInputElement>(null);
   const feedback=useRef<HTMLDivElement>(null),resultHeading=useRef<HTMLHeadingElement>(null);
   const [practice,setPractice]=useState(false);
@@ -43,7 +43,7 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
     <form onSubmit={submit}>
       <fieldset className="ob-checkpoint-options" disabled={answer!==null}>
         <legend>{question}</legend>
-        {ordered.map((choice,index)=><label key={choice.id} className={selected===choice.id?'is-selected':''}><input ref={index===0?firstInput:undefined} type="radio" name={`${name}-answer`} checked={selected===choice.id} onChange={()=>setSelected(choice.id)}/><span>{choice.text}</span></label>)}
+        {ordered.map((choice,index)=><label key={choice.id} className={selected===choice.id?'is-selected':''}><input ref={index===0?firstInput:undefined} type="radio" name={`${name}-answer`} checked={selected===choice.id} onChange={()=>setSelected(choice.id)}/><span>{choice.text}{choiceVisual?.(choice.id,{selected:selected===choice.id,revealed:answer!==null})}</span></label>)}
       </fieldset>
       {answer===null&&<>
         <fieldset className="ob-confidence"><legend>How sure are you?</legend>{(['guess','unsure','confident'] as Confidence[]).map(value=><label key={value}><input type="radio" name={`${name}-confidence`} checked={confidence===value} onChange={()=>setConfidence(value)}/><span>{value==='guess'?'A guess':value==='unsure'?'Not sure yet':'Confident'}</span></label>)}</fieldset>
@@ -52,6 +52,7 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
     </form>
     <div ref={feedback} aria-live="polite" aria-atomic="true" className="ob-checkpoint-feedback">{answer!==null&&correct&&<>
       <h4 ref={resultHeading} tabIndex={-1} className="ob-checkpoint-result">{answer===correctId?'Your prediction holds.':'A useful distinction to revisit.'}</h4>
+      {answerVisual?.(answer)}
       {answer!==correctId&&chosen&&<p>{chosen.explanation}</p>}
       <p><strong>{correct.text}</strong> {correct.explanation}</p>
       <p className="ob-small ob-muted">{answer===correctId?'Correct on this question. Each question can earn 10 practice XP once.':'Your attempt is recorded. Read the explanation, then test the distinction again.'} A retry is practice; a successful return after 24 hours without logged practice is marked as a retest, with no extra XP.</p>

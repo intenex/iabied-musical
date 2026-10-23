@@ -8,16 +8,17 @@ import {TrainingUpdate} from './TrainingUpdate.tsx';
 import {type TrainingUpdateReceipt} from './training-update-model.ts';
 
 import './training-console.css';
+import './training-replay.css';
 
 export {NeuronDemo} from './NeuronDemo.tsx';
 
 export {NetworkDemo} from './NetworkDemo.tsx';
 
-type TrainingState={network:Network;step:number;history:{step:number;train:number;test:number}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number}};
+type TrainingState={network:Network;step:number;history:{step:number;train:number;test:number;network:Network}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number}};
 const sessions:Partial<Record<'training'|'generalization',TrainingState>>={};
 function initial(mode:'training'|'generalization',task:Task=mode==='training'?'xor':'shortcut',width=mode==='training'?6:4,diverse=false,linear=false):TrainingState {
   const network=createNetwork(width,21,linear),train=dataset(task,'train',64,diverse),test=dataset(task,'test',96);
-  return {network,task,diverse,rate:mode==='training'?.6:.4,step:0,selected:0,history:[{step:0,train:metrics(network,train).loss,test:metrics(network,test).loss}]};
+  return {network,task,diverse,rate:mode==='training'?.6:.4,step:0,selected:0,history:[{step:0,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]};
 }
 export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization'}){
   const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(false);
@@ -42,11 +43,11 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     });
     return()=>cancelAnimationFrame(frame);
   },[observed,showTest]);
-  function update(count:number){updateCheckpoint.current=null;setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss}]};});}
+  function update(count:number){updateCheckpoint.current=null;setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]};});}
   function applyTracedUpdate(receipt:TrainingUpdateReceipt){setPlaying(false);if(s.network===receipt.before&&s.rate===receipt.rate&&s.step<1000)updateCheckpoint.current=s;setS(prev=>{
     if(prev.network!==receipt.before||prev.rate!==receipt.rate||prev.step>=1000)return prev;
     const step=prev.step+1;
-    return {...prev,network:receipt.after,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(receipt.after,train).loss,test:metrics(receipt.after,test).loss}]};
+    return {...prev,network:receipt.after,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(receipt.after,train).loss,test:metrics(receipt.after,test).loss,network:receipt.after}]};
   });}
   function undoTracedUpdate(receipt:TrainingUpdateReceipt){setPlaying(false);const checkpoint=updateCheckpoint.current;updateCheckpoint.current=null;setS(prev=>{
     if(!checkpoint||prev.network!==receipt.after||prev.rate!==receipt.rate||prev.step!==checkpoint.step+1)return prev;
@@ -102,7 +103,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
         <button onClick={()=>reset()}>Reset weights</button>
       </div>
       <div className="nt-map-key"><span><i className="nt-example-dot" aria-hidden="true"/><strong>Dots</strong> = the given answers</span><span><i className="nt-prediction-field" aria-hidden="true"/><strong>Background</strong> = the model’s guesses</span></div>
-      {mode==='training'&&<><div ref={continuityRef}><TrainingContinuity network={s.network} data={train} point={point} onPoint={setPoint} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} target={target} accuracy={m.accuracy}/></div><button type="button" className="nt-full-view-toggle" aria-expanded={fullView} aria-controls="nt-training-overview" onClick={()=>{setPlaying(false);setFullView(!fullView);}}>{fullView?'Hide':'Open'} larger map &amp; all {s.network.w.length} pieces <span aria-hidden="true">{fullView?'−':'+'}</span></button></>}
+      {mode==='training'&&<><div ref={continuityRef}><TrainingContinuity network={s.network} data={train} point={point} onPoint={setPoint} selected={s.selected} onSelect={selected=>setS(prev=>({...prev,selected}))} batch={s.lastBatch} playing={playing} step={s.step} target={target} accuracy={m.accuracy} checkpoints={s.history} onReplay={()=>setPlaying(false)}/></div><button type="button" className="nt-full-view-toggle" aria-expanded={fullView} aria-controls="nt-training-overview" onClick={()=>{setPlaying(false);setFullView(!fullView);}}>{fullView?'Hide':'Open'} larger map &amp; all {s.network.w.length} pieces <span aria-hidden="true">{fullView?'−':'+'}</span></button></>}
       <div className="nw-training-grid" id={mode==='training'?'nt-training-overview':undefined} data-expanded={fullView}>
         <Instrument title={showTest?'Unseen examples · never used to update weights':'Training examples · used to update weights'} tag={`${showTest?96:64} DISTINCT POINTS`}>
           <div className="nt-plot" ref={plotRef}><BoundaryPlot network={s.network} data={showTest?test:train} cursor={point} onCursor={setPoint} labelX={s.task==='shortcut'?'Left / right · x':'Input x'} labelY={s.task==='shortcut'?'Height · y':'Input y'}/></div>

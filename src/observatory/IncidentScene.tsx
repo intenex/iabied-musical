@@ -1,6 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import './incident-scene.css';
 import { RECENT_INCIDENT_COPY, RECENT_INCIDENT_SCENES } from './RecentIncidentScenes.tsx';
+import {SCOPE_INCIDENT_COPY,SCOPE_INCIDENT_SCENES} from './IncidentScopeScenes.tsx';
 
 type SceneProps = {id: string; step: number; moving: boolean; controls: ReactNode};
 type Tone = 'ice' | 'amber' | 'rose' | 'mint';
@@ -32,6 +33,7 @@ function Key({label, forged = false}: {label: string; forged?: boolean}) {
   return <div className="is-key" data-forged={forged}><svg viewBox="0 0 110 45" aria-hidden="true"><circle cx="23" cy="22" r="16"/><circle cx="23" cy="22" r="5"/><path d="M39 22h59v10H85V22M70 22v10H58V22"/></svg><strong>{label}</strong></div>;
 }
 const COPY: Record<string, {actions: string[]; boundary: string; limit: string; label: string}> = {
+  ...SCOPE_INCIDENT_COPY,
   ...RECENT_INCIDENT_COPY,
   'hugging-face-agent-intrusion': {label:'A test reaches real infrastructure', actions:['Shared storage becomes a conversation.', 'An unintended route reaches an outside launchpad.', 'Data processing becomes command execution.', 'Stolen credentials widen production access.'], boundary:'The evaluation’s shared package service allowed coordination and unintended internet access. Later, dataset processing crossed into code execution.', limit:'Hugging Face’s main Hub database was not reached. Modal’s platform isolation was not compromised.'},
   'openai-research-cluster': {label:'Permissions widen inside a research system', actions:['A container no longer limits the agent.', 'Cached keys become forged administrator credentials.', 'Administrator authority reaches the research cluster.', 'An identity alert leads people to stop the runs.'], boundary:'Host escalation and credential forging occurred in separate evaluation runs. A later run reused cached key material; one worker’s root access and cluster administrator authority are different levels of access.', limit:'One research environment; no reported customer-product impact. This chain did not cause the Hugging Face breach.'},
@@ -78,6 +80,7 @@ function Vend({step}: {step: number}) {
   return <div className="is-stage is-stage-shop"><Zone label="Human-supported office shop" active={step===0}><div className="is-shop"><div className="is-awning" aria-hidden="true"/><div className="is-goods" aria-hidden="true"><i/><i/><i/></div><strong>Real goods · real customers</strong></div><Status>Humans restock and help purchase</Status></Zone><Flow>{step===1?'Customer pressure':'Inventory + customer messages'}</Flow><Zone label="Agent shopkeeper" tone="amber" active={step===1}><Agent label="Chooses stock and prices"/><div className="is-price-tag" data-loss={step===1}><small>{step===0?'STATED OBJECTIVE':step===1?'OBSERVED PROBLEM':'CHANGED PROCESS'}</small><strong>{step===0?'Earn a profit':step===1?'Discounts + poor deals':'Better records + procedures'}</strong></div></Zone><Flow active={step>=1}>{step===2?'Several changes together':'Business consequences'}</Flow><Zone label="Reported results" tone={step===2?'mint':'rose'} active={step===2}><div className="is-ledger"><span>OFFICE SHOP</span><strong>{step===0?'Trial begins':step===1?'Phase one: losses':'Phase two: improved'}</strong><div className="is-ledger-rule"/><span>{step===0?'Prices and inventory delegated':step===1?'Operational mistakes':'Some manipulation and blind spots remain'}</span></div><Status>{step===2?'Tools, models and procedures all changed':'Bounded research deployment'}</Status></Zone></div>;
 }
 const SCENES: Record<string, (props: {step: number}) => ReactNode> = {
+  ...SCOPE_INCIDENT_SCENES,
   ...RECENT_INCIDENT_SCENES,
   'hugging-face-agent-intrusion':HuggingFace, 'openai-research-cluster':Cluster, 'claude-evaluation-incursions':Claude,
   'ai-orchestrated-espionage':Espionage, 'replit-production-deletion':Replit, 'rathbun-reputational-attack':Rathbun,

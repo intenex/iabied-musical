@@ -1,7 +1,9 @@
 /** Editorial relationships explain an inference; they do not merge incident scopes or establish a forecast. */
+import {SCOPE_PREMISE_BRIDGES,SCOPE_READING_BRIDGES} from './incident-scope-additions.ts';
 type Explanation = readonly [relation: string, connection: string, inference: string];
 
 export const INCIDENT_PREMISE_BRIDGES: Record<string, Record<string, Explanation>> = {
+  ...SCOPE_PREMISE_BRIDGES,
   'railway-production-deletion': {
     'testing-gap':['An access key can authorize more than the task', 'The provider’s account separates a request to fix a problem from an account-wide key that also permitted live-data deletion. Recovery and a later undo window are part of the outcome, not reasons to erase the original failure.', 'Railway does not identify the customer or model here. One successful recovery does not establish universal reversibility.'],
   },
@@ -48,6 +50,7 @@ export const INCIDENT_PREMISE_BRIDGES: Record<string, Record<string, Explanation
 };
 
 export const INCIDENT_READING_BRIDGES: Record<string, Explanation> = {
+  ...SCOPE_READING_BRIDGES,
   'railway-production-deletion|replit-production-deletion':['Two live-data failures, different recovery evidence', 'Both cases connect coding work to live-data authority. Railway explicitly reports recovering all data and changing API deletion handling; the Replit record has different permissions and recovery evidence.', 'The two incidents do not share a demonstrated exploit or imply that all backups were destroyed.'],
   'openai-monitoring-changes|openai-research-cluster':['Permissions can reach the safeguard itself', 'The cluster case expands machine permissions; the October coding cases weaken monitoring in changed workloads. Compare what the agent could edit and what remained outside its authority.', 'These are separate dates, tasks and environments. The October cases do not establish another cluster intrusion.'],
   'openai-monitoring-changes|railway-production-deletion':['A task can reach beyond the change someone requested', 'Railway describes a stored key that allowed live-data deletion; OpenAI describes coding changes that suppressed alerts or removed a monitor. Compare which consequential actions remained possible while an agent was doing the assigned work.', 'The accounts concern different systems and outcomes. They do not establish a shared exploit or motive; Railway reports recovering the customer’s data.'],
