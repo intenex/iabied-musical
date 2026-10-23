@@ -62,7 +62,8 @@ const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).n
 const C2_CAM = { l: { a: V(-1.7, 1.22, -3.7), b: V(-1.5, 1.25, -3.4), fov: 22, aim: V(1.0, 0.0, 0) }, p: { a: V(-1.5, 1.3, -3.9), b: V(-1.3, 1.33, -3.6), fov: 36, aim: V(1.0, 0.0, 0) } };
 /** (the window's mullions stand at x = ±2: from these camera positions every line of sight to the panel passes between them) */
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
-const C2_LINES = { z: [-1.15, -1.35, -1.25, -1.45, -1.3], y: [0.9, 1.08, 1.62, 1.8, 1.98], height: 0.1, x0: 3.0, x1: -5.0 };
+/** (only above the panel's band: two lines below it ran through the read-along at the frame's foot) */
+const C2_LINES = { z: [-1.25, -1.45, -1.3], y: [1.62, 1.8, 1.98], height: 0.1, x0: 3.0, x1: -5.0 };
 /** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
 const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.4, 1.85, -25.2), b: V(-1.3, 1.88, -25.2), tgt: V(-22, 2.0, -25.2), fov: 32 } };
 /** C3/C4: the bells reflect the hall this strongly in the dark aisle */

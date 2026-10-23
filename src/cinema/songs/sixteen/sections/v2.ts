@@ -100,6 +100,8 @@ const CARD_PUSH_END = 0.3;
 const BEACON = { passes: 2, dur: 1.1 };
 /** D: the chart spreads over this long, starting this far before "language" */
 const CHANGE = { lead: 0.12, dur: 0.7 };
+/** E1 (16:9): the read-along sits under the guard on the frame's dark right (place, centre x, width: fractions of the frame) */
+const E1_LYRIC = { place: 0.9, x: 0.7, width: 0.5 };
 /** the drift of Sable's script through the hour: era at [time, era] keys (eased between) */
 const ERA = (T: V2Times): [number, number][] => [
   [T.t0, 0.0],
@@ -473,7 +475,9 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     // bright paper under the lyric line (the poster, the woodcut and chart, the printout): a grad filter
     // (the poster's own lettering sits under the lyric line, so its grad is heavier)
-    if (shot === 'C' || shot === 'D' || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2b' ? 0.62 : 0.55 });
+    // a graduated ND under the read-along where it lies on bright paper or a lit panel (E2a: the light serif on the pale
+    // green tiles was hard to read)
+    if (shot === 'C' || shot === 'D' || shot === 'E2a' || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2a' ? 0.7 : shot === 'E2b' ? 0.62 : 0.55 });
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
@@ -528,6 +532,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const shot = S ? shotAt(S.T, t) : 'A1';
     if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
+    // E1: the guard's side of the frame is dark below it; the script streams across the left and middle (a light serif
+    // over the light script was hard to read)
+    if (shot === 'E1') return { ...VOICES, place: P ? 0.9 : E1_LYRIC.place, x: P ? 0.5 : E1_LYRIC.x, width: P ? 0.84 : E1_LYRIC.width };
     // F: below the hanging tags
     if (shot === 'F') return { ...VOICES, place: P ? 0.84 : 0.91, x: P ? 0.5 : 0.62 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
