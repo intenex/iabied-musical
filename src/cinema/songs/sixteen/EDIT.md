@@ -57,7 +57,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "Model" → "cannot" | O4 the loupe slides onto the violet frame in a still frame (aimed at its resting place) | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
 | "cannot" → "Normal" | O4b INTERPRETED 0.3% (the lens a little above the readout, so the room light's reflection misses the label; 9:16 log line at the top, off PREPARE FOR RELEASE) | outro.ts | — | `CAM.O4b`, `LYRIC_PLACE.O4b` |
 | "Normal" → "Prepare" | O5 framed on the NORMAL FOR NEW MODELS line; the paper feeds it into view and a red grease-pencil tick lands beside it (`greaseTick`) | outro.ts | — | `CAM.O5`, `O5_COL`, `O5_FEED`, `TICK_AFTER` |
-| "Prepare" → "Good" | O6 darkroom payoff (E's hero) | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `DARK_AT` |
+| "Prepare" → "Good" | O6 darkroom payoff (E's hero): the print develops in the tray macro, is lifted (cut to the drying line as it peels off the liquid) and is pegged up before O7's cut | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `CLIP_DUR`, `LINE_CUT`, `DARK_AT` |
 | "Good" → +4.6 | O7 sunrise in the hall | outro.ts | — | `CAM.O7` |
 | +4.2 → +8.8 | O8 the lab at first light (sun low in the east, long shadows) | intro-exterior.ts | `INTRO.sign` | `O8_AT`, `EXT_DAWN`, `EXT.cams.morning`, `SUN_DIR` (in the exterior's GLSL) |
 | +8.8 → +13.5 | O9 office window: laptop flips to UPGRADED, SPRINGTIME MONDAY, the tower's screens flip | outro-sheet.ts (`Laptop`, `DeskCalendar`, `Windows`) | `OUTRO.calendar`, `OUTRO.upgraded`, `OUTRO.upgradedSub`, `OUTRO.release` | `O9_AT`, `LAPTOP_FLIP`, `FLIP_DUR`, `CAM.O9` |
