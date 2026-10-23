@@ -98,7 +98,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 | "breath" 90.62 | ch1 · L2 | close on the caption; the rest of it drawn out; holes and ink left | `CAP_OUT_DUR`, `R_CAP` |
 | "We can un-write" 94.26 | ch1 · L3 | missiles drawn out; HERE THEY UN-WRITE …; the long table, HERE THEY TALK FOR FORTY YEARS; the hotline | `MISSILES_OUT_DUR`, `UNWRITE_DUR`, `TALK_AT/DUR`, `HOTLINE_AT/DUR`, `R_SEA` |
 | "If we lift up our voice" 97.64 | ch1 · L4 | the dead drawn out of the border, the living stitched with hands raised by "voice" | `DEAD_OUT_DUR`, `VOICES_LEAD`, `R_BORDER` |
-| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES; a walnut banderole laid, then AND THERE WAS NO NUCLEAR WAR couched on it in bold gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `BAND_DUR`, `AFTER_AT/DUR`, `R_SIGN` → `R_AFTER`; v2-panel `P2X.after`, `GOLD_BAND` |
+| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES; a walnut banderole laid, then AND THERE WAS NO NUCLEAR WAR couched on it in bold gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `BAND_AT`, `AFTER_AT/DUR`, `R_SIGN` → `R_AFTER`; v2-panel `P2X.after`, `GOLD_BAND` |
 | "It's not over" 103.84 | ch1 · L6 | the museum label under Panel 2, held | `LABEL_X` |
 | "Rise" 107.96 | ch1 · L7 | the pull back along the hall; the dawn's second step | `RISE_FROM`, `RISE_TO` |
 | "And win" 114.18 | ch1 · L8 | macro: city B whole, the holes and ink of the flames that never burned, in the sun's first raking light | `R_HOLES` (set from the fire's bounds) |
@@ -108,7 +108,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 - **Change a caption:** `copy.ts` › `SHARED.panels.bombs` / `.war`; the war caption's split follows `SHARED.panels.war.fate` automatically.
 - **Move or redraw a motif:** `v2-panel.ts` (`P1`, `P2X` hold every position, panel-local metres). Ids say what is scheduled or unpicked: `war.*` (the fate), `work.*` (the work), `p1.*`, `p2.*`.
 - **Re-frame a shot:** the `R_*` regions (panel-local centre and the size that must fit above the lyric tape); `b-shot.ts › regionPose` handles both aspects.
-- **9:16 is one beat per frame** in ch1's L3–L5: the `P_*` regions and `P_CUT` / `P_VOICE_HOLD` at the top of `ch1.ts` (the un-write caption in the unpicking's own framing `R_CAP2` → a cut to the table `P_TABLE`, held; the voices → the counting; the counting → the gold caption alone).
+- **9:16 is one beat per frame** in ch1's L3–L5: the `P_*` regions and `P_CUT` / `P_VOICE_HOLD` at the top of `ch1.ts` (the un-write caption in the unpicking's own framing `R_CAP2` → a cut to the table `P_TABLE`, held; the voices → the counting; L5 opens on the gold caption alone, its banderole laid and the gold couched in it).
 - **HERE A HOTLINE IS STRUNG** sits on two short lines west of the un-write caption: `P2X.hotlineCap`.
 - **Change a shot's angle:** `ANGLE` at the top of `v2.ts` / `ch1.ts` (the eye's offset along the cloth as a fraction of its distance; + from the east). In 9:16 a region keeps half its width (`portraitW`).
 - **The ink under the unpicked war:** `GHOST_INK` in `ch1.ts` (the un-write caption is stitched over it).

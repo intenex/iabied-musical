@@ -69,9 +69,9 @@ export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THR
  * a slow push (fraction of the distance), the lens, and how far west of the caption's centre it aims (m: HERE A
  * HOTLINE IS STRUNG sits just west of it) */
 export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
-/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16; 9:16 holds the panel's
- * whole height, the voices along its foot), a slow push */
-export const VOICES_HOLD = { x: 4.0, y: [0.08, 0.16] as [number, number], dist: [0.62, 0.66] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
+/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16; 9:16 a few voices across
+ * the frame's width, the read-along on the wall under the hem), a slow push */
+export const VOICES_HOLD = { x: 4.0, y: [0.08, 0.1] as [number, number], dist: [0.62, 0.55] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */

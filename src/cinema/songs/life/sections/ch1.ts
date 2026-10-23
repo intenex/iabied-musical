@@ -52,9 +52,10 @@ const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
 const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
 const COUNT_AT = -1.2, COUNT_DUR = 2.0; // begun under "voice": 9:16 cuts to it at voice + P_VOICE_HOLD
-const AFTER_AT = 0.55, AFTER_DUR = 1.45;
-/** the walnut banderole under the gold caption is laid over this long, just before it (v2-panel GOLD_BAND) */
-const BAND_DUR = 0.8; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
+const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
+/** the walnut banderole under the gold caption is laid from "Where" (the second) + BAND_AT to the gold's start (v2-panel
+ * GOLD_BAND); 9:16 cuts to the gold's framing on L5's start, so the band is laid in it */
+const BAND_AT = -0.05;
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
@@ -93,8 +94,7 @@ const SHOT = { fov: 30, pfov: 46 };
  *   L3  the un-write caption stitched and the table under it, held in L2's own framing (no jump cut: the same lens
  *       carries on from the unpicking; P_TABLE_CUT off);
  *   L4  the living in the border until just after "voice", then cut to the inspectors counting (P_COUNT);
- *   L5  the counting until the gold caption starts, then cut to AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER),
- *       for its whole stitch and hold.
+ *   L5  AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER): its walnut banderole laid, then the gold, held.
  */
 /** the sunlit air per shot (A's shafts): a hero shaft on the pull back after "Rise", thin elsewhere so the stitched
  * captions stay crisp, none on the label or the macro */
@@ -155,7 +155,7 @@ const section: CinemaSection = {
     w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
     w2k.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
-    w2k.schedule('work.goldband', T.where2 + AFTER_AT - BAND_DUR, T.where2 + AFTER_AT - 0.04);
+    w2k.schedule('work.goldband', T.where2 + BAND_AT, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
@@ -211,7 +211,6 @@ const section: CinemaSection = {
       else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.62 });
     } else if (k === 4) {
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
-      else if (ft < T.where2 + AFTER_AT - 0.05) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
       else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });
     } else if (k === 5) {
       const p = lab.frameOn({ fov: cin.portrait ? 40 : 26, aspect: cin.aspect, fill: cin.portrait ? 0.86 : 0.62, offset: [0.03, 0.0] });
