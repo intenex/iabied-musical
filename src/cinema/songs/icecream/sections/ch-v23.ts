@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { callout, mono } from '../../../hud.ts';
-import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
@@ -22,17 +23,17 @@ import { CHORUS } from '../copy.ts';
  *   CHILI    "Nobody saw it coming"      the chili case: tag PAIN, ON PURPOSE; the chili flares on "coming"
  *   PEACOCK  "Ice cream! (Ice cream!)"   one eyespot feather in a vase: tag PREDATOR BAIT
  *   ROWFROST "And it has to be frozen"   the row of four cases; frost crystallises over all of them on "frozen"
- *   RAIL     "You don't get what you train for (no, no, no)"  rack focus down the row of tags;
+ *   RAIL     "You don't get what you train for (no, no, no)"  the row of tags in one still framing;
  *                                        NO! lands on the sugar, chili and peacock tags, one per "no"
  *   TOWER    "You get ice cream"         back to our tower: the cherry lands on "cream"
  *   FROST    "You don't get what you train for"  the words freeze onto the glass of R10
- *   NEXT     "You get something weird and sweet (ice cream!)"  truck on to the NEXT AISLE: AI door
- *                                        (Mink's face, a blue glow inside); push in; it ends square on that door
- *                                        (builder D's v3 opens on the same door)
+ *   NEXT     "You get something weird and sweet (ice cream!)"  cut square onto the NEXT AISLE: AI door
+ *                                        (Mink's face, a blue glow inside); one slow push in; it ends on the
+ *                                        framing builder D's v3 opens on
  * ch3 · 154.89–169.79 · THE AI'S ICE CREAM:
  *   SLAM     "Ice cream! (Ice cream!)"   the bridge's night aisle; on "Ice" the lights slam back on, brighter
  *   TOWER3   "Nobody saw it coming"      the tower again (finished, cherry on top)
- *   AI       "The AI's ice cream? (Nobody knows!)"  whip to R4: behind the glass, a scoop glowing Cherenkov
+ *   AI       "The AI's ice cream? (Nobody knows!)"  cut to R2: behind the glass, a scoop glowing Cherenkov
  *                                        blue; tag TRAINED FOR: DELIGHT / GOT: ????; HARD CALL on "Nobody"
  *   FOG      "And you won't see it coming"  the glass fogs over from "won't" to "coming"; the glow stays
  *   EASY     "You don't get what you train for (no, no, no)"  two-shot: our tower | the fogged blue door;
@@ -40,6 +41,10 @@ import { CHORUS } from '../copy.ts';
  *   TOWER    "You get ice cream"         our tower, the AI's blue spilling onto its side
  *   WIPE     "You don't get what you train for"  the words wiped clear through the fog: blue light through the letters
  *   END      "You get…"                  hold on the fogged blue door; the letters fog back over; into the outro
+ *
+ * The polish pass (mv-05, 2026-10-23): every camera holds still or makes one slow eased move inside its shot;
+ * no handheld shakes on hits; the tag-to-tag pans (RAIL), the truck round to the NEXT door and the whip onto
+ * the AI's door are a still framing and cuts on the words.
  */
 
 // ---------------------------------------------------------------- tuning
@@ -51,6 +56,8 @@ const ROWFROST_GROW = 0.6;
 const ROWFROST_TO = 0.22;
 /** ch2 RAIL: the NO! stamps land this long after each "no" */
 const STAMP_AFTER = 0.02;
+/** ch2 RAIL: the still framing's lens (wide enough for the three tags side by side) */
+const RAIL_FOV = { l: 48, p: 74 };
 /** ch2 CHILI: the chili's heat flares from "coming" over this long */
 const HEAT_RISE = 0.5;
 /** the cherry lands this long after "cream" (ch2) */
@@ -130,15 +137,6 @@ interface Cam {
   roll?: number;
 }
 
-/** RAIL: the z of the tag the camera is on (sugar, then chili on the 2nd "no", peacock on the 3rd) */
-function railZ(T: ChorusTimes, t: number) {
-  const keys = [T.no[0], T.no[1], T.no[2]];
-  const tz = (['sugar', 'chili', 'peacock'] as ExhibitKey[]).map((k) => exTagCentre(EXHIBIT_DOORS[k]).z);
-  let z = tz[0];
-  for (let i = 1; i < 3; i++) z = lerp(z, tz[i], easeInOutCubic(seg(t, keys[i] - 0.14, keys[i] - 0.02)));
-  return z;
-}
-
 /** a case shot: in the aisle, three-quarters onto door i, framing the exhibit and its tag; trucks along -z */
 function caseCam(P: boolean, W: World, k: ExhibitKey, e: number): Cam {
   const i = EXHIBIT_DOORS[k];
@@ -161,17 +159,12 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'open':
     case 'slam': {
       const pos = mix3(P ? V3(0.05, 1.32, 1.6) : V3(0.1, 1.28, 1.25), P ? V3(0.05, 1.3, 0.9) : V3(0.1, 1.26, 0.6), e);
-      const c: Cam = { pos, tgt: V3(0.25, 1.12, -9), fov: P ? 62 : 44, ap: 0.012, focus: 4.5 };
-      c.pos.add(shake(t, (sp.shot === 'slam' ? 0.025 : 0.012) * hit(t, T.ice1, 0.25), 1));
-      return c;
+      return { pos, tgt: V3(0.25, 1.12, -9), fov: P ? 62 : 44, ap: 0.012, focus: 4.5 };
     }
     case 'sugar':
       return caseCam(P, W, 'sugar', e);
-    case 'chili': {
-      const c = caseCam(P, W, 'chili', e);
-      c.pos.add(shake(t, 0.006 * hit(t, T.coming, 0.2), 2));
-      return c;
-    }
+    case 'chili':
+      return caseCam(P, W, 'chili', e);
     case 'peacock': {
       // the feather is tall: frame it from lower, looking up a touch
       const i = EXHIBIT_DOORS.peacock;
@@ -190,26 +183,17 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const tgt = V3(AISLE_W / 2, 1.08, zc - 0.25);
       const c: Cam = { pos, tgt, fov: P ? 58 : 40, ap: 0.006 };
       c.focus = pos.distanceTo(V3(AISLE_W / 2, 1.1, zc));
-      c.pos.add(shake(t, 0.006 * hit(t, T.frozen, 0.2), 3));
       return c;
     }
     case 'rail': {
-      // the row of tags (sugar, chili, peacock) side by side; NO! lands on each, one per "no"; a slow truck
+      // the row of tags (sugar, chili, peacock) side by side in one still framing; NO! lands on each, one
+      // per "no"; a slow creep along the rail across the line
       const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
       const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
-      const pos = mix3(P ? V3(-0.95, ty + 0.02, zc + 0.12) : V3(0.15, ty + 0.03, zc + 0.12), P ? V3(-0.95, ty + 0.02, zc - 0.04) : V3(0.15, ty + 0.03, zc - 0.04), e);
+      const pos = mix3(P ? V3(-0.95, ty + 0.02, zc + 0.08) : V3(0.15, ty + 0.03, zc + 0.08), P ? V3(-0.95, ty + 0.02, zc - 0.04) : V3(0.15, ty + 0.03, zc - 0.04), minJerk(u));
       const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
-      const c: Cam = { pos, tgt, fov: P ? 66 : 48, ap: 0.003 };
+      const c: Cam = { pos, tgt, fov: P ? RAIL_FOV.p : RAIL_FOV.l, ap: 0.002 };
       c.focus = pos.distanceTo(V3(AISLE_W / 2 + 0.15, ty, zc));
-      {
-        // tag by tag (both aspects): a quick pan onto each tag as its NO! lands, the next tag edging into frame
-        const z = railZ(T, t);
-        c.pos.set(P ? 0.62 : 0.6, ty + 0.02, z + 0.03);
-        c.tgt.set(AISLE_W / 2 + 0.15, ty - (P ? 0.04 : 0.03), z - 0.01);
-        c.fov = P ? 56 : 38;
-        c.focus = c.pos.distanceTo(c.tgt);
-      }
-      c.pos.add(shake(t, 0.006 * T.no.reduce((a, x) => a + hit(t, x + STAMP_AFTER, 0.12), 0), 4));
       return c;
     }
     case 'tower2': {
@@ -219,7 +203,6 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const tgt = towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1));
       const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.006 };
       c.focus = pos.distanceTo(towerPt(W, 0.14));
-      c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
       return c;
     }
     case 'towerAi': {
@@ -233,12 +216,11 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       tgt.z += P ? 0.06 : 0.14;
       const c: Cam = { pos, tgt, fov: P ? 50 : 34, ap: 0.007 };
       c.focus = pos.distanceTo(towerPt(W, 0.12));
-      c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
       return c;
     }
     case 'tower3': {
-      // crane up the finished tower
-      const k = smooth(seg(t, sp.t0, sp.t1 + 0.3));
+      // crane up the finished tower: one move, at rest at both cuts
+      const k = minJerk(u);
       const tgt = towerPt(W, lerp(0.05, 0.14, k)).add(V3(0, 0, P ? 0 : 0.08));
       const d = P ? 0.68 : 0.6;
       const ang = lerp(0.62, 0.42, k);
@@ -254,37 +236,30 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       return { pos, tgt, fov: P ? 62 : 36, ap: 0.006, focus: pos.distanceTo(tgt) };
     }
     case 'next': {
-      // from the frost door, truck along and swing square onto the NEXT AISLE door; a slow push in
-      const zf = doorZ(FROST2_DOOR);
+      // cut square onto the NEXT AISLE door on "You"; one slow push in across the line, ending on the framing
+      // builder D's v3 opens on
       const zn = doorZ(NEXT_DOOR);
-      const k = easeInOutCubic(seg(t, sp.t0, sp.t0 + 1.4));
-      const push = smooth(seg(t, sp.t0 + 1.2, sp.t1));
+      const push = minJerk(u);
       // the sticker's centre on the closed door (the leaf's local x = DOOR_W/2 is the door's middle)
       const st = V3(AISLE_W / 2 + 0.02, 0.2 + NEXT_STICKER.y, zn);
-      const a = P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1);
       const b = P ? V3(-0.25, st.y, zn) : V3(-0.15, st.y, zn);
       // the end: the sticker fills about 40% of the frame's width (builder D's v3 opens on that framing)
       const endX = st.x - NEXT_STICKER.w / 0.4 / (2 * Math.tan(THREE.MathUtils.degToRad(P ? 31 : 19)) * (P ? 9 / 16 : 16 / 9));
-      const pos = mix3(a, b, k);
+      const pos = b.clone();
       pos.x = lerp(pos.x, endX, push);
-      const tgt = mix3(V3(AISLE_W / 2 + 0.02, 1.12, zf), st, k);
-      const c: Cam = { pos, tgt, fov: P ? 62 : 38, ap: 0.005 };
+      const c: Cam = { pos, tgt: st, fov: P ? 62 : 38, ap: 0.005 };
       c.focus = pos.distanceTo(st);
-      c.pos.add(shake(t, 0.008 * hit(t, T.eIce8, 0.22), 6));
       return c;
     }
     case 'ai': {
-      // whip onto the AI's door: the blue scoop behind glass, its tag beside it
+      // cut onto the AI's door: the blue scoop behind glass, its tag beside it; a slow drift in
       const g = aiGlass();
       const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52);
-      const whip = easeOutBack(seg(t, sp.t0, sp.t0 + 0.32), 1.1);
-      const from = P ? V3(0.4, 1.18, g.z + 1.0) : V3(0.5, 1.16, g.z + 0.95);
       // (portrait stands further back so the scoop and its tag both fit the narrow frame)
       const to = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
-      const pos = mix3(from, to, whip).add(V3(0.06 * e, 0, -0.03 * e));
+      const pos = to.clone().add(V3(0.06 * e, 0, -0.03 * e));
       const c: Cam = { pos, tgt: mid, fov: P ? 42 : 29, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
-      c.pos.add(shake(t, 0.008 * hit(t, T.nobody3, 0.2), 7));
       return c;
     }
     case 'fog': {
@@ -302,7 +277,6 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const tgt = V3(AISLE_W / 2 + 0.2, P ? 1.26 : 1.12, zm);
       const c: Cam = { pos, tgt, fov: P ? 58 : 40, ap: 0.005 };
       c.focus = pos.distanceTo(tgt);
-      c.pos.add(shake(t, 0.006 * hit(t, T.train5 + EASY_AFTER, 0.2), 8));
       return c;
     }
     case 'wipe':
@@ -499,8 +473,8 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       break;
     }
     case 'rail':
-      // the light rides along with the pan (its rims stay inside the case on screen)
-      lightProduct(W, V3(exTagCentre(EXHIBIT_DOORS.chili).x, exTagCentre(EXHIBIT_DOORS.chili).y, railZ(T, t)), 0.45, undefined, true);
+      // the light on the middle tag (the framing holds still; its rims stay inside the cases on screen)
+      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili), 0.45, undefined, true);
       break;
     case 'tower2':
     case 'tower3':
