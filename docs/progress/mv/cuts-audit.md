@@ -49,6 +49,8 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **16 I Don't Want to Be Alarmist, 16:9:** one blend (rank 1); 41.63, 86.83 and 174.0 are clean cuts.
 - **17 Ladder in the Dark, 16:9:** clean.
 - **18 Shut It Down, 16:9:** one blend (rank 2); the card flips at 118.73 and 165.7 are clean.
+- **10 Sixteen Hours, 16:9:** clean (251.5 is the red room's light changing).
+- **19 Where There's Life, 16:9:** clean (no candidates).
 - **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
   The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
   drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
