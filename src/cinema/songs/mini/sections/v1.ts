@@ -36,10 +36,11 @@ import { statusBar, appFrame } from '../../../heroes/mn-ui.ts';
 
 // ---------------------------------------------------------------- tweakables
 const CUT = 0.08;
-/** S4: the push into the subpixels lasts this long, ending on the cut to the rack */
-const PUSH_DUR = 0.5;
+/** S4: the push into the subpixels lasts this long, ending on the cut to the rack (an even zoom: at 0.5 s it was a
+ *  snap zoom of 64x) */
+const PUSH_DUR = 0.95;
 /** S3: the IT note's tap lands this long before the push starts; typing starts on "file" */
-const IT_TAP_LEAD = 0.28;
+const IT_TAP_LEAD = 0.12;
 /** S6: typing starts this long after the shot opens; the tap is on "watching" */
 const DASH_TYPE_AFTER = 0.05;
 /** the thumb arrives this long before an alibi tap (so the chip reads first) */
@@ -234,7 +235,7 @@ const section: CinemaSection = {
       if (shot === 'PUSH') {
         // into the blue spike until the subpixels resolve
         const u = seg(t, s0, s1);
-        const size = 70 * Math.pow(1.1 / 70, smooth(u));
+        const size = 70 * Math.pow(1.1 / 70, softLinear(u, RACK_EASE));
         const f = phone.framing('macro', { u: 0.75, v: 0.215, size });
         cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture });
         cin.grade.grain = 0.05;
@@ -284,7 +285,13 @@ const section: CinemaSection = {
         const r = RACK_CAM.pos.distanceTo(led) / near.distanceTo(led);
         const kg = (Math.pow(r, u) - 1) / (r - 1);
         const pos = near.clone().lerp(RACK_CAM.pos, kg);
-        const target = led.clone().lerp(RACK_CAM.target, kg);
+        // the lens turns from the LED to down the aisle evenly over the pull (lerping the aim POINT swung it
+        // through most of its 90 degrees in the first frames, while the camera was centimetres from the LED)
+        const d0 = led.clone().sub(near).normalize();
+        const d1 = RACK_CAM.target.clone().sub(RACK_CAM.pos).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(d0, d1);
+        const qd = new THREE.Quaternion().slerp(q, u);
+        const target = pos.clone().add(d0.clone().applyQuaternion(qd));
         const fov = (P ? RACK_CAM.fovP : RACK_CAM.fov) * Math.pow(0.35, 1 - u);
         cin.shot(pos, target, { fov, aperture: 0.002 + 0.003 * u, focus: pos.distanceTo(led) * (1 - u) + 3.0 * u });
       } else {

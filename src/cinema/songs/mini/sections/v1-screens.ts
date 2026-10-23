@@ -329,6 +329,9 @@ export function itLayout(): SuggestLayout {
 }
 
 /** V1b: the network log: an upload spike from a home office; the engineer types why; the chip writes it */
+/** S3: how fast "the upload spike was" types (chars/s): done before the tap, which comes early enough for a calm push */
+const IT_CPS = 22;
+
 export function drawITNote(c: CanvasRenderingContext2D, t: number, tTap: number, tType: number) {
   const content = appFrame(c, R, V1.itApp, t, { icon: 'shield', id: 'mini/v1/it' });
   statusBar(c, UI.w);
@@ -354,7 +357,7 @@ export function drawITNote(c: CanvasRenderingContext2D, t: number, tTap: number,
   // the spike is blue inside (the slivers)
   c.fillStyle = 'rgba(61,123,255,0.35)';
   c.fillRect(ch.x + 14 + 0.66 * (ch.w - 28), ch.y + 40, 0.12 * (ch.w - 28), ch.h - 58);
-  suggest(c, IT_SUGGEST, SHARED.alibis.upload, tTap, t, { label: V1.itLabel, tType, fieldH: 108, sides: ['', ''], id: 'mini/v1/it-suggest' });
+  suggest(c, IT_SUGGEST, SHARED.alibis.upload, tTap, t, { label: V1.itLabel, tType, cps: IT_CPS, fieldH: 108, sides: ['', ''], id: 'mini/v1/it-suggest' });
 }
 
 // ------------------------------------------------------------------ V1d the startup's dashboard (the alibi)
