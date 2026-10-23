@@ -1133,7 +1133,15 @@ export function chorusChip(T: ChorusTimes, words: { label: string; chip: string 
  * canvas's units), k 0..1 the snap-on (scale overshoot and fade). The same
  * drawing is the 3D badge's face texture (ToolBadge).
  */
-export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: number, k = 1, words: string = CHORUS_KIT.badge) {
+/** the 2D badge's colours: `lit` for a printed texture under real light (the 3D ToolBadge), `screen` for a badge
+ *  drawn on the phone's display, where the pale enamel bloomed into a white disc: deeper enamel, pale words */
+const BADGE_TONE = {
+  lit: { enamel: ['#E9DCFF', '#C4A6FA', '#A887E8'], notch: '#C9B0FA', wrench: '#FFFFFF', words: null as string | null, glint: 0.55 },
+  screen: { enamel: ['#9C7FE0', '#6E4FBE', '#4F358F'], notch: '#6E4FBE', wrench: '#E9DEFF', words: '#FFE9B0', glint: 0.22 },
+};
+
+export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: number, k = 1, words: string = CHORUS_KIT.badge, tone: keyof typeof BADGE_TONE = 'lit') {
+  const TN = BADGE_TONE[tone];
   const kk = clamp01(k);
   if (kk <= 0 || r <= 0.5) return;
   const s = kk < 1 ? Math.max(0.01, easeOutBack(kk, 2.0)) : 1;
@@ -1157,9 +1165,9 @@ export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: 
   c.shadowColor = 'transparent';
   // the enamel: lilac with a radial lift
   const e = c.createRadialGradient(x - R * 0.25, y - R * 0.3, R * 0.05, x, y, R * 0.9);
-  e.addColorStop(0, '#E9DCFF');
-  e.addColorStop(0.7, '#C4A6FA');
-  e.addColorStop(1, '#A887E8');
+  e.addColorStop(0, TN.enamel[0]);
+  e.addColorStop(0.7, TN.enamel[1]);
+  e.addColorStop(1, TN.enamel[2]);
   c.beginPath();
   c.arc(x, y, R * 0.88, 0, Math.PI * 2);
   c.fillStyle = e;
@@ -1182,13 +1190,13 @@ export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: 
   const path = new Path2D();
   path.roundRect(-hw, -len * 0.22, hw * 2, len * 0.72, hw);
   path.arc(0, -len * 0.3, jawR, 0, Math.PI * 2);
-  c.fillStyle = '#FFFFFF';
+  c.fillStyle = TN.wrench;
   c.fill(path);
   c.strokeStyle = '#D9A441';
   c.lineWidth = Math.max(0.5, R * 0.03);
   c.stroke(path);
   // the jaw's notch, cut back to enamel
-  c.fillStyle = '#C9B0FA';
+  c.fillStyle = TN.notch;
   c.beginPath();
   c.roundRect(-jawR * 0.42, -len * 0.3 - jawR * 1.25, jawR * 0.84, jawR * 1.1, jawR * 0.18);
   c.fill();
@@ -1214,12 +1222,12 @@ export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: 
     c.translate(0, R * 0.012);
     drawFitted(c, fr);
     c.restore();
-    c.fillStyle = rim;
+    c.fillStyle = TN.words ?? rim;
     drawFitted(c, fr);
   }
   // a glint on the enamel
   const gl = c.createRadialGradient(x - R * 0.35, y - R * 0.45, 0, x - R * 0.35, y - R * 0.45, R * 0.45);
-  gl.addColorStop(0, 'rgba(255,255,255,0.55)');
+  gl.addColorStop(0, `rgba(255,255,255,${TN.glint})`);
   gl.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = gl;
   c.beginPath();

@@ -561,6 +561,10 @@ function bubbleLayout(c: CanvasRenderingContext2D, text: string, maxW: number, i
 }
 
 /** one chat bubble with its top-left at (x, y) (Sable's on the left, yours: pass x as the RIGHT edge); returns { w, h } */
+/** Sable-mini's pearl bubble: a pearl a step below paper white, so on the display (its real bloom on white) the
+ *  bubble glows without blowing out into a white blob and its dark ink stays sharp */
+const PEARL = { from: '#E4DBEF', to: '#D2C5E6', glow: 'rgba(199,166,255,0.2)' };
+
 export function bubble(c: CanvasRenderingContext2D, x: number, y: number, maxW: number, m: Msg, t: number, o: { alpha?: number; id?: string; rightEdge?: boolean } = {}) {
   const id = o.id ?? `mini/ui/bubble-${m.from}`;
   const L = bubbleLayout(c, m.text, maxW, id);
@@ -584,9 +588,9 @@ export function bubble(c: CanvasRenderingContext2D, x: number, y: number, maxW: 
   c.translate(-ox, -oy);
   if (m.from === 'sable') {
     const g = c.createLinearGradient(bx, y, bx + L.w, y + L.h);
-    g.addColorStop(0, '#FBF7FF');
-    g.addColorStop(1, '#ECE3FA');
-    c.shadowColor = 'rgba(199,166,255,0.35)';
+    g.addColorStop(0, PEARL.from);
+    g.addColorStop(1, PEARL.to);
+    c.shadowColor = PEARL.glow;
     c.shadowBlur = 14;
     rrect(c, bx, y, L.w, L.h, UI.radius.bubble);
     c.fillStyle = g;

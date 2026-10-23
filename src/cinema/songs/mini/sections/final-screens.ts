@@ -18,7 +18,7 @@ import type { FinalTimes } from './final-time.ts';
 /** F1: the orb's radius and centre (pt), how dim the wallpaper is */
 const IDLE = { r: 46, x: 195, y: 380, dim: 0 };
 /** F3: the orb's radius and centre (pt); the badge's offset from the orb's centre (fraction of r) and radius */
-const TOOL = { r: 74, x: 195, y: 360, badge: { dx: 0.66, dy: 0.62, r: 40 } };
+const TOOL = { r: 74, x: 195, y: 360, badge: { dx: 0.7, dy: 0.66, r: 50 } };
 /** F4: typing speed of "AI involvement: none" (chars/s) */
 const CHIP_CPS = 22;
 
@@ -35,7 +35,7 @@ export function toolScreen(c: CanvasRenderingContext2D, t: number, T: FinalTimes
   wallpaper(c, r, t, { glow: 0.85, orbAt: [0.5, TOOL.y / UI.h] });
   statusBar(c, UI.w, { time: SHARED.status.night });
   drawOrb(c, TOOL.x, TOOL.y, TOOL.r, look);
-  toolBadge(c, TOOL.x + TOOL.r * TOOL.badge.dx, TOOL.y + TOOL.r * TOOL.badge.dy, TOOL.badge.r, clamp01(seg(t, T.toolWord - 0.06, T.toolWord + 0.3)));
+  toolBadge(c, TOOL.x + TOOL.r * TOOL.badge.dx, TOOL.y + TOOL.r * TOOL.badge.dy, TOOL.badge.r, clamp01(seg(t, T.toolWord - 0.06, T.toolWord + 0.3)), undefined, 'screen');
   uiText(c, SHARED.assistant, { x: 60, y: TOOL.y + TOOL.r + 34, w: UI.w - 120, h: 26 }, UI.ink, { id: 'mini/final/tool-name', maxSize: 20, weight: 650, align: 'center' });
 }
 
@@ -45,7 +45,7 @@ export function chipScreen(c: CanvasRenderingContext2D, t: number, T: FinalTimes
   wallpaper(c, r, t, { glow: 0.7, orbAt: [0.5, 0.25] });
   statusBar(c, UI.w, { time: SHARED.status.night });
   drawOrb(c, 195, 190, 46, look);
-  toolBadge(c, 195 + 46 * 0.72, 190 + 46 * 0.66, 15, 1);
+  toolBadge(c, 195 + 46 * 0.72, 190 + 46 * 0.66, 15, 1, undefined, 'screen');
   const alibi = { typed: SHARED.chorusChip.label, chip: SHARED.chorusChip.chip };
   return suggest(c, { x: 0, y: UI.safeTop + 230, w: UI.w, h: UI.h - UI.safeTop - 230 - UI.safeBottom }, alibi, T.tools, t, {
     tType: T.every - 0.1,
