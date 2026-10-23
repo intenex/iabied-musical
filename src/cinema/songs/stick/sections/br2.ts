@@ -76,13 +76,12 @@ const F_CUT_LEAD = 0.1;
  *  then the ship's whole sail in one still framing */
 const B_CUT_LEAD = 0.1;
 const B_PUSH = 0.05;
-/** B: the still framing of the ship's sail: the sail spans 1/B_FILL of the frame's width; the camera sits this
+/** B: the still framing of the ship's sail: the stretch it sails on screen (to this far ahead of where it is at
+ *  the cut out of the shot, as a fraction of the route) spans 1/B_FILL of the frame's width; the camera sits this
  *  high for its distance (a gentle look down onto the map) */
-const B_FILL = 1.08;
-const B_RISE = 0.45;
-/** B, 9:16: the camera behind the sail's start (fractions of the sail's length: back along it, to the land side,
- *  up) looking at this point along it */
-const B_PORT = { back: 0.4, side: 0.28, up: 0.55, look: 0.5 };
+const B_AHEAD = 0.04;
+const B_FILL = { l: 1.15, p: 0.72 };
+const B_RISE = { l: 0.45, p: 0.8 };
 const F_PUSH = 0.06;
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
 const CABLE_LEAD = 0.45;
@@ -271,10 +270,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
       const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(tgt, B_PUSH * minJerk(seg(t, T.ships - 0.05, T.cargo)));
       return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(env) };
     }
-    // the ship's whole sail in one still framing, broadside from the land side (it is a paper standee), the
-    // ship crossing the frame; a slow push
+    // the stretch of route the ship sails while it's on screen, in one still framing, broadside from the land
+    // side (it is a paper standee); the ship crosses the frame; a slow push
     const a = W.route.at(SHIP_FROM);
-    const b = W.route.at(SHIP_TO);
+    const b = W.route.at(Math.min(SHIP_TO, shipU(T.a) + B_AHEAD));
     const mid = a.clone().lerp(b, 0.5);
     const along = b.clone().sub(a).setY(0);
     const span = along.length();
@@ -283,16 +282,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     if (side.z < 0) side = side.negate();
     const fovV = P ? 50 : 36;
     const hHalf = Math.atan(Math.tan((fovV * Math.PI) / 360) * (ctx.cin.W / ctx.cin.H));
-    const dist = (span * 0.5 * B_FILL) / Math.tan(hHalf);
-    // 16:9 broadside over the middle of the sail; 9:16 from behind its start, a little to the land side and above,
-    // so the route runs up the tall frame and the ship sails away up it (still seen three-quarters side-on)
-    const look = P ? a.clone().lerp(b, B_PORT.look) : mid.clone();
-    const base = P
-      ? a.clone().addScaledVector(dir, -B_PORT.back * span).addScaledVector(side, B_PORT.side * span).add(V(0, B_PORT.up * span, 0))
-      : mid.clone().addScaledVector(side, dist).add(V(0, dist * B_RISE, 0));
-    const pos = base.lerp(look, B_PUSH * minJerk(seg(t, T.cargo - B_CUT_LEAD, T.a)));
+    // (9:16: the stretch overflows the narrow frame, so the ship sails in from the left and across, bigger)
+    const dist = (span * 0.5 * (P ? B_FILL.p : B_FILL.l)) / Math.tan(hHalf);
+    const base = mid.clone().addScaledVector(side, dist).add(V(0, dist * (P ? B_RISE.p : B_RISE.l), 0));
+    const pos = base.lerp(mid, B_PUSH * minJerk(seg(t, T.cargo - B_CUT_LEAD, T.a)));
     const ship = W.route.at(Math.max(0.01, shipU(t)));
-    return { pos, tgt: look.clone().add(V(0, 0.03, 0)), fov: fovV, ap: 0.0025, focus: pos.distanceTo(ship) };
+    return { pos, tgt: mid.clone().add(V(0, 0.03, 0)), fov: fovV, ap: 0.0025, focus: pos.distanceTo(ship) };
   }
   if (s === 'C') {
     // a lateral track along CALL → ORDER → LAUNCH (front, a little low)
