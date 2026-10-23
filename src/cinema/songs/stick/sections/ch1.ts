@@ -102,6 +102,8 @@ const LEAP_HEIGHT = 0.75;
  *  forward (rad) of anticipation just before he springs */
 const LEAP_BLEND: [number, number] = [0.18, 0.12];
 const LEAP_ANTIC = 0.12;
+/** S5: the camera's jolt when the line meets him (m; smaller than the other impacts: this is a close shot) */
+const S5_SHAKE = 0.007;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
@@ -317,9 +319,9 @@ const section: CinemaSection = {
       const lift = arcY * (1 - fall) + 0.02 * Math.sin(after * 40) * (1 - after);
       const base = LEAPER_AT.clone().add(new THREE.Vector3(-1.2 * Math.min(1, up) - 0.2 * after, 0, 0));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
-      cam.add(shake(t, IMPACT_SHAKE * softHit(t, strikeAt, 0.2), 9));
+      cam.add(shake(t, S5_SHAKE * softHit(t, strikeAt, 0.25), 9));
       // the camera tilts up with the leap smoothly (never with the impact's shudder)
-      const look = base.clone().add(new THREE.Vector3(0, 1.1 + arcY * (1 - fall) * 0.5, 0));
+      const look = base.clone().add(new THREE.Vector3(0, 1.1 + LEAP_HEIGHT * 0.5 * smooth(seg(t, T.dodge - 0.2, T.what + 0.25)) * (1 - fall), 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });
       // the pose blends into the dodge through the take-off (an anticipating lean, then arms flung), never a snap
       const I = FIGURE_POSES.idle;

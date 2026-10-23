@@ -114,10 +114,10 @@ const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
 const RISE_H = 82;
-/** C: how much the climb accelerates (the height follows rise^RISE_ACCEL) and the part of the rise over which the
- *  lens turns from the sea onto the lit square, after which it stays on it (fractions of the rise) */
-const RISE_ACCEL = 1.6;
-const RISE_TILT: [number, number] = [0.0, 0.45];
+/** C: the part of the rise (fractions) over which the crane's elevation and bearing ease to the overhead, and
+ *  over which the lens turns from the sea onto the lit square, after which it stays on it */
+const RISE_ELEV = 0.8;
+const RISE_TILT: [number, number] = [0.0, 0.3];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
  *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
 const HOW_SIZE = 26;
@@ -287,16 +287,24 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const c1 = P ? CAM.c1P : CAM.c1;
   const d = P ? CAM.dP : CAM.d;
   const r = riseK(t);
-  // an accelerating climb reads as "up and up" (RISE_ACCEL); the lens itself pitches down onto the circle as it
-  // rises (its pitch and yaw are eased, not the aim point's height, so the turn never bunches up)
-  const pos = c0.pos.clone().lerp(c1.pos, Math.pow(r, RISE_ACCEL));
-  pos.x = lerp(c0.pos.x, c1.pos.x, smooth(seg(r, 0, 0.7)));
-  pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.7)));
-  // the lens turns from his view out to sea onto the lit square while still low, then keeps the square centred
-  // all the way up (the world shrinks round a still fire: no image running up and then back down)
+  // the crane moves on a sphere round the lit square: its distance grows geometrically (a steady "up and up",
+  // no lurch off the ground), its elevation and bearing ease from his eye line to high above; the lens turns from
+  // his view out to sea onto the square while still low, then keeps the square centred all the way up
+  const F = c1.tgt;
+  const sph = (p: THREE.Vector3) => {
+    const v = p.clone().sub(F);
+    const R = v.length();
+    return { R, el: Math.asin(v.y / R), az: Math.atan2(v.x, v.z) };
+  };
+  const s0 = sph(c0.pos);
+  const s1 = sph(c1.pos);
+  const R = s0.R * Math.pow(s1.R / s0.R, r);
+  const el = lerp(s0.el, s1.el, minJerk(seg(r, 0, RISE_ELEV)));
+  const az = lerp(s0.az, s1.az, minJerk(seg(r, 0, RISE_ELEV)));
+  const pos = F.clone().add(V(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(R));
   const d0 = c0.tgt.clone().sub(c0.pos);
   const d1 = c1.tgt.clone().sub(c1.pos);
-  const look = c1.tgt.clone().sub(pos).normalize();
+  const look = F.clone().sub(pos).normalize();
   const dir = d0.clone().normalize().lerp(look, minJerk(seg(r, RISE_TILT[0], RISE_TILT[1]))).normalize();
   const tgt = pos.clone().addScaledVector(dir, lerp(d0.length(), d1.length(), r));
   let fov = lerp(c0.fov, c1.fov, smooth(r));

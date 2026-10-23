@@ -227,9 +227,13 @@ const section: CinemaSection = {
       const a = I1_MACRO[k];
       const b = I1_WIDE[k];
       const u = minJerk(seg(t, CATCH - PULL_LEAD, T.fifteen - 0.35));
-      const pos = a.pos.clone().lerp(b.pos, u).add(shake(t, 0.004, 3));
-      pos.y += softHit(t, CATCH, 0.18) * 0.012;
+      // the pull-back's distance grows geometrically (an even rate of reveal, no lurch off the macro)
       const tgt = a.tgt.clone().lerp(b.tgt, u);
+      const va = a.pos.clone().sub(a.tgt);
+      const vb = b.pos.clone().sub(b.tgt);
+      const dist = va.length() * Math.pow(vb.length() / va.length(), u);
+      const pos = tgt.clone().addScaledVector(va.clone().normalize().lerp(vb.clone().normalize(), u).normalize(), dist).add(shake(t, 0.004, 3));
+      pos.y += softHit(t, CATCH, 0.18) * 0.012;
       focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
       cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });
     } else if (shot === 'I2') {
