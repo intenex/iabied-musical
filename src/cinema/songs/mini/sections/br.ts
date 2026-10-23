@@ -117,9 +117,10 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.36, size: 520, off: [0.25, 0], tilt: [0.05, 0.18], fov: 32 },
       { u: 0.5, v: 0.4, size: 460, off: [0.25, 0], tilt: [0.04, 0.16], fov: 32 },
     ],
+    // (9:16: at 560-640 pt the screen's sides were cut: "ore throat")
     p: [
-      { u: 0.5, v: 0.38, size: 640, off: [0, 0.06], tilt: [0.04, 0.18], fov: 40 },
-      { u: 0.5, v: 0.4, size: 560, off: [0, 0.06], tilt: [0.03, 0.16], fov: 40 },
+      { u: 0.5, v: 0.38, size: 760, off: [0, 0.06], tilt: [0.04, 0.18], fov: 40 },
+      { u: 0.5, v: 0.4, size: 710, off: [0, 0.06], tilt: [0.03, 0.16], fov: 40 },
     ],
   },
   scan: {
@@ -163,7 +164,9 @@ const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [150, 128], p: [430, 390] }
 /** JOBS: the last listing on "Barely" */
 const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [270, 240], p: [580, 540] } };
 /** REPORT: the orb on "I made it" */
-const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [430, 390] } };
+const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] } };
+/** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
+const REPORT_LYRIC_P = 0.775;
 /** a cut-in's camera: 0 before its cut (on the frame's time), then the slow push's progress 0..1 (as `k + 1`) */
 function cutIn(frameT: number, t: number, word: number, push: { lead: number; dur: number }) {
   if (frameT < word - push.lead) return { on: false, k: 0 };
@@ -462,7 +465,8 @@ const section: CinemaSection = {
       } else if (ci?.on && shot.id === 'report') {
         const oa = screenAnchor('report.orb', KIT.h);
         const sz = REPORT_PUSH.size[P ? 'p' : 'l'];
-        cam = { ...cam, u: oa.u - 0.12, v: oa.v + 0.08, size: lerp(sz[0], sz[1], ci.k), tilt: c[1].tilt };
+        // 16:9 centres just left of the orb; 9:16 keeps the screen's whole width (the slip-ups and the orb together)
+        cam = { ...cam, u: P ? 0.5 : oa.u - 0.12, v: oa.v + (P ? 0.17 : 0.08), size: lerp(sz[0], sz[1], ci.k), tilt: c[1].tilt };
       }
       phoneShot(ctx, phone, cam, macro);
       const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
@@ -561,6 +565,8 @@ const section: CinemaSection = {
     // landscape: the phone sits right of centre and the words sit on the dark room at the left;
     // portrait: the phone fills the frame and the words sit low
     // portrait: the phone sits high and the words take the band below it
+    // 9:16, the cut-in on "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
+    if (P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.1) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
     // "Barely": the push fills the frame; the word sits at its foot
     if (!P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.3) return { ...VOICES, place: 0.9, x: 0.5, width: 0.6, pulse: 0.3 };
