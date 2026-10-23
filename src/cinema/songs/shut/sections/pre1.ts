@@ -99,9 +99,9 @@ const BEHIND = seatIndex(37, 13, 9);
 /** C8: the point of view: hands up (s from "means"), the pick (s from "means") and the lift (s from "you"), which
  *  overlap so the card travels in one flowing move (the seat card eases each itself); the cut after "you" (s). The
  *  head makes ONE eased tilt (min-jerk, `look`: s from "means" to s from "you") from `pitch0` (deg: the card on the
- *  seat) to `pitch1` (the card held up, the far stand round it); it was two stacked moves that whipped the lens up
+ *  seat) to `pitch1` / 9:16 `ppitch1` (the card held up under the lyric, the far stand round it); it was two stacked moves that whipped the lens up
  *  60° in half a second, and a pick and lift eased twice (the polish pass) */
-const POV = { handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 78, look: [0.0, 0.32], pitch0: -47, pitch1: -3 };
+const POV = { handsIn: 0.22, pick: [-0.05, 0.55], lift: [-0.25, 0.3], fov: 66, pfov: 84, look: [0.0, 0.32], pitch0: -47, pitch1: 4, ppitch1: -3 };
 const POV_TAIL = 0.34;
 /** C9: YOUR card flips up this long after the cut (s); the slow crane up and back (m) */
 const LAST_CARD = 0.06;
@@ -245,10 +245,11 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       // your eyes: down at the card on the seat as you pick it up, then up with it toward the far side as you
       // lift it (an eased tilt on its own clock, not glued to the card, so the card moves in the frame)
       const f = seatFrame(GAP);
-      // toward the far side (the seat's facing, level), pitched by one min-jerk tilt from the seat to the far stand
-      const fwd = bowlPoint(f.u + 0.5, 0.3).sub(eye).setY(0).normalize();
+      // the way the seat faces (where the card is held up, centred: aiming at the far side's point turned the head
+      // off the card and 9:16 cut its left edge), level, pitched by one min-jerk tilt from the seat to the far stand
+      const fwd = f.facing.clone().setY(0).normalize();
       const k = minJerk(seg(t, T.means + POV.look[0], T.you + POV.look[1]));
-      const pitch = THREE.MathUtils.degToRad(POV.pitch0 + (POV.pitch1 - POV.pitch0) * k);
+      const pitch = THREE.MathUtils.degToRad(POV.pitch0 + ((P ? POV.ppitch1 : POV.pitch1) - POV.pitch0) * k);
       const dir = fwd.multiplyScalar(Math.cos(pitch)).add(V(0, Math.sin(pitch), 0));
       return { p: eye, tg: eye.clone().addScaledVector(dir, 10), fov: P ? POV.pfov : POV.fov, ap: 0.003, focus: eye.distanceTo(sc.cardCentre()), near: 0.03 };
     }
