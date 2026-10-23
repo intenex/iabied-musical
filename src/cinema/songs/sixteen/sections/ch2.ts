@@ -90,6 +90,10 @@ const C5_CAM = { l: { a: V(1.3, 0.9, -26.5), b: V(1.0, 4.6, -25.0), fov: 46 }, p
  *  1.1 s as the line folded: a whip.) */
 const C6_CAM = { l: { a: V(0.7, 1.1, -1.2), b: V(0.76, 1.16, -1.28), fov: 40 }, p: { a: V(0.6, 1.2, -1.4), b: V(0.65, 1.26, -1.48), fov: 58 } };
 const C6_HOLD = 1.1;
+/** C6 → C6b: a cut, this long after line 6 ends, back to C5's framing of the whole line (still, a slow creep back by
+ *  C6B_BACK m), so the fold reads as a rule folding away (from above the box it was a flash, then an empty frame) */
+const C6B_AFTER = 0.05;
+const C6B_BACK = 0.35;
 const C6_GLOW = 0.6;
 /** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
 const C7_CAM = { l: { a: V(3.4, 1.05, -3.6), b: V(3.0, 1.1, -3.0), tgt: V(1.7, 0.95, 1.4), fov: 34 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
@@ -104,14 +108,15 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   C4: { l: 0.88, p: 0.86 },
   C5: { l: 0.86, p: 0.84 },
   C6: { l: 0.86, p: 0.84 },
+  C6b: { l: 0.86, p: 0.84 },
   C7: { l: 0.86, p: 0.84 },
   C8: { l: 0.86, p: 0.84 },
 };
 
 // ---------------------------------------------------------------- shots
-type Shot = 'B0' | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8';
+type Shot = 'B0' | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C6b' | 'C7' | 'C8';
 function bounds(T: Ch2Times) {
-  return { c1: T.l1 - 0.1, c2: T.l2 - 0.1, c3: T.l3 - 0.1, c4: T.l4 - 0.1, c5: T.l5 - 0.1, c6: T.l6 - 0.1, c7: T.l6End + C6_HOLD, c8: T.l8 - 0.1 };
+  return { c1: T.l1 - 0.1, c2: T.l2 - 0.1, c3: T.l3 - 0.1, c4: T.l4 - 0.1, c5: T.l5 - 0.1, c6: T.l6 - 0.1, c6b: T.l6End + C6B_AFTER, c7: T.l6End + C6_HOLD, c8: T.l8 - 0.1 };
 }
 function shotAt(T: Ch2Times, t: number): Shot {
   const b = bounds(T);
@@ -121,7 +126,8 @@ function shotAt(T: Ch2Times, t: number): Shot {
   if (t < b.c4) return 'C3';
   if (t < b.c5) return 'C4';
   if (t < b.c6) return 'C5';
-  if (t < b.c7) return 'C6';
+  if (t < b.c6b) return 'C6';
+  if (t < b.c7) return 'C6b';
   if (t < b.c8) return 'C7';
   return 'C8';
 }
@@ -272,12 +278,21 @@ const section: CinemaSection = {
     } else if (shot === 'C6') {
       const C = C6_CAM[k];
       const box = V(LINE.pos.x, boxY, LINE.pos.z);
-      const u = glide(seg(t, b.c6, b.c7));
+      const u = glide(seg(t, b.c6, b.c6b));
       pos = box.clone().add(C.a.clone().lerp(C.b, u));
       tgt = box.clone().add(V(0, -0.5, 0));
       fov = C.fov;
       focus = pos.distanceTo(box);
       aperture = 0.016;
+    } else if (shot === 'C6b') {
+      // C5's last framing of the whole line, still (a slow creep back): the rule folds away down it
+      const C = C5_CAM[k];
+      const back = V(0, 0, -C6B_BACK * glide(seg(t, b.c6b, b.c7)));
+      pos = C.b.clone().add(back);
+      tgt = V(LINE.pos.x, LINE.pos.y + LINE.height * 0.55, LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(tgt);
+      aperture = 0.02;
     } else if (shot === 'C7') {
       const C = C7_CAM[k];
       const u = easeInOutCubic(seg(t, b.c7, b.c8));
@@ -307,7 +322,7 @@ const section: CinemaSection = {
       ambientGain: shot === 'C8' ? 1.35 : 1.1,
       hookGain: shot === 'C1' ? 1 : 0,
       listenAt: V(-0.2, 2.2, W.aisleZ),
-      lineShow: shot === 'C5' || shot === 'C6' ? 1 : 0.0001,
+      lineShow: shot === 'C5' || shot === 'C6' || shot === 'C6b' ? 1 : 0.0001,
       lineGlow: shot === 'C6' ? C6_GLOW : 1,
       roomLight: 0.2,
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
@@ -341,7 +356,7 @@ const section: CinemaSection = {
       const q = cin.project(V(cw.x - C4_HEARS.along, C4_HEARS.y, AISLE_Z + C4_LINES.dz[1]));
       drawTag(cin, CH2.hears, q.x + (P ? 0 : 40), q.y - (P ? 200 : 130), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
     }
-    if (shot === 'C6' || shot === 'C7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
+    if (shot === 'C6' || shot === 'C6b' || shot === 'C7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,
