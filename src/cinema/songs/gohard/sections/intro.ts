@@ -75,6 +75,11 @@ const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
 const CAM_KICK = 0.022;
 /** the follow spot's level through the lecture (S3 on; 1 = the unveil's) */
 const LECTURE_SPOT = 0.78;
+/** S3 in 9:16: the stage wide, then the push in to her and the placard */
+const S3_PORTRAIT = {
+  wide: { pos: [-0.45, 1.2, 7.0] as [number, number, number], tgt: [-0.35, 1.05, 0] as [number, number, number] },
+  close: { pos: [-1.2, 1.18, 4.3] as [number, number, number], tgt: [-1.2, 1.08, 0] as [number, number, number] },
+};
 const SNAP_KICK = 0.008;
 /** the talkers (heroes/gh-voice.ts drives the jaw, nods, chin lifts and breath from the aligned words): how much
  *  the pointer's tip lifts off the card on her stressed words (m), how much her back arm beats (rad), and how far the
@@ -313,8 +318,15 @@ function camAt(ctx: SectionCtx, t: number, ft = t) {
     // S3: the lecture, from the stalls: eye level, heads soft in the foreground, a slow drift right
     const u = easeInOutCubic(seg(t, T.s3, T.s4));
     // a slow dolly in and across: she is the subject, then her claim and the machine share the frame
-    const pos = V3(lerp(-1.3, -0.45, u), lerp(1.18, 1.08, u), P ? lerp(7.2, 5.9, u) : lerp(5.6, 4.3, u));
-    const tgt = V3(lerp(-1.0, -0.2, u), lerp(1.04, 0.98, u), 0.0);
+    let pos = V3(lerp(-1.3, -0.45, u), lerp(1.18, 1.08, u), lerp(5.6, 4.3, u));
+    let tgt = V3(lerp(-1.0, -0.2, u), lerp(1.04, 0.98, u), 0.0);
+    if (P) {
+      // 9:16 is narrow: the whole stage for "A machine that solves problems" (the machine's move), then one slow push
+      // in to her and her placard for "without wanting anything at all", so her face and her taps read
+      const k = easeInOutCubic(seg(t, T.problems + 0.4, T.wanting + 0.3));
+      pos = V3(...S3_PORTRAIT.wide.pos).lerp(V3(...S3_PORTRAIT.close.pos), k);
+      tgt = V3(...S3_PORTRAIT.wide.tgt).lerp(V3(...S3_PORTRAIT.close.tgt), k);
+    }
     return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(V3(-1.1, 1.0, 0.2)), aperture: 0.035 };
   }
   if (ft < T.s4b) {
