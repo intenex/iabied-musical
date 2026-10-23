@@ -3,6 +3,7 @@ import { cloneTextModel, createTextTraining, MAX_GENERATED_TOKENS, MAX_TEXT_UPDA
 import { ActivationPatchDemo } from './ActivationPatchDemo.tsx';
 import { TextTokenPicker } from './TextTokenPicker.tsx';
 import { TextContextWindow } from './TextContextWindow.tsx';
+import { TextSoftmaxLab } from './TextSoftmaxLab.tsx';
 import { nextTextDraw, textTokenPick } from './text-token-picker-model.ts';
 import './text-loop.css';
 
@@ -134,6 +135,7 @@ export function TextLoopDemo() {
     <p ref={statusRef} className="tl-status" role="status" tabIndex={-1}>{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Before learning: random guesses. Train to see the bars change.' : `Paused after ${training.updates} updates. Compare before learning with now, or try another input.` : generation.last}</p>
     {mode === 'generation' && <div className="tl-generated"><div className="tl-generated-heading"><span className="ob-kicker">The growing sentence</span><span>{ended ? 'The end marker stops the loop' : 'Highlighted tokens enter the next prediction'}</span></div><div className="tl-generated-chips" aria-label="Generated sentence">{generation.tokens.map((id, index) => <span key={index} className={`${index < textEncode(generation.prompt).length ? 'is-prompt' : 'is-generated'} ${ended ? index >= generation.tokens.length - 3 && index < generation.tokens.length - 1 ? 'in-context' : '' : index >= generation.tokens.length - 2 ? 'in-context' : ''}`}><small>{index < textEncode(generation.prompt).length ? 'prompt' : 'added'}</small>{word(id)}</span>)}</div></div>}
 
+    <TextSoftmaxLab logits={trace.logits} context={context} updates={mode === 'training' ? training.updates : generation.trainedAt} selected={candidate} onOpen={() => setPlaying(false)} />
     <details className="tl-details tcw-fold" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setPlaying(false); setWindowSnapshot(previous => ({ model: cloneTextModel(model), updates: mode === 'training' ? training.updates : generation.trainedAt, revision: (previous?.revision ?? 0) + 1 })); } }}><summary>Can it still read the beginning? <span>Change an older word; test the two-token window +</span></summary>{windowSnapshot && <TextContextWindow key={windowSnapshot.revision} model={windowSnapshot.model} updates={windowSnapshot.updates}/>}</details>
     <details className="tl-details tl-calculation"><summary>Follow the numbers inside <span>IDs → learned vectors → next-token scores +</span></summary>
     <div className="tl-graphic" aria-label="Connected neural language-model calculation">

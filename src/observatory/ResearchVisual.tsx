@@ -1,6 +1,7 @@
 import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
 import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
 import {CircuitTracingLab} from './CircuitTracingLab.tsx';
+import {PatchingIllusionLab} from './PatchingIllusionLab.tsx';
 import {RewardTamperingLab} from './RewardTamperingLab.tsx';
 import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
 import {AntiSchemingLab} from './AntiSchemingLab.tsx';
@@ -230,6 +231,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='shutdown-resistance'&&!compact)return <ShutdownEvidenceLab/>;
  if(study.id==='evaluation-awareness'&&!compact)return <BrowseCompRouteLab/>;
  if(study.id==='circuit-tracing'&&!compact)return <CircuitTracingLab/>;
+ if(study.id==='interp-illusions'&&!compact)return <PatchingIllusionLab/>;
  if(study.id==='weak-judge-oversight'&&!compact)return <DebateEvidenceLab/>;
  if(study.id==='sandbagging'&&!compact)return <SandbaggingCueLab/>;
  if(study.id==='ai-control'&&!compact)return <AIControlRoutingLab/>;

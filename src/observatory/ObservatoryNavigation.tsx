@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { Section } from './routing.ts';
+import type { Route, Section } from './routing.ts';
+import { contextualRoomHref } from './navigation-context.ts';
 import './observatory-navigation.css';
 
 const mainLinks = [
@@ -33,7 +34,8 @@ const roomGroups: { title: string; rooms: [Section, string, string][] }[] = [
 ];
 const href = (section: Section) => section === 'home' ? '#/' : `#/${section}`;
 
-export function ObservatoryNavigation({ section, routeId }: { section: Section; routeId?: string }) {
+export function ObservatoryNavigation({ route }: { route: Route }) {
+  const { section, id: routeId } = route;
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const current = roomGroups.flatMap(group => group.rooms).find(room => room[0] === section)?.[1] ?? 'The Observatory';
@@ -47,7 +49,7 @@ export function ObservatoryNavigation({ section, routeId }: { section: Section; 
   }
   return <>
     <nav className="ob-nav" aria-label="Explore the Observatory">
-      {mainLinks.map(([id, label]) => <a key={id} href={href(id)} aria-current={section === id ? 'page' : undefined}>{label}</a>)}
+      {mainLinks.map(([id, label]) => <a key={id} href={contextualRoomHref(route, href(id))} aria-current={section === id ? 'page' : undefined}>{label}</a>)}
     </nav>
     <details className="ob-room-menu" ref={menu} onKeyDown={event => {
       if (event.key === 'Escape' && menu.current?.open) {
@@ -56,7 +58,7 @@ export function ObservatoryNavigation({ section, routeId }: { section: Section; 
     }}>
       <summary ref={trigger}><span className="ob-room-current">{current}</span><span className="ob-room-menu-label">All rooms <span aria-hidden="true">+</span></span></summary>
       <nav aria-label="All Observatory rooms" className="ob-room-menu-grid">
-        {roomGroups.map(group => <section key={group.title}><h2>{group.title}</h2><ul>{group.rooms.map(([id, label, description]) => <li key={id}><a href={href(id)} aria-current={section === id ? 'page' : undefined} onClick={followRoom}><span>{label}<i aria-hidden="true">{section === id ? '●' : '↗'}</i></span><small>{description}</small></a></li>)}</ul></section>)}
+        {roomGroups.map(group => <section key={group.title}><h2>{group.title}</h2><ul>{group.rooms.map(([id, label, description]) => <li key={id}><a href={contextualRoomHref(route, href(id))} aria-current={section === id ? 'page' : undefined} onClick={followRoom}><span>{label}<i aria-hidden="true">{section === id ? '●' : '↗'}</i></span><small>{description}</small></a></li>)}</ul></section>)}
       </nav>
       <a className="ob-room-menu-musical" href="/#/show">Enter the musical <span aria-hidden="true">↗</span></a>
     </details>

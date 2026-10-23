@@ -8,7 +8,8 @@ import { RoomAtmosphere } from './room-atmosphere.tsx';
 import { TrailContinuation } from './TrailContinuation.tsx';
 import { PracticeReturn } from './PracticeReturn.tsx';
 import { journeyContext } from './journey-context.ts';
-import { journeyHref, navigate, parseRoute, practiceHref, type Section } from './routing.ts';
+import { navigate, parseRoute, type Section } from './routing.ts';
+import { contextualRoomHref } from './navigation-context.ts';
 import {incidentInferenceContext} from './incident-inference-model.ts';
 import { InferenceVisitContext, type InferenceVisit } from './inference-visit.ts';
 
@@ -82,32 +83,22 @@ export function App() {
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [route.section, route.id, route.question, route.incident, route.inference, route.evidence]);
   return <InferenceVisitContext.Provider value={inferenceVisit}><div className="ob-app" data-theme="optical" data-route={route.section} onClick={event => {
-    // Keep a practice return available through the header and footer as well as room links.
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !route.practice) return;
+    // Header, footer and room detours all keep the same question and return path.
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const anchor = event.target instanceof Element ? event.target.closest('a') : null;
     const target = anchor?.getAttribute('href');
-    if (!anchor || !target?.startsWith('#/') || target.startsWith('#/progress') || anchor.target) return;
-    const href = practiceHref(target, parseRoute(target).practice ?? route.practice);
+    if (!anchor || !target?.startsWith('#/') || anchor.target) return;
+    const href = contextualRoomHref(route, target, { leaveTrail: anchor.hasAttribute('data-leave-trail'), trailNext: anchor.hasAttribute('data-trail-next') });
     if (href !== target) { event.preventDefault(); location.hash = href; }
   }}>
     {route.section !== 'home' ? <RoomAtmosphere room={route.section} /> : null}
     <a href="#ob-main" className="ob-skip" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the experience</a>
     <header className="ob-header">
-      <a className="ob-brand" href="#/" aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="13.5"/><path d="M22 1v7m0 28v7M1 22h7m28 0h7M8.5 8.5l5 5m17 17 5 5M8.5 35.5l5-5m17-17 5-5"/><path className="ob-mark-aperture" d="m22 13 8 4.5v9L22 31l-8-4.5v-9Z"/><circle className="ob-mark-core" cx="22" cy="22" r="3"/></svg></span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
-      <ObservatoryNavigation section={route.section} routeId={route.id}/>
+      <a className="ob-brand" href={contextualRoomHref(route, '#/')} aria-label="The Observatory home"><span className="ob-mark" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19"/><circle cx="22" cy="22" r="13.5"/><path d="M22 1v7m0 28v7M1 22h7m28 0h7M8.5 8.5l5 5m17 17 5 5M8.5 35.5l5-5m17-17 5-5"/><path className="ob-mark-aperture" d="m22 13 8 4.5v9L22 31l-8-4.5v-9Z"/><circle className="ob-mark-core" cx="22" cy="22" r="3"/></svg></span><span>THE OBSERVATORY<span className="ob-brand-sub">An IABIED companion</span></span></a>
+      <ObservatoryNavigation route={route}/>
       <a className="ob-show-link" href="/#/show">The musical <span aria-hidden="true">↗</span></a>
     </header>
-    <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'} onClick={event => {
-      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const context = journeyContext(route);
-      const anchor = event.target instanceof Element ? event.target.closest('a') : null;
-      const target = anchor?.getAttribute('href');
-      if (!anchor || !target?.startsWith('#/') || anchor.target) return;
-      let href=target;
-      if(context&&!anchor.dataset.leaveTrail&&!anchor.dataset.trailNext&&!target.startsWith('#/journey'))href=journeyHref(href,context.journey.id,context.stop.id);
-      if(!target.startsWith('#/progress'))href=practiceHref(href,parseRoute(target).practice??route.practice);
-      if(href!==target){event.preventDefault();location.hash=href;}
-    }}>
+    <main ref={main} id="ob-main" tabIndex={-1} className={route.section === 'home' ? 'ob-main ob-home' : 'ob-main ob-room'}>
       <TrailContinuation route={route} compact/>
       <PracticeReturn route={route}/>
       <RoomBoundary key={route.section === 'research' ? 'research' : `${route.section}/${route.id ?? ''}`}>
@@ -128,7 +119,7 @@ export function App() {
       </RoomBoundary>
       <TrailContinuation route={route}/>
     </main>
-    <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href="#/research">Research collection</a><a href="#/sources">Sources &amp; method</a><a href="#/notebook">Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
+    <footer className="ob-footer"><span>Stay curious. Keep your right to disagree.</span><div><a href={contextualRoomHref(route, '#/research')}>Research collection</a><a href={contextualRoomHref(route, '#/sources')}>Sources &amp; method</a><a href={contextualRoomHref(route, '#/notebook')}>Your private notes</a><a href="/#/">Back to the musical ↗</a></div></footer>
   </div></InferenceVisitContext.Provider>;
 }
 
