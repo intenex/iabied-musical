@@ -7,8 +7,7 @@ Tools (no repo changes): an image-motion probe on the rendered mp4s (cuts, one-f
 Evidence stills (gitignored, local): `out/review/mv/review-a/` (JPEG). Each defect names its file.
 
 ## Status (RESUME HERE for this review)
-- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). In progress: **No. 10**, the whole-film 2 fps sheets read in both aspects (16:9 from 90 s on, 9:16 0-270 s) and the motion probe run on the new render and the release; preliminary findings below, each still to be checked at 30 fps at full size. Not started: No. 17 (its motion probe and sheets were left running in the scratchpad), No. 16 (added by the director: special attention to the talking people).
-- Next on resume: 16:9 sheets 0-90 s of No. 10; 30 fps strips at 23.9, 63-65, 73.2-73.6, 94.9, 163.5-166.5 (9:16), 187.8, 225-228 (9:16), 238.4, 251.2; compare each with the release; finish No. 10's section; then Nos. 17 and 16.
+- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). Resumed ~11:05 UTC: No. 10 done; No. 17 in progress; No. 16 next (added by the director: special attention to the talking people).
 
 ## No. 07 Hopes and Copes (`hopes-and-copes-new-{720p,720x1280}.mp4`, vs the r1 release)
 
@@ -34,15 +33,22 @@ Not defects (checked and fine): the "gentlemen" kick (under 3 px, settles), the 
 
 Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 (the header) · Depth 4/4 · Camera 5/4.5 · Type 4/4 · Sync 4/4 · Idea 5/5 · Lyrics 4/4 (the 79.7 hand-off) · Clarity 4/4 · Style 4/4.
 
-## No. 10 Sixteen Hours (`sixteen-hours-new-{720p,720x1280}.mp4`, vs the r1 release): IN PROGRESS
+## No. 10 Sixteen Hours (`sixteen-hours-new-{720p,720x1280}.mp4`, vs the r1 release)
 
-**Preliminary verdict: close to Nos. 01-03's level; to be confirmed.** At 2 fps in both aspects the film reads calm and clean: the long-exposure hall, the green-bar log, the darkroom and the guard all hold or make one slow move, and the release's whips are gone (probe, release to new: fast moves over 40 px/frame 2 to 1 in 16:9, 2 to 0 in 9:16; the release's 105.1-105.5 whip up to the skylight is now a hold and a slow crane). Sheets: `out/review/mv/review-a/10-sheet-{16x9,9x16}-NN.jpg`.
+**Verdict: at Nos. 01-03's level.** Two media that read as real (the long-exposure hall, the green-bar printout), and the cameras now sit still or make one slow move: the release's whips (105.1-105.5 up to the skylight, 58.9-61.8 out of the rack) are holds and slow cranes, the printer close-ups no longer jerk with every line feed, and there's no handheld shake. Probe, release to new: moves over 40 px/frame 2 to 1 (16:9; the one left is the loupe sliding in at 238.4, the camera still) and 2 to 0 (9:16). No new one-frame blends: those flagged (31.2 BEGIN flash, 53.5-53.8 the board's flicker, 196.6 the calendar flip, 225.4) are light ramps shared with the release. Nothing is worse than the release. Sheets: `out/review/mv/review-a/10-sheet-{16x9,9x16}-NN.jpg`.
 
-### Preliminary findings (to verify at 30 fps, full size, against the release)
-- **9:16, 163.5-166.5 ("Every alarm is listening for a word", ch2):** the frame is nearly empty: 163.5 is black but for the lyric, then the alarm row is a thin band of tiny bells across the middle with black above and below (`10-sheet-9x16-11.jpg`). The subject is lost at phone size.
-- **9:16, 225.0-228.5 (outro, HOUR SIXTEEN):** the camera's timer dial sits cut off in the bottom-left corner under the caption, a fragment of a prop (`10-sheet-9x16-15.jpg`).
-- **Both, 251.0-251.2 (outro O6, the print out of the developer):** the ghost forearm and tongs read as a bright translucent cone across the tray for a few frames before the cut to the line (`10-sheet-9x16-16.jpg`, 251.0); the builder's own open item 5, maybe also a one-frame blend at the 251.2 cut (probe: frame 7537 a mix of its neighbours; the release's blend sat at 251.8).
-- **16:9, one-frame jumps in the printer close-ups at 63.0, 63.9, 65.0, 73.2, 73.6** (about 20 px in one frame between still frames): probably the paper's line feed stepping (a real printer does), but check that the camera isn't the thing that steps.
-- **9:16 23.9 and 187.8:** single-frame jumps of about 21 px (the hand at the timer; the ghost hand carrying the sheet into the developer). Check.
-- **16:9 238.4:** the loupe's slide reads at 44 px/frame; check it's the loupe, not the camera.
-- Same as the release, not new: the BEGIN flash at 31.2, the monitor's flicker at 53.5-53.8, the cut into the long exposure at 225.4 (two-frame blends of a light ramp).
+### Clearly better than the release
+- The timer is wound by a ghost's hand pinching the key (20.0-21.5) instead of a beige full-body smear.
+- The printer close-ups (62-67, 73-74, 98-100, 218-219, 244-247) hold still while the paper feeds; the one-frame jumps the probe found at 63.0-65.0 and 73.2-73.6 are the paper's line feed, the camera doesn't move (`10-linefeed-62.8-30fps.jpg`).
+- The fold of the critical line (96-97, 173-174, 216-217) plays in a still frame; the poster (124-128) cuts on the words.
+- The morning print is pegged on the line before the cut.
+
+### Defects (ranked, worst first)
+1. **The ghost forearm on the tongs reads as a pale cone over the developer tray (outro O6, 251.2-251.6, both aspects).** `10-ghost-tongs-250.85-30fps.jpg`. A wide translucent wedge from the top of frame down to the print, brighter than the print, for about half a second before the cut to the line; it reads as a light leak or a projector beam, not a hand. (The builder's open item 5; in the 9:16 sheet at 251.0 the same.) *Fix should achieve:* the hand and tongs read as a faint ghost hand like the timer hand at 20.0 (fingers, a wrist), not a cone; or start the cut to the line a beat earlier.
+2. **9:16, 163.5-166.5 ("Every alarm is listening for a word", ch2): the subject is lost.** `10-9x16-alarms-163.2.jpg` (vs `…-release.jpg`, the same). 163.5 is black but for the lyric; then the alarm row is a thin band of tiny bells across the middle of a black frame. Inherited from the release. *Fix should achieve:* a 9:16 framing where one or two alarms are big enough to read as bells with ear trumpets (as in the 9:16 close at 167.0), or the row seen from nearer.
+3. **9:16, 225.0-228.5 (outro, HOUR SIXTEEN): the timer dial is cut off in the bottom-left corner** under the caption, a fragment of a prop (`10-sheet-9x16-15.jpg`). *Fix should achieve:* either the dial whole in frame or out of it.
+4. Lower, both aspects, the builder's own list: the bridge's dark hall at hour 8 (178.9-182.6) is very dark at phone size; the intro's 7-10 s repeats the opening printer framing.
+
+Checked and fine: the ghost hand lowering the sheet into the developer (187.5-188.0, `10-9x16-developer-187.55-and-paper-23.75.jpg`: it's in the tray), the Riemann sheet's slide-in at 23.9, the loupe at 238.4, the lyric hand-offs (two-line stacks, never over the captions), the leaving and returning engineers' ghosts (46-49, 231-232: blurred on purpose, the long exposure).
+
+Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4.5/4.5 · Type 4/4 · Sync 4/4 · Idea 4.5/4.5 · Lyrics 4/4 · Clarity 4/3.5 (the 9:16 alarm row) · Style 4.5/4.5.
