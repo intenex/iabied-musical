@@ -43,9 +43,12 @@ const GLIDE = [new THREE.Vector3(-26, 6.5, 44), new THREE.Vector3(2, 6, 40), new
 /** the hairline orbit rings' brightness (0 = off; the planets' count tags carry "number three") */
 const ORBITS_DIM = 0;
 /** the push from planet 3 toward the datacenter's pinpoint (altitude above it, planet radii, at the cut) */
-const PUSH_ALT = 0.42;
+const PUSH_ALT = 0.75;
 /** the approach's ease (in, out powers): out of rest at the cut, a long soft arrival beside the sun */
 const APPROACH_EASE: [number, number] = [1.3, 2.6];
+/** the glide's look lands on the blue world this long after "three"; the push to the datacenter's ease */
+const GLIDE_LOOK_LAND = 0.2;
+const PUSH_EASE: [number, number] = [1.8, 2.2];
 /** shot H's pull back from the Earth: its ease (in, out powers) */
 const ALONE_EASE: [number, number] = [1.4, 2.4];
 /** Earth's axis (world, roughly): north leans a little toward -x, -z */
@@ -149,18 +152,20 @@ export class Flight {
       const e = smooth(u) * 0.75 + u * 0.25;
       pos = this.glide.getPoint(e);
       // the look is keyed to the words: the sun on "The", planet 1 on "world", 2 on "number", 3 on "three"
+      // the look turns ONCE, from the sun to the blue world, with planets 1 and 2 passing through the frame on
+      // their words (the HUD rings and counts them); it used to pan to each body on its word (the words are
+      // 0.3-0.4 s apart: 73-166 px/frame)
       const keys: [number, THREE.Vector3][] = [
         [T.the, new THREE.Vector3(0, 0, 0)],
-        [T.world, this.planetPos[0]],
-        [T.number, this.planetPos[1]],
-        [T.three, this.earthC],
+        [T.three + GLIDE_LOOK_LAND, this.earthC],
       ];
       // ONE smooth sweep of the look through the bodies (motion.ts curveV3: it flows through each key) instead of
       // stop-and-go pans between them (up to 218 px/frame where "number" and "three" are close)
       tgt = curveV3(t, keys.map(([kt, p]) => ({ t: kt, p })));
     } else {
       const u = clamp01((t - tG1) / (tP1 - tG1));
-      const e = u * u * (3 - 2 * u) * 0.6 + u * u * 0.4;
+      // the push to the pinpoint lands at rest on "growing" (it accelerated into the cut)
+      const e = easeIO(u, PUSH_EASE[0], PUSH_EASE[1]);
       const end = this.earth.world(llDir(DC_LL.lon, DC_LL.lat), PUSH_ALT);
       const start = GLIDE[GLIDE.length - 1];
       pos = start.clone().lerp(end, e);
