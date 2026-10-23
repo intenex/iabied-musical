@@ -123,6 +123,9 @@ export interface TheatreParams {
   stageKey?: number;
   keyAim?: THREE.Vector3Like;
   keyTint?: THREE.ColorRepresentation;
+  /** 0..1 the printed proscenium's brightness (header, pilasters, gilt; default 1): lower it when another light
+   *  (the dame's limelight) rakes the theatre, so the header stays legible instead of burning out */
+  face?: number;
 }
 
 /** a curtain cue: rises from tUp over `dur` (with a small settle), drops from tDown */
@@ -348,6 +351,8 @@ export class Theatre {
   private lights: THREE.PointLight[] = [];
   private bounce!: THREE.PointLight;
   private key!: THREE.SpotLight;
+  private faceMats: THREE.MeshStandardMaterial[] = [];
+  private faceBase: THREE.Color[] = [];
 
   static async create(o: TheatreOpts = {}) {
     try {
@@ -698,12 +703,14 @@ export class Theatre {
     }
     const face = this.std({ map, roughnessMap: mrT, metalnessMap: mrT, roughness: 1, metalness: 1, envMapIntensity: 0.45 });
     const edge = this.std({ color: new THREE.Color('#2a1a10'), roughness: 0.8 });
+    this.faceMats.push(face);
     const pro = new THREE.Mesh(geo, [face, edge]);
     pro.position.set(0, FLOOR_Y, -0.006);
     pro.castShadow = pro.receiveShadow = true;
     this.root.add(pro);
     // real gilt half-columns standing proud of the pilasters (for parallax and highlights)
     const gilt = this.std({ color: new THREE.Color(HC.gilt), metalness: 1, roughness: 0.26, envMapIntensity: 0.6 });
+    this.faceMats.push(gilt);
     const prof: THREE.Vector2[] = [];
     const ch = OPEN_H - 0.02;
     const pts: [number, number][] = [
@@ -1061,6 +1068,9 @@ export class Theatre {
     this.key.color.set(p.keyTint ?? HC.lampHot);
     const aim = p.keyAim ?? { x: 0, y: 0.04, z: 0 };
     this.key.target.position.set(aim.x, THEATRE.FLOOR_Y + aim.y, THEATRE.STAGE_Z + aim.z);
+    const fc = clamp01(p.face ?? 1);
+    if (!this.faceBase.length) this.faceBase = this.faceMats.map((m) => m.color.clone());
+    this.faceMats.forEach((m, i) => m.color.copy(this.faceBase[i]).multiplyScalar(fc));
   }
 
   private updateCurtain(open: number, t: number) {

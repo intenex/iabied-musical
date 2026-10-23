@@ -83,6 +83,10 @@ const SWIRL_CAM = { l: new THREE.Vector3(0.88, 0.5, 1.45), p: new THREE.Vector3(
  *  room that whipped at ~130 px a frame); the stage view pushes in STAGE_PUSH of the way meanwhile */
 const SWIRL_CUT = 0.06;
 const STAGE_PUSH = 0.18;
+/** A (9:16): how much of the frame's width the stage opening fills before the cut to the swirl, and the aim's height
+ *  (a fraction of the opening's: low enough that the limelit header leaves the top of the frame) */
+const STAGE_AIM_P = 0.22;
+const STAGE_FILL_P = 1.08;
 /** A: before the first "We" the company draws breath: each figure rocks back BREATH rad and settles, a beat
  *  apart (BREATH_STEP s), led by BREATH_LEAD s */
 const BREATH = { amp: 0.045, lead: 0.75, step: 0.07, dur: 0.9 };
@@ -93,6 +97,8 @@ const SWIRL_AP = 0.014;
 const SECONDARY = 0.2;
 /** the debunker's shadow on the wall (builder A's DameState x) */
 const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
+/** the proscenium's brightness in the limelight (hc-theatre face): the header lit but legible (review r2) */
+const THEATRE_FACE = 0.45;
 /** her two lines with the company (speech.ts) */
 let DAME_TALK: Talk;
 /** grade */
@@ -213,15 +219,18 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     // camera has craned up and right onto the hero: the swirl round the open door, lit by the cabinet
     // (the theatre drops out of frame left, the dame's shadow stays soft at the edge); then a slow push
     const k = craneK(frameT);
-    const stage = W.theatre.stageWorld(V(0, 0.06, 0));
-    const p0 = (P ? V(-0.1, 0.2, 1.25) : V(-0.06, 0.1, 0.78)).lerp(stage, STAGE_PUSH * easeInOutCubic(seg(t, T.t0, T.we - SWIRL_CUT)));
+    // 9:16: the stage opening fills the frame's width, the company at a readable size (review r2: it was tiny under
+    // its header); 16:9 as before
+    const fs = P ? W.theatre.frontShot({ portrait: true, fill: STAGE_FILL_P, aim: STAGE_AIM_P }) : null;
+    const stage = fs ? fs.target.clone() : W.theatre.stageWorld(V(0, 0.06, 0));
+    const p0 = (fs ? fs.pos.clone() : V(-0.06, 0.1, 0.78)).lerp(stage, STAGE_PUSH * easeInOutCubic(seg(t, T.t0, T.we - SWIRL_CUT)));
     const p1 = P ? SWIRL_CAM.p : SWIRL_CAM.l;
     const push = smooth(seg(t, T.we + 0.6, T.we2 - B_LEAD)) * SWIRL_PUSH;
     const pos = p0.lerp(p1, k).add(V(0, 0.02, -1).multiplyScalar(push));
     const door = V(OFFICE.door.x, P ? 0.66 : 0.6, AXIS.z - 0.1);
     const tgt = stage.clone().lerp(door, smooth(seg(k, 0.1, 0.9)));
     const focus = lerp(pos.distanceTo(stage), pos.distanceTo(door), k);
-    return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 46 : 30, k), focus, ap: lerp(0.006, SWIRL_AP, k) };
+    return { pos, tgt, fov: lerp(fs ? fs.fov : 34, P ? 46 : 30, k), focus, ap: lerp(0.006, SWIRL_AP, k) };
   }
   // B: in front of the open cabinet at the empty plinth, a slow push
   const plinth = W.cab.emptyWorld();
@@ -310,7 +319,7 @@ const section: CinemaSection = {
       sub,
     );
     // ---- the theatre: curtain up, footlights blazing, the company singing (a gentle sway on the beat)
-    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * lerp(1, SECONDARY, s === 'A' ? craneK(sub.frameT) : 1) * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
+    W.theatre.update({ t, face: THEATRE_FACE, curtain: 1, drops: [1, 0, 0], footlights: FOOT * lerp(1, SECONDARY, s === 'A' ? craneK(sub.frameT) : 1) * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
     // (the polish pass: no metronome sway; the cast draws breath together before the first "We", a beat apart)
     W.company.forEach((c, i) => {
       c.update({ t });

@@ -116,6 +116,8 @@ const FADE_DUR = 0.7;
 const FRAME_FADE = 0.8;
 /** H: the dame's limelit shadow comes up from "So" over this long */
 const DAME_UP = 0.5;
+/** H: the proscenium's brightness once her limelight is up (hc-theatre face): the header legible, below the door's blue */
+const THEATRE_FACE_H = 0.5;
 /** I: the stamp's scale (the biggest of the night) */
 const NO_SCALE = 1.4;
 /** I: the NO print on his card (m), the die's size at NO_SCALE */
@@ -133,8 +135,11 @@ const DOOR_L = OFFICE.door.x - OFFICE.door.w / 2;
 const HIDE = { lamp: false, tube: false, tray: false, rack: false, inkwell: false, pigeonholes: false };
 /** the candle: where the lamp stood */
 const CANDLE = rel(OFFICE.slots.lamp, 0.03, 0, 0.03);
+/** A: he starts this far right of where he used to (m), so his head and body never cross the candle's flame on screen
+ *  while he waits and slides (review r2: the flame came out of his neck, 147.0-148.1) */
+const YOUTH_CLEAR = 0.1;
 /** the young man's standee: where he starts and his card's rest (he slides SLIDE toward it) */
-const YOUTH = rel(BLOT, -0.25, BLOT_Y, 0.13);
+const YOUTH = rel(BLOT, -0.25 + YOUTH_CLEAR, BLOT_Y, 0.13);
 /** where his card comes to rest (derived from his slide) */
 const CARD_REST = rel(YOUTH, SLIDE + CARD_AHEAD + CARD_SKID, 0, -0.024);
 const CARD_YAW = 0.16;
@@ -578,7 +583,7 @@ const section: CinemaSection = {
     const inLight = s === 'C' || s === 'D';
     W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 - smooth(seg(t, T.replaced + 0.6, T.something)) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
-    W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0 });
+    W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0, face: s === 'H' || s === 'I' ? lerp(1, THEATRE_FACE_H, dame) : 1 });
     // ---- the young man and his card
     const away = s === 'E' || s === 'F';
     const yp = youthPos(t);

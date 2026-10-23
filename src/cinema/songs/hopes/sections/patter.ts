@@ -128,6 +128,8 @@ const PRINT_D = { x: 0.0, y: -0.0517, rot: -0.04 };
 const PRINT_F = { x: 0.03, y: -0.018, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
+/** I/J: the NO's flash (fraction of white, time constant s) and its bloom bump: a breath, not a frame-wide lift */
+const NO_FLASH = { amount: 0.04, tau: 0.09, bloom: 0.12 };
 /** I: a short shutter so the giant stamp's drop doesn't ghost */
 const SHUTTER_HIT = 0.22;
 /** B, D, F: a shorter shutter for the slams and lifts */
@@ -644,10 +646,13 @@ const section: CinemaSection = {
     // ---- grade
     gradeOffice(cin, GRADE);
     const G = cin.grade;
-    // a red-white flash on the NO, then the beat of black
-    const flash = t >= T.hit ? Math.exp(-(t - T.hit) / 0.07) : 0;
-    G.flash = 0.55 * flash;
+    // the NO lands as weight: a breath of warm light and a little bloom at the die, keyed on the frame's time (the
+    // polish pass, review r2: a 0.55 full-frame flash lifted every black to grey for a frame and read as a glitch)
+    const ft = sub.frameT;
+    const flash = ft >= T.hit ? Math.exp(-(ft - T.hit) / NO_FLASH.tau) : 0;
+    G.flash = NO_FLASH.amount * flash;
     G.flashColor = [1, 0.75, 0.68];
+    G.bloom += NO_FLASH.bloom * flash;
     if (s === 'B' || s === 'C' || s === 'E' || s === 'F') G.exposure = PAPER_EXPOSURE;
     if (s === 'K') {
       G.exposure = 0;

@@ -138,7 +138,9 @@ const EXPOSURE = { A: 0.95, B: 0.85, C: 0.85, D: 0.82, E: 0.85 } as const;
 /** handheld kick on impacts */
 const IMPACT_SHAKE = 0.008;
 /** lyric placement per shot: [landscape, portrait] (fraction of the frame height) */
-const LYRIC = { A: [0.19, 0.17], B: [0.88, 0.86], C: [0.19, 0.17], D: [0.15, 0.14], E: [0.15, 0.14] } as const;
+/** (A is lower than C: at the hand-off from v4 the outgoing line stacks above the chorus's, and at 0.19 / 0.17 it ran over
+ *  the slate NO. 07 · HOPES & COPES; review r2, 79.6-79.85) */
+const LYRIC = { A: [0.26, 0.29], B: [0.88, 0.86], C: [0.19, 0.17], D: [0.15, 0.14], E: [0.15, 0.14] } as const;
 /** samples per shot (E: the five stamps rise close to the lens, out of focus: more samples keep their bokeh smooth) */
 const SAMPLES = { A: 9, B: 9, C: 10, D: 10, E: 20 } as const;
 
@@ -477,7 +479,9 @@ const section: CinemaSection = {
     const sp = spanAt(t);
     const P = ctx.cin.portrait ? 1 : 0;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * (sp.shot === 'E' || sp.shot === 'D' ? 0.8 : 0.5));
-    return { ...VOICES, place: LYRIC[sp.shot][P], pulse };
+    // A hangs its lines from the top ('high'): at the hand-off from v4 the outgoing line then rises only by its own
+    // height and stays clear of the slate (review r2, 79.6-79.85; LYRIC.A is kept for reference)
+    return { ...VOICES, place: sp.shot === 'A' ? 'high' : LYRIC[sp.shot][P], pulse };
   },
 };
 export default section;

@@ -472,7 +472,9 @@ const section: CinemaSection = {
     // 9:16, the SAME SLIVER insert: the cards fill the lower frame, so the line goes to the top
     if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = 0.075;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
-    return { ...(sp.shot === 'A' ? VOICES : VOICES), place, pulse };
+    // D hangs from the top ('high') like the chorus's opening, so the hand-off into it doesn't jump and an
+    // outgoing line rises only by its own height, clear of the slate (review r2)
+    return { ...(sp.shot === 'A' ? VOICES : VOICES), place: sp.shot === 'D' ? 'high' : place, pulse };
   },
 };
 export default section;

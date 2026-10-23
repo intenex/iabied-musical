@@ -66,6 +66,9 @@ const A_FOV = { l: [40, 38], p: [56, 54] };
 const A_PUSH_END = 0.35;
 /** B (9:16): each pan between the held framings takes this long (s) */
 const PAN_P = 1.4;
+/** B (9:16): the pan to the pasture sign starts PAN_LEAD before "horse" and lands PAN_TAIL before the cut to the glue */
+const PAN_LEAD = 0.1;
+const PAN_TAIL = 0.08;
 const A_APERTURE = 0.0018;
 /** B: the curtain rises this long before "It'll"; the theatre's front shot (fill of the frame) and its slow push */
 const CURTAIN_LEAD = 0.25;
@@ -337,7 +340,9 @@ const section: CinemaSection = {
         const fA = TEAM_STOP - 0.04;
         const fB = (CAR_PARK + TEAM_STOP) / 2;
         const fC = 0.2;
-        const focusX = lerp(lerp(fA, fB, easeInOutCubic(seg(t, T.motorcar, T.motorcar + PAN_P))), fC, easeInOutCubic(seg(t, T.horse, Math.min(T.horse + PAN_P * 1.4, T.or - C_LEAD - 0.15))));
+        // (sine-eased pans peak at 1.6× their average speed, a cubic at 3×: review r2, the pasture pan peaked ~48 px/f)
+        const sine = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
+        const focusX = lerp(lerp(fA, fB, sine(seg(t, T.motorcar, T.motorcar + PAN_P))), fC, sine(seg(t, T.horse - PAN_LEAD, T.or - C_LEAD - PAN_TAIL)));
         void teamX;
         void carX;
         const off = th.stageWorld(new THREE.Vector3(focusX * B_FOLLOW_P, 0, 0)).sub(th.stageWorld(new THREE.Vector3(0, 0, 0)));
