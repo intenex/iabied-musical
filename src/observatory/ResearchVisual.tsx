@@ -3,6 +3,7 @@ import {PixelDebateLab} from './PixelDebateLab.tsx';
 import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
 import {CircuitTracingLab} from './CircuitTracingLab.tsx';
 import {PatchingIllusionLab} from './PatchingIllusionLab.tsx';
+import {OthelloInterventionLab} from './OthelloInterventionLab.tsx';
 import {OffSwitchGameLab} from './OffSwitchGameLab.tsx';
 import {RewardTamperingLab} from './RewardTamperingLab.tsx';
 import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
@@ -234,6 +235,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='othello-world-model'&&!compact)return <OthelloInterventionLab/>;
  if(study.id==='ai-benefits-productivity'&&!compact)return <WorkplaceComparisonLab/>;
  if(study.id==='scaling-monosemanticity'&&!compact)return <FeatureEvidenceLab/>;
  if(study.id==='off-switch-game'&&!compact)return <OffSwitchGameLab/>;

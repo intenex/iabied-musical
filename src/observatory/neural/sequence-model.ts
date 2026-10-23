@@ -6,8 +6,8 @@
 export const SEQUENCE_CONFIG = Object.freeze({ vocab: 6, dim: 12, maxLength: 7, layers: 2 });
 export const SEQUENCE_LIMITS = Object.freeze({ steps: 1600, batch: 24, perCall: 20, rate: .01 });
 export const SEQUENCE_SYMBOLS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
-export type SequenceConfig = typeof SEQUENCE_CONFIG;
-export type SequenceExample = { tokens: number[]; target: number; source: number; keySource: number; family: 'distinct-pairs' | 'repeated-value' | 'untrained-gap' };
+export type SequenceConfig = Readonly<{vocab:number;dim:number;maxLength:number;layers:number}>;
+export type SequenceExample = { tokens: number[]; target: number; source: number; keySource: number; family: 'distinct-pairs' | 'repeated-value' | 'untrained-gap' | 'text-prefix' };
 export type MatrixSpec = { name: string; offset: number; rows: number; cols: number; scale: number };
 export type SequenceModel = { config: SequenceConfig; weights: Float64Array; index: Record<string, MatrixSpec>; specs: MatrixSpec[]; seed: number };
 export type SequenceRoute = { layer: number; row: number; source: number };
@@ -19,8 +19,9 @@ export type SequenceTraining = { model: SequenceModel; training: readonly Sequen
 
 export function sequenceRandom(seed: number) { let s = seed >>> 0; return () => ((s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296); }
 export function sequenceArgmax(a: ArrayLike<number>) { let best = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[best]) best = i; return best; }
-export function createSequenceModel(seed = 73): SequenceModel {
-  const config = SEQUENCE_CONFIG, random = sequenceRandom(seed), specs: MatrixSpec[] = [], index: Record<string, MatrixSpec> = {}; let count = 0;
+export function createSequenceModel(seed = 73, requestedConfig:SequenceConfig = SEQUENCE_CONFIG): SequenceModel {
+  if ([requestedConfig.vocab,requestedConfig.dim,requestedConfig.maxLength,requestedConfig.layers].some(value=>!Number.isInteger(value)||value<1)||requestedConfig.vocab<2||requestedConfig.vocab>128||requestedConfig.dim>64||requestedConfig.maxLength>32||requestedConfig.layers>4) throw Error('Choose a bounded positive attention configuration.');
+  const config = Object.freeze({...requestedConfig}), random = sequenceRandom(seed), specs: MatrixSpec[] = [], index: Record<string, MatrixSpec> = {}; let count = 0;
   const add = (name: string, rows: number, cols: number, scale: number) => { const spec = { name, rows, cols, offset: count, scale }; index[name] = spec; specs.push(spec); count += rows * cols; };
   add('token', config.vocab, config.dim, .6); add('position', config.maxLength, config.dim, .4);
   for (let layer = 0; layer < config.layers; layer++) for (const name of ['q', 'k', 'v', 'o']) add(`${layer}.${name}`, config.dim, config.dim, Math.sqrt(3 / config.dim));
@@ -42,13 +43,13 @@ function multiplyBack(x: Float64Array, dy: Float64Array, n: number, d: number, w
 }
 function addInto(x: Float64Array, y: Float64Array) { for (let i = 0; i < x.length; i++) x[i] += y[i]; }
 function validTokens(model: SequenceModel, tokens: readonly number[]) {
-  if (!tokens.length || tokens.length > model.config.maxLength || tokens.some(token => !Number.isInteger(token) || token < 0 || token >= model.config.vocab)) throw Error('Use one to seven known symbol IDs.');
+  if (!tokens.length || tokens.length > model.config.maxLength || tokens.some(token => !Number.isInteger(token) || token < 0 || token >= model.config.vocab)) throw Error(`Use one to ${model.config.maxLength===7?'seven':model.config.maxLength} known symbol IDs.`);
 }
 function validIntervention(model: SequenceModel, n: number, intervention: SequenceIntervention) {
   for (const route of [intervention.blockRoute, intervention.eraseRoute]) if (route && (!Number.isInteger(route.layer) || route.layer < 0 || route.layer >= model.config.layers || !Number.isInteger(route.row) || route.row < 0 || route.row >= n || !Number.isInteger(route.source) || route.source < 0 || route.source > route.row)) throw Error('Choose an existing causal route.');
   for (const row of [intervention.eraseWrite, intervention.patchResidual]) if (row && (!Number.isInteger(row.layer) || row.layer < 0 || row.layer >= model.config.layers || !Number.isInteger(row.row) || row.row < 0 || row.row >= n)) throw Error('Choose an existing residual row.');
   const patch = intervention.patchResidual;
-  if (patch && (patch.vector.length !== model.config.dim || Array.from(patch.vector).some(value => !Number.isFinite(value)))) throw Error('A residual patch needs twelve finite coordinates.');
+  if (patch && (patch.vector.length !== model.config.dim || Array.from(patch.vector).some(value => !Number.isFinite(value)))) throw Error(`A residual patch needs ${model.config.dim===12?'twelve':model.config.dim} finite coordinates.`);
 }
 /** Inference only. Erase: remove a weighted summand, without renormalizing. Block: set
  * one score to −∞ and renormalize. Patch: replace a complete post-block residual row. */
@@ -115,8 +116,8 @@ export function sequenceMetrics(model: SequenceModel, examples: readonly Sequenc
   for (const example of examples) { validTarget(model, example); const trace = sequenceForward(model, example.tokens); loss -= trace.logProbabilities[(example.tokens.length - 1) * model.config.vocab + example.target]; correct += Number(trace.prediction === example.target); probability += trace.final[example.target]; }
   return { examples: examples.length, loss: examples.length ? loss / examples.length : 0, accuracy: examples.length ? correct / examples.length : 0, targetProbability: examples.length ? probability / examples.length : 0 };
 }
-export function createSequenceTraining(seed = 73, training: readonly SequenceExample[] = SEQUENCE_DATA.train): SequenceTraining {
-  const model = createSequenceModel(seed); return { model, training, steps: 0, m: new Float64Array(model.weights.length), v: new Float64Array(model.weights.length), random: sequenceRandom(seed + 101), frozen: false };
+export function createSequenceTraining(seed = 73, training: readonly SequenceExample[] = SEQUENCE_DATA.train, config:SequenceConfig = SEQUENCE_CONFIG): SequenceTraining {
+  const model = createSequenceModel(seed,config); return { model, training, steps: 0, m: new Float64Array(model.weights.length), v: new Float64Array(model.weights.length), random: sequenceRandom(seed + 101), frozen: false };
 }
 /** Mutates only caller-owned training state. At most 20 updates/call, 24 examples/update,
  * 1600 lifetime updates. Evaluation data are never sampled here. UI schedules chunks only

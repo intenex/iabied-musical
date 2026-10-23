@@ -25,6 +25,8 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
   const claim=source.claimId?ARGUMENT_CLAIMS.find(item=>item.id===source.claimId):undefined;
   const contextHref=study?`#/research/${encodeURIComponent(study.id)}`:objection?`#/objections/${encodeURIComponent(objection.id)}`:claim?`#/map/${encodeURIComponent(claim.id)}`:undefined;
   const links=study?[study.source,...(study.additionalSources??[])]:objection?.sources??claim?.sources??(source.url?.startsWith('https://')?[{label:'Original source',url:source.url}]:[]);
+  const bookLocators=study?[]:objection?.locators??claim?.locators??[];
+  const hasBookBackground=links.some(link=>link.url.startsWith('https://ifanyonebuildsit.com/'));
   useEffect(()=>{
     const element=dialog.current;
     const overflow=document.documentElement.style.overflow;
@@ -53,6 +55,7 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
       <h2 id={titleId}>{study?.shortTitle??objection?.title??claim?.title??source.title}</h2>
       </div>
       {source.locator&&<p className="ob-guide-source-locator">{source.locator}</p>}
+      {bookLocators.length>0&&<details className="ob-guide-book-locations"><summary>Find this in the book</summary><p className="ob-guide-source-note">Use these chapter titles and topics to find the passages in your copy. The explanations here are our summaries.</p><ul>{bookLocators.map(locator=><li key={`${locator.chapter}:${locator.section??''}`}><strong>{locator.chapter}</strong>{locator.section&&<span>{locator.section}</span>}</li>)}</ul></details>}
       {study?<>
         <p className="ob-guide-source-lead">{study.takeaway}</p>
         <section><h3>What the source reports</h3><p>{study.finding}</p></section>
@@ -66,10 +69,12 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
       </>:claim?<>
         <p className="ob-guide-source-lead">{claim.summary}</p>
         <section><h3>The claim</h3><p>{claim.claim}</p></section>
+        <details className="ob-guide-claim-reasoning"><summary>How this claim is argued</summary><h3>The steps behind it</h3><ol>{claim.premises.map(premise=><li key={premise}>{premise}</li>)}</ol><h3>A challenge to those steps</h3><p>{claim.challenge}</p></details>
         <section className="ob-guide-source-limit"><h3>What remains uncertain</h3><p>{claim.uncertainty}</p></section>
         <details><summary>What could change this argument?</summary><p>{claim.evidenceWouldChange}</p></details>
       </>:<p>There isn’t a local summary for this reference. Use its original link or locator to check the passage directly.</p>}
       <div className="ob-guide-source-links" ref={sourceLinks}><h3>Check the original sources</h3>
+        {hasBookBackground&&<p className="ob-guide-source-note">The authors’ book website offers public background and references. These links do not open the full chapter text.{bookLocators.length>0?' Use “Find this in the book” above to locate passages in your copy.':''}</p>}
         {links.filter(link=>link.url.startsWith('https://')).map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗<span className="ob-sr-only"> (opens in a new tab)</span></a>)}
         {contextHref&&<a href={contextHref} target="_blank" rel="noopener noreferrer">Full context in a new tab ↗</a>}
       </div>
