@@ -83,7 +83,7 @@ const CITY2_CAM = { l: { a: V(9, 3.0, 36), b: V(7.5, 3.6, 33.5), lookX: -0.45, l
 /** TOOL: the badge's size relative to the orb, where it sits (camera-space direction: inward enough to stay whole in
  *  the frame), its fly-in (s: an arc that eases in, no overshoot or spin-up) and the soft press as it pins on (spring
  *  frequency, damping, how much it squashes: one gentle bump, it used to wobble at 7 Hz) */
-const BADGE = { size: 0.22, dir: V(0.21, 0.07, 0.97), proud: 1.08, fly: 0.5, spin: 1.1, press: { freq: 4, zeta: 0.6, scale: 0.04 } };
+const BADGE = { size: 0.21, dir: V(0.25, 0.04, 0.97), proud: 1.08, fly: 0.5, spin: 1.1, press: { freq: 4, zeta: 0.6, scale: 0.04 } };
 /** CHIP: camera (screen framing fill and aim, UI points) */
 /** CHIP: the whole screen (the news banner up top says what the chip explains away); in 16:9 the phone sits
  *  right of centre (shift, a share of the half-frame) and the read-along on the left */

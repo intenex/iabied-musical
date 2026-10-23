@@ -1178,7 +1178,8 @@ export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: 
   c.beginPath();
   c.arc(x, y, R * 0.76, 0, Math.PI * 2);
   c.stroke();
-  const big = r >= 24;
+  // words only once it's big enough to read (R: while it pops in from nothing they can't fit)
+  const big = R >= 24;
   // the wrench: an open-end spanner at 45°, white enamel in a gold outline
   c.save();
   c.translate(x, y - (big ? R * 0.14 : 0));
