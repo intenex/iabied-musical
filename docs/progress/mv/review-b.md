@@ -119,3 +119,39 @@ Evidence: `out/review/mv/review-b/15/`.
 | 4.5 / 4.5 | 4.5 / 4.5 | 4 / 4 | 4.5 / 4.5 (the baren) | 4 / 4 | 4 / 4 (the Coda hold) | 4.5 / 4 | 5 / 5 |
 
 Evidence: `out/review/mv/review-b/12/`.
+
+---
+
+## No. 18 "Shut It Down" (reviewed 2026-10-23, renders of cd95dd2a)
+
+**Verdict:** at the level of Nos. 01–03 for camera and idea. The card stunt reads instantly, and the cameras now hold and cut where the release crash-zoomed and swooped. Two moments still jar:
+- a marcher sweeps across the lens;
+- the outro card's slip swaps in a glitchy flash.
+
+The people are stylised toys by design, and their hands now hold the cards properly.
+
+### Clearly better than the release
+- **Cameras.** Over the encoded 16:9 film, the release's fast moves at 2.2, 64.4–64.9 and 150.2–150.3 (52–76 px/frame) are gone. The only flags left are two cuts. The choruses no longer wobble on every "down!", and the row (147.9–151.9) is one smooth track instead of four stop-starts.
+- **The seam (127.4–128.9).** A laughing point across the aisle, with both cards gripped (`q-seam.jpg`), replaces the release's two straight arms shot out and back.
+- **The POV (48.3–49.4).** One eased tilt from the seat card up to the stands, with the hands holding the card's edges (`g-l1.jpg`).
+
+### Defects (worst first)
+1. **A marcher sweeps across the lens (156.2–156.45, L and P).** On "Would be marching right beside you", a hi-vis worker enters at the right edge right beside the camera. His huge, out-of-focus arm and shoulder cross a third of the frame in 2–3 frames, then he settles waving (`q-march.jpg`). It reads as something hitting the camera. The release had the same entry (`q-march-rel.jpg`). **Fix:** he walks into frame from mid-ground, or he's already in place at the cut. Nothing crosses the lens at that speed.
+2. **The outro card's slip swaps in a glitchy flash (182.22–182.38, L and P).** As "Call your representatives" begins, the old CARD STUNT slip flies off in two frames. A black slot band shows for two frames, then the AFTER THE RALLY list blurs in (`q-card.jpg`). **Fix:** print the AFTER THE RALLY list on the card from the first frame of the shot, or turn the card over in one eased move.
+3. **Stacked lyric hand-offs over busy backgrounds (L, 0.2–0.5 s each).**
+   - At 83.87–84.10 "PUT THE AI CHIPS…" and "NINE TOP CHIPS IN YOUR GARAGE…" sit four rows deep on the cut, the outgoing rows ghosted over the incoming (`q-84.jpg`).
+   - At 45.9–46.5 the same happens over the scoreboard with "IT DOESN'T TAKE A MIRACLE" / "JUST A WORLD…".
+   - At 148–151.5 (L and P), "MOMS AND DADS AND COPS AND SOLDIERS" lies across the crowd's backs.
+
+   **Fix:** let the outgoing line clear before the next one lands where the lines don't overlap in the song, and give the crowd shot a darker band.
+4. **Minor:**
+   - In the POV's first frame (48.3 L), your own knees are featureless grey sacks.
+   - In 9:16 (148–151.5) the card held up on shoulders is cut at the top ("UT IT").
+   - The people's faces are small at every distance, so the seam's "laugh" reads only as a gesture. That's acceptable for toys.
+
+### Scores (this review; 1–5, L / P)
+| Form | Light & material | Depth & optics | Camera | Type | Lyrics | Clarity | Style | People |
+|---|---|---|---|---|---|---|---|---|
+| 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 (the 156.2 sweep) | 4 / 4 | 4 / 4 | 4.5 / 4.5 | 4 / 4 | 3.5 (stylised; the sweep and the card swap) |
+
+Evidence: `out/review/mv/review-b/18/`.
