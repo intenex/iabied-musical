@@ -20,8 +20,9 @@ import { viewCamPose, ANCHOR, type Pose } from '../../../heroes/wd-view.ts';
 export const V1_END = { sun: 0.52, field: 0.7, smoke: 0.85, androids: 0.85 };
 
 /** the push: starts `lead` s after v1's last "die" ends, lands `land` s before "AI"; ends with `frame` world units of
- * the wall in frame height (16:9, 9:16), the camera raised `rise` so the window clears the figures on the road */
-export const PUSH = { lead: 1.4, land: 0.2, frame: { land: 5.2, port: 7.0 }, rise: 0.5 };
+ * the wall in frame height (16:9, 9:16), the camera raised `rise` (16:9, 9:16) so the window clears the figures on
+ * the road and, in 9:16 (whose locked view stands a little right), the swallows on the wire in front of the lens */
+export const PUSH = { lead: 1.4, land: 0.2, frame: { land: 5.2, port: 7.0 }, rise: { land: 0.5, port: -0.4 } };
 
 /** v1's held view before the push: the locked view with this much push toward the birds */
 export const HELD_PUSH = 0.05;
@@ -33,7 +34,7 @@ export const pushK = (t: number, t0: number, t1: number) => minJerk(seg(t, t0, t
 export function windowPushPose(cin: Cinema, k: number): Pose & { focus: number } {
   const p0 = viewCamPose(cin, { push: HELD_PUSH });
   const win = ANCHOR.window;
-  const pos = p0.pos.clone().add(new THREE.Vector3(0, PUSH.rise * k, 0));
+  const pos = p0.pos.clone().add(new THREE.Vector3(0, (cin.portrait ? PUSH.rise.port : PUSH.rise.land) * k, 0));
   const d = pos.distanceTo(win);
   // the lens: from the locked view's fov to the one that frames PUSH.frame of the wall, eased in log space
   const ta = Math.tan((p0.fov * Math.PI) / 360);
