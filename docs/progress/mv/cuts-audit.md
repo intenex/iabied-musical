@@ -18,14 +18,16 @@ on a still. Films with no row have no visible blended cut in that aspect.
 
 | rank | film | aspect | time (s) | blend (what ghosts over what) | ghost | vis |
 |---|---|---|---|---|---|---|
-| 1 | 16 I Don't Want to Be Alarmist | 16:9 and 9:16 | 172.667 | the cream intertitle "But with AI, there's no second ship." goes grey for one frame as it cuts to the dark theatre (a grey flash) | 38% | 69.6 |
+| 1 | 16 I Don't Want to Be Alarmist | 16:9 and 9:16 | 172.667 | the cream intertitle "But with AI, there's no second ship." goes grey for one frame as it cuts to the dark theatre (a grey flash) | 38-40% | 68-70 |
 | 2 | 18 Shut It Down | 16:9 | 35.267 | the EVERYONE / EVERYWHERE card stunt dims for one frame under the stadium wide | 40% | 23.7 |
-| 3 | 06 Correct Nest | 16:9 | 200.000 | the two birds in the grass and the Earth in one frame (the Earth over the birds) | 48% | 16.5 |
-| 4 | 06 Correct Nest | 16:9 | 198.200 | the grass and the birds under the constellation house | 38% | 12.8 |
-| 5 | 02 And Yet | 16:9 | 150.667 | the blue spotlight cone over the dome piece of the next shot ("you laughed") | 32% | 8.8 |
-| 6 | 06 Correct Nest | 16:9 | 193.267 | the compass town dims toward the starry sky (faint) | 22% | 7.9 |
-| 7 | 05 Ice Cream | 16:9 | 176.933 | the music box dips toward black for one frame on "Ice cream" (may be a designed fade: check) | 34% | 13.6 |
-| 8 | 03 Grown, Not Crafted | 16:9 | 107.27-107.30 | the terminal -> canyon cut over two frames (faint) | 11-17% | 2-3 |
+| 3 | 06 Correct Nest | 16:9 and 9:16 | 200.000 | the two birds in the grass and the Earth in one frame (the Earth over the birds) | 46-48% | 13-17 |
+| 4 | 06 Correct Nest | 16:9 and 9:16 | 198.200 | the grass and the birds under the constellation house | 38% | 13-15 |
+| 5 | 06 Correct Nest | 16:9 and 9:16 | 175.433 | the server corridor (ceiling lights, aisle) over the close-up of the racks and the branching mind | 26-33% | 10-12 |
+| 6 | 06 Correct Nest | 9:16 (16:9 faint) | 186.067 | the glowing heart and the town's lights over the two birds | 17-20% | 7-9 |
+| 7 | 02 And Yet | 16:9 | 150.667 | the blue spotlight cone over the dome piece of the next shot ("you laughed") | 32% | 8.8 |
+| 8 | 06 Correct Nest | 16:9 and 9:16 | 193.267 | the compass town dims toward the starry sky (faint) | 20-22% | 8-10 |
+| 9 | 05 Ice Cream | 16:9 | 176.933 | the music box dips toward black for one frame on "Ice cream" (may be a designed fade: check) | 34% | 13.6 |
+| 10 | 03 Grown, Not Crafted | 16:9 and 9:16 | 107.27-107.30 | the terminal -> canyon cut over two frames (faint) | 11-17% | 2-3 |
 
 ## Per film
 - **01 Easy Call, 16:9:** clean. Six candidates, none a blend: the designed white flash fading out at 41.93 and 105.93,
@@ -36,8 +38,8 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **04 Go Hard, 16:9:** clean (90.5 is a light change on the building edge, 182.8 a clean cut).
 - **05 Ice Cream, 16:9:** rank 7 (ambiguous); the corridor lights coming up at 155.03 and the porthole opening at 13.23 are
   designed, not blends.
-- **06 Correct Nest, 16:9:** three blends (ranks 3, 4, 6), all in the last minute (the stars, the birds, the Earth). The
-  heart in the sky at 186.07 is in both shots; 175.43 and 187.67 are clean.
+- **06 Correct Nest, both aspects:** five blended cuts, all in the last half minute (175.43, 186.07, 193.27, 198.20,
+  200.00: ranks 3, 4, 5, 6, 8), so that stretch likely picks its shots from the sub-frame time. 187.67 and 47.17 are clean.
 - **07 Hopes and Copes, 16:9:** clean.
 - **08 Point a Stick, 16:9:** clean (the forge's glow at 95.07 and 102.47, a clean cut at 102.37 and 184.1).
 - **09 Could a Superintelligence, 16:9:** clean (11-12% traces at 69.57 and 151.47, not visible).
@@ -51,6 +53,7 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **18 Shut It Down, 16:9:** one blend (rank 2); the card flips at 118.73 and 165.7 are clean.
 - **10 Sixteen Hours, 16:9:** clean (251.5 is the red room's light changing).
 - **19 Where There's Life, 16:9:** clean (no candidates).
+- **12 The World Doesn't End, 9:16:** clean (no candidates).
 - **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
   The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
   drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
