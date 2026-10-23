@@ -4,11 +4,12 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Professor, applyEnv, type ProfessorPose } from '../../../heroes/gh-professor.ts';
 import { ChessArrow } from '../../../heroes/gh-chess.ts';
 import { carryMod } from '../../../heroes/gh-machine.ts';
-import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
 import { UnveilCloth } from './intro-cloth.ts';
 import { tag, slate } from './stage-hud.ts';
-import { mixPose as mix, norm, talkAt } from './stage-anim.ts';
+import { kick, mixPose as mix, norm } from './stage-anim.ts';
+import { VoiceTrack } from '../../../heroes/gh-voice.ts';
 import { INTRO, SHARED } from '../copy.ts';
 
 /**
@@ -52,7 +53,7 @@ const OPEN_DUR = 1.5;
 const PLAQUE_LOOK_Y = 3.15;
 /** landscape S1 lens (a touch wider than the rest, so plaque, title and the front row all fit) */
 const S1_FOV = 37;
-const TILT_DOWN: [number, number] = [2.55, 3.3];
+const TILT_DOWN: [number, number] = [2.05, 3.35];
 /** the follow spot leaves the curtain for the Professor */
 const SPOT_PAN: [number, number] = [2.0, 2.8];
 /** the whip: she reaches for the cloth this long before "Behold!", flings it on the word */
@@ -70,6 +71,26 @@ const KNIGHT_AFTER = 0.32;
 const KNIGHT_DUR = 0.4;
 /** where the pointer's tip touches the placard (card-local metres: the word NOTHING) */
 const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
+/** camera kicks (m): the dip on the title slams and "Behold!", the push on the queen snap's landing */
+const CAM_KICK = 0.022;
+const SNAP_KICK = 0.008;
+/** the talkers (heroes/gh-voice.ts drives the jaw, nods, chin lifts and breath from the aligned words): how much
+ *  the pointer's tip lifts off the card on her stressed words (m), how much her back arm beats (rad), and how far the
+ *  Student's chin goes up on his dismissive "Nah." (rad) */
+const POINTER_BEAT = 0.018;
+const BACK_ARM_BEAT = 0.1;
+const NAH_CHIN = 0.07;
+/** how far the Student bends at the waist to put his fingertip on the knight (rad; r1 bent too little, so his finger
+ *  hovered 6 cm short of the knight while it slid) */
+const STU_REACH_LEAN = 0.28;
+/** ...and how far he steps in for it (m: his legs stay just clear of the cabinet's side) */
+const STU_REACH_IN = 0.045;
+/** his arm card's depth in front of his body plane (m): the plane sits this far behind the knight */
+const STU_ARM_Z = 0.013;
+/** her glide between marks while we're on the close-up: she leans into it and settles (rad per m/s) */
+const GLIDE_LEAN = 0.05;
+/** S4a "Nah.": the camera frames his head (shades, jaw) and his finger on the knight in one still shot */
+const S4A_CAM = { pos: [1.13, 1.4, 1.8], tgt: [1.22, 1.27, -0.1], fov: 40, posP: [1.1, 1.36, 2.55], tgtP: [1.15, 1.22, -0.1], fovP: 54 };
 /** the queen snap: the arm plunges at "Watch" + SNAP_AT, carries for SNAP_CARRY */
 const SNAP_AT = -0.02;
 const SNAP_CARRY = 0.3;
@@ -103,8 +124,8 @@ interface Times {
   s4: number;
   s4b: number;
   end: number;
-  speak: { t0: number; t1: number }[];
-  stuSpeak: { t0: number; t1: number }[];
+  prof: VoiceTrack;
+  stu: VoiceTrack;
 }
 let T: Times;
 let W: StageSet | null = null;
@@ -142,8 +163,8 @@ function times(ctx: SectionCtx): Times {
     s4: nah - S4_BEFORE_NAH,
     s4b: w(l1, 'watch', FB.watch) - S4B_BEFORE_WATCH,
     end: ch1 || FB.end,
-    speak: (l0?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
-    stuSpeak: (l1?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
+    prof: new VoiceTrack(l0?.words ?? [], 3),
+    stu: new VoiceTrack(l1?.words ?? [], 7),
   };
 }
 
@@ -170,17 +191,29 @@ function profPose(t: number): Partial<ProfessorPose> & { aim?: { k: number; lift
     // pleased with herself after "all"; startled by the snap
     const smug = smooth(seg(t, T.allEnd + 0.2, T.allEnd + 0.8));
     p = mix(p, { ...G('rest'), hold: 'pointer', head: -0.16, arm: [0.35, 0.9, 0.3] }, smug * 0.8);
-    const jolt = hit(t, T.watch + 0.35, 0.5);
+    const jolt = smooth(seg(t, T.watch + 0.3, T.watch + 0.42)) * hit(t, T.watch + 0.42, 0.5);
     p.lean = (p.lean ?? 0) - 0.12 * jolt;
     p.head = (p.head ?? 0) - 0.18 * jolt;
     p.fluster = Math.max(p.fluster ?? 0, 0.5 * smooth(seg(t, T.watch + 0.3, T.watch + 0.6)));
     p.specs = 0.6 * smooth(seg(t, T.watch + 0.3, T.watch + 0.5));
   }
   // marks: beside the machine for the unveil, then a glide to the placard while we're on the close-up
-  const g = easeInOutCubic(seg(t, T.s2 + 0.05, T.s3 - 0.1));
+  const ga = T.s2 + 0.05;
+  const gb = T.s3 - 0.1;
+  const g = easeInOutCubic(seg(t, ga, gb));
   const pos = SET.profUnveil.clone().lerp(SET.profLecture, g);
-  pos.y += Math.abs(Math.sin(g * Math.PI * 4)) * 0.015 * (g > 0 && g < 1 ? 1 : 0);
-  return { ...p, pos, t, talk: talkAt(T.speak, t), aim };
+  // she leans into the glide and settles at the far mark (her speed along it; she glides toward -x, facing +x)
+  const h = 1 / 240;
+  const v = (easeInOutCubic(seg(t + h, ga, gb)) - easeInOutCubic(seg(t - h, ga, gb))) / (2 * h) * SET.profUnveil.distanceTo(SET.profLecture);
+  p.lean = (p.lean ?? 0) - GLIDE_LEAN * v;
+  // speaking: the jaw on her syllables, a nod on each stressed word, the chin up through each phrase, a breath before it
+  const V = T.prof;
+  p.head = (p.head ?? 0) + V.head(t);
+  const beat = V.beat(t);
+  const ba = p.backArm ?? [0, 0];
+  p.backArm = [ba[0] + BACK_ARM_BEAT * beat, ba[1] + 0.6 * BACK_ARM_BEAT * beat];
+  if (aim) aim.lift += POINTER_BEAT * beat;
+  return { ...p, pos, t, talk: V.mouth(t), breath: V.breath(t), aim };
 }
 
 /** the grabbed edge's path: her hand through the whip, then thrown up and off to the left */
@@ -259,8 +292,8 @@ function camAt(ctx: SectionCtx, t: number) {
     // curtains are open, then tilts down to the Professor; portrait is tall enough to show both from the start
     const tilt = easeInOutCubic(seg(t, TILT_DOWN[0], TILT_DOWN[1]));
     const tgt = P ? V3(lerp(0.0, 0.3, u), lerp(2.1, 1.3, u), 0.4) : V3(lerp(0.0, 0.3, u), lerp(PLAQUE_LOOK_Y, 1.3, tilt), 0.4);
-    const kick = 0.035 * (hit(t, TITLE_SLAM[0], 0.15) + 0.6 * hit(t, TITLE_SLAM[1], 0.15) + 1.2 * hit(t, T.behold, 0.2));
-    pos.add(shake(t, 0.006 + kick, 7));
+    // one small dip on each title slam and on "Behold!" (no handheld noise)
+    pos.y -= CAM_KICK * (kick(t, TITLE_SLAM[0], 0.18) + 0.6 * kick(t, TITLE_SLAM[1], 0.18) + 1.2 * kick(t, T.behold, 0.22));
     return { pos, tgt, fov: P ? 52 : S1_FOV, focus: pos.distanceTo(V3(0.2, 1.2, 0.2)), aperture: 0.02 };
   }
   if (t < T.s3) {
@@ -270,7 +303,6 @@ function camAt(ctx: SectionCtx, t: number) {
     const a = lerp(-0.35, 0.05, u);
     const R = P ? 1.55 : 1.25;
     const pos = c.clone().add(V3(Math.sin(a) * R, lerp(0.1, 0.02, u), Math.cos(a) * R));
-    pos.add(shake(t, 0.003, 9));
     return { pos, tgt: c, fov: P ? 46 : 30, focus: pos.distanceTo(c) - 0.05, aperture: 0.012 };
   }
   if (t < T.s4) {
@@ -279,18 +311,17 @@ function camAt(ctx: SectionCtx, t: number) {
     // a slow dolly in and across: she is the subject, then her claim and the machine share the frame
     const pos = V3(lerp(-1.3, -0.45, u), lerp(1.18, 1.08, u), P ? lerp(7.2, 5.9, u) : lerp(5.6, 4.3, u));
     const tgt = V3(lerp(-1.0, -0.2, u), lerp(1.04, 0.98, u), 0.0);
-    pos.add(shake(t, 0.004, 11));
     return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(V3(-1.1, 1.0, 0.2)), aperture: 0.035 };
   }
   if (t < T.s4b) {
-    // S4a "Nah.": the Student leans in from the right against the gold wall and pushes his knight
+    // S4a "Nah.": the Student leans in from the right and pushes his knight; a still frame holds his head (the
+    // shades, the jaw on "Nah.") and his fingertip on the knight together, a slow drift in
     const u = easeInOutCubic(seg(t, T.s4, T.s4b));
+    const C = S4A_CAM;
+    const pos = V3(...((P ? C.posP : C.pos) as [number, number, number])).lerp(V3(...((P ? C.tgtP : C.tgt) as [number, number, number])), 0.04 * u);
+    const tgt = V3(...((P ? C.tgtP : C.tgt) as [number, number, number]));
     const board = mx.clone().add(V3(0, 0.8, 0.07));
-    const pos = board.clone().add(V3(lerp(0.3, 0.27, u), lerp(0.84, 0.8, u), lerp(1.36, 1.26, u)));
-    if (P) pos.add(V3(0.0, 0.2, 0.9));
-    const tgt = board.clone().add(V3(0.24, 0.46, -0.1));
-    pos.add(shake(t, 0.003, 17));
-    return { pos, tgt, fov: P ? 56 : 42, focus: pos.distanceTo(board.clone().add(V3(0.15, 0.05, -0.05))), aperture: 0.012 };
+    return { pos, tgt, fov: P ? C.fovP : C.fov, focus: pos.distanceTo(board.clone().add(V3(0.3, 0.3, -0.08))), aperture: 0.01 };
   }
   // S4b "Watch it.": the board from above the front edge; the arm reaches in from the top and snaps the queen away
   const u = easeInOutCubic(seg(t, T.s4b, T.end));
@@ -298,7 +329,8 @@ function camAt(ctx: SectionCtx, t: number) {
   const pos = board.clone().add(V3(lerp(0.12, 0.06, u), lerp(0.46, 0.4, u), lerp(0.52, 0.46, u)));
   if (P) pos.add(V3(0.0, 0.2, 0.2));
   const tgt = board.clone().add(V3(0.0, 0.06, -0.02));
-  pos.add(shake(t, 0.0015 + 0.012 * hit(t, T.watch + SNAP_AT + 0.09 + SNAP_CARRY, 0.18), 13));
+  // the snap lands: one small push down toward the board, settling
+  pos.y -= SNAP_KICK * kick(t, T.watch + SNAP_AT + 0.09 + SNAP_CARRY, 0.2);
   const focusOn = board.clone().add(V3(0.0, 0.03, 0.0));
   return { pos, tgt, fov: P ? 54 : 40, focus: pos.distanceTo(focusOn), aperture: 0.008 };
 }
@@ -430,11 +462,15 @@ const section: CinemaSection = {
     if (stuOn) {
       const reachK = smooth(seg(t, T.nah - 0.45, T.nah - 0.05)) * (1 - smooth(seg(t, T.nah + KNIGHT_AFTER + 0.05, T.nah + KNIGHT_AFTER + 0.4)));
       const present = smooth(seg(t, T.watch - 0.1, T.watch + 0.15)) * (1 - smooth(seg(t, T.itEnd + 0.6, T.end)));
+      // he leans in to the knight's own plane (a card figure slides in depth), so his fingertip meets the knight in
+      // every view instead of hovering in front of it
+      const knightW = S.machine.boardToLocal(S.game.posOf('e7', t)).applyMatrix4(S.machine.group.matrixWorld);
       const body = {
-        pos: SET.student.clone().add(V3(0.5 * (1 - lean), 0, 0)),
-        lean: 0.12 + 0.26 * lean * (0.4 + 0.6 * reachK) - 0.06 * present,
-        head: 0.12 * lean + 0.1 * reachK,
-        jaw: talkAt(T.stuSpeak, t),
+        pos: SET.student.clone().add(V3(0.5 * (1 - lean) - STU_REACH_IN * smooth(seg(t, T.nah - 0.6, T.nah - 0.1)), 0, (knightW.z - STU_ARM_Z - SET.student.z) * lean)),
+        lean: 0.12 + lean * (0.1 + STU_REACH_LEAN * reachK) - 0.06 * present,
+        // "Nah.": the jaw on the word, the chin up (dismissive), settling
+        head: 0.12 * lean + 0.1 * reachK + T.stu.head(t) - NAH_CHIN * T.stu.lift(t),
+        jaw: T.stu.mouth(t),
         laugh: 0,
         t,
       };
@@ -446,6 +482,7 @@ const section: CinemaSection = {
         const ik = S.student.reach(kp, -0.2, 1);
         arm = [lerp(arm[0], ik[0], reachK), lerp(arm[1], ik[1], reachK), lerp(arm[2], ik[2], reachK)];
         S.student.pose({ ...body, arm });
+        if (DEBUG && sub.k === 0) console.warn(`[gh intro] t=${t.toFixed(2)} reach=${reachK.toFixed(2)} lean=${body.lean.toFixed(2)} knight=${kp.toArray().map((x) => x.toFixed(3))} finger=${S.student.fingerWorld().toArray().map((x) => x.toFixed(3))}`);
       }
     }
     // ---- dust in the follow spot

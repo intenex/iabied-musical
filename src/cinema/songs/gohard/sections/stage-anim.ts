@@ -16,6 +16,17 @@ export function talkAt(words: { t0: number; t1: number }[], t: number) {
   return 0;
 }
 
+/**
+ * a camera kick on an impact: 0 before t0, a quick eased rise over `attack` s, then an exponential settle (tau).
+ * Use it as ONE directional nudge (a dip, a push), never as the amplitude of noise: the r1 shake() kicks and the
+ * constant handheld noise read as jitter (the user's rule: cameras hold or make one eased move).
+ */
+export function kick(t: number, t0: number, tau = 0.2, attack = 0.06) {
+  if (t < t0) return 0;
+  const a = Math.min(1, (t - t0) / attack);
+  return a * a * (3 - 2 * a) * Math.exp(-Math.max(0, t - t0 - attack) / tau);
+}
+
 /** blend two Professor poses (angles, lean, fluster…); `hold` switches at the midpoint */
 export function mixPose(a: Partial<ProfessorPose>, b: Partial<ProfessorPose>, k: number): Partial<ProfessorPose> {
   const A = (x: number[] | undefined, n: number) => x ?? new Array(n).fill(0);
@@ -30,6 +41,7 @@ export function mixPose(a: Partial<ProfessorPose>, b: Partial<ProfessorPose>, k:
     head: lerp(a.head ?? 0, b.head ?? 0, k),
     hold: k < 0.5 ? a.hold : b.hold,
     fluster: lerp(a.fluster ?? 0, b.fluster ?? 0, k),
+    breath: lerp(a.breath ?? 0, b.breath ?? 0, k),
     blush: lerp(a.blush ?? 0, b.blush ?? 0, k),
     specs: lerp(a.specs ?? 0, b.specs ?? 0, k),
   };

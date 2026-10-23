@@ -3,10 +3,11 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Professor, applyEnv, paperMats, PAL, type ProfessorPose } from '../../../heroes/gh-professor.ts';
 import { MACHINE } from '../../../heroes/gh-machine.ts';
-import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
 import { tag, receipt, lyricBand } from './stage-hud.ts';
-import { mixPose, talkAt, wordAt } from './stage-anim.ts';
+import { kick, mixPose, wordAt } from './stage-anim.ts';
+import { VoiceTrack, laughAt } from '../../../heroes/gh-voice.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 
 /**
@@ -63,6 +64,18 @@ const BAND_TOP = 0.66;
 const BAND_TOP_P = 0.7;
 const BAND_LANDSCAPE = 0.75;
 const DIAL_GRADE = { exposure: 0.78, bloom: 0.16 };
+/** the talkers (heroes/gh-voice.ts): her fan's strokes a second (r1 fanned 2.6 a second on a sine), how far her chin
+ *  goes up at the end of a phrase she's proud of, the Student's shrug on "Aight." (up over SHRUG_UP s, held, down
+ *  over SHRUG_DOWN s) and its head tilt (rad) */
+const FAN_RATE = 1.1;
+const SHRUG_LEAD = 0.12;
+const SHRUG_UP = 0.28;
+const SHRUG_HOLD = 0.35;
+const SHRUG_DOWN = 0.7;
+const SHRUG_TILT = 0.12;
+/** the prim straightening when the door swings and when the chat lights up (rad), and the curtain's landing dip (m) */
+const JOLT = 0.12;
+const FALL_KICK = 0.03;
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -96,8 +109,8 @@ interface Times {
   house: number;
   fall: number;
   card: number;
-  speak: { t0: number; t1: number }[];
-  stuSpeak: { t0: number; t1: number }[];
+  prof: VoiceTrack;
+  stu: VoiceTrack;
 }
 let T: Times;
 let W: StageSet | null = null;
@@ -143,8 +156,8 @@ function times(ctx: SectionCtx): Times {
     house: laugh - HOUSE_BEFORE_LAUGH,
     fall: aight + FALL_AFTER,
     card: aight + FALL_AFTER + FALL_DUR + CARD_AFTER,
-    speak: (l0?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
-    stuSpeak: (l1?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
+    prof: new VoiceTrack(l0?.words ?? [], 5),
+    stu: new VoiceTrack(l1?.words ?? [], 9),
   };
 }
 
@@ -168,17 +181,21 @@ function profPose(t: number): Partial<ProfessorPose> & { peer: number } {
   p.arm = [(p.arm![0]) - 0.25 * flick, (p.arm![1]) + 0.5 * flick, (p.arm![2]) + 0.4 * flick];
   // the fluster rises with "group chat" and the laughter; she fans herself
   const fl = smooth(seg(t, T.group - 0.2, T.chatEnd + 0.4));
-  const fanU = (t - T.chatEnd) * 2.6;
+  const fanU = (t - T.chatEnd) * FAN_RATE;
   p = mixPose(p, G('fan', fanU, t), smooth(seg(t, T.chatEnd + 0.2, T.chatEnd + 0.8)));
   p.fluster = Math.max(p.fluster ?? 0, fl);
   p.blush = Math.max(p.blush ?? 0, fl);
   p.specs = Math.max(p.specs ?? 0, smooth(seg(t, T.laugh, T.laugh + 0.6)));
   // a prim straightening jolt when the door swings, and when the chat lights up
-  const jolt = hit(t, T.escaped + 0.05, 0.35) + hit(t, T.started + 0.05, 0.35);
-  p.head = (p.head ?? 0) - 0.12 * jolt;
-  p.lean = (p.lean ?? 0) - 0.05 * jolt;
+  const jolt = kick(t, T.escaped + 0.02, 0.35, 0.1) + kick(t, T.started + 0.02, 0.35, 0.1);
+  p.head = (p.head ?? 0) - JOLT * jolt;
+  p.lean = (p.lean ?? 0) - 0.4 * JOLT * jolt;
   const pos = PEER_AT.clone().lerp(PEER_AT.clone().add(V3(-0.28, 0, 0.12)), 1 - peer);
-  return { ...p, pos, t, talk: talkAt(T.speak, t), peer };
+  // speaking: the jaw on her syllables, a nod on each stressed word, the chin up through each phrase, a breath before
+  // it (smaller while she peers through the loupe: her eye stays at the glass)
+  const V = T.prof;
+  p.head = (p.head ?? 0) + V.head(t) * (1 - 0.6 * peer);
+  return { ...p, pos, t, talk: V.mouth(t), breath: V.breath(t) * (1 - 0.5 * peer), peer };
 }
 
 // ---------------------------------------------------------------- the camera
@@ -198,7 +215,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     const u = easeInOutCubic(seg(t, T.start, T.loupe));
     const pos = V3(lerp(-0.1, 0.3, u), lerp(1.38, 1.28, u), lerp(3.1, 2.1, u));
     const tgt = V3(0.62, 1.18, -0.25);
-    return { pos: pos.add(shake(t, 0.004, 3)), tgt, fov: fw(30), ap: 0.025, focus: V3(0.5, 1.25, -0.2) };
+    return { pos: pos, tgt, fov: fw(30), ap: 0.025, focus: V3(0.5, 1.25, -0.2) };
   }
   if (t < T.door) {
     // O1b: through the loupe (a slow drift across the coils and the sand)
@@ -206,7 +223,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     // (inside the glass, so nothing milky sits between us and the parts)
     const pos = jar.clone().add(V3(lerp(-0.05, -0.02, u), lerp(0.01, -0.01, u), lerp(0.165, 0.15, u)));
     const tgt = jar.clone().add(V3(0.0, -0.075, -0.05));
-    return { pos: pos.add(shake(t, 0.0008, 5)), tgt, fov: fw(44, 1.2), ap: 0.002, focus: jar.clone().add(V3(0, -0.07, 0.0)) };
+    return { pos: pos, tgt, fov: fw(44, 1.2), ap: 0.002, focus: jar.clone().add(V3(0, -0.07, 0.0)) };
   }
   if (t < T.dial) {
     // O2: the cabinet and the stage floor, the exit in the wing
@@ -214,14 +231,15 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     const u = easeInOutCubic(seg(t, T.escaped + 0.45, T.dial + 0.15));
     const tgt = door.clone().add(V3(0.2, 0.0, 0)).lerp(V3(2.3, 0.75, 1.0), u);
     const pos = door.clone().add(V3(0.15, 0.1, P ? 1.9 : 1.35)).lerp(V3(1.85, 0.95, P ? 5.4 : 4.1), u);
-    return { pos: pos.add(shake(t, 0.003, 7)), tgt, fov: fw(32, 1.4), ap: 0.015, focus: door.clone().lerp(V3(2.4, 0.6, 1.0), u) };
+    return { pos: pos, tgt, fov: fw(32, 1.4), ap: 0.015, focus: door.clone().lerp(V3(2.4, 0.6, 1.0), u) };
   }
   if (t < T.twoShot) {
     // O3: the dial
     const d = SET.machine.clone().add(V3(0.27, 0.4, MACHINE.d / 2 + 0.01));
     const u = easeInOutCubic(seg(t, T.dial, T.twoShot));
     const pos = d.clone().add(V3(lerp(0.08, 0.03, u), lerp(0.05, 0.02, u), P ? lerp(0.95, 0.85, u) : lerp(0.62, 0.5, u)));
-    pos.add(shake(t, 0.002 + 0.01 * (hit(t, T.two + X_AFTER, 0.15) + hit(t, T.companies + X_AFTER, 0.15)), 9));
+    // a small push in as each X stamps
+    pos.z -= 0.012 * (kick(t, T.two + X_AFTER, 0.18) + kick(t, T.companies + X_AFTER, 0.18));
     return { pos, tgt: d.clone().add(V3(0, -0.05, 0)), fov: fw(28, 1.3), ap: 0.006, focus: d };
   }
   if (t < T.jar) {
@@ -229,19 +247,20 @@ function camAt(ctx: SectionCtx, t: number): Cam {
     const u = easeInOutCubic(seg(t, T.twoShot, T.jar));
     const pos = V3(lerp(0.6, 0.95, u), lerp(1.3, 1.18, u), P ? lerp(8.2, 6.8, u) : lerp(5.4, 4.2, u));
     const tgt = V3(lerp(0.95, 1.0, u), 1.0, 0.0);
-    return { pos: pos.add(shake(t, 0.004, 11)), tgt, fov: fw(32), ap: 0.03, focus: V3(0.8, 1.0, 0) };
+    return { pos: pos, tgt, fov: fw(32), ap: 0.03, focus: V3(0.8, 1.0, 0) };
   }
   if (t < T.house) {
     // O5: the glass, close: the chat window inside
     const u = easeInOutCubic(seg(t, T.jar, T.house));
     const pos = jar.clone().add(V3(lerp(0.12, 0.06, u), lerp(0.06, 0.04, u), lerp(0.8, 0.62, u)));
-    return { pos: pos.add(shake(t, 0.002, 13)), tgt: jar.clone().add(V3(0, 0.04, 0)), fov: fw(30, 1.35), ap: 0.01, focus: jar.clone().add(V3(0, 0.05, 0.02)) };
+    return { pos: pos, tgt: jar.clone().add(V3(0, 0.04, 0)), fov: fw(30, 1.35), ap: 0.01, focus: jar.clone().add(V3(0, 0.05, 0.02)) };
   }
   // O6–O7: from the back of the house, over the laughing audience; the curtain falls
   const u = easeInOutCubic(seg(t, T.house, T.fall + 1.2));
   const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(8.6, 11.5, u) : lerp(7.8, 9.6, u));
   const tgt = V3(lerp(0.6, 0.1, u), lerp(1.2, 2.0, u), 0.4);
-  pos.add(shake(t, 0.005 + 0.03 * hit(t, T.fall + FALL_DUR, 0.25), 15));
+  // the curtain lands: one dip, settling
+  pos.y -= FALL_KICK * kick(t, T.fall + FALL_DUR, 0.25);
   return { pos, tgt, fov: fw(34), ap: 0.02, focus: V3(0.5, 1.1, 0.2) };
 }
 
@@ -353,15 +372,20 @@ const section: CinemaSection = {
     const stuOn = t > T.twoShot - 0.2;
     S.student.group.visible = stuOn;
     if (stuOn) {
-      const laugh = smooth(seg(t, T.laugh - 0.05, T.laugh + 0.2)) * (1 - smooth(seg(t, T.aight - 0.35, T.aight - 0.05)));
-      const shrug = Math.sin(Math.PI * clamp01((t - T.aight + 0.1) / 1.1));
+      // the laugh: bursts of "ha"s that slow and fade, a breath between bursts (heroes/gh-voice.ts laughAt)
+      const L = laughAt(t, T.laugh, T.aight - 0.3, 4);
+      // "Aight.": the shoulders and hand come up quickly, hold, and settle slowly; the head tips
+      const sa = T.aight - SHRUG_LEAD;
+      const shrug = smooth(seg(t, sa, sa + SHRUG_UP)) * (1 - smooth(seg(t, sa + SHRUG_UP + SHRUG_HOLD, sa + SHRUG_UP + SHRUG_HOLD + SHRUG_DOWN)));
       S.student.pose({
         pos: SET.student.clone().add(V3(0.05, 0, 0)),
-        lean: 0.05 + 0.08 * laugh,
-        head: -0.05 + 0.12 * shrug,
+        lean: 0.05 + 0.06 * L.env,
+        head: -0.05 + SHRUG_TILT * shrug + T.stu.head(t),
         arm: [0.15 + 0.9 * shrug, 0.35 - 0.9 * shrug, 0.1 + 0.8 * shrug],
-        jaw: talkAt(T.stuSpeak, t),
-        laugh,
+        jaw: T.stu.mouth(t),
+        laugh: L.env,
+        ha: L.ha,
+        inhale: L.inhale,
         t,
       });
     }

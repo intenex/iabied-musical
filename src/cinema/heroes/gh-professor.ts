@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { blockFont, type BlockFont } from './blocktype.ts';
+import { drift, fanWave } from './gh-voice.ts';
 
 /**
  * THE PROFESSOR, THE STUDENT AND THE LECTURE STAGE (No. 04 "Go Hard").
@@ -450,6 +451,11 @@ export function armIK(pp: Puppet, upper: string, lower: string, hand: string, ti
 }
 
 // ---------------------------------------------------------------- the Professor
+/** her jaw's pin (drawing cm, under the ear) and how far it swings for a fully open vowel (rad) */
+const JAW_HINGE: [number, number] = [0.3, 130.4];
+export const PROF_JAW = 0.11;
+/** the Student's jaw for a fully open vowel (rad) */
+export const STU_JAW = 0.2;
 const PROF_SPECS: PartSpec[] = [
   // back limbs (behind the body)
   { id: 'legB', mat: 'stockingDeep', z: -1.2, d: 'M -9.6 47 C -11 38 -11 31 -9.4 23 C -8.6 16 -8.6 12 -8.2 8 L -4.2 8 C -4.2 12 -3.8 16 -3.6 23 C -3 31 -3.4 39 -3 47 Z' },
@@ -466,8 +472,13 @@ const PROF_SPECS: PartSpec[] = [
   { id: 'blouse', mat: 'cream', z: 0.55, parent: 'torso', d: 'M 3.4 115 C 6.6 114.2 9 112.4 10 110 C 8.8 107.8 6.6 106.8 4.2 107.2 C 2 108.4 0.4 111.4 0.2 114 Z' },
   { id: 'bow', mat: 'cream', z: 0.75, parent: 'torso', d: 'M 6 109.4 C 9.6 111.4 12.4 110 12.6 107.6 C 12.4 105.4 9.6 105.2 6.8 107.6 C 8 104.8 7.8 101.2 6 99.6 C 4.8 102.2 4.8 105.6 5.6 108 Z' },
   // head (on the torso, pivot at the neck)
-  { id: 'head', mat: 'skin', z: 0.4, parent: 'torso', pivot: [0, 113], d: 'M 3.7 111.6 C 3.7 115.0 4.0 118.2 5.0 121.0 C 6.6 122.3 9.0 123.0 11.0 124.5 C 12.4 126.1 11.4 127.2 12.7 128.1 C 11.9 128.9 12.9 129.6 12.4 130.6 C 14.0 131.4 16.6 132.5 18.0 134.0 C 15.8 135.1 12.7 135.9 11.4 137.0 C 12.1 138.5 12.4 140.1 11.6 141.7 C 9.8 146.2 5.3 148.3 0.0 148.3 C -6.6 148.0 -10.6 142.8 -10.8 136.2 C -10.8 129.6 -7.9 124.3 -6.3 120.8 C -5.0 116.4 -4.5 113.7 -4.2 110.6 Z' },
-  { id: 'mouth', mat: 'mouth', z: 0.6, parent: 'head', pivot: [12.2, 128.6], d: 'M 11.4 128.9 L 13.3 129.1 L 13.2 128.0 L 11.4 128.2 Z', thick: 0.15 },
+  // the head is cut along the jaw (from the hinge under the ear to the lips); the jaw is its own card, pinned under
+  // the ear, in front of a skin backing and the mouth's dark inside (seen only when she speaks; the backing hides the
+  // seam's far end, so only the lips part)
+  { id: 'head', mat: 'skin', z: 0.4, parent: 'torso', pivot: [0, 113], d: 'M 3.7 111.6 C 3.7 115.0 4.0 118.2 5.0 121.0 L 0.3 130.4 L 10.8 128.7 L 12.55 128.9 C 12.8 129.4 12.75 130.1 12.4 130.6 C 14.0 131.4 16.6 132.5 18.0 134.0 C 15.8 135.1 12.7 135.9 11.4 137.0 C 12.1 138.5 12.4 140.1 11.6 141.7 C 9.8 146.2 5.3 148.3 0.0 148.3 C -6.6 148.0 -10.6 142.8 -10.8 136.2 C -10.8 129.6 -7.9 124.3 -6.3 120.8 C -5.0 116.4 -4.5 113.7 -4.2 110.6 Z' },
+  { id: 'crease', mat: 'crease', z: 0.36, parent: 'head', d: 'M 0.3 130.5 L 10.8 128.8 L 12.2 128.95 L 11.8 127.4 L 10.4 127.1 L 0.4 129.7 Z', thick: 0.1 },
+  { id: 'mouth', mat: 'mouth', z: 0.37, parent: 'head', d: 'M 7.6 129.2 L 10.8 128.95 L 12.25 129.05 L 12.0 127.6 L 10.4 127.7 Z', thick: 0.1 },
+  { id: 'jaw', mat: 'skin', z: 0.42, parent: 'head', pivot: JAW_HINGE, d: 'M 0.15 130.6 L 10.8 128.85 L 12.6 129.0 C 12.7 128.6 12.75 128.35 12.7 128.1 C 11.4 127.2 12.4 126.1 11.0 124.5 C 9.0 123.0 6.6 122.3 5.0 121.0 L 4.75 120.9 Z' },
   { id: 'cheek', mat: 'blush', z: 0.62, parent: 'head', pivot: [7.2, 130.1], d: 'M 5.5 130.1 C 5.5 132.2 9.0 132.2 9.0 130.1 C 9.0 128.0 5.5 128.0 5.5 130.1 Z', thick: 0.12 },
   { id: 'ear', mat: 'skinDeep', z: 0.65, parent: 'head', d: 'M -2.4 133.3 C -1.6 135.9 1.8 136.2 2.1 133.0 C 2.4 130.4 0.8 127.7 -1.3 128.5 C -2.6 129.3 -2.9 131.4 -2.4 133.3 Z', thick: 0.2 },
   { id: 'bun', mat: 'silverDeep', z: 0.55, parent: 'head', pivot: [-10, 140], d: 'M -8.7 146.7 C -14.5 150.7 -20.1 146.5 -19.0 140.1 C -18.2 134.8 -12.4 133.8 -9.5 136.4 Z' },
@@ -500,8 +511,10 @@ export interface ProfessorPose {
   arm: [number, number, number];
   backArm: [number, number];
   hold: 'none' | 'pointer' | 'loupe';
-  /** mouth open (speaking) */
+  /** mouth open (speaking), 0..1: the jaw swings PROF_JAW for a fully open vowel */
   talk: number;
+  /** 0..1 an inhale (the chest lifts a touch, the head with it) */
+  breath: number;
   blush: number;
   /** the fluster: bun wobble, a few strands of hair spring loose */
   fluster: number;
@@ -531,7 +544,8 @@ export class Professor {
       shoe: paperMats({ color: 0x1a1a1a, rough: 0.5, edge: 1.6 }),
       mustard: paperMats({ color: PAL.mustard }),
       ink: paperMats({ color: PAL.ink, edge: 1.8 }),
-      mouth: paperMats({ color: 0x5a1712 }),
+      mouth: paperMats({ color: 0x3a0f0c }),
+      crease: paperMats({ color: PAL.skin, edge: 0.95 }),
       blush: paperMats({ color: 0xe2685a }),
       gold: paperMats({ color: PAL.gold, rough: 0.35, edge: 1.3 }),
     };
@@ -585,30 +599,29 @@ export class Professor {
     this.group.position.copy(pos);
     this.group.rotation.set(0, p.face ?? 0, 0);
     const fl = p.fluster ?? 0;
-    // breathing and a prim sway
-    const br = Math.sin(t * 1.7) * 0.004;
+    // breathing (a slow idle breath, plus the inhale before she speaks) and a prim sway
+    const br = Math.sin(t * 1.7) * 0.004 + 0.02 * clamp01(p.breath ?? 0);
     P.torso.rotation.z = -(p.lean ?? 0) + br;
-    P.head.rotation.z = -(p.head ?? 0) - 0.04 + fl * 0.07 * Math.sin(t * 23) + Math.sin(t * 1.1 + 0.4) * 0.01;
+    // flustered: slow huffs of the head (a drift, never a buzz)
+    P.head.rotation.z = -(p.head ?? 0) - 0.04 + fl * 0.035 * drift(t, 1.3, 1) + Math.sin(t * 1.1 + 0.4) * 0.01 + 0.012 * clamp01(p.breath ?? 0);
     const arm = p.arm ?? [0, 0, 0];
     P.armU.rotation.z = arm[0];
     P.armL.rotation.z = arm[1];
     P.hand.rotation.z = arm[2];
     const ba = p.backArm ?? [0, 0];
     P.armB.rotation.z = ba[0] + Math.sin(t * 1.7 + 1) * 0.01;
-    const talk = clamp01(p.talk ?? 0);
-    P.mouth.scale.set(1, 0.4 + 1.6 * talk, 1);
-    P.mouth.visible = talk > 0.02;
+    P.jaw.rotation.z = -PROF_JAW * clamp01(p.talk ?? 0);
     const bl = clamp01(p.blush ?? 0);
     P.cheek.scale.setScalar(Math.max(0.001, bl));
     P.cheek.visible = bl > 0.01;
-    P.bun.rotation.z = fl * 0.12 * Math.sin(t * 17 + 0.3);
+    P.bun.rotation.z = fl * 0.06 * drift(t, 1.6, 2);
     P.specs.position.set(0.017 * (p.specs ?? 0), -0.012 * (p.specs ?? 0), P.specs.position.z);
     P.specs.rotation.z = -0.12 * (p.specs ?? 0);
     this.strands.forEach((s, i) => {
       const a = smooth((fl - i * 0.15) / 0.4);
       s.visible = a > 0.01;
       s.scale.setScalar(Math.max(0.001, a));
-      s.rotation.z = 0.15 * Math.sin(t * (9 + i * 2) + i) * a;
+      s.rotation.z = 0.12 * drift(t, 1.4 + i * 0.3, 5 + i) * a;
     });
     const hold = p.hold ?? 'none';
     this.pointer.visible = hold === 'pointer';
@@ -641,9 +654,10 @@ export class Professor {
       case 'loupe':
         return { arm: [2.0, 1.25, -0.3], backArm: [0.3, 0], lean: 0.32, head: 0.12, hold: 'loupe' };
       case 'fluster':
-        return { arm: [2.35, 1.6 + 0.12 * Math.sin(t * 19), 0.2], backArm: [0.1, 0], lean: -0.04, head: -0.08, hold: 'none', fluster: 1, blush: 1, specs: 1 };
+        return { arm: [2.35, 1.6 + 0.05 * drift(t, 1.2, 9), 0.2], backArm: [0.1, 0], lean: -0.04, head: -0.08, hold: 'none', fluster: 1, blush: 1, specs: 1 };
       case 'fan': {
-        const k = Math.sin(u * Math.PI * 2);
+        // u: strokes (a flick out, an eased return; gh-voice fanWave)
+        const k = fanWave(u);
         return { arm: [1.9 + 0.12 * k, 1.5 + 0.25 * k, 0.35 * k], backArm: [0.25, 0], lean: -0.05, head: -0.1, hold: 'none', fluster: 1, blush: 1, specs: 1 };
       }
     }
@@ -699,10 +713,14 @@ export interface StudentPose {
   lean: number;
   head: number;
   arm: [number, number, number];
-  /** jaw drop 0..1 */
+  /** jaw drop 0..1 (STU_JAW for a fully open vowel) */
   jaw: number;
-  /** laughter 0..1 (shoulders bounce, head back) */
+  /** laughter 0..1 (thrown back, held, settling; gh-voice laughAt().env) */
   laugh: number;
+  /** the current "ha" 0..1 (gh-voice laughAt().ha): the shoulders catch, the head kicks back, the jaw drops */
+  ha: number;
+  /** the breath between bursts 0..1 */
+  inhale: number;
   t: number;
 }
 
@@ -733,16 +751,18 @@ export class Student {
     this.group.rotation.set(0, p.face ?? 0, 0);
     // he faces -x: every angle here is mirrored so that + still means "toward where he faces"
     const laugh = clamp01(p.laugh ?? 0);
-    const bounce = laugh * Math.abs(Math.sin(t * 13));
-    P.torso.rotation.z = (p.lean ?? 0) - laugh * 0.16 - bounce * 0.035 + Math.sin(t * 1.5) * 0.004;
-    P.torso.position.y = this.torsoY + bounce * 0.012;
-    P.head.rotation.z = (p.head ?? 0) - laugh * 0.32 - bounce * 0.06;
-    P.jaw.rotation.z = -clamp01(Math.max(p.jaw ?? 0, laugh * (0.35 + 0.65 * Math.abs(Math.sin(t * 13 + 0.6))))) * 0.42;
+    const ha = clamp01(p.ha ?? 0) * laugh;
+    const inh = clamp01(p.inhale ?? 0) * laugh;
+    P.torso.rotation.z = (p.lean ?? 0) - laugh * 0.13 - ha * 0.03 - inh * 0.015 + Math.sin(t * 1.5) * 0.004;
+    P.torso.position.y = this.torsoY + ha * 0.009 + inh * 0.004;
+    P.head.rotation.z = (p.head ?? 0) - laugh * 0.2 - ha * 0.05;
+    // his face is drawn looking -x: + swings the chin down
+    P.jaw.rotation.z = STU_JAW * clamp01(Math.max(p.jaw ?? 0, laugh * 0.3 + ha * 0.7));
     const a = p.arm ?? [0, 0, 0];
     P.armU.rotation.z = -a[0];
     P.armL.rotation.z = -a[1];
     P.hand.rotation.z = -a[2];
-    P.armB.rotation.z = -laugh * 0.25 * bounce;
+    P.armB.rotation.z = -laugh * 0.12 - ha * 0.06;
   }
   /** arm angles that put his fingertip on a world point; call after pose() set his body (lean) */
   reach(target: THREE.Vector3, wrist = 0, bend = 1): [number, number, number] {
@@ -1410,9 +1430,14 @@ export class LectureStage {
     const laugh = clamp01(p.laugh ?? 0);
     for (const hd of this.heads) {
       const s = hd.seed;
-      const bob = Math.sin(t * (0.6 + h1(s) * 0.5) + s) * 0.006 + laugh * Math.abs(Math.sin(t * (11 + h1(s * 3) * 4) + s)) * 0.03;
+      // laughing: each head on its own rhythm (soft "ha" pulses, a catch and a release, never an |sin| bounce),
+      // swelling and easing on a slow drift so the house never laughs in unison; thrown back a touch
+      const ph = t * (4.2 + h1(s * 3) * 1.6) + s * 3.7;
+      const pulse = Math.pow(0.5 - 0.5 * Math.cos(ph * Math.PI * 2), 2);
+      const swell = 0.55 + 0.45 * drift(t, 0.7 + h1(s) * 0.4, s);
+      const bob = Math.sin(t * (0.6 + h1(s) * 0.5) + s) * 0.006 + laugh * swell * pulse * 0.022;
       hd.g.position.set(hd.base.x, hd.base.y + bob, hd.base.z);
-      hd.g.rotation.z = laugh * 0.06 * Math.sin(t * 9 + s) + Math.sin(t * 0.4 + s) * 0.01;
+      hd.g.rotation.z = laugh * (0.035 + 0.02 * swell * pulse) * (h1(s * 5) < 0.5 ? 1 : -1) + Math.sin(t * 0.4 + s) * 0.01;
     }
     const fl = clamp01(p.flash ?? 0);
     (this.flashMesh.material as THREE.MeshBasicMaterial).color.setRGB(40 * fl, 40 * fl, 46 * fl);
