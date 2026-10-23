@@ -24,6 +24,11 @@ const h1 = (n: number) => {
   return x - Math.floor(x);
 };
 
+/** the straw in the iced coffee: where it stands (glass-local x) and its lean (rad about z; positive leans its top
+ *  to the left, clear of where the sweetener packet tips over the glass to pour: mv-05, the straw used to stand up
+ *  into the packet's corner) */
+const STRAW = { x: 0.012, lean: 0.22 };
+
 export class IcedCoffee {
   readonly group = new THREE.Group();
   private liquid: THREE.Mesh;
@@ -65,8 +70,8 @@ export class IcedCoffee {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj;').replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb = mix(vec3(1.0), vec3(1.0, 0.45, 0.68), step(0.5, fract((vObj.y + atan(vObj.z, vObj.x)*0.004)*60.0)));`);
     };
     const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.22, 16, 1, true), strawM);
-    straw.position.set(0.015, 0.11, -0.01);
-    straw.rotation.z = -0.2;
+    straw.position.set(STRAW.x, 0.11, -0.01);
+    straw.rotation.z = STRAW.lean;
     // the ripple on the surface where the grains land
     this.ripple = new THREE.Mesh(
       new THREE.RingGeometry(0.003, 0.03, 48),
