@@ -52,7 +52,9 @@ const HOTLINE_AT = 1.6, HOTLINE_DUR = 1.0;
 const VOICES_LEAD = 1.0; // the living in the border finish their raised hands on "voice"
 const SIGN_AT = -1.0, SIGN_DUR = 1.6; // from "Where" (the second): begun off screen under "voice", so L5 opens on it
 const COUNT_AT = -1.2, COUNT_DUR = 2.0; // begun under "voice": 9:16 cuts to it at voice + P_VOICE_HOLD
-const AFTER_AT = 0.55, AFTER_DUR = 1.45; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
+const AFTER_AT = 0.55, AFTER_DUR = 1.45;
+/** the walnut banderole under the gold caption is laid over this long, just before it (v2-panel GOLD_BAND) */
+const BAND_DUR = 0.8; // AND THERE WAS NO NUCLEAR WAR, from "Where" (the second) + AFTER_AT: done ≈102.4, held whole to the label
 /** how strongly the designer's ink shows where the war was unpicked (the new captions are stitched over it) */
 const GHOST_INK = 0.55;
 /** the label under Panel 2 (panel-local x) and its shot's exposure trim (the card is white) */
@@ -88,7 +90,8 @@ const SHOT = { fov: 30, pfov: 46 };
 /**
  * 9:16: ONE BEAT PER FRAME (the cloth across the middle, filling the width, the lyric tape under its hem). Regions
  * framed with portraitW 1 (the region's own width fills the frame):
- *   L3  the un-write caption alone while it's stitched, cut at UNWRITE_DUR + P_CUT to the table, trucking along it;
+ *   L3  the un-write caption while it's stitched, held in L2's own framing (no jump cut: the same lens carries on
+ *       from the unpicking), then a cut at UNWRITE_DUR + P_CUT to the middle of the table, held (P_TABLE);
  *   L4  the living in the border until just after "voice", then cut to the inspectors counting (P_COUNT);
  *   L5  the counting until the gold caption starts, then cut to AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER),
  *       for its whole stitch and hold.
@@ -97,12 +100,10 @@ const SHOT = { fov: 30, pfov: 46 };
  * captions stay crisp, none on the label or the macro */
 const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
-const P_UNWRITE: Region = { panel: 'p2', x: 1.8, y: 0.37, w: 0.78, h: 0.13 };
-const P_TABLE_A: Region = { panel: 'p2', x: 1.42, y: 0.2, w: 0.66, h: 0.2 };
-const P_TABLE_B: Region = { panel: 'p2', x: 2.06, y: 0.2, w: 0.66, h: 0.2 };
+const P_TABLE: Region = { panel: 'p2', x: 1.74, y: 0.2, w: 0.86, h: 0.2 };
 const P_VOICE_HOLD = 0.45;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
-const P_AFTER: Region = { panel: 'p2', x: 4.96, y: 0.37, w: 0.54, h: 0.11 };
+const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
 const PFULL = { portraitW: 1, top: 0.44 };
 /** each beat's oblique angle (the eye this fraction of its distance along the cloth; + from the east) */
 const ANGLE = { l1: -0.18, l2: 0.12, l3: -0.14, l4: 0.22, l5: 0.16, l8: 0.3 };
@@ -152,6 +153,7 @@ const section: CinemaSection = {
     w2k.schedule('work.voices', T.voice - VOICES_LEAD, T.voice);
     w2k.schedule('work.sign', T.where2 + SIGN_AT, T.where2 + SIGN_AT + SIGN_DUR);
     w2k.schedule('work.count', T.where2 + COUNT_AT, T.where2 + COUNT_AT + COUNT_DUR);
+    w2k.schedule('work.goldband', T.where2 + AFTER_AT - BAND_DUR, T.where2 + AFTER_AT - 0.04);
     w2k.schedule('work.after', T.where2 + AFTER_AT, T.where2 + AFTER_AT + AFTER_DUR);
     for (const k of ['war.cap.war', 'war.cap.a', 'war.cap.b']) boxes[k] = w2.bounds(k);
     for (const k of ['work.talk', 'work.hotline', 'work.cap.unwrite']) boxes[k] = w2k.bounds(k);
@@ -195,8 +197,8 @@ const section: CinemaSection = {
     } else if (k === 2) {
       const tc = T.unwrite + UNWRITE_DUR + P_CUT;
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
-      else if (ft < tc) shootRegion(cin, P_UNWRITE, { ...SHOT, ...PFULL, sideK: ANGLE.l3 * 0.5 });
-      else shootRegion(cin, lerpRegion(P_TABLE_A, P_TABLE_B, t, tc, T.if), { ...SHOT, ...PFULL, sideK: ANGLE.l3 });
+      else if (ft < tc) shootRegion(cin, R_CAP2, { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
+      else shootRegion(cin, P_TABLE, { ...SHOT, ...PFULL, sideK: ANGLE.l3 });
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
       stitchNeedle(4, 'work.talk', ft, t);
       stitchNeedle(5, 'work.cap.unwrite', ft, t);

@@ -164,8 +164,11 @@ function caption(id: string, text: string, x0: number, x1: number, style: 'stem'
   const c9 = PORTRAIT ? CAP9[id] : undefined;
   // 9:16: a narrow box over the vignette, a little taller so the caption wraps to two lines
   const box = c9 ? { x: c9.x - c9.w / 2, y: P7.cap.y - 0.012, w: c9.w, h: P7.cap.h + 0.012 } : { x: x0 + 0.035, y: P7.cap.y, w: x1 - x0 - 0.07, h: P7.cap.h };
-  return { kind: 'text', text, box, style, align: 'center', valign: 'middle', maxCap: c9 ? P7.cap.max : maxCap, color: style === 'gilt' ? WL.gold : WL.walnut, id };
+  return { kind: 'text', text, box, style, align: 'center', valign: 'middle', maxCap: c9 ? P7.cap.max : maxCap, color: style === 'gilt' ? WL.gold : WL.walnut, id, ...(style === 'gilt' ? { width: GILT_W } : {}) };
 }
+/** the gold caption's stroke (m): bold couched gold (the polish pass, 2026-10-23: a single couched pair read as a
+ * faint dotted line in the sunlit haze) */
+const GILT_W = 0.0042;
 
 // ---------------------------------------------------------------- the props (stand-ins until wl-figures has them)
 function pillarBox(id: string, x: number): Stitch[] {

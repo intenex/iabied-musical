@@ -108,6 +108,7 @@ export const P2X = {
   /** the gold caption's band (over the fields, where the fallout's tag was) */
   /** two lines (AND THERE WAS NO / NUCLEAR WAR), so it frames whole in 9:16 too */
   after: { x: 4.72, y: 0.332, w: 0.55, h: 0.088 },
+  /** (the walnut banderole under it: GOLD_BAND) */
   /** HERE THEY COUNT EACH OTHER'S MISSILES on two lines, beside the near inspector, under the gold caption */
   countCap: { x: 5.3, y: 0.262, w: 0.56, h: 0.068 },
   /** THE FALLOUT's tag (the gold caption keeps clear of it) */
@@ -118,6 +119,10 @@ export const P2X = {
   /** the gap either side of WAR in the war caption (× its letter height) */
   warGap: 0.55,
 };
+
+/** the walnut banderole under AND THERE WAS NO NUCLEAR WAR: its margins round the caption (m), its top (clear of the
+ * upper border at 0.42), its wool, and the gold strokes' width (bolder than a single couched pair) */
+export const GOLD_BAND = { m: 0.014, mv: 0.007, top: 0.417, wool: WL.walnut, giltW: 0.0042 };
 /** the hotline's single thread: madder wool (warm, human; gold is kept for AND THERE WAS NO NUCLEAR WAR) */
 export const HOTLINE_WOOL = WL.madder;
 
@@ -323,8 +328,20 @@ export function panel2Work(): StitchPlan {
     tal.push({ kind: 'stem', color: WL.walnut, id: 'work.count.tally', path: [[x0 - 0.006, 0.199], [x0 + 0.04, 0.221]] });
   }
   plans.push({ items: tal });
-  // AND THERE WAS NO NUCLEAR WAR, in couched gold
-  plans.push({ items: [text('work.after', SHARED.panels.war.after, P2X.after, { style: 'gilt', color: WL.gold, maxCap: 0.034, minCap: 0.03, align: 'left' })] });
+  // AND THERE WAS NO NUCLEAR WAR, in couched gold on a walnut banderole laid just before it (the polish pass,
+  // 2026-10-23: gold straight on the grey linen read as a faint dotted outline; on walnut it reads at once, the
+  // same device as Panel 5's THEY WERE NOT ALONE). Ids 'work.goldband.*' (scheduled apart from 'work.after')
+  const A = P2X.after;
+  const B = GOLD_BAND;
+  const gx0 = A.x - B.m, gx1 = A.x + A.w + B.m, gy0 = A.y - B.mv, gy1 = Math.min(A.y + A.h + B.mv, B.top), gh = gy1 - gy0;
+  const band: P2[] = [[gx0, gy0], [gx1, gy0], [gx1 + gh * 0.36, gy0 + gh * 0.02], [gx1 + gh * 0.14, gy0 + gh * 0.5], [gx1 + gh * 0.36, gy1 - gh * 0.02], [gx1, gy1], [gx0, gy1], [gx0 - gh * 0.36, gy1 - gh * 0.02], [gx0 - gh * 0.14, gy0 + gh * 0.5], [gx0 - gh * 0.36, gy0 + gh * 0.02]];
+  plans.push({
+    items: [
+      { kind: 'laid', color: B.wool, id: 'work.goldband.fill', poly: band, angle: Math.PI / 2, couch: WL.walnut, spacing: 0.008 },
+      { kind: 'stem', color: WL.gold, id: 'work.goldband.edge', path: band, closed: true },
+    ],
+  });
+  plans.push({ items: [text('work.after', SHARED.panels.war.after, P2X.after, { style: 'gilt', color: WL.gold, maxCap: 0.034, minCap: 0.03, align: 'center', width: B.giltW })] });
   return merge(...plans);
 }
 

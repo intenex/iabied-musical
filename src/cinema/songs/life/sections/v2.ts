@@ -11,6 +11,7 @@ import { v2Times, type V2Times } from './b-time.ts';
 import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { steady } from './cam.ts';
 
 /**
  * V2 · 44.62–71.67 (builder B): THE SKEPTIC sings 1952 (`duet`; a gentle band enters at ≈45.0). Panels 1 and 2
@@ -19,14 +20,16 @@ import { minJerk } from '../../../kit/motion.ts';
  *   S1 [section start → "H-bomb"]  Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, the
  *        soldiers walking home; a slow truck east.                                   ("Nineteen fifty-two,")
  *   S2 ["H-bomb" → "Anyone"]      Panel 1, 1952, the Bayeux comet: on "second" the SECOND SUN is stitched in
- *        time-lapse (its cloud rising from the sea, then the sun); the camera trucks east to the ship, whose men
- *        shade their eyes, and on "shore" THESE MEN WONDER AT A SECOND SUN is stitched over them.
+ *        time-lapse (its cloud rising from the sea, then the sun); a cut on "shore" to the ship, whose men shade
+ *        their eyes, and THESE MEN WONDER AT A SECOND SUN is stitched over them (9:16 holds the ship and the caption
+ *        whole: R_SHIP_P).
  *   S3 ["Anyone" → "They were right"]  Panel 2, the war stitched in advance: missiles crossing the sea between two
  *        coasts' cities; the caption HERE COMES THE NUCLEAR WAR stitched as it's sung, its WAR finishing on "war",
  *        then · AS ANYONE COULD SEE.
- *   S4 ["They were right" → "They were only wrong"]  along the war, a tag stitched on each "right":
- *        THE FIRE (city B in flames, "fire,"), THE FALLOUT (grey knots raining on the fields, "fallout,"),
- *        THE DEAD (lying still in the lower border, "dead").
+ *   S4 ["They were right" → "They were only wrong"]  along the war, a tag stitched on each "right", a held shot
+ *        each and a clean cut between (the polish pass: no trucks between them): THE FIRE (city B in flames,
+ *        "fire,"), a cut on "the" to THE FALLOUT (grey knots raining on the fields, "fallout,"), a cut on the third
+ *        "right" to THE DEAD (lying still in the lower border, "dead").
  *   S5 ["They were only wrong" → the cut]  close on the stitched WAR; a needle slides under its last stitch and,
  *        on "decide", lifts it: the unpicking begins (ch1 carries it on).
  */
@@ -47,13 +50,21 @@ const R_1945: Region = { panel: 'p1', x: 0.76, y: 0.255, w: 1.3, h: 0.36 };
 const R_1945b: Region = { panel: 'p1', x: 0.9, y: 0.255, w: 1.2, h: 0.34 };
 const R_ISLAND: Region = { panel: 'p1', x: 2.6, y: 0.27, w: 0.8, h: 0.3 };
 const R_SHIP: Region = { panel: 'p1', x: 3.78, y: 0.27, w: 1.25, h: 0.3 };
-/** 9:16 trucks along the 1945 caption (S1) and along THESE MEN WONDER as it's stitched (S2): from, to (panel-local x) */
+/** a cut lands this long before its word (s) */
+const CUT = 0.08;
+/** 9:16 trucks along the 1945 caption (S1): from, to (panel-local x); S2's ship in 9:16: its centre and the share of
+ * R_SHIP's width it keeps (wide enough for THESE MEN WONDER AT A SECOND SUN whole, so the shot holds still) */
 const R_1945_P = [0.42, 1.18];
-const R_SHIP_P = [3.62, 4.08];
-/** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge */
-const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62 };
+const R_SHIP_P = { x: 3.85, portraitW: 0.55 };
+/** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge;
+ * `steady` (s): the follow is averaged over ± this window so it glides instead of stepping with each piece; 9:16
+ * keeps `portraitW` of the width (wider than the default, so the follow is slower on screen) */
+const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62, steady: 0.7, portraitW: 0.52 };
 /** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
 const SETTLE_LEAD = 1.5, SETTLE_DUR = 0.9;
+/** 9:16: the follow comes to rest on WAR (the frame's centre `lag` m behind the working edge, so WAR ends up just
+ * right of centre) while the lens straightens over the last `dur` s before "war" */
+const SETTLE_P = { lead: 1.4, dur: 1.4, portraitW: 0.52, lag: 0.2 };
 const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.33, w: 1.3, h: 0.2 };
 const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
@@ -128,7 +139,7 @@ const section: CinemaSection = {
     hall.update(t, cin);
     w1.update(ft);
     w2.update(ft);
-    const starts = [0, T.hbomb - 0.1, T.anyone - 0.15, T.they - 0.12, T.only - 0.12];
+    const starts = [0, T.hbomb - 0.1, T.shore - CUT, T.anyone - 0.15, T.they - 0.12, T.theFallout - CUT, T.right3 - CUT, T.only - 0.12];
     const k = shotAt(starts, ft);
     needle.group.visible = false;
     for (const n of workNeedles) n.group.visible = false;
@@ -137,22 +148,39 @@ const section: CinemaSection = {
       const a = cin.portrait ? { ...R_1945, x: R_1945_P[0] } : R_1945, b = cin.portrait ? { ...R_1945b, x: R_1945_P[1] } : R_1945b;
       shootRegion(cin, lerpRegion(a, b, t, 44.6, T.hbomb), { ...SHOT, sideK: ANGLE.s1 });
     } else if (k === 1) {
-      // hold on the island while the second sun is stitched, then truck east to the ship as "shore" lands
-      const ship = cin.portrait ? lerpRegion({ ...R_SHIP, x: R_SHIP_P[0] }, { ...R_SHIP, x: R_SHIP_P[1] }, t, T.shore + 0.2, T.shore + WONDER_CAP_DUR + 0.6) : R_SHIP;
-      shootRegion(cin, lerpRegion(R_ISLAND, ship, t, T.second + SECOND_DUR - 0.25, T.shore + 0.35), { ...SHOT, sideK: ANGLE.s2 });
+      // hold on the island while the second sun is stitched
+      shootRegion(cin, R_ISLAND, { ...SHOT, sideK: ANGLE.s2 });
+      workNeedle(0, w1, 'p1', 'p1.second', ft);
+    } else if (k === 2) {
+      // a cut on "shore" to the ship as THESE MEN WONDER AT A SECOND SUN is stitched over its men
+      shootRegion(cin, cin.portrait ? { ...R_SHIP, x: R_SHIP_P.x } : R_SHIP, { ...SHOT, sideK: ANGLE.s2, portraitW: R_SHIP_P.portraitW });
       workNeedle(0, w1, 'p1', 'p1.second', ft);
       workNeedle(1, w1, 'p1', 'p1.cap.wonder', ft);
-    } else if (k === 2) {
-      // follow the caption's working edge as the prophecy is stitched: city A and its missiles first, then east
-      const ts = T.war - SETTLE_LEAD;
-      const follow = (tt: number): Region => ({ panel: 'p2', x: Math.max(R_FOLLOW.x0, capEdge(tt) - R_FOLLOW.lag), y: R_FOLLOW.y, w: R_FOLLOW.w, h: R_FOLLOW.h });
-      const settle: Region = cin.portrait ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0 - 0.08, y: 0.33, ...R_CAPTION_P } : R_CAPTION;
-      shootRegion(cin, t < ts ? follow(t) : lerpRegion(follow(ts), settle, t, ts, ts + SETTLE_DUR), { ...SHOT, sideK: ANGLE.s3 * (1 - Math.min(1, Math.max(0, (t - ts) / SETTLE_DUR))) });
-      workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k === 3) {
-      // fire → fallout → the dead, a quick truck between, holding on each tag as it's stitched
-      const r = t < T.fallout - 0.6 ? lerpRegion(R_FIRE, R_FALLOUT, t, T.fire + TAG_DUR + 0.1, T.fallout - 0.05) : lerpRegion(R_FALLOUT, R_DEAD, t, T.right3 + 0.2, T.dead - 0.05);
-      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s4 });
+      // follow the caption's working edge as the prophecy is stitched, then settle on it to be read: ONE path (the
+      // follow blended into the settle with a min-jerk weight), every parameter steadied, so it never kinks
+      const P = cin.portrait;
+      const ts = T.war - (P ? SETTLE_P.lead : SETTLE_LEAD);
+      const sd = P ? SETTLE_P.dur : SETTLE_DUR;
+      const settle: Region = P ? { panel: 'p2', x: (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0 - 0.08, y: 0.33, ...R_CAPTION_P } : R_CAPTION;
+      const lo = T.anyone - 0.15;
+      const hi = T.they - 0.12;
+      const par = (tt: number) => {
+        const wgt = minJerk(Math.min(1, Math.max(0, (tt - ts) / sd)));
+        if (P) {
+          // 9:16: the follow simply comes to rest on WAR as its last stitch goes in (no separate settle move)
+          const px = Math.max(R_FOLLOW.x0, capEdge(Math.min(tt, T.war)) - SETTLE_P.lag);
+          return [px, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w, R_FOLLOW.h, ANGLE.s3 * (1 - wgt), R_FOLLOW.portraitW];
+        }
+        const fx = Math.max(R_FOLLOW.x0, capEdge(Math.min(tt, ts + sd)) - R_FOLLOW.lag);
+        return [fx + (settle.x - fx) * wgt, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w + (settle.w - R_FOLLOW.w) * wgt, R_FOLLOW.h + (settle.h - R_FOLLOW.h) * wgt, ANGLE.s3 * (1 - wgt), R_FOLLOW.portraitW + (SETTLE_P.portraitW - R_FOLLOW.portraitW) * wgt];
+      };
+      const v = [0, 1, 2, 3, 4, 5].map((i) => steady((u) => par(u)[i], t, lo, hi, R_FOLLOW.steady));
+      shootRegion(cin, { panel: 'p2', x: v[0], y: v[1], w: v[2], h: v[3] }, { ...SHOT, sideK: v[4], portraitW: P ? v[5] : undefined });
+      workNeedle(1, w2, 'p2', 'war.cap', ft);
+    } else if (k >= 4 && k <= 6) {
+      // THE FIRE, THE FALLOUT, THE DEAD: each held while its tag is stitched, a cut between
+      shootRegion(cin, k === 4 ? R_FIRE : k === 5 ? R_FALLOUT : R_DEAD, { ...SHOT, sideK: ANGLE.s4 });
       workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;

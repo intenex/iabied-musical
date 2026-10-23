@@ -87,6 +87,7 @@ export function v2Times(ctx: SectionCtx) {
     they: wordT(l3, 'They', 58.58),
     fire: wordT(l3, 'fire', 59.92),
     fallout: wordT(l3, 'fallout', 61.2),
+    theFallout: wordT(l3, 'the', 61.0, 1),
     right3: wordT(l3, 'right', 62.32, 2),
     dead: wordT(l3, 'dead', 63.74),
     deadEnd: wordEnd(l3, 'dead', 64.06),
