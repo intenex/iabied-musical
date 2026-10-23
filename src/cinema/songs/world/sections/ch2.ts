@@ -61,8 +61,6 @@ const HEAT = { start: 0.5, view3: 0.55, end: 0.6 };
 const HILLS = { day: 0, hour: 0 };
 /** the push to the birds on l5 (0..1 of the close framing) */
 const PUSH_BIRDS = 0.5;
-/** a small camera kick when a counter hits the line */
-const KICK = 0.012;
 
 // ───────────────────────────────────────────────────────────── state
 let view: View;
@@ -84,9 +82,9 @@ function camAt(cin: SectionCtx['cin'], s: ChorusState, t: number) {
   const base = viewCamPose(cin);
   let p = blendPose(base, closePose(cin, 'hills'), hillsAt(t));
   p = blendPose(p, closePose(cin, 'birds'), s.push * PUSH_BIRDS);
-  // a breath of drift, and a kick on each hit (fixed points: never the live camera)
-  const k = s.flash * KICK;
-  p.pos.add(new THREE.Vector3(Math.sin(t * 0.21) * 0.015 + Math.sin(t * 61) * k, Math.sin(t * 0.17 + 1) * 0.01 + Math.sin(t * 47 + 1) * k, 0));
+  // a breath of drift (well under a pixel a frame); no shake on the hits (r1 wobbled at 60 Hz on each: the inset's
+  // line flashes instead)
+  p.pos.add(new THREE.Vector3(Math.sin(t * 0.21) * 0.015, Math.sin(t * 0.17 + 1) * 0.01, 0));
   shoot(cin, p);
 }
 

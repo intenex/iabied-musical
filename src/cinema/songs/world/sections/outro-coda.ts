@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { fitText, drawFitted, fontString } from '../../../kit/fit.ts';
 import { callout } from '../../../hud.ts';
@@ -266,7 +266,9 @@ export class Coda {
     const top = P ? CAM.top.p : CAM.top.l;
     const low = P ? CAM.low.p : CAM.low.l;
     const kc = kcOf(t, C);
-    const drift = seg(t, l3, C.drop + 1);
+    // after the crane, one slow push in toward the sea until the drop (eased: r1's was linear, so it started and
+    // stopped on a corner)
+    const drift = minJerk(seg(t, l3, C.drop + 1));
     const sea = v3(SEA_C.x, 0, SEA_C.z);
     const src = this.path[0];
     const dir = new THREE.Vector2(src.x - sea.x, src.y - sea.z);
@@ -289,7 +291,7 @@ export class Coda {
     pos.y = lerp(topPos.y, lowPos.y, Math.pow(kc, 0.7));
     const tgt = topTgt.clone().lerp(lowTgt, kc);
     const fov = lerp(top.fov, low.fov, kc);
-    pos.add(shake(t, 0.02 + 0.25 * Math.exp(-Math.max(0, t - C.swell) / 0.25) * (t >= C.swell ? 1 : 0), 11));
+    // no handheld shake: r1 shook the camera all through the Coda (and hard on the swell, under the fade from black)
     cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
     for (const m of [rm, lm, sm]) m.uniforms.uPx.value = pxA(fov) * (m === sm ? 1.6 : m === rm ? 1.15 : 0.9);
     // ---- the grade: fade up from the black on the swell, down to black at the drop

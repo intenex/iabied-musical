@@ -117,7 +117,9 @@ const ROAD = { x0: 1.6, z0: 16, x1: FACTORY.x - 0.6, z1: FACTORY.z + 4, w: 1.5 }
 const SHORE = { x: 15, z: -36, k: -0.3 };
 /** the first hall's height, and the x (in the hall) of the window that glows (window index 3) */
 const HALL0_H = 3.2;
-const WINDOW_I_X = 0.7 + 3 * 1.1;
+/** the window v2 pushes into: the first hall's second window, left of the road's end (the third had the walking
+ * figures right under it) */
+const WINDOW_I_X = 0.7 + 1 * 1.1;
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
 /** the swallows are drawn larger than life, as a print's foreground subject is */

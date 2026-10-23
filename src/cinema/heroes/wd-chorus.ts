@@ -64,7 +64,7 @@ import { viewCam, shotOn, type ViewParams } from './wd-view.ts';
  *                                            gives way (o.fieldLoss 0.12), a breath of printed heat shimmer when
  *                                            a counter hits the line (o.heatKick 0.12), birds singing
  *   chorusCam(cin, s, t, o?)                 the locked view (wd-view viewCam) with the hook's push toward the
- *                                            birds (shotOn 'birds', o.push max 0.55) and a small kick on each hit
+ *                                            birds (shotOn 'birds', o.push max 0.55); no shake on the hits
  *
  *   drawCounters(cin, s, o?)                 the printed inset (call in hud()). o.box (design units; default
  *                                            countersBox(cin)), o.alpha, o.words (any of B_CHORUS + SHARED.counters,
@@ -240,22 +240,18 @@ export function chorusView(s: ChorusState, base: ViewParams, o: { grow?: number;
   };
 }
 
-/** the locked view with the hook's push toward the birds, and a small kick on each hit */
+/**
+ * The locked view with the hook's push toward the birds. No kick on the hits (the inset's line flashes instead):
+ * r1 shook the camera with a 60 Hz wobble on each and took the fov from the camera's last frame, a one-frame
+ * zoom pop on every hit during the push (103.87, 113.13, 114.73).
+ */
 export function chorusCam(cin: Cinema, s: ChorusState, t: number, o: { push?: number } = {}) {
   const k = s.push * (o.push ?? 0.55);
   if (k < 1e-4) {
-    const pose = viewCam(cin, { drift: 1, t });
-    if (s.flash > 0.01) kick(cin, pose.pos, pose.target, s.flash, t);
+    viewCam(cin, { drift: 1, t });
     return;
   }
-  const pose = shotOn(cin, 'birds', k);
-  if (s.flash > 0.01) kick(cin, pose.pos, pose.target, s.flash, t);
-}
-
-function kick(cin: Cinema, pos: THREE.Vector3, target: THREE.Vector3, amt: number, t: number) {
-  const a = amt * 0.012;
-  const p = pos.clone().add(new THREE.Vector3(Math.sin(t * 61) * a, Math.sin(t * 47 + 1) * a, 0));
-  cin.shot(p, target, { fov: cin.camera.fov, aperture: 0, focus: p.distanceTo(target) });
+  shotOn(cin, 'birds', k);
 }
 
 // ───────────────────────────────────────────────────────────── the printed inset (HUD)
