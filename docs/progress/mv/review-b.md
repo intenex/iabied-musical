@@ -44,3 +44,20 @@ Times are in seconds. L = 16:9, P = 9:16.
 | Form | Light & material | Depth & optics | Camera | Type | Lyrics | Clarity | Style | Talkers |
 |---|---|---|---|---|---|---|---|---|
 | 4 / 4 | 4 / 4 | 3.5 / 3.5 (the viewfinder's stepped defocus, the ceiling's boil) | 4.5 / 4.5 | 4 / 4 | 3.5 / 3.5 (the clipped Buzz row, the 9:16 sign clash, the cream screen) | 4 / 3.5 (9:16 146–148) | 4 / 4 | 3 (the skeptic, the mid-shot muzzle) |
+
+---
+
+## No. 13 "First Try" (IN PROGRESS, paused 2026-10-23 for the usage window; renders of 299c3b8d)
+
+**Where I am:** the 16:9 film has been combed: 2 fps sheets of all of it, plus strips and full-size frames at the reach, the cut into space, the lyric hand-offs, v3's trays, the bridge and the final. The motion pass is done in both aspects, new and release. **Next:** the 9:16 sheets (`out/review/mv/review-b/13/sheets/np_*.jpg`) and full-size 9:16 frames, a release comparison at the reach and the final, then the verdict and scores. Evidence and working notes are in `out/review/mv/review-b/13/` (`notes.md`).
+
+**So far:** the cameras are calm and cut on the words, like No. 03. The motion pass finds no fast shifts and no jitter in the new film; the release had whips and jitter at 8–10.5 s. The zine, cassette and copier gags read. Provisional defects (16:9; worst first):
+1. **The wrench passes through the closing fist (28.93–29.25 L).** In the held-wide reach, the open fingers overlap the wrench's head (its jaw around the index fingertip, 28.93–29.06). The fist then closes while the wrench's handle slides straight through it (29.10–29.25; `q-reach-hand.jpg`). The arm is a bare, rubbery forearm filling two-thirds of the frame, with a ring crease like a cuff and dark purple knuckles; the progress file says "navy sleeve", but none shows (`g-reach.jpg`). **Fix:** the hand grips the wrench's handle (a grip frame, `kit/contact.ts`) and lets go cleanly before the glow takes it. Show the sleeve, and soften the knuckle shading.
+2. **A smeary lyric seam on the cut into space (56.47–56.8 L).** The chorus's last line hangs on over black space in a big blurred cream glow for about 0.3 s, sliding up off the top while the caption slip slides in under it (`q-space-in2.jpg`). **Fix:** the outgoing line and its glow end on the cut.
+3. **The bridge's header hides BEFORE | AFTER (125.4–135 L).** The card "WHY THE BOOK CALLS AI A CURSED PROBLEM" lands over the left half of the BEFORE | AFTER sign and stays there through the bridge (`q-brhead.jpg`, `g-l4.jpg` 125.6). **Fix:** set the card clear of the sign.
+4. **A busy move in the held alchemist woodcut (138.5–139.7 L).** The two counters float up from the bottom edge through the read-along, while the BEFORE | AFTER header drifts up off the top (`q-counters.jpg`). **Fix:** have the counters land beside the alchemist away from the lyric, and keep the header in frame.
+5. **The final zine cover is a type pile-up (163.6–165.5 L).** The NOBODY stamp sits over ALLOWED / TRY, the FIRST TRY! ransom letters and the NOBODY title: four layers of type, illegible at full size (`g-l5.jpg` 164.3). **Fix:** the stamp lands on a clear part of the cover.
+6. **Check:** the AI's glow sits on the TRY 1 OF 1 counter's front corner (159.6–160.3 L, `q-glow.jpg`). It reads as touching the steel, not passing beside it.
+7. **Minor:**
+   - 113.5–116.5 L: the v3 lyric rides over the rule trays and their labels (legible, but busy).
+   - 52.5–55.6 L: the NOBODY stamps land over the ONE SHOT. NO REDOS. scrawl. That's natural for a stamp.
