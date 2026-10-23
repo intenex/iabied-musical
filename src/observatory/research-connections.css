@@ -29,3 +29,71 @@
 .rc-study-result p{font-size:13px;line-height:1.6;color:#c4d0cd;margin:10px 0 4px}
 .rc-study-result a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:9px 0;font-size:13px}
 @media(max-width:760px){.rc-study-result{padding:14px 16px}.rc-study-result strong{font-size:18px}.rc-study-result p{font-size:14px}}
+
+/* The source, its bounded finding, and the linked question form the atlas centerpiece. */
+.rc-focus{justify-content:flex-start;min-height:0;padding-top:0}
+.rc-trace{width:100%;min-width:0}
+.rc-trace label{display:flex;flex-direction:column;gap:8px;font-size:12px;color:#c6d0cf}
+.rc-trace select{min-height:46px;width:100%;min-width:0;font-size:13px;background:#0c171e;border:1px solid #526861;padding:10px 25px 10px 10px;text-overflow:ellipsis}
+.rc-trace-source{margin-top:19px}
+.rc-trace .rc-focus-type{font-size:12px;line-height:1.5;margin-bottom:8px}
+.rc-room .rc-trace h2,.rc-room .rc-trace h3{font-size:21px;line-height:1.25;letter-spacing:-.3px;margin:0;overflow-wrap:anywhere;font-weight:500}
+.rc-trace-flow{position:relative;padding-left:26px;isolation:isolate}
+.rc-trace-source,.rc-finding-node,.rc-inference-gap,.rc-trace-destination{position:relative;z-index:1}
+.rc-report-route{font-size:12px;line-height:1.5;margin:10px 0;color:#acd9c7}
+.rc-evidence-track{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.rc-evidence-track path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.rc-documented-track{stroke:#8ed6ae;stroke-width:2}
+.rc-editorial-track{stroke:#c7aa70;stroke-width:2;stroke-dasharray:5 6}
+.rc-editorial-remainder{stroke:#b49b6c;stroke-width:1.5;stroke-dasharray:4 7;opacity:.3}
+.rc-evidence-track .rc-hinge-stop{stroke:#ffce7d;stroke-width:4;stroke-linecap:butt}
+.rc-documented-draw{stroke:#dcf8bf;stroke-width:3;stroke-dasharray:1;animation:rc-connect .65s ease-out both}
+.rc-editorial-draw{stroke:#ffe0a4;stroke-width:3;stroke-dasharray:1;animation:rc-connect .35s .65s ease-out both}
+.rc-evidence-track .rc-chain-trace{fill:#edffb5;stroke:#102027;stroke-width:1;offset-distance:100%;animation:rc-report-finding var(--rc-trace-duration) ease-in-out both}
+@keyframes rc-report-finding{from{offset-distance:0%;opacity:0}10%{opacity:1}to{offset-distance:100%;opacity:1}}
+.rc-evidence-track[data-in-view=false] .rc-documented-draw,.rc-evidence-track[data-in-view=false] .rc-editorial-draw{animation:none}
+.rc-finding-node{border:1px solid #679883;border-left:3px solid #a1dab4;padding:13px 15px;background:#1a352b55}
+.rc-finding-node>span{font-size:12px;color:#aee0c6;line-height:1.5}
+.rc-finding-node>p{font-size:15px;line-height:1.6;color:#edf2e7;margin:8px 0 0}
+.rc-inference-gap{padding:13px 0;min-height:76px;border:1px solid transparent}
+.rc-inference-gap>div>span{font-size:12px;line-height:1.5;color:#d3b780}
+.rc-inference-gap p{font-size:13px;line-height:1.6;color:#cdd8ce;margin:6px 0 0}
+.rc-inference-gap[data-open-gap=true]{margin-top:10px;padding:12px;border:1px dashed #bfa16c;background:#30261880}
+.rc-inference-gap[data-open-gap=true] p{color:#ffe3b2}
+.rc-hinge-name{display:block;font-size:13px;line-height:1.5;font-weight:500;color:#edd7aa;margin-top:7px}
+.rc-trace-lenses{position:relative;z-index:2;margin-top:12px;scroll-margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rc-trace-lenses button{min-height:46px;border:1px solid #415b5b;padding:8px;font-size:12px;line-height:1.45;text-align:center;background:#102027;color:#c0cfca}
+.rc-trace-lenses button[aria-pressed=true]{background:#23433c;border-color:#a1d4bf;color:#e5f7ed}
+.rc-trace-lenses button:last-child[aria-pressed=true]{background:#382e1e;border-color:#c5ab78;color:#ffe4b6}
+.rc-trace-destination{margin-top:12px;padding-top:12px;border-top:1px dashed #796f50}
+.rc-trace-actions{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:9px}
+.rc-trace-actions>a,.rc-trace-actions>button{display:flex;align-items:center;text-align:left;min-height:44px;font-size:12px;line-height:1.5;color:#9fe4d4;padding:8px 0}
+.rc-node-with-bridge[data-traced=true]>.rc-node{border-color:#bad8bc;box-shadow:inset 0 0 0 1px #a8d3b533}
+.rc-node-with-bridge[data-traced=true]>.rc-explain-edge{border-color:#78978a}
+.rc-lines{top:0;height:100%;overflow:hidden}
+.rc-lines g>path:first-child{opacity:.28}
+.rc-lines g[data-active=true]>path:first-child{opacity:1;stroke-width:2}
+.rc-lines .rc-line-trace{stroke:#d7eabe;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0;animation:rc-connect .65s ease-out both}
+@keyframes rc-connect{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.rc-line-end{fill:#d7eabe;stroke:#102027;stroke-width:1}
+.rc-lines[data-in-view=false] .rc-line-trace,.rc-trace[data-in-view=false] .rc-chain-trace{animation:none}
+.rc-premise-depth{grid-column:1/-1;font-size:13px}
+.rc-premise-depth summary{min-height:44px;align-content:center;color:#9fdbc8}
+.rc-premise-depth>p{margin-top:12px!important}
+.rc-room .ob-kicker,.rc-field-meta,.rc-lane-label,.rc-node-meta,.rc-node-relation,.rc-focus-type,.rc-count,.rc-map-top>span:last-child,.rc-pager>span,.rc-pager small,.rc-detail .ob-kicker,.rc-sources>span,.rc-map-key>span,.rc-map-key p,.rc-keyboard,.rc-footer p,.rc-field-heading .ob-kicker,.rc-field-result .ob-kicker,.rc-field-result>span,.rc-explain-edge,.rc-controls label>span,.rc-field-question{font-size:12px;line-height:1.5}
+.rc-room .ob-text-link{min-height:44px;display:inline-flex;align-items:center}
+.rc-sources summary{min-height:44px;align-content:center}
+@media(max-width:1100px) and (min-width:761px){.rc-map-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:0 20px}}
+@media(max-width:760px){
+  .rc-lines{display:block}
+  .rc-focus{padding-top:22px}
+  .rc-trace-source{margin-top:15px}
+  .rc-room .rc-trace h2,.rc-room .rc-trace h3{font-size:20px}
+  .rc-inference-gap{min-height:0}
+  .rc-trace-destination{margin-top:15px}
+  .rc-node-stack{border-left:0;padding-left:0}
+  .rc-node-with-bridge{margin-left:10px}
+  .rc-lane-label{padding-left:10px}
+  .rc-lane-label:before{display:none}
+}
+@media(prefers-reduced-motion:reduce){.rc-lines .rc-line-trace,.rc-evidence-track .rc-chain-trace,.rc-evidence-track .rc-documented-draw,.rc-evidence-track .rc-editorial-draw{animation:none}}

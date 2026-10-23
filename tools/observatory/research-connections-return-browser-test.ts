@@ -66,9 +66,9 @@ try {
       await page.screenshot({ path: `${output}/${name}-edge-return.jpg`, quality: 75 });
       await page.keyboard.press('Tab'); assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'BODY');
       if (width === 390 && reducedMotion === 'no-preference') {
-        await page.locator('.rc-focus a').focus(); await page.keyboard.press('Enter'); await page.locator('.ob-dossier').waitFor();
+        await page.locator('.rc-focus a[href^="#/research/"]').focus(); await page.keyboard.press('Enter'); await page.locator('.ob-dossier').waitFor();
         await page.locator('.rc-room').waitFor({ state: 'detached' }); await page.goBack();
-        await page.waitForFunction(() => document.activeElement?.matches('.rc-focus a'));
+        await page.waitForFunction(() => document.activeElement?.matches('.rc-focus a[href^="#/research/"]'));
         assert.equal(await choice.inputValue(), 'ai-control');
       }
       assert.deepEqual(await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } })), initialStorage);
@@ -119,11 +119,11 @@ try {
       await page.locator('.ob-dossier h1').waitFor();
       assert.equal(await page.locator('.ob-dossier h1').innerText(), 'Real workplace benefits can be uneven');
       await page.goBack(); await page.locator('.rc-focus h2').waitFor();
-      await page.waitForFunction(() => document.activeElement?.matches('.rc-focus a'));
+      await page.waitForFunction(() => document.activeElement?.matches('.rc-focus a[href^="#/research/"]'));
       assert.equal(await page.getByLabel('Inspect a study').inputValue(), 'ai-benefits-productivity');
       assert.equal(await page.getByLabel('Choose a research field').inputValue(), 'governance');
       assert.equal(await page.locator('.rc-focus h2').innerText(), 'Real workplace benefits can be uneven');
-      assert.ok(await page.locator('.rc-focus a').evaluate(element => { const r = element.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+      assert.ok(await page.locator('.rc-focus a[href^="#/research/"]').evaluate(element => { const r = element.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
       assert.deepEqual(await storage(), initialStorage, 'source excursion writes neither local nor session storage');
       assert.equal(new URL(page.url()).hash, '#/research/connections', 'visit state does not enter the URL');
       await page.screenshot({ path: `${output}/returned-${name}.jpg`, quality: 75 });
