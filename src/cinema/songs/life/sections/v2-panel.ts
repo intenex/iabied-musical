@@ -115,6 +115,8 @@ export const P2X = {
   falloutTag: { x: 3.72, y: 0.36, w: 0.72, h: 0.04 },
   /** the hotline thread's height on the towers and its sag (m) */
   hotlineY: 0.292,
+  /** HERE A HOTLINE IS STRUNG: its box (two short lines over the thread, west of the un-write caption) and its cap */
+  hotlineCap: { x: 1.02, y: 0.296, w: 0.26, h: 0.074, cap: 0.018 },
   hotlineSag: 0.01,
   /** the gap either side of WAR in the war caption (× its letter height) */
   warGap: 0.55,
@@ -295,7 +297,10 @@ export function panel2Work(): StitchPlan {
     thread.push([cap.a[0] + (cap.b[0] - cap.a[0]) * u, cap.a[1] + (cap.b[1] - cap.a[1]) * u - Math.sin(u * Math.PI) * P2X.hotlineSag]);
   }
   plans.push({ items: [{ kind: 'stem', color: HOTLINE_WOOL, id: 'work.hotline', path: thread }] });
-  plans.push({ items: [text('work.cap.hotline', SHARED.panels.war.work[3], { x: (cap.a[0] + cap.b[0]) / 2 - 0.3, y: 0.312, w: 0.6, h: 0.034 }, { maxCap: 0.022 })] });
+  // its caption on two short lines over the thread, west of the un-write caption (the polish pass, 2026-10-23: in
+  // the middle at y 0.312 it ran into the un-write caption's ALREADY WRITTEN)
+  const HC = P2X.hotlineCap;
+  plans.push({ items: [text('work.cap.hotline', SHARED.panels.war.work[3], { x: HC.x, y: HC.y, w: HC.w, h: HC.h }, { maxCap: HC.cap, align: 'left' })] });
   // HERE THEY SIGN: two signers at a small table with a treaty, where the fallout fell
   const S = P2X.sign;
   const sm = (S.x0 + S.x1) / 2;

@@ -38,7 +38,9 @@ import { LabelShot, LABEL_W, readBlocks } from './d-label-shot.ts';
  *   P5  but → 240.10                SNAP BACK TO NOW: macro on the last panel's linen (E's frame); on "not" the
  *                                   gold-threaded needle pierces the linen at the IF's first stitch; on "nothing."
  *                                   the thread is drawn through, snapping taut on the key change's hit (239.26) as
- *                                   the light floods (A's dawn step 5); E's final cuts in on its downbeat
+ *                                   the light floods (A's dawn step 5); the lens HOLDS through the hit (the polish
+ *                                   pass, 2026-10-23: no pull back, no kick; the light is the hit); E's final cuts in
+ *                                   on its downbeat
  * Lyrics: the choir's lines as cross stitch on tape (`sampler`), mode 'quiet' while the sampler shows the same words;
  * the spoken line on the printed slip (`spoken`), low, clear of the needle.
  */
@@ -74,15 +76,16 @@ const LABEL_LEAD = 2.75;
 const READ9_SECOND = 1.6;
 /** P5: the needle's pierce takes this long from "not"; the pull runs from "nothing." to the hit */
 const PIERCE_DUR = 0.42;
-/** the camera kick on the hit (m) */
-const HIT_KICK = 0.0022;
+/** the camera kick on the hit (m); 0 since the polish pass (calm: the light floods a still frame) */
+const HIT_KICK = 0;
 /** the needle macro's aperture (a sliver of focus at 0.26 m) */
 const MACRO_AP = 0.0014;
 /** the hall's sunlit air per shot (wl-hall default 0.014): P1 opens with it across the hall and clears as the lens
  * nears the glass; none on the sampler and the labels; a little on the needle macro */
 const AIR = { sampler: 0.01, macro: 0.006 };
-/** the needle macro: distance (m) per aspect, how far below the hole the lens aims (so the hole sits high), a slight angle */
-const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8 };
+/** the needle macro: distance (m) per aspect, how far below the hole the lens aims (so the hole sits high), a slight
+ * angle; `reveal` (off since the polish pass) pulls back to the whole IF on the hit over revealDur */
+const MACRO = { d16: 0.11, d9: 0.16, lift16: 0.012, lift9: 0.028, side: 0.22, reveal16: 0.42, reveal9: 0.62, revealDur: 0.8, reveal: false };
 /** how far the needle goes in on "not" (0..1: at 1 it slides out of sight; less keeps its eye and gold thread in view) */
 const PIERCE_MAX = 0.62;
 /** the gold I is couched as the thread is drawn through, from this point of the pull, and complete on the hit
@@ -263,7 +266,7 @@ const section: CinemaSection = {
       const nrm = frame.normal();
       const k = ss(T.but, T.hit, t);
       // on the hit the lens pulls back off the needle to the whole IF as the light floods (E's final cuts in next)
-      const rev = easeInOutCubic(seg(t, T.hit, T.hit + MACRO.revealDur));
+      const rev = MACRO.reveal ? easeInOutCubic(seg(t, T.hit, T.hit + MACRO.revealDur)) : 0;
       const d = (P ? MACRO.d9 : MACRO.d16) * (1 - 0.12 * k) * (1 - rev) + (P ? MACRO.reveal9 : MACRO.reveal16) * rev;
       const aim = hole.clone().add(v.set(0, -(P ? MACRO.lift9 : MACRO.lift16), 0)).lerp(frame.anchor('if'), rev);
       const target = aim;

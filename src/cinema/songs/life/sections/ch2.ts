@@ -29,7 +29,7 @@ import { addOtherPanels } from './c-hanging.ts';
  *                                   fathers, soldiers, police officers …) as each group is finished
  *   S4 VOICE    if → where3         the head: on "lift up our voice" the poles rise and the banners are worked,
  *                                   WE'D RATHER NOT DIE OF THIS · NOBODY BUILDS IT · A TREATY, PLEASE; HERE THEY
- *                                   LIFT UP THEIR VOICE (the band is back: a push on the kicks)
+ *                                   LIFT UP THEIR VOICE (the band is back; the frame stays calm)
  *   S5 LABEL    where3 → its        the panel's museum label on the wall under the procession, held to read
  *   S6 EDGE     its → rise          the working edge beyond the head: walkers only in ink; the needle stitches
  *                                   the next one over its ink ("It's not over, it's not done")
@@ -41,8 +41,9 @@ import { addOtherPanels } from './c-hanging.ts';
 // ------------------------------------------------------------------ tweakables
 /** cuts lead their word by this much (s) */
 const CUT_LEAD = 0.1;
-/** S4: the push on each kick once the band is back (m toward the cloth) and its decay (s) */
-const KICK_PUSH = 0.012;
+/** S4: the push on each kick once the band is back (m toward the cloth) and its decay (s); 0 since the polish pass
+ * (2026-10-23: a camera pulsing on every kick reads as fidgety; the banners rise in a still frame) */
+const KICK_PUSH = 0;
 const KICK_TAU = 0.16;
 /** lens */
 const FOV = 30;
@@ -66,7 +67,7 @@ const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { l
   // the houses and the people stepping out, a slow drift east
   houses: { land: { a: [0.6, 0.255, 1.25, 0.33, -6], b: [0.72, 0.255, 1.18, 0.33, -4] }, por: { a: [0.4, 0.25, 0.6, 0.33, -6], b: [0.85, 0.25, 0.6, 0.33, -4] } },
   // the procession forming (the needle crossing from the tail toward the middle)
-  forms: { land: { a: [1.75, 0.25, 1.55, 0.33, -8], b: [2.35, 0.25, 1.55, 0.33, -6] }, por: { a: [1.45, 0.25, 0.62, 0.33, -8], b: [2.6, 0.25, 0.62, 0.33, -6] } },
+  forms: { land: { a: [1.75, 0.25, 1.55, 0.33, -8], b: [2.35, 0.25, 1.55, 0.33, -6] }, por: { a: [1.7, 0.25, 0.62, 0.33, -8], b: [2.4, 0.25, 0.62, 0.33, -6] } },
   // the middle: HERE THEY FIND EACH OTHER and the groups' names
   find: { land: { a: [3.0, 0.26, 1.6, 0.34, -6], b: [3.25, 0.26, 1.6, 0.34, -4] }, por: { a: [2.85, 0.26, 0.7, 0.34, -6], b: [3.45, 0.26, 0.7, 0.34, -4] } },
   // the head: the banners rise; the caption over them

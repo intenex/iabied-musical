@@ -100,7 +100,7 @@ const SHOT = { fov: 30, pfov: 46 };
  * captions stay crisp, none on the label or the macro */
 const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
-const P_TABLE: Region = { panel: 'p2', x: 1.74, y: 0.2, w: 0.86, h: 0.2 };
+const P_TABLE: Region = { panel: 'p2', x: 1.82, y: 0.2, w: 0.86, h: 0.2 };
 const P_VOICE_HOLD = 0.45;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };

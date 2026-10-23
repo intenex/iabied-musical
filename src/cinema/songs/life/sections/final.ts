@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
-import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
+import { seg, smooth, lerp } from '../../../kit/anim.ts';
+import { mj } from './cam.ts';
 import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
 import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
@@ -15,15 +16,19 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
  * win). Both soloists and the full choir after the key change (the hit at ≈239.26 is in D's prayer: the gold thread
  * drawn taut, the light flooding). Full morning: the sun low in the east window behind the frame (A's dawn).
  * Shots (frame-time windows from E's word times, e-time.ts; the hero is heroes/wl-frame.ts):
- *   S1 hall      240.10 → "breath"     the wide of the hall in full sun from the west end, every panel lit, the
- *                                      frame dark against the great east window; a slow crane up and in
+ *   S1 hall      240.10 → "breath"     the film's first image again, now in full morning: low over the floor at the
+ *                                      west end looking down the long hall to the great east window, the hanging
+ *                                      along the north wall in the sun, the frame against the window; one slow push
+ *                                      (HALL_EAST; the polish pass, 2026-10-23: the old wide from the east end left
+ *                                      the hanging a thin strip in shade)
  *   S2 if        "Where (breath)"      close on the IF: the gold couched in time-lapse, the needle at the working
  *                                      edge (the band drops out: stillness)
- *   S3 holes     "We can un-write"     the 1952 needle holes of Panel 2 in full sun (B's unpicked war), where the
- *                                      work was stitched in their place
+ *   S3 holes     "We can un-write"     Panel 2 in full sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN stitched over
+ *                                      the unpicked war's needle holes and ink (UNWRITE; it read as a giant head when
+ *                                      it was a macro on the holes alone)
  *   S4 ink       "a fate"              back on the last panel: the inked race, the fate already written (the plan)
- *   S5 voices    "If we lift"          a truck along Panel 2's lower register: the voices stitched with their hands
- *                                      raised, one after another as the camera passes
+ *   S5 voices    "If we lift"          Panel 2's lower register held: the voices stitched with their hands raised,
+ *                                      one after another (no truck since the polish pass)
  *   S6 borders   "Where (life)" (2nd)  along the last panel's upper border: the callbacks in the light
  *   S7 thesis    "It's not over"       the thesis stitched in walnut, letter by letter; IT still only ink
  *   S8 rise      "Rise"                the camera on the line from the stitched sun to the real one: the sun climbs in
@@ -51,15 +56,21 @@ export const REST_STITCH = 2.2;
 /** the camera on the sun line: distance from the stitched sun (m), per aspect, and the slow push over the shot */
 export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
 /** the rise off the frame after the caption has been read: start (s after "win!") and length */
-export const RISE_OFF = { after: 3.4, dur: 4.0 };
+export const RISE_OFF = { after: 2.6, dur: 4.8 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
 export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
-/** the hall wide on the key change: crane from → to, looking at target (world m); fov 16:9, 9:16 */
-export const HALL_WIDE = { from: new THREE.Vector3(47.4, 2.5, 8.4), to: new THREE.Vector3(46.9, 2.2, 8.0), target: new THREE.Vector3(31.0, 1.35, 1.6), fov: [40, 62] as [number, number] };
-/** the needle holes of 1952 (Panel 2, panel-x/y m), the drift, the camera distance (16:9, 9:16) */
-export const HOLES = { x: 1.62, y: 0.25, drift: 0.015, dist: [0.15, 0.22] as [number, number], missile: 'war.missile.2' };
+/** the hall wide on the key change: the intro's first image (intro.ts S1) in full morning: low at the west end,
+ * looking east down the hall; one slow push from → to over the shot (world m); fov 16:9, 9:16; exposure trim */
+export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THREE.Vector3(4.9, 0.48, 6.75), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: [30, 54] as [number, number], focus: 22 };
+/** S3: Panel 2's un-write caption (its bounds from B's plan in setup): the frame's width around it (16:9, 9:16 m),
+ * a slow push (fraction of the distance), the lens, and how far west of the caption's centre it aims (m: HERE A
+ * HOTLINE IS STRUNG sits just west of it) */
+export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
+/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16; 9:16 holds the panel's
+ * whole height, the voices along its foot), a slow push */
+export const VOICES_HOLD = { x: 4.0, y: [0.03, 0.16] as [number, number], dist: [0.62, 0.66] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m) and distance */
-export const BORDERS = { x0: 0.08, x1: 0.42, dist: [0.62, 0.42] as [number, number] };
+export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
 export const EXPOSURE: Partial<Record<string, number>> = { if: 0.85, rise: 0.82, thesis: 0.88, win: 0.85, borders: 0.9, ink: 0.9 };
 export const GRADE = { contrast: 1.13, saturation: 1.1 };
@@ -75,7 +86,7 @@ interface St {
   frame: WlFrame;
   hall: Hall;
   H: Hanging;
-  /** where S3 looks: a missile's trail of needle holes on Panel 2 (panel-x, y m) */
+  /** where S3 looks: the un-write caption on Panel 2 (panel-x, y m) */
   holesAt: [number, number];
 }
 const ST = new WeakMap<SectionCtx, St>();
@@ -140,12 +151,10 @@ const section: CinemaSection = {
     H.works.p2?.schedule('work.voices', T.if4 + VOICES.lead, T.if4 + VOICES.lead + VOICES.dur);
     const frame = await WlFrame.create(ctx.cin);
     ctx.group.add(frame.group);
-    let holesAt: [number, number] = [HOLES.x, HOLES.y];
+    let holesAt: [number, number] = [1.8, 0.37];
     const w2 = H.works.p2;
-    if (w2 && w2.itemsOf(HOLES.missile).length) {
-      const b = w2.bounds(HOLES.missile);
-      const x0 = panelFrame('p2');
-      void x0;
+    if (w2 && w2.itemsOf(UNWRITE.id).length) {
+      const b = w2.bounds(UNWRITE.id);
       holesAt = [(b.x0 + b.x1) / 2 - PANELS.p2.x0, (b.y0 + b.y1) / 2];
     }
     ST.set(ctx, { T, frame, hall, H, holesAt });
@@ -180,14 +189,11 @@ const section: CinemaSection = {
     let meter: { p: THREE.Vector3; n: THREE.Vector3 } | undefined = { p: frame.anchor('if'), n: nrm };
     switch (shot) {
       case 'hall': {
-        // from the east end beside the great window, looking back west down the hall with the sun: the frame dark in
-        // the near corner, the morning flooding past it onto the panels of the north wall and the back of the
-        // crossing screen, every panel lit, the gold dawn thread along their foot
-        const k = easeInOutCubic(seg(u, 0, 5.0));
-        const a = F(HALL_WIDE.from.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
-        const b = F(HALL_WIDE.to.clone(), HALL_WIDE.target.clone(), P ? HALL_WIDE.fov[1] : HALL_WIDE.fov[0]);
-        f = mixF(a, b, k);
-        ap = 0.0;
+        // the film's first image in full morning: low at the west end, down the hall to the great east window
+        const k = mj(seg(u, 0, shotStart(T, 'if') - T.finalStart));
+        f = F(HALL_EAST.from.clone().lerp(HALL_EAST.to, k), HALL_EAST.target.clone(), P ? HALL_EAST.fov[1] : HALL_EAST.fov[0]);
+        f.focus = HALL_EAST.focus;
+        ap = 0.003;
         meter = undefined;
         break;
       }
@@ -199,38 +205,36 @@ const section: CinemaSection = {
         break;
       }
       case 'holes': {
-        // Panel 2's unpicked war over the sea: the needle holes in the sun where the missiles were, the talks
-        // stitched in their place
+        // Panel 2 in the sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN over the unpicked war's holes and ink
         const fr = panelFrame('p2');
-        const target = panelPoint('p2', st.holesAt[0] + HOLES.drift * smooth(seg(u, 0, 1.4)), st.holesAt[1]);
-        const pos = target.clone().addScaledVector(fr.normal, P ? HOLES.dist[1] : HOLES.dist[0]).add(new THREE.Vector3(0, 0.04, 0));
-        f = F(pos, target, P ? 32 : 28);
+        const target = panelPoint('p2', st.holesAt[0] - (P ? 0 : UNWRITE.dx), st.holesAt[1] - 0.03);
+        const fov = P ? UNWRITE.fov[1] : UNWRITE.fov[0];
+        const w = P ? UNWRITE.w[1] : UNWRITE.w[0];
+        const dist = (w / cin.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2)) * (1 - UNWRITE.push * mj(seg(u, 0, shotStart(T, 'ink') - shotStart(T, 'holes'))));
+        f = F(target.clone().addScaledVector(fr.normal, dist), target, fov);
         ap = 0.002;
         meter = { p: target, n: fr.normal };
         break;
       }
       case 'ink': {
+        // the inked race on the last panel, held (a slow push): the fate already written, only in ink
         const a = frame.framing('race', P);
-        const b = frame.framing('it', P);
-        b.pos.addScaledVector(nrm, P ? 0.4 : 0.3);
-        f = mixF(a, b, easeInOutCubic(seg(u, 0, 2.3)) * 0.6);
+        f = { ...a, pos: a.pos.clone().lerp(a.target, 0.05 * mj(seg(u, 0, 2.3))) };
         if (P) {
           // 9:16: the race alone, galloping toward IT (the thesis above stays out of frame)
-          const x = lerp(1.14, 1.2, smooth(seg(u, 0, 2.3)));
-          const tg = frame.cloth(x, 0.18);
-          f = F(tg.clone().addScaledVector(nrm, 0.78), tg, 34);
+          const tg = frame.cloth(1.17, 0.18);
+          f = F(tg.clone().addScaledVector(nrm, 0.78 * (1 - 0.04 * mj(seg(u, 0, 2.3)))), tg, 34);
         }
         ap = 0.006;
         break;
       }
       case 'voices': {
-        // a slow truck east along Panel 2's lower border, where the dead of the expected war lay: the living are
-        // stitched there one after another with their hands raised, as the camera passes
+        // Panel 2's lower register, where the dead of the expected war lay, held: the living stitched there one after
+        // another with their hands raised
         const fr = panelFrame('p2');
-        const x = lerp(VOICES.x0, VOICES.x1, smooth(seg(u, 0, 2.9)));
-        const target = panelPoint('p2', x, P ? 0.13 : 0.06);
-        const pos = target.clone().addScaledVector(fr.normal, P ? 0.78 : 0.46).add(new THREE.Vector3(0, P ? 0.0 : 0.02, 0));
-        f = F(pos, target, P ? 26 : 22);
+        const target = panelPoint('p2', VOICES_HOLD.x, P ? VOICES_HOLD.y[1] : VOICES_HOLD.y[0]);
+        const dist = (P ? VOICES_HOLD.dist[1] : VOICES_HOLD.dist[0]) * (1 - VOICES_HOLD.push * mj(seg(u, 0, 2.9)));
+        f = F(target.clone().addScaledVector(fr.normal, dist), target, P ? VOICES_HOLD.fov[1] : VOICES_HOLD.fov[0]);
         ap = 0.002;
         meter = { p: target, n: fr.normal };
         break;
@@ -238,7 +242,7 @@ const section: CinemaSection = {
       case 'borders': {
         // the last panel's upper border in the light through the cloth: the callbacks (No. 01's ice, 06's nest,
         // 12's birds, 14's reactor, 17's ladder, 18's chip), a slow drift along them
-        const x = lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
+        const x = P ? lerp(BORDERS.px0, BORDERS.px1, smooth(seg(u, 0, 3.3))) : lerp(BORDERS.x0, BORDERS.x1, smooth(seg(u, 0, 3.3)));
         const target = frame.cloth(x, P ? 0.47 : 0.44);
         const pos = target.clone().addScaledVector(nrm, P ? BORDERS.dist[1] : BORDERS.dist[0]).add(new THREE.Vector3(0, P ? 0.02 : -0.06, 0));
         f = F(pos, target, P ? 30 : 26);
@@ -283,15 +287,12 @@ const section: CinemaSection = {
         const dEnd = dawn(T.win8 + RISE_OFF.after + RISE_OFF.dur).sunDir;
         const offPos = above.clone().addScaledVector(dEnd, -(P ? 3.4 : 2.6)).add(new THREE.Vector3(0, P ? 0.35 : 0.28, 0));
         const off = F(offPos, offPos.clone().addScaledVector(dEnd, 3).add(new THREE.Vector3(0, -0.12, 0)), P ? 46 : 36);
-        const k = easeInOutCubic(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur));
+        const k = mj(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur));
         f = mixF(rest, off, k);
         ap = lerp(0.003, 0.0, k);
         break;
       }
     }
-    // a breath of handheld on the hit and the key change's held chord
-    const sh = hit(t, T.finalStart, 0.6) * 0.004;
-    if (sh > 0) f.pos.add(new THREE.Vector3(Math.sin(t * 37) * sh, Math.cos(t * 29) * sh, 0));
     void FRAMINGS;
     cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: ap });
     // detail levels for the eye (the frame's work sits outside the hall; the hall's own works too)
@@ -309,7 +310,7 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...LIFE };
     const shot = shotAt(st.T, t);
-    const high = shot === 'voices' || shot === 'borders' || shot === 'win';
+    const high = (shot === 'voices' && !ctx.cin.portrait) || shot === 'borders' || shot === 'win';
     return { ...LIFE, place: high ? 'high' : 'low' };
   },
 };

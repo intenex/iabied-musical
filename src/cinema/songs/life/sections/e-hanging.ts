@@ -34,6 +34,8 @@ const load = async (file: string) => {
   }
 };
 
+/** the runs whose borders the final hangs (wl-hall RUNS) */
+const BORDER_RUNS = ['R1', 'R2', 'R3'] as const;
 /** a time long before the film starts (s): "unpicked long ago" */
 const LONG_AGO = -1000;
 
@@ -64,6 +66,16 @@ export async function buildHanging(hall: Hall) {
   add('p7', call(brp, 'panel7'));
   // Panel 2: the war unpicked long ago (holes left), the work stitched in its place
   works.p2?.unpick('war', LONG_AGO, LONG_AGO + 1);
+  // the borders of beasts along every run, as the other sections hang them (the polish pass, 2026-10-23: without
+  // them the final's close shots of Panel 2 showed bare linen where its borders had been all film); Panel 7 carries
+  // its own
+  for (const run of BORDER_RUNS) {
+    try {
+      hall.addBorders(run);
+    } catch (e) {
+      console.warn(`[e-hanging] borders ${run} failed`, e);
+    }
+  }
   return { works };
 }
 export type Hanging = Awaited<ReturnType<typeof buildHanging>>;
