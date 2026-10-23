@@ -40,6 +40,9 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 ## Status
 - **17 Ladder in the Dark: DONE (mv-17, ~03:15 UTC).** Whole films `out/review/mv/ladder-in-the-dark-new-{720p,720x1280}.mp4`; director-checked side by side with the release at 10.5, 21.5, 49, 78.5, 138 (the merge: towers huddle, no pass-through), 143.5, 191.5 (flags off the heads), 198. Open (minor): 84.2's pre-roll over the badge, a 4-row lyric in 9:16 at "If we don't, they will". Its whole-film render predates the kit's lyric-scrim change (1c0e774b): re-render before any release.
+- **10 Sixteen Hours: DONE (mv-10, ~04:50 UTC).** Whole films `out/review/mv/sixteen-hours-new-{720p,720x1280}.mp4` (from f7bbb991, before the kit's lyric-scrim changes 1c0e774b/abc880b5: re-render before any release). Release rubric Camera 2 -> 4.5. Open (ranked): the bridge's dark hall too dark at phone size (178.9-182.6), the intro's 7-10 s repeat framing, v2's crowded top (108-118, 16:9), ch3's bright fold bar (216-217), the ghost forearm at 252.0-252.5.
+- **06 Correct Nest:** mv-06 started ~04:50 UTC (port 5270, branch next-mv-06) in 10's slot.
+- **Kit (director):** abc880b5 the lyric ground stays fully on through a hand-off (no blink between close lines; No. 12 br 209.9).
 - **05 Ice Cream:** mv-05 started ~04:30 UTC (port 5268, branch next-mv-05) in 17's slot.
 
 ## Next waves (as builders finish)
