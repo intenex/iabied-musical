@@ -91,6 +91,8 @@ const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.
 const END_TILT = 0.42;
 /** END: the slips land this long after the last tag ends */
 const END_LAND = 0.35;
+/** END: the second slip waits until this long after the last tag's last word (the read-along has gone by then) */
+const LAST_LINE_CLEAR = 2.5;
 /** where the read-along sits per shot (fraction of frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   P: { l: 0.95, p: 0.955 },
@@ -163,7 +165,10 @@ const section: CinemaSection = {
     const page = F.S.page;
     page.writeHeader(-20, -10);
     const tEnd = (T.tags[1]?.t1 ?? T.end) + END_LAND;
-    endSlips(page, tEnd);
+    // the second slip (what's next, the title) lands once the song's last line has left the screen, so the two never
+    // overlap (kit/lyrics.ts holds the last line ~2.2 s after its last word)
+    const lastWord = (T.tags[1]?.t1 ?? T.end);
+    endSlips(page, tEnd, Math.max(tEnd + 0.55, lastWord + LAST_LINE_CLEAR));
     const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41 });
     const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[k] }));
     ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys });
