@@ -53,6 +53,14 @@ def pairs_for(nn):
 
 def state():
     sha = open(os.path.join(CUR, 'SHA')).read().strip() if os.path.exists(os.path.join(CUR, 'SHA')) else ''
+    # renderall.log: a 'start NN id tag' with no later 'done'/'FAIL' for it is rendering now (render.ts writes the mp4 only at the end)
+    busy = set()
+    log = os.path.join(CUR, 'logs', 'renderall.log')
+    if os.path.exists(log):
+        for line in open(log):
+            w = line.split()
+            if len(w) >= 5 and w[1] in ('start', 'done', 'FAIL'):
+                (busy.add if w[1] == 'start' else busy.discard)((w[2], w[4]))
     res = []
     for f in FILMS:
         nn = f"{f['n']:02d}"
@@ -69,7 +77,7 @@ def state():
             rel = f"{f['id']}-{tag}.mp4"
             if os.path.exists(os.path.join(REL, rel)):
                 d['release_' + tag] = 'release/' + rel
-        d['rendering'] = [t for t in ('720p', '720x1280') if os.path.exists(os.path.join(CUR, f"{nn}-{f['id']}-{t}.tmp.mp4"))]
+        d['rendering'] = [t for t in ('720p', '720x1280') if (nn, t) in busy]
         d['pairs'] = pairs_for(nn)
         res.append(d)
     return {'sha': sha, 'films': res, 'feedback': read_feedback()}
