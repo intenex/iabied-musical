@@ -52,6 +52,9 @@ import type { OutroTimes } from './bd-time.ts';
 const LINE_BARS = [0, 2, 4, 5];
 /** line 1 lands this long after the swell's hit */
 const LINE1_LAG = 0.7;
+/** THE STORY YOU JUST HEARD prints this long after line 1 (once the last sung line, which holds about 2 s past its
+ * end, has left the bottom of the frame: r1 printed it while that line was still there) */
+const TAG1_IN = 1.25;
 /** each line is engraved letter by letter over this long (s) */
 const ENGRAVE = 1.1;
 /** the story's road lights from its source to the sea over this long after the swell (s) */
@@ -391,7 +394,7 @@ export class Coda {
       const q = cin.project(p);
       callout(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, '', a * out, '#9DBBFF', k1);
     };
-    tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + 0.4, l1 + 0.9)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? 60 : 120, -70);
+    tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + TAG1_IN, l1 + TAG1_IN + 0.5)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? 60 : 120, -70);
     tag(v3(SEA_C.x, 0.2, SEA_C.z), E_OUTRO.ending, smooth(seg(t, l3 + 0.2, l3 + 0.7)) * (1 - smooth(seg(t, l4 + 1, l4 + 1.8))), cin.portrait ? 80 : 160, 60);
     tag(this.pathAt(0.3), E_OUTRO.begin, smooth(seg(t, l4 + DRAIN * 0.7, l4 + DRAIN * 0.7 + 0.6)), cin.portrait ? 70 : 140, -60);
     // the spark at the story's source: lit on the hit, before its light runs downhill; it waits there at the end
