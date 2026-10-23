@@ -29,6 +29,9 @@ import { introState } from './intro-print.ts';
 // ---------------------------------------------------------------- tweakables
 /** the baren's radius (design px) */
 export const BAREN_R = 96;
+/** the baren's motion blur: copies across the shutter, and the shutter (fraction of a frame, as the Cinema's 0.5) */
+const BAREN_BLUR = 16;
+const BAREN_SHUTTER = 0.5;
 /** the AFTER NO. 11 slip: box as fractions of the image area (l = 16:9, p = 9:16) */
 export const SLIP_BOX = { l: { x: 0.06, y: 0.07, w: 0.36, h: 0.15 }, p: { x: 0.07, y: 0.07, w: 0.62, h: 0.11 } };
 /** where the read-along sits while the sheet is blank (a dedication, centred low) */
@@ -85,13 +88,62 @@ export function hudIntro(cin: Parameters<typeof frame>[0], T: IntroTimes, t: num
     const ih = r.h - 2 * m;
     slip(cin.hud, { x: r.x + m + B.x * iw, y: r.y + m + B.y * ih, w: B.w * iw, h: B.h * ih }, A_INTRO.after, { id: 'world/intro/after', reveal: s.slip, sub: A_INTRO.afterSub, size: cin.portrait ? 34 : 30, voice: 'caption' });
   }
-  // the baren rubbing the pass
+  // the baren rubbing the pass. It crosses the sheet fast (a row every half second), so it is drawn with motion
+  // blur: BAREN_BLUR copies across the shutter, averaged in an offscreen buffer (each copy drawn whole, then added
+  // in at 1/N, so the smear's both ends fade evenly). r1 drew one sharp disc per frame, which strobed across the
+  // sheet in 160 px jumps.
   if (s.baren) {
-    const p = barenAt(cin, s.baren.u);
-    // the sheet is smaller than the frame during the passes: the pad's path is scaled onto it
     const r = sheetRect(cin, sheet);
-    const x = r.x + ((p.x - 0) / cin.W) * r.w;
-    const y = r.y + (p.y / cin.H) * r.h;
-    baren(cin.hud, x, y, BAREN_R * s.sheet, { rot: t * 1.7 + s.baren.pass, alpha: s.baren.alpha, lift: s.baren.lift });
+    const pads: { x: number; y: number; rot: number; alpha: number; lift: number }[] = [];
+    for (let k = 0; k < BAREN_BLUR; k++) {
+      const tk = t + ((k + 0.5) / BAREN_BLUR - 0.5) * (BAREN_SHUTTER / 30);
+      const sk = introState(T, tk);
+      if (!sk.baren) continue;
+      const p = barenAt(cin, sk.baren.u);
+      // the sheet is smaller than the frame during the passes: the pad's path is scaled onto it
+      pads.push({ x: r.x + (p.x / cin.W) * r.w, y: r.y + (p.y / cin.H) * r.h, rot: tk * 1.7 + sk.baren.pass, alpha: sk.baren.alpha, lift: sk.baren.lift });
+    }
+    blurredBaren(cin.hud, pads, BAREN_R * s.sheet, BAREN_BLUR);
   }
+}
+
+/** scratch canvases for the baren's motion blur (one copy, and the running average) */
+let padOne: HTMLCanvasElement | null = null;
+let padSum: HTMLCanvasElement | null = null;
+/** draw the baren at each of `pads` (design units) as one motion-blurred stroke: the average of the copies */
+function blurredBaren(c: CanvasRenderingContext2D, pads: { x: number; y: number; rot: number; alpha: number; lift: number }[], R: number, n: number) {
+  if (!pads.length) return;
+  const m = c.getTransform();
+  const pad = R * 1.7;
+  const x0 = Math.min(...pads.map((p) => p.x)) - pad;
+  const y0 = Math.min(...pads.map((p) => p.y)) - pad;
+  const x1 = Math.max(...pads.map((p) => p.x)) + pad;
+  const y1 = Math.max(...pads.map((p) => p.y)) + pad;
+  const W = Math.ceil((x1 - x0) * m.a);
+  const H = Math.ceil((y1 - y0) * m.d);
+  padOne ??= document.createElement('canvas');
+  padSum ??= document.createElement('canvas');
+  for (const cv of [padOne, padSum]) {
+    if (cv.width < W) cv.width = W;
+    if (cv.height < H) cv.height = H;
+  }
+  const one = padOne.getContext('2d')!;
+  const sum = padSum.getContext('2d')!;
+  sum.setTransform(1, 0, 0, 1, 0, 0);
+  sum.clearRect(0, 0, W, H);
+  sum.globalCompositeOperation = 'lighter';
+  for (const p of pads) {
+    one.setTransform(1, 0, 0, 1, 0, 0);
+    one.clearRect(0, 0, W, H);
+    one.setTransform(m.a, 0, 0, m.d, -x0 * m.a, -y0 * m.d);
+    baren(one, p.x, p.y, R, { rot: p.rot, alpha: p.alpha, lift: p.lift });
+    sum.globalAlpha = 1 / n;
+    sum.drawImage(padOne, 0, 0, W, H, 0, 0, W, H);
+  }
+  sum.globalAlpha = 1;
+  sum.globalCompositeOperation = 'source-over';
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(padSum, 0, 0, W, H, x0 * m.a + m.e, y0 * m.d + m.f, W, H);
+  c.restore();
 }
