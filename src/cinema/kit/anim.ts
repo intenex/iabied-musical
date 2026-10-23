@@ -15,6 +15,11 @@ export const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math
 export const easeOutBack = (x: number, s = 1.70158) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
 /** exponential decay of an impulse at t0 (0 before) */
 export const hit = (t: number, t0: number, tau = 0.12) => (t < t0 ? 0 : Math.exp(-(t - t0) / tau));
+/** hit() for camera moves: the envelope rises over `attack` s, then decays, so a kick keyed to an impact never
+ * jumps a centimetre between two frames (hit() starts at 1: right for light and glow flashes, wrong for the camera;
+ * from No. 08's kick.ts, 2026-10-23) */
+export const softHit = (t: number, t0: number, tau = 0.12, attack = 0.08) =>
+  t < t0 ? 0 : (1 - Math.exp(-(t - t0) / attack)) * Math.exp(-(t - t0) / tau);
 /** damped spring response to a step at t0 (0 -> 1 with overshoot) */
 export const spring = (t: number, t0: number, freq = 3, damp = 0.35) => {
   if (t < t0) return 0;
