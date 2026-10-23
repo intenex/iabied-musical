@@ -83,6 +83,8 @@ const E_UNROLL = 0.9;
 /** G: the flood: letters, start (after "neighborhood"), end, first and last rate (letters/s) */
 const FLOOD_N = 180;
 const FLOOD_RATE: [number, number] = [7, 110];
+/** G: each flood letter's flight from the tube to the pile (s) */
+const FLOOD_FLIGHT = 0.34;
 /** G: the shots' cut points (s after the flood starts) */
 const G2_AT = 0.85;
 const G3_AT = 1.65;
@@ -567,7 +569,10 @@ const section: CinemaSection = {
     if (flooding) {
       for (let i = 0; i < FLOOD_N; i++) {
         const ts = floodShot(i);
-        const p = pour(t, i, ts - i / 10, 10, mouth, PILE, { dur: 0.34, thick: PILE_THICK });
+        const p = pour(t, i, ts - i / 10, 10, mouth, PILE, { dur: FLOOD_FLIGHT, thick: PILE_THICK });
+        // (the polish pass: in H the camera sits in front of the tube's mouth, so the flood's last letters, still in
+        // flight at the cut, flew through the lens as a full-frame smear: they're gone in H)
+        if (s === 'H' && t < ts + FLOOD_FLIGHT) p.show = 0;
         W.pile.pose(i, p);
       }
       W.pile.commit();
