@@ -42,7 +42,9 @@ const TABS = { t0: 0.6, t1: 1.8 };
 /** H1, the wide from the back rows (until the cut, s), and H2: from the aisle (z, m), the push into the screen
  *  from the cut to "Folks," */
 const WIDE = { cut: 1.62, pos: new THREE.Vector3(0.7, 4.6, 21.6), tgt: new THREE.Vector3(0, 4.4, -2), ptgt: new THREE.Vector3(0, 3.2, -2), drift: 1.1, fov: 52, pfov: 74 };
-const DRIFT = { z0: 13.6 };
+/** H2's push starts from the aisle at z0 (16:9) / z0P (9:16: nearer, so the narrow frame's push stays a glide; r1's
+ *  9:16 push from 13.6 m peaked at 62 px a frame) */
+const DRIFT = { z0: 13.6, z0P: 10.4 };
 /** the film's grain and weave fade in over the push's last stretch (s before "Folks,") */
 const FILM_IN = 0.75;
 /** the house lights: up at the start, down (dim) as the projector strikes */
@@ -179,8 +181,9 @@ const section: CinemaSection = {
       } else {
         // H2: from the aisle mid-house, the push into the screen as the film takes over
         const fov = portrait ? 66 : 42;
-        const aisleY = 1.25 + HOUSE.rows.rise * Math.round((DRIFT.z0 - HOUSE.rows.z0) / HOUSE.rows.dz);
-        const p0 = new THREE.Vector3(0.05, aisleY, DRIFT.z0);
+        const z0 = portrait ? DRIFT.z0P : DRIFT.z0;
+        const aisleY = 1.25 + HOUSE.rows.rise * Math.round((z0 - HOUSE.rows.z0) / HOUSE.rows.dz);
+        const p0 = new THREE.Vector3(0.05, aisleY, z0);
         const tg0 = new THREE.Vector3(0, HOUSE.screen.cy - 0.6, HOUSE.screen.z);
         // where the screen fills the frame (16:9: its width; 9:16: its height)
         const half = (fov * Math.PI) / 360;

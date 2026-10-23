@@ -75,14 +75,19 @@ export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.1
 /** F6a: the cut from the first pair of gauges (lead, ship) to the second (dose, radio) comes this long before "be" */
 export const ROW_CUT_LEAD = 0.04;
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
+/** O5: the end card's framing starts this much wider (fraction of the distance) and eases in as the playbill pastes */
+export const END_PULL = 0.06;
 export const GLIDE = {
   order: ['ethyl', 'steamer', 'doily', 'news', 'kettle'] as const,
   /** arrivals: seconds after "that!" ends (the button's downbeats: ≈219.50, 221.33, 223.15, 224.98, 226.80) */
   arrive: [1.72, 3.55, 5.37, 7.2, 9.02],
   /** each move between ads takes this long (s) */
   move: 0.75,
-  /** the cut from his exit to the first ad comes this long before its downbeat (s) */
+  /** each cut (his exit → the first ad, ad → ad) comes this long before its downbeat (s) */
   cutLead: 0.04,
+  /** the slow push while an ad is read (fraction of the way in), and how long the last ad holds before the end card */
+  push: 0.04,
+  lastHold: 0.6,
   /** how much of the frame's width an ad fills (16:9) / (9:16) */
   fill: 0.86,
   fillP: 0.92,
@@ -311,7 +316,6 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   // O4 the band's button: a glide across the curtain's other ads, arriving on each downbeat, holding while it's read
   {
     const fov = P ? 56 : 30;
-    const keys: CamKey[] = [];
     const frameOf = (id: (typeof GLIDE.order)[number]) => {
       const r = CURTAIN.ads[id];
       const c = rectCentre(r);
@@ -320,17 +324,15 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       const lift = id === 'doily' ? GLIDE.doilyLift : id === 'steamer' ? GLIDE.steamerLift : -0.35;
       return { pos: c.clone().add(V(0, lift, d)), tgt: c.clone().add(V(0, -0.05, 0)) };
     };
-    // (r2: r1 glided from his exit to the first ad in 0.5 s, up to 41 px a frame; now a cut on the first downbeat)
-    const tStart = T.thatEnd + GLIDE.arrive[0] - GLIDE.cutLead;
+    // (r2: r1 GLIDED between the ads in 0.75 s each, up to 100 px a frame: whip pans. Now each ad is its own shot,
+    // cut on the button's downbeat, with a slow push while it's read)
     GLIDE.order.forEach((id, i) => {
       const f = frameOf(id);
-      const ta = i === 0 ? tStart : T.thatEnd + GLIDE.arrive[i];
-      keys.push({ t: ta, ...f, fov });
+      const ta = T.thatEnd + GLIDE.arrive[i] - GLIDE.cutLead;
       const next = GLIDE.arrive[i + 1];
-      const hold = next ? T.thatEnd + next - GLIDE.move : ta + 0.6;
-      keys.push({ t: hold, pos: f.pos.clone().lerp(f.tgt, 0.03), tgt: f.tgt, fov });
+      const tb = next ? T.thatEnd + next - GLIDE.cutLead : ta + GLIDE.lastHold;
+      S({ id: `O4 ad ${id}`, from: ta, ap: 0.018, keys: [{ t: ta, ...f, fov }, { t: tb, pos: f.pos.clone().lerp(f.tgt, GLIDE.push), tgt: f.tgt, fov }] });
     });
-    S({ id: 'O4 glide', from: tStart, ap: 0.018, keys });
   }
   // O5 the end card: back to the centre; the playbill unrolls on the button's last phrase and holds to the last frame
   {
@@ -338,18 +340,19 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const ct = CURTAIN.cartouche;
     const ec = curtainPt(END.cx, END.cy);
     const d = P ? distForW(END.w, fov, aspect, 0.86) : distFor(END.h, fov, 0.84);
-    const t0 = T.thatEnd + GLIDE.arrive[GLIDE.arrive.length - 1] + 0.6;
+    // (r2: a cut to the curtain's centre after the last ad, then a slow push as the playbill pastes; r1 swung across
+    // from the last ad in 0.8 s, up to 66 px a frame)
+    const t0 = T.thatEnd + GLIDE.arrive[GLIDE.arrive.length - 1] - GLIDE.cutLead + GLIDE.lastHold;
     const at = END_PASTE.at(T);
-    const g = shots[shots.length - 1].keys;
-    const last = g[g.length - 1];
+    const endPos = ec.clone().add(V(0, -0.15, d));
     S({
       id: 'O5 end card',
       from: t0,
       ap: 0.012,
       keys: [
-        { t: t0, pos: last.pos.clone(), tgt: last.tgt.clone(), fov: last.fov },
-        { t: at - 0.05, pos: ec.clone().add(V(0, -0.15, d)), tgt: ec, fov },
-        { t: T.end, pos: ec.clone().add(V(0, -0.15, d)), tgt: ec, fov },
+        { t: t0, pos: endPos.clone().lerp(ec, -END_PULL), tgt: ec, fov },
+        { t: at + 0.6, pos: endPos, tgt: ec, fov },
+        { t: T.end, pos: endPos, tgt: ec, fov },
       ],
     });
   }

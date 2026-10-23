@@ -21,8 +21,9 @@ import { shotsFor, camAt, type Shot } from './e-cam.ts';
  *   O2 213.62  "Took the whole world banning it to fix that one.": the notice unrolls over the icebox on "banning"
  *              (BANNED WORLDWIDE · MONTREAL, 1987), the hole begins to close; the IT WORKED. snipe on "one"
  *   O3 216.82  "Imagine that!": the icebox winks; he tips his boater and walks off
- *   O4 ≈218.9  the band's button: a glide across the other ads (ETHYL, the unsinkable steamer, the two-week pause,
- *              TEENY-TONE NEWS, the teakettle), arriving on the downbeats; the glow and smoke under the hem
+ *   O4 ≈219.5  the band's button: the other ads (ETHYL, the unsinkable steamer, the two-week pause, TEENY-TONE NEWS,
+ *              the teakettle), a cut to each on the button's downbeats, a slow push while it's read (r2: r1 whipped
+ *              between them); the glow and smoke under the hem
  *   O5 ≈228.4  the end card: a playbill unrolls over the centre; held still to the last frame (≥ 5 s)
  * Words: copy.ts › E_CURTAIN, E_END (+ SHARED.freon, SHARED.endCard, SHARED.newsreel). Edit map: ../EDIT.md › E.
  */
@@ -43,15 +44,6 @@ const ST = new WeakMap<SectionCtx, St>();
 function shotsOf(s: St, portrait: boolean) {
   const k = portrait ? 'port' : 'land';
   return (s.shots[k] ??= shotsFor(s.st, portrait));
-}
-
-/** is t inside a fast move of the glide (between ads) */
-function gliding(s: St, P: boolean, t: number) {
-  const sh = shotsOf(s, P).find((x) => x.id.startsWith('O4'));
-  if (!sh) return false;
-  const k = sh.keys;
-  for (let i = 1; i < k.length; i += 2) if (t > k[i - 1].t && t < k[i].t) return true;
-  return false;
 }
 
 const section: CinemaSection = {
@@ -78,7 +70,6 @@ const section: CinemaSection = {
     const T = s.st.T;
     const c = s.st.curtain;
     if (c.down(t) > 0 && c.down(t) < 1) return SHUTTER_FAST;
-    if (gliding(s, ctx.cin.portrait, t)) return SHUTTER_FAST;
     if (t > T.banning - 0.2 && t < T.one + 0.4) return SHUTTER_FAST;
     return 0.5;
   },
