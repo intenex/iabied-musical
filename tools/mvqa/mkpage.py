@@ -4,11 +4,11 @@
 '<slug>-new-720p.mp4' / '<slug>-new-720x1280.mp4'. Run from anywhere: python3 tools/mvqa/mkpage.py"""
 import os, re, html, glob
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "out", "review", "mv")
-TITLES = {'04': 'Go Hard', '07': 'Hopes and Copes', '08': 'Point a Stick', '09': 'Could a Superintelligence Do That?',
+TITLES = {'01': 'Easy Call', '04': 'Go Hard', '07': 'Hopes and Copes', '08': 'Point a Stick', '09': 'Could a Superintelligence Do That?',
   '10': 'Sixteen Hours', '11': 'Sable-Mini', '12': "The World Doesn't End When You Die", '13': 'First Try',
   '14': 'Prompt Critical', '15': 'Lead Into Gold', '16': "I Don't Want to Be Alarmist", '17': 'Ladder in the Dark',
   '18': 'Shut It Down', '19': "Where There's Life", '05': 'Ice Cream', '06': 'Correct Nest'}
-SLUGS = {'04': 'go-hard', '07': 'hopes-and-copes', '08': 'point-a-stick', '09': 'could-a-superintelligence-do-that',
+SLUGS = {'01': 'easy-call', '04': 'go-hard', '07': 'hopes-and-copes', '08': 'point-a-stick', '09': 'could-a-superintelligence-do-that',
   '10': 'sixteen-hours', '11': 'sable-mini', '12': 'the-world-doesnt-end-when-you-die', '13': 'first-try',
   '14': 'prompt-critical', '15': 'lead-into-gold', '16': 'i-dont-want-to-be-alarmist', '17': 'ladder-in-the-dark',
   '18': 'shut-it-down', '19': 'where-theres-life', '05': 'ice-cream', '06': 'correct-nest'}
