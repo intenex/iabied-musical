@@ -4,6 +4,7 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, lerp, path, seg, shake, smooth } from '../../../kit/anim.ts';
+import { smoothPose } from './camsmooth.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
 import { lamp, lampWarm } from './intro-look.ts';
 import { Paper, type TypedChar } from './intro-paper.ts';
@@ -42,6 +43,10 @@ const RETURN_AFTER = 0.55;
 const LAMP_OFF_AFTER_M = 0.2;
 /** sub-frames per frame */
 const SAMPLES = 16;
+/** the descent to the m is averaged over this long (Gaussian sigma, s) so its path's segment joins don't lurch (speed
+ * steps at ~221.6 and ~222.5 s); the smoothing eases in and out over DESCENT_SMOOTH_EASE at the move's ends */
+const DESCENT_SMOOTH = 0.12;
+const DESCENT_SMOOTH_EASE = 0.6;
 /** the grade (the fade in from the storm's blackout is added in update) */
 const GRADE = {
   exposure: 1.0,
@@ -212,18 +217,30 @@ const section: CinemaSection = {
     // anchored to the page, not the carriage (no whip on the return)
     const A = new THREE.Vector3(X0 + CHAR_W * 6, P0.y, P0.z);
     const M = new THREE.Vector3(mX, P0.y, P0.z);
-    const e = easeInOutCubic(seg(t, T0, tM + 0.15));
-    const pos = path(
-      [
-        A.clone().add(new THREE.Vector3(-30, 42, 105).multiplyScalar(pk)),
-        A.clone().add(new THREE.Vector3(-16, 18, 46).multiplyScalar(pk)),
-        A.clone().add(new THREE.Vector3(-6, 5, 15).multiplyScalar(pk)),
-        portrait ? M.clone().add(new THREE.Vector3(-4.6, 1.1, 2.6)) : M.clone().add(new THREE.Vector3(-2.6, 0.8, 3.4)),
-      ],
-      e,
-    );
     const tEnd = portrait ? M.clone().add(new THREE.Vector3(-0.9, 0.25, 0)) : M.clone().add(new THREE.Vector3(0.3, 0.1, 0));
-    const tgt = path([A.clone().add(new THREE.Vector3(-6, -3, -3)), A.clone().add(new THREE.Vector3(-2, -1.5, -1)), A.clone().add(new THREE.Vector3(0.5, -0.3, 0)), tEnd], e);
+    const camAt = (x: number) => {
+      const e = easeInOutCubic(seg(x, T0, tM + 0.15));
+      const pos = path(
+        [
+          A.clone().add(new THREE.Vector3(-30, 42, 105).multiplyScalar(pk)),
+          A.clone().add(new THREE.Vector3(-16, 18, 46).multiplyScalar(pk)),
+          A.clone().add(new THREE.Vector3(-6, 5, 15).multiplyScalar(pk)),
+          portrait ? M.clone().add(new THREE.Vector3(-4.6, 1.1, 2.6)) : M.clone().add(new THREE.Vector3(-2.6, 0.8, 3.4)),
+        ],
+        e,
+      );
+      const tgt = path([A.clone().add(new THREE.Vector3(-6, -3, -3)), A.clone().add(new THREE.Vector3(-2, -1.5, -1)), A.clone().add(new THREE.Vector3(0.5, -0.3, 0)), tEnd], e);
+      return { pos, tgt };
+    };
+    const e = easeInOutCubic(seg(t, T0, tM + 0.15));
+    const { pos, tgt } = camAt(t);
+    // round off the descent's speed corners where its path segments join (camsmooth.ts); none at the move's ends
+    const sw = smooth(seg(t, T0, T0 + DESCENT_SMOOTH_EASE)) * (1 - smooth(seg(t, tM + 0.15 - DESCENT_SMOOTH_EASE, tM + 0.15)));
+    if (sw > 0) {
+      const s = smoothPose(camAt, t, DESCENT_SMOOTH);
+      pos.lerp(s.pos, sw);
+      tgt.lerp(s.tgt, sw);
+    }
     pos.add(shake(t, 0.02 + 0.02 * (1 - e), 13));
     const d = pos.distanceTo(tgt);
     cin.shot(pos, tgt, { fov: portrait ? 46 : 30, aperture: 0.04 * Math.pow(d / 6, 0.7), focus: d });

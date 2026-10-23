@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { smoothPose } from './camsmooth.ts';
 import { lockToCuts } from './cutlock.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, path, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
@@ -40,6 +41,10 @@ const FB_END = 9.677;
 const T_C = 4.5;
 /** shot C: the crane ends (shot D's glide takes over) */
 const T_C1 = 7.55;
+/** the crane (C) is averaged over this long (Gaussian sigma, s) so its path's segment joins don't lurch (a 28 -> 57
+ * px/frame jump at ~5.9 s); the smoothing eases in and out over CRANE_SMOOTH_EASE at the crane's ends */
+const CRANE_SMOOTH = 0.08;
+const CRANE_SMOOTH_EASE = 0.5;
 /** shot D: the title swarm launches (overlaps the end of the crane) */
 const T_D = 7.05;
 /** the instrument's bars start to rise and jitter ("thinking") before the m */
@@ -398,6 +403,13 @@ const section: CinemaSection = {
     } else if (t < T_C1 || !camCEnd) {
       const Pend = P0.clone().setX(P0.x + carriageS(T_C));
       cam = camC(t, Pend, portrait);
+      // round off the crane's speed corners (camsmooth.ts): full strength mid-move, none at its ends
+      const w = smooth(seg(t, T_C, T_C + CRANE_SMOOTH_EASE)) * (1 - smooth(seg(t, T_C1 - CRANE_SMOOTH_EASE, T_C1)));
+      if (w > 0) {
+        const s = smoothPose((x) => camC(x, Pend, portrait), t, CRANE_SMOOTH);
+        cam.pos.lerp(s.pos, w);
+        cam.tgt.lerp(s.tgt, w);
+      }
     } else {
       // D: glide forward over the plain, rising toward the title
       const u = easeInOutCubic(seg(t, T_C1, tEnd + 0.4));

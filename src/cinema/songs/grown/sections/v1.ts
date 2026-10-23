@@ -44,6 +44,13 @@ const LYRIC_LEAD = 0.4;
 const RECIPE_AT = ['turn', 'fill', 'call', 'mult', 'every', 'out', 'wrong', 'hero'];
 /** the recipe row that turns red while active (LOSS) */
 const LOSS_STEP = 6;
+/** the S1 drift hands over to the S2 orbit over this lead before "turn" (+0.8 s after): fov and aperture ease across too */
+const S2_BLEND_LEAD = 0.1;
+/** the overview's aim sinks this far as it ends; the cascade starts from the overview's own camera (no one-frame drop) */
+const OVER_AIM_DROP = 0.3;
+/** 9:16 only: the stack's tilt down (aim height, world units) so it sits mid-frame; eased in over the overview and out
+ * over the ReLU push (was switched on and off in one frame at the cascade's ends: 93 and 65 px jumps) */
+const PORTRAIT_TILT = 1.8;
 /** the base grade; the lamp being swallowed by blue (`swallow`) and the red flash on "Wrong" ride on it in update */
 const GRADE = {
   exposure: 1.0,
@@ -181,12 +188,13 @@ function camAt(t: number, portrait: boolean): Cam {
     for (let i = 0; i < 3; i++) slam = Math.max(slam, slamOf(tt, i));
     return { pos, tgt: tgtCards.clone(), fov: 32 * fovP, ap: 0.045, focus: r - 0.55 * slam };
   };
-  if (t < Wt.turn) return s1(t);
+  if (t < Wt.turn - S2_BLEND_LEAD) return s1(t);
   if (t < Wt.fill) {
-    const a = s1(Wt.turn + 0.2);
+    // the hand-over starts from S1's own pose (it used to start 3% in, with S2's lens: a 41 px jump on "turn")
+    const a = s1(Math.min(t, Wt.turn + 0.2));
     const b = s2(t);
-    const k = smooth(seg(t, Wt.turn - 0.1, Wt.turn + 0.8));
-    return { pos: a.pos.lerp(b.pos, k), tgt: a.tgt.lerp(b.tgt, k), fov: b.fov, ap: b.ap, focus: lerp(a.pos.distanceTo(a.tgt), b.focus!, k) };
+    const k = smooth(seg(t, Wt.turn - S2_BLEND_LEAD, Wt.turn + 0.8));
+    return { pos: a.pos.lerp(b.pos, k), tgt: a.tgt.lerp(b.tgt, k), fov: lerp(a.fov, b.fov, k), ap: lerp(a.ap, b.ap, k), focus: lerp(a.pos.distanceTo(a.tgt), b.focus!, k) };
   }
   // S3: pull back fast; the field runs to the horizon
   const s3 = (tt: number): Cam => {
@@ -215,7 +223,8 @@ function camAt(t: number, portrait: boolean): Cam {
     const tgt = new THREE.Vector3(0, 3.4, 12).lerp(new THREE.Vector3(-0.8, 3.6, 13), u);
     const d = lerp(31, 24, u) * pk;
     const pos = orbit(tgt, lerp(0.95, 0.52, u), lerp(0.36, 0.22, u), d);
-    tgt.y -= 0.3 * u;
+    tgt.y -= OVER_AIM_DROP * u;
+    if (portrait) tgt.y -= PORTRAIT_TILT * u;
     return { pos, tgt, fov: 40 * fovP, ap: 0.05, focus: pos.distanceTo(paneC(0)) };
   };
   if (t < tOver) {
@@ -232,9 +241,10 @@ function camAt(t: number, portrait: boolean): Cam {
     const u = easeInOutCubic(seg(tt, Wt.mult - 0.05, cascEnd));
     const tgt = new THREE.Vector3(-0.8, 3.3, 13).lerp(new THREE.Vector3(-0.4, 3.5, 19.5), u);
     const d = lerp(24, 21.5, u) * pk;
-    const pos = orbit(tgt, lerp(0.52, 0.47, u), 0.22, d);
+    // orbit the overview's last pivot at first (OVER_AIM_DROP above the aim), so the cut-free hand-over has no jump
+    const pos = orbit(tgt.clone().setY(tgt.y + OVER_AIM_DROP * (1 - u)), lerp(0.52, 0.47, u), 0.22, d);
     // portrait: tilt down a touch so the stack sits in the middle of the tall frame
-    if (portrait) tgt.y -= 1.8;
+    if (portrait) tgt.y -= PORTRAIT_TILT;
     return { pos, tgt, fov: 40 * fovP, ap: 0.06 };
   };
   if (t < cascEnd) {
@@ -244,10 +254,13 @@ function camAt(t: number, portrait: boolean): Cam {
   // S6: face the last pane for the ReLU
   const relu = (tt: number) => {
     const c = cascade(cascEnd);
-    const u = smooth(seg(tt, cascEnd - 0.1, Wt.zero - 0.05));
+    // starts from rest where the cascade ends (it started 0.1 s early: a kink, and in 9:16 a 65 px drop)
+    const u = smooth(seg(tt, cascEnd, Wt.zero - 0.05));
     const tgt = c.tgt.clone().lerp(paneC(NPANE - 1).add(new THREE.Vector3(0, 0.1, 0)), u);
     const d = lerp(21.5 * pk, 10.8 * (portrait ? 1.7 : 1), u) - 0.5 * seg(tt, Wt.zero, Wt.out);
-    const pos = orbit(tgt, lerp(0.47, 0.42, u), lerp(0.22, 0.08, u), d);
+    // orbit the cascade's own pivot at first (9:16: the tilt's aim offset eases out)
+    const pivot = portrait ? tgt.clone().setY(tgt.y + PORTRAIT_TILT * (1 - u)) : tgt;
+    const pos = orbit(pivot, lerp(0.47, 0.42, u), lerp(0.22, 0.08, u), d);
     return { pos, tgt, fov: 40 * fovP, ap: lerp(0.06, 0.05, u), focus: lerp(focusOn(pos, Math.round(leadPane(tt))), focusOn(pos, NPANE - 1), u) };
   };
   if (t < Wt.out) return relu(t);
