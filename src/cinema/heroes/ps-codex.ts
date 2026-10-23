@@ -60,6 +60,7 @@ import { CORE_AT, CORE_MARGIN, CORE_SHAPE, CORNER_I, HAMMER, HAMMER_MARGIN, PROP
  *     hold?: 'none'|'conch'|'brush'|'stick'|'whetstone',  // what the near hand holds (lookout: conch by default;
  *                                              //   the brush to draw with; skeptic: the driftwood stick, the whetstone)
  *     propGrip?: number,                       // the held prop's angle in the hand (rad; default continues the forearm)
+ *     propAngle?: number, propTipToWorld?,     // the prop's absolute angle, and its tip put on a world point (the hand follows)
  *     grip?: number,                           // the weapon's angle in the far hand (rad, relative to the forearm: 0 points
  *                                              //   back along the forearm, PI continues past the fist; default PI-0.55
  *                                              //   for the sword, 0.08 for a spear; seated: across the knees)
@@ -1901,6 +1902,12 @@ export interface FigurePose {
   hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone';
   /** the held prop's angle in the hand (rad, like grip; default continues the forearm) */
   propGrip?: number;
+  /** the held prop's absolute angle in the drawing (rad; 0 points it straight up, PI straight down): overrides
+   *  propGrip, so the prop keeps its angle in the world whatever the arm does (a brush held to the paper) */
+  propAngle?: number;
+  /** put the held prop's TIP on a world point (with propAngle, or straight down): the hand is solved from it,
+   *  so the brush's point, not the fist, touches (overrides armTo / armToWorld) */
+  propTipToWorld?: THREE.Vector3Like;
   /** 0..1 (lookout, skeptic) kneeling: the near knee down, the far foot planted (≥ 0.5 swaps the legs) */
   kneel?: number;
   /** put a hand on a point instead of giving arm angles: drawing space (cm, the standing figure's frame: feet at
@@ -1936,6 +1943,8 @@ function ik2(S: P2, L1: number, L2: number, T: P2, bend: number): [number, numbe
 }
 const ARM_L1 = 26;
 const ARM_L2 = 26.5;
+/** a held prop's tip, cm from the grip along it (propTipToWorld) */
+const PROP_TIP: Record<string, number> = { brush: 32, stick: 108, conch: 0, whetstone: 0, none: 0 };
 /** how far the body drops to sit on the stone / to kneel (m) */
 const SEAT_DROP = 0.44;
 const KNEEL_DROP = 0.38;
@@ -2137,11 +2146,17 @@ export class CodexFigure {
       P.body.worldToLocal(v);
       return [v.x * 100, v.y * 100];
     };
-    if (p.armToWorld) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.armToWorld)), bend);
+    if (p.propTipToWorld) {
+      // the tip on the point: the grip sits PROP_TIP back along the prop's absolute angle
+      const th = p.propAngle ?? Math.PI;
+      const L = PROP_TIP[p.hold ?? 'none'] ?? 0;
+      const tip = worldToDrawing(p.propTipToWorld);
+      arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso([tip[0] + Math.sin(th) * L, tip[1] - Math.cos(th) * L]), bend);
+    } else if (p.armToWorld) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.armToWorld)), bend);
     else if (p.armTo) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(p.armTo), bend);
     if (p.backArmToWorld) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.backArmToWorld)), bend);
     else if (p.backArmTo) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(p.backArmTo), bend);
-    const ik = seated || !!(p.armTo || p.armToWorld);
+    const ik = seated || !!(p.armTo || p.armToWorld || p.propTipToWorld);
     // a speaker's near hand beats on the stressed words (not when it holds a point in the world)
     const beat = !ik && v ? v.gesture(t) * talkK : 0;
     Pt.armFU.rotation.z = arm[0] + (ik ? 0 : sway * 0.4) + beat * TALK.beatArm[0];
@@ -2154,7 +2169,7 @@ export class CodexFigure {
     if (Pt.armFHo) Pt.armFHo.visible = !knap && (hold === 'none' || !Pt[hold]);
     if (Pt.armFHf) Pt.armFHf.visible = !!knap || (hold !== 'none' && !!Pt[hold]);
     const propDef = hold === 'conch' ? -Math.PI / 2 : hold === 'stick' ? Math.PI - 0.35 : Math.PI;
-    if (Pt[hold]) Pt[hold].rotation.z = p.propGrip ?? propDef;
+    if (Pt[hold]) Pt[hold].rotation.z = p.propAngle !== undefined ? p.propAngle - torsoRot - Pt.armFU.rotation.z - Pt.armFF.rotation.z : p.propGrip ?? propDef;
     if (knap && Pt.hammer) {
       // the stone leaves the fist along the forearm's line turned by the wrist's flex (drawn along +y: the
       // forearm hangs along -y, so +y continues it past the fist only after a half turn)
