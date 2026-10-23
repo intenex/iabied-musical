@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame, Cinema } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, easeOutBack } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, clamp01 } from '../../../kit/anim.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
@@ -80,8 +80,10 @@ const CITY_CAM = { l: { a: V(-60, 46, 190), b: V(-52, 44, 168), look: V(12, 34, 
 // (further back and less steep than it was: from 15 m the tower's windows floated on a black sky; from across the
 // street the hazy horizon and the neighbours' windows frame it)
 const CITY2_CAM = { l: { a: V(9, 3.0, 36), b: V(7.5, 3.6, 33.5), lookX: -0.45, lookY: 0.4, fov: 46 }, p: { a: V(7, 3.0, 40), b: V(5.5, 3.6, 37.5), lookX: -0.4, lookY: 0.45, fov: 60 } };
-/** TOOL: the badge's size relative to the orb, where it sits (camera-space direction), its fly-in */
-const BADGE = { size: 0.28, dir: V(0.32, 0.22, 0.92), fly: 0.38 };
+/** TOOL: the badge's size relative to the orb, where it sits (camera-space direction: inward enough to stay whole in
+ *  the frame), its fly-in (s: an arc that eases in, no overshoot or spin-up) and the soft press as it pins on (spring
+ *  frequency, damping, how much it squashes: one gentle bump, it used to wobble at 7 Hz) */
+const BADGE = { size: 0.22, dir: V(0.21, 0.07, 0.97), proud: 1.08, fly: 0.5, spin: 1.1, press: { freq: 4, zeta: 0.6, scale: 0.04 } };
 /** CHIP: camera (screen framing fill and aim, UI points) */
 /** CHIP: the whole screen (the news banner up top says what the chip explains away); in 16:9 the phone sits
  *  right of centre (shift, a share of the half-frame) and the read-along on the left */
@@ -382,7 +384,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
         // TOOL: "(mini)" squashes it small for a beat
         const squash = shot === 'TOOL' && Number.isFinite(T.mini2) ? 0.22 * Math.sin(Math.PI * clamp01((t - T.mini2) / 0.55)) * (t > T.mini2 ? 1 : 0) : 0;
-        const badgeHit = shot === 'TOOL' ? springKick(t, T.tool + 0.02, 7, 0.28) : 0;
+        const badgeHit = shot === 'TOOL' ? springKick(t, T.tool + 0.02, BADGE.press.freq, BADGE.press.zeta) : 0;
         const R = ORB_BIG.r * Math.pow(rSmall / ORB_BIG.r, s) * (1 - squash) * (1 + 0.035 * badgeHit);
         const kk = lerp(ORB_BIG.k, rSmall * 0.3, s);
         const C = S.clone().addScaledVector(n, kk);
@@ -412,17 +414,18 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           const cRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize().negate();
           const cUp = new THREE.Vector3().crossVectors(cRight, camDir).normalize().negate();
           const d = camDir.clone().multiplyScalar(BADGE.dir.z).addScaledVector(cRight, BADGE.dir.x * (P ? 0.7 : 1)).addScaledVector(cUp, BADGE.dir.y).normalize();
-          const home = C.clone().addScaledVector(d, R * 1.005);
+          // it sits just proud of the glass (the orb breathes up to 4% and pulses: at 1.005 R its face sank into the glass
+          // and vanished for a frame)
+          const home = C.clone().addScaledVector(d, R * BADGE.proud);
           const u = clamp01((t - (T.tool - BADGE.fly)) / BADGE.fly);
-          const e = u >= 1 ? 1 : easeOutBack(u, 1.2);
+          const e = u >= 1 ? 1 : 1 - Math.pow(1 - u, 3);
           const from = home.clone().addScaledVector(cRight, R * 2.6).addScaledVector(cUp, R * 1.4).addScaledVector(camDir, R * 1.2);
           badge.group.position.copy(from.clone().lerp(home, Math.min(1, e)));
-          badge.group.position.addScaledVector(d, -R * 0.02 * badgeHit);
           const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), d);
-          const spin = (1 - Math.min(1, e)) * 2.4;
+          const spin = (1 - Math.min(1, e)) * BADGE.spin;
           q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -0.25 + spin)).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.0));
           badge.group.quaternion.copy(q);
-          badge.group.scale.setScalar(R * BADGE.size * (u > 0 ? 1 : 0.0001) * (1 + 0.08 * badgeHit));
+          badge.group.scale.setScalar(R * BADGE.size * (u > 0 ? 1 : 0.0001) * (1 - BADGE.press.scale * badgeHit));
           badge.group.visible = u > 0;
         }
       } else if (shot === 'POCKET') {
