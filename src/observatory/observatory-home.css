@@ -61,11 +61,11 @@
   .oh-disclosure-state { gap: 9px; font-size: 10px; }
 }
 
-/* Keep the question beside the start of its instrument, even for taller examples. */
-.oh-home .oh-landscape-stage{grid-template-rows:auto minmax(0,1fr);column-gap:6%;row-gap:0;align-items:start}
-.oh-home .oh-question-intro{grid-column:2;grid-row:1;align-self:start;padding-top:15px;min-width:0}
-.oh-home .oh-question-art{grid-column:1;grid-row:1 / 3}
-.oh-home .oh-question-destination{grid-column:2;grid-row:2;align-self:start;padding-top:0}
+/* Each question opens a working bench: question, instrument, then a way onward. */
+.oh-home .oh-landscape-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:26px;align-items:start;padding:30px 0 27px}
+.oh-home .oh-question-intro{grid-column:1;grid-row:1;align-self:start;padding-top:0;min-width:0}
+.oh-home .oh-question-art{grid-column:1;grid-row:2;padding:24px 0;border-top:1px solid var(--oh-line);border-bottom:1px solid var(--oh-line);background:radial-gradient(ellipse at 24% 25%,color-mix(in srgb,var(--oh-stop) 5%,transparent),transparent 65%)}
+.oh-home .oh-question-destination{grid-column:1;grid-row:3;align-self:start;padding-top:0}
 .ob-app[data-theme="optical"] .oh-home .oh-map-stop{min-height:89px}
 .oh-map-stop>strong{min-width:0}
 .oh-map-stop>strong>small{display:block;margin-top:7px;font:400 12px/1.4 var(--ob-sans);letter-spacing:0;color:#a2b6c8}
@@ -96,3 +96,65 @@
 .oh-question-paging>button:disabled>span{color:inherit}
 @media(max-width:370px){.oh-question-paging{gap:9px}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{gap:7px;font-size:12px}}
 @media(forced-colors:active){.oh-question-paging>span{color:CanvasText}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{color:ButtonText}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button:disabled{color:GrayText}.oh-question-paging>button>span{color:inherit}}
+
+/* The wide bench keeps controls beside the scene they change. The underlying
+   DOM still reads from question to scene, controls, explanation, and onward. */
+@media(min-width:960px){
+  .oh-home .oh-question-art{padding:24px clamp(18px,2vw,28px)}
+  .oh-home .oh-question-intro{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:6%;align-items:start}
+  .oh-question-intro>.oh-eyebrow{grid-column:1 / -1;margin-bottom:12px}
+  .oh-question-intro>h3{grid-column:1;margin:0;max-width:540px;font-size:36px}
+  .oh-question-intro>.oh-stop-description{grid-column:2;max-width:440px;margin:0;font-size:14px;line-height:1.7}
+  .oh-home .oh-question-destination{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:6%;align-items:start}
+  .oh-question-destination .oh-route-action,.oh-question-destination .oh-related-disclosure{max-width:none}
+  .oh-question-destination .oh-question-paging{max-width:none;margin:0;border-top:0;padding:4px 0}
+  .oh-home .oh-question-art>:is(.entry-rule-lab,.tcp-preview,.decide-preview,.challenge-preview,.future-access){display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:6%;width:100%;max-width:none;margin:0;align-items:start}
+  .oh-question-art>:is(.entry-rule-lab,.tcp-preview,.decide-preview,.challenge-preview,.future-access)>*{min-width:0}
+
+  .oh-question-art .entry-rule-lab>.entry-learn-example{grid-column:1;grid-row:1;margin:0 0 12px}
+  .oh-question-art .entry-rule-lab>.entry-rule-heading{grid-column:1;grid-row:2}
+  .oh-question-art .entry-rule-lab>.entry-rule-plot{grid-column:1;grid-row:3 / 6;margin-top:5px}
+  .oh-question-art .entry-rule-lab>.entry-rule-key{grid-column:1;grid-row:6;margin:12px 0 20px}
+  .oh-question-art .entry-rule-lab>.entry-learn-receipt{grid-column:2;grid-row:1 / 3;align-self:end;margin:0 0 18px;min-height:0;font-size:17px;line-height:1.5}
+  .oh-question-art .entry-rule-lab>.entry-learn-receipt>span{font-size:13px;line-height:1.6;margin-top:6px}
+  .oh-question-art .entry-rule-lab>.entry-learn-actions{grid-column:2;grid-row:3;margin:0 0 18px}
+  .oh-question-art .entry-rule-lab>.entry-learn-test{grid-column:2;grid-row:4 / 7;margin:0;padding-top:20px}
+  .oh-question-art .entry-rule-lab>.entry-rule-alternatives{grid-column:1;grid-row:7;align-self:start;margin-top:0}
+  .oh-question-art .entry-rule-lab>.entry-loss-detail{grid-column:2;grid-row:7;align-self:start;margin-top:0}
+  .oh-question-art .entry-rule-lab>.route-preview-foot{grid-column:1 / -1;grid-row:8;margin:14px 0 0}
+
+  .oh-question-art .tcp-preview>.tcp-intro{grid-column:1;grid-row:1;text-align:left;margin-bottom:18px}
+  .oh-question-art .tcp-preview>svg{grid-column:1;grid-row:2 / 5}
+  .oh-question-art .tcp-preview>.tcp-readout{grid-column:2;grid-row:1 / 3;margin:0 0 18px}
+  .oh-question-art .tcp-preview>.tcp-inputs{grid-column:2;grid-row:3;margin:0}
+  .oh-question-art .tcp-preview>.tcp-result{grid-column:2;grid-row:4;margin:18px 0 0;min-height:0}
+  .oh-question-art .tcp-preview>.tcp-foot{grid-column:1 / -1;grid-row:5;margin:18px 0 0}
+
+  .oh-question-art .decide-preview>.decide-request{grid-column:1;grid-row:1;margin-bottom:20px}
+  .oh-question-art .decide-preview>.decide-world{grid-column:1;grid-row:2 / 4;align-self:center}
+  .oh-question-art .decide-preview>.decide-conditions{grid-column:2;grid-row:1 / 3}
+  .oh-question-art .decide-preview>.decide-result{grid-column:2;grid-row:3;min-height:0;margin:18px 0}
+  .oh-question-art .decide-preview>.decide-inspect{grid-column:1 / -1;grid-row:4;margin-top:12px}
+  .oh-question-art .decide-preview>.route-preview-foot{grid-column:1 / -1;grid-row:5;margin:12px 0 0}
+
+  .oh-question-art .challenge-preview>.challenge-claim{grid-column:1;grid-row:1;text-align:left;margin-bottom:12px}
+  .oh-question-art .challenge-preview>.challenge-task{grid-column:1;grid-row:2;text-align:left;margin:0 0 15px}
+  .oh-question-art .challenge-preview>.challenge-route-canvas{grid-column:1;grid-row:3 / 7;margin:0;align-self:center}
+  .oh-question-art .challenge-preview>.challenge-rule{grid-column:2;grid-row:1;text-align:left;margin:0 0 18px}
+  .oh-question-art .challenge-preview>.challenge-run-row{grid-column:2;grid-row:2;margin:0}
+  .oh-question-art .challenge-preview>.challenge-result{grid-column:2;grid-row:3;min-height:0;margin:18px 0}
+  .oh-question-art .challenge-preview>.challenge-evidence{grid-column:2;grid-row:4}
+  .oh-question-art .challenge-preview>.challenge-coverage{grid-column:2;grid-row:5;min-height:0}
+  .oh-question-art .challenge-preview>.challenge-premise{grid-column:2;grid-row:6}
+  .oh-question-art .challenge-preview>.challenge-foot{grid-column:1 / -1;grid-row:7;margin:18px 0 0}
+
+  .oh-question-art .future-access>.future-access-heading{grid-column:1;grid-row:1;margin-bottom:12px}
+  .oh-question-art .future-access>.future-access-world{grid-column:1;grid-row:2 / 6;width:100%;max-width:420px;justify-self:center;align-self:center}
+  .oh-question-art .future-access>.future-neighbor-hint{grid-column:1;grid-row:6;margin:14px 0 0;text-align:center}
+  .oh-question-art .future-access>.future-access-choice{grid-column:2;grid-row:1 / 3;margin:0}
+  .oh-question-art .future-access>.future-access-receipt{grid-column:2;grid-row:3;margin:12px 0 18px}
+  .oh-question-art .future-access>.future-visit-controls{grid-column:2;grid-row:4}
+  .oh-question-art .future-access>.future-visit-readout{grid-column:2;grid-row:5 / 7}
+  .oh-question-art .future-access>.future-access-about{grid-column:1 / -1;grid-row:7;margin-top:18px}
+}
+@media(forced-colors:active){.oh-home .oh-question-art{background:Canvas;border-color:CanvasText}}
