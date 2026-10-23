@@ -61,3 +61,34 @@ Times are in seconds. L = 16:9, P = 9:16.
 7. **Minor:**
    - 113.5–116.5 L: the v3 lyric rides over the rule trays and their labels (legible, but busy).
    - 52.5–55.6 L: the NOBODY stamps land over the ONE SHOT. NO REDOS. scrawl. That's natural for a stamp.
+
+---
+
+## No. 15 "Lead Into Gold" (reviewed 2026-10-23, renders of e7e1088f)
+
+**Verdict:** at the level of Nos. 01–03. The hand-coloured book reads as a real medium, the cameras are calm in both aspects, and the scrolls change between lines. What's left is small:
+- one 9:16 framing that loses the singer;
+- the elders' blank white backs;
+- a cluttered swivel.
+
+### Clearly better than the release
+- **Cameras.** Over the encoded films, the release has fast camera moves at ten moments in 16:9 and eighteen in 9:16, including 212–221 px/frame whips at 151.6, 201.2 and 203.7. The new film has none in either aspect, and no jitter. Its page turns and cuts land on the words.
+- **The read-along banderoles.** They now move only between lines or on cuts. "I won't fail!" sits clear of his cap in 9:16.
+- **Death's dance and the processions.** Both swing and settle instead of jerking.
+
+### Defects (worst first)
+1. **9:16 loses the singer on "Why are you so sure I'll fail? Name the reason that says I can't!" (85.0–90.0 P).** The frame holds THE PRINCIPLES OF ALCHEMY card while the brother, who sings the line, is out of frame. From 87.5 only his red hand pokes in at the left edge (`g-p1.jpg` 88.0, 89.0; the same as the release in `g-p1r.jpg`). **Fix:** frame him and the card together in 9:16, or cut to him for the first half of the line.
+2. **The elders turn into blank white cut-outs (78.3–78.8, L and P).** On "The elders never agree", the pull-tab turns the elders. A turned elder shows a plain white back: a white ghost figure for about 0.4 s, with a black silhouette flashing beside it (`q-elder.jpg`; the release had the same white figure, `g-l1r.jpg` 78.5). **Fix:** print the backs with the reverse of each figure, as the fold-out's show-through fix did, so a turned elder still reads as a person.
+3. **A clutter at the end of the engineer / AI-maker swivel (168.4–168.9, L and P).** Back to back on one fold works, and nothing passes through. But once the maker is in front, the engineer's orange head pokes up behind the maker's hat, and his pale arms stick out on both sides. For about half a second the maker reads as a two-headed, four-armed figure (`q-swivel.jpg`). **Fix:** the engineer's arms tuck in, and his head is hidden behind the maker's, before the swivel completes.
+4. **A two-line scroll clipped at the top edge (74.4–74.9 L).** When "Go before the elders…" shares its banderole with the next line, the first line runs off the top of the frame (`g-l1.jpg` 74.6). The release clipped it too, over the elders. 9:16 is fine. **Fix:** hang that scroll lower in 16:9.
+5. **Minor:**
+   - At a few hand-offs an empty banderole shows for 0.2–0.4 s before the next line inks in: 4.0 over the page turn, 7.5, 16.0 and 186.5. It reads as a hiccup.
+   - The talkers: at mid and wide framings the paper figures' mouths are too small to read, so the head and arm carry the singing. That suits the medium. The brother's arm gesture at 45.6–46.0 is eased, with one smeared frame at 45.77 (`q-bro-talk.jpg`).
+   - The fold-out's back panels read blue-grey for about 1 s (197.5–198.8; the builder's own open item).
+
+### Scores (this review; 1–5, L / P)
+| Form | Light & material | Depth & optics | Camera | Type | Lyrics | Clarity | Style | Talkers |
+|---|---|---|---|---|---|---|---|---|
+| 4 / 4 | 4 / 4 | 4 / 4 | 5 / 4.5 | 4 / 4 | 4 / 4 | 4 / 3.5 (85–90) | 5 / 5 | 3.5 (small mouths at distance; natural for paper figures) |
+
+Evidence: `out/review/mv/review-b/15/`.
