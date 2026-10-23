@@ -341,11 +341,19 @@ export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, por
 }
 
 /** camera: rises with the stack, then pushes in on the pawn and its map */
+/** the camera's ride on the stack: averaged over RIDE_WIN s (RIDE_TAPS samples) */
+const RIDE_WIN = 1.0;
+const RIDE_TAPS = 20;
 export function cameraStack(S: StackSet, T: V3Times, t: number, portrait: boolean) {
-  const topY = S.top(Math.min(t, T.w.now - RAIN_END_LEAD + 0.01));
+  const tEnd = T.w.now - RAIN_END_LEAD + 0.01;
+  const topY = S.top(Math.min(t, tEnd));
+  // the camera rides the stack's top averaged over a short window, so it eases to a stop when the rain ends
+  // (r1 stopped dead from 54 px a frame in one frame)
+  let topS = 0;
+  for (let i = 0; i < RIDE_TAPS; i++) topS += S.top(Math.min(t + ((i + 0.5) / RIDE_TAPS - 0.5) * RIDE_WIN, tEnd)) / RIDE_TAPS;
   const rise = smooth(seg(t, S.t0, T.w.now));
   const push = smooth(seg(t, T.w.now - 0.1, T.w.gearedEnd + 0.15));
-  const ty = topY * 0.75 + 0.2;
+  const ty = topS * 0.75 + 0.2;
   // landscape: the stack sits right of centre while the counter races on the left
   const look = new THREE.Vector3(portrait ? 0.05 : -1.0 * (1 - push), ty + push * 0.45, 0);
   const far = portrait ? new THREE.Vector3(-2.6, ty + 1.4 + rise * 1.2, 5.4 + rise * 1.6) : new THREE.Vector3(-2.9, ty + 0.9 + rise * 1.1, 3.6 + rise * 1.2);

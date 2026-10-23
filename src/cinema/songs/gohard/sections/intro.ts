@@ -73,6 +73,8 @@ const KNIGHT_DUR = 0.4;
 const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
 /** camera kicks (m): the dip on the title slams and "Behold!", the push on the queen snap's landing */
 const CAM_KICK = 0.022;
+/** the follow spot's level through the lecture (S3 on; 1 = the unveil's) */
+const LECTURE_SPOT = 0.78;
 const SNAP_KICK = 0.008;
 /** the talkers (heroes/gh-voice.ts drives the jaw, nods, chin lifts and breath from the aligned words): how much
  *  the pointer's tip lifts off the card on her stressed words (m), how much her back arm beats (rad), and how far the
@@ -400,7 +402,8 @@ const section: CinemaSection = {
       drop: 0,
       house: 1 - smooth(seg(t, 0.3, 1.6)),
       wash: 1 - smooth(seg(t, OPEN_AT, OPEN_AT + OPEN_DUR + 0.6)),
-      spot: ft < T.s2 ? 0.75 + 0.25 * spotPan : 1,
+      // (the lecture's follow spot a touch lower than the unveil's, so her face keeps its peach and its features)
+      spot: ft < T.s2 ? 0.75 + 0.25 * spotPan : ft < T.s3 ? 1 : LECTURE_SPOT,
       mspot: 0.35 + 0.65 * reveal,
       back: ft < T.s4b ? 1 : 0.25,
       foot: 0.7 + 0.3 * smooth(seg(t, 0, 1.6)),

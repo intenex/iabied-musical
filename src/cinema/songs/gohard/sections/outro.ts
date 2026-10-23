@@ -78,7 +78,7 @@ const JOLT = 0.12;
 /** O1 "I assure you,": she lifts her eye from the loupe to say it (the loupe drops below her chin so her mouth shows),
  *  then goes back to the glass before the cut to the loupe's view: the head's lift (rad) and the loupe's drop (m) */
 const GLANCE_HEAD = 0.14;
-const GLANCE_DROP = 0.17;
+const GLANCE_DROP = 0.3;
 const FALL_KICK = 0.03;
 /** O2: the cut from the door to the footprints' run to the exit, after "escaped" */
 const EXIT_CUT = 0.55;
@@ -360,7 +360,7 @@ const section: CinemaSection = {
     if (profP.peer > 0.001) {
       const eye = S.prof.eyeWorld();
       const gl = glanceAt(t);
-      const target = eye.clone().add(V3(0.07 - 0.03 * gl, -0.02 - GLANCE_DROP * gl, 0)).lerp(jar.clone().add(V3(-0.26, 0, 0)), 0.35 * (1 - gl));
+      const target = eye.clone().add(V3(0.07 - 0.09 * gl, -0.02 - GLANCE_DROP * gl, 0)).lerp(jar.clone().add(V3(-0.26, 0, 0)), 0.35 * (1 - gl));
       const ik = S.prof.reach(target, 'hand', -0.3, -1);
       const a = profP.arm!;
       const k = profP.peer;

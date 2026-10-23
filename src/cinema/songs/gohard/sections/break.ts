@@ -68,6 +68,8 @@ const REVEAL_AFTER = 0.75;
 const MACRO_CUT_LEAD = 0.03;
 /** the cut from the macro out to the reading frame, after "External" ends */
 const READ_CUT_AFTER = 0.05;
+/** the push in to the red line runs from this long before it to this long after (r1: 0.65 s, 80 px a frame) */
+const RED_PUSH: [number, number] = [0.8, 0.35];
 /** the opening frame on the sheet (cm; matches v2's last frame on the pinned note) */
 const SHEET_CAM = { x: 0.6, y: 24, z: 66, zP: 70 };
 /** the reading frame: distance from the paper (cm, 16:9 / 9:16), how far above the strike line it looks, aperture */
@@ -282,7 +284,7 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   const push = smooth(seg(t, T.first, T.redAt));
   if (ft >= T.firstEnd + READ_CUT_AFTER) c = readCam(ctx, t, 0.25 * push);
   // B4: "We should continue." in close, the camera kicked by each red strike
-  c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - 0.3, T.redAt + 0.35)));
+  c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - RED_PUSH[0], T.redAt + RED_PUSH[1])));
   // B5: the page, the machine, the lamp, and the one who wrote it
   const wide: Cam = { pos: V3(13, 33, P ? 104 : 74), tgt: V3(9, 17, 0), fov: P ? 40 : 30, ap: 0.05, roll: 0, focus: V3(10, 14, 2) };
   c = mixCam(c, wide, easeInOutCubic(seg(t, T.reveal, T.reveal + 1.7)));
