@@ -49,7 +49,8 @@ const F1_BRIGHT = 1.6;
 /** F1: the screen's light spilling onto the sheets (a lilac point just above the glass): colour, strength, reach */
 const SPILL = { color: '#B79BFF', power: 7, dist: 9, lift: 0.35 };
 /** F3: the phone in your hand, close on the orb (visible screen height in pt start → end; the screen point it centres) */
-const F3 = { l: { size: [700, 560], v: 0.47 }, p: { size: [820, 700], v: 0.47 } };
+// (16:9 a little wider than it was, so the hand round the phone reads as a hand, not fingertip blobs at the edge)
+const F3 = { l: { size: [880, 740], v: 0.47 }, p: { size: [820, 700], v: 0.47 } };
 /** F4: close on the field and the chip (visible screen height in pt start → end; the screen point it centres) */
 const F4 = { l: { size: [380, 300], v: 0.6 }, p: { size: [800, 720], v: 0.6 } };
 /** desaturation carried from the bridge (1 = full colour), per shot */
