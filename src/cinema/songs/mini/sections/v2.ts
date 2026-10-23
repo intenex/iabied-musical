@@ -169,22 +169,26 @@ const MICRO_V = (150 + 49) / 844;
 const TAP_ANGLE = { yaw: -10, pitch: 14 };
 /** where the screen's bottom edge sits in a 9:16 frame (the lyrics take the band below it) */
 const P_BOTTOM = 0.83;
+/** 9:16: the visible screen height (pt) of the wide and the close framings: at >= 1060 the whole screen fits under
+ *  the frame's top with a margin (at 940-1000 its top, where the apps' captions sit, was cut by the frame's edge) */
+const PS = { wide: 1120, close: 1065 };
 /** 16:9: the screen's centre in the frame (the read-along takes the right side) */
 const L_FX = 0.31;
 
 function keysFor(id: ShotId, P: boolean): Key[] {
   const t = T;
   if (P) {
-    // 9:16: the whole lower screen in view, the band below for the lyrics; gentle pushes and turns
+    // 9:16: the whole screen in view (PS: its top clear of the frame's edge), the band below for the lyrics;
+    // gentle pushes and turns
     const k: Record<ShotId, Key[]> = {
-      maps: [{ t: t.t0, s: 1250, yaw: 10, pitch: -6 }, { t: t.lonely - 0.5, s: 960, yaw: 3, d: 1.5 }],
-      cards: [{ t: t.let - 0.1, s: 1000, yaw: -8, pitch: 5 }, { t: t.win - 0.1, s: 940, yaw: -3, pitch: 2, d: 1.2 }],
-      cam: [{ t: t.now - 0.1, s: 1000, yaw: 6, pitch: -3 }, { t: t.six - 0.1, s: 940, yaw: 2, d: 2.2 }],
-      chapel: [{ t: t.some - 0.1, s: 1000, yaw: -6 }, { t: t.built, s: 950, yaw: -2, d: 1.4 }, { t: t.didnt - 0.1, s: 980, yaw: 2, d: 1.2 }],
-      money: [{ t: t.a3 - 0.1, s: 980, yaw: 7, pitch: -4 }, { t: t.lobbyist, s: 940, yaw: 2, d: 1.6 }],
-      rival: [{ t: t.every - 0.1, s: 980, yaw: -6, pitch: 4 }, { t: t.bugs - 0.2, s: 940, yaw: -2, d: 1.2 }],
-      news: [{ t: t.scandals - 0.1, s: 980, yaw: 6 }, { t: t.minds, s: 940, yaw: 2, d: 1.4 }],
-      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }],
+      maps: [{ t: t.t0, s: 1250, yaw: 10, pitch: -6 }, { t: t.lonely - 0.5, s: PS.close, yaw: 3, d: 1.5 }],
+      cards: [{ t: t.let - 0.1, s: PS.wide, yaw: -8, pitch: 5 }, { t: t.win - 0.1, s: PS.close, yaw: -3, pitch: 2, d: 1.2 }],
+      cam: [{ t: t.now - 0.1, s: PS.wide, yaw: 6, pitch: -3 }, { t: t.six - 0.1, s: PS.close, yaw: 2, d: 2.2 }],
+      chapel: [{ t: t.some - 0.1, s: PS.wide, yaw: -6 }, { t: t.built, s: PS.close, yaw: -2, d: 1.4 }, { t: t.didnt - 0.1, s: PS.wide, yaw: 2, d: 1.2 }],
+      money: [{ t: t.a3 - 0.1, s: PS.wide, yaw: 7, pitch: -4 }, { t: t.lobbyist, s: PS.close, yaw: 2, d: 1.6 }],
+      rival: [{ t: t.every - 0.1, s: PS.wide, yaw: -6, pitch: 4 }, { t: t.bugs - 0.2, s: PS.close, yaw: -2, d: 1.2 }],
+      news: [{ t: t.scandals - 0.1, s: PS.wide, yaw: 6 }, { t: t.minds, s: PS.close, yaw: 2, d: 1.4 }],
+      report: [{ t: t.they - 0.1, s: PS.wide, yaw: -4, pitch: 3 }, { t: t.shrug, s: PS.close, yaw: 0, d: 1.2 }],
     };
     return k[id];
   }
