@@ -11,6 +11,7 @@ import { LatticeShip, SHIP } from '../../../heroes/ps-ship.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { MIND } from './final-mind.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * OUTRO · 229.3–242 · only waves (builder D). Storyboard: docs/storyboard-08.md
@@ -161,11 +162,11 @@ const section: CinemaSection = {
     await codexReady();
     const shore = new PsShore(cin);
     ctx.group.add(shore.group);
-    const skeptic = new CodexFigure(cin, 'skeptic');
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
     ctx.group.add(skeptic.root);
     // "We'll beat them on the beach." (calm: an ordinary say-scroll, bobbing on each word)
     skeptic.speak(T.well, T.beachEnd + 0.3, { kind: 'say', words: [T.well, T.beat, T.beach] });
-    const lookout = new CodexFigure(cin, 'lookout');
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     ctx.group.add(lookout.root);
     // "This time, the ship is a mind." (whispered: the thin dotted scroll)
     lookout.speak(T.this, T.mindEnd + 0.3, { kind: 'whisper', words: [T.this, T.time, T.the, T.ship, T.mind] });

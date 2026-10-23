@@ -13,6 +13,7 @@ import { SegBuilder, LatticeLines, dimensionLine } from '../../../heroes/ps-latt
 import { caption, readout } from './intro-hud.ts';
 import { tallyBoard, numeralKey, TALLY } from './v1-tally.ts';
 import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * VERSE 1 · 23.98 → pre's first word − 0.12 (≈44.08) · the ship measured, the
@@ -175,8 +176,8 @@ const section: CinemaSection = {
     const fleet = Array.from({ length: 5 }, () => canoeCard(cin, { paddlers: 2, length: FLEET_STEP - 0.15 }));
     for (const f of fleet) ship.group.add(f.root);
     // the beach
-    const skeptic = new CodexFigure(cin, 'skeptic');
-    const lookout = new CodexFigure(cin, 'lookout');
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     const line = LINE_KINDS.map((k) => new CodexFigure(cin, k));
     for (const f of [skeptic, lookout, ...line]) ctx.group.add(f.root);
     for (const text of [LINES_V1[2], LINES_V1[3]]) {

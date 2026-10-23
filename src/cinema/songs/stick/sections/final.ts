@@ -15,6 +15,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * FINAL CHORUS · 205.0–229.3 · the whole world is the board (builder D).
@@ -311,9 +312,9 @@ const section: CinemaSection = {
     await codexReady();
     const shore = new PsShore(cin);
     ctx.group.add(shore.group);
-    const skeptic = new CodexFigure(cin, 'skeptic');
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
     ctx.group.add(skeptic.root);
-    const lookout = new CodexFigure(cin, 'lookout');
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     ctx.group.add(lookout.root);
     const warriors = {} as Record<WKey, CodexFigure>;
     for (const k of Object.keys(WARRIORS) as WKey[]) {

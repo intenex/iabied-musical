@@ -8,6 +8,7 @@ import { CodexStrip, STRIP, GLYPH } from './pre-diagram.ts';
 import { VOICES } from '../look.ts';
 import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * PRE-CHORUS (builder B) · 44.1–66.2 · "Spell it out!".
@@ -164,8 +165,8 @@ const section: CinemaSection = {
     const strip = new CodexStrip(cin);
     strip.place(STRIP_AT, FRAME_AT, -0.32);
     const sheet = sheetCard(cin, ['pointer', 'fallen']);
-    const skeptic = new CodexFigure(cin, 'skeptic');
-    const lookout = new CodexFigure(cin, 'lookout');
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     // the speech scrolls: who is singing
     const words = (text: string) => findLine(ctx, 'pre', text)?.words.map((w) => w.t0);
     lookout.speak(T.but, T.tooEnd, { words: words('But if their boats are bigger, then their weapons could be too') });

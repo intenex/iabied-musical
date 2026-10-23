@@ -9,6 +9,7 @@ import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { VOICES } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * CHORUS 1 (builder B) · 66.2–91.4 · "Point a stick (and you fall)".
@@ -174,8 +175,8 @@ const section: CinemaSection = {
     await cards.ready;
     const board = new LatticeLines(cin, buildBoard(), { width: 1.2, intensity: 1.5 });
     board.mesh.position.set(-1, 0, -1);
-    const skeptic = new CodexFigure(cin, 'skeptic');
-    const lookout = new CodexFigure(cin, 'lookout');
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     const warriors: Record<string, CodexFigure> = {};
     for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) warriors[k] = new CodexFigure(cin, k);
     skeptic.speak(T.t0 - 0.9, T.t0 + 0.3, { kind: 'laugh' });

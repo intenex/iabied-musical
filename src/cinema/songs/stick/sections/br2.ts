@@ -22,6 +22,7 @@ import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.t
 import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * BRIDGE 2 · 181.3–204.9 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 2).
@@ -325,7 +326,7 @@ const section: CinemaSection = {
     ctx.group.add(W.box.group);
     W.boxLabel = new LatticeLabel(cin, BR1.box, BOX_LABEL.size);
     ctx.group.add(W.boxLabel.group);
-    W.lookout = new CodexFigure(cin, 'lookout');
+    W.lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     ctx.group.add(W.lookout.root);
     const l1 = findLine(ctx, 'br2', 'An email ships the cargo. A phone call fires the missile.');
     if (l1) W.lookout.speak(l1.t0, l1.words[3].t1 + 0.1, { words: l1.words.slice(0, 4).map((w) => w.t0) });

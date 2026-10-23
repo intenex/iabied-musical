@@ -14,6 +14,7 @@ import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
 import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { tagCard } from './br2-cards.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * BRIDGE 1 · 157.0–181.3 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 1).
@@ -306,14 +307,14 @@ const section: CinemaSection = {
     W.screen.position.set(0, 1.2, 0.1);
     ctx.group.add(W.screen);
     // ---- the skeptic (builder A) with his three scrolls; the lookout (C) with hers
-    W.skeptic = new CodexFigure(cin, 'skeptic');
+    W.skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
     ctx.group.add(W.skeptic.root);
     const sk = findLine(ctx, 'br1', BR1_LINES.program);
     const wt = (from: number, to: number) => (sk ? sk.words.filter((w) => w.t0 >= from - 0.01 && w.t0 <= to + 0.01).map((w) => w.t0) : []);
     W.skeptic.speak(T.oh, T.programEnd + 0.15, { words: wt(T.oh, T.program) });
     W.skeptic.speak(T.trapped - 0.22, T.boxEnd + 0.15, { words: wt(T.trapped - 0.3, T.box) });
     W.skeptic.speak(T.it3, T.handsEnd + 0.1, { kind: 'laugh', words: wt(T.it3, T.hands) });
-    W.lookout = new CodexFigure(cin, 'lookout');
+    W.lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
     ctx.group.add(W.lookout.root);
     const lk = findLine(ctx, 'br1', BR1_LINES.skull);
     W.lookout.speak(T.are, T.skullEnd + 0.1, { words: lk?.words.slice(0, 6).map((w) => w.t0) });

@@ -13,6 +13,7 @@ import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { WorldGrid } from './v2b-world.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * VERSE 2b · ≈112.9 → ≈133.7 · THE LADDER (builder C). Storyboard: docs/storyboard-08.md
@@ -163,7 +164,7 @@ const section: CinemaSection = {
     shore.group.userData.skyFill = skyFill;
     await codexReady();
     const people = BEACH_PEOPLE.map((b) => {
-      const f = new CodexFigure(ctx.cin, b.kind);
+      const f = new CodexFigure(ctx.cin, b.kind).listen(voiceWords(ctx.clock, b.kind));
       shore.group.add(f.root);
       return f;
     });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { PS } from '../songs/stick/palette.ts';
 import { loadFonts } from '../../motion/fonts.ts';
+import { VoiceTrack, TALK, blinkAt, type VoiceWord } from './ps-talk.ts';
 import { CORE_AT, CORE_MARGIN, CORE_SHAPE, CORNER_I, HAMMER, HAMMER_MARGIN, PROP_MARGIN, corePivot, knapAt, solveArm } from './ps-knap.ts';
 
 /**
@@ -1011,27 +1012,71 @@ export class CodexPiece {
 
 // ---------------------------------------------------------------- figure drawing kit
 
+/**
+ * The head is cut like a cut-out puppet's: the upper face (with the upper lip) is one piece, the jaw (the lower
+ * lip, the chin and the jaw line back to below the ear) is a second piece in front of it, hinged in front of
+ * the ear (JAW_HINGE) so it drops to open the mouth (CodexFigure.listen() drives it from the sung words). The
+ * two share their inner edge (the mouth line, then back and down to the jaw's angle); the upper piece's paper
+ * margin shows under the upper lip as the teeth when the mouth opens, and a dark cavity painted on it fills
+ * the rest of the opening.
+ */
+const MOUTH_LINE: P2[] = [
+  [13.2, 151.2],
+  [10.6, 151.6],
+  [5.0, 151.5],
+  [1.2, 150.6],
+  [-1.0, 147.5],
+];
+/** the jaw's hinge (cm, the head's drawing space; just in front of the ear spool) */
+export const JAW_HINGE: P2 = [0.4, 152.6];
+const sharp = (p: P2): [number, number, number] => [p[0], p[1], 1];
+/** the outer contour of the upper face, from the jaw's angle round the back of the head to the mouth corner */
+const UPPER_OUTER: (P2 | [number, number, number])[] = [
+  sharp(MOUTH_LINE[4]),
+  [-3.5, 149],
+  [-11.5, 152],
+  [-14.2, 161],
+  [-12.5, 171],
+  [-3, 176.2],
+  [7.5, 173],
+  [11.6, 166],
+  [12.2, 162.2, 1],
+  [16.8, 156.4, 1],
+  [14.1, 154.4, 1],
+  [14.6, 152.6],
+  sharp(MOUTH_LINE[0]),
+];
+/** the jaw's outer contour, from the mouth corner round the lower lip and chin to the jaw's angle */
+const JAW_OUTER: (P2 | [number, number, number])[] = [sharp(MOUTH_LINE[0]), [14.0, 149.8], [12.6, 146.6], [8.6, 144.6], [2.5, 145.4], sharp(MOUTH_LINE[4])];
+const upperFace = () => cr([...UPPER_OUTER, ...MOUTH_LINE.slice(1, 4).map(sharp)]);
+const jawShape = () => cr([...JAW_OUTER, ...MOUTH_LINE.slice(1, 4).reverse().map(sharp)]);
+/** the eye (almond) and its lid (the eye a little enlarged, so the closed lid covers the eye's contour) */
+const EYE: (P2 | [number, number, number])[] = [[5.4, 160.4, 1], [8.2, 162.0], [11.0, 160.9, 1], [8.0, 159.4]];
+const EYE_TOP: P2 = [8.2, 162.0];
+
+/** the jaw piece (see the head) */
+function drawJaw(pen: Pen, skin: string) {
+  const jaw = jawShape();
+  // flat skin with no paper on its inner edge (it meets the upper face there); paper and ink round the chin
+  pen.clip(jaw).fill(jaw, skin);
+  pen.ink([[13.2, 151.2], [10.8, 151.5]], W2);
+  pen.clip();
+  pen.ink(cr(JAW_OUTER, false), W1);
+}
+
+/** the eyelid piece: it slides down over the eye to blink (scaled from the eye's top) */
+function drawLid(pen: Pen, col: string) {
+  const big = cr(EYE.map(([x, y, k]) => [8.2 + (x - 8.2) * 1.18, 160.7 + (y - 160.7) * 1.35, k ?? 0] as [number, number, number]));
+  pen.clip(big).fill(big, col);
+  // the closed lid's line, with its lashes' weight at the bottom of the lid
+  pen.ink(cr([[5.0, 160.5], [8.2, 159.3], [11.3, 160.6]], false), W2 * 1.3);
+  pen.clip();
+}
+
 /** a profile head facing +x: face paint, hair, eye, ear spool (returns its outline) */
 function drawHead(pen: Pen, o: { skin?: string; hair?: 'knot' | 'women' | 'bob' | 'band'; paint?: string; earCol?: string; band?: string; feathers?: string[] }) {
   const skin = o.skin ?? CODEX.skin;
-  const face: P2[] = cr([
-    [-12.5, 171],
-    [-3, 176.2],
-    [7.5, 173],
-    [11.6, 166],
-    [12.2, 162.2, 1],
-    [16.8, 156.4, 1],
-    [14.1, 154.4, 1],
-    [14.6, 152.6],
-    [13.2, 151.2, 1],
-    [14.0, 149.8],
-    [12.6, 146.6],
-    [8.6, 144.6],
-    [2.5, 145.4],
-    [-3.5, 149],
-    [-11.5, 152],
-    [-14.2, 161],
-  ]);
+  const face: P2[] = upperFace();
   pen.fill(face, skin);
   if (o.paint) {
     // a band of face paint through the eye (warriors)
@@ -1051,9 +1096,19 @@ function drawHead(pen: Pen, o: { skin?: string; hair?: 'knot' | 'women' | 'bob' 
     [-14.6, 160.8],
   ]);
   pen.blot(hairBack);
-  pen.ink(face, W1, true);
+  pen.ink(cr(UPPER_OUTER, false), W1);
+  // under the jaw piece (hidden until it drops): paper cut a little below the mouth line, so the opening never
+  // shows through to the night; painted as the cheek behind the corner of the mouth, and in front of it the
+  // mouth: the upper teeth under the lip, the dark inside
+  const under = cr([[14.2, 151.1, 1], [10.6, 151.5], [5.0, 151.4], [1.2, 150.5], [-0.8, 147.7, 1], [0.4, 146.6], [4.0, 148.2], [8.5, 148.4], [12.6, 147.6], [14.0, 148.6, 1]]);
+  pen.cut(under);
+  pen.clip(under);
+  pen.fill(rrect(-4, 140, 9.4, 153, 0.1), skin);
+  pen.fill(cr([[9.0, 152.2], [16, 152.2], [16, 144], [9.0, 144]]), '#3A1612');
+  pen.fill(cr([[10.2, 151.6], [15, 151.6], [15, 150.75], [10.4, 150.85]]), '#EFE5CF');
+  pen.clip();
   // eye: an almond with the pupil at its top front
-  const eye = cr([[5.4, 160.4, 1], [8.2, 162.0], [11.0, 160.9, 1], [8.0, 159.4]]);
+  const eye = cr(EYE);
   pen.fill(eye, CODEX.white);
   pen.blot(cr([[8.1, 161.95], [10.4, 161.1, 1], [9.3, 160.1], [8.0, 160.3]]));
   pen.ink(eye, W2, true);
@@ -1701,6 +1756,28 @@ function figureParts(kind: FigureKind): PartDef[] {
       drawHead(pen, { skin, hair: s.hair, paint: s.facePaint, earCol: s.ear, band: s.band, feathers: s.hair === 'band' ? undefined : s.feathers });
     },
   });
+  // the jaw (it drops to open the mouth) and the eyelid (it blinks), pieces in front of the head
+  parts.push({
+    id: 'jaw',
+    parent: 'head',
+    box: [-6, 141, 18, 155],
+    pivot: JAW_HINGE,
+    z: 2.05,
+    paint(pen) {
+      drawJaw(pen, skin);
+    },
+  });
+  parts.push({
+    id: 'lid',
+    parent: 'head',
+    box: [3, 157, 14, 164],
+    pivot: EYE_TOP,
+    z: 2.06,
+    paint(pen) {
+      // face paint through the eye covers the lids too
+      drawLid(pen, s.facePaint ?? skin);
+    },
+  });
   // near arm (over the body)
   parts.push(...armPart('armF', J.shF, J.elbowF, 3.5, false));
   // props
@@ -1836,6 +1913,12 @@ export interface FigurePose {
   /** extra breathing amount (1) */
   breathe?: number;
   show?: number;
+  /** the talking (heroes/ps-talk.ts, from listen()): 1 = the mouth, the head and the breath follow the voice;
+   *  0 stills them (the mouth too). `mouth` scales the jaw alone (a whisper is small) */
+  talk?: number;
+  mouth?: number;
+  /** extra blinks (times, s): a flinch on an impact, a look */
+  blinks?: number[];
   /** seated (skeptic): knapping obsidian instead of the whetstone: the strike times (s, sorted). The billet,
    *  the core on its pad, the flakes and the laid-by macuahuitl are posed by heroes/ps-knap.ts */
   knap?: number[];
@@ -1888,8 +1971,14 @@ export class CodexFigure {
   readonly piece: CodexPiece;
   readonly parts: Record<string, THREE.Group>;
   readonly spec: FigSpec;
-  readonly scroll: SpeechScroll;
+  /** two scrolls, so a new phrase's volute can unfurl while the last one drifts off */
+  readonly scrolls: [SpeechScroll, SpeechScroll];
+  get scroll() {
+    return this.scrolls[0];
+  }
   private speeches: { t0: number; t1: number; kind: 'say' | 'laugh' | 'whisper'; words?: number[]; size: number }[] = [];
+  /** the figure's own voice (listen()): the mouth, the head and the breath follow it */
+  private voice?: VoiceTrack;
   private shadow: THREE.Mesh;
   constructor(cin: { envMap: THREE.Texture }, readonly kind: FigureKind, o: { env?: THREE.Texture; shadows?: boolean } = {}) {
     let defs = PART_CACHE.get(kind);
@@ -1901,11 +1990,10 @@ export class CodexFigure {
     this.piece = new CodexPiece(defs, { res: 6, env: o.env ?? cin.envMap, shadows: o.shadows ?? true, seed: CodexFigure.KINDS.indexOf(kind) * 3.7 });
     this.parts = this.piece.parts;
     this.root.add(this.piece.root);
-    // the codex speech scroll lives on the head, at the mouth
-    this.scroll = new SpeechScroll(cin, this.spec.scroll);
-    const m = CODEX.fig.mouth;
-    this.scroll.group.position.set((m[0] + 1.2 - J.neck[0]) * 0.01, (m[1] - J.neck[1]) * 0.01, 0.045);
-    this.parts.head.add(this.scroll.group);
+    // the codex speech scrolls live on the head, just in front of the lips (a volute leaves the mouth; it is
+    // not stuck to it)
+    this.scrolls = [new SpeechScroll(cin, this.spec.scroll), new SpeechScroll(cin, this.spec.scroll)];
+    for (const sc of this.scrolls) this.parts.head.add(sc.group);
     // a soft contact shadow under the feet
     this.shadow = contactShadow();
     this.root.add(this.shadow);
@@ -1914,6 +2002,13 @@ export class CodexFigure {
 
   speak(t0: number, t1: number, o: { kind?: 'say' | 'laugh' | 'whisper'; words?: number[]; size?: number } = {}) {
     this.speeches.push({ t0, t1, kind: o.kind ?? 'say', words: o.words, size: o.size ?? 1 });
+    this.speeches.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+  /** the figure's own sung or spoken words (aligned: text, t0, t1), all of them; while it is on screen its
+   *  mouth, head and breath follow them (heroes/ps-talk.ts). Call once in setup. */
+  listen(words: VoiceWord[]) {
+    this.voice = new VoiceTrack(words, CodexFigure.KINDS.indexOf(this.kind) * 5.3);
     return this;
   }
   clearSpeech() {
@@ -1949,8 +2044,29 @@ export class CodexFigure {
     const knapLean = seated && p.knap && Pt.core ? knapAt(t, p.knap, drop * 100, 0).lean : 0;
     const torsoRot = -(p.lean ?? (seated ? 0.12 : 0)) - knapLean - sway;
     Pt.torso.rotation.z = torsoRot;
-    Pt.torso.scale.y = 1 + breath;
-    Pt.head.rotation.z = -(p.head ?? (knapLean !== 0 || (seated && p.knap) ? 0.26 : seated ? 0.16 : 0)) + sway * 0.6;
+    // the talking (ps-talk.ts): a nod settling on each word, the chin lifting through a phrase, an inhale before
+    const talkK = (p.talk ?? 1) * (1 - smooth(seg(un, 0.05, 0.3)));
+    const v = this.voice;
+    const talkNod = v ? v.head(t) * talkK : 0;
+    const talkBreath = v ? v.breath(t) * talkK : 0;
+    Pt.torso.scale.y = 1 + breath + talkBreath;
+    Pt.head.rotation.z = -(p.head ?? (knapLean !== 0 || (seated && p.knap) ? 0.26 : seated ? 0.16 : 0)) - talkNod + sway * 0.6;
+    if (Pt.jaw) {
+      let open = v ? v.mouth(t) : 0;
+      // laughing after the words: ha, ha, ha
+      const laugh = this.speeches.find((sp) => sp.kind === 'laugh' && t > sp.t0 && t < sp.t1);
+      if (laugh) {
+        const ha = 0.5 + 0.38 * Math.abs(Math.sin((t - laugh.t0) * Math.PI * 4.6));
+        open = Math.max(open, ha * smooth(seg(t, laugh.t0, laugh.t0 + 0.15)) * (1 - smooth(seg(t, laugh.t1 - 0.3, laugh.t1))));
+      }
+      const whisper = this.speeches.some((sp) => sp.kind === 'whisper' && t > sp.t0 - 0.2 && t < sp.t1 + 0.2);
+      Pt.jaw.rotation.z = -TALK.jawOpen * open * (whisper ? 0.55 : 1) * (p.mouth ?? 1) * talkK;
+    }
+    if (Pt.lid) {
+      const lid = un > 0.02 ? 0 : blinkAt(t, CodexFigure.KINDS.indexOf(this.kind) * 2.9 + 0.7, p.blinks ?? []);
+      Pt.lid.visible = lid > 0.04;
+      Pt.lid.scale.y = Math.max(0.04, lid);
+    }
     const stride = p.stride ?? 0.16;
     for (const [id, show] of [['legsSeat', seated], ['legsKneel', kneeling]] as const) {
       const g = Pt[id];
@@ -2114,17 +2230,30 @@ export class CodexFigure {
   }
 
   private updateScroll(t: number) {
-    let best: (typeof this.speeches)[number] | undefined;
-    for (const s of this.speeches) if (t > s.t0 - 0.25 && t < s.t1 + 0.6) best = s;
-    if (!best) {
-      this.scroll.set({ reveal: 0, t });
-      return;
+    // each speech's volute unfurls from just in front of the lips over its first word, breathes a little with
+    // the voice, and when the line ends it lets go: its tail leaves the mouth and it drifts off and is gone.
+    // Speeches alternate between the two scrolls, so the next can start while the last drifts.
+    const m = CODEX.fig.mouth;
+    for (let k = 0; k < 2; k++) {
+      let sp: (typeof this.speeches)[number] | undefined;
+      this.speeches.forEach((x, i) => {
+        if (i % 2 === k && t > x.t0 - 0.15 && t < x.t1 + SCROLL.leave + 0.05) sp = x;
+      });
+      const sc = this.scrolls[k];
+      if (!sp) {
+        sc.set({ reveal: 0, t });
+        continue;
+      }
+      const unfurl = smooth(seg(t, sp.t0 - 0.08, sp.t0 + SCROLL.unfurl));
+      const leave = smooth(seg(t, sp.t1 + 0.05, sp.t1 + SCROLL.leave));
+      const voice = this.voice ? this.voice.mouth(t) : 0;
+      sc.group.position.set(
+        (m[0] + SCROLL.gap[0] - J.neck[0] + SCROLL.drift[0] * leave) * 0.01,
+        (m[1] + SCROLL.gap[1] - J.neck[1] + SCROLL.drift[1] * leave) * 0.01,
+        0.045 + k * 0.002,
+      );
+      sc.set({ reveal: unfurl, start: leave, kind: sp.kind, t, size: sp.size * (1 + SCROLL.breathe * voice) * (1 - 0.12 * leave) });
     }
-    const open = smooth(seg(t, best.t0 - 0.12, best.t0 + 0.45));
-    const close = smooth(seg(t, best.t1 + 0.1, best.t1 + 0.5));
-    let bob = 0;
-    for (const w of best.words ?? []) bob += Math.exp(-Math.max(0, t - w) / 0.12) * (t >= w ? 1 : 0);
-    this.scroll.set({ reveal: open * (1 - close), kind: best.kind, bob: Math.min(1, bob), t, size: best.size });
   }
 
   world(part: string, x: number, y: number, out = new THREE.Vector3()) {
@@ -2182,6 +2311,9 @@ function contactShadow(): THREE.Mesh {
 
 // ---------------------------------------------------------------- the speech scroll (volute)
 const SCROLL_N = 96;
+/** the scroll's motion (cm, s): it starts this far in front of and above the mouth point, unfurls over
+ *  `unfurl` s, swells this much with the voice, and on leaving drifts this far over `leave` s */
+const SCROLL = { gap: [6.4, -0.3] as P2, unfurl: 0.4, breathe: 0.035, drift: [5.5, 4.0] as P2, leave: 0.75 };
 
 /**
  * A codex speech scroll: a band that leaves the mouth, runs forward and curls
@@ -2193,11 +2325,12 @@ export class SpeechScroll {
   readonly mesh: THREE.Mesh;
   readonly U = {
     uReveal: { value: 0 },
-    uLen: { value: 19 },
-    uR0: { value: 12.5 },
-    uTurn: { value: 4.4 },
-    uW0: { value: 6.6 },
-    uW1: { value: 4.2 },
+    uStart: { value: 0 },
+    uLen: { value: 5.5 },
+    uR0: { value: 6.4 },
+    uTurn: { value: 4.3 },
+    uW0: { value: 4.0 },
+    uW1: { value: 2.7 },
     uJag: { value: 0 },
     uWhisper: { value: 0 },
     uBob: { value: 0 },
@@ -2221,7 +2354,7 @@ export class SpeechScroll {
         .replace(
           '#include <common>',
           /* glsl */ `#include <common>
-          uniform float uReveal, uLen, uR0, uTurn, uW0, uW1, uJag, uBob, uTime, uWhisper;
+          uniform float uReveal, uStart, uLen, uR0, uTurn, uW0, uW1, uJag, uBob, uTime, uWhisper;
           varying vec2 vSV;
           vec2 curveAt(float s, float rev, out vec2 tang){
             // s in 0..1 of the revealed length; a straight run, then a tightening curl upward
@@ -2249,12 +2382,14 @@ export class SpeechScroll {
         .replace(
           '#include <begin_vertex>',
           /* glsl */ `
-          float s = position.x; float side = position.y * 0.5; // -1..1 across
+          float s0 = position.x; float side = position.y * 0.5; // -1..1 across
+          // leaving: the band lets go of the mouth end first (it keeps only [uStart, 1] of its length)
+          float s = mix(uStart, 1.0, s0);
           vec2 tg; vec2 c = curveAt(s, uReveal, tg);
           vec2 nrm = vec2(-tg.y, tg.x);
           float w = mix(uW0, uW1, s) * (1.0 - uWhisper * 0.45);
           // round the tip, pinch at the mouth
-          w *= sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.86) / 0.14, 2.0))) * smoothstep(0.0, 0.06, s + 0.02);
+          w *= sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.86) / 0.14, 2.0))) * smoothstep(0.0, 0.1, s0 + 0.02);
           // laugh: jagged teeth on the outer edge
           float saw = abs(fract(s * 11.0) - 0.5) * 2.0;
           w *= 1.0 + uJag * (side > 0.0 ? 0.9 * saw : 0.25 * saw);
@@ -2308,15 +2443,16 @@ export class SpeechScroll {
     this.mesh.renderOrder = 2;
     this.group.add(this.mesh);
   }
-  set(o: { reveal: number; kind?: 'say' | 'laugh' | 'whisper'; bob?: number; t: number; size?: number; lift?: number }) {
+  set(o: { reveal: number; start?: number; kind?: 'say' | 'laugh' | 'whisper'; bob?: number; t: number; size?: number; lift?: number }) {
     const U = this.U;
     U.uReveal.value = o.reveal;
+    U.uStart.value = Math.min(0.97, o.start ?? 0);
     U.uJag.value = o.kind === 'laugh' ? 1 : 0;
     U.uWhisper.value = o.kind === 'whisper' ? 1 : 0;
     U.uBob.value = o.bob ?? 0;
     U.uTime.value = o.t;
     if (o.lift !== undefined) U.uLiftS.value = o.lift;
-    this.mesh.visible = o.reveal > 0.01;
+    this.mesh.visible = o.reveal > 0.01 && (o.start ?? 0) < 0.96;
     const s = (o.size ?? 1) * (1 + (o.bob ?? 0) * 0.04);
     this.group.scale.setScalar(s);
   }

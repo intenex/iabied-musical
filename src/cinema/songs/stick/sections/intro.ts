@@ -11,6 +11,7 @@ import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { FlintSparks } from './intro-fire.ts';
 import { caption } from './intro-hud.ts';
 import { introTimes, lineWords, LINES_INTRO, type IntroTimes } from './intro-time.ts';
+import { voiceWords } from './talk.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈23.98) · "Fifteen-nineteen. The coast of
@@ -154,8 +155,8 @@ const section: CinemaSection = {
     const W = new PsShore(cin);
     ctx.group.add(W.group);
     const line = LINE_KINDS.map((k) => new CodexFigure(cin, k));
-    const lookout = new CodexFigure(cin, 'lookout');
-    const skeptic = new CodexFigure(cin, 'skeptic');
+    const lookout = new CodexFigure(cin, 'lookout').listen(voiceWords(ctx.clock, 'lookout'));
+    const skeptic = new CodexFigure(cin, 'skeptic').listen(voiceWords(ctx.clock, 'skeptic'));
     for (const f of [...line, lookout, skeptic]) ctx.group.add(f.root);
     // the lookout narrates every line (her scroll unfurls when she's in frame)
     for (const text of LINES_INTRO) {
