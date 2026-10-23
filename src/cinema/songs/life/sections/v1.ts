@@ -68,9 +68,10 @@ const S5 = { x: 2.74, px: 2.8, y: 0.215, dist: 1.0, pdist: 1.35 };
 const PULL_LAND = 0.1;
 /** S5: SHE LIVED stitched from "lived." over this long; AND LIVES from the end of "lived." */
 const LIVED = { dur: 0.6, lives: 0.7 };
-/** S6: the walk in a still frame: its centre's height (panel m), the frame's width 16:9 (the whole row) and 9:16 (four
+/** S6: the walk in a still frame: its centre's height (panel m; 9:16 `py`, high enough that the labels on the wall
+ * below stay out of the tall frame), the frame's width 16:9 (the whole row) and 9:16 (four
  * figures at a time), each figure stitched over `dur` s, the last finished `end` s before the cut to S7 */
-const WALK = { y: 0.142, w16: 1.25, w9: 0.6, dur: 0.34, end: 0.12 };
+const WALK = { y: 0.142, py: 0.2, w16: 1.25, w9: 0.6, dur: 0.34, end: 0.12 };
 /** S7: the lower border (panel y of the band's middle), the dog-and-lion's x (P4.dogLion), eye distance */
 const S7 = { y: 0.04, dist: 0.34, pdist: 0.4, push: 0.04 };
 /** S8: the labels: when the shot starts (s after "hope,"), their panel-x, the eye distance (16:9), how far the aim drops below the cards (m: the cards sit high, the lyric clear under them) */
@@ -202,7 +203,7 @@ const section: CinemaSection = {
       const x = por ? W.x0 + W.dx * (half ? (W.n - 1) - (W.n / 2 - 1) / 2 : (W.n / 2 - 1) / 2) : W.x0 + (W.dx * (W.n - 1)) / 2;
       const w = por ? WALK.w9 : WALK.w16;
       const dist = w / cin.aspect / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-      const e = squareEye(x, WALK.y, dist);
+      const e = squareEye(x, por ? WALK.py : WALK.y, dist);
       pos = e.pos;
       target = e.target;
       meterAt = P(x, WALK.y);
