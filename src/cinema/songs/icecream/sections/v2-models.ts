@@ -4,7 +4,7 @@ import { loadModel, eachMaterial, bounds, type ModelInstance } from '../../../ki
 /**
  * VERSE 2's real animals (builder C): the tiger (F2's eyes in the grass, F3's
  * pounce) and the stork (G–H), from real CC BY 4.0 models (docs/models.md,
- * assets/models.json; their credits go on the end card via credits()).
+ * assets/models.json; their credits go on the separate credit screen, never in the film: docs/models.md).
  * Each class reads the performance from v2.ts as data (tigerPose / storkPose),
  * so the timing lives in one place.
  *

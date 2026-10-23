@@ -10,7 +10,6 @@ import { BokehLights, SparkleBurst } from './intro-sparkle.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { OUTRO, INTRO, SHARED } from '../copy.ts';
 import { IC } from '../palette.ts';
-import { credits } from '../../../kit/models.ts';
 
 /**
  * OUTRO · 169.79–177.93 · "Wind-down" (builder B). Storyboard: docs/storyboard-05.md (OUTRO).
@@ -46,10 +45,10 @@ const CYL0 = 0.09;
 const CYL1 = 0.035;
 /** the key unwinds (turns/s) */
 const KEY_RATE = 0.18;
-/** the end card fades in this long after the lid lands on "cream" (as the spot goes out), so its credits get ~1 s */
+/** the end card fades in this long after the lid lands on "cream" (as the spot goes out) */
 const CARD_LAG = 0.1;
-/** the real 3D models in this film (CC BY: each must be credited; the lines come from assets/models.json) */
-const MODEL_IDS = ['tiger', 'stork', 'neanderthal'];
+/** no credits inside the film (directive 5): the real 3D models (tiger, stork, Neanderthal; CC BY) are credited
+ *  on the separate credit screen, recorded in docs/models.md and assets/models.json */
 /** the AI scoop's glow (builder A's Scoop glow) and the blue light it throws on the box */
 const GLOW = 1.5;
 const BLUE_LIGHT = 0.9;
@@ -219,7 +218,7 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const card0 = T.cream2 + CARD_LAG;
     if (t < card0 - 0.02) return;
-    // the end card: title and sub, centred, rising in; the model credits under them
+    // the end card: title and sub, centred, rising in (no credits: they go on the separate credit screen)
     const a = smooth(seg(t, card0, card0 + 0.3));
     const lift = (1 - a) * 18;
     c.save();
@@ -251,22 +250,6 @@ const section: CinemaSection = {
       c.fillText(l1, cin.cx, cin.cy + 50 + lift);
       c.fillText(l2 ?? '', cin.cx, cin.cy + 86 + lift);
     } else c.fillText(sub, cin.cx, cin.cy + 50 + lift);
-    // the model credits: a small heading, one line per model
-    const lines = credits(MODEL_IDS);
-    const cs = P ? 19 : 16;
-    let y = cin.cy + (P ? 150 : 112) + lift;
-    c.font = `600 ${cs}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${cs * 0.12}px`;
-    c.fillStyle = 'rgba(255,243,226,0.62)';
-    c.fillText(OUTRO.creditsHead, cin.cx, y);
-    y += cs * 1.9;
-    c.font = `400 ${cs}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
-    c.fillStyle = 'rgba(255,243,226,0.82)';
-    for (const l of lines) {
-      c.fillText(l, cin.cx, y);
-      y += cs * 1.6;
-    }
     c.restore();
   },
 

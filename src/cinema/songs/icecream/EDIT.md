@@ -102,7 +102,7 @@ Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-edi
 | 171.49–172.87 | OUTRO B the AI's scoop | over the case: on "Ice" the top scoop becomes the AI's (builder A's 'ai' scoop: pale blue, glowing from inside, a blue light on the satin and mirror), a blue glint on "cream" | "Ice cream" | `outro.ts` `glowAt`, `camera('B')` | — | `GLOW`, `BLUE_LIGHT` |
 | 172.87–175.85 | OUTRO C slowing | a slow push on the blue scoop and its reflection; the figurine slows to a stop; the comb plucks the box's last notes, a touch detuned | — | `outro.ts` `camera('C')`, `cylAngle` | — | `SPIN0` |
 | 175.85–177.05 | OUTRO D the lid | wide front: the figurine sinks back into the box and the lid swings shut, landing on "cream" with a small bounce; the spot goes out | "Ice cream" | `outro.ts` `sinkAt`, `lidAt`, `camera('D')` | — | `D_LEAD`, `LID_CLOSE`, `SPOT_OUT` |
-| 176.96–177.93 | OUTRO E end card | ICE CREAM · No. 05 / IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL on black, and under it 3D MODELS with one CC BY credit line per model (tiger, stork, Neanderthal) | — | `outro.ts` `hud`, `MODEL_IDS`; `kit/models.ts` `credits()` (lines from `assets/models.json`) | `SHARED.endCard`, `OUTRO.creditsHead` | `CARD_LAG`, `SPOT_OUT` |
+| 176.96–177.93 | OUTRO E end card | ICE CREAM · No. 05 / IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL on black. No credits in the film (directive 5): the models (tiger, stork, Neanderthal, CC BY) are credited on the separate credit screen (`docs/models.md`, `assets/models.json`) | — | `outro.ts` `hud` | `SHARED.endCard` | `CARD_LAG`, `SPOT_OUT` |
 
 The tag on the key reads `OUTRO.tag` in the outro (GOT: ????).
 
@@ -118,7 +118,7 @@ The tag on the key reads `OUTRO.tag` in the outro (GOT: ????).
   npx tsx render/frames.ts --video icecream-3d --at 0.7,1.62,3.0,5.0,7.2,8.3,9.2,9.9,11.7,12.6,14.3,15.8,17.8,20.0,21.6,24.6,26.9,27.7,28.6,30.95,170.3,172.3,176.7,177.5 --w 1080 --h 1920 --out /tmp/ic-b-p
   ```
 - *Re-pose a caveman:* edit his joints in `v1-camp.ts` `campPoses()` (metres, the figure faces +x, its left is -z); each Biped bone of the Neanderthal model is aimed along its segment every sub-frame (`poseRig`); `place` puts him by his pelvis (sitting, `pelvisY`) or his feet (standing). Move the haunch with `SPIT_OVER`.
-- *Model credits:* any CC BY model used in this film must be in `MODEL_IDS` (outro.ts); its line comes from `assets/models.json`.
+- *Model credits:* never in the film (directive 5). A CC BY model used here gets its entry in `assets/models.json` and its row in `docs/models.md`; the separate credit screen carries the lines.
 - *Look-dev camera:* append `--q "&iccam=x,y,z,tx,ty,tz,fov,aperture"` to override the camera in `intro.ts` / `v1.ts` (world units; v1's space set is at y + 1000).
 
 **Gotchas (builder B).**
@@ -169,7 +169,7 @@ Throughout: the slates VERSE 2 · EVOLUTION'S CAPSULE MACHINE (`V2.chapter`) and
 - **Move a hit.** Change the named lead or lag at the top of `v2.ts` / `pre.ts` (the table names it). Every time is a word looked up by text in `v2-time.ts`; `FB` / `FBP` are fallbacks only.
 - **Change a word.** `copy.ts` → `PROPS` (what's printed on the machine, the packets and the pill pack), `V2`, `PRE`. SETUP (reload to see it): the machine's brand and dial, the WANT letters, the packets' print, the pill pack, the door sign, every shelf tag and the KNOW/CARE cards. Live: the chips, callouts, the slate and the portrait ledger.
 - **The tiger and the stork** are real CC BY 4.0 models (`assets/models/tiger`, `assets/models/stork`; `kit/models.ts`). Their performances are data: `tigerPose(t)` (eyes, the pounce's path, arc, pitch and run-cycle time) and `storkPose(t)` (path, heading, shrug). Change the pounce with `LEAP_*`, `RUN_*`, `BIRD_GONE_U`; the insert with `RUN_POSE_T`, `INSERT_PITCH`, `EYE_SET`; the stork with `STORK_MODEL_SCALE`, `STORK_FLAP_RATE`, `STORK_GLANCE`. `MODEL_FACE = false` brings back the sculpted cat face in F2.
-- **Credits.** Both models are CC BY 4.0: the end card (builder B's outro) shows `credits(['tiger', 'stork'])`. A release render needs `assets/models/` symlinked into the worktree (docs/models.md).
+- **Credits.** Both models are CC BY 4.0, credited on the separate credit screen (`docs/models.md`, `assets/models.json`), never inside the film (directive 5). A release render needs `assets/models/` symlinked into the worktree (docs/models.md).
 - **Change the machine.** `heroes/ic-gacha.ts`: `GACHA` (sizes, the dial's `onTarget` and `sweep`), `CAPSULE_COLORS`, `drawDial` (the face). The needle value 0.38 is ON TARGET, 1.0 is pinned OFF TARGET.
 - **Change the peacock.** `heroes/ic-peacock.ts`: the train's rows (lengths, counts, eye size) in the constructor, the ocellus colours in `FEATHER_GLSL`, the body's regions in `BODY_GLSL`; `pose({ fan })` lifts over 0..0.6 and spreads over 0.25..1.
 - **Change the light or grade.** v2: `light()` per shot, `slotRig()` for the pedestal shots, `GRADE`, `BEAM_AMT`, `HALO_AMT`; the room's colours in `Showroom` (`v2-set.ts`). Pre: `light()` and `GRADE` in `pre.ts`, the window and tiles in `pre-kitchen.ts`.

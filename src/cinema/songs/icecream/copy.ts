@@ -106,8 +106,8 @@ export const OUTRO = {
     foot: 'WIND, OPEN, ENJOY',
     code: '0 50005 07202 5',
   },
-  /** O-D (176.9–177.93): the end card's two lines come from SHARED.endCard; under them this heading, then the model credits (from assets/models.json, not here) */
-  creditsHead: '3D MODELS',
+  /* O-D (176.9–177.93): the end card's two lines come from SHARED.endCard. No model credits in the film
+     (directive 5): they go on the separate credit screen (docs/models.md, assets/models.json). */
 };
 
 // ============================================================== MINK (builder D's hero, heroes/ic-mink.ts)
