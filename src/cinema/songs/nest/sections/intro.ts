@@ -102,11 +102,12 @@ const ROW_P = [
 const STONE = 0.034;
 /** the crest's grass is shorter where the birds nest (multiplier) */
 const CREST_GRASS = 0.55;
-/** D: the track along the row (landscape): close framing while it tracks, the wide for "Never four/six" */
-const D_NEAR = { h: 1.5, z: 1.0, fov: 31 };
+/** D (landscape): the whole row in frame from the start (each nest lights on its word where you can see it), easing
+ *  a touch wider for "Never four/six" */
+const D_NEAR = { h: 1.72, z: 1.02, fov: 33.5 };
 const D_WIDE = { h: 1.85, z: 1.05, fov: 35 };
 /** D: how much of each nest's x the camera follows (1 = centred on it), the handheld kick on each click, the lead-in */
-const D_TRACK_K = 0.14;
+const D_TRACK_K = 0.0;
 const D_KICK = 0;
 const D_LEAD_IN = 0.1;
 /** D (9:16): how far the camera slides down the columns with the tilt */
