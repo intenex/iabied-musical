@@ -65,7 +65,7 @@ const ORB_BIG = { k: 1.55, r: 1.05 };
 const SCREEN_ORB = { x: 195, y: 372, r: 74 };
 /** ORB: the shrink starts this long before "(mini)" and ends this long after "in" (negative: before it), so the
  *  camera has settled on the phone before the cut to the pocket (no snap pull-back) */
-const SHRINK_LEAD = 0.62;
+const SHRINK_LEAD = 0.95;
 const SHRINK_TAIL = -0.16;
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre) */

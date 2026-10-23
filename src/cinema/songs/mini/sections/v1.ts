@@ -52,7 +52,7 @@ const BACKDROP = 0.75;
 /** S5: the LED the camera pulls out of (index 0..1999), and the aisle camera it lands on */
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
 /** S5: the pull back out of the LED to the aisle (s) */
-const RACK_PULL = 2.4;
+const RACK_PULL = 2.9;
 /** S5: how far from the LED the pull starts (m, x out of the rack into the aisle) */
 const RACK_NEAR = 0.075;
 const RACK_CAM = { pos: new THREE.Vector3(0.15, 1.45, 1.9), target: new THREE.Vector3(-0.1, 1.05, -5.5), fov: 38, fovP: 52 };
