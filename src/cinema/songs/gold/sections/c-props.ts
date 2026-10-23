@@ -159,6 +159,9 @@ export class Chest {
 
 // ================================================================ the balance
 
+/** the balance's round contact shadow on the page at full stand (fades as it folds) */
+const BALANCE_SHADOW = 0.4;
+
 export class Balance {
   readonly group = new THREE.Group();
   private beam = new THREE.Group();
@@ -166,12 +169,14 @@ export class Balance {
   private panR = new THREE.Group();
   readonly town: GdFigure[] = [];
   private stand: THREE.Group;
+  private shadow: THREE.Mesh;
   private ups: { t0: number; dur: number; to: number }[] = [];
   private keys: { t0: number; dur: number; to: number; slam?: boolean }[] = [];
   tTown = Infinity;
   constructor(book: GdBook, page: GdPage, x: number, y: number) {
     const mount = page.mount(x, y, 0);
-    mount.add(contactShadow(6.2, 6.2, true, 0.4));
+    this.shadow = contactShadow(6.2, 6.2, true, BALANCE_SHADOW);
+    mount.add(this.shadow);
     this.stand = standUp(this.group);
     mount.add(this.stand);
     const B = BALANCE;
@@ -312,6 +317,9 @@ export class Balance {
     const up = this.upAt(t);
     this.stand.rotation.x = (Math.PI / 2) * up;
     this.stand.visible = up > 0.01;
+    // its shadow on the page only while it stands
+    (this.shadow.material as THREE.MeshBasicMaterial).opacity = BALANCE_SHADOW * up;
+    this.shadow.visible = up > 0.01;
     const th = this.tiltAt(t);
     this.beam.rotation.z = th;
     const B = BALANCE;

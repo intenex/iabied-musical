@@ -172,8 +172,8 @@ const section: CinemaSection = {
     if (t < T.rocket - RCUT.word) return P ? low : { ...BOOK, place: 0.86, x: 0.36, align: 'center', width: 0.5 };
     if (t < T.tell - 0.05) return low;
     void fixed;
-    if (t < T.relax - 0.45) return { ...BOOK, ...(P ? BAND_TELL.p : BAND_TELL.l) };
-    if (t < T.rockets - 0.45) return { ...BOOK, ...(P ? BAND_RELAX.p : BAND_RELAX.l) };
+    if (t < T.relax - RCUT.word) return { ...BOOK, ...(P ? BAND_TELL.p : BAND_TELL.l) };
+    if (t < T.rockets - RCUT.word) return { ...BOOK, ...(P ? BAND_RELAX.p : BAND_RELAX.l) };
     if (t >= T.and - 0.45 && !P) return { ...BOOK, place: 0.5, x: 0.8, align: 'center', width: 0.3 };
     return low;
   },

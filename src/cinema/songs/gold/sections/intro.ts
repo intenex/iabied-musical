@@ -290,7 +290,7 @@ const section: CinemaSection = {
     // the spoken slip sits clear of the plates: on the desk below the book in the wide shots; beside the broadside
     // in its close shots (16:9: on the page margin to its right), below it in 9:16
     if (t < T.whoever - TURN1.lead) return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
-    if (t < T.whole - TURN2.lead + 0.3) return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 } : { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
+    if (t < T.whole - TURN2.lead) return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 } : { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
     // the town: on the desk below the book (16:9), above the page in 9:16
     return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.08 } : { ...BOOK, scale: SLIP_SCALE, place: 0.93 };
   },
