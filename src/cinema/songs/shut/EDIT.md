@@ -48,7 +48,7 @@ Files: `sections/intro.ts`, `sections/v1.ts`, and A's helpers `sections/a-time.t
 ### Intro · 0–≈20.26 (`intro.ts`): the bowl wakes; the race; the first chants
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
-| S1 wakes | 0 → "The" 3.58 | Outside, in the gap between the facade and the SW pylon: the camera rises up the pylon's caged ladder to its lamp head and over the rim into the bowl; the floodlights clank on pylon by pylon on the stomps (SW, NW, NE, SE; each head's banks a beat apart), haze blooming. | `RISE` (path, looks, lens), `PYLON_ORDER`, `BANK_GAP`, `DARK_EXPOSURE`; stomps `a-time › introTimes.stomps` |
+| S1 wakes | 0 → "The" 3.58 | Two shots cut on the second stomp, each one min-jerk move from rest to rest: (a) at the SW pylon's foot, a slow crane up looking up its caged ladder at the lamp head as it clanks on; (b) over the SW rim, rising over the parapet as the bowl comes up into frame; the floodlights clank on pylon by pylon on the stomps (SW, NW, NE, SE; each head's banks a beat apart), haze blooming. | `RISE.a`, `RISE.b` (from, to, look0, look1), `PYLON_ORDER`, `BANK_GAP`, `DARK_EXPOSURE`; stomps `a-time › introTimes.stomps` |
 | S2 race | → "than" 6.94 | The money shot (`VIEWS.opposite`, u 0.25): THE RACE wipes in on the far stand; racers a stride per beat (`raceBeats`), visors chip blue on "AI", the finish banner `A_INTRO.finish` up on "smarter". | `S2` (aim, lens), `FAR_U`; `a-pics › race`, `RACE_FINISH` |
 | S3 fixture | → 10.57 (downbeat) | C's board square on: TONIGHT; THE RACE TO BUILD AN AI SMARTER THAN EVERY HUMAN ALIVE landing word by word as spoken (last word just before "alive?"), VS · EVERYONE ALIVE on "alive?"; held ≥ 2.5 s. | `S3` (lens), `board.drop(...)` in setup |
 | S4 chant | → "down!" 12.48 + `S4_HOLD` | The far stand from lower down: on "Shut" the race flips to red from the centre out, SHUT IT DOWN! by "down!". | `S4`, `S4_HOLD` |
@@ -61,15 +61,15 @@ Stop-time: the bars from 22.68, 26.71 and 30.74 have no stomp, and those bars ar
 |---|---|---|---|
 | S1 labs | → 22.68 | Money shot: a skyline of AI labs (a chip-blue chip on each) wipes in; "reckless" flares; "company" a red padlock on the middle one; the others keep building (cranes, floors a beat). | `FARCAM`; `a-pics › labs`, `LABS` |
 | S2 board | → "lab" + `Q1_OUT` | THE FIX? / CLOSE ONE RECKLESS LAB? landing on "lab". | `BOARDCAM` (lens, drop so the lyric sits under the board) |
-| S3 NO | → "flag" − `RAMP_LEAD` | From high over the near rim: the far stand's white NO on red on the stomp, the rest of the bowl red. | `NOCAM_HIGH` |
+| S3 NO | → "flag" − `RAMP_LEAD` | The ramp's camera (S3 and S4 one camera, one push): the far stand's white NO on red on the stomp, the rest of the bowl red. | `CAM.ramp` |
 | S4 ramp | → 26.71 + `Q2_SLIP` | White hats and black hats racing up one black ramp from both ends to the same banner; the white hats flash on "good". | `RAMPCAM`; `a-pics › ramp`, `LEFT_JERSEYS`, `RIGHT_JERSEYS` |
 | S5 board | → "bad" + `Q2_OUT` | LET THE GOOD GUYS WIN THE RACE? landing on "bad". | `BOARDCAM` |
-| S6 NO | → "no" − `HORSE_IN` | From the track below the near stand: NO again on the stomp. | `NOCAM_LOW` |
+| S6 NO | → "no" − `HORSE_IN` | The horse's camera (S6 and S7 one camera, one push): NO again on the stomp. | `CAM.horse` |
 | S7 horse | → 30.74 | Muybridge's horse (black on white, four frames, two a beat), its blanket chip blue `A_V1.horse`, red reins loose; on "reins" both hats reach and miss. | `HORSECAM`; `a-pics › horse`, `GALLOP` |
 | S8 board | → "If" | NOBODY CAN HOLD THE REINS (slid in on "anyone"), the caption A MIND THAT SMART WON'T JUST DO WHAT ITS MAKERS WANT landing on "grab". | `BOARDCAM` |
 | S9 thesis | → "everyone" − 0.3 | The far stand turns white; IF ANYONE, (balcony) on "anyone", ANYWHERE, (back) on "anywhere", BUILDS IT, (front) on "builds". | `FARCAM`; the phrases split from `A_V1.thesisIf` at its commas |
 | S10 reverse | → "DIES!" 35.28 | The near stand from the far one, held: EVERYONE, on "everyone", EVERYWHERE, on "everywhere"; on "everywhere" the rest of the bowl lifts blank cards too (`EVERY_UP`). | `CAM.money` |
-| S11 DIES | → "It" 36.20 | A hard cut on the crowd's "DIES!" to high over the far rim: every card in the stadium flips black on that frame (`DIES_EDGE` times the flip's edge-on to the word), held, a slow push. | `DIESCAM`, `DIES_PUSH` |
+| S11 DIES | → "It" 36.20 | A hard cut on the crowd's "DIES!" to high over the far rim: every card in the stadium flips black on that frame (`DIES_EDGE` times the flip's edge-on to the word), held, a slow push (no camera shake). | `DIESCAM`, `DIES_PUSH` |
 | S12 map | → "problem" − 0.35 | B's world map (`paintWorld`) flips in on the far stand (gaps closed; 9:16 shows the old world at true shape, `MAP_WIN`), one country walled in red. | `a-pics › wallWind`, `WALL_LL`, `MAP_WIN` |
 | S13 board | → "wall" − `Q3_BACK` | THE FIX? / BAN IT AT HOME? on "problem", the caption IF IT'S LEGAL ANYWHERE, SOMEONE BUILDS IT THERE. | `BOARDCAM` |
 | S14 wind | → pre1 | The map: the wall rises on "wall"; the wind's white streamlines cross every border and the wall from "off", a step a beat. | `wallWind` |
@@ -113,9 +113,9 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S4 rings | → `RINGS_END` | Long lens on the map's east: clusters slide into their sites on "see", the watchers' rings close seat by seat | `RINGS_AT`, `RINGS_FOV`; sd-map `SLIDE` |
 | S5 hang | → "Every" (nation) − 0.1 | The board's score row: 24 lifted, 12 hung on the crowd's "down!)"; WATCHED 12; COUNTED BY WATCHERS FROM MANY NATIONS | b-chorus › `chorusBoard` |
 | S6 seals | → "sign" − 0.12 | From the SW pylon: every section raises its own nation's seal, round from the far stand | `SEALS_ROUND` |
-| S7 treaty | → "Not" − 0.1 | The money shot: THE TREATY; the signature on "sign", five seals stamped on "mean", the tick on "it" | b-pics `treatyPic`, `signaturePic`, `sealsPic`, `tickPic` |
-| S8 not | → "Shut" (3rd) − 0.1 | Three angles: PAUSED · BACK SOON on a lab door, WE PROMISE / TO BE CAREFUL with crossed fingers, FOR IMMEDIATE RELEASE; each face down (blank backs) on the next stomp | `LEAD`; b-pics gestures |
-| S9 crane | → "And" − 0.1 | Over a west-stand row's heads looking across, then up into the haze: the far stand red, three echoes as waves | `CRANE`; `ECHO_WAVE` |
+| S7 treaty | → "Not" − 0.1 | The money shot (16:9 from inside the crowd): THE TREATY; the signature on "sign", five seals stamped on "mean", the tick on "it"; S7 and S8 are one camera and one slow push ("sign" → third "Shut") | `TREATY_FOV`; b-pics `treatyPic`, `signaturePic`, `sealsPic`, `tickPic` |
+| S8 not | → "Shut" (3rd) − 0.1 | S7's camera, still pushing: PAUSED · BACK SOON on a lab door, WE PROMISE / TO BE CAREFUL with crossed fingers, FOR IMMEDIATE RELEASE; each face down (blank backs) on the next stomp | `LEAD`; b-pics gestures |
+| S9 crane | → "And" − 0.1 | From behind a west-stand row, already looking across at the far stand: one slow min-jerk crane up into the haze, the far stand red, three echoes as waves | `CRANE` (rise, toField); `ECHO_WAVE` |
 | S10 earth | → 72.20 | Rising off the money shot: the red lifts (the clusters' halos too), the rest of the bowl the Earth's ocean and cloud, one breath round on "world" | `EARTH_RISE`; `BREATH`, `EARTH_ROUND` |
 
 ### CHORUS 2 · 103.97–124.67 (`chorus2.ts`): UNWATCHED 12 → 3; the island and the letter
@@ -131,12 +131,12 @@ Files: `sections/chorus1.ts`, `sections/chorus2.ts`, and B's helpers `sections/b
 | S8 island | → "Not" − 0.1 | The map's Indian Ocean: the island pulsing gold (lines low) | sd-map `HIDDEN`, `T.pulse` |
 | S9 gestures | → "press" − `GEST_CUT` | From the pitch: the north end flips the gestures up and face down under the board's caption | `GEST_CUT` |
 | S10 letter | → "Shut" (3rd) − 0.1 | The money shot: the sealed letter, wax of five nations, labelled A SOMBERLY WRITTEN LETTER | b-pics `letterPic` |
-| S11 ring | → "And" − 0.1 | Low across the field: the map back, the bowl red, three waves; the island ringed red on the last "down!)" | sd-map `T.circle` |
+| S11 ring | → "And" − 0.1 | 16:9 stays in the letter's seat inside the crowd, easing in toward the island: the map back, the bowl red, three waves; the island ringed red on the last "down!)" | `RING_PUSH`; sd-map `T.circle` |
 | S12 breathe | → 124.67 | High over the west, turning: the red lifts, the ocean round the map, the breath both ways | `BREATHE_AIR`; `BREATH2` |
 
 ### Per aspect (round 2)
 - **9:16 re-flows every picture** (`planFor(portrait)` in each section): the far stand's pictures are laid out in the frame of the 9:16 money shot (sd-cards `Region.view`: a seat's cell is where it lands in that camera's frame, so every band spans the frame's width), shot from the opposite balcony's aisle with A's `framed` (a-cams), the stunt from just under the lyric to about 75% of the height. The north end's pictures in chorus 2 are likewise laid out in the 9:16 crane's frame (`NORTH_SPAN_P`). The map's 9:16 window is A's (Europe, Africa, Asia: `MAP_WIN.p`).
-- **16:9 from inside the crowd:** the map, the treaty and the letter are shot from low in a seat of the opposite stand (`crowdShot`, `CROWD` in b-cam.ts): the seats right by the lens empty, two rows down the fans' raised cards and one head soft along the foot of the frame (`missing`, `down` passed to cards.update); 16 lens samples on those shots.
+- **16:9 from inside the crowd:** the map, the treaty and the letter are shot from low in a seat of the opposite stand (`crowdShot`, `CROWD` in b-cam.ts): the seats right by the lens empty, two rows down the fans' raised cards and one head soft along the foot of the frame (`missing`, `down` passed to cards.update); 32 lens samples on those shots (`CROWD.samples`: 16 stepped the soft cards into copies).
 - **Tunnel mouths:** the 16:9 far stand is centred at u 0.279 (`FAR_C`, `FAR_U`) so the words of bands 0 and 2 sit between their vomitories (content `CONTENT_WIDE`); band 1's words keep above its front-row tunnels (b-pics `BAND1_TUNNEL`). The 9:16 slice `FAR_SPAN_P` holds none in bands 0 and 2.
 - **Picture layouts:** painters read a picture's measured bands and content span (`laidOut`, `layoutOf`); a picture without one uses `BANDS_Y` and `CONTENT` (E's chorus 3).
 
@@ -164,23 +164,24 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
 | C1 clock | → "when?" 41.82 | The long lens from the south platform on the board's clock: every numeral NOW; the hands spin and stop on "when?". | `CLOCK_FOV`, `SPIN` |
-| C2 when | → "If"(2) + `LEAD2` | A whip zoom out to the board over the north end, which flips WHEN? from the centre out. | `ZOOM` |
+| C2 when | → "If"(2) + `LEAD2` | A hard cut on "when?" to the board over the north end, which flips WHEN? from the centre out; a slow creep in. 9:16: C2–C4 are one framing of the north end with one push ("when?" → "It"). | `WHEN`, `northPushP` |
 | C3 who | → "who?" − `US_CUT` | Cut in on the north end: WHO? wipes across it. | `WHO_FOV`, `WHO_AT` |
 | C4 us | → "It" 44.58 | In the aisle beside a south-stand row of D's people: on "who?" they point at themselves; the north end beyond answers US. | `ROW` (seats, camera), `US_AT` |
 | C5 board | → "world" 46.84 | The board from a crane over the north end of the field: NO MIRACLE NEEDED tips in, NOT EASY. JUST EVERYONE. pushed in on "miracle". | `CRANE`, `MIRACLE_AT`, `NOTEASY_LEAD` |
-| C6 earth | → "live" 47.82 | The money shot (west platform): the east stand flips into the Earth on "world" but for YOUR card; the lens zooms into the hole. | `EARTH`, `MONEY`, `FIND` |
+| C6 earth | → "live" 47.82 | The money shot (west platform): the east stand flips into the Earth on "world" but for YOUR card; one slow push toward the hole. | `EARTH`, `MONEY`, `FIND` (zoom, toGap; per aspect) |
 | C7 gap | → "means" 48.56 | From above and behind: YOUR empty seat, the card lying on it with the slip (SEC 37 · ROW 12 · SEAT 9 · YOU); D's people either side with their cards up. | `GAPCAM`, `NEIGHBOURS`, `BEHIND` |
-| C8 pov | → "you" + `POV_TAIL` | Point of view: your hands come up, pick the card up and lift it on "you". | `POV` |
+| C8 pov | → "you" + `POV_TAIL` | Point of view: your hands come up, pick the card up and lift it on "you" (one flowing move); the head makes one eased tilt from the seat to the far stand. | `POV` (pick, lift, look, pitch0, pitch1, fov) |
 | C9 whole | → chorus 1 | The money shot: YOUR card flips up, the Earth whole; a slow crane up and back. | `LAST_CARD`, `PULL` |
 
 ### V2 · ≈72.20–79.94 (`v2.ts`)
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
 | V1 poster | → "sixty" 73.30 | The south platform on the north end and the board: a home-front poster (white aircraft on sea blue, a step a beat) on "World"; WORLD WAR II on "Two". | `POSTER`, `POSTER_RIPPLE`; `c-pics › PLANES` |
-| V2 numbers | → "planes" 75.76 | Push in to the board: 60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand". | `POSTER.boardFov`, `CUE` |
+| V2 numbers | → "planes" 75.76 | V1's camera, one min-jerk push from "Two" to "million" + `POSTER.settle`: 60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand". | `POSTER` (boardFov, settle), `CUE` |
 | V3 bowl | → "war." 76.82 | High over the south rim: the formation spreads round the whole bowl on "planes" (a card a plane). | `AERIAL`, `SPREAD` |
 | V4 whole | → "one" 78.40 | The platform wide: 600,000 PLANES = THIS STADIUM FULL, SIX TIMES OVER (cap), OUR ARITHMETIC ON THE BOOK'S FIGURES (the NEXT panel), THE WHOLE STADIUM = WORLD WAR II on "war.". | `WIDE`, `CUE` |
-| V5 one | → rules | Every section dark (black) but sec 62 under the board, holding a little ringed world map with seats to spare; ONE SECTION = 1% on "percent", STOPPING THE RACE: LESS THAN 1% (red) on "same". | `ONE` (section, lens) |
+| V5 one | → "percent" + `ONE.cut` | The platform wide held: every section dark (black) but sec 62 under the board, holding a little ringed world map with seats to spare. | `ONE` (sec) |
+| V6 close | → rules | A hard cut in to board and section, a slow creep: ONE SECTION = 1% on "percent", STOPPING THE RACE: LESS THAN 1% (red) on "same"; the lyric beside the board. | `ONE` (fov, cut, creep) |
 
 ### RULES · ≈79.94–92.22 (`rules.ts`)
 | shot | frame time | what's on screen | constants |
@@ -188,8 +189,8 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | R1 racks | → "count" 82.80 | The money shot: a row of chip-blue server racks on "chips", watchers in seal colours walk in on "watchers", the racks numbered from "rival". | `MONEY`, `RACK_IN`, `WATCH_DUR`, `RACK_TAIL`; `c-pics › RACKS` |
 | R2 count | → "Nine" 84.04 | The board: EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS on "count". | `CRANE` |
 | R3 garage | → "Illegal" 87.12 | The north end under the board: a garage, door up, eight finned chips each tagged FINE; the ninth slides in on "Nine"; 8 TOP AI CHIPS (2024'S BEST) on "chips"; the red ring on "unwatched?". | `NORTH_SHOT`, `NINE_DUR`, `RING_DUR` |
-| R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; the board's red caption; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; held almost still. | `NORTH_SHOT.silenceFov` |
-| R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip, a camera kick. | `TYPE_TAIL`, `MONEY` |
+| R4 silence | → "A" 88.20 | The band stops: NINE, UNWATCHED: / ILLEGAL in one flip; the board's red caption; NOBODY KNOWS THE FATAL NUMBER, SO THE LINE IS SET LOW on "flat"; the garage's framing held still (one camera with R3). | `NORTH_SHOT.silenceFov` |
+| R5 recipe | → pre2 | The money shot: the journal page RECIPE: A SMARTER AI typed in row by row; on "publish" the red stamp DO NOT PUBLISH in one flip (no camera kick). | `TYPE_TAIL`, `MONEY` |
 
 ### PRE2 · ≈92.22–103.97 (`pre2.ts`)
 | shot | frame time | what's on screen | constants |
@@ -197,10 +198,10 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | Q1 clock | → "when?" 93.78 | From the north end of the track straight up at the clock through the haze; the hands spin to "when?". | `UP`, `SPIN` |
 | Q2 when | → "If"(2) + 0.2 | From the SW pylon's platform: WHEN? on the north end (drawn for the pylon's eye). | `PYLON` |
 | Q3 who | → "who?" 95.76 | The money shot: WHO? on the east stand. | `MONEY` |
-| Q4 us | → "It" 96.48 | Cut in: US with an arrow either side pointing down at the stand itself. | `MONEY.cutIn`, `US_AT` |
+| Q4 us | → "It" 96.48 | Q3's camera, still pushing slowly in: US with an arrow either side pointing down at the stand itself. | `MONEY.push`, `US_AT` |
 | Q5 board | → "world" − 0.05 | Up at the board from the track: NO MIRACLE NEEDED / NOT EASY. JUST EVERYONE. | `BOARDUP` |
 | Q6 earth | → "means" 100.48 | From high in the west stand: the Earth (the Americas) full of empty seats. | `EARTH`, `HIGH`, `GAPS` |
-| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps and lift their cards on "you". | `SITTERS`, `SITCAM`, `SIT` |
+| Q7 sit | → "you" + 0.08 | From behind: a nurse, a kid and their mum, a farmer sit down into the gaps (min-jerk drops, staggered) and lift their cards round "you" (a touch of overshoot). | `SITTERS`, `SITCAM`, `SIT` |
 | Q8 whole | → chorus 2 | Every gap fills at once (`fillEmpty`) and the Earth is whole; a slow pull back. | `PULL` |
 
 ### Shared heroes (C): THE SCOREBOARD and THE SEAT CARD
@@ -223,7 +224,7 @@ Files: `sections/bridge.ts`, `sections/quarter.ts`, `sections/d-time.ts` (every 
 | shot | frame time | what | constants (bridge.ts unless noted) |
 |---|---|---|---|
 | J jobs | bridgeOn → "jobs" end + `SEAM_LAG` | the money shot of the west stand; every bank dies on the downbeat but one warm bank (`KEEP`); LEFT half orange on "agree" (AI \| TAKES / OUR \| JOBS, a worker frowning at a robot), RIGHT half violet on "jobs" (AI \| MAKES / US \| RICHER, smiling) | `KEEP`, `DIE_LAG`, `EXPOSURE.wide`, `FOV_P.whole` (9:16); d-pics `WEST_U`, `SEAM_AISLE`, `SIDE`, `workerAndRobot` |
-| S seam | → 2nd "You" (128.88) | from the apron, a long lens up the seam aisle (the halves meet at it): two neighbours either side holding opposite colours turn to each other, bump fists over the aisle and laugh | `SEAM_ROW`, `SEAM_CAM`, `BUMP` |
+| S seam | → 2nd "You" (128.88) | from the apron, a long lens up the seam aisle (the halves meet at it): two neighbours either side holding opposite colours turn to each other, lean toward the aisle and point at each other across it, laughing (each hand leaves the card's edge on an arc) | `SEAM_ROW`, `SEAM_CAM`, `POINT` |
 | R robots | → 3rd "You" (132.84) | a high wide from the south-east: on "agree" the upper tier flips violet NO KILLER ROBOTS, on "robot" the lower tier orange ROBOTS, NOT PEOPLE, / ON THE FRONT LINE (only two quadrants change: the lines of disagreement cross) | d-pics `robotsPictures` |
 | A anything | → "anything" (134.16) | low across the field: the west stand's three disputes, one per band, seams that don't line up (CATS \| DOGS, TEA \| COFFEE, PINEAPPLE ON PIZZA: YES \| NO); every other section round the bowl one side of a short dispute, its other side beside it | d-pics `ANY_WEST`, `ANY_ROUND`, `ANY_LOOK` |
 | W whole | → "live" + `BOARD_LAG` | the pull-back over the bowl as every bank strikes again (`RELIGHT_STEP`); on "live" every stand flips together: WE'D RATHER / LIVE, white on red | `RELIGHT_STEP`, `EXPOSURE.aerial`; d-pics `liveInks` |
@@ -237,13 +238,13 @@ Lyrics: `high` (the night above the rim) in the wides and the board, `low` in th
 |---|---|---|---|
 | D dark | quarterOn → "quarter" + `CUT.board25` | the west stand: on "If" every bank dies one after another (`KILL_STEP`; the lamps' glass glows orange and cools) and the cards come down (`DOWN_DUR`); moonlight from the east (`MOON`); from "believed" a quarter of the cards go back up: SHUT IT DOWN!, faint | `KILL_STEP`, `DOWN_DUR`, `MOON`, `DARK_SKY`, `EXPOSURE.dark` |
 | C count | → "quarter" + `CUT.alone` | the scoreboard under its work lamps: CARDS UP [25%] hung on "quarter" | board cues in setup |
-| L alone | → "everyone" (144.84) | behind one woman (a nurse, `ALONE`: just north of the chant's letters) in the dark west stand, her card up; she looks left and right; torches come on round her one by one from "knew" (`TORCH`); she turns round from "that" | `ALONE`, `ALONE_CAM`, `TORCH` |
+| L alone | → "everyone" (144.84) | behind one woman (a nurse, `ALONE`: just north of the chant's letters) in the dark west stand, her card up; one eased glance to her left (`GLANCE`); torches come on round her one by one from "knew" (`TORCH`); she turns round from "that" | `ALONE`, `ALONE_CAM`, `TORCH` |
 | P pov | → "else" + `CUT.wide` | her eyes, turned round: the rows behind her holding up a wall of red cards in their torchlight (they see each other); on "else" the banks strike again over them (`STRIKE_STEP`) | `EXPOSURE.pov` |
 | W wide | → "too" + `CUT.board100` | the west stand as the banks strike on one by one and everyone stands and lifts their card: solid by "too" | `STRIKE_STEP` |
 | O hundred | → "Moms" + `CUT.row` | the scoreboard: CARDS UP [100%] swinging on its hooks, AND EVERYONE CAN SEE EVERYONE ELSE'S | board cues in setup |
-| R row | → "Would" (151.92) | behind one row of the east stand (`ROW`), tracking along it, BACKLIT (the banks behind the camera dimmed, the far stand's SHUT IT DOWN! the brightest thing, a warm rim from the far side): each one centred on their word: a mum turning to the baby on her back (her hand to his mitten), a dad with his hands round his daughter's shins as she waves her card, a police officer, a soldier | `ROW`, `ROW_CAST`, `ROW_BEATS`, `ROW_BEAT_HOLD`, `ROW_CAM`, `BACKLIT.row` |
+| R row | → "Would" (151.92) | behind one row of the east stand (`ROW`), one slow min-jerk track along it (16:9 holds all four; `ROW_CAM`), BACKLIT (the banks behind the camera dimmed, the far stand's SHUT IT DOWN! the brightest thing, a warm rim from the far side): each one centred on their word: a mum turning to the baby on her back (her hand to his mitten), a dad with his hands round his daughter's shins as she waves her card, a police officer, a soldier | `ROW`, `ROW_CAST`, `ROW_BEATS`, `ROW_BEAT_HOLD`, `ROW_CAM` (back, land, port), `BACKLIT.row` |
 | A aisles | → "right" (154.36) | a crane over the track in front of the east stand: people stream down every aisle, through the gates, round the track | `AISLES_CAM`; d-march `MARCH` |
-| K walk | → end | walking with them on the track at shoulder height, BACKLIT from ahead (`BACKLIT.walk`); a stranger falls in step beside the lens on "you"; from "right" every card in the bowl turns white round the bowl (chorus 3 starts from white) | `WALK`, `WALKERS`, `STRANGER`, `WHITE_DUR`, `BACKLIT.walk`; d-march `MARCH` |
+| K walk | → end | walking with them on the track at shoulder height (a steadicam: a faint step bob `WALK.bob`, no shake), BACKLIT from ahead (`BACKLIT.walk`); a stranger falls in step beside the lens on "you"; from "right" every card in the bowl turns white round the bowl (chorus 3 starts from white) | `WALK`, `WALKERS`, `STRANGER`, `WHITE_DUR`, `BACKLIT.walk`; d-march `MARCH` |
 
 Lyrics: `high` in the wides, the board and the alone shot, `low` in the POV, the row and the walk.
 
@@ -253,6 +254,7 @@ Lyrics: `high` in the wides, the board and the alone shot, `low` in the POV, the
 - `new SdPerson(role, { variant, env, card: { front, back }, seat: [sec, row, col] | null, torchLight? })`; `await p.ready`. Roles: mom (baby on her back), dad (a child on his shoulders), cop, soldier, nurse, farmer, cook, teacher, student, grandma, builder, kid, fan (the variant picks body, head, skin, hair, colours, hat).
 - `p.update(sub.t, { seat (A's SEATS index) | pos, yaw, sit, card (0 lap … 1 face … 1.5 overhead), cardFlip, cardOn, look, turn, laugh, talk, point, reach { side, at, amt, hand }, torch, torchOn, walk, lean, sway, nod, frameT, visible, child })`.
 - Queries: `anchor(name)`, `cardFrame()`, `cardBox()`, `spheres()` (kit/contact.ts).
+- **Hands on cards (the polish pass):** a held card is gripped by its BACK, palms flat on the holder's side (`HOLD_PALM`, `HOLD_SHAPE`: the thumb lies out along it), so the stunt face stays clear and the hands hide behind it from the field. A `reach` from a hand that holds the card travels from the card's edge to its point on an arc (`REACH_ARC`; the caller eases `amt`, which may overshoot 1 a touch), never via the rest pose; `hand: 'point'` lands a forefinger's tip on the point.
 - `new SdCrowd({ n, seed, env, detail: 'near' | 'far' })`, `crowd.update(t, (i, m) => { x, y, z, yaw, walk, walkAmt, up, sky, flip, color, back, visible })`; `crowd.seedOf(i)`.
 - `new SdTorches(n, env)`, `torches.update((i, m) => { x, y, z, yaw, pitch, on, visible })`.
 - `TRACK`, `trackPoint(s, lane)`, `trackLap(lane)` (A's track), `crowdField(n, rect, seed)`, `preloadSdPeople(roles)`, `SEAT_H`, `CARD`.
@@ -290,14 +292,14 @@ A cappella from 158.36 (the floodlights at half: `FLOODS.half`); the band and ev
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
 | E1 voices | 157.59 → "(Shut" 158.67 | From a camera mast over the marchers packed on the field, looking at the far (east) stand: SHUT / IT / DOWN! (B's `chantPic`, a word per band) flips in from the centre out on "Shut"; on the a cappella downbeat (158.36) the floodlights drop to half. | `camera('voices')`, `VOICES_CAM`, `SPREAD.far`, `FLOODS` |
-| E2 echo | → "Every" 160.10 | The crowd's echo runs round the rest of the bowl from the far side; a crane up and back over the marchers. | `camera('echo')`, `SPREAD.echo` |
+| E2 echo | → "Every" 160.10 | The crowd's echo runs round the rest of the bowl from the far side; a high wide over the marchers, drifting gently up and back. | `camera('echo')`, `ECHO_CAM`, `SPREAD.echo` |
 | E3 map | → "Shut" 162.30 | The money shot (A's `VIEWS.opposite`): the map at UNWATCHED 3; the last clusters ringed on "see". | `camera('map')`, `MAP` (stand-in until B's sd-map) |
 | E4 zero | → "nation" 164.24 | The scoreboard's score row and caption (EVERY AI CHIP THAT COULD BUILD A SMARTER AI): the operator lifts the 3 on "(Shut" (162.66) and hangs the 0 on "down!)" (163.26); WATCHED 24 follows; a slow push that stops before the 0 lands. | `camera('zero')`, `ZERO_CAM`, `E_CHORUS3.watchedLag` |
 | E5 nations | → "Not" 165.72 | From the south-west pylon across the bowl: every section's seal at once (A's `nationOfSection`, `sealPixels`); on "mean" each is stamped (a round seal on card stock). | `camera('nations')`, `e-pics.ts › SEAL`, `sealInk` |
 | E6 gestures | → the band + 0.2 (166.47) | The money shot at half light: the first company gesture (B's `pausePic`: PAUSED · BACK SOON on a lab door) flips up on "Not". | `camera('gestures')`, `GESTURE` |
 | E6b slam | → +0.55 s | The far stand's light has just jumped with the band (166.27, in E6); cut to the north end from a camera tower on the field: every bank blazing, the scoreboard between the pylons, the haze lit, the marchers' red cards below. | `camera('slam')`, `SLAM_CAM`, `CUT.slam`, `CUT.slamLen` |
 | E7 gestures2 | → "Shut" 169.54 | Back on the far stand, fully lit: PAUSED already face down (the cards' blank backs); WE PROMISE TO BE CAREFUL (fingers crossed behind its back) up on "promise", down; FOR IMMEDIATE RELEASE up on "press", down after "release": all three face down for good. | `camera('gestures2')`, `GESTURE` |
-| E8 waves | → "And" 172.46 | High over the south-west: three red waves run round the white bowl, each wider than the last (B's `wave` with a red band), the marchers' cards thrown up as each crosses the field; the bowl red after the third "down!)". | `camera('waves')`, `WAVES` |
+| E8 waves | → "And" 172.46 | High over the south-west: three red waves run round the white bowl, each wider than the last (B's `wave` with a red band), the marchers' cards thrown up as each crosses the field; the bowl red after the third "down!)". | `camera('waves')` (E8 + E9 one aerial move: `AERIAL.wave` → `tilt1`, `h1`), `WAVES` |
 | E9 breathe | → 182.07 | The red lifts off (white stands: the paper shows through); the marchers inside the track lay their cards flat to the sky: the Earth seen from above (`e-earth.ts`), north up the frame, turning a flip frame per beat (`GLOBE_TURN`); a ring of sky-blue air round it breathes in and out (`AIR`); on "breathe" a sea-blue wave runs round the white stands and keeps going (`BREATH`). A slow aerial rising to nearly straight down. | `camera('breathe')`, `AERIAL`, `FIELD_SKY` |
 
 ### Outro · 182.07–195.97 (`outro.ts`): after the rally; the lights go off
@@ -321,6 +323,7 @@ A cappella from 158.36 (the floodlights at half: `FLOODS.half`); the band and ev
 - **The 0 lands earlier/later:** it hangs on the crowd's "down!)" (`T.zero`); the lift-off is pinned to "(Shut" (`T.echoShut2`). Both in `chorus3.ts › setup`.
 - **The globe:** its size and tilt `e-pics.ts › GLOBE`, which longitude faces up first and how far it turns per beat `GLOBE_TURN`; the air ring `chorus3.ts › AIR`.
 - **The end card:** words in `SHARED.endCard` (director) and `E_OUTRO.fullTime`; which board carries which line and when it lands `outro.ts › setup` and `END_CARD_AT`; the framing `FULL_CAM` (land/port).
+- **Camera kicks:** none. The film's handheld shakes and chant kicks were removed in the polish pass (cameras hold still or make one eased move; the cards carry the hits).
 - **The card shots ghost or wobble:** `outro.ts` poses your card still (`life: 0`) before aiming the camera at it, then poses it live; keep that order (aiming at the live card made the first sub-frame of each frame aim at the last frame's card).
 - **Which lights go off on which word:** `outro.ts › LIGHTS_OFF.groups` (pylons 0 NE · 1 SE · 2 SW · 3 NW), `bankGap`, `fade`.
 

@@ -6,6 +6,7 @@ import { RALLY } from '../look.ts';
 import { SHARED, C_PRE2 } from '../copy.ts';
 import { SD } from '../palette.ts';
 import { seg, smooth, hash } from '../../../kit/anim.ts';
+import { minJerk, move } from '../../../kit/motion.ts';
 import { BOARD } from '../../../heroes/sd-board.ts';
 import { SEATS, seatIndex, seatFrame, bowlPoint, VIEWS } from '../../../heroes/sd-stadium.ts';
 import { INK, INK_HEX, DOWN, CLEAR, CARD_GRADE, cardsEye, type Layer, type Picture, type Region } from '../../../heroes/sd-cards.ts';
@@ -61,8 +62,10 @@ const GAPS = 70;
 /** Q7: the people who sit down (sec, row, seats; roles), the camera behind them (seat coords of the middle one) */
 const SITTERS = { sec: 36, row: 15, seats: [19, 20, 21, 22], roles: ['nurse', 'kid', 'mom', 'farmer'] as const };
 const SITCAM = { pos: new THREE.Vector3(-0.25, 1.75, -1.25), ppos: new THREE.Vector3(-0.2, 1.9, -1.05), fov: 52, pfov: 66 };
-/** Q7: they sit over (s, staggered), and lift on "you" */
-const SIT = { from: -0.12, dur: 0.42, stagger: 0.07, lift: 0.22, card: 1.2, tail: 0.5 };
+/** Q7: they sit (from s after "means", over `dur` s, each `stagger` s after the last: a min-jerk drop into the seat)
+ *  and lift their cards round "you" (from `liftFrom` to `lift` s after it, a touch of overshoot and settle). It was a
+ *  0.42 s drop and a 0.27 s snap of the arms that smeared (the polish pass) */
+const SIT = { from: -0.25, dur: 0.55, stagger: 0.08, liftFrom: -0.12, lift: 0.33, card: 1.2, tail: 0.5 };
 /** Q8: the slow pull back (m) */
 const PULL = { back: 8, up: 4 };
 
@@ -189,8 +192,8 @@ function personPose(i: number, id: Shot, t: number): SdPose | null {
   const t0 = T.means + SIT.from + i * SIT.stagger;
   return {
     seat: sitters[i],
-    sit: smooth(seg(t, t0, t0 + SIT.dur)),
-    card: smooth(seg(t, T.you - 0.05, T.you + SIT.lift)) * SIT.card,
+    sit: minJerk(seg(t, t0, t0 + SIT.dur)),
+    card: move(t, T.you + SIT.liftFrom, T.you + SIT.lift, { over: 0.04, settle: 0.3 }) * SIT.card,
     cardOn: true,
     look: bowlPoint(seatFrame(sitters[i]).u + 0.5, 0.4),
     lookAmt: 0.3,

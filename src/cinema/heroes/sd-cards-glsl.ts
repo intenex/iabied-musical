@@ -414,6 +414,19 @@ void main() {
       // a rain poncho: thin plastic, creased, glossy
       alb *= 0.85 + 0.25 * vn(vec2(a * 6.0, q.y * 18.0));
       specPow = 60.0;
+    } else if (part == 4.0) {
+#ifdef NEAR
+      // a face (the near fans face the lens in a few shots: the rows behind her in the quarter's point of view; a
+      // blank head read as a mannequin, the polish pass): two eyes, the brows' shadow, a mouth; seat space, the fan
+      // facing +z, the head's centre at FACE.c
+      vec3 h = q - vec3(0.0, 0.8, 0.008);
+      if (h.z > 0.045) {
+        float eye = 1.0 - smoothstep(0.55, 1.0, length(vec2(abs(h.x) - 0.031, h.y - 0.012) / vec2(0.0105, 0.0078)));
+        float brow = 0.45 * (1.0 - smoothstep(0.55, 1.0, length(vec2(abs(h.x) - 0.031, h.y - 0.03) / vec2(0.017, 0.0045))));
+        float mouth = 0.5 * (1.0 - smoothstep(0.5, 1.0, length(vec2(h.x, h.y + 0.042) / vec2(0.02, 0.0045))));
+        alb *= 1.0 - 0.82 * max(eye, max(brow, mouth));
+      }
+#endif
     } else if (part != 4.0 && part != 13.0 && !(part > 9.5 && part < 11.5)) {
       // cloth: soft folds and a weave
       float f = vn(q.xy * 13.0 + q.z * 7.0) * 0.55 + vn(vec2(q.y * 31.0, a * 4.0)) * 0.45;
