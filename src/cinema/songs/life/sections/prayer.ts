@@ -248,7 +248,7 @@ const section: CinemaSection = {
       if (P) {
         // 9:16: the heading and the prayer, then "Its colours have faded…" and the AI line, each filling the width
         const n = lab.blockCount;
-        const r = readBlocks(lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]], t);
+        const r = readBlocks(lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]], t, 0, ft);
         cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
       } else {
         const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.74, offset: [0.03, 0.01] });

@@ -14,10 +14,11 @@ const TOP_FRAC = 0.06;
 
 /**
  * 9:16 reading: step the lens through a label's blocks, one group at a time, each filling the width.
- * steps = [[k0, k1, tStart], …] (blocks k0..k1 from tStart); the move between groups takes `ease` s.
- * Returns a { pos, target } pose, the group raised in the frame so the lyric has the bottom.
+ * steps = [[k0, k1, tStart], …] (blocks k0..k1 from tStart). Since the polish pass (2026-10-23) the lens CUTS from
+ * one group to the next (chosen on the frame time `ft`: a clean cut, never a 0.35 s whip down the card); pass
+ * `ease` > 0 to move instead. Returns a { pos, target } pose, the group raised in the frame so the lyric has the bottom.
  */
-export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [number, number, number][], t: number, ease = 0.35) {
+export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [number, number, number][], t: number, ease = 0, ft = t) {
   const pose = (k0: number, k1: number) => {
     const bs = Array.from({ length: k1 - k0 + 1 }, (_, i) => lab.blockAt(k0 + i));
     const box = { u0: Math.min(...bs.map((b) => b.u0)) - 0.03, u1: Math.max(...bs.map((b) => b.u1)) + 0.03, v0: Math.min(...bs.map((b) => b.v0)), v1: Math.max(...bs.map((b) => b.v1)) };
@@ -29,9 +30,9 @@ export function readBlocks(lab: WlLabel, cin: Cinema, fov: number, steps: [numbe
     return { pos: f.pos.clone().add(lift), target: f.target.clone().add(lift) };
   };
   let i = 0;
-  while (i + 1 < steps.length && t >= steps[i + 1][2]) i++;
+  while (i + 1 < steps.length && (ease > 0 ? t : ft) >= steps[i + 1][2]) i++;
   const cur = pose(steps[i][0], steps[i][1]);
-  if (i === 0) return cur;
+  if (i === 0 || ease <= 0) return cur;
   const prev = pose(steps[i - 1][0], steps[i - 1][1]);
   const k = smooth(seg(t, steps[i][2], steps[i][2] + ease));
   return { pos: prev.pos.lerp(cur.pos, k), target: prev.target.lerp(cur.target, k) };
@@ -69,13 +70,13 @@ export class LabelShot {
   }
 
   /** the reading pose (fixed, with a slow drift in on t): the label square-on, a margin for the lyric below */
-  pose(cin: Cinema, t: number) {
+  pose(cin: Cinema, t: number, ft = t) {
     const P = cin.portrait;
     const fov = P ? 40 : 30;
     if (P) {
       // 9:16: the heading and Lewis's paragraph, then the gloss and the AI line, each filling the width
       const n = this.lab.blockCount;
-      const r = readBlocks(this.lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, READ9_SECOND]], t);
+      const r = readBlocks(this.lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, READ9_SECOND]], t, 0, ft);
       return { pos: r.pos, target: r.target, fov, focus: r.pos.distanceTo(r.target) };
     }
     const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: 0.62, offset: [0.02, -0.035] });
@@ -87,8 +88,8 @@ export class LabelShot {
     return { pos, target, fov, focus: pos.distanceTo(f.target) };
   }
 
-  camera(cin: Cinema, t: number, _ft: number) {
-    const p = this.pose(cin, t);
+  camera(cin: Cinema, t: number, ft: number) {
+    const p = this.pose(cin, t, ft);
     cin.shot(p.pos, p.target, { fov: p.fov, focus: p.focus, aperture: 0.003 });
   }
 }

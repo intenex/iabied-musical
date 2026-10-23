@@ -4,9 +4,10 @@ import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { Hall, initDawn, hallGrade, hallWarm, panelPoint, panelFrame } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
-import { clamp01, smooth, seg, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg } from '../../../kit/anim.ts';
+import { ease, glide, steady, cutAt } from './cam.ts';
 import { WL } from '../palette.ts';
-import { panel7, P7, type Vignette } from './bridge-panel.ts';
+import { panel7, type Vignette } from './bridge-panel.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { LabelShot, P7_LABEL_X } from './d-label-shot.ts';
 import { labelGrade } from '../../../heroes/wl-label.ts';
@@ -15,25 +16,51 @@ import { labelGrade } from '../../../heroes/wl-label.ts';
  * BRIDGE (builder D) · 190.88–216.72 · THE SKEPTIC (`duet`) with the choir's "Live well!"; a joyful double-time
  * gospel groove from ≈191 that stops at ≈214. Panel 7, "Any day", on the north wall (p7, x 36.5–42.5) in the
  * morning sun: the vignettes are stitched in time-lapse as they're sung (bridge-panel.ts). docs/storyboard-19.md ›
- * BRIDGE. Shots (chosen on sub.frameT, moving on sub.t):
- *   B0  bridgeOn → live − WHIP   "And when you've spoken up and done all you can do": HERE THEY SPEAK UP, WRITE AND
- *                                VOTE (a letter posted, a ballot cast, two talking), its last stitch on "done"
- *   B1  → bathe − WHIP           "Live well!": a whip east to AND THEN THEY LIVE WELL, couched in gold on "well!"
- *   B2  → laugh − WHIP           the vignettes whipped to on their words: bath time ("Bathe"), reading ("read"),
- *                                tennis ("play": the ball's flight), teaching ("teach,"), singing ("sing")
- *   B3  → let − WHIP             "Laugh with friends across the table…": the pub; the dart's flight on "game of", the
- *                                dart thuds into the board on "darts"
- *   B4  → not − 0.3              "Let what comes find us doing human things": the homework, the kitchen dance, the
- *                                old man and his cat; HERE IT FINDS THEM DOING HUMAN THINGS stitched by "human";
- *                                then the pull back along the whole panel in the sun
- *   B5  → prayerOn (and on)      "Not huddled, frightened, in the dark": the huddle of sheep in dark wool in the lower
- *                                border, then down to Panel 7's museum label (Lewis, 1948; he wasn't calling the
- *                                danger unreal), held into the prayer (d-label-shot.ts)
+ * BRIDGE. Shots (chosen on sub.frameT, moving on sub.t). The polish pass (2026-10-23, docs/progress/mv/19.md › C15):
+ * no whips; the camera walks or holds, and every change of picture is a clean cut CUT s before its word.
+ *   B0  bridgeOn → "Live"        "And when you've spoken up and done all you can do": HERE THEY SPEAK UP, WRITE AND
+ *                                VOTE (two talking, a letter posted, a ballot cast), its last stitch on "done"; a slow
+ *                                push (9:16: the talkers, then a cut on "up" to the letter and the ballot)
+ *   WALK "Live" → "Let"          16:9: one slow walk east along the panel (WALK keys, a monotone glide, steadied): AND
+ *                                THEN THEY LIVE WELL couched in gold on "Live well!", then bath time ("Bathe"),
+ *                                reading ("read"), tennis ("play": the ball's flight), teaching ("teach,"), singing
+ *                                ("sing") pass the middle of the frame as each is sung and stitched, and the walk
+ *                                settles on the pub ("Laugh with friends…"); the lens leans to the darts from "pint";
+ *                                the dart lands on "darts". 9:16: one vignette per frame, a cut on each word
+ *   FAR "Let" → "doing"          16:9: the wall from the east, every vignette receding in the sun (held, a slow push)
+ *   FINDS "doing" → "Not"        the homework, the kitchen dance, the old man and his cat; HERE IT FINDS THEM DOING
+ *                                HUMAN THINGS stitched as it's sung (9:16: from "Let", then a cut on "human" to the
+ *                                old man and his cat)
+ *   SHEEP "Not" → "in"           the frightened sheep huddled in dark wool in the lower border (a slow push)
+ *   LABEL "in" → prayerOn        a cut to Panel 7's museum label (Lewis, 1948; he wasn't calling the danger unreal),
+ *                                held into the prayer (d-label-shot.ts)
  */
 
 // ---------------------------------------------------------------- tweakables
-/** a whip between vignettes: how long before the word it starts, and how long it takes (s) */
-const WHIP = 0.3;
+/** a cut to the next picture lands this long before its word (s) */
+const CUT = 0.08;
+/**
+ * 16:9: the walk east along the panel, as panel-x (m) the frame's centre reaches at a word's time + dt (s): a
+ * monotone glide through these keys (still at the first and the last), steadied, so it never stops at a vignette
+ * and never races to one; each vignette passes the frame's middle just after its word (it is stitched then). Peak
+ * ≈23 px/frame (the camera probe). The last key settles on the pub.
+ */
+const WALK: { at: 'live' | 'bathe' | 'read' | 'play' | 'teach' | 'sing' | 'laugh'; dt: number; x: number }[] = [
+  { at: 'live', dt: -0.05, x: 1.08 },
+  { at: 'bathe', dt: 0.29, x: 1.66 },
+  { at: 'read', dt: 0.36, x: 2.18 },
+  { at: 'play', dt: 0.38, x: 2.7 },
+  { at: 'teach', dt: 0.46, x: 3.22 },
+  { at: 'sing', dt: 0.64, x: 3.64 },
+  { at: 'laugh', dt: 1.98, x: 4.44 },
+];
+/** 16:9: the last vignette's stitching in its close shot: figures from `lead` s before the cut on "doing" to
+ * "human" + figs; the caption from the cut to "things" + cap */
+const FINDS_STITCH = { lead: 0.1, figs: 0.35, cap: 0.25 };
+/** the lens leans from the pub to the darts over "pint … darts" (16:9; 9:16 cuts on "game"), how far (0..1) */
+const LEAN = 0.8;
+/** each held shot's slow push in (fraction of the eye's distance over the shot) */
+const PUSH = 0.05;
 /** how long a vignette's caption takes to stitch from its word (s) */
 const CAP_DUR = 0.42;
 /**
@@ -67,8 +94,8 @@ const SIDE = 0.2;
 const PULL = { x: 2.6, d: 1.15, y: 1.5, d9: 1.7 };
 /** the sheep shot: the lower border's huddle, frame width (m) */
 const SHEEP = { w16: 0.62, w9: 0.42, dx: -0.1 };
-/** the dart's thud: camera kick (m) */
-const DART_KICK = 0.004;
+/** the dart's thud: camera kick (m); 0 since the polish pass (calm: the dart lands in a still frame) */
+const DART_KICK = 0;
 /** the needle at the working edge */
 const NEEDLE_ON = true;
 /** the hall's sunlit air in the bridge's shots (wl-hall's default) */
@@ -83,14 +110,31 @@ let T: DTimes;
 const V = new THREE.Vector3();
 const N = new THREE.Vector3(0, 0, 1);
 
-type Shot = 'B0' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5';
+type Shot = 'B0' | 'WALK' | 'FAR' | 'FINDS' | 'SHEEP' | 'LABEL';
 function shotAt(t: number): Shot {
-  if (t < T.live - WHIP) return 'B0';
-  if (t < T.bathe - WHIP) return 'B1';
-  if (t < T.laugh - WHIP) return 'B2';
-  if (t < T.let - WHIP) return 'B3';
-  if (t < T.not - 0.3) return 'B4';
-  return 'B5';
+  if (t < T.live - CUT) return 'B0';
+  if (t < T.let - CUT) return 'WALK';
+  if (t < T.doing - CUT) return 'FAR';
+  if (t < T.not - 0.3) return 'FINDS';
+  if (t < T.inW - CUT) return 'SHEEP';
+  return 'LABEL';
+}
+/** 9:16: the picture held in each cut (one vignette per frame), with the word it cuts on */
+function cuts9(): { v: keyof typeof VIEW; t: number }[] {
+  return [
+    { v: 'speak', t: -Infinity },
+    { v: 'speakB', t: T.up + 0.12 },
+    { v: 'well', t: T.live - CUT },
+    { v: 'bathe', t: T.bathe - CUT },
+    { v: 'read', t: T.read - CUT },
+    { v: 'tennis', t: T.play - CUT },
+    { v: 'teach', t: T.teach - CUT },
+    { v: 'sing', t: T.sing - CUT },
+    { v: 'pub', t: T.laugh - CUT },
+    { v: 'pubB', t: T.game - CUT },
+    { v: 'finds', t: T.let - CUT },
+    { v: 'findsB', t: T.human - CUT },
+  ];
 }
 
 /** a framing of the hanging at panel-x: 16:9 the cloth high with a wall strip under it for the lyric; 9:16 the cloth
@@ -114,17 +158,6 @@ function vw(cin: SectionCtx['cin'], name: keyof typeof VIEW, fov: number, k = 1)
 
 function mixView(a: ReturnType<typeof viewAt>, b: ReturnType<typeof viewAt>, k: number) {
   return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), d: a.d + (b.d - a.d) * k };
-}
-
-/** the vignettes in order with the word that whips to each */
-function steps(): { v: Vignette; t: number }[] {
-  return [
-    { v: 'bathe', t: T.bathe },
-    { v: 'read', t: T.read },
-    { v: 'tennis', t: T.play },
-    { v: 'teach', t: T.teach },
-    { v: 'sing', t: T.sing },
-  ];
 }
 
 const section: CinemaSection = {
@@ -166,8 +199,15 @@ const section: CinemaSection = {
     work.schedule('life.pub.game.cap', T.game - 0.1, T.game + CAP_DUR);
     work.schedule('life.pub.flight', T.game, T.darts - 0.03);
     work.schedule('life.pub.dart', T.darts - 0.03, T.darts + 0.02);
-    work.schedule('life.finds', T.let - 0.35, T.find + 0.45);
-    work.schedule('life.finds.cap', T.let, T.human + 0.2);
+    // 16:9 sees the wall from the east on "Let what comes", then cuts in on "doing": the figures and the caption are
+    // stitched in that close shot (FINDS_STITCH); 9:16 holds the vignette from "Let"
+    if (cin.portrait) {
+      work.schedule('life.finds', T.let - 0.35, T.find + 0.45);
+      work.schedule('life.finds.cap', T.let, T.human + 0.2);
+    } else {
+      work.schedule('life.finds', T.doing - CUT - FINDS_STITCH.lead, T.human + FINDS_STITCH.figs);
+      work.schedule('life.finds.cap', T.doing - CUT, T.things + FINDS_STITCH.cap);
+    }
     // 9:16 only: the caption's second half over the old man and his cat, as the lens arrives on "human"
     work.schedule('life.finds.human.cap', T.human - 0.25, T.human + CAP_DUR);
     needle = new Needle({ thread: WL.walnut, len: 0.042 });
@@ -185,11 +225,11 @@ const section: CinemaSection = {
     const P = cin.portrait;
     hall.update(t, cin);
     // the sunlit air: as wl-hall sets it, except on the Lewis label's read (clean type)
-    hall.air = shot === 'B5' && t > T.inW ? 0 : AIR_DEFAULT;
+    hall.air = shot === 'LABEL' ? 0 : AIR_DEFAULT;
     work.update(ft);
     // the needle where the stitching is
     const e = work.edge('life', ft);
-    if (NEEDLE_ON && e.active && shot !== 'B4' && shot !== 'B5') {
+    if (NEEDLE_ON && e.active && (shot === 'B0' || shot === 'WALK' || (shot === 'FINDS' && !P))) {
       const tip = e.world.clone().addScaledVector(e.normal, 0.001);
       const eyeDir = e.normal.clone().multiplyScalar(0.7).add(V.set(0.35, 0.55, 0)).normalize();
       const eye = tip.clone().addScaledVector(eyeDir, needle.len * 0.93);
@@ -201,84 +241,66 @@ const section: CinemaSection = {
     let f = vw(cin, 'speak', fov);
     let ap = 0.003;
     let meterX = VIEW.speak.x;
-    if (shot === 'B0') {
-      // the speak vignette, a slow push in; 9:16: the talkers ("spoken up"), then a whip to the letter and the
-      // ballot ("and done")
-      const k = easeInOutCubic(clamp01((t - T.bridgeOn) / (T.live - T.bridgeOn)));
-      f = vw(cin, 'speak', fov, 1 - 0.08 * k);
-      if (P) f = mixView(vw(cin, 'speak', fov), vw(cin, 'speakB', fov), easeInOutCubic(seg(t, T.up + 0.12, T.up + 0.12 + WHIP)));
-    } else if (shot === 'B1') {
-      const a = vw(cin, P ? 'speakB' : 'speak', fov, P ? 1 : 0.92);
-      const b = vw(cin, 'well', fov);
-      f = mixView(a, b, easeInOutCubic(seg(t, T.live - WHIP, T.live - 0.02)));
-      meterX = VIEW.well.x;
-    } else if (shot === 'B2') {
-      // whip from vignette to vignette, arriving on each word
-      const st = steps();
-      let cur: Vignette = st[0].v;
-      let tw = st[0].t;
-      for (const s of st) {
-        if (ft >= s.t - WHIP) {
-          cur = s.v;
-          tw = s.t;
-        }
-      }
-      const idx = st.findIndex((s) => s.v === cur);
-      const prev: Vignette = idx > 0 ? st[idx - 1].v : 'well';
-      const a = vw(cin, prev, fov);
-      const b = vw(cin, cur, fov);
-      const k = easeInOutCubic(seg(t, tw - WHIP, tw - 0.02));
-      f = mixView(a, b, k);
-      // a slow drift in while it holds
-      f.pos.addScaledVector(N, -0.04 * (P ? 0.5 : 1) * seg(t, tw, tw + 1.6));
-      meterX = VIEW[cur].x;
-    } else if (shot === 'B3') {
-      const a = vw(cin, 'sing', fov);
-      const b = vw(cin, 'pub', fov);
-      f = mixView(a, b, easeInOutCubic(seg(t, T.laugh - WHIP, T.laugh - 0.02)));
-      // the lens moves to the darts: in 16:9 it leans over "pint … game of"; in 9:16 it whips to the thrower and the
-      // board on "game" (under the caption's second half); the dart thuds in on "darts"
-      const lean = P ? easeInOutCubic(seg(t, T.game - WHIP, T.game - 0.02)) : smooth(seg(t, T.pint, T.darts)) * 0.8;
-      f = mixView(f, vw(cin, 'pubB', fov), lean);
-      const kick = t >= T.darts ? Math.exp(-(t - T.darts) * 10) * Math.sin((t - T.darts) * 60) : 0;
-      f.pos.add(V.set(kick * DART_KICK * 0.5, kick * DART_KICK, 0));
-      meterX = VIEW.pub.x;
-    } else if (shot === 'B4') {
-      // "Let what comes find us": the pull back along every vignette in the sun, then in to the No. 17 vignettes
-      // as HERE IT FINDS THEM DOING HUMAN THINGS is stitched by "human", held to "Not"
-      const a = vw(cin, 'pubB', fov);
-      // the far view: along the wall from the east end, the vignettes receding in the raking sun
-      const tgt = panelPoint('p7', PULL.x, 0.22);
-      tgt.z = 0.07;
-      const ox = panelFrame('p7').origin.x;
-      const far = { pos: new THREE.Vector3(ox + PULL.x + (P ? 2.2 : 2.6), PULL.y, P ? PULL.d9 : PULL.d), target: tgt, d: 3 };
-      const b = vw(cin, 'finds', fov);
-      const out = easeInOutCubic(seg(t, T.let - WHIP, T.find + 0.1));
-      const back = easeInOutCubic(seg(t, T.find + 0.35, P ? T.find + 0.95 : T.human - 0.05));
-      f = mixView(mixView(a, far, out), b, back);
-      // 9:16: then on to the old man and his cat under DOING HUMAN THINGS, arriving on "human"
-      if (P) f = mixView(f, vw(cin, 'findsB', fov), easeInOutCubic(seg(t, T.human - WHIP, T.human - 0.02)));
-      ap = 0.003 + 0.004 * out * (1 - back);
-      meterX = back > 0.5 ? VIEW.finds.x : PULL.x;
-    } else {
-      // the sheep in the lower border, then down to the label (the same pose the prayer holds)
+    if (shot === 'SHEEP' || shot === 'LABEL') {
+      // the sheep in the lower border (a slow push), then a cut on "in" to the label (the pose the prayer holds)
       const sx = P7_LABEL_X + SHEEP.dx;
       const sh = viewAt(cin, sx, SHEEP.w16, SHEEP.w9, fov);
       const st = panelPoint('p7', sx, 0.07);
       st.z = 0.07;
       sh.target.copy(st);
-      sh.pos.copy(st).addScaledVector(N, sh.d * 0.92).add(V.set(SIDE * 0.5, 0.01, 0));
-      const lp = labelShot.pose(cin, t);
-      const k = easeInOutCubic(seg(t, T.frightened + 0.2, T.inW + 0.05));
-      f = { pos: sh.pos.clone().lerp(lp.pos, k), target: sh.target.clone().lerp(lp.target, k), d: 0 };
+      const push = 1 - PUSH * ease(t, T.not - 0.3, T.inW - CUT);
+      sh.pos.copy(st).addScaledVector(N, sh.d * 0.92 * push).add(V.set(SIDE * 0.5, 0.01, 0));
+      f = sh;
       meterX = sx;
+      if (shot === 'LABEL') {
+        const lp = labelShot.pose(cin, t, ft);
+        f = { pos: lp.pos, target: lp.target, d: 0 };
+      }
+    } else if (P) {
+      // 9:16: one vignette per frame, a clean cut on each word, each held with a slow push
+      const c = cuts9();
+      const i = Math.max(0, cutAt(ft, c.map((x) => x.t)));
+      const t0 = i === 0 ? T.bridgeOn : c[i].t;
+      const t1 = i + 1 < c.length ? c[i + 1].t : T.not - 0.3;
+      f = vw(cin, c[i].v, fov, 1 - PUSH * 0.6 * ease(t, t0, t1));
+      meterX = VIEW[c[i].v].x9;
+    } else if (shot === 'B0') {
+      // the speak vignette, a slow push in
+      f = vw(cin, 'speak', fov, 1 - 0.08 * ease(t, T.bridgeOn, T.live - CUT));
+    } else if (shot === 'WALK') {
+      // the walk east: the frame's centre along WALK's keys (a monotone glide, steadied), the frame widening a little
+      // onto the pub as it arrives; then the lean to the darts
+      const keys = WALK.map((k) => ({ t: T[k.at] + k.dt, v: k.x }));
+      const lo = T.live - CUT;
+      const x = steady((u) => glide(u, keys), t, lo, T.let);
+      const pubK = seg(x, VIEW.sing.x, VIEW.pub.x);
+      const w = VIEW.well.w16 + (VIEW.pub.w16 - VIEW.well.w16) * pubK;
+      f = viewAt(cin, x, w, VIEW.well.w9, fov);
+      f = mixView(f, vw(cin, 'pubB', fov), LEAN * ease(t, T.pint, T.darts));
+      const kick = t >= T.darts ? Math.exp(-(t - T.darts) * 10) * Math.sin((t - T.darts) * 60) : 0;
+      f.pos.add(V.set(kick * DART_KICK * 0.5, kick * DART_KICK, 0));
+      meterX = x;
+    } else if (shot === 'FAR') {
+      // "Let what comes find us": the wall from the east, every vignette receding in the raking sun, held (a slow push)
+      const tgt = panelPoint('p7', PULL.x, 0.22);
+      tgt.z = 0.07;
+      const ox = panelFrame('p7').origin.x;
+      const pos = new THREE.Vector3(ox + PULL.x + (P ? 2.2 : 2.6), PULL.y, P ? PULL.d9 : PULL.d);
+      pos.lerp(tgt, PUSH * ease(t, T.let - CUT, T.doing - CUT));
+      f = { pos, target: tgt, d: pos.distanceTo(tgt) };
+      ap = 0.007;
+      meterX = PULL.x;
+    } else {
+      // FINDS: the homework, the dance, the old man and his cat, HERE IT FINDS THEM DOING HUMAN THINGS stitched
+      f = vw(cin, 'finds', fov, 1 - PUSH * ease(t, T.doing - CUT, T.not - 0.3));
+      meterX = VIEW.finds.x;
     }
     const meterP = panelPoint('p7', meterX, 0.25);
-    if (shot === 'B5') {
+    if (shot === 'LABEL' || shot === 'SHEEP') {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
       const lp = labelShot.lab.face();
-      hallGrade(cin, t, { meter: t > T.inW ? { p: lp, n: N, k: 1, key: 0.5 } : { p: panelPoint('p7', P7_LABEL_X, 0.05), n: N, key: KEY } });
-      if (t > T.inW) labelGrade(cin);
+      hallGrade(cin, t, { meter: shot === 'LABEL' ? { p: lp, n: N, k: 1, key: 0.5 } : { p: panelPoint('p7', P7_LABEL_X, 0.05), n: N, key: KEY } });
+      if (shot === 'LABEL') labelGrade(cin);
     } else {
       cin.shot(f.pos, f.target, { fov, focus: f.pos.distanceTo(f.target), aperture: ap });
       hallGrade(cin, t, { meter: { p: meterP, n: N, key: KEY } });
@@ -289,7 +311,7 @@ const section: CinemaSection = {
 
   lyrics(_ctx, t) {
     if (!T) return { ...LIFE, place: 'low' };
-    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'B2' || shotAt(t) === 'B3' ? 0.4 : 0 };
+    return { ...LIFE, place: 'low', pulse: shotAt(t) === 'WALK' ? 0.4 : 0 };
   },
 };
 export default section;
