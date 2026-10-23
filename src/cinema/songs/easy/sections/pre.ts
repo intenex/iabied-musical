@@ -888,7 +888,12 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       if (last) {
         mono(c, cin.portrait ? 16 : 13, 600);
         c.fillStyle = inkC;
-        c.fillText(`${W.night ? ROUTES[i] ?? PRE.guess.route : PRE.guess.route + ' ' + String.fromCharCode(65 + i)}${PRE.guess.unknown}`, last.x + 8, last.y + 4);
+        const guess = `${W.night ? ROUTES[i] ?? PRE.guess.route : PRE.guess.route + ' ' + String.fromCharCode(65 + i)}${PRE.guess.unknown}`;
+        // inside the frame (the route's end can run off an edge in 9:16); fades if its end is well off-frame
+        const gw = c.measureText(guess).width;
+        const gx = Math.min(Math.max(last.x + 8, M), cin.W - M - gw);
+        c.globalAlpha = life * 0.85 * smooth(seg(last.x, -TAG_EDGE_FADE, 0)) * smooth(seg(cin.W - last.x, -TAG_EDGE_FADE, 0));
+        c.fillText(guess, gx, last.y + 4);
       }
       c.restore();
     }
