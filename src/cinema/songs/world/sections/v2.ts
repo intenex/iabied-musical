@@ -57,8 +57,11 @@ const REWRITES = [
 ];
 /** C: the crafted diagram (and the smarter self written on "writes") before the rewrites */
 const SELF = { scale: 1, copies: 0, glow: 1.12, thin: 0.92, keep: 5 };
-/** D: the previous self receding behind each rewrite: how far back, how long, how bright at first */
-const GHOST = { depth: 1.5, grow: 0.7, dur: 1.4, alpha: 0.6 };
+/** C: the grown-then-crafted diagram as it stands before "writes" (it recedes as a ghost behind the smarter self) */
+const PRE_SELF = { scale: 1, copies: 0, glow: 1, thin: 1, keep: SELF.keep };
+/** D: the previous self receding behind each rewrite: how far back, how long, how bright at first (1: it starts as
+ * bright as it was, so the redraw never dims the frame in one step) */
+const GHOST = { depth: 1.5, grow: 0.7, dur: 1.4, alpha: 1 };
 /** E: framing of the factory, the reactor and its sketch (landscape / portrait) */
 const E_CAM = {
   land: { pos: new THREE.Vector3(15.5, 3.8, -49), target: new THREE.Vector3(21.5, 5.4, -79), fov: 36 },
@@ -248,6 +251,8 @@ const section: CinemaSection = {
     const thin = R ? lerp(Rp.thin, R.thin, kk) : t >= T.writes ? SELF.thin : 1;
     const keep = R ? R.keep : SELF.keep;
     const strange = smooth(seg(t, T.again2 + 0.6, T.it4 - 0.05));
+    // the SAME PREFERENCES region's warmth (the receding self keeps it as it fades, so it never vanishes in a frame)
+    const focusV = smooth(seg(t, T.refined - 0.1, T.refined + 0.4)) * (1 - smooth(seg(t, T.smarter3, T.smarter3 + 0.5)));
     mind.group.scale.setScalar(scale * (1 - strange * 0.25));
     mind.update(
       {
@@ -258,7 +263,7 @@ const section: CinemaSection = {
         thin,
         act: (1 - morph) * 1.0,
         grown,
-        focus: smooth(seg(t, T.refined - 0.1, T.refined + 0.4)) * (1 - smooth(seg(t, T.smarter3, T.smarter3 + 0.5))),
+        focus: focusV,
         focusRegion: 4,
         strange,
         keep,
@@ -267,12 +272,17 @@ const section: CinemaSection = {
     );
     orb.update(t, (1 - smooth(seg(t, T.ai + 0.3, T.mind))) * 0.9);
     // the previous self recedes behind each rewrite (smaller and brighter in front, the old one dimming back)
-    if (rw.g > 0) {
-      const P = rw.g > 1 ? REWRITES[rw.g - 2] : SELF;
-      const back = 1 - Math.pow(1 - seg(rw.since, 0, GHOST.dur), 2);
+    // "writes" too: r1 redrew it with no ghost, so the whole diagram vanished in one frame (71.16) and regrew
+    const redraws = [T.writes, ...rw.at];
+    let last = -1;
+    for (let i = 0; i < redraws.length; i++) if (t >= redraws[i]) last = i;
+    if (last >= 0) {
+      const P = last === 0 ? PRE_SELF : last === 1 ? SELF : REWRITES[last - 2];
+      const since = t - redraws[last];
+      const back = 1 - Math.pow(1 - seg(since, 0, GHOST.dur), 2);
       ghost.group.position.z = -GHOST.depth * back;
       ghost.group.scale.setScalar(P.scale * (1 + back * GHOST.grow));
-      ghost.update({ t, morph: 1, und: [1, 1, 1, 1, 1], glow: P.glow, thin: P.thin, act: 0, grown: 1, keep: P.keep }, P.copies, GHOST.alpha * Math.pow(1 - back, 1.5));
+      ghost.update({ t, morph: 1, und: [1, 1, 1, 1, 1], glow: P.glow, thin: P.thin, act: 0, grown: 1, keep: P.keep, focus: last === 1 ? smooth(seg(t, T.refined - 0.1, T.refined + 0.4)) : 0, focusRegion: 4 }, P.copies, GHOST.alpha * Math.pow(1 - back, 1.5));
     } else ghost.update({ t, morph: 1, und: [1, 1, 1, 1, 1], glow: 1, thin: 1, act: 0, grown: 1 }, 0, 0);
     dust.mat.uniforms.uTime.value = t;
     dust.mat.uniforms.uAmt.value = 0.5;
@@ -482,7 +492,9 @@ const section: CinemaSection = {
     }
     // D: the rewrite counter (top-left, under the readout)
     if (rw.g > 0) {
-      const a = smooth(seg(rw.since, 0, 0.2)) * (1 - smooth(seg(t, T.it4 - 0.4, T.it4)));
+      // it prints on with the first rewrite and stays; the number ticks over on the next ones (r1 faded it out and
+      // back in on each, a blink)
+      const a = smooth(seg(t, rw.at[0], rw.at[0] + 0.2)) * (1 - smooth(seg(t, T.it4 - 0.4, T.it4)));
       const box = { x: safe, y: pr ? 230 : 210, w: 420, h: pr ? 46 : 40 };
       c.save();
       c.globalAlpha = a;
