@@ -49,10 +49,13 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/v2.ts` | `TURN_WIDE_AFTER`, `HEADS_CREEP`, `SCALES_SETTLE`, `SISTER_UP`, `SISTER_HIGH_X` | the shot list gains a still `wide` for each of the three turns (from the folds to the landing); the heads shot is a held close on the elders; the scales aim at the town's pan where it hangs after the slam (never its live swing); no desk shake |
 | `sections/d-cam.ts` | `cut(t, pose)` | a dur-0 key is a hard cut chosen by `frameT`; no handheld drift |
 | `sections/alch.ts` | `CUTS` (landed, wide, word), `S1_MOVE`, `BOSS_MOVE` | one slow push from the spread to the flap; a cut to the spread for each turn; a slow crane to the keynote; each boss's framing over 1 s; cuts to the dial on "AI", the emblem, the well |
-| `sections/rocket.ts` | `RCUT` (word, stamp, crazy), `BAND_AT`, `DOOR_PUSH_FROM`, `TELL.atP` | the wide held into a cut to the porthole on "rocket" (the two-shot is gone); cuts on "Relax", "Rockets", "Show", "Can't", "experts", the stamp, "crazy", "That's", "And"; a slower push in through the door; 9:16 frames "Tell me why…" on the mother |
+| `sections/rocket.ts` | `RCUT` (word, stamp, crazy), `DOOR_PUSH_FROM`, `TELL.atP` | the wide held into a cut to the porthole on "rocket" (the two-shot is gone); cuts on "Relax", "Rockets", "Show", "Can't", "experts", the stamp, "crazy", "That's", "And"; a slower push in through the door; 9:16 frames "Tell me why…" on the mother |
 | `sections/rocket-spread.ts` | `SWIVEL` (lead, dur), `BOSS_SCALE` | the engineer and the AI maker stand back to back on one fold; on "talk" the pair swivels half round and the AI maker faces us (no figure folds through another); he is a little smaller, so he hides wholly behind the engineer until then |
 | `sections/e-cam.ts` | `CUT` (word, click, bill, wide), `VISION_TILT`, `F8_FROM`, `O9_MOVE` | the final's whips across the gutter are cuts on each singer's first word; a slow tilt up to the vision; a cut back to the whole spread on the last "There"; one slow rise as everything folds; one slow move as the plate unfolds; cuts to the cutaway, the slip, the bill, the refold, the dials, today's dial, the last spread and the end card |
 | `sections/final.ts` | (`placeScroll`) | the vision's low scroll holds for the whole of "With the gold…" |
+| `sections/outro.ts` | `LINE_IN` (+ e-cam's exported `CUT`) | the long "Lead can turn to gold…" scroll is high from the line's arrival and changes place only on the camera's cuts (low on the slip shot) |
+| `sections/e-fold.ts` | `BACK_SHOW_THROUGH` | the fold-out's panel backs show the plate's print through them, faint and mirrored |
+| `sections/rocket.ts` | `CAP_UP_P`, `BAND_TELL`, `BAND_RELAX` | 9:16: the fool's-cap shot aims up the page so the scroll sits on the margin; the mother's and the engineer's scrolls at fixed places in their shots |
 
 ## A · INTRO + V1 (builder A)
 
