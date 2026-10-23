@@ -30,11 +30,13 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [codeError, setCodeError] = useState('');
   const [streamStatus, setStreamStatus] = useState('');
   const completedHistory = useRef<Message[]>([]);
   const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
   const latestAnswer = useRef<HTMLElement>(null);
   const latestTextEnd = useRef<HTMLSpanElement>(null);
   const [selectedSource, setSelectedSource] = useState<GuideSource | null>(null);
@@ -65,7 +67,12 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
   async function send() {
     if (busy || !question.trim() || !available) return;
     setError('');
-    if (!code.trim()) { setError('Enter the host’s access code to start a conversation.'); return; }
+    setCodeError('');
+    if (!code.trim()) {
+      setCodeError('Enter the host’s access code to start a conversation.');
+      requestAnimationFrame(() => codeInput.current?.focus());
+      return;
+    }
     const user: Message = { role: 'user', content: question.trim() };
     const history = [...completedHistory.current, user];
     const outgoing = prepareGuideRequest(history, mode, claimId || undefined);
@@ -105,9 +112,22 @@ export function Guide({ initialClaim }: { initialClaim?: string }) {
       {busy && <p className="ob-guide-thinking">{streamStatus}</p>}
       <GuideReadingBar busy={busy} hasAnswer={messages.at(-1)?.role==='assistant'&&!!messages.at(-1)?.content} turn={messages.length} start={latestAnswer} end={latestTextEnd} composer={input} onStop={()=>abort.current?.abort()}/>
       {LEARNING_QUESTIONS[initialClaim ?? ''] && !messages.length && <p className="ob-small ob-muted">A workshop question is ready below. Edit it as you like, then send it when you’re ready. Nothing is sent automatically.</p>}
-      <form className="ob-guide-form" onSubmit={e => { e.preventDefault(); void send(); }}><label htmlFor="ob-guide-question">Your question or objection</label><textarea ref={input} id="ob-guide-question" rows={4} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} placeholder="The part I don’t buy is…" disabled={busy} /><div className="ob-guide-send"><span>{question.length} / 2,000</span><button type="submit" className="ob-button ob-button-primary" disabled={!available || busy || !question.trim()}>{busy ? 'Thinking…' : 'Send to the guide ↗'}</button></div>{error && <p className="ob-guide-error" role="alert">{error}</p>}</form>
-      {messages.length > 0 && <button className="ob-text-link" disabled={busy} onClick={() => { completedHistory.current = []; setMessages([]); setError(''); setStreamStatus(''); }}>Start a fresh conversation</button>}
-    </section><aside className="ob-guide-sidebar"><section className="ob-panel"><p className="ob-kicker">Keep the argument in view</p><label htmlFor="ob-guide-context">Choose a claim to discuss</label><select id="ob-guide-context" value={claimId} onChange={e => setClaimId(e.target.value)} disabled={busy}><option value="">Let my question lead</option>{ARGUMENT_CLAIMS.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>{claimId && <a className="ob-text-link" href={`#/map/${claimId}`} target="_blank" rel="noopener noreferrer">Inspect this claim’s sources in a new tab ↗</a>}<p className="ob-small ob-muted">The guide uses this companion’s summaries and source references. It does not browse live or have the whole book in front of it.</p></section><section className="ob-panel"><p className="ob-kicker">Before you send</p><p>Your question and recent conversation go to the host’s AI provider. Claude is preferred. If a provider reports exhausted credits or quota, a configured fallback from OpenAI or MiniMax can answer instead. The answer names the model used.</p><p>Your field notes are kept separate and never included. This conversation stays only in this open room; leaving clears it. Don’t include information you want to keep private.</p>{available && <div className="ob-guide-access"><label htmlFor="ob-guide-code">Host’s access code</label><input id="ob-guide-code" type="password" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Enter your invitation code" disabled={busy} /><span className="ob-small ob-muted">Kept only while this page is open.</span></div>}<a className="ob-text-link" href="#/sources" target="_blank" rel="noopener noreferrer">Sources, privacy &amp; limits in a new tab ↗</a></section></aside></div>
+      <form className="ob-guide-form" onSubmit={e => { e.preventDefault(); void send(); }}>
+        <label htmlFor="ob-guide-question">Your question or objection</label>
+        <textarea ref={input} id="ob-guide-question" rows={4} maxLength={2000} value={question} onChange={e => setQuestion(e.target.value)} placeholder="The part I don’t buy is…" disabled={busy} />
+        <div className="ob-guide-before-send">
+          <div className="ob-guide-privacy"><p className="ob-kicker">Before you send</p><p>Your question and recent conversation go to the host’s AI provider. Field notes are never included. Leaving clears the conversation shown here. Don’t include information you want to keep private.</p><a className="ob-text-link" href="#/sources" target="_blank" rel="noopener noreferrer">Sources, privacy &amp; limits in a new tab ↗</a></div>
+          {available && <div className="ob-guide-access">
+            <label htmlFor="ob-guide-code">Host’s access code</label>
+            <input ref={codeInput} id="ob-guide-code" type="password" value={code} onChange={e => { setCode(e.target.value); if (codeError) setCodeError(''); }} aria-invalid={Boolean(codeError)} aria-describedby={`ob-guide-code-hint${codeError ? ' ob-guide-code-error' : ''}`} autoComplete="off" spellCheck={false} placeholder="Enter your invitation code" disabled={busy} />
+            <span id="ob-guide-code-hint" className="ob-small ob-muted">Use the code from your host. Kept only while this page is open.</span>
+            {codeError && <p id="ob-guide-code-error" className="ob-guide-error" role="alert">{codeError}</p>}
+          </div>}
+        </div>
+        <div className="ob-guide-send"><span>{question.length} / 2,000</span><button type="submit" className="ob-button ob-button-primary" disabled={!available || busy || !question.trim()}>{busy ? 'Thinking…' : 'Send to the guide ↗'}</button></div>{error && <p className="ob-guide-error" role="alert">{error}</p>}
+      </form>
+      {messages.length > 0 && <button className="ob-text-link" disabled={busy} onClick={() => { completedHistory.current = []; setMessages([]); setError(''); setCodeError(''); setStreamStatus(''); }}>Start a fresh conversation</button>}
+    </section><aside className="ob-guide-sidebar"><section className="ob-panel"><p className="ob-kicker">Keep the argument in view</p><label htmlFor="ob-guide-context">Choose a claim to discuss</label><select id="ob-guide-context" value={claimId} onChange={e => setClaimId(e.target.value)} disabled={busy}><option value="">Let my question lead</option>{ARGUMENT_CLAIMS.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>{claimId && <a className="ob-text-link" href={`#/map/${claimId}`} target="_blank" rel="noopener noreferrer">Inspect this claim’s sources in a new tab ↗</a>}<p className="ob-small ob-muted">The guide uses this companion’s summaries and source references. It does not browse live or have the whole book in front of it.</p></section><section className="ob-panel"><p className="ob-kicker">Optional detail</p><details className="ob-guide-provider"><summary>Which AI provider answers?</summary><p>Claude is preferred. If a provider reports exhausted credits or quota, a configured fallback from OpenAI or MiniMax can answer instead. The answer names the model used.</p></details></section></aside></div>
     {selectedSource&&<GuideSourceDialog key={selectedSource.id} source={selectedSource} busy={busy} onClose={()=>setSelectedSource(null)} onStop={()=>abort.current?.abort()}/>}
   </div>;
 }

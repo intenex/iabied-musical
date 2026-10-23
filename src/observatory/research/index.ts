@@ -4,6 +4,7 @@ import { FOUNDATIONAL_STUDIES } from './foundations.ts';
 import { INCIDENT_STUDIES } from './incidents.ts';
 import { CAPABILITY_HORIZON_STUDIES } from './capability-horizons.ts';
 import type { ResearchStudy } from './types.ts';
+import { matchesResearchEvidence } from '../research-evidence-model.ts';
 export { RESEARCH_CATEGORIES } from './types.ts';
 export type { ResearchStudy, ResearchCategory, ResearchSignal, ResearchIncident } from './types.ts';
 
@@ -25,6 +26,6 @@ function searchWords(value:string) {
 }
 export function findStudies({query='',category='all',signal='all',evidence='all',sort='editorial'}:{query?:string;category?:string;signal?:string;evidence?:string;sort?:string}) {
   const terms=searchWords(query).split(/\s+/).filter(Boolean);
-  return RESEARCH_STUDIES.filter(s => (category==='all'||s.category===category) && (signal==='all'||s.signal===signal) && (evidence==='all'||s.evidence===evidence||s.incident?.classification===evidence) && terms.every(term=>searchWords(`${s.title} ${s.shortTitle} ${s.takeaway} ${s.tags.join(' ')} ${s.authors} ${s.year}`).includes(term)))
+  return RESEARCH_STUDIES.filter(s => (category==='all'||s.category===category) && (signal==='all'||s.signal===signal) && matchesResearchEvidence(s,evidence) && terms.every(term=>searchWords(`${s.title} ${s.shortTitle} ${s.takeaway} ${s.tags.join(' ')} ${s.authors} ${s.year}`).includes(term)))
     .sort((a,b)=>sort==='newest'?b.year-a.year||b.priority-a.priority:sort==='oldest'?a.year-b.year||b.priority-a.priority:b.priority-a.priority||b.year-a.year||a.shortTitle.localeCompare(b.shortTitle));
 }

@@ -6,9 +6,11 @@ import {getPracticePath} from './practice-paths.ts';
 import {practiceHref} from './routing.ts';
 import {isPracticeVisualId} from './practice-visual-model.ts';
 import './learning.css';
+// Volatile tab memory spans route remounts; no durable records or timestamps are added.
+export const explanationsSeenInTab=new Set<string>();
 const PracticeVisual=lazy(()=>import('./PracticeVisual.tsx').then(module=>({default:module.PracticeVisual})));
-export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean;routeBase?:string;choiceVisual?:(choiceId:string,state:{selected:boolean;revealed:boolean})=>ReactNode;answerVisual?:(choiceId:string)=>ReactNode};
-export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false,routeBase='',choiceVisual,answerVisual}:LearningCheckpointProps){
+export type LearningCheckpointProps=Omit<Challenge,'title'> & {title?:string;showStorageNotice?:boolean;continuation?:ReactNode;practiceOnly?:boolean;routeBase?:string;onRevealExplanation?:(id:string)=>void;choiceVisual?:(choiceId:string,state:{selected:boolean;revealed:boolean})=>ReactNode;answerVisual?:(choiceId:string)=>ReactNode};
+export function LearningCheckpoint({id,topic,question,choices,correctId,sourceIds=[],title='Make a prediction',showStorageNotice=true,continuation,practiceOnly=false,routeBase='',onRevealExplanation,choiceVisual,answerVisual}:LearningCheckpointProps){
   const name=useId();const firstInput=useRef<HTMLInputElement>(null);
   const feedback=useRef<HTMLDivElement>(null),resultHeading=useRef<HTMLHeadingElement>(null);
   const [practice,setPractice]=useState(false);
@@ -36,10 +38,11 @@ export function LearningCheckpoint({id,topic,question,choices,correctId,sourceId
   // An embedded question can live outside the companion's router. Keep that
   // document and its in-memory experiment open while following a room link.
   const roomLinkProps=routeBase?{target:'_blank',rel:'noopener noreferrer'}:{};
-  function submit(event:React.FormEvent){event.preventDefault();if(!selected||answer!==null||!correct)return;setAnswer(selected);recordAttempt({challengeId:id,topic,correct:selected===correctId,confidence,practice:practice||practiceOnly});}
+  function submit(event:React.FormEvent){event.preventDefault();if(!selected||answer!==null||!correct)return;setAnswer(selected);recordAttempt({challengeId:id,topic,correct:selected===correctId,confidence,practice:practice||practiceOnly||explanationsSeenInTab.has(id)});explanationsSeenInTab.add(id);onRevealExplanation?.(id);}
   return <section className="ob-checkpoint" data-challenge-id={id} tabIndex={-1} aria-labelledby={`${name}-title`}>
     <p className="ob-kicker">Prediction → explanation → practice</p>
     <h3 id={`${name}-title`}>{title}</h3>
+    {answer===null&&(practice||practiceOnly||explanationsSeenInTab.has(id))&&<p className="ob-small ob-muted">This is a practice retry. It can record an answer, but won’t add a delayed-retest marker.</p>}
     <form onSubmit={submit}>
       <fieldset className="ob-checkpoint-options" disabled={answer!==null}>
         <legend>{question}</legend>

@@ -1,8 +1,10 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
-import {LearningCheckpoint} from './LearningCheckpoint.tsx';
+import {LearningCheckpoint,explanationsSeenInTab} from './LearningCheckpoint.tsx';
 import {isRegisteredChallenge,LEARNING_DRILLS,LEARNING_TOPICS,MAX_LEARNING_ATTEMPTS,type LearningTopic} from './learning-model.ts';
 import {eraseLearningProgress,exportLearningProgress,useLearningProgress} from './learning-store.ts';
 import {PracticeReceipt} from './PracticeReceipt.tsx';
+import {PracticeContinuation} from './PracticeContinuation.tsx';
+import {practiceContinuation} from './practice-continuation-model.ts';
 import {PracticeTrailBridge} from './PracticeTrailBridge.tsx';
 import {practiceTrailSuggestions} from './practice-trail-model.ts';
 import {practiceReceipts} from './challenge-metadata.ts';
@@ -49,6 +51,24 @@ export function LearningProgress({initialId,practiceId,journeyId,stopId}:{initia
   const practiceHeading=useRef<HTMLHeadingElement>(null);
   const [confirmErase,setConfirmErase]=useState(false);
   const [notice,setNotice]=useState('');
+  const [explanationsSeen,setExplanationsSeen]=useState(()=>new Set(explanationsSeenInTab));
+  const [continuationNow,setContinuationNow]=useState(Date.now);
+  const [practiceSession,setPracticeSession]=useState(0);
+  const continuationOptions=practiceContinuation(data,continuationNow,explanationsSeen);
+  function markExplanationSeen(id:string){
+    explanationsSeenInTab.add(id);
+    setExplanationsSeen(previous=>previous.has(id)?previous:new Set([...previous,id]));
+  }
+  function chooseContinuation(id:string){
+    const index=LEARNING_DRILLS.findIndex(item=>item.id===id);
+    if(index<0)return;
+    setTopic('all');setQuestionIndex(index);setPracticeSession(value=>value+1);setContinuationNow(Date.now());focusPractice();
+  }
+  useEffect(()=>{
+    const refresh=()=>setContinuationNow(Date.now());
+    window.addEventListener('focus',refresh);
+    return()=>window.removeEventListener('focus',refresh);
+  },[]);
   useEffect(()=>{
     if(requestedIndex<0)return;
     const frame=requestAnimationFrame(()=>{practiceHeading.current?.scrollIntoView({block:'start',behavior:'instant'});practiceHeading.current?.focus({preventScroll:true});});
@@ -86,16 +106,18 @@ export function LearningProgress({initialId,practiceId,journeyId,stopId}:{initia
 
     {receipts.length||arrivalStop?<div className="pc-practice-thread">
       {suggestedTrails.length?<PracticeTrailBridge suggestions={suggestedTrails}/>:null}
-      {receipts.length?<PracticeReceipt receipts={receipts} highlightedId={arrivalReceipt?.record.id}/>:null}
+      {receipts.length?<PracticeReceipt receipts={receipts} highlightedId={arrivalReceipt?.record.id} onRevealExplanation={markExplanationSeen}/>:null}
       {trail&&arrivalStop?<section className="pc-trail-continuation" aria-labelledby="pc-continue-title"><p className="ob-kicker">{trail.title}</p><h2 id="pc-continue-title">{forwardStop?forwardStop.id===arrivalStop.id?'A question to begin with':'Try the next question.':'Every stop has local activity.'}</h2>{forwardStop?<><p>{arrivalStop.id==='wish'&&forwardStop.id==='neuron'&&arrivalReceipt?'A score can miss the goal. Now look inside a calculation that turns readings into an action.':forwardStop.explanation.split('. ')[0]+(forwardStop.explanation.includes('. ')?'.':'')}</p><a className="ob-button ob-button-primary pc-trail-forward" data-trail-next="true" href={journeyHref(forwardStop.href,trail.id,forwardStop.id)}><span>{forwardStop.id===arrivalStop.id?'Begin':'Continue'}: {forwardStop.title}<small>{forwardStop.question}</small></span><span aria-hidden="true">→</span></a></>:<p>You can revisit any question or choose another trail. Activity markers describe practice; they do not certify mastery.</p>}<div className="pc-trail-alternatives">{forwardStop?.id!==arrivalStop.id?<a className="ob-text-link pc-trail-revisit" href={journeyHref(arrivalStop.href,trail.id,arrivalStop.id)}>Revisit {arrivalStop.id==='wish'?'the garden':`“${arrivalStop.title}”`} ↗</a>:null}<a className="ob-text-link" href={`#/journey/${trail.id}?stop=${arrivalStop.id}`}>See this trail →</a>{!forwardStop?<a className="ob-text-link" href="#/journey">Choose another trail →</a>:null}</div></section>:null}
     </div>:null}
 
     <div className="pc-cockpit">
       <section className="ob-learning-drills pc-practice-panel" aria-labelledby="learning-drills-title" id="learning-drills">
+        <PracticeContinuation options={continuationOptions} onChoose={chooseContinuation} onRefresh={()=>setContinuationNow(Date.now())}/>
         <div className="pc-bay-heading"><h2 id="learning-drills-title" tabIndex={-1} ref={practiceHeading}>Choose your answer.</h2><span className="pc-question-count">{questionIndex+1} / {drills.length}</span></div>
         <label className="pc-topic-select" htmlFor="practice-topic"><span>Topic</span><select id="practice-topic" value={topic} onChange={event=>{chooseTopic(event.target.value as LearningTopic|'all');focusPractice(false);}}><option value="all">All topics · 18 questions</option>{LEARNING_TOPICS.map(t=><option key={t.id} value={t.id}>{t.label} · {LEARNING_DRILLS.filter(item=>item.topic===t.id).length} {LEARNING_DRILLS.filter(item=>item.topic===t.id).length===1?'question':'questions'}</option>)}</select></label>
-        <div className="ob-learning-current"><LearningCheckpoint key={current.id} {...current} practiceOnly={practiceId===current.id} showStorageNotice={false} continuation={<button className="ob-text-link pc-question-next" onClick={advanceQuestion}>{questionIndex<drills.length-1?'Try the next question':allDrillsSolved?'Revisit another question':'Find another question'} →</button>}/></div>
+        <div className="ob-learning-current"><LearningCheckpoint key={`${current.id}-${practiceSession}`} {...current} practiceOnly={practiceId===current.id||explanationsSeen.has(current.id)} onRevealExplanation={markExplanationSeen} showStorageNotice={false} continuation={<button className="ob-text-link pc-question-next" onClick={advanceQuestion}>{questionIndex<drills.length-1?'Try the next question':allDrillsSolved?'Revisit another question':'Find another question'} →</button>}/></div>
         <div className="ob-learning-question-nav"><button className="ob-button" disabled={questionIndex===0} onClick={()=>{setQuestionIndex(index=>Math.max(0,index-1));focusPractice();}}>← Previous</button><p aria-live="polite" aria-atomic="true"><strong>Question {questionIndex+1} of {drills.length}</strong><span>{current.title}</span></p><button className="ob-button" disabled={questionIndex>=drills.length-1} onClick={()=>{setQuestionIndex(index=>Math.min(drills.length-1,index+1));focusPractice();}}>Next →</button></div>
+        {explanationsSeen.has(current.id)&&practiceId!==current.id&&<p className="ob-learning-question-history">An explanation was opened in this tab session. Further answers to this question are practice; they won’t count as a delayed retest.</p>}
         {practiceId===current.id&&<p className="ob-learning-question-history">Returned after studying. This answer is practice; it won’t count as a delayed retest.</p>}
         <p className="ob-learning-question-history"><i aria-hidden="true"/>{currentRecord?.solvedAt!==undefined?'Already answered correctly. Revisit the distinction; repeating it adds no XP.':currentRecord?'You have tried this question. Your first prediction remains in the log.':'A fresh prediction. Choose your answer before opening the explanation.'}</p>
       </section>

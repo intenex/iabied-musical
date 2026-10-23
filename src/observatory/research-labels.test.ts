@@ -20,5 +20,6 @@ test('setting filters still intersect with search, subject and result filters', 
   assert.equal(findStudies({...options, signal:'progress'}).length, 0);
   assert.equal(findStudies({...options, category:'foundations'}).length, 0);
   assert.equal(findStudies({...options, query:'unmatchedzzz'}).length, 0);
-  assert.ok(findStudies({evidence:'experiment'}).some(s => s.id === 'github-mcp-injection'), 'method filters retain their original meaning');
+  assert.ok(!findStudies({evidence:'experiment'}).some(s => s.id === 'github-mcp-injection'), 'reported settings take priority, so every record has one evidence kind');
+  assert.ok(findStudies({evidence:'authorized-demonstration'}).some(s => s.id === 'github-mcp-injection'));
 });
