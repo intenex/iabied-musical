@@ -85,6 +85,9 @@ const CAM3: Record<string, Cam> = {
 };
 /** S3b: TRIES spinning to SPIN_TO */
 const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
+/** S3b in 16:9: the counter sits higher and left of centre, so the lyric band falls on the paper right of the
+ *  clipping (ink on the light pen sketch), not on the counter's steel or the clipping's headline */
+const SPIN_L = { cx: -4.6, low: 0.46 };
 /** S4: the right side across the line, held with a slow push: BREAK lands, then the pen with no hand, the blank book, slip 3 */
 const CAM4: Record<string, Cam> = { right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.38, fovL: 34, fovP: 54 }] };
 /** S4's push (share of the distance) */
@@ -214,7 +217,8 @@ const section: CinemaSection = {
       v = push(R(...CAM3.wide)(), t, sh.a, sh.b, CAM_CREEP * 1.6);
     } else if (sh.s === 'S3b') {
       // TRIES lands on 4,000 (framed above the lyric band), pushing in
-      v = push(R(...CAM_SPIN)(), t, sh.a, sh.b, 0.14);
+      const [cx, cy, w, h, o] = CAM_SPIN;
+      v = push(cin.portrait ? R(cx, cy, w, h, o)() : R(SPIN_L.cx, cy, w, h, { ...o, low: SPIN_L.low })(), t, sh.a, sh.b, 0.14);
     } else {
       // across the line, the right side held with a slow push: BREAK lands on "breaks"; then the pen with no hand
       v = push(R(...CAM4.right)(), t, sh.a, sh.b, CAM4_PUSH);
@@ -224,13 +228,13 @@ const section: CinemaSection = {
   },
 
   // row 3 lies at the foot of the page, so in S3 and S4 the lyric band falls on the dark desk (light type, framed with
-  // low 0.38 so the page's edge stays above it); in S3b's TRIES close it lies on the counter's dark body (16:9) or, in
-  // 9:16, goes high over the dark desk beyond the pad
+  // low 0.38 so the page's edge stays above it); in S3b's TRIES close it lies on the paper below the counter (16:9,
+  // ink) or, in 9:16, goes high over the dark desk beyond the pad (light type)
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
     const P = ctx.cin.portrait;
-    const dark = sh === 'S3' || sh === 'S3b' || sh === 'S4';
+    const dark = sh === 'S3' || (sh === 'S3b' && P) || sh === 'S4';
     return { ...(dark ? SPACE : VOICES), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
   },
 };
