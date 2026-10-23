@@ -97,6 +97,9 @@ const CUT_SNAP = 0.45;
 const ZOOM_ABOUT = 0.5;
 /** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
 const PUSH = { pad: 0.42, dur: 2.6 };
+/** "never" (16:9): room around the ribosome and its tools (plate units; the protein chain grows past the box measured at
+ * setup); 9:16 frames them closer already, and a pad there makes the solver fall back to the whole sheet */
+const NEVER_PAD = 0.3;
 /** the week's close-up: room around the pad (plate units) */
 const WEEK_PAD = 0.45;
 /** Fig. 3: amino acids per second (the book: 5–10) */
@@ -215,8 +218,9 @@ function plateKeys(portrait: boolean): PlateKey[] {
       : [{ id: 'pair', t: T.a1 - 0.6, dur: MOVE.near, spec: { figs: [alga.group, ribo.group], labels: ['alga', 'proof', 'ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } }]),
     // the week (a cut)
     { id: 'week', t: cut(T.cells1End - 0.35), dur: 0, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
-    // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut)
-    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] } },
+    // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
+    // NEVER_PAD keeps the growing protein chain inside the frame: r1 cut it at the frame's top)
+    { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: portrait ? undefined : NEVER_PAD } },
     // Fig. 6, the diamond machine
     // (9:16: a cut; the upright plate's machine is a long way from the tools)
     { id: 'machine', t: portrait ? cut(T.diamond - 0.3) : T.diamond - 0.75, dur: portrait ? 0 : MOVE.near, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
