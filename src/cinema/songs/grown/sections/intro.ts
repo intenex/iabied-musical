@@ -56,6 +56,9 @@ const SAMPLES = 16;
 const SAMPLES_STRIKES = 32;
 const STRIKES_WIN: [number, number] = [2.95, 3.75];
 const SAMPLES_TITLE = 20;
+/** shot A (the basket, aperture 0.11): the near typebars are deep out of focus; 16 lens samples showed them as stepped
+ * copies, so the shot gets more (No. 03 polish) */
+const SAMPLES_BASKET = 40;
 /** the base grade (the cut to black is added in update) */
 const GRADE = {
   exposure: 1.0,
@@ -264,7 +267,7 @@ const section: CinemaSection = {
 
   prepare(ctx, t) {
     // fast typebars need more sub-frames to read as a smear, not a strobe
-    section.samples = t > STRIKES_WIN[0] && t < STRIKES_WIN[1] ? SAMPLES_STRIKES : t > T_D + 0.2 ? SAMPLES_TITLE : SAMPLES;
+    section.samples = t < tB ? SAMPLES_BASKET : t > STRIKES_WIN[0] && t < STRIKES_WIN[1] ? SAMPLES_STRIKES : t > T_D + 0.2 ? SAMPLES_TITLE : SAMPLES;
   },
 
   update(ctx, sub) {

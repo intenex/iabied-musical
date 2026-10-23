@@ -38,6 +38,9 @@ import { SHARED, V1 } from '../copy.ts';
 /** sub-frames: default, and while the field lifts into the stack (S3 "call" to S5 "multiply") */
 const SAMPLES = 16;
 const SAMPLES_STACK = 20;
+/** S1-S2 (the field of cards, until "Fill"): the near cards are deep out of focus and showed as 5-6 stepped copies at 16
+ * lens samples, so these shots get more (No. 03 polish) */
+const SAMPLES_FIELD = 40;
 /** the read-along switches placement this long before each new line's first word */
 const LYRIC_LEAD = 0.4;
 /** the recipe checklist rows tick on these word keys (one per copy.ts V1.recipe.steps row) */
@@ -385,7 +388,7 @@ const section: CinemaSection = {
   },
 
   prepare(ctx, t) {
-    section.samples = t > Wt.call && t < Wt.mult ? SAMPLES_STACK : SAMPLES;
+    section.samples = t < Wt.fill ? SAMPLES_FIELD : t > Wt.call && t < Wt.mult ? SAMPLES_STACK : SAMPLES;
   },
 
   update(ctx, sub) {
