@@ -66,6 +66,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 - **~09:00 UTC (08:57 by the clock): paused for the 5-hour limit (84%, resets 11:00 UTC; weekly 83%).** Active then: mv-01, -02, -03, -04, -05, -06, -09, -10, -14, -17 (round 2s for 09/10/14/17), mv-review-a, mv-review-b; all told to push WIP and RESUME HERE and stop. Resume each after 11:00 with SendMessage. After that, about 17% of the week is left: at ~95% weekly, a final checkpoint (everything pushed, RESUME HERE current, this file's state current) before the weekly limit (resets 2026-10-24 16:00 UTC).
 
+- **On resume after 11:00 UTC, also:** send mv-07 round 2 with review-a's No. 07 defects (147.0-148.1 the candle through the young man, 115.63 the one-frame grey slam flash (cf. No. 17's STOMP_FLASH), 79.6 the v4 line riding over the corner title, 9:16 25.45 pasture pan ~48 px/f, the THEATRE OF PROOFS header burning out, the tiny 9:16 company at 137-138); review-a's verdict: No. 07 is at Nos. 01-03's level.
+
 ## Next waves (as builders finish)
 Old-timey talkers: (done: 04) (gohard / gh-, the 1960s caper). Then 05, 06, and a last pass on 01-03.
 
