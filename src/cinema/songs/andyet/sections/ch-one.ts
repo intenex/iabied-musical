@@ -81,6 +81,13 @@ const KICK = 0.035;
 const SHAKE = 0.014;
 /** the run: how long before "farms" / "done" / "yet" the piece leaves for the next mark */
 const RUN = { toFire: 0.55, toFarms: 0.32, toIron: 0.42, moonDur: 0.62 };
+/**
+ * the run starts from the square the ape piece already stands on (the intro's MOVE 1 left it one square on, at
+ * 1,600,000; the pile is laid round it there). It used to start from square 0, so on "Tamed" the piece jumped back a
+ * square toward the lens and turned in one frame (a double exposure at 73.33). RUN_TURN: the fraction of the first leg
+ * over which it turns from its pile pose to face along the track
+ */
+const RUN_TURN = 0.35;
 /** slam3's close insert holds on the flipped RECORD: BEATEN card until this long after the first echo "yet", then cuts to the wide (the masks' recoil) */
 const RECOIL_AFTER_ECHO1 = 0.25;
 /** the echo shot (the second echo stamp) cuts in this long before the second "yet" */
@@ -120,6 +127,8 @@ export interface Ch1 {
   rig: ChorusRig;
   pile: ReturnType<typeof pile>;
   spans: { id: ShotId; t0: number; t1: number }[];
+  /** the track square the ape piece stands on when the run starts (its pile spot) */
+  i0: number;
 }
 
 export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
@@ -139,7 +148,13 @@ export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
     S('tail', T.echo2 + 0.48),
   ];
   const spans = list.map((s, i) => ({ ...s, t1: list[i + 1]?.t0 ?? T.end }));
-  return { T, rig, pile: pile(), spans };
+  const P = pile();
+  // the square the pile's ape stands on (the nearest track square to it)
+  let i0 = 0;
+  TRACK.forEach((s, k) => {
+    if (s.p.distanceToSquared(P.ape.pos.clone().setY(s.p.y)) < TRACK[i0].p.distanceToSquared(P.ape.pos.clone().setY(TRACK[i0].p.y))) i0 = k;
+  });
+  return { T, rig, pile: P, spans, i0: Math.min(i0, SQ.fire - 1) };
 }
 
 function spanAt(C: Ch1, t: number) {
@@ -150,15 +165,15 @@ function spanAt(C: Ch1, t: number) {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** the ape piece's index along the track at time t (fractional), and its evolve/holding */
-function runAt(T: T1, t: number) {
+/** the ape piece's index along the track at time t (fractional), from its start square i0, and its evolve/holding */
+function runAt(T: T1, t: number, i0: number) {
   const fire = SQ.fire;
   const farms = SQ.farms;
   const iron = SQ.iron;
   const moon = SQ.moon;
-  let i = 0;
-  if (t < T.tamed) i = 0;
-  else if (t < T.tamed + RUN.toFire) i = fire * easeInOutCubic(seg(t, T.tamed, T.tamed + RUN.toFire));
+  let i = i0;
+  if (t < T.tamed) i = i0;
+  else if (t < T.tamed + RUN.toFire) i = lerp(i0, fire, easeInOutCubic(seg(t, T.tamed, T.tamed + RUN.toFire)));
   else if (t < T.farms - RUN.toFarms) i = fire;
   else if (t < T.farms) i = lerp(fire, farms, easeInOutCubic(seg(t, T.farms - RUN.toFarms, T.farms)));
   else if (t < T.done - RUN.toIron) i = farms;
@@ -167,7 +182,7 @@ function runAt(T: T1, t: number) {
   else if (t < T.yet + RUN.moonDur) i = lerp(iron, moon, easeInOutCubic(seg(t, T.yet, T.yet + RUN.moonDur)));
   else if (t < T.ay3 - 0.25) i = moon;
   else i = lerp(moon, SQ.now, easeInOutCubic(seg(t, T.ay3 - 0.25, T.ay3)));
-  const evolve = clamp01(0.08 + 0.92 * (i / moon));
+  const evolve = clamp01(0.08 + 0.92 * ((i - i0) / (moon - i0)));
   const holding: 'none' | 'torch' | 'tools' = i < fire - 0.5 ? 'none' : i < farms - 0.3 ? 'torch' : i < moon ? 'tools' : 'none';
   return { i, evolve, holding };
 }
@@ -244,7 +259,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   rig.hideAll();
   // the shot (and everything that switches with it) from the output frame's time: no double-exposed cut frames
   const sp = spanAt(C, sub.frameT);
-  const run = runAt(T, t);
+  const run = runAt(T, t, C.i0);
   const flare = flareAt(T, t);
   const fires = smooth(seg(t, T.tamed, T.fire + 0.1));
   const farms = smooth(seg(t, T.farms - 0.05, T.farms + 0.6));
@@ -267,12 +282,14 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const yawRun = Math.atan2(tan.x, tan.z) - Math.PI / 2;
   const turn = smooth(seg(run.i, SQ.moon, SQ.now));
   const dYaw = Math.atan2(Math.sin(NOW_FACE - yawRun), Math.cos(NOW_FACE - yawRun));
-  const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun + dYaw * turn;
+  // (it turns from its pile pose to face along the track over the first RUN_TURN of the first leg)
+  const dPile = Math.atan2(Math.sin(C.pile.ape.yaw - yawRun), Math.cos(C.pile.ape.yaw - yawRun));
+  const apeYaw = yawRun + dYaw * turn + dPile * (1 - smooth(seg(run.i, C.i0, C.i0 + RUN_TURN * (SQ.fire - C.i0))));
   const brain = smooth(seg(t, T.echo2 + 1.5, T.end - TAIL_SETTLE));
   const sw = seg(t, T.done + HUMAN_SWAP_T.afterDone, T.yet + RUN.moonDur - HUMAN_SWAP_T.beforeMoon);
   const human = lerp(sw, smooth(sw), 0.5);
   // the piece grows as it evolves (B's 0.38 at the rim → E's 0.55 on NOW)
-  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, human, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
+  rig.piece('ape', run.i <= C.i0 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, human, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
   // the pile (B's cards), the row and the cards that answer later
   const tiger = pileCard(C, 'tiger');
   const scorp = pileCard(C, 'scorpion');
@@ -436,7 +453,7 @@ export function hud1(ctx: SectionCtx, C: Ch1, t: number) {
   const sp = spanAt(C, t);
   // evolution's clock readout during the run (top right, clear of the lyrics)
   if (sp.id === 'run' || (sp.id === 'moon' && t < T.moon + 0.5)) {
-    const run = runAt(T, t);
+    const run = runAt(T, t, C.i0);
     const a = clamp01((t - sp.t0) / 0.25);
     const x = ctx.cin.W - 64;
     const y = ctx.cin.portrait ? 170 : 110;
