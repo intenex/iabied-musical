@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { easeInOutCubic, lerp, seg, smooth } from '../../../kit/anim.ts';
+import { lerp, seg, smooth } from '../../../kit/anim.ts';
+import { mj } from './cam.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
 import { SHARED } from '../copy.ts';
 import { LIFE } from '../look.ts';
@@ -19,10 +20,10 @@ import type { Sched } from './c-plan.ts';
  * nobody would try?"; the narrator (`lead`; the band drops out ≈149–155.5): "Twenty twenty-six: over a thousand
  * building AI signed their names / Asking for a way to slow it down. They're worried just the same"; the choir
  * (`choir`): "You're not alone!". Shots (chosen on sub.frameT, moving on sub.t):
- *   S1 ROW      start → but           the front: a truck along the row of little houses, a person in each window;
- *                                     their banderoles IS IT ONLY ME? worked one after another; the caption
- *   S2 ROUND    but → alone           "But everybody thought they were alone,": the camera swings off the row and
- *                                     round the free end of the screen (its post) to THE BACK, landing on "alone,"
+ *   S1 ROW      start → alone         the front: one slow truck along the row of little houses, a person in each
+ *                                     window; their banderoles IS IT ONLY ME? worked one after another; the caption
+ *   (S2 ROUND, the swing round the screen's free end, is gone since the polish pass, 2026-10-23: a 1.9 s whip;
+ *    "alone," now cuts straight to the back)
  *   S3 BACK     alone → twenty        the back of the cloth: knots, ends, and ONE THREAD running from every window
  *                                     to the next; the camera follows it along the row ("so nobody would try?")
  *   S4 SIGN     twenty → asking       the front again: the letter, its head and PLEASE FIND A WAY TO SLOW IT DOWN;
@@ -32,18 +33,18 @@ import type { Sched } from './c-plan.ts';
  *                                     (9:16 reads it block by block)
  *   S6 REVEAL   youre → end           "You're not alone!": THE DAWN's fourth step, the sun shines through the
  *                                     linen from behind; the one thread shows through as a shadow joining every
- *                                     signature and every house; on "alone!" THEY WERE NOT ALONE couched in gold
+ *                                     signature and every house; on "alone!" THEY WERE NOT ALONE couched in gold;
+ *                                     one slow push from the whole screen onto the houses and the gold (16:9), one
+ *                                     slow pan along the gold band as it's laid and couched (9:16)
  */
 
 // ------------------------------------------------------------------ tweakables
 /** cuts lead their word by this much (s) */
 const CUT_LEAD = 0.1;
-/** S2: the swing round the screen's free end lands this long before "alone," (s) */
+/** the cut to the back lands this long before "alone," (s) */
 const ROUND_LAND = 0.05;
-/** S6: the push in from the whole screen (the web) to the gold, seconds relative to "alone!" (start, end) */
-const REVEAL_PAN: [number, number] = [-0.42, 0.05];
-/** 9:16: the follow along the gold as it's couched (s after "alone!": start, end) */
-const GOLD_FOLLOW: [number, number] = [0.05, 0.6];
+/** S6, 16:9: where the slow push from the whole screen (FRAMES.web.a) ends: the houses and the whole gold band */
+const REVEAL_END: Rect = [1.42, 0.285, 2.35, 0.3];
 /** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
 const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 1.8, rise: 0.55 };
 /** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
@@ -61,7 +62,7 @@ type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitc
 /** framings on Panel 5 (panel-local m: centre x, y, width, height, eye yaw and pitch, degrees), start a / end b */
 const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the truck along the row, north to south (reading order from the west)
-  row: { land: { a: [0.55, 0.255, 0.9, 0.3, -10], b: [2.05, 0.255, 0.9, 0.3, -6] }, por: { a: [0.35, 0.25, 0.42, 0.3, -8], b: [2.2, 0.25, 0.42, 0.3, -5] } },
+  row: { land: { a: [0.55, 0.255, 0.9, 0.3, -10], b: [2.05, 0.255, 0.9, 0.3, -6] }, por: { a: [0.5, 0.25, 0.5, 0.3, -8], b: [1.95, 0.25, 0.5, 0.3, -5] } },
   // the back: along the thread, from the last house back up the row (the back is mirrored)
   back: { land: { a: [2.15, 0.21, 0.85, 0.24, 14], b: [1.0, 0.21, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.4, 0.21, 0.46, 0.27, 6] } },
   // the letter and the first signatures (a), the field of a thousand (b)
@@ -72,7 +73,7 @@ const FRAMES: Record<'row' | 'back' | 'sign' | 'web' | 'gold', { land: { a: Rect
   gold: { land: { a: [1.28, 0.31, 2.02, 0.24], b: [1.28, 0.315, 1.9, 0.22] }, por: { a: [0.92, 0.33, 0.84, 0.14], b: [1.66, 0.33, 0.84, 0.14] } },
 };
 
-type ShotId = 'row' | 'round' | 'back' | 'sign' | 'label' | 'reveal';
+type ShotId = 'row' | 'back' | 'sign' | 'label' | 'reveal';
 interface Shot {
   id: ShotId;
   t0: number;
@@ -82,7 +83,6 @@ interface Shot {
 function shots(T: AloneTimes): Shot[] {
   const s: [ShotId, number][] = [
     ['row', T.start],
-    ['round', T.but - CUT_LEAD],
     ['back', T.alone - ROUND_LAND],
     ['sign', T.twenty - CUT_LEAD],
     ['label', T.asking - CUT_LEAD],
@@ -128,26 +128,6 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'row':
       pose = lerpPose(fr('row', 'a'), fr('row', 'b'), smooth(u));
       break;
-    case 'round': {
-      // swing off the row's end, round the post at the screen's free end, onto the back
-      const a = fr('row', 'b');
-      const b = backPose(fr('back', 'a'));
-      const end = P('p5', P5_END, 0.9);
-      const k = easeInOutCubic(u);
-      // the arc: around the free end at a radius that clears the post
-      const R = 2.4;
-      const a0 = Math.atan2(a.pos.z - end.z, a.pos.x - end.x);
-      const a1 = Math.atan2(b.pos.z - end.z, b.pos.x - end.x);
-      let da = a1 - a0;
-      // go round the south (free) end: the arc passes through +z of the post
-      if (da < 0) da += Math.PI * 2;
-      const ang = a0 + da * k;
-      const rr = lerp(a.pos.clone().setY(end.y).distanceTo(end), b.pos.clone().setY(end.y).distanceTo(end), k) + R * Math.sin(Math.PI * k) * 0.6;
-      const pos = new THREE.Vector3(end.x + Math.cos(ang) * rr, lerp(a.pos.y, b.pos.y, k) + 0.35 * Math.sin(Math.PI * k), end.z + Math.sin(ang) * rr);
-      const tgt = a.target.clone().lerp(b.target, smooth(seg(k, 0.15, 0.95))).lerp(end, 0.5 * Math.sin(Math.PI * k));
-      pose = { pos, target: tgt, focus: pos.distanceTo(tgt), fov: lerp(a.fov, b.fov, k) + 8 * Math.sin(Math.PI * k) };
-      break;
-    }
     case 'back':
       pose = backPose(lerpPose(fr('back', 'a'), fr('back', 'b'), smooth(u)));
       break;
@@ -169,11 +149,9 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       break;
     }
     case 'reveal': {
-      const k = easeInOutCubic(seg(t, T.alone2 + REVEAL_PAN[0], T.alone2 + REVEAL_PAN[1]));
-      const web = lerpPose(fr('web', 'a'), fr('web', 'b'), smooth(seg(t, sh.t0, T.alone2 + REVEAL_PAN[0])));
-      pose = lerpPose(web, fr('gold', 'a'), k);
-      // 16:9: a slow push on the whole gold line; 9:16: the camera follows the couching, THEY WERE → NOT ALONE
-      pose = lerpPose(pose, fr('gold', 'b'), por ? easeInOutCubic(seg(t, T.alone2 + GOLD_FOLLOW[0], T.alone2 + GOLD_FOLLOW[1])) : smooth(seg(t, T.alone2, sh.t1 + 0.6)));
+      // 16:9: one slow push from the whole screen in the sun onto the houses and the gold band; 9:16: one slow pan
+      // along the band, THEY WERE → NOT ALONE, as it's laid and couched
+      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), mj(u)) : lerpPose(fr('web', 'a'), F(REVEAL_END), mj(u));
       break;
     }
   }
@@ -197,11 +175,8 @@ function labelPose(aspect: number, fill: number, blocks?: readonly [number, numb
   return p;
 }
 
-/** the screen's free (south) end, panel-local x */
-const P5_END = 5.0;
-
 /** the surface each shot meters on: the front of the screen, its back, or the label's face */
-const METER_N = (id: ShotId) => (id === 'back' || id === 'round' ? panelFrame('p5').normal.clone().negate() : id === 'label' ? label.normal() : panelFrame('p5').normal);
+const METER_N = (id: ShotId) => (id === 'back' ? panelFrame('p5').normal.clone().negate() : id === 'label' ? label.normal() : panelFrame('p5').normal);
 
 const section: CinemaSection = {
   async setup(ctx) {
@@ -242,10 +217,6 @@ const section: CinemaSection = {
     if (sh.id === 'label') labelGrade(ctx.cin);
     // only on the front's work; a signature's needle only while the signing is slow enough to follow
     needleFollow(needle, work, SCHED, sub.frameT, (p) => p !== 'p5.reveal' && (!p.startsWith('p5.sig.') || Number(p.split('.')[2]) < NEEDLE_SIGS));
-  },
-  shutter(_ctx, t) {
-    // the swing round the screen is fast: a shorter shutter keeps the cloth from smearing
-    return SHOTS && shotAt(t).id === 'round' ? 0.25 : 0.5;
   },
   lyrics(ctx, t) {
     if (!SHOTS) return { ...LIFE };

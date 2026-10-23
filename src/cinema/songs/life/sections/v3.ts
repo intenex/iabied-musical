@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { hit, lerp, seg, shake } from '../../../kit/anim.ts';
+import { mj } from './cam.ts';
 import { LIFE } from '../look.ts';
 import { v3Times, type V3Times } from './c-time.ts';
 import { panel3, panel3Sched, P3 } from './v3-panel.ts';
@@ -19,19 +20,20 @@ import { addOtherPanels } from './c-hanging.ts';
  *   S1 SHIP     start → SUB_CUT        the destroyer on its Bayeux sea, its caption stitched on "Cuban Missile
  *                                      Crisis,"; the depth charges sink one under the other from "Missile", the
  *                                      bursts on "Crisis," (a small camera kick)
- *   S2 SUB      SUB_CUT → three        down and along the submarine in cutaway to the bow tube; the warhead and
- *                                      A NUCLEAR TORPEDO stitched on "nuke:"
+ *   S2 SUB      SUB_CUT → three        along the submarine's cutaway to the bow tube (a short, slow move); the
+ *                                      warhead and A NUCLEAR TORPEDO stitched on "nuke:"
  *   S3 RULE     three → two            the three officers and HERE THREE OFFICERS MUST ALL AGREE TO FIRE, stitched
- *                                      on "three officers had to agree" (16:9 holds the whole caption; 9:16
- *                                      follows the needle along it, then settles on the officers)
+ *                                      on "three officers had to agree" (16:9 holds the whole caption; 9:16 holds
+ *                                      its first half over the officers, then cuts on "had" to the second)
  *   S4 LAUNCH   two → said2            LAUNCH from the first officer on "said", LAUNCH from the second on
  *                                      "launch.": the banderoles rise through the hull and the sea
  *   S5 NO       said2 → here           close on the third officer: his arm stitched up, palm out, on "no.", NO
- *                                      rises; the frame HOLDS on the hand ≥ 1.5 s; on "One voice," AND NOBODY FIRED
- *                                      is stitched beside it and the frame eases to take it in
- *   S6 HALL     here → end             "here we still can be": the pull back off the hand, up and along the hall
- *                                      past every later panel (everything after exists because of this "no");
- *                                      THE DAWN's third step, a shaft through the first south window (A's dawn)
+ *                                      rises, held; a cut on "One voice," to the wider frame where AND NOBODY FIRED
+ *                                      is stitched beside it, held (the polish pass: cuts, not a zoom)
+ *   S6 HALL     here → end             "here we still can be": a cut to the hall at eye level, looking east along
+ *                                      the hanging past every later panel (everything after exists because of this
+ *                                      "no"), one slow push; THE DAWN's third step, a shaft through the first south
+ *                                      window (A's dawn)
  */
 
 // ------------------------------------------------------------------ tweakables
@@ -41,12 +43,13 @@ const SUB_CUT_AFTER_CRISIS = 1.05;
 const CUT_LEAD = 0.1;
 /** S5 starts on the second "said" (the third officer turns) */
 const NO_CUT_WORD = 'said2' as const;
-/** 9:16 S3: the pan from the caption's first half to its second, seconds after "three" (start, end) */
-const RULE_PAN: [number, number] = [0.85, 1.35];
-/** S6's pull back runs this long from "here" */
-const PULL_DUR = 2.35;
-/** the camera kick on "Crisis," (world m) and its decay (s) */
-const KICK = 0.006;
+/** S6: the hall shot starts this far (m) back along its view from HALL_END and pushes in to it over the shot */
+const HALL_PUSH = 0.7;
+/** each held shot's slow push (fraction of the framed width it closes over the shot) */
+const HOLD_PUSH = 0.05;
+/** the camera kick on "Crisis," (world m) and its decay (s); 0 since the polish pass (calm: the bursts land in a
+ * still frame, no handheld shake) */
+const KICK = 0;
 const KICK_TAU = 0.35;
 /** lens */
 const FOV = 30;
@@ -67,7 +70,7 @@ const FRAMES: Record<'ship' | 'sub' | 'rule' | 'launch' | 'no', { land: { a: Rec
   // the ship, the sinking charges, the first caption; a slow push in and drift east
   ship: { land: { a: [0.72, 0.3, 0.85, 0.2, -24, 5], b: [0.98, 0.29, 1.3, 0.25, -5, 2] }, por: { a: [0.55, 0.31, 0.62, 0.3, -6], b: [0.85, 0.28, 0.6, 0.3, -4] } },
   // down and along the hull from the sail to the bow tube
-  sub: { land: { a: [2.15, 0.22, 1.1, 0.3, 12], b: [2.85, 0.21, 0.95, 0.28, 8] }, por: { a: [2.2, 0.22, 0.46, 0.3, 10], b: [3.05, 0.2, 0.42, 0.26, 6] } },
+  sub: { land: { a: [2.6, 0.215, 1.0, 0.29, 10], b: [2.85, 0.21, 0.95, 0.28, 8] }, por: { a: [2.86, 0.21, 0.44, 0.28, 8], b: [3.05, 0.2, 0.42, 0.26, 6] } },
   // the officers and the whole caption over them (9:16: a = the needle-follow window along the caption)
   rule: { land: { a: [3.05, 0.29, 1.9, 0.27, 0, -2], b: [3.02, 0.29, 1.84, 0.27, 0, -2] }, por: { a: [2.55, 0.27, 0.7, 0.3], b: [3.22, 0.27, 0.7, 0.3] } },
   // LAUNCH, LAUNCH: the two officers and their banderoles
@@ -91,7 +94,7 @@ function shots(T: V3Times): Shot[] {
     ['rule', T.three - CUT_LEAD],
     ['launch', T.two - CUT_LEAD],
     ['no', T[NO_CUT_WORD] - CUT_LEAD],
-    ['hall', T.here],
+    ['hall', T.here - CUT_LEAD],
   ];
   return s.map(([id, t0], i) => ({ id, t0, t1: s[i + 1]?.[1] ?? T.end }));
 }
@@ -109,7 +112,7 @@ function shotAt(t: number) {
 }
 
 /** the camera for a shot at time t (portrait-aware); every frame a fixed rectangle on the panel (FRAMES) */
-function camera(ctx: SectionCtx, sh: Shot, t: number) {
+function camera(ctx: SectionCtx, sh: Shot, t: number, ftNow: number) {
   const cin = ctx.cin;
   const asp = cin.aspect;
   const por = cin.portrait;
@@ -118,38 +121,40 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
   const fr = (id: keyof typeof FRAMES, end: 'a' | 'b') => F(FRAMES[id][por ? 'por' : 'land'][end]);
   let pose: { pos: THREE.Vector3; target: THREE.Vector3; focus: number; fov: number };
   let aperture = APERTURE_CLOSE;
+  const push = (r: Rect, k: number): Rect => [r[0], r[1], r[2] * (1 - HOLD_PUSH * k), r[3] * (1 - HOLD_PUSH * k), r[4], r[5]];
+  const fp = (id: keyof typeof FRAMES, end: 'a' | 'b', k: number) => F(push(FRAMES[id][por ? 'por' : 'land'][end], k));
   switch (sh.id) {
     case 'ship':
-      pose = lerpPose(fr('ship', 'a'), fr('ship', 'b'), smooth(u));
+      pose = lerpPose(fr('ship', 'a'), fr('ship', 'b'), mj(u));
       break;
     case 'sub':
-      pose = lerpPose(fr('sub', 'a'), fr('sub', 'b'), easeInOutCubic(u));
+      pose = lerpPose(fr('sub', 'a'), fr('sub', 'b'), mj(u));
       break;
     case 'rule': {
-      if (!por) pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), smooth(u));
-      else {
-        // 9:16: two holds under the caption: HERE THREE OFFICERS over the officers, then MUST ALL AGREE TO FIRE
-        const k = easeInOutCubic(seg(t, T.three + RULE_PAN[0], T.three + RULE_PAN[1]));
-        pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), k);
-      }
+      if (!por) pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), mj(u));
+      // 9:16: two holds under the caption: HERE THREE OFFICERS over the officers, then a cut on "had" to MUST ALL
+      // AGREE TO FIRE (chosen on the frame time: a clean cut)
+      else pose = ftNow >= T.had - CUT_LEAD ? fp('rule', 'b', seg(t, T.had - CUT_LEAD, sh.t1)) : fp('rule', 'a', seg(t, sh.t0, T.had - CUT_LEAD));
       break;
     }
     case 'launch':
-      pose = lerpPose(fr('launch', 'a'), fr('launch', 'b'), smooth(u));
+      pose = lerpPose(fr('launch', 'a'), fr('launch', 'b'), mj(u));
       break;
     case 'no':
-      // close on the third officer; on "One voice," ease to take in AND NOBODY FIRED (the lens stops down so the
-      // words beside NO are sharp)
-      pose = lerpPose(fr('no', 'a'), fr('no', 'b'), easeInOutCubic(seg(t, T.one2 - 0.05, T.one2 + 0.75)));
-      aperture = lerp(APERTURE_CLOSE, APERTURE_READ, seg(t, T.one2 - 0.05, T.one2 + 0.75));
+      // close on the third officer, held; a cut on "One voice," to AND NOBODY FIRED beside NO (stopped down so the
+      // words read)
+      if (ftNow >= T.one2 - CUT_LEAD) {
+        pose = fp('no', 'b', seg(t, T.one2 - CUT_LEAD, sh.t1));
+        aperture = APERTURE_READ;
+      } else pose = fp('no', 'a', seg(t, sh.t0, T.one2 - CUT_LEAD));
       break;
     case 'hall': {
-      const k = easeInOutCubic(seg(t, sh.t0, sh.t0 + PULL_DUR));
-      const end = { pos: HALL_END.pos.clone(), target: HALL_END.target.clone(), focus: HALL_END.pos.distanceTo(HALL_END.target) * 0.55, fov: por ? HALL_END.fov + 14 : HALL_END.fov };
-      pose = lerpPose(fr('no', 'b'), end, k);
-      // keep drifting after the move lands
-      pose.pos.x += 0.25 * seg(t, sh.t0 + PULL_DUR, sh.t1);
-      aperture = lerp(APERTURE_CLOSE, APERTURE_WIDE, k);
+      // a cut to the hall, then one slow push east along the hanging toward the dawn
+      const k = mj(u);
+      const dir = HALL_END.target.clone().sub(HALL_END.pos).normalize();
+      const pos = HALL_END.pos.clone().addScaledVector(dir, -HALL_PUSH * (1 - k));
+      pose = { pos, target: HALL_END.target.clone(), focus: HALL_END.pos.distanceTo(HALL_END.target) * 0.55, fov: por ? HALL_END.fov + 14 : HALL_END.fov };
+      aperture = APERTURE_WIDE;
       break;
     }
   }
@@ -185,7 +190,7 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
-    const pose = camera(ctx, sh, sub.t);
+    const pose = camera(ctx, sh, sub.t, sub.frameT);
     // meter the exposure on what the shot looks at (the cloth, or the label)
     stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
     needleFollow(needle, work, SCHED, sub.frameT);

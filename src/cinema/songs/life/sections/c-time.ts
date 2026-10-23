@@ -137,6 +137,7 @@ export function v3Times(ctx: SectionCtx) {
     nuke: wordT(V1, 'nuke', 124.88),
     three: wordT(V1, 'three', 125.48),
     officers: wordT(V1, 'officers', 125.84),
+    had: wordT(V1, 'had', 126.5),
     agree: wordT(V1, 'agree', 127.06),
     agreeEnd: wordEnd(V1, 'agree', 127.69),
     two: wordT(V2, 'Two', 128.46),
