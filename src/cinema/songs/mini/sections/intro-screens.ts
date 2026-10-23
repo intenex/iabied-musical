@@ -121,6 +121,10 @@ function tileFace(c: CanvasRenderingContext2D, r: { x: number; y: number; w: num
 }
 
 /** I4: the businesses running Sable; the copies wake along the channels Sable carved overnight */
+/** I4: the nine businesses' tiles come up this long after "Galvanic's" (s), under the news (they waited for
+ *  "Sable", leaving the screen empty below the banner for over a second) */
+const TILES_AFTER = 0.45;
+
 export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTimes) {
   c.fillStyle = '#07060B';
   c.fillRect(0, 0, UI.w, UI.h);
@@ -132,7 +136,7 @@ export function drawMontage(c: CanvasRenderingContext2D, t: number, T: IntroTime
   bannerStack(c, 12, 56, UI.w - 24, [b], t, { id: 'mini/intro/news' });
   void banner;
   const wakes = wakeTimes(T);
-  const appearT = T.sable - 0.2;
+  const appearT = T.galvanic + TILES_AFTER;
   // channels: faint lines between tiles, lit as seeds travel them
   const ctr = (i: number) => {
     const r = tileRect(i);

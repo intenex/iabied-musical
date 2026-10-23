@@ -4,13 +4,15 @@ import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
 import { drawLock, drawMontage, drawHi, HI } from './intro-screens.ts';
 
 /**
  * INTRO (0 → 18.4; builder A). Your phone, your bed, 2:14 AM.
  *   I1 FACEDOWN  0 → "The"          black; the phone lights up face-down on the sheets (light leaks round its
- *                                   edges onto the cotton), then it's picked up and turned over
+ *                                   edges onto the cotton) and buzzes twice; the cut on "The" picks it up (it no
+ *                                   longer floats up and flips itself over: no hand was holding it)
  *   I2 LOCK      "The" → "One"      the lock screen in your hand, the window's city behind: THE LOG's banner
  *                                   THE STORY CONTINUES. lands on "The"
  *   I3 FRAMING   "One" → "Galvanic's"  closer: ONE WAY IT COULD GO. (DETAILS INVENTED; ONLY THE ENDING IS A
@@ -28,17 +30,20 @@ import { drawLock, drawMontage, drawHi, HI } from './intro-screens.ts';
 // ---------------------------------------------------------------- tweakables
 /** a cut lands this long before its word */
 const CUT = 0.08;
-/** I1: the screen wakes (the notification chime), the pick-up and turn-over */
+/** I1: the screen wakes (the notification chime) and the phone buzzes on the sheets (s) */
 const WAKE_T = 0.5;
-const FLIP0 = 1.05;
-const FLIP1 = 1.85;
+const BUZZ = [0.52, 0.74];
 /** I1 camera: low across the sheets */
 const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector3(0.95, 0.5, 1.35), target: new THREE.Vector3(0, 0.1, 0), fov: 30, fovP: 46, aperture: 0.03 };
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
 const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 36, aperture: 0.05 };
 const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, aperture: 0.03 };
-const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: 0.86 };
+/** I4 (9:16) opens closer than I3 left off, so the cut reads as a cut-in, not a jump (was a 6% jump of nearly the
+ *  same framing) */
+const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.95, toP: 1.0 };
 const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
+/** I6: the ease back ends this long before "you." ends, so the camera rests before the cut to v1 (s) */
+const HERE_SETTLE = 0.05;
 const I6_CAM = { d0: 2.0, d1: 4.6, up: -0.55, right: -1.15, fov: 32, fovP: 44, aperture: 0.06 };
 /** 9:16: the phone sits this much of the frame height above centre (the read-along takes the band below) */
 const PORTRAIT_LIFT = 0.07;
@@ -135,16 +140,13 @@ const section: CinemaSection = {
     Object.assign(cin.grade, ROOM_GRADE);
 
     if (shot === 'FACEDOWN') {
-      // face-down on the sheets; it wakes; it's picked up and turned over
-      const u = smooth(seg(t, FLIP0, FLIP1));
+      // face-down on the sheets; it wakes and buzzes; the cut on "The" is the pick-up
       const base = phone.poseOf('sheets');
-      const pos = base.pos.clone().add(new THREE.Vector3(0.1 * u, Math.sin(Math.PI * u) * 0.32 + u * 0.06, 0.2 * u));
-      const quat = base.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.35 * u));
-      phone.update(t, { pose: { pos, quat }, flip: 1 - u, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0 });
+      phone.update(t, { pose: { pos: base.pos, quat: base.quat }, flip: 1, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0, taps: BUZZ });
+      // one slow push across the sheets, from the black to the cut
       const push = smooth(seg(t, 0, T.the));
       const cam = I1_CAM.pos.clone().lerp(I1_CAM.pos2, push);
-      // the camera follows the phone up as it's picked up and turned over
-      const tgt = I1_CAM.target.clone().lerp(pos, 0.85 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.15 * u);
+      const tgt = I1_CAM.target.clone();
       cin.shot(cam, tgt, { fov: P ? I1_CAM.fovP : I1_CAM.fov, aperture: I1_CAM.aperture, focus: cam.distanceTo(tgt) });
       cin.grade.exposure = 1.15;
       return;
@@ -189,7 +191,7 @@ const section: CinemaSection = {
       return;
     }
     // HERE: ease back from the screen to the hand and the dark room
-    const k = smooth(seg(t, T.im - CUT, T.youEnd + 0.2));
+    const k = minJerk(seg(t, T.im - CUT, T.youEnd - HERE_SETTLE));
     const C = I6_CAM;
     const d = C.d0 + (C.d1 - C.d0) * k;
     const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up * k).addScaledVector(F.right, C.right * k);
