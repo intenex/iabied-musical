@@ -50,9 +50,9 @@ const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 
 const S5_PULL = 1.4;
 /** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
 const S5_AIM = { l: { u: 0.16, v: 0.0 }, p: { u: 0.04, v: 0.02 } };
-/** S5: the cut to the counters after the last stamp: when (s after it), where the camera aims (world: between the zine
+/** S5: the cut to the counters after the last stamp: when (s after it: the stamp has lifted and its NOBODY has read), where the camera aims (world: between the zine
  *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind), its slow creep */
-const S5_REVEAL = { at: 0.3, creep: 0.05, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+const S5_REVEAL = { at: 0.7, creep: 0.05, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** the zine shots' grade: a cold copier-white key on the desk lamp, hard contrast, a little less colour, more grain */
 const ZINE_GRADE = { key: '#E9F1FF', contrast: 1.34, saturation: 0.78, grain: 0.13 };
 /** the desk lamp's warm key elsewhere */
@@ -100,6 +100,8 @@ export interface ChorusCfg {
   copiesPerBeat: number;
   /** NOBODY stamp widths (m), one per tag */
   stamps: number[];
+  /** S5's camera distance multiplier before the first stamp (ch2's one stamp is big: the camera starts further back) */
+  pullBase?: number;
   /** the typed captions (copy.ts) */
   caps: { tape: string; pile: string; nobody?: string };
 }
@@ -244,7 +246,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const pullT = c.stamps[nIdx - 1] ?? T.ft;
       const k0 = C.pulls[Math.max(0, nIdx - 1)] ?? 1;
       const k1 = C.pulls[nIdx] ?? k0;
-      const k = nIdx === 0 ? 1 : lerp(k0, k1, minJerk(seg(t, pullT + 0.15, pullT + 0.15 + S5_PULL)));
+      const k = (cfg.pullBase ?? 1) * (nIdx === 0 ? 1 : lerp(k0, k1, minJerk(seg(t, pullT + 0.15, pullT + 0.15 + S5_PULL))));
       // after the last stamp: a cut to the zine with both counters in front of it (TRIES still ticking, TRY 1 OF 1
       // still), creeping in
       const lastT = c.stamps[c.stamps.length - 1] ?? T.end;

@@ -26,6 +26,8 @@ const PILE_BASE = 160;
 const COPIES_PER_BEAT = 1;
 /** the one NOBODY stamp's width (m) */
 const STAMPS = [0.18];
+/** S5's camera distance before the stamp (× the close framing; ch1 reaches 1.28 by its third, equally big, stamp) */
+const S5_PULL_BASE = 1.3;
 /** the zine's red marker on v2's page (sheet fractions): a ring round UNDERSTOOD: 0.000%, AFTER underlined, the
  *  scrawl on the BEFORE side between the hook and the meter (the cards fill AFTER) */
 const MARKS = { ring: [0.283, 0.687, 0.17, 0.04], under: [0.525, 0.625, 0.185], scrawl: [0.27, 0.385] } as ZineMarks;
@@ -46,5 +48,7 @@ export default chorusSection({
   pileBase: PILE_BASE,
   copiesPerBeat: COPIES_PER_BEAT,
   stamps: STAMPS,
+  // one big stamp: S5 starts as far back as ch1's third stamp, so the stamp and its NOBODY fit the frame
+  pullBase: S5_PULL_BASE,
   caps: { tape: CH2.tapeCap, pile: CH2.pileCap },
 });
