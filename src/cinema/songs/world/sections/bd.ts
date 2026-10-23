@@ -93,7 +93,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.4, 0.44) : a(0.38, 0.55), off: v(P ? -0.2 : -0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
-    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: v(P ? -0.3 : -0.8, 8.6, 6.4), f: 1 },
+    { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: in to TERRA, landing on "mean"
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.5, 2.9, 2.6), f: 1 },
     // B4: back out over the ink as the young worlds surface in it
