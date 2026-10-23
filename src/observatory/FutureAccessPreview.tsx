@@ -18,6 +18,7 @@ export function FutureAccessPreview() {
     : walking ? motion.running ? `Neighbor ${visitor} is on the way to the library.` : `Neighbor ${visitor}’s visit is paused.`
     : `Neighbor ${visitor} is ready. Try a visit to see what access means.`;
   function choose(value: boolean) { if (value !== shared) { dispatch({ type: 'access', shared: value }); setChanged(true); } }
+  function chooseVisitor(value: LibraryVisitor) { dispatch({ type: 'visitor', visitor: value }); }
   useEffect(() => {
     if (!walking) return;
     if (motion.reduced) { dispatch({ type: 'finish' }); return; }
@@ -73,6 +74,7 @@ export function FutureAccessPreview() {
         <g key={String(shared)} className={changed ? 'future-access-reveal' : undefined}>
           {LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}) => libraryHasKey(neighbor, shared) && <path key={neighbor} className="future-access-lit-path" d={`M${LIBRARY_DOOR.x} ${LIBRARY_DOOR.y}L${LIBRARY_CHECKPOINT.x} ${LIBRARY_CHECKPOINT.y}Q${x} 232 ${x} ${y}`} pathLength="1" stroke="#edd19b" strokeWidth="2"/>)}
         </g>
+        {LIBRARY_NEIGHBORS.filter(person => person.id === visitor).map(({id: neighbor,x,y}) => <g key={neighbor} className="future-selected-approach"><path d={`M${x} ${y}Q${x} 232 ${LIBRARY_CHECKPOINT.x} ${LIBRARY_CHECKPOINT.y}`} stroke="#d5e5e3" strokeWidth="2.5" strokeDasharray="3 5"/>{phase !== 'ready' && <ellipse cx={x} cy={y + 8} rx="12" ry="4" stroke="#e2c48a" strokeWidth="1" strokeDasharray="2 3"/>}</g>)}
       </g>
       {LIBRARY_NEIGHBORS.map(({id: neighbor,x,y,coat}, i) => {
         const selected = visitor === neighbor;
@@ -92,17 +94,22 @@ export function FutureAccessPreview() {
       <g fill="#6d9984" stroke="#bdc9a1" strokeWidth=".6"><path d="M47 160q-15-19 0-41 17 22 0 41Z"/><path d="M364 163q-17-22 0-48 19 26 0 48Z"/></g>
       <path d="M47 151v23m317-22v25" stroke="#baa68b" strokeWidth="2"/>
     </svg>
-    <div className="future-access-numbers" aria-hidden="true">{LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}) => {
-      const point = visitor === neighbor ? selectedPoint : { x, y };
-      return <span key={neighbor} data-selected={visitor === neighbor} style={{ left: `${point.x / 420 * 100}%`, top: `${(point.y + 21) / 310 * 100}%` }}>{neighbor}</span>;
+    <div className="future-access-neighbors" role="group" aria-label="Choose a neighbor in the scene">{LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}, index) => {
+      // Six non-overlapping 44px targets fit the 288px phone scene. At 420px they
+      // line up with the authored home positions. They never follow the walker.
+      const phoneX = [22, 66, 110, 178, 222, 266][index];
+      const spread = (x - phoneX) / (420 - 288);
+      return <button key={neighbor} type="button" className="future-neighbor-target" data-neighbor={neighbor} data-away={visitor === neighbor && phase !== 'ready'} aria-pressed={visitor === neighbor} aria-label={`Choose neighbor ${neighbor}. ${libraryHasKey(neighbor, shared) ? 'Has a key.' : 'No key.'}`} aria-describedby={`${id}-visitor-hint`} onClick={() => chooseVisitor(neighbor)} style={{ left: `calc(${spread * 100}% + ${phoneX - spread * 288}px)`, top: `${(y + 12) / 310 * 100}%` }}><span aria-hidden="true">{neighbor}</span></button>;
     })}</div>
+    {phase !== 'ready' && <div className="future-access-numbers" aria-hidden="true"><span data-selected="true" style={{ left: `${selectedPoint.x / 420 * 100}%`, top: `${(selectedPoint.y + 21) / 310 * 100}%` }}>{visitor}</span></div>}
     </div>
+    <p className="future-neighbor-hint" id={`${id}-visitor-hint`}>Choose a numbered neighbor. Then try a visit.</p>
     <fieldset className="future-access-choice"><legend>Who can use the library?</legend><div>
       <label><input type="radio" name={`${id}-choice`} checked={!shared} onChange={() => choose(false)}/><span>One household</span></label>
       <label><input type="radio" name={`${id}-choice`} checked={shared} onChange={() => choose(true)}/><span>The neighborhood</span></label>
     </div></fieldset>
     <p className="future-access-receipt" aria-live="polite" aria-atomic="true">{shared ? <><strong>Six neighbors have a key.</strong> Everyone shown can use the books.</> : <><strong>One neighbor has a key.</strong> The other five cannot use the books.</>}</p>
-    <div className="future-visit-controls"><label htmlFor={`${id}-visitor`}>Choose a visitor<select id={`${id}-visitor`} value={visitor} onChange={event => dispatch({ type: 'visitor', visitor: Number(event.target.value) as LibraryVisitor })}>{LIBRARY_NEIGHBORS.map(person => <option key={person.id} value={person.id}>Neighbor {person.id}{person.id === 1 ? ' · first key holder' : ''}</option>)}</select></label><button type="button" onClick={() => { if (walking) motion.toggle(); else { if (motion.paused) motion.toggle(); dispatch({ type: 'begin' }); } }} aria-describedby={`${id}-visit-result`}>{walking ? motion.paused ? 'Resume walk' : 'Pause walk' : finished ? 'Try this visitor again' : 'Try to borrow a book'}<span aria-hidden="true">{walking ? motion.paused ? '▷' : 'Ⅱ' : '→'}</span></button></div>
+    <div className="future-visit-controls"><label htmlFor={`${id}-visitor`}>Choose a visitor<select id={`${id}-visitor`} value={visitor} onChange={event => chooseVisitor(Number(event.target.value) as LibraryVisitor)}>{LIBRARY_NEIGHBORS.map(person => <option key={person.id} value={person.id}>Neighbor {person.id}{person.id === 1 ? ' · first key holder' : ''}</option>)}</select></label><button type="button" onClick={() => { if (walking) motion.toggle(); else { if (motion.paused) motion.toggle(); dispatch({ type: 'begin' }); } }} aria-describedby={`${id}-visit-result`}>{walking ? motion.paused ? 'Resume walk' : 'Pause walk' : finished ? 'Try this visitor again' : 'Try to borrow a book'}<span aria-hidden="true">{walking ? motion.paused ? '▷' : 'Ⅱ' : '→'}</span></button></div>
     <div className="future-visit-readout"><p id={`${id}-visit-result`} role="status" aria-live="polite" aria-atomic="true">{result}{motion.reduced && finished ? ' Motion is off; the result is shown immediately.' : ''}</p></div>
     <details className="future-access-about"><summary>About this little scene <span aria-hidden="true">+</span></summary><p>This is an invented example of access, not a forecast. Every visitor approaches the same library; a key permits the final step to its door. Change the keys or visitor and try again. Real libraries also need people, funding, and opening hours.</p></details>
   </div>;
