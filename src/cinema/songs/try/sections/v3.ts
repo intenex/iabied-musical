@@ -78,8 +78,12 @@ const RULES = [
   { x: 3.85, y: -5.84 },
   { x: 10.65, y: -5.84 },
 ];
-/** how far past a rule tray's front rim its spill lands (cm; the lower trays' spill must stay clear of SLIP6) */
-const RULE_SPILL_BAND = 0.75;
+/**
+ * Where a rule tray's 8 spilled sorts come to rest past its front rim (cm), laid out so no two sorts overlap: the upper
+ * trays in two staggered rows (`top` past the rim, `gap` between rows, jitter `jx`/`jy`, turned up to `rot` rad), the
+ * lower trays in one row (their spill must stay clear of SLIP6 below them), evenly spaced and turned less.
+ */
+const RULE_SPILL = { top: 0.45, gap: 0.8, jx: 0.2, jy: 0.12, rot: 0.7, oneRow: { top: 0.42, jx: 0.01, jy: 0.06, rot: 0.15 } };
 /** the rule trays' rail (deeper than the login tray's, for a bigger card) */
 const RULE_RAIL = 1.7;
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
@@ -402,8 +406,18 @@ const section: CinemaSection = {
     ];
     const ruleSpillTo = rules.map((tr, j) =>
       Array.from({ length: 8 }, (_, k) => {
-        const x = RULES[j].x + (h2s(j * 9 + k, 2) - 0.5) * tr.gridW * 1.05;
-        const y = RULES[j].y + tr.y0 - 0.38 - h2s(j * 9 + k, 3) * RULE_SPILL_BAND;
+        const W = tr.gridW * 1.05, front = RULES[j].y + tr.y0;
+        const jx = h2s(j * 9 + k, 2) - 0.5, jy = h2s(j * 9 + k, 3);
+        let x: number, y: number;
+        if (j < 2) {
+          const col = k >> 1, row = k & 1, S = RULE_SPILL;
+          x = RULES[j].x + ((col + 0.25 + 0.5 * row) / 4 - 0.5) * W + jx * 2 * S.jx;
+          y = front - S.top - row * S.gap - jy * S.jy;
+        } else {
+          const S = RULE_SPILL.oneRow;
+          x = RULES[j].x + ((k + 0.5) / 8 - 0.5) * W + jx * 2 * S.jx;
+          y = front - S.top - jy * S.jy;
+        }
         return new THREE.Vector3(x, y, warpZ(x, y));
       }),
     );
@@ -885,7 +899,8 @@ function poseRules(s: St, t: number) {
       const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8 });
       if (!p) ruleSorts.hide(n);
       else {
-        if (t > t0 + 0.32) p.q.multiply(_q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h2s(n, 3) - 0.5) * 1.4));
+        const rot = j < 2 ? RULE_SPILL.rot : RULE_SPILL.oneRow.rot;
+        if (t > t0 + 0.32) p.q.multiply(_q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h2s(n, 3) - 0.5) * 2 * rot));
         ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
       }
     }
