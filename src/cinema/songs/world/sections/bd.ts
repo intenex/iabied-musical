@@ -64,6 +64,8 @@ const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 
 /** 16:9: the ALIENS slip sits right of the Keeper, on open sky (top left it covered the plate's title cartouche
  * COELUM ALTERUM while the camera holds on the Keeper); fractions of the frame */
 const SLIP_ALIENS_L = { x: 0.66, y: 0.44, w: 0.3, h: 0.15 };
+/** 9:16: every slip's box, high and slim, so it ends above the plate's title cartouche at the Keeper hold */
+const SLIP_P = { x: 0.06, y: 0.035, w: 0.88, h: 0.085 };
 /** lens */
 const APERTURE = 0.05;
 /** fov (16:9, 9:16) */
@@ -90,14 +92,14 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     // B1: close on their sky (a match on br's night) ...
     { t0: T.start, t1: T.start, tgt: a(0.25, 0.44), off: v(0, 3.9, 0.7), f: 1 },
     // ... one slow rise off the page to the plate and the Keeper, landing as CUSTOS floods gold on "AI"
-    { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.4, 0.44) : a(0.38, 0.55), off: v(P ? -0.2 : -0.5, 7.4, 4.6), f: 1 },
+    { t0: T.start + 0.15, t1: T.ai + MOVE_IN.rise, tgt: P ? a(0.4, 0.37) : a(0.38, 0.55), off: v(P ? -0.2 : -0.5, 7.4, 4.6), f: 1 },
     // B2: across the gutter to the right page, landing on "wall"; held while the ink spreads, the letters
     // engrave, the treaty draws and the seals stamp
     { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: in to TERRA, landing on "mean"
     { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.6, 3.5, 3.1), f: 1 },
     // B4: back out over the ink as the young worlds surface in it
-    { t0: T.that - 0.1, t1: T.never + MOVE_IN.young, tgt: P ? a(1.36, 0.42) : a(1.3, 0.42), off: P ? v(-0.2, 6.8, 5.0) : v(-0.8, 5.8, 4.6), f: 1 },
+    { t0: T.that - 0.1, t1: T.never + MOVE_IN.young, tgt: P ? a(1.36, 0.35) : a(1.31, 0.29), off: P ? v(-0.2, 6.8, 5.0) : v(-0.9, 6.9, 5.4), f: 1 },
     // B5: back to the whole book, landing on "been" (it closes there, held) ...
     { t0: T.allEnd + 1.4, t1: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
     // ... then down onto its closed cover as the lamp goes out
@@ -163,7 +165,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
-    const box0 = P ? { x: cin.W * 0.06, y: cin.H * 0.055, w: cin.W * 0.88, h: cin.H * 0.1 } : { x: cin.W * 0.04, y: cin.H * 0.06, w: cin.W * 0.34, h: cin.H * 0.15 };
+    const box0 = P ? { x: cin.W * SLIP_P.x, y: cin.H * SLIP_P.y, w: cin.W * SLIP_P.w, h: cin.H * SLIP_P.h } : { x: cin.W * 0.04, y: cin.H * 0.06, w: cin.W * 0.34, h: cin.H * 0.15 };
     for (const s of slips()) {
       const B = !P && s.id === 'slip-aliens' ? SLIP_ALIENS_L : null;
       const box = B ? { x: cin.W * B.x, y: cin.H * B.y, w: cin.W * B.w, h: cin.H * B.h } : box0;
