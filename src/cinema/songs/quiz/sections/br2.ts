@@ -88,15 +88,15 @@ const SHAFT_CUT = 0.05;
 const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
 const SQUARE_PUSH = 0.35;
 /** N: the slow orbit round the ribbon, from this angle to this (rad) */
-const N_START = -0.05;
+const N_START = -0.2;
 const N_END = 0.35;
 const SHAFT_VIEW = {
   l: { from: new THREE.Vector3(0, 68, 3.4), to: new THREE.Vector3(0, 70.5, 3.3), fov: 46 },
   p: { from: new THREE.Vector3(0, 68, 8.6), to: new THREE.Vector3(0, 70.5, 8.6), fov: 66 },
 };
-/** A: the cut from the box to the ribbon comes this long after the snap (s); the push on the ribbon goes this far in */
+/** A: the cut from the box to the ribbon comes this long after the snap (s); from there one slow orbit (N_START → N_END)
+ *  runs to "Nobel" */
 const A_CUT = 0.25;
-const A_PUSH = 0.12;
 /** M: the push to the medal's face ends this long after "Twenty" (s) */
 const M_PUSH_END = 0.5;
 /** L: the cut from the cards to the floor comes this long before "and" (s) */
@@ -154,6 +154,15 @@ interface Cam {
   ap: number;
   focus?: number;
 }
+/** A (after the snap) and N: one slow orbit round the ribbon, from the cut after the snap to "Nobel" */
+function orbitAt(t: number, P: boolean, fc: THREE.Vector3): Cam {
+  const u = minJerk(seg(t, snapT() + A_CUT, T.nobel - 0.15));
+  const a = N_START + (N_END - N_START) * u;
+  const r = P ? 2.6 : 2.05;
+  const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
+  return { pos, tgt: fc.clone().add(V(0, -0.15, 0)), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
+}
+
 function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   const top = W.B.top;
@@ -167,24 +176,20 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     const wide = { pos: fc.clone().add(P ? V(0.25, 0.05, 2.6) : V(0.45, -0.05, 2.05)), tgt: fc.clone().add(V(0, -0.12, 0)) };
     // (polish pass: held framings and cuts. It swooped from the whole page into the box in 0.5 s and out to the ribbon
     // in 0.9 s, 120-200 px/frame, a yo-yo after br1's pull back. Now a cut onto the box, held, the chain leaping off
-    // it; a cut to the ribbon over the plinth as it snaps, with a slow push)
+    // it; a cut to the ribbon over the plinth as it snaps, then one slow orbit round it, orbitAt)
     void full;
     if (ft < snapT() + A_CUT) {
       const u = smooth(seg(t, T.t0, snapT() + A_CUT));
       const pos = box.pos.clone().lerp(box.tgt, 0.05 * u);
       return { pos, tgt: box.tgt, fov: P ? 50 : 38, ap: 0.0025 };
     }
-    const v = minJerk(seg(t, snapT() + A_CUT, T.narrowA - 0.15));
-    const pos = wide.pos.clone().lerp(fc, A_PUSH * v);
-    return { pos, tgt: wide.tgt, fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
+    void wide;
+    return orbitAt(t, P, fc);
   }
   if (s === 'N') {
-    // a slow orbit round the ribbon, the two tags in frame
-    const u = smooth(seg(t, T.narrowA - 0.15, T.nobel - 0.15));
-    const a = N_START + (N_END - N_START) * u;
-    const r = P ? 2.6 : 2.05;
-    const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
-    return { pos, tgt: fc.clone().add(V(0, -0.15, 0)), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
+    // the same slow orbit round the ribbon, the two tags in frame (A's ribbon view and N are one move: a cut between
+    // two near views of the ribbon read as a jump, polish pass)
+    return orbitAt(t, P, fc);
   }
   if (s === 'M') {
     // the medal swings in; push to its face for the engraving
@@ -196,7 +201,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     const b = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: P ? 44 : 32, ap: lerp(0.006, 0.004, u), focus: pos.distanceTo(face) };
+    // (the lens eases from N's to the medal's with the push: a hard change at the cut read as a pop)
+    return { pos, tgt, fov: lerp(P ? 46 : 34, P ? 44 : 32, u), ap: lerp(0.006, 0.004, u), focus: pos.distanceTo(face) };
   }
   if (s === 'L') {
     // pull back from the medal to a two-shot of the cards (16:9; 9:16 pans card to card), then down to THE FLOOR
@@ -212,7 +218,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     // floor before "more"; the pull back from the medal took 0.3 s and the move down to the floor 0.7 s, both whips)
     void a;
     if (ft < T.and - L_CUT) {
-      const v = P ? minJerk(seg(t, T.life + 0.2, T.mind + 0.3)) : 0;
+      const v = P ? minJerk(seg(t, T.if, T.and - L_CUT)) : 0;
       const u = smooth(seg(t, T.if - 0.1, T.and - L_CUT));
       const pos = two.pos.clone().lerp(twoB.pos, v).add(V(0, 0, -0.15 * u));
       const tgt = two.tgt.clone().lerp(twoB.tgt, v);

@@ -85,13 +85,15 @@ const S3_APERTURE = 0.0022;
 /** S3 9:16: where the macro's title header sits (frame fractions, plate centre) */
 const MACRO_TITLE_P: [number, number] = [0.5, 0.2];
 /** S4: camera 2's roll-in (house floor), and our camera over its right shoulder */
-const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
+// (it rolls in from the house's left into our still over-the-shoulder frame: from behind our lens, riding its roll, our
+// camera ran at 70 px/frame, polish pass)
+const CAM2_FROM = new THREE.Vector3(-1.4, -1.0, 4.55);
 const CAM2_TO = new THREE.Vector3(0.18, -1.0, 4.25);
 /** our camera behind camera 2's viewfinder: back along its normal, to the right, up (metres), and the lens */
 const S4_OVER = { l: { back: 1.25, right: 0.62, up: 0.2, fov: 26, end: 1.05 }, p: { back: 1.45, right: 0.36, up: 0.22, fov: 40, end: 1.3 } };
 /** S4: from camera 2's turn on "light" to the cut, a slow push S4_PUSH of the way toward the speaker's light (polish pass:
  *  the whole push in 0.6 s on "nothing else" read as a snap zoom, 113 px/frame) */
-const S4_PUSH = 0.38;
+const S4_PUSH = 0.1;
 /** S4: camera 2's turret has turned this long after "light" (s): our camera frames from that turret angle */
 const S4_SETTLED = 0.6;
 /** S5a: on the phone's lock screen (distance from the screen) */
@@ -450,10 +452,10 @@ const section: CinemaSection = {
     } else if (s === 'S4') {
       const c = S4_OVER[k];
       const tv = S.cams[1];
-      // our camera rides camera 2's roll-in but not its turret: the turret turns on "light" inside a steady frame
-      // (polish pass: riding the viewfinder through the turret's turn swung our lens, 70 px/frame)
+      // our camera stands over camera 2's shoulder where it ends up (rolled in, turned): camera 2 rolls into the still
+      // frame and its turret turns on "light" (polish pass: riding its roll and turret swung our lens, 70 px/frame)
       const fin = cam2At(T, T.light2 + S4_SETTLED, P.led);
-      tv.pose({ ...cam2Pose, turret: fin.turret, yaw: fin.yaw, tilt: fin.tilt });
+      tv.pose(fin);
       tv.root.updateMatrixWorld(true);
       const vf = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -0.502));
       const n = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -1.502)).sub(vf).normalize();

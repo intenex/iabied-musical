@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, shake } from '../../../kit/anim.ts';
-import { springKick } from '../../../kit/motion.ts';
+import { springKick, minJerk } from '../../../kit/motion.ts';
 import { CHORUS } from '../look.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
@@ -204,7 +204,8 @@ function camPos(ctx: SectionCtx, t: number, ft: number) {
   if (s === 'g') {
     // the crane back: from riding the rail to the house, the set left climbing above
     const end = P ? G_END.posP : G_END.pos;
-    pos = pos.lerp(end, easeInOutCubic(seg(t, a, b)));
+    // (minJerk: its peak speed is 0.6 of easeInOutCubic's; the crane back ran at 89 px/frame, polish pass)
+    pos = pos.lerp(end, minJerk(seg(t, a, b)));
   }
   return { s, u, e, c, pos, k };
 }
@@ -249,7 +250,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
   } else {
     // G: from the rail and the hostess up to the whole set riding the tower
     const near = S.world(c.t0!);
-    tgt = near.lerp(G_END.look, smooth(seg(e, 0.05, 0.8)));
+    tgt = near.lerp(G_END.look, minJerk(u));
     fov = lerp(c.fov, P ? G_END.fovP : G_END.fov, e);
     aperture = lerp(0.02, 0.004, e);
   }

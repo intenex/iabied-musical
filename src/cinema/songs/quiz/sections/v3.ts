@@ -100,7 +100,7 @@ const CAM = {
   C2: { l: { pos: new THREE.Vector3(0.42, 1.92, 3.6), tgt: new THREE.Vector3(0.3, 1.86, -1.6), fov: 38 }, p: { pos: new THREE.Vector3(0.3, 2.0, 2.6), tgt: new THREE.Vector3(-0.35, 2.05, -1.6), fov: 56 } },
   D1: { l: { pos: new THREE.Vector3(-4.6, 2.5, 10.4), tgt: new THREE.Vector3(0.6, 2.0, -6.5), fov: 38 }, p: { pos: new THREE.Vector3(-3.6, 3.2, 11.8), tgt: new THREE.Vector3(0.2, 3.7, -6.5), fov: 56 } },
   D2a: { l: { pos: new THREE.Vector3(0.3, 0.3, -7.0), tgt: new THREE.Vector3(-0.02, 0.25, -7.95), fov: 36 }, p: { pos: new THREE.Vector3(0.22, 0.32, -6.85), tgt: new THREE.Vector3(-0.02, 0.27, -7.95), fov: 52 } },
-  D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.58), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
+  D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.5), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
   E0: { l: { pos: new THREE.Vector3(0.587, 0.0, 0.7), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 30 }, p: { pos: new THREE.Vector3(0.587, 0.0, 0.72), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 44 } },
   E1: { l: { pos: new THREE.Vector3(0.14, -0.02, 2.1), tgt: new THREE.Vector3(0.14, -0.02, 0), fov: 34 }, p: { pos: new THREE.Vector3(0.5, 0.0, 2.32), tgt: new THREE.Vector3(0.5, 0.0, 0), fov: 44 } },
   F: { l: { pos: new THREE.Vector3(0.55, 2.3, 5.05), tgt: new THREE.Vector3(0.0, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(0.0, 2.6, 5.4), tgt: new THREE.Vector3(0.0, 0.5, 2.9), fov: 58 } },

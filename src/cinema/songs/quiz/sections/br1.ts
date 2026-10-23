@@ -61,6 +61,9 @@ const COUNT_LAG = 0.0;
 const AP_PAGE = 0.0035;
 /** H: the rise off the page on "Never!" takes this long (s) */
 const H_RISE = 0.9;
+/** O: where the push onto the plinth ends (camera, and the aim's offset from the plinth top): the hostess whole beside it */
+const O_END = { l: new THREE.Vector3(1.45, 1.9, 3.0), p: new THREE.Vector3(0.55, 2.0, 3.9) };
+const O_AIM = { l: new THREE.Vector3(-0.3, 0.3, 0), p: new THREE.Vector3(-0.5, 0.4, 0) };
 /** S: the cut from the subhead to the lab photo comes this long before "lab" (s) */
 const S_CUT = 0.12;
 /** C: the pull back to the whole front page takes this long from "however" (s) */
@@ -134,9 +137,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   portrait = P;
   const pt = W.top;
   if (s === 'O') {
-    const u = easeInOutCubic(seg(t, T.t0, T.back + 0.9));
-    const pos = (P ? V(1.9, 2.3, 5.6) : V(2.4, 2.0, 5.4)).lerp(P ? V(0.9, 1.95, 2.6) : V(1.2, 1.85, 2.4), u);
-    const tgt = pt.clone().add(V(-0.35, 0.45, 0)).lerp(pt.clone().add(V(-0.05, 0.05, 0)), u);
+    // (a shorter push, minJerk: 3.2 m in 1.6 s ran at 68 px/frame in 9:16, polish pass)
+    const u = minJerk(seg(t, T.t0, T.back + 0.9));
+    // (it ends with her whole, singing beside the paper: it ended on the plinth with her head out of frame, polish pass)
+    const pos = (P ? V(1.4, 2.15, 4.3) : V(1.9, 1.95, 4.2)).lerp(P ? O_END.p : O_END.l, u);
+    const tgt = pt.clone().add(V(-0.35, 0.45, 0)).lerp(pt.clone().add(P ? O_AIM.p : O_AIM.l), u);
     return { pos, tgt, fov: P ? 44 : 32, ap: AP_OPEN, focus: pos.distanceTo(pt) };
   }
   if (s === 'M') {
