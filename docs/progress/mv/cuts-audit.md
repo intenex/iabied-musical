@@ -57,6 +57,9 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **01 Easy Call, 9:16:** clean (flap flips at 16.27 and 44.83-44.87, the whip across the board at 70.47, the blueprint
   cards moving at 93.23, the designed white flashes at 41.93 and 105.93).
 - **18 Shut It Down, 9:16:** the same blend at 35.267 (rank 2); 79.97 is an 11% trace.
+- **04 Go Hard, 9:16:** clean (the chessboard's light beams flashing at 62.1-62.2 and 166.93, clean cuts at 25.87, 71.1
+  and 190.57).
+- **14 Prompt Critical, 9:16:** clean (the "Speed." glow at 42.4, clean cuts at 235.6 and 261.67).
 - **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
   The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
   drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
