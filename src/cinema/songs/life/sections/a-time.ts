@@ -77,6 +77,7 @@ export function v1Times(ctx: SectionCtx) {
     die: wordT(L.L2, 'die', 29.64),
     dieEnd: L.L2?.t1 ?? 30.2,
     easy: L.L3?.t0 ?? 31.94,
+    call: wordT(L.L3, 'call', 32.22),
     lived: wordT(L.L3, 'lived', 33.46),
     livedEnd: wordEnd(L.L3, 'lived', 33.9),
     walked: wordT(L.L3, 'walked', 34.34),

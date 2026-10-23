@@ -40,9 +40,10 @@ const S1 = { from: new THREE.Vector3(1.4, 0.34, 7.35), to: new THREE.Vector3(3.1
 const NEEDLE_GLINT = { t: [1.6, 4.4], dur: 1.1, gain: 1.4, size: 26 };
 /** S2: the title board framing: how much of the frame it fills, the rise (m below / back from its final eye), lens */
 const S2 = { fill: 0.84, pfill: 0.9, fov: 32, pfov: 50, rise: 0.55, back: 0.3, riseDur: 1.35, drift: 0.012 };
-/** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world) */
+/** S3: the glide starts here (s); the eye's height, distance from the wall (16:9 / 9:16), the look ahead, x (world).
+ * The polish pass (2026-10-23): further from the wall and a little shorter, so the glide peaks under ~30 px/frame */
 const GLIDE_T0 = 11.0;
-const S3 = { y: 1.62, z: 0.88, pz: 0.66, ahead: 0.42, x0: 3.05, x1: 5.4, fov: 32, pfov: 56, aperture: 0.002 };
+const S3 = { y: 1.62, z: 1.15, pz: 1.1, ahead: 0.5, x0: 3.15, x1: 5.25, fov: 32, pfov: 56, aperture: 0.002 };
 
 let hall: Hall;
 let board: WlLabel;

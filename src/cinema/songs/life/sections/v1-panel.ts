@@ -119,12 +119,27 @@ export function sceneB(): StitchPlan {
   );
 }
 
-/** scene C: her walk with a stick, eight steps of the flipbook along the lower register */
+/**
+ * scene C: her walk with a stick, eight steps along the lower register ("Walked with a limp all her days"): one
+ * stride's phases, and her days pass along the row (the polish pass, 2026-10-23): the cap comes off after the first
+ * two (back from the crash), the hair greys from madder to silver (AGE.hair), and she stoops a little (AGE.stoop)
+ */
+export const AGE = { hair: [WL.madderDeep, WL.ash, '#C9C3B8'], capUntil: 2, stoop: 0.1 };
+const mixHex = (a: string, b: string, k: number) => {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ch = (sh: number) => Math.round(((pa >> sh) & 255) * (1 - k) + ((pb >> sh) & 255) * k);
+  return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+};
 export function sceneC(): StitchPlan {
   const W = P4.walk;
   const steps: StitchPlan[] = [];
-  for (let k = 0; k < W.n; k++)
-    steps.push(place(figure({ role: 'attendant', pose: 'limp', phase: k / W.n, hold: 'stick', id: `fall.walk.${k}`, height: W.h, seed: 3 }), { at: [W.x0 + W.dx * k, W.y] }));
+  for (let k = 0; k < W.n; k++) {
+    const u = k / (W.n - 1);
+    const hair = u < 0.5 ? mixHex(AGE.hair[0], AGE.hair[1], u * 2) : mixHex(AGE.hair[1], AGE.hair[2], u * 2 - 1);
+    const colors = { hair, hat: k < AGE.capUntil ? ('cap' as const) : ('none' as const), stoop: AGE.stoop * u };
+    steps.push(place(figure({ role: 'attendant', pose: 'limp', phase: k / W.n, hold: 'stick', id: `fall.walk.${k}`, height: W.h, seed: 3, colors }), { at: [W.x0 + W.dx * k, W.y] }));
+  }
   const G = P4.walkGround;
   return merge({ items: [{ kind: 'stem', id: 'fall.walkGround', color: WL.sage, path: [[G.x0, W.y - 0.004], [G.x1, W.y - 0.002]] }] }, ...steps);
 }
