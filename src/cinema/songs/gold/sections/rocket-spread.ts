@@ -19,8 +19,9 @@ import { burinD, type C2 } from './d-engrave.ts';
  *   RIGHT a pop-up launch field: the sky backdrop with the town on its horizon, ROCKET FOUR standing on its fold (a
  *         hull door with portholes; the children's porthole opens on "children"; on "rocket" in "And the rocket is
  *         all of us" the door swings open on everyone aboard), the engineer (gd-c's 'engineer') waving at its foot,
- *         an AI maker (a 'boss') folded flat behind him who stands up as the engineer folds down on "That's how they
- *         talk about the AI"; a pull-tab PULL TO LAUNCH that twitches on "launch"; the reader's "Today the town is
+ *         and back to back with him on the same fold an AI maker (a 'boss'): on "That's how they talk about the AI"
+ *         the double figure swivels half round on its fold and the AI maker faces us (no figure passes through
+ *         another; polish pass); a pull-tab PULL TO LAUNCH that twitches on "launch"; the reader's "Today the town is
  *         everyone."
  *   buildRocket(book, left, right) → RocketSpread   .schedule(times) · .prepare(t) · .update(t)
  * Words: copy.ts › D_ROCKET, SHARED.rocket, SHARED.town.everyone.
@@ -49,10 +50,14 @@ export const CREW: { deck: number; role: Role; variant?: number; x: number; faci
   { deck: 0, role: 'townswoman', variant: 2, x: 1.6, facing: -1, h: 2.2, pose: 'gesture' },
 ];
 
+/** the engineer and the AI maker back to back on one fold swivel half round this long before "talk", over this long (s) */
+const SWIVEL = { lead: 0.3, dur: 0.7 };
+
 export const RS = {
   mother: { x: -5.2, y: 5.4, h: 7.2 },
   engineer: { x: 6.2, y: -8.6 },
-  boss: { x: 6.7, y: -7.3 },
+  /** the AI maker stands back to back with the engineer on his fold (the same spot) */
+  boss: { x: 6.2, y: -8.6 },
   /** the reader's notes (page cm boxes: x, y = top-left) */
   expertsNote: { x: 0.2, y: 7.7, w: 9.2, h: 2.6 },
   townNote: { x: -8.4, y: -11.3, w: 16.8, h: 2.0 },
@@ -292,9 +297,10 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
   right.mount(RS.engineer.x, RS.engineer.y).add(engineer.group);
   engineer.group.rotation.z = -0.3;
   book.adopt(engineer.group);
+  // back to back on one fold: turned half round about the page's normal, so he faces away until the pair swivels
   const boss = new GdFigure({ role: 'boss', variant: 3, facing: -1, raised: 0 });
   right.mount(RS.boss.x, RS.boss.y).add(boss.group);
-  boss.group.rotation.z = -0.3;
+  boss.group.rotation.z = -0.3 + Math.PI;
   book.adopt(boss.group);
 
   // ---- the engineer's stamp: a wooden hand-stamp, its face inked red (it rides the left page)
@@ -381,10 +387,12 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
           engineer.say(w);
         }
       }
-      engineer.lower(T.talk - 0.25, 0.55);
-      // the AI maker behind him: stands up as the engineer folds away (the same breezy pose)
-      boss.raise(T.talk - 0.05, 0.6);
+      // the AI maker back to back with him rises with him, and on "talk" the pair swivels half round on the fold:
+      // the AI maker faces us (the same breezy pose), the engineer turned away behind him
+      boss.raise(T.rise0 + 0.2, T.rise1 - T.rise0);
       boss.pose(-1e9, 'hips', 0);
+      engineer.turn(T.talk - SWIVEL.lead, SWIVEL.dur);
+      boss.turn(T.talk - SWIVEL.lead, SWIVEL.dur);
       // the reader's notes
       left.note(SHARED.rocket.note, { x: RS.expertsNote.x, y: RS.expertsNote.y, w: RS.expertsNote.w, h: RS.expertsNote.h }, { t0: T.experts, t1: T.percentEnd - 0.2, size: 0.5, lines: 3, id: 'gold/rocket/note-experts' });
       right.note(SHARED.town.everyone, { x: RS.townNote.x, y: RS.townNote.y, w: RS.townNote.w, h: RS.townNote.h }, { t0: T.rocket2 + 0.2, t1: T.usEnd, size: 0.62, lines: 1, align: 'center', id: 'gold/rocket/note-town' });
