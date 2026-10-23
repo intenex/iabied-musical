@@ -1,6 +1,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {sigmoid} from './model.ts';
 import {NeuronRoomResult} from './NeuronRoomResult.tsx';
+import {NeuronResponseCurve} from './NeuronResponseCurve.tsx';
 import './neuron.css';
 
 const INITIAL=[1,.35,3,-3,-1];
@@ -19,6 +20,7 @@ const f=(v:number,d=2)=>(Math.abs(v)<.5*10**-d?0:v).toFixed(d).replace('-','−'
 
 export function NeuronDemo(){
   const [values,setValues]=useState(INITIAL),[selected,setSelected]=useState(3);
+  const [responseReset,setResponseReset]=useState(0);
   const [stage,setStage]=useState(0),[playing,setPlaying]=useState(false),[traceOpen,setTraceOpen]=useState(false),[mathOpen,setMathOpen]=useState(false),[reduced,setReduced]=useState(false);
   const id=useId().replace(/:/g,''),mechanism=useRef<HTMLDivElement>(null),working=useRef<HTMLDivElement>(null);
   const [presence,daylight,w1,w2,bias]=values,products=[presence*w1,daylight*w2],sum=products[0]+products[1]+bias,output=sigmoid(sum),parameter=PARAMETERS.find(p=>p.index===selected)!;
@@ -40,9 +42,8 @@ export function NeuronDemo(){
   function change(index:number,value:number){setPlaying(false);setValues(old=>old.map((v,i)=>i===index?value:v));}
   function reveal(){working.current?.scrollIntoView({block:'start',behavior:'instant'});}
   function chooseStage(value:number){setPlaying(false);setStage(value);reveal();}
-  function reset(){setPlaying(false);setValues([...INITIAL]);setSelected(3);setStage(0);}
+  function reset(){setPlaying(false);setValues([...INITIAL]);setSelected(3);setStage(0);setResponseReset(value=>value+1);}
   const miniCurve=Array.from({length:81},(_,i)=>`${i?'L':'M'}${6+i*1.1},${57-sigmoid(-8+i*.2)*48}`).join(' ');
-  const curve=Array.from({length:161},(_,i)=>`${i?'L':'M'}${34+i*2},${174-sigmoid(-8+i*.1)*142}`).join(' ');
   return <div className="nn-workbench" data-values={JSON.stringify(values)} data-sum={sum} data-output={output} data-stage={stage} data-playing={playing}>
     <section className="nn-world" aria-label="A room light controlled by two sensor readings" style={{'--nn-daylight':daylight,'--nn-lamp':output} as CSSProperties}>
       <div className="nn-room">
@@ -115,8 +116,8 @@ export function NeuronDemo(){
         <details className="nn-exact">
           <summary>Every number, accounted for <span aria-hidden="true">+</span></summary>
           <div className="nn-exact-content">
-            <div className="nn-arithmetic"><div><p className="nn-detail-kicker">EVERY NUMBER, ACCOUNTED FOR</p><dl><div><dt>Presence reading × presence weight</dt><dd>{f(presence)} × {f(w1)} = <b>{f(products[0],3)}</b></dd></div><div><dt>Daylight reading × daylight weight</dt><dd>{f(daylight)} × {f(w2)} = <b>{f(products[1],3)}</b></dd></div><div><dt>Add both, then bias</dt><dd>{f(products[0],3)} + ({f(products[1],3)}) + ({f(bias)}) = <b>{f(sum,3)}</b></dd></div><div><dt>Apply sigmoid</dt><dd>1 / (1 + e<sup>−({f(sum,3)})</sup>) = <b>{f(output,4)}</b></dd></div></dl></div>
-              <figure className="nn-curve"><svg viewBox="0 0 390 215" role="img" aria-label={`Sigmoid curve from total minus eight to plus eight. Your total ${sum.toFixed(3)} gives output ${output.toFixed(4)}.`}><path d="M34 32V174H354M194 32V174" stroke="#7498ab50" fill="none"/><path d="M34 103H354" stroke="#7498ab50" strokeDasharray="3 5"/><path d={curve} stroke="#65e5e0" strokeWidth="3" fill="none"/><path d={`M${34+(sum+8)*20} 174V${174-output*142}H34`} stroke="#f5c67b" strokeDasharray="3 4" fill="none"/><circle cx={34+(sum+8)*20} cy={174-output*142} r="6" fill="#ffe0a4" stroke="#142737" strokeWidth="2"/><text x="22" y="38" textAnchor="end">1</text><text x="22" y="108" textAnchor="end">½</text><text x="22" y="178" textAnchor="end">0</text><text x="34" y="196">−8</text><text x="194" y="196" textAnchor="middle">0</text><text x="354" y="196" textAnchor="end">+8</text></svg><figcaption>Total −8 to +8; output 0 to 1. The point uses the actual calculation.</figcaption></figure>
+            <div className="nn-arithmetic nn-response-arithmetic"><div><p className="nn-detail-kicker">EVERY NUMBER, ACCOUNTED FOR</p><dl><div><dt>Presence reading × presence weight</dt><dd>{f(presence)} × {f(w1)} = <b>{f(products[0],3)}</b></dd></div><div><dt>Daylight reading × daylight weight</dt><dd>{f(daylight)} × {f(w2)} = <b>{f(products[1],3)}</b></dd></div><div><dt>Add both, then bias</dt><dd>{f(products[0],3)} + ({f(products[1],3)}) + ({f(bias)}) = <b>{f(sum,3)}</b></dd></div><div><dt>Apply sigmoid</dt><dd>1 / (1 + e<sup>−({f(sum,3)})</sup>) = <b>{f(output,4)}</b></dd></div></dl></div>
+              <NeuronResponseCurve key={responseReset} rule={{presence,daylight,presenceWeight:w1,daylightWeight:w2,bias}} onExample={()=>{setPlaying(false);setValues([1,1,3,-3,0]);setSelected(3);setStage(0);}}/>
             </div><p className="nn-boundary">Each weighted reading ranges from −3 to +3; bias ranges from −2 to +2. Calculations use full precision. Sigmoid is one possible bend; modern networks use others too. This illustration explains a small calculation, not how biological brains work. It is not a trained or optimized lighting controller.</p>
           </div>
         </details>

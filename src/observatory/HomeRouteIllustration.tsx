@@ -1,11 +1,12 @@
-import { useId, useState, type CSSProperties } from 'react';
-import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryPrediction, learnEntryExample, newEntryLearner, type EntryLearningStep } from './entry-neuron-model.ts';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryPrediction, entryPossibleRules, entryRulePoint, entryUpdateWeight, learnEntryExample, newEntryLearner, type EntryLearningStep } from './entry-neuron-model.ts';
 import { useHomeMotion } from './home-motion.ts';
 import { ChallengePreview } from './ChallengePreview.tsx';
 import { TestCluePreview } from './TestCluePreview.tsx';
 import { DecidePreview } from './DecidePreview.tsx';
 import { FutureAccessPreview } from './FutureAccessPreview.tsx';
 import './home-route-illustration.css';
+import './build-preview.css';
 
 const COPY: Record<string, { action: string; undo: string; before: string; after: string }> = {
   decide: { action: 'Add: keep the park', undo: 'Try just: more homes', before: '“Build more homes.” This proposal builds over the park.', after: 'The park stays. The homes move farther away. What else matters?' },
@@ -38,38 +39,115 @@ function BuildPreview() {
   const [model, setModel] = useState(newEntryLearner);
   const [lastStep, setLastStep] = useState<EntryLearningStep | null>(null);
   const [testInput, setTestInput] = useState(3);
+  const [showPossibilities, setShowPossibilities] = useState(false);
+  const [inFlight, setInFlight] = useState(false);
+  const [progress, setProgress] = useState(1);
+  const pending = useRef<EntryLearningStep | null>(null);
+  const elapsed = useRef(0);
   const motion = useHomeMotion<HTMLDivElement>();
+  const finish = useCallback(() => {
+    const step = pending.current;
+    if (!step) return;
+    setProgress(1); setInFlight(false);
+    pending.current = null;
+  }, []);
+  useEffect(() => {
+    if (!inFlight) return;
+    if (motion.reduced) { finish(); return; }
+    if (!motion.running) return;
+    let frame = 0;
+    let previous: number | null = null;
+    const tick = (now: number) => {
+      if (previous !== null) elapsed.current += Math.min(now - previous, 80);
+      previous = now;
+      const next = Math.min(elapsed.current / 1100, 1);
+      setProgress(next);
+      if (next === 1) finish();
+      else frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [inFlight, motion.running, motion.reduced, finish]);
+
+  // Learn commits one real update immediately; the moving ruler only replays its adjustment.
+  const visualWeight = inFlight && pending.current ? entryUpdateWeight(pending.current, progress) : model.weight;
+  const visualPrediction = visualWeight * ENTRY_EXAMPLE.input;
   const prediction = entryPrediction(model, ENTRY_EXAMPLE.input);
   const testPrediction = entryPrediction(model, testInput);
+  const visualTestPrediction = visualWeight * testInput;
+  const previousWeight = (inFlight ? pending.current?.before.weight : lastStep?.before.weight) ?? model.weight;
+  const start = entryRulePoint(0, 0);
+  const end = entryRulePoint(4, visualWeight * 4);
+  const oldEnd = entryRulePoint(4, previousWeight * 4);
+  const teaching = entryRulePoint(2, visualPrediction);
+  const target = entryRulePoint(2, 6);
+  const probe = entryRulePoint(testInput, visualTestPrediction);
+  const possibilities = entryPossibleRules(testInput);
+  const possibleThree = entryRulePoint(testInput, possibilities.timesThree);
+  const possiblePlus = entryRulePoint(testInput, possibilities.addFour);
   const display = (value: number) => value.toFixed(2);
+  const updates = model.updates;
+
   function learn() {
+    if (inFlight) { finish(); return; }
+    if (updates >= ENTRY_UPDATE_LIMIT) return;
     const step = learnEntryExample(model);
     if (!step) return;
     setModel(step.after); setLastStep(step);
+    // An explicit action still works with motion paused, reduced, or offscreen.
+    if (!motion.running) return;
+    pending.current = step; elapsed.current = 0; setProgress(0); setInFlight(true);
   }
-  function reset() { setModel(newEntryLearner()); setLastStep(null); setTestInput(3); }
-  return <div className="home-route-art route-build entry-learner" data-motion={motion.running ? 'running' : 'paused'} data-updates={model.updates} data-weight={model.weight}>
+  function reset() {
+    pending.current = null; elapsed.current = 0; setInFlight(false); setProgress(1);
+    setModel(newEntryLearner()); setLastStep(null); setTestInput(3);
+  }
+  function tryInput(value: number) {
+    finish(); // End only the replay. Testing never commits or changes a model update.
+    setTestInput(value);
+  }
+  function comparePossibilities(open: boolean) {
+    finish();
+    setShowPossibilities(open);
+  }
+
+  return <div ref={motion.ref} className="home-route-art route-build entry-learner entry-rule-lab" data-motion={motion.running ? 'running' : 'paused'} data-updates={updates} data-weight={model.weight} data-animating={inFlight} data-progress={progress.toFixed(3)} data-possibilities={showPossibilities}>
     <p className="entry-learn-example"><span>One teaching example</span><strong>Show 2. Ask for 6.</strong></p>
-    <div className="entry-learn-mechanism" ref={motion.ref}>
-      <svg viewBox="0 0 360 142" role="img" aria-label={`Training input 2, multiplier ${display(model.weight)}, prediction ${display(prediction)}, target 6. ${lastStep ? `Before learning: multiplier ${display(lastStep.before.weight)}, prediction ${display(lastStep.beforePrediction)}.` : 'No learning steps yet.'}`}>
+    <div className="entry-rule-heading"><span>{inFlight ? <>Changing multiplier <strong>{display(pending.current!.before.weight)} → {display(model.weight)}</strong></> : <>The rule <strong>input × {display(model.weight)}</strong></>}</span><span>{updates} learning {updates === 1 ? 'step' : 'steps'}</span></div>
+    <div className="entry-rule-plot">
+      <span className="entry-rule-answer-axis">Answer</span>
+      <svg viewBox="0 0 360 252" role="img" aria-label={`The rule is a straight line through zero. ${inFlight ? `Illustrating one adjustment from multiplier ${display(pending.current!.before.weight)} to ${display(pending.current!.after.weight)}.` : `Multiplier ${display(model.weight)}; input 2 gives ${display(prediction)}.`} The diamond at input 2, answer 6 is the only teaching target. The ring marks your test input ${testInput}.${showPossibilities ? ' Two authored possible rules, input times 3 and input plus 4, both meet the target but disagree at other inputs.' : ''}`}>
         <PreviewMaterials id={id}/>
-        <path d="m16 112 157-53 169 53-159 28Z" fill={`url(#${id}-glass)`} stroke="#82a8b9" strokeOpacity=".3"/>
-        <path d="M77 66h48m108 0h45" fill="none" stroke="#3c6673" strokeWidth="4"/>
-        <g><circle cx="48" cy="66" r="28" fill={`url(#${id}-metal)`} stroke="#bddce1"/><circle cx="48" cy="66" r="23" fill="#0a2430"/><text className="entry-learn-value" x="48" y="75" textAnchor="middle">2</text><text className="entry-learn-label" x="48" y="123" textAnchor="middle">INPUT</text></g>
-        <g><path d="m124 29 54-19 55 19v69l-55 21-54-21Z" fill={`url(#${id}-metal)`} stroke="#c0dce0"/><path d="m124 29 54 22 55-22m-55 22v68" fill="none" stroke="#b6d5dc" strokeWidth=".7"/><rect x="130" y="48" width="97" height="39" rx="4" fill="#092431" stroke="#9bc9c7" strokeWidth=".7"/><text className="entry-learn-weight" x="178" y="74" textAnchor="middle">× {display(model.weight)}</text><text className="entry-learn-label" x="178" y="138" textAnchor="middle">MULTIPLIER</text></g>
-        <g><circle cx="310" cy="66" r="32" fill={`url(#${id}-metal)`} stroke="#c0dce0"/><circle cx="310" cy="66" r="27" fill="#0a2430"/><text className="entry-learn-value" x="310" y="74" textAnchor="middle">{display(prediction)}</text><text className="entry-learn-label" x="310" y="123" textAnchor="middle">ANSWER</text></g>
-        {lastStep && <g key={model.updates} className="entry-learn-signal" fill="none" stroke="currentColor" strokeWidth="3"><path className="entry-learn-send" d="M79 66h43"/><path className="entry-learn-send entry-learn-send-out" d="M235 66h41"/></g>}
+        <defs><clipPath id={`${id}-plot`}><rect x="18" y="8" width="330" height="226" rx="3"/></clipPath></defs>
+        <path d="M30 18h304v204H30Z" fill={`url(#${id}-glass)`} stroke="#789ba34d"/>
+        {[0, 3, 6, 9, 12].map(answer => <path key={answer} d={`M30 ${entryRulePoint(0, answer).y}h304`} className="entry-rule-grid"/>)}
+        {[1, 2, 3, 4].map(input => <path key={input} d={`M${entryRulePoint(input, 0).x} 18v204`} className="entry-rule-grid"/>)}
+        <g clipPath={`url(#${id}-plot)`}>
+          {showPossibilities && <g className="entry-rule-possibilities"><path className="entry-rule-three" d="M30 222 334 18"/><path className="entry-rule-plus" d="M30 154 334 86"/><circle className="entry-rule-three" cx={possibleThree.x} cy={possibleThree.y} r="5"/><rect className="entry-rule-plus" x={possiblePlus.x - 5} y={possiblePlus.y - 5} width="10" height="10" rx="1"/></g>}
+          {(lastStep || inFlight) && <path className="entry-rule-before" d={`M${start.x} ${start.y} ${oldEnd.x} ${oldEnd.y}`}/>}
+          <path className="entry-rule-gap" d={`M${target.x} ${target.y}V${teaching.y}`}/>
+          <path className="entry-rule-beam-shadow" d={`M${start.x} ${start.y} ${end.x} ${end.y}`}/>
+          <path className="entry-rule-beam" d={`M${start.x} ${start.y} ${end.x} ${end.y}`}/>
+          {[1, 2, 3, 4].map(input => { const point = entryRulePoint(input, visualWeight * input); return <circle key={input} cx={point.x} cy={point.y} r="2.5" className="entry-rule-notch"/>; })}
+          <path className="entry-rule-probe-guide" d={`M${probe.x} 222V${probe.y}`}/>
+          <circle className="entry-rule-probe" cx={probe.x} cy={probe.y} r="10"/>
+          <circle className="entry-rule-current" cx={teaching.x} cy={teaching.y} r="5"/>
+          <path className="entry-rule-target" d={`m${target.x} ${target.y - 7} 7 7-7 7-7-7Z`}/>
+          <circle className="entry-rule-hinge" cx={start.x} cy={start.y} r="5"/>
+        </g>
       </svg>
-      <div className="entry-learn-comparison" aria-label="Prediction compared with the teaching example" style={{ '--entry-before': `${(lastStep?.beforePrediction ?? prediction) / 6 * 100}%`, '--entry-after': `${prediction / 6 * 100}%` } as CSSProperties}>
-        <div className="entry-learn-comparison-labels"><span>{lastStep ? <>Before <b>{display(lastStep.beforePrediction)}</b></> : <>First answer <b>{display(prediction)}</b></>}</span><span>Target <b>6.00</b></span></div>
-        <div className="entry-learn-track" aria-hidden="true"><span className="entry-learn-gap"/><i className="entry-learn-before"/><i key={model.updates} className="entry-learn-now"/><i className="entry-learn-target"/></div>
-        <p className="entry-learn-receipt" aria-live="polite" aria-atomic="true">{lastStep ? <>Learning step {model.updates}: <strong>{display(lastStep.beforePrediction)} → {display(prediction)}</strong><span>Multiplier {display(lastStep.before.weight)} → {display(model.weight)}. Closer to 6.</span></> : <>The answer is <strong>{display(6 - prediction)} too low.</strong><span>Learning will change the multiplier.</span></>}</p>
-      </div>
+      {[0, 6, 12].map(answer => <span key={answer} className="entry-rule-y-tick" style={{ top: `${entryRulePoint(0, answer).y / 252 * 100}%` }}>{answer}</span>)}
+      {[0, 1, 2, 3, 4].map(input => <span key={input} className="entry-rule-x-tick" style={{ left: `${entryRulePoint(input, 0).x / 360 * 100}%` }}>{input}</span>)}
+      <span className="entry-rule-input-axis">Input</span>
+      <span className="entry-rule-target-label">◇ Want 6</span>
     </div>
-    <div className="entry-learn-actions"><button type="button" onClick={learn} disabled={model.updates >= ENTRY_UPDATE_LIMIT}>{model.updates >= ENTRY_UPDATE_LIMIT ? '8 steps complete' : model.updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">→</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
-    <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Try another input <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => setTestInput(Number(event.target.value))} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>Input {testInput} <span aria-hidden="true">→</span> answer <strong>{display(testPrediction)}</strong></p><p id={`${id}-test-boundary`}>Testing uses the current multiplier. It does not teach.</p></div>
-    <details className="entry-learn-math"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><p>Only one number can change: the multiplier. Each step reduces squared error on the teaching example.</p>{lastStep ? <p>Error: 6 − {lastStep.beforePrediction} = {lastStep.error}.<br/>Adjustment: ⅛ × 2 × {lastStep.error} = {lastStep.adjustment}.<br/>New multiplier: {model.weight}.</p> : <p>Prediction = input × multiplier.<br/>Adjustment = ⅛ × input × (target − prediction).</p>}<p>Values shown are rounded. One example cannot establish the right rule for other inputs.</p></details>
-    <div className="route-preview-foot"><p>A tiny model with one learned multiplier.<br/>This is not a test of a powerful AI.</p><PreviewMotionControl motion={motion}/></div>
+    <p className="entry-rule-key"><span><i className="entry-rule-key-answer"/> Model’s answer</span><span><i className="entry-rule-key-probe"/> Your input</span></p>
+    <p className="entry-learn-receipt" aria-live="polite" aria-atomic="true">{inFlight ? <>Turning the rule toward 6.<span>{motion.paused ? 'Animation paused. Play or finish this step.' : 'The target stays put. Watch the gap shrink.'}</span></> : lastStep ? <>At input 2: <strong>{display(lastStep.beforePrediction)} → {display(prediction)}</strong><span>The gap to 6 shrank from {display(lastStep.error)} to {display(6 - prediction)}.</span></> : <>At input 2, the answer is <strong>{display(prediction)}.</strong><span>The gold gap shows how far it is from 6.</span></>}</p>
+    <div className="entry-learn-actions"><button type="button" onClick={learn} aria-disabled={updates >= ENTRY_UPDATE_LIMIT && !inFlight}>{inFlight ? 'Finish this step' : updates >= ENTRY_UPDATE_LIMIT ? 'Learning complete' : updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">{updates >= ENTRY_UPDATE_LIMIT && !inFlight ? '✓' : '→'}</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
+    <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Slide to try an input <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => tryInput(Number(event.target.value))} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>{inFlight ? <>Watching one adjustment. Slide to try the new rule.</> : <>Input {testInput} <span aria-hidden="true">→</span> answer <strong>{display(testPrediction)}</strong></>}</p><p id={`${id}-test-boundary`}>{testInput === 2 ? 'This is the teaching input. Sliding does not teach.' : `No target was given for ${testInput}. This is a prediction, not a checked answer.`}</p></div>
+    <details className="entry-learn-math entry-rule-alternatives" onToggle={event => { if (event.target === event.currentTarget) comparePossibilities(event.currentTarget.open); }}><summary>Could another rule fit? <span aria-hidden="true">+</span></summary><p>Yes. These two possible rules both give 6 for input 2. These are comparison rules, not extra learners.</p><div className="entry-rule-hypothesis-key"><p><i className="entry-rule-three"/><span>Input × 3<strong>{testInput} × 3 = {possibilities.timesThree}</strong></span></p><p><i className="entry-rule-plus"/><span>Input + 4<strong>{testInput} + 4 = {possibilities.addFour}</strong></span></p></div><p>{testInput === 2 ? 'Move the input ring away from 2 to see them disagree.' : `At input ${testInput}, they disagree. The teaching example cannot tell us which answer is right.`} Our tiny model can only multiply; that restriction comes from its design.</p></details>
+    <details className="entry-learn-math"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><p>One gradient update changes one multiplier. The moving line illustrates that single adjustment; it is not extra training.</p>{lastStep ? <p>Error: 6 − {lastStep.beforePrediction} = {lastStep.error}.<br/>Adjustment: ⅛ × 2 × {lastStep.error} = {lastStep.adjustment}.<br/>New multiplier: {model.weight}.</p> : <p>Prediction = input × multiplier.<br/>Adjustment = ⅛ × input × (target − prediction).</p>}<p>Values shown are rounded. Eight steps approach 6 without reaching it exactly. Testing another input keeps the learned multiplier unchanged.</p></details>
+    <div className="route-preview-foot"><p>A real, tiny learning model.<br/>One example leaves other inputs unproven.</p><PreviewMotionControl motion={motion}/></div>
   </div>;
 }
 

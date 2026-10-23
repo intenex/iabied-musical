@@ -5,6 +5,7 @@ import {IncidentScene} from './IncidentScene.tsx';
 import {getIncidentStepEvidence} from './research/incident-evidence.ts';
 import {DatasetBoundaryExplainer} from './DatasetBoundaryExplainer.tsx';
 import {ClusterAuthorityExplainer} from './ClusterAuthorityExplainer.tsx';
+import {ClineCacheHandoffLab} from './ClineCacheHandoffLab.tsx';
 
 export const INCIDENT_LABELS = {
   'real-world-incident': 'Real incident',
@@ -71,6 +72,7 @@ export function IncidentReplay({study, compact = false}: {study: ResearchStudy; 
     <div className="ir-current" aria-live={playing?'off':'polite'} aria-atomic="true"><span>Step {step+1} of {incident.sequence.length}</span><h4>{current.title}</h4><p>{current.detail}</p></div>
     {!compact&&study.id==='hugging-face-agent-intrusion'&&safeStep===2&&<DatasetBoundaryExplainer/>}
     {!compact&&study.id==='openai-research-cluster'&&safeStep===1&&<ClusterAuthorityExplainer/>}
+    {!compact&&study.id==='cline-release-compromise'&&safeStep===1&&<ClineCacheHandoffLab/>}
     {evidence&&<details className="ir-evidence" key={`${study.id}:${safeStep}`}>
       <summary>What supports this step?<span>Inspect the account and its limits</span></summary>
       <div className="ir-evidence-body">

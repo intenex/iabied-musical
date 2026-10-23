@@ -12,6 +12,25 @@ export type EntryLearningStep = {
 };
 export function newEntryLearner(): EntryLearner { return { weight: .5, updates: 0 }; }
 export function entryPrediction(model: EntryLearner, input: number): number { return model.weight * input; }
+
+/** Two authored hypotheses, not learned models or targets for the test input.
+ * Both explain the one teaching example; they disagree everywhere else.
+ */
+export function entryPossibleRules(input: number) {
+  return { timesThree: input * 3, addFour: input + 4 };
+}
+
+/** A visual path between the endpoints of ONE update, never extra training steps. */
+export function entryUpdateWeight(step: EntryLearningStep, progress: number): number {
+  const t = Math.max(0, Math.min(1, progress));
+  const eased = t * t * (3 - 2 * t);
+  return step.before.weight + step.adjustment * eased;
+}
+
+/** Fixed graph scale: input 0..4 and answer 0..12, shared by every displayed rule. */
+export function entryRulePoint(input: number, answer: number) {
+  return { x: 30 + input * 76, y: 222 - answer * 17 };
+}
 export function learnEntryExample(model: EntryLearner): EntryLearningStep | null {
   if (model.updates >= ENTRY_UPDATE_LIMIT) return null;
   const beforePrediction = entryPrediction(model, ENTRY_EXAMPLE.input);
