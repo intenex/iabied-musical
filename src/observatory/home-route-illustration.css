@@ -100,3 +100,7 @@
 @keyframes entry-learn-move{from{left:var(--entry-before)}to{left:var(--entry-after)}}
 @media(max-width:680px){.entry-learner{max-width:350px}.entry-learn-example{gap:7px}.entry-learn-example strong{font-size:15px}.entry-learn-comparison{margin-top:10px}.entry-learn-receipt{min-height:42px}.ob-app[data-theme=optical] .entry-learn-actions>button{font-size:12px;padding-left:10px;padding-right:10px}}
 @media(prefers-reduced-motion:reduce){.entry-learner *{animation:none!important;transition:none!important}.entry-learner .entry-learn-signal{display:none}}
+
+.oh-question-art .home-route-caption{font-size:12px}
+.ob-app[data-theme=optical] .oh-question-art .home-route-controls button{font-size:12px}
+.oh-question-art .home-route-art .route-wish-city text{font-size:15px;letter-spacing:.02em}

@@ -15,6 +15,8 @@ import './research-settings.css';
 import { ResearchChallenge } from './ResearchChallenge.tsx';
 import { IncidentEntrance, INITIAL_INCIDENT_ENTRANCE } from './IncidentEntrance.tsx';
 import { IncidentOverview } from './IncidentOverview.tsx';
+import { IncidentPatterns } from './IncidentPatterns.tsx';
+import type { IncidentPatternSelection } from './incident-pattern-content.ts';
 import { ResearchBridge } from './ResearchBridge.tsx';
 import { INFERENCE_INCIDENT, incidentInferenceHref, type IncidentInferenceContext } from './incident-inference-model.ts';
 
@@ -26,6 +28,7 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
   const [visibleCount,setVisibleCount]=useState(12);
   const [searchPath,setSearchPath]=useState<string|undefined>();
   const [featured,setFeatured]=useState(INITIAL_INCIDENT_ENTRANCE);
+  const [incidentPattern,setIncidentPattern]=useState<IncidentPatternSelection>({id:'containment',route:'reported'});
   const [trailSelection,setTrailSelection]=useState(INITIAL_TRAIL_SELECTION);
   const atlasVisit=useRef<ResearchConnectionsVisit | undefined>(undefined);
   useEffect(()=>{if(!initialId)atlasVisit.current=undefined;},[initialId]);
@@ -33,7 +36,7 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
   const compareRef=useRef<HTMLElement>(null);
   const collectionRef=useRef<HTMLDivElement>(null);
   const previousRecord=useRef(initialId);
-  const returnTarget=useRef<{id:string;area:'featured'|'trail'|'comparison'|'collection';trail?:string} | undefined>(undefined);
+  const returnTarget=useRef<{id:string;area:'featured'|'patterns'|'trail'|'comparison'|'collection';trail?:string} | undefined>(undefined);
   useEffect(()=>{
     const returning=previousRecord.current&&!initialId;
     previousRecord.current=initialId;
@@ -41,6 +44,7 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
     const frame=requestAnimationFrame(()=>{
       const root=collectionRef.current, target=returnTarget.current;
       const origin=target?.area==='featured'?root?.querySelector('.ob-incident-featured')
+        :target?.area==='patterns'?root?.querySelector('.ip-patterns')
         :target?.area==='trail'?[...root?.querySelectorAll<HTMLElement>('[data-research-trail]')??[]].find(trail=>trail.dataset.researchTrail===target.trail)
         :target?.area==='comparison'?root?.querySelector('.ob-research-comparison')
         :root?.querySelector('.ob-research-grid');
@@ -83,11 +87,11 @@ export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:
     const id=link?.getAttribute('href')?.split('/').at(-1);
     if(!link||!id||!getStudy(id))return;
     const trail=link.closest<HTMLElement>('[data-research-trail]');
-    returnTarget.current={id,area:trail?'trail':link.closest('.ob-incident-featured')?'featured':link.closest('.ob-research-comparison')?'comparison':'collection',trail:trail?.dataset.researchTrail};
+    returnTarget.current={id,area:trail?'trail':link.closest('.ip-patterns')?'patterns':link.closest('.ob-incident-featured')?'featured':link.closest('.ob-research-comparison')?'comparison':'collection',trail:trail?.dataset.researchTrail};
   }}>
     {initialId&&<p role="status" className="ob-research-notice">That study isn’t in this edition of the library. Explore the collection below.</p>}
     <section className="ob-research-hero ob-research-hero-play"><div><div className="ob-research-entryline"><p className="ob-kicker">The Evidence Observatory</p><span>{RESEARCH_STUDIES.length} source-backed records · papers, tests &amp; incidents</span></div><div className="ob-research-shortcuts"><a className="ob-text-link" href="#research-collection" onClick={e=>{e.preventDefault();const collection=document.getElementById('research-collection');collection?.scrollIntoView({behavior:'instant'});collection?.focus({preventScroll:true});}}>Go to the collection ↓</a><a className="ob-text-link ob-research-map-link" href="#/research/connections">Explore the connections →</a></div></div></section>
-    <IncidentEntrance selection={featured} onSelect={setFeatured} onBrowse={()=>{setSearchPath(undefined);setEvidence('incident');setCategory('all');setSignal('all');setQuery('');requestAnimationFrame(()=>{document.getElementById('research-collection')?.scrollIntoView({behavior:'instant'});document.getElementById('research-collection')?.focus({preventScroll:true});});}}/><details className="ob-research-lab-disclosure"><summary>Try it yourself: can an AI judge miss a problem?</summary><MonitorLab/></details>
+    <IncidentEntrance selection={featured} onSelect={setFeatured} onBrowse={()=>{setSearchPath(undefined);setEvidence('incident');setCategory('all');setSignal('all');setQuery('');requestAnimationFrame(()=>{document.getElementById('research-collection')?.scrollIntoView({behavior:'instant'});document.getElementById('research-collection')?.focus({preventScroll:true});});}}/><IncidentPatterns selection={incidentPattern} onSelect={setIncidentPattern}/><details className="ob-research-lab-disclosure"><summary>Try it yourself: can an AI judge miss a problem?</summary><MonitorLab/></details>
     <details className="ob-research-field-map"><summary>Explore the six research fields</summary><EvidenceInstrument category={category} onChoose={chooseField}/></details>
     <ResearchTrailExplorer selection={trailSelection} onSelect={setTrailSelection}/>
     <section id="research-collection" tabIndex={-1} className="ob-research-collection" aria-labelledby="ob-collection-title"><div className="ob-section-heading"><div><p className="ob-kicker">The living collection · edition 23 October 2026</p><h2 id="ob-collection-title">Open the <em>evidence.</em></h2></div><p>Curated for explanatory importance.<br/>A reading order, not a risk ranking.</p></div>

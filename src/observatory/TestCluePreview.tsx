@@ -47,7 +47,7 @@ export function TestCluePreview() {
       {[0, 1].map(lane => <g key={lane} className="tcp-rule" data-active={shown(lane)} transform={`translate(158 ${lane ? 134 : 20})`}>
         <rect width="128" height="66" rx="9" fill={`url(#${id}-glass)`} stroke="currentColor"/>
         <text x="64" y="27" textAnchor="middle" className="tcp-rule-name">{lane ? 'COLOR RULE' : 'SHAPE RULE'}</text>
-        <text x="64" y="47" textAnchor="middle" className="tcp-rule-copy">{lane ? 'gold → accept' : 'star → accept'}</text>
+        <text x="64" y="47" textAnchor="middle" className="tcp-rule-copy">{lane ? 'gold → ✓' : 'star → ✓'}</text>
       </g>)}
       {[star, gold].map((accept, lane) => <g key={lane} transform={`translate(352 ${lane ? 167 : 53})`} className="tcp-verdict" data-visible={shown(lane)} data-accept={accept}>
         <circle r="20"/><text textAnchor="middle" y="6">{shown(lane) ? accept ? '✓' : '×' : '?'}</text>

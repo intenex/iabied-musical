@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {attention,KEYS,TOKENS,VALUES,transformerTrace} from './model.ts';
+import {NormalizationLab} from './NormalizationLab.tsx';
 import {TransformerLens} from './TransformerLens.tsx';
 import {TransformerMlpCircuit} from './TransformerMlpCircuit.tsx';
 import './transformer.css';
@@ -140,6 +141,7 @@ export function TransformerDemo(){
       <div className="tf-boundary"><strong>A hand-assigned, untrained teaching block.</strong><p>Two dimensions; one attention head; one MLP. Normalization, learned positions, multiple heads and training are omitted. The word labels do not demonstrate language understanding.</p></div>
     </div>
     <p className="tf-try"><span>TRY AN INTERVENTION</span>Keep the original path and set attention to zero. The stream still carries <strong>[0.700, −0.300]</strong>. Now remove the original path too. What reaches the MLP?</p>
+    <NormalizationLab/>
     <details className="tf-depth"><summary><span><small>OPTIONAL DEPTH</small>Inspect attention routes, MLP and output matrices</span><b aria-hidden="true">+</b></summary><div className="tf-depth-content"><p>Every weight below is invented. There is no training in this block. Here x and y are the incoming coordinates at the relevant station.</p><AttentionCircuit q={q} a={a} source={source}/><div><section><h4>01 → 03 · Attention and first addition</h4><p>Query = {vector(q)}. The head mixes assigned values using normalized attention weights, then scales its write.</p><code>attention write = {gain.toFixed(2)} × {vector(baseContext)}<br/>mixed = {vector(original)} + {vector(t.context)}<br/>mixed = {vector(t.mixed)}</code></section><section><h4>04 · MLP</h4><code>h₁ = max(0, x − 0.3y)<br/>h₂ = max(0, y − 0.5x)<br/>hidden = {vector(t.hidden)}<br/>write = {mlp.toFixed(2)} × [0.35h₁ − 0.2h₂,<br/>−0.1h₁ + 0.6h₂]<br/>write = {vector(t.mlp)}</code></section><section><h4>05 → 06 · Final addition and readout</h4><code>final = mixed + MLP write<br/>final = {vector(t.final)}<br/>scores = [x − 0.2y, −0.7x, y,<br/>0.6x + 0.3y]<br/>Pᵢ = exp(scoreᵢ) / Σ exp(scoreⱼ)</code><p>Σ probabilities = {t.probs.reduce((sum,v)=>sum+v,0).toFixed(6)}. Scores are not probabilities. A next-token prediction does not measure truth or intent.</p></section></div></div></details>
   </div>;
 }

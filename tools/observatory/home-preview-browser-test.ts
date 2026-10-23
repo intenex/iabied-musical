@@ -18,6 +18,7 @@ const check = (ok: boolean, label: string) => { checks.push(label); if (!ok) fai
 const sourceHashes = Object.fromEntries(await Promise.all([
   'src/observatory/HomeRouteIllustration.tsx', 'src/observatory/home-route-illustration.css', 'src/observatory/entry-neuron-model.ts',
   'src/observatory/ChallengePreview.tsx', 'src/observatory/challenge-preview.css', 'src/observatory/challenge-preview-model.ts',
+  'src/observatory/FutureAccessPreview.tsx', 'src/observatory/future-access-preview.css',
 ].map(async path => [path, createHash('sha256').update(await readFile(path)).digest('hex')])));
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 
@@ -122,14 +123,37 @@ try {
     const testPreview = page.locator('.tcp-preview');
     await testPreview.getByRole('button', { name: 'Change color', exact: false }).press('Enter');
     check((await testPreview.locator('svg').getAttribute('aria-label'))?.includes('Teal star') ?? false, `${label}: 02 Test still responds`);
-    for (const [name, selector, action] of [
-      ['03 Decide', '.route-decide', 'Add: keep the park'],
-      ['05 Imagine', '.route-imagine', 'Make space for nature'],
-    ]) {
-      await page.getByRole('button', { name, exact: true }).press('Enter');
-      const preview = page.locator(selector);
-      await preview.getByRole('button', { name: action, exact: false }).press('Enter');
-      check(await preview.getAttribute('data-changed') === 'true', `${label}: ${name} still responds`);
+    await page.getByRole('button', { name: '03 Decide', exact: true }).press('Enter');
+    const decide = page.locator('.route-decide');
+    await decide.getByRole('button', { name: 'Add: keep the park', exact: false }).press('Enter');
+    check(await decide.getAttribute('data-changed') === 'true', `${label}: 03 Decide still responds`);
+
+    await page.getByRole('button', { name: '05 Imagine', exact: true }).press('Enter');
+    const access = page.locator('.future-access');
+    await access.scrollIntoViewIfNeeded();
+    const library = await access.locator('.future-access-library').innerHTML();
+    check(await access.locator('[data-has-key=true]').count() === 1, `${label}: one neighbor begins with access`);
+    await access.getByRole('radio', { name: 'The neighborhood', exact: true }).check();
+    check(await access.locator('[data-has-key=true]').count() === 6, `${label}: sharing reaches all six visible neighbors`);
+    check(await access.locator('.future-access-library').innerHTML() === library, `${label}: sharing keeps the same library and books`);
+    check((await access.locator('.future-access-receipt').innerText()).includes('Six neighbors have a key'), `${label}: access receipt follows the scene`);
+    await access.getByRole('radio', { name: 'One household', exact: true }).focus();
+    await page.keyboard.press('Space');
+    check(await access.locator('[data-has-key=true]').count() === 1, `${label}: keyboard restores household access`);
+    await page.keyboard.press('ArrowRight');
+    check(await access.locator('[data-has-key=true]').count() === 6, `${label}: native radio arrow key shares access`);
+    const shortAccessControls = await access.locator('label,summary').evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().height < 43.5).length);
+    check(shortAccessControls === 0, `${label}: access choices and details have 44px targets`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label}: Imagine has no horizontal overflow`);
+    if (reducedMotion === 'reduce') {
+      check(await access.evaluate(element => element.getAnimations({ subtree: true }).length) === 0, `${label}: access works without animation`);
+    } else {
+      await page.waitForTimeout(850);
+      check(await access.evaluate(element => element.getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')),
+        `${label}: access animation finishes instead of looping`);
+      await page.locator('.oh-hero').scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelector('.future-access')?.getAttribute('data-motion') === 'paused');
+      check(await access.getAttribute('data-motion') === 'paused', `${label}: access motion pauses offscreen`);
     }
     check(await page.evaluate(() => localStorage.length) === 0, `${label}: no user data persisted`);
     measurements.push({ width, reducedMotion, challengeHeight: bounds?.height, clipped });
