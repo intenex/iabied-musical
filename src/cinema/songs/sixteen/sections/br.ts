@@ -77,7 +77,7 @@ const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
 /** (a macro over the fan: the camera hangs `up` m above a point on the sheets (`back` m toward the room) and slides
  *  from sheet `from` to sheet `to` (fractional; it looks at each sheet's answer block and stamp), fov) */
-const S2 = { l: { from: 0.4, to: 3.4, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.6, to: 3.2, up: 0.46, back: 0.3, fov: 46, u: 0.4 } };
+const S2 = { l: { from: 0.8, to: 3.0, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.9, to: 2.9, up: 0.46, back: 0.3, fov: 46, u: 0.4 } };
 /** S2: the hall's control-room light is dimmed so the desk lamp's pool carries the sheets */
 const ROOM_S2 = 0.12;
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
@@ -106,7 +106,7 @@ const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
 /** S8: the pull back runs from "world" to the cut and goes this share of the way near → far (it used to start after
  *  "world" ended and get cut off mid-move at 60 px a frame) */
-const S8_PULL = 0.35;
+const S8_PULL = 0.25;
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
 const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */

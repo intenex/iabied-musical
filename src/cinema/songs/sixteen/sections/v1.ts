@@ -94,7 +94,7 @@ const S6_CAM = {
   p: { line: 3, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.28), fov: 44 },
 };
 /** S6: how softly the camera follows the sum up the paper (s each side of a Hann window) */
-const SUM_FOLLOW = 0.6;
+const SUM_FOLLOW = 1.0;
 /** the sum's print speed (characters a second) and where it starts (column) */
 const SUM_CPS = 230;
 /** blank lines fed after the total and after (AT LEAST), so each clears the ribbon the moment it's printed */

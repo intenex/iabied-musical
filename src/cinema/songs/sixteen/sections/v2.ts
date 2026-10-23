@@ -94,7 +94,9 @@ const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
  *  creeps in by POSTER_CREEP of its distance. (They used to whip from panel to panel in 0.42 s.) */
 const POSTER_CUT = 0.3;
 const POSTER_CREEP = 0.05;
-/** B: the push from the guard onto its LISTEN FOR card runs from "listen" to this long after "escape" */
+/** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
+ *  after "escape" */
+const CARD_PUSH_LEAD = 0.5;
 const CARD_PUSH_END = 0.3;
 /** C: the beacon sweeps this many passes over this long from "yesterday" */
 const BEACON = { passes: 2, dur: 1.1 };
@@ -326,7 +328,7 @@ const section: CinemaSection = {
         const gong = bellGong();
         const card = S.bell.anchor('card');
         const u1 = glide(seg(t, T.db[4], T.guard + 0.1));
-        const u2 = glide(seg(t, T.listen, T.escape + CARD_PUSH_END));
+        const u2 = glide(seg(t, T.listen - CARD_PUSH_LEAD, T.escape + CARD_PUSH_END));
         const look = gong.clone().lerp(card, u2);
         const far = V(0.1, 1.85, -5.4);
         const near = gong.clone().add(V(-1.05, -0.02, 0.85));
