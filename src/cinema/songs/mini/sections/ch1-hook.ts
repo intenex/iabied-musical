@@ -77,7 +77,9 @@ const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 32
 /** CITY: across the rooftops from just above them, the towers against the city's hazy sky (a slow push) */
 const CITY_CAM = { l: { a: V(-60, 46, 190), b: V(-52, 44, 168), look: V(12, 34, -60), fov: 30 }, p: { a: V(-60, 50, 195), b: V(-52, 48, 172), look: V(8, 40, -60), fov: 50 } };
 /** CITY2: low at the corner of an edge tower, looking up its face (offsets from the facade's right end, metres) */
-const CITY2_CAM = { l: { a: V(5, 2.2, 15), b: V(3, 3.4, 13), lookX: -0.45, lookY: 0.62, fov: 50 }, p: { a: V(4, 2.2, 17), b: V(2, 3.4, 15), lookX: -0.4, lookY: 0.66, fov: 64 } };
+// (further back and less steep than it was: from 15 m the tower's windows floated on a black sky; from across the
+// street the hazy horizon and the neighbours' windows frame it)
+const CITY2_CAM = { l: { a: V(9, 3.0, 36), b: V(7.5, 3.6, 33.5), lookX: -0.45, lookY: 0.4, fov: 46 }, p: { a: V(7, 3.0, 40), b: V(5.5, 3.6, 37.5), lookX: -0.4, lookY: 0.45, fov: 60 } };
 /** TOOL: the badge's size relative to the orb, where it sits (camera-space direction), its fly-in */
 const BADGE = { size: 0.28, dir: V(0.32, 0.22, 0.92), fly: 0.38 };
 /** CHIP: camera (screen framing fill and aim, UI points) */
