@@ -530,9 +530,10 @@ export function buildWrench() {
 const Y_UP = new THREE.Vector3(0, 1, 0);
 /** the wrench's centre in the fist (hand frame, metres): held like a pointer, its open end forward past the knuckles */
 /** the reaching hand's shirt sleeve and cuff: its colour, where the cuff sits behind the wrist (metres along the
- *  forearm), and how much flatter than wide it is (the forearm is an ellipse) */
+ *  forearm; the visible forearm is short, so a cuff further back leaves the frame), how much flatter than wide it is
+ *  (the forearm is an ellipse), and its radius (snug round the forearm, so its open end shows no hollow) */
 const SLEEVE_COLOR = 0x34425c;
-const SLEEVE = { cuff: 0.075, flat: 0.8 };
+const SLEEVE = { cuff: 0.022, flat: 0.8, r: 0.04 };
 /**
  * A lost wrench (plan.lose), in order: the fingers let go over `open` s (from the grip, never a snap); after
  * `pullDelay` the glow pulls the wrench out along the reach (accelerating at `pullAccel` cm/s², at the hand's scale
@@ -643,15 +644,15 @@ export class FtHand {
     const cotton = new THREE.MeshStandardMaterial({ color: SLEEVE_COLOR, roughness: 0.95 });
     // (they ride the FOREARM bone, whose +X runs toward the elbow and +Y along the back of the arm: on the hand's
     // root they stayed put while the forearm bent away, so the arm showed bare and the sleeve hung off to one side)
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.05, 0.6, 32, 1, true), cotton);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(SLEEVE.r, SLEEVE.r + 0.004, 0.6, 32, 1, true), cotton);
     sleeve.rotation.z = Math.PI / 2;
     sleeve.position.x = SLEEVE.cuff + 0.3;
     sleeve.scale.set(SLEEVE.flat, 1, 1);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(SLEEVE.r - 0.001, 0.006, 12, 40), cotton);
     cuff.rotation.y = Math.PI / 2;
     cuff.position.x = SLEEVE.cuff;
     cuff.scale.set(1, SLEEVE.flat, 1);
-    const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
+    const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(SLEEVE.r + 0.002, SLEEVE.r + 0.002, 0.045, 32, 1, true), cotton);
     cuffBand.rotation.z = Math.PI / 2;
     cuffBand.position.x = SLEEVE.cuff + 0.02;
     cuffBand.scale.set(SLEEVE.flat, 1, 1);

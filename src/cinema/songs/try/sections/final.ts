@@ -85,7 +85,7 @@ const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, 
 const F7_CAM = { l: { a: V(0.0, 0.12, 1.12), b: V(0.0, 0.105, 0.98), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.19, 1.52), b: V(0.0, 0.17, 1.36), tgt: V(0.0, 0.04, 0.6), fov: 50 } };
 /** F6: where the last big NOBODY lands on the photocopied poster (sheet u, v: −0.5..0.5, v down): over the megaphone,
  *  below NOBODY / ALLOWED / TRY, so the poster's words and the ransom FIRST TRY! still read */
-const STAMP_AFTER = { u: 0.0, v: 0.19 };
+const STAMP_AFTER = { u: 0.02, v: 0.29 };
 /** F7: the left counter spins out from (scat start + SPIN_IN) and stops dead SPIN_STOP before the last tag */
 const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
