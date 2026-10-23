@@ -130,6 +130,9 @@ const ORBIT_LEAD = 0.45;
 const CRANE_AT = 194.5;
 /** the end card fades in over [END_CARD_AT, +1.2] */
 const END_CARD_AT = 201.5;
+/** the end card's centre as a fraction of the frame width (L 16:9, P 9:16). The crane ends with the AI's back of light at
+ *  the bottom centre, so the card sits in the dark to its left (centred, it ran into the figure's head) */
+const END_CARD_X = { L: 0.28, P: 0.27 };
 /** the nameplate lights and the ember dies from "(Said" ; the frame fades to black over [end - a, end - b] */
 const FADE = [1.4, 0.1] as const;
 /** E's bridge leaves these: the player's scale, the pieces' scale and their spots beside NOW */
@@ -487,6 +490,7 @@ const section: CinemaSection = {
     if (aE > 0.01) {
       const ls = (cx: CanvasRenderingContext2D, px: number) => ((cx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
       const big = P ? 24 : 26;
+      const cardX = cin.W * (P ? END_CARD_X.P : END_CARD_X.L);
       const y = cin.H - pad - (P ? 120 : 34);
       const ty = y - (P ? 34 : 26);
       c.save();
@@ -495,23 +499,23 @@ const section: CinemaSection = {
       c.font = `500 ${big}px "Martian Mono"`;
       ls(c, P ? 4 : 6);
       c.fillStyle = HUD.bone;
-      c.fillText(SHARED.endCard.title, cin.W / 2, ty);
+      c.fillText(SHARED.endCard.title, cardX, ty);
       ls(c, 1);
       mono(c, P ? 10 : 11, 400);
       c.fillStyle = HUD.dim;
       if (P) {
         const [a1, a2] = SHARED.endCard.sub.split(' · ');
-        c.fillText(a1 ?? SHARED.endCard.sub, cin.W / 2, y + 4);
-        if (a2) c.fillText(a2, cin.W / 2, y + 24);
-      } else c.fillText(SHARED.endCard.sub, cin.W / 2, y + 6);
+        c.fillText(a1 ?? SHARED.endCard.sub, cardX, y + 4);
+        if (a2) c.fillText(a2, cardX, y + 24);
+      } else c.fillText(SHARED.endCard.sub, cardX, y + 6);
       ls(c, 0);
       const rw = (P ? 360 : 520) * easeInOutCubic(seg(t, END_CARD_AT + 0.4, END_CARD_AT + 1.6));
       const ry = ty - big - 14;
       c.strokeStyle = HUD.faint;
       c.lineWidth = 1;
       c.beginPath();
-      c.moveTo(cin.W / 2 - rw / 2, ry);
-      c.lineTo(cin.W / 2 + rw / 2, ry);
+      c.moveTo(cardX - rw / 2, ry);
+      c.lineTo(cardX + rw / 2, ry);
       c.stroke();
       c.restore();
       g.save();
@@ -520,7 +524,7 @@ const section: CinemaSection = {
       g.font = `500 ${big}px "Martian Mono"`;
       ls(g, P ? 4 : 6);
       g.fillStyle = '#9FC0FF';
-      g.fillText(SHARED.endCard.title, cin.W / 2, ty);
+      g.fillText(SHARED.endCard.title, cardX, ty);
       ls(g, 0);
       g.restore();
     }
