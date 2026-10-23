@@ -63,10 +63,12 @@ const B2_RISE = 0.9;
 /** B5: the hostess at her lectern, the board above her (camera a → b, aim, lens) */
 const B5_CAM = {
   l: { a: new THREE.Vector3(-2.1, 1.65, 4.75), b: new THREE.Vector3(-2.3, 1.65, 4.45), tgt: new THREE.Vector3(-3.6, 2.1, -1.9), fov: 38 },
-  p: { a: new THREE.Vector3(-2.2, 1.75, 5.6), b: new THREE.Vector3(-2.4, 1.75, 5.3), tgt: new THREE.Vector3(-3.7, 2.0, -1.9), fov: 52 },
+  // (9:16 from the house right and above her eye line: the board above her beehive, she big enough to read; from her
+  // right-front at 5 m she was a small figure under the board, round 1)
+  p: { a: new THREE.Vector3(-1.8, 2.33, 3.45), b: new THREE.Vector3(-1.95, 2.35, 3.25), tgt: new THREE.Vector3(-4.6, 1.85, -1.2), fov: 58 },
 };
 /** B5: where the ✓ (the DING on "air") sits in the frame (fractions of width, height) */
-const B5_TICK = { l: [0.64, 0.44] as [number, number], p: [0.55, 0.3] as [number, number] };
+const B5_TICK = { l: [0.64, 0.44] as [number, number], p: [0.74, 0.58] as [number, number] };
 /** B3: the cut from the oak to the scale comes this long before "tons" (s) */
 const B3_CUT = 0.12;
 /** the trunks keep thickening a little after the front reaches the twigs (s past "tons") */

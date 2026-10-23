@@ -98,7 +98,7 @@ const SHAFT_VIEW = {
  *  runs to "Nobel" */
 const A_CUT = 0.25;
 /** M: the push to the medal's face ends this long after "Twenty" (s) */
-const M_PUSH_END = 0.5;
+const M_PUSH_END = 0.9;
 /** L: the cut from the cards to the floor comes this long before "and" (s) */
 const L_CUT = 0.35;
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
