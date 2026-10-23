@@ -41,6 +41,55 @@ const NECK: Record<AnimalId, string[]> = {
   labrador: ['Neck1', 'Neck2', 'Neck3'],
 };
 
+/**
+ * THE GAIT (the polish pass, mv-07): the three models only carry idle clips, so an animal moved across the
+ * stage slid on still feet. A procedural walk swings each leg's upper bone about the animal's sideways axis
+ * and lifts the lower bone on the swing, driven by the DISTANCE travelled (so a planted paw stays put and the
+ * cadence follows the speed: it slows to a stop with the animal). Legs: [upper, lower] per leg, front L, front
+ * R, hind L, hind R (names as the loader gives them: dots dropped).
+ */
+const LEGS: Record<AnimalId, [string, string][]> = {
+  cat: [
+    ['Wolf_l_FrontLeg_HipSHJnt', 'Wolf_l_FrontLeg_KneeSHJnt'],
+    ['Wolf_r_FrontLeg_HipSHJnt', 'Wolf_r_FrontLeg_KneeSHJnt'],
+    ['Wolf_l_HindLeg_HipSHJnt', 'Wolf_l_HindLeg_Knee1SHJnt'],
+    ['Wolf_r_HindLeg_HipSHJnt', 'Wolf_r_HindLeg_Knee1SHJnt'],
+  ],
+  wolf: [
+    ['FrontUpperLegL_16', 'FrontLowerLegL_15'],
+    ['FrontUpperLegR_19', 'FrontLowerLegR_18'],
+    ['BackLegL_25', 'BackUpperLegL_24'],
+    ['BackLegR_29', 'BackUpperLegR_28'],
+  ],
+  labrador: [
+    ['FrontUpperLegL', 'FrontLowerLegL'],
+    ['FrontUpperLegR', 'FrontLowerLegR'],
+    ['BackLegL', 'BackUpperLegL'],
+    ['BackLegR', 'BackUpperLegR'],
+  ],
+};
+/**
+ * walk: a lateral-sequence walk (hind L, fore L, hind R, fore R a quarter apart), stance share `duty`, the hip's
+ * swing ±`swing` rad, the lower leg's lift `lift` rad mid-swing, one full cycle per `stride` × the animal's height.
+ * bound: the cat's dash (fores together, hinds together), longer strides, the body arcing `arc` × height.
+ * `sign` flips the swing if a rig's sideways axis points the other way.
+ */
+export const GAIT = {
+  walk: { phase: [0.25, 0.75, 0, 0.5], duty: 0.62, swing: 0.42, lift: 0.7, stride: 0.66, arc: 0.012 },
+  bound: { phase: [0.0, 0.06, 0.5, 0.56], duty: 0.35, swing: 0.62, lift: 0.9, stride: 2.4, arc: 0.14 },
+  sign: { cat: 1, wolf: 1, labrador: 1 } as Record<AnimalId, number>,
+};
+const _ax = new THREE.Vector3();
+const _pq = new THREE.Quaternion();
+const _rq = new THREE.Quaternion();
+/** rotate a bone about a WORLD axis (its parent's world rotation taken out) */
+function rotWorld(b: THREE.Object3D, axisWorld: THREE.Vector3, ang: number) {
+  if (!b.parent || Math.abs(ang) < 1e-6) return;
+  b.parent.getWorldQuaternion(_pq);
+  _ax.copy(axisWorld).applyQuaternion(_pq.invert()).normalize();
+  b.quaternion.premultiply(_rq.setFromAxisAngle(_ax, ang));
+}
+
 export interface AnimalPose {
   t: number;
   /** clip time (s) */
@@ -54,6 +103,8 @@ export interface AnimalPose {
   headTurn?: number;
   /** tail curled sideways round the body (rad per bone) */
   curl?: number;
+  /** the procedural gait (GAIT): distance travelled along the animal's facing (m), how much (0..1), walk or bound */
+  gait?: { dist: number; amount?: number; kind?: 'walk' | 'bound' };
 }
 
 export class Animal {
@@ -127,6 +178,41 @@ export class Animal {
       bone.rotation.x -= (p.headDown ?? 0) / NECK[this.id].length;
       bone.rotation.y += (p.headTurn ?? 0) / NECK[this.id].length;
     });
+    this.inner.position.y = 0;
+    if (p.gait && (p.gait.amount ?? 1) > 0.001) this.walk(p.gait.dist, p.gait.amount ?? 1, p.gait.kind ?? 'walk');
+  }
+
+  /** the procedural gait (see GAIT): call after the clip's pose; it rotates the leg bones about the sideways axis */
+  private walk(dist: number, amt: number, kind: 'walk' | 'bound') {
+    const i = this.inst;
+    if (!i) return;
+    const G = GAIT[kind];
+    const sgn = GAIT.sign[this.id];
+    this.group.updateMatrixWorld(true);
+    // the animal faces the group's +x (load() turns the model): its sideways axis is the group's +z
+    const lat = new THREE.Vector3(0, 0, 1).transformDirection(this.group.matrixWorld);
+    const phi = dist / (G.stride * this.height);
+    const frac = (x: number) => x - Math.floor(x);
+    const sm = (u: number) => u * u * (3 - 2 * u);
+    LEGS[this.id].forEach(([up, lo], k) => {
+      const ub = i.bone(up) ?? i.bone(up.replace(/([LR])(_\d+)?$/, '.$1$2'));
+      const lb = i.bone(lo) ?? i.bone(lo.replace(/([LR])(_\d+)?$/, '.$1$2'));
+      const p = frac(phi + G.phase[k]);
+      let hip: number;
+      let knee = 0;
+      if (p < G.duty) hip = G.swing * (1 - 2 * (p / G.duty));
+      else {
+        const u = (p - G.duty) / (1 - G.duty);
+        hip = G.swing * (-1 + 2 * sm(u));
+        knee = Math.sin(Math.PI * u) * G.lift;
+      }
+      if (ub) rotWorld(ub, lat, sgn * hip * amt);
+      // the fore paw folds back as it lifts, the hind paw tucks forward under the body
+      if (lb) rotWorld(lb, lat, sgn * (k < 2 ? -1 : 1) * knee * amt);
+    });
+    // the body rises and falls with the steps (the bound: one arc per stride)
+    const arc = kind === 'bound' ? Math.sin(Math.PI * frac(phi)) : Math.abs(Math.sin(2 * Math.PI * phi));
+    this.inner.position.y = G.arc * this.height * arc * amt;
   }
 }
 

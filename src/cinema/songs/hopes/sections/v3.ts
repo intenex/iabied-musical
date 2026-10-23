@@ -16,6 +16,7 @@ import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
 import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
 import { catVignette, parlour, showHall } from './v3-art.ts';
 import { slamShutter } from './slam-shutter.ts';
+import { easeIO } from '../../../kit/motion.ts';
 
 /**
  * VERSE 3 · 52.5–66.2 · Proposition No. 3, IT WILL KEEP US AS PETS (builder B).
@@ -61,6 +62,8 @@ const HOUND_H = 0.08;
 const WOLF_FROM = -0.4;
 const WOLF_TO = -0.16;
 const CAT_EXIT = 0.42;
+/** B: the cat bounds off from CAT_GO[0] after "We" to CAT_GO[1] after "dog" (s) */
+const CAT_GO = [0.05, 0.3] as const;
 const SPIN = 0.26;
 /** B: the hound rolls from HOUND_FROM to HOUND_AT (x) between "built" and "dog" (2nd) */
 const HOUND_FROM = 0.45;
@@ -343,14 +346,17 @@ const section: CinemaSection = {
     // A2/B: the cat curled on the cushion, then off
     const catOn = shot === 'A2' || shot === 'B';
     const rise = smooth(seg(t, T.we, T.we + 0.2));
-    const go = easeInOutCubic(seg(t, T.we + 0.1, T.dog + 0.05));
+    // (the polish pass: the cat bounds off, its legs driven by the distance it covers: v3-pets GAIT; it used to
+    // glide off in its idle pose)
+    const goAt = (x: number) => easeIO(seg(x, T.we + CAT_GO[0], T.dog + CAT_GO[1]), 2.2, 1.4);
+    const go = goAt(t);
     const catX = lerp(CUSHION_X, CAT_EXIT, go);
     const sunk = (1 - rise) * CAT_H * 0.46;
     const onCushionY = s.cushion.top - 0.004;
     const catY = Math.max(0, onCushionY * (1 - smooth(seg(t, T.we + 0.25, T.we + 0.45))) - sunk);
     s.cat.group.position.set(catX, catY, 0.02);
     s.cat.group.rotation.y = (1 - rise) * 0.5;
-    s.cat.pose({ t, clip: 1.2 + t * 0.4, curl: (1 - rise) * 0.35, headDown: (1 - rise) * 0.35, wag: 0.12 });
+    s.cat.pose({ t, clip: 1.2 + t * 0.4, curl: (1 - rise) * 0.35, headDown: (1 - rise) * 0.35, wag: 0.12, gait: { dist: go * (CAT_EXIT - CUSHION_X), amount: smooth(seg(go, 0, 0.08)), kind: 'bound' } });
     s.cat.group.visible = catOn && catX < CAT_EXIT - 0.01;
     s.cushion.group.visible = shot === 'A2' || shot === 'B';
 
@@ -362,7 +368,7 @@ const section: CinemaSection = {
     const isWolf = t < spinMid;
     s.wolf.group.position.set(wolfX, 0, 0.0);
     s.wolf.group.rotation.y = isWolf ? spinAng : 0;
-    s.wolf.pose({ t, clip: 3.0 + t * 0.6, headDown: 0.32, wag: 0.03 });
+    s.wolf.pose({ t, clip: 3.0 + t * 0.6, headDown: 0.32, wag: 0.03, gait: { dist: wolfX - WOLF_FROM, amount: 1 - smooth(seg(t, spinMid - SPIN / 2 - 0.05, spinMid - SPIN / 2)) } });
     s.wolf.group.visible = shot === 'B' && isWolf;
     const dogOnB = shot === 'B' && !isWolf;
     // after the spin the dog trots over and takes the cat's cushion
@@ -375,9 +381,12 @@ const section: CinemaSection = {
     const wk = easeInOutCubic(seg(t, s.walk.t0, s.walk.t1));
     if (cOn) {
       s.lab.group.position.set(lerp(s.walk.x0, s.walk.x1, wk), s.couch.seatY, -0.02 + 0.004);
-      s.lab.group.rotation.y = lerp(0, 0.5, smooth(seg(t, s.walk.t1, s.walk.t1 + 0.4))) + Math.sin(t * 9) * 0.02 * (wk > 0 && wk < 1 ? 1 : 0);
+      s.lab.group.rotation.y = lerp(0, 0.5, smooth(seg(t, s.walk.t1, s.walk.t1 + 0.4)));
     }
-    s.lab.pose({ t, clip: 4 + t * ((cOn && wk > 0 && wk < 1) || (hop > 0 && hop < 1) ? 2.2 : 0.8), wag: cOn ? 0.55 : 0.5, wagHz: 4, headTurn: cOn ? 0.25 : 0.3 });
+    // (the polish pass: its legs walk, driven by the distance covered: v3-pets GAIT; the idle clip used to be sped up)
+    const labDist = cOn ? wk * Math.abs(s.walk.x1 - s.walk.x0) : hop * Math.abs(CUSHION_X - WOLF_TO);
+    const labWalking = cOn ? smooth(seg(wk, 0, 0.04)) * (1 - smooth(seg(wk, 0.96, 1))) : smooth(seg(hop, 0, 0.04)) * (1 - smooth(seg(hop, 0.55, 0.7)));
+    s.lab.pose({ t, clip: 4 + t * 0.8, wag: cOn ? 0.55 : 0.5, wagHz: 4, headTurn: cOn ? 0.25 : 0.3, gait: { dist: labDist, amount: labWalking } });
     s.lab.group.visible = dogOnB || cOn;
     s.lab.mud(cOn ? 1 : 0);
     // puff: a painted cloud bursting at the spin
