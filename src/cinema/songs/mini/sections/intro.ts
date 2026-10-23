@@ -38,17 +38,16 @@ const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
 const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 36, aperture: 0.05 };
 const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, aperture: 0.03 };
-/** I4 (9:16) opens closer than I3 left off, so the cut reads as a cut-in, not a jump (was a 6% jump of nearly the
- *  same framing) */
-const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.95, toP: 1.0 };
+const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: 0.86 };
 const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
 /** I6: the ease back ends this long before "you." ends, so the camera rests before the cut to v1 (s) */
 const HERE_SETTLE = 0.05;
 const I6_CAM = { d0: 2.0, d1: 4.6, up: -0.55, right: -1.15, fov: 32, fovP: 44, aperture: 0.06 };
 /** 9:16: the phone sits this much of the frame height above centre (the read-along takes the band below) */
 const PORTRAIT_LIFT = 0.07;
-/** 9:16: the POV cameras (I2, I3) stand this much further back so the whole phone fits */
-const PORTRAIT_DIST = 1.32;
+/** 9:16: the POV cameras (I2, I3) stand this much further back so the whole phone fits; I3 stands closer, on the
+ *  banners, so the cuts I2 → I3 → I4 read as a cut-in and a cut-out (I3 and I4 were the same framing: a jump) */
+const PORTRAIT_DIST = { I2: 1.32, I3: 1.0 };
 /** 16:9: the phone sits left of centre by this much of its width (the read-along takes the right) */
 const SHIFT_L = 0.62;
 /** read-along placement: beside the phone in 16:9, low in 9:16 */
@@ -172,7 +171,7 @@ const section: CinemaSection = {
       const t0 = shot === 'LOCK' ? T.the - CUT : T.one - CUT;
       const t1 = shot === 'LOCK' ? T.one - CUT : T.galvanic - CUT;
       const k = smooth(seg(t, t0, t1));
-      const d = (C.d + (C.d2 - C.d) * k) * (P ? PORTRAIT_DIST : 1);
+      const d = (C.d + (C.d2 - C.d) * k) * (P ? PORTRAIT_DIST[shot === 'LOCK' ? 'I2' : 'I3'] : 1);
       const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
       const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.24 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
       cin.shot(pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5), target, { fov: P ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(F.c) });
