@@ -244,6 +244,9 @@ const section: CinemaSection = {
     F.pageGap.group.visible = onPad;
     S.counterL.group.visible = !onPad;
     S.counterR.group.visible = !onPad;
+    // down on the pad the printed margin line is THE GAP; the desk's glowing strip would run off its ends like a laser
+    // (9:16 sees the desk above and below the pad)
+    S.deskLine.visible = !onPad;
     // the AI: on its way across from "You"; it waits over the right counter after
     const ax = curve(t, s.aiKeys);
     const aiOn = smooth(seg(t, T.l3 - 0.3, T.l3)) * (shot === 'F4' || shot === 'F5' || shot === 'F6' || shot === 'F7' ? 1 : 0);

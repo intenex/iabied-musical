@@ -34,7 +34,9 @@ import { slipDraw } from './a-art.ts';
 
 // ---------------------------------------------------------------- tweakables (page cm; seconds)
 /** the countIn slip under the left counter */
-const SLIP = { x: -7.25, y: 6.7, w: 9.6, h: 1.9, rot: -0.02 };
+const SLIP = { x: -7.25, y: 6.7, w: 11.4, h: 1.9, rot: -0.02 };
+/** the slip's main line stays on one line (wrapped, SONG sat alone on the second) */
+const SLIP_LINES = 1;
 /** the slip lands this long after "four" */
 const SLIP_AFTER_FOUR = 0.12;
 /** S2 lasts this long after "One," */
@@ -104,7 +106,7 @@ const section: CinemaSection = {
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
     for (const ink of header) page.penFollow(ink, { lead: 0.12, tail: 0.1 });
-    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25 });
+    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote, lines: SLIP_LINES }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25 });
     page.penRest(11.6, -6.5, 2.3, -1e9, HEADER_T0 - 0.2);
     page.penRest(11.6, -6.5, 2.3, HEADER_T1 + 0.15);
     ctx.group.add(page.group);

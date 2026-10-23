@@ -82,6 +82,12 @@ const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, 
 const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low: 0.3 };
 /** S3: the cut from the ticked checklists to the blank right side lands this long before "side" */
 const BLANK_CUT = 0.4;
+/** S3: the blank right side's framing centre (page cm; 16:9 sits further right, so the checklists' edges leave the frame) */
+const BLANK_X = { l: 8.4, p: 7.2 };
+/** S4: a shallow focus on the counter (the slip in the foreground, under the lyric, falls soft), with enough samples
+ *  that the defocus blurs smoothly */
+const PUSH_APERTURE = 0.2;
+const PUSH_SAMPLES = 32;
 /** checklists: centres and tilts; they land on P3's words in order */
 const CHECKS = [
   { x: -7.6, y: -5.6, rot: 0.06 },
@@ -290,7 +296,7 @@ const section: CinemaSection = {
       // the checklists landing (held, a slow push); a cut to the blank right side as "side" is sung
       const cut = T.side - BLANK_CUT;
       if (sub.frameT < cut) v = push(region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 }), t, sh.a, cut, 0.06);
-      else v = push(region(page, cin, 7.2, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
+      else v = push(region(page, cin, cin.portrait ? BLANK_X.p : BLANK_X.l, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 }), t, cut, sh.b, 0.05);
     } else {
       // one slow push into the right counter from "Only" to the end of the line (the counter close held above the
       // lyric band)
@@ -298,7 +304,7 @@ const section: CinemaSection = {
       const W = PUSH_FROM;
       const wide = region(page, cin, W.cx, W.cy, W.w, W.h, { tilt: W.tilt, fovL: 32, fovP: 52, z: W.z, low: W.low });
       v = blend(wide, f, t, sh.a, sh.b);
-      ap = 0.05;
+      ap = PUSH_APERTURE;
     }
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
@@ -308,5 +314,9 @@ const section: CinemaSection = {
   },
 
   lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  samples: (ctx, t) => {
+    const s = ST.get(ctx);
+    return s && shotAt(s.T, t).s === 'S4' ? PUSH_SAMPLES : 8;
+  },
 };
 export default section;

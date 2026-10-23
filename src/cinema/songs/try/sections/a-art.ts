@@ -15,7 +15,8 @@ import { FT } from '../palette.ts';
  * A typed slip: a strip of cream bond with the caption typewritten on it
  * (Martian Mono, a little uneven ink). w × h in cm at `px` px/cm.
  */
-export function slipDraw(text: string, id: string, o: { sub?: string; red?: boolean } = {}) {
+/** `lines`: at most this many lines for the main text (it shrinks to fit rather than leave a one-word line) */
+export function slipDraw(text: string, id: string, o: { sub?: string; red?: boolean; lines?: number } = {}) {
   return (c: CanvasRenderingContext2D, W: number, H: number) => {
     c.fillStyle = '#F7F2E2';
     c.fillRect(0, 0, W, H);
@@ -27,7 +28,7 @@ export function slipDraw(text: string, id: string, o: { sub?: string; red?: bool
     c.fillRect(0, 0, W, H);
     const pad = H * 0.12;
     const mainH = o.sub ? H * 0.62 : H;
-    const r = fitText(c, text, { x: pad, y: pad * 0.6, w: W - 2 * pad, h: mainH - pad * 0.9 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.4, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.18 });
+    const r = fitText(c, text, { x: pad, y: pad * 0.6, w: W - 2 * pad, h: mainH - pad * 0.9 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.4, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.18, maxLines: o.lines });
     typeInk(c, r, o.red ? '#A3141A' : '#1C1B1F');
     if (o.sub) {
       const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 300, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });

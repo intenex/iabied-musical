@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, SPACE } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
@@ -81,12 +81,12 @@ const CAM2: Record<string, Cam> = {
 };
 /** S3: the loop wide (BREAK, FIX, TRY and the LESSONS book), held while the stamps slam */
 const CAM3: Record<string, Cam> = {
-  wide: [-7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, low: 0.32, fovL: 34, fovP: 54 }],
+  wide: [-7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, low: 0.38, fovL: 34, fovP: 54 }],
 };
 /** S3b: TRIES spinning to SPIN_TO */
 const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
 /** S4: the right side across the line, held with a slow push: BREAK lands, then the pen with no hand, the blank book, slip 3 */
-const CAM4: Record<string, Cam> = { right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.32, fovL: 34, fovP: 54 }] };
+const CAM4: Record<string, Cam> = { right: [6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, low: 0.38, fovL: 34, fovP: 54 }] };
 /** S4's push (share of the distance) */
 const CAM4_PUSH = 0.12;
 /** each held framing creeps in by this share of its distance (a slow push, never a zoom) */
@@ -223,6 +223,15 @@ const section: CinemaSection = {
     deskGrade(cin.grade, 1);
   },
 
-  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
+  // row 3 lies at the foot of the page, so in S3 and S4 the lyric band falls on the dark desk (light type, framed with
+  // low 0.38 so the page's edge stays above it); in S3b's TRIES close it lies on the counter's dark body (16:9) or, in
+  // 9:16, goes high over the dark desk beyond the pad
+  lyrics: (ctx, t) => {
+    const s = ST.get(ctx);
+    const sh = s ? shotAt(s.T, t).s : 'S1';
+    const P = ctx.cin.portrait;
+    const dark = sh === 'S3' || sh === 'S3b' || sh === 'S4';
+    return { ...(dark ? SPACE : VOICES), place: sh === 'S3b' && P ? 'high' : 'low', scale: P ? 1.3 : 1.15 };
+  },
 };
 export default section;

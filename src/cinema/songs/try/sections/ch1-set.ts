@@ -84,6 +84,8 @@ export class ChorusSet {
   counterL!: FtCounter;
   counterR!: FtCounter;
   page!: FtPage;
+  /** THE GAP continued off the pad across the desk (a glowing red strip) */
+  deskLine!: THREE.Mesh;
   lamp!: THREE.SpotLight;
   copierFill!: THREE.PointLight;
   rim!: THREE.DirectionalLight;
@@ -106,6 +108,7 @@ export class ChorusSet {
     line.rotation.x = -Math.PI / 2;
     line.position.y = 0.0006;
     R.add(line);
+    S.deskLine = line;
     const lab = (text: string, x: number, align: 'left' | 'right') => {
       const c = document.createElement('canvas');
       c.width = 512;

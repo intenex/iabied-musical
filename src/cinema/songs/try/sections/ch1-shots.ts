@@ -41,7 +41,7 @@ const S3_CUT_LEAD = 0.05;
 const S3_CREEP = 0.08;
 /** S4: the desk (a slow truck from x0 to x1 between the cuts on "want" and "other"); height, distance, look height;
  *  the close on each copier's display (lcd offset from it, fov) */
-const S4_CAM = { l: { x0: -0.62, x1: -0.12, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -0.7, x1: -0.2, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
+const S4_CAM = { l: { x0: -0.95, x1: -0.4, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -1.05, x1: -0.5, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
 /** S4: the cuts land this long before "want" and "other"; each display close creeps in by S4_CREEP */
 const S4_CUT_LEAD = 0.06;
 const S4_CREEP = 0.06;

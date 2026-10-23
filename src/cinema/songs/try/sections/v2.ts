@@ -310,7 +310,10 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
-    return sh === 'S1' ? { ...SPACE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 } : { ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+    // light type where the band lies on the dark desk: space, Viking's row after the cut back (row 4 is the foot of
+    // the page), and in 9:16 the wide over the flip for rows 3 and 4
+    const dark = !!s && (sh === 'S1' || darkBand(s, t, ctx.cin.portrait));
+    return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
   },
 
   // flips and slams move fast: a shorter shutter there
@@ -450,6 +453,17 @@ function poseEnd(s: St, t: number) {
 }
 
 // ---------------------------------------------------------------- cameras
+/** the row shots whose lyric band lies on the dark desk below the page (see the lyrics hook) */
+function darkBand(s: St, ft: number, portrait: boolean) {
+  const { T } = s;
+  const sh = shotAt(T, ft).s;
+  const i = ['S2', 'S3', 'S4', 'S5'].indexOf(sh);
+  if (i < 0) return false;
+  const f = flipT(T)[i];
+  if (i === 3 && ft >= f + ROW_CUT.back) return true;
+  return portrait && i >= 2 && ft >= f - ROW_CUT.wide && ft < f + ROW_CUT.back;
+}
+
 /** S2–S5: close on the patch (left, drifting slowly); a cut out wide as the card goes over the line (held while it
  *  flips and settles); a cut in on the report (right). Viking: after the report, the twine; a cut back on "round" for
  *  the gang's "There goes the line home!" (portrait rides the twine with the update). Cuts are chosen on the frame time. */
