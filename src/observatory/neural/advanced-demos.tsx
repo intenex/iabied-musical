@@ -1,21 +1,11 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import './causal-demo.css';
-import {causalRun,superpose,type Intervention} from './model.ts';
-import {Choices,fmt,Instrument,percent,Range} from './instruments.tsx';
+import {causalRun,type Intervention} from './model.ts';
+import {Choices,fmt,percent,Range} from './instruments.tsx';
 
 export {ManualAttentionDemo as AttentionDemo} from './ManualAttentionDemo.tsx';
 export {TransformerDemo} from './TransformerDemo.tsx';
-const FEATURE_NAMES=['red','round','striped','metal','warm','small'];
-const FEATURE_COLORS=['#e3a36e','#8ed8cb','#c7b4f1','#e8cc7f','#9ebde9','#e6a3c4'];
-export function SuperpositionDemo(){
-  const [count,setCount]=useState(5),[activations,setActivations]=useState([1,0,0,0,0,0]);
-  const s=superpose(activations.slice(0,count));const err=s.decoded.reduce((a,v,i)=>a+(v-activations[i])**2,0)/count;
-  return <div className="nw-demo"><Instrument title={`${count} features sharing only 2 dimensions`} tag="SYNTHETIC GEOMETRY" caption="Each named feature has an assigned direction. Add their arrows to encode them, then project back onto each direction to try to recover them. Neurons are coordinates; features can be directions across coordinates.">
-    <div className="nw-svg-scroll nw-feature-scroll" tabIndex={0} role="region" aria-label="Feature vector plot, scroll horizontally on small screens"><svg viewBox="0 0 440 420" role="img" aria-label={`Feature encoding [${s.encoded.map(v=>fmt(v)).join(', ')}]. Reconstruction mean squared error ${fmt(err,3)}.`}><path d="M45 210H395M220 35V385" stroke="#5c7077"/>{[1,2].map(v=><circle key={v} cx="220" cy="210" r={v*72} stroke="#2b414a" fill="none"/>)}
-      {s.vectors.map((v,i)=><g key={i}><line x1="220" y1="210" x2={220+v[0]*140} y2={210-v[1]*140} stroke={FEATURE_COLORS[i]} strokeWidth="1.5" strokeDasharray="4 4" opacity=".55"/><text x={220+v[0]*173} y={216-v[1]*173} textAnchor="middle" fill={FEATURE_COLORS[i]}>{FEATURE_NAMES[i]}</text><line x1="220" y1="210" x2={220+v[0]*activations[i]*72} y2={210-v[1]*activations[i]*72} stroke={FEATURE_COLORS[i]} strokeWidth="7"/></g>)}<line x1="220" y1="210" x2={220+s.encoded[0]*72} y2={210-s.encoded[1]*72} stroke="#fff" strokeWidth="3"/><circle cx={220+s.encoded[0]*72} cy={210-s.encoded[1]*72} r="7" fill="#fff"/><text x="220" y="407" textAnchor="middle">Neuron 1 → · Neuron 2 ↑</text></svg></div><p className="nw-scroll-hint">Scroll sideways for the full vector plot.</p>
-    <div className="nw-encoding"><span>Shared vector <strong>[{s.encoded.map(v=>fmt(v)).join(', ')}]</strong></span><span>Reconstruction error <strong>{fmt(err,3)}</strong></span></div>
-    </Instrument><div className="nw-control-panel"><Choices label="Features to pack" value={count} options={[2,3,5,6].map(v=>({value:v,label:`${v}`}))} onChange={v=>{setCount(v);setActivations([1,0,0,0,0,0]);}}/><p className="nw-control-label">Turn features on together</p>{FEATURE_NAMES.slice(0,count).map((name,i)=><Range key={name} label={name} value={activations[i]} min={0} max={1} step={.1} onChange={v=>setActivations(a=>a.map((x,j)=>j===i?v:x))}/>)}<button className="nw-button" onClick={()=>setActivations(Array.from({length:6},(_,i)=>Number(i<Math.min(count,3))))}>Activate {Math.min(count,3)} at once</button><div className="nw-reconstruction"><p>Original <span/> Reconstructed</p>{s.decoded.map((v,i)=><div key={i}><span style={{color:FEATURE_COLORS[i]}}>{FEATURE_NAMES[i]}</span><div><i className="nw-original" style={{width:`${activations[i]/3*100}%`}}/><i style={{width:`${Math.min(3,v)/3*100}%`,background:FEATURE_COLORS[i]}}/></div><output>{fmt(v)}</output></div>)}</div></div><p className="nw-tip nw-full">Try it: with 5 features, activate only “red.” Why do inactive neighbors partly reappear? Activate several at once and inspect interference. These hand-assigned directions illustrate a compression problem; they are not a trained sparse autoencoder or a measurement of a real model.</p></div>;
-}
+export {SuperpositionDemo} from './SuperpositionDemo.tsx';
 type CopyFlight={channel:0|1;from:[number,number];to:[number,number];track:number;id:number};
 const signed=(value:number)=>`${value>0?'+':''}${fmt(value)}`;
 export function CausalDemo(){

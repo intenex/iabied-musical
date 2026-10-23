@@ -155,10 +155,10 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     finding: 'Reported covert-action rates fell from 13% to 0.4% for o3 and 8.7% to 0.3% for o4-mini. A separate realistic chat-deception evaluation improved less.',
     limitation: 'Covert actions are a proxy. Evaluation awareness increased and may explain some apparent improvement; disappearing visible failures do not prove changed underlying goals.',
     whyItMatters: 'Large, useful mitigations can coexist with unsolved questions about why they work.',
-    source: {url: 'https://openai.com/index/detecting-and-reducing-scheming-in-ai-models/', label: 'OpenAI / Apollo · results and situational-awareness caveats'},
-    additionalSources: [{url: 'https://arxiv.org/abs/2509.15541', label: 'Stress Testing Deliberative Alignment · paper'}],
+    source: {url: 'https://arxiv.org/html/2509.15541v1', label: 'Schoen et al. · v1, §5.1, §6.2 and Appendix P'},
+    additionalSources: [{url: 'https://openai.com/index/detecting-and-reducing-scheming-in-ai-models/', label: 'OpenAI / Apollo · illustrated research account'}],
     tags: ['scheming', 'training', 'mitigation', 'evaluation awareness'], claimIds: ['generalization', 'research', 'testing-gap'], relatedIds: ['in-context-scheming', 'alignment-faking'],
-    visual: {kind: 'comparison', labels: ['o3 before', 'o3 after'], values: [13, 0.4], unit: '%', caption: 'Aggregate covert-action rate in this study’s 26 OOD evaluations (>180 environments); evaluation-awareness caveat applies.'}, readingDepth: 'official-summary', reviewedOn: '2026-10-21',
+    visual: {kind: 'comparison', labels: ['o3 before', 'o3 after'], values: [13, 0.4], unit: '%', caption: 'Aggregate covert-action rate in this study’s 26 OOD evaluations (>180 environments); evaluation-awareness caveat applies.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-23',
   },
   {
     id: 'reasoning-models-monitoring', title: 'Detecting misbehavior in frontier reasoning models', shortTitle: 'Reasoning traces help, but can be hidden', year: 2025,

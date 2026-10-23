@@ -195,11 +195,13 @@ try {
 
     await check(page, 'progress-question-first', width, async () => {
       await room(page, 'progress');
-      await page.getByRole('button', { name: /Try next:/ }).click(); await paint(page);
-      await focused(page, '#learning-drills-title');
+      const invitation = page.getByRole('button', { name: /Try next:/ });
+      const returning = await invitation.count() > 0;
+      if (returning) { await invitation.click(); await paint(page); await focused(page, '#learning-drills-title'); }
+      else { await visible(page, page.locator('.ob-checkpoint-options>label').first()); }
       const question = await rect(page.locator('.ob-learning-current .ob-checkpoint'));
       const filters = await rect(page.locator('.ob-learning-topic-filter'));
-      assert(question.y > 0 && question.y < 450, 'Try next must reveal the current question before optional filters');
+      assert(question.y > 0 && question.y < (returning ? 450 : page.viewportSize()!.height), 'The current question is visible before optional filters; returning visitors are brought directly to it');
       if(width<=900) assert(filters.y > question.y + question.height, 'At compact widths the full topic atlas must follow the current question');
       else assert(filters.x+filters.width<=question.x+1, 'On desktop the topic atlas must sit beside the current question');
       return { question, filters };

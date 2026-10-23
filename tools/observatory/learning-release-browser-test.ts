@@ -72,7 +72,8 @@ try {
       const navigation=await page.locator('.ob-learning-question-nav').boundingBox();
       const prompt=await page.locator('.ob-checkpoint-options').boundingBox();
       assert(navigation&&prompt&&navigation.y>prompt.y+prompt.height,'The question comes before browsing controls');
-      await page.locator('.pc-next-invitation').focus();await page.keyboard.press('Tab');
+      assert.equal(await page.locator('.pc-next-invitation').count(),0,'Fresh practice leads directly to the question');
+      await page.locator('#learning-drills-title').focus();await page.keyboard.press('Tab');
       assert.equal(await page.locator('#practice-topic').evaluate(element=>element===document.activeElement),true,'Tab reaches the visible question controls before the optional atlas');
       assert.equal(await page.locator('.ob-map-topic').count(),LEARNING_TOPICS.length);
       for(const node of await page.locator('.ob-map-topic').all()){
