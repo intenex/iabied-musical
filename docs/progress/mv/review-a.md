@@ -6,6 +6,10 @@ Tools (no repo changes): an image-motion probe on the rendered mp4s (cuts, one-f
 
 Evidence stills (gitignored, local): `out/review/mv/review-a/` (JPEG). Each defect names its file.
 
+## Status (RESUME HERE for this review)
+- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). In progress: **No. 10**, the whole-film 2 fps sheets read in both aspects (16:9 from 90 s on, 9:16 0-270 s) and the motion probe run on the new render and the release; preliminary findings below, each still to be checked at 30 fps at full size. Not started: No. 17 (its motion probe and sheets were left running in the scratchpad), No. 16 (added by the director: special attention to the talking people).
+- Next on resume: 16:9 sheets 0-90 s of No. 10; 30 fps strips at 23.9, 63-65, 73.2-73.6, 94.9, 163.5-166.5 (9:16), 187.8, 225-228 (9:16), 238.4, 251.2; compare each with the release; finish No. 10's section; then Nos. 17 and 16.
+
 ## No. 07 Hopes and Copes (`hopes-and-copes-new-{720p,720x1280}.mp4`, vs the r1 release)
 
 **Verdict: at Nos. 01-03's level.** It now plays like No. 03: the cameras hold or make one slow move and cut on the words, the stamp lands crisp, and the debunker's shadow is a performer, not a sliding cut-out. Nothing is worse than the release except one small 9:16 pan (defect 4). The defects left are small and mostly inherited from the release.
@@ -29,3 +33,16 @@ Evidence stills (gitignored, local): `out/review/mv/review-a/` (JPEG). Each defe
 Not defects (checked and fine): the "gentlemen" kick (under 3 px, settles), the coda H crane (eased, peak ~4 px/frame), the patter flood and the tally insert, the five NOs, the burn and the end card, the 9:16 lyrics everywhere else (one or two lines, never over a face).
 
 Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 (the header) · Depth 4/4 · Camera 5/4.5 · Type 4/4 · Sync 4/4 · Idea 5/5 · Lyrics 4/4 (the 79.7 hand-off) · Clarity 4/4 · Style 4/4.
+
+## No. 10 Sixteen Hours (`sixteen-hours-new-{720p,720x1280}.mp4`, vs the r1 release): IN PROGRESS
+
+**Preliminary verdict: close to Nos. 01-03's level; to be confirmed.** At 2 fps in both aspects the film reads calm and clean: the long-exposure hall, the green-bar log, the darkroom and the guard all hold or make one slow move, and the release's whips are gone (probe, release to new: fast moves over 40 px/frame 2 to 1 in 16:9, 2 to 0 in 9:16; the release's 105.1-105.5 whip up to the skylight is now a hold and a slow crane). Sheets: `out/review/mv/review-a/10-sheet-{16x9,9x16}-NN.jpg`.
+
+### Preliminary findings (to verify at 30 fps, full size, against the release)
+- **9:16, 163.5-166.5 ("Every alarm is listening for a word", ch2):** the frame is nearly empty: 163.5 is black but for the lyric, then the alarm row is a thin band of tiny bells across the middle with black above and below (`10-sheet-9x16-11.jpg`). The subject is lost at phone size.
+- **9:16, 225.0-228.5 (outro, HOUR SIXTEEN):** the camera's timer dial sits cut off in the bottom-left corner under the caption, a fragment of a prop (`10-sheet-9x16-15.jpg`).
+- **Both, 251.0-251.2 (outro O6, the print out of the developer):** the ghost forearm and tongs read as a bright translucent cone across the tray for a few frames before the cut to the line (`10-sheet-9x16-16.jpg`, 251.0); the builder's own open item 5, maybe also a one-frame blend at the 251.2 cut (probe: frame 7537 a mix of its neighbours; the release's blend sat at 251.8).
+- **16:9, one-frame jumps in the printer close-ups at 63.0, 63.9, 65.0, 73.2, 73.6** (about 20 px in one frame between still frames): probably the paper's line feed stepping (a real printer does), but check that the camera isn't the thing that steps.
+- **9:16 23.9 and 187.8:** single-frame jumps of about 21 px (the hand at the timer; the ghost hand carrying the sheet into the developer). Check.
+- **16:9 238.4:** the loupe's slide reads at 44 px/frame; check it's the loupe, not the camera.
+- Same as the release, not new: the BEGIN flash at 31.2, the monitor's flicker at 53.5-53.8, the cut into the long exposure at 225.4 (two-frame blends of a light ramp).
