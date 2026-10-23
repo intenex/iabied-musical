@@ -1,4 +1,5 @@
 .ob-room-menu{display:none}
+.ob-app[data-theme="optical"] .ob-header .ob-room-menu-grid h2{font-size:12px;line-height:1.6;letter-spacing:.08em}
 @media(max-width:900px){
   .ob-header{flex-wrap:wrap;padding:17px 22px 0;gap:12px}
   .ob-header .ob-nav{display:none}

@@ -3,6 +3,7 @@ import {ConsequenceLabelLab} from './ConsequenceLabelLab.tsx';
 import {EmergentMisalignmentLab} from './EmergentMisalignmentLab.tsx';
 import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
 import {MonitoringEvidenceLab} from './MonitoringEvidenceLab.tsx';
+import {MonitorabilityInterventionLab} from './MonitorabilityInterventionLab.tsx';
 import {AlignmentFakingEvidenceLab} from './AlignmentFakingEvidenceLab.tsx';
 import {ScienceBenefits,ScienceResearchResource} from './ScienceBenefits.tsx';
 import { TaskHorizon } from './TaskHorizon.tsx';
@@ -217,6 +218,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
  if(study.id==='anti-scheming'&&!compact)return <AntiSchemingLab/>;
  if(study.id==='reasoning-models-monitoring'&&!compact)return <MonitoringEvidenceLab/>;
+ if(study.id==='monitoring-monitorability'&&!compact)return <MonitorabilityInterventionLab/>;
  if(study.id==='sleeper-agents'&&!compact)return <SleeperTriggerLab/>;
  if(study.id==='alignment-faking'&&!compact)return <AlignmentFakingEvidenceLab/>;
  if(study.id==='emergent-misalignment'&&!compact)return <EmergentMisalignmentLab/>;

@@ -3,6 +3,7 @@ import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryPrediction, learnEntryExample, 
 import { useHomeMotion } from './home-motion.ts';
 import { ChallengePreview } from './ChallengePreview.tsx';
 import { TestCluePreview } from './TestCluePreview.tsx';
+import { DecidePreview } from './DecidePreview.tsx';
 import { FutureAccessPreview } from './FutureAccessPreview.tsx';
 import './home-route-illustration.css';
 
@@ -12,6 +13,7 @@ const COPY: Record<string, { action: string; undo: string; before: string; after
 };
 
 export function HomeRouteIllustration({ kind }: { kind: string }) {
+  if (kind === 'decide') return <DecidePreview />;
   if (kind === 'build') return <BuildPreview />;
   if (kind === 'test') return <TestCluePreview />;
   if (kind === 'challenge') return <ChallengePreview />;
