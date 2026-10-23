@@ -67,8 +67,9 @@ const SUN = { start: 0.3, climbed: 0.47, end: V1_END.sun };
 /** the parcels turning to earth (view param `field`): from → to, over ["work", "The"(4)] */
 const FIELD = { from: 0.86, to: V1_END.field };
 /** the caption slips: box as fractions of the image area (l = 16:9, p = 9:16) */
-const SLIP_STAFF = { l: { x: 0.04, y: 0.05, w: 0.36, h: 0.13 }, p: { x: 0.05, y: 0.05, w: 0.66, h: 0.09 } };
-const SLIP_FARMS = { l: { x: 0.04, y: 0.2, w: 0.36, h: 0.15 }, p: { x: 0.05, y: 0.15, w: 0.66, h: 0.1 } };
+// (16:9: top right, on open sky: top left they covered the swallows on the wire at the gate and the pole's top)
+const SLIP_STAFF = { l: { x: 0.54, y: 0.05, w: 0.36, h: 0.13 }, p: { x: 0.05, y: 0.05, w: 0.66, h: 0.09 } };
+const SLIP_FARMS = { l: { x: 0.54, y: 0.2, w: 0.36, h: 0.15 }, p: { x: 0.05, y: 0.15, w: 0.66, h: 0.1 } };
 /** how long the slips stay after the last line ends */
 const SLIP_HOLD = 1.6;
 
