@@ -28,6 +28,10 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 const SKIN = 0xc39a80;
 /** PRESS's thumb (ay-hand: metacarpal flex toward the palm, swing, roll; MCP and IP flex): raised and spread so it
  *  rides beside the cap, never into it (render/qa-contact.ts and build.ts poseHand's dome check prove it) */
+/** PRESS's fingers (rad: knuckle base + per finger, middle joint base + per finger, end joint): relaxed and a little
+ *  curled, the pinky most, as a hand pressing down with its heel holds them (mv-14: they were straight, bent back a
+ *  little at the knuckles: a flat board of fingers) */
+const PRESS_FINGERS = { mcp: [0.02, 0.05] as [number, number], pip: [0.3, 0.06] as [number, number], dip: 0.16 };
 const PRESS_THUMB = { flex0: -0.3, swing: -0.3, roll: -0.25, flex: [0.1, 0.07] as [number, number] };
 const POSES = (() => {
   const lift = restPose();
@@ -37,7 +41,7 @@ const POSES = (() => {
   lift.thumb = { flex0: 0.2, swing: 0.2, roll: -0.2, flex: [0.25, 0.2] };
   const press = clonePose(lift);
   press.fingers.forEach((f, i) => {
-    f.flex = [-0.12 + 0.03 * i, 0.18 + 0.04 * i, 0.08];
+    f.flex = [PRESS_FINGERS.mcp[0] + PRESS_FINGERS.mcp[1] * i, PRESS_FINGERS.pip[0] + PRESS_FINGERS.pip[1] * i, PRESS_FINGERS.dip];
   });
   // the thumb spread out level with the palm, clear of the dome (mv-14: it hung down and sank into the red cap)
   press.thumb = { ...PRESS_THUMB, flex: [...PRESS_THUMB.flex] as [number, number] };
