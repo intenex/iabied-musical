@@ -90,8 +90,8 @@ const SHOT = { fov: 30, pfov: 46 };
 /**
  * 9:16: ONE BEAT PER FRAME (the cloth across the middle, filling the width, the lyric tape under its hem). Regions
  * framed with portraitW 1 (the region's own width fills the frame):
- *   L3  the un-write caption while it's stitched, held in L2's own framing (no jump cut: the same lens carries on
- *       from the unpicking), then a cut at UNWRITE_DUR + P_CUT to the middle of the table, held (P_TABLE);
+ *   L3  the un-write caption stitched and the table under it, held in L2's own framing (no jump cut: the same lens
+ *       carries on from the unpicking; P_TABLE_CUT off);
  *   L4  the living in the border until just after "voice", then cut to the inspectors counting (P_COUNT);
  *   L5  the counting until the gold caption starts, then cut to AND THERE WAS NO / NUCLEAR WAR alone (P_AFTER),
  *       for its whole stitch and hold.
@@ -101,6 +101,8 @@ const SHOT = { fov: 30, pfov: 46 };
 const AIR = { base: 0.012, rise: 0.022, macro: 0.0, label: 0.0 };
 const P_CUT = 0.25;
 const P_TABLE: Region = { panel: 'p2', x: 1.82, y: 0.2, w: 0.86, h: 0.2 };
+/** 9:16 L3: cut to P_TABLE at UNWRITE_DUR + P_CUT (off since the polish pass: a jump cut onto nearly the same framing) */
+const P_TABLE_CUT = false;
 const P_VOICE_HOLD = 0.45;
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
@@ -197,7 +199,9 @@ const section: CinemaSection = {
     } else if (k === 2) {
       const tc = T.unwrite + UNWRITE_DUR + P_CUT;
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SEA, R_SEA2, t, T.we, T.if), { ...SHOT, sideK: ANGLE.l3 });
-      else if (ft < tc) shootRegion(cin, R_CAP2, { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
+      // 9:16: held in the unpicking's own framing (the whole panel a band across the tall frame: the un-write caption
+      // stitched, the table and the hotline under it); the old cut to P_TABLE at tc was a 0.15 m jump cut
+      else if (ft < tc || !P_TABLE_CUT) shootRegion(cin, R_CAP2, { ...SHOT, aperture: 0.003, sideK: ANGLE.l2, portraitW: 0.72 });
       else shootRegion(cin, P_TABLE, { ...SHOT, ...PFULL, sideK: ANGLE.l3 });
       for (let i = 0; i < 4; i++) unpickNeedle(i, `war.missile.${i * 2}`, t, T.we, T.we + MISSILES_OUT_DUR);
       stitchNeedle(4, 'work.talk', ft, t);

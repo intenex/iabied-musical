@@ -22,6 +22,12 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 
 Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pickups, hold-back for lines that run past a downbeat); the times above are what it gives for this take.
 
+## The polish pass (2026-10-23, mv-19; docs/progress/mv/19.md)
+- **Calm cameras.** A shot holds still or makes one slow, eased move; a change of picture is a clean CUT a few frames before its word (each section's `CUT` / `CUT_LEAD`), chosen on `sub.frameT`. No whips, no kicks or handheld on hits (`KICK`, `DART_KICK`, `HIT_KICK`, `KICK_PUSH` are 0), no camera following discrete steps.
+- **`sections/cam.ts`** holds the helpers: `mj` / `ease` (minimum-jerk), `glide(t, keys)` (a monotone path through keyed values, still at its ends: the bridge's walk, v1's fall-to-tag), `steady(f, t, lo, hi)` (rounds off any corner in a path), `cutAt`.
+- **Check a camera change** with the probe: `npx tsx tools/mvqa/campath.mts --video life-3d --base http://127.0.0.1:<port> --from <s> --to <s> [--w 216 --h 384] > cam.jsonl; python3 tools/mvqa/camana.py cam.jsonl` (calm is under ~25 px/frame; no whips, no pops).
+- **Gold that must read** (the three payoffs) is couched bold: `width` on a gilt text (v1's SHE LIVED 0.0046, Panel 2's `GOLD_BAND.giltW`, Panel 5's `GOLD_W`, Panel 7's `GILT_W`); the two big ones sit on walnut banderoles (`GOLD_BAND`, `P5.goldGround`).
+
 ## Shared words (director)
 `copy.ts` › `SHARED`:
 - the slate and the museum's title board;
@@ -47,24 +53,24 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 ### Shots
 | time (word) | file · shot | what | constants |
 |---|---|---|---|
-| 0 | intro · S1 | low over the floor at the west end: the east window's hairline of dawn, E's frame silhouetted, a needle's glint; slow push | `S1`, `NEEDLE_GLINT` |
+| 0 | intro · S1 | low over the floor at the west end: the east window's hairline of dawn, E's frame silhouetted, a needle's glint; slow push (the final opens on the same image in full morning: final.ts `HALL_EAST`) | `S1`, `NEEDLE_GLINT` |
 | ≈7.2 (the swell) | intro · S2 | the rise to the title board, held still ≥ 2.5 s | `SWELL` (a-time.ts), `S2` |
-| 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END) | `GLIDE_T0`, `S3` |
+| 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END), far enough from the wall to stay calm (≈30 px/frame) | `GLIDE_T0`, `S3` |
 | 16.73 (v1 downbeat) | v1 · S1 | Panel 4 square-on: the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1` |
-| "tore" 20.36 | v1 · S2 | the whip to the airliner parted; its torn threads stitch in | `WHIP`, `S2`, `CUT_IN` |
-| "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), to the snowy slope | `S3`, `P4.fuse` |
-| "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle; held on "Easy call." | `S4`, `TAG` |
-| "lived." 33.46 | v1 · S5 | SHE LIVED in couched gold beside the tag (gilt needle), AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `LIVED` |
-| "Walked" 34.34 | v1 · S6 | her walk with a stick: the stepped stitched flipbook (short shutter) | `WALK`, `P4.walk` |
-| "All" 38.62 | v1 · S7 | the lower border: the living dog past the dead lion; push on "living" | `S7`, `P4.dogLion` |
-| "hope," 41.46 (+0.35) | v1 · S8 | the labels on the wall: Ecclesiastes (border) and Panel 4's (9:16: one, then the other) | `LABELS` |
+| "tore" 20.36 | v1 · S2 | a cut to the airliner parted; its torn threads stitch in; a slow drift | `CUT`, `S2`, `CUT_IN` |
+| "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), drifting on to the tag in the same glide | `S3`, `P4.fuse` |
+| "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle (the glide arrives on it, no jump) | `S4`, `TAG` |
+| "Easy" 31.94 → "lived." 33.46 | v1 · S5 | one slow pull back to the tag and the linen beside it; SHE LIVED couched in gold on "lived." (gilt needle), held whole to "limp"; AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `PULL_LAND`, `LIVED` |
+| "limp" 35.04 | v1 · S6 | a cut to her walk in a still frame: eight figures stitched one after another along the row, her days passing (the cap off, the hair greying: v1-panel `AGE`); 9:16 the first four, then a cut to the last four | `WALK`, `walkStart`, `P4.walk`, `AGE` |
+| "All" 38.62 | v1 · S7 | a cut to the lower border: the living dog past the dead lion; a slow push on "living" | `S7`, `P4.dogLion` |
+| "hope," 41.46 (+0.35) | v1 · S8 | a cut to the labels on the wall: Ecclesiastes (border) and Panel 4's, high, the tape under them (9:16: one, then a cut to the other) | `LABELS` (`aimDrop`) |
 
 ### Recipes
 - **Move a hit:** every time is a word from `a-time.ts` (`v1Times`) plus a named constant at the top of `v1.ts`.
 - **Change a word:** Panel 4's are `SHARED.panels.fall` (the director's); the chronicle's are `A_INTRO.chronicle`.
 - **Move or redraw a motif on Panel 4:** `v1-panel.ts` › `P4` (panel-local metres: x from the panel's west edge, y from the hem). Ids: `fall.plane.whole/parted`, `fall.fuse.<k>`, `fall.tag.*`, `fall.lived`, `fall.cap.*`, `fall.walk.<k>`. The dog and lion sit in wl-d's border (`BORDER_PANEL.p4`, panel x 3.95 = `P4.dogLion`).
 - **Re-frame a shot:** `squareEye(x, y, dist)` with the shot's constants; 16:9 / 9:16 distances side by side (`dist` / `pdist`).
-- **The flipbook's pace:** `WALK.frames` (output frames per figure); its shutter is in `shutter` (0.2 while it runs).
+- **The walk's pace:** `WALK.dur` (each figure's stitching) and `WALK.end`; figures start evenly from the cut on "limp" (`walkStart`). Her ageing along the row: `AGE` in v1-panel.ts.
 - **Look-dev the kit:** `npx tsx render/frames.ts --video life-3d --at 2 --q "&wlt=200&wlp=p7&wlx=2.0&wld=0.2" --out <dir>` (light at song time `wlt` on a test plan; `&wlplan=p4` for Panel 4; toggles `wlfz`, `wldec`, `wllin`, `wlmote`, `wlroom`, `wlsky`, `wlmeter`).
 
 ### wl-stitch API (summary; the full header is in the file)
@@ -84,15 +90,15 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 | time (word) | file · shot | what | constants |
 |---|---|---|---|
 | 44.62 (section) | v2 · S1 | Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, two soldiers walking home | `R_1945`, `R_1945b` |
-| "H-bomb" 47.84 | v2 · S2 | 1952: on "second" the second sun stitched (cloud, then the sun); truck to the ship; on "shore" THESE MEN WONDER AT A SECOND SUN | `SECOND_DUR`, `WONDER_CAP_DUR`, `R_ISLAND`, `R_SHIP` |
-| "Anyone" 52.82 | v2 · S3 | Panel 2, the war stitched in advance; the caption stitched as sung, WAR on "war" | `CAP_A_LEAD`, `WAR_DUR`, `CAP_B_DUR`, `R_WAR_W/N` |
-| "They were right" 58.58 | v2 · S4 | THE FIRE ("fire,"), THE FALLOUT ("fallout,"), THE DEAD ("dead") | `TAG_DUR`, `R_FIRE`, `R_FALLOUT`, `R_DEAD` |
+| "H-bomb" 47.84 | v2 · S2 | 1952: on "second" the second sun stitched (cloud, then the sun), held on the island; a cut on "shore" to the ship, THESE MEN WONDER AT A SECOND SUN (9:16 holds ship and caption whole) | `SECOND_DUR`, `WONDER_CAP_DUR`, `R_ISLAND`, `R_SHIP`, `R_SHIP_P`, `CUT` |
+| "Anyone" 52.82 | v2 · S3 | Panel 2, the war stitched in advance; the caption stitched as sung, WAR on "war"; the follow is one steadied path that comes to rest on the caption (9:16 on WAR) | `CAP_A_LEAD`, `WAR_DUR`, `CAP_B_DUR`, `R_FOLLOW` (`steady`), `SETTLE_*` |
+| "They were right" 58.58 | v2 · S4 | THE FIRE ("fire,"), a cut on "the" to THE FALLOUT ("fallout,"), a cut on the third "right" to THE DEAD ("dead"), each held | `TAG_DUR`, `R_FIRE`, `R_FALLOUT`, `R_DEAD` |
 | "They were only wrong" 65.42 | v2 · S5 | close on WAR; a needle lifts its stitch on "decide" | `NEEDLE_IN`, `LIFT_WINDOW`, `R_WORD_A/B` |
 | 86.94 (pickup) | ch1 · L1 | Panel 2 wide; WAR drawn out | `WAR_OUT`, `R_WIDE` |
 | "breath" 90.62 | ch1 · L2 | close on the caption; the rest of it drawn out; holes and ink left | `CAP_OUT_DUR`, `R_CAP` |
 | "We can un-write" 94.26 | ch1 · L3 | missiles drawn out; HERE THEY UN-WRITE …; the long table, HERE THEY TALK FOR FORTY YEARS; the hotline | `MISSILES_OUT_DUR`, `UNWRITE_DUR`, `TALK_AT/DUR`, `HOTLINE_AT/DUR`, `R_SEA` |
 | "If we lift up our voice" 97.64 | ch1 · L4 | the dead drawn out of the border, the living stitched with hands raised by "voice" | `DEAD_OUT_DUR`, `VOICES_LEAD`, `R_BORDER` |
-| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES, AND THERE WAS NO NUCLEAR WAR in gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `AFTER_AT/DUR`, `R_SIGN` → `R_AFTER` (the gold caption whole, two lines: `P2X.after`) |
+| "Where there's life" (2nd) 100.38 | ch1 · L5 | HERE THEY SIGN, HERE THEY COUNT EACH OTHER'S MISSILES; a walnut banderole laid, then AND THERE WAS NO NUCLEAR WAR couched on it in bold gold | `SIGN_AT/DUR`, `COUNT_AT/DUR`, `BAND_DUR`, `AFTER_AT/DUR`, `R_SIGN` → `R_AFTER`; v2-panel `P2X.after`, `GOLD_BAND` |
 | "It's not over" 103.84 | ch1 · L6 | the museum label under Panel 2, held | `LABEL_X` |
 | "Rise" 107.96 | ch1 · L7 | the pull back along the hall; the dawn's second step | `RISE_FROM`, `RISE_TO` |
 | "And win" 114.18 | ch1 · L8 | macro: city B whole, the holes and ink of the flames that never burned, in the sun's first raking light | `R_HOLES` (set from the fire's bounds) |
@@ -102,7 +108,8 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 - **Change a caption:** `copy.ts` › `SHARED.panels.bombs` / `.war`; the war caption's split follows `SHARED.panels.war.fate` automatically.
 - **Move or redraw a motif:** `v2-panel.ts` (`P1`, `P2X` hold every position, panel-local metres). Ids say what is scheduled or unpicked: `war.*` (the fate), `work.*` (the work), `p1.*`, `p2.*`.
 - **Re-frame a shot:** the `R_*` regions (panel-local centre and the size that must fit above the lyric tape); `b-shot.ts › regionPose` handles both aspects.
-- **9:16 is one beat per frame** in ch1's L3–L5: the `P_*` regions and `P_CUT` / `P_VOICE_HOLD` at the top of `ch1.ts` (un-write caption alone → the table; the voices → the counting; the counting → the gold caption alone).
+- **9:16 is one beat per frame** in ch1's L3–L5: the `P_*` regions and `P_CUT` / `P_VOICE_HOLD` at the top of `ch1.ts` (the un-write caption in the unpicking's own framing `R_CAP2` → a cut to the table `P_TABLE`, held; the voices → the counting; the counting → the gold caption alone).
+- **HERE A HOTLINE IS STRUNG** sits on two short lines west of the un-write caption: `P2X.hotlineCap`.
 - **Change a shot's angle:** `ANGLE` at the top of `v2.ts` / `ch1.ts` (the eye's offset along the cloth as a fraction of its distance; + from the east). In 9:16 a region keeps half its width (`portraitW`).
 - **The ink under the unpicked war:** `GHOST_INK` in `ch1.ts` (the un-write caption is stitched over it).
 - **Look at a plan without the browser:** import it in a scratch tsx script, `planToSVG(plan)`, `rsvg-convert`.
@@ -121,21 +128,20 @@ Files: `sections/v3.ts`, `alone.ts`, `ch2.ts` (the shots), `sections/v3-panel.ts
 | time (word) | file · shot | what | constants |
 |---|---|---|---|
 | 121.54 (pickup "Cuban") | v3 · ship | the destroyer on its Bayeux sea; HERE DEPTH CHARGES FALL ON A SUBMARINE on "Cuban Missile Crisis,"; the drums sink one under the other from "Missile"; the bursts and a camera kick on "Crisis," | `FRAMES.ship`, `KICK`, `KICK_TAU`; v3-panel `FALL`, `BURSTS` |
-| "Crisis," + 1.05 | v3 · sub | along the cut-away submarine to the bow tube; the warhead and A NUCLEAR TORPEDO on "nuke:" | `SUB_CUT_AFTER_CRISIS`, `FRAMES.sub` |
-| "three" 125.48 | v3 · rule | the three officers and HERE THREE OFFICERS MUST ALL AGREE TO FIRE (9:16: two holds under the caption) | `FRAMES.rule`, `RULE_PAN` |
+| "Crisis," + 1.05 | v3 · sub | a short, slow move along the cut-away submarine to the bow tube; the warhead and A NUCLEAR TORPEDO on "nuke:" | `SUB_CUT_AFTER_CRISIS`, `FRAMES.sub` |
+| "three" 125.48 | v3 · rule | the three officers and HERE THREE OFFICERS MUST ALL AGREE TO FIRE (9:16: two holds under the caption, a cut on "had") | `FRAMES.rule`, `HOLD_PUSH` |
 | "Two" 128.46 | v3 · launch | LAUNCH on "said", LAUNCH on "launch." (banderoles up through the hull into the sky) | `FRAMES.launch` |
-| "said" (2nd) 130.46 | v3 · no | the third officer's arm stitched up on "no.", NO; the hold on the hand; AND NOBODY FIRED on "One voice," | `NO_CUT_WORD`, `FRAMES.no` |
-| "here" 132.30 | v3 · hall | the pull back off the hand to eye level along the hanging toward the crossing screen and the east window (the dawn's third step) | `PULL_DUR`, `HALL_END` |
-| 135.12 (pickup "Wouldn't") | alone · row | the truck along the houses; IS IT ONLY ME? worked one after another to "die"; the caption | `FRAMES.row`; alone-panel `P5.houses`, `P5.scroll` |
-| "But" 141.38 | alone · round | the swing round the screen's free end (south, past its post) to the back, landing on "alone," | `ROUND_LAND`, the arc in `camera()`; shutter 0.25 |
-| "alone," 143.20 | alone · back | the back: knots, the mirrored work, ONE THREAD from window to window (wl-stitch backThread) | `FRAMES.back`; alone-panel `panel5Back` |
+| "said" (2nd) 130.46 | v3 · no | the third officer's arm stitched up on "no.", NO; held on the hand; a cut on "One voice," to AND NOBODY FIRED beside it, held | `NO_CUT_WORD`, `FRAMES.no` |
+| "here" 132.30 | v3 · hall | a cut to the hall at eye level along the hanging toward the crossing screen and the east window, one slow push (the dawn's third step) | `HALL_PUSH`, `HALL_END` |
+| 135.12 (pickup "Wouldn't") | alone · row | one slow truck along the houses to "alone,"; IS IT ONLY ME? worked one after another; the caption | `FRAMES.row`; alone-panel `P5.houses`, `P5.scroll` |
+| "alone," 143.20 | alone · back | a cut to the back: knots, the mirrored work, ONE THREAD from window to window (wl-stitch backThread) | `ROUND_LAND`, `FRAMES.back`; alone-panel `panel5Back` |
 | "Twenty" 148.68 | alone · sign | the letter (its head on "Twenty"), the signatures faster and faster to "names", the pull back; HERE OVER A THOUSAND … on "thousand" | `FRAMES.sign`; alone-panel `SIGN_POW`, `P5.sigs`, `P5.field` |
 | "Asking" 155.56 | alone · label | Panel 5's label on a lectern before the screen (9:16: the card edge to edge, drifting down it) | `LECTERN_AT` |
-| "You're" 161.06 | alone · reveal | the screen in the sun from behind (ramped from 0), the one thread's shadow joining houses and signatures; a walnut band laid on "You're not", THEY WERE NOT ALONE couched in gold on it on "alone!" (its own work: no back threads), the push in to the gold, metered on it, no sunlit air | `BACKLIT`, `REVEAL_PAN`, `REVEAL_EXPOSURE`, `FRAMES.web/gold`; alone-panel `P5.gold`, `P5.goldGround`, `GOLD_W` |
+| "You're" 161.06 | alone · reveal | the screen in the sun from behind (ramped from 0), the one thread's shadow joining houses and signatures; a walnut band laid on "You're not", THEY WERE NOT ALONE couched in bold gold on it on "alone!" (its own work: no back threads); one slow push from the screen to the houses and the gold (9:16: one slow pan along the band), metered on the gold, no sunlit air | `BACKLIT`, `REVEAL_FROM`, `REVEAL_END`, `REVEAL_EXPOSURE`, `FRAMES.gold` (9:16); alone-panel `P5.gold`, `P5.goldGround`, `GOLD_W` |
 | 163.04 | ch2 · houses | four houses, a person stepping out of each on "Where there's life, there's hope"; HERE THEY COME OUT OF THEIR HOUSES | `FRAMES.houses`; ch2-panel `P6.houses` |
 | "Where" (2nd) 166.68 | ch2 · forms | the needle works east walker by walker, each a step on in the stride (the stitched flipbook) | `FRAMES.forms`; ch2-panel `needleTimes` |
 | "We" 170.26 | ch2 · find | HERE THEY FIND EACH OTHER on "un-write"; each group's name as it's finished | `FRAMES.find`; ch2-panel `groups()` |
-| "If" 173.64 | ch2 · voice | the head's poles rise and the banners are worked on "lift … voice"; HERE THEY LIFT UP THEIR VOICE; a push on each kick (onsets) | `FRAMES.voice`, `KICK_PUSH`, `KICK_TAU`; ch2-panel `P6.poleRise`, `P6.banner` |
+| "If" 173.64 | ch2 · voice | the head's poles rise and the banners are worked on "lift … voice"; HERE THEY LIFT UP THEIR VOICE; a still frame (`KICK_PUSH` 0) | `FRAMES.voice`; ch2-panel `P6.poleRise`, `P6.banner` |
 | "Where" (3rd) 176.34 | ch2 · label | Panel 6's label on the wall under the procession (in shade) | `LABEL_X`, `LABEL_EXPOSURE` |
 | "It's" 179.72 | ch2 · edge | the working edge: walkers only in ink; the needle stitches the next one ("not over, not done") | `FRAMES.edge`; ch2-panel `P6.inkN` |
 | "Rise" 183.82 | ch2 · hall | low along the procession, craning up and back on the held "humanity" | `HALL_WIDE` |
@@ -161,12 +167,12 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 ### Bridge · 190.88–216.72 (Panel 7, p7 = x 36.5–42.5 on the north wall)
 | time (word) | shot | on screen | constants |
 |---|---|---|---|
-| 190.88 → "Live" −0.3 | B0 | HERE THEY SPEAK UP, WRITE AND VOTE: two talking, a letter posted, a ballot cast (the caption's order); the talkers by "up", the letter and ballot by "done" (192.38); 9:16 whips from the talkers to the letter and ballot after "up", each under its half of the caption | `VIEW.speak/speakB` |
-| "Live" (194.90) | B1 | whip to AND THEN THEY LIVE WELL, couched in gold to "well!" +0.4 | `WHIP`, `VIEW.well` |
-| "Bathe" 196.56 · "read" 198.24 · "play" 199.82 · "teach" 201.14 · "sing" 201.96 | B2 | a whip onto each vignette, arriving on its word; each stitched as it's sung (the tennis ball's flight to "tennis") | `VIEW.*`, `steps()` |
-| "Laugh" 203.22 → "darts" 208.66 | B3 | the pub; the lens leans to the board from "pint"; the dart's flight from "game"; the dart and a kick on "darts" | `DART_KICK` |
-| "Let" 209.92 → "Not" 213.92 | B4 | the pull back from the pub to a view along the wall from the east (every vignette receding in the sun, the windows), then in to the homework, the kitchen dance, the old man and his cat as HERE IT FINDS THEM DOING HUMAN THINGS is stitched by "human" | `PULL` |
-| "Not" 213.92 → 216.72 (and on into the prayer to ≈218.0) | B5 | the frightened sheep in the lower border, in the shade just east of the sun patch's edge (Panel 7 x 5.0; the people in the sun beside them), then down to Panel 7's label (Lewis) from "frightened" to "in" | `SHEEP`, d-label-shot `P7_LABEL_X`, `HOLD0`, wl-border `BORDER_PANEL.p7` |
+| 190.88 → "Live" | B0 | HERE THEY SPEAK UP, WRITE AND VOTE: two talking, a letter posted, a ballot cast (the caption's order); the talkers by "up", the letter and ballot by "done" (192.38); a slow push (9:16: a cut after "up" to the letter and ballot) | `VIEW.speak/speakB`, `cuts9` |
+| "Live" (194.90) → "Let" | WALK | 16:9: one slow walk east along the panel (no whips): AND THEN THEY LIVE WELL couched in gold to "well!" +0.4, then bath time ("Bathe"), reading ("read"), tennis ("play": the ball's flight), teaching ("teach,"), singing ("sing") pass the frame's middle as each is sung and stitched; it settles on the pub ("Laugh"), leans to the board from "pint"; the dart lands on "darts" in a still frame. 9:16: one vignette per frame, a clean cut on each word | `WALK` (keys: word + dt → panel-x), `LEAN`, `CUT`, `VIEW.*`, `cuts9` |
+| "Let" 209.92 → "doing" | FAR | 16:9: the wall from the east, every vignette receding in the sun, held (a slow push) | `PULL`, `PUSH` |
+| "doing" 211.58 → "Not" | FINDS | the homework, the kitchen dance, the old man and his cat, HERE IT FINDS THEM DOING HUMAN THINGS stitched in this shot (9:16: from "Let", then a cut on "human" to the old man and his cat) | `FINDS_STITCH`, `VIEW.finds/findsB` |
+| "Not" 213.92 → "in" | SHEEP | the frightened sheep in the lower border, in the shade just east of the sun patch's edge (Panel 7 x 5.0; the people in the sun beside them), a slow push | `SHEEP`, wl-border `BORDER_PANEL.p7` |
+| "in" 215.52 → 216.72 (and on into the prayer to ≈218.0) | LABEL | a cut to Panel 7's label (Lewis), held (9:16: a cut between its block groups) | d-label-shot `P7_LABEL_X`, `HOLD0`, `READ9_SECOND` |
 
 ### Prayer · 216.72–240.10 (the sampler on the south wall, x 37.5; then E's frame)
 | time (word) | shot | on screen | constants |
@@ -176,7 +182,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 | "Fade" → "And" 229.58 | P2 | locked-off time-lapse: line 4 on its words, then from "forgotten" the days: the east window's patch slides across (`LAPSE_AZ`, `LAPSE_ALT`, `LAPSE_SUN`), the rest is finished (`RUSH`), the colours fade (the kit's `w.fade`, to `FADE_END`), dust on the glass (`DUST_END`); exposure × `LAPSE_EXPOSURE` | `DAYS` |
 | "And" 229.58 → "But" −2.75 | P3 | tilt down the faded verse to the house, the family, their dog, the apple trees, WROUGHT BY ALL OF US WHO WARNED | `LABEL_LEAD` |
 | → "But" 236.36 | P4 | the sampler's label ("Its colours have faded in the sun, as its makers hoped") | |
-| "But" → 240.10 | P5 | E's frame, macro on the IF's first stitch (`anchor('ifStart')`): `pierce` 0→`PIERCE_MAX` from "not" (236.80) over `PIERCE_DUR`, `pull` 0→1 from "nothing." to the key change's hit (239.26, the first band onset after "nothing."), a kick on the hit, the gold I is couched as the thread is drawn and is whole on the hit (`stitch.if` → `FRAME.ifSplit` from `I_FROM_PULL` of the pull; E's final starts from the same constant), then the lens pulls back to the whole IF over `MACRO.revealDur` as the dawn floods (A's step 5); E's final cuts in at 240.10 | `MACRO`, `MACRO_AP`, `HIT_KICK` |
+| "But" → 240.10 | P5 | E's frame, macro on the IF's first stitch (`anchor('ifStart')`): `pierce` 0→`PIERCE_MAX` from "not" (236.80) over `PIERCE_DUR`, `pull` 0→1 from "nothing." to the key change's hit (239.26, the first band onset after "nothing."), the gold I is couched as the thread is drawn and is whole on the hit (`stitch.if` → `FRAME.ifSplit` from `I_FROM_PULL` of the pull; E's final starts from the same constant); the lens holds through the hit as the dawn floods (A's step 5; no kick, no pull back: `MACRO.reveal` false); E's final cuts in at 240.10 | `MACRO`, `MACRO_AP`, `HIT_KICK` (0) |
 
 ### wl-label (the museum labels; everyone uses it)
 - `await WlLabel.create(cin, { label, id, width?: 0.30, height?, body?: 0.0085, medium?, res? })` → `lab.set({ pos (wall point behind the card), yaw?, … })`; `lab.w/h`, `lab.face(u, v)`, `lab.normal()`, `lab.frameOn({ fov, aspect, fill?, offset?, box? })`, `lab.blockAt(k)` (0 heading, 1 object line, paragraphs, last = the AI line).
@@ -192,7 +198,7 @@ Files: `sections/bridge.ts`, `sections/bridge-panel.ts` (Panel 7's stitch plan),
 ### 9:16 (director round 2)
 - One vignette at a time fills the tall frame's width: `VIEW[*].x9/w9` in bridge.ts; the cloth's hem at `HEM9` of the frame, the lyric tape just under it.
 - Captions wrap narrow over their own vignette in 9:16: `CAP9` in bridge-panel.ts (centre, width). The first, the pub's and the last captions are stitched in two halves there, split after `BRIDGE_COPY.speakSplitAfter / pubSplitAfter / findsSplitAfter` (copy.ts, D block; no new words), ids `life.speak.vote.cap`, `life.pub.game.cap`, `life.finds.human.cap`. `panel7(portrait)` builds the plan per aspect.
-- Labels are printed narrower in 9:16 (`LABEL_W` in d-label-shot.ts) and read a group of blocks at a time (`readBlocks`: the heading and the paragraph, then the gloss and the AI line; `READ9_SECOND` in d-label-shot.ts and prayer.ts sets the step), the group's top at `TOP_FRAC` of the frame so the lyric keeps the bottom.
+- Labels are printed narrower in 9:16 (`LABEL_W` in d-label-shot.ts) and read a group of blocks at a time (`readBlocks`: the heading and the paragraph, then a clean cut to the gloss and the AI line; `READ9_SECOND` in d-label-shot.ts and prayer.ts sets the cut), the group's top at `TOP_FRAC` of the frame so the lyric keeps the bottom.
 
 ### Recipes
 - **Move a hit:** every hit is a word in `d-time.ts` (`dTimes(ctx)`, fallbacks in `FB`); the lead/lag constants are at the top of `bridge.ts` / `prayer.ts`.
@@ -217,11 +223,11 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 | "But" 79.16 | ai · macro | IT up close: only ink, not one stitch; its scroll above the tape | `CUT.macro` |
 | "yet," end 81.81 | ai · label | the museum label on its stand (`LABEL_KIT.lastMedium`); 9:16 frames its last paragraph and AI line | `LABEL_LIFT`, `LABEL_EXPOSURE`, `LABEL_BOX` |
 | "decide" 83.88 | ai · needle | the needle threaded with gold, parked right of the inked IF, held to the chorus | `CUT.needle`, `FRAME.needle` (wl-frame) |
-| 240.10 (section) | final · hall | along the north wall, the chronicle receding in the low sun (the key change's hit is D's, 239.26) | `HALL_WIDE` |
+| 240.10 (section) | final · hall | the film's first image again in full morning: low at the west end, down the long hall to the great east window and the frame, the hanging in the sun; one slow push (the key change's hit is D's, 239.26) | `HALL_EAST` |
 | "Where" (breath) 244.92 | final · if | the gold IF couched letter by letter (outline, then fill), the needle at the working edge | `IF_COUCH`, `FRAME.ifSplit`, `FRAME.ifLine` |
-| "We" 249.06 | final · holes | the 1952 needle holes of Panel 2 (a missile's trail) in the sun | `HOLES` (`HOLES.missile` picks the trail) |
-| "fate" 250.12 | final · ink | the inked race on the last panel: the fate already written | `CUT.ink` |
-| "If" 252.50 | final · voices | Panel 2's lower border: the living stitched with hands raised as the camera passes | `VOICES` (shutter 0.3) |
+| "We" 249.06 | final · holes | Panel 2 in the sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN over the unpicked war's holes and ink, the table below; a slow push | `UNWRITE` |
+| "fate" 250.12 | final · ink | the inked race on the last panel, held: the fate already written | `CUT.ink` |
+| "If" 252.50 | final · voices | Panel 2's lower border, held: the living stitched with hands raised one after another (9:16 the whole register) | `VOICES`, `VOICES_HOLD` |
 | "Where" (life, 2nd) 255.24 | final · borders | the last panel's upper border: the callbacks (01 ice, 06 nest, 12 birds, 14 reactor, 17 ladder, 18 chip) | `BORDERS` |
 | "It's" 258.58 | final · thesis | the thesis stitched in walnut, letter by letter; IT still only ink (9:16: the IF and the whole thesis) | `THESIS`, `THESIS_P` |
 | "Rise" 262.72 | final · rise | the camera on the line from the stitched sun to the real one, following it as it climbs; the sun a disc through the linen behind the gold IF; the stitched sun couched (9:16: the IF alone) | `SUNLINE`, `SUN_STITCH`, `FRAME.bloom`, `RISE_BACK`, `RISE_BLOOM`, `AIR`, `FRAME.ifAloneW` |
@@ -243,6 +249,7 @@ Files: `sections/ai.ts`, `sections/final.ts`, `sections/outro.ts`, `sections/e-t
 - **Glare or haze on the IF:** the hall's sunlit air per shot is `AIR` (final) / `AIR_SILL` (outro); the panel's backlight is the frame state's `back` (`RISE_BACK`, `BACK`, `BACK_SILL`); the sun through the cloth is `FRAME.bloom` (core, halo, wide, k).
 - **9:16 crops a word of the thesis:** the IF-alone framing's width is `FRAME.ifAloneW` (wl-frame); the outro's 9:16 shots use `PORTRAIT_X/W` and `PORTRAIT_CARD`; the final's 9:16 thesis shot `THESIS_P`.
 - **See the plan without the browser:** in a scratch tsx script, stub `fetch` for `/fonts/...` to read from `public/` (the IF's outlines load Fraunces), then `planToSVG((await lastPlan(SHARED.panels.last)).plan)` (wl-figures) and `rsvg-convert` the SVG.
+- **The final's hall:** every panel and the borders of beasts are hung by `e-hanging.ts` (`BORDER_RUNS`).
 - **Debug a blank frame:** add `--q '&wlfhide=bloom,work,linen,needle,bite,slate,placed'` to frames.ts to hide parts of the frame.
 
 ### wl-frame API (summary; the full header is in the file)

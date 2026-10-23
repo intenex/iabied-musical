@@ -59,7 +59,7 @@ const CUT_IN = { delay: 0.35, dur: 0.9 };
 const S3 = { dist: 0.5, pdist: 0.62, roll: 0.035, lead: 0.25, settle: 0.6 };
 /** S4: the tag: its framing (the slope and trees below it, room for the lyric tape); the camera arrives on it this long
  * after "she'll" − 0.45 (the fall and the drift to the tag are one glide: S3's keys, then this one) */
-const S4 = { x: 2.6, y: 0.21, dist: 0.6, pdist: 0.85, settle: 1.0 };
+const S4 = { x: 2.6, y: 0.21, dist: 0.6, pdist: 0.85, settle: 1.6 };
 /** S4: the tag's edge then its words are stitched from "she'll" (edge over EDGE s, words until "Easy" − 0.1) */
 const TAG = { edge: 0.85 };
 /** S5: tag + SHE LIVED (16:9 wide enough for both; 9:16 the same pair, further back); the pull back runs from

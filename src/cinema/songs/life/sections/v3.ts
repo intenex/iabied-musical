@@ -134,7 +134,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number, ftNow: number) {
       if (!por) pose = lerpPose(fr('rule', 'a'), fr('rule', 'b'), mj(u));
       // 9:16: two holds under the caption: HERE THREE OFFICERS over the officers, then a cut on "had" to MUST ALL
       // AGREE TO FIRE (chosen on the frame time: a clean cut)
-      else pose = ftNow >= T.had - CUT_LEAD ? fp('rule', 'b', seg(t, T.had - CUT_LEAD, sh.t1)) : fp('rule', 'a', seg(t, sh.t0, T.had - CUT_LEAD));
+      else pose = ftNow >= T.had - CUT_LEAD ? fp('rule', 'b', mj(seg(t, T.had - CUT_LEAD, sh.t1))) : fp('rule', 'a', mj(seg(t, sh.t0, T.had - CUT_LEAD)));
       break;
     }
     case 'launch':
@@ -144,9 +144,9 @@ function camera(ctx: SectionCtx, sh: Shot, t: number, ftNow: number) {
       // close on the third officer, held; a cut on "One voice," to AND NOBODY FIRED beside NO (stopped down so the
       // words read)
       if (ftNow >= T.one2 - CUT_LEAD) {
-        pose = fp('no', 'b', seg(t, T.one2 - CUT_LEAD, sh.t1));
+        pose = fp('no', 'b', mj(seg(t, T.one2 - CUT_LEAD, sh.t1)));
         aperture = APERTURE_READ;
-      } else pose = fp('no', 'a', seg(t, sh.t0, T.one2 - CUT_LEAD));
+      } else pose = fp('no', 'a', mj(seg(t, sh.t0, T.one2 - CUT_LEAD)));
       break;
     case 'hall': {
       // a cut to the hall, then one slow push east along the hanging toward the dawn
