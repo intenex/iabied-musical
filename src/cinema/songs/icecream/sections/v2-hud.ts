@@ -91,15 +91,30 @@ export function chip(
 export function tagLine(c: CanvasRenderingContext2D, x: number, y: number, lx: number, ly: number, label: string, sub: string, a: number, k = 1, color: string = HUD.bone, W = 0) {
   if (a <= 0.01) return;
   c.save();
-  // keep the label (and its sub line) >= 64 px inside the frame
+  // keep the label (and its sub line) >= 64 px inside the frame: if it doesn't fit on its side of the point it
+  // goes to the other side (mirrored), else it's clamped on its own side; the side is kept for the drawing below
+  // (mv-05: a clamp on the left could push the label past the point and draw it off the right edge, 9:16 at 61.0)
+  let right = lx >= x;
   if (W > 0) {
     mono(c, Math.round(15 * k), 600);
     const lw = c.measureText(label).width + 22 * k;
     mono(c, Math.round(13 * k), 400);
     const sw = c.measureText(sub).width + 12 * k;
     const w = Math.max(lw, sw);
-    if (lx >= x) lx = Math.min(lx, W - 64 - w);
-    else lx = Math.max(lx, 64 + w);
+    const M = 64;
+    if (right && lx + w > W - M) {
+      const m = x - (lx - x);
+      if (m - w >= M) {
+        lx = m;
+        right = false;
+      } else lx = W - M - w;
+    } else if (!right && lx - w < M) {
+      const m = x + (x - lx);
+      if (m + w <= W - M) {
+        lx = m;
+        right = true;
+      } else lx = M + w;
+    }
     ly = Math.max(ly, 140 * k);
   }
   c.globalAlpha = a;
@@ -123,7 +138,6 @@ export function tagLine(c: CanvasRenderingContext2D, x: number, y: number, lx: n
   c.moveTo(x + (dx / l) * r, y + (dy / l) * r);
   c.lineTo(ex, ey);
   c.stroke();
-  const right = lx >= x;
   mono(c, Math.round(15 * k), 600);
   const tw = c.measureText(label).width;
   const pd = 11 * k;
