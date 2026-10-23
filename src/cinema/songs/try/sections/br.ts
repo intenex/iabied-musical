@@ -54,7 +54,7 @@ const FLOOD_DONE = 0.25;
 const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
 const CAM = {
-  S1: { l: { a: V(0.2, 0.55, 3.4), b: V(0.4, 0.45, 2.8), tgt: V(0.95, 0.34, -1.2), fov: 34 }, p: { a: V(0.5, 0.75, 4.4), b: V(0.6, 0.6, 3.8), tgt: V(0.8, 0.25, -1.0), fov: 52 } },
+  S1: { l: { a: V(0.2, 0.55, 3.4), b: V(0.4, 0.45, 2.8), tgt: V(0.95, 0.27, -1.2), fov: 34 }, p: { a: V(0.5, 0.75, 4.4), b: V(0.6, 0.6, 3.8), tgt: V(0.8, 0.25, -1.0), fov: 52 } },
   S2: { l: { a: V(0.5, 0.2, 2.5), b: V(0.68, 0.12, 1.95), tgt: V(0.85, 0.0, 0), fov: 32 }, p: { a: V(0.7, 0.35, 3.6), b: V(0.75, 0.25, 3.1), tgt: V(0.72, -0.05, 0), fov: 46 } },
   // S3 is close on the body and the rule tags while the pins are picked (a → b), then cuts up and back on
   // "locksmith" to show the shackle spring (c, aimed at tgtC)
@@ -68,18 +68,18 @@ const CAM = {
 const S5_KEYS = {
   l: [
     // (16:9: far enough out that the robe's hem and the reactor's foot end above the read-along)
-    { at: 'b5', p: V(1.5, 0.72, 3.8), tgt: V(1.2, 0.3, 0), fov: 32 },
-    { at: 'building', p: V(1.5, 0.67, 4.1), tgt: V(1.4, 0.25, -0.1), fov: 32 },
-    { at: 'reactor2', p: V(1.6, 0.6, 4.5), tgt: V(1.55, 0.14, -0.2), fov: 34 },
-    { at: 'space', p: V(1.0, 0.45, 5.6), tgt: V(1.0, 0.15, -0.2), fov: 36 },
+    { at: 'b5', p: V(1.5, 0.7, 6.0), tgt: V(1.2, 0.2, 0), fov: 32 },
+    { at: 'building', p: V(1.5, 0.65, 6.3), tgt: V(1.4, 0.15, -0.1), fov: 32 },
+    { at: 'reactor2', p: V(1.6, 0.6, 6.6), tgt: V(1.55, 0.06, -0.2), fov: 34 },
+    { at: 'space', p: V(1.0, 0.45, 7.4), tgt: V(1.0, 0.1, -0.2), fov: 36 },
     { at: 'first', p: V(0.25, 0.1, 4.6), tgt: V(0.4, 0.05, 0.4), fov: 38 },
     { at: 'alone', p: V(0.7, 0.2, 6.2), tgt: V(0.7, -0.15, 0), fov: 40 },
     { at: 'b5End', p: V(0.85, 0.6, 10.5), tgt: V(0.9, 0.05, 0), fov: 40 },
   ],
   p: [
     // (9:16: framed low so the robe's hem ends above the read-along)
-    { at: 'b5', p: V(1.35, 0.32, 3.7), tgt: V(1.1, -0.12, 0), fov: 44 },
-    { at: 'building', p: V(1.35, 0.37, 4.0), tgt: V(1.3, -0.07, -0.1), fov: 46 },
+    { at: 'b5', p: V(1.35, 0.3, 4.8), tgt: V(1.1, -0.22, 0), fov: 44 },
+    { at: 'building', p: V(1.35, 0.35, 5.0), tgt: V(1.3, -0.16, -0.1), fov: 46 },
     { at: 'reactor2', p: V(1.55, 0.55, 5.4), tgt: V(1.5, 0.12, -0.2), fov: 48 },
     { at: 'space', p: V(1.0, 0.6, 7.6), tgt: V(1.0, 0.2, -0.2), fov: 50 },
     { at: 'first', p: V(0.15, 0.05, 6.4), tgt: V(0.25, 0.0, 0.4), fov: 50 },

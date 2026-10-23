@@ -44,6 +44,9 @@ function panel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 }
 
 /** the curses card: items appear one per line; returns its box */
+/** the curses card's top in 16:9 (design px) */
+const CURSE_Y_L = 196;
+
 export function curseCard(cin: Cinema, head: string, items: string[], shown: number, o: { a?: number; id: string }) {
   const a = o.a ?? 1;
   if (a <= 0.001 || shown <= 0) return null;
@@ -51,7 +54,8 @@ export function curseCard(cin: Cinema, head: string, items: string[], shown: num
   const port = cin.portrait;
   const W = cin.W, H = cin.H;
   const x = port ? 64 : 64;
-  const y = port ? 150 : 110;
+  // (16:9: low enough that BEFORE | AFTER at the top of the red line reads whole above it in the probe shot)
+  const y = port ? 150 : CURSE_Y_L;
   const w = port ? W - 128 : W * 0.3;
   const pad = 30;
   const headSize = port ? 30 : 24;
