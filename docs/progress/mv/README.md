@@ -1,6 +1,6 @@
 # The music-video polish pass: director's log (from 2026-10-22 20:45 UTC)
 
-The user's direction and the builders' brief: [brief.md](brief.md). One progress file per film: `NN.md` (each opens with its builder's RESUME HERE). Before/after clips and whole-film renders for the user: `out/review/mv/` (gitignored), one-line descriptions in `out/review/mv/<NN>.txt`.
+The user's direction and the builders' brief: [brief.md](brief.md). One progress file per film: `NN.md` (each opens with its builder's RESUME HERE). **The user's review page: `out/review/mv/index.html`** (every before/after pair with its sentence, and each whole polished film when rendered); rebuild it with `python3 tools/mvqa/mkpage.py` after builders add clips. Before/after clips and whole-film renders for the user: `out/review/mv/` (gitignored), one-line descriptions in `out/review/mv/<NN>.txt`.
 
 The user's rule for this pass: run each 5-hour window to about 98%, pause, resume as soon as it resets, until the weekly limit hits 100%. Nothing is released or deployed without the user's word.
 
