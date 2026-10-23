@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, hit } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { drawStamp } from '../../../heroes/ic-tag.ts';
 import { DeskSet, DESK } from './aside-set.ts';
 import { Sticker, fallbackStill, STICKER } from './aside-sticker.ts';
@@ -39,13 +40,19 @@ import { SHARED, ASIDE } from '../copy.ts';
  *                     "sabotaging"; the light dies on "catch"; 12% OF THE TIME
  *                                                                        "it started sabotaging the code meant to catch it."
  * Words: copy.ts ASIDE. Times: aside-time.ts. Edit map: ../EDIT.md (Verse 3 / Spoken aside).
+ *
+ * The polish pass (mv-05, 2026-10-23): S0's lift off the sticker is one slower move from the section's start
+ * (it was a snap zoom on "Sound"); S1 holds the whole header still while the highlighter moves (the camera
+ * used to dart from phrase to phrase); no kicks on the CHEATED stamp or the snip.
  */
 
 // ---------------------------------------------------------------- tweakables
 const CUT_LEAD = 0.1;
-/** S0: the lift off the sticker on "Sound" (s), how far (× the fill distance) */
-const LIFT_DUR = 0.42;
-const LIFT_K = 2.7;
+/** S0: the lift off the sticker runs from the section's start until the peel is done (one slow move; the
+ *  peel happens as it comes to rest); how far (× the fill distance) */
+const LIFT_K = 2.0;
+/** S1: how much the still header framing leans toward the phrase being marked (0 = a still frame) */
+const S1_FOLLOW = 0;
 /** S0: the peel starts PEEL_LAG after "made-up" and takes PEEL_DUR (the camera holds still); then it flies off over FLY_DUR while the camera swings to the report */
 const PEEL_LAG = 0.04;
 const PEEL_DUR = 0.55;
@@ -146,18 +153,18 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     const tWhat = phraseTarget('what');
     const tLab = phraseTarget('lab');
     const tNote = phraseTarget('labNote');
-    const k1 = smooth(seg(t, T.an, T.ai + 0.2));
-    const k2 = smooth(seg(t, T.trainingEnd, T.anthropic + 0.15));
-    const k3 = smooth(seg(t, T.anthropicEnd, T.top + 0.1));
+    const k1 = minJerk(seg(t, T.an, T.ai + 0.2));
+    const k2 = minJerk(seg(t, T.trainingEnd, T.anthropic + 0.15));
+    const k3 = minJerk(seg(t, T.anthropicEnd, T.top + 0.1));
     const follow = tYear.clone().lerp(tWhat, k1).lerp(tLab, k2).lerp(tNote, k3 * 0.6);
     // the header as a whole, centred between the phrases
     const mid = tYear.clone().lerp(tLab, 0.5).lerp(tWhat, 0.35);
-    const look = mid.clone().lerp(follow, 0.45).add(P ? S1_LOOK_P : V(0, 0, 0));
-    const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * seg(t, T.in_, T.lines[2]));
+    const look = mid.clone().lerp(follow, S1_FOLLOW).add(P ? S1_LOOK_P : V(0, 0, 0));
+    const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * minJerk(seg(t, T.in_, T.lines[2])));
     const s1p = look.clone().add(off);
     // S0: straight down onto the sticker (its image fills the frame), then lift off and swing round to the report
-    const lift = easeInOutCubic(seg(t, T.sound, T.sound + LIFT_DUR));
-    const swing = easeInOutCubic(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05, T.in_ + 0.15));
+    const lift = minJerk(seg(t, T.t0, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05));
+    const swing = minJerk(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05, T.in_ + 0.15));
     const top = f.c.clone().add(V(0, f.d * (1 + (LIFT_K - 1) * lift), 0.0005));
     const pos = top.clone().lerp(s1p, swing);
     const tgt = f.c.clone().lerp(look, swing);
@@ -171,8 +178,6 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     const C = s === 'S2' ? (P ? CAM.s2P : CAM.s2) : P ? CAM.s4P : CAM.s4;
     const u = easeInOutCubic(seg(t, shotStart(s), s === 'S2' ? shotStart('S3') : T.t1));
     const p = C.p0.clone().lerp(C.p1, u);
-    if (s === 'S2') p.add(shake(t, 0.06 * hit(t, T.tests + STAMP_LEAD, 0.12), 3));
-    if (s === 'S4') p.add(shake(t, 0.03 * hit(t, T.sabotaging + SNIP_AFTER, 0.1), 5));
     return { p, t: C.t.clone(), fov: C.fov, roll: 0, ap: 0.02 };
   }
   const C = P ? CAM.s3P : CAM.s3;
@@ -256,7 +261,7 @@ const section: CinemaSection = {
     sg.rotation.set(0, DESK.paper.yaw, 0);
     St.mesh.rotation.set(-Math.PI / 2 - fly * 0.9, 0, fly * 0.6);
     St.mat.uniforms.uPeel.value = 0.86 * easeInOutCubic(seg(t, T.madeUp + PEEL_LAG, T.madeUp + PEEL_LAG + PEEL_DUR));
-    St.mat.uniforms.uShade.value = smooth(seg(t, T.sound, T.sound + LIFT_DUR));
+    St.mat.uniforms.uShade.value = smooth(seg(t, T.t0, T.madeUp + PEEL_LAG));
     // the light, in the sticker's own space (from the window, upper left)
     St.mat.uniforms.uLight.value.set(-0.5, 0.45, 0.75).normalize();
     // camera

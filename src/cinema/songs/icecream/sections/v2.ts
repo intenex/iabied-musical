@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, clamp01, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, hit } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
 import { Gacha, Capsule } from '../../../heroes/ic-gacha.ts';
 import { studioEnv } from '../../../heroes/ic-studio.ts';
@@ -58,11 +59,20 @@ import { SHARED, V2, PROPS } from '../copy.ts';
  *                   flies off; the tag's GOT fills       "Found a way to have the fun and skip the babies,"
  *   I  69.28–70.35  pull back over the prize row: every tag on the rail; the cone figurine
  *                   winks on "see?"                      "see?"
+ *
+ * The polish pass (mv-05, 2026-10-23): each shot holds or makes one slow eased move; no constant handheld
+ * wobble, no haywire roll, no kicks. The fast joins are cuts on words: A to the dial on "genes", D from the
+ * flat lay to the 3/4 on "zero", F from the side to the front on "tail"; the 9:16 pounce no longer pans with
+ * the tiger; I is a short slow pull back (it was a fast one).
  */
 
 // ---------------------------------------------------------------- tweakables
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
+/** A: after the cut to the dial on "genes", the camera creeps this fraction of the way toward it */
+const A_DIAL_CREEP = 0.06;
+/** I: the pull back over the prize row starts this far along its old path (0 = close, 1 = the full wide) */
+const I_FROM = 0.7;
 /** shot C starts this long before "all" */
 const C_LEAD = 0.08;
 /** shot I starts this long before "see?" */
@@ -426,7 +436,7 @@ function poseRowProps(t: number, s: Shot) {
 }
 
 // ---------------------------------------------------------------- cameras
-function camera(ctx: SectionCtx, s: Shot, t: number) {
+function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
   const cin = ctx.cin;
   const P = cin.portrait;
   const a = shotStart(s);
@@ -438,23 +448,21 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
   let ap = 0.004;
   let focus: number | undefined;
   let roll = 0;
-  let shk = 0.0015;
   switch (s) {
     case 'A': {
-      // a low three-quarter dolly in; on "genes" the move settles on the dial
-      const e = easeInOutCubic(seg(t, a, T.genes + 0.1));
-      const f = easeInOutCubic(seg(t, T.genes - 0.2, b + 0.2));
+      // a low three-quarter dolly in; a cut on "genes" to the dial (the needle swings to ONE JOB), a slow creep
+      const cutG = T.genes - CUT_LEAD;
+      const e = minJerk(seg(t, a, cutG));
+      const f = ft < cutG ? 0 : 1;
       const p0 = P ? V3(1.05, 0.72, 3.1) : V3(1.9, 0.6, 3.6);
       const p1 = P ? V3(0.5, 0.8, 2.1) : V3(0.95, 0.72, 2.3);
       const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76);
-      pos = p0.clone().lerp(p1, e).lerp(p2, f);
+      pos = f ? p2.clone().lerp(W.gacha.anchors().dial, A_DIAL_CREEP * minJerk(seg(t, cutG, b))) : p0.clone().lerp(p1, e);
       const g = W.gacha.anchors();
       tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : 0.0, 0)), f);
       fov = fovFor(ctx, lerp(34, 30, f), 0.62);
       ap = lerp(0.006, 0.004, f);
       focus = pos.distanceTo(f > 0.5 ? g.dial : V3(0, 0.7, 0.2));
-      const k = hit(t, T.job + 0.1, 0.12);
-      pos.add(shake(t * 4, 0.006 * k, 3));
       break;
     }
     case 'B': {
@@ -479,20 +487,16 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, 38, 0.7);
       ap = 0.003;
       focus = pos.distanceTo(V3(-0.1, 0.38, 0.26));
-      const hw = seg(t, T.all, T.all + HAYWIRE_RAMP);
-      shk = 0.002 + 0.006 * hw;
-      roll = 0.015 * hw * Math.sin(t * 9);
-      pos.add(shake(t * 7, 0.02 * hit(t, T.wrong, 0.1), 5));
       break;
     }
     case 'D': {
-      // a top-down flat lay as the packets rain; on "zero" the camera tilts up to a high 3/4 as the
-      // hero packet springs upright and the tag swings onto the rail behind it
-      const e = easeInOutCubic(seg(t, T.zero - 0.12, T.zero + 0.45));
+      // a top-down flat lay as the packets rain; a cut on "zero" to a high 3/4 as the hero packet springs
+      // upright and the tag swings onto the rail behind it (a slow creep in each)
+      const e = ft < T.zero - CUT_LEAD ? 0 : 1;
       const top = P ? V3(0.0, 0.95, 0.1) : V3(0.0, 0.78, 0.09);
       const tq = P ? V3(0.03, 0.22, 1.25) : V3(0.05, 0.2, 0.95);
       const lp = top.clone().lerp(tq, e);
-      pos = local('sugar', lp.x, lp.y + 0.03 * (1 - e) * u, lp.z);
+      pos = local('sugar', lp.x, lp.y + 0.03 * (1 - e) * minJerk(seg(t, a, T.zero - CUT_LEAD)), lp.z - 0.05 * e * minJerk(seg(t, T.zero - CUT_LEAD, b)));
       tgt = local('sugar', 0, lerp(0.0, P ? 0.24 : 0.2, e), lerp(0.0, -0.06, e));
       fov = fovFor(ctx, lerp(26, 32, e), 0.62);
       ap = lerp(0.003, 0.005, e);
@@ -508,18 +512,18 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, 20, 0.58);
       ap = 0.0045;
       focus = pos.distanceTo(local('chili', 0, 0.03, 0.02));
-      pos.add(shake(t * 6, 0.005 * hit(t, T.burn, 0.15), 7));
       break;
     }
     case 'F': {
-      // from the side, the long train trailing on the ground; as it rises (full on "tail"), swing round
-      // to the front; on "big" pull back to show how big it is next to the bird
-      const e1 = easeInOutCubic(seg(t, T.peacock + 0.1, T.tail + 0.3));
-      const e2 = easeInOutCubic(seg(t, T.big - 0.2, b + 0.15));
+      // from the side, the long train trailing on the ground; a cut on "tail" to the front as it rises; one
+      // slow pull back from there (on "big" it shows how big it is next to the bird), at rest by the cut
+      const cutT = T.tail - CUT_LEAD;
+      const e1 = ft < cutT ? 0 : 1;
+      const e2 = e1 ? minJerk(seg(t, cutT, b)) : 0;
       const p0 = P ? V3(-3.2, 0.95, 1.2) : V3(-3.3, 0.7, 0.85);
       const p1 = P ? V3(0.1, 1.0, 4.4) : V3(0.15, 0.92, 3.5);
       const p2 = P ? V3(0.12, 1.15, 6.0) : V3(0.22, 1.05, 4.9);
-      pos = p0.clone().lerp(p1, e1).lerp(p2, e2);
+      pos = e1 ? p1.clone().lerp(p2, e2) : p0.clone().add(V3(0.25, 0, 0.2).multiplyScalar(minJerk(seg(t, a, cutT))));
       const t0 = V3(0.15, 0.5, -0.65);
       const t1 = P ? V3(0.1, 1.05, -0.4) : V3(0.15, 0.95, -0.4);
       const t2 = P ? V3(0.15, 1.1, -0.4) : V3(0.32, 1.0, -0.4);
@@ -527,7 +531,6 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, lerp(30, 34, e1), 0.62);
       ap = lerp(0.012, 0.02, e1);
       focus = pos.distanceTo(e1 > 0.5 ? V3(0, 1.0, -0.3) : V3(0, 0.6, -0.4));
-      shk = 0.0015;
       break;
     }
     case 'F2': {
@@ -542,27 +545,18 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, MODEL_FACE ? 13 : 6.5, P ? 0.42 : 0.6);
       ap = 0.0016;
       focus = pos.distanceTo(eyes);
-      shk = 0.001;
       break;
     }
     case 'F3': {
       // wide again: the pounce blurs across the lens toward the bird; after it, the loose feathers drift
       // down through the sun and the camera settles on them
-      const e = easeInOutCubic(seg(t, T.turn + 0.2, b));
-      pos = P ? V3(0.12, lerp(1.1, 0.95, e), lerp(5.5, 4.6, e)) : V3(0.22, lerp(1.0, 0.86, e), lerp(4.45, 3.7, e));
+      const e = minJerk(seg(t, a, b));
+      pos = P ? V3(0.12, lerp(1.1, 1.0, e), lerp(5.5, 5.0, e)) : V3(0.22, lerp(1.0, 0.92, e), lerp(4.45, 4.0, e));
       tgt = P ? V3(0.12, lerp(1.1, 0.85, e), -0.3) : V3(lerp(0.3, 0.1, e), lerp(1.0, 0.82, e), -0.3);
       fov = fovFor(ctx, lerp(34, 30, e), 0.62);
       ap = 0.02;
       focus = pos.distanceTo(V3(0, 1.0, -0.2));
-      // 9:16 is narrow: pan with the pounce so the whole cat crosses the frame
-      if (P) {
-        const tg = tigerPose(t);
-        const k = tg.leapU > 0 ? Math.sin(Math.PI * tg.leapU) : 0;
-        tgt.x += (tg.pos.x - tgt.x) * 0.55 * k;
-        pos.x += (tg.pos.x - pos.x) * 0.35 * k;
-      }
-      shk = 0.0015;
-      pos.add(shake(t * 8, 0.04 * hit(t, T.turn + 0.05, 0.12), 9));
+      // (9:16: the frame holds still and the cat crosses it, blurred; the camera no longer pans with it)
       break;
     }
     case 'G': {
@@ -590,8 +584,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     }
     case 'I':
     default: {
-      // the payoff: pull back fast over the row of prizes, every tag on the rail (the diagram)
-      const e = 1 - Math.pow(1 - u, 3);
+      // the payoff: over the row of prizes, every tag on the rail (the diagram); a short slow pull back
+      const e = I_FROM + (1 - I_FROM) * minJerk(u);
       pos = P ? V3(lerp(1.2, 2.2, e), lerp(0.75, 1.05, e), lerp(2.2, 3.4, e)) : V3(0.1, lerp(0.85, 1.2, e), lerp(2.3, 4.7, e));
       tgt = P ? V3(lerp(0.9, 0.2, e), lerp(0.62, 0.55, e), 1.0) : V3(0.05, lerp(0.62, 0.6, e), 0.9);
       fov = fovFor(ctx, lerp(32, 37, e), 0.98);
@@ -599,7 +593,6 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       focus = pos.distanceTo(V3(0, 0.6, 1.2));
     }
   }
-  pos.add(shake(t, shk, 1));
   cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt), roll });
 }
 
@@ -875,7 +868,7 @@ const section: CinemaSection = {
     const on = s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1;
     LIGHTS_ON = on;
     light(s, sub);
-    camera(ctx, s, t);
+    camera(ctx, s, t, sub.frameT);
     // the pink spot's haze cone and the backdrop's glow (the machine's shots)
     const machineShot = s === 'A' || s === 'C';
     W.room.beam.set({ from: V3(0, 4.6, 0.3), to: V3(0, 0, 0.1), radius: 0.95, color: 0xff8fc4, amt: machineShot ? BEAM_AMT * on : 0, time: t });

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, clamp01, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, hit } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { studioEnv } from '../../../heroes/ic-studio.ts';
 import { SweetenerPacket, GrainStream } from '../../../heroes/ic-props.ts';
 import { KnowCare, strokeP, KC } from '../../../heroes/ic-knowcare.ts';
@@ -34,6 +35,9 @@ import { SHARED, PRE, PROPS } from '../copy.ts';
  *                    on "care" CARE crosses and the tag flips over (STILL: IN LOVE); they keep leaning
  *                                     "We know it's not what love was for / (We just don't care!)"
  * The card's strokes are the SAME device builder D uses for Mink (heroes/ic-knowcare.ts).
+ *
+ * The polish pass (mv-05, 2026-10-23): P1's pull back for the pour is a cut on "(We" (it was a fast move),
+ * the two cones' push is one slow move, and the camera has no handheld wobble.
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -57,6 +61,8 @@ const TWO = { from: new THREE.Vector3(0.05, 0.1, 0.42), to: new THREE.Vector3(0.
 const TWO_P = { from: new THREE.Vector3(0.045, 0.11, 0.46), to: new THREE.Vector3(0.04, 0.105, 0.42), look: new THREE.Vector3(0.04, 0.09, -0.005), keep: 0.68 };
 /** focus racks from the card (KNOW) to the packet's fine print this long before "sweet" */
 const RACK_LEAD = 0.25;
+/** P1: the cut to the pour's framing lands this long before "(We" (the packet lifts on "just") */
+const POUR_CUT_LEAD = 0.08;
 /** the clipboard's size on the counter (m) */
 const CARD_SCALE = 0.13;
 /** cone scale (builder A's scoop radius 1 → metres) */
@@ -116,7 +122,7 @@ function packetPose(t: number) {
 }
 
 // ---------------------------------------------------------------- cameras
-function camera(ctx: SectionCtx, s: Shot, t: number) {
+function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
   const cin = ctx.cin;
   const P = cin.portrait;
   const a = shotStart(s);
@@ -131,14 +137,15 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     // a two-shot that holds the whole KNOW/CARE card in frame (it's the line's point, and Mink's verse
     // repeats it): the packet left of centre, the card on the right. Focus sits on the card for the tick
     // on "know", racks to the packet's fine print for the highlighter on "sweet" / "for" while the camera
-    // creeps in (both stay in frame), then pulls back and left for the pour
-    const creep = easeInOutCubic(seg(t, T.t0, T.care1We - 0.15));
+    // creeps in (both stay in frame); a cut on "(We" to the wider framing for the pour (a slow creep)
+    const cutW = T.care1We - POUR_CUT_LEAD;
+    const creep = minJerk(seg(t, T.t0, cutW));
     const rack = smooth(seg(t, T.sweet - RACK_LEAD, T.sweet - RACK_LEAD + 0.3));
-    const out = easeInOutCubic(seg(t, T.care1We - 0.15, T.care - 0.05));
+    const out = ft < cutW ? 0 : 1;
     const p0 = P ? TWO_P.from : TWO.from;
     const p1 = P ? TWO_P.to : TWO.to;
     const p2 = P ? V3(-0.02, 0.14, 0.52) : V3(-0.03, 0.14, 0.5);
-    pos = p0.clone().lerp(p1, creep).lerp(p2, out);
+    pos = out ? p2.clone().add(V3(0.01, 0, -0.03).multiplyScalar(minJerk(seg(t, cutW, b)))) : p0.clone().lerp(p1, creep);
     const t0 = P ? TWO_P.look : TWO.look;
     const t2 = P ? V3(-0.03, 0.11, -0.03) : V3(-0.04, 0.105, -0.03);
     tgt = t0.clone().lerp(t2, out);
@@ -150,14 +157,13 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     if (out > 0.5) focus = pos.distanceTo(V3(-0.05, 0.08, -0.03));
   } else {
     // the two cones: a slow push in; the heart pops above them on "love"; the card at the right
-    const e = easeInOutCubic(u);
+    const e = minJerk(u);
     pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.52, 0.45, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
     tgt = P ? V3(0.01, 0.135, -0.02) : V3(0.015, 0.115, -0.02);
     fov = fovFor(ctx, 30, P ? 0.72 : 0.62);
     ap = 0.0013;
     focus = pos.distanceTo(P_CONES.clone().add(V3(0, 0.12, 0)));
   }
-  pos.add(shake(t, 0.0006, 1));
   cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt) });
 }
 
@@ -297,7 +303,7 @@ const section: CinemaSection = {
       W.card2.pose({ t, know: strokeP(t, T.know2 - KNOW_LEAD), care: strokeP(t, T.care2 - CARE_LEAD, KC.crossDur), glow: seg(t, T.know2, T.know2 + 0.4) });
     }
     light(sub);
-    camera(ctx, s, t);
+    camera(ctx, s, t, sub.frameT);
   },
 
   hud(ctx, t) {

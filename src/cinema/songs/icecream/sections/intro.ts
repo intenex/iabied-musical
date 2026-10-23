@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, clamp01, path, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01 } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { MusicBox, icStudio, applyIcEnv, jingleNotes } from '../../../heroes/ic-musicbox.ts';
 import { ShelfTag, tagReady } from '../../../heroes/ic-tag.ts';
 import { BoxSet, type SetLook } from './intro-set.ts';
@@ -36,6 +37,11 @@ import { INTRO } from '../copy.ts';
  *                                  lid; then the push over the cone into the mirror, which fills with
  *                                  stars (the cut into space, v1)
  * Words: copy.ts INTRO. Word times: intro-time.ts. Edit map: ../EDIT.md (Intro).
+ *
+ * The polish pass (mv-05, 2026-10-23): each shot holds or makes one slow eased move; the joins that were fast
+ * moves are cuts: B cuts to the whole box on "don't" (it was a fast arc round the corner), C cuts from the comb
+ * to the stage (it was a crane in half a second), E cuts to the mirror as it fills with stars (it was a 0.6 s
+ * snap push from the wide into the mirror); no handheld kicks on the clicks, "ice" or "cream".
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -72,8 +78,6 @@ const FILL_DUR = 0.5;
 /** the title's letters land from shot E's start + TITLE_LAG; the sub line SUB_LAG later */
 const TITLE_LAG = 0.0;
 const SUB_LAG = 0.3;
-/** the push into the mirror takes the section's last PUSH seconds */
-const PUSH = 0.62;
 /** the mirror fills with stars over the last STARS seconds */
 const STARS = 0.4;
 /** the title: cap height (world units), landscape / portrait, and where it floats (above the open lid, in front of the mirror) */
@@ -85,8 +89,12 @@ const TAG_YAW = Math.PI / 4;
 const TAG_STRING = 0.9;
 /** where the string threads the bow (key-local: the front lobe's hole, its top edge) */
 const TAG_HOLE = new THREE.Vector3(0.161, 0.05, 0.25);
-/** shot C: the fraction of the shot spent on the comb before the crane up to the stage */
+/** shot C: the fraction of the shot spent on the comb before the cut to the stage */
 const C_SPLIT = 0.5;
+/** shot E: the cut to the mirror's close-up lands this long before v1 (the stars fill it, the cut into space) */
+const MIRROR_SHOT = 0.7;
+/** shot E's mirror close-up: how far from the glass the camera starts and ends (world units), its lens */
+const MIRROR_CAM = { from: 1.0, to: 0.82, fov: 34, fovP: 50 };
 /** the background fairy lights' minimum bokeh in the wide shots (px at 1080) */
 const BOKEH_MIN = 26;
 /** grade */
@@ -169,85 +177,79 @@ function spinAt(t: number) {
 function fovP(ctx: SectionCtx, l: number, p: number) {
   return ctx.cin.portrait ? p : l;
 }
-function camera(ctx: SectionCtx, s: Shot, t: number) {
+function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
   const cin = ctx.cin;
   const P = cin.portrait;
   const B = W.box;
   const top = B.D.top;
   const keyFace = V3(B.D.w / 2 + 0.19, B.D.keyY, B.D.keyZ);
   if (s === 'A') {
-    const u = easeInOutCubic(seg(t, 0, shotStart('B')));
+    // the key macro: one slow creep while it clicks round (no kick: the key's own snap carries the click)
+    const u = minJerk(seg(t, 0, shotStart('B')));
     const pos = P ? V3(lerp(2.95, 2.72, u), 0.58, lerp(0.86, 0.72, u)) : V3(lerp(2.62, 2.4, u), lerp(0.62, 0.6, u), lerp(0.78, 0.66, u));
     const tgt = V3(1.1, P ? 0.46 : 0.5, 0.06);
-    // a kick on every click
-    let kick = 0;
-    for (const c of T.clicks) kick += Math.exp(-Math.max(0, t - c) / 0.12) * (t > c ? 1 : 0);
-    pos.add(shake(t * 3, 0.0035 * kick, 3));
     cin.shot(pos, tgt, { fov: fovP(ctx, 27, 50), focus: pos.distanceTo(keyFace) - 0.02, aperture: 0.011 });
     return;
   }
   if (s === 'B') {
+    // cut on "don't" to the whole box on its satin, the key at its side; a slow drift in while the lid lifts on "train"
     const a = shotStart('B');
-    const u = easeInOutCubic(seg(t, a, T.train + 0.6));
-    const p0 = P ? V3(2.72, 0.58, 0.72) : V3(2.4, 0.6, 0.66);
+    const u = minJerk(seg(t, a, shotStart('C')));
     const p2 = P ? V3(2.75, 2.55, 4.9) : V3(2.85, 2.0, 3.85);
-    const pos = path([p0, P ? V3(3.1, 1.2, 2.4) : V3(2.95, 1.1, 2.1), p2], u);
-    const drift = seg(t, T.train + 0.6, shotStart('C'));
-    pos.add(V3(-0.18, 0.04, -0.22).multiplyScalar(drift));
-    const tgt = V3(1.1, 0.5, 0.06).lerp(V3(0.05, P ? 0.95 : 0.9, 0.05), u);
+    const pos = p2.clone().add(V3(-0.18, 0.04, -0.22).multiplyScalar(u));
+    const tgt = V3(0.05, P ? 0.95 : 0.9, 0.05);
     const focusPt = keyFace.clone().lerp(V3(0.3, 0.8, 0.5), smooth(seg(t, a + 0.2, T.train)));
-    cin.shot(pos, tgt, { fov: fovP(ctx, lerp(27, 30, u), lerp(50, 52, u)), focus: pos.distanceTo(focusPt), aperture: lerp(0.011, 0.024, u) });
+    cin.shot(pos, tgt, { fov: fovP(ctx, 30, 52), focus: pos.distanceTo(focusPt), aperture: 0.024 });
     return;
   }
   if (s === 'C') {
     const a = shotStart('C');
     const b = shotStart('D');
     const mid = lerp(a, b, C_SPLIT);
-    const dolly = easeInOutCubic(seg(t, a, mid + 0.2));
-    const crane = easeInOutCubic(seg(t, mid - 0.05, b - 0.05));
-    // inside the case, looking steeply down at the comb: steel teeth reaching back to the pinned drum
-    // a shallow look along the comb: the teeth catch the strip light, the maker's plate reads in front of them
-    const combPos = P ? V3(lerp(0.0, -0.07, dolly), top + 0.62, lerp(1.5, 1.42, dolly)) : V3(lerp(0.18, 0.06, dolly), top + 0.52, lerp(1.08, 1.0, dolly));
-    const combTgt = P ? V3(-0.05, top + 0.12, 0.42) : V3(lerp(0.0, -0.08, dolly), top + 0.1, 0.42);
+    if (ft < mid) {
+      // inside the case, a shallow look along the comb: the teeth catch the strip light, the maker's plate in front; a slow dolly
+      const dolly = minJerk(seg(t, a, mid));
+      const combPos = P ? V3(lerp(0.0, -0.07, dolly), top + 0.62, lerp(1.5, 1.42, dolly)) : V3(lerp(0.18, 0.06, dolly), top + 0.52, lerp(1.08, 1.0, dolly));
+      const combTgt = P ? V3(-0.05, top + 0.12, 0.42) : V3(lerp(0.0, -0.08, dolly), top + 0.1, 0.42);
+      cin.shot(combPos, combTgt, { fov: fovP(ctx, 32, 58), focus: combPos.distanceTo(V3(combTgt.x, top + 0.115, 0.52)), aperture: 0.004 });
+      return;
+    }
+    // cut to above the case: the empty spindle and the mirror behind it; a slow creep
+    const k = minJerk(seg(t, mid, b));
     const highPos = P ? V3(0.2, top + 0.85, 1.5) : V3(0.3, top + 0.64, 1.25);
     const highTgt = V3(0, top + 0.16, B.D.stageZ - 0.05);
-    const pos = path([combPos, V3(0.1, top + 0.66, 1.1), highPos], crane);
-    const tgt = combTgt.clone().lerp(highTgt, crane);
-    const focusPt = V3(combTgt.x, top + 0.115, 0.52).lerp(V3(0, top + 0.05, B.D.stageZ), smooth(seg(crane, 0.3, 0.85)));
-    cin.shot(pos, tgt, { fov: fovP(ctx, 32, 58), focus: pos.distanceTo(focusPt), aperture: lerp(0.004, 0.012, crane) });
+    const pos = highPos.clone().lerp(highTgt, 0.06 * k);
+    cin.shot(pos, highTgt, { fov: fovP(ctx, 32, 58), focus: pos.distanceTo(V3(0, top + 0.05, B.D.stageZ)), aperture: 0.012 });
     return;
   }
   if (s === 'D') {
+    // over the movement case, a little above the stage: the cone springs up in front of the mirror; the aim
+    // rises with it (one eased move), no kicks
     const a = shotStart('D');
-    const u = easeInOutCubic(seg(t, a, shotStart('E')));
-    // over the movement case, a little above the stage: the cone springs up in front of the mirror
+    const u = minJerk(seg(t, a, shotStart('E')));
     const pos = P ? V3(lerp(0.44, 0.36, u), top + lerp(0.86, 0.8, u), lerp(1.62, 1.44, u)) : V3(lerp(0.46, 0.36, u), top + lerp(0.78, 0.72, u), lerp(1.36, 1.2, u));
-    const rise = smooth(seg(t, T.ice, T.ice + 0.35));
+    const rise = minJerk(seg(t, T.ice - 0.05, T.ice + 0.6));
     const tgt = V3(0, top + lerp(0.26, 0.38, rise), B.D.stageZ);
-    const kick = t > T.ice ? Math.exp(-(t - T.ice) / 0.18) : 0;
-    const kick2 = t > T.cream ? Math.exp(-(t - T.cream) / 0.25) : 0;
-    pos.add(shake(t * 4, 0.006 * kick + 0.003 * kick2, 9));
     cin.shot(pos, tgt, { fov: fovP(ctx, 36, 56), focus: pos.distanceTo(V3(0, top + 0.3, B.D.stageZ)), aperture: 0.011 });
     return;
   }
-  // E: the wide hero, then the push over the cone into the mirror
+  // E: the wide hero (a slow drift), then a cut to the mirror as it fills with stars (the cut into space)
   const a = shotStart('E');
   const t1 = T.t1;
-  const wide = P ? V3(2.1, 2.2, 6.1) : V3(2.55, 2.0, 4.7);
-  const drift = seg(t, a, t1 - PUSH);
-  const wpos = wide.clone().add(V3(-0.12, 0.04, -0.18).multiplyScalar(easeInOutCubic(drift)));
-  const wtgt = V3(0.15, P ? 1.62 : 1.42, -0.2);
+  const m0 = t1 - MIRROR_SHOT;
   const mirror = B.anchor('mirror');
-  const push = seg(t, t1 - PUSH, t1);
-  const pu = push * push * (3 - 2 * push) * 0.4 + push * push * 0.6;
-  if (push <= 0) {
+  if (ft < m0) {
+    const wide = P ? V3(2.1, 2.2, 6.1) : V3(2.55, 2.0, 4.7);
+    const wpos = wide.clone().add(V3(-0.12, 0.04, -0.18).multiplyScalar(minJerk(seg(t, a, m0))));
+    const wtgt = V3(0.15, P ? 1.62 : 1.42, -0.2);
     cin.shot(wpos, wtgt, { fov: fovP(ctx, 38, 56), focus: wpos.distanceTo(V3(0.4, 1.2, 0.2)), aperture: 0.02 });
     return;
   }
-  const end = mirror.clone().add(V3(0, 0.1, 0.34));
-  const pos = path([wpos, V3(1.0, 2.1, 1.8), V3(0.1, 1.95, -0.12), end], pu);
-  const tgt = wtgt.clone().lerp(mirror, smooth(push * 1.3));
-  cin.shot(pos, tgt, { fov: fovP(ctx, lerp(38, 30, pu), lerp(56, 46, pu)), focus: pos.distanceTo(mirror), aperture: lerp(0.02, 0.01, pu) });
+  // square on to the mirror (its normal: toward the camera end, +z), a slow push in as the stars come up
+  const k = minJerk(seg(t, m0, t1));
+  const d = lerp(MIRROR_CAM.from, MIRROR_CAM.to, k);
+  const pos = mirror.clone().add(V3(0.02, 0.03, d));
+  cin.shot(pos, mirror, { fov: fovP(ctx, MIRROR_CAM.fov, MIRROR_CAM.fovP), focus: d, aperture: 0.008 });
 }
 
 // ---------------------------------------------------------------- lights per shot
@@ -267,7 +269,7 @@ function look(s: Shot, t: number): SetLook {
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  shutter: (_ctx, t) => (!T ? 0.5 : shotAt(t) === 'E' && t > T.t1 - PUSH ? 0.35 : t > T.ice - 0.05 && t < T.ice + POP_SHUTTER_T ? POP_SHUTTER : 0.5),
+  shutter: (_ctx, t) => (!T ? 0.5 : t > T.ice - 0.05 && t < T.ice + POP_SHUTTER_T ? POP_SHUTTER : 0.5),
 
   async setup(ctx) {
     T = introTimes(ctx);
@@ -334,7 +336,7 @@ const section: CinemaSection = {
     W.title.group.rotation.set(-0.08, P ? 0.3 : 0.42, 0);
     const tt0 = shotStart('E') + TITLE_LAG;
     W.title.update(t, tt0, { sub0: tt0 + SUB_LAG });
-    W.title.group.visible = s === 'E';
+    W.title.group.visible = s === 'E' && sub.frameT < T.t1 - MIRROR_SHOT;
     // the ballerina that isn't there: an outline on the spindle until the cone takes its place
     const lid = lidAt(t);
     const popT = T.ice + POP_LAG;
@@ -350,7 +352,7 @@ const section: CinemaSection = {
     W.burst.update(t, T.cream, B.anchor('scoopTop'), 0.55, s === 'D' || s === 'E' ? 1 : 0, 1);
     W.titleBurst.update(t, tt0 + 0.15, W.title.group.localToWorld(V3(0, 0.5, 0.2)), 1.6, s === 'E' ? 0.8 : 0, 1.2);
     W.bokeh.update(t, s === 'A' ? 0.3 * smooth(seg(t, SPOT_IN[0], SPOT_IN[1])) : s === 'C' ? 0.6 : 1, s === 'B' || s === 'E' ? BOKEH_MIN : 0);
-    camera(ctx, s, t);
+    camera(ctx, s, t, sub.frameT);
     // look-dev only: ?iccam=x,y,z,tx,ty,tz,fov,aperture overrides the camera
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('iccam') : null;
     if (dbg) {

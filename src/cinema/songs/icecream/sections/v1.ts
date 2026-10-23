@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, clamp01, path, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, path } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { icStudio } from '../../../heroes/ic-musicbox.ts';
 import { Saucer, PredictionBubble, ScopeIris, drawScopeHUD } from '../../../heroes/ic-saucer.ts';
 import { drawStamp, tagReady } from '../../../heroes/ic-tag.ts';
@@ -46,6 +47,14 @@ import { IC } from '../palette.ts';
  *                                 supermarket (its sign), through the skylight, down to the freezer
  *                                 aisle's mouth: ch1's first frame                     "Walk into the supermarket, look what's in the cold:"
  * Words: copy.ts V1. Word times: v1-time.ts. Edit map: ../EDIT.md (Verse 1).
+ *
+ * The polish pass (mv-05, 2026-10-23): each shot holds or makes one slow eased move. A no longer tilts down
+ * from the empty stars or pans with the saucer: it opens on the planet and the saucer flies into the still
+ * frame. D cuts into the jet-fuel bubble on "Someday" and G into the bear-fat bubble on "They'll" (they were
+ * fast pushes); no kicks on the pop and the stamps. The dive (I) is three calm shots instead of a crash zoom,
+ * a whiteout and a swoop: the planet turning while the counter rolls a million years down to TODAY; a cut on
+ * "supermarket" to the store from the sky, sinking toward its skylight; a cut on "look" to the aisle's mouth,
+ * one slow push that comes to rest on ch1's first frame.
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -80,20 +89,23 @@ const SCAN_AT = new THREE.Vector3(1.25, 1.2, 0.9);
 const SCAN_S = 0.6;
 /** shot B: the orbit round the canopy (radians, start → end) */
 const B_ORBIT: [number, number] = [-0.42, 0.12];
-/** shot E: the push toward the bubble starts this long before the first "No"; the kick on the pop (world units) */
-const E_PUSH_LEAD = 0.4;
 /** shot E: how far toward the bubble the push goes (0..1 of the way to its close-up) */
 const E_PUSH = 0.6;
-const E_KICK = 0.022;
 /** the bubble pops this long before the second "no" lands (the WRONG stamp lands on it) */
 const POP_LEAD = 0.06;
 /** the stamps: when each lands (relative to its word) */
 const WRONG_LAG = 0.0;
-/** the dive: the counter rolls over [walk, walk + COUNT]; the whiteout cut lands at "walk" + WHITE */
+/** the dive: the counter rolls over [walk, walk + COUNT]; the cut to the store from the sky lands CUT_LEAD
+ *  before "supermarket" */
 const COUNT = 0.95;
-const WHITE = 0.82;
 /** inside the store from this long before "look" */
 const IN_LEAD = 0.18;
+/** the dive's planet shot: a slow push (fov from → to, landscape / portrait) */
+const DIVE_EARTH_FOV = { l: [34, 24], p: [56, 42] };
+/** the dive's store shot: the camera sinks from FROM to TO (offsets from the skylight: across, height, back) */
+const DIVE_TOWN = { from: new THREE.Vector3(3, 34, 26), to: new THREE.Vector3(2.4, 27, 20.5) };
+/** the dive's inside shot: the push starts this far behind ch1's first camera (m) and comes to rest on it */
+const DIVE_IN_BACK = 0.9;
 /** ch1's first camera (builder A, chorus.ts 'open' at its start): the dive lands exactly here */
 const CH1_CAM = { l: { pos: new THREE.Vector3(0.1, 1.28, 1.25), fov: 44 }, p: { pos: new THREE.Vector3(0.05, 1.32, 1.6), fov: 62 }, tgt: new THREE.Vector3(0.25, 1.12, -9), ap: 0.012, focus: 4.5 };
 /** how far the Earth turns under the dive (radians; a hint of time passing, the city lights do the rest) */
@@ -176,7 +188,8 @@ function saltAt(t: number) {
 }
 /** the dive: the space part's progress, the town part's, the inside part's */
 function divePhase(t: number) {
-  const white = T.walk + WHITE;
+  void t;
+  const white = T.supermarket - CUT_LEAD;
   const inside = T.look - IN_LEAD;
   return { white, inside };
 }
@@ -201,14 +214,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   const u = easeInOutCubic(seg(t, a, b));
   switch (s) {
     case 'A': {
-      // from the stars (the mirror's last frame) tilt down to Earth and the saucer gliding in
-      const tilt = easeInOutCubic(seg(t, a, a + 1.0));
+      // the stars and the planet (the mirror's stars cut to space's), the saucer flying into the still frame to
+      // where it comes to rest; one slow drift in (the camera never pans with the saucer)
       const pos = P ? SP(2.4, 3.9, 8.2) : SP(2.9, 3.2, 6.8);
-      pos.add(V3(-0.5, -0.4, -0.7).multiplyScalar(u));
-      const up = SP(1.2, 7.5, -4);
-      const sc = sp(saucerPos(t)).add(V3(0, P ? -0.2 : -0.45, 0));
-      const tgt = up.lerp(sc, tilt);
-      return { pos, tgt, fov: fovP(ctx, 36, 58), focus: pos.distanceTo(sc), ap: 0.02 };
+      pos.add(V3(-0.5, -0.4, -0.7).multiplyScalar(minJerk(seg(t, a, b))));
+      const rest = SP(0, P ? -0.2 : -0.45, 0);
+      return { pos, tgt: rest, fov: fovP(ctx, 36, 58), focus: pos.distanceTo(sp(saucerPos(t))), ap: 0.02 };
     }
     case 'B': {
       // a slow orbit round the canopy as the little one leans in; focus racks from it to the smarter one
@@ -231,14 +242,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       return { pos, tgt, fov: fovP(ctx, CAMP_CAM.fov - 3 * u, 56 - 4 * u), focus: lerp(f * 0.4, f, rack), ap: 0.005 };
     }
     case 'D': {
-      // on the little alien and its bubble, then push into the bubble for the pour
-      const push = easeInOutCubic(seg(t, T.someday - 0.1, T.jet - 0.05));
+      // on the little alien and its bubble, then a cut into the bubble on "Someday" for the pour (a slow creep)
+      const push = ft < T.someday - CUT_LEAD ? 0 : 0.88 + 0.12 * minJerk(seg(t, T.someday - CUT_LEAD, b));
       const p0 = P ? SP(0.3, 1.5, 3.6) : SP(0.55, 1.4, 3.0);
       const p1 = sp(JET_AT).add(P ? V3(0.32, 0.02, 1.25) : V3(0.36, 0.04, 1.02));
       const pos = p0.lerp(p1, push);
       const t0 = SP(-0.42, 1.28, 0.38);
       const tgt = t0.lerp(sp(JET_AT).add(V3(0, -0.05, 0)), push);
-      pos.add(shake(t, 0.004 * (t > T.neat ? Math.exp(-(t - T.neat) / 0.2) : 0), 2));
       return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(push > 0.5 ? sp(JET_AT) : SP(-0.36, 0.95, 0.12)), ap: 0.014 };
     }
     case 'E': {
@@ -246,14 +256,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       const wide = P ? SP(0.15, 1.45, 4.0) : SP(0.25, 1.4, 3.3);
       const wideT = SP(-0.12, P ? 1.25 : 1.2, 0.35);
       const near = sp(JET_AT).add(P ? V3(0.35, -0.1, 1.75) : V3(0.45, -0.12, 1.35));
-      const push = easeInOutCubic(seg(t, T.no1 - E_PUSH_LEAD, T.no2 - POP_LEAD));
+      const push = minJerk(seg(t, a, T.no2 - POP_LEAD));
       const back = smooth(seg(t, T.no2 + 0.1, b));
       const k = E_PUSH * push * (1 - 0.3 * back);
       const pos = wide.clone().lerp(near, k);
       const tgt = wideT.clone().lerp(sp(JET_AT).add(V3(0.05, -0.12, 0)), k * 0.9);
-      const pop = T.no2 - POP_LEAD;
-      const kick = t > pop ? Math.exp(-(t - pop) / 0.12) : 0;
-      pos.add(shake(t * 4, E_KICK * kick, 5));
       const fpt = SP(0.3, 0.9, 0.2).lerp(sp(JET_AT), k);
       return { pos, tgt, fov: fovP(ctx, 36, 56), focus: pos.distanceTo(fpt), ap: 0.012 };
     }
@@ -266,8 +273,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       return { pos, tgt: c.clone().add(V3(-0.1, P ? -0.02 : -0.16, 0)), fov: fovP(ctx, 38, 56), focus: pos.distanceTo(c), ap: 0.008 };
     }
     case 'G': {
-      // push into the smarter alien's bubble: a product shot of the slab
-      const push = easeInOutCubic(seg(t, a, T.honey - 0.1));
+      // the smarter alien and its bubble growing; a cut on "bear" into the bubble, close: a product shot of the
+      // slab (a slow creep)
+      const cutB = T.bear - CUT_LEAD;
+      const push = ft < cutB ? 0.1 * minJerk(seg(t, a, cutB)) : 0.88 + 0.12 * minJerk(seg(t, cutB, T.honey - 0.1));
       const prod = sp(FAT_AT).add(V3(0.01, -0.12, 0));
       const p0 = P ? SP(1.15, 1.45, 2.9) : SP(1.35, 1.38, 2.3);
       const p1 = prod.clone().add(P ? V3(0.08, 0.12, 0.95) : V3(0.12, 0.14, 0.72));
@@ -282,43 +291,34 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
       const prod = sp(FAT_AT).add(V3(0.01, -0.12, 0));
       const pos = prod.clone().add(P ? V3(0.0, lerp(0.12, 0.05, u), lerp(0.95, 1.35, u)) : V3(lerp(0.02, 0.15, u), lerp(0.14, 0.05, u), lerp(0.72, 1.2, u)));
       const tgt = prod.clone().add(V3(0, lerp(0.0, -0.1, u), 0));
-      const k1 = t > T.close ? Math.exp(-(t - T.close) / 0.14) : 0;
-      const k2 = t > T.but ? Math.exp(-(t - T.but) / 0.14) : 0;
-      pos.add(shake(t * 3, 0.01 * (k1 + k2), 6));
-      return { pos, tgt, fov: fovP(ctx, 32, 50), focus: pos.distanceTo(prod), ap: 0.008 };
+      return { pos, tgt, fov: fovP(ctx, lerp(30, 32, u), lerp(48, 50, u)), focus: pos.distanceTo(prod), ap: 0.008 };
     }
     default: {
       // I: the dive
       const { white, inside } = divePhase(ft);
       if (ft < white) {
-        // down toward the dusk line while the Earth spins a million years past
-        // cut wide to the whole planet: a crash zoom into the sunlit side while a million years go by
-        // (the terminator creeps, the night side lights up with cities), then white through the clouds
-        const k = seg(t, a, white);
+        // the whole planet turning while a million years go by (the terminator creeps, the night side lights up
+        // with cities, the counter rolls to TODAY); one slow push in
+        const k = minJerk(seg(t, a, white));
         const C = SP(0, -EARTH_R - ALT, 0);
-        const pos = C.clone().add(ZOOM_FROM.clone().normalize().multiplyScalar(EARTH_R * (3.9 - 0.25 * k)));
-        const tgt = C.clone().add(ZOOM_INTO.clone().normalize().multiplyScalar(EARTH_R)).lerp(C, 0.25 * (1 - smooth(k * 1.5)));
-        const z = Math.pow(k, 2.2);
-        return { pos, tgt, fov: P ? lerp(56, 8, z) : lerp(34, 5, z), focus: pos.distanceTo(tgt), ap: 0.0 };
+        const pos = C.clone().add(ZOOM_FROM.clone().normalize().multiplyScalar(EARTH_R * 3.9));
+        const tgt = C.clone().add(ZOOM_INTO.clone().normalize().multiplyScalar(EARTH_R)).lerp(C, 0.25);
+        const f = P ? DIVE_EARTH_FOV.p : DIVE_EARTH_FOV.l;
+        return { pos, tgt, fov: lerp(f[0], f[1], k), focus: pos.distanceTo(tgt), ap: 0.0 };
       }
       if (ft < inside) {
-        // out of the clouds onto the store, pitching down to the skylight, dropping through it
-        const k = seg(t, white, inside);
-        // out of the cloud: the store and its lot from high in the south (the sign painted on the roof), then down to the skylight
-        const ke = Math.pow(k, 1.7);
+        // the store from the sky, its sign painted on the roof; the camera sinks slowly toward the skylight
+        const k = minJerk(seg(t, white, inside));
         const sk = TOWN.skylight;
-        const pos = path([V3(sk.x + 4, 58, sk.z + 46), V3(sk.x + 2, 30, sk.z + 18), V3(sk.x + 0.4, 10, sk.z + 2.2), V3(sk.x, TOWN.roofY + 0.4, sk.z + 0.05)], ke);
-        const tgt = V3(0, 0, -6).lerp(V3(sk.x, 0, sk.z - 0.3), smooth((k - 0.35) / 0.65));
-        return { pos, tgt, fov: fovP(ctx, lerp(46, 40, k), lerp(64, 58, k)), focus: pos.distanceTo(V3(sk.x, TOWN.roofY, sk.z)), ap: 0.0 };
+        const pos = V3(sk.x, 0, sk.z).add(DIVE_TOWN.from.clone().lerp(DIVE_TOWN.to, k));
+        const tgt = V3(sk.x, TOWN.roofY, sk.z - 0.3);
+        return { pos, tgt, fov: fovP(ctx, 42, 60), focus: pos.distanceTo(tgt), ap: 0.0 };
       }
-      // inside: swoop down from the skylight and pitch to look along the aisle; settle on ch1's first frame
-      const k = seg(t, inside, T.t1);
-      const ke = 1 - Math.pow(1 - k, 2.6);
+      // inside: the aisle's mouth; one slow push that comes to rest on ch1's first frame (ch1 starts at rest there)
+      const k = minJerk(seg(t, inside, T.t1));
       const end = P ? CH1_CAM.p : CH1_CAM.l;
-      const sk = TOWN.skylight;
-      const pos = path([V3(sk.x, TOWN.roofY - 0.3, sk.z), V3(sk.x - 0.02, 2.6, sk.z + 0.45), end.pos.clone().add(V3(0, 0.0, 0.25)), end.pos], ke);
-      const tgt = V3(sk.x, 0, sk.z - 0.4).lerp(CH1_CAM.tgt, smooth(seg(k, 0.05, 0.75)));
-      return { pos, tgt, fov: lerp(P ? 58 : 40, end.fov, smooth(k)), focus: lerp(3, CH1_CAM.focus, k), ap: lerp(0.0, CH1_CAM.ap, smooth(k)) };
+      const pos = end.pos.clone().add(V3(0, 0, DIVE_IN_BACK * (1 - k)));
+      return { pos, tgt: CH1_CAM.tgt.clone(), fov: end.fov, focus: CH1_CAM.focus, ap: CH1_CAM.ap };
     }
   }
 }
@@ -514,13 +514,7 @@ const section: CinemaSection = {
       G.halation = 0.05;
       G.contrast = 1.14;
     }
-    if (s === 'I') {
-      // the whiteout through the clouds: a white flash peaking at the cut
-      const w = Math.exp(-Math.pow((sub.frameT - white) / 0.09, 2));
-      G.flashUnder = 0.95 * w;
-      G.flashColor = [1, 1, 1];
-      if (inTown && sub.frameT < inside) G.exposure = 1.0;
-    }
+    if (s === 'I' && sub.frameT >= T.supermarket - CUT_LEAD && sub.frameT < T.look - IN_LEAD) G.exposure = 1.0;
     if (s === 'D' && t > T.neat) G.bloom = GRADE.bloom + 0.08 * Math.exp(-(t - T.neat) / 0.3);
   },
 
@@ -593,7 +587,7 @@ const section: CinemaSection = {
     const s = T ? shotAt(t) : 'A';
     // verse voice (Fraunces italic), low; the scope shot keeps it under the iris
     if (s === 'C' || s === 'F') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
-    if (s === 'I' && T && t > T.walk + WHITE - 0.1 && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
+    if (s === 'I' && T && t > T.supermarket - CUT_LEAD && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
     return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };
