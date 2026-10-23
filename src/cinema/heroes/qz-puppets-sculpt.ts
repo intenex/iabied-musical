@@ -418,10 +418,15 @@ function hostessBody(T: Tagged) {
   for (const s of [1, -1]) {
     T.add(cone([0, 1.448, -0.018], [s * 0.138, 1.418, -0.017], 0.0185, 0.0215), BI.chest, 0.02, S); // trapezius
     T.add(sphere([s * 0.156, 1.396, -0.014], 0.0325), s > 0 ? BI.upperL : BI.upperR, 0.016, S); // the shoulder cap
-    T.add(cone([s * 0.012, 1.4165, 0.0455], [s * 0.124, 1.4305, 0.004], 0.0042, 0.0047), BI.chest, 0.008, S); // collarbone
+    // collarbone: a soft ridge under the skin, sunk and blended wide (at 4.2 mm with an 8 mm blend over a hollow it
+    // stood proud like a wire from shoulder to throat in the close-ups, polish pass)
+    T.add(cone([s * 0.013, 1.416, 0.0445], [s * 0.122, 1.43, 0.003], 0.0036, 0.0042), BI.chest, 0.014, S);
   }
+  // the upper chest under the collarbones (fills the hollow between the throat and the bodice, so the bones read as
+  // ridges in soft skin, not rods over a gap)
+  T.add(ellipsoid([0, 1.392, 0.012], [0.098, 0.027, 0.037]), BI.chest, 0.03, S);
   T.add(ellipsoid([0, 1.365, 0.006], [0.111, 0.046, 0.066]), BI.chest, 0.025, S);
-  T.sub(sphere([0, 1.4185, 0.0475], 0.0068), 0.006); // the notch at the base of the throat
+  T.sub(sphere([0, 1.4185, 0.0485], 0.0055), 0.008); // the notch at the base of the throat (soft: a pit read as a hole)
   // ---- the bodice: ribcage and bust in gold sequins, cut straight across above the bust (a strapless neckline
   //      with a soft sweetheart dip), standing 2 mm proud of the skin so its edge reads as cloth
   const rib = ellipsoid([0, 1.28, 0.0], [0.121, 0.114, 0.084]);
