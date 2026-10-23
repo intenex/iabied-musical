@@ -19,7 +19,7 @@ on a still. Films with no row have no visible blended cut in that aspect.
 | rank | film | aspect | time (s) | blend (what ghosts over what) | ghost | vis |
 |---|---|---|---|---|---|---|
 | 1 | 16 I Don't Want to Be Alarmist | 16:9 and 9:16 | 172.667 | the cream intertitle "But with AI, there's no second ship." goes grey for one frame as it cuts to the dark theatre (a grey flash) | 38-40% | 68-70 |
-| 2 | 18 Shut It Down | 16:9 | 35.267 | the EVERYONE / EVERYWHERE card stunt dims for one frame under the stadium wide | 40% | 23.7 |
+| 2 | 18 Shut It Down | 16:9 and 9:16 | 35.267 | the EVERYONE / EVERYWHERE card stunt dims for one frame under the stadium wide | 40-45% | 21-24 |
 | 3 | 06 Correct Nest | 16:9 and 9:16 | 200.000 | the two birds in the grass and the Earth in one frame (the Earth over the birds) | 46-48% | 13-17 |
 | 4 | 06 Correct Nest | 16:9 and 9:16 | 198.200 | the grass and the birds under the constellation house | 38% | 13-15 |
 | 5 | 06 Correct Nest | 16:9 and 9:16 | 175.433 | the server corridor (ceiling lights, aisle) over the close-up of the racks and the branching mind | 26-33% | 10-12 |
@@ -54,6 +54,9 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **10 Sixteen Hours, 16:9:** clean (251.5 is the red room's light changing).
 - **19 Where There's Life, 16:9:** clean (no candidates).
 - **12 The World Doesn't End, 9:16:** clean (no candidates).
+- **01 Easy Call, 9:16:** clean (flap flips at 16.27 and 44.83-44.87, the whip across the board at 70.47, the blueprint
+  cards moving at 93.23, the designed white flashes at 41.93 and 105.93).
+- **18 Shut It Down, 9:16:** the same blend at 35.267 (rank 2); 79.97 is an 11% trace.
 - **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
   The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
   drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
