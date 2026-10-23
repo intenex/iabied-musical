@@ -6,6 +6,7 @@ import { WD } from '../songs/world/palette.ts';
 import { SHARED, B_CHORUS } from '../songs/world/copy.ts';
 import { paperCanvas, rng, frameMargin } from './wd-print.ts';
 import { viewCam, shotOn, type ViewParams } from './wd-view.ts';
+import { minJerk } from '../kit/motion.ts';
 
 /**
  * THE DOUBLING COUNTERS AND THE CHORUS KIT (No. 12 "The World Doesn't End
@@ -205,7 +206,8 @@ export function chorusState(T: ChorusTimes, t: number, o: ChorusOpts = {}): Chor
   const day: CounterState = { steps: dayU * N, show: smooth(seg(t, showAt + 0.25, showAt + 0.75)) * hide, hit: hit(t, dA, 0.35), done: t >= dA };
   const hour: CounterState = { steps: hourEase * N, show: smooth(seg(t, hS - 0.45, hS - 0.05)) * hide, hit: hit(t, hA, 0.35), done: t >= hA };
   // the hook's push toward the birds on "The world doesn't end when you die", easing back on "But it doesn't last"
-  const push = smooth(seg(t, T.l5 - 0.2, T.l5 + 2.4)) * (1 - smooth(seg(t, T.l6 - 0.6, T.l6 + 1.2)));
+  // (min-jerk ramps: smoothstep's corner in acceleration read as a small bump where the push settled back, 112.2)
+  const push = minJerk(seg(t, T.l5 - 0.2, T.l5 + 2.4)) * (1 - minJerk(seg(t, T.l6 - 0.6, T.l6 + 1.2)));
   return {
     t,
     N,
@@ -247,8 +249,9 @@ export function chorusView(s: ChorusState, base: ViewParams, o: { grow?: number;
  */
 export function chorusCam(cin: Cinema, s: ChorusState, t: number, o: { push?: number } = {}) {
   const k = s.push * (o.push ?? 0.55);
+  // the locked view holds still (no drift: the drift was dropped as the push began, a 2 px one-frame pop at 112.2)
   if (k < 1e-4) {
-    viewCam(cin, { drift: 1, t });
+    viewCam(cin);
     return;
   }
   shotOn(cin, 'birds', k);

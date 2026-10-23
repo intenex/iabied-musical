@@ -844,7 +844,7 @@ const section: CinemaSection = {
       // the view as ch1 left it (View 2 with the chorus on top), then the push into the grass
       const s = chorusState(ch1T, t);
       view.update(chorusView(s, viewState(2)), t);
-      const from = viewCam(cin, { drift: 1, t });
+      const from = viewCam(cin); // the locked view as ch1 left it (still)
       const k = minJerk(seg(t, T.start + IN_PUSH_START, cutIn));
       const to: Pose = { pos: cin.portrait ? GRASS_FROM.port : GRASS_FROM.land, target: GRASS_AT, fov: cin.portrait ? GRASS_FOV.port : GRASS_FOV.land };
       shoot(cin, blendPose(from, to, k));

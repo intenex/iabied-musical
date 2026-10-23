@@ -82,9 +82,8 @@ function camAt(cin: SectionCtx['cin'], s: ChorusState, t: number) {
   const base = viewCamPose(cin);
   let p = blendPose(base, closePose(cin, 'hills'), hillsAt(t));
   p = blendPose(p, closePose(cin, 'birds'), s.push * PUSH_BIRDS);
-  // a breath of drift (well under a pixel a frame); no shake on the hits (r1 wobbled at 60 Hz on each: the inset's
-  // line flashes instead)
-  p.pos.add(new THREE.Vector3(Math.sin(t * 0.21) * 0.015, Math.sin(t * 0.17 + 1) * 0.01, 0));
+  // the locked view holds still: no drift, and no shake on the hits (r1 wobbled at 60 Hz on each: the inset's line
+  // flashes instead)
   shoot(cin, p);
 }
 
