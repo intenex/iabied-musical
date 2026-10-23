@@ -60,6 +60,12 @@ const END_LEAD = 0.12;
 const GRADE = { bloom: 0.42, bloomRadius: 0.85, vignette: 0.5, contrast: 1.12, grain: 0.05, halation: 0.3 };
 const LIFT_DAY: [number, number, number] = [0.002, 0.0026, 0.0036];
 const LIFT_NIGHT: [number, number, number] = [0.0008, 0.001, 0.0018];
+/**
+ * route tags (pre2) keep their labels inside the frame: a label box never comes closer than the HUD margin to an
+ * edge (its leader line stretches instead), and a tag whose point runs off the frame fades over TAG_EDGE_FADE px
+ * (mv-01, 2026-10-23: in 9:16 NEW ARCHITECTURE / OPEN WEIGHTS were cut by the frame edge)
+ */
+const TAG_EDGE_FADE = 60;
 
 // ---------------------------------------------------------------- timing (aligned words, matched by text)
 interface Times {
@@ -931,19 +937,22 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         const label = W.night ? `${ROUTES[i] ?? PRE.streamMark}${PRE.guess.unknown}` : PRE.streamMark;
         const tw = c.measureText(label).width;
         const dy = W.night ? -18 - (i % 3) * 22 : -14;
+        // the label stays inside the frame (its leader still starts at the stream head)
+        const lxc = Math.min(Math.max(q.x, M + tw / 2 + 6), cin.W - M - tw / 2 - 6);
+        c.globalAlpha = a * smooth(seg(q.x, -TAG_EDGE_FADE, 0)) * smooth(seg(cin.W - q.x, -TAG_EDGE_FADE, 0));
         if (W.night) {
           c.fillStyle = 'rgba(5,7,11,0.6)';
-          c.fillRect(q.x - tw / 2 - 6, q.y + dy - 12, tw + 12, 18);
+          c.fillRect(lxc - tw / 2 - 6, q.y + dy - 12, tw + 12, 18);
           c.strokeStyle = HUD.blue;
           c.lineWidth = 1;
           c.beginPath();
           c.moveTo(q.x, q.y);
-          c.lineTo(q.x, q.y + dy + 6);
+          c.lineTo(lxc, q.y + dy + 6);
           c.stroke();
         }
         c.fillStyle = W.night ? HUD.blue : HUD.bone;
         c.textAlign = 'center';
-        c.fillText(label, q.x, q.y + dy + 2);
+        c.fillText(label, lxc, q.y + dy + 2);
         c.restore();
       });
     }
@@ -1044,22 +1053,24 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       const a = (shot === 'crane' ? smooth(seg(t, T.cCrane + 0.1 + i * 0.07, T.cCrane + 0.5 + i * 0.07)) : 1) * A * (1 - paperUp);
       if (a <= 0.01) return;
       c.save();
-      c.globalAlpha = a;
+      c.globalAlpha = a * smooth(seg(q.x, -TAG_EDGE_FADE, 0)) * smooth(seg(cin.W - q.x, -TAG_EDGE_FADE, 0));
       c.fillStyle = HUD.blue;
       c.beginPath();
       c.arc(q.x, q.y, 3, 0, Math.PI * 2);
       c.fill();
       c.strokeStyle = HUD.blue;
       c.lineWidth = 1;
-      const lx = q.x + (q.x < cin.W / 2 ? -1 : 1) * 18;
+      mono(c, portrait ? 11 : 12, 500);
+      const tw = c.measureText(r.name).width;
+      const left = q.x < cin.W / 2;
       const ly = q.y - 22;
+      // the box sits beside the point, clamped inside the frame; the leader runs to its near edge
+      const bx = Math.min(Math.max(left ? q.x - 18 - tw - 12 : q.x + 18, M), cin.W - M - tw - 12);
+      const lx = left ? bx + tw + 12 : bx;
       c.beginPath();
       c.moveTo(q.x, q.y);
       c.lineTo(lx, ly);
       c.stroke();
-      mono(c, portrait ? 11 : 12, 500);
-      const tw = c.measureText(r.name).width;
-      const bx = q.x < cin.W / 2 ? lx - tw - 12 : lx;
       c.fillStyle = 'rgba(111,160,255,0.92)';
       c.fillRect(bx, ly - 10, tw + 12, 17);
       c.fillStyle = '#05070b';

@@ -41,7 +41,7 @@ const GRADE = { bloom: 0.38, vignette: 0.5, contrast: 1.1, grain: 0.05, halation
  * window this wide (s) over CORR_CAM_TAPS samples, so it glides instead of kinking at every key (mv-01, 2026-10-23)
  */
 const CORR_CAM_WIN = 0.9;
-const CORR_CAM_TAPS = 15;
+const CORR_CAM_TAPS = 31;
 
 // ---------------------------------------------------------------- timing
 interface Times {

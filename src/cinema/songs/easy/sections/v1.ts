@@ -26,6 +26,12 @@ const GRADE = { bloom: 0.32, bloomRadius: 0.85, halation: 0.3, vignette: 0.4, gr
 /** shot A opens on the intro's white flap: this much flash, gone over FLASH_OUT seconds */
 const CUT_FLASH = 0.35;
 const FLASH_OUT = 0.25;
+/**
+ * shot F (16:9): the lyric sits on the dark backdrop right of the ticket (the ticket is framed left, its whim tags
+ * just right of the numbers), like E and H on the left; it used to be printed in the ticket's ink over its own
+ * numbers (DRAW #, 58, the 11) and read as one jumble (mv-01, 2026-10-23). place / x / width as in LyricLook.
+ */
+const F_LYRIC = { place: 0.58, x: 0.81, width: 0.3 };
 
 interface World {
   atmo: Atmosphere;
@@ -124,7 +130,7 @@ const section: CinemaSection = {
     if (s === 'H') return P ? { theme: 'night', place: 0.93 } : { theme: 'night', place: 0.62, x: 0.2, width: 0.3 };
     if (s === 'E') return P ? { theme: 'night', place: 0.9 } : { theme: 'night', place: 0.6, x: 0.2, width: 0.3 };
     // portrait: the ticket fills the frame, so the words are printed in its ink
-    if (s === 'F') return { theme: 'paper', place: P ? 0.92 : 'low' };
+    if (s === 'F') return P ? { theme: 'paper', place: 0.92 } : { theme: 'night', ...F_LYRIC };
     // D: the glass and its THERMAL VIEW fill the left; the words sit on the dark right, under the instruments
     if (s === 'D' && !P) return { theme: 'night', place: 0.8, x: 0.74, width: 0.4 };
     return { theme: 'night', place: 'low' };

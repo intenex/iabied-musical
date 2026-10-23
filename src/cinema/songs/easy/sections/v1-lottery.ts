@@ -34,16 +34,16 @@ const STAMP_GONE = 0.75;
 /** shot H: the EASY CALL chip starts landing this long after the slam; the odds readout fades in over [from, to] after the slam */
 const TICKET_CHIP_AFTER = 0.02;
 const ODDS_IN: [number, number] = [0.05, 0.25];
-/** shot H: after the slam the camera pushes in on the verdict over [from, to] after it, eased in and out (mv-01: it
- * used to snap off at full speed the frame it began, an expo push) */
-const STAMP_PUSH: [number, number] = [0.1, 1.25];
+/** shot H: after the slam the camera pushes in on the verdict over [from, to] after it, eased in and out, landing
+ * before the cut to the ridge (mv-01: it used to snap off at full speed the frame it began, an expo push) */
+const STAMP_PUSH: [number, number] = [0.05, 1.0];
 /**
  * shot E: the camera follows the printed paper through a smoothing window this wide (s), weighted by a raised
  * cosine over E_CAM_TAPS samples, so it glides up as the printer feeds each number in its quick step (mv-01,
  * 2026-10-23: it used to follow every 0.085 s step, so the whole frame jumped on each sung word)
  */
 const E_CAM_WIN = 0.7;
-const E_CAM_TAPS = 15;
+const E_CAM_TAPS = 31;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DRUM_AT = V3(80, 0, 0);

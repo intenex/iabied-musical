@@ -151,10 +151,13 @@ export function heightLine(cin: Cinema, a: THREE.Vector3, b: THREE.Vector3, labe
   c.lineTo(pa.x + (pb.x - pa.x) * smooth(k), pa.y + (pb.y - pa.y) * smooth(k));
   c.stroke();
   c.setLineDash([]);
+  mono(c, Math.round(11 * sc), 400);
+  const sw = c.measureText(sub).width;
   mono(c, Math.round(12 * sc), 500);
   const tw = c.measureText(label).width;
   const pd = 7 * sc;
-  const lx = Math.min(cin.W - tw - pd * 2 - 30, Math.max(pa.x, pb.x) + 10);
+  // the label box and the line under it both stay inside the frame (mv-01: in 9:16 the sub ran off the edge)
+  const lx = Math.min(cin.W - Math.max(tw + pd * 2, sw + pd) - 30, Math.max(pa.x, pb.x) + 10);
   c.fillStyle = color;
   c.fillRect(lx, pb.y - 24 * sc, tw + pd * 2, 19 * sc);
   c.fillStyle = '#05070b';
