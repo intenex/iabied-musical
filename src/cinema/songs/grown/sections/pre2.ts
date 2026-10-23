@@ -5,6 +5,7 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { text3d, setText, type Text3D } from '../../../kit/text3d.ts';
+import { lockToCuts } from './cutlock.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, spring, clamp01 } from '../../../kit/anim.ts';
 import { GlassPane } from './pre2-glass.ts';
 import { frostGeometry, frostMaterial, setFrame } from './pre2-frost.ts';
@@ -505,7 +506,8 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
-    const t = sub.t;
+    // the hard cuts (chat | threat | terminal | canyon) never blend two shots in one frame (cutlock.ts)
+    const t = lockToCuts(sub.t, sub.frameT, [wt(2, 0, FB.hit1), wt(3, 0, FB.nobody) - 0.02, wt(3, 1, FB.wrote)]);
     const cin = ctx.cin;
     cin.scene.background = new THREE.Color(0x05070b);
     S.atmo.update(t);

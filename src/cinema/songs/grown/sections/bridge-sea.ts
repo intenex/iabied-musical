@@ -9,6 +9,7 @@ import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
 import { blockFont, blockMaterial, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { lockToCuts } from './cutlock.ts';
 import { BRIDGE } from '../copy.ts';
 
 /**
@@ -290,7 +291,8 @@ export class SeaShot {
 
   update(ctx: SectionCtx, sub: SubFrame) {
     const { cin } = ctx;
-    const t = sub.t;
+    // the cut to the x-ray plate on "Different" never blends the two (cutlock.ts)
+    const t = lockToCuts(sub.t, sub.frameT, [this.tDiff]);
     const portrait = cin.portrait;
     this.oceanMat.uniforms.uTime.value = t;
     this.skyMat.uniforms.uTime.value = t;

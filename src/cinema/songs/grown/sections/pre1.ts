@@ -4,6 +4,7 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Terrain, Needles, Trail, Racks, GlyphRain, descentPath, pathAt, lossH } from '../../../heroes/losscape.ts';
+import { lockToShot } from './cutlock.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { PRE1 } from '../copy.ts';
 
@@ -222,6 +223,21 @@ function shotAt(T: Times, t: number): Shot {
   return 'then';
 }
 
+/** the 'again' time-lapse's jump cuts, each deeper */
+function againCuts(T: Times) {
+  return [T.again[0], T.again[1], T.again[3], T.again[5] ?? T.again[3] + 0.4];
+}
+
+/** every hard cut in the section: the shots, and the time-lapse's jump cuts */
+function cutKey(T: Times, t: number): string {
+  const s = shotAt(T, t);
+  if (s !== 'again') return s;
+  const cuts = againCuts(T);
+  let ci = 0;
+  for (let i = 0; i < cuts.length; i++) if (t >= cuts[i] - 0.001) ci = i;
+  return s + ci;
+}
+
 function baseGrade(ctx: SectionCtx) {
   const G = ctx.cin.grade;
   G.bloom = GRADE.bloom;
@@ -346,7 +362,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     }
   } else if (shot === 'again') {
     // time-lapse: three jump cuts, each deeper; the surface flattens under the trail
-    const cuts = [T.again[0], T.again[1], T.again[3], T.again[5] ?? T.again[3] + 0.4];
+    const cuts = againCuts(T);
     let ci = 0;
     for (let i = 0; i < cuts.length; i++) if (t >= cuts[i] - 0.001) ci = i;
     const lt = t - cuts[ci];
@@ -474,7 +490,8 @@ const section: CinemaSection = {
   update(ctx, sub) {
     if (!world || !TT) return;
     const T = TT;
-    const t = sub.t;
+    // the shot is the output frame's: a cut never blends two shots (cutlock.ts)
+    const t = lockToShot(sub.t, sub.frameT, (x) => cutKey(T, x));
     ctx.cin.scene.background = new THREE.Color(0x010204);
     world.atmo.update(t);
     world.dust.update(t);

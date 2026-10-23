@@ -4,6 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono, callout } from '../../../hud.ts';
+import { lockToCuts } from './cutlock.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, lerp, shake, hit, spring, clamp01 } from '../../../kit/anim.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { BakedCurve, curveTexture } from './v2-curve.ts';
@@ -240,7 +241,8 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
-    const t = sub.t;
+    // the hard cuts (A1|A2|B, C|D|D'|E|F) never blend two shots in one frame (cutlock.ts)
+    const t = lockToCuts(sub.t, sub.frameT, [TT.db[1], TT.letters[0] - CUT_B_LEAD, TT.db[4], TT.db[5], wt(6, 0, FB.you), wt(7, 0, FB.doesnt)]);
     const cin = ctx.cin;
     cin.scene.background = new THREE.Color(0x05070b);
     W.atmo.update(t);

@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { lockToCuts } from './cutlock.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, path, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
 import { lamp, lampWarm } from './intro-look.ts';
@@ -262,7 +263,8 @@ const section: CinemaSection = {
   },
 
   update(ctx, sub) {
-    const t = sub.t;
+    // the cut from the basket (A) to the macro (B) never blends the two (cutlock.ts)
+    const t = lockToCuts(sub.t, sub.frameT, [tB]);
     const cin = ctx.cin;
     const portrait = cin.portrait;
     cin.scene.background = new THREE.Color(0x020203);

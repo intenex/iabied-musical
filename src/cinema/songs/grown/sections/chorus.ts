@@ -9,6 +9,7 @@ import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
 import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
 import { buildCode, type CodeSet } from './chorus-code.ts';
 import { buildPanel, type PanelSet } from './chorus-panel.ts';
+import { lockToShot } from './cutlock.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 
@@ -866,7 +867,8 @@ const section: CinemaSection = {
     if (!W) return;
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
     const T = timesCache.get(ctx.id)!;
-    const t = sub.t;
+    // the shot is the output frame's: a cut never blends two shots (cutlock.ts)
+    const t = lockToShot(sub.t, sub.frameT, (x) => shotAt(T, x));
     ctx.cin.scene.background = new THREE.Color(0x010204);
     W.atmo.update(t);
     W.dust.update(t);
