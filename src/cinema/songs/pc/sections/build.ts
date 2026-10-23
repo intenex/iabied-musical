@@ -120,8 +120,9 @@ const STALL_FLARE = 0.3;
 const LIGHTS_DROP = 0.08;
 /** …and in the hall shot (D4) before the tubes fail one by one */
 const LIGHTS_HALL = 0.6;
-/** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid */
-const CORE_KEY = 2;
+/** the white-hot core as the key light after the hit (point-light intensity), and its uplight onto the lid (mv-14:
+ *  2 lit the core's own face flat from the front, so the hot graphite read as tan card) */
+const CORE_KEY = 0.8;
 const UP_KEY = 1.8;
 /** how far those two reach (m): short, so the white core lights the model, the desk and the floor in front of it but
  *  not the board behind it or the ceiling (the plate then reads as a silhouette lit from below against the dark) */
@@ -132,11 +133,14 @@ const CORE_KEY_OFF = 0.45;
 /** the drop: the graphite's glow (pc-core `glow`: lower and the face's amber floor heat reads as tan card, higher and
  *  the bloom fills pc-core's dark seams between the white-hot blocks; 1.0 shows the most blocks, 1.8 the most heat),
  *  the sparks' density, and the steam out of the top (as the water flashes, as the plate turns over, in the hall) */
-const DROP_GLOW = 1.3;
+const DROP_GLOW = 1.15;
 /** the runaway's added reaction strength (pc-core `power`; the stuck rods' absorbers still hold the upper core back,
  *  so the white pools at the bottom where the red tips are) */
 const DROP_POWER = 4;
-const DROP_SPARKS = 1.0;
+/** the sparks' density in the drop: at the hit, and once the core is white (mv-14: 1.8 → 1.0 hid the blocks behind a
+ *  snow of dots) */
+const DROP_SPARKS_HIT = 0.9;
+const DROP_SPARKS = 0.4;
 const DROP_STEAM = { flash: 0.8, over: 0.45, hall: 0.25 };
 /** the drop: the model's tremble (pc-core shake, cm): steady part and the part on each kick */
 const DROP_TREMBLE = [0.12, 0.3];
@@ -181,7 +185,11 @@ const SHUTTER_FAST = 0.3;
 const NIGHT_GAIN: [number, number, number] = [0.95, 1.0, 1.06];
 const DROP_EXPOSURE = 0.62;
 /** the drop's bloom (D1–D3): the white core in a dark room blooms into a big soft halo; keep it a glow, not a fog */
-const DROP_BLOOM = 0.32;
+const DROP_BLOOM = 0.14;
+/** …and its halation (mv-14: 0.3 spread a large soft brown oval round the model that read as fog) */
+const DROP_HALATION = 0.08;
+/** …and its saturation (the graphite runs orange above the white bottom, not beige) */
+const DROP_SATURATION = 1.15;
 
 interface St {
   T: BuildTimes;
@@ -580,7 +588,7 @@ const section: CinemaSection = {
             0.3 * Math.exp(-Math.max(0, t - (D3 + LID_LAND)) / 0.5) * (t > D3 + LID_LAND ? 1 : 0),
       // the model trembles as it tears itself apart (the camera holds still: mv-14 took its handheld shake out)
       shake: t < T.drop ? 0.04 * seg(t, T.hottest, T.drop) : (DROP_TREMBLE[0] + DROP_TREMBLE[1] * kickP) * (1 - 0.6 * seg(t, D3, D5)),
-      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : 1.8 + (DROP_SPARKS - 1.8) * seg(t, D0, D1),
+      sparks: t < T.drop ? 0.7 + 0.5 * seg(t, T.power0, T.hottestEnd) : DROP_SPARKS_HIT + (DROP_SPARKS - DROP_SPARKS_HIT) * seg(t, D0, D1),
       glass: t < T.drop ? 1 : 0,
       frame: t < T.drop ? 1 : 0,
       lit: t >= D3 ? 1 - seg(t, D3, D3 + 1.5) : 1,
@@ -892,6 +900,8 @@ const section: CinemaSection = {
     if (sh.s === 'D1' || sh.s === 'D2' || sh.s === 'D3') {
       g.exposure = DROP_EXPOSURE * (1 + 0.15 * kickP);
       g.bloom = DROP_BLOOM;
+      g.halation = DROP_HALATION;
+      g.saturation = DROP_SATURATION;
       g.aberration = 0.9;
       g.contrast = 1.18;
       if (sh.s === 'D1') g.flash = 0.25 * Math.exp(-Math.max(0, t - D0) / 0.12);

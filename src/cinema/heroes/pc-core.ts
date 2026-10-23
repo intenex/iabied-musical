@@ -189,7 +189,10 @@ const HEAT_SHOWN = 0.62;
  *  against the faces, so the blocks keep their form; brightness and colour stay as at 4) */
 const HEAT_WHITE = 5.6;
 /** …and how bright the joints and grooves stay against the faces there (× their glow) */
-const HEAT_SEAM = 0.15;
+const HEAT_SEAM = 0.08;
+/** above 3.2 (white-hot) the glow climbs this much per unit of heat (mv-14: 5 clipped the white bottom flat, and its
+ *  bloom washed the blocks away; lower keeps it white with its block edges) */
+const WHITE_AMP = 3.2;
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
 const WATER_BRAKE = 0.42;
 /** how hard an inserted absorber swallows sparks next to it (0..1) */
@@ -452,7 +455,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           // ember red → orange → amber; white only when it's really running away (above ~3.5)
           vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.3, 0.07), c3 = vec3(1.0, 0.6, 0.18), c4 = vec3(1.0, 0.95, 0.82);
           vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.2 ? mix(c2, c3, (hh - 2.0) / 1.2) : mix(c3, c4, clamp((hh - 3.2) / 1.3, 0.0, 1.0));
-          float amp = hh < 3.2 ? 1.0 : 1.0 + (hh - 3.2) * 5.0;
+          float amp = hh < 3.2 ? 1.0 : 1.0 + (hh - 3.2) * ${WHITE_AMP.toFixed(2)};
           totalEmissiveRadiance += hc * amp * w * uGlow;
         }`,
       );
