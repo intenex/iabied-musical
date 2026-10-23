@@ -173,16 +173,27 @@ function foilTex() {
   c.putImageData(img, 0, 0);
   return mkTexture(cv, true, true);
 }
+/** a solar wing's face: a silver frame, four panels, rows of blue-violet cells with silver bus lines between them
+ *  (the cells read from across the frame: a big grid, not a fine one) */
 function cellsTex() {
-  const W = 512, H = 128;
+  const W = 512, H = 144;
   const [cv, c] = mkCanvas(W, H);
-  c.fillStyle = '#0B1530';
+  c.fillStyle = '#C9CDD3';
   c.fillRect(0, 0, W, H);
-  for (let x = 0; x < W; x += 16)
-    for (let y = 0; y < H; y += 16) {
-      c.fillStyle = `rgb(${18 + 10 * h2(x, y)},${30 + 14 * h2(x, y, 2)},${78 + 30 * h2(x, y, 3)})`;
-      c.fillRect(x + 1, y + 1, 14, 14);
-    }
+  const fr = 6, gapP = 8, panels = 4;
+  const pw = (W - 2 * fr - gapP * (panels - 1)) / panels;
+  for (let p = 0; p < panels; p++) {
+    const x0 = fr + p * (pw + gapP);
+    c.fillStyle = '#141C3C';
+    c.fillRect(x0, fr, pw, H - 2 * fr);
+    const nx = 6, ny = 4, cw = (pw - 4) / nx, ch = (H - 2 * fr - 4) / ny;
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const k = h2(p * 31 + i, j, 5);
+        c.fillStyle = `rgb(${34 + 18 * k},${52 + 22 * k},${120 + 40 * k})`;
+        c.fillRect(x0 + 2 + i * cw + 1, fr + 2 + j * ch + 1, cw - 2, ch - 2);
+      }
+  }
   return mkTexture(cv);
 }
 function buildProbe(env: THREE.Texture) {
@@ -193,13 +204,23 @@ function buildProbe(env: THREE.Texture) {
   const strut = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.3, envMap: env });
   const bus = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.9), foil);
   g.add(bus);
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 1.0), cells);
-  panel.position.set(2.6, 0, 0);
-  g.add(panel);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), strut);
-  arm.rotation.z = Math.PI / 2;
-  arm.position.set(0.8, 0, 0);
-  g.add(arm);
+  // two solar wings on struts (the classic silhouette: a foil box between two wings)
+  for (const side of [1, -1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 1.0), cells);
+    panel.position.set(side * 2.6, 0, 0);
+    g.add(panel);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), strut);
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(side * 0.8, 0, 0);
+    g.add(arm);
+  }
+  // a thruster bell under the bus, a magnetometer boom off its corner
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 0.36, 20, 1, true), strut);
+  bell.position.set(0, -0.73, 0);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.6, 6), strut);
+  boom.rotation.x = Math.PI / 2;
+  boom.position.set(0.35, 0.4, 1.2);
+  g.add(bell, boom);
   const dish = new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 12, 0, Math.PI * 2, 0, 0.7), white);
   dish.scale.set(1, 0.45, 1);
   dish.rotation.x = Math.PI;
