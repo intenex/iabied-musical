@@ -386,8 +386,20 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     maxWidth = Math.max(maxWidth, ...b.lay.rows.map((r) => r.width));
     backH += blockH(b.lay) + 10;
   }
+  // does this call's next lead line arrive before d leaves? then d's fade-out doesn't dim the ground
+  const holdsFor = (d: (typeof all2)[number]) => {
+    const i = leads.indexOf(d.l);
+    const n = i >= 0 ? leads[i + 1] : undefined;
+    if (!n || (only && !only(n))) return false;
+    const nw = only ? handed(leads, i + 1) : win(leads, i + 1);
+    return nw.appear <= d.w.vanish;
+  };
+  // through a hand-off the ground stays fully on: an older line still drawn holds it, and one that has just
+  // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
   const vis = Math.max(
-    ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish))),
+    ...drawn.map((d) => (d === newest ? seg(t, d.w.appear, d.w.appear + 0.25) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
+    // (only a true hand-off: the newer line arrived before this one left; after a gap the newer line fades in on its own)
+    ...(newest ? leaving.map((g) => (newest.w.appear <= g.w.vanish ? 1 : 0)) : []),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
   );
   const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
