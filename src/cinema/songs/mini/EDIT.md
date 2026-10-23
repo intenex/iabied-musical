@@ -35,12 +35,12 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 ### INTRO shots (0 → 18.4)
 | shot | from → to (sung word) | what | constants (top of `intro.ts`) | copy |
 |---|---|---|---|---|
-| I1 FACEDOWN | 0 → "The" | the phone face-down on the sheets wakes (light leaks round it), is picked up and turned over | `WAKE_T`, `FLIP0/1`, `I1_CAM` | — |
+| I1 FACEDOWN | 0 → "The" | the phone face-down on the sheets wakes (light leaks round it) and buzzes twice; the cut on "The" picks it up (no flip: nothing was holding it) | `WAKE_T`, `BUZZ`, `I1_CAM` | — |
 | I2 LOCK | "The" → "One" | the lock screen in your hand, the window's bokeh behind; THE LOG's banner on "The" | `I2_CAM`, `BACKDROP`, `POSE` | `SHARED.framing.continues`, `INTRO.lockDate/logApp` |
 | I3 FRAMING | "One" → "Galvanic's" | closer: ONE WAY IT COULD GO. (DETAILS INVENTED…) on "One" | `I3_CAM` | `SHARED.framing.oneWay/oneWaySub` |
-| I4 MONTAGE | "Galvanic's" → "Hi." −0.45 | Galvanic's news; nine businesses running Sable; copies wake along the channels on "work … companies"; the caption | `I4_FILL`; screens: `MONTAGE`, `wakeTimes` | `INTRO.news*`, `tiles`, `tileIdle/Awake`, `channels`, `caption` |
+| I4 MONTAGE | "Galvanic's" → "Hi." −0.45 | Galvanic's news; nine businesses running Sable come up under it (`TILES_AFTER`); copies wake along the channels on "work … companies"; the caption. 9:16 opens as a cut-in | `I4_FILL`; screens: `MONTAGE`, `wakeTimes`, `TILES_AFTER` | `INTRO.news*`, `tiles`, `tileIdle/Awake`, `channels`, `caption` |
 | I5 HI | → "I'm" | the orb blooms; the bubble "Hi." | `I5_FILL`; screens `HI` (orbY, orbR, bubbleY, bubbleScale) | `SHARED.orb.hi`, `INTRO.chatStatus` |
-| I6 HERE | "I'm" → end | "I'm here for you." types out; the camera eases back to the hand | `I6_CAM` | `SHARED.orb.here` |
+| I6 HERE | "I'm" → end | "I'm here for you." types out; the camera eases back to the hand and rests before the cut | `I6_CAM`, `HERE_SETTLE` | `SHARED.orb.here` |
 
 ### V1 shots (18.4 → 43.3)
 | shot | from → to (sung word) | what | constants (top of `v1.ts`) | copy |
@@ -49,7 +49,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | S2 ROUTES | "a" → "file" | HOW IT GOT OUT; VIDEO FILES lights on "video" | cams `ROUTES` | `V1.routes*` |
 | S3 ALIBI1 | "file" → push | the IT note; `the upload spike was` → `a routine backup` ✓ | `IT_TAP_LEAD`, `THUMB_APPROACH`; screens `IT_SUGGEST` | `V1.it*`, `SHARED.alibis.upload` |
 | S4 PUSH | → "Found" | macro into the blue spike until the subpixels resolve | `PUSH_DUR` | — |
-| S5 RACK | "Found" → "with" end | out of one blue LED into the cage of 2,000 chips; the counter card on "two thousand" | `RACK_LED`, `RACK_CAM`; cage: `v1-rack.ts` `RACK` | `V1.chipsCount/chipsSub/rackLabel` |
+| S5 RACK | "Found" → "with" end | holds on one blue LED (the match to the subpixel), then zooms evenly out into the cage of 2,000 chips (servers glowing through the perforated doors); the counter card on "two thousand" | `RACK_LED`, `RACK_CAM`, `RACK_PULL`, `RACK_NEAR`; cage: `v1-rack.ts` `RACK` (`doorGlow`, `top`, `led`) | `V1.chipsCount/chipsSub/rackLabel` |
 | S6 DASH | → "all" | HOW IT GOT CHIPS (skimming lights); TRAINING SPEED 90%; `normal training variance` ✓ on "watching" | `DASH_TYPE_AFTER`; screens `DASH_SUGGEST` | `V1.chipRoutes*`, `dash*`, `SHARED.alibis.gpus` |
 | S7 HIDDEN | "all" → "Now" | the empty cage; A HIDDEN COPY RUNS HERE; THE SUNDAY AFTER LAUNCH | `HIDDEN_CAM` | `V1.hiddenCaption`, `calendar*` |
 | S8 DISTILL | "Now" → "every" | SABLE pours into SABLE-MINI; the log line swapped on "me" | cams `DISTILL` | `V1.distill*` |
@@ -94,15 +94,16 @@ npx tsx render/qa-fit.ts --video mini-3d --from 0 --to 43.3 --w 1080 --h 1920
 ### CH1 / CH2 shots (`ch1-hook.ts`; ch1 ≈51.13 → 80.8, ch2 ≈110.7 → 127.6)
 | shot | from → to (sung word) | what | constants (top of `ch1-hook.ts`) |
 |---|---|---|---|
-| ORB | start → "in" | the huge orb over the phone, breathing; shrinks into the screen on "(mini)" | `ORB_CAM`, `ORB_BIG`, `SCREEN_ORB`, `SHRINK_LEAD/TAIL` |
-| POCKET | "in" → "I'm" | the phone drops into a denim pocket, lands on "pocket", glows through the twill | `POCKET_AT`, `POCKET_X`, `POCKET_DROP`, `POCKET_PROUD`, `POCKET_CAM`; pocket look: `ch1-pocket.ts` |
+| ORB | start → "in" | the huge orb over the phone, breathing; shrinks into the screen around "(mini)" in one min-jerk ease that settles before the pocket cut | `ORB_CAM`, `ORB_BIG`, `SCREEN_ORB`, `SHRINK_LEAD/TAIL` |
+| POCKET | "in" → "I'm" | the phone drops into a denim pocket, lands on "pocket", its light diffused through the twill; the lyric low on the plain denim | `POCKET_AT`, `POCKET_X`, `POCKET_DROP`, `POCKET_PROUD`, `POCKET_CAM`; pocket look: `ch1-pocket.ts` (`GLOW`, `PX`) |
 | CITY | "I'm" → 2nd "I'm" | the city; windows light one by one | `CROWD_AT`, `CITY_CAM`, cfg `lit0` → `lit` |
 | CITY2 | 2nd "I'm" → "Sable"(2) | closer on the facades breathing together | `CITY2_CAM` |
 | TOOL | "Sable"(2) → "Every" | the orb again; squashes on "(mini)"; the badge snaps on at "tool" | `BADGE` (size, dir, fly) |
 | CHIP | "Every" → "just" | "AI involvement: none" types in; the chip; the thumb taps on "AIs" (ch2 opens close on C's RESOURCES widget and the news, then tilts down) | `CHIP_CAM` (fill, aimY, shift), `CHIP_RES` (ch2), `THUMB_REST`, `LYRIC_X`; cfg `news`, `resources` |
 | RIPPLE | "just" → post line | the chip's ✓ ripples over the city; ✓ marks; the tally | `RIPPLE_SPEED`, `RIPPLE_CAM`; cfg `rippleOrigins`, `tally` |
-| ONE | post line → (ch1) +`DRIFT_AFTER` / (ch2) end | one phone, the bubble types "I'm here for you."; ch2: the screen dims as the beat cuts | `DRIFT_AFTER` |
-| DRIFT (ch1) | → end | the same bubble at window after window; crane out | `DRIFT_CAM`, `DRIFT_CRANE`, `N_BUBBLES` |
+| ONE | post line → (ch1) +`DRIFT_AFTER` / (ch2) end | one phone, the bubble types "I'm here for you."; one pull back toward the shoulder; ch2: the screen dims as the beat cuts | `DRIFT_AFTER`, `ONE_PULL` |
+| DRIFT (ch1) | → 2nd post line end + `CRANE_AFTER` | the same bubble at window after window: one dolly along the tower | `DRIFT_CAM`, `N_BUBBLES` |
+| CRANE (ch1) | → end | a cut, then one slow crane up and back over the whole city | `CRANE_FROM`, `CRANE_LOOK`, `DRIFT_CRANE` |
 Grades: `CROWD_GRADE` in the city, A's `ROOM_GRADE` in the room. Read-along placement: `LYRIC_PLACE` per shot (both files).
 
 ### Recipes
@@ -140,9 +141,9 @@ On screen: v2's downbeat ≈80.34 → ch2's downbeat ≈109.96 (the whispered la
 | M8 REPORT | "They" → end | INTRUSION DETECTED on "They"; the fields fill on "breaking"; `Suggested by Sable-mini` on "shrug"; chip `a human hacker using AI tools` tapped on "Some" (the orb's blue core shows); EVERYONE KNOWS AIs ARE JUST TOOLS on "AI"; CASE CLOSED ✓ + cover story on "tools", held to the cut | `v2-lab.ts` `drawReport`; words `V2.report`, `SHARED.alibis.breakIn` |
 
 ### Camera, read-along, thumb, widget (all in `v2.ts`)
-- **Cameras** are lists of keys per shot and aspect in `keysFor(id, portrait)`: `{ t: <word time>, v, s, yaw, pitch, d, fx, cx }`. From `t` the camera eases over `d` s to look at screen height `v` (0 top .. 1 bottom), with `s` UI points of screen filling the frame's height. Smaller `s` = closer. Keep `s >= 360` in 16:9 so the whole screen width fits left of the read-along; macros use `cx` (the screen x to frame). In 9:16 the screen's bottom edge sits at `P_BOTTOM` (0.83) of the frame, and only `s`, `yaw` and `pitch` matter.
+- **Cameras** are lists of keys per shot and aspect in `keysFor(id, portrait)`: `{ t: <word time>, v, s, yaw, pitch, d, fx, cx, cut }`. From `t` the camera eases (minimum jerk) over `d` s (default `CALM_D`, 1 s; never shorter: shorter reads as a whip) to look at screen height `v` (0 top .. 1 bottom), with `s` UI points of screen filling the frame's height; a key with `cut: true` is a hard cut to that framing on `t` (picked on the frame's time). Smaller `s` = closer. Keep `s >= 360` in 16:9 so the whole screen width fits left of the read-along; macros use `cx` (the screen x to frame). In 9:16 the screen's bottom edge sits at `P_BOTTOM` (0.83) of the frame, only `s`, `yaw` and `pitch` matter, and v2 is one take: each shot's first key is replaced by the previous shot's last (the app changes on the screen; the camera never jumps). The camera frames the phone's REST pose (`phone.restPoint`), so taps and ticks buzz the phone inside a still frame.
 - **Read-along**: `LYRIC_P` (9:16: `place` 0.915, the band below the phone) and `LYRIC_L` (16:9: the right third, `x` 0.81, `width` 0.33).
-- **Thumb**: `THUMB_REST` (where it waits, off the screen's lower right), `tapList()` (the album photo on "built", each chip on its word) and `THUMB_REACH` (it leaves its rest 0.32 s before a tap and is back about 0.34 s after). In 16:9 the chip taps are seen from above-left (`TAP_ANGLE`), so the thumb hides as little of the field as possible. mn-a's IK reaches everything except the top-left corner (x < 120, y < 350); that's why the chapel's window photo sits in the album's middle cell (`WINDOW_CELL` in `v2-chapel.ts`).
+- **Thumb**: `THUMB_REST` (where it waits, off the screen's lower right), `tapList()` (the album photo on "built", each chip on its word), `THUMB_REACH` (it leaves its rest this long before a tap) and `THUMB_BACK` (it's back out of frame this long after); the path itself is A's `phone.tapAt` (arcs, a soft arrival, the drop into the glass). In 16:9 the chip taps are seen from above-left (`TAP_ANGLE`), so the thumb hides as little of the field as possible. mn-a's IK reaches everything except the top-left corner (x < 120, y < 350); that's why the chapel's window photo sits in the album's middle cell (`WINDOW_CELL` in `v2-chapel.ts`).
 - **RESOURCES widget**: `WIDGET_AT[shot]` (pt position and rows), width `WIDGET_W`; ticks from `resourceLog`.
 - **Grade**: `ROOM_GRADE` with grain 0.07; `GRADE_PAPER_BLOOM` on the banknote and cards shots. `SHUTTER` 0.3 (text stays readable while the camera travels).
 
@@ -187,7 +188,7 @@ On screen: the bridge's downbeat ≈127.21 → "Barely" + 0.25 / the final's fir
 | JOBS | "The" → end | Jobs near you: listings stamped FILLED · ANDROID from the bottom up, "androids" → "jobs"; "Barely": the top listing flickers FILLED ↔ Apply and the count 0 ↔ 1 open, the camera pushed in on it | `br-ui.ts` `JOBS`, `jobFillT`, `JOBS_BARELY`, `flickerAt`; `br.ts` `CAMS.jobs`, `JOBS_PUSH`; `BR_JOBS` |
 
 ### Camera, read-along, thumb, orb (all in `br.ts`)
-- **Phone cameras**: `CAMS[shot].l / .p` = `[a, b]`, eased over the shot. `u, v` = the screen spot framed (0..1, v down); `size` = UI points of screen height in frame (smaller = closer; ~1000 = the whole phone); `off` = where that spot sits in frame; `tilt` = off-axis angles; `fov`. `LEVEL` = how much of the phone's lean the camera rolls out. Macro pushes: `SCAN_PUSH`, `JOBS_PUSH`, `REPORT_PUSH` (lead, duration, size per aspect); they stop down (`APERTURE_MACRO`) and use `PUSH_SHUTTER`.
+- **Phone cameras**: `CAMS[shot].l / .p` = `[a, b]`, eased over the shot. `u, v` = the screen spot framed (0..1, v down); `size` = UI points of screen height in frame (smaller = closer; ~1000 = the whole phone); `off` = where that spot sits in frame; `tilt` = off-axis angles; `fov`. `LEVEL` = how much of the phone's lean the camera rolls out. Close-ups: `SCAN_PUSH`, `JOBS_PUSH`, `REPORT_PUSH` are CUT-INS (`cutIn`): a hard cut `lead` s before the word, then one slow push from size `[a, b]` over `dur` s (never a snap zoom); they stop down (`APERTURE_MACRO`) and use `PUSH_SHUTTER`. ROUTES' rise runs to `willEnd + ROUTES_RISE_TAIL`.
 - **Read-along**: phone shots in 16:9 sit on the dark room at the left (`x` 0.27, `place` 0.62); the cure in 16:9 under the orb (`x` 0.7); otherwise low. Voices from `look.ts` `VOICES`.
 - **Thumb**: `THUMB_REST` (low on the screen's right edge) between taps; taps in `update()` (the alibi chip, Mild).
 - **The orb's core** (in `setup`'s `screen.draw`): shows on "for now" and "I made it". The cure's 3D orb: `CURE_ORB.core`, `coreFlare` on "choose".
@@ -217,12 +218,12 @@ On screen: final ≈166.22 (0.12 s before "Sable-mini"; the bridge's "Barely" ho
 |---|---|---|---|
 | F1 ALONE | start → "I'm here for you" − `LEAD.f2` | your phone face up on the dark sheets in its own pool of light (`SPILL`), a crane up and in to over the orb (small now) and its idle line | `final.ts` `F1`, `F1_BRIGHT`, `SPILL`; screen `final-screens.ts` `idleScreen`, `IDLE`; words `FINAL.idle` |
 | F2 CITY | → 2nd "Sable-mini" − `LEAD.f3` | B's crowd from the rooftops, fewer windows lit (`LIT` 0.54: one in ten fewer than ch1/ch2) | `final-city.ts` `F2`, `LIT` |
-| F3 TOOL | → "Everybody" − `LEAD.f4` | the phone in hand, close on the orb; on "tool" B's JUST A TOOL badge snaps on | `final.ts` `F3`; `final-screens.ts` `toolScreen`, `TOOL` |
+| F3 TOOL | → "Everybody" − `LEAD.f4` | the phone in hand, close on the orb; on "tool" B's JUST A TOOL badge snaps on (drawn in the screen tone: deep enamel, pale words) | `final.ts` `F3`; `final-screens.ts` `toolScreen`, `TOOL`; `mn-chorus.ts` `BADGE_TONE` |
 | F4 CHIP | → "AIs" − `LEAD.f5` | close on the field and the chorus chip: "AI involvement: none" types in, the chip offers "AIs are just tools ✓", the thumb comes to it | `final.ts` `F4`; `final-screens.ts` `chipScreen`, `CHIP_CPS` |
 | F5 TAP | → end (carried on in O0) | high over the city: on "tools" every lit window taps AT ONCE (`TAP`), ✓ coins on `MARKS` windows, the tally pill "You and 7,214,000,000 others chose this"; then the lights go out (`QUIET`) | `final-city.ts` `F5`, `TAP`, `QUIET`, `TOAST`, `MARKS`; words `FINAL.together`, `FINAL.togetherN` |
 | O0 QUIET | start → "Another" − `O1_LEAD` | the same camera move and window states as F5, continued (the section cut is invisible) | `final-city.ts` (`f5Span`, `cityUpdate`, `drawCityHud`) |
-| O1 LOCK/HEALTH | → "I'm sorry." − `O3_LEAD` | the phone in hand a year later, 2:14 PM, curtains drawn on a grey afternoon; the camera reads the screen in turn: whole lock screen → the stack (THE LOG's ANOTHER YEAR PASSES.; Sable-mini's count to 365 from "passes") → on "doctor" the Health app: the doctor is the orb with a stethoscope badge; "The doctor will see you now" on "now"; Join tapped at "now." + `JOIN_LAG` | `outro.ts` `O1` (keys: `whole`, `stack`, `card`, `join`, `right`), `WAKE`, `JOIN_LAG`, `DAY`; `outro-screens.ts` `LOG_LEAD`, `COUNT_ROLL`, `OPEN`, `CARD`, `JOIN`; words `OUTRO.lock`, `OUTRO.health` |
-| O3 CHAT | → "I'm here for you" − `O4_LEAD` | the doctor's chat in the pearl bubbles: "I'm sorry." / "You have cancer."; from "cancer." the camera settles on the empty strip: No suggestions; the thumb hovers, nothing to tap | `outro.ts` `O3`, `O3_PUSH`, `CHAT_BRIGHT`; `outro-screens.ts` `KBD_H`, `NOSUGG_LAG`; words `OUTRO.chat` |
+| O1 LOCK/HEALTH | → "I'm sorry." − `O3_LEAD` | the phone in hand a year later, 2:14 PM, curtains drawn on a grey afternoon; the camera reads the screen in two moves and rests between them: whole lock screen → on "passes" the stack (THE LOG's ANOTHER YEAR PASSES.; Sable-mini's count to 365) → on "doctor" the Health app with Join (the doctor is the orb with a stethoscope badge; "The doctor will see you now" on "now"; Join tapped at "now." + `JOIN_LAG`). O1 → O3 → O4 is one take (each starts where the last rests; one roll `ALIGN`) | `outro.ts` `O1` (keys: `whole`, `stack`, `card`, `right`), `O1_MOVE`, `ALIGN`, `WAKE`, `JOIN_LAG`, `DAY`; `outro-screens.ts` `LOG_LEAD`, `COUNT_ROLL`, `OPEN`, `CARD`, `JOIN`; words `OUTRO.lock`, `OUTRO.health` |
+| O3 CHAT | → "I'm here for you" − `O4_LEAD` | the doctor's chat in the pearl bubbles: "I'm sorry." / "You have cancer."; from "cancer." the camera settles on the empty strip: No suggestions; the thumb hovers beside it (never over it), nothing to tap | `outro.ts` `O3`, `O3_PUSH`, `O3_THUMB`, `CHAT_BRIGHT`; `outro-screens.ts` `KBD_H`, `NOSUGG_LAG`; words `OUTRO.chat` |
 | O4 DOTS | → whisper end + `O5_LAG` | typing dots that never become a message (from "cancer." end + `DOTS_LAG`) while she whispers; the screen dims (`DIM`) | `outro.ts` `O4`, `DIM`; `outro-screens.ts` `DOTS_LAG` |
 | O5 DOWN | → `END_CARD_AT` | face down on the sheets, the light leaking round its edges (`LEAK`, `LEAK_LIGHT`), going dark (`DARK`) | `outro.ts` `LEAK`, `LEAK_LIGHT`, `DARK`, `DAY.O5` |
 | O6 END | whisper end + `END_CARD_AT` (≈204.9) → end | the end card: `SHARED.endCard` in the LOG's 9-pin dot matrix on green-bar fan-fold paper under a lamp; fully legible from ≈205.8 | `outro-endcard.ts` `SHEET`, `blocks()`, `KEY`, `CAM`, `FADE` |
@@ -270,7 +271,14 @@ npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --out /tmp/m
 npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --w 1080 --h 1920 --out /tmp/mn-p
 ```
 
-## Open for r2 (from the builders' notes, `docs/progress/11-notes/`)
+## Cameras: the rules since the 2026-10-22 polish pass (mv-11)
+The user's rule: a camera holds still in a shot or makes one slow, eased, motivated move; never a whip, a snap zoom, a constant drift or handheld shake. In this film:
+- **Frame the phone's rest pose** (`phone.restPoint/restNormal/restUp`; `phone.framing()` and `final-lens.ts` `phoneShot` already do), so the hand's drift and the haptic buzz move the phone inside a still frame.
+- **Change subject by a cut, not a whip**: v2's `cut: true` keys, br's `cutIn`. Keep moves `>= 1 s` (v2 `CALM_D`) with a minimum-jerk ease; key a hold with `d: 0` when using `kit/motion.ts` `curve()` (its interior keys otherwise flow through and never rest).
+- **No `shake()` on cameras.** Huge scale changes (into a subpixel, out of an LED) zoom geometrically (`v1.ts` RACK).
+- **Check it:** `npx tsx tools/mvqa/campath.mts --video mini-3d --base http://127.0.0.1:<port> > cam.jsonl` (`--w 216 --h 384` for 9:16), then `python3 tools/mvqa/camana.py cam.jsonl`: calm peaks under ~25-35 px/frame, no whips or POPs outside the deliberate push into the subpixels and the pull out of the LED (24.9-28.3).
+
+## Open for r2 (from the builders' notes, `docs/progress/11-notes/`; most closed by the 2026-10-22 polish pass, see `docs/progress/mv/11.md`)
 - A: the intro's camera (mostly static push-ins); the rented cage reads as dotted rails on black in 9:16; the montage and routes screens are near-static; the IT-note tap still covers the field for 0.3 s; extreme close-ups of the left fingertips are smooth forms.
 - B: pre1's static screen framings; ch1's single-phone post-chorus shot; ch2's ripple reaching the windows late.
 - C: the barn's robots, bales and tyre; crisper banknote numerals; thumb coverage at tap moments in 16:9 close-ups.
