@@ -1046,7 +1046,8 @@ const section: CinemaSection = {
       case 'call2':
         return { place: P ? 0.86 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
       case 'when':
-        return { place: P ? 0.9 : 'low', theme: 'night', pulse };
+        // (the echo before it may still be leaving as this shot opens: it keeps its echo size)
+        return { place: P ? 0.9 : 'low', theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }

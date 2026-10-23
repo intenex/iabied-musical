@@ -28,6 +28,9 @@ const Q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.42, 0.7, 0.18))
 const IMP_XZ = new THREE.Vector2(-0.15, 0.1);
 const FALL_V = 2.3; // cm per second of screen time (extreme slow motion)
 const Y_EQ = -0.88; // floating: a sliver above the surface
+/** shot A: the aim follows the falling cube down to a floor (it keeps the surface in frame); it eases onto the
+ * floor over about this height instead of stopping dead the frame it reaches it (mv-01, 2026-10-23) */
+const AIM_FLOOR_SOFT = 0.35;
 /** shot D's melt starts this long after its downbeat and is done this long after "warm" */
 const MELT_FROM = 0.2;
 const MELT_DONE_AFTER_WARM = 0.05;
@@ -187,7 +190,9 @@ export function poseIce(ctx: SectionCtx, sub: SubFrame, ice: IceScene, T: V1Time
     const dir = V3(lerp(0.5, 0.12, u), lerp(0.42, -0.04, u), lerp(0.76, 1, u)).normalize();
     const dist = lerp(1.95, P ? 14.5 : 10.6, u);
     // keep the cube and the surface both in frame: aim between them as it falls
-    const frameT = V3(-0.1, Math.max(P ? 0.6 : 0.9, c.pos.y * 0.5 + 0.35), 0);
+    const floorY = P ? 0.6 : 0.9;
+    const fallY = c.pos.y * 0.5 + 0.35;
+    const frameT = V3(-0.1, 0.5 * (floorY + fallY + Math.hypot(fallY - floorY, AIM_FLOOR_SOFT)), 0);
     const look = c.pos.clone().lerp(frameT, easeInOutCubic(seg(t, T.t0 + 0.15, T.t0 + 0.9)));
     cam = look.clone().addScaledVector(dir, dist);
     tgt = look.clone();

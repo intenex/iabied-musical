@@ -28,6 +28,15 @@ import { SHARED, V1 } from '../copy.ts';
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const N_MOL = 5200;
+/**
+ * the camera's gust on "storm" (its zoom, roll and buffet) eases in over this long, peaking on the word, then
+ * settles as before; the swarm's own gust is unchanged (mv-01, 2026-10-23: it used to switch on in one frame,
+ * a 5-degree snap zoom)
+ */
+const GUST_CAM_ATTACK = 0.12;
+const GUST_CAM_TAU = 0.65;
+/** the camera's gust envelope 0..1 at t */
+const gustCam = (t: number, gustT: number) => smooth(seg(t, gustT - GUST_CAM_ATTACK, gustT)) * (t < gustT ? 1 : Math.exp(-(t - gustT) / GUST_CAM_TAU));
 const BOX = V3(96, 50, 96);
 
 function molGeometry(detail = 1) {
@@ -334,7 +343,7 @@ export function predictions(H: HeroPath, T: V1Times, P: boolean): Prediction[] {
 export function camB(t: number, P: boolean, H: HeroPath, T: V1Times) {
   const hp = heroAt(H, t).p;
   const gustT = T.storm;
-  const g = hit(t, gustT - 0.04, 0.65) * smooth(seg(t, gustT - 0.12, gustT));
+  const g = gustCam(t, gustT);
   const tIn = T.db[1];
   const rush = easeOutExpo(seg(t, tIn, tIn + 0.9));
   const drift = seg(t, tIn, T.db[3]);
@@ -383,8 +392,9 @@ export function poseMolecules(ctx: SectionCtx, sub: SubFrame, M: Molecules, H: H
   hu.uTime.value = t;
 
   const cm = camB(t, P, H, T);
-  cm.cam.add(shake(t, 0.25 * g + 0.05, 21));
-  cin.shot(cm.cam, cm.tgt, { fov: cm.fov, focus: cm.focus, aperture: lerp(0.1, 0.14, lock), roll: cm.roll + 0.05 * g });
+  const gc = gustCam(t, gustT);
+  cm.cam.add(shake(t, 0.25 * gc + 0.05, 21));
+  cin.shot(cm.cam, cm.tgt, { fov: cm.fov, focus: cm.focus, aperture: lerp(0.1, 0.14, lock), roll: cm.roll + 0.05 * gc });
   const hp = a.p;
   return { hero: hp };
 }

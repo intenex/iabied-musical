@@ -34,6 +34,9 @@ const STAMP_GONE = 0.75;
 /** shot H: the EASY CALL chip starts landing this long after the slam; the odds readout fades in over [from, to] after the slam */
 const TICKET_CHIP_AFTER = 0.02;
 const ODDS_IN: [number, number] = [0.05, 0.25];
+/** shot H: after the slam the camera pushes in on the verdict over [from, to] after it, eased in and out (mv-01: it
+ * used to snap off at full speed the frame it began, an expo push) */
+const STAMP_PUSH: [number, number] = [0.1, 1.25];
 /**
  * shot E: the camera follows the printed paper through a smoothing window this wide (s), weighted by a raised
  * cosine over E_CAM_TAPS samples, so it glides up as the printer feeds each number in its quick step (mv-01,
@@ -118,17 +121,30 @@ export function feedAt(t: number, T: V1Times) {
   return f;
 }
 
-/** the paper's emerged length as the shot-E camera sees it: feedAt smoothed over E_CAM_WIN */
-function feedCamAt(t: number, T: V1Times) {
-  let sum = 0;
+/** shot E's framing for the paper fed out by time tt: the aim point, the newest printed row, the camera distance */
+function frameE(tk: Ticket, tt: number, T: V1Times, P: boolean) {
+  const feed = feedAt(tt, T);
+  const fe = Math.max(feed, 2.5);
+  const mid = tk.feedPoint(0.5, (fe * 0.5) / TICKET.l, fe, CURL);
+  const newest = tk.feedPoint(0.5, Math.max(0.02, (feed - 0.9) / TICKET.l), feed, CURL);
+  return { tgt: mid.lerp(newest, 0.35), newest, dist: (P ? 15 : 10.5) + fe * (P ? 1.1 : 0.85) };
+}
+/** shot E's framing as the camera sees it: frameE averaged over E_CAM_WIN, so it glides as the paper steps */
+function frameCamE(tk: Ticket, t: number, T: V1Times, P: boolean) {
+  const tgt = V3(0, 0, 0);
+  const newest = V3(0, 0, 0);
+  let dist = 0;
   let wsum = 0;
   for (let i = 0; i < E_CAM_TAPS; i++) {
     const x = (i + 0.5) / E_CAM_TAPS;
     const w = Math.sin(Math.PI * x) ** 2;
-    sum += w * feedAt(t + E_CAM_WIN * (x - 0.5), T);
+    const f = frameE(tk, t + E_CAM_WIN * (x - 0.5), T, P);
+    tgt.addScaledVector(f.tgt, w);
+    newest.addScaledVector(f.newest, w);
+    dist += w * f.dist;
     wsum += w;
   }
-  return sum / wsum;
+  return { tgt: tgt.divideScalar(wsum), newest: newest.divideScalar(wsum), dist: dist / wsum };
 }
 
 export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1Times, shot: 'E' | 'F' | 'G' | 'H') {
@@ -172,13 +188,10 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
       // low and close at the slot as the header rises, then lift with the paper (smoothly: feedCamAt)
       const u = seg(t, T.db[4], T.db[5]);
       const e = easeInOutCubic(u);
-      const fc = feedCamAt(t, T);
-      const fe = Math.max(fc, 2.5);
-      const mid = tk.feedPoint(0.5, (fe * 0.5) / TICKET.l, fe, CURL);
-      const newest = tk.feedPoint(0.5, Math.max(0.02, (fc - 0.9) / TICKET.l), fc, CURL);
-      tgt = mid.clone().lerp(newest, 0.35);
-      const dist = (P ? 15 : 10.5) + fe * (P ? 1.1 : 0.85);
-      cam = tgt.clone().add(V3(lerp(-3.2, -2.2, e), lerp(-1.2, 0.4, e), dist));
+      const fr = frameCamE(tk, t, T, P);
+      const newest = fr.newest;
+      tgt = fr.tgt;
+      cam = tgt.clone().add(V3(lerp(-3.2, -2.2, e), lerp(-1.2, 0.4, e), fr.dist));
       cam.add(shake(t, 0.015, 31));
       fov = pf(P, 30, 1.45);
       focus = cam.distanceTo(newest);
@@ -247,7 +260,7 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     cam = c.clone().add(V3(lerp(-2.2, -1.4, e), lerp(P ? 36 : 29, P ? 31 : 24.5, e), lerp(P ? 17 : 15, P ? 13 : 11.5, e)));
     tgt = c.clone().add(V3(0, 0, -0.4));
     // after the slam: push in on the verdict
-    const push = easeOutExpo(seg(t, slam + 0.12, slam + 1.1));
+    const push = easeInOutCubic(seg(t, slam + STAMP_PUSH[0], slam + STAMP_PUSH[1]));
     const imprint = DESK_AT.clone().add(V3(0, 0, (0.44 - 0.5) * TICKET.l));
     cam.lerp(imprint.clone().add(V3(-1.0, P ? 21 : 15.5, P ? 9 : 7.5)), push * (P ? 0.55 : 0.85));
     tgt.lerp(imprint.clone().add(V3(P ? 0 : -2.2, 0, P ? -0.6 : 0.2)), push);
