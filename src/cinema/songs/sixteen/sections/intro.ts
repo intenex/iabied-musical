@@ -104,7 +104,9 @@ const CAM = {
   I2a: { l: { a: V3(-0.42, 0.12, 0.72), b: V3(-0.36, 0.1, 0.62), up: [0.02, 0.03], fov: 32 }, p: { a: V3(-0.36, 0.14, 0.95), b: V3(-0.3, 0.12, 0.82), up: [0.04, 0.05], fov: 48 } },
   /** I2: offsets from the print line (log.anchor('print')), looking at a point PRINT_UP above it */
   I2: { l: { a: V3(0.05, 0.0, 0.34), b: V3(0.02, 0.03, 0.27), up: [-0.005, 0.025], fov: 30 }, p: { a: V3(0.04, 0.01, 0.46), b: V3(0.02, 0.04, 0.38), up: [0.0, 0.035], fov: 44 } },
-  I3: { l: { a: V3(0.35, 0.3, 0.9), b: V3(0.7, 0.45, 1.5), up: [0.15, 0.1], fov: 32 }, p: { a: V3(0.3, 0.32, 1.1), b: V3(0.6, 0.5, 1.8), up: [0.22, 0.2], fov: 50 } },
+  /** I3: square on the printer's front, low, a slow pull back and up: the printer and its paper against the dark
+   *  hall through the glass behind it (it used to pull back to the front-right, ending on I1's framing again) */
+  I3: { l: { a: V3(0.06, 0.14, 0.8), b: V3(0.05, 0.3, 1.4), up: [0.12, 0.14], fov: 34 }, p: { a: V3(0.05, 0.16, 1.05), b: V3(0.05, 0.36, 1.85), up: [0.18, 0.2], fov: 50 } },
   /** I5: toward the panel on the back wall */
   I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.4, 3.6), b: V3(1.0, 1.42, 4.2), fov: 46 } },
   /** I6: from the glass, low, craning up and forward over the main aisle */
