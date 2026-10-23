@@ -68,8 +68,13 @@ const REVEAL_AFTER = 0.75;
 const MACRO_CUT_LEAD = 0.03;
 /** the cut from the macro out to the reading frame, after "External" ends */
 const READ_CUT_AFTER = 0.05;
-/** the push in to the red line runs from this long before it to this long after (r1: 0.65 s, 80 px a frame) */
-const RED_PUSH: [number, number] = [0.8, 0.35];
+/** the cut in to the red line lands this long before "We"; the close frame starts this far in (0..1) and pushes to 1 */
+const RED_CUT_LEAD = 0.12;
+const RED_NEAR_FROM = 0.85;
+/** ...and is shot on this shutter (fraction of a frame) */
+const RED_SHUTTER = 0.25;
+/** B5: the wide starts this much nearer (a fraction of its distance) and drifts back to it */
+const WIDE_FROM = 0.9;
 /** the opening frame on the sheet (cm; matches v2's last frame on the pinned note) */
 const SHEET_CAM = { x: 0.6, y: 24, z: 66, zP: 70 };
 /** the reading frame: distance from the paper (cm, 16:9 / 9:16), how far above the strike line it looks, aperture */
@@ -249,10 +254,7 @@ function readCam(ctx: SectionCtx, t: number, near: number): Cam {
   // the column the frame centres on: the middle of a full line, then the middle of the short red line
   // (portrait is narrow: it keeps whole lines in frame, so it never re-centres on the short red line)
   const col = lerp(READ_COL, P ? READ_COL - 1 : READ_NEAR_COL, near);
-  // pushed in on the red line, the frame holds still where the whole line will sit and the paper moves under it
-  // (following the carriage that close ran 40–50 px a frame with a bump on every hard strike)
-  const paper = lerp(carriageCam(t), carriageAt(S, T.contEnd + 0.15), near);
-  const x = paper - TT.paperW / 2 + TT.margin + col * TT.pitch;
+  const x = carriageCam(t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
   const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.97 : READ_DIST * 0.5, near);
   const lookY = St.y + lerp(READ_LOOK_Y, 1.6, near);
   const tgt = V3(x, lookY, St.z - 0.6);
@@ -284,10 +286,16 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   const push = smooth(seg(t, T.first, T.redAt));
   if (ft >= T.firstEnd + READ_CUT_AFTER) c = readCam(ctx, t, 0.25 * push);
   // B4: "We should continue." in close, the camera kicked by each red strike
-  c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - RED_PUSH[0], T.redAt + RED_PUSH[1])));
+  // B4: a hard cut in to the red line, held still with a slow push (r1 pushed in across a carriage return: the frame
+  // swung right with the paper and back left, 80 px a frame)
+  if (ft >= T.redAt - RED_CUT_LEAD) c = readCam(ctx, t, lerp(RED_NEAR_FROM, 1, smooth(seg(t, T.redAt - RED_CUT_LEAD, T.contEnd + 0.4))));
   // B5: the page, the machine, the lamp, and the one who wrote it
   const wide: Cam = { pos: V3(13, 33, P ? 104 : 74), tgt: V3(9, 17, 0), fov: P ? 40 : 30, ap: 0.05, roll: 0, focus: V3(10, 14, 2) };
-  c = mixCam(c, wide, easeInOutCubic(seg(t, T.reveal, T.reveal + 1.7)));
+  // (a hard cut out to it, drifting back slowly: r1 pulled back from the red line in 1.7 s and was cut off mid-move)
+  if (ft >= T.reveal) {
+    const d = smooth(seg(t, T.reveal, T.end));
+    c = { ...wide, pos: wide.tgt.clone().add(wide.pos.clone().sub(wide.tgt).multiplyScalar(lerp(WIDE_FROM, 1, d))) };
+  }
   // (r1 added a handheld breath and a kick on every red letter: a buzz; the push in on the red line carries it)
   void ret;
   return c;
@@ -298,6 +306,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     // a return is a whip: shorten the shutter so the carriage streaks but stays legible
     for (const r of T?.returns ?? []) if (t > r.t - 0.02 && t < r.t + r.dur + 0.15) return 0.2;
+    // the red line in close: the paper hops a letter at a time right under the lens; a short shutter keeps it crisp
+    if (T && t > T.redAt - RED_CUT_LEAD && t < T.contEnd + 0.3) return RED_SHUTTER;
     return 0.5;
   },
 
