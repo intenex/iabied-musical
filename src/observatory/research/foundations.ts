@@ -186,10 +186,10 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     limitation: 'The original method freezes attention patterns, has reconstruction errors, and struggles with global circuits, inhibitory effects, and graph complexity. A later follow-up addresses attention in part.',
     whyItMatters: 'It advances beyond labeling isolated concepts toward checking computations, while showing how much separates a case study from dependable whole-model oversight.',
     source: {url: 'https://transformer-circuits.pub/2025/attribution-graphs/methods.html', label: 'Ameisen et al. · methods, evaluations, and limitations'},
-    additionalSources: [{url: 'https://transformer-circuits.pub/2025/attention-qk/index.html', label: 'July 2025 · attention follow-up'}],
+    additionalSources: [{url: 'https://transformer-circuits.pub/2025/attribution-graphs/biology.html#dives-tracing', label: 'Companion study · Dallas, Texas and feature-swap interventions'}, {url: 'https://transformer-circuits.pub/2025/attention-qk/index.html', label: 'July 2025 · attention follow-up'}],
     tags: ['circuit tracing', 'causal interventions', 'transcoders', '2025'], claimIds: ['opacity', 'research', 'testing-gap'], relatedIds: ['attention-qk', 'scaling-monosemanticity', 'interp-illusions'],
     visual: {kind: 'process', labels: ['Prompt-specific activations', 'Sparse replacement model', 'Attribution graph', 'Intervention checks', 'Unexplained computation remains'], caption: 'A graph is a partial account of a particular computation. Its nodes and links do not exhaust everything the original model does.'},
-    readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    readingDepth: 'paper-sections', reviewedOn: '2026-10-23',
   },
   {
     id: 'attention-qk', title: 'Tracing Attention Computation Through Feature Interactions', shortTitle: 'Opening part of the missing attention circuit', year: 2025,

@@ -1,23 +1,41 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useReducer, useState } from 'react';
 import { useHomeMotion } from './home-motion.ts';
+import { LIBRARY_CHECKPOINT, LIBRARY_DOOR, LIBRARY_NEIGHBORS, LIBRARY_VISIT_MS, libraryHasKey, libraryVisitOutcome, libraryVisitPoint, libraryVisitReducer, newLibraryVisit, type LibraryVisitor } from './future-access-model.ts';
 import './future-access-preview.css';
-
-const NEIGHBORS = [
-  { x: 48, y: 226, coat: '#719caf' }, { x: 107, y: 249, coat: '#ad858c' },
-  { x: 176, y: 264, coat: '#b4a17b' }, { x: 247, y: 264, coat: '#829f96' },
-  { x: 315, y: 249, coat: '#9a90b5' }, { x: 374, y: 226, coat: '#bb9778' },
-] as const;
 
 /** An authored access choice, not a prediction about AI or public policy. */
 export function FutureAccessPreview() {
   const id = `future-access-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const [shared, setShared] = useState(false);
+  const [visit, dispatch] = useReducer(libraryVisitReducer, undefined, newLibraryVisit);
   const [changed, setChanged] = useState(false);
   const motion = useHomeMotion<HTMLDivElement>();
-  function choose(value: boolean) { if (value !== shared) { setShared(value); setChanged(true); } }
-  return <div className="home-route-art future-access" ref={motion.ref} data-access={shared ? 'neighborhood' : 'household'} data-motion={motion.running ? 'running' : 'paused'}>
+  const { shared, visitor, phase, elapsed } = visit;
+  const walking = phase === 'walking', finished = phase === 'finished';
+  const outcome = libraryVisitOutcome(visitor, shared);
+  const progress = elapsed / LIBRARY_VISIT_MS;
+  const selectedPoint = libraryVisitPoint(visitor, shared, progress);
+  const result = finished ? outcome === 'borrowed' ? `Neighbor ${visitor} borrowed a book. Their key let them reach the door.` : `Neighbor ${visitor} reached the step, but cannot borrow without a key. Change who has a key, then try this visitor again.`
+    : walking ? motion.running ? `Neighbor ${visitor} is on the way to the library.` : `Neighbor ${visitor}’s visit is paused.`
+    : `Neighbor ${visitor} is ready. Try a visit to see what access means.`;
+  function choose(value: boolean) { if (value !== shared) { dispatch({ type: 'access', shared: value }); setChanged(true); } }
+  useEffect(() => {
+    if (!walking) return;
+    if (motion.reduced) { dispatch({ type: 'finish' }); return; }
+    if (!motion.running) return;
+    let frame = 0, previous: number | null = null;
+    const tick = (now: number) => {
+      // Every resume starts a new clock. Time spent in another tab or question is not a visit.
+      if (previous !== null) dispatch({ type: 'tick', milliseconds: now - previous, running: true });
+      previous = now;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [walking, motion.reduced, motion.running]);
+  return <div className="home-route-art future-access" ref={motion.ref} data-access={shared ? 'neighborhood' : 'household'} data-motion={motion.running ? 'running' : 'paused'} data-visit={phase} data-visitor={visitor} data-outcome={finished ? outcome : 'unobserved'} data-progress={progress.toFixed(3)}>
     <p className="future-access-heading">The same books. <strong>Who has a key?</strong></p>
-    <svg viewBox="0 0 420 292" role="img" aria-label={`The same small library and six neighbors. ${shared ? 'All six neighbors have a key and a lit path to the door.' : 'One neighbor has a key and a lit path to the door. Five neighbors do not have access.'}`}>
+    <div className="future-access-world">
+    <svg viewBox="0 0 420 310" role="img" aria-label={`The same small library and six numbered neighbors. ${shared ? 'All six neighbors have a key.' : 'Only neighbor 1 has a key.'} ${finished ? result : walking ? `Neighbor ${visitor} is approaching the library; the visit is not finished.` : `Neighbor ${visitor} is selected; no visit has been tried.`}`}>
       <defs>
         <linearGradient id={`${id}-roof`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#e4cda8"/><stop offset=".36" stopColor="#a1b9c0"/><stop offset="1" stopColor="#324b60"/></linearGradient>
         <linearGradient id={`${id}-wall`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#607982"/><stop offset=".48" stopColor="#283f50"/><stop offset="1" stopColor="#172e3c"/></linearGradient>
@@ -29,7 +47,7 @@ export function FutureAccessPreview() {
       <path d="m20 188 178-71 201 72-181 82Z" fill="#142c32" stroke="#849e9644"/>
       <path d="m20 188 198 76 181-75v9l-181 78-198-79Z" fill="#0c202b" stroke="#91a4a629"/>
       <ellipse cx="207" cy="191" rx="98" ry="15" fill="#07131c" opacity=".8"/>
-      <g className="future-access-library">
+      <g className="future-access-library" data-door={finished && outcome === 'borrowed' ? 'open' : 'closed'}>
         <path d="M101 105 211 60l111 45v81l-111 46-110-46Z" fill={`url(#${id}-wall)`} stroke="#b4c9cb" strokeWidth=".8"/>
         <path d="m211 60 111 45v81l-111 46Z" fill="#193344"/>
         <path d="m90 103 121-53 123 52-123 53Z" fill={`url(#${id}-roof)`} stroke="#d8dfd4" strokeWidth=".8"/>
@@ -45,34 +63,47 @@ export function FutureAccessPreview() {
         <path d="m124 128v42m25-32v42" stroke="#acbcb2" strokeWidth="1"/>
         <path d="m237 145 65-28v44l-65 28Z" fill={`url(#${id}-window)`} stroke="#b0c2bc" strokeWidth=".7"/>
         <path d="m258 136v44m22-53v44m-42-9 63-27" stroke="#829e9e" strokeWidth="1"/>
-        <path d="m184 159 27 12v54l-27-12Z" fill="#dcc18c" fillOpacity=".17" stroke="#e5d2a6" strokeWidth=".8"/>
-        <path d="m190 167 15 6v40l-15-6Z" fill="#cba778" fillOpacity=".35"/><circle cx="202" cy="193" r="1.8" fill="#ffe5a8"/>
+        <path className="future-library-doorway" d="m184 159 27 12v54l-27-12Z" fill="#dcc18c" fillOpacity=".17" stroke="#e5d2a6" strokeWidth=".8"/>
+        <g className="future-library-door-leaf"><path d="m184 159 27 12v54l-27-12Z" fill="#48616b" stroke="#dfcca4" strokeWidth=".8"/><path d="m190 167 15 6v40l-15-6Z" fill="#cba778" fillOpacity=".35"/><circle cx="202" cy="193" r="1.8" fill="#ffe5a8"/></g>
         <path d="m176 213 35 15 15-6 13 6-28 13-48-21Z" fill="#718a8b" stroke="#b4c5b7" strokeWidth=".6"/>
         <path d="m163 220 48 21 28-13v5l-28 13-48-21Z" fill="#314c55"/>
       </g>
       <g fill="none" strokeLinecap="round">
-        {NEIGHBORS.map(({x,y}, i) => <path key={i} d={`M210 239 Q${x} 202 ${x} ${y - 22}`} stroke="#79999d" strokeOpacity=".2" strokeWidth="2"/>)}
+        {LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}) => <path key={neighbor} d={`M${LIBRARY_DOOR.x} ${LIBRARY_DOOR.y}L${LIBRARY_CHECKPOINT.x} ${LIBRARY_CHECKPOINT.y}Q${x} 232 ${x} ${y}`} stroke="#79999d" strokeOpacity=".2" strokeWidth="2"/>)}
         <g key={String(shared)} className={changed ? 'future-access-reveal' : undefined}>
-          {NEIGHBORS.map(({x,y}, i) => (shared || i === 0) && <path key={i} className="future-access-lit-path" d={`M210 239 Q${x} 202 ${x} ${y - 22}`} pathLength="1" stroke="#edd19b" strokeWidth="2"/>)}
+          {LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}) => libraryHasKey(neighbor, shared) && <path key={neighbor} className="future-access-lit-path" d={`M${LIBRARY_DOOR.x} ${LIBRARY_DOOR.y}L${LIBRARY_CHECKPOINT.x} ${LIBRARY_CHECKPOINT.y}Q${x} 232 ${x} ${y}`} pathLength="1" stroke="#edd19b" strokeWidth="2"/>)}
         </g>
       </g>
-      {NEIGHBORS.map(({x,y,coat}, i) => <g key={i} transform={`translate(${x} ${y})`} data-neighbor={i + 1} data-has-key={shared || i === 0}>
-        <ellipse cy="8" rx="12" ry="4" fill="#07151c"/>
-        <path d="m-4 0-2 8m10-8 2 8" stroke="#bbc1b9" strokeWidth="2.3" strokeLinecap="round"/>
+      {LIBRARY_NEIGHBORS.map(({id: neighbor,x,y,coat}, i) => {
+        const selected = visitor === neighbor;
+        const position = selected ? selectedPoint : { x, y };
+        const stride = selected && walking && progress < .78 ? Math.sin(progress * Math.PI * 12) * 3 : 0;
+        return <g key={neighbor} transform={`translate(${position.x} ${position.y})`} data-neighbor={neighbor} data-has-key={libraryHasKey(neighbor, shared)} data-selected={selected}>
+        <ellipse cy="8" rx={selected ? 15 : 12} ry="4" fill={selected ? '#cbae7566' : '#07151c'} stroke={selected ? '#e2c48a' : 'none'} strokeWidth=".8"/>
+        <path d={`m-4 0 ${-2 + stride} 8m${10 - stride} -8 ${2 - stride} 8`} stroke="#bbc1b9" strokeWidth="2.3" strokeLinecap="round"/>
         <path d="M-6 1v-11q6-5 12 0V1Z" fill={coat} stroke="#d3d2be" strokeWidth=".6"/>
         <path d="m-6-9-5 8m17-8 5 8" stroke={coat} strokeWidth="2.8" strokeLinecap="round"/>
         <circle cy="-19" r="5" fill={i % 2 ? '#c89f83' : '#e1bea0'}/>
         <path d="M-5-20q0-7 6-5 5 1 4 7" fill={i % 3 ? '#324454' : '#715b4b'}/>
-        <g className="future-access-key" data-visible={shared || i === 0} aria-hidden="true"><circle cx="17" cy="-21" r="9" fill="#142e36" stroke="#e9ce98" strokeWidth=".7"/><circle cx="15" cy="-23" r="2.2" fill="none" stroke="#ffe2a3" strokeWidth="1.5"/><path d="m16.5-21.5 4 4m-2-2 1.5-1.5" stroke="#ffe2a3" strokeWidth="1.5"/></g>
-      </g>)}
+        <g className="future-access-key" data-visible={libraryHasKey(neighbor, shared)} aria-hidden="true"><circle cx="17" cy="-21" r="9" fill="#142e36" stroke="#e9ce98" strokeWidth=".7"/><circle cx="15" cy="-23" r="2.2" fill="none" stroke="#ffe2a3" strokeWidth="1.5"/><path d="m16.5-21.5 4 4m-2-2 1.5-1.5" stroke="#ffe2a3" strokeWidth="1.5"/></g>
+        {selected && finished && outcome === 'borrowed' && <g className="future-access-borrowed-book"><path d="m-10-10 10 3 10-3v12L0 5-10 2Z" fill="#f0d5a3" stroke="#b18e64" strokeWidth=".8"/><path d="M0-7V5m-7-11 4 1m6 0 4-1m-14 5 4 1m6 0 4-1" stroke="#8c755a" strokeWidth=".7"/></g>}
+      </g>})}
+      {finished && outcome === 'locked' && <g className="future-access-locked" transform="translate(233 234) scale(1.35)" aria-hidden="true"><circle r="11" fill="#3e3030" stroke="#e5b49c"/><rect x="-4" y="-1" width="8" height="7" rx="1" fill="#e8c3a1"/><path d="M-3-1v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#e8c3a1" strokeWidth="1.5"/></g>}
       <g fill="#6d9984" stroke="#bdc9a1" strokeWidth=".6"><path d="M47 160q-15-19 0-41 17 22 0 41Z"/><path d="M364 163q-17-22 0-48 19 26 0 48Z"/></g>
       <path d="M47 151v23m317-22v25" stroke="#baa68b" strokeWidth="2"/>
     </svg>
+    <div className="future-access-numbers" aria-hidden="true">{LIBRARY_NEIGHBORS.map(({id: neighbor,x,y}) => {
+      const point = visitor === neighbor ? selectedPoint : { x, y };
+      return <span key={neighbor} data-selected={visitor === neighbor} style={{ left: `${point.x / 420 * 100}%`, top: `${(point.y + 21) / 310 * 100}%` }}>{neighbor}</span>;
+    })}</div>
+    </div>
     <fieldset className="future-access-choice"><legend>Who can use the library?</legend><div>
       <label><input type="radio" name={`${id}-choice`} checked={!shared} onChange={() => choose(false)}/><span>One household</span></label>
       <label><input type="radio" name={`${id}-choice`} checked={shared} onChange={() => choose(true)}/><span>The neighborhood</span></label>
     </div></fieldset>
     <p className="future-access-receipt" aria-live="polite" aria-atomic="true">{shared ? <><strong>Six neighbors have a key.</strong> Everyone shown can use the books.</> : <><strong>One neighbor has a key.</strong> The other five cannot use the books.</>}</p>
-    <details className="future-access-about"><summary>About this little scene <span aria-hidden="true">+</span></summary><p>This is an invented example of access, not a forecast. The library and its books stay the same; you only change who has a key. Real libraries also need people, funding, and opening hours.</p></details>
+    <div className="future-visit-controls"><label htmlFor={`${id}-visitor`}>Choose a visitor<select id={`${id}-visitor`} value={visitor} onChange={event => dispatch({ type: 'visitor', visitor: Number(event.target.value) as LibraryVisitor })}>{LIBRARY_NEIGHBORS.map(person => <option key={person.id} value={person.id}>Neighbor {person.id}{person.id === 1 ? ' · first key holder' : ''}</option>)}</select></label><button type="button" onClick={() => { if (walking) motion.toggle(); else { if (motion.paused) motion.toggle(); dispatch({ type: 'begin' }); } }} aria-describedby={`${id}-visit-result`}>{walking ? motion.paused ? 'Resume walk' : 'Pause walk' : finished ? 'Try this visitor again' : 'Try to borrow a book'}<span aria-hidden="true">{walking ? motion.paused ? '▷' : 'Ⅱ' : '→'}</span></button></div>
+    <div className="future-visit-readout"><p id={`${id}-visit-result`} role="status" aria-live="polite" aria-atomic="true">{result}{motion.reduced && finished ? ' Motion is off; the result is shown immediately.' : ''}</p></div>
+    <details className="future-access-about"><summary>About this little scene <span aria-hidden="true">+</span></summary><p>This is an invented example of access, not a forecast. Every visitor approaches the same library; a key permits the final step to its door. Change the keys or visitor and try again. Real libraries also need people, funding, and opening hours.</p></details>
   </div>;
 }

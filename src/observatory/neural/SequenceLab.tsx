@@ -3,6 +3,7 @@ import { createSequenceModel, createSequenceTraining, SEQUENCE_CONFIG, SEQUENCE_
 import './sequence-lab.css';
 import {SequencePositionProbe} from './SequencePositionProbe.tsx';
 import {SequenceComputationStory} from './SequenceComputationStory.tsx';
+import {SequencePathProbe} from './SequencePathProbe.tsx';
 
 const COLORS = ['#e9ba81', '#b2dcce', '#c6b2e2', '#a6cfe7', '#e8aaa8', '#d2dca1'];
 const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
@@ -122,6 +123,7 @@ export function SequenceLab({ active = true }: { active?: boolean }) {
     </div>
     <SequenceComputationStory model={model} clean={clean} trace={trace} steps={stateRef.current.steps} running={running} active={active} route={route} mode={mode} target={example.target} onFreeze={freezeForProbe} onSelect={chooseRoute} onIntervene={intervene}/>
     <SequencePositionProbe model={model} tokens={example.tokens} steps={stateRef.current.steps} running={running} active={active} onFreeze={freezeForProbe}/>
+    <SequencePathProbe model={model} tokens={example.tokens} target={example.target} steps={stateRef.current.steps} running={running} active={active} onFreeze={freezeForProbe}/>
     <p className="sq-status" role="status">{message}</p>
     <div className="sq-score-strip" aria-label={`Clean model evaluation at update ${measures.step}`}>
       <div><span>Training · 596 strings</span><strong>{percent(measures.train.accuracy)}</strong><small>final-query accuracy</small></div><div><span>Held-out · 124 strings</span><strong>{percent(measures.heldout.accuracy)}</strong><small>measured; never trained on</small></div><p>Clean model at update {measures.step}. All six symbols are familiar; the test withholds exact pair permutations. Reversed pair associations can appear in training.</p>
