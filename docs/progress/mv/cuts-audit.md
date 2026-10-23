@@ -18,7 +18,7 @@ on a still. Films with no row have no visible blended cut in that aspect.
 
 | rank | film | aspect | time (s) | blend (what ghosts over what) | ghost | vis |
 |---|---|---|---|---|---|---|
-| 1 | 16 I Don't Want to Be Alarmist | 16:9 | 172.667 | the cream intertitle "But with AI, there's no second ship." goes grey for one frame as it cuts to the dark theatre (a grey flash) | 38% | 69.6 |
+| 1 | 16 I Don't Want to Be Alarmist | 16:9 and 9:16 | 172.667 | the cream intertitle "But with AI, there's no second ship." goes grey for one frame as it cuts to the dark theatre (a grey flash) | 38% | 69.6 |
 | 2 | 18 Shut It Down | 16:9 | 35.267 | the EVERYONE / EVERYWHERE card stunt dims for one frame under the stadium wide | 40% | 23.7 |
 | 3 | 06 Correct Nest | 16:9 | 200.000 | the two birds in the grass and the Earth in one frame (the Earth over the birds) | 48% | 16.5 |
 | 4 | 06 Correct Nest | 16:9 | 198.200 | the grass and the birds under the constellation house | 38% | 12.8 |
@@ -49,6 +49,10 @@ on a still. Films with no row have no visible blended cut in that aspect.
 - **16 I Don't Want to Be Alarmist, 16:9:** one blend (rank 1); 41.63, 86.83 and 174.0 are clean cuts.
 - **17 Ladder in the Dark, 16:9:** clean.
 - **18 Shut It Down, 16:9:** one blend (rank 2); the card flips at 118.73 and 165.7 are clean.
+- **9:16 so far (02, 03, 08, 09, 10, 11, 13, 16, 17, 19):** only No. 16's 172.667 (the same grey intertitle frame, 40%).
+  The other candidates are designed moves (No. 09's cards flying in at 145.5, No. 08's map card at 186.87, No. 03's
+  drop-2 funnel at 147.9), light changes (No. 10 at 251.5) or traces under 12%. No. 02's 150.667 is not flagged in
+  9:16: the frames there are in a fast move, so check it by eye when No. 02's cut is fixed.
 - **03 Grown, Not Crafted (after 35cd086c), 16:9:** clean, apart from a faint two-frame change at the terminal ->
   canyon cut (107.27-107.30, ghost 11-17%, vis 2-3). The other candidates are flashes, fades and the crane up on "will".
 
