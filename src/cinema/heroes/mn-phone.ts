@@ -6,6 +6,7 @@ import { NOISE } from '../glsl/common.glsl.ts';
 import { initOrb } from './mn-orb.ts';
 import { loadUIFonts, UI } from './mn-ui.ts';
 import { MnHand } from './mn-hand.ts';
+import { easeIO } from '../kit/motion.ts';
 
 /** re-exported for convenience: the UI kit's sizes (390 × 844 points) */
 export { UI } from './mn-ui.ts';
@@ -98,6 +99,15 @@ export const PHONE = {
 
 /** how much brighter than physical the screen's spill is (1 = the display's true radiance; a touch more reads on camera) */
 export const SCREEN_SPILL = 1.8;
+
+/** the glass's fingerprints: ridge frequency (radians per uv: ~0.5 mm pitch on the 147 mm glass), how deep the
+ *  ridges modulate the smudge, and how much display light the smudges scatter */
+const SMUDGE = { ridgeFreq: 2000, ridgeDepth: 0.45, scatter: 0.4 };
+
+/** the thumb's taps (MnPhone.tapAt): the travel's ease (leave = power out of the start, land = into the end: quick
+ *  departure, long soft arrival), how far the path bows (share of the distance), the hover and the extra rise
+ *  mid-way (mm), the drop into the glass (s, accelerating), the lift-off (s) and the way back to the rest (s) */
+const THUMB_MOVE = { leave: 1.5, land: 2.6, arc: 0.12, hover: 5, rise: 3, drop: 0.14, liftOff: 0.16, back: 0.6 };
 
 /** a starting grade for the room shots */
 export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
@@ -235,6 +245,8 @@ vec3 roomEnv(vec3 R){
 }
 
 // fingerprints: a few oval whorls of fine ridges, mostly in the thumb's zone
+const float RIDGE_FREQ = ${SMUDGE.ridgeFreq.toFixed(1)};
+const float RIDGE_DEPTH = ${SMUDGE.ridgeDepth.toFixed(3)};
 float smudge(vec2 p){
   float s = 0.0;
   for(int i = 0; i < 5; i++){
@@ -243,8 +255,12 @@ float smudge(vec2 p){
     vec2 d = (p - c) * vec2(1.0, 0.62);
     float r = length(d);
     float blob = smoothstep(0.16, 0.02, r) * (0.5 + 0.5*hash12(vec2(fi, 1.9)));
-    float ridges = 0.5 + 0.5*sin(r * 520.0 + vnoise(vec3(p*40.0, fi))*6.0);
-    s += blob * (0.35 + 0.65*ridges);
+    // ridges at a real fingertip's pitch (~0.5 mm), faded to their average once a ridge is under a few pixels
+    // (at 4x that pitch they read as wavy contour lines, like moire, across every close shot)
+    float ph = r * RIDGE_FREQ + vnoise(vec3(p*40.0, fi))*6.0;
+    float ridges = 0.5 + 0.5*sin(ph);
+    ridges = mix(0.5, ridges, smoothstep(1.6, 0.7, fwidth(ph)));
+    s += blob * (1.0 - RIDGE_DEPTH + RIDGE_DEPTH*ridges);
   }
   // a broad greasy wipe
   s += 0.25 * smoothstep(0.55, 0.85, fbm3(vec3(p*vec2(3.0, 1.6), 2.0)));
@@ -324,7 +340,7 @@ void main(){
   float dust = step(0.993, dh) * smoothstep(0.35, 0.0, length(fract(dq) - 0.5));
   // smudge and dust catch light: the display's own glow and the room's
   float lum = dot(col, vec3(0.3, 0.5, 0.2)) * uBright * uOn;
-  vec3 scatter = (vec3(0.02, 0.018, 0.026)*uRoom + col * 0.08 * uOn) * (sm * 0.6 + dust * 1.5 + scratch * 0.8);
+  vec3 scatter = (vec3(0.02, 0.018, 0.026)*uRoom + col * 0.08 * uOn) * (sm * ${SMUDGE.scatter.toFixed(3)} + dust * 1.5 + scratch * 0.8);
   vec3 refl = env * F * (1.0 - 0.5*sm) + hi + scatter;
   // outside the display: the black border under the glass
   vec3 o = disp + refl;
@@ -371,6 +387,10 @@ export class MnPhone {
   private avgCv: HTMLCanvasElement;
   private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
   private glassZ = PHONE.d / 2 + 0.0005;
+  /** the phone's pose without the handheld drift and the haptic buzz (the rest* anchors): a camera framed on it
+   *  stays still while the phone floats and buzzes inside the frame */
+  private restM = new THREE.Matrix4();
+  private restQ = new THREE.Quaternion();
 
   private constructor(readonly cin: Cinema, o: { room: boolean; hand: MnHand | null; density: number }) {
     const [W, H] = [Math.round(PHONE.px[0] * o.density), Math.round(PHONE.px[1] * o.density)];
@@ -813,6 +833,9 @@ export class MnPhone {
     this.phone.quaternion.copy(P.quat).multiply(rotWobble).multiply(qx);
     this.phone.position.addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(this.phone.quaternion), hap);
     this.phone.updateMatrixWorld(true);
+    this.restQ.copy(P.quat).multiply(qx);
+    this.restM.compose(P.pos, this.restQ, new THREE.Vector3(1, 1, 1));
+    if (this.phone.parent) this.restM.premultiply(this.phone.parent.matrixWorld);
     // the display
     const u = this.glassMat.uniforms;
     u.uOn.value = S.on;
@@ -859,6 +882,25 @@ export class MnPhone {
     return this.screenPoint(x / UI.w, y / UI.h, out);
   }
 
+  /** the rest* anchors: as screenPoint / ptToWorld / screenNormal / screenUp, on the pose WITHOUT the handheld
+   *  drift and the haptic buzz. Frame a camera on these and it holds still while the phone lives in the frame. */
+  restPoint(u: number, v: number, out = new THREE.Vector3()) {
+    out.set((u - 0.5) * PHONE.screenW, (0.5 - v) * PHONE.screenH, this.glassZ);
+    return out.applyMatrix4(this.restM);
+  }
+
+  restPtToWorld(x: number, y: number, out = new THREE.Vector3()) {
+    return this.restPoint(x / UI.w, y / UI.h, out);
+  }
+
+  restNormal(out = new THREE.Vector3()) {
+    return out.set(0, 0, 1).applyMatrix4(new THREE.Matrix4().extractRotation(this.restM)).normalize();
+  }
+
+  restUp(out = new THREE.Vector3()) {
+    return out.set(0, 1, 0).applyMatrix4(new THREE.Matrix4().extractRotation(this.restM)).normalize();
+  }
+
   screenNormal(out = new THREE.Vector3()) {
     return out.set(0, 0, 1).applyQuaternion(this.phone.getWorldQuaternion(new THREE.Quaternion())).normalize();
   }
@@ -872,18 +914,19 @@ export class MnPhone {
   }
 
   /**
-   * A named camera framing for the phone's CURRENT pose (call after update()).
+   * A named camera framing for the phone's CURRENT pose, without its handheld drift and haptic buzz (call after update()).
    * Returns { pos, target, fov, focus, aperture } for cin.shot().
    */
   framing(name: 'screen' | 'macro' | 'overShoulder' | 'handOnSheets' | 'window' | 'faceDown', o: { fill?: number; u?: number; v?: number; size?: number; fov?: number; portrait?: boolean; aperture?: number } = {}): Framing {
     const portrait = o.portrait ?? this.cin.portrait;
     const aspect = this.cin.W / this.cin.H;
-    const n = this.screenNormal();
-    const up = this.screenUp();
+    // framed on the REST pose (no handheld drift, no haptic buzz): the camera holds still and the phone lives in it
+    const n = this.restNormal();
+    const up = this.restUp();
     if (name === 'screen' || name === 'macro') {
       const u = o.u ?? 0.5;
       const v = o.v ?? 0.5;
-      const target = this.screenPoint(u, v);
+      const target = this.restPoint(u, v);
       // visible height in world units
       let visH: number;
       let fov: number;
@@ -906,7 +949,7 @@ export class MnPhone {
       pos.addScaledVector(up, -dist * 0.0001);
       return { pos, target, fov, focus: dist, aperture: o.aperture ?? (name === 'macro' ? 0.0004 : 0.004) };
     }
-    const c = this.phone.position.clone();
+    const c = new THREE.Vector3().setFromMatrixPosition(this.restM);
     if (name === 'overShoulder') {
       const pos = c.clone().add(new THREE.Vector3(1.6, 2.6, 4.6));
       const target = c.clone().add(new THREE.Vector3(-0.1, 0.0, -0.3));
@@ -930,35 +973,57 @@ export class MnPhone {
   }
 
   /**
-   * A thumb path for a list of taps (UI points): hovers 6 mm up between taps,
-   * eases down to land exactly on each tap's t, holds `hold` s, lifts.
+   * A thumb path for a list of taps (UI points), moved like a thumb (the user's rule since No. 02 r2: arcs, a quick
+   * departure and a soft arrival, no robotic ramps). Between targets the pad travels on a shallow arc (it pivots
+   * from the base of the thumb, so the path bows toward the palm) and rises off the glass mid-way; it arrives over
+   * the target just as it drops (accelerating into the glass, as a tap does), touches exactly at the tap's t,
+   * holds `hold` s, then lifts off quickly. After the last tap it returns to the rest on the same kind of arc.
+   * Constants: THUMB_MOVE.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }): ThumbState {
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }, o: { back?: number } = {}): ThumbState {
+    const M = { ...THUMB_MOVE, back: o.back ?? THUMB_MOVE.back };
     const restLift = rest.lift ?? -2;
     if (!taps.length) return { x: rest.x, y: rest.y, lift: restLift };
-    const DOWN = 0.16;
     const sorted = [...taps].sort((a, b) => a.t - b.t);
-    let prev = { x: rest.x, y: rest.y, t: -1e9, hold: 0 };
+    // the pad's position on an arc from a to b at progress u (bowing toward the palm: down and left on the screen)
+    const arcAt = (ax: number, ay: number, bx: number, by: number, u: number) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const d = Math.hypot(dx, dy) || 1;
+      let nx = -dy / d;
+      let ny = dx / d;
+      if (nx * -1 + ny * 1 < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const bow = M.arc * d * Math.sin(Math.PI * u);
+      return { x: ax + dx * u + nx * bow, y: ay + dy * u + ny * bow };
+    };
+    let prev = { x: rest.x, y: rest.y, t: -1e9, hold: 0, lift: restLift };
     for (let i = 0; i < sorted.length; i++) {
       const k = sorted[i];
       const hold = k.hold ?? 0.12;
       if (t < k.t + hold) {
-        // travelling from prev to k
-        const tStart = Math.max(prev.t + (prev.hold ?? 0.12), k.t - (k.approach ?? 0.6));
-        const u = smooth((t - tStart) / Math.max(0.05, k.t - tStart));
-        const x = prev.x + (k.x - prev.x) * u;
-        const y = prev.y + (k.y - prev.y) * u;
-        const dn = smooth((t - (k.t - DOWN)) / DOWN);
-        const hover = 6 * (1 - dn) + 1.5 * Math.sin(Math.PI * u) * (1 - dn);
-        // ease off the start (the rest, or the glass after the previous tap) into the hover
-        const from = i === 0 ? restLift : 0;
-        const lift = t >= k.t ? 0 : from + (hover - from) * smooth((t - tStart) / 0.18);
-        return { x, y, lift };
+        if (t >= k.t) return { x: k.x, y: k.y, lift: 0 };
+        // travelling from prev to k: leaves quickly, arrives softly, just as the drop begins
+        const tStart = Math.max(prev.t + prev.hold, k.t - (k.approach ?? 0.6));
+        const tArrive = k.t - M.drop * 0.55;
+        const u = easeIO((t - tStart) / Math.max(0.05, tArrive - tStart), M.leave, M.land);
+        const p = arcAt(prev.x, prev.y, k.x, k.y, u);
+        // the lift: off the glass (or off the rest) up into the hover, higher mid-way; then the drop into the glass
+        const up = easeIO((t - tStart) / M.liftOff, 1.2, 2.2);
+        const hover = prev.lift + (M.hover - prev.lift) * up + M.rise * Math.sin(Math.PI * Math.min(1, u));
+        const dv = Math.min(1, Math.max(0, (t - (k.t - M.drop)) / M.drop));
+        const lift = hover * (1 - dv * dv);
+        return { x: p.x, y: p.y, lift };
       }
-      prev = { x: k.x, y: k.y, t: k.t, hold };
+      prev = { x: k.x, y: k.y, t: k.t, hold, lift: 0 };
     }
-    // back to the rest on the glass's edge after the last tap
-    const u = smooth((t - (prev.t + prev.hold)) / 0.55);
-    return { x: prev.x + (rest.x - prev.x) * u, y: prev.y + (rest.y - prev.y) * u, lift: restLift * u + 6 * Math.sin(Math.PI * u) };
+    // back to the rest after the last tap, on the same kind of arc, lifting off first
+    const tb = prev.t + prev.hold;
+    const u = easeIO((t - tb) / M.back, M.leave, M.land);
+    const p = arcAt(prev.x, prev.y, rest.x, rest.y, u);
+    const lift = restLift * u + M.hover * Math.sin(Math.PI * Math.min(1, u)) * (1 - 0.3 * u);
+    return { x: p.x, y: p.y, lift };
   }
 }
