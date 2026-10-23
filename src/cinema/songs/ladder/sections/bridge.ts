@@ -74,6 +74,8 @@ const FUSE_TAU = 0.06;
 const SIGN_STAGGER = 0.05;
 const SIGN_FLY = 0.42;
 const SIGN_LIFT = 1.2;
+/** where a sign leaves from after the fuse, from its parapet slot (m): up and back, at the world ladder's foot */
+const SIGN_FROM = new THREE.Vector3(0, 1.0, -4.5);
 const order8 = [3, 2, 1, 0, 0, 1, 2, 3].map((k, i) => k * 2 + (i < 4 ? 0 : 1));
 /** the ring's strike: its segments rise from the bottom over RING_RISE s from "lab"; its letters strike one by one
  *  from "put" (138.72: "put every nation" as the words EVERY NATION light), LETTER_STEP s apart */
@@ -320,6 +322,10 @@ const section: CinemaSection = {
       const g = signs[i];
       const fp = new THREE.Vector3();
       s.tower.footFrame.getWorldPosition(fp);
+      // after the fuse each sign leaves from the world ladder's foot, in a row above its own slot (where the towers
+      // became one), and drops forward onto the parapet: parallel paths, never through another sign (they used to
+      // start piled in one place, or, once the towers huddled, streak 40 m in from the sides)
+      if (ft >= T.lab) fp.copy(g.slot).add(SIGN_FROM);
       const tl0 = T.lab + SIGN_STAGGER * order8[i];
       const u = move(t, tl0, tl0 + SIGN_FLY, { over: 0.06, settle: 0.25, pIn: 1.6, pOut: 2.6 });
       if (u <= 0) g.s.group.position.copy(fp);
