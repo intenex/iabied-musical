@@ -960,8 +960,9 @@ const BROW_Y = 0.1215;
 /** the quartet's pop: how far below they duck (m); the rise (s) with a small overshoot and settle (a jaunty pop that
  *  still reads: r1's 5.5 Hz spring rose in ~0.06 s and ghosted under the shutter); the duck (s) */
 export const POP = { depth: 0.75, rise: 0.3, over: 0.06, settle: 0.32, duck: 0.2 };
-/** the "no, no" head tilt: angle (rad), how long each tilt takes, the stagger man to man (s) */
-export const NO_NO = { angle: 0.32, dur: 0.34, stagger: 0.03 };
+/** the "no, no" head tilt: angle (rad), how long each tilt takes, the stagger man to man (s). (r2: 0.32 → 0.22 rad and
+ *  0.34 → 0.4 s: four heads swinging 36° in 0.4 s read as clockwork) */
+export const NO_NO = { angle: 0.22, dur: 0.4, stagger: 0.03 };
 
 export interface QuartetPose extends PersonPose {
   pop?: number;

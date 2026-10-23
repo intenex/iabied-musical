@@ -64,6 +64,8 @@ const OFFICIAL = { x: 0.68, z: 0.2, yaw: -Math.PI / 2, lean: 0.24 };
 const GAUGE_CAM = { d: 0.74, dP: 0.78, x: 0.155, y: -0.04 };
 /** S5b: the toll card comes in this long after "proven" starts (it holds over "see? So he washed his hands") */
 const TOLL_AFTER = 0.45;
+/** S3 the pipette insert: the camera's distance (16:9 / 9:16), how far above the cup it aims (m), the lens (16:9) */
+const PIPETTE_CAM = { d: 1.32, dP: 1.55, up: 0.17, upP: 0.12, fov: 38 };
 /** the toll card keeps this fraction of the frame's height clear at the bottom for the read-along: the line change
  *  under it ("…proven, see?" → "So he washed his hands…") briefly stacks four lyric lines (r1's 0.22 let them
  *  cover the card's last line for a third of a second) */
@@ -415,11 +417,13 @@ const section: CinemaSection = {
       ap = 0.012;
     } else if (s === 'pipette') {
       // a medium insert on the engine: the cup and the pipette above it, the finned cylinder juddering, then purring
+      // (r2: framed a little wider and higher, so his face and the hand on the pipette's bulb are whole above the cup;
+      // r1 cut his head at the top of the frame)
       const u = minJerk(seg(t, shot.t0, C.slide));
-      const d = (portrait ? 1.45 : 1.15) - 0.12 * u;
-      tgt = cup.clone().add(new THREE.Vector3(-0.04, portrait ? 0.02 : 0.0, 0));
+      const d = (portrait ? PIPETTE_CAM.dP : PIPETTE_CAM.d) - 0.1 * u;
+      tgt = cup.clone().add(new THREE.Vector3(-0.04, portrait ? PIPETTE_CAM.upP : PIPETTE_CAM.up, 0));
       pos = tgt.clone().add(new THREE.Vector3(0.32 * d, 0.1, 0.95 * d));
-      fov = portrait ? 46 : 34;
+      fov = portrait ? 48 : PIPETTE_CAM.fov;
       ap = 0.006;
     } else if (s === 'gauge' || s === 'safe') {
       const gp = LAB.gauge.clone().add(new THREE.Vector3(0, -0.01, 0.07));
