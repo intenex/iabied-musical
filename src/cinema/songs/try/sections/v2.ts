@@ -110,6 +110,12 @@ export const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
 export const SLIP = { x: -7.0, y: -11.0, w: 13.4, h: 4.0, rot: 0.012 };
 /** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
 export const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
+/** S2–S5's patch close: a low raking macro on the embroidery (the lens's tilt off straight down, drifting tilt →
+ *  tilt2; dy = page cm the framing moves up the card) with a shallow focus on the patch, so the next card's patch,
+ *  nearer the lens under the lyric band, falls soft (aperture page cm; more samples so the blur is smooth) */
+const PATCH_CAM = { tilt: 0.98, tilt2: 0.92, dy: 0.6, aperture: 0.5, apertureP: 0.26, samples: 48, fx: -9.85, fz: 0.15 };
+// (9:16 sees the TRIES counter far up the page: a smaller aperture, or its blur shows as stepped copies)
+// (fx, fz: the focus point, page cm: the patch's centre on the card's front, a little above the paper)
 /** S2–S5 cuts: out to the wide this long before the flip, back in on the report this long after it (the flip takes
  *  0.77 s), and every held framing creeps in by `creep` of its distance; Viking's cut back for the gang's line lands
  *  `home` s before "round" */
@@ -269,13 +275,20 @@ const section: CinemaSection = {
     poseEnd(s, t);
     let v: View;
     let ap = 0.09;
+    let focus: number | undefined;
     // (the polish pass, 2026-10-23: no handheld and no kicks; each framing holds or makes one slow move, cuts between)
-    if (sh.s === 'S2' || sh.s === 'S3' || sh.s === 'S4' || sh.s === 'S5') v = rowCam(ctx, s, t, sub.frameT, ['S2', 'S3', 'S4', 'S5'].indexOf(sh.s));
+    if (sh.s === 'S2' || sh.s === 'S3' || sh.s === 'S4' || sh.s === 'S5') {
+      v = rowCam(ctx, s, t, sub.frameT, ['S2', 'S3', 'S4', 'S5'].indexOf(sh.s));
+      if (patchAt(s, sub.frameT)) {
+        ap = cin.portrait ? PATCH_CAM.apertureP : PATCH_CAM.aperture;
+        focus = v.pos.distanceTo(page.point(PATCH_CAM.fx, ROWS[['S2', 'S3', 'S4', 'S5'].indexOf(sh.s)], PATCH_CAM.fz));
+      }
+    }
     else {
       v = endCam(ctx, s, t, sub.frameT, sh.s);
       ap = 0.06;
     }
-    apply(cin, v, { aperture: ap });
+    apply(cin, v, { aperture: ap, focus });
     deskGrade(cin.grade, 1);
     // the tangle cools the grade
     const cool = seg(t, T.grown, T.nobody);
@@ -310,13 +323,17 @@ const section: CinemaSection = {
   lyrics: (ctx, t) => {
     const s = ST.get(ctx);
     const sh = s ? shotAt(s.T, t).s : 'S1';
-    // light type where the band lies on the dark desk: space, Viking's row after the cut back (row 4 is the foot of
-    // the page), and in 9:16 the wide over the flip for rows 3 and 4
+    // light type where the band lies on the dark desk: space, Viking's row (row 4 is the foot of the page), and in
+    // 9:16 the wide over the flip for rows 3 and 4
     const dark = !!s && (sh === 'S1' || darkBand(s, t, ctx.cin.portrait));
     return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
   },
 
   // flips and slams move fast: a shorter shutter there
+  samples: (ctx, t) => {
+    const s = ST.get(ctx);
+    return s && patchAt(s, t) ? PATCH_CAM.samples : 8;
+  },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
     if (!s) return 0.4;
@@ -453,6 +470,12 @@ function poseEnd(s: St, t: number) {
 }
 
 // ---------------------------------------------------------------- cameras
+/** the patch closes (S2–S5 before the cut out wide) */
+function patchAt(s: St, ft: number) {
+  const sh = shotAt(s.T, ft).s;
+  const i = ['S2', 'S3', 'S4', 'S5'].indexOf(sh);
+  return i >= 0 && ft < flipT(s.T)[i] - ROW_CUT.wide;
+}
 /** the row shots whose lyric band lies on the dark desk below the page (see the lyrics hook) */
 function darkBand(s: St, ft: number, portrait: boolean) {
   const { T } = s;
@@ -477,8 +500,9 @@ function rowCam(ctx: SectionCtx, s: St, t: number, ft: number, i: number): View 
   // portrait: aim a little up the page so the card sits mid-frame above the lyrics, not at the top
   const py = P ? PORTRAIT_AIM : 0;
   const a0 = [T.l2, T.l3, T.l4, T.l5][i] - 0.06;
-  const patch = frame(page, cin, -9.0, y + py, P ? 9 : 14.5, 7.2, { ...o, tilt: 0.42, yaw: 0.1 });
-  const patch2 = frame(page, cin, -8.4, y + py, P ? 8.6 : 14, 7, { ...o, tilt: 0.4, yaw: 0.06 });
+  const PC = PATCH_CAM;
+  const patch = frame(page, cin, -9.0, y + py + PC.dy, P ? 9 : 14.5, 7.2, { ...o, tilt: PC.tilt, yaw: 0.1 });
+  const patch2 = frame(page, cin, -8.4, y + py + PC.dy, P ? 8.6 : 14, 7, { ...o, tilt: PC.tilt2, yaw: 0.06 });
   // seen from the right, so the card's face rises toward us as it goes over (head-on it would be edge-on)
   const wide = frame(page, cin, 0.5, y + 0.6 + py, P ? 22 : 30, 11, { ...o, tilt: 0.72, yaw: 0.4 });
   const cutWide = f - ROW_CUT.wide, cutBack = f + ROW_CUT.back;
