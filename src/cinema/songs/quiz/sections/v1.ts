@@ -134,7 +134,7 @@ const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p:
   S5a: { l: { y: 0.9 }, p: { y: 0.9 } },
   S5b: { l: { y: 0.86, x: 0.79, w: 0.36 }, p: { y: 0.94 } },
   S6: { l: { y: 0.5, x: 0.78, w: 0.36 }, p: { y: 0.14 } },
-  S7: { l: { y: 0.09 }, p: { y: 0.88 } },
+  S7: { l: { y: 0.25 }, p: { y: 0.88 } }, // (0.09 clipped its rows at the frame top, review round 2)
   S8: { l: { y: 0.9 }, p: { y: 0.9 } },
   S9a: { l: { y: 0.9 }, p: { y: 0.92 } },
   S9b: { l: { y: 0.93, w: 0.62 }, p: { y: 0.93 } },

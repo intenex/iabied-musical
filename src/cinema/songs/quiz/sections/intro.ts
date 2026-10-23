@@ -108,7 +108,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   I1: { l: 0.85, p: 0.8 },
   I2: { l: 0.85, p: 0.8 },
   I3: { l: 0.86, p: 0.88 },
-  I4: { l: 0.84, p: 0.8 },
+  I4: { l: 0.84, p: 0.27 }, // (9:16: above the YES sign, on the dark: at 0.8 it sat on the cream singers' screen)
   I5: { l: 0.9, p: 0.88 },
   I6: { l: 0.85, p: 0.8 },
   I7: { l: 0.85, p: 0.8 },

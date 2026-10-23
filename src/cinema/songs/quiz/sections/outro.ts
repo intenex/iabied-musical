@@ -60,6 +60,12 @@ const A_FILL_LAMP = { from: new THREE.Vector3(0.2, 1.15, 2.5), at: new THREE.Vec
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
 const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that', 'humans'];
 const PLAQUE_ON = 0.22;
+/** B: the cut from the rail to her mid-shot with the card comes this long before "humans" (s); that framing (world) */
+const B_CARD_CUT = 0.1;
+const B_CARD = {
+  l: { pos: new THREE.Vector3(1.05, 1.55, 4.75), tgt: new THREE.Vector3(1.8, 1.5, 2.1), fov: 34 },
+  p: { pos: new THREE.Vector3(1.15, 1.55, 5.6), tgt: new THREE.Vector3(1.8, 1.45, 2.1), fov: 50 },
+};
 /** B: she lifts the rule card this long before "humans" (s) */
 const CARD_LEAD = 0.35;
 /** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
@@ -164,6 +170,16 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     tgt = S.hostess.anchor('head').add(V(0, -0.05, 0));
     fov = c.fov;
     aperture = 0.03;
+  } else if (s === 'b' && ft >= T.humans - B_CARD_CUT) {
+    // on "humans" a cut to her at mid-shot with the rule card legible (review round 2: down the rail she and the card
+    // were tiny at the far end on the payoff)
+    const c = P ? B_CARD.p : B_CARD.l;
+    const u2 = smooth(seg(t, T.humans - B_CARD_CUT, b));
+    pos = c.pos.clone().lerp(c.tgt, 0.06 * u2);
+    tgt = c.tgt.clone();
+    fov = c.fov;
+    aperture = 0.02;
+    focus = pos.distanceTo(card.centre());
   } else if (s === 'b') {
     const c = P ? CAM.bP : CAM.b;
     pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, minJerk(u));

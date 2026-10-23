@@ -58,6 +58,8 @@ const F_FLINCH = { lean: -0.07, twist: 0.3, tilt: -0.1 };
 const WINK = { lag: 0.02, hold: 0.32 };
 /** G1: the aim sits this far off the panel (world m), leaving room below for the front row's heads */
 const G1_AIM = { l: new THREE.Vector3(0, -0.25, 0), p: new THREE.Vector3(0.3, 0.6, 0) };
+/** ch2 A (9:16): the hook's place (fraction of the frame height), under the logo on the dark curtain */
+const A_LYRIC_P = 0.44;
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
@@ -243,7 +245,8 @@ const section: CinemaSection = {
     // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink;
     // in 9:16 the crane's high start has the logo up top, so the words ride low over the audience until it lands
     const craneHigh = s === 'c' && ctx.cin.portrait && seg(t, a, b) < 0.75;
-    const place: LyricLook['place'] = s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
+    // (9:16 pit: 'high' laid the hook on the logo's own bulb letters; it sits on the dark curtain under the logo, review round 2)
+    const place: LyricLook['place'] = s === 'a' && ctx.cin.portrait ? A_LYRIC_P : s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };

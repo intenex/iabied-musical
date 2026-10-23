@@ -103,6 +103,10 @@ const A_CUT = 0.25;
 const M_PUSH_END = 0.9;
 /** L: the cut from the cards to the floor comes this long before "and" (s) */
 const L_CUT = 0.35;
+/** L (9:16): the cards are held (PREDICTED, then a slow pan to HAPPENED) until this long before "more" (s), then a cut
+ *  close on slot 5 (FLOOR_P) as plaque 5 slams in (review round 2: the far floor view from "and" lost the cards, 146-148) */
+const L_CUT_P = 0.2;
+const FLOOR_P = { pos: new THREE.Vector3(2.55, 1.3, 5.3), tgt: new THREE.Vector3(2.84, 0.72, 2.85) };
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
 const CRANE_HOLD = 0.3;
 /** the climb starts this long after "floor" */
@@ -215,13 +219,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
     // the house view of THE FLOOR, favouring slot 5 (plaque 5 lands on "more")
     // (16:9: square on the whole row, as F holds it: a house view beside it read as a jump cut)
-    const floor = P ? { pos: HOUSE.p.clone().add(V(2.3, 0, 0)), tgt: V(2.85, 0.9, 2.2) } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
+    const floor = P ? { pos: FLOOR_P.pos.clone(), tgt: FLOOR_P.tgt.clone() } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
     // (polish pass: a cut on "If" to the two-shot of the cards, held (9:16 pans slowly card to card), and a cut to the
     // floor before "more"; the pull back from the medal took 0.3 s and the move down to the floor 0.7 s, both whips)
     void a;
-    if (ft < T.and - L_CUT) {
-      const v = P ? minJerk(seg(t, T.if, T.and - L_CUT)) : 0;
-      const u = smooth(seg(t, T.if - 0.1, T.and - L_CUT));
+    const cutL = P ? T.more - L_CUT_P : T.and - L_CUT;
+    if (ft < cutL) {
+      const v = P ? minJerk(seg(t, T.if, T.mind + 0.25)) : 0;
+      const u = smooth(seg(t, T.if - 0.1, cutL));
       const pos = two.pos.clone().lerp(twoB.pos, v).add(V(0, 0, -0.15 * u));
       const tgt = two.tgt.clone().lerp(twoB.tgt, v);
       return { pos, tgt, fov: P ? 50 : 42, ap: 0.004, focus: pos.distanceTo(V(0, 1.75, 0.75)) };
