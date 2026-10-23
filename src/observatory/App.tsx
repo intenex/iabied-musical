@@ -28,7 +28,7 @@ const routeTitles: Record<Section, string> = { home: 'The Observatory', journey:
 class RoomBoundary extends Component<{children: ReactNode}, {failed: boolean}> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <section className="ob-panel ob-error"><h1>This room couldn’t open.</h1><p>Your field notes are still on this device. Try opening the room again.</p><button className="ob-button" onClick={() => location.reload()}>Reload this room</button></section> : this.props.children; }
+  render() { return this.state.failed ? <section className="ob-panel ob-error"><h1>This room couldn’t open.</h1><p>A reload may help. Notes and practice records already saved in this browser stay here. Anything held only in this tab can be lost; export it before reloading.</p><p><a className="ob-text-link" href="#/notebook">Open your field notes →</a>{' · '}<a className="ob-text-link" href="#/progress">Open your practice record →</a></p><button className="ob-button" onClick={() => location.reload()}>Reload this room</button></section> : this.props.children; }
 }
 
 export function App() {

@@ -20,6 +20,8 @@ if (typeof window !== 'undefined') window.addEventListener('storage', e => {
 });
 export const useNotebook = () => useSyncExternalStore(subscribe, () => value);
 export const useDurableNotebook = () => useSyncExternalStore(subscribe, () => durable);
+/** Read current save status before an automatic page refresh. */
+export const isNotebookDurable = () => durable;
 export const setClaimPosition = (id: string, position: Position) => save({ ...value, positions: { ...value.positions, [id]: position } });
 export const updateReflection = (reflections: string) => save({ ...value, reflections });
 export const completeExperiment = (id: string) => { if (!value.completed.includes(id)) save({ ...value, completed: [...value.completed, id] }); };

@@ -16,6 +16,8 @@ const emit=()=>listeners.forEach(listener=>listener());
 function publish(data:LearningData,isDurable:boolean,recovered=snapshot.recovered){snapshot={data,durable:isDurable,recovered,summary:learningSummary(data)};emit();}
 /** Stable external-store snapshot: data, durable, recovered, and descriptive summary counters. */
 export const useLearningProgress=()=>useSyncExternalStore(subscribe,()=>snapshot,()=>snapshot);
+/** Read current save status before an automatic page refresh. */
+export const isLearningProgressDurable=()=>snapshot.durable;
 /** Trusted authored components register their fixed ID before saving; imported records cannot. */
 export function registerLearningChallenge(id:string,topic:LearningTopic){if(isRegisteredChallenge(id,topic))return;registerChallenge(id,topic);publish(snapshot.data,snapshot.durable);}
 export function recordAttempt(attempt:Attempt){

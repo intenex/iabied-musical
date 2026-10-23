@@ -1,4 +1,5 @@
 import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
+import {RewardTamperingLab} from './RewardTamperingLab.tsx';
 import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
 import {AntiSchemingLab} from './AntiSchemingLab.tsx';
 import {ClassifierCascadeLab} from './ClassifierCascadeLab.tsx';
@@ -221,6 +222,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='reward-tampering'&&!compact)return <RewardTamperingLab/>;
  if(study.id==='shutdown-resistance'&&!compact)return <ShutdownEvidenceLab/>;
  if(study.id==='weak-judge-oversight'&&!compact)return <DebateEvidenceLab/>;
  if(study.id==='sandbagging'&&!compact)return <SandbaggingCueLab/>;

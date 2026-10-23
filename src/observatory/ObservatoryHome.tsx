@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { SameAnswerExperiment } from './SameAnswerExperiment.tsx';
 import { WorkshopInvitation } from './WorkshopInvitation.tsx';
 import { LuminousField } from './LuminousField.tsx';
@@ -22,11 +22,33 @@ function StopDetail({ stop }: { stop: Stop }) {
 
 function LearningLandscape() {
   const [selected, setSelected] = useState(0);
-  const stop = STOPS[selected];
+  const [focused, setFocused] = useState(0);
+  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const headings = useRef<(HTMLHeadingElement | null)[]>([]);
+  function choose(index: number, fromPanel = false) {
+    setSelected(index);
+    setFocused(index);
+    setVisited(current => current.has(index) ? current : new Set([...current, index]));
+    if (fromPanel) requestAnimationFrame(() => {
+      const heading = headings.current[index];
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const next = event.key === 'ArrowRight' ? (index + 1) % STOPS.length
+      : event.key === 'ArrowLeft' ? (index + STOPS.length - 1) % STOPS.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? STOPS.length - 1 : null;
+    if (next === null) return;
+    event.preventDefault();
+    setFocused(next);
+    tabs.current[next]?.focus();
+  }
   return <section className="oh-landscape-section" aria-labelledby="oh-landscape-title" id="oh-landscape" tabIndex={-1}>
-    <div className="oh-section-head"><div><p className="oh-eyebrow">When you’re ready to go further</p><h2 id="oh-landscape-title">Explore the ideas.<br/><em>One question at a time.</em></h2></div><p>Choose a question.<br/> Try a small, working example.</p></div>
-    <div className="oh-question-rail" role="group" aria-label="Choose a learning question">{STOPS.map((s,i)=><button key={s.id} className="oh-map-stop" style={{'--oh-stop':s.color} as CSSProperties} onClick={()=>setSelected(i)} aria-label={`0${i+1} ${s.label}`} aria-describedby={`oh-door-${s.id}`} aria-pressed={selected===i} aria-controls="oh-selected-question"><span>0{i+1}</span><strong>{s.label}<small id={`oh-door-${s.id}`}>{s.preview}</small></strong><i aria-hidden="true">{selected===i?'↘':'↗'}</i></button>)}</div>
-    <div className="oh-landscape-stage" id="oh-selected-question" style={{'--oh-stop':stop.color} as CSSProperties}><div className="oh-question-intro"><p className="oh-eyebrow">{stop.eyebrow}</p><h3>{stop.question}</h3><p className="oh-stop-description">{stop.text}</p></div><div className="oh-question-art"><HomeRouteIllustration key={stop.id} kind={stop.id}/></div><StopDetail stop={stop}/></div>
+    <div className="oh-section-head"><div><p className="oh-eyebrow">When you’re ready to go further</p><h2 id="oh-landscape-title">Explore the ideas.<br/><em>One question at a time.</em></h2></div><p>Try one. Switch freely.<br/> Your examples stay during this visit.</p></div>
+    <div className="oh-question-rail" role="tablist" aria-label="Choose a learning question">{STOPS.map((stop,index)=><button key={stop.id} ref={element => { tabs.current[index] = element; }} id={`oh-tab-${stop.id}`} role="tab" type="button" className="oh-map-stop" style={{'--oh-stop':stop.color} as CSSProperties} onClick={()=>choose(index)} onFocus={()=>setFocused(index)} onKeyDown={event=>moveTab(event,index)} tabIndex={focused===index?0:-1} aria-label={`0${index+1} ${stop.label}`} aria-describedby={`oh-door-${stop.id}`} aria-selected={selected===index} aria-controls={`oh-panel-${stop.id}`}><span>0{index+1}</span><strong>{stop.label}<small id={`oh-door-${stop.id}`}>{stop.preview}</small></strong><i aria-hidden="true">{selected===index?'↘':'↗'}</i></button>)}</div>
+    {STOPS.map((stop,index) => <div key={stop.id} className="oh-landscape-stage" id={`oh-panel-${stop.id}`} role="tabpanel" aria-labelledby={`oh-tab-${stop.id}`} hidden={selected!==index} style={{'--oh-stop':stop.color} as CSSProperties}>{visited.has(index) && <><div className="oh-question-intro"><p className="oh-eyebrow">{stop.eyebrow}</p><h3 ref={element => { headings.current[index] = element; }} tabIndex={-1}>{stop.question}</h3><p className="oh-stop-description">{stop.text}</p></div><div className="oh-question-art"><HomeRouteIllustration kind={stop.id}/></div><div className="oh-question-destination"><StopDetail stop={stop}/><nav className="oh-question-paging" aria-label="Try another question"><button type="button" disabled={index===0} onClick={()=>choose(index-1,true)}><span aria-hidden="true">←</span> Previous</button><span>{index+1} / {STOPS.length}</span><button type="button" disabled={index===STOPS.length-1} onClick={()=>choose(index+1,true)}>{index===STOPS.length-1?'Next question':`Next: ${STOPS[index+1].label}`} <span aria-hidden="true">→</span></button></nav></div></>}</div>)}
     <div className="oh-guided-route"><span><i aria-hidden="true">⌁</i> Prefer a little company along the way?</span><a href="#/journey">Take the guided journey <span aria-hidden="true">→</span></a></div>
   </section>;
 }
