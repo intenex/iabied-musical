@@ -364,5 +364,5 @@ Add `--w 1080 --h 1920` for 9:16.
 - Up close, the people are stylised clothed figures, not photoreal; faces stay hidden (D).
 - The POV hands' skin could use subsurface warmth under the floods (C).
 - The wide money shots could use more depth of field (C, B).
-- The crossed-fingers pictogram reads only as a gold fist (B).
+- ~~The crossed-fingers pictogram reads only as a gold fist (B).~~ Polish pass: a black hand under a gold jacket hem, the index crossed over the middle finger with a white edge (b-pics `PROMISE_HAND`).
 - Two 9:16 words split by a wide tunnel aisle ("ANYWHER E", "EV ERYONE"), as a real stunt letters round its aisles (A).

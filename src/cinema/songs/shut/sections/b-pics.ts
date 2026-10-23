@@ -233,36 +233,65 @@ export function pausePic(p: Picture) {
   p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.19, 0.81), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: layOf(p).narrow ? 2 : 1 });
   return p;
 }
+/** the crossed-fingers hand under WE PROMISE / TO BE CAREFUL: its size (a fraction of band 0's height), how far below
+ *  the band's middle it sits (cells), the fingers' length and width and the front finger's white edge (× size) */
+const PROMISE_HAND = { size: 0.36, drop: 4, len: 1.45, finger: 0.3, edge: 0.15 };
 /** WE PROMISE / TO BE CAREFUL, and the hand behind its back with its fingers crossed */
 export function promisePic(p: Picture) {
   p.fill(INK.white);
   const ix = layOf(p).narrow ? 1 : 6;
   p.text(B_CHORUS.promise[0], bandBox(p, 2, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/0', stretch: 1.6 });
   p.text(B_CHORUS.promise[1], bandBox(p, 1, ix, 1.5, 0.05, 0.95), INK.black, { id: 'b/promise/1', stretch: 1.6 });
-  // band 0: a hand held behind a back (a jacket's hem across the band), its fingers crossed: gold, big
+  // band 0: a hand held behind a back (a gold jacket's hem across the band), its first two fingers crossed: a black
+  // silhouette, the front finger edged in white so the cross reads from across the field (it was a gold blob on white:
+  // the polish pass; PROMISE_HAND sizes it)
   const b0 = layOf(p).bands[0];
   const cx = p.w * 0.5,
-    cy = (b0[0] + b0[1]) / 2 + 3;
-  p.rect(cxAt(p, 0), b0[0], cxAt(p, 1), b0[0] + 7, INK.black);
+    cy = (b0[0] + b0[1]) / 2 + PROMISE_HAND.drop;
+  p.rect(cxAt(p, 0), b0[0], cxAt(p, 1), b0[0] + 7, INK.gold);
   p.shape(
     (c, _W, _H, kx, ky) => {
-      const s = (b0[1] - b0[0]) * 0.42 * ky;
+      const s = (b0[1] - b0[0]) * PROMISE_HAND.size * ky;
       c.translate(cx * kx, cy * ky);
-      // the cuff (from the jacket hem), the fist, two fingers crossed
-      c.fillRect(-s * 0.55, s * 0.55, s * 1.1, s * 0.8);
+      const finger = (x0: number, x1: number, edge: boolean) => {
+        c.lineCap = 'round';
+        if (edge) {
+          // the white edge round the front finger, so it reads as crossing over the other
+          c.save();
+          c.globalCompositeOperation = 'destination-out';
+          c.lineWidth = s * (PROMISE_HAND.finger + PROMISE_HAND.edge * 2);
+          c.beginPath();
+          c.moveTo(x0 * s, 0);
+          c.lineTo(x1 * s, -s * PROMISE_HAND.len);
+          c.stroke();
+          c.restore();
+        }
+        c.lineWidth = s * PROMISE_HAND.finger;
+        c.beginPath();
+        c.moveTo(x0 * s, 0);
+        c.lineTo(x1 * s, -s * PROMISE_HAND.len);
+        c.stroke();
+      };
+      // the cuff up into the hem, the back of the hand, the curled ring and little fingers as knuckles, the thumb
+      c.fillRect(-s * 0.5, s * 0.6, s * 1.0, s * 1.2);
       c.beginPath();
-      c.ellipse(0, s * 0.25, s * 0.9, s * 0.62, 0, 0, Math.PI * 2);
+      c.ellipse(0, s * 0.35, s * 0.72, s * 0.62, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.arc(s * 0.42, -s * 0.12, s * 0.2, 0, Math.PI * 2);
+      c.arc(s * 0.62, s * 0.08, s * 0.18, 0, Math.PI * 2);
       c.fill();
       c.lineCap = 'round';
-      c.lineWidth = s * 0.36;
+      c.lineWidth = s * 0.26;
       c.beginPath();
-      c.moveTo(-s * 0.36, 0);
-      c.lineTo(s * 0.26, -s * 1.25);
-      c.moveTo(s * 0.32, 0);
-      c.lineTo(-s * 0.22, -s * 1.25);
+      c.moveTo(-s * 0.55, s * 0.45);
+      c.lineTo(-s * 0.95, -s * 0.05);
       c.stroke();
+      // the middle finger, then the index crossed over it
+      finger(0.22, -0.32, false);
+      finger(-0.22, 0.34, true);
     },
-    INK.gold,
+    INK.black,
   );
   return p;
 }
