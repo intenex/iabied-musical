@@ -71,7 +71,12 @@ const ANSWERS_AT = V(-3.45, 0.765, 0.62);
 /** S1: the creep along the front wall to the darkroom door (a → b), looking at the door's foot */
 /** (from the main aisle's corner by the control-room glass, along the front wall to the darkroom door: the green
  *  room on one side, the racks' ends and their trails on the other, the red lamp at the end; a slow push) */
-const S1 = { l: { a: V(-7.4, 1.0, -3.6), b: V(-10.0, 1.1, -2.35), tgt: V(-12, 1.2, 0), fov: 34 }, p: { a: V(-8.0, 1.0, -3.6), b: V(-10.7, 1.12, -1.9), tgt: V(-12, 1.3, 0), fov: 52 } };
+/** (polish pass 2026-10-23: the creep starts close enough that the door and its sign read from the first frame; it
+ *  used to start far back, a small red lamp in a black frame that read as nothing at phone size) */
+const S1 = { l: { a: V(-9.1, 1.05, -3.15), b: V(-10.0, 1.1, -2.35), tgt: V(-12, 1.38, 0), fov: 36 }, p: { a: V(-9.6, 1.05, -3.0), b: V(-10.7, 1.12, -1.9), tgt: V(-12, 1.3, 0), fov: 52 } };
+/** S1: the dark hall's exposure, and the IN USE lamp's power (its red spill on the wall and floor carries the frame) */
+const S1_EXPOSURE = 1.1;
+const DOOR_LAMP_POWER = 7;
 /** S1: the IN USE lamp's red light on the door (world) */
 const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
@@ -219,6 +224,7 @@ const section: CinemaSection = {
     hall.group.add(calRake, calRake.target);
     const dl = doorLampLight();
     dl.position.copy(DOOR_LAMP);
+    dl.intensity = DOOR_LAMP_POWER;
     hall.group.add(dl);
     ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp, calRake });
   },
@@ -265,7 +271,7 @@ const section: CinemaSection = {
       const pos = camLerp(c.a, c.b, u);
       // (no handheld shake and no bump on the heartbeat: the door's red seam pulses instead)
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.025, focus: pos.distanceTo(c.tgt) });
-      gradeExposure(cin, { exposure: 0.95 });
+      gradeExposure(cin, { exposure: S1_EXPOSURE });
     } else if (shot.id === 's2') {
       const c = P ? S2.p : S2.l;
       const k = c.from + (c.to - c.from) * minJerk(Math.min(1, Math.max(0, u)));
