@@ -77,11 +77,20 @@ export interface LyricLook {
    * otherwise cross. Opt-in; off by default.
    */
   clearFirst?: boolean;
+  /**
+   * how long the song's last sung line stays after its last word, in seconds
+   * (default LAST_HOLD: it's the last thing said). A film whose closing titles
+   * follow straight after sets less (No. 12's Coda: the line used to hang ~2 s
+   * over its first card). Read from the look of the call that draws that line.
+   */
+  lastHold?: number;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
  * size, counting the scale-up and the chromatic split (a word space is ~0.25 em; 0.05 keeps a clear gap) */
 const POP_ROOM = 0.05;
+/** how long the song's last sung line stays after its last word (any other line leaves 0.7 s after), unless a look sets `lastHold` */
+const LAST_HOLD = 2.2;
 /** after an outgoing line has faded, how long the scrim/slip takes to ease back to the newer line's width
  * (it keeps the outgoing line's full width while that line is still visible, so the old line's ends never
  * hang past the paper; No. 12's poem-slip hand-offs, mv-12 2026-10-23) */
@@ -185,12 +194,12 @@ const hash = (n: number) => {
  * backing line with no later backing line is not the song's last line unless
  * nothing at all follows it.
  */
-function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next) {
+function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next, lastHold = LAST_HOLD) {
   const first = line.words[0]?.t0 ?? line.t0;
   const last = line.words[line.words.length - 1];
   const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
   const appear = first - 0.4;
-  let vanish = end + (next || !songLast ? 0.7 : 2.2);
+  let vanish = end + (next || !songLast ? 0.7 : Math.max(0.7, lastHold));
   if (next) vanish = Math.min(vanish, (next.words[0]?.t0 ?? next.t0) - 0.3);
   // never leave before the last word is done (the exit starts at `end` at the earliest)
   return { appear, vanish: Math.max(vanish, end + 0.25), first, end };
@@ -285,7 +294,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backs = all.filter(isBacking);
   const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
   const lastStart = Math.max(...all.map(startOf));
-  const win = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart);
+  const win = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
   // the next line of any voice (a backing echo hands over to it across a section change)
   const nextAny = (l: TimedLine) => all.find((m) => startOf(m) > startOf(l));
   // across a section change the neighbours are drawn by different calls (and

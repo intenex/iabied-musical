@@ -48,6 +48,9 @@ const BIRD_CAM = { off: new THREE.Vector3(-0.35, 0.12, 3.4), fov: 30, pfov: 46 }
 const CARD_LAG = 1.0;
 /** the camera's far clip (the film's default; br raises it for its night) */
 const FAR = 400;
+/** the song's last sung line ("...much longer") leaves this long after its last word (the kit's default 2.2 s hung it over
+ * the Coda's first card; 0.7 s is every other line's exit) */
+const LAST_LINE_HOLD = 0.7;
 
 let view: View;
 let coda: Coda;
@@ -115,7 +118,7 @@ const section: CinemaSection = {
     else if (shot === 'coda') coda.hud(cin, t, C);
     else drawColophon(cin, t, T.drop + CARD_LAG, T.fileEnd);
   },
-  lyrics: (_ctx, t) => (t < T.swell ? { ...NIGHT_PRINT, place: 'low' } : { ...NIGHT, place: 'low' }),
+  lyrics: (_ctx, t) => ({ ...(t < T.swell ? NIGHT_PRINT : NIGHT), place: 'low', lastHold: LAST_LINE_HOLD }),
   shutter: 0.5,
 };
 export default section;
