@@ -80,8 +80,8 @@ const JOLT = 0.12;
 const GLANCE_HEAD = 0.14;
 const GLANCE_DROP = 0.17;
 const FALL_KICK = 0.03;
-/** O2: the pan to the exit runs from "escaped" + [0] to the dial cut + [1] */
-const EXIT_PAN: [number, number] = [0.12, -0.04];
+/** O2: the cut from the door to the footprints' run to the exit, after "escaped" */
+const EXIT_CUT = 0.55;
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -245,12 +245,13 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   if (ft < T.dial) {
     // O2: the cabinet and the stage floor, the exit in the wing
     const door = doorWorld();
-    // follow the footprints to the exit: one eased pan that lands before the cut (r1 started late and was cut off
-    // mid-move at 160 px a frame)
-    const u = easeInOutCubic(seg(t, T.escaped + EXIT_PAN[0], T.dial + EXIT_PAN[1]));
-    const tgt = door.clone().add(V3(0.2, 0.0, 0)).lerp(V3(2.3, 0.75, 1.0), u);
-    const pos = door.clone().add(V3(0.15, 0.1, P ? 1.9 : 1.35)).lerp(V3(1.65, 0.92, P ? 4.4 : 3.3), u);
-    return { pos: pos, tgt, fov: fw(32, 1.4), ap: 0.015, focus: door.clone().lerp(V3(2.4, 0.6, 1.0), u) };
+    // close on the door as it swings open, then a cut to the stage floor as the footprints run to the exit, held
+    // with a slow push (r1 panned door to exit in a second: 160 px a frame, cut off mid-move)
+    const wide = ft >= T.escaped + EXIT_CUT ? 1 : 0;
+    const u = wide ? smooth(seg(t, T.escaped + EXIT_CUT, T.dial)) : smooth(seg(t, T.door, T.escaped + EXIT_CUT));
+    const tgt = wide ? V3(2.0, 0.6, 1.0).lerp(V3(2.2, 0.68, 1.0), u) : door.clone().add(V3(0.2, 0.0, 0));
+    const pos = wide ? V3(1.55, 0.95, P ? 4.9 : 3.9).lerp(V3(1.65, 0.92, P ? 4.6 : 3.6), u) : door.clone().add(V3(0.15, 0.1, (P ? 1.9 : 1.35) - 0.12 * u));
+    return { pos: pos, tgt, fov: fw(32, 1.4), ap: 0.015, focus: wide ? V3(2.0, 0.4, 1.0) : door.clone() };
   }
   if (ft < T.twoShot) {
     // O3: the dial
@@ -531,7 +532,9 @@ const section: CinemaSection = {
     if (t >= T.door && t < T.dial) {
       const d = cin.project(doorWorld());
       const a = smooth(seg(t, T.escaped + 0.15, T.escaped + 0.45)) * (1 - smooth(seg(t, T.dial - 0.15, T.dial)));
-      if (d.visible) tag(cin, d.x, d.y, P ? d.x + 160 : d.x - 220, d.y - (P ? 260 : 170), OUTRO.escaped.label, OUTRO.escaped.sub, a, 'blue', K);
+      // after the cut to the stage floor the door sits at the left of the frame: the label goes up and right
+      const wide = t >= T.escaped + EXIT_CUT;
+      if (d.visible) tag(cin, d.x, d.y, P || wide ? d.x + 160 : d.x - 220, d.y - (P ? 260 : wide ? 210 : 170), OUTRO.escaped.label, OUTRO.escaped.sub, a, 'blue', K);
     }
     // O3: the two companies
     if (t >= T.dial && t < T.twoShot) {

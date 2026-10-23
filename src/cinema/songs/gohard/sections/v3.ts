@@ -64,11 +64,11 @@ const C_POOL = { offset: new THREE.Vector3(-4.5, 6.5, 2.5), power: 22, angle: 0.
 /** shot B camera: from the pawn at the park up to the whole map */
 const B_CAM = {
   /** offsets from the pawn's start */
-  from: { pos: new THREE.Vector3(1.0, 0.6, 1.4), look: new THREE.Vector3(0, 0.1, 0), fov: 34 },
+  from: { pos: new THREE.Vector3(1.6, 1.0, 2.2), look: new THREE.Vector3(0, 0.1, 0), fov: 34 },
   to: { pos: new THREE.Vector3(-0.3, 8.6, 3.9), look: new THREE.Vector3(-0.3, 0, -0.55), fov: 32 },
   /** portrait: looking along the map's long axis (park at the bottom, theater at the top) */
   toP: { pos: new THREE.Vector3(-5.4, 7.6, -0.45), look: new THREE.Vector3(0.1, 0, -0.45), fov: 52 },
-  crane: 1.45,
+  crane: 2.4,
 };
 
 

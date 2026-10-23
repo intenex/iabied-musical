@@ -485,8 +485,10 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       const p0 = P ? V3(-10, 17, 2) : V3(-12, 15, -1);
       const p1 = P ? V3(-2, 12, 0) : V3(-4, 10.5, -1.5);
       const p2 = P ? V3(10.6, 3.5, -0.9) : V3(11.4, 3.4, -0.6);
-      pos = p0.clone().lerp(p1, e1).lerp(p2, e2);
-      tgt = V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3).lerp(P ? V3(17.2, 4.4, -3.1) : V3(17.2, 3.7, -2.0), e2);
+      // (the push in is a geometric crane: it moves evenly on screen instead of rushing at the end)
+      const c1 = crane(p0.clone().lerp(p1, e1), V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3), p2, P ? V3(17.2, 4.4, -3.1) : V3(17.2, 3.7, -2.0), e2);
+      pos = c1.pos;
+      tgt = c1.look;
       fov = fovFor(ctx, lerp(44, 40, e2), 0.78);
       ap = lerp(0.015, 0.04, e2);
       focus = pos.distanceTo(tgt);

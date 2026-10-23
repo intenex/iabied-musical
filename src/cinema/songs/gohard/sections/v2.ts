@@ -74,9 +74,13 @@ const TAG_FLIP_LEAD = 0.08;
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
+/** ...then the turn to follow the swarm round the corner runs over "Face" + [0, 1] s (r1: 1.85 s, 70 px a frame) */
+const FACADE_TURN: [number, number] = [0.15, 2.6];
 /** the cut to the processing room lands this long before "slipped"; then the room frame pushes in this much (0..1 of
  *  BACK_CAM.push) until the clock */
 const BACK_ROOM_CUT_LEAD = 0.06;
+/** the rip shot's glance toward the flashlight (world units) */
+const RIP_GLANCE = 0.35;
 const BACK_ROOM_DRIFT = 0.6;
 /** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
 const CLOCK_TILT_LEAD = 0.35;
@@ -325,14 +329,14 @@ function facadeCam(T: Times, t: number, portrait = false) {
   void key;
   const hug = T.w('figured', 'hugging');
   const u1 = easeInOutCubic(seg(t, f0 - 0.1, hug + 0.1));
-  const turn = easeInOutCubic(seg(t, face + 0.25, face + 2.1));
+  const turn = easeInOutCubic(seg(t, face + FACADE_TURN[0], face + FACADE_TURN[1]));
   const M = portrait ? FACADE_MID_P : FACADE_MID;
   let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, M.pos[0], M.pos[1], M.pos[2]), u1);
   let tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
   pos = lerpV(pos, at(O, 14.5, 7.2, 9.5), turn);
   tgt = lerpV(tgt, at(O, 8.8, 0.6, -3.5), turn);
   // a slow drift on toward the alley until the wipe
-  pos.z -= seg(t, face + 2.1, T.cut.back) * 1.2;
+  pos.z -= seg(t, face + FACADE_TURN[1], T.cut.back) * 0.6;
   // before "Figured" the camera creeps (the split's street panel)
   if (t < f0) pos.z += (f0 - t) * 0.6;
   return { pos, tgt };
@@ -1016,9 +1020,9 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   } else if (shot === 'rip') {
     pos = OUTP.clone();
     tgt = BOARD_C.clone();
-    // a whip toward the flashlight's source and back on "found"; a jolt on the rip
-    const whip = Math.sin(Math.PI * seg(t, found - 0.2, found + 0.35)) * 0.6;
-    tgt.x += whip;
+    // a glance toward the flashlight's source and back on "found" (eased both ways: r1's sine started and stopped
+    // dead, a pop each end); a dip on the rip
+    tgt.x += RIP_GLANCE * (0.5 - 0.5 * Math.cos(2 * Math.PI * seg(t, found - 0.3, found + 0.6)));
     pos.y -= 0.05 * kick(t, wiped + 0.05, 0.25) + 0.03 * kick(t, built, 0.2);
     fov = cin.portrait ? 58 : 40;
     focus = pos.distanceTo(BOARD_C);

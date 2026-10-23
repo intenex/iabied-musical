@@ -66,6 +66,8 @@ const NOTE_DUR = 0.85;
 const REVEAL_AFTER = 0.75;
 /** the cut to the strike point leads "External" by this much */
 const MACRO_CUT_LEAD = 0.03;
+/** the cut from the macro out to the reading frame, after "External" ends */
+const READ_CUT_AFTER = 0.05;
 /** the opening frame on the sheet (cm; matches v2's last frame on the pinned note) */
 const SHEET_CAM = { x: 0.6, y: 24, z: 66, zP: 70 };
 /** the reading frame: distance from the paper (cm, 16:9 / 9:16), how far above the strike line it looks, aperture */
@@ -204,7 +206,7 @@ function strikeP(t: number, tau = 0.08) {
  * carriage return (144 px a frame, wobbling). Centred and wide, the frame glides: it starts back a little before
  * a return (the eye's anticipation) and settles after it, and the letters' steps vanish in the average.
  */
-const CAM_WIN = 1.1;
+const CAM_WIN = 1.5;
 const CAM_TAPS = 40;
 function carriageCam(t: number) {
   let a = 0;
@@ -245,7 +247,10 @@ function readCam(ctx: SectionCtx, t: number, near: number): Cam {
   // the column the frame centres on: the middle of a full line, then the middle of the short red line
   // (portrait is narrow: it keeps whole lines in frame, so it never re-centres on the short red line)
   const col = lerp(READ_COL, P ? READ_COL - 1 : READ_NEAR_COL, near);
-  const x = carriageCam(t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
+  // pushed in on the red line, the frame holds still where the whole line will sit and the paper moves under it
+  // (following the carriage that close ran 40–50 px a frame with a bump on every hard strike)
+  const paper = lerp(carriageCam(t), carriageAt(S, T.contEnd + 0.15), near);
+  const x = paper - TT.paperW / 2 + TT.margin + col * TT.pitch;
   const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.97 : READ_DIST * 0.5, near);
   const lookY = St.y + lerp(READ_LOOK_Y, 1.6, near);
   const tgt = V3(x, lookY, St.z - 0.6);
@@ -272,9 +277,10 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     focus: St.clone().add(V3(-1.0, 0.4, 0)),
   };
   let c = ft < T.first - MACRO_CUT_LEAD ? sheet : macro;
-  // then out to the reading frame for the rest of the first thought, pushing in slowly through the break
+  // then a cut out to the reading frame for the rest of the first thought (r1 flew out of the macro in 0.65 s: a
+  // 160 px-a-frame whip), pushing in slowly through the break
   const push = smooth(seg(t, T.first, T.redAt));
-  c = mixCam(c, readCam(ctx, t, 0.25 * push), easeInOutCubic(seg(t, T.firstEnd - 0.05, T.firstEnd + 0.6)));
+  if (ft >= T.firstEnd + READ_CUT_AFTER) c = readCam(ctx, t, 0.25 * push);
   // B4: "We should continue." in close, the camera kicked by each red strike
   c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - 0.3, T.redAt + 0.35)));
   // B5: the page, the machine, the lamp, and the one who wrote it

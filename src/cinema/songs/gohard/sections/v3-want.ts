@@ -131,7 +131,7 @@ export function wideCam(R: Rounds, portrait: boolean) {
 }
 
 /** the crane out ends this long after "succeed" */
-const WANT_CRANE_END = 0.5;
+const WANT_CRANE_END = 0.9;
 /** camera: from behind the pawn (its map lit) up to the whole route and the title */
 export function cameraWant(R: Rounds, T: V3Times, t: number, portrait: boolean) {
   const G = R.city2.G;
@@ -139,7 +139,7 @@ export function cameraWant(R: Rounds, T: V3Times, t: number, portrait: boolean) 
   const T2 = G.nodes[R.T2];
   // the crane out moves evenly on screen (geometric distance; r1 lerped it in a second: 80–140 px a frame)
   const u = smooth(seg(t, T.L[4] - 0.08, T.w.succeed + WANT_CRANE_END));
-  const close = { pos: new THREE.Vector3(S.x - 0.5, 0.75, S.z + 1.25), look: new THREE.Vector3(S.x + 0.05, 0.4, S.z - 0.1) };
+  const close = { pos: new THREE.Vector3(S.x - 0.8, 1.05, S.z + 1.85), look: new THREE.Vector3(S.x + 0.05, 0.4, S.z - 0.1) };
   const wide = wideCam(R, portrait);
   void T2;
   const { pos, look } = crane(close.pos, close.look, wide.pos, wide.look, u);
