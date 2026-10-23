@@ -47,6 +47,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 - **~05:05 UTC 2026-10-23: paused for the 5-hour limit (89%, resets 06:00 UTC).** All 14 active builders (04, 05, 06, 07, 08, 09, 11, 12, 13, 14, 15, 16, 18, 19) were told to push WIP, update RESUME HERE and stop. After the reset, resume each with SendMessage ("resume: git status first, then carry on from your RESUME HERE"); a fresh session relaunches them from the table above and their RESUME HERE.
 
+- **06:05 UTC: resumed** after the reset (5-hour 0%, weekly 61%): every active builder was sent "RESUME" (SendMessage, context intact). At this burn (~23% of the week per 5-hour window) the weekly limit runs out around 13-15 UTC 2026-10-23: at ~95% weekly, checkpoint everyone (push WIP, RESUME HERE) and let it run to 100%; after the weekly reset (2026-10-24 16:00 UTC) a session resumes them from this file.
+
 ## Next waves (as builders finish)
 Old-timey talkers: (done: 04) (gohard / gh-, the 1960s caper). Then 05, 06, and a last pass on 01-03.
 
