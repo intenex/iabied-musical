@@ -141,6 +141,7 @@ Releases are versioned, so the live film never breaks mid-update.
    npx wrangler pages deploy out/films-site --project-name iabied-films --branch main
    ```
    `out/films-site` must still contain every live release folder. Never pass `--force`.
+   The project holds at most 20,000 files: check `find out/films-site/ -type f | wc -l` plus the new folder's count first, and archive superseded folders if needed (docs/13-handoff.md › "Cloudflare caps").
 6. **Point the catalog at the new folder** (`src/content/catalog.ts`, the song's `film` URLs). Commit, then deploy the site:
    ```bash
    bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes

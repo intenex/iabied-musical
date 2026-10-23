@@ -164,6 +164,8 @@ Waiting on the user (don't start these unasked):
 
 Live: site https://iabied-musical.vercel.app. Films stream from `https://iabied-films.pages.dev/<slug>/<rN>/{landscape,portrait}/master.m3u8`, with the local source in `out/films-site/` (gitignored). That folder must keep every live release folder, because a wrangler deploy replaces the whole site.
 
+**Cloudflare caps the films project at 20,000 files per deploy** (the account's limit, read from wrangler's upload token on 2026-10-23). A song release adds about 300-450 files and a book film 25-180, so count before every films deploy: `find out/films-site/ -type f | wc -l`. When a release would cross the cap, move the superseded folders (older than the live rev in `src/content/catalog.ts` or `src/show/scene-films.ts`) to `~/Dropbox/code/iabied-musical/out/films-archive/<slug>/<rev>`; never delete them. Moving one back restores it on the next deploy. On 2026-10-23, 100 superseded folders (9,638 files) were archived for the 19-film release, listed in `out/release/mv/d8e0d942/archived.tsv`. One side effect: a Vercel rollback to an old site build would point at archived folders.
+
 ## The playbook for a new song (what "continue" means)
 
 When the user sends a take and says "here's the next song, please continue", do the whole thing end to end, without asking: build the film to the bar, release it, verify it live, and send the phone cuts. Steps (the details are in the linked docs):
