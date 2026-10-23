@@ -79,6 +79,9 @@ export interface LyricLook {
   clearFirst?: boolean;
 }
 
+/** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
+ * size, counting the scale-up and the chromatic split (a word space is ~0.25 em; 0.05 keeps a clear gap) */
+const POP_ROOM = 0.05;
 /** after an outgoing line has faded, how long the scrim/slip takes to ease back to the newer line's width
  * (it keeps the outgoing line's full width while that line is still visible, so the old line's ends never
  * hang past the paper; No. 12's poem-slip hand-offs, mv-12 2026-10-23) */
@@ -1172,14 +1175,19 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
       // (the sing-along's words pop less: the ball rests just above them)
-      const sc = 1 + pop * (quiet ? 0.06 : pal === PAL.singalong ? 0.08 : 0.14);
+      // a long word's pop is capped so it grows into at most POP_ROOM of a word space on each side
+      // (at 14 % a long word ran into its neighbours: "Andremember", No. 09's mv-09 2026-10-23)
+      const amp = quiet ? 0.06 : pal === PAL.singalong ? 0.08 : 0.14;
+      // (popK < 1 only for long words; the chromatic split below shrinks by the same factor)
+      const popK = Math.min(1, (2 * POP_ROOM * size) / Math.max(1, rw.w) / amp);
+      const sc = 1 + pop * amp * popK;
       const cx0 = x + rw.w / 2;
       c.translate(cx0, ry);
       c.scale(sc, sc);
       c.translate(-cx0, -ry);
       // chromatic split converging on the onset
       if (pop > 0.05 && !quiet && !plain(pal)) {
-        const d = pop * size * 0.09;
+        const d = pop * size * 0.09 * popK;
         c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
         c.fillStyle = pal.fringeA;
