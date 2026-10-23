@@ -45,6 +45,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 - **Kit (director):** abc880b5 the lyric ground stays fully on through a hand-off (no blink between close lines; No. 12 br 209.9).
 - **07 Hopes and Copes: DONE (mv-07, ~06:30 UTC).** Whole films `out/review/mv/hopes-and-copes-new-{720p,720x1280}.mp4`; rubric 4+ everywhere, Camera 5/5, Idea 5/5. Open (minor, kept): the young man's tiny jaw at desk scale, his legs at the coda stamp's edge, the candle behind his head, the theatre covering her shadow at 178-180 (16:9).
 - **16 I Don't Want to Be Alarmist: DONE (mv-16, ~06:55 UTC).** Whole films `out/review/mv/i-dont-want-to-be-alarmist-new-{720p,720x1280}.mp4` (with the lyric-scrim changes); rubric 4+ in both aspects after 3 rounds. Open (low): the lifeboat step 81-82 dim; the faces are period sculpts by design.
+- **09 Could a Superintelligence Do That?: DONE (mv-09, ~07:10 UTC).** Whole films `out/review/mv/could-a-superintelligence-do-that-new-{720p,720x1280}.mp4`; rubric 4/4 on every row after 3 rounds (Camera 2 -> 4, the talking puppets 2 -> 4). Open: the final chorus's crane back (166-170.5, ~71 px/f, kept as one deliberate move), small camera kicks on hits.
+- **mv-review-b** (fresh eyes, ~07:25 UTC) reviews No. 09, then Nos. 13, 15, 12, 18, 14, 11 as they finish; findings in `docs/progress/mv/review-b.md`.
 - **mv-review-a** (fresh eyes, ~06:35 UTC) reviews the finished films (07, 10, 17, then 16) against Nos. 01-03 and their releases; findings in `docs/progress/mv/review-a.md`. Route its defects back to the films' builders (resume them with SendMessage).
 - **05 Ice Cream:** mv-05 started ~04:30 UTC (port 5268, branch next-mv-05) in 17's slot.
 
