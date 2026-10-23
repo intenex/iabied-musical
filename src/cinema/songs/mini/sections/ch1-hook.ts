@@ -87,7 +87,8 @@ const BADGE = { size: 0.22, dir: V(0.21, 0.07, 0.97), proud: 1.08, fly: 0.5, spi
 /** CHIP: camera (screen framing fill and aim, UI points) */
 /** CHIP: the whole screen (the news banner up top says what the chip explains away); in 16:9 the phone sits
  *  right of centre (shift, a share of the half-frame) and the read-along on the left */
-const CHIP_CAM = { fill: { l: 0.92, p: 0.8 }, aimY: { l: 410, p: 380 }, shift: { l: 0.42, p: 0 } };
+// (9:16: the phone a little smaller and lower, so the two-line read-along above it clears the frame's top edge)
+const CHIP_CAM = { fill: { l: 0.92, p: 0.76 }, aimY: { l: 410, p: 345 }, shift: { l: 0.42, p: 0 } };
 /** the read-along's x in 16:9 for the phone shots with the phone shifted right */
 const LYRIC_X = 0.27;
 /** ch2 CHIP opens close on the RESOURCES widget and the news (fill, aim in UI points), then tilts to CHIP_CAM */
@@ -132,7 +133,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   CITY: { l: 0.84, p: 0.8 },
   CITY2: { l: 0.84, p: 0.8 },
   TOOL: { l: 0.86, p: 0.84 },
-  CHIP: { l: 0.5, p: 0.06 },
+  CHIP: { l: 0.5, p: 0.08 },
   RIPPLE: { l: 0.86, p: 0.84 },
   ONE: { l: 0.86, p: 0.84 },
   DRIFT: { l: 0.86, p: 0.84 },
