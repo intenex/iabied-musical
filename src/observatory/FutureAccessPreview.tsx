@@ -1,7 +1,22 @@
 import { useEffect, useId, useReducer, useState } from 'react';
 import { useHomeMotion } from './home-motion.ts';
-import { LIBRARY_CHECKPOINT, LIBRARY_DOOR, LIBRARY_NEIGHBORS, LIBRARY_VISIT_MS, libraryHasKey, libraryVisitOutcome, libraryVisitPoint, libraryVisitReducer, newLibraryVisit, type LibraryVisitor } from './future-access-model.ts';
+import { LIBRARY_CHECKPOINT, LIBRARY_DOOR, LIBRARY_NEIGHBORS, LIBRARY_VISIT_MS, libraryHasKey, libraryObservedVisit, libraryVisitOutcome, libraryVisitPoint, libraryVisitReducer, newLibraryVisit, type LibraryVisitor, type LibraryVisitObservation } from './future-access-model.ts';
 import './future-access-preview.css';
+
+function VisitEvidence({ visitor, observation }: { visitor: LibraryVisitor; observation: LibraryVisitObservation | undefined }) {
+  const coat = LIBRARY_NEIGHBORS.find(neighbor => neighbor.id === visitor)!.coat;
+  return <svg viewBox="0 0 132 68" aria-hidden="true" className="future-visit-evidence-art">
+    <ellipse cx="20" cy="58" rx="14" ry="4" fill="#05151d"/>
+    <circle cx="20" cy="20" r="6" fill="#dfb99a"/>
+    <path d="M12 43V32q8-7 16 0v11Z" fill={coat} stroke="#c3ccc3" strokeWidth=".8"/>
+    <path d="m15 43-2 13m12-13 2 13m-15-23-5 12m21-12 5 12" fill="none" stroke={coat} strokeWidth="3" strokeLinecap="round"/>
+    <path d="M43 39h14m-4-4 5 4-5 4" fill="none" stroke="#95acae" strokeWidth="1.5"/>
+    <path d="M66 56V12h27v44" fill="#16303b" stroke="#adc1ba" strokeWidth="1.3"/>
+    {observation?.outcome === 'borrowed' ? <><path d="m66 12 11 6v35l-11 3Z" fill="#67807c" stroke="#dec9a2"/><path d="M79 15h11v39H79" fill="#e8c68b" fillOpacity=".25"/><g transform="translate(107 37)"><path d="m-10-6 10 3 10-3v16L0 13-10 10Z" fill="#ead0a1" stroke="#c3a779"/><path d="M0-3v16m-7-16 4 1m6 0 4-1" stroke="#927b58"/></g><circle cx="42" cy="19" r="4" fill="none" stroke="#efd69e" strokeWidth="1.8"/><path d="m45 22 6 6m-3-3 2-2" stroke="#efd69e" strokeWidth="1.8"/></>
+      : observation ? <><path d="M70 16h19v38H70Z" fill="#4a5556" stroke="#b7bda9"/><g transform="translate(105 36)"><rect x="-7" width="14" height="12" rx="2" fill="#d7ad94"/><path d="M-5 0v-5a5 5 0 0 1 10 0v5" fill="none" stroke="#e0baa0" strokeWidth="2"/></g><path d="m38 15 9 9m0-9-9 9" stroke="#d5aa96" strokeWidth="1.7"/></>
+      : <><path d="M70 16h19v38H70Z" fill="#253d43" stroke="#81999a" strokeDasharray="3 3"/><text x="108" y="45" textAnchor="middle" fill="#a6babd" fontSize="23">?</text></>}
+  </svg>;
+}
 
 /** An authored access choice, not a prediction about AI or public policy. */
 export function FutureAccessPreview() {
@@ -12,6 +27,8 @@ export function FutureAccessPreview() {
   const { shared, visitor, phase, elapsed } = visit;
   const walking = phase === 'walking', finished = phase === 'finished';
   const outcome = libraryVisitOutcome(visitor, shared);
+  const householdVisit = libraryObservedVisit(visit, false), neighborhoodVisit = libraryObservedVisit(visit, true);
+  const hasComparison = !!(householdVisit || neighborhoodVisit);
   const progress = elapsed / LIBRARY_VISIT_MS;
   const selectedPoint = libraryVisitPoint(visitor, shared, progress);
   const result = finished ? outcome === 'borrowed' ? `Neighbor ${visitor} borrowed a book. Their key let them reach the door.` : `Neighbor ${visitor} reached the step, but cannot borrow without a key. Change who has a key, then try this visitor again.`
@@ -110,7 +127,20 @@ export function FutureAccessPreview() {
     </div></fieldset>
     <p className="future-access-receipt" aria-live="polite" aria-atomic="true">{shared ? <><strong>Six neighbors have a key.</strong> Everyone shown can use the books.</> : <><strong>One neighbor has a key.</strong> The other five cannot use the books.</>}</p>
     <div className="future-visit-controls"><label htmlFor={`${id}-visitor`}>Choose a visitor<select id={`${id}-visitor`} value={visitor} onChange={event => chooseVisitor(Number(event.target.value) as LibraryVisitor)}>{LIBRARY_NEIGHBORS.map(person => <option key={person.id} value={person.id}>Neighbor {person.id}{person.id === 1 ? ' · first key holder' : ''}</option>)}</select></label><button type="button" onClick={() => { if (walking) motion.toggle(); else { if (motion.paused) motion.toggle(); dispatch({ type: 'begin' }); } }} aria-describedby={`${id}-visit-result`}>{walking ? motion.paused ? 'Resume walk' : 'Pause walk' : finished ? 'Try this visitor again' : 'Try to borrow a book'}<span aria-hidden="true">{walking ? motion.paused ? '▷' : 'Ⅱ' : '→'}</span></button></div>
-    <div className="future-visit-readout"><p id={`${id}-visit-result`} role="status" aria-live="polite" aria-atomic="true">{result}{motion.reduced && finished ? ' Motion is off; the result is shown immediately.' : ''}</p></div>
+    <div className="future-visit-readout"><p id={`${id}-visit-result`} role="status" aria-live="polite" aria-atomic="true">{result}{motion.reduced && finished ? ' Motion is off; the result is shown immediately.' : ''}</p>
+      {hasComparison && <div className="future-visit-comparison" role="group" aria-label={`Observed visits for neighbor ${visitor}`}>
+        <p className="future-visit-comparison-title"><span>Neighbor <b>{visitor}</b></span> Same books. Different keys.</p>
+        <div className="future-visit-comparison-pair">{([false, true] as const).map(access => {
+          const observation = access ? neighborhoodVisit : householdVisit;
+          return <div key={String(access)} className="future-visit-comparison-case" data-selected={shared === access} data-result={observation?.outcome ?? 'unobserved'}>
+            <span>{access ? 'The neighborhood' : 'One household'}</span><VisitEvidence visitor={visitor} observation={observation}/>
+            <strong>{observation ? observation.outcome === 'borrowed' ? 'Borrowed a book' : 'Locked out' : 'Not tried'}</strong>
+            <small>{observation ? 'Observed visit' : walking && shared === access ? 'Visit in progress' : 'No visit recorded'}</small>
+          </div>;
+        })}</div>
+        <p className="future-visit-comparison-cause">{householdVisit && neighborhoodVisit ? visitor === 1 ? 'Neighbor 1 had a key in both visits. Both visits reached the books.' : 'The same neighbor could borrow after receiving a key.' : 'Change who has a key, then try the same neighbor again.'}</p>
+      </div>}
+    </div>
     <details className="future-access-about"><summary>About this little scene <span aria-hidden="true">+</span></summary><p>This is an invented example of access, not a forecast. Every visitor approaches the same library; a key permits the final step to its door. Change the keys or visitor and try again. Real libraries also need people, funding, and opening hours.</p></details>
   </div>;
 }

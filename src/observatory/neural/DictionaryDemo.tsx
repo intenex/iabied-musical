@@ -3,6 +3,7 @@ import {createDictionary,dictionaryData,dictionaryForward,dictionaryMetrics,trai
 import {DictionaryRebuild} from './DictionaryRebuild.tsx';
 import {DictionaryExamples} from './DictionaryExamples.tsx';
 import {DictionarySignalBench} from './DictionarySignalBench.tsx';
+import {DictionarySparsity} from './DictionarySparsity.tsx';
 import './dictionary.css';
 
 const COLORS=['#8ed8cb','#e3b56c','#c6b1ef','#e8a59a','#92b9ef','#c2d28d'];
@@ -33,7 +34,8 @@ function History({history}:{history:Measurement[]}) {
 export function DictionaryDemo(){
   const [seed,setSeed]=useState(21),[lambda,setLambda]=useState(.035),[coupling,setCoupling]=useState(0),[run,setRun]=useState(()=>initial(21,.035,0)),[playing,setPlaying]=useState(false);
   const [selected,setSelected]=useState(2),[sample,setSample]=useState(3),[projection,setProjection]=useState('xy'),[reveal,setReveal]=useState(false),[previous,setPrevious]=useState<Previous>();
-  const [signalOpen,setSignalOpen]=useState(false);
+  const [signalOpen,setSignalOpen]=useState(false),[sparsityOpen,setSparsityOpen]=useState(false);
+  const inspectionOpen=signalOpen||sparsityOpen;
   const [inspected,setInspected]=useState(false),[answer,setAnswer]=useState('');
   const trainingControls=useRef<HTMLDivElement>(null),rebuild=useRef<HTMLDivElement>(null);
   const id=useId(),data=useMemo(()=>dictionaryData(coupling),[coupling]),m=useMemo(()=>dictionaryMetrics(run.model,data.heldout,lambda),[run.model,data,lambda]);
@@ -44,7 +46,7 @@ export function DictionaryDemo(){
   // Equal pixel scale on both axes preserves geometry in the selected projection.
   const px=(v:Vec3)=>200+v[axes[0]]/scale*115,py=(v:Vec3)=>143-v[axes[1]]/scale*115;
   function advance(count:number){setRun(old=>{const next=trainDictionary(old.model,data.train,lambda,old.updates,count);return next.updates===old.updates?old:{...next,history:[...old.history,measurement(next.model,lambda,next.updates,coupling)]};});}
-  useEffect(()=>{if(!playing||signalOpen)return;const timer=setInterval(()=>advance(8),60);return ()=>clearInterval(timer);},[playing,data,lambda,signalOpen]);
+  useEffect(()=>{if(!playing||inspectionOpen)return;const timer=setInterval(()=>advance(8),60);return ()=>clearInterval(timer);},[playing,data,lambda,inspectionOpen]);
   useEffect(()=>{if(run.updates>=DICTIONARY_MAX_UPDATES)setPlaying(false);},[run.updates]);
   useEffect(()=>{const hidden=()=>{if(document.hidden)setPlaying(false);};const observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)setPlaying(false);});if(trainingControls.current)observer.observe(trainingControls.current);document.addEventListener('visibilitychange',hidden);return()=>{observer.disconnect();document.removeEventListener('visibilitychange',hidden);};},[]);
   function restart(nextSeed=seed,nextLambda=lambda,nextCoupling=coupling){
@@ -56,9 +58,10 @@ export function DictionaryDemo(){
   return <section className="dl-lab" aria-label="Dictionary Lab" data-updates={run.updates} data-mse={m.mse} data-active={m.active}>
     <p className="dl-kicker">Six learned pieces · a small teaching model</p>
     <div className="dl-workbench">
-      <div className="dl-actions" ref={trainingControls}><button className="dl-primary" disabled={signalOpen||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={signalOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={signalOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button disabled={signalOpen} onClick={()=>restart()}>Reset</button></div>
+      <div className="dl-actions" ref={trainingControls}><button className="dl-primary" disabled={inspectionOpen||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={inspectionOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={inspectionOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button disabled={inspectionOpen} onClick={()=>restart()}>Reset</button></div>
       <div ref={rebuild}><DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing}/></div>
       <DictionaryExamples model={run.model} examples={data.heldout} selected={selected} onSelect={selectLatent} onInspect={inspectExample} training={playing} updates={run.updates}/>
+      <details className="dsp-disclosure" onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setSparsityOpen(open);if(open){setPlaying(false);const panel=event.currentTarget;requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));}}}><summary>Why keep some blocks quiet?<small>Turn one strength · balance rebuild error against activity cost</small></summary>{sparsityOpen&&<DictionarySparsity model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} updates={run.updates} trainingLambda={lambda}/>}</details>
       <details className="ds-disclosure" onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setSignalOpen(open);if(open){setPlaying(false);const panel=event.currentTarget;requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));}}}><summary>Can one learned block remove just one signal?<small>Build a mixture · test a proposed meaning</small></summary>{signalOpen&&<DictionarySignalBench model={run.model} directions={data.directions} updates={run.updates} coupling={coupling}/>}</details>
       <details className="dl-deep-inspection"><summary>Inspect every dot &amp; change the sparsity pressure<small>Activation cloud · learned directions · held-out measurements</small></summary>
       <div className="dl-metrics" aria-label="Measured on 96 held-out synthetic examples"><span>Reconstruction error<strong data-testid="dictionary-mse">{number(m.mse,4)}</strong><small>Mean squared error · 3D</small></span><span>Active latents / input<strong data-testid="dictionary-active">{number(m.active,2)} <i>/ 6</i></strong><small>{m.inactive} inactive on this set</small></span></div>

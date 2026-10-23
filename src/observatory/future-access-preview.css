@@ -43,10 +43,24 @@
 .ob-app[data-theme=optical] .future-visit-controls>button:hover:enabled{background:#dac18b2b;border-color:#f2d8a8}
 .ob-app[data-theme=optical] .future-visit-controls>button:disabled{opacity:.55;cursor:default}
 .future-visit-controls select:focus-visible,.future-visit-controls>button:focus-visible,.future-visit-readout>button:focus-visible{outline:2px solid #f2d9ac;outline-offset:3px}
-.future-visit-readout{display:flex;align-items:flex-start;gap:12px;min-height:56px;padding-top:11px}
+.future-visit-readout{min-height:56px;padding-top:11px}
 .future-visit-readout>p{flex:1;min-width:0;margin:0 0 10px;color:#b6c7ce;font-size:12px;line-height:1.65}
 .future-access[data-outcome=borrowed] .future-visit-readout>p{color:#d7e0bd}
 .future-access[data-outcome=locked] .future-visit-readout>p{color:#e6c0a6}
+.future-visit-comparison{margin:3px 0 12px;padding-top:10px;border-top:1px solid #8ca8a33d}
+.future-visit-comparison-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:#aebfc5;font-size:11px;line-height:1.5}
+.future-visit-comparison-title>span{white-space:nowrap;color:#d9d9c6}.future-visit-comparison-title b{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:20px;margin-left:3px;border:1px solid #d6bc8a;border-radius:50%;background:#3f3d2e;color:#f4dfb7;font-size:12px;font-weight:400}
+.future-visit-comparison-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;position:relative}
+.future-visit-comparison-pair:before{content:'→';position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);color:#dac599;font-size:20px;line-height:1}
+.future-visit-comparison-case{min-width:0;padding:7px 4px 8px;border-bottom:1px solid #809d9d44;background:linear-gradient(#29404433,#2940440d);text-align:center}
+.future-visit-comparison-case[data-selected=true]{border-bottom-color:#d4bb8c}
+.future-visit-comparison-case>span{display:block;color:#b6c8cc;font-size:11px;line-height:1.5}
+.future-visit-comparison-case>.future-visit-evidence-art{display:block;width:100%;max-width:160px;height:auto;margin:3px auto 4px;filter:none}
+.future-visit-comparison-case>strong{display:block;color:#c9d8d8;font-size:12px;line-height:1.5;font-weight:500}
+.future-visit-comparison-case[data-result=borrowed]>strong{color:#d7dfb8}.future-visit-comparison-case[data-result=locked]>strong{color:#e6c0a6}
+.future-visit-comparison-case[data-result=unobserved]>strong{color:#9bb1b8}
+.future-visit-comparison-case>small{display:block;margin-top:2px;color:#97adb5;font-size:10px;line-height:1.5}
+.future-visit-comparison-cause{margin:9px 0 0;color:#c7cdbd;font-size:12px;line-height:1.6}
 .ob-app[data-theme=optical] .future-visit-readout>button{flex-shrink:0;min-height:44px;padding:5px 0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#e4d0ae;font:12px/1.5 'Inter Tight',system-ui,sans-serif;letter-spacing:0;cursor:pointer;transform:none}
 .future-access-about{border-bottom:1px solid #8ca8a32e}
 .future-access-about>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:#a9bdc5;font-size:12px;line-height:1.5;cursor:pointer;list-style:none}
@@ -58,3 +72,4 @@
 @media(max-width:680px){.future-access{max-width:350px}.future-access-choice label{padding:9px 8px;gap:6px}.future-access-heading{gap:8px}.future-access-heading strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.future-access *{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.future-access-world>svg{forced-color-adjust:none}.future-access-numbers>span,.future-neighbor-target>span{color:CanvasText;background:Canvas;border-color:CanvasText}.future-access-numbers>span[data-selected=true],.future-neighbor-target[aria-pressed=true]>span{color:HighlightText;background:Highlight;border-color:Highlight}.ob-app[data-theme=optical] .future-access-neighbors>.future-neighbor-target:focus-visible{outline-color:Highlight}.ob-app[data-theme=optical] .future-visit-controls select,.ob-app[data-theme=optical] .future-visit-controls>button,.ob-app[data-theme=optical] .future-visit-readout>button{color:ButtonText;background:ButtonFace;border-color:ButtonText}.future-access .future-visit-readout>p,.future-neighbor-hint{color:CanvasText}}
+@media(forced-colors:active){.future-visit-comparison,.future-visit-comparison-case{border-color:CanvasText}.future-visit-comparison-case[data-selected=true]{border-bottom:2px solid Highlight}.future-visit-evidence-art{forced-color-adjust:none}.future-visit-comparison :is(p,span,strong,small){color:CanvasText}.future-visit-comparison-title b{color:HighlightText;background:Highlight;border-color:Highlight}}

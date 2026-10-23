@@ -26,19 +26,28 @@ export function libraryVisitPoint(visitor: LibraryVisitor, shared: boolean, prog
   return { x: LIBRARY_CHECKPOINT.x, y: LIBRARY_CHECKPOINT.y + (LIBRARY_DOOR.y - LIBRARY_CHECKPOINT.y) * finalStep };
 }
 
-export type LibraryVisitState = { visitor: LibraryVisitor; shared: boolean; phase: 'ready' | 'walking' | 'finished'; elapsed: number };
+export type LibraryVisitObservation = { readonly visitor: LibraryVisitor; readonly shared: boolean; readonly outcome: ReturnType<typeof libraryVisitOutcome> };
+export type LibraryVisitState = { visitor: LibraryVisitor; shared: boolean; phase: 'ready' | 'walking' | 'finished'; elapsed: number; observations: readonly LibraryVisitObservation[] };
 export type LibraryVisitAction = { type: 'visitor'; visitor: LibraryVisitor } | { type: 'access'; shared: boolean }
   | { type: 'begin' } | { type: 'finish' } | { type: 'tick'; milliseconds: number; running: boolean };
-export const newLibraryVisit = (): LibraryVisitState => ({ visitor: 2, shared: false, phase: 'ready', elapsed: 0 });
+export const newLibraryVisit = (): LibraryVisitState => ({ visitor: 2, shared: false, phase: 'ready', elapsed: 0, observations: [] });
 
-/** Selection changes invalidate observations; paused/offscreen time cannot finish a visit. */
+export const libraryObservedVisit = (state: LibraryVisitState, shared: boolean) => state.observations.find(observation => observation.visitor === state.visitor && observation.shared === shared);
+
+function finishLibraryVisit(state: LibraryVisitState): LibraryVisitState {
+  const observation: LibraryVisitObservation = { visitor: state.visitor, shared: state.shared, outcome: libraryVisitOutcome(state.visitor, state.shared) };
+  return { ...state, phase: 'finished', elapsed: LIBRARY_VISIT_MS,
+    observations: [...state.observations.filter(previous => previous.visitor !== state.visitor || previous.shared !== state.shared), observation] };
+}
+
+/** Selection changes prepare a fresh visit. Only completed visits enter the bounded comparison. */
 export function libraryVisitReducer(state: LibraryVisitState, action: LibraryVisitAction): LibraryVisitState {
   if (action.type === 'visitor') return action.visitor === state.visitor ? state : { ...state, visitor: action.visitor, phase: 'ready', elapsed: 0 };
   if (action.type === 'access') return action.shared === state.shared ? state : { ...state, shared: action.shared, phase: 'ready', elapsed: 0 };
   if (action.type === 'begin') return { ...state, phase: 'walking', elapsed: 0 };
   if (state.phase !== 'walking') return state;
-  if (action.type === 'finish') return { ...state, phase: 'finished', elapsed: LIBRARY_VISIT_MS };
+  if (action.type === 'finish') return finishLibraryVisit(state);
   if (!action.running || !Number.isFinite(action.milliseconds)) return state;
   const elapsed = Math.min(LIBRARY_VISIT_MS, state.elapsed + Math.max(0, Math.min(100, action.milliseconds)));
-  return { ...state, elapsed, phase: elapsed === LIBRARY_VISIT_MS ? 'finished' : 'walking' };
+  return elapsed === LIBRARY_VISIT_MS ? finishLibraryVisit(state) : { ...state, elapsed };
 }

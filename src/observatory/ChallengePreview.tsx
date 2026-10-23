@@ -67,6 +67,8 @@ export function ChallengePreview() {
   }
   function run() {
     if (inFlight) return;
+    // A deliberate trial resumes its walk; a paused illustration must not trap Run.
+    if (motion.paused) motion.toggle();
     pending.current = runChallengeCase({ closedPath });
     elapsed.current = 0; setProgress(0); setPhase('running');
   }
