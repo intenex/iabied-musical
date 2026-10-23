@@ -158,3 +158,11 @@
   .oh-question-art .future-access>.future-access-about{grid-column:1 / -1;grid-row:7;margin-top:18px}
 }
 @media(forced-colors:active){.oh-home .oh-question-art{background:Canvas;border-color:CanvasText}}
+
+/* One quiet thread connects each working question back to its song. */
+.oh-question-intro>.oh-song-cue{max-width:440px;margin:12px 0 0;color:#91aabd;font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.oh-song-cue>a{color:#bdd0df;text-decoration:underline;text-decoration-color:#bdd0df70;text-underline-offset:3px;text-decoration-thickness:1px}
+.oh-song-cue>a:hover{color:#effaff;text-decoration-color:currentColor}
+.oh-song-cue>a>span{white-space:nowrap}
+@media(min-width:960px){.oh-question-intro>.oh-song-cue{grid-column:2;grid-row:3}}
+@media(forced-colors:active){.oh-question-intro>.oh-song-cue{color:CanvasText}.oh-song-cue>a{color:LinkText;text-decoration-color:LinkText}}
