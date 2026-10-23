@@ -61,7 +61,7 @@ export const LIPSYNC = {
    *  before review round 2: the skeptic's patter and the quiet "And re-mem-" stayed a slit) */
   short: 0.08,
   long: 0.28,
-  min: 0.56,
+  min: 0.66,
   /** little words (the, a, of, to …) open this much less */
   small: 0.82,
   /** a short e ("mem", "tell", "best") is an open "eh": the A family at this much of its size */

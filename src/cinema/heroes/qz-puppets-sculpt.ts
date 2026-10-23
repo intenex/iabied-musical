@@ -95,6 +95,9 @@ export const MOUTH_BOX: Record<Kind, { x: number; y: number; z: number }> = {
   hostess: { x: 0.075, y: 1.5805, z: 0.012 },
   skeptic: { x: 0.098, y: 1.47, z: 0.02 },
 };
+/** blends that keep the lower face one soft form (review round 2: the creases round the mouth read as a dummy's muzzle;
+ *  apple 0.03, jaw 0.034, the skeptic's mouth mass 0.025 before) */
+const MUZZLE_SOFT = { apple: 0.04, jaw: 0.045, skeptic: 0.04 };
 /** the face pieces' baked occlusion: strength and floor (bakeAO) */
 const FACE_AO = { strength: 0.16, floor: 0.5 };
 /** how far beyond the lip chains' surface the lip paint reaches (m) */
@@ -327,8 +330,9 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
   T.add(ellipsoid([0, 1.604, 0.03], [0.0625, 0.0765, 0.069]), h, 0.025, S);
   T.add(ellipsoid([0, 1.668, 0.033], [0.065, 0.05, 0.06]), h, 0.025, S);
   for (const s of [1, -1]) {
-    T.add(sphere([s * 0.0375, 1.6, 0.066], 0.0218), h, 0.03, S); // the cheek apple, high and round
-    T.add(cone([s * 0.053, 1.59, -0.008], [s * 0.035, 1.553, 0.034], 0.0142, 0.0118), h, 0.034, S); // the back of the jaw (static), narrow: a heart-shaped face
+    T.add(sphere([s * 0.0375, 1.6, 0.066], 0.0218), h, MUZZLE_SOFT.apple, S); // the cheek apple, high and round
+    T.add(cone([s * 0.053, 1.59, -0.008], [s * 0.035, 1.553, 0.034], 0.0142, 0.0118), h, MUZZLE_SOFT.jaw, S); // the back of the jaw (static), narrow: a heart-shaped face
+
   }
   T.add(ellipsoid([0, 1.567, 0.077], [0.025, 0.015, 0.018]), h, 0.018, S); // over the upper lip
   const jawPrims = (jaw: THREE.Matrix4, half: THREE.Matrix4) => {
@@ -358,7 +362,7 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
     T.add(sphere([s * 0.079, 1.5925, -0.0045], 0.0062), h, 0.004, S);
   }
   T.add(cone([0, 1.505, -0.018], [0, 1.565, -0.012], 0.028, 0.031), h, 0.02, S); // the neck stub (inside the body's neck)
-  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge, openK: 1.15 }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge, openK: 1.3 }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -542,7 +546,7 @@ function skepticFace(T: Tagged, mouth: MouthP | null) {
     T.add(sphere([s * 0.05, 1.508, 0.067], 0.024), h, 0.025, S); // a firm cheek
     T.add(box([s * 0.058, 1.452, 0.014], [0.022, 0.036, 0.042], 0.02), h, 0.028, S); // the square side of the jaw (static)
   }
-  T.add(ellipsoid([0, 1.455, 0.087], [0.033, 0.0205, 0.0205]), h, 0.025, S); // the muzzle round the mouth, up to the nose
+  T.add(ellipsoid([0, 1.455, 0.083], [0.033, 0.0205, 0.0205]), h, MUZZLE_SOFT.skeptic, S); // round the mouth, up to the nose (sunk and blended wide: it stood proud as a muzzle)
   const jawPrims = (jaw: THREE.Matrix4, half: THREE.Matrix4) => {
     T.add(xform(box([0, 1.422, 0.045], [0.055, 0.023, 0.04], 0.022), jaw), h, 0.028, S); // the square front of the jaw
     T.add(xform(box([0, 1.409, 0.073], [0.03, 0.0165, 0.02], 0.015), jaw), h, 0.022, S); // a square chin
