@@ -31,12 +31,12 @@ function SourceStudy({study,basePath,contextInNewTab,onStudyOpen}:{study:Researc
     <div className="ob-source-peek-body">
       <p className="ob-source-peek-takeaway">{study.takeaway}</p>
       {study.incident && <p className="ob-source-peek-setting">{evidenceExplanation(study)}</p>}
-      {study.incident && <a className="ob-source-peek-scene" href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} onClick={openContext}>{onStudyOpen?'Read the incident source':'Open the full incident scene'}{contextSuffix} <span aria-hidden="true">→</span></a>}
+      {study.incident && <a className="ob-source-peek-scene" href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} aria-haspopup={onStudyOpen?'dialog':undefined} onClick={openContext}>{onStudyOpen?'Read the incident source':'Open the full incident scene'}{contextSuffix} <span aria-hidden="true">→</span></a>}
       {opened && <SourceVisualBoundary><Suspense fallback={<p className="ob-source-peek-visual-notice" role="status">Loading the interactive view…</p>}><DeferredSourceVisual study={study} contextInNewTab={contextInNewTab||Boolean(onStudyOpen)}/></Suspense></SourceVisualBoundary>}
       <p className="ob-source-peek-boundary"><strong>What this doesn’t establish</strong>{study.limitation}</p>
       <p className="ob-source-peek-credit">{study.authors}<span>{depthLabels[study.readingDepth]} · Source checked {study.reviewedOn}</span></p>
       <div className="ob-source-peek-links">
-        <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} onClick={openContext}>{study.incident ? 'Account' : 'Study'} &amp; context{contextSuffix} <span aria-hidden="true">→</span></a>
+        <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} aria-haspopup={onStudyOpen?'dialog':undefined} onClick={openContext}>{study.incident ? 'Account' : 'Study'} &amp; context{contextSuffix} <span aria-hidden="true">→</span></a>
         <a href={study.source.url} target="_blank" rel="noopener noreferrer" aria-label={`${study.source.label} (opens in a new tab)`}>Original source <span aria-hidden="true">↗</span></a>
       </div>
     </div>
