@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { SpecimenInstrument } from './specimen-instrument.tsx';
 import { useHomeMotion } from './home-motion.ts';
 import { HOME_EXAMPLES, HOME_RULES as RULES, homeEvidenceSummary, homeRuleChoice, homeRuleEvidence, type HomeExample, type HomeRule as Rule, type HomeShape as Shape } from './same-answer-model.ts';
@@ -19,14 +19,25 @@ type ExperimentSession = {
 let retainedSession: ExperimentSession | undefined;
 const ShortcutTransfer = lazy(() => import('./EntryShortcutTransfer.tsx').then(module => ({ default: module.EntryShortcutTransfer })));
 
-function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions }: {
-  tested: HomeExample[]; draft: boolean; lastNewTest: HomeExample | null; places: boolean; colors: boolean; predictions: Partial<Record<Rule, Shape>>;
+function EvidenceBoard({ tested, draft, lastNewTest, places, colors, predictions, summaryRef }: {
+  tested: HomeExample[]; draft: boolean; lastNewTest: HomeExample | null; places: boolean; colors: boolean; predictions: Partial<Record<Rule, Shape>>; summaryRef: RefObject<HTMLDivElement | null>;
 }) {
   const { identified } = homeEvidenceSummary(tested);
   const motion = useHomeMotion<HTMLElement>();
   return <section ref={motion.ref} className="oh-evidence-board" aria-label="What your examples distinguish" data-identified={identified} data-motion={motion.running ? 'running' : 'paused'}>
-    <div className="oh-evidence-heading"><span>What still fits?</span><strong>{identified === 3 ? 'All three distinguished' : `${identified} of 3 distinguished`}</strong></div>
-    <details className="oh-rule-comparison"><summary><span>Compare the possible rules <small>Optional</small></span><span aria-hidden="true">+</span></summary><div className="oh-evidence-detail">
+    <div className="oh-evidence-heading"><span>{draft ? 'Earlier tests still allow' : 'Your examples still allow'}</span><strong>{tested.length} {tested.length === 1 ? 'example' : 'examples'}</strong></div>
+    <div ref={summaryRef} className="oh-rule-options" aria-label="Possible rules for each program">{RULES.map(program => {
+      const evidence = homeRuleEvidence(program.id, tested);
+      const remaining = evidence.filter(item => !item.contradiction);
+      const narrowed = !draft && evidence.some(item => item.contradiction?.example === lastNewTest);
+      return <div key={program.id} className={`oh-rule-option-line${narrowed ? ' is-narrowed' : ''}`} data-resolved={remaining.length === 1} style={{ '--evidence-color': program.color } as CSSProperties}>
+        <strong><span className="ob-sr-only">Program </span>{program.letter}</strong>
+        <span><span className="ob-sr-only">Pick: </span>{remaining.map(item => RULES.find(rule => rule.id === item.rule)!.short).join(' or ')}</span>
+        <small>{remaining.length === 1 ? 'only fit' : `${remaining.length} possible`}</small>
+      </div>;
+    })}</div>
+    <p className="oh-rule-options-limit">Among these three rules. Other rules could still fit.</p>
+    <details className="oh-rule-comparison"><summary><span>See what ruled each option out <small>Optional</small></span><span aria-hidden="true">+</span></summary><div className="oh-evidence-detail">
     <p>Could it pick the star, the gold object, or the left object?</p>
     <table><caption className="ob-sr-only">Three possible rules: pick the star, pick the gold object, or pick the left object. Compare each program using only examples you have run. A ruled-out option disagrees with an observed answer.</caption><thead><tr><th scope="col">Program</th>{RULES.map(rule => <th scope="col" key={rule.id} aria-label={rule.label}>{rule.short}</th>)}</tr></thead><tbody>{RULES.map(program => {
       const evidence = homeRuleEvidence(program.id, tested);
@@ -62,6 +73,7 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
   const [transferOpen, setTransferOpen] = useState(initial.current?.transferOpen ?? false);
   const [transferPracticed, setTransferPracticed] = useState(initial.current?.transferPracticed ?? false);
   const resultRef = useRef<HTMLDivElement>(null);
+  const evidenceSummaryRef = useRef<HTMLDivElement>(null);
   const instrumentRef = useRef<HTMLDivElement>(null);
   const changed = places || colors;
   const disagree = RULES.filter(rule => homeRuleChoice(rule.id, places, colors) !== 'star').length;
@@ -87,7 +99,7 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
     setTested(previous => [...new Set([...previous, key])]);
     requestAnimationFrame(() => {
       resultRef.current?.focus({ preventScroll: true });
-      resultRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      evidenceSummaryRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     });
   }
   function reset() {
@@ -117,7 +129,7 @@ export function SameAnswerExperiment({ nextHref = '#/learn/generalization' }: { 
       collectors={RULES.map(rule => { const choice = homeRuleChoice(rule.id, places, colors); return { letter: rule.letter, color: rule.color, choice, material: (choice === 'star') !== colors ? 'gold' as const : 'teal' as const }; })}
       label={`Two objects: a ${colors ? 'teal' : 'gold'} star on the ${places ? 'right' : 'left'}, and a ${colors ? 'gold' : 'teal'} circle on the ${places ? 'left' : 'right'}. ${draft ? 'Choices are hidden until you run the test.' : RULES.map(r => `Program ${r.letter} chooses the ${homeRuleChoice(r.id, places, colors)}.`).join(' ')}`}/>
     <div className="oh-experiment-result" ref={resultRef} tabIndex={-1} aria-live="polite" aria-atomic="true"><span className="oh-result-mark" aria-hidden="true">{draft ? '?' : disagree ? '≠' : '='}</span><div><p>{notice}</p>{!draft && touched && attempted.length > 0 && <p className="oh-prediction-feedback">{correct} of your {attempted.length} predictions matched. {correct === attempted.length ? 'Now try an example that tests a different explanation.' : 'A surprise is useful: it rules out a guess.'}</p>}</div></div>
-    <EvidenceBoard tested={tested} draft={draft} lastNewTest={lastNewTest} places={places} colors={colors} predictions={predictions}/>
+    <EvidenceBoard tested={tested} draft={draft} lastNewTest={lastNewTest} places={places} colors={colors} predictions={predictions} summaryRef={evidenceSummaryRef}/>
     {tested.length > 1 && <details className="oh-test-log"><summary>Compare your {tested.length} examples <span aria-hidden="true">+</span></summary><table><caption>These answers come from the three hand-written rules.</caption><thead><tr><th>Example</th>{RULES.map(rule => <th key={rule.id}>{rule.letter}</th>)}</tr></thead><tbody>{tested.map(key => <tr key={key}><th scope="row">{HOME_EXAMPLES[key].label}</th>{RULES.map(rule => <td key={rule.id}>{shapeMark(homeRuleChoice(rule.id, key[0] === '1', key[1] === '1'))}<span className="ob-sr-only">{homeRuleChoice(rule.id, key[0] === '1', key[1] === '1')}</span></td>)}</tr>)}</tbody></table></details>}
     {!draft && cumulative.identified === 3 && <details className="oh-transfer" open={transferOpen} onToggle={event => setTransferOpen(event.currentTarget.open)}>
       <summary><span><small>You separated the three rules</small><strong>Can you spot the shortcut somewhere new?</strong></span><span aria-hidden="true">+</span></summary>

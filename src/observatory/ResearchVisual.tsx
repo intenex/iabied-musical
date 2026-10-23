@@ -18,6 +18,7 @@ import { METHODS_VISUALS } from './research/methods-visuals.ts';
 import { IncidentReplay } from './IncidentReplay.tsx';
 import { SuperpositionResearchLab } from './SuperpositionResearchLab.tsx';
 import { GoalMisgeneralizationLab } from './GoalMisgeneralizationLab.tsx';
+import { WeakSupervisionLab } from './WeakSupervisionLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -222,6 +223,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='weak-to-strong'&&!compact)return <WeakSupervisionLab/>;
  if(study.id==='reward-tampering'&&!compact)return <RewardTamperingLab/>;
  if(study.id==='shutdown-resistance'&&!compact)return <ShutdownEvidenceLab/>;
  if(study.id==='weak-judge-oversight'&&!compact)return <DebateEvidenceLab/>;

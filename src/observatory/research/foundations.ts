@@ -57,8 +57,8 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/abs/2312.09390', label: 'Burns et al. · paper'},
     additionalSources: [{url: 'https://openai.com/index/weak-to-strong-generalization/', label: 'OpenAI · explanation and caveats'}],
     tags: ['scalable oversight', 'weak-to-strong', 'generalization'], claimIds: ['research', 'generalization', 'testing-gap'], relatedIds: ['weak-judge-oversight', 'debate-stronger'],
-    visual: {kind: 'process', labels: ['Weak labels', 'Strong pretrained student', 'Performance beyond supervisor', 'Gap to full capability remains'], caption: 'The reported direction of transfer, not a guarantee that oversight continues to work as capability gaps grow.'},
-    readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    visual: {kind: 'process', labels: ['Weak labels', 'Strong pretrained student', 'Performance beyond supervisor', 'Gap to full capability remains'], caption: 'Open the dossier to fit a small local sorting model with matched-accuracy label errors, then inspect the paper’s separate ImageNet measurements and limits.'},
+    readingDepth: 'paper-sections', reviewedOn: '2026-10-23',
   },
   {
     id: 'rlhf-preferences', title: 'Deep Reinforcement Learning from Human Preferences', shortTitle: 'Learning a reward from human comparisons', year: 2017,

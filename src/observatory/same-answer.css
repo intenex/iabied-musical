@@ -21,6 +21,18 @@
 .oh-evidence-heading>span{font-size:14px;color:#dfedea;letter-spacing:-.02em}
 .oh-evidence-heading>strong{font:10px/1.5 var(--ob-mono);font-weight:400;color:#a0bbc8;text-align:right}
 .oh-evidence-board[data-identified="3"] .oh-evidence-heading>strong{color:#a8e3cf}
+.oh-rule-options{margin-top:10px;scroll-margin:18px}
+.oh-rule-option-line{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:baseline;gap:10px;min-height:31px;padding:6px 3px;border-bottom:1px solid #a6c9df16;line-height:1.4}
+.oh-rule-option-line:last-child{border-bottom:0}
+.oh-rule-option-line>strong{color:var(--evidence-color);font:12px/1.5 var(--ob-mono);font-weight:400}
+.oh-rule-option-line>span{color:#c7dbe4;font-size:13px}
+.oh-rule-option-line>small{color:#90aab9;font-size:10px;white-space:nowrap}
+.oh-rule-option-line[data-resolved="true"]>span{color:#e4f3ed}
+.oh-rule-option-line[data-resolved="true"]>small{color:var(--evidence-color)}
+.oh-rule-option-line.is-narrowed{animation:oh-rule-narrowed .65s ease-out both}
+.oh-evidence-board[data-motion="paused"] .oh-rule-option-line,.oh-instrument:has(.specimen-assembly[data-paused="true"]) .oh-rule-option-line{animation-play-state:paused}
+.oh-rule-options-limit{margin:7px 3px 0;color:#9bb3c1;font-size:10px;line-height:1.5}
+@keyframes oh-rule-narrowed{from{background:color-mix(in srgb,var(--evidence-color) 17%,transparent);box-shadow:inset 2px 0 var(--evidence-color)}to{background:transparent;box-shadow:inset 2px 0 transparent}}
 .oh-rule-comparison{margin-top:8px;border-top:1px solid #8ba7b822}
 .oh-rule-comparison>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;list-style:none;font-size:12px;line-height:1.5;color:#c4d8e3}
 .oh-rule-comparison>summary::-webkit-details-marker{display:none}

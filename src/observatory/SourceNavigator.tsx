@@ -10,7 +10,9 @@ const suggestions=[['Hugging Face','Hugging Face'],['Safety checks','monitoring'
 
 /** A local index of this companion's citations, not a search over the whole web. */
 export function SourceNavigator({onOpen}:{onOpen:OpenSource}){
- const [kind,setKind]=useState<'research'|'book'>('research'),[query,setQuery]=useState(''),[limit,setLimit]=useState(4);
+ const [kind,setKind]=useState<'research'|'book'>('research');
+ const [researchSearch,setResearchSearch]=useState({query:'',limit:4}),[bookQuery,setBookQuery]=useState('');
+ const query=kind==='research'?researchSearch.query:bookQuery,limit=researchSearch.limit;
  const inputRef=useRef<HTMLInputElement>(null);
  const id=useId(),terms=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
  const studies=findStudies({query}),chapters=BOOK_CHAPTERS.filter(chapter=>{
@@ -18,9 +20,9 @@ export function SourceNavigator({onOpen}:{onOpen:OpenSource}){
   const related=ARGUMENT_CLAIMS.filter(claim=>claim.locators.some(locator=>locator.chapter.startsWith(`Chapter ${chapter.number}:`)));
   return terms.every(term=>`${chapter.number} ${chapter.title} ${related.map(claim=>`${claim.title} ${claim.summary}`).join(' ')}`.toLocaleLowerCase().includes(term));
  });
- function search(value:string){setQuery(value);setLimit(4);}
+ function search(value:string){if(kind==='research')setResearchSearch({query:value,limit:4});else setBookQuery(value);}
  function clear(){search('');inputRef.current?.focus();}
- function choose(next:'research'|'book'){setKind(next);search('');}
+ function choose(next:'research'|'book'){setKind(next);}
  return <section className="sn-finder" aria-labelledby={`${id}-title`}>
   <div className="sn-heading"><h2 id={`${id}-title`}>Start with the source.</h2><p>Find a study, an incident, or a chapter. Open its summary, then follow the original.</p></div>
   <div className="sn-kinds" role="group" aria-label="Which sources to search"><button type="button" aria-pressed={kind==='research'} onClick={()=>choose('research')}>Research &amp; incidents <span>{RESEARCH_STUDIES.length}</span></button><button type="button" aria-pressed={kind==='book'} onClick={()=>choose('book')}>Book chapters <span>{BOOK_CHAPTERS.length}</span></button></div>
@@ -34,7 +36,7 @@ export function SourceNavigator({onOpen}:{onOpen:OpenSource}){
     <p>{study.takeaway}</p>
     <div className="sn-source-bottom"><span>{study.authors}</span><a href={study.source.url} target="_blank" rel="noopener noreferrer">Original source <span aria-hidden="true">↗</span></a></div>
    </article>)}</div>
-   {studies.length>limit&&<button type="button" className="sn-more" onClick={()=>setLimit(value=>value+6)}>Show {Math.min(6,studies.length-limit)} more sources <span aria-hidden="true">↓</span></button>}
+   {studies.length>limit&&<button type="button" className="sn-more" onClick={()=>setResearchSearch(value=>({...value,limit:value.limit+6}))}>Show {Math.min(6,studies.length-limit)} more sources <span aria-hidden="true">↓</span></button>}
    {!studies.length&&<p className="sn-empty">Try a shorter phrase, an author’s name, or <button type="button" onClick={clear}>show the collection</button>.</p>}
    <div className="sn-foot"><p>This is a selected collection, not every AI-safety publication. A source can support one result without proving the book’s whole argument.</p><a href="#/research">Explore the full research library →</a></div>
   </>:<>
