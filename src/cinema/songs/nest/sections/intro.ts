@@ -153,10 +153,10 @@ const TITLE_REACH = 0.22;
 const E_CLOSE = { l: new THREE.Vector3(-0.5, 0.3, 0.85), p: new THREE.Vector3(-0.25, 0.42, 0.95) };
 /** E: the final frame (the screenshot): the glowing row in front, the stone title behind, the sky above */
 const E_WIDE = { l: { pos: [0.0, 1.95, 0.62], tgt: [0.0, -0.7, 0.22], fov: 39 }, p: { pos: [0.0, 2.15, 0.85], tgt: [0.0, -0.75, 0.2], fov: 50 } };
-/** E: the crane from her to the final frame starts this long before "correct" and lasts E_CRANE (one slow
+/** E: the crane from her to the final frame starts this long before "correct" (about on "It") and lasts E_CRANE (one slow
  *  min-jerk move; it was 2 s, peaking at 116 px/frame) */
-const E_CRANE_LEAD = 0.5;
-const E_CRANE = 3.4;
+const E_CRANE_LEAD = 0.9;
+const E_CRANE = 4.0;
 /** grade */
 const GRADE = { ...NIGHT_GRADE };
 
@@ -355,7 +355,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const wideT = G(Wd.tgt[0], Wd.tgt[1], Wd.tgt[2]);
       // a slow drift in once there
       wide.add(V3(0, -0.04, -0.12).multiplyScalar(smooth(seg(t, T.correct + E_CRANE * 0.8, b + 0.4))));
-      const pos = path([close, close.clone().lerp(wide, 0.4).add(V3(0, 0.22, 0.1)), wide], k);
+      // by arc length (kit path() splits u evenly between unequal segments: a speed jump at the middle point)
+      const pos = new THREE.CatmullRomCurve3([close, close.clone().lerp(wide, 0.4).add(V3(0, 0.22, 0.1)), wide], false, 'centripetal').getPointAt(k);
       const tgt = closeT.clone().lerp(wideT, smooth(k * 1.1));
       const fp = closeT.clone().lerp(G(0, P ? -0.4 : -0.25, 0), smooth(k));
       return { pos, tgt, fov: lerp(P ? 40 : 30, Wd.fov, k), focus: pos.distanceTo(fp), ap: lerp(0.006, 0.007, k) };

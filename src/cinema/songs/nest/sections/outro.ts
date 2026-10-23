@@ -174,7 +174,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const k = easeInOutCubic(seg(t, shotStart('D'), CARD + D_SETTLE));
       const near = c.clone().add(D_FROM);
       const far = c.clone().add(D_TO);
-      const pos = path([near, near.clone().lerp(far, 0.3).add(V3(0, 0.15, 0)), far], k);
+      // along the curve by ARC LENGTH (kit path() splits u evenly between unequal segments: the speed jumped at
+      // the middle point, a one-frame jolt at 239.9)
+      const pos = new THREE.CatmullRomCurve3([near, near.clone().lerp(far, 0.3).add(V3(0, 0.15, 0)), far], false, 'centripetal').getPointAt(k);
       pos.add(V3(0.02, 0.06, 0.12).multiplyScalar(smooth(seg(t, CARD + D_SETTLE, T.t1))));
       const { tgt, focus, fov } = pairAndStar(pos, lerp(P ? 60 : 44, P ? 66 : 50, k), P);
       return { pos, tgt, fov, focus, ap: lerp(0.004, 0.0, k) };
