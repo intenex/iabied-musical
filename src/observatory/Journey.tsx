@@ -6,6 +6,7 @@ import { useDurableNotebook, useNotebook } from './notebook-store.ts';
 import { getStudy } from './research/index.ts';
 import { getJourney, JOURNEYS, journeyActivity, journeyArrival, type JourneyStop, type StopEvidence } from './journey-model.ts';
 import { journeyHref } from './routing.ts';
+import { JourneyFinder } from './JourneyFinder.tsx';
 import './journey.css';
 
 const kindNames = { experiment: 'Try an experiment', mechanism: 'See how it works', study: 'Inspect a study', argument: 'Question an argument' };
@@ -17,6 +18,11 @@ const kindApproaches = {
 };
 
 export function Journey({ initialId, initialStopId }: { initialId?: string; initialStopId?: string }) {
+  if (!initialId || !JOURNEYS.some(path => path.id === initialId)) return <JourneyFinder unknownTrail={!!initialId} />;
+  return <JourneyTrail initialId={initialId} initialStopId={initialStopId} />;
+}
+
+function JourneyTrail({ initialId, initialStopId }: { initialId: string; initialStopId?: string }) {
   const journey = getJourney(initialId);
   const { data, durable } = useLearningProgress();
   const notebook = useNotebook();
