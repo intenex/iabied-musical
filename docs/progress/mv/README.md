@@ -141,6 +141,6 @@ Every film's polish pass is done and on main; nothing is released or deployed (t
 
 **To pick up (another session or account):**
 1. `cd ~/code/iabied-musical && git pull` (never git in the Dropbox copy). Read `out/review/mv/feedback.md`, then this table.
-2. If the machine restarted: `python3 tools/mvqa/review_server.py 8765 >> out/logs/review-server.log 2>&1 &` (the site), and finish the renders with `nohup bash tools/mvqa/renderall.sh origin/main 3 > out/logs/renderall.out 2>&1 < /dev/null &` (it skips finished films; a new main sha moves the old set to `current/old-<sha8>/`). Its progress: `out/review/mv/current/logs/renderall.log`.
+2. If the machine restarted: `python3 tools/mvqa/review_server.py 8765 >> out/logs/review-server.log 2>&1 &` (the site), and finish the renders with `nohup bash tools/mvqa/renderall.sh $(cat out/review/mv/current/SHA) 3 > out/logs/renderall.out 2>&1 < /dev/null &` (the same sha, so it skips finished films; passing a newer sha, e.g. `origin/main` after a docs-only commit, moves the whole set to `current/old-<sha8>/` and starts over: only do that when film code changed). Its progress: `out/review/mv/current/logs/renderall.log`.
 3. Route the user's notes and the table's items to builders, one per film (brief.md; relaunch line in "If a session ends mid-pass"; ports 5240-5276 as above; `bash tools/dev/filmtree.sh mv-NN <port>`; model opus). Each lands on main, re-renders its film for the site, and updates its `NN.md`.
 4. Releases only on the user's word: the release recipe is in each film's EDIT.md and docs/13-handoff.md.
