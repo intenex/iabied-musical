@@ -29,6 +29,8 @@ import { glowSprite } from './br-world.ts';
  */
 
 /** where the final's own things sit (world, metres) */
+/** the final's big NOBODY on the photocopied poster (m) */
+const STAMP_AFTER_W = 0.17;
 export const FPLACE = {
   /** the rewind stack (before the line, in front of the left copier) */
   stack: new THREE.Vector3(-0.44, 0, 0.84),
@@ -286,7 +288,8 @@ export class FinalSet {
     F.hookAfter.group.position.copy(FPLACE.hookAfter);
     F.hookAfter.group.rotation.y = -0.08;
     F.root.add(F.hookAfter.group);
-    F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: 0.26, seed: 31, rot: 0.18 });
+    // (narrower than the sheet: it lands on the poster's lower third, final.ts STAMP_AFTER)
+    F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31, rot: 0.12 });
     F.stampAfter.mesh.position.copy(FPLACE.stampAfter).setY(0.0007);
     // a second pass of the same ink (a hard slam inks it twice): the poster's white type no longer shows through the
     // word, so NOBODY reads whole across the photocopy
@@ -294,7 +297,7 @@ export class FinalSet {
     reink.position.y = 0.00005;
     reink.renderOrder = F.stampAfter.mesh.renderOrder;
     F.stampAfter.mesh.add(reink);
-    F.stamperAfter = await Stamper.create(cin, CHORUS_KIT.stamp, { width: 0.26, seed: 31 });
+    F.stamperAfter = await Stamper.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31 });
     F.stamperAfter.group.position.copy(FPLACE.stampAfter);
     F.stamperAfter.group.rotation.y = 0.18;
     F.root.add(F.stampAfter.mesh, F.stamperAfter.group);

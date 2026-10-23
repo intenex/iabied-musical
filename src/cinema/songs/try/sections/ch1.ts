@@ -56,4 +56,6 @@ export default chorusSection({
   copiesPerBeat: COPIES_PER_BEAT,
   stamps: STAMPS,
   caps: { tape: CH1.tapeCap, pile: CH1.pileCap, nobody: CH1.nobodyCap },
+  // the cut into space: the last tag finishes in light type over the stars
+  next: 'v2',
 });

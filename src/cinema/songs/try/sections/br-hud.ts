@@ -45,7 +45,7 @@ function panel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 
 /** the curses card: items appear one per line; returns its box */
 /** the curses card's top in 16:9 (design px) */
-const CURSE_Y_L = 196;
+const CURSE_Y_L = 236;
 
 export function curseCard(cin: Cinema, head: string, items: string[], shown: number, o: { a?: number; id: string }) {
   const a = o.a ?? 1;

@@ -529,11 +529,18 @@ export function buildWrench() {
 // ---------------------------------------------------------------- the hand
 const Y_UP = new THREE.Vector3(0, 1, 0);
 /** the wrench's centre in the fist (hand frame, metres): held like a pointer, its open end forward past the knuckles */
-/** the reaching hand's shirt sleeve and cuff */
+/** the reaching hand's shirt sleeve and cuff: its colour, where the cuff sits behind the wrist (metres along the
+ *  forearm), and how much flatter than wide it is (the forearm is an ellipse) */
 const SLEEVE_COLOR = 0x34425c;
-/** a lost wrench (plan.lose): pulled away along the reach (speed cm/s + accel cm/s², at the hand's scale 100), rising
- *  off the paper (rise cm/s), turning (spin rad/s), dwindling between fade0 and fade1 s after the release */
-const LOSE = { speed: 3, accel: 9, rise: 2.5, spin: 1.2, fade0: 0.3, fade1: 1.1 };
+const SLEEVE = { cuff: 0.075, flat: 0.8 };
+/**
+ * A lost wrench (plan.lose), in order: the fingers let go over `open` s (from the grip, never a snap); after
+ * `pullDelay` the glow pulls the wrench out along the reach (accelerating at `pullAccel` cm/s², at the hand's scale
+ * 100), so it is clear of the fingertips before they curl loosely (`relax` of the way to a fist, between relax0 and
+ * relax1 s); only once clear does it rise off the paper (`rise` cm/s from `clear` s) and turn (`spin` rad/s); it
+ * dwindles between fade0 and fade1 s after the release.
+ */
+const LOSE = { open: 0.22, pullDelay: 0.08, pullAccel: 360, clear: 0.4, relax0: 0.45, relax1: 0.95, relax: 0.55, rise: 3, spin: 1.2, fade0: 0.4, fade1: 1.2 };
 const WRENCH_GRIP = new THREE.Vector3(0.115, -0.026, -0.012);
 /** the wrench's axes in the hand frame: its long axis along the fingers (open end forward), lying flat (thickness along the back of the hand) */
 const WRENCH_BASIS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
@@ -634,19 +641,21 @@ export class FtHand {
     // the engineer's shirt sleeve over the forearm's cut end (hand frame, metres; it rides the root)
     // (an oxford-blue shirt: a white one under the lamp's warm key read as more skin, the cuff as a crease in the arm)
     const cotton = new THREE.MeshStandardMaterial({ color: SLEEVE_COLOR, roughness: 0.95 });
+    // (they ride the FOREARM bone, whose +X runs toward the elbow and +Y along the back of the arm: on the hand's
+    // root they stayed put while the forearm bent away, so the arm showed bare and the sleeve hung off to one side)
     const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.05, 0.6, 32, 1, true), cotton);
     sleeve.rotation.z = Math.PI / 2;
-    sleeve.position.x = -0.08 - 0.3;
-    sleeve.scale.set(1, 1, 0.82);
+    sleeve.position.x = SLEEVE.cuff + 0.3;
+    sleeve.scale.set(SLEEVE.flat, 1, 1);
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
     cuff.rotation.y = Math.PI / 2;
-    cuff.position.x = -0.08;
-    cuff.scale.set(1, 0.82, 1);
+    cuff.position.x = SLEEVE.cuff;
+    cuff.scale.set(1, SLEEVE.flat, 1);
     const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
     cuffBand.rotation.z = Math.PI / 2;
-    cuffBand.position.x = -0.1;
-    cuffBand.scale.set(1, 1, 0.84);
-    this.root.add(sleeve, cuff, cuffBand);
+    cuffBand.position.x = SLEEVE.cuff + 0.02;
+    cuffBand.scale.set(SLEEVE.flat, 1, 1);
+    this.bones[0].add(sleeve, cuff, cuffBand);
     this.wrench = buildWrench();
     this.wrench.visible = false;
     this.group.add(this.wrench);
@@ -709,7 +718,11 @@ export class FtHand {
     const holding = p.prop === 'wrench' && (p.release === undefined || t < p.release);
     let P: HandPose;
     if (holding) P = POSES.grip;
-    else if (p.release !== undefined && t >= p.release) P = mixPose(POSES.open, POSES.empty, minJerk(seg(t, p.release + 0.15, p.release + 0.6)));
+    else if (p.release !== undefined && t >= p.release) {
+      // the fingers let go (grip → open), then, the wrench long gone, curl loosely
+      const L = LOSE, r = p.release;
+      P = mixPose(mixPose(POSES.grip, POSES.open, minJerk(seg(t, r, r + L.open))), POSES.empty, L.relax * minJerk(seg(t, r + L.relax0, r + L.relax1)));
+    }
     else P = mixPose(POSES.open, POSES.empty, t > p.t2 ? minJerk(seg(t, p.t2, p.t2 + 0.4)) : 0);
     const F = boneFrames(P);
     this.bones.forEach((b, i) => {
@@ -737,11 +750,12 @@ export class FtHand {
         const h = inHand(p.release!);
         const a = t - p.release!;
         if (p.lose) {
-          // it is pulled out of the fingers, away along the reach and up off the paper (never down through it),
-          // turning slowly, and dwindles into the glow
+          // it is pulled straight out of the opening fingers along the reach (level: it lies under the palm), then,
+          // clear of the fingertips, rises off the paper (never down through it), turns, and dwindles into the glow
           const L = LOSE;
-          this.wrench.position.copy(h.pos).addScaledVector(dir, (L.speed * a + L.accel * a * a) * this.scale / 100).addScaledVector(up, L.rise * a * this.scale / 100);
-          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a * L.spin, a * L.spin * 0.6, 0)));
+          const ap = Math.max(0, a - L.pullDelay), ac = Math.max(0, a - L.clear);
+          this.wrench.position.copy(h.pos).addScaledVector(dir, (0.5 * L.pullAccel * ap * ap * this.scale) / 100).addScaledVector(up, (L.rise * ac * this.scale) / 100);
+          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ac * L.spin, ac * L.spin * 0.6, 0)));
           this.wrench.scale.setScalar(Math.max(0.001, 1 - minJerk(seg(a, L.fade0, L.fade1))));
         } else {
           this.wrench.position.copy(h.pos).addScaledVector(up, -Math.min(a * a * 400, Math.max(0, h.pos.dot(up) - 0.3)));

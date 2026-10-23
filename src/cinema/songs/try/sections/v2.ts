@@ -122,6 +122,8 @@ const PATCH_CAM = { tilt: 0.98, tilt2: 0.92, dy: 0.6, aperture: 0.5, apertureP: 
 const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06 };
 /** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
 const END_CUT = { all: 0.3, creep: 0.04 };
+/** S1: the space caption fades in this long after "Once" (the chorus's last line has risen away by then) */
+const SPACE_CAP_IN = 0.35;
 /** S1: the camera's turn after the probe starts this long into the shot and ends on "wrench" (one slow move) */
 const S1_PAN_DELAY = 0.2;
 /** portrait: the camera rides the twine with the update from "battery" + [0] (or the cut in on the report, if later)
@@ -310,7 +312,7 @@ const section: CinemaSection = {
     const sh = shotAt(T, t);
     if (sh.s === 'S1') {
       // the caption, typed on a strip at the top; callouts on Earth and the probe
-      const a = seg(t, T.l1 + 0.1, T.l1 + 0.4) * (1 - seg(t, T.l2 - 0.2, T.l2 - 0.06));
+      const a = seg(t, T.l1 + SPACE_CAP_IN, T.l1 + SPACE_CAP_IN + 0.3) * (1 - seg(t, T.l2 - 0.2, T.l2 - 0.06));
       drawZineCaption(cin, V2.spaceCap, { id: 'try/v2/space-cap', y: cin.portrait ? 0.14 : 0.13, a });
       const k = cin.portrait ? 1.7 : 1.45;
       const e = cin.project(SPACE_SET.earth.clone().add(new THREE.Vector3(SPACE_SET.earthR * 0.5, SPACE_SET.earthR * 0.55, 0)));

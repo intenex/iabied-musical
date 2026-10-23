@@ -45,6 +45,9 @@ export const SET = {
 
 /** the counters float this big in the alchemist's set (cm → world) */
 const COUNTER_SCALE = 0.1;
+/** the counters' entrance: from this far out to either side (world), starting `lead` s before "space", landing `land` s
+ *  after "first" (the right one `stagger` s later), resting `lift` above their old height (clear of the read-along) */
+const COUNTER_IN = { from: 2.2, lead: 0.2, land: 0.2, stagger: 0.15, lift: 0.12 };
 /** the alchemist's face: tone lift for the skin and the beard (0..1), how far the face sits forward in the hood,
  *  and the hood's opening (rad) */
 const ALCH_FACE = { skinLift: 0.3, beardLift: 0.36, forward: 0.025, hoodOpen: Math.PI * 0.5 };
@@ -1037,10 +1040,15 @@ export class BrWorld {
     this.fire.material.opacity = 0.7 + 0.3 * noise1(t * 6, 3);
     this.counterL.update(t);
     this.counterR.update(t);
-    // the counters float up into the shot for "first try" (out of sight below before "space")
-    const rise = 1.6 * (1 - smooth(seg(t, T.space - 0.3, T.first + 0.1)));
-    this.counterL.group.position.y = -0.35 - rise + Math.sin(t * 0.8 + 2) * 0.03;
-    this.counterR.group.position.y = -0.42 - rise * 1.1 + Math.sin(t * 0.7) * 0.03;
+    // the counters drift in from either side for "first try" (TRIES from the BEFORE side, TRY 1 OF 1 from the AFTER
+    // side), at their resting height above the read-along, and settle; they used to rise up through the lyric band
+    const CI = COUNTER_IN;
+    const inL = 1 - minJerk(seg(t, T.space - CI.lead, T.first + CI.land));
+    const inR = 1 - minJerk(seg(t, T.space - CI.lead + CI.stagger, T.first + CI.land + CI.stagger));
+    this.counterL.group.position.x = -0.6 - CI.from * inL;
+    this.counterR.group.position.x = 0.42 + CI.from * inR;
+    this.counterL.group.position.y = -0.35 + CI.lift + Math.sin(t * 0.8 + 2) * 0.03;
+    this.counterR.group.position.y = -0.42 + CI.lift + Math.sin(t * 0.7) * 0.03;
     this.bandAnno.position.y = 1.45 + Math.sin(t * 0.9 + 0.5) * 0.02;
     this.bandPrimo.position.y = 1.35 + Math.sin(t * 0.8 + 1.5) * 0.02;
     const L = this.L;

@@ -83,6 +83,9 @@ const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14
 const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
 /** F7: low in front of both counters, THE GAP between them, a slow push (it ends with both counters whole in frame) */
 const F7_CAM = { l: { a: V(0.0, 0.12, 1.12), b: V(0.0, 0.105, 0.98), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.19, 1.52), b: V(0.0, 0.17, 1.36), tgt: V(0.0, 0.04, 0.6), fov: 50 } };
+/** F6: where the last big NOBODY lands on the photocopied poster (sheet u, v: −0.5..0.5, v down): over the megaphone,
+ *  below NOBODY / ALLOWED / TRY, so the poster's words and the ransom FIRST TRY! still read */
+const STAMP_AFTER = { u: 0.0, v: 0.19 };
 /** F7: the left counter spins out from (scat start + SPIN_IN) and stops dead SPIN_STOP before the last tag */
 const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
@@ -240,7 +243,7 @@ const section: CinemaSection = {
     const nob = T.tags[0].nobody;
     F.stampAfter.update({ t, at: nob });
     F.stamperAfter.update({ t, at: nob, hold: 0.14, rise: 0.4 });
-    F.stampAfter.mesh.position.copy(S.zineWorld(0.02, 0.06, 0.0024));
+    F.stampAfter.mesh.position.copy(S.zineWorld(STAMP_AFTER.u, STAMP_AFTER.v, 0.0024));
     F.stamperAfter.group.position.copy(F.stampAfter.mesh.position);
     F.stampPage.mesh.visible = false;
     F.stamperPage.group.visible = false;

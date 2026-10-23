@@ -38,6 +38,11 @@ const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 
 const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.25, 0.2), fov: 30 }, p: { wide: V(0.06, 0.24, 0.5), close: V(0.05, 0.28, 0.24), fov: 44 } };
 /** S3: the cut in to the REW key lands this long before "do-overs"; the close creeps in by S3_CREEP of the distance */
 const S3_CUT_LEAD = 0.05;
+/** S3 (9:16): how far the wide's aim moves from the cassette window toward the sticker */
+const S3_STICKER_AIM = 0.55;
+/** a chorus line still on screen after the next section has cut in (video.ts sectionAt pulls the next section in this
+ *  long before its first word) prints light: the next shot may be dark (ch1 → space), and the paper scrim glowed */
+const HANDOFF_LEAD = 0.12;
 const S3_CREEP = 0.08;
 /** S4: the desk (a slow truck from x0 to x1 between the cuts on "want" and "other"); height, distance, look height;
  *  the close on each copier's display (lcd offset from it, fov) */
@@ -108,6 +113,8 @@ export interface ChorusCfg {
   pullBase?: number;
   /** the typed captions (copy.ts) */
   caps: { tape: string; pile: string; nobody?: string };
+  /** the next section: once it has cut in, this chorus's last line (still finishing) prints light */
+  next?: string;
 }
 
 export function chorusSection(cfg: ChorusCfg): CinemaSection {
@@ -219,9 +226,12 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const C = S3_CAM[P];
       // wide on the deck (the sticker slaps on on "second"); a cut in to the taped REW key on "do-overs"
       const close = sub.frameT >= T.doovers - S3_CUT_LEAD;
-      // (the close aims at the key row's rest point, not the REW key itself: the key shivers as it strains)
-      const tgt = close ? S.deck.anchor('keys') : S.deck.anchor('window');
+      // (the close aims at the key row's rest point, not the REW key itself: the key shivers as it strains; 9:16's
+      // wide is narrow, so it aims between the cassette window and the sticker, and the sticker's joke reads whole)
+      const win = S.deck.anchor('window');
+      const tgt = close ? S.deck.anchor('keys') : P === 'p' ? win.clone().lerp(S.deck.anchor('sticker'), S3_STICKER_AIM) : win;
       const pos = PLACE.deck.clone().add(close ? C.close : C.wide);
+      if (!close) pos.x += tgt.x - win.x;
       if (close) pos.lerp(tgt, S3_CREEP * seg(t, T.doovers - S3_CUT_LEAD, T.l3));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
     } else if (shot === 'S4') {
@@ -298,6 +308,8 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     const T = st?.T;
     const shot = T ? shotAt(T, t) : 'S1';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
+    const nextFirst = cfg.next ? ctx.clock.linesIn(cfg.next)[0] : undefined;
+    if (nextFirst && t >= nextFirst.t0 - HANDOFF_LEAD) return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
     return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
   }
 
