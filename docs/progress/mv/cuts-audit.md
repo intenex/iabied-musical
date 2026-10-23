@@ -1,0 +1,74 @@
+# Cut-frame audit: one-frame dissolves across every film (mv-03, 2026-10-23)
+
+**The fault.** A Cinema frame averages its sub-frames across the shutter (±1/120 s at 30 fps). If a section picks its
+shot from each sub-frame's own time (`sub.t`), a hard cut that falls inside that window blends the two shots into one
+frame, which reads as a one-frame dissolve or a ghost. About half of all cuts land that way. No. 03 had 19 of them (fixed
+in 35cd086c with `src/cinema/songs/grown/sections/cutlock.ts`). The rule from No. 02 r2: **pick shots on `sub.frameT`,
+move on `sub.t`.**
+
+**What was checked.** Every film's newest whole render, `out/review/mv/<slug>-new-720p.mp4` and `-new-720x1280.mp4`
+(all 19 films have both). Each candidate the detector found was confirmed or rejected by eye (the frame before, the
+candidate and the frame after, at 30 fps). This is read-only: no film code was changed.
+
+## Results, ranked by how visible the blend is
+
+`ghost` is the share of the other shot inside the blended frame (from the fit). `vis` is that ghost times how much the
+picture changes at the cut (grey levels at 96 px wide). Above ~8 a viewer can catch it at speed; under ~4 it only shows
+on a still. Films with no row have no visible blended cut in that aspect.
+
+| rank | film | aspect | time (s) | blend (what ghosts over what) | ghost | vis |
+|---|---|---|---|---|---|---|
+(filling in, film by film)
+
+## Per film
+- **01 Easy Call, 16:9:** clean. Six candidates, none a blend: the designed white flash fading out at 41.93 and 105.93,
+  flap flips at 52.27 and 108.20 (the new close's own motion), the lyric's change at 201.6, and a 9% trace at 22.33
+  (ice cubes into the cooler, not visible).
+- **03 Grown, Not Crafted (after 35cd086c), 16:9:** clean, apart from a faint two-frame change at the terminal ->
+  canyon cut (107.27-107.30, ghost 11-17%, vis 2-3). The other candidates are flashes, fades and the crane up on "will".
+
+## How to detect (re-run it)
+1. Decode the film small and grey (fast, ~35 MB per film):
+   `ffmpeg -i out/review/mv/<slug>-new-720p.mp4 -vf "scale=96:54:flags=area,format=gray" -f rawvideo <slug>.raw`
+   (9:16: `scale=54:96`).
+2. Run the detector below: `node cutblend.mjs <slug>.raw > cands.jsonl` (name the 9:16 file with `720x1280` in it). For
+   each frame B between A (before) and C (after) it asks: is A->C a hard cut (a big change, `CUT_MIN`, with the frames
+   either side steady, `STEADY`, and the picture's structure changed, `CORR_MAX`)? If so it fits B = a*A + (1-a)*C. A
+   clean cut has a = 0 or 1; a blend has a in between and fits well (`FIT_MAX`). Calibrated on No. 03's release: it finds
+   15 of the 19 known blends (the four it misses are faint, between near-identical dark shots) with ~25% false positives.
+3. Confirm each candidate by eye: the frame before, the candidate, the frame after (frame N is at N/30 s):
+   `ffmpeg -ss <(N-1)/30 - 0.004> -i <film>.mp4 -vf "scale=640:360,tile=3x1" -frames:v 1 check.jpg`. A blend shows both
+   shots in the middle frame. The common false positives are a designed flash or fade, a light dying, a fast move or flap
+   flip inside one shot, and the lyric changing over a still frame.
+4. To find blends from the code instead (exact, before a render): render frames at both sides of every cut (the camera
+   probe `tools/mvqa/campath.mts` + `camana.py` lists the cuts) and compare them with and without a fix; a section that
+   reads `sub.t` to choose its shot is the cause.
+
+```js
+// cutblend.mjs <film.raw>: output frames that MIX the two shots of a hard cut (one-frame dissolves), as JSON lines.
+import { readFileSync } from 'node:fs';
+const CUT_MIN = 5, STEADY = 0.3, STEADY_MAX = 0.8, A_MIN = 0.08, FIT_MAX = 0.4, CORR_MAX = 0.5, VIS_MIN = 2;
+const file = process.argv[2], N = 96 * 54, raw = readFileSync(file), n = Math.floor(raw.length / N);
+const F = (i) => raw.subarray(i * N, (i + 1) * N);
+const mad = (x, y) => { let s = 0; for (let i = 0; i < N; i++) s += Math.abs(x[i] - y[i]); return s / N; };
+const d = new Float32Array(n);
+for (let i = 1; i < n; i++) d[i] = mad(F(i - 1), F(i));
+for (let i = 2; i < n - 2; i++) {
+  const A = F(i - 1), B = F(i), C = F(i + 1), dAC = mad(A, C);
+  if (dAC < CUT_MIN) continue;
+  if (Math.min(d[i - 1], d[i + 2]) > STEADY * dAC || Math.max(d[i - 1], d[i + 2]) > STEADY_MAX * dAC) continue;
+  let num = 0, den = 0;
+  for (let k = 0; k < N; k++) { const ac = A[k] - C[k]; num += (B[k] - C[k]) * ac; den += ac * ac; }
+  const a = num / den;
+  if (a < A_MIN || a > 1 - A_MIN) continue;
+  let r = 0; for (let k = 0; k < N; k++) r += Math.abs(B[k] - (a * A[k] + (1 - a) * C[k]));
+  const fit = r / N / dAC;
+  if (fit > FIT_MAX || Math.min(a, 1 - a) * dAC < VIS_MIN) continue;
+  let ma = 0, mc = 0; for (let k = 0; k < N; k++) { ma += A[k]; mc += C[k]; } ma /= N; mc /= N;
+  let sac = 0, saa = 0, scc = 0;
+  for (let k = 0; k < N; k++) { const x = A[k] - ma, y = C[k] - mc; sac += x * y; saa += x * x; scc += y * y; }
+  const corr = sac / Math.sqrt(saa * scc + 1e-9);
+  if (corr > CORR_MAX) continue; // the same picture before and after: a flash or light change, not a cut
+  console.log(JSON.stringify({ t: +(i / 30).toFixed(3), frame: i, ghost: +Math.min(a, 1 - a).toFixed(2), a: +a.toFixed(2), corr: +corr.toFixed(2), vis: +(Math.min(a, 1 - a) * dAC).toFixed(1) }));
+}
+```
