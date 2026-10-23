@@ -10,6 +10,7 @@ import { FtGap } from '../../../heroes/ft-gap.ts';
 import { introTimes, v1Times, type IntroTimes } from './a-time.ts';
 import { region, apply, push, type View } from './a-cam.ts';
 import { slipDraw } from './a-art.ts';
+import { satinCounters } from './final-set.ts';
 
 /**
  * INTRO · 0–10.7 · the count-in and the riff (builder A). Storyboard: docs/storyboard-13.md › INTRO.
@@ -102,6 +103,9 @@ const section: CinemaSection = {
     const page = await FtPage.create(ctx.cin, { lampOn: T.one });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
+    // the header macro and its read framing look along the page toward the lamp: plain steel catches its reflection and
+    // the left counter's top blows out to white, so the intro's pair wears the end card's satin steel
+    satinCounters(gap, ctx.cin);
     gap.left.click(T.four, 2);
     const header = page.writeHeader(HEADER_T0, HEADER_T1, WRITE).filter((_, i) => (WRITE as readonly string[]).includes(FIELDS[i]));
     // the pen writes each value, then lies down (it is found lying on the page in S5)
