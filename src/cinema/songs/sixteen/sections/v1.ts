@@ -35,7 +35,7 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
  *                         "light", leaving only the GPUs' own light; the thought-trails thicken
  *   S4  "A hundred thoughts a second,"   MACRO on one server's LED rail: every LED's light leaves it pulsing
  *                         100 times a second, a dashed trail; each dash is one "thought" (caption)
- *   S5  "times two hundred thousand minds"   the pull back and up to the whole field, every GPU pulsing, and
+ *   S5  "times two hundred thousand minds"   a cut to the whole field from high over the hall (a slow rise), every GPU pulsing, and
  *                         trails linking across the hall like nerves (caption: one mind, 200,000 pieces)
  *   S6  "Fourteen thousand years of thinking in a night"   THE SUM: the printer runs it like an adding-machine
  *                         tape, the total on "Fourteen", OVER 14,000 YEARS on "years", (AT LEAST) on "night";

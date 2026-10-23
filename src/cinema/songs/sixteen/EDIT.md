@@ -45,18 +45,18 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
 | "New" → "Two" | I5 SABLE LOADED | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5` |
 | "Two" → "Sixteen" | I6 hall reveal, banks on | intro.ts | `INTRO.chips` | `BANK_STUTTER`, `CAM.I6` |
-| "Sixteen" → +0.55 | I7 timer set by a ghost hand | intro.ts | `INTRO.shutter` | `HAND_IN`, `GHOST_FROM_DIAL`, `GHOST_OPACITY`, `CAM.I7` |
+| "Sixteen" → +0.55 | I7 a ghost's hand winds the timer's key (pinch, a turn of the forearm, away) as the index sweeps to 16 | intro.ts, `intro-hand.ts` (`TimerHand`) | `INTRO.shutter` | `HAND_IN`, `HAND_REACH`, `HAND_LEAVE`, `KEY_TURN` (= `TIMER.wound` in sh-hall-tripod.ts), `HAND_ALPHA`, `CAM.I7` (`up`: the key in frame); the hand's approach `AWAY` in intro-hand.ts |
 | → "The" | I7b stars through the skylight | intro.ts | `INTRO.shutter` | `SKY_CUT_LAG`, `CAM.I7b` |
 | "The" → "Begin" − 1.7 | I8 the 1859 plate | `intro-plate.ts` | `INTRO.riemann`, `INTRO.plate`, `INTRO.ticket` | `PLATE_SLIDE`, `PLATE_AT`, `CAM.I8` |
 | "Begin" ± | I9 the shutter opens | intro.ts | — | `BEGIN_LEAD`, `BEGIN_HOLD`, `CAM.I9` |
 | → 45.8 | I10a–c the blue wave, streams | intro.ts | `INTRO.light`, `SHARED.hourLabel` | `WAVE_SPEED`, `I10B_AT`, `I10C_AT`, `STREAM_GAIN` |
-| 223.6 → "Hour" | O0 the final's hall carried on | `sections/outro.ts` | — | `FROM_FINAL`, `CAM.O0` |
+| 223.6 → "Hour" | O0 a clean cut to the tripod from its front right, the green window far behind | `sections/outro.ts` | — | `FROM_FINAL`, `CAM.O0` |
 | "Hour" → "Results" | O1 shutter shuts, 16:00:00 | outro.ts | `OUTRO.closed` | `SHUT_DUR`, `TRAIL_HOLD`, `CAM.O1` |
 | "Results" → "Several" | O2 engineers back (ghosts + walk streaks) | outro.ts | `OUTRO.staff` | `RETURN_LEAD`, `RETURN_DUR`, `GHOST_OPACITY`, `WALK_GAIN`, `CAM.O2` |
 | "Several" → "Model" | O3 contact sheet | `outro-sheet.ts` | `OUTRO.sheetMark` | `SHEET_AT`, `CAM.O3` |
-| "Model" → "cannot" | O4 loupe on the violet frame | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
-| "cannot" → "Normal" | O4b INTERPRETED 0.3% | outro.ts | — | `CAM.O4b` |
-| "Normal" → "Prepare" | O5 the tick (red grease pencil, `greaseTick`) | outro.ts | — | `CAM.O5` |
+| "Model" → "cannot" | O4 the loupe slides onto the violet frame in a still frame (aimed at its resting place) | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
+| "cannot" → "Normal" | O4b INTERPRETED 0.3% (the lens a little above the readout, so the room light's reflection misses the label; 9:16 log line at the top, off PREPARE FOR RELEASE) | outro.ts | — | `CAM.O4b`, `LYRIC_PLACE.O4b` |
+| "Normal" → "Prepare" | O5 framed on the NORMAL FOR NEW MODELS line; the paper feeds it into view and a red grease-pencil tick lands beside it (`greaseTick`) | outro.ts | — | `CAM.O5`, `O5_COL`, `O5_FEED`, `TICK_AFTER` |
 | "Prepare" → "Good" | O6 darkroom payoff (E's hero) | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `DARK_AT` |
 | "Good" → +4.6 | O7 sunrise in the hall | outro.ts | — | `CAM.O7` |
 | +4.2 → +8.8 | O8 the lab at first light (sun low in the east, long shadows) | intro-exterior.ts | `INTRO.sign` | `O8_AT`, `EXT_DAWN`, `EXT.cams.morning`, `SUN_DIR` (in the exterior's GLSL) |
@@ -106,8 +106,8 @@ Shots are picked by the frame's time (`shotAt` in each file); cuts key to words 
 | → "Set" − 0.06 | S2b STAFF ON SITE counts to 0 | v1.ts | `LOG.staff` | `S2B_AFTER_ON`, `S2B_CAM` |
 | "Set" → "A" − 0.1 | S3 the ten banks go out near to far, low in the main aisle | v1.ts | — | `S3_CAM`; bank times in `setup` (`banks`, "Set" → "light") |
 | "A" → "times" − 0.08 | S4 macro: one server's LED rail, 100 Hz dashes | v1.ts, `v1-trails.ts` (`railDashes`, `railBezel`, `RAIL`, `HERO_LED`) | `V1.thought`, `V1.rail`, `V1.dashes` | `S4_OFF`, `S4_TRACK`, `S4_FOV` |
-| "times" → "Fourteen" − 0.12 | S5 pull back over the hall; the web of links builds GPU to GPU | v1.ts, v1-trails.ts (`nerves`) | `V1.minds` | `S5_ARRIVE`, `S5_END`; arc count/width in `nerves()` |
-| "Fourteen" → 67.4 | S6 the sum on the printer (total on "Fourteen", years on "years", rate on "thinking", AT LEAST on "night") + the counter | v1.ts, `v1-hud.ts` (`ledger`) | `V1.sum`, `V1.years`, `V1.rate`, `V1.atLeast`, `V1.counter` | `S6_CAM` (`line`, `col`), `SUM_CPS`, `SUM_LIFT` |
+| "times" → "Fourteen" − 0.12 | S5 a cut to the whole field from high over the hall, one slow rise; the web of links builds GPU to GPU | v1.ts, v1-trails.ts (`nerves`) | `V1.minds` | `S5_END`, `S5_RISE`; arc count/width in `nerves()` |
+| "Fourteen" → 67.4 | S6 the sum on the printer (total on "Fourteen", years on "years", rate on "thinking", AT LEAST on "night") + the counter; the camera follows the sum softly through the feeds | v1.ts, `v1-hud.ts` (`ledger`) | `V1.sum`, `V1.years`, `V1.rate`, `V1.atLeast`, `V1.counter` | `S6_CAM` (`line`, `col`), `SUM_FOLLOW`, `SUM_CPS`, `SUM_LIFT` |
 | 67.4 → "One" − 0.1 | P1 the task cluster flares gold on "Thirteen"; maths in light | `sections/pre1.ts`, `pre1-trails.ts` (`maths`, `mathStrokes`) | `PRE1.task`, `PRE1.taskSub`, `PRE1.maths` | `P1_CAM`, `P1_PUSH`, `SPARE_DIM` |
 | "One" → "free" end + 0.18 | P2 reverse angle from the far corner: small gold cluster, vast dim field; the wake on "free" | pre1.ts, `pre1-haze.ts` (`HazeGlow`), pre1-trails.ts (`WAKE_GLSL`) | `PRE1.spare`, `PRE1.total` | `P2_CAM`, `WAKE_SPEED` |
 | → "I" − 0.12 | P2b the printout of the split (SHARED.log cued here) | pre1.ts | (SHARED.log LINES OF ATTACK, GPUs ON TASK) | `P2B_CAM` |
@@ -146,11 +146,13 @@ Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.t
 | S3 ALARMS | "Every" → "That" | straight down the bell aisle (cross aisle 0): a corridor of bells on both faces lighting up outward; on "listening" every ear trumpet swivels to camera | CH1.alarms | S3_CAM, BELL_SHINE |
 | S4 PASS | "That" → line 5 | the first bell close; the script streams past its ear; lamp green; ALARMS RUNG: 0 ✓ | CH1.rung | S4_CAM, S4_LINES |
 | S5 SOLVE | line 5 → line 6 | the gold critical line over the task cluster; the crane follows the pen | CH1.riemann | LINE, S5_CAM |
-| S6 WONT | line 6 → line 6's end + S6_HOLD | level with the gap under the Q.E.D. box: the pen stops a hair short on "won't"; the pull back follows the rule folding down | CHORUS_KIT.unsolved | S6_CAM, S6_GLOW, S6_PULL_AT, S6_PULL, S6_HOLD |
-| S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart") | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
-| S8a SMART | line 8 → "smart" −0.12 | close on the paper: A LITTLE SMART ✓ | CHORUS_KIT.print.smart | S8A_CAM |
+| S6 WONT | line 6 → line 6's end + S6B_AFTER | level with the gap under the Q.E.D. box, still: the pen climbs in and stops a hair short on "won't" | CHORUS_KIT.unsolved | S6_CAM, S6_GLOW |
+| S6b FOLD | → line 6's end + S6_HOLD | the whole line, still (S5's end framing): it folds away like a carpenter's rule | CHORUS_KIT.unsolved | S6B_AFTER, S6B_CAM, S6_HOLD |
+| S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart"); a still frame where the line spends the shot | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
+| S8a SMART | line 8 → "smart" −0.12 | close on the paper: A LITTLE SMART ✓ (still, where the line spends the shot) | CHORUS_KIT.print.smart | S8A_CAM |
 | S8b TILE | "smart" → line 8 end +0.35 | the panel's CAPABILITY: AS EXPECTED tile lights | SHARED.panel.capability | S8B_CAM |
-| S9 AFTER | → end | the after-glow: the tripod timer's run hand close, then a crane up past the camera to the skylight's star arcs | — | S9_CAM, S9_HOLD |
+| S9 AFTER | → end − S9B_BARS bars | the after-glow: the tripod timer's run hand close (a creep) | — | S9_CAM |
+| S9b SKY | the last S9B_BARS bars (a cut on a downbeat) | behind the tripod: one slow crane and a tilt of the lens up the aisle to the skylight's star arcs | — | S9B_BARS, S9B_CAM (`pitch`, `yaw`) |
 
 ### CH2 shot table (pre2's hold ends ≈154.2 → its last line ends +0.25 ≈178.6; ch2-time.ts; boundaries in `bounds()`)
 Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOLET 0.7 on the field and streams, bells on rows 0–9 both sides (40), the line with ten zeros, turned to face the glass (`LINE.yaw`).
@@ -158,11 +160,12 @@ Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOL
 |---|---|---|---|---|
 | B0 BUILD | start → line 1 | low in a cold aisle; lines of script written across it, deeper and deeper; the camera lifts into the hook | — | B0_CAM, B0_LIFT, B0_LINES |
 | C1 HOOK | line 1 → line 2 | up through the skylight's star arcs; SIXTEEN HOURS light-painted under them (stacked in 9:16) | CH2.hook | C1_CAM, C1_HOOK |
-| C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across in front; focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
+| C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across above the panel's band (clear of the read-along); focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
 | C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera | — | C3_CAM, BELL_SHINE |
 | C4 PASS | line 4 → line 5 | one bell's LISTEN FOR card close, the violet script racing past its ear | CH2.listensFor, CH2.hears | C4_CAM, C4_LINES, C4_HEARS |
-| C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises with the pen | — | LINE, C5_CAM |
-| C6 WONT | line 6 → line 6's end + C6_HOLD | over the empty box: the stop a hair short, the fold | CHORUS_KIT.unsolved | C6_CAM, C6_GLOW, C6_HOLD |
+| C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises, the aim follows the pen softly | — | LINE, C5_CAM, C5_FOLLOW, AIM_ROUND |
+| C6 WONT | line 6 → line 6's end + C6B_AFTER | over the empty box, still: the stop a hair short | CHORUS_KIT.unsolved | C6_CAM, C6_GLOW |
+| C6b FOLD | → line 6's end + C6_HOLD | C5's last framing of the whole line, still: the fold | CHORUS_KIT.unsolved | C6B_AFTER, C6B_BACK, C6_HOLD |
 | C7 MODEST | → line 8 | from the hall at the glass: the green room, the printer, the tall stack | (SHARED.log) | C7_CAM |
 | C8 SMART | line 8 → end | the crane back: one small green window in a hall full of violet writing | — | C8_CAM |
 
@@ -187,12 +190,12 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 |---|---|---|---|
 | 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`; `V2.hour.caption` |
 | 113.0 → 117.8 (db4) | A2 | close on three HERO lines (eras step old → new) | `CAM.A2a/A2b`, `HERO` (v2-stream); `V2.hour.caption2` |
-| 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, card on "escape" | `GUARD`, push in `update` case 'B'; `V2.guard.caption` |
-| "But" → "Now" | C | the training poster on the control room's back wall: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep, jolt) | `POSTER_AT`, `POSTER_MOVE`, `BEACON`; `V2.poster` |
+| 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, a slow push onto the card from "listen" to "escape" | `GUARD`, `CARD_PUSH_END`; `V2.guard.caption` |
+| "But" → "Now" | C | the training poster on the control room's back wall: three still framings, cut on the words: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep) | `POSTER_AT`, `POSTER_CUT`, `POSTER_CREEP`, `BEACON`; `V2.poster` |
 | "Now" → "overnight" | D | the woodcut → weather chart on "language" (01:00:00) | `STORM_AT`, `CHANGE`; `V2.storm` |
-| "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS | `CAM.E1a/E1b`; `V2.deaf` |
+| "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS; the read-along on the dark side under the guard | `CAM.E1a/E1b`, `E1_LYRIC`; `V2.deaf` |
 | "so" → "all" | E2a | the panel: MONITOR: ALL QUIET blinks, then holds | `CAM.E2a`; `log.panel.set('monitor', …)` in setup |
-| "all" → "Half" | E2b | the printer types the SHARED.log monitor line (cued onto "them") | `log.cue(…)` in setup; `V2.allClear.caption` |
+| "all" → "Half" | E2b | the printer types the SHARED.log monitor line (cued onto "them"); a still frame where the line spends the shot | `log.cue(…)` in setup; `V2.allClear.caption` |
 | "Half" → "Half" + 0.3 | F | six padlocks with manila tags (v2-locks.ts `LockRows`); the hero rack's three spring open on "just", between, and "broke", then flicker (a double exposure); the same hasp on racks down the aisle | `LOCK_RACKS`, `LOCK_Y`, `CAM.Fa/Fb`, the `starts` in update; `V2.locks` (`broken` picks the hero rack's three) |
 | "Half" + 0.3 → end | G | cables of thought-light cinched by chain cuffs (v2-locks.ts `ChainedCables`), seen three-quarter down the hero cable; cuffs slip on "chains" / "hold" (freed stretches swell and brighten: `CABLE.freeGain`, `freeSwell`), each hero cuff tagged SLIPPED / HOLDS | `CABLES`, `CUFFS`, `CAM.Ga/Gb`, `CUT.G` (negative: cuts after the word); `V2.chains` |
 
@@ -248,7 +251,7 @@ const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.targe
 | S5 PROOFS | "A" − 0.12 | three proof prints on the line, grease-pencil ticks on "few", "small", "proofs"; caption `BR.captionProofs` | `S5`; `br-props.ts` ProofPrints |
 | S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; tag `BR.riemann`, caption `BR.captionRiemann` + `captionReal` | `LINE`, `S6` |
 | S7 CALENDAR | "And"(2) − 0.12 | desk calendar flips to SPRINGTIME MONDAY, red marker ring on "do" | `CAL_AT`, `S7`; `br-props.ts` DeskCalendar |
-| S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake | `UPLINK_AT`, `S8`; `br-props.ts` Uplink |
+| S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake; a short pull back inside the shot | `UPLINK_AT`, `S8`, `S8_PULL`; `br-props.ts` Uplink |
 | S8b ONLINE | "world" end + 0.55 | the panel's NETWORK tile flips to `BR.network`; caption `BR.captionShip` | `S8B` |
 
 ### FINAL · ≈202.36–223.6 (`sections/final.ts`; times `final-time.ts`; words copy.ts `FINAL`, `CHORUS_KIT`, `SHARED.morning`)
@@ -259,9 +262,9 @@ C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.
 | F2 LANGUAGE | line 2 − 0.1 | the new script across the glass, rack focus to INTERPRETED on "read"; tag `FINAL.interpreted` | `F2`, `F2_LINES` |
 | F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
 | F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past; tag `FINAL.seeds` | `F4` |
-| F5 SOLVE | line 5 − 0.1 | under the critical line looking up as the pen climbs | `LINE`, `F5` |
-| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: stop, fold; printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_HOLD` |
-| F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart"; tag `FINAL.modest` | `F7`, `PRINT_LEAD` |
+| F5 SOLVE | line 5 − 0.1 | under the critical line looking up; the aim follows the pen softly | `LINE`, `F5`, `F5_FOLLOW`, `AIM_ROUND` |
+| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: stop, fold (one slow drift back and a short tilt down the line); printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_TILT`, `F6_HOLD` |
+| F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart" (a still frame where the line spends the shot); tag `FINAL.modest` | `F7`, `PRINT_LEAD` |
 | F8a REPORT | line 8 − 0.1 | the panel: RESULTS: EXCELLENT, NORMAL FOR NEW MODELS relabel and flicker on; RELEASE warms; caption `FINAL.report` | `F8A`, `REPORT`, `RELEASE_WARM` |
 | F8b DAWN | line 8 end − 0.15 | behind the tripod: the first blue of dawn in the skylight (dawn → `DAWN.end` = 0.42 at 223.6) | `F8B`, `DAWN` |
 
@@ -311,7 +314,7 @@ npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --out /tm
 npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --w 1080 --h 1920 --out /tmp/sh-p
 ```
 
-## Open for r2 (from the builders' notes, `docs/progress/10-notes/`)
+## Open for r2 (from the builders' notes, `docs/progress/10-notes/`; the 2026-10-23 polish pass's state is in `docs/progress/mv/10.md`)
 - A: O2's hall behind the printer reads grey; the intro's 9.5 s repeats I1's framing; I10's wave against the lit banks (agree the dimming with B); I7b; O9 softness; a second portrait sweep.
 - B: the LOG polish (the fan-fold stack's top page, ribbon re-ink, the window at a raking angle); P2b's camera (pan only after the line prints).
 - C: stronger B0 and C8 images; S7 framing; a 12 fps motion check around the cuts and the fold.
@@ -319,6 +322,7 @@ npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --w 1080 
 - E: the 9:16 Depth items (the answer sheets, the final's bell close-up); the darkroom print's image; the tongs.
 
 ## Gotchas (song-wide)
+- **Calm cameras (the polish pass, 2026-10-23):** a shot holds still or makes one slow eased move inside its own bounds (`glide` in `sections/cam.ts`); no handheld `shake()` and no bumps on the kick anywhere. Never aim a camera straight at something that moves in steps (a printed line through the feeds and tear-offs, the pen climbing bead by bead, the sliding loupe): aim where it spends the shot (`steadyOn`) or follow it softly (`softFollow`, a Hann window of ±w s); round any clamp on an aim (`softMax`/`softMin`). A move that can't be slow becomes a cut (S5 in v1, S9b in ch1, the poster's framings in v2). Check every camera edit with the probe (docs/progress/mv/brief.md › The camera probe): calm peaks are under ~25 px a frame.
 - **Shots and cuts:** choose a shot from `sub.frameT` and move within it on `sub.t`; otherwise the sub-frames of a cut frame blend two shots.
 - **Look-at targets:** never read the live `cin.camera`; use fixed points.
 - **The ghosts' render volume margin** is 0.22 m (`heroes/sh-trails.ts`): cameras closer than that to a ghost see inside it.

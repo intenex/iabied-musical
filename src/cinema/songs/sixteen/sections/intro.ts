@@ -36,8 +36,8 @@ import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
  *   I5  "New" → "Two"        the panel: SABLE LOADED flickers on at "Sable"; the printer types the model line
  *   I6  "Two" → "Sixteen"    THE HALL REVEAL: the ten overhead banks clunk on one by one from "Two" to "chips",
  *                            a crane rise over the aisles to the horizon, red standby LEDs; caption (INTRO.chips)
- *   I7  "Sixteen" → I7b      the tripod camera's timer: a ghost's gloved hand turns the red set index to 16 and
- *                            the readout rolls to 16:00:00; caption (INTRO.shutter): the medium, explained
+ *   I7  "Sixteen" → I7b      the tripod camera's timer: a ghost's hand (intro-hand.ts) winds its key as the red set
+ *                            index sweeps to 16 and the readout rolls to 16:00:00; caption (INTRO.shutter): the medium
  *   I7b → "The"              low behind the tripod, up at the skylight: the stars are still points (the shutter
  *                            is closed)
  *   I8  "The" → BEGIN_LEAD   THE TASK: an engraved 1859 plate slides into a desk lamp's pool on the bench, the
