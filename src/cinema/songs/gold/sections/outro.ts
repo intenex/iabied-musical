@@ -2,7 +2,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { BOOK } from '../look.ts';
 import { getEBook, type EBook } from './e-book.ts';
-import { shotKeys, camAt, type Key } from './e-cam.ts';
+import { shotKeys, camAt, CUT, type Key } from './e-cam.ts';
 import { eGrade, fastAt } from './final.ts';
 import { RIFFLE } from './e-riffle.ts';
 import { scrollIn } from './e-scroll.ts';
@@ -34,6 +34,8 @@ import { scrollIn } from './e-scroll.ts';
 // ---------------------------------------------------------------- tweakables
 /** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
 const BAND = { low: 0.87, high: 0.165, lowP: 0.88, highP: 0.11 };
+/** a sung line shows this long before its first word (s) */
+const LINE_IN = 0.45;
 /** the riffle's shutter (the leaves are fast) */
 const SHUTTER_RIFFLE = 0.3;
 
@@ -78,10 +80,11 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     if (!st) return low;
     const T = st.E.T;
     // the wide plate, the cutaway and the bill fill the lower frame: the scroll goes high there (low again over the
-    // slip, whose diagram sits at the top of its shot)
+    // slip, whose diagram sits at the top of its shot). It changes place only on the camera's cuts (e-cam CUT), and
+    // is high from the moment the long line arrives (never mid-shot)
     const F = st.E.fold.times;
-    const onSlip = t > F.click0 - 0.45 && t < F.noteEnd + 0.1;
-    if (t > T.gold - 0.4 && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
+    const onSlip = t >= F.click0 - CUT.click && t < F.noteEnd - CUT.bill;
+    if (t > T.lead - LINE_IN && t < T.worthEnd + 0.4 && !onSlip) return { ...BOOK, place: P ? BAND.highP : BAND.high };
     return low;
   }
 }

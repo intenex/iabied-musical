@@ -82,7 +82,7 @@ const CHEST = 3.9;
  * its word (s); the tilt up to the brother's vision takes VISION_TILT s; the wide for the last turn starts this long
  * before the leaf lifts
  */
-const CUT = { word: 0.1, click: 0.25, bill: 0.05, wide: 0.2 };
+export const CUT = { word: 0.1, click: 0.25, bill: 0.05, wide: 0.2 };
 const VISION_TILT = 1.8;
 /** F8 the slow rise over the book as everything folds flat starts this long after the last "Death" ends (s) */
 const F8_FROM = 0.1;

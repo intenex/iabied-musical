@@ -57,6 +57,8 @@ export const P1 = {
 };
 /** the panels' canvas resolution (px per cm) */
 const PANEL_PX = 84;
+/** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
+const BACK_SHOW_THROUGH = 0.18;
 
 export interface Fold {
   update(t: number): void;
@@ -605,6 +607,7 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
     const Wp = washFor(22, 32);
     const WO = offScale(Wp.S, dx);
     washPath(Wp.c, WO, rectPts(dx - 11, 9.6, dx + 11, 14.4), '#9DB6D8', { alpha: 0.4, stray: 0.2, seed: dx });
+    let frontInk: HTMLCanvasElement | null = null;
     return book.piece(22, 32, {
       px: PANEL_PX,
       seed: dx,
@@ -616,9 +619,22 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
         drawRing(c, O, dx, Wp.c, WO);
         drawCutaway(c, O, dx, eng, Wp.c, WO);
         paintCutawayMagnets(Wp.c, WO, eng);
+        frontInk = c.canvas;
       },
       paint: (c, S) => c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32)),
-      back,
+      // the back: thin laid paper with the plate's print showing through, mirrored and faint (no flat grey card while
+      // the plate swings open), then whatever is printed on the back
+      back: (c, S) => {
+        if (frontInk) {
+          c.save();
+          c.globalAlpha = BACK_SHOW_THROUGH;
+          c.translate(c.canvas.width, 0);
+          c.scale(-1, 1);
+          c.drawImage(frontInk, 0, 0, c.canvas.width, c.canvas.height);
+          c.restore();
+        }
+        back?.(c, S);
+      },
     });
   };
   const p2 = panel(22, (c, S) => {
