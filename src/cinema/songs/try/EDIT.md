@@ -4,6 +4,8 @@ Storyboard: `docs/storyboard-13.md` · brief: `docs/book/13-first-try.md` · eve
 
 Builders fill in their blocks (shot table rows, shared hero API summaries, recipes); the director completes the release section.
 
+**The camera rule (the polish pass, 2026-10-23; progress `docs/progress/mv/13.md`).** Every shot holds or makes one slow, eased, motivated move; there is no handheld noise, no kick punch, no crash zoom and no whip anywhere in this film. The punk energy comes from hard cuts on the words between held framings (chosen on the FRAME's time, `sub.frameT`) and from things slamming inside a still frame. Prove a camera change with the probe: `npx tsx tools/mvqa/campath.mts --video try-3d --base http://127.0.0.1:<port> [--from s --to s] [--w 216 --h 384] > cam.jsonl` then `python3 tools/mvqa/camana.py cam.jsonl` (peaks under ~25 px/frame, no whips, no pops).
+
 ## Song order
 | time | section | builder | file |
 |---|---|---|---|
@@ -24,39 +26,38 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 + PRE (builder A)
 
-Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow, haze): `sections/a-art.ts`. Camera helpers: `sections/a-cam.ts` (`region` frames a page area above the lyric band in either aspect; `blend`, `push`, `punch` = a crash zoom on the kick, `whips` = cut-on-the-beat views keyed by start times). The TRIES history: `sections/a-tries.ts` (`aTries`, `SPIN_TO`). The page as an image for the photocopier: `sections/a-pages.ts` (`aPageArt`). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history (`aTries`) so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.** v1's and pre's page content is in `v1Page(page, T)` / `prePage(page, T)` (exported, so `aPageArt` rebuilds the same page).
+Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow, haze): `sections/a-art.ts`. Camera helpers: `sections/a-cam.ts` (`region` frames a page area above the lyric band in either aspect; `blend`, `push` = a slow creep in, `cuts` = held framings with hard cuts keyed by start times, chosen on the frame time; `punch` / `whips` / `handheld` are no longer used). The TRIES history: `sections/a-tries.ts` (`aTries`, `SPIN_TO`). The page as an image for the photocopier: `sections/a-pages.ts` (`aPageArt`). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history (`aTries`) so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.** v1's and pre's page content is in `v1Page(page, T)` / `prePage(page, T)` (exported, so `aPageArt` rebuilds the same page).
 
 ### Shot table
 | time | file | shot | copy | constants |
 |---|---|---|---|---|
 | 0–0.52 | intro.ts | S0 black, lamp off | – | `PageOpts.lampOn` = "One!" |
 | "One!" | intro.ts | S1 lamp snaps on: the top of the page, both counters, BEFORE \| AFTER | SHARED.gap, SHARED.tries | – |
-| "One," → +1.85 s | intro.ts | S2 left counter clicks TRY 2 on "four"; the slip lands | SHARED.tries.countIn, INTRO.countInNote | `SLIP`, `SLIP_AFTER_FOUR`, `S2_LEN` |
-| → 4.05 | intro.ts | S3 whip right: TRY 1 OF 1, NO RESET | FT_GAP.noReset | – |
-| 4.05–7.05 | intro.ts | S4 macro on the nib laying each header value, raking along its rule from the field's side; a whip to each next field | SHARED.header, FT_PAGE | `HEADER_T0/T1`, `MACRO` (w, wP, tilt, yaw, whip), `FIELDS` |
-| 7.05–8.0 | intro.ts | S4 pull back: the whole header held to read, the counters below | – | `HEADER_READ`, `READ` (9:16 crops to the values) |
-| 8.0–10.7 | intro.ts | S5 ride down THE GAP, kick punches | – | `LINE_T0`, `RIDE`, `KICK_PUNCH` |
-| L1 | v1.ts | S1 wide row 1 (clipping on "bridge", slip on "standing") → crash zoom onto the pen's redraw on "some" → whip up to TRIES for "fell" → back for STIFFER DECK | V1.bridge | `CLIP`, `REDRAW`, `SLIP1`, `CAM1`, `CAM_COUNTER_HOLD` |
-| L2 | v1.ts | S2 wide row 2 (cyanotype on "plane") → crash zoom to the 1903 flyer + slip 2 on "wings" → whip to TRIES for "floor" | V1.glider | `CYAN`, `WING`, `FLYER`, `SLIP2`, `CAM2` |
-| L3 | v1.ts | S3 the loop wide → a whip onto each stamp as it slams (BREAK, FIX, TRY + the LESSONS book, which fattens) | V1.loop | `LOOP`, `BOOK`, `STAMP_HOVER`, `CAM3` |
-| "try"+0.3 → "But"+0.38 | v1.ts | S3b TRIES lands on 4,000 (above the lyric band), pushing in | – | `CAM_SPIN`, `SPIN_TO` (a-tries.ts) |
-| L4 | v1.ts | S4 across the line: BREAK on "breaks"; on "no" a punch in to the pen with no hand, the blank book, slip 3 | V1.after | `RBREAK`, `PEN`, `RBOOK`, `SLIP3`, `CAM4` |
-| all of v1 | v1.ts | kicks crash-zoom the lens; stamps hit harder | – | `CAM_WHIP`, `KICK_PUNCH` |
+| "One," → +1.85 s | intro.ts | S2 left counter clicks TRY 2 on "four"; the slip lands (its main line kept on one line) | SHARED.tries.countIn, INTRO.countInNote | `SLIP`, `SLIP_LINES`, `SLIP_AFTER_FOUR`, `S2_LEN` |
+| → 4.05 | intro.ts | S3 a cut to the right counter: TRY 1 OF 1, NO RESET (a slow push) | FT_GAP.noReset | – |
+| 4.05–7.05 | intro.ts | S4 a still raking macro on each field while the pen writes it, a hard cut to the next field: only the two jokes are written on screen (PROJECT: EVERYTHING, WITNESSED BY: NOBODY, IF IT GOES WRONG; DATE and PAGE already filled in). Short shutter + 24 samples so the nib is crisp | SHARED.header, FT_PAGE | `HEADER_T0/T1`, `WRITE`, `MACRO` (padX, wMinL/P, h/hP, tilt/tiltP, yaw/yawP, dyL/dyP, lead, creep, aperture), `MACRO_FIELD`, `MACRO_SHUTTER`, `MACRO_SAMPLES` |
+| 7.05–8.0 | intro.ts | S4 a cut to the whole header held to read, the counters below (slow push) | – | `HEADER_READ`, `READ` (9:16 crops to the values) |
+| 8.0–10.7 | intro.ts | S5 a slow crane down THE GAP from BEFORE \| AFTER, at rest as v1 starts | – | `LINE_T0`, `RIDE` (y0 → y1, tilt → tilt1, aperture) |
+| L1 | v1.ts | S1 wide row 1 (clipping on "bridge", slip on "standing") → a cut to the pen's redraw on "some" → a cut to TRIES for "fell"; each held with a slow creep | V1.bridge | `CLIP`, `REDRAW`, `SLIP1`, `CAM1`, `CAM_CREEP`, `CUT_LEAD` |
+| L2 | v1.ts | S2 wide row 2 (cyanotype on "plane") → a cut to the 1903 flyer + slip 2 on "wings" → a cut to TRIES for "floor" | V1.glider | `CYAN`, `WING`, `FLYER`, `SLIP2`, `CAM2` |
+| L3 | v1.ts | S3 the loop held wide while BREAK, FIX, TRY slam (+ the LESSONS book, which fattens); lyric in light type on the desk | V1.loop | `LOOP`, `BOOK`, `STAMP_HOVER`, `CAM3` |
+| "try"+0.3 → "But"+0.38 | v1.ts | S3b TRIES lands on 4,000, pushing in (9:16: the lyric high over the dark desk) | – | `CAM_SPIN`, `SPIN_TO` (a-tries.ts) |
+| L4 | v1.ts | S4 across the line, the right side held with a slow push: BREAK on "breaks", the pen with no hand, the blank book, slip 3 on "no"; lyric in light type on the desk | V1.after | `RBREAK`, `PEN`, `RBOOK`, `SLIP3`, `CAM4`, `CAM4_PUSH` |
 | P1 | pre.ts | S1 the rack drawn, small glow on "AI's", WEAK · CONTAINED · FIXABLE on "weak" | PRE.before | `RACK`, `SMALL_GLOW`, `BEFORE_STAMP`, `TUBES`, `WRENCH`, `DIM_SMALL` |
-| "After" → "all" | pre.ts | S2a the same rack, vast, inked across the right half, the glow standing behind it + a pool of blue; crash zoom onto SMARTER THAN US · CAN'T BE CORRECTED on "smarter" | PRE.after | `BIG_RACK`, `BIG_GLOW`, `DIM_BIG`, `AFTER_STAMP`, `LABEL_CAM`, `S2_CAM.vast` |
-| "all" → "change" | pre.ts | S2b the reach, lit warm from the lamp's side, the wrench held like a pointer | – | `REACH`, `HAND_LIGHT`, `S2_CAM.reach` |
-| "change" +0.62 s | pre.ts | S2c insert: the wrench slips out of the fingers into the blue (tinted, gone) | – | `INSERT`, `INSERT_LEN` |
-| → "Every" | pre.ts | S2d the camera follows the empty hand back across the line | – | `S2_CAM.reach` |
-| P3 | pre.ts | S3 checklists land on "Every / safety / test / run", ticked; PASSED on "before"; pan right; the slip lands mid-pan high on the blank side | PRE.checklist, PRE.slip | `CHECKS`, `CHECK_W/H`, `SLIP`, `SLIP_AFTER_BEFORE` |
-| P4 | pre.ts | S4 push into TRY 1 OF 1 (the slip still in frame as it starts), jolt on "counts" | – | `PUSH` |
+| "After" → "smarter" | pre.ts | S2a the same rack, vast, inked across the right half, the glow standing behind it + a pool of blue (a slow drift) | PRE.after | `BIG_RACK`, `BIG_GLOW`, `DIM_BIG`, `S2_CAM.vast` |
+| "smarter" → "all" | pre.ts | a cut in to SMARTER THAN US · CAN'T BE CORRECTED as it slams (a slow push) | PRE.after | `AFTER_STAMP`, `LABEL_CAM` |
+| "all" → "Every" | pre.ts | S2b the reach held wide (one slow push): the hand, lit warm from the lamp's side, carries the wrench across the line; on "change" the wrench is pulled out of its fingers, up and away into the blue, and dwindles; the hand comes back empty | – | `REACH`, `HAND_LIGHT`, `REACH_CAM`; the lost wrench's flight `LOSE` and the sleeve `SLEEVE_COLOR` in `heroes/ft-gap.ts` |
+| P3 | pre.ts | S3 checklists land on "Every / safety / test / run", ticked; PASSED on "before"; a cut to the blank right side as "side" is sung; the slip lands | PRE.checklist, PRE.slip | `CHECKS`, `CHECK_W/H`, `SLIP`, `SLIP_AFTER_BEFORE`, `BLANK_CUT`, `BLANK_X` |
+| P4 | pre.ts | S4 one slow push into TRY 1 OF 1 (16:9: it ends on the counter with the slip below it, above the lyric) | – | `PUSH` (9:16), `PUSH_L` / `PUSH_FROM_L` (16:9), `PUSH_FROM`, `PUSH_APERTURE` |
 
 ### Recipes
 - **Change any word:** `copy.ts` › A block (or SHARED via the director). Reload.
 - **Move a clipping, slip or stamp:** its constant at the top of the section file (page cm: x right, y up the page; THE GAP is x = 0).
 - **Retime a hit:** it's keyed to a word in `a-time.ts`; change which word (e.g. `T.fell` → `T.before`), not seconds.
 - **Change the TRIES history:** `a-tries.ts` (one place; every section and `aPageArt` replay it). Tell B the final value.
-- **A shot too tight/loose:** its named camera at the top of the section (`CAM1…CAM4`, `CAM_SPIN` in v1; `S2_CAM`, `LABEL_CAM`, `INSERT`, `PUSH` in pre; `MACRO`, `READ` in intro): `[cx, cy, w, h, { tilt, yaw, low, pw }]` = the page area framed (cm), the lens angle, the share kept for the lyrics, the 9:16 width.
-- **Retime a whip/crash zoom:** the start times in that shot's `whips([...], [times])` call (keyed to words); its length `CAM_WHIP`; the kick's punch `KICK_PUNCH`.
+- **A shot too tight/loose:** its named camera at the top of the section (`CAM1…CAM4`, `CAM_SPIN` in v1; `S2_CAM`, `LABEL_CAM`, `REACH_CAM`, `PUSH` / `PUSH_L` in pre; `MACRO`, `READ`, `RIDE` in intro): `[cx, cy, w, h, { tilt, yaw, low, pw }]` = the page area framed (cm), the lens angle, the share kept for the lyrics, the 9:16 width.
+- **Retime a cut:** the start times in that shot's `cuts([...], [times])` call (keyed to words; `CUT_LEAD` lands it just before the word); how far each held framing creeps in: `CAM_CREEP`.
+- **The header's macro:** which fields are written on screen: `WRITE` (the others are pre-filled); the framing per field `MACRO_FIELD`.
 - **The vast glow:** `BIG_GLOW` (size, gain, layers, `back` = how far behind the rack it stands, `pool` = the blue on the paper); the lamp's dimmer `DIM_BIG`; the hand's light `HAND_LIGHT`.
 - **The lamp:** `LAMP_INTENSITY` / `LAMP_COLOR` in `heroes/ft-page.ts`; the grade: `deskGrade`.
 
@@ -73,7 +74,7 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 - `page.ink(text | strokes, { x, y, size, t0, t1, color, weight, align, rot, until })` → the pen draws it (block capitals in the single-stroke font, or your own `[x, y][][]` polylines in page cm). `ink.penAt(t)`; `page.penFollow(ink)`; `page.penRest(x, y, rot, t, until?)` (the pen lying, with its shadow).
 - `page.stamp(text | canvas, { x, y, w, h, t, rot, color, tool, hover, until })` → a rubber-stamp impression landing at `t` (`tool: true` brings the wooden stamp down; `hover` = its height before/after, 10 cm); `stamp.impact(t)` for camera shake.
 - `page.paper(canvas | draw(c, w, h), { x, y, w, h, rot, t, until, tape, stock })` → a clipping/card dropping onto the page and taped down; `paper.tex.needsUpdate = true` after redrawing.
-- `page.tape({ x, y, len, rot, t })`, `page.writeHeader(t0, t1)` (→ the four Inks), `page.turn(t0, dur)`, `page.lamp(t)`.
+- `page.tape({ x, y, len, rot, t })`, `page.writeHeader(t0, t1, only?)` (→ the four Inks; `only` = the fields written in the window, the rest pre-filled), `page.turn(t0, dur)`, `page.lamp(t)`.
 - **The page as an image:** `page.art(t, { px?, holes?, skip?, canvas? })` → a flat canvas of the page at song time t (print, ink up to t, stamps, papers + tape, pen, counters' faces, art layers), 30:38, header at the top; `page.artTexture(t, o)`; `page.artLayer(draw(c, S, t), { t?, until?, tag? })` adds 2D art for your 3D props. A's real page: `await aPageArt(ctx, 'v1' | 'pre', o?)` (`sections/a-pages.ts`).
 - `ftRedLine({ height, width, labels, glow })` → the red line hanging in the world, BEFORE/AFTER at its top (its own units).
 
@@ -94,10 +95,10 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 | time | shot | file | copy | constants |
 |---|---|---|---|---|
 | ch1 35.7 / ch2 82.2 → "first" | S1 SCAN: under the glass, the bar sweeps the face-down page (ch2: the probe cards on it) | `ch1-shots.ts` | `SHARED.header`, `SHARED.probes` (ch2) | `S1_CAM` |
-| "first" → "No" | S2 HOOK: FIRST on "first", TRY! on "try!"; a copy of the copy slides in on "(First try!)" | `ch1-shots.ts` | `CHORUS_KIT.hook`, `.marker` | `S2_CAM` |
-| "No" → "You" | S3 TAPE: sticker on "second", push into taped REW on "do-overs", strain on "rewind!", caption | `ch1-shots.ts` | `CHORUS_KIT.cassette/sticker`, `CH1.tapeCap` / `CH2.tapeCap` | `S3_CAM`, `S3_PUSH_LEAD` |
-| "You" → "First" | S4 PILE: close on COPIES: ∞, pull back over the pile, truck across the red line, push into COPIES: 1 | `ch1-shots.ts` | `SHARED.copier`, `CH1.pileCap` / `CH2.pileCap` | `S4_CAM`, `S4_PUSH`; pile `PILE_BASE`, `COPIES_PER_BEAT` (ch1.ts / ch2.ts) |
-| "First" → end | S5 GANG: the hook slams again; a NOBODY per "Nobody" (ch1 3, ch2 1), then down in front of both counters | `ch1-shots.ts` | `CHORUS_KIT.stamp`, `CH1.nobodyCap` | `S5_CAM`, `S5_AIM`, `S5_REVEAL`; `STAMPS` (ch1.ts / ch2.ts); stamp spots `STAMP_AT` (ch1-set.ts) |
+| "first" → "No" | S2 HOOK: FIRST on "first", TRY! on "try!"; a copy of the copy slides in on "(First try!)" (a slow creep) | `ch1-shots.ts` | `CHORUS_KIT.hook`, `.marker` | `S2_CAM` |
+| "No" → "You" | S3 TAPE: the deck held wide, the sticker on "second" (it reads whole: TRY 1 OF 1, ALSO ONLY GETS ONE SHOT); a cut in to the taped REW key on "do-overs"; strain on "rewind!"; caption | `ch1-shots.ts` | `CHORUS_KIT.cassette/sticker`, `CH1.tapeCap` / `CH2.tapeCap` | `S3_CAM`, `S3_CUT_LEAD`, `S3_CREEP`; the sticker's place `STICKER` (ft-chorus.ts) |
+| "You" → "First" | S4 PILE: close on COPIES: ∞; a cut on "want" to the desk (the pile, the red line ahead; one slow truck); a cut on "other" to COPIES: 1 | `ch1-shots.ts` | `SHARED.copier`, `CH1.pileCap` / `CH2.pileCap` | `S4_CAM` (x0 → x1), `S4_CUT_LEAD`, `S4_CREEP`; pile `PILE_BASE`, `COPIES_PER_BEAT` (one a beat: more made a smear of ghost sheets) |
+| "First" → end | S5 GANG: the hook slams again; a NOBODY per "Nobody" (ch1 3, ch2 1), a slow pull back after each; then a cut down in front of both counters | `ch1-shots.ts` | `CHORUS_KIT.stamp`, `CH1.nobodyCap` | `S5_CAM`, `S5_PULL`, `S5_AIM`, `S5_REVEAL`; `STAMPS` (ch1.ts / ch2.ts); stamp spots `STAMP_AT`, `STAMP_MARGIN` (ch1-set.ts: the first lands below the marker scrawl; every stamp is kept on the sheet) |
 
 Shot cuts are chosen from frame time in `shotAt()` (ch1-shots.ts), each keyed to its line's first word. The left counter clicks on every beat from `CH1_LEFT_BASE` (ch1.ts; ch2 counts on from it).
 
@@ -127,13 +128,13 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 | time | shot | what | copy | constants (v2.ts) |
 |---|---|---|---|---|
 | 56.4 → "Mars" | S1 SPACE | the red line in space, Earth left of it; the probe crosses on "launched" and is gone; the wrench tumbles in on "Nobody's" and settles right of the line | `V2.spaceCap`, `V2.space` | `S1_CAM`, `S1_APERTURE`, `WRENCH` (frame-relative `sx`/`sy`/`d` per aspect) |
-| "Mars" → "Climate" | S2 OBSERVER | patch close; the card flips over the line on "eight"; price on "million"; the valve leaks; RUPTURE on "boom" | `SHARED.probes.observer`, `V2.report` | `ROWS[0]`, `flipT`, `priceT`, `PRICE` |
+| "Mars" → "Climate" | S2 OBSERVER | patch close (a slow drift); a cut out wide as the card flips over the line on "eight"; a cut in on the report; price on "million"; the valve leaks; RUPTURE on "boom" | `SHARED.probes.observer`, `V2.report` | `ROWS[0]`, `flipT`, `priceT`, `PRICE`, `ROW_CUT` (wide, back, creep) |
 | "Climate" → "Polar" | S3 CLIMATE | flip on "pounds"; red and blue paths diverge; BURNED UP? / SKIPPED OFF? | `SHARED.probes.climate` | `ROWS[1]` |
 | "Polar" → "Viking" | S4 POLAR | flip on "legs"; LANDED! in midair, ENGINE OFF, falls on "ground" | `SHARED.probes.polar` | `ROWS[2]` |
-| "Viking" → "Crafted" | S5 VIKING | flip on "got": the twine pulls taut from Earth (LINE HOME); the update rides it (portrait: the camera rides with it); the antenna turns on "turned"; the gang's line: the twine slips and falls slack | `V2.viking` | `EARTH`, `DISH_TURN`, `VIKING_RIDE`, `PORTRAIT_AIM` |
+| "Viking" → "Crafted" | S5 VIKING | flip on "got": the twine pulls taut from Earth (LINE HOME); the update rides it (portrait: one slow move with it); the antenna turns on "turned"; a cut back on "round" for the gang's line: the twine slips and falls slack; lyric in light type (the row lies at the page's foot) | `V2.viking` | `EARTH`, `DISH_TURN`, `VIKING_RIDE`, `ROW_CUT.home`, `PORTRAIT_AIM` |
 | "Crafted" → "And" | S6 CRAFTED | the meter drops and swings to 100; the pen draws one bolt with every size; a blue UNDERSTOOD stamp per card on "best", "had", "knew", "bolt" | `V2.meter`, `V2.bolt`, `V2.stamp.understood` | `METER`, `METER_UP`, `BOLT`, `UNDERSTOOD`, `understoodT` |
 | "And" → "AI" | S7 FELL | four wooden stamps at once on "fell": LOST + date; a red flash | `V2.stamp.lost/dates` | `LOST` |
-| "AI" → 82.2 | S8 GROWN | the tangle grows over AFTER on "grown"; the meter swings to 0; 0.000% on "knows"; the slip pasted over the bolt on "single" | `V2.tangle`, `V2.stamp.grown`, `V2.grownCap` | `TANGLE`, `GROW_TAIL`, `TANGLE_DIM`, `TANGLE_BLOOM`, `ZERO`, `SLIP`, `TANGLE_LABEL` |
+| "AI" → 82.2 | S8 GROWN | down low beside the meter: the tangle grows over AFTER on "grown"; the meter swings to 0; a cut back out to the whole page on "knows" (0.000%); the slip pasted over the bolt on "single" | `V2.tangle`, `V2.stamp.grown`, `V2.grownCap` | `TANGLE`, `GROW_TAIL`, `TANGLE_DIM`, `TANGLE_BLOOM`, `ZERO`, `SLIP`, `TANGLE_LABEL`, `END_CUT` |
 
 **Recipes.**
 - Change a word on a card, tag, stamp, the dial or the slip: `copy.ts` › `V2` (facts: `SHARED.probes`, the director's block).
@@ -143,7 +144,8 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 - A patch: `DESIGNS` in `v2-patch.ts` (regions: shape, thread colour, stitch); the orbiter motif is `orbiter(x, y, rot, scale, wing)`.
 - The tangle's glow: `v2-grown.ts` (`uEmit`, `uCher`, the point light) and `TANGLE_DIM` / `TANGLE_BLOOM` in v2.ts. Its shape: `TANGLE` (the mound) and the colonize call.
 - The bolt drawing: `v2Bolt()` in v2.ts (strokes in cm from `BOLT`, word-keyed); keep it inside `SLIP` so the slip covers it in S8.
-- A camera: `rowCam` (S2–S5: patch → wide over the flip → the report; portrait aims `PORTRAIT_AIM` up), `endCam` (S6–S8), `S1_CAM` (space).
+- A camera: `rowCam` (S2–S5: patch → a cut out wide over the flip → a cut in on the report, `ROW_CUT`; portrait aims `PORTRAIT_AIM` up), `endCam` (S6–S8, `END_CUT`), `S1_CAM` + `S1_PAN_DELAY` (space).
+- Which shots print the lyric light (the band on the dark desk): `darkBand()` in v2.ts.
 
 **Re-render** (dev server at 127.0.0.1:5178; Node 20+):
 ```bash
@@ -157,7 +159,7 @@ npx tsx render/qa-fit.ts --video try-3d --from 56.4 --to 82.2            # and -
 
 **Files.** `sections/v3.ts` (the section: setup, posing, `cameraAt()` with every framing, the lyric looks), `v3-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `v3-type.ts` (letterpress: the glyph atlas of REVERSED letters, `TypeTray` beech cases with a brass card holder, instanced `Sorts` with inked relief faces, `dropPose` / `tumblePose`, `cardCanvas`), `v3-odometer.ts` (the brass odometer: 20 ivory wheels, engraved plaque and strip), `v3-art.ts` (the 2026 clipping, the blue wash, pen strokes, the sealed box with its skip, the search and exit paths). Words: `copy.ts` › `V3` (+ `SHARED.overflow`, `SHARED.rules`). Built on A's `FtPage` / `FtGap` (page cm; THE GAP is x = 0) and A's typed slips and glow sprites (`a-art.ts` `slipDraw`, `glowSprite`, `glowMaterial`).
 
-**Layout (page cm, z out of the paper):** the 256-slot tray `TRAY` on the BEFORE half, the spill squares under its front rim (`ROW_A_DROP`, `ROW_B_DROP`), the odometer on the desk left of the pad (`ODO_AT`), the four rule trays on the AFTER half (`RULES`, `RULE_RAIL`), the clipping and the sealed box low on the BEFORE half (`CLIP`, `BOX`, `ESCAPE_END`), slips `SLIP1/4/6`, stamps `HIJACK_STAMP`, `CRASH_STAMPS`, `FOUND_STAMP`. Light: the low raking key `RAKE` (real shadows: v3 switches the renderer's shadow map on), `ODO_FILL`, the lamp dimmer `LAMP_DIM` / `DIM_SEARCH` / `DIM_RULES`.
+**Layout (page cm, z out of the paper):** the 256-slot tray `TRAY` on the BEFORE half, the spill squares under its front rim (`ROW_A_DROP`, `ROW_B_DROP`), the odometer on the desk left of the pad (`ODO_AT`), the four rule trays on the AFTER half (`RULES`, `RULE_RAIL`), the clipping and the sealed box low on the BEFORE half (`CLIP`, `BOX`, `ESCAPE_END`), slips `SLIP1/4/6`, stamps `HIJACK_STAMP`, `CRASH_STAMPS`, `FOUND_STAMP`. Light: the low raking key `RAKE` (real shadows: v3 switches the renderer's shadow map on), `ODO_FILL`, the lamp dimmer `LAMP_DIM` / `DIM_SEARCH` / `DIM_RULES`. The camera holds each framing with a slow drift (no shake, no kick push). The falling, tumbling and spilling sorts and the rule trays dropping in render with more samples and a shorter shutter (`BUSY`, `busyAt()` at the foot of v3.ts).
 
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
@@ -207,29 +209,29 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 ### Shot table
 | time (word) | file | shot | copy | constants |
 |---|---|---|---|---|
-| br start → "A" (B2) | br.ts / br-world.ts | S1 PROBE: Viking's lander drifting off right of the line, its cut antenna cord with the tag; the AI's blue light on "AI's"; Earth on the BEFORE side; card I | `BR.probe.tag`, `BR.curses` | `CAM.S1`, `SET.probe`, `poseProbe` |
+| br start → "A" (B2) | br.ts / br-world.ts | S1 PROBE: Viking's lander drifting off right of the line, its cut antenna cord with the tag; the AI's blue light on "AI's"; Earth on the BEFORE side; card I (16:9: below BEFORE \| AFTER) | `BR.probe.tag`, `BR.curses` | `CAM.S1`, `SET.probe`, `poseProbe`, `CURSE_Y_L` (br-hud.ts) |
 | B2 → B3 | br.ts | S2 GAUGE: the needle climbs on "reactor", hesitates, chooses on "think"; slate NEXT · No. 14 | `BR.gauge`, `BR.next14` | `CAM.S2`, `needleValue` |
-| B3 → B4 | br.ts | S3 LOCK: padlock cutaway; a pin set on "picked / something / smarter / than" (PICKED stamps on the rule tags); the plug turns and the shackle springs on "locksmith" | `SHARED.rules`, `BR.lock` | `CAM.S3`, `LOCK`, `lockState` |
+| B3 → B4 | br.ts | S3 LOCK: padlock cutaway; a pin set on "picked / something / smarter / than" (PICKED stamps on the rule tags); a cut up and back on "locksmith": the plug turns and the shackle springs | `SHARED.rules`, `BR.lock` | `CAM.S3`, `LOCK_CUT`, `LOCK`, `lockState` |
 | B4 → B5 | br.ts | S4 GROWN: the tangle; push on "know"; surge on "grown"; UNDERSTOOD 0.000%; card IV | `BR.grown` | `CAM.S4`, `poseGrown` |
-| B5 → "alone" end | br.ts | S5 ALCH: medium on him → the reactor → space → both counters rise in on "first try" → far out on "alone"; caption + slate THEN · No. 15 | `BR.alch`, `BR.alchCap`, `BR.next15` | `S5_KEYS` (keyed to words; 9:16 framed so the robe clears the words), `COUNTER_SCALE`, `ALCH_FACE` (br-world: face/beard lift, hood opening) |
+| B5 → "alone" end | br.ts | S5 ALCH: him and the reactor whole (both aspects framed so the read-along lies on space, not the robe) → space → both counters rise in on "first try" → far out on "alone"; caption + slate THEN · No. 15 | `BR.alch`, `BR.alchCap`, `BR.next15` | `S5_KEYS` (keyed to words), `COUNTER_SCALE`, `ALCH_FACE` (br-world: face/beard lift, hood opening) |
 | → br end | br-flood.ts | S6 FLOOD: the red line bleeds across A's page until the frame is red | – | `FLOOD_LAG`, `FLOOD_DONE`, `FRONT_MAX`, `CAM.l/p` (br-flood) |
 | "NOBODY" → "It's" | final-poster.ts | P POSTER: a word slammed per onset; the slip lands on "BE"; the printed loud-hailer (paper cone, halftone shade) shouts at TRY | `SHARED.poster`, `FINAL.poster` | `LAYOUT` (word rects, `hailer`, `note`), `NOTE_ON`, `POSTER_PUSH` |
 | "It's" → "first" | final.ts | F1 SCAN: the poster face down under the copier's glass, the light bar | – | `F1_CAM` |
 | "first" → "No" | final.ts | F2 HOOK: the poster's photocopy (red → toner), FIRST TRY! slams, the echo copy | `CHORUS_KIT.hook` | `F2_CAM` |
 | "No" → "You" | final.ts / final-set.ts | F3 REWIND: the film's pages slap down a beat apart, backwards (poster, alchemist, lock, 2026, the odds, C's real v2 page via `v2PageArt`, A's pre and v1 pages); HUD REWIND; tape NO REWIND on "rewind!" | `FINAL.rewind` | `F3_CAM`, `REWIND_PAGES`, `FPLACE.stack` |
-| "You" → "First" | final.ts | F4 CROSSING: opens wide on the BEFORE side with THE GAP and its post in the right third, cranes down behind the AI by "counts", through THE GAP on "other"; plate → RETRIES 0 on "side"; words print light; the caption from just after the cut | `FINAL.crossCap`, `SHARED.tries.rightFinal` | `F4_WIDE`, `AI_X`, `F4_CAM`, `CROSS_CAP_IN`, `FPLACE.aiFrom/aiTo/post` |
+| "You" → "First" | final.ts | F4 CROSSING: opens wide on the BEFORE side with THE GAP and its post in the right third and makes one slow move down and across the line to the right counter while the AI's light travels through THE GAP on "other" (its path in front of the counters); plate → RETRIES 0 on "side"; words print light; the caption from just after the cut | `FINAL.crossCap`, `SHARED.tries.rightFinal` | `F4_WIDE` → `F4_END`, `AI_X`, `CROSS_CAP_IN`, `FPLACE.aiFrom/aiTo/post` |
 | "First" → "Nobody" | final.ts | F5 AFTER: the right counter; FIRST TRY! slams in front of it | `CHORUS_KIT.hook` | `F5_CAM`, `FPLACE.hookAfter` |
-| "Nobody" → scat | final.ts | F6 NOBODY across the photocopied poster | `CHORUS_KIT.stamp` | `F6_CAM` |
+| "Nobody" → scat | final.ts | F6 NOBODY across the photocopied poster (inked twice, so the poster's white type doesn't show through the word) | `CHORUS_KIT.stamp` | `F6_CAM`; the stamp `FPLACE.stampAfter` (final-set.ts) |
 | scat → "Nobody" (2) | final.ts | F7 SCAT: both counters; the left spins out and stops dead; the right never moves | `FINAL.scatCap` | `F7_CAM`, `SPIN_IN`, `SPIN_STOP` |
 | "Nobody" (2) → +0.35 | final.ts | F8 LAST: down on the pad, A's stamp tool brings down the last NOBODY | `CHORUS_KIT.stamp` | `END_CAM`, stamp spot in `setup` (`page.stamp`) |
-| → 180 | final-end.ts | END: the verdict slip and the next/title slip on the pad, both counters on it | `SHARED.endCard` | `END`, `END_LAND`, `END_CAM` |
+| → 180 | final-end.ts | END: the verdict slip and the next/title slip on the pad, both counters on it (the desk's glowing line is hidden here: on the pad the margin line is THE GAP) | `SHARED.endCard` | `END`, `END_LAND`, `END_CAM` |
 
 ### Recipes
 - **Change a word:** `copy.ts` › `BR` / `FINAL` (or SHARED via the director). Canvas words are SETUP: reload.
 - **Retime a hit:** keyed to words in `e-time.ts` / B's `chorusTimes`; change which word (e.g. the lock's pins use `[T.picked, T.something, T.smarter, T.than]` in `lockState`), not seconds.
 - **A woodcut part too white or too black:** its `woodMat` options in `br-world.ts` (`dim` darkens, `lift` brightens, `freq` = cut density, `warp` = how much the cuts wander, default 0.38); the whole print's tone curve is `pow(tone, 1.7)` in `br-wood.ts`; the cutter's hand (each cut's `chisel` taper and weight, its `jog` off its slot, the `rag` of its edge) is in the same shader; the key light is `woodLight()`.
 - **A counter's top too hot under the lamp (flood, end card):** `PAD_STEEL` in `final-set.ts` (`env`, `tone`, least `rough`, most `metal`).
-- **Move a camera:** `CAM.S*` / `S5_KEYS` (br.ts), `F*_CAM` / `END_CAM` (final.ts); 16:9 `l`, 9:16 `p`.
+- **Move a camera:** `CAM.S*` / `S5_KEYS` / `LOCK_CUT` (br.ts), `F*_CAM` / `F4_WIDE` / `F4_END` / `F3_CREEP` / `END_CAM` (final.ts); 16:9 `l`, 9:16 `p`. No shot has handheld noise, kicks or rolls: keep it that way (the user's rule).
 - **The poster's layout:** `LAYOUT.land` / `.port` in `final-poster.ts` (rects are fractions of the sheet; keep 5% margins).
 - **The counters:** the final's schedule is in `final.ts` setup (beat clicks from B's count, the scat spin, the relabel on "side"); the bridge's in `br.ts` setup.
 
@@ -264,11 +266,6 @@ npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --
 npx tsx render/frames.ts --video try-3d --at 14.3,42.8,74.0,105.0,136.5,161.0 --w 1080 --h 1920 --out /tmp/ft-p
 ```
 
-## Open for r2 (from the builders' notes, `docs/progress/13-notes/`, and the director)
-- br (136.5, 16:9): the lyric's second line sits over the alchemist's white-line robe (E).
-- v2 (77.4): "Crafted by the best we had" in dark ink at the frame's dark left edge (C).
-- final: the rewind's lyric is dark ink over mixed desk and paper; BEFORE | AFTER is clipped by the paper margin at the top of the probe shot; the crossing caption could slap on like the other slips (E).
-- ch2's photocopy: the cards' thin typed report text is faint (C/B).
-- v2: the grown tangle could be a more saturated blue (C).
-- v1 (9:16): the row-3 shots leave the bottom third as dark desk; the macro pen is a stack of ghosts in stills (A).
-- v3 (9:16): S7 has a lot of empty desk under the lyric; the escape's trailing line could glow bluer (D).
+## Open (after the 2026-10-23 polish pass; the live list is `docs/progress/mv/13.md`)
+- Fixed in the polish pass: br 136.5 lyric over the robe; v1 9:16 row-3 shots (light lyrics on the desk); BEFORE | AFTER clipped in the probe shot.
+- Still open: v2 (77.4) "Crafted by the best we had" over the dark left edge; the final rewind's lyric over mixed desk and paper; ch2's photocopied typed report text faint; v2 tangle saturation; v3 9:16 S7 empty desk.
