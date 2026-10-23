@@ -29,10 +29,14 @@ const CAL_LEAD = 0.85;
 /** the paper's spin-in starts this long before "Today" and lasts SPIN s */
 const PAPER_LEAD = 0.06;
 const SPIN = 0.75;
-/** the camera reads down from the headline to the photo, keyed to "broke" */
-const READ_DOWN = { lead: 0.25, dur: 1.1 };
+/** the camera reads down from the headline to the photo, keyed to "broke" (r2: a slower read, 2 s from just after the
+ *  spin; r1 took 1.1 s, up to 48 px a frame) */
+const READ_DOWN = { lead: 0.7, dur: 2.0 };
 /** the tea table from this long before "And its makers" */
 const TEA_LEAD = 0.1;
+/** the push in on the doily's bow for "sweet": from this long before the word to this long after (s; r1 0.5 → 0.2, up
+ *  to 34 px a frame) */
+const BOW_IN = { lead: 1.0, after: 0.25 };
 /** the calendar's framing: the look-at height and the camera's distance per aspect (m) */
 const CAL_SHOT = { y: 0.1, land: 0.52, port: 0.66 };
 /** the calendar shot's shutter (fraction of a frame) */
@@ -145,7 +149,7 @@ const section: CinemaSection = {
         const at = mid.clone().add(new THREE.Vector3(0, P ? -0.02 : -0.035, 0));
         const off = P ? new THREE.Vector3(0.02, 0.1, 1.2 - 0.25 * push) : new THREE.Vector3(0.05, 0.12, 0.9 - 0.16 * push);
         // the bow: in on the card for "sweet"
-        const bowK = minJerk(seg(t, T.sweet - 0.5, T.sweet + 0.2));
+        const bowK = minJerk(seg(t, T.sweet - BOW_IN.lead, T.sweet + BOW_IN.after));
         const pos = at.clone().add(off);
         const atB = at.clone().lerp(card0.clone().add(new THREE.Vector3(0, 0.04, 0)), bowK * 0.55);
         const posB = pos.clone().lerp(atB.clone().add(new THREE.Vector3(0.02, 0.05, P ? 0.75 : 0.55)), bowK * 0.55);
