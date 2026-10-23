@@ -2,9 +2,11 @@ import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {sigmoid} from './model.ts';
 import {NeuronRoomResult} from './NeuronRoomResult.tsx';
 import {NeuronResponseCurve} from './NeuronResponseCurve.tsx';
+import {NeuronInputEffect} from './NeuronInputEffect.tsx';
+import {changeNeuronInput,createNeuronInputState,toggleNeuronDaylight,type NeuronLightingValues} from './neuron-input-effect-model.ts';
 import './neuron.css';
 
-const INITIAL=[1,.35,3,-3,-1];
+const INITIAL:NeuronLightingValues=[1,.35,3,-3,-1];
 const PARAMETERS=[
   {index:2,label:'Presence weight',explain:'How much does someone being here raise the lamp command? Zero ignores this reading; a negative value reverses its effect.'},
   {index:3,label:'Daylight weight',explain:'A negative value makes more daylight lower the lamp command. At zero, the lamp ignores daylight.'},
@@ -19,7 +21,8 @@ const STAGES=[
 const f=(v:number,d=2)=>(Math.abs(v)<.5*10**-d?0:v).toFixed(d).replace('-','−');
 
 export function NeuronDemo(){
-  const [values,setValues]=useState(INITIAL),[selected,setSelected]=useState(3);
+  const [lighting,setLighting]=useState(()=>createNeuronInputState(INITIAL)),[selected,setSelected]=useState(3);
+  const {values,previous}=lighting;
   const [responseReset,setResponseReset]=useState(0);
   const [stage,setStage]=useState(0),[playing,setPlaying]=useState(false),[traceOpen,setTraceOpen]=useState(false),[mathOpen,setMathOpen]=useState(false),[reduced,setReduced]=useState(false);
   const id=useId().replace(/:/g,''),mechanism=useRef<HTMLDivElement>(null),working=useRef<HTMLDivElement>(null);
@@ -39,10 +42,10 @@ export function NeuronDemo(){
   },[mathOpen,traceOpen]);
   useEffect(()=>{if(mathOpen&&traceOpen)reveal();},[mathOpen,traceOpen]);
   useEffect(()=>{if(!playing||reduced)return;const timer=setTimeout(()=>{if(stage<3)setStage(stage+1);else setPlaying(false);},2600);return()=>clearTimeout(timer);},[playing,stage,reduced]);
-  function change(index:number,value:number){setPlaying(false);setValues(old=>old.map((v,i)=>i===index?value:v));}
+  function change(index:number,value:number){setPlaying(false);setLighting(old=>changeNeuronInput(old,index,value));}
   function reveal(){working.current?.scrollIntoView({block:'start',behavior:'instant'});}
   function chooseStage(value:number){setPlaying(false);setStage(value);reveal();}
-  function reset(){setPlaying(false);setValues([...INITIAL]);setSelected(3);setStage(0);setResponseReset(value=>value+1);}
+  function reset(){setPlaying(false);setLighting(createNeuronInputState(INITIAL));setSelected(3);setStage(0);setResponseReset(value=>value+1);}
   const miniCurve=Array.from({length:81},(_,i)=>`${i?'L':'M'}${6+i*1.1},${57-sigmoid(-8+i*.2)*48}`).join(' ');
   return <div className="nn-workbench" data-values={JSON.stringify(values)} data-sum={sum} data-output={output} data-stage={stage} data-playing={playing}>
     <section className="nn-world" aria-label="A room light controlled by two sensor readings" style={{'--nn-daylight':daylight,'--nn-lamp':output} as CSSProperties}>
@@ -81,7 +84,7 @@ export function NeuronDemo(){
         <label className="nn-daylight" htmlFor={`${id}-daylight`}><span>Daylight <output>{dayPercent}%</output></span><input id={`${id}-daylight`} aria-label="Daylight" type="range" min="0" max="1" step=".05" value={daylight} onChange={e=>change(1,Number(e.target.value))}/><span className="nn-world-ends"><span>Dark · 0</span><span>Bright · 1</span></span></label>
         <div className="nn-presence"><span>Presence sensor</span><button aria-label="Someone here" aria-pressed={presence===1} onClick={()=>change(0,presence?0:1)}><i aria-hidden="true"/>{presence?'Someone here':'Empty room'}</button><small>{presence?'1 · detected':'0 · nothing detected'}</small></div>
       </div>
-      <p className="nn-world-caption">These are readings. The rule decides how much each counts.</p>
+      <NeuronInputEffect values={values} previous={previous} onToggle={()=>{setPlaying(false);setLighting(toggleNeuronDaylight);}}/>
     </section>
     <details className="nn-math" onToggle={e=>{setMathOpen(e.currentTarget.open);if(!e.currentTarget.open)setPlaying(false);}}>
       <summary>Open the calculation <span>readings → lamp</span><b aria-hidden="true">+</b></summary>
@@ -117,7 +120,7 @@ export function NeuronDemo(){
           <summary>Every number, accounted for <span aria-hidden="true">+</span></summary>
           <div className="nn-exact-content">
             <div className="nn-arithmetic nn-response-arithmetic"><div><p className="nn-detail-kicker">EVERY NUMBER, ACCOUNTED FOR</p><dl><div><dt>Presence reading × presence weight</dt><dd>{f(presence)} × {f(w1)} = <b>{f(products[0],3)}</b></dd></div><div><dt>Daylight reading × daylight weight</dt><dd>{f(daylight)} × {f(w2)} = <b>{f(products[1],3)}</b></dd></div><div><dt>Add both, then bias</dt><dd>{f(products[0],3)} + ({f(products[1],3)}) + ({f(bias)}) = <b>{f(sum,3)}</b></dd></div><div><dt>Apply sigmoid</dt><dd>1 / (1 + e<sup>−({f(sum,3)})</sup>) = <b>{f(output,4)}</b></dd></div></dl></div>
-              <NeuronResponseCurve key={responseReset} rule={{presence,daylight,presenceWeight:w1,daylightWeight:w2,bias}} onExample={()=>{setPlaying(false);setValues([1,1,3,-3,0]);setSelected(3);setStage(0);}}/>
+              <NeuronResponseCurve key={responseReset} rule={{presence,daylight,presenceWeight:w1,daylightWeight:w2,bias}} onExample={()=>{setPlaying(false);setLighting(createNeuronInputState([1,1,3,-3,0]));setSelected(3);setStage(0);}}/>
             </div><p className="nn-boundary">Each weighted reading ranges from −3 to +3; bias ranges from −2 to +2. Calculations use full precision. Sigmoid is one possible bend; modern networks use others too. This illustration explains a small calculation, not how biological brains work. It is not a trained or optimized lighting controller.</p>
           </div>
         </details>

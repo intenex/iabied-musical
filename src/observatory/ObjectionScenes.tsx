@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { advanceMaterialLab, canContinueTask, initialSamples, toolRouteAt, type LabSettings, type Sample, type SampleStage, type ToolConstraints } from './objection-scene-model.ts';
+import { useId, useMemo, useRef, useState } from 'react';
+import { canContinueTask, toolRouteAt, type LabSettings, type Sample, type SampleStage, type ToolConstraints } from './objection-scene-model.ts';
+import { BASELINE_LAB, materialComparison, materialLabAt, materialLabTrace, materialStation, type MaterialLabTrace } from './material-lab-trace.ts';
 import './objection-scenes.css';
 import { DistributedDefense } from './DistributedDefense.tsx';
 import { ResearchFeedback } from './ResearchFeedback.tsx';
@@ -68,98 +69,83 @@ function BoundedToolScene() {
   </section>;
 }
 
-const stations = [
-  { id: 'design', name: 'Design desk', icon: 'design', stages: ['idea', 'design'] },
-  { id: 'make', name: 'Make a sample', icon: 'make', stages: ['making'] },
-  { id: 'test', name: 'Test benches', icon: 'test', stages: ['waiting', 'setup', 'observing'] },
-  { id: 'result', name: 'Observed result', icon: 'result', stages: ['result'] },
-] as const;
-const stageLabels: Record<SampleStage, string> = { idea: 'needs a design', design: 'design ready', making: 'making a specimen', waiting: 'waiting for a bench', setup: 'setting up the test', observing: 'observing the test', result: 'test recorded' };
+const materialStations = ['Design', 'Make', 'Test', 'Result'];
+const stageLabels: Record<SampleStage, string> = { idea: 'needs a design', design: 'design ready', making: 'making a specimen', waiting: 'waiting for a test bench', setup: 'setting up the test', observing: 'observing the test', result: 'test recorded' };
 
-function MaterialToken({ sample }: { sample: Sample }) {
+function MaterialMark({ sample }: { sample: Sample }) {
   const paper = sample.stage === 'idea' || sample.stage === 'design' || sample.stage === 'result';
-  return <div data-sample={sample.id} role="group" aria-label={`Material ${sample.id}: ${stageLabels[sample.stage]}`} className={`os-sample is-${sample.stage}`}>
-    <svg className="os-material-token" viewBox="0 0 62 72" aria-hidden="true">
-      {paper ? <><path className="os-token-paper" d="M9 4h31l13 13v51H9Z"/><path d="M40 4v14h13"/>
-        {sample.stage === 'result' ? <g className="os-observation-record"><path d="M18 37h25M18 45h18M18 53h23"/><circle cx="22" cy="23" r="5"/><path d="m26 27 5 5"/></g>
-          : <><path className="os-draft-outline" d="m19 30 12-7 12 7v15l-12 7-12-7Zm0 0 12 7 12-7m-12 7v15"/><path d="M17 58h28"/></>}
-      </> : <><path className="os-specimen-top" d="m10 24 21-12 21 12-21 13Z"/><path className="os-specimen-left" d="m10 24 21 13v26L10 50Z"/><path className="os-specimen-right" d="m31 37 21-13v26L31 63Z"/><path className="os-specimen-edge" d="M10 24 31 37 52 24M31 37v26"/>
-        {sample.stage === 'making' ? <g className="os-fabrication-head"><path d="M5 9h52M31 2v15"/><path d="M20 18h22"/></g> : null}
-      </>}
-      <text x={sample.stage === 'result' ? 40 : paper ? 18 : 20} y={sample.stage === 'result' ? 30 : paper ? 20 : 48}>{sample.id}</text>
-    </svg>
-    <span><b>Material {sample.id}</b><small>{stageLabels[sample.stage]}</small></span>
-  </div>;
+  return <svg className="os-trace-token" viewBox="0 0 36 40" aria-hidden="true">
+    {paper ? <><path d="M7 3h15l7 7v27H7ZM22 3v8h7"/>{sample.stage === 'result' ? <path className="os-trace-check" d="m11 23 5 5 10-12"/> : sample.stage === 'idea' ? <path className="os-trace-question" d="M14 18c0-6 10-6 10 0 0 4-6 3-6 7m0 4v1"/> : <path d="M12 17h12m-12 6h12m-12 6h7"/>}</> : <><path d="m4 13 14-8 14 8-14 8Zm0 0v16l14 8 14-8V13M18 21v16"/>{sample.stage === 'waiting' && <path className="os-trace-wait" d="M11 25h1m5 3h1m5-3h1"/>}{sample.stage === 'setup' && <path className="os-trace-setup" d="M1 17h5v15H1m34-15h-5v15h5"/>}{sample.stage === 'observing' && <g className="os-trace-observing"><path d="M8 25q10-13 20 0-10 13-20 0Z"/><circle cx="18" cy="25" r="3"/></g>}</>}
+  </svg>;
 }
 
-function TestBenches({ samples, count }: { samples: Sample[]; count: 1 | 2 }) {
-  const occupied = samples.filter(sample => sample.stage === 'setup' || sample.stage === 'observing');
-  const waiting = samples.filter(sample => sample.stage === 'waiting');
-  return <div className="os-bench-area">
-    <div className={`os-bench-rack os-benches-${count}`}>{Array.from({ length: count }, (_, index) => {
-      const sample = occupied.find(item => item.bench === index + 1);
-      return <div key={index} className="os-bench-slot" data-bench={index + 1} data-state={sample?.stage ?? 'empty'}>
-        <span className="os-bench-label">Bench {index + 1}</span>
-        <div className="os-bench-fixture"><i className="os-clamp os-clamp-left" aria-hidden="true"/><i className="os-clamp os-clamp-right" aria-hidden="true"/>
-          {sample ? <MaterialToken sample={sample}/> : <span className="os-empty-socket" aria-label={`Bench ${index + 1} is available`}>Open socket</span>}
-          {sample?.stage === 'observing' ? <i key={sample.id} className="os-probe-pass" aria-hidden="true"/> : null}
-        </div>
-      </div>;
-    })}</div>
-    {waiting.length > 0 ? <div className="os-bench-waiting"><span>Waiting outside the occupied bench</span><div>{waiting.map(sample => <MaterialToken key={sample.id} sample={sample}/>)}</div></div> : null}
+function MaterialLane({ trace, baseline, step, selected, onSelect }: { trace: MaterialLabTrace; baseline: boolean; step: number; selected: string; onSelect: (id: string) => void }) {
+  const samples = materialLabAt(trace, step);
+  const results = samples.filter(sample => sample.stage === 'result').length;
+  const sample = samples.find(item => item.id === selected)!;
+  const description = `${trace.settings.quickDesign ? 'Designs together' : 'Designs one at a time'} · ${trace.settings.benches === 1 ? 'one test bench' : 'two test benches'}`;
+  return <section className={`os-trace-lane${baseline ? ' is-baseline' : ''}`} aria-label={`${baseline ? 'Starting' : 'Changed'} lab`} data-lab={baseline ? 'baseline' : 'changed'} data-results={results}>
+    <header><div><h4>{baseline ? 'Starting lab' : 'Changed lab'}</h4><p>{description}</p></div><p className="os-trace-count"><strong>{results}<span> / 3</span></strong><span>results</span></p></header>
+    <div className="os-trace-track-head" aria-hidden="true"><span/>{materialStations.map(station => <span key={station}>{station}</span>)}</div>
+    <div className="os-trace-tracks">{samples.map(item => <button key={item.id} type="button" className="os-trace-track" data-stage={item.stage} aria-pressed={selected === item.id} aria-label={`Follow material ${item.id}: ${stageLabels[item.stage]}${item.bench ? `, bench ${item.bench}` : ''}`} onClick={() => onSelect(item.id)}>
+      <span className="os-trace-id">{item.id}</span>{materialStations.map((station, index) => <span className="os-trace-cell" aria-hidden="true" data-current={materialStation(item.stage) === index} key={station}>{materialStation(item.stage) === index && <span className={`os-trace-piece is-${item.stage}`}><MaterialMark sample={item}/>{item.bench && <small>{item.bench}</small>}</span>}</span>)}
+    </button>)}</div>
+    <p className="os-trace-selected"><strong>Material {selected}:</strong> {stageLabels[sample.stage]}{sample.bench ? ` on bench ${sample.bench}` : ''}.</p>
+    <p className="os-trace-finish">{step >= trace.finishStep ? 'All results recorded at' : 'All results arrive at'} <strong>step {trace.finishStep}</strong>.</p>
+  </section>;
+}
+
+/** On phones, compare each specimen in neighboring rows instead of two distant boards. */
+function MaterialMobilePair({ baseline, changed, step, selected, onSelect }: { baseline: MaterialLabTrace; changed: MaterialLabTrace; step: number; selected: string; onSelect: (id: string) => void }) {
+  const runs=[{name:'Starting',trace:baseline},{name:'Changed',trace:changed}];
+  return <div className="os-mobile-pair" aria-label="Both labs, material by material">
+    <div className="os-mobile-totals">{runs.map(run=><div key={run.name}><strong>{run.name} lab</strong><span>{materialLabAt(run.trace,step).filter(s=>s.stage==='result').length} / 3 results</span><small>Finishes at step {run.trace.finishStep}</small></div>)}</div>
+    <div className="os-trace-track-head" aria-hidden="true"><span/>{materialStations.map(station=><span key={station}>{station}</span>)}</div>
+    {['A','B','C'].map(id=><div className="os-mobile-specimen" key={id} data-selected={selected===id}>{runs.map(run=>{
+      const sample=materialLabAt(run.trace,step).find(s=>s.id===id)!;
+      return <button type="button" className="os-trace-track" key={run.name} data-stage={sample.stage} aria-pressed={selected===id} aria-label={`${run.name} lab, follow material ${id}: ${stageLabels[sample.stage]}${sample.bench?`, bench ${sample.bench}`:''}`} onClick={()=>onSelect(id)}><span className="os-trace-id"><b>{id}</b><small>{run.name}</small></span>{materialStations.map((station,index)=><span className="os-trace-cell" key={station} aria-hidden="true">{materialStation(sample.stage)===index&&<span className={`os-trace-piece is-${sample.stage}`}><MaterialMark sample={sample}/>{sample.bench&&<small>{sample.bench}</small>}</span>}</span>)}</button>;
+    })}</div>)}
+    <div className="os-mobile-status">{runs.map(run=>{const sample=materialLabAt(run.trace,step).find(s=>s.id===selected)!;return <p key={run.name}><strong>{run.name} · {selected}:</strong> {stageLabels[sample.stage]}{sample.bench?` on bench ${sample.bench}`:''}.</p>})}</div>
   </div>;
 }
 
 function PhysicalFrictionScene() {
-  const [settings, setSettings] = useState<LabSettings>({ quickDesign: false, benches: 1 });
-  const [samples, setSamples] = useState(initialSamples);
-  const [turn, setTurn] = useState(0);
+  const [settings, setSettings] = useState<LabSettings>({ quickDesign: true, benches: 1 });
+  const [step, setStep] = useState(0);
+  const [selected, setSelected] = useState('A');
   const uid = `friction-${useId().replace(/:/g, '')}`;
-  const scene = useRef<HTMLDivElement>(null);
-  const previousPositions = useRef(new Map<string, { left: number; top: number }>());
-  useLayoutEffect(() => {
-    const floor = scene.current;
-    if (!floor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const base = floor.getBoundingClientRect();
-    const animations: Animation[] = [];
-    floor.querySelectorAll<HTMLElement>('[data-sample]').forEach(node => {
-      const previous = previousPositions.current.get(node.dataset.sample!);
-      if (!previous) return;
-      const current = node.getBoundingClientRect();
-      const x = previous.left - (current.left - base.left), y = previous.top - (current.top - base.top);
-      if (Math.abs(x) + Math.abs(y) > 1) animations.push(node.animate([{ transform: `translate(${x}px,${y}px)`, opacity: .7 }, { transform: 'translate(0,0)', opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.22,.7,.25,1)' }));
-    });
-    return () => animations.forEach(animation => animation.cancel());
-  }, [samples]);
-  const finished = samples.every(sample => sample.stage === 'result');
-  const waiting = samples.filter(sample => sample.stage === 'waiting').length;
-  function reset(next = settings) { previousPositions.current.clear(); setSettings(next); setSamples(initialSamples()); setTurn(0); }
-  function advance() {
-    const floor = scene.current;
-    if (floor) { const base = floor.getBoundingClientRect(); floor.querySelectorAll<HTMLElement>('[data-sample]').forEach(node => { const rect = node.getBoundingClientRect(); previousPositions.current.set(node.dataset.sample!, { left: rect.left - base.left, top: rect.top - base.top }); }); }
-    setSamples(value => advanceMaterialLab(value, settings)); setTurn(value => value + 1);
-    requestAnimationFrame(() => scene.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
-  }
-  return <section className="os-scene os-material" aria-labelledby={`${uid}-title`}>
+  const baseline = useMemo(() => materialLabTrace(BASELINE_LAB), []);
+  const changed = useMemo(() => materialLabTrace(settings), [settings.quickDesign, settings.benches]);
+  const lastStep = Math.max(baseline.finishStep, changed.finishStep);
+  const comparisonStep = Math.min(baseline.finishStep, changed.finishStep);
+  const outcome = materialComparison(changed);
+  function change(next: LabSettings) { setSettings(next); setStep(0); }
+  function move(next: number) { setStep(Math.max(0, Math.min(lastStep, next))); }
+  const baselineSamples = materialLabAt(baseline, step), changedSamples = materialLabAt(changed, step);
+  const baselineSample = baselineSamples.find(item => item.id === selected)!;
+  const changedSample = changedSamples.find(item => item.id === selected)!;
+  const status = `Step ${step}. Material ${selected}: starting lab ${stageLabels[baselineSample.stage]}; changed lab ${stageLabels[changedSample.stage]}.`;
+  return <section className="os-scene os-material os-material-comparison" aria-labelledby={`${uid}-title`}>
     <p className="os-eyebrow">Try it · a simplified example</p>
-    <h3 id={`${uid}-title`}>An idea is not yet a tested material.</h3>
-    <p className="os-intro">Three candidate materials. This unfamiliar task requires making a sample and checking it on a real bench. Where does better reasoning help?</p>
-    <fieldset className="os-lab-controls"><legend>Change one constraint, then rerun</legend>
-      <label><input type="checkbox" checked={settings.quickDesign} onChange={event => reset({ ...settings, quickDesign: event.target.checked })}/><span><strong>Prepare all designs together</strong><small>Better reasoning fills the design queue sooner.</small></span></label>
-      <label><input type="checkbox" checked={settings.benches === 2} onChange={event => reset({ ...settings, benches: event.target.checked ? 2 : 1 })}/><span><strong>Add a second test bench</strong><small>Change physical capacity separately.</small></span></label>
+    <h3 id={`${uid}-title`}>Which change actually finishes the work sooner?</h3>
+    <p className="os-intro">Follow the same three materials in two labs. Prepare designs earlier, add a test bench, or try both. Each lab still makes only one specimen at a time.</p>
+    <fieldset className="os-lab-controls"><legend>Change the second lab</legend>
+      <label><input type="checkbox" checked={settings.quickDesign} onChange={event => change({ ...settings, quickDesign: event.target.checked })}/><span><strong>Prepare all designs together</strong><small>Make all three designs ready at step 1.</small></span></label>
+      <label><input type="checkbox" checked={settings.benches === 2} onChange={event => change({ ...settings, benches: event.target.checked ? 2 : 1 })}/><span><strong>Add a second test bench</strong><small>Test two specimens at once.</small></span></label>
     </fieldset>
-    <div className="os-working-view" ref={scene}><div className="os-lab-floor" aria-label="Candidate materials move from design through sample-making and physical testing to a recorded observation">
-      {stations.map(station => <div className={`os-lab-station os-lab-${station.id}`} key={station.id}>
-        <div className="os-lab-machine"><StationIcon kind={station.icon}/>{station.id === 'test' && settings.benches === 2 ? <StationIcon kind="test"/> : null}</div>
-        <strong>{station.name}</strong><small>{station.id === 'design' ? settings.quickDesign ? 'Designs together' : 'One design at a time' : station.id === 'make' ? 'One specimen at a time' : station.id === 'test' ? `${settings.benches === 2 ? 'Two benches' : 'One bench'} · setup, then observe` : 'Evidence, not just a plan'}</small>
-        {station.id === 'test' ? <TestBenches samples={samples} count={settings.benches}/> : <div className="os-sample-tray">{samples.filter(sample => (station.stages as readonly SampleStage[]).includes(sample.stage)).map(sample => <MaterialToken key={sample.id} sample={sample}/>)}</div>}
-      </div>)}
+    <div className="os-lab-comparison">
+      <div className="os-shared-clock"><div className="os-clock-title"><strong>One shared teaching step</strong><output htmlFor={`${uid}-step`}>{step} / {lastStep}</output></div>
+        <label className="os-clock-slider" htmlFor={`${uid}-step`}><span className="ob-sr-only">Compare the labs at a teaching step</span><input id={`${uid}-step`} type="range" min="0" max={lastStep} step="1" value={step} onChange={event => move(Number(event.target.value))}/></label>
+        <div className="os-clock-actions"><button type="button" disabled={step === 0} onClick={() => move(step - 1)}>← Previous</button><button type="button" disabled={step === lastStep} onClick={() => move(step + 1)}>{step === 0 ? 'Start the work' : 'Next step'} →</button><button type="button" onClick={() => move(step >= comparisonStep ? 0 : comparisonStep)}>{step >= comparisonStep ? 'Start again ↺' : 'Compare the finish'}</button></div>
+        <p>These steps have no real time scale. Changing a setting restarts both labs.</p>
+      </div>
+      <div className="os-lab-pair"><MaterialLane trace={baseline} baseline step={step} selected={selected} onSelect={setSelected}/><MaterialLane trace={changed} baseline={false} step={step} selected={selected} onSelect={setSelected}/></div>
+      <MaterialMobilePair baseline={baseline} changed={changed} step={step} selected={selected} onSelect={setSelected}/>
+      <p className="os-trace-hint">Choose A, B or C in either lab to follow the same material in both. A ? needs a design; a lined page is ready. Brackets mean test setup; an eye means observation. Dashed specimens wait for a bench; small numbers identify benches.</p>
+      <p className="ob-sr-only" role="status">{status}</p>
     </div>
-    <div className="os-actions"><button type="button" className="ob-button" disabled={finished} onClick={advance}>{turn === 0 ? 'Start the lab work →' : finished ? 'All tests recorded' : 'Advance the work →'}</button><button type="button" className="os-reset" onClick={() => reset()}>Reset lab</button></div>
-    <p className="os-status" role="status" aria-live="polite">{turn === 0 ? 'Nothing has been tested yet. Start, then follow the three labeled specimens.' : finished ? 'Every recorded result required a specimen and an observation, even when the designs arrived together.' : `${samples.filter(sample => sample.stage === 'result').length} of 3 tests recorded.${waiting ? ` ${waiting} ${waiting === 1 ? 'specimen is' : 'specimens are'} waiting for a bench.` : ''} Advance to see the next work at each station.`}</p>
-    </div>
-    {turn > 1 ? <div className="os-implication"><strong>Ready designs still need samples and tests.</strong><p>Thinking faster does not make physical work disappear. The book’s reply is that better models and tools could shorten the work or run more tests at once. How much they help is the question to measure.</p></div> : null}
-    <details className="os-limits"><summary>What this toy leaves out</summary><p>Each click is a teaching step, not an hour, a measured speedup, or a forecast. The workflow assumes this task still needs physical validation. Better validated simulations could replace some experiments; better tools could change every stage. All three tests here yield a recorded observation, not proof that the materials work or that a real laboratory is this simple.</p></details>
+    <div className="os-implication os-comparison-outcome"><strong>{outcome.title}</strong><p>{outcome.explanation}</p><p>Every result still needs a made specimen, test setup and observation. Earlier plans and more physical capacity change different parts of the work.</p></div>
+    <details className="os-limits"><summary>What this toy leaves out</summary><p>These are authored workflow steps, not hours, measured speedups or forecasts. This example assumes one sample-making station and physical validation of each material. Better validated simulations could replace some experiments; better tools could change every stage. A recorded observation is not proof that a material works. The book’s reply is that better models and tools could reduce or parallelize the work; how much they help needs real evidence.</p></details>
   </section>;
 }
 
