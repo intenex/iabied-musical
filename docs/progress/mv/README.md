@@ -36,3 +36,6 @@ Old-timey talkers: 04 Go Hard (gohard / gh-, the 1960s caper). Then 19 Where The
 
 ## If a session ends mid-pass
 Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's builder (model opus) with: "You are mv-NN, resuming. Read docs/progress/mv/brief.md in full, then docs/progress/mv/NN.md's RESUME HERE, and continue." plus the film's line from the table above.
+
+## Director's shared-file queue
+- **hud.ts `callout()` safe area** (from mv-12, 2026-10-23): it clamps to `c.canvas.width/height` (device px) while drawing in design units, so at any size other than the design size (qa-fit's 540x960, a 1280x720 review render) labels are clamped to the wrong box. Fix: compute the safe box in design units. Check every film's callouts in both aspects after the fix (qa-fit at 540x960 and 1080x1920).
