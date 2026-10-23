@@ -53,6 +53,9 @@ const BACKDROP = 0.75;
 const RACK_LED = 6 * 80 + 4 * 8 + 3;
 /** S5: the pull back out of the LED to the aisle (s) */
 const RACK_PULL = 3.0;
+/** S5: how late the lens turns from the LED to the aisle during the pull (1 = evenly; higher keeps the LED centred
+ *  longer: evenly, it drifted off as a big blur while the camera was still close) */
+const RACK_TURN = 4;
 /** S5: the share of the pull spent easing in and out (the rest runs at a constant zoom rate) */
 const RACK_EASE = 0.22;
 /** 0..1 at a constant rate between sine ease-in and ease-out ramps of share e at each end (C1) */
@@ -287,10 +290,13 @@ const section: CinemaSection = {
         const pos = near.clone().lerp(RACK_CAM.pos, kg);
         // the lens turns from the LED to down the aisle evenly over the pull (lerping the aim POINT swung it
         // through most of its 90 degrees in the first frames, while the camera was centimetres from the LED)
-        const d0 = led.clone().sub(near).normalize();
+        // (from where the camera is NOW to the LED: the camera slides sideways as it pulls back, so a fixed start
+        // direction let the LED slip out of the narrow early frame)
+        const d0 = led.clone().sub(pos).normalize();
         const d1 = RACK_CAM.target.clone().sub(RACK_CAM.pos).normalize();
         const q = new THREE.Quaternion().setFromUnitVectors(d0, d1);
-        const qd = new THREE.Quaternion().slerp(q, u);
+        // (the turn leans late, RACK_TURN: the LED stays in the middle of the frame while the camera is still close)
+        const qd = new THREE.Quaternion().slerp(q, (Math.pow(RACK_TURN, u) - 1) / (RACK_TURN - 1));
         const target = pos.clone().add(d0.clone().applyQuaternion(qd));
         const fov = (P ? RACK_CAM.fovP : RACK_CAM.fov) * Math.pow(0.35, 1 - u);
         cin.shot(pos, target, { fov, aperture: 0.002 + 0.003 * u, focus: pos.distanceTo(led) * (1 - u) + 3.0 * u });
