@@ -70,6 +70,14 @@ import { softHit } from './kick.ts';
 const A_SETTLE = 0.12;
 /** A: the cut to the envelope comes this long after the cable leaves his fingertip */
 const A_CUT_LAG = 0.12;
+/** F: the cut down to the post comes this long before "and" (…and cheering fans); each F framing pushes in F_PUSH */
+const F_CUT_LEAD = 0.1;
+/** B: the cut from the envelope to the ship comes this long before "cargo"; the envelope framing pushes in B_PUSH;
+ *  the track's heading follows the ship's local heading this much (0 = the route's overall heading) */
+const B_CUT_LEAD = 0.1;
+const B_PUSH = 0.05;
+const B_TURN = 0.35;
+const F_PUSH = 0.06;
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
 const CABLE_LEAD = 0.45;
 const CABLE_DUR = 0.5;
@@ -248,19 +256,25 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt: env, fov: P ? 46 : 34, ap: 0.005 };
   }
   if (s === 'B') {
-    // over the envelope as the route lights, then chasing the ship toward the sea
-    const u = smooth(seg(t, T.ships - 0.05, T.cargo + 0.6));
+    // over the envelope as the route lights from it (a still framing, a slow push); on "cargo" a cut (on the
+    // frame's time) to the ship sailing it, tracked side-on at a steady offset (the route's overall heading,
+    // turned a little with the ship, so the camera never swings)
     const env = ll(PLACE.veracruz, 0.0);
+    if (ft < T.cargo - B_CUT_LEAD) {
+      const tgt = env.clone().add(V(0.25, 0, -0.1));
+      const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(tgt, B_PUSH * minJerk(seg(t, T.ships - 0.05, T.cargo)));
+      return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(env) };
+    }
     const su = Math.max(0.01, shipU(t));
     const ship = W.route.at(su);
-    const ahead = W.route.at(Math.min(1, su + 0.3));
-    const dir = ahead.clone().sub(ship).setY(0).normalize();
+    const whole = W.route.at(SHIP_TO).sub(W.route.at(SHIP_FROM)).setY(0).normalize();
+    const local = W.route.at(Math.min(1, su + 0.05)).sub(W.route.at(Math.max(0, su - 0.05))).setY(0).normalize();
+    const dir = whole.clone().lerp(local, B_TURN).normalize();
     // the side of the route toward the land (+z): the ship is a paper standee, so we see it side-on
     let side = V(-dir.z, 0, dir.x);
     if (side.z < 0) side = side.negate();
-    const chase = ship.clone().addScaledVector(side, P ? 0.55 : 0.42).addScaledVector(dir, -0.12).add(V(0, P ? 0.22 : 0.16, 0));
-    const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(chase, u);
-    const tgt = env.clone().add(V(0.25, 0, -0.1)).lerp(ship.clone().add(V(0, 0.03, 0)).lerp(ahead, 0.25), u);
+    const pos = ship.clone().addScaledVector(side, P ? 0.55 : 0.42).addScaledVector(dir, -0.12).add(V(0, P ? 0.22 : 0.16, 0));
+    const tgt = ship.clone().add(V(0, 0.03, 0)).addScaledVector(dir, 0.08);
     return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(ship) };
   }
   if (s === 'C') {
@@ -295,18 +309,20 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.0022 };
   }
   if (s === 'F') {
-    // up over the world for "everywhere", then down onto the post and its fans
-    const up = easeInOutCubic(seg(t, T.hands - 0.3, T.hire + 0.3));
-    const down = easeInOutCubic(seg(t, T.everywhereEnd - 0.3, T.fans));
+    // a cut (on the frame's time) to high over the world for "hands for hire everywhere", the hands popping up
+    // across it; then on "and" a cut down to the post and its cheering fans; each framing holds with a slow push
     const M = STAGE.map;
     const centre = V(M.x + 0.25, W.st.ground(M.x, M.z), M.z - 0.05);
-    const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : centre.clone().add(V(-1.1, 1.15, 2.1));
-    const start = camFor(ctx, 'E', T.hands - 0.31);
+    if (ft < T.and - F_CUT_LEAD) {
+      const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : centre.clone().add(V(-1.1, 1.15, 2.1));
+      const tgt = centre.clone().add(V(0.5, 0, -0.35));
+      const pos = high.clone().lerp(tgt, F_PUSH * minJerk(seg(t, T.hands - 0.3, T.and)));
+      return { pos, tgt, fov: P ? 52 : 40, ap: 0.003 };
+    }
     const post = ll(PLACE.post, 0.18);
     const fansCam = post.clone().add(P ? V(0.05, 0.5, 1.5) : V(0.05, 0.36, 1.1));
-    const pos = start.pos.clone().lerp(high, up).lerp(fansCam, down);
-    const tgt = start.tgt.clone().lerp(centre.clone().add(V(0.5, 0, -0.35)), up).lerp(post, down);
-    return { pos, tgt, fov: lerp(P ? 46 : 36, P ? 52 : 40, up * (1 - down)), ap: lerp(0.004, 0.003, up * (1 - down)) };
+    const pos = fansCam.clone().lerp(post, F_PUSH * minJerk(seg(t, T.and - F_CUT_LEAD, T.and2)));
+    return { pos, tgt: post, fov: P ? 46 : 36, ap: 0.004 };
   }
   // G: the knowledge map: from his back side, so the far mind sits left on the horizon and the figure (facing
   // right, the stone held out) right; a slow push

@@ -104,7 +104,7 @@ const REVEAL_AT_GAME = 0.08;
 /** C: the rise lands (looking straight down) this long before "game", so the square holds before the tilt */
 const RISE_EARLY = 0.15;
 /** D: the tilt out to the horizon takes this long from "How"¹ */
-const TILT = 1.1;
+const TILT = 1.4;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
 const POOL = { r: 6.9, amt: 0.0 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
@@ -115,9 +115,9 @@ const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
 const RISE_H = 82;
 /** C: how much the climb accelerates (the height follows rise^RISE_ACCEL) and the part of the rise over which the
- *  lens pitches down onto the circle (fractions of the rise) */
+ *  lens turns from the sea onto the lit square, after which it stays on it (fractions of the rise) */
 const RISE_ACCEL = 1.6;
-const RISE_TILT: [number, number] = [0.0, 0.85];
+const RISE_TILT: [number, number] = [0.0, 0.45];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
  *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
 const HOW_SIZE = 26;
@@ -224,7 +224,7 @@ const convSpecs = (): StickSpec[] =>
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
 const riseK = (t: number) => minJerk(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
 /** D: the tilt to the horizon 0..1 */
-const tiltK = (t: number) => easeInOutCubic(seg(t, T.how1 - D_LEAD, T.how1 + TILT));
+const tiltK = (t: number) => minJerk(seg(t, T.how1 - D_LEAD, T.how1 + TILT));
 const revealK = (t: number) => {
   const a = smooth(seg(t, T.you1 + REVEAL_LAG, T.game)) * REVEAL_AT_GAME;
   const b = smooth(seg(t, T.game, T.on + 0.5));
@@ -292,16 +292,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const pos = c0.pos.clone().lerp(c1.pos, Math.pow(r, RISE_ACCEL));
   pos.x = lerp(c0.pos.x, c1.pos.x, smooth(seg(r, 0, 0.7)));
   pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.7)));
+  // the lens turns from his view out to sea onto the lit square while still low, then keeps the square centred
+  // all the way up (the world shrinks round a still fire: no image running up and then back down)
   const d0 = c0.tgt.clone().sub(c0.pos);
   const d1 = c1.tgt.clone().sub(c1.pos);
-  const ang = (v: THREE.Vector3) => ({ yaw: Math.atan2(v.x, -v.z), pitch: Math.asin(v.y / v.length()) });
-  const a0 = ang(d0);
-  const a1 = ang(d1);
-  const pk = minJerk(seg(r, RISE_TILT[0], RISE_TILT[1]));
-  const yaw = lerp(a0.yaw, a1.yaw, pk);
-  const pitch = lerp(a0.pitch, a1.pitch, pk);
-  const L = lerp(d0.length(), d1.length(), r);
-  const tgt = pos.clone().add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(L));
+  const look = c1.tgt.clone().sub(pos).normalize();
+  const dir = d0.clone().normalize().lerp(look, minJerk(seg(r, RISE_TILT[0], RISE_TILT[1]))).normalize();
+  const tgt = pos.clone().addScaledVector(dir, lerp(d0.length(), d1.length(), r));
   let fov = lerp(c0.fov, c1.fov, smooth(r));
   const k = tiltK(t);
   pos.lerp(d.pos, k);

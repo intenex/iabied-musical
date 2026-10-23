@@ -61,7 +61,9 @@ const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0
 const P1_CUT_LEAD = 0.1;
 const P1_PAN = 1.1;
 /** P1: the camera stays on her until this long before "boats", then moves to the first panels */
-const OPEN_HOLD_LEAD = 0.55;
+const OPEN_HOLD_LEAD = 0.75;
+/** P1: …and lands on the panels this long after "boats" (one unhurried move) */
+const P1_SETTLE = 0.55;
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
@@ -235,7 +237,7 @@ const section: CinemaSection = {
       const k1 = T.boats - 0.15;
       const k2 = T.could;
       const k3 = T.could + INK.arrow[1] + 0.05;
-      const u1 = easeInOutCubic(seg(t, k1 - OPEN_HOLD_LEAD, k1 + 0.35));
+      const u1 = minJerk(seg(t, k1 - OPEN_HOLD_LEAD, k1 + P1_SETTLE));
       const u3 = easeInOutCubic(seg(t, k3, sp.t1 + 0.4));
       // "could be too": the panels framing pans slowly after the arrow as it runs off the strip; on "What" a cut
       // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in

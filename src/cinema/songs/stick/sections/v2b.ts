@@ -14,7 +14,7 @@ import { WorldGrid } from './v2b-world.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 import { voiceWords } from './talk.ts';
-import { easeIO } from '../../../kit/motion.ts';
+import { easeIO, minJerk } from '../../../kit/motion.ts';
 
 /**
  * VERSE 2b · ≈112.9 → ≈133.7 · THE LADDER (builder C). Storyboard: docs/storyboard-08.md
@@ -248,8 +248,8 @@ const section: CinemaSection = {
       // from v2a's last framing back to the whole forge diorama (its rip glowing on "mind"), then, as the
       // pools switch on, up and back to the whole line of boards
       const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
-      const u1 = easeInOutCubic(seg(t, T.t0 + 0.05, T.mind));
-      const u2 = easeInOutCubic(seg(t, T.knows - 0.1, T.tictactoe - 0.35));
+      const u1 = minJerk(seg(t, T.t0 + 0.05, T.mind));
+      const u2 = minJerk(seg(t, T.knows - 0.1, T.tictactoe - 0.35));
       pos = toW(L_START[k].pos).lerp(toW(L_MID[k].pos), u1).lerp(L_END[k].pos, u2);
       tgt = toW(L_START[k].tgt).lerp(toW(L_MID[k].tgt), u1).lerp(L_END[k].tgt, u2);
       fov = lerp(lerp(L_START[k].fov, L_MID[k].fov, u1), L_END[k].fov, u2);
@@ -261,7 +261,7 @@ const section: CinemaSection = {
       tgt = rung.clone().add(c.tgt);
       fov = c.fov;
       if (shot === 'C') {
-        const u = easeInOutCubic(seg(t, T.but - 0.1, T.understand));
+        const u = minJerk(seg(t, T.but - 0.1, T.understand));
         const c2 = CAM.C2[k];
         pos.lerp(rung.clone().add(c2.pos), u);
         tgt.lerp(rung.clone().add(c2.tgt), u);

@@ -98,6 +98,10 @@ const CARD_RISE_LEAD = 0.34;
 /** S5: the leaper's place, his leap (m), where the line comes from */
 const LEAPER_AT = new THREE.Vector3(2.4, 0, -4.0);
 const LEAP_HEIGHT = 0.75;
+/** S5: the pose blends into the dodge from this long before the take-off to this long after it, with a lean
+ *  forward (rad) of anticipation just before he springs */
+const LEAP_BLEND: [number, number] = [0.18, 0.12];
+const LEAP_ANTIC = 0.12;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
@@ -304,7 +308,8 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S5') {
       // the leap: on "dodge" he springs; the line meets him in the air anyway
       const up = seg(t, T.dodge - 0.05, T.what + 0.05);
-      const arcY = Math.sin(Math.min(1, up) * Math.PI * 0.5) * LEAP_HEIGHT;
+      // ballistic: fastest at the take-off, slowing to the top of the jump as the line meets him
+      const arcY = (1 - (1 - up) * (1 - up)) * LEAP_HEIGHT;
       const strikeAt = T.what;
       const after = seg(t, strikeAt, T.understand + 0.2);
       const un = smooth(seg(t, strikeAt + 0.25, T.understand + 0.25));
@@ -313,9 +318,25 @@ const section: CinemaSection = {
       const base = LEAPER_AT.clone().add(new THREE.Vector3(-1.2 * Math.min(1, up) - 0.2 * after, 0, 0));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
       cam.add(shake(t, IMPACT_SHAKE * softHit(t, strikeAt, 0.2), 9));
-      const look = base.clone().add(new THREE.Vector3(0, 1.1 + lift * 0.5, 0));
+      // the camera tilts up with the leap smoothly (never with the impact's shudder)
+      const look = base.clone().add(new THREE.Vector3(0, 1.1 + arcY * (1 - fall) * 0.5, 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });
-      fig(Wr.w5, base, cam, base.clone().add(new THREE.Vector3(-5, 0, 0)), { ...(t >= T.dodge - 0.05 ? FIGURE_POSES.dodge : FIGURE_POSES.idle), lift, leap: smooth(up) * (1 - fall), unInk: un });
+      // the pose blends into the dodge through the take-off (an anticipating lean, then arms flung), never a snap
+      const I = FIGURE_POSES.idle;
+      const D = FIGURE_POSES.dodge;
+      const kP = smooth(seg(t, T.dodge - 0.05 - LEAP_BLEND[0], T.dodge - 0.05 + LEAP_BLEND[1]));
+      const antic = Math.sin(Math.PI * seg(t, T.dodge - 0.05 - LEAP_BLEND[0], T.dodge - 0.05)) * LEAP_ANTIC;
+      const mix2 = (a: [number, number], b: [number, number]): [number, number] => [lerp(a[0], b[0], kP), lerp(a[1], b[1], kP)];
+      fig(Wr.w5, base, cam, base.clone().add(new THREE.Vector3(-5, 0, 0)), {
+        arm: mix2(I.arm as [number, number], D.arm as [number, number]),
+        backArm: mix2(I.backArm as [number, number], D.backArm as [number, number]),
+        lean: lerp(I.lean ?? 0, D.lean ?? 0, kP) + antic,
+        head: lerp(I.head ?? 0, D.head ?? 0, kP),
+        stride: I.stride,
+        lift,
+        leap: smooth(up) * (1 - fall),
+        unInk: un,
+      });
       const target = base.clone().add(new THREE.Vector3(0, 1.2 + lift, 0));
       specs.push({ from: target.clone().add(S5_FROM), to: target, t0: strikeAt - 0.22, dur: 0.22, hold: 1.4, fade: 0.4, ticks: 1.5 });
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });

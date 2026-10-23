@@ -243,14 +243,17 @@ const section: CinemaSection = {
       const c = I3_TRACK[k];
       const dir = new THREE.Vector3(Math.cos(BANNER_YAW), 0, -Math.sin(BANNER_YAW));
       const nrm = new THREE.Vector3(Math.sin(BANNER_YAW), 0, Math.cos(BANNER_YAW));
-      const u = easeInOutCubic(seg(t, T.the - 0.25, T.mexicoEnd));
-      const v = easeInOutCubic(seg(t, T.mexicoEnd + 0.1, T.youre - 0.3));
+      const u = minJerk(seg(t, T.the - 0.25, T.mexicoEnd));
+      const v = minJerk(seg(t, T.mexicoEnd + 0.1, T.youre - 0.3));
       const x = lerp(c.x0, c.x1, u);
       const along = BANNER_AT.clone().addScaledVector(dir, x);
       const track = along.clone().addScaledVector(nrm, c.dist).setY(c.y);
       const look = BANNER_AT.clone().addScaledVector(dir, x + 0.12).setY(BANNER_Y + 0.27);
-      const pos = track.lerp(I3_UP.pos, v).add(shake(t, 0.002, 7));
-      const tgt = look.clone().lerp(I3_UP.tgt, v);
+      // the rise turns the lens itself (its direction eased, not the aim point's place), so the turn never bunches
+      const pos = track.clone().lerp(I3_UP.pos, v);
+      const dA = look.clone().sub(track).normalize();
+      const dB = I3_UP.tgt.clone().sub(I3_UP.pos).normalize();
+      const tgt = pos.clone().addScaledVector(dA.lerp(dB, v).normalize(), lerp(look.distanceTo(track), I3_UP.tgt.distanceTo(I3_UP.pos), v));
       focus = lerp(c.dist, 6.5, v);
       cin.shot(pos, tgt, { fov: c.fov, aperture: lerp(0.004, 0.008, v), focus });
     } else if (shot === 'I4') {
