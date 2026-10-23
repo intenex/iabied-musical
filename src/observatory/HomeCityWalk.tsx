@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { CITY_SITES, cityRoutePath, cityTripSeconds, cityWalkAt } from './home-city-model.ts';
+import { cityRoutePath } from './home-city-model.ts';
+import { CITY_WALK_CHECKPOINTS, CITY_WALK_DURATION, cityWalkComparison, inspectCityWalkPlace, type CityWalkPlace } from './home-city-walk-model.ts';
 import { useHomeMotion } from './home-motion.ts';
 import './home-city-walk.css';
 
-const duration = Math.max(...CITY_SITES.map(cityTripSeconds));
+const duration = CITY_WALK_DURATION;
 // Slow the illustrative clock down so the difference can be followed. Never real walk minutes.
 const playbackRate = .22;
 
@@ -37,15 +38,6 @@ function WalkHome({ x, y, height = 34, warm = false }: { x: number; y: number; h
 function WalkTree({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return <g transform={`translate(${x} ${y}) scale(${size})`}><ellipse cy="2" rx="10" ry="3" fill="#071c21" opacity=".55"/><path d="M0 2v-24m0 13-5-5m5 1 5-5" stroke="#bdad7f" strokeWidth="1.6"/><path d="M-10-12q-6-10 2-15 0-9 9-9 9 0 9 8 9 6 4 15-8 9-14 1-6 5-10 0Z" fill="#3f805e" stroke="#9abf8f" strokeWidth=".5"/><path d="M-9-21q-2-10 9-11-4 6-3 14Z" fill="#88ad75"/><path d="M3-27q10-3 10 9l-13 1Z" fill="#689c70"/></g>;
 }
-function Destination({ x, y, selected }: { x: number; y: number; selected: boolean }) {
-  return <g className="city-walk-destination" transform={`translate(${x} ${y})`} data-selected={selected}>
-    <path d="m-28-10 28-14 35 17-28 14Z" fill="#20434a" stroke="#b9d1c3" strokeWidth=".7" strokeDasharray={selected ? undefined : '2 3'}/>
-    <WalkHome x={-17} y={-10} height={29}/><WalkHome x={5} y={-20} height={38}/><WalkHome x={26} y={-7} height={30}/>
-    <path d="m-26-5 27 13 31-14" fill="none" stroke="#a9c0ae" strokeWidth="1"/>
-    <g transform="translate(11 1) scale(.35)"><Walker color="#eab681" distance={0} arrived/></g>
-  </g>;
-}
-
 /** An optional shared clock, using the exact same two polylines as the city above. */
 export function HomeCityWalk({ keepPark, active, cityRunning, onTime }: {
   keepPark: boolean; active: boolean; cityRunning: boolean; onTime: (elapsed: number) => void;
@@ -54,13 +46,17 @@ export function HomeCityWalk({ keepPark, active, cityRunning, onTime }: {
   const motion = useHomeMotion<HTMLDivElement>();
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const nearby = cityWalkAt(CITY_SITES[0], elapsed), farther = cityWalkAt(CITY_SITES[1], elapsed);
+  const [place, setPlace] = useState<CityWalkPlace>('town');
+  const comparison = cityWalkComparison(elapsed);
+  const nearby = comparison.routes[0]!;
+  const farther = comparison.routes[1]!;
+  const inspection = inspectCityWalkPlace(place, keepPark);
   const readout = elapsed === 0 ? 'Both leave town together.' : !nearby.arrived ? 'Same pace. The nearby homes are closer.' : !farther.arrived ? 'Nearby: already home. Park kept: still walking.' : 'Both home. Keeping the park meant a longer walk.';
   useEffect(() => { onTime(elapsed); }, [elapsed, onTime]);
   useEffect(() => {
     // Closing the comparison or pausing its city needs a fresh, explicit Play.
-    if (!active || !cityRunning || motion.reduced) setPlaying(false);
-  }, [active, cityRunning, motion.reduced]);
+    if (!active || !cityRunning || !motion.running) setPlaying(false);
+  }, [active, cityRunning, motion.running]);
   useEffect(() => {
     if (!playing || !active || !cityRunning || !motion.running) return;
     let frame = 0, last: number | null = null;
@@ -75,38 +71,56 @@ export function HomeCityWalk({ keepPark, active, cityRunning, onTime }: {
   useEffect(() => { if (elapsed >= duration) setPlaying(false); }, [elapsed]);
   function changeTime(value: number) { setPlaying(false); setElapsed(value); }
   function play() { if (elapsed >= duration) setElapsed(0); setPlaying(value => !value); }
-  return <div ref={motion.ref} className="city-walk" data-playing={playing && active && cityRunning && motion.running} data-elapsed={elapsed} data-selected={keepPark ? 'edge' : 'park'}>
-    <header><h3 id={`${id}-title`}>Walk both ways home.</h3><span>Same pace. Same starting point.</span></header>
-    <svg viewBox="202 246 386 219" role="img" aria-labelledby={`${id}-title ${id}-description`}>
-      <desc id={`${id}-description`}>Two alternative plans are overlaid; the brighter buildings are the selected plan. Two possible walks from town to the new homes. {readout} The routes are taken from the city drawing above.</desc>
+  const checkpoint = CITY_WALK_CHECKPOINTS.find(point => Math.abs(point.time - elapsed) < 1e-8)?.id ?? 'between';
+  const selected = keepPark ? 'edge' : 'park';
+  return <div ref={motion.ref} className="city-walk" data-playing={playing && active && cityRunning && motion.running} data-elapsed={elapsed} data-selected={selected} data-checkpoint={checkpoint} data-inspection={place}>
+    <header><h3 id={`${id}-title`}>Walk both ways home.</h3><p>Same pace. Same starting point.</p></header>
+    <svg viewBox="8 178 626 284" role="img" aria-labelledby={`${id}-title ${id}-description`}>
+      <desc id={`${id}-description`}>The park, edge site and routes keep their positions from the city above. Two alternative plans are overlaid, not built at once. A is the park site; B is the edge site; T is the town junction. {readout} Inspecting {inspection.title}. {inspection.status}</desc>
       <defs><linearGradient id={`${id}-ground`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#284b44"/><stop offset="1" stopColor="#112533"/></linearGradient></defs>
-      <path d="m218 337 121-57 232 111-120 60v9L218 346Z" fill="#071723" stroke="#557784" strokeWidth=".6"/>
-      <path d="m218 337 121-57 232 111-120 60Z" fill={`url(#${id}-ground)`} stroke="#98bfba" strokeWidth=".8"/>
-      <path d="m227 338 223 105 112-52" fill="none" stroke="#b2cbb0" strokeWidth="1.2" opacity=".45"/>
-      <path d="M393 307l19 9q-21 38-3 63l36 45-12 8-38-45q-22-36-2-80Z" fill="#254d62" stroke="#81a4ad" strokeWidth=".8"/>
-      <path d="m397 332 8-4m-12 20 9-4m-6 23 11-4m10 39 10-3" stroke="#a6c8c3" strokeWidth=".8" opacity=".45"/>
-      <path d="m386 406 44 12-3 10-44-13Z" fill="#b0a78a" stroke="#ead4ac" strokeWidth=".7"/>
-      <path d="m386 406 44 12m-47-3 44 13" stroke="#d1cfb0" strokeWidth="1.8"/><path d="m389 409-2 13m16-8-2 13m17-9-2 13" stroke="#637e84" strokeWidth="1.3"/>
-      <g className="city-walk-park" data-kept={keepPark}><path d="m224 337 37-18 51 24-37 18Z" fill="#486d47" stroke="#b6c28d" strokeWidth=".8"/><path d="m234 340 22-10 28 12" fill="none" stroke="#d7bf8f" strokeWidth="3"/><WalkTree x={277} y={337} size={.6}/><WalkTree x={296} y={345} size={.5}/></g>
-      <g className="city-walk-town"><path d="m310 347 34-16 40 19-34 17Z" fill="#416061" stroke="#9caf9c" strokeWidth=".8"/><WalkHome x={325} y={345} height={31} warm/><WalkHome x={350} y={333} height={36} warm/><path d="m320 353 30 14 26-12" fill="none" stroke="#c1b495" strokeWidth="3"/><WalkTree x={308} y={350} size={.55}/><g transform="translate(370 354) scale(.4)"><Walker color="#d9e6dd" distance={0} arrived/></g></g>
-      {CITY_SITES.map((site, index) => {
-        const walk = index ? farther : nearby, color = index ? '#b9dfbf' : '#f1c28e';
-        const selected = site.preservesPark === keepPark;
-        const end = site.route.at(-1)!;
-        return <g key={site.id} className="city-walk-route" data-route={site.id} data-selected={selected} data-distance={walk.distance} data-arrived={walk.arrived}>
-          <path d={cityRoutePath(site)} fill="none" stroke="#081a29" strokeWidth="9" strokeLinejoin="round"/>
-          <path d={cityRoutePath(site)} fill="none" stroke={color} strokeWidth="1.6" strokeDasharray="2 4" opacity=".5"/>
-          <path d={cityRoutePath(site)} fill="none" stroke={color} strokeWidth="3" pathLength="1" strokeDasharray={`${walk.progress} 1`} strokeLinecap="round" className="city-walk-trace"/>
-          <Destination x={end[0]} y={end[1]} selected={selected}/>
-          <g className="city-walk-person" transform={`translate(${walk.point[0]} ${walk.point[1]})`}><Walker color={color} distance={walk.distance} arrived={walk.arrived}/></g>
-          <text x={index ? 523 : 263} y={index ? 445 : 264} textAnchor="middle" fill={color} fontSize="17">{index ? 'Park kept' : 'Park replaced'}</text>
-          <text x={index ? 523 : 263} y={index ? 462 : 282} textAnchor="middle" fill="#a4becd" fontSize="16">{walk.arrived ? 'home' : index ? 'farther homes' : 'nearby homes'}</text>
-        </g>;
-      })}
-      <circle cx="353" cy="362" r="3" fill="#d5e6e6"/><text x="339" y="390" textAnchor="middle" fill="#b9d0da" fontSize="16">Town</text>
+      <g aria-hidden="true">
+        <path d="M24 324 277 211 424 279 169 403 24 347Z" fill="#071320" stroke="#5b7c8c" strokeWidth=".8"/>
+        <path d="M24 324 277 211 424 279 169 391Z" fill={`url(#${id}-ground)`} stroke="#8aafb2"/>
+        <path d="m35 324 132 59 241-105" fill="none" stroke="#b3cdc3" strokeWidth="1.5" opacity=".5"/>
+        <path d="M363 288Q400 300 416 340T471 386" fill="none" stroke="#183b4c" strokeWidth="25"/>
+        <path d="M368 290Q402 309 416 340T471 386" fill="none" stroke="#6d9ea4" strokeWidth="14" opacity=".7"/>
+        <WalkHome x={158} y={255} height={40} warm/><WalkHome x={225} y={232} height={33} warm/><WalkHome x={324} y={270} height={32} warm/>
+        <path d="m103 333 122-57 118 54-123 58Z" fill="#416d48" stroke={place === 'park' ? '#f4d19e' : '#a7ba80'} strokeWidth={place === 'park' ? 2.5 : 1}/>
+        <path d="M142 330q31-30 58-13t39 22q34 9 60-13" fill="none" stroke="#c1b687" strokeWidth="4"/>
+        <ellipse cx="218" cy="346" rx="24" ry="10" fill="#6c9d9e"/>
+        <WalkTree x={133} y={325} size={.85}/><WalkTree x={175} y={304} size={.9}/><WalkTree x={280} y={326} size={.9}/><WalkTree x={306} y={335} size={.5}/>
+        <g className="city-walk-site-homes" data-selected={selected === 'park'}><WalkHome x={162} y={332} height={48}/><WalkHome x={224} y={305} height={57}/><WalkHome x={285} y={337} height={48}/></g>
+        <path d="m448 399 92-43 76 35-92 44v13l-76-35Z" fill="#102633" stroke="#698e9a"/>
+        <path d="m448 399 92-43 76 35-92 44Z" fill={`url(#${id}-ground)`} stroke={place === 'edge' ? '#d1ebcd' : '#8aafb2'} strokeWidth={place === 'edge' ? 2.5 : 1}/>
+        <g className="city-walk-site-homes" data-selected={selected === 'edge'}><WalkHome x={478} y={402} height={35}/><WalkHome x={531} y={378} height={41}/><WalkHome x={581} y={405} height={35}/></g>
+        <path d="m316 385 40-21 45 21-40 21Z" fill="#36535b" stroke={place === 'town' ? '#e3e8db' : '#8aafb2'} strokeWidth={place === 'town' ? 2.5 : 1}/>
+        {comparison.routes.map((walk, index) => {
+          const color = index ? '#b9dfbf' : '#f1c28e';
+          const chosen = walk.site.id === selected;
+          const end = walk.site.route.at(-1)!;
+          return <g key={walk.site.id} className="city-walk-route" data-route={walk.site.id} data-selected={chosen} data-focused={place === walk.site.id} data-distance={walk.distance} data-arrived={walk.arrived}>
+            <path d={cityRoutePath(walk.site)} fill="none" stroke="#081a29" strokeWidth="11" strokeLinejoin="round"/>
+            <path d={cityRoutePath(walk.site)} fill="none" stroke={color} strokeWidth={chosen ? 2.8 : 2} strokeDasharray={chosen ? undefined : '4 4'} opacity=".6" strokeLinejoin="round"/>
+            <path d={cityRoutePath(walk.site)} fill="none" stroke={color} strokeWidth="4" pathLength="1" strokeDasharray={`${walk.progress} 1`} strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx={end[0]} cy={end[1]} r="5" fill={color} stroke="#102633" strokeWidth="2"/>
+            <g className="city-walk-person" transform={`translate(${walk.point[0]} ${walk.point[1]})`}><Walker color={color} distance={walk.distance} arrived={walk.arrived}/></g>
+            <path d={`M${end[0]} ${end[1]+9}v14`} stroke={color} strokeWidth="1"/>
+            <g transform={`translate(${end[0]} ${end[1]+33})`}><circle r="11" fill="#102633" stroke={color} strokeWidth="1.5"/><text y="5" textAnchor="middle" fill={color} fontSize="16" fontFamily="system-ui">{index ? 'B' : 'A'}</text></g>
+          </g>;
+        })}
+        <circle cx="353" cy="362" r="3" fill="#e0e7dd"/><path d="M353 376v26" stroke="#b9d0da"/>
+        <g transform="translate(353 413)"><circle r="11" fill="#102633" stroke="#b9d0da" strokeWidth="1.5"/><text y="5" textAnchor="middle" fill="#dce7df" fontSize="16" fontFamily="system-ui">T</text></g>
+      </g>
     </svg>
-    <div className="city-walk-controls"><button type="button" onClick={play} disabled={motion.reduced || !cityRunning} aria-label={playing ? 'Pause both walks' : elapsed >= duration ? 'Replay both walks' : 'Play both walks'}><span aria-hidden="true">{playing ? 'Ⅱ' : '▷'}</span>{playing ? 'Pause' : elapsed >= duration ? 'Replay' : 'Play'}</button><label htmlFor={`${id}-clock`} className="city-walk-clock"><span>Move through the walk</span><input id={`${id}-clock`} type="range" min="0" max="1000" step="1" value={Math.round(elapsed / duration * 1000)} onChange={event => changeTime(Number(event.target.value) / 1000 * duration)} aria-valuetext={`${Math.round(elapsed / duration * 100)} percent through both walks. ${readout}`} /></label><button type="button" onClick={() => changeTime(0)} aria-label="Restart both walks">↺<span className="city-walk-restart-label"> Restart</span></button></div>
-    <p className="city-walk-readout" role="status" aria-live={playing ? 'off' : 'polite'}>{readout}</p>
-    <p className="city-walk-note">Two alternative plans, overlaid. Brighter homes show your choice. Same routes as above; these are not real walking times.{motion.reduced ? ' Motion is off; move the slider to compare.' : ''}</p>
+    <div className="city-walk-checkpoints" role="group" aria-label="Jump to a moment in both walks">{CITY_WALK_CHECKPOINTS.map(point => <button key={point.id} type="button" aria-pressed={checkpoint === point.id} onClick={() => changeTime(point.time)}>{point.label}</button>)}</div>
+    <div className="city-walk-controls"><button type="button" onClick={play} disabled={motion.reduced || !cityRunning} aria-label={playing ? 'Pause both walks' : elapsed >= duration ? 'Replay both walks' : 'Play both walks'}><span aria-hidden="true">{playing ? 'Ⅱ' : '▷'}</span>{playing ? 'Pause' : elapsed >= duration ? 'Replay' : 'Play'}</button><label htmlFor={`${id}-clock`} className="city-walk-clock"><span>Move through both walks</span><input id={`${id}-clock`} type="range" min="0" max="1000" step="1" value={Math.round(elapsed / duration * 1000)} onChange={event => changeTime(Number(event.target.value) / 1000 * duration)} aria-valuetext={`${Math.round(elapsed / duration * 100)} percent through both walks. ${readout}`} /></label></div>
+    <p className="city-walk-readout" role="status" aria-live="polite">{readout}</p>
+    <div className="city-walk-distances" aria-label="Distance walked, in drawing units"><p>Distance walked <span>Drawing units · same scale</span></p>{comparison.routes.map((walk, index) => <div key={walk.site.id} className="city-walk-distance" data-route={walk.site.id} data-chosen={walk.site.id === selected}>
+      <div><strong>{index ? 'B · Edge site' : 'A · Park site'}{walk.site.id === selected && <span>Chosen</span>}</strong><span>{walk.distance.toFixed(1)} / {walk.length.toFixed(1)} <small>{walk.arrived ? 'Home' : elapsed ? 'Walking' : 'Ready'}</small></span></div>
+      <div className="city-walk-distance-scale" aria-hidden="true"><div style={{ width: `${walk.length / comparison.routes[1]!.length * 100}%` }}><i style={{ width: `${walk.progress * 100}%` }}/></div></div>
+    </div>)}</div>
+    <div className="city-walk-places" role="group" aria-label="Inspect a place">{(['town', 'park', 'edge'] as const).map(value => <button key={value} type="button" aria-pressed={place === value} aria-controls={`${id}-place`} onClick={() => setPlace(value)}>{value === 'town' ? 'T · Town' : value === 'park' ? 'A · Park site' : 'B · Edge site'}</button>)}</div>
+    <div id={`${id}-place`} className="city-walk-inspection" aria-live="polite" aria-atomic="true"><h4>{inspection.title}</h4><p>{inspection.description}</p><p>{inspection.status}</p></div>
+    <p className="city-walk-note">Two alternative plans, overlaid. The edge route is {comparison.distanceRatio.toFixed(2)}× as far in this drawing. These are not real walking times.{motion.reduced ? ' Motion is off; use the checkpoints or slider.' : ' Playback stops when this comparison leaves view; press Play to continue.'}</p>
   </div>;
 }
