@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
-import { ease } from './cam.ts';
+import { ease, dip } from './cam.ts';
 import { SHARED } from '../copy.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { Ladder, darkShot, framings, DARK_CLOUD, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
-import { hit, shake, seg, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
+import { hit, seg, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
 import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { checkClimber } from './c-row.ts';
@@ -247,7 +247,7 @@ const section: CinemaSection = {
       cloudLocal = DARK_I + c + e + CYCLE_CLOUD;
       kick += softHit(t, T.one[c], KICK_TAU);
     }
-    pos.add(shake(t, KICK * Math.min(1, kick), 9));
+    pos.add(dip(kick, KICK));
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
     cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
 

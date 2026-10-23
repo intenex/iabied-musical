@@ -5,12 +5,12 @@ import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { Ladder, LADDER, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
-import { ease } from './cam.ts';
+import { ease, dip } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { sputter } from '../../../heroes/ld-neon.ts';
 import { contactCheck } from '../../../kit/contact.ts';
-import { hit, shake, smooth, seg, easeInOutCubic, lerp, softHit } from '../../../kit/anim.ts';
+import { hit, smooth, seg, easeInOutCubic, lerp, softHit } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, TOP_LAG, type HookPlan } from './b-hook.ts';
 
@@ -283,7 +283,7 @@ const section: CinemaSection = {
     const c = camera(id, t, cin.portrait);
     let k = 0;
     for (const s of T.climb) k += softHit(t, s, KICK_TAU);
-    const pos = c.pos.clone().add(shake(t, KICK * Math.min(1, k), 9));
+    const pos = c.pos.clone().add(dip(k, KICK));
     const tg = c.tg.clone();
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
     cin.shot(pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(focusPoint(id, ft)), aperture: c.ap });

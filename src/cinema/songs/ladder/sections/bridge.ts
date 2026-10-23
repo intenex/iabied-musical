@@ -9,11 +9,11 @@ import { Figure, type LadderLike } from '../../../heroes/ld-figures.ts';
 import { strike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { move } from '../../../kit/motion.ts';
-import { hit, shake, seg, smooth, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
+import { hit, seg, smooth, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
 import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { ease } from './cam.ts';
+import { ease, dip } from './cam.ts';
 import { checkClimber } from './c-row.ts';
 
 /**
@@ -485,7 +485,7 @@ const section: CinemaSection = {
         break;
       }
     }
-    pos.add(shake(t, 0.03 * Math.min(1, kick), 21));
+    pos.add(dip(kick, 0.03));
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
     cin.shot(pos, tg, { fov, focus: focus ?? pos.distanceTo(tg), aperture: ap });
 

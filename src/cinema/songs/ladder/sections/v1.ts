@@ -8,9 +8,9 @@ import { Ladder } from '../../../heroes/ld-ladder.ts';
 import { RegisterSign } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import type { PoseName } from '../../../heroes/ld-figures-shape.ts';
-import { seg, smooth, easeInOutCubic, hit, shake, hash, softHit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, hit, hash, softHit } from '../../../kit/anim.ts';
 import { v1Times, beatAfter, checkClimber, type V1Times } from './a-time.ts';
-import { ease } from './cam.ts';
+import { ease, dip } from './cam.ts';
 
 /**
  * V1 (≈56.52 → ≈68.66; builder A). THE NARRATOR, rapped. THE FOREST OF LADDERS: dozens of AI labs' sign towers
@@ -138,7 +138,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const reg = W(register.group, 0, 0, 0.1);
     const ring = softHit(t, T.ring, 0.14);
     const u = smooth(seg(t, T.money - REG_LEAD, T.each));
-    const cam = reg.clone().add(new THREE.Vector3(REGSHOT.x - 0.2 * u, 0, (P ? REGSHOT.pdist : REGSHOT.dist) - 0.3 * u)).add(shake(t * 4, 0.02 * ring, 7));
+    const cam = reg.clone().add(new THREE.Vector3(REGSHOT.x - 0.2 * u, 0, (P ? REGSHOT.pdist : REGSHOT.dist) - 0.3 * u)).add(dip(ring, 0.02));
     levelShot(cin, cam, reg.clone().add(new THREE.Vector3(-0.35, 0.05, 0)), { fov: P ? REGSHOT.pfov : REGSHOT.fov, aperture: 0.04, focus: cam.distanceTo(reg) });
     return;
   }

@@ -6,11 +6,11 @@ import { SHARED } from '../copy.ts';
 import { Ladder, LADDER, darkShot } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { contactCheck } from '../../../kit/contact.ts';
-import { hit, shake, smooth, seg, easeInOutCubic, softHit } from '../../../kit/anim.ts';
+import { hit, smooth, seg, easeInOutCubic, softHit } from '../../../kit/anim.ts';
 import { hookTimes, type HookTimes } from './b-time.ts';
 import { hookLadder, hookSteps, type HookPlan } from './b-hook.ts';
 import { Night } from '../../../heroes/ld-night.ts';
-import { ease } from './cam.ts';
+import { ease, dip } from './cam.ts';
 
 /**
  * HOOK 1 (31.57–56.52, builder B): ONE COMPANY'S LADDER, rungs 2–4 (the gang chant, `choir`). Every "Climb" strikes
@@ -243,7 +243,7 @@ const section: CinemaSection = {
     // the stomp's kick on each "Climb"
     let k = 0;
     for (const s of T.climb) k += softHit(t, s, KICK_TAU);
-    const sh = shake(t, KICK * Math.min(1, k), 7);
+    const sh = dip(k, KICK);
     const dk = darkShot(hero, DARK_RUNG, cin.portrait, T.dark0, T.every[0], T.darks, t, ft);
     if (id === 'dark') {
       cin.shot(dk.shot.pos, dk.shot.target, { fov: dk.shot.fov, focus: dk.shot.focus, aperture: AP.mid });

@@ -15,6 +15,8 @@ import { seg } from '../../../kit/anim.ts';
  *                          clamped to the shot [lo, hi]. It turns a camera that follows something discrete (a rung
  *                          index, a chaser's head) into one continuous move, and rounds off any kink, without
  *                          changing where the shot starts, rests or lands
+ *   dip(env, amp)          the camera's answer to a stomp: one small downward dip that settles (env is a softHit
+ *                          envelope, amp metres). It replaces the kit's shake() (noise: a wobble; the brief, 2026-10-23)
  * Measure a section's camera with the probe in docs/progress/mv/17.md › Tools (screen px per frame; calm < ~25).
  */
 
@@ -66,3 +68,6 @@ export function steady(f: (t: number) => Pose, t: number, lo: number, hi: number
   }
   return { pos: pos.multiplyScalar(1 / sw), tgt: tgt.multiplyScalar(1 / sw), fov: fov / sw, focus: hasFocus ? focus / sw : undefined };
 }
+
+/** one small downward dip that settles: the camera's answer to a stomp (env: a softHit envelope 0..1; amp in m) */
+export const dip = (env: number, amp: number) => new THREE.Vector3(0, -amp * Math.min(1, env), 0);
