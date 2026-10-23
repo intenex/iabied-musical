@@ -50,11 +50,13 @@ const CUT_LEAD = 0.08;
 /** S6: the flood cuts in this long after "alone" ends, and is complete this long before the section ends */
 const FLOOD_LAG = 0.06;
 const FLOOD_DONE = 0.25;
+/** S3: the cut up and back to the whole lock lands this long before "locksmith" */
+const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
 const CAM = {
   S1: { l: { a: V(0.2, 0.55, 3.4), b: V(0.4, 0.45, 2.8), tgt: V(0.95, 0.12, -1.2), fov: 34 }, p: { a: V(0.5, 0.75, 4.4), b: V(0.6, 0.6, 3.8), tgt: V(0.8, 0.25, -1.0), fov: 52 } },
   S2: { l: { a: V(0.5, 0.2, 2.5), b: V(0.68, 0.12, 1.95), tgt: V(0.85, 0.0, 0), fov: 32 }, p: { a: V(0.7, 0.35, 3.6), b: V(0.75, 0.25, 3.1), tgt: V(0.72, -0.05, 0), fov: 46 } },
-  // S3 is close on the body and the rule tags while the pins are picked (a → b), then pulls up and back on
+  // S3 is close on the body and the rule tags while the pins are picked (a → b), then cuts up and back on
   // "locksmith" to show the shackle spring (c, aimed at tgtC)
   S3: {
     l: { a: V(1.05, -0.12, 3.0), b: V(1.05, -0.15, 2.8), tgt: V(1.05, -0.2, 0), fov: 34, c: V(0.95, 0.55, 5.4), tgtC: V(0.97, 0.46, 0) },
@@ -172,11 +174,11 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u).add(O);
       tgt = C.tgt.clone().add(O);
       fov = C.fov;
-      if (shot === 'S3') {
+      if (shot === 'S3' && sub.frameT >= T.locksmith - LOCK_CUT) {
+        // a cut up and back on "locksmith" to see the shackle spring (held, creeping in)
         const C3 = CAM.S3[P];
-        const k = smooth(seg(t, T.locksmith - 0.25, T.b4 - 0.1));
-        pos.lerp(C3.c.clone().add(O), k);
-        tgt.lerp(C3.tgtC.clone().add(O), k);
+        tgt = C3.tgtC.clone().add(O);
+        pos = C3.c.clone().add(O).lerp(tgt, 0.04 * seg(t, T.locksmith - LOCK_CUT, T.b4));
       }
     }
     // (the polish pass, 2026-10-23: no handheld float, roll or crash jolt; the slow pushes carry the half-time)
