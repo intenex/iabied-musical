@@ -3,10 +3,9 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, path } from '../../../kit/anim.ts';
-import { credits } from '../../../kit/models.ts';
 import { CnWorld, groundY, NIGHT_GRADE, SKY, type Clearing } from '../../../heroes/cn-world.ts';
 import { drawNote, Nest } from '../../../heroes/cn-nest.ts';
-import { Bird, type BirdPose } from '../../../heroes/cn-birds.ts';
+import { Bird, nearestGap, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { outroTimes, type OutroTimes } from './intro-time.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 import { CN } from '../palette.ts';
@@ -25,8 +24,8 @@ import { CN } from '../palette.ts';
  *   C  → C_END after "so"    the rim-lit profile two-shot: she rests her head against his  "...I hope so."
  *   D  → CARD                the slow pull back from behind them, up and away: the pair low in frame, the
  *                            little yellow star high, the birds shrinking to specks on the hill (crickets)
- *   E  → 247.2               the pull back settles and drifts on under the end card (SHARED.endCard) and the
- *                            3D models' credits
+ *   E  → 247.2               the pull back settles and drifts on under the end card (SHARED.endCard); no
+ *                            model credits in the film (directive 5: they go on the separate credit screen)
  * Words: copy.ts OUTRO (+ SHARED.endCard). Word times: intro-time.ts (outroTimes). Edit map: ../EDIT.md (Outro).
  */
 
@@ -41,8 +40,11 @@ const C_END = 0.75;
 const CARD = 242.6;
 /** where the birds lie (world xz of the pair's centre), their gap and heading (π = beaks toward -z, the star's side) */
 const PAIR = { x: 0, z: 0.1, gap: 0.21, yaw: Math.PI };
-/** she shifts this much toward him as she rests her head on his (m) */
+/** she shifts at most this much toward him as she rests her head on his (m); the shift actually used is
+ *  solved at setup so the two birds just touch (CONTACT) and never pass into each other */
 const NESTLE = 0.075;
+/** the gap left between the two birds' surfaces at full rest (m): her head just on his */
+const CONTACT = 0.004;
 /** A: the low wide behind them (offset from the pair: right, up, back) and its fov (landscape, portrait) */
 const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 /** B: over their shoulders (offset from the pair) */
@@ -58,8 +60,6 @@ const D_SETTLE = 1.2;
 /** their seven-stone nest, glowing beside them (world xz), and its light on them (× the hero's default) */
 const NEST_AT = { x: -0.36, z: 0.0 };
 const NEST_LIGHT = 0.45;
-/** the 3D models in this film (CC BY 4.0: each credited on the end card; lines from assets/models.json) */
-const MODEL_IDS = ['dove'];
 /** grade */
 const GRADE = { ...NIGHT_GRADE, vignette: 0.48 };
 
@@ -94,8 +94,10 @@ const shotEnd = (s: Shot) => {
 
 // ---------------------------------------------------------------- the pair
 const pairC = () => G(PAIR.x, PAIR.z, 0.07);
+/** the solved shift (setup: solveNestle) */
+let shift = NESTLE;
 function herShift(t: number) {
-  return NESTLE * smooth(seg(t, T.i - 0.3, T.hope + 0.1));
+  return shift * smooth(seg(t, T.i - 0.3, T.hope + 0.1));
 }
 function himPos() {
   return G(PAIR.x - PAIR.gap / 2, PAIR.z);
@@ -173,6 +175,51 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
 }
 
+/**
+ * pose the pair at t: he turns to her on "think"; she rests her head on his on "I hope so". The change
+ * from lying to the nuzzle is a blend (Bird.poseBlend), never a switch.
+ */
+function posePair(t: number) {
+  const hp = himPos();
+  const sp = herPos(t);
+  const sol = solFrom(pairC(), 8);
+  const turn = smooth(seg(t, T.think - 0.15, T.think + 0.45)) * (1 - 0.4 * smooth(seg(t, T.soEnd + 0.5, T.soEnd + 2.5)));
+  const rest = smooth(seg(t, T.i - 0.25, T.hope + 0.15));
+  const herLie: BirdPose = { t, pos: sp, yaw: PAIR.yaw, action: 'lie', side: 'R', wing: 1, look: sol };
+  const himAt = hp.clone().add(V3(0.5 * herShift(t), 0, 0));
+  const himPose = (look: THREE.Vector3): BirdPose => ({ t, pos: himAt, yaw: PAIR.yaw, action: 'lie', side: 'L', wing: 1, look: sol.clone().lerp(look, Math.max(turn, rest)) });
+  // each looks at the other: pose her lying for a first guess of her head, him toward it, then her
+  // nuzzle toward his head, then him again toward hers (deterministic within the frame)
+  W.her.pose(herLie);
+  W.him.pose(himPose(W.her.headWorld()));
+  W.her.poseBlend(herLie, { ...herLie, action: 'nuzzle', look: W.him.headWorld().lerp(sol, 1 - rest) }, rest);
+  W.him.pose(himPose(W.her.headWorld()));
+  return { hp, sp };
+}
+/**
+ * the CONTACT RULE for the nuzzle: find the largest shift (≤ NESTLE) at which the two birds, posed at full
+ * rest, stay CONTACT apart (their skinned surfaces sampled), so she leans in until her head is on his and
+ * no further. Runs once at setup.
+ */
+function solveNestle() {
+  const tRest = T.hope + 0.3;
+  const gapAt = (s: number) => {
+    shift = s;
+    posePair(tRest);
+    return nearestGap(W.her.surfacePoints(2), W.him.surfacePoints(2));
+  };
+  if (gapAt(NESTLE) >= CONTACT) return NESTLE;
+  let lo = 0;
+  let hi = NESTLE;
+  if (gapAt(0) < CONTACT) return 0;
+  for (let i = 0; i < 14; i++) {
+    const m = (lo + hi) / 2;
+    if (gapAt(m) >= CONTACT) lo = m;
+    else hi = m;
+  }
+  return lo;
+}
+
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
@@ -191,6 +238,8 @@ const section: CinemaSection = {
     nest.group.position.copy(G(NEST_AT.x, NEST_AT.z));
     ctx.group.add(nest.group);
     W = { w, him, her, nest };
+    shift = solveNestle();
+    (globalThis as { __cnNestle?: number }).__cnNestle = shift;
   },
 
   update(ctx, sub: SubFrame) {
@@ -198,15 +247,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
     // ---- the pair (posed first: the profile camera frames them)
-    const hp = himPos();
-    const sp = herPos(t);
-    const sol = solFrom(pairC(), 8);
-    // he turns to her on "think"; she rests her head on his on "I hope so"
-    const turn = smooth(seg(t, T.think - 0.15, T.think + 0.45)) * (1 - 0.4 * smooth(seg(t, T.soEnd + 0.5, T.soEnd + 2.5)));
-    const rest = smooth(seg(t, T.i - 0.25, T.hope + 0.15));
-    W.her.pose({ t, pos: sp, yaw: PAIR.yaw, action: rest > 0.02 ? 'nuzzle' : 'lie', side: 'R', wing: 1, look: rest > 0.02 ? W.him.headWorld().lerp(sol, 1 - rest) : sol } as BirdPose);
-    const herHead = W.her.headWorld();
-    W.him.pose({ t, pos: hp.clone().add(V3(0.5 * herShift(t), 0, 0)), yaw: PAIR.yaw, action: 'lie', side: 'L', wing: 1, look: sol.clone().lerp(herHead, Math.max(turn, rest)) });
+    const { hp, sp } = posePair(t);
     W.nest.update({ t, glow: 1, light: NEST_LIGHT });
     // ---- camera
     const cam = camFor(ctx, s, t);
@@ -318,22 +359,9 @@ const section: CinemaSection = {
       c.fillText(l2 ?? '', cin.cx, y + 36);
       y += 36;
     } else c.fillText(sub, cin.cx, y);
-    // the 3D models' credits (CC BY 4.0)
-    const lines = credits(MODEL_IDS);
-    const cs = P ? 19 : 16;
-    y += P ? 80 : 62;
-    c.font = `600 ${cs}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${cs * 0.12}px`;
-    c.fillStyle = 'rgba(233,226,210,0.62)';
-    c.fillText(OUTRO.creditsHead, cin.cx, y);
-    y += cs * 1.9;
-    c.font = `400 ${cs}px "Martian Mono"`;
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
-    c.fillStyle = 'rgba(233,226,210,0.82)';
-    for (const l of lines) {
-      c.fillText(l, cin.cx, y);
-      y += cs * 1.6;
-    }
+    // no model credits in the film (directive 5): they're on the musical's separate credit screen
+    // (docs/models.md, assets/models.json: the bullfinch `dove`)
+    void y;
     c.restore();
   },
 

@@ -1115,6 +1115,67 @@ export class Bird {
     this.group.updateMatrixWorld(true);
   }
 
+  /** every bone's local transform plus the body and placement: what pose() produced (for poseBlend) */
+  private snap() {
+    const bones = [...this.rig.rest.keys()].map((b) => [b.quaternion.clone(), b.position.clone(), b.scale.clone()] as const);
+    return {
+      bones,
+      body: [this.body.position.clone(), this.body.quaternion.clone()] as const,
+      group: [this.group.position.clone(), this.group.quaternion.clone(), this.group.scale.clone()] as const,
+    };
+  }
+  /**
+   * A BLEND of two poses (k 0 = a, 1 = b): every bone slerped, the body and placement lerped. Use it for
+   * every change of action (idle → sit, land → idle, lie → nuzzle …): pose() alone switches in one frame,
+   * which pops. Both poses are pure functions of time, so a blend over a short window (0.25–0.5 s, eased)
+   * reads as the bird moving from one to the other with weight.
+   */
+  poseBlend(a: BirdPose, b: BirdPose, k: number) {
+    if (!this.inst) return;
+    const w = clamp01(k);
+    if (w <= 0) return this.pose(a);
+    if (w >= 1) return this.pose(b);
+    this.pose(a);
+    const A = this.snap();
+    this.pose(b);
+    const B = this.snap();
+    let i = 0;
+    for (const bn of this.rig.rest.keys()) {
+      const [qa, pa, sa] = A.bones[i];
+      const [qb, pb, sb] = B.bones[i];
+      bn.quaternion.copy(qa).slerp(qb, w);
+      bn.position.copy(pa).lerp(pb, w);
+      bn.scale.copy(sa).lerp(sb, w);
+      i++;
+    }
+    this.body.position.copy(A.body[0]).lerp(B.body[0], w);
+    this.body.quaternion.copy(A.body[1]).slerp(B.body[1], w);
+    this.group.position.copy(A.group[0]).lerp(B.group[0], w);
+    this.group.quaternion.copy(A.group[1]).slerp(B.group[1], w);
+    this.group.scale.copy(A.group[2]).lerp(B.group[2], w);
+    this.group.updateMatrixWorld(true);
+  }
+  /**
+   * world positions of every `step`-th skinned vertex of the bird (after pose()): for contact checks
+   * against another bird or a prop (nearestGap). CPU skinning: QA and setup only, not every sub-frame.
+   */
+  surfacePoints(step = 2): THREE.Vector3[] {
+    const out: THREE.Vector3[] = [];
+    if (!this.inst) return out;
+    this.group.updateMatrixWorld(true);
+    for (const m of this.inst.meshes()) {
+      const sm = m as THREE.SkinnedMesh;
+      const n = sm.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += step) {
+        const v = new THREE.Vector3();
+        if (sm.isSkinnedMesh) sm.getVertexPosition(i, v);
+        else v.fromBufferAttribute(sm.geometry.attributes.position as THREE.BufferAttribute, i);
+        out.push(v.applyMatrix4(sm.matrixWorld));
+      }
+    }
+    return out;
+  }
+
   beakWorld() {
     this.group.updateMatrixWorld(true);
     return this.rig?.beak ? this.rig.beak.getWorldPosition(V(0, 0, 0)) : this.group.position.clone();
@@ -1133,6 +1194,20 @@ export class Bird {
     this.group.updateMatrixWorld(true);
     return this.rig?.hips ? this.rig.hips.getWorldPosition(V(0, 0, 0)) : this.group.position.clone();
   }
+}
+
+/**
+ * the smallest distance between two point clouds (Bird.surfacePoints, or points sampled on a prop): a
+ * contact check. Under ~3 mm the surfaces touch; two birds' bodies should stay well clear of that unless a
+ * pose wants them to touch (a head resting on the other's).
+ */
+export function nearestGap(a: THREE.Vector3[], b: THREE.Vector3[]) {
+  let best = Infinity;
+  for (const p of a) for (const q of b) {
+    const d = p.distanceToSquared(q);
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
 }
 
 /**

@@ -213,10 +213,9 @@ export const BRIDGE = {
 // ============================================================== OUTRO (builder A) · 229.0–247.2
 // Back on the hill: the two birds small under the little yellow star; "Do you think
 // they'll figure it out in time?" / "...I hope so." She rests her head on his; the slow
-// pull back; the end card (SHARED.endCard) with the 3D models' credits.
+// pull back; the end card (SHARED.endCard). No model credits in the film (directive 5): they go on the
+// musical's separate credit screen (docs/models.md, assets/models.json: `dove`, `bird`).
 export const OUTRO = {
   /** B (on "they'll"): the mathematician's note at the little yellow star: who "they" are (src: storyboard, the bridge's yellow star, planet 3) */
   us: 'our Sun · that’s us',
-  /** E: the heading over the end card's model credits (the lines come from assets/models.json via credits()) */
-  creditsHead: '3D MODELS (CC BY 4.0)',
 };

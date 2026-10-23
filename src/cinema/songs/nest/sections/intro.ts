@@ -9,6 +9,7 @@ import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { StoneTitle } from './intro-title.ts';
 import { labParams, labUpdate } from './intro-lab.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
+import { hopState, poseHop } from './bird-moves.ts';
 import { INTRO } from '../copy.ts';
 import { CN } from '../palette.ts';
 
@@ -116,6 +117,18 @@ const HEARTH = 0.75;
 const E_LIGHT = 0.45;
 /** E: how far she settles down into the nest's bowl (m) */
 const NESTLE = 0.022;
+/** E: where she stands before hopping in (offset from the seven-stone nest, m), the first hop's landing
+ *  (fraction of the way), the nest's top (m above the ground: where her feet land), her heading in it */
+const E_FROM = new THREE.Vector3(0.32, 0, 0.12);
+const E_HOP_MID = 0.5;
+const E_NEST_TOP = 0.028;
+const E_YAW = -1.93;
+/** E: the hops' takeoffs (s after "To" and after "bird"), the sit-down ([from, to] s after "bird") and the
+ *  settling wiggle ([from, to] s after "bird", amplitude rad) */
+const E_HOP1 = 0.0;
+const E_HOP2 = 0.08;
+const E_SIT: [number, number] = [0.5, 1.05];
+const E_WIGGLE: [number, number, number] = [0.75, 1.65, 0.07];
 /** E: the row's warm light on the stone title (point light intensity) */
 const TITLE_LIGHT = 0.5;
 /** E: the title's own moonlight key on its faces, and the row's ember glow on its lower edges (amount, reach m²) */
@@ -526,19 +539,24 @@ const section: CinemaSection = {
       if (s === 'D') {
         W.her.pose({ t, pos: P ? G(-0.62, 0.95) : G(1.95, 0.05), yaw: P ? 2.6 : -1.9, action: 'idle', look: rowPos(3, P) });
       } else {
-        const t0 = shotStart('E');
-        const walk = easeInOutCubic(seg(t, t0, T.bird + 0.35));
-        const from = n7.clone().add(V3(0.32, 0, 0.12));
-        const pos = from.clone().lerp(n7, walk);
-        pos.y = groundY(pos.x, pos.z) + 0.028 * walk + 0.012 * Math.abs(Math.sin(walk * Math.PI * 3)) * (1 - walk) - NESTLE * smooth(seg(t, T.bird + 0.2, T.bird + 0.6));
-        const settled = t > T.bird + 0.35;
-        const fluff = seg(t, T.bird + 0.5, T.bird + 1.4);
-        const pose: BirdPose = settled
-          ? fluff > 0 && fluff < 1
-            ? { t, pos, yaw: -1.9, action: 'shake', u: fluff }
-            : { t, pos, yaw: -1.9, action: 'sit', look: cin.camera.position.clone().lerp(n7, 0.5).add(V3(0, 0.15, 0)), head: { tilt: 0.12 * smooth(seg(t, T.felt, T.correct)) } }
-          : { t, pos, yaw: lerp(-2.6, -1.9, walk), action: 'idle' };
-        W.her.pose(pose);
+        // she HOPS to the seven-stone nest (two hops keyed to "To" and "bird"), lands in it with a lift of
+        // the wings, then settles down onto it with a little side-to-side wiggle, the way a bird settles
+        // on a clutch (the old version slid her over the grass and popped idle → shake → sit)
+        const from = n7.clone().add(E_FROM);
+        from.y = groundY(from.x, from.z);
+        const mid = from.clone().lerp(n7, E_HOP_MID);
+        mid.y = groundY(mid.x, mid.z);
+        const top = n7.clone().add(V3(0, E_NEST_TOP, 0));
+        const st = hopState(t, from, [
+          { t: T.to + E_HOP1, to: mid, h: 0.04, air: 0.19 },
+          { t: T.bird + E_HOP2, to: top, h: 0.07, air: 0.24 },
+        ]);
+        const sitK = easeInOutCubic(seg(t, T.bird + E_SIT[0], T.bird + E_SIT[1]));
+        st.pos.y -= NESTLE * sitK;
+        const wig = seg(t, T.bird + E_WIGGLE[0], T.bird + E_WIGGLE[1]);
+        const yaw = lerp(-2.45, E_YAW, smooth(seg(t, shotStart('E') + 0.1, T.to + E_HOP1))) + E_WIGGLE[2] * Math.sin(wig * Math.PI * 4) * (1 - wig) * (wig > 0 ? 1 : 0);
+        const lookAt = sitK > 0.5 ? cin.camera.position.clone().lerp(n7, 0.5).add(V3(0, 0.15, 0)) : n7.clone().add(V3(0, 0.02, 0));
+        poseHop(W.her, st, { t, yaw, look: lookAt, head: { tilt: 0.12 * smooth(seg(t, T.felt, T.correct)) } }, sitK);
       }
     }
     // ---- E: the title rises on "correct"
