@@ -839,6 +839,8 @@ const SHOULDERS = { x: 0, y: 0.07, z: -0.09 };
 const CHILD_SPREAD = 0.72;
 /** how far in front of the card's face the palm rides (m, at adult scale) */
 const HOLD_PALM = 0.027;
+/** how much a held card's arms take the 'hold' arms' elbow (out and down) over the rest pose's (back): 0..1 */
+const HOLD_ARMS = 1;
 /** a reach that leaves the card's edge rises in an arc: this far up and this far out from the chest at mid-move (m) */
 const REACH_ARC = { up: 0.07, out: 0.05 };
 /** a hand shape part-way between two (the fingers re-shaping as the hand travels) */
@@ -1134,7 +1136,11 @@ export class SdPerson {
       }
     }
     // ---- the right hand's other jobs: the phone overhead, the point at their own chest, the talker's gesture
-    const arms: ArmMix = { rest: 1 };
+    // (a card held up takes the 'hold' arms' elbow direction, out and DOWN: the rest pose's elbow points back, and
+    // with the hands up in front of the face the solve swung the elbows straight out sideways, forearms level, like
+    // chicken wings from the front: the polish pass; HOLD_ARMS scales it)
+    const holdK = cardOn ? HOLD_ARMS * sstep(0.0, 0.25, h) : 0;
+    const arms: ArmMix = holdK > 0 ? { rest: 1 - holdK, hold: holdK } : { rest: 1 };
     const hands: { L?: HandShape; R?: HandShape } = {};
     if (torch > 0.001) {
       const up = new THREE.Vector3(-0.16, 0.62, 0.22).applyMatrix4(chestW);
@@ -1160,7 +1166,8 @@ export class SdPerson {
       hands.R = HAND_SHAPES.point;
     } else if (talk > 0.001) {
       arms.present = talk;
-      arms.rest = 1 - talk;
+      arms.rest = (1 - talk) * (1 - holdK);
+      if (holdK > 0) arms.hold = (1 - talk) * holdK;
     }
     for (const reach of reaches) {
       const S = reach.side;
