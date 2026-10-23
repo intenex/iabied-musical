@@ -4,6 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
 import { seg, smooth, easeOutBack, hit, hash } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { track, jawAt, type Talk, type Word } from './v3-speech.ts';
 import { aisleReady, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
@@ -127,6 +128,8 @@ interface World {
   floodLights: THREE.PointLight[];
   /** the blank cover's world centre once the rack has stopped (spin 0): the rack shot's aim */
   blankRest: THREE.Vector3;
+  /** Mink's speech track (every bridge line is Mink's; its mouth shows in pair 3) */
+  talk: Talk;
 }
 let W: World;
 
@@ -269,7 +272,8 @@ const section: CinemaSection = {
     rack.pose(0, { spin: 0, blankGlow: 0 });
     rack.group.updateMatrixWorld(true);
     const blankRest = rack.blankWorld();
-    W = { T, set, rungs, flood, rack, rackSpot, floodLights, blankRest };
+    const talk = track(ctx.clock.linesIn('bridge').flatMap((l) => l.words as Word[]));
+    W = { T, set, rungs, flood, rack, rackSpot, floodLights, blankRest, talk };
     console.warn(`[ic bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
 
@@ -296,7 +300,7 @@ const section: CinemaSection = {
     const floodOut = s === 'G' || s === 'H' ? 1 : 0;
     // ---- door content and light levels
     // the door contents stay through the turn (they leave frame) and go once we face down the aisle
-    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: pairAt(T, sub.frameT), flood: floodOut });
+    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: pairAt(T, sub.frameT), flood: floodOut, jaw: jawAt(t, W.talk) });
     // ---- the set: rung doors at their levels; every other door a faint blue night glow
     const doors: DoorState[] = [];
     const rungDoor = new Set<number>();

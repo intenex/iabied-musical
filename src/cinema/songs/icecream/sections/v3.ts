@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, clamp01, hit, path } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hit } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { sectionTalk, track, jawAt, nodAt, phraseAt, talkingAt, type Talk, type Word } from './v3-speech.ts';
 import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
 import { KnowCare, strokeP, KC } from '../../../heroes/ic-knowcare.ts';
 import type { ChatMsg, MinkPose } from '../../../heroes/ic-mink.ts';
@@ -38,6 +40,14 @@ import { SHARED, V3 } from '../copy.ts';
  *                                                                       'I know it's not what "yay" was for' · "(I just don't care!)"
  * Words: copy.ts V3 (and MINK for the hero's own). Times: v3-time.ts.
  * Edit map: ../EDIT.md (Verse 3 / Spoken aside).
+ *
+ * The polish pass (mv-05, 2026-10-23): Mink sings its words (v3-speech.ts: its mouth opens on each syllable
+ * as wide as the vowel, closes softly for m/b/p, rests at its soft smile between lines; its head dips a
+ * little on the stressed words and lifts with the breath before a line), instead of sitting a quarter open
+ * and flapping once per word. The cameras hold or make one slow move: A's tilt from the sticker down to
+ * Mink is slower; B cuts from the badge macro to Mink on "trained" (it was a fast crane); no shake on the
+ * star; D cuts on "out" to the x-ray framing over Mink's shoulder (the lens opens on it) and cuts inside
+ * once the lens has filled the frame on "sight" (it was a whip arc and a whip push).
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -46,8 +56,16 @@ const CUT_LEAD = 0.1;
 /** the door: starts swinging this long before "Hi", takes DOOR_DUR */
 const DOOR_LEAD = 0.16;
 const DOOR_DUR = 0.62;
-/** shutter while the door swings and while the camera dives into the case */
+/** shutter while the door swings */
 const FAST_SHUTTER = 0.25;
+/** A: the tilt from the sticker down to Mink takes this long from the door's swing (one slow move) */
+const A_TILT = 1.5;
+/** B: the cut from the badge macro to Mink and its tag lands this long before "trained" (the tag drops on it) */
+const B_CUT_LEAD = 0.22;
+/** Mink's mouth at rest (its soft closed smile), the open while it sings, and how far its head dips on a
+ *  stressed word / lifts with a line's breath (gaze units: 1 ≈ 7° of nod) */
+const MOUTH = { rest: 0.04, open: 0.82 };
+const HEAD = { nod: 0.45, breath: 0.18 };
 /** the wave: up on "Hi", down this long after "Mink!" */
 const WAVE_HOLD = 0.75;
 /** the IMAGINARY chip lands this long before "Imagine" */
@@ -69,8 +87,12 @@ const CARD_LEAD = 0.18;
 /** the pen: the grade takes PEN_A after "grades"; the circle and ☺ CIRCLE_DUR after "outside" */
 const PEN_A = 0.4;
 const CIRCLE_DUR = 0.55;
-/** the dive: starts on "What", is inside the case on "sight" */
-const DIVE_END_AFTER_SIGHT = 0.35;
+/** D: the creep in each still framing (fraction of the way to the subject) */
+const D_CREEP = 0.06;
+/** D: the cut to the x-ray framing over Mink's shoulder lands this long before "out" (the lens opens on it) */
+const LENS_CUT_LEAD = 0.12;
+/** 9:16: the x-ray framing aims this far from the case's middle toward the jar (the lens ring stays in the narrow frame) */
+const LENS_AIM_P = 0.85;
 /** the X-RAY lens: opens over LENS_OPEN after "out" to LENS_R (fraction of frame height), then fills the frame over LENS_FILL after "sight" */
 const LENS_OPEN = 0.22;
 const LENS_R = 0.3;
@@ -102,9 +124,8 @@ const CAM = {
   /** D: the card, then the dive into the case */
   d0: { p: V(0.3, 3.05, 8.4), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
   d1: { p: V(0.25, 3.0, 7.7), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
-  /** the dive's path (over the right ear, in through the case's shoulder) and the inside view */
-  /** the arc up to the lens view (on "out"), then the push into the lens (by "sight") */
-  dive: [V(3.8, 4.7, 6.2), V(5.6, 5.0, 0.8)],
+  /** D's x-ray framing (cut on "What"): over Mink's right shoulder, looking down into the case at the jar */
+  lens: { p: V(5.6, 5.0, 0.8), t: V(0.02, 2.88, 0.11), fov: 25.3, ap: 0.03 },
   /** the push ends behind Mink's right shoulder, looking into the jar with the dark screen module behind it (a clean backdrop) */
   push: V(2.65, 3.15, -3.05),
   inside: { t: V(0.0, 2.82, -0.75), fov: 26, ap: 0.02 },
@@ -153,7 +174,6 @@ let W: World;
 let T: V3Times;
 /** v3's own ctx (the aside renders v3's last frame into its sticker: renderV3Still) */
 let V3CTX: SectionCtx | null = null;
-let wordsAll: { t0: number; t1: number }[] = [];
 
 function shotAt(t: number): Shot {
   const L = T.lines;
@@ -165,21 +185,16 @@ function shotAt(t: number): Shot {
 }
 const shotStart = (s: Shot) => ({ A: T.t0, B: T.lines[1] - CUT_LEAD, C: T.lines[2] - CUT_LEAD, D: T.lines[3] - CUT_LEAD, E: T.lines[4] - CUT_LEAD })[s];
 
-/** Mink's mouth opens on each sung word (the robot voice is hers) */
-function talk(t: number) {
-  let o = 0;
-  for (const w of wordsAll) {
-    if (t < w.t0 - 0.02 || t > w.t1 + 0.06) continue;
-    const u = (t - w.t0 + 0.02) / Math.max(0.12, w.t1 - w.t0 + 0.08);
-    o = Math.max(o, Math.sin(clamp01(u) * Math.PI));
-  }
-  return o;
-}
+/** Mink sings its words (the robot voice is hers): the speech track of v3's lines (v3-speech.ts) */
+let TALK: Talk;
+/** each line's own track (the breath before each line) */
+let LINES: Talk[] = [];
 
 const bump = (t: number, t0: number, dur: number) => (t < t0 || t > t0 + dur ? 0 : Math.sin(((t - t0) / dur) * Math.PI));
 
 function minkPose(t: number, frameT: number, s: Shot): MinkPose {
-  const p: MinkPose = { smile: 0.25 + 0.75 * talk(t), want: 0.35, bob: 1 };
+  const jaw = jawAt(t, TALK);
+  const p: MinkPose = { smile: MOUTH.rest + (MOUTH.open - MOUTH.rest) * jaw * talkingAt(t, TALK), want: 0.35, bob: 1 };
   // B: a shine sweeps across the GALVANIC badge on "Galvanic"
   p.glint = s === 'B' ? seg(t, T.galvanic - 0.05, T.galvanic - 0.05 + GLINT_DUR) : 0;
   // A: the wave
@@ -227,6 +242,8 @@ function minkPose(t: number, frameT: number, s: Shot): MinkPose {
     p.want = 0.35 + 0.25 * hit(t, T.care, 0.3);
   }
   p.happy = happy;
+  // the head takes the words: a small dip on each stressed word, a lift with the breath before a line
+  gy += -HEAD.nod * nodAt(t, TALK) + HEAD.breath * Math.max(0, ...LINES.map((l) => phraseAt(t, l)));
   p.gaze = { x: gx, y: gy };
   return p;
 }
@@ -268,59 +285,77 @@ function lerpCam(a: Cam, b: Cam, u: number): Cam {
   return { p: a.p.clone().lerp(b.p, u), t: a.t.clone().lerp(b.t, u), fov: lerp(a.fov, b.fov, u), ap: lerp(a.ap, b.ap, u) };
 }
 
-/** the camera at sub-frame time t in shot s; D's x-ray phase (portrait steps in on "out") switches on the output frame's time ft */
+/** D's three framings, picked by the FRAME time (cuts): the card over the chat, the x-ray view over Mink's
+ *  shoulder (cut just before "out", the lens opens on it), inside the case (once the lens has filled the frame on "sight") */
+function dPhase(ft: number): 'card' | 'lens' | 'inside' {
+  if (ft < T.out - LENS_CUT_LEAD) return 'card';
+  if (ft < T.sight + LENS_FILL) return 'lens';
+  return 'inside';
+}
+
+/** the camera at sub-frame time t in shot s; ft (the output frame's time) picks D's framing */
 function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   const P = ctx.cin.portrait;
   let c: Cam;
+  let back = P_BACK;
   if (s === 'A') {
-    const u = easeInOutCubic(seg(t, T.t0, shotStart('B') + 0.2));
+    // from the NEXT AISLE sticker (ch2's last framing) a slow tilt down to Mink as the door swings open, racking
+    // focus from the sticker to Mink, while the camera glides in to the medium
+    const u = minJerk(seg(t, T.t0, shotStart('B')));
     c = lerpCam(CAM.aFrom, CAM.aTo, u);
-    // tilt down to Mink as the door opens, racking focus from the sticker to Mink
-    const tilt = smooth(seg(t, T.hi - DOOR_LEAD + 0.05, T.hi - DOOR_LEAD + DOOR_DUR + 0.2));
-    c.t = CAM.aFrom.t.clone().lerp(CAM.aTo.t, Math.max(u, tilt));
+    const tilt = minJerk(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + A_TILT));
+    c.t = CAM.aFrom.t.clone().lerp(CAM.aTo.t, tilt);
     const toDoor = c.p.distanceTo(V(c.p.x, CAM.aFrom.t.y, 6.8));
     c.focus = lerp(toDoor, c.p.distanceTo(CAM.aTo.t), tilt);
   } else if (s === 'B') {
-    const up = easeInOutCubic(seg(t, T.trained - 0.25, T.delight + 0.45));
-    const m = { ...CAM.bMacro, p: CAM.bMacro.p.clone().add(V(-0.25, 0.05, -0.3).multiplyScalar(seg(t, shotStart('B'), T.trained))) };
-    c = lerpCam(m, CAM.bUp, up);
-    c.ap = lerp(CAM.bMacro.ap, CAM.bUp.ap, up);
+    // the badge macro (a slow creep), then a cut to Mink on "trained" as the tag drops onto its ear
+    const cut = T.trained - B_CUT_LEAD;
+    if (ft < cut) {
+      const k = minJerk(seg(t, shotStart('B'), cut));
+      c = { ...CAM.bMacro, p: CAM.bMacro.p.clone().add(V(-0.25, 0.05, -0.3).multiplyScalar(k)), t: CAM.bMacro.t.clone() };
+    } else {
+      const k = minJerk(seg(t, cut, shotStart('C')));
+      c = { ...CAM.bUp, p: CAM.bUp.p.clone().lerp(CAM.bUp.t, D_CREEP * k), t: CAM.bUp.t.clone() };
+    }
   } else if (s === 'C') {
-    c = lerpCam(CAM.c0, CAM.c1, easeInOutCubic(seg(t, shotStart('C'), shotStart('D'))));
-    c.p.add(shake(t, 0.05 * hit(t, T.rewarded + STAR_FLY, 0.12), 7));
+    c = lerpCam(CAM.c0, CAM.c1, minJerk(seg(t, shotStart('C'), shotStart('D'))));
   } else if (s === 'D') {
-    const card = lerpCam(CAM.d0, CAM.d1, easeInOutCubic(seg(t, shotStart('D'), T.what)));
-    const u1 = easeInOutCubic(seg(t, T.what, T.out));
-    const u2 = easeInOutCubic(seg(t, T.out + 0.08, T.sight + DIVE_END_AFTER_SIGHT));
-    const u = 0.6 * u1 + 0.4 * u2;
-    if (u <= 0) c = card;
-    else {
-      const pp = u2 > 0 ? CAM.dive[1].clone().lerp(CAM.push, u2) : path([card.p, ...CAM.dive], u1);
-      // after the push: creep in toward the frosted glass, drifting round it
-      const drift = seg(t, T.sight, shotStart('E'));
-      const rel = pp.clone().sub(CAM.inside.t);
+    const ph = dPhase(ft);
+    if (ph === 'card') {
+      c = lerpCam(CAM.d0, CAM.d1, minJerk(seg(t, shotStart('D'), T.out - LENS_CUT_LEAD)));
+    } else if (ph === 'lens') {
+      // still over Mink's shoulder, a slow creep in; the x-ray lens opens on "out" and fills the frame on "sight"
+      const k = minJerk(seg(t, T.out - LENS_CUT_LEAD, T.sight + LENS_FILL));
+      const lt = P ? CAM.lens.t.clone().lerp(CAM.inside.t, LENS_AIM_P) : CAM.lens.t.clone();
+      c = { ...CAM.lens, p: CAM.lens.p.clone().lerp(lt, D_CREEP * k), t: lt };
+      back = 0;
+    } else {
+      // inside the case: creep in toward the frosted glass, drifting round it (one slow move to E's cut)
+      const drift = minJerk(seg(t, T.sight + LENS_FILL, shotStart('E')));
+      const rel = CAM.push.clone().sub(CAM.inside.t);
       rel.applyAxisAngle(V(0, 1, 0), drift * 0.18);
       const p = CAM.inside.t.clone().add(rel.multiplyScalar(1 - 0.1 * drift));
       const fovIn = P ? CAM.insideFovP / 1.6 : CAM.inside.fov;
-      const lift = P ? INSIDE_LIFT_P * smooth(seg(u, 0.5, 1)) : 0;
+      const lift = P ? INSIDE_LIFT_P : 0;
       p.y += lift;
-      const tg = card.t.clone().lerp(CAM.inside.t, smooth(seg(u, 0.25, 0.9)));
+      const tg = CAM.inside.t.clone();
       tg.y += lift;
-      c = { p, t: tg, fov: lerp(card.fov, fovIn, smooth(seg(u, 0.4, 1))), ap: lerp(card.ap, CAM.inside.ap, u) };
+      c = { p, t: tg, fov: fovIn, ap: CAM.inside.ap };
+      back = 0;
     }
   } else {
-    const u = easeInOutCubic(seg(t, T.iJust - 0.3, T.t1 - 0.05));
+    // the checklist and Mink, one slow move in toward Mink's face across both lines
+    const u = minJerk(seg(t, shotStart('E'), T.t1));
     c = lerpCam(CAM.e0, CAM.e1, u);
     if (P) {
       c.t.add(E_SHIFT_P);
       c.p.add(E_SHIFT_P);
     }
-    c.p.add(V(-0.25, 0, -0.35).multiplyScalar(seg(t, shotStart('E'), T.iJust)));
+    c.p.add(V(-0.25, 0, -0.35).multiplyScalar(u));
   }
   if (P) {
     // portrait: the same subject, framed taller (wider lens, a step back)
     c.fov = Math.min(52, c.fov * 1.6);
-    const back = s === 'D' && ft > T.out ? 0 : P_BACK;
     c.p = c.t.clone().add(c.p.clone().sub(c.t).multiplyScalar(1 + back));
   }
   return c;
@@ -331,7 +366,6 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => {
     if (!T) return 0.5;
     if (t > T.hi - DOOR_LEAD && t < T.hi - DOOR_LEAD + DOOR_DUR) return FAST_SHUTTER;
-    if (t > T.what && t < T.sight + 0.2) return FAST_SHUTTER;
     return 0.5;
   },
 
@@ -339,7 +373,8 @@ const section: CinemaSection = {
     T = v3Times(ctx);
     lensCtx = ctx;
     V3CTX = ctx;
-    wordsAll = ctx.clock.linesIn('v3').flatMap((l) => l.words.map((w) => ({ t0: w.t0, t1: w.t1 })));
+    TALK = sectionTalk(ctx, 'v3');
+    LINES = ctx.clock.linesIn('v3').map((l) => track(l.words as Word[]));
     const cin = ctx.cin;
     cin.renderer.shadowMap.enabled = true;
     cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -384,8 +419,8 @@ const section: CinemaSection = {
     // the door: open on "Hi" (only in shot A)
     S.update(t, { door: s === 'A', open: easeInOutCubic(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + DOOR_DUR)) });
     S.mink.update(t, minkPose(t, sub.frameT, s));
-    // D's x-ray phase from "out" (the mug, the portrait step-in, the grade) switches on the output frame's time, like the shot
-    const xray = s === 'D' && sub.frameT > T.out;
+    // D's x-ray phase (the mug out of the way, the grade) switches on the cut to the x-ray framing (frame time)
+    const xray = s === 'D' && dPhase(sub.frameT) !== 'card';
     S.mug.visible = !xray;
     // the shelf tag: drops onto the ear on "trained", swings; stays through shot C
     const tagOn = s === 'B';
@@ -416,7 +451,7 @@ const section: CinemaSection = {
     const settle = t > T.but - CARD_LEAD + 0.4 ? 0.08 * Math.exp(-(t - (T.but - CARD_LEAD + 0.4)) * 4) * Math.sin((t - (T.but - CARD_LEAD + 0.4)) * 14) : 0;
     W.card.leaf.rotation.x = -1.75 * (1 - easeOutExpo(cd)) + settle;
     // (gone once the camera is behind Mink: through the candy shell it would refract into streaks)
-    W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05 && t < T.out + 0.1;
+    W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05 && !xray;
     // the checklist: KNOW on "know", CARE crossed on "don't"
     W.kc.group.visible = s === 'E';
     W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, glow: hit(t, T.know + KC.tickDur, 0.25) + hit(t, T.dont + KC.crossDur, 0.25) });

@@ -41,6 +41,8 @@ export const DOOR_ON = (T: BridgeTimes) => [
   [T.peacocks, T.iLike - 0.1],
 ];
 /** the stutter as a door lights (s) */
+/** Mink's mouth in pair 3: its soft smile at rest, and how far it opens on a syllable (bridge.ts passes the jaw) */
+const MINK_MOUTH = { rest: 0.12, open: 0.7 };
 const STUTTER = 0.16;
 /** the case light colours */
 const WARM = new THREE.Color(NIGHT.warm);
@@ -250,7 +252,7 @@ export class Rungs {
   }
 
   /** pose all content; returns each door's light level */
-  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number; flood: number }): DoorLevels {
+  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number; flood: number; jaw?: number }): DoorLevels {
     const lv: [number, number][] = this.on.map(([a, b]) => [doorLevel(t, a), doorLevel(t, b)]);
     const out = 1 - o.floodOut;
     // pair 0
@@ -270,7 +272,9 @@ export class Rungs {
     const fan = 0.35 + 0.65 * smooth(seg(t, T.tail - 0.05, T.tail + 0.9));
     this.peacock.pose({ t, fan, shiver: Math.exp(-Math.max(0, t - T.tail - 0.9) / 0.5) * (t > T.tail + 0.6 ? 1 : 0), head: { yaw: 0.15 * Math.sin(t * 0.8), pitch: 0 } });
     const grin = smooth(seg(t, T.angry - 0.02, T.angry + 0.25));
-    this.mink.update(t, { smile: 0.6 + 0.4 * (1 - grin), grin, happy: 0.3 * (1 - grin), gaze: { x: 0, y: 0 }, want: 0.35 + 0.4 * grin, screen: 0.9 * lv[3][1] + 0.1 });
+    // Mink sings its line (o.jaw, from bridge.ts's speech track): its soft smile opens on each syllable; the grin on "angry"
+    const say = MINK_MOUTH.rest + MINK_MOUTH.open * (o.jaw ?? 0);
+    this.mink.update(t, { smile: say * (1 - grin), grin, happy: 0.3 * (1 - grin), gaze: { x: 0, y: 0 }, want: 0.35 + 0.4 * grin, screen: 0.9 * lv[3][1] + 0.1 });
     this.bubbles.pose(t, { at: T.angry, amt: lv[3][1] });
     // tags: hang from the handles; Mink's GOT row is written on its word; pair 0's flips on "cages"
     const fillAt = [T.trained, T.puppets, T.gibberish, T.angry];

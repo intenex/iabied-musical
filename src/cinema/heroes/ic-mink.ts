@@ -592,37 +592,57 @@ function mouthOutline(w: number, c: number, thick: number, n: number): [number, 
   }
   return pts;
 }
+/** the mouth's mesh: rings from its centre out to its outline (MOUTH_RINGS deep, every vertex set onto the face
+ *  MOUTH_LIFT proud), so it lies ON the rounded face, wound to face the front. (It used to be one fan wound
+ *  clockwise, so the renderer culled it as a back face: only a thin "v" of it ever showed and Mink's mouth never
+ *  visibly opened. mv-05, 2026-10-23.) */
+const MOUTH_RINGS = 6;
+const MOUTH_LIFT = 0.005;
 function mouthGeometry() {
-  return cached('mouth', () => {
+  return cached('mouth2', () => {
     const N = 24;
     const shapes = {
       base: mouthOutline(0.095, 0.036, 0.03, N),
       open: mouthOutline(0.092, 0.032, 0.1, N),
       grin: mouthOutline(0.16, 0.05, 0.075, N),
     };
+    const R = MOUTH_RINGS;
     const build = (pts: [number, number][]) => {
       const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-      const all: [number, number][] = [[0, cy], ...pts];
       const arr: number[] = [];
-      for (const [x, y] of all) {
+      const put = (x: number, y: number) => {
         const yy = MOUTH_Y + y;
-        arr.push(x, yy, surfaceZ(x, yy) + 0.006);
-      }
+        arr.push(x, yy, surfaceZ(x, yy) + MOUTH_LIFT);
+      };
+      put(0, cy);
+      for (let r = 1; r <= R; r++) for (const [x, y] of pts) put((x * r) / R, cy + ((y - cy) * r) / R);
       return new Float32Array(arr);
     };
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(build(shapes.base), 3));
     g.morphAttributes.position = [new THREE.BufferAttribute(build(shapes.open), 3), new THREE.BufferAttribute(build(shapes.grin), 3)];
-    const n = shapes.base.length;
+    const M = shapes.base.length;
+    const at = (r: number, i: number) => 1 + (r - 1) * M + (i % M);
     const idx: number[] = [];
-    for (let i = 1; i < n; i++) idx.push(0, i, i + 1);
-    idx.push(0, n, 1);
+    // wound counter-clockwise seen from the front (the outline runs clockwise: along the top, back along the bottom)
+    for (let i = 0; i < M; i++) idx.push(0, at(1, i + 1), at(1, i));
+    for (let r = 1; r < R; r++)
+      for (let i = 0; i < M; i++) {
+        const a0 = at(r, i);
+        const a1 = at(r, i + 1);
+        const b0 = at(r + 1, i);
+        const b1 = at(r + 1, i + 1);
+        idx.push(a0, b1, b0, a0, a1, b1);
+      }
     g.setIndex(idx);
-    // a warm tongue glow toward the centre
-    const col: number[] = [];
-    for (let i = 0; i <= n; i++) {
-      const cc = i === 0 ? lin('#C2456B') : lin('#2E0F25');
-      col.push(cc.r, cc.g, cc.b);
+    // a warm tongue glow toward the centre, the dark of the mouth at its rim
+    const inner = lin('#C2456B');
+    const outer = lin('#2E0F25');
+    const col: number[] = [inner.r, inner.g, inner.b];
+    for (let r = 1; r <= R; r++) {
+      const k = Math.min(1, (r / R) * 1.6);
+      const cc = inner.clone().lerp(outer, k);
+      for (let i = 0; i < M; i++) col.push(cc.r, cc.g, cc.b);
     }
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
     g.computeVertexNormals();
@@ -1221,7 +1241,7 @@ export class Mink {
       blush.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), bn);
       av.add(blush);
     }
-    this.mouth = new THREE.Mesh(mouthGeometry(), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.6, envMap: env, envMapIntensity: 0.4 }));
+    this.mouth = new THREE.Mesh(mouthGeometry(), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.6, envMap: env, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.mouth.morphTargetInfluences = [0, 0];
     av.add(this.mouth);
     this.teeth = new THREE.Mesh(teethGeometry(), new THREE.MeshPhysicalMaterial({ color: lin('#FFFBF4'), roughness: 0.25, clearcoat: 1, envMap: env, envMapIntensity: 0.5 }));
