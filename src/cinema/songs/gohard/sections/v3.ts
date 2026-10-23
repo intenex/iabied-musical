@@ -68,6 +68,8 @@ const B_CAM = {
   to: { pos: new THREE.Vector3(-0.3, 8.6, 3.9), look: new THREE.Vector3(-0.3, 0, -0.55), fov: 32 },
   /** portrait: looking along the map's long axis (park at the bottom, theater at the top) */
   toP: { pos: new THREE.Vector3(-5.4, 7.6, -0.45), look: new THREE.Vector3(0.1, 0, -0.45), fov: 52 },
+  /** portrait starts behind the pawn on the map's long axis, so its crane is a pull up and back, not a turn */
+  fromP: new THREE.Vector3(-1.7, 1.5, 0.15),
   crane: 2.4,
 };
 
@@ -168,7 +170,7 @@ function shotB(ctx: SectionCtx, t: number) {
   const u = easeInOutCubic(seg(t, T.L[1] - CUT_LEAD, T.L[1] - CUT_LEAD + B_CAM.crane));
   const to = P ? B_CAM.toP : B_CAM.to;
   const S = R.city.G.nodes[R.S];
-  const fromPos = new THREE.Vector3(S.x, 0, S.z).add(B_CAM.from.pos);
+  const fromPos = new THREE.Vector3(S.x, 0, S.z).add(P ? B_CAM.fromP : B_CAM.from.pos);
   const fromLook = new THREE.Vector3(S.x, 0, S.z).add(B_CAM.from.look);
   const { pos, look } = crane(fromPos, fromLook, to.pos, to.look, u);
   // slow drift after the crane

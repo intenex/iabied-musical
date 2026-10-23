@@ -81,6 +81,8 @@ const FACADE_TURN: [number, number] = [0.15, 2.6];
 const BACK_ROOM_CUT_LEAD = 0.06;
 /** the rip shot's glance toward the flashlight (world units) */
 const RIP_GLANCE = 0.35;
+/** the note shot's first push lands this long after "this" (r1: 0.15, a 1 s rush in, 60 px a frame in 9:16) */
+const NOTE_PUSH_AFTER = 0.55;
 const BACK_ROOM_DRIFT = 0.6;
 /** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
 const CLOCK_TILT_LEAD = 0.35;
@@ -1031,7 +1033,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     // the push-in on the one note, back through the gap: in close enough to watch the pawn pin it ("this"),
     // then into the note itself (ends on the break's framing: the note ~55% of the frame height)
     const nW = notePos(w, 'world').add(v3(0, -LAB.noteH / 2, 0));
-    const p1 = easeInOutCubic(seg(t, T.cut.note, thisT + 0.15));
+    const p1 = easeInOutCubic(seg(t, T.cut.note, thisT + NOTE_PUSH_AFTER));
     const p2 = easeInOutCubic(seg(t, others - 0.15, T.end - 0.1));
     const endD = cin.portrait ? 1.72 : 2.24;
     const mid = nW.clone().add(v3(-0.05, 0.05, cin.portrait ? 4.4 : 3.6));

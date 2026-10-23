@@ -9,7 +9,7 @@ import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
 import { buildMinds, poseMinds, cameraMinds, TABLE_H, type MindsSet } from './bridge-minds.ts';
 import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.ts';
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
-import { smooth, easeInOutCubic } from '../../../kit/anim.ts';
+import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
 
 /**
@@ -113,7 +113,8 @@ function shotBoards(ctx: SectionCtx, t: number) {
   const drift = smooth(seg(t, T.L[3], T.L[4]));
   pos.y -= 0.25 * drift;
   pos.y -= 0.015 * (kick(t, T.w.scarce, 0.2) + kick(t, T.w.guard2, 0.2) + kick(t, T.w.gap, 0.2));
-  ctx.cin.shot(pos, look, { fov: P ? 52 : 40, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
+  // (the lens eases from the wide's to the crane's, so the cut-free hand-off doesn't pop the zoom)
+  ctx.cin.shot(pos, look, { fov: lerp(wide.fov, P ? 52 : 40, u), aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
   // (after the camera: the step labels hang in front of it)
   poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), P, ctx.cin.camera);
 }
