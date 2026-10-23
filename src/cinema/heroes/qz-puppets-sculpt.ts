@@ -34,7 +34,8 @@ const BI = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<(typeof BON
 export const MOUTH_SHAPES = ['closed', 'A1', 'A2', 'A', 'E1', 'E', 'O1', 'O', 'F', 'smile1', 'smile', 'grim'] as const;
 export type MouthName = (typeof MOUTH_SHAPES)[number];
 /** the in-between mouths: [their key shape, how far from closed toward it] */
-export const MOUTH_TWEENS = { A1: ['A', 0.4], A2: ['A', 0.7], E1: ['E', 0.5], O1: ['O', 0.5], smile1: ['smile', 0.5] } as const;
+// (A1 0.4, E1 0.5, O1 0.5 before review round 2: the small syllables showed as a slit, "And re-mem-" hummed, 171.1-171.7)
+export const MOUTH_TWEENS = { A1: ['A', 0.5], A2: ['A', 0.75], E1: ['E', 0.6], O1: ['O', 0.55], smile1: ['smile', 0.5] } as const;
 
 interface MouthP {
   /** jaw drop (rad), lip opening 0..1, width ×, corners up (+) / down (−), pucker 0..1, teeth showing, lower lip tucked (F) */
@@ -57,7 +58,7 @@ const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
   hostess: {
     closed: MP({ smile: 0.25 }),
     A: MP({ jaw: 0.09, open: 1, w: 0.88, smile: 0.2, teethU: 0.8 }),
-    E: MP({ jaw: 0.04, open: 0.55, w: 1.03, smile: 0.55, teethU: 1, teethL: 0.9 }),
+    E: MP({ jaw: 0.05, open: 0.65, w: 1.03, smile: 0.5, teethU: 1, teethL: 0.9 }),
     O: MP({ jaw: 0.08, open: 0.95, w: 0.82, pucker: 0.15, teethU: 0.35, teethL: 0.2 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.02, smile: 0.15, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.02, open: 0.3, w: 1.06, smile: 1, teethU: 1, teethL: 0.35 }),
@@ -65,9 +66,11 @@ const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
   },
   skeptic: {
     closed: MP({ smile: -0.32 }),
-    A: MP({ jaw: 0.085, open: 1, w: 0.95, smile: -0.1, teethU: 0.8, teethL: 0.5 }),
-    E: MP({ jaw: 0.035, open: 0.55, w: 1.1, smile: 0.2, teethU: 1, teethL: 0.9 }),
-    O: MP({ jaw: 0.075, open: 0.95, w: 0.86, pucker: 0.15, teethU: 0.3, teethL: 0.25 }),
+    // (his mouths opened as far as hers in metres on a bigger, squarer face, so he talked behind a near-shut slit:
+    // review round 2; with FaceSpec.openK 1.6 and a wider mouth, the jaw drops on his open vowels)
+    A: MP({ jaw: 0.13, open: 1, w: 1.0, smile: -0.1, teethU: 0.8, teethL: 0.5 }),
+    E: MP({ jaw: 0.06, open: 0.7, w: 1.08, smile: 0.15, teethU: 1, teethL: 0.9 }),
+    O: MP({ jaw: 0.115, open: 1, w: 0.9, pucker: 0.1, teethU: 0.3, teethL: 0.25 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.0, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.012, open: 0.2, w: 1.12, smile: 0.85, teethU: 0.9 }),
     grim: MP({ w: 0.9, smile: -0.8 }),
@@ -92,6 +95,8 @@ export const MOUTH_BOX: Record<Kind, { x: number; y: number; z: number }> = {
   hostess: { x: 0.075, y: 1.5805, z: 0.012 },
   skeptic: { x: 0.098, y: 1.47, z: 0.02 },
 };
+/** the face pieces' baked occlusion: strength and floor (bakeAO) */
+const FACE_AO = { strength: 0.16, floor: 0.5 };
 /** how far beyond the lip chains' surface the lip paint reaches (m) */
 const PAINT_REACH = 0.0011;
 /** how far inside the mouth box the field fades from the rest head to the mouth (m) */
@@ -227,6 +232,8 @@ interface FaceSpec {
   rl: number;
   /** jaw hinge */
   hinge: V3;
+  /** how far the lips part at open 1, as a multiple of the base opening (a bigger face needs a bigger mouth) */
+  openK?: number;
 }
 
 function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: number; teeth: number }, head: number, jawPrims: (jaw: THREE.Matrix4, half: THREE.Matrix4) => void) {
@@ -255,12 +262,13 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const zs = F.mz - (x * x) / (2 * F.curve) + m.pucker * 0.005 * (1 - u * u);
     const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
     const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
-    const yu = F.my + 0.0024 + m.open * 0.0032 * (1 - u * u) + m.smile * 0.0038 * u * u + bow;
+    const ok = F.openK ?? 1;
+    const yu = F.my + 0.0024 + m.open * ok * 0.0032 * (1 - u * u) + m.smile * 0.0038 * u * u + bow;
     const rU = F.ru * (0.25 + 0.75 * taper) + 0.0004;
     // each lip swells OUT of the surface (its centre sits behind it), so it reads as part of the face
     up.push([x, yu, zs - rU * 0.74]);
     ru.push(rU);
-    const yl = F.my - 0.0026 - m.open * 0.0072 * Math.pow(1 - u * u, 0.7) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
+    const yl = F.my - 0.0026 - m.open * ok * 0.0072 * Math.pow(1 - u * u, 0.7) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
     const rL = F.rl * (0.25 + 0.75 * taper) + 0.0004;
     v.set(x, yl, zs - rL * 0.68 - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
@@ -350,7 +358,7 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
     T.add(sphere([s * 0.079, 1.5925, -0.0045], 0.0062), h, 0.004, S);
   }
   T.add(cone([0, 1.505, -0.018], [0, 1.565, -0.012], 0.028, 0.031), h, 0.02, S); // the neck stub (inside the body's neck)
-  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge, openK: 1.15 }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -561,7 +569,7 @@ function skepticFace(T: Tagged, mouth: MouthP | null) {
     T.sub(sphere([s * 0.105, 1.522, -0.007], 0.011), 0.005);
   }
   T.add(cone([0, 1.38, -0.026], [0, 1.455, -0.016], 0.046, 0.05), h, 0.02, S); // the neck stub
-  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1074, hw: 0.0158, curve: 0.05, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1074, hw: 0.0185, curve: 0.05, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge, openK: 1.6 }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -995,8 +1003,9 @@ export function buildPiece(kind: Kind, piece: string): GeoData {
         skipBlock: (x, y, z) => boxSDF(x, y, z) < -bs || fh(x, y, z) < -bs * 0.9,
       });
     }
-    // occlusion against the whole face (the same on both sides of the box walls)
-    bakeAO(g, f, 0.0011, 0.3, 0.25);
+    // occlusion against the whole face (the same on both sides of the box walls); soft, so the creases round the
+    // cheek apples don't bracket the mouth as a dark "muzzle" under a high key (0.3 / 0.25 before review round 2)
+    bakeAO(g, f, 0.0011, FACE_AO.strength, FACE_AO.floor);
     bakeRegions(g, T, 0.004);
     return toData(g, performance.now() - t0);
   }

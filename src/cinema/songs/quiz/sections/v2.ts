@@ -435,7 +435,7 @@ const section: CinemaSection = {
       arms: (u: number) => armsAt(u, [
         [T.t0, 'crossArms'],
         [T.peep - 0.05, 'scoff'],
-        [T.sealed, 'crossArms'],
+        [T.sealed + 0.2, 'crossArms', 0.55], // (the fold back eased over 0.55 s: review round 2)
       ]),
       look: shot === 'D1' ? c.pos : toPlinth,
       brow: shot === 'D1' ? -0.3 : 0,

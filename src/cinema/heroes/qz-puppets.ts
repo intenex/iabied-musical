@@ -88,7 +88,7 @@ export { syllables, LIPSYNC, ACTING } from './qz-perform.ts';
  *   take       hostess: the left glove reaches down to the lectern's card stack
  *   wave       the right hand up, waving (the wave's swing comes from t)
  *
- *   armsAt(t, keys, o?) → ArmMix      a performed timeline: keys = [[t0, pose], [t1, pose], …];
+ *   armsAt(t, keys, o?) → ArmMix      a performed timeline: keys = [[t0, pose], [t1, pose, lead?], …];
  *                                     each change starts `lead` s before its key (default 0.32),
  *                                     anticipates, travels on the joints' arcs and overshoots-and-
  *                                     settles (kit/motion.ts move()). Key on word times.
@@ -327,16 +327,18 @@ export interface ArmsAtOpts {
  * travels from the previous pose into the next over `lead` seconds ending AT its
  * key (so key the arrival on the word), with anticipation and overshoot.
  */
-export function armsAt(t: number, keys: [number, ArmPose | ArmMix][], o: ArmsAtOpts = {}): ArmMix {
+export function armsAt(t: number, keys: ([number, ArmPose | ArmMix] | [number, ArmPose | ArmMix, number])[], o: ArmsAtOpts = {}): ArmMix {
   if (!keys.length) return { rest: 1 };
-  const lead = o.lead ?? 0.32;
   const asMix = (p: ArmPose | ArmMix): ArmMix => (typeof p === 'string' ? { [p]: 1 } : p);
   let cur = asMix(keys[0][1]);
   for (let i = 1; i < keys.length; i++) {
     const [tk, pk] = keys[i];
+    // a key's own lead (its third element) for a big change of pose (the arms crossing): a long, gentle move
+    const own = keys[i][2];
+    const lead = own ?? o.lead ?? 0.32;
     const t0 = tk - lead;
     if (t < t0) break;
-    const u = move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
+    const u = own !== undefined ? move(t, t0, tk, { antic: 0.03, over: 0.04, settle: 0.4, pIn: 1.5, pOut: 1.9 }) : move(t, t0, tk, { antic: o.antic ?? 0.06, over: o.over ?? 0.08, settle: o.settle ?? 0.35, pIn: 1.7, pOut: 2.6 });
     const next = asMix(pk);
     cur = mixArms(cur, next, u);
   }
@@ -364,7 +366,8 @@ export function mixArms(a: ArmMix, b: ArmMix, k: number): ArmMix {
 // 30 mm deep at v1 43.08, qa-contact; the hand's lag alone gives the follow-through)
 export const ARM_LAG = { elbow: 0, wrist: 0.06 };
 /** a keyed look's change (lookKeys): the eyes get there over `eyes` s, the head starts `lag` s later and takes `head` s */
-export const LOOK_EASE = { eyes: 0.07, head: 0.42, lag: 0.05 };
+// (head 0.42, lag 0.05 before review round 2: the skeptic's 40° turn to camera took 4-5 frames at its fastest)
+export const LOOK_EASE = { eyes: 0.07, head: 0.62, lag: 0.08 };
 /** a world point along keyed looks at t, each change eased over dur (pure) */
 function lookAlong(t: number, keys: [number, THREE.Vector3Like][], dur: number, lag: number, out: THREE.Vector3) {
   out.set(keys[0][1].x, keys[0][1].y, keys[0][1].z);

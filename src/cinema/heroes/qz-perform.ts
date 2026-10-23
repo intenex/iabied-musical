@@ -57,12 +57,15 @@ export const LIPSYNC = {
   /** a gap between words longer than this (s) closes the mouth (settling over `settle` s) */
   gap: 0.15,
   settle: 0.16,
-  /** a syllable's size by its length: `short` s or less opens to `min`, `long` s or more fully */
+  /** a syllable's size by its length: `short` s or less opens to `min`, `long` s or more fully (min 0.42 and small 0.7
+   *  before review round 2: the skeptic's patter and the quiet "And re-mem-" stayed a slit) */
   short: 0.08,
   long: 0.28,
-  min: 0.42,
+  min: 0.56,
   /** little words (the, a, of, to …) open this much less */
-  small: 0.7,
+  small: 0.82,
+  /** a short e ("mem", "tell", "best") is an open "eh": the A family at this much of its size */
+  shortE: 0.8,
   /** a syllable longer than `held` s eases back by `sag` of its size over its length (held dead still it reads as set open) */
   held: 0.35,
   sag: 0.3,
@@ -80,9 +83,9 @@ export const LIPSYNC = {
 const SMALL = /^(a|an|the|of|to|and|in|it|its|it's|is|as|at|on|or|for|with|by|but|if|that|our|your|us|we|you)$/;
 /** each family's replacement mouths and the opening each one stands for (the nearest is shown) */
 const LADDER: Record<'A' | 'E' | 'O', [MouthName, number][]> = {
-  A: [['A1', 0.4], ['A2', 0.7], ['A', 1]],
-  E: [['E1', 0.5], ['E', 1]],
-  O: [['O1', 0.5], ['O', 1]],
+  A: [['A1', 0.5], ['A2', 0.75], ['A', 1]],
+  E: [['E1', 0.6], ['E', 1]],
+  O: [['O1', 0.55], ['O', 1]],
 };
 
 // ------------------------------------------------------------------ tunables: the head and body
@@ -107,6 +110,15 @@ const ACT_ON = typeof location === 'undefined' || new URLSearchParams(location.s
 
 // ------------------------------------------------------------------ syllables
 type Vowel = 'A' | 'E' | 'O';
+/** the mouth family for a vowel group and how much of the syllable's size it opens */
+function vowelOf(v: string, after: string, magic: boolean): [Vowel, number] {
+  // a short o in a closed syllable ("not", "Ob-", "got", "on") is an open "ah", not a round O (review round 2: the
+  // skeptic's "not!" read as a kiss); a long o ("no", "Nobel", "folks", "home", "known") stays round
+  if (v === 'o' && after.length && !magic && !/^(r|w|l[dktl]|[^aeiouy][aeiouy])/.test(after)) return ['A', 1];
+  // a short e ("mem", "tell") is an open "eh"
+  if (v === 'e' && after.length && !magic && !/^(r|[^aeiouy][aeiouy])/.test(after)) return ['A', LIPSYNC.shortE];
+  return [vowelShape(v, after), 1];
+}
 function vowelShape(v: string, after: string): Vowel {
   if (/oo|ou|ow|oa|ew|ue|ui/.test(v)) return 'O';
   if (/ee|ea|ie|ei|ey|ay|ai/.test(v)) return 'E';
@@ -120,15 +132,24 @@ function vowelShape(v: string, after: string): Vowel {
 }
 
 /** split a sung word into syllables: [onset consonants, vowel group, following letters] */
-export function syllables(word: string): { onset: string; v: string; after: string }[] {
+export function syllables(word: string): { onset: string; v: string; after: string; magic?: boolean }[] {
   let w = word.toLowerCase().replace(/[^a-z]/g, '');
   if (!w) return [];
-  // a silent final e (not "the", "be", not "-le")
-  if (w.length > 3 && w.endsWith('e') && !w.endsWith('le') && /[aeiouy][^aeiouy]+e$/.test(w)) w = w.slice(0, -1);
-  const out: { onset: string; v: string; after: string }[] = [];
+  // a silent final e (not "the", "be", not "-le"): the vowel before it is long ("home", "code")
+  let magic = false;
+  if (w.length > 3 && w.endsWith('e') && !w.endsWith('le') && /[aeiouy][^aeiouy]+e$/.test(w)) {
+    w = w.slice(0, -1);
+    magic = true;
+  } else if (w.length > 4 && /[aeiouy][^aeiouycgsxz]es$/.test(w) && !/(ch|sh)es$/.test(w)) {
+    // a silent e before a plural s ("machines", "tones"): one syllable, not "ma-chi-nes"
+    w = w.slice(0, -2) + 's';
+    magic = true;
+  }
+  const out: { onset: string; v: string; after: string; magic?: boolean }[] = [];
   const re = /([^aeiouy]*)([aeiouy]+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(w))) out.push({ onset: m[1], v: m[2], after: w.slice(re.lastIndex) });
+  if (magic && out.length) out[out.length - 1].magic = true;
   if (!out.length) out.push({ onset: w, v: 'u', after: '' });
   return out;
 }
@@ -187,8 +208,9 @@ export function lipsync(words: SungWord[]): Lipsync {
     syl.forEach((s, k) => {
       const st = wd.t0 + k * d;
       // a word with no vowel ("Pfft!", "Hmm", "Shh") holds the shape of its consonant: the bite, shut lips, or a small E
-      const fam: Fam = bare ? (/f/i.test(wd.text) ? 'F' : /m/i.test(wd.text) ? 'M' : 'E') : vowelShape(s.v, s.after);
-      const size = bare && fam !== 'E' ? 1 : Math.min(1, L.min + (1 - L.min) * smooth01((d - L.short) / (L.long - L.short))) * (small ? L.small : 1);
+      const [vf, vk] = bare ? (['E', 1] as [Vowel, number]) : vowelOf(s.v, s.after, !!s.magic);
+      const fam: Fam = bare ? (/f/i.test(wd.text) ? 'F' : /m/i.test(wd.text) ? 'M' : 'E') : vf;
+      const size = bare && fam !== 'E' ? 1 : Math.min(1, L.min + (1 - L.min) * smooth01((d - L.short) / (L.long - L.short))) * (small ? L.small : 1) * vk;
       let vt = st - L.lead;
       const k0 = keys.length;
       if (/^[mbp]/.test(s.onset)) {
@@ -282,7 +304,9 @@ function evalKey(k: LipKey, t: number): { fam: Fam; lev: number } {
   let fam: Fam = k.fam;
   const shut = LIPSYNC.shut;
   if (f0 !== k.fam) {
-    if (k.lev < shut || k.fam === 'M') fam = u < 0.75 ? f0 : k.fam; // closing: the old shape closes
+    // closing: the old shape closes all the way (switching at a fixed u flashed the new family's first in-between for a
+    // frame, "Pfft" → A1 at 43.30)
+    if (k.lev < shut || k.fam === 'M') fam = lev >= shut ? f0 : k.fam;
     else if (l0 < shut || f0 === 'M') fam = k.fam; // opening from shut: the new shape opens
     else {
       // two open shapes: through a smaller opening, the shape changing halfway
@@ -296,8 +320,9 @@ function evalKey(k: LipKey, t: number): { fam: Fam; lev: number } {
 function shapeOf(fam: Fam, lev: number): MouthName {
   if (fam === 'M') return 'closed';
   if (fam === 'F') return lev >= 0.5 ? 'F' : 'closed';
-  if (lev < LIPSYNC.shut) return 'closed';
   const L = LADDER[fam];
+  // below about half its first in-between a mouth reads shut (a 0.2 opening shown as the 0.5 in-between popped)
+  if (lev < Math.max(LIPSYNC.shut, L[0][1] * 0.55)) return 'closed';
   let best = L[0][0];
   let bd = Infinity;
   for (const [name, v] of L) {

@@ -75,7 +75,7 @@ export const RIG: Record<PuppetKind, RigDef> = {
 /** colours and finishes per region (the material's 8 slots; see qz-puppets-sculpt.ts) */
 export const LOOK: Record<PuppetKind, RegionLook[]> = {
   hostess: [
-    { color: 0xf2cdb2, rough: 0.46, coat: 0.45, sheen: 0.35, cavity: 0xa85a40, cavityAmt: 0.45, medium: 'resin' }, // painted resin skin
+    { color: 0xf2cdb2, rough: 0.46, coat: 0.45, sheen: 0.35, cavity: 0xa85a40, cavityAmt: 0.2, medium: 'resin' }, // painted resin skin (cavity 0.45 browned the creases round her mouth into a muzzle, review round 2)
     { color: 0xe2ad3c, rough: 0.2, metal: 1, coat: 0.2, cavity: 0x3a2206, cavityAmt: 0.6, medium: 'sequins' }, // the gold sequin gown
     { color: 0xf6f2ea, rough: 0.5, coat: 0.0, sheen: 1.0, cavity: 0x9a948a, cavityAmt: 0.45, medium: 'satin' }, // white satin gloves
     { color: 0xf2e2b4, rough: 0.36, coat: 0.5, sheen: 0.8, cavity: 0x7a6030, cavityAmt: 0.6, medium: 'comb' }, // the platinum (champagne) beehive
@@ -85,7 +85,7 @@ export const LOOK: Record<PuppetKind, RegionLook[]> = {
     { color: 0xf5efe2, rough: 0.25, coat: 0.8, cavity: 0x9a8a70, cavityAmt: 0.3, medium: 'gloss' }, // teeth
   ],
   skeptic: [
-    { color: 0xeab89a, rough: 0.48, coat: 0.4, sheen: 0.3, cavity: 0x9a5038, cavityAmt: 0.5, medium: 'resin' }, // ruddy painted resin
+    { color: 0xeab89a, rough: 0.48, coat: 0.4, sheen: 0.3, cavity: 0x9a5038, cavityAmt: 0.28, medium: 'resin' }, // ruddy painted resin
     { color: 0x7a5232, rough: 0.88, coat: 0.0, sheen: 0.55, cavity: 0x22140a, cavityAmt: 0.55, medium: 'tweed' }, // brown tweed (a fuzzy sheen)
     { color: 0xf2eee4, rough: 0.6, coat: 0.1, sheen: 0.2, cavity: 0x8a8478, cavityAmt: 0.45, medium: 'poplin' }, // white shirt
     { color: 0x241710, rough: 0.3, coat: 0.85, sheen: 0.5, cavity: 0x050302, cavityAmt: 0.5, medium: 'pomade' }, // oiled hair, horn buttons, brogues

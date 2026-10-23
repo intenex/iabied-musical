@@ -84,6 +84,8 @@ const TILT_DUR = 0.8;
  *  rising from `from` to `to` by the section's end (polish pass: the tilt up and the 70 m climb in 2 s, 150-200
  *  px/frame, became this cut: the floor, then the ceiling) */
 const SHAFT_CUT = 0.05;
+/** THE CEILING view: the shaft's chase speed (m/s up; SHAFT.speed 14 strobed at 30 fps) */
+const CEILING_CHASE = 1.2;
 /** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
 const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
 const SQUARE_PUSH = 0.35;
@@ -369,8 +371,10 @@ const section: CinemaSection = {
     const camP = cin.camera.position;
     W.alpha.set({ base: W.B.top.clone().add(V(ROD.alpha.x, 0, ROD.alpha.z)), up: up(snapT() + TAG_LAG), height: ROD.alpha.h, face: camP });
     W.narrow.set({ base: W.B.top.clone().add(V(ROD.narrow.x, 0, ROD.narrow.z)), up: up(T.narrow - 0.1), height: ROD.narrow.h, face: camP });
-    const tower = s === 'F' ? smooth(seg(t, T.floor - TILT_LEAD, T.floor + 0.4)) : 0;
-    W.shaft.update(t, { level: tower, haze: 1 });
+    // the shaft is seen only in THE CEILING view after the cut: whole from the cut, its chase a slow crawl (at 14 m/s a
+    // packet moved one bulb a frame and strobed, review round 2)
+    const tower = s === 'F' && sub.frameT >= T.floor - SHAFT_CUT ? 1 : 0;
+    W.shaft.update(t, { level: tower, haze: 1, chase: CEILING_CHASE });
     W.B.light(cin, t, {
       spot: s === 'F' ? 1 - 0.6 * tower : 1,
       haze: 1,

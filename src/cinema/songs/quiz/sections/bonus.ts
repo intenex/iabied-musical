@@ -443,7 +443,7 @@ const section: CinemaSection = {
         [T.the1, 'point'],
         [T.buzz1 + 0.12, 'podium'],
         [T.the2, 'protest'],
-        [T.buzz2 + 0.12, 'crossArms'],
+        [T.buzz2 + 0.4, 'crossArms', 0.55], // (the fold back eased over 0.55 s: review round 2)
       ]),
       lean: -0.08 * hit(t, T.buzz1, 0.25) - 0.08 * hit(t, T.buzz2, 0.25),
       brow: 0.6 * hit(t, T.buzz1, 0.4) + 0.6 * hit(t, T.buzz2, 0.4),

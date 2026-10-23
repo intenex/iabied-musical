@@ -94,6 +94,8 @@ const S4_OVER = { l: { back: 1.25, right: 0.62, up: 0.2, fov: 26, end: 1.05 }, p
 /** S4: from camera 2's turn on "light" to the cut, a slow push S4_PUSH of the way toward the speaker's light (polish pass:
  *  the whole push in 0.6 s on "nothing else" read as a snap zoom, 113 px/frame) */
 const S4_PUSH = 0.1;
+/** S4: lens samples once the focus has racked off camera 2's viewfinder to the light (its deep defocus steps under 16) */
+const S4_RACK_SAMPLES = 28;
 /** S4: camera 2's turret has turned this long after "light" (s): our camera frames from that turret angle */
 const S4_SETTLED = 0.6;
 /** S5a: on the phone's lock screen (distance from the screen) */
@@ -280,16 +282,20 @@ const L_ON_PODIUM = ['scoff', 'point', 'protest', 'slam', 'mic', 'podium', 'take
 /** where his left palm rests on the podium top (podium-local: his left of centre, toward him, on the top) */
 const PALM_ON_PODIUM = new THREE.Vector3(0.17, 1.035, -0.12);
 
+/** the skeptic's arms folding back across his chest take this long (s): a big change of pose, eased (0.3 s snapped
+ *  in 3 frames, review round 2) */
+const CROSS_LEAD = 0.55;
+
 function skepticPose(T: V1Times, t: number, lookKeys: [number, THREE.Vector3][], palmL?: THREE.Vector3): PuppetPose {
-  const keys: [number, ArmPose][] = [
+  const keys: ([number, ArmPose] | [number, ArmPose, number])[] = [
     [T.t0, 'crossArms'],
     [T.pfft + 0.08, 'scoff'],
-    [T.obviously + 0.25, 'crossArms'],
+    [T.obviously + 0.25 + CROSS_LEAD * 0.5, 'crossArms', CROSS_LEAD],
     [T.little, 'point'],
     [T.spill + 0.05, 'scoff'],
-    [T.code2End + 0.3, 'crossArms'],
+    [T.code2End + 0.3 + CROSS_LEAD * 0.5, 'crossArms', CROSS_LEAD],
     [T.thought, 'protest'],
-    [T.factsEnd + 0.45, 'crossArms'],
+    [T.factsEnd + 0.45 + CROSS_LEAD * 0.5, 'crossArms', CROSS_LEAD],
   ];
   const armsF = (u: number) => armsAt(u, keys, { lead: 0.3 });
   const arms = armsF(t);
@@ -621,6 +627,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return 8;
     const s = shotAt(st.T, t).s;
+    // (S4 after the rack to the light: the near viewfinder deep out of focus showed 2-3 stepped copies at 10, review round 2)
+    if (s === 'S4' && t > st.T.nothing - 0.2) return S4_RACK_SAMPLES;
     return s === 'S3' ? 14 : s === 'S12' || s === 'S4' ? 10 : 8;
   },
   shutter: (ctx, t) => {

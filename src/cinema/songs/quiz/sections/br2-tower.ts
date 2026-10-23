@@ -83,15 +83,17 @@ const HAZE_FRAG = /* glsl */ `
     float a = max(max(max(tn.x, tn.y), tn.z), 0.0);
     float b = min(min(tf.x, tf.y), tf.z);
     if(b <= a) discard;
-    float L = min(b - a, 360.0);
-    float stepL = L / 32.0;
-    float jit = h3(vec3(gl_FragCoord.xy, uTime * 50.0));
+    // (review round 2: 32 steps over up to 360 m with a dither that changed every sub-frame boiled in dark blotches
+    // frame to frame in THE CEILING view; now 96 steps over the lit part only and a dither fixed per pixel: calm)
+    float L = min(b - a, 240.0);
+    float stepL = L / 96.0;
+    float jit = h3(vec3(gl_FragCoord.xy, 7.0));
     float acc = 0.0;
-    for(int i = 0; i < 32; i++){
+    for(int i = 0; i < 96; i++){
       vec3 p = ro + rd * (a + (float(i) + jit) * stepL);
       float hgt = clamp((p.y - uMin.y) / (uPeak - uMin.y), 0.0, 1.0);
       float dens = mix(uLow, uHigh, pow(hgt, 0.8)) * (1.0 - smoothstep(uPeak, uGone, p.y));
-      float sw = 0.6 + 0.8 * n3(p * vec3(0.18, 0.06, 0.18) + vec3(0.0, -uTime * 0.4, 0.0));
+      float sw = 0.75 + 0.5 * n3(p * vec3(0.12, 0.04, 0.12) + vec3(0.0, -uTime * 0.15, 0.0));
       acc += dens * sw;
     }
     acc *= stepL * 0.02;

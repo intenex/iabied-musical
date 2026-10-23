@@ -386,7 +386,7 @@ const section: CinemaSection = {
       arms: (u: number) => armsAt(u, [
         [T.t0, 'crossArms'],
         [T.machines - 0.1, 'scoff'],
-        [T.fantasy + 0.4, 'crossArms'],
+        [T.fantasy + 0.6, 'crossArms', 0.55], // (the fold back eased over 0.55 s: review round 2)
       ]),
       look: shot === 'C1' ? c.pos : new THREE.Vector3(0.3, 2.2, -1.6),
       brow: shot === 'C1' ? -0.25 : 0,
