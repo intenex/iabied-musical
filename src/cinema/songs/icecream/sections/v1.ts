@@ -289,9 +289,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
     case 'H': {
       // hold on the slab, easing back so the stamps and the smarter alien below fit
       const prod = sp(FAT_AT).add(V3(0.01, -0.12, 0));
-      const pos = prod.clone().add(P ? V3(0.0, lerp(0.12, 0.05, u), lerp(0.95, 1.35, u)) : V3(lerp(0.02, 0.15, u), lerp(0.14, 0.05, u), lerp(0.72, 1.2, u)));
-      const tgt = prod.clone().add(V3(0, lerp(0.0, -0.1, u), 0));
-      return { pos, tgt, fov: fovP(ctx, lerp(30, 32, u), lerp(48, 50, u)), focus: pos.distanceTo(prod), ap: 0.008 };
+      const m = minJerk(seg(t, a, b));
+      const pos = prod.clone().add(P ? V3(0.0, lerp(0.12, 0.05, m), lerp(0.95, 1.35, m)) : V3(lerp(0.02, 0.15, m), lerp(0.14, 0.05, m), lerp(0.72, 1.2, m)));
+      const tgt = prod.clone().add(V3(0, lerp(0.0, -0.1, m), 0));
+      return { pos, tgt, fov: fovP(ctx, lerp(30, 32, m), lerp(48, 50, m)), focus: pos.distanceTo(prod), ap: 0.008 };
     }
     default: {
       // I: the dive

@@ -42,15 +42,16 @@ import { SHARED, ASIDE } from '../copy.ts';
  * Words: copy.ts ASIDE. Times: aside-time.ts. Edit map: ../EDIT.md (Verse 3 / Spoken aside).
  *
  * The polish pass (mv-05, 2026-10-23): S0's lift off the sticker is one slower move from the section's start
- * (it was a snap zoom on "Sound"); S1 holds the whole header still while the highlighter moves (the camera
- * used to dart from phrase to phrase); no kicks on the CHEATED stamp or the snip.
+ * (it was a snap zoom on "Sound") and holds over the report once the sticker has flown; S1 is a cut on "In"
+ * (it was a fast swing) and holds the whole header still while the highlighter moves (the camera used to
+ * dart from phrase to phrase); no kicks on the CHEATED stamp or the snip.
  */
 
 // ---------------------------------------------------------------- tweakables
 const CUT_LEAD = 0.1;
 /** S0: the lift off the sticker runs from the section's start until the peel is done (one slow move; the
  *  peel happens as it comes to rest); how far (× the fill distance) */
-const LIFT_K = 2.0;
+const LIFT_K = { l: 2.0, p: 2.3 };
 /** S1: how much the still header framing leans toward the phrase being marked (0 = a still frame) */
 const S1_FOLLOW = 0;
 /** S0: the peel starts PEEL_LAG after "made-up" and takes PEEL_DUR (the camera holds still); then it flies off over FLY_DUR while the camera swings to the report */
@@ -160,12 +161,13 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     // the header as a whole, centred between the phrases
     const mid = tYear.clone().lerp(tLab, 0.5).lerp(tWhat, 0.35);
     const look = mid.clone().lerp(follow, S1_FOLLOW).add(P ? S1_LOOK_P : V(0, 0, 0));
-    const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * minJerk(seg(t, T.in_, T.lines[2])));
+    const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * minJerk(seg(t, shotStart('S1'), T.lines[2])));
     const s1p = look.clone().add(off);
     // S0: straight down onto the sticker (its image fills the frame), then lift off and swing round to the report
     const lift = minJerk(seg(t, T.t0, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05));
-    const swing = minJerk(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05, T.in_ + 0.15));
-    const top = f.c.clone().add(V(0, f.d * (1 + (LIFT_K - 1) * lift), 0.0005));
+    // S0 holds over the report once the sticker has gone; S1 is a cut on "In" to the angled view of the header
+    const swing = s === 'S1' ? 1 : 0;
+    const top = f.c.clone().add(V(0, f.d * (1 + ((P ? LIFT_K.p : LIFT_K.l) - 1) * lift), 0.0005));
     const pos = top.clone().lerp(s1p, swing);
     const tgt = f.c.clone().lerp(look, swing);
     const fov = lerp(f.fov, P ? CAM.s1Fov * 1.35 : CAM.s1Fov, swing);
