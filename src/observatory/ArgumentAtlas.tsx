@@ -10,6 +10,7 @@ import { ArgumentInstrument } from './ArgumentInstrument.tsx';
 import { ReasoningWorkbench } from './ReasoningWorkbench.tsx';
 import { hasObjectionScene, ObjectionScene } from './ObjectionScenes.tsx';
 import { DoubtStarter } from './DoubtStarter.tsx';
+import { DoubtNavigator } from './DoubtNavigator.tsx';
 import { LayeredControlExample } from './LayeredControlExample.tsx';
 import './argument-inspector.css';
 import { ResearchBridge } from './ResearchBridge.tsx';
@@ -178,6 +179,7 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<(typeof categories)[number]>('all');
   const [mapOpen, setMapOpen] = useState(Boolean(initialId));
+  const [directoryOpen, setDirectoryOpen] = useState(false);
   const inspector = useRef<HTMLDivElement>(null);
   const selectedClaim = claimById.get(selected) ?? ARGUMENT_CLAIMS[0];
   useEffect(() => {
@@ -219,19 +221,32 @@ export function ArgumentAtlas({ mode, initialId, onNavigate, incidentContext, qu
     setClaimPosition(selected, value);
   };
   const normalizedQuery = query.trim().toLowerCase();
+  const directObjection = mode === 'objections' ? OBJECTIONS.find(item => item.id === initialId) : undefined;
   const filteredObjections = OBJECTIONS.filter((objection) =>
+    objection.id !== directObjection?.id &&
     (category === 'all' || objection.category === category) &&
     (!normalizedQuery || `${objection.title} ${objection.steelman} ${objection.reply} ${objection.uncertainty}`.toLowerCase().includes(normalizedQuery)));
 
+  function browseDoubts() {
+    setDirectoryOpen(true);
+    requestAnimationFrame(() => {
+      const search = document.querySelector<HTMLInputElement>('#ob-doubt-search input');
+      search?.focus({preventScroll:true});search?.scrollIntoView({block:'center',behavior:'instant'});
+    });
+  }
+
   if (mode === 'objections') return <div className="ob-objection-page">
-    <header className="ob-atlas-page-heading ob-doubt-opening"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>This companion examines <cite>If Anyone Builds It, Everyone Dies</cite> and its warning that powerful AI could escape human control. You don’t need to agree.</p>{!initialId && <a className="ds-skip" href="#ob-doubt-search" onClick={event => { event.preventDefault(); const search = document.querySelector<HTMLInputElement>('#ob-doubt-search input'); search?.focus(); search?.scrollIntoView({ block: 'center', behavior: 'instant' }); }}>Go straight to all 23 questions ↓</a>}</header>
-    {!initialId && <DoubtStarter/>}
+    <header className="ob-atlas-page-heading ob-doubt-opening"><span className="ob-kicker">Objections to the book’s argument</span><h1>Where could the book’s<br /><em>argument be wrong?</em></h1><p>The book warns that powerful AI could escape human control. Choose a question to examine the strongest skeptical case, the book’s reply, and what is still unknown.</p>{!directObjection && <a className="ds-skip" href="#ob-doubt-search" onClick={event => {event.preventDefault();browseDoubts();}}>Go straight to all {OBJECTIONS.length} questions ↓</a>}</header>
+    {!directObjection ? <DoubtNavigator onSelect={id=>onNavigate('objections',id)} onBrowse={browseDoubts}/> : <><button className="dn-back" type="button" onClick={()=>onNavigate('objections')}>← Choose a different doubt</button><div className="dn-selected"><ObjectionCard key={directObjection.id} direct objection={directObjection} expanded={expanded===directObjection.id} onToggle={()=>setExpanded(expanded===directObjection.id?null:directObjection.id)} onNavigate={onNavigate}/></div></>}
+    <details className="dn-directory" open={directoryOpen} onToggle={event=>setDirectoryOpen(event.currentTarget.open)}><summary>{directObjection?`Explore the other ${OBJECTIONS.length-1} questions`:`Browse all ${OBJECTIONS.length} questions`}<span>Search by topic, or find a different starting point.</span></summary><div className="dn-directory-body">
     <div className="ob-objection-tools ob-panel" id="ob-doubt-search">
       <label className="ob-objection-search"><span className="ob-kicker">Find a question</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try “shutdown” or “evidence”" /></label>
       <div className="ob-objection-filters" aria-label="Filter objections by subject">{categories.map((value) => <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)} className={category === value ? 'is-selected' : ''}>{value === 'all' ? 'All questions' : value}</button>)}</div>
     </div>
     <p className="ob-objection-count" role="status">{filteredObjections.length} {filteredObjections.length === 1 ? 'question' : 'questions'} to examine</p>
     {filteredObjections.length ? <div className="ob-objection-list">{filteredObjections.map((objection) => <ObjectionCard key={objection.id} direct={initialId === objection.id} objection={objection} expanded={expanded === objection.id} onToggle={() => { setExpanded(expanded === objection.id ? null : objection.id); }} onNavigate={onNavigate} />)}</div> : <div className="ob-objection-empty ob-panel"><h2>No questions match yet.</h2><p>Try a broader phrase or clear the subject filter.</p><button className="ob-button" onClick={() => { setQuery(''); setCategory('all'); }}>Show every question</button></div>}
+    </div></details>
+    {!directObjection && <details className="dn-example"><summary>Try one small example: can two checks share a blind spot?<span>Send a parcel, then change what its checkers can see.</span></summary><DoubtStarter/></details>}
     <details className="ob-objection-practice" open={questionId?.startsWith('reasoning-')||undefined}><summary>Optional practice: tell a study result from a comparison or conclusion</summary><ReasoningWorkbench questionId={questionId} /></details>
     <div className="ob-atlas-closing"><span className="ob-kicker">Keep the question open</span><p>You don’t owe this experience a particular conclusion.</p><button className="ob-button" onClick={() => onNavigate('map')}>Inspect the whole argument <span aria-hidden="true">↗</span></button></div>
   </div>;

@@ -4,6 +4,7 @@ import {forward,metrics,type Network,type Point} from './model.ts';
 import {TrainingReplay,ReplayExample} from './TrainingReplay.tsx';
 import {type TrainingCheckpoint} from './training-replay-model.ts';
 import {TrainingFlow} from './TrainingFlow.tsx';
+import {TrainingPieceEffect} from './TrainingPieceEffect.tsx';
 import {trainingParts,trainingPartScale,type TrainingBatch} from './training-parts-model.ts';
 
 const signed=(n:number)=>`${n>=0?'+':'−'}${fmt(Math.abs(n))}`;
@@ -39,6 +40,7 @@ export function TrainingContinuity({network:latest,data,point,onPoint,selected,o
     <p className="nt-focus-intro">{replaying?'Earlier calculations, same example dots.':'Train to change how these pieces combine.'}</p>
     {checkpoints.length>1&&<TrainingReplay checkpoints={checkpoints} index={replayIndex} onIndex={setReplayIndex} onOpen={onReplay} open={replaying} onToggle={setReplaying}>{replaying&&<ReplayExample checkpoints={checkpoints} index={replayIndex} data={data} point={point} onPoint={onPoint}/>}</TrainingReplay>}
     <TrainingFlow network={network} point={point} selected={selected} onSelect={onSelect} scale={scale} playing={playing} onFollow={onReplay} prediction={<PredictionMap network={network} data={data} point={point} onPoint={onPoint}/>}/>
+    <TrainingPieceEffect network={network} data={data} point={point} onPoint={onPoint} selected={selected} onSelect={onSelect} step={step} replaying={replaying} playing={playing} onInspect={onReplay}/>
     <p className="nt-focus-legend">Dots = given answers · output map = guesses</p>
     <div className="nt-focus-calculation" aria-live={playing?'off':'polite'} aria-atomic="true">
       <div className="nt-focus-coordinate">At both crosshairs <span>x {fmt(point[0])} · y {fmt(point[1])}</span></div>

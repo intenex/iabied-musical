@@ -21,7 +21,8 @@ const errors: string[] = [], writes: string[] = [], blockedApi: { method: string
 const overflow: { width: number; room: string; sizes: number[] }[] = [];
 const journey = JOURNEYS.find(item => item.id === 'first-steps')!;
 await mkdir(output, { recursive: true });
-assert.equal(RESEARCH_STUDIES.length, 56, 'This edition should expose 56 records');
+const totalStudies = RESEARCH_STUDIES.length;
+assert.equal(new Set(RESEARCH_STUDIES.map(study => study.id)).size, totalStudies, 'Every record has a unique identity');
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 try {
   for (const width of [320, 390, 768, 1440]) {
@@ -68,6 +69,7 @@ try {
       assert.ok(sizes.every(size => size <= width + 1), `${roomName} overflows ${width}px: ${sizes}`);
     }
     async function check(name: string, run: () => Promise<void>) {
+      if (process.env.CONTINUITY_QA_FILTER && !name.includes(process.env.CONTINUITY_QA_FILTER)) return;
       try { await run(); checks.push({ width, name, passed: true }); }
       catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
@@ -190,7 +192,7 @@ try {
       assert.equal(await page.locator('.ob-study-card').count(), 12);
       assert.equal(await page.locator('.ob-study-preview[open]').count(), 0);
       assert.equal(await page.locator('.ob-trail[open]').count(), 0);
-      assert.match(await page.locator('#research-results').innerText(), /56 of 56 records · 12 shown/);
+      assert.match(await page.locator('#research-results').innerText(), new RegExp(`${totalStudies} of ${totalStudies} records · 12 shown`));
       const preview = page.locator('.ob-study-preview').filter({has:page.locator('.rv-scene')}).first();
       assert.ok(!(await preview.locator('.rv-scene').isVisible()));
       await preview.locator(':scope > summary').click();
@@ -204,20 +206,20 @@ try {
       await noOverflow('Research preview');
     });
 
-    await check('Research 12 to 24 to 56 focus and filter resets', async () => {
+    await check('Research pagination focus and filter resets', async () => {
       await room('research');
       await page.getByRole('button', { name: 'Show 12 more records', exact: false }).click();
       assert.equal(await page.locator('.ob-study-card').count(), 24);
       assert.ok(await page.locator('.ob-study-title').nth(12).evaluate(element => element === document.activeElement), 'Show more focuses the first new study');
       await shot('research-first-new');
-      await page.getByRole('button', { name: 'Show all 56 matching records', exact: true }).click();
-      assert.equal(await page.locator('.ob-study-card').count(), 56);
+      await page.getByRole('button', { name: `Show all ${totalStudies} matching records`, exact: true }).click();
+      assert.equal(await page.locator('.ob-study-card').count(), totalStudies);
       assert.ok(await page.locator('.ob-study-title').nth(24).evaluate(element => element === document.activeElement), 'Show all focuses its first new study');
       await page.getByLabel('Search research & incidents', { exact: true }).fill('deception');
       await page.waitForFunction(expected => document.querySelectorAll('.ob-study-card').length === expected, Math.min(12, findStudies({ query: 'deception' }).length));
       await page.getByLabel('Search research & incidents', { exact: true }).fill('');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
-      await page.getByRole('button', { name: 'Show all 56 matching records', exact: true }).click();
+      await page.getByRole('button', { name: `Show all ${totalStudies} matching records`, exact: true }).click();
       await page.getByRole('combobox', { name: 'Reading order', exact: true }).selectOption('newest');
       await page.waitForFunction(() => document.querySelectorAll('.ob-study-card').length === 12);
       await page.getByRole('combobox', { name: 'What kind of result?', exact: true }).selectOption('progress');
@@ -331,6 +333,7 @@ try {
 
     await check('Objections precede closed optional practice', async () => {
       await room('objections');
+      await page.locator('.dn-directory > summary').press('Enter');
       const list = page.locator('.ob-objection-list'), practice = page.locator('.ob-objection-practice');
       assert.equal(await list.locator('.ob-objection-card').count(), OBJECTIONS.length);
       assert.equal(await practice.getAttribute('open'), null);

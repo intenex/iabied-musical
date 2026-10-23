@@ -1,3 +1,4 @@
+import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
 import {AlignmentFakingEvidenceLab} from './AlignmentFakingEvidenceLab.tsx';
 import {ScienceBenefits,ScienceResearchResource} from './ScienceBenefits.tsx';
 import { TaskHorizon } from './TaskHorizon.tsx';
@@ -210,6 +211,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='sleeper-agents'&&!compact)return <SleeperTriggerLab/>;
  if(study.id==='alignment-faking'&&!compact)return <AlignmentFakingEvidenceLab/>;
  if(study.id==='metr-task-horizons')return <TaskHorizon compact={compact} contextInNewTab={contextInNewTab}/>;
  const contextLink=contextInNewTab?{target:'_blank',rel:'noopener noreferrer'}:{};

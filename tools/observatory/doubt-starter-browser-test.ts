@@ -45,6 +45,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${base}#/objections`);
+    await page.locator('.dn-example > summary').press('Enter');
     const starter = page.locator('.ds-starter'); await starter.waitFor();
     assert.equal(await starter.locator('.ds-depth').count(), 0, 'Depth is absent until first result');
     await page.getByRole('link', { name: 'Go straight to all 23 questions' }).press('Enter');
@@ -136,13 +137,13 @@ try {
   await context.routeWebSocket('**/*', socket => socket.close());
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${base}#/objections`);
+  await page.locator('.dn-example > summary').press('Enter');
   const starter = page.locator('.ds-starter'); await starter.locator('.ds-primary').click();
   assert.equal(await starter.locator('.ds-box').evaluate(el => el.getAnimations().length), 1);
   await starter.getByRole('button', { name: 'Pause movement', exact: true }).click();
   assert.equal(await starter.locator('.ds-box').evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
   await starter.getByRole('button', { name: 'Resume movement', exact: true }).click();
   await page.locator('h1').scrollIntoViewIfNeeded();
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   await page.waitForFunction(() => document.querySelector('.ds-starter')?.getAttribute('data-motion') === 'paused');
   assert.equal(await starter.locator('.ds-box').evaluate(el => getComputedStyle(el).animationPlayState), 'paused');
   await starter.scrollIntoViewIfNeeded();
