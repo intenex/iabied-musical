@@ -3,6 +3,8 @@ import {LearningCheckpoint} from './LearningCheckpoint.tsx';
 import {isRegisteredChallenge,LEARNING_DRILLS,LEARNING_TOPICS,MAX_LEARNING_ATTEMPTS,type LearningTopic} from './learning-model.ts';
 import {eraseLearningProgress,exportLearningProgress,useLearningProgress} from './learning-store.ts';
 import {PracticeReceipt} from './PracticeReceipt.tsx';
+import {PracticeTrailBridge} from './PracticeTrailBridge.tsx';
+import {practiceTrailSuggestions} from './practice-trail-model.ts';
 import {practiceReceipts} from './challenge-metadata.ts';
 import {JOURNEYS,journeyActivity} from './journey-model.ts';
 import {journeyHref} from './routing.ts';
@@ -40,6 +42,7 @@ export function LearningProgress({initialId,practiceId,journeyId,stopId}:{initia
   const forwardStop=trail&&trailActivity&&trailActivity.nextIndex>=0?trail.stops[trailActivity.nextIndex]:undefined;
   const receipts=practiceReceipts(data.records);
   const arrivalReceipt=arrivalStop?receipts.find(item=>arrivalStop.attemptIds.includes(item.record.id)):undefined;
+  const suggestedTrails=journeyId||stopId?[]:practiceTrailSuggestions(data,notebook.completed);
   const [topic,setTopic]=useState<LearningTopic|'all'>('all');
   const requestedIndex=LEARNING_DRILLS.findIndex(item=>item.id===initialId);
   const [questionIndex,setQuestionIndex]=useState(()=>Math.max(0,requestedIndex));
@@ -77,11 +80,12 @@ export function LearningProgress({initialId,practiceId,journeyId,stopId}:{initia
   ];
   return <section className="ob-learning-room pc-room">
     <div className="pc-room-index"><p className="ob-kicker">The practice observatory</p><span><i aria-hidden="true"/>Local to this browser</span></div>
-    <div className="ob-learning-heading pc-heading"><div><h1>{receipts.length?<>Keep the idea.<em>Try the next question.</em></>:<>Put an idea <em>to the test.</em></>}</h1><p className="ob-room-lede">{receipts.length?'Your saved practice, and somewhere to take it.':'One prediction. A clear explanation. A chance to try again.'}</p></div>{!arrivalStop&&summary.practiceAttempts>0?<button className="pc-next-invitation" onClick={continuePractice}><span>{allDrillsSolved?'Revisit':'Try next'}: {nextQuestion.title} <b aria-hidden="true">↗</b></span><small>18 questions · at your own pace</small></button>:null}</div>
+    <div className="ob-learning-heading pc-heading"><div><h1>{receipts.length?<>Keep the idea. <em>Try the next question.</em></>:<>Put an idea <em>to the test.</em></>}</h1><p className="ob-room-lede">{receipts.length?'Your saved practice, and somewhere to take it.':'One prediction. A clear explanation. A chance to try again.'}</p></div>{!arrivalStop&&!suggestedTrails.length&&summary.practiceAttempts>0?<button className="pc-next-invitation" onClick={continuePractice}><span>{allDrillsSolved?'Revisit':'Try next'}: {nextQuestion.title} <b aria-hidden="true">↗</b></span><small>18 questions · at your own pace</small></button>:null}</div>
     <div className="ob-learning-log-status">{!durable?<p className="ob-learning-warning" role="status">Browser storage is unavailable. Practice is held in this tab and may be lost when you leave. Export below to keep a copy.</p>:null}{summary.practiceAttempts>=MAX_LEARNING_ATTEMPTS?<p className="ob-learning-warning">The local log is full. New attempts are no longer recorded; you can keep practicing, export or erase the log below.</p>:null}</div>
     {initialId&&requestedIndex<0&&<p className="ob-small" role="status">That practice question isn’t in this edition. Here is a fresh prediction.</p>}
 
     {receipts.length||arrivalStop?<div className="pc-practice-thread">
+      {suggestedTrails.length?<PracticeTrailBridge suggestions={suggestedTrails}/>:null}
       {receipts.length?<PracticeReceipt receipts={receipts} highlightedId={arrivalReceipt?.record.id}/>:null}
       {trail&&arrivalStop?<section className="pc-trail-continuation" aria-labelledby="pc-continue-title"><p className="ob-kicker">{trail.title}</p><h2 id="pc-continue-title">{forwardStop?forwardStop.id===arrivalStop.id?'A question to begin with':'Try the next question.':'Every stop has local activity.'}</h2>{forwardStop?<><p>{arrivalStop.id==='wish'&&forwardStop.id==='neuron'&&arrivalReceipt?'A score can miss the goal. Now look inside a calculation that turns readings into an action.':forwardStop.explanation.split('. ')[0]+(forwardStop.explanation.includes('. ')?'.':'')}</p><a className="ob-button ob-button-primary pc-trail-forward" data-trail-next="true" href={journeyHref(forwardStop.href,trail.id,forwardStop.id)}><span>{forwardStop.id===arrivalStop.id?'Begin':'Continue'}: {forwardStop.title}<small>{forwardStop.question}</small></span><span aria-hidden="true">→</span></a></>:<p>You can revisit any question or choose another trail. Activity markers describe practice; they do not certify mastery.</p>}<div className="pc-trail-alternatives">{forwardStop?.id!==arrivalStop.id?<a className="ob-text-link pc-trail-revisit" href={journeyHref(arrivalStop.href,trail.id,arrivalStop.id)}>Revisit {arrivalStop.id==='wish'?'the garden':`“${arrivalStop.title}”`} ↗</a>:null}<a className="ob-text-link" href={`#/journey/${trail.id}?stop=${arrivalStop.id}`}>See this trail →</a>{!forwardStop?<a className="ob-text-link" href="#/journey">Choose another trail →</a>:null}</div></section>:null}
     </div>:null}
