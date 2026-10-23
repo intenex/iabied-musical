@@ -65,10 +65,15 @@ const RETURN_DUR = 3.0;
 const GHOST_OPACITY = 0.24;
 /** O2: brightness of the engineers' walk streaks */
 const WALK_GAIN = 0.24;
-/** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end) */
-const DEVELOP_DUR = 3.2;
-const LIFT_AT = 1.6;
-const CLIP_AT = 2.7;
+/** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
+ *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
+ *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift, as the print peels off
+ *  the liquid (later, the hanging print filled the tray macro's lens like a curtain) */
+const DEVELOP_DUR = 2.6;
+const LIFT_AT = 1.4;
+const CLIP_AT = 2.2;
+const CLIP_DUR = 1.0;
+const LINE_CUT = 0.3;
 /** O7 → O8 → O9 → O10 cuts (s after "morning"' end) */
 const O8_AT = 4.2;
 const O9_AT = 8.8;
@@ -342,7 +347,7 @@ const section: CinemaSection = {
       seedGlow: 0.9,
       slide: 1,
       lift: smooth(seg(t, T.releaseEnd + LIFT_AT, T.releaseEnd + LIFT_AT + 0.8)),
-      clip: smooth(seg(t, T.releaseEnd + CLIP_AT, T.releaseEnd + CLIP_AT + 1.0)),
+      clip: smooth(seg(t, T.releaseEnd + CLIP_AT, T.releaseEnd + CLIP_AT + CLIP_DUR)),
       rock: 0.5 * (1 - smooth(seg(t, T.releaseEnd + LIFT_AT - 0.2, T.releaseEnd + LIFT_AT))),
       safelight: 1,
       roomLight: 0,
@@ -425,7 +430,7 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
     } else if (shot === 'O6') {
       // the framing switches to the drying line as a cut, so it's picked on the FRAME's time (on sub.t it blended)
-      const lifted = sub.frameT > T.releaseEnd + LIFT_AT + 0.4;
+      const lifted = sub.frameT > T.releaseEnd + LIFT_AT + LINE_CUT;
       const f = dr.framing(lifted ? 'line' : 'trayMacro', P);
       const f0 = dr.framing('tray', P);
       const v = lifted ? 1 : smooth(seg(t, s0, T.prepare + 1.2));
