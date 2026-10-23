@@ -131,6 +131,9 @@ const INSERT_PITCH = -0.42;
 const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
 /** use the real model's face for the F2 insert (false = the sculpted cat-eye placeholder in v2-jungle.ts) */
 const MODEL_FACE = true;
+/** F2: the camera's distance from the tiger's eyes, start → end of the creep (m; landscape / portrait). The 9:16
+ *  start was 2.3, behind the jungle's dark foreground (the first 0.3 s of the insert were black frames, mv-05) */
+const INSERT_DIST = { l: [1.3, 1.12], p: [2.15, 2.0] };
 /** the bird vanishes (feathers burst) when the tiger is this far along its pounce (in front of it) */
 const BIRD_GONE_U = 0.52;
 /** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
@@ -535,12 +538,13 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
     }
     case 'F2': {
       // the insert: the tiger's face behind a screen of blades; its eyes open on "tiger"; a slow creep in
-      const e = easeInOutCubic(u);
+      const e = minJerk(u);
       const head = W.jungle.tigerHead.group;
       const fwd = V3(Math.sin(head.rotation.y), 0, Math.cos(head.rotation.y));
       const side = V3(fwd.z, 0, -fwd.x);
       const eyes = JUNGLE.EYES.clone();
-      pos = eyes.clone().addScaledVector(fwd, lerp(P ? 2.3 : 1.3, P ? 2.1 : 1.12, e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
+      const dd = P ? INSERT_DIST.p : INSERT_DIST.l;
+      pos = eyes.clone().addScaledVector(fwd, lerp(dd[0], dd[1], e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
       tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
       fov = fovFor(ctx, MODEL_FACE ? 13 : 6.5, P ? 0.42 : 0.6);
       ap = 0.0016;
