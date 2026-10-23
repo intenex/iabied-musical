@@ -249,9 +249,11 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     // with a slow push (r1 panned door to exit in a second: 160 px a frame, cut off mid-move)
     const wide = ft >= T.escaped + EXIT_CUT ? 1 : 0;
     const u = wide ? smooth(seg(t, T.escaped + EXIT_CUT, T.dial)) : smooth(seg(t, T.door, T.escaped + EXIT_CUT));
-    const tgt = wide ? V3(2.0, 0.6, 1.0).lerp(V3(2.2, 0.68, 1.0), u) : door.clone().add(V3(0.2, 0.0, 0));
-    const pos = wide ? V3(1.55, 0.95, P ? 4.9 : 3.9).lerp(V3(1.65, 0.92, P ? 4.6 : 3.6), u) : door.clone().add(V3(0.15, 0.1, (P ? 1.9 : 1.35) - 0.12 * u));
-    return { pos: pos, tgt, fov: fw(32, 1.4), ap: 0.015, focus: wide ? V3(2.0, 0.4, 1.0) : door.clone() };
+    // (looking down on the floor so the prints run above the read-along, the EXIT at the top right; portrait is
+    // narrow: it keeps the empty door and the prints leaving it, the EXIT off to the right)
+    const tgt = wide ? (P ? V3(1.35, 0.62, 1.0).lerp(V3(1.5, 0.66, 1.0), u) : V3(2.2, 0.5, 0.75).lerp(V3(2.3, 0.53, 0.75), u)) : door.clone().add(V3(0.2, 0.0, 0));
+    const pos = wide ? (P ? V3(1.15, 1.05, 4.7).lerp(V3(1.25, 1.02, 4.4), u) : V3(1.6, 2.45, 3.7).lerp(V3(1.68, 2.38, 3.5), u)) : door.clone().add(V3(0.15, 0.1, (P ? 1.9 : 1.35) - 0.12 * u));
+    return { pos: pos, tgt, fov: wide && !P ? 38 : fw(32, 1.4), ap: 0.015, focus: wide ? V3(2.0, 0.4, 1.0) : door.clone() };
   }
   if (ft < T.twoShot) {
     // O3: the dial
