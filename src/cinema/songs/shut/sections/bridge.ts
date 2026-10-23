@@ -11,6 +11,7 @@ import { SdPerson } from '../../../heroes/sd-people.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { HOLD_ALLOW } from './d-time.ts';
 import { smooth, seg, hash } from '../../../kit/anim.ts';
+import { move, minJerk } from '../../../kit/motion.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { SEAM_AISLE, SIDE, WEST_TOP, WEST_BOT, jobsPictures, robotsPictures, anythingInks, liveInks, westAim, westRegions, type WestRegions } from './d-pics.ts';
 import { PeopleLookdev } from './d-lookdev.ts';
@@ -25,7 +26,8 @@ import { PeopleLookdev } from './d-lookdev.ts';
  *                                     flips orange on "agree" (AI TAKES / OUR JOBS, a worker frowning at a robot),
  *                                     its RIGHT half violet on "jobs" (AI MAKES / US RICHER, a worker smiling at one)
  *   S  seam      SEAM_AT → "You"2      close at the seam: the aisle the halves meet at, two neighbours either side of
- *                                     it holding opposite colours, turning to each other and laughing about it
+ *                                     it holding opposite colours, turning to each other, each pointing at the
+ *                                     other across the aisle and laughing about it
  *   R  robots    "You"2 → "You"3       a high wide from the south: the split TURNS: on "agree" the upper tier flips
  *                                     violet NO KILLER ROBOTS, on "robot" the lower tier orange ROBOTS, NOT PEOPLE, /
  *                                     ON THE FRONT LINE (only two quadrants change: the lines of disagreement cross)
@@ -66,9 +68,15 @@ const MARCH_ROW = 7;
 const MARCH_CAM = { y: 1.05, focus: 3.2, aperture: 0.012, aimV: 0.02, aisle: 0.75 };
 /** the seam's row (band 0) and how many seats from the aisle the two neighbours sit */
 const SEAM_ROW = 1;
-/** the fist bump in the seam close (s after the shot starts): reach, hold, back; the laugh; the bump's point
- *  (m ahead of the seats, m above the pans) */
-const BUMP = { reach: [0.35, 0.7], back: [1.05, 1.35], laugh: [0.7, 0.95], ahead: 0.28, up: 0.62 };
+/**
+ * the seam close (s after the shot starts): the two turn to each other (`turn`), lean toward the aisle (`sway`, rad),
+ * and each points at the other across it (the hand leaves the card's edge on an arc, overshoots a touch and
+ * settles: `rise`; back to the card: `back`; the right-hand neighbour a beat later: `stagger`), both laughing
+ * (`laugh`). The fingertip stops `reach` m from the pointer's chest toward the other's (chest `chestY` m over the
+ * seat's pan), `lift` m up. (It was a fist bump across a 2.8 m tunnel aisle: two arms stretched straight out like
+ * rods, the polish pass; pointing reads at any distance, and it's the joke: each one's "you're wrong", laughing)
+ */
+const POINT = { turn: [0, 0.45], rise: [0.3, 0.7], back: [1.1, 1.45], laugh: [0.5, 0.85], stagger: 0.07, reach: 0.6, chestY: 0.45, lift: -0.02, sway: 0.1 };
 /** on "marching" the fans stand (a fraction of everyone; the heroes in front of the lens all stand), over this long */
 const STAND_FRAC = 0.35;
 const STAND_DUR = 0.9;
@@ -288,17 +296,19 @@ const section: CinemaSection = {
     });
     board.update(t, { floods: st.flood, windows: [1, 1] });
     // the two neighbours: cards up on their half's flip; in the seam close they turn to each other across the aisle,
-    // bump fists over it and laugh (opposite cards, same people)
+    // point at each other across it and laugh (opposite cards, same people)
     const seam = s.id === 'S';
     const k0 = seam ? s.t0 : 1e9;
     const fL = seatFrame(seatL);
     const fR = seatFrame(seatR);
-    const bumpAt = fL.pos.clone().lerp(fR.pos, 0.5).addScaledVector(fL.facing, BUMP.ahead).add(new THREE.Vector3(0, BUMP.up, 0));
-    const reach = (a: number) => smooth(seg(t, k0 + BUMP.reach[0] + a, k0 + BUMP.reach[1] + a)) * (1 - smooth(seg(t, k0 + BUMP.back[0] + a, k0 + BUMP.back[1] + a)));
-    const laughK = smooth(seg(t, k0 + BUMP.laugh[0], k0 + BUMP.laugh[1]));
-    const turnK = smooth(seg(t, k0, k0 + 0.4));
-    left.update(t, { seat: seatL, sit: 1, card: 1 - 0.35 * turnK, turn: 0.5 * turnK, laugh: laughK, reach: { side: 'L', at: bumpAt, amt: reach(0) }, frameT: sub.frameT });
-    right.update(t, { seat: seatR, sit: 1, card: 1 - 0.35 * turnK, turn: -0.5 * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: bumpAt, amt: reach(0.04) }, frameT: sub.frameT });
+    const cL = fL.pos.clone().add(new THREE.Vector3(0, POINT.chestY, 0));
+    const cR = fR.pos.clone().add(new THREE.Vector3(0, POINT.chestY, 0));
+    const tipAt = (from: THREE.Vector3, to: THREE.Vector3) => from.clone().addScaledVector(to.clone().sub(from).normalize(), POINT.reach).add(new THREE.Vector3(0, POINT.lift, 0));
+    const pointAmt = (a: number) => move(t, k0 + POINT.rise[0] + a, k0 + POINT.rise[1] + a, { over: 0.06, settle: 0.3 }) * (1 - minJerk(seg(t, k0 + POINT.back[0] + a, k0 + POINT.back[1] + a)));
+    const laughK = minJerk(seg(t, k0 + POINT.laugh[0], k0 + POINT.laugh[1]));
+    const turnK = minJerk(seg(t, k0 + POINT.turn[0], k0 + POINT.turn[1]));
+    left.update(t, { seat: seatL, sit: 1, card: 1 - 0.35 * turnK, turn: 0.5 * turnK, sway: POINT.sway * turnK, laugh: laughK, reach: { side: 'L', at: tipAt(cL, cR), amt: pointAmt(0), hand: 'point' }, frameT: sub.frameT });
+    right.update(t, { seat: seatR, sit: 1, card: 1 - 0.35 * turnK, turn: -0.5 * turnK, sway: -POINT.sway * turnK, laugh: laughK * 0.9, reach: { side: 'R', at: tipAt(cR, cL), amt: pointAmt(POINT.stagger), hand: 'point' }, frameT: sub.frameT });
     if (seam) for (const [nm, p] of [['left', left], ['right', right]] as const) contactCheck(`bridge/seam/${nm}`, t, () => p.spheres(), () => [p.cardBox()], { allow: HOLD_ALLOW });
     // the front rows in the marching shot: cards up (the picture's ink at their seats), standing on "marching"
     for (const f of front) {

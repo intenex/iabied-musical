@@ -767,12 +767,17 @@ function buildPhone(env?: THREE.Texture) {
 }
 
 // ====================================================================== the person
-/** one hand to a world point: a fist bump, a hand on a mitten, a dad's hand round his child's shin */
+/**
+ * one hand to a world point: a fist bump, a point at someone, a hand on a mitten, a dad's hand round his child's
+ * shin. When that hand was holding the card, it travels from its place on the card's edge to the point along an arc
+ * as `amt` goes 0 → 1 (the caller eases amt; the fingers re-shape on the way) instead of dropping to the person's
+ * side and swinging up (the polish pass: that read as robotic). hand 'point': the forefinger's tip lands on `at`.
+ */
 export interface Reach {
   side: 'L' | 'R';
   at: THREE.Vector3Like;
   amt: number;
-  hand?: 'fist' | 'open' | 'grip';
+  hand?: 'fist' | 'open' | 'grip' | 'point';
   /** fingers' and palm's world directions (default: the fist's knuckles toward the point) */
   fing?: THREE.Vector3Like;
   palm?: THREE.Vector3Like;
@@ -833,9 +838,19 @@ const SHOULDERS = { x: 0, y: 0.07, z: -0.09 };
 /** how wide her legs straddle his neck (rad): wide enough that from behind they splay out over his shoulders */
 const CHILD_SPREAD = 0.72;
 /** how far in front of the card's face the palm rides (m, at adult scale) */
-const HOLD_PALM = 0.02;
-/** the hand on a card's edge: fingers nearly straight along its face (the ring and pinky least, or their tips dig in) */
-const HOLD_SHAPE: HandShape = { curl: [0.12, 0.13, 0.08, 0.05], thumb: 0.5, spread: 0.08, thumbIn: 0.55 };
+const HOLD_PALM = 0.027;
+/** a reach that leaves the card's edge rises in an arc: this far up and this far out from the chest at mid-move (m) */
+const REACH_ARC = { up: 0.07, out: 0.05 };
+/** a hand shape part-way between two (the fingers re-shaping as the hand travels) */
+const mixShape = (a: HandShape, b: HandShape, k: number): HandShape => ({
+  curl: a.curl.map((c, i) => c + (b.curl[i] - c) * k) as HandShape['curl'],
+  thumb: a.thumb + (b.thumb - a.thumb) * k,
+  spread: a.spread + (b.spread - a.spread) * k,
+  thumbIn: a.thumbIn + (b.thumbIn - a.thumbIn) * k,
+});
+/** the hand flat on a card's back by its edge: fingers nearly straight along it (the ring and pinky least, or their
+ *  tips dig in), the thumb lying out along the card toward its edge (curled in, its tip went through the card) */
+const HOLD_SHAPE: HandShape = { curl: [0.12, 0.13, 0.08, 0.05], thumb: 0.12, spread: 0.08, thumbIn: -0.25 };
 const PHONE_SHAPE: HandShape = { curl: [0.55, 0.62, 0.7, 0.75], thumb: 0.4, spread: 0.0, thumbIn: 0.6 };
 
 const _v = new THREE.Vector3();
@@ -1091,15 +1106,20 @@ export class SdPerson {
     const cZ = new THREE.Vector3(0, 0, 1).applyQuaternion(cardQ);
     const ik: NonNullable<Parameters<AlPerson['update']>[1]>['ik'] = {};
     const ws = this.group.getWorldScale(_v).x * (this.def.stature / 1.78);
+    /** where each hand holds the card (a reach from that hand starts there) */
+    const holdAt: { L?: { w: THREE.Vector3; fing: THREE.Vector3; palm: THREE.Vector3 }; R?: { w: THREE.Vector3; fing: THREE.Vector3; palm: THREE.Vector3 } } = {};
     if (cardOn && h > 0.02) {
       for (const s of ['L', 'R'] as const) {
-        if (busy[s] > 0.999) continue;
         const sx = s === 'L' ? 1 : -1;
-        // the edge point: inset from the side edge, a little below the middle; the palm just in front of the face
-        const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, CARD.t / 2 + CARD.bow * 0.2 + HOLD_PALM * ws);
+        // the edge point: inset from the side edge, a little below the middle; the palm flat on the card's BACK (the
+        // holder's side), so the stunt face stays clear and from the field the hands hide behind the card (they were
+        // pressed flat on its front, fingers spread, like jazz hands: the polish pass)
+        const at = cardPos.clone().addScaledVector(cX, sx * (CARD.w / 2 - 0.035 * ws)).addScaledVector(cY, -0.03 * ws).addScaledVector(cZ, -(CARD.t / 2 + HOLD_PALM * ws));
         const fing = cY.clone().multiplyScalar(0.85).addScaledVector(cX, -sx * 0.45).normalize();
-        const palm = cZ.clone().negate();
+        const palm = cZ.clone();
         const w = this.al.wristFor(s, 'palm', at, fing, palm);
+        if (h > 0.25) holdAt[s] = { w, fing, palm };
+        if (busy[s] > 0.999) continue;
         if (s === 'L') {
           ik.L = w;
           ik.fingL = fing;
@@ -1147,12 +1167,29 @@ export class SdPerson {
       const tgt = new THREE.Vector3(reach.at.x, reach.at.y, reach.at.z);
       const sh = new THREE.Vector3(S === 'L' ? 0.17 : -0.17, 0.16, 0).applyMatrix4(chestW);
       const dir = tgt.clone().sub(sh).normalize();
-      // a fist: the knuckles on the point (the grip a fist's half-depth behind it); a grip or an open hand: on it
-      const at = reach.hand === 'grip' || reach.hand === 'open' ? tgt : tgt.clone().addScaledVector(dir, -0.045 * ws);
-      const fing = reach.fing ? new THREE.Vector3(reach.fing.x, reach.fing.y, reach.fing.z).normalize() : dir.clone();
-      const palm = reach.palm ? new THREE.Vector3(reach.palm.x, reach.palm.y, reach.palm.z).normalize() : new THREE.Vector3(0, -1, 0).addScaledVector(dir, -dir.y).normalize();
-      const w = this.al.wristFor(S, reach.hand === 'open' ? 'palm' : 'grip', at, fing, palm);
-      const k = sstep(0, 1, reach.amt);
+      // a fist: the knuckles on the point (the grip a fist's half-depth behind it); a grip, an open hand or a pointing
+      // fingertip: on it
+      const at = reach.hand === 'grip' || reach.hand === 'open' || reach.hand === 'point' ? tgt : tgt.clone().addScaledVector(dir, -0.045 * ws);
+      let fing = reach.fing ? new THREE.Vector3(reach.fing.x, reach.fing.y, reach.fing.z).normalize() : dir.clone();
+      let palm = reach.palm ? new THREE.Vector3(reach.palm.x, reach.palm.y, reach.palm.z).normalize() : new THREE.Vector3(0, -1, 0).addScaledVector(dir, -dir.y).normalize();
+      const shape = reach.hand === 'open' ? HAND_SHAPES.open : reach.hand === 'grip' ? HAND_SHAPES.grip : reach.hand === 'point' ? HAND_SHAPES.point : HAND_SHAPES.fist;
+      let w = this.al.wristFor(S, reach.hand === 'open' ? 'palm' : reach.hand === 'point' ? 'tip' : 'grip', at, fing, palm);
+      let k = sstep(0, 1, reach.amt);
+      const from = holdAt[S];
+      if (from) {
+        // from the card's edge to the point along an arc, the arm on the IK the whole way (never via the rest pose)
+        // (amt may overshoot 1 a touch: the hand carries past the point and settles)
+        const e = Math.max(0, reach.amt);
+        const lift = Math.sin(Math.PI * e);
+        const outV = new THREE.Vector3(S === 'L' ? 1 : -1, 0, 0.6).applyQuaternion(chestQ).normalize();
+        w = from.w.clone().lerp(w, e).add(new THREE.Vector3(0, REACH_ARC.up * lift * ws, 0)).addScaledVector(outV, REACH_ARC.out * lift * ws);
+        fing = from.fing.clone().lerp(fing, e).normalize();
+        palm = from.palm.clone().lerp(palm, e).normalize();
+        k = 1;
+        hands[S] = mixShape(HOLD_SHAPE, shape, sstep(0.1, 0.7, e));
+      } else {
+        hands[S] = shape;
+      }
       if (S === 'L') {
         ik.L = w;
         ik.fingL = fing;
@@ -1164,7 +1201,6 @@ export class SdPerson {
         ik.palmR = palm;
         ik.wR = k;
       }
-      hands[S] = reach.hand === 'open' ? HAND_SHAPES.open : reach.hand === 'grip' ? HAND_SHAPES.grip : HAND_SHAPES.fist;
     }
     // the free left hand rests if there's no card up
     const pose2 = { ...base, arms, ik, hands: undefined };
