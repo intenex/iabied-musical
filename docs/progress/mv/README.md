@@ -64,6 +64,8 @@ The user's rule for this pass: run each 5-hour window to about 98%, pause, resum
 
 - **06:05 UTC: resumed** after the reset (5-hour 0%, weekly 61%): every active builder was sent "RESUME" (SendMessage, context intact). At this burn (~23% of the week per 5-hour window) the weekly limit runs out around 13-15 UTC 2026-10-23: at ~95% weekly, checkpoint everyone (push WIP, RESUME HERE) and let it run to 100%; after the weekly reset (2026-10-24 16:00 UTC) a session resumes them from this file.
 
+- **~09:00 UTC (08:57 by the clock): paused for the 5-hour limit (84%, resets 11:00 UTC; weekly 83%).** Active then: mv-01, -02, -03, -04, -05, -06, -09, -10, -14, -17 (round 2s for 09/10/14/17), mv-review-a, mv-review-b; all told to push WIP and RESUME HERE and stop. Resume each after 11:00 with SendMessage. After that, about 17% of the week is left: at ~95% weekly, a final checkpoint (everything pushed, RESUME HERE current, this file's state current) before the weekly limit (resets 2026-10-24 16:00 UTC).
+
 ## Next waves (as builders finish)
 Old-timey talkers: (done: 04) (gohard / gh-, the 1960s caper). Then 05, 06, and a last pass on 01-03.
 
