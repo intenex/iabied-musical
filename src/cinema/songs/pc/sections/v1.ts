@@ -199,6 +199,19 @@ interface Cam {
   focus?: number;
 }
 
+/** CHAIN's last frame (9:16 STEPS opens on it) */
+function chainEnd(aspect: number) {
+  const portrait = aspect < 1;
+  return frameScreen(FULL, { fov: 34, aspect, margin: portrait ? 0.04 : 0.24, lift: portrait ? P_LIFT : 0.1, dir: portrait ? P_DIR : undefined });
+}
+/** STEPS' last frame (9:16 DEEP opens on it); 16:9 STEPS looks along the board from STEPS_DIR_L */
+const STEPS_DIR_L = new THREE.Vector3(-0.62, 0.08, 1);
+function stepsEnd(fov: number, aspect: number) {
+  const portrait = aspect < 1;
+  const dir = portrait ? new THREE.Vector3(-0.28, 0.08, 1) : STEPS_DIR_L.clone().add(new THREE.Vector3(0.1, 0, 0));
+  return frameScreen(FULL, { fov, aspect, dir, margin: portrait ? 0.06 : 0.36, lift: portrait ? P_LIFT : 0.08 });
+}
+
 /** BURST's last frame (ROUNDS opens on it) */
 function burstEnd(fov: number, aspect: number) {
   const portrait = aspect < 1;
@@ -242,23 +255,22 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // square on, closer: the tree branching
       const fov = 34;
       const a = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.08 : 0.32, lift: portrait ? P_LIFT : 0.1, dir: portrait ? P_DIR : undefined });
-      const b = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.04 : 0.24, lift: portrait ? P_LIFT : 0.1, dir: portrait ? P_DIR : undefined });
-      const c = lerpCam(a, b, minJerk(Math.min(1, u)));
+      const c = lerpCam(a, chainEnd(aspect), minJerk(Math.min(1, u)));
       return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
     case 'steps': {
-      // along the board from the rod board's side: the step counter and the time per step on the curved glass
-      const fov = portrait ? 40 : 32;
-      const dir = new THREE.Vector3(portrait ? -0.38 : -0.62, 0.08, 1);
-      const a = frameScreen(FULL, { fov, aspect, dir, margin: portrait ? 0.1 : 0.42, lift: portrait ? P_LIFT : 0.08 });
-      const b = frameScreen(FULL, { fov, aspect, dir: dir.clone().add(new THREE.Vector3(0.1, 0, 0)), margin: portrait ? 0.06 : 0.36, lift: portrait ? P_LIFT : 0.08 });
-      const c = lerpCam(a, b, minJerk(Math.min(1, u)));
+      // along the board from the rod board's side: the step counter and the time per step on the curved glass. 9:16 is
+      // one continuous move on from CHAIN's last frame round to the side (its framings were too alike to cut between:
+      // they read as jump cuts, mv-14)
+      const fov = portrait ? 34 : 32;
+      const a = portrait ? chainEnd(aspect) : frameScreen(FULL, { fov, aspect, dir: STEPS_DIR_L, margin: 0.42, lift: 0.08 });
+      const c = lerpCam(a, stepsEnd(fov, aspect), minJerk(Math.min(1, u)));
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(screenPoint(512, 384)) };
     }
     case 'deep': {
-      // pushing into the tube as the tree fills it; still for the last half second
+      // pushing into the tube as the tree fills it; still for the last half second (9:16: on from STEPS' last frame)
       const fov = 34;
-      const a = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.06 : 0.2, lift: portrait ? P_LIFT : 0.08, dir: portrait ? P_DIR : undefined });
+      const a = portrait ? stepsEnd(fov, aspect) : frameScreen(FULL, { fov, aspect, margin: 0.2, lift: 0.08 });
       const b = frameScreen({ x0: 60, y0: 40, x1: 964, y1: 728 }, { fov, aspect, margin: portrait ? 0.0 : 0.04, lift: portrait ? P_LIFT : 0.08, dir: portrait ? P_DIR : undefined });
       const c = lerpCam(a, b, ease(t, shot.t0, Math.max(0.5, shot.t1 - shot.t0 - 0.5)));
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(room.anchor('crt')) };
