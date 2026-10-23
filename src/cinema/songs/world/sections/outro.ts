@@ -39,8 +39,9 @@ const BIRD_COLOUR = [0.45, 1.3] as const;
 const SING = [0.0, 3.6] as const;
 /** the black takes the bird over "longer": from its start + a over b s */
 const INKED = [0.05, 0.75] as const;
-/** the push toward the bird: 0..1 of the way from the locked view to the bird's close framing, start → swell */
-const PUSH = 0.68;
+/** the push toward the bird: 0..1 of the way from the locked view to the bird's close framing, start → swell (r1 0.68 left
+ * the returning swallow a speck on a phone) */
+const PUSH = 0.85;
 /** the bird's close framing (offset from its head, fov 16:9 / 9:16) */
 const BIRD_CAM = { off: new THREE.Vector3(-0.35, 0.12, 3.4), fov: 30, pfov: 46 };
 /** the end card fades up this long after the drop */
