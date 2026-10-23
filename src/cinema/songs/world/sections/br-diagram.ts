@@ -27,8 +27,9 @@ const LAYOUT = {
   land: [new THREE.Vector2(-1.6, -0.12), new THREE.Vector2(1.6, -0.12)],
   port: [new THREE.Vector2(0, 1.32), new THREE.Vector2(0, -1.42)],
 };
-/** camera distance and fov per aspect */
-const CAM = { land: { d: 7.6, fov: 34, y: 0.05 }, port: { d: 8.4, fov: 52, y: 0.1 } };
+/** camera distance, fov and aim height per aspect (9:16 stands back and aims low so the hot globe and its halo end
+ * above the read-along slip; r1's slip covered the globe's lower third) */
+const CAM = { land: { d: 7.6, fov: 34, y: 0.05 }, port: { d: 9.2, fov: 52, y: -0.42 } };
 /** heat arrows: count per globe slot, travel (world units beyond the rim), speed (cycles per second) */
 const ARROWS = 16;
 const COOL_ARROWS = 6;
