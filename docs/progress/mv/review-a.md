@@ -7,7 +7,7 @@ Tools (no repo changes): an image-motion probe on the rendered mp4s (cuts, one-f
 Evidence stills (gitignored, local): `out/review/mv/review-a/` (JPEG). Each defect names its file.
 
 ## Status (RESUME HERE for this review)
-- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). Resumed ~11:05 UTC: No. 10 done; No. 17 in progress; No. 16 next (added by the director: special attention to the talking people).
+- **Paused 2026-10-23 ~09:00 UTC for the 5-hour usage window.** Done: No. 07 (below). Resumed ~11:05 UTC: Nos. 10 and 17 done; No. 16 in progress (added by the director: special attention to the talking people).
 
 ## No. 07 Hopes and Copes (`hopes-and-copes-new-{720p,720x1280}.mp4`, vs the r1 release)
 
@@ -52,3 +52,25 @@ Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 (the header) · Depth 4/4 �
 Checked and fine: the ghost hand lowering the sheet into the developer (187.5-188.0, `10-9x16-developer-187.55-and-paper-23.75.jpg`: it's in the tray), the Riemann sheet's slide-in at 23.9, the loupe at 238.4, the lyric hand-offs (two-line stacks, never over the captions), the leaving and returning engineers' ghosts (46-49, 231-232: blurred on purpose, the long exposure).
 
 Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4.5/4.5 · Type 4/4 · Sync 4/4 · Idea 4.5/4.5 · Lyrics 4/4 · Clarity 4/3.5 (the 9:16 alarm row) · Style 4.5/4.5.
+
+## No. 17 Ladder in the Dark (`ladder-in-the-dark-new-{720p,720x1280}.mp4`, vs the r1 release)
+
+**Verdict: at Nos. 01-03's level.** The neon reads as real glass and gas at every angle (no more SMARIER / lop rung), the cameras hold or make one slow move, and the merge now huddles instead of sliding towers through one another. Probe, release to new: moves over 40 px/frame 12 to 3 (16:9) and 14 to 4 (9:16); jerks 26 to 13 and 33 to 15. Of the fast moves left, 175.9 and 138.7 (9:16) are cuts and 10.1 is the slow glide's peak; the one real fault is defect 1. The stomp at 6.8 no longer veils the frame grey (`17-9x16-orp-6.6-new-top-release-bottom.jpg`, frame 2). Nothing is worse than the release. Sheets: `out/review/mv/review-a/17-sheet-{16x9,9x16}-NN.jpg`. (The director's note stands: this render predates the kit's lyric-scrim change 1c0e774b; re-render before any release.)
+
+### Clearly better than the release
+- The ×5 climbs (47.8-50.1, 103.9-106.2, 169-171) rise in one smooth move with the arrows instead of a step per word; the boss's crane (78-82) no longer pops on his poses.
+- The merge (137.2-142.5): the towers huddle side by side, the signs drop side by side, the bays cut on "Nobody" instead of whipping across a long lens.
+- The flags sit beside the climbers (`17-flags-147.3.jpg`), clear of faces and fists; the hand macro (60.0-61.0) reads as an arm and a fist on a rung.
+- "Climb down." (190.5-195) is one slow turn of the lens down the building; the coda steps down the floors in cuts on the beat.
+
+### Defects (ranked, worst first)
+1. **The crane up "World leaders climbing" jumps a rung in one frame (v2 W1, 113.63; 16:9 a 100 px jump, 9:16 a one-frame stall).** `17-crane-pop-113.4-new-top-release-bottom.jpg`. Mid-rise (15-18 px/frame), the whole frame shifts by one rung in a single frame exactly as the leader's pose switches to the next rung: the "camera keyed to a pose-dependent slot" pop that mv-17's own notes describe, left in this one shot. In 9:16 the crane stops dead for a frame at the same moment (0 px between frames of 22-24). The release has it too. *Fix should achieve:* the crane keyed to the ladder (as the boss's is, `CAM_X_OFF`/`RIVAL_CHEST_Y`), so it rises evenly through the pose switch in both aspects.
+2. **9:16: the film's first sign reads "ORP" (intro, 6.8-8.0).** `17-9x16-orp-6.6-new-top-release-bottom.jpg`. As AI CORP lights up on the stomp, the narrow frame cuts off "AI C"; for its whole 1.2 s a first-time viewer sees ORP. Same in the release. *Fix should achieve:* a 9:16 framing (or sign offset) that keeps AI CORP whole while it lights.
+3. **At 84.0-84.3, the next line's pre-roll covers EVERYONE on the 1 IN 5 badge (both aspects).** The builder's own open item 1, still in this render: "1 IN 5 / IT KILLS EVERYONE" is the verse's payoff, and the two-line lyric box sits over its bottom line. *Fix should achieve:* the badge's EVERYONE stays clear until the cut (the lyric low or the next line held until the cut).
+4. **The enamel lyric plates come and go as blank grey slabs (both aspects; e.g. 31.0, 186.5, 189.5-189.8).** `17-plate-fade-189.45-new-left-release-right.jpg`, `17-9x16-plate-in-186.2.jpg`. The words fade faster than the plate, so for 4-6 frames an empty grey plate hangs in the frame (and arrives as one); at 189.6 it sits there while the camera swings. Same in the release; small, but it reads as a rendering hiccup next to the crisp neon. *Fix should achieve:* the plate and its words fade together (or the plate flips/slides, as an enamel sign would).
+5. **The cut into the hook 3 wide flickers (175.97-176.07, both aspects).** `17-cut-flicker-175.75.jpg`. After the black, the wide comes up at luma 15, drops to 7 for one frame, then jumps to 24 (9:16: 18, 7, 38). If it's the neon powering on, it needs to read as that (a stutter of the tubes, not of the whole frame); as is, it reads as a dropped frame. Same in the release.
+6. Minor, design: the coda's people are small (the couple at 198-199.5 and the reader at 200-202 are mostly below the sill at phone size, `17-window-couple-197.9.jpg`); the 9:16 W2 lyric runs to four lines between the towers (builder's item 2).
+
+Checked and fine: the climbers' hands and feet on the rungs (no pass-through seen at 30 fps), the national-security billboard (114-118), the FATAL RUNG CALCULATOR (119-125), the blacks with the red ?? (51.5-53.5, 108-110, 173-175.5: the "boom", on purpose), the end NOTICE.
+
+Scores (my read, 16:9 / 9:16): Form 4/4 · Light 4.5/4.5 · Depth 4/4 · Camera 4/4 (113.63) · Type 4.5/4 (ORP) · Sync 4/4 · Idea 5/5 · Lyrics 4/4 · Clarity 4/4 · Style 5/5.
