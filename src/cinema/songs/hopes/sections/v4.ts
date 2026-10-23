@@ -149,8 +149,8 @@ const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
 /** camera handheld on the stamp's impact */
 const IMPACT_SHAKE = 0.012;
-/** lyric placement per shot: [landscape, portrait] fraction of frame height */
-const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.16, 0.16] } as const;
+/** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
+const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 

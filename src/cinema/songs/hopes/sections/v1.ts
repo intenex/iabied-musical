@@ -418,7 +418,8 @@ const section: CinemaSection = {
     // A and D: the night voices carry their own scrim, so they read over paper and desk alike
     if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet' };
     // B: the action is low on the stage; the words ride over the painted sky
-    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.15, width: P ? 0.86 : 0.94 };
+    // (the polish pass: 0.15 put the outgoing line of a hand-off on top of the slate, NO. 07 · HOPES & COPES)
+    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.21, width: P ? 0.86 : 0.94 };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
     if (s === 'D1') return { ...VOICES, place: P ? 0.93 : 0.92 };
