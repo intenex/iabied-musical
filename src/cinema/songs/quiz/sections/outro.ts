@@ -53,8 +53,10 @@ const LEAD = { b: 0.25, c: 0.15, d1: 0.1, d2: 0.25, e: 0.05 };
 const MARK = new THREE.Vector3(1.75, 0, 2.05);
 /** A: the house lights fall away between the section's start and "And" (+ this) (s) */
 const LIGHTS_DROP = 0.25;
-/** A: the soft front fill (the house wash) kept on her face in the close-up */
+/** A: the soft front fill (the house wash) kept on her face in the close-up, and a low warm fill lamp from in front
+ *  (offsets from her mark) under the high follow spot, so her cheeks don't throw dark bands to her chin */
 const A_FILL = 0.3;
+const A_FILL_LAMP = { from: new THREE.Vector3(0.2, 1.15, 2.5), at: new THREE.Vector3(0, 1.55, 0), color: '#FFE6CC', power: 0.5, angle: 0.17 };
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
 const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that', 'humans'];
 const PLAQUE_ON = 0.22;
@@ -280,7 +282,9 @@ const section: CinemaSection = {
       follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
       // one extra spot: the cold work light on the plinths (C), then the contestant's light on the audience (E)
       special:
-        t < T.next + 0.3
+        shot === 'a'
+          ? { pos: MARK.clone().add(A_FILL_LAMP.from), target: MARK.clone().add(A_FILL_LAMP.at), color: A_FILL_LAMP.color, power: A_FILL_LAMP.power, angle: A_FILL_LAMP.angle }
+          : t < T.next + 0.3
           ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl, angle: WORK_LIGHT.angle }
           : t < T.all
             ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
