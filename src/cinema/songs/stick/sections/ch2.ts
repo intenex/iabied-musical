@@ -11,6 +11,8 @@ import { ch2Times, type ChorusTimes } from './ch2-time.ts';
 import { CodexHand } from './ch2-hand.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { Ladder, LADDER, RUNG_SCALE, PoolLight, boardsReady, struck, hop, type InkPose } from '../../../heroes/ps-boards.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { softHit } from './kick.ts';
 
 /**
  * CHORUS 2 · 133.7–157.0 · the stick on the boards (builder D). Storyboard:
@@ -101,7 +103,9 @@ const DASHES = 5;
 /** E: shutter (fraction of a frame) */
 const E_SHUTTER = 0.15;
 /** C: the lift over the ladder is fast; a shorter shutter keeps it from smearing */
-const LIFT_SHUTTER = 0.22;
+/** C: on "game" the cut to the wide over the ladder comes this long early; the wide drifts up this far (m) */
+const C_WIDE_LEAD = 0.1;
+const C_WIDE_RISE = 0.8;
 /** F: the small pool closing on the empty square: radius from → to (world) */
 const F_POOL: [number, number] = [0.9, 0.32];
 /** cameras: offsets from each shot's subject (world; 16:9 / 9:16) */
@@ -234,7 +238,7 @@ function chessMod(t: number, s: Shot) {
 }
 
 // ---------------------------------------------------------------- cameras
-function camFor(ctx: SectionCtx, s: Shot, t: number) {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
   const P = ctx.cin.portrait;
   const pick = <K extends 'a' | 'b' | 'c' | 'd' | 'e' | 'f'>(k: K) => (P ? CAM[`${k}P` as const] : CAM[k]);
   if (s === 'A') {
@@ -242,7 +246,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const tgt = onChess(A_PIECE, 0.85);
     const push = smooth(seg(t, T.t0, T.fall + 0.6));
     const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.14);
-    const kick = hit(t, T.stick1, 0.16);
+    const kick = softHit(t, T.stick1, 0.16);
     return { pos: pos.add(shake(t, 0.012 * kick, 2)), tgt, fov: c.fov, focus: pos.distanceTo(tgt), ap: APERTURE };
   }
   if (s === 'B') {
@@ -250,18 +254,23 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const tgt = onFog(B_PIECE, 0.6).lerp(onFog('d6', 0.6), 0.3);
     const push = smooth(seg(t, T.point2 - B_LEAD, T.goneEnd + 0.3));
     const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.12);
-    const kick = hit(t, T.stick2, 0.16);
+    const kick = softHit(t, T.stick2, 0.16);
     return { pos: pos.add(shake(t, 0.012 * kick, 4)), tgt, fov: c.fov, focus: pos.distanceTo(onFog(B_PIECE, 0.6)), ap: APERTURE };
   }
   if (s === 'C') {
     const c = pick('c');
     const c2 = P ? CAM.c2P : CAM.c2;
     const tgt0 = onChess(C_PIECE, 1.1).add(V(0.3, 0.0, -0.1));
-    const lift = easeInOutCubic(seg(t, T.game - 0.3, T.onEnd + 0.15));
-    const pos = tgt0.clone().add(c.off).lerp(c2.pos, lift);
-    const tgt = tgt0.clone().lerp(c2.tgt, lift);
-    const kick = hit(t, T.allowed1, 0.16);
-    return { pos: pos.add(shake(t, 0.01 * kick, 6)), tgt, fov: lerp(c.fov, c2.fov, lift), focus: lerp(pos.distanceTo(tgt0), pos.distanceTo(c2.tgt), lift), ap: lerp(APERTURE, 0.01, lift) };
+    // on "game" a cut (picked on the frame's time) from the hand on its board to high over the whole ladder, where
+    // the lines already ruled across the velvet converge on every board; it drifts up a little while it holds
+    if (ft >= T.game - C_WIDE_LEAD) {
+      const up = minJerk(seg(t, T.game - C_WIDE_LEAD, T.how1 - D_LEAD)) * C_WIDE_RISE;
+      const pos = c2.pos.clone().add(V(0, up, up * 0.4));
+      return { pos, tgt: c2.tgt, fov: c2.fov, focus: pos.distanceTo(c2.tgt), ap: 0.01 };
+    }
+    const pos = tgt0.clone().add(c.off);
+    const kick = softHit(t, T.allowed1, 0.16);
+    return { pos: pos.add(shake(t, 0.01 * kick, 6)), tgt: tgt0, fov: c.fov, focus: pos.distanceTo(tgt0), ap: APERTURE };
   }
   if (s === 'D') {
     const c = pick('d');
@@ -277,7 +286,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const b = onChess(E_TO, 0.6);
     const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.2));
     const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow).add(V(0, -0.15, 0));
-    const kick = hit(t, landT(), 0.18);
+    const kick = softHit(t, landT(), 0.18);
     const pos = a.clone().lerp(b, 0.5).add(c.off).add(V(0.1, 0.05, -0.25).multiplyScalar(follow));
     const kn = chess().pieceWorld(E_FROM, 'center');
     return { pos: pos.add(shake(t, 0.014 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE * 0.5 };
@@ -387,7 +396,7 @@ const section: CinemaSection = {
     (W.dashes[0]?.material as THREE.MeshBasicMaterial | undefined)?.setValues({ opacity: lFade });
     // ---- every stick in this shot (builder B's StickSet)
     W.sticks.update(t, stickSpecs(s));
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     Object.assign(cin.grade, GRADE);
     if (s === 'E') cin.grade.bloom = GRADE.bloom * 0.7;
@@ -395,7 +404,7 @@ const section: CinemaSection = {
   },
 
   // E: a short shutter keeps the knight crisp in the air
-  shutter: (ctx, t) => (shotAt(t) === 'E' ? E_SHUTTER : shotAt(t) === 'C' && t > T.game - 0.35 ? LIFT_SHUTTER : 0.5),
+  shutter: (ctx, t) => (shotAt(t) === 'E' ? E_SHUTTER : 0.5),
 
   hud(ctx, t) {
     const cin = ctx.cin;

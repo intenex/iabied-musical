@@ -12,6 +12,8 @@ import { FlintSparks } from './intro-fire.ts';
 import { caption } from './intro-hud.ts';
 import { introTimes, lineWords, LINES_INTRO, type IntroTimes } from './intro-time.ts';
 import { voiceWords } from './talk.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { softHit } from './kick.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈23.98) · "Fifteen-nineteen. The coast of
@@ -224,9 +226,9 @@ const section: CinemaSection = {
     if (shot === 'I1') {
       const a = I1_MACRO[k];
       const b = I1_WIDE[k];
-      const u = easeInOutCubic(seg(t, CATCH - PULL_LEAD, T.fifteen - 0.35));
+      const u = minJerk(seg(t, CATCH - PULL_LEAD, T.fifteen - 0.35));
       const pos = a.pos.clone().lerp(b.pos, u).add(shake(t, 0.004, 3));
-      pos.y += hit(t, CATCH, 0.18) * 0.012;
+      pos.y += softHit(t, CATCH, 0.18) * 0.012;
       const tgt = a.tgt.clone().lerp(b.tgt, u);
       focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
       cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });

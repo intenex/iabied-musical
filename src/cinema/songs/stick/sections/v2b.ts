@@ -14,6 +14,7 @@ import { WorldGrid } from './v2b-world.ts';
 import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 import { voiceWords } from './talk.ts';
+import { easeIO } from '../../../kit/motion.ts';
 
 /**
  * VERSE 2b · ≈112.9 → ≈133.7 · THE LADDER (builder C). Storyboard: docs/storyboard-08.md
@@ -97,6 +98,8 @@ const BEACH_PEOPLE: { kind: 'lookout' | 'skeptic' | 'w1' | 'w2' | 'w3'; at: THRE
 ];
 /** W: the cut lands this long before "world" */
 const W_LEAD = 0.04;
+/** E: the cut from the edgeless board to high over its one lit square comes this long before "now" */
+const NOW_CUT_LEAD = 0.1;
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
@@ -264,19 +267,21 @@ const section: CinemaSection = {
         tgt.lerp(rung.clone().add(c2.tgt), u);
         fov = lerp(c.fov, c2.fov, u);
       } else if (shot === 'E') {
-        // from "now": crane up over the beach square, ending looking down at CRANE_PITCH (the cut's match)
-        const u = easeInOutCubic(seg(t, T.now - 0.15, T.world - W_LEAD));
-        const beach = L.rungs.edge.beachWorld();
-        const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
-        const cp = beach.clone().addScaledVector(dir, CRANE_D0[k]);
-        pos.lerp(cp, u);
-        tgt.lerp(beach, u);
-        fov = lerp(fov, CAM.E2[k].fov, u);
+        // on "now" a cut (picked on the frame's time; no dive) to high over the one square that lights with a fire,
+        // looking down at CRANE_PITCH: the framing the match cut on "world" picks up
+        if (sub.frameT >= T.now - NOW_CUT_LEAD) {
+          const beach = L.rungs.edge.beachWorld();
+          const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
+          pos = beach.clone().addScaledVector(dir, CRANE_D0[k]);
+          tgt = beach;
+          fov = CAM.E2[k].fov;
+        }
       } else if (shot === 'W') {
         // the same framing, the square now the beach's lit circle; then rising
         const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
         const d0 = CRANE_D0[k] * (WORLD_SQUARE / 0.5);
-        const u = 1 - Math.pow(1 - seg(t, T.world - W_LEAD, T.stageEnd + 0.3), 2);
+        // rising from rest (the "now" framing above was still), easing out into the next section
+        const u = easeIO(seg(t, T.world - W_LEAD, T.stageEnd + 0.3), 1.7, 1.4);
         const fire = new THREE.Vector3(0, 0, 0);
         pos = fire.clone().addScaledVector(dir, d0 * lerp(1, CRANE_RISE[k], u));
         tgt = fire;
@@ -287,7 +292,7 @@ const section: CinemaSection = {
       }
       focus = pos.distanceTo(tgt);
     }
-    pos.add(shake(t, 0.008, 81));
+    // (no handheld shake: the boards hold still, the polish pass's calm-camera rule)
     const ap = shot === 'T' ? 0.012 : shot === 'E' && t > T.now ? 0.012 : shot === 'W' ? 0 : APERTURE;
     cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);

@@ -3,8 +3,8 @@ import type { DiagramStage } from './br1-stage.ts';
 
 /**
  * Bridge 1 → bridge 2 hand-off constants (builder E): the screen's cool glow
- * that replaced the fire, and the camera br1 ends on (br2's first frame starts
- * from it, so the cut is seamless).
+ * that replaced the fire, and the camera br1 ends on (br2 cuts from it to the
+ * envelope on the map as the cable lands; the polish pass replaced the swoop).
  */
 
 /** the screen's glow at the brazier: a neutral cool white (not lattice blue: that is the mind's colour) */

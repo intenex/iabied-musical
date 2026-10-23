@@ -23,6 +23,8 @@ import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
 import { voiceWords } from './talk.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { softHit } from './kick.ts';
 
 /**
  * BRIDGE 2 · 181.3–204.9 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 2).
@@ -64,6 +66,10 @@ import { voiceWords } from './talk.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** A: the envelope framing settles in from this much further out (fraction of its distance) while the cable lands */
+const A_SETTLE = 0.12;
+/** A: the cut to the envelope comes this long after the cable leaves his fingertip */
+const A_CUT_LAG = 0.12;
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
 const CABLE_LEAD = 0.45;
 const CABLE_DUR = 0.5;
@@ -225,17 +231,21 @@ interface Cam {
   ap: number;
   focus?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
-    // from br1's last framing (the standing figure) along the cable to the envelope
-    const u = easeInOutCubic(seg(t, T.t0 + 0.12, envInkT() + 0.15));
+    // br1's last framing holds (the standing figure points; the pulse runs down his arm) until the cable leaves
+    // his fingertip; then a cut (picked on the frame's time) to the envelope on the map as the cable runs in and
+    // lands on "email"; that framing settles in slowly (A_SETTLE of the way)
+    if (ft < cableT0() + A_CUT_LAG) {
+      const c0 = endCam(W.st, P);
+      return { pos: c0.pos, tgt: c0.tgt, fov: c0.fov, ap: 0.01 };
+    }
     const env = ll(PLACE.veracruz, 0.06);
-    const c0 = endCam(W.st, P);
     const p1 = env.clone().add(P ? V(-0.3, 0.26, 0.7) : V(-0.42, 0.22, 0.55));
-    const pos = c0.pos.clone().lerp(p1, u);
-    pos.y += Math.sin(Math.PI * u) * 0.2;
-    return { pos, tgt: c0.tgt.clone().lerp(env, u), fov: lerp(c0.fov, P ? 46 : 34, u), ap: lerp(0.01, 0.005, u) };
+    const u = minJerk(seg(t, cableT0() + A_CUT_LAG, T.ships - 0.05));
+    const pos = p1.clone().lerp(env, -A_SETTLE * (1 - u));
+    return { pos, tgt: env, fov: P ? 46 : 34, ap: 0.005 };
   }
   if (s === 'B') {
     // over the envelope as the route lights, then chasing the ship toward the sea
@@ -281,7 +291,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(W.doc.root.quaternion).normalize();
     const u = smooth(seg(t, T.official - 0.15, T.hands));
     const pos = doc.clone().addScaledVector(nrm, P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).addScaledVector(nrm, -0.05 * u);
-    pos.add(shake(t, 0.006 * hit(t, stampT(), 0.12), 3));
+    pos.add(shake(t, 0.006 * softHit(t, stampT(), 0.12), 3));
     return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.0022 };
   }
   if (s === 'F') {
@@ -483,7 +493,7 @@ const section: CinemaSection = {
     // ---- the boxed mind (as br1 left it) and the lookout beside her drawing
     const mc = MIND_AT.shipPos(1).add(V(0, 12.5 * MIND_AT.scale, 0));
     W.box.lines.set({ draw: 1, glow: 0.7 });
-    const cp = camFor(ctx, s, t).pos;
+    const cp = camFor(ctx, s, t, sub.frameT).pos;
     W.boxLabel.set({ pos: mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z)), show: 1, face: cp });
     const L = STAGE.lookout;
     W.lookout.pose({ ...FIGURE_POSES.point, t, pos: V(L.x, sandY(W.shore, L.x, L.z), L.z), face: 1, arm: [1.05, 0.15], head: 0.05, lift2: 0.1 });
@@ -614,17 +624,18 @@ const section: CinemaSection = {
       W.bodyLight.target.position.copy(st.at(0.05, 0.75, 0));
       W.bodyLight.target.updateMatrixWorld();
     } else if (s === 'A') {
-      const u = smooth(seg(t, T.t0, envInkT()));
+      // the key cuts with the camera: on the figure, then on the envelope
+      const u = sub.frameT < cableT0() + A_CUT_LAG ? 0 : 1;
       W.bodyLight.intensity = 0;
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
       W.bodyLight.intensity = 0;
-      const focus = camFor(ctx, s, t).tgt;
+      const focus = camFor(ctx, s, t, sub.frameT).tgt;
       st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, s === 'F' ? 5 : 7, s === 'F' ? 0.6 : 0.32, 0.85);
     }
     // ---- camera
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     W.shore.update(cin, { t, fire: FIRE, moon: 1, sparks: 0, smoke: 0.3, ship: W.mind.lightInfo() });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette, bloom: GRADE.bloom });

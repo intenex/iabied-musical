@@ -11,6 +11,7 @@ import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
+import { softHit } from './kick.ts';
 
 /**
  * CHORUS 1 (builder B) · 66.2–91.4 · "Point a stick (and you fall)".
@@ -240,7 +241,7 @@ const section: CinemaSection = {
       if (sp.shot === 'S1') {
         const C = P ? S1_CAM.port : S1_CAM.land;
         const drift = easeInOutCubic(seg(t, sp.t0, sp.t1 + 0.5));
-        cam = C.pos.clone().add(new THREE.Vector3(-0.4, -0.2, -0.6).multiplyScalar(drift)).add(shake(t, IMPACT_SHAKE * hit(t, arrive, 0.2), 3));
+        cam = C.pos.clone().add(new THREE.Vector3(-0.4, -0.2, -0.6).multiplyScalar(drift)).add(shake(t, IMPACT_SHAKE * softHit(t, arrive, 0.2), 3));
         cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.012, focus: cam.distanceTo(W_AT.w1) });
       } else {
         const C = P ? S1B_CAM.port : S1B_CAM.land;
@@ -255,7 +256,7 @@ const section: CinemaSection = {
       // along the shore; the second line drops in from the inland dark, high on the left
       const C = P ? S2_CAM.port : S2_CAM.land;
       cam = C.pos.clone().add(new THREE.Vector3(-0.8, 0.1, 0.3).multiplyScalar(seg(t, sp.t0, sp.t1)));
-      cam.add(shake(t, IMPACT_SHAKE * hit(t, stickArrival(strike2), 0.2), 5));
+      cam.add(shake(t, IMPACT_SHAKE * softHit(t, stickArrival(strike2), 0.2), 5));
       cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.014, focus: cam.distanceTo(W_AT_S2.w2) });
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT_S2[k], cam, sea(W_AT_S2[k]), { unInk: k === 'w1' ? 1 : k === 'w2' ? un2 : 0 });
       fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
@@ -287,7 +288,7 @@ const section: CinemaSection = {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
       cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, -0.5).multiplyScalar(u));
-      cam.add(shake(t, 0.012 * Math.max(hit(t, T.how2, 0.15), hit(t, T.was2, 0.15), hit(t, T.that2, 0.15), hit(t, T.allowedQ2, 0.15)), 7));
+      cam.add(shake(t, 0.012 * Math.max(softHit(t, T.how2, 0.15), softHit(t, T.was2, 0.15), softHit(t, T.that2, 0.15), softHit(t, T.allowedQ2, 0.15)), 7));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
@@ -311,7 +312,7 @@ const section: CinemaSection = {
       const lift = arcY * (1 - fall) + 0.02 * Math.sin(after * 40) * (1 - after);
       const base = LEAPER_AT.clone().add(new THREE.Vector3(-1.2 * Math.min(1, up) - 0.2 * after, 0, 0));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
-      cam.add(shake(t, IMPACT_SHAKE * hit(t, strikeAt, 0.2), 9));
+      cam.add(shake(t, IMPACT_SHAKE * softHit(t, strikeAt, 0.2), 9));
       const look = base.clone().add(new THREE.Vector3(0, 1.1 + lift * 0.5, 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });
       fig(Wr.w5, base, cam, base.clone().add(new THREE.Vector3(-5, 0, 0)), { ...(t >= T.dodge - 0.05 ? FIGURE_POSES.dodge : FIGURE_POSES.idle), lift, leap: smooth(up) * (1 - fall), unInk: un });

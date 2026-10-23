@@ -15,6 +15,7 @@ import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.t
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { tagCard } from './br2-cards.ts';
 import { voiceWords } from './talk.ts';
+import { minJerk, move, springKick } from '../../../kit/motion.ts';
 
 /**
  * BRIDGE 1 · 157.0–181.3 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 1).
@@ -68,6 +69,14 @@ const LABEL_SIZE = { mind: 5.2, box: BOX_LABEL.size, hands: 5.6 };
 /** the mind's brightness by shot (crisp lines, never a glow-ball): ship glow param and halo amount */
 const MIND_GLOW = { A: 0.35, S: 0.8, M: 0.55, K: 0.5, C: 0.45 };
 const MIND_HALO = { A: 0.4, S: 0.6, M: 0.4, K: 0.35, C: 0.3 };
+/** S → M is one continuous shot: the mind's glow and halo ease from S's to M's over this long after the S/M
+ *  boundary (no step), and M's aim settles M_AIM_DROP m below the mind's centre */
+const SM_EASE = 0.6;
+const M_AIM_DROP = 7;
+/** the mind's glow / halo at t in shot s (eased across S → M) */
+const smEase = (t: number) => smooth(seg(t, T.a - 0.25, T.a - 0.25 + SM_EASE));
+const mindGlowAt = (s: Shot, t: number) => (s === 'M' ? lerp(MIND_GLOW.S, MIND_GLOW.M, smEase(t)) : MIND_GLOW[s]);
+const mindHaloAt = (s: Shot, t: number) => (s === 'M' ? lerp(MIND_HALO.S, MIND_HALO.M, smEase(t)) : MIND_HALO[s]);
 /** 9:16: where the read-along sits in the beach shots (A–K): the dark sky band */
 const PORTRAIT_SKY = 0.11;
 /** the moon's glade on the paper waves (lower: the read-along keeps its contrast over the sea) */
@@ -76,8 +85,18 @@ const GLADE = 0.45;
 const SEA_MOON = 0.7;
 const SEA_SHIPLIGHT = 0.4;
 /** K: the push onto the mind starts this long before "trapped"; the shutter during it (a short one: no streaks) */
-const PUSH_LEAD = 0.55;
-const PUSH_SHUTTER = 0.2;
+/** K: the cuts (no whip, no snap zoom): B1 on him → on "trapped" (minus K_CUT_LEAD) B2 over his shoulder to the
+ *  mind as the box rules itself round it → on "It" ("It doesn't even have hands!") B3 closer on him */
+const K_CUT_LEAD = 0.12;
+/** K: inside each cut one slow, eased move: B1 pushes this fraction of the way in, B2's lens narrows from/to
+ *  these fovs (16:9, 9:16), B3 settles in from this much further out */
+const K_PUSH = 0.07;
+const K_B2_FOV = { land: [15, 13], port: [24, 21] };
+const K_B3_SETTLE = 0.06;
+/** K: his gestures, eased with anticipation and a settle (kit/motion move): the "oh please" flick, the point at
+ *  the boxed mind, his own hands raised; on "It", "even", "hands" a shake of the raised hand (rad: shoulder,
+ *  elbow), dying away */
+const K_SHAKE: [number, number] = [0.07, 0.16];
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -130,7 +149,7 @@ interface Cam {
   ap: number;
   focus?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
     // low on the year card in the sand, the brazier behind it, the sea beyond; a slow push
@@ -151,7 +170,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (s === 'M') {
     const u = smooth(seg(t, T.a - 0.25, T.oh));
     const pos = V(0.4, 1.5, -3.6).lerp(V(0.3, 1.55, -4.2), u);
-    const tgt = mindCentre(1).add(V(0, -7, 0));
+    // one continuous move out of S (same lens, same aim at the cut): the aim settles a little below the mind
+    const tgt = mindCentre(1).add(V(0, -M_AIM_DROP * u, 0));
     return { pos, tgt, fov: lerp(P ? 30 : 17, P ? 27 : 15, u), ap: 0.0 };
   }
   if (s === 'K') {
@@ -164,18 +184,22 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const b1 = { pos: P ? pp : V(0.2, 1.15, 2.8), tgt: P ? aim(pp, head, 5) : aimYaw(V(0.2, 1.15, 2.8), 8, 3) };
     // B2 over his shoulder to the mind as the box rules itself round it
     const b2 = { pos: P ? V(0.2, 1.55, -2.9) : V(0.3, 1.5, -3.0), tgt: mindCentre(1).add(V(0, 3, 0)) };
-    const u = easeInOutCubic(seg(t, T.trapped - PUSH_LEAD, T.inside + 0.1));
-    const v = easeInOutCubic(seg(t, T.it3 - 0.35, T.it3 + 0.3));
-    if (t < T.it3 - 0.35) {
-      const pos = b1.pos.clone().lerp(b2.pos, u);
-      const tgt = b1.tgt.clone().lerp(b2.tgt, u);
-      return { pos, tgt, fov: lerp(P ? 50 : 40, P ? 22 : 13, u), ap: lerp(0.008, 0.0, u), focus: u < 0.5 ? pos.distanceTo(sk) + 0.2 : 360 };
-    }
-    // B3 back on him, closer, as he waves his own hands
+    // B3 back on him, closer, as he shows his own hands
     const b3 = { pos: P ? pp.clone().add(V(0, 0.1, -0.4)) : sk.clone().add(V(-0.75, 1.3, 2.9)), tgt: P ? aim(pp.clone().add(V(0, 0.1, -0.4)), head, 4) : sk.clone().add(V(-0.75, 1.45, -1.2)) };
-    const pos = b2.pos.clone().lerp(b3.pos, v);
-    const tgt = b2.tgt.clone().lerp(b3.tgt, v);
-    return { pos, tgt, fov: lerp(P ? 22 : 13, P ? 48 : 38, v), ap: lerp(0, 0.008, v), focus: pos.distanceTo(sk) + 0.1 };
+    // the cut is picked on the frame's time; the move inside it on the sub-frame's
+    if (ft < T.trapped - K_CUT_LEAD) {
+      const u = minJerk(seg(t, T.oh - 0.6, T.trapped)) * K_PUSH;
+      const pos = b1.pos.clone().lerp(head, u);
+      return { pos, tgt: b1.tgt, fov: P ? 50 : 40, ap: 0.008, focus: pos.distanceTo(sk) + 0.2 };
+    }
+    if (ft < T.it3 - K_CUT_LEAD) {
+      const u = minJerk(seg(t, T.trapped - K_CUT_LEAD, T.boxEnd + 0.4));
+      const f = P ? K_B2_FOV.port : K_B2_FOV.land;
+      return { pos: b2.pos, tgt: b2.tgt, fov: lerp(f[0], f[1], u), ap: 0.0, focus: 360 };
+    }
+    const u = minJerk(seg(t, T.it3 - K_CUT_LEAD, T.handsEnd));
+    const pos = b3.pos.clone().lerp(sk.clone().add(V(0, 1.3, 0)), -K_B3_SETTLE * (1 - u));
+    return { pos, tgt: b3.tgt, fov: P ? 48 : 38, ap: 0.008, focus: pos.distanceTo(sk) + 0.1 };
   }
   // C: the lookout and her figure on the beach, the boxed mind over the sea behind (16:9: the head left, the
   // mind upper right; 9:16: the mind above the head); push in on the skull, down the spine, settle as he stands
@@ -344,11 +368,11 @@ const section: CinemaSection = {
     W.screen.intensity = SCREEN_LIGHT.intensity * screenK;
     // ---- the ship on the horizon; the fold into the mind; the box and the labels
     const k = foldK(t);
-    W.ship.update(t, { draw: 1, glow: MIND_GLOW[s] + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: s === 'S' || s === 'M' || s === 'K' ? SEA_SHIPLIGHT : 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
+    W.ship.update(t, { draw: 1, glow: mindGlowAt(s, t) + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: s === 'S' || s === 'M' || s === 'K' ? SEA_SHIPLIGHT : 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
     const bk = boxK(t);
     W.box.lines.set({ draw: bk, glow: (s === 'C' ? 0.7 : 0.9) + 0.6 * hit(t, T.box, 0.3) });
     W.box.group.visible = bk > 0 && (s === 'K' || s === 'C');
-    const camPos = camFor(ctx, s, t).pos;
+    const camPos = camFor(ctx, s, t, sub.frameT).pos;
     const mc = mindCentre(1);
     const lab = smooth(seg(t, T.mind + LABEL_LAG, T.mind + LABEL_LAG + 0.5)) * (s === 'M' ? 1 : s === 'K' ? 1 - smooth(seg(t, T.trapped - 0.4, T.trapped)) : 0);
     W.mindLabel.set({ pos: mc.clone().add(V(0, -MIND_AT.half * 1.08, 0)), show: lab, face: camPos });
@@ -358,10 +382,12 @@ const section: CinemaSection = {
     W.handsLabel.set({ pos: boxTop.clone().add(V(0, LABEL_SIZE.box * 1.7, 0)), show: smooth(seg(t, T.hands, T.hands + 0.35)) * (s === 'K' ? 1 : 0), face: camPos });
     // ---- the skeptic: scoffing, pointing at it, then waving his own hands
     const skY = sandY(W.shore, SKEPTIC_AT.x, SKEPTIC_AT.z);
-    const wave = smooth(seg(t, T.it3 - 0.1, T.it3 + 0.25)) * (1 - smooth(seg(t, T.handsEnd + 0.2, T.handsEnd + 0.6)));
-    const pointing = smooth(seg(t, T.trapped - 0.3, T.trapped + 0.1)) * (1 - wave);
-    const scoff = smooth(seg(t, T.oh - 0.2, T.please)) * (1 - pointing) * (1 - wave);
-    const wig = Math.sin(t * 13) * 0.22 * wave;
+    // each gesture is a performed move (anticipation, travel, a small overshoot and settle), keyed to its word
+    const wave = move(t, T.it3 - 0.2, T.it3 + 0.22, { antic: 0.08, over: 0.06 }) * (1 - move(t, T.handsEnd + 0.15, T.handsEnd + 0.65));
+    const pointing = move(t, T.trapped - 0.35, T.trapped + 0.08, { antic: 0.08, over: 0.05 }) * (1 - wave);
+    const scoff = move(t, T.oh - 0.3, T.please + 0.05, { antic: 0.1, over: 0.08 }) * (1 - pointing) * (1 - wave);
+    // "It doesn't even have hands!": a shake of the raised hand on each stressed word, dying away
+    const wig = ([T.it3, T.even, T.hands] as number[]).reduce((a, w, i) => a + (i % 2 ? -1 : 1) * springKick(t, w - 0.04, 5, 0.45), 0) * wave;
     const base = FIGURE_POSES.idle;
     const lift = Math.max(pointing, wave);
     W.skeptic.pose({
@@ -370,7 +396,7 @@ const section: CinemaSection = {
       face: -1,
       lean: -0.06 * scoff + 0.03 * pointing,
       head: -0.1 * scoff,
-      arm: [lerp(lerp(base.arm![0], 0.6, scoff), lerp(1.4, 2.35 + wig, wave / Math.max(lift, 1e-4)), lift), lerp(lerp(base.arm![1], 1.7, scoff), lerp(0.05, 0.75 - 1.4 * wig, wave / Math.max(lift, 1e-4)), lift)],
+      arm: [lerp(lerp(base.arm![0], 0.6, scoff), lerp(1.4, 2.35 + wig * K_SHAKE[0], wave / Math.max(lift, 1e-4)), lift), lerp(lerp(base.arm![1], 1.7, scoff), lerp(0.05, 0.75 - wig * K_SHAKE[1], wave / Math.max(lift, 1e-4)), lift)],
       backArm: [base.backArm![0], base.backArm![1]],
       stride: 0.16,
       hold: 'none',
@@ -398,7 +424,7 @@ const section: CinemaSection = {
     if (s === 'C') W.st.aimKey(W.st.at(1.0, 2.6, 2.6), W.st.at(-0.4, 0.75, 0), 26, 0.42, 0.7);
     else W.st.key.intensity = 0;
     // ---- camera, then the world (A's shore updates after the shot)
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const kick = s === 'K' ? shake(t, 0.004 * hit(t, T.box, 0.15), 7) : V(0, 0, 0);
     cin.shot(cam.pos.clone().add(kick), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // over the sea shots the moon and the ship's light on the foam stay low, so the read-along keeps its contrast
@@ -407,12 +433,12 @@ const section: CinemaSection = {
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette, bloom: GRADE.bloom, warm: lerp(1, 0.4, screenK) });
   },
 
-  shutter: (ctx, t) => (shotAt(t) === 'K' && t > T.trapped - PUSH_LEAD - 0.05 && t < T.inside + 0.15 ? PUSH_SHUTTER : 0.5),
+  shutter: 0.5,
 
   hud(ctx, t) {
     const cin = ctx.cin;
     const s = shotAt(t);
-    W.ship.drawGlow(cin, MIND_HALO[s]);
+    W.ship.drawGlow(cin, mindHaloAt(s, t));
     if (s === 'K' || s === 'C') W.box.lines.drawGlow(cin, s === 'C' ? 0.35 : 0.5);
   },
 

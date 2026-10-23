@@ -16,6 +16,8 @@ import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroe
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { voiceWords } from './talk.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { softHit } from './kick.ts';
 
 /**
  * FINAL CHORUS · 205.0–229.3 · the whole world is the board (builder D).
@@ -112,6 +114,10 @@ const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
 const RISE_H = 82;
+/** C: how much the climb accelerates (the height follows rise^RISE_ACCEL) and the part of the rise over which the
+ *  lens pitches down onto the circle (fractions of the rise) */
+const RISE_ACCEL = 1.6;
+const RISE_TILT: [number, number] = [0.0, 0.85];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
  *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
 const HOW_SIZE = 26;
@@ -216,7 +222,7 @@ const convSpecs = (): StickSpec[] =>
     return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
-const riseK = (t: number) => easeInOutCubic(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
+const riseK = (t: number) => minJerk(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
 /** D: the tilt to the horizon 0..1 */
 const tiltK = (t: number) => easeInOutCubic(seg(t, T.how1 - D_LEAD, T.how1 + TILT));
 const revealK = (t: number) => {
@@ -264,14 +270,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const push = smooth(seg(t, T.t0, T.point2 - B_LEAD));
     const v = chestOf(A_VICTIM);
     const pos = c.pos.clone().lerp(v, push * 0.16);
-    const kick = hit(t, T.stick1, 0.18);
+    const kick = softHit(t, T.stick1, 0.18);
     return { pos: pos.add(shake(t, 0.02 * kick, 3)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(v), ap: 0.012 };
   }
   if (s === 'B') {
     const c = P ? CAM.bP : CAM.b;
     const u = smooth(seg(t, T.point2 - B_LEAD, T.you1));
     const pos = c.pos.clone().add(V(-0.3, 0.1, 0.4).multiplyScalar(u));
-    const kick = hit(t, T.stick2, 0.18);
+    const kick = softHit(t, T.stick2, 0.18);
     const mid = chestOf(B_VICTIMS[0]).lerp(chestOf(B_VICTIMS[1]), 0.5);
     return { pos: pos.add(shake(t, 0.02 * kick, 5)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(mid), ap: 0.01 };
   }
@@ -281,11 +287,21 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const c1 = P ? CAM.c1P : CAM.c1;
   const d = P ? CAM.dP : CAM.d;
   const r = riseK(t);
-  // an accelerating climb reads as "up and up"; the lens pitches down onto the circle as it rises
-  const pos = c0.pos.clone().lerp(c1.pos, Math.pow(r, 2.2));
-  pos.x = lerp(c0.pos.x, c1.pos.x, smooth(seg(r, 0, 0.6)));
-  pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.6)));
-  const tgt = c0.tgt.clone().lerp(c1.tgt, smooth(seg(r, 0.04, 0.55)));
+  // an accelerating climb reads as "up and up" (RISE_ACCEL); the lens itself pitches down onto the circle as it
+  // rises (its pitch and yaw are eased, not the aim point's height, so the turn never bunches up)
+  const pos = c0.pos.clone().lerp(c1.pos, Math.pow(r, RISE_ACCEL));
+  pos.x = lerp(c0.pos.x, c1.pos.x, smooth(seg(r, 0, 0.7)));
+  pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.7)));
+  const d0 = c0.tgt.clone().sub(c0.pos);
+  const d1 = c1.tgt.clone().sub(c1.pos);
+  const ang = (v: THREE.Vector3) => ({ yaw: Math.atan2(v.x, -v.z), pitch: Math.asin(v.y / v.length()) });
+  const a0 = ang(d0);
+  const a1 = ang(d1);
+  const pk = minJerk(seg(r, RISE_TILT[0], RISE_TILT[1]));
+  const yaw = lerp(a0.yaw, a1.yaw, pk);
+  const pitch = lerp(a0.pitch, a1.pitch, pk);
+  const L = lerp(d0.length(), d1.length(), r);
+  const tgt = pos.clone().add(V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(L));
   let fov = lerp(c0.fov, c1.fov, smooth(r));
   const k = tiltK(t);
   pos.lerp(d.pos, k);

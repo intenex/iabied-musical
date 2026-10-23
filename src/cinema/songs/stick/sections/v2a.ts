@@ -9,6 +9,7 @@ import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-for
 import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
+import { minJerk } from '../../../kit/motion.ts';
 
 /**
  * VERSE 2a · 91.4 → ≈112.9 · THE REFRIGERATOR SENT BACK A THOUSAND YEARS (builder C).
@@ -70,6 +71,10 @@ const Q_LEAD = 0.25;
 const CUT_LEAD = 0.25;
 const PRESS_DUR = 0.95;
 const FROST_R = 1.25;
+/** E: the cutaway cuts to its next framing this long before "and" (cool), "let", "and" (runs); each framing
+ *  pushes in by E_PUSH of the way to its target while it holds */
+const E_CUT_LEAD = 0.1;
+const E_PUSH = 0.05;
 /** E5: the frost insert cuts in this long before "runs" */
 const INSERT_LEAD = 0.08;
 /** E5: the RELEASE → COLD tag's place and size in the insert (bench-local) */
@@ -309,16 +314,17 @@ const section: CinemaSection = {
       pos.lerp(tgt, 0.06 * easeInOutCubic(seg(t, T.and1, T.squeeze)));
       focus = pos.distanceTo(FORGE.smith.clone().add(new THREE.Vector3(0.3, 1, 0)));
     } else if (shot === 'E') {
-      // squeeze (the cylinder) → cool (the trough) → let it out (the valve) → cold (pull back on the frost)
-      const u1 = easeInOutCubic(seg(t, T.and2 - 0.15, T.cool + 0.15));
-      const u2 = easeInOutCubic(seg(t, T.let - 0.2, T.let + 0.25));
-      // "and it runs": the wide (the air rushing out, the frost starting at the nozzle)
-      const u3 = easeInOutCubic(seg(t, T.and3 - 0.1, T.and3 + 0.45));
-      blend(CAM.E1[k], CAM.E2[k], u1);
-      const a = { pos: pos.clone(), tgt: tgt.clone(), fov };
-      blend(a, CAM.E3[k], u2);
-      const b = { pos: pos.clone(), tgt: tgt.clone(), fov };
-      blend(b, CAM.E4[k], u3);
+      // squeeze (the cylinder) → cool (the trough) → let it out (the valve) → "and it runs": the wide (the air
+      // rushing out, the frost starting at the nozzle). A cut on each phrase (picked on the frame's time), each
+      // framing still but for a slow push (E_PUSH): no quick pans between them
+      const ft = sub.frameT;
+      const cuts = [T.and2 - E_CUT_LEAD, T.let - E_CUT_LEAD, T.and3 - E_CUT_LEAD];
+      const i = cuts.filter((x) => ft >= x).length;
+      const e = [CAM.E1, CAM.E2, CAM.E3, CAM.E4][i][k];
+      const from = i === 0 ? T.squeeze - 0.3 : cuts[i - 1];
+      const to = i < 3 ? cuts[i] : T.runs - INSERT_LEAD;
+      blend(e, e, 0);
+      pos.lerp(tgt, E_PUSH * minJerk(seg(t, from, to)));
       ap = APERTURE.close;
       focus = pos.distanceTo(tgt);
       if (insert) {

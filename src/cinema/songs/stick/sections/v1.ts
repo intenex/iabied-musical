@@ -14,6 +14,7 @@ import { caption, readout } from './intro-hud.ts';
 import { tallyBoard, numeralKey, TALLY } from './v1-tally.ts';
 import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
 import { voiceWords } from './talk.ts';
+import { softHit } from './kick.ts';
 
 /**
  * VERSE 1 · 23.98 → pre's first word − 0.12 (≈44.08) · the ship measured, the
@@ -291,7 +292,7 @@ const section: CinemaSection = {
       cin.shot(pos, mid, { fov: c.fov, aperture: 0.0035, focus: pos.distanceTo(mid) });
     } else {
       const c = S7_CAM[k];
-      const kick = hit(t, T.land, 0.15);
+      const kick = softHit(t, T.land, 0.15);
       const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * 0.02, 0)).add(shake(t, 0.004 + kick * 0.01, 13));
       const focus = pos.distanceTo(S7_SHIELD.clone().setY(0.4));
       cin.shot(pos, c.aim, { fov: S7_FOV[k], aperture: 0.006, focus });

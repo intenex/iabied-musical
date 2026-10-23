@@ -10,7 +10,8 @@ import { preTimes, findLine, type PreTimes } from './pre-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
-import { move } from '../../../kit/motion.ts';
+import { minJerk, move } from '../../../kit/motion.ts';
+import { softHit } from './kick.ts';
 
 /**
  * PRE-CHORUS (builder B) · 44.1–66.2 · "Spell it out!".
@@ -55,6 +56,10 @@ const MARK_DUR = 0.4;
 const FRAME_LIFT = 0.05;
 /** P1: when each ink layer draws (lead before its word, duration s) */
 const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0.0, 1.55] } as const;
+/** P1: the cut from the strip to the empty frame comes this long before "What"; until then the strip framing pans
+ *  this far (m, its look point) after the arrow running off the strip's end */
+const P1_CUT_LEAD = 0.1;
+const P1_PAN = 1.1;
 /** P1: the camera stays on her until this long before "boats", then moves to the first panels */
 const OPEN_HOLD_LEAD = 0.55;
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
@@ -231,10 +236,17 @@ const section: CinemaSection = {
       const k2 = T.could;
       const k3 = T.could + INK.arrow[1] + 0.05;
       const u1 = easeInOutCubic(seg(t, k1 - OPEN_HOLD_LEAD, k1 + 0.35));
-      const u2 = easeInOutCubic(seg(t, k2 - 0.05, k3));
       const u3 = easeInOutCubic(seg(t, k3, sp.t1 + 0.4));
-      cam = C.open[0].clone().lerp(C.panels[0], u1).lerp(C.cell[0], u2).lerp(C.push[0], u3);
-      look = C.open[1].clone().lerp(C.panels[1], u1).lerp(C.cell[1], u2).lerp(C.push[1], u3);
+      // "could be too": the panels framing pans slowly after the arrow as it runs off the strip; on "What" a cut
+      // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in
+      if (sub.frameT < T.what - P1_CUT_LEAD) {
+        const pan = minJerk(seg(t, k2 - 0.05, T.what - P1_CUT_LEAD)) * P1_PAN;
+        cam = C.open[0].clone().lerp(C.panels[0], u1).add(new THREE.Vector3(pan * 0.35, 0, 0));
+        look = C.open[1].clone().lerp(C.panels[1], u1).add(new THREE.Vector3(pan, 0, 0));
+      } else {
+        cam = C.cell[0].clone().lerp(C.push[0], u3);
+        look = C.cell[1].clone().lerp(C.push[1], u3);
+      }
       // while tracking, the camera leads with the arrow's head
       fov = C.fov;
       aperture = 0.004;
@@ -264,7 +276,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'P4') {
       // he slams the blank sheet down
       const C = P ? P4_CAM.port : P4_CAM.land;
-      cam = C[0].clone().add(shake(t, IMPACT_SHAKE * hit(t, slamT, 0.18), 11));
+      cam = C[0].clone().add(shake(t, IMPACT_SHAKE * softHit(t, slamT, 0.18), 11));
       look = C[1];
       fov = P ? 52 : 40;
       aperture = 0.014;
