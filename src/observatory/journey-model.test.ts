@@ -4,7 +4,7 @@ import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
 import { LEARNING_DRILLS, RESEARCH_CHALLENGES, LEARNING_TOPICS, applyAttempt, blankLearning, isRegisteredChallenge, type LearningData } from './learning-model.ts';
 import { getStudy } from './research/index.ts';
 import { NEURAL_CONCEPT_CHECKS } from './neural-concept-checks.ts';
-import { getJourney, JOURNEYS, journeyActivity, stopEvidence } from './journey-model.ts';
+import { getJourney, JOURNEYS, journeyActivity, journeyArrival, stopEvidence } from './journey-model.ts';
 
 test('five focused trails link all ten neural chapters and keep every destination real', () => {
   assert.equal(JOURNEYS.length, 5);
@@ -96,4 +96,38 @@ test('beginner and original neural checks each mark only their matching trail st
       assert.equal(journeyActivity(journey, both, []).recorded, 1, `${chapter}: two questions remain one stop`);
     }
   }
+});
+
+
+test('one arrival selection follows the first unrecorded question and preserves explicit unfinished returns', () => {
+  const journey = JOURNEYS[0];
+  const activity = journeyActivity(journey, blankLearning(), []);
+  assert.deepEqual(journeyArrival(journey, activity), { index: 0, advancedFrom: undefined });
+  assert.deepEqual(journeyArrival(journey, activity, 'training'), { index: 3, advancedFrom: undefined });
+  assert.deepEqual(journeyArrival(journey, activity, 'unknown'), { index: 0, advancedFrom: undefined });
+  const attempted = applyAttempt(blankLearning(), {challengeId:'experiment-wish-proxy',topic:'incentives',correct:false}, 1);
+  const triedActivity = journeyActivity(journey, attempted, []);
+  assert.equal(journeyArrival(journey, triedActivity, 'wish').index, 0, 'an attempted answer stays available to revisit');
+  assert.equal(journeyArrival(journey, triedActivity).index, 1, 'a fresh trail entry finds the first question with no activity');
+  assert.equal(journeyArrival(journey, journeyActivity(journey, blankLearning(), ['wish']), 'wish').index, 0, 'room activity alone never announces a correct answer');
+});
+
+test('an answered return advances the question and its primary action together, without manufacturing completion', () => {
+  const journey = JOURNEYS[0];
+  const data = applyAttempt(blankLearning(), {challengeId:'experiment-wish-proxy',topic:'incentives',correct:true}, 1);
+  const activity = journeyActivity(journey, data, []);
+  const arrival = journeyArrival(journey, activity, 'wish');
+  assert.equal(arrival.index, 1);
+  assert.equal(arrival.advancedFrom?.id, 'wish');
+  assert.equal(journey.stops[arrival.index].question, 'What is inside a neuron?');
+  assert.equal(journey.stops[arrival.index].href, '#/learn/neuron');
+  assert.equal(activity.recorded, 1, 'the next stop gets no visit credit');
+  let all = blankLearning();
+  for (const stop of journey.stops) {
+    const id = stop.attemptIds[0];
+    const topic = LEARNING_TOPICS.find(item => isRegisteredChallenge(id, item.id))!;
+    all = applyAttempt(all, {challengeId:id,topic:topic.id,correct:true}, 1);
+  }
+  const completeActivity = journeyActivity(journey, all, []);
+  assert.deepEqual(journeyArrival(journey, completeActivity, 'training'), {index:3,advancedFrom:undefined}, 'all recorded questions remain open, with no invented next question');
 });

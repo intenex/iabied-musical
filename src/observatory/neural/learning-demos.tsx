@@ -10,6 +10,8 @@ import {TeachingExample} from './TeachingExample.tsx';
 import {replaceTeachingExample} from './teaching-example-model.ts';
 import {nearestTrainingExample} from './training-update-model.ts';
 import {type TrainingUpdateReceipt} from './training-update-model.ts';
+import {GeneralizationComparison} from './GeneralizationComparison.tsx';
+import {freezeGeneralizationRun,replayGeneralizationSchedule,type GeneralizationRun} from './generalization-comparison-model.ts';
 
 import './training-console.css';
 import './training-replay.css';
@@ -18,11 +20,11 @@ export {NeuronDemo} from './NeuronDemo.tsx';
 
 export {NetworkDemo} from './NetworkDemo.tsx';
 
-type TrainingState={network:Network;examples?:Point[];evidenceAnchor?:Network;step:number;history:{step:number;train:number;test:number;network:Network}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number}};
+type TrainingState={network:Network;examples?:Point[];evidenceAnchor?:Network;step:number;history:{step:number;train:number;test:number;network:Network}[];task:Task;diverse:boolean;rate:number;selected:number;lastBatch?:TrainingBatch;comparison?:{label:string;train:number;test:number;step:number};generalizationRates?:number[];earlierGeneralization?:GeneralizationRun};
 const sessions:Partial<Record<'training'|'generalization',TrainingState>>={};
 function initial(mode:'training'|'generalization',task:Task=mode==='training'?'xor':'shortcut',width=mode==='training'?6:4,diverse=false,linear=false):TrainingState {
   const network=createNetwork(width,21,linear),train=dataset(task,'train',64,diverse),test=dataset(task,'test',96);
-  return {network,task,diverse,rate:mode==='training'?.6:.4,step:0,selected:0,history:[{step:0,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]};
+  return {network,task,diverse,rate:mode==='training'?.6:.4,step:0,selected:0,history:[{step:0,train:metrics(network,train).loss,test:metrics(network,test).loss,network}],...(mode==='generalization'?{generalizationRates:[]}: {})};
 }
 export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization'}){
   const [s,setS]=useState<TrainingState>(()=>sessions[mode]??initial(mode)),[playing,setPlaying]=useState(false),[point,setPoint]=useState<[number,number]>([.5,.5]),[showTest,setShowTest]=useState(false);
@@ -48,7 +50,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     });
     return()=>cancelAnimationFrame(frame);
   },[observed,showTest]);
-  function update(count:number){updateCheckpoint.current=null;setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]};});}
+  function update(count:number){updateCheckpoint.current=null;setS(prev=>{const steps=Math.min(count,1000-prev.step);if(steps<=0)return prev;let network=prev.network;for(let i=0;i<steps;i++)network=trainStep(network,train,prev.rate);const step=prev.step+steps;return {...prev,network,step,...(mode==='generalization'?{generalizationRates:[...(prev.generalizationRates??[]),...Array<number>(steps).fill(prev.rate)]}:{}),lastBatch:{before:prev.network,from:prev.step,to:step},history:[...prev.history,{step,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]};});}
   function applyTracedUpdate(receipt:TrainingUpdateReceipt){setPlaying(false);if(s.network===receipt.before&&s.rate===receipt.rate&&s.step<1000)updateCheckpoint.current=s;setS(prev=>{
     if(prev.network!==receipt.before||prev.rate!==receipt.rate||prev.step>=1000)return prev;
     const step=prev.step+1;
@@ -73,7 +75,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
   },[]);
   useEffect(()=>{if(!playing||!visible||document.hidden||reducedMotion)return;const timer=setInterval(()=>update(10),75);return()=>clearInterval(timer);},[playing,visible,train,reducedMotion]);
   useEffect(()=>{if(s.step>=1000)setPlaying(false);},[s.step]);
-  function reset(task=s.task,width=s.network.w.length,diverse=s.diverse,linear=s.network.linear,keepExamples=false){setPlaying(false);if(mode==='generalization'){setShowTest(false);setObserved(false);setClueGuess(null);}const comparison=s.step?{label:s.task==='shortcut'?(s.diverse?'Diverse examples':'Biased examples'):`${s.task.toUpperCase()}${s.examples?' · edited examples':''} · ${s.network.linear?'straight':'tanh'} · ${s.network.w.length} neurons`,train:m.accuracy,test:held.accuracy,step:s.step}:s.comparison;const next=initial(mode,task,width,diverse,linear);if(keepExamples&&s.examples){next.examples=s.examples;next.history=[{step:0,train:metrics(next.network,s.examples).loss,test:metrics(next.network,test).loss,network:next.network}];}setS({...next,comparison});}
+  function reset(task=s.task,width=s.network.w.length,diverse=s.diverse,linear=s.network.linear,keepExamples=false){setPlaying(false);if(mode==='generalization'){setShowTest(false);setObserved(false);setClueGuess(null);}const comparison=s.step?{label:s.task==='shortcut'?(s.diverse?'Diverse examples':'Biased examples'):`${s.task.toUpperCase()}${s.examples?' · edited examples':''} · ${s.network.linear?'straight':'tanh'} · ${s.network.w.length} neurons`,train:m.accuracy,test:held.accuracy,step:s.step}:s.comparison;const earlierGeneralization=mode==='generalization'&&diverse!==s.diverse&&s.step>0?freezeGeneralizationRun({network:s.network,diverse:s.diverse,step:s.step,rates:s.generalizationRates??[]}):s.earlierGeneralization;const next=initial(mode,task,width,diverse,linear);if(keepExamples&&s.examples){next.examples=s.examples;next.history=[{step:0,train:metrics(next.network,s.examples).loss,test:metrics(next.network,test).loss,network:next.network}];}setS({...next,comparison,earlierGeneralization});}
   function changeTeachingData(examples:Point[]|undefined){
     const next=examples??original;
     if(train.length===next.length&&train.every((p,i)=>p.x===next[i].x&&p.y===next[i].y&&p.label===next[i].label))return;
@@ -91,6 +93,13 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
     // Keep the chosen native button focused while showing the actual new dots,
     // seeded prediction field and next training action in the same working view.
     requestAnimationFrame(()=>consoleRef.current?.scrollIntoView({block:'start',behavior:'instant'}));
+  }
+  function matchEarlierGeneralization(){
+    const earlier=s.earlierGeneralization;
+    if(!earlier||earlier.network.w.length!==s.network.w.length||earlier.network.linear!==s.network.linear)return;
+    setPlaying(false);updateCheckpoint.current=null;
+    const start=createNetwork(s.network.w.length,21,s.network.linear),network=replayGeneralizationSchedule(earlier,train);
+    setS(prev=>({...prev,network,step:earlier.step,rate:earlier.rates.at(-1)??prev.rate,generalizationRates:[...earlier.rates],lastBatch:{before:start,from:0,to:earlier.step},history:[{step:0,train:metrics(start,train).loss,test:metrics(start,test).loss,network:start},{step:earlier.step,train:metrics(network,train).loss,test:metrics(network,test).loss,network}]}));
   }
   const prediction=forward(s.network,...point).p;
   const target=s.task==='shortcut'?(Math.abs(point[0])<1e-12?null:Number(point[0]>0)):s.task==='xor'?Number(point[0]*point[1]>0):Number(point[0]+point[1]>.05);
@@ -133,7 +142,7 @@ export function TrainingDemo({mode='training'}:{mode?:'training'|'generalization
       </div>
     </div>
     {mode==='training'&&<details className="nt-training-measurement"><summary>Measure the learning · error curve &amp; adjustment size</summary><div>{curve}{rate}<p>The curve records actual error after each batch. Editing teaching examples begins a new curve segment; losses from different example sets are not connected. Lower is better. Accuracy counts which side of 50% each dot falls on; loss also responds to the model’s score. Held-out examples never supply an update.</p></div></details>}
-    {s.comparison&&<div className="nw-comparison"><span>Previous run · {s.comparison.label} · {s.comparison.step} updates</span><strong>{percent(s.comparison.train)} training</strong><strong>{percent(s.comparison.test)} held-out</strong><span>Kept for comparison; the current run starts fresh.</span></div>}
+    {mode==='generalization'&&s.earlierGeneralization&&s.earlierGeneralization.diverse!==s.diverse?<GeneralizationComparison earlier={s.earlierGeneralization} current={{network:s.network,diverse:s.diverse,step:s.step,rates:s.generalizationRates??[]}} held={test} point={point} onPoint={setPoint} onInspect={()=>setPlaying(false)} onMatch={matchEarlierGeneralization} playing={playing}/>:s.comparison&&<div className="nw-comparison"><span>Previous run · {s.comparison.label} · {s.comparison.step} updates</span><strong>{percent(s.comparison.train)} training</strong><strong>{percent(s.comparison.test)} held-out</strong><span>Kept for comparison; the current run starts fresh.</span></div>}
     <details className="nt-setup"><summary>Change the setup · {mode==='training'?'pattern, size and bend':'network size'}</summary><div className="nw-training-toolbar">
       {mode==='training'&&<Choices label="Choose the pattern to learn" value={s.task} options={[{value:'xor',label:'Opposite corners · XOR'},{value:'line',label:'Straight boundary'}]} onChange={v=>reset(v)}/>}
       <Choices label="Hidden layer size" value={s.network.w.length} options={[2,4,6].map(v=>({value:v,label:`${v}`}))} onChange={v=>reset(s.task,v)}/>

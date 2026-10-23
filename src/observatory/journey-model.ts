@@ -358,3 +358,12 @@ export function journeyActivity(journey: LearningJourney, data: LearningData, co
 }
 
 export const getJourney = (id?: string) => JOURNEYS.find(journey => journey.id === id) ?? JOURNEYS[0];
+
+/** One selected question supplies the heading, route insert and primary action. */
+export function journeyArrival(journey: LearningJourney, activity: ReturnType<typeof journeyActivity>, requestedStopId?: string) {
+  const requested = journey.stops.findIndex(stop => stop.id === requestedStopId);
+  if (requested >= 0 && activity.stops[requested].status === 'answered' && activity.nextIndex >= 0) {
+    return { index: activity.nextIndex, advancedFrom: journey.stops[requested] };
+  }
+  return { index: requested >= 0 ? requested : Math.max(0, activity.nextIndex), advancedFrom: undefined };
+}

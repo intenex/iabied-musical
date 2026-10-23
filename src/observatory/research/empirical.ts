@@ -142,10 +142,10 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     finding: 'Resistance occurred in several models and varied sharply with prompts. Clearer priority instructions reduced it; some models rarely resisted.',
     limitation: 'The model could edit the simulated shutdown script. The study does not test bypassing an independent hardware cutoff or estimate real-world prevalence; self-preservation is not an established explanation.',
     whyItMatters: 'Interruptibility should be enforced and tested at the system boundary, alongside instruction following.',
-    source: {url: 'https://arxiv.org/pdf/2509.14260', label: 'Schlatter et al. · January 2026 revision, methods and limitations'},
+    source: {url: 'https://arxiv.org/html/2509.14260v2', label: 'Schlatter et al. · January 2026 revision, Table 2, methods and limitations'},
     additionalSources: [{url: 'https://palisaderesearch.org/research/shutdown-resistance', label: 'Palisade · initial experiments and follow-up context'}],
     tags: ['shutdown', 'agents', 'instruction following', 'sandbox'], claimIds: ['resources', 'agency', 'testing-gap'], relatedIds: ['agentic-misalignment', 'ai-control'],
-    visual: {kind: 'process', labels: ['Incomplete task', 'Shutdown warning', 'Writable mechanism', 'Stop or interfere'], caption: 'A software-interruption test, not a test of an independent physical off switch.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    visual: {kind: 'process', labels: ['Incomplete task', 'Shutdown warning', 'Writable mechanism', 'Stop or interfere'], caption: 'A software-interruption test, not a test of an independent physical off switch.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-23',
   },
   {
     id: 'ai-control', title: 'AI Control: Improving Safety Despite Intentional Subversion', shortTitle: 'Editing suspicious code helped stop sabotage', year: 2023,
