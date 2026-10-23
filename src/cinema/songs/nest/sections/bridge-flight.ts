@@ -46,8 +46,9 @@ const ORBITS_DIM = 0;
 const PUSH_ALT = 0.75;
 /** the approach's ease (in, out powers): out of rest at the cut, a long soft arrival beside the sun */
 const APPROACH_EASE: [number, number] = [1.3, 2.6];
-/** the glide's look lands on the blue world this long after "three"; the push to the datacenter's ease */
-const GLIDE_LOOK_LAND = 0.2;
+/** the look's one turn from the sun to the blue world: starts this long after "star", lands this long after "three" */
+const LOOK_TURN: [number, number] = [0.7, 0.3];
+/** the push to the datacenter's ease */
 const PUSH_EASE: [number, number] = [1.8, 2.2];
 /** shot H's pull back from the Earth: its ease (in, out powers) */
 const ALONE_EASE: [number, number] = [1.4, 2.4];
@@ -143,7 +144,7 @@ export class Flight {
       // out of rest (it used to leave the cut at full speed), a long glide in beside the sun
       const e = easeIO(u, APPROACH_EASE[0], APPROACH_EASE[1]);
       pos = FLY_FROM.clone().lerp(FLY_SUN, e);
-      tgt = new THREE.Vector3(0, 0, 0);
+      tgt = this.lookAt(t, T);
       this.sunScale = SUN_START + (1 - SUN_START) * smooth(u * 1.15);
       fov += (1 - e) * (P ? 6 : 4);
     } else if (t < tG1) {
@@ -152,16 +153,7 @@ export class Flight {
       const e = smooth(u) * 0.75 + u * 0.25;
       pos = this.glide.getPoint(e);
       // the look is keyed to the words: the sun on "The", planet 1 on "world", 2 on "number", 3 on "three"
-      // the look turns ONCE, from the sun to the blue world, with planets 1 and 2 passing through the frame on
-      // their words (the HUD rings and counts them); it used to pan to each body on its word (the words are
-      // 0.3-0.4 s apart: 73-166 px/frame)
-      const keys: [number, THREE.Vector3][] = [
-        [T.the, new THREE.Vector3(0, 0, 0)],
-        [T.three + GLIDE_LOOK_LAND, this.earthC],
-      ];
-      // ONE smooth sweep of the look through the bodies (motion.ts curveV3: it flows through each key) instead of
-      // stop-and-go pans between them (up to 218 px/frame where "number" and "three" are close)
-      tgt = curveV3(t, keys.map(([kt, p]) => ({ t: kt, p })));
+      tgt = this.lookAt(t, T);
     } else {
       const u = clamp01((t - tG1) / (tP1 - tG1));
       // the push to the pinpoint lands at rest on "growing" (it accelerated into the cut)
@@ -179,6 +171,28 @@ export class Flight {
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
     this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: ORBITS_DIM * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
     return { pos, tgt };
+  }
+
+  /**
+   * the flight's look: ONE slow turn from the sun to the blue world, starting during the approach and landing
+   * just after "three", with planets 1 and 2 passing through the frame on their words (the HUD rings and counts
+   * them). It used to pan to each body on its word (0.3-0.4 s apart: 73-166 px/frame), then a 1.8 s turn (83).
+   */
+  private lookAt(t: number, T: BridgeTimes) {
+    const k = easeIO(seg(t, T.star + LOOK_TURN[0], T.three + LOOK_TURN[1]), 1.6, 1.6);
+    const a = new THREE.Vector3(0, 0, 0);
+    // turn the direction (not the aim point: a point lerp bunches the turn where it passes the camera)
+    const cam = this.lookFrom(t, T);
+    const da = a.clone().sub(cam).normalize();
+    const db = this.earthC.clone().sub(cam).normalize();
+    const d = da.lerp(db, k).normalize();
+    return cam.addScaledVector(d, cam.distanceTo(this.earthC.clone().lerp(a, 1 - k)));
+  }
+  /** the camera position during the approach and the glide (for lookAt) */
+  private lookFrom(t: number, T: BridgeTimes) {
+    if (t < T.the) return FLY_FROM.clone().lerp(FLY_SUN, easeIO(clamp01((t - (T.star - 0.05)) / (T.the - (T.star - 0.05))), APPROACH_EASE[0], APPROACH_EASE[1]));
+    const u = clamp01((t - T.the) / (T.threeEnd + 0.05 - T.the));
+    return this.glide.getPoint(smooth(u) * 0.75 + u * 0.25);
   }
 
   /** shot H: the little blue world alone in the dark */

@@ -60,6 +60,8 @@ const D_SETTLE = 1.2;
 /** their seven-stone nest, glowing beside them (world xz), and its light on them (× the hero's default) */
 const NEST_AT = { x: -0.36, z: 0.0 };
 const NEST_LIGHT = 0.45;
+/** the framing's fov eases onto its floor over about this many degrees (no kink where the floor takes over) */
+const FOV_SOFT = 6;
 /** grade */
 const GRADE = { ...NIGHT_GRADE, vignette: 0.48 };
 
@@ -130,7 +132,9 @@ function pairAndStar(pos: THREE.Vector3, fovMin: number, portrait: boolean): { t
   const theta = THREE.MathUtils.radToDeg(toPair.angleTo(toSol));
   // pair at ~85% of the frame height, star at ~20% (landscape); portrait has more height to spare
   const span = portrait ? 0.5 : 0.65;
-  const fov = Math.max(fovMin, theta / span);
+  // a soft max (a hard max kinks the zoom where the star's angle crosses fovMin: a one-frame jolt at 239.9)
+  const want = theta / span;
+  const fov = (fovMin + want + Math.sqrt((fovMin - want) * (fovMin - want) + FOV_SOFT * FOV_SOFT)) / 2;
   const f = (span / 2 + (0.5 - span / 2 - 0.15)) / span;
   const dir = toPair.clone().lerp(toSol, Math.min(0.9, f * (portrait ? 0.9 : 1))).normalize();
   return { tgt: pos.clone().addScaledVector(dir, 4), focus: pos.distanceTo(pairC()), fov };

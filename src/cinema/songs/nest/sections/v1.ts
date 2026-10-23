@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { curve, easeIO } from '../../../kit/motion.ts';
+import { curve, easeIO, minJerk } from '../../../kit/motion.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
 import { Bird, profileShot, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
@@ -62,7 +62,7 @@ const A1_AIM_Y = { l: -0.02, p: 0.02 };
 const A_DEW = 0.5;
 /** A2: from that framing the camera cranes up (this far, metres) and tilts into the sky they're looking at,
  *  starting this long before "counting" */
-const A2_LEAD = 0.08;
+const A2_LEAD = 0.6;
 const A2_RISE = new THREE.Vector3(0, 0.9, -0.35);
 /** A2: as the crane settles, one warm star brightens dead ahead (the one the push flies to): from "stars" over this long */
 const BEACON_RISE = 1.0;
@@ -72,9 +72,9 @@ const A2_SHUTTER = 0.12;
 const MATCH_FOV = { l: 40, p: 60 };
 /** B: the push (field frame): the camera's distance to the warm star goes from → to (an exponential dolly:
  *  far worlds rush up from points), with a small lateral drift; fov narrows by this much */
-const B_DIST = [260, 104];
+const B_DIST = [230, 122];
 const B_DRIFT = new THREE.Vector3(-1.2, 0.8, 0);
-const B_FOV_IN = 8;
+const B_FOV_IN = 4;
 /** B: bearing lines draw over this long, staggered, from "wiser" */
 const B_LINE_LEN = 0.9;
 const B_LINE_STAGGER = 0.12;
@@ -252,14 +252,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // A1: the profile two-shot (builder A's profileShot), a slow drift round them; A2: crane up into their sky
       const c0 = T.counting - A2_LEAD;
       const pc = aProfile(ctx, t);
-      const k = easeInOutCubic(seg(t, c0, b));
+      // one slow crane (min-jerk) into their sky; it eases out of the two-shot a little before "counting"
+      const k = minJerk(seg(t, c0, b));
       const pos = pc.pos.clone().addScaledVector(A2_RISE, k);
       const d0 = pc.target.clone().sub(pc.pos).normalize();
       const dir = d0.lerp(FIELD_DIR, k).normalize();
       return { pos, tgt: pos.clone().addScaledVector(dir, 2), fov: lerp(pc.fov, mf, k), focus: lerp(pc.focus, 40, k), ap: lerp(pc.aperture, 0.0, k) };
     }
     case 'B': {
-      const k = easeInOutCubic(u);
+      const k = minJerk(u);
       const d = B_DIST[0] * Math.pow(B_DIST[1] / B_DIST[0], k);
       const local = FIELD.nest.clone().add(V3(0, 0, d)).addScaledVector(B_DRIFT, k);
       return { pos: fieldToWorld(local), tgt: fieldToWorld(FIELD.nest), fov: mf - B_FOV_IN * k, focus: 30, ap: 0 };
