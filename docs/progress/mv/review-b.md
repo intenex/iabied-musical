@@ -155,3 +155,45 @@ The people are stylised toys by design, and their hands now hold the cards prope
 | 4 / 4 | 4 / 4 | 4 / 4 | 4 / 4 (the 156.2 sweep) | 4 / 4 | 4 / 4 | 4.5 / 4.5 | 4 / 4 | 3.5 (stylised; the sweep and the card swap) |
 
 Evidence: `out/review/mv/review-b/18/`.
+
+---
+
+## No. 14 "Prompt Critical" (reviewed 2026-10-23, renders of acdb0b01; 16:9 combed in full, 9:16 sampled at 2 fps)
+
+**Verdict:** at the level of Nos. 01–03 for camera and idea. The spark counting, the nixie gauge and the two-gauge payoff read clearly, and the cameras hold. The release's fast moves are gone:
+- the handheld jitter through the drop (179.7–183.0);
+- the 356 px/frame jump at 73.6;
+- the whips at 42.0, 82.5 and 109.7.
+
+The only fast frame-to-frame shifts left are at hard cuts between near-matching lamp panels (200.87, 201.50, 224.60, 238.20), and the release has those too. What's left is mostly the hands.
+
+### Defects (worst first)
+1. **The emergency-stop press is a swipe, then a flat palm (164.8–166.3, L and P).** The hand arrives in about 3 smeared frames, and the cover flips open in 2 frames while the index finger is already on the dome. At 164.93 the fingertip touches the dome through the still-closed cover's front face (`q-estop2.jpg`, `p-estop.jpg`). Then the hand lies flat on the button, fingers spread, for a second (165.4–166.3). It's the same as the release (`q-estop-rel.jpg`), so the builder's flat press-hand item is still open. **Fix:**
+   - the hand flips the cover up first (cover clear before any finger reaches the dome);
+   - then presses with the heel of the palm or a fist, with a small push and settle;
+   - spread the approach over about 0.4 s.
+2. **The brake-rod lever reach is a fast swipe (232.6–232.9 L).** The hand enters from the bottom-right edge, smeared, and grabs the lever in about 0.3 s (`q-lever.jpg`). The OFF switch after it (234.2–235.3, `q-off.jpg`) lands softly and reads well. **Fix:** a slower reach with a decelerating landing, like the OFF hand.
+3. **The first hook's AI line lands on a blank wall and a blurred gauge (112.6–116.5, L and P).** On "But nobody knows the line for an AI mind", the camera leaves the reactor gauge. 9:16 holds a blank dark wall for about 0.5–1 s (113.5–114.0). Then a heavily defocused gauge fills the frame, and its missing red line can't be read (`g-l1.jpg` 113, 116; the release did the same in `g-l1r.jpg`). The final hook's two-gauge payoff (256–261) does read. **Fix:** frame the AI-mind gauge sharp enough that "no red line" is visible here too, or hold the reactor gauge.
+4. **Lyric hand-offs overlap on the gauge closes (107.4–107.6, 111.4–111.6, 255.0–255.3).** The outgoing line and the incoming one overlap for 0.2–0.3 s in the condensed caps, as a dim second row over a bright one. Minor; it's the kit's hand-off.
+5. **Minor:**
+   - The drop's white-hot core blooms the model's blocks away for several seconds (180–186; the builder's own open item).
+   - At 21.0 the "IT BLEW UP ANYWAY" slip appears blank over the clipboard for a frame before it reads.
+
+### Scores (this review; 1–5, L / P)
+| Form | Light & material | Depth & optics | Camera | Type | Lyrics | Clarity | Style | Hands |
+|---|---|---|---|---|---|---|---|---|
+| 4 / 4 | 4 / 4 | 4 / 4 | 4.5 / 4.5 | 4 / 4 | 4 / 4 | 4 / 4 (hook 1's AI gauge) | 4 / 4 | 3 (the e-stop swipe and flat palm, the lever swipe) |
+
+Evidence: `out/review/mv/review-b/14/`.
+
+---
+
+## Where review B stopped (2026-10-23, weekly limit)
+- **Done:** Nos. 09, 13, 15, 12, 18 and 14 (14 with 9:16 sampled from its 2 fps sheets, not strip-checked).
+- **Not started:** No. 11 Sable-Mini (`out/review/mv/sable-mini-new-{720p,720x1280}.mp4`, the final renders at 11cd7d90).
+- **To resume:** the scripts are in `out/review/mv/review-b/bin/`:
+  - `rbfilm.sh NN slug` makes the 2 fps sheets and the motion logs of the new film and the release. Edit `S=` to a scratch dir first.
+  - `rb_strip.py` makes strips.
+  - `rb_grid.py` makes full-size frame grids.
+
+  Use the python with PIL and numpy: `/opt/homebrew/bin/python3.11 -I`.
