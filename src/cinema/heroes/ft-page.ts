@@ -911,6 +911,8 @@ export interface PaperOpts {
   t?: number;
   until?: number;
   drop?: number;
+  /** how high above the page it starts falling (cm, default 10: lower it when the lens is close above the landing spot) */
+  height?: number;
   lift?: number;
   curl?: number;
   tape?: 'corners' | 'top' | 'none';
@@ -1575,8 +1577,9 @@ export class FtPage {
         const u = o.t === undefined ? 1 : seg(t, o.t - drop, o.t);
         const fall = 1 - u * u;
         const settle = o.t === undefined ? 0 : t > o.t ? Math.exp(-(t - o.t) / 0.08) * Math.sin((t - o.t) * 40) * 0.08 : 0;
-        const z = warpZ(o.x, o.y) + lift + fall * 10 + Math.abs(settle);
-        group.position.set(o.x - fall * 2.5, o.y + fall * 4, z);
+        const hf = (o.height ?? 10) / 10;
+        const z = warpZ(o.x, o.y) + lift + fall * 10 * hf + Math.abs(settle);
+        group.position.set(o.x - fall * 2.5 * hf, o.y + fall * 4 * hf, z);
         group.rotation.set(fall * 0.5, -fall * 0.3, rot + fall * 0.4);
         for (const tm of tapes) tm.visible = o.t === undefined || t >= o.t + 0.12;
         sh.position.set(o.x - fall * 1.2, o.y + fall * 2, warpZ(o.x, o.y) + 0.003);

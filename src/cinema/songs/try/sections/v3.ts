@@ -94,6 +94,9 @@ const ESCAPE_END: [number, number] = [-0.22, -11.7];
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
 const SLIP6 = { x: 7.7, y: -11.5, w: 13.4, h: 2.4, rot: -0.008, inset: 0.08 };
+/** how high SLIP6 falls from (cm), and how long after "looking" it lands (its whole fall inside S6c, after the cut) */
+const SLIP6_DROP_H = 3.5;
+const SLIP6_AFTER = 0.4;
 /** S6c (looking → Twenty), 16:9: the framed region's centre y and height (page cm) and the lyric band's share (both aspects) */
 const S6C_Y = -3.4;
 /** S6a (tray 1 on "smarter"): how far down the page the camera looks past the tray (cm) */
@@ -453,7 +456,8 @@ const section: CinemaSection = {
     // ------------------------------------------------ the slips
     page.paper(insetSlip(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
     page.paper(insetSlip(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(insetSlip(V3.slip6, 'try/v3/slip6', SLIP6.inset), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
+    // (it drops from low: the S6c lens is close above it, and from 10 cm it swept past the lens as a smear)
+    page.paper(insetSlip(V3.slip6, 'try/v3/slip6', SLIP6.inset), { ...SLIP6, t: T.looking + SLIP6_AFTER, tape: 'corners', curl: 0.02, drop: 0.3, height: SLIP6_DROP_H });
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
     page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
