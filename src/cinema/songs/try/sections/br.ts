@@ -50,6 +50,8 @@ const CUT_LEAD = 0.08;
 /** S6: the flood cuts in this long after "alone" ends, and is complete this long before the section ends */
 const FLOOD_LAG = 0.06;
 const FLOOD_DONE = 0.25;
+/** S5 (9:16): the THEN · No. 15 slate's height (frame fraction): between the counters and the read-along (higher up, the camera's pull-back carries BEFORE | AFTER behind it) */
+const NEXT15_Y_P = 0.69;
 /** S3: the cut up and back to the whole lock lands this long before "locksmith" */
 const LOCK_CUT = 0.25;
 /** cameras per shot, set-local (16:9 l / 9:16 p): a slow push from a → b */
@@ -215,7 +217,7 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.alchemists + 0.1, T.alchemists + 0.4));
       printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.165, y: cin.portrait ? 0.11 : 0.18, w: cin.portrait ? 0.88 : 0.235, lines: cin.portrait ? 5 : 4 });
       const a2 = smooth(seg(t, T.first, T.first + 0.3));
-      slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.24 : 0.34 });
+      slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? NEXT15_Y_P : 0.34 });
     }
   },
 
