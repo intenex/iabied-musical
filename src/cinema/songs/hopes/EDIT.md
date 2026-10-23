@@ -33,6 +33,10 @@ Progress and defect list: `docs/progress/mv/07.md`. Rules this pass added (keep 
   | v1 A, B (9:16) | a 1 s push then a linear creep; a pan chasing the team through clamps | one eased push over the line (`A_PUSH_END`); three held framings joined by eased pans (`PAN_P`) | — |
   | everywhere | a constant handheld drift (1-4 mm noise) | none; kicks only on impacts | — |
 - **The final's swirl keeps off the wall** (`WALL_MARGIN`).
+- **The stamp never shows see-through copies**: every section's `shutter` closes to `SLAM_SHUTTER` round its slams (`sections/slam-shutter.ts`, `SLAM_WINDOW`); the five NOs (chorus E) take 20 samples so the stamps near the lens defocus smoothly.
+- **The animals walk** (v3): the cat, wolf and Labrador models carry only idle clips, so `v3-pets.ts` `GAIT` swings each leg (`LEGS`) about the animal's sideways axis from the DISTANCE it covers (pass `gait: { dist, amount, kind }` to `Animal.pose`): `walk` (wolf, Labrador) or `bound` (the cat's dash, `CAT_GO`). If a new rig swings backwards, flip `GAIT.sign`.
+- **The flood never flies through the lens**: in the last-letter shot (patter H) the flood letters still in flight are hidden (`FLOOD_FLIGHT`).
+- **Lyrics clear the slate**: v1 B (16:9 place 0.21) and v4 D (`LYRIC.D`) sit low enough that a two-line hand-off's outgoing line doesn't run over NO. 07 · HOPES & COPES.
 
 ## Song order
 | time | section | builder | file |
