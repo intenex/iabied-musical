@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { PHONE, UI, type MnPhone } from '../../../heroes/mn-phone.ts';
-import { shake } from '../../../kit/anim.ts';
 
 /**
  * A CLOSE LENS ON THE PHONE (builder E; final.ts and outro.ts). A's
@@ -9,7 +8,7 @@ import { shake } from '../../../kit/anim.ts';
  * subpixels; for reading the UI up close we want a normal lens from further
  * back, so the hand round the phone isn't blown up by a wide angle.
  *
- *   phoneShot(cin, phone, { u, v, size, fov, right, align, aperture, shake, t })
+ *   phoneShot(cin, phone, { u, v, size, fov, right, align, aperture, t })
  *     u, v      the screen point at the frame's centre (0..1, v down)
  *     size      visible screen height in UI points (844 = the whole screen)
  *     fov       the lens (degrees, vertical)
@@ -24,15 +23,14 @@ export interface PhoneShotOpts {
   right?: number;
   align?: number;
   aperture?: number;
-  shake?: number;
   t?: number;
-  seed?: number;
 }
 
 export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
   const fov = o.fov ?? 30;
-  const target = phone.screenPoint(o.u ?? 0.5, o.v ?? 0.5);
-  const n = phone.screenNormal();
+  // framed on the phone's REST pose: the camera holds still while the phone floats and buzzes in the hand
+  const target = phone.restPoint(o.u ?? 0.5, o.v ?? 0.5);
+  const n = phone.restNormal();
   const visH = (o.size / UI.h) * PHONE.screenH;
   const dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
   const pos = target.clone().addScaledVector(n, dist);
@@ -40,7 +38,7 @@ export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
   const fwd = target.clone().sub(pos).normalize();
   const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
   const camUp = new THREE.Vector3().crossVectors(right, fwd).normalize();
-  const su = phone.screenUp();
+  const su = phone.restUp();
   const roll = Math.atan2(-su.dot(right), su.dot(camUp)) * (o.align ?? 1);
   // shift the subject sideways (in the rolled frame)
   if (o.right && !cin.portrait) {
@@ -50,7 +48,6 @@ export function phoneShot(cin: Cinema, phone: MnPhone, o: PhoneShotOpts) {
     pos.add(off);
     target.add(off);
   }
-  if (o.shake) pos.add(shake(o.t ?? 0, o.shake, o.seed ?? 0));
   cin.shot(pos, target, { fov, focus: dist, aperture: o.aperture ?? dist * 0.006, roll });
   return { pos, target, dist };
 }

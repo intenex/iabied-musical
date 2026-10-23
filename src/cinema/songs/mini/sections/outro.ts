@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
@@ -58,20 +58,28 @@ const END_CARD_AT = 6.0;
 const JOIN_LAG = 0.35;
 /**
  * O1's camera reads the screen in turn (visible screen height in pt, the screen v at the frame's centre), keyed
- * to words: the whole lock screen as it wakes → the notification stack while the count rolls ("passes") → the
- * appointment card once the app opens ("doctor") → down to Join for the tap. In 16:9 the phone sits RIGHT of
- * centre (frame widths) and the LOG's lines sit on the dark to its left.
+ * to words, and RESTS between its two moves (the user's rule, 2026-10-22: no camera that never settles): the whole
+ * lock screen as it wakes → the notification stack while the count rolls ("passes") → the appointment card with
+ * Join once the app opens ("doctor"). In 16:9 the phone sits RIGHT of centre (frame widths) and the LOG's lines
+ * sit on the dark to its left. O1_MOVE: each move's length (s).
  */
 const O1 = {
-  l: { whole: [900, 0.5], stack: [470, 0.39], card: [600, 0.43], join: [560, 0.47], right: 0.15 },
-  p: { whole: [1000, 0.5], stack: [740, 0.4], card: [780, 0.44], join: [760, 0.47], right: 0 },
+  l: { whole: [900, 0.5], stack: [470, 0.39], card: [580, 0.45], right: 0.15 },
+  p: { whole: [1000, 0.5], stack: [740, 0.4], card: [770, 0.45], right: 0 },
 };
+const O1_MOVE = 1.1;
 /** O3: the chat (size, v): the header to the field at first → after "cancer." the bubbles and the empty strip */
-const O3 = { l: { a: [620, 0.37], b: [400, 0.56], right: 0.15 }, p: { a: [800, 0.4], b: [720, 0.52], right: 0 } };
+const O3 = { l: { a: [580, 0.45], b: [400, 0.56], right: 0.15 }, p: { a: [770, 0.45], b: [720, 0.52], right: 0 } };
+/** O3: where the thumb comes to hover after "cancer." (UI points from the empty strip's centre, lift mm): beside
+ *  the words, never over them */
+const O3_THUMB = { dx: 168, dy: 40, lift: 6 };
 /** O3: the push to the strip runs from "cancer." ends over this long (s) */
 const O3_PUSH = 2.2;
 /** O4: pulling back from the chat while the dots go on (size, v start → end) */
-const O4 = { l: { a: [520, 0.5], b: [940, 0.5], right: 0.15 }, p: { a: [640, 0.5], b: [1040, 0.5], right: 0 } };
+const O4 = { l: { a: [400, 0.56], b: [940, 0.5], right: 0.15 }, p: { a: [720, 0.52], b: [1040, 0.5], right: 0 } };
+/** O1 → O3 → O4 is one take: each shot starts where the last one rests (O3.a = O1's card, O4.a = O3.b), with one
+ *  roll (ALIGN), so the cuts between them are invisible and the app changes on the screen as it would in your hand */
+const ALIGN = 0.75;
 const DIM = 0.32;
 /** O3–O4: the chat's brightness (lower than the lock screen's so the pearl bubbles' ink doesn't wash out in the bloom) */
 const CHAT_BRIGHT = 0.72;
@@ -195,31 +203,31 @@ const section: CinemaSection = {
       const thumb = phone.tapAt(t, [{ x: JOIN.x + JOIN.w / 2, y: JOIN.y + JOIN.h / 2, t: st.tJoin }], { x: 330, y: 690 });
       phone.update(t, { pose: 'held', on, thumb, taps: [st.tJoin] });
       const C = O1[k];
+      // every key rests (d: 0), so the camera holds between the two moves instead of flowing through them
       const keys = (i: 0 | 1): Key[] => [
-        { t: b.o1, v: C.whole[i] },
-        { t: T.passes - 0.25, v: C.whole[i] },
-        { t: T.passes + 0.7, v: C.stack[i] },
-        { t: T.doctor, v: C.stack[i] },
-        { t: T.doctor + 0.7, v: C.card[i] },
-        { t: st.tJoin - 0.9, v: C.card[i] },
-        { t: st.tJoin - 0.2, v: C.join[i] },
+        { t: b.o1, v: C.whole[i], d: 0 },
+        { t: T.passes - 0.3, v: C.whole[i], d: 0 },
+        { t: T.passes - 0.3 + O1_MOVE, v: C.stack[i], d: 0 },
+        { t: T.doctor - 0.1, v: C.stack[i], d: 0 },
+        { t: T.doctor - 0.1 + O1_MOVE, v: C.card[i], d: 0 },
       ];
-      phoneShot(cin, phone, { size: curve(t, keys(0)), v: curve(t, keys(1)), fov: 30, right: C.right, align: 0.75, shake: 0.006, t, seed: 21 });
+      phoneShot(cin, phone, { size: curve(t, keys(0)), v: curve(t, keys(1)), fov: 30, right: C.right, align: ALIGN, t });
     } else if (shot === 'O3') {
       // after "cancer." the thumb comes up over the empty suggestion strip and hovers: nothing to tap
       const sc = stripCenter();
       const come = smooth(seg(t, T.cancerEnd + 0.5, T.cancerEnd + 1.6));
-      const thumb = { x: lerp(340, sc.x + 40, come), y: lerp(760, sc.y + 4, come), lift: lerp(10, 5, come) + 0.8 * Math.sin(t * 2.1) * come };
+      // it hovers just right of and below the words, so "No suggestions" stays in plain sight (O3_THUMB)
+      const thumb = { x: lerp(340, sc.x + O3_THUMB.dx, come), y: lerp(760, sc.y + O3_THUMB.dy, come), lift: lerp(10, O3_THUMB.lift, come) + (0.5 * Math.sin(t * 1.3) + 0.3 * Math.sin(t * 2.7 + 1.1)) * come };
       phone.update(t, { pose: 'held', thumb, bright: CHAT_BRIGHT });
       const C = O3[k];
       const u = easeInOutCubic(seg(t, T.cancerEnd, T.cancerEnd + O3_PUSH));
-      phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: 0.85, shake: 0.004, t, seed: 23 });
+      phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
     } else if (shot === 'O4') {
       const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
       phone.update(t, { pose: 'held', bright, rest: { x: 330, y: 700, lift: 9 } });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
-      phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: 0.7, shake: 0.006, t, seed: 25 });
+      phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: ALIGN, t });
     } else {
       const bright = LEAK * (1 - smooth(seg(t, b.o6 - DARK.from, b.o6 - DARK.to)));
       phone.update(t, { pose: 'faceDown', on: 1, bright, hand: 0 });

@@ -156,15 +156,24 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 /** where the thumb waits between taps (UI points, lift mm): on the glass's right border like A's default, but LOW, so it
  *  never covers the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
 const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
-/** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
-const SCAN_PUSH = { lead: 0.3, dur: 0.6, size: { l: 110, p: 400 } };
-/** JOBS: the push into the last listing on "Barely" (macro size in points) */
-const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: { l: 250, p: 560 } };
-/** REPORT: the push to the orb on "I made it" (macro size in points) */
-const REPORT_PUSH = { lead: 0.1, dur: 0.6, size: 400 };
+/** The three close-ups are CUT-INS, not snap zooms (the user's rule, 2026-10-22): a hard cut `lead` s before the
+ *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
+ *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though" */
+const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [150, 128], p: [430, 390] } };
+/** JOBS: the last listing on "Barely" */
+const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [270, 240], p: [580, 540] } };
+/** REPORT: the orb on "I made it" */
+const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [430, 390] } };
+/** a cut-in's camera: 0 before its cut (on the frame's time), then the slow push's progress 0..1 (as `k + 1`) */
+function cutIn(frameT: number, t: number, word: number, push: { lead: number; dur: number }) {
+  if (frameT < word - push.lead) return { on: false, k: 0 };
+  return { on: true, k: minJerk(seg(t, word - push.lead, word - push.lead + push.dur)) };
+}
 /** ROUTES: where the magazine lies (world; far from the room) and the camera: a macro low over the hub (a), rising
  *  to the whole spread (b) between "You'll" and the end of "will"; aperture; the overprint's two waves */
 const ROUTES_AT = V(400, 0, 0);
+/** ROUTES: the rise ends this long after "will" ends (s): it uses the whole shot, so it never hurries */
+const ROUTES_RISE_TAIL = 0.75;
 const ROUTES_CAM = {
   l: { a: { off: V(0.55, 0.42, 0.75), look: V(0.55, 0, -0.05), fov: 30 }, b: { off: V(0.1, 4.9, 2.2), look: V(0.1, 0, 0.12), fov: 34 } },
   // portrait: the left page (the headline whole, the hub, the routes fanning west), since the spread can't fit legibly
@@ -439,27 +448,28 @@ const section: CinemaSection = {
       const c = CAMS[shot.id][P ? 'p' : 'l'];
       let cam = lerpCam(c[0], c[1], minJerk(u));
       let macro = 0;
-      if (shot.id === 'scan') {
+      const ci = shot.id === 'scan' ? cutIn(sub.frameT, t, T.it, SCAN_PUSH) : shot.id === 'jobs' ? cutIn(sub.frameT, t, T.barely, JOBS_PUSH) : shot.id === 'report' ? cutIn(sub.frameT, t, T.i, REPORT_PUSH) : null;
+      if (ci?.on && shot.id === 'scan') {
         const fa = screenAnchor('scan.footnote', KIT.h);
-        const k = minJerk(seg(t, T.it - SCAN_PUSH.lead, T.it - SCAN_PUSH.lead + SCAN_PUSH.dur));
-        cam = lerpCam(cam, { ...cam, u: fa.u, v: fa.v, size: SCAN_PUSH.size[P ? 'p' : 'l'], off: [0, 0], tilt: [cam.tilt[0] * 0.5, cam.tilt[1] * 0.5] }, k);
-        macro = k;
-      } else if (shot.id === 'jobs') {
+        const sz = SCAN_PUSH.size[P ? 'p' : 'l'];
+        cam = { ...cam, u: fa.u, v: fa.v, size: lerp(sz[0], sz[1], ci.k), off: [0, 0], tilt: [c[1].tilt[0] * 0.5, c[1].tilt[1] * 0.5] };
+        macro = 1;
+      } else if (ci?.on && shot.id === 'jobs') {
         const ja = screenAnchor('jobs.last', KIT.h);
-        const k = minJerk(seg(t, T.barely - JOBS_PUSH.lead, T.barely - JOBS_PUSH.lead + JOBS_PUSH.dur));
-        cam = lerpCam(cam, { ...cam, u: ja.u, v: ja.v, size: JOBS_PUSH.size[P ? 'p' : 'l'], off: [0, 0] }, k);
-        macro = k;
-      } else if (shot.id === 'report') {
+        const sz = JOBS_PUSH.size[P ? 'p' : 'l'];
+        cam = { ...cam, u: ja.u, v: ja.v, size: lerp(sz[0], sz[1], ci.k), off: [0, 0], tilt: c[1].tilt };
+        macro = 1;
+      } else if (ci?.on && shot.id === 'report') {
         const oa = screenAnchor('report.orb', KIT.h);
-        const k = minJerk(seg(t, T.i - REPORT_PUSH.lead, T.i - REPORT_PUSH.lead + REPORT_PUSH.dur));
-        cam = lerpCam(cam, { ...cam, u: oa.u - 0.12, v: oa.v + 0.08, size: REPORT_PUSH.size }, k);
+        const sz = REPORT_PUSH.size[P ? 'p' : 'l'];
+        cam = { ...cam, u: oa.u - 0.12, v: oa.v + 0.08, size: lerp(sz[0], sz[1], ci.k), tilt: c[1].tilt };
       }
       phoneShot(ctx, phone, cam, macro);
       const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
       gradeRoom(ctx, shot.id === 'labs' ? lerp(1, DRAIN.roomSat, drain) : DRAIN.roomSat, 1 + 0.05 * kick);
     } else if (shot.id === 'routes') {
       const c = P ? ROUTES_CAM.p : ROUTES_CAM.l;
-      const k = minJerk(seg(t, T.youll - 0.1, T.willEnd + 0.1));
+      const k = minJerk(seg(t, T.youll - 0.1, T.willEnd + ROUTES_RISE_TAIL));
       const hub = st.routes.hubWorld();
       const ctr = st.routes.pageWorld(0.5, 0.56);
       const aPos = hub.clone().add(c.a.off);

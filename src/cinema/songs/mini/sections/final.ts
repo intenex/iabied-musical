@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
@@ -163,12 +163,12 @@ const section: CinemaSection = {
           pos.set(q[0], q[1], q[2]);
           tgt.set(q[3], q[4], q[5]);
         }
-        cin.shot(pos.add(shake(t, 0.008, 2)), tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
+        cin.shot(pos, tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
       } else if (shot === 'F3') {
         phone.update(t, { pose: 'held', rest: { x: 330, y: 720, lift: 9 } });
         const C = F3[k];
         const u = easeInOutCubic(seg(t, b.f3, b.f4));
-        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, shake: 0.008, t, seed: 3 });
+        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, t });
       } else {
         // F4: the thumb comes to the chip and hovers (the tap is on "tools", in F5)
         const L = st.chip;
@@ -179,7 +179,7 @@ const section: CinemaSection = {
         phone.update(t, { pose: 'held', thumb });
         const C = F4[k];
         const u = easeInOutCubic(seg(t, b.f4, b.f5));
-        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 28, align: 0.9, shake: 0.004, t, seed: 5, aperture: 0.004 });
+        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 28, align: 0.9, t, aperture: 0.004 });
       }
       cin.scene.background = new THREE.Color('#030205');
       Object.assign(g, { ...ROOM_GRADE, lift: [...ROOM_GRADE.lift] as [number, number, number] });

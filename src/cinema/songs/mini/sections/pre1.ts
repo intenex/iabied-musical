@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { MnPhone, ROOM_GRADE, UI } from '../../../heroes/mn-phone.ts';
 import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
@@ -123,8 +123,9 @@ const section: CinemaSection = {
     let fov: number;
     let focus: number;
     let aperture: number;
-    const n = phone.screenNormal();
-    const up = phone.screenUp();
+    // the camera frames the phone's rest pose (it holds still; the phone floats and buzzes in the hand)
+    const n = phone.restNormal();
+    const up = phone.restUp();
     const right = new THREE.Vector3().crossVectors(up, n).normalize();
     if (shot === 'P1') {
       const C = P1_CAM[k];
@@ -137,10 +138,9 @@ const section: CinemaSection = {
       fov = F.fov;
       focus = pos.distanceTo(phone.ptToWorld(UI.w / 2, UI.h * 0.66));
       aperture = 0.012;
-      pos.add(shake(t, 0.004, 3));
     } else if (shot === 'P2') {
       const C = P2_CAM[k];
-      const S = phone.screenPoint(0.5, 0.55);
+      const S = phone.restPoint(0.5, 0.55);
       pos = S.clone().addScaledVector(right, C.off.x).addScaledVector(up, C.off.y).addScaledVector(n, C.off.z);
       const u = smooth(seg(t, b.p2, b.p3));
       pos.addScaledVector(n, 0.4 * u).addScaledVector(right, -0.2 * u);
@@ -150,7 +150,7 @@ const section: CinemaSection = {
       focus = pos.distanceTo(S.clone().addScaledVector(n, 1.4).addScaledVector(up, 1.0).addScaledVector(right, -0.9));
       aperture = 0.018;
       const step = Math.max(0.05, (T.written - T.read0) / Math.max(1, deck.count - 2));
-      deck.update(t, { origin: phone.screenPoint(0.5, 0.62).addScaledVector(n, 0.01), n, up, right }, T.read0 - DECK_LEAD, step, pos);
+      deck.update(t, { origin: phone.screenPoint(0.5, 0.62).addScaledVector(phone.screenNormal(), 0.01), n: phone.screenNormal(), up: phone.screenUp(), right: new THREE.Vector3().crossVectors(phone.screenUp(), phone.screenNormal()).normalize() }, T.read0 - DECK_LEAD, step, pos);
     } else {
       const C = P3_CAM[k];
       const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });
@@ -163,7 +163,6 @@ const section: CinemaSection = {
       fov = F.fov;
       focus = pos.distanceTo(F.target);
       aperture = 0.012;
-      pos.add(shake(t, 0.003, 4));
     }
     deck.group.visible = shot === 'P2';
     cin.shot(pos, tgt, { fov, focus, aperture });
