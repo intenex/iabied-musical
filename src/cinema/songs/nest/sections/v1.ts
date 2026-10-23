@@ -4,8 +4,9 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { curve, easeIO } from '../../../kit/motion.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
-import { Bird, profileShot } from '../../../heroes/cn-birds.ts';
+import { Bird, profileShot, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { Field, FIELD, FIELD_DIR, fieldToWorld } from './v1-field.ts';
 import { rescueVignette, EDGE } from './v1-hud.ts';
@@ -100,6 +101,8 @@ const C_GLOW = 0.9;
  *  the lit nests it has passed glow out of focus in the near foreground; it arrives C_TRUCK after each word */
 const C_CAM_OFF = { l: new THREE.Vector3(0.12, 0.07, 0.92), p: new THREE.Vector3(0.1, 0.1, 1.25) };
 const C_TRUCK = 0.6;
+/** C: the truck passes each nest this long after its word (one continuous move through all five) */
+const C_FLOW_LAG = 0.12;
 /** C: on "right" it cuts wide: from behind the near end of the arc (relative to C_AT), all five nests glowing
  *  and receding toward RIGHT in the sky, pushing in slowly; focus on the word, the nests a little soft */
 const C_WIDE = { l: new THREE.Vector3(2.35, 0.72, 1.55), p: new THREE.Vector3(1.6, 0.45, 1.9) };
@@ -124,7 +127,9 @@ const RIGHT_SIZE = 0.34;
 /** C: where the camera aims when it racks to RIGHT (below the word, so the footnotes fit under it in portrait) */
 const RIGHT_AIM = { l: new THREE.Vector3(0, -0.12, 0), p: new THREE.Vector3(0, -0.32, 0) };
 /** D: the pull-back from the lip (offsets from the nest, in star radii) and its fov */
-const D_FROM = new THREE.Vector3(0.22, 0.36, 1.52);
+const D_FROM = new THREE.Vector3(0.22, 0.42, 2.3);
+/** D: the pull-back's ease (in, out powers: a gentle start, a long soft landing) */
+const D_EASE: [number, number] = [1.5, 2.8];
 const D_FROM_TGT = new THREE.Vector3(0.05, 0.22, 1.12);
 const D_TO = new THREE.Vector3(0.5, 1.7, 11.5);
 /** D: portrait ends further back (the side worlds stay in the narrow frame) */
@@ -150,6 +155,8 @@ interface World {
   beacon: Glints;
 }
 let W: World;
+/** the pair's resting head points (setup): the A camera frames these, and each bird looks at the other's */
+let rest: { him: THREE.Vector3; her: THREE.Vector3; himHead: THREE.Vector3; herHead: THREE.Vector3 };
 let T: V1Times;
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -174,10 +181,13 @@ const birdPos = (side: -1 | 1) => V3(side * A_BIRD_X, groundY(side * A_BIRD_X, A
 
 /** C: which nest the camera is on (0..4, continuous) and how far it has racked up to RIGHT (0..1) */
 function cState(t: number) {
+  // ONE continuous truck along the arc, flowing through each nest around its word (motion.ts curve: interior
+  // keys flow through, the ends ease). It used to stop and start at every nest (0.36-0.9 s apart: a stepped
+  // move at up to 89 px/frame, with a kick per nest)
   const nt = nestTimes();
-  let idx = 0;
-  for (let i = 1; i < nt.length; i++) idx += smooth(seg(t, nt[i] - C_RACK_LEAD, nt[i] + C_RACK));
-  const r = smooth(seg(t, T.right - 0.3, T.right + 0.35));
+  const idx = curve(t, nt.map((tn, i) => ({ t: tn + C_FLOW_LAG, v: i })));
+  // the rack to RIGHT happens in the wide (after the cut), never in the close shot's last frames
+  const r = smooth(seg(t, T.right - CUT_LEAD, T.right + 0.35));
   return { idx, r };
 }
 /** C: a point along the arc at a continuous nest index */
@@ -199,9 +209,10 @@ function cAim(t: number, P: boolean) {
 function aProfile(ctx: SectionCtx, t: number) {
   const P = ctx.cin.portrait;
   const u = smooth(seg(t, T.t0, T.counting));
-  const pc = profileShot(ctx.cin, [W.him, W.her], { az: lerp(A1_AZ[0], A1_AZ[1], u), height: A1_HEIGHT, dist: (P ? A1_DIST.p : A1_DIST.l) * (1 - A1_PUSH * u), fov: P ? A1_FOV.p : A1_FOV.l });
+  const pc = profileShot(ctx.cin, [rest.him, rest.her], { az: lerp(A1_AZ[0], A1_AZ[1], u), height: A1_HEIGHT, dist: (P ? A1_DIST.p : A1_DIST.l) * (1 - A1_PUSH * u), fov: P ? A1_FOV.p : A1_FOV.l });
   // aim at the pair (a touch above): from just above their eye line, looking a little down onto the meadow
-  const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+  // framed on where their heads REST (not their moving heads: a camera keyed to a turning head pops)
+  const heads = rest.himHead.clone().lerp(rest.herHead, 0.5);
   pc.target.copy(heads).add(V3(0, P ? A1_AIM_Y.p : A1_AIM_Y.l, 0));
   pc.focus = pc.pos.distanceTo(heads);
   return pc;
@@ -254,21 +265,21 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         const wwp = fieldToWorld(wpos);
         return { pos: wwp, tgt: fieldToWorld(wtg), fov: P ? C_FOV.p : C_FOV.l, focus: wwp.distanceTo(rp), ap: C_WIDE_APERTURE };
       }
-      let ci = 0;
-      for (let i = 1; i < nt.length; i++) ci += smooth(seg(t, nt[i] - C_RACK_LEAD, nt[i] + C_TRUCK));
+      void nt;
+      const ci = cState(t).idx;
       const off = (P ? C_CAM_OFF.p : C_CAM_OFF.l).clone();
       const pos = C_AT.clone().add(arcAt(ci)).add(off);
       // a slow drift while it holds on a nest
       pos.add(V3(-0.04 * u, 0.02 * u, 0));
       const { aim, focusPt } = cAim(t, P);
-      const kick = nt.reduce((acc, tn) => acc + hit(t, tn + LIGHT_LAG, 0.12), 0);
-      pos.add(shake(t * 3, 0.0015 * kick, 4));
       const wp = fieldToWorld(pos);
       return { pos: wp, tgt: fieldToWorld(aim), fov: P ? C_FOV.p : C_FOV.l, focus: wp.distanceTo(fieldToWorld(focusPt)), ap: C_APERTURE };
     }
     default: {
-      // D: from the lip, pull back fast then slow to the whole star in its nest
-      const k = 1 - Math.pow(1 - u, 2.6);
+      // D: from near the lip, ONE pull back to the whole star in its nest: it eases out of rest (it used to
+      // start at full speed on the cut, a few cm from the stones: the first half second was a smear) and
+      // lands softly
+      const k = easeIO(u, D_EASE[0], D_EASE[1]);
       const S = FIELD.nestScale;
       const end = P ? D_TO.clone().multiplyScalar(D_PORTRAIT_BACK) : D_TO;
       const pos = fieldToWorld(FIELD.nest.clone().add(D_FROM.clone().lerp(end, k).multiplyScalar(S)));
@@ -322,6 +333,15 @@ const section: CinemaSection = {
     const beacon = new Glints(cin.lensUniforms, 1);
     ctx.group.add(beacon.points);
     W = { hill, him, her, sky, field, row, nests, right, sup, beacon };
+    // the pair's resting heads (lying, gazing up), for the camera's framing and their looks at each other
+    W.him.pose({ t: T.t0, pos: birdPos(-1), yaw: A_YAW, action: 'lie' });
+    W.her.pose({ t: T.t0, pos: birdPos(1), yaw: A_YAW, action: 'lie' });
+    rest = {
+      him: W.him.headWorld().lerp(W.him.chestWorld(), 0.4),
+      her: W.her.headWorld().lerp(W.her.chestWorld(), 0.4),
+      himHead: W.him.headWorld(),
+      herHead: W.her.headWorld(),
+    };
   },
 
   update(ctx, sub: SubFrame) {
@@ -334,8 +354,12 @@ const section: CinemaSection = {
       // the birds first: shot A frames on their heads
       const turn = smooth(seg(t, T.you - 0.25, T.you + 0.2)) * (1 - smooth(seg(t, T.counting - 0.1, T.counting + 0.4)));
       const herTurn = smooth(seg(t, T.you + 0.15, T.you + 0.55)) * (1 - smooth(seg(t, T.counting + 0.1, T.counting + 0.6)));
-      W.him.pose({ t, pos: birdPos(-1), yaw: A_YAW, action: 'lie', look: turn > 0.01 ? W.her.headWorld() : null });
-      W.her.pose({ t, pos: birdPos(1), yaw: A_YAW, action: 'lie', look: herTurn > 0.01 ? W.him.headWorld() : null });
+      // each head turn is a blend from the sky gaze to the other's head (it used to snap at the turn's
+      // start, and the camera, framed on their heads, popped with it)
+      const himLie: BirdPose = { t, pos: birdPos(-1), yaw: A_YAW, action: 'lie' };
+      const herLie: BirdPose = { t, pos: birdPos(1), yaw: A_YAW, action: 'lie' };
+      W.him.poseBlend(himLie, { ...himLie, look: rest.herHead }, turn);
+      W.her.poseBlend(herLie, { ...herLie, look: rest.himHead }, herTurn);
     }
     // ---- camera (the skies ride on it)
     const cam = camFor(ctx, s, t);

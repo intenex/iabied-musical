@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, hit, path, shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { CnWorld, groundY, NIGHT_GRADE, SKY, type Clearing } from '../../../heroes/cn-world.ts';
 import { Nest, drawNote, isCorrect } from '../../../heroes/cn-nest.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
@@ -54,14 +55,24 @@ const ONE_IN: [number, number] = [0.7, 2.6];
 const SKY_IN = 3.6;
 /** A: how dark the night sky is (× its exposure) while only the one star shows */
 const A_BLACK = 0.3;
-/** A: the camera starts tilting down from the star this long after "faraway" */
-const TILT_LAG = 0.35;
+/** A: the camera starts its slow tilt down from the star this long BEFORE "faraway" */
+const TILT_LAG = 0.3;
+/** A: how far the tilt goes from the star toward the big moon (0..1 of the way; small, so the star and its
+ *  note stay in frame) and how far the camera sinks meanwhile (m) */
+const A_TILT_K = 0.12;
+const A_DROP = 0.6;
+/** B: the cut from the telephoto on the moon to the wide over the hill, this long after "birds" ends */
+const B_CUT = 0.12;
 /** A: where the camera stands (on the slope below the crest, looking toward the big moon) */
 const A_CAM = new THREE.Vector3(1.5, 0, 24);
 /** B: the telephoto camera and the flock */
 const B_CAM = new THREE.Vector3(1.2, 0, 30);
 const B_FOV: [number, number] = [3.1, 30];
 const FLOCK_N = 15;
+/** B: the flock flaps until FLOCK_GLIDE of its path, glides, lands from FLOCK_LAND; each hand-over blends over FLOCK_BLEND */
+const FLOCK_GLIDE = 0.55;
+const FLOCK_LAND = 0.86;
+const FLOCK_BLEND = 0.05;
 /** B: how far from the camera the flock crosses the moon (m) */
 const FLOCK_D = 55;
 /** C: the nest the bird lays its fifth stone into (world xz) and the bird's heading */
@@ -93,9 +104,9 @@ const CREST_GRASS = 0.55;
 const D_NEAR = { h: 1.5, z: 1.0, fov: 31 };
 const D_WIDE = { h: 1.85, z: 1.05, fov: 35 };
 /** D: how much of each nest's x the camera follows (1 = centred on it), the handheld kick on each click, the lead-in */
-const D_TRACK_K = 0.55;
-const D_KICK = 0.0035;
-const D_LEAD_IN = 0.3;
+const D_TRACK_K = 0.14;
+const D_KICK = 0;
+const D_LEAD_IN = 0.1;
 /** D (9:16): how far the camera slides down the columns with the tilt */
 const D_TILT_P = 0.2;
 /** D (9:16): the camera over the two columns of nests ([x, height above ground, z]) */
@@ -139,9 +150,10 @@ const TITLE_REACH = 0.22;
 const E_CLOSE = { l: new THREE.Vector3(-0.5, 0.3, 0.85), p: new THREE.Vector3(-0.25, 0.42, 0.95) };
 /** E: the final frame (the screenshot): the glowing row in front, the stone title behind, the sky above */
 const E_WIDE = { l: { pos: [0.0, 1.95, 0.62], tgt: [0.0, -0.7, 0.22], fov: 39 }, p: { pos: [0.0, 2.15, 0.85], tgt: [0.0, -0.75, 0.2], fov: 50 } };
-/** E: the crane from her to the final frame starts this long before "correct" and lasts E_CRANE */
-const E_CRANE_LEAD = 0.3;
-const E_CRANE = 2.0;
+/** E: the crane from her to the final frame starts this long before "correct" and lasts E_CRANE (one slow
+ *  min-jerk move; it was 2 s, peaking at 116 px/frame) */
+const E_CRANE_LEAD = 0.5;
+const E_CRANE = 3.4;
 /** grade */
 const GRADE = { ...NIGHT_GRADE };
 
@@ -206,7 +218,7 @@ function moonBasis(cam: THREE.Vector3) {
   const u = r.clone().cross(d).normalize();
   return { d, r, u, c: cam.clone().addScaledVector(d, FLOCK_D) };
 }
-function flockPose(i: number, t: number, camB: THREE.Vector3): BirdPose | null {
+function flockPose(i: number, t: number, camB: THREE.Vector3): { a: BirdPose; b: BirdPose; k: number } {
   const { r, u, c } = moonBasis(camB);
   const h = (k: number) => {
     const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
@@ -234,30 +246,23 @@ function flockPose(i: number, t: number, camB: THREE.Vector3): BirdPose | null {
   const dir = ahead.clone().sub(pos);
   const yaw = Math.atan2(dir.x, dir.z);
   const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) * 0.6;
-  const landing = kk > 0.86;
-  return {
-    t,
-    pos,
-    yaw,
-    pitch: landing ? 0 : pitch,
-    roll: Math.sin(t * 1.3 + i) * 0.08,
-    action: landing ? 'land' : kk > 0.55 ? 'glide' : 'fly',
-    u: landing ? seg(kk, 0.86, 1) : 0,
-    flap: 1.15 + h(6) * 0.3,
-    scale: 0.9 + h(7) * 0.2,
-  };
+  const base: BirdPose = { t, pos, yaw, pitch, roll: Math.sin(t * 1.3 + i) * 0.08, flap: 1.15 + h(6) * 0.3, scale: 0.9 + h(7) * 0.2 };
+  // flapping → gliding → landing, each hand-over a blend over FLOCK_BLEND of the path (they used to switch)
+  const fly: BirdPose = { ...base, action: 'fly' };
+  const glide: BirdPose = { ...base, action: 'glide' };
+  const landing: BirdPose = { ...base, pitch: 0, action: 'land', u: seg(kk, FLOCK_LAND, 1) };
+  if (kk < FLOCK_GLIDE) return { a: fly, b: glide, k: smooth(seg(kk, FLOCK_GLIDE - FLOCK_BLEND, FLOCK_GLIDE)) };
+  return { a: glide, b: landing, k: smooth(seg(kk, FLOCK_LAND - FLOCK_BLEND, FLOCK_LAND)) };
 }
 
 /**
- * D's track: a position along the row that arrives at stop[i] as the i-th number (2, 3, 5, 7) is
- * spoken (eased between words), starting at the first stop and ending at `rest` for "Never four/six"
+ * D's camera move: ONE slow eased drift from the first stop to `rest` across the whole shot (to the wide for
+ * "Never four. Never six."). The four numbers are spoken within 0.9 s, so the old track that arrived at each
+ * nest on its word jumped nest to nest in 0.2-0.36 s steps (119 px/frame, with a handheld kick per click);
+ * now every nest lights on its word inside one calm frame.
  */
 function trackAt(t: number, stops: number[], rest: number) {
-  const ws = [T.two, T.three, T.five, T.seven];
-  if (t <= ws[0] - D_LEAD_IN) return stops[0];
-  let x = stops[0];
-  for (let i = 1; i < ws.length; i++) x = lerp(x, stops[i], easeInOutCubic(seg(t, ws[i - 1], ws[i])));
-  return lerp(x, rest, easeInOutCubic(seg(t, T.seven + 0.25, T.never1 + 0.6)));
+  return lerp(stops[0], rest, minJerk(seg(t, shotStart('D') + D_LEAD_IN, T.never1 + 0.6)));
 }
 
 // ---------------------------------------------------------------- cameras
@@ -273,32 +278,38 @@ function bCam() {
   pos.y = groundY(pos.x, pos.z) + 0.5;
   return pos;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const P = ctx.cin.portrait;
   const a = shotStart(s);
   const b = shotEnd(s);
   const u = easeInOutCubic(seg(t, a, b));
   switch (s) {
     case 'A': {
+      // a calm, small tilt down from the one star as the sky comes up (it used to swing ~100° down to the
+      // moon in 1.7 s, 114 px/frame, cutting mid-move, and the star's note left the frame within 0.7 s):
+      // the star and its note stay in frame; B opens on the moon
       const pos = A_CAM.clone();
-      pos.y = groundY(pos.x, pos.z) + 1.4 + 2.2 * (1 - smooth(seg(t, T.faraway, b)));
-      // down from the star to the big moon over the crest
+      pos.y = groundY(pos.x, pos.z) + 1.4 + A_DROP * (1 - minJerk(seg(t, T.faraway - TILT_LAG, b - 0.05)));
       const dirEnd = SKY.moonA.clone().add(V3(0, -0.28, 0)).normalize();
-      const k = easeInOutCubic(seg(t, T.faraway + TILT_LAG, b + 0.25));
+      const k = A_TILT_K * minJerk(seg(t, T.faraway - TILT_LAG, b - 0.05));
       const dir = SKY.one.clone().lerp(dirEnd, k).normalize();
       dir.add(V3(0.02 * Math.sin(t * 0.21), 0, 0)).normalize();
       return { pos, tgt: pos.clone().addScaledVector(dir, 10), fov: lerp(P ? 46 : 32, P ? 52 : 36, k), focus: 30, ap: 0.0 };
     }
     case 'B': {
+      // B1: the telephoto on the big moon, the flock crossing its disc; B2 (a cut after "birds"): the wide over
+      // the hill, the flock gliding down into the long grass. (It was one 10× snap zoom-out with a pan, up to
+      // 95 px/frame, cut mid-zoom.) The sub-shot is picked on the frame's time, never the sub-frame's.
       const pos = bCam();
       const { c } = moonBasis(pos);
-      const z = easeInOutCubic(seg(t, T.birds1End - 0.1, b + 0.2));
-      const fov = lerp(B_FOV[0] * (P ? 1.6 : 1), B_FOV[1] * (P ? 1.45 : 1), Math.pow(z, 1.6));
-      // follow the flock's centre a little, then settle on the crest under the moon
+      const wide = frameT >= T.birds1End + B_CUT;
+      const fov = wide ? B_FOV[1] * (P ? 1.45 : 1) : B_FOV[0] * (P ? 1.6 : 1);
       const crest = G(0, -0.2, 0.6);
-      const tgt = c.clone().lerp(crest.clone().add(V3(0, P ? 2.4 : 1.6, 0)), smooth(seg(t, T.birds1End, b)) * 0.75);
-      tgt.addScaledVector(V3(1, 0, 0), 1.2 * smooth(seg(t, a, T.birds1 + 0.4)) - 0.6);
-      return { pos, tgt, fov, focus: pos.distanceTo(c), ap: 0.0 };
+      const tgt = wide ? c.clone().lerp(crest.clone().add(V3(0, P ? 2.4 : 1.6, 0)), 0.75) : c.clone();
+      // B1 follows the flock's centre a little across the disc
+      if (!wide) tgt.addScaledVector(V3(1, 0, 0), 1.2 * smooth(seg(t, a, T.birds1 + 0.4)) - 0.6);
+      else tgt.add(V3(0.6, 0, 0));
+      return { pos, tgt, fov, focus: wide ? 30 : pos.distanceTo(c), ap: 0.0 };
     }
     case 'C': {
       const n = G(C_NEST.x, C_NEST.z, 0.05);
@@ -322,7 +333,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         return { pos, tgt, fov: D_CAM_P.fov, focus: pos.distanceTo(G(0, -0.08, 0)), ap: 0.005 };
       }
       const xc = trackAt(t, [ROW_X[0], ROW_X[1], ROW_X[3], ROW_X[5]], 0);
-      const wide = smooth(seg(t, T.never1 - 0.2, T.never1 + 0.7));
+      // the same one move as the drift: easing out to the whole row by "Never four"
+      const wide = minJerk(seg(t, shotStart('D') + D_LEAD_IN, T.never1 + 0.6));
       const pos = G(xc * D_TRACK_K, lerp(D_NEAR.h, D_WIDE.h, wide), lerp(D_NEAR.z, D_WIDE.z, wide) - 0.05 * u);
       const tgt = G(xc * D_TRACK_K * 0.95, -0.05, 0.02);
       pos.add(shake(t * 3, D_KICK * kick, 7));
@@ -334,7 +346,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const close = n7.clone().add(P ? E_CLOSE.p : E_CLOSE.l);
       const closeT = n7.clone().add(V3(0, 0.09, 0));
       close.add(V3(0.04, -0.02, -0.08).multiplyScalar(smooth(seg(t, a, T.correct))));
-      const k = easeInOutCubic(seg(t, T.correct - E_CRANE_LEAD, T.correct - E_CRANE_LEAD + E_CRANE));
+      const k = minJerk(seg(t, T.correct - E_CRANE_LEAD, T.correct - E_CRANE_LEAD + E_CRANE));
       const Wd = P ? E_WIDE.p : E_WIDE.l;
       const wide = G(Wd.pos[0], Wd.pos[1], Wd.pos[2]);
       const wideT = G(Wd.tgt[0], Wd.tgt[1], Wd.tgt[2]);
@@ -428,7 +440,7 @@ const section: CinemaSection = {
       return;
     }
     const s = shotAt(sub.frameT);
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     // look-dev only: ?cncam=x,y,z,tx,ty,tz,fov,aperture overrides the camera
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
@@ -498,7 +510,10 @@ const section: CinemaSection = {
     // ---- B: the flock across the moon
     if (s === 'B') {
       const camB = bCam();
-      W.flock.update(t, (i) => flockPose(i, t, camB));
+      W.flock.birds.forEach((b, i) => {
+        const f = flockPose(i, t, camB);
+        b.poseBlend(f.a, f.b, f.k);
+      });
     }
     // ---- C: the bird lays the fifth stone
     if (inC) {

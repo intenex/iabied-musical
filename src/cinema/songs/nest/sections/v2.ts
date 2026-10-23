@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
-import { Bird, profileShot } from '../../../heroes/cn-birds.ts';
+import { Bird, profileShot, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { MindInstrument, MindTrail, compassReady, moonEnv } from '../../../heroes/cn-compass.ts';
 import { Field, FIELD, FLOCK, fieldToWorld } from './v1-field.ts';
@@ -140,6 +140,8 @@ interface World {
   sun: THREE.DirectionalLight;
 }
 let W: World;
+/** the pair's resting head points (setup): the A camera frames these, and each bird looks at the other's */
+let rest: { him: THREE.Vector3; her: THREE.Vector3; himHead: THREE.Vector3; herHead: THREE.Vector3 };
 let T: V2Times;
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const AL = (v: THREE.Vector3) => v.clone().add(ALIEN_AT);
@@ -191,8 +193,9 @@ function nestPos(t: number) {
 function aProfile(ctx: SectionCtx, t: number) {
   const P = ctx.cin.portrait;
   const u = smooth(seg(t, shotStart('A'), shotEnd('A')));
-  const pc = profileShot(ctx.cin, [W.him, W.her], { az: lerp(A_AZ[0], A_AZ[1], u), height: A_HEIGHT, dist: (P ? A_DIST.p : A_DIST.l) * (1 - 0.06 * u), fov: P ? A_FOV.p : A_FOV.l });
-  const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+  const pc = profileShot(ctx.cin, [rest.him, rest.her], { az: lerp(A_AZ[0], A_AZ[1], u), height: A_HEIGHT, dist: (P ? A_DIST.p : A_DIST.l) * (1 - 0.06 * u), fov: P ? A_FOV.p : A_FOV.l });
+  // framed on where their heads REST (not their moving heads: a camera keyed to a turning head pops)
+  const heads = rest.himHead.clone().lerp(rest.herHead, 0.5);
   pc.target.copy(heads).add(V3(0, P ? A_AIM_Y.p : A_AIM_Y.l, 0));
   return pc;
 }
@@ -302,6 +305,15 @@ const section: CinemaSection = {
     const amb = new THREE.HemisphereLight(0x1d2740, 0x06080d, 0.5);
     alien.add(amb);
     W = { hill, him, her, sky, field, alien, worlds, mind, trail, ray, nest, sun };
+    // the pair's resting heads (lying, gazing up), for the camera's framing and their looks at each other
+    W.him.pose({ t: T.t0, pos: birdPos(-1), yaw: A_YAW, action: 'lie' });
+    W.her.pose({ t: T.t0, pos: birdPos(1), yaw: A_YAW, action: 'lie' });
+    rest = {
+      him: W.him.headWorld().lerp(W.him.chestWorld(), 0.4),
+      her: W.her.headWorld().lerp(W.her.chestWorld(), 0.4),
+      himHead: W.him.headWorld(),
+      herHead: W.her.headWorld(),
+    };
   },
 
   update(ctx, sub: SubFrame) {
@@ -314,8 +326,12 @@ const section: CinemaSection = {
       // she turns her head to him on "Oh"; he stays on the sky a beat, then glances back
       const turn = smooth(seg(t, T.oh - A_TURN_LEAD, T.oh + 0.3));
       const back = smooth(seg(t, T.think, T.think + 0.4));
-      W.her.pose({ t, pos: birdPos(1), yaw: A_YAW, action: 'lie', look: turn > 0.01 ? W.him.headWorld() : null });
-      W.him.pose({ t, pos: birdPos(-1), yaw: A_YAW, action: 'lie', look: back > 0.01 ? W.her.headWorld() : null });
+      // each head turn is a blend from the sky gaze to the other's head (it used to snap at the turn's
+      // start, and the camera, framed on their heads, popped with it)
+      const herLie: BirdPose = { t, pos: birdPos(1), yaw: A_YAW, action: 'lie' };
+      const himLie: BirdPose = { t, pos: birdPos(-1), yaw: A_YAW, action: 'lie' };
+      W.her.poseBlend(herLie, { ...herLie, look: rest.himHead }, turn);
+      W.him.poseBlend(himLie, { ...himLie, look: rest.herHead }, back);
     }
     // ---- camera (the skies ride on it)
     const cam = camFor(ctx, s, t);

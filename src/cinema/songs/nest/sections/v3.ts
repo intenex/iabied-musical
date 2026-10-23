@@ -86,6 +86,9 @@ const CHIP_OUT = 0.6;
 const ROW_TICK_LAG = 0.02;
 /** B: the old bird walks in over this long from "someone" (G and A only: B hops it in, OLD_HOPS) */
 const OLD_WALK = 0.75;
+/** D/E: how long each hand-over between the birds' actions blends (s): perched → lift-off, lift-off → flight,
+ *  flight → landing, landed → perched (Bird.poseBlend) */
+const FLIGHT_BLEND = { lift: 0.12, fly: 0.22, land: 0.15, perch: 0.3 };
 /** B: the old bird's two hops to the heap: takeoffs (s after "someone") */
 const OLD_HOPS: [number, number] = [-0.12, 0.16];
 /** B: the glow drains over [wall1 + DRAIN_LAG, wallEnd + DRAIN_TAIL] */
@@ -594,25 +597,25 @@ const section: CinemaSection = {
         const arrive = who === 'her' ? T.river + 0.45 : T.home + 0.45;
         // both stand in profile facing into the wind (beaks toward -x)
         const into = -Math.PI / 2 + (who === 'him' ? 0.12 : -0.12);
-        if (t < lift) {
-          // reading the wind: heads up into it on "read"
-          const look = PERCH.clone().add(V(-3, 0.6 + 1.6 * smooth(seg(t, T.read - 0.25, T.winds + 0.2)), who === 'him' ? -1.2 : -0.6));
-          b.pose({ t, pos: p, yaw: into, action: 'idle', look: t > T.clever ? look : null });
-        } else if (t < lift + LIFTOFF) {
-          b.pose({ t, pos: p, yaw: into, action: 'liftoff', u: seg(t, lift, lift + LIFTOFF) });
-        } else {
-          // the wingbeat clip carries on from where the lift-off left it (no pop at the hand-over)
-          const tEnd = lift + LIFTOFF;
-          const clipT = 1.32 + 0.2 * tEnd + (t - tEnd) * FLAP + (who === 'him' ? 0 : 0.21);
-          const d = flightDir(who, Math.min(uu, 0.97));
-          if (t < arrive - 0.35) {
-            const bank = who === 'her' ? -0.35 : 0.35;
-            const turning = smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6)));
-            b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: 'fly', clipT });
-          } else {
-            b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'land', u: seg(t, arrive - 0.35, arrive + 0.1), clipT: seg(t, arrive - 0.35, arrive + 0.1) < 0.65 ? clipT : undefined });
-          }
-        }
+        // every change of action is a blend (FLIGHT_BLEND): perched → lift-off → flight → landing → perched
+        // (each used to switch in one frame: the body's tilt and heading popped at every hand-over)
+        const look = PERCH.clone().add(V(-3, 0.6 + 1.6 * smooth(seg(t, T.read - 0.25, T.winds + 0.2)), who === 'him' ? -1.2 : -0.6));
+        const perched: BirdPose = { t, pos: p, yaw: into, action: 'idle', look: t > T.clever ? look : null };
+        const tEnd = lift + LIFTOFF;
+        const liftAt = (u: number): BirdPose => ({ t, pos: p, yaw: into, action: 'liftoff', u });
+        // the wingbeat clip carries on from where the lift-off left it (no pop at the hand-over)
+        const clipT = 1.32 + 0.2 * tEnd + (t - tEnd) * FLAP + (who === 'him' ? 0 : 0.21);
+        const d = flightDir(who, Math.min(uu, 0.97));
+        const bank = who === 'her' ? -0.35 : 0.35;
+        const turning = smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6)));
+        const flying: BirdPose = { t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: 'fly', clipT };
+        const landU = seg(t, arrive - 0.35, arrive + 0.1);
+        const landing: BirdPose = { t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'land', u: landU, clipT: landU < 0.65 ? clipT : undefined };
+        if (t < lift) b.pose(perched);
+        else if (t < tEnd) b.poseBlend(perched, liftAt(seg(t, lift, tEnd)), smooth(seg(t, lift, lift + FLIGHT_BLEND.lift)));
+        else if (t < arrive - 0.35) b.poseBlend(liftAt(1), flying, smooth(seg(t, tEnd, tEnd + FLIGHT_BLEND.fly)));
+        else if (t < arrive + 0.1) b.poseBlend(flying, landing, smooth(seg(t, arrive - 0.35, arrive - 0.35 + FLIGHT_BLEND.land)));
+        else b.poseBlend({ ...landing, u: 1 }, { t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'idle' }, smooth(seg(t, arrive + 0.1, arrive + 0.1 + FLIGHT_BLEND.perch)));
       }
       const homeGlow = s === 'E' ? 0.55 + 0.45 * smooth(seg(t, T.home, T.home + 0.3)) : 0.55;
       W.part.update(t, { wind: s === 'D' ? smooth(seg(t, T.birds - 0.2, T.read + 0.2)) : 0, homeGlow, moonDir: SKY.moonA });
