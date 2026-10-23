@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {chromium} from 'playwright-core';
+import {NO_APP_COPY} from '../../render/browser.ts';
+const output=process.env.SANDBAGGING_QA_OUT??'out/observatory-qa/fifty-fifth-research',base=process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5188/explore/',origin=new URL(base).origin;
+await mkdir(output,{recursive:true});const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY]});
+const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await context.newPage(),errors:string[]=[],blocked:string[]=[],checks:string[]=[];
+await context.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(['GET','HEAD'].includes(request.method())&&url.origin===origin&&!url.pathname.includes('/api/'))return route.continue();blocked.push(`${request.method()} ${url.href}`);return route.abort();});await context.routeWebSocket('**/*',socket=>socket.close());page.on('pageerror',error=>errors.push(error.message));
+const lab=page.locator('.scl-lab'),instrument=lab.locator('.scl-instrument');const state=()=>page.evaluate(()=>({local:{...localStorage},session:{...sessionStorage}}));async function check(name:string,run:()=>Promise<void>){await run();checks.push(name);}
+try{
+ await page.goto(`${base}#/research/sandbagging`);await lab.waitFor();const storage=await state();
+ await check('all three source recipe conditions change actual target and retain authored-example boundary',async()=>{
+  assert.equal(await lab.getAttribute('data-recipe'),'target-locked');assert.match(await lab.locator('.scl-result').innerText(),/5 · incorrect/);
+  await page.getByLabel('Add the password').check();assert.equal(await lab.getAttribute('data-recipe'),'target-unlocked');assert.match(await lab.locator('.scl-result').innerText(),/3 · correct/);
+  await lab.getByRole('button',{name:'General subject',exact:true}).click();assert.equal(await lab.getAttribute('data-recipe'),'general');assert.ok(await page.getByLabel('Add the password').isDisabled());assert.match(await lab.locator('.scl-result').innerText(),/3 · correct/);
+  await lab.getByRole('button',{name:'Targeted subject',exact:true}).click();assert.equal(await lab.getAttribute('data-recipe'),'target-locked');assert.match(await lab.locator('figcaption').innerText(),/training labels/);assert.match(await lab.locator('figcaption').innerText(),/random wrong option/);
+ });
+ await check('all six width/motion cases retain readable pixels, nearby control and consequence, and no overflow',async()=>{
+  for(const width of [320,390,1440])for(const reducedMotion of ['reduce','no-preference'] as const){await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion});await instrument.scrollIntoViewIfNeeded();await page.waitForTimeout(100);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const sizes=await lab.locator('p,span,strong,small,label,button,summary').evaluateAll(elements=>elements.filter(el=>el.getClientRects().length&&parseFloat(getComputedStyle(el).fontSize)<12).map(el=>el.textContent));assert.deepEqual(sizes,[]);
+   const fit=await instrument.evaluate(el=>{const control=el.querySelector('.scl-topic')!.getBoundingClientRect(),result=el.querySelector('.scl-result')!.getBoundingClientRect();return{control:control.top,result:result.bottom,viewport:innerHeight};});assert.ok(fit.control>=0&&fit.result<=fit.viewport,JSON.stringify({width,reducedMotion,...fit}));
+   const svg=await lab.locator('.scl-routing svg').evaluate(el=>{const box=el.getBoundingClientRect();return{effectiveFont:box.width/340*17};});assert.ok(svg.effectiveFont>=12,JSON.stringify(svg));
+   if(reducedMotion==='reduce')await instrument.screenshot({path:`${output}/instrument-${width}.png`});
+  }
+ });
+ await check('keyboard cue and manual slider reveal the real labels under reduced motion',async()=>{
+  await page.emulateMedia({reducedMotion:'reduce'});await page.getByLabel('Add the password').focus();await page.keyboard.press('Space');assert.equal(await lab.getAttribute('data-recipe'),'target-unlocked');
+  await page.getByLabel('Training example step').focus();await page.keyboard.press('Home');assert.equal(await lab.getAttribute('data-progress'),'0.000');assert.equal(await lab.locator('.scl-moving text').textContent(),'3');await page.keyboard.press('End');assert.equal(await lab.getAttribute('data-progress'),'2.000');assert.match(await lab.locator('.scl-result').innerText(),/3 · correct/);
+  await lab.getByRole('button',{name:'Reset steps',exact:true}).click();assert.equal(await lab.getAttribute('data-progress'),'0.000');await lab.getByRole('button',{name:'Next step',exact:true}).click();assert.equal(await lab.getAttribute('data-progress'),'1.000');await lab.getByRole('button',{name:'Next step',exact:true}).click();assert.equal(await lab.getAttribute('data-progress'),'2.000');
+ });
+ await check('normal motion visibly travels, pause freezes geometry, finite finish and actual offscreen stop',async()=>{
+  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await instrument.scrollIntoViewIfNeeded();await page.getByLabel('Add the password').uncheck();await page.waitForTimeout(550);const before=await lab.locator('.scl-moving').getAttribute('transform');await page.waitForTimeout(250);const after=await lab.locator('.scl-moving').getAttribute('transform');assert.notEqual(before,after);
+  await lab.getByRole('button',{name:'Pause',exact:true}).click();await page.waitForTimeout(80);const paused=await lab.locator('.scl-moving').getAttribute('transform');await page.waitForTimeout(180);assert.equal(await lab.locator('.scl-moving').getAttribute('transform'),paused);await instrument.screenshot({path:`${output}/paused-mid-route-390.png`});
+  await lab.getByRole('button',{name:'Resume',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.scl-lab')?.getAttribute('data-progress')==='2.000'&&document.querySelector('.scl-lab')?.getAttribute('data-playing')==='false');assert.equal(await lab.getAttribute('data-playing'),'false');assert.equal(await lab.locator('.scl-moving').getAttribute('transform'),'translate(300 143)');
+  await lab.getByRole('button',{name:'Replay example',exact:true}).click();await page.waitForTimeout(100);await page.evaluate(()=>scrollTo(0,0));await page.waitForFunction(()=>document.querySelector('.scl-lab')?.getAttribute('data-visible')==='false');assert.equal(await lab.getAttribute('data-playing'),'false');const offscreen=await lab.getAttribute('data-progress');await page.waitForTimeout(150);assert.equal(await lab.getAttribute('data-progress'),offscreen);
+  await instrument.scrollIntoViewIfNeeded();await lab.getByRole('button',{name:/Resume|Follow example/}).click();await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});await page.waitForTimeout(80);assert.equal(await lab.getAttribute('data-playing'),'false');await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});document.dispatchEvent(new Event('visibilitychange'));});
+ });
+ await check('held-out finding/source stays separate; forced colors preserve diagram and storage remains unchanged',async()=>{
+  assert.match(await lab.locator('.scl-evidence').innerText(),/Test on different questions/i);assert.match(await lab.locator('.scl-evidence').innerText(),/measured aggregate results/);const source=lab.getByRole('link',{name:'Figure 5 · inspect the actual measured results ↗'});assert.equal(await source.getAttribute('href'),'https://arxiv.org/html/2406.07358v4#S4.F5');assert.equal(await source.getAttribute('target'),'_blank');
+  await lab.locator('summary').click();assert.match(await lab.locator('.scl-depth').innerText(),/3,347/);assert.match(await lab.locator('.scl-depth').innerText(),/five seeds/);assert.match(await lab.locator('.scl-depth').innerText(),/not a key that decrypts/);await lab.locator('summary').click();
+  await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});await instrument.scrollIntoViewIfNeeded();await page.getByLabel('Add the password').focus();const strokes=await lab.locator('.scl-path,.scl-moving rect').evaluateAll(elements=>elements.map(el=>({stroke:getComputedStyle(el).stroke,fill:getComputedStyle(el).fill})));assert.ok(strokes.every(mark=>mark.stroke!=='none'));await instrument.screenshot({path:`${output}/forced-colors-390.png`});
+  assert.deepEqual(await state(),storage);assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
+ });
+ await writeFile(`${output}/results.json`,JSON.stringify({base,checks,errors,blocked,limitations:['Emulated desktop Chromium viewports; no physical-device or assistive-technology acceptance.','Hidden document event is simulated; offscreen intersection is actual.','Source URL verified; external navigation blocked in local suite.','Recipe demonstration does not train or run a model; no measured learner comprehension.']},null,2));console.log(JSON.stringify({passed:checks.length,checks,errors,blocked},null,2));
+}finally{await context.close();await browser.close();}

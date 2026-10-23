@@ -46,8 +46,11 @@ function CourierExample({step,alternative,onAlternative,visible,reduced,scenario
   useEffect(()=>{if(reduced&&running){setProgress(1);progressRef.current=1;setRunning(false);}},[reduced,running]);
   useEffect(()=>{
     if(!running||!visible||reduced)return;
-    let frame=0;const duration=route.length===1?450:2200;start.current=performance.now()-progressRef.current*duration;
-    const tick=(now:number)=>{const value=Math.min(1,(now-start.current)/duration);progressRef.current=value;setProgress(value);if(value<1)frame=requestAnimationFrame(tick);else setRunning(false);};
+    let frame=0;const duration=route.length===1?450:2200;let anchored=false;
+    // RAF timestamps describe the frame's start, which can precede this effect's
+    // performance.now(). Anchor to that same clock so the first route index is
+    // never negative, including after resuming partway through the route.
+    const tick=(now:number)=>{if(!anchored){start.current=now-progressRef.current*duration;anchored=true;}const elapsed=(now-start.current)/duration;const value=Number.isFinite(elapsed)?Math.max(0,Math.min(1,elapsed)):progressRef.current;progressRef.current=value;setProgress(value);if(value<1)frame=requestAnimationFrame(tick);else setRunning(false);};
     frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
   },[running,visible,reduced,route.length,scenarioKey]);
   function run(){

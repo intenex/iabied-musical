@@ -1,0 +1,20 @@
+.ob-compare-dock.research-selection{max-width:780px;padding:14px 18px;gap:20px;border:1px solid #a6cbd575;border-radius:16px;background:#0d1728fa;box-shadow:0 12px 48px #0008,0 1px 0 #e0f6ff18 inset;align-items:flex-end}
+.research-selection-list{min-width:0;flex:1}
+.research-selection-list>summary{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;cursor:pointer;list-style:none}
+.research-selection-list>summary::-webkit-details-marker{display:none}
+.ob-compare-dock.research-selection strong{font:500 14px/1.4 var(--ob-sans);margin:0;display:block}
+.research-selection-hint{display:block;font-size:12px;line-height:1.5;color:var(--ob-muted);margin-top:3px}
+.research-selection-chevron{color:var(--ob-teal);font-size:22px;transition:transform .2s}
+.research-selection-list[open] .research-selection-chevron{transform:rotate(180deg)}
+.research-selection-list ul{padding:8px 0 0;margin:4px 0 0;list-style:none;border-top:1px solid var(--ob-line)}
+.research-selection-list li{display:grid;grid-template-columns:24px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px;line-height:1.45;padding:4px 0}
+.research-selection-letter{font:12px var(--ob-mono);color:var(--ob-teal)}
+.research-selection-list li button{width:40px;min-height:40px;border:1px solid #afccdc40;border-radius:8px;font-size:22px;color:var(--ob-cream)}
+.research-selection-list li button:hover{border-color:var(--ob-teal);background:#b9dfef15}
+.ob-compare-dock.research-selection>.research-selection-actions{width:auto;margin:0;display:flex;align-items:center;gap:15px;flex:none}
+.research-selection-actions .ob-button{min-height:44px;padding:10px 16px;font-size:13px}
+.research-selection-actions .ob-text-link{min-height:44px;font-size:12px}
+.research-selection summary:focus-visible,.research-selection button:focus-visible{outline:2px solid var(--ob-teal);outline-offset:3px}
+@media(max-width:620px){.ob-compare-dock.research-selection{padding:10px 14px;gap:7px;display:flex;flex-direction:column;align-items:stretch;bottom:8px}.research-selection-list>summary{min-height:44px}.ob-compare-dock.research-selection>.research-selection-actions{width:100%;justify-content:space-between}.research-selection-list li{font-size:12px}.research-selection-actions .ob-button{flex:1}.research-selection-actions .ob-text-link{padding:0 4px}}
+@media(prefers-reduced-motion:reduce){.research-selection-chevron{transition:none}}
+@media(forced-colors:active){.ob-compare-dock.research-selection{background:Canvas;color:CanvasText;border-color:CanvasText}.research-selection-list li button{border-color:ButtonText}.research-selection-letter,.research-selection-chevron{color:CanvasText}}

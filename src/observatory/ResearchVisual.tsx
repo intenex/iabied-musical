@@ -1,5 +1,6 @@
 import {AntiSchemingLab} from './AntiSchemingLab.tsx';
 import {AIControlRoutingLab} from './AIControlRoutingLab.tsx';
+import {SandbaggingCueLab} from './SandbaggingCueLab.tsx';
 import {ConsequenceLabelLab} from './ConsequenceLabelLab.tsx';
 import {EmergentMisalignmentLab} from './EmergentMisalignmentLab.tsx';
 import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
@@ -217,6 +218,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='sandbagging'&&!compact)return <SandbaggingCueLab/>;
  if(study.id==='ai-control'&&!compact)return <AIControlRoutingLab/>;
  if(study.id==='anti-scheming'&&!compact)return <AntiSchemingLab/>;
  if(study.id==='reasoning-models-monitoring'&&!compact)return <MonitoringEvidenceLab/>;
