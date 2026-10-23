@@ -71,6 +71,8 @@ const READ_CUT_AFTER = 0.05;
 /** the cut in to the red line lands this long before "We"; the close frame starts this far in (0..1) and pushes to 1 */
 const RED_CUT_LEAD = 0.12;
 const RED_NEAR_FROM = 0.85;
+/** 9:16: the ease in to the red line runs from this long before it to this long after */
+const RED_EASE_P: [number, number] = [0.8, 0.35];
 /** ...and is shot on this shutter (fraction of a frame) */
 const RED_SHUTTER = 0.25;
 /** B5: the wide starts this much nearer (a fraction of its distance) and drifts back to it */
@@ -288,7 +290,10 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
   // B4: "We should continue." in close, the camera kicked by each red strike
   // B4: a hard cut in to the red line, held still with a slow push (r1 pushed in across a carriage return: the frame
   // swung right with the paper and back left, 80 px a frame)
-  if (ft >= T.redAt - RED_CUT_LEAD) c = readCam(ctx, t, lerp(RED_NEAR_FROM, 1, smooth(seg(t, T.redAt - RED_CUT_LEAD, T.contEnd + 0.4))));
+  // (9:16 keeps whole lines in frame, so its close frame is nearly its reading frame: a cut there reads as a jump;
+  // it eases in instead)
+  if (P) c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - RED_EASE_P[0], T.redAt + RED_EASE_P[1])));
+  else if (ft >= T.redAt - RED_CUT_LEAD) c = readCam(ctx, t, lerp(RED_NEAR_FROM, 1, smooth(seg(t, T.redAt - RED_CUT_LEAD, T.contEnd + 0.4))));
   // B5: the page, the machine, the lamp, and the one who wrote it
   const wide: Cam = { pos: V3(13, 33, P ? 104 : 74), tgt: V3(9, 17, 0), fov: P ? 40 : 30, ap: 0.05, roll: 0, focus: V3(10, 14, 2) };
   // (a hard cut out to it, drifting back slowly: r1 pulled back from the red line in 1.7 s and was cut off mid-move)
