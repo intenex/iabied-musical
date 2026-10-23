@@ -11,6 +11,7 @@ import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
+import { curve } from '../../../kit/motion.ts';
 import { softHit } from './kick.ts';
 
 /**
@@ -104,6 +105,8 @@ const LEAP_BLEND: [number, number] = [0.18, 0.12];
 const LEAP_ANTIC = 0.12;
 /** S5: the camera's jolt when the line meets him (m; smaller than the other impacts: this is a close shot) */
 const S5_SHAKE = 0.007;
+/** S5: how far he flies (m) before the line meets him */
+const LEAP_DIST = 1.2;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
@@ -317,7 +320,15 @@ const section: CinemaSection = {
       const un = smooth(seg(t, strikeAt + 0.25, T.understand + 0.25));
       const fall = smooth(seg(t, T.understand - 0.2, T.understand + 0.5));
       const lift = arcY * (1 - fall) + 0.02 * Math.sin(after * 40) * (1 - after);
-      const base = LEAPER_AT.clone().add(new THREE.Vector3(-1.2 * Math.min(1, up) - 0.2 * after, 0, 0));
+      // across the ground: the push off builds speed, he flies on at a steady pace, and after the line meets him
+      // he drifts on and comes to rest (one smooth curve, no stop in mid-air)
+      const hx = curve(t, [
+        { t: T.dodge - 0.05, v: 0, d: 0 },
+        { t: T.dodge + 0.07, v: -0.12 },
+        { t: T.what + 0.05, v: -LEAP_DIST },
+        { t: T.understand + 0.2, v: -LEAP_DIST - 0.2, d: 0 },
+      ]);
+      const base = LEAPER_AT.clone().add(new THREE.Vector3(hx, 0, 0));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
       cam.add(shake(t, S5_SHAKE * softHit(t, strikeAt, 0.25), 9));
       // the camera tilts up with the leap smoothly (never with the impact's shudder)

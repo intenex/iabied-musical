@@ -4,5 +4,5 @@
  * between two frames: the probe's one-frame POPs at 43.6, 82.2 and 82.8). Use it for every camera shake or
  * drop keyed to an impact; hit() is still right for light and glow flashes.
  */
-export const KICK_ATTACK = 0.045;
+export const KICK_ATTACK = 0.08;
 export const softHit = (t: number, t0: number, tau = 0.12) => (t < t0 ? 0 : (1 - Math.exp(-(t - t0) / KICK_ATTACK)) * Math.exp(-(t - t0) / tau));

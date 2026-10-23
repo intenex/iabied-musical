@@ -103,8 +103,9 @@ const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
 /** C: the rise lands (looking straight down) this long before "game", so the square holds before the tilt */
 const RISE_EARLY = 0.15;
-/** D: the tilt out to the horizon takes this long from "How"¹ */
-const TILT = 1.4;
+/** D: the tilt out to the horizon starts TILT_LEAD before "How"¹ and lands TILT after it (one unhurried move) */
+const TILT_LEAD = 0.4;
+const TILT = 1.35;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
 const POOL = { r: 6.9, amt: 0.0 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
@@ -117,7 +118,9 @@ const RISE_H = 82;
 /** C: the part of the rise (fractions) over which the crane's elevation and bearing ease to the overhead, and
  *  over which the lens turns from the sea onto the lit square, after which it stays on it */
 const RISE_ELEV = 0.8;
-const RISE_TILT: [number, number] = [0.0, 0.3];
+const RISE_TILT: [number, number] = [0.0, 0.5];
+/** C: focus racks from the skeptic to the fire and the aperture closes over this part of the rise */
+const RACK_R: [number, number] = [0.12, 0.4];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
  *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
 const HOW_SIZE = 26;
@@ -224,7 +227,7 @@ const convSpecs = (): StickSpec[] =>
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
 const riseK = (t: number) => minJerk(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
 /** D: the tilt to the horizon 0..1 */
-const tiltK = (t: number) => minJerk(seg(t, T.how1 - D_LEAD, T.how1 + TILT));
+const tiltK = (t: number) => minJerk(seg(t, T.how1 - TILT_LEAD, T.how1 + TILT));
 const revealK = (t: number) => {
   const a = smooth(seg(t, T.you1 + REVEAL_LAG, T.game)) * REVEAL_AT_GAME;
   const b = smooth(seg(t, T.game, T.on + 0.5));
@@ -298,7 +301,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   };
   const s0 = sph(c0.pos);
   const s1 = sph(c1.pos);
-  const R = s0.R * Math.pow(s1.R / s0.R, r);
+  // (the distance's exponent on a gentler profile than the rest of the move: the reveal's rate peaks lower)
+  const R = s0.R * Math.pow(s1.R / s0.R, smooth(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY)));
   const el = lerp(s0.el, s1.el, minJerk(seg(r, 0, RISE_ELEV)));
   const az = lerp(s0.az, s1.az, minJerk(seg(r, 0, RISE_ELEV)));
   const pos = F.clone().add(V(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(R));
@@ -321,8 +325,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   fov = lerp(fov, ce.fov, e);
   const sink = easeInOutCubic(seg(t, T.you3 + E_SWOOP, T.allowedQ3));
   pos.lerp(ce.tgt, sink * E_SINK);
-  const focus = r < 0.35 && s === 'C' ? pos.distanceTo(SKEPTIC_AT.clone().add(V(0, 1.3, 0))) : pos.distanceTo(SHORE.fire);
-  return { pos, tgt, fov, focus, ap: s === 'C' && r < 0.3 ? 0.008 : 0.0 };
+  // focus racks from him to the fire, and the lens stops down, smoothly through the first part of the rise
+  const rk = s === 'C' ? smooth(seg(r, RACK_R[0], RACK_R[1])) : 1;
+  const focus = lerp(pos.distanceTo(SKEPTIC_AT.clone().add(V(0, 1.3, 0))), pos.distanceTo(SHORE.fire), rk);
+  return { pos, tgt, fov, focus, ap: lerp(0.008, 0.0, rk) };
 }
 
 // ---------------------------------------------------------------- the section

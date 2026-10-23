@@ -69,7 +69,7 @@ import { softHit } from './kick.ts';
 /** A: the envelope framing settles in from this much further out (fraction of its distance) while the cable lands */
 const A_SETTLE = 0.12;
 /** A: the cut to the envelope comes this long after the cable leaves his fingertip */
-const A_CUT_LAG = 0.12;
+const A_CUT_LAG = 0.25;
 /** F: the cut down to the post comes this long before "and" (…and cheering fans); each F framing pushes in F_PUSH */
 const F_CUT_LEAD = 0.1;
 /** B: the cut from the envelope to the ship comes this long before "cargo"; the envelope framing pushes in B_PUSH;
