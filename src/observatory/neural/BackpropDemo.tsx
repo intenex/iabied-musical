@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { BP_EXAMPLE, BP_PARAMETERS, backpropLossSlice, backpropTrace, backpropUpdate, finiteDifference, gradientFactors, initialBackpropNetwork, parameterValue, type BackpropParameter, type BackpropTrace } from './backprop-model.ts';
 import type { Network } from './model.ts';
 import { BackpropForwardFocus, BackpropTraceFocus } from './BackpropFocus.tsx';
+import { BackpropNudgeFocus } from './BackpropNudgeFocus.tsx';
 import './backprop.css';
 
 const fixed = (value: number, places = 3) => (Math.abs(value) < .5 * 10 ** -places ? 0 : value).toFixed(places);
@@ -136,6 +137,7 @@ export function BackpropDemo() {
             {phase === 3 && <><div className="bp-gradient-result"><span>Loss slope at {selected.name}</span><output data-testid="backprop-gradient">{signed(gradient)}</output><small>Loss change per tiny increase in this number.</small></div><form className="bp-prediction" onSubmit={event => { event.preventDefault(); setPhase(4); }}><fieldset><legend>To lower the loss with a tiny move…</legend>{(['decrease', 'increase', 'neither'] as const).map(choice => <label key={choice} className={prediction === choice ? 'is-selected' : ''}><input type="radio" name={`${id}-direction`} checked={prediction === choice} onChange={() => setPrediction(choice)} /><span>{choice === 'decrease' ? `Decrease ${selected.name}` : choice === 'increase' ? `Increase ${selected.name}` : 'Leave it where it is'}</span></label>)}</fieldset><button className="bp-primary" disabled={!prediction}>Check my direction <span aria-hidden="true">→</span></button></form></>}
           </div>
         </div>}
+        {phase === 3 && <BackpropNudgeFocus key={parameter} parameter={parameter} />}
         {phase >= 4 && <>
           <p className="bp-direction-feedback" role="status"><strong>{prediction === direction ? 'Your direction holds.' : 'Follow the sign.'}</strong> {direction === 'decrease' ? `Decrease ${selected.name}: its positive slope means a small increase raises loss.` : `Increase ${selected.name}: its negative slope means a small increase lowers loss.`} <span>Loss slope <output data-testid="backprop-gradient">{signed(gradient)}</output></span></p>
           <div className="bp-step-control"><label htmlFor={`${id}-rate`}>Step size <output>{rate}</output></label><input id={`${id}-rate`} type="range" min="0" max="128" step="1" value={rate} disabled={applied} onChange={event => setRate(Number(event.target.value))} aria-valuetext={`${rate}; proposed ${selected.name} ${fixed(afterValue)}; loss ${fixed(after.loss, 4)}`} /><div className="bp-step-presets" role="group" aria-label="Step size presets">{[{ rate: 0, text: 'Zero · 0' }, { rate: 4, text: 'Small · 4' }, { rate: 16, text: '16' }, { rate: 128, text: 'Large · 128' }].map(item => <button key={item.rate} disabled={applied} aria-pressed={rate === item.rate} onClick={() => setRate(item.rate)}>{item.text}</button>)}</div></div>

@@ -8,6 +8,7 @@ import {RewardTamperingLab} from './RewardTamperingLab.tsx';
 import {ShutdownEvidenceLab} from './ShutdownEvidenceLab.tsx';
 import {AntiSchemingLab} from './AntiSchemingLab.tsx';
 import {ClassifierCascadeLab} from './ClassifierCascadeLab.tsx';
+import {ConstitutionalRevisionLab} from './ConstitutionalRevisionLab.tsx';
 import {AIControlRoutingLab} from './AIControlRoutingLab.tsx';
 import {SandbaggingCueLab} from './SandbaggingCueLab.tsx';
 import {ConsequenceLabelLab} from './ConsequenceLabelLab.tsx';
@@ -247,6 +248,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='ai-control'&&!compact)return <AIControlRoutingLab/>;
  if(study.id==='anti-scheming'&&!compact)return <AntiSchemingLab/>;
  if(study.id==='constitutional-classifiers'&&!compact)return <ClassifierCascadeLab/>;
+ if(study.id==='constitutional-ai'&&!compact)return <ConstitutionalRevisionLab/>;
  if(study.id==='reasoning-models-monitoring'&&!compact)return <MonitoringEvidenceLab/>;
  if(study.id==='monitoring-monitorability'&&!compact)return <MonitorabilityInterventionLab/>;
  if(study.id==='sleeper-agents'&&!compact)return <SleeperTriggerLab/>;

@@ -56,3 +56,41 @@
   .entry-rule-target-label{background:Canvas;color:LinkText}
   .entry-rule-answer-axis,.entry-rule-input-axis,.entry-rule-x-tick,.entry-rule-y-tick{color:CanvasText}
 }
+
+/* Inspect one real gradient update in the existing optional explanation. */
+.entry-loss-inspection{color:#aac6cc;font-size:12px;line-height:1.6}
+.entry-loss-inspection p{margin:0 0 10px}
+.entry-loss-phase{color:#e0eee2}
+.entry-loss-phase>span{display:block;color:#aac6cc}
+.entry-loss-plot{position:relative;margin:24px 0 9px}
+.entry-loss-plot svg{width:100%;height:auto;filter:none}
+.entry-loss-axis,.entry-loss-multiplier,.entry-loss-y,.entry-loss-x{position:absolute;font:12px/1.3 var(--ob-sans,system-ui);color:#abc7cc;pointer-events:none}
+.entry-loss-axis{left:8.33%;top:-12px}
+.entry-loss-multiplier{right:5px;bottom:-1px}
+.entry-loss-y{left:0;transform:translateY(-50%);width:6%;text-align:right}
+.entry-loss-x{top:84%;transform:translateX(-50%)}
+.entry-loss-curve{fill:none;stroke:var(--entry-mint);stroke-width:3}
+.entry-loss-tangent{fill:none;stroke:var(--entry-gold);stroke-width:2;stroke-dasharray:5 4}
+.entry-loss-before{fill:#0a202b;stroke:var(--entry-gold);stroke-width:2}
+.entry-loss-after{fill:var(--entry-mint);stroke:#0a202b;stroke-width:2}
+.entry-loss-move{fill:none;stroke:var(--entry-lilac);color:var(--entry-lilac);stroke-width:2}
+.entry-loss-key{display:flex;flex-wrap:wrap;gap:5px 14px}
+.entry-loss-key>span{display:inline-flex;align-items:center;gap:5px}
+.entry-loss-key i{width:15px;border-top:2px solid var(--entry-mint)}
+.entry-loss-key>span:nth-child(2) i{border-color:var(--entry-gold);border-top-style:dashed}
+.entry-loss-key>span:nth-child(3) i{border-color:var(--entry-lilac)}
+.entry-loss-reason strong,.entry-loss-result strong{color:#e1efde;font-weight:500;font-variant-numeric:tabular-nums}
+.entry-loss-trace-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:#c8ded7}
+.entry-loss-trace-label output{font:13px var(--ob-mono,monospace);font-variant-numeric:tabular-nums}
+.ob-app[data-theme=optical] .entry-loss-trace{display:block;box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:8px 0;padding:0;accent-color:var(--entry-mint);cursor:ew-resize}
+.entry-loss-result{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 14px}
+.entry-loss-result strong{font:14px var(--ob-mono,monospace)}
+.entry-loss-boundary{color:#a4c0c8}
+.entry-loss-source{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px}
+.entry-loss-source a{display:inline-flex;align-items:center;min-height:44px;color:#c1ded8;text-underline-offset:3px}
+.entry-rule-lab .entry-loss-source a:focus-visible{outline:2px solid #d7eee1;outline-offset:3px}
+@media(forced-colors:active){
+  .entry-loss-axis,.entry-loss-multiplier,.entry-loss-y,.entry-loss-x{color:CanvasText}
+  .entry-loss-before{fill:Canvas;stroke:LinkText}
+  .entry-loss-after{fill:CanvasText;stroke:Canvas}
+}

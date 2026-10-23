@@ -27,6 +27,21 @@ export function entryUpdateWeight(step: EntryLearningStep, progress: number): nu
   return step.before.weight + step.adjustment * eased;
 }
 
+/** Half-squared error for the one teaching example, not error on unseen inputs. */
+export function entryLoss(weight: number): number {
+  return (ENTRY_EXAMPLE.target - ENTRY_EXAMPLE.input * weight) ** 2 / 2;
+}
+
+/** Local derivative of that loss with respect to the multiplier. */
+export function entryLossGradient(weight: number): number {
+  return ENTRY_EXAMPLE.input * (ENTRY_EXAMPLE.input * weight - ENTRY_EXAMPLE.target);
+}
+
+/** A second fixed scale: multiplier 0..4, teaching loss 0..18. */
+export function entryLossPoint(weight: number, loss = entryLoss(weight)) {
+  return { x: 30 + weight * 76, y: 156 - loss * 7.5 };
+}
+
 /** Fixed graph scale: input 0..4 and answer 0..12, shared by every displayed rule. */
 export function entryRulePoint(input: number, answer: number) {
   return { x: 30 + input * 76, y: 222 - answer * 17 };
@@ -36,7 +51,7 @@ export function learnEntryExample(model: EntryLearner): EntryLearningStep | null
   const beforePrediction = entryPrediction(model, ENTRY_EXAMPLE.input);
   const error = ENTRY_EXAMPLE.target - beforePrediction;
   // For loss 1/2 (target - prediction)^2, the negative weight gradient is input * error.
-  const adjustment = ENTRY_LEARNING_RATE * ENTRY_EXAMPLE.input * error;
+  const adjustment = -ENTRY_LEARNING_RATE * entryLossGradient(model.weight);
   const after = { weight: model.weight + adjustment, updates: model.updates + 1 };
   return { before: model, after, beforePrediction, afterPrediction: entryPrediction(after, ENTRY_EXAMPLE.input), error, adjustment };
 }

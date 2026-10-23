@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryPrediction, entryPossibleRules, entryRulePoint, entryUpdateWeight, learnEntryExample, newEntryLearner, type EntryLearningStep } from './entry-neuron-model.ts';
+import { ENTRY_EXAMPLE, ENTRY_UPDATE_LIMIT, entryLoss, entryLossGradient, entryLossPoint, entryPrediction, entryPossibleRules, entryRulePoint, entryUpdateWeight, learnEntryExample, newEntryLearner, type EntryLearningStep } from './entry-neuron-model.ts';
 import { useHomeMotion } from './home-motion.ts';
 import { ChallengePreview } from './ChallengePreview.tsx';
 import { TestCluePreview } from './TestCluePreview.tsx';
@@ -40,6 +40,7 @@ function BuildPreview() {
   const [lastStep, setLastStep] = useState<EntryLearningStep | null>(null);
   const [testInput, setTestInput] = useState(3);
   const [showPossibilities, setShowPossibilities] = useState(false);
+  const [inspectionReset, setInspectionReset] = useState(0);
   const [inFlight, setInFlight] = useState(false);
   const [progress, setProgress] = useState(1);
   const pending = useRef<EntryLearningStep | null>(null);
@@ -100,7 +101,7 @@ function BuildPreview() {
   }
   function reset() {
     pending.current = null; elapsed.current = 0; setInFlight(false); setProgress(1);
-    setModel(newEntryLearner()); setLastStep(null); setTestInput(3);
+    setModel(newEntryLearner()); setLastStep(null); setTestInput(3); setInspectionReset(value => value + 1);
   }
   function tryInput(value: number) {
     finish(); // End only the replay. Testing never commits or changes a model update.
@@ -146,8 +147,58 @@ function BuildPreview() {
     <div className="entry-learn-actions"><button type="button" onClick={learn} aria-disabled={updates >= ENTRY_UPDATE_LIMIT && !inFlight}>{inFlight ? 'Finish this step' : updates >= ENTRY_UPDATE_LIMIT ? 'Learning complete' : updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">{updates >= ENTRY_UPDATE_LIMIT && !inFlight ? '✓' : '→'}</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
     <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Slide to try an input <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => tryInput(Number(event.target.value))} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>{inFlight ? <>Watching one adjustment. Slide to try the new rule.</> : <>Input {testInput} <span aria-hidden="true">→</span> answer <strong>{display(testPrediction)}</strong></>}</p><p id={`${id}-test-boundary`}>{testInput === 2 ? 'This is the teaching input. Sliding does not teach.' : `No target was given for ${testInput}. This is a prediction, not a checked answer.`}</p></div>
     <details className="entry-learn-math entry-rule-alternatives" onToggle={event => { if (event.target === event.currentTarget) comparePossibilities(event.currentTarget.open); }}><summary>Could another rule fit? <span aria-hidden="true">+</span></summary><p>Yes. These two possible rules both give 6 for input 2. These are comparison rules, not extra learners.</p><div className="entry-rule-hypothesis-key"><p><i className="entry-rule-three"/><span>Input × 3<strong>{testInput} × 3 = {possibilities.timesThree}</strong></span></p><p><i className="entry-rule-plus"/><span>Input + 4<strong>{testInput} + 4 = {possibilities.addFour}</strong></span></p></div><p>{testInput === 2 ? 'Move the input ring away from 2 to see them disagree.' : `At input ${testInput}, they disagree. The teaching example cannot tell us which answer is right.`} Our tiny model can only multiply; that restriction comes from its design.</p></details>
-    <details className="entry-learn-math"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><p>One gradient update changes one multiplier. The moving line illustrates that single adjustment; it is not extra training.</p>{lastStep ? <p>Error: 6 − {lastStep.beforePrediction} = {lastStep.error}.<br/>Adjustment: ⅛ × 2 × {lastStep.error} = {lastStep.adjustment}.<br/>New multiplier: {model.weight}.</p> : <p>Prediction = input × multiplier.<br/>Adjustment = ⅛ × input × (target − prediction).</p>}<p>Values shown are rounded. Eight steps approach 6 without reaching it exactly. Testing another input keeps the learned multiplier unchanged.</p></details>
+    <details className="entry-learn-math entry-loss-detail"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><EntryStepInspection key={`${inspectionReset}-${lastStep?.after.updates ?? 0}`} id={id} step={lastStep ?? learnEntryExample(model)!} preview={!lastStep}/></details>
     <div className="route-preview-foot"><p>A real, tiny learning model.<br/>One example leaves other inputs unproven.</p><PreviewMotionControl motion={motion}/></div>
+  </div>;
+}
+
+
+/** This inspection only samples the endpoints of one update; it never trains. */
+function EntryStepInspection({ id, step, preview }: { id: string; step: EntryLearningStep; preview: boolean }) {
+  const [trace, setTrace] = useState(0);
+  const weight = entryUpdateWeight(step, trace);
+  const before = entryLossPoint(step.before.weight);
+  const after = entryLossPoint(step.after.weight);
+  const point = entryLossPoint(weight);
+  const gradient = entryLossGradient(step.before.weight);
+  const tangentLeft = entryLossPoint(step.before.weight - .4, entryLoss(step.before.weight) - .4 * gradient);
+  const tangentRight = entryLossPoint(step.before.weight + .4, entryLoss(step.before.weight) + .4 * gradient);
+  const curve = Array.from({ length: 81 }, (_, index) => {
+    const p = entryLossPoint(index / 20);
+    return `${index ? 'L' : 'M'}${p.x} ${p.y}`;
+  }).join(' ');
+  const number = (value: number) => value.toFixed(3);
+  const lossNumber = (value: number) => value.toFixed(value < .01 ? 5 : 3);
+  const phase = preview ? 'Preview the first step' : `Replay learning step ${step.after.updates}`;
+  return <div className="entry-loss-inspection" data-trace={trace} data-inspected-weight={weight}>
+    <p className="entry-loss-phase">{phase}<span>{preview ? 'Press Learn above to apply it.' : 'This step is already applied.'} Tracing changes only this illustration.</span></p>
+    <div className="entry-loss-plot">
+      <span className="entry-loss-axis">Teaching loss ½ × gap²</span>
+      <svg viewBox="0 0 360 190" role="img" aria-label={`Teaching loss versus multiplier. The curve has its minimum at multiplier 3. At the start of this step, the slope is ${number(gradient)}. The update moves right from ${number(step.before.weight)} to ${number(step.after.weight)}. Trace at ${Math.round(trace * 100)} percent shows multiplier ${number(weight)} with loss ${lossNumber(entryLoss(weight))}. The dashed tangent shows the slope at the start, not the path taken.`}>
+        <defs><clipPath id={`${id}-loss-clip`}><rect x="30" y="18" width="304" height="140"/></clipPath><marker id={`${id}-loss-arrow`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 8 4 0 8Z" fill="currentColor"/></marker></defs>
+        {[0, 9, 18].map(loss => <path key={loss} d={`M30 ${entryLossPoint(0, loss).y}H334`} className="entry-rule-grid"/>)}
+        {[0, 1, 2, 3, 4].map(value => <path key={value} d={`M${entryLossPoint(value).x} 21V156`} className="entry-rule-grid"/>)}
+        <g clipPath={`url(#${id}-loss-clip)`}>
+          <path d={curve} className="entry-loss-curve"/>
+          <path d={`M${tangentLeft.x} ${tangentLeft.y}L${tangentRight.x} ${tangentRight.y}`} className="entry-loss-tangent"/>
+          <path d={`M${point.x} ${point.y}V156`} className="entry-rule-probe-guide"/>
+          <circle cx={before.x} cy={before.y} r="5" className="entry-loss-before"/>
+          <circle cx={after.x} cy={after.y} r="5" className="entry-loss-after"/>
+          <circle cx={point.x} cy={point.y} r="8" className="entry-rule-probe"/>
+        </g>
+        <path d={`M${before.x} 177H${after.x}`} className="entry-loss-move" markerEnd={`url(#${id}-loss-arrow)`}/>
+      </svg>
+      {[0, 9, 18].map(loss => <span key={loss} className="entry-loss-y" style={{ top: `${entryLossPoint(0, loss).y / 190 * 100}%` }}>{loss}</span>)}
+      {[0, 1, 2, 3, 4].map(value => <span key={value} className="entry-loss-x" style={{ left: `${entryLossPoint(value).x / 360 * 100}%` }}>{value}</span>)}
+      <span className="entry-loss-multiplier">Multiplier</span>
+    </div>
+    <p className="entry-loss-key"><span><i/> Loss curve</span><span><i/> Starting slope</span><span><i/> One update →</span></p>
+    <p className="entry-loss-reason">The gap is {number(step.error)}. Slope = −input × gap = −2 × {number(step.error)} = <strong>{number(gradient)}</strong>. It slopes down to the right, so the update increases the multiplier by <strong>{number(step.adjustment)}</strong> (−⅛ × slope).</p>
+    <label className="entry-loss-trace-label" htmlFor={`${id}-trace`}>Trace this one step <output aria-hidden="true">{Math.round(trace * 100)}%</output></label>
+    <input id={`${id}-trace`} className="entry-loss-trace" type="range" min="0" max="1" step="0.01" value={trace} onChange={event => setTrace(Number(event.target.value))} aria-valuetext={`${Math.round(trace * 100)} percent; illustrated multiplier ${number(weight)}, teaching loss ${lossNumber(entryLoss(weight))}`} aria-describedby={`${id}-trace-result ${id}-trace-boundary`}/>
+    <p id={`${id}-trace-result`} className="entry-loss-result">Multiplier <strong>{number(weight)}</strong><span>Loss <strong>{lossNumber(entryLoss(weight))}</strong></span></p>
+    <p id={`${id}-trace-boundary`} className="entry-loss-boundary">{number(step.before.weight)} → {number(step.after.weight)} is one update. Points between are a visual trace, not extra training. Fixed axes make later moves look small. Eight steps approach the target without reaching it. Lower teaching loss does not check other inputs.</p>
+    <p className="entry-loss-source">Gradient descent: <a href="https://www.deeplearningbook.org/contents/optimization.html">Deep Learning, chapter 8 ↗</a></p>
   </div>;
 }
 
