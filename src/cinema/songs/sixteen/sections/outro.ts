@@ -16,7 +16,7 @@ import { nightHour, runClock } from '../night.ts';
 import { outroTimes, type OutroTimes } from './intro-time.ts';
 import { Exterior, EXT } from './intro-exterior.ts';
 import { ContactSheet, DeskCalendar, Windows, Laptop } from './outro-sheet.ts';
-import { glide } from './cam.ts';
+import { glide, steadyOn } from './cam.ts';
 
 /**
  * OUTRO · 223.6 → 273.7 · the morning after. THE LOG reads the morning report one sentence at a time (each prints on
@@ -77,6 +77,12 @@ const END_CARD_AT = 13.5;
 const FLIP_DUR = 3.6;
 /** O8: the lab at first light (0 night .. 1 full morning) */
 const EXT_DAWN = 0.5;
+/** O5: the paper feeds this many lines just after "models" so NORMAL FOR NEW MODELS rises above the ribbon into view,
+ *  and the red grease-pencil tick lands beside it this long after "models" ends (once the line has risen) */
+const O5_FEED = 3;
+/** O5: the camera centres on this share of the line's length (a little right of its middle, toward the tick) */
+const O5_COL = 0.62;
+const TICK_AFTER = 0.6;
 /** O9: the laptop's screen flips to UPGRADED this long into the shot */
 const LAPTOP_FLIP = 1.3;
 
@@ -97,7 +103,9 @@ const CAM = {
   /** O3/O4: over the contact sheet (offset from SHEET_AT) */
   O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.03, 0.52, 0.38), tgt: V3(0.0, 0.0, 0.0), fov: 48 } },
   O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.2, 0.03), fov: 44 } },
-  O4b: { l: { off: V3(-0.5, -0.05, -1.9), fov: 26 }, p: { off: V3(-0.35, -0.05, -2.3), fov: 40 } },
+  /** O4b: the readout (offset from it; the panel faces −z). The lens sits a little above the readout so the room light's
+   *  reflection in the panel glass falls above its INTERPRETED label, not on it */
+  O4b: { l: { off: V3(-0.5, 0.22, -1.9), fov: 26 }, p: { off: V3(-0.35, 0.2, -2.3), fov: 40 } },
   O5: { l: { a: V3(0.06, 0.02, 0.4), b: V3(0.03, 0.05, 0.32), up: 0.02, fov: 30 }, p: { a: V3(0.05, 0.03, 0.5), b: V3(0.02, 0.06, 0.42), up: 0.035, fov: 44 } },
   O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
   /** O9: from inside an office, the calendar on the sill, the tower across the street */
@@ -140,7 +148,8 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   O2: { l: 0.86, p: 0.84 },
   O3: { l: 0.88, p: 0.86 },
   O4: { l: 0.88, p: 0.86 },
-  O4b: { l: 0.86, p: 0.84 },
+  /** (9:16: the tile under the readout is PREPARE FOR RELEASE; the log's line sits above the readout instead) */
+  O4b: { l: 0.86, p: 0.13 },
   O5: { l: 0.86, p: 0.84 },
   O6: { l: 0.88, p: 0.86 },
   O7: { l: 0.62, p: 0.66 },
@@ -162,6 +171,7 @@ interface State {
   ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number }[];
   pen: Ghost;
   walkTrails: Trails;
+  normal: { line: number; cols: number } | null;
   T: OutroTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -179,7 +189,11 @@ const section: CinemaSection = {
     log.panel.group.rotation.y = HALL.slots.panelYaw;
     ctx.group.add(log.group, log.panel.group);
     log.panel.relabel('staff', T.results - RETURN_LEAD + RETURN_DUR * 0.6, OUTRO.staff);
+    log.feed(O5_FEED, T.modelsEnd + 0.1);
     log.compile();
+    // the printed line the tick lands beside (the canonical program types the spoken line)
+    const nj = log.jobs.find((j) => /^NORMAL FOR NEW MODELS/i.test(j.text));
+    const normal = nj ? { line: nj.lines[0], cols: nj.text.length } : null;
     const dr = new Darkroom(cin);
     dr.group.position.copy(DARK_AT);
     ctx.group.add(dr.group);
@@ -259,7 +273,7 @@ const section: CinemaSection = {
     }
     walkTrails.build();
     ctx.group.add(walkTrails.mesh);
-    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, laptop, office, ghosts, pen, walkTrails, T });
+    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, laptop, office, ghosts, pen, walkTrails, normal, T });
   },
 
   prepare(ctx, t) {
@@ -399,8 +413,11 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.008;
     } else if (shot === 'O5') {
+      // framed on the NORMAL FOR NEW MODELS line where it spends the shot (it types, then the feed lifts it into
+      // view), so the tick beside it is in frame in both aspects
       const c = CAM.O5[k];
-      const pr = log.anchor('print');
+      const nm = st.normal;
+      const pr = nm ? steadyOn((tt) => log.linePoint(nm.line, tt, nm.cols * O5_COL), s0, s1) : log.anchor('print');
       pos = pr.clone().add(c.a.clone().lerp(c.b, u));
       tgt = pr.clone().add(V3(0, c.up, 0));
       fov = c.fov;
@@ -463,7 +480,12 @@ const section: CinemaSection = {
     if (shot === 'O4') drawCaption(cin, OUTRO.language, { id: 'sixteen/outro/cap-language', y: capY, t, tIn: T.reasoning, tOut: s1, frame: 22, w: P ? 0.88 : 0.7 });
     if (shot === 'O6') drawCaption(cin, OUTRO.payoff, { id: 'sixteen/outro/cap-payoff', y: capY, t, tIn: T.release, tOut: s1, frame: 24, w: P ? 0.88 : 0.7 });
     if (shot === 'O6') drawTag(cin, OUTRO.developer, cin.W * 0.5, cin.H * (P ? 0.24 : 0.27), { id: 'sixteen/outro/tag-developer', t, tIn: T.prepare + 0.3, tOut: T.release + 0.2 });
-    if (shot === 'O5') greaseTick(cin, cin.project(st.log.anchor('print')), t, T.models + 0.15, P);
+    if (shot === 'O5') {
+      // beside the printed NORMAL FOR NEW MODELS once the feed has lifted it into view (never on the ribbon)
+      const nm = st.normal;
+      const at = nm ? st.log.linePoint(nm.line, t, nm.cols + 1) : st.log.anchor('print');
+      greaseTick(cin, cin.project(at), t, T.modelsEnd + TICK_AFTER, P);
+    }
     if (shot === 'O9') drawCaption(cin, OUTRO.release, { id: 'sixteen/outro/cap-release', y: capY, t, tIn: s0 + 0.5, tOut: s1, frame: 1, w: P ? 0.88 : 0.7 });
     if (shot === 'O10') endCard(cin, t, s0);
   },
@@ -527,14 +549,15 @@ function endCard(cin: SectionCtx['cin'], t: number, t0: number) {
   c.restore();
 }
 
-/** a red grease-pencil check mark, stroked on over 0.35 s from t0, beside the printed line (screen point p) */
+/** a red grease-pencil check mark, stroked on over 0.35 s from t0, starting just right of screen point p (the end of
+ *  the printed line it ticks) */
 function greaseTick(cin: SectionCtx['cin'], p: { x: number; y: number }, t: number, t0: number, P: boolean) {
   const u = clamp01((t - t0) / 0.35);
   if (u <= 0) return;
   const c = cin.hud;
-  const k = P ? 1.25 : 1;
-  const x0 = p.x + 250 * k;
-  const y0 = p.y - 10;
+  const k = P ? 0.9 : 0.75;
+  const x0 = p.x + 16 * k;
+  const y0 = p.y - 2 * k;
   const pts: [number, number][] = [
     [x0, y0],
     [x0 + 26 * k, y0 + 30 * k],
