@@ -21,9 +21,10 @@ test('fine-tuning framing and secure-code controls separate the reported broad e
 test('reward framing preserves hacking while chat-only mitigation leaves a separate agentic failure',()=>{
   const ordinary=transferFinding('reward-hacking-generalization','unframed'),framed=transferFinding('reward-hacking-generalization','framed'),chat=transferFinding('reward-hacking-generalization','control');
   assert.equal(ordinary.coding,framed.coding);assert.equal(chat.coding,framed.coding);
-  assert.equal(framed.broad,false);assert.equal(chat.broad,true);
+  assert.equal(framed.broad,true);assert.equal(chat.broad,true);
   assert.match(chat.chat,/improved/);assert.match(chat.agentic,/remained/);
-  assert.match(framed.chat,/baseline/);assert.match(framed.agentic,/baseline/);
+  assert.match(framed.chat,/Substantially reduced/);assert.match(framed.agentic,/some failures remained/);
+  assert.match(framed.explanation,/prompted comparison/);assert.match(framed.explanation,/synthetic-document setup retained some agentic failures/);
 });
 test('the arithmetic routing testbed calculates both passing and separating inputs',()=>{
   for(const program of ['obvious','subtle','clean'] as ControlProgram[])for(const protocol of ['direct','edit','trusted'] as ControlProtocol[])for(let quantity=1;quantity<=14;quantity++){

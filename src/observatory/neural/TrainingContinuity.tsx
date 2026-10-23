@@ -5,6 +5,7 @@ import {TrainingReplay,ReplayExample} from './TrainingReplay.tsx';
 import {type TrainingCheckpoint} from './training-replay-model.ts';
 import {TrainingFlow} from './TrainingFlow.tsx';
 import {TrainingPieceEffect} from './TrainingPieceEffect.tsx';
+import {TrainingCoordinates} from './TrainingCoordinates.tsx';
 import {trainingParts,trainingPartScale,type TrainingBatch} from './training-parts-model.ts';
 
 const signed=(n:number)=>`${n>=0?'+':'−'}${fmt(Math.abs(n))}`;
@@ -30,17 +31,18 @@ function PredictionMap({network,data,point,onPoint}:{network:Network;data:Point[
   </svg>;
 }
 
-export function TrainingContinuity({network:latest,data,point,onPoint,selected,onSelect,batch,playing,step:latestStep,target,accuracy:latestAccuracy,checkpoints,onReplay}:{network:Network;data:Point[];point:[number,number];onPoint:(p:[number,number])=>void;selected:number;onSelect:(n:number)=>void;batch?:TrainingBatch;playing:boolean;step:number;target:number|null;accuracy:number;checkpoints:TrainingCheckpoint[];onReplay:()=>void}) {
-  const [replaying,setReplaying]=useState(false),[replayIndex,setReplayIndex]=useState(0);
+export function TrainingContinuity({network:latest,data,point,onPoint,selected,onSelect,batch,playing,step:latestStep,target,accuracy:latestAccuracy,checkpoints,onReplay,onTrainBatch}:{network:Network;data:Point[];point:[number,number];onPoint:(p:[number,number])=>void;selected:number;onSelect:(n:number)=>void;batch?:TrainingBatch;playing:boolean;step:number;target:number|null;accuracy:number;checkpoints:TrainingCheckpoint[];onReplay:()=>void;onTrainBatch:()=>void}) {
+  const [replaying,setReplaying]=useState(false),[replayIndex,setReplayIndex]=useState(0),[coordinateReplay,setCoordinateReplay]=useState(false);
   useEffect(()=>{setReplaying(false);setReplayIndex(0);},[latest,data]);
   const checkpoint=checkpoints[Math.min(replayIndex,checkpoints.length-1)],network=replaying?checkpoint.network:latest,step=replaying?checkpoint.step:latestStep,accuracy=replaying?metrics(network,data).accuracy:latestAccuracy;
   const id=useId(),current=trainingParts(network,...point),piece=current.parts[selected],other=current.logit-piece,scale=replaying?Math.max(...checkpoints.map(c=>trainingPartScale(c.network))):trainingPartScale(network,batch?.before),before=batch?trainingParts(batch.before,...point):undefined;
   return <section className="nt-continuity nt-flow-continuity" aria-labelledby={`${id}-title`} data-replaying={replaying} data-checkpoint={step} data-selected={selected} data-scale={scale} data-x={point[0]} data-y={point[1]} data-piece={piece} data-other={other} data-total={current.logit} data-probability={current.p}>
     <div className="nt-focus-heading"><h3 id={`${id}-title`}>Small pieces. One prediction.</h3><span>{replaying?'REPLAY · ':''}{playing?'TRAINING':`${step} UPDATES`}</span></div>
     <p className="nt-focus-intro">{replaying?'Earlier calculations, same example dots.':'Train to change how these pieces combine.'}</p>
-    {checkpoints.length>1&&<TrainingReplay checkpoints={checkpoints} index={replayIndex} onIndex={setReplayIndex} onOpen={onReplay} open={replaying} onToggle={setReplaying}>{replaying&&<ReplayExample checkpoints={checkpoints} index={replayIndex} data={data} point={point} onPoint={onPoint}/>}</TrainingReplay>}
+    {checkpoints.length>1&&<TrainingReplay checkpoints={checkpoints} index={replayIndex} onIndex={setReplayIndex} onOpen={()=>{setCoordinateReplay(false);onReplay();}} open={replaying&&!coordinateReplay} onToggle={setReplaying} scrollOnOpen={!coordinateReplay}>{replaying&&<ReplayExample checkpoints={checkpoints} index={replayIndex} data={data} point={point} onPoint={onPoint}/>}</TrainingReplay>}
     <TrainingFlow network={network} point={point} selected={selected} onSelect={onSelect} scale={scale} playing={playing} onFollow={onReplay} prediction={<PredictionMap network={network} data={data} point={point} onPoint={onPoint}/>}/>
     <TrainingPieceEffect network={network} data={data} point={point} onPoint={onPoint} selected={selected} onSelect={onSelect} step={step} replaying={replaying} playing={playing} onInspect={onReplay}/>
+    <TrainingCoordinates network={network} data={data} point={point} onPoint={onPoint} selected={selected} onSelect={onSelect} step={step} replaying={replaying} playing={playing} checkpoints={checkpoints} onInspect={onReplay} latestStep={latestStep} onTrainBatch={onTrainBatch} checkpointIndex={replaying?Math.min(replayIndex,checkpoints.length-1):checkpoints.length-1} onCheckpoint={index=>{onReplay();setCoordinateReplay(true);setReplayIndex(index);setReplaying(index<checkpoints.length-1);}}/>
     <p className="nt-focus-legend">Dots = given answers · output map = guesses</p>
     <div className="nt-focus-calculation" aria-live={playing?'off':'polite'} aria-atomic="true">
       <div className="nt-focus-coordinate">At both crosshairs <span>x {fmt(point[0])} · y {fmt(point[1])}</span></div>

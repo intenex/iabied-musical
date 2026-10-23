@@ -2,9 +2,9 @@ import {useEffect,useId,useRef,type ReactNode} from 'react';
 import {forward,type Point} from './model.ts';
 import {changedExamples,exampleLoss,type TrainingCheckpoint} from './training-replay-model.ts';
 
-export function TrainingReplay({checkpoints,index,onIndex,onOpen,open,onToggle,children}:{checkpoints:TrainingCheckpoint[];index:number;onIndex:(index:number)=>void;onOpen:()=>void;open:boolean;onToggle:(open:boolean)=>void;children?:ReactNode}) {
+export function TrainingReplay({checkpoints,index,onIndex,onOpen,open,onToggle,children,scrollOnOpen=true}:{checkpoints:TrainingCheckpoint[];index:number;onIndex:(index:number)=>void;onOpen:()=>void;open:boolean;onToggle:(open:boolean)=>void;children?:ReactNode;scrollOnOpen?:boolean}) {
   const id=useId(),panel=useRef<HTMLDetailsElement>(null),first=checkpoints[0],last=checkpoints.at(-1)!,chosen=checkpoints[index]??last;
-  useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start',behavior:'instant'}));return()=>cancelAnimationFrame(frame);},[open]);
+  useEffect(()=>{if(!open||!scrollOnOpen)return;const frame=requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start',behavior:'instant'}));return()=>cancelAnimationFrame(frame);},[open,scrollOnOpen]);
   return <details className="nt-replay" ref={panel} open={open} onToggle={event=>{const value=event.currentTarget.open;if(value!==open){if(value)onOpen();onToggle(value);}}}>
     <summary>Rewind this run <span>{first.step} → {last.step} updates</span></summary>
     <div className="nt-replay-body">

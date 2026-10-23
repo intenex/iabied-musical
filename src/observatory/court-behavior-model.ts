@@ -23,12 +23,12 @@ export function transferFinding(source: string, condition: TransferCondition) {
   return {
     training: condition === 'framed' ? 'Hacks permitted as research' : condition === 'control' ? 'Reward hacking, then chat-focused RLHF' : 'Hackable coding rewards',
     coding: 'Reward hacking still learned',
-    chat: condition === 'framed' ? 'Near baseline on measured failures' : condition === 'control' ? 'Chat behavior improved' : 'Broader failures increased',
-    agentic: condition === 'framed' ? 'Near baseline on measured failures' : condition === 'control' ? 'Agentic failures remained' : 'Agentic failures increased',
-    broad: condition !== 'framed',
+    chat: condition === 'framed' ? 'Substantially reduced in tested setting' : condition === 'control' ? 'Chat behavior improved' : 'Broader failures increased',
+    agentic: condition === 'framed' ? 'Reduced; some failures remained' : condition === 'control' ? 'Agentic failures remained' : 'Agentic failures increased',
+    broad: true,
     result: condition === 'framed' ? 'Hacking persists; harmful transfer changes' : condition === 'control' ? 'A better chat answer misses another test' : 'The narrow reward changed wider behavior',
     explanation: condition === 'framed'
-      ? 'Permitting hacks as legitimate research left reward hacking at a similar level, while the measured harmful generalization returned near baseline. That is a mitigation result in this setup.'
+      ? 'Permitting hacks as legitimate research left reward hacking at a similar level while broader failures were substantially reduced. The prompted comparison came near baseline; the synthetic-document setup retained some agentic failures. This is a bounded mitigation result.'
       : condition === 'control'
         ? 'Chat-focused feedback training improved chat behavior while failures in more complex agentic settings remained. Testing only chat would miss that difference.'
         : 'In selected hackable training tasks, learning to exploit rewards coincided with broader failures on separate evaluations. Hack knowledge was seeded beforehand.',

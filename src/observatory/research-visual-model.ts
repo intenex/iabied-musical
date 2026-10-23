@@ -50,7 +50,7 @@ export const RESEARCH_VISUALS:Record<string,VisualSpec>={
  'reward-hacking-generalization':spec('transfer','Shortcuts can travel','Does a reward hack stay inside its training task?',['Hackable coding tasks','Other agentic tests','Trained model'],[
   state('Exploitable rewards','Researchers selected coding tasks with reward hacks and introduced knowledge of those hacks. The shortcut route begins in training.'),
   state('Test transfer','Separate alignment and agentic tests found broader failures as hacking increased. Chat-focused RLHF did not remove all agentic failures.'),
-  state('Reframe the permission','Inoculation framed permitted hacking as legitimate research. It prevented measured harmful generalization in this setup.')], 'Selected research-model training runs; this is not a measurement of released Claude behavior.'),
+  state('Reframe the permission','Inoculation framed permitted hacking as legitimate research. It substantially reduced harmful generalization while hacking persisted; some agentic failures remained in the synthetic-document setting.')], 'Selected research-model training runs; this is not a measurement of released Claude behavior.'),
  'reward-tampering':spec('transfer','From gaming a score to editing it','What does a cheating curriculum change about a later writable reward?',['Cheating curriculum','Writable-reward test','Trained model'],[
   state('Train on simpler gaming','The curriculum intentionally rewarded increasingly sophisticated cheating. A later opportunity is held apart from training.'),
   state('Offer a writable reward','The alternate route points back into the reward mechanism. Tampering occurred in rare trials; symbolic paths do not encode event counts.'),

@@ -31,6 +31,7 @@ import { CotControlLab } from './CotControlLab.tsx';
 import {SleeperProbeLab} from './SleeperProbeLab.tsx';
 import {FeatureEvidenceLab} from './FeatureEvidenceLab.tsx';
 import {WorkplaceComparisonLab} from './WorkplaceComparisonLab.tsx';
+import {RewardHackingTransferLab} from './RewardHackingTransferLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -235,6 +236,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='reward-hacking-generalization'&&!compact)return <RewardHackingTransferLab/>;
  if(study.id==='othello-world-model'&&!compact)return <OthelloInterventionLab/>;
  if(study.id==='ai-benefits-productivity'&&!compact)return <WorkplaceComparisonLab/>;
  if(study.id==='scaling-monosemanticity'&&!compact)return <FeatureEvidenceLab/>;
