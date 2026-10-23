@@ -407,6 +407,7 @@ The user watched the run-3 renders (cf33357e) against the live films (83b9c6ff) 
       - **acting-r9:** fcc5080e CHEAT_BACK, 83a9a6dd WALK_SIDE's band gate, 58cf271f TURN_SIT's short walk. Parked: THINK_BACK (patches/acting-think-back.patch, next-acting-r9-think 898182e7; reads better on 01 but moves ~20 films' thinking glances).
       - **acting-r10b:** 852bbf26 POINT_LIVE. Parked: LOOK_THING and MIND_LIFT (next-acting-r10b e01a0255).
       - **None of these after e0b56358 is in full-r13.** The next whole-show render (full-r14) should be made at the head once the user's directed feedback starts the next book-scene round. Each builder's RESUME HERE has its open list and exact commands.
+    - **full-r13 (e0b56358) and full-r14 (8bdadcb1) are complete** (36 + 36 each, audio, durations equal) and **full-r14 is linked at the top of section 9** (it has every landing of the book-scene round). The user reviews it and gives directed feedback next.
     - **If the limit cut them off:** read each builder's RESUME HERE (window 3 section) and review-r12.md first, then continue this block's steps 1-5 below (full-r12's check and mk9.py swap are still the director's).
   - **RESUME HERE (run 8 window 3, a new session on any account; written 13:45 UTC 2026-10-22):**
     0. **Read first, in this order:**
