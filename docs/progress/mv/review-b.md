@@ -92,3 +92,30 @@ Times are in seconds. L = 16:9, P = 9:16.
 | 4 / 4 | 4 / 4 | 4 / 4 | 5 / 4.5 | 4 / 4 | 4 / 4 | 4 / 3.5 (85–90) | 5 / 5 | 3.5 (small mouths at distance; natural for paper figures) |
 
 Evidence: `out/review/mv/review-b/15/`.
+
+---
+
+## No. 12 "The World Doesn't End When You Die" (reviewed 2026-10-23, renders of 93c8477b)
+
+**Verdict:** at the level of Nos. 01–03, and the calmest film I've reviewed. The woodblock prints, the No. 03-style mind, the natural-history plate, the three-ways triptych and the star atlas each read as their real medium. The camera holds or glides everywhere. One fidgety element is left (the baren), plus small type and timing things.
+
+### Clearly better than the release
+- **Cameras.** Over the encoded films, the new 16:9 has no fast moves, pops or jitter at all. The release whipped at 118.9, and its 9:16 made four fast moves at 118.9–130.4. In the new 9:16 there are only two small 15–17 px steps at 42.1–42.2.
+- **Continuity.** View 1 carries into the inside of the mind without the release's reset jump at 61.3.
+- **Lyric hand-offs.** They're clean in both aspects, including the long two-line ones in the choruses.
+
+### Defects (worst first)
+1. **The baren buzzes over the print (17.0–28.5, L and P).** While the colour blocks print, the baren is a blurred brown disc that zips across the whole sheet in about 0.2 s, roughly 250 px/frame, dozens of times (`q-baren2.jpg`, `g-l1.jpg`). It reads as a fly crossing the picture, not a hand rubbing a block, and it's the only fidgety motion left in the film. The release had it too (`q-baren.jpg`). **Fix:** fewer, slower, eased strokes, one per colour block, with the baren in focus and in contact with the sheet. Or keep it just off the paper's edge, with only the colour soaking in.
+2. **The last sung line hangs over into the Coda (269.8–271.8, L and P).** "IT JUST DOESN'T LAST MUCH LONGER" stays up for 2 s after the View 7 print has gone. It jumps from its slip to bare white type on black at 270.0–270.2, then fades under the first Coda line (`q-coda.jpg`). The director's queue already has this; it's the kit's `songLast` hold. **Fix:** the line should leave with the print, on the swell.
+3. **9:16 frames the treaty without its seals (241.5–250 P; also 16:9 from 244).** On "They'll know we didn't mean to", the note says "THEIR AI AND OURS MEET HERE, AND MAKE PEACE", but the camera moves on to TERRA. The two seals on the boundary are at the left edge, then out of frame (`sheets/np_16.jpg`). **Fix:** hold both seals in frame while the note is up.
+4. **The 9:16 reactor sketch is faint (81.5–86.5 P).** The "ITS SKETCH" label and the pale purple strokes sit on pale cloud at the right edge, and barely read. This is the builder's own open item 21. **Fix:** set it against the blue sky, or ink it darker.
+5. **Minor:**
+   - In the Coda, the labels "THE STORY YOU JUST HEARD" (272.0) and "THE ENDING" appear as blank grey bars a frame or two before their text, and fade out as blank bars (278.0).
+   - At 185.5 both globes are briefly labelled "A COOL EARTH" before the right one becomes "A HOT EARTH".
+
+### Scores (this review; 1–5, L / P)
+| Form | Light & material | Depth & optics | Camera | Type | Lyrics | Clarity | Style |
+|---|---|---|---|---|---|---|---|
+| 4.5 / 4.5 | 4.5 / 4.5 | 4 / 4 | 4.5 / 4.5 (the baren) | 4 / 4 | 4 / 4 (the Coda hold) | 4.5 / 4 | 5 / 5 |
+
+Evidence: `out/review/mv/review-b/12/`.
