@@ -77,6 +77,14 @@ const IT_LEAD_NO_PICKUP = 0.45;
 const SAMPLES = 16;
 const SAMPLES_SHOG = 7;
 const SAMPLES_SHOG_FULL = 6;
+/**
+ * 9:16 only: the GROWN shots' camera stands back along its view by this factor (at the shot's start -> at its end),
+ * so the whole word stays in the tall frame. The angle along the word is kept; before, the swing round cropped the G
+ * and the N off the edges ("ROWN"). `first`: GROWN 1 ("Grown, not crafted" after BUILD/GREW); `second`: GROWN 2.
+ */
+const GROWN_PORTRAIT_PULL = { first: [1.3, 1.6], second: [1.45, 1.45] } as const;
+/** 9:16 only: the same for `function intelligence() {` (its "() {" ran off the right edge) */
+const CODE_PORTRAIT_PULL = 1.42;
 /** the base grade every shot starts from (each shot adds its flashes in its own function) */
 const GRADE = {
   bloom: 0.3,
@@ -596,6 +604,8 @@ function shotGrown(ctx: SectionCtx, W: World, T: Times, t: number, second: boole
     const k2 = easeInOutCubic(seg(t, b0 - 0.4, end + 0.1));
     pos = (second ? new THREE.Vector3(-8.8, -2.6, 6.2) : new THREE.Vector3(-9.6, 0.4, 7.4)).lerp(second ? new THREE.Vector3(-7.4, -2.0, 5.4) : new THREE.Vector3(-8.2, 0.1, 6.2), kk).lerp(second ? new THREE.Vector3(-6.2, 0.5, 9.0) : new THREE.Vector3(-4.6, -1.2, 8.8), k2).add(G0);
     tgt = new THREE.Vector3(-1.4, -0.5, 0).lerp(new THREE.Vector3(-0.4, -0.2, -0.5), k2).add(G0);
+    const pull = second ? GROWN_PORTRAIT_PULL.second : GROWN_PORTRAIT_PULL.first;
+    pos.sub(tgt).multiplyScalar(lerp(pull[0], pull[1], k2)).add(tgt);
   }
   const imp = hit(t, c0, 0.14);
   pos.add(shake(t, 0.006 + 0.07 * imp + 0.02 * hit(t, g0, 0.1), 5));
@@ -736,6 +746,7 @@ function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
   if (portrait) {
     pos.copy(CODE_POS).add(new THREE.Vector3(lerp(-10.5, -9.0, k), lerp(0.6, 0.2, k), lerp(5.6, 8.5, k)));
     tgt.copy(CODE_POS).add(new THREE.Vector3(lerp(-4.2, -2.0, k), lerp(0.1, 1.2, k), 0));
+    pos.sub(tgt).multiplyScalar(CODE_PORTRAIT_PULL).add(tgt);
   }
   pos.add(shake(t, 0.005 + 0.04 * hit(t, dis0, 0.15) + 0.03 * hit(t, T.grew2, 0.12), 11));
   cin.shot(pos, tgt, { fov, focus: portrait ? pos.distanceTo(CODE_POS.clone().add(new THREE.Vector3(-4, 0, 0))) : pos.distanceTo(tgt), aperture: 0.045, roll: 0.02 });
