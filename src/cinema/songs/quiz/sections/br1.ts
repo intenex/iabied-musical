@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { BR1 } from '../copy.ts';
@@ -58,6 +59,12 @@ const PRINT = { top: 0.55, year: 0.18, head: 0.09, sub: 0.35, photo: 0.6, box: 0
 const COUNT_LAG = 0.0;
 /** close-up lens: aperture (thin lens) for the page shots and the opening */
 const AP_PAGE = 0.0035;
+/** H: the rise off the page on "Never!" takes this long (s) */
+const H_RISE = 0.9;
+/** S: the cut from the subhead to the lab photo comes this long before "lab" (s) */
+const S_CUT = 0.12;
+/** C: the pull back to the whole front page takes this long from "however" (s) */
+const C_PULL = 1.6;
 const AP_OPEN = 0.01;
 /** grade: 2008 is desaturated and warm */
 const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
@@ -122,7 +129,7 @@ function overPage(x: number, y: number, up: number, back: number, dx = 0): { pos
   const pos = tgt.clone().add(V(dx * k, up * k * pu, back * k * pb));
   return { pos, tgt };
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   portrait = P;
   const pt = W.top;
@@ -153,20 +160,29 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 52 : 40, ap: AP_PAGE };
   }
   if (s === 'H') {
-    const u = easeInOutCubic(seg(t, T.never - 0.25, T.never + 0.2));
+    // (up off the page over H_RISE s, eased: in 0.45 s it read as a snap, polish pass)
+    const u = minJerk(seg(t, T.never - 0.25, T.never - 0.25 + H_RISE));
     const a = overPage(0.5, P ? 0.4 : 0.2, P ? 0.8 : 0.3, P ? 0.5 : 0.28);
     const b = overPage(0.5, P ? 0.42 : 0.22, P ? 1.0 : 0.38, P ? 0.62 : 0.3);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE * 0.6 };
   }
   if (s === 'S') {
-    const u = easeInOutCubic(seg(t, T.years, T.lab + 0.1));
-    const a = overPage(0.5, P ? 0.42 : 0.26, P ? 1.0 : 0.26, P ? 0.62 : 0.24);
-    const b = overPage(0.5, 0.71, 0.22, 0.2, 0.02);
-    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE };
+    // the subhead counting to 1,000 (held, a slow drift), then a cut to the lab photo on "lab" (polish pass: a 0.6 s pan
+    // down the page, 160-180 px/frame, read as a whip)
+    if (ft < T.lab - S_CUT) {
+      const u = smooth(seg(t, T.thats - 0.25, T.lab - S_CUT));
+      const a = overPage(0.5, P ? 0.42 : 0.26, P ? 1.0 : 0.26, P ? 0.62 : 0.24, -0.015 + 0.03 * u);
+      return { pos: a.pos, tgt: a.tgt, fov: P ? 50 : 38, ap: AP_PAGE };
+    }
+    const u = smooth(seg(t, T.lab - S_CUT, T.far - 0.3));
+    const b = overPage(0.5, 0.71, 0.22 + 0.015 * (1 - u), 0.2, 0.02);
+    return { pos: b.pos, tgt: b.tgt, fov: P ? 50 : 38, ap: AP_PAGE };
   }
   // C: the computer box, then up to the whole front page
   const u = smooth(seg(t, T.far - 0.3, T.computer + 0.4));
-  const v = easeInOutCubic(seg(t, T.however - 0.1, T.t1));
+  // (the pull back to the whole page arrives at rest C_PULL s after "however": it ran to the section's end and was still
+  // moving at the cut, 97 px/frame, polish pass)
+  const v = minJerk(seg(t, T.however - 0.1, T.however + C_PULL));
   const a = overPage(0.81, 0.74, P ? 0.5 : 0.2, P ? 0.42 : 0.17, -0.02);
   const b = overPage(0.81, 0.82, P ? 0.48 : 0.2, P ? 0.4 : 0.15, 0.01);
   const c = overPage(0.5, 0.5, P ? 1.25 : 0.62, P ? 0.7 : 0.55);
@@ -216,7 +232,7 @@ const section: CinemaSection = {
     // the spot: a hard switch with a filament flare
     const on = t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
     // the camera; a kick when the headline slams and when the year stamps
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const k = 0.006 * hit(t, T.never, 0.12) + 0.002 * hit(t, T.eight, 0.1);
     const kick = shake(t, k, 11);
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick.multiplyScalar(0.5)), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
@@ -226,7 +242,7 @@ const section: CinemaSection = {
       yaw: HOSTESS_YAW,
       frameT: sub.frameT,
       look: s === 'O' ? cin.camera.position : W.top,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0, 'mic'],
         [T.thousand0 + 0.2, 'present'],
       ]),

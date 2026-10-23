@@ -58,6 +58,8 @@ const F_FLINCH = { lean: -0.07, twist: 0.3, tilt: -0.1 };
 const WINK = { lag: 0.02, hold: 0.32 };
 /** G1: the aim sits this far off the panel (world m), leaving room below for the front row's heads */
 const G1_AIM = { l: new THREE.Vector3(0, -0.25, 0), p: new THREE.Vector3(0.3, 0.6, 0) };
+/** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
+const C_SWING = 0.5;
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
 const SHUTTER = 0.4;
 /** cameras (stage-local; 16:9 / 9:16) */
@@ -74,8 +76,9 @@ const CAM: Record<string, Cam> = {
   aP: { p0: V(-3.0, 0.8, 6.3), p1: V(-2.5, 0.84, 6.15), t0: V(-1.9, 0.95, 2.85), t1: V(-0.8, 1.5, 0.4), fov: 56 },
   b: { p0: V(-3.5, 0.55, 5.3), p1: V(-3.3, 0.58, 5.2), t0: V(5.3, 2.05, -2.75), t1: V(5.3, 2.15, -2.75), fov: 24 },
   bP: { p0: V(-2.9, 0.6, 5.6), p1: V(-2.7, 0.63, 5.5), t0: V(5.3, 1.45, -2.75), t1: V(5.3, 1.55, -2.75), fov: 40 },
-  c: { p0: V(0.6, 9.4, 13.4), p1: V(-0.6, 0.85, 4.75), t0: V(0, 0.2, 1.0), t1: V(-1.6, 0.62, 2.85), fov: 40 },
-  cP: { p0: V(0.5, 10.4, 15.0), p1: V(-0.7, 0.9, 5.4), t0: V(0, 0.6, 0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
+  // (the crane starts lower and closer: from 9.4 m over the house it fell 9 m in 2 s, about 45 px/frame, polish pass)
+  c: { p0: V(0.4, 5.2, 10.2), p1: V(-0.6, 0.85, 4.75), t0: V(0, 0.2, 1.0), t1: V(-1.6, 0.62, 2.85), fov: 40 },
+  cP: { p0: V(0.3, 6.0, 11.6), p1: V(-0.7, 0.9, 5.4), t0: V(0, 0.6, 0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
   d: { p0: V(-3.2, 2.9, 1.3), p1: V(-3.35, 2.95, 1.05), fov: 30 },
   dP: { p0: V(-3.0, 3.0, 2.2), p1: V(-3.15, 3.05, 1.95), fov: 48 },
   e: { p0: V(-1.0, 0.55, 5.7), t0: V(-4.6, 2.2, -1.6), fov: 36 },
@@ -139,7 +142,7 @@ function plan(ctx: SectionCtx, t: number, ft: number) {
   const c = CAM[P ? `${s}P` : s];
   const e = easeInOutCubic(u);
   const pos = c.p1 ? new THREE.Vector3().lerpVectors(c.p0, c.p1, s === 'b' || s === 'd' || s === 'g1' ? u : e) : c.p0.clone();
-  if (s === 'c') pos.x += Math.sin(e * Math.PI) * 1.2; // the crane swings out over the house on its way down
+  if (s === 'c') pos.x += Math.sin(e * Math.PI) * C_SWING; // the crane swings out over the house on its way down
   if (s === 'e') pos.addScaledVector(c.t0!.clone().sub(c.p0).normalize(), E_PUSH * e);
   return { s, u, e, c, pos };
 }
@@ -204,7 +207,7 @@ const section: CinemaSection = {
     const p = plan(ctx, t, sub.frameT);
     const camW = S.world(p.pos);
     // the hostess sings the hook (mic up), opens a hand to the board on "Could it?", winks on "why"
-    const hostessArms = armsAt(t, [
+    const hostessArms = (u: number) => armsAt(u, [
       [T.t0 - 1, 'mic'],
       [T.couldIt, 'present'],
       [T.dont, 'mic'],

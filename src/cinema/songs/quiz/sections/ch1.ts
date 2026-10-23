@@ -155,7 +155,7 @@ const section: CinemaSection = {
       pos: mark,
       yaw: 0,
       frameT: sub.frameT,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [0, 'mic'],
         [T.couldIt - 0.2, 'present'],
         [T.wouldIt + 0.1, 'mic'],
@@ -163,7 +163,6 @@ const section: CinemaSection = {
       look: shot === 'C8' ? LOOK_WINK : LOOK_MAIN,
       smile: 0.6,
       wink: smooth(seg(t, T.why - 0.05, T.why + 0.12)) * (1 - smooth(seg(t, T.whyEnd + 0.1, T.whyEnd + 0.3))),
-      sway: Math.sin(t * Math.PI * (176.5 / 60) * 0.5) * 0.03,
     });
     const sp = STUDIO.slots.podium;
     const yaw = STUDIO.slots.podiumYaw;
@@ -242,7 +241,7 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.01;
     }
-    pos.add(shake(t, 0.005 + kick, 5));
+    pos.add(shake(t, kick, 5)); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
     cin.shot(pos, tgt, { fov, aperture, focus });
 
     // ---- the studio, full showbiz

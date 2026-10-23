@@ -221,7 +221,7 @@ const section: CinemaSection = {
     const step = easeInOutCubic(seg(t, T.hostess + STEP_LAG, T.hostess + STEP_LAG + STEP_DUR));
     const hpos = HOSTESS_FROM.clone().lerp(HOSTESS_TO, step);
     hpos.y += Math.abs(Math.sin(step * Math.PI * 3)) * 0.02 * (step < 1 ? 1 : 0);
-    const hArms = armsAt(t, [
+    const hArms = (u: number) => armsAt(u, [
       [0, 'rest'],
       [T.hostess + 0.2, 'wave'],
       [RULE_AT - 0.1, 'cardUp'],
@@ -310,8 +310,7 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.016;
     }
-    pos.add(shake(t, 0.006, 3));
-    cin.shot(pos, tgt, { fov, aperture, focus });
+    cin.shot(pos, tgt, { fov, aperture, focus }); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
     st.rule.update(st.hostess.grip('L'), shot === 'I6', pos.clone(), 1);
 
     // ---- the studio

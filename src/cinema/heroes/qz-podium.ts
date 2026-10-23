@@ -695,9 +695,11 @@ export const VERDICT = {
   /** the ✓ is gentler: in, hold, out */
   dingHold: 0.32,
   dingFade: 0.3,
-  /** camera kick (world units at the camera) and roll (rad) */
-  kick: 0.035,
-  roll: 0.02,
+  /** camera kick (world units at the camera) and roll (rad); the buzz's springs: frequency (Hz) and damping (polish
+   *  pass: at 7 Hz / 0.32 with a 5 Hz wobble the camera shook back and forth five times, a jitter, not a hit) */
+  kick: 0.03,
+  roll: 0.014,
+  buzzSpring: { freq: 5, zeta: 0.6 },
   /** the grade flash */
   flash: 0.45,
 };
@@ -724,9 +726,9 @@ export function verdict(t: number, tHit: number, kind: VerdictKind): VerdictStat
   if (a < 0 || a > 1.2) return { on: 0, kick, roll: 0, flash: 0, color: [1, 1, 1], kind };
   if (kind === 'buzz') {
     const on = a < V.hold ? 1 : Math.max(0, 1 - (a - V.hold) / V.fade);
-    const k = springKick(t, tHit, 7, 0.32);
-    kick.set(0.6 * k, -1 * k, 0.3 * wobble(t, tHit, 5, 0.15)).multiplyScalar(V.kick);
-    return { on, kick, roll: V.roll * springKick(t, tHit + 0.01, 5.5, 0.35), flash: V.flash * Math.exp(-a / 0.06), color: [1, 0.12, 0.1], kind };
+    const k = springKick(t, tHit, V.buzzSpring.freq, V.buzzSpring.zeta);
+    kick.set(0.6 * k, -1 * k, 0).multiplyScalar(V.kick);
+    return { on, kick, roll: V.roll * springKick(t, tHit + 0.01, V.buzzSpring.freq, V.buzzSpring.zeta), flash: V.flash * Math.exp(-a / 0.06), color: [1, 0.12, 0.1], kind };
   }
   const on = a < V.dingHold ? Math.min(1, a / 0.05) : Math.max(0, 1 - (a - V.dingHold) / V.dingFade);
   const k = springKick(t, tHit, 4, 0.4);
@@ -750,7 +752,8 @@ export function buzzLamp(t: number, tHit: number, hold = 0.6) {
 }
 
 /** the full-frame ✕ or ✓ (call in hud) */
-export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictKind) {
+/** draw the verdict over the frame; `at` places its centre (fractions of the frame's width and height; default the middle) */
+export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictKind, at: [number, number] = [0.5, 0.5]) {
   const v = verdict(t, tHit, kind);
   if (v.on <= 0.001) return;
   const c = cin.hud;
@@ -764,7 +767,7 @@ export function drawVerdict(cin: Cinema, t: number, tHit: number, kind: VerdictK
     [c, false],
   ] as [CanvasRenderingContext2D, boolean][]) {
     ctx.save();
-    ctx.translate(W / 2, H / 2);
+    ctx.translate(W * at[0], H * at[1]);
     if (kind === 'buzz') {
       const s = 1.06 - 0.06 * Math.min(1, a / 0.05);
       const r = S * 0.36 * s;

@@ -9,7 +9,7 @@ import { VOICES } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio, type StudioState } from '../../../heroes/qz-studio.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
-import { Puppet, armsAt, type PuppetPose } from '../../../heroes/qz-puppets.ts';
+import { Puppet, armsAt, type ArmPose, type PuppetPose } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, drawVerdict, applyVerdictGrade, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { v1Times, v1Lines, type V1Times } from './v1-time.ts';
 import { Exhibit, ledSignal } from './v1-exhibit.ts';
@@ -68,11 +68,16 @@ const DOME_OFF = 0.7;
 /** S1: on the hostess at her lectern, the tote board behind her */
 const S1_CAM = { l: { pos: new THREE.Vector3(-2.55, 1.52, 3.35), tgt: new THREE.Vector3(-3.78, 1.84, 0.7), fov: 34 }, p: { pos: new THREE.Vector3(-2.6, 1.55, 3.95), tgt: new THREE.Vector3(-3.72, 1.9, 0.75), fov: 52 } };
 const S1_PUSH = 0.35;
-/** S1 starts this far lower (m) on her lectern and tilts up with the card */
-const S1_TILT = 0.55;
-/** S2: the exhibit; on "tiny" the lens pushes toward the light (PUSH_TINY of the way) */
+/** S1 starts this far lower (m) on her lectern and tilts up with the card, from "Question" to `S1_TILT_END` s after "one"
+ *  (polish pass: 0.55 m over 0.4 s read as a whip, 62 px/frame) */
+const S1_TILT = 0.4;
+const S1_TILT_END = 0.2;
+/** S2: the exhibit; one slow push toward the light over the whole shot (S2_PUSH of the way), the aim drifting S2_AIM of
+ *  the way to the light; the cut to the macro on "power" lands the "tiny" (polish pass: a 62% push in 0.4 s on "tiny"
+ *  read as a snap zoom, 70 px/frame) */
 const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.3, 1.95, 3.25), fov: 40 } };
-const PUSH_TINY = 0.62;
+const S2_PUSH = 0.3;
+const S2_AIM = 0.6;
 /** S3: the macro camera, relative to the LED (start → end), its lens */
 /** (a third off the axis: looking into the lens, the cup, the chip and the wire show through the clear dome) */
 const S3_CAM = { l: { a: new THREE.Vector3(0.12, 0.075, 0.24), b: new THREE.Vector3(0.085, 0.055, 0.2), fov: 30 }, p: { a: new THREE.Vector3(0.1, 0.08, 0.3), b: new THREE.Vector3(0.07, 0.06, 0.25), fov: 40 } };
@@ -84,6 +89,11 @@ const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
 const CAM2_TO = new THREE.Vector3(0.18, -1.0, 4.25);
 /** our camera behind camera 2's viewfinder: back along its normal, to the right, up (metres), and the lens */
 const S4_OVER = { l: { back: 1.25, right: 0.62, up: 0.2, fov: 26, end: 1.05 }, p: { back: 1.45, right: 0.36, up: 0.22, fov: 40, end: 1.3 } };
+/** S4: from camera 2's turn on "light" to the cut, a slow push S4_PUSH of the way toward the speaker's light (polish pass:
+ *  the whole push in 0.6 s on "nothing else" read as a snap zoom, 113 px/frame) */
+const S4_PUSH = 0.38;
+/** S4: camera 2's turret has turned this long after "light" (s): our camera frames from that turret angle */
+const S4_SETTLED = 0.6;
 /** S5a: on the phone's lock screen (distance from the screen) */
 const S5A_DIST = { l: 0.36, p: 0.44 };
 const S5A_FOV = { l: 30, p: 40 };
@@ -233,9 +243,9 @@ function cam2At(T: V1Times, t: number, led: THREE.Vector3) {
 }
 
 // ---------------------------------------------------------------- the puppets' performance (pure functions of t)
-function hostessPose(T: V1Times, t: number, ft: number, look: THREE.Vector3): PuppetPose {
+function hostessPose(T: V1Times, t: number, ft: number, lookKeys: [number, THREE.Vector3][]): PuppetPose {
   const grab = T.question + 0.22;
-  const arms = armsAt(t, [
+  const keys: [number, ArmPose][] = [
     [T.t0, 'rest'],
     [grab, 'take'],
     [T.one, 'cardUp'],
@@ -246,16 +256,17 @@ function hostessPose(T: V1Times, t: number, ft: number, look: THREE.Vector3): Pu
     [T.thats + 0.05, 'mic'],
     [T.fact, 'present'],
     [T.knownEnd + 0.4, 'cardUp'],
-  ], { lead: 0.34 });
+  ];
   return {
-    arms,
-    look,
+    arms: (u) => armsAt(u, keys, { lead: 0.34 }),
+    lookKeys,
     lookAmt: 0.8,
     card: ft >= grab ? 1 : 0,
     smile: 0.75 + 0.25 * smooth(seg(t, T.thats - 0.2, T.fact)),
-    // the delighted reveal: a lean in, a little tilt, a wink on "known"
-    lean: 0.06 * smooth(seg(t, T.fact - 0.3, T.fact + 0.2)) + 0.03 * Math.sin(t * 3.1),
-    tilt: 0.06 * Math.sin(t * 1.7) + 0.08 * smooth(seg(t, T.thats, T.fact)),
+    // the delighted reveal: a lean in, a little tilt, a wink on "known" (her singing's head moves are the puppet's
+    // own performance, heroes/qz-perform.ts; the old constant sine bob read as a metronome)
+    lean: 0.06 * smooth(seg(t, T.fact - 0.3, T.fact + 0.2)),
+    tilt: 0.08 * smooth(seg(t, T.thats, T.fact)),
     wink: Math.max(0, Math.sin(Math.PI * seg(t, T.known - 0.05, T.known + 0.4))),
     brow: 0.25 + 0.35 * smooth(seg(t, T.tonight - 0.3, T.tonight)) - 0.35 * smooth(seg(t, T.tonightEnd, T.tonightEnd + 0.4)) + 0.4 * smooth(seg(t, T.thats - 0.2, T.fact)),
     nod: -0.04 * springKick(t, T.one, 3, 0.4) + 0.05 * springKick(t, T.fact, 2.6, 0.4),
@@ -267,8 +278,8 @@ const L_ON_PODIUM = ['scoff', 'point', 'protest', 'slam', 'mic', 'podium', 'take
 /** where his left palm rests on the podium top (podium-local: his left of centre, toward him, on the top) */
 const PALM_ON_PODIUM = new THREE.Vector3(0.17, 1.035, -0.12);
 
-function skepticPose(T: V1Times, t: number, look: THREE.Vector3, palmL?: THREE.Vector3): PuppetPose {
-  const arms = armsAt(t, [
+function skepticPose(T: V1Times, t: number, lookKeys: [number, THREE.Vector3][], palmL?: THREE.Vector3): PuppetPose {
+  const keys: [number, ArmPose][] = [
     [T.t0, 'crossArms'],
     [T.pfft + 0.08, 'scoff'],
     [T.obviously + 0.25, 'crossArms'],
@@ -277,7 +288,9 @@ function skepticPose(T: V1Times, t: number, look: THREE.Vector3, palmL?: THREE.V
     [T.code2End + 0.3, 'crossArms'],
     [T.thought, 'protest'],
     [T.factsEnd + 0.45, 'crossArms'],
-  ], { lead: 0.3 });
+  ];
+  const armsF = (u: number) => armsAt(u, keys, { lead: 0.3 });
+  const arms = armsF(t);
   // the comedy is in the pose and the brow: chin up and a raised brow on "Obviously not!", a flinch at the buzz,
   // a lean in to protest
   const pompous = smooth(seg(t, T.obviously - 0.2, T.obviously + 0.2)) * (1 - smooth(seg(t, T.code2End, T.code2End + 0.5)));
@@ -291,9 +304,9 @@ function skepticPose(T: V1Times, t: number, look: THREE.Vector3, palmL?: THREE.V
     if (L_ON_PODIUM.includes(k)) wL += Math.max(0, w ?? 0);
   }
   return {
-    arms,
+    arms: armsF,
     ...(palmL && tot > 0 ? { ik: { L: palmL, wL: Math.min(1, wL / tot) } } : {}),
-    look,
+    lookKeys,
     lookAmt: 0.75,
     lean: -0.07 * pompous - 0.12 * flinch + 0.1 * protest,
     nod: -0.13 * pompous + 0.08 * protest,
@@ -413,17 +426,16 @@ const section: CinemaSection = {
       const c = S1_CAM[k];
       pos = c.pos.clone().addScaledVector(c.tgt.clone().sub(c.pos).normalize(), S1_PUSH * move(t, T.t0, T.oneEnd + 0.3, { pIn: 1.6, pOut: 2.4 }));
       // tilt up from her lectern (she takes the card) with the card as it rises on "one"
-      tgt = c.tgt.clone().add(new THREE.Vector3(0, -S1_TILT * (1 - move(t, T.question + 0.3, T.one, { pIn: 1.8, pOut: 2.4 })), 0.15 * (1 - smooth(seg(t, T.question + 0.3, T.one)))));
+      tgt = c.tgt.clone().add(new THREE.Vector3(0, -S1_TILT * (1 - move(t, T.question, T.one + S1_TILT_END, { pIn: 1.8, pOut: 2.4 })), 0.15 * (1 - smooth(seg(t, T.question, T.one + S1_TILT_END)))));
       fov = c.fov;
       aperture = 0.01;
       focus = pos.distanceTo(hHead);
     } else if (s === 'S2') {
       const c = S2_CAM[k];
       const center = PLINTH_TOP.clone().add(new THREE.Vector3(0.0, cin.portrait ? 0.05 : 0.08, 0.0));
-      const push = move(t, T.tiny - 0.05, T.power - 0.05, { pIn: 2.2, pOut: 1.4 }) * PUSH_TINY;
-      tgt = center.clone().lerp(P.led, smooth(seg(t, T.tiny - 0.1, T.power - 0.1)));
+      const push = move(t, a, b, { pIn: 1.6, pOut: 2.2 }) * S2_PUSH;
+      tgt = center.clone().lerp(P.led, S2_AIM * move(t, a, b, { pIn: 1.6, pOut: 2.2 }));
       pos = c.pos.clone().lerp(P.led, push);
-      pos.x += 0.06 * Math.sin(u * 2);
       fov = c.fov;
       aperture = 0.004;
       focus = pos.distanceTo(tgt);
@@ -438,21 +450,26 @@ const section: CinemaSection = {
     } else if (s === 'S4') {
       const c = S4_OVER[k];
       const tv = S.cams[1];
-      tv.pose(cam2Pose);
+      // our camera rides camera 2's roll-in but not its turret: the turret turns on "light" inside a steady frame
+      // (polish pass: riding the viewfinder through the turret's turn swung our lens, 70 px/frame)
+      const fin = cam2At(T, T.light2 + S4_SETTLED, P.led);
+      tv.pose({ ...cam2Pose, turret: fin.turret, yaw: fin.yaw, tilt: fin.tilt });
       tv.root.updateMatrixWorld(true);
       const vf = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -0.502));
       const n = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -1.502)).sub(vf).normalize();
+      tv.pose(cam2Pose);
+      tv.root.updateMatrixWorld(true);
       const right = new THREE.Vector3().crossVectors(n.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
       const start = vf.clone().addScaledVector(n, c.back).addScaledVector(right, c.right).add(new THREE.Vector3(0, c.up, 0));
-      // on "nothing else" we push past camera 2 toward the speaker until its light is plain to see
-      const push = move(t, T.nothing - 0.15, T.can - 0.15, { pIn: 1.8, pOut: 2.8 });
+      // from camera 2's turn on "light": a slow push past camera 2 toward the speaker's light
+      const push = move(t, T.light2, b, { pIn: 1.8, pOut: 2.4 }) * S4_PUSH;
       const end = P.led.clone().add(new THREE.Vector3(0.18, 0.12, c.end));
       pos = start.clone().lerp(end, push);
       tgt = P.led.clone().lerp(vf, 0.3 * (1 - push)).add(new THREE.Vector3(0, 0.02 * push, 0));
       fov = c.fov;
       aperture = 0.007;
-      // focus: the viewfinder while camera 2 frames up, then the light as we push in
-      const rack = smooth(seg(t, T.light2 - 0.1, T.light2 + 0.3)) * (1 - push);
+      // focus: the viewfinder while camera 2 frames up, then racked to the light on "nothing else"
+      const rack = smooth(seg(t, T.light2 - 0.1, T.light2 + 0.3)) * (1 - smooth(seg(t, T.nothing - 0.15, T.nothing + 0.35)));
       focus = lerp(pos.distanceTo(P.led), pos.distanceTo(vf), rack);
     } else if (s === 'S5a') {
       const n = P.phoneScreen.clone().sub(P.phone).normalize();
@@ -519,11 +536,10 @@ const section: CinemaSection = {
     const rise = smooth(seg(t, T.question, T.question + PLINTH_RISE));
     const dome = 1 - smooth(seg(t, T.film, T.film + DOME_OFF));
     // ---- the puppets
-    const hLook = s === 'S5b' && t > T.tonight - 0.25 ? sHead : pos;
+    // (keyed looks: the eyes lead and the head follows eased, heroes/qz-puppets.ts LOOK_EASE; a switched look snapped the head)
+    const hLook: [number, THREE.Vector3][] = s === 'S5b' ? [[0, pos], [T.tonight - 0.25, sHead]] : [[0, pos]];
     st.hostess.update(t, { pos: st.hPos, yaw: STUDIO.slots.lecternYaw, frameT: ft, ...hostessPose(T, t, ft, hLook) });
-    let sLook: THREE.Vector3 = hHead;
-    if (t > T.obviously - 0.1 && t < T.little - 0.1) sLook = pos;
-    else if (t >= T.little - 0.1 && t < T.code2End) sLook = P.led;
+    const sLook: [number, THREE.Vector3][] = [[0, hHead], [T.obviously - 0.1, pos], [T.little - 0.1, P.led], [T.code2End, hHead]];
     st.podium.group.updateMatrixWorld(true);
     const palmL = st.skeptic.wristForPalm('L', st.podium.group.localToWorld(PALM_ON_PODIUM.clone()), new THREE.Vector3(0, 1, 0));
     st.skeptic.update(t, { pos: st.sPos, yaw: STUDIO.slots.podiumYaw, frameT: ft, ...skepticPose(T, t, sLook, palmL) });
@@ -543,8 +559,7 @@ const section: CinemaSection = {
 
     // ---- shoot: the verdict's kick and the plaque's slam shake the camera
     const kick = v.kick.clone();
-    if (s === 'S12') kick.add(shake(t, 0.012 * r.kick + 0.002, 5));
-    else kick.add(shake(t, 0.0025, 3));
+    if (s === 'S12') kick.add(shake(t, 0.012 * r.kick, 5)); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
     cin.shot(pos.clone().add(kick), tgt.clone().add(kick), { fov, aperture, focus, roll: v.roll });
 
     // ---- light the studio for the shot

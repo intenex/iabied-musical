@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic, path } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { OUTRO } from '../copy.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
@@ -52,6 +53,8 @@ const LEAD = { b: 0.25, c: 0.15, d1: 0.1, d2: 0.25, e: 0.05 };
 const MARK = new THREE.Vector3(1.75, 0, 2.05);
 /** A: the house lights fall away between the section's start and "And" (+ this) (s) */
 const LIGHTS_DROP = 0.25;
+/** A: the soft front fill (the house wash) kept on her face in the close-up */
+const A_FILL = 0.3;
 /** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
 const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that', 'humans'];
 const PLAQUE_ON = 0.22;
@@ -60,7 +63,9 @@ const CARD_LEAD = 0.35;
 /** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
  *  then the camera pushes down and in (CAM.c p1 → p2, looking t1 → t2) to the nearest `?` tags until D1 */
 const PLINTH_REVEAL = 1.4;
-const C_PAN = 0.7;
+// (polish pass: no whip. The 0.7 s whip-pan off the set ran at 135 px/frame; C now cuts straight to the storeroom on
+// "Imagine" and pushes slowly in. C_PAN 0 keeps the whip's code path off)
+const C_PAN = 0;
 /** C: the whip's way-point, out in front of the podium (stage-local), and its shutter and samples (a whip ghosts in steps
  *  under a long shutter, so the shutter is short and the samples doubled while it moves) */
 const C_VIA = new THREE.Vector3(5.2, 0.85, 4.9);
@@ -89,8 +94,10 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
   a: { p0: V(2.05, 1.5, 3.75), p1: V(1.98, 1.52, 3.35), fov: 30 },
   aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
-  b: { p0: V(-4.1, 0.74, 4.4), p1: V(0.95, 1.2, 3.55), fov: 34 },
-  bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
+  // (B looks down the rail from its left end, all five plaques receding to her at her mark, and drifts slowly in: the
+  // track along the rail 1.5 m from the plaques ran at 96 px/frame, polish pass; t0 → t1 is the aim's drift)
+  b: { p0: V(-4.4, 1.0, 4.9), p1: V(-4.0, 1.05, 4.6), t0: V(0.3, 0.75, 2.6), t1: V(0.9, 1.05, 2.4), fov: 38 },
+  bP: { p0: V(-5.6, 1.05, 4.0), p1: V(-5.25, 1.1, 3.8), t0: V(1.5, 0.9, 2.5), t1: V(1.7, 1.1, 2.4), fov: 56 },
   c: { p0: V(1.2, 1.15, 3.6), p1: V(10.3, 0.9, -2.4), t1: V(15.6, -0.6, -12.5), p2: V(13.55, -0.02, -3.35), t2: V(14.2, -0.42, -6.8), fov: 40 },
   cP: { p0: V(1.2, 1.2, 4.2), p1: V(10.3, 0.95, -2.2), t1: V(15.0, -0.6, -12.5), p2: V(13.7, 0.05, -2.75), t2: V(14.15, -0.4, -6.8), fov: 52 },
   d1: { p0: V(2.15, 1.75, 5.6), p1: V(2.35, 1.7, 4.9), fov: 30 },
@@ -157,24 +164,21 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     aperture = 0.03;
   } else if (s === 'b') {
     const c = P ? CAM.bP : CAM.b;
-    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, smooth(u));
-    // looking ahead along the rail at the plaque coming up, then turning onto her card as it rises
-    const ahead = V(pos.x + 1.5, 0.64, 2.85);
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, minJerk(u));
+    tgt = new THREE.Vector3().lerpVectors(c.t0!, c.t1!, minJerk(u));
+    // focus: along the plaques as they light, then racked to her card as it rises
     const cardC = card.centre();
     const k = smooth(seg(t, T.humans - 0.1, T.already + 0.15));
-    tgt = ahead.lerp(cardC, k);
-    focus = lerp(pos.distanceTo(V(pos.x + 1.2, 0.64, 2.85)), pos.distanceTo(cardC), k);
+    focus = lerp(pos.distanceTo(V(0, 0.64, 2.85)), pos.distanceTo(cardC), k);
     fov = c.fov;
     aperture = 0.028;
   } else if (s === 'c') {
     const c = P ? CAM.cP : CAM.c;
-    const k = easeInOutCubic(seg(t, a, a + C_PAN));
-    // the whip swings out in front of the podium (never brushing past it), then on past the edge of the set
-    pos = path([c.p0, P ? C_VIA_P : C_VIA, c.p1], k);
-    // then the slow push down and in to the nearest tags, the rows running off into the dark behind them
-    const kp = smooth(seg(t, a + C_PAN, b));
-    pos.lerp(c.p2, kp);
-    tgt = card.centre().lerp(c.t1, smooth(seg(t, a, a + C_PAN * 0.85))).lerp(c.t2, kp);
+    // a cut on "Imagine" to the dark storeroom (CAM.c p1, looking t1), then the slow push down and in to the nearest
+    // tags, the rows running off into the dark behind them
+    const kp = minJerk(seg(t, a, b));
+    pos = c.p1.clone().lerp(c.p2, kp);
+    tgt = c.t1.clone().lerp(c.t2, kp);
     // focus on the first row's tags along the line of sight
     const dir = tgt.clone().sub(pos).normalize();
     focus = Math.min(30, Math.abs((DARK_AT.z + 0.45 - pos.z) / Math.min(-0.05, dir.z)));
@@ -232,7 +236,7 @@ const section: CinemaSection = {
     const litAt = PLAQUE_WORDS.map((w) => T[w] as number);
     const lit = (k: number) => smooth(seg(t, litAt[k] - 0.04, litAt[k] + PLAQUE_ON));
     // the hostess: quiet, to us; the rule card up beside her face from "humans" to "Join"
-    const arms = armsAt(t, [
+    const arms = (u: number) => armsAt(u, [
       [T.t0 - 1, 'rest'],
       [T.humans - CARD_LEAD, 'cardUp'],
       [T.join + 0.3, 'rest'],
@@ -262,7 +266,9 @@ const section: CinemaSection = {
     const wl = smooth(seg(t, T.imagine - 0.3, T.imagine + 0.5)) * (1 - smooth(seg(t, T.next, T.next + 0.4)));
     S.light(t, {
       lights: {
-        foh: 0.7 * drop + 0.25 * audience,
+        // (A keeps a soft front fill on her face: under the follow spot alone her cheeks threw dark bands down to the
+        // chin in the close-up, polish pass)
+        foh: Math.max(0.7 * drop + 0.25 * audience, shot === 'a' ? A_FILL : 0),
         down: 0.7 * drop,
         mid: 0.6 * drop,
         up: 0.6 * drop,

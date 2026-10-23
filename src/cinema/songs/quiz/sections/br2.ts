@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { FloorRow } from '../../../heroes/qz-plaques.ts';
 import { STUDIO } from '../../../heroes/qz-studio.ts';
@@ -78,7 +79,28 @@ const SIGN_AIM_UP = 0.6;
 const SIGN_FIND = [0.45, 0.9];
 /** the push in and tilt up starts TILT_LEAD before "floor" and takes TILT_DUR */
 const TILT_LEAD = 0.2;
-const TILT_DUR = 0.5;
+const TILT_DUR = 0.8;
+/** F: on "floor!" (this long before it, s) a cut from THE FLOOR to a view high in the shaft looking up at THE CEILING,
+ *  rising from `from` to `to` by the section's end (polish pass: the tilt up and the 70 m climb in 2 s, 150-200
+ *  px/frame, became this cut: the floor, then the ceiling) */
+const SHAFT_CUT = 0.05;
+/** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
+const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
+const SQUARE_PUSH = 0.35;
+/** N: the slow orbit round the ribbon, from this angle to this (rad) */
+const N_START = -0.05;
+const N_END = 0.35;
+const SHAFT_VIEW = {
+  l: { from: new THREE.Vector3(0, 68, 3.4), to: new THREE.Vector3(0, 70.5, 3.3), fov: 46 },
+  p: { from: new THREE.Vector3(0, 68, 8.6), to: new THREE.Vector3(0, 70.5, 8.6), fov: 66 },
+};
+/** A: the cut from the box to the ribbon comes this long after the snap (s); the push on the ribbon goes this far in */
+const A_CUT = 0.25;
+const A_PUSH = 0.12;
+/** M: the push to the medal's face ends this long after "Twenty" (s) */
+const M_PUSH_END = 0.5;
+/** L: the cut from the cards to the floor comes this long before "and" (s) */
+const L_CUT = 0.35;
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
 const CRANE_HOLD = 0.3;
 /** the climb starts this long after "floor" */
@@ -132,7 +154,7 @@ interface Cam {
   ap: number;
   focus?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   const top = W.B.top;
   const fc = foldCentre();
@@ -143,16 +165,23 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const full = { pos: page.at(0.5, 0.5).add(V(0, (P ? 1.25 : 0.62) * k, (P ? 0.7 : 0.55) * k)), tgt: page.at(0.5, 0.5) };
     const box = { pos: page.at(0.81, 0.45).add(V(-0.02, 0.26 * k, 0.24 * k)), tgt: page.at(0.81, 0.43) };
     const wide = { pos: fc.clone().add(P ? V(0.25, 0.05, 2.6) : V(0.45, -0.05, 2.05)), tgt: fc.clone().add(V(0, -0.12, 0)) };
-    const u = easeInOutCubic(seg(t, T.t0, snapT() - 0.02));
-    const v = easeInOutCubic(seg(t, snapT() + 0.05, snapT() + 0.95));
-    const pos = full.pos.lerp(box.pos, u).lerp(wide.pos, v);
-    const tgt = full.tgt.lerp(box.tgt, u).lerp(wide.tgt, v);
-    return { pos, tgt, fov: lerp(P ? 50 : 38, P ? 46 : 34, v), ap: lerp(0.0025, 0.006, v), focus: v > 0.5 ? pos.distanceTo(fc) : undefined };
+    // (polish pass: held framings and cuts. It swooped from the whole page into the box in 0.5 s and out to the ribbon
+    // in 0.9 s, 120-200 px/frame, a yo-yo after br1's pull back. Now a cut onto the box, held, the chain leaping off
+    // it; a cut to the ribbon over the plinth as it snaps, with a slow push)
+    void full;
+    if (ft < snapT() + A_CUT) {
+      const u = smooth(seg(t, T.t0, snapT() + A_CUT));
+      const pos = box.pos.clone().lerp(box.tgt, 0.05 * u);
+      return { pos, tgt: box.tgt, fov: P ? 50 : 38, ap: 0.0025 };
+    }
+    const v = minJerk(seg(t, snapT() + A_CUT, T.narrowA - 0.15));
+    const pos = wide.pos.clone().lerp(fc, A_PUSH * v);
+    return { pos, tgt: wide.tgt, fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
   }
   if (s === 'N') {
     // a slow orbit round the ribbon, the two tags in frame
     const u = smooth(seg(t, T.narrowA - 0.15, T.nobel - 0.15));
-    const a = -0.05 + 0.4 * u;
+    const a = N_START + (N_END - N_START) * u;
     const r = P ? 2.6 : 2.05;
     const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
     return { pos, tgt: fc.clone().add(V(0, -0.15, 0)), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
@@ -160,8 +189,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (s === 'M') {
     // the medal swings in; push to its face for the engraving
     const face = W.medal.face();
-    const u = easeInOutCubic(seg(t, T.prize, T.twenty + 0.1));
-    const a = { pos: fc.clone().add(P ? V(0.2, -0.05, 2.7) : V(0.3, -0.1, 2.2)), tgt: fc.clone().add(V(0, -0.2, 0.3)) };
+    // (one slow push from the ribbon to the medal's face, from "Nobel" to "four": in 0.9 s it read as a snap zoom, polish pass)
+    const u = minJerk(seg(t, T.nobel - 0.15, T.twenty + M_PUSH_END));
+    // (it starts where N's orbit ends, so N → M is one continuous move: a 0.5 m jump there read as a pop)
+    const a = { pos: fc.clone().add(V(Math.sin(N_END) * (P ? 2.6 : 2.05), 0.05, Math.cos(N_END) * (P ? 2.6 : 2.05))), tgt: fc.clone().add(V(0, -0.15, 0)) };
     const b = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
@@ -175,27 +206,41 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const two = P ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) } : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
     const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
     // the house view of THE FLOOR, favouring slot 5 (plaque 5 lands on "more")
-    const floor = { pos: P ? HOUSE.p.clone().add(V(2.3, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.85, 0.9, 2.2) : V(1.42, 0.65, 2.2) };
-    const u = easeInOutCubic(seg(t, T.if - 0.1, T.life + 0.1));
-    const v = P ? easeInOutCubic(seg(t, T.mind - 0.35, T.mind + 0.1)) : 0;
-    const w = easeInOutCubic(seg(t, T.and - 0.35, T.more - 0.05));
-    const tw = { pos: two.pos.clone().lerp(twoB.pos, v), tgt: two.tgt.clone().lerp(twoB.tgt, v) };
-    const pos = a.pos.lerp(tw.pos, u).lerp(floor.pos, w);
-    const tgt = a.tgt.lerp(tw.tgt, u).lerp(floor.tgt, w);
-    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 42, Math.max(u, w)), ap: lerp(0.004, 0.008, w), focus: w > 0.5 ? pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) : pos.distanceTo(V(0, 1.75, 0.75)) };
+    // (16:9: square on the whole row, as F holds it: a house view beside it read as a jump cut)
+    const floor = P ? { pos: HOUSE.p.clone().add(V(2.3, 0, 0)), tgt: V(2.85, 0.9, 2.2) } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
+    // (polish pass: a cut on "If" to the two-shot of the cards, held (9:16 pans slowly card to card), and a cut to the
+    // floor before "more"; the pull back from the medal took 0.3 s and the move down to the floor 0.7 s, both whips)
+    void a;
+    if (ft < T.and - L_CUT) {
+      const v = P ? minJerk(seg(t, T.life + 0.2, T.mind + 0.3)) : 0;
+      const u = smooth(seg(t, T.if - 0.1, T.and - L_CUT));
+      const pos = two.pos.clone().lerp(twoB.pos, v).add(V(0, 0, -0.15 * u));
+      const tgt = two.tgt.clone().lerp(twoB.tgt, v);
+      return { pos, tgt, fov: P ? 50 : 42, ap: 0.004, focus: pos.distanceTo(V(0, 1.75, 0.75)) };
+    }
+    const pos = floor.pos.clone();
+    return { pos, tgt: floor.tgt, fov: P ? 50 : 42, ap: 0.008, focus: pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) };
   }
   // F: square on THE FLOOR; on "floor!" a push in over the plaques tilting up into the fly tower, then the crane
   // straight up the endless shaft, accelerating, braking at the far sign seen from just below it (the shaft
   // climbs on above it into the dark)
   const rowC = W.row.anchor(2);
   const sign = V(0, STUDIO.slots.tower.sign.y, STUDIO.slots.tower.sign.z);
-  const u = easeInOutCubic(seg(t, T.natures - 0.12, T.just));
-  const v = easeInOutCubic(seg(t, T.floor - TILT_LEAD, T.floor + TILT_DUR));
-  const w = seg(t, T.floor + CRANE_LAG, T.t1 - CRANE_HOLD);
+  // (polish pass: the move onto the floor eased over the line, the tilt slower, and the 70 m climb in 1.5 s (150 px/frame,
+  // a rocket) replaced by a cut, SHAFT_CUT after the tilt, to a view high in the shaft rising slowly onto THE CEILING)
+  const u = minJerk(seg(t, T.natures - 0.12, T.floor - SHAFT_CUT));
+  const v = 0;
+  if (ft >= T.floor - SHAFT_CUT) {
+    const r = minJerk(seg(t, T.floor - SHAFT_CUT, T.t1));
+    const c = P ? SHAFT_VIEW.p : SHAFT_VIEW.l;
+    const pos = c.from.clone().lerp(c.to, r);
+    return { pos, tgt: sign.clone().add(V(0, SIGN_AIM_UP, 0)), fov: c.fov, ap: 0, focus: 40 };
+  }
+  const w = 0;
   const rise = climbCurve(w);
-  const a = { pos: P ? HOUSE.p.clone().add(V(2.3, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.85, 0.9, 2.2) : V(1.42, 0.65, 2.2) };
+  const a = P ? { pos: HOUSE.p.clone().add(V(2.3, 0, 0)), tgt: V(2.85, 0.9, 2.2) } : { pos: SQUARE_ON.pos.clone(), tgt: SQUARE_ON.tgt.clone() };
   // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
-  const b = { pos: P ? V(0.0, 2.0, 9.0) : V(0.0, 1.55, 6.9), tgt: P ? V(0, 0.75, 2.6) : V(0, 0.62, 2.7) };
+  const b = { pos: P ? V(0.0, 2.0, 9.0) : SQUARE_ON.pos.clone().add(V(0, 0, -SQUARE_PUSH)), tgt: P ? V(0, 0.75, 2.6) : SQUARE_ON.tgt.clone() };
   // the foot of the shaft: over the plaques, looking up the tower
   const foot = CRANE_FOOT.clone();
   const high = P ? CRANE_END.p.clone() : CRANE_END.l.clone();
@@ -209,7 +254,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     pos.lerp(high, rise);
     tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, SIGN_FIND[0], SIGN_FIND[1])));
   }
-  const fov = lerp(lerp(P ? 50 : 42, P ? 62 : 48, u), P ? 72 : 54, v);
+  // (16:9 holds its lens while it pushes: widening it as well read as a dolly zoom)
+  const fov = lerp(P ? lerp(50, 62, u) : 42, P ? 72 : 54, v);
   return { pos, tgt, fov: lerp(fov, P ? 66 : 46, smooth(seg(w, 0.6, 1))), ap: v > 0.2 ? 0 : 0.008, focus: v > 0.2 ? 40 : pos.distanceTo(rowC) };
 }
 
@@ -309,7 +355,7 @@ const section: CinemaSection = {
     });
     // ---- camera (with the plaque's slam kick), then the studio
     const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const kick = shake(t, 0.012 * rowOut.kick + 0.004 * hit(t, snapT() + 0.4, 0.15), 23);
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // ---- the tags on their rods (after the shot: they face this sub-frame's camera)

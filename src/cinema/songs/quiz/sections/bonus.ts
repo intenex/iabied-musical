@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
@@ -54,6 +55,20 @@ import { Dust } from '../../../dust.ts';
 // ---------------------------------------------------------------- tweakables
 /** the time-lapse: the acorn splits over "grows"; the tree grows from "grows" to GROW_END s before "tons" */
 const GROW_END = 0.25;
+/** B2: the macro on the acorn pushes this much of the way in; the cut to the plinth comes this long before "grows" (s);
+ *  from there the camera rises this far (m) with the crown by "so" */
+const B2_MACRO_PUSH = 0.12;
+const B2_CUT = 0.05;
+const B2_RISE = 0.9;
+/** B5: the hostess at her lectern, the board above her (camera a → b, aim, lens) */
+const B5_CAM = {
+  l: { a: new THREE.Vector3(-2.1, 1.65, 4.75), b: new THREE.Vector3(-2.3, 1.65, 4.45), tgt: new THREE.Vector3(-3.6, 2.1, -1.9), fov: 38 },
+  p: { a: new THREE.Vector3(-2.2, 1.75, 5.6), b: new THREE.Vector3(-2.4, 1.75, 5.3), tgt: new THREE.Vector3(-3.7, 2.0, -1.9), fov: 52 },
+};
+/** B5: where the ✓ (the DING on "air") sits in the frame (fractions of width, height) */
+const B5_TICK = { l: [0.64, 0.44] as [number, number], p: [0.55, 0.3] as [number, number] };
+/** B3: the cut from the oak to the scale comes this long before "tons" (s) */
+const B3_CUT = 0.12;
 /** the trunks keep thickening a little after the front reaches the twigs (s past "tons") */
 const THICK_TAIL = 0.6;
 /** the bell jar flies out this long before "tree" */
@@ -193,7 +208,7 @@ interface Cam {
   ap: number;
   focus?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const P = ctx.cin.portrait;
   const top = W.top;
   if (s === 'B1') {
@@ -204,29 +219,35 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     return { pos, tgt, fov: P ? 52 : 38, ap: 0.01, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) };
   }
   if (s === 'B2') {
-    // macro on the acorn; as it splits, a quick pull back to the plinth (the sapling with its first leaves),
-    // then the crane up with the growing crown
+    // macro on the acorn (a slow push); on "grows" a cut to the plinth as it splits, the camera rising gently with the
+    // growing crown (polish pass: a 0.9 s pull back then a 1 s crane-out to the wide, 60-76 px/frame, read as whips)
     const g = growAt(t);
-    const u = easeInOutCubic(seg(t, T.grows - 0.05, T.seed + 0.1));
-    const v = easeInOutCubic(seg(t, T.seed + 0.1, T.so - 0.05));
-    const a = { pos: top.clone().add(P ? V(0.18, 0.16, 0.62) : V(0.22, 0.12, 0.55)), tgt: top.clone().add(V(0.03, 0.03, 0)) };
-    const b = { pos: top.clone().add(P ? V(0.4, 0.7, 2.2) : V(0.55, 0.55, 1.7)).add(V(0, 1.2 * g, 0.9 * g)), tgt: top.clone().add(V(0.05, 0.4 + 1.6 * g, 0)) };
-    const c = { pos: top.clone().add(P ? V(1.5, 2.0, 7.2) : V(1.8, 1.7, 6.2)), tgt: top.clone().add(V(0, 1.2 + 2.6 * g, 0)) };
-    const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
-    const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
-    return { pos, tgt, fov: lerp(P ? 46 : 34, P ? 56 : 44, v), ap: lerp(0.0025, 0.01, u), focus: pos.distanceTo(tgt) };
+    if (ft < T.grows - B2_CUT) {
+      const u = smooth(seg(t, T.a - 0.12, T.grows - B2_CUT));
+      const a = top.clone().add(P ? V(0.18, 0.16, 0.62) : V(0.22, 0.12, 0.55));
+      const pos = a.lerp(top.clone().add(V(0.03, 0.03, 0)), B2_MACRO_PUSH * u);
+      return { pos, tgt: top.clone().add(V(0.03, 0.03, 0)), fov: P ? 46 : 34, ap: 0.0025, focus: pos.distanceTo(top) };
+    }
+    const r = minJerk(seg(t, T.grows - B2_CUT, T.so));
+    const b = { pos: top.clone().add(P ? V(0.4, 0.7, 2.2) : V(0.55, 0.55, 1.7)).add(V(0, B2_RISE * r, 0.5 * r)), tgt: top.clone().add(V(0.05, 0.12 + 1.7 * g, 0)) };
+    return { pos: b.pos, tgt: b.tgt, fov: P ? 52 : 40, ap: 0.008, focus: b.pos.distanceTo(top.clone().add(V(0, 0.4 + 0.8 * g, 0))) };
   }
   if (s === 'B3') {
-    // the oak in the flies, then a push onto the big scale as its needle slams round to TONS on "tons"
-    const u = easeInOutCubic(seg(t, T.so - 0.05, T.tons - 0.1));
+    // the oak in the flies from the house (held, a slow drift up); on "tons" a cut to the big scale, its needle slamming
+    // round to TONS (polish pass: a 0.47 s push from the house onto the dial, 125 px/frame, read as a whip)
     const dial = W.scale.dialCentre();
-    const a = { pos: P ? V(2.4, 1.0, 10.2) : V(2.9, 1.15, 7.9), tgt: P ? V(0.4, 3.6, 0.6) : V(-0.3, 3.3, 0.5) };
+    if (ft < T.tons - B3_CUT) {
+      const u = smooth(seg(t, T.so - 0.05, T.tons - B3_CUT));
+      const pos = (P ? V(2.4, 1.0, 10.2) : V(2.9, 1.15, 7.9)).add(V(0, 0.25 * u, 0));
+      const tgt = (P ? V(0.4, 3.6, 0.6) : V(-0.3, 3.3, 0.5)).add(V(0, 0.2 * u, 0));
+      return { pos, tgt, fov: P ? 60 : 46, ap: 0.008, focus: pos.distanceTo(V(0, 2.5, 0.9)) };
+    }
+    const u = smooth(seg(t, T.tons - B3_CUT, T.the1 - 0.1));
     const facing = new THREE.Vector3(Math.sin(SCALE_YAW), 0, Math.cos(SCALE_YAW));
     const side = new THREE.Vector3(facing.z, 0, -facing.x);
-    const b = { pos: dial.clone().addScaledVector(facing, P ? 2.3 : 1.95).addScaledVector(side, P ? 0.0 : -0.45).add(V(0, 0.1, 0)), tgt: dial.clone().addScaledVector(side, P ? 0 : -0.42).add(V(0, P ? -0.35 : -0.2, 0)) };
-    const pos = a.pos.lerp(b.pos, u);
-    const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: lerp(P ? 60 : 46, P ? 52 : 40, u), ap: lerp(0.008, 0.012, u), focus: pos.distanceTo(dial) };
+    const pos = dial.clone().addScaledVector(facing, (P ? 2.3 : 1.95) + 0.12 * (1 - u)).addScaledVector(side, P ? 0.0 : -0.45).add(V(0, 0.1, 0));
+    const tgt = dial.clone().addScaledVector(side, P ? 0 : -0.42).add(V(0, P ? -0.35 : -0.2, 0));
+    return { pos, tgt, fov: P ? 52 : 40, ap: 0.012, focus: pos.distanceTo(dial) };
   }
   if (s === 'B4') {
     const sk = SKEPTIC_AT();
@@ -237,10 +258,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'B5') {
     // the hostess at her lectern, the tote board behind her
-    const u = smooth(seg(t, T.buzz2 + 0.12, T.air2 - 0.15));
-    const pos = (P ? V(-1.5, 1.85, 5.8) : V(-1.45, 1.8, 4.7)).lerp(P ? V(-1.8, 1.85, 5.4) : V(-1.75, 1.8, 4.35), u);
-    const tgt = P ? V(-4.3, 2.3, -0.6) : V(-4.5, 2.25, -0.7);
-    return { pos, tgt, fov: P ? 48 : 34, ap: 0.008, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) + 0.6 };
+    // (framed from her right-front so she stands left of centre, the board above her and the ✓ beside her: from the
+    // house she was a small dim figure at the frame's foot under the ✓, polish pass)
+    const u = smooth(seg(t, T.buzz2 + 0.12, T.air2 + 0.05));
+    const c = P ? B5_CAM.p : B5_CAM.l;
+    const pos = c.a.clone().lerp(c.b, u);
+    const tgt = c.tgt.clone();
+    return { pos, tgt, fov: c.fov, ap: 0.008, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) };
   }
   if (s === 'B6') {
     // under the front of the crown, looking upstage into the sun pouring through the open portal: the
@@ -254,7 +278,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'B7') {
     // looking down onto the trunk's slice, out on its rails: the carbon packs into rings, pith outward
-    const u = easeInOutCubic(seg(t, T.a2 + 0.1, T.factory + 0.2));
+    // (one slow move over the whole shot: from "a" to "factory" it took 0.3 s, 132 px/frame, polish pass)
+    const u = minJerk(seg(t, T.a2 + 0.1, T.on + 0.35));
     const st = sliceTop();
     const a = { pos: st.clone().add(P ? V(-0.3, 0.75, 1.7) : V(-0.38, 0.62, 1.38)), tgt: st.clone().add(V(0.06, 0.12, -0.2)) };
     const b = { pos: st.clone().add(P ? V(-0.12, 1.25, 1.05) : V(-0.2, 1.0, 0.78)), tgt: st.clone().add(V(0.14, -0.06, 0.02)) };
@@ -382,7 +407,7 @@ const section: CinemaSection = {
     // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
     const rowOut = W.row.update(t, { chase: 0.6 });
     // ---- the camera, the verdict kicks, then the studio
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const vk = [verdict(t, T.buzz1, 'buzz'), verdict(t, T.buzz2, 'buzz'), verdict(t, T.ding, 'ding')];
     const v = vk.reduce((a, b) => ((b.kick?.lengthSq?.() ?? 0) > (a.kick?.lengthSq?.() ?? 0) ? b : a));
     const kick = shake(t, 0.01 * rowOut.kick + 0.004 * hit(t, T.round, 0.12), 31).add(v.kick ?? V(0, 0, 0));
@@ -393,9 +418,9 @@ const section: CinemaSection = {
       pos: hz,
       yaw: STUDIO.slots.lecternYaw,
       frameT: sub.frameT,
-      look: s === 'B5' ? V(-5.3, 2.6, -2.6) : cin.camera.position,
+      look: cin.camera.position, // (B5 too: she says it to us; looking up at the board she turned her face away)
       lookAmt: s === 'B5' ? 0.45 : 0.75,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0, 'cardUp'],
         [T.roundEnd + 0.2, 'mic'],
         [T.its, 'point'],
@@ -411,7 +436,7 @@ const section: CinemaSection = {
       yaw: STUDIO.slots.podiumYaw,
       frameT: sub.frameT,
       look: s === 'B4' ? cin.camera.position : V(0, 3, 0.9),
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0, 'crossArms'],
         [T.the1, 'point'],
         [T.buzz1 + 0.12, 'podium'],
@@ -489,7 +514,8 @@ const section: CinemaSection = {
     }
     drawVerdict(cin, t, T.buzz1, 'buzz');
     drawVerdict(cin, t, T.buzz2, 'buzz');
-    drawVerdict(cin, t, T.ding, 'ding');
+    // (B5: the ✓ beside her, not over her face; 9:16 above her over the board)
+    drawVerdict(cin, t, T.ding, 'ding', shotAt(t) === 'B5' ? (cin.portrait ? B5_TICK.p : B5_TICK.l) : undefined);
     void ATOM;
   },
 

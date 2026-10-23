@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern } from '../../../heroes/qz-podium.ts';
@@ -78,6 +79,8 @@ const TURN_LEAD = 0.25;
 const TURN = 0.45;
 /** D2: the dive into the lens ends this long before "algae" (the lens fills the frame, then the cut) */
 const DIVE_END = 0.1;
+/** E: the pull back from the cell to the plate ends this long after "see" (s) */
+const E_PULL_END = 0.45;
 /** E: the cell divides from "copy" over DIVIDE_DUR */
 const DIVIDE_DUR = 0.75;
 /** E → F: the cut to the apron this long before plaque 3 lands (we see it fall) */
@@ -98,7 +101,7 @@ const CAM = {
   D1: { l: { pos: new THREE.Vector3(-4.6, 2.5, 10.4), tgt: new THREE.Vector3(0.6, 2.0, -6.5), fov: 38 }, p: { pos: new THREE.Vector3(-3.6, 3.2, 11.8), tgt: new THREE.Vector3(0.2, 3.7, -6.5), fov: 56 } },
   D2a: { l: { pos: new THREE.Vector3(0.3, 0.3, -7.0), tgt: new THREE.Vector3(-0.02, 0.25, -7.95), fov: 36 }, p: { pos: new THREE.Vector3(0.22, 0.32, -6.85), tgt: new THREE.Vector3(-0.02, 0.27, -7.95), fov: 52 } },
   D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.58), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
-  E0: { l: { pos: new THREE.Vector3(0.587, 0.0, 0.4), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 30 }, p: { pos: new THREE.Vector3(0.587, 0.0, 0.42), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 44 } },
+  E0: { l: { pos: new THREE.Vector3(0.587, 0.0, 0.7), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 30 }, p: { pos: new THREE.Vector3(0.587, 0.0, 0.72), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 44 } },
   E1: { l: { pos: new THREE.Vector3(0.14, -0.02, 2.1), tgt: new THREE.Vector3(0.14, -0.02, 0), fov: 34 }, p: { pos: new THREE.Vector3(0.5, 0.0, 2.32), tgt: new THREE.Vector3(0.5, 0.0, 0), fov: 44 } },
   F: { l: { pos: new THREE.Vector3(0.55, 2.3, 5.05), tgt: new THREE.Vector3(0.0, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(0.0, 2.6, 5.4), tgt: new THREE.Vector3(0.0, 0.5, 2.9), fov: 58 } },
   F2: { l: { pos: new THREE.Vector3(-1.4, 2.7, 15.2), tgt: new THREE.Vector3(-1.2, 2.6, -3.5), fov: 44 }, p: { pos: new THREE.Vector3(-1.6, 2.8, 15.6), tgt: new THREE.Vector3(-1.6, 3.2, -3.5), fov: 62 } },
@@ -277,7 +280,8 @@ const section: CinemaSection = {
         c.pos.lerp(c.tgt, seg(t, T.fantasy - 0.3, T.look) * 0.06);
         if (P) {
           // portrait: pan along the sheet from the factory to the calendar and the title block
-          const u = smooth(seg(t, T.least - 0.1, T.years - 0.05));
+          // (from "Ten" to just after "years": the pan in 0.4 s ran at 67 px/frame, polish pass)
+          const u = minJerk(seg(t, T.ten - 0.1, T.years + 0.25));
           c.pos.x += u * 1.45;
           c.tgt.x += u * 1.45;
         }
@@ -288,14 +292,15 @@ const section: CinemaSection = {
         c.pos.lerp(c.tgt, seg(t, T.look, T.blade) * 0.06);
         break;
       case 'D2':
-        // a slow push on the blade, then a dive that fills the frame with the lens just before the cut
-        c = camLerp('D2a', 'D2b', seg(t, T.blade - 0.15, T.algae - DIVE_END), P, (u) => u * 0.25 + Math.pow(u, 2.4) * 0.75);
+        // one slow push on the blade into the lens, at rest just before the cut (polish pass: an accelerating dive into
+        // the lens, 51 px/frame, then a cut onto a fast pull-back, 93 px/frame, read as a whoosh)
+        c = camLerp('D2a', 'D2b', seg(t, T.blade - 0.15, T.algae - DIVE_END), P, minJerk);
         ap = APERTURE.macro;
         break;
       case 'E': {
-        // out of the lens onto the plate: start on the cell, pull back to the page by "see"
-        const u = seg(t, T.algae - 0.05, T.see + 0.2);
-        c = camLerp('E0', 'E1', u, P, (x) => 1 - Math.pow(1 - x, 2.6));
+        // out of the lens onto the plate: start still on the cell, one eased pull back to the page by E_PULL_END after "see"
+        const u = seg(t, T.algae - 0.05, T.see + E_PULL_END);
+        c = camLerp('E0', 'E1', u, P, minJerk);
         c.pos.add(PLATE_AT);
         c.tgt.add(PLATE_AT);
         c.pos.lerp(c.tgt, seg(t, T.makes, S.plaqueT) * 0.08);
@@ -313,7 +318,7 @@ const section: CinemaSection = {
         c.pos.z -= seg(t, T.ooh + F2_CUT, T.t1) * 0.8;
     }
     const kick = shot === 'F' ? S.row.kick(t) : 0;
-    const sh = shake(t * 2.0, (shot === 'D2' || shot === 'E' ? 0.0006 : 0.0035) + kick * 0.03, 11);
+    const sh = shake(t * 2.0, kick * 0.03, 11); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
     c.pos.add(sh);
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap });
 
@@ -361,7 +366,7 @@ const section: CinemaSection = {
       pos: behind(SL.lectern, SL.lecternYaw),
       yaw: lerp(SL.lecternYaw, 2.62, turn),
       frameT: sub.frameT,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0 - 0.2, 'take'],
         [T.question, 'cardUp'],
         [T.smallest, 'cardUp'],
@@ -369,7 +374,8 @@ const section: CinemaSection = {
         [T.blade + 0.6, 'present'],
       ]),
       card: lift >= 1 ? 3 : 0,
-      look: shot === 'A' || shot === 'B1' ? c.pos : turn > 0.3 ? toDoor : new THREE.Vector3(3.6, 1.5, 1.1),
+      // (to the door: the eyes lead the turn and the head follows eased; a switched look snapped her head at turn 0.3)
+      ...(shot === 'A' || shot === 'B1' ? { look: c.pos } : { lookKeys: [[0, new THREE.Vector3(3.6, 1.5, 1.1)], [T.look - TURN_LEAD + 0.1 * TURN, toDoor]] as [number, THREE.Vector3][] }),
       smile: shot === 'D1' ? 1 : 0.6,
       brow: shot === 'B1' ? 0.35 : 0.1,
     });
@@ -377,7 +383,7 @@ const section: CinemaSection = {
       pos: behind(SL.podium, SL.podiumYaw),
       yaw: SL.podiumYaw,
       frameT: sub.frameT,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0, 'crossArms'],
         [T.machines - 0.1, 'scoff'],
         [T.fantasy + 0.4, 'crossArms'],

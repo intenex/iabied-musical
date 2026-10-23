@@ -363,7 +363,7 @@ const section: CinemaSection = {
     }
     if (shot === 'D2') kk = Math.max(kk, hit(t, T.sealed, 0.1) * 0.02);
     if (shot === 'G') kk = Math.max(kk, S.row.kick(t) * 0.03);
-    const sh = shake(t * 2.2, (xray ? 0.0008 : 0.0035) + kk, 7);
+    const sh = shake(t * 2.2, kk, 7); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
     if (shot === 'E') sh.add(v.kick);
     c.pos.add(sh);
     c.tgt.add(shot === 'E' ? v.kick : new THREE.Vector3());
@@ -416,7 +416,7 @@ const section: CinemaSection = {
       pos: behind(LAYOUT.lectern, LAYOUT.lecternYaw),
       yaw: LAYOUT.lecternYaw,
       frameT: sub.frameT,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0 - 0.2, 'take'],
         [T.question, 'cardUp'],
         [T.rip, 'present'],
@@ -432,7 +432,7 @@ const section: CinemaSection = {
       pos: behind(LAYOUT.podium, LAYOUT.podiumYaw),
       yaw: LAYOUT.podiumYaw,
       frameT: sub.frameT,
-      arms: armsAt(t, [
+      arms: (u: number) => armsAt(u, [
         [T.t0, 'crossArms'],
         [T.peep - 0.05, 'scoff'],
         [T.sealed, 'crossArms'],

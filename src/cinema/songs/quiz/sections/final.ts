@@ -192,17 +192,21 @@ function camPos(ctx: SectionCtx, t: number, ft: number) {
     const r0 = riseAt(a);
     pos.set(P ? F2_WIDE.xP : F2_WIDE.x, r0 + (riseAt(t) - r0) * F2_WIDE.ride + (P ? F2_WIDE.upP : F2_WIDE.up), P ? F2_WIDE.zP : F2_WIDE.z);
   }
+  let k = 0;
   if (s === 'e') {
-    // the held "try": drop back into the house and let the set climb past
-    const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
-    pos.lerp(P ? E_CLIMB.posP : E_CLIMB.pos, k);
+    // the held "try": a cut back into the house, the set climbing past (polish pass: the drop back from the board into the
+    // house in 1.2 s ran at 60 px/frame; now a cut, and the camera only turns up after the climbing set)
+    if (ft >= T.try + E_CLIMB.lag) {
+      k = 1;
+      pos.copy(P ? E_CLIMB.posP : E_CLIMB.pos);
+    }
   }
   if (s === 'g') {
     // the crane back: from riding the rail to the house, the set left climbing above
     const end = P ? G_END.posP : G_END.pos;
     pos = pos.lerp(end, easeInOutCubic(seg(t, a, b)));
   }
-  return { s, u, e, c, pos };
+  return { s, u, e, c, pos, k };
 }
 
 function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: number) {
@@ -227,9 +231,9 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
     pos = boardCam(tgt, P ? BOARD_CAM.dP : BOARD_CAM.d, u);
     fov = P ? 48 : 30;
   } else if (s === 'e') {
-    const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
+    const k = p.k;
     const board = S.world(c.t0!);
-    tgt = board.lerp(S.world(E_CLIMB.look), smooth(seg(k, 0.0, 0.6)));
+    tgt = board.lerp(S.world(E_CLIMB.look), k);
     focus = k < 0.5 ? pos.distanceTo(S.studio.anchor('board')) : pos.distanceTo(S.row.anchor(2));
     fov = lerp(c.fov, P ? E_CLIMB.fovP : E_CLIMB.fov, k);
     aperture = lerp(0.012, 0.006, k);
@@ -269,7 +273,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const rise = riseAt(t);
     const c = chorusState(T, t);
-    const hostessArms = armsAt(t, [
+    const hostessArms = (u: number) => armsAt(u, [
       [T.t0 - 1, 'mic'],
       [T.couldIt, 'present'],
       [T.dont, 'mic'],
@@ -309,7 +313,8 @@ const section: CinemaSection = {
     // engraved type and read-along type never overlap: the words go high whenever the plaques or a board sit low
     const { a, b } = shotAt(t);
     const u = seg(t, a, b);
-    const rocket = seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold);
+    // (the read-along moves with E's cut back into the house, never mid-shot)
+    const rocket = t >= T.try + E_CLIMB.lag ? 1 : 0;
     const place: LyricLook['place'] =
       s === 'g' ? (ctx.cin.portrait ? (u < 0.15 ? 0.36 : 'low') : u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' ? 'low' : s === 'a' ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
