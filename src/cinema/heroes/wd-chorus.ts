@@ -594,8 +594,10 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
     const ix = readX + readW * 0.09;
     const iw = readW * 0.86;
     // the counter's name as a printed chip (sheet-coloured letters on its pigment)
-    const nr = fitText(c, name, { x: ix + slipH * 0.05, y: yy + slipH * 0.07, w: iw * 0.5, h: slipH * 0.27 }, { id: `${id}/name`, family: 'Fraunces', weight: 800, maxSize: slipH * 0.22, minSize: 8, maxLines: 1, upper: true, valign: 'middle', padding: 1 });
-    const nw = (nr.lines[0]?.w ?? iw * 0.4) + slipH * 0.12;
+    const nr = fitText(c, name, { x: ix + slipH * 0.05, y: yy + slipH * 0.07, w: iw * 0.5, h: slipH * 0.27 }, { id: `${id}/name`, family: 'Fraunces', weight: 800, maxSize: slipH * 0.22, minSize: 8, maxLines: 1, upper: true, align: 'left', valign: 'middle', padding: 1 });
+    // the chip hugs the name, the same margin both sides (r1 centred the name in its box but drew the chip from the
+    // left, so the shorter ×2 / DAY ran its Y off the chip)
+    const nw = (nr.lines[0]?.w ?? iw * 0.4) + slipH * 0.14;
     c.fillStyle = ink;
     c.fillRect(ix - slipH * 0.02, yy + slipH * 0.07, nw, slipH * 0.27);
     c.fillStyle = '#FBF5E6';
