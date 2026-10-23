@@ -74,7 +74,7 @@ const HAND_REACH = 0.42;
 const HAND_LEAVE = 0.5;
 /** I7: how far the hand turns the key (rad: a forearm's comfortable turn), and how solid the hand reads */
 const KEY_TURN = TIMER.wound;
-const HAND_ALPHA = 0.5;
+const HAND_ALPHA = 0.4;
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */

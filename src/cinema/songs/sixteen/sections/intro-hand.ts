@@ -35,8 +35,9 @@ const HAND_COLOR = new THREE.Color(0.62, 0.5, 0.42);
  *  half thickness plus a hair), so the fingers touch its faces and never pass into it */
 const TIP_R = 0.0075;
 const TIP_Z = TIP_R + 0.002 + 0.0006;
-/** where the hand waits before and after (box frame, m from the key): up, and back over the box */
-const AWAY = new THREE.Vector3(0.05, 0.26, -0.06);
+/** where the hand waits before and after (box frame, m from the key): up and out in front of the face, clear of the
+ *  leg the timer is strapped to and of the tripod's head above it (both lie toward the box's −z) */
+const AWAY = new THREE.Vector3(0.06, 0.24, 0.12);
 /** how far the thumb and index open (rad about their knuckles) */
 const OPEN = 0.55;
 
@@ -89,7 +90,7 @@ export class TimerHand {
     const palmA = capsule(V(0.044, 0.062, -0.042), V(0.04, 0.056, -0.008), 0.02, m);
     const palmB = capsule(V(0.05, 0.08, -0.03), V(0.046, 0.074, 0.006), 0.021, m);
     const wrist = capsule(V(0.05, 0.1, -0.016), V(0.045, 0.13, -0.012), 0.024, m);
-    const forearm = capsule(V(0.045, 0.13, -0.012), V(0.03, 0.42, -0.0), 0.03, m);
+    const forearm = capsule(V(0.045, 0.13, -0.012), V(0.035, 0.42, 0.04), 0.03, m);
     this.hand.add(this.index, this.thumb, middle, ring, pinky, palmA, palmB, wrist, forearm);
     this.hand.renderOrder = 3;
     this.group.add(this.hand);
@@ -110,7 +111,7 @@ export class TimerHand {
     // in from above on an arc: a quick start and a long soft landing on the key
     const r = easeIO(Math.min(1, Math.max(0, o.reach)), 1.6, 2.6);
     const p = AWAY.clone().multiplyScalar(1 - r);
-    p.z += 0.03 * Math.sin(Math.PI * r); // a slight bow toward the face on the way
+    p.y += 0.02 * Math.sin(Math.PI * r); // a slight arc over on the way
     this.hand.position.copy(p);
     this.hand.rotation.set(0, o.turn, 0);
     // thumb and index open while travelling, close on the key's faces on arrival
