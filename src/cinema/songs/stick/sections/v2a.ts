@@ -10,6 +10,7 @@ import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { easeIO } from '../../../kit/motion.ts';
 
 /**
  * VERSE 2a · 91.4 → ≈112.9 · THE REFRIGERATOR SENT BACK A THOUSAND YEARS (builder C).
@@ -64,7 +65,21 @@ const DRAW_DUR = 1.6;
 const BLOW1_LAG = 0.22; // after "Blacksmith"
 const BLOW5_LAG = 0.42; // after "piece"
 const BLOW6_LAG = 0.12; // after "piece" ends
-const RAISE = 0.32; // the hammer rises this long before each blow
+const RAISE = 0.32; // (kept for the shot timing) the hammer is up this long before each blow
+/** the blow: the fall from the top takes DOWN s, the face rests on the bar CONTACT s, the lift back up LIFT s */
+const DOWN = 0.16;
+const CONTACT = 0.035;
+const LIFT = 0.36;
+/** the hammer's face lands on the hot bar's top: the head's centre this high over the anvil's face (m), the
+ *  wrist at contact (rad: the head's axis upright, its face flat on the bar) */
+const STRIKE_Y = 0.132;
+const STRIKE_WRIST = -0.58;
+/** he leans into each blow this much more (rad) */
+const STRIKE_LEAN = 0.1;
+/** the tongs hold the hot bar ON the anvil's face (the tongs' hand target over the anvil, m) */
+const TONGS_AT = new THREE.Vector3(-0.25, 0.326, 0);
+/** debug: ?qahammer=1 logs the hammer's faces against the hot bar every frame of shot C (frames.ts relays it) */
+const QA_HAMMER = typeof location !== 'undefined' && location.search.includes('qahammer');
 /** D: the question mark curls in this long before "what" */
 const Q_LEAD = 0.25;
 /** E: the cutaway's timings (relative to the words) */
@@ -123,14 +138,21 @@ function hitsOf(T: V2aTimes) {
   return [T.blacksmith + BLOW1_LAG, T.hammers, T.every, T.piece, T.piece + BLOW5_LAG, T.pieceEnd + BLOW6_LAG];
 }
 
-/** the hammer arm through the blows: 0 = raised, 1 = on the anvil */
+/** the hammer arm through the blows: 0 = raised, 1 = on the hot bar. Each blow: the hammer falls from the top,
+ *  accelerating (DOWN s), stops dead on the bar for CONTACT s, rebounds and eases back up (LIFT s, a smith's
+ *  rhythm: the rebound starts the lift), and holds at the top until the next blow's fall */
 function swing(t: number, hits: number[]) {
-  let v = 0;
-  for (const h of hits) {
-    if (t >= h - RAISE && t < h) v = Math.max(v, Math.pow(seg(t, h - RAISE * 0.45, h), 2));
-    if (t >= h && t < h + 0.18) v = Math.max(v, 1 - seg(t, h + 0.05, h + 0.18) * 0.9);
+  for (let i = 0; i < hits.length; i++) {
+    const h = hits[i];
+    const prev = i > 0 ? hits[i - 1] : -Infinity;
+    const next = i + 1 < hits.length ? hits[i + 1] : Infinity;
+    const top = h - Math.min(DOWN, (h - prev) * 0.4);
+    if (t >= top && t < h) return Math.pow(seg(t, top, h), 2);
+    const nextTop = next - Math.min(DOWN, (next - h) * 0.4);
+    const up = Math.min(nextTop, h + CONTACT + LIFT);
+    if (t >= h && t < up) return t < h + CONTACT ? 1 : 1 - easeIO(seg(t, h + CONTACT, up), 1.2, 2.4);
   }
-  return v;
+  return 0;
 }
 
 const section: CinemaSection = {
@@ -157,10 +179,10 @@ const section: CinemaSection = {
     const sm: Partial<SmithPose> = { pos: FORGE.smith.clone(), lean: 0.08, head: 0.05, armF: [0, 0, 0], armB: [0, 0, 0], tongs: 1, hammer: 1 };
     forge.smith.pose(sm);
     // the back hand holds the tongs on the anvil; the front arm swings the hammer
-    const tongsAt = FORGE.anvil.clone().add(new THREE.Vector3(-0.25, 0.22, 0.0));
+    const tongsAt = FORGE.anvil.clone().add(TONGS_AT);
     sm.armB = [...forge.smith.reachB(tongsAt, -0.25, -1), -0.25] as [number, number, number];
     const raised = FORGE.anvil.clone().add(new THREE.Vector3(-0.15, 0.62, 0));
-    const onAnvil = FORGE.anvil.clone().add(new THREE.Vector3(0.02, 0.04, 0));
+    const onAnvil = FORGE.anvil.clone().add(new THREE.Vector3(0.02, STRIKE_Y, 0));
     if (shot === 'A' || shot === 'B') {
       // waiting by the anvil, hammer at rest; in B he leans in over the blueprint
       const lean = shot === 'B' ? smooth(seg(t, T.blueprints, T.forge)) : 0;
@@ -174,12 +196,21 @@ const section: CinemaSection = {
       sm.armB = [...forge.smith.reachB(FORGE.smith.clone().add(new THREE.Vector3(0.06, 0.84, 0)), 0.0, 1), 0] as [number, number, number];
     } else if (shot === 'C') {
       const s = swing(t, hits);
-      sm.lean = 0.14 + 0.06 * s;
+      sm.lean = 0.14 + STRIKE_LEAN * s;
       sm.head = 0.25;
       forge.smith.pose(sm);
       const tgt = raised.clone().lerp(onAnvil, s);
-      const wrist = lerp(0.35, -1.25, s);
+      const wrist = lerp(0.35, STRIKE_WRIST, s);
       sm.armF = [...forge.smith.strike(tgt, wrist), wrist] as [number, number, number];
+      if (QA_HAMMER) {
+        forge.smith.pose(sm);
+        const a = forge.smith.world('hammer', 26.5, 144.75);
+        const b = forge.smith.world('hammer', 47, 144.75);
+        const c = forge.smith.world('hammer', 36.8, 144.8);
+        const bar = new THREE.Vector3();
+        (forge.smith as unknown as { bar: THREE.Mesh }).bar.getWorldPosition(bar);
+        if (sub.k === 0) console.warn(`QAHAMMER ${t.toFixed(3)} s=${s.toFixed(3)} faceA=${a.x.toFixed(3)},${a.y.toFixed(3)} faceB=${b.x.toFixed(3)},${b.y.toFixed(3)} centre=${c.x.toFixed(3)},${c.y.toFixed(3)} tgt=${tgt.x.toFixed(3)},${tgt.y.toFixed(3)} barTop=${bar.x.toFixed(3)},${(bar.y + 0.011).toFixed(3)} anvil=${FORGE.anvil.y.toFixed(3)}`);
+      }
     } else if (shot === 'D') {
       // steps back, looks at the machine; the back hand scratches his head
       const u = smooth(seg(t, T.and1 - 0.1, T.never + 0.2));
