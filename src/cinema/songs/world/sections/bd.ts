@@ -60,7 +60,7 @@ const SLIP_FADE = 0.35;
  * starts `terraFrom` after "night" (after both seals have stamped on the held wide) and lands `terra` after "mean"; the pull back over the young worlds lands `young`
  * after "never". Longer moves are calmer: keep each one's peak under ~25 px a frame (tools/mvqa/camana.py).
  */
-const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.7, young: 1.6 };
+const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.9, young: 1.6 };
 /** 16:9: the ALIENS slip sits right of the Keeper, on open sky (top left it covered the plate's title cartouche
  * COELUM ALTERUM while the camera holds on the Keeper); fractions of the frame */
 const SLIP_ALIENS_L = { x: 0.66, y: 0.44, w: 0.3, h: 0.15 };
@@ -95,7 +95,7 @@ function camPlan(portrait: boolean): { t0: number; t1: number; tgt: THREE.Vector
     // engrave, the treaty draws and the seals stamp
     { t0: T.rightEnd + MOVE_IN.wallFrom, t1: T.wall + MOVE_IN.wall, tgt: a(P ? 1.16 : 1.18, 0.42), off: P ? v(-0.3, 8.6, 6.4) : v(-0.9, 9.6, 7.1), f: 1 },
     // B3: in to TERRA, landing on "mean"
-    { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.5, 2.9, 2.6), f: 1 },
+    { t0: T.night + MOVE_IN.terraFrom, t1: T.mean + MOVE_IN.terra, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.6, 3.5, 3.1), f: 1 },
     // B4: back out over the ink as the young worlds surface in it
     { t0: T.that - 0.1, t1: T.never + MOVE_IN.young, tgt: P ? a(1.36, 0.42) : a(1.3, 0.42), off: P ? v(-0.2, 6.8, 5.0) : v(-0.8, 5.8, 4.6), f: 1 },
     // B5: back to the whole book, landing on "been" (it closes there, held) ...
