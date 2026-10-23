@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { seg, clamp01, noise1 } from '../../../kit/anim.ts';
+import { seg, clamp01 } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { MANUAL } from '../look.ts';
 import { fontsReady } from './e-art.ts';
@@ -37,8 +37,8 @@ const OPEN_TILT = 0.2;
 const OPEN_LAND = 1.9;
 /** the slow push while the plate holds, and on the end card (fraction closer) */
 const HOLD_PUSH = 0.035;
-/** O3: the travel down to the end card takes this long from the groove */
-const TRAVEL = 1.8;
+/** O3: the travel down to the end card takes this long from the groove (mv-14: 1.8 s ran 74 px/frame in 9:16) */
+const TRAVEL = 3.0;
 /** the end card's three print-ins, in beats after the groove comes in: line 1, line 2, the rest */
 const END_BEATS = [4, 6, 10];
 /** the kettle's pose on the page: yaw (3/4 view) and pitch (seen a little from above) */
@@ -137,13 +137,14 @@ const section: CinemaSection = {
     const tv = Math.tan(((FOV * Math.PI) / 180) / 2);
     const dA = RA.h / 2 / tv;
     const land = minJerk(seg(t, T.start, T.start + OPEN_LAND));
-    const push = 1 - HOLD_PUSH * seg(t, T.start + OPEN_LAND, T.groove) - HOLD_PUSH * seg(t, T.groove + TRAVEL, T.end);
+    // the holds' slow pushes ease in and out (mv-14: they were linear, starting and stopping on a corner)
+    const push = 1 - HOLD_PUSH * minJerk(seg(t, T.start + OPEN_LAND, T.groove)) - HOLD_PUSH * minJerk(seg(t, T.groove + TRAVEL, T.end));
     const travel = minJerk(seg(t, T.groove, T.groove + TRAVEL));
     const d = dA * (OPEN_WIDE + (1 - OPEN_WIDE) * land) * push * (1 + (END_WIDE - 1) * travel);
     const cy = RA.cy + (RB.cy - RA.cy) * travel;
     const tilt = OPEN_TILT * (1 - land);
     const target = new THREE.Vector3(0, cy - 0.02 * (1 - land), 0);
-    const pos = new THREE.Vector3(0.012 * noise1(t * 0.3, 2), cy - Math.sin(tilt) * d, Math.cos(tilt) * d);
+    const pos = new THREE.Vector3(0, cy - Math.sin(tilt) * d, Math.cos(tilt) * d);
     cin.shot(pos, target, { fov: FOV, aperture: 0.0006 * (1 - land) + 0.0002 });
     cin.scene.background = new THREE.Color('#0b0806');
     const g = cin.grade;

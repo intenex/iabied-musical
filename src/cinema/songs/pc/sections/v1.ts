@@ -4,8 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as LOOK, MANUAL } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { FtHand } from '../../../heroes/ft-gap.ts';
-import { minJerk, springKick } from '../../../kit/motion.ts';
-import { shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
 import { drawV1Crt, macroRect } from './a-crt.ts';
 import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
@@ -14,7 +13,7 @@ import { Stopwatch } from './a-art.ts';
 /**
  * V1 · 35.7–79.1 s · builder A (docs/storyboard-14.md › V1): curse one, speed; the sparks, counted.
  *
- *   S1  PANELS     start → "Curse"       both curse panels; the camera steps in on the stomp (three kicks) to the SPEED lamp
+ *   S1  PANELS     start → "Curse"       both curse panels; one slow eased push in to the SPEED lamp and its plate
  *   S1b NAME       "Curse" → "Split"     "Curse one." / "Speed." big over the soft SPEED lamp, which strikes on "Speed."
  *   S2a ATOM       "Split" → "every"     the operator's view: the CRT in its panel; one atom splits (AN ATOM SPLITS)
  *   S2b CHAIN      "every" → "millionth" the CRT closer: EACH SPARK SPLITS ANOTHER ATOM
@@ -37,12 +36,10 @@ import { Stopwatch } from './a-art.ts';
 // ---------------------------------------------------------------- tweakables
 /** S1: the SPEED lamp strikes this long after "Speed." starts (s) */
 const SPEED_LAG = 0.02;
-/** S1: the camera steps in on these beats before the cut to the name card (each snapped to the nearest kick), and how
- *  long each step takes (s) */
-const STEP_BEATS = [4.5, 2.5, 0.5];
-const STEP_DUR = 0.34;
-/** S1: the shutter during a step (a fraction of the frame; 0.5 elsewhere) */
-const STEP_SHUTTER = 0.2;
+/** S1: both panels held, then ONE slow eased push in to the SPEED row (its lamp and plate): it starts `lead` s before
+ *  the cut to the name card and takes `dur` s, so the camera is still for the last (lead − dur) s before the cut
+ *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety) */
+const PANELS_PUSH = { lead: 3.8, dur: 3.4 };
 /** S1b: the cut to the curse's name card lands this long before "Curse" (s); the name words' lyric scale; the lamp's
  *  distance and how soft it is behind the words (focus in front of it) */
 const NAME_LEAD = 0.45;
@@ -54,9 +51,14 @@ const NAME_SAMPLES = 20;
 /** S3: the lever the hand hovers over (0–7, left to right) and how far above its knob the fingertips stop (m) */
 const STEER_LEVER = 3;
 const STEER_HOVER = 0.035;
-/** S3: the hand arrives over the lever this long after "So" (s); then it hesitates (HESITATE m back and forth) */
+/** S3: the hand arrives over the lever this long after "So" (s); then it hesitates once: it eases back HESITATE m
+ *  (HESITATE_BACK s after arriving, over HESITATE_DUR s), holds, and creeps HESITATE_RETURN of the way in again
+ *  (mv-14: it was a pure sine, back and forth like a piston) */
 const HAND_ARRIVE = 0.5;
-const HESITATE = 0.028;
+const HESITATE = 0.022;
+const HESITATE_BACK = 0.12;
+const HESITATE_DUR = 0.55;
+const HESITATE_RETURN = 0.6;
 /** S4b: the cut into the phosphor comes this long after "sixty-five" (the blue have started to show) */
 const MACRO_AFTER = 0.5;
 /** S4b: the macro's lens (small: the phosphor stays sharp across the window) */
@@ -118,14 +120,15 @@ let key: ShotLight;
 let V: V1Times;
 let shots: Shot[] = [];
 let handDir = new THREE.Vector3();
-let steps: number[] = [];
 
 function shotAt(t: number): Shot {
   for (const s of shots) if (t < s.t1) return s;
   return shots[shots.length - 1];
 }
 
-function state(t: number): RoomState {
+/** the room at sub-frame time t; `ft` is the output frame's time (light switches on a cut key on it, so the cut frame
+ *  never blends two light levels) */
+function state(t: number, ft = t): RoomState {
   const speed = t < V.speed + SPEED_LAG ? 0 : flickerOn(t, V.speed + SPEED_LAG, 7) * 1.25;
   const blink = Math.max(0, Math.min(1, (t - V.blink) / 0.1));
   return {
@@ -135,8 +138,8 @@ function state(t: number): RoomState {
     rods: { out: rodOut },
     roomEnv: true,
     ceilingGlow: 1,
-    lights: shots.length && shotAt(t).id === 'name' ? NAME_LIGHTS : 1,
-    fill: shots.length && shotAt(t).id === 'name' ? NAME_FILL : FILL,
+    lights: shots.length && shotAt(ft).id === 'name' ? NAME_LIGHTS : 1,
+    fill: shots.length && shotAt(ft).id === 'name' ? NAME_FILL : FILL,
     // THE GAUGE is bolted in unpowered until the def: its lamp off too
     gaugeLight: 0,
   };
@@ -186,6 +189,7 @@ const lerpCam = (a: { pos: THREE.Vector3; target: THREE.Vector3 }, b: { pos: THR
   target: a.target.clone().lerp(b.target, k),
 });
 const ease = (t: number, t0: number, dur: number) => minJerk(Math.min(1, Math.max(0, (t - t0) / dur)));
+const seg01 = (t: number, t0: number, t1: number) => Math.min(1, Math.max(0, (t - t0) / Math.max(1e-6, t1 - t0)));
 
 interface Cam {
   pos: THREE.Vector3;
@@ -195,34 +199,26 @@ interface Cam {
   focus?: number;
 }
 
+/** BURST's last frame (ROUNDS opens on it) */
+function burstEnd(fov: number, aspect: number) {
+  const portrait = aspect < 1;
+  return frameScreen(FULL, { fov, aspect, margin: portrait ? 0.05 : 0.26, lift: portrait ? P_LIFT : 0.1, dir: new THREE.Vector3(0.04, portrait ? P_DIR.y : 0, 1) });
+}
+
 /** every shot's camera, a pure function of the shot, the time and the aspect */
 function camera(shot: Shot, t: number, aspect: number): Cam {
   const portrait = aspect < 1;
   const u = (t - shot.t0) / Math.max(0.01, shot.t1 - shot.t0);
   switch (shot.id) {
     case 'panels': {
-      // both panels, then a step in on each of three kicks: the REACTOR panel, the SPEED row, the SPEED lamp
+      // both panels held, then one slow push in to the SPEED row (the lamp and the word SPEED), still before the cut
       const fBoth = room.framing('cursesBoth', aspect);
-      const fR = room.framing('curses', aspect);
       const lamp = room.anchor('curseLamp0');
       // 9:16: the lamp and the word SPEED (the plate's far end may crop)
       const row = lamp.clone().add(new THREE.Vector3(portrait ? 0.17 : 0.2, 0, 0));
-      const keys = [
-        { pos: fBoth.pos.clone().add(new THREE.Vector3(0, 0, 0.25)), target: fBoth.target },
-        { pos: fR.pos, target: fR.target },
-        { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(0.46, 0.2, 32, aspect) : 0.62)), target: row },
-        { pos: lamp.clone().add(new THREE.Vector3(0.03, 0.02, portrait ? 0.42 : 0.34)), target: lamp.clone().add(new THREE.Vector3(0.03, 0, 0)) },
-      ];
-      let cam = keys[0];
-      for (let k = 0; k < steps.length; k++) {
-        const e = ease(t, steps[k] - 0.04, STEP_DUR);
-        if (e <= 0) break;
-        cam = lerpCam(cam, keys[k + 1], e);
-        // the stomp lands: a settle of a few millimetres
-        cam.pos.z += 0.006 * Math.max(0, springKick(t, steps[k] - 0.04 + STEP_DUR, 5, 0.5));
-      }
-      // a breath of drift between the steps
-      cam.pos.x += 0.01 * Math.sin(t * 0.7);
+      const both = { pos: fBoth.pos.clone().add(new THREE.Vector3(0, 0, 0.25)), target: fBoth.target };
+      const close = { pos: row.clone().add(new THREE.Vector3(0.02, 0.03, portrait ? fitDist(0.46, 0.2, 32, aspect) : 0.62)), target: row };
+      const cam = lerpCam(both, close, ease(t, shot.t1 - PANELS_PUSH.lead, PANELS_PUSH.dur));
       return { ...cam, fov: 32, aperture: 0.015, focus: cam.pos.distanceTo(cam.target) };
     }
     case 'name': {
@@ -282,11 +278,11 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
     case 'macro': {
-      // into the phosphor: the macro window of the grid fills the frame; a breath of drift, no more
+      // into the phosphor: the macro window of the grid fills the frame; a creep in of a few millimetres, no more
       const fov = 30;
       const r = macroRect(portrait);
       const c = frameScreen(r, { fov, aspect, margin: 0.0 });
-      c.pos.add(new THREE.Vector3(0.002 * Math.sin(t * 0.9), 0, -0.004 * minJerk(Math.min(1, u))));
+      c.pos.add(new THREE.Vector3(0, 0, -0.004 * minJerk(Math.min(1, u))));
       return { pos: c.pos, target: c.target, fov, aperture: MACRO_APERTURE, focus: c.d };
     }
     case 'hang': {
@@ -311,14 +307,15 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
     case 'burst': {
       const fov = 34;
       const a = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.08 : 0.3, lift: portrait ? P_LIFT : 0.1, dir: new THREE.Vector3(0.12, portrait ? P_DIR.y : 0, 1) });
-      const b = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.05 : 0.26, lift: portrait ? P_LIFT : 0.1, dir: new THREE.Vector3(0.04, portrait ? P_DIR.y : 0, 1) });
-      const c = lerpCam(a, b, minJerk(Math.min(1, u)));
+      const c = lerpCam(a, burstEnd(fov, aspect), minJerk(Math.min(1, u)));
       return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
     case 'rounds': {
-      // the whole screen, then on "make" the push onto the counts; held for "steady, it holds"
+      // the whole screen, then on "make" the push onto the counts; held for "steady, it holds". It opens exactly where
+      // BURST ended (no cut: the screen's picture changes under a still camera; two near-identical framings cut
+      // together read as a jump)
       const fov = 34;
-      const a = frameScreen(FULL, { fov, aspect, margin: portrait ? 0.06 : 0.28, lift: portrait ? P_LIFT : 0.1, dir: portrait ? P_DIR : undefined });
+      const a = burstEnd(fov, aspect);
       const b = frameScreen(COUNTS, { fov, aspect, margin: portrait ? 0.04 : 0.1, lift: portrait ? P_LIFT : 0.1, dir: portrait ? P_DIR : undefined });
       const c = lerpCam(a, b, ease(t, V.make - 0.1, PUSH));
       return { ...c, fov, aperture: 0.025, focus: c.pos.distanceTo(screenPoint(512, 520)) };
@@ -348,10 +345,6 @@ function camera(shot: Shot, t: number, aspect: number): Cam {
       // on "blink" the middle of the tube fills the frame (both aspects)
       const b = frameScreen(portrait ? { x0: 362, y0: 184, x1: 662, y1: 584 } : { x0: 300, y0: 220, x1: 724, y1: 548 }, { fov, aspect, margin: 0 });
       const c = lerpCam(a, b, ease(t, shot.t0, V.blink - shot.t0 + 0.05));
-      if (t > V.blink) {
-        const fl = Math.exp(-(t - V.blink) * 2.2) * Math.min(1, (t - V.blink) / 0.06);
-        c.pos.add(shake(t * 10, 0.004 * fl, 5));
-      }
       return { ...c, fov, aperture: 0.03, focus: c.pos.distanceTo(room.anchor('crt')) };
     }
   }
@@ -393,15 +386,6 @@ const section: CinemaSection = {
     key = new ShotLight(ctx.group);
     const start = ctx.clock.range('v1')[0];
     const nameCut = V.curse - NAME_LEAD;
-    // S1's steps: on the beats before the name card's cut, each snapped to the nearest kick
-    const map = ctx.clock.map;
-    const kicks = ctx.clock.audio.kick;
-    steps = STEP_BEATS.map((b) => {
-      const tb = map.beatToTime(map.timeToBeat(nameCut) - b);
-      let best = tb;
-      for (const k of kicks) if (Math.abs(k - tb) < Math.abs(best - tb) && Math.abs(k - tb) < 0.15) best = k;
-      return best;
-    }).filter((s) => s > start + 0.5 && s < nameCut - 0.1);
     shots = [
       { id: 'panels', t0: start - 1, t1: nameCut },
       { id: 'name', t0: nameCut, t1: V.split - CUT_LEAD - 0.1 },
@@ -442,15 +426,15 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const shot = shotAt(sub.frameT);
-    room.update(t, state(t));
+    room.update(t, state(t, sub.frameT));
     gauge.update(t);
     hand.update(t);
     watch.update(t, V.they);
-    // hesitation: the hand eases back a couple of centimetres and creeps forward again while it hovers
+    // hesitation: the hand eases back a couple of centimetres, holds, and creeps most of the way in again
     const ta = V.so + HAND_ARRIVE;
     if (t > ta && t < V.out + 0.5) {
-      const u = t - ta;
-      const h = (1 - Math.cos(u * 3.4)) * 0.5 * HESITATE * Math.min(1, u * 3);
+      const back = ta + HESITATE_BACK;
+      const h = HESITATE * (minJerk(seg01(t, back, back + HESITATE_DUR)) - HESITATE_RETURN * minJerk(seg01(t, back + HESITATE_DUR + 0.3, back + 2 * HESITATE_DUR + 0.5)));
       hand.group.position.copy(handDir).multiplyScalar(-h);
       hand.group.position.y += h * 0.4;
     } else hand.group.position.set(0, 0, 0);
@@ -476,8 +460,6 @@ const section: CinemaSection = {
     cin.shot(cam.pos, cam.target, { fov: cam.fov, aperture: cam.aperture, focus: cam.focus });
   },
   samples: (_ctx, t) => (shots.length && shotAt(t).id === 'name' ? NAME_SAMPLES : 8),
-  // S1's steps: a short shutter while the camera steps in, so the plates' type stays crisp through the move
-  shutter: (_ctx, t) => (steps.some((s) => t > s - 0.06 && t < s + STEP_DUR) ? STEP_SHUTTER : 0.5),
   lyrics(ctx, t) {
     const s = shotAt(t);
     const portrait = ctx.cin.camera.aspect < 1;

@@ -3,8 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as LOOK } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
-import { minJerk, springKick } from '../../../kit/motion.ts';
-import { shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { Calendar, drawLog, HallDust, Pencil } from './a-art.ts';
 import { fitDist, mountDarkGauge, rodsBefore, ShotLight } from './a-cam.ts';
@@ -63,16 +62,22 @@ const SHOT_LIGHT: Record<Shot['id'], { fill: number; lux: number; angle: number;
 };
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
+/** S6: the crane up to the sign starts this long before "Four things" and takes this long (s) */
+const CURSE_CRANE = { lead: 0.3, dur: 2.2 };
 /** S6: lamp-test step between the four lamps (s) */
 const LAMP_TEST_STEP = 0.16;
 /** S6: how bright each lamp flashes in the test (1 = lit; more blows out to white) */
 const LAMP_TEST_LEVEL = 0.75;
 /** S7: the AI twin runs in along the rail (out of shot) for this long before "AI", reaching x = AI_ENTER_X (just
- *  inside the frame's right edge) on "AI"; then it brakes into place by "four" */
-const AI_RUN_IN = 0.5;
+ *  inside the frame's right edge) on "AI"; then it brakes into place by "four", one smooth deceleration (no bump) */
+const AI_RUN_IN = 0.9;
 const AI_ENTER_X = 3.7;
-/** S8: the camera kick on the stamp */
-const STAMP_KICK = 0.012;
+/** S7: the camera starts panned this far right of the both-panels framing (m) and eases left onto it with the twin,
+ *  from AI_PAN_LEAD before "AI" over AI_PAN_DUR (mv-14: it followed the twin through a clamp, starting with a kick and
+ *  stopping dead) */
+const AI_PAN = 0.88;
+const AI_PAN_LEAD = 0.1;
+const AI_PAN_DUR = 1.4;
 
 interface Shot {
   id: 'hall' | 'date' | 'unit' | 'log' | 'needles' | 'curses' | 'ai' | 'worse';
@@ -117,15 +122,18 @@ function state(t: number): RoomState {
     return u > 0 && u < LAMP_TEST_STEP * 1.6 ? LAMP_TEST_LEVEL : 0;
   };
   // the twin rolls fast along the rail out of shot, enters frame on "AI" and brakes into place by "four"
+  // one deceleration from the run (off shot) to rest: x = rest + (off − rest)(1 − u)^p, with p chosen so the twin is at
+  // AI_ENTER_X on "AI" (the speed is continuous everywhere and zero on arrival)
   const offX = ROOM.aiOffX, restX = ROOM.at.cursesAI;
-  let ax: number;
-  if (t < T.ai - AI_RUN_IN) ax = offX;
-  else if (t < T.ai) ax = offX + (AI_ENTER_X - offX) * ((t - (T.ai - AI_RUN_IN)) / AI_RUN_IN);
-  else {
-    const u = Math.min(1, (t - T.ai) / Math.max(0.4, T.all4 - T.ai));
-    ax = AI_ENTER_X + (restX - AI_ENTER_X) * (1 - (1 - u) * (1 - u));
-  }
-  const slide = t >= T.all4 ? 1 + springKick(t, T.all4, 4, 0.35) * 0.012 : (offX - ax) / (offX - restX);
+  const tA = T.ai - AI_RUN_IN, tB = Math.max(T.ai + 0.4, T.all4);
+  const uAI = AI_RUN_IN / (tB - tA);
+  const pw = Math.log((AI_ENTER_X - restX) / (offX - restX)) / Math.log(1 - uAI);
+  const ua = Math.min(1, Math.max(0, (t - tA) / (tB - tA)));
+  const ax = restX + (offX - restX) * Math.pow(1 - ua, pw);
+  // pc-room eases the rail with a smoothstep (ROOM: x = off + (rest − off)·smooth(slide)); undo it so the twin runs on
+  // this curve exactly
+  const frac = (offX - ax) / (offX - restX);
+  const slide = 0.5 - Math.sin(Math.asin(1 - 2 * frac) / 3);
   const stamp = t < T.worse ? 0 : Math.min(1, (t - T.worse) / 0.12);
   const tubesFn = tubes(t);
   const hall = t < T.april - CUT_LEAD;
@@ -291,14 +299,12 @@ const section: CinemaSection = {
         target = c;
         fov = 34;
         aperture = 0.02;
-        const kick = t > T.blew ? Math.exp(-(t - T.blew) * 6) : 0;
-        pos.add(shake(t * 9, 0.006 * kick, 1));
         break;
       }
       case 'curses': {
         // straight on to the REACTOR panel, then up to take in the sign as it lights
         const cp = room.anchor('curses');
-        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + 0.2) / 1.4)));
+        const up = minJerk(Math.min(1, Math.max(0, (t - T.things4 + CURSE_CRANE.lead) / CURSE_CRANE.dur)));
         const t1 = cp.clone().add(new THREE.Vector3(portrait ? 0 : 0.42, portrait ? -0.25 : 0, 0));
         const p1 = t1.clone().add(new THREE.Vector3(0, 0.02, portrait ? 2.6 : 1.85));
         const mid = new THREE.Vector3().lerpVectors(cp, room.anchor('curseSign'), 0.45);
@@ -318,8 +324,7 @@ const section: CinemaSection = {
         f.pos.addScaledVector(f.pos.clone().sub(f.target).normalize(), portrait ? 0.3 : 0.35);
         f.pos.y -= 0.12;
         f.target.y -= 0.12;
-        const ax = room.anchor('cursesAI').x;
-        const follow = Math.max(0, Math.min(1.6, ax - ROOM.at.cursesAI - 0.2)) * 0.55;
+        const follow = AI_PAN * (1 - minJerk(Math.min(1, Math.max(0, (t - (T.ai - AI_PAN_LEAD)) / AI_PAN_DUR))));
         pos = f.pos.clone().add(new THREE.Vector3(follow, 0, 0.1 * follow));
         target = f.target.clone().add(new THREE.Vector3(follow, 0, 0));
         fov = f.fov;
@@ -336,9 +341,6 @@ const section: CinemaSection = {
         target = p.clone().add(new THREE.Vector3(0, dy, 0));
         fov = portrait ? 50 : 30;
         aperture = 0.025;
-        const kick = t > T.worse ? Math.exp(-(t - T.worse) * 9) : 0;
-        pos.z += STAMP_KICK * kick * 2;
-        pos.add(shake(t * 11, STAMP_KICK * kick, 3));
         break;
       }
     }
