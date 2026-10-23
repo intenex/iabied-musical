@@ -80,6 +80,9 @@ const NAME_STAGE = {
   land: { nest: [-1.45, 1.55, 1.9], nestR: 0.78, hab: [1.6, 1.7, 3.0], habR: 0.95, cam: [[0.5, 0.95, -3.6], [-0.8, 0.72, 1.0], [0.7, 1.0, -4.4], [0.05, 0.88, 1.2]], fov: 40 },
   port: { nest: [-0.25, 2.75, 1.6], nestR: 0.8, hab: [0.35, 4.4, 2.6], habR: 0.85, cam: [[0.35, 1.2, -4.7], [-0.15, 1.65, 1.0], [0.4, 1.4, -5.6], [0.0, 2.35, 1.2]], fov: 52 },
 };
+/** SWEEP: the ease back to take in the structure runs from this long before "never" to this long after "build"
+ *  (it was 0.1 / 0.6: 60 px/frame in 9:16) */
+const SWEEP_EASE = [0.3, 1.3];
 /** NAME: how far the drawn nest tips toward the camera so we see into the bowl (rad) */
 const NEST_TILT = 0.55;
 /** SWEEP: how the structure is turned (tilt so the ring reads as an ellipse, then a 3/4 yaw) */
@@ -132,8 +135,8 @@ const ARROWS_STAGE = {
 /** ARROWS: the close start on the two throttles [pos, target] per aspect, and the pull-back's timing round the launch (s before, s after) */
 const ARROWS_NEAR = { land: [[0.15, 1.25, -2.5], [0.15, 0.6, 0]], port: [[0.1, 1.45, -3.3], [0.1, 0.62, 0]] };
 /** ARROWS: the pull back into the sky starts this long before the launch and lands this long after it (one
- *  eased move; it was [0.15, 0.95], 71 px/frame and a whip in 9:16) */
-export const ARROWS_PULL = [0.35, 1.85];
+ *  eased move; it was [0.15, 0.95], 71 px/frame and a whip in 9:16; now under ~45) */
+export const ARROWS_PULL = [0.35, 2.6];
 /** ch2 ARROWS: the birds' flock (warm arrows that fly together) and the fan of other minds */
 const FLOCK_ARROWS = 6;
 const FAN_ARROWS = 8;
@@ -433,7 +436,7 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
   const cam = st.cam.map(SN);
   const sweeping = sp.shot === 'sweep';
   // camera: NAME frames the whole instrument low and its drawing beside it; SWEEP eases back to take in its own structure
-  const k = sweeping ? easeInOutCubic(seg(t, T.never4 - 0.1, T.build + 0.6)) : 0;
+  const k = sweeping ? easeInOutCubic(seg(t, T.never4 - SWEEP_EASE[0], T.build + SWEEP_EASE[1])) : 0;
   const drift = sweeping ? 1 : e;
   const camPos = mix3(cam[0], cam[2], k).add(V3(0, 0, 0).addScaledVector(NAME_F, 0.12 * drift));
   const camTgt = mix3(cam[1], cam[3], k);

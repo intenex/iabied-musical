@@ -216,10 +216,10 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   cin.grade.exposure = 1.08;
 }
 
-function shotB(ctx: SectionCtx, t: number) {
+function shotB(ctx: SectionCtx, t: number, frameT = t) {
   const cin = ctx.cin;
   show('space');
-  flight.pose(t, T, cin);
+  flight.pose(t, T, cin, frameT);
   cin.grade.exposure = 1.0;
   cin.grade.bloom = 0.4;
   cin.grade.saturation = 1.2;
@@ -662,7 +662,7 @@ const section: CinemaSection = {
     ctx.cin.scene.background = new THREE.Color(0x000000);
     const s = shotAt(t);
     if (s === 'A') return shotA(ctx, t, sub);
-    if (s === 'B') return shotB(ctx, t);
+    if (s === 'B') return shotB(ctx, t, sub.frameT);
     if (s === 'D') return shotD(ctx, t);
     if (s === 'E2') return shotE2(ctx, t);
     if (s === 'C') return shotC(ctx, t);

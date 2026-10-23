@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp01, seg, smooth, lerp } from '../../../kit/anim.ts';
-import { curveV3, easeIO } from '../../../kit/motion.ts';
+import { easeIO, minJerk as minJerkF } from '../../../kit/motion.ts';
 import { SpaceStars, SkyDome, Sun, Rock, Orbits } from './bridge-space.ts';
 import { BlueEarth, DC_LL } from './bridge-earth.ts';
 import { llDir } from '../../../heroes/planet.ts';
@@ -36,6 +36,8 @@ export const PLANETS = [
 const SUN_START = 0.18;
 /** where the flight starts (far out, the yellow star a point ahead) */
 const FLY_FROM = new THREE.Vector3(-34, 12, 330);
+/** 9:16 starts nearer (the tall frame's edges magnify the dolly: it read as a whip from 330) */
+const FLY_FROM_P = new THREE.Vector3(-33, 11.5, 200);
 /** where the approach ends, beside the sun, on "The" */
 const FLY_SUN = new THREE.Vector3(-26, 6.5, 44);
 /** the glide past planets 1 and 2 to planet 3 ("The blue world, number three") */
@@ -46,8 +48,17 @@ const ORBITS_DIM = 0;
 const PUSH_ALT = 0.75;
 /** the approach's ease (in, out powers): out of rest at the cut, a long soft arrival beside the sun */
 const APPROACH_EASE: [number, number] = [1.3, 2.6];
-/** the look's one turn from the sun to the blue world: starts this long after "star", lands this long after "three" */
-const LOOK_TURN: [number, number] = [0.7, 0.3];
+/** B2: the cut to the wide of the inner system comes this long before "The"; the wide's camera (a slow drift
+ *  from → to), its aim and fov, landscape / portrait */
+const SYS_CUT_LEAD = 0.08;
+const SYS_CAM = {
+  l: { from: new THREE.Vector3(30, 16, 66), to: new THREE.Vector3(36, 13, 58), tgt: new THREE.Vector3(38, -2, 0), fov: 44 },
+  p: { from: new THREE.Vector3(40, 42, 128), to: new THREE.Vector3(42, 38, 118), tgt: new THREE.Vector3(40, -2, 4), fov: 64 },
+};
+/** B3: the cut to the blue world comes this long after "three" ends; where the push starts (from the datacenter's
+ *  point: degrees of longitude/latitude off it, altitude in Earth radii) */
+const PUSH_CUT = 0.05;
+const PUSH_FROM = { lon: -25, lat: -8, alt: 2.6, altP: 1.9 };
 /** the push to the datacenter's ease */
 const PUSH_EASE: [number, number] = [1.8, 2.2];
 /** shot H's pull back from the Earth: its ease (in, out powers) */
@@ -126,44 +137,47 @@ export class Flight {
     this.orbits.update(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), o.orbits ?? [0, 0, 0], [d, d, d * 1.3], PLANETS.map((p) => p.a));
   }
 
-  /** shot B: the flight. Returns the HUD state. */
-  pose(t: number, T: BridgeTimes, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }) {
+  /**
+   * shot B: the flight, as three calm shots picked on the FRAME's time (`frameT`): B1 the approach, easing in
+   * beside the sun (lands at rest on "The"); B2 a cut to a wide of the inner system, the camera drifting slowly
+   * while planets 1, 2 and the blue world are counted on their words; B3 a cut after "three" to the blue world,
+   * a slow push to the datacenter's pinpoint, landing at rest on "growing". (It was one flight that whipped its
+   * look to each planet on its word: up to 351 px/frame, then 83-118 after a first calming.)
+   */
+  pose(t: number, T: BridgeTimes, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }, frameT = t) {
     const P = cin.portrait;
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;
     let fov = P ? 62 : 40;
-    // 1) the approach: fast off the cut, easing in beside the sun
     const tA0 = T.star - 0.05;
-    const tA1 = T.the;
-    // 2) the glide past 1 and 2 to 3
-    const tG1 = T.threeEnd + 0.05;
-    // 3) the push toward the datacenter
+    const tA1 = T.the - SYS_CUT_LEAD;
+    const tG1 = T.threeEnd + PUSH_CUT;
     const tP1 = T.growing;
-    if (t < tA1) {
+    if (frameT < tA1) {
       const u = clamp01((t - tA0) / (tA1 - tA0));
-      // out of rest (it used to leave the cut at full speed), a long glide in beside the sun
+      // out of rest, a long soft arrival beside the sun, looking at it
       const e = easeIO(u, APPROACH_EASE[0], APPROACH_EASE[1]);
-      pos = FLY_FROM.clone().lerp(FLY_SUN, e);
-      tgt = this.lookAt(t, T);
+      pos = (P ? FLY_FROM_P : FLY_FROM).clone().lerp(FLY_SUN, e);
+      tgt = new THREE.Vector3(0, 0, 0);
       this.sunScale = SUN_START + (1 - SUN_START) * smooth(u * 1.15);
       fov += (1 - e) * (P ? 6 : 4);
-    } else if (t < tG1) {
+    } else if (frameT < tG1) {
+      // the inner system from above and behind: the sun at the left, planets 1, 2, 3 across the frame
       this.sunScale = 1;
-      const u = clamp01((t - tA1) / (tG1 - tA1));
-      const e = smooth(u) * 0.75 + u * 0.25;
-      pos = this.glide.getPoint(e);
-      // the look is keyed to the words: the sun on "The", planet 1 on "world", 2 on "number", 3 on "three"
-      tgt = this.lookAt(t, T);
+      const u = minJerkF(seg(t, tA1, tG1));
+      const S = P ? SYS_CAM.p : SYS_CAM.l;
+      pos = S.from.clone().lerp(S.to, u);
+      tgt = S.tgt.clone();
+      fov = S.fov;
     } else {
       const u = clamp01((t - tG1) / (tP1 - tG1));
-      // the push to the pinpoint lands at rest on "growing" (it accelerated into the cut)
       const e = easeIO(u, PUSH_EASE[0], PUSH_EASE[1]);
       const end = this.earth.world(llDir(DC_LL.lon, DC_LL.lat), PUSH_ALT);
-      const start = GLIDE[GLIDE.length - 1];
+      const start = this.earth.world(llDir(DC_LL.lon + PUSH_FROM.lon, DC_LL.lat + PUSH_FROM.lat), P ? PUSH_FROM.altP : PUSH_FROM.alt);
       pos = start.clone().lerp(end, e);
       const dcPt = this.earth.world(llDir(DC_LL.lon, DC_LL.lat), 0);
-      tgt = this.earthC.clone().lerp(dcPt, smooth(u));
-      fov = lerp(fov, P ? 56 : 36, e);
+      tgt = this.earthC.clone().lerp(dcPt, smooth(u) * 0.85 + 0.15);
+      fov = P ? 56 : 36;
     }
     cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
     const cam = cin.camera;
@@ -171,28 +185,6 @@ export class Flight {
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
     this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: ORBITS_DIM * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
     return { pos, tgt };
-  }
-
-  /**
-   * the flight's look: ONE slow turn from the sun to the blue world, starting during the approach and landing
-   * just after "three", with planets 1 and 2 passing through the frame on their words (the HUD rings and counts
-   * them). It used to pan to each body on its word (0.3-0.4 s apart: 73-166 px/frame), then a 1.8 s turn (83).
-   */
-  private lookAt(t: number, T: BridgeTimes) {
-    const k = easeIO(seg(t, T.star + LOOK_TURN[0], T.three + LOOK_TURN[1]), 1.6, 1.6);
-    const a = new THREE.Vector3(0, 0, 0);
-    // turn the direction (not the aim point: a point lerp bunches the turn where it passes the camera)
-    const cam = this.lookFrom(t, T);
-    const da = a.clone().sub(cam).normalize();
-    const db = this.earthC.clone().sub(cam).normalize();
-    const d = da.lerp(db, k).normalize();
-    return cam.addScaledVector(d, cam.distanceTo(this.earthC.clone().lerp(a, 1 - k)));
-  }
-  /** the camera position during the approach and the glide (for lookAt) */
-  private lookFrom(t: number, T: BridgeTimes) {
-    if (t < T.the) return FLY_FROM.clone().lerp(FLY_SUN, easeIO(clamp01((t - (T.star - 0.05)) / (T.the - (T.star - 0.05))), APPROACH_EASE[0], APPROACH_EASE[1]));
-    const u = clamp01((t - T.the) / (T.threeEnd + 0.05 - T.the));
-    return this.glide.getPoint(smooth(u) * 0.75 + u * 0.25);
   }
 
   /** shot H: the little blue world alone in the dark */

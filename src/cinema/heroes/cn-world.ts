@@ -148,6 +148,10 @@ float groundY(vec2 p){
 `;
 
 // ---------------------------------------------------------------- the sky
+/** the Milky Way's great rift (dust lane): its half-width (radians of latitude, varied ±35% by noise), how dark
+ *  its core gets (0..1), and the darkness where the lane thins (× depth): one continuous lane, never black holes */
+const RIFT = { w: 0.042, depth: 0.78, floor: 0.45 };
+// ---------------------------------------------------------------- the sky
 export interface SkyState {
   stars?: number;
   milky?: number;
@@ -181,6 +185,9 @@ const SKY_FS = /* glsl */ `
   uniform vec3 uMoonA, uMoonB, uSun, uPole, uCore, uSolDir, uOneDir;
   uniform float uMoonAR, uMoonBR;
   varying vec3 vRay;
+  #define RIFT_W ${RIFT.w.toFixed(4)}
+  #define RIFT_DEPTH ${RIFT.depth.toFixed(3)}
+  #define RIFT_FLOOR ${RIFT.floor.toFixed(3)}
   ${NOISE}
   vec3 hash33(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
   float fbmS(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*vnoise(p); p=p*2.07+11.3; a*=0.5; } return s; }
@@ -281,9 +288,13 @@ const SKY_FS = /* glsl */ `
     float clouds = fbmS(bp*1.6 + 3.0);
     float fine = mix(0.5, vnoise(d*90.0)*0.5 + vnoise(d*190.0)*0.5, sharp);
     float glowB = band * (0.35 + 0.9*clouds) * (0.75 + 0.5*fine);
-    // dust: dark filaments hugging the band's centre line (the great rift), broken and wispy
-    float rift = exp(-pow((lat + 0.025*sin(lon*3.0))/0.045, 2.0)) * smoothstep(0.38, 0.62, fbmS(bp*2.4 + 9.0));
-    float dust = clamp(rift*0.95 + smoothstep(0.55, 0.75, fbmS(bp*5.0 + 1.0)) * band * 0.55, 0.0, 0.92);
+    // dust: the great rift along the band's centre line, a CONTINUOUS lane whose width and depth vary, its edges
+    // frayed by fine wisps (it was a hard threshold on one noise: a chain of separate near-black blobs)
+    float rw = RIFT_W * (0.65 + 0.7*fbmS(bp*1.3 + 5.0));
+    float wob = 0.025*sin(lon*3.0) + 0.02*(fbmS(bp*3.1 + 2.0) - 0.5);
+    float rift = exp(-pow((lat + wob)/rw, 2.0)) * mix(RIFT_FLOOR, 1.0, smoothstep(0.3, 0.7, fbmS(bp*2.4 + 9.0)));
+    float wisp = smoothstep(0.48, 0.78, fbmS(bp*8.0 + 4.0)) * exp(-pow((lat + wob)/(rw*2.4), 2.0));
+    float dust = clamp(rift*RIFT_DEPTH + wisp*0.3 + smoothstep(0.55, 0.75, fbmS(bp*5.0 + 1.0)) * band * 0.45, 0.0, 0.85);
     vec3 bandCol = mix(vec3(0.62, 0.70, 0.95), vec3(1.0, 0.86, 0.68), coreK*(1.0 - uCool));
     // faint pink emission nebulae dotted along the band
     float neb = smoothstep(0.62, 0.8, fbmS(bp*3.0 + 21.0)) * band;
