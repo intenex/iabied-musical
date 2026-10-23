@@ -99,3 +99,48 @@ Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's
 - **The blended-cut audit: DONE (mv-03, 9112c96b, `cuts-audit.md`):** 14 films clean; one-frame blends at cuts in **No. 16** 172.667 (both; the intertitle greys for a frame), **No. 18** 35.267 (both), **No. 06** five in 175-200 s (175.433, 186.067, 193.267, 198.200, 200.000; picks shots on `sub.t` there), **No. 02** 150.667 (16:9; sent to mv-02), **No. 05** 176.933 (sent to mv-05), No. 03 a faint trace at 107.27. Fix: pick the shot on `sub.frameT` or copy `songs/grown/sections/cutlock.ts`. **To route after the reset: 06, 16, 18** (and 02/05 if their builders didn't land them: see their RESUME HERE).
 - **mv-review-b, No. 18 (c2ea94b3), to route after the reset:** a hi-vis marcher sweeps across the lens as a huge blurred arm in 2-3 frames (156.2-156.45, both, as in the release); the outro card's slip swap glitches for 4 frames with a black band (182.22-182.38); lyric hand-offs stack 4 rows deep and ghost (83.9-84.1, 45.9-46.5).
 - **~15:00 UTC: WRAP-UP at 98% weekly** (5-hour 53%). Sent to mv-02, -05, -07, -08, -09, -10, -13 and mv-review-b: land QA-clean work or push WIP to `next-mv-NN`, no whole-film renders (the director renders all 19 from main with `tools/mvqa/renderall.sh` for the user's review site), RESUME HERE current, servers stopped. Finished earlier: 01, 03 (+ audit), 04, 06, 14 r2, 17 r2, review-a.
+- **Wrap reports (~15:00-16:45 UTC), each landing checked with `merge-base --is-ancestor`:**
+  - **mv-08** round 2: the blacksmith's hammer contact on main (9c3cbd92, 98b93861). **WIP only on `next-mv-08`: 23a014b1** (ch2 C: the hand grips the queen's crown as the lens sees it, a soft landing, a startled flinch) + 2cf3f8bb (RESUME HERE). Open: land 23a014b1 after a full-size check; the final tilt (`TILT` 1.4 -> ~2.2 s in `stick/sections/final.ts`); the 9:16 intro pull (`PULL_LEAD` 0.4 -> ~0.8 in `intro.ts`); the hammer in 9:16 unchecked; one last full-size look at the talking and the knapping; a 6 px camera jump at 82.23.
+  - **mv-09** round 2 on review-b's six findings: landed (5bceb7c2, 63f1c1a9). Open: its round-2 whole renders are unreviewed by the director; review-b's item-11 minors; EDIT.md lacks the round-2 constants.
+  - **mv-07** round 2: landed (946ab8ef, RESUME HERE 290d0f7c; two earlier "WIP" commits ed88e51d/5a2ef8a2 are on main too and are superseded by 946ab8ef).
+  - **mv-10** round 2: landed (8592abc7 the bridge's darkroom door reads at phone size from its first frame; c6d5077e the intro's "One way it could go" square on the printer; 465f9236 v2 hour-one captions left of the run readout, the final fold in a still wide, the darkroom ghost's forearm fades toward the elbow; 61fef605 EDIT.md; af813f99 RESUME HERE). Open: EDIT.md's "Open for r2" minors (fan-fold top page, ribbon re-ink, woodcut period detail, the darkroom print's image, 9:16 pre2 tape shot and answer sheets); **check** review-a's 9:16 alarm row (163.5-166.5) and timer dial (225-228.5).
+  - **mv-13** round 2 on review-b's six: landed (0f2ca172; RESUME HERE 6bea85b9). Open: the reach's purple knuckle shading (needs `heroes/ay-hand.ts`, shared with No. 02: director's call), the AI glow touching the TRY 1 OF 1 counter (159.6-160.3), small TRIES digits in 16:9 wides, ch2's faint report text, v3's lyric over the rule trays (113.5-116.5), 9:16 v3's empty desk, the tangle's blue.
+  - **mv-02** conservative pass: landed (7e5a207b the chorus-1 run's one-frame jump on "Tamed", 24176dbf end card clear of the AI's head, a951d4f4 the 16:9 Steer line's orphan "hand", 4080596e EDIT.md, 9c3e60fc RESUME HERE). Rubric 4-5. Open: **the audit's one-frame blend at 150.667 (16:9, `andyet/sections/bridge.ts`), not started**; taste items left as they are (the hand of light's striped arm in ch3, `G_TILT_LEAD` 52.7-53.1, `FC.push` 163.0-163.8).
+  - **mv-05** Ice Cream: landed (c6ad6c58 no model credits on the end card, 8be5faed chorus/bridge cameras + Mink now sings (its mouth was back-face culled), e4462238 intro/v1/v2/pre/aside cameras + the straw clear of the packet, ab1cdf72, cb3c5caf, d8e0d942 RESUME HERE). Whips 14/15 -> 0, pops -> 0; rubric 4 everywhere. Open: **the audit's one-frame blend at 176.933 (both, `icecream/sections/outro.ts`), not fixed**; the frost words repeated by the read-along (design), the aliens don't mouth (design).
+  - **mv-review-b** finished 09, 13, 15, 12, 18, 14 (review-b.md, 903a4b6a); **No. 11 not reviewed.** **No. 14, to route:** the e-stop hand swipes in, touches the dome through the closed cover and lies flat (164.8-166.3); a fast swipe to the brake-rod lever (232.6-232.9); hook 1's "nobody knows the line for an AI mind" lands on a blank wall and a blurred gauge (112.6-116.5); its 9:16 was checked only from 2 fps sheets.
+  - mv-03 was stopped (its audit was done; stale monitors). Branches: every `next-mv-NN` equals main except `next-mv-08` (the WIP above) and `next-mv-04` (two docs commits whose 04.md text main already has: nothing to land).
+- **~16:45 UTC: all 19 films re-rendering from main d8e0d942** for the user's review (`tools/mvqa/renderall.sh`, 3 jobs, its own dev server on :5290 in `out/wt-renderall`): `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, all 16:9 first, then 9:16; ~20 fps per job with the builders off. The review site http://127.0.0.1:8765/ shows each fresh render as it lands.
+
+## STATE AT THE WEEKLY LIMIT (2026-10-23 ~16:45 UTC; the week resets 2026-10-24 16:00 UTC)
+
+**First: read the user's notes in `out/review/mv/feedback.md`** (written by the review site). They outrank everything below.
+
+Every film's polish pass is done and on main; nothing is released or deployed (the user's word only). What's open, by film (details in each `NN.md`'s RESUME HERE and the reviews):
+
+| film | state | open, to route next |
+|---|---|---|
+| 01 Easy Call | done (conservative) | - |
+| 02 And Yet | done (conservative) | audit blend 150.667 (16:9) |
+| 03 Grown, Not Crafted | done (conservative, cutlock) | tentacles' stepped copies 126.5/170.2; 9:16 bow at the edge 161.5-164 |
+| 04 Go Hard | done | outro Student black on the shadow; 9:16 laugh wide |
+| 05 Ice Cream | done | audit blend 176.933 (both) |
+| 06 Correct Nest | done | **audit blends 175.433, 186.067, 193.267, 198.200, 200.000** (shots picked on `sub.t`); 9:16 cranes ~58 px/f |
+| 07 Hopes and Copes | done, round 2 | - |
+| 08 Point a Stick | done, round 2 partly | **land 23a014b1 from `next-mv-08`**; `TILT`, `PULL_LEAD`; 9:16 hammer check; 82.23 jump |
+| 09 Could a Superintelligence | done, round 2 | review the r2 renders; EDIT.md r2 constants; item-11 minors |
+| 10 Sixteen Hours | done, round 2 | review-a's 9:16 alarm row / timer dial (check); EDIT.md minors |
+| 11 Sable-Mini | done | **not yet fresh-eyes reviewed** (review-b's last film); shared hand fingertips |
+| 12 The World Doesn't End | done | review-b: the baren zipping 17-28.5; 9:16 off the seals 241.5-250; 9:16 reactor sketch 81.5-86.5 |
+| 13 First Try | done, round 2 | ay-hand knuckles (shared); glow on the counter 159.6-160.3; minors |
+| 14 Prompt Critical | done, round 2 | review-b's three (above) + 9:16 lyric over FARMS/SKIES 212.5 |
+| 15 Lead Into Gold | done | review-b: 9:16 loses the brother 85-90; blank white backs 78.3-78.8; two-headed maker 168.4-168.9; clipped scroll 74.6 |
+| 16 I Don't Want to Be Alarmist | done | audit blend 172.667; review-a: crooner's closes (new sculpt), Boat No. 8 step 81.0-82.6, white flash 172.0, lyric over titles 2.4-2.9 |
+| 17 Ladder in the Dark | done, round 2 | review-a: check 113.63 rung jump, 9:16 "ORP" sign 6.8-8.0, enamel plates blank on enter/leave, 175.97 dip |
+| 18 Shut It Down | done | audit blend 35.267; review-b: the marcher's arm across the lens 156.2-156.45, the outro card's slip glitch 182.22-182.38, 4-row lyric stacks 83.9-84.1/45.9-46.5 |
+| 19 Where There's Life | done | final crane `RISE_OFF` 44 px/f; 9:16 table above the hands |
+
+**To pick up (another session or account):**
+1. `cd ~/code/iabied-musical && git pull` (never git in the Dropbox copy). Read `out/review/mv/feedback.md`, then this table.
+2. If the machine restarted: `python3 tools/mvqa/review_server.py 8765 >> out/logs/review-server.log 2>&1 &` (the site), and finish the renders with `nohup bash tools/mvqa/renderall.sh origin/main 3 > out/logs/renderall.out 2>&1 < /dev/null &` (it skips finished films; a new main sha moves the old set to `current/old-<sha8>/`). Its progress: `out/review/mv/current/logs/renderall.log`.
+3. Route the user's notes and the table's items to builders, one per film (brief.md; relaunch line in "If a session ends mid-pass"; ports 5240-5276 as above; `bash tools/dev/filmtree.sh mv-NN <port>`; model opus). Each lands on main, re-renders its film for the site, and updates its `NN.md`.
+4. Releases only on the user's word: the release recipe is in each film's EDIT.md and docs/13-handoff.md.
