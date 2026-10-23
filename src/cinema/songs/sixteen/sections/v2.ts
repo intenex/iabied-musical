@@ -102,6 +102,9 @@ const CARD_PUSH_END = 0.3;
 const BEACON = { passes: 2, dur: 1.1 };
 /** D: the chart spreads over this long, starting this far before "language" */
 const CHANGE = { lead: 0.12, dur: 0.7 };
+/** A1/A2 (16:9): the caption strip's centre and width (fractions of the frame width), left of the run readout at the
+ *  top right (centred and 0.56 wide, it touched the readout) */
+const HALL_CAP = { x: 0.4, w: 0.5 };
 /** E1 (16:9): the read-along sits under the guard on the frame's dark right (place, centre x, width: fractions of the frame) */
 const E1_LYRIC = { place: 0.9, x: 0.7, width: 0.5 };
 /** the drift of Sable's script through the hour: era at [time, era] keys (eased between) */
@@ -484,12 +487,12 @@ const section: CinemaSection = {
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
     if (shot === 'A1') {
-      caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15 });
+      caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15, ...(P ? {} : HALL_CAP) });
       // for viewers landing here: the lines of light are Sable's thinking
       const lp = cin.project(V(-0.6, 2.2, -16));
       if (lp.visible) tag(cin, V2.hour.stream, lp.x - (P ? 0 : 260), lp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-stream-a1', a: seg(t, T.t0 + 1.6, T.t0 + 2.0), tx: lp.x, ty: lp.y, align: P ? 'center' : 'right' });
     }
-    if (shot === 'A2') caption(cin, V2.hour.caption2, { id: 'sixteen/v2/cap-hour2', y: capY, a: seg(t, T.db[2] + 0.3, T.db[2] + 0.7), frame: 15 });
+    if (shot === 'A2') caption(cin, V2.hour.caption2, { id: 'sixteen/v2/cap-hour2', y: capY, a: seg(t, T.db[2] + 0.3, T.db[2] + 0.7), frame: 15, ...(P ? {} : HALL_CAP) });
     if (shot === 'B') caption(cin, V2.guard.caption, { id: 'sixteen/v2/cap-guard', y: capY, a: seg(t, T.guard, T.guard + 0.3), frame: 16 });
     if (shot === 'C') caption(cin, V2.poster.caption, { id: 'sixteen/v2/cap-poster', y: P ? 0.1 : 0.1, a: seg(t, T.yesterday + 0.1, T.yesterday + 0.4), frame: 17 });
     if (shot === 'D') {

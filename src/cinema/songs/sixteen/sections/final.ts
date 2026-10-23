@@ -85,6 +85,11 @@ const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: 
 const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.3, 8.35, -16.8), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.1, 8.5, -16.45), fov: 56 } };
 const F6_TILT = 1.2;
 const F6_HOLD = 0.9;
+/** F6 → F6b: a cut, this long after line 6 ends, to a still wide of the whole line from low three-quarter (ch1's S6b
+ *  framing), so the fold reads as a rule folding away (from above the box it crossed the frame as one bright bar); a
+ *  slow creep back a → b */
+const F6B_AFTER = 0.05;
+const F6B = { l: { a: V(1.3, 2.2, -13.2), b: V(1.42, 2.1, -12.75), aim: 0.56, fov: 50 }, p: { a: V(1.1, 2.1, -12.8), b: V(1.2, 2.0, -12.35), aim: 0.54, fov: 72 } };
 /** F7: in front of the printer (offset from its print line) and where it looks */
 /** (close on the paper over the printer: the camera follows the first THEOREM line as it rises out of the platen;
  *  offset from that line's point, and how far the look leads it) */
@@ -108,13 +113,14 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F4: { l: 0.15, p: 0.14 },
   F5: { l: 0.86, p: 0.84 },
   F6: { l: 0.86, p: 0.84 },
+  F6b: { l: 0.86, p: 0.84 },
   F7: { l: 0.86, p: 0.82 },
   F8a: { l: 0.88, p: 0.84 },
   F8b: { l: 0.86, p: 0.82 },
 };
 
 // ---------------------------------------------------------------- shots
-type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8a' | 'F8b';
+type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F6b' | 'F7' | 'F8a' | 'F8b';
 function bounds(T: FinalTimes) {
   return {
     f2: T.l2 - 0.1,
@@ -122,6 +128,7 @@ function bounds(T: FinalTimes) {
     f4: T.l4 - 0.1,
     f5: T.l5 - 0.1,
     f6: T.l6 - 0.1,
+    f6b: T.l6End + F6B_AFTER,
     f7: T.l6End + F6_HOLD,
     f8a: T.l8 - 0.1,
     f8b: T.l8End - 0.15,
@@ -134,7 +141,8 @@ function shotAt(T: FinalTimes, t: number): Shot {
   if (t < b.f4) return 'F3';
   if (t < b.f5) return 'F4';
   if (t < b.f6) return 'F5';
-  if (t < b.f7) return 'F6';
+  if (t < b.f6b) return 'F6';
+  if (t < b.f7) return 'F6b';
   if (t < b.f8a) return 'F7';
   if (t < b.f8b) return 'F8a';
   return 'F8b';
@@ -306,11 +314,19 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else if (shot === 'F6') {
       const C = F6[k];
-      const u = glide(seg(t, T.wont, b.f7));
+      const u = glide(seg(t, T.wont, b.f6b));
       pos = C.a.clone().lerp(C.b, u);
       tgt = V(LINE.pos.x, boxY - 0.5 - F6_TILT * u, LINE.pos.z);
       fov = C.fov;
       focus = pos.distanceTo(V(LINE.pos.x, boxY - 0.4, LINE.pos.z));
+      aperture = 0.02;
+    } else if (shot === 'F6b') {
+      // the whole line, still (a slow creep back): the rule folds away down it
+      const C = F6B[k];
+      pos = C.a.clone().lerp(C.b, glide(seg(t, b.f6b, b.f7)));
+      tgt = V(LINE.pos.x, LINE.pos.y + LINE.height * C.aim, LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(tgt);
       aperture = 0.02;
     } else if (shot === 'F7') {
       const C = F7[k];
@@ -359,7 +375,7 @@ const section: CinemaSection = {
       glyphGain: shot === 'F2' ? 1.15 : 1.05,
       hookGain: shot === 'F1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
-      lineShow: shot === 'F5' || shot === 'F6' ? 1 : 0.0001,
+      lineShow: shot === 'F5' || shot === 'F6' || shot === 'F6b' ? 1 : 0.0001,
       roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
@@ -389,7 +405,7 @@ const section: CinemaSection = {
       const g = W.row.bells[st.bell].anchor('gong');
       tag(cin, cin.project(g.clone().add(V(-0.35, 0.35, -0.55))), FINAL.seeds, smooth(seg(t, T.need - 0.4, T.need)), 'sixteen/final/seeds', SH.seed, -1);
     }
-    if (shot === 'F6' || shot === 'F7') caption(cin, CHORUS_KIT.unsolved, c.caption, 'top', 'sixteen/final/unsolved');
+    if (shot === 'F6' || shot === 'F6b' || shot === 'F7') caption(cin, CHORUS_KIT.unsolved, c.caption, 'top', 'sixteen/final/unsolved');
     if (shot === 'F7') tag(cin, cin.project(W.log.anchor('print')), FINAL.modest, smooth(seg(t, T.smart1, T.smart1 + 0.3)), 'sixteen/final/modest', SH.logGreen, 1);
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report');
   },
