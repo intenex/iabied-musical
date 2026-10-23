@@ -67,7 +67,7 @@ const A_PUSH_END = 0.35;
 /** B (9:16): each pan between the held framings takes this long (s) */
 const PAN_P = 1.4;
 /** B (9:16): the pan to the pasture sign starts PAN_LEAD before "horse" and lands PAN_TAIL before the cut to the glue */
-const PAN_LEAD = 0.1;
+const PAN_LEAD = 0.4;
 const PAN_TAIL = 0.08;
 const A_APERTURE = 0.0018;
 /** B: the curtain rises this long before "It'll"; the theatre's front shot (fill of the frame) and its slow push */
