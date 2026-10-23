@@ -61,6 +61,9 @@ const SLIP_FADE = 0.35;
  * after "never". Longer moves are calmer: keep each one's peak under ~25 px a frame (tools/mvqa/camana.py).
  */
 const MOVE_IN = { rise: 0.0, wallFrom: -0.2, wall: 0.9, terraFrom: 1.75, terra: 0.7, young: 1.6 };
+/** 16:9: the ALIENS slip sits right of the Keeper, on open sky (top left it covered the plate's title cartouche
+ * COELUM ALTERUM while the camera holds on the Keeper); fractions of the frame */
+const SLIP_ALIENS_L = { x: 0.66, y: 0.44, w: 0.3, h: 0.15 };
 /** lens */
 const APERTURE = 0.05;
 /** fov (16:9, 9:16) */
@@ -160,8 +163,10 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
-    const box = P ? { x: cin.W * 0.06, y: cin.H * 0.055, w: cin.W * 0.88, h: cin.H * 0.1 } : { x: cin.W * 0.04, y: cin.H * 0.06, w: cin.W * 0.34, h: cin.H * 0.15 };
+    const box0 = P ? { x: cin.W * 0.06, y: cin.H * 0.055, w: cin.W * 0.88, h: cin.H * 0.1 } : { x: cin.W * 0.04, y: cin.H * 0.06, w: cin.W * 0.34, h: cin.H * 0.15 };
     for (const s of slips()) {
+      const B = !P && s.id === 'slip-aliens' ? SLIP_ALIENS_L : null;
+      const box = B ? { x: cin.W * B.x, y: cin.H * B.y, w: cin.W * B.w, h: cin.H * B.h } : box0;
       const a = smooth(seg(t, s.from, s.from + SLIP_FADE)) * (1 - smooth(seg(t, s.to - SLIP_FADE, s.to)));
       if (a <= 0) continue;
       slip(c, box, s.text, { id: `world/bd/${s.id}`, reveal: a, alpha: a, voice: 'caption', sub: s.sub, size: P ? 50 : 56, maxLines: 2 });
