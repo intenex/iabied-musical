@@ -56,8 +56,10 @@ const ROWFROST_GROW = 0.6;
 const ROWFROST_TO = 0.22;
 /** ch2 RAIL: the NO! stamps land this long after each "no" */
 const STAMP_AFTER = 0.02;
-/** ch2 RAIL: the still framing's lens (wide enough for the three tags side by side) */
-const RAIL_FOV = { l: 48, p: 74 };
+/** ch2 RAIL: the still framing's lens and how far back across the aisle it stands (x; the cases' glass is at
+ *  1.35): far enough back that the door handles don't cross the outer tags (less parallax), wide enough for all three */
+const RAIL_FOV = { l: 35, p: 74 };
+const RAIL_X = { l: -0.6, p: -0.95 };
 /** ch2 CHILI: the chili's heat flares from "coming" over this long */
 const HEAT_RISE = 0.5;
 /** the cherry lands this long after "cream" (ch2) */
@@ -190,7 +192,7 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // per "no"; a slow creep along the rail across the line
       const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
       const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
-      const pos = mix3(P ? V3(-0.95, ty + 0.02, zc + 0.08) : V3(0.15, ty + 0.03, zc + 0.08), P ? V3(-0.95, ty + 0.02, zc - 0.04) : V3(0.15, ty + 0.03, zc - 0.04), minJerk(u));
+      const pos = mix3(V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc + 0.08), V3(P ? RAIL_X.p : RAIL_X.l, ty + 0.02, zc - 0.04), minJerk(u));
       const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
       const c: Cam = { pos, tgt, fov: P ? RAIL_FOV.p : RAIL_FOV.l, ap: 0.002 };
       c.focus = pos.distanceTo(V3(AISLE_W / 2 + 0.15, ty, zc));
@@ -251,22 +253,18 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       c.focus = pos.distanceTo(st);
       return c;
     }
-    case 'ai': {
-      // cut onto the AI's door: the blue scoop behind glass, its tag beside it; a slow drift in
+    case 'ai':
+    case 'fog': {
+      // cut onto the AI's door on "The": the blue scoop behind glass, its tag beside it; one slow drift in across
+      // both lines (AI and FOG are one camera move, so the glass fogs in the same unbroken shot)
       const g = aiGlass();
       const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52);
       // (portrait stands further back so the scoop and its tag both fit the narrow frame)
-      const to = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
-      const pos = to.clone().add(V3(0.06 * e, 0, -0.03 * e));
+      const from = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
+      const to = P ? V3(0.64, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08);
+      const k = minJerk(clamp01((t - (T.the3 - CUT_LEAD)) / Math.max(0.1, T.you5 - T.the3)));
+      const pos = mix3(from, to, k);
       const c: Cam = { pos, tgt: mid, fov: P ? 42 : 29, ap: 0.004 };
-      c.focus = pos.distanceTo(W.aiAt);
-      return c;
-    }
-    case 'fog': {
-      // square on, holding while the glass fogs
-      const g = aiGlass();
-      const pos = mix3(P ? V3(0.57, 1.15, g.z + 0.12) : V3(0.88, 1.14, g.z + 0.1), P ? V3(0.64, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08), e);
-      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52), fov: P ? 42 : 29, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
       return c;
     }

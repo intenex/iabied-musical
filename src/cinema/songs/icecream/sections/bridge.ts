@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
-import { seg, smooth, easeInOutCubic, easeOutBack, hit, shake, hash } from '../../../kit/anim.ts';
+import { seg, smooth, easeOutBack, hit, hash } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { aisleReady, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
@@ -42,6 +43,13 @@ import { SpinnerRack } from './bridge-rack.ts';
  *            the camera turns down the aisle; every door opens; impossible blue forms spill out
  *  H 151.34  "Nobody would want to read a story like that."
  *            a paperback spinner rack among the forms turns and stops on a blank cover; dark
+ *
+ * The polish pass (mv-05, 2026-10-23): the camera no longer walks (fast trucks between pairs, a constant
+ * drift, a walker's bob, shakes on every hit, a whip turn down the aisle). Each pair is a still framing,
+ * cut on its line's first word (the pair is picked by the frame's time); inside a pair the framing changes
+ * by cuts on words (the puppets' close-up on "puppets", the token's close-up on "Solid" and back on
+ * "tastes"); the moves left are single slow eased ones (B's long-lens creep, C's zoom out, the lean on
+ * "angry", G's push, H's push onto the rack, which aims at the blank cover's resting place).
  */
 
 // ---------------------------------------------------------------- tuning
@@ -51,9 +59,10 @@ const SAMPLES = 8;
 /** the flood and the rack shots: more sub-frames (deep focus falloff behind them) */
 const SAMPLES_FLOOD = 10;
 const SAMPLES_RACK = 16;
-/** the walk: how long a truck from one pair to the next takes, and its lead before the line */
-const TRUCK_DUR = 0.85;
-const TRUCK_LEAD = 0.12;
+/** the token's close-up cuts in this long before "Solid" (so the eye has landed when it lights) */
+const TOKEN_CUT_LEAD = 0.2;
+/** each still framing creeps in this fraction of its distance to the glass over its shot (one slow move) */
+const CREEP = 0.05;
 /** pair framing: field of view (landscape / portrait), look height */
 const PAIR_FOV = 52;
 const PAIR_FOV_P = 64;
@@ -63,14 +72,13 @@ const ZOOM_FOV = [11, 16];
 const ZOOM_FOV_P = [18, 24];
 /** shot B's zoom target (door-local offset from Mink's door centre: along the wall, height, depth) */
 const ZOOM_AT = { u: 0.2, v: 1.12, w: -0.42 };
-/** shot C's zoom-out: from "Cheapest" over this many seconds */
-const ZOOM_OUT = 1.6;
+/** shot C's zoom-out: from "Cheapest" over this many seconds (one slow move) */
+const ZOOM_OUT = 3.2;
 /** shot D: the push toward the puppets for the yays (m out from the glass, fov) */
 const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
 const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 44 };
-/** shot G: the turn down the aisle (s) and where it ends */
-const TURN_DUR = 0.6;
+/** shot G: the cut down the aisle on "Real life?" and its slow push */
 const FLOOD_CAM = { pos: V3(0.1, 1.45, -8.4), look: V3(-0.1, 1.32, -20), fov: 56, fovP: 66, push: 1.3 };
 /** the flood: how long it takes to grow after "Twist", and its z range (ahead of the camera) */
 const FLOOD_GROW = 2.2;
@@ -117,6 +125,8 @@ interface World {
   rack: SpinnerRack;
   rackSpot: THREE.SpotLight;
   floodLights: THREE.PointLight[];
+  /** the blank cover's world centre once the rack has stopped (spin 0): the rack shot's aim */
+  blankRest: THREE.Vector3;
 }
 let W: World;
 
@@ -132,75 +142,77 @@ function shotAt(T: BridgeTimes, t: number): Shot {
   return 'H';
 }
 
-/** when the truck to pair k (1..3) starts */
-function truckStart(T: BridgeTimes, k: number) {
-  if (k === 1) return T.one - TRUCK_LEAD;
-  if (k === 2) return T.yay3 + 0.06;
-  return T.today + 0.1;
+/** the pair the camera is on (B, C: 0 · D: 1 · E: 2 · F, and the flood and rack after it: 3), from the FRAME
+ *  time: the camera cuts from pair to pair on each line's first word */
+function pairAt(T: BridgeTimes, ft: number) {
+  const s = shotAt(T, ft);
+  return s === 'A' || s === 'B' || s === 'C' ? 0 : s === 'D' ? 1 : s === 'E' ? 2 : 3;
 }
 
-/** the walking camera (shots B–F): returns pos, look, fov */
-function walkCam(T: BridgeTimes, S: NightSet, t: number, P: boolean) {
+/** the camera on the pairs (shots B–F): returns pos, look, fov. ft (the frame's time) picks the framing (cuts),
+ *  t moves inside it */
+function walkCam(T: BridgeTimes, S: NightSet, t: number, ft: number, P: boolean) {
   const eye = (k: number) => wallPt(S.pairU(k), PAIR_EYE_V, PAIR_EYE_W);
   const lookAt = (k: number) => wallPt(S.pairU(k), PAIR_LOOK_V, 0);
   const pf = P ? PAIR_FOV_P : PAIR_FOV;
-  let k = 0;
-  for (let j = 1; j <= 3; j++) if (t >= truckStart(T, j)) k = j;
-  const ts = k > 0 ? truckStart(T, k) : -1;
-  const u = k > 0 ? easeInOutCubic(seg(t, ts, ts + TRUCK_DUR)) : 1;
+  const k = pairAt(T, ft);
+  const shot = shotAt(T, ft);
   const puppetPose = () => ({ pos: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, P ? PUPPET_PUSH.vP + 0.12 : PAIR_EYE_V - 0.06, PUPPET_PUSH.w), look: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, P ? PUPPET_PUSH.vP : PUPPET_PUSH.v, 0), fov: P ? PUPPET_PUSH.fovP : PUPPET_PUSH.fov });
+  /** a still framing that creeps CREEP of the way toward what it looks at between t0 and t1 */
+  const creep = (pos: THREE.Vector3, look: THREE.Vector3, t0: number, t1: number) => pos.clone().lerp(look, CREEP * minJerk(seg(t, t0, t1)));
   let pos: THREE.Vector3;
   let look: THREE.Vector3;
   let fov: number;
   if (k === 0) {
-    // pair 0: shot B's long lens on Mink's cages (from the sheds' eye), then C's zoom out
+    // pair 0: shot B's long lens on Mink's cages (from the sheds' eye), creeping in; then C's slow zoom out
     const zf = P ? ZOOM_FOV_P : ZOOM_FOV;
     const zLook = wallPt(S.doorU(0, 'R') + ZOOM_AT.u, ZOOM_AT.v, ZOOM_AT.w);
-    const zb = seg(t, T.L[0], T.L[1]);
-    const zo = easeInOutCubic(seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
+    const zb = minJerk(seg(t, T.L[0] - CUT_LEAD, T.L[1] - CUT_LEAD));
+    const zo = minJerk(seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
     pos = eye(0);
     look = zLook.clone().lerp(lookAt(0), zo);
     fov = zf[0] + (zf[1] - zf[0]) * zb;
     fov = fov + (pf - fov) * zo;
-    fov -= 1.5 * smooth(seg(t, T.cheapest + ZOOM_OUT, T.L[2]));
-  } else {
-    const from = k === 2 ? puppetPose() : { pos: eye(k - 1), look: lookAt(k - 1), fov: pf };
-    pos = from.pos.clone().lerp(eye(k), u);
-    look = from.look.clone().lerp(lookAt(k), u);
-    fov = from.fov + (pf - from.fov) * u;
-    // a walker's bob through the move
-    pos.y += 0.035 * Math.sin(u * Math.PI);
-    if (k === 1) {
-      // push toward the puppets from "puppets" to the first "yay"; hold through the yays
-      const pp = easeInOutCubic(seg(t, T.puppets - 0.1, T.yay1 - 0.05));
+  } else if (k === 1) {
+    // pair 1: the pill | the paper "you"; cut to the puppets' close-up on "puppets" (they drop in on it)
+    const close = ft >= T.puppets - CUT_LEAD;
+    if (close) {
       const pe = puppetPose();
-      pos.lerp(pe.pos, pp);
-      look.lerp(pe.look, pp);
-      fov += (pe.fov - fov) * pp;
-    } else if (k === 2) {
-      // push in to read the hero token on "Solid", back out on "tastes"
-      const pin = easeInOutCubic(seg(t, T.solid - 0.35, T.solid + 0.25)) * (1 - easeInOutCubic(seg(t, T.tastes - 0.1, T.today)));
-      pos.lerp(wallPt(S.doorU(2, 'R'), TOKEN_PUSH.v, TOKEN_PUSH.w), pin);
-      look.lerp(wallPt(S.doorU(2, 'R'), 1.13, -0.2), pin);
-      fov += ((P ? TOKEN_PUSH.fovP : TOKEN_PUSH.fov) - fov) * pin;
-    } else if (k === 3) {
-      // lean toward Mink on "angry"
-      const lean = easeInOutCubic(seg(t, T.angry - 0.3, T.angry + 0.4)) * (P ? 0.35 : 1);
-      pos.add(wallPt(0.18, 0, -0.35).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
-      look.add(wallPt(0.2, -0.05, 0).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
+      pos = creep(pe.pos, pe.look, T.puppets - CUT_LEAD, T.L[3] - CUT_LEAD);
+      look = pe.look;
+      fov = pe.fov;
+    } else {
+      pos = creep(eye(1), lookAt(1), T.L[2] - CUT_LEAD, T.puppets - CUT_LEAD);
+      look = lookAt(1);
+      fov = pf;
     }
+  } else if (k === 2) {
+    // pair 2: the sweetener | the glitch-word candies; cut in to read the hero token on "Solid", back out on "tastes"
+    const close = ft >= T.solid - TOKEN_CUT_LEAD && ft < T.tastes - CUT_LEAD;
+    if (close) {
+      const tp = wallPt(S.doorU(2, 'R'), TOKEN_PUSH.v, TOKEN_PUSH.w);
+      const tl = wallPt(S.doorU(2, 'R'), 1.13, -0.2);
+      pos = creep(tp, tl, T.solid - TOKEN_CUT_LEAD, T.tastes - CUT_LEAD);
+      look = tl;
+      fov = P ? TOKEN_PUSH.fovP : TOKEN_PUSH.fov;
+    } else {
+      const t0 = ft < T.solid ? T.L[3] - CUT_LEAD : T.tastes - CUT_LEAD;
+      const t1 = ft < T.solid ? T.solid - TOKEN_CUT_LEAD : T.L[4] - CUT_LEAD;
+      pos = creep(eye(2), lookAt(2), t0, t1);
+      look = lookAt(2);
+      fov = pf;
+    }
+  } else {
+    // pair 3: the peacock | Mink; a slow lean toward Mink on "angry"
+    pos = eye(3);
+    look = lookAt(3);
+    fov = pf;
+    const lean = minJerk(seg(t, T.angry - 0.35, T.angry + 0.55)) * (P ? 0.35 : 1);
+    pos.add(wallPt(0.18, 0, -0.35).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
+    look.add(wallPt(0.2, -0.05, 0).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
   }
-  // drift (alive, never still)
-  pos.x += 0.012 * Math.sin(t * 0.7);
-  pos.y += 0.008 * Math.sin(t * 0.9 + 1);
+  void shot;
   return { pos, look, fov };
-}
-
-/** which pair the camera is at (or walking to): the light pool favours it */
-function nearPair(T: BridgeTimes, t: number) {
-  let k = 0;
-  for (let j = 1; j <= 3; j++) if (t >= truckStart(T, j) + TRUCK_DUR * 0.4) k = j;
-  return k;
 }
 
 /** the dying tube's own flicker (for the grade's mis-registration) */
@@ -218,13 +230,6 @@ const section: CinemaSection = {
   shutter: (_ctx, t) => {
     if (!W) return 0.5;
     const T = W.T;
-    // trucks and the turn: a shorter shutter so the doors streak but stay legible
-    for (let k = 1; k <= 3; k++) {
-      const ts = truckStart(T, k);
-      if (t > ts && t < ts + TRUCK_DUR) return 0.3;
-    }
-    const tg = T.L[5] - CUT_LEAD;
-    if (t > tg && t < tg + TURN_DUR) return 0.22;
     // the rack's spin: short enough that the covers read as they pass
     if (t > T.L[6] - CUT_LEAD && t < T.like3) return 0.3;
     return 0.5;
@@ -261,7 +266,10 @@ const section: CinemaSection = {
     // the peacock's fan is wider than its door: clip it at the case walls
     ctx.cin.renderer.localClippingEnabled = true;
     fixEnv(ctx.group, 0.2);
-    W = { T, set, rungs, flood, rack, rackSpot, floodLights };
+    rack.pose(0, { spin: 0, blankGlow: 0 });
+    rack.group.updateMatrixWorld(true);
+    const blankRest = rack.blankWorld();
+    W = { T, set, rungs, flood, rack, rackSpot, floodLights, blankRest };
     console.warn(`[ic bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
 
@@ -288,7 +296,7 @@ const section: CinemaSection = {
     const floodOut = s === 'G' || s === 'H' ? 1 : 0;
     // ---- door content and light levels
     // the door contents stay through the turn (they leave frame) and go once we face down the aisle
-    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: nearPair(T, t), flood: floodOut });
+    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: pairAt(T, sub.frameT), flood: floodOut });
     // ---- the set: rung doors at their levels; every other door a faint blue night glow
     const doors: DoorState[] = [];
     const rungDoor = new Set<number>();
@@ -326,8 +334,7 @@ const section: CinemaSection = {
       }
     }
     // the flickering tube follows the action
-    let tubeU = S.pairU(0);
-    for (let k = 1; k <= 3; k++) if (t >= truckStart(T, k) + TRUCK_DUR * 0.5) tubeU = S.pairU(k);
+    let tubeU = S.pairU(pairAt(T, sub.frameT));
     if (s === 'A') tubeU = A_TUBE_U;
     if (s === 'G') tubeU = 9.9;
     if (s === 'H') tubeU = RACK_U;
@@ -372,38 +379,33 @@ const section: CinemaSection = {
       ap = 0.02;
       focus = A_CAM.focus;
     } else if (s === 'G') {
+      // cut down the aisle on "Real life?"; one slow push as the forms spill out
       const t0 = T.L[5] - CUT_LEAD;
-      const tu = easeInOutCubic(seg(t, t0, t0 + TURN_DUR));
-      const end = walkCam(T, S, t0, P);
-      const push = smooth(seg(t, t0 + TURN_DUR, T.L[6]));
-      const fp = FLOOD_CAM.pos.clone().add(V3(0, 0, -FLOOD_CAM.push * push));
-      pos = end.pos.clone().lerp(fp, tu);
-      look = end.look.clone().lerp(FLOOD_CAM.look, tu);
-      fov = end.fov + ((P ? FLOOD_CAM.fovP : FLOOD_CAM.fov) - end.fov) * tu;
+      const push = minJerk(seg(t, t0, T.L[6] - CUT_LEAD));
+      pos = FLOOD_CAM.pos.clone().add(V3(0, 0, -FLOOD_CAM.push * push));
+      look = FLOOD_CAM.look.clone();
+      fov = P ? FLOOD_CAM.fovP : FLOOD_CAM.fov;
       ap = 0.015;
       // focus: on the forms as they spill out, then racks to the tag for "recognize"
       const tagD = pos.distanceTo(W.rungs.floodTagPos());
       focus = 5.5 + (tagD - 5.5) * smooth(seg(t, T.world - 0.2, T.recognize));
-      pos.add(shake(t, 0.004 + 0.02 * (hit(t, T.twistA, 0.25) + hit(t, T.twistB, 0.25) + hit(t, T.world, 0.3)), 31));
     } else if (s === 'H') {
-      const bw = W.rack.blankWorld();
+      // aimed at where the blank cover comes to rest (the camera never chases the spinning cover)
+      const bw = W.blankRest.clone();
       const off = (P ? RACK_CAM.offP : RACK_CAM.off).clone();
-      const push = smooth(seg(t, T.L[6] - CUT_LEAD, T.thatEnd + 1.2));
+      const push = minJerk(seg(t, T.L[6] - CUT_LEAD, T.thatEnd + 1.2));
       pos = V3(bw.x + off.x * (1 - 0.3 * push), bw.y + off.y, bw.z + off.z * (1 - RACK_CAM.push * push));
       look = bw.clone().add(V3(-0.02, P ? RACK_CAM.lookP : 0.02, 0));
       fov = P ? RACK_CAM.fovP : RACK_CAM.fov;
       ap = RACK_CAM.ap;
       focus = pos.distanceTo(bw);
     } else {
-      const c = walkCam(T, S, t, P);
+      const c = walkCam(T, S, t, sub.frameT, P);
       pos = c.pos;
       look = c.look;
       fov = c.fov;
       ap = s === 'B' ? 0.006 : 0.01;
       focus = pos.x + AISLE_W / 2 + FOCUS_IN;
-      // impacts: the doors lighting, the yays, "angry"
-      const k = hit(t, T.zero, 0.2) + hit(t, T.cages, 0.2) + 0.5 * (hit(t, T.yay1, 0.12) + hit(t, T.yay2, 0.12) + hit(t, T.yay3, 0.12)) + hit(t, T.angry, 0.22);
-      pos.add(shake(t, 0.003 + 0.012 * k, 17));
     }
     cin.shot(pos, look, { fov, aperture: ap, focus });
     // mis-registration: the chromatic split and a tear when a door stutters on
