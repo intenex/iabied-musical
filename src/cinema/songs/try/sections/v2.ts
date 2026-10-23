@@ -460,7 +460,7 @@ function darkBand(s: St, ft: number, portrait: boolean) {
   const i = ['S2', 'S3', 'S4', 'S5'].indexOf(sh);
   if (i < 0) return false;
   const f = flipT(T)[i];
-  if (i === 3 && ft >= f + ROW_CUT.back) return true;
+  if (i === 3 && ft >= f - ROW_CUT.wide) return true;
   return portrait && i >= 2 && ft >= f - ROW_CUT.wide && ft < f + ROW_CUT.back;
 }
 

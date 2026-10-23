@@ -197,9 +197,17 @@ export class ChorusSet {
 
     // NOBODY stamps slammed diagonally across the right half of the zine page (the AFTER column), each bigger;
     // the last one is so big it crosses the red line
-    const STAMP_AT: [number, number, number][] = [[0.05, 0.022, 0.42], [0.036, 0.06, 0.22], [0.012, 0.036, 0.5]];
+    // (the first lands below the marker scrawl, so it reads clean; every stamp is kept inside the sheet, STAMP_MARGIN
+    // from its edges: a stamp never inks the desk)
+    const STAMP_AT: [number, number, number][] = [[0.045, 0.078, 0.42], [0.036, 0.06, 0.22], [0.012, 0.036, 0.5]];
+    const STAMP_MARGIN = 0.008;
     for (let i = 0; i < cfg.stamps.length; i++) {
-      const [x, z, rot] = STAMP_AT[i % 3];
+      const [x0, z0, rot] = STAMP_AT[i % 3];
+      const sw = cfg.stamps[i], sh = (sw * 360) / 1024;
+      const ex = (sw / 2) * Math.abs(Math.cos(rot)) + (sh / 2) * Math.abs(Math.sin(rot)) + STAMP_MARGIN;
+      const ez = (sw / 2) * Math.abs(Math.sin(rot)) + (sh / 2) * Math.abs(Math.cos(rot)) + STAMP_MARGIN;
+      const x = Math.max(-0.105 + ex, Math.min(0.105 - ex, x0));
+      const z = Math.max(-0.1485 + ez, Math.min(0.1485 - ez, z0));
       const m = await StampMark.create(cin, CHORUS_KIT.stamp, { width: cfg.stamps[i], seed: cfg.seed * 10 + i, rot });
       m.mesh.position.set(x, 0.0019 + i * 0.0001, z);
       S.zine.group.add(m.mesh);

@@ -84,10 +84,11 @@ const PUSH_FROM = { cx: 7.25, cy: 8.0, w: 11.5, h: 9.6, tilt: 0.85, z: 1.0, low:
 const BLANK_CUT = 0.4;
 /** S3: the blank right side's framing centre (page cm; 16:9 sits further right, so the checklists' edges leave the frame) */
 const BLANK_X = { l: 8.4, p: 7.2 };
-/** S4: a shallow focus on the counter (the slip in the foreground, under the lyric, falls soft), with enough samples
- *  that the defocus blurs smoothly */
-const PUSH_APERTURE = 0.2;
-const PUSH_SAMPLES = 32;
+/** S4 in 16:9: the push ends on the counter WITH the slip below it, both above the lyric band (the counter alone left
+ *  the slip's typed words under the lyric); 9:16 keeps PUSH (its band lies on blank paper below the slip) */
+const PUSH_L = { cx: 7.25, cy: 7.9, w: 13.5, h: 11.4, tilt: 0.95, z: 1.2, low: 0.3 };
+const PUSH_FROM_L = { cx: 7.25, cy: 6.6, w: 17, h: 15, tilt: 0.8, z: 1.0, low: 0.3 };
+const PUSH_APERTURE = 0.06;
 /** checklists: centres and tilts; they land on P3's words in order */
 const CHECKS = [
   { x: -7.6, y: -5.6, rot: 0.06 },
@@ -300,8 +301,9 @@ const section: CinemaSection = {
     } else {
       // one slow push into the right counter from "Only" to the end of the line (the counter close held above the
       // lyric band)
-      const f = region(page, cin, PUSH.cx, PUSH.cy, cin.portrait ? PUSH.pw : PUSH.w, PUSH.h, { tilt: PUSH.tilt, z: PUSH.z, low: PUSH.low, fovL: 28, fovP: 42 });
-      const W = PUSH_FROM;
+      const E = cin.portrait ? { ...PUSH, w: PUSH.pw } : PUSH_L;
+      const f = region(page, cin, E.cx, E.cy, E.w, E.h, { tilt: E.tilt, z: E.z, low: E.low, fovL: 28, fovP: 42 });
+      const W = cin.portrait ? PUSH_FROM : PUSH_FROM_L;
       const wide = region(page, cin, W.cx, W.cy, W.w, W.h, { tilt: W.tilt, fovL: 32, fovP: 52, z: W.z, low: W.low });
       v = blend(wide, f, t, sh.a, sh.b);
       ap = PUSH_APERTURE;
@@ -314,9 +316,5 @@ const section: CinemaSection = {
   },
 
   lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
-  samples: (ctx, t) => {
-    const s = ST.get(ctx);
-    return s && shotAt(s.T, t).s === 'S4' ? PUSH_SAMPLES : 8;
-  },
 };
 export default section;
