@@ -292,6 +292,16 @@ npx tsx render/frames.ts --video pc-3d --at 42.7,74.5,97.3,106.0,121.8,165.0,186
 ```
 While builders are saving files, render from a snapshot instead of the dev server (HMR reloads can hang a long run): `npx vite build --outDir <dir> --emptyOutDir`, `npx vite preview --outDir <dir> --port 5195 --strictPort --host 127.0.0.1 &`, then add `--base http://127.0.0.1:5195`.
 
+## Cameras (the polish pass, mv-14, 2026-10-23)
+The user's rule: a camera holds still inside a shot or makes ONE slow, eased (minJerk) move; no handheld shake, kicks,
+jolts, sine drifts, ratchets or whips anywhere (hits are carried by the picture: the whiteout, the needle, the lamp,
+the model's own tremble). Where two framings are too alike to cut between, the second opens on the first's last frame
+(`burstEnd`, `chainEnd`, `stepsEnd` in v1; LINE → BLANK and F-DIAL → F-PULL in hook-shots). After any camera change,
+probe it: `npx tsx tools/mvqa/campath.mts --video pc-3d --base <dev server> [--w 216 --h 384] > cam.jsonl` then
+`python3 tools/mvqa/camana.py cam.jsonl` (calm peaks under ~25 px/frame; no whips; no POPs except real cuts). Hands:
+`npx tsx render/qa-contact.ts --video pc-3d --from 53.2 --to 55.3` (v1 STEER) and `--from 164.5 --to 166.65` (the
+e-stop) and `--from 232.4 --to 235.6` (v3's levers and OFF).
+
 ## Open for r2 (from the builders' final reports, `docs/progress/14-notes/`, and the director's last review)
 - intro (6.0): the near-left front wall of the hall is a plain dark plane (A).
 - v1 (9:16): the pushes onto the counts barely move, since the counts already fill the width; the chain's first atom fades as the tree grows (A).
