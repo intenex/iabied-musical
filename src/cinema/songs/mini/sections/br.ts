@@ -162,9 +162,11 @@ const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
  *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though" */
 const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [150, 128], p: [430, 390] } };
 /** JOBS: the last listing on "Barely" */
-const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [270, 240], p: [580, 540] } };
+const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [270, 240], p: [800, 760] } };
 /** REPORT: the orb on "I made it" */
 const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] } };
+/** 9:16: where "Barely" sits during the jobs cut-in (beside the "0 open" count) */
+const BARELY_LYRIC_P = { place: 0.435, x: 0.68, width: 0.4 };
 /** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
 const REPORT_LYRIC_P = 0.775;
 /** a cut-in's camera: 0 before its cut (on the frame's time), then the slow push's progress 0..1 (as `k + 1`) */
@@ -202,10 +204,11 @@ const EARTH_GRADE = { sat: 1.0, exposure: 1.08 };
  *  slow push; the orb's core; when each label feeds out (the queue in BR_CURE: YOU, a blank on "choose", one on
  *  "who", a blank on "them", one more) */
 const CURE_AT = V(-400, 0, 0);
-const CURE_ORB = { off: { l: V(1.85, 0.32, 0.35), p: V(0.85, 0.78, -0.6) }, r: 0.55, core: 0.32, coreFlare: 0.5, glow: 0.55 };
+const CURE_ORB = { off: { l: V(1.85, 0.32, 0.35), p: V(0.55, 0.86, -0.85) }, r: 0.55, core: 0.32, coreFlare: 0.5, glow: 0.55 };
 const CURE_CAM = {
   l: { a: V(-0.15, 1.45, 2.7), b: V(-0.05, 1.3, 2.4), look: V(0.55, 0.05, 0.75), fov: 36 },
-  p: { a: V(0.1, 1.9, 3.3), b: V(0.15, 1.75, 3.0), look: V(0.45, 0.1, 0.55), fov: 48 },
+  // (9:16: centred on the printer and its labels; they sat cut at the frame's left edge)
+  p: { a: V(-0.12, 1.9, 3.3), b: V(-0.08, 1.75, 3.0), look: V(0.18, 0.15, 0.55), fov: 48 },
   aperture: 0.012,
 };
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
@@ -565,6 +568,8 @@ const section: CinemaSection = {
     // landscape: the phone sits right of centre and the words sit on the dark room at the left;
     // portrait: the phone fills the frame and the words sit low
     // portrait: the phone sits high and the words take the band below it
+    // 9:16, the cut-in on "Barely": the word sits in the empty space beside "0 open" (low, it covered a listing)
+    if (P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.1) return { ...VOICES, ...BARELY_LYRIC_P, pulse: 0.3 };
     // 9:16, the cut-in on "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
     if (P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.1) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };

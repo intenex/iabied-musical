@@ -60,7 +60,8 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F1: { l: 0.9, p: 0.84 },
   F2: { l: 0.86, p: 0.84 },
   F3: { l: 0.9, p: 0.9 },
-  F4: { l: 0.13, p: 0.12 },
+  // (9:16: in the empty band of the screen between the orb and the field; at the top it covered the orb and badge)
+  F4: { l: 0.13, p: 0.3 },
   F5: { l: 0.86, p: 0.84 },
 };
 
