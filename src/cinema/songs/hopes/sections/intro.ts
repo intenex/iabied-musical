@@ -13,7 +13,7 @@ import { Broadside, CastCard, Match } from './intro-title.ts';
 import { introTimes, type IntroTimes, LINES_INTRO } from './intro-time.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
-import { move, follow, easeIO, minJerk } from '../../../kit/motion.ts';
+import { move, follow, easeIO, minJerk, springKick } from '../../../kit/motion.ts';
 
 /**
  * INTRO · 0 → v1's first word − 0.12 (≈16.74) · "Ladies and gentlemen! … The
@@ -100,7 +100,9 @@ const SHOT_LAG = 0.0;
 const RACK = 0.35;
 /** C: the four follow-up letters (one per word of "keep us all around") land in the tray */
 const TRAY_WORDS = ['keep', 'us', 'all', 'around'] as const;
-/** C → D: the crane up starts this long after "around" ends, and lands on "The" (hopes) */
+/** C: the low view drifts this far right (m) across the shot, eased in and out */
+const C_DRIFT = 0.05;
+/** C → D: the cut to the overhead view comes this long after "around" ends (the broadside lands on "The") */
 const D_LAG = 0.15;
 /** E: the broadside's place on the blotter and the camera above it (start → end: a slow pull back) */
 const SHEET_AT = new THREE.Vector3(0.235, 0.0048, 0.085);
@@ -325,7 +327,7 @@ const section: CinemaSection = {
     // ---- camera
     const k = P ? 'p' : 'l';
     if (shot === 'A1') {
-      const cam = (P ? A1_CAM.clone().add(new THREE.Vector3(0.04, 0.03, 0.12)) : A1_CAM.clone()).add(shake(t, 0.002, 3));
+      const cam = P ? A1_CAM.clone().add(new THREE.Vector3(0.04, 0.03, 0.12)) : A1_CAM.clone();
       // the click: a small jolt of light and lens
       const kick = hit(t, LAMP_CLICK, 0.08) * 0.003;
       cam.y += kick;
@@ -339,14 +341,14 @@ const section: CinemaSection = {
       cin.grade.bloom = GRADE_A1.bloom + hit(t, LAMP_CLICK, 0.18) * 0.5;
     } else if (shot === 'A2') {
       const u = easeInOutCubic(seg(t, A_CUT, T.the));
-      const cam = A2_CAM[k][0].clone().lerp(A2_CAM[k][1], u).add(shake(t, 0.004, 5));
+      const cam = A2_CAM[k][0].clone().lerp(A2_CAM[k][1], u);
       // the shadow's arrival: a little push and a jolt on "gentlemen"
-      cam.z -= hit(t, T.gentlemen, 0.25) * 0.02;
+      cam.z -= springKick(t, T.gentlemen - 0.05, 1.6, 0.7) * 0.012;
       cin.shot(cam, A2_TGT[k], { fov: A2_FOV[k], aperture: A2_APERTURE, focus: cam.distanceTo(new THREE.Vector3(-0.2, 0.6, OFFICE.wallZ)) * 0.75 });
       gradeOffice(cin, GRADE_WIDE);
     } else if (shot === 'C') {
-      const cam = C_CAM[k].clone().add(shake(t, 0.0025, 9));
-      cam.x += seg(t, T.the, T.aroundEnd) * 0.05;
+      const cam = C_CAM[k].clone();
+      cam.x += easeInOutCubic(seg(t, T.the, T.aroundEnd + D_LAG)) * C_DRIFT;
       const thunk = tubeThunk(t, shots);
       cam.y += thunk * 0.0015;
       const envD = cam.distanceTo(ENV_REST.pos);
@@ -360,18 +362,18 @@ const section: CinemaSection = {
     } else {
       const a = T.aroundEnd + D_LAG;
       const b = T.the2;
-      const u = shot === 'D' ? easeInOutCubic(seg(t, a, b)) : 1;
+      // (the polish pass: D opens on E's overhead framing with a cut and the broadside floats down into the still
+      // frame; it used to crane up off the blotter in 1.5 s, and popped 5 cm at the C → D seam)
+      const u = 1;
+      void a;
+      void b;
       const e0 = E_CAM[k][0];
       const e1 = E_CAM[k][1];
       const pull = smooth(seg(t, T.and - 0.3, T.end));
       const eCam = e0.clone().lerp(e1, pull);
       const cam = C_CAM[k].clone().lerp(eCam, u);
-      // arc up (not a straight line through the desk clutter)
-      cam.y += Math.sin(u * Math.PI) * 0.12;
       const tgt = C_TGT[k].clone().lerp(E_TGT[k].clone().addScaledVector(E_TGT_DRIFT[k], pull), u);
-      // a press-in kiss of the lens on each print
-      cam.y -= (hit(t, T.hopes, 0.12) + hit(t, T.copes, 0.12)) * 0.004;
-      cin.shot(cam.add(shake(t, 0.0015, 11)), tgt, { fov: lerp(C_FOV[k], E_FOV[k], u), aperture: lerp(C_APERTURE, E_APERTURE, u), focus: cam.distanceTo(SHEET_AT) });
+      cin.shot(cam, tgt, { fov: lerp(C_FOV[k], E_FOV[k], u), aperture: lerp(C_APERTURE, E_APERTURE, u), focus: cam.distanceTo(SHEET_AT) });
       gradeOffice(cin, GRADE_DESK);
     }
   },

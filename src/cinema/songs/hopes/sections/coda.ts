@@ -24,6 +24,7 @@ import { Lattice } from './coda-lattice.ts';
 import { StoryBook, riffle } from './coda-book.ts';
 import { Locket, PaperHand, Pencil, PencilNote } from './coda-props.ts';
 import { Burn } from './coda-burn.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * CODA · 146.9–184.0 · "A meaningful death?" (builder E). Storyboard: docs/storyboard-07.md (CODA).
@@ -100,6 +101,8 @@ const RISE_LEAD = 0.35;
 const SWAP = 0.45;
 /** C/D: the instrument at the door says "response: none" this long after each card settles */
 const RESPONSE_LAG = 0.55;
+/** E: the camera's move down to the foot of the sheet runs from E_FOOT[0] before "So" to E_FOOT[1] after (s) */
+const E_FOOT = [0.7, 1.4] as const;
 /** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
 const WRITE_DUR = 1.0;
 /** E: where the pencil note sits on the specification (face-local m: under the end of 'not yet known') */
@@ -188,6 +191,11 @@ const LATTICE_OFF = V(0.2, 0.2, -0.5);
 const LATTICE_SIZE = V(2.2, 2.2, 0.72);
 /** the lattice's light (× its default) */
 const LATTICE_GLOW = 2.4;
+/** B: the card shot (the blade of blue falls across it on "replaced") cuts into the machine's room this long
+ *  before "something" (the polish pass: it was a 1.7 s swing up into the doorway that whipped at ~180 px a
+ *  frame); inside, the camera pushes in B_PUSH m toward the gap */
+const B_CUT_LEAD = 0.06;
+const B_PUSH = 0.25;
 /** B: the crack shot ends this far in front of the gap (m), at this height (world y) */
 const CRACK_CAM_D = 1.45;
 const CRACK_EYE = 0.4;
@@ -206,6 +214,8 @@ const NO_TILT = -0.1;
 const CRACK_I = 0;
 /** I: the door's blue spill on the desk is held down too: the NO prints in the candle's warm light, true vermilion */
 const DOOR_I = 0.12;
+/** H: the crane's last aim rises this much (m, 16:9) so her plumes stay inside the frame's top */
+const H_RAISE = 0.06;
 /** H: the crack's light on the desk in the wide (keeps its blade from flaring the foreground) */
 const CRACK_H = 0.35;
 /** C/D: the blade on the desk under the held cards (their glow is their own: trans) */
@@ -335,7 +345,7 @@ interface Cam {
   ap: number;
   roll?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const P = ctx.cin.portrait;
   const a = shotStart(s);
   const b = shotEnd(s);
@@ -362,21 +372,29 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const gl = W.light.gapLine(swingOf(AJAR));
       const gap = gl.bottom.clone().lerp(gl.top, 0.5).setY(CRACK_EYE);
       const latt = V(OFFICE.door.x, OFFICE.floorY + 1.0, OFFICE.wallZ).add(LATTICE_OFF);
-      const k = easeInOutCubic(seg(t, T.replaced + 0.15, T.smarterEnd + 0.2));
+      // (the polish pass: two framings joined by a cut on "something", picked on the frame's time)
+      const cutAt = T.something - B_CUT_LEAD;
       const p0 = rel(CARD_REST, P ? 0.02 : 0.04, P ? 0.26 : 0.22, P ? 0.3 : 0.26);
       const p1 = gap.clone().add(P ? V(-0.04, 0.02, CRACK_CAM_D + 0.2) : V(-0.06, 0.0, CRACK_CAM_D));
-      const pos = p0.lerp(p1, k);
-      // first the card on the blotter (the blade arrives across it), then up and down the line of the crack
       const t0 = rel(CARD_REST, 0, 0, -0.1);
-      const tgt = t0.lerp(gap.clone().setY(CRACK_EYE + 0.12).add(V(P ? 0.04 : 0.1, 0, -0.5)), k);
-      const focus = lerp(pos.distanceTo(CARD_REST), pos.distanceTo(latt) * 0.85, smooth(seg(k, 0.15, 0.7)));
-      return { pos, tgt, fov: lerp(P ? 50 : 40, P ? 46 : 34, k), focus, ap: lerp(0.006, 0.004, k) };
+      if (frameT < cutAt) {
+        // the card on the blotter, the blade arriving across it; a slow creep in
+        const c = easeInOutCubic(seg(t, a, cutAt));
+        const pos = p0.clone().lerp(t0, 0.12 * c);
+        return { pos, tgt: t0, fov: P ? 50 : 40, focus: pos.distanceTo(CARD_REST), ap: 0.006 };
+      }
+      // looking through the gap into the machine's room: the grown lattice; a slow push toward the gap
+      const c = easeInOutCubic(seg(t, cutAt, b));
+      const pos = p1.clone().add(V(0, 0.02, B_PUSH).multiplyScalar(1 - c));
+      const tgt = gap.clone().setY(CRACK_EYE + 0.12).add(V(P ? 0.04 : 0.1, 0, -0.5));
+      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(latt) * 0.85, ap: 0.004 };
     }
     case 'C':
     case 'D': {
       // in front of the held card, the crack of light beside it (and the candle at the left edge);
       // the aim sits between the card and the crack. A slow drift; in for the locket.
-      const drift = V(-0.01, 0.004, 0.0).multiplyScalar(lin);
+      // (one drift across C and D: they share this framing, so a per-shot drift popped back at the C/D cut)
+      const drift = V(-0.01, 0.004, 0.0).multiplyScalar(seg(t, shotStart('C'), shotEnd('D')));
       const loc = s === 'D' ? smooth(seg(t, T.loved - 0.5, T.loved + 0.5)) : 0;
       const base = (P ? rel(HOLD, 0.02, 0, 0.39) : rel(HOLD, 0.06, 0, 0.39)).add(drift);
       const gap = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
@@ -396,8 +414,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const title = L(0, -0.3);
       const fig = L(0, -0.0);
       const foot = L(0.06, 0.4);
-      const k1 = smooth(seg(t, T.could, T.no + 0.15));
-      const k2 = smooth(seg(t, T.so - 0.25, T.so + 0.45));
+      const k1 = easeInOutCubic(seg(t, T.could - 0.2, T.no + 0.4));
+      const k2 = easeInOutCubic(seg(t, T.so - E_FOOT[0], T.so + E_FOOT[1]));
       const tgt = title.clone().lerp(fig, k1).lerp(foot, k2);
       const h = lerp(lerp(0.36, 0.3, k1), 0.24, k2) + (P ? 0.12 : 0);
       const pos = tgt.clone().add(V(-0.02, h, h * 0.42));
@@ -413,15 +431,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     case 'G': {
       // a crane from the closed book up to the wall of portraits
-      const k = easeInOutCubic(seg(t, a, a + 1.6));
-      const book = BOOK_AT.clone().add(V(0.02, 0.02, 0));
+      // the wall of portraits, from the cut (the polish pass: it was a 1.6 s crane up off the book that whipped
+      // at ~140 px a frame); a slow drift in as they fade
       const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
-      const p0 = book.clone().add(V(0.08, 0.22, 0.3));
       // (portrait: from left of the theatre, so it stays out of the tall frame)
-      const p1 = (P ? V(DOOR_L - 0.85, 0.8, 0.9) : V(DOOR_L - 0.41, 0.62, 0.55)).add(V(-0.02, 0.0, -0.08).multiplyScalar(seg(t, a + 1.6, b)));
-      const pos = p0.lerp(p1, k);
-      const tgt = book.lerp(P ? wall.clone().setY(0.75) : wall, k);
-      return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 46 : 38, k), focus: pos.distanceTo(tgt), ap: lerp(0.005, 0.01, k) };
+      const pos = (P ? V(DOOR_L - 0.85, 0.8, 0.9) : V(DOOR_L - 0.41, 0.62, 0.55)).add(V(-0.02, 0.0, -0.08).multiplyScalar(easeInOutCubic(seg(t, a, b))));
+      const tgt = P ? wall.clone().setY(0.75) : wall;
+      return { pos, tgt, fov: P ? 46 : 38, focus: pos.distanceTo(tgt), ap: 0.01 };
     }
     case 'H': {
       // low from the front right: his card and him in the candlelight, the theatre and the wall behind
@@ -430,7 +446,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // the theatre to show her on the wall beside the door, the young man and his card below
       const k = easeInOutCubic(seg(t, T.so2 - 0.3, T.death2End + 0.5));
       const pos = (P ? rel(BLOT, -0.06, 0.18, 1.1) : rel(BLOT, -0.08, 0.14, 0.78)).lerp(P ? rel(BLOT, 0.0, 0.62, 1.6) : rel(BLOT, 0.02, 0.5, 1.28), k);
-      const tgt = V(DOOR_L + (P ? 0.1 : 0.16), P ? 0.52 : 0.48, OFFICE.wallZ).lerp(V(DOOR_L - (P ? 0.25 : 0.2), P ? 0.5 : 0.47, OFFICE.wallZ), k);
+      const tgt = V(DOOR_L + (P ? 0.1 : 0.16), P ? 0.52 : 0.48, OFFICE.wallZ).lerp(V(DOOR_L - (P ? 0.25 : 0.2), P ? 0.5 : 0.47 + H_RAISE, OFFICE.wallZ), k);
       return { pos, tgt, fov: lerp(P ? 46 : 32, P ? 50 : 38, k), focus: lerp(pos.distanceTo(YOUTH) * 1.3, pos.distanceTo(V(DAME_X, 0.6, OFFICE.wallZ)), k), ap: 0.004 };
     }
     case 'I':
@@ -584,7 +600,7 @@ const section: CinemaSection = {
     if (s === 'I' || s === 'J') W.stamp.set({ pos: stampAt, yaw: stampYaw, scale: NO_SCALE, ...sl });
     else W.stamp.set({ pos: stampAt, yaw: stampYaw, scale: NO_SCALE, height: 0.6, show: 0 });
     // ---- the held cards and the locket (C, D)
-    const camC = camFor(ctx, s, t);
+    const camC = camFor(ctx, s, t, sub.frameT);
     const keys = ['laugh', 'stars', 'hands'] as const;
     let gripAt: THREE.Vector3 | null = null;
     let gripQ: THREE.Quaternion | null = null;
@@ -666,7 +682,7 @@ const section: CinemaSection = {
     const bp = seg(t, bT, bT + BURN_DUR);
     W.burn.set({ p: bp < 1 ? Math.pow(bp, 1.3) : 1.2, t, aspect: cin.W / cin.H, origin: BURN_ORIGIN, ember: 1 - seg(t, bT + BURN_DUR, bT + BURN_DUR + EMBER_FADE) });
     // ---- camera
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const sh = shake(t, 0.006 * sl.impact + 0.0012 * hit(t, T.storyEnd + 0.08 + CLOSE_DUR, 0.15), 11);
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll ?? 0 });
     W.light.lensFix(cin);
@@ -690,7 +706,7 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     const s = shotAt(t);
     if (s === 'F') return 0.3;
-    if (s === 'I') return 0.3;
+    if (s === 'I') return slamShutter(t, [T.NO], 0.3);
     if (s === 'J') return BURN_SHUTTER;
     return 0.5;
   },

@@ -12,7 +12,9 @@ import { v4Times, type V4Times } from './v4-time.ts';
 import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
 import { B_ORBIT_AT } from './v4-orrery.ts';
+import { follow } from '../../../kit/motion.ts';
 import { paperTag, hairline, EDGE, TALLY_TAG } from './v4-hud.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * VERSE 4 (builder C) · 66.2–79.6 · Proposition No. 4: IT WILL LEAVE US EARTH.
@@ -52,13 +54,16 @@ const CUT_LEAD = 0.14;
 const SHOOT_LEAD = 0.05;
 /** A: the card comes to rest turned toward the camera (which looks along -x across it) */
 const A_CARD_YAW = Math.PI / 2;
-/** A: camera offsets from the card [x, y, z]: reading it from above, then low across it toward the orrery; [landscape, portrait] */
+/** A: camera offsets from the card [x, y, z]: reading it from above, then low behind it, looking across it to the orrery; [landscape, portrait] */
 const A_CAM = {
   read: [[0.36, 0.3, 0.03], [0.42, 0.42, 0.03]],
-  low: [[-0.28, 0.12, 0.1], [-0.2, 0.15, 0.12]],
+  low: [[0.17, 0.07, 0.04], [0.15, 0.1, 0.06]],
 } as const;
 /** A: exposure while the paper card fills the frame under the lamp (it blows out at 1) */
 const A_EXPOSURE = 0.72;
+/** A: the cut from reading the card to the low view across it (toward the orrery) comes this long before
+ *  "Earth" (the polish pass: it was a 1.7 s swing down that whipped at ~160 px a frame); each view creeps */
+const A_CUT_LEAD = 0.08;
 /** A: the rack focus to the orrery starts this long before "space" and takes RACK_DUR */
 const RACK_LEAD = 0.25;
 const RACK_DUR = 0.45;
@@ -87,6 +92,9 @@ const C_INSERT = {
   land: { planets: [-0.058, 0.2], money: [0.058, 0.2], look: [0, 0.064, 0.2], cam: [0, 0.03, 0.27], fov: 34 },
   port: { planets: [0, 0.06], money: [0, 0.3], look: [0, 0.05, 0.17], cam: [0, 0.27, 0.42], fov: 40 },
 };
+/** C: the insert is a cut, C_INSERT.lead before "hundred" (it was a 0.55 s push down that whipped); the stage
+ *  view and the insert each creep slowly meanwhile */
+const C_CUT = true;
 /** C: the curtain rises this long after the shot opens */
 const CURTAIN_LAG = 0.05;
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
@@ -114,15 +122,31 @@ const D_CAM = {
 /** D: the macro track among the ants (stage space): camera offset from the lead ant, how far ahead it
  *  looks, the lens; it leaves the ants this long before "ants" and is wide by "see" */
 const D_MACRO = { off: [0.03, 0.03, 0.12], look: 0.015, fov: 34, leave: 0.25 };
+/** D: a short shutter in the still macro keeps the marching ants crisp */
+const MACRO_SHUTTER = 0.22;
+/** D: the macro is a still view looking down on the column (16:9: from the front, the column marching across
+ *  to the palace; 9:16: from behind it, the column marching away up the frame to the palace) (stage space): the column marches in from the right
+ *  and up to the gate, the palace pops up on "palace" and the lens tilts up to it (look → lookUp) as focus racks
+ *  to it (the polish pass: it used to track the lead ant at ~40 px a frame); [landscape, portrait] */
+const D_STILL = {
+  cam: [[0.05, 0.16, 0.36], [0.3, 0.13, 0.22]],
+  look: [[0.0, 0.0, 0.04], [0.02, 0.0, 0.05]],
+  lookUp: [[-0.04, 0.02, 0.02], [-0.06, 0.02, 0.03]],
+  fov: [30, 40],
+} as const;
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
+/** D: the macro hands over to the wide with a cut this long before "ants" (it was a 0.76 s swing up out of
+ *  the column that whipped at ~150 px a frame), and the wide cuts in to the print this long after the die
+ *  lands (it was a 0.26 s punch-in at ~500 px a frame). The macro camera trails the lead ant through a
+ *  critically damped spring (MACRO_TRAIL Hz), so it slows to a stop with the ants instead of stopping dead */
+const D_WIDE_CUT = 0.04;
+const VERDICT_CUT = 0.16;
+const MACRO_TRAIL = 1.1;
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
 const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
 /** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
-/** D: after the slam the camera punches in onto the print over [from, to] s after it lands (it must
- *  arrive before the chorus takes the screen, which opens on the same framing) */
-const VERDICT_PUSH = [0.04, 0.3];
 /** camera handheld on the stamp's impact */
 const IMPACT_SHAKE = 0.012;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height */
@@ -165,7 +189,7 @@ interface Cam {
   ap: number;
 }
 
-function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Cam {
   const w = W!;
   const P = ctx.cin.portrait;
   // the letter: out of the tube, flipping, onto the blotter, its face turned to the camera (+x)
@@ -178,15 +202,27 @@ function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const card = PLACE.card4;
   const read = A_CAM.read[P ? 1 : 0];
   const low = A_CAM.low[P ? 1 : 0];
-  const u = easeInOutCubic(seg(t, T.earth - 0.2, T.space + 0.25));
-  const drift = seg(t, sp.t0, T.earth);
-  const pos = V(card.x + read[0], read[1], card.z + read[2]).add(V(-0.02, -0.02, 0).multiplyScalar(drift)).lerp(V(card.x + low[0], low[1], card.z + low[2]), u);
+  // (the polish pass: two framings joined by a cut on "Earth", picked on the frame's time; each creeps)
+  const lowView = frameT >= T.earth - A_CUT_LEAD;
+  const pRead = V(card.x + read[0], read[1], card.z + read[2]);
+  const pLow = V(card.x + low[0], low[1], card.z + low[2]);
   const tCard = V(card.x + 0.05, 0.0, card.z);
   const tOrr = PLACE.orrery.clone().add(V(0, 0.07, 0));
-  const tgt = tCard.clone().lerp(tOrr, u);
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  if (!lowView) {
+    const drift = easeInOutCubic(seg(t, sp.t0, T.earth - A_CUT_LEAD));
+    pos = pRead.clone().add(V(-0.02, -0.02, 0).multiplyScalar(drift));
+    tgt = tCard.clone();
+  } else {
+    const creep = easeInOutCubic(seg(t, T.earth - A_CUT_LEAD, sp.t1));
+    pos = pLow.clone().lerp(pLow.clone().add(V(-0.04, -0.01, 0.0)), creep);
+    tgt = tCard.clone().lerp(tOrr, 0.78 + 0.1 * creep).add(V(0, 0.03, 0));
+  }
   const rack = smooth(seg(t, T.space - RACK_LEAD, T.space - RACK_LEAD + RACK_DUR));
-  const focus = lerp(pos.distanceTo(tCard), pos.distanceTo(tOrr), rack);
-  return { pos, tgt, fov: P ? 44 : 34, focus, ap: lerp(0.004, 0.006, u) };
+  // (the low view keeps the card just out of the bottom of frame, under the read-along: focus is on the orrery)
+  const focus = lowView ? lerp(pos.distanceTo(tOrr) * 0.8, pos.distanceTo(tOrr), rack) : pos.distanceTo(tCard);
+  return { pos, tgt, fov: P ? 44 : 34, focus, ap: lowView ? 0.006 : 0.004 };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
@@ -229,10 +265,10 @@ function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const laugh = shot === 'D' ? smooth(seg(t, T.ants + LAUGH_LAG, T.ants + LAUGH_LAG + 0.2)) : 0;
   const toss = shot === 'D' ? seg(t, T.he - 0.15, T.he - 0.15 + TOSS_DUR) : 0;
   const palace = shot === 'D' ? easeOutBack(clamp01((t - T.palace + 0.05) / 0.35), 2.2) : 0;
-  w.study.update({ t, back: 1, laugh, toss, letter: 1, landAt: PLACE.stagePrint.clone().add(LETTER_LAND), march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
+  w.study.update({ t, back: 1, laugh, laughT: t - (T.ants + LAUGH_LAG), toss, letter: 1, landAt: PLACE.stagePrint.clone().add(LETTER_LAND), march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
 }
 
-function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Cam {
   const w = W!;
   const P = ctx.cin.portrait;
   stageParams(t, T, sp, 'C');
@@ -250,19 +286,19 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   // camera: from the stalls, close on the stage and the gentleman; on "hundred" it pushes down onto the
   // two pies (the insert), him soft on the stage behind them
   const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
-  const drift = seg(t, sp.t0, T.hundred);
+  const drift = easeInOutCubic(seg(t, sp.t0, T.hundred - C_INSERT.lead));
   const nPos = near.pos.clone().add(V(0.01, 0, -0.03).multiplyScalar(drift));
   const iTgt = V(th.x + ins.look[0], ins.look[1], ins.look[2]);
   const iPos = iTgt.clone().add(V(ins.cam[0], ins.cam[1], ins.cam[2]));
-  const u = easeInOutCubic(seg(t, T.hundred - C_INSERT.lead, T.hundred - C_INSERT.lead + C_INSERT.dur));
-  const creep = seg(t, T.hundred, sp.t1);
+  const u = C_CUT ? (frameT >= T.hundred - C_INSERT.lead ? 1 : 0) : easeInOutCubic(seg(t, T.hundred - C_INSERT.lead, T.hundred - C_INSERT.lead + C_INSERT.dur));
+  const creep = easeInOutCubic(seg(t, T.hundred - C_INSERT.lead, sp.t1));
   const pos = nPos.lerp(iPos, u).add(V(0, -0.004, -0.012).multiplyScalar(creep * u));
   const tgt = near.target.clone().lerp(iTgt, u);
   const focus = lerp(pos.distanceTo(stageWorld(STUDY.man)), pos.distanceTo(iTgt), u);
   return { pos, tgt, fov: lerp(near.fov, ins.fov, u), focus, ap: lerp(0.004, 0.0016, u) };
 }
 
-function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Cam {
   const w = W!;
   const P = ctx.cin.portrait;
   stageParams(t, T, sp, 'D');
@@ -275,32 +311,37 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   w.stagePrint.set({ amount: im.amount, spread: im.spread * STAGE_SOAK });
   // camera: down among the ants first (a macro track alongside the column, the palace popping
   // up ahead), then up and back over the footlights for him, the laugh and the stamp
-  const lead = w.study.leadAnt();
-  const dm = P ? D_MACRO_P : D_MACRO;
-  const mPos = stageWorld(V(lead.x + dm.off[0], dm.off[1], lead.z + dm.off[2]));
-  const rackPal = smooth(seg(t, T.palace + 0.05, T.palace + 0.45));
+  // the macro camera trails the lead ant along its path (a damped spring on the march: it eases to a stop with them)
+  const marchAt = (s: number) => clamp01((s - T.build + MARCH_LEAD) / MARCH_DUR);
+  const lead = w.study.leadAntAt(follow(t, marchAt, { freq: MACRO_TRAIL, zeta: 1, window: 2.0, hz: 120 }));
+  void (P ? D_MACRO_P : D_MACRO);
+  const ds = (a: readonly (readonly number[])[]) => a[P ? 1 : 0];
+  const mPos = stageWorld(V(ds(D_STILL.cam)[0], ds(D_STILL.cam)[1], ds(D_STILL.cam)[2]));
+  const rackPal = easeInOutCubic(seg(t, T.palace + 0.05, T.palace + 0.85));
   // as focus racks to the palace the lens tilts up to take in its domes
-  const mTgt = stageWorld(V(lead.x - dm.look, lerp(0.012, 0.03, rackPal), lead.z - 0.005));
+  const l0 = ds(D_STILL.look);
+  const l1 = ds(D_STILL.lookUp);
+  const mTgt = stageWorld(V(lerp(l0[0], l1[0], rackPal), lerp(l0[1], l1[1], rackPal), lerp(l0[2], l1[2], rackPal)));
   const palW = stageWorld(STUDY.palace.clone().add(V(0, 0.03, 0.03)));
   const mFocus = lerp(mPos.distanceTo(stageWorld(lead)), mPos.distanceTo(palW), rackPal);
-  const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+  const u = easeInOutCubic(seg(t, T.ants - D_WIDE_CUT, sp.t1));
   const c0 = D_CAM.from[P ? 1 : 0];
   const c1 = D_CAM.to[P ? 1 : 0];
   const wPos = stageWorld(V(lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)));
   const fp = stageWorld(V(-0.02, 0.03, 0.03));
   const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1], D_CAM.look[2]));
-  const k = easeInOutCubic(seg(t, T.ants - D_MACRO.leave, T.see - 0.05));
+  const k = frameT >= T.ants - D_WIDE_CUT ? 1 : 0;
   const pos = mPos.lerp(wPos, k);
   const tgt = mTgt.lerp(wTgt, k);
   const focus = lerp(mFocus, wPos.distanceTo(fp), k);
   // after the slam: down onto the print, so the verdict reads (the chorus opens on this same framing)
   const vc = verdictCam(w, P);
-  const kv = easeOutExpo(seg(t, tSlam + VERDICT_PUSH[0], tSlam + VERDICT_PUSH[1]));
+  const kv = frameT >= tSlam + VERDICT_CUT ? 1 : 0;
   pos.lerp(vc.pos, kv);
   tgt.lerp(vc.tgt, kv);
   const focusV = lerp(focus, vc.pos.distanceTo(vc.tgt), kv);
   pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
-  return { pos, tgt, fov: lerp(lerp(dm.fov, P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0009, kv) };
+  return { pos, tgt, fov: lerp(lerp(D_STILL.fov[P ? 1 : 0], P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0009, kv) };
 }
 
 // ---------------------------------------------------------------- section
@@ -324,7 +365,8 @@ const section: CinemaSection = {
     // the letter's flight and the stamp's drop are fast: a short shutter keeps them crisp
     if (sp.shot === 'A' && (t < S.T.then + 0.6 || t > S.T.earth - 0.2)) return 0.25;
     // (from his laugh: short, so his heaving shoulders and the tossed letter stay crisp)
-    if (sp.shot === 'D' && t > S.T.ants) return 0.25;
+    if (sp.shot === 'D' && t > S.T.ants) return slamShutter(t, [S.T.agrees + STAMP_LAG], 0.25);
+    if (sp.shot === 'D') return MACRO_SHUTTER;
     return 0.45;
   },
   update(ctx, sub: SubFrame) {
@@ -344,7 +386,7 @@ const section: CinemaSection = {
     switch (sp.shot) {
       case 'A':
         stageParams(t, T, sp, 'C');
-        cam = shotA(ctx, t, T, sp);
+        cam = shotA(ctx, t, T, sp, sub.frameT);
         gradeOffice(cin, { exposure: A_EXPOSURE });
         break;
       case 'B':
@@ -353,13 +395,13 @@ const section: CinemaSection = {
         break;
       case 'C':
         w.orrery.group.visible = false;
-        cam = shotC(ctx, t, T, sp);
+        cam = shotC(ctx, t, T, sp, sub.frameT);
         break;
       default: {
         w.orrery.group.visible = false;
-        cam = shotD(ctx, t, T, sp);
+        cam = shotD(ctx, t, T, sp, sub.frameT);
         // the close look at the print is darker and less bloomy: matte ink, not neon
-        const kv = easeOutExpo(seg(t, T.agrees + STAMP_LAG + VERDICT_PUSH[0], T.agrees + STAMP_LAG + VERDICT_PUSH[1]));
+        const kv = sub.frameT >= T.agrees + STAMP_LAG + VERDICT_CUT ? 1 : 0;
         gradeOffice(cin, { exposure: lerp(STAGE_EXPOSURE, VERDICT_GRADE.exposure, kv), bloom: lerp(0.32, VERDICT_GRADE.bloom, kv), halation: lerp(0.3, VERDICT_GRADE.halation, kv) });
       }
     }

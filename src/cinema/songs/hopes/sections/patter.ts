@@ -15,6 +15,7 @@ import { HC } from '../palette.ts';
 import { Valentine, Deed, SolidPrint, flutter, VAL } from './patter-props.ts';
 import { paperTag } from './patter-hud.ts';
 import { patterTimes, LINES_PATTER, type PatterTimes } from './patter-time.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * PATTER · 93.82–116.75 · "Smart is not the same as good!" (builder D).
@@ -109,9 +110,12 @@ const NO_FLOAT = 0.022;
 /** I/J: the NO's angle on the desk (rad; 0 reads straight to the camera) */
 const NO_ROT = 0.07;
 /** B: after the slam the camera pushes in on the verdict (s after the word: start, end) to this offset from it */
-const B_PUSH: [number, number] = [0.35, 1.5];
+const B_PUSH: [number, number] = [0.3, 2.2];
 const B_CLOSE = { l: new THREE.Vector3(0.0, 0.13, 0.08), p: new THREE.Vector3(0.0, 0.2, 0.1) };
 /** D: the close the wide pushes into (offset from the verdict on the valentine) */
+/** D: the close on the verdict eases in from D_PUSH[0] of the way back; the wide creeps D_PUSH[1] of the way in */
+const D_PUSH = [0.06, 0.08] as const;
+const D_CUT_LEAD = 0.06;
 const D_CLOSE = { l: new THREE.Vector3(-0.02, 0.14, 0.11), p: new THREE.Vector3(-0.01, 0.21, 0.13) };
 /** SMART ≠ GOOD's print size (m: width, height), sized to the clean patch it lands on; its stamp's scale */
 const VERDICT_SIZE: [number, number] = [0.09, 0.038];
@@ -343,7 +347,7 @@ interface Cam {
   focus?: number;
   ap: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const P = ctx.cin.portrait;
   const u = seg(t, shotStart(s), shotEnd(s));
   const k = easeInOutCubic(u);
@@ -389,7 +393,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // wider, from the front: the whole lamp behind the blotter, so its swing (and every shadow) reads
       const wide = card.clone().add(P ? V3(-0.1, 0.3, 0.86) : V3(-0.12, 0.22, 0.62));
       const close = printPose(W.printD).pos.add(P ? D_CLOSE.p : D_CLOSE.l);
-      const push = easeInOutCubic(seg(t, T.same2 - 0.2, T.good2End));
+      // (the polish pass: the wide holds through the slam and the lamp's swing, then a cut on "good" to the verdict,
+      // easing in; the push used to cross 0.5 m in a second at ~80 px a frame)
+      const inV = frameT >= T.good2 - D_CUT_LEAD ? 1 : 0;
+      const push = inV ? 1 - D_PUSH[0] * (1 - easeInOutCubic(seg(t, T.good2 - D_CUT_LEAD, shotEnd('D')))) : D_PUSH[1] * easeInOutCubic(seg(t, shotStart('D'), T.good2 - D_CUT_LEAD));
       const pos = wide.lerp(close, push);
       const tgt = card.clone().add(V3(-0.15, 0.17, -0.18)).lerp(printPose(W.printD).pos, push);
       return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(tgt), ap: 0.005 };
@@ -620,7 +627,7 @@ const section: CinemaSection = {
     const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : tubeFlap(t, shots);
     W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: flapOpen, door: 1, show: { tray: false } }, sub);
     // ---- camera
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : s === 'G2' ? (st?.st.impact ?? 0) * 0.003 : 0;
     const thunk = tubeThunk(t, shots) * (s === 'A1' || s === 'E' || s === 'G1' ? 0.0025 : 0);
     cam.pos.add(shake(t * 9, imp + thunk, 3));
@@ -673,7 +680,7 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => {
     const s = shotAt(t);
-    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? SHUTTER_SLAM : s === 'G1' || s === 'G2' || s === 'G3' ? SHUTTER_FLOOD : s === 'J' ? 0.4 : 0.5;
+    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? slamShutter(t, [T[B_WORD], T[D_WORD], T[F_WORD]], SHUTTER_SLAM) : s === 'G1' || s === 'G2' || s === 'G3' ? SHUTTER_FLOOD : s === 'J' ? 0.4 : 0.5;
   },
 };
 export default section;

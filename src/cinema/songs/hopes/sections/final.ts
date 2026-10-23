@@ -14,6 +14,7 @@ import { HC } from '../palette.ts';
 import { finalTimes, type FinalTimes, FINAL_LINE } from './final-time.ts';
 import { lineTalk, merge, type Talk } from './speech.ts';
 import { dameAct } from './dame-act.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { wallCaster } from './coda-light.ts';
 import { PLACE } from './v4-set.ts';
 
@@ -52,6 +53,8 @@ const CLIMB = [0.1, 0.26] as const;
 const TURN = [0.55, 1.0] as const;
 /** A: a few letters swing out wide, passing close to the camera (fraction of all) */
 const WIDE = 0.14;
+/** A: every orbit keeps this far in front of the wall (m; the wide letters' ellipse used to dip behind it) */
+const WALL_MARGIN = 0.12;
 /** A: from the desk into the orbit over this long (s) */
 const GATHER = 1.3;
 /** B: letters falling past the plinth, and those that glide onto the shelf around it */
@@ -76,8 +79,14 @@ const CAB_AT = PLACE.cabinet;
 const CAB_H = PLACE.cabinetH;
 /** A: where the crane settles (16:9 / 9:16): right of the theatre, on the doorway and the swirl */
 const SWIRL_CAM = { l: new THREE.Vector3(0.88, 0.5, 1.45), p: new THREE.Vector3(0.62, 0.55, 2.3) };
-/** A: the crane lands this long after "We"; the slow push afterwards (m) and the lens's aperture on the swirl */
-const CRANE_TAIL = 0.55;
+/** A: the stage view cuts to the swirl this long before "We" (the polish pass: it was a 1.6 s crane across the
+ *  room that whipped at ~130 px a frame); the stage view pushes in STAGE_PUSH of the way meanwhile */
+const SWIRL_CUT = 0.06;
+const STAGE_PUSH = 0.18;
+/** A: before the first "We" the company draws breath: each figure rocks back BREATH rad and settles, a beat
+ *  apart (BREATH_STEP s), led by BREATH_LEAD s */
+const BREATH = { amp: 0.045, lead: 0.75, step: 0.07, dur: 0.9 };
+/** A: the slow push on the swirl (m) and the lens's aperture on it */
 const SWIRL_PUSH = 0.22;
 const SWIRL_AP = 0.014;
 /** A: the dame's limelight and the footlights fall to this as the swirl takes the frame */
@@ -116,7 +125,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const shotAt = (t: number): Shot => (t < T.we2 - B_LEAD ? 'A' : 'B');
 /** A: the crane from the stage to the swirl (0 → 1), done by the first words */
-const craneK = (t: number) => easeInOutCubic(seg(t, T.t0 + 0.35, T.we + CRANE_TAIL));
+const craneK = (t: number) => (t >= T.we - SWIRL_CUT ? 1 : 0);
 const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
@@ -137,7 +146,7 @@ function swirlPose(t: number, i: number) {
   const y = y0 + lerp(CLIMB[0], CLIMB[1], hash(i * 2.71 + 9)) * u + 0.012 * u * u;
   const a = hash(i * 9.1) * Math.PI * 2 + u * lerp(TURN[0], TURN[1], hash(i * 4.3)) * (wide ? 0.6 : 1);
   // (an ellipse flattened toward the wall, so no letter passes through it)
-  const orbit = V(AXIS.x + Math.cos(a) * R, y, AXIS.z + Math.sin(a) * R * 0.6);
+  const orbit = V(AXIS.x + Math.cos(a) * R, y, AXIS.z + Math.sin(a) * Math.min(R * 0.6, AXIS.z - OFFICE.wallZ - WALL_MARGIN));
   // off the desk and into the orbit
   const e = smooth(clamp01(u / GATHER));
   const pos = r.pos.clone().lerp(orbit, e);
@@ -197,15 +206,15 @@ interface Cam {
   focus?: number;
   ap: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
     // the swell: the company in the footlights, the letters lifting off the desk; by the first words the
     // camera has craned up and right onto the hero: the swirl round the open door, lit by the cabinet
     // (the theatre drops out of frame left, the dame's shadow stays soft at the edge); then a slow push
-    const k = craneK(t);
+    const k = craneK(frameT);
     const stage = W.theatre.stageWorld(V(0, 0.06, 0));
-    const p0 = P ? V(-0.1, 0.2, 1.25) : V(-0.06, 0.1, 0.78);
+    const p0 = (P ? V(-0.1, 0.2, 1.25) : V(-0.06, 0.1, 0.78)).lerp(stage, STAGE_PUSH * easeInOutCubic(seg(t, T.t0, T.we - SWIRL_CUT)));
     const p1 = P ? SWIRL_CAM.p : SWIRL_CAM.l;
     const push = smooth(seg(t, T.we + 0.6, T.we2 - B_LEAD)) * SWIRL_PUSH;
     const pos = p0.lerp(p1, k).add(V(0, 0.02, -1).multiplyScalar(push));
@@ -292,7 +301,7 @@ const section: CinemaSection = {
         door: 1,
         doorOpen: 1,
         behindGlow: 0.2,
-        limelight: s === 'A' ? lerp(1, SECONDARY, craneK(t)) : 0,
+        limelight: s === 'A' ? lerp(1, SECONDARY, craneK(sub.frameT)) : 0,
         // she sings with the company ("in full cry"): the jaw, the head into the words, the arm's lift (dame-act.ts)
         dame: { x: DAME_X, pose: dameAct(t, { talk: DAME_TALK, base: () => DAME_POSES.mc }), time: t },
         jolt: 0.4 * button,
@@ -301,8 +310,13 @@ const section: CinemaSection = {
       sub,
     );
     // ---- the theatre: curtain up, footlights blazing, the company singing (a gentle sway on the beat)
-    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * lerp(1, SECONDARY, s === 'A' ? craneK(t) : 1) * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
-    W.company.forEach((c, i) => c.update({ t, sway: 0.05 * Math.sin(t * 3.76 + i * 0.9) }));
+    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * lerp(1, SECONDARY, s === 'A' ? craneK(sub.frameT) : 1) * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
+    // (the polish pass: no metronome sway; the cast draws breath together before the first "We", a beat apart)
+    W.company.forEach((c, i) => {
+      c.update({ t });
+      const a = T.we - BREATH.lead + i * BREATH.step;
+      c.paper.rotation.z += BREATH.amp * Math.sin(Math.PI * minJerk(seg(t, a, a + BREATH.dur))) * (c.paper.scale.x < 0 ? -1 : 1);
+    });
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
     W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, flash: button, frost: 0.4 });
     // ---- the letters
@@ -313,7 +327,7 @@ const section: CinemaSection = {
     // ---- the tally: every hope in, none granted
     W.tally.set({ pos: OFFICE.slots.tally, received: FINAL.tally.received, plus: FINAL.tally.plus, granted: 0, show: s === 'A' ? 1 : 0, glow: 0.6 });
     // ---- camera
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     const sh = shake(t, 0.003 * button, 5);
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hccam') : null;
@@ -326,7 +340,7 @@ const section: CinemaSection = {
     cin.grade.flash = 0.18 * button;
     cin.grade.flashColor = [0.55, 0.7, 1.0];
     // the footlit stage close-up sits lower; the exposure opens as the crane reaches the blue doorway
-    const open = s === 'A' ? craneK(t) : 1;
+    const open = s === 'A' ? craneK(sub.frameT) : 1;
     cin.grade.exposure = GRADE.exposure * lerp(STAGE_EXPOSURE, 1, open) * (1 - 0.45 * sink);
   },
 

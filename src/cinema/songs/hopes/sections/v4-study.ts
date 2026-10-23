@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { tryModel, eachMaterial, fitHeight, type ModelInstance } from '../../../kit/models.ts';
-import { clamp01, smooth, hash } from '../../../kit/anim.ts';
+import { clamp01, smooth, hash, seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { PAINT } from '../../../heroes/hc-theatre.ts';
 import { canvas, texture, laidPaper, inkText, font, hatchRect } from '../../../heroes/hc-art.ts';
 import { HC } from '../palette.ts';
@@ -62,12 +63,18 @@ export const STUDY = {
   ants: 9,
 };
 
+/** the gentleman's belly laugh: thrown back over `throw` s, relaxing by `relax` over `fade` s; the "ha"s at
+ *  `rate` a second, dying from full to `floor` with time constant `decay` (s) */
+export const LAUGH = { throw: 0.24, relax: 0.4, fade: 1.6, rate: 3.6, floor: 0.35, decay: 0.9 };
+
 export interface StudyParams {
   t: number;
   /** 0..1 the gentleman's backlight (and the window glow) */
   back?: number;
   /** 0..1 laughing (shoulders shake, head back) */
   laugh?: number;
+  /** seconds since the laugh broke out (drives its performance: LAUGH) */
+  laughT?: number;
   /** 0..1 the letter flies from his hand over his shoulder (0 = in his hand; <0 hides it) */
   toss?: number;
   /** show the letter in his hand at all */
@@ -441,7 +448,7 @@ function newspaperTex() {
 export class Study {
   readonly group = new THREE.Group();
   man: THREE.Object3D | null = null;
-  private manU = { uLaugh: { value: 0 }, uT: { value: 0 } };
+  private manU = { uLaugh: { value: 0 }, uT: { value: 0 }, uHeave: { value: 0 }, uBack: { value: 0 }, uSway: { value: 0 } };
   private ants: ModelInstance[] = [];
   private antRoots: THREE.Object3D[] = [];
   private antRootMotion: (THREE.Object3D | null)[] = [];
@@ -577,20 +584,22 @@ export class Study {
         mm.onBeforeCompile = (sh) => {
           sh.uniforms.uLaugh = u.uLaugh;
           sh.uniforms.uT = u.uT;
-          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLaugh, uT;').replace(
+          sh.uniforms.uHeave = u.uHeave;
+          sh.uniforms.uBack = u.uBack;
+          sh.uniforms.uSway = u.uSway;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uLaugh, uT, uHeave, uBack, uSway;').replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
             {
               // model units: feet at y = 0, crown at y = 1 (fitHeight scales the whole node)
               float up = smoothstep(0.52, 0.82, transformed.y);
               float head = smoothstep(0.8, 0.9, transformed.y);
-              // a belly laugh: the shoulders heave (about 4 a second), the head goes back
-              // big slow heaves (about 3 a second): shoulders up and back, then down
-              float heave = pow(abs(sin(uT * 9.4)), 0.6);
-              float sway = sin(uT * 4.7);
-              transformed.y += uLaugh * up * 0.14 * heave;
-              transformed.x -= uLaugh * (up * (0.12 + 0.12 * heave) * (transformed.y - 0.52) * 3.0 + head * 0.09);
-              transformed.z += uLaugh * up * 0.03 * sway * (transformed.y - 0.52) * 3.0;
+              // a belly laugh, performed in JS (Study.update, LAUGH): the head and chest thrown back
+              // (uBack), the shoulders heaving on each "ha" (uHeave, smooth decaying pulses) and a
+              // slow rock (uSway); all 0 when he isn't laughing
+              transformed.y += up * 0.12 * uHeave;
+              transformed.x -= up * (0.12 * uBack + 0.1 * uHeave) * (transformed.y - 0.52) * 3.0 + head * 0.09 * uBack;
+              transformed.z += up * 0.03 * uSway * (transformed.y - 0.52) * 3.0;
             }`,
           );
         };
@@ -662,6 +671,20 @@ export class Study {
     this.backLight.intensity = 0.03 * back;
     this.rimLight.intensity = 0.9 * back;
     this.manU.uLaugh.value = clamp01(p.laugh ?? 0);
+    {
+      // the laugh: thrown back as it breaks out, the "ha"s heave his shoulders (smooth pulses, a little
+      // irregular, dying away), a slow rock; he relaxes forward a little as it subsides
+      const L = clamp01(p.laugh ?? 0);
+      const lt = Math.max(0, p.laughT ?? 0);
+      const A = LAUGH;
+      const back = minJerk(seg(lt, 0, A.throw)) * (1 - A.relax * minJerk(seg(lt, A.throw + 0.3, A.throw + 0.3 + A.fade)));
+      const ph = lt * A.rate + 0.18 * Math.sin(lt * 2.3);
+      const pulse = 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);
+      const amp = minJerk(seg(lt, 0.08, 0.3)) * (A.floor + (1 - A.floor) * Math.exp(-lt / A.decay));
+      this.manU.uBack.value = L * back;
+      this.manU.uHeave.value = L * pulse * amp;
+      this.manU.uSway.value = L * Math.sin(lt * 2.2) * minJerk(seg(lt, 0, 0.5));
+    }
     if (this.man) this.man.rotation.y = p.yaw ?? STUDY.manYaw;
     this.manU.uT.value = t;
     // the letter: in his hand (at chest height, in front), then tossed back over his shoulder
@@ -795,5 +818,14 @@ export class Study {
   leadAnt() {
     const r = this.antRoots[0];
     return r ? r.position.clone() : STUDY.antPath[0].clone();
+  }
+
+  /** where the lead ant stands (stage-local) at a given march (0..1), without posing anything: for cameras
+   *  that trail it smoothly (the same path and offsets as update()) */
+  leadAntAt(march: number) {
+    const L = this.antCurve.getLength();
+    const u = Math.min(Math.max((march * (L + 0.02 * STUDY.ants)) / L, 0), 1);
+    const pt = this.antCurve.getPointAt(u);
+    return new THREE.Vector3(pt.x, 0, pt.z + 0.004);
   }
 }

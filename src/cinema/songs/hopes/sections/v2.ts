@@ -16,6 +16,7 @@ import { v2Times, findLine, LINES_V2, type V2Times } from './v2-time.ts';
 import { Ledger } from './v2-ledger.ts';
 import { FloodMap } from './v2-map.ts';
 import { EdisonBulb, Dial, Balance } from './v2-watts.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * VERSE 2 · 32.3–52.5 · Proposition No. 2, IT WILL TRADE WITH US (builder B).
@@ -272,6 +273,11 @@ const section: CinemaSection = {
     s.ledger.prepare(seg(t, T.profit, T.tooEnd + B_WRITE_TAIL));
   },
 
+  // the stamp's drop and lift: a short shutter so they stay one crisp stamp (slam-shutter.ts)
+  shutter: (ctx, t) => {
+    const s = st.get(ctx);
+    return s ? slamShutter(t, [s.T.thrive], 0.5) : 0.5;
+  },
   update(ctx, sub: SubFrame) {
     const s = st.get(ctx)!;
     const { cin } = ctx;
@@ -335,9 +341,10 @@ const section: CinemaSection = {
     office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: tubeFlap(t, [tShoot]), show: { tray: false } }, sub);
 
     // ---- camera
-    const shk = shake(t, 0.0015 + 0.004 * sl.impact + 0.002 * f.impact, 7);
+    // (the polish pass: no constant handheld drift; the camera only kicks on the stamp and the letter's landing)
+    const shk = shake(t, 0.004 * sl.impact + 0.002 * f.impact, 7);
     if (shot === 'A') {
-      s.letter.cameraA(cin, t, office, f, tShoot, C.B, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk);
+      s.letter.cameraA(cin, t, office, f, tShoot, C.B, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
     } else if (shot === 'B') {
       // a low raking look across the open ledger (the theatre soft beyond): the table, then onto the right
       // page as the pen writes the verdict

@@ -11,6 +11,7 @@ import { chTimes, type ChTimes } from './ch-time.ts';
 import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
 import { paperTag, EDGE, TALLY_TAG } from './v4-hud.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * CHORUS (builder C) · 79.6–93.8 · "A hundred hopes and copes".
@@ -49,9 +50,10 @@ import { paperTag, EDGE, TALLY_TAG } from './v4-hud.ts';
 // ---------------------------------------------------------------- tuning
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
-/** A: the hold on v4's verdict before the crane starts (from the section's start), and the crane's length */
-const A_HOLD = 0.45;
-const A_CRANE = 1.35;
+/** A: v4's verdict is held until a cut to the high wide this long before "hundred" (the polish pass: it was a
+ *  1.35 s crane up off the stage that whipped at ~170 px a frame); the wide then pulls back slowly (A_DRIFT, m) */
+const A_CUT_LEAD = 0.06;
+const A_DRIFT = new THREE.Vector3(0.05, 0.04, 0.07);
 /** A: the avalanche: first letter leaves the tube this long after "Oh"; letters per second; where they land */
 const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045 };
 /** A: the tally rolls from 4 to 100 between "hundred" and "copes"; the '+' lights on "copes" */
@@ -90,6 +92,13 @@ const LIT_LAG = 0.35;
 /** D: the flat blue light behind the door, dropped so the cabinet reads */
 const BEHIND_GLOW = 0.1;
 /** D: the camera's path: start, through the doorway (by "favorite"), close on the empty plinth (by "things") */
+/** D: the office view eases this fraction of the way to the doorway; the cut in to the plinth comes this long
+ *  before "favorite"; inside, the camera eases in from D_EASE_IN × closeOff further back */
+const D_APPROACH = 0.3;
+/** E: the five NOs kick the camera this much of IMPACT_SHAKE each (five full kicks in two seconds read as jitter) */
+const E_KICK = 0.4;
+const D_CUT_LEAD = 0.08;
+const D_EASE_IN = 0.18;
 const D_CAM = {
   start: new THREE.Vector3(OFFICE.door.x, 0.3, 0.6),
   door: new THREE.Vector3(OFFICE.door.x - 0.04, 0.15, -1.62),
@@ -130,8 +139,8 @@ const EXPOSURE = { A: 0.95, B: 0.85, C: 0.85, D: 0.82, E: 0.85 } as const;
 const IMPACT_SHAKE = 0.008;
 /** lyric placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC = { A: [0.19, 0.17], B: [0.88, 0.86], C: [0.19, 0.17], D: [0.15, 0.14], E: [0.15, 0.14] } as const;
-/** samples per shot */
-const SAMPLES = { A: 9, B: 9, C: 10, D: 10, E: 9 } as const;
+/** samples per shot (E: the five stamps rise close to the lens, out of focus: more samples keep their bokeh smooth) */
+const SAMPLES = { A: 9, B: 9, C: 10, D: 10, E: 20 } as const;
 
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
 interface Span {
@@ -193,7 +202,7 @@ function avalanche(t: number, T: ChTimes, show = true) {
 }
 
 // ---------------------------------------------------------------- shots
-function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
+function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Cam {
   const w = W!;
   const P = ctx.cin.portrait;
   // the stage keeps v4's verdict; letters rain into the theatre from "Oh"
@@ -220,13 +229,15 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
     const yaw = Math.atan2(wide[0].x - pos.x, wide[0].z - pos.z);
     h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: P ? 0.55 : 0.72 });
   });
-  // camera: from v4's last framing (close on the verdict, verdictCam), hold, then crane up and back over the desk
+  // camera: v4's last framing (close on the verdict, verdictCam) held, creeping back a touch; a cut on
+  // "hundred" to the high wide over the desk, which pulls back slowly as the avalanche grows
   const vc = verdictCam(w, P);
-  const k = easeInOutCubic(seg(t, sp.t0 + A_HOLD, sp.t0 + A_HOLD + A_CRANE));
-  const drift = seg(t, sp.t0 + A_HOLD + A_CRANE, sp.t1);
-  const hold = seg(t, sp.t0, sp.t0 + A_HOLD);
+  const cutAt = T.hundred - A_CUT_LEAD;
+  const k = frameT >= cutAt ? 1 : 0;
+  const hold = easeInOutCubic(seg(t, sp.t0, cutAt));
+  const drift = easeInOutCubic(seg(t, cutAt, sp.t1));
   const inPos = vc.pos.clone().add(V(0, 0.006, 0.008).multiplyScalar(hold));
-  const pos = inPos.lerp(wide[0].clone().add(V(-0.04, -0.03, -0.05).multiplyScalar(drift)), k);
+  const pos = inPos.lerp(wide[0].clone().add(A_DRIFT.clone().multiplyScalar(drift)), k);
   const tgt = vc.tgt.clone().lerp(wide[1], k);
   pos.add(shake(t, IMPACT_SHAKE * 0.4 * tubeThunk(t, S!.shots) * k, 5));
   const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(POUR.centre), k);
@@ -253,7 +264,7 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const th = PLACE.theatre;
   // camera: just above our letters, looking past our glass (low in the frame) to him on the stage (high)
   const cc = pick(P, C_CAM);
-  const u = seg(t, sp.t0, sp.t1);
+  const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
   const camPos = V(th.x + cc.pos[0], cc.pos[1], th.z + cc.pos[2]).add(V(-0.01, -0.005, -0.025).multiplyScalar(u));
   const man = stageWorld(V(STUDY.man.x, STUDY.manH * 0.72, STUDY.man.z));
   const fwd = V(man.x - camPos.x, 0, man.z - camPos.z).normalize();
@@ -283,13 +294,15 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const elev = Math.atan2(camPos.y - gpos.y, Math.hypot(camPos.x - gpos.x, camPos.z - gpos.z));
   w.glass.set({ pos: gpos, yaw: yawToCam + Math.sin(hop * 1.3) * 0.08, tilt: Math.PI / 2 - elev, view });
   // focus: him while "He isn't hunting", then our glass from "you're"
-  const tgt = man.clone().lerp(gpos, cc.aim);
+  // (the polish pass: the aim holds on the middle of the spread; the glass hops inside a still frame instead
+  // of dragging the camera after it)
+  const tgt = man.clone().lerp(spread.clone().setY(spread.y + cc.glass[2]), cc.aim);
   const rack = smooth(seg(t, T.youre - RACK_C_LEAD, T.youre - RACK_C_LEAD + RACK_C));
   const focus = lerp(camPos.distanceTo(man), camPos.distanceTo(gpos), rack);
   return { pos: camPos, tgt, fov: cc.fov, focus, ap: 0.0022 };
 }
 
-function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
+function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Cam {
   const w = W!;
   // the cabinet behind the door
   const lit = seg(t, T.we + LIT_LAG, T.favorite + 0.25);
@@ -300,13 +313,17 @@ function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const dc = ctx.cin.portrait ? D_CAM_P : D_CAM;
   const close = w.cabinet.emptyWorld();
   const closePos = close.clone().add(dc.closeOff);
-  const a = easeInOutCubic(seg(t, sp.t0, T.favorite + 0.1));
-  const b = easeInOutCubic(seg(t, T.favorite - 0.1, T.things + 0.25));
-  const pos = dc.start.clone().lerp(dc.door, a).lerp(closePos, b);
+  // (the polish pass: from the office the camera eases a little way toward the door as it swings open and the
+  // shelves light; a cut on "favorite" goes in to the empty plinth, easing in on it. It used to travel the 2 m
+  // through the doorway in one go at ~70 px a frame)
+  const inside = frameT >= T.favorite - D_CUT_LEAD ? 1 : 0;
+  const a = D_APPROACH * easeInOutCubic(seg(t, sp.t0, T.favorite - D_CUT_LEAD));
+  const b = inside * easeInOutCubic(seg(t, T.favorite - D_CUT_LEAD, T.things + 0.45));
+  const pos = inside ? closePos.clone().add(dc.closeOff.clone().multiplyScalar(D_EASE_IN * (1 - b))) : dc.start.clone().lerp(dc.door, a);
   const doorTgt = V(OFFICE.door.x, 0.25, OFFICE.wallZ - 0.6);
-  const tgt = V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a).lerp(close.clone().add(V(0, 0.01, 0)), b);
-  const focus = lerp(lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(w.cabinet.centreWorld()), a), pos.distanceTo(close), b);
-  return { pos, tgt, fov: lerp(dc.fov[0], dc.fov[1], b), focus, ap: lerp(0.004, 0.0025, b) };
+  const tgt = inside ? close.clone().add(V(0, 0.01, 0)) : V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a / D_APPROACH);
+  const focus = inside ? pos.distanceTo(close) : lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(w.cabinet.centreWorld()), smooth(seg(t, T.we, T.we + 0.6)));
+  return { pos, tgt, fov: inside ? dc.fov[1] : dc.fov[0], focus, ap: inside ? 0.0025 : 0.004 };
 }
 
 function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -326,7 +343,7 @@ function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const off = pick(P, E_ROW.cam);
   const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
   const pos = E_ROW.centre.clone().add(off).add(V(0, -0.06, -0.05).multiplyScalar(u));
-  pos.add(shake(t, IMPACT_SHAKE * impact, 9));
+  pos.add(shake(t, IMPACT_SHAKE * E_KICK * impact, 9));
   const tgt = E_ROW.centre.clone().add(V(0, 0, P ? 0.03 : -0.01));
   return { pos, tgt, fov: P ? 48 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
 }
@@ -353,7 +370,8 @@ const section: CinemaSection = {
     if (!S) return 0.5;
     const sp = spanAt(t);
     // the avalanche, the dolly through the door and the five slams are fast: keep them crisp
-    if (sp.shot === 'A' || sp.shot === 'E') return 0.25;
+    if (sp.shot === 'E') return slamShutter(t, S.T.no, 0.25);
+    if (sp.shot === 'A') return 0.25;
     if (sp.shot === 'D') return 0.3;
     if (sp.shot === 'C') return 0.3;
     return 0.45;
@@ -375,7 +393,7 @@ const section: CinemaSection = {
     let cam: Cam;
     switch (sp.shot) {
       case 'A':
-        cam = shotA(ctx, t, T, sp);
+        cam = shotA(ctx, t, T, sp, sub.frameT);
         break;
       case 'B':
         cam = shotB(ctx, t, T, sp);
@@ -385,7 +403,7 @@ const section: CinemaSection = {
         break;
       case 'D':
         stage(t, { basket: 1, yaw: STUDY.faceFront, paper: 1, letter: 0 });
-        cam = shotD(ctx, t, T, sp);
+        cam = shotD(ctx, t, T, sp, sub.frameT);
         break;
       default:
         stage(t, { basket: 1, letter: 0 });
@@ -394,8 +412,8 @@ const section: CinemaSection = {
     if (sp.shot !== 'D') w.cabinet.update({ t, glow: 0, lit: 0 });
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     if (sp.shot === 'A') {
-      // the opening hold keeps v4's matte verdict grade, then opens up with the crane
-      const k = easeInOutCubic(seg(t, sp.t0 + A_HOLD, sp.t0 + A_HOLD + A_CRANE));
+      // the opening hold keeps v4's matte verdict grade; the wide opens up (picked on the frame's time, like the cut)
+      const k = sub.frameT >= T.hundred - A_CUT_LEAD ? 1 : 0;
       gradeOffice(cin, { exposure: lerp(VERDICT_GRADE.exposure, EXPOSURE.A, k), bloom: lerp(VERDICT_GRADE.bloom, 0.32, k), halation: lerp(VERDICT_GRADE.halation, 0.3, k) });
     } else gradeOffice(cin, { exposure: EXPOSURE[sp.shot] });
   },
@@ -410,8 +428,9 @@ const section: CinemaSection = {
     const k = P ? 1.35 : 1.15;
     drawSlate(cin);
     if (sp.shot === 'A') {
-      // v4's "why", held a beat longer, then the tally's readout
-      const wa = 1 - seg(t, sp.t0 + A_HOLD - 0.1, sp.t0 + A_HOLD + 0.2);
+      // v4's "why", held with the verdict until the cut to the wide, then the tally's readout
+      const cutAt = T.hundred - A_CUT_LEAD;
+      const wa = 1 - seg(t, cutAt - 0.2, cutAt);
       if (wa > 0.01) {
         c.save();
         c.globalAlpha = wa;
@@ -430,7 +449,7 @@ const section: CinemaSection = {
       const n = t >= T.copes ? CHORUS.tally : String(Math.round(lerp(TALLY_FROM, 100, roll * roll)));
       const tl = SHARED.tally(n, 0);
       const tp = cin.project(CH_TALLY.clone().add(V(0, 0.03, 0)));
-      const kc = easeInOutCubic(seg(t, sp.t0 + A_HOLD + A_CRANE * 0.5, sp.t0 + A_HOLD + A_CRANE));
+      const kc = t >= cutAt ? 1 : 0;
       const tt = P ? TALLY_TAG.port : TALLY_TAG.land;
       const x = lerp(cin.W * tt[0], tp.x - (P ? 180 : 260), kc);
       const y = lerp(cin.H * tt[1], tp.y - (P ? 260 : 190), kc);

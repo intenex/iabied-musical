@@ -55,6 +55,12 @@ export const VIGNETTE_K = 0.32;
 
 /** the card slides out this long after the envelope lands */
 export const SLIDE_AFTER = 0.3;
+/** A: the arrival is two framings joined by a cut on the action, this long after the letter leaves the tube:
+ *  on the tube's mouth as it fires, then on the blotter as the letter flies in and lands (the polish pass: the
+ *  camera used to pan after the flying letter and whipped at ~150 px a frame) */
+export const ACTION_CUT = 0.1;
+/** A: after the cut the aim sits this far from the envelope's landing toward the card's rest (0..1) */
+export const LAND_AIM = 0.55;
 /** where the envelope comes to rest: this far behind the card spot, this far above the blotter (the card hides under it) */
 export const ENV_BACK = 0.15;
 export const ENV_LIFT = 0.0025;
@@ -112,15 +118,26 @@ export class LetterRun {
   }
 
   /** A: close on the tube's mouth; the camera follows the letter down onto the blotter and settles over the card */
-  cameraA(cin: Cinema, t: number, office: HcOffice, f: { pos: THREE.Vector3 }, shoot: number, tEnd: number, cam: [THREE.Vector3, THREE.Vector3], fov: number, shk: THREE.Vector3) {
+  cameraA(cin: Cinema, t: number, office: HcOffice, f: { pos: THREE.Vector3 }, shoot: number, tEnd: number, cam: [THREE.Vector3, THREE.Vector3], fov: number, shk: THREE.Vector3, frameT = t) {
     // 16:9: settle a little in front of the card, so it sits high in frame above the read-along
     const ahead = cin.portrait ? -0.01 : 0.035;
+    const cutAt = shoot + ACTION_CUT;
+    const card = SET.cardAt.clone().add(new THREE.Vector3(0, 0, ahead));
+    if (frameT < cutAt) {
+      // on the tube's mouth: the flap kicks open and the letter shoots out
+      const mouth = office.tubeMouth().pos;
+      const p = cam[0].clone().add(shk);
+      const aim = mouth;
+      cin.shot(p, aim, { fov, focus: p.distanceTo(mouth), aperture: 0.0022 });
+      void f;
+      return;
+    }
+    // on the blotter: the letter flies into a still frame (aimed between where the envelope lands and where the
+    // card slides out to) and lands; then the aim settles onto the card as it slides out, and a slow drift in
     const landAt = shoot + 0.42;
-    const u = easeInOutCubic(seg(t, shoot - 0.1, tEnd));
-    const mouth = office.tubeMouth().pos;
-    const follow = smooth(seg(t, shoot + 0.05, landAt + 0.2));
-    const settle = smooth(seg(t, landAt + SLIDE_AFTER, landAt + SLIDE_AFTER + 0.9));
-    const aim = mouth.clone().lerp(f.pos, follow).lerp(SET.cardAt.clone().add(new THREE.Vector3(0, 0, ahead)), settle);
+    const settle = easeInOutCubic(seg(t, landAt + SLIDE_AFTER, landAt + SLIDE_AFTER + 1.0));
+    const aim = this.envAt.clone().lerp(card, LAND_AIM + (1 - LAND_AIM) * settle);
+    const u = easeInOutCubic(seg(t, cutAt, tEnd));
     const p = cam[0].clone().lerp(cam[1], u).add(shk);
     cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.0022 });
   }

@@ -14,6 +14,7 @@ import { Team, Carriage, MotorCar, Signpost, paintStreet, MINI } from './v1-stag
 import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { INTRO_REST } from './intro.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * VERSE 1 · v1's first word − 0.12 (≈16.74) → v2's downbeat (≈30.9) · Proposition No. 1:
@@ -60,6 +61,10 @@ const NOTE_DUR = 0.6;
 const A_CAM = { l: [new THREE.Vector3(0.3, 0.46, 0.44), new THREE.Vector3(0.425, 0.3, 0.36)], p: [new THREE.Vector3(0.25, 0.58, 0.46), new THREE.Vector3(0.36, 0.4, 0.42)] };
 const A_TGT = { l: [new THREE.Vector3(0.27, 0.0, 0.12), new THREE.Vector3(0.42, 0.0, 0.15)], p: [new THREE.Vector3(0.245, 0.0, 0.12), new THREE.Vector3(0.36, 0.0, 0.2)] };
 const A_FOV = { l: [40, 38], p: [56, 54] };
+/** A: the push lands this long before "It'll" */
+const A_PUSH_END = 0.35;
+/** B (9:16): each pan between the held framings takes this long (s) */
+const PAN_P = 1.4;
 const A_APERTURE = 0.0018;
 /** B: the curtain rises this long before "It'll"; the theatre's front shot (fill of the frame) and its slow push */
 const CURTAIN_LEAD = 0.25;
@@ -94,6 +99,8 @@ const DROP_DUR = 0.35;
 const SIGN_AT = new THREE.Vector3(0.21, 0, -0.07);
 /** B → C: the cut to the glue pot lands this long before "or" */
 const C_LEAD = 0.12;
+/** C: the glue pot's push-in starts this fraction of the way back from C_CAM's end */
+const C_PUSH = 0.35;
 /** C: the pot (world), camera start → end (a slow push), lens */
 const GLUE_AT = OFFICE.slots.glue.clone();
 const C_CAM = { l: [new THREE.Vector3(0.14, 0.075, 0.46), new THREE.Vector3(0.08, 0.06, 0.34)], p: [new THREE.Vector3(0.1, 0.09, 0.5), new THREE.Vector3(0.05, 0.07, 0.37)] };
@@ -307,13 +314,11 @@ const section: CinemaSection = {
 
     // ---- camera
     if (shot === 'A') {
-      const u = easeInOutCubic(seg(t, T.oh, T.need + 0.3));
+      // (the polish pass: one eased push over the whole line, and a gentle creep folded into it; the push used
+      // to land in 1 s at ~45 px a frame and then start a linear creep)
+      const u = easeInOutCubic(seg(t, T.oh, T.itll - A_PUSH_END));
       const cam = A_CAM[k][0].clone().lerp(A_CAM[k][1], u);
       const tgt = A_TGT[k][0].clone().lerp(A_TGT[k][1], u);
-      // a slow creep on through the rest of the line
-      const creep = seg(t, T.need + 0.3, T.itll);
-      cam.lerp(tgt, creep * 0.08);
-      cam.add(shake(t, 0.0012, 21));
       cam.y -= tubeThunk(t, [tShoot]) * 0.002;
       cin.shot(cam, tgt, { fov: lerp(A_FOV[k][0], A_FOV[k][1], u), aperture: A_APERTURE, focus: cam.distanceTo(cardPos) });
       gradeOffice(cin, GRADE_DESK);
@@ -322,28 +327,34 @@ const section: CinemaSection = {
       const u = seg(t, T.itll - 0.15, T.or - C_LEAD);
       if (P) {
         // portrait: tighter on the action, panning with it (the team coming on, the motorcar, the team going off)
-        const focusX = t < T.motorcar ? Math.max(teamX - 0.04, -0.12) : t < T.horse ? lerp(Math.max(teamX - 0.04, -0.12), (carX + TEAM_STOP) / 2, smooth(seg(t, T.motorcar, T.motorcar + 0.8))) : lerp((carX + TEAM_STOP) / 2, Math.min(teamX, 0.2), smooth(seg(t, T.horse, T.pasture)));
+        // (the polish pass: three held framings joined by eased pans, keyed to the words; it used to chase the
+        // walking team through clamps, which kinked and popped)
+        const fA = TEAM_STOP - 0.04;
+        const fB = (CAR_PARK + TEAM_STOP) / 2;
+        const fC = 0.2;
+        const focusX = lerp(lerp(fA, fB, easeInOutCubic(seg(t, T.motorcar, T.motorcar + PAN_P))), fC, easeInOutCubic(seg(t, T.horse, Math.min(T.horse + PAN_P * 1.4, T.or - C_LEAD - 0.15))));
+        void teamX;
+        void carX;
         const off = th.stageWorld(new THREE.Vector3(focusX * B_FOLLOW_P, 0, 0)).sub(th.stageWorld(new THREE.Vector3(0, 0, 0)));
         fs.pos.add(off);
         fs.target.add(off);
       }
-      const pos = fs.pos.clone().lerp(fs.target, B_PUSH * easeInOutCubic(u)).add(shake(t, 0.0015, 23));
-      // a small jolt as the motorcar arrives
-      pos.y += hit(t, T.motorcar + 0.4, 0.15) * 0.002;
+      const pos = fs.pos.clone().lerp(fs.target, B_PUSH * easeInOutCubic(u));
       cin.shot(pos, fs.target, { fov: fs.fov, aperture: B_APERTURE, focus: fs.focus * 0.98 });
       gradeOffice(cin, GRADE_STAGE);
     } else if (shot === 'B') {
       cin.shot({ x: -0.3, y: 0.2, z: 0.8 }, { x: -0.3, y: 0.15, z: 0 }, { fov: 35 });
       gradeOffice(cin);
     } else if (shot === 'C') {
+      // (the polish pass: the push covers C_PUSH of the old distance; it ran at ~40-60 px a frame in 0.6 s)
       const u = easeInOutCubic(seg(t, T.or - C_LEAD, T.and));
-      const cam = C_CAM[k][0].clone().lerp(C_CAM[k][1], u).add(shake(t, 0.001, 25));
+      const cam = C_CAM[k][1].clone().lerp(C_CAM[k][0], C_PUSH * (1 - u));
       cin.shot(cam, C_TGT, { fov: C_FOV[k], aperture: C_APERTURE, focus: cam.distanceTo(GLUE_AT) - 0.01 });
       gradeOffice(cin);
     } else if (shot === 'E') {
       // the tally: its wheels roll over to 1 (a hope received, none granted)
       const tp = R.tally;
-      const cam = new THREE.Vector3(tp.x, tp.y, tp.z).add(E_CAM[k]).add(shake(t, 0.0008, 31));
+      const cam = new THREE.Vector3(tp.x, tp.y, tp.z).add(E_CAM[k]);
       const tgt = new THREE.Vector3(tp.x, tp.y + 0.012, tp.z);
       cam.lerp(tgt, smooth(seg(t, T.keeping + E_CUT, T.keeping + E_CUT + 0.6)) * 0.12);
       cin.shot(cam, tgt, { fov: E_FOV[k], aperture: 0.0016, focus: cam.distanceTo(tgt) });
@@ -360,7 +371,7 @@ const section: CinemaSection = {
       const tl = TL_AT[k];
       // aim below the card's centre so the card rides high and the read-along has the desk below it
       const tgt = new THREE.Vector3(tl.x, tl.y, tl.z + 2 * d * Math.tan(fovR / 2) * D1_RAISE[k]);
-      const cam = tgt.clone().add(new THREE.Vector3(0, Math.cos(D1_TILT) * d, Math.sin(D1_TILT) * d)).add(shake(t, 0.0008, 27));
+      const cam = tgt.clone().add(new THREE.Vector3(0, Math.cos(D1_TILT) * d, Math.sin(D1_TILT) * d));
       cin.shot(cam, tgt, { fov: D1_FOV[k], aperture: D_APERTURE * 0.6, focus: cam.distanceTo(tl) });
       gradeOffice(cin, GRADE_DESK);
     } else {
@@ -372,7 +383,7 @@ const section: CinemaSection = {
       tgt.z += 2 * d * Math.tan(fovR / 2) * D2_RAISE[k];
       const cam = stampAt.clone().add(new THREE.Vector3(0, Math.sin(el) * d, Math.cos(el) * d));
       cam.lerp(stampAt, smooth(seg(t, T.keeping, T.keeping + E_CUT)) * 0.06);
-      cam.add(shake(t, 0.0008, 27)).add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
+      cam.add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
       cam.y -= s1.impact * 0.004;
       cin.shot(cam, tgt, { fov: D2_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(stampAt) });
       gradeOffice(cin, GRADE_DESK);
@@ -387,9 +398,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     const S = ST.get(ctx);
     if (!S) return 0.5;
-    // the stamp's drop: a short shutter so it lands crisp
-    if (Math.abs(t - S.T.keeping) < 0.12) return 0.2;
-    return 0.5;
+    // the stamp's drop and lift: a short shutter so they stay one crisp stamp (slam-shutter.ts)
+    return slamShutter(t, [S.T.keeping], 0.5);
   },
 
   samples: (ctx, t) => {

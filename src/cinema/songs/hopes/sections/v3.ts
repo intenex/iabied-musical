@@ -15,6 +15,7 @@ import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
 import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
 import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
 import { catVignette, parlour, showHall } from './v3-art.ts';
+import { slamShutter } from './slam-shutter.ts';
 
 /**
  * VERSE 3 · 52.5–66.2 · Proposition No. 3, IT WILL KEEP US AS PETS (builder B).
@@ -297,6 +298,11 @@ const section: CinemaSection = {
     st.set(ctx, { set, T, letter, cat, cushion, wolf, lab, hound, board, couch, prints, shop, sold, podium, man, manCard, puff, cuts, walk });
   },
 
+  // the stamp's drop and lift: a short shutter so they stay one crisp stamp (slam-shutter.ts)
+  shutter: (ctx, t) => {
+    const s = st.get(ctx);
+    return s ? slamShutter(t, [s.T.need], 0.5) : 0.5;
+  },
   update(ctx, sub: SubFrame) {
     const s = st.get(ctx)!;
     const { cin } = ctx;
@@ -410,9 +416,10 @@ const section: CinemaSection = {
     office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
 
     // ---- camera
-    const shk = shake(t, 0.0015 + 0.004 * sl.impact + 0.002 * f.impact, 9);
+    // (the polish pass: no constant handheld drift; the camera only kicks on the stamp and the letter's landing)
+    const shk = shake(t, 0.004 * sl.impact + 0.002 * f.impact, 9);
     if (shot === 'A') {
-      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk);
+      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
     } else if (shot === 'A2') {
       // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
       const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));
