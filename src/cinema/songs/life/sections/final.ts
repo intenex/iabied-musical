@@ -47,6 +47,9 @@ export const CUT = { if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, 
 export const IF_COUCH = { first: FRAME.ifSplit, lead: 0.1, end: 'choiceEnd' as const };
 /** the thesis stitched letter by letter: lead after "It's", and how far before "done!"'s end it finishes */
 export const THESIS = { lead: 0.08, endEarly: 0.25 };
+/** 16:9 thesis shot: the aim between the IF and the thesis (0 = the IF, 1 = the thesis's centre), the distance (m)
+ * and the slow push (fraction) */
+export const THESIS_L = { mix: 0.55, dist: 1.2, push: 0.05 };
 /** 9:16 thesis shot: the frame's centre (cloth x, m) and distance, so the IF and the thesis are both whole */
 export const THESIS_P = { x: 0.43, dist: 2.45 };
 /** the stitched sun: from "Rise" over this long (s) */
@@ -68,7 +71,7 @@ export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THR
 export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
 /** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16; 9:16 holds the panel's
  * whole height, the voices along its foot), a slow push */
-export const VOICES_HOLD = { x: 4.0, y: [0.03, 0.16] as [number, number], dist: [0.62, 0.66] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
+export const VOICES_HOLD = { x: 4.0, y: [0.08, 0.16] as [number, number], dist: [0.62, 0.66] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
@@ -251,13 +254,14 @@ const section: CinemaSection = {
         break;
       }
       case 'thesis': {
-        const a = frame.framing('thesis', P);
-        const b = frame.framing('square', P);
-        f = mixF(a, b, 0.25 + 0.15 * smooth(seg(u, 0, 4)));
+        // the gold IF and the whole thesis beside it as the walnut letters go in (the IF never cut at the edge), a
+        // slow push
+        const tg = frame.anchor('if').lerp(frame.anchor('thesis'), THESIS_L.mix);
+        f = F(tg.clone().addScaledVector(nrm, THESIS_L.dist * (1 - THESIS_L.push * mj(seg(u, 0, 4)))).add(new THREE.Vector3(0, 0.02, 0)), tg, 30);
         if (P) {
           // 9:16: the gold IF and the whole thesis beside it, the panel a band across the middle
-          const tg = frame.cloth(THESIS_P.x, 0.3);
-          f = F(tg.clone().addScaledVector(nrm, THESIS_P.dist - 0.1 * smooth(seg(u, 0, 4))), tg, 40);
+          const tp = frame.cloth(THESIS_P.x, 0.3);
+          f = F(tp.clone().addScaledVector(nrm, THESIS_P.dist - 0.1 * mj(seg(u, 0, 4))), tp, 40);
         }
         ap = 0.005;
         break;

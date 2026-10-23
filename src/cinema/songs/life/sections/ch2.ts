@@ -75,7 +75,7 @@ const FRAMES: Record<'houses' | 'forms' | 'find' | 'voice' | 'edge' | 'win', { l
   // the working edge beyond the head: the ink walkers, the needle on the next one
   edge: { land: { a: [5.1, 0.22, 0.75, 0.25, -10], b: [5.14, 0.215, 0.5, 0.2, -6] }, por: { a: [5.12, 0.22, 0.42, 0.24, -8], b: [5.16, 0.22, 0.36, 0.22, -5] } },
   // "win": the banners in full sun
-  win: { land: { a: [4.78, 0.31, 0.8, 0.16, -8], b: [4.78, 0.31, 0.75, 0.15, -6] }, por: { a: [4.78, 0.31, 0.5, 0.2, -6], b: [4.78, 0.31, 0.46, 0.19, -5] } },
+  win: { land: { a: [4.6, 0.31, 1.1, 0.22, -8], b: [4.6, 0.31, 1.05, 0.21, -6] }, por: { a: [4.78, 0.31, 0.5, 0.2, -6], b: [4.78, 0.31, 0.46, 0.19, -5] } },
 };
 
 type ShotId = 'houses' | 'forms' | 'find' | 'voice' | 'label' | 'edge' | 'hall' | 'win';
