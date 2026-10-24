@@ -1,15 +1,64 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import { changeTestClue, describeTestClueChange, initialTestClueExperiment, testClueVerdict, testSpecimenName, type TestClue, type TestSpecimen } from './test-clue-model.ts';
 import './test-clue-preview.css';
 
-function Specimen({ specimen, x, radius, glass, previous = false }: { specimen: TestSpecimen; x: number; radius: number; glass: string; previous?: boolean }) {
-  return <g className="tcp-specimen" data-previous={previous} transform={`translate(${x} 110)`}>
-    <circle r={radius} fill={`url(#${glass})`} stroke="#7c9ca8"/>
-    <g transform={`scale(${radius / 37})`} fill={specimen.gold ? '#ebbc72' : '#8ed8cb'} stroke="#eee7c6" strokeWidth=".7">
-      {specimen.star ? <path d="m0-24 7 16 17 2-13 12 4 18-15-9-15 9 4-18-13-12 17-2Z"/> : <circle r="21"/>}
+const STAR = 'm0-20 6 13 14 2-11 10 3 15-12-7-12 7 3-15-11-10 14-2Z';
+const TRACE_STEPS = ['One example', 'Read each clue', 'Apply each rule', 'Compare answers'] as const;
+
+function Shape({ star }: { star: boolean }) {
+  return star ? <path d={STAR}/> : <circle r="17"/>;
+}
+
+function clueName(specimen: TestSpecimen, clue: TestClue) {
+  return clue === 'shape' ? specimen.star ? 'Star' : 'Circle' : specimen.gold ? 'Gold' : 'Teal';
+}
+
+function ClueScene({id,current,changedClue,step,description,vertical=false}:{id:string;current:TestSpecimen;changedClue:TestClue|null;step:number;description:string;vertical?:boolean}) {
+  const input=vertical?[150,42]:[52,134];
+  const paths=vertical?[
+    'M150 72V78M150 78H76M150 78H224',
+    'M76 154V157M76 185V204M224 154V157M224 185V204',
+    'M76 262V312M224 262V312',
+  ]:[
+    'M92 134H103Q111 134 111 118V72H132M111 134V196H132',
+    'M176 72H198M176 196H198',
+    'M302 72H352M302 196H352',
+  ];
+  return <svg className={vertical?'tcp-scene-tall':'tcp-scene-wide'} viewBox={vertical?'0 0 300 387':'0 0 420 276'} role="img" aria-label={`${testSpecimenName(current)}. ${description}`}>
+    <defs><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#375a69"/><stop offset="1" stopColor="#102332"/></linearGradient></defs>
+    <path className="tcp-wire" d={paths.join(' ')}/>
+    {paths.map((d,i)=><path key={i} className={`tcp-signal ${['tcp-extract-signal','tcp-apply-signal','tcp-answer-signal'][i]}`} pathLength="1" d={d}/>)}
+    <g className="tcp-specimen" transform={`translate(${input.join(' ')})`}>
+      <circle r={vertical?29:39} fill={`url(#${id}-glass)`} stroke="#7c9ca8"/>
+      <g fill={current.gold?'#ebbc72':'#8ed8cb'} stroke="#eee7c6" strokeWidth=".7"><Shape star={current.star}/></g>
     </g>
-  </g>;
+    {vertical?<><text x="108" y="40" textAnchor="end" className="tcp-specimen-label">{current.gold?'Gold':'Teal'}</text><text x="108" y="60" textAnchor="end" className="tcp-specimen-label">{current.star?'star':'circle'}</text></>:<><text x="52" y="201" textAnchor="middle" className="tcp-specimen-label">{current.gold?'GOLD':'TEAL'}</text><text x="52" y="221" textAnchor="middle" className="tcp-specimen-label">{current.star?'STAR':'CIRCLE'}</text></>}
+    {(['shape','color'] as const).map((rule,lane)=>{
+      const feature=vertical?[lane?224:76,131]:[154,lane?196:72];
+      const gate=vertical?[feature[0]-52,204]:[198,feature[1]-29];
+      const output=vertical?[feature[0],334]:[375,feature[1]];
+      const accept=rule==='shape'?current.star:current.gold;
+      return <g key={rule} className="tcp-lane" data-changed={changedClue===rule}>
+        <text x={feature[0]} y={feature[1]-(vertical?31:37)} textAnchor="middle" className="tcp-clue-label">{rule==='shape'?'SHAPE':'COLOR'}</text>
+        <g className="tcp-extracted" data-active={step>=1} transform={`translate(${feature.join(' ')})`}>
+          <circle r="23" className="tcp-clue-ring"/>
+          {rule==='shape'?<g fill="none" stroke="#d5e2e3" strokeWidth="2" transform="scale(.75)"><Shape star={current.star}/></g>:<circle r="14" fill={current.gold?'#ebbc72':'#8ed8cb'} stroke="#e7dac0" strokeWidth=".7"/>}
+        </g>
+        <text x={feature[0]} y={feature[1]+44} textAnchor="middle" className="tcp-feature-name">{clueName(current,rule).toLowerCase()}</text>
+        <g className="tcp-rule" data-active={step>=2} transform={`translate(${gate.join(' ')})`}>
+          <rect width="104" height="58" rx="7" fill={`url(#${id}-glass)`} stroke="currentColor"/>
+          <text x="52" y="25" textAnchor="middle" className="tcp-rule-name">{rule==='shape'?'star?':'gold?'}</text>
+          <text x="52" y="44" textAnchor="middle" className="tcp-rule-copy">yes ✓ / no ×</text>
+        </g>
+        <g transform={`translate(${output.join(' ')})`} className="tcp-verdict" data-accept={accept} data-active={step>=3}>
+          <circle r="22"/><text textAnchor="middle" y="7">{step>=3?accept?'✓':'×':'?'}</text>
+        </g>
+        <text x={output[0]} y={output[1]+44} textAnchor="middle" className="tcp-output-name">{step>=3?accept?'accept':'reject':'answer'}</text>
+      </g>;
+    })}
+    {!vertical&&<text x="251" y="151" textAnchor="middle" className="tcp-authored-label">Hand-written rules</text>}
+  </svg>;
 }
 
 /** Two inspectable, authored rules. Neither rule is trained. */
@@ -18,15 +67,18 @@ export function TestCluePreview() {
   const [experiment, setExperiment] = useState(initialTestClueExperiment);
   const [step, setStep] = useState(3);
   const [playing, setPlaying] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false);
   const motion = useHomeMotion<HTMLDivElement>();
+  const traceRef = useRef<HTMLDetailsElement>(null);
   const { current, previous, changedClue } = experiment;
   const agrees = current.star === current.gold;
   const changeDescription = describeTestClueChange(experiment);
-  const inputX = previous ? 108 : 57;
-  const inputEnd = previous ? 135 : 78;
-  const branchX = previous ? 154 : 140;
-  const wireStart = `M${inputEnd} 110H${branchX - 12}Q${branchX} 110 ${branchX} 68V53H166`;
-  const colorWireStart = `M${inputEnd} 110H${branchX - 12}Q${branchX} 110 ${branchX} 152V167H166`;
+  const traceDescription = [
+    `Start with one ${testSpecimenName(current)}. Both rules receive the same example.`,
+    `The shape rule reads only ${current.star ? 'star' : 'circle'}. The color rule reads only ${current.gold ? 'gold' : 'teal'}.`,
+    'Each hand-written rule compares its clue: is the shape a star? Is the color gold?',
+    `Shape: ${testClueVerdict(current, 'shape')}. Color: ${testClueVerdict(current, 'color')}. ${agrees ? 'The answers agree on this example.' : 'This example separates the rules.'}`,
+  ][step];
   useEffect(() => {
     if (!playing || !motion.running || step >= 3) return;
     const timer = window.setTimeout(() => setStep(value => value + 1), 950);
@@ -39,41 +91,38 @@ export function TestCluePreview() {
     setStep(3);
     setPlaying(false);
   }
+  function frameTrace() {
+    requestAnimationFrame(() => {
+      const graph=motion.ref.current?.querySelector<SVGSVGElement>('.tcp-scene-tall');
+      const box=graph?.getBoundingClientRect(),trace=traceRef.current?.getBoundingClientRect();
+      if(box&&box.width>0&&trace&&(trace.top<16||box.bottom>innerHeight-16)) traceRef.current?.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
   function play() {
+    if (!traceOpen) {
+      setTraceOpen(true);
+      requestAnimationFrame(() => {
+        traceRef.current?.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
+        traceRef.current?.scrollIntoView({block:'start',behavior:'instant'});
+      });
+    }
+    frameTrace();
     if (step === 3) { setStep(0); setPlaying(true); }
     else setPlaying(value => !value);
   }
+  function selectStep(value: number) { setStep(value); setPlaying(false); frameTrace(); }
   return <div ref={motion.ref} className="tcp-preview" data-step={step} data-running={playing && motion.running && step < 3}>
     <div className="tcp-intro"><span>One example. Two possible rules.</span><strong>Try changing just one clue.</strong></div>
-    <svg viewBox="0 0 400 220" role="img" aria-label={`${previous ? `Before: ${testSpecimenName(previous)}. Now: ` : ''}${testSpecimenName(current)}. Shape rule: ${testClueVerdict(current, 'shape')}. Color rule: ${testClueVerdict(current, 'color')}. ${previous ? changeDescription : ''}`}>
-      <defs><linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#375a69"/><stop offset="1" stopColor="#102332"/></linearGradient></defs>
-      <path className="tcp-wire" d={`${wireStart}${colorWireStart}M286 53H332M286 167H332`}/>
-      <path className="tcp-signal tcp-shape-signal" d={`${wireStart}M286 53H332`}/>
-      <path className="tcp-signal tcp-color-signal" d={`${colorWireStart}M286 167H332`}/>
-      {previous && <>
-        <text x="34" y="64" textAnchor="middle" className="tcp-before-label">Before</text>
-        <Specimen specimen={previous} x={34} radius={27} glass={`${id}-glass`} previous/>
-        <path className="tcp-change-arrow" d="M64 110H78m-5-5 5 5-5 5"/>
-        <text x="34" y="160" textAnchor="middle">{previous.gold ? 'GOLD' : 'TEAL'}</text><text x="34" y="180" textAnchor="middle">{previous.star ? 'STAR' : 'CIRCLE'}</text>
-        <text x={inputX} y="64" textAnchor="middle" className="tcp-now-label">Now</text>
-      </>}
-      <Specimen specimen={current} x={inputX} radius={previous ? 27 : 37} glass={`${id}-glass`}/>
-      <text x={inputX} y="160" textAnchor="middle">{current.gold ? 'GOLD' : 'TEAL'}</text><text x={inputX} y="180" textAnchor="middle">{current.star ? 'STAR' : 'CIRCLE'}</text>
-      {(['shape', 'color'] as const).map((rule, lane) => <g key={rule} className="tcp-rule" data-active={step >= 2 || step === lane} transform={`translate(166 ${lane ? 134 : 20})`}>
-        <rect width="120" height="66" rx="9" fill={`url(#${id}-glass)`} stroke="currentColor"/>
-        <text x="60" y="27" textAnchor="middle" className="tcp-rule-name">{rule === 'color' ? 'COLOR' : 'SHAPE'}</text>
-        <text x="60" y="47" textAnchor="middle" className="tcp-rule-copy">{rule === 'color' ? 'gold → ✓' : 'star → ✓'}</text>
-      </g>)}
-      {[current.star, current.gold].map((accept, lane) => <g key={lane} transform={`translate(352 ${lane ? 167 : 53})`} className="tcp-verdict" data-accept={accept}>
-        <circle r="20"/><text textAnchor="middle" y="6">{accept ? '✓' : '×'}</text>
-      </g>)}
-    </svg>
+    <div className="tcp-inputs" role="group" aria-label="Change one clue in the test example"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star → circle' : 'Circle → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold → teal' : 'Teal → gold'}</span></button></div>
+    <details ref={traceRef} className="tcp-trace" open={traceOpen} onToggle={event => { const open = event.currentTarget.open; setTraceOpen(open); if (!open) setPlaying(false); }}><summary>Inspect how each rule works <span aria-hidden="true">+</span></summary><div className="tcp-trace-transport">{!motion.reduced&&<button type="button" onClick={play}>{playing?'Pause trace':step===3?'Replay trace':'Play trace'}</button>}<span>Step {step+1} of 4</span></div><div className="tcp-trace-steps" role="group" aria-label="Inspect this test one step at a time">{TRACE_STEPS.map((label, index) => <button type="button" key={label} aria-pressed={step === index} aria-label={`Step ${index + 1}: ${label}`} onClick={() => selectStep(index)}><span aria-hidden="true">{index + 1}</span>{label}</button>)}</div><p className="tcp-trace-description" aria-live="polite" aria-atomic="true">{traceDescription}</p></details>
+    <ClueScene id={`${id}-wide`} current={current} changedClue={changedClue} step={step} description={traceDescription}/>
+    <ClueScene id={`${id}-tall`} current={current} changedClue={changedClue} step={step} description={traceDescription} vertical/>
     <div className="tcp-readout" role="group" aria-label={previous ? 'Before and now: rule results' : 'Current rule results'}>{(['shape', 'color'] as const).map(rule => <div key={rule} data-changed={changedClue === rule}>
       <span>{rule === 'shape' ? 'Shape rule' : 'Color rule'}</span>
+      <span className="tcp-readout-clue">{previous ? <>{clueName(previous, rule)} <span aria-label="to">→</span> </> : null}{clueName(current, rule)}</span>
       <strong>{previous && <><span className="tcp-previous-verdict">{testClueVerdict(previous, rule)}</span><span className="tcp-verdict-arrow" aria-label="to">→</span></>}<span>{testClueVerdict(current, rule)}</span></strong>
     </div>)}</div>
-    <div className="tcp-inputs" role="group" aria-label="Change one clue in the test example"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star → circle' : 'Circle → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold → teal' : 'Teal → gold'}</span></button></div>
     <div className="tcp-result" role="status" aria-live="polite"><span>{agrees ? 'Same answer · no separation' : 'Different answers · rules separated'}</span><p>{changeDescription}</p></div>
-    <div className="tcp-foot"><p>Two hand-written rules.<br/>No training or model inference.</p><div className="tcp-playback">{!motion.reduced && <button type="button" onClick={play}>{step === 3 ? 'Trace this test →' : playing ? 'Pause trace' : 'Play trace'}</button>}{step < 3 && <button type="button" onClick={() => { setPlaying(false); setStep(3); }}>End trace</button>}{motion.reduced && <span>Motion off</span>}</div></div>
+    <div className="tcp-foot"><p>Two hand-written rules.<br/>No training or model inference.</p><div className="tcp-playback">{!motion.reduced && !traceOpen && <button type="button" onClick={play}>{step === 3 ? 'Trace this test →' : playing ? 'Pause trace' : 'Play trace'}</button>}{step < 3 && <button type="button" onClick={() => selectStep(3)}>End trace</button>}{motion.reduced && <span>Motion off</span>}</div></div>
   </div>;
 }
