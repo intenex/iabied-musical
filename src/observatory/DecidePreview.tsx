@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import { DECIDE_MAX_STEPS, inspectDecideRequest } from './decide-preview-model.ts';
 import './decide-preview.css';
@@ -25,8 +25,37 @@ export function DecidePreview() {
   const id=`decide-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   const [keepPark,setKeepPark]=useState(true);
   const [maxSteps,setMaxSteps]=useState(DECIDE_MAX_STEPS);
+  const [traceOpen,setTraceOpen]=useState(false);
+  const [traceStep,setTraceStep]=useState(0);
+  const [tracePlaying,setTracePlaying]=useState(false);
   const motion=useHomeMotion<HTMLDivElement>();
   const result=inspectDecideRequest({keepPark,maxSteps});
+  const stage=result.stages[traceStep];
+  const remaining=stage.sites.filter(site=>site.removedBy===null).length;
+  const traceDescription=traceStep===0?'Start with both authored sites. Each can fit three blocks. No condition has been checked yet.'
+    :traceStep===1?keepPark?'A would replace the park, so A leaves. B keeps the park and stays in.':'Keeping the park is optional. Both sites stay in for the journey check.'
+    :traceStep===2?remaining===0?keepPark?'No site survives both conditions. A is already out for replacing the park; B’s journey exceeds your limit.':'Both journeys exceed your limit, so neither site stays in.'
+      :`The limit is ${maxSteps} ${maxSteps===1?'step':'steps'}. ${remaining===2?'Both journeys fit; both sites stay in.':`${keepPark?'B':'A'} stays in. ${keepPark?'Its 4-step journey is exactly at the limit.':'B’s 4-step journey is too long.'}`}`
+    :result.chosen===null?'No survivors means no proposal. The planner does not relax either condition for you.'
+      :result.chosen==='far'?'B is the only survivor, so B is proposed. A’s shorter journey cannot override the park condition.'
+      :maxSteps===4?'Both survived. A’s 2-step journey is shorter than B’s 4, so the planner proposes A.'
+      :'A is the only survivor, so the planner proposes A.';
+  useEffect(()=>{
+    if(!tracePlaying||!traceOpen||!motion.running||traceStep>=3)return;
+    const timer=window.setTimeout(()=>{
+      setTraceStep(traceStep+1);
+      if(traceStep===2)setTracePlaying(false);
+    },1900);
+    return()=>window.clearTimeout(timer);
+  },[tracePlaying,traceOpen,motion.running,traceStep]);
+  useEffect(()=>{if(motion.reduced)setTracePlaying(false);},[motion.reduced]);
+  function restartTrace(){setTraceStep(0);setTracePlaying(false);}
+  function playTrace(){
+    if(tracePlaying){setTracePlaying(false);return;}
+    if(traceStep===3)setTraceStep(0);
+    if(motion.paused)motion.toggle();
+    setTracePlaying(true);
+  }
   const consequence=result.chosen==='far'?'The bridge site fits: three blocks, the park stays, and a 4-step journey.'
     :result.chosen==='near'?'The square site fits: three blocks and a 2-step journey. The park would be replaced.'
     :maxSteps<2?'Neither site is close enough. The nearest journey takes 2 steps.':`Neither site fits. The square would replace the park; the bridge needs ${4-maxSteps} more ${4-maxSteps===1?'step':'steps'} than your limit.`;
@@ -66,7 +95,7 @@ export function DecidePreview() {
       <p className="decide-map-scale"><span aria-hidden="true">●</span> Each route dot is one illustrative step.</p>
     </div>
     <fieldset className="decide-conditions"><legend>What must the proposal preserve?</legend>
-      <label className="decide-park-condition"><input type="checkbox" checked={keepPark} onChange={e=>setKeepPark(e.target.checked)} aria-describedby={`${id}-result`}/><span>Keep the park.</span></label>
+      <label className="decide-park-condition"><input type="checkbox" checked={keepPark} onChange={e=>{setKeepPark(e.target.checked);restartTrace();}} aria-describedby={`${id}-result`}/><span>Keep the park.</span></label>
       <div className="decide-budget" style={{'--decide-limit':`${maxSteps/DECIDE_MAX_STEPS*100}%`} as CSSProperties}>
         <label htmlFor={`${id}-budget`}>Longest journey <output aria-hidden="true">{maxSteps} {maxSteps===1?'step':'steps'}</output></label>
         <p className="decide-budget-hint" id={`${id}-budget-hint`}>Slide the limit. Which site still fits?</p>
@@ -76,12 +105,26 @@ export function DecidePreview() {
           <div className="decide-distance-track" aria-hidden="true"><div className="decide-allowed-distance"/>{[0,1,2,3,4].map(step=><i key={step} className="decide-distance-tick" style={{left:`${step/DECIDE_MAX_STEPS*100}%`}}/>)}<div className="decide-distance-line" style={{width:`${proposal.steps/DECIDE_MAX_STEPS*100}%`}}/><i className="decide-distance-end" style={{left:`${proposal.steps/DECIDE_MAX_STEPS*100}%`}}/><i className="decide-limit-line"/></div>
           <p>{proposal.failures.length?`× ${proposalReasons(proposal, maxSteps).join('; ')}`:result.chosen===proposal.id?'✓ Nearest site that fits':'✓ Fits, but farther away'}</p>
         </div>)}</div>
-        <input id={`${id}-budget`} type="range" min="0" max={DECIDE_MAX_STEPS} step="1" value={maxSteps} onChange={event=>setMaxSteps(Number(event.target.value))} aria-valuetext={`At most ${maxSteps} ${maxSteps===1?'step':'steps'}`} aria-describedby={`${id}-budget-hint ${id}-result`}/>
+        <input id={`${id}-budget`} type="range" min="0" max={DECIDE_MAX_STEPS} step="1" value={maxSteps} onChange={event=>{setMaxSteps(Number(event.target.value));restartTrace();}} aria-valuetext={`At most ${maxSteps} ${maxSteps===1?'step':'steps'}`} aria-describedby={`${id}-budget-hint ${id}-result`}/>
         <div className="decide-distance-axis" aria-hidden="true">{[0,1,2,3,4].map(step=><span key={step} style={{left:`${step/DECIDE_MAX_STEPS*100}%`}}>{step}</span>)}</div>
       </div>
     </fieldset>
     <p className="decide-result" id={`${id}-result`} aria-live="polite" aria-atomic="true">{consequence}</p>
-    <details className="decide-inspect"><summary>Why this proposal? <span aria-hidden="true">+</span></summary><p>The toy planner checks both sites, rules out any that break a condition, then picks the nearest remaining site. Your slider sets the longest journey allowed; a site exactly at that limit still fits. If neither fits, it proposes nothing. You can change a condition or ask for a different design. The planner cannot decide which tradeoff you should accept.</p><p>These are the only two sites in this authored world. Both fit three blocks. “Steps” are illustrative journey units, not real travel estimates. More sites or different designs could change the answer.</p></details>
+    <details className="decide-inspect" onToggle={event=>{setTraceOpen(event.currentTarget.open);if(!event.currentTarget.open)setTracePlaying(false);}}><summary>Why this proposal? <span aria-hidden="true">+</span></summary>
+      <div className="decide-trace" data-step={stage.id} data-playing={tracePlaying&&traceOpen&&motion.running}>
+        <p className="decide-trace-intro">First rule sites out. Then choose the nearest survivor.</p>
+        <div className="decide-trace-controls" role="group" aria-label="Inspect the proposal one step at a time">{result.stages.map((item,index)=><button key={item.id} type="button" aria-pressed={traceStep===index} aria-label={`Step ${index+1}: ${item.label}`} onClick={()=>{setTraceStep(index);setTracePlaying(false);}}><span aria-hidden="true">{index+1}</span>{item.label}</button>)}</div>
+        <div className="decide-trace-transport"><span>Step {traceStep+1} of 4 · {remaining} {remaining===1?'site':'sites'} still in</span>{motion.reduced?<span>Use the steps above</span>:<button type="button" onClick={playTrace}>{tracePlaying?'Pause trace':traceStep===3?'Replay trace':'Play trace'} <span aria-hidden="true">{tracePlaying?'Ⅱ':'▶'}</span></button>}</div>
+        <div className="decide-trace-board" role="list" aria-label="Sites after this step">
+          <div className="decide-trace-lanes" aria-hidden="true"><span>Still in</span><span>Ruled out</span></div>
+          {stage.sites.map(site=><div className="decide-trace-slot" role="listitem" key={site.id} aria-label={`${site.id==='near'?'A, Square, 2 steps':'B, Bridge, 4 steps'}: ${site.chosen?'propose here':site.removedBy==='park'?'ruled out for replacing the park':site.removedBy==='journey'?'ruled out for exceeding the journey limit':traceStep===3?'fits, but farther away':'still in'}.`}><div className="decide-trace-site" aria-hidden="true" data-out={site.removedBy!==null} data-chosen={site.chosen}>
+            <b aria-hidden="true">{site.id==='near'?'A':'B'}</b><span>{site.id==='near'?'Square':'Bridge'}<small>{site.chosen?'✓ Propose here':site.removedBy==='park'?'× Replaces park':site.removedBy==='journey'?'× Too far':traceStep===3?'Fits; farther away':`${site.id==='near'?2:4} steps`}</small></span>
+          </div></div>)}
+        </div>
+        <p className="decide-trace-description" aria-live="polite" aria-atomic="true">{traceOpen?traceDescription:''}</p>
+      </div>
+      <p>These are the only two sites in this authored world. “Steps” are illustrative journey units, not real travel estimates. A site exactly at your limit still fits. More sites or different designs could change the answer. The planner cannot decide which tradeoff you should accept.</p>
+    </details>
     <div className="route-preview-foot"><p>Two authored sites; illustrative journey steps.<br/>Dashed homes are proposals. No AI is running.</p><button type="button" className="home-route-pause" onClick={motion.toggle} disabled={motion.reduced} aria-label={motion.reduced?'Route animation off: reduced motion':motion.paused?'Play route illustration':'Pause route illustration'}>{motion.reduced?'Motion off':motion.paused?'▶ Play':'Ⅱ Pause'}</button></div>
   </div>;
 }

@@ -35,8 +35,8 @@ function History({history}:{history:Measurement[]}) {
 export function DictionaryDemo(){
   const [seed,setSeed]=useState(21),[lambda,setLambda]=useState(.035),[coupling,setCoupling]=useState(0),[run,setRun]=useState(()=>initial(21,.035,0)),[playing,setPlaying]=useState(false);
   const [selected,setSelected]=useState(2),[sample,setSample]=useState(3),[projection,setProjection]=useState('xy'),[reveal,setReveal]=useState(false),[previous,setPrevious]=useState<Previous>();
-  const [signalOpen,setSignalOpen]=useState(false),[sparsityOpen,setSparsityOpen]=useState(false),[auditOpen,setAuditOpen]=useState(false);
-  const inspectionOpen=signalOpen||sparsityOpen||auditOpen;
+  const [signalOpen,setSignalOpen]=useState(false),[sparsityOpen,setSparsityOpen]=useState(false),[auditOpen,setAuditOpen]=useState(false),[gateOpen,setGateOpen]=useState(false);
+  const inspectionOpen=signalOpen||sparsityOpen||auditOpen||gateOpen;
   const [auditExposed,setAuditExposed]=useState(false);
   const [inspected,setInspected]=useState(false),[answer,setAnswer]=useState('');
   const trainingControls=useRef<HTMLDivElement>(null),rebuild=useRef<HTMLDivElement>(null);
@@ -61,7 +61,7 @@ export function DictionaryDemo(){
     <p className="dl-kicker">Six learned pieces · a small teaching model</p>
     <div className="dl-workbench">
       <div className="dl-actions" ref={trainingControls}><button className="dl-primary" disabled={inspectionOpen||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>setPlaying(v=>!v)}>{playing?'Pause training':'Train dictionary'}</button><button disabled={inspectionOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(1)}>One update</button><button disabled={inspectionOpen||playing||run.updates>=DICTIONARY_MAX_UPDATES} onClick={()=>advance(100)}>100 updates</button><button disabled={inspectionOpen} onClick={()=>restart()}>Reset</button></div>
-      <div ref={rebuild}><DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing}/></div>
+      <div ref={rebuild}><DictionaryRebuild model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} onSelect={selectLatent} onSample={setSample} training={playing} updates={run.updates} onGateToggle={open=>{setGateOpen(open);if(open)setPlaying(false);}}/></div>
       <DictionaryExamples model={run.model} examples={data.heldout} selected={selected} onSelect={selectLatent} onInspect={inspectExample} training={playing} updates={run.updates}/>
       <details className="da-disclosure" onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setAuditOpen(open);if(open){setPlaying(false);const panel=event.currentTarget;requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));}}}><summary>Does your proposed meaning survive new inputs?<small>Commit to a block/source claim · inspect every test and its counterexamples</small></summary>{auditOpen&&<DictionaryAudit model={run.model} directions={data.directions} updates={run.updates} coupling={coupling} selected={selected} exposed={auditExposed} onExpose={()=>setAuditExposed(true)}/>}</details>
       <details className="dsp-disclosure" onToggle={event=>{if(event.target!==event.currentTarget)return;const open=event.currentTarget.open;setSparsityOpen(open);if(open){setPlaying(false);const panel=event.currentTarget;requestAnimationFrame(()=>panel.scrollIntoView({block:'start',behavior:'instant'}));}}}><summary>Why keep some blocks quiet?<small>Turn one strength · balance rebuild error against activity cost</small></summary>{sparsityOpen&&<DictionarySparsity model={run.model} input={data.heldout[sample].h} sample={sample} selected={selected} updates={run.updates} trainingLambda={lambda}/>}</details>
