@@ -18,6 +18,7 @@ export type ResearchConnectionsVisit = {
   category: string; query: string; focus: ConnectionFocus; leftPage: number; rightPage: number;
   selectedBridge: ResearchConnection | null; bridgeTriggerLabel?: string;
   traceChoice?: string; traceLens?: 'finding' | 'inference';
+  chooserOpen?: boolean;
   returnLink: { href: string; area: 'focus' | 'bridge' | 'choice' | 'trace' };
 };
 
@@ -38,6 +39,8 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
   const bridgeTrigger = useRef<HTMLButtonElement | null>(null);
   const bridgeTriggerLabel = useRef(visit?.bridgeTriggerLabel);
   const studyChoiceRef = useRef<HTMLDivElement>(null);
+  const chooserRef = useRef<HTMLDetailsElement>(null);
+  const [chooserOpen, setChooserOpen] = useState(visit?.chooserOpen ?? false);
   const id = useId();
   const mapRef = useRef<HTMLDivElement>(null);
   const [traceChoice, setTraceChoice] = useState(visit?.traceChoice ?? '');
@@ -152,7 +155,15 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
     const edge = connectionTo(next);
     return { explain: (trigger: HTMLButtonElement) => explain(next, trigger), connectionLabel: edge ? bridgeSummary(edge) : undefined, traced: focusKey(next) === traceKey, onTrace: () => trace(focusKey(next)) };
   }
-  function reset() { setCategory('all'); setQuery(''); inspect({ kind: 'claim', id: 'generalization' }); }
+  function focusChooser() {
+    requestAnimationFrame(() => {
+      const summary = chooserRef.current?.querySelector('summary');
+      summary?.focus({ preventScroll: true });
+      summary?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  }
+  function clearFilters() { changeFilters('all', ''); focusChooser(); }
+  function reset() { setCategory('all'); setQuery(''); inspect({ kind: 'claim', id: 'generalization' }); focusChooser(); }
   function followThread() {
     titleRef.current?.focus({ preventScroll: true });
     titleRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -173,15 +184,18 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
     const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#/research/"]') : null;
     const href = link?.getAttribute('href');
     if (!link || !href || !graph.studies.some(study => href === `#/research/${study.id}`)) return;
-    onStudyVisit?.({ category, query, focus, leftPage, rightPage, selectedBridge, traceChoice: traceKey, traceLens, bridgeTriggerLabel: bridgeTriggerLabel.current,
+    onStudyVisit?.({ category, query, focus, leftPage, rightPage, selectedBridge, traceChoice: traceKey, traceLens, chooserOpen: chooserRef.current?.open, bridgeTriggerLabel: bridgeTriggerLabel.current,
       returnLink: { href, area: link.closest('.rc-bridge-panel') ? 'bridge' : link.closest('.rc-study-choice') ? 'choice' : link.closest('.rc-trace') ? 'trace' : 'focus' } });
   }}>
     <header className="rc-header">
-      <div><p className="ob-kicker">The Evidence Observatory / Connections atlas</p><h1 id={`${id}-title`}>Follow a result.<br /><em>Find the question.</em></h1><p>How does one finding connect to the next? Choose a field, open a question, and follow the evidence.</p></div>
-      <div className="rc-edition"><span className="rc-edition-mark" aria-hidden="true">✳</span><strong>{graph.studies.length} studies. {graph.claims.length} premises.<br />One connection at a time.</strong><a href="#/research" className="ob-text-link" onClick={onBrowseCollection}>Browse all studies →</a></div>
+      <div><p className="ob-kicker">Research / Connections atlas</p><h1 id={`${id}-title`}>Follow one connection.</h1><p>Start with a finding. See the connection, then check its limits.</p></div>
+      <div className="rc-edition"><strong>{graph.studies.length} studies · {graph.claims.length} premises</strong><a href="#/research" className="ob-text-link" onClick={onBrowseCollection}>Browse all studies →</a></div>
     </header>
 
-    <div className="rc-field-heading"><span className="ob-kicker">01 / Choose a field</span><button onClick={() => changeFilters('all', '')} aria-pressed={category === 'all' && !query}>All {graph.studies.length} studies <span aria-hidden="true">↗</span></button></div>
+    <details ref={chooserRef} className="rc-chooser" open={chooserOpen} onToggle={event => setChooserOpen(event.currentTarget.open)}>
+      <summary><span>Choose a different question or study</span><small>Current: {visible ? selectedStudy?.shortTitle ?? selectedClaim?.title : 'No matching thread'} · {field?.label ?? 'All fields'}{query ? ` · Search: “${query}”` : ''}</small></summary>
+      <div className="rc-chooser-content">
+    <div className="rc-field-heading"><span className="ob-kicker">Choose a field</span><button onClick={() => changeFilters('all', '')} aria-pressed={category === 'all' && !query}>All {graph.studies.length} studies <span aria-hidden="true">↗</span></button></div>
     <div className="rc-phone-field">
       <label><span>Choose a research field</span><select value={category} onChange={event => changeFilters(event.target.value, query)}>
         <option value="all">All research fields</option>{RESEARCH_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -200,7 +214,7 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
       <strong>{field.label}</strong><span className="rc-field-question">{field.question}</span><span className="rc-field-line" aria-hidden="true">{graph.studies.filter(study => study.category === field.id).map(study => <i key={study.id} />)}</span>
     </button>)}</div>
 
-    <div className="rc-explore-heading"><p className="ob-kicker">02 / Find a thread</p><p>Start with a premise or a study. Every card opens a new neighborhood.</p></div>
+    <div className="rc-explore-heading"><p className="ob-kicker">Find a thread</p><p>Start with a premise or a study.</p></div>
     <div className="rc-controls">
       <label><span>Search the atlas</span><input type="search" value={query} onChange={event => changeFilters(category, event.target.value)} placeholder="Try deception, shutdown, debate…" /></label>
       <label><span>Explore a premise</span><select value={selectedClaim && availableClaims.some(claim => claim.id === selectedClaim.id) ? selectedClaim.id : ''}
@@ -211,11 +225,14 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
         <option value="">Choose a study ({filtered.length})</option>{filtered.map(study => <option key={study.id} value={study.id}>{study.shortTitle}</option>)}
       </select></label>{selectedStudy && <div className="rc-study-result"><div role="status" aria-live="polite" aria-atomic="true"><strong>{selectedStudy.shortTitle}</strong><p>{selectedStudy.takeaway}</p></div><a className="ob-text-link" href={`#/research/${selectedStudy.id}`}>Read this study <span aria-hidden="true">↗</span></a></div>}</div>
     </div>
-    <div className="rc-count" role="status"><span>{filtered.length} of {graph.studies.length} studies · {availableClaims.length} connected premises</span>{(category !== 'all' || query) && <button onClick={reset}>Reset atlas ↺</button>}</div>
+    <div className="rc-count" role="status"><span>{filtered.length} of {graph.studies.length} studies · {availableClaims.length} connected premises</span></div>
+      </div>
+    </details>
+    {(category !== 'all' || query) && <div className="rc-active-filters"><p role="status">{filtered.length} matching studies · {field?.label ?? 'All fields'}{query ? ` · “${query}”` : ''}</p><button onClick={clearFilters}>Clear filters ↺</button></div>}
 
     {!visible ? <div className="rc-empty"><span aria-hidden="true">◎</span><h2>No connections in this view.</h2><p>{filtered.length ? 'This premise has no linked studies in the current field. Choose another study or reset the atlas.' : 'Try a broader search or another field to find a study.'}</p><button className="ob-button" onClick={reset}>Reset atlas</button></div>
       : <div className="rc-atlas" data-focus-kind={selectedStudy ? 'study' : 'claim'} onKeyDown={arrowNavigation}>
-        <div className="rc-map-top"><span className="ob-kicker">03 / Follow the connections</span><span>{selectedStudy ? `${claimsForStudy(graph, selectedStudy.id).length} premises · ${allRelated.length} related studies` : `${claimStudies.length} studies inform this premise`}</span></div>
+        <div className="rc-map-top"><span className="ob-kicker">Follow the connections</span><span>{selectedStudy ? `${claimsForStudy(graph, selectedStudy.id).length} premises · ${allRelated.length} related studies` : `${claimStudies.length} studies inform this premise`}</span></div>
         <div className="rc-map-grid" ref={mapRef} data-trace-key={traceKey}>
           <ConnectionLines mapRef={mapRef} traceKey={traceKey} layoutKey={`${focus.kind}:${focus.id}:${left.page}:${right.page}:${category}:${query}`} study={!!selectedStudy} />
           <div className="rc-lane rc-lane-left"><p className="rc-lane-label">{selectedStudy ? 'Informs these premises' : 'Studies that inform this premise'}</p><div className="rc-node-stack">{selectedStudy ? (left.items as Claim[]).map(claim => <ClaimNode key={claim.id} claim={claim} inspect={inspect} {...explanationProps({ kind: 'claim', id: claim.id })} />)
@@ -230,7 +247,7 @@ export function ResearchConnections({ initialStudyId, initialClaimId, onBrowseCo
               <p className="rc-report-route">The source reports this finding ↓</p>
               <div className="rc-finding-node"><span>Finding in this setting</span><p className="rc-focus-summary">{traceStudy.takeaway}</p></div>
               <div className="rc-trace-lenses" role="group" aria-label="Distinguish the finding from the extra assumption"><button aria-pressed={traceLens === 'finding'} onClick={() => chooseTraceLens('finding')}>Read the connection</button><button aria-pressed={traceLens === 'inference'} onClick={() => chooseTraceLens('inference')}>Check the extra step</button></div>
-              <div className="rc-inference-gap" data-open-gap={traceLens === 'inference'}><div><span>{traceLens === 'finding' ? 'Editorial reading connection' : 'What this connection does not establish'}</span>{traceLens === 'inference' && <strong className="rc-hinge-name">{traceBridge.relation}</strong>}<p role="status" aria-live="polite" aria-atomic="true">{traceLens === 'finding' ? traceBridge.relation : traceBridge.inference}</p></div></div>
+              <div className="rc-inference-gap" data-open-gap={traceLens === 'inference'}><div><span>{traceLens === 'finding' ? 'Why read these together? · Editorial interpretation' : 'What this connection does not establish'}</span>{traceLens === 'inference' && <strong className="rc-hinge-name">{traceBridge.relation}</strong>}<p role="status" aria-live="polite" aria-atomic="true">{traceLens === 'finding' ? traceBridge.connection : traceBridge.inference}</p></div></div>
               <div className="rc-trace-destination"><p className="rc-focus-type">{traceDestination.kind === 'claim' ? 'Question in the book’s argument' : 'A separate research question'}</p>{!selectedStudy ? <h2 ref={titleRef} tabIndex={-1}>{traceDestination.label}</h2> : <h3>{traceDestination.label}</h3>}</div>
               </div><div className="rc-trace-actions"><a href={traceStudy.source.url} target="_blank" rel="noreferrer">Original source ↗</a><a href={`#/research/${traceStudy.id}`}>{selectedStudy ? 'Open the full study ↗' : 'Full study →'}</a><button onClick={event => {
                 const trigger = [...roomRef.current?.querySelectorAll<HTMLDivElement>('.rc-node-with-bridge') ?? []].find(node => node.getAttribute('data-connection-key') === traceKey)?.querySelector<HTMLButtonElement>('.rc-explain-edge');

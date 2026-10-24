@@ -48,7 +48,9 @@ try {
         await page.getByRole('button', { name: '03 · Math & research', exact: true }).click();
         assert.ok((await page.locator('.nw-depth-content').innerText()).length > 150);
         await page.getByRole('button', { name: '01 · Plain language', exact: true }).click();
-        assert.equal(await page.locator('.nw-depth-content').count(), 0);
+        const plainExplanation = await page.locator('.nw-depth-content').innerText();
+        assert.ok(plainExplanation.length > 150, `${id}: Plain language must explain the experiment`);
+        assert.match(plainExplanation, id === 'text-loop' ? /twelve invented sentences/ : /patterns we invented/);
         await page.getByRole('link', { name: 'Explore this chapter with the guide', exact: false }).click();
         const input = page.getByLabel('Your question or objection');
         await input.waitFor();

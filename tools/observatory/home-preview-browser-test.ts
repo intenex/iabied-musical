@@ -39,7 +39,7 @@ try {
     check(await watch.getAttribute('href') === '/#/show', `${label}: musical remains primary`);
     check(await watch.evaluate(element => element.getBoundingClientRect().bottom <= innerHeight), `${label}: musical action above fold`);
 
-    await page.getByRole('button', { name: '01 Build', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Build', exact: true }).press('Enter');
     const build = page.locator('.entry-learner');
     await build.scrollIntoViewIfNeeded();
     const slider = build.getByRole('slider', { name: 'Try another input' });
@@ -76,7 +76,7 @@ try {
     }
     if (reducedMotion === 'reduce' && width !== 390) await build.screenshot({ path: `${output}/${width}-learning.png` });
 
-    await page.getByRole('button', { name: '04 Challenge', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Challenge', exact: true }).press('Enter');
     const challenge = page.locator('.challenge-preview');
     await challenge.scrollIntoViewIfNeeded();
     check(await challenge.getAttribute('data-case') === 'open', `${label}: original test starts with both paths open`);
@@ -119,16 +119,16 @@ try {
     });
     check(clipped.length === 0, `${label}: all argument text inside viewport`);
     // The Test preview already uses its two-rule trace; this selector repair is independent of the new Build model.
-    await page.getByRole('button', { name: '02 Test', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Test', exact: true }).press('Enter');
     const testPreview = page.locator('.tcp-preview');
     await testPreview.getByRole('button', { name: 'Change color', exact: false }).press('Enter');
     check((await testPreview.locator('svg').getAttribute('aria-label'))?.includes('Teal star') ?? false, `${label}: 02 Test still responds`);
-    await page.getByRole('button', { name: '03 Decide', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Decide', exact: true }).press('Enter');
     const decide = page.locator('.route-decide');
     await decide.getByRole('button', { name: 'Add: keep the park', exact: false }).press('Enter');
     check(await decide.getAttribute('data-changed') === 'true', `${label}: 03 Decide still responds`);
 
-    await page.getByRole('button', { name: '05 Imagine', exact: true }).press('Enter');
+    await page.getByRole('tab', { name: 'Imagine', exact: true }).press('Enter');
     const access = page.locator('.future-access');
     await access.scrollIntoViewIfNeeded();
     const library = await access.locator('.future-access-library').innerHTML();

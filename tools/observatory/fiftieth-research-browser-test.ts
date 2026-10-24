@@ -6,6 +6,13 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 import { RESEARCH_STUDIES, getStudy } from '../../src/observatory/research/index.ts';
 import { RESEARCH_CONNECTION_GRAPH as graph } from '../../src/observatory/research-connections-model.ts';
 import { getResearchBridge } from '../../src/observatory/research-bridge-content.ts';
+/** Exercise the native disclosure before interacting with its optional controls. */
+async function openAtlasChooser(page: import('playwright-core').Page) {
+  if (await page.locator('.rc-chooser').getAttribute('open') === null) {
+    await page.locator('.rc-chooser > summary').click();
+  }
+}
+
 const base = process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/';
 const output = process.env.OBSERVATORY_QA_OUT ?? 'out/observatory-qa/fiftieth-research';
 await mkdir(output, { recursive: true });
@@ -38,15 +45,17 @@ async function assertBounded(){
   assert.equal(await trace.locator('.rc-inference-gap p').innerText(),bridge.inference);
   assert.equal(await trace.locator('.rc-finding-node p').innerText(),study.takeaway,'checking a leap keeps the finding attached');
   await trace.getByRole('button',{name:'Read the connection',exact:true}).click();
-  assert.equal(await trace.locator('.rc-inference-gap p').innerText(),bridge.relation);
+  assert.equal(await trace.locator('.rc-inference-gap p').innerText(),bridge.connection);
 }
 try{
   await page.goto(`${base}#/research/connections`);await trace.waitFor();
   const before=await storage();
   await check('every corpus study retains its actual bounded finding, original source and authored inference',async()=>{
+    await openAtlasChooser(page);
     for(const study of RESEARCH_STUDIES){await page.getByLabel('Inspect a study').selectOption(study.id);await assertBounded();}
   });
   await check('all four visible premise neighbors name the actual study and reveal their distinct authored boundaries',async()=>{
+    await openAtlasChooser(page);
     await page.getByLabel('Explore a premise').selectOption('generalization');
     const choices=await page.getByLabel('Follow one connection').locator('option').evaluateAll(els=>els.map(el=>(el as HTMLOptionElement).value));
     assert.equal(choices.length,4);
@@ -83,6 +92,7 @@ try{
   });
   await check('the longest known 320px incident comparison keeps the action and changed boundary visible without claiming the full chain fits',async()=>{
     await page.setViewportSize({width:320,height:844});
+    await openAtlasChooser(page);
     await page.getByLabel('Inspect a study').selectOption('cline-release-compromise');
     await page.getByLabel('Follow one connection').selectOption('study:amazon-q-compromised-release');
     await trace.getByRole('button',{name:'Check the extra step',exact:true}).click();
@@ -90,6 +100,7 @@ try{
     const area=await trace.evaluate(el=>({top:el.querySelector('.rc-trace-lenses')!.getBoundingClientRect().top,bottom:el.querySelector('.rc-inference-gap')!.getBoundingClientRect().bottom,height:innerHeight}));
     assert.ok(area.top>=0 && area.bottom<=area.height);
     await page.screenshot({path:`${output}/long-incident-control-320.png`});
+    await openAtlasChooser(page);
     await page.getByLabel('Explore a premise').selectOption('generalization');
   });
   await check('keyboard trace changes the exact relationship; full-study return restores its choice, boundary and originating link',async()=>{

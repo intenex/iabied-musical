@@ -6,6 +6,13 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 import { getStudy } from '../../src/observatory/research/index.ts';
 import { RESEARCH_VISUALS } from '../../src/observatory/research-visual-model.ts';
 
+/** Exercise the native disclosure before interacting with its optional controls. */
+async function openAtlasChooser(page: import('playwright-core').Page) {
+  if (await page.locator('.rc-chooser').getAttribute('open') === null) {
+    await page.locator('.rc-chooser > summary').click();
+  }
+}
+
 const base = process.env.RESEARCH_VISUAL_QA_URL ?? 'http://127.0.0.1:5188/explore/';
 const output = new URL('../../out/observatory-qa/research-visual-phone/', import.meta.url).pathname;
 const defaultIds = ['othello-world-model', 'rome-editing', 'saebench', 'auditbench', 'agentic-misalignment-2026', 'international-safety-2026'];
@@ -75,6 +82,7 @@ async function swipeLeft(widget: Locator) {
 async function bridgeConsumer(id: string, width: number) {
   const url = new URL(base); url.hash = '/research/connections';
   await page.goto(url.href, { waitUntil: 'networkidle' });
+  await openAtlasChooser(page);
   await page.getByLabel('Inspect a study').selectOption(id);
   const claim = getStudy(id)!.claimIds[0];
   const card = page.locator('.rc-node-with-bridge').filter({ has: page.locator(`[data-claim-id="${claim}"]`) });

@@ -86,16 +86,15 @@
 .oh-question-destination .oh-stop-detail{padding-top:0}
 .oh-question-intro h3{scroll-margin-top:30px}
 .oh-question-intro h3:focus-visible{outline:2px solid var(--oh-stop);outline-offset:8px;border-radius:2px}
-.oh-question-paging{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;max-width:440px;margin-top:11px;padding-top:10px;border-top:1px solid var(--oh-line)}
-.oh-question-paging>span{flex-shrink:0;font:10px/1.5 var(--ob-mono);color:#8fa9be}
+.oh-question-rail{scroll-margin-top:24px}
+.oh-question-paging{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;max-width:440px;margin-top:11px;padding-top:10px;border-top:1px solid var(--oh-line)}
 .ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 0;border:0;border-radius:0;box-shadow:none;background:transparent;color:#a8c0d3;font-size:12px;font-weight:400;line-height:1.4;letter-spacing:0;transform:none;cursor:pointer}
+.oh-question-paging>button:first-child{text-align:left}
 .oh-question-paging>button:last-child{justify-self:end;text-align:right}
 .oh-question-paging>button>span{font-size:17px;color:var(--oh-stop)}
 .ob-app[data-theme="optical"] .oh-home .oh-question-paging>button:hover:enabled{color:#effaff}
-.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button:disabled{color:#657b8d;opacity:.55;cursor:default}
-.oh-question-paging>button:disabled>span{color:inherit}
 @media(max-width:370px){.oh-question-paging{gap:9px}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{gap:7px;font-size:12px}}
-@media(forced-colors:active){.oh-question-paging>span{color:CanvasText}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{color:ButtonText}.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button:disabled{color:GrayText}.oh-question-paging>button>span{color:inherit}}
+@media(forced-colors:active){.ob-app[data-theme="optical"] .oh-home .oh-question-paging>button{color:ButtonText}.oh-question-paging>button>span{color:inherit}}
 
 /* The wide bench keeps controls beside the scene they change. The underlying
    DOM still reads from question to scene, controls, explanation, and onward. */

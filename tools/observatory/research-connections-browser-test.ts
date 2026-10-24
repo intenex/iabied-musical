@@ -7,6 +7,13 @@ import { RESEARCH_CATEGORIES, RESEARCH_STUDIES } from '../../src/observatory/res
 import { ARGUMENT_CLAIMS } from '../../src/observatory/content.ts';
 import { RESEARCH_CONNECTION_GRAPH as graph, relatedStudies, studiesForClaim } from '../../src/observatory/research-connections-model.ts';
 
+/** Exercise the native disclosure before interacting with its optional controls. */
+async function openAtlasChooser(page: import('playwright-core').Page) {
+  if (await page.locator('.rc-chooser').getAttribute('open') === null) {
+    await page.locator('.rc-chooser > summary').click();
+  }
+}
+
 const base = process.env.OBSERVATORY_CONNECTIONS_QA_URL ?? `${process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/'}#/research/connections`;
 const output = new URL('../../out/observatory-connections-qa/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
@@ -28,12 +35,27 @@ try {
   await page.locator('.rc-room').waitFor();
   await check('real corpus counts, one page heading and direct all-studies entry', async () => {
     assert.equal(await page.locator('.rc-room h1').count(), 1);
-    assert.ok((await page.locator('.rc-edition').innerText()).includes(`${RESEARCH_STUDIES.length} studies. ${ARGUMENT_CLAIMS.length} premises.`));
+    assert.ok((await page.locator('.rc-edition').innerText()).includes(`${RESEARCH_STUDIES.length} studies · ${ARGUMENT_CLAIMS.length} premises`));
     assert.equal(await page.getByRole('link', { name: 'Browse all studies' }).getAttribute('href'), '#/research');
     assert.equal(await page.locator('.rc-field').count(), RESEARCH_CATEGORIES.length);
     for (let index = 0; index < RESEARCH_CATEGORIES.length; index++) assert.ok((await page.locator('.rc-field').nth(index).innerText()).includes(`${RESEARCH_STUDIES.filter(study => study.category === RESEARCH_CATEGORIES[index].id).length} studies`));
   });
+  await check('the atlas starts with one connection; optional filters can be cleared without losing keyboard focus', async () => {
+    const chooser = page.locator('.rc-chooser'), summary = chooser.locator(':scope > summary');
+    assert.equal(await chooser.getAttribute('open'), null);
+    assert.ok(await page.getByLabel('Follow one connection').isVisible());
+    await summary.focus(); await page.keyboard.press('Enter');
+    await page.getByLabel('Search the atlas').fill('deception');
+    await summary.click();
+    assert.equal(await chooser.getAttribute('open'), null);
+    assert.ok((await page.locator('.rc-active-filters').innerText()).includes('deception'));
+    await page.getByRole('button', { name: 'Clear filters', exact: false }).focus(); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.matches('.rc-chooser > summary'));
+    assert.equal(await chooser.getAttribute('open'), null);
+    assert.equal(await page.locator('.rc-active-filters').count(), 0);
+  });
   await check('premise connections are real and bounded; every page remains reachable', async () => {
+    await openAtlasChooser(page);
     await page.getByLabel('Explore a premise').selectOption('research');
     const expected = studiesForClaim(graph, 'research').map(study => study.id);
     const seen: string[] = [];
@@ -43,6 +65,7 @@ try {
       if (index < Math.ceil(expected.length / 4) - 1) await page.getByRole('button', { name: 'Next studies on this premise', exact: true }).click();
     }
     assert.deepEqual(seen, expected);
+    await openAtlasChooser(page);
     await page.getByLabel('Explore a premise').selectOption('generalization');
   });
   await page.locator('.rc-atlas').scrollIntoViewIfNeeded();
@@ -57,6 +80,7 @@ try {
     assert.equal(await page.getByLabel('Inspect a study').inputValue(), selectedId);
   });
   await check('selected study shows only real premise and related-reading links, with method, limit and original source', async () => {
+    await openAtlasChooser(page);
     await page.getByLabel('Inspect a study').selectOption('alignment-faking');
     const study = RESEARCH_STUDIES.find(study => study.id === 'alignment-faking')!;
     assert.equal(await page.locator('.rc-focus h2').innerText(), study.shortTitle);
@@ -80,25 +104,32 @@ try {
     assert.equal(await page.getByRole('link', { name: 'Inspect the whole premise' }).getAttribute('href'), `#/map/${claimId}`);
     const ids = await page.locator('[data-study-id]').evaluateAll(elements => elements.map(element => element.getAttribute('data-study-id')!));
     assert.ok(ids.length > 0 && ids.every(id => RESEARCH_STUDIES.find(study => study.id === id)?.claimIds.includes(claimId!)));
+    await openAtlasChooser(page);
     await page.getByLabel('Inspect a study').selectOption('alignment-faking');
   });
   await check('field and search filters update real study membership; empty state resets', async () => {
+    await openAtlasChooser(page);
     await page.getByRole('group', { name: 'Atlas research fields' }).getByRole('button', { name: /Inside the model/ }).click();
     const selected = await page.getByLabel('Inspect a study').inputValue();
     assert.equal(RESEARCH_STUDIES.find(study => study.id === selected)?.category, 'interpretability');
+    await openAtlasChooser(page);
     await page.getByLabel('Search the atlas').fill('no_such_result_zzz');
     assert.equal(await page.locator('[data-rc-node]').count(), 0);
     await page.getByRole('heading', { name: 'No connections in this view.' }).waitFor();
     await page.locator('.rc-empty').getByRole('button', { name: 'Reset atlas' }).click();
+    await page.waitForFunction(() => document.activeElement?.matches('.rc-chooser > summary'));
     assert.equal(await page.getByLabel('Search the atlas').inputValue(), '');
     assert.equal(await page.getByLabel('Inspect a study').locator('option').count(), RESEARCH_STUDIES.length + 1);
+    await openAtlasChooser(page);
     await page.getByLabel('Search the atlas').fill('deception');
     await page.getByRole('button', { name: `All ${RESEARCH_STUDIES.length} studies` }).click();
     assert.equal(await page.getByLabel('Search the atlas').inputValue(), '');
     assert.equal(await page.getByLabel('Inspect a study').locator('option').count(), RESEARCH_STUDIES.length + 1);
   });
   await check('clearing filters reveals authored neighbors hidden by a search', async () => {
+    await openAtlasChooser(page);
     await page.getByLabel('Search the atlas').fill('Alignment faking in large language models');
+    await openAtlasChooser(page);
     await page.getByLabel('Inspect a study').selectOption('alignment-faking');
     assert.equal(await page.locator('[data-study-id]').count(), 0);
     await page.getByRole('button', { name: /Show all \d+ related studies/ }).click();
@@ -121,6 +152,7 @@ try {
   });
   await check('opening a distant mobile card brings the new result heading into view', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await openAtlasChooser(page);
     await page.getByLabel('Explore a premise').selectOption('generalization');
     const card = page.locator('[data-study-id]').last();
     const id = await card.getAttribute('data-study-id');

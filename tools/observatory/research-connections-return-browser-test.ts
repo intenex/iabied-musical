@@ -5,6 +5,13 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { NO_APP_COPY } from '../../render/browser.ts';
 
+/** Exercise the native disclosure before interacting with its optional controls. */
+async function openAtlasChooser(page: import('playwright-core').Page) {
+  if (await page.locator('.rc-chooser').getAttribute('open') === null) {
+    await page.locator('.rc-chooser > summary').click();
+  }
+}
+
 const base = new URL(process.env.OBSERVATORY_QA_URL ?? 'http://127.0.0.1:5188/explore/');
 const output = resolve(process.env.OBSERVATORY_QA_OUT ?? 'out/observatory-qa/thirtysixth-connections-build');
 await mkdir(output, { recursive: true });
@@ -29,6 +36,7 @@ try {
       await page.goto(`${base.href}#/research/connections`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.locator('.rc-focus h2').waitFor();
       const initialStorage = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
+      await openAtlasChooser(page);
       if (width < 760) await page.getByLabel('Choose a research field').selectOption('control');
       else await page.getByRole('button', { name: /Control & oversight/ }).click();
       const choice = page.getByLabel('Inspect a study');
@@ -44,6 +52,7 @@ try {
       await page.keyboard.press('Enter'); await page.locator('.ob-dossier').waitFor();
       await page.locator('.rc-room').waitFor({ state: 'detached' }); await page.goBack(); await page.locator('.rc-room').waitFor();
       await page.waitForFunction(() => document.activeElement?.matches('.rc-study-result a'));
+      assert.equal(await page.locator('.rc-chooser').getAttribute('open'), '', 'return to a chooser source reopens its native disclosure');
       assert.equal(await choice.inputValue(), 'ai-control'); assert.ok(await inView('.rc-study-result a'));
 
       const trigger = page.locator('.rc-lane-right .rc-explain-edge').first();
@@ -98,6 +107,7 @@ try {
       await page.goto(`${base.href}#/research/connections`, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.locator('.rc-focus h2').waitFor();
       const initialStorage = await storage();
+      await openAtlasChooser(page);
       if (width < 760) {
         const field = page.getByLabel('Choose a research field');
         await field.scrollIntoViewIfNeeded(); await field.focus();
@@ -111,6 +121,7 @@ try {
         assert.ok(await page.locator('.rc-focus h2').evaluate(element => element === document.activeElement));
       } else await page.getByRole('button', { name: /Institutions & choices/ }).click();
 
+      await openAtlasChooser(page);
       await page.getByLabel('Inspect a study').selectOption('ai-benefits-productivity');
       await page.locator('.rc-focus').scrollIntoViewIfNeeded();
       await page.getByRole('link', { name: 'Open the full study', exact: false }).focus();
@@ -137,6 +148,7 @@ try {
       assert.equal(await page.getByLabel('Explore a premise').inputValue(), 'generalization');
       assert.equal(await page.getByLabel('Choose a research field').inputValue(), 'all');
 
+      await openAtlasChooser(page);
       await page.getByLabel('Inspect a study').selectOption('ai-benefits-productivity');
       await page.getByRole('link', { name: 'Open the full study', exact: false }).click();
       await page.locator('.ob-dossier h1').waitFor(); await page.goBack(); await page.locator('.rc-focus h2').waitFor();

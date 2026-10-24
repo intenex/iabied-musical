@@ -14,6 +14,12 @@
 .nw-all-chapters{padding:14px 18px;margin:22px 0;border:1px solid var(--ob-line)}.nw-all-chapters>summary{font-size:14px}.nw-all-chapters .nw-chapter-nav{max-width:850px}@media(max-width:760px){.nw-workshop-compact .nw-hero{padding-bottom:13px}.nw-workshop-compact .nw-hero h1{font-size:27px!important}.nw-workshop-compact .nw-hero>p{display:none}.nw-workshop-compact .nw-hero .ob-kicker{font-size:9px;margin-bottom:7px}.nw-workshop-compact .nw-compass{padding:12px 0 18px}.nw-workshop-compact .nw-depth{margin-bottom:14px}}
 
 /* The experiment owns the page title; optional explanation follows the instrument. */
+.nw-lesson-connection{max-width:900px;margin:0 0 18px;border-bottom:1px solid var(--ob-line);font-size:14px;line-height:1.6;color:var(--ob-muted)}
+.nw-lesson-connection>summary{min-height:44px;padding:10px 0;cursor:pointer;color:var(--ob-teal);overflow-wrap:anywhere}
+.nw-lesson-connection>summary:focus-visible,.nw-lesson-connection>a:focus-visible{outline:2px solid var(--ob-teal);outline-offset:3px}
+.nw-lesson-connection>p{max-width:740px;margin:5px 0 10px}
+.nw-lesson-connection>a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ob-cream);text-underline-offset:4px;padding:5px 0 10px}
+@media(max-width:760px){.nw-lesson-connection{font-size:13px;margin-bottom:14px}.nw-lesson-connection>summary{line-height:1.5}.nw-depth-content p{line-height:1.75}}
 .nw-workshop-compact .nw-experiment-header{padding:0 0 16px;margin-bottom:22px;align-items:center;gap:15px;display:flex}
 .nw-workshop-compact .nw-experiment-header>.ob-kicker{font:10px/1.6 var(--ob-mono);color:var(--ob-teal);margin:0;letter-spacing:1.5px}
 .nw-workshop-compact .nw-experiment-header .nw-compass{padding:0;display:block}

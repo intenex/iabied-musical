@@ -6,6 +6,13 @@ import { NO_APP_COPY } from '../../render/browser.ts';
 import { RESEARCH_CONNECTION_GRAPH as graph, type ResearchConnection } from '../../src/observatory/research-connections-model.ts';
 import { getResearchBridge, BRIDGE_INFERENCE_CHECKS } from '../../src/observatory/research-bridge-content.ts';
 
+/** Exercise the native disclosure before interacting with its optional controls. */
+async function openAtlasChooser(page: import('playwright-core').Page) {
+  if (await page.locator('.rc-chooser').getAttribute('open') === null) {
+    await page.locator('.rc-chooser > summary').click();
+  }
+}
+
 const base = process.env.OBSERVATORY_BRIDGES_QA_URL ?? process.env.OBSERVATORY_CONNECTIONS_QA_URL ?? `${process.env.OBSERVATORY_QA_URL ?? 'http://localhost:5188/explore/'}#/research/connections`;
 const output = process.env.OBSERVATORY_QA_OUT ?? new URL('../../out/observatory-bridges-qa/', import.meta.url).pathname;
 await mkdir(output, { recursive: true });
@@ -29,6 +36,7 @@ async function check(name: string, action: () => Promise<void>) { await action()
 async function openEdge(edge: ResearchConnection) {
   const anchor = edge.kind === 'premise-relevance' ? edge.studyId : edge.studyIds[0];
   const target = edge.kind === 'premise-relevance' ? `[data-claim-id="${edge.claimId}"]` : `[data-study-id="${edge.studyIds[1]}"]`;
+  await openAtlasChooser(page);
   await page.getByLabel('Inspect a study').selectOption(anchor);
   let card = page.locator('.rc-node-with-bridge').filter({ has: page.locator(target) });
   for (let index = 0; !(await card.count()) && index < 15; index++) {
