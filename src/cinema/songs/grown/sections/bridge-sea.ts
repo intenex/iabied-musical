@@ -22,6 +22,9 @@ import { BRIDGE } from '../copy.ts';
  */
 
 // ---------------------------------------------------------------- waves (shared by shader and JS)
+/** the wide after the crash zoom (to "Different"): its vertical fov and the look point's x, 16:9 / 9:16. The tall frame
+ *  needs the wider fov and the look a touch left, or the ship's bow is cut by the left edge (at 58 / -1.0) */
+const SEA_WIDE = { l: { fov: 38, x: 1.5 }, p: { fov: 64, x: -2.6 } };
 const WAVES: [number, number, number, number, number][] = [
   // dirX, dirZ, wavelength, amplitude, speed
   [0.3, 1, 9, 0.16, 1.2],
@@ -340,10 +343,11 @@ export class SeaShot {
       const camP = new THREE.Vector3(-1.5, 1.35, 7);
       const z = easeInOutCubic(seg(t, this.t0 + 0.42, this.t0 + 1.35));
       const sunT = camP.clone().addScaledVector(this.sunDir, 100);
-      const wide = new THREE.Vector3(portrait ? -1.0 : 1.5, 3.0, -40);
+      const W = SEA_WIDE[portrait ? 'p' : 'l'];
+      const wide = new THREE.Vector3(W.x, 3.0, -40);
       pos = camP.clone().add(new THREE.Vector3(0.9 * smooth(seg(t, this.t0 + 1, tDiff)), 0.25 * smooth(seg(t, this.t0 + 1, tDiff)), -1.8 * smooth(seg(t, this.t0 + 1, tDiff))));
       look = sunT.clone().lerp(wide, z);
-      const fovWide = portrait ? 58 : 38;
+      const fovWide = W.fov;
       fov = Math.exp(lerp(Math.log(portrait ? 3.1 : 2.2), Math.log(fovWide), z));
       focus = lerp(100, 24, z);
       aperture = 0.012 * z;
