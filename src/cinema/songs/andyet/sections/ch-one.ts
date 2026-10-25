@@ -346,9 +346,11 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   } else if (id === 'row') {
     const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
     if (P) {
-      // portrait: the frame follows the card being flipped
+      // portrait: the frame follows the card being flipped (its half-step between cards is a cut, so it is picked on
+      // the frame's time: on the sub-frame's time the 9:16 cut frame at 71.633 held both framings)
       const cx = T.claws, cs = T.shell, cp = T.poison;
-      const xk = t < (cx + cs) / 2 ? ROW_X[0] : t < (cs + cp) / 2 ? ROW_X[1] : ROW_X[2];
+      const ft = sub.frameT;
+      const xk = ft < (cx + cs) / 2 ? ROW_X[0] : ft < (cs + cp) / 2 ? ROW_X[1] : ROW_X[2];
       const xs = lerp(ROW_X[0], ROW_X[2], easeInOutCubic(seg(t, cx - 0.1, cp + 0.1)));
       const x = lerp(xs, xk, 0.5);
       cam(ctx, V(x, 0.95, ROW_Z + 0.62), V(x, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
