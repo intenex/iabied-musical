@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, noise1, hit, easeInOutCubic, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, noise1, hit, easeInOutCubic } from '../../../kit/anim.ts';
 import { curve, minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes } from '../../../heroes/ft-chorus.ts';
 import { PAGE, type Stamp } from '../../../heroes/ft-page.ts';
@@ -68,8 +68,21 @@ const F3_CAM = { l: { off: V(0.1, 0.62, 0.1), tgt: V(0.1, 0, 0), fov: 34 }, p: {
 const REWIND_PAGES = 8;
 /** F4: the crossing's caption lands this long after "You" (and stays to the cut) */
 const CROSS_CAP_IN = 0.25;
-/** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
-const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
+/** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other"; by "side" it is past the right
+ *  counter's right edge, so as the lens comes down it never sits on the counter's corner) */
+const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.2, ft: 0.22 };
+/** F4/F5: the AI's depth along its path (world z by its x; the counters stand at z 0.6, THE GAP's post at 0.86). It
+ *  swings toward the lens as it nears the counters, so from the crossing's high lens it passes in front of TRIES and
+ *  TRY 1 OF 1 with desk between them (it sat on their front corners, 158.6-159.2 and 159.6-160.3), crosses THE GAP
+ *  just in front of the post, and past the right counter (x 0.2, on "First") curves back toward its wait (AI_WAIT), so
+ *  F5 doesn't open on it right under the lens. Pairs of [x, z]; FPLACE.aiFrom gives its height. */
+const AI_Z: [number, number][] = [[-0.95, 0.84], [-0.4, 0.86], [-0.16, 0.93], [0.12, 0.95], [0.22, 0.86]];
+/** F5-F7: after "First" the AI eases (over `dur` s) to where it waits: a little above the desk, over and in front of
+ *  the right counter (world x, y, z) */
+const AI_WAIT = { x: 0.2, y: 0.115, z: 0.8, dur: 0.8 };
+/** F4: the focus follows the AI, then racks to the right counter from "other" to "side" (this share of the way), so
+ *  its new plate (TRY 1 OF 1 · RETRIES 0, on "side") reads sharp while the light passes in front of it */
+const F4_RACK = 1;
 /** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES) with THE GAP and
  *  its post in the right third, and makes one slow move (from "You" to "First") down and across the line to the AFTER
  *  side (F4_END: low over the right counter), while the AI's light travels through the frame */
@@ -79,6 +92,8 @@ const F4_END = { l: { pos: V(0.22, 0.22, 1.36), tgt: V(0.1, 0.02, 0.6), fov: 40 
 const F3_CREEP = 0.05;
 /** F5: the right counter and the hook in front of it */
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
+/** F5: sub-frames (motion blur) while the copier's sheets fly past the left of the frame */
+const F5_SAMPLES = 24;
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
 const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
 /** F7: low in front of both counters, THE GAP between them, a slow push (it ends with both counters whole in frame) */
@@ -135,6 +150,8 @@ interface St {
   spin: [number, number];
   lastStamp: Stamp;
   aiKeys: { t: number; v: number }[];
+  /** the AI's depth by its x (AI_Z as curve keys: t = x, v = z) */
+  aiZ: { t: number; v: number }[];
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -175,7 +192,8 @@ const section: CinemaSection = {
     endSlips(page, tEnd, Math.max(tEnd + 0.55, lastWord + LAST_LINE_CLEAR));
     const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41 });
     const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[k] }));
-    ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys });
+    const aiZ = AI_Z.map(([x, z]) => ({ t: x, v: z }));
+    ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys, aiZ });
   },
 
   update(ctx, sub: SubFrame) {
@@ -259,8 +277,9 @@ const section: CinemaSection = {
     // the AI: on its way across from "You"; it waits over the right counter after
     const ax = curve(t, s.aiKeys);
     const aiOn = smooth(seg(t, T.l3 - 0.3, T.l3)) * (shot === 'F4' || shot === 'F5' || shot === 'F6' || shot === 'F7' ? 1 : 0);
-    const az = lerp(FPLACE.aiFrom.z, FPLACE.aiTo.z, clamp01((ax - FPLACE.aiFrom.x) / (FPLACE.aiTo.x - FPLACE.aiFrom.x)));
-    F.ai.position.set(ax, FPLACE.aiFrom.y + 0.006 * Math.sin(t * 9) + (t > T.ft ? 0.06 * smooth(seg(t, T.ft, T.ft + 0.8)) : 0), az);
+    const az = curve(ax, s.aiZ);
+    const wait = smooth(seg(t, T.ft, T.ft + AI_WAIT.dur));
+    F.ai.position.set(lerp(ax, AI_WAIT.x, wait), lerp(FPLACE.aiFrom.y, AI_WAIT.y, wait) + 0.006 * Math.sin(t * 9), lerp(az, AI_WAIT.z, wait));
     F.ai.visible = aiOn > 0.01;
     F.aiLight.intensity = 0.25 * aiOn;
     F.aiGlow.material.opacity = aiOn * (0.85 + 0.15 * Math.sin(t * 11));
@@ -320,7 +339,9 @@ const section: CinemaSection = {
       const u = minJerk(seg(t, T.l3 - CUT_LEAD, T.ft - CUT_LEAD));
       const pos = A.pos.clone().lerp(B.pos, u);
       const tgt = A.tgt.clone().lerp(B.tgt, u);
-      cin.shot(pos, tgt, { fov: lerp(A.fov, B.fov, u), focus: pos.distanceTo(F.ai.position), aperture: 0.004 });
+      const rack = F4_RACK * smooth(seg(t, T.other, T.side));
+      const focus = lerp(pos.distanceTo(F.ai.position), pos.distanceTo(S.counterR.group.position), rack);
+      cin.shot(pos, tgt, { fov: lerp(A.fov, B.fov, u), focus, aperture: 0.004 });
       // past the line the lamp falls away: it's cold and dark over there
       const after = smooth(seg(t, T.other - 0.05, T.side));
       S.lamp.intensity = lerp(6, 2.2, after);
@@ -410,9 +431,12 @@ const section: CinemaSection = {
   },
 
   // the echo copy slides in fast on "(First try!)" (F2): more sub-frames there, or it smears as stepped copies
+  // and F5 sees the left copier's sheets fly onto the pile past the TRIES counter (8 sub-frames showed stepped copies)
   samples: (ctx, t) => {
     const s = ST.get(ctx);
-    return s && Math.abs(t - s.T.echo1) < ECHO_WINDOW ? ECHO_SAMPLES : 8;
+    if (!s) return 8;
+    if (Math.abs(t - s.T.echo1) < ECHO_WINDOW) return ECHO_SAMPLES;
+    return shotAt(s.T, t) === 'F5' ? F5_SAMPLES : 8;
   },
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
