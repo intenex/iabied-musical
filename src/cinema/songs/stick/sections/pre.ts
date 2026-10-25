@@ -62,18 +62,21 @@ const P1_CUT_LEAD = 0.1;
 const P1_PAN = 1.1;
 /** P1: the camera stays on her until this long before "boats", then moves to the first panels */
 const OPEN_HOLD_LEAD = 0.75;
-/** P1: …and lands on the panels this long after "boats" (one unhurried move) */
-const P1_SETTLE = 0.55;
+/** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2 s: the landscape open tilts
+ *  down from her face to the sheet, so a shorter move peaks near a whip) */
+const P1_SETTLE = 1.3;
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
-/** P1 camera keys: [time key, camera pos, look-at] (world); landscape and portrait */
+/** P1 camera keys: [time key, camera pos, look-at] (world); landscape and portrait.
+ *  (landscape: the open leaves headroom over her and the panels keep her at the left edge, so the read-along's
+ *  top band runs over the sea and sand, never her face; the cell sits low enough for its line above the frame) */
 const P1_CAM = {
   land: {
-    open: [new THREE.Vector3(-1.3, 0.95, 2.35), new THREE.Vector3(-1.85, 0.72, 0.66)],
-    panels: [new THREE.Vector3(-0.7, 1.95, 4.05), new THREE.Vector3(-0.7, 0.42, 1.25)],
-    cell: [new THREE.Vector3(4.25, 1.1, 3.55), new THREE.Vector3(5.0, 0.55, 1.4)],
-    push: [new THREE.Vector3(4.65, 0.92, 3.0), new THREE.Vector3(5.25, 0.6, 1.4)],
+    open: [new THREE.Vector3(-1.15, 1.1, 2.9), new THREE.Vector3(-1.8, 1.15, 0.66)],
+    panels: [new THREE.Vector3(-0.4, 1.95, 4.05), new THREE.Vector3(-0.4, 0.42, 1.25)],
+    cell: [new THREE.Vector3(4.25, 1.1, 3.55), new THREE.Vector3(5.0, 0.76, 1.4)],
+    push: [new THREE.Vector3(4.65, 0.92, 3.0), new THREE.Vector3(5.25, 0.82, 1.4)],
     fov: 40,
   },
   port: {
@@ -116,6 +119,16 @@ const BRUSH_HOP = 0.006;
 const SKEPTIC_WATCH = new THREE.Vector3(2.35, 0, -1.4);
 const P7_CAM = { land: [new THREE.Vector3(1.5, 2.05, 0.85), new THREE.Vector3(0.85, 0.3, -1.7)], port: [new THREE.Vector3(0.8, 2.05, 0.15), new THREE.Vector3(0.74, 0.5, -1.5)] };
 const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.3, 1.78, -0.42), new THREE.Vector3(1.28, 0.04, -1.72)] };
+/** P1's read-along in landscape (fraction of the frame height): the strip's line in the top band over the sea, one
+ *  row wide (P1_LYRIC_W of the frame width) so "too" never wraps alone; the cell's line above the empty frame
+ *  (the default width, so it breaks after "Tell me then,").
+ *  It switches at the cut to the cell ("What"); portrait keeps LYRIC.P1 */
+const P1_LYRIC = { strip: 0.21, cell: 0.2 };
+const P1_LYRIC_W = 0.84;
+/** …and the strip's line sits right of centre (its centre, fraction of the frame width) a touch smaller, so it starts
+ *  clear of her head at the panels' left edge */
+const P1_LYRIC_X = 0.58;
+const P1_LYRIC_SCALE = 0.92;
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
 /** exposure per shot */
@@ -410,6 +423,10 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const sp = shotAt(t);
     const [l, p] = LYRIC[sp.shot];
+    if (sp.shot === 'P1' && !ctx.cin.portrait) {
+      const strip = t < S.T.what - P1_CUT_LEAD;
+      return strip ? { ...VOICES, place: P1_LYRIC.strip, width: P1_LYRIC_W, x: P1_LYRIC_X, scale: P1_LYRIC_SCALE } : { ...VOICES, place: P1_LYRIC.cell };
+    }
     return { ...VOICES, place: ctx.cin.portrait ? p : l };
   },
   samples: SAMPLES,
