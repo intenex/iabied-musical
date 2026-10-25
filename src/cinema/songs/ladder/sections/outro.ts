@@ -52,6 +52,11 @@ export const FIRST_RUNGS = { n: 2, gain: 0.5 };
 export const TILT = { lead: 0.2, shutter: 0.4, from: { x: 1.4, y: 37.7, z: 14.2 }, fovUp: { land: 17, port: 26 } };
 /** the rain eases off for the end card (nothing crosses its text): from → to (s after the coda's step to the door) */
 export const RAIN_END = { from: 201.0, to: 202.4, level: 0.08 };
+/** 16:9: "Easy to call: if we keep climbing, we don't make it." is a quiet line (the kit's smaller plate) for its whole
+ *  time on screen, since the board spells the statement out as it's said: from the cut to the board ("Easy" − 0.4)
+ *  to `QUIET_TO` s before "Hard" (after the line has gone, before the next comes in). It went quiet at "if" and full
+ *  again at "it." + 0.6, mid-line, and the plate jumped size in one frame both times (round 3) */
+const QUIET_TO = 0.8;
 /** the camera kick on each stomp (m) and on the swell (0: the swell's pull back carries the hit, a kick on top read
  *  as a jolt), and the thump on "Climb" */
 const KICK = { stomp: 0.02, swell: 0, thump: 0.06, tau: 0.18 };
@@ -226,7 +231,7 @@ const section: CinemaSection = {
     if (!s) return { ...CLIMB };
     const id = shotId(s.T, t);
     // the board shows the statement word by word as it's said: the read-along line steps back while it does
-    const quiet = t >= s.T.if - 0.4 && t <= s.T.itEnd + 0.6;
+    const quiet = t >= s.T.easy - 0.4 && t < s.T.hard - QUIET_TO;
     // (in 9:16 the quiet line would be too small to read: it stays full)
     if (id === 'easy' || id === 'hard') return { ...CLIMB, place: P ? 0.86 : 0.88, mode: quiet && !P ? 'quiet' : 'full' };
     if (id === 'down') return { ...CLIMB, place: P ? 0.82 : 'low' };
