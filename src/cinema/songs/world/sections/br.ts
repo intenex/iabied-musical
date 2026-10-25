@@ -56,6 +56,9 @@ const A_HEAT_LEAD = 0.1;
 const A_MORE_TAIL = 0.35;
 /** A: the hot Earth's label prints over [hotter + a, hotter + b] (as it starts to heat); the cool one with the plate */
 const HOT_LABEL = [-0.1, 0.35] as const;
+/** E: the verdict ONE WAY OR ANOTHER… is laid over the header from "and" (line 6) + a, opaque after b s (the header
+ * stays whole under it: r2 faded one out and the other in, and the dark slip read as a blank grey bar between) */
+const VERDICT_IN = [-0.05, 0.14] as const;
 /** A: the plate's slow push (fraction of the distance) */
 const A_PUSH = 1;
 /** B–D: the view's heat: at "So", by "way", by "machines" */
@@ -445,14 +448,15 @@ function hudE(ctx: SectionCtx, t: number) {
   const R = frameInset(cin);
   const band = cin.portrait ? BAND.p : BAND.l;
   const hb = { x: R.x + R.w * (cin.portrait ? 0.08 : 0.24), y: R.y + 8, w: R.w * (cin.portrait ? 0.84 : 0.52), h: band - 16 };
-  const aH = seg(t, T.solar + 0.4, T.solar + 0.8) * (1 - seg(t, T.and6 - 0.35, T.and6 - 0.05)) * tri;
+  // (it stays whole until the verdict, laid over it, is opaque: a fade between them showed a blank bar)
+  const aH = seg(t, T.solar + 0.4, T.solar + 0.8) * (1 - seg(t, T.and6 + VERDICT_IN[0] + VERDICT_IN[1], T.and6 + VERDICT_IN[0] + VERDICT_IN[1] + 0.02)) * tri;
   if (aH > 0) slip(c, hb, D_BR.triptych.header, { id: 'world/br/tri/header', reveal: aH, size: cin.portrait ? 44 : 42, voice: 'title' });
   verdict(cin, t);
 }
 
 /** "ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK." from "and" (line 6) into the night print's first second */
 function verdict(cin: Cinema, t: number) {
-  const a = seg(t, T.and6 - 0.05, T.and6 + 0.3) * (1 - seg(t, T.probes1 + 1.0, T.probes1 + 1.5));
+  const a = seg(t, T.and6 + VERDICT_IN[0], T.and6 + VERDICT_IN[0] + VERDICT_IN[1]) * (1 - seg(t, T.probes1 + 1.0, T.probes1 + 1.5));
   if (a <= 0) return;
   const R = frameInset(cin);
   const band = cin.portrait ? BAND.p : BAND.l;
