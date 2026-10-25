@@ -40,8 +40,13 @@ export const SILL = { dist: [1.2, 1.5] as [number, number], from: 0.555, to: 0.7
 /** exposure per shot (× the metered one): the sill is exposed for the window, so the sun and the warm sky read and the
  *  frame stands against them with its linen glowing */
 export const EXPOSURE = { sill: 0.24, needle: 0.9, card: 0.8 };
-/** how much bloom the sun throws in the sill shot (hallGrade's bloom option) */
-export const SILL_BLOOM = 3.2;
+/** how much bloom the sun throws in the sill shot (hallGrade's bloom option). Round 3: 3.2 veiled the window in a milky
+ *  haze and swallowed the disc itself (the shot's whole point: the sun clearing the frame's top); 1.2 keeps the glow
+ *  and lets the disc, the window's bars and the land outside read */
+export const SILL_BLOOM = 1.2;
+/** 16:9 sill: the frame's centre this far east of the IF's centre (cloth m), so the sun rises at the left third, clear
+ *  of the read-along (centred, high), and the whole thesis stands beside it (round 3: the disc rose into the slip) */
+export const SILL_DX = 0.42;
 /** the sun through the linen in the outro (× physical): a glow, not a milky cloth */
 export const BACK = 0.45;
 /** the sun through the linen in the sill shot (exposed for the window, so the cloth may glow more) */
@@ -162,7 +167,7 @@ const section: CinemaSection = {
         if (P) {
           target = aimAt(frame, target, PORTRAIT_X);
           fov = fovForWidth(PORTRAIT_W, pos.distanceTo(frame.anchor('if')), 9 / 16);
-        }
+        } else target = aimAt(frame, target, B.x + B.w * 0.5 + SILL_DX);
         f = { pos, target, fov, focus: pos.distanceTo(frame.anchor('if')) };
         ap = 0.0025;
         meter = { p: frame.anchor('if'), n: nrm };
