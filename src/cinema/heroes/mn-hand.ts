@@ -38,6 +38,17 @@ export const GRIP = {
   skinSat: 0.62,
   /** the cool rim light's intensity (window side) */
   rimLight: 0.45,
+  /** light passing back through thin flesh (ay-hand's default is vec3(0.55, 0.12, 0.05)): the fingertips round the
+   *  phone's left edge are lit only from behind, so that deep red was all they showed (red blobs in the closes);
+   *  this film's is dimmer and nearer the skin's own warm tone */
+  backTint: [0.2, 0.1, 0.065] as [number, number, number],
+  /** how far the light wraps past the terminator per channel (ay-hand's default 0.5, 0.22, 0.13: warmest in red) */
+  wrapW: [0.3, 0.2, 0.14] as [number, number, number],
+  /** the screen lights only what is in front of its glass: skin level with or behind it (the fingertips round the
+   *  phone's left edge, the heel of the hand) fades to `floor` of its light from phone z `z1` back to `z0` (m; the glass
+   *  is at +0.004). Without it the fingertips took the screen's light face-on and read as flat red blobs in the closes;
+   *  now each tip shades from its rim (nearest the glass) to dark where it wraps behind */
+  screenShade: { z0: -0.004, z1: 0.005, floor: 0.3 },
   /** where the thumb is when the hand is meshed (hovering clear of the glass, UI points / mm) */
   bindThumb: { x: 300, y: 600, lift: 16 },
   /** the IK's natural thumb (flex0, swing, roll, MCP, IP) and its limits */
@@ -261,14 +272,26 @@ export class MnHand {
       sh.uniforms.uSkinMax = skinMax;
       sh.uniforms.uSkinSat = { value: GRIP.skinSat };
       sh.uniforms.uBumpK = { value: GRIP.bump };
+      sh.uniforms.uBackTint = { value: new THREE.Vector3(...GRIP.backTint) };
+      sh.uniforms.uWrapW = { value: new THREE.Vector3(...GRIP.wrapW) };
+      // the bind pose's phone-frame depth (the fingers never move off their bind; the thumb is bound in front of the glass)
+      const M = handBasis().elements;
+      sh.uniforms.uHandZ = { value: new THREE.Vector4(M[2], M[6], M[10], M[14]) };
+      sh.uniforms.uShade = { value: new THREE.Vector3(GRIP.screenShade.z0, GRIP.screenShade.z1, GRIP.screenShade.floor) };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMnBind;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMnBind = position;');
       sh.fragmentShader = sh.fragmentShader
+        // this film's subsurface: a dimmer, less saturated back light and wrap (GRIP.backTint, GRIP.wrapW)
+        .replace('vec3 wrapW = vec3( 0.5, 0.22, 0.13 );', 'vec3 wrapW = uWrapW;')
+        .replace('skinThin * vec3( 0.55, 0.12, 0.05 ) * material.diffuseContribution', 'skinThin * uBackTint * material.diffuseContribution')
         // the hand is scaled ×10 into world units (10 cm): its relief (creases, nail folds, pores) is authored in
         // metres, so scale the bump height to match the view-space derivatives, or it vanishes
         .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * 10.0 * uBumpK);')
-        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK;')
-        .replace('#include <opaque_fragment>', `{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
+        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK;\nuniform vec3 uBackTint, uWrapW, uShade;\nuniform vec4 uHandZ;\nvarying vec3 vMnBind;')
+        .replace('#include <opaque_fragment>', `{ float zp = dot(uHandZ.xyz, vMnBind) + uHandZ.w; outgoingLight *= mix(uShade.z, 1.0, smoothstep(uShade.x, uShade.y, zp)); }\n{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
     };
-    this.mat.customProgramCacheKey = () => 'mn-skin-3';
+    this.mat.customProgramCacheKey = () => 'mn-skin-5';
     this.group.add(this.root);
     this.bones = Array.from({ length: NBONES }, () => {
       const b = new THREE.Bone();
