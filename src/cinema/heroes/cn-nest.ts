@@ -686,6 +686,10 @@ export class Nest {
 }
 
 // ---------------------------------------------------------------- margin notes
+/** a note's leader starts this far (em) clear of its text, on the side that FACES its target: a left-aligned note set
+ *  left of its target (intro C's "5 ✓" beside the nest) leaves from its right end; it used to leave from the left end
+ *  and strike back through its own text */
+const LEADER_GAP = 0.3;
 export interface NoteOpts {
   /** opacity */
   a?: number;
@@ -783,7 +787,8 @@ export function drawNote(c: CanvasRenderingContext2D, x: number, y: number, text
     c.shadowBlur = 4 * k;
     c.lineWidth = Math.max(1, 1.1 * k);
     c.globalAlpha = a * 0.75 * Math.min(1, (write - 0.3) / 0.3);
-    const lx = o.align === 'right' ? x0 + total + size * 0.3 : x0 - size * 0.3;
+    const faceRight = o.align === 'right' || o.leader.x > x0 + total + LEADER_GAP * size;
+    const lx = faceRight ? x0 + total + LEADER_GAP * size : x0 - LEADER_GAP * size;
     const ly = y - size * 0.32;
     const tx = o.leader.x;
     const ty = o.leader.y;
