@@ -67,6 +67,9 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/v2.ts` | `ROW_SCROLL_W` | 16:9: the council's and the row's scrolls run the frame's width, so a line is one row and the hand-off on "Go before the elders…" stays inside the frame's top |
 | `sections/rocket-spread.ts` | `SWIVEL` (lead, dur, tuck, sinkAt, sink) | on "talk" the engineer tucks his arms in, the pair swivels, and from `sinkAt` of the way round the engineer slides down through the fold's slit behind the AI maker (no two heads, no four arms) |
 | `sections/e-fold.ts` | `PANEL_GLOW` (0.45), `PANEL_GLOW_HOLD` (1.6) | the fold-out's panels are lit through by the candle while they stand up (`min(1, HOLD * sin(pi * p))` of `PANEL_GLOW`): the upright panel at 198.7 reads warm paper, never a cool grey card |
+| `sections/final.ts` | `placeScroll` (`holdForCut`; e-cam `CUT.word`) | from the end of "…but Death!" to the cut to the brother's vision on "With", the scroll keeps her line's place and side, so his line inks in there and the scroll moves once, low, on the cut |
+| `sections/ch1.ts` | `GESTURE` (lead 0.1, dur 0.7) | the brother's point on "If" and fist on "Somebody" start just after the cut and swing over 0.7 s with a small overshoot (at 0.4 s the arm crossed in one smeared frame) |
+| (shared, for the director) | `kit/lyrics.ts` | blank slips at hand-offs (4.17–4.27, 7.63–7.73, 16.2–16.3): on the slip and banderole grounds the words fade out a frame or two before their ground does, and the next line's dim words ink in after its ground appears; a kit fix (the ground's fade following the words') would clear them in every film |
 
 ## A · INTRO + V1 (builder A)
 
