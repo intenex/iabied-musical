@@ -225,6 +225,14 @@ const PORTRAIT_LIFT = 0.07;
 const PUSH_SHUTTER = 0.22;
 /** captions: in this long after their word, out over the last fade s of the shot */
 const CAP = { in: 0.2, fade: 0.3 };
+/** the captions' box (HUD design units) per aspect, drawn at `k` × the kit caption's size (its type tops out at 14 × k):
+ *  at the kit's own size (k 1) they were thin strips of 9-px type on a phone; pre1 draws its captions at 2.0 / 2.4 */
+/** the earth's leader label (HOARDED CHIPS): its box width in the kit caption's units, drawn at `k` × (was k 1: 9-px type on a phone) */
+const TAG = { l: { w: 300, k: 1.3 }, p: { w: 300, k: 1.6 } };
+const CAP_BOX = {
+  l: { x: 64, y: 64, w: 780, h: 104, k: 1.5 },
+  p: { x: 64, y: 150, w: 952, h: 156, k: 2.15 },
+};
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 
@@ -356,7 +364,8 @@ function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
 
 /** a small label with a leader to a point in the frame (the phone's caption voice: mono caps on a dark chip) */
 function tag(c: CanvasRenderingContext2D, W: number, x: number, y: number, text: string, a: number, portrait: boolean) {
-  const bw = portrait ? 420 : 380;
+  const T = TAG[portrait ? 'p' : 'l'];
+  const bw = T.w * T.k;
   // the label box keeps 64 px clear of the frame's edges
   const lx = Math.max(74, Math.min(W - 64 - bw + 10, x + (portrait ? -40 : 70)));
   const ly = y - (portrait ? 150 : 110);
@@ -370,7 +379,10 @@ function tag(c: CanvasRenderingContext2D, W: number, x: number, y: number, text:
   c.lineTo(lx, ly + 30);
   c.stroke();
   c.restore();
-  uiCaption(c, { x: lx - 10, y: ly - 16, w: bw, h: 48 }, text, { k: a, id: 'mini/br/earth-tag' });
+  c.save();
+  c.scale(T.k, T.k);
+  uiCaption(c, { x: (lx - 10) / T.k, y: (ly - 16) / T.k, w: T.w, h: 48 }, text, { k: a, id: 'mini/br/earth-tag' });
+  c.restore();
 }
 
 const section: CinemaSection = {
@@ -535,10 +547,11 @@ const section: CinemaSection = {
     const cap = (text: string, tIn: number, id: string) => {
       const k = seg(t, tIn, tIn + 0.45) * out;
       if (k <= 0) return;
-      const w = P ? cin.W - 128 : 640;
-      const h = P ? 92 : 78;
-      const r = P ? { x: 64, y: 150, w, h } : { x: 64, y: 64, w, h };
-      uiCaption(c, r, text, { k, id: `mini/br/${id}` });
+      const B = CAP_BOX[P ? 'p' : 'l'];
+      c.save();
+      c.scale(B.k, B.k);
+      uiCaption(c, { x: B.x / B.k, y: B.y / B.k, w: B.w / B.k, h: B.h / B.k }, text, { k, id: `mini/br/${id}` });
+      c.restore();
     };
     if (shot.id === 'labs') cap(BR_LABS.caption, T.rivalEnd + CAP.in, 'cap-labs');
     if (shot.id === 'chain') cap(BR_CHAIN.caption, T.chipsEnd + CAP.in, 'cap-chain');
