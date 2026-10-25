@@ -56,8 +56,9 @@ const C3_CAM = {
 /** C4: on the DING lamp and bell; C5: square on the board's rows (16:9: tight on the rows, the WOULD IT? panel cropped
  *  out below so the read-along sits on the blank third row; 9:16: the whole board, the read-along in the dark above it).
  *  C5 a → b: distance from the board's face (m), side: slide along it, lift: aim above the rows' middle */
-/** C4: close on the left DING lamp and the bell (offset from their midpoint along the board's face, m) */
-const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.7, 2.9), drop: 0.62, fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.75, 5.2), drop: 0.0, fov: 40 } };
+/** C4: close on the left DING lamp and the bell (offset from their midpoint along the board's face, m). Round 3: 9:16 at
+ *  fov 46 (was 40: the bell's shade was cut by the right edge, review-b item 11's "DING lamp out of frame", 26.0) */
+const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.7, 2.9), drop: 0.62, fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.75, 5.2), drop: 0.0, fov: 46 } };
 const C5_CAM = {
   l: { a: 3.15, b: 2.75, side: 0.35, lift: 0.05, fov: 34 },
   p: { a: 6.6, b: 6.0, side: 0.3, lift: 0.35, fov: 50 },

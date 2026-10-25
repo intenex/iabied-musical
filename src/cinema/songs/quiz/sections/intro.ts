@@ -46,6 +46,10 @@ import { softKick } from './cam-kick.ts';
 /** I6/I7: the applause's two beats (s; no words to key to: the applause after "hostess!") */
 const RULE_AT = 16.3;
 const SKEP_AT = 18.6;
+/** I6: THE HOSTESS super slides in this long after "hostess" ends (s): the read-along's line has left by then (a line
+ *  leaves 0.7 s after its last word, kit/lyrics.ts). Round 3: it came in at RULE_AT + 0.25 and its right edge butted the
+ *  fading "Please welcome your hostess!" at the same height (16.5-17.0, review-b item 11) */
+const SUPER_AFTER = 0.75;
 /** I1: the monitor hangs over the house (house coordinates), facing the stage-side camera */
 const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.66, 4.72, 8.35), fov: 38 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
@@ -353,7 +357,8 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const P = cin.portrait;
     if (shot === 'I6') {
-      const a = smooth(seg(t, RULE_AT + 0.25, RULE_AT + 0.6)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
+      const sIn = Math.max(RULE_AT + 0.25, T.hostessEnd + SUPER_AFTER);
+      const a = smooth(seg(t, sIn, sIn + 0.35)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
       castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
     } else if (shot === 'I7') {
       const a = smooth(seg(t, SKEP_AT + 0.7, SKEP_AT + 1.05));
