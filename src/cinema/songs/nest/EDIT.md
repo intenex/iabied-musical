@@ -126,6 +126,7 @@ The API is in each file's header.
 - **Sets share the origin and take turns:** `sets.hill`, `sets.sky` (the constellation, shown with the hill in F), `sets.space`, `sets.dc`, `sets.town`; `show(name)` makes only the current shot's set visible.
 - **Recipes:**
   - *A cut lands early or late:* `CUT_LEAD` (all cuts) or the shot's line in `starts()`.
+  - *Add a cut inside a shot:* give it a name in `cutKey()` (as C's three shots are, `cShotAt()`), or the cut frame blends the two shots (below).
   - *The Sun looks too white or too orange:* `uI` and the `hot` / `deep` colours in `SUN_FRAG` (`bridge-space.ts`); the flight's grade is in `shotB`.
   - *A planet's count tag lands off its word:* the keys in `Flight.pose` (look) and the `keys` array in `hud` (`sh === 'B'`).
   - *The mind grows too fast or slow:* `C_FRONT` (the growth front at "growing", "numbers", "as", "be"). Its shape: `DC_SEEDS` (roots on the rack fronts) and `DC_BOX`; density: `attractors`, `influence`, `kill` in `Lattice.build`.
@@ -142,6 +143,7 @@ The API is in each file's header.
   - Thin glowing branches ghost into combs under a wide aperture with 8 samples: keep `C_NUM_AP` small and `C_SAMPLES` at 12.
   - The bullfinch's close-up limit: keep a bird under about a third of the frame height (beyond that the low-poly silhouette shows); E1 and G are medium two-shots for this reason.
   - Martian Mono has no ≠: the HUD draws it as pen strokes (`neq` in `bridge-hud.ts`).
+  - **Cut frames (round 3, 2026-10-25):** a frame averages its sub-frames across the shutter, so a shot picked from each sub-frame's own time blends the two shots at a cut into a one-frame dissolve (it did at 175.43, 186.07, 193.27, 198.20, 200.00). `update()` holds every sub-frame on its frame's side of each cut that `cutKey()` names (`lockToShot` in `sections/cutlock.ts`, copied from No. 03). B's three space shots pick on the frame's time inside `Flight.pose` (`frameT`). Check a cut with 30 fps frames either side of it (`render/frames.ts --at <N-1>/30,<N>/30,<N+1>/30`).
 ## Choruses (builder C) · ch1 79.22–100.9 · ch2 144.88–166.4 · ch3 205.70–230.9
 - **Files:**
   - `sections/chorus.ts`: the module for all three choruses (per-id state): the shot spans (each cuts `CUT_LEAD` before its line's first word), samples and shutter per shot, the grade, the sky, the lyric looks.
