@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05 and 01 done (below). **Next: 02, then 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
+**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01 and 02 done (below). **Next: 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
 
 ---
 
@@ -391,6 +391,56 @@ On craft it sits just below them. Its transitions flash and swing (131.3, 213.2,
 | Sync | 5 / 5 | |
 | Idea | 5 / 5 | you can't call the when, but you can call where it ends |
 | Lyrics | 4 / 4 | three lines sit on the flap board's letters |
+| Clarity | 5 / 5 | |
+| Style | 5 / 5 | |
+
+---
+
+## No. 02 "And Yet" (renders in `current/` from 2026-10-24; review-c4)
+
+**Verdict:** still the bar. The gods' candlelit table, the pieces, the objection cards and the AI's figure of light are rich and clear. The six masks, the scales (SIZE vs DESIGN) and PREDICT + STEER explain the argument to anyone. Fresh eyes find no interpenetration and no new camera fault. What's left is read-along legibility in ch1 and ch3, plus the known fast moves.
+
+Already fixed on main after this render (not counted here): the 9:16 swap jump at 154.5 (0acdf945), the 9:16 card row's blended cut at 71.633 (8baf3575), and the blue wash at 150.667 (mv-06, `INSERT_PUSH_FROM`).
+
+### Defects (worst first)
+1. **ch1's lyric hand-off on the clock run is a smear (77.3–77.7, L and P).**
+   - "TAMED THE FIRE… DONE YET" slides off while "WALKED ON THE MOON WITH NO ROCKET IN THEIR BLOOD" comes in motion-blurred beneath it.
+   - The two lines overlap, and the new line can't be read for its first sung word or two.
+   - **Fix:** let the new line appear in place (a fade of ≤4 frames) after the old one has gone. The camera can ride the run, but the words shouldn't.
+2. **ch3's unsung words disappear into the pale cards (157–162, L and P).**
+   - The unsung parts of "IT CAN'T EVEN DRAW HANDS." AND YET and "IT'S DECADES AWAY, IT'S A BUBBLE, IT'S A BET." AND YET are navy on the white board cards (1,300 / 1,100).
+   - In 9:16 the two chatbot lines touch.
+   - **Fix:** use a lighter unsung grey with a dark outline or shadow, and add a little line gap in 9:16.
+3. **The bridge lyric runs over the ILLUSTRATORS' JOBS ARE SAFE sign (152.0–153.5 L).** "…ever gonna be. It won't be long" is grey italic over the sign's frame and face. **Fix:** move the sign right or lower, or lift the line above it.
+4. **Widows (16:9).**
+   - 160–162: "AND / YET" puts "YET" alone on the second row.
+   - 79.7–80.2: "…IN THEIR / BLOOD" puts "BLOOD" alone on a row, under it the incoming "AND YET!".
+   - a951d4f4 fixed the same thing in the Steer line. **Fix:** balance the wrap (`fit.ts`).
+5. **ch1's and ch2's unsung words are dim blue on the gold-lit board (117–119, 73–76; L and P).** They're readable, but low contrast. **Fix:** as item 2.
+6. **Known fast moves ("Kept" in 02.md):**
+   - the whip-tilt from the smallpox mask to its virion (52.67–53.0, ~0.35 s);
+   - the forecast push (163);
+   - the dive into the car (106.9).
+   - To fresh eyes, the 52.7 tilt is the only one that reads as a jolt rather than a beat. The director's call.
+
+### Clean
+- **Photosensitivity:** no second with more than 3 flashes in either aspect, and no saturated red.
+- **The luma steps** are cuts (79.63 to the Moon card, 102.80 to the town, 150.97, 154.06, 155.56) or designed blooms: the "= 10,000× FASTER" reveal (139.53) and the "breaks the mould" glow (148.16).
+- **The "blends"** are the push and rack onto the human piece's face (87.0–87.8) and the candles guttering under the last AND YET (123.3–123.9).
+- **Contact:** the gold-ringed hand sets the ape and taps the 1,600,000 tile (13–21), and the gods deal and slap their cards (57–68), all without passing through anything. The slam kicks (79.9, 113.7) are small and settle.
+- **Pacing:** the 10 s "peer" holds (22–32, 184–194) are calm, still frames with the masks moving inside them, as intended.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 5 / 5 | |
+| Light & material | 5 / 5 | candlelight, gold, porcelain, ruled light |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | only the known designed fast moves |
+| Type | 4 / 4 | two widows |
+| Sync | 5 / 5 | |
+| Idea | 5 / 5 | no claws, no shell, no poison, and yet; now we're the gods who laugh |
+| Lyrics | 4 / 4 | the 77.5 smear; ch3's navy words on pale cards |
 | Clarity | 5 / 5 | |
 | Style | 5 / 5 | |
 
