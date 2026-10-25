@@ -23,8 +23,8 @@ import { CARD_HEX } from './e-inks.ts';
  * march, large and lawful; talk about it; the footnote against violence). The narrator SPEAKS over a stomp-clap a
  * bar; the music stops under "Talk about it."; a great hit; the crowd's quiet "Shut it down." Shots (e-shots.ts):
  *   F1 card      182.07 → "lawfully" 186.64   in your seat (SEC 37 · ROW 12 · SEAT 9): your hands hold the card low in
- *                                             your lap and turn the instruction slip over on its tape hinge: AFTER
- *                                             THE RALLY; each ask underlined in pencil as it's said
+ *                                             your lap, the instruction slip turned over on its tape hinge (TURN):
+ *                                             AFTER THE RALLY; each ask underlined in pencil as it's said
  *   F2 track     → "Talk" 189.46              the marchers leaving round the track, loose, cards carried; on
  *                                             "loudly" they lift them overhead
  *   F3 talk      → 190.62                     back in your seat: the slip's last line underlined on "Talk"; the
@@ -58,8 +58,12 @@ export const LAP = {
   hipX: 0.1, hip: [0.08, -0.06] as [number, number], knee: [0.095, 0.4] as [number, number], thighR: 0.07,
   foot: [-0.33, 0.47] as [number, number], shinR: 0.05, denim: '#2C3A52',
 };
-/** the slip turns over on its hinge from the section's start (s) */
-export const TURN = { lead: 0.02, dur: 0.38 };
+/**
+ * the slip: `turned` = already turned over on its tape hinge when the shot opens, so AFTER THE RALLY reads from the
+ * cut's first frame; false = it turns over from the section's start (+ lead s) over dur s. (The 0.38 s turn right
+ * after the hard cut read as a glitch: two frames of blur and a black band, review-b 182.22-182.38, round 3)
+ */
+export const TURN = { turned: true, lead: 0.02, dur: 0.38 };
 /** each ask's pencil line runs over its spoken line (the line's first word → its last word's end), with a lead (s) */
 export const UNDERLINE = { lead: -0.05 };
 /** the people in the row in front who turn to each other on "Talk" (seat, role, variant, which way they turn) */
@@ -286,7 +290,7 @@ const section: CinemaSection = {
       lap: id === 'talk' && !P ? TALK_POSE.lap : 1,
       // held dead still while it's read (no breath or tremble against the lens)
       life: 0,
-      turn: smooth(seg(t, T.outroStart + TURN.lead, T.outroStart + TURN.lead + TURN.dur)),
+      turn: TURN.turned ? 1 : smooth(seg(t, T.outroStart + TURN.lead, T.outroStart + TURN.lead + TURN.dur)),
       underline: lines.map(([a, b]) => seg(t, a + UNDERLINE.lead, b)),
     };
     SC.update(t, pose);
