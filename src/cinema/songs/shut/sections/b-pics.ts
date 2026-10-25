@@ -211,13 +211,18 @@ export function oceanOfSeat(seat: number): Ink {
 }
 
 // ---------------------------------------------------------------- the three gestures
+/** the door's span (fractions of the content width) and, in the wide (one-line) layout, BACK SOON's box inside it:
+ *  white on the black door, so every letter must stay on the door (round 3: its box ran 0.19-0.81, past the door's
+ *  0.25-0.75, and the B and the N fell on white cards and vanished: it read ACK SOO, 60.75 / 113.0 / 166.0) */
+const PAUSE_DOOR = { x0: 0.25, x1: 0.75 };
+const PAUSE_SUB = { x0: 0.27, x1: 0.73 };
 /** a lab door with a sign hung on it: PAUSED · BACK SOON */
 export function pausePic(p: Picture) {
   p.fill(INK.white);
   // the door: black, down the middle of every band; a knob; the hanger's string from a nail at the top of band 2
   const B = layOf(p).bands;
-  const x0 = cxAt(p, 0.25),
-    x1 = cxAt(p, 0.75);
+  const x0 = cxAt(p, PAUSE_DOOR.x0),
+    x1 = cxAt(p, PAUSE_DOOR.x1);
   p.rect(x0, 0, x1, p.h, INK.black);
   p.disc(x1 - (x1 - x0) * 0.1, (B[0][0] + B[0][1]) / 2 - 3, 2.2, INK.gold);
   const nx = (x0 + x1) / 2;
@@ -230,7 +235,8 @@ export function pausePic(p: Picture) {
   p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
   p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
   p.text(B_CHORUS.pause.sign, { x: b1.x + 3, y: b1.y + 1.5, w: b1.w - 6, h: b1.h - 3 }, INK.gold, { id: 'b/pause/sign', stretch: 1.4 });
-  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, 0.19, 0.81), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: layOf(p).narrow ? 2 : 1 });
+  const narrow = layOf(p).narrow;
+  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, narrow ? 0.19 : PAUSE_SUB.x0, narrow ? 0.81 : PAUSE_SUB.x1), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: layOf(p).narrow ? 2 : 1 });
   return p;
 }
 /** the crossed-fingers hand under WE PROMISE / TO BE CAREFUL: its size (a fraction of band 0's height), how far below

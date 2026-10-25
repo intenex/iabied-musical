@@ -13,7 +13,7 @@ import { EWorld, type FieldCard } from './e-world.ts';
 import { INK, CARD_GRADE, type CardFrame, type Layer, type Picture, type Wave } from '../../../heroes/sd-cards.ts';
 import { countTimes, mapLayer } from '../../../heroes/sd-map.ts';
 import { FAR, FAR_U, FAR_PIC, REST, sealInk, fieldEarth, globeLon, GLOBE, GLOBE_TURN } from './e-pics.ts';
-import { chantPic, pausePic, promisePic, releasePic } from './b-pics.ts';
+import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf } from './b-pics.ts';
 
 /**
  * CHORUS 3 · ≈157.59–182.07 · UNWATCHED 0; THE WHOLE WORLD BREATHES (builder E). Storyboard: docs/storyboard-18.md ›
@@ -89,6 +89,10 @@ export const VOICES_CLEAR = 1.2;
  *  (after the band's downbeat); WE PROMISE up before "promise", down before "press"; FOR IMMEDIATE RELEASE up right
  *  after, down after "release" */
 export const GESTURE = { pauseUp: -0.15, pauseDown: 0.3, up: -0.3, down: -0.32, releaseUp: -0.12, releaseDown: 0.35 };
+/** PAUSED · BACK SOON is laid out on the far stand's measured bands and B's wide content span (b-pics layoutOf), as in
+ *  choruses 1 and 2, so its black door spans whole sections aisle to aisle (round 3: on the default span an aisle ran
+ *  through the B of BACK, 165.6-166.6). false = the default layout */
+export const PAUSE_MEASURED = true;
 /** the shots whose card pictures must read (B's CARD_GRADE), and the a cappella's half-light lift on top of it */
 const CARD_SHOTS = new Set<ChorusShot>(['voices', 'echo', 'map', 'nations', 'gestures', 'gestures2', 'waves', 'breathe']);
 export const GRADE_CARDS_HALF = { exposure: 1.0 };
@@ -307,7 +311,9 @@ const section: CinemaSection = {
     CHANT = W.cards.picture(FAR_PIC, (p) => chantPic(p));
     // B's map, the whole story to its end: the last three clusters slide in and are ringed on chorus 3's "see"
     MAP = mapLayer(W.cards.picture(FAR), countTimes(ctx.clock), { only: 3 });
-    GESTURES = [pausePic, promisePic, releasePic].map((paint) => W.cards.picture(FAR_PIC, (p) => paint(p)));
+    GESTURES = [pausePic, promisePic, releasePic].map((paint) =>
+      W.cards.picture(FAR_PIC, (p) => paint(paint === pausePic && PAUSE_MEASURED ? laidOut(p, layoutOf(W.cards.regionMap(FAR_PIC), false)) : p)),
+    );
     // the board as chorus 2 left it: WATCHED 21 · UNWATCHED 3
     const B = W.board;
     const steps = SHARED.count.steps;
