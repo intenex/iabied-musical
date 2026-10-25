@@ -62,7 +62,7 @@ export function NetworkDemo(){
   const parameters:{id:Parameter;label:string;value:number;min:number;max:number;hint:string}[]=[
     {id:'wx',label:`h${hidden} · weight from x`,value:network.w[selected][0],min:-4,max:4,hint:'Rotate this neuron’s response. Its outgoing weight decides which way the final output moves.'},
     {id:'wy',label:`h${hidden} · weight from y`,value:network.w[selected][1],min:-4,max:4,hint:'Both incoming weights set the direction this neuron responds to.'},
-    {id:'bias',label:`h${hidden} · bias`,value:network.b[selected],min:-4,max:4,hint:'Shift where this hidden neuron bends, without rotating its response.'},
+    {id:'bias',label:`h${hidden} · bias`,value:network.b[selected],min:-6,max:6,hint:'Shift where this hidden neuron bends, without rotating its response.'},
     {id:'out',label:`h${hidden} · weight to output`,value:network.v[selected],min:-4,max:4,hint:'Negative reverses this neuron’s contribution. Zero disconnects it from the output.'},
     {id:'x',label:'Input x',value:point[0],min:-1,max:1,hint:'Move the shared input. The map crosshair and every neuron use this same coordinate.'},
     {id:'y',label:'Input y',value:point[1],min:-1,max:1,hint:'Move the shared input. You can also drag the map or use its arrow keys.'},
@@ -79,7 +79,7 @@ export function NetworkDemo(){
   function inspectCorners(example:Network,corner:[number,number]){setNetwork(example);setPoint(corner);setSelected(0);setParameter('bias');setAssigned(true);setEdited(false);if(builder.current)builder.current.open=true;requestAnimationFrame(()=>{builder.current?.scrollIntoView({block:'start',behavior:'instant'});builder.current?.querySelector('summary')?.focus();});}
   return <div className="nb-workbench" data-network={JSON.stringify(network)} data-point={JSON.stringify(point)} data-selected={selected} data-output={f.p} data-logit={f.logit} data-assigned={assigned}>
     <NetworkSignalStory network={network} point={point} selected={selected} onPoint={setPoint} onSelect={setSelected} onInspectShape={inspectCorners}/>
-    <details className="nb-full-builder" ref={builder}><summary>Open the full network builder<small>Change weights · inspect every route · compare shapes</small></summary>
+    <details className="nb-full-builder" ref={builder}><summary>Open the full network builder<small>{assigned?'Hand-chosen example loaded here':edited?'Current hand-adjusted weights':'Separate starting model · seeded, untrained weights'} · change weights and inspect every route</small></summary>
     <div className="nb-console">
       <div className="nb-console-label"><span><i/>{network.w.length} HIDDEN → 1 OUTPUT</span><span>{assigned?'HAND-ASSIGNED':edited?'HAND-ADJUSTED':'SEEDED · UNTRAINED'}</span></div>
       <div className="nb-main">

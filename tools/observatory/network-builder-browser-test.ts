@@ -40,7 +40,7 @@ try{
   if(width<=760)for(const rect of Object.values(first))assert(rect.top>=0&&rect.bottom<=844,`${width} opened builder viewport has complete mechanism, map and native control: ${JSON.stringify(first)}`);
   await page.screenshot({path:`${out}/${width}-first.png`});
   const cases=[];
-  for(const [id,min,max] of [['wx',-4,4],['wy',-4,4],['bias',-4,4],['out',-4,4],['x',-1,1],['y',-1,1],['c',-4,4]] as const){
+  for(const [id,min,max] of [['wx',-4,4],['wy',-4,4],['bias',-6,6],['out',-4,4],['x',-1,1],['y',-1,1],['c',-4,4]] as const){
    const slider=await choose(page,id);assert.equal(await slider.getAttribute('min'),String(min));assert.equal(await slider.getAttribute('max'),String(max));assert.equal(await slider.getAttribute('step'),'.05');
    const rect=await slider.boundingBox();assert(rect&&rect.height>=44,'Native slider target is at least 44px');
    await slider.press('Home');assert.equal(Number(await slider.inputValue()),min);cases.push(await check(page));

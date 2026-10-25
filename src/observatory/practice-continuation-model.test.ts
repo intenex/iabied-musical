@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAttempt, blankLearning, LEARNING_DRILLS, MAX_LEARNING_ATTEMPTS, RETEST_DELAY_MS, type LearningData } from './learning-model.ts';
+import { CHALLENGE_METADATA } from './challenge-metadata.ts';
+import { applyAttempt, blankLearning, LEARNING_DRILLS, learningSummary, MAX_LEARNING_ATTEMPTS, registerChallenge, RETEST_DELAY_MS, type LearningData } from './learning-model.ts';
 import { practiceContinuation, readyForRecall } from './practice-continuation-model.ts';
+import { parseRoute } from './routing.ts';
 
 const first = LEARNING_DRILLS[0];
 const second = LEARNING_DRILLS[1];
@@ -69,7 +71,58 @@ test('unknown and mismatched stored topics cannot nominate a question or hide a 
   data.records[0].topic=first.topic==='learning'?'signals':'learning';
   data.records.push({...data.records[0],id:'unknown-question'});
   const options=practiceContinuation(data,RETEST_DELAY_MS);
-  assert.equal(options.recall.length,0);assert.equal(options.new.length,18);
+  assert.equal(options.recall.length,0);assert.equal(options.new.length,18);assert.equal(options.unavailable,2);
+});
+
+test('recorded questions across all rooms get an exact retry route while new ideas keep their bounded scope',()=>{
+  const drillIds=new Set(LEARNING_DRILLS.map(challenge=>challenge.id));
+  const roomQuestions=CHALLENGE_METADATA.filter(challenge=>!drillIds.has(challenge.id));
+  assert(roomQuestions.some(challenge=>challenge.id.startsWith('research-')));
+  assert(roomQuestions.some(challenge=>challenge.id.startsWith('neural-concept-')));
+  assert(roomQuestions.some(challenge=>challenge.id==='neural-neuron'));
+  assert(roomQuestions.some(challenge=>challenge.id.startsWith('room-')));
+  assert(roomQuestions.some(challenge=>challenge.id.startsWith('reasoning-')));
+  let data=blankLearning();
+  for(const [index,challenge] of roomQuestions.entries())data=applyAttempt(data,{challengeId:challenge.id,topic:challenge.topic,correct:false},index);
+  const before=JSON.stringify(data);
+  const options=practiceContinuation(data,RETEST_DELAY_MS);
+  assert.equal(options.retry.length,roomQuestions.length);
+  assert.equal(options.new.length,18);assert.equal(options.unavailable,0);
+  for(const option of options.retry){
+    assert.equal(option.destination,'room');
+    const route=parseRoute(option.challenge.href);
+    assert.notEqual(route.section,'home');
+    assert.equal(route.question,option.challenge.id);
+  }
+  assert.equal(JSON.stringify(data),before);
+});
+
+test('cross-room recall preserves explanation, timing, first-prediction and no-extra-XP rules',()=>{
+  const research=CHALLENGE_METADATA.find(challenge=>challenge.id==='research-sleeper-agents')!;
+  const neural=CHALLENGE_METADATA.find(challenge=>challenge.id==='neural-concept-neuron')!;
+  let data=blankLearning();
+  data=applyAttempt(data,{challengeId:research.id,topic:research.topic,correct:true,confidence:'guess'},10);
+  data=applyAttempt(data,{challengeId:neural.id,topic:neural.topic,correct:true,confidence:'confident'},20);
+  assert.equal(practiceContinuation(data,RETEST_DELAY_MS+9).recall.length,0);
+  assert.deepEqual(practiceContinuation(data,RETEST_DELAY_MS+10).recall.map(item=>item.challenge.id),[research.id]);
+  const before=JSON.stringify(data);
+  assert.deepEqual(practiceContinuation(data,RETEST_DELAY_MS+20,new Set([research.id])).recall.map(item=>item.challenge.id),[neural.id]);
+  assert.equal(JSON.stringify(data),before);
+  data=applyAttempt(data,{challengeId:research.id,topic:research.topic,correct:true},RETEST_DELAY_MS+20);
+  const returned=data.records.find(record=>record.id===research.id)!;
+  assert.equal(returned.firstConfidence,'guess');assert.equal(returned.firstCorrect,true);
+  assert.equal(returned.retestedAt,RETEST_DELAY_MS+20);assert.equal(learningSummary(data).xp,20);
+  assert.deepEqual(practiceContinuation(data,RETEST_DELAY_MS+20).recall.map(item=>item.challenge.id),[neural.id]);
+});
+
+test('a registered question without authored current-edition metadata remains saved but is unavailable for invitations',()=>{
+  registerChallenge('continuation-other-edition','evidence');
+  const data=applyAttempt(blankLearning(),{challengeId:'continuation-other-edition',topic:'evidence',correct:false},0);
+  const before=JSON.stringify(data);
+  const options=practiceContinuation(data,RETEST_DELAY_MS);
+  assert.equal(options.retry.length,0);assert.equal(options.recall.length,0);
+  assert.equal(options.unavailable,1);assert.equal(options.new.length,18);
+  assert.equal(JSON.stringify(data),before);
 });
 
 test('a full recording budget leaves invitations usable without mutating or exceeding the cap',()=>{

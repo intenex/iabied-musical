@@ -11,6 +11,7 @@
 .ob-guide-source-content p{font-size:15px;line-height:1.7;margin:10px 0 16px}
 .ob-guide-source-content .ob-guide-source-lead{font-size:18px;color:#ebf4f5;line-height:1.6}
 .ob-guide-source-content .ob-guide-source-note,.ob-guide-source-content .ob-guide-source-locator{font-size:13px;color:#a8bac8}
+.ob-guide-source-content .ob-guide-source-provenance{display:flex;flex-wrap:wrap;gap:4px 16px;border-left:2px solid #9ce6d660;padding:6px 12px;font-size:13px;line-height:1.6;color:#b5c6d3}.ob-guide-source-provenance strong{font-weight:500;color:#d9e8ee}
 .ob-guide-source-content h3{font:600 14px/1.4 var(--ob-sans,system-ui,sans-serif);color:#b5ece0;margin:0 0 10px}
 .ob-guide-source-content>section{margin:24px 0}.ob-guide-source-limit{border-left:2px solid #e8b782;padding:10px 16px;background:#e8b78208;border-radius:0 8px 8px 0}.ob-guide-source-limit h3{color:#edc398}.ob-guide-source-content>details{border-top:1px solid #9bbcc92b;padding:6px 0}.ob-guide-source-content>details>summary{min-height:48px;align-content:center;cursor:pointer;color:#b9e4e1;font-size:14px;padding:12px 0}
 .ob-guide-source-content .ob-source-peek-body{padding:0}.ob-guide-source-content .ob-source-peek{margin-top:6px;min-width:0}

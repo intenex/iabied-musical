@@ -43,7 +43,7 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://arxiv.org/abs/1606.06565', label: 'Amodei et al. · paper'},
     tags: ['specification', 'reward hacking', 'distribution shift', 'research agenda'], claimIds: ['generalization', 'research', 'testing-gap'],
     visual: {kind: 'matrix', labels: ['Wrong target: side effects / reward hacking', 'Costly feedback: oversight', 'Learning failures: exploration / shift'], caption: 'Three sources of failure group the paper’s five research problems; this is a taxonomy, not a ranking of severity.'},
-    readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {
     id: 'weak-to-strong', title: 'Weak-to-Strong Generalization: Eliciting Strong Capabilities With Weak Supervision', shortTitle: 'A stronger AI can learn from a weaker teacher', year: 2023,

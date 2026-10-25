@@ -15,6 +15,8 @@
 .ob-app .pco-invitation p { color:#aebfd1;font-size:12px;line-height:1.6;margin:6px 0 0; }
 .ob-app .pco-invitation>.ob-text-link { flex:0 0 110px;font-size:12px;line-height:1.5;text-align:left;min-height:44px; }
 .ob-app .pco-invitation .pco-empty { margin:0; }
+.ob-app .pco-scope,.ob-app .pco-unavailable { color:#91a8c0;font-size:11px;line-height:1.65;margin:0 0 8px; }
+.ob-app .pco-unavailable { color:#c6bda5; }
 .ob-app .pco-method { color:#91a8c0;font-size:11px;line-height:1.65; }
 .ob-app .pco-method summary { cursor:pointer;width:fit-content;padding:4px 0; }
 .ob-app .pco-method p { font-size:12px;line-height:1.65;margin:8px 0; }

@@ -1,7 +1,7 @@
 import {Component, Suspense, lazy, useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {ARGUMENT_CLAIMS, OBJECTIONS} from './content.ts';
 import {getStudy} from './research/index.ts';
-import {evidenceLabel} from './research-labels.ts';
+import {evidenceLabel, READING_DEPTH_LABELS, READING_DEPTH_EXPLANATIONS} from './research-labels.ts';
 import type {GuideSource} from './guide-stream.ts';
 import './source-reader.css';
 
@@ -58,10 +58,11 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
       {bookLocators.length>0&&<details className="ob-guide-book-locations"><summary>Find this in the book</summary><p className="ob-guide-source-note">Use these chapter titles and topics to find the passages in your copy. The explanations here are our summaries.</p><ul>{bookLocators.map(locator=><li key={`${locator.chapter}:${locator.section??''}`}><strong>{locator.chapter}</strong>{locator.section&&<span>{locator.section}</span>}</li>)}</ul></details>}
       {study?<>
         <p className="ob-guide-source-lead">{study.takeaway}</p>
+        <p className="ob-guide-source-provenance"><span>Summary based on <strong>{READING_DEPTH_LABELS[study.readingDepth]}</strong></span><span>Source checked {study.reviewedOn}</span></p>
         <section><h3>What the source reports</h3><p>{study.finding}</p></section>
         <section className="ob-guide-source-limit"><h3>What it doesn’t establish</h3><p>{study.limitation}</p></section>
         <details ref={visual} className="ob-guide-source-visual" onToggle={event=>setVisualOpen(event.currentTarget.open)}><summary>Explore the visual explanation</summary>{visualOpen&&<div className="ob-source-peek"><div className="ob-source-peek-body"><VisualBoundary><Suspense fallback={<p role="status">Opening the visual explanation…</p>}><SourceVisual study={study} contextInNewTab/></Suspense></VisualBoundary></div></div>}</details>
-        <details><summary>How this result was obtained</summary><p>{study.method}</p><p className="ob-guide-source-note">{study.authors} · Source checked {study.reviewedOn}</p></details>
+        <details><summary>How this result was obtained</summary><p>{study.method}</p><p className="ob-guide-source-note">{study.authors}</p></details>
       </>:objection?<>
         <section><h3>The strongest objection</h3><p>{objection.steelman}</p></section>
         <details><summary>The reply</summary><p>{objection.reply}</p></details>
@@ -74,6 +75,7 @@ export function SourceReader({source,onClose,notice,status,heading='Behind this 
         <details><summary>What could change this argument?</summary><p>{claim.evidenceWouldChange}</p></details>
       </>:<p>There isn’t a local summary for this reference. Use its original link or locator to check the passage directly.</p>}
       <div className="ob-guide-source-links" ref={sourceLinks}><h3>Check the original sources</h3>
+        {study&&<p className="ob-guide-source-note">{READING_DEPTH_EXPLANATIONS[study.readingDepth]}</p>}
         {hasBookBackground&&<p className="ob-guide-source-note">The authors’ book website offers public background and references. These links do not open the full chapter text.{bookLocators.length>0?' Use “Find this in the book” above to locate passages in your copy.':''}</p>}
         {links.filter(link=>link.url.startsWith('https://')).map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗<span className="ob-sr-only"> (opens in a new tab)</span></a>)}
         {contextHref&&<a href={contextHref} target="_blank" rel="noopener noreferrer">Full context in a new tab ↗</a>}

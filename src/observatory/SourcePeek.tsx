@@ -1,7 +1,7 @@
 import {Component, Suspense, lazy, useState, type MouseEvent, type ReactNode} from 'react';
 import {RESEARCH_STUDIES, getStudy} from './research/index.ts';
 import type {ResearchStudy} from './research/types.ts';
-import {evidenceLabel, evidenceExplanation} from './research-labels.ts';
+import {evidenceLabel, evidenceExplanation, READING_DEPTH_LABELS} from './research-labels.ts';
 import './source-peek.css';
 
 const DeferredSourceVisual = lazy(() => import('./SourcePeekVisual.tsx'));
@@ -34,7 +34,7 @@ function SourceStudy({study,basePath,contextInNewTab,onStudyOpen}:{study:Researc
       {study.incident && <a className="ob-source-peek-scene" href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} aria-haspopup={onStudyOpen?'dialog':undefined} onClick={openContext}>{onStudyOpen?'Read the incident source':'Open the full incident scene'}{contextSuffix} <span aria-hidden="true">→</span></a>}
       {opened && <SourceVisualBoundary><Suspense fallback={<p className="ob-source-peek-visual-notice" role="status">Loading the interactive view…</p>}><DeferredSourceVisual study={study} contextInNewTab={contextInNewTab||Boolean(onStudyOpen)}/></Suspense></SourceVisualBoundary>}
       <p className="ob-source-peek-boundary"><strong>What this doesn’t establish</strong>{study.limitation}</p>
-      <p className="ob-source-peek-credit">{study.authors}<span>{depthLabels[study.readingDepth]} · Source checked {study.reviewedOn}</span></p>
+      <p className="ob-source-peek-credit">{study.authors}<span>Summary based on {READING_DEPTH_LABELS[study.readingDepth]} · Source checked {study.reviewedOn}</span></p>
       <div className="ob-source-peek-links">
         <a href={`${basePath}#/research/${encodeURIComponent(study.id)}`} {...contextLink} aria-haspopup={onStudyOpen?'dialog':undefined} onClick={openContext}>{study.incident ? 'Account' : 'Study'} &amp; context{contextSuffix} <span aria-hidden="true">→</span></a>
         <a href={study.source.url} target="_blank" rel="noopener noreferrer" aria-label={`${study.source.label} (opens in a new tab)`}>Original source <span aria-hidden="true">↗</span></a>
@@ -55,10 +55,6 @@ type SourcePeekProps = {
 
 const signalLabels = {
   concern: 'Failure mode', progress: 'Progress', mixed: 'Mixed results', framework: 'Framework',
-};
-const depthLabels = {
-  'full-paper': 'Full paper reviewed', 'paper-sections': 'Selected sections reviewed',
-  abstract: 'Abstract reviewed', 'official-summary': 'Official summary reviewed', 'primary-report': 'Primary report',
 };
 
 export function SourcePeek({ids, claimIds, title = 'Research behind this question', compact = false, basePath = '',contextInNewTab=false,onStudyOpen}: SourcePeekProps) {

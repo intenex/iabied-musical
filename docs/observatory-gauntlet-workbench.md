@@ -1904,3 +1904,28 @@ Continues the active broad goal after the accepted wave 86. A read-only GPT-6.1 
 - Reduced-motion, hidden/offscreen/unmount, forced-colors and assistive-technology paths remain source-reviewed where no actual runtime receipt was collected. No novice study, comprehensive accessibility acceptance or overall perfection claim is made.
 
 Three independent reports, receipts, accepted screenshots, exact source manifest/hashes, canonical verification, release identity and cleanup evidence are retained under `out/observatory-qa/eighty-seventh/`. This is another accepted increment; the broader goal remains active.
+
+
+## Wave 88 — Socks, a cleaning robot, and useful return paths (26 October 2026)
+
+Continues the active broad goal. Three GPT-6.1 Sol builders and three independent Sol critics handled disjoint scopes. Twenty-two product/test source files, two existing manual-browser suites and two documentation files changed. No musical/cinema/audio/playback assets, providers, credentials, dependencies or hosted jobs changed.
+
+### Concrete lessons and clear source scope
+
+- The network lesson now starts with pairing dotted and striped socks. One calculation makes three of four choices correctly at the initial setting; two hand-chosen bent calculations solve the four supplied cases; removing the bends leaves two correct. Actual forward-model outputs drive the route, arithmetic and chosen basket. An illustrated pair travels to that basket even when the decision is wrong. Pause preserves its exact progress. Maps and the free-position walkthrough are optional; exact weights and selected inputs can be loaded into the existing builder. This is a four-case representation example with supplied pattern numbers, not image recognition, training, calibrated confidence, or generalization evidence.
+- Concrete Problems in AI Safety now has five distinct cleaning-robot scenarios: a broken vase, hidden dirt, a discarded phone, unsafe exploration near an outlet, and an unchanged routine in a changed workplace. Setup/action/consequence stages, finite playback and office/factory comparison expose the difference between the categories. The primary paper's §§2–7 were checked; nearby links and authored-illustration limits remain visible. The catalog review date and source-audit row reflect this check without upgrading its selected-sections reading depth.
+- Return suggestions now include registered saved neural, research and room questions with exact authored links. New ideas remain the 18-question practice set. Unavailable entries are counted honestly. Timing, explanation suppression, first-prediction evidence and XP rules are unchanged.
+- Source readers show the material reviewed near the summary and explain that scope beside original links. SourcePeek and ResearchRoom use the same labels. No record is upgraded to a fuller reading depth.
+
+### Gauntlet corrections and verification
+
+Independent review caught and resolved a hidden-bias slider that could not represent imported ±6 values; a badge covering delivered socks; misaligned calculation wires; a mobile CTA losing visible focus; tiny diagram labels; and factory setup copy that assumed the office was selected. Final independent reviews accepted their bounded scopes.
+
+- Fresh isolated TypeScript/Vite build passes. Existing protected-cinema chunk/import warnings remain outside scope. The initial combined focused suite passed 64/64; after adding the factory narration regression, the changed six-test model suite passes 6/6. Two existing manual-browser suites were updated and syntax checked, but not executed: all actual browser interaction in this pass used CUA.
+- Actual network UI: all 12 mode/pair states match independently recomputed outputs; manual arrival follows the selected prediction; ±6 imported biases match native range values; lower CTA focus is both correct and visible at 320px. Mid-delivery Pause preserves progress 0.1055 and its exact transform; Resume reaches 1 and stops.
+- Actual research UI: all 15 case/stage states inspected; office and factory retain the identical route; final setup narration matches both settings. Pause preserves robot/vase transforms exactly, then resumes to stage 2. Closing the outer source-visual disclosure unmounts the playing lab; reopening starts paused at setup. Source navigation and close control work.
+- Synthetic progress fixtures demonstrate neural retry, research delayed recall, unavailable-entry copy, and native links that reveal/focus the exact requested question. No real learner storage, notes, or quiz responses were written. Existing persistence and a real 24-hour learner return were not exercised.
+- Desktop plus actual 320/390 CSS-viewport screenshots reviewed. These are browser viewport tests, not physical-device or novice-user studies. Reduced-motion/hidden-page and assistive-technology paths remain source-reviewed where no runtime receipt exists.
+- Thirty routes explicitly reloaded as fresh documents at 1280px: no room-error fallback or horizontal overflow. All 51 observed local asset URLs return 200 and match candidate bytes; this is not an exhaustive network trace. The fresh route-audit error log is empty.
+
+Exact manifests, source hashes, accepted screenshots, focused test logs, reviewer reports, release identity, canonical verification and cleanup evidence are retained under `out/observatory-qa/eighty-eighth/`. This is an accepted construction increment; the broader goal remains active.

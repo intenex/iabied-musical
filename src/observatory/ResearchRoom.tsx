@@ -13,7 +13,7 @@ import './research.css';
 import './research-search.css';
 import './research-collection.css';
 import {RESEARCH_SEARCH_PATHS,suggestedResearchPaths,type ResearchSearchPath} from './research-search-paths.ts';
-import { evidenceLabel, evidenceExplanation, EVIDENCE_METHOD_LABELS } from './research-labels.ts';
+import { evidenceLabel, evidenceExplanation, EVIDENCE_METHOD_LABELS, READING_DEPTH_LABELS as depthNames } from './research-labels.ts';
 import './research-settings.css';
 import { ResearchChallenge } from './ResearchChallenge.tsx';
 import { IncidentEntrance, INITIAL_INCIDENT_ENTRANCE } from './IncidentEntrance.tsx';
@@ -24,7 +24,6 @@ import { ResearchBridge } from './ResearchBridge.tsx';
 import { INFERENCE_INCIDENT, incidentInferenceHref, type IncidentInferenceContext } from './incident-inference-model.ts';
 
 const signalNames={concern:'Evidence of a failure mode',progress:'Evidence of progress',mixed:'A mixed result',framework:'A framework for thinking'};
-const depthNames={'full-paper':'Full paper','paper-sections':'Selected paper sections',abstract:'Abstract only','official-summary':'Official research summary','primary-report':'Primary incident / security report'};
 export function ResearchRoom({initialId,incidentContext,questionId}:{initialId?:string;incidentContext?:IncidentInferenceContext;questionId?:string}) {
   const [category,setCategory]=useState('all'),[signal,setSignal]=useState('all'),[evidence,setEvidence]=useState('all'),[query,setQuery]=useState(''),[sort,setSort]=useState('editorial');
   const [comparison,setComparison]=useState<string[]>([]),[comparing,setComparing]=useState(false);
