@@ -408,13 +408,40 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   };
   // through a hand-off the ground stays fully on: an older line still drawn holds it, and one that has just
   // faded holds it as it eases out, so close lines don't make the slip blink between them (No. 12 br 209.9)
-  const vis = Math.max(
+  // (each holder's term: the drawn lines in order, then the faded lines, then the backing echoes)
+  const grounds = [
     ...drawn.map((d) => (d === newest ? seg(t, d.w.appear, d.w.appear + 0.25) * (holdsFor(d) ? 1 : 1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish)) : 1)),
     // (only a true hand-off: the newer line arrived before this one left; after a gap the newer line fades in on its own)
     ...(newest ? leaving.map((g) => (newest.w.appear <= g.w.vanish ? 1 : 0)) : []),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
-  );
+  ];
+  const vis = Math.max(...grounds);
   const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
+  // No. 17's enamel plate carries its letters (Fired): while the plate itself fades in or out, it and its
+  // words are drawn together on a layer laid in at the plate's strength, so the words never fade apart from it
+  const fired = pal0 === PAL.enamel && vis > 0;
+  const layer = fired && vis < 1 ? firedLayer(cin) : undefined;
+  // how much the ground is held up by everything but term k
+  const heldBy = (k: number) => Math.max(0, ...grounds.filter((_, j) => j !== k));
+  // did the newest line arrive on a ground its predecessor in this call was still holding up?
+  const arrivedHeld = (d: (typeof all2)[number]) => {
+    const i = leads.indexOf(d.l);
+    const p = i > 0 ? leads[i - 1] : undefined;
+    if (!p || (only && !only(p))) return false;
+    return (only ? handed(leads, i) : win(leads, i)).appear <= (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
+  };
+  const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
+    if (!fired || d.lay.pal !== PAL.enamel) return undefined;
+    // an older line leaves on the ground the newest holds up: it fades and rises on its own, as before
+    if (d !== newest) return { in: 1, out: 1, ground: vis, c: layer };
+    const others = heldBy(drawn.indexOf(d));
+    return { in: Math.max(arrivedHeld(d) ? 1 : 0, others), out: Math.max(holdsFor(d) ? 1 : 0, others), ground: vis, c: layer };
+  };
+  const fireOfBack = (i: number): Fired | undefined => {
+    if (!fired || backLays[i].lay.pal !== PAL.enamel) return undefined;
+    const others = heldBy(grounds.length - backLays.length + i);
+    return { in: others, out: others, ground: vis, c: layer };
+  };
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
@@ -425,7 +452,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t);
     else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
     else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t, pal0);
-    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, vis);
+    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, layer ? 1 : vis, layer);
     else if (flipInk(pal0)) {
       // (the cards are their own ground)
     } else if (needleInk(pal0)) linenTape(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
@@ -435,15 +462,66 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
     else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
-  for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
   const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
   // backing vocals: an echo under (or over) the lead
-  let by = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
-  if (!drawn.length) by = anchorY;
-  for (const b of backLays) {
-    drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0);
-    by += blockH(b.lay) + 6;
+  let by0 = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
+  if (!drawn.length) by0 = anchorY;
+  // (with a fading plate's layer: its own lines go on the layer, it's laid in, then any other line on top)
+  const lines = (pick: (f: Fired | undefined) => boolean) => {
+    for (const d of drawn) {
+      const f = fireOf(d);
+      if (pick(f)) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0, f);
+    }
+    let by = by0;
+    backLays.forEach((b, i) => {
+      const f = fireOfBack(i);
+      if (pick(f)) drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0, f);
+      by += blockH(b.lay) + 6;
+    });
+  };
+  if (!layer) lines(() => true);
+  else {
+    lines((f) => !!f);
+    const h = cin.hud;
+    h.save();
+    h.setTransform(1, 0, 0, 1, 0, 0);
+    h.globalAlpha = vis;
+    h.drawImage(layer.canvas, 0, 0);
+    h.restore();
+    lines((f) => !f);
   }
+}
+
+/**
+ * A line on No. 17's enamel plate: its letters are fired into the plate, so they come and go WITH it.
+ * `in`/`out` (0..1) say how much the ground is held up by something else as the line arrives / leaves:
+ * 1 (a hand-off on a plate that stays) and the line fades, blurs and rises on its own as every line
+ * does; 0 (the plate itself fades in or out with this line) and its words stay whole and still on the
+ * plate, so a plate is never seen empty (review-a: blank slabs for 4-6 frames at 31.0, 186.5, 189.5).
+ * `ground` is the plate's strength; `c` the fading plate's layer, when it has one (firedLayer).
+ */
+type Fired = { in: number; out: number; ground: number; c?: CanvasRenderingContext2D };
+
+/** the scratch layer a fading enamel plate and its letters are drawn on together (cleared, in the hud's units) */
+let firedCanvas: HTMLCanvasElement | null = null;
+function firedLayer(cin: Cinema) {
+  const src = cin.hudCanvas;
+  firedCanvas ??= document.createElement('canvas');
+  if (firedCanvas.width !== src.width || firedCanvas.height !== src.height) {
+    firedCanvas.width = src.width;
+    firedCanvas.height = src.height;
+  }
+  const l = firedCanvas.getContext('2d')!;
+  l.setTransform(1, 0, 0, 1, 0, 0);
+  l.globalAlpha = 1;
+  l.globalCompositeOperation = 'source-over';
+  l.filter = 'none';
+  l.shadowColor = 'rgba(0,0,0,0)';
+  l.clearRect(0, 0, firedCanvas.width, firedCanvas.height);
+  l.setTransform(cin.hud.getTransform());
+  l.textBaseline = 'alphabetic';
+  (l as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+  return l;
 }
 
 /** dark ink on a light ground: no additive fringes, no black drop shadow */
@@ -1106,8 +1184,8 @@ function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: 
   c.restore();
 }
 
-function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof windowOf>, ax: number, ay: number, align: string, pulse: number) {
-  const c = cin.hud;
+function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof windowOf>, ax: number, ay: number, align: string, pulse: number, fire?: Fired) {
+  const c = fire?.c ?? cin.hud;
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
   const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
@@ -1121,7 +1199,12 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   setFont(g, font, size);
   c.textBaseline = 'alphabetic';
   g.textBaseline = 'alphabetic';
-  const rise = (1 - inP) * size * 0.45 - outP * size * 0.5;
+  // (fired letters move with their plate: they rise in or out only on a plate something else holds up)
+  const rise = fire ? (1 - inP) * size * 0.45 * fire.in - outP * size * 0.5 * fire.out : (1 - inP) * size * 0.45 - outP * size * 0.5;
+  // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
+  // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
+  const fireIn = fire ? seg(t, win.appear, win.appear + 0.3) : 0;
+  const fireA = fire ? Math.min(1, ((1 - (1 - easeOut(fireIn)) * fire.in) * (1 - outP * fire.out)) / Math.max(fire.ground, 1e-3)) : 0;
   // entrance: a thin light line sweeps across the line as it arrives (not on No. 16's cards: the card itself arrives)
   const sw = seg(t, win.appear, win.appear + 0.42);
   if (sw > 0 && sw < 1 && !quiet && !plain(pal) && !tubeInk(pal)) {
@@ -1152,8 +1235,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     row.words.forEach((rw, k) => {
       const w = words[rw.i];
       const x = rx + rw.x;
-      const stagger = seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
-      const alphaIn = easeOut(stagger) * (1 - outP);
+      const stagger = fire ? fireIn : seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
+      const alphaIn = fire ? fireA : easeOut(stagger) * (1 - outP);
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
       if (tubeInk(pal)) {
@@ -1179,7 +1262,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
       const isCur = rw.i === cur;
       // entrance blur, per word; the exit blur stays light (outP²) so a line reads until it goes
-      const blur = (1 - stagger) * 6 + outP * outP * 3;
+      const blur = fire ? (1 - stagger) * 6 * fire.in + outP * outP * 3 * fire.out : (1 - stagger) * 6 + outP * outP * 3;
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
@@ -1728,8 +1811,7 @@ function enamelChip(c: CanvasRenderingContext2D, px: number, py: number, r: numb
   c.closePath();
 }
 
-function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
-  const c = cin.hud;
+function enamelPlate(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 2 * PLATE.padX * k;
   const ph = h + 2 * PLATE.padY * k;
