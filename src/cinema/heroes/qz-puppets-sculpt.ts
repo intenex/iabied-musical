@@ -252,6 +252,44 @@ interface FaceSpec {
   hinge: V3;
   /** how far the lips part at open 1, as a multiple of the base opening (a bigger face needs a bigger mouth) */
   openK?: number;
+  /** the rest face's front (z) at (x, y), without the mouth: a lifted upper lip rides out on it (UPPER_LIP) */
+  surf?: (x: number, y: number) => number;
+}
+/**
+ * THE UPPER LIP ON AN OPEN MOUTH (round 3): it lifted 3.2 mm × openK straight up, into the soft mass round the mouth
+ * (MUZZLE_SOFT's wide blends stand ~2 mm proud of the lip line there), so on every open mouth the upper lip sank
+ * under the skin and lost its red: an open mouth showed a dark hole over the lower lip, a round "o". Now it lifts
+ * `lift` × openK (most of an opening is the jaw and the lower lip, as in speech) and rides out over the face's
+ * surface by however far that stands forward of the closed lip's height, plus `proud` of its radius.
+ */
+const UPPER_LIP = { lift: 0.0026, proud: 0.15 };
+/** the rest face's front surface, sampled along z (memoised per puppet): for FaceSpec.surf */
+const REST_SURF: Partial<Record<Kind, (x: number, y: number) => number>> = {};
+function restSurface(kind: Kind): (x: number, y: number) => number {
+  return (REST_SURF[kind] ??= (() => {
+    const H = kind === 'hostess';
+    const T = tagged(H ? [-0.105, 1.47, -0.13] : [-0.13, 1.35, -0.16], H ? [0.105, 1.77, 0.13] : [0.13, 1.68, 0.15]);
+    (H ? hostessFace : skepticFace)(T, null);
+    const f = T.eval;
+    return (x: number, y: number) => {
+      // from in front of the face back to the first point inside, then bisect
+      let z0 = 0.15;
+      let z1 = z0;
+      for (let z = 0.15; z > 0.0; z -= 0.001) {
+        if (f(x, y, z) < 0) {
+          z1 = z;
+          break;
+        }
+        z0 = z;
+      }
+      for (let i = 0; i < 12; i++) {
+        const zm = (z0 + z1) / 2;
+        if (f(x, y, zm) < 0) z1 = zm;
+        else z0 = zm;
+      }
+      return (z0 + z1) / 2;
+    };
+  })());
 }
 
 function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: number; teeth: number }, head: number, jawPrims: (jaw: THREE.Matrix4, half: THREE.Matrix4) => void) {
@@ -282,10 +320,13 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
     const ok = F.openK ?? 1;
     // (sq: the upper lip lifts more evenly across and the lower lip drops as a U, so an "ah" opens wide, not round)
-    const yu = F.my + 0.0024 + m.open * ok * 0.0032 * Math.pow(1 - u * u, 1 - 0.45 * m.sq) + m.smile * 0.0038 * u * u + bow;
+    const yc = F.my + 0.0024 + m.smile * 0.0038 * u * u + bow;
+    const yu = yc + m.open * ok * UPPER_LIP.lift * Math.pow(1 - u * u, 1 - 0.45 * m.sq);
     const rU = F.ru * (0.25 + 0.75 * taper) + 0.0004;
-    // each lip swells OUT of the surface (its centre sits behind it), so it reads as part of the face
-    up.push([x, yu, zs - rU * 0.74]);
+    // each lip swells OUT of the surface (its centre sits behind it), so it reads as part of the face; a lifted upper
+    // lip rides out over the face (UPPER_LIP)
+    const fwd = F.surf && yu > yc + 1e-5 ? Math.max(0, F.surf(x, yu + rU * 0.5) - F.surf(x, yc)) + UPPER_LIP.proud * rU * Math.min(1, (yu - yc) / 0.002) : 0;
+    up.push([x, yu, zs - rU * 0.74 + fwd]);
     ru.push(rU);
     const yl = F.my - 0.0026 - m.open * ok * 0.0072 * Math.pow(1 - u * u, 0.7 - 0.4 * m.sq) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
     const rL = F.rl * (0.25 + 0.75 * taper) + 0.0004;
@@ -396,7 +437,7 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
     T.add(sphere([s * 0.079, 1.5925, -0.0045], 0.0062), h, 0.004, S);
   }
   T.add(cone([0, 1.505, -0.018], [0, 1.565, -0.012], 0.028, 0.031), h, 0.02, S); // the neck stub (inside the body's neck)
-  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge, openK: 1.3 }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge, openK: 1.3, surf: restSurface('hostess') }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -607,7 +648,7 @@ function skepticFace(T: Tagged, mouth: MouthP | null) {
     T.sub(sphere([s * 0.105, 1.522, -0.007], 0.011), 0.005);
   }
   T.add(cone([0, 1.38, -0.026], [0, 1.455, -0.016], 0.046, 0.05), h, 0.02, S); // the neck stub
-  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1074, hw: 0.0185, curve: 0.05, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge, openK: 1.6 }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1074, hw: 0.0185, curve: 0.05, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge, openK: 1.6, surf: restSurface('skeptic') }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
