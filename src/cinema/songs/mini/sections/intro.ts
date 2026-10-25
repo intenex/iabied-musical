@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
+import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { minJerk } from '../../../kit/motion.ts';
@@ -201,7 +202,9 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
-    const shot = st ? shotAt(st.T, t) : 'LOCK';
+    // the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts): a line read ahead
+    // across a cut already has that shot's size ('quiet' or full)
+    const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, [st.T.the - CUT, st.T.one - CUT, st.T.galvanic - CUT, st.T.hi - 0.45, st.T.im - CUT])) : 'LOCK';
     // the banners and bubbles already show these words: the read-along stays, calmer
     const quiet = shot === 'LOCK' || shot === 'FRAMING' || shot === 'HI' || shot === 'HERE';
     if (P) return { ...VOICES, place: LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };

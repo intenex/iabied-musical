@@ -12,6 +12,7 @@ import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
+import { spotTime } from './lyric-spot.ts';
 import { BR_HEALTH } from '../copy.ts';
 import { RouteMap, SPREAD } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
@@ -264,8 +265,8 @@ interface St {
 const ST = new WeakMap<SectionCtx, St>();
 
 /** which shot is on screen at frame time ft, and its start/end (always chosen from the FRAME time) */
-function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
-  const cuts: [Shot, number][] = [
+function cutList(T: BrTimes): [Shot, number][] {
+  return [
     ['labs', T.start],
     ['chain', T.still - LEAD],
     ['alert', T.theres - LEAD],
@@ -278,6 +279,9 @@ function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
     ['contacts', T.half - LEAD],
     ['jobs', T.the - LEAD],
   ];
+}
+function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
+  const cuts = cutList(T);
   let k = 0;
   for (let i = 0; i < cuts.length; i++) if (ft >= cuts[i][1]) k = i;
   return { id: cuts[k][0], t0: cuts[k][1], t1: cuts[k + 1]?.[1] ?? T.end };
@@ -586,22 +590,28 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
-    const shot = st ? shotAt(st.T, t).id : 'labs';
     const P = ctx.cin.portrait;
-    // landscape: the phone sits right of centre and the words sit on the dark room at the left;
-    // portrait: the phone fills the frame and the words sit low
-    // portrait: the phone sits high and the words take the band below it
-    // 9:16, the cut-in on "Barely": the word sits in the empty space beside "0 open" (low, it covered a listing)
-    if (P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.1) return { ...VOICES, ...BARELY_LYRIC_P, pulse: 0.3 };
-    // 9:16, the cut-in on "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
-    if (P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.1) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
+    if (!st) return { ...VOICES, place: P ? 0.91 : 0.62, x: P ? 0.5 : 0.27, width: P ? undefined : 0.4, pulse: 0.3 };
+    const { T } = st;
+    // the read-along moves to a new spot at each cut and at the three close-ups ("I made it", "It cures", "Barely"),
+    // by spotTime (lyric-spot.ts): as the incoming line appears, once the older line has all but faded (they used to
+    // switch on fixed leads, up to 0.4 s early, moving a line that was still fully on screen)
+    const at = { report: T.i - REPORT_PUSH.lead, scan: T.it - SCAN_PUSH.lead, jobs: T.barely - JOBS_PUSH.lead };
+    const ts = spotTime(ctx.clock.lines, t, [...cutList(T).map((c) => c[1]), at.report, at.scan, at.jobs]);
+    const shot = shotAt(T, ts).id;
+    // 9:16 "Barely": in the empty space beside "0 open" (low, it covered a listing)
+    if (P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, ...BARELY_LYRIC_P, pulse: 0.3 };
+    // 9:16 "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
+    if (P && shot === 'report' && ts >= at.report) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
+    // 9:16: the phone sits high and the words take the band below it
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
-    // "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
-    if (!P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.3) return { ...VOICES, ...BARELY_LYRIC_L, pulse: 0.3 };
-    // in the macro push on the footnote, the words drop below it
-    if (!P && st && shot === 'scan' && t > st.T.it - SCAN_PUSH.lead) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
-    // in the push to the orb on "I made it", the whisper sits low, under the cards
-    if (!P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.4) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    // 16:9 "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
+    if (!P && shot === 'jobs' && ts >= at.jobs) return { ...VOICES, ...BARELY_LYRIC_L, pulse: 0.3 };
+    // 16:9: in the macro push on the footnote, the words drop below it
+    if (!P && shot === 'scan' && ts >= at.scan) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
+    // 16:9: in the push to the orb on "I made it", the whisper sits low, under the cards
+    if (!P && shot === 'report' && ts >= at.report) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
+    // 16:9: the phone sits right of centre and the words sit on the dark room at the left
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };

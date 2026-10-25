@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
 import { V1 } from '../copy.ts';
+import { spotTime } from './lyric-spot.ts';
 import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
 import { UI, caption, card } from '../../../heroes/mn-ui.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
@@ -88,6 +89,7 @@ const SHIFT = 0.62;
 const LYRIC_X = 0.72;
 
 type Shot = 'VIDEOS' | 'ROUTES' | 'ALIBI1' | 'PUSH' | 'RACK' | 'DASH' | 'HIDDEN' | 'DISTILL' | 'CROWD' | 'LATE' | 'HARD';
+const SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH', 'RACK', 'DASH', 'HIDDEN', 'DISTILL', 'CROWD', 'LATE', 'HARD'];
 const PHONE_SHOTS: Shot[] = ['VIDEOS', 'ROUTES', 'ALIBI1', 'PUSH', 'DASH', 'DISTILL', 'LATE', 'HARD'];
 
 interface State {
@@ -376,7 +378,8 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
-    const shot = st ? shotAt(st.T, t) : 'VIDEOS';
+    // the spot of the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts)
+    const shot = st ? shotAt(st.T, spotTime(ctx.clock.lines, t, SHOTS.map((s) => span(st.T, s)[0]))) : 'VIDEOS';
     if (shot === 'RACK' || shot === 'HIDDEN' || shot === 'CROWD') return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
     if (P) {
       // the keyboard and the chips sit low on the phone: the read-along goes high there

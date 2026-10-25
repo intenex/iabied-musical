@@ -9,14 +9,21 @@ import type { TimedLine } from '../../../../score/timemap.ts';
  *
  * Two film-local fixes, used by ch1-hook.ts (ch1 and ch2) and final.ts:
  * - shots joined by such a cut while the previous line is still leaving (TOOL → CHIP, F3 → F4) share one spot;
- * - `spotTime`: when nothing else is on screen as an incoming line appears (CITY2 → TOOL, F2 → F3), the spot is
- *   already its own shot's, so the line arrives where it's sung and nothing that's on screen moves.
+ * - `spotTime`: when nothing else is on screen as an incoming line appears, or only an older line that has all but
+ *   faded (CITY2 → TOOL, F2 → F3, the bridge's cuts), the spot is already its own shot's, so the line arrives where
+ *   it's sung.
  */
 
 /** the kit's read-ahead: a line appears this long before its first word (kit/lyrics.ts `windowOf`, `appear`) */
 export const READ_AHEAD = 0.4;
-/** a line counts as still on screen until this long after its last word (the kit keeps one up to 0.7 s; a margin) */
+/** a backing echo counts as on screen until this long after its last word (the kit keeps one up to 0.7 s; a margin) */
 const KEEP = 0.75;
+/** the kit's window for a sung line (kit/lyrics.ts `windowOf`): it leaves 0.7 s after its last word, or 0.3 s before
+ *  the next line's first word, never sooner than 0.25 s after its last; its fade-out takes the last 0.28 s */
+const WIN = { hold: 0.7, yieldNext: 0.3, minHold: 0.25, fade: 0.28 };
+/** the spot switches once every older line has faded below this (so a line that is all but gone may finish its exit
+ *  in the new spot, where the incoming line would otherwise fade in at the old spot and jump on the cut) */
+const FADED = 0.3;
 
 const firstOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
 const endOf = (l: TimedLine) => {
@@ -31,13 +38,25 @@ const endOf = (l: TimedLine) => {
  */
 export function spotTime(lines: readonly TimedLine[], t: number, cuts: number[]): number {
   const sung = lines.filter((l) => l.detected !== false && l.words.length);
+  const isBack = (l: TimedLine) => l.voice === 'backing';
+  // how visible an older line still is at t (1 = fully, 0 = gone), by the kit's window
+  const shown = (l: TimedLine) => {
+    if (isBack(l)) return endOf(l) + KEEP < t ? 0 : 1;
+    const next = sung.find((m) => !isBack(m) && firstOf(m) > firstOf(l));
+    const end = endOf(l);
+    let vanish = end + WIN.hold;
+    if (next) vanish = Math.min(vanish, firstOf(next) - WIN.yieldNext);
+    vanish = Math.max(vanish, end + WIN.minHold);
+    const out = Math.max(vanish - WIN.fade, end);
+    return t >= vanish ? 0 : t <= out ? 1 : 1 - (t - out) / (vanish - out);
+  };
   for (const c of cuts) {
     if (!Number.isFinite(c) || t >= c || t < c - READ_AHEAD) continue;
     // the incoming line: its first word after the cut, its read-ahead already running
     const inc = sung.find((l) => firstOf(l) >= c && t >= firstOf(l) - READ_AHEAD);
     if (!inc) continue;
-    const others = sung.filter((l) => l !== inc && firstOf(l) < firstOf(inc));
-    if (others.every((l) => endOf(l) + KEEP < t)) return c;
+    const others = sung.filter((l) => l !== inc && firstOf(l) < firstOf(inc) && firstOf(l) > firstOf(inc) - 30);
+    if (others.every((l) => shown(l) < FADED)) return c;
   }
   return t;
 }

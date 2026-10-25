@@ -150,8 +150,10 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number; x?: number; width?: numb
   ORB: { l: 0.86, p: 0.82 },
   // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
   POCKET: { l: 0.86, p: 0.84 },
-  CITY: { l: 0.84, p: 0.8 },
-  CITY2: { l: 0.84, p: 0.8 },
+  // (the city shots at the pocket's height: "in your pocket" and "(pocket)" are still on screen at the cut to CITY and
+  // jumped on it)
+  CITY: { l: 0.86, p: 0.84 },
+  CITY2: { l: 0.86, p: 0.84 },
   TOOL: TOOL_CHIP_SPOT,
   CHIP: TOOL_CHIP_SPOT,
   RIPPLE: { l: 0.86, p: 0.84 },

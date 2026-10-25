@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { spotTime } from './lyric-spot.ts';
 import { Crowd, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { orbBreath, type OrbLook } from '../../../heroes/mn-orb.ts';
@@ -258,7 +259,8 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
     if (!st) return { ...VOICES };
-    const shot = shotAt(st.T, t);
+    // the spot of the shot the newest line is sung in, once the older line has all but faded (lyric-spot.ts)
+    const shot = shotAt(st.T, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T))));
     const L = LYRIC[shot];
     const P = ctx.cin.portrait;
     const voices = shot === 'O3' ? { ...VOICES.voices, duet: { ...VOICES.voices?.duet, scale: PAYOFF[P ? 'p' : 'l'] } } : VOICES.voices;
