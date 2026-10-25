@@ -112,12 +112,33 @@ Read this file, then each `NN.md`'s RESUME HERE; relaunch each unfinished film's
 - **~16:45 UTC: all 19 films re-rendering from main d8e0d942** for the user's review (`tools/mvqa/renderall.sh`, 3 jobs, its own dev server on :5290 in `out/wt-renderall`): `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, all 16:9 first, then 9:16; ~20 fps per job with the builders off. The review site http://127.0.0.1:8765/ shows each fresh render as it lands.
 - **2026-10-23 20:13 UTC: the fresh set is COMPLETE, 38 of 38** (no FAIL). `bash tools/mvqa/checkrenders.sh`: every file ok (1280x720 / 720x1280, aac audio, length within 0.02 s of its release). The site plays `current/` for all 19 films in both aspects (seeking works: 206 ranges). The renderall dev server (:5290) is stopped and `out/wt-renderall` removed; the review site (:8765) stays up for the user.
 
-## RELEASE PAUSED (the user's go, 2026-10-23 ~21:50 UTC, which is 2026-10-24 06:50 on the Mac's JST clock): all 19 films to the live site
+## Round 3 (from 2026-10-25 14:30 UTC): the open items, while the round-2 release goes out
+
+The user asked (2026-10-25) to continue the handed-off task and keep making everything better until the weekly limit (resets 2026-10-26 10:00 UTC, 19:00 JST Monday), pausing each 5-hour window at ~95% and resuming after its reset. Round 3 works the "STATE AT THE WEEKLY LIMIT" table below plus a last comb per film; brief: [brief.md](brief.md) › "Round 3". Fixes land on main for the next release (the user's word only). Each builder: worktree `out/wt-<name>`, branch `next-<name>`.
+
+| builder | films (in order) | port | open items it starts from |
+|---|---|---|---|
+| mv-18 | 18 | 5250 | audit blend 35.267; marcher's arm 156.2-156.45; outro slip glitch 182.22-182.38; 4-row lyric stacks; POV lift tilt |
+| mv-16 | 16 | 5246 | audit blend 172.667; crooner's closes; Boat No. 8 step 81.0-82.6; white 172.0; lyric over titles 2.4-2.9 |
+| mv-15 | 15 | 5244 | review-b's four (9:16 brother 85-90, blank backs 78.3-78.8, two-headed maker 168.4-168.9, clipped scroll 74.6); fold-out backs 197.5-198.8 |
+| mv-14 | 14 | 5242 | review-b's three (e-stop hand 164.8-166.3, lever swipe 232.6-232.9, hook 1 on a blank wall 112.6-116.5); a real 9:16 comb; 9:16 lyric 212.5 |
+| mv-12 | 12 | 5258 | the baren zipping 17-28.5; 9:16 off the seals 241.5-250; 9:16 reactor sketch 81.5-86.5 |
+| mv-06 | 06, then 05, 02 (blends) | 5270 | 06's five audit blends + 9:16 cranes; 05's blend 176.933; 02's blend 150.667 (conservative); 03's trace 107.27 |
+| mv-08 | 08 | 5252 | land 23a014b1 after a check; `TILT`; `PULL_LEAD`; 9:16 hammer; at-speed look at the talking and knapping; 82.23 |
+| mv-17 | 17, then 10 | 5248 | review-a's 17 checks (113.63, ORP, enamel plates, 175.97); 10's 9:16 alarm row / timer dial, EDIT.md minors |
+| mv-19 | 19, then 04 | 5266 | `RISE_OFF`; 9:16 `VOICES_HOLD`; 04's Student on the shadow, 9:16 laugh wide |
+| mv-13 | 13, then 03 | 5240 | glow on the counter, small TRIES digits, ch2 report text, v3 lyric; ay-hand knuckles (shared with 02: check both); 03's tentacle steps, 9:16 bow |
+| mv-09 | 09 | 5262 | a full-size self-review of round 2; EDIT.md r2 constants; review-b's item-11 minors; the 166-170.5 crane |
+| mv-11 | 11 | 5256 | its "Left" list; review-c's findings as they come |
+| review-c | 11, 19, 06, 04, 08, 05, 01, 02, 03 (read-only) | - | fresh-eyes review of the films no fresh eyes have seen, from `out/review/mv/current/`; findings in `review-c.md` |
+
+## RELEASE RESUMED 2026-10-25 14:26 UTC (was paused; the user's go, 2026-10-23 ~21:50 UTC, which is 2026-10-24 06:50 on the Mac's JST clock): all 19 films to the live site
 
 The user said to deploy all the polished films. `tools/mvqa/releaseall.sh` runs it unattended and detached (started 21:50 UTC, sha d8e0d942 = the reviewed set): 1080p renders of all 38 -> checks -> HLS into new `out/films-site/<slug>/rN` folders (`out/release/mv/d8e0d942/revs.tsv`) and 720p fallbacks -> wrangler films deploy -> waits for every master's 200 -> fallbacks into `public/films` (old ones in `out/release/mv/d8e0d942/prev-films/`), `src/content/catalog.ts` bumped, committed, pushed -> `render/show-release.sh site` -> checks the live bundle.
 - **Watch:** `tail -f out/release/mv/d8e0d942/release.log` (lines "ok", "FAIL", "done"). Renders take roughly 6-8 h on the shared Mac (23:42 UTC: 12 of 38 done, three at a time, ~28 min each).
 - **00:05 UTC 2026-10-24: the Cloudflare cap.** The films project allows 20,000 files and held 19,302; the release adds about 6,800. So the 100 superseded folders (older than each live rev; 9,638 files) were moved to `~/Dropbox/code/iabied-musical/out/films-archive/` (manifest `out/release/mv/d8e0d942/archived.tsv`, nothing deleted). out/films-site now holds 9,666 files (all 55 live folders and book-01/r5 kept), about 16,500 after the release.
 - **PAUSED 03:44 UTC 2026-10-24 at the user's word (they were boarding a train).** Done: all 38 1080p renders, checked ok (`out/release/mv/d8e0d942/*.mp4`, log line "ok all 38 renders checked"). Stopped mid-packaging: no HLS folder had finished, nothing was deployed, the live site is unchanged. Four half-made `out/films-site/<slug>/rN.tmp` folders (easy-call r3, and-yet r4, grown-not-crafted r3, go-hard r2) are left; the rerun deletes and remakes them, but never run a films deploy by hand while they exist. **To resume:** `cd ~/code/iabied-musical && nohup bash tools/mvqa/releaseall.sh d8e0d942 > /dev/null 2>&1 &` (it skips the renders, keeps revs.tsv, and goes straight to packaging; then the films deploy, the catalog commit and the site deploy, about 2-3 h in all on the loaded Mac).
+- **RESUMED 2026-10-25 14:26 UTC** by a new director on another account, following the handoff (the user asked to continue the previous session's task). It skipped the renders ("ok all 38 renders checked") and is packaging; the four `.tmp` folders are remade by the script.
 - **Picking up (another session or account):** first check whether it's still running: `ps -p $(cat out/release/mv/d8e0d942/release.pid)`. If it isn't, and the log has no final "done" line, rerun `nohup bash tools/mvqa/releaseall.sh d8e0d942 > /dev/null 2>&1 &`. It resumes, skipping every finished step (FILMS_DEPLOYED and SITE_DEPLOYED mark the deploys). On a FAIL, fix what its line names, then rerun.
 - **After "done":**
   - Update the song table in docs/13-handoff.md (each film "Released <rev> 2026-10-2x, the polish pass") and this README.

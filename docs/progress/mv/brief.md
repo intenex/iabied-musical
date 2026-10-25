@@ -4,6 +4,16 @@ The user's direction (2026-10-22, after watching the musical): the later music v
 
 Acts (src/content/catalog.ts): overture 01; Act I 02-09; Act II 10-12; Act III 13-18; finale 19.
 
+## Round 3 (from 2026-10-25 14:30 UTC): read this first
+- **The release of round 2 is going out now.** All 19 films at main d8e0d942 are being packaged and deployed to the live site by `tools/mvqa/releaseall.sh`, detached, in the main checkout `~/code/iabied-musical`. Never touch `out/release/`, `out/wt-release/`, `out/films-site/`, `public/films/` or `src/content/catalog.ts`, and never run a git command that changes the main checkout (no checkout, commit, rebase or stash there; read-only `git log`/`git show` is fine). Work only in your own worktree.
+- **Your round-3 fixes land on main for the next release,** which the user decides after reviewing the films on the local site (http://127.0.0.1:8765/). Nothing is released without the user's word.
+- **Start your worktree from origin/main:** `bash tools/dev/filmtree.sh mv-NN <port>` (it can hang after starting vite: kill that bash, the server stays up), then in it `git switch -C next-mv-NN` (the remote `next-mv-NN` branches are stale, except `next-mv-08`'s WIP 23a014b1, which mv-08 picks from).
+- **No whole-film renders this round.** The director renders all 19 from one main commit with `tools/mvqa/renderall.sh` for the review site. Prove each fix with frames at full size in both aspects, the camera probe and qa-fit, and add a before/after clip pair (`out/review/mv/<NN>-<what>-{before,after}.mp4`, a line in `out/review/mv/<NN>.txt`; cut "before" from `out/review/mv/current/<NN>-<id>-{720p,720x1280}.mp4`, the round-2 render, with ffmpeg).
+- **The Mac is loaded** (the release's HLS packaging, 12 builders). Keep to at most 2 render/QA processes of yours at a time, batch your edits before probing, and stop your dev server when you finish.
+- **Usage limits.** The 5-hour window can stop you mid-task. Before each try update your RESUME HERE and push it; push WIP to `origin next-mv-NN` often. When the director sends "WRAP UP": finish the current edit, get tsc clean, land QA-clean work on main (or push WIP to your branch), update RESUME HERE, stop your server, and end with your report.
+- **Calm and natural beat busy** (the user's verdict, 2026-10-19): cameras hold still or make one slow, eased, motivated move; faces stay soft and round; never push an amplitude so it reads in a thumbnail.
+- Final report: under 300 words (what landed with shas checked on origin/main, what's left ranked, rubric scores both aspects, clip pairs, any shared-file change you need).
+
 ## Read first
 - `CLAUDE.md` (the five standing directives); `docs/08-quality-bar.md` and LOOK at `docs/img/bar/`; `docs/15-style-fidelity.md` and LOOK at `ref/styles/2026-10-02-still-point/`; `docs/07-cinema.md`; `docs/11-editing.md`.
 - **The lessons:** `docs/progress/02-and-yet-r2.md` (the ten items and "Found while fixing": natural motion with anticipation/overshoot/settle, arcs and follow-through in `src/cinema/kit/anim.ts`; contact rules so hands never pass through cards, `kit/contact.ts` and `render/qa-contact.ts`; text that fits, `kit/fit.ts` and `render/qa-fit.ts`; **pick shots on `sub.frameT`, move on `sub.t`** (else every cut frame is a one-frame dissolve); deep defocus needs enough samples or it shows stepped copies).
