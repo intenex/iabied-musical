@@ -124,12 +124,13 @@ const MARCH_T0 = 96;
 /** the walking camera: lane, shoulder height, how far it has come by "right" (m along the track), its pace */
 /** (a small aperture: 8 lens samples step a far, rim-lit edge into ghost outlines) */
 const WALK = { lane: 3.2, y: 1.55, s0: 30, speed: MARCH.speed, fov: 40, fovP: 58, aperture: 0.007, bob: 0.008 };
-/** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] */
+/** the people round the walking lens: [role, variant, side (m, + = left), ahead (m)] (fan 33 walks off frame just
+ *  right of the lens, behind the stranger's path in from the right) */
 const WALKERS: [SdRole, number, number, number][] = [
   ['fan', 31, 0.6, 1.3],
   ['nurse', 1, -0.55, 2.3],
   ['farmer', 0, 1.25, 3.3],
-  ['fan', 33, -1.4, 1.0],
+  ['fan', 33, -1.5, 0.3],
   ['student', 1, 0.15, 4.4],
   ['grandma', 1, -0.5, 5.4],
   ['fan', 35, 1.9, 2.0],
@@ -143,8 +144,22 @@ const WALK_CLEAR = 6.4;
 const WALK_SHUTTER = 0.2;
 /** how high the walkers hold their cards (1 face … 1.5 overhead) */
 const WALK_CARD = 1.2;
-/** the stranger who falls in step on "you": from behind on the right, to beside the lens */
-const STRANGER = { role: 'builder' as SdRole, variant: 2, side: -0.62, from: -2.0, to: 0.95, dur: 1.2 };
+/**
+ * the stranger who falls in step on "you" (the hi-vis builder): walking with the march just ahead of the lens, he
+ * angles in from off the frame's right edge to beside it, one min-jerk drift of `dur` s ending `after` s past "you",
+ * turning in a little as he comes (`turnIn` rad, settled by the end). Per aspect, [side m (- = right of the lens),
+ * ahead m] at the start and the end. (He used to come from 2 m behind the lens at 0.62 m to its side: his arm and
+ * shoulder swept a third of the frame in 2-3 frames, round 3's review-b; now nothing passes near the lens)
+ */
+const STRANGER = {
+  role: 'builder' as SdRole,
+  variant: 2,
+  land: { from: [-1.8, 1.45], to: [-0.8, 1.25] },
+  port: { from: [-1.35, 1.6], to: [-0.55, 1.4] },
+  dur: 2.0,
+  after: 0.2,
+  turnIn: 0.3,
+};
 
 // ---------------------------------------------------------------- state
 /** a reusable seat frame */
@@ -577,10 +592,15 @@ const section: CinemaSection = {
       const stepS = camS + ahead + k * 0.37;
       w.update(t, { pos: p, yaw: camP.yaw ?? 0, walk: stepS / 0.72, card: WALK_CARD + 0.12 * Math.sin(k * 2.7), frameT: sub.frameT, visible: s.id === 'K' });
     });
-    const sIn = smooth(seg(t, T.you4 - STRANGER.dur * 0.8, T.you4 + STRANGER.dur * 0.2));
-    const sp = camP.clone().addScaledVector(left, STRANGER.side).addScaledVector(fwd, STRANGER.from + (STRANGER.to - STRANGER.from) * sIn);
+    const SP = portrait ? STRANGER.port : STRANGER.land;
+    const sU = seg(t, T.you4 + STRANGER.after - STRANGER.dur, T.you4 + STRANGER.after);
+    const sIn = minJerk(sU);
+    const sSide = SP.from[0] + (SP.to[0] - SP.from[0]) * sIn;
+    const sAhead = SP.from[1] + (SP.to[1] - SP.from[1]) * sIn;
+    const sp = camP.clone().addScaledVector(left, sSide).addScaledVector(fwd, sAhead);
     sp.y = 0;
-    stranger.update(t, { pos: sp, yaw: camP.yaw ?? 0, walk: (camS + STRANGER.from + (STRANGER.to - STRANGER.from) * sIn) / 0.72, card: 1.3, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
+    const sYaw = (camP.yaw ?? 0) + STRANGER.turnIn * Math.sin(Math.PI * sIn);
+    stranger.update(t, { pos: sp, yaw: sYaw, walk: (camS + sAhead) / 0.72, card: 1.3, look: pos2(camP, fwd, left), lookAmt: 0.35 * sIn, frameT: sub.frameT, visible: s.id === 'K' });
     void PYLON_COUNT;
     void TRACK;
   },
