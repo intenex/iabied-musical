@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** No. 11 done (below). Next in order: 19, 06, 04, 08, 05, 01, 02, 03; each section is pushed as soon as it is written.
+**Status (review-c3, 2026-10-26):** Nos. 11 and 19 done (below). Next in order: 06, 04, 08, 05, 01, 02, 03; each section is pushed as soon as it is written.
 
 ---
 
@@ -75,3 +75,64 @@ Times are in seconds. L = 16:9, P = 9:16.
 | Style | 4 / 4 | |
 
 ---
+
+## No. 19 "Where There's Life" (renders in `current/` from 2026-10-24)
+
+**Verdict:** at Nos. 01–03's level in look and wit. A real embroidery hangs in a real gallery; history is stitched, unpicked and re-stitched; the museum placards explain each panel in plain words (legible at full size in both aspects). The cameras are calm almost everywhere. What a first-time viewer would catch: one strobing beat, two 9:16 placard jumps, a tiny final payoff on phones, and a few macros that don't read.
+
+### Defects (worst first)
+1. **"Fade away, forgotten" strobes (227.8–229.3, L and P).**
+   - The sampler flips between full colour and sun-bleached every 1–2 frames for 1.5 s, while "FADE AWAY · FORGOTTEN" and the family stitch in (strip `19/Lsun`).
+   - In 16:9 it's dark at 227.8, faded at 227.9, dark at 228.0, faded at 228.1–228.2, dark at 228.3…
+   - The motion pass shows luma jumping 10–18 levels a frame in both aspects.
+   - **Fix:** one smooth, monotone fade (the sun bleaching it over ~1.5 s), with no per-frame toggle. Most likely the sun band or the fade is keyed to something that alternates.
+2. **9:16: the placards jump in one frame, mid-shot (216.73→216.80 and 234.73→234.80 P).**
+   - The placard (Panel 7, then the Sampler) leaps ~400 px up in a single frame.
+   - Its text is sliced off by the frame top, leaving its last three lines over empty wall (strip `19/Pall`, rows 3–4).
+   - **Fix:** hold the whole placard (it fits, as at 216.6), or one slow, eased scroll that keeps the text inside the frame.
+3. **9:16: the final payoff "THE REST IS NOT STITCHED YET" is ~10 px tall (272–277 P).** The loom is framed wide, and the film's last idea can't be read on a phone. **Fix:** a 9:16 framing close on the line, as in 16:9.
+4. **The pull back from the stitched line stutters (277.87–278.00 L).**
+   - The frame jumps to a near-identical, slightly wider framing in one frame, then tilts fast for 3 frames before the slow rise.
+   - Round 3's `RISE_OFF` retime may already fix this: check 277.8 on main.
+   - **Fix:** one continuous eased move, or a clean cut to a clearly different framing.
+5. **The final chorus opens on the empty hall for 4.5 s (240.1–244.6, L and P).** This is the builder's L5, still in this render. After the key change nothing happens on screen. **Fix:** start on the IF (245) or a slow move toward the tapestry.
+6. **The long-table macro doesn't read (252.2–254.9 L).** A yellow scalloped cloth and blue legs are cut by the frame top above the outlines of the dead (the builder's L7). 9:16 reads better: a figure at a desk. **Fix:** frame the table whole, or drop to the outlines alone.
+7. **The hall shots are blown out (132.2–135.1 and 278–283, L and P).** The window glare washes the frame to haze and the tapestry is a sliver (K1, K2). **Fix:** less window bloom or exposure in those shots.
+8. **Clarity (minor, each brief):**
+   - **65–71 L:** the push into "…NUCLEAR WAR / AS ANYONE COULD SEE" crops it to "AR·WAR / SEE", so the line being unpicked doesn't read.
+   - **84–86 L:** a macro of huge stitched letters ("IT E…") with needles, under "But nobody's built it yet". A layperson can't tell what is being stitched or unpicked.
+   - **62–64 L:** "right about the dead": the dead are tiny grey lozenges along the hem in a wide shot.
+   - **143–147, L and P:** the back of the tapestry, with mirrored "THEY ARE THE ONLY ONE". Nothing says we're behind it, so the mirrored text can read as a glitch. A caption or a visible turn round would help.
+   - **212–213:** "Let what comes find us doing human things". Nothing in the vignette is the thing that comes (the bomb in Lewis's line), and the shelf of balls over the couple is ambiguous.
+   - **7.2–8.0 L:** the placard comes in on the cut with its title touching the top, then eases down.
+   - **161–162 L:** THEY WERE NOT ALONE is a thin gold strip across the far wall in the wide (the builder's L3; a landed fix may change it).
+   - **9:16:** the long stitched captions are cut by both edges (24–29 P, "…GHT ATTENDA…"). The lyric label carries the meaning, so this is acceptable.
+
+### Clean
+- **Cameras:** no whips or pops in the 16:9 motion pass apart from 277.9. In 9:16 the only pops are the two placard jumps.
+- **The walk (35–37)** is a still frame with figures stitched one after another.
+- **The bridge vignettes (191–209)** are one calm glide with cuts.
+- **Flagged blends that are fine:**
+  - 147.87 is a lyric label's fade.
+  - 163.9 and 165.4 P are figures stepping out during a slow pan.
+  - 132.2 is the cut to the hall.
+- **Lyrics:** the lyric labels are readable at full size with a clear read-along. The key change's plain strip (236–239) is a deliberate switch.
+- **End card (286–291):** legible in both aspects.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | stitched figures, appliqué gold, the loom, the gallery |
+| Light & material | 4 / 4 | wool, linen, gilt read as real; the hall's window glare blows out (132, 278) |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 3 | calm; 277.9 stutter; 9:16 placard jumps (216.8, 234.8) |
+| Type | 4 / 4 | placards legible at full size both aspects |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | history stitched, unpicked and left unfinished: the film's argument in one object |
+| Lyrics | 4 / 4 | |
+| Clarity | 4 / 3 | a few macros don't read; 9:16 final payoff tiny |
+| Style | 5 / 5 | reads as a real embroidery in a real gallery |
+| Crispness | 3 / 3 | the 228 strobe |
+
+---
+
