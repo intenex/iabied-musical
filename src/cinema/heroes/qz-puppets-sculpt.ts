@@ -38,7 +38,8 @@ export type MouthName = (typeof MOUTH_SHAPES)[number];
 export const MOUTH_TWEENS = { A1: ['A', 0.5], A2: ['A', 0.75], E1: ['E', 0.6], O1: ['O', 0.55], smile1: ['smile', 0.5] } as const;
 
 interface MouthP {
-  /** jaw drop (rad), lip opening 0..1, width ×, corners up (+) / down (−), pucker 0..1, teeth showing, lower lip tucked (F) */
+  /** jaw drop (rad), lip opening 0..1, width ×, corners up (+) / down (−), pucker 0..1, teeth showing, lower lip tucked (F),
+   *  squareness 0..1 (an "ah": the upper lip flatter across, the lower lip a U, the opening wider than tall) */
   jaw: number;
   open: number;
   w: number;
@@ -47,19 +48,22 @@ interface MouthP {
   teethU: number;
   teethL: number;
   tuck: number;
+  sq: number;
 }
-const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, pucker: 0, teethU: 0, teethL: 0, tuck: 0, ...o });
+const MP = (o: Partial<MouthP>): MouthP => ({ jaw: 0, open: 0, w: 1, smile: 0, pucker: 0, teethU: 0, teethL: 0, tuck: 0, sq: 0, ...o });
 type KeyMouth = Exclude<MouthName, keyof typeof MOUTH_TWEENS>;
 /**
  * the key replacement mouths, per puppet. O is a rounded open mouth (lips a little forward), never a
- * pucker: a tiny kiss on every "o" read as a duck face at full size (polish pass 2026-10-23)
+ * pucker: a tiny kiss on every "o" read as a duck face at full size (polish pass 2026-10-23). A is a wide "ah"
+ * (`sq`): with the width under 0.9 and a lens-shaped opening taller than wide, every A read as a round O, so the
+ * puppets sang "oh" on every vowel (round 3, 2026-10-25: the hostess's A w 0.88, jaw 0.09; the skeptic's w 1.0, jaw 0.13)
  */
 const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
   hostess: {
     closed: MP({ smile: 0.25 }),
-    A: MP({ jaw: 0.09, open: 1, w: 0.88, smile: 0.2, teethU: 0.8 }),
-    E: MP({ jaw: 0.05, open: 0.65, w: 1.03, smile: 0.5, teethU: 1, teethL: 0.9 }),
-    O: MP({ jaw: 0.08, open: 0.95, w: 0.82, pucker: 0.15, teethU: 0.35, teethL: 0.2 }),
+    A: MP({ jaw: 0.075, open: 1, w: 1.1, smile: 0.15, teethU: 0.8, sq: 1 }),
+    E: MP({ jaw: 0.045, open: 0.6, w: 1.1, smile: 0.5, teethU: 1, teethL: 0.9, sq: 0.6 }),
+    O: MP({ jaw: 0.08, open: 0.9, w: 0.8, pucker: 0.15, teethU: 0.35, teethL: 0.2 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.02, smile: 0.15, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.02, open: 0.3, w: 1.06, smile: 1, teethU: 1, teethL: 0.35 }),
     grim: MP({ w: 0.95, smile: -0.4 }),
@@ -67,10 +71,11 @@ const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
   skeptic: {
     closed: MP({ smile: -0.32 }),
     // (his mouths opened as far as hers in metres on a bigger, squarer face, so he talked behind a near-shut slit:
-    // review round 2; with FaceSpec.openK 1.6 and a wider mouth, the jaw drops on his open vowels)
-    A: MP({ jaw: 0.13, open: 1, w: 1.0, smile: -0.1, teethU: 0.8, teethL: 0.5 }),
-    E: MP({ jaw: 0.06, open: 0.7, w: 1.08, smile: 0.15, teethU: 1, teethL: 0.9 }),
-    O: MP({ jaw: 0.115, open: 1, w: 0.9, pucker: 0.1, teethU: 0.3, teethL: 0.25 }),
+    // review round 2; with FaceSpec.openK 1.6 and a wider mouth, the jaw drops on his open vowels. Round 3: the A
+    // wide and square, the O rounder and narrower, so the two read apart)
+    A: MP({ jaw: 0.1, open: 1, w: 1.18, smile: -0.05, teethU: 0.8, teethL: 0.5, sq: 1 }),
+    E: MP({ jaw: 0.055, open: 0.62, w: 1.15, smile: 0.15, teethU: 1, teethL: 0.9, sq: 0.6 }),
+    O: MP({ jaw: 0.1, open: 0.92, w: 0.8, pucker: 0.1, teethU: 0.3, teethL: 0.25 }),
     F: MP({ jaw: 0.015, open: 0.25, w: 1.0, tuck: 1, teethU: 1 }),
     smile: MP({ jaw: 0.012, open: 0.2, w: 1.12, smile: 0.85, teethU: 0.9 }),
     grim: MP({ w: 0.9, smile: -0.8 }),
@@ -79,7 +84,7 @@ const KEY_MOUTHS: Record<Kind, Record<KeyMouth, MouthP>> = {
 /** an in-between: k of the way from a to b (the teeth come in late, so a barely open mouth shows none) */
 function tweenMouth(a: MouthP, b: MouthP, k: number): MouthP {
   const l = (x: number, y: number) => x + (y - x) * k;
-  return { jaw: l(a.jaw, b.jaw), open: l(a.open, b.open), w: l(a.w, b.w), smile: l(a.smile, b.smile), pucker: l(a.pucker, b.pucker), teethU: b.teethU * k * k, teethL: b.teethL * k * k, tuck: l(a.tuck, b.tuck) };
+  return { jaw: l(a.jaw, b.jaw), open: l(a.open, b.open), w: l(a.w, b.w), smile: l(a.smile, b.smile), pucker: l(a.pucker, b.pucker), teethU: b.teethU * k * k, teethL: b.teethL * k * k, tuck: l(a.tuck, b.tuck), sq: l(a.sq, b.sq) };
 }
 /** every replacement mouth, per puppet: the keys and their in-betweens */
 export const MOUTHS: Record<Kind, Record<MouthName, MouthP>> = Object.fromEntries(
@@ -102,6 +107,16 @@ const MUZZLE_SOFT = { apple: 0.04, jaw: 0.045, skeptic: 0.04 };
 const FACE_AO = { strength: 0.16, floor: 0.5 };
 /** how far beyond the lip chains' surface the lip paint reaches (m) */
 const PAINT_REACH = 0.0011;
+/**
+ * THE INSIDE OF AN OPEN MOUTH (round 3, 2026-10-25). The teeth were a flat ellipsoid whose distance bound collapses
+ * off its axes, so in the region bake it claimed the upper lip (an open mouth lost its upper lip's red) and pale
+ * patches on the cheeks at the mouth corners (A, O, E, F, smile); and the carved opening's walls baked as skin, so
+ * a small opening ("And re-mem-") showed a pale gap and read as shut. Now the teeth are a rounded box (an exact
+ * distance) tucked up under the upper lip, painted like the lips, shown only from `min` teethU (a sliver: half
+ * height `h0` + `h1` × teethU, `tuck` of it hidden behind the lip, its front `back` behind the lip line), and the
+ * opening's walls are painted the mouth's dark (`innerReach` beyond the carve), so any opening reads as a dark gap.
+ */
+const MOUTH_INSIDE = { min: 0.3, h0: 0.0006, h1: 0.0009, tuck: 0.0012, back: 0.0072, depth: 0.0036, halfW: 0.5, innerReach: 0.0018 };
 /** how far inside the mouth box the field fades from the rest head to the mouth (m) */
 const MOUTH_FADE = 0.012;
 /** where the visible replacement-face seam runs (figure y), and how far forward it shows */
@@ -266,12 +281,13 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
     const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
     const ok = F.openK ?? 1;
-    const yu = F.my + 0.0024 + m.open * ok * 0.0032 * (1 - u * u) + m.smile * 0.0038 * u * u + bow;
+    // (sq: the upper lip lifts more evenly across and the lower lip drops as a U, so an "ah" opens wide, not round)
+    const yu = F.my + 0.0024 + m.open * ok * 0.0032 * Math.pow(1 - u * u, 1 - 0.45 * m.sq) + m.smile * 0.0038 * u * u + bow;
     const rU = F.ru * (0.25 + 0.75 * taper) + 0.0004;
     // each lip swells OUT of the surface (its centre sits behind it), so it reads as part of the face
     up.push([x, yu, zs - rU * 0.74]);
     ru.push(rU);
-    const yl = F.my - 0.0026 - m.open * ok * 0.0072 * Math.pow(1 - u * u, 0.7) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
+    const yl = F.my - 0.0026 - m.open * ok * 0.0072 * Math.pow(1 - u * u, 0.7 - 0.4 * m.sq) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
     const rL = F.rl * (0.25 + 0.75 * taper) + 0.0004;
     v.set(x, yl, zs - rL * 0.68 - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
@@ -280,13 +296,22 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
   const yu0 = up[(N - 1) / 2][1];
   const yl0 = lo[(N - 1) / 2][1];
   const cy = (yu0 + yl0) / 2;
-  if (m.open > 0.05 || m.jaw > 0.02) {
-    // the opening (soft-edged: the lips roll into the mouth), the dark inside, just a hint of upper teeth
+  const open = m.open > 0.05 || m.jaw > 0.02;
+  let carve: SDF | null = null;
+  let teeth: SDF | null = null;
+  if (open) {
+    // the opening (soft-edged: the lips roll into the mouth), the dark inside, a sliver of upper teeth
     const ry = Math.max(0.001, (yu0 - yl0) / 2 - 0.0016);
-    T.sub(ellipsoid([0, cy, F.mz - 0.006], [hw * 0.72, ry, 0.022]), 0.0032);
-    T.add(ellipsoid([0, cy - 0.001, F.mz - 0.019], [hw * 0.78, Math.max(ry * 1.35, 0.005), 0.008]), head, 0.005, R.inner);
-    // (never a very flat ellipsoid: its distance bound collapses far away and would claim the cheeks' paint)
-    if (m.teethU > 0) T.add(ellipsoid([0, yu0 - 0.0026, F.mz - 0.0082], [hw * 0.56, 0.0012 + 0.0007 * m.teethU, 0.0042]), head, 0.0016, R.teeth);
+    carve = ellipsoid([0, cy, F.mz - 0.006], [hw * (0.72 + 0.14 * m.sq), ry, 0.022]);
+    T.sub(carve, 0.0032);
+    T.add(ellipsoid([0, cy - 0.001, F.mz - 0.019], [hw * (0.78 + 0.1 * m.sq), Math.max(ry * 1.35, 0.005), 0.008]), head, 0.005, R.inner);
+    if (m.teethU >= MOUTH_INSIDE.min) {
+      const I = MOUTH_INSIDE;
+      const th = I.h0 + I.h1 * m.teethU;
+      const rU0 = ru[(N - 1) / 2];
+      teeth = box([0, yu0 - rU0 - th + I.tuck, F.mz - I.back], [hw * I.halfW, th, I.depth], th * 0.9);
+      T.add(teeth, head, 0.0012, R.teeth);
+    }
   } else {
     // closed: the parting line between the lips
     T.sub(ellipsoid([0, cy, F.mz - 0.002], [hw * 0.9, 0.0005, 0.007]), 0.0012);
@@ -313,6 +338,15 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const reach = PAINT_REACH * (0.35 + 0.65 * Math.sqrt(1 - u * u));
     return Math.min(lipU(x, y, z), lipL(x, y, z)) - reach;
   }, 0);
+  // the teeth, then the opening's walls (after the lips: each paints only the skin left over)
+  if (teeth) {
+    const tf = teeth;
+    T.paint(R.teeth, (x, y, z) => tf(x, y, z) - 0.0004, 0);
+  }
+  if (carve) {
+    const cf = carve;
+    T.paint(R.inner, (x, y, z) => (z > F.mz + 0.004 ? 1 : cf(x, y, z) - MOUTH_INSIDE.innerReach), 0);
+  }
 }
 
 // ====================================================================== THE HOSTESS
