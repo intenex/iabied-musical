@@ -102,6 +102,12 @@ const K_B3_SETTLE = 0.06;
  *  the boxed mind, his own hands raised; on "It", "even", "hands" a shake of the raised hand (rad: shoulder,
  *  elbow), dying away */
 const K_SHAKE: [number, number] = [0.07, 0.16];
+/** K: the near arm's angles [shoulder, elbow] (rad) for the point at the boxed mind and for showing his own hand on
+ *  "It doesn't even have hands!": the upper arm forward at chest height and the forearm up, so the hand stands in
+ *  front of his face at brow height and his mouth stays clear while he sings (round 2 raised the upper arm to 2.35,
+ *  across his mouth and chin, and the speech scroll sat on his elbow: 173.6-175.6, both aspects) */
+const K_POINT: [number, number] = [1.4, 0.05];
+const K_SHOW: [number, number] = [1.42, 1.5];
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -401,7 +407,7 @@ const section: CinemaSection = {
       face: -1,
       lean: -0.06 * scoff + 0.03 * pointing,
       head: -0.1 * scoff,
-      arm: [lerp(lerp(base.arm![0], 0.6, scoff), lerp(1.4, 2.35 + wig * K_SHAKE[0], wave / Math.max(lift, 1e-4)), lift), lerp(lerp(base.arm![1], 1.7, scoff), lerp(0.05, 0.75 - wig * K_SHAKE[1], wave / Math.max(lift, 1e-4)), lift)],
+      arm: [lerp(lerp(base.arm![0], 0.6, scoff), lerp(K_POINT[0], K_SHOW[0] + wig * K_SHAKE[0], wave / Math.max(lift, 1e-4)), lift), lerp(lerp(base.arm![1], 1.7, scoff), lerp(K_POINT[1], K_SHOW[1] - wig * K_SHAKE[1], wave / Math.max(lift, 1e-4)), lift)],
       backArm: [base.backArm![0], base.backArm![1]],
       stride: 0.16,
       hold: 'none',
