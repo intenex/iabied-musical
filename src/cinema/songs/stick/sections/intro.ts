@@ -53,8 +53,9 @@ const FLINT = [3.58, 4.22, 4.87];
 /** I1: the fire catches on the drum (the take's kick at 6.26) and the circle opens over CIRCLE_OPEN s */
 const CATCH = 6.26;
 const CIRCLE_OPEN = 2.4;
-/** I1: the camera starts its pull back this long before the catch */
-const PULL_LEAD = 0.4;
+/** I1: the camera starts its pull back this long before the catch (it's barely moving until the fire catches; it
+ *  lands on the cut to "Fifteen"). Round 3: 0.4 -> 0.8, the 9:16 pull-back peaked at 79 px/frame (16:9 50) */
+const PULL_LEAD = 0.8;
 /** I1: the macro on the cold brazier, then the wide it pulls back to (landscape l / portrait p) */
 const I1_MACRO = { l: { pos: new THREE.Vector3(0.56, 0.8, 0.8), tgt: new THREE.Vector3(0, 0.63, 0), fov: 32 }, p: { pos: new THREE.Vector3(0.5, 0.84, 0.95), tgt: new THREE.Vector3(0, 0.66, 0), fov: 48 } };
 const I1_WIDE = { l: { pos: new THREE.Vector3(1.9, 1.6, 6.4), tgt: new THREE.Vector3(-0.4, 1.0, -3.0), fov: 38 }, p: { pos: new THREE.Vector3(1.4, 1.75, 7.6), tgt: new THREE.Vector3(-0.3, 1.2, -3.0), fov: 58 } };

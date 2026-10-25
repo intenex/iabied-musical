@@ -103,9 +103,12 @@ const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
 /** C: the rise lands (looking straight down) this long before "game", so the square holds before the tilt */
 const RISE_EARLY = 0.15;
-/** D: the tilt out to the horizon starts TILT_LEAD before "How"¹ and lands TILT after it (one unhurried move) */
+/** D: the tilt out to the horizon starts TILT_LEAD before "How"¹ and lands TILT after it (one unhurried move; it
+ *  settles as the first line strikes HOW on "How"²). The lens's own pitch is eased (its direction turned on a great
+ *  circle), not the aim point's place: easing the aim point 260 m out bunched the turn into its first half
+ *  (round 3: peak 64 px/frame 16:9, 81 9:16 with TILT 1.35) */
 const TILT_LEAD = 0.4;
-const TILT = 1.35;
+const TILT = 2.0;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
 const POOL = { r: 6.9, amt: 0.0 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
@@ -115,10 +118,14 @@ const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
 const RISE_H = 82;
-/** C: the part of the rise (fractions) over which the crane's elevation and bearing ease to the overhead, and
- *  over which the lens turns from the sea onto the lit square, after which it stays on it */
+/** C: the part of the rise (fractions of its eased progress) over which the crane's elevation and bearing ease to
+ *  the overhead; and the part of the rise's CLOCK (fractions of its time, from "You"¹) over which the lens turns
+ *  from the sea onto the lit square, after which it stays on it. Round 3: the turn ran on the eased progress
+ *  ([0, 0.5]), which held it back until the crane was moving fast: the skeptic sank in frame, then the horizon
+ *  flicked up past him (213.0-213.7, 59 px/frame 16:9, 88 9:16); on its own clock it turns as the crane lifts and he
+ *  stays near the frame's middle */
 const RISE_ELEV = 0.8;
-const RISE_TILT: [number, number] = [0.0, 0.5];
+const RISE_TILT: [number, number] = [0.05, 0.6];
 /** C: focus racks from the skeptic to the fire and the aperture closes over this part of the rise */
 const RACK_R: [number, number] = [0.12, 0.4];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
@@ -225,7 +232,8 @@ const convSpecs = (): StickSpec[] =>
     return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
-const riseK = (t: number) => minJerk(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
+const riseClock = (t: number) => seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY);
+const riseK = (t: number) => minJerk(riseClock(t));
 /** D: the tilt to the horizon 0..1 */
 const tiltK = (t: number) => minJerk(seg(t, T.how1 - TILT_LEAD, T.how1 + TILT));
 const revealK = (t: number) => {
@@ -309,12 +317,21 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const d0 = c0.tgt.clone().sub(c0.pos);
   const d1 = c1.tgt.clone().sub(c1.pos);
   const look = F.clone().sub(pos).normalize();
-  const dir = d0.clone().normalize().lerp(look, minJerk(seg(r, RISE_TILT[0], RISE_TILT[1]))).normalize();
+  const dir = d0.clone().normalize().lerp(look, minJerk(seg(riseClock(t), RISE_TILT[0], RISE_TILT[1]))).normalize();
   const tgt = pos.clone().addScaledVector(dir, lerp(d0.length(), d1.length(), r));
   let fov = lerp(c0.fov, c1.fov, smooth(r));
   const k = tiltK(t);
-  pos.lerp(d.pos, k);
-  tgt.lerp(d.tgt, k);
+  if (k > 0) {
+    const dirC = tgt.clone().sub(pos);
+    const lenC = dirC.length();
+    dirC.divideScalar(lenC);
+    const dirD = d.tgt.clone().sub(d.pos);
+    const lenD = dirD.length();
+    dirD.divideScalar(lenD);
+    const turn = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), new THREE.Quaternion().setFromUnitVectors(dirC, dirD), k);
+    pos.lerp(d.pos, k);
+    tgt.copy(pos).addScaledVector(dirC.applyQuaternion(turn), lerp(lenC, lenD, k));
+  }
   fov = lerp(fov, d.fov, k);
   // E: swoop back down over the lit square (done by E_SWOOP after "You"), then sink slowly toward it as the
   //    lines close in
