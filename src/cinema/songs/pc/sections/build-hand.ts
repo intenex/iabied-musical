@@ -28,10 +28,12 @@ const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
 const SKIN = 0xc39a80;
 /** PRESS's thumb (ay-hand: metacarpal flex toward the palm, swing, roll; MCP and IP flex): raised and spread so it
  *  rides beside the cap, never into it (render/qa-contact.ts and build.ts poseHand's dome check prove it) */
-/** PRESS's fingers (rad: knuckle base + per finger, middle joint base + per finger, end joint): relaxed and a little
- *  curled, the pinky most, as a hand pressing down with its heel holds them (mv-14: they were straight, bent back a
- *  little at the knuckles: a flat board of fingers) */
-const PRESS_FINGERS = { mcp: [0.02, 0.05] as [number, number], pip: [0.3, 0.06] as [number, number], dip: 0.16 };
+/** PRESS's fingers (rad: knuckle base + per finger, middle joint base + per finger, end joint): relaxed and curled,
+ *  the pinky most, as a hand striking with its heel holds them (mv-14: they were straight, bent back a little at the
+ *  knuckles: a flat board of fingers; r3: still read as a flat hand lying on the cap from above, so curled more) */
+const PRESS_FINGERS = { mcp: [0.1, 0.06] as [number, number], pip: [0.46, 0.09] as [number, number], dip: 0.28 };
+/** a per-digit extra curl (rad, from apply()'s `curl`) spreads over the three joints in these shares (knuckle, middle, end) */
+const CURL_SHARE = [0.45, 0.35, 0.2];
 const PRESS_THUMB = { flex0: -0.3, swing: -0.3, roll: -0.25, flex: [0.1, 0.07] as [number, number] };
 const POSES = (() => {
   const lift = restPose();
@@ -48,10 +50,10 @@ const POSES = (() => {
   return { lift, press };
 })();
 
-function mix(a: HandPose, b: HandPose, k: number): HandPose {
+function mix(a: HandPose, b: HandPose, k: number, curl?: number[]): HandPose {
   const P = clonePose(a);
   P.fingers.forEach((f, i) => {
-    f.flex = f.flex.map((x, j) => x + (b.fingers[i].flex[j] - x) * k) as [number, number, number];
+    f.flex = f.flex.map((x, j) => x + (b.fingers[i].flex[j] - x) * k + (curl?.[i] ?? 0) * CURL_SHARE[j]) as [number, number, number];
     f.yaw = a.fingers[i].yaw + (b.fingers[i].yaw - a.fingers[i].yaw) * k;
   });
   const ta = a.thumb, tb = b.thumb;
@@ -155,11 +157,12 @@ export class OperatorHand {
     return { pos: o.at.clone().sub(c), quat };
   }
 
-  /** pose the hand (pose 0..1 LIFT → PRESS) with its root at pos/quat */
-  apply(pos: THREE.Vector3, quat: THREE.Quaternion, pose: number, visible = true) {
+  /** pose the hand (pose 0..1 LIFT → PRESS) with its root at pos/quat; `curl` adds a curl per digit (rad, [index,
+   *  middle, ring, pinky, thumb]; the thumb's is ignored): fingers opening in flight, trailing an impact */
+  apply(pos: THREE.Vector3, quat: THREE.Quaternion, pose: number, visible = true, curl?: number[]) {
     this.group.visible = visible;
     if (!visible) return;
-    const F = boneFrames(mix(POSES.lift, POSES.press, pose));
+    const F = boneFrames(mix(POSES.lift, POSES.press, pose, curl));
     this.frames = F;
     this.bones.forEach((b, i) => {
       b.matrix.copy(F[i]);

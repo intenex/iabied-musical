@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
-import { minJerk, springStep, springKick, easeIO } from '../../../kit/motion.ts';
+import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
 import { ROOM as ROOM_LOOK, MANUAL } from '../look.ts';
 import { SHARED, BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
@@ -179,6 +179,67 @@ const SHOT_LIGHT: Partial<Record<ShotId, { lux: number; angle: number }>> = {
   S9: { lux: 1.3, angle: 0.5 },
   S11: { lux: 1.5, angle: 0.32 },
 };
+/** S8 the EMERGENCY STOP's hand (mv-14 r3; review-b: it swiped in, its fingers dragged through the half-open guard
+ *  onto the dome, then it lay flat on the cap for a second). Now: a reach that lands soft on the guard's lip, the
+ *  fingers flip the guard up and clear (it swings on open by itself), the hand rises and cocks over the dome, then the
+ *  heel strikes it, the dome bottoms out on "stop!", the weight goes in and settles. Seconds, keyed to the words
+ *  ("Press", "stop!"); metres for the rest. */
+const ESTOP_HAND = {
+  /** the reach starts this long before "Press" (off the right of the frame) and lands on the guard's lip this long after */
+  reachFrom: 0.32,
+  reachLand: 0.2,
+  /** where the reach starts, from the lip (m: toward the operator, up off the desk, to the right) and its arc's rise */
+  reachOff: [0.15, 0.05, 0.17] as [number, number, number],
+  reachArc: 0.025,
+  /** the fingers flick the lip up for this long, to this share of the guard's swing; it flies on open from there
+   *  (a short flick, so the fingers let go in front of the dome, never over it) */
+  liftDur: 0.26,
+  liftTo: 0.28,
+  /** after letting go the hand first comes up and back off the lip (m: up off the desk, toward the operator) by this
+   *  long after the flick (s), carrying on with this share of the lip's speed, then goes over the dome */
+  clearUp: [0.045, 0.02] as [number, number],
+  clearAt: 0.16,
+  clearCarry: 0.5,
+  /** the guard's own swing after the fingers let go (Hz, damping ratio) */
+  swing: [2.0, 0.7] as [number, number],
+  /** the cocked hand: the heel this high over the dome (m), the wrist bent back (rad, fingers up) */
+  poiseH: 0.075,
+  cock: 0.4,
+  /** after letting go the hand turns heel-down within this share of the rise (so the hooked fingers never point down
+   *  at the dome) */
+  poiseTurn: 0.55,
+  /** a beat held cocked, then the strike (accelerating down), touching the dome `touch` before "stop!" (the dome then
+   *  bottoms out on "stop!") */
+  hang: 0.06,
+  strike: 0.17,
+  touch: 0.06,
+  /** after the touch: the wrist's lean as the weight goes in (rad), its squash on the impact (rad), the heel's small
+   *  recoil (m) and the fingers' trailing curl (rad) */
+  lean: 0.05,
+  squash: 0.07,
+  recoil: 0.0015,
+  trail: 0.16,
+};
+/** S8's camera: its direction in the desk's frame per aspect (right along the board, the desk's normal, down the desk
+ *  toward the operator: low from the front-left, 30–40° over the desk so the strike's height reads), the aim between the e-stop (0)
+ *  and its plate (1) lifted off the desk (m), the subject's size (m, w × h) per aspect, the share of the frame kept
+ *  under it for the lyric, the lens, the slow push (share of the distance) and the aperture (mv-14 r3: it looked
+ *  straight down, so the cocked hand and the strike read as a flat hand lying on the cap) */
+const S8_CAM = {
+  dir: [-0.5, 0.6, 0.62] as [number, number, number],
+  dirP: [-0.5, 0.5, 0.7] as [number, number, number],
+  plate: 0.5,
+  up: 0.085,
+  size: [0.9, 0.5] as [number, number],
+  sizeP: [0.32, 0.56] as [number, number],
+  plateP: 0.3,
+  upP: 0.1,
+  low: 0.05,
+  lowP: 0.1,
+  fov: 30,
+  push: 0.05,
+  aperture: 0.004,
+};
 /** shutter for the whips (S6, S7) and the drop's hit */
 const SHUTTER_FAST = 0.3;
 /** grade: the night (cool), the alarm's red wash, the drop's exposure (the white-hot core must keep its form) */
@@ -274,13 +335,25 @@ function chartAt(T: BuildTimes, t: number) {
   const v = 0.12 + 0.84 * Math.log(p / 0.3) / Math.log(1.05 / 0.3);
   return Math.min(0.96, Math.max(0.04, v + noise1(t * 7, 3) * 0.006 + noise1(t * 23, 5) * 0.003));
 }
-/** the guarded EMERGENCY STOP's guard 0..1: flicked up by the fingers on "Press" (they carry it LIFT_DUR), then it
- *  swings the rest of the way open on its own */
-const LIFT_DUR = 0.22;
+/** the guarded EMERGENCY STOP's guard 0..1: the fingers take its lip just after "Press" and carry it up (slow as they
+ *  take its weight, quicker into the flick), then it flies on open with the speed they gave it and settles against its
+ *  stop (a damped swing; C1 at the hand-off) */
 function guardAt(T: BuildTimes, t: number) {
-  if (t < T.press) return 0;
-  if (t < T.press + LIFT_DUR) return 0.42 * easeIO(seg(t, T.press, T.press + LIFT_DUR), 2, 1.1);
-  return 0.42 + 0.58 * springStep(t, T.press + LIFT_DUR, 2.2, 0.55);
+  const E = ESTOP_HAND;
+  const t0 = T.press + E.reachLand, t1 = t0 + E.liftDur;
+  if (t < t0) return 0;
+  if (t < t1) {
+    const u = (t - t0) / E.liftDur;
+    return E.liftTo * (0.5 * u * u + 0.5 * minJerk(u));
+  }
+  const w = 2 * Math.PI * E.swing[0], z = E.swing[1], wd = w * Math.sqrt(1 - z * z);
+  const x0 = E.liftTo - 1, v0 = E.liftTo / E.liftDur, a = t - t1;
+  return 1 + Math.exp(-z * w * a) * (x0 * Math.cos(wd * a) + ((v0 + z * w * x0) / wd) * Math.sin(wd * a));
+}
+/** the red cap pushed in 0..1: from the heel's touch, decelerating as it bottoms out on "stop!" (latched after) */
+function capPressAt(T: BuildTimes, t: number) {
+  const u = seg(t, T.stop - ESTOP_HAND.touch, T.stop);
+  return 1 - (1 - u) * (1 - u);
 }
 /** face-rod insertion (pc-core `rods`): pulled out across "So they pull out brake rods…", then the scram */
 function rodsAt(T: BuildTimes, t: number, i: number) {
@@ -534,7 +607,7 @@ const section: CinemaSection = {
       if (tk === undefined) return 0; // one of the 8 that stay
       return springStep(t, tk, 4, 0.45) * (1 - back);
     };
-    const press = t < T.stop - 0.06 ? 0 : t < T.stop ? (t - (T.stop - 0.06)) / 0.06 : 1;
+    const press = capPressAt(T, t);
     // after the hit the board's own lights brown out with the tubes (the white core is the light now): the alarm
     // beacons dimmer, the annunciator band and the curse sign low, so the hall behind the core reads dark, not busy
     const afterHit = t > T.drop + 0.4;
@@ -752,16 +825,21 @@ const section: CinemaSection = {
         break;
       }
       case 'S8': {
-        // from the front-left: the EMERGENCY STOP plate reads; the right hand comes in from the front-right
+        // low from the front-left, across the desk: the guard flipping up toward the board, the hand rising, cocked
+        // over the dome and striking down all read against the board behind; the EMERGENCY STOP plate in front; one
+        // slow push in
+        const C = S8_CAM;
         const es = room.anchor('estop');
         const plateAt = room.deskPoint(0, 0.86, 0);
-        const k = minJerk(u);
-        const a = fit(lerpV(es, plateAt, 0.3).addScaledVector(deskN, 0.02), V(-0.4, 0.8, 0.6), P ? 0.46 : 0.78, P ? 0.78 : 0.47, 30, A, 0.1);
-        // a slow drift right, toward the hand's side (no push: the cap and the plate both stay in the frame)
-        pos = a.pos.clone().add(V(0.05 * k, -0.01 * k, 0));
-        tgt = a.target.clone().add(V(0.02 * k, 0, 0));
-        fov = 30;
-        aperture = 0.004;
+        const zD = V(0, ROOM.board.deskFrontY - ROOM.board.faceY0, ROOM.board.deskFrontZ).normalize();
+        const cd = P ? C.dirP : C.dir;
+        const dir = V(cd[0], 0, 0).addScaledVector(deskN, cd[1]).addScaledVector(zD, cd[2]);
+        const [w, h] = P ? C.sizeP : C.size;
+        const a = fit(lerpV(es, plateAt, P ? C.plateP : C.plate).addScaledVector(deskN, P ? C.upP : C.up), dir, w, h, C.fov, A, P ? C.lowP : C.low);
+        pos = a.pos.clone().lerp(a.target, C.push * minJerk(u));
+        tgt = a.target;
+        fov = C.fov;
+        aperture = C.aperture;
         break;
       }
       case 'S8b':
@@ -1005,86 +1083,122 @@ const section: CinemaSection = {
 export default section;
 
 // ---------------------------------------------------------------- the hand at the EMERGENCY STOP (S8)
-/** the hand's approach starts this long before "Press" (from off the right of the frame) */
-const HAND_IN = 0.55;
-/** it hovers over the cap from here, then strikes it (heel first) so the cap is home exactly on "stop!" */
-const HAND_STRIKE = 0.3;
-const HAND_TOUCH = 0.06;
-/** how far the hand comes in from the right (0 = straight from the operator's side) */
-const HAND_FROM_RIGHT = 0.6;
+/** the hand's directions (world, built from the desk's frame): while it carries the guard's lip (taken this far right
+ *  of its middle, m, so the fingers lift it beside the dome, not over its front), the fingers point in toward the
+ *  board, to the left and down (the operator stands front-right), rolling up with the lip by this share of its swing; pressing, they lie off to the left across the desk (not toward the board, where the raised guard stands),
+ *  nearly level so the heel leads and the curled fingers clear the desk */
+const LIFT_DIR = { right: 0.6, down: 0.55, roll: 0.45, atX: 0.035 };
+const PRESS_DIR = { board: 0.35, down: 0.1 };
 function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
   const hand = st.hand;
   if (!on) {
     hand.group.visible = false;
     return;
   }
+  const E = ESTOP_HAND;
   const room = st.set.room;
   const yE = room.deskNormal();
   const zE = V(0, ROOM.board.deskFrontY - ROOM.board.faceY0, ROOM.board.deskFrontZ).normalize(); // down the desk, toward the operator
   const X = V(1, 0, 0);
   const hinge = room.anchor('estopHinge');
-  /** the guard's lower front edge (outer face) at time tt, and the fingers' direction riding it */
+  // the times: the reach, the lip carried up, the hand let go → cocked over the dome, held, the strike, the touch
+  const tR0 = T.press - E.reachFrom, tR1 = T.press + E.reachLand, tL1 = tR1 + E.liftDur;
+  const tTouch = T.stop - E.touch, tS0 = tTouch - E.strike, tP1 = tS0 - E.hang;
+  /** the guard's lower front edge (outer face) at time tt, and its angle */
   const edgeAt = (tt: number) => {
     const ang = -guardAt(T, tt) * 1.9;
-    const local = yE.clone().multiplyScalar(0.006).addScaledVector(zE, 0.159);
+    const local = yE.clone().multiplyScalar(0.006).addScaledVector(zE, 0.159).addScaledVector(X, LIFT_DIR.atX);
     return { p: hinge.clone().add(local.applyAxisAngle(X, ang)), ang };
   };
-  // the operator stands front-right: the hand reaches in forward and to the left, palm down, wrist high
-  const fingers0 = zE.clone().negate().addScaledVector(X, -HAND_FROM_RIGHT).addScaledVector(yE, -0.55).normalize();
+  const fingers0 = zE.clone().negate().addScaledVector(X, -LIFT_DIR.right).addScaledVector(yE, -LIFT_DIR.down).normalize();
   const back0 = yE.clone().addScaledVector(zE, 0.35).addScaledVector(X, 0.2).normalize();
+  /** the finger pads on the lip at time tt (the hand rolls up with it) */
   const atEdge = (tt: number) => {
     const e = edgeAt(tt);
-    return hand.solve({ pose: 0, contact: 'pads', at: e.p, fingers: fingers0.clone().applyAxisAngle(X, e.ang * 0.45), back: back0.clone().applyAxisAngle(X, e.ang * 0.45) });
+    const r = e.ang * LIFT_DIR.roll;
+    return hand.solve({ pose: 0, contact: 'pads', at: e.p, fingers: fingers0.clone().applyAxisAngle(X, r), back: back0.clone().applyAxisAngle(X, r) });
   };
-  // pressing: the fingers lie off to the left across the desk (not toward the board, where the raised guard stands)
-  const fingersP = X.clone().negate().addScaledVector(zE, -0.35).addScaledVector(yE, -0.3).normalize();
+  const fingersP = X.clone().negate().addScaledVector(zE, -PRESS_DIR.board).addScaledVector(yE, -PRESS_DIR.down).normalize();
   const backP = yE.clone().addScaledVector(zE, 0.45).addScaledVector(X, 0.55).normalize();
-  const capAt = () => room.anchor('estopCap');
-  const overCap = (gap: number) => hand.solve({ pose: 1, contact: 'heel', at: capAt().addScaledVector(yE, gap), fingers: fingersP, back: backP });
-  const tA0 = T.press - HAND_IN, tA1 = T.press, tB1 = T.press + LIFT_DUR, tD0 = T.stop - HAND_STRIKE, tTouch = T.stop - HAND_TOUCH;
+  const heelL = hand.point('heel', 1);
+  /** the pressing hand with its heel at `at`, the wrist bent back by `cock` (rad, + lifts the fingers) about the heel */
+  const heelFrame = (at: THREE.Vector3, cock: number) => {
+    const b = hand.solve({ pose: 1, contact: 'heel', at, fingers: fingersP, back: backP });
+    const quat = b.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), cock));
+    return { pos: at.clone().sub(heelL.clone().applyQuaternion(quat)), quat };
+  };
+  // the dome's top before it's pushed (room.update has already run for t: the anchor moves with the press)
+  const capTop0 = room.anchor('estopCap').addScaledVector(yE, capPressAt(T, t) * 0.016);
+  const cocked = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH), E.cock);
   let pos: THREE.Vector3, quat: THREE.Quaternion, pose = 0;
-  if (t < tA1) {
-    // in from the operator's side to the guard's front edge
-    const e = atEdge(tA1);
-    const u = easeIO(seg(t, tA0, tA1), 1.3, 2.4);
-    const from = e.pos.clone().addScaledVector(zE, 0.22).addScaledVector(yE, 0.1).add(V(0.3, 0, 0));
-    pos = from.lerp(e.pos, u).addScaledVector(yE, 0.03 * Math.sin(u * Math.PI));
+  const curl = [0, 0, 0, 0, 0];
+  if (t < tR1) {
+    // the reach: in from the operator's side on a low arc, a quick start and a long soft landing on the lip
+    const e = atEdge(tR1);
+    const from = e.pos.clone().addScaledVector(zE, E.reachOff[0]).addScaledVector(yE, E.reachOff[1]).addScaledVector(X, E.reachOff[2]);
+    const u = Math.max(0, move(t, tR0, tR1, { pIn: 1.7, pOut: 2.8 }));
+    pos = arc(from, e.pos, u, 0);
+    pos.addScaledVector(yE, E.reachArc * Math.sin(Math.PI * u));
     quat = e.quat;
-  } else if (t < tB1) {
-    // the fingers carry the guard's edge up
+    // the fingers open a little in flight and hook as they arrive
+    const open = -0.18 * Math.sin(Math.PI * Math.min(1, u * 1.1));
+    curl.fill(open);
+  } else if (t < tL1) {
+    // the fingers carry the lip up
     const e = atEdge(t);
     pos = e.pos;
     quat = e.quat;
-  } else if (t < tD0) {
-    // let go, over the cap, the fingers lift (heel leads)
-    const a = atEdge(tB1);
-    const b = overCap(0.05);
-    const u = easeIO(seg(t, tB1, tD0), 1.6, 2.2);
-    pos = a.pos.clone().lerp(b.pos, u).addScaledVector(yE, 0.05 * Math.sin(u * Math.PI));
-    quat = a.quat.clone().slerp(b.quat, u);
-    pose = u;
-  } else {
-    // the strike: accelerating down onto the cap, then riding it home, a small recoil
-    const fall = Math.pow(seg(t, tD0, tTouch), 2.2);
-    const recoil = 0.004 * springKick(t, T.stop, 6, 0.4);
-    const r = overCap(0.05 * (1 - fall) + recoil);
-    pos = r.pos;
-    quat = r.quat;
+  } else if (t < tS0) {
+    // let go: the guard flies on; the hand carries on with the lip's speed, rises over the dome and cocks back,
+    // turning heel-down as it goes; held a beat
+    const h = 1 / 240;
+    const a = atEdge(tL1), a0 = atEdge(tL1 - h);
+    const v = a.pos.clone().sub(a0.pos).multiplyScalar(1 / h);
+    pos = curveV3(Math.min(t, tP1), [
+      { t: tL1, p: a.pos, d: v.multiplyScalar(E.clearCarry) },
+      { t: tL1 + E.clearAt, p: a.pos.clone().addScaledVector(yE, E.clearUp[0]).addScaledVector(zE, E.clearUp[1]) },
+      { t: tP1, p: cocked.pos },
+    ]);
+    const tTurn = tL1 + E.poiseTurn * (tP1 - tL1);
+    quat = a.quat.clone().slerp(cocked.quat, easeIO(seg(t, tL1, tTurn), 1.6, 2.2));
+    pose = minJerk(seg(t, tL1, tTurn));
+    // the hooked fingers open as they let go (they trail the hand)
+    curl.fill(-0.12 * Math.sin(Math.PI * seg(t, tL1, tL1 + 0.3)));
+  } else if (t < tTouch) {
+    // the strike: accelerating down onto the dome, the wrist snapping through from cocked to just past straight; the
+    // fingers lag up a little
+    const u = seg(t, tS0, tTouch);
+    const e = Math.pow(u, 2.2);
+    const f = heelFrame(capTop0.clone().addScaledVector(yE, E.poiseH * (1 - e)), E.cock * (1 - e) - E.squash * 0.4 * e);
+    pos = f.pos;
+    quat = f.quat;
     pose = 1;
+    curl.fill(-0.1 * Math.sin(Math.PI * u));
+  } else {
+    // on the dome: the heel rides it down (it bottoms out on "stop!"), the wrist squashes through and the weight
+    // leans in; a small recoil off the latched cap, then it settles; the fingers trail on (they curl, spring back)
+    const a = t - tTouch;
+    const rec = E.recoil * Math.max(0, springKick(t, T.stop + 0.01, 5, 0.5));
+    const wrist = -E.squash * 0.4 * Math.exp(-a / 0.08) - E.squash * 0.6 * springKick(t, tTouch, 7, 0.5) - E.lean * minJerk(seg(a, 0, 0.35));
+    const f = heelFrame(room.anchor('estopCap').addScaledVector(yE, rec), wrist);
+    pos = f.pos;
+    quat = f.quat;
+    pose = 1;
+    for (let i = 0; i < 4; i++) curl[i] = E.trail * springKick(t, tTouch + 0.012 * i, 6, 0.35);
   }
   // seat the hand: whatever would sink into the guard (while the fingers carry its edge) or into the cap, collar or
-  // desk (while the heel presses) pushes the whole hand back out along that surface's normal, so the deepest part
-  // rests ON the surface (contact by construction; the thenar may be what presses the cap)
+  // desk (from then on) pushes the whole hand back out along that surface's normal, so the deepest part rests ON the
+  // surface (contact by construction; the thenar may be what presses the cap)
   const g = guardAt(T, t);
-  const lifting = t < tB1;
+  const lifting = t < tL1;
   const boxes = estopBoxes(room, yE, zE, X, g, room.anchor('estopCap'));
   const guardBoxes = boxes.filter((b) => b.name.startsWith('guard'));
   const restBoxes = boxes.filter((b) => !b.name.startsWith('guard'));
   const guardN = zE.clone().applyAxisAngle(X, -g * 1.9);
-  hand.apply(pos, quat, pose, true);
-  // while the fingers carry the edge, and just after they let go (the guard springs on up past them), clear the guard
+  hand.apply(pos, quat, pose, true, curl);
+  // while the fingers carry the edge, and just after they let go (the guard flies on up past them), clear the guard
   // along its front's normal; from then on clear the cap, collar and desk along the desk's normal
-  const stages: [Box[], THREE.Vector3][] = lifting || t < tB1 + 0.15 ? [[guardBoxes, guardN]] : [];
+  const stages: [Box[], THREE.Vector3][] = lifting || t < tL1 + 0.15 ? [[guardBoxes, guardN]] : [];
   if (!lifting) stages.push([restBoxes, yE]);
   // the red cap is a squashed dome (pc-room: a hemisphere of r 4.5 cm scaled 0.55 tall): checked as that shape, not its
   // inscribed box, whenever the hand is over it (mv-14: the thumb sank into the dome's rim, inside the old box)
@@ -1099,16 +1213,17 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
       }
       if (pen <= 0) break;
       pos = pos.clone().addScaledVector(dir, pen + 0.0003);
-      hand.apply(pos, quat, pose, true);
+      hand.apply(pos, quat, pose, true, curl);
     }
   // contact QA (render/qa-contact.ts; free outside it): the hand against the guard's four faces, the cap (its dome:
-  // a slab tangent to it under whichever part of the hand comes closest), the collar and the desk. The finger pads
-  // may rest on the guard's front edge and the heel on the cap (a hair).
+  // a slab tangent to it under whichever part of the hand comes closest), the collar and the desk; while the guard is
+  // still nearly shut, against its whole inside too (nothing may reach the dome through it). The finger pads may rest
+  // on the guard's front edge and the heel on the cap (a hair).
   contactCheck(
     'build estop',
     t,
     () => hand.spheres(),
-    () => [...estopBoxes(room, yE, zE, X, guardAt(T, t), room.anchor('estopCap')), dome.slabUnder(hand.spheres())],
+    () => [...estopBoxes(room, yE, zE, X, g, room.anchor('estopCap'), g < ESTOP_SHUT), dome.slabUnder(hand.spheres())],
     {
       tol: 0.0006,
       allow: [
@@ -1119,6 +1234,8 @@ function poseHand(st: St, T: BuildTimes, t: number, on: boolean) {
     },
   );
 }
+/** the guard counts as shut (its inside checked as solid in the contact QA) below this share of its swing */
+const ESTOP_SHUT = 0.3;
 
 /** the EMERGENCY STOP's red dome (pc-room: a hemisphere of radius ESTOP_DOME.r scaled ESTOP_DOME.sy tall, its top at
  *  the estopCap anchor): a signed distance (first order, metres) and, for the contact QA, a thin slab tangent to the
@@ -1160,7 +1277,7 @@ function estopDome(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X:
 
 /** the EMERGENCY STOP's parts as oriented boxes (A's geometry in pc-room.ts: the guard hinged at estopHinge, the
  *  cap's top at estopCap, the collar on the desk), for the contact QA */
-function estopBoxes(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X: THREE.Vector3, guard: number, capTop: THREE.Vector3): Box[] {
+function estopBoxes(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X: THREE.Vector3, guard: number, capTop: THREE.Vector3, inside = false): Box[] {
   const basis = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, yE, zE));
   const hingeObj = new THREE.Object3D();
   hingeObj.position.copy(room.anchor('estopHinge'));
@@ -1180,5 +1297,7 @@ function estopBoxes(room: PcSet['room'], yE: THREE.Vector3, zE: THREE.Vector3, X
     boxOf(capObj, { x: 0.064, y: 0.022, z: 0.064 }, 'cap', { x: 0, y: -0.011, z: 0 }),
     boxOf(deskObj, { x: 0.1, y: 0.02, z: 0.1 }, 'collar', { x: 0, y: 0.01, z: 0 }),
     boxOf(deskObj, { x: 1.2, y: 0.1, z: 1.0 }, 'desk', { x: 0, y: -0.05, z: 0 }),
+    // the space under the guard (QA only, while it's shut: a finger in there went through a face)
+    ...(inside ? [boxOf(hingeObj, { x: 0.152, y: 0.066, z: 0.144 }, 'guard-inside', { x: 0, y: 0.035, z: 0.075 })] : []),
   ];
 }
