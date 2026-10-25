@@ -15,7 +15,7 @@ import { PS } from '../palette.ts';
  *   hand.group.position / rotation    the GRIP (the gap between thumb and fingertip, where the piece's
  *                                     head goes) is at the group's origin; the forearm runs up +y, out +x
  *   hand.set({ open })                open 0..1 (the thumb swings away from the finger: 1 = reaching, 0 = gripping)
- * Size: HAND_LEN (grip to cuff) in board squares; scale the group to world.
+ * Size: HAND_LEN (fingertips to cuff) in board squares; scale the group to world.
  */
 
 export const HAND_LEN = 2.0;
@@ -24,10 +24,13 @@ const SKIN = '#B9703F';
 const SKIN_DEEP = '#93512C';
 const NAIL = '#EAD3AE';
 
-/** canvas size and the grip point (canvas px) */
+/** canvas size (px); the grip point is the middle of the gap between the index pad and the thumb, where the
+ *  piece's head goes (it was the underside of the fingertip, so the crown sat under the finger, not in the gap);
+ *  the hand's size is measured from the cuff to the fingertips (TIP_Y) */
 const CW = 900;
 const CH = 1100;
-const GRIP = { x: 262, y: 1000 };
+const GRIP = { x: 319, y: 950 };
+const TIP_Y = 1000;
 
 type Pt = [number, number];
 
@@ -221,8 +224,8 @@ export class CodexHand {
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / CW, 1 + pos.getY(i) / CH);
     uv.needsUpdate = true;
-    // grip at the origin, HAND_LEN from the grip to the cuff (canvas y 214)
-    const s = HAND_LEN / (GRIP.y - 214);
+    // grip at the origin, HAND_LEN from the fingertips to the cuff (canvas y 214)
+    const s = HAND_LEN / (TIP_Y - 214);
     geo.translate(-GRIP.x, GRIP.y, -7);
     geo.scale(s, s, s);
     geo.computeVertexNormals();

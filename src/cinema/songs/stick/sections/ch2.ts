@@ -11,7 +11,7 @@ import { ch2Times, type ChorusTimes } from './ch2-time.ts';
 import { CodexHand } from './ch2-hand.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { Ladder, LADDER, RUNG_SCALE, PoolLight, boardsReady, struck, hop, type InkPose } from '../../../heroes/ps-boards.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { minJerk, move, springStep } from '../../../kit/motion.ts';
 import { softHit } from './kick.ts';
 
 /**
@@ -80,12 +80,25 @@ const C_PIECE = 'd1';
 const C_FROM = new THREE.Vector3(LADDER.chess.x - 4.4, 1.6, 2.2);
 /** C: lines already ruled across the velvet on "game", toward every board (per board) */
 const AHEAD_PER = 3;
-/** C: the hand's reach (world, from off frame to the piece) and its size (× board squares) */
+/** C: the hand's reach (world, from off frame up-right to the piece): it comes in on an arc whose sideways part
+ *  dies first, so the last of it is a straight drop and the crown enters the gap between finger and thumb from
+ *  below (a slide in from the side swept the finger across the crown); HAND_OVER is its landing's overshoot */
 const HAND_REACH = 0.9;
-/** C: the grip's height above the square when it closes on the queen's head (squares) */
-const HAND_GRIP_H = 1.02;
-/** C: the hand's depth relative to the queen (world m; negative = behind it) */
-const HAND_Z = -0.07;
+const HAND_OVER = 0.02;
+/** C: the hand card sits this far (squares) in front of the queen's crown along the lens's line of sight; it
+ *  flinches back RECOIL_LAG s after the line lands, a spring of RECOIL_HZ */
+const HAND_FRONT = 0.18;
+/** C: where on the queen the grip closes (a fraction of its height: the band under the crown), taken from the
+ *  queen standing on its square, so the hand never follows it down when it topples after the strike */
+const CROWN_H = 0.82;
+const RECOIL_LAG = 0.03;
+const RECOIL_HZ = 2.6;
+/** C: the flinch's travel (world: right, up; back along the arm), and the hand's retreat the way it came, off
+ *  the board, starting RETREAT_LAG s after the line lands and taking RETREAT s: it never parks with another
+ *  piece's head in its grip (a hover after the flinch framed the pawn behind the queen) */
+const RECOIL: [number, number] = [0.26, 0.16];
+const RETREAT_LAG = 0.12;
+const RETREAT = 1.0;
 /** D: the cards' height (squares), where they lie on the board, and the squares they cover (their pieces step off) */
 const HOW_SIZE = 1.45;
 const HOW_SIZE_P = 1.05;
@@ -378,13 +391,21 @@ const section: CinemaSection = {
     // ---- F: a small pool closing on the empty square
     W.pool.set({ at: onChess(E_TO), light: s === 'F' ? 1 : 0, radius: lerp(F_POOL[0], F_POOL[1], smooth(seg(t, T.how3, T.t1))), height: 5, sub, time: t, beam: 0.4 });
     // ---- C: the hand reaches for its queen; the line gets there first
-    // the grip settles round the queen's head by "know", hovers (choosing), and jerks back when the line lands
-    const reach = easeOutBack(seg(t, T.you1 - C_LEAD, T.know1 + 0.2), 0.9);
-    const recoil = smooth(seg(t, T.allowed1, T.allowed1 + 0.25)) * (1 - 0.4 * smooth(seg(t, T.allowed1 + 0.4, T.game)));
-    const grip = onChess(C_PIECE, HAND_GRIP_H);
-    // (just behind the queen's crown, so the crown shows in the grip between finger and thumb)
-    W.hand.group.position.copy(grip).add(V(HAND_REACH * (1 - reach) + 0.12 * recoil, 0.55 * HAND_REACH * (1 - reach) + 0.22 * recoil, HAND_Z));
-    W.hand.group.rotation.set(0, -0.12, 0.12 * (1 - reach) - 0.08 * recoil + 0.02 * Math.sin(t * 2.2));
+    // the hand comes down and settles on the queen's crown by "know" (a soft landing, a touch of overshoot),
+    // holds it (choosing), flinches back along the arm when the line lands (a startle: fast, overshoots), and
+    // withdraws the way it came while the queen falls
+    const reach = move(t, T.you1 - C_LEAD, T.know1 + 0.15, { over: HAND_OVER, settle: 0.3, pIn: 1.6, pOut: 2.8 });
+    const away = 1 - reach + move(t, T.allowed1 + RETREAT_LAG, T.allowed1 + RETREAT_LAG + RETREAT, { pIn: 1.5, pOut: 1.8 });
+    const recoil = springStep(t, T.allowed1 + RECOIL_LAG, RECOIL_HZ, 0.5);
+    // the grip on the crown AS THE CAMERA SEES IT: the hand card sits HAND_FRONT nearer the lens than the crown,
+    // on the line from the lens to it, so the crown shows in the gap between finger and thumb (never a piece behind)
+    const queen = chess().game.piece(C_PIECE);
+    queen.group.updateWorldMatrix(true, false);
+    const crown = queen.group.localToWorld(V(0, queen.geo.top * CROWN_H, 0));
+    const lens = camFor(ctx, 'C', t, sub.frameT).pos;
+    const grip = crown.clone().addScaledVector(lens.clone().sub(crown).normalize(), HAND_FRONT * SQ);
+    W.hand.group.position.copy(grip).add(V(HAND_REACH * away * Math.abs(away) + RECOIL[0] * recoil, 0.55 * HAND_REACH * away + RECOIL[1] * recoil, 0));
+    W.hand.group.rotation.set(0, -0.12, 0.12 * away * Math.abs(away) - 0.08 * recoil);
     W.hand.group.visible = s === 'C';
     // ---- D: the question on the squares
     W.how.group.visible = s === 'D';
