@@ -241,7 +241,11 @@ interface Cam {
   ap: number;
   roll?: number;
 }
-function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+/** C's cut to the wide on "right" (inside shot C) is picked on the FRAME's time (`frameT`), like the shot cuts: a
+ *  pick on the sub-frame's time put both framings in the cut frame (47.167: the two close nests ghosting over the
+ *  receding arc for one frame, both aspects) */
+const C_WIDE_CUT = () => T.right - CUT_LEAD;
+function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
   const P = ctx.cin.portrait;
   const a = shotStart(s);
   const b = shotEnd(s);
@@ -269,9 +273,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // truck along the arc behind each nest as it lights; aim and focus rack to it; on "right" ease back
       // and rack up to the word in the sky
       const nt = nestTimes();
-      if (t >= T.right - CUT_LEAD) {
+      if (frameT >= C_WIDE_CUT()) {
         // the wide: the arc of glowing nests receding to RIGHT
-        const kw = easeInOutCubic(seg(t, T.right - CUT_LEAD, b));
+        const kw = easeInOutCubic(seg(t, C_WIDE_CUT(), b));
         const w0 = (P ? C_WIDE.p : C_WIDE.l).clone();
         const wt = (P ? C_WIDE_TGT.p : C_WIDE_TGT.l).clone();
         const wpos = C_AT.clone().add(w0.lerp(wt, C_WIDE_PUSH * kw * 0.25));
@@ -378,7 +382,7 @@ const section: CinemaSection = {
       W.her.poseBlend(herLie, { ...herLie, look: rest.himHead }, herTurn);
     }
     // ---- camera (the skies ride on it)
-    const cam = camFor(ctx, s, t);
+    const cam = camFor(ctx, s, t, sub.frameT);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap, roll: cam.roll });
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
     if (dbg) {
