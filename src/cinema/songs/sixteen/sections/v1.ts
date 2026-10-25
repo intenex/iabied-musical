@@ -93,7 +93,9 @@ const S6_CAM = {
   l: { line: 3, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.23), fov: 24 },
   p: { line: 3, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.28), fov: 44 },
 };
-/** S6: how softly the camera follows the sum up the paper (s each side of a Hann window) */
+/** S6: how softly the camera follows the sum up the paper (s each side of a Hann window). The window never looks
+ *  back past the cut ("fourteen"): a follow that averaged the line's pre-cut path opened the shot tilting down
+ *  8 mm and bouncing back up (11 px a frame on the cut, round 3) */
 const SUM_FOLLOW = 1.0;
 /** the sum's print speed (characters a second) and where it starts (column) */
 const SUM_CPS = 230;
@@ -310,7 +312,7 @@ const section: CinemaSection = {
       // an operator's soft follow of that line (SUM_FOLLOW s each side): the sum stays framed through the feeds and
       // the tear-off lift, with no jerk (the camera used to ride every step of the paper exactly)
       const ln = st.sumJobs.first + c.line;
-      const tgt = softFollow((tt) => log.linePoint(ln, tt, c.col), t, SUM_FOLLOW);
+      const tgt = softFollow((tt) => log.linePoint(ln, Math.max(tt, a), c.col), t, SUM_FOLLOW);
       const drift = glide(seg(t, a, b));
       const pos = tgt.clone().add(c.off).add(V(0.01 * drift, -0.01 * drift, -0.025 * drift));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });

@@ -71,6 +71,10 @@ const P4_CAM = {
   l: { pos: new THREE.Vector3(0.6, 2.2, -27), a: new THREE.Vector3(-1, 3.5, -44), b: new THREE.Vector3(0, 9.6, -37), fov: 50 },
   p: { pos: new THREE.Vector3(0.5, 2.2, -27), a: new THREE.Vector3(-1, 3.8, -44), b: new THREE.Vector3(0, 9.6, -36), fov: 74 },
 };
+/** P4: how the tilt and the rise start after "be" (easeIO's power: 1 = at full speed on the first frame). They used
+ *  the push's linear start and jumped from still to 6 px a frame in one frame (round 3); the push keeps it, since
+ *  it carries P3's speed on */
+const P4_TILT_IN = 2.2;
 
 // ---------------------------------------------------------------- state
 interface St {
@@ -159,9 +163,11 @@ const section: CinemaSection = {
       cin.shot(pos, c.a, { fov: c.fov, aperture: 0.015, focus: 12 });
     } else {
       const c = P4_CAM[k];
+      // the push carries on from P3 at its speed (a linear start); the tilt and the rise ease in from rest
       const u = move(t, a, b - 0.4, { pIn: 1, pOut: 1.8 });
-      const tgt = c.a.clone().lerp(c.b, u);
-      const pos = c.pos.clone().add(V(0, 0.6 * u, -1.5 * u));
+      const lift = move(t, a, b - 0.4, { pIn: P4_TILT_IN, pOut: 1.8 });
+      const tgt = c.a.clone().lerp(c.b, lift);
+      const pos = c.pos.clone().add(V(0, 0.6 * lift, -1.5 * u));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.015, focus: 12 });
     }
 
