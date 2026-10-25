@@ -5,7 +5,7 @@ import { NIGHT_GRADE } from '../../../heroes/cn-world.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
 import { chorusWorld, hideAll, HOME, type World } from './ch-set.ts';
-import { poseShot, CUT_LEAD, HERE_PULL, HERE_GRASS, ARROWS_PULL, type Shot, type Span } from './ch-shots.ts';
+import { poseShot, CUT_LEAD, herePullEnd, HERE_GRASS, ARROWS_PULL, type Shot, type Span } from './ch-shots.ts';
 import { drawChorusHud } from './ch-hud.ts';
 
 /**
@@ -105,7 +105,7 @@ const section: CinemaSection = {
     // ch3: the constellation's stars fly in while it is drawn: a short shutter keeps them points
     if (S.T.v === 2 && sp.shot === 'name') return 0.22;
     // the pull-back tilts up: a shorter shutter keeps the stars points, not streaks
-    if (sp.shot === 'here' && t < sp.t0 + HERE_PULL + 1) return 0.22;
+    if (sp.shot === 'here' && t < sp.t0 + herePullEnd(S.T.v) + 1) return 0.22;
     return 0.45;
   },
   update(ctx, sub: SubFrame) {

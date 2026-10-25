@@ -77,6 +77,17 @@ const A_PATH = {
 const A_SHADOW = 0.7;
 /** A: the push in to the heap ends this long after "ninety-one" starts */
 const A_PUSH_END = 0.25;
+/**
+ * A: the push in to the heap is timed by the log of its distance to the heap (1), so the picture grows at an even
+ * rate and settles softly; timed in metres (0), the zoom bunched up as the lens neared the heap (round 3: 9:16
+ * peaked 58 px/frame at 104.8, 16:9 31). Values in between blend the two.
+ */
+const A_PUSH_LOG = 1;
+/** A: the push's ease: smooth() peaks at 1.5x its mean speed (easeInOutCubic, the crane's ease, peaks at 3x) */
+const A_PUSH_EASE = smooth;
+/** C: the tilt up to the sky turns the lens's view direction evenly (1); 0 eases the aim point instead, which bunched
+ *  the turn into its first half second (round 3: 48 px/frame in 9:16 at 117.6, 41 in 16:9) */
+const C_TILT_DIR = 1;
 /** A: where the first frame looks (festival-local): up at the big moon over the valley's lights */
 const A_SKY = V(-6, 5.5, -22);
 /** A: the storybook chip shows from t0 + CHIP_IN until this long after "ninety-one" */
@@ -322,10 +333,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'A': {
       // crane down from over the valley (the lights, the moon) to the crowd, then a slow push to the nest
       const k1 = easeInOutCubic(seg(t, a, T.but + A_CRANE));
-      const k2 = easeInOutCubic(seg(t, T.but + A_CRANE - 0.3, T.ninety + A_PUSH_END));
+      const k2 = A_PUSH_EASE(seg(t, T.but + A_CRANE - 0.3, T.ninety + A_PUSH_END));
       const k3 = smooth(seg(t, T.ninety + A_PUSH_END, b));
       const L = P ? A_PATH.p : A_PATH.l;
-      const pos = L[0].clone().lerp(L[1], k1).lerp(L[2], k2).lerp(L[3], k3).add(F);
+      // the push's fraction of the way from L[1] to L[2], timed so the heap's distance shrinks geometrically
+      const nestL = V(NEST_X, SLAB_TOP + 0.08, 0);
+      const d1 = L[1].distanceTo(nestL);
+      const d2 = L[2].distanceTo(nestL);
+      const f2 = lerp(k2, (d1 - d1 * Math.pow(d2 / d1, k2)) / (d1 - d2), A_PUSH_LOG);
+      const pos = L[0].clone().lerp(L[1], k1).lerp(L[2], f2).lerp(L[3], k3).add(F);
       // from the moon over the valley, tilting down onto the grand nest
       const t0 = F.clone().add(A_SKY);
       const tgt = t0.lerp(nest, k1).add(V(0, 0.02 * k2, 0));
@@ -359,7 +375,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const t1 = P ? histNestPos(4).add(V(0, 2.4, 0)) : ip.clone().addScaledVector(HIST_DIR, 12).add(V(0, 1.5, 0));
       const drift = HIST_DIR.clone().multiplyScalar(0.06 * smooth(seg(t, a, T.wont))).add(V(0, 0.03 * smooth(seg(t, a, T.wont)), 0));
       const pos = p0.add(drift).lerp(p1, up);
-      const tgt = t0.lerp(t1, up);
+      // the view turns from t0 to t1 at an even angular pace (the aim point's distance eases along with it)
+      const v0 = t0.clone().sub(pos);
+      const v1 = t1.clone().sub(pos);
+      const turn = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(v0.clone().normalize(), v1.clone().normalize()), up);
+      const tgtDir = pos.clone().add(v0.clone().normalize().applyQuaternion(turn).multiplyScalar(lerp(v0.length(), v1.length(), up)));
+      const tgt = t0.clone().lerp(t1, up).lerp(tgtDir, C_TILT_DIR);
       const near = ip.clone().add(V(0, INST_H * 0.5, 0));
       const focus = lerp(pos.distanceTo(histNestPos(1)), pos.distanceTo(histNestPos(4)), up);
       return { pos, tgt, fov: P ? lerp(54, 64, up) : lerp(40, 48, up), focus, ap: lerp(0.0016, 0.001, up) };

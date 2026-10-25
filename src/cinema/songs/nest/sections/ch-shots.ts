@@ -173,9 +173,19 @@ const BIRDS_INST_SHIFT = new THREE.Vector3(-0.14, 0, 0.1);
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
 const HERE3_CLEAR = [0.9, 0.4];
 /** ch3 HERE: the hand-over from the macro to the crane (s after the shot starts): one slow blend (it was 0.6-1.6,
- *  65 px/frame with a kink) */
-const HERE3_HANDOFF = [0.4, 2.2];
+ *  65 px/frame with a kink; then 0.4-2.2, 58 px/frame in 9:16; round 3: 0.3-3.6, one calm move) */
+const HERE3_HANDOFF = [0.3, 3.6];
 const HERE3_TILT = 0;
+/** ch3 HERE: the crane up and back starts this long after the shot starts and lasts this long (s; ch1/ch2 use
+ *  HERE_PULL from the shot's start). Round 3: 0.9 + 3.4 -> 0.6 + 4.6, so it rests ~0.8 s before the cut */
+const HERE3_PULL = { start: 0.6, len: 4.6 };
+/** ch3 HERE: the macro's push in on the instrument over its first 0.9 s (1 = holds still). It was 0.92: the lens
+ *  pushed in, then reversed into the pull-back (a fidget and a kink at 223.5) */
+const HERE3_MACRO_PUSH = 1;
+/** when a HERE shot's pull-back ends (s after the shot starts): the short shutter covers it (chorus.ts) */
+export function herePullEnd(v: number) {
+  return v === 2 ? HERE3_PULL.start + HERE3_PULL.len : HERE_PULL;
+}
 const HERE3_CAM = {
   land: [new THREE.Vector3(-0.1, 0.42, 0.95), new THREE.Vector3(-0.36, 0.17, 0.32)],
   port: [new THREE.Vector3(-0.15, 0.52, 1.15), new THREE.Vector3(-0.36, 0.2, 0.32)],
@@ -667,7 +677,7 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
   W.warm.distance = 0;
   W.hill.group.visible = true;
   const home = V3(HOME.x, groundY(HOME.x, HOME.z), HOME.z);
-  const k = easeInOutCubic(seg(t, sp.t0 + (v === 2 ? 0.9 : 0), sp.t0 + HERE_PULL + (v === 2 ? 0.9 : 0)));
+  const k = v === 2 ? easeInOutCubic(seg(t, sp.t0 + HERE3_PULL.start, sp.t0 + HERE3_PULL.start + HERE3_PULL.len)) : easeInOutCubic(seg(t, sp.t0, sp.t0 + HERE_PULL));
   const H0 = P ? HERE_CAM.port : HERE_CAM.land;
   // their nest glows (pulses on "Never"); the two of them stand beside it, looking up at the sky
   W.home.update({ t, count: 11, glow: 1, flash: 0.6 * hit(t, T.never8, 0.4) });
@@ -742,7 +752,7 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     // a macro on their instrument, then the pull-back
     const H3 = P ? HERE3_CAM.port : HERE3_CAM.land;
     const k0 = easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9));
-    const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(0.92), k0)).add(BIRDS_INST_SHIFT);
+    const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(HERE3_MACRO_PUSH), k0)).add(BIRDS_INST_SHIFT);
     const t0 = home.clone().add(H3[1]).add(BIRDS_INST_SHIFT);
     // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
     const p1 = mix3(H0[0], H0[1], k);
