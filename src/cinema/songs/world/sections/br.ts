@@ -54,6 +54,8 @@ const A_PRINT = 0.55;
 /** A: the second Earth heats from "hotter" (− lead) to "sheds"; its extra arrows join from "sheds" to "heat" + this */
 const A_HEAT_LEAD = 0.1;
 const A_MORE_TAIL = 0.35;
+/** A: the hot Earth's label prints over [hotter + a, hotter + b] (as it starts to heat); the cool one with the plate */
+const HOT_LABEL = [-0.1, 0.35] as const;
 /** A: the plate's slow push (fraction of the distance) */
 const A_PUSH = 1;
 /** B–D: the view's heat: at "So", by "way", by "machines" */
@@ -344,8 +346,9 @@ function hudA(ctx: SectionCtx, t: number) {
   };
   const aL = seg(t, T.start + 0.3, T.start + 0.75);
   lab(0, D.cool, D.coolTemp, aL);
-  const hot = seg(t, T.hotter - 0.1, T.world1);
-  lab(1, hot > 0 ? D.hot : D.cool, hot > 0.5 ? D.hotTemp : D.coolTemp, aL);
+  // the hot Earth's label prints as it starts to heat, already HOT (r2 showed A COOL EARTH under it for a moment,
+  // then swapped the words in one frame)
+  lab(1, D.hot, D.hotTemp, seg(t, T.hotter + HOT_LABEL[0], T.hotter + HOT_LABEL[1]));
   const aT = seg(t, T.faster, T.faster + 0.35);
   if (aT > 0) {
     const p = cin.project(diagram.anchor(1, 'times'));
