@@ -23,8 +23,15 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * section; a section places the line (place, x, align) so it sits in the
  * composition: in the floodlit black above the bowl's rim, or low over the
  * field, never over the stunt's picture, the scoreboard's plates or a seat card.
+ *
+ * `clearFirst` (round 3): the song sings most lines straight into the next (0.01-0.13 s apart), and each new line
+ * used to arrive while the old one was still rising out of its way, so the two crossed row over row for 0.3 s and
+ * read as four ghosted rows (review-b: 45.9-46.5 "It doesn't take a miracle" / "Just a world", 83.9-84.1 "count
+ * each rack" / "Nine"). Now the old line rises clear first and the new one inks in under it (kit CLEAR_FIRST, 0.2 s
+ * of the 0.4 s read-ahead).
  */
 export const RALLY: LyricLook = {
+  clearFirst: true,
   voices: {
     spoken: { font: 'roman', theme: 'print' },
     lead: { font: 'card', theme: 'cardBone' },
