@@ -85,7 +85,9 @@ const BUOYS = [-7.4, 2.55];
  *  hangs level with the deck in the middle of the frame and she crosses it from the deck (right) through the rail's
  *  opening and down into the boat (left), whole and above the lyric; a slow push from → to. 9:16 from further out
  *  (fromP/toP) so the narrow frame keeps her whole path. r1/r2 looked back at the opening from straight outboard: the
- *  boat sat under the bottom edge and she walked toward the lens out of frame (review-a: nobody saw her step in) */
+ *  boat sat under the bottom edge and she walked toward the lens out of frame (review-a: nobody saw her step in).
+ *  (r3c) 9:16 on a longer lens (fovP 43) aimed between her path and her friend: at 52 she stood a fifth of the frame
+ *  tall over half a frame of empty boat and black sea */
 const BOARD_CAM = {
   from: new THREE.Vector3(5.9, 2.15, 4.35), to: new THREE.Vector3(5.5, 2.05, 4.1), at: new THREE.Vector3(0.9, 0.42, 0.8), fov: 36,
   fromP: new THREE.Vector3(6.7, 2.25, 5.8), toP: new THREE.Vector3(6.3, 2.15, 5.5), atP: new THREE.Vector3(1.14, 0.38, 0.74), fovP: 43,
