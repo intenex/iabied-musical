@@ -102,9 +102,13 @@ const IRIS_LEAD = 0.35;
 const IRIS_OPEN = 0.15;
 /** the soft "Hollywood" diffusion on his close-up (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.95;
-/** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle) */
+/** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle). (r3) The push runs
+ *  from the cut to "words" + CALM_PUSH_END, even in log-zoom and eased at both ends, so ×7.5 reads as one steady move
+ *  (r2 accelerated into it over 1.7 s from "calmest": 39 px a frame, 55 in 9:16); in 9:16 it stops where "(the house
+ *  is on fire)" still fits the narrow frame (r2's 5.2 cut it off at both sides) */
 const CALM_ZOOM = 7.5;
-const CALM_ZOOM_PORTRAIT = 5.2;
+const CALM_ZOOM_PORTRAIT = 3.4;
+const CALM_PUSH_END = 0.35;
 
 let K: Chorus;
 let T: ChorusTimes;
@@ -319,7 +323,7 @@ const section: CinemaSection = {
         K.card.mesh.visible = true;
         // push into the tiny type until the apology under it fills the middle of the frame
         const zEnd = cin.portrait ? CALM_ZOOM_PORTRAIT : CALM_ZOOM;
-        const z = 1 + (zEnd - 1) * Math.pow(smooth(seg(t, T.calmest, T.words + 0.1)), 1.6);
+        const z = Math.exp(Math.log(zEnd) * minJerk(seg(t, shot.t0, T.words + CALM_PUSH_END)));
         K.card.shoot(cin, { zoom: z, cx: 0.5, cy: 0.5 + (cin.portrait ? 0.02 : 0.036) * smooth(seg(z, 1.5, zEnd)) });
         break;
       }
