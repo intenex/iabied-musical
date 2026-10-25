@@ -232,7 +232,8 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
         ];
     k[0].focus = head;
     k[1].focus = head;
-    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, shake: 0.004, haze: 0.35 });
+    // (r3: no handheld shake on the pull back: r2 wobbled it 4 mm; the crane is one smooth, motivated move)
+    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, haze: 0.35 });
   }
   // F8a "In the calmest...": the easel flips to the tiny card; push in until the tiniest type can be read
   {
@@ -256,17 +257,20 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
   {
     const a = P ? { pos: V(0.0, 9.0, 23.4), tgt: V(0.2, 5.6, -1.5), fov: 70 } : { pos: V(0.0, 9.1, 23.6), tgt: V(0.2, 4.9, -1.5), fov: 52 };
     const b = P ? { pos: V(0.0, 8.8, 22.6), tgt: V(0.2, 5.5, -1.5), fov: 69 } : { pos: V(0.0, 8.9, 22.8), tgt: V(0.2, 4.85, -1.5), fov: 51 };
-    S({ id: 'F8b widest', from: T.little - CUT.wide, ap: 0.02, haze: 0.6, keys: [{ t: T.little - CUT.wide, ...a }, { t: T.oh + 0.6, ...b }] });
+    // (r3: the drift lands on b at the outro's start, where O0 takes over from b; r2 landed it at "Oh," + 0.6, so the
+    // outro's first frame jumped ahead to b: the probe's one-frame POP at 207.53 in 9:16)
+    S({ id: 'F8b widest', from: T.little - CUT.wide, ap: 0.02, haze: 0.6, keys: [{ t: T.little - CUT.wide, ...a }, { t: T.outroStart, ...b }] });
   }
 
   // ---------------- OUTRO
-  // O0 "Oh, and Midgley?": from the widest frame the fire curtain drops over the burning stage; push in toward him
+  // O0 "Oh, and Midgley?": from the widest frame the fire curtain drops over the burning stage; push in toward him.
+  // (r3) The push runs from the outro's start (r2 held the wide to "Oh," + 1.0 and pushed 13 m in 0.9 s: 53 px a frame
+  // in 9:16, 32 in 16:9, still moving at the cut)
   {
-    const t0 = T.oh + 0.6;
     const t1 = T.freon - 0.25;
     const end = P ? { pos: V(0.4, 2.7, 8.4), tgt: V(0.3, 4.6, -1.2), fov: 62 } : { pos: V(0.4, 2.85, 9.2), tgt: V(0.3, 4.35, -1.2), fov: 42 };
     const st0 = shots[shots.length - 1].keys[1];
-    S({ id: 'O0 curtain drop', from: T.outroStart, ap: 0.025, haze: 0.4, keys: [{ t: T.outroStart, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t0 + 0.4, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t1, ...end }] });
+    S({ id: 'O0 curtain drop', from: T.outroStart, ap: 0.025, haze: 0.4, keys: [{ t: T.outroStart, pos: st0.pos.clone(), tgt: st0.tgt.clone(), fov: st0.fov }, { t: t1, ...end }] });
   }
   // O1 "He invented Freon, too! / ...a hole in the ozone": the cartouche lit by its own spot, him beneath; in on "hole"
   {

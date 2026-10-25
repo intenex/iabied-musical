@@ -8,7 +8,7 @@ import { AlPerson, armsAt, type IkTargets } from '../../../heroes/al-people.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
 import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { LanternSlide, Newspaper, PrintedCard, SLIDE, PAPER } from '../../../heroes/al-press.ts';
-import { seg, clamp01, hash } from '../../../kit/anim.ts';
+import { seg, clamp01, hash, softHit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { contactCheck, boxOf } from '../../../kit/contact.ts';
 import { v1Times, type V1Times } from './a-time.ts';
@@ -81,6 +81,8 @@ const CAL_AT = -0.05;
 /** S8: the 1923 leaf tears off TEAR s before "second"; AGAIN lands STAMP s after it */
 const TEAR = 0.42;
 const STAMP = 0.0;
+/** (r3) AGAIN's slam dips the desk camera this far (m) once and it settles (r2 shook it: an 11 Hz decaying sine) */
+const SLAM_DIP = 0.0025;
 /** S8: the quartet's iris inset over the calendar: opens over INSET.open s from "(Then", closes before the cut */
 const INSET = { size: 0.34, open: 0.32, close: 0.22 };
 /** S10: the smile shot starts this long after "time" ends; the iris closes over IRIS (s after that) */
@@ -291,7 +293,7 @@ const section: CinemaSection = {
         leaf1.group.position.set(CAL_AT_POS.x, CAL_AT_POS.y + 0.0012, CAL_AT_POS.z);
         leaf1.group.rotation.set(-Math.PI / 2, 0, 0);
       }
-      const slam = t > T.second ? Math.exp(-(t - T.second) * 14) * Math.sin((t - T.second) * 70) * 0.004 : 0;
+      const slam = -SLAM_DIP * softHit(t, T.second + STAMP, 0.12, 0.035);
       // looking down at the desk: the leaf about two-thirds of the frame's height, in its upper part (the barbershop's
       // caps sit below it), with the desk's props round it; a slow push
       const d = (portrait ? 0.6 : 0.46) - 0.04 * seg(t, shot.t0, T.timeEnd);
