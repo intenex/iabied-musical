@@ -76,6 +76,10 @@ const LIFT_AT = 1.4;
 const CLIP_AT = 1.9;
 const CLIP_DUR = 1.0;
 const LINE_CUT = 0;
+/** O6: the push from the tray onto the print ends this long after "Prepare" (s), on a minimum-jerk ease (round 3: it was
+ *  a smoothstep to "Prepare" + 1.2, which stopped dead, a kink of 2.5 px a frame² in 9:16; the longer window keeps the
+ *  peak speed the same) */
+const TRAY_PUSH_END = 1.6;
 /** O7 → O8 → O9 → O10 cuts (s after "morning"' end) */
 const O8_AT = 4.2;
 const O9_AT = 8.8;
@@ -84,6 +88,9 @@ const END_CARD_AT = 13.5;
 const FLIP_DUR = 3.6;
 /** O8: the lab at first light (0 night .. 1 full morning) */
 const EXT_DAWN = 0.5;
+/** O8: the slow push in across the car park (m along the view, over the shot). Shorter in portrait: a push drifts
+ *  the sign (right of centre) outward, and the narrow frame lost its end (round 3) */
+const O8_PUSH = { l: 5, p: 3 };
 /** O5: the paper feeds this many lines just after "models" so NORMAL FOR NEW MODELS rises above the ribbon into view,
  *  and the red grease-pencil tick lands beside it this long after "models" ends (once the line has risen) */
 const O5_FEED = 3;
@@ -438,7 +445,7 @@ const section: CinemaSection = {
       const lifted = sub.frameT > T.releaseEnd + LIFT_AT + LINE_CUT;
       const f = dr.framing(lifted ? 'line' : 'trayMacro', P);
       const f0 = dr.framing('tray', P);
-      const v = lifted ? 1 : smooth(seg(t, s0, T.prepare + 1.2));
+      const v = lifted ? 1 : glide(seg(t, s0, T.prepare + TRAY_PUSH_END));
       pos = lifted ? f.pos.clone() : f0.pos.clone().lerp(f.pos, v);
       tgt = lifted ? f.target.clone() : f0.target.clone().lerp(f.target, v);
       fov = lifted ? f.fov : lerp(f0.fov, f.fov, v);
@@ -446,7 +453,7 @@ const section: CinemaSection = {
     } else if (shot === 'O8') {
       const c = EXT.cams.morning[k];
       // a slow push in across the car park
-      pos = c.pos.clone().add(c.pos.clone().sub(c.tgt).normalize().multiplyScalar(5 * (1 - u))).add(EXT_AT);
+      pos = c.pos.clone().add(c.pos.clone().sub(c.tgt).normalize().multiplyScalar(O8_PUSH[k] * (1 - u))).add(EXT_AT);
       tgt = c.tgt.clone().add(EXT_AT);
       fov = c.fov;
       aperture = 0.02;

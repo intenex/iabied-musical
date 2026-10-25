@@ -116,13 +116,23 @@ export class AnswerStack {
   focusPoint(k: number, out = new THREE.Vector3(), u = 0.42) {
     const n = this.sheets.length - 1;
     const i0 = Math.max(0, Math.min(n, Math.floor(k)));
-    const i1 = Math.min(n, i0 + 1);
     const f = Math.min(1, Math.max(0, k - i0));
     const p = (i: number) => {
-      this.sheets[i].updateMatrixWorld(true);
-      return new THREE.Vector3(-W / 2 + W * u, H / 2 - H * 0.24, 0).applyMatrix4(this.sheets[i].matrixWorld);
+      const j = Math.max(0, Math.min(n, i));
+      this.sheets[j].updateMatrixWorld(true);
+      return new THREE.Vector3(-W / 2 + W * u, H / 2 - H * 0.24, 0).applyMatrix4(this.sheets[j].matrixWorld);
     };
-    return out.copy(p(i0)).lerp(p(i1), f);
+    // a Catmull-Rom curve through the sheets' points (round 3): a straight line from sheet to sheet turned the slide
+    // across them at each sheet (a one-frame kink in the camera's speed, k = 1, 2)
+    const a = p(i0 - 1), b = p(i0), c = p(i0 + 1), d = p(i0 + 2);
+    const f2 = f * f, f3 = f2 * f;
+    return out
+      .copy(b)
+      .multiplyScalar(2)
+      .addScaledVector(c.clone().sub(a), f)
+      .addScaledVector(a.clone().multiplyScalar(2).addScaledVector(b, -5).addScaledVector(c, 4).sub(d), f2)
+      .addScaledVector(b.clone().sub(c).multiplyScalar(3).add(d).sub(a), f3)
+      .multiplyScalar(0.5);
   }
 
   sheetWorld(i: number, out = new THREE.Vector3()) {
