@@ -220,6 +220,9 @@ When the user sends a take and says "here's the next song, please continue", do 
 
 ## Gotchas learned the hard way
 
+- **No. 03's catalog `video:` is the old 2D version (2026-10-25).** The film we render and release is each entry's `score:` id (the Cinema video: `grown-3d` for No. 03). Any tool listing films must use `score:` (`tools/mvqa/films.py` does since bef2a964).
+- **ffmpeg reads stdin.** In a `while read ... done < list` loop, give every ffmpeg `-nostdin` (or the call `< /dev/null`), or it eats the rest of the list (the mv release packaged 5 of 19 films and stopped, 2026-10-25). `render/render.ts` has the same trap.
+
 - **Suno takes drop or change words.** The No. 07 patter's "NO!" was never sung (Whisper hallucinated "Thank you" into the silence). Check the vocal stem's energy, and remove lines that aren't there.
 - **A held note can swallow a word.** The aligner can put the next word inside a held vowel. Anchor it on the pitch step (see `songs/07-hopes-and-copes/anchors.json`).
 - **Sketchfab downloads** go through the user's signed-in Chrome (claude-in-chrome), with permission. Search through the public API (`api.sketchfab.com/v3/search?type=models&q=…&downloadable=true`; for a creator's models, use search with `user=`). The first "Download 3D Model" click after a navigate often fails, so click again; zoom on the dialog to find the glTF row.
