@@ -109,11 +109,18 @@ const HOVER = 0.026;
 const HOVER_CLEAR = 0.004;
 /** S7a: the hand turned about the desk normal (rad, + = fingers toward the left): it reaches in from the right */
 const HAND_YAW = 0.35;
-/** S7a: the reach to the lever starts `from` s before "don't" (it's already travelling when the shot opens) and lands
- *  over the knob `land` s after "brake", with a quick start and a long soft landing (kit/motion easeIO powers), from
- *  `dist` m out along the arm and `rise` m higher (mv-14 r3, review-b: it darted half a metre in 0.3 s from the cut);
- *  it withdraws from `outLead` s before "out" over `outDur` s */
-const LEVER_IN = { from: 0.45, land: 0.05, dist: 0.3, rise: 0.04, ease: [1.5, 2.8] as [number, number], outLead: 0.15, outDur: 0.6 };
+/** S7a: the reach to the lever (mv-14b r3, review-b: it darted in from the edge and grabbed in 0.3 s). The shot opens
+ *  on the operator's hand just in frame, `dist` m out along the arm, nearly still (it starts `from` s before "don't");
+ *  on "don't pull" it commits, rides an arc `arc` m over the straight line (over the other knobs, never through them)
+ *  and lands over the knob `land` s after "brake", easing in and out (kit/motion easeIO powers); its weight carries it
+ *  `settle.amp` m on past the knob along its way and back over `settle.dur` s. The wrist leads: the fingers trail up by
+ *  up to `lag` rad while it travels and swing down to the hover as it brakes */
+const LEVER_IN = { from: 0.15, land: 0.2, dist: 0.15, arc: 0.03, ease: [1.7, 2.6] as [number, number], settle: { amp: 0.005, dur: 0.4 }, lag: 0.15 };
+/** S7a: the temptation, then the decision. The fingers curl toward the knob from `curlFrom` s before "brake" to
+ *  `curlTo` s after "rods" (to `curl` of the hook pose: hovering, as if to take it, never touching), hold; from
+ *  `openLead` s before "out" they open again, and from `outLead` s before "out" the hand lifts `up` m off the desk
+ *  and draws `back` m toward the operator over `outDur` s, calmly (it left at 60 px a frame): it lets the brake rods be */
+const LEVER_HOLD = { curlFrom: 0, curlTo: 0.1, curl: 0.5, openLead: 0.2, outLead: 0.1, outDur: 0.7, up: 0.06, back: V(0.03, 0, 0.1) };
 /** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect.
  *  S7a looks down on the row of brake-rod levers from the operator's side: BRAKE ROD POSITIONS over them, their
  *  engraved plate (BRAKE RODS · RAISE / LOWER) in front, the hand reaching in from the right; the lyric below the plate */
@@ -292,18 +299,29 @@ function poseHand(st: St, t: number, sh: ShotId) {
     const knob = room.anchor(`leverTip${LEVER_K}`);
     const R = new THREE.Matrix4().makeBasis(V(0, 0, 0).copy(V(0, n.z, -n.y)).normalize(), n.clone(), V(1, 0, 0));
     // turned HAND_YAW about the desk normal: the operator stands to the right and reaches across with the right hand
-    const q = new THREE.Quaternion().setFromAxisAngle(n, HAND_YAW).multiply(new THREE.Quaternion().setFromRotationMatrix(R));
-    const inU = easeIO(seg(t, T.l20 - LEVER_IN.from, T.brake + LEVER_IN.land), LEVER_IN.ease[0], LEVER_IN.ease[1]);
-    const outU = minJerk(seg(t, T.out - LEVER_IN.outLead, T.out - LEVER_IN.outLead + LEVER_IN.outDur));
-    const curl = seg(t, T.brake - 0.1, T.rods + 0.15) * (1 - seg(t, T.out - 0.08, T.out + 0.1));
-    const P = mixPose(mixPose(POSES.open, POSES.hover, inU), POSES.hook, curl * 0.35);
+    const qBase = new THREE.Quaternion().setFromAxisAngle(n, HAND_YAW).multiply(new THREE.Quaternion().setFromRotationMatrix(R));
+    const t0 = T.dont - LEVER_IN.from, t1 = T.brake + LEVER_IN.land;
+    const inAt = (tt: number) => easeIO(seg(tt, t0, t1), LEVER_IN.ease[0], LEVER_IN.ease[1]);
+    const inU = inAt(t);
+    const outU = minJerk(seg(t, T.out - LEVER_HOLD.outLead, T.out - LEVER_HOLD.outLead + LEVER_HOLD.outDur));
+    // the hand's speed along the reach (0 … 1 of its peak): the fingers trail by LEVER_IN.lag at the peak
+    const h = 1 / 240, vPeak = (0.5 * LEVER_IN.ease[0]) / (LEVER_IN.ease[0] / (LEVER_IN.ease[0] + LEVER_IN.ease[1]));
+    const speed = clamp01(((inAt(t + h) - inAt(t - h)) / (2 * h)) * (t1 - t0) / vPeak);
+    const q = qBase.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), LEVER_IN.lag * speed));
+    const curl = minJerk(seg(t, T.brake - LEVER_HOLD.curlFrom, T.rods + LEVER_HOLD.curlTo)) * (1 - minJerk(seg(t, T.out - LEVER_HOLD.openLead, T.out + 0.12)));
+    const P = mixPose(mixPose(POSES.open, POSES.hover, inU * (1 - outU)), POSES.hook, curl * LEVER_HOLD.curl);
     hand.pose(P, new THREE.Matrix4(), ARM_A);
     const tip = hand.tipLocal(1).applyQuaternion(q);
-    // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator, leaving up
+    // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator over an arc,
+    // carried a little past by its weight and back; leaving up and back toward the operator
     const goal = knob.clone().add(V(0, HOVER, 0.004));
-    const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), LEVER_IN.dist).add(V(0, LEVER_IN.rise, 0));
-    const away = goal.clone().addScaledVector(n, 0.14).add(V(0.04, 0, 0.2));
-    const p = from.clone().lerp(goal, inU).lerp(away, outU).sub(tip);
+    const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), LEVER_IN.dist);
+    const ctrl = from.clone().lerp(goal, 0.5).addScaledVector(n, LEVER_IN.arc * 2);
+    const path = from.clone().multiplyScalar((1 - inU) * (1 - inU)).addScaledVector(ctrl, 2 * inU * (1 - inU)).addScaledVector(goal, inU * inU);
+    const sv = seg(t, t1 - LEVER_IN.settle.dur * 0.4, t1 + LEVER_IN.settle.dur * 0.6);
+    const past = goal.clone().sub(from).normalize().multiplyScalar(LEVER_IN.settle.amp * Math.sin(Math.PI * sv) ** 2);
+    const away = goal.clone().addScaledVector(n, LEVER_HOLD.up).add(LEVER_HOLD.back);
+    const p = path.add(past).lerp(away, outU).sub(tip);
     const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
     hand.pose(P, M, ARM_A);
     // the hover is set by the middle fingertip, but the curled ring finger hangs lower: lift the whole hand until its
