@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutBack, lerp, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { SHARED, INTRO } from '../copy.ts';
 import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
@@ -233,14 +233,14 @@ const section: CinemaSection = {
       const va = a.pos.clone().sub(a.tgt);
       const vb = b.pos.clone().sub(b.tgt);
       const dist = va.length() * Math.pow(vb.length() / va.length(), smooth(seg(t, CATCH - PULL_LEAD, T.fifteen - 0.35)));
-      const pos = tgt.clone().addScaledVector(va.clone().normalize().lerp(vb.clone().normalize(), u).normalize(), dist).add(shake(t, 0.004, 3));
+      const pos = tgt.clone().addScaledVector(va.clone().normalize().lerp(vb.clone().normalize(), u).normalize(), dist);
       pos.y += softHit(t, CATCH, 0.18) * 0.012;
       focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
       cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });
     } else if (shot === 'I2') {
       const c = I2_CAM[k];
       const u = easeInOutCubic(seg(t, T.fifteen - 0.35, T.the - 0.25));
-      const pos = c.pos.clone().lerp(c.to, u).add(shake(t, 0.002, 5));
+      const pos = c.pos.clone().lerp(c.to, u);
       const tgt = REED_AT.clone().add(new THREE.Vector3(0, 0.33, 0));
       focus = pos.distanceTo(tgt);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.006, focus });
@@ -265,14 +265,14 @@ const section: CinemaSection = {
       const c = I4_CAM[k];
       const u = easeInOutCubic(seg(t, T.youre - 0.3, T.warriorEnd + 0.5));
       const creep = seg(t, T.warriorEnd + 0.5, T.and);
-      const pos = c.a.clone().lerp(c.b, u).add(new THREE.Vector3(0, 0, -0.12 * creep)).add(shake(t, 0.003, 9));
+      const pos = c.a.clone().lerp(c.b, u).add(new THREE.Vector3(0, 0, -0.12 * creep));
       const tgt = I4_TGT.a.clone().lerp(I4_TGT.b, u);
       focus = pos.distanceTo(I4_TGT.b);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.007, focus });
     } else {
       const c = I5_CAM[k];
       const u = easeInOutCubic(seg(t, T.and - 0.2, T.end));
-      const pos = c.a.clone().lerp(c.b, u).add(shake(t, 0.002, 11));
+      const pos = c.a.clone().lerp(c.b, u);
       const fov = shot === 'I5' ? lerp(c.fov[0], c.fov[1], smooth(seg(t, T.and - 0.2, T.bigger))) : lerp(c.fov[1], c.fov[2], easeInOutCubic(seg(t, T.bigger, T.end)));
       const you = SHORE.slots.you.clone().add(new THREE.Vector3(0, 1.55, 0));
       const rack = smooth(seg(t, T.and, T.and + RACK));

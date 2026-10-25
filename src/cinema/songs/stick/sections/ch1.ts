@@ -11,7 +11,7 @@ import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
-import { curve } from '../../../kit/motion.ts';
+import { curve, minJerk } from '../../../kit/motion.ts';
 import { softHit } from './kick.ts';
 
 /**
@@ -107,6 +107,11 @@ const LEAP_ANTIC = 0.12;
 const S5_SHAKE = 0.007;
 /** S5: how far he flies (m) before the line meets him */
 const LEAP_DIST = 1.2;
+/** S5: the camera pans after him on its own eased move (a min-jerk from this long before "dodge" to this long after
+ *  "what", covering S5_PAN_FOLLOW of his drift across the ground), so it never jolts into motion with his push-off
+ *  (it followed his position exactly: a one-frame 0 -> 14 px start at the take-off) */
+const S5_PAN: [number, number] = [0.15, 0.65];
+const S5_PAN_FOLLOW = 1.0;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
@@ -329,10 +334,11 @@ const section: CinemaSection = {
         { t: T.understand + 0.2, v: -LEAP_DIST - 0.2, d: 0 },
       ]);
       const base = LEAPER_AT.clone().add(new THREE.Vector3(hx, 0, 0));
+      const panX = (-LEAP_DIST - 0.2) * S5_PAN_FOLLOW * minJerk(seg(t, T.dodge - S5_PAN[0], T.what + S5_PAN[1]));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
       cam.add(shake(t, S5_SHAKE * softHit(t, strikeAt, 0.25), 9));
       // the camera tilts up with the leap smoothly (never with the impact's shudder)
-      const look = base.clone().add(new THREE.Vector3(0, 1.1 + LEAP_HEIGHT * 0.5 * smooth(seg(t, T.dodge - 0.2, T.what + 0.25)) * (1 - fall), 0));
+      const look = LEAPER_AT.clone().add(new THREE.Vector3(panX, 1.1 + LEAP_HEIGHT * 0.5 * smooth(seg(t, T.dodge - 0.2, T.what + 0.25)) * (1 - fall), 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });
       // the pose blends into the dodge through the take-off (an anticipating lean, then arms flung), never a snap
       const I = FIGURE_POSES.idle;

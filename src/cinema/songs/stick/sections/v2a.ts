@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
@@ -385,7 +385,6 @@ const section: CinemaSection = {
       focus = pos.distanceTo(forge.anchor('card'));
       ap = 0.012;
     }
-    pos.add(shake(t, 0.004, 71));
     cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);
     cin.grade.gain = [1.02, 1.0, 0.97];

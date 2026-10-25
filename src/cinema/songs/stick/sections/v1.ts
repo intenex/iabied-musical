@@ -252,7 +252,7 @@ const section: CinemaSection = {
     if (shot === 'S1' || shot === 'S2') {
       const aim = shipToWorld(S, S1_AIM);
       const c = S1_CAM[k];
-      const pos = c.pos.clone().add(shake(t, 0.01, 3));
+      const pos = c.pos.clone();
       const fov = shot === 'S1' ? c.fov : lerp(c.fov, S2_FOV[k], easeInOutCubic(seg(t, T.bigger2 - 0.1, T.temple + 0.4)));
       // a slow drift along the hull
       aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.howd));
@@ -261,7 +261,7 @@ const section: CinemaSection = {
       // the same long lens, still drifting along the hull, a touch closer
       const aim = shipToWorld(S, S1_AIM);
       const c = S1_CAM[k];
-      const pos = c.pos.clone().add(shake(t, 0.01, 3));
+      const pos = c.pos.clone();
       aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.howd));
       if (P) {
         // the tall frame: in on the row of canoes, the hull's ends just in frame
@@ -272,13 +272,13 @@ const section: CinemaSection = {
     } else if (shot === 'S4') {
       const c = S4_CAM[k];
       const u = easeInOutCubic(seg(t, T.howd - 0.08, T.count - 0.15));
-      const pos = shipToWorld(S, c.a.clone().lerp(c.b, u)).add(shake(t, 0.02, 7));
+      const pos = shipToWorld(S, c.a.clone().lerp(c.b, u));
       const aim = shipToWorld(S, S4_AIM);
       cin.shot(pos, aim, { fov: c.fov, aperture: 0.04, focus: pos.distanceTo(aim) });
     } else if (shot === 'S5') {
       const c = S5_CAM[k];
       const u = easeInOutCubic(seg(t, T.we - 0.35, T.sand));
-      const pos = c.a.clone().lerp(c.b, u).add(shake(t, 0.003, 9));
+      const pos = c.a.clone().lerp(c.b, u);
       const aim = c.aimA.clone().lerp(c.aimB, u);
       // focus on the skeptic and the board, then racks to the warriors on "more upon the sand"
       const rack = smooth(seg(t, T.more, T.sand));
@@ -288,12 +288,12 @@ const section: CinemaSection = {
       const c = S6_CAM[k];
       const u = easeInOutCubic(seg(t, T.sharpen - 0.12, T.we2));
       const mid = S.skeptic.bladeWorld(lerp(0.3, 0.7, u));
-      const pos = mid.clone().add(c.off).add(shake(t, 0.0015, 11));
+      const pos = mid.clone().add(c.off);
       cin.shot(pos, mid, { fov: c.fov, aperture: 0.0035, focus: pos.distanceTo(mid) });
     } else {
       const c = S7_CAM[k];
       const kick = softHit(t, T.land, 0.15);
-      const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * 0.02, 0)).add(shake(t, 0.004 + kick * 0.01, 13));
+      const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * 0.02, 0)).add(shake(t, kick * 0.01, 13));
       const focus = pos.distanceTo(S7_SHIELD.clone().setY(0.4));
       cin.shot(pos, c.aim, { fov: S7_FOV[k], aperture: 0.006, focus });
     }

@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { softHit } from './kick.ts';
 import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals.ts';
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
@@ -59,6 +60,10 @@ const LABEL_LAG = 0.0;
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
+/** C: the camera settles onto the standing figure (endCam, which br2 opens on) on one min-jerk move from this long
+ *  before the stand starts to this long after "stand" ends, just before br2 takes over (it took the stand's 0.95 s
+ *  on an in-out cubic: 55 px a frame in 16:9, 85 in 9:16) */
+const C_SETTLE: [number, number] = [0.25, 0.25];
 /** C: signals: pulses leave the brain on "Signals", "down" (each + a second PULSE_GAP later) and before "stand" */
 const PULSE_GAP = 0.32;
 /** the skeptic's place (feet); his shield stands planted in the sand beside him (offset), his near hand free */
@@ -206,7 +211,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   const st = W.st;
   const u = easeInOutCubic(seg(t, T.are - 0.12, T.skull + 0.5));
   const v = easeInOutCubic(seg(t, T.signals - 0.2, T.spineEnd));
-  const w = easeInOutCubic(seg(t, T.stand - STAND_LEAD, T.stand - STAND_LEAD + STAND_DUR + 0.2));
+  const w = minJerk(seg(t, T.stand - STAND_LEAD - C_SETTLE[0], T.standEnd + C_SETTLE[1]));
   const head = st.at(0.05, 1.3, 0);
   // 9:16: stand on the line from the mind through the head, so the mind hangs above it
   const onLine = (d: number, up: number) => {
@@ -425,7 +430,7 @@ const section: CinemaSection = {
     else W.st.key.intensity = 0;
     // ---- camera, then the world (A's shore updates after the shot)
     const cam = camFor(ctx, s, t, sub.frameT);
-    const kick = s === 'K' ? shake(t, 0.004 * hit(t, T.box, 0.15), 7) : V(0, 0, 0);
+    const kick = s === 'K' ? shake(t, 0.004 * softHit(t, T.box, 0.15), 7) : V(0, 0, 0);
     cin.shot(cam.pos.clone().add(kick), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // over the sea shots the moon and the ship's light on the foam stay low, so the read-along keeps its contrast
     const sea = s === 'S' || s === 'M' || s === 'K';
