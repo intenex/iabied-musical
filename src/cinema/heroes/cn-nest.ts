@@ -411,6 +411,11 @@ const LIGHT_K = 0.15;
  *  arc's peak clears the cairn's crown by this many stone half-lengths (it never passes through the heap) */
 const GRID_FLIGHT = 2;
 const GRID_CLEAR = 2.5;
+/** the cairn's glowing heart as the grid empties it (v3 B): its big ember blotches read as a giant spotted egg once
+ *  the stones leave, so they even out into fine, low-contrast coals (0 = the blotches stay, 1 = fully even) as the
+ *  stones go, over this much of the emptying (0..1 of the rows laid) */
+const CORE_CALM = 0.85;
+const CORE_CALM_BY = 0.35;
 
 export interface NestOpts {
   n: number;
@@ -504,18 +509,19 @@ export class Nest {
       this.heart.set(0, Hc * 0.42, 0);
       const g = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
       const cm = new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 1, envMap: o.env, envMapIntensity: 0 });
-      const cu = { uGlow: { value: 0 }, uFlick: { value: 1 }, uEmber: { value: new THREE.Color(CN.ember) }, uHot: { value: new THREE.Color(CN.emberHot) }, uT: { value: 0 } };
+      const cu = { uGlow: { value: 0 }, uFlick: { value: 1 }, uEmber: { value: new THREE.Color(CN.ember) }, uHot: { value: new THREE.Color(CN.emberHot) }, uT: { value: 0 }, uCalm: { value: 0 } };
       cm.userData.u = cu;
       cm.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, cu);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCL = position;');
         sh.fragmentShader = sh.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vCL; uniform float uGlow, uFlick, uT; uniform vec3 uEmber, uHot;\n' + NOISE)
+          .replace('#include <common>', '#include <common>\nvarying vec3 vCL; uniform float uGlow, uFlick, uT, uCalm; uniform vec3 uEmber, uHot;\n' + NOISE)
           .replace(
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
              float e1 = vnoise(vCL*9.0 + vec3(0.0, uT*0.2, 0.0)); float e2 = vnoise(vCL*23.0 + 5.0);
              float coal = smoothstep(0.35, 0.8, e1) * (0.6 + 0.6*e2);
+             coal = mix(coal, 0.42 + 0.3*e2, uCalm);
              totalEmissiveRadiance += mix(uEmber*0.5, uHot, coal*0.7) * (0.12 + coal) * uGlow * uFlick * 0.9;`,
           );
       };
@@ -632,6 +638,8 @@ export class Nest {
       cu.userData.u.uT.value = t;
       // the heart goes with the stones: hidden once most have left for the grid
       const left = st.grid ? 1 - Math.min(1, Math.max(0, st.grid.done / st.grid.rows)) : 1;
+      const em = 1 - left;
+      cu.userData.u.uCalm.value = CORE_CALM * (em <= 0 ? 0 : em >= CORE_CALM_BY ? 1 : (em / CORE_CALM_BY) ** 2 * (3 - 2 * (em / CORE_CALM_BY)));
       const { Rh, Hc } = heapSize(this.n, this.s);
       this.core.scale.set(Rh * 0.86 * Math.sqrt(left), Hc * 0.86 * left, Rh * 0.86 * Math.sqrt(left));
       this.core.visible = left > 0.02;
