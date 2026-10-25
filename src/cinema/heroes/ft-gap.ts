@@ -533,6 +533,14 @@ const Y_UP = new THREE.Vector3(0, 1, 0);
  *  forearm; the visible forearm is short, so a cuff further back leaves the frame), how much flatter than wide it is
  *  (the forearm is an ellipse), and its radius (snug round the forearm, so its open end shows no hollow) */
 const SLEEVE_COLOR = 0x34425c;
+/**
+ * The reaching hand's skin under the AI's blue light: a colourist's skin-tone keeper. Where the blue glow reaches the
+ * fingers and knuckles (alone, or mixed with the warm key) the skin read as bruised purple; any skin pixel with blue
+ * over green is pulled toward a skin hue at its own brightness by `k` (0 = off; the rest of the blue cast stays, so
+ * the glow still touches the hand). Skin the warm key lights (blue under green) is untouched. `edge`: the ramp in
+ * (blue - green) / luminance. Film-local: heroes/ay-hand.ts (shared with other films) is untouched.
+ */
+const SKIN_KEEP = { k: 0.7, edge: [-0.05, 0.25] };
 const SLEEVE = { cuff: 0.022, flat: 0.8, r: 0.04 };
 /**
  * A lost wrench (plan.lose), in order: the fingers let go over `open` s (from the grip, never a snap); after
@@ -622,6 +630,18 @@ export class FtHand {
     this.mat.onBeforeCompile = (sh, r) => {
       inner.call(this.mat, sh, r);
       sh.fragmentShader = sh.fragmentShader.replace('normal = bumpN(normal, -vViewPosition, gH);', `normal = bumpN(normal, -vViewPosition, gH * ${scale.toFixed(1)});`);
+      // (SKIN_KEEP: the skin hue, linear, luminance 1, part way to grey so a shadow never turns orange)
+      const [e0, e1] = SKIN_KEEP.edge.map((v) => v.toFixed(3));
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        {
+          vec3 c = gl_FragColor.rgb;
+          float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+          float w = smoothstep(${e0}, ${e1}, (c.b - c.g) / l);
+          gl_FragColor.rgb = mix(c, vec3(1.34, 0.925, 0.74) * l, ${SKIN_KEEP.k.toFixed(3)} * w);
+        }`,
+      );
     };
     this.mat.customProgramCacheKey = () => `ft-skin-${scale}`;
     this.group.add(this.root);
