@@ -3,7 +3,7 @@ import { seg, smooth } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { WD } from '../palette.ts';
 import { SHARED, E_OUTRO } from '../copy.ts';
-import { bench, sheetRect, paperCanvas, seal, frame } from '../../../heroes/wd-print.ts';
+import { sheetRect, paperCanvas, seal, frame } from '../../../heroes/wd-print.ts';
 
 /**
  * THE END CARD (No. 12 outro, builder E): the series' colophon, the last sheet. A Japanese printed book ends
@@ -46,8 +46,8 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   c.fillStyle = c.createPattern(PAPER, 'repeat')!;
   c.fillRect(r.x, r.y, r.w, r.h);
   c.restore();
-  // the bench around it (it draws the deckle and the shadow)
-  bench(cin, { ...sheet, alpha: a });
+  // the bench around it (deckle, shadow, kento) is drawn once, by frame() below, with the card's fade: frame() draws the
+  // bench from its sheet's own alpha, and a sheet at alpha 1 popped the wood in at full strength under a black card (r3)
   c.save();
   c.globalAlpha = a;
   const B = P ? BOX.p : BOX.l;
@@ -103,7 +103,7 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   }
   c.restore();
   // the sheet's own margin: the publisher's mark and the edition note, as on every print in the series
-  frame(cin, { sheet, alpha: a, parts: { margin: false, border: false, cartouche: false, seal: false, edition: true, publisher: true } });
+  frame(cin, { sheet: { ...sheet, alpha: a }, alpha: a, parts: { margin: false, border: false, cartouche: false, seal: false, edition: true, publisher: true } });
   // a lamp's pool of light on the bench: dark corners
   c.save();
   const g = c.createRadialGradient(cin.cx, cin.cy, Math.min(cin.W, cin.H) * 0.35, cin.cx, cin.cy, Math.max(cin.W, cin.H) * 0.75);
