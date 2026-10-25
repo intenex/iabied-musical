@@ -15,6 +15,7 @@ import { MN } from '../palette.ts';
 import { Pocket, GAP } from './ch1-pocket.ts';
 import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
+import { spotTime } from './lyric-spot.ts';
 
 /**
  * THE HOOK (builder B): ch1 and ch2 share this choreography (ch1.ts and
@@ -126,14 +127,19 @@ const BUBBLE = { w: 3.8, glow: 1.0 };
 /** the crowd's look in this section */
 const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, aberration: 0.5, contrast: 1.12, exposure: 1.15 };
 /** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
-const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+/** TOOL and CHIP share one spot, since the chorus's first line is read ahead (lyric-spot.ts) across the cut between
+ *  them: 16:9 low on the left (the badge, then the phone, at the right); 9:16 at the top, the first row clear of the
+ *  frame's 64-px safe margin (it was ~20 px from the top). (16:9 CHIP sat mid-left and TOOL low in the middle: the line
+ *  faded in as a smear under the orb and jumped on the cut.) */
+const TOOL_CHIP_SPOT = { l: 0.86, p: 0.118, x: LYRIC_X, width: 0.42 };
+const LYRIC_PLACE: Record<Shot, { l: number; p: number; x?: number; width?: number }> = {
   ORB: { l: 0.86, p: 0.82 },
   // low on the plain denim below the pocket (at the top, the stacked lines ran off the frame)
   POCKET: { l: 0.86, p: 0.84 },
   CITY: { l: 0.84, p: 0.8 },
   CITY2: { l: 0.84, p: 0.8 },
-  TOOL: { l: 0.86, p: 0.84 },
-  CHIP: { l: 0.5, p: 0.08 },
+  TOOL: TOOL_CHIP_SPOT,
+  CHIP: TOOL_CHIP_SPOT,
   RIPPLE: { l: 0.86, p: 0.84 },
   ONE: { l: 0.86, p: 0.84 },
   DRIFT: { l: 0.86, p: 0.84 },
@@ -587,10 +593,10 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const st = ST.get(ctx);
       const P = ctx.cin.portrait;
       if (!st) return { ...CHORUS };
-      const shot = shotAt(st.T, cfg, t);
+      // the spot of the shot the newest line is sung in, once nothing else is on screen (lyric-spot.ts)
+      const shot = shotAt(st.T, cfg, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T, cfg))));
       const lp = LYRIC_PLACE[shot];
-      const side = !P && shot === 'CHIP';
-      return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, mode: shot === 'ONE' ? 'quiet' : 'full', x: side ? LYRIC_X : 0.5, width: side ? 0.42 : undefined };
+      return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, mode: shot === 'ONE' ? 'quiet' : 'full', x: !P && lp.x !== undefined ? lp.x : 0.5, width: !P ? lp.width : undefined };
     },
   };
 }

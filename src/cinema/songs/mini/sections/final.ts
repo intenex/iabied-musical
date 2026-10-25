@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
+import { spotTime } from './lyric-spot.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
@@ -54,16 +55,21 @@ const F3 = { l: { size: [880, 740], v: 0.47 }, p: { size: [820, 700], v: 0.47 } 
 /** F4: where the thumb comes to hover before the tap (the chip's right end; pt below its middle; lift mm) */
 const F4_THUMB = { along: 0.95, below: 18, lift: 5 };
 /** F4: close on the field and the chip (visible screen height in pt start → end; the screen point it centres) */
-const F4 = { l: { size: [380, 300], v: 0.6 }, p: { size: [800, 720], v: 0.6 } };
+// (9:16 centres a little lower on the screen, so the orb's icon is out of the frame's top and the read-along has
+// the dark band above the field: F3_F4_SPOT)
+const F4 = { l: { size: [380, 300], v: 0.6 }, p: { size: [800, 720], v: 0.69 } };
 /** desaturation carried from the bridge (1 = full colour), per shot */
 const SAT = { F1: 0.55, F2: 0.62, F3: 0.7, F4: 0.75, F5: 0.7 };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
+/** F3 and F4 share one spot, since "Everybody knows…" is read ahead (lyric-spot.ts) across the cut between them: high,
+ *  on the dark screen above the orb (F3) and above the field (F4). (F3 sat low: the line faded in there as a smear
+ *  and jumped to the top on the cut.) */
+const F3_F4_SPOT = { l: 0.13, p: 0.15 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F1: { l: 0.9, p: 0.84 },
   F2: { l: 0.86, p: 0.84 },
-  F3: { l: 0.9, p: 0.9 },
-  // (9:16: in the empty band of the screen between the orb and the field; at the top it covered the orb and badge)
-  F4: { l: 0.13, p: 0.3 },
+  F3: F3_F4_SPOT,
+  F4: F3_F4_SPOT,
   F5: { l: 0.86, p: 0.84 },
 };
 
@@ -206,7 +212,8 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
-    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    // the spot of the shot the newest line is sung in, once nothing else is on screen (lyric-spot.ts)
+    const lp = LYRIC_PLACE[shotAt(st.T, spotTime(ctx.clock.lines, t, Object.values(bounds(st.T))))];
     return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.3 };
   },
 };
