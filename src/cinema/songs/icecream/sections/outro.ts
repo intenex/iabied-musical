@@ -36,8 +36,12 @@ const B_HOLD = 0.35;
 const D_LEAD = 0.5;
 /** the lid starts closing this long before the second "cream" and lands on it */
 const LID_CLOSE = 0.55;
-/** the spot fades out over this long after the lid lands */
-const SPOT_OUT = 0.12;
+/**
+ * the spot goes out this long after the lid lands on "cream": a cut to black on the output frame's time (round 3).
+ * It was a 0.12 s fade of the lights and the exposure, cut short by the end card's black, so one dimmed frame sat
+ * between the lit box and the black (176.933) and read as a blended cut (docs/progress/mv/cuts-audit.md)
+ */
+const SPOT_CUT = 0.07;
 /** the figurine's spin: turns/s at the start, stopping at the second "Ice" */
 const SPIN0 = 0.42;
 /** the cylinder's speed (turns/s): at the start, and its floor as it winds down */
@@ -141,8 +145,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
   cin.shot(pos, tgt, { fov: fovP(ctx, 34, 44), focus: pos.distanceTo(V3(0, 1.0, 0.3)), aperture: 0.016 });
 }
 
-function look(s: Shot, t: number): SetLook {
-  const out = 1 - smooth(seg(t, T.cream2, T.cream2 + SPOT_OUT));
+function look(s: Shot, dark: boolean): SetLook {
+  const out = dark ? 0 : 1;
   const fig = V3(0, 1.35, -0.16);
   const dusk = 0.6;
   if (s === 'A') return { key: 0.9, side: 0.4, rim: 0.9, dusk };
@@ -182,9 +186,11 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
+    // the spot is out (the lid has landed): picked on the frame's time, like the shot
+    const dark = (s === 'D' || s === 'E') && sub.frameT >= T.cream2 + SPOT_CUT;
     cin.scene.background = new THREE.Color(0x010102);
     const B = W.box;
-    W.set.update(t, sub, look(s, t));
+    W.set.update(t, sub, look(s, dark));
     const spin = spinAt(t);
     B.update(t, {
       key: -KEY_RATE * Math.max(0, Math.min(t, T.ice2) - T.t0),
@@ -200,7 +206,7 @@ const section: CinemaSection = {
     W.blue.intensity = BLUE_LIGHT * (glowAt(t) / GLOW) * sinkAt(t);
     W.tag.pose({ pos: B.keyPivot.localToWorld(V3(0.161, 0.05, 0.25)), scale: 0.3, yaw: Math.PI / 4, swing: 0.02 * Math.sin(t * 1.3), time: t });
     W.glint.update(t, T.cream1, B.anchor('scoopTop'), 0.35, s === 'B' || s === 'C' ? 1 : 0, 0.8);
-    W.bokeh.update(t, (s === 'D' ? 1 - smooth(seg(t, T.cream2, T.cream2 + SPOT_OUT)) : 1) * 0.7, s === 'A' || s === 'D' ? 22 : 0);
+    W.bokeh.update(t, (dark ? 0 : 1) * 0.7, s === 'A' || s === 'D' ? 22 : 0);
     W.box.group.visible = s !== 'E';
     W.set.group.visible = s !== 'E';
     W.tag.group.visible = s !== 'E';
@@ -209,7 +215,7 @@ const section: CinemaSection = {
     Object.assign(G, GRADE);
     // the blue's arrival: a cool flash on "Ice"
     if (t > T.ice1) G.bloom = GRADE.bloom + 0.15 * Math.exp(-(t - T.ice1) / 0.3);
-    if (s === 'D' || s === 'E') G.exposure = GRADE.exposure * (1 - smooth(seg(t, T.cream2 + 0.02, T.cream2 + SPOT_OUT)));
+    if (dark) G.exposure = 0;
   },
 
   hud(ctx, t) {
