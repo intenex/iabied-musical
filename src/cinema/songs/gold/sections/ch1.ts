@@ -48,6 +48,12 @@ const RIVAL_H = 4.4;
 /** the brother in the foreground by the road (left page cm), his height and turn toward the candle */
 const BROTHER_AT: [number, number] = [6.0, -9.2];
 const BROTHER_H = 6.2;
+/**
+ * his gestures on the chorus's first words ("If": he points; "Somebody": a fist): each starts `lead` s before its word
+ * (the point just after the cut to him) and swings over `dur` s, settling with a little overshoot (at 0.4 s the point
+ * crossed in about 0.1 s and smeared a frame at 45.77)
+ */
+const GESTURE = { lead: 0.1, dur: 0.7 };
 /** page turns: rivals → dream just before "With", dream → pack just before "I" */
 const TURN1_LEAD = 0.15;
 const TURN2_LEAD = 0.3;
@@ -118,8 +124,8 @@ const section: CinemaSection = {
     book.adopt(brother.group);
     brother.sing(T.if - 0.2, T.skillEnd);
     brother.say([...(findLine(ctx, 'ch1', LINES.C1)?.words ?? []), ...(findLine(ctx, 'ch1', LINES.C2)?.words ?? [])]);
-    brother.pose(T.if - 0.1, 'point', 0.4, 'spring');
-    brother.pose(T.somebody - 0.1, 'fist', 0.4, 'spring');
+    brother.pose(T.if - GESTURE.lead, 'point', GESTURE.dur, 'spring');
+    brother.pose(T.somebody - GESTURE.lead, 'fist', GESTURE.dur, 'spring');
     town.left.note(CH1.noteRivals, { x: -10.2, y: -8.2, w: 10.6, h: 2.9 }, { t0: T.worse - 0.1, t1: T.half + 0.5, size: 0.78, lines: 2 });
     // ---- D: the dream
     const dream = buildDream(book, 'dream');
