@@ -92,11 +92,16 @@ const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
 /** the afternoon behind the curtains, per shot (0 = A's night room) */
 const DAY = { O1: 1, O3: 1, O4: 0.9, O5: 0.5 };
 /** where the read-along sits per shot (fraction of frame height; x and width fractions of the frame width) */
+/** O3: the AI doctor's "I'm sorry." / "You have cancer." (the film's payoff) drawn this much larger than the
+ *  read-along's sans (16:9 / 9:16); they were 'quiet' (0.72x) beside the screen's small bubbles */
+const PAYOFF = { l: 1.7, p: 1.4 };
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   // (O0 carries THE LOG's first line in from the city: the same place as O1, so it doesn't jump on the cut)
   O0: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
   O1: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
-  O3: { l: { place: 0.5, x: 0.21, width: 0.32, mode: 'quiet' }, p: { place: 0.3, mode: 'quiet' } },
+  // (O3: full size, not 'quiet', and the doctor's lines PAYOFF times larger; 9:16 at O4's height, so the whisper read
+  // ahead into O3 doesn't jump or change size on the cut)
+  O3: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O4: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O5: { l: { place: 0.82 }, p: { place: 0.8 } },
   O6: { l: { place: 0.86 }, p: { place: 0.84 } },
@@ -253,8 +258,11 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
     if (!st) return { ...VOICES };
-    const L = LYRIC[shotAt(st.T, t)];
-    return { ...VOICES, ...(ctx.cin.portrait ? L.p : L.l) };
+    const shot = shotAt(st.T, t);
+    const L = LYRIC[shot];
+    const P = ctx.cin.portrait;
+    const voices = shot === 'O3' ? { ...VOICES.voices, duet: { ...VOICES.voices?.duet, scale: PAYOFF[P ? 'p' : 'l'] } } : VOICES.voices;
+    return { ...VOICES, ...(P ? L.p : L.l), voices };
   },
 };
 export default section;
