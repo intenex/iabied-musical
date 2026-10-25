@@ -49,7 +49,12 @@ export interface Layout {
   content: [number, number];
   /** a 9:16 slice (narrow: everything a little bigger and nearer the edges) */
   narrow: boolean;
+  /** each band's full sections, left to right: [x0, x1] in cells (the aisles lie between them); measured when the
+   *  region map carries x (layoutOf), so a painter can keep its letters off the aisles */
+  secs?: Record<0 | 1 | 2, [number, number][]>;
 }
+/** a section counts (for `secs`) when it has at least this fraction of its band's fullest section's seats */
+const SEC_MIN = 0.4;
 const LAYOUT = new WeakMap<Picture, Layout>();
 export function laidOut<T extends Picture>(p: T, L: Layout): T {
   LAYOUT.set(p, L);
@@ -57,7 +62,7 @@ export function laidOut<T extends Picture>(p: T, L: Layout): T {
 }
 export const layOf = (p: Picture): Layout => LAYOUT.get(p) ?? { bands: BANDS_Y, text: BANDS_Y, content: CONTENT, narrow: false };
 /** measure a region's layout (its seats' bands in picture rows); `narrow` for a 9:16 slice */
-export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number }, narrow: boolean): Layout {
+export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number; px?: Float32Array; w?: number }, narrow: boolean): Layout {
   const b: Record<0 | 1 | 2, [number, number]> = { 0: [1e9, -1e9], 1: [1e9, -1e9], 2: [1e9, -1e9] };
   for (let k = 0; k < m.idx.length; k++) {
     const band = SEATS.band[m.idx[k]] as 0 | 1 | 2;
@@ -67,7 +72,39 @@ export function layoutOf(m: { idx: Int32Array; py: Float32Array; h: number }, na
   }
   for (const k of [0, 1, 2] as const) b[k] = [Math.floor(b[k][0]), Math.ceil(b[k][1])];
   const text = { ...b, 1: [b[1][0], Math.round(b[1][1] - (b[1][1] - b[1][0]) * BAND1_TUNNEL)] as [number, number] };
-  return { bands: b, text, content: narrow ? CONTENT_NARROW : CONTENT_WIDE, narrow };
+  return { bands: b, text, content: narrow ? CONTENT_NARROW : CONTENT_WIDE, narrow, secs: m.px && m.w ? sectionsOf(m.idx, m.px, m.w, m.py, m.h) : undefined };
+}
+/** each band's sections in picture cells, left to right (slivers at the region's edges dropped: SEC_MIN). Each is the
+ *  span every one of its rows covers (the inner edges: seen in perspective an aisle runs on a slant, so the outer
+ *  extent would put letters on it), ignoring the band's top and bottom SEC_TRIM of rows */
+const SEC_TRIM = 0.1;
+function sectionsOf(idx: Int32Array, px: Float32Array, w: number, py: Float32Array, h: number): Record<0 | 1 | 2, [number, number][]> {
+  const out = { 0: [], 1: [], 2: [] } as Record<0 | 1 | 2, [number, number][]>;
+  for (const band of [0, 1, 2] as const) {
+    const by = new Map<number, { n: number; sx: number; rows: Map<number, [number, number]> }>();
+    for (let k = 0; k < idx.length; k++) {
+      const i = idx[k];
+      if (SEATS.band[i] !== band) continue;
+      const b = by.get(SEATS.sec[i]) ?? { n: 0, sx: 0, rows: new Map<number, [number, number]>() };
+      b.n++;
+      b.sx += px[k];
+      const r = Math.round(py[k] * h);
+      const e = b.rows.get(r) ?? [1e9, -1e9];
+      b.rows.set(r, [Math.min(e[0], px[k]), Math.max(e[1], px[k])]);
+      by.set(SEATS.sec[i], b);
+    }
+    const full = Math.max(0, ...[...by.values()].map((b) => b.n));
+    out[band] = [...by.values()]
+      .filter((b) => b.n >= full * SEC_MIN)
+      .sort((a, b) => a.sx / a.n - b.sx / b.n)
+      .map((b) => {
+        const rows = [...b.rows.entries()].sort((a, c) => a[0] - c[0]).map(([, e]) => e);
+        const cut = Math.floor(rows.length * SEC_TRIM);
+        const mid = rows.slice(cut, Math.max(cut + 1, rows.length - cut));
+        return [Math.ceil(Math.max(...mid.map((e) => e[0])) * w), Math.floor(Math.min(...mid.map((e) => e[1])) * w)] as [number, number];
+      });
+  }
+  return out;
 }
 /** a box (cells) inside a band, inset by `ix` cells each side and `iy` rows top and bottom, across [x0, x1] of the
  *  content span (0..1 of it) */
@@ -216,13 +253,46 @@ export function oceanOfSeat(seat: number): Ink {
  *  0.25-0.75, and the B and the N fell on white cards and vanished: it read ACK SOO, 60.75 / 113.0 / 166.0) */
 const PAUSE_DOOR = { x0: 0.25, x1: 0.75 };
 const PAUSE_SUB = { x0: 0.27, x1: 0.73 };
+/** wide (16:9 slices), on a measured layout: the door is the two sections either side of the aisle nearest the
+ *  middle, BACK in the left one and SOON in the right (PAUSED split PAU | SED the same way on the sign), each word
+ *  hugging the aisle like a word space, so no letter lies on an aisle (round 3: ch1's aisles ran through the A and the
+ *  N, 61.0); the cells of margin round each word. 9:16's narrow slices keep the fixed spans (BACK / SOON stacked
+ *  inside the door when it's narrow). false = the fixed spans everywhere */
+const PAUSE_ON_SECTIONS = true;
+const PAUSE_MARGIN = 1.5;
+/** the two sections either side of the aisle nearest the picture's middle, or null */
+function middlePair(p: Picture, S: [number, number][] | undefined, at = p.w / 2): [[number, number], [number, number]] | null {
+  if (!S || S.length < 2) return null;
+  let best = -1;
+  let bd = 1e9;
+  for (let i = 0; i + 1 < S.length; i++) {
+    const d = Math.abs((S[i][1] + S[i + 1][0]) / 2 - at);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return [S[best], S[best + 1]];
+}
+/** two words either side of an aisle at one letter size, each hugging it (the stunt's word space) */
+function pairWords(p: Picture, L: [number, number], R: [number, number], y: number, h: number, words: [string, string], ink: Ink, id: string, o: { stretch?: number; weight?: number }) {
+  const box = (s: [number, number]) => ({ x: s[0] + PAUSE_MARGIN, y, w: s[1] - s[0] - 2 * PAUSE_MARGIN, h });
+  const size = Math.min(...words.map((w, k) => p.clone().text(w, box(k ? R : L), ink, { id: `${id}-probe${k}`, ...o }).size));
+  const maxRows = size / (6 * p.aspect * 1.35);
+  p.text(words[0], box(L), ink, { id: `${id}-0`, ...o, maxRows, align: 'right' });
+  p.text(words[1], box(R), ink, { id: `${id}-1`, ...o, maxRows, align: 'left' });
+}
 /** a lab door with a sign hung on it: PAUSED · BACK SOON */
 export function pausePic(p: Picture) {
   p.fill(INK.white);
   // the door: black, down the middle of every band; a knob; the hanger's string from a nail at the top of band 2
   const B = layOf(p).bands;
-  const x0 = cxAt(p, PAUSE_DOOR.x0),
-    x1 = cxAt(p, PAUSE_DOOR.x1);
+  const Lay = layOf(p);
+  const door = PAUSE_ON_SECTIONS && !Lay.narrow ? middlePair(p, Lay.secs?.[0]) : null;
+  // the sign over band 1's aisle nearest the door's (the bands' aisles need not line up)
+  const sign = door ? middlePair(p, Lay.secs?.[1], (door[0][1] + door[1][0]) / 2) : null;
+  const x0 = door ? door[0][0] - 1 : cxAt(p, PAUSE_DOOR.x0),
+    x1 = door ? door[1][1] + 1 : cxAt(p, PAUSE_DOOR.x1);
   p.rect(x0, 0, x1, p.h, INK.black);
   p.disc(x1 - (x1 - x0) * 0.1, (B[0][0] + B[0][1]) / 2 - 3, 2.2, INK.gold);
   const nx = (x0 + x1) / 2;
@@ -232,11 +302,26 @@ export function pausePic(p: Picture) {
   // the sign hung over band 1: a gold-edged board, PAUSED in gold on black (black ink on a light ground reads as the
   // crowd between the cards from across the field; light on dark reads as cards); under it on the door: BACK SOON
   const b1 = bandBox(p, 1, 0, 1, layOf(p).narrow ? 0.02 : 0.262, layOf(p).narrow ? 0.98 : 0.737);
-  p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
-  p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
-  p.text(B_CHORUS.pause.sign, { x: b1.x + 3, y: b1.y + 1.5, w: b1.w - 6, h: b1.h - 3 }, INK.gold, { id: 'b/pause/sign', stretch: 1.4 });
+  if (sign) {
+    // the sign over the two sections round band 1's middle aisle: PAU | SED
+    const bx0 = sign[0][0] - 1,
+      bx1 = sign[1][1] + 1;
+    p.rect(bx0, b1.y, bx1, b1.y + b1.h, INK.gold);
+    p.rect(bx0 + 2, b1.y + 1, bx1 - 2, b1.y + b1.h - 1, INK.black);
+    const w = B_CHORUS.pause.sign;
+    const k = Math.ceil(w.length / 2);
+    pairWords(p, [sign[0][0] + 1, sign[0][1]], [sign[1][0], sign[1][1] - 1], b1.y + 1.5, b1.h - 3, [w.slice(0, k), w.slice(k)], INK.gold, 'b/pause/sign', { stretch: 1.4 });
+  } else {
+    p.rect(b1.x, b1.y, b1.x + b1.w, b1.y + b1.h, INK.gold);
+    p.rect(b1.x + 2, b1.y + 1, b1.x + b1.w - 2, b1.y + b1.h - 1, INK.black);
+    p.text(B_CHORUS.pause.sign, { x: b1.x + 3, y: b1.y + 1.5, w: b1.w - 6, h: b1.h - 3 }, INK.gold, { id: 'b/pause/sign', stretch: 1.4 });
+  }
   const narrow = layOf(p).narrow;
-  p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, narrow ? 0.19 : PAUSE_SUB.x0, narrow ? 0.81 : PAUSE_SUB.x1), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: layOf(p).narrow ? 2 : 1 });
+  const sub = B_CHORUS.pause.sub.split(' ');
+  if (door && sub.length === 2) {
+    const t0 = bandBox(p, 0, 2, 2);
+    pairWords(p, door[0], door[1], t0.y, t0.h, [sub[0], sub[1]], INK.white, 'b/pause/sub', { stretch: 1.3, weight: 900 });
+  } else p.text(B_CHORUS.pause.sub, bandBox(p, 0, 2, 2, PAUSE_SUB.x0, PAUSE_SUB.x1), INK.white, { id: 'b/pause/sub', stretch: 1.3, weight: 900, maxLines: narrow ? 2 : 1 });
   return p;
 }
 /** the crossed-fingers hand under WE PROMISE / TO BE CAREFUL: its size (a fraction of band 0's height), how far below
