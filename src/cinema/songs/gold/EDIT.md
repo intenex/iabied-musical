@@ -57,6 +57,17 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/e-fold.ts` | `BACK_SHOW_THROUGH` | the fold-out's panel backs show the plate's print through them, faint and mirrored |
 | `sections/rocket.ts` | `CAP_UP_P`, `BAND_TELL`, `BAND_RELAX` | 9:16: the fool's-cap shot aims up the page so the scroll sits on the margin; the mother's and the engineer's scrolls at fixed places in their shots |
 
+**Round 3 (2026-10-26, mv-15b/mv-15c): the review's items.**
+
+| file | constants (top of the file) | what they do |
+|---|---|---|
+| `heroes/gd-figures.ts` | `FigOpts.through` (the card's translucency, default 0), `fig.sink(t0, dur, depth?)` | a figure with `through` gets its own materials whose shader lets a light behind the card through (`FIG_FRAG_THROUGH` wraps three's `RE_Direct`): a figure turning on its fold past a side light glows warm with its print instead of going a black silhouette. `sink()` slides a figure straight down through a slit in the page (hidden once wholly under) |
+| `sections/v2.ts` | `ELDER_THROUGH` (0.45) | every elder is printed on both sides (no white ghost when one turns) and lets the candle through mid-turn ("The elders never agree", 78.3–78.9) |
+| `sections/v2.ts` | `P_TWO` (broBack, broMargin, sisBack, sisMargin, azCard, azSwivel) | 9:16 two-shots on the principles card: the brother and the card on "Why are you so sure I'll fail?…" (his back, hat and raised arm `broBack` cm in from the frame's left), the card and the sister on "Why are you so sure you won't?…"; held, square to the card, lens offset toward the singer (`twoShot()`) |
+| `sections/v2.ts` | `ROW_SCROLL_W` | 16:9: the council's and the row's scrolls run the frame's width, so a line is one row and the hand-off on "Go before the elders…" stays inside the frame's top |
+| `sections/rocket-spread.ts` | `SWIVEL` (lead, dur, tuck, sinkAt, sink) | on "talk" the engineer tucks his arms in, the pair swivels, and from `sinkAt` of the way round the engineer slides down through the fold's slit behind the AI maker (no two heads, no four arms) |
+| `sections/e-fold.ts` | `PANEL_GLOW` (0.45), `PANEL_GLOW_HOLD` (1.6) | the fold-out's panels are lit through by the candle while they stand up (`min(1, HOLD * sin(pi * p))` of `PANEL_GLOW`): the upright panel at 198.7 reads warm paper, never a cool grey card |
+
 ## A · INTRO + V1 (builder A)
 
 Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).
