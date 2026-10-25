@@ -94,6 +94,16 @@ const AIGHT_CAM = { pos: [1.2, 1.5, 2.55], tgt: [1.78, 1.38, -0.12], fov: 32, po
 /** ...and for that shot the footlight comes from stage right, so his own shadow falls away behind the machine and his
  *  black profile reads against the lit gold wall */
 const AIGHT_FOOT = new THREE.Vector3(2.6, 0.14, 1.94);
+/** the footlight before the two-shot (the lecture's mark, left of centre), and from the two-shot on: from stage right
+ *  (AIGHT_FOOT) through the laugh, "Aight." and the curtain, so the Student's own shadow falls away behind the machine
+ *  and his black figure reads against the lit gold wall (round 3: in the two-shot and the laugh he stood black on his
+ *  own shadow and the machine's) */
+const FOOT_LEFT = new THREE.Vector3(0.6, 0.14, 1.94);
+const FOOT_RIGHT = AIGHT_FOOT;
+/** 9:16 O6, the laugh until "Aight.": from the stalls behind the back row, the Professor fanning and the Student
+ *  laughing across the tall frame, the audience's heads laughing along its foot, one slow push (fraction of the
+ *  distance); the house wide comes back after "Aight." for the curtain (round 3: the far house wide lost their faces) */
+const LAUGH_CAM_P = { pos: [0.92, 1.05, 6.4] as [number, number, number], tgt: [0.92, 0.98, 0.0] as [number, number, number], fov: 40, push: 0.04 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -297,6 +307,13 @@ function camAt(ctx: SectionCtx, t: number, ft = t): Cam {
     const pos = V3(...((P ? A.posP : A.pos) as [number, number, number])).lerp(tgt, 0.06 * u);
     return { pos, tgt, fov: P ? A.fovP : A.fov, ap: 0.02, focus: tgt.clone().add(V3(0, 0.1, 0)) };
   }
+  if (P && ft < T.aight - AIGHT_LEAD) {
+    // O6 (9:16): the laugh from the stalls, both faces and the heads of the house
+    const L = LAUGH_CAM_P;
+    const tgt = V3(...L.tgt);
+    const pos = V3(...L.pos).lerp(tgt, L.push * smooth(seg(t, T.house, T.aight - AIGHT_LEAD)));
+    return { pos, tgt, fov: L.fov, ap: 0.012, focus: tgt.clone() };
+  }
   // O6–O7: from the back of the house, over the laughing audience; the curtain falls
   const u = easeInOutCubic(seg(t, T.house, T.fall + 1.2));
   const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(8.6, 11.5, u) : lerp(7.8, 9.6, u));
@@ -368,7 +385,7 @@ const section: CinemaSection = {
       foot: 1,
       followAt: (profP.pos as THREE.Vector3).clone().add(V3(0.3, 1.0, 0)),
       machineAt: SET.machine.clone().add(V3(0, 0.95, 0)),
-      footFrom: sub.frameT >= T.aight - AIGHT_LEAD && sub.frameT < T.aight + AIGHT_HOLD ? AIGHT_FOOT : V3(0.6, 0.14, 1.94),
+      footFrom: sub.frameT >= T.twoShot ? FOOT_RIGHT : FOOT_LEFT,
       flash: hit(t, T.started + 0.15, 0.06),
       laugh: smooth(seg(t, T.laugh - 0.1, T.laugh + 0.3)) * (1 - smooth(seg(t, T.aight - 0.2, T.aight + 0.5))),
       titleAt: [-100, -100],
