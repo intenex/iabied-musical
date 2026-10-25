@@ -86,6 +86,10 @@ const NOTE_PUSH_AFTER = 0.55;
 const BACK_ROOM_DRIFT = 0.6;
 /** the clock shot's tilt down to the desk starts this long before "held" and lands with the keys */
 const CLOCK_TILT_LEAD = 0.35;
+/** the HIJACKED stamp's size in front of the lens on "Hijacked." (landscape, portrait). Portrait was 0.44, wider
+ *  than the tall frame, so the H and the D were cut at its edges: now the red band still bleeds off both edges
+ *  but every letter sits inside (round 3) */
+const STAMP_K = { land: 0.62, port: 0.36 };
 /** the map: the push into the lab starts on "around" and stops this far short of the windows (a gentler dive) */
 const MAP_PUSH_STOP = 0.75;
 const BACK_CAM = {
@@ -734,7 +738,7 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
     st.mesh.position.copy(pos).addScaledVector(fwd, d).addScaledVector(upV, cin.portrait ? 0.55 : 0.5).sub(O);
     st.mesh.quaternion.copy(cin.camera.quaternion);
     st.mesh.rotateZ(-0.1);
-    const k2 = (cin.portrait ? 0.44 : 0.62) * lerp(1.7, 1, s);
+    const k2 = (cin.portrait ? STAMP_K.port : STAMP_K.land) * lerp(1.7, 1, s);
     st.mesh.scale.set(k2, k2, 1);
   }
   const beacon = t * 6.5;

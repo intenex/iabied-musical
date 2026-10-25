@@ -64,6 +64,14 @@ const S2_AFTER_BEHOLD = 1.05;
 const S3_BEFORE_MACHINE = 0.1;
 const S4_BEFORE_NAH = 0.25;
 const S4B_BEFORE_WATCH = 0.14;
+/** the read-along moves up to S4a's curtain spot in the gap between the lines: once "all." has left (the lyric kit
+ *  drops a line KIT_VANISH_AFTER after its last word, or KIT_VANISH_BEFORE before the next line's first) and before
+ *  "Nah." fades in (KIT_APPEAR_LEAD before its word). It switched 0.3 s before the cut, so the fading "Behold!" line
+ *  jumped up the lecture shot for its last frames (round 3) */
+const KIT_VANISH_AFTER = 0.7;
+const KIT_VANISH_BEFORE = 0.3;
+const KIT_APPEAR_LEAD = 0.4;
+const S4A_LOOK_GAP = 0.02;
 /** the machine's move on "solves problems": lands this long after "problems" */
 const MOVE1_AFTER = 0.3;
 /** the Student's knight lands this long after "Nah." (pushed by his finger over KNIGHT_DUR) */
@@ -590,7 +598,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (T && t >= T.s4b) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'paper', scale: 1.15 };
     // S4a: up in the dark curtain at the top left, clear of the board, the knight and the Student
-    if (T && t >= T.s4 - 0.3) return { font: 'sans', place: P ? 0.2 : 'high', x: P ? 0.5 : 0.3, theme: 'night', scale: 1.15 };
+    const up = T ? Math.min(Math.min(T.allEnd + KIT_VANISH_AFTER, T.nah - KIT_VANISH_BEFORE) + S4A_LOOK_GAP, T.nah - KIT_APPEAR_LEAD) : 0;
+    if (T && t >= up) return { font: 'sans', place: P ? 0.2 : 'high', x: P ? 0.5 : 0.3, theme: 'night', scale: 1.15 };
     return { font: 'serif', place: P ? 0.84 : 0.86, theme: 'night', scale: 1.08 };
   },
 };
