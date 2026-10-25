@@ -68,6 +68,9 @@ function softLinear(x: number, e: number) {
   if (u > 1 - e) return 1 - ramp(1 - u);
   return ramp(e) + v * (u - e);
 }
+/** S2 ROUTES: the screen's title and start node are there on the cut's frame (0; they faded in over 0.5 s, so the
+ *  cut landed on a blank black screen for a frame); the routes still draw in after it */
+const ROUTES_FADE = 0;
 /** S5: the LED we pull out of holds steady (1) while the rest flicker: close up, its 14 Hz flicker swung the whole
  *  frame's brightness every two frames and its bokeh disc pulsed (25.63-25.9) */
 const RACK_STEADY = 1;
@@ -195,7 +198,7 @@ const section: CinemaSection = {
         c.fillStyle = 'rgba(7,6,11,0.92)';
         c.fillRect(0, 44, UI.w, UI.h - 44);
         statusBar(c, UI.w);
-        drawRoutes(c, tt, { title: V1.routesTitle, from: V1.routesFrom, routes: V1.routes, wins: V1.routeWins, caption: V1.routesCaption, t0: T.a - CUT, tWin: T.video, id: 'mini/v1/routes' });
+        drawRoutes(c, tt, { title: V1.routesTitle, from: V1.routesFrom, routes: V1.routes, wins: V1.routeWins, caption: V1.routesCaption, t0: T.a - CUT, tWin: T.video, fadeIn: ROUTES_FADE, id: 'mini/v1/routes' });
       } else if (shot === 'ALIBI1' || shot === 'PUSH') drawITNote(c, tt, st.tapIT, st.typeIT);
       else if (shot === 'DASH') drawDash(c, tt, T, st.tapDash, st.typeDash);
       else if (shot === 'DISTILL') drawDistill(c, tt, T, breath);

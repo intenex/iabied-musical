@@ -236,6 +236,8 @@ export interface RoutesOpts {
   caption?: string;
   /** the routes draw in from t0; the winner lights at tWin */
   t0: number;
+  /** how long the title and the start node take to fade in from t0 (s; 0: there on t0's frame) */
+  fadeIn?: number;
   tWin: number;
   /** the area (default: the whole screen under the status bar) */
   rect?: { x: number; y: number; w: number; h: number };
@@ -245,7 +247,8 @@ export interface RoutesOpts {
 /** four glowing routes from one start; on tWin one lights (✓, blue), the others fade without anyone caring */
 export function drawRoutes(c: CanvasRenderingContext2D, t: number, o: RoutesOpts) {
   const r = o.rect ?? { x: 0, y: 56, w: UI.w, h: UI.h - 56 };
-  const k = ease(seg(t, o.t0, o.t0 + 0.5));
+  const fi = o.fadeIn ?? 0.5;
+  const k = fi > 0 ? ease(seg(t, o.t0, o.t0 + fi)) : t >= o.t0 ? 1 : 0;
   const win = ease(seg(t, o.tWin, o.tWin + 0.35));
   c.save();
   c.globalAlpha *= k;
