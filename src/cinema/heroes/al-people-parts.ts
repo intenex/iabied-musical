@@ -692,11 +692,17 @@ export interface FigureParts {
   girth: number;
   eyesOpen: boolean;
   spec: Spec;
+  /** (r3) the hinged jaw's angle (rad, + open), for the JAW_RIG roles */
+  jaw?: { value: number };
 }
 /** the head's scale over life size (everything on the head bone: face, hair, hat, the megaphone at the lips) */
 export const HEAD_SCALE = 1.08;
 /** lid rotations (rad about the eye's X): open, closed */
 export const LID = { open: -0.32, closed: 1.32 };
+/** (r3) the roles whose jaw is hinged (al-people-mat.ts › JawSkin; the angle comes from al-people.ts › JAW), and the
+ *  skin's weights in head space (m): the hinge (y, z: FACE.hinge, in front of the ear), the lips' parting line, the
+ *  band's half-width at the mouth, where it starts widening (|x|) and by how much, and the jaw's front ramp (z) */
+export const JAW_RIG = { roles: ['crooner'] as Role[], hinge: [FACE.hinge[1], FACE.hinge[2]] as [number, number], lip: FACE.my - 0.0002, band: 0.0015, corner: 0.02, widen: 0.5, front: [0.0, 0.05] as [number, number] };
 
 function bone(name: string, at: V3, parent: THREE.Object3D) {
   const b = new THREE.Bone();
@@ -741,7 +747,14 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const bodyMat = peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0 });
   const skinL = WARDROBE[look.skin];
   const crease: RegionLook = { ...skinL, film: skinL.film * 0.8, live: new THREE.Color().setHex(skinL.live).multiplyScalar(0.78).getHex(), cav: 0.6 };
-  const headMat = peopleMaterial({ regions: [skinL, WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], crease], mode, env });
+  const jaw = JAW_RIG.roles.includes(role) ? { value: 0 } : undefined;
+  const J_ = JAW_RIG;
+  const headMat = peopleMaterial({
+    regions: [skinL, WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], crease],
+    mode,
+    env,
+    jaw: jaw ? { angle: jaw, hinge: J_.hinge, lip: J_.lip, band: J_.band, corner: J_.corner, widen: J_.widen, front: J_.front } : undefined,
+  });
   const hairL = WARDROBE[look.hair];
   const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', film: hairL.film * 0.62, live: hairL.live, rough: 0.7, coat: 0.1, cav: 0.7 }], mode, env, part: spec.face.part });
   const lidMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE.lash], mode, env });
@@ -888,5 +901,6 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
     girth: gi,
     eyesOpen: !spec.face.eyesClosed,
     spec,
+    jaw,
   };
 }

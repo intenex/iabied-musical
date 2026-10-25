@@ -107,7 +107,9 @@ export function specFor(role: Role, variant = 0): Spec {
     case 'crooner':
       return {
         body: { ...B0, jacket: 'dinner', hem: 0.855, lapel: 'peak', vBottom: 1.075, tie: 'bow', stripe: true, cummerbund: true },
-        face: { ...F0, eyesClosed: true, smile: 1, jaw: 0.9, chin: 1.04, nose: 1.02, brow: 0.95, cheek: 0.86, age: 0.12, hair: 'slick', part: 0, mouthW: 0.0235, creases: 1 },
+        // (r3) his eyes open (heavy-lidded, al-people.ts › CROONER_EYES): r1/r2 sculpted them shut, a stone bust in close-up;
+        // fuller cheeks (0.86 → 0.98) for a softer, rounder face
+        face: { ...F0, eyesClosed: false, smile: 1, jaw: 0.9, chin: 1.04, nose: 1.02, brow: 0.95, cheek: 0.98, age: 0.12, hair: 'slick', part: 0, mouthW: 0.0235, creases: 1 },
       };
     case 'barber': {
       const g = [1.0, 0.94, 1.22, 1.06][v % 4];

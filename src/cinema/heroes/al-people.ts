@@ -17,8 +17,8 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *
  *   THE CROONER   ('crooner') a 1920s crooner: dinner jacket with satin lapels, white shirt front, bow
  *                 tie, a carnation, slick centre-parted hair, a boater he can tip, a cheerleader's
- *                 MEGAPHONE in his right hand. Eyes closed in bliss and a smile that never changes,
- *                 even while he sings. Film mode (the sound short) and live mode (the burning house).
+ *                 MEGAPHONE in his right hand. Heavy-lidded, contented eyes (r1/r2: closed in bliss) and a
+ *                 smile that never changes, even while he sings; his jaw hinges open on the words (JAW). Film mode (the sound short) and live mode (the burning house).
  *   THE QUARTET   (AlQuartet, below) four barbers ('barber' variants 0–3: boaters, striped blazers,
  *                 moustaches) who pop up and tilt their heads "no, no".
  *   PERIOD FIGURES by role: 'midgley' (a cheerful 1920s chemist: waistcoat, rolled sleeves; never a
@@ -66,8 +66,8 @@ export { ROLES, WARDROBE, STATURE, HAND_SHAPES, preloadPeople, specFor } from '.
  *     smile                             0..1 (the crooner is 1, always; others default 0.25)
  *     mouth                             force a mouth: 'closed' | 'A' | 'E' | 'O' | 'F' | 'smile'
  *     talk                              0..1 how much the speak() track drives the mouth (default 1)
- *     eyes                              0..1 how open (the crooner defaults to 0: closed in bliss; the
- *                                       others to 1, with automatic blinks)
+ *     eyes                              0..1 how open (the crooner defaults to heavy lids, CROONER_EYES; the
+ *                                       others to 1; both with automatic blinks)
  *     brow                              −1..1 (+ raised; the crooner's bliss defaults to 0.4)
  *     hat                               0..1 TIP THE HAT with the LEFT hand: 0–0.4 the hand reaches the brim
  *                                       (the hat still seated), 0.4–1 it lifts and tilts the hat. Ramp it
@@ -322,6 +322,26 @@ export const VOWELS = { A: [0.9, 0], E: [0.62, 0.8], I: [0.42, 1], O: [0.74, -1]
 type Vowel = keyof typeof VOWELS;
 /** the replacement-mouth names the old API used (pose.mouth), and the library mouth each now means */
 const LEGACY_MOUTH: Record<MouthShape, MouthName> = { closed: 'm0n', A: 'm4n', E: 'm3w', O: 'm3r', F: 'F', smile: 'm1w' };
+/** and how open each is (0..1), for the hinged jaw */
+const LEGACY_OPEN: Record<MouthShape, number> = { closed: 0, A: 1, E: 0.62, O: 0.74, F: 0.1, smile: 0.2 };
+/**
+ * (r3) THE HINGED JAW (the roles in al-people-parts.ts › JAW_RIG: the crooner). review-a: in his close-ups "the jaw
+ * doesn't drop (only the lips part a few pixels)": the replacement mouths open the lips and drop the chin only 0.04
+ * rad, so he seemed to sing through his teeth. Now the whole lower face turns about the jaw's hinge as he sings, by
+ * `max` rad at a full open (the continuous mouth's open, above the rest mouth's), so the chin drops on the open vowels
+ * ("teeny", "alarmist") and comes back up between them, eased with the words (the mouth's attack and release) and on
+ * top of the library mouth's own small drop. Kept to an easy crooner's open: `max` 0.1 rad drops his chin ~1.2 cm.
+ */
+export const JAW = { max: 0.1 };
+/**
+ * (r3) THE CROONER'S EYES. r1/r2 sculpted them shut in bliss for the whole song, which in close-up read as a stone
+ * bust; now they're open and heavy-lidded, a 1920s crooner's sleepy, contented look: `rest` open (0..1 of the lid's
+ * travel, al-people-parts.ts › LID; at 0.84 the upper lid's edge rests on the top of the pupil, and anything under
+ * ~0.7 hides the iris and leaves a blank white lid: keep it high), opening `lift` wider as he breathes into each
+ * phrase and `accent` on a long stressed syllable, with blinks of `blink` s (a touch slower than the others').
+ * pose.eyes still overrides.
+ */
+export const CROONER_EYES = { rest: 0.84, lift: 0.12, accent: 0.06, blink: 0.19 };
 
 function vowelOf(v: string, after: string): Vowel {
   if (/oo|ew|ue|ui/.test(v)) return 'U';
@@ -496,12 +516,13 @@ export function performAt(S: Syllable[], phrases: [number, number][], t: number,
   }
   nod += P.accent * acc;
   tilt += P.accentTilt * Math.max(-1, Math.min(1, accT));
+  const accent = acc;
   const dz = P.drift;
   const turn = dz.turn * smoothNoise(t * dz.hz, seed);
   tilt += dz.tilt * smoothNoise(t * dz.hz * 0.83 + 17.3, seed);
   nod += dz.nod * smoothNoise(t * dz.hz * 1.21 + 41.9, seed);
   const sway = dz.sway * smoothNoise(t * dz.hz * 0.61 + 7.7, seed);
-  return { nod, tilt, turn, lift, sway };
+  return { nod, tilt, turn, lift, sway, accent };
 }
 
 // ====================================================================== blinks
@@ -510,8 +531,8 @@ const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-export function autoBlink(t: number, seed: number) {
-  const B = BLINK;
+export function autoBlink(t: number, seed: number, dur = BLINK.dur) {
+  const B = { ...BLINK, dur };
   const k = Math.floor(t / B.every);
   let c = 0;
   for (let j = k - 1; j <= k + 1; j++) {
@@ -664,8 +685,11 @@ export class AlPerson {
     const smile = pose.smile ?? (isCrooner ? 0.5 : 0.25);
     const rest = smile >= 0.75 ? MOUTH_REST.smile : smile > 0.45 ? MOUTH_REST.pleased : MOUTH_REST.plain;
     let shown: MouthName;
-    if (pose.mouth) shown = LEGACY_MOUTH[pose.mouth];
-    else {
+    let openNow = rest.o;
+    if (pose.mouth) {
+      shown = LEGACY_MOUTH[pose.mouth];
+      openNow = LEGACY_OPEN[pose.mouth];
+    } else {
       const talk = pose.talk ?? 1;
       const ms = this.syl.length && talk > 0 ? mouthState(this.syl, t, rest) : { o: rest.o, s: rest.s, f: 0, drive: 0 };
       const o = rest.o + (ms.o - rest.o) * talk;
@@ -675,10 +699,15 @@ export class AlPerson {
       const r2 = pose.sub || tIn !== fT ? (fr * 2.618034 + 0.27) % 1 : 0.5;
       const r3 = pose.sub || tIn !== fT ? (fr * 1.618034 + 0.61) % 1 : 0.5;
       shown = pickMouth(o, sp, ms.f * talk, fr, r2, r3);
+      openNow = o;
     }
     for (const [n, o] of Object.entries(P.mouths) as [MouthName, THREE.Object3D][]) o.visible = n === shown;
-    const open = pose.eyes ?? (P.eyesOpen ? 1 : 0);
-    const blink = P.eyesOpen ? autoBlink(t, this.seed) : 0;
+    // the hinged jaw follows the continuous mouth (it needs no dither: it's a smooth turn, not a replacement)
+    if (P.jaw) P.jaw.value = JAW.max * Math.min(1, Math.max(0, (openNow - rest.o) / (1 - rest.o)));
+    const CE = CROONER_EYES;
+    const eyesDefault = !P.eyesOpen ? 0 : isCrooner ? Math.min(1, CE.rest + (perf ? (CE.lift * perf.lift + CE.accent * perf.accent) * pf : 0)) : 1;
+    const open = pose.eyes ?? eyesDefault;
+    const blink = P.eyesOpen ? autoBlink(t, this.seed, isCrooner ? CE.blink : BLINK.dur) : 0;
     const closure = Math.max(1 - open, blink);
     for (const lid of P.lids) lid.rotation.x = LID.open + (LID.closed - LID.open) * closure;
     const brow = (pose.brow ?? (isCrooner ? 0.5 : 0)) + (perf ? PERFORM.brow * perf.lift * pf : 0);

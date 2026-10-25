@@ -62,13 +62,50 @@ export interface PeopleMatOpts {
   part?: number;
   /** the shirt's pleated front (dinner shirt): half width of the pleated panel (m), 0 = none */
   pleats?: number;
+  /** (r3) a hinged jaw for the head and its replacement mouths (see JawSkin); the material is then the figure's own */
+  jaw?: JawSkin;
 }
+
+/**
+ * (r3, the crooner's close-ups: "the jaw never drops") A HINGED JAW, skinned smoothly in the vertex shader: the head
+ * and every replacement mouth bend open about the jaw's hinge (head space, x axis through hinge y, z) by
+ * `angle.value` (rad, + opens; the figure sets it every frame from its continuous mouth). Each vertex turns by the
+ * angle times its weight: 1 below the lips' parting (`lip`, head-space y), 0 above it, over a band of half-width `band`
+ * at the mouth that widens by `widen` per metre beyond `corner` (|x|), so the cheeks stretch softly and the smiling
+ * corners stay put; and only the jaw's front moves (z from `front[0]` to `front[1]` ramps it in), never the back of
+ * the jaw or the throat. The upper lip and teeth stay with the skull, the lower lip and the chin go with the jaw, and
+ * the dark inside of the mouth stretches between them. The geometry is unchanged (no re-bake); shadows keep the rest
+ * pose (a hair of difference under the chin).
+ */
+export interface JawSkin {
+  angle: { value: number };
+  hinge: [number, number];
+  lip: number;
+  band: number;
+  corner: number;
+  widen: number;
+  front: [number, number];
+}
+const jawGlsl = (j: JawSkin) => /* glsl */ `
+uniform float uJaw;
+float jawWeight(vec3 p) {
+  float hb = ${f1(j.band)} + ${f1(j.widen)} * max(0.0, abs(p.x) - ${f1(j.corner)});
+  float wy = smoothstep(${f1(j.lip)} + hb, ${f1(j.lip)} - hb, p.y);
+  float wz = smoothstep(${f1(j.front[0])}, ${f1(j.front[1])}, p.z);
+  return wy * wz;
+}
+vec3 jawTurn(vec3 v, float a, bool point) {
+  vec2 q = point ? vec2(v.y - ${f1(j.hinge[0])}, v.z - ${f1(j.hinge[1])}) : v.yz;
+  float c = cos(a), s = sin(a);
+  vec2 r = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  return point ? vec3(v.x, r.x + ${f1(j.hinge[0])}, r.y + ${f1(j.hinge[1])}) : vec3(v.x, r);
+}`;
 
 const cache = new Map<string, THREE.MeshPhysicalMaterial>();
 
 export function peopleMaterial(o: PeopleMatOpts): THREE.MeshPhysicalMaterial {
-  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]);
-  const hit = cache.get(key);
+  const key = JSON.stringify([o.regions, o.mode, o.part ?? 0, o.pleats ?? 0, o.envI ?? 0, !!o.env]) + (o.jaw ? `-jaw${JSON.stringify({ ...o.jaw, angle: 0 })}` : '');
+  const hit = o.jaw ? undefined : cache.get(key);
   if (hit) return hit;
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.18, sheen: 1, sheenColor: 0xffffff, sheenRoughness: 0.45 });
   if (o.env) {
@@ -225,10 +262,15 @@ void peopleRegions(){
   }
   pCol = col; pRough = rough; pMetal = metal; pCoat = coat; pSheen = sh; pH = hgt; pCavA = cav; pHair = hair;
 }`;
+  const jaw = o.jaw;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${vpars}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRegA = regA; vRegB = regB; vAO = ao; vRest = position; vRestN = normal;`);
+      .replace('#include <common>', `#include <common>\n${vpars}${jaw ? jawGlsl(jaw) : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRegA = regA; vRegB = regB; vAO = ao; vRest = position; vRestN = normal;${jaw ? '\ntransformed = jawTurn(transformed, uJaw * jawWeight(position), true);' : ''}`);
+    if (jaw) {
+      sh.uniforms.uJaw = jaw.angle;
+      sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = jawTurn(objectNormal, uJaw * jawWeight(position), false);');
+    }
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${fpars}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\npeopleRegions();\ndiffuseColor.rgb = pCol * mix(1.0, vAO, pCavA * 0.6);')
@@ -240,7 +282,7 @@ void peopleRegions(){
   };
   m.customProgramCacheKey = () => `al-people-${key}`;
   m.name = 'al-people-regions';
-  cache.set(key, m);
+  if (!jaw) cache.set(key, m);
   return m;
 }
 

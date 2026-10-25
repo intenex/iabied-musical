@@ -64,6 +64,9 @@ const IRIS_LEAD = 0.55;
 const IRIS_OPEN = 0.25;
 /** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.95;
+/** (r3) his medium close-up on "alarmist" (mcu): less diffusion than the other close-ups and the knob shot's short key
+ *  on his face (review-a: at 57.4–58.9 the bright window's haze washed his face out, so the mouth barely read) */
+const MCU_HALATION = 0.55;
 /**
  * the knob shot: the camera three-quarter from his left at eye level and a touch above (16:9 / 9:16), where it
  * aims between his face (0) and the dial (1), how far it eases toward the dial and pushes in as he turns ALARM,
@@ -301,6 +304,7 @@ const section: CinemaSection = {
         const p = head.clone().add(cin.portrait ? V(0.25, 0.02, 1.45 - 0.08 * u) : V(0.6, 0.02, 1.6 - 0.1 * u));
         const tg = head.clone().add(cin.portrait ? V(-0.05, -0.12, 0) : V(-0.38, -0.1, 0));
         cin.shot(p, tg, { fov: cin.portrait ? 40 : 30, aperture: 0.018, focus: p.distanceTo(head) });
+        knobLight(true);
         break;
       }
       case 'gauge': {
@@ -349,7 +353,7 @@ const section: CinemaSection = {
       iris: irisAt(t),
       hair: shot.id === 'gauge' ? 0.4 : 0,
       // the lantern's slides want little bloom; his close-ups the period's soft diffusion
-      halation: shot.id === 'slides' ? 0.25 : shot.id === 'mcu' || shot.id === 'whisper' ? HALATION_CLOSE : undefined,
+      halation: shot.id === 'slides' ? 0.25 : shot.id === 'mcu' ? MCU_HALATION : shot.id === 'whisper' ? HALATION_CLOSE : undefined,
     });
   },
 

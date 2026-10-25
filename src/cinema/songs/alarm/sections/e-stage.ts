@@ -612,7 +612,7 @@ function poseCrooner(st: EStage, t: number, frameT: number, sub?: { k: number; n
     sway: wk * KNOB.sway,
     look: null,
     smile: 1,
-    eyes: 0,
+    // (r3: his eyes as everywhere else, heavy-lidded and blinking: al-people › CROONER_EYES; r2 forced them shut)
     hat,
     mega,
     megaRev: rev,
