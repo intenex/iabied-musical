@@ -18,17 +18,17 @@ async function verify(page:Page){
   const f=forward(n,v.x,v.y),piece=f.h[v.selected]*n.v[v.selected];close(v.piece,piece,'Selected piece from current trained weights');close(v.total,f.logit,'Real combined total');close(v.probability,f.p,'Real final score');close(v.piece+v.other,v.total,'Selected piece plus every other contribution');
   const full=await page.locator('.nt-piece-combination').evaluate(el=>Object.fromEntries(['piece','other','total','probability'].map(k=>[k,Number(el.getAttribute(`data-${k}`))])));
   for(const key of ['piece','other','total','probability'] as const)close(v[key],full[key],`Compact/full agreement: ${key}`);
-  const selectedCells=await page.locator('.nt-continuity .nt-piece-map rect').evaluateAll(es=>es.map(e=>e.getAttribute('data-value')));
+  const selectedCells=await page.locator(`.nt-flow-piece[data-index="${v.selected}"] .nt-piece-map rect`).evaluateAll(es=>es.map(e=>e.getAttribute('data-value')));
   assert.deepEqual(selectedCells,await page.locator('.nt-parts .nt-piece').nth(v.selected).locator('.nt-piece-map rect').evaluateAll(es=>es.map(e=>e.getAttribute('data-value'))),'Compact piece is exactly the current selected full-size piece');
   const outputCells=await page.locator('.nt-focus-prediction>rect').evaluateAll(es=>es.map(e=>Number(e.getAttribute('data-value'))));
   assert.equal(outputCells.length,676);for(const index of [0,25,338,675])close(outputCells[index],forward(n,(index%26+.5)/13-1,1-(Math.floor(index/26)+.5)/13).p,`Current prediction field ${index}`);
-  assert.equal(await page.locator('.nt-focus-result strong').textContent(),`${Math.round(f.p*100)}%`);
-  assert.deepEqual(await page.locator('.nt-continuity svg>g:last-child').evaluateAll(es=>es.map(e=>e.getAttribute('transform'))),Array(2).fill(`translate(${(v.x+1)*50},${(1-v.y)*50})`),'Both maps share the exact crosshair');
+  assert.equal(await page.locator('.nt-flow-prediction>strong').textContent(),`${Math.round(f.p*100)}% teal`);
+  assert.deepEqual(await page.locator(`.nt-flow-piece[data-index="${v.selected}"] svg>g:last-child,.nt-flow-prediction svg>g:last-child`).evaluateAll(es=>es.map(e=>e.getAttribute('transform'))),Array(2).fill(`translate(${(v.x+1)*50},${(1-v.y)*50})`),'Both maps share the exact crosshair');
   return {...s,...v,outputHash:createHash('sha256').update(outputCells.join(',')).digest('hex'),pieceHash:createHash('sha256').update(selectedCells.join(',')).digest('hex')};
 }
 async function together(page:Page,width:number){
-  await page.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));
-  const selectors=width<=900?['.nt-transport','.nt-focus-fields','.nt-focus-calculation']:['.nt-transport','.nt-training .nw-map','.nt-parts .nt-piece-grid','.nt-piece-sum','.nt-conversion-score'];
+  await page.locator('.tj-machine').evaluate(el=>el.scrollIntoView({block:'start'}));
+  const selectors=['.tj-machine','.tj-routing','.tj-destinations','.tj-verdict','.tj-route-controls'];
   const boxes=await Promise.all(selectors.map(async selector=>({selector,box:await page.locator(selector).last().boundingBox()})));
   assert(boxes.every(({box})=>box&&box.y>=0&&box.y+box.height<=page.viewportSize()!.height),`Causal path separated at ${width}: ${JSON.stringify(boxes)}`);
   const size=await page.evaluate(()=>({body:document.body.scrollWidth,doc:document.documentElement.scrollWidth}));assert(size.body<=width+1&&size.doc<=width+1);
@@ -41,8 +41,10 @@ try{
   await context.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin||u.pathname.startsWith('/api/')||route.request().method()!=='GET'){blocked.push(u.pathname);return route.abort();}return route.continue();});
   page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}#/learn/training`);await page.locator('.nt-training').waitFor();await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.nt-continuity').count(),0,'The optional calculation view loads on request');
+  await page.locator('.nt-job-inspection>summary').click();
   const train=page.getByRole('button',{name:/Train the network/}),initial=await verify(page);assert.equal(initial.step,0);
-  if(width<=900){assert.equal(await page.locator('.nw-training-grid').isVisible(),false);await page.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));}
+  assert.equal(await page.locator('.nw-training-grid').isVisible(),false);
   const opening=await together(page,width);
   if(motion==='reduce'&&(width===390||width===320))await page.screenshot({path:`${out}/initial-${width}.png`});
   await train.click();
@@ -50,17 +52,15 @@ try{
   const trained=await verify(page);assert(trained.step>0);assert.notEqual(trained.outputHash,initial.outputHash);assert.notEqual(trained.pieceHash,initial.pieceHash);
   await page.waitForTimeout(180);assert.deepEqual(await state(page),{task:trained.task,width:trained.width,step:trained.step,linear:trained.linear,rate:trained.rate});if(motion==='reduce')assert.equal(trained.step,100);
   const trainedGeometry=await together(page,width);
-  if(width<=900){
-    // macOS native popup handling is outside this headless harness. Verify native focus
-    // and selected-option state here; the full overview's piece buttons are keyboard-tested below.
-    const selector=page.getByRole('combobox',{name:'Follow a piece'});await selector.focus();assert(await selector.evaluate(el=>document.activeElement===el));await selector.selectOption('3');
+  {
+    const selector=page.getByRole('button',{name:/^Follow piece 4,/});await selector.focus();assert(await selector.evaluate(el=>document.activeElement===el));await selector.press('Enter');
     const selected=await verify(page);assert.equal(selected.selected,3);assert.equal(selected.step,trained.step);assert.equal(selected.outputHash,trained.outputHash);assert.notEqual(selected.pieceHash,trained.pieceHash);
     const map=page.getByRole('group',{name:'Combined prediction map'});await map.focus();await page.keyboard.press('ArrowLeft');await page.keyboard.press('ArrowUp');const moved=await verify(page);close(moved.x,trained.x-.05,'Keyboard input x');close(moved.y,trained.y+.05,'Keyboard input y');assert.equal(moved.outputHash,trained.outputHash,'Moving input does not train or replace the field');
     const box=await map.boundingBox();assert(box);await map.click({position:{x:box.width*.25,y:box.height*.75}});const tapped=await verify(page);assert(Math.abs(tapped.x+.5)<.03&&Math.abs(tapped.y+.5)<.03);assert.equal(tapped.step,trained.step);
     const dimensions=await selector.boundingBox();assert(dimensions&&dimensions.height>=44&&dimensions.width>=44);
     await page.locator('.nt-full-view-toggle').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.nw-training-grid').isVisible(),true);await page.getByRole('button',{name:'Inspect piece 6',exact:true}).focus();await page.keyboard.press('Enter');assert.equal((await verify(page)).selected,5);
-    await page.locator('.nt-full-view-toggle').click();assert.equal(await selector.inputValue(),'5');assert.equal(await page.locator('.nw-training-grid').isVisible(),false);await together(page,width);
-  }else{assert.equal(await page.locator('.nt-continuity').isVisible(),false);await page.getByRole('button',{name:'Inspect piece 4',exact:true}).click();await page.locator('.nw-map svg').focus();await page.keyboard.press('ArrowLeft');await verify(page);}
+    await page.locator('.nt-full-view-toggle').click();assert.equal(await page.locator('.nt-flow-piece[data-index="5"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.nw-training-grid').isVisible(),false);await together(page,width);
+  }
   await page.getByRole('button',{name:'Reset weights',exact:true}).click();const reset=await verify(page);assert.equal(reset.step,0);assert.equal(reset.selected,0);assert.equal(reset.outputHash,initial.outputHash);
   // Parameter reset changes both presentations without stale selection or stale patterns.
   await page.locator('.nt-setup>summary').click();await page.locator('.nw-choice-group').filter({hasText:'Hidden layer size'}).getByRole('button',{name:'2',exact:true}).click();assert.equal((await verify(page)).width,2);await page.getByRole('button',{name:'Off',exact:true}).click();assert.equal((await verify(page)).linear,true);await page.getByRole('button',{name:'One update',exact:true}).click();await verify(page);

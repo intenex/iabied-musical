@@ -8,8 +8,9 @@ import { ResourceAppetite } from './ResourceAppetite.tsx';
 import { TaskHorizon } from './TaskHorizon.tsx';
 import { CorrectionWindowLab } from './CorrectionWindowLab.tsx';
 import { FailureOverlapLab } from './FailureOverlapLab.tsx';
+import { MoralConcernLab } from './MoralConcernLab.tsx';
 
-export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling' || id === 'iteration' || id === 'certainty';
+export const hasObjectionScene = (id: string) => id === 'bounded-agency' || id === 'physical-friction' || id === 'distributed-defense' || id === 'slow-feedback' || id === 'satiation' || id === 'scaling-ceiling' || id === 'iteration' || id === 'certainty' || id === 'moral-learning';
 
 function StationIcon({ kind }: { kind: 'model' | 'paper' | 'review' | 'shelf' | 'memory' | 'design' | 'make' | 'test' | 'result' }) {
   return <svg viewBox="0 0 84 76" aria-hidden="true" focusable="false">
@@ -150,6 +151,7 @@ function PhysicalFrictionScene() {
 }
 
 export function ObjectionScene({ id }: { id: string }) {
+  if (id === 'moral-learning') return <MoralConcernLab/>;
   if (id === 'certainty') return <FailureOverlapLab/>;
   if (id === 'iteration') return <CorrectionWindowLab/>;
   if (id === 'scaling-ceiling') return <TaskHorizon/>;

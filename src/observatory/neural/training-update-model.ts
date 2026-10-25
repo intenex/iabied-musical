@@ -14,7 +14,10 @@ export function trainingUpdate(network:Network,data:Point[],rate:number,piece:nu
 }
 export type TrainingUpdateReceipt=ReturnType<typeof trainingUpdate>;
 
-export function nearestTrainingExample(data:Point[],point:[number,number]) {
+/** Preserve a selected record at the exact input, including duplicate inputs with different answers. */
+export function nearestTrainingExample(data:Point[],point:[number,number],preferredIndex?:number) {
+  const preferred=preferredIndex===undefined?undefined:data[preferredIndex];
+  if(preferred&&preferred.x===point[0]&&preferred.y===point[1])return preferredIndex!;
   let nearest=0,distance=Infinity;
   data.forEach((p,i)=>{const d=(p.x-point[0])**2+(p.y-point[1])**2;if(d<distance){distance=d;nearest=i;}});
   return nearest;

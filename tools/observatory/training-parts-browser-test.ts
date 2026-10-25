@@ -56,10 +56,12 @@ try {
     await context.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin!==new URL(base).origin||url.pathname.startsWith('/api/')||route.request().method()!=='GET'){blocked.push(url.pathname);return route.abort();}return route.continue();});
     page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>errors.push(error.message));
     await page.goto(`${base}#/learn/training`);await page.locator('.nt-training').waitFor();await page.evaluate(()=>document.fonts.ready);
-    if(width<=900){await page.locator('.nt-full-view-toggle').click();await page.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));}
-    await page.locator('.nt-parts').waitFor();
-    const initial=await verify(page),train=page.getByRole('button',{name:/Train the network/});
+    const train=page.getByRole('button',{name:/Train the network/});
     const box=await train.boundingBox();assert(box&&box.y>=0&&box.y+box.height<844,'First action visible');
+    await page.locator('.nt-job-inspection>summary').click();
+    await page.locator('.nt-full-view-toggle').click();
+    await page.locator('.nt-parts').waitFor();
+    const initial=await verify(page);
     await page.getByRole('button',{name:'One update',exact:true}).click();const one=await verify(page,createNetwork(6));assert.equal(one.step,1);
     await page.getByRole('button',{name:'Inspect piece 4',exact:true}).focus();await page.keyboard.press('Enter');
     assert.equal(await page.getByRole('button',{name:'Inspect piece 4',exact:true}).getAttribute('aria-pressed'),'true');

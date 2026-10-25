@@ -100,20 +100,25 @@ try {
 
     await check(page, 'training-visible-and-pausable', width, async () => {
       await room(page, 'learn/training');
-      assert.match(await page.locator('.nw-training-live').innerText(), /0 updates/);
+      assert.equal(await page.locator('.nt-training').getAttribute('data-step'), '0');
+      const startingWeights = await page.locator('.tj-job').getAttribute('data-network');
       await page.getByRole('button', { name: /Train the network/ }).click();
       await page.getByRole('button', { name: /Pause training/ }).waitFor();
       await page.waitForTimeout(300);
       await page.getByRole('button', { name: /Pause training/ }).click(); await paint(page);
-      const stopped = await page.locator('.nw-training-live').innerText();
-      assert(Number(stopped.match(/(\d+) updates/)?.[1]) > 0, 'Training did not advance');
+      const stopped = await page.locator('.nt-training').getAttribute('data-step');
+      assert(Number(stopped) > 0, 'Training did not advance');
+      assert.notEqual(await page.locator('.tj-job').getAttribute('data-network'), startingWeights, 'Training changes the weights in the visible machine');
       await page.waitForTimeout(250);
-      assert.equal(await page.locator('.nw-training-live').innerText(), stopped, 'Pause must stop weight updates');
+      assert.equal(await page.locator('.nt-training').getAttribute('data-step'), stopped, 'Pause must stop weight updates');
       const button = await visible(page, page.getByRole('button', { name: /Train the network/ }));
-      const live = await visible(page, page.locator('.nw-training-live'));
-      const map = await rect(page.locator('.nw-training-grid > .nw-instrument .nw-map'));
-      assert(map.y >= button.y + button.height && map.y + map.height <= page.viewportSize()!.height + 1, 'The visible boundary must remain below and beside the training action');
-      return { stopped, button, live, map };
+      await page.locator('.tj-machine').evaluate(el => el.scrollIntoView({ block: 'start' }));
+      const machine = await visible(page, page.locator('.tj-machine'));
+      const destinations = await visible(page, page.locator('.tj-destinations'));
+      const verdict = await visible(page, page.locator('.tj-verdict'));
+      const route = await visible(page, page.locator('.tj-route-controls'));
+      assert(machine.y + machine.height <= destinations.y && destinations.y + destinations.height <= verdict.y, 'The visible machine leads into its destinations and measured answer');
+      return { stopped, button, machine, destinations, verdict, route };
     });
 
     await check(page, 'treaty-local-payoff', width, async () => {

@@ -27,11 +27,11 @@ async function verify(page:Page){
   const trainScore=metrics(network,train),testScore=metrics(network,test),scores=await page.locator('.nw-scoreboard strong').allTextContents();assert.deepEqual(scores,[`${Math.round(trainScore.accuracy*100)}%`,`${Math.round(testScore.accuracy*100)}%`]);
   return {...s,held,dots:dots.length,probe,scores,fieldHash:createHash('sha256').update(cells.join(',')).digest('hex'),dotsHash:createHash('sha256').update(JSON.stringify(circles)).digest('hex')};
 }
-async function together(page:Page){await paint(page);const boxes=await page.locator('.nt-example-choice,.nt-transport,.nw-map svg').evaluateAll(es=>es.map(e=>({name:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})));for(const {name,box} of boxes)assert(box.top>=-1&&box.bottom<=page.viewportSize()!.height+1,`${name} detached: ${JSON.stringify(boxes)}`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize()!.width);return boxes;}
+async function together(page:Page){await page.locator('.gparcel-single').evaluate(el=>el.scrollIntoView({block:'start'}));await paint(page);const boxes=await page.locator('.gparcel-single,.gparcel-result,.gparcel-action').evaluateAll(es=>es.map(e=>({name:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})));for(const {name,box} of boxes)assert(box.top>=-1&&box.bottom<=page.viewportSize()!.height+1,`${name} detached: ${JSON.stringify(boxes)}`);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize()!.width);return boxes;}
 async function unseenTogether(page:Page){
- await paint(page);const boxes=await page.locator('.nt-plot,.nt-clue-observation,.nw-map-toggle').evaluateAll(es=>es.map(e=>({name:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})));
- assert.equal(boxes.length,3);for(const {name,box} of boxes)assert(box.top>=-1&&box.bottom<=page.viewportSize()!.height+1,`${name} obscured after unseen reveal: ${JSON.stringify(boxes)}`);
- assert(await page.locator('.nt-clue-observation').evaluate(e=>document.activeElement===e),'The requested conclusion receives visible focus');
+ await paint(page);const boxes=await page.locator('.gparcel-result,.gparcel-action').evaluateAll(es=>es.map(e=>({name:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})));
+ assert.equal(boxes.length,2);for(const {name,box} of boxes)assert(box.top>=-1&&box.bottom<=page.viewportSize()!.height+1,`${name} obscured after unseen reveal: ${JSON.stringify(boxes)}`);
+ assert(await page.locator('.gparcel-result').evaluate(e=>document.activeElement===e),'The requested conclusion receives visible focus');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize()!.width);return boxes;
 }
 let active:Page|undefined,failure:string|undefined;
@@ -42,7 +42,8 @@ try{
   try{
    await context.route('**/*',r=>{const q=r.request(),u=new URL(q.url());if(u.origin!==new URL(base).origin||/^\/api(?:\/|$)/.test(u.pathname)||!['GET','HEAD'].includes(q.method())){blocked.push(q.url());return r.abort();}return r.continue();});
    const page=await context.newPage();active=page;page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.goto(`${base}#/learn/generalization`);await page.locator('.nt-training').waitFor({timeout:45000});await page.evaluate(()=>document.fonts.ready);
-   const storage=await page.evaluate(()=>JSON.stringify({...localStorage})),initial=await verify(page),biased=page.getByRole('button',{name:'Biased · y predicts the label',exact:true}),diverse=page.getByRole('button',{name:'Diverse · y varies freely',exact:true});
+   await page.locator('.nt-job-inspection>summary').click();
+   const storage=await page.evaluate(()=>JSON.stringify({...localStorage})),initial=await verify(page),biased=page.getByRole('button',{name:'Biased · big boxes are heavy',exact:true}),diverse=page.getByRole('button',{name:'Diverse · sizes vary freely',exact:true});
    assert.equal(initial.step,0);assert.equal(initial.diverse,false);
    if(process.env.GENERALIZATION_QA_UNSEEN_ONLY==='1'){
     const runs:unknown[]=[];
@@ -52,18 +53,18 @@ try{
       if(height>=760)await together(page);assert.equal((await state(page)).step,0);
      }
      await page.getByRole('button',{name:'100 updates',exact:true}).click();const trained=await verify(page);
-     await page.getByRole('button',{name:/Try examples where the clues disagree/}).click();const pointerGeometry=await unseenTogether(page),unseen=await verify(page);assert.equal(unseen.step,100);assert.equal(unseen.fieldHash,trained.fieldHash);assert.equal(unseen.dots,96);
-     const trainingSet=page.getByRole('button',{name:'Training set',exact:true}),heldOut=page.getByRole('button',{name:'Held-out set',exact:true});
-     await page.keyboard.press('Tab');assert(await trainingSet.evaluate(e=>document.activeElement===e),'The next native action follows the conclusion');await page.keyboard.press('Enter');assert(await trainingSet.evaluate(e=>document.activeElement===e));assert.equal((await verify(page)).fieldHash,trained.fieldHash);
-     await page.keyboard.press('Tab');assert(await heldOut.evaluate(e=>document.activeElement===e));await page.keyboard.press('Enter');const keyboardGeometry=await unseenTogether(page);assert.equal((await verify(page)).fieldHash,trained.fieldHash);
+     await page.getByRole('button',{name:'Try 96 new parcels →',exact:true}).click();const pointerGeometry=await unseenTogether(page),unseen=await verify(page);assert.equal(unseen.step,100);assert.equal(unseen.fieldHash,trained.fieldHash);assert.equal(unseen.dots,96);
+     const trainingSet=page.getByRole('button',{name:'Show training parcels',exact:true});
+     await trainingSet.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.gparcel').getAttribute('data-split'),'training');assert.equal((await verify(page)).fieldHash,trained.fieldHash);
+     const heldOut=page.getByRole('button',{name:'Try 96 new parcels →',exact:true});await heldOut.focus();await page.keyboard.press('Enter');const keyboardGeometry=await unseenTogether(page);assert.equal((await verify(page)).fieldHash,trained.fieldHash);
      const stopped=await state(page);await page.waitForTimeout(120);assert.deepEqual(await state(page),stopped);runs.push({setting,trained,unseen,pointerGeometry,keyboardGeometry});
      if(setting==='biased'&&motion==='reduce'&&(height<700||width===390))await page.screenshot({path:`${out}/unseen-${width}x${height}.png`});
     }
     assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage})),storage);cases.push({width,height,motion,runs});continue;
    }
    await page.getByRole('button',{name:'100 updates',exact:true}).click();const learnedBiased=await verify(page);assert.equal(learnedBiased.step,100);assert.notEqual(initial.fieldHash,learnedBiased.fieldHash);
-   await page.getByRole('button',{name:/Try examples where the clues disagree/}).click();const unseen=await verify(page);assert.equal(unseen.step,100);assert.equal(unseen.dots,96);assert.equal(unseen.fieldHash,learnedBiased.fieldHash,'Unseen data supplies no update');
-   await diverse.click();const resetDiverse=await verify(page),pointerGeometry=await together(page);assert.equal(resetDiverse.step,0);assert.equal(resetDiverse.diverse,true);assert.equal(resetDiverse.fieldHash,initial.fieldHash,'Same seeded weights after data change');assert.notEqual(resetDiverse.dotsHash,initial.dotsHash,'Actual data changed');assert(await diverse.evaluate(e=>document.activeElement===e),'Pointer data choice retains native focus');assert.match(await page.locator('.nw-comparison').innerText(),/Biased examples.*100 updates/s);
+   await page.getByRole('button',{name:'Try 96 new parcels →',exact:true}).click();const unseen=await verify(page);assert.equal(unseen.step,100);assert.equal(unseen.dots,96);assert.equal(unseen.fieldHash,learnedBiased.fieldHash,'Unseen data supplies no update');
+   await diverse.click();const resetDiverse=await verify(page),pointerGeometry=await together(page);assert.equal(resetDiverse.step,0);assert.equal(resetDiverse.diverse,true);assert.equal(resetDiverse.fieldHash,initial.fieldHash,'Same seeded weights after data change');assert.notEqual(resetDiverse.dotsHash,initial.dotsHash,'Actual data changed');assert(await diverse.evaluate(e=>document.activeElement===e),'Pointer data choice retains native focus');assert.equal(await page.locator('.gc-comparison').getAttribute('data-earlier-step'),'100');assert.match(await page.locator('.gc-comparison>summary').innerText(),/Earlier/);
    if(motion==='reduce')await page.screenshot({path:`${out}/diverse-${width}.png`});
    await page.getByRole('button',{name:'100 updates',exact:true}).click();const learnedDiverse=await verify(page);assert.equal(learnedDiverse.step,100);assert.notEqual(learnedDiverse.fieldHash,learnedBiased.fieldHash);
    await biased.focus();await page.keyboard.press('Space');assert.equal((await verify(page)).step,0);assert(await biased.evaluate(e=>document.activeElement===e));const keyboardGeometry=await together(page);await page.keyboard.press('Tab');assert(await diverse.evaluate(e=>document.activeElement===e));await page.keyboard.press('Space');await together(page);assert.equal((await verify(page)).diverse,true);

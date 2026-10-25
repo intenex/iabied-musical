@@ -4,7 +4,7 @@ const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_A
 try{for(const width of [320,390,1440])for(const reducedMotion of ['no-preference','reduce'] as const){
  const ctx=await browser.newContext({viewport:{width,height:width===1440?1000:844},reducedMotion});const blocked:string[]=[],errors:string[]=[];
  await ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===new URL(base).origin&&r.request().method()==='GET'&&!u.pathname.startsWith('/api/'))return r.continue();blocked.push(r.request().method()+' '+r.request().url());return r.abort();});
- const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/explore/#/learn/generalization');const gp=p.locator('.gp-probe');await gp.waitFor();
+ const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base+'/explore/#/learn/generalization');await p.locator('.nt-job-inspection>summary').click();const gp=p.locator('.gp-probe');await gp.waitFor();
  const storage=await p.evaluate(()=>({local:{...localStorage},session:{...sessionStorage}}));
  // Display rounding must not imply that a 49.966...% output chooses teal.
  await gp.locator('.gp-inputs>summary').click();

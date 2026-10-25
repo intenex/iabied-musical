@@ -21,19 +21,20 @@ for(const width of [1440,768,390,320]){
  for(const mode of ['training','generalization']){
   await p.goto(`${base}#/learn/${mode}`);await p.locator('.nt-training').waitFor();await p.evaluate(()=>document.fonts.ready);await paint(p);
   const train=p.getByRole('button',{name:/Train the network/});const opening=await train.boundingBox();assert(opening&&opening.y>=0&&opening.y+opening.height<=p.viewportSize()!.height,`First action hidden at ${width}: ${JSON.stringify(opening)}`);
+  await p.locator('.nt-job-inspection>summary').click();
+  if(mode==='training')await p.locator('.nt-full-view-toggle').click();
   const initial=await verify(p);assert.equal(initial.step,0);
-  if(mode==='training'&&width<=900){await p.locator('.nt-full-view-toggle').click();await p.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));}
   if(mode==='generalization'){
    assert.equal(await p.getByRole('button',{name:'Training set',exact:true}).getAttribute('aria-pressed'),'true');
    assert.equal(await p.locator('.nt-clue-observation').count(),0,'Do not reveal a learned clue before observation');
    assert.equal(await p.locator('.nt-clue-test').count(),0,'First action is Train');
    const optional=p.locator('.nt-clue-guess>summary');await optional.click();
-   const heightGuess=p.getByRole('button',{name:'Height',exact:true});await heightGuess.focus();await heightGuess.press('Enter');assert.equal(await heightGuess.getAttribute('aria-pressed'),'true');
-   await p.getByRole('button',{name:'Left versus right',exact:true}).click();assert.equal(await heightGuess.getAttribute('aria-pressed'),'false');
+   const heightGuess=p.getByRole('button',{name:'Box size',exact:true});await heightGuess.focus();await heightGuess.press('Enter');assert.equal(await heightGuess.getAttribute('aria-pressed'),'true');
+   await p.getByRole('button',{name:'Weight',exact:true}).click();assert.equal(await heightGuess.getAttribute('aria-pressed'),'false');
    assert.deepEqual(await verify(p),initial,'Guessing must not change training state');
    assert.equal(await p.evaluate(()=>localStorage.length),0,'Optional guess must stay ephemeral');await optional.click();
   }
-  const map=p.locator('.nt-training .nw-map svg');await map.focus();await map.press('ArrowLeft');const probeMoved=await verify(p);assert.equal(probeMoved.step,0);assert(probeMoved.probe.x<initial.probe.x);if(mode==='generalization'){for(let i=0;i<9;i++)await map.press('ArrowLeft');assert.equal((await verify(p)).probe.target,'boundary');}
+  const map=p.locator('.nt-training .nw-map svg');await map.focus();await map.press('ArrowLeft');const probeMoved=await verify(p);assert.equal(probeMoved.step,0);assert(probeMoved.probe.x<initial.probe.x);if(mode==='generalization'){const bounds=await map.boundingBox();assert(bounds);await map.click({position:{x:bounds.width*178/340,y:bounds.height*154/340}});assert.equal((await verify(p)).probe.target,'boundary');}
   await p.getByRole('button',{name:'One update',exact:true}).click();assert.equal((await verify(p)).step,1);
   await p.getByRole('button',{name:'Reset weights',exact:true}).click();
   for(let i=0;i<10;i++)await p.getByRole('button',{name:'100 updates',exact:true}).click();
@@ -43,19 +44,19 @@ for(const width of [1440,768,390,320]){
    const beforeInspect=await snapshot(p);await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();
    assert.deepEqual(await snapshot(p),beforeInspect,'Inspecting unseen examples must not update weights');
    assert.equal(await p.getByRole('button',{name:'Held-out set',exact:true}).getAttribute('aria-pressed'),'true');
-   assert((await p.locator('.nt-clue-observation').innerText()).includes(`60% match left/right; ${fitted.heightScore} match height`),'Observation must match the independently reconstructed model');
-   assert.match(await p.locator('.nt-clue-observation').innerText(),/follow height more closely/);
-   await p.getByRole('button',{name:'Diverse · y varies freely',exact:true}).click();assert.equal((await verify(p)).step,0);assert.match(await p.locator('.nw-comparison').innerText(),/60% held-out/);
+   assert((await p.locator('.nt-clue-observation').innerText()).includes(`60% match weight; ${fitted.heightScore} match box size`),'Observation must match the independently reconstructed model');
+   assert.match(await p.locator('.nt-clue-observation').innerText(),/follow box size more closely/);
+   await p.getByRole('button',{name:'Diverse · sizes vary freely',exact:true}).click();assert.equal((await verify(p)).step,0);assert.equal(await p.locator('.gc-comparison').getAttribute('data-earlier-step'),'1000');assert.match(await p.locator('.gc-comparison>summary').innerText(),/Earlier 60%/);
    for(let i=0;i<10;i++)await p.getByRole('button',{name:'100 updates',exact:true}).click();assert.deepEqual((await verify(p)).scores,['100%','100%']);
-   await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();assert.match(await p.locator('.nt-clue-observation').innerText(),/follow left\/right more closely/);
+   await p.getByRole('button',{name:/Try examples where the clues disagree/}).click();assert.match(await p.locator('.nt-clue-observation').innerText(),/follow weight more closely/);
   }
   await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();assert.equal((await snapshot(p)).step,100,'Reduced motion computes one finite batch');await p.waitForTimeout(200);assert.equal((await snapshot(p)).step,100,'Reduced motion must not keep training');
   await p.emulateMedia({reducedMotion:'no-preference'});await p.getByRole('button',{name:'Reset weights',exact:true}).click();await train.click();await p.waitForFunction(()=>Number(document.querySelector('.nt-training')?.getAttribute('data-step'))>0);await p.locator('.nt-transport').getByRole('button',{name:/Pause training/}).click();const paused=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),paused);
-  {const regions=mode==='training'&&width<=900?[train,p.locator('.nt-focus-fields'),p.locator('.nt-focus-calculation')]:[train,p.locator('.nt-training .nw-map'),p.locator('.nt-probe'),p.locator('.nw-training-live')];const boxes=await Promise.all(regions.map(el=>el.boundingBox()));assert(boxes.every(b=>b&&b.y>=0&&b.y+b.height<=p.viewportSize()!.height),`Control/map/probe/results not together at ${width}: ${JSON.stringify(boxes)}`);}
+  {const selectors=mode==='training'?['.tj-machine','.tj-destinations','.tj-verdict','.tj-route-controls']:['.gparcel-single','.gparcel-result','.gparcel-action'];await p.locator(selectors[0]).evaluate(el=>el.scrollIntoView({block:'start'}));const boxes=await Promise.all(selectors.map(selector=>p.locator(selector).boundingBox()));assert(boxes.every(b=>b&&b.y>=0&&b.y+b.height<=p.viewportSize()!.height),`Job calculation, destination and action not together at ${width}: ${JSON.stringify(boxes)}`);}
   await train.click();await p.waitForTimeout(120);await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(150);const offscreen=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),offscreen);await p.locator('.nt-live-console').scrollIntoViewIfNeeded();await p.waitForTimeout(150);assert.deepEqual(await snapshot(p),offscreen,'Scrolling back must not restart training');
   await train.click();await p.waitForTimeout(100);await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});await p.waitForTimeout(100);const hidden=await snapshot(p);await p.waitForTimeout(200);assert.deepEqual(await snapshot(p),hidden);await p.evaluate(()=>{delete (document as unknown as Record<string,unknown>).hidden;document.dispatchEvent(new Event('visibilitychange'));});
   await p.locator('.nt-setup>summary').click();await p.locator('.nw-choice-group').filter({hasText:'Hidden layer size'}).getByRole('button',{name:'2',exact:true}).click();assert.equal((await verify(p)).width,2);
-  if(mode==='training'){await p.getByRole('button',{name:'Straight boundary',exact:true}).click();await p.locator('.nw-choice-group').filter({hasText:'Hidden bend'}).getByRole('button',{name:'Off',exact:true}).click();assert.equal((await verify(p)).linear,true);}
+  if(mode==='training'){await p.getByRole('button',{name:'Parcel weight · straight boundary',exact:true}).click();await p.locator('.nw-choice-group').filter({hasText:'Hidden bend'}).getByRole('button',{name:'Off',exact:true}).click();assert.equal((await verify(p)).linear,true);}
   const dimensions=await p.evaluate(()=>({body:document.body.scrollWidth,doc:document.documentElement.scrollWidth}));assert(dimensions.body<=width+1&&dimensions.doc<=width+1);
   await p.getByRole('button',{name:'One update',exact:true}).click();await verify(p);
   if(width===390){await p.locator('.nt-live-console').evaluate(el=>el.scrollIntoView({block:'start'}));await p.screenshot({path:`${out}/${mode}-390.jpg`,type:'jpeg',quality:85});}

@@ -3,6 +3,18 @@ import assert from 'node:assert/strict';
 import {createNetwork,dataset,forward,metrics,trainStep,type Network} from './model.ts';
 import {nearestTrainingExample,trainingUpdate} from './training-update-model.ts';
 
+test('opening a selected edited example preserves its record identity at duplicate inputs',()=>{
+  const data=[{x:.25,y:.5,label:0},{x:.25,y:.5,label:1},{x:-.25,y:-.5,label:1}],saved=JSON.stringify(data);
+  assert.equal(nearestTrainingExample(data,[.25,.5],1),1);
+  assert.equal(data[nearestTrainingExample(data,[.25,.5],1)].label,1);
+  assert.equal(nearestTrainingExample(data,[.25,.5]),0);
+  assert.equal(nearestTrainingExample(data,[.25,.5],2),0);
+  assert.equal(nearestTrainingExample(data,[.25,.5],99),0);
+  assert.equal(nearestTrainingExample(data,[.25+1e-10,.5],1),0);
+  assert.equal(nearestTrainingExample(data,[-.24,-.5],1),2);
+  assert.equal(JSON.stringify(data),saved);
+});
+
 function nudged(n:Network,piece:number,change:number):Network {return {...n,w:n.w.map((row,j)=>row.map((value,k)=>value+(j===piece&&k===0?change:0)))};}
 test('the traced single-example and averaged slopes match measured changes in the actual classifier loss',()=>{
   for(const width of [2,4,6])for(const linear of [false,true])for(const task of ['xor','line'] as const)for(const checkpoint of [0,70,800]){

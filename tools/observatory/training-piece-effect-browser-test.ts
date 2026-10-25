@@ -37,6 +37,7 @@ for(const width of [320,390,1440]){
  await context.route('**/*',r=>{const q=r.request(),u=new URL(q.url());if(u.origin!==base.origin||u.pathname.startsWith('/api/')||q.method()!=='GET'){blocked.push(q.url());return r.abort();}return r.continue();});
  page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`${base}#/learn/training`);await page.locator('.nt-training').waitFor();await page.evaluate(()=>document.fonts.ready);
+ await page.locator('.nt-job-inspection>summary').click();
  const summary=page.locator('.nt-effect>summary');await summary.focus();await page.keyboard.press('Enter');const initial=await verify(page);assert.equal(initial.step,0);
  for(let batch=0;batch<8;batch++)await page.getByRole('button',{name:'100 updates',exact:true}).click();
  await page.locator('.nt-effect select').selectOption('3');const trained=await verify(page);assert.equal(trained.step,800);assert.equal(trained.piece,3);
@@ -53,7 +54,7 @@ for(const width of [320,390,1440]){
  await page.locator('#nw-chapter-picker').selectOption('generalization');assert.equal((await state(page)).step,0);await page.getByRole('button',{name:'100 updates',exact:true}).click();await page.locator('.nw-sources>summary').click();await page.locator('.nw-research-link').click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');assert.equal((await state(page)).step,100);
  await page.locator('#nw-chapter-picker').selectOption('training');assert.equal((await state(page)).step,1000);assert.equal(await page.locator('.nt-effect-body').count(),0,'Optional inspection closes on chapter change');
  assert.equal(await page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)])),storage,'No credit or storage writes');
- await summary.click();await page.getByRole('button',{name:'Reset weights',exact:true}).click();assert.equal((await verify(page)).step,0);
+ await page.locator('.nt-job-inspection>summary').click();await summary.click();await page.getByRole('button',{name:'Reset weights',exact:true}).click();assert.equal((await verify(page)).step,0);
  if(width===1440){
   await page.locator('.nt-setup>summary').click();
   for(const neurons of [2,4,6]){await page.locator('.nw-choice-group').filter({hasText:'Hidden layer size'}).getByRole('button',{name:String(neurons),exact:true}).click();await page.getByRole('button',{name:'Off',exact:true}).click();await page.getByRole('button',{name:'100 updates',exact:true}).click();await page.locator('.nt-effect select').selectOption(String(neurons-1));assert.equal((await verify(page)).width,neurons);}
