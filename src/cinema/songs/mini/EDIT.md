@@ -168,6 +168,8 @@ On screen: v2's downbeat ≈80.34 → ch2's downbeat ≈109.96 (the whispered la
 
 ## D · BR (builder D)
 
+**Captions' size (round 3):** `CAP_BOX` (per aspect: box x, y, w, h in HUD units and `k`, the scale of the kit caption: 1.5 / 2.15) and `TAG` (the earth's HOARDED CHIPS label: 1.3 / 1.6) at the top of `br.ts`; at k 1 they were 9-px strips on a phone. Words: `copy.ts` › `BR_*.caption`, `BR_EARTH.hoard`.
+
 Files: `sections/br.ts` (the shots, the cameras, the thumb, the orb's core, the captions, the read-along, the grade), `br-time.ts` (every hit word, found by line text then word text, with fallbacks; `screenSpan`), `br-ui.ts` (the phone's screens, drawn in UI points into `phone.screen.draw` on A's UI kit; the colour drain; `screenAnchor` for camera targets), `br-route.ts` (`RouteMap`: the in-flight magazine spread), `br-earth.ts` (`NightEarth`: No. 01's planet with the blue-lights patch, and the hoarded sites), `br-label.ts` (`LabelPrinter`: the thermal labels). Words: `copy.ts` › `BR_*` (D block; `SHARED.alibis.leak`, `SHARED.status`, `SHARED.apps`). Uses A's `MnPhone` (pose `held`, `rest`, `tapAt`), UI kit (`suggest`, `statusBar`, `caption`, `orbAvatar`) and `MnOrb` (the cure shot).
 
 On screen: the bridge's downbeat ≈127.21 → "Barely" + 0.25 / the final's first word − 0.12 ≈166.22. Shots are chosen from the frame's time (`shotAt(T, sub.frameT)`); each opens `LEAD` (0.12 s) before its line's first word (the cure 0.18 s before "find"). Second person from "There's a plague": the camera is you.
