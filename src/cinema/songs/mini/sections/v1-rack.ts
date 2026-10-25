@@ -12,7 +12,7 @@ import { MN } from '../palette.ts';
  * the room are hidden while it plays).
  *
  *   const rack = new V1Rack(cin); group.add(rack.group);
- *   rack.update({ t, on, flicker, gain })     every sub-frame
+ *   rack.update({ t, on, flicker, gain, hero, heroSteady })     every sub-frame
  *   rack.ledAt(i)                             world position of LED i (0..1999), for a camera that pulls out of one
  *   RACK                                      the layout constants
  */
@@ -46,6 +46,7 @@ export class V1Rack {
   readonly leds: THREE.InstancedMesh;
   readonly ledMat: THREE.ShaderMaterial;
   private readonly pos: THREE.Vector3[] = [];
+  private seeds: Float32Array = new Float32Array(0);
 
   constructor(cin: Cinema) {
     const env = cin.envMap;
@@ -95,19 +96,21 @@ export class V1Rack {
     const ledN = (RACK.left + RACK.right) * RACK.servers * RACK.chips;
     const ledGeo = new THREE.PlaneGeometry(RACK.led, RACK.led);
     this.ledMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uFlicker: { value: 1 }, uGain: { value: 1 }, uCol: { value: lin(MN.cherenkov).multiplyScalar(4.5) }, uHot: { value: lin(MN.core).multiplyScalar(4.2) } },
+      uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uFlicker: { value: 1 }, uGain: { value: 1 }, uHeroSeed: { value: -1 }, uHeroSteady: { value: 0 }, uCol: { value: lin(MN.cherenkov).multiplyScalar(4.5) }, uHot: { value: lin(MN.core).multiplyScalar(4.2) } },
       vertexShader: /* glsl */ `
         attribute float aSeed; varying float vSeed; varying vec2 vUv;
         void main(){ vSeed = aSeed; vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform float uTime, uOn, uFlicker, uGain; uniform vec3 uCol, uHot; varying float vSeed; varying vec2 vUv;
+        uniform float uTime, uOn, uFlicker, uGain, uHeroSeed, uHeroSteady; uniform vec3 uCol, uHot; varying float vSeed; varying vec2 vUv;
         float h(float n){ return fract(sin(n*91.7)*43758.5); }
         void main(){
           vec2 q = vUv - 0.5; float r = length(q)*2.0;
           float core = smoothstep(1.0, 0.0, r);
           // thinking: each LED flickers on its own rhythm (a pure function of time)
           float k = floor(uTime*14.0 + vSeed*37.0);
-          float f = mix(1.0, 0.35 + 0.65*step(0.35, h(k + vSeed*113.0)), uFlicker);
+          // (the hero LED, the one a camera pulls out of, can hold steady: close up its flicker was the whole frame's)
+          float hero = 1.0 - step(1e-5, abs(vSeed - uHeroSeed));
+          float f = mix(1.0, 0.35 + 0.65*step(0.35, h(k + vSeed*113.0)), uFlicker * (1.0 - hero * uHeroSteady));
           float on = step(vSeed, uOn);
           vec3 c = mix(uCol, uHot, core*core) * core * f * on * uGain;
           gl_FragColor = vec4(c, 1.0);
@@ -145,6 +148,7 @@ export class V1Rack {
     for (let i = 0; i < RACK.left; i++) place(-1, i);
     for (let i = 0; i < RACK.right; i++) place(1, i);
     this.leds.geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+    this.seeds = seeds;
     this.leds.frustumCulled = false;
     this.group.add(this.leds);
     // overhead cable trays and a dim aisle light far down the aisle (a cool exit sign glow)
@@ -176,8 +180,11 @@ export class V1Rack {
     return this.pos[Math.max(0, Math.min(this.pos.length - 1, i))].clone();
   }
 
-  update(o: { t: number; on?: number; flicker?: number; gain?: number }) {
+  /** `hero` = an LED index that holds steady by `heroSteady` (0..1) while the rest flicker */
+  update(o: { t: number; on?: number; flicker?: number; gain?: number; hero?: number; heroSteady?: number }) {
     const u = this.ledMat.uniforms;
+    u.uHeroSeed.value = o.hero === undefined ? -1 : this.seeds[Math.max(0, Math.min(this.seeds.length - 1, o.hero))];
+    u.uHeroSteady.value = o.heroSteady ?? 0;
     u.uTime.value = o.t;
     u.uOn.value = o.on ?? 1;
     u.uFlicker.value = o.flicker ?? 1;

@@ -68,6 +68,9 @@ function softLinear(x: number, e: number) {
   if (u > 1 - e) return 1 - ramp(1 - u);
   return ramp(e) + v * (u - e);
 }
+/** S5: the LED we pull out of holds steady (1) while the rest flicker: close up, its 14 Hz flicker swung the whole
+ *  frame's brightness every two frames and its bokeh disc pulsed (25.63-25.9) */
+const RACK_STEADY = 1;
 /** S5: how far from the LED the pull starts (m, x out of the rack into the aisle) */
 const RACK_NEAR = 0.075;
 const RACK_CAM = { pos: new THREE.Vector3(0.15, 1.45, 1.9), target: new THREE.Vector3(-0.1, 1.05, -5.5), fov: 38, fovP: 52 };
@@ -272,7 +275,7 @@ const section: CinemaSection = {
     }
 
     if (shot === 'RACK' || shot === 'HIDDEN') {
-      rack.update({ t, on: 1, flicker: 1, gain: 1 });
+      rack.update({ t, on: 1, flicker: 1, gain: 1, hero: shot === 'RACK' ? RACK_LED : undefined, heroSteady: RACK_STEADY });
       cin.grade.bloom = 0.55;
       cin.grade.halation = 0.4;
       if (shot === 'RACK') {
