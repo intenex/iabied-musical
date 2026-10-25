@@ -53,19 +53,20 @@ const P2_CAM = {
 const DECK_LEAD = 0.08;
 /** P2: the fan's shape per aspect (pre1-deck.ts DeckShape): in 16:9 it sweeps wide across the frame from the phone at
  *  the right and the cards grow as they come (the default fan left the frame's left half empty: the r2 "half-empty
- *  shot" at 47-49 s); 9:16 keeps the default */
-const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.1, grow: 0.45 }, p: DECK_SHAPE };
+ *  shot" at 47-49 s); 9:16 a narrower, lower fan that stays inside the frame and under the caption (the default
+ *  streamed off the left edge and up under the caption, 47.6-48.6) */
+const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.1, grow: 0.45 }, p: { ...DECK_SHAPE, spread: 0.35, rise: 0.5 } };
 /** P3: the screen framing and the push toward the card's lines */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;
-/** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
-const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
-  P1: { l: 0.5, p: 0.065 },
-  P2: { l: 0.86, p: 0.86 },
-  P3: { l: 0.62, p: 0.065 },
-};
-/** captions (HUD design units): top band; size factor for A's caption() */
-const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 196, w: 900, h: 140, k: 2.4, x: 0.5 } };
+/** read-along placement (fraction of frame height; 16:9 / 9:16): ONE spot for all three shots, since lines are read
+ *  ahead across both cuts and "(I know)" spans the first (each shot had its own: the lines jumped on the cuts). 16:9
+ *  low on the left (the phone at the right); 9:16 in the top band above the caption, low enough that an older line
+ *  rising above the newest stays in frame (at 0.065 it rose off the top edge) */
+const PRE1_SPOT = { l: 0.86, p: 0.088 };
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = { P1: PRE1_SPOT, P2: PRE1_SPOT, P3: PRE1_SPOT };
+/** captions (HUD design units): top band, under the read-along in 9:16; size factor for A's caption() */
+const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 236, w: 900, h: 140, k: 2.4, x: 0.5 } };
 /** 16:9: the read-along's x (the phone sits right of centre in P1 and P3, the words on the left) */
 const LYRIC_X = 0.27;
 /** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
@@ -214,8 +215,7 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const shot = shotAt(st.T, t);
     const lp = LYRIC_PLACE[shot];
-    const side = !P && shot !== 'P2';
-    return { ...VOICES, place: P ? lp.p : lp.l, x: side ? LYRIC_X : 0.5, width: side ? 0.42 : undefined };
+    return { ...VOICES, place: P ? lp.p : lp.l, x: P ? 0.5 : LYRIC_X, width: P ? undefined : 0.42 };
   },
 };
 export default section;
