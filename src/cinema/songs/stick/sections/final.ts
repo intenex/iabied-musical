@@ -125,7 +125,15 @@ const RISE_H = 82;
  *  flicked up past him (213.0-213.7, 59 px/frame 16:9, 88 9:16); on its own clock it turns as the crane lifts and he
  *  stays near the frame's middle */
 const RISE_ELEV = 0.8;
-const RISE_TILT: [number, number] = [0.05, 0.6];
+/** (round 3, mv-08d: [0.05, 0.6] turned the lens's direction from the sea onto the square while the crane flew up,
+ *  0 -> -66 deg in about 1.2 s, 213.0-214.2, read as a dizzying swing. Now the lens AIMS at a point that slides
+ *  from his sea view (c0's target, 4 m out) to the lit square over this part of the rise's clock, so it tilts down
+ *  as a crane does when it rises over a subject: the pitch comes from the rise itself, the aim barely moves) */
+const RISE_TILT: [number, number] = [0.0, 0.7];
+/** C: the crane's bearing swings round to square with the board (30 deg) over this part of the rise's CLOCK, mostly
+ *  while it is still low (a short arc round him); on the eased progress it ran on while the lens looked steeply
+ *  down, so the ruled board turned in the frame like a roll (213.2-214.0) */
+const RISE_AZ: [number, number] = [0.0, 0.55];
 /** C: focus racks from the skeptic to the fire and the aperture closes over this part of the rise */
 const RACK_R: [number, number] = [0.12, 0.4];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
@@ -312,12 +320,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   // (the distance's exponent on a gentler profile than the rest of the move: the reveal's rate peaks lower)
   const R = s0.R * Math.pow(s1.R / s0.R, smooth(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY)));
   const el = lerp(s0.el, s1.el, minJerk(seg(r, 0, RISE_ELEV)));
-  const az = lerp(s0.az, s1.az, minJerk(seg(r, 0, RISE_ELEV)));
+  const az = lerp(s0.az, s1.az, minJerk(seg(riseClock(t), RISE_AZ[0], RISE_AZ[1])));
   const pos = F.clone().add(V(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(R));
   const d0 = c0.tgt.clone().sub(c0.pos);
   const d1 = c1.tgt.clone().sub(c1.pos);
-  const look = F.clone().sub(pos).normalize();
-  const dir = d0.clone().normalize().lerp(look, minJerk(seg(riseClock(t), RISE_TILT[0], RISE_TILT[1]))).normalize();
+  const aim = c0.tgt.clone().lerp(F, minJerk(seg(riseClock(t), RISE_TILT[0], RISE_TILT[1])));
+  const dir = aim.sub(pos).normalize();
   const tgt = pos.clone().addScaledVector(dir, lerp(d0.length(), d1.length(), r));
   let fov = lerp(c0.fov, c1.fov, smooth(r));
   const k = tiltK(t);
