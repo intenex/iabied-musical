@@ -57,9 +57,9 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "Model" → "cannot" | O4 the loupe slides onto the violet frame in a still frame (aimed at its resting place) | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
 | "cannot" → "Normal" | O4b INTERPRETED 0.3% (the lens a little above the readout, so the room light's reflection misses the label; 9:16 log line at the top, off PREPARE FOR RELEASE) | outro.ts | — | `CAM.O4b`, `LYRIC_PLACE.O4b` |
 | "Normal" → "Prepare" | O5 framed on the NORMAL FOR NEW MODELS line; the paper feeds it into view and a red grease-pencil tick lands beside it (`greaseTick`) | outro.ts | — | `CAM.O5`, `O5_COL`, `O5_FEED`, `TICK_AFTER` |
-| "Prepare" → "Good" | O6 darkroom payoff (E's hero): the print develops in the tray macro, is lifted (cut to the drying line as the tongs take it, `LINE_CUT` 0: later, the ghost hand on the tongs came down over the macro's lens as a pale blob) and is carried in and pegged up before O7's cut | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `CLIP_DUR`, `LINE_CUT`, `DARK_AT` |
+| "Prepare" → "Good" | O6 darkroom payoff (E's hero): the print develops in the tray macro, is lifted (cut to the drying line as the tongs take it, `LINE_CUT` 0: later, the ghost hand on the tongs came down over the macro's lens as a pale blob) and is carried in and pegged up before O7's cut | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `CLIP_DUR`, `LINE_CUT`, `DARK_AT`, `TRAY_PUSH_END` (the push onto the print, glide, ends that long after "Prepare"; round 3) |
 | "Good" → +4.6 | O7 sunrise in the hall | outro.ts | — | `CAM.O7` |
-| +4.2 → +8.8 | O8 the lab at first light (sun low in the east, long shadows) | intro-exterior.ts | `INTRO.sign` | `O8_AT`, `EXT_DAWN`, `EXT.cams.morning`, `SUN_DIR` (in the exterior's GLSL) |
+| +4.2 → +8.8 | O8 the lab at first light (sun low in the east, long shadows) | intro-exterior.ts | `INTRO.sign` | `O8_AT`, `EXT_DAWN`, `EXT.cams.morning`, `O8_PUSH` (outro.ts: the push's length per aspect; 9:16's shorter, with a wider lens aimed further right, keeps the whole sign in frame; round 3), `SUN_DIR` (in the exterior's GLSL) |
 | +8.8 → +13.5 | O9 office window: laptop flips to UPGRADED, SPRINGTIME MONDAY, the tower's screens flip | outro-sheet.ts (`Laptop`, `DeskCalendar`, `Windows`) | `OUTRO.calendar`, `OUTRO.upgraded`, `OUTRO.upgradedSub`, `OUTRO.release` | `O9_AT`, `LAPTOP_FLIP`, `FLIP_DUR`, `CAM.O9` |
 | +13.5 → end (≥ 5 s) | O10 end card | outro.ts `endCard()` | `SHARED.endCard` | `END_CARD_AT` |
 
@@ -107,12 +107,12 @@ Shots are picked by the frame's time (`shotAt` in each file); cuts key to words 
 | "Set" → "A" − 0.1 | S3 the ten banks go out near to far, low in the main aisle | v1.ts | — | `S3_CAM`; bank times in `setup` (`banks`, "Set" → "light") |
 | "A" → "times" − 0.08 | S4 macro: one server's LED rail, 100 Hz dashes | v1.ts, `v1-trails.ts` (`railDashes`, `railBezel`, `RAIL`, `HERO_LED`) | `V1.thought`, `V1.rail`, `V1.dashes` | `S4_OFF`, `S4_TRACK`, `S4_FOV` |
 | "times" → "Fourteen" − 0.12 | S5 a cut to the whole field from high over the hall, one slow rise; the web of links builds GPU to GPU | v1.ts, v1-trails.ts (`nerves`) | `V1.minds` | `S5_END`, `S5_RISE`; arc count/width in `nerves()` |
-| "Fourteen" → 67.4 | S6 the sum on the printer (total on "Fourteen", years on "years", rate on "thinking", AT LEAST on "night") + the counter; the camera follows the sum softly through the feeds | v1.ts, `v1-hud.ts` (`ledger`) | `V1.sum`, `V1.years`, `V1.rate`, `V1.atLeast`, `V1.counter` | `S6_CAM` (`line`, `col`), `SUM_FOLLOW`, `SUM_CPS`, `SUM_LIFT` |
+| "Fourteen" → 67.4 | S6 the sum on the printer (total on "Fourteen", years on "years", rate on "thinking", AT LEAST on "night") + the counter; the camera follows the sum softly through the feeds | v1.ts, `v1-hud.ts` (`ledger`) | `V1.sum`, `V1.years`, `V1.rate`, `V1.atLeast`, `V1.counter` | `S6_CAM` (`line`, `col`), `SUM_FOLLOW` (never looks back past the cut; round 3), `SUM_CPS`, `SUM_LIFT` |
 | 67.4 → "One" − 0.1 | P1 the task cluster flares gold on "Thirteen"; maths in light | `sections/pre1.ts`, `pre1-trails.ts` (`maths`, `mathStrokes`) | `PRE1.task`, `PRE1.taskSub`, `PRE1.maths` | `P1_CAM`, `P1_PUSH`, `SPARE_DIM` |
 | "One" → "free" end + 0.18 | P2 reverse angle from the far corner: small gold cluster, vast dim field; the wake on "free" | pre1.ts, `pre1-haze.ts` (`HazeGlow`), pre1-trails.ts (`WAKE_GLSL`) | `PRE1.spare`, `PRE1.total` | `P2_CAM`, `WAKE_SPEED` |
 | → "I" − 0.12 | P2b the printout of the split (SHARED.log cued here) | pre1.ts | (SHARED.log LINES OF ATTACK, GPUs ON TASK) | `P2B_CAM` |
 | "I" → "be" end + 0.05 | P3 down the main aisle as the spare field's curls rise | pre1.ts, pre1-trails.ts (`curls`) | `PRE1.wonder` | `P3_PUSH`, `CURL_EXPOSURE`; curl shape in `CURL_GLSL` |
-| → 81.8 | P4 the curls climb; tilt up to the skylight's star arcs | pre1.ts | — | `P4_CAM` |
+| → 81.8 | P4 the curls climb; tilt up to the skylight's star arcs (the push carries P3's speed on; the tilt and rise ease in) | pre1.ts | — | `P4_CAM`, `P4_TILT_IN` |
 
 World (A's hall + B's log at the slots): `sections/v1-world.ts`. Thought-light along the racks: `streams()` in v1-trails.ts. HUD: captions and tags through the house kit (`heroes/sh-caption.ts`) via `v1-hud.ts` `caption()` / `tag()`; the green-bar strip is `ledger()`.
 
@@ -203,7 +203,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 | time (take) | shot | what | constants / copy |
 |---|---|---|---|
 | ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `plansSub`, `box`, `tape` |
-| → "I" | P2 | over the tape's left edge: inside paths end dim, outside paths brighten and end bright; endpoints flare on "fact" | `CAM.P2a/P2b`; `PRE2.caption`, `legend` |
+| → "I" | P2 | over the tape's left edge: inside paths end dim, outside paths brighten and end bright; endpoints flare on "fact" (9:16, round 3: higher and wider over the box's middle, the whole box and its stencil left of the tape) | `CAM.P2a/P2b`; `PRE2.caption`, `legend` |
 | → "If" | P3 | along the strip at the goal: the brightest endpoint swells into a box of light, `?` light-painted on it ("want") | `GOAL`, `MARK`, `CAM.P3a/P3b` (keep z > −3.8: the racks start at −4); `PRE2.goal`, `goalCaption` |
 | → ≈154.5 | P4 | up and back over the map: the tape thins on each beat, inside paths lean out | `THIN_STEP`, `CAM.P4a/P4b` |
 
@@ -245,7 +245,7 @@ const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.targe
 | shot | starts | what | file / constants |
 |---|---|---|---|
 | S1 DOOR | screen start | the dark hall at hour 8 (heartbeat field), a short creep on A's darkroom door (its sign legible from the first frame), red seam under it | `S1`, `S1_EXPOSURE`, `DOOR_LAMP`, `DOOR_LAMP_POWER`, `FIELD`; `br-props.ts` DoorSeam |
-| S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP) |
+| S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP; `focusPoint`: the slide's Catmull-Rom path through the sheets, round 3) |
 | S3 SEEDS | "So" − 0.12 | the braids of reasoning into the glass, amber beads pressed in on "hide"→"answer"; tag `BR.seedTag`, THE LOG SEES strip, caption `BR.captionSeeds` | `S3`, `S3_TAG`, `BRAIDS`; `br-seeds.ts` |
 | S4 DEVELOPER | "And" − 0.12 | the darkroom: the sheet slides into the developer, the camera sinks to the macro, the seeds come up first; caption `BR.captionGrow` | `S4.sink`; develop/slide in `update()` |
 | S5 PROOFS | "A" − 0.12 | three proof prints on the line, grease-pencil ticks on "few", "small", "proofs"; caption `BR.captionProofs` | `S5`; `br-props.ts` ProofPrints |
@@ -322,6 +322,7 @@ npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --w 1080 
 - C: stronger B0 and C8 images; S7 framing; a 12 fps motion check around the cuts and the fold.
 - D: motion strips over each cut; a wider pre2 tape shot in portrait; more period detail on the woodcut.
 - E: the 9:16 Depth items (the answer sheets, the final's bell close-up); the darkroom print's image; the tongs.
+- Round 3 (mv-17c, 2026-10-26): judged at full size in both aspects for a first-time viewer. Fixed: D's "wider pre2 tape shot in portrait" (P2 cut the box in half; now the whole box and stencil). Not defects, left: the fan-fold top page and the ribbon (the printer close-ups read as a real green-bar log), the darkroom print (it reads as a print of Sable's light developing), the 9:16 answer sheets (the CORRECT stamps read).
 
 ## Gotchas (song-wide)
 - **Calm cameras (the polish pass, 2026-10-23):** a shot holds still or makes one slow eased move inside its own bounds (`glide` in `sections/cam.ts`); no handheld `shake()` and no bumps on the kick anywhere. Never aim a camera straight at something that moves in steps (a printed line through the feeds and tear-offs, the pen climbing bead by bead, the sliding loupe): aim where it spends the shot (`steadyOn`) or follow it softly (`softFollow`, a Hann window of ±w s); round any clamp on an aim (`softMax`/`softMin`). A move that can't be slow becomes a cut (S5 in v1, S9b in ch1, the poster's framings in v2). Check every camera edit with the probe (docs/progress/mv/brief.md › The camera probe): calm peaks are under ~25 px a frame.
