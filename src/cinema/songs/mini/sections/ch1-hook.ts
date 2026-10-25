@@ -53,7 +53,8 @@ const CROWD_AT = V(-8000, 0, 0);
  *  orb's centre (UI points) and radius it shrinks into */
 /** ORB/TOOL: camera distance from the orb's centre in orb radii (A's guide: 1.4–2.2 fills the frame with the
  *  refraction; 2.2+ shows the whole ball): from → to over the shot */
-const ORB_RADII = { l: [2.35, 1.95], p: [4.4, 3.4] };
+// (ORB holds its distance while big: the shrink runs the whole shot, and a push-in fought it)
+const ORB_RADII = { l: [2.6, 2.6], p: [4.6, 4.6] };
 const TOOL_RADII = { l: [2.5, 2.15], p: [4.4, 3.8] };
 const ORB_CAM = { l: 5.0, p: 6.2 };
 /** ORB/TOOL: while big, the camera looks at the orb from low and in front, so the room's window (its city
@@ -64,10 +65,23 @@ const ORB_LEAN = 0.32;
 const ORB_BEHIND = V(-7, 11, -30);
 const ORB_BIG = { k: 1.55, r: 1.05 };
 const SCREEN_ORB = { x: 195, y: 372, r: 74 };
-/** ORB: the shrink starts this long before "(mini)" and ends this long after "in" (negative: before it), so the
- *  camera has settled on the phone before the cut to the pocket (no snap pull-back) */
-const SHRINK_LEAD = 0.95;
-const SHRINK_TAIL = -0.16;
+/** ORB: the shrink into the phone. The orb's size on screen falls ~13x within the ORB shot (~1.5 s in ch1), so it
+ *  runs the whole shot at an even rate: the radius and the camera's distance both change exponentially, along a
+ *  cruise with soft ramps (`ramp`: the share of the shrink spent speeding up, and again slowing down). It starts
+ *  `lead` s before "Sable" (no earlier than `open` s into the shot) and ends `tail` s before the cut to the pocket;
+ *  `end` = the camera's distance on the phone at the end (x ORB_CAM). (A min-jerk ease from 0.95 s before "(mini)"
+ *  peaked at ~18 % a frame, a snap: now ~8 %.) */
+const SHRINK = { lead: 0.3, open: 0.08, tail: 0.1, ramp: 0.2, end: 0.92 };
+/** an even move with soft ramps: progress 0..1 at a constant speed between cosine ease-in and ease-out ramps, each
+ *  `r` of the time */
+function cruise(u: number, r: number) {
+  const V = 1 / (1 - r);
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  if (u < r) return V * (u / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * u) / r));
+  if (u > 1 - r) return 1 - V * ((1 - u) / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * (1 - u)) / r));
+  return V * (r / 2 + (u - r));
+}
 /** POCKET: the phone's x in the pocket, its start height (units above the scoop) and how far its top stands
  *  proud of the scoop at rest; the camera (offset from the scoop's centre) */
 const POCKET_X = 0.1;
@@ -387,7 +401,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const up = phone.screenUp();
         const right = new THREE.Vector3().crossVectors(up, n).normalize();
         // the shrink: radius falls exponentially (it reads as steady), the orb sinks onto the glass
-        const s = shot === 'ORB' ? minJerk(seg(t, (Number.isFinite(T.mini1) ? T.mini1 : T.sable1End - 0.35) - SHRINK_LEAD, T.l2 + SHRINK_TAIL)) : 0;
+        const s = shot === 'ORB' ? cruise(seg(t, Math.max(T.start + SHRINK.open, T.sable1 - SHRINK.lead), b.pocket - SHRINK.tail), SHRINK.ramp) : 0;
         const rSmall = (SCREEN_ORB.r / UI.h) * 1.4369;
         // TOOL: "(mini)" squashes it small for a beat
         const squash = shot === 'TOOL' && Number.isFinite(T.mini2) ? 0.22 * Math.sin(Math.PI * clamp01((t - T.mini2) / 0.55)) * (t > T.mini2 ? 1 : 0) : 0;
@@ -398,7 +412,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         orb.backdropPhone(phone);
         orb.update({ center: C, radius: R, t, breath, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kick });
         // camera: along the screen's normal, looking down at the orb; a slow push, then out as it shrinks
-        const D = ORB_CAM[k] * (shot === 'ORB' ? lerp(0.95, 1.08, s) - 0.05 * smooth(seg(t, b.pocket - 2.2, b.pocket)) * (1 - s) : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
+        const D = ORB_CAM[k] * (shot === 'ORB' ? SHRINK.end : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
         const behind = C.clone().sub(ORB_BEHIND).normalize();
         const lean = n.clone().lerp(behind, ORB_LEAN).normalize();
         const dir = lean.clone().lerp(n, s).normalize();
@@ -406,7 +420,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const RR = (shot === 'ORB' ? ORB_RADII : TOOL_RADII)[k];
         const shotU = shot === 'ORB' ? smooth(seg(t, T.start, Number.isFinite(T.mini1) ? T.mini1 : T.sable1End)) : smooth(seg(t, b.tool, b.chip));
         const Dbig = ORB_BIG.r * lerp(RR[0], RR[1], shotU);
-        const Dcam = lerp(Dbig, D, s);
+        // (ORB: exponentially, like the radius, so the orb's size on screen falls at an even rate)
+        const Dcam = shot === 'ORB' ? Dbig * Math.pow(D / Dbig, s) : lerp(Dbig, D, s);
         pos = C.clone().addScaledVector(dir, Dcam);
         tgt = C.clone().lerp(S, s);
         void right;
