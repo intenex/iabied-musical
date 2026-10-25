@@ -73,6 +73,15 @@ const SKETCH_AT = { land: new THREE.Vector3(35.5, 7.6, -81), port: new THREE.Vec
 const E_FLASH = { amt: 0.55, dur: 0.25 };
 /** E: the sketch's size */
 const SKETCH_SCALE = 1.2;
+/** E: the sketch's ink and stroke widths (rings, then coils and axis): a deep machine blue printed as ink, so the
+ * clean strokes read against pale sky and cloud */
+const SKETCH_INK = '#2A4FB4';
+const SKETCH_W = [0.22, 0.15] as const;
+/** E: the print's bloom (0, as every print shot): r2's 0.35 spread the pale paper over the sketch's thin strokes
+ * and washed them to a faint lavender, worst over the 9:16 clouds */
+const E_GLOW = 0;
+/** E: the sketch draws after everything in the print (over the smoke and clouds) */
+const SKETCH_ORDER = 30;
 
 // ───────────────────────────────────────────────────────────── state
 let view: View;
@@ -112,8 +121,12 @@ function buildSketch(g: THREE.Group, mats: THREE.ShaderMaterial[], at: THREE.Vec
   strokes.push([new THREE.Vector3(-4.2, -2.3, 0), new THREE.Vector3(-4.2, -2.9, 0)]);
   strokes.push([new THREE.Vector3(4.2, -2.3, 0), new THREE.Vector3(4.2, -2.9, 0)]);
   strokes.forEach((pts, k) => {
-    const m = keyMaterial({ ink: WD.cherenkov, rough: 0.04, voids: 0.05, seed: 300 + k });
-    const line = keyLine(pts, { width: k < 2 ? 0.2 : 0.14, taper: [0.02, 0.02], pressure: 0, material: m, smooth: pts.length > 3, seed: 300 + k });
+    const m = keyMaterial({ ink: SKETCH_INK, rough: 0.04, voids: 0.05, seed: 300 + k });
+    const line = keyLine(pts, { width: k < 2 ? SKETCH_W[0] : SKETCH_W[1], taper: [0.02, 0.02], pressure: 0, material: m, smooth: pts.length > 3, seed: 300 + k });
+    // printed last, over the print (an overprinted block): r2's strokes sat behind the factory's pale smoke bands
+    // and the 9:16 cloud, which washed them out
+    m.depthTest = false;
+    line.renderOrder = SKETCH_ORDER;
     g.add(line);
     mats.push(m);
   });
@@ -227,7 +240,7 @@ const section: CinemaSection = {
         setPass(m, smooth(seg(t, s0, s0 + (i < 2 ? 0.55 : 0.22))));
       });
       const flash = Math.max(0, 1 - (t - T.it4) / E_FLASH.dur) * E_FLASH.amt;
-      printGrade(cin, { glow: 0.35 });
+      printGrade(cin, { glow: E_GLOW });
       cin.grade.flash = t >= T.it4 ? flash : 0;
       cin.scene.background = hdr(WD.washi);
       return;
