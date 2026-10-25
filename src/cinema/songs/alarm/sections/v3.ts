@@ -57,6 +57,11 @@ const DIAL_PUSH = { lead: 1.55, after: 0.3 };
 const RESPECT_LEAD = 0.18;
 /** the quartet's iris inset on the aside: opens this long before "He", closes after "less"; its corner per aspect */
 const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 'bl', port: 'bl' } as const, size: 0.34 };
+/** (r3c) the aside's line on the TO HIS CREDIT card ('respect'): its place (fraction of the height) and, in 9:16, its
+ *  width (fraction of the frame's): in 9:16 the quartet's inset sits in the bottom-left corner and r3's line at 0.9
+ *  ran through the singers' faces; now it sits in the card's empty lower half, narrow enough to stay inside the
+ *  card's border, clear above the inset */
+const RESPECT_PLACE = { land: 0.91, port: 0.69, portWidth: 0.5 };
 /** tints by shot (the period's dye-bath code) */
 const TINT = { reel: 'none', town: 'night', wedding: 'night', desk: 'amber', studio: 'amber', radio: 'amber', title: 'none' } as const;
 
@@ -232,6 +237,8 @@ const section: CinemaSection = {
         return { ...L, place: P ? 0.88 : 0.91 };
       case 'radio':
         return { ...L, place: P ? 0.12 : 0.1 };
+      case 'respect':
+        return P ? { ...L, place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: RESPECT_PLACE.land };
       default:
         return { ...L, place: P ? 0.9 : 0.91 };
     }
