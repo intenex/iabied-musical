@@ -9,7 +9,7 @@ import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
 import { pre1Times, type Pre1Times } from './pre1-time.ts';
 import { chatScreen, fileScreen, chipCentre, TAP_AFTER } from './pre1-screens.ts';
-import { Deck } from './pre1-deck.ts';
+import { Deck, DECK_SHAPE, type DeckShape } from './pre1-deck.ts';
 
 /**
  * PRE1 · ≈43.3 → 51.1 · "A FILE ON WHO YOU ARE" (builder B). "Tell me what
@@ -43,10 +43,18 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const P1_CAM = { l: { fill: 1.02, v: 0.6, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 /** P1: a slow push toward the keyboard over the shot (fraction of the distance) */
 const P1_PUSH = 0.1;
-/** P2: the camera beside the phone (offset in the screen's frame: right, up, out), aimed this far out of the glass */
-const P2_CAM = { l: { off: V(1.9, -1.0, 3.6), aim: 1.1, side: -0.9, fov: 36 }, p: { off: V(1.1, -1.3, 4.6), aim: 1.4, side: -0.45, fov: 50 } };
+/** P2: the camera beside the phone (offset in the screen's frame: right, up, out), aimed this far out of the glass and
+ *  to its side; `focus` = the point it focuses on (right, up, out: the cards in mid-flight), `aperture` its blur */
+const P2_CAM = {
+  l: { off: V(1.9, -1.0, 3.6), aim: 1.1, side: -0.9, fov: 40, focus: V(-1.5, 0.3, 1.4), aperture: 0.011 },
+  p: { off: V(1.1, -1.3, 4.6), aim: 1.4, side: -0.45, fov: 50, focus: V(-0.9, 1.0, 1.4), aperture: 0.018 },
+};
 /** P2: cards launch from "I've" (minus this) at this spacing; how much of "I've read everything" they span */
 const DECK_LEAD = 0.08;
+/** P2: the fan's shape per aspect (pre1-deck.ts DeckShape): in 16:9 it sweeps wide across the frame from the phone at
+ *  the right and the cards grow as they come (the default fan left the frame's left half empty: the r2 "half-empty
+ *  shot" at 47-49 s); 9:16 keeps the default */
+const DECK_SHAPE_P2: Record<'l' | 'p', DeckShape> = { l: { spread: 1.9, rise: 0.1, grow: 0.45 }, p: DECK_SHAPE };
 /** P3: the screen framing and the push toward the card's lines */
 const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
 const P3_PUSH = 0.16;
@@ -147,10 +155,10 @@ const section: CinemaSection = {
       tgt = S.clone().addScaledVector(n, C.aim + 0.3 * u).addScaledVector(right, C.side);
       fov = C.fov;
       // focus on the cards in mid-flight (about 1.4 units out of the glass, drifting left)
-      focus = pos.distanceTo(S.clone().addScaledVector(n, 1.4).addScaledVector(up, 1.0).addScaledVector(right, -0.9));
-      aperture = 0.018;
+      focus = pos.distanceTo(S.clone().addScaledVector(n, C.focus.z).addScaledVector(up, C.focus.y).addScaledVector(right, C.focus.x));
+      aperture = C.aperture;
       const step = Math.max(0.05, (T.written - T.read0) / Math.max(1, deck.count - 2));
-      deck.update(t, { origin: phone.screenPoint(0.5, 0.62).addScaledVector(phone.screenNormal(), 0.01), n: phone.screenNormal(), up: phone.screenUp(), right: new THREE.Vector3().crossVectors(phone.screenUp(), phone.screenNormal()).normalize() }, T.read0 - DECK_LEAD, step, pos);
+      deck.update(t, { origin: phone.screenPoint(0.5, 0.62).addScaledVector(phone.screenNormal(), 0.01), n: phone.screenNormal(), up: phone.screenUp(), right: new THREE.Vector3().crossVectors(phone.screenUp(), phone.screenNormal()).normalize() }, T.read0 - DECK_LEAD, step, pos, undefined, DECK_SHAPE_P2[k]);
     } else {
       const C = P3_CAM[k];
       const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });

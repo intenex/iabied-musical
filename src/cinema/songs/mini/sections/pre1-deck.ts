@@ -20,6 +20,9 @@ const CARD_W = 0.6;
 const CARD_H = 0.21;
 /** a card's flight time, s */
 export const FLIGHT = 1.5;
+/** the fan's shape (see Deck.update): the default path */
+export interface DeckShape { spread: number; rise: number; grow: number }
+export const DECK_SHAPE: DeckShape = { spread: 1, rise: 1, grow: 0.2 };
 
 export class Deck {
   readonly group = new THREE.Group();
@@ -69,7 +72,9 @@ export class Deck {
     return this.cards.length;
   }
 
-  update(t: number, f: { origin: THREE.Vector3; n: THREE.Vector3; up: THREE.Vector3; right: THREE.Vector3 }, t0: number, step: number, cam: THREE.Vector3, glow = 1.25) {
+  /** `shape`: how far the fan spreads sideways (`spread`, × the default path), how high it climbs (`rise`) and how
+   *  much each card grows as it flies (`grow`, scale 1 → 1 + grow) */
+  update(t: number, f: { origin: THREE.Vector3; n: THREE.Vector3; up: THREE.Vector3; right: THREE.Vector3 }, t0: number, step: number, cam: THREE.Vector3, glow = 1.25, shape: DeckShape = DECK_SHAPE) {
     const h = (i: number, k: number) => {
       const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
       return x - Math.floor(x);
@@ -83,8 +88,8 @@ export class Deck {
       // springs off the glass fast, then floats up and away (each card readable as it passes)
       const ee = 1 - Math.pow(1 - e, 2.6);
       const lift = 0.03 + 1.5 * ee + 0.5 * e;
-      const arc = 0.9 * ee + 0.6 * e;
-      const side = -(0.5 + 1.4 * h(i, 1)) * ee - 0.6 * e + (i % 2 ? 0.2 : -0.2) * ee;
+      const arc = (0.9 * ee + 0.6 * e) * shape.rise;
+      const side = (-(0.5 + 1.4 * h(i, 1)) * ee - 0.6 * e) * shape.spread + (i % 2 ? 0.2 : -0.2) * ee;
       const p = f.origin.clone().addScaledVector(f.n, lift).addScaledVector(f.up, arc).addScaledVector(f.right, side);
       cd.mesh.position.copy(p);
       // flat on the glass at first, then it turns to face you, tilted like a card in a fan
@@ -95,7 +100,7 @@ export class Deck {
       face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h(i, 3) - 0.5) * 0.5 + 0.12));
       face.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (h(i, 2) - 0.5) * 0.5));
       cd.mesh.quaternion.copy(flat).slerp(face, smooth(Math.min(1, ee * 1.6)));
-      cd.mesh.scale.setScalar(1 + 0.2 * ee);
+      cd.mesh.scale.setScalar(1 + shape.grow * ee);
       cd.mat.color.setScalar(glow);
       cd.mat.opacity = clamp01(u * 10) * (1 - clamp01((u - 0.82) / 0.18));
     });
