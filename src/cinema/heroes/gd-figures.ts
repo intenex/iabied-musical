@@ -68,6 +68,7 @@ export { ROLES } from './gd-figures-costume.ts';
  *   fig.raise(t0, dur = 0.7) / fig.lower(t0, dur = 0.6)   rise off the page on the fold (a little overshoot and settle,
  *                           as paper does) / fold back down flat
  *   fig.setRaised(v)        the raise before any scheduled raise/lower
+ *   fig.sink(t0, dur = 0.5, depth?)  slide straight down through a slit in the page (default: wholly under it, then hidden)
  *   fig.turn(t0, dur = 0.5) swivel half a turn on the fold: the double-sided print now faces the other way (each call
  *                           turns it again)
  *   fig.sing(t0, t1, amp = 1)   the singer's lift between t0 and t1 (a small inhale, then chin up, chest out; TALK)
@@ -518,6 +519,7 @@ export class GdFigure {
   private raises: { t0: number; dur: number; to: number }[] = [];
   private raised0: number;
   private turns: { t0: number; dur: number }[] = [];
+  private sinks: { t0: number; dur: number; depth: number }[] = [];
   private sings: { t0: number; t1: number; amp: number }[] = [];
   /** the mouth's syllables (lip-sync, built by say()): each opens to `a` around its nucleus */
   private syl: { t0: number; t1: number; a: number }[] = [];
@@ -660,6 +662,16 @@ export class GdFigure {
     this.turns.push({ t0, dur });
     this.turns.sort((a, b) => a.t0 - b.t0);
     return this;
+  }
+  /** slide straight down through a slit in the page (a pull-tab mechanism), `depth` cm (default: wholly under) */
+  sink(t0: number, dur = 0.5, depth = this.size.h + 0.3) {
+    this.sinks.push({ t0, dur, depth });
+    return this;
+  }
+  private sunkAt(t: number) {
+    let z = 0;
+    for (const k of this.sinks) z += k.depth * minJerk(seg(t, k.t0, k.t0 + k.dur));
+    return z;
   }
   sing(t0: number, t1: number, amp = 1) {
     this.sings.push({ t0, t1, amp });
@@ -826,11 +838,11 @@ export class GdFigure {
     const r = this.raisedAt(t);
     const th = clamp01(r) * Math.PI / 2 + (r - clamp01(r)) * Math.PI / 2;
     this.stand.rotation.x = th;
-    const yaw = this.turnsAt(t) * Math.PI;
-    this.yawG.rotation.y = yaw;
-    // turned round on its fold, the card stands just behind the hinge, so folding flat it would sink under the page:
-    // it lies on the paper instead, its back print up (nothing changes while it stands)
-    this.stand.position.z = Math.max(0, -Math.cos(yaw)) * 2 * this.leanG.position.z * Math.max(0, Math.cos(th));
+    this.yawG.rotation.y = this.turnsAt(t) * Math.PI;
+    // slid down through its slit in the page (sink): wholly under the paper, it isn't drawn
+    const sunk = this.sunkAt(t);
+    this.stand.position.z = -sunk;
+    this.stand.visible = sunk < this.size.h + 0.05;
     if (this.headMat) (this.headMat.userData.fig.uFigMouth as { value: number }).value = this.mouthAt(t);
     // the strut: from the figure's back at strutAt of its height to the page behind, its foot sliding in a slit
     if (this.strut) {

@@ -27,7 +27,7 @@ import { RS, stampContact } from './rocket-spread.ts';
  *               10–20 IN 100 under "about 1 in 100"
  *   R5 TEN      "Ten or twenty percent?!"  the two rows, close: 1 burst in 100 above 10 to 20
  *   R6 CRAZY    "Only crazy people say it's more!"  a fool's cap drops onto the note about the expert
- *   R7 TALK     "That's how they talk about the AI."  the engineer and the AI maker back to back swivel round; the engineer folds flat away
+ *   R7 TALK     "That's how they talk about the AI."  the engineer and the AI maker back to back swivel round; the engineer slides away behind him
  *   R8 ALL      "And the rocket is all of us."  the whole rocket, low; its hull door swings open on everyone aboard
  * Words: copy.ts › D_ROCKET, SHARED.rocket, SHARED.town. Word times: d-time.ts. Edit map: ../EDIT.md (D · ALCH + ROCKET).
  */
@@ -123,7 +123,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2, P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
   k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? CAP_UP_P : 0), P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
-  // R7 the engineer swivels away and folds flat: the AI maker faces us
+  // R7 the engineer swivels away and slides out of sight: the AI maker faces us
   k.push(cut(T.thats - RCUT.word, aim(book, 1, RS.boss.x - 1.2, RS.boss.y, P ? 12.5 : 14, P, { elev: 20, lift: FIG_LIFT + 0.4, az: -8, ap: APERTURE }), 0.01));
   // R8 the whole rocket, low; the door opens on everyone
   k.push(cut(T.and - RCUT.word, aim(book, 1, rocketH.x - 0.5, rocketH.y, P ? 26 : ALL_SIZE, P, { elev: ALL_ELEV, lift: 11, ap: APERTURE * 0.6 })));
