@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06, 04 and 08 done (below). Next in order: 05, 01, 02, 03 (1 fps sheets and motion passes for 05 and 01 are in review-c3's scratch, `rc3/05`, `rc3/01`); each section is pushed as soon as it is written.
+**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06, 04, 08 and 05 done (below). review-c3 stopped at its context budget. **Next in order: 01, 02, 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). No. 01's 1 fps sheets and motion passes are ready in the session scratchpad `rc3/01` (`m-l.txt`, `m-p.txt`, `l_*.jpg`, `p_*.jpg`), with the tools in `rc3/bin`; each section is pushed as soon as it is written.
 
 ---
 
@@ -302,6 +302,53 @@ On craft it sits just below them. Its transitions flash and swing (131.3, 213.2,
 | Lyrics | 3 / 3 | chorus unsung words invisible on navy |
 | Clarity | 5 / 5 | every analogy maps to AI on screen |
 | Style | 4 / 4 | Codex paint on paper, with the ship as a glowing blueprint |
+
+---
+
+## No. 05 "Ice Cream" (renders in `current/` from 2026-10-24)
+
+**Verdict:** at Nos. 01–03's level. It's the most appealing look in this batch: a pastel music box, glass domes and freezer light, with Mink and the aliens soft and round, and it's very clear. The aliens predicting "bear fat drenched in honey" ("CLOSE!") and the KNOW ✓ / CARE ✗ checklist (first for evolution, then for Mink) carry the argument to a layperson. The labelled real study ("SOUND MADE-UP? THIS ONE IS REAL", 12 % OF THE TIME) is exemplary. What's left is a few fast moves and one jump cut.
+
+### Defects (worst first)
+1. **A whip into the fake-sugar card (55.13–55.47, L and P).**
+   - From the EVOLUTION machine, candy balls fly at the lens and the camera lunges into a pink card.
+   - Four frames are a pink motion smear (55.20–55.40), and the motion pass flags jitter through 54.2–55.2.
+   - **Fix:** a cut on "Fake" to the card, or one eased push of ≥0.6 s, with no balls through the lens.
+2. **A jump cut between near-identical framings (74.13→74.20 L, 134 px pop).** The checklist on the table cuts to the same table, with the clipboard shifted and the BABIES cones added. It reads as a skipped frame, not a cut. **Fix:** hold the framing and bring the cones in, or cut to a clearly different size.
+3. **9:16: a fast truck past the cages (132.9–133.8 P).** The aisle of cages slides by fast for ~0.8 s, and every frame changes as much as a cut (16:9 holds here). **Fix:** slow the truck to ≥1.5 s, or hold the framing and let the HUMANS / MINK signs light.
+4. **9:16: fast pushes into the X-ray jar (107.6–107.7 P, 68 px/frame) and into the paper (114.1–114.6 P).**
+   - The second is a page flying at the lens over Mink's monitor.
+   - **Fix:** a cut on "But training" to the jar, and a cut on "Sound made-up?" to the paper.
+5. **The NEXT AISLE: AI sign flies at the lens, then a 10-frame dissolve to Mink (94.5–95.1 L).** The smeared sign and the doubled monitor read as mush for a third of a second. **Fix:** a clean cut on "Hi", or let the sign slide out of frame.
+6. **Mink's read-along vanishes on the dark aisle (128–153, both aspects).**
+   - The unsung words are dim navy mono caps on dark blue cages.
+   - In 9:16 the lines are ~10 px mono, three lines deep.
+   - **Fix:** a lighter unsung grey with an outline. In 9:16, larger type or two lines.
+7. **Minor:**
+   - **"SolidGoldMagikarp" (141 L/P)** means nothing to a layperson. The small caption under it needs to say plainly that it's a nonsense word an AI likes for no reason.
+   - **The UFO** swings in fast over the Earth (11.17–11.37 L, 76 px/frame). It's a character entrance, but quick.
+   - **The top-left slate** is ~6 px, as in Nos. 04 and 06.
+
+### Clean
+- **Cuts flagged by the motion pass:** 28.27 (Earth → supermarket), 36.47, 87.87 and 18.27 are clean cuts between bright and dark shots. The fades at 0.1–0.4, 153.5–153.8 and 176.9 are intended.
+- **The freezer aisle's "blends" (155.0–155.9)** are drifting fog.
+- **Interpenetration:** none seen. The honey drips onto the bear fat, the stork flies clear of the door, and the cones sit in their stand.
+- **Faces:** Mink's face changes with a soft squint and smile on "yay!!" (103). The aliens are round and friendly.
+- **The opening and closing music box** bookend the film cleanly (0–9, 170–176).
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | music box, domes, freezers, Mink's monitor, the cages |
+| Light & material | 5 / 5 | candy enamel, glass, frosted freezer light |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 3 | the 55.2 whip; 9:16's 133 truck and 107.6 push |
+| Type | 4 / 4 | the slate is tiny |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | you don't get what you train for, shown twice (evolution, then Mink) |
+| Lyrics | 4 / 3 | Mink's dim mono lines on the dark aisle, smaller in 9:16 |
+| Clarity | 5 / 5 | Magikarp is the one gap |
+| Style | 5 / 5 | a convincing toy-shop pastel world |
 
 ---
 
