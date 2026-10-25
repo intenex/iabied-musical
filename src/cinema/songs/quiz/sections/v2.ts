@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, clamp01, lerp, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { wobble } from '../../../kit/motion.ts';
 import { callout, HUD } from '../../../hud.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
@@ -356,14 +357,8 @@ const section: CinemaSection = {
         c.pos.z -= seg(t, T.ooh + H_CUT, T.t1) * 0.8;
     }
     const v = verdict(t, T.ding1, 'ding');
-    let kk = 0;
-    if (shot === 'B') {
-      const pops = [T.wifi, T.mics, T.speakers, T.every, T.drive];
-      for (let i = 0; i < PART_IDS.length; i++) kk = Math.max(kk, hit(t, pc.landT(PART_IDS[i]), 0.08) * 0.004 + hit(t, pops[i] + 0.07, 0.06) * 0.004);
-    }
-    if (shot === 'D2') kk = Math.max(kk, hit(t, T.sealed, 0.1) * 0.02);
-    if (shot === 'G') kk = Math.max(kk, S.row.kick(t) * 0.03);
-    const sh = shake(t * 2.2, kk, 7); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
+    // (round 3: the parts' pops and the seal kick nothing; a plaque's slam dips: cam-kick.ts)
+    const sh = shot === 'G' ? slamDip(S.row.kick(t)) : new THREE.Vector3();
     if (shot === 'E') sh.add(v.kick);
     c.pos.add(sh);
     c.tgt.add(shot === 'E' ? v.kick : new THREE.Vector3());

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { springKick } from '../../../kit/motion.ts';
 import { CHORUS } from '../look.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
@@ -154,7 +155,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
   let tgt: THREE.Vector3;
   let focus: number | undefined;
   let aperture = 0.02;
-  const pos = S.world(p.pos).add(shake(t, 0.012 * kick, 3));
+  const pos = S.world(p.pos).add(slamDip(kick));
   if (s === 'a') {
     tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(t, T.super1 - 0.2, T.do1 + 0.2))));
     const plaqueD = pos.distanceTo(S.row.anchor(0).lerp(S.row.anchor(1), 0.5));
@@ -172,7 +173,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
   } else if (s === 'd') {
     // the whole board, its DING lamps along the top
     tgt = S.studio.anchor('ding').add(new THREE.Vector3(0, -0.3, 0));
-    pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.dP : BOARD_CAM.d, u)).add(shake(t, 0.012 * kick, 3));
+    pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.dP : BOARD_CAM.d, u)).add(slamDip(kick));
   } else if (s === 'e') {
     tgt = S.world(c.t0!);
     focus = pos.distanceTo(S.studio.anchor('row1'));
@@ -231,8 +232,8 @@ const section: CinemaSection = {
       hostess: { arms: hostessArms, look: camW, lookAmt: 0.6, wink, smile: 0.4 + 0.5 * wink },
       skeptic,
     });
-    const kick = Math.max(c.cue.doThat, c.cue.ding, c.cue.yes * 0.8, c.cue.would * 0.6, r.kick);
-    shoot(ctx, t, p, kick);
+    // (round 3: only a plaque's slam dips the camera; the chorus cues kick nothing: cam-kick.ts)
+    shoot(ctx, t, p, r.kick);
     S.light(t, { ...c, chase: 0.9, tower: 0.5 });
     gradeStudio(cin);
     cin.grade.flash = 0.08 * c.cue.yes;

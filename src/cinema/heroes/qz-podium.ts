@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { CellProg, cellAt, DRUM, di, LETTERS, type CellState } from './flapboard.ts';
-import { springKick, wobble } from '../kit/motion.ts';
+import { wobble } from '../kit/motion.ts';
+import { softHit } from '../kit/anim.ts';
 import { boxOf, type Box } from '../kit/contact.ts';
 import { fitText, drawFitted, fitWidth } from '../kit/fit.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
@@ -695,11 +696,13 @@ export const VERDICT = {
   /** the ✓ is gentler: in, hold, out */
   dingHold: 0.32,
   dingFade: 0.3,
-  /** camera kick (world units at the camera) and roll (rad); the buzz's springs: frequency (Hz) and damping (polish
-   *  pass: at 7 Hz / 0.32 with a 5 Hz wobble the camera shook back and forth five times, a jitter, not a hit) */
-  kick: 0.03,
-  roll: 0.014,
-  buzzSpring: { freq: 5, zeta: 0.6 },
+  /** camera kick (world units at the camera, at its peak) and roll (rad), eased in over `attack` s and settling over
+   *  `tau` (softHit). (Polish pass: at 7 Hz / 0.32 with a 5 Hz wobble the camera shook back and forth five times; round 3:
+   *  the 5 Hz spring that replaced it, 0.03 m and 0.014 rad, still peaked in one frame: a jolt, the probe's POP at 113.6) */
+  kick: 0.016,
+  roll: 0.007,
+  attack: 0.06,
+  tau: 0.2,
   /** the grade flash */
   flash: 0.45,
 };
@@ -718,6 +721,13 @@ export interface VerdictState {
   kind: VerdictKind;
 }
 
+/** the verdict's camera flinch a s after the hit: softHit scaled to peak at 1 */
+function verdictKick(a: number) {
+  const V = VERDICT;
+  const peak = V.attack * Math.log(1 + V.tau / V.attack);
+  return softHit(a, 0, V.tau, V.attack) / softHit(peak, 0, V.tau, V.attack);
+}
+
 /** the verdict at t for a hit at tHit (pure); before tHit everything is 0 */
 export function verdict(t: number, tHit: number, kind: VerdictKind): VerdictState {
   const V = VERDICT;
@@ -726,12 +736,12 @@ export function verdict(t: number, tHit: number, kind: VerdictKind): VerdictStat
   if (a < 0 || a > 1.2) return { on: 0, kick, roll: 0, flash: 0, color: [1, 1, 1], kind };
   if (kind === 'buzz') {
     const on = a < V.hold ? 1 : Math.max(0, 1 - (a - V.hold) / V.fade);
-    const k = springKick(t, tHit, V.buzzSpring.freq, V.buzzSpring.zeta);
+    const k = verdictKick(a);
     kick.set(0.6 * k, -1 * k, 0).multiplyScalar(V.kick);
-    return { on, kick, roll: V.roll * springKick(t, tHit + 0.01, V.buzzSpring.freq, V.buzzSpring.zeta), flash: V.flash * Math.exp(-a / 0.06), color: [1, 0.12, 0.1], kind };
+    return { on, kick, roll: V.roll * k, flash: V.flash * Math.exp(-a / 0.06), color: [1, 0.12, 0.1], kind };
   }
   const on = a < V.dingHold ? Math.min(1, a / 0.05) : Math.max(0, 1 - (a - V.dingHold) / V.dingFade);
-  const k = springKick(t, tHit, 4, 0.4);
+  const k = verdictKick(a);
   kick.set(0, 0.5 * k, 0).multiplyScalar(V.kick);
   return { on, kick, roll: 0, flash: V.flash * 0.6 * Math.exp(-a / 0.12), color: [1, 0.78, 0.35], kind };
 }

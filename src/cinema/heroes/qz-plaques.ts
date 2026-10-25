@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import type { Clock } from '../../motion/video.ts';
-import { clamp01, seg, smooth } from '../kit/anim.ts';
+import { clamp01, seg, smooth, softHit } from '../kit/anim.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { QZ } from '../songs/quiz/palette.ts';
@@ -144,6 +144,9 @@ export interface DropState {
 }
 
 export const DROP = {
+  /** the camera kick of a slam (DropState.kick, 0..1 at its peak): softHit's attack and decay (s). It was the impact
+   *  itself, full on the slam's frame, so every camera it moved jumped in one frame (round 3; songs/quiz/sections/cam-kick.ts) */
+  kick: { attack: 0.05, tau: 0.16 },
   /** m above the seat it falls from (out of the dark, above frame) */
   height: 3.2,
   /** s of free fall before the slam */
@@ -158,6 +161,13 @@ export const DROP = {
   /** s the dust hangs in the air */
   dustLife: 1.6,
 };
+
+/** the slam's camera kick a s after it: softHit (it eases in over a few frames), scaled to peak at 1 */
+function slamKick(a: number) {
+  const { attack, tau } = DROP.kick;
+  const peak = attack * Math.log(1 + tau / attack);
+  return softHit(a, 0, tau, attack) / softHit(peak, 0, tau, attack);
+}
 
 /** one plaque's drop at time t, landing (slamming into its slot) at tLand */
 export function dropState(t: number, tLand: number, o: { height?: number; fall?: number } = {}): DropState {
@@ -189,7 +199,7 @@ export function dropState(t: number, tLand: number, o: { height?: number; fall?:
     tilt,
     squash,
     impact,
-    kick: impact,
+    kick: slamKick(a),
     dustAge: a < DROP.dustLife ? a : -1,
     click,
     clickAmt,

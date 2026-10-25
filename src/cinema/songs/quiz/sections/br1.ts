@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, clamp01, hit, easeInOutCubic } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
@@ -236,11 +236,9 @@ const section: CinemaSection = {
     W.page.update(t, { rev: revAt(t) });
     // the spot: a hard switch with a filament flare
     const on = t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
-    // the camera; a kick when the headline slams and when the year stamps
+    // the camera (round 3: the shake() kicks on the headline's slam and the year's stamp are gone: cam-kick.ts)
     const cam = camFor(ctx, s, t, sub.frameT);
-    const k = 0.006 * hit(t, T.never, 0.12) + 0.002 * hit(t, T.eight, 0.1);
-    const kick = shake(t, k, 11);
-    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick.multiplyScalar(0.5)), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // the hostess beside the plinth (the opening only), singing into her mic
     W.hostess.update(t, {
       pos: HOSTESS_AT,

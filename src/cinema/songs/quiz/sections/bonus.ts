@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, clamp01, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
@@ -412,7 +413,7 @@ const section: CinemaSection = {
     const cam = camFor(ctx, s, t, sub.frameT);
     const vk = [verdict(t, T.buzz1, 'buzz'), verdict(t, T.buzz2, 'buzz'), verdict(t, T.ding, 'ding')];
     const v = vk.reduce((a, b) => ((b.kick?.lengthSq?.() ?? 0) > (a.kick?.lengthSq?.() ?? 0) ? b : a));
-    const kick = shake(t, 0.01 * rowOut.kick + 0.004 * hit(t, T.round, 0.12), 31).add(v.kick ?? V(0, 0, 0));
+    const kick = slamDip(rowOut.kick).add(v.kick ?? V(0, 0, 0)); // (round 3: no shake(), cam-kick.ts)
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: v.roll ?? 0 });
     // the puppets look at this sub-frame's camera (posed after the shot: render-order independent)
     const hz = HOSTESS_AT();

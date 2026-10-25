@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, clamp01, lerp, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
@@ -318,7 +319,7 @@ const section: CinemaSection = {
         c.pos.z -= seg(t, T.ooh + F2_CUT, T.t1) * 0.8;
     }
     const kick = shot === 'F' ? S.row.kick(t) : 0;
-    const sh = shake(t * 2.0, kick * 0.03, 11); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
+    const sh = slamDip(kick); // (round 3: no shake(), cam-kick.ts)
     c.pos.add(sh);
     cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap });
 

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, clamp01, hit, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { FloorRow } from '../../../heroes/qz-plaques.ts';
@@ -86,6 +87,10 @@ const TILT_DUR = 0.8;
 const SHAFT_CUT = 0.05;
 /** THE CEILING view: the shaft's chase speed (m/s up; SHAFT.speed 14 strobed at 30 fps) */
 const CEILING_CHASE = 1.2;
+/** THE CEILING view: how much the studio's bulbs pulse with the kick drum (round 3: at the studio's +15 % a kick, with
+ *  the shaft's hundreds of bulbs and the bloom filling the frame, the whole view flickered 5-14 luma levels a frame,
+ *  149.5-151.5; a calm, endless tower holds them steady) */
+const CEILING_PULSE = 0;
 /** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
 const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
 const SQUARE_PUSH = 0.35;
@@ -103,9 +108,13 @@ const A_CUT = 0.25;
 const M_PUSH_END = 0.9;
 /** L: the cut from the cards to the floor comes this long before "and" (s) */
 const L_CUT = 0.35;
-/** L (9:16): the cards are held (PREDICTED, then a slow pan to HAPPENED) until this long before "more" (s), then a cut
- *  close on slot 5 (FLOOR_P) as plaque 5 slams in (review round 2: the far floor view from "and" lost the cards, 146-148) */
+/** L (9:16): the cards are held until this long before "more" (s), then a cut close on slot 5 (FLOOR_P) as plaque 5
+ *  slams in (review round 2: the far floor view from "and" lost the cards, 146-148) */
 const L_CUT_P = 0.2;
+/** L (9:16): PREDICTED is held still from "If" to a cut this long before "mind" (s), then HAPPENED, its drop landing on
+ *  "mind" (round 3: the slow pan from card to card, "If" to "mind", held PREDICTED still for under half a second,
+ *  144.2-144.6; now about 1.2 s each) */
+const CARD_CUT_P = 0.12;
 const FLOOR_P = { pos: new THREE.Vector3(2.55, 1.3, 5.3), tgt: new THREE.Vector3(2.84, 0.72, 2.85) };
 /** the climb ends (the brake) this long before the section's end: the hold on the sign */
 const CRANE_HOLD = 0.3;
@@ -225,10 +234,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     void a;
     const cutL = P ? T.more - L_CUT_P : T.and - L_CUT;
     if (ft < cutL) {
-      const v = P ? minJerk(seg(t, T.if, T.mind + 0.25)) : 0;
+      // (9:16: one card, then a cut to the other, picked on the frame's time)
+      const second = P && ft >= T.mind - CARD_CUT_P;
       const u = smooth(seg(t, T.if - 0.1, cutL));
-      const pos = two.pos.clone().lerp(twoB.pos, v).add(V(0, 0, -0.15 * u));
-      const tgt = two.tgt.clone().lerp(twoB.tgt, v);
+      const pos = (second ? twoB : two).pos.clone().add(V(0, 0, -0.15 * u));
+      const tgt = (second ? twoB : two).tgt.clone();
       return { pos, tgt, fov: P ? 50 : 42, ap: 0.004, focus: pos.distanceTo(V(0, 1.75, 0.75)) };
     }
     const pos = floor.pos.clone();
@@ -369,7 +379,7 @@ const section: CinemaSection = {
     // ---- camera (with the plaque's slam kick), then the studio
     const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
     const cam = camFor(ctx, s, t, sub.frameT);
-    const kick = shake(t, 0.012 * rowOut.kick + 0.004 * hit(t, snapT() + 0.4, 0.15), 23);
+    const kick = slamDip(rowOut.kick); // (round 3: no shake(); the snap kicks nothing, cam-kick.ts)
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // ---- the tags on their rods (after the shot: they face this sub-frame's camera)
     const up = (t0: number) => (t < t0 ? 0 : easeOutBack(clamp01((t - t0) / 0.45), 1.6));
@@ -393,6 +403,7 @@ const section: CinemaSection = {
       foh: s === 'L' || s === 'F' ? 0.35 * smooth(seg(t, T.and - 0.3, T.more)) : 0,
       // a warm follow spot finds the hostess whenever she is in shot (the ribbon's blue alone made her a ghost)
       follow: s === 'L' || s === 'F' ? { level: HOSTESS_KEY * (1 - tower), target: HOSTESS_AT.clone().setY(1.3), radius: 0.75 } : undefined,
+      pulse: tower ? CEILING_PULSE : 1,
     });
     // ---- grade: colour returns with the blue
     const G = cin.grade;

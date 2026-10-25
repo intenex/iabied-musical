@@ -64,6 +64,8 @@ export interface BridgeLight {
   foh?: number;
   /** the follow spot on a target (stage-local) */
   follow?: { level: number; target: THREE.Vector3; radius?: number };
+  /** how much the bulbs pulse with the music's kick drum (1, the studio's; 0 holds them steady) */
+  pulse?: number;
 }
 
 export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
@@ -91,9 +93,11 @@ export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
     top,
     light(c, t, o) {
       const sp = BRIDGE_SPOT;
+      const beat = studioBeat(ctx.clock, t);
       S.update(c, {
         t,
-        ...studioBeat(ctx.clock, t),
+        beat: beat.beat,
+        kick: beat.kick * (o.pulse ?? 1),
         lights: { foh: o.foh ?? 0, down: o.down ?? 0, mid: 0, up: 0, back: 0, spill: 0, work: 0, exhibit: 0, follow: o.follow?.level ?? 0 },
         follow: o.follow ? { target: o.follow.target, radius: o.follow.radius } : undefined,
         special: o.spot > 0.001 ? { pos: sp.pos, target: sp.aim, color: sp.color, power: sp.power * o.spot, angle: sp.angle } : undefined,

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, shake, hit } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { move, springKick } from '../../../kit/motion.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { VOICES } from '../look.ts';
@@ -567,7 +568,7 @@ const section: CinemaSection = {
 
     // ---- shoot: the verdict's kick and the plaque's slam shake the camera
     const kick = v.kick.clone();
-    if (s === 'S12') kick.add(shake(t, 0.012 * r.kick, 5)); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
+    if (s === 'S12') kick.add(slamDip(r.kick)); // (round 3: no shake(), cam-kick.ts)
     cin.shot(pos.clone().add(kick), tgt.clone().add(kick), { fov, aperture, focus, roll: v.roll });
 
     // ---- light the studio for the shot

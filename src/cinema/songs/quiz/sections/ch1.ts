@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
@@ -176,7 +176,6 @@ const section: CinemaSection = {
     let fov = 35;
     let aperture = 0.02;
     let focus: number | undefined;
-    const kick = ch.cue.doThat * 0.04 + ch.cue.ding * 0.03 + ch.cue.yes * 0.06 + ch.cue.would * 0.03;
     if (shot === 'C1') {
       const c = C1_CAM[k];
       const u = easeInOutCubic(seg(t, T.could1 - 0.3, T.doThat));
@@ -241,7 +240,7 @@ const section: CinemaSection = {
       fov = c.fov;
       aperture = 0.01;
     }
-    pos.add(shake(t, kick, 5)); // (polish pass: no constant handheld drift, the user's camera rule; only kicks on hits)
+    // (round 3: the chorus cues kick nothing: cam-kick.ts)
     cin.shot(pos, tgt, { fov, aperture, focus });
 
     // ---- the studio, full showbiz

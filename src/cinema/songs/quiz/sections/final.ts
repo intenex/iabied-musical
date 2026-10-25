@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
+import { slamDip } from './cam-kick.ts';
 import { springKick, minJerk } from '../../../kit/motion.ts';
 import { CHORUS } from '../look.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
@@ -86,6 +87,13 @@ const F2_WIDE = { x: -2.6, z: 14.5, up: 3.4, ride: 0.82, look: new THREE.Vector3
  * fills about 40-50% of the frame height inside the blazing shaft, the ceiling sign faint at the very top.
  */
 const G_END = { pos: new THREE.Vector3(0.0, 51, 22.5), posP: new THREE.Vector3(0.0, 50, 30), look: new THREE.Vector3(0, 60.9, -3), fov: 50, fovP: 52 };
+/**
+ * G: how the crane back is paced. Its position, aim and fov move together along one curve: minJerk in time, mapped so
+ * the distance to the set grows geometrically (`log` 1) rather than in metres (0), so the set shrinks by the same
+ * ratio each frame through the middle of the move instead of rushing away at the start (round 3: in metres the
+ * crane back from the rail at ~4 m out to ~27 m peaked at ~71 px/frame, 167.2-168.6; the brief's calm bar is ~45)
+ */
+const G_PACE = { log: 1 };
 /** the shaft's bulbs (final-shaft.ts): their level through the chorus (0 before the rise, blazing by "Could"² ) */
 const SHAFT_LEVEL = { from: 0.15, to: 1.0 };
 /** the hostess winks again on "why" (s after it, peak) and holds */
@@ -171,6 +179,13 @@ function boardCam(anchor: THREE.Vector3, o: { d0: number; d1: number; lift: numb
   return anchor.clone().addScaledVector(n, lerp(o.d0, o.d1, easeInOutCubic(u))).addScaledVector(side, o.side).add(new THREE.Vector3(0, o.lift, 0));
 }
 
+/** G's pacing (G_PACE): the share of the way from the start to the end for minJerk progress m */
+function gPace(c: Cam, end: THREE.Vector3, m: number) {
+  const r = end.distanceTo(G_END.look) / c.p0.distanceTo(c.t0!);
+  const geo = r > 1.01 ? (Math.pow(r, m) - 1) / (r - 1) : m;
+  return lerp(m, geo, G_PACE.log);
+}
+
 /** the camera's world position for sub-frame time t (needs the stage posed for the rise); the SHOT is chosen by the
  *  frame's time ft, so a cut never blends two shots inside one frame's shutter */
 function camPos(ctx: SectionCtx, t: number, ft: number) {
@@ -204,8 +219,9 @@ function camPos(ctx: SectionCtx, t: number, ft: number) {
   if (s === 'g') {
     // the crane back: from riding the rail to the house, the set left climbing above
     const end = P ? G_END.posP : G_END.pos;
-    // (minJerk: its peak speed is 0.6 of easeInOutCubic's; the crane back ran at 89 px/frame, polish pass)
-    pos = pos.lerp(end, minJerk(seg(t, a, b)));
+    // (minJerk: its peak speed is 0.6 of easeInOutCubic's; the crane back ran at 89 px/frame, polish pass; paced in
+    // log-distance, G_PACE, round 3)
+    pos = pos.lerp(end, gPace(c, end, minJerk(seg(t, a, b))));
   }
   return { s, u, e, c, pos, k };
 }
@@ -248,13 +264,14 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
     focus = pos.distanceTo(S.studio.anchor('would'));
     aperture = 0.008;
   } else {
-    // G: from the rail and the hostess up to the whole set riding the tower
+    // G: from the rail and the hostess up to the whole set riding the tower (the aim and the lens on the crane's pace)
     const near = S.world(c.t0!);
-    tgt = near.lerp(G_END.look, minJerk(u));
-    fov = lerp(c.fov, P ? G_END.fovP : G_END.fov, e);
-    aperture = lerp(0.02, 0.004, e);
+    const w = gPace(c, P ? G_END.posP : G_END.pos, minJerk(u));
+    tgt = near.lerp(G_END.look, w);
+    fov = lerp(c.fov, P ? G_END.fovP : G_END.fov, w);
+    aperture = lerp(0.02, 0.004, w);
   }
-  pos.add(shake(t, 0.014 * kick, 5));
+  pos.add(slamDip(kick));
   ctx.cin.shot(pos, tgt, { fov, aperture, focus });
 }
 
@@ -291,8 +308,8 @@ const section: CinemaSection = {
     });
     lift.update(rise);
     shaft.update(ctx.clock.map.timeToBeat(t), lerp(SHAFT_LEVEL.from, SHAFT_LEVEL.to, smooth(seg(t, T.could1, T.could2))));
-    const kick = Math.max(c.cue.doThat, c.cue.ding, c.cue.yes, c.cue.would * 0.6, r.kick, springKick(t, T.could1, 7, 0.3) > 1 ? 0.5 : 0);
-    shoot(ctx, t, p, kick);
+    // (round 3: only a plaque's slam dips the camera; the chorus cues and the rams' jolt kick nothing: cam-kick.ts)
+    shoot(ctx, t, p, r.kick);
     // the three TV cameras tilt up after the rising set, tallies red
     const cams = STUDIO.slots.cams.map((k, i) => {
       const pos = i === 1 ? TV_CAM2 : k.pos;
