@@ -72,6 +72,9 @@ const LAPSE_AZ: [number, number] = [-38, -18];
 const LAPSE_ALT = 9;
 /** the time-lapse sun's colour at its brightest (linear; the patch should glow, not blow out) */
 const LAPSE_SUN: [number, number, number] = [1.15, 0.92, 0.66];
+/** the day's light swells in and out as sin(π·phase)^LAPSE_SWELL: 2 eases the patch onto the sampler (at 1 the frame
+ * brightened by 30 luma levels in 6 frames as the patch came on) */
+const LAPSE_SWELL = 2;
 /** the time-lapse's exposure (× the meter's: it meters the shade, the patches pass over it) */
 const LAPSE_EXPOSURE = 0.85;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
@@ -202,7 +205,7 @@ const section: CinemaSection = {
       const az = THREE.MathUtils.degToRad(LAPSE_AZ[0] + (LAPSE_AZ[1] - LAPSE_AZ[0]) * ph);
       const alt = THREE.MathUtils.degToRad(LAPSE_ALT);
       HALL_U.uSunDir.value.set(Math.cos(alt) * Math.cos(az), Math.sin(alt), Math.cos(alt) * Math.sin(az)).normalize();
-      const up = Math.sin(Math.PI * ph);
+      const up = Math.pow(Math.sin(Math.PI * ph), LAPSE_SWELL);
       HALL_U.uSunCol.value.setRGB(LAPSE_SUN[0], LAPSE_SUN[1], LAPSE_SUN[2]).multiplyScalar(up);
     }
     // the needle at the sampler's working cell
