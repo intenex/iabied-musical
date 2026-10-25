@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CARDS_LIGHT, CARD, FORECAST_LENS, HAND_POSES, cardBox, dealMotion, flipMotion, inkMotion, markDecal, mixPose, nudgePose, slamMotion, type CardPose, type DealState } from '../../../heroes/cards.ts';
 import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
-import { GT, SEAT_ANGLE, SQ, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
+import { GT, SEAT_ANGLE, SQ, humanRest, maskRest, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { easeIO, knocks } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
@@ -97,7 +97,9 @@ const PLAYER_SCALE = 1.93;
 const HUMANS_IN = 0.9;
 /** portrait: the god whose mask (and human mask beside it) fills the swap shot */
 const SWAP_PAIR: GodId = 'whale';
-/** 9:16 swap shot: how far the camera stands back from the pair, and how far its aim leans from the human mask (0) to the god's (1); the 3D whale head is long, so the frame leans its way */
+/** 9:16 swap shot: how far the camera stands back from the pair, and how far its aim leans from the human mask (0) to the god's (1); the 3D whale head is long, so the frame leans its way.
+ *  The frame is set on the pair's REST poses (round 3): it used to ride the human mask as it lowered in from 6 m up (a
+ *  one-frame jump up at 154.5, a double-exposed frame, then a fast crane down) and shook with both masks' laughs */
 const SWAP_P_BACK = 7.4;
 const SWAP_P_LEAN = 0.56;
 /** the cut to the player comes this long after "laugh" */
@@ -360,8 +362,8 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const tgt = V(lerp(0.4, 0.0, u), lerp(2.55, 2.75, u), -5.0);
     if (P) {
       // portrait: close on one god's mask with its human mask lowering in beside it
-      const hm = C.rig.gt.human(SWAP_PAIR).pos;
-      const gm = C.rig.gt.mask(SWAP_PAIR).pos;
+      const hm = humanRest(SWAP_PAIR).pos;
+      const gm = maskRest(SWAP_PAIR).pos;
       const mid = hm.clone().lerp(gm, SWAP_P_LEAN);
       const back = mid.clone().setY(0).normalize();
       cam(ctx, mid.clone().addScaledVector(back, -SWAP_P_BACK).setY(mid.y - 1.1 + 0.15 * u), mid.clone().setY(mid.y - 0.15), 30, 0.02, 0, t);

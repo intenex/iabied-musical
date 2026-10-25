@@ -1233,7 +1233,8 @@ function humanFrame(id: GodId) {
   const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.22);
   return { anchor, quat: yaw.multiply(pitch), def };
 }
-function humanRest(id: GodId): MaskState {
+/** a human mask's pose when fully lowered in (show = 1), before any laugh or lean: a still frame for a camera */
+export function humanRest(id: GodId): MaskState {
   const { anchor, quat, def } = humanFrame(id);
   const pos = new THREE.Vector3(0, -def.top * HUMAN_S, 0).applyQuaternion(quat).add(anchor);
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
