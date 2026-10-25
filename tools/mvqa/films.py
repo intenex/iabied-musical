@@ -7,9 +7,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 src = open(os.path.join(ROOT, 'src/content/catalog.ts')).read()
 STR = r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"""
 films = []
-for m in re.finditer(r"id: '([^']+)', n: (\d+), title: " + STR + r", act: '(\w+)'.*?video: '([^']+)'", src, re.S):
-    i, n, t, a, v = m.groups()
-    films.append({'n': int(n), 'id': i, 'title': t[1:-1].replace("\\'", "'"), 'act': a, 'video': v})
+heads = list(re.finditer(r"id: '([^']+)', n: (\d+), title: " + STR + r", act: '(\w+)'", src))
+for k, m in enumerate(heads):
+    i, n, t, a = m.groups()
+    block = src[m.end():heads[k + 1].start() if k + 1 < len(heads) else len(src)]
+    # The film that is rendered and released is the Cinema video, the release's `score:` id. The entry's own `video:`
+    # can still name an older 2D version (No. 03: video 'grown-not-crafted' is the 2D scenes, score 'grown-3d' the film).
+    sc = re.search(r"score: '([^']+)'", block); vd = re.search(r"video: '([^']+)'", block)
+    films.append({'n': int(n), 'id': i, 'title': t[1:-1].replace("\\'", "'"), 'act': a, 'video': (sc or vd).group(1)})
 films.sort(key=lambda f: f['n'])
 assert len(films) == 19, f'expected 19 films, found {len(films)}'
 if '--tsv' in sys.argv:

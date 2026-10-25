@@ -91,16 +91,16 @@ pk() { # NN id rev
   for a in "1920x1080 1280:720 720p" "1080x1920 720:1280 720x1280"; do
     set -- $a; local o=$OUT/fallback/$id-$3.mp4
     [ -s $o ] && continue
-    (cd $OUT/logs && ffmpeg -v error -y -i $OUT/$nn-$id-$1.mp4 -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k \
+    (cd $OUT/logs && ffmpeg -nostdin -v error -y -i $OUT/$nn-$id-$1.mp4 -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k \
        -pass 1 -passlogfile pass-$id-$3 -an -f mp4 /dev/null && \
-     ffmpeg -v error -y -i $OUT/$nn-$id-$1.mp4 -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k \
+     ffmpeg -nostdin -v error -y -i $OUT/$nn-$id-$1.mp4 -vf "scale=$2" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k \
        -bufsize 5000k -pass 2 -passlogfile pass-$id-$3 -c:a aac -b:a 128k -movflags +faststart $o.tmp.mp4) \
       && mv $o.tmp.mp4 $o && rm -f $OUT/logs/pass-$id-$3* && log "ok fallback $id-$3" || { log "FAIL fallback $id-$3"; return 1; }
   done
 }
 while IFS=$'\t' read -r nn id vid; do
   while [ $(jobs -rp | wc -l) -ge 4 ]; do sleep 3; done
-  pk $nn $id $(awk -v i=$id '$1==i{print $3}' $OUT/revs.tsv) &
+  pk $nn $id $(awk -v i=$id '$1==i{print $3}' $OUT/revs.tsv) < /dev/null &  # ffmpeg reads stdin: without this it ate films.tsv after 5 films (2026-10-25)
 done < $OUT/films.tsv
 wait
 n=0; while IFS=$'\t' read -r id old rev; do
