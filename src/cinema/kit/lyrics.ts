@@ -95,6 +95,10 @@ const LAST_HOLD = 2.2;
  * (it keeps the outgoing line's full width while that line is still visible, so the old line's ends never
  * hang past the paper; No. 12's poem-slip hand-offs, mv-12 2026-10-23) */
 const SLIP_SETTLE = 0.25;
+/** No. 17's enamel plate in a hand-off (the plate stays): the outgoing line's words hold until the next line
+ * starts to arrive and fade out by their usual vanish, over at least this long (s), so the plate is never
+ * left between two faint lines (it was for ~4 frames at 17.5) */
+const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
 
@@ -430,12 +434,17 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (!p || (only && !only(p))) return false;
     return (only ? handed(leads, i) : win(leads, i)).appear <= (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
   };
+  // a line its successor arrives on: its words hold until that successor starts to arrive (FIRED_HANDOFF)
+  const handsAt = (d: (typeof all2)[number]) => {
+    const i = leads.indexOf(d.l);
+    return holdsFor(d) ? (only ? handed(leads, i + 1) : win(leads, i + 1)).appear : undefined;
+  };
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
     if (!fired || d.lay.pal !== PAL.enamel) return undefined;
-    // an older line leaves on the ground the newest holds up: it fades and rises on its own, as before
-    if (d !== newest) return { in: 1, out: 1, ground: vis, c: layer };
+    // an older line leaves on the ground the newest holds up: it fades and rises on its own
+    if (d !== newest) return { in: 1, out: 1, ground: vis, c: layer, handsAt: handsAt(d) };
     const others = heldBy(drawn.indexOf(d));
-    return { in: Math.max(arrivedHeld(d) ? 1 : 0, others), out: Math.max(holdsFor(d) ? 1 : 0, others), ground: vis, c: layer };
+    return { in: Math.max(arrivedHeld(d) ? 1 : 0, others), out: Math.max(holdsFor(d) ? 1 : 0, others), ground: vis, c: layer, handsAt: handsAt(d) };
   };
   const fireOfBack = (i: number): Fired | undefined => {
     if (!fired || backLays[i].lay.pal !== PAL.enamel) return undefined;
@@ -495,12 +504,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 /**
  * A line on No. 17's enamel plate: its letters are fired into the plate, so they come and go WITH it.
  * `in`/`out` (0..1) say how much the ground is held up by something else as the line arrives / leaves:
- * 1 (a hand-off on a plate that stays) and the line fades, blurs and rises on its own as every line
- * does; 0 (the plate itself fades in or out with this line) and its words stay whole and still on the
- * plate, so a plate is never seen empty (review-a: blank slabs for 4-6 frames at 31.0, 186.5, 189.5).
- * `ground` is the plate's strength; `c` the fading plate's layer, when it has one (firedLayer).
+ * 1 (a hand-off on a plate that stays) and the line fades and rises on its own as every line does;
+ * 0 (the plate itself fades in or out with this line) and its words stay whole and still on the plate,
+ * so a plate is never seen empty (review-a: blank slabs for 4-6 frames at 31.0, 186.5, 189.5).
+ * Fired letters never blur and arrive as one line (no per-word stagger). `ground` is the plate's
+ * strength; `c` the fading plate's layer, when it has one (firedLayer); `handsAt` when the line's
+ * successor arrives on the same plate (its words hold till then: FIRED_HANDOFF).
  */
-type Fired = { in: number; out: number; ground: number; c?: CanvasRenderingContext2D };
+type Fired = { in: number; out: number; ground: number; c?: CanvasRenderingContext2D; handsAt?: number };
 
 /** the scratch layer a fading enamel plate and its letters are drawn on together (cleared, in the hud's units) */
 let firedCanvas: HTMLCanvasElement | null = null;
@@ -1189,7 +1200,9 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
   const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
-  const outP = seg(t, Math.max(win.vanish - 0.28, win.end), win.vanish);
+  // (fired words its successor arrives on hold until it starts to: FIRED_HANDOFF; the vanish is the same)
+  const outFrom = Math.max(win.vanish - 0.28, win.end);
+  const outP = seg(t, fire?.handsAt !== undefined ? Math.min(Math.max(outFrom, fire.handsAt), win.vanish - FIRED_HANDOFF) : outFrom, win.vanish);
   if (inP <= 0 || outP >= 1) return;
   const words = line.words;
   // which word is being sung (the last one that has started)
@@ -1262,7 +1275,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
       const isCur = rw.i === cur;
       // entrance blur, per word; the exit blur stays light (outP²) so a line reads until it goes
-      const blur = fire ? (1 - stagger) * 6 * fire.in + outP * outP * 3 * fire.out : (1 - stagger) * 6 + outP * outP * 3;
+      const blur = fire ? 0 : (1 - stagger) * 6 + outP * outP * 3;
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
