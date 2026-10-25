@@ -59,6 +59,10 @@ const HEADROOM = 0.085;
  *  fraction) and toward the island (`toIsland`: the aim's fraction of the way) */
 const LETTER_FOV = 27;
 const RING_PUSH = { zoom: 0.22, toIsland: 0.35 };
+/** 16:9 letter + ring (one seat): the far stand sits this low in the frame (b-cam crowdShot's headroom, default
+ *  -0.045), so the two-row "Not a pause, … press / release" hangs in the sky over the stand (round 3: its "release" row
+ *  sat on the seals over A SOMBERLY, 114.5-115.7) */
+const LETTER_HEADROOM = 0.025;
 /** 9:16: the chant from the SW pylon (a narrower lens, so the stand fills the tall frame) and the breathe from the NE
  *  pylon down the east stand (chorus 1's comes up it from the SE) */
 const CHANT_P = { fov: 24 };
@@ -221,7 +225,7 @@ const section: CinemaSection = {
           cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
         } else {
           const fov = LETTER_FOV * (1.04 - 0.04 * ease(u));
-          const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov);
+          const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov, LETTER_HEADROOM);
           cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
           crowd = c;
           near = 0.05;
@@ -240,7 +244,7 @@ const section: CinemaSection = {
         // 16:9 stays in the letter's seat inside the crowd (a cut between the two near-identical framings read as a
         // jump, the polish pass): the same lens, now easing toward the island as the map comes back
         const fov = LETTER_FOV * (1.0 - RING_PUSH.zoom * ease(u));
-        const c = crowdShot(FAR_C, lerp3(cards.regionCentre(R.far), islandPoint(R, false), RING_PUSH.toIsland * ease(u)), fov);
+        const c = crowdShot(FAR_C, lerp3(cards.regionCentre(R.far), islandPoint(R, false), RING_PUSH.toIsland * ease(u)), fov, LETTER_HEADROOM);
         cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
         crowd = c;
         near = 0.05;

@@ -55,6 +55,10 @@ const RINGS_FOV = { land: 13, porK: 0.62 };
 /** 16:9 lenses from inside the crowd: the map, the treaty */
 const MAP_FOV = 30;
 const TREATY_FOV = 27;
+/** 16:9 treaty + gestures: the far stand sits this low in the frame (b-cam crowdShot's headroom; its default is
+ *  -0.045), so the two-row "Not a pause, … press / release" hangs in the sky over the stand's top band (round 3: at
+ *  -0.045 its "release" row sat on FOR IMMEDIATE RELEASE and WE PROMISE, 60.3-63.8) */
+const TREATY_HEADROOM = 0.025;
 /** 9:16 breathe: from the SE pylon up the east stand, where it looks and how it drifts */
 const BREATHE_P = { target: new THREE.Vector3(62, 14, -30), fov: 62, drift: new THREE.Vector3(-4, 3, -10) };
 /** the far stand sits this much of the frame lower than A's opposite view (sky for the lyrics) */
@@ -211,7 +215,7 @@ const section: CinemaSection = {
           cin.shot(v.pos, v.target, { fov: v.fov, aperture: v.aperture, focus: v.focus });
         } else {
           const fov = TREATY_FOV * (1.04 - 0.04 * k);
-          const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov);
+          const c = crowdShot(FAR_C, cards.regionCentre(R.far), fov, TREATY_HEADROOM);
           cin.shot(c.pos, c.target, { fov, aperture: c.aperture, focus: c.focus });
           crowd = c;
           near = 0.05;
