@@ -13,3 +13,12 @@ import * as THREE from 'three';
 export const SLAM_DIP = 0.012;
 /** the slam's dip (add to the camera's position and aim): kick 0..1 from the row */
 export const slamDip = (kick: number) => new THREE.Vector3(0, -SLAM_DIP * kick, 0);
+
+/** a camera kick a hit at t0 starts, eased: softHit (kit/anim.ts) scaled to peak at 1, rising over about `attack` s and
+ *  settling over `tau` s (hit() is full on the impact's own frame: a camera it moves jumps in one frame) */
+export function softKick(t: number, t0: number, o: { attack: number; tau: number }) {
+  if (t < t0) return 0;
+  const peak = o.attack * Math.log(1 + o.tau / o.attack);
+  const f = (a: number) => (1 - Math.exp(-a / o.attack)) * Math.exp(-a / o.tau);
+  return f(t - t0) / f(peak);
+}

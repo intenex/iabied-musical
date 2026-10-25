@@ -12,6 +12,7 @@ import { introTimes, type IntroTimes } from './intro-time.ts';
 import { Monitor } from './intro-card.ts';
 import { RuleCard } from './intro-rule.ts';
 import { castSuper } from './intro-hud.ts';
+import { softKick } from './cam-kick.ts';
 
 /**
  * INTRO · 0 → ch1's first word − 0.12 (≈21.0) · THE ANNOUNCER (spoken): "Live
@@ -84,6 +85,13 @@ const STEP_LAG = 0.15;
 const STEP_DUR = 0.9;
 /** I6: close on the card (offset from her head, camera side) */
 const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { off: new THREE.Vector3(0.0, -0.1, 2.1), fov: 44 } };
+/** I6: the point the close frames, between her head and the card's middle, as a fixed world point (round 3: the camera
+ *  rode the live head and card anchors, so it fidgeted 2-6 px a frame as the card settled, 16.3-16.6; this is where they
+ *  settle, from the camera probe) */
+const I6_MID = new THREE.Vector3(0.238, 1.714, -1.492);
+/** I4: the camera's kick as YES bangs on (m at its peak, forward and down) and its ease (s; round 3: hit() moved it in
+ *  one frame, the probe's POP at 12.0) */
+const YES_KICK = { amount: new THREE.Vector3(0, -0.05, 0.08), attack: 0.06, tau: 0.2 };
 /** I3: each light bank snaps on with one of the announcer's words (keys of intro-time.ts); the backlight leads its word */
 const BANK_WORDS = { foh: 'quiz', down: 'show', mid: 'ask', up: 'if', back: 'superintelligent' } as const;
 const BACK_LEAD = 0.25;
@@ -280,8 +288,7 @@ const section: CinemaSection = {
       tgt = STUDIO.slots.signs.yes.pos.clone();
       fov = c.fov;
       aperture = 0.02;
-      const kick = hit(t, T.yes, 0.12);
-      pos.add(new THREE.Vector3(0, -0.05, 0.08).multiplyScalar(kick));
+      pos.addScaledVector(YES_KICK.amount, softKick(t, T.yes, YES_KICK));
     } else if (shot === 'I5') {
       const c = I5_CAM[k];
       const u = easeInOutCubic(seg(t, T.please - 0.35, RULE_AT));
@@ -292,9 +299,8 @@ const section: CinemaSection = {
       focus = pos.distanceTo(hpos.clone().setY(1.5));
     } else if (shot === 'I6') {
       const c = I6_CAM[k];
-      const head = st.hostess.anchor('head');
       const card = st.hostess.grip('L').pos.clone().add(new THREE.Vector3(0.15, 0.12, 0));
-      const mid = head.clone().lerp(card, 0.5);
+      const mid = I6_MID.clone();
       const u = easeInOutCubic(seg(t, RULE_AT, SKEP_AT));
       pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -0.25 * u));
       tgt = mid;

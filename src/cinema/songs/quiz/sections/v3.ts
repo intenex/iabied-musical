@@ -18,6 +18,9 @@ import { caption } from './v2-hud.ts';
 import { BlueprintChart, BP } from './v3-blueprint.ts';
 import { Outside } from './v3-lawn.ts';
 import { TextbookPlate } from './v3-plate.ts';
+/** the slow creeps in on the studio shots (A, B1, B2, C1, C2, D1, F) ease in and out between their words (round 3:
+ *  linear, each started and stopped on a corner: the probe's kink at 86.57) */
+const creep = (t: number, a: number, b: number) => smooth(seg(t, a, b));
 
 /**
  * VERSE 3 · ≈85.9 → ≈106.2 · QUESTION THREE: THE SMALLEST FACTORY (builder C).
@@ -260,25 +263,25 @@ const section: CinemaSection = {
     switch (shot) {
       case 'A':
         c = camLerp('A', 'A', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.t0, T.whats) * 0.1);
+        c.pos.lerp(c.tgt, creep(t, T.t0, T.whats) * 0.1);
         break;
       case 'B1':
         c = camLerp('B1', 'B1', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.whats, T.sunlight) * 0.08);
+        c.pos.lerp(c.tgt, creep(t, T.whats, T.sunlight) * 0.08);
         ap = APERTURE.close;
         break;
       case 'B2':
         c = camLerp('B2', 'B2', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.sunlight - 0.5, T.self) * 0.1);
+        c.pos.lerp(c.tgt, creep(t, T.sunlight - 0.5, T.self) * 0.1);
         break;
       case 'C1':
         c = camLerp('C1', 'C1', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.self, T.fantasy) * 0.07);
+        c.pos.lerp(c.tgt, creep(t, T.self, T.fantasy) * 0.07);
         ap = APERTURE.close;
         break;
       case 'C2': {
         c = camLerp('C2', 'C2', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.fantasy - 0.3, T.look) * 0.06);
+        c.pos.lerp(c.tgt, creep(t, T.fantasy - 0.3, T.look) * 0.06);
         if (P) {
           // portrait: pan along the sheet from the factory to the calendar and the title block
           // (from "Ten" to just after "years": the pan in 0.4 s ran at 67 px/frame, polish pass)
@@ -290,7 +293,7 @@ const section: CinemaSection = {
       }
       case 'D1':
         c = camLerp('D1', 'D1', 0, P);
-        c.pos.lerp(c.tgt, seg(t, T.look, T.blade) * 0.06);
+        c.pos.lerp(c.tgt, creep(t, T.look, T.blade) * 0.06);
         break;
       case 'D2':
         // one slow push on the blade into the lens, at rest just before the cut (polish pass: an accelerating dive into
@@ -304,14 +307,14 @@ const section: CinemaSection = {
         c = camLerp('E0', 'E1', u, P, minJerk);
         c.pos.add(PLATE_AT);
         c.tgt.add(PLATE_AT);
-        c.pos.lerp(c.tgt, seg(t, T.makes, S.plaqueT) * 0.08);
+        c.pos.lerp(c.tgt, creep(t, T.makes, S.plaqueT) * 0.08);
         ap = 0.004;
         break;
       }
       case 'F':
         // from above: plaque 3 falls past the lens into its slot, the sunlit deck behind it
         c = camLerp('F', 'F', 0, P);
-        c.pos.lerp(c.tgt, seg(t, S.plaqueT - F_LEAD, T.ooh + F2_CUT) * 0.1);
+        c.pos.lerp(c.tgt, creep(t, S.plaqueT - F_LEAD, T.ooh + F2_CUT) * 0.1);
         break;
       default:
         // the gasp: the whole studio from the house, daylight pouring through the open door over the audience

@@ -61,6 +61,9 @@ const LEAD = { b: 0.06, c: 0.1, d: 0.08, e: 0.05, f1: 0.08, f2: 0.06, g: 0.1 };
  * sign (A's, y ≈ 74 on the tower's back wall, just behind the set's back wall), so it is never reached.
  */
 const RISE = { max: 52, start: -0.05, power: 1.35, jolt: 0.11 };
+/** A: how much of the rams' jolt the house camera's aim follows (round 3: it aimed at the riding set, so the frame
+ *  jolted with it, 152.07-152.3, 13 px a frame; at 0 the set bounces inside a still frame) */
+const A_AIM_JOLT = 0;
 /** E: the crane up on the held "try": metres above the riding camera at the top, and when it starts (s after "try") */
 /**
  * E: on the held "try" the camera lets the set go: it drops back out of the tower into the house air and looks up
@@ -145,10 +148,13 @@ let shaft: FinalShaft;
 /** the deck's rise (m) at t */
 export function riseAt(t: number) {
   const u = seg(t, T.could1 + RISE.start, T.whyHeld);
-  const a = t - (T.could1 + RISE.start);
   // the rams take the weight: a small drop and rebound as it starts
-  const jolt = a > 0 ? -RISE.jolt * Math.exp(-a / 0.12) * Math.sin(a * 26) : 0;
-  return RISE.max * Math.pow(u, RISE.power) + jolt;
+  return RISE.max * Math.pow(u, RISE.power) + joltAt(t);
+}
+/** the rams taking the weight: a small drop and rebound as the rise starts (m) */
+function joltAt(t: number) {
+  const a = t - (T.could1 + RISE.start);
+  return a > 0 ? -RISE.jolt * Math.exp(-a / 0.12) * Math.sin(a * 26) : 0;
 }
 
 function starts(): [Shot, number][] {
@@ -235,7 +241,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
   let focus: number | undefined;
   let aperture = 0.02;
   if (s === 'a') {
-    tgt = S.world(c.t0!);
+    tgt = S.world(c.t0!).add(new THREE.Vector3(0, (A_AIM_JOLT - 1) * joltAt(t), 0));
     focus = pos.distanceTo(S.row.anchor(2));
     aperture = 0.025;
   } else if (s === 'b') {
