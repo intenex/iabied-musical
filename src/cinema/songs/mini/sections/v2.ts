@@ -162,8 +162,6 @@ interface Key {
 }
 /** the shortest camera move (s): slower than this reads as a whip */
 const CALM_D = 1.0;
-/** the banknote's microprint line on the top note (screen v), for the macro on "lobbyist" */
-const MICRO_V = (150 + 49) / 844;
 /** 16:9, the chip taps: the camera looks down the screen from above-left, so the thumb (coming from the lower
  * right) hides what's below and right of its pad, not the field it's filling */
 const TAP_ANGLE = { yaw: -10, pitch: 14 };
@@ -219,13 +217,11 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.some - 0.1, v: 0.32, s: 400, yaw: -5 },
       { t: t.church - 0.35, v: 0.335, s: 480, yaw: 1, d: 1.0 },
     ],
-    // the three notes; a cut to the microprint loupe on "lobbyist" (it reads along the line), a cut back on
-    // "freelance", one slow pull out on "coding"
+    // the three notes: it holds on the newest (each lands on top: crypto, "coffee with a lobbyist", freelance), then
+    // one slow pull out on "coding". (A 0.9 s cut to the microprint loupe on "lobbyist" was an unreadable flash of
+    // cream type in a dark film; the calendar note's own line says it)
     money: [
       { t: t.a3 - 0.1, v: 0.25, s: 370, yaw: 7, pitch: -3 },
-      { t: t.lobbyist - 0.06, v: MICRO_V, s: 80, cx: 196, yaw: 2, cut: true },
-      { t: t.lobbyist + 0.02, v: MICRO_V, s: 80, cx: 214, yaw: 2, d: 0.7 },
-      { t: t.freelance - 0.12, v: 0.26, s: 380, yaw: 4, cut: true },
       { t: t.freelance + 0.25, v: 0.45, s: 600, yaw: 6, pitch: -3, d: 1.4 },
     ],
     // the loss curve: a slow push to where it goes flat ("bugs"); a cut to the field for the chip on "trace"
