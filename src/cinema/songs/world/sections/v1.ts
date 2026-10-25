@@ -153,8 +153,8 @@ const section: CinemaSection = {
       t,
     );
     // the print's last passes are still soaking in as v1 begins
-    const s = introState(IT, t);
-    view.passes(s.passes, s.wet);
+    const s = introState(IT, t, ctx.cin.portrait);
+    view.passes(s.passes, s.wet, s.stroke);
     camera(ctx.cin, t);
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);

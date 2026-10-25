@@ -3,7 +3,7 @@ import { DAY } from '../look.ts';
 import { A_INTRO } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCam } from '../../../heroes/wd-view.ts';
-import { printGrade, frame, hdr, baren, barenAt, slip, sheetRect, frameMargin } from '../../../heroes/wd-print.ts';
+import { printGrade, frame, hdr, baren, slip, sheetRect, frameMargin } from '../../../heroes/wd-print.ts';
 import { introTimes, type IntroTimes } from './intro-time.ts';
 import { introState } from './intro-print.ts';
 
@@ -27,11 +27,10 @@ import { introState } from './intro-print.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** the baren's radius (design px) */
-export const BAREN_R = 96;
-/** the baren's motion blur: copies across the shutter, and the shutter (fraction of a frame, as the Cinema's 0.5) */
+/** the baren's motion blur: copies across the shutter, and the shutter (a fraction of a frame: shorter than the
+ * Cinema's 0.5 so the pad stays crisp at its ~30 px a frame); its size, strokes and timing: intro-print.ts (BAREN, PASSES) */
 const BAREN_BLUR = 16;
-const BAREN_SHUTTER = 0.5;
+const BAREN_SHUTTER = 0.3;
 /** the AFTER NO. 11 slip: box as fractions of the image area (l = 16:9, p = 9:16) */
 export const SLIP_BOX = { l: { x: 0.06, y: 0.07, w: 0.36, h: 0.15 }, p: { x: 0.07, y: 0.07, w: 0.62, h: 0.11 } };
 /** where the read-along sits while the sheet is blank (a dedication, centred low) */
@@ -56,9 +55,9 @@ const section: CinemaSection = {
       printGrade(ctx.cin);
       return;
     }
-    const s = introState(T, sub.t);
+    const s = introState(T, sub.t, ctx.cin.portrait);
     view.update(viewState(1, { birds: 2, land: 0, singing: 0, androids: 0.6, sun: 0.3 }), sub.t);
-    view.passes(s.passes, s.wet);
+    view.passes(s.passes, s.wet, s.stroke);
     viewCam(ctx.cin, { fit: s.sheet });
     printGrade(ctx.cin);
     ctx.cin.scene.background = hdr(WD.washi);
@@ -73,7 +72,7 @@ export default section;
 
 /** the intro's HUD: the sheet on the bench, the margin and cartouche, the seal, the baren, the slip (v1 reuses it) */
 export function hudIntro(cin: Parameters<typeof frame>[0], T: IntroTimes, t: number) {
-  const s = introState(T, t);
+  const s = introState(T, t, cin.portrait);
   const sheet = { scale: s.sheet, shift: s.shift, kento: 1 };
   // the paper margin is always there; the printed parts (border, marks, cartouche) come with the key block
   frame(cin, { view: 1, sheet, parts: { margin: true, border: false, cartouche: false, seal: false, edition: false, publisher: false } });
@@ -88,22 +87,20 @@ export function hudIntro(cin: Parameters<typeof frame>[0], T: IntroTimes, t: num
     const ih = r.h - 2 * m;
     slip(cin.hud, { x: r.x + m + B.x * iw, y: r.y + m + B.y * ih, w: B.w * iw, h: B.h * ih }, A_INTRO.after, { id: 'world/intro/after', reveal: s.slip, sub: A_INTRO.afterSub, size: cin.portrait ? 34 : 30, voice: 'caption' });
   }
-  // the baren rubbing the pass. It crosses the sheet fast (a row every half second), so it is drawn with motion
-  // blur: BAREN_BLUR copies across the shutter, averaged in an offscreen buffer (each copy drawn whole, then added
-  // in at 1/N, so the smear's both ends fade evenly). r1 drew one sharp disc per frame, which strobed across the
-  // sheet in 160 px jumps.
+  // the baren rubbing the pass: one slow, eased stroke per pass (intro-print.ts), lifted between them. It is
+  // drawn with a little motion blur (BAREN_BLUR copies across the shutter, averaged in an offscreen buffer, each
+  // copy drawn whole and added in at 1/N), so it glides like the 3D world's blur. r1 drew one sharp disc per frame
+  // zipping along zigzag rows (up to ~250 px a frame): it read as a fly, not a hand.
   if (s.baren) {
     const r = sheetRect(cin, sheet);
     const pads: { x: number; y: number; rot: number; alpha: number; lift: number }[] = [];
     for (let k = 0; k < BAREN_BLUR; k++) {
       const tk = t + ((k + 0.5) / BAREN_BLUR - 0.5) * (BAREN_SHUTTER / 30);
-      const sk = introState(T, tk);
-      if (!sk.baren) continue;
-      const p = barenAt(cin, sk.baren.u);
-      // the sheet is smaller than the frame during the passes: the pad's path is scaled onto it
-      pads.push({ x: r.x + (p.x / cin.W) * r.w, y: r.y + (p.y / cin.H) * r.h, rot: tk * 1.7 + sk.baren.pass, alpha: sk.baren.alpha, lift: sk.baren.lift });
+      const b = introState(T, tk, cin.portrait).baren;
+      if (!b) continue;
+      pads.push({ x: r.x + b.u * r.w, y: r.y + b.v * r.h, rot: b.rot, alpha: 1, lift: b.lift });
     }
-    blurredBaren(cin.hud, pads, BAREN_R * s.sheet, BAREN_BLUR);
+    blurredBaren(cin.hud, pads, s.baren.r * s.sheet, BAREN_BLUR);
   }
 }
 

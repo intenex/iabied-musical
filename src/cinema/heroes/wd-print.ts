@@ -414,9 +414,41 @@ export const BAREN_ROWS = 5;
  * y in NDC) of the sheet when it lies on the bench smaller than the frame (wd-view's viewCam sets it from
  * o.fit, and resets it to 1 otherwise), so the baren's coverage follows the pad on the sheet.
  */
-export const PRINT_SHARED = { uSheet: { value: new THREE.Vector3(1, 0, 0) } };
+export const PRINT_SHARED = {
+  uSheet: { value: new THREE.Vector3(1, 0, 0) },
+  /** the baren's stroke during a pass (setStroke): a.xy -> b.xy in sheet NDC (y up); all zero = the zigzag rows */
+  uStroke: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** x = the pad's radius, y = lag (design px at 540 px off the stroke's line), z = tail (share of the pass), w = on */
+  uStrokeP: { value: new THREE.Vector4(0, 0, 0, 0) },
+};
 export function setSheet(scale = 1, shiftX = 0, shiftY = 0) {
   PRINT_SHARED.uSheet.value.set(scale, shiftX, shiftY);
+}
+
+/**
+ * One baren stroke across the sheet (the intro's colour passes): the pad glides from `a` to `b` (sheet fractions,
+ * u right, v down) over the first 1 - `tail` of the pass value; the colour arrives under it and spreads out from
+ * its track, lagging `lag` design px at 540 px off the line (quadratic), then fills the rest over the tail.
+ * `r` = the pad's radius in design px (the sheet at scale 1). Shader side: wdStroke() in PRINT_GLSL.
+ */
+export interface BarenStroke {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  r: number;
+  lag: number;
+  tail: number;
+}
+/** set the stroke the passes in progress are rubbed along, or null for the zigzag rows (br, the outro) */
+export function setStroke(s: BarenStroke | null) {
+  const U = PRINT_SHARED.uStroke.value;
+  const P = PRINT_SHARED.uStrokeP.value;
+  if (!s) {
+    U.set(0, 0, 0, 0);
+    P.set(0, 0, 0, 0);
+    return;
+  }
+  U.set(s.a[0] * 2 - 1, 1 - s.a[1] * 2, s.b[0] * 2 - 1, 1 - s.b[1] * 2);
+  P.set(s.r, s.lag, s.tail, 1);
 }
 
 /** a vertex shader for print shaders: vLocal (object space), vWorld, vClip, vUv; slip in design px */
@@ -445,6 +477,7 @@ void main(){
 export const PRINT_GLSL = /* glsl */ `
 uniform sampler2D uPaperTex;
 uniform vec3 uSheet;
+uniform vec4 uStroke, uStrokeP;
 varying float vWdAsp;
 float wdHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float wdNoise(vec2 p){
@@ -529,10 +562,39 @@ float wdKeyAA(float sdf, float widthPx){
   float dpx = abs(sdf) / fw;
   return 1.0 - smoothstep(widthPx * 0.5 - 0.75, widthPx * 0.5 + 0.75, dpx);
 }
+// the baren's stroke (setStroke in JS): how far this point lies behind the pigment's front, in design px (x; + =
+// rubbed), and how soft the front is there (y). The pad glides a -> b over the first 1 - tail of the pass; the
+// colour arrives under its front half and spreads out from its track, lagging lag * (d / 540)^2 at d px off the
+// line, then catches up and fills to past the pad's far edge over the tail. The front never runs ahead of the pad.
+vec2 wdStroke(vec2 p, float pass, float seed){
+  vec2 H = 540.0 * vec2(max(vWdAsp, 1.0), max(1.0 / vWdAsp, 1.0));
+  vec2 q = ((p / H - uSheet.yz) / max(uSheet.x, 0.05)) * H;
+  vec2 a = uStroke.xy * H;
+  vec2 ab = uStroke.zw * H - a;
+  float L = max(length(ab), 1.0);
+  vec2 dir = ab / L;
+  vec2 w = q - a;
+  float along = dot(w, dir);
+  float d = abs(dot(w, vec2(-dir.y, dir.x)));
+  float R = max(uStrokeP.x, 1.0);
+  float tail = clamp(uStrokeP.z, 0.0, 0.9);
+  float k = clamp(pass / (1.0 - tail), 0.0, 1.0);
+  float c = smoothstep(1.0 - tail, 1.0, pass);
+  float disc = sqrt(max(0.0, 1.0 - (d / R) * (d / R)));
+  float lag = uStrokeP.y * (d / 540.0) * (d / 540.0);
+  // the hand-rubbed front: ragged, always behind the clean front (so never ahead of the pad)
+  float rag = wdFbm(p * 0.012 + seed) * 56.0 + wdNoise(p * 0.08 + seed) * 12.0;
+  float front = k * L + R * 0.55 * disc - lag * (1.0 - c) + c * R * 1.25;
+  return vec2(front - rag - along, 14.0 + d * 0.12);
+}
 // the baren's rub: pigment arriving in overlapping circular rubbing strokes (returns 0..1 coverage)
 float wdBaren(vec2 p, float pass, float seed){
   if(pass >= 0.999) return 1.0;
   if(pass <= 0.001) return 0.0;
+  if(uStrokeP.w > 0.5){
+    vec2 s = wdStroke(p, pass, seed);
+    return smoothstep(0.0, s.y, s.x);
+  }
   // the baren travels in BAREN_ROWS zigzag rows over the frame, top to bottom (barenPath() in JS draws it on the
   // same path): everything above its row is rubbed, and its row is rubbed up to where the pad is now
   float K = ${BAREN_ROWS.toFixed(1)};
@@ -699,6 +761,8 @@ export function fillMaterial(o: FillOpts): PrintMaterial {
     uniforms: {
       uPaperTex: { value: paperTexture() },
       uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
       uInk: { value: disp(o.ink) },
       uInk2: { value: disp(o.ink2 ?? o.paper ?? WD.washi) },
       uPatInk: { value: disp(o.patternInk ?? WD.sumi) },
@@ -834,8 +898,11 @@ void main(){
   float edge = 1.0 - uRough * 0.22 + rag * uRough * 0.25;
   float fw = max(fwidth(e), 1e-4);
   float a = 1.0 - smoothstep(edge - fw, edge + fw, e);
-  // the key prints along its length during a pass
-  a *= smoothstep(vU - 0.02, vU, uPass * 1.02);
+  // the key prints along its length during a pass; a colour line (grass, crests) on a baren stroke grows from
+  // its root as the stroke's front passes over it
+  float grow = uPass * 1.02;
+  if(uStrokeP.w > 0.5 && uPass > 0.001 && uPass < 0.999) grow = clamp(wdStroke(px, uPass, uSeed).x / 110.0, 0.0, 1.0) * 1.02;
+  a *= smoothstep(vU - 0.02, vU, grow);
   if(a < 0.01) discard;
   vec3 paper = wdPaper(px);
   // voids: paper showing through where the ink didn't take (on fibre ridges)
@@ -855,6 +922,8 @@ export function keyMaterial(o: KeyOpts = {}): PrintMaterial {
     uniforms: {
       uPaperTex: { value: paperTexture() },
       uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
       uInk: { value: disp(o.ink ?? WD.sumi) },
       uPaperCol: { value: disp(o.paper ?? WD.washi) },
       uRough: { value: o.rough ?? 0.35 },
@@ -1075,6 +1144,8 @@ export function outline(mesh: THREE.Mesh, o: { width?: number; pressure?: number
     uniforms: {
       uPaperTex: { value: paperTexture() },
       uSheet: PRINT_SHARED.uSheet,
+      uStroke: PRINT_SHARED.uStroke,
+      uStrokeP: PRINT_SHARED.uStrokeP,
       uWidth: { value: o.width ?? 2.2 },
       uPressure: { value: o.pressure ?? 0.4 },
       uSeed: { value: o.seed ?? 1 },

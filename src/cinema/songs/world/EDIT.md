@@ -33,7 +33,7 @@ Files: `sections/intro.ts`, `sections/v1.ts`, `sections/intro-print.ts` (the int
 | 1.5 → 9.4 | intro-print.ts | the keyblock proof: wire, poles, two swallows, the rest; margin and cartouche | SHARED.cartouche, edition, A_PRINT.publisher | `KEY_T`, `CART_AT` |
 | "One" → "ending"+1.2 | intro-print.ts | the camera moves in over the sheet; the spoken line as a dedication (read-along) | — | `SHEET.passes`, intro.ts `LYRIC_PLACE` |
 | "prediction" end | intro-print.ts | the red seal stamped | — | `SEAL_LAG` |
-| ≈17.2 → 29.4 | intro-print.ts | five baren passes: ground+sea+hills, factory+folk+poles, sky+clouds, sun, birds | — | `PASSES` (blocks, dur, gap), `PASS_LEAD`, `SOAK`, intro.ts `BAREN_R`, `BAREN_BLUR`/`BAREN_SHUTTER` (the pad's motion blur) |
+| "prediction" end + `PASS_LEAD` (≈16.8 → 29.9) | intro-print.ts | the baren comes in on the beat after the seal; five passes, each ONE slow eased stroke over where that colour goes, on the piano's beats: ground+sea+hills (R→L across the fields), factory+folk+poles (L→R along the horizon), sky+clouds (R→L), sun, swallows; it lifts and carries between strokes, then leaves the sheet | — | `PASSES` (blocks, beats, stroke per aspect), `BAREN` (radius, colour lag), `BAREN_IN`/`BAREN_OUT`, `TRANSFER`, `LIFT`, `STROKE_TAIL`, `TWIST`, `SOAK`; intro.ts `BAREN_BLUR`/`BAREN_SHUTTER` (the pad's light motion blur) |
 | 27.8 → 35.6 | intro.ts / v1.ts | the slip "AFTER NO. 11 …" in the sky | A_INTRO.after, afterSub | `SLIP_T`, intro.ts `SLIP_BOX` |
 | 29.8 → 32.0 | intro-print.ts | the sheet fills the frame: View 1 finished | — | `SETTLE`, `SHEET.full` |
 | "The world doesn't end…" (32.4) | v1.ts S1 | the full print, swallows start singing, slow push | — | `S1_PUSH` |
@@ -45,7 +45,7 @@ Files: `sections/intro.ts`, `sections/v1.ts`, `sections/intro-print.ts` (the int
 
 ### Recipes
 - **Change a caption:** `copy.ts` › `A_V1` / `A_INTRO`; boxes are `SLIP_*` at the top of the section file (fractions of the image area, `l` 16:9, `p` 9:16).
-- **Retime a colour pass:** `intro-print.ts` › `PASSES` (order, blocks printed together, rub duration, pause). Passes start `PASS_LEAD` after "prediction" ends.
+- **Retime or re-route a colour pass:** `intro-print.ts` › `PASSES` (order, blocks printed together, beats, and each aspect's stroke `a` → `b` in sheet fractions, u right, v down). The baren comes in `PASS_LEAD` after "prediction" ends (snapped to a beat); each pass's last `TRANSFER` beats lift it to the next stroke. The colour arrives under the pad and lags `BAREN.lag` px at 540 px off its line, so a stroke laid through the middle of a block's area prints all of it; a stroke must reach past the far edge of every block it prints. Peaks ~32 px a frame (16:9); check with the pad-speed sum (pad positions are a pure function of t in `introState`).
 - **Move a hit:** every hit is keyed to a word in `intro-time.ts` (`introTimes`, `v1Times`); change the lead/lag constant named in the table.
 - **v1's camera** is one chain of eased arc moves (`MOVE`, `WIDE` in v1.ts): each starts from where the last one landed and lands at rest; the camera holds between them. Keep a move's start after the previous move's end, or the camera jumps. `arcPose` (wd-view.ts) turns the view at an even rate; use it whenever one end of a move looks far away (the sun), or the start of the move whips.
 - **The print at v1's end** is `V1_END` in `v1-window.ts` (sun, farmland, smoke, road folk): v1 eases into it and v2's window shot holds it, so the hand-off has no jump. Change it there only.
@@ -73,7 +73,7 @@ frame(ctx.cin, { view: 3 });                      // (wd-print, in hud()) margin
 ```
 - `viewState(view, over)`: the canonical print 1–7 (fractions blend), plus overrides. Params: `sun, sunDim, field (share of parcels still farmed), glass, factory (0..2), reactor, fusion, machines, androids, humans, heat, steam, birds (0..5), singing, flyOff, land (later birds swooping in), windowGlow, clumsy, smoke, ink, inkBirds, wind`. `VIEW_STATES` holds the seven prints' values. Pines are cut as `field` falls; boats and shore crests leave once `heat` > 0.35 or `steam` > 0.2; the grass dries with heat; machine light (window, tokamak bores) ignores the heat.
 - Cameras: `viewCamPose(cin, { push })`, `closePose(cin, at)`, `blendPose(a, b, k)`, `shoot(cin, pose)` build any move between the locked view and the close framings; `viewCam(cin, { fit })` fits the view to a sheet lying on the bench.
-- `view.passes({ key | keyWire | keyPoles | keyBirds | keyLand, sky, sun, hills, sea, field, road, factory, clouds, birds, poles, androids }, wet?)`: each block 0..1 printed (colour blocks rub on along the baren's path, keylines draw along their length).
+- `view.passes({ key | keyWire | keyPoles | keyBirds | keyLand, sky, sun, hills, sea, field, road, factory, clouds, birds, poles, androids }, wet?)`: each block 0..1 printed (colour blocks rub on along the baren's zigzag rows, keylines draw along their length); a third argument, a `BarenStroke` (wd-print `setStroke`), rubs the passes in progress on along one stroke instead (the intro), and colour lines (grass, crests) grow from the root as its front passes.
 - Fixed anchors for HUD and look-at: `ANCHOR.wire, birds, pole, farPole, factory, chimney, road, field, sea, hills, horizon, sun, window, reactor`; `wirePoint(w, u)`; after `update()`: `view.birdHead(i)`, `view.birdFeet(i)`, `view.sunCenter()`.
 - Look-dev: `--q "&wdview=N"` on frames.ts renders print N finished at the locked view (the intro's hook).
 
@@ -84,7 +84,7 @@ frame(ctx.cin, { view: 3 });                      // (wd-print, in hud()) margin
 - `curl({ r, turns, dir, rise })` (Hokusai curls for waves and steam), `cloudBand(w, h)`, `circle`, `ellipse`, `rect`.
 - GLSL for your own print shaders: `PRINT_VERT` + `PRINT_GLSL` (`wdToHDR`, `wdPaper`, `wdGrain`, `wdLay`, `wdKeyAA`, `wdHeat`, `wdBaren`); bind `uPaperTex: { value: paperTexture() }`. `paperCanvas(w, h)` for washi in 2D canvases.
 - `frame(cin, { view, alpha, parts, night, cartoucheReveal, sealReveal, sheet })`, `frameInset(cin)` (the image area inside the margin), `seal(c, x, y, size)`, `cartouche(c, box, [main, sub])`.
-- `slip(c, box, text, { id, reveal, sub, size, voice })`: the printed caption slip every caption in this film uses. `baren(c, x, y, r)` + `barenAt(cin, pass)`: the rubbing pad on its path. `bench(cin, sheet)`, `sheetRect`: the sheet on the printer's bench (deckle, shadow, kento).
+- `slip(c, box, text, { id, reveal, sub, size, voice })`: the printed caption slip every caption in this film uses. `baren(c, x, y, r)` + `barenAt(cin, pass)`: the rubbing pad on its zigzag path (br, the outro); `setStroke()` / `BarenStroke` + `wdStroke` (GLSL): one stroke's coverage (the intro). `bench(cin, sheet)`, `sheetRect`: the sheet on the printer's bench (deckle, shadow, kento).
 - Words: the cartouche and edition come from `SHARED`; the publisher's mark is `A_PRINT.publisher` in `copy.ts`.
 
 ## B · V2 + CH1 (builder B)

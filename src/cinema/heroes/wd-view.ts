@@ -25,6 +25,8 @@ import {
   hexRGB,
   PRINT_SHARED,
   setSheet,
+  setStroke,
+  type BarenStroke,
   type PrintMaterial,
   type FillOpts,
 } from './wd-print.ts';
@@ -76,6 +78,8 @@ import {
  * clouds, birds, poles, androids }) each 0..1 (0 = that block not printed yet, 1 = printed), with optional
  * `wet` (0..1, fresh pigment) per call: view.passes({ field: 0.4 }, { field: 1 }). Unset blocks stay printed.
  * Call it after update() in the same sub-frame (update resets nothing; passes persist until set again).
+ * A third argument, a BarenStroke (wd-print), rubs the passes in progress on along one baren stroke (the intro);
+ * without it they follow the zigzag rows (br's sheets, the outro's swallow).
  *
  * Anchors (world points, fixed: use them for HUD callouts and look-at targets, never the live camera):
  *   ANCHOR.wire, .birds, .pole, .farPole, .factory, .chimney, .road, .field, .sea, .hills, .horizon, .sun
@@ -362,6 +366,8 @@ export function shotOn(cin: Cinema, at: keyof typeof CLOSE, k: number, o: { aper
 const COMMON_UNIFORMS = () => ({
   uPaperTex: { value: paperTexture() },
   uSheet: PRINT_SHARED.uSheet,
+  uStroke: PRINT_SHARED.uStroke,
+  uStrokeP: PRINT_SHARED.uStrokeP,
   uSlip: { value: new THREE.Vector2(0, 0) },
   uPass: { value: 1 },
   uWet: { value: 0 },
@@ -1422,12 +1428,14 @@ export class View {
    * baren's path (wd-print barenAt); key lines draw along their length; the poles' outlines fade in.
    * 'key' sets all four key parts (keyWire, keyPoles, keyBirds, keyLand).
    */
-  passes(p: Partial<Record<PassBlock, number>>, wet: Partial<Record<PassBlock, number>> = {}) {
+  passes(p: Partial<Record<PassBlock, number>>, wet: Partial<Record<PassBlock, number>> = {}, stroke: BarenStroke | null = null) {
+    // the colour passes in progress are rubbed along this baren stroke (the intro), or the zigzag rows (null)
+    setStroke(stroke);
     for (const k of Object.keys(p) as PassBlock[]) {
       const v = p[k] ?? 1;
       const wv = wet[k] ?? 0;
       if (k === 'key') {
-        this.passes({ keyWire: v, keyPoles: v, keyBirds: v, keyLand: v });
+        this.passes({ keyWire: v, keyPoles: v, keyBirds: v, keyLand: v }, {}, stroke);
         continue;
       }
       if (k === 'keyPoles') {
