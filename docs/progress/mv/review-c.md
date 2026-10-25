@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06 and 04 done (below). Next in order: 08, 05, 01, 02, 03; each section is pushed as soon as it is written.
+**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06, 04 and 08 done (below). Next in order: 05, 01, 02, 03 (1 fps sheets and motion passes for 05 and 01 are in review-c3's scratch, `rc3/05`, `rc3/01`); each section is pushed as soon as it is written.
 
 ---
 
@@ -245,6 +245,63 @@ Times are in seconds. L = 16:9, P = 9:16.
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | |
 | Crispness | 3 / 3 | the strobing slams |
+
+---
+
+## No. 08 "Point a Stick" (renders in `current/` from 2026-10-24)
+
+**Verdict:** the clearest explainer in this batch, at Nos. 01–03's level for Clarity. A layperson follows the whole chain:
+- 1519 and the ship bigger than a temple; counting warriors; canoe → ship → bow; the blank "?" board.
+- Point a stick and you fall; the blacksmith forging a fridge from a blueprint.
+- The ladder: tic-tac-toe → chess → hidden pieces → unknown rules.
+- The new ship is a mind; the Truth_Terminal "ALREADY HAPPENED"; hands for hire.
+
+On craft it sits just below them. Its transitions flash and swing (131.3, 213.2, 11.5), and the chorus's dim words vanish on navy.
+
+### Defects (worst first)
+1. **A white flash and a dive at "now the whole world is the stage" (131.27–132.07, L and P).**
+   - The dark wide of the board cuts in one frame to a blown-out close-up of cream squares: luma +52 in 16:9, +70 in 9:16.
+   - Then a fast push into a glowing square, blending frame to frame (131.60–131.80), then a cut to the grid.
+   - 9:16 has the same flash at 128.62 (+31).
+   - **Fix:** expose the close-up like the wide, and make the push one eased move (or a cut on "world").
+2. **A dizzying swing on the beach (213.1–213.6 L; 213.67 and 216.67 P).** The horizon rolls from level to a steep Dutch angle in half a second, and every frame changes as much as a cut. **Fix:** a level camera with one slow push, or a cut.
+3. **Fast tilts past the map board (11.4–12.2 L) and a truck through the fire's bloom (13.4–13.9 L).**
+   - The camera rises as the GULF COAST board drops out of frame in ~0.4 s, with the warriors' heads cut by the frame top.
+   - Then it slides along the line-up through a white flare.
+   - **Fix:** a held map shot, a cut on "warrior" to the line-up, and less fire bloom.
+4. **The chorus read-along's unsung words vanish (both aspects).**
+   - Dim navy caps on the night sea and the dark grid: "YOU CAN'T DODGE WHAT YOU DON'T UNDERSTAND" (81, 222–226), "YOU DIDN'T KNOW…" (72–75, 212–215).
+   - "HOW WAS THAT ALLOWED?" is small and pale on the bright board (144–156).
+   - **Fix:** a lighter unsung grey with the sung words' outline. The same fix is needed in Nos. 04 and 06, so it's likely shared (`kit/lyrics.ts`).
+5. **The cards vanish before the chatbot card flies in (186.5–186.9 L).** ORDER / LAUNCH disappear and leave an empty dark beach for ~4 frames. Then the AI CHATBOT card swoops up from the bottom, heavily motion-blurred. **Fix:** the bot card pushes the cards off, or a straight cut on "An AI".
+6. **9:16: a fast push on the ship (29.6–30.0 P).** The wireframe ship doubles in size in 0.4 s. **Fix:** spread the push over ≥1 s.
+7. **Minor:**
+   - **Ghost silhouettes:** when the beam hits, struck figures turn into pale cream silhouettes (68, 71, 75, 211). It reads as "gone", but the user may want them to fall.
+   - **HUD legends** ("AZTEC NUMBERS · 1 · 20 · 400", "THE CAGE = THE RULES", the ladder's round names) are ~8 px mono at 720p, readable only at full size.
+
+### Clean
+- **The obsidian (40–43):** the macuahuitl close-up glints, and the sharpening pose moves smoothly at 15 fps with the club behind the shield. No interpenetration seen.
+- **The dodge (82.0–82.7)** is a hop on an arc with anticipation. The motion pass's "jitter" there is the figure, not the camera.
+- **The blacksmith's forge (92–117)** is warm and legible. The refrigeration cycle reads at once (SQUEEZE → HOT, WATER CARRIES THE HEAT AWAY, RELEASE → COLD).
+- **The ladder (118–139)** is the film's best idea, and it's clean.
+- **The coda (228–239)** holds calmly on the warrior by the fire under the brain-ship.
+
+### Not checked
+- The talking faces at 30 fps (my two crops of the "Oh please" warrior at 168–174 missed him). This is the user's named complaint for this film, so the next reviewer should strip 168–175 and 34–39 at full size.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | Codex-style paper warriors, the wireframe ship, the forge, the chess |
+| Light & material | 4 / 3 | the 131.3 (9:16 128.6) blowouts; the fire's bloom at 13.5 |
+| Depth & optics | 4 / 4 | |
+| Camera | 3 / 3 | the 213 roll; the 11.5 and 13.5 fast moves; the 131.6 dive |
+| Type | 4 / 4 | the HUD legends are small |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | 1519 as the template for facing a smarter mind |
+| Lyrics | 3 / 3 | chorus unsung words invisible on navy |
+| Clarity | 5 / 5 | every analogy maps to AI on screen |
+| Style | 4 / 4 | Codex paint on paper, with the ship as a glowing blueprint |
 
 ---
 
