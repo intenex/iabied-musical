@@ -205,7 +205,7 @@ const section: CinemaSection = {
     levelShot(cin, pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(tg), aperture: c.ap });
 
     const lad = W.ladderState(T, ft);
-    W.update(cin, t, ft, { lad, master: lad.boom, T, cloud: W.local(0, cloudLocal(id, ft), 0).y, windows: 0.12 });
+    W.update(cin, t, ft, { lad, master: lad.boom, back: { tBoom: T.boom, tBack: T.nobody2 }, T, cloud: W.local(0, cloudLocal(id, ft), 0).y, windows: 0.12 });
 
     const g = cin.grade;
     g.exposure = GRADE.exposure;

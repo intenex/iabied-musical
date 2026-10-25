@@ -120,6 +120,30 @@ export function boom(t: number, tBoom: number, tBack: number, seed = 0): number 
   return strike(t, tBack + hash(seed * 3.7) * 0.12, seed + 101);
 }
 
+/**
+ * THE RETURN after "(boom)" (round 3, 2026-10-25): with ONE envelope for every light, its stutter took the whole frame
+ * back to black twice as the lights came on (hook 1 54.53/54.63, hook 2 110.53/110.73, hook 3 176.03/176.17), which
+ * read as dropped frames (review-a). Now each sign comes back on its own circuit:
+ *   step    s between one rung's re-strike and the next one's (a LadderState with `back` cascades up its rungs)
+ *   jitter  s of random extra delay per circuit (from its seed)
+ *   ambient s the night around them (windows, the city's glow, the work lamps) takes to come back up, one smooth ramp
+ *           from tBack (they were dark with the tubes, so they never flicker with them)
+ */
+export const BACK = { step: 0.035, jitter: 0.06, ambient: 0.4 };
+/** one circuit's return: 1 before tBoom, 0 in the black, then its own stutter from tBack + delay (+ jitter) */
+export function boomBack(t: number, tBoom: number, tBack: number, seed = 0, delay = 0): number {
+  if (t < tBoom) return 1;
+  const t1 = tBack + delay + hash(seed * 1.37 + 0.4) * BACK.jitter;
+  if (t < t1) return 0;
+  return strike(t, t1, seed + 101);
+}
+/** the night's lights through the blackout: 1 before tBoom, 0 in the black, a smooth (min-jerk) ramp back from tBack */
+export function boomAmbient(t: number, tBoom: number, tBack: number, ramp = BACK.ambient): number {
+  if (t < tBoom) return 1;
+  const x = Math.min(1, Math.max(0, (t - tBack) / ramp));
+  return x * x * x * (10 - 15 * x + 6 * x * x);
+}
+
 export interface LadderOpts {
   env?: THREE.Texture;
   rungs?: number;
@@ -153,6 +177,12 @@ export interface LadderState {
   dollars?: number | number[];
   x5?: number | number[];
   boom?: number;
+  /**
+   * the blackout per rung (use with or instead of `boom`): each rung's tubes and plates go dark at tBoom and re-strike
+   * on their own stutter from tBack, rung i `BACK.step` × i later, so the ladder comes back as a cascade of tubes and
+   * the frame never dips to black again (boomBack). Without it, `boom` takes every light at once.
+   */
+  back?: { tBoom: number; tBack: number; seed?: number };
   /** the rung(s) whose `??` keep sputtering through the blackout: a rung, a list, or 'all' (E's red column) */
   keep?: number | number[] | 'all';
   /**
@@ -629,9 +659,13 @@ export class Ladder {
   update(cin: Cinema, t: number, s: LadderState = {}) {
     const ft = s.frameT ?? t;
     const neon = this.neon;
-    const B = s.boom ?? 1;
+    const B0 = s.boom ?? 1;
     const sd = this.seed * 1000;
+    // the blackout's return, rung by rung (LadderState.back); else one envelope for every light
+    const bk = s.back;
+    const Bi = (i: number) => (bk ? boomBack(ft, bk.tBoom, bk.tBack, (bk.seed ?? this.seed) * 17 + i * 13.1, i * BACK.step) : B0);
     for (let i = 1; i <= this.nRungs; i++) {
+      const B = Bi(i);
       const t0 = at(s.rungs, i);
       const lv = strike(ft, t0, sd + i * 7.1) * B;
       neon.set(this.rungIds[i - 1], lv, warm(ft, t0));
@@ -642,6 +676,7 @@ export class Ladder {
     const on = this.bulbOn;
     on.fill(0);
     for (let i = 1; i <= this.nPlates; i++) {
+      const B = Bi(i);
       const ids = this.ids[i - 1];
       const tp = at(s.payout, i);
       neon.set(ids.pScript, strike(ft, tp, sd + i * 3.3) * B);

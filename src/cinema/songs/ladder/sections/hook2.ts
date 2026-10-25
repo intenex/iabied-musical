@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { Ladder, LADDER, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Ladder, LADDER, boom, boomBack, boomAmbient, BACK, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { ease, dip } from './cam.ts';
 import { Night } from '../../../heroes/ld-night.ts';
@@ -294,13 +294,13 @@ const section: CinemaSection = {
     const topRung = P.from + steps.length;
     for (let i = 0; i < N; i++) {
       const keepAt = st.keepAt + ((i - 2 + N) % N) * REDLINE_STEP; // from tower 2 (the nearest in R9) rightward
-      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i) };
+      const s: LadderState = { ...st, frameT: ft, chaseRate: CHASE(i), keep: ft >= keepAt ? topRung : -1, keepGain: KEEP_GAIN, standby: STANDBY, payoutGlass: BOOK, boom: boom(ft, T.boom, T.nobody2, 2 + i), back: { tBoom: T.boom, tBack: T.nobody2, seed: 2 + i } };
       ladders[i].update(cin, t, s);
       const cl = climbAt(ft, steps, { from: P.from, settle: 0.7 });
-      climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: s.boom });
+      climbers[i].update(cin, t, { ft, pose: cl.pose, ladder: ladders[i], rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 40 + i, cl.rung * BACK.step) });
       if (i === HERO) contactCheck('hook2/climber', t, () => climbers[i].spheres(), () => ladders[i].contactBoxes(cl.rung - 1, cl.rung + 3));
     }
-    enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: st.boom });
+    enamel.update(t, { lamp: lampOn(ft, T.nobody - 0.05), level: boomBack(ft, T.boom, T.nobody2, 77, BACK.ambient * 0.5) });
 
     // the cloud sits a few rungs above the top lit rung; it comes down a notch on each "dark"
     const lit = ladders[HERO].topLit({ rungs: st.rungs }, ft);
@@ -310,7 +310,7 @@ const section: CinemaSection = {
       for (const d of T.darks) if (ft >= d) n++;
       cloud = 6 + 3.0 - n * 0.55;
     }
-    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - st.boom, haze: HAZE });
+    night.update(cin, t, { frameT: ft, cloudBase: ladders[HERO].local(0, cloud, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: HAZE });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see

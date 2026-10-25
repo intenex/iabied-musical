@@ -48,9 +48,15 @@ const FIRST_RUNG = 1;
 const TURN = { dur: 0.5, lead: 0.1, stagger: 0.16 };
 /** the climber → leader switch: the climber's tubes go out, the leader's strike this much later (s) */
 const SWAP_GAP = 0.06;
-/** W1's push and crane up to the leader; the calm pass (2026-10-23): W1's push starts `lead` s after "World" and lands `land` s before "national" (≈1.2 s
- *  instead of 0.8), and ends `pull` m further out than before, so the push is half as fast */
-const W1_CALM = { lead: 0.1, land: 0.05, pull: 1.0 };
+/** W1 (round 3, 2026-10-25): the leader steps up a rung on "climbing," as a neon pose switch (one frame: the film's
+ *  animated-sign language), so the lens must be all but still then. Through the old push-and-crane (≈40 px a frame at
+ *  that instant) the switch read as the whole frame jumping a rung (review-a, 113.63). W1 is now ONE slow level push
+ *  (min-jerk from `lead` s after "World" to `land` s before "national") on a frame that holds all three beats: the foot
+ *  sign turning into the flag ("World"), the climber switching to a leader ("leaders") and his step onto the rung above
+ *  ("climbing,"). The lens and its aim sit `aimK` of the way from the flag's centre up to his chest on that rung,
+ *  `dist0` → `dist1` m in front of the sign, `side` m off the tower's centre (the aim `aimSide` of that); `p…` for 9:16,
+ *  framed higher so his raised arm stays under the lyric */
+const W1_CALM = { lead: 0.1, land: 0.05, aimK: 0.55, dist0: 10.6, dist1: 9.5, side: -1.0, aimSide: 0.7, fov: 44, paimK: 0.8, pdist0: 8.9, pdist1: 8.1, pside: 0.2, pfov: 64 };
 /** W2's lyric width in 16:9 (fraction of the frame): narrow enough to sit between the two leaders' towers (9:16 puts
  *  it high in the black above the sign instead) */
 const W2_LYRIC_W = { land: 0.4 };
@@ -326,22 +332,19 @@ const section: CinemaSection = {
     let close = false;
     switch (shot) {
       case 'W1': {
-        // on tower 3, level: wide enough for both its foot sign, turning into the flag on "World", and the climber
-        // sign above it, who becomes a leader on "leaders"; then a push and crane up (level, never down) to a
-        // medium on the leader with his flag as a pennant, climbing on "climbing,"
+        // on tower 3, level: the foot sign turning into the flag on "World", the climber sign above it becoming a leader
+        // on "leaders", and his step up a rung on "climbing,", all inside one slow push (see W1_CALM)
         const n = row[1].tower.footFrame.getWorldPosition(new THREE.Vector3());
         const signY = n.y + MOUNT_H / 2;
-        // (a fixed point: his chest once he has stepped up on "climbing,", so the move never jumps with the step)
-        const chest = { y: row[1].ladder.rungFrame(FIRST_RUNG + 1).pos.y + 1.2 };
+        const chest = row[1].ladder.rungFrame(FIRST_RUNG + 1).pos.y + 1.2;
         const u = minJerk(seg(t, T.world + W1_CALM.lead, T.national - W1_CALM.land));
-        const off = portrait ? 0.2 : -1.0;
-        const yA = (signY + chest.y) / 2 - 0.45;
-        const yB = chest.y + 0.3;
-        const pA = new THREE.Vector3(n.x + off, yA, n.z + (portrait ? 7.8 : 9.6));
-        const pB = new THREE.Vector3(n.x + off * 0.6, yB, n.z + (portrait ? 5.0 : 5.4) + W1_CALM.pull);
-        pos = pA.lerp(pB, u);
-        tgt = new THREE.Vector3(n.x + off * (1 - 0.4 * u), pos.y + 0.02, n.z);
-        fov = portrait ? 64 - u * 6 : 44 - u * 4;
+        const C = W1_CALM;
+        const y = signY + (chest - signY) * (portrait ? C.paimK : C.aimK);
+        const side = portrait ? C.pside : C.side;
+        const dist = portrait ? C.pdist0 + (C.pdist1 - C.pdist0) * u : C.dist0 + (C.dist1 - C.dist0) * u;
+        pos = new THREE.Vector3(n.x + side, y, n.z + dist);
+        tgt = new THREE.Vector3(n.x + side * C.aimSide, y + 0.02, n.z);
+        fov = portrait ? C.pfov : C.fov;
         ap = 0.022;
         break;
       }

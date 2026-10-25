@@ -5,7 +5,7 @@ import { E_HOOK3 } from '../copy.ts';
 import { Night, CENTRE, STREET as STREET_Y } from '../../../heroes/ld-night.ts';
 import { Street, STREET } from './e-street.ts';
 import { ROOM_CELLS } from './e-rooms.ts';
-import { Ladder, boom, type LadderState } from '../../../heroes/ld-ladder.ts';
+import { Ladder, boom, boomBack, boomAmbient, BACK, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { ldSurface, Transformer, NIGHT } from '../../../heroes/ld-neon.ts';
 import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
@@ -321,6 +321,7 @@ export class World {
       dollars: payout.map((p) => (p < -1e8 ? p : p + 0.35)),
       x5: T.chase,
       boom: B,
+      back: { tBoom: T.boom, tBack: T.nobody2, seed: 17 },
       keep: (ft >= T.boomEnd + 0.4 ? 'all' : -1) as LadderState['keep'],
     };
   }
@@ -332,27 +333,34 @@ export class World {
     return climbAt(ft, steps, { from: 1, settle: 0.7 });
   }
 
-  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; rain?: number; ring?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
+  update(cin: SectionCtx['cin'], t: number, ft: number, o: { lad: LadderState; master: number; back?: { tBoom: number; tBack: number }; rain?: number; ring?: number; levelAbove?: number; levelBelow?: number; down?: { times: number[] }; T: ETimes; cloud: number; windows?: number; flags?: number; plates?: { extra: number; earns: number } }) {
     this.ladder.update(cin, t, o.lad);
+    // after "(boom)" (o.back): every sign comes back on its own circuit, the night in one smooth ramp (ld-ladder BACK);
+    // else o.master takes every light at once
+    const bk = o.back;
+    const sign = (seed: number, delay: number) => (bk ? boomBack(ft, bk.tBoom, bk.tBack, seed, delay) : o.master);
+    const ambient = bk ? boomAmbient(ft, bk.tBoom, bk.tBack) : o.master;
     for (const c of this.crew) {
       const p = this.crewPose(o.T, ft, c.role, o.down);
-      c.fig.update(cin, t, { ft, pose: p.pose, ladder: c.foot, rung: p.rung, master: o.master });
+      const ci = this.crew.indexOf(c);
+      const cm = sign(60 + ci * 3.1, p.rung * BACK.step);
+      c.fig.update(cin, t, { ft, pose: p.pose, ladder: c.foot, rung: p.rung, master: cm });
       // contact QA (only with ?qacontact=1): fists and soles against the rungs and rails around the figure
       checkClimber(`e/crew-${this.crew.indexOf(c)}`, t, c.fig, this.ladder, p.rung);
       if (c.pennant) {
         const s = c.fig.slot('shoulderL');
         c.pennant.group.position.copy(s).add(PENNANT_AT);
-        c.pennant.update(ft, { level: o.master, cin });
+        c.pennant.update(ft, { level: cm, cin });
       }
     }
-    for (const fl of this.flags) fl.f.update(ft, { level: o.master * (o.flags ?? 1) * (fl.i <= 2 ? (o.levelBelow ?? 1) : (o.levelAbove ?? 1)), cin });
-    this.ring.update(ft, { level: o.master * (o.ring ?? 1), cin });
+    for (const fl of this.flags) fl.f.update(ft, { level: sign(80 + fl.i * 2.3 + (fl.side === 'left' ? 0 : 0.7), fl.i * BACK.step) * (o.flags ?? 1) * (fl.i <= 2 ? (o.levelBelow ?? 1) : (o.levelAbove ?? 1)), cin });
+    this.ring.update(ft, { level: sign(91, 0) * (o.ring ?? 1), cin });
     // held still on its last design (the bridge's spin ended at ≈149.6)
-    this.spinner.update(t, { t0: -3, tPeak: -2, t1: -1, ft, level: o.master * (o.flags ?? 1), cin });
+    this.spinner.update(t, { t0: -3, tPeak: -2, t1: -1, ft, level: sign(93, 0.1) * (o.flags ?? 1), cin });
     const pl = o.plates ?? { extra: 1, earns: 1 };
-    this.extra.update(ft, { lamp: lampOn(ft, o.T.climb4 + 0.5) * pl.extra, level: o.master });
-    this.earns.update(ft, { lamp: lampOn(ft, o.T.ladder + 0.7) * pl.earns, level: o.master });
-    this.night.update(cin as never, t, { frameT: ft, cloudBase: o.cloud, blackout: 1 - o.master, windows: o.windows ?? 0.12, rain: o.rain ?? 1 });
-    this.street?.update({ t: ft, lit: (o.windows ?? 0.5) * (o.master), exposure: o.master });
+    this.extra.update(ft, { lamp: lampOn(ft, o.T.climb4 + 0.5) * pl.extra, level: sign(95, 5 * BACK.step) });
+    this.earns.update(ft, { lamp: lampOn(ft, o.T.ladder + 0.7) * pl.earns, level: sign(97, 7 * BACK.step) });
+    this.night.update(cin as never, t, { frameT: ft, cloudBase: o.cloud, blackout: 1 - ambient, windows: o.windows ?? 0.12, rain: o.rain ?? 1 });
+    this.street?.update({ t: ft, lit: (o.windows ?? 0.5) * ambient, exposure: ambient });
   }
 }

@@ -54,8 +54,11 @@ const TRANSFORMER_AT = new THREE.Vector3(1.55, 0.42, 0.95);
 const PILOT_ON = 0.35;
 /** AI CORP.'s electrodes warm from WARM.t0 to the strike (0..1 ramp) */
 const WARM = { t0: 1.4, peak: 0.85 };
-/** S1: the low push at the tower's foot (tower-local camera positions, lens height) */
-const OPEN = { from: new THREE.Vector3(4.9, 0.72, 5.8), to: new THREE.Vector3(3.7, 0.72, 4.1), lookY: 1.05, fov: 38, exposure: 1.55, pfrom: new THREE.Vector3(2.7, 0.7, 5.6), pto: new THREE.Vector3(2.15, 0.7, 4.0), plook: new THREE.Vector3(1.2, 1.55, 0.95), pfov: 62 };
+/** S1: the low push at the tower's foot (tower-local camera positions, lens height). 9:16 (`p…`, round 3): the narrow
+ *  frame must hold the whole AI CORP. sign (≈4.3 m wide with its arrow, x −2.0 … 2.3) as it strikes on the stomp:
+ *  from 4 m it showed only "ORP" (review-a, 6.8–8.0), so the portrait push runs from ≈9 m to ≈7.7 m in front of it,
+ *  aimed at its centre; the pilot lamp and the transformer's DANGER label sit under its right end */
+const OPEN = { from: new THREE.Vector3(4.9, 0.72, 5.8), to: new THREE.Vector3(3.7, 0.72, 4.1), lookY: 1.05, fov: 38, exposure: 1.55, pfrom: new THREE.Vector3(0.55, 0.72, 9.7), pto: new THREE.Vector3(0.35, 0.72, 8.3), plook: new THREE.Vector3(0.17, 1.75, 0.6), pfov: 62 };
 /** S1 holds this long past the stomp: AI CORP. strikes in front of the low lens before the cut to the wide (s) */
 const OPEN_HOLD = 0.72;
 /** S2: the company signs strike in a cascade out from the hero (s per tower away): the wide catches the far ones */

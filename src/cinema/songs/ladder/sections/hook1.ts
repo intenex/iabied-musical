@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
 import { SHARED } from '../copy.ts';
-import { Ladder, LADDER, darkShot } from '../../../heroes/ld-ladder.ts';
+import { Ladder, LADDER, darkShot, boomBack, boomAmbient, BACK } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { hit, smooth, seg, easeInOutCubic, softHit } from '../../../kit/anim.ts';
@@ -269,21 +269,22 @@ const section: CinemaSection = {
       tags: [-1e9, ...es.map((s) => s + 0.12)],
       dollars: [-1e9, ...es.slice(0, 3).map((s) => s + 1.2)],
       boom: st.boom,
+      back: { tBoom: T.boom, tBack: T.nobody2, seed: 5 },
       payoutGlass: BOOK,
     });
     // the climbers: one step per "Climb" (the echo climber on each "(climb)")
     const cl = climbAt(ft, hookSteps(T, P), { from: P.from, settle: 0.7 });
-    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung, master: st.boom });
+    climber.update(cin, t, { ft, pose: cl.pose, ladder: hero, rung: cl.rung, master: boomBack(ft, T.boom, T.nobody2, 31, cl.rung * BACK.step) });
     contactCheck('hook1/climber', t, () => climber.spheres(), () => hero.contactBoxes(cl.rung - 1, cl.rung + 3));
     const ec = climbAt(ft, es, { from: 1, settle: 0.7 });
-    echoClimber.update(cin, t, { ft, pose: ec.pose, ladder: echo, rung: ec.rung, master: st.boom });
+    echoClimber.update(cin, t, { ft, pose: ec.pose, ladder: echo, rung: ec.rung, master: boomBack(ft, T.boom, T.nobody2, 37, ec.rung * BACK.step) });
 
     // the night: the cloud sits a few rungs above the top lit rung; it closes a notch per "dark" in S5
     let cloudLocal = 5 + 3.2;
     if (id === 'dark') cloudLocal = dk.cloudLocal;
     else if (id === 'into') cloudLocal = INTO_CLOUD;
     else if (ft < T.climb[3]) cloudLocal = hero.topLit({ rungs: st.rungs }, ft) + 3.6;
-    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - st.boom, haze: HAZE });
+    night.update(cin, t, { frameT: ft, cloudBase: hero.local(0, cloudLocal, 0).y, blackout: 1 - boomAmbient(ft, T.boom, T.nobody2), haze: HAZE });
 
     const g = cin.grade;
     // in the black the eye opens up: only the sputtering `??` is there to see
