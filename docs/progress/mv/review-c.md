@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01 and 02 done (below). **Next: 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
+**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01 and 02 done (below); No. 03 PARTIAL (16:9 at 1 fps and its flash check done; 9:16 and the 30 fps checks left, listed in its section). **Next: finish 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
 
 ---
 
@@ -443,6 +443,25 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Lyrics | 4 / 4 | the 77.5 smear; ch3's navy words on pale cards |
 | Clarity | 5 / 5 | |
 | Style | 5 / 5 | |
+
+---
+
+## No. 03 "Grown, Not Crafted" (PARTIAL: review-c4 stopped at the WRAP UP; reviewed from the live Cinema release `public/films/grown-not-crafted-{720p,720x1280}.mp4`, not `current/03-*`, which is the old 2D video)
+
+**Done:** the 1 fps contact sheets of 16:9 (0–225), and the 16:9 luminance flash check.
+
+**Provisional verdict (16:9 at 1 fps only):** still the bar. No clear defect shows at 1 fps. The typewriter, ONC → 15 14 03, the weight panes, the needles, GROWN in branches, the recipe checklist, the creature, the type tunnel, the DNA child, the threat glass, the black hole, the sea two-shot, the actor and masks, and the chant tower all read cleanly. The read-along is legible throughout.
+
+**Photosensitivity (16:9):** no second with more than 3 flashes, and no saturated red. The biggest single swings are cuts or designed reveals: 2.13 (the lamp), 79.37 (the printout), 159.6→160.57 (the black hole's whiteout into the white page), 198.33 (the tower).
+
+**Left for the next reviewer:**
+1. Look at the 9:16 sheets. They're in the session scratchpad `rc4/03/p_*.jpg`, with the motion passes `m-l.txt` / `m-p.txt`, unread. Run the 9:16 flash check (`rc4/flash.py`).
+2. 30 fps strips at the suspects:
+   - 107.0–107.4: the canyon's first frames show a large blurred white block at 1 fps. mv-06c checked this and found it isn't a blend, but see whether it reads as a glitch.
+   - 159.4–160.7: the black hole's whiteout into the white page. Check that it's a single transition.
+   - 168.8: the theatre whip, designed.
+   - 199–214: the chant's echoed lyric lines overlap by design. Check that the sung line is always the legible one.
+3. Then the defects, Clean and rubric sections in the format above.
 
 ---
 
