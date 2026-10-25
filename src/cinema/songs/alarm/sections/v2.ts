@@ -11,7 +11,7 @@ import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
 import { PrintedCard } from '../../../heroes/al-press.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, lerp } from '../../../kit/anim.ts';
 import { v2Times, type V2Times } from './c-time.ts';
 import { Ship } from './c-ship.ts';
 import { BoatDeck, DECK } from './c-deck.ts';
@@ -60,6 +60,10 @@ const SHIP_SCALE = 0.25;
 const LOWER_CAM = { from: new THREE.Vector3(-10.4, 2.9, 2.9), to: new THREE.Vector3(-10.1, 1.9, 3.0), fov: 44, fovP: 64 };
 /** how far No. 6 is lowered over the shot (m), in undercranked jerks */
 const LOWER_DROP = 3.4;
+/** (r3) how much of the boat's drop the lowering shot's aim follows: on the studio clock, eased, without the falls'
+ *  jerks (r2 aimed at the boat itself, so the camera jerked with every undercranked step: the probe's POP at 74.0 and
+ *  20 px/frame kinks to the cut); the boat still jerks down inside a smooth tilt */
+const LOWER_AIM = 0.5;
 /** where No. 8 hangs when it's level with the deck (its drop from the davit heads, m) and how far it goes down after */
 const BOARD_DROP = 1.62;
 /** (r2: 6.5 m in ~1.6 s, on the undercranked clock, dropped the boat-relative camera in 18 fps jumps of up to 77 px a
@@ -77,8 +81,23 @@ const DINGHY_FLOAT = 0.34;
 const RAIL_CAM = { from: new THREE.Vector3(3.55, 1.22, 1.55), to: new THREE.Vector3(3.1, 1.3, 1.6), at: new THREE.Vector3(-0.3, 1.38, -0.75), fov: 34, fovP: 54, rack: [1.35, 3.5] as [number, number] };
 /** the deck's lifebuoys (x on the rail): one next to the rail's opening, in the rail and boarding shots' foreground */
 const BUOYS = [-7.4, 2.55];
-/** the boarding shot: from outboard, looking back at the rail's opening where No. 8 hangs level with the deck */
-const BOARD_CAM = { from: new THREE.Vector3(-1.1, 1.7, 4.9), to: new THREE.Vector3(-0.7, 1.6, 4.2), at: new THREE.Vector3(0.75, 0.95, 0.1), fov: 36, fovP: 56 };
+/** the boarding shot (r3): high, from forward and outboard over the boat's bow, looking aft along the rail, so No. 8
+ *  hangs level with the deck in the middle of the frame and she crosses it from the deck (right) through the rail's
+ *  opening and down into the boat (left), whole and above the lyric; a slow push from → to. 9:16 from further out
+ *  (fromP/toP) so the narrow frame keeps her whole path. r1/r2 looked back at the opening from straight outboard: the
+ *  boat sat under the bottom edge and she walked toward the lens out of frame (review-a: nobody saw her step in) */
+const BOARD_CAM = {
+  from: new THREE.Vector3(5.9, 2.15, 4.35), to: new THREE.Vector3(5.5, 2.05, 4.1), at: new THREE.Vector3(0.9, 0.42, 0.8), fov: 36,
+  fromP: new THREE.Vector3(6.7, 2.25, 5.8), toP: new THREE.Vector3(6.3, 2.15, 5.5), atP: new THREE.Vector3(1.0, 0.45, 0.9), fovP: 52,
+};
+/** (r3) the newsreel's photoflood for the boarding: from the camera's side, high, on her step and the boat (r1/r2 lit
+ *  the opening only by the deck's arc key and the wall lamps 6 m away: the step was dim). Intensity, range, cone */
+const BOARD_KEY = { pos: new THREE.Vector3(4.6, 3.6, 4.6), at: new THREE.Vector3(0.6, 0.1, 0.9), power: 60, range: 14, angle: 0.5, penumbra: 0.75 };
+/** (r3) her step into No. 8, on the newsreel's clock, keyed to "and" / "friend" / "glee": she walks to the opening
+ *  facing out (walk: from "and" + walk[0] to + walk[1]), steps over the gunwale and down into the boat (step: from the
+ *  walk's end to "friend" + step), the lift over the gunwale (m), then turns to face the ship and her friend (turn:
+ *  until "glee" + turn), landing where the descent shot finds her */
+const BOARD_STEP = { walk: [-0.05, 0.5] as [number, number], step: 0.6, lift: 0.16, turn: 0.3, yawOut: 0.35, z: { start: -0.35, edge: -0.08, inBoat: 1.15 } };
 /** where they step into the boat: the rail's opening (deck x) */
 const RAIL_GAP: [number, number] = [-0.15, 1.15];
 /** the descent: the camera goes down with No. 8 (boat-relative), looking up past the lady to the rail where her friend waves */
@@ -103,6 +122,7 @@ let reelCard: Intertitle;
 let saferCard: Intertitle;
 let ship: Ship;
 let deck: BoatDeck;
+let boardKey: THREE.SpotLight;
 let splitDeck: BoatDeck;
 let shipStage: THREE.Group;
 let deckStage: THREE.Group;
@@ -225,6 +245,11 @@ const section: CinemaSection = {
     const rim = new THREE.DirectionalLight(0xffffff, 0.9);
     rim.position.set(4, 5, 10);
     deckStage.add(key, key.target, rim, rim.target, new THREE.HemisphereLight(0xffffff, 0x101010, 0.12));
+    // (r3) the boarding's photoflood (on only in that shot; see BOARD_KEY)
+    boardKey = new THREE.SpotLight(0xffffff, 0, BOARD_KEY.range, BOARD_KEY.angle, BOARD_KEY.penumbra, 1.4);
+    boardKey.position.copy(BOARD_KEY.pos);
+    boardKey.target.position.copy(BOARD_KEY.at);
+    deckStage.add(boardKey, boardKey.target);
     // ---- THE GAUGE, ship face, on the deckhouse wall
     gauge = await AlGauge.create(cin, { face: 'ship', mode: 'film' });
     deck.gaugePost.add(gauge.group);
@@ -402,21 +427,39 @@ const section: CinemaSection = {
       swing = 0.02 * Math.sin(tf * 4.1);
     }
     deck.update({ boatDrop: drop, boatSwing: swing, boatTilt: shot.id === 'lower' ? 0.03 * Math.sin(tf * 2.2) : 0 });
+    boardKey.intensity = shot.id === 'board' ? BOARD_KEY.power : 0;
     gauge.update(t);
     const pm = people;
     const uc = { film: true, frameT: sub.frameT };
     const W = (v: THREE.Vector3) => deck.group.localToWorld(v);
     const boatY = 2.85 - DECK.boatHang - drop;
     pm.millionaire.update(t, { ...uc, visible: shot.id === 'rail', pos: { x: 0.55, y: 0, z: -0.4 }, yaw: 0.55, arms: 'rail', look: W(new THREE.Vector3(0.9, -0.6, 2.4)), lookAmt: 0.55, smile: 0.55 });
-    const step = minJerk(seg(tf, T.and - 0.05, T.glee + 0.1));
+    // (r3) her step into No. 8 (BOARD_STEP): a walk to the opening facing out, a step over the gunwale and down into
+    // the boat, a turn to face her friend. r1/r2 slid her along one eased arc while she turned her back, so her feet
+    // passed through the gunwale and she reached the boat walking backwards
     const inBoat = shot.id === 'down' || shot.id === 'sank';
+    const BS = BOARD_STEP;
+    const tw0 = T.and + BS.walk[0], tw1 = T.and + BS.walk[1], ts1 = T.friend + BS.step, tt1 = T.glee + BS.turn;
+    const walkK = minJerk(seg(tf, tw0, tw1));
+    const stepK = minJerk(seg(tf, tw1, ts1));
+    const turnK = minJerk(seg(tf, ts1 - 0.1, tt1));
+    const floorY = boatY - 0.62;
+    // over the gunwale first (her feet clear it at the near edge), then down to the boards
+    const dropK = minJerk(seg(stepK, 0.3, 1));
+    const ladyZ = lerp(BS.z.start, BS.z.edge, walkK) + (BS.z.inBoat - BS.z.edge) * stepK + (DECK.boatOut - BS.z.inBoat) * turnK;
+    const ladyY = floorY * dropK + BS.lift * Math.sin(Math.PI * Math.min(1, stepK / 0.6)) * (1 - dropK);
+    const friendHead = W(new THREE.Vector3(1.65, 1.7, -0.45));
     pm.lady.update(t, {
       ...uc,
       visible: shot.id === 'board' || shot.id === 'down',
-      pos: inBoat ? { x: 0.5, y: boatY - 0.62, z: DECK.boatOut } : { x: 0.5, y: -0.62 * step + 0.25 * Math.sin(Math.PI * step), z: -0.35 + (DECK.boatOut + 0.35) * step },
-      yaw: inBoat ? Math.PI * 0.85 : 0.2 + 2.2 * step,
-      arms: !inBoat && step < 0.9 ? { hold: 0.5, rest: 0.5 } : 'rest',
-      look: inBoat ? W(new THREE.Vector3(1.6, 1.6, -0.4)) : null,
+      pos: inBoat ? { x: 0.5, y: floorY, z: DECK.boatOut } : { x: 0.5, y: ladyY, z: ladyZ },
+      yaw: inBoat ? Math.PI * 0.85 : lerp(BS.yawOut, Math.PI * 0.85, turnK),
+      walk: !inBoat && walkK > 0 && walkK < 1 ? walkK * 2 : undefined,
+      lean: inBoat ? 0 : 0.1 * Math.sin(Math.PI * stepK),
+      arms: !inBoat && turnK < 0.9 ? { hold: 0.5, rest: 0.5 } : 'rest',
+      // she watches her footing (the opening, then the boat's boards), then looks up at her friend
+      look: inBoat || turnK > 0.4 ? friendHead : W(new THREE.Vector3(0.5, floorY, lerp(0.4, 1.4, stepK))),
+      lookAmt: inBoat || turnK > 0.4 ? 0.7 : 0.5,
     });
     const waving = seg(tf, T.friend - 0.25, T.friend + 0.1);
     pm.friend.update(t, {
@@ -504,7 +547,8 @@ const section: CinemaSection = {
         // a slow crane down at the rail, past the aft davit (foreground), following No. 6 down the black hull
         const k = move(t, shot.t0 - 0.3, shot.t1 + 0.4);
         const cam = new THREE.Vector3().lerpVectors(LOWER_CAM.from, LOWER_CAM.to, k);
-        const at = new THREE.Vector3(0.2, boatY * 0.5 + 0.6, 0.5);
+        const aimY = 2.85 - DECK.boatHang - LOWER_DROP * minJerk(seg(t, T.lowering - 0.05, T.why - 0.1));
+        const at = new THREE.Vector3(0.2, aimY * LOWER_AIM + 0.6, 0.5);
         cin.shot(W(cam), W(at), { fov: P ? LOWER_CAM.fovP : LOWER_CAM.fov, focus: cam.distanceTo(at), aperture: 0.01 });
         break;
       }
@@ -558,8 +602,9 @@ const section: CinemaSection = {
       }
       case 'board': {
         const k = move(t, shot.t0 - 0.2, shot.t1 + 0.3);
-        const cam = new THREE.Vector3().lerpVectors(BOARD_CAM.from, BOARD_CAM.to, k);
-        cin.shot(W(cam), W(BOARD_CAM.at.clone()), { fov: P ? BOARD_CAM.fovP : BOARD_CAM.fov, focus: cam.distanceTo(BOARD_CAM.at), aperture: 0.01 });
+        const cam = new THREE.Vector3().lerpVectors(P ? BOARD_CAM.fromP : BOARD_CAM.from, P ? BOARD_CAM.toP : BOARD_CAM.to, k);
+        const at = P ? BOARD_CAM.atP : BOARD_CAM.at;
+        cin.shot(W(cam), W(at.clone()), { fov: P ? BOARD_CAM.fovP : BOARD_CAM.fov, focus: cam.distanceTo(at), aperture: 0.008 });
         break;
       }
       case 'pass': {
