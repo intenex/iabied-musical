@@ -16,6 +16,7 @@ import { note, ring, leader, emptyBox, nestSketch, tag, grouped, neq, EDGE, NOTE
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { BRIDGE } from '../copy.ts';
 import { CN } from '../palette.ts';
+import { lockToShot } from './cutlock.ts';
 
 /**
  * BRIDGE · 166.39–204.54 · "See that little yellow star?" (builder E).
@@ -186,6 +187,20 @@ function shotAt(t: number): Shot {
   for (const k of Object.keys(s) as Shot[]) if (t >= s[k]) cur = k;
   return cur;
 }
+/** C's three shots: C1 the aisle, C2 (cut `C_NUM_LEAD` before "numbers") the numbered cells, C3 (cut on "as") the whole mind */
+function cShotAt(t: number): 1 | 2 | 3 {
+  return t < T.numbers - C_NUM_LEAD ? 1 : t < T.as - CUT_LEAD ? 2 : 3;
+}
+/**
+ * Every hard cut in the bridge (the shots A-H and C's three). update() holds each sub-frame on its output frame's side
+ * of these (cutlock.ts), so a cut inside the shutter shows one shot, not a one-frame dissolve of two (round 3: the
+ * cuts before "numbers", "Oh," "Their", "Can't" and "If" blended). B's own three shots pick on the frame's time inside
+ * bridge-flight.ts.
+ */
+function cutKey(t: number): string {
+  const s = shotAt(t);
+  return s === 'C' ? `C${cShotAt(t)}` : s;
+}
 function show(name: string) {
   for (const [k, g] of Object.entries(sets)) g.visible = k === name;
 }
@@ -255,11 +270,12 @@ function shotC(ctx: SectionCtx, t: number) {
   let pos: THREE.Vector3;
   let tgt: THREE.Vector3;
   let ap = 0.02;
-  if (t < T.numbers - C_NUM_LEAD) {
+  const cs = cShotAt(t);
+  if (cs === 1) {
     const u = seg(t, T.growing - 0.1, T.numbers - C_NUM_LEAD);
     pos = C_CAM.start.pos.clone().lerp(C_CAM.start.pos2, smooth(u));
     tgt = C_CAM.start.tgt.clone();
-  } else if (t < T.as - CUT_LEAD) {
+  } else if (cs === 2) {
     const u = seg(t, T.numbers - C_NUM_LEAD, T.as - CUT_LEAD);
     pos = C_CAM.numbers.pos.clone().lerp(C_CAM.numbers.pos2, smooth(u));
     tgt = C_CAM.numbers.tgt.clone().lerp(C_CAM.numbers.tgt2, smooth(u));
@@ -272,7 +288,7 @@ function shotC(ctx: SectionCtx, t: number) {
     pos.lerp(C_CAM.inst.pos2, seg(t, T.be, T.and));
   }
   pos.add(shake(t, DC_HANDHELD, 3));
-  const inC3 = t >= T.as - CUT_LEAD;
+  const inC3 = cs === 3;
   const focus = inC3 ? pos.distanceTo(inst.anchor('dial')) * seg(t, T.as, T.smart) + pos.distanceTo(tgt) * (1 - seg(t, T.as, T.smart)) : pos.distanceTo(tgt);
   cin.shot(pos, tgt, { fov: P ? 58 : inC3 ? 44 : 38, aperture: ap, focus });
   lattice.update({ t, front, glow: 0.7 + 0.3 * seg(t, T.as, T.be), signal: 0.6 + 0.6 * seg(t, T.as, T.be) });
@@ -657,8 +673,10 @@ const section: CinemaSection = {
     if (t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
     return t > T.little - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
   },
-  update(ctx, sub) {
-    const t = sub.t;
+  update(ctx, sub0) {
+    // pick the shot on the frame's time, move on the sub-frame's: a sub-frame across a cut is posed at the cut's edge
+    const t = lockToShot(sub0.t, sub0.frameT, cutKey);
+    const sub: SubFrame = t === sub0.t ? sub0 : { ...sub0, t };
     ctx.cin.scene.background = new THREE.Color(0x000000);
     const s = shotAt(t);
     if (s === 'A') return shotA(ctx, t, sub);
