@@ -218,11 +218,12 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.church - 0.35, v: 0.335, s: 480, yaw: 1, d: 1.0 },
     ],
     // the three notes: it holds on the newest (each lands on top: crypto, "coffee with a lobbyist", freelance), then
-    // one slow pull out on "coding". (A 0.9 s cut to the microprint loupe on "lobbyist" was an unreadable flash of
-    // cream type in a dark film; the calendar note's own line says it)
+    // one slow pull out from "freelance" to all three (1.6 s, peak ~25 px/frame; 1.4 s to a wider frame peaked at
+    // 31). (A 0.9 s cut to the microprint loupe on "lobbyist" was an unreadable flash of cream type in a dark film;
+    // the calendar note's own line says it)
     money: [
       { t: t.a3 - 0.1, v: 0.25, s: 370, yaw: 7, pitch: -3 },
-      { t: t.freelance + 0.25, v: 0.45, s: 600, yaw: 6, pitch: -3, d: 1.4 },
+      { t: t.freelance + 0.05, v: 0.43, s: 560, yaw: 6, pitch: -3, d: 1.6 },
     ],
     // the loss curve: a slow push to where it goes flat ("bugs"); a cut to the field for the chip on "trace"
     rival: [
