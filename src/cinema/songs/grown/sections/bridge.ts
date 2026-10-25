@@ -37,9 +37,10 @@ const SEA_AFTER_STOP = 0.97;
 /** the theatre and mask shots cut in this long before their lines */
 const THEATRE_LEAD = 0.05;
 const MASK_LEAD = 0.06;
-/** sub-frames: the black hole and the dot; the mask product shot (a full-frame raymarch) until "Doesn't"; everything else */
+/** sub-frames: the black hole and the dot; the mask product shot (a full-frame raymarch) until "Doesn't" (at 6 the
+ *  tentacle holding the mask showed combed, stepped copies, 170.2); everything else */
 const SAMPLES_HOLE = 16;
-const SAMPLES_MASK = 6;
+const SAMPLES_MASK = 14;
 const SAMPLES = 8;
 
 interface Shot {
@@ -69,7 +70,7 @@ function show(ctx: SectionCtx, id: string) {
 
 const section: CinemaSection = {
   // the singularity raymarch is cheap and loves samples (lensing, thin lines);
-  // the mask product shot is a full-frame shoggoth raymarch: 6 keeps it in budget
+  // the mask product shot is a full-frame shoggoth raymarch (SAMPLES_MASK: enough that its tentacle blurs smoothly)
   samples: (_ctx, t) => {
     const w = which(t);
     return w === 'hole' || w === 'stop' ? SAMPLES_HOLE : w === 'mask' && t < mask.tDoesnt ? SAMPLES_MASK : SAMPLES;

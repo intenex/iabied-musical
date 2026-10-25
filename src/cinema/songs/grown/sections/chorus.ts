@@ -77,6 +77,9 @@ const IT_LEAD_NO_PICKUP = 0.45;
 const SAMPLES = 16;
 const SAMPLES_SHOG = 7;
 const SAMPLES_SHOG_FULL = 6;
+/** the reveal (the growth gathers into the creature, eyes open on the kicks): its tentacles whip fast, and at 6-7
+ *  sub-frames they showed as combed, stepped copies (ch2 126.5), so the whole reveal takes this many */
+const SAMPLES_REVEAL = 20;
 /**
  * 9:16 only: the GROWN shots' camera stands back along its view by this factor (at the shot's start -> at its end),
  * so the whole word stays in the tall frame. The angle along the word is kept; before, the swing round cropped the G
@@ -864,7 +867,7 @@ const section: CinemaSection = {
     // the raymarched creature is the expensive part: fewer sub-frames when it fills the frame
     const fastPush = false;
     const v = V(ctx.id);
-    section.samples = fastPush ? 9 : sh === 'made' || (sh === 'reveal' && t > T.talkEnd + 2.0) ? SAMPLES_SHOG_FULL : sh === 'panel' && v === 2 ? SAMPLES_SHOG_FULL : SHOG_SHOTS.includes(sh) && !(sh === 'reveal' && t < T.talkEnd + 1.0) ? SAMPLES_SHOG : SAMPLES;
+    section.samples = fastPush ? 9 : sh === 'reveal' ? Math.max(SAMPLES_REVEAL, t < T.talkEnd + 1.0 ? SAMPLES : 0) : sh === 'made' ? SAMPLES_SHOG_FULL : sh === 'panel' && v === 2 ? SAMPLES_SHOG_FULL : SHOG_SHOTS.includes(sh) ? SAMPLES_SHOG : SAMPLES;
   },
   async setup(ctx) {
     const t0 = performance.now();
