@@ -41,6 +41,9 @@ const HEADS_B = [-0.7, 0.8, -0.85, 0.65, -0.6];
  */
 const ELDERS_TURN = [1, 3];
 const ELDER_BACK = 2;
+/** the elders' paper lets the candle through (0..1): mid-turn, the face turned away from the candle glows warm with
+ *  the print showing, instead of flashing a black silhouette */
+const ELDER_THROUGH = 0.45;
 /** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
 const FOLD_BEFORE = 0.3;
 const RISE_AFTER = 0.05;
@@ -60,11 +63,12 @@ const SISTER_HIGH_X = 1.8;
 /**
  * 9:16 two-shots on the principles card: the singer and the card together (the brother on "Why are you so sure I'll
  * fail? Name the reason…", the sister on "Why are you so sure you won't?…"), square to the card and held. The frame
- * spans from `margin` cm past the card's far edge to `figBack` cm past the singer's feet (his back and arm); the lens
+ * spans from `*Margin` cm past the card's far edge to `*Back` cm past the singer's feet (his back, hat brim and arm;
+ * the brother's raised arm and hat need more room than the sister's: at 1.7 his back was cut on 'boast'); the lens
  * sits `az` cm toward the singer's side of the frame's centre (the brother's shot from the left, the sister's from the
  * right, so the cut between them never jumps along one line)
  */
-const P_TWO = { figBack: 1.7, margin: 0.7, azCard: -1.2, azSwivel: 2.2 };
+const P_TWO = { broBack: 3.0, broMargin: 0.4, sisBack: 1.7, sisMargin: 0.7, azCard: -1.2, azSwivel: 2.2 };
 /** 16:9: the council's and the row's scrolls run the frame's width, so a line is one row and a hand-off (two lines
  *  stacked while the old one rises away) stays inside the frame's top */
 const ROW_SCROLL_W = 0.8;
@@ -193,7 +197,7 @@ const section: CinemaSection = {
     sung(sister1, T.sisterWords, [T.lines.S, T.lines.Y]);
     K.eldersX.forEach((x, i) => {
       // printed on both sides: turned round, an elder shows himself facing the other way
-      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0 }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
+      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0, through: ELDER_THROUGH }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
       e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55).lower(foldS + 0.04 * i, FOLD_BEFORE);
       // the pull-tab turns their heads every which way; they never agree
       e.pose(T.eElders, { head: HEADS_A[i], lean: HEADS_A[i] * 0.12 }, 0.35, 'spring');
@@ -353,7 +357,7 @@ const section: CinemaSection = {
         const k = u(shot.t0, shot.t1);
         if (P) {
           // 9:16: the brother and the card together (P_TWO)
-          const f = twoShot(ctx.cin, vfov, KP.brother[0] - P_TWO.figBack, KP.card[1] - KP.brother[1], KP.card[0] + cardW / 2 + P_TWO.margin, 0);
+          const f = twoShot(ctx.cin, vfov, KP.brother[0] - P_TWO.broBack, KP.card[1] - KP.brother[1], KP.card[0] + cardW / 2 + P_TWO.broMargin, 0);
           pos = over(R3, f.cx + P_TWO.azCard, KP.card[1], cardH * 0.56, f.d * (1.03 - 0.03 * k));
           tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.6);
           focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
@@ -378,7 +382,7 @@ const section: CinemaSection = {
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
         if (P) {
           // 9:16: the card and the sister together (P_TWO)
-          const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.margin, 0, KP.sister[0] + P_TWO.figBack, KP.card[1] - KP.sister[1]);
+          const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.sisMargin, 0, KP.sister[0] + P_TWO.sisBack, KP.card[1] - KP.sister[1]);
           pos = over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d);
           tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5);
           focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);

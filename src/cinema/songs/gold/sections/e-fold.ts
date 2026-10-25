@@ -64,7 +64,9 @@ const BACK_SHOW_THROUGH = 0.18;
  * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
  * with its LEAF_GLOW 0.32)
  */
-const PANEL_GLOW = 0.3;
+const PANEL_GLOW = 0.45;
+/** ...held near its peak through the swing (min(1, PANEL_GLOW_HOLD * sin(pi * p))), so the upright panel never dips cool */
+const PANEL_GLOW_HOLD = 1.6;
 
 export interface Fold {
   update(t: number): void;
@@ -744,8 +746,9 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
       // a little life in the paper as it swings: the free panel bows
       panelA.rotation.x = 0.02 * Math.sin(Math.PI * o.p2);
       // lit through by the candle while it stands up (never a cold blue-grey card)
-      for (const u of glowP2) u.value = PANEL_GLOW * Math.sin(Math.PI * o.p2);
-      for (const u of glowP3) u.value = PANEL_GLOW * Math.sin(Math.PI * o.p3);
+      const glowAt = (p: number) => PANEL_GLOW * Math.min(1, PANEL_GLOW_HOLD * Math.sin(Math.PI * p));
+      for (const u of glowP2) u.value = glowAt(o.p2);
+      for (const u of glowP3) u.value = glowAt(o.p3);
       (stackShadow.material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - Math.min(1, o.p2 * 3));
       const showSlip = o.p2 > 0.55;
       for (const ch of prot.group.children) ch.visible = showSlip;

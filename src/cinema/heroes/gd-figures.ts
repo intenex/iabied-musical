@@ -50,7 +50,10 @@ export { ROLES } from './gd-figures-costume.ts';
  *                     units per cm, default 1); facing?: 1 | -1 (1 = faces +x, the reader's right; −1 mirrors);
  *                     raised?: number (0 flat … 1 standing, the value before any raise/lower; default 1);
  *                     stand?: 'tab' (default: the fold's glued foot-tab) | 'strut' (+ a sliding strut behind) | 'none'; back?: 'print' (default: printed
- *                     both sides) | 'plain'; env?: THREE.Texture (cin.envMap; or call book.adopt); seed?: number }
+ *                     both sides) | 'plain'; env?: THREE.Texture (cin.envMap; or call book.adopt); seed?: number;
+ *                     through?: number (the card's translucency, default 0 = opaque: lit from behind, its face
+ *                     glows with this share of the light coming through the paper; give it to a figure that turns
+ *                     on its fold past a side light, or it goes a black silhouette mid-turn) }
  *   fig.group               the figure (see the frame above); fig.role, fig.variant
  *   fig.parts               { body, head, armN, foreN, armF, foreF, baby?, satchel?, lectern? } THREE.Group per part,
  *                           each turning about its pin (z in the figure's own plane)
@@ -232,6 +235,7 @@ const FIG_FRAG_PARS = /* glsl */ `
   uniform float uFigFreq;
   uniform float uFigMouth;
   uniform float uFigBack;
+  uniform float uFigThrough;
   uniform float uFigWashK;
   uniform vec4 uFigBox;
   varying vec2 vFigUv;
@@ -334,7 +338,23 @@ const FIG_FRAG_NORMAL = /* glsl */ `
   }
 `;
 
-function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean) {
+/**
+ * the card's translucency (uFigThrough): a light behind the card (on the other side of the face we see) comes through
+ * the paper, warm with the light's own colour and tinted by the print. three's RE_Direct is wrapped, so every light
+ * counts, shadowed as usual (the card's own far face is what the shadow map holds, so it doesn't shadow itself)
+ */
+const FIG_FRAG_THROUGH = /* glsl */ `
+  #include <lights_physical_pars_fragment>
+  void RE_Direct_Fig(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+    RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    float thru = uFigThrough * saturate(-dot(geometryNormal, directLight.direction));
+    reflectedLight.directDiffuse += thru * directLight.color * BRDF_Lambert(material.diffuseContribution);
+  }
+  #undef RE_Direct
+  #define RE_Direct RE_Direct_Fig
+`;
+
+function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean, through = 0) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0 });
   const U = {
     // the book's paper uniforms (gd-book GD_PAPER_GLSL): a small piece, no fore-edge, a little age
@@ -354,6 +374,7 @@ function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean) {
     uFigFreq: { value: FIG.freq },
     uFigMouth: { value: 0 },
     uFigBack: { value: back ? 1 : 0 },
+    uFigThrough: { value: through },
     uFigWashK: { value: FIG.washK },
     uFigBox: { value: new THREE.Vector4(pb.x0, pb.y0, pb.w, pb.h) },
   };
@@ -364,7 +385,8 @@ function figMaterial(pb: PartBuild, cm: number, seed: number, back: boolean) {
     sh.fragmentShader = FIG_FRAG_PARS + sh.fragmentShader
       .replace('#include <map_fragment>', FIG_FRAG_MAP)
       .replace('#include <metalnessmap_fragment>', FIG_FRAG_ROUGH)
-      .replace('#include <normal_fragment_maps>', FIG_FRAG_NORMAL);
+      .replace('#include <normal_fragment_maps>', FIG_FRAG_NORMAL)
+      .replace('#include <lights_physical_pars_fragment>', FIG_FRAG_THROUGH);
   };
   m.customProgramCacheKey = () => 'gd-figure';
   return m;
@@ -441,6 +463,9 @@ interface RoleKit {
   back: Partial<Record<PartName, THREE.MeshStandardMaterial>>;
   plain: Partial<Record<PartName, THREE.MeshStandardMaterial>>;
   edge: THREE.MeshStandardMaterial;
+  /** the paper's scale and seed its materials were built with (a figure's own materials match them) */
+  cm: number;
+  seed: number;
 }
 const CACHE = new Map<string, RoleKit>();
 
@@ -451,7 +476,7 @@ function kitFor(role: Role, variant: number): RoleKit {
   const art = buildRole(role, variant);
   const cm = FIG.height * art.stature;
   const seed = ROLES.indexOf(role) * 31 + variant * 7;
-  k = { art, geo: {}, front: {}, back: {}, plain: {}, edge: edgeMat() };
+  k = { art, geo: {}, front: {}, back: {}, plain: {}, edge: edgeMat(), cm, seed };
   for (const [name, pb] of Object.entries(art.parts) as [PartName, PartBuild][]) {
     k.geo[name] = cardGeometry(pb, FIG.thick / cm);
     k.front[name] = figMaterial(pb, cm, seed, false);
@@ -483,6 +508,7 @@ export interface FigOpts {
   back?: 'print' | 'plain';
   env?: THREE.Texture;
   seed?: number;
+  through?: number;
 }
 
 type PoseKey = { t0: number; dur: number; p: FigPose; ease: 'smooth' | 'spring' };
@@ -558,6 +584,7 @@ export class GdFigure {
     // the back-most layer (the far forearm, 2.6 layers behind the body) rests on the paper, not under it
     this.leanG.position.z = (2.6 * dz + T / 2) * cmPerUnit + 0.004;
     const back = o.back ?? 'print';
+    const through = o.through ?? 0;
     const J = this.J;
     // part → [pivot, parent, z]
     const layout: Partial<Record<PartName, [Pt, PartName | null, number]>> = {
@@ -583,9 +610,11 @@ export class GdFigure {
       g.position.set(pv[0] - ppv[0], pv[1] - ppv[1], z);
       if (name === 'lectern') g.position.set(pv[0], pv[1], z);
       (parent ?? this.leanG).add(g);
-      const front = name === 'head' ? figMaterial(art.parts.head!, cmPerUnit, (o.seed ?? 0) + 5, false) : this.kit.front[name]!;
+      // a translucent figure (o.through) has its own materials; the kit's are opaque and shared by every copy
+      const own = () => figMaterial(art.parts[name]!, this.kit.cm, this.kit.seed, false, through);
+      const front = name === 'head' ? figMaterial(art.parts.head!, cmPerUnit, (o.seed ?? 0) + 5, false, through) : through > 0 ? own() : this.kit.front[name]!;
       if (name === 'head') this.headMat = front;
-      const mats = [front, back === 'plain' ? this.kit.plain[name]! : this.kit.back[name]!, this.kit.edge];
+      const mats = [front, back === 'plain' ? this.kit.plain[name]! : through > 0 ? own() : this.kit.back[name]!, this.kit.edge];
       const mesh = new THREE.Mesh(geo, mats);
       mesh.position.set(-pv[0], -pv[1], 0);
       if (name === 'lectern') mesh.position.set(-pv[0], -pv[1], 0);
