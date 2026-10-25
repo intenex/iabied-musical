@@ -98,6 +98,10 @@ const MEGA_REST = 0.3;
 /** "whisper" (r2): the megaphone rises to his lips over `lift` s, then turns round over `turn` s, the bell arriving on
  *  the word (r1 did both at once in 0.45 s and swapped the megaphone's two poses halfway: a white blur over his face) */
 const WHISPER = { lift: 0.4, turn: 0.45 };
+/** (r3c) where the whisper's pan back ends on the back wall (x, m; 16:9 / 9:16): in 9:16 r3 panned to -0.3 and
+ *  left him half out of the narrow frame's right edge; now he stays whole at its right third, the window's lick of
+ *  flame at the left */
+const WHISPER_PAN_X = { land: -0.4, port: -0.05 };
 /** his head's resting nod (rad, + down): a crooner's easy, slightly lowered head (the words' own performance rides on it) */
 const CROONER_NOD = 0.04;
 const MEGA_UP = 0.55;
@@ -330,7 +334,7 @@ const section: CinemaSection = {
         const p1 = cin.portrait ? V(0.45, 1.55, CROONER.z + 2.3) : V(0.75, 1.55, CROONER.z + 2.4);
         const p = p0.clone().lerp(p1, u);
         const t0 = cin.portrait ? V(CROONER.x, 1.55, CROONER.z) : V(CROONER.x - 0.1, 1.52, CROONER.z);
-        const t1 = cin.portrait ? V(-0.3, 1.3, ROOM.wallZ) : V(-0.4, 1.3, ROOM.wallZ);
+        const t1 = V(cin.portrait ? WHISPER_PAN_X.port : WHISPER_PAN_X.land, 1.3, ROOM.wallZ);
         const tg = t0.clone().lerp(t1, smooth(u));
         const focus = p.distanceTo(head) + (p.distanceTo(sill) - p.distanceTo(head)) * smooth(seg(u, 0.35, 0.9));
         cin.shot(p, tg, { fov: cin.portrait ? 44 : 33, aperture: 0.014, focus });

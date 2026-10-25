@@ -74,6 +74,10 @@ export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
  *  beam with the burning screen behind him; r3's one haze for the whole pull back (0.35, set for the wide) and the
  *  flames' full bloom veiled his face milky. The close keys keep this haze and glow; the pull back thickens to the
  *  wide's (`wide`) by "fire", as the smoke comes between the lens and him. */
+/** (r3c) bloom and halation (× the section's GRADE) in the final's shots that hold his face in front of the burning
+ *  stage: F2 (the knob) and F6c (the parlour's rack to his smile). At the full glow the flames filling the frame
+ *  behind him spread a milky orange veil over his face and suit (the same fault as F7's close start, F7_PULL) */
+export const FACE_GLOW = 0.3;
 export const F7_PULL = { close: { haze: 0.08, glow: 0.2, ap: 0.012 }, wide: { haze: 0.35, glow: 1 } };
 /** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
 export const CARD_EXPOSURE = 0.92;
@@ -154,7 +158,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     // (r2: r1's aperture 0.045 focused on the dial left his face a ghost in the haze; now his face, his hand and the
     // dial all read)
     const fp = g.clone().lerp(head, F2_KNOB.focus);
-    S({ id: 'F2 knob', from: T.wouldnt1 - CUT.knob, ap: F2_KNOB.ap, haze: F2_KNOB.haze, keys: [{ t: T.wouldnt1 - CUT.knob, pos, tgt, fov: P ? 46 : 32, focus: fp }, { t: T.no2, pos: pos.clone().lerp(tgt, 0.1), tgt, fov: P ? 46 : 32, focus: fp }] });
+    S({ id: 'F2 knob', from: T.wouldnt1 - CUT.knob, ap: F2_KNOB.ap, haze: F2_KNOB.haze, glow: FACE_GLOW, keys: [{ t: T.wouldnt1 - CUT.knob, pos, tgt, fov: P ? 46 : 32, focus: fp }, { t: T.no2, pos: pos.clone().lerp(tgt, 0.1), tgt, fov: P ? 46 : 32, focus: fp }] });
   }
   // F3 "(no, no)": the quartet again, from below the box
   {
@@ -214,6 +218,7 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
       id: 'F6c parlour',
       from: T.wouldnt2 - CUT.row,
       ap: 0.06,
+      glow: FACE_GLOW,
       keys: [
         { t: T.wouldnt2 - CUT.row, pos, tgt, fov, focus: g },
         { t: T.absurd + 0.6, pos: pos.clone().lerp(tgt, 0.06), tgt, fov, focus: g },
