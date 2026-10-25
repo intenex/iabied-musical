@@ -82,7 +82,7 @@ Times are from the current take; every cut keys off a sung word, so it moves if 
 | 41.22–44.78 | ch1 burst | the bead bursts into growth; crane up and down the tunnel; BUILD struck by a branch, GREW overgrown | It talks · We didn't build it, we grew it | `chorus.ts` · `shotBurst` | `CHORUS.burst`, `CHORUS.build`, `CHORUS.grew` | `FB_BARS`, `ROOT`, `BUILD_POS`, `GREW_POS` |
 | 44.78–48.33 | ch1 grown1 | GROWN made of branches; the "not crafted" plate shatters on "crafted" | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, false)`; `chorus-grown.ts` | `CHORUS.grown`, `CHORUS.plate` | `GROWN_POS`, `GROWN_PORTRAIT_PULL` (9:16) |
 | 48.33–53.60 | ch1 city | inside the growth: a city of firing activations; INTERPRETABILITY gauge; neuron callouts | Nobody knows how the numbers make it talk | `chorus.ts` · `shotCity` | `CHORUS.city` | |
-| 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` + `CHORUS.eyeValue` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_SHOG*` |
+| 53.60–57.86 | ch1 reveal | 3-bar gap: the growth gathers into a form; eyes open on the kicks (ch1: silhouette, two eyes) | (instrumental) | `chorus.ts` · `shotReveal`, `gapBeats` | `SHARED.eyeLabels` + `CHORUS.eyeValue` (ch2/ch3 only) | `SHOG_POS`, `SAMPLES_REVEAL` (20: the fast tentacles blur, not comb), `SAMPLES_SHOG*` |
 | 57.86–59.58 | ch1 write | `function intelligence() {}` with a blinking cursor; it crumbles into branches on "grew" | We didn't write it, we grew it | `chorus.ts` · `shotWrite`; `chorus-code.ts` | `CHORUS.write` | `CODE_POS`, `CODE_PORTRAIT_PULL` (9:16) |
 | 59.58–62.90 | ch1 grown2 | GROWN again, the thing behind it | Grown, not crafted · (grown, not crafted) | `chorus.ts` · `shotGrown(…, true)` | `CHORUS.grown` | |
 | 62.90–66.53 | ch1 panel | the recipe as a glass checklist; boxes tick on We / know / how / to / make; COMPLETE on "it" | We know how to make it | `chorus.ts` · `shotPanel`; `chorus-panel.ts` | `CHORUS.panel` | `PANEL_POS` |
@@ -118,9 +118,9 @@ Drop 1 beats: walls breach at 69.24, 70.65 and 76.59. Lockups punch through at 7
 | 139.17–148.47 | drop2 tunnel | the corridor again (leans blue); the last lockup never punches through: the whole corridor funnels into one bone point, the period the bridge begins on | Grown, not crafted ×3 (142.35, 144.22, 146.08) | `drop.ts` · `updateTunnel` (`isD2`, `collapse`) | `DROP.tunnelRows`, `DROP.hud` | `BREACHES.drop2` |
 | 148.47–159.58 | bridge hole | the sentence over an engraved grid sends threads of attention into its period; on "period" the dot collapses into a black hole; words orbit; the next line rises as a ring; the pangram is torn in | It gathers its thoughts on the period · Builds a world on the dot at the end · The quick brown fox jumps over the lazy dog | `bridge-hole.ts` · `HoleShot.setup/update/hud`; `heroes/singularity.ts` | `BRIDGE.hole` | `FADE_IN_FROM`, `FADE_IN_TO`, `HUD_IN`, `RS`, `GRADE` |
 | 159.58–160.55 | bridge stop | one huge ink dot on bone paper, perfectly still | (Stop.) | `bridge-stop.ts` · `StopShot` | `BRIDGE.stop` | `GRADE`, `DOT_R` |
-| 160.55–165.95 | bridge sea | a sailing ship on an engraved ocean and a jet above, converging on SAME SHORE; x-ray of their cores on "Different" | A sailboat and a plane can reach the same shore · Different machines, a different core | `bridge-sea.ts` · `SeaShot`; `heroes/vessels.ts` | `BRIDGE.sea` | class fields `tLine` `tPlane` `tSame` `tDiff` `tCore` |
+| 160.55–165.95 | bridge sea | a sailing ship on an engraved ocean and a jet above, converging on SAME SHORE; x-ray of their cores on "Different" | A sailboat and a plane can reach the same shore · Different machines, a different core | `bridge-sea.ts` · `SeaShot`; `heroes/vessels.ts` | `BRIDGE.sea` | class fields `tLine` `tPlane` `tSame` `tDiff` `tCore`; `SEA_WIDE` (the wide's fov and look x per aspect: 9:16 wider so the ship's bow is in frame) |
 | 165.95–169.70 | bridge theatre | a figure in one spotlight; masks snap on (plays / every / drunk) and it sways; on "Still" it rights itself (the level locks on "sober"); on "knows" the rack is named | An actor who plays every drunk in the bar · Still drives home sober, he knows who they are | `bridge-theatre.ts` · `TheatreShot`; `heroes/theatre.ts` | `BRIDGE.theatre` | `FB_PLAYS`, `FB_EVERY`, `FB_DRUNK`, class fields |
-| 169.70–172.53 | bridge mask | the friendly mask, product-lit; pull back: it's held by a tentacle of the shoggoth; eyes open on "Doesn't"; it cracks on "friend" | Train it to talk like a friend all you like · Doesn't make it your friend | `bridge-mask.ts` · `MaskShot` | `BRIDGE.mask`, `SHARED.eyeLabels` | class fields `tTrain` `tDoesnt` `tFriend` |
+| 169.70–172.53 | bridge mask | the friendly mask, product-lit; pull back: it's held by a tentacle of the shoggoth; eyes open on "Doesn't"; it cracks on "friend" | Train it to talk like a friend all you like · Doesn't make it your friend | `bridge-mask.ts` · `MaskShot` | `BRIDGE.mask`, `SHARED.eyeLabels` | class fields `tTrain` `tDoesnt` `tFriend`; `SAMPLES_MASK` in `bridge.ts` (14 until "Doesn't") |
 
 Bridge cuts are set in `bridge.ts` from line onsets:
 - `stop` is "(Stop.)".
@@ -224,8 +224,8 @@ Change the returned object for the shot (it branches on the same shot times as t
 `samples` (sub-frames per frame) and `shutter` (fraction of a frame, default 0.5) are per section. Several grown sections set `section.samples` in `prepare` per shot:
 - intro: `SAMPLES`, `SAMPLES_BASKET` (shot A's deep defocus), `SAMPLES_STRIKES`, `SAMPLES_TITLE`
 - v1: `SAMPLES`, `SAMPLES_FIELD` (S1-S2's deep defocus), `SAMPLES_STACK`
-- chorus: `SAMPLES`, `SAMPLES_SHOG`, `SAMPLES_SHOG_FULL`, chosen in `prepare` by shot
-- bridge: the `samples` function in `bridge.ts`
+- chorus: `SAMPLES`, `SAMPLES_REVEAL` (the reveal: its tentacles whip, so 20), `SAMPLES_SHOG`, `SAMPLES_SHOG_FULL`, chosen in `prepare` by shot
+- bridge: the `samples` function in `bridge.ts` (`SAMPLES_HOLE`, `SAMPLES_MASK` 14: at 6 the mask's tentacle combed, `SAMPLES`)
 - v2: `SAMPLES` (12)
 - pre2: `SAMPLES` (14); the canyon camera alone uses `CANYON_CAM_SHUTTER` of the shutter
 
