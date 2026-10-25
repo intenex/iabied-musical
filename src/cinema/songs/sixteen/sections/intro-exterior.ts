@@ -31,7 +31,9 @@ export const EXT = {
     /** the push in toward the sign and the door glass */
     door: { l: { pos: new THREE.Vector3(-8, 4.2, 36), tgt: new THREE.Vector3(3, 2.2, 8), fov: 36 }, p: { pos: new THREE.Vector3(-7, 4.4, 38), tgt: new THREE.Vector3(3, 3.4, 8), fov: 56 } },
     /** high and wide in the morning: the whole site, the hall behind, the road out */
-    morning: { l: { pos: new THREE.Vector3(-12, 1.8, 42), tgt: new THREE.Vector3(8.5, 3.0, 10), fov: 40 }, p: { pos: new THREE.Vector3(-8, 1.8, 44), tgt: new THREE.Vector3(5, 4.6, 14), fov: 62 } },
+    // (portrait, round 3: aimed 2 m further right and wider, with outro.ts O8_PUSH, so the push no longer carries
+    // the GALVANIC LABS sign off the frame's right edge; it ended at "GALVANIC LA")
+    morning: { l: { pos: new THREE.Vector3(-12, 1.8, 42), tgt: new THREE.Vector3(8.5, 3.0, 10), fov: 40 }, p: { pos: new THREE.Vector3(-8, 1.8, 44), tgt: new THREE.Vector3(7, 4.4, 14), fov: 70 } },
   },
 };
 

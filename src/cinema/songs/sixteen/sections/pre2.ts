@@ -60,8 +60,11 @@ const CAM = {
   // P2: over the box's left edge: inside (right, dim) against outside (left, bright)
   // high in the aisle over the box's left edge, looking down toward the glass: the tape runs up the middle of
   // the frame, inside (dim) to its left, outside (bright) to its right
-  P2a: { l: { pos: V(-1.25, 3.9, -4.9), tgt: V(-1.35, 0, -1.3), fov: 46 }, p: { pos: V(-1.35, 4.4, -5.0), tgt: V(-1.4, 0, -1.45), fov: 62 } },
-  P2b: { l: { pos: V(-1.45, 3.6, -4.7), tgt: V(-1.5, 0, -1.35), fov: 45 }, p: { pos: V(-1.5, 4.1, -4.8), tgt: V(-1.55, 0, -1.5), fov: 61 } },
+  // (portrait, round 3: higher, wider and over the box's middle, so the whole box and its GALVANIC'S BOX stencil stand
+  // left of the tape and the outside paths right of it; centred on the edge, the narrow frame cut the box in half and
+  // the stencil read "BOX")
+  P2a: { l: { pos: V(-1.25, 3.9, -4.9), tgt: V(-1.35, 0, -1.3), fov: 46 }, p: { pos: V(-0.5, 5.1, -4.3), tgt: V(-0.6, 0, -1.6), fov: 70 } },
+  P2b: { l: { pos: V(-1.45, 3.6, -4.7), tgt: V(-1.5, 0, -1.35), fov: 45 }, p: { pos: V(-0.5, 4.85, -4.3), tgt: V(-0.55, 0, -1.62), fov: 69 } },
   // P3: along the strip at the goal (keep z > −3.8: the racks start at −4)
   P3a: { l: { pos: V(-1.5, 1.2, -3.3), tgt: V(-4.3, 0.45, -2.25), fov: 38 }, p: { pos: V(-1.4, 1.3, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 54 } },
   P3b: { l: { pos: V(-2.35, 0.95, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 36 }, p: { pos: V(-2.25, 1.05, -3.4), tgt: V(-4.3, 0.52, -2.25), fov: 52 } },
