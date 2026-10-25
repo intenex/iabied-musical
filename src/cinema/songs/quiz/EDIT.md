@@ -21,6 +21,30 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 
 Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pickups, hold-back for lines that run past a downbeat); the times above are approximate.
 
+## Polish-pass constants (rounds 2-3, 2026-10-23 to 26): where each lives and what it does
+Each is named at the top of its file with the reason in its comment; the progress log is `docs/progress/mv/09.md`.
+
+| constant | file | what it controls | to change |
+|---|---|---|---|
+| `SLAM_DIP`, `slamDip()` | `sections/cam-kick.ts` | the camera's dip when a plaque slams in (m, straight down; the row's kick is `DROP.kick` in `heroes/qz-plaques.ts`) | 0 for no dip; never shake() a camera |
+| `softKick()` | `sections/cam-kick.ts` | an eased camera kick that leaves rest at zero speed (quadratic onset), peaks about `attack` s after the hit, settles over `tau` | use for any new camera kick; keep `hit()` for light and glow |
+| `VERDICT.kick/attack/tau` | `heroes/qz-podium.ts` | the camera's small flinch on the ✕ / ✓ | `kick` 0 for none |
+| `YES_KICK` | `sections/intro.ts` | I4's dip as YES bangs on (12.0) | `amount` 0 for none; a forward part stalls the pull-back |
+| `I6_MID` | `sections/intro.ts` | the fixed point I6's close (the rule card) frames, where her head and card settle | move it if the pose changes |
+| `SUPER_AFTER` | `sections/intro.ts` | THE HOSTESS super comes in this long after "hostess" ends (after the read-along line has left) | keep ≥ 0.7 |
+| `C4_CAM.p.fov` | `sections/ch1.ts` | the 9:16 DING close (lamp and bell both in frame) | |
+| `creep()` | `sections/v3.ts` | v3's slow creeps, eased in and out (they were linear: kinks at the cuts) | |
+| `CARD_CUT_P`, `L_CUT_P`, `FLOOR_P` | `sections/br2.ts` | 9:16: PREDICTED held, a cut to HAPPENED before "mind", then a close cut on plaque 5 before "more" | |
+| `CEILING_CHASE`, `CEILING_PULSE`, `CEILING_HAZE` | `sections/br2.ts` | THE CEILING view: the bulb chase's speed, the studio bulbs' kick pulse (0: steady), the shaft haze's level | |
+| `SHAFT.hazeInset`, `SHAFT.clear` | `sections/br2-tower.ts` | the haze box sits inside the walls (no z-fight flicker); the batten rows left out around the sign and the one that rode out of frame | keep the inset ≥ 0.3 |
+| `SIGN_FACE_Z` | `heroes/qz-studio.ts` | every light box's lettered face sits 12 mm off its can (they z-fought: THE CEILING sign shimmered) | |
+| `ROPE_CLEAR` | `heroes/qz-studio.ts` | near lift lines step out of THE CEILING sign's line of sight (one blacked out the first E) | |
+| `A_AIM_JOLT` | `sections/final.ts` | 0: the final A camera's aim ignores the rams' jolt (the set bounces in a still frame) | |
+| `G_PACE`, `gPace()` | `sections/final.ts` | final G's crane back paced in log-distance (its start is the riding set's own rise, not a camera fault) | |
+| `S4_RACK_SAMPLES` | `sections/v1.ts` | camera 2's viewfinder after the focus rack (enough lens samples: no stepped copies) | |
+| `KEY_MOUTHS`, `UPPER_LIP`, `MOUTH_INSIDE`, `MUZZLE_SOFT`, `FACE_AO` | `heroes/qz-puppets-sculpt.ts` | the replacement mouths (A wide and square, O round), the upper lip riding over the face, the teeth tucked under it, the soft muzzle and face shading | check `out/mv09/bin/regions.mts` and the look-dev sheets after any change |
+| `openK`, `vowelOf()`, `LOOK_EASE`, `CROSS_LEAD`, `ARM_LAG` | `heroes/qz-puppets.ts`, `heroes/qz-perform.ts`, v1/v2/v3/bonus | how wide each puppet opens, which mouth a vowel takes, the eased head turns (eyes first), the arms folding back, the hand trailing the arm | |
+
 ## A · INTRO + CH1 (builder A)
 
 Files: `sections/intro.ts` (+ `intro-time.ts` word times, `intro-card.ts` the test-card monitor, `intro-rule.ts` the house-rule card, `intro-hud.ts` the cast supers), `sections/ch1.ts` (+ `ch1-time.ts`). Shared heroes: `heroes/qz-studio.ts` (STUDIO NINE; parts in `qz-rig.ts` light rig, bulbs, beams and house materials · `qz-fx.ts` mirror deck, tinsel curtain, scrim singers · `qz-house.ts` audience and TV cameras · `qz-board.ts` the tote board) and `heroes/qz-chorus.ts` (the chorus kit). Words: copy.ts `STUDIO_WORDS`, `CHORUS_WORDS`, `INTRO`, plus `SHARED` (show name, rule, cast, ceiling sign).
