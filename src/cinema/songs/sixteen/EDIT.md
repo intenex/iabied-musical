@@ -51,13 +51,13 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | "Begin" ± | I9 the shutter opens | intro.ts | — | `BEGIN_LEAD`, `BEGIN_HOLD`, `CAM.I9` |
 | → 45.8 | I10a–c the blue wave, streams | intro.ts | `INTRO.light`, `SHARED.hourLabel` | `WAVE_SPEED`, `I10B_AT`, `I10C_AT`, `STREAM_GAIN` |
 | 223.6 → "Hour" | O0 a clean cut to the tripod from its front right, the green window far behind | `sections/outro.ts` | — | `FROM_FINAL`, `CAM.O0` |
-| "Hour" → "Results" | O1 shutter shuts, 16:00:00 | outro.ts | `OUTRO.closed` | `SHUT_DUR`, `TRAIL_HOLD`, `CAM.O1` |
+| "Hour" → "Results" | O1 shutter shuts, 16:00:00 (the lens alone: the timer under it stays out of frame in both aspects; 9:16 is framed tighter and higher for that, round 3) | outro.ts | `OUTRO.closed` | `SHUT_DUR`, `TRAIL_HOLD`, `CAM.O1` |
 | "Results" → "Several" | O2 engineers back (ghosts + walk streaks) | outro.ts | `OUTRO.staff` | `RETURN_LEAD`, `RETURN_DUR`, `GHOST_OPACITY`, `WALK_GAIN`, `CAM.O2` |
 | "Several" → "Model" | O3 contact sheet | `outro-sheet.ts` | `OUTRO.sheetMark` | `SHEET_AT`, `CAM.O3` |
 | "Model" → "cannot" | O4 the loupe slides onto the violet frame in a still frame (aimed at its resting place) | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
 | "cannot" → "Normal" | O4b INTERPRETED 0.3% (the lens a little above the readout, so the room light's reflection misses the label; 9:16 log line at the top, off PREPARE FOR RELEASE) | outro.ts | — | `CAM.O4b`, `LYRIC_PLACE.O4b` |
 | "Normal" → "Prepare" | O5 framed on the NORMAL FOR NEW MODELS line; the paper feeds it into view and a red grease-pencil tick lands beside it (`greaseTick`) | outro.ts | — | `CAM.O5`, `O5_COL`, `O5_FEED`, `TICK_AFTER` |
-| "Prepare" → "Good" | O6 darkroom payoff (E's hero): the print develops in the tray macro, is lifted (cut to the drying line as it peels off the liquid) and is pegged up before O7's cut | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `CLIP_DUR`, `LINE_CUT`, `DARK_AT` |
+| "Prepare" → "Good" | O6 darkroom payoff (E's hero): the print develops in the tray macro, is lifted (cut to the drying line as the tongs take it, `LINE_CUT` 0: later, the ghost hand on the tongs came down over the macro's lens as a pale blob) and is carried in and pegged up before O7's cut | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `CLIP_DUR`, `LINE_CUT`, `DARK_AT` |
 | "Good" → +4.6 | O7 sunrise in the hall | outro.ts | — | `CAM.O7` |
 | +4.2 → +8.8 | O8 the lab at first light (sun low in the east, long shadows) | intro-exterior.ts | `INTRO.sign` | `O8_AT`, `EXT_DAWN`, `EXT.cams.morning`, `SUN_DIR` (in the exterior's GLSL) |
 | +8.8 → +13.5 | O9 office window: laptop flips to UPGRADED, SPRINGTIME MONDAY, the tower's screens flip | outro-sheet.ts (`Laptop`, `DeskCalendar`, `Windows`) | `OUTRO.calendar`, `OUTRO.upgraded`, `OUTRO.upgradedSub`, `OUTRO.release` | `O9_AT`, `LAPTOP_FLIP`, `FLIP_DUR`, `CAM.O9` |
@@ -161,7 +161,7 @@ Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOL
 | B0 BUILD | start → line 1 | low in a cold aisle; lines of script written across it, deeper and deeper; the camera lifts into the hook | — | B0_CAM, B0_LIFT, B0_LINES |
 | C1 HOOK | line 1 → line 2 | up through the skylight's star arcs; SIXTEEN HOURS light-painted under them (stacked in 9:16) | CH2.hook | C1_CAM, C1_HOOK |
 | C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across above the panel's band (clear of the read-along); focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
-| C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera | — | C3_CAM, BELL_SHINE |
+| C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera (9:16, round 3: the lens runs beside the back wall and looks down ITS row, so the first bells stand big at the frame's side; from the aisle's centre the narrow frame held a thin band of tiny bells) | — | C3_CAM (`p` for 9:16), C3_FOCUS, BELL_SHINE |
 | C4 PASS | line 4 → line 5 | one bell's LISTEN FOR card close, the violet script racing past its ear | CH2.listensFor, CH2.hears | C4_CAM, C4_LINES, C4_HEARS |
 | C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises, the aim follows the pen softly | — | LINE, C5_CAM, C5_FOLLOW, AIM_ROUND |
 | C6 WONT | line 6 → line 6's end + C6B_AFTER | over the empty box, still: the stop a hair short | CHORUS_KIT.unsolved | C6_CAM, C6_GLOW |

@@ -67,13 +67,15 @@ const GHOST_OPACITY = 0.24;
 const WALK_GAIN = 0.24;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end; the lift takes 0.8 s and the travel
  *  to the line follows it at once, over CLIP_DUR s: the print must be pegged before O7's cut ("Good" − 0.7); it used to
- *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift, as the print peels off
- *  the liquid (later, the hanging print filled the tray macro's lens like a curtain) */
+ *  be cut mid-flight). The framing cuts from the tray to the drying line LINE_CUT s into the lift (round 3: 0, as the
+ *  tongs take the print: 0.3 s in, the ghost hand on the tongs came down over the tray macro's lens as a pale blob and
+ *  a cone of forearm, review-a 251.2-251.6; later, the hanging print filled the lens like a curtain). The travel to
+ *  the line starts at CLIP_AT (round 3: 1.9, was 2.2), so the line's frame waits half a second for the print, not 0.8 */
 const DEVELOP_DUR = 2.6;
 const LIFT_AT = 1.4;
-const CLIP_AT = 2.2;
+const CLIP_AT = 1.9;
 const CLIP_DUR = 1.0;
-const LINE_CUT = 0.3;
+const LINE_CUT = 0;
 /** O7 → O8 → O9 → O10 cuts (s after "morning"' end) */
 const O8_AT = 4.2;
 const O9_AT = 8.8;
@@ -102,8 +104,11 @@ const CAM = {
    *  window far behind (it used to start a hair off the final chorus's last framing: a 108 px jump that read as a
    *  glitch); a creep a → b. O1's close on the lens is a cut-in on the same axis */
   O0: { l: { a: V3(1.9, 1.05, -15.0), b: V3(1.78, 1.08, -14.65), tgt: V3(0.0, 1.38, -11.2), fov: 40 }, p: { a: V3(1.55, 1.05, -15.4), b: V3(1.45, 1.08, -15.05), tgt: V3(0.0, 1.32, -11.2), fov: 62 } },
-  /** O1: the lens and the timer below it, three-quarter front (offset from the tripod's feet) */
-  O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.56, -11.96), b: V3(0.3, 1.54, -11.84), tgt: V3(0.0, 1.45, -11.22), fov: 46 } },
+  /** O1: the lens, three-quarter front (offset from the tripod's feet). 9:16 (round 3): tighter and higher (fov
+   *  46 → 37, aim 1.45 → 1.53, the lens 2 cm up), so the timer under the lens is out of frame as in 16:9 (a fragment
+   *  of its dial sat in the bottom corner under the caption, review-a 225-228.5; at fov 40 / aim 1.47 it still
+   *  showed); the caption gives the time */
+  O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.58, -11.96), b: V3(0.3, 1.56, -11.84), tgt: V3(0.0, 1.53, -11.22), fov: 37 } },
   O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT) */
   O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.03, 0.52, 0.38), tgt: V3(0.0, 0.0, 0.0), fov: 48 } },

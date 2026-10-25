@@ -64,8 +64,13 @@ const C2_CAM = { l: { a: V(-1.7, 1.22, -3.7), b: V(-1.5, 1.25, -3.4), fov: 22, a
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
 /** (only above the panel's band: two lines below it ran through the read-along at the frame's foot) */
 const C2_LINES = { z: [-1.25, -1.45, -1.3], y: [1.62, 1.8, 1.98], height: 0.1, x0: 3.0, x1: -5.0 };
-/** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
-const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.4, 1.85, -25.2), b: V(-1.3, 1.88, -25.2), tgt: V(-22, 2.0, -25.2), fov: 32 } };
+/** C3: low across the floor down the bell aisle toward side −1 (a → b dolly). 9:16 (round 3): from the aisle's centre
+ *  the narrow frame held only the far bells, a thin band of tiny ones across a black frame (review-a 163.5-166.5); now
+ *  the lens runs 0.6 m off the back wall (z −24) and looks down ITS row, turned a little toward it, so its first bells
+ *  (x −2.6, −5, −8) stand big at the frame's side and the row recedes from them; the bells hang at 1.86 m */
+/** C3's focus (m): from the near bells to the row behind them as the ears turn on "listening" (9:16's are nearer) */
+const C3_FOCUS = { l: [4.6, 8], p: [2.4, 4.8] };
+const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.2, 1.8, -24.62), b: V(-0.9, 1.82, -24.62), tgt: V(-22, 2.05, -22.4), fov: 50 } };
 /** C3/C4: the bells reflect the hall this strongly in the dark aisle */
 const BELL_SHINE = 3.4;
 /** C4: beside the card of the first side −1 bell on the near face (offset from the card; look down the aisle) */
@@ -254,7 +259,7 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      focus = lerp(4.6, 8, smooth(seg(t, T.listening - 0.3, T.word)));
+      focus = lerp(C3_FOCUS[k][0], C3_FOCUS[k][1], smooth(seg(t, T.listening - 0.3, T.word)));
       aperture = 0.012;
     } else if (shot === 'C4') {
       const C = C4_CAM[k];
