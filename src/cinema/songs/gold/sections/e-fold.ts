@@ -59,6 +59,12 @@ export const P1 = {
 const PANEL_PX = 84;
 /** how much of the plate's print shows through the back of its folded panels (thin laid paper) */
 const BACK_SHOW_THROUGH = 0.18;
+/**
+ * the candle through a swinging panel (thin paper is translucent): while a panel stands up off the page its shaded
+ * side glows warm instead of going blue-grey in the cool fill (peak at upright; the book's turning leaf does the same
+ * with its LEAF_GLOW 0.32)
+ */
+const PANEL_GLOW = 0.3;
 
 export interface Fold {
   update(t: number): void;
@@ -644,6 +650,8 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
     ruleOrn(c, S, -3, 3, -1.3, 0.03);
   });
   const p3 = panel(44);
+  const glowOf = (p: ReturnType<typeof panel>) => [p.front, p.back].map((m) => (m as THREE.MeshStandardMaterial).userData.gd.uGdGlow as { value: number });
+  const glowP2 = glowOf(p2), glowP3 = glowOf(p3);
   // the hinges: P2 at the right page's fore-edge, P3 at P2's far edge
   const zA = 0.07;
   const mountA = R.mount(11, 0, zA);
@@ -735,6 +743,9 @@ export async function buildFold(book: GdBook, T: ETimes, landed: number): Promis
       hingeB.rotation.y = -Math.PI * (1 - o.p3);
       // a little life in the paper as it swings: the free panel bows
       panelA.rotation.x = 0.02 * Math.sin(Math.PI * o.p2);
+      // lit through by the candle while it stands up (never a cold blue-grey card)
+      for (const u of glowP2) u.value = PANEL_GLOW * Math.sin(Math.PI * o.p2);
+      for (const u of glowP3) u.value = PANEL_GLOW * Math.sin(Math.PI * o.p3);
       (stackShadow.material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - Math.min(1, o.p2 * 3));
       const showSlip = o.p2 > 0.55;
       for (const ch of prot.group.children) ch.visible = showSlip;

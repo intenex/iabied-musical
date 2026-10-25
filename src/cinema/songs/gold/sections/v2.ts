@@ -35,7 +35,10 @@ const ELDERS_STAGGER = 0.11;
 /** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
 const HEADS_A = [0.85, -0.75, 0.6, -0.9, 0.55];
 const HEADS_B = [-0.7, 0.8, -0.85, 0.65, -0.6];
-/** which elders swivel round on their folds on "agree"; and the one who turns his back (his card's blank side) on "never" */
+/**
+ * which elders swivel round on their folds on "agree"; and the one who turns away on "never". Every elder is printed on
+ * both sides, so a turned elder still reads as a person facing the other way (a blank back read as a white ghost)
+ */
 const ELDERS_TURN = [1, 3];
 const ELDER_BACK = 2;
 /** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
@@ -54,6 +57,17 @@ const SCALES_SETTLE = 1.6;
 const SISTER_UP = [0.25, 2.15];
 /** ...and its high framing sits this far right of the note's centre (cm): the brother falls out of frame cleanly */
 const SISTER_HIGH_X = 1.8;
+/**
+ * 9:16 two-shots on the principles card: the singer and the card together (the brother on "Why are you so sure I'll
+ * fail? Name the reason…", the sister on "Why are you so sure you won't?…"), square to the card and held. The frame
+ * spans from `margin` cm past the card's far edge to `figBack` cm past the singer's feet (his back and arm); the lens
+ * sits `az` cm toward the singer's side of the frame's centre (the brother's shot from the left, the sister's from the
+ * right, so the cut between them never jumps along one line)
+ */
+const P_TWO = { figBack: 1.7, margin: 0.7, azCard: -1.2, azSwivel: 2.2 };
+/** 16:9: the council's and the row's scrolls run the frame's width, so a line is one row and a hand-off (two lines
+ *  stacked while the old one rises away) stays inside the frame's top */
+const ROW_SCROLL_W = 0.8;
 /** the camera's thin-lens aperture */
 const APERTURE = 0.035;
 /** a standing figure's height on these pages (cm) */
@@ -121,6 +135,17 @@ function bandAbove(cin: SectionCtx['cin'], f: GdFigure, o: { place?: number; wid
   return { ...b, place: o.place ?? (cin.portrait ? 0.17 : 0.21) };
 }
 
+/**
+ * a still lens square to the page that holds two points in a portrait frame's width: the left point xl (cm across the
+ * page) standing dl cm nearer the lens than the card, the right point xr standing dr cm nearer. Returns the frame's
+ * centre cx and the lens's distance d from the card's plane.
+ */
+function twoShot(cin: SectionCtx['cin'], vfov: number, xl: number, dl: number, xr: number, dr: number) {
+  const k = Math.tan(THREE.MathUtils.degToRad(vfov / 2)) * cin.aspect;
+  const d = (xr - xl + k * (dl + dr)) / (2 * k);
+  return { cx: xl + k * (d - dl), d };
+}
+
 function sung(f: GdFigure, words: { t0: number; t1: number }[], lines: ({ t0: number; t1: number } | undefined)[]) {
   f.say(words);
   for (const l of lines) if (l) f.sing(l.t0, l.t1);
@@ -167,8 +192,8 @@ const section: CinemaSection = {
     sister1.pose(T.go - 0.2, 'plead', 0.5).pose(T.lock - 0.15, 'point', 0.3, 'spring').pose(T.tight + 0.3, 'plead', 0.5);
     sung(sister1, T.sisterWords, [T.lines.S, T.lines.Y]);
     K.eldersX.forEach((x, i) => {
-      // the one who turns his back is printed on one side only: turned round, he shows his blank paper back
-      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0, back: i === ELDER_BACK ? 'plain' : 'print' }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
+      // printed on both sides: turned round, an elder shows himself facing the other way
+      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0 }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
       e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55).lower(foldS + 0.04 * i, FOLD_BEFORE);
       // the pull-tab turns their heads every which way; they never agree
       e.pose(T.eElders, { head: HEADS_A[i], lean: HEADS_A[i] * 0.12 }, 0.35, 'spring');
@@ -325,12 +350,21 @@ const section: CinemaSection = {
         const cardH = 10.4, cardW = 8.6;
         const vfov = P ? 58 : 30;
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
-        // 16:9: the card fills CARD_FILL of the height; 9:16: it fills 80% of the width
-        const d = P ? cardW / 0.74 / (2 * tanH * ctx.cin.aspect) : cardH / CARD_FILL / (2 * tanH);
         const k = u(shot.t0, shot.t1);
-        const cx = KP.card[0] + (P ? -1.5 : -2.2);
+        if (P) {
+          // 9:16: the brother and the card together (P_TWO)
+          const f = twoShot(ctx.cin, vfov, KP.brother[0] - P_TWO.figBack, KP.card[1] - KP.brother[1], KP.card[0] + cardW / 2 + P_TWO.margin, 0);
+          pos = over(R3, f.cx + P_TWO.azCard, KP.card[1], cardH * 0.56, f.d * (1.03 - 0.03 * k));
+          tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.6);
+          focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
+          fov = vfov;
+          break;
+        }
+        // 16:9: the card fills CARD_FILL of the height, the brother's pointing hand at its left
+        const d = cardH / CARD_FILL / (2 * tanH);
+        const cx = KP.card[0] - 2.2;
         pos = over(R3, cx, KP.card[1], cardH * 0.56, d * (1.05 - 0.05 * k));
-        tgt = over(R3, cx, KP.card[1], cardH * 0.5 + (P ? 0.6 : 1.4));
+        tgt = over(R3, cx, KP.card[1], cardH * 0.5 + 1.4);
         focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
         fov = vfov;
         break;
@@ -342,9 +376,18 @@ const section: CinemaSection = {
         const cardH = 10.4, cardW = 8.6;
         const vfov = P ? 58 : 30;
         const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
-        const d = P ? cardW / 0.86 / (2 * tanH * ctx.cin.aspect) : cardH / Math.min(0.93, CARD_FILL + 0.08) / (2 * tanH);
-        pos = over(R3, KP.card[0] + (P ? 2.0 : 5.0), KP.card[1], cardH * 0.52, d * 0.97);
-        tgt = over(R3, KP.card[0] + (P ? 0.2 : 1.4), KP.card[1], cardH * 0.5 + (P ? 0.5 : 0.9));
+        if (P) {
+          // 9:16: the card and the sister together (P_TWO)
+          const f = twoShot(ctx.cin, vfov, KP.card[0] - cardW / 2 - P_TWO.margin, 0, KP.sister[0] + P_TWO.figBack, KP.card[1] - KP.sister[1]);
+          pos = over(R3, f.cx + P_TWO.azSwivel, KP.card[1], cardH * 0.52, f.d);
+          tgt = over(R3, f.cx, KP.card[1], cardH * 0.5 + 0.5);
+          focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
+          fov = vfov;
+          break;
+        }
+        const d = cardH / Math.min(0.93, CARD_FILL + 0.08) / (2 * tanH);
+        pos = over(R3, KP.card[0] + 5.0, KP.card[1], cardH * 0.52, d * 0.97);
+        tgt = over(R3, KP.card[0] + 1.4, KP.card[1], cardH * 0.5 + 0.9);
         focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
         fov = vfov;
         break;
@@ -379,9 +422,9 @@ const section: CinemaSection = {
       case 'wide':
         return { ...BOOK, place: P ? 0.12 : 0.12, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'council':
-        return { ...BOOK, ...bandAbove(ctx.cin, sister1) };
+        return P ? { ...BOOK, ...bandAbove(ctx.cin, sister1) } : { ...BOOK, place: 0.21, x: 0.5, align: 'center' as const, width: ROW_SCROLL_W };
       case 'row':
-        return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : 0.62 };
+        return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : ROW_SCROLL_W };
       case 'heads':
         // over the elders' heads (the brother sings off)
         return { ...BOOK, place: P ? 0.13 : 0.15, x: 0.5, width: P ? 0.86 : 0.6 };

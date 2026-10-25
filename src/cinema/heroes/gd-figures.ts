@@ -826,7 +826,11 @@ export class GdFigure {
     const r = this.raisedAt(t);
     const th = clamp01(r) * Math.PI / 2 + (r - clamp01(r)) * Math.PI / 2;
     this.stand.rotation.x = th;
-    this.yawG.rotation.y = this.turnsAt(t) * Math.PI;
+    const yaw = this.turnsAt(t) * Math.PI;
+    this.yawG.rotation.y = yaw;
+    // turned round on its fold, the card stands just behind the hinge, so folding flat it would sink under the page:
+    // it lies on the paper instead, its back print up (nothing changes while it stands)
+    this.stand.position.z = Math.max(0, -Math.cos(yaw)) * 2 * this.leanG.position.z * Math.max(0, Math.cos(th));
     if (this.headMat) (this.headMat.userData.fig.uFigMouth as { value: number }).value = this.mouthAt(t);
     // the strut: from the figure's back at strutAt of its height to the page behind, its foot sliding in a slit
     if (this.strut) {

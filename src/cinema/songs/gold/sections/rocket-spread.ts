@@ -50,8 +50,13 @@ export const CREW: { deck: number; role: Role; variant?: number; x: number; faci
   { deck: 0, role: 'townswoman', variant: 2, x: 1.6, facing: -1, h: 2.2, pose: 'gesture' },
 ];
 
-/** the engineer and the AI maker back to back on one fold swivel half round this long before "talk", over this long (s) */
-const SWIVEL = { lead: 0.3, dur: 0.7 };
+/**
+ * the engineer and the AI maker back to back on one fold swivel half round this long before "talk", over this long (s);
+ * the engineer's arms tuck in to his sides as it starts (over `tuck` s), and once the AI maker faces us he folds flat
+ * away behind him (`foldAfter` s after the swivel ends, over `fold` s), so the AI maker stands alone (no two heads,
+ * no four arms)
+ */
+const SWIVEL = { lead: 0.3, dur: 0.7, tuck: 0.35, foldAfter: -0.04, fold: 0.42 };
 /** the AI maker's height against a standard man (FIG.height): a little smaller, so he hides behind the engineer */
 const BOSS_SCALE = 0.88;
 
@@ -373,7 +378,7 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
           mother.say(w);
         }
       }
-      // the engineer: breezy (a wave, hands on hips, a shrug), folds down on "talk"
+      // the engineer: breezy (a wave, hands on hips, a shrug); on "talk" he swivels away and folds flat (SWIVEL)
       engineer.raise(T.rise0 + 0.2, T.rise1 - T.rise0);
       engineer.pose(-1e9, 'rest', 0);
       engineer.pose(T.relax - 0.1, 'wave', 0.3, 'spring');
@@ -395,6 +400,8 @@ export function buildRocket(book: GdBook, left: GdPage, right: GdPage): RocketSp
       boss.pose(-1e9, 'hips', 0);
       engineer.turn(T.talk - SWIVEL.lead, SWIVEL.dur);
       boss.turn(T.talk - SWIVEL.lead, SWIVEL.dur);
+      engineer.pose(T.talk - SWIVEL.lead, 'rest', SWIVEL.tuck);
+      engineer.lower(T.talk - SWIVEL.lead + SWIVEL.dur + SWIVEL.foldAfter, SWIVEL.fold);
       // the reader's notes
       left.note(SHARED.rocket.note, { x: RS.expertsNote.x, y: RS.expertsNote.y, w: RS.expertsNote.w, h: RS.expertsNote.h }, { t0: T.experts, t1: T.percentEnd - 0.2, size: 0.5, lines: 3, id: 'gold/rocket/note-experts' });
       right.note(SHARED.town.everyone, { x: RS.townNote.x, y: RS.townNote.y, w: RS.townNote.w, h: RS.townNote.h }, { t0: T.rocket2 + 0.2, t1: T.usEnd, size: 0.62, lines: 1, align: 'center', id: 'gold/rocket/note-town' });
