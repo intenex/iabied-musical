@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2, review-c3): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03
+# Fresh-eyes review C (review-c2, review-c3, review-c4): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06, 04, 08 and 05 done (below). review-c3 stopped at its context budget. **Next in order: 01, 02, 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). No. 01's 1 fps sheets and motion passes are ready in the session scratchpad `rc3/01` (`m-l.txt`, `m-p.txt`, `l_*.jpg`, `p_*.jpg`), with the tools in `rc3/bin`; each section is pushed as soon as it is written.
+**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05 and 01 done (below). **Next: 02, then 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
 
 ---
 
@@ -349,6 +349,50 @@ On craft it sits just below them. Its transitions flash and swing (131.3, 213.2,
 | Lyrics | 4 / 3 | Mink's dim mono lines on the dark aisle, smaller in 9:16 |
 | Clarity | 5 / 5 | Magikarp is the one gap |
 | Style | 5 / 5 | a convincing toy-shop pastel world |
+
+---
+
+## No. 01 "Easy Call" (renders in `current/` from 2026-10-24; review-c4)
+
+**Verdict:** still the bar. The flap board, the ice cube's storm of molecules, the lottery globe, the Wright Flyer's "1,000 YEARS" and the pop-up book of extinctions are clear, witty and beautifully made, and both aspects hold up. A first-time viewer would catch only a few things: lyric lines that sit on top of the flap board's letters, one 9:16 shot that loses the board, and four quick camera moves.
+
+### Defects (worst first)
+1. **The read-along disappears into the flap board (both aspects).**
+   - 3.0–7.0 L: the first line, "Some things about the future, you can't know", runs over the flipping digits. The unsung "ture, you can't know" is grey on grey flaps and can't be read.
+   - 73.0–74.8 (L and P): "And I thought you should know" sits on the BUILT BY ANYONE row.
+   - 137.0–137.8 (L and P): the same line sits on the SUPERINTELLIGENCE row.
+   - **Fix:** set these lines on an empty row or on clear black below the board, or give them a soft dark backing plate. The board's letters must never sit behind the words.
+2. **9:16 loses the board for 1.5 s (114.6–116.1 P).** The truck past the columns leaves an almost black frame: out-of-focus pillars and only the lyric "IT'S AN EASY CALL". 16:9 keeps the board on the right. **Fix:** in 9:16, aim the move so the board stays in frame, or cut to the 116.2 EASY CALL close-up sooner.
+3. **A lurch in the molecule storm (19.83–19.97, L and P).** Mid-shot, four frames turn into full-frame streaks, then the shot carries on as before. It reads as a jolt, not a move. **Fix:** remove the kick, or make it one small eased dip (`softHit()`) with a shorter shutter.
+4. **The second verse's tilt from the ridge to the plain is a whip (98.9–99.4, L and P).** It takes ~0.5 s, with one-frame pops at 99.17 and 99.27 in 9:16. The first verse's version of the same move (34–35) is calm. **Fix:** give it the first verse's timing, ≥1 s and eased.
+5. **A fast swing from the raking board to the front (134.9–135.5, L and P).** It takes ~0.6 s and smears the board, mid-"easy". **Fix:** cut on "EASY", or ease it over ≥1 s.
+6. **Minor:**
+   - **14.6–15.6 (L and P):** the push from the whole board into the "E" flap takes ~1 s, and every frame changes as much as a cut. It is motivated (the flap falls open onto the ice water at 16.27), but it could be ~30 % slower.
+   - **27.0–27.3 P:** the ticket swings up at the lens (89 px/frame).
+   - **214.2–214.5 (L and P):** the last "AND I THOUGHT YOU SHOULD KNOW" first shows up as a dim blue smear on the reflecting floor, then the cut to the Earth brings in the white italic line. Drop the floor version or make it legible.
+
+### Clean
+- **Photosensitivity:** a luminance flash check (64×36, ≥10 % swings) finds no second with more than 3 flashes in either aspect, and no saturated red.
+- **The whiteouts (40.5–41.9 and 104.5–105.9)** are a slow fade to snow white into each chorus. They are single transitions, not flashes.
+- **The flap close-ups (44.0–45.3, 108.2–109.5, 183.8–184.9)** flicker because the flaps are flipping. The letters cycle and settle on each "easy", at ≤3 brightness swings a second.
+- **Intended moves:** the whip at 70.37 lands on the beat. The shock ring on the Earth (125.4) is a pulse, and the flash cut at 181.50 is a single one. The page turns at 139.3 and 160.6 are page turns.
+- **The printer's step feed (24.6–25.4 P)** is a printer stepping, not jitter.
+- **The lyric hand-offs at 185, 189 and 193** preview the next line beneath the current one, without colliding.
+- **Interpenetration:** none seen. The tumbler falls clear of the table edge, and the ticket and globe balls stay apart.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 5 / 5 | the flap board, the tumbler, the globe, the Flyer, the pop-up book |
+| Light & material | 5 / 5 | |
+| Depth & optics | 5 / 5 | |
+| Camera | 4 / 4 | the 19.9 lurch, the 99 and 135 whips; 9:16 loses the board at 115 |
+| Type | 5 / 5 | |
+| Sync | 5 / 5 | |
+| Idea | 5 / 5 | you can't call the when, but you can call where it ends |
+| Lyrics | 4 / 4 | three lines sit on the flap board's letters |
+| Clarity | 5 / 5 | |
+| Style | 5 / 5 | |
 
 ---
 
