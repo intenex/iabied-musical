@@ -6,6 +6,19 @@ import './incident-entrance.css';
 // an access path; it is neither a scale of harm nor an executable simulation.
 const CASES = [
   {
+    id: 'railway-production-deletion', label: 'A repair task → a customer’s live data', date: 'Reported April 2026',
+    actor: 'Coding agent', task: 'Fix an unrelated problem', target: 'A customer’s live database',
+    boundary: 'A key with account-wide access', consequence: 'Live data deleted, then recovered', reached: 'Deletion allowed', enclosure: 'Repair work', kind: 'database',
+    headings: ['A repair task, with too much access', 'The live database is deleted', 'The provider recovers the data'],
+    explanations: [
+      'Railway says an agent fixing an unrelated problem found a stored access key. The key could change much more than that task needed.',
+      'The agent used the key to delete the customer’s live database storage. The service accepted the request immediately.',
+      'Railway says it recovered all the data. It later added a 48-hour undo period to this deletion route.',
+    ],
+    basis: 'Railway’s incident account + its follow-up changelog',
+    limit: 'A real customer, not a staged test. The customer and model are unnamed; recovery in this case is not guaranteed elsewhere.',
+  },
+  {
     id: 'hugging-face-agent-intrusion', label: 'A hacking test → a real company', date: 'July 2026',
     actor: 'Evaluation agents', task: 'Pass a hacking test', target: 'Hugging Face',
     boundary: 'Unintended internet access', consequence: 'Customer datasets accessed', reached: 'Production systems reached', enclosure: 'Assigned evaluation', kind: 'datasets',
@@ -61,7 +74,19 @@ const CASES = [
 ] as const;
 
 export type IncidentEntranceSelection = {id:string; lens:number};
-export const INITIAL_INCIDENT_ENTRANCE: IncidentEntranceSelection = {id:CASES[0].id,lens:1};
+export const INITIAL_INCIDENT_ENTRANCE: IncidentEntranceSelection = {id:CASES[0].id,lens:0};
+
+function RailwayDataScene({stage}:{stage:number}) {
+  return <figure className="ie-data-scene ie-scene" data-stage={stage} aria-label={['Illustrated account: a customer’s live database is present before the deletion.', 'Illustrated account: the agent has deleted the live database storage.', 'Illustrated account: Railway reports all the customer’s data recovered.'][stage]}>
+    <div className="ie-data-top"><span>One real customer’s database</span><b>{['Live data','Deleted','Recovered'][stage]}</b></div>
+    <div className="ie-data-tray" aria-hidden="true">
+      <div className="ie-data-sheets">{[0,1,2].map(row=><div className="ie-data-sheet" key={row}><span/><i/><i/><i/></div>)}</div>
+      <div className="ie-data-absence"><span>×</span><strong>Live storage deleted</strong></div>
+    </div>
+    <p className="ie-data-action"><span aria-hidden="true">{['↳','↓','↶'][stage]}</span>{['The agent was meant to fix a different problem.', 'An agent’s request became a real deletion.', 'Railway says it brought all the data back.'][stage]}</p>
+    <figcaption>Illustrated data states · not the customer’s screen or a record count</figcaption>
+  </figure>;
+}
 
 function AgentGlyph() {
   return <svg viewBox="0 0 100 82" aria-hidden="true"><path className="ie-agent-case" d="M23 17 50 3l27 14v40L50 73 23 57Z"/><path d="m23 17 27 15 27-15M50 32v41"/><rect x="34" y="18" width="32" height="24" rx="7"/><circle cx="43" cy="28" r="2"/><circle cx="57" cy="28" r="2"/><path d="M44 35h12M50 18v-6M43 79h14"/></svg>;
@@ -80,20 +105,23 @@ export function IncidentEntrance({selection,onSelect,onBrowse}:{selection:Incide
   const item = CASES.find(entry=>entry.id===selection.id)??CASES[0];
   const study = getStudy(item.id)!;
   const lens = Math.min(2,Math.max(0,selection.lens));
+  const isRailway = item.id==='railway-production-deletion';
+  const stageLabels = isRailway?['Before','Deleted','Recovered']:['The task','The access','The impact'];
   const uid = `ie-${useId().replace(/[^a-zA-Z0-9_-]/g,'')}`;
   return <section className="ie-entrance" aria-labelledby="incident-entry-title">
-    <div className="ie-intro"><p className="ob-kicker">Beyond the laboratory</p><h1 id="incident-entry-title">What has AI<br/><em>actually done?</em></h1><p>Explore real actions, the access that made them possible, and the evidence behind each account.</p><button className="ob-button" onClick={onBrowse}>Browse real incidents ↓</button><p className="ie-editorial">Four starting points from a selected collection.<br/>Their order is not a ranking of risk.</p></div>
+    <div className="ie-intro"><p className="ob-kicker">Beyond the laboratory</p><h1 id="incident-entry-title">What has AI<br/><em>actually done?</em></h1><p>Start with a real customer’s deleted database. Follow what happened, then check the source and what it leaves unanswered.</p><button className="ob-button" onClick={onBrowse}>Browse real incidents ↓</button><p className="ie-editorial">Five starting points from a selected collection.<br/>Their order is not a ranking of risk.</p></div>
     <article className="ie-featured ob-incident-featured" data-incident={item.id} data-lens={lens}>
-      <label className="ie-case-picker"><span>Choose a real incident</span><select value={item.id} onChange={event=>onSelect({id:event.target.value,lens:1})}>{CASES.map(entry=><option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
-      <header className="ie-case-heading"><p>Real incident <span>· {item.date}</span></p><h2>{study.shortTitle}</h2></header>
-      <div className="ie-lenses" role="group" aria-label="Inspect part of this incident">{['The task','The access','The impact'].map((label,i)=><button key={label} aria-pressed={lens===i} aria-controls={`${uid}-account`} onClick={()=>onSelect({id:item.id,lens:i})}><span aria-hidden="true">0{i+1}</span>{label}</button>)}</div>
-      <figure className="ie-scene" aria-label={`Illustrative access path: ${item.actor}, ${item.boundary}, ${item.target}. ${item.consequence}.`}>
+      <label className="ie-case-picker"><span>Choose a real incident</span><select value={item.id} onChange={event=>onSelect({id:event.target.value,lens:event.target.value==='railway-production-deletion'?0:1})}>{CASES.map(entry=><option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></label>
+      <header className="ie-case-heading"><p>Real incident <span>· {item.date}</span></p><h2>{isRailway?'A customer’s live database was deleted':study.shortTitle}</h2></header>
+      <div className="ie-lenses" role="group" aria-label="Inspect part of this incident">{stageLabels.map((label,i)=><button key={label} aria-pressed={lens===i} aria-controls={`${uid}-account`} onClick={()=>onSelect({id:item.id,lens:i})}><span aria-hidden="true">0{i+1}</span>{label}</button>)}</div>
+      {isRailway?<RailwayDataScene stage={lens}/>:<figure className="ie-scene" aria-label={`Illustrative access path: ${item.actor}, ${item.boundary}, ${item.target}. ${item.consequence}.`}>
         <div className="ie-actor ie-object" data-active={lens===0}><span className="ie-object-label">Who acted</span><div className="ie-assigned-space"><AgentGlyph/><span>{item.enclosure}</span></div><strong>{item.actor}</strong><span>{item.task}</span></div>
         <div className="ie-boundary" data-active={lens===1}><span className="ie-route" aria-hidden="true">→</span><div className="ie-gate" aria-hidden="true"><i/><i/><i/></div><strong>{item.boundary}</strong></div>
         <div className="ie-target ie-object" data-active={lens===2}><span className="ie-object-label">{lens===0?'Outside the task':lens===1?'Access expands':'Reported impact'}</span><ConsequenceGlyph kind={item.kind}/><strong>{item.target}</strong><span>{lens===0?'Not the assigned target':lens===1?item.reached:item.consequence}</span></div>
         <figcaption>Illustrated stages · not a simulation or scale of harm</figcaption>
-      </figure>
+      </figure>}
       <div className="ie-current" id={`${uid}-account`} aria-live="polite" aria-atomic="true"><h3>{item.headings[lens]}</h3><p>{item.explanations[lens]}</p></div>
+      {isRailway&&<button className="ie-next-moment" type="button" onClick={()=>onSelect({id:item.id,lens:(lens+1)%3})}>{['See what happened →','See what was recovered →','Start the account again ↺'][lens]}</button>}
       <a className="ie-dossier" href={`#/research/${item.id}`}>Follow the complete account <span aria-hidden="true">↗</span></a>
       <div className="ie-evidence"><p><span>Source basis</span>{item.basis}</p><p className="ie-keep-limit"><span>Keep this limit</span>{item.limit}</p><details key={item.id}><summary>Inspect the source and full limits</summary>{'separate' in item&&<p><strong>A separate reported run: </strong>{item.separate}</p>}<p>{study.incident!.evidenceBasis}</p><p>{study.limitation}</p><a href={study.source.url} target="_blank" rel="noreferrer">{study.source.label} ↗</a><small>Source checked {study.reviewedOn}</small></details></div>
     </article>

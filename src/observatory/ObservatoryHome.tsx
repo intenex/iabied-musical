@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { SameAnswerExperiment } from './SameAnswerExperiment.tsx';
 import { WorkshopInvitation } from './WorkshopInvitation.tsx';
-import { LuminousField } from './LuminousField.tsx';
+import { HumanFutureStory } from './HumanFutureStory.tsx';
 import { HomeRouteIllustration } from './HomeRouteIllustration.tsx';
 import './observatory-home.css';
 
@@ -98,7 +98,7 @@ export function ObservatoryHome({ startAtExperiment = false }: { startAtExperime
     });
   }
   return <div className="oh-home">
-    <section className="oh-hero" aria-labelledby="oh-hero-title"><div className="oh-hero-copy"><p className="oh-eyebrow">An original musical</p><h1 id="oh-hero-title">If anyone<br/>{' '}builds it,<br/><em>{' '}everyone dies.</em></h1><p className="oh-hero-lede">Nineteen songs about powerful AI, human hopes, and the future we’re building.</p><p className="oh-hero-story">Come for the story. Decide what you think.</p><a className="oh-watch-musical" href="/#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a><button className="oh-explore-below" onClick={exploreBelow}>Or explore the ideas below <span aria-hidden="true">↓</span></button></div><LuminousField className="oh-hero-art" presentation="story"/></section>
+    <section className="oh-hero" aria-labelledby="oh-hero-title"><div className="oh-hero-copy"><p className="oh-eyebrow">An original musical</p><h1 id="oh-hero-title">If anyone<br/>{' '}builds it,<br/><em>{' '}everyone dies.</em></h1><p className="oh-hero-lede">Nineteen songs about powerful AI, human hopes, and the future we’re building.</p><p className="oh-hero-story">Come for the story. Decide what you think.</p><a className="oh-watch-musical" href="/#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a><button className="oh-explore-below" onClick={exploreBelow}>Or explore the ideas below <span aria-hidden="true">↓</span></button></div><HumanFutureStory className="oh-hero-art"/></section>
     <details className="oh-experiment-disclosure" open={experimentOpen} onToggle={event => setExperimentOpen(event.currentTarget.open)}><summary><span><small>A two-minute experiment</small><strong>Can the same answer hide different rules?</strong></span><span className="oh-disclosure-state"><span>{experimentOpen ? 'Close' : 'Try it'}</span><b aria-hidden="true">+</b></span></summary>
     <section ref={firstExperiment} className="oh-first-experiment" id="oh-first-experiment" aria-labelledby="oh-first-title" tabIndex={-1}><header><p className="oh-eyebrow">Start with one small question</p><h2 id="oh-first-title">Same answer.<br/><em>Different reasons.</em></h2><p>Three programs choose the star. Change one detail to uncover the different rules behind the same answer.</p><span>Two minutes. No background needed.</span>{startAtExperiment && <a className="oh-entry-story" href="/#/show">Watch the musical instead <span aria-hidden="true">↗</span></a>}</header><SameAnswerExperiment/></section>
     <div className="oh-inference"><p>A good answer doesn’t tell you<br/><em>what a machine actually learned.</em></p><a href="#/learn/generalization">Investigate the shortcut <span aria-hidden="true">→</span></a></div>
