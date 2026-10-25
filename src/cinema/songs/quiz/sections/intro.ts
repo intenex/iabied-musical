@@ -89,9 +89,10 @@ const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { 
  *  rode the live head and card anchors, so it fidgeted 2-6 px a frame as the card settled, 16.3-16.6; this is where they
  *  settle, from the camera probe) */
 const I6_MID = new THREE.Vector3(0.238, 1.714, -1.492);
-/** I4: the camera's kick as YES bangs on (m at its peak, forward and down) and its ease (s; round 3: hit() moved it in
- *  one frame, the probe's POP at 12.0) */
-const YES_KICK = { amount: new THREE.Vector3(0, -0.05, 0.08), attack: 0.06, tau: 0.2 };
+/** I4: the camera's dip as YES bangs on (m at its peak, straight down) and its ease (s; round 3: hit() moved it in
+ *  one frame, the probe's POP at 12.0; its forward part stalled the pull-back for 3 frames in 9:16; now a dip from rest
+ *  with a 0.1 s rise, softKick in cam-kick.ts) */
+const YES_KICK = { amount: new THREE.Vector3(0, -0.04, 0), attack: 0.1, tau: 0.25 };
 /** I3: each light bank snaps on with one of the announcer's words (keys of intro-time.ts); the backlight leads its word */
 const BANK_WORDS = { foh: 'quiz', down: 'show', mid: 'ask', up: 'if', back: 'superintelligent' } as const;
 const BACK_LEAD = 0.25;
