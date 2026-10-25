@@ -100,6 +100,15 @@ const BEACH_PEOPLE: { kind: 'lookout' | 'skeptic' | 'w1' | 'w2' | 'w3'; at: THRE
 const W_LEAD = 0.04;
 /** E: the cut from the edgeless board to high over its one lit square comes this long before "now" */
 const NOW_CUT_LEAD = 0.1;
+/** E: in the wide, from this long after "rules" (the 2nd) until the cut on "now", the board's pool goes out
+ *  (down to POOL_LEFT) and the one square's fire comes up, so the close over that square opens dark, exposed
+ *  like the wide and the beach after it (round 2 cut into the full pool: a blown-out cream frame, luma 31 -> 134
+ *  16:9 / 170 9:16, then the pool drained and the pieces shrank over 0.4 s inside the close, read as a dive) */
+const LIGHTS_OUT_FROM = 0.0;
+const POOL_LEFT = 0.08;
+/** E, the close over the lit square (from the cut on "now"): exposure, so the fire-lit squares sit near the wide's
+ *  and the beach's level */
+const NOW_EXPOSURE = { l: 0.42, p: 0.34 };
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
@@ -193,6 +202,7 @@ const section: CinemaSection = {
     const plac = shot === 'L' ? 1 : 0;
     // after "change", the endless board runs out under everything: the other rungs go dark
     const others = 1 - smooth(seg(t, T.change, T.rules2));
+    const lightsOut = smooth(seg(t, T.rules2 + LIGHTS_OUT_FROM, T.now - NOW_CUT_LEAD));
     L.set({
       t,
       sub,
@@ -200,12 +210,12 @@ const section: CinemaSection = {
       chess: { light: on(T.more) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'C' ? seg(t, T.chess, T.chess + CHESS_TREE_DUR) : 0, cage: seg(t, T.understand - 0.3, T.cage), show: shot === 'E' ? others : 1 },
       fog: { light: on(T.rules1) * (shot === 'E' ? others : 1), placard: plac, fog: seg(t, T.hide - 0.4, T.hide + 0.5), show: shot === 'E' ? others : 1 },
       edge: {
-        // as the beach's fire comes up, the board's own pool goes out: one square stays lit
-        light: on(T.than) * (1 - 0.92 * smooth(seg(t, T.now, T.whole2 + 0.15))),
+        // as the beach's fire comes up, the board's own pool goes out: one square stays lit (all in the wide, before the cut)
+        light: on(T.than) * (1 - (1 - POOL_LEFT) * lightsOut),
         placard: plac,
         edge: seg(t, T.change, T.rules2 + 0.4),
         sea: 0,
-        beach: smooth(seg(t, T.now, T.whole2 + 0.1)),
+        beach: lightsOut,
         radius: lerp(2.6, 1.3, seg(t, T.change, T.rules2 + 0.4)),
       },
     });
@@ -293,9 +303,10 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
     }
     // (no handheld shake: the boards hold still, the polish pass's calm-camera rule)
-    const ap = shot === 'T' ? 0.012 : shot === 'E' && t > T.now ? 0.012 : shot === 'W' ? 0 : APERTURE;
+    const ap = shot === 'T' ? 0.012 : shot === 'E' && sub.frameT >= T.now - NOW_CUT_LEAD ? 0.012 : shot === 'W' ? 0 : APERTURE;
     cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);
+    if (shot === 'E' && sub.frameT >= T.now - NOW_CUT_LEAD) cin.grade.exposure = NOW_EXPOSURE[k];
     if (world) {
       // from above: the fire swells so its circle fills its square (as builder D's final), the moon lifts the paper sea
       S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: 1.6, glade: 0.6 });
