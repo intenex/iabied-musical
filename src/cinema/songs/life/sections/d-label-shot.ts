@@ -52,7 +52,13 @@ export const P7_LABEL_X = 5.0;
 const DRIFT = 0.03;
 /** the shot's fixed time base: the hold drifts from HOLD0 (s, the bridge's "frightened") */
 export const HOLD0 = 214.8;
-/** 9:16: when the lens moves on from Lewis's paragraph to the gloss and the AI line (s; the label holds to ≈218.0) */
+/** 9:16: read a label's block groups in turn, cutting between them (READ9_SECOND here, prayer.ts's for the sampler's
+ * label), or hold the whole card in one framing. Round 3: off. The whole card fits the width above the read-along,
+ * and the cut between groups (the same card at the same size) read as the card leaping ~400 px up in one frame,
+ * its last lines left over bare wall (216.8, 234.8) */
+export const READ9_SPLIT = false;
+/** 9:16, READ9_SPLIT only: when the lens moves on from Lewis's paragraph to the gloss and the AI line (s; the label
+ * holds to ≈218.0) */
 const READ9_SECOND = 216.75;
 
 export class LabelShot {
@@ -74,9 +80,11 @@ export class LabelShot {
     const P = cin.portrait;
     const fov = P ? 40 : 30;
     if (P) {
-      // 9:16: the heading and Lewis's paragraph, then the gloss and the AI line, each filling the width
+      // 9:16: the whole card filling the width (READ9_SPLIT: the heading and Lewis's paragraph, then the gloss and
+      // the AI line)
       const n = this.lab.blockCount;
-      const r = readBlocks(this.lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, READ9_SECOND]], t, 0, ft);
+      const steps: [number, number, number][] = READ9_SPLIT ? [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, READ9_SECOND]] : [[0, n - 1, 0]];
+      const r = readBlocks(this.lab, cin, fov, steps, t, 0, ft);
       return { pos: r.pos, target: r.target, fov, focus: r.pos.distanceTo(r.target) };
     }
     const f = this.lab.frameOn({ fov, aspect: cin.aspect, fill: 0.62, offset: [0.02, -0.035] });

@@ -13,7 +13,7 @@ const ss = (a: number, b: number, x: number) => smooth(seg(x, a, b));
 import { SamplerFrame } from './prayer-frame.ts';
 import { SC } from './prayer-sampler.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { LabelShot, LABEL_W, readBlocks } from './d-label-shot.ts';
+import { LabelShot, LABEL_W, readBlocks, READ9_SPLIT } from './d-label-shot.ts';
 
 /**
  * PRAYER (builder D) · 216.72–240.10 · the choir a cappella, then the narrator spoken over a held chord; the key
@@ -28,7 +28,7 @@ import { LabelShot, LABEL_W, readBlocks } from './d-label-shot.ts';
  *                                   at the working cell; a slow push in to the verse
  *   P2  fade → andM − 0.1           "Fade away, forgotten": line 4 goes in, then YEARS PASS in a locked-off
  *                                   time-lapse: the morning sun's patch through the east window slides across it
- *                                   day after day, the needle races through the rest (lines 5–6, the house,
+ *                                   in one slow day (DAYS), the needle races through the rest (lines 5–6, the house,
  *                                   WROUGHT BY…), the colours bleach, dust gathers on the glass
  *   P3  andM → LABEL_AT             "And may humanity live happily ever after": a slow tilt down the faded verse to
  *                                   the little house with the family, their dog and the apple trees, and WROUGHT BY
@@ -59,8 +59,12 @@ const WORD_MAX = 0.9;
 /** "Fade away, forgotten": the time-lapse runs from "forgotten" for this long (s); the needle finishes the rest in RUSH s */
 const LAPSE_LEAD = 0.15;
 const RUSH = 0.85;
-/** how many days pass in the time-lapse, and how faded and dusty it ends (0..1) */
-const DAYS = 6;
+/** how many days (sun crossings) pass in the time-lapse, and how faded and dusty it ends (0..1). Each day is one
+ * swell of light over the sampler, so a day never runs shorter than DAY_MIN (s): photosensitive safety, never three
+ * flashes a second (round 3: 6 days in the 1.5 s lapse swelled the frame's light ~4 times a second, luma jumping
+ * 170 <-> 209; now one slow day: the sun's patch slides across once while the colours bleach and the dust gathers) */
+const DAYS = 1;
+const DAY_MIN = 1.2;
 const FADE_END = 0.55;
 const DUST_END = 0.85;
 /** the sun through the east window during the time-lapse: azimuth sweep (deg, north of east = negative), altitude */
@@ -72,7 +76,8 @@ const LAPSE_SUN: [number, number, number] = [1.15, 0.92, 0.66];
 const LAPSE_EXPOSURE = 0.85;
 /** P3 → P4: when the camera moves to the sampler's label (s before the spoken "But") */
 const LABEL_LEAD = 2.75;
-/** 9:16: the lens moves on to the label's last two blocks this long before "But" (s) */
+/** 9:16: the lens moves on to the label's last two blocks this long before "But" (s); only when d-label-shot's
+ * READ9_SPLIT is on (round 3: off, the whole card is held, it fits above the read-along) */
 const READ9_SECOND = 1.6;
 /** P5: the needle's pierce takes this long from "not"; the pull runs from "nothing." to the hit */
 const PIERCE_DUR = 0.42;
@@ -185,13 +190,14 @@ const section: CinemaSection = {
       stitch: { if: shot === 'P5' ? FRAME.ifSplit * seg(ft, T.nothing + I_FROM_PULL * (T.hit - T.nothing), T.hit) : 0 },
       needle: shot === 'P5' ? { mode: 'pierce', pierce: PIERCE_MAX * ss(T.notS, T.notS + PIERCE_DUR, t), pull: easeInOutCubic(clamp01((t - T.nothing) / Math.max(0.2, T.hit - T.nothing))) } : { mode: 'parked' },
     });
-    // the time-lapse: years of sun and dust (pure functions of the frame time, so the stepped look of a real lapse)
+    // the time-lapse: years of sun and dust (pure functions of the frame time)
     const L = lapse(ft);
     const fadeK = FADE_END * ss(0.05, 0.95, L.k);
     sampler.set({ dust: DUST_END * ss(0.0, 1.0, L.k), fade: fadeK });
     if (shot === 'P2' && L.k > 0 && L.k < 1) {
       // a day: the sun comes round, its patch through the east window slides west across the sampler, then goes
-      const day = L.k * DAYS;
+      const days = Math.max(1, Math.min(DAYS, Math.floor((L.b - L.a) / DAY_MIN)));
+      const day = L.k * days;
       const ph = day - Math.floor(day);
       const az = THREE.MathUtils.degToRad(LAPSE_AZ[0] + (LAPSE_AZ[1] - LAPSE_AZ[0]) * ph);
       const alt = THREE.MathUtils.degToRad(LAPSE_ALT);
@@ -249,9 +255,11 @@ const section: CinemaSection = {
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.003 });
     } else if (shot === 'P4') {
       if (P) {
-        // 9:16: the heading and the prayer, then "Its colours have faded…" and the AI line, each filling the width
+        // 9:16: the whole card filling the width (READ9_SPLIT: the heading and the prayer, then "Its colours have
+        // faded…" and the AI line)
         const n = lab.blockCount;
-        const r = readBlocks(lab, cin, fov, [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]], t, 0, ft);
+        const steps: [number, number, number][] = READ9_SPLIT ? [[0, Math.min(2, n - 1), 0], [Math.min(3, n - 1), n - 1, T.but - READ9_SECOND]] : [[0, n - 1, 0]];
+        const r = readBlocks(lab, cin, fov, steps, t, 0, ft);
         cin.shot(r.pos, r.target, { fov, focus: r.pos.distanceTo(r.target), aperture: 0.003 });
       } else {
         const f = lab.frameOn({ fov, aspect: cin.aspect, fill: 0.74, offset: [0.03, 0.01] });
