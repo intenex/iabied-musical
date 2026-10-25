@@ -32,6 +32,11 @@ import {
  *    default the end of v2, so everything is on the page), tangle (its strength 0..1; default 1).
  * The canvas is the page's own shape, 30 × 38 (w × h), header at the top, THE GAP down the centre column.
  */
+
+/** the cards through the photocopier: a contrast lift, and every stroke thickened by `bold` card cm (a second, multiplied
+ *  pass offset by it), so the typed reports' thin typewriter strokes survive the toner's blur (ch2's scan showed the
+ *  cards blank but for their stamps) */
+const PHOTO_INK = { contrast: 1.3, bold: 0.03 };
 export async function v2PageArt(ctx: SectionCtx, o: PageArtOpts & { t?: number; tangle?: number } = {}) {
   const T = v2Times(ctx);
   const page = await FtPage.create(ctx.cin, { lampBody: false, props: false });
@@ -72,12 +77,17 @@ function addCards(page: FtPage, T: V2Times) {
         const x0 = S.x(HINGE_GAP), y0 = S.y(ROWS[i] + CARD.h / 2);
         c.save();
         // a touch more contrast, so the typed report survives the toner when the page is photocopied
-        c.filter = 'contrast(1.3)';
+        c.filter = `contrast(${PHOTO_INK.contrast})`;
         c.shadowColor = 'rgba(40,28,12,0.4)';
         c.shadowBlur = S.s(0.35);
         c.shadowOffsetX = S.s(0.22);
         c.shadowOffsetY = S.s(0.2);
         c.drawImage(work, x0, y0, S.s(CARD.w), S.s(CARD.h));
+        // and bolder strokes: the card again, multiplied, a hair down and right (the paper stays paper-white to the copier)
+        c.shadowColor = 'transparent';
+        c.globalCompositeOperation = 'multiply';
+        const b = S.s(PHOTO_INK.bold);
+        c.drawImage(work, x0 + b, y0 + b * 0.6, S.s(CARD.w), S.s(CARD.h));
         c.restore();
         // the clear-tape hinge along the line
         c.fillStyle = 'rgba(235,240,245,0.32)';
