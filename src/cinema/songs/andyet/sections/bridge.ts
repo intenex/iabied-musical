@@ -121,6 +121,9 @@ const EASEL_SIDE = 0.62;
 /** S9b: the masks in the "you laughed" insert, and the warm local key that reads their laugh */
 const INSERT_MASKS: GodId[] = ['whale', 'scorpion'];
 const INSERT_KEY = { dist: 1.5, lift: -0.25, color: new THREE.Color(1.0, 0.7, 0.42), power: 4.5, range: 5.5 };
+/** S9b: the insert's slow push (0.2 m) is this far along when it cuts in (round 3). From 0 its first frames sat inside
+ *  the hall's blue shaft of light, which cleared over 0.1 s as the push began: read as a one-frame blend at 150.667 */
+const INSERT_PUSH_FROM = 0.25;
 /** S9–S10: the bad hand draws from "drew" over DRAW_DUR; the redraw runs from "dumb" over REDRAW_DUR */
 const DRAW_DUR = 1.1;
 const REDRAW_DUR = 0.95;
@@ -646,7 +649,7 @@ class Bridge {
     const mTgt = P ? maskRest(INSERT_MASKS[0]).pos.clone().add(V(0, -0.1, 0)) : far.clone().add(V(0, -0.35, 0));
     const cM: Cam = { pos: mpos, tgt: mTgt, fov: P ? 44 : 38, ap: 0.006, focus: mpos.distanceTo(mTgt) * 0.85 };
     let cam = c0;
-    if (this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.felt)));
+    if (this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, lerp(INSERT_PUSH_FROM, 1, smooth(seg(t, T.laughed, T.felt))));
     else if (this.ft >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
     return cam;
   }
