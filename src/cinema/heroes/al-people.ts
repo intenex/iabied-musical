@@ -342,6 +342,14 @@ export const JAW = { max: 0.1 };
  * pose.eyes still overrides.
  */
 export const CROONER_EYES = { rest: 0.84, lift: 0.12, accent: 0.06, blink: 0.19 };
+/**
+ * (r3c) THE CROONER'S SINGING MOUTH. His sculpted smile (specFor › smile 1) already pulls the corners wide, so a wide
+ * or neutral vowel on top of it opened into a stretched slot of teeth: in his close-ups he seemed to grimace through
+ * the words. A crooner sings through soft, rounded lips: while he sings, the lips' spread eases toward `target`
+ * (−1 round … +1 wide) by `round`, fully once the mouth is `full` of the way open (O stays round, A softens, E/I
+ * no longer stretch). The rest mouth between words (MOUTH_REST.smile) is unchanged. Crooner only.
+ */
+export const CROONER_MOUTH = { round: 0.5, target: -0.5, full: 0.5 };
 
 function vowelOf(v: string, after: string): Vowel {
   if (/oo|ew|ue|ui/.test(v)) return 'U';
@@ -693,7 +701,12 @@ export class AlPerson {
       const talk = pose.talk ?? 1;
       const ms = this.syl.length && talk > 0 ? mouthState(this.syl, t, rest) : { o: rest.o, s: rest.s, f: 0, drive: 0 };
       const o = rest.o + (ms.o - rest.o) * talk;
-      const sp = rest.s + (ms.s - rest.s) * talk;
+      let sp = rest.s + (ms.s - rest.s) * talk;
+      if (isCrooner) {
+        const CM = CROONER_MOUTH;
+        const w = Math.min(1, Math.max(0, (o - rest.o) / ((1 - rest.o) * CM.full)));
+        sp += (CM.target - sp) * CM.round * w;
+      }
       // the dither: stratified over the frame's sub-frames (pose.sub), else hashed from the shutter offset
       const fr = pose.sub ? (pose.sub.k + 0.5) / pose.sub.n : pose.frameT !== undefined && tIn !== fT ? hash((tIn - fT) * 9173.1) : 0.5;
       const r2 = pose.sub || tIn !== fT ? (fr * 2.618034 + 0.27) % 1 : 0.5;
