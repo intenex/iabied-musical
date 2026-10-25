@@ -95,6 +95,12 @@ const P_STACK_BOTTOM = 0.755;
 /** E → F: the sheets merge back into one print over this span before "Probes"(1), once the ink has covered all three
  * (r1 took 0.56 s: the sheets' borders flew off in a smear of doubled lines) */
 const MERGE = [1.0, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) − b
+/** E → F: the three sheets' cartouches, seals and route slips leave over this long from the merge's start (r3: fading
+ * across the whole merge, the pale slips greyed into blank bars over the inked sheets) */
+const MERGE_OUT = 0.14;
+/** F: the night print's cartouche prints down with its words over this long from "Probes"(1), as a wipe (r3: its pale
+ * box faded in ahead of the words, a blank grey bar on the night sky for ~8 frames) */
+const NIGHT_CART_IN = 0.9;
 /** F: the camera tilts up into the sky (degrees by 228.0) */
 const TILT = { l: 16, p: 27 };
 /** F: the map key's box (design units) */
@@ -412,7 +418,7 @@ function hudE(ctx: SectionCtx, t: number) {
   const RI = frameInset(cin);
   const EDGE = 3;
   rects.forEach((r, i) => {
-    const a = shown[i] * tri * (i === 0 ? ks : 1);
+    const a = shown[i] * (1 - seg(t, T.probes1 - MERGE[0], T.probes1 - MERGE[0] + MERGE_OUT)) * (i === 0 ? ks : 1);
     if (a <= 0) return;
     c.save();
     c.beginPath();
@@ -467,7 +473,7 @@ function verdict(cin: Cinema, t: number) {
 function hudF(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
   const c = cin.hud;
-  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + 0.9)), sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
+  frame(cin, { title: D_BR.night.cartouche, cartoucheReveal: smooth(seg(t, T.probes1, T.probes1 + NIGHT_CART_IN)), cartoucheWipe: true, sealReveal: seg(t, T.probes1 + 0.6, T.probes1 + 1.0) });
   verdict(cin, t);
   const R = frameInset(cin);
   // what the Earth became (first "Probes", from "every")

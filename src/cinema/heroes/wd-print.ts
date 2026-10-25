@@ -1244,6 +1244,8 @@ export interface FrameOpts {
   night?: boolean;
   /** 0..1 the cartouche printing on */
   cartoucheReveal?: number;
+  /** the cartouche prints down with its words (cartouche()'s wipe) instead of fading in ahead of them */
+  cartoucheWipe?: boolean;
   /** 0..1 the seal stamped */
   sealReveal?: number;
   /** margin width override (design units) */
@@ -1347,12 +1349,19 @@ export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: nu
  * two columns of upright-rotated English text (the main title on the right,
  * the subtitle on the left), laid out with kit/fit.ts.
  */
-export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, lines: [string, string], o: { reveal?: number; alpha?: number; id?: string; night?: boolean } = {}) {
+export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, lines: [string, string], o: { reveal?: number; alpha?: number; id?: string; night?: boolean; wipe?: boolean } = {}) {
   const rv = o.reveal ?? 1;
   if (rv <= 0) return;
   const { x, y, w, h } = box;
   c.save();
-  c.globalAlpha *= (o.alpha ?? 1) * Math.min(1, rv * 1.5);
+  // o.wipe: the slip prints down with its words at full strength (over a dark print, a pale box fading in ahead of
+  // its words reads as a blank grey bar); otherwise the box fades in and the words print down it
+  if (o.wipe) {
+    c.globalAlpha *= o.alpha ?? 1;
+    c.beginPath();
+    c.rect(x - 2, y - 2, w + 4, h * Math.min(1, rv) + 2);
+    c.clip();
+  } else c.globalAlpha *= (o.alpha ?? 1) * Math.min(1, rv * 1.5);
   // slip (printed in a pale yellow block, like the classic title slips)
   c.fillStyle = o.night ? '#2A2622' : '#F3E3B3';
   c.fillRect(x, y, w, h);
@@ -1442,7 +1451,7 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
   const right = o.side !== 'left';
   const cxp = right ? W - m - 26 - cw : m + 26;
   const cyp = m + 26;
-  if (P.cartouche && full) cartouche(c, { x: cxp, y: cyp, w: cw, h: chh }, full, { reveal: o.cartoucheReveal ?? 1, night: o.night, id: `world/print/cartouche-${o.view ?? 'x'}` });
+  if (P.cartouche && full) cartouche(c, { x: cxp, y: cyp, w: cw, h: chh }, full, { reveal: o.cartoucheReveal ?? 1, night: o.night, wipe: o.cartoucheWipe, id: `world/print/cartouche-${o.view ?? 'x'}` });
   if (P.seal) seal(c, cxp + cw / 2, cyp + chh + 24 + cw * 0.3, cw * 0.6, { reveal: o.sealReveal ?? 1 });
   // the margin: the publisher's mark (bottom left) and the edition note (bottom right)
   const by = H - m / 2;
