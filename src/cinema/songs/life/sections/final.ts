@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { LIFE } from '../look.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
-import { mj } from './cam.ts';
+import { mj, picTravel, evenK, cruise } from './cam.ts';
 import { WlFrame, FRAME, type Framing, type FrameState } from '../../../heroes/wl-frame.ts';
 import { Hall, hallWarm, initDawn, hallGrade, dawn, FRAMINGS, panelPoint, panelFrame, PANELS } from '../../../heroes/wl-hall.ts';
 import { eTimes, type ETimes } from './e-time.ts';
@@ -58,8 +58,11 @@ export const SUN_STITCH = 1.6;
 export const REST_STITCH = 2.2;
 /** the camera on the sun line: distance from the stitched sun (m), per aspect, and the slow push over the shot */
 export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
-/** the rise off the frame after the caption has been read: start (s after "win!") and length */
-export const RISE_OFF = { after: 2.6, dur: 4.8 };
+/** the rise off the frame once THE REST IS NOT STITCHED YET is whole: start (s after "win!"; the caption is done at
+ *  REST_STITCH) and length (it comes to rest just before the outro's cut), retimed so the PICTURE moves evenly, with
+ *  jerk-free ramps over `ramp` of its length each side (round 3: a plain ease from the close framing raced at the
+ *  start, 44 px/frame in its first second, then crawled; now an even ~29 px/frame cruise in 16:9) */
+export const RISE_OFF = { after: 2.4, dur: 4.9, ramp: 0.3 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
 export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
 /** the hall wide on the key change: the intro's first image (intro.ts S1) in full morning: low at the west end,
@@ -69,9 +72,11 @@ export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THR
  * a slow push (fraction of the distance), the lens, and how far west of the caption's centre it aims (m: HERE A
  * HOTLINE IS STRUNG sits just west of it) */
 export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
-/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16; 9:16 a few voices across
- * the frame's width, the read-along on the wall under the hem), a slow push */
-export const VOICES_HOLD = { x: 4.0, y: [0.08, 0.1] as [number, number], dist: [0.62, 0.55] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
+/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16), a slow push. 9:16 sits
+ * east of the signing table (round 3: at x 4.0 the table and its signer filled the tall frame above two small voices,
+ * one cut at the edge): two voices whole across the frame's width, plain linen over them, the read-along on the wall
+ * under the hem */
+export const VOICES_HOLD = { x: [4.0, 4.55] as [number, number], y: [0.08, 0.07] as [number, number], dist: [0.62, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
@@ -91,6 +96,8 @@ interface St {
   H: Hanging;
   /** where S3 looks: the un-write caption on Panel 2 (panel-x, y m) */
   holesAt: [number, number];
+  /** the rise off the frame: the picture's travel along it, per aspect (cam.ts picTravel) */
+  riseS?: { P: boolean; S: number[] };
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -235,7 +242,7 @@ const section: CinemaSection = {
         // Panel 2's lower register, where the dead of the expected war lay, held: the living stitched there one after
         // another with their hands raised
         const fr = panelFrame('p2');
-        const target = panelPoint('p2', VOICES_HOLD.x, P ? VOICES_HOLD.y[1] : VOICES_HOLD.y[0]);
+        const target = panelPoint('p2', P ? VOICES_HOLD.x[1] : VOICES_HOLD.x[0], P ? VOICES_HOLD.y[1] : VOICES_HOLD.y[0]);
         const dist = (P ? VOICES_HOLD.dist[1] : VOICES_HOLD.dist[0]) * (1 - VOICES_HOLD.push * mj(seg(u, 0, 2.9)));
         f = F(target.clone().addScaledVector(fr.normal, dist), target, P ? VOICES_HOLD.fov[1] : VOICES_HOLD.fov[0]);
         ap = 0.002;
@@ -291,7 +298,9 @@ const section: CinemaSection = {
         const dEnd = dawn(T.win8 + RISE_OFF.after + RISE_OFF.dur).sunDir;
         const offPos = above.clone().addScaledVector(dEnd, -(P ? 3.4 : 2.6)).add(new THREE.Vector3(0, P ? 0.35 : 0.28, 0));
         const off = F(offPos, offPos.clone().addScaledVector(dEnd, 3).add(new THREE.Vector3(0, -0.12, 0)), P ? 46 : 36);
-        const k = mj(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur));
+        // retimed on the picture's travel (measured once per aspect): even on screen, never racing off the close start
+        if (!st.riseS || st.riseS.P !== P) st.riseS = { P, S: picTravel((k) => mixF(rest, off, k)) };
+        const k = evenK(st.riseS.S, cruise(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur), RISE_OFF.ramp));
         f = mixF(rest, off, k);
         ap = lerp(0.003, 0.0, k);
         break;
