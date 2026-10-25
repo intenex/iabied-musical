@@ -6,7 +6,7 @@ import { SHARED, A_INTRO } from '../copy.ts';
 import { FilmStock, Intertitle, loadFilmFonts, drawCard } from '../../../heroes/al-film.ts';
 import { House, houseGrade, HOUSE } from '../../../heroes/al-house.ts';
 import { AlPerson, armsAt } from '../../../heroes/al-people.ts';
-import { clamp01, seg } from '../../../kit/anim.ts';
+import { clamp01, seg, softHit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
 import { SoundStage } from './intro-set.ts';
@@ -14,13 +14,13 @@ import { YearPad } from './a-calendar.ts';
 
 /**
  * INTRO (0 → 19.95; builder A). THE TRANQUIL, then the crooner's sound short on nitrate (spoken).
- *   H1  0 → 1.62              THE TRANQUIL in the dark from the back rows (WIDE): hats in silhouette, the courtyard
+ *   H1  0 → 1.0               THE TRANQUIL in the dark from the back rows (WIDE): hats in silhouette, the courtyard
  *                              walls under the painted sky; the beam strikes overhead from the booth (BEAM_ON), the
  *                              screen lights behind the tabs, the tabs part (TABS) on the programme card
  *                              (SHARED.house.presents)
- *   H2  1.62 → "Folks," 2.94  from the aisle, the push into the screen while the film's grain, weave and gate take
+ *   H2  1.0 → "Folks," − SHORT_LEAD   from the aisle, the push into the screen while the film's grain, weave and gate take
  *                              over (FILM_IN)
- *   F1  "Folks," → "the"      the sound short: the crooner before a painted drape (intro-set.ts), amber tint;
+ *   F1  → "the"               the sound short: the crooner before a painted drape (intro-set.ts), amber tint;
  *                              he tips his boater on "Folks," and gives a deprecating little wave on "alarmist,"
  *   F2  "the" → "Oh,"         THE PREMISE CARD (SHARED.premise.card), held ≥ 2.5 s (it's ≈ 5 s)
  *   F3  "Oh," → "one!"        close on him: finger and thumb pinched on "teeny"
@@ -40,12 +40,21 @@ const BEAM_ON = 0.42;
 /** the tab curtains part (s) */
 const TABS = { t0: 0.6, t1: 1.8 };
 /** H1, the wide from the back rows (until the cut, s), and H2: from the aisle (z, m), the push into the screen
- *  from the cut to "Folks," */
-const WIDE = { cut: 1.62, pos: new THREE.Vector3(0.7, 4.6, 21.6), tgt: new THREE.Vector3(0, 4.4, -2), ptgt: new THREE.Vector3(0, 3.2, -2), drift: 1.1, fov: 52, pfov: 74 };
+ *  from H1's cut until the cut to the short (SHORT_LEAD before "Folks,") */
+const WIDE = { cut: 1.0, pos: new THREE.Vector3(0.7, 4.6, 21.6), tgt: new THREE.Vector3(0, 4.4, -2), ptgt: new THREE.Vector3(0, 3.2, -2), drift: 1.1, fov: 52, pfov: 74 };
 /** H2's push starts from the aisle at z0 (16:9) / z0P (9:16: nearer, so the narrow frame's push stays a glide; r1's
- *  9:16 push from 13.6 m peaked at 62 px a frame) */
-const DRIFT = { z0: 13.6, z0P: 10.4 };
-/** the film's grain and weave fade in over the push's last stretch (s before "Folks,") */
+ *  9:16 push from 13.6 m peaked at 62 px a frame). (r3: both nearer, 13.6 → 11.5 and 10.4 → 7.6, and H1 cuts to it at
+ *  1.0 s instead of 1.62, so the push is calmer than r2's (camera probe: 16:9 31 → 26 px a frame) though it now ends
+ *  SHORT_LEAD earlier; the tabs finish parting in it. 9:16 (r3): the 4:3 card can't fill the narrow frame without
+ *  losing its sides (r2 pushed until the screen filled the frame's height: "TRANQ… ORY'S TEENY O"), so it pushes
+ *  from z0P to `endP` m from the screen, where the title just fits the frame's width, the house above and below:
+ *  the card stays legible and the push is short and calm (r2 56 px a frame) */
+const DRIFT = { z0: 11.5, z0P: 10.7, endP: 10.5 };
+/** (r3) the cut to the sound short comes this long before "Folks," (s): the first line's read-along pre-rolls 0.4 s
+ *  before its first word, and in r2 (a cut on "Folks,") it arrived over the programme card's credits ("a TEENY-TONE
+ *  programme / introduced by THE CROONER", 2.5–2.9); now it arrives on him */
+const SHORT_LEAD = 0.5;
+/** the film's grain and weave fade in over the push's last stretch (s before the cut to the short) */
 const FILM_IN = 0.75;
 /** the house lights: up at the start, down (dim) as the projector strikes */
 const HOUSE_LIGHTS = { up: 0.32, dim: 0.05 };
@@ -57,8 +66,11 @@ const TINY = { lead: 0.06, out: 0.36 };
 const PAD_LAND = { off: 0.0, step: 0.26 };
 /** the reel cards flash for this many film frames on "history's" and "full" */
 const FLASH_FRAMES = 4;
-/** "Maestro!": the cut comes this long before the word; the snap lands this long after it (s) */
-const MAESTRO = { lead: 0.16, snap: 0.12 };
+/** "Maestro!": the cut comes this long before the word; the snap lands this long after it (s); (r3) the band's hit
+ *  dips the camera this far (m) once and it settles (r2 shook it: a 10 Hz decaying sine, 0.012 m) */
+const MAESTRO = { lead: 0.16, snap: 0.12, dip: 0.007 };
+/** (r3) the last leaf's slap on "ones." dips the pad camera this far (m) once and it settles (r2 shook it at 8 Hz) */
+const PAD_SLAP = 0.0025;
 /** the pinch on "teeny": the hand starts up this long before the word (s) */
 const PINCH_LEAD = 0.62;
 /** the iris closes on his smile over [IRIS.t0, IRIS.t1] (s after "Maestro!" ends) */
@@ -84,8 +96,8 @@ const PAD_AT = new THREE.Vector3(0, 0, -120);
 
 type Shot = 'house' | 'short' | 'premise' | 'pinch' | 'tiny' | 'pad' | 'maestro';
 function shotAt(ft: number): { id: Shot; t0: number } {
-  if (ft < T.folks) return { id: 'house', t0: 0 };
-  if (ft < T.the) return { id: 'short', t0: T.folks };
+  if (ft < T.folks - SHORT_LEAD) return { id: 'house', t0: 0 };
+  if (ft < T.the) return { id: 'short', t0: T.folks - SHORT_LEAD };
   if (ft < T.oh - PREMISE_OUT) return { id: 'premise', t0: T.the };
   if (ft < T.one - TINY.lead) return { id: 'pinch', t0: T.oh - PREMISE_OUT };
   if (ft < T.why + TINY.out) return { id: 'tiny', t0: T.one - TINY.lead };
@@ -187,12 +199,12 @@ const section: CinemaSection = {
         const tg0 = new THREE.Vector3(0, HOUSE.screen.cy - 0.6, HOUSE.screen.z);
         // where the screen fills the frame (16:9: its width; 9:16: its height)
         const half = (fov * Math.PI) / 360;
-        const dFill = portrait ? HOUSE.screen.h / 2 / Math.tan(half) : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
+        const dFill = portrait ? DRIFT.endP / 0.94 : HOUSE.screen.w / 2 / (Math.tan(half) * cin.aspect);
         const p1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z + dFill * 0.94);
         const tg1 = new THREE.Vector3(0, HOUSE.screen.cy, HOUSE.screen.z);
         // the push into the screen: eased in and out, arriving softly as the screen fills the frame, so the film takes
         // over without a lurch (r1 accelerated into the cut: up to 35 px a frame in 16:9, 60 in 9:16)
-        const u = clamp01((t - WIDE.cut) / (T.folks - WIDE.cut));
+        const u = clamp01((t - WIDE.cut) / (T.folks - SHORT_LEAD - WIDE.cut));
         const e = minJerk(u);
         const pos = p0.clone().lerp(p1, e);
         pos.y += Math.sin(e * Math.PI) * 0.6;
@@ -201,7 +213,7 @@ const section: CinemaSection = {
       }
       houseGrade(cin, { exposure: 1.05, bloom: 0.5 });
       // the film takes over as the screen fills the frame
-      const kf = seg(ft, T.folks - FILM_IN, T.folks);
+      const kf = seg(ft, T.folks - SHORT_LEAD - FILM_IN, T.folks - SHORT_LEAD);
       if (kf > 0) film.look(cin, sub, { grade: false, grain: kf, wear: kf, weave: kf, flicker: kf, gate: kf, hotspot: kf * 0.7, splices: false });
       else film.look(cin, sub, { on: false });
       return;
@@ -230,8 +242,8 @@ const section: CinemaSection = {
       const at = PAD_AT;
       const pos = new THREE.Vector3(at.x + 0.02, at.y + (portrait ? 0.78 : 0.56) - 0.06 * u, at.z + (portrait ? 0.34 : 0.3) - 0.04 * u);
       const tgt = new THREE.Vector3(at.x, at.y, at.z - 0.025 + (portrait ? 0.03 : 0));
-      // the slap of the last leaf kicks the camera a hair
-      const slap = t > T.ones ? Math.exp(-(t - T.ones) * 10) * Math.sin((t - T.ones) * 50) * 0.004 : 0;
+      // the slap of the last leaf dips the camera a hair, once (softHit: eased in, settling)
+      const slap = -PAD_SLAP * softHit(t, T.ones, 0.12, 0.035);
       cin.shot(pos.add(new THREE.Vector3(0, slap, 0)), tgt, { fov: portrait ? 48 : 34, aperture: 0.004, focus: pos.distanceTo(tgt) });
       cin.scene.background = new THREE.Color(0x020202);
       film.look(cin, sub, { tint: 'sepia', cut: shot.t0, wear: 1.1, cueAt: T.reel1, weave: 1.4 });
@@ -276,9 +288,9 @@ const section: CinemaSection = {
       tgt = new THREE.Vector3(0.06, portrait ? 1.52 : 1.6, 0);
       fov = portrait ? 46 : 30;
     } else {
-      // "Maestro!": a jolt as the band hits on the snap
+      // "Maestro!": the band hits on the snap: one small eased dip that settles (no shake)
       const ts = T.maestro + MAESTRO.snap;
-      const jolt = t > ts ? Math.exp(-(t - ts) * 9) * Math.sin((t - ts) * 60) * 0.012 : 0;
+      const jolt = -MAESTRO.dip * softHit(t, ts, 0.14, 0.035);
       const u = minJerk(seg(t, shot.t0, T.maestroEnd + IRIS.t1));
       pos = new THREE.Vector3(-0.1, 1.6 + jolt, 2.05 - 0.25 * u);
       tgt = new THREE.Vector3(0.02, portrait ? 1.45 : 1.52, 0);
