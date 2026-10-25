@@ -256,8 +256,11 @@ const section: CinemaSection = {
     S.stamper.update({ t, at: Infinity });
     F.poseRewind(t, s.rewindAt, T.rewind, shot === 'F3');
     // the hook on the AFTER side (the held "First … try!") and the big stamp across the photocopy
+    const hookOn = t >= T.ft - 0.3 && (shot === 'F5' || shot === 'F6');
     F.hookAfter.update({ t, at: c.hookFt });
-    F.hookAfter.group.visible = t >= T.ft - 0.3 && (shot === 'F5' || shot === 'F6');
+    F.hookAfterP.update({ t, at: c.hookFt });
+    F.hookAfter.group.visible = hookOn && P === 'l';
+    F.hookAfterP.group.visible = hookOn && P === 'p';
     const nob = T.tags[0].nobody;
     F.stampAfter.update({ t, at: nob });
     F.stamperAfter.update({ t, at: nob, hold: 0.14, rise: 0.4 });

@@ -771,6 +771,8 @@ export class ZineSheet {
 }
 
 // ================================================================ the ransom-note hook
+/** a stacked ransom word's line pitch (× the letter height): RansomWord.create's `stack` */
+const STACK_PITCH = 1.2;
 const FACES: { family: string; weight: number; italic?: boolean; stretch?: string; size: number }[] = [
   { family: 'Fraunces', weight: 900, size: 1.0 },
   { family: 'Big Shoulders Display', weight: 900, size: 1.15 },
@@ -853,7 +855,9 @@ export class RansomWord {
   height = 0;
   private letters: { mesh: THREE.Mesh; shadow: THREE.Mesh; home: THREE.Vector3; rot: number; spin: number }[] = [];
   private chars: string[] = [];
-  static async create(cin: Cinema, text: string, o: { height?: number; seed?: number } = {}) {
+  /** `stack`: each word on its own line, centred, the later words nearer the reader (+z) by `stackPitch` × height
+   *  (a narrow 9:16 frame); the letters keep their order, so the same landing times drive them */
+  static async create(cin: Cinema, text: string, o: { height?: number; seed?: number; stack?: boolean } = {}) {
     await chorusReady();
     const w = new RansomWord();
     const H = o.height ?? 0.05;
@@ -863,10 +867,24 @@ export class RansomWord {
     const gap = H * 0.08;
     const items = w.chars.map((ch, i) => (ch === ' ' ? null : scrapCanvas(ch, i, seed)));
     const widths = items.map((it) => (it ? H * 0.8 * it.scale : H * 0.45));
-    w.width = widths.reduce((a, b) => a + b, 0) + gap * (w.chars.length - 1);
-    let x = -w.width / 2;
+    // each letter's line, and each line's width (stacked: the space between words starts a new line)
+    const line: number[] = [];
+    let li = 0;
+    w.chars.forEach((ch) => {
+      if (o.stack && ch === ' ') li++;
+      line.push(li);
+    });
+    const nLines = li + 1;
+    const lineW = Array.from({ length: nLines }, (_, k) => {
+      const ix = w.chars.map((_, i) => i).filter((i) => line[i] === k && (!o.stack || items[i]));
+      return ix.reduce((a, i) => a + widths[i], 0) + gap * Math.max(0, ix.length - 1);
+    });
+    w.width = Math.max(...lineW);
+    let x = -lineW[0] / 2;
     items.forEach((it, i) => {
       const ww = widths[i];
+      if (i > 0 && line[i] !== line[i - 1]) x = -lineW[line[i]] / 2;
+      const lz = (line[i] - (nLines - 1) / 2) * STACK_PITCH * H;
       if (it) {
         const hh = H * it.scale;
         const geo = new THREE.PlaneGeometry(ww, hh);
@@ -875,10 +893,11 @@ export class RansomWord {
         const mesh = new THREE.Mesh(geo, mat);
         const sh = contactShadow(ww, hh, 0.35);
         w.group.add(sh, mesh);
-        const home = new THREE.Vector3(x + ww / 2, 0.0008 + i * 0.00005, it.dy * H);
+        const home = new THREE.Vector3(x + ww / 2, 0.0008 + i * 0.00005, lz + it.dy * H);
         w.letters.push({ mesh, shadow: sh, home, rot: it.rot, spin: (hash(seed + i * 3.3) - 0.5) * 1.4 });
       } else w.letters.push(null as never);
-      x += ww + gap;
+      // (stacked, the space only breaks the line)
+      if (it || !o.stack) x += ww + gap;
     });
     w.letters = w.letters.filter(Boolean);
     return w;

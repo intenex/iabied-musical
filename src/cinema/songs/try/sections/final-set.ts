@@ -40,10 +40,17 @@ export const FPLACE = {
   aiTo: new THREE.Vector3(0.32, 0.055, 0.8),
   /** THE GAP standing up off the desk beside the AI's path */
   post: new THREE.Vector3(0, 0, 0.86),
-  /** the AFTER side's hook and stamp (in front of the right counter) */
-  hookAfter: new THREE.Vector3(0.17, 0, 0.73),
+  /** the AFTER side's hook and stamp (in front of the right counter; HOOK_AFTER has the hook's size and its 9:16 place) */
+  hookAfter: new THREE.Vector3(0.134, 0, 0.73),
   stampAfter: new THREE.Vector3(0.24, 0, 0.47),
 };
+
+/**
+ * The AFTER side's ransom FIRST TRY! (F5/F6, the held "First … try!"): its letter height (m) in 16:9, sized so the whole
+ * word fits F5's frame (at 0.045 the Y and ! ran off the right edge); in 9:16 it stacks FIRST over TRY! (`hP`, centred
+ * under the lens at `atP`), since one line was twice the narrow frame's width and cut at both edges.
+ */
+export const HOOK_AFTER = { h: 0.035, hP: 0.042, atP: new THREE.Vector3(0.14, 0, 0.73) };
 
 /** the pad counters' steel for the end card: env reflection strength, a tone multiplier on its colour, and the
  *  least roughness / most metalness it may have */
@@ -231,6 +238,8 @@ export class FinalSet {
   aiGlow!: THREE.Sprite;
   post!: THREE.Group;
   hookAfter!: RansomWord;
+  /** the same hook stacked on two lines, for 9:16 */
+  hookAfterP!: RansomWord;
   stampAfter!: StampMark;
   stamperAfter!: Stamper;
   stampPage!: StampMark;
@@ -284,10 +293,13 @@ export class FinalSet {
     F.root.add(F.post);
 
     // the AFTER side: the hook again, a NOBODY stamp on the desk
-    F.hookAfter = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.045, seed: 23 });
+    F.hookAfter = await RansomWord.create(cin, CHORUS_KIT.hook, { height: HOOK_AFTER.h, seed: 23 });
     F.hookAfter.group.position.copy(FPLACE.hookAfter);
     F.hookAfter.group.rotation.y = -0.08;
-    F.root.add(F.hookAfter.group);
+    F.hookAfterP = await RansomWord.create(cin, CHORUS_KIT.hook, { height: HOOK_AFTER.hP, seed: 23, stack: true });
+    F.hookAfterP.group.position.copy(HOOK_AFTER.atP);
+    F.hookAfterP.group.rotation.y = -0.05;
+    F.root.add(F.hookAfter.group, F.hookAfterP.group);
     // (narrower than the sheet: it lands on the poster's lower third, final.ts STAMP_AFTER)
     F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: STAMP_AFTER_W, seed: 31, rot: 0.12 });
     F.stampAfter.mesh.position.copy(FPLACE.stampAfter).setY(0.0007);
