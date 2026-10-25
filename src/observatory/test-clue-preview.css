@@ -71,14 +71,18 @@
 @media(forced-colors:active){.tcp-preview>svg{forced-color-adjust:none}.ob-app[data-theme=optical] .tcp-trace-steps button,.ob-app[data-theme=optical] .tcp-inputs button,.tcp-readout>div{border-color:ButtonText;color:ButtonText;background:ButtonFace}.ob-app[data-theme=optical] .tcp-trace-steps button[aria-pressed=true]{color:HighlightText;border-color:Highlight;background:Highlight}.tcp-trace-steps button>span,.tcp-trace-steps button[aria-pressed=true]>span{border-color:currentColor;color:inherit;background:transparent}.tcp-preview .tcp-trace-description,.tcp-result>span,.tcp-result p,.tcp-readout strong{color:CanvasText}}
 
 /* Keep the mechanism legible instead of shrinking four columns onto a phone. */
-.tcp-preview>.tcp-scene-tall{display:none}
+.tcp-mechanism>.tcp-scene-tall{display:none}
+.tcp-mechanism{max-width:620px;margin:10px auto 0}
+.tcp-preview :is(.tcp-trace-source,.tcp-trace-comparison){margin:8px 0 14px;color:#a9c1ca;font-size:14px;line-height:1.65;max-width:75ch}
+.tcp-preview .tcp-trace-comparison{padding-top:10px;border-top:1px solid #a5bac526}
 .tcp-preview :is(.tcp-intro span,.tcp-readout,.tcp-readout strong,.tcp-readout .tcp-readout-clue,.tcp-result p,.tcp-foot p,.tcp-trace>summary,.tcp-preview .tcp-trace-description){font-size:14px}
 .tcp-preview .tcp-result>span{font-size:12px;line-height:1.6}
 .ob-app[data-theme=optical] .tcp-preview :is(.tcp-inputs button,.tcp-trace-steps button,.tcp-playback button){font-size:14px}
 .tcp-inputs button span{font-size:12px}
 @media(max-width:680px){
-  .tcp-preview>.tcp-scene-wide{display:none}
-  .tcp-preview>.tcp-scene-tall{display:block}
+  .tcp-mechanism>.tcp-scene-wide{display:none}
+  .tcp-mechanism>.tcp-scene-tall{display:block}
+  .tcp-mechanism{max-width:300px}
   .tcp-preview svg :is(.tcp-clue-label,.tcp-feature-name,.tcp-specimen-label,.tcp-output-name,.tcp-rule-copy){font-size:17px}
   .tcp-trace-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .ob-app[data-theme=optical] .tcp-trace-steps button{flex-direction:row;align-items:center;padding:8px;font-size:14px}
@@ -88,8 +92,8 @@
 .tcp-trace-transport{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:12px;color:#bdd3d7}
 .ob-app[data-theme=optical] .tcp-trace-transport button{min-height:44px;font:14px var(--ob-sans);padding:8px 12px;background:#17313b;border:1px solid #a6c4c357;border-radius:5px;color:#ebdfc5;cursor:pointer}
 @media(min-width:960px){
- .oh-home .oh-question-art .tcp-preview>.tcp-trace{grid-column:2;grid-row:4;margin:12px 0}
- .oh-home .oh-question-art .tcp-preview>.tcp-result{grid-row:5}
- .oh-home .oh-question-art .tcp-preview>svg{grid-row:2 / 6}
- .oh-home .oh-question-art .tcp-preview>.tcp-foot{grid-row:6}
+ .oh-home .oh-question-art .tcp-preview>.tcp-parcel-scene{grid-column:1;grid-row:2 / 6;margin:0 0 8px}
+ .oh-home .oh-question-art .tcp-preview>.tcp-trace{grid-column:1 / -1;grid-row:6;margin:22px 0 0;padding-top:5px;border-top:1px solid #a5bac526}
+ .oh-home .oh-question-art .tcp-preview>.tcp-result{grid-column:2;grid-row:4;margin:18px 0 0}
+ .oh-home .oh-question-art .tcp-preview>.tcp-foot{grid-column:2;grid-row:5;margin:16px 0 0;align-self:start}
 }

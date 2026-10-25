@@ -1881,3 +1881,26 @@ Three fresh GPT-6.1 Sol reviewers checked model arithmetic, educational/visual c
 - Reduced motion, hidden/offscreen behavior, and probe/rule changes during a learning replay are source-reviewed where no runtime receipt exists. No physical-device, independent novice-user study, or comprehensive assistive-technology acceptance is claimed.
 
 This is an accepted construction increment, not a claim that the entire active goal is perfect or complete. Canonical preview, release identity and exact-path cleanup evidence are retained alongside the QA records.
+
+
+## Wave 87 — Parcels, people and a delivered dinner (26 October 2026)
+
+Continues the active broad goal after the accepted wave 86. A read-only GPT-6.1 Sol scout identified Test, Decide and the argument's main courier picture as the next places where concrete objects could replace foreground abstraction. Three disjoint Sol builders and three fresh independent critics handled those scopes. Nine product files changed; musical/cinema/audio/song/render/playback source, models, providers, dependencies and hosted jobs were untouched.
+
+### Visible changes
+
+- Test: two parcel sorters now show the same parcel's stamp and wrapper. Changing one clue moves only the affected rule's parcel between Accept and Reject shelves. All four authored truth-table states remain exact. The wire/rule diagram is optional. Replay and pause are deliberate, finite motion; the text explicitly says these are two hand-written rules, with no training or model inference.
+- Decide: a family waits at the origin, a walker follows the chosen route's exact SVG geometry, and people sit/play in the park where the hypothetical proposal preserves it. If neither site fits, no walker leaves and both proposals stay unbuilt. Dashed proposals, would/propose language and authored-world limits distinguish the illustration from real construction or urban-planning predictions.
+- Argument: the calculated 7 × 5 courier world is now a neighborhood with physical walls, a gatekeeper, a courier carrying hot dinner, a large family dining room and a point counter. The meal visibly transfers to the calculated destination; blocked/counter cases cannot feed the family. An optional grid exposes the underlying cells. The unfinished bridge and explicit boundary between a missed delivery and the book's real-world conclusion remain.
+
+### Gauntlet corrections and fresh evidence
+
+- Independent review found mobile sorter labels too small; mobile machine labels now use 22 SVG units and shelf labels 25 with a bounded positional offset. Final actual 320/390 viewport pixels pass review. The courier's trail now follows exact cumulative pixel distance, fixing its lead around non-square grid edges. A minor full/empty table article was corrected.
+- Isolated TypeScript plus Vite build passes. The existing protected-cinema chunk/import warnings remain outside the scope. All 12 focused Test/Decide/courier model tests pass; critics separately checked the truth table and proposal combinations.
+- Actual browser receipts establish all four parcel result states, only the affected lane moving, exact pause preservation/resume, and optional trace steps 0 through 3 without changing rule results.
+- All ten Decide UI combinations match the model; presence of the walker, family and park users matches the chosen hypothetical result. Paused transforms remain identical and resume advances. Desktop and actual 320/390 CSS viewport scenes and optional checks were reviewed.
+- Courier receipts and pixels cover delivery, wrong-goal counter, direct wall blockage, closed gate, grid toggle, and crossing the gate. All four autoplay questions reach their outcome; measured first three dwells are 4295/4302/4307 ms. Q4 pause preserves courier/meal exactly, then resumes Q4 to completion. The 320 px conclusion and unfinished bridge remain readable. These are browser viewport tests, not physical-device evidence.
+- 29 routes explicitly reloaded from fresh documents at 1280 px: no fallback or horizontal overflow. All 55 observed asset URLs return 200 and match the candidate. Captured browser error log is empty.
+- Reduced-motion, hidden/offscreen/unmount, forced-colors and assistive-technology paths remain source-reviewed where no actual runtime receipt was collected. No novice study, comprehensive accessibility acceptance or overall perfection claim is made.
+
+Three independent reports, receipts, accepted screenshots, exact source manifest/hashes, canonical verification, release identity and cleanup evidence are retained under `out/observatory-qa/eighty-seventh/`. This is another accepted increment; the broader goal remains active.

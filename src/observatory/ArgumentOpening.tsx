@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ARGUMENT_CLAIMS} from './content.ts';
 import './argument-opening.css';
-import {courierExample,courierScenario,type Cell,type CourierScenario} from './argument-courier-model.ts';
+import {courierExample,courierScenario,type CourierScenario} from './argument-courier-model.ts';
+import {CourierNeighborhood} from './CourierNeighborhood.tsx';
 
 const steps = [
   {label:'Ability',title:'Could a machine make better plans than us?',claim:'beyond-human',related:['feedback'],
@@ -69,29 +70,16 @@ function CourierExample({step,alternative,onAlternative,visible,reduced,scenario
     if(reduced){setProgress(1);progressRef.current=1;return;}
     if(progressRef.current>=1){progressRef.current=0;setProgress(0);}setRunning(true);
   }
-  const cell=(c:Cell)=>[34+c[0]*44,27+c[1]*44];
   const currentProgress=activeScenario===runKey?progress:0;
-  const segment=currentProgress*(route.length-1),i=Math.min(route.length-1,Math.floor(segment)),fraction=segment-i;
-  const from=cell(route[i]),to=cell(route[Math.min(route.length-1,i+1)]);
-  const parcel=[from[0]+(to[0]-from[0])*fraction,from[1]+(to[1]-from[1])*fraction];
-  const path=route.map(c=>cell(c).join(',')).join(' '),complete=hasRun&&currentProgress===1;
+  const complete=hasRun&&currentProgress===1;
   const delivered=complete&&model.reached&&model.targetKind==='people';
   const outcome=complete?delivered?'Dinner reaches the family.':model.reached?'The family is still waiting.':'The delivery stops.':hasRun?running?'Dinner is on the road.':'The delivery is paused.':'A family is waiting for dinner.';
   return <div className="ao-courier" data-scenario={scenarioKey} data-running={running} data-complete={complete} data-target={model.targetKind==='people'?'people':'points'} data-reached={model.reached}>
     {!scenario&&<><p className="ao-example-label">An invented story · a dinner delivery</p><p className="ao-story">{example.story}</p></>}
     {!scenario&&<div className="ao-example-choices" role="group" aria-label={example.question}>{example.choices.map((choice,n)=><button key={choice} aria-pressed={alternative===Boolean(n)} onClick={()=>onAlternative(Boolean(n))}>{choice}</button>)}</div>}
     <p className="ao-instruction">Its instruction: <strong>{model.targetKind==='people'?'take dinner to the family.':'take dinner to the point counter.'}</strong></p>
-    <div className="ao-world"><svg viewBox="0 0 332 230" role="img" aria-label={`Invented dinner delivery map. ${model.closed?'Gate closed':'Gate open'}. Instruction: ${model.targetKind==='people'?'deliver dinner to the family at home':'take dinner to the point counter'}. ${complete?model.reached?'Destination reached.':'Route blocked.':'Run the example to follow its route.'}`}>
-
-      {Array.from({length:35},(_,n)=>{const c:Cell=[n%7,Math.floor(n/7)],[x,y]=cell(c);return <rect key={n} x={x-20} y={y-20} width="40" height="40" rx="5" className={(c[0]===1&&c[1]===2)||(c[0]===3&&c[1]!==2)?'ao-wall':'ao-square'} fill="#1a2739"/>;})}
-      <polyline points={path} className="ao-courier-route"/><polyline points={path} className="ao-courier-travel" pathLength="1" strokeDasharray="1" strokeDashoffset={1-currentProgress}/><circle cx="34" cy="115" r="16" className="ao-start-position"/>
-      <g className={`ao-gate ${model.closed?'is-closed':''}`} transform="translate(166 115)"><path d="M-20-20V20M20-20V20"/><path className="ao-gate-leaf" d={model.closed?'M-20-16H20M-20 0H20M-20 16H20':'M-20-16-31-25M-20 0-31-9M-20 16-31 7'}/></g>
-      <g transform="translate(298 27)" className={`ao-destination ao-people ${delivered?'is-reached':''}`}><path className="ao-home" d="m-20-1 20-19L20-1M-16-4V19H16V-4"/><circle cx="-6" cy="1" r="4"/><circle cx="6" cy="5" r="3"/><path d="M-13 17v-6q0-6 7-6t7 6v6M1 17v-4q0-5 5-5t5 5v4"/></g>
-      <g transform="translate(298 203)" className={`ao-destination ao-points ${complete&&model.reached&&model.targetKind==='points'?'is-reached':''}`}><circle r="18"/><path d="m0-11 3 7 8 1-6 6 1 8-6-4-7 4 2-8-6-6 8-1Z"/></g>
-      <g transform={`translate(${parcel[0]+(complete&&model.reached?14:0)} ${parcel[1]+(complete&&model.reached?14:0)}) scale(${complete&&model.reached?.55:1})`} className="ao-parcel"><circle r="14"/><path d="M-7-6H7V7H-7ZM-7-6 0-2 7-6M0-2V7"/></g>
-      {complete&&!model.reached&&<g transform={`translate(${parcel[0]} ${parcel[1]})`} className="ao-stop"><circle r="20"/><path d="M-7-7 7 7M7-7-7 7"/></g>}
-    </svg><div className="ao-world-key"><span><i className="ao-blue"/>Family at home</span><span><i className="ao-gold"/>Point counter</span><span><i className="ao-grey"/>Wall</span><span><i className="ao-blue"/>Gate {model.closed?'closed':'open'}</span></div></div>
-    <div className="ao-run"><button onClick={run}>{running?'Pause courier':hasRun&&progress>0&&progress<1?'Continue courier':hasRun?'Run again':'Run this example'}<span aria-hidden="true">{running?'Ⅱ':'→'}</span></button><div className="ao-family-outcome" data-delivered={delivered} role="status"><svg viewBox="0 0 86 70" aria-hidden="true"><path className="ao-room" d="M4 63V25L43 4l39 21v38"/><circle cx="19" cy="29" r="6"/><path d="M10 57V43q0-9 9-9t9 9v14"/><circle cx="67" cy="35" r="5"/><path d="M59 57V47q0-7 8-7t8 7v10"/><path className="ao-table" d="M28 47h30M32 47v16M54 47v16"/><ellipse className="ao-dinner-plate" cx="43" cy="44" rx="10" ry="3"/>{delivered?<><path className="ao-meal" d="M36 41q7-13 14 0ZM39 31v-5M46 30v-5"/><path className="ao-smile" d="M16 30q3 3 6 0M65 36q2 2 4 0"/></>:<path className="ao-empty-plate" d="M39 44h8"/>}</svg><div><strong>{outcome}</strong><p>{complete?resultOverride??example.result[Number(alternative)]:hasRun?running?'Following the instruction above…':'Run again or continue when you are ready.':example.question}</p></div></div></div>
+    <div className="ao-world"><CourierNeighborhood model={model} progress={currentProgress} complete={complete} hasRun={hasRun}/></div>
+    <div className="ao-run"><button onClick={run}>{running?'Pause courier':hasRun&&progress>0&&progress<1?'Continue courier':hasRun?'Run again':'Run this example'}<span aria-hidden="true">{running?'Ⅱ':'→'}</span></button><div className="ao-family-outcome" data-delivered={delivered} role="status"><strong>{outcome}</strong><p>{complete?resultOverride??example.result[Number(alternative)]:hasRun?running?'Following the instruction above…':'Run again or continue when you are ready.':example.question}</p></div></div>
     <details className="ao-toy-rules"><summary>How this invented task works</summary><p>{scenario?'The same grid combines route search, an assigned destination and a gate. Change one assumption at a time; every route is calculated under that rule.':example.rule} The dinner story and rules are authored for this illustration. Routes and outcomes are calculated from this small grid. This is not a test of a real AI.</p></details>
   </div>;
 }

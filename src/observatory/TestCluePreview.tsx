@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useHomeMotion } from './home-motion.ts';
+import { TestSortingScene } from './TestSortingScene.tsx';
 import { changeTestClue, describeTestClueChange, initialTestClueExperiment, testClueVerdict, testSpecimenName, type TestClue, type TestSpecimen } from './test-clue-model.ts';
 import './test-clue-preview.css';
 
@@ -61,18 +62,23 @@ function ClueScene({id,current,changedClue,step,description,vertical=false}:{id:
   </svg>;
 }
 
-/** Two inspectable, authored rules. Neither rule is trained. */
+/** A sorting desk makes two inspectable, authored rules tangible. Neither rule is trained. */
 export function TestCluePreview() {
   const id = `clue-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [experiment, setExperiment] = useState(initialTestClueExperiment);
   const [step, setStep] = useState(3);
   const [playing, setPlaying] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
+  const [sortRun, setSortRun] = useState({ sequence: 0, moving: false, replay: false });
+  const [sortProgress, setSortProgress] = useState(1);
+  const [sortPaused, setSortPaused] = useState(false);
+  const sortElapsed = useRef(0);
   const motion = useHomeMotion<HTMLDivElement>();
   const traceRef = useRef<HTMLDetailsElement>(null);
   const { current, previous, changedClue } = experiment;
   const agrees = current.star === current.gold;
   const changeDescription = describeTestClueChange(experiment);
+  const sortRunning = sortRun.moving && motion.running && !sortPaused;
   const traceDescription = [
     `Start with one ${testSpecimenName(current)}. Both rules receive the same example.`,
     `The shape rule reads only ${current.star ? 'star' : 'circle'}. The color rule reads only ${current.gold ? 'gold' : 'teal'}.`,
@@ -85,11 +91,34 @@ export function TestCluePreview() {
     return () => window.clearTimeout(timer);
   }, [playing, motion.running, step]);
   useEffect(() => { if (step === 3) setPlaying(false); }, [step]);
-  useEffect(() => { if (motion.reduced) { setPlaying(false); setStep(3); } }, [motion.reduced]);
+  useEffect(() => { if (motion.reduced) { setPlaying(false); setStep(3); setSortRun(value => ({ ...value, moving: false })); setSortProgress(1); } }, [motion.reduced]);
+  useEffect(() => {
+    if (!sortRunning || motion.reduced) return;
+    let frame = 0;
+    let previousTime: number | null = null;
+    const advance = (now: number) => {
+      if (previousTime !== null) sortElapsed.current += Math.min(now - previousTime, 80);
+      previousTime = now;
+      const progress = Math.min(sortElapsed.current / 1150, 1);
+      setSortProgress(progress);
+      if (progress === 1) setSortRun(value => ({ ...value, moving: false }));
+      else frame = requestAnimationFrame(advance);
+    };
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, [sortRunning, sortRun.sequence, motion.reduced]);
+  function startSorting(replay: boolean) {
+    sortElapsed.current = 0;
+    setSortProgress(motion.reduced ? 1 : 0);
+    setSortPaused(false);
+    setSortRun(value => ({ sequence: value.sequence + 1, moving: !motion.reduced, replay }));
+    setPlaying(false);
+  }
   function change(clue: TestClue) {
     setExperiment(value => changeTestClue(value, clue));
     setStep(3);
     setPlaying(false);
+    startSorting(false);
   }
   function frameTrace() {
     requestAnimationFrame(() => {
@@ -99,6 +128,8 @@ export function TestCluePreview() {
     });
   }
   function play() {
+    setSortRun(value => ({ ...value, moving: false }));
+    setSortProgress(1);
     if (!traceOpen) {
       setTraceOpen(true);
       requestAnimationFrame(() => {
@@ -112,17 +143,24 @@ export function TestCluePreview() {
   }
   function selectStep(value: number) { setStep(value); setPlaying(false); frameTrace(); }
   return <div ref={motion.ref} className="tcp-preview" data-step={step} data-running={playing && motion.running && step < 3}>
-    <div className="tcp-intro"><span>One example. Two possible rules.</span><strong>Try changing just one clue.</strong></div>
-    <div className="tcp-inputs" role="group" aria-label="Change one clue in the test example"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star → circle' : 'Circle → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold → teal' : 'Teal → gold'}</span></button></div>
-    <details ref={traceRef} className="tcp-trace" open={traceOpen} onToggle={event => { const open = event.currentTarget.open; setTraceOpen(open); if (!open) setPlaying(false); }}><summary>Inspect how each rule works <span aria-hidden="true">+</span></summary><div className="tcp-trace-transport">{!motion.reduced&&<button type="button" onClick={play}>{playing?'Pause trace':step===3?'Replay trace':'Play trace'}</button>}<span>Step {step+1} of 4</span></div><div className="tcp-trace-steps" role="group" aria-label="Inspect this test one step at a time">{TRACE_STEPS.map((label, index) => <button type="button" key={label} aria-pressed={step === index} aria-label={`Step ${index + 1}: ${label}`} onClick={() => selectStep(index)}><span aria-hidden="true">{index + 1}</span>{label}</button>)}</div><p className="tcp-trace-description" aria-live="polite" aria-atomic="true">{traceDescription}</p></details>
-    <ClueScene id={`${id}-wide`} current={current} changedClue={changedClue} step={step} description={traceDescription}/>
-    <ClueScene id={`${id}-tall`} current={current} changedClue={changedClue} step={step} description={traceDescription} vertical/>
+    <div className="tcp-intro"><span>Two sorters. One parcel.</span><strong>Change one clue. Watch its shelf change.</strong></div>
+    <div className="tcp-inputs" role="group" aria-label="Change one clue on the parcel"><button type="button" onClick={() => change('shape')}>Change shape <span>{current.star ? 'Star stamp → circle' : 'Circle stamp → star'}</span></button><button type="button" onClick={() => change('color')}>Change color <span>{current.gold ? 'Gold wrapper → teal' : 'Teal wrapper → gold'}</span></button></div>
+    <TestSortingScene id={`${id}-parcels`} current={current} previous={previous} changedClue={changedClue} sequence={sortRun.sequence} progress={sortProgress} moving={sortRun.moving} running={sortRunning} replay={sortRun.replay}/>
     <div className="tcp-readout" role="group" aria-label={previous ? 'Before and now: rule results' : 'Current rule results'}>{(['shape', 'color'] as const).map(rule => <div key={rule} data-changed={changedClue === rule}>
-      <span>{rule === 'shape' ? 'Shape rule' : 'Color rule'}</span>
+      <span>{rule === 'shape' ? 'Shape sorter' : 'Color sorter'}</span>
       <span className="tcp-readout-clue">{previous ? <>{clueName(previous, rule)} <span aria-label="to">→</span> </> : null}{clueName(current, rule)}</span>
       <strong>{previous && <><span className="tcp-previous-verdict">{testClueVerdict(previous, rule)}</span><span className="tcp-verdict-arrow" aria-label="to">→</span></>}<span>{testClueVerdict(current, rule)}</span></strong>
     </div>)}</div>
-    <div className="tcp-result" role="status" aria-live="polite"><span>{agrees ? 'Same answer · no separation' : 'Different answers · rules separated'}</span><p>{changeDescription}</p></div>
-    <div className="tcp-foot"><p>Two hand-written rules.<br/>No training or model inference.</p><div className="tcp-playback">{!motion.reduced && !traceOpen && <button type="button" onClick={play}>{step === 3 ? 'Trace this test →' : playing ? 'Pause trace' : 'Play trace'}</button>}{step < 3 && <button type="button" onClick={() => selectStep(3)}>End trace</button>}{motion.reduced && <span>Motion off</span>}</div></div>
+    <div className="tcp-result" role="status" aria-live="polite" aria-atomic="true"><span>{agrees ? 'Same shelf in both sorters' : 'One parcel. Two different shelves.'}</span><p>{previous && changedClue ? <>Only its {changedClue === 'shape' ? 'stamp' : 'wrapper'} changed. The {changedClue === 'shape' ? 'shape' : 'color'} sorter goes from {testClueVerdict(previous, changedClue)} to {testClueVerdict(current, changedClue)}. The other sorter stays on {testClueVerdict(current, changedClue === 'shape' ? 'color' : 'shape')}.</> : 'Both accept this gold star. But one checks its stamp; the other checks its wrapper. A new parcel can tell their rules apart.'}</p></div>
+    <div className="tcp-foot"><p>Two hand-written rules.<br/>No training or model inference.</p><div className="tcp-playback">{!motion.reduced && (sortRun.moving ? <button type="button" onClick={() => setSortPaused(value => !value)}>{sortPaused ? 'Resume sorting' : 'Pause sorting'}</button> : <button type="button" onClick={() => startSorting(true)}>Replay sorting</button>)}{motion.reduced && <span>Motion off</span>}</div></div>
+    <details ref={traceRef} className="tcp-trace" open={traceOpen} onToggle={event => { const open = event.currentTarget.open; setTraceOpen(open); if (!open) setPlaying(false); }}>
+      <summary>Inspect the two instructions <span aria-hidden="true">+</span></summary>
+      <p className="tcp-trace-source">Rule source: the instructions written on these two sorters. We wrote both by hand. This toy shows why a new test can separate two explanations; it does not reveal what any trained AI has learned.</p>
+      <div className="tcp-trace-transport">{!motion.reduced&&<button type="button" onClick={play}>{playing?'Pause trace':step===3?'Replay trace':'Play trace'}</button>}<span>Step {step+1} of 4</span>{step < 3 && <button type="button" onClick={() => selectStep(3)}>End trace</button>}</div>
+      <div className="tcp-trace-steps" role="group" aria-label="Inspect this test one step at a time">{TRACE_STEPS.map((label, index) => <button type="button" key={label} aria-pressed={step === index} aria-label={`Step ${index + 1}: ${label}`} onClick={() => selectStep(index)}><span aria-hidden="true">{index + 1}</span>{label}</button>)}</div>
+      <p className="tcp-trace-description" aria-live="polite" aria-atomic="true">{traceDescription}</p>
+      <div className="tcp-mechanism"><ClueScene id={`${id}-wide`} current={current} changedClue={changedClue} step={step} description={traceDescription}/><ClueScene id={`${id}-tall`} current={current} changedClue={changedClue} step={step} description={traceDescription} vertical/></div>
+      <p className="tcp-trace-comparison">{changeDescription}</p>
+    </details>
   </div>;
 }

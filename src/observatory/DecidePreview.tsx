@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useHomeMotion } from './home-motion.ts';
 import { DECIDE_MAX_STEPS, inspectDecideRequest } from './decide-preview-model.ts';
 import './decide-preview.css';
@@ -8,6 +8,106 @@ const SITE_ROUTES = {
   near: { path: 'M188 167 145 146', steps: [[166, 156], [145, 146]] },
   far: { path: 'M188 167 203 146Q223 203 284 184L329 161', steps: [[203, 146], [223, 179], [277, 185], [329, 161]] },
 } as const;
+
+/** The feet follow the same authored path that supplies the visible journey dots. */
+function JourneyWalker({ site, running, reduced }: { site: keyof typeof SITE_ROUTES; running: boolean; reduced: boolean }) {
+  const pathRef=useRef<SVGPathElement>(null);
+  const personRef=useRef<SVGGElement>(null);
+  const journey=useRef({site,elapsed:2200});
+  useEffect(()=>{
+    const path=pathRef.current;
+    const person=personRef.current;
+    if(!path||!person)return;
+    if(journey.current.site!==site)journey.current={site,elapsed:2200};
+    const length=path.getTotalLength();
+    // An unhurried there-and-back illustration, not a travel-time estimate.
+    const duration=site==='near'?5600:11200;
+    const place=()=>{
+      const cycle=journey.current.elapsed%(duration*2+1600);
+      const returning=cycle>duration+800;
+      const progress=reduced?.5:cycle<=duration?cycle/duration:cycle<=duration+800?1:Math.max(0,1-(cycle-duration-800)/duration);
+      const point=path.getPointAtLength(progress*length);
+      const next=path.getPointAtLength(Math.min(length,progress*length+1));
+      const facing=(next.x>=point.x?1:-1)*(returning?-1:1);
+      person.setAttribute('transform',`translate(${point.x} ${point.y}) scale(${facing} 1)`);
+      person.dataset.walking=String(!reduced&&(cycle<duration||cycle>duration+800&&cycle<duration*2+800));
+    };
+    place();
+    if(!running)return;
+    let frame=0;
+    let previous:number|null=null;
+    const tick=(now:number)=>{
+      if(previous!==null)journey.current.elapsed+=Math.min(now-previous,64);
+      previous=now;
+      place();
+      frame=window.requestAnimationFrame(tick);
+    };
+    frame=window.requestAnimationFrame(tick);
+    return()=>window.cancelAnimationFrame(frame);
+  },[site,running,reduced]);
+  return <g className="decide-journey-person" aria-hidden="true" data-route={site}>
+    <path ref={pathRef} d={SITE_ROUTES[site].path} fill="none" stroke="none"/>
+    <g ref={personRef} transform={`translate(${SITE_ROUTES[site].steps[0].join(' ')})`}>
+      <ellipse cx="0" cy="1" rx="7" ry="2.5" fill="#071c26" opacity=".65"/>
+      <g className="decide-walker-body">
+        <path className="decide-walker-back-leg" d="M-1-7-4 0"/>
+        <path className="decide-walker-front-leg" d="M1-7 4 0"/>
+        <path d="m-4-18 8 0 2 11-10 0Z" fill="#f0c88f" stroke="#f9e1b7" strokeWidth=".7"/>
+        <path d="m-4-16-3 7m11-7 4 6" fill="none" stroke="#e3b89a" strokeWidth="2" strokeLinecap="round"/>
+        <path d="m-5-17-2 1v8l3 1" fill="#7faaa8" stroke="#c3ded2" strokeWidth=".7"/>
+        <circle cx="0" cy="-23" r="3.6" fill="#eac3a1"/>
+        <path d="M-3-23q-1-6 5-4l2 3" fill="#3c3a40"/>
+        <path d="m3-24 1.5 2H3" fill="#eac3a1"/>
+      </g>
+    </g>
+  </g>;
+}
+
+function WaitingFamily() {
+  return <g className="decide-waiting-family" aria-hidden="true">
+    <ellipse cx="191" cy="183" rx="24" ry="4" fill="#061925" opacity=".65"/>
+    <g transform="translate(177 179)">
+      <path d="m-2-8-1 8m5-8 1 8" stroke="#c0d7d5" strokeWidth="2.4" strokeLinecap="round"/>
+      <path d="m-4-19 8 0 2 12-12 0Z" fill="#a9c6bc" stroke="#d6e5cf" strokeWidth=".8"/>
+      <path d="m-4-17-3 9m11-8 9 10" stroke="#dfb493" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      <circle cy="-24" r="3.7" fill="#e7bd9c"/>
+      <path d="M-4-24q-1-7 5-5l3 5" fill="#414149"/>
+    </g>
+    <g transform="translate(205 178)">
+      <path d="m-2-8-1 8m5-8 1 8" stroke="#96b8c5" strokeWidth="2.4" strokeLinecap="round"/>
+      <path d="m-4-19 8 0 1 12-10 0Z" fill="#7f9fb5" stroke="#c0d8e0" strokeWidth=".8"/>
+      <path d="m4-16 3 8m-11-8-8 11" stroke="#d8ae8e" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      <circle cy="-24" r="3.7" fill="#d8ae8e"/>
+      <path d="M-4-25q1-6 6-3l2 5-3-2" fill="#34373d"/>
+    </g>
+    <g transform="translate(192 184)">
+      <path d="m-2-6-1 6m4-6 1 6" stroke="#bbd1d1" strokeWidth="2" strokeLinecap="round"/>
+      <path d="m-3-13 6 0 2 8-10 0Z" fill="#dba980" stroke="#f0d3b3" strokeWidth=".7"/>
+      <path d="m-3-12-5-6m11 6 5-7" stroke="#e7bd9c" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
+      <circle cy="-17" r="2.8" fill="#e7bd9c"/>
+      <path d="M-3-18q0-4 4-3l2 3" fill="#615147"/>
+    </g>
+  </g>;
+}
+
+function ParkPeople() {
+  return <g className="decide-park-people" aria-hidden="true">
+    <path d="m78 145 15 6m-14-10 15 6m-15-6v7m14-1v7" fill="none" stroke="#c3b292" strokeWidth="2" strokeLinecap="round"/>
+    <g transform="translate(87 146)">
+      <path d="m-2-7 1 5 6 3 1 5m-1-3 3 1" fill="none" stroke="#d5dccc" strokeWidth="1.8" strokeLinecap="round"/>
+      <path d="m-3-12 6 1v7l-6-2Z" fill="#a7c9be"/>
+      <circle cx="0" cy="-16" r="2.8" fill="#e7bd9c"/>
+    </g>
+    <g transform="translate(142 146)">
+      <ellipse cy="1" rx="5" ry="1.7" fill="#1b3c3d"/>
+      <path d="m-1-7-3 7m5-7 2 7" stroke="#dfdbbd" strokeWidth="1.7" strokeLinecap="round"/>
+      <path d="m-2-13 5 1 1 7-7-1Z" fill="#bd936f"/>
+      <circle cy="-17" r="2.7" fill="#d8ae8e"/>
+      <path d="m-2-11-4 5m8-5 4 2" fill="none" stroke="#d8ae8e" strokeWidth="1.6" strokeLinecap="round"/>
+      <circle cx="9" cy="0" r="3" fill="#e2c482" stroke="#f3dfae" strokeWidth=".6"/>
+    </g>
+  </g>;
+}
 
 function proposalReasons(proposal: Proposal, maxSteps: number) {
   return proposal.failures.map(failure => failure === 'park' ? 'Would replace the park'
@@ -62,7 +162,7 @@ export function DecidePreview() {
   return <div ref={motion.ref} className="home-route-art decide-preview" data-motion={motion.running?'running':'paused'} data-choice={result.chosen??'none'} data-budget={maxSteps}>
     <p className="decide-request"><span>Our request</span><strong>Propose three apartment blocks.</strong></p>
     <div className="decide-world">
-      <svg viewBox="0 0 440 238" role="img" aria-label={`Two proposed sites in an authored world. Each route dot is one illustrative journey step. ${result.proposals.map(proposal => `${proposal.id === 'near' ? 'A, square' : 'B, bridge'}: ${proposal.blocks} blocks, ${proposal.steps} steps, ${proposal.keepsPark ? 'keeps' : 'replaces'} the park. ${proposal.failures.length ? `Ruled out: ${proposalReasons(proposal, maxSteps).join('; ')}.` : result.chosen === proposal.id ? 'Nearest site that fits.' : 'Fits, but farther away.'}`).join(' ')} ${result.chosen ? '' : 'Neither proposal fits your conditions.'}`}>
+      <svg viewBox="0 0 440 238" role="img" aria-label={`A family waits at the journey's start. ${result.chosen ? `A walker traces the selected journey to ${result.chosen==='near'?'A, the square':'B, beyond the bridge'}.` : 'No walker sets off: neither site fits both conditions.'} ${result.chosen==='near'?'The square proposal would replace the park.':'People can still sit and play in the park.'} Two proposed sites in an authored world. Each route dot is one illustrative journey step. ${result.proposals.map(proposal => `${proposal.id === 'near' ? 'A, square' : 'B, bridge'}: ${proposal.blocks} blocks, ${proposal.steps} steps, ${proposal.keepsPark ? 'keeps' : 'replaces'} the park. ${proposal.failures.length ? `Ruled out: ${proposalReasons(proposal, maxSteps).join('; ')}.` : result.chosen === proposal.id ? 'Nearest site that fits.' : 'Fits, but farther away.'}`).join(' ')} ${result.chosen ? '' : 'Neither proposal fits your conditions.'}`}>
         <defs><linearGradient id={`${id}-land`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#35585a"/><stop offset="1" stopColor="#142d3b"/></linearGradient><linearGradient id={`${id}-proposal`}><stop stopColor="#87bbcc"/><stop offset="1" stopColor="#335f7c"/></linearGradient></defs>
         <ellipse cx="218" cy="205" rx="203" ry="19" fill="#030b14"/>
         <path d="m20 131 100-46 111 49v15l-102 48-109-50Z" fill="#102634" stroke="#648d9d"/><path d="m20 131 100-46 111 49-102 49Z" fill={`url(#${id}-land)`} stroke="#97b5ba"/>
@@ -70,7 +170,8 @@ export function DecidePreview() {
         <path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#0a1d2a" strokeWidth="16"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#9eafaa" strokeWidth="11"/><path d="M203 146Q223 203 284 184L329 161" fill="none" stroke="#385664" strokeWidth="8"/>
         <path d="M237 185v17m42-16v15" stroke="#608492" strokeWidth="5"/>
         <g opacity={result.chosen==='near'?.25:1}><path d="m61 133 58-27 62 27-58 28Z" fill="#416a49" stroke="#adc699"/><ellipse cx="123" cy="141" rx="14" ry="6" fill="#77a6b1"/>
-        {[[77,130],[111,112],[162,133]].map(([x,y],i)=><g key={i}><path d={`M${x} ${y}v-18`} stroke="#c9b590" strokeWidth="2"/><path d={`M${x-7} ${y-10}q-8-10 7-23q16 14 7 23Z`} fill="#4f9b72" stroke="#a6cda0" strokeWidth=".8"/></g>)}</g>
+        {[[77,130],[111,112],[162,133]].map(([x,y],i)=><g key={i}><path d={`M${x} ${y}v-18`} stroke="#c9b590" strokeWidth="2"/><path d={`M${x-7} ${y-10}q-8-10 7-23q16 14 7 23Z`} fill="#4f9b72" stroke="#a6cda0" strokeWidth=".8"/></g>)}
+        {result.chosen!=='near'&&<ParkPeople/>}</g>
         <g transform="translate(88 128)"><ProposedHomes id={id} selected={result.chosen==='near'}/></g>
         <g transform="translate(307 130)"><ProposedHomes id={id} selected={result.chosen==='far'}/></g>
         <path d="m169 167 19-9 19 9-19 9Z" fill="#ddbd8a" stroke="#f1ddba"/><path d="m169 167 19 9v12l-19-9Zm19 9 19-9v12l-19 9Z" fill="#48636a" stroke="#a6bec1"/>
@@ -81,6 +182,8 @@ export function DecidePreview() {
             {route.steps.map(([x, y], index) => <circle key={index} className="decide-map-step" cx={x} cy={y} r="5.5"/>)}
           </g>;
         })}
+        {result.chosen&&<JourneyWalker site={result.chosen} running={motion.running} reduced={motion.reduced}/>}
+        <WaitingFamily/>
         <g className="decide-site-leaders" fill="none"><path d="M123 165v42l-13 15"/><path d="M348 165v42l-18 15"/></g>
       </svg>
       <div className="decide-map-sites" aria-label="Why each site fits or is ruled out">{result.proposals.map(proposal => {
@@ -92,6 +195,7 @@ export function DecidePreview() {
           <span className="decide-map-site-reasons">{excluded ? proposalReasons(proposal, maxSteps).map(reason => <span key={reason}>{reason}</span>) : selected ? 'Nearest site that fits' : 'A fits with a shorter journey'}</span>
         </div>;
       })}</div>
+      <p className="decide-people-caption">{result.chosen?'A family waits at the start. Follow the walker to the proposed site.':'The family waits. Neither site fits, so neither proposal goes ahead.'}</p>
       <p className="decide-map-scale"><span aria-hidden="true">●</span> Each route dot is one illustrative step.</p>
     </div>
     <fieldset className="decide-conditions"><legend>What must the proposal preserve?</legend>
