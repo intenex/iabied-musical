@@ -28,7 +28,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ### Shared heroes (API in each file's header; it only grows)
 - **`heroes/mn-phone.ts`** THE PHONE, THE HAND, THE ROOM. `await MnPhone.create(cin, { room, hand, density })` → `phone.group`. Per frame: `phone.screen.draw = (c, t) => …` (UI points 390 × 844, canvas 1170 × 2532) and `phone.prepare(t)`; per sub-frame `phone.update(t, { pose: 'held'|'lying'|'sheets'|'faceDown'|{pos,quat}, flip, on, bright, thumb: {x,y,lift mm}|null, rest, taps: [t], hand, room, lamp, shake, backdrop: 0..1 })`. Anchors `screenPoint(u,v)`, `ptToWorld(x,y)`, `screenNormal()`, `screenUp()`, `screenCorners()`; framings `framing('screen'|'macro'|'overShoulder'|'handOnSheets'|'window'|'faceDown', {fill,u,v,size,fov})`; `tapAt(t, [{x,y,t,hold,approach}], rest)`. Units: 1 = 10 cm. `ROOM_GRADE`, `SCREEN_SPILL`, `PHONE`.
-- **`heroes/mn-hand.ts`** (inside the phone): ay-hand meshed in a grip solved against the phone; a smooth 3-control thumb IK; constants in `GRIP` (wrist, X/Y, rest, skinMax, skinSat, bump, rimLight, tipStop).
+- **`heroes/mn-hand.ts`** (inside the phone): ay-hand meshed in a grip solved against the phone; a smooth 3-control thumb IK; constants in `GRIP` (wrist, X/Y, rest, skinMax, skinSat, bump, rimLight, tipStop, `screenShade`: the screen lights only skin in front of its glass, so the fingertips round the left edge shade off into the dark; `backTint`/`wrapW`: the skin's subsurface).
 - **`heroes/mn-ui.ts`** THE UI KIT: `statusBar`, `lockClock`, `wallpaper`, `banner`/`bannerStack`, `bubble`/`typingDots`/`chatThread`, `keyboard`, **`suggest(c, r, alibi, tTap, t, o)`** + `suggestLayout`, `appFrame`, `appIcon`, `card`, `caption`, `screenTime`, `checkmark`, `tapRipple`, `orbAvatar`, `UI`.
 - **`heroes/mn-orb.ts`** THE ORB: `new MnOrb()` → `orb.update({ center, radius, t, breath, core, glint, glow, spin })`, `orb.setBackdrop(tex, c, u, v)` / `orb.backdropPhone(phone)`; `drawOrb(c, x, y, r, look)` in 2D (same shader; refracts what's under it); `orbBreath(clock, t)`; `initOrb(cin)`. Camera distances in the header.
 
@@ -88,7 +88,7 @@ npx tsx render/qa-fit.ts --video mini-3d --from 0 --to 43.3 --w 1080 --h 1920
 | shot | from → to (sung word) | what | constants (top of `pre1.ts`) | copy |
 |---|---|---|---|---|
 | P1 CHAT | start → "I've" − 0.1 | the chat; the chip offers your answer from "what"; it ghosts into the field on each "(I know)"; the thumb taps on the 2nd (`TAP_AFTER`) | `P1_CAM` (fill, v, shift = phone right of centre in 16:9), `P1_PUSH`, `BRIGHT`, `LYRIC_X`; screens: `KBD_TOP`, `OFFER_IN` | `PRE1.chat` |
-| P2 DECK | "I've" → "Got" − 0.1 | your old writing springs out of the glass, cards face you as they fan | `P2_CAM`, `DECK_LEAD`; deck: `FLIGHT`, `CARD_W/H`; shutter 0.22 | `PRE1.deck`, `PRE1.trained` |
+| P2 DECK | "I've" → "Got" − 0.1 | your old writing springs out of the glass, cards face you as they fan; in 16:9 the fan sweeps wide across the frame from the phone at the right and the cards grow as they come (`DECK_SHAPE_P2`: spread, rise, grow per aspect) | `P2_CAM` (incl. `focus`, `aperture`), `DECK_LEAD`, `DECK_SHAPE_P2`; deck: `FLIGHT`, `CARD_W/H`, `DeckShape`; shutter 0.22 | `PRE1.deck`, `PRE1.trained` |
 | P3 FILE | "Got" → end | the file opens on "Got"; lines on "file", "who", "you"; on "are" it shrinks into a wall of files | `P3_CAM`, `P3_PUSH`; screens: `SHRINK`, `TILES`, `WALL_COUNT_Y` | `PRE1.file`, `PRE1.everyone` |
 
 ### CH1 / CH2 shots (`ch1-hook.ts`; ch1 ≈51.13 → 80.8, ch2 ≈110.7 → 127.6)
