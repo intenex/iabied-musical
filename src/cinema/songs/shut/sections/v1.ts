@@ -78,8 +78,12 @@ const DIES_PUSH = 3;
 const BOARDCAM = { fov: 29, pfov: 27, drop: 3.6, pdrop: 6 };
 /** the rest of the bowl lifts blank cards this long after "everywhere" (all up before DIES) */
 const EVERY_UP = 0.05;
-/** DIES' flip starts this long before the crowd's word, so every card's black face turns out on the word's frame */
-const DIES_EDGE = 0.07;
+/**
+ * DIES: every card in the stadium shows black whole on the cut's first frame (the first frame time at "DIES!" minus
+ * this lead; 0 = the cut's frame), a `snap` flip with no turn. (It was a turn started 0.07 s early, which showed the
+ * near stand's cards half-turned on the frame before the cut: a one-frame dim, the cut-frame audit's 35.267)
+ */
+const DIES_EDGE = 0;
 /** how long the rest of the bowl takes to lower its cards after DIES (s) */
 const AFTER_DIES_DOWN = 1.1;
 /** the map's window of the world per aspect (9:16 shows the old world round the walled country, at true shape) */
@@ -194,8 +198,8 @@ function stunt(portrait: boolean): Stunt {
     word(NEAR, thesisNear, thesisNearFn, 1, T.everywhere),
     // "everywhere": the rest of the bowl lifts its cards too, blank paper (so on DIES every card is already up)
     { t0: T.everywhere + EVERY_UP, fn: (i) => (inFar(i) || inNear(i) ? CLEAR : INK.white), flip: { kind: 'round', from: 0.75, dur: 0.35, both: true } },
-    // S11: DIES: every card in the stadium flips black, on one frame (a flip turns its ink edge-on ≈0.04 s in)
-    { t0: T.dies - DIES_EDGE, ink: INK.black, flip: { kind: 'cut', jitter: 0 }, tight: true, clean: true },
+    // S11: DIES: every card in the stadium black on the cut's frame (a snap: no turn; DIES_EDGE)
+    { t0: T.dies - DIES_EDGE, ink: INK.black, flip: { kind: 'cut', jitter: 0, snap: true }, tight: true, clean: true },
     // S12: the far stand becomes the map; the rest of the bowl lowers its cards
     { t0: T.it6, region: FARMAP, picture: mapPic, flip: { kind: 'ripple', at: [0.68, 0.32], dur: 0.6 }, clean: true },
     { t0: T.diesEnd + 0.2, fn: (i) => (inFar(i) ? CLEAR : DOWN), flip: { kind: 'scatter', dur: AFTER_DIES_DOWN } },
@@ -217,7 +221,7 @@ function shotAt(ft: number) {
   if (ft < b3) return 7;
   if (ft < T.if4) return 8;
   if (ft < T.everyone - 0.3) return 9;
-  if (ft < T.dies) return 10;
+  if (ft < T.dies - DIES_EDGE) return 10;
   if (ft < T.it6) return 11;
   if (ft < T.problem - 0.35) return 12;
   if (ft < T.wall - Q3_BACK) return 13;

@@ -115,7 +115,12 @@ export interface Region {
 }
 
 export type Flip =
-  | { kind: 'cut'; jitter?: number }
+  /**
+   * every card at once (± jitter). `snap`: no turn at all: the new ink shows whole from the first output frame whose
+   * frame time reaches the layer's t0 (a flip timed to a camera cut: a turned card shows its new face only ≈0.04 s in,
+   * so a cut flip on a cut half-turns the frame before it; v1's DIES, the cut-frame audit's 35.267)
+   */
+  | { kind: 'cut'; jitter?: number; snap?: boolean }
   | { kind: 'ripple'; at?: [number, number]; dur: number; jitter?: number }
   | { kind: 'wipe'; dir: 'right' | 'left' | 'up' | 'down'; dur: number; jitter?: number }
   | { kind: 'rows'; dir?: 'up' | 'down'; dur: number }
@@ -214,6 +219,8 @@ export interface CardOpts {
 export const CARD_GRADE = { exposure: 0.85, bloom: 0.1, halation: 0.04, saturation: 1.3, contrast: 1.08 };
 
 const FLIP_DUR = 0.2;
+/** a `snap` cut's change is dated this far back, so the shader draws it as a flip long done (past FLIP_DUR + 0.6) */
+const SNAP_AGE = FLIP_DUR + 0.7;
 const RAISE_DUR = 0.42;
 const HOLD = 0.76;
 const STATE_W = 512;
@@ -637,6 +644,7 @@ export class CardSection {
   private delay(f: Flip | undefined, i: number, k: number, m: RegionMap, seed: number) {
     const S = this.seats;
     const jit = (j: number) => (hs(i, seed + 7) - 0.5) * j;
+    if (f?.kind === 'cut' && f.snap) return 0;
     if (!f || f.kind === 'cut') return Math.max(0, jit(f?.jitter ?? 0.07) + 0.035);
     switch (f.kind) {
       case 'ripple': {
@@ -708,7 +716,7 @@ export class CardSection {
         let c = L.fn ? L.fn(i) : L.ink !== undefined ? L.ink : pic ? pic.at(m.px[k], m.py[k]) : CLEAR;
         if (c === CLEAR) continue;
         if (!L.clean && c < DOWN - 1 && hs(i, seed + 3) < this.o.wrong) c = WRONG[(c + 1 + Math.floor(hs(i, seed + 4) * 3)) % WRONG.length];
-        set(i, c, at);
+        set(i, c, L.flip?.kind === 'cut' && L.flip.snap ? at - SNAP_AGE : at);
       }
     }
     // the wave's ink band (the motion is in the shader)
