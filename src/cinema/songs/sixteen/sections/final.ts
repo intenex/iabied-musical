@@ -85,6 +85,9 @@ const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: 
 const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.3, 8.35, -16.8), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.1, 8.5, -16.45), fov: 56 } };
 const F6_TILT = 1.2;
 const F6_HOLD = 0.9;
+/** F6's move runs from this long (s) after the shot starts to the cut to F6b, ≈2.3 s (round 3: it ran from "won't",
+ *  and once F6b cut in at line 6's end that left it 0.6 s: a 44 px-a-frame tilt into the cut, 216.4-217.0) */
+const F6_MOVE_AT = 0.3;
 /** F6 → F6b: a cut, this long after line 6 ends, to a still wide of the whole line from low three-quarter (ch1's S6b
  *  framing), so the fold reads as a rule folding away (from above the box it crossed the frame as one bright bar); a
  *  slow creep back a → b */
@@ -314,7 +317,7 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else if (shot === 'F6') {
       const C = F6[k];
-      const u = glide(seg(t, T.wont, b.f6b));
+      const u = glide(seg(t, b.f6 + F6_MOVE_AT, b.f6b));
       pos = C.a.clone().lerp(C.b, u);
       tgt = V(LINE.pos.x, boxY - 0.5 - F6_TILT * u, LINE.pos.z);
       fov = C.fov;

@@ -263,7 +263,7 @@ C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.
 | F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
 | F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past; tag `FINAL.seeds` | `F4` |
 | F5 SOLVE | line 5 − 0.1 | under the critical line looking up; the aim follows the pen softly | `LINE`, `F5`, `F5_FOLLOW`, `AIM_ROUND` |
-| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: the stop (one slow drift back and a short tilt down the line); printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_TILT` |
+| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: the stop (one slow drift back and a short tilt down the line, over the whole shot from `F6_MOVE_AT`: from "won't" it had only 0.6 s before F6b's cut, round 3); printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_TILT`, `F6_MOVE_AT` |
 | F6b FOLD | line 6 end + `F6B_AFTER` | the whole line from low three-quarter, still: it folds away | `F6B_AFTER`, `F6B`, `F6_HOLD` |
 | F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart" (a still frame where the line spends the shot); tag `FINAL.modest` | `F7`, `PRINT_LEAD` |
 | F8a REPORT | line 8 − 0.1 | the panel: RESULTS: EXCELLENT, NORMAL FOR NEW MODELS relabel and flicker on; RELEASE warms; caption `FINAL.report` | `F8A`, `REPORT`, `RELEASE_WARM` |
