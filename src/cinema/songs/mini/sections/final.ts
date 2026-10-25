@@ -66,7 +66,8 @@ const SAT = { F1: 0.55, F2: 0.62, F3: 0.7, F4: 0.75, F5: 0.7 };
  *  and jumped to the top on the cut.) */
 const F3_F4_SPOT = { l: 0.13, p: 0.15 };
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
-  F1: { l: 0.9, p: 0.84 },
+  // (16:9 at F2's height: "in your pocket" is still leaving at the cut to F2 and jumped up 30 px on it)
+  F1: { l: 0.86, p: 0.84 },
   F2: { l: 0.86, p: 0.84 },
   F3: F3_F4_SPOT,
   F4: F3_F4_SPOT,

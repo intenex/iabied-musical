@@ -41,6 +41,9 @@ const WIDGET_W = 150;
 /** the read-along: 9:16 in the band below the phone; 16:9 in the room to the right of the phone */
 const LYRIC_P = { place: 0.915 };
 const LYRIC_L = { place: 0.44, x: 0.81, width: 0.33, align: 'center' as const };
+/** each new stanza waits for the old one to rise out of its way (the kit's `clearFirst`): in the narrow 16:9 column
+ *  both are three rows, and their 0.15 s overlap at each hand-off was a six-row grey jumble (85.0, 96.4, 104.5) */
+const LYRIC_CLEAR_FIRST = true;
 /** the shutter (fraction of a frame): moves over screen text read better short */
 const SHUTTER = 0.3;
 /** bloom on the shots with paper-white surfaces (the banknotes, the playing cards) */
@@ -343,6 +346,6 @@ const section: CinemaSection = {
     if (s.id === 'money' || s.id === 'cards') g.bloom = GRADE_PAPER_BLOOM;
   },
   // the read-along: 9:16 in the band below the phone; 16:9 on the right, away from the hand
-  lyrics: (ctx): LyricLook => (ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }),
+  lyrics: (ctx): LyricLook => ({ ...(ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }), clearFirst: LYRIC_CLEAR_FIRST }),
 };
 export default section;
