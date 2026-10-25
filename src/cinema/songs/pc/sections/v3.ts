@@ -109,6 +109,11 @@ const HOVER = 0.026;
 const HOVER_CLEAR = 0.004;
 /** S7a: the hand turned about the desk normal (rad, + = fingers toward the left): it reaches in from the right */
 const HAND_YAW = 0.35;
+/** S7a: the reach to the lever starts `from` s before "don't" (it's already travelling when the shot opens) and lands
+ *  over the knob `land` s after "brake", with a quick start and a long soft landing (kit/motion easeIO powers), from
+ *  `dist` m out along the arm and `rise` m higher (mv-14 r3, review-b: it darted half a metre in 0.3 s from the cut);
+ *  it withdraws from `outLead` s before "out" over `outDur` s */
+const LEVER_IN = { from: 0.45, land: 0.05, dist: 0.3, rise: 0.04, ease: [1.5, 2.8] as [number, number], outLead: 0.15, outDur: 0.6 };
 /** S7a/S7b cameras: offsets from the lever knob / the OFF lever's pivot (m), aim points, lens; per aspect.
  *  S7a looks down on the row of brake-rod levers from the operator's side: BRAKE ROD POSITIONS over them, their
  *  engraved plate (BRAKE RODS · RAISE / LOWER) in front, the hand reaching in from the right; the lyric below the plate */
@@ -288,15 +293,15 @@ function poseHand(st: St, t: number, sh: ShotId) {
     const R = new THREE.Matrix4().makeBasis(V(0, 0, 0).copy(V(0, n.z, -n.y)).normalize(), n.clone(), V(1, 0, 0));
     // turned HAND_YAW about the desk normal: the operator stands to the right and reaches across with the right hand
     const q = new THREE.Quaternion().setFromAxisAngle(n, HAND_YAW).multiply(new THREE.Quaternion().setFromRotationMatrix(R));
-    const inU = minJerk(seg(t, T.l20 - 0.05, T.brake - 0.05));
-    const outU = minJerk(seg(t, T.out - 0.05, T.out + 0.45));
+    const inU = easeIO(seg(t, T.l20 - LEVER_IN.from, T.brake + LEVER_IN.land), LEVER_IN.ease[0], LEVER_IN.ease[1]);
+    const outU = minJerk(seg(t, T.out - LEVER_IN.outLead, T.out - LEVER_IN.outLead + LEVER_IN.outDur));
     const curl = seg(t, T.brake - 0.1, T.rods + 0.15) * (1 - seg(t, T.out - 0.08, T.out + 0.1));
     const P = mixPose(mixPose(POSES.open, POSES.hover, inU), POSES.hook, curl * 0.35);
     hand.pose(P, new THREE.Matrix4(), ARM_A);
     const tip = hand.tipLocal(1).applyQuaternion(q);
     // the middle fingertip HOVER above the knob, a little in front of it; arriving from the operator, leaving up
     const goal = knob.clone().add(V(0, HOVER, 0.004));
-    const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), 0.42).add(V(0, 0.06, 0));
+    const from = goal.clone().addScaledVector(ARM_A.clone().normalize(), LEVER_IN.dist).add(V(0, LEVER_IN.rise, 0));
     const away = goal.clone().addScaledVector(n, 0.14).add(V(0.04, 0, 0.2));
     const p = from.clone().lerp(goal, inU).lerp(away, outU).sub(tip);
     const M = new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1));
