@@ -5,6 +5,7 @@ import { ChallengePreview } from './ChallengePreview.tsx';
 import { TestCluePreview } from './TestCluePreview.tsx';
 import { DecidePreview } from './DecidePreview.tsx';
 import { FutureAccessPreview } from './FutureAccessPreview.tsx';
+import { BuildTeachingScene } from './BuildTeachingScene.tsx';
 import './home-route-illustration.css';
 import './build-preview.css';
 
@@ -70,7 +71,7 @@ function BuildPreview() {
     return () => cancelAnimationFrame(frame);
   }, [inFlight, motion.running, motion.reduced, finish]);
 
-  // Learn commits one real update immediately; the moving ruler only replays its adjustment.
+  // Learn commits one real update immediately; the setting and measured water replay it.
   const visualWeight = inFlight && pending.current ? entryUpdateWeight(pending.current, progress) : model.weight;
   const visualPrediction = visualWeight * ENTRY_EXAMPLE.input;
   const prediction = entryPrediction(model, ENTRY_EXAMPLE.input);
@@ -86,7 +87,7 @@ function BuildPreview() {
   const possibilities = entryPossibleRules(testInput);
   const possibleThree = entryRulePoint(testInput, possibilities.timesThree);
   const possiblePlus = entryRulePoint(testInput, possibilities.addFour);
-  const display = (value: number) => value.toFixed(2);
+  const display = (value: number) => String(value);
   const updates = model.updates;
 
   function learn() {
@@ -113,8 +114,15 @@ function BuildPreview() {
   }
 
   return <div ref={motion.ref} className="home-route-art route-build entry-learner entry-rule-lab" data-motion={motion.running ? 'running' : 'paused'} data-updates={updates} data-weight={model.weight} data-animating={inFlight} data-progress={progress.toFixed(3)} data-possibilities={showPossibilities}>
-    <p className="entry-learn-example"><span>One teaching example</span><strong>Show 2. Ask for 6.</strong></p>
-    <div className="entry-rule-heading"><span>{inFlight ? <>Changing multiplier <strong>{display(pending.current!.before.weight)} → {display(model.weight)}</strong></> : <>The rule <strong>input × {display(model.weight)}</strong></>}</span><span>{updates} learning {updates === 1 ? 'step' : 'steps'}</span></div>
+    <p className="entry-learn-example"><span>One invented nursery task</span><strong>Teach the watering machine.</strong></p>
+    <div className="entry-teaching-request"><span>You set the example</span><p>For <strong>2 seedlings</strong>, dispense <strong>6 water measures.</strong></p><small>Quantities chosen only for this lesson.</small></div>
+    <BuildTeachingScene id={id} weight={visualWeight} water={visualPrediction} replaying={inFlight} progress={progress}/>
+    <div className="entry-machine-setting"><p>The machine’s one setting<strong>{inFlight ? 'Changing…' : <>{display(model.weight)} <span>measures per seedling</span></>}</strong></p><span>{updates} of {ENTRY_UPDATE_LIMIT}<br/>learning steps</span></div>
+    <p className="entry-learn-receipt" aria-live="polite" aria-atomic="true">{inFlight ? <>One setting turns. More water reaches the batch.<span>{motion.paused ? 'Replay paused. Play or finish this step.' : 'Replaying one update. Your 6-measure mark stays fixed.'}</span></> : lastStep ? <>Same 2 seedlings: <strong>{display(lastStep.beforePrediction)} → {display(prediction)} measures.</strong><span>{updates >= ENTRY_UPDATE_LIMIT ? 'Eight steps approach your mark without reaching it. Other seedling counts remain unchecked.' : `The shortfall shrank from ${display(lastStep.error)} to ${display(6 - prediction)} measures.`}</span></> : <>Its first batch is too small.<span>Learn compares this batch with your mark, then changes one multiplier.</span></>}</p>
+    <div className="entry-learn-actions"><button type="button" onClick={learn} aria-disabled={updates >= ENTRY_UPDATE_LIMIT && !inFlight}>{inFlight ? 'Finish this step' : updates >= ENTRY_UPDATE_LIMIT ? 'Eight steps applied' : updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">{updates >= ENTRY_UPDATE_LIMIT && !inFlight ? '✓' : '→'}</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
+    <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Try a different seedling count <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => tryInput(Number(event.target.value))} aria-valuetext={`${testInput} ${testInput === 1 ? 'seedling' : 'seedlings'}`} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>{inFlight ? <>Slide to try the machine’s updated setting.</> : <>For {testInput} {testInput === 1 ? 'seedling' : 'seedlings'}:<strong>{display(testPrediction)}</strong><span>water measures</span></>}</p><p id={`${id}-test-boundary`}>{testInput === 2 ? 'This is your teaching example. Sliding only asks for a prediction; it does not teach.' : `You gave no target for ${testInput} ${testInput === 1 ? 'seedling' : 'seedlings'}. This prediction is unchecked. Sliding does not teach.`}</p></div>
+    <details className="entry-learn-math entry-rule-alternatives" onToggle={event => { if (event.target === event.currentTarget) comparePossibilities(event.currentTarget.open); }}><summary>Could another rule fit? <span aria-hidden="true">+</span></summary><p>Yes. “Multiply by 3” and “add 4” both give 6 measures for 2 seedlings. These are authored comparison rules, not extra learners.</p>
+      <div className="entry-rule-heading"><span>{inFlight ? <>Replaying multiplier <strong>{display(pending.current!.before.weight)} → {display(model.weight)}</strong></> : <>The learned rule <strong>input × {display(model.weight)}</strong></>}</span><span>{updates} learning {updates === 1 ? 'step' : 'steps'}</span></div>
     <div className="entry-rule-plot">
       <span className="entry-rule-answer-axis">Answer</span>
       <svg viewBox="0 0 360 252" role="img" aria-label={`The rule is a straight line through zero. ${inFlight ? `Illustrating one adjustment from multiplier ${display(pending.current!.before.weight)} to ${display(pending.current!.after.weight)}.` : `Multiplier ${display(model.weight)}; input 2 gives ${display(prediction)}.`} The diamond at input 2, answer 6 is the only teaching target. The ring marks your test input ${testInput}.${showPossibilities ? ' Two authored possible rules, input times 3 and input plus 4, both meet the target but disagree at other inputs.' : ''}`}>
@@ -143,10 +151,7 @@ function BuildPreview() {
       <span className="entry-rule-target-label">◇ Want 6</span>
     </div>
     <p className="entry-rule-key"><span><i className="entry-rule-key-answer"/> Model’s answer</span><span><i className="entry-rule-key-probe"/> Your input</span></p>
-    <p className="entry-learn-receipt" aria-live="polite" aria-atomic="true">{inFlight ? <>Turning the rule toward 6.<span>{motion.paused ? 'Animation paused. Play or finish this step.' : 'The target stays put. Watch the gap shrink.'}</span></> : lastStep ? <>At input 2: <strong>{display(lastStep.beforePrediction)} → {display(prediction)}</strong><span>The gap to 6 shrank from {display(lastStep.error)} to {display(6 - prediction)}.</span></> : <>At input 2, the answer is <strong>{display(prediction)}.</strong><span>The gold gap shows how far it is from 6.</span></>}</p>
-    <div className="entry-learn-actions"><button type="button" onClick={learn} aria-disabled={updates >= ENTRY_UPDATE_LIMIT && !inFlight}>{inFlight ? 'Finish this step' : updates >= ENTRY_UPDATE_LIMIT ? 'Learning complete' : updates ? 'Learn once more' : 'Learn from this example'}<span aria-hidden="true">{updates >= ENTRY_UPDATE_LIMIT && !inFlight ? '✓' : '→'}</span></button><button type="button" onClick={reset} aria-label="Reset the learning example">Reset ↺</button></div>
-    <div className="entry-learn-test"><label htmlFor={`${id}-test`}>Slide to try an input <output aria-hidden="true">{testInput}</output></label><input id={`${id}-test`} type="range" min="0" max="4" step="1" value={testInput} onChange={event => tryInput(Number(event.target.value))} aria-describedby={`${id}-test-result ${id}-test-boundary`}/><p id={`${id}-test-result`}>{inFlight ? <>Watching one adjustment. Slide to try the new rule.</> : <>Input {testInput} <span aria-hidden="true">→</span> answer <strong>{display(testPrediction)}</strong></>}</p><p id={`${id}-test-boundary`}>{testInput === 2 ? 'This is the teaching input. Sliding does not teach.' : `No target was given for ${testInput}. This is a prediction, not a checked answer.`}</p></div>
-    <details className="entry-learn-math entry-rule-alternatives" onToggle={event => { if (event.target === event.currentTarget) comparePossibilities(event.currentTarget.open); }}><summary>Could another rule fit? <span aria-hidden="true">+</span></summary><p>Yes. These two possible rules both give 6 for input 2. These are comparison rules, not extra learners.</p><div className="entry-rule-hypothesis-key"><p><i className="entry-rule-three"/><span>Input × 3<strong>{testInput} × 3 = {possibilities.timesThree}</strong></span></p><p><i className="entry-rule-plus"/><span>Input + 4<strong>{testInput} + 4 = {possibilities.addFour}</strong></span></p></div><p>{testInput === 2 ? 'Move the input ring away from 2 to see them disagree.' : `At input ${testInput}, they disagree. The teaching example cannot tell us which answer is right.`} Our tiny model can only multiply; that restriction comes from its design.</p></details>
+      <div className="entry-rule-hypothesis-key"><p><i className="entry-rule-three"/><span>Input × 3<strong>{testInput} × 3 = {possibilities.timesThree}</strong></span></p><p><i className="entry-rule-plus"/><span>Input + 4<strong>{testInput} + 4 = {possibilities.addFour}</strong></span></p></div><p>{testInput === 2 ? 'Slide the seedling count away from 2 to see them disagree.' : `For ${testInput} ${testInput === 1 ? 'seedling' : 'seedlings'}, they disagree. Your one example cannot tell us which amount is right.`} Our tiny model can only multiply; that restriction comes from its design.</p></details>
     <details className="entry-learn-math entry-loss-detail"><summary>How did the multiplier change? <span aria-hidden="true">+</span></summary><EntryStepInspection key={`${inspectionReset}-${lastStep?.after.updates ?? 0}`} id={id} step={lastStep ?? learnEntryExample(model)!} preview={!lastStep}/></details>
     <div className="route-preview-foot"><p>A real, tiny learning model.<br/>One example leaves other inputs unproven.</p><PreviewMotionControl motion={motion}/></div>
   </div>;

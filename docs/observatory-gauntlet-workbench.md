@@ -1854,3 +1854,30 @@ Final fresh-document checks cover 29 routes, including both entrances, all ten c
 Cleanup removes the obsolete previous preview build after exact untracked/ignored, no-symlink and no-open-handle checks: 214,487,040 allocated bytes. A repeated exact open-file check with name resolution disabled succeeds after temporary review tabs close; thirteen superseded logs and captures remove another 802,816 allocated bytes. The isolated checkout measures 1,496,248 KiB before and 1,286,784 KiB after obsolete-preview removal; source-project snapshots measure 98,367,272 and 98,547,868 KiB while unrelated musical work continues. These snapshots precede the final small QA cleanup; a later whole-source measurement times out. They are not measurements of reclaimed host free space. Final evidence hashes are verified after cleanup. The accepted served dist, dependencies, original assets, source and concurrent musical work remain intact.
 
 The accepted preview was built from a32d10f plus this nine-file authored scope. Before committing, the isolated checkout fast-forwards to 2525f84, preserving concurrent musical commits without editing them. A fresh full-project TypeScript check passes on that combined source. The tested preview remains the accepted build, and its eight product-file hashes still match the committed authored source. Musical rendering/playback changes from the concurrent commits are outside this visual acceptance.
+
+
+## Wave 86 — Concrete learning and visible incident consequences (26 October 2026)
+
+Continues the active broad observatory objective after wave 85's human-family entrance story. Scope is nine Observatory source files; no cinema, songs, audio, playback, models/providers, dependencies, schedules, credentials, or hosted jobs changed.
+
+### What changed
+
+- Build's first example is a watering machine, two seedlings, and a person's fixed six-measure mark. Its actual learned multiplier drives the knob and exact water quantity. The 1.1-second motion explicitly replays one already-applied update; eight updates approach the target without claiming exact success. Probe, alternative-rule graph, loss tracing, interruption, reset, and per-visit state remain available. The illustration is an invented measured batch, not plant-health simulation or gardening advice.
+- Workshop invitation shows a reading lamp illuminating an open book. Native keyboard/pointer input drives the existing exact sigmoid; bulb, beam, pages, light pool, and knob respond. The rule is explicitly hand chosen and not yet learning. Formula/curve remain optional. Finite 220 ms easing is purposeful, with reduced-motion/offscreen/hidden handling preserved.
+- Four incident entrance scenes show concrete actions: crafted datasets entering processing and reported access; signing material becoming an accepted credential and bounded research-cluster access; live records being deleted; and a rejected contribution leading through public history to a published attack. Source boundaries, symbolic-screen labels, uncertainty, dossier links and return context remain visible. Railway's before/deleted/recovered sequence is preserved.
+
+### Independent review and corrections
+
+Three fresh GPT-6.1 Sol reviewers checked model arithmetic, educational/visual clarity, evidence scope, accessibility/motion source paths, and supplied actual browser pixels/receipts. Findings fixed before acceptance: water meniscus painting above the exact surface; HF accessed-dataset benchmark qualification; small mobile graph labels; and inherited research-card text styles causing poor contrast on the pale publication scene. All three final reports are in `out/observatory-qa/eighty-sixth/`.
+
+### Fresh verification
+
+- Isolated TypeScript plus Vite build passes. Existing protected-cinema import/chunk warnings remain outside this scope.
+- 19 focused model/incident/context tests pass. Build reviewer separately derived all eight outputs: final water 5.98046875, remaining gap 0.01953125, multiplier 2.990234375; checked the model plus transfer tests (9/9).
+- Actual browser: all eight learning steps, intermediate replay, exact paused-state preservation/resume, Finish, reset during replay, input-four probe, optional alternative rules and trace endpoint. The capped button exposes aria-disabled; normal automation refuses a ninth click, so no forced-activation claim is made.
+- Lamp keyboard endpoints visibly darken/brighten the scene; settled computed opacities match sigmoid outputs. Desktop and actual 320/390 CSS-viewport iframe screenshots reviewed; mobile frames are not physical-device tests.
+- All twelve incident states captured after the final CSS fix. Four dossier journeys return to their correct case, impact lens, and focused link. Railway before/deleted/recovered operated again.
+- 29 routes explicitly reloaded as fresh documents at 1280 px, with no error fallback or horizontal overflow. All 55 observed asset URLs return 200 and match local candidate bytes. Browser error log retained.
+- Reduced motion, hidden/offscreen behavior, and probe/rule changes during a learning replay are source-reviewed where no runtime receipt exists. No physical-device, independent novice-user study, or comprehensive assistive-technology acceptance is claimed.
+
+This is an accepted construction increment, not a claim that the entire active goal is perfect or complete. Canonical preview, release identity and exact-path cleanup evidence are retained alongside the QA records.
