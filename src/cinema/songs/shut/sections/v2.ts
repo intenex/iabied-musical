@@ -24,7 +24,7 @@ import { NORTH, NORTH_U, planesPic, planesInk, onePercentPic, onePercentInk } fr
  *   V1 poster   start → "sixty" − 0.05   the south stand's platform on the north end and the board over it: the
  *                                       north end flips into a home-front poster (white aircraft in formation on a
  *                                       sea-blue sky) on "World"; the board's head tips in WORLD WAR II on "Two"
- *   V2 numbers  → "planes" − 0.06        (V1's camera, one push from "Two") in to the board as the planes fly below it a step a beat:
+ *   V2 numbers  → "planes" − 0.06        (V1's camera, one push from "World") in to the board as the planes fly below it a step a beat:
  *                                       60–80 MILLION MOBILIZED on "million", 600,000 AIRCRAFT on "thousand"
  *   V3 bowl     → "war." + 0.03          high over the south rim, the whole bowl: on "planes" the formation spreads
  *                                       round every stand, a card a plane: the stadium full of them
@@ -39,9 +39,10 @@ import { NORTH, NORTH_U, planesPic, planesInk, onePercentPic, onePercentInk } fr
  */
 
 // ---------------------------------------------------------------- tweakables
-/** V1–V2: the platform's lens (deg) on the north end and the board, and ONE min-jerk push to the board from "Two"
- *  to `settle` s after "million" (V1 and V2 are one camera: it was a 2× zoom in 0.85 s, a snap zoom, the polish pass) */
-const POSTER = { fov: 23, pfov: 40, tgtY: 34, boardFov: 10.5, pboardFov: 19, boardY: 9.2, pboardY: 8, settle: 0.5 };
+/** V1–V2: the platform's lens (deg) on the north end and the board, and ONE min-jerk push to the board from "World"
+ *  to `settle` s after "million" (V1 and V2 are one camera: it was a 2× zoom in 0.85 s, a snap zoom, the polish pass;
+ *  then a push from "Two" to "million" + 0.5 that peaked at 29 / 41 px a frame; round 3: 2.4 s, from "World") */
+const POSTER = { fov: 23, pfov: 40, tgtY: 34, boardFov: 10.5, pboardFov: 19, boardY: 9.2, pboardY: 8, settle: 0.9 };
 /** V1: the poster ripples in from the centre on "World" (s) */
 const POSTER_RIPPLE = 0.5;
 /** V3: high over the south rim, looking north over the bowl (VIEWS.aerial: height m, tilt deg), the slow rise */
@@ -99,8 +100,8 @@ function camera(id: Shot, t: number, P: boolean): Cam {
   switch (id) {
     case 'poster':
     case 'numbers': {
-      // the poster held, then from "Two" one push in to the board (the numbers land on it as it arrives)
-      const u = minJerk(seg(t, T.two, T.million + POSTER.settle));
+      // from "World" one slow push in to the board as the poster flips in (the numbers land on it as it arrives)
+      const u = minJerk(seg(t, T.world, T.million + POSTER.settle));
       const f0 = P ? POSTER.pfov : POSTER.fov;
       const f1 = P ? POSTER.pboardFov : POSTER.boardFov;
       const fov = Math.exp(Math.log(f0) + (Math.log(f1) - Math.log(f0)) * u);
