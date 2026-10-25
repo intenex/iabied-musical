@@ -449,8 +449,10 @@ export const C_RULES = {
   /** R4 the journal page on the east stand, typed in by flips; the stamp on "publish" */
   recipe: SHARED.rules.recipe,
   stamp: SHARED.rules.stamp,
-  /** 9:16 lettering (one line per band of a narrow slice, in the stunt's block capitals): the verdict's top two lines,
-   *  the page's title, the stamp's two lines */
+  /** 9:16 lettering (one line per band of a narrow slice, in the stunt's block capitals): the garage's sign (YOUR
+   *  GARAGE's eleven letters came out five cards wide and unreadable in the slice; "your" is sung under it), the
+   *  verdict's top two lines, the page's title, the stamp's two lines */
+  garageP: 'GARAGE',
   nineP: 'NINE,',
   unwatchedP: 'UNWATCHED',
   recipeP: 'RECIPE',

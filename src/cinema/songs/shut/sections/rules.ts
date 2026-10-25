@@ -45,8 +45,10 @@ const MONEY = { lift: 4.5, aimY: 6, fov: 21, pfov: 42, push: 6 };
 const RACK_IN = 0.45;
 const WATCH_DUR = 0.9;
 const RACK_TAIL = 0.15;
-/** R2: the crane over the north end of the field, on the board (world, deg) */
-const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 27, push: 3 };
+/** R2: the crane over the north end of the field, on the board (world, deg), and its push (m; 9:16 `ppush`). 9:16 is
+ *  wide enough that the board's whole face (EVERY RACK COUNTED BY WATCHERS FROM RIVAL NATIONS) stays inside the frame
+ *  to the end of the push (round 3: at pfov 27 / push 3 its first and last words ran off both edges, 82.8-84.0) */
+const CRANE = { pos: new THREE.Vector3(6, 31, -74), ppos: new THREE.Vector3(3, 30, -66), aimY: 2.6, paimY: 4.6, fov: 15.5, pfov: 33, push: 3, ppush: 1.5 };
 /** R3–R4 (16:9): the south platform on the north end, aimed this high (m); its lens is fitted to the picture
  *  (regionFov) at FIT_MARGIN and a push only ever eases from PUSH_FROM × that fit to the fit, so it never cuts a word */
 const NORTH_SHOT = { tgtY: 22.5 };
@@ -57,6 +59,9 @@ const NINE_DUR = 0.5;
 const RING_DUR = 0.22;
 /** R5: the page typed in from "recipe" to "Don't" − TYPE_TAIL; the stamp lands on "publish" */
 const TYPE_TAIL = 0.1;
+/** R3–R4 the garage and the silence: the lyric's place (a fraction of the height), under the north end in 16:9 and low
+ *  over the pitch in 9:16, where the count's line already sits (round 3: 9:16 hung it 'high', over the board's plates) */
+const NORTH_LYRIC = { land: 0.94, port: 0.86 };
 /** board cues: after their words (s) */
 const CUE = { racks: 0.1, eight: 0.12, nine: 0.0, why: 0.08 };
 
@@ -142,7 +147,7 @@ function camera(id: Shot, t: number, P: boolean): Cam {
       const u = smooth(seg(t, T.count, T.nine));
       const p0 = P ? CRANE.ppos : CRANE.pos;
       const tg = W.board.world(0, P ? CRANE.paimY : CRANE.aimY, 0);
-      return { p: p0.clone().lerp(tg, (CRANE.push / p0.distanceTo(tg)) * u), tg, fov: P ? CRANE.pfov : CRANE.fov, ap: 0, near: 0.5 };
+      return { p: p0.clone().lerp(tg, ((P ? CRANE.ppush : CRANE.push) / p0.distanceTo(tg)) * u), tg, fov: P ? CRANE.pfov : CRANE.fov, ap: 0, near: 0.5 };
     }
     case 'garage':
     case 'silence': {
@@ -195,7 +200,7 @@ const section: CinemaSection = {
       WORDS = [
         ...WORDS,
         // R3: the garage's sign and FINE
-        w(T.top + 0.2, N, 2, C_RULES.garage, INK.white),
+        w(T.top + 0.2, N, 2, C_RULES.garageP, INK.white),
         // R4: NINE, / UNWATCHED: / ILLEGAL, one per band, in one flip
         { ...w(T.illegal, N, 2, C_RULES.nineP, INK.black), tight: true },
         { ...w(T.illegal, N, 1, C_RULES.unwatchedP, INK.black), tight: true },
@@ -248,9 +253,9 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'racks';
     const P = ctx.cin.portrait;
-    if (id === 'racks' || id === 'recipe' || (P && id !== 'count')) return { ...RALLY, place: 'high' };
+    if (id === 'racks' || id === 'recipe') return { ...RALLY, place: 'high' };
     if (id === 'count') return { ...RALLY, place: P ? 0.86 : 'low' };
-    return { ...RALLY, place: P ? 0.88 : 0.94 };
+    return { ...RALLY, place: P ? NORTH_LYRIC.port : NORTH_LYRIC.land };
   },
 };
 export default section;
