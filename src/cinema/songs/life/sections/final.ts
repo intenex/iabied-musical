@@ -16,11 +16,13 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
  * win). Both soloists and the full choir after the key change (the hit at ≈239.26 is in D's prayer: the gold thread
  * drawn taut, the light flooding). Full morning: the sun low in the east window behind the frame (A's dawn).
  * Shots (frame-time windows from E's word times, e-time.ts; the hero is heroes/wl-frame.ts):
- *   S1 hall      240.10 → "breath"     the film's first image again, now in full morning: low over the floor at the
- *                                      west end looking down the long hall to the great east window, the hanging
- *                                      along the north wall in the sun, the frame against the window; one slow push
- *                                      (HALL_EAST; the polish pass, 2026-10-23: the old wide from the east end left
- *                                      the hanging a thin strip in shade)
+ *   S1 hall      240.10 → "Where"      the film's first image again, now in full morning: low over the floor at the
+ *                                      west end looking down the long hall to the great east window, the frame
+ *                                      against the window; one slow push (HALL_EAST), over the key change's tail
+ *   S1b chron    "Where (life)"        the whole chronicle on the north wall in the sun, seen along the wall from
+ *                                      Panel 2 to the far end (the history the film has stitched): one slow push
+ *                                      along it (CHRON; round 3: the hall wide alone held 4.5 s on an empty floor,
+ *                                      the hanging a thin strip at the edge)
  *   S2 if        "Where (breath)"      close on the IF: the gold couched in time-lapse, the needle at the working
  *                                      edge (the band drops out: stillness)
  *   S3 holes     "We can un-write"     Panel 2 in full sun: HERE THEY UN-WRITE A FATE ALREADY WRITTEN stitched over
@@ -41,7 +43,7 @@ import { buildHanging, type Hanging } from './e-hanging.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** cuts: lead (s) before the keyed word */
-export const CUT = { if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
+export const CUT = { chron: 0.3, if: 0.3, holes: 0.3, ink: 0.05, voices: 0.3, borders: 0.3, thesis: 0.3, rise: 0.45, win: 0.3 };
 /** the IF couched in time-lapse after "Where (breath)": the whole gold I is already there from D's hit (FRAME.ifSplit,
  *  which D's prayer passes as its IF_FIRST); the F is couched from there to done */
 export const IF_COUCH = { first: FRAME.ifSplit, lead: 0.1, end: 'choiceEnd' as const };
@@ -56,6 +58,11 @@ export const THESIS_P = { x: 0.43, dist: 2.45 };
 export const SUN_STITCH = 1.6;
 /** THE REST IS NOT STITCHED YET: from "win!" over this long (s) */
 export const REST_STITCH = 2.2;
+/** 9:16 framing of THE REST IS NOT STITCHED YET: distance (m) and lens, the aim this far above the line (m: the IT
+ * box over it), the lens this far above the aim, the aim this far to the viewer's right of the line's box (m: the
+ * words sit left in it). Round 3: at 1.9 m the loom was framed wide and the film's last idea
+ * was ~10 px tall on a phone; now it fills about two thirds of the width */
+export const REST_P = { dist: 0.95, fov: 34, up: 0.035, lift: 0.04, dx: 0.012 };
 /** the camera on the sun line: distance from the stitched sun (m), per aspect, and the slow push over the shot */
 export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
 /** the rise off the frame once THE REST IS NOT STITCHED YET is whole: start (s after "win!"; the caption is done at
@@ -66,17 +73,27 @@ export const RISE_OFF = { after: 2.4, dur: 4.9, ramp: 0.3 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
 export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
 /** the hall wide on the key change: the intro's first image (intro.ts S1) in full morning: low at the west end,
- * looking east down the hall; one slow push from → to over the shot (world m); fov 16:9, 9:16; exposure trim */
-export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THREE.Vector3(4.9, 0.48, 6.75), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: [30, 54] as [number, number], focus: 22 };
+ * looking east down the hall; one slow push from → to over the shot (world m; round 3: the shot ends on "Where", so
+ * the push is a third of its old length at the same pace); fov 16:9, 9:16; exposure trim */
+export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THREE.Vector3(3.75, 0.44, 6.94), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: [30, 54] as [number, number], focus: 22 };
+/** S1b, from "Where (life)": the chronicle along the north wall (R1) in the morning sun, Panel 2 at the frame's near
+ * edge receding to the far end; one slow push from → to (world m) over the shot, the lens aimed at `target`; per
+ * aspect (16:9, 9:16); `focus` (m, the middle of the visible hanging), aperture */
+export const CHRON = {
+  l: { from: new THREE.Vector3(9.5, 1.55, 2.2), to: new THREE.Vector3(10.0, 1.55, 2.05), target: new THREE.Vector3(17.5, 1.48, 0.07), fov: 30 },
+  p: { from: new THREE.Vector3(14.2, 1.55, 0.95), to: new THREE.Vector3(14.45, 1.55, 0.9), target: new THREE.Vector3(16.6, 1.52, 0.07), fov: 44 },
+  focus: 4.5,
+  ap: 0.0015,
+};
 /** S3: Panel 2's un-write caption (its bounds from B's plan in setup): the frame's width around it (16:9, 9:16 m),
  * a slow push (fraction of the distance), the lens, and how far west of the caption's centre it aims (m: HERE A
  * HOTLINE IS STRUNG sits just west of it) */
 export const UNWRITE = { w: [1.3, 0.86] as [number, number], push: 0.05, fov: [28, 32] as [number, number], id: 'work.cap.unwrite', dx: 0.18 };
-/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16), a slow push. 9:16 sits
- * east of the signing table (round 3: at x 4.0 the table and its signer filled the tall frame above two small voices,
- * one cut at the edge): two voices whole across the frame's width, plain linen over them, the read-along on the wall
- * under the hem */
-export const VOICES_HOLD = { x: [4.0, 4.55] as [number, number], y: [0.08, 0.07] as [number, number], dist: [0.62, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
+/** S5: the voices held: the framing's centre (panel-x, y m), distance and lens (16:9, 9:16), a slow push. Both sit
+ * east of the signing table, west of the counting (round 3: at x 4.0 the table and its signer filled the tall frame
+ * above two small voices, one cut at the edge; in 16:9 its yellow cloth and legs were cut by the frame's top, under
+ * the read-along): the voices whole across the frame, the dead's outlines between them, the fields over them */
+export const VOICES_HOLD = { x: [4.6, 4.55] as [number, number], y: [0.085, 0.07] as [number, number], dist: [0.66, 0.45] as [number, number], fov: [22, 46] as [number, number], push: 0.05 };
 /** the upper border's drift (cloth x m) and distance */
 export const BORDERS = { x0: 0.08, x1: 0.42, px0: 0.12, px1: 0.36, dist: [0.62, 1.0] as [number, number] };
 /** exposure per shot (× the metered one) and the final's contrast floor */
@@ -101,9 +118,10 @@ interface St {
 }
 const ST = new WeakMap<SectionCtx, St>();
 
-type Shot = 'hall' | 'if' | 'holes' | 'ink' | 'voices' | 'borders' | 'thesis' | 'rise' | 'win';
+type Shot = 'hall' | 'chron' | 'if' | 'holes' | 'ink' | 'voices' | 'borders' | 'thesis' | 'rise' | 'win';
 function shotAt(T: ETimes, ft: number): Shot {
-  if (ft < T.where2 - CUT.if) return 'hall';
+  if (ft < T.where1 - CUT.chron) return 'hall';
+  if (ft < T.where2 - CUT.if) return 'chron';
   if (ft < T.we3 - CUT.holes) return 'if';
   if (ft < T.fate - CUT.ink) return 'holes';
   if (ft < T.if4 - CUT.voices) return 'ink';
@@ -116,6 +134,7 @@ function shotAt(T: ETimes, ft: number): Shot {
 function shotStart(T: ETimes, s: Shot) {
   return {
     hall: T.finalStart,
+    chron: T.where1 - CUT.chron,
     if: T.where2 - CUT.if,
     holes: T.we3 - CUT.holes,
     ink: T.fate - CUT.ink,
@@ -200,11 +219,21 @@ const section: CinemaSection = {
     switch (shot) {
       case 'hall': {
         // the film's first image in full morning: low at the west end, down the hall to the great east window
-        const k = mj(seg(u, 0, shotStart(T, 'if') - T.finalStart));
+        const k = mj(seg(u, 0, shotStart(T, 'chron') - T.finalStart));
         f = F(HALL_EAST.from.clone().lerp(HALL_EAST.to, k), HALL_EAST.target.clone(), P ? HALL_EAST.fov[1] : HALL_EAST.fov[0]);
         f.focus = HALL_EAST.focus;
         ap = 0.003;
         meter = undefined;
+        break;
+      }
+      case 'chron': {
+        // the whole chronicle along the north wall in the sun: one slow push along it
+        const c = P ? CHRON.p : CHRON.l;
+        const k = mj(seg(u, 0, shotStart(T, 'if') - shotStart(T, 'chron')));
+        f = F(c.from.clone().lerp(c.to, k), c.target.clone(), c.fov);
+        f.focus = CHRON.focus;
+        ap = CHRON.ap;
+        meter = { p: panelPoint('p2', 4.0, 0.25), n: panelFrame('p2').normal };
         break;
       }
       case 'if': {
@@ -289,8 +318,10 @@ const section: CinemaSection = {
       case 'win': {
         const rest = frame.framing('rest', P);
         if (P) {
-          rest.pos = rest.target.clone().addScaledVector(nrm, 1.9).add(new THREE.Vector3(0, 0.12, 0));
-          rest.fov = 34;
+          const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), nrm).normalize();
+          rest.target = rest.target.clone().add(new THREE.Vector3(0, REST_P.up, 0)).addScaledVector(right, REST_P.dx);
+          rest.pos = rest.target.clone().addScaledVector(nrm, REST_P.dist).add(new THREE.Vector3(0, REST_P.lift, 0));
+          rest.fov = REST_P.fov;
           rest.focus = rest.pos.distanceTo(rest.target);
         }
         // the rise ends looking over the frame's top at the sun in the window, the IF just under the top edge
