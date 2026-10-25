@@ -88,7 +88,7 @@ const BUOYS = [-7.4, 2.55];
  *  boat sat under the bottom edge and she walked toward the lens out of frame (review-a: nobody saw her step in) */
 const BOARD_CAM = {
   from: new THREE.Vector3(5.9, 2.15, 4.35), to: new THREE.Vector3(5.5, 2.05, 4.1), at: new THREE.Vector3(0.9, 0.42, 0.8), fov: 36,
-  fromP: new THREE.Vector3(6.7, 2.25, 5.8), toP: new THREE.Vector3(6.3, 2.15, 5.5), atP: new THREE.Vector3(1.0, 0.45, 0.9), fovP: 52,
+  fromP: new THREE.Vector3(6.7, 2.25, 5.8), toP: new THREE.Vector3(6.3, 2.15, 5.5), atP: new THREE.Vector3(1.14, 0.38, 0.74), fovP: 43,
 };
 /** (r3) the newsreel's photoflood for the boarding: from the camera's side, high, on her step and the boat (r1/r2 lit
  *  the opening only by the deck's arc key and the wall lamps 6 m away: the step was dim). Intensity, range, cone */

@@ -26,6 +26,10 @@ export interface CamKey {
   focus?: THREE.Vector3;
   /** true: the camera flows through this key (a waypoint); default: it arrives and stops here */
   flow?: boolean;
+  /** the beams' haze at this key (default the shot's): eased between keys, so a pull back out of the beam can thicken */
+  haze?: number;
+  /** bloom and halation at this key (default the shot's), eased between keys like the haze */
+  glow?: number;
 }
 export interface Shot {
   id: string;
@@ -66,6 +70,11 @@ export const HAZE_CLOSE = 0.12;
 /** F2, the knob in the burning house: the lens's aperture, where focus sits between the dial (0) and his face (1),
  *  the haze */
 export const F2_KNOB = { ap: 0.014, focus: 0.45, haze: 0.06 };
+/** F7, "So I'll whisper that the house is on fire": its close start on his face (to "house") stands in the spot's
+ *  beam with the burning screen behind him; r3's one haze for the whole pull back (0.35, set for the wide) and the
+ *  flames' full bloom veiled his face milky. The close keys keep this haze and glow; the pull back thickens to the
+ *  wide's (`wide`) by "fire", as the smoke comes between the lens and him. */
+export const F7_PULL = { close: { haze: 0.08, glow: 0.2, ap: 0.012 }, wide: { haze: 0.35, glow: 1 } };
 /** the easel's showcards are exposed this much under the rest (the cream board in firelight otherwise blooms) */
 export const CARD_EXPOSURE = 0.92;
 /** …and their bloom and halation (× the section's GRADE): the flames behind would veil the ink */
@@ -232,8 +241,10 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
         ];
     k[0].focus = head;
     k[1].focus = head;
+    Object.assign(k[0], F7_PULL.close);
+    Object.assign(k[1], F7_PULL.close);
     // (r3: no handheld shake on the pull back: r2 wobbled it 4 mm; the crane is one smooth, motivated move)
-    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, haze: 0.35 });
+    S({ id: 'F7 pull back', from: t0, ap: 0.025, keys: k, haze: F7_PULL.wide.haze, glow: F7_PULL.wide.glow });
   }
   // F8a "In the calmest...": the easel flips to the tiny card; push in until the tiniest type can be read
   {
@@ -385,5 +396,10 @@ export function camAt(shots: Shot[], t: number, frameT: number) {
     pos.x += n(0) * s.shake;
     pos.y += n(1) * s.shake;
   }
-  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast, haze: s.haze ?? HAZE_CLOSE, exposure: s.exposure ?? 1, glow: s.glow ?? 1 };
+  // haze and glow: the shot's, or eased through its keys when any key sets its own
+  const sh = s.haze ?? HAZE_CLOSE;
+  const sg = s.glow ?? 1;
+  const haze = ks.some((k) => k.haze !== undefined) ? curve(t, ks.map((k) => ({ t: k.t, v: k.haze ?? sh, d: 0 }))) : sh;
+  const glow = ks.some((k) => k.glow !== undefined) ? curve(t, ks.map((k) => ({ t: k.t, v: k.glow ?? sg, d: 0 }))) : sg;
+  return { id: s.id, pos, tgt, fov: curve(t, fk), ap: curve(t, ak), focus: pos.distanceTo(fp), fast: s.fast, haze, exposure: s.exposure ?? 1, glow };
 }
