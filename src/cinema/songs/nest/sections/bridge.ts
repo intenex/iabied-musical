@@ -61,6 +61,9 @@ const A_CAM = {
   /** what the profile frames: a point this high above his feet, this far ahead of him (-z), so the wing has room */
   ref: 0.22,
   lead: -0.2,
+  /** 9:16: the camera stands this much farther off (× off), so he fills about a third of the narrow frame, not
+   *  half: at half the frame the bullfinch model's facets showed (round 3) */
+  distP: 1.45,
   /** 9:16: frame him nearer the centre (less lead room) and a little higher */
   leadP: -0.02,
   refP: 0.2,
@@ -217,7 +220,7 @@ function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   // slow push in on it (it was a whip-pan up the wing's line at up to 351 px/frame and a 0.5 s snap zoom)
   const pan = sub.frameT >= T.little - A_PAN[0] ? 1 : 0;
   const push = smooth(seg(t, T.little - A_PAN[0], T.star - 0.02));
-  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-A_CAM.dolly * u, 0, 0));
+  const pos = HILL.him.clone().add(A_CAM.off.clone().multiplyScalar(cin.portrait ? A_CAM.distP : 1)).add(new THREE.Vector3(-A_CAM.dolly * u, 0, 0));
   pos.y = groundY(pos.x, pos.z) + A_CAM.height;
   const body = HILL.him.clone().add(new THREE.Vector3(0, cin.portrait ? A_CAM.refP : A_CAM.ref, cin.portrait ? A_CAM.leadP : A_CAM.lead));
   const look0 = body.clone().sub(pos).normalize();
