@@ -42,6 +42,11 @@ import { OUTRO, SHARED } from '../copy.ts';
 const FB = { i: 189.28, there: 191.38, wanting: 192.02, thereEnd: 192.82, it: 194.62, escaped: 195.1, hacked: 196.8, two: 197.14, companies: 197.44, companiesEnd: 198.22, and: 201.62, started: 201.86, group: 202.44, chat: 202.8, chatEnd: 203.14, laugh: 204.37, aight: 206.56, end: 211.2 };
 /** cuts, relative to their words */
 const LOUPE_BEFORE_THERE = 0.78;
+/** O1b: the loupe's circle irises open from `from` of its radius over `open` s after the cut, and closes to `to` over
+ *  `close` s before the door; its black surround is there from the cut's first frame (round 3: the surround faded in
+ *  and out over 0.12-0.15 s, so the bright macro filled the frame for a few frames at each end and flashed: review-c
+ *  minor 8, 190.6 and 194.3) */
+const LOUPE_IRIS = { from: 0.62, to: 0.3, open: 0.32, close: 0.24 };
 const DOOR_BEFORE_IT = 0.3;
 const DIAL_BEFORE_HACKED = 0.22;
 const TWO_SHOT_AFTER_COMPANIES = 0.25;
@@ -63,6 +68,11 @@ const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
 const BAND_TOP = 0.66;
 const BAND_TOP_P = 0.7;
 const BAND_LANDSCAPE = 0.75;
+/**
+ * "started": the press flashbulb in the house is the accent, a local glint (gh-professor's flash mesh). Round 3 dropped
+ * the full-frame flash that came with it (0.25 of white in one frame) for this small eased lift of the exposure.
+ */
+const STARTED_LIFT = { exposure: 0.05, tau: 0.35, attack: 0.08 };
 const DIAL_GRADE = { exposure: 0.78, bloom: 0.16 };
 /** the talkers (heroes/gh-voice.ts): her fan's strokes a second (r1 fanned 2.6 a second on a sine), how far her chin
  *  goes up at the end of a phrase she's proud of, the Student's shrug on "Aight." (up over SHRUG_UP s, held, down
@@ -484,10 +494,10 @@ const section: CinemaSection = {
     g.grain = GRADE.grain;
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
-    g.flash = 0.25 * hit(t, T.started + 0.15, 0.06);
+    g.flash = 0;
     // the dial close-up sits right in the spot: bring it down so the red ink stays red
     const onDial = sub.frameT >= T.dial && sub.frameT < T.twoShot ? 1 : 0;
-    g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial);
+    g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial) + STARTED_LIFT.exposure * kick(t, T.started + 0.15, STARTED_LIFT.tau, STARTED_LIFT.attack);
     g.bloom = lerp(GRADE.bloom, DIAL_GRADE.bloom, onDial);
     g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));
   },
@@ -508,12 +518,13 @@ const section: CinemaSection = {
       const R = Math.min(cin.W, cin.H) * 0.43;
       const cx = cin.W / 2;
       const cy = cin.H * (P ? 0.42 : 0.46);
+      // the surround is black from the cut's first frame; the circle irises open and, before the door, closes
+      const Rm = R * lerp(LOUPE_IRIS.from, 1, smooth(seg(t, T.loupe, T.loupe + LOUPE_IRIS.open))) * lerp(1, LOUPE_IRIS.to, smooth(seg(t, T.door - LOUPE_IRIS.close, T.door)));
       c.save();
-      c.globalAlpha = a;
       c.fillStyle = '#050403';
       c.beginPath();
       c.rect(0, 0, cin.W, cin.H);
-      c.arc(cx, cy, R, 0, Math.PI * 2, true);
+      c.arc(cx, cy, Rm, 0, Math.PI * 2, true);
       c.fill('evenodd');
       const ring = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
       ring.addColorStop(0, '#F2D58C');
@@ -522,12 +533,12 @@ const section: CinemaSection = {
       c.strokeStyle = ring;
       c.lineWidth = 22;
       c.beginPath();
-      c.arc(cx, cy, R + 8, 0, Math.PI * 2);
+      c.arc(cx, cy, Rm + 8, 0, Math.PI * 2);
       c.stroke();
       c.strokeStyle = 'rgba(0,0,0,0.5)';
       c.lineWidth = 3;
       c.beginPath();
-      c.arc(cx, cy, R - 2, 0, Math.PI * 2);
+      c.arc(cx, cy, Rm - 2, 0, Math.PI * 2);
       c.stroke();
       c.restore();
       const an = W.machine.anchors();

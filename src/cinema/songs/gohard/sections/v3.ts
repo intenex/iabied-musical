@@ -48,6 +48,9 @@ import { setText, whenSynced } from '../../../kit/text3d.ts';
 /** every shot cuts this long before its line's first word */
 const CUT_LEAD = 0.08;
 /** base grade */
+/** shot A: the projector running backwards breathes the light by `amp` of exposure at about `hz` (round 3: an 18 Hz
+ * flicker, faster than the 3-a-second flash limit; now two slow sines) */
+const PROJECTOR_FLICKER = { amp: 0.025, hz: 0.9 };
 const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
 /** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
 const LYRIC_W = 0.9;
@@ -55,6 +58,10 @@ const LYRIC_SCALE = 0.9;
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 const SAMPLES_FAST = 12;
+/** D (billions): the camera rides the climbing stack, so its edges smeared into see-through stepped copies under the
+ *  half-frame shutter (review-c No. 04 item 3, 133.6-134.0); a shorter shutter and more sub-frames (round 3) */
+const SAMPLES_STACK = 16;
+const STACK_SHUTTER = 0.22;
 /** the city's key light: position, target, intensity, cone */
 const CITY_KEY = { pos: new THREE.Vector3(-7.5, 6.0, 3.0), target: new THREE.Vector3(0.4, 0, -0.5), power: 24, angle: 0.55 };
 /** shot C camera: centred between the bump and the theater (weight on the bump), offset from there */
@@ -206,9 +213,8 @@ function shotC(ctx: SectionCtx, t: number) {
   // the searchlight pool follows the pawn (part way)
   const tgt = mid.clone().lerp(new THREE.Vector3(ps.x, 0, ps.z), C_POOL.follow);
   W.key.aim(tgt.clone().add(C_POOL.offset), tgt, C_POOL.power, C_POOL.angle);
-  // a red flash on each bump
-  ctx.cin.grade.flashColor = [1, 0.25, 0.15];
-  ctx.cin.grade.flash = 0.08 * (hit(t, c.bump1, 0.12) + hit(t, c.bump2, 0.12));
+  // (round 3: no full-frame red flash on the bumps; the pawn's own hurt glow and the camera's dip carry them)
+  ctx.cin.grade.flash = 0;
 }
 
 function hudCity(ctx: SectionCtx, t: number, s: Shot) {
@@ -262,8 +268,8 @@ function shotA(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
   W.pawn.pose({ x: 0, z: 0, yaw: 0.4, scale: 0.55, glow: op.glow, flash: op.flash, t }, ctx.cin.camera);
   const cam = cameraOpen(T, t, ctx.cin.portrait);
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: 0.035 });
-  // the projector running backwards: a faint flicker
-  ctx.cin.grade.exposure = 1 + 0.035 * Math.sin(t * 113) * (1 - seg(t, T.w.from - 0.4, T.w.from));
+  // the projector running backwards: a faint, slow breathing of the light (round 3: was an 18 Hz flicker)
+  ctx.cin.grade.exposure = 1 + PROJECTOR_FLICKER.amp * (0.6 * Math.sin(t * PROJECTOR_FLICKER.hz * 2 * Math.PI) + 0.4 * Math.sin(t * PROJECTOR_FLICKER.hz * 3.7 + 1.3)) * (1 - seg(t, T.w.from - 0.4, T.w.from));
   ctx.cin.grade.vignette = 0.6;
 }
 
@@ -324,8 +330,8 @@ function shotH(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.022, focus: cam.pos.distanceTo(new THREE.Vector3(0.1, 0.1, -0.1)) });
   W.fill.intensity = 0.0;
   ctx.cin.grade.vignette = 0.6;
-  ctx.cin.grade.flashColor = [1, 0.2, 0.12];
-  ctx.cin.grade.flash = 0.06 * hit(t, T.w.game, 0.15);
+  // (round 3: no full-frame red flash on "game"; the board's red light carries it)
+  ctx.cin.grade.flash = 0;
 }
 
 /** stack key light */
@@ -345,8 +351,8 @@ function shotD(ctx: SectionCtx, t: number) {
   // (a small aperture: the racing counter stands well off the focus plane)
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: STACK_APERTURE, focus: cam.pos.distanceTo(cam.look) });
   W.key.aim(STACK_KEY.pos.clone().setY(STACK_KEY.pos.y + top), new THREE.Vector3(0, top * 0.6, 0), STACK_KEY.power, STACK_KEY.angle);
-  ctx.cin.grade.flash = 0.1 * hit(t, T.L[3] - 0.08, 0.15);
-  ctx.cin.grade.flashColor = [1, 0.7, 0.3];
+  // (round 3: no full-frame flash on the cut in; the pawn's own glint on "now" is the accent)
+  ctx.cin.grade.flash = 0;
 }
 
 function hudStack(ctx: SectionCtx, t: number) {
@@ -408,7 +414,8 @@ function blank(ctx: SectionCtx) {
 // ---------------------------------------------------------------- section
 const section: CinemaSection = {
   // the rewind's streaks and the raining cards get more sub-frames for smooth blur
-  samples: (_ctx, t) => (!W ? SAMPLES : shotAt(W.T, t) === 'A' || shotAt(W.T, t) === 'D' ? SAMPLES_FAST : SAMPLES),
+  samples: (_ctx, t) => (!W ? SAMPLES : shotAt(W.T, t) === 'D' ? SAMPLES_STACK : shotAt(W.T, t) === 'A' ? SAMPLES_FAST : SAMPLES),
+  shutter: (_ctx, t) => (W && shotAt(W.T, t) === 'D' ? STACK_SHUTTER : 0.5),
   async setup(ctx) {
     const t0 = performance.now();
     enableShadows(ctx.cin);

@@ -367,6 +367,10 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
  *  (a multiple of r1's close framing's distance) and pushes in to it */
 const G_CUT_LEAD = 0.08;
 const G_CLOSE_FROM = 1.12;
+/** H: the cut from the funnel to the globe lands this long before "open"; where on r2's flight (0 over the funnel,
+ *  1 over the globe) each held framing starts and ends its slow push */
+const H_CUT_LEAD = 0.08;
+const H_PATH = { funnel: [0.0, 0.06] as const, globe: [0.86, 1.0] as const };
 /** camera kicks (world units): the title slams (A), the vault door's slam (B into C) */
 const SLAM_KICK = 0.05;
 const DOOR_KICK = 0.12;
@@ -511,18 +515,23 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     }
     case 'H':
     default: {
-      // over the funnel, up and over the right wall with the stream, back to the globe (eased over the whole shot
-      // and slower at the start, so the climb out of the funnel doesn't lurch)
-      const e = easeIO(u, 2.6, 1.8);
+      // round 3: two held framings joined by a cut on "open" (r2 flew from the funnel up over the right wall to the
+      // globe in about a second: a whip, with the wall sweeping through the foreground as a grey slab; review-c No. 04
+      // item 2). H1 looks down on the funnel as they rush the crack, H2 (from "open") looks over the globe as they
+      // fan out along its routes; each is one slow eased push along r2's path (H_PATH: where on it each framing sits).
+      const globe = ft >= T.open - H_CUT_LEAD;
       const pts = P
         ? [V3(4, 18, 10), V3(20, 27, 13), V3(36, 34, 24), V3(58, 44, 40)]
         : [V3(5, 16, 8), V3(21, 25, 11), V3(38, 30, 20), V3(62, 40, 36)];
       const tg = [V3(13, 0.8, -3), V3(19, 0, -3.2), V3(26, -6, -4), V3(26, -14, -6)];
+      const [k0, k1] = globe ? H_PATH.globe : H_PATH.funnel;
+      const e = lerp(k0, k1, globe ? smooth(seg(t, T.open - H_CUT_LEAD, b)) : smooth(seg(t, a, T.open - H_CUT_LEAD)));
       pos = path(pts, e);
       tgt = path(tg, e);
       fov = fovFor(ctx, lerp(44, 40, e), 0.8);
       ap = 0.01;
       focus = pos.distanceTo(tgt);
+      void u;
       break;
     }
   }

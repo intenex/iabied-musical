@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
-import { kick } from './stage-anim.ts';
+import { kick, swell } from './stage-anim.ts';
 import { ChessArrow, ChessGame, ChessLights, ChessTag, GH, SpotBeam, applyEnv, chessReady, sq, type Move, type PiecePose } from '../../../heroes/gh-chess.ts';
 import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../heroes/gh-dictionary.ts';
 import { timesFor, type CT } from './ch-times.ts';
@@ -81,8 +81,18 @@ const CH3_BREACH_AFTER_TEST = 0.55;
 const STAMP_AFTER_WANT = 0.06;
 /** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro) */
 const CODA_AFTER_TEST = 1.65;
-/** the base grade (shots add flashes on top) */
-const GRADE = { exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
+/**
+ * the slam's light accent (round 3). r2 lit every letter's landing with a full-frame flash (0.18 of white, the red
+ * wall +0.5, the key +60 %), so the frame blinked at up to 15 Hz through IT WENT HARD (review-c, No. 04 item 1: a
+ * photosensitivity risk). Now one eased swell over all the landings (stage-anim `swell`: each rises over `attack` s,
+ * settles over `tau` s, and they merge) lifts the red wall, the key, the type's faces and the bloom by these amounts;
+ * no grade flash. The letters' own squash, bounce and echoes carry the hits.
+ */
+const SLAM_GLOW = { wall: 0.12, key: 0.16, face: 0.15, bloom: 0.04, tau: 0.55, attack: 0.12 };
+/** the far wall's breach (ch2, ch3) and the promotion (ch3): an eased exposure and bloom lift, no full-frame flash */
+const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBloom: 0.12, tau: 0.45, attack: 0.1 };
+/** the base grade (shots add their light accents on top) */
+const GRADE ={ exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
 /** light levels (illuminance at each spot's target): key on the board, key on paper, rim, ambient fill */
 const LIGHT = { key: 2.6, keyPaper: 2.0, rim: 1.6, fill: 0.08 };
 /** IT WENT HARD: cap heights (landscape top/big, portrait top/big) and the gap between the words */
@@ -541,7 +551,7 @@ const section: CinemaSection = {
     // the agents
     if (S.swarm) {
       const jolts = [T.hard5, T.echo5, T.hard5b, T.echo5b];
-      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD } });
+      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD, eye: inArrival(T, t) ? camFor(ctx, S, sp, t).pos : undefined } });
     }
 
     // ---- marks and arrows
@@ -652,7 +662,9 @@ const section: CinemaSection = {
 
     // ---- slam type
     const slamL = slamLayout(W, P, v);
-    const sl = W.slam.set(t, S.slam, slamL);
+    const slamT = S.slam;
+    const slamSwell = sp.shot === 'slam' ? swell(t, [slamT.it, slamT.went, slamT.hard, slamT.it2, slamT.went2, slamT.hard2, ...slamT.echoes], SLAM_GLOW.tau, SLAM_GLOW.attack) : 0;
+    W.slam.set(t, slamT, slamL, SLAM_GLOW.face * slamSwell);
 
     // ---- vault
     const rise = [seg(t, T.locked, T.locked + WALL_RISE), seg(t, T.inside, T.inside + WALL_RISE), seg(t, T.test, T.test + WALL_RISE), seg(t, T.inside + 0.06, T.inside + 0.06 + WALL_RISE)];
@@ -671,7 +683,7 @@ const section: CinemaSection = {
       });
 
     // ---- stage + light
-    W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + 0.5 * sl.kick : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? seg(t, sp.t0, sp.t0 + 0.5) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
+    W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + SLAM_GLOW.wall * slamSwell : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? seg(t, sp.t0, sp.t0 + 0.5) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
     const L = W.lights;
     const sub2 = { k: sub.k, n: sub.n };
     W.breachBeam.set({ from: V3(0, 1, 0), to: V3(0, 0, 0), radius: 1, amt: 0 });
@@ -752,7 +764,6 @@ const section: CinemaSection = {
         break;
       }
       case 'slam': {
-        const fl = sl.kick + 0.6 * sl.echoKick;
         const dz = v === 2 ? V3(0, 0.5, -6.1) : V3(0, 0, 0);
         const kp = V3(-5.5, 7, 17).add(dz);
         const kt = V3(0, 1, 6.6).add(dz);
@@ -763,7 +774,7 @@ const section: CinemaSection = {
         const w1 = V3(-6 + 12 * u, 6, -24);
         const w2 = V3(6 - 12 * u, 6, -24);
         L.set({
-          key: { pos: kp, target: kt, power: pw(kp, kt, K.key * 1.1) * (1 + 0.6 * fl), angle: 0.42, penumbra: 0.35, blinds: 0.5, color: 0xfff0d8, soft: 0.5 },
+          key: { pos: kp, target: kt, power: pw(kp, kt, K.key * 1.1) * (1 + SLAM_GLOW.key * slamSwell), angle: 0.42, penumbra: 0.35, blinds: 0.5, color: 0xfff0d8, soft: 0.5 },
           rim: { pos: rp, target: V3(0, 1.9, 6.6).add(dz), power: pw(rp, V3(0, 1.9, 6.6).add(dz), K.rim * 1.2), color: 0x4d7dff, angle: 0.5, penumbra: 0.7 },
           fill: K.fill,
           sweep: [
@@ -815,19 +826,15 @@ const section: CinemaSection = {
     G.grain = GRADE.grain;
     G.saturation = GRADE.saturation;
     G.contrast = GRADE.contrast;
-    if (sp.shot === 'slam') {
-      G.flash = 0.18 * sl.kick + 0.1 * sl.echoKick;
-      G.flashColor = [1, 0.92, 0.85];
-      G.bloom = 0.38 + 0.2 * sl.kick;
-    }
+    G.flash = 0;
+    if (sp.shot === 'slam') G.bloom = 0.38 + SLAM_GLOW.bloom * slamSwell;
     if (sp.shot === 'open') G.fade = 1 - seg(t, T.start, T.start + 0.1);
     if (sp.shot === 'vault' && v > 0) {
       // the wall gives (ch2, ch3) and the pawn becomes a queen (ch3)
-      const br = hit(t, breachAt(T), 0.18);
-      const pr = v === 2 ? hit(t, T.hard6 + 0.12, 0.3) : 0;
-      G.flash = 0.16 * br + 0.3 * pr;
-      G.flashColor = [0.75, 0.85, 1.0];
-      G.bloom = GRADE.bloom + 0.15 * pr;
+      const br = kick(t, breachAt(T), BREACH_GLOW.tau, BREACH_GLOW.attack);
+      const pr = v === 2 ? kick(t, T.hard6 + 0.12, BREACH_GLOW.tau, BREACH_GLOW.attack) : 0;
+      G.exposure = GRADE.exposure + BREACH_GLOW.exposure * br + BREACH_GLOW.promoExposure * pr;
+      G.bloom = GRADE.bloom + BREACH_GLOW.bloom * br + BREACH_GLOW.promoBloom * pr;
     }
   },
   hud(ctx, t) {

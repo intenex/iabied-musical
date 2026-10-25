@@ -13,6 +13,18 @@ import type { Cinema } from '../../../cinema.ts';
  */
 
 const C = (h: number) => new THREE.Color(h);
+
+/**
+ * the placards' drop-in (round 3). r2 flew each in over 0.2 s from 2.2-2.5 units out along its normal at 1.25 x size,
+ * so a card near the lens (ZERO-DAY, NO KEYHOLE) filled the frame for a frame or two as a bright blur and the picture
+ * flashed (review-c No. 04 item 1). Now each moves over PLACARD_SLAM s from PLACARD_FROM_K of that distance, grows
+ * from PLACARD_POP x and settles; it still lands where r2 did, `R2_SLAM` s after the tIn its caller passes (the
+ * callers' leads are tuned to the words).
+ */
+const PLACARD_SLAM = 0.34;
+const PLACARD_FROM_K = 0.4;
+const PLACARD_POP = 1.1;
+const R2_SLAM = 0.2;
 export const INK = C(0x0c0c0e);
 export const CREAM = C(0xefe4cc);
 export const RED = C(0xc81f18);
@@ -64,11 +76,12 @@ export class Placard {
     }
   }
   /**
-   * Slam in at tIn (lands SLAM s later), optionally fly out at tOut. `from` is
-   * how far along the card's normal it flies in from.
+   * Drop in to land at tLead + R2_SLAM (moving over PLACARD_SLAM s), optionally fly out at tOut. `from` is
+   * how far along the card's normal it comes from (× PLACARD_FROM_K).
    */
-  set(t: number, tIn: number, o: { tOut?: number; slam?: number; from?: number; spin?: number } = {}) {
-    const slam = o.slam ?? 0.2;
+  set(t: number, tLead: number, o: { tOut?: number; slam?: number; from?: number; spin?: number } = {}) {
+    const slam = o.slam ?? PLACARD_SLAM;
+    const tIn = tLead + R2_SLAM - slam;
     const show = t >= tIn - 0.02 && (o.tOut === undefined || t < o.tOut + 0.25);
     this.group.visible = show;
     if (!show) return 0;
@@ -77,9 +90,9 @@ export class Placard {
     const out = o.tOut === undefined ? 0 : seg(t, o.tOut, o.tOut + 0.25);
     // fly in without overshooting past home (a wall card would sink into the wall); the bounce is in the scale
     const ez = 1 - Math.pow(1 - u, 3);
-    this.inner.position.z = (1 - ez) * (o.from ?? 3) + out * 2;
-    this.inner.rotation.z = (1 - u) * (o.spin ?? 0.12);
-    this.inner.scale.setScalar(Math.max(0.001, lerp(1.25, 1, e) * (1 - out)));
+    this.inner.position.z = (1 - ez) * (o.from ?? 3) * PLACARD_FROM_K + out * 2;
+    this.inner.rotation.z = (1 - ez) * (o.spin ?? 0.12);
+    this.inner.scale.setScalar(Math.max(0.001, lerp(PLACARD_POP, 1, e) * (1 - out)));
     return u;
   }
 }

@@ -28,6 +28,17 @@ export function kick(t: number, t0: number, tau = 0.2, attack = 0.06) {
   return a * a * (3 - 2 * a) * Math.exp(-Math.max(0, t - t0 - attack) / tau);
 }
 
+/**
+ * a light swell over a run of impacts (round 3: what replaces the full-frame flashes): each impact rises over `attack`
+ * s and settles over `tau` s (kick()), and they merge (1 − Π(1 − k)), so a fast run of slams reads as one sustained
+ * lift that breathes with them, never one blink per impact (a blink per letter strobed at up to 15 Hz).
+ */
+export function swell(t: number, times: number[], tau = 0.5, attack = 0.12) {
+  let q = 1;
+  for (const t0 of times) q *= 1 - kick(t, t0, tau, attack);
+  return 1 - q;
+}
+
 /** blend two Professor poses (angles, lean, fluster…); `hold` switches at the midpoint */
 export function mixPose(a: Partial<ProfessorPose>, b: Partial<ProfessorPose>, k: number): Partial<ProfessorPose> {
   const A = (x: number[] | undefined, n: number) => x ?? new Array(n).fill(0);

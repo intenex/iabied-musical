@@ -53,8 +53,11 @@ import { SHARED, V2 } from '../copy.ts';
 // ---------------------------------------------------------------- tuning
 /** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
 const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
-/** the split's street panel starts opening to full frame this long before "Figured" */
-const SPLIT_OPEN = 0.55;
+/** the split's street panel opens to full frame over this long before the cut to the facade on "Figured"; 0 = a
+ *  clean cut (round 3: the 0.55 s grow smeared the panel into the full building under heavy blur, review-c No. 04
+ *  item 5) */
+const SPLIT_OPEN = 0;
+const splitOpen = (t: number, T: Times) => (SPLIT_OPEN > 0 ? seg(t, T.cut.facade - SPLIT_OPEN, T.cut.facade) : 0);
 /** the black wipe from the facade to the back door starts this long before the cut */
 const WIPE_LEAD = 0.28;
 /** samples and shutter per shot (whips and drops get a short shutter) */
@@ -74,8 +77,14 @@ const TAG_FLIP_LEAD = 0.08;
 /** the facade's push ends here: the lit window and the name in one frame (16:9 / 9:16) */
 const FACADE_MID = { pos: [1.5, 4.5, 11.2], tgt: [1.5, 5.4, 0] };
 const FACADE_MID_P = { pos: [0.9, 4.8, 15.5], tgt: [0.8, 5.8, 0] };
-/** ...then the turn to follow the swarm round the corner runs over "Face" + [0, 1] s (r1: 1.85 s, 70 px a frame) */
-const FACADE_TURN: [number, number] = [0.15, 2.6];
+/** ...then a cut, CORNER_CUT s after "Face", to the side alley: the lit side wall, the swarm pouring round the corner
+ *  and down the alley to the loading bay at the far end, with one slow drift down the alley (ALLEY_DRIFT units) until
+ *  the wipe (16:9 / 9:16 framings). Round 3: r2 turned round the corner (its lens swung in ~0.6 s) and ended with three
+ *  quarters of the frame black (review-c No. 04 item 4) */
+const CORNER_CUT = 0.25;
+const ALLEY_CAM = { pos: [13.6, 3.1, 5.6], tgt: [8.2, 1.5, -6.8] };
+const ALLEY_CAM_P = { pos: [13.2, 3.6, 7.6], tgt: [8.5, 1.9, -6.2] };
+const ALLEY_DRIFT = 0.8;
 /** the cut to the processing room lands this long before "slipped"; then the room frame pushes in this much (0..1 of
  *  BACK_CAM.push) until the clock */
 const BACK_ROOM_CUT_LEAD = 0.06;
@@ -335,14 +344,15 @@ function facadeCam(T: Times, t: number, portrait = false) {
   void key;
   const hug = T.w('figured', 'hugging');
   const u1 = easeInOutCubic(seg(t, f0 - 0.1, hug + 0.1));
-  const turn = easeInOutCubic(seg(t, face + FACADE_TURN[0], face + FACADE_TURN[1]));
   const M = portrait ? FACADE_MID_P : FACADE_MID;
+  // the alley (picked on the output frame's time: a cut, never a one-frame dissolve)
+  if (FT >= face + CORNER_CUT) {
+    const A = portrait ? ALLEY_CAM_P : ALLEY_CAM;
+    const d = smooth(seg(t, face + CORNER_CUT, T.cut.back)) * ALLEY_DRIFT;
+    return { pos: at(O, A.pos[0], A.pos[1], A.pos[2] - d), tgt: at(O, A.tgt[0], A.tgt[1], A.tgt[2] - d) };
+  }
   let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, M.pos[0], M.pos[1], M.pos[2]), u1);
-  let tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
-  pos = lerpV(pos, at(O, 14.5, 7.2, 9.5), turn);
-  tgt = lerpV(tgt, at(O, 8.8, 0.6, -3.5), turn);
-  // a slow drift on toward the alley until the wipe
-  pos.z -= seg(t, face + FACADE_TURN[1], T.cut.back) * 0.6;
+  const tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, M.tgt[0], M.tgt[1], M.tgt[2]), u1);
   // before "Figured" the camera creeps (the split's street panel)
   if (t < f0) pos.z += (f0 - t) * 0.6;
   return { pos, tgt };
@@ -514,7 +524,7 @@ function poseSplit(ctx: SectionCtx, w: World, T: Times, sub: SubFrame) {
   const t = sub.t;
   const Wd = cin.W;
   const Hd = cin.H;
-  const open = easeInOutCubic(seg(t, T.cut.facade - SPLIT_OPEN, T.cut.facade));
+  const open = easeInOutCubic(splitOpen(t, T));
   const gut = 14;
   // the panels: A left, B right (portrait: A top, B bottom); B opens to the full frame
   let a: [number, number, number, number];
@@ -1144,7 +1154,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   c.restore();
 
   if (shot === 'split') {
-    const open = seg(t, T.cut.facade - SPLIT_OPEN, T.cut.facade);
+    const open = splitOpen(t, T);
     const a = 1 - smooth(open * 2);
     if (!P) {
       chip(c, 56, 136, V2.split.a, null, a, HUD.bone, 1);

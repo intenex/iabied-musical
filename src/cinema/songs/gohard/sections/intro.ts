@@ -115,6 +115,12 @@ const SAFE_MID = 'd2';
 /** the arm's folded rest pose (machine-local fingertips) */
 const ARM_REST = { x: 0.33, y: 0.9, z: -0.02 };
 /** grade */
+/**
+ * "Behold!": the press flashbulb in the house is the accent, a local glint (gh-professor's flash mesh). Round 3 dropped
+ * the full-frame flash that came with it (0.35 of white in one frame: review-c's minor 8) for this small eased lift
+ * of the exposure (rises over `attack` s, settles over `tau` s).
+ */
+const BEHOLD_LIFT = { exposure: 0.06, tau: 0.35, attack: 0.08 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -536,7 +542,8 @@ const section: CinemaSection = {
     g.grain = GRADE.grain;
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
-    g.flash = 0.35 * hit(t, T.behold + 0.1, 0.07);
+    g.flash = 0;
+    g.exposure = GRADE.exposure + BEHOLD_LIFT.exposure * kick(t, T.behold + 0.1, BEHOLD_LIFT.tau, BEHOLD_LIFT.attack);
     g.fade = 1 - smooth(seg(t, 0, 0.12));
   },
 

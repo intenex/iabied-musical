@@ -25,13 +25,29 @@ const STREAM = 40;
 /** run speed (units/s) and the per-agent start stagger (s) */
 const RUN = 7.5;
 const STAGGER = 0.022;
-/** arrival: how long one agent's fall takes (s) and how high it starts (units) */
-export const ARRIVE_FALL = 0.32;
+/** arrival: how long one agent's fall takes (s) and how high it starts (units). Round 3: 0.32 -> 0.5 s, so a streak
+ * crosses the frame over a dozen frames (at 0.32 the ones near the lens crossed in one or two and strobed white:
+ * review-c, 62.1 and 166.5, a one-frame white-out in 9:16 at 62.12) */
+export const ARRIVE_FALL = 0.5;
 const ARRIVE_H = 7;
 /** the falling comet's tail: the distance it covers in this many seconds (must exceed shutter / fps ≈ 0.01–0.015 s) */
 const ARRIVE_TRAIL = 0.05;
+/** a falling streak's glow and heat, and its landing glint (round 3: 2.6 / 0.6 / 1.8 lit the near streaks white) */
+const ARRIVE_GLOW = 1.3;
+const ARRIVE_HOT = 0.25;
+const ARRIVE_LAND_GLOW = 1.0;
+/** streaks dim toward the lens: dark within ARRIVE_NEAR[0] units of the camera, full beyond ARRIVE_NEAR[1] (a
+ * defocused streak beside the lens filled a quarter of the frame for one frame) */
+const ARRIVE_NEAR = [2.0, 5.0] as const;
 /** the far-wall breach: where it opens (x) and how far the agents fan out beyond it */
 export const BREACH_X = 0.3;
+
+/** 0 near the lens, 1 from ARRIVE_NEAR[1] out (no eye: 1) */
+function nearFade(eye: THREE.Vector3 | undefined, x: number, y: number, z: number) {
+  if (!eye) return 1;
+  const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+  return smooth(seg(d, ARRIVE_NEAR[0], ARRIVE_NEAR[1]));
+}
 
 interface Agent {
   home: THREE.Vector2;
@@ -106,7 +122,7 @@ export class Swarm {
    * there as comets): each drops onto the board as a streak of light and lands
    * on its square, staggered over [t0, t0 + dur].
    */
-  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number; arrive?: { t0: number; dur: number } }) {
+  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number; arrive?: { t0: number; dur: number; eye?: THREE.Vector3 } }) {
     const queenNow = (tt: number) => xz(game.posOf('d4', tt));
     const kingPos = xz(sq('g8'));
     const farZ = -4.5;
@@ -223,13 +239,15 @@ export class Swarm {
           // the stretch is about the pawn's centre: lift by half the extra length so the
           // streak's head is where the pawn is and the tail trails above it
           s.hop = (1 - u * u) * ARRIVE_H + 0.5 * (k - 1) * AGENT_SCALE;
-          s.glow = 2.6;
-          s.hot = 0.6;
+          const nf = nearFade(o.arrive.eye, s.x, s.hop, s.z);
+          s.glow = ARRIVE_GLOW * nf;
+          s.hot = ARRIVE_HOT * nf;
         } else {
           const k = t - land;
+          const nf = nearFade(o.arrive.eye, s.x, s.hop, s.z);
           s.hop += Math.max(0, Math.sin(k * 24) * Math.exp(-k * 10)) * 0.05;
-          s.glow += 1.8 * Math.exp(-k / 0.18);
-          s.hot = Math.max(s.hot, 0.6 * Math.exp(-k / 0.18));
+          s.glow += ARRIVE_LAND_GLOW * nf * Math.exp(-k / 0.18);
+          s.hot = Math.max(s.hot, ARRIVE_HOT * nf * Math.exp(-k / 0.18));
         }
       }
       // gone into the dark beyond the wall
