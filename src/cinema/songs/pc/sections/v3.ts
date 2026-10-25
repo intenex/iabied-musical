@@ -577,6 +577,7 @@ const section: CinemaSection = {
     if (sh === 'S3b') room.crt.draw((c, w, h) => drawRace(c, w, h, t, T));
     if (sh === 'S5b') st.plans.draw(t, T);
     if (sh === 'S4b') {
+      st.chart.portrait = ctx.cin.portrait;
       st.chart.draw(t, T);
       room.chart.refresh();
       st.marks.draw(t, T);
@@ -590,6 +591,7 @@ const section: CinemaSection = {
     const t = sub.t;
     const s = roomState(t, T, sub.frameT);
     const sh = shotAt(T, sub.frameT).s;
+    st.chart.portrait = cin.portrait;
     if (sh === 'S4b') s.chart = { pens: st.chart.pens(t, T), scroll: st.chart.feed(t), light: CHART_LIGHT, inks: [CHART.inkBlue, CHART.inkRed] };
     st.set.update(t, s);
     st.spec.update(t, specState(t, T));

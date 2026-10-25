@@ -49,6 +49,10 @@ export const CHART = {
   /** the fast feed after the climb: starts this long after "skies" ends (T.l10End), adds `extra` m of paper over `dur` s
    *  (enough to roll FARMS … SKIES out of the frame before the read-along of "From handy helper" sits there) */
   fastFeed: { t0: (T: V3Times | null) => (T ? T.l10End : 211.73) + 0.15, dur: 0.7, extra: 0.26 },
+  /** …in 9:16, where the pull-back stops closer (v3.ts CHART_FAR_P) and the read-along sits lower in a taller frame,
+   *  the climb's labels would come to rest under "From handy helper…" (EDIT.md's old "Open for r2"): the feed runs a
+   *  little longer and further, so SKIES rolls out of the bottom of the frame by about "helper" */
+  fastFeedP: { dur: 0.8, extra: 0.4 },
   /** where the pencilled years sit on the paper: the paper time (s) each was written at */
   yearsAt: [198.6, 201.6, 204.6],
   /** where APES GET BY is written along the red line (paper time) and when (after "apes") */
@@ -137,6 +141,8 @@ export class Chart {
   readonly c: CanvasRenderingContext2D;
   private notes: Note[] = [];
   private noteT: V3Times | null = null;
+  /** the aspect this frame is drawn for (set it before draw/feed): 9:16 takes CHART.fastFeedP */
+  portrait = false;
 
   constructor() {
     [this.canvas, this.c] = mkCanvas(CHART.W, CHART.H);
@@ -146,8 +152,9 @@ export class Chart {
    *  the skies roll down out of the way of the AI marks) */
   feed(t: number) {
     const F = CHART.fastFeed;
-    const u = Math.min(1, Math.max(0, (t - F.t0(this.noteT)) / F.dur));
-    return t * CHART.speed + F.extra * u * u * (3 - 2 * u);
+    const { dur, extra } = this.portrait ? CHART.fastFeedP : F;
+    const u = Math.min(1, Math.max(0, (t - F.t0(this.noteT)) / dur));
+    return t * CHART.speed + extra * u * u * (3 - 2 * u);
   }
   /** the paper fractions A's pens take: [blue, red] */
   pens(t: number, T: V3Times): [number, number] {
