@@ -1189,8 +1189,12 @@ function drawContacts(c: CanvasRenderingContext2D, W: number, H: number, t: numb
 // ---------------------------------------------------------------- S11 JOBS: filled by androids; "Barely"
 export const JOBS = { y0: 196, pitch: 96, h: 84 };
 
-/** the listings fill from the bottom up; the top one (the newest) fills last and is the one that flickers on "Barely" */
+/** the listings fill from the bottom up; the top one (the newest) fills last and is the one that slips on "Barely" */
 export const JOBS_BARELY = 0;
+/** "Barely": that slot slips open ONCE and fills again, slow enough to read (s after "Barely" starts): it opens
+ *  (Apply, "1 open") at `open` and is FILLED again (with the fill's pop) at `shut` (was a hard flicker every 2-3 frames,
+ *  which read as a render glitch) */
+export const BARELY_FLIP = { open: 0.04, shut: 0.48 };
 export function jobFillT(i: number, T: BrTimes) {
   const n = BR_JOBS.listings.length;
   return T.androids + 0.1 + ((n - 1 - i) / (n - 1)) * (T.jobs - T.androids - 0.1);
@@ -1203,9 +1207,9 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   appHeader(c, W, BR_JOBS.head, SHARED.apps.jobs, t, o, 'jobs');
   const n = BR_JOBS.listings.length;
   const filled = BR_JOBS.listings.filter((_, i) => t >= jobFillT(i, T)).length;
-  // "Barely": the last listing flickers between filled and open (and the count with it)
-  const bf = t >= T.barely ? flickerAt(t - T.barely) : 1;
-  const open = n - filled + (t >= T.barely && bf < 0.5 ? 1 : 0);
+  // "Barely": the last listing slips open once and fills again (and the count with it)
+  const bf = barelyFilled(t, T);
+  const open = n - filled + (bf < 0.5 ? 1 : 0);
   c.fillStyle = tone('#2C2C33');
   rr(c, 22, 146, 96, 30, 15);
   c.fill();
@@ -1237,7 +1241,9 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
       c.restore();
     }
     if (f > 0) {
-      const pop = 1 + 0.15 * Math.exp(-(t - ft) / 0.07) * (i === JOBS_BARELY && t >= T.barely ? 0 : 1);
+      // the fill's pop; the slipped slot pops again when it fills on "Barely"
+      const pt = i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? T.barely + BARELY_FLIP.shut : ft;
+      const pop = 1 + 0.15 * Math.exp(-(t - pt) / 0.07) * (i === JOBS_BARELY && t >= T.barely && t < T.barely + BARELY_FLIP.shut ? 0 : 1);
       c.save();
       c.globalAlpha = f;
       c.translate(bx + 78, y + 42);
@@ -1250,19 +1256,15 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
       c.stroke();
       androidHead(c, -60, 0, 10, tone('#C9D6EA'));
       c.fillStyle = tone('#C9D6EA');
-      txt(c, i === JOBS_BARELY && t >= T.barely ? BR_JOBS.barely : BR_JOBS.filled, { x: -46, y: -17, w: 118, h: 34 }, 'jobs-filled', { weight: 760, maxSize: 12.5, minSize: 7, maxLines: 1, tracking: 0.06 });
+      txt(c, i === JOBS_BARELY && t >= T.barely + BARELY_FLIP.shut ? BR_JOBS.barely : BR_JOBS.filled, { x: -46, y: -17, w: 118, h: 34 }, 'jobs-filled', { weight: 760, maxSize: 12.5, minSize: 7, maxLines: 1, tracking: 0.06 });
       c.restore();
     }
   });
 }
 
-/** a failing light's flicker after "Barely" (1 = on), deterministic */
-function flickerAt(u: number) {
-  if (u < 0) return 1;
-  const k = Math.floor(u * 22);
-  const on = hash(k * 1.37 + 0.5) > 0.42 - Math.min(0.3, u * 0.25);
-  // a hard flicker (a failing light), so FILLED and Apply never ghost over each other
-  return u > 0.75 ? 1 : on ? 1 : 0;
+/** the slipped slot on "Barely" (1 = filled): one clean switch each way, so FILLED and Apply never ghost over each other */
+function barelyFilled(t: number, T: BrTimes) {
+  return t >= T.barely + BARELY_FLIP.open && t < T.barely + BARELY_FLIP.shut ? 0 : 1;
 }
 
 /** a worker android's head (a rounded helmet, a visor, no weapon, no menace) */

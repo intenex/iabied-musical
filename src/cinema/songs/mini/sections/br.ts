@@ -148,9 +148,11 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.5, size: 820, off: [0.25, 0], tilt: [-0.1, 0.18], fov: 32 },
       { u: 0.5, v: 0.56, size: 660, off: [0.25, 0], tilt: [-0.08, 0.16], fov: 32 },
     ],
+    // 9:16: one take on the top of the screen, the header under the caption (the rows fill from below the frame up
+    // to the Night nurse slot); it held lower and the caption covered the last slot to fill
     p: [
-      { u: 0.5, v: 0.5, size: 900, off: [0, 0.04], tilt: [-0.08, 0.18], fov: 40 },
-      { u: 0.5, v: 0.56, size: 760, off: [0, 0.04], tilt: [-0.06, 0.16], fov: 40 },
+      { u: 0.5, v: 0.27, size: 860, off: [0, 0.04], tilt: [-0.08, 0.18], fov: 40 },
+      { u: 0.5, v: 0.25, size: 800, off: [0, 0.04], tilt: [-0.06, 0.16], fov: 40 },
     ],
   },
 };
@@ -161,12 +163,21 @@ const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
  *  word (picked on the frame's time), then one slow push from size a to b (visible screen height, UI points) over
  *  `dur` s. SCAN: the footnote on the whisper "It cures Alzheimer's, though" */
 const SCAN_PUSH = { lead: 0.08, dur: 1.6, size: { l: [150, 128], p: [430, 390] } };
-/** JOBS: the last listing on "Barely" */
-const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [270, 240], p: [800, 760] } };
+/** JOBS: the cut-in on "Barely" (16:9 only): the header, the count and the slipping Night nurse slot, centred on
+ *  screen height `y` (UI points), the phone at the frame's right (`off`), so the caption and the word keep the dark
+ *  room at the left. 9:16 has no cut-in: its take already frames the top of the screen (a cut to the same size read
+ *  as a jump) */
+const JOBS_PUSH = { lead: 0.08, dur: 0.75, size: { l: [345, 320] }, y: 176, off: [0.3, 0] as [number, number] };
+/** JOBS: the caption comes in this long after "androids"; in 16:9 its box is narrower than the other captions' (3
+ *  lines) so it stays on the dark room left of the phone through the cut-in (it covered the "Jobs near you" header) */
+const JOBS_CAP = { in: 0.45, boxL: { x: 64, y: 64, w: 500, h: 150, k: 1.5 } };
+/** 16:9: where "Barely" sits in the cut-in: on the dark room under the caption, left of the phone (it sat on the
+ *  Bus driver row) */
+const BARELY_LYRIC_L = { place: 0.56, x: 0.165, width: 0.27 };
 /** REPORT: the orb on "I made it" */
 const REPORT_PUSH = { lead: 0.06, dur: 1.0, size: { l: [430, 390], p: [700, 660] } };
-/** 9:16: where "Barely" sits during the jobs cut-in (beside the "0 open" count) */
-const BARELY_LYRIC_P = { place: 0.435, x: 0.68, width: 0.4 };
+/** 9:16: where "Barely" sits from its word (beside the "0 open" count, clear of the Night nurse row) */
+const BARELY_LYRIC_P = { place: 0.39, x: 0.68, width: 0.4 };
 /** 9:16: where the whisper sits during that cut-in (fraction of the frame height) */
 const REPORT_LYRIC_P = 0.775;
 /** a cut-in's camera: 0 before its cut (on the frame's time), then the slow push's progress 0..1 (as `k + 1`) */
@@ -466,16 +477,15 @@ const section: CinemaSection = {
       const c = CAMS[shot.id][P ? 'p' : 'l'];
       let cam = lerpCam(c[0], c[1], minJerk(u));
       let macro = 0;
-      const ci = shot.id === 'scan' ? cutIn(sub.frameT, t, T.it, SCAN_PUSH) : shot.id === 'jobs' ? cutIn(sub.frameT, t, T.barely, JOBS_PUSH) : shot.id === 'report' ? cutIn(sub.frameT, t, T.i, REPORT_PUSH) : null;
+      const ci = shot.id === 'scan' ? cutIn(sub.frameT, t, T.it, SCAN_PUSH) : shot.id === 'jobs' && !P ? cutIn(sub.frameT, t, T.barely, JOBS_PUSH) : shot.id === 'report' ? cutIn(sub.frameT, t, T.i, REPORT_PUSH) : null;
       if (ci?.on && shot.id === 'scan') {
         const fa = screenAnchor('scan.footnote', KIT.h);
         const sz = SCAN_PUSH.size[P ? 'p' : 'l'];
         cam = { ...cam, u: fa.u, v: fa.v, size: lerp(sz[0], sz[1], ci.k), off: [0, 0], tilt: [c[1].tilt[0] * 0.5, c[1].tilt[1] * 0.5] };
         macro = 1;
       } else if (ci?.on && shot.id === 'jobs') {
-        const ja = screenAnchor('jobs.last', KIT.h);
-        const sz = JOBS_PUSH.size[P ? 'p' : 'l'];
-        cam = { ...cam, u: ja.u, v: ja.v, size: lerp(sz[0], sz[1], ci.k), off: [0, 0], tilt: c[1].tilt };
+        const sz = JOBS_PUSH.size.l;
+        cam = { ...cam, u: 0.5, v: JOBS_PUSH.y / KIT.h, size: lerp(sz[0], sz[1], ci.k), off: JOBS_PUSH.off, tilt: c[1].tilt };
         macro = 1;
       } else if (ci?.on && shot.id === 'report') {
         const oa = screenAnchor('report.orb', KIT.h);
@@ -547,7 +557,7 @@ const section: CinemaSection = {
     const cap = (text: string, tIn: number, id: string) => {
       const k = seg(t, tIn, tIn + 0.45) * out;
       if (k <= 0) return;
-      const B = CAP_BOX[P ? 'p' : 'l'];
+      const B = shot.id === 'jobs' && !P ? JOBS_CAP.boxL : CAP_BOX[P ? 'p' : 'l'];
       c.save();
       c.scale(B.k, B.k);
       uiCaption(c, { x: B.x / B.k, y: B.y / B.k, w: B.w / B.k, h: B.h / B.k }, text, { k, id: `mini/br/${id}` });
@@ -560,7 +570,7 @@ const section: CinemaSection = {
     if (shot.id === 'earth') cap(BR_EARTH.caption, T.runs, 'cap-earth');
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
-    if (shot.id === 'jobs') cap(BR_JOBS.caption, T.fill + 0.6, 'cap-jobs');
+    if (shot.id === 'jobs') cap(BR_JOBS.caption, T.androids + JOBS_CAP.in, 'cap-jobs');
     if (shot.id === 'earth') {
       const e = st.earth;
       const v = earthView(T, t, P);
@@ -586,8 +596,8 @@ const section: CinemaSection = {
     // 9:16, the cut-in on "I made it": the phone fills the frame; the whisper sits in the gap above the comment card
     if (P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.1) return { ...VOICES, place: REPORT_LYRIC_P, pulse: 0.3 };
     if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
-    // "Barely": the push fills the frame; the word sits at its foot
-    if (!P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.3) return { ...VOICES, place: 0.9, x: 0.5, width: 0.6, pulse: 0.3 };
+    // "Barely": the cut-in; the word sits on the dark room left of the phone, under the caption
+    if (!P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.3) return { ...VOICES, ...BARELY_LYRIC_L, pulse: 0.3 };
     // in the macro push on the footnote, the words drop below it
     if (!P && st && shot === 'scan' && t > st.T.it - SCAN_PUSH.lead) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // in the push to the orb on "I made it", the whisper sits low, under the cards
@@ -606,7 +616,7 @@ const section: CinemaSection = {
     const { T } = st;
     const id = shotAt(T, t).id;
     if (id === 'scan' && t > T.it - SCAN_PUSH.lead) return PUSH_SHUTTER;
-    if (id === 'jobs' && t > T.barely - JOBS_PUSH.lead) return PUSH_SHUTTER;
+    if (id === 'jobs' && !ctx.cin.portrait && t > T.barely - JOBS_PUSH.lead) return PUSH_SHUTTER;
     if (id === 'report' && t > T.i - REPORT_PUSH.lead) return PUSH_SHUTTER;
     return SHUTTER;
   },

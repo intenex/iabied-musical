@@ -628,7 +628,7 @@ export const BR_JOBS = {
   ],
   apply: 'Apply',
   filled: 'FILLED · ANDROID',
-  /** the last listing on "Barely" */
+  /** the last listing's label once it fills again on "Barely" (it slips open once first) */
   barely: 'FILLED',
   caption: 'A YEAR ON, FACTORIES TURN OUT ANDROIDS: JUST ENOUGH TO FILL THE JOBS OF THE DEAD.',
 };
