@@ -4,7 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { bookGrade, candleOut } from '../../../heroes/gd-book.ts';
 import { BOOK } from '../look.ts';
 import { getEBook, type EBook } from './e-book.ts';
-import { shotKeys, camAt, type Key } from './e-cam.ts';
+import { shotKeys, camAt, CUT, type Key } from './e-cam.ts';
 import { singerAt, lineLenAt } from './e-time.ts';
 import { scrollIn } from './e-scroll.ts';
 
@@ -99,18 +99,23 @@ function placeScroll(ctx: SectionCtx, t: number): LyricLook {
     const P = ctx.cin.portrait;
     if (!st) return { ...BOOK };
     const T = st.E.T;
-    const who = singerAt(T, t);
+    // from the end of "…but Death!" to the cut to his vision, the scroll stays where her line was sung (its singer's
+    // side), so the hand-off to his line happens in place and the scroll moves once, on the cut
+    const holdForCut = t >= T.death2End && t < T.with - CUT.word;
+    const who = singerAt(T, holdForCut ? T.death2End - 0.05 : t);
     // a line that wraps to two rows hangs a little lower, so its upper row stays in frame
     const high = lineLenAt(ctx, t) > BAND.long ? BAND.high2 : BAND.high;
-    // while the camera is up on his vision, the scroll goes low (the vision fills the top of the frame): for the whole
-    // of his line, from the moment the line before it has been sung, so the scroll never moves mid-line
-    const onVision = t >= T.death2End && t < T.illEnd;
+    // while the camera is up on his vision, the scroll goes low (the vision fills the top of the frame): from the cut to
+    // him on "With" (e-cam CUT.word) to the end of his line, so the line before ("…but Death!") fades where it was sung
+    // instead of jumping down with the next one in a held shot, and the scroll never moves mid-line except on that cut
+    const onVision = t >= T.with - CUT.word && t < T.illEnd;
     if (P) return { ...BOOK, place: onVision ? BAND.lowP : BAND.highP, x: 0.5, width: 0.86 };
     // from the cut to the gutter (F6) to the end, the scroll is centred: her answer, then both voices, in one place
     if (who === 'C' || t >= T.illEnd) return { ...BOOK, place: high, x: BAND.xC, width: 0.5 };
     if (onVision) return { ...BOOK, place: BAND.low, x: 0.4, width: 0.5 };
     // the sister's close shot (F2) puts her left of centre, Death right: her scroll over the moon, clear of him
-    const f2 = t >= (T.willEnd + T.there1) / 2 && t < (T.death1End + T.somebody) / 2;
+    const tf = holdForCut ? T.death2End - 0.05 : t;
+    const f2 = tf >= (T.willEnd + T.there1) / 2 && tf < (T.death1End + T.somebody) / 2;
     const x = who === 'B' || f2 ? BAND.xB : BAND.xS;
     return { ...BOOK, place: high, x, width: 0.5 } as LyricLook;
   }
