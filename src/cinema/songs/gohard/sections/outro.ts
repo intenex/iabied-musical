@@ -103,7 +103,7 @@ const FOOT_RIGHT = AIGHT_FOOT;
 /** 9:16 O6, the laugh until "Aight.": from the stalls behind the back row, the Professor fanning and the Student
  *  laughing across the tall frame, the audience's heads laughing along its foot, one slow push (fraction of the
  *  distance); the house wide comes back after "Aight." for the curtain (round 3: the far house wide lost their faces) */
-const LAUGH_CAM_P = { pos: [0.92, 1.05, 6.4] as [number, number, number], tgt: [0.92, 0.98, 0.0] as [number, number, number], fov: 40, push: 0.04 };
+const LAUGH_CAM_P = { pos: [0.55, 0.72, 6.4] as [number, number, number], tgt: [0.92, 1.0, 0.0] as [number, number, number], fov: 40, push: 0.04 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
