@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** Nos. 11 and 19 done (below). Next in order: 06, 04, 08, 05, 01, 02, 03; each section is pushed as soon as it is written.
+**Status (review-c3, 2026-10-26):** Nos. 11, 19 and 06 done (below). Next in order: 04, 08, 05, 01, 02, 03 (1 fps sheets and motion passes for 04 are in review-c3's scratch, `rc3/04`); each section is pushed as soon as it is written.
 
 ---
 
@@ -133,6 +133,62 @@ Times are in seconds. L = 16:9, P = 9:16.
 | Clarity | 4 / 3 | a few macros don't read; 9:16 final payoff tiny |
 | Style | 5 / 5 | reads as a real embroidery in a real gallery |
 | Crispness | 3 / 3 | the 228 strobe |
+
+---
+
+## No. 06 "Correct Nest" (renders in `current/` from 2026-10-24)
+
+**Verdict:** at Nos. 01–03's level in idea and clarity. The prime-nest parable is set up inside the song with ticks and crosses; the 91 stones joke pays off (13 in a row, 91 = 7 × 13 ✗); KNOWS ✓ / CARES ✗ says the thesis in two chips; the outro of two birds under the Milky Way is lovely. Below them on craft: four one-frame dissolves at cuts, a chorus read-along that vanishes on bright and blue backgrounds, a fast title truck and a stiff second bird.
+
+### Defects (worst first)
+1. **One-frame dissolves at cuts (both aspects).** The cut frame shows both shots at once:
+   - **175.43:** the datacentre corridor → the ribbons close-up.
+   - **193.27:** the heart and compass → the starfield. At 193.23 the next line is already a ghost over the compass.
+   - **198.20:** the house constellation → the birds (strip `06/A3`).
+   - **199.98:** the birds → the Earth.
+   - **Fix:** pick shots on `sub.frameT` (No. 02 r2's lesson), so every cut frame is one shot.
+2. **The chorus read-along vanishes on bright and blue backgrounds (both aspects).**
+   - The unsung words are dim navy caps, nearly invisible on the white compass face and the blue hologram: 82–84, 147–149, 205–210. It's worst in 9:16 at 208–209.
+   - The hand-offs around 81, 84, 147 and 205 show two lines ghosted over each other for a few frames. In 9:16 at 84 three lines jumble at the bottom.
+   - The dim upcoming line shows as an empty dark box at 226.8–227.5.
+   - (84.0 itself is clean at full size: "IT'S NOT WHERE YOU STEER TO" reads well.)
+   - **Fix:** unsung words in a lighter grey with the same dark outline as the sung ones, and the old line cleared before the new one comes in.
+3. **The title reveal is a fast truck (28.5–29.1 L).** "CORRECT NEST" rises from the grass while the frame slides ~50 px a frame at 720p, and the motion pass sees a cut-like change on every frame (strip `06/A1`). **Fix:** hold the frame and let the letters rise, or ease the truck over ≥1.5 s.
+4. **The grey (female) bird looks stiff and unfinished (23–28, L and P; `l-25.5`).**
+   - Flat, faceted, paper-plate wings with a tan stripe.
+   - Her head is turned away.
+   - She lands in a motion-blurred blur at 23, then sits without moving, next to the orange bird's soft, round form.
+   - **Fix:** the orange bird's treatment (round body and wing), and a small head turn or breath while she sits.
+5. **HUD type is too small and too close to the edge (both aspects).**
+   - **The top-left slate** ("No. 06 × CORRECT NEST / CHORUS · …") is ~7 px tall and ~40 px from the corner, inside the 64 px margin, in every chorus shot.
+   - **Lines that carry the argument are ~8 px mono,** unreadable on a phone:
+     - "too far for any message from Earth to reach" (7–8)
+     - "every star: a world, a mind / all heading for our nest?" (41–42)
+     - "stones counted: 0 · built instead: rings · spirals · lattices" (62–66)
+     - RIGHT's footnotes (TRUE 2+2=4, GOOD) (47–49)
+   - **Fix:** drop the slate or move it in, and set the argument's HUD lines at ≥14 px (720p).
+
+### Clean
+- **Cameras are calm.** The 16:9 motion pass has no whips. The small pops at 43.8, 44.6 and 50.8–51.0 are a smooth dolly. In 9:16 the only pops are cuts (8.8, 169.77).
+- **The Earth zoom to the datacentre (173.4–174.3)** is one motivated move into a 2-frame dissolve.
+- **Light, not glitches:** the ring nests drawing on (84.8, 150.5 P) and the comet streaks (88.6, 154.3 P).
+- **Cuts:** 8.8 (to the moon) and 10.3 (to the grass) are clean.
+- **The birds** sit in the grass with no interpenetration seen. The nests, stones and 91 grid read crisply.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the grey bird is the weak model |
+| Light & material | 4 / 4 | brass compass, glowing nests, night grass |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | calm; the title truck (28.5) is the one fast move |
+| Type | 4 / 3 | HUD lines and slate too small for phones |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | nests as values: knowing isn't caring |
+| Lyrics | 3 / 3 | unsung words vanish on bright or blue backgrounds; ghosted hand-offs |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | |
+| Crispness | 3 / 3 | four one-frame dissolves at cuts |
 
 ---
 
