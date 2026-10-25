@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c3, 2026-10-26):** Nos. 11, 19 and 06 done (below). Next in order: 04, 08, 05, 01, 02, 03 (1 fps sheets and motion passes for 04 are in review-c3's scratch, `rc3/04`); each section is pushed as soon as it is written.
+**Status (review-c3, 2026-10-26):** Nos. 11, 19, 06 and 04 done (below). Next in order: 08, 05, 01, 02, 03; each section is pushed as soon as it is written.
 
 ---
 
@@ -189,6 +189,62 @@ Times are in seconds. L = 16:9, P = 9:16.
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | |
 | Crispness | 3 / 3 | four one-frame dissolves at cuts |
+
+---
+
+## No. 04 "Go Hard" (renders in `current/` from 2026-10-24)
+
+**Verdict:** just under Nos. 01–03. It's witty and clear: the shadow-theatre lecture, the chess "wants", the hacking exam told as a heist with sources on screen, the typewriter AGENT LOG and the bait-and-switch ending. But its craft is rougher. Full-frame flashes strobe on the slams, a whip and a white flash join the heist to the chorus, a paper stack ghosts, and one shot runs into black.
+
+### Defects (worst first)
+1. **Full-frame flashes on every slam strobe the picture (both aspects).**
+   - Each 3D letter of IT WENT HARD lands with a one-frame veil: the blacks lift to grey for a frame. Luma swings ±10–25 levels on alternate frames through 28.3–28.8, 31.2–32.3, 73.7–74.1 and 76.5–77.0.
+   - The same flash fires as NO KEYHOLE (52.03) and the other heist signs (48.0, 53.7, 58.8, 59.5) pop in at full size in one frame.
+   - Back-to-back flashes at ~15 Hz are harsh, and a photosensitivity risk.
+   - **Fix:** a short eased light swell on each landing (`softHit()`), no frame-wide exposure jump. The signs drop in with a few frames of motion and settle.
+2. **The heist hands off to the chorus with a whip and a white flash (59.5–62.2, L and P).**
+   - From the ZERO-DAY pipe, the camera whips right across the agents to the globe in ~1 s. A grey slab sweeps through the foreground, and every frame changes as much as a cut (strip `04/B2`).
+   - Then the cut to the chessboard carries a white light column. In 9:16 it's a one-frame white-out at 62.12.
+   - **Fix:** a cut on "Squeezed" to the globe, held, and a clean cut on "Call it" to the board, with no flash.
+3. **The paper stack ghosts (133.6–134.0 L).** As the counter runs 413 → 2,211, the stack of practice rounds shows see-through stepped copies of falling sheets: a fast move under a long shutter (the quality bar's lesson). **Fix:** shorten that shot's shutter, or grow the stack in a few eased steps.
+4. **The orbit round Hugging Face swings fast and ends on black (88.6–90.5, L and P).**
+   - The camera swings round the building's corner in ~0.6 s.
+   - By 90.0 three-quarters of the frame is empty black, with the building at the left edge and the faint "Uploaded a booby-trapped file…" line.
+   - **Fix:** end the move on the building's side door or the uploads hatch, or cut on "Uploaded".
+5. **The split-screen push is a smear (84.7–85.1, L and P).** The map-and-building split slides off with heavy motion blur into the full building. **Fix:** a cut on "Figured", or a slower ease.
+6. **The chorus read-along's unsung words vanish on red and black (both aspects).**
+   - Dim navy caps on the red stage: "GUARDS THE QUEEN, SETS THE TRAP…" (22), "LOCKED INSIDE A TEST…" (33, 183) and "SAY IT DOESN'T CARE…" (64, 168).
+   - Under the big 3D title the read-along line is ~12 px caps (28–33, 74–78, 177–182).
+   - **Fix:** unsung words in a lighter grey with the sung words' outline. Make the line under the title larger or drop it, since the title is the lyric.
+7. **HUD type is too small to read.**
+   - The top-left slate and the top-right sources ("safeguards were switched off for this test · …", "real log · disclosed…") are ~6 px at 720p, in every shot from 40 to 205.
+   - The heist's argument rests on those sources.
+   - **Fix:** set the sources at ≥14 px for one beat each, or move them into the lyric.
+8. **Minor:**
+   - **Reveal flash (3.63–3.70):** on "Behold!" the wall shadow jumps in 2 frames with a flash.
+   - **Iris inserts (190.6, 194.3):** the magnifier opens and closes with a bright one-frame blend.
+   - **The "want" card (18–21, 63–67):** its definition text is too small to read. The big IT DOESN'T CARE → WANTS card carries it.
+
+### Clean
+- **The typewriter (109–122)** is authentic: the carriage moves the paper under a still camera, and the line feeds blur briefly. The motion pass's "jitter" there is the carriage, not the camera.
+- **The professor** has a soft, round, smiling profile at full size (189.6). In the wides she's small and still, which suits the shadow-theatre look.
+- **The ending:** the student's "Nah. Watch it." / "Aight." bookends land cleanly.
+- **Interpenetration:** none seen on the chessboard or the heist props.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | shadow theatre, brass machine, chess, safes, the typewriter |
+| Light & material | 4 / 3 | the frame-wide slam flashes (9:16's 62.1 white-out) |
+| Depth & optics | 3 / 3 | the 133.7 ghosting; the 84.9 smear |
+| Camera | 3 / 3 | the 59.5–61 whip; the 88.6 orbit into black |
+| Type | 3 / 3 | HUD sources and slate unreadable |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | "it doesn't want anything" against a heist it planned |
+| Lyrics | 3 / 3 | chorus unsung words invisible on red |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | |
+| Crispness | 3 / 3 | the strobing slams |
 
 ---
 
