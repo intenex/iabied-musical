@@ -248,6 +248,16 @@ export interface StudioOpts {
 
 // ---------------------------------------------------------------- lamps
 type LampName = 'fohL' | 'fohR' | 'down' | 'mid' | 'up' | 'back' | 'follow' | 'exhibit' | 'spill' | 'special';
+/** the tower's lift lines keep the ceiling sign legible: seen from THE CEILING view's lens (No. 09 br2; `eye`, on the
+ *  shaft's centre line), a rope nearer than `near` m whose line crosses the sign (half-width `half` m with a margin)
+ *  moves sideways just out of it. Round 3: rope 21, 1.7 m from the lens, was a 7.6 px dark bar over the first E, so the
+ *  sign read "THE C ILING" in every frame; the far ropes (1-3 px) stay where they hang. */
+const ROPE_CLEAR = { eye: V3(0, 70.5, 3.3), near: 4.2, half: 5.9 };
+/** a light box's face (the lettered glass) sits this far in front of its can's front (m), behind the bezel's lip
+ *  (0.037). Round 3: it lay exactly on the can's front face, so the two z-fought: the letters switched between lit
+ *  glass and dark lacquer pixel by pixel as the lens moved a millimetre, and through the bloom THE CEILING sign
+ *  pulsed up to 15 luma levels a frame */
+const SIGN_FACE_Z = 0.012;
 const LAMP_ORDER: LampName[] = ['fohL', 'fohR', 'down', 'mid', 'up', 'back', 'follow', 'exhibit', 'spill', 'special'];
 const TUNGSTEN = lin('#FFC98E');
 interface LampDef {
@@ -869,7 +879,7 @@ export class QzStudio {
       const face = new THREE.MeshStandardMaterial({ color: lin(glass).multiplyScalar(0.22), roughness: 0.2, emissive: lin(color), emissiveMap: tex, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.9 });
       face.map = tex;
       const f = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, h - 0.16), face);
-      f.position.z = 0.0;
+      f.position.z = SIGN_FACE_Z;
       g.add(f);
       const lb = { group: g, face, color: lin(color) };
       this.signs.set(key, lb);
@@ -1048,8 +1058,11 @@ export class QzStudio {
     const nr = 46;
     const ropes = new THREE.InstancedMesh(ropeG, qzSatin('#3A332A', env, { roughness: 0.9, env: 0.1 }), nr);
     for (let i = 0; i < nr; i++) {
-      const x = -T.x + 0.8 + (i / (nr - 1)) * (2 * T.x - 1.6);
+      let x = -T.x + 0.8 + (i / (nr - 1)) * (2 * T.x - 1.6);
       const z = T.z0 + 0.8 + ((i * 0.618) % 1) * (T.z1 - T.z0 - 1.6);
+      const d = ROPE_CLEAR.eye.z - z;
+      const far = ROPE_CLEAR.eye.z - T.sign.z;
+      if (d > 0 && d < ROPE_CLEAR.near && Math.abs((x * far) / d) < ROPE_CLEAR.half) x = (Math.sign(x) || 1) * ((ROPE_CLEAR.half * d) / far);
       ropes.setMatrixAt(i, m4.compose(V3(x, 9.0, z), new THREE.Quaternion(), V3(1, T.top - 9, 1)));
       this.towerRopes.push({ x, z });
     }

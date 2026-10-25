@@ -42,8 +42,15 @@ export const SHAFT = {
   /** the haze builds up to A's shaft height, then thins away: the far end dissolves into the dark (m) */
   hazePeak: 150,
   hazeGone: 320,
-  /** no battens across the sign's line of sight (y range, m) */
-  clear: [70.2, 77.8] as [number, number],
+  /** the haze box sits this far inside the shaft's side and back walls (m). Round 3: its back faces lay exactly on the
+   *  walls, so they z-fought (the depth buffer at 100-300 m up the shaft resolves 1-10 cm) and the haze over the far
+   *  walls switched on and off pixel by pixel with every millimetre the camera rose: THE CEILING's frame luma swung up
+   *  to 14 levels a frame. 0.3 clears that, and the ceiling sign (0.1 off the back wall) sits behind the haze */
+  hazeInset: 0.3,
+  /** no battens across the sign's line of sight (y range, m). Round 3: from 69.0, not 70.2: the row at 69.6 hung 4.3 m
+   *  from THE CEILING's lens, and as the lens rose past 68.7 (150.25) its lanterns rode out of the bottom of the frame and
+   *  took their bloom with them, so the whole view dimmed 8 luma levels in one frame */
+  clear: [69.0, 77.8] as [number, number],
 };
 
 const BULB_VERT = /* glsl */ `
@@ -203,13 +210,14 @@ export class EndlessShaft {
     const bw = new THREE.Mesh(new THREE.BoxGeometry(2 * T.x, HW, 0.4), wallM);
     bw.position.set(0, T.top + HW / 2, T.z0 - 0.2);
     this.group.add(bw);
-    const box = new THREE.BoxGeometry(2 * T.x, SHAFT.top - T.y0, T.z1 - T.z0);
+    const IN = SHAFT.hazeInset;
+    const box = new THREE.BoxGeometry(2 * (T.x - IN), SHAFT.top - T.y0, T.z1 - T.z0 - IN);
     this.hazeMat = new THREE.ShaderMaterial({
       vertexShader: HAZE_VERT,
       fragmentShader: HAZE_FRAG,
       uniforms: {
-        uMin: { value: new THREE.Vector3(-T.x, T.y0, T.z0) },
-        uMax: { value: new THREE.Vector3(T.x, SHAFT.top, T.z1) },
+        uMin: { value: new THREE.Vector3(-T.x + IN, T.y0, T.z0 + IN) },
+        uMax: { value: new THREE.Vector3(T.x - IN, SHAFT.top, T.z1) },
         uCol: { value: new THREE.Color('#FFC98A') },
         uLow: { value: SHAFT.hazeLow },
         uHigh: { value: SHAFT.hazeHigh },
@@ -225,7 +233,7 @@ export class EndlessShaft {
       side: THREE.BackSide,
     });
     const haze = new THREE.Mesh(box, this.hazeMat);
-    haze.position.set(0, T.y0 + (SHAFT.top - T.y0) / 2, (T.z0 + T.z1) / 2);
+    haze.position.set(0, T.y0 + (SHAFT.top - T.y0) / 2, (T.z0 + IN + T.z1) / 2);
     haze.frustumCulled = false;
     haze.renderOrder = 5;
     this.group.add(haze);

@@ -87,10 +87,14 @@ const TILT_DUR = 0.8;
 const SHAFT_CUT = 0.05;
 /** THE CEILING view: the shaft's chase speed (m/s up; SHAFT.speed 14 strobed at 30 fps) */
 const CEILING_CHASE = 1.2;
-/** THE CEILING view: how much the studio's bulbs pulse with the kick drum (round 3: at the studio's +15 % a kick, with
- *  the shaft's hundreds of bulbs and the bloom filling the frame, the whole view flickered 5-14 luma levels a frame,
- *  149.5-151.5; a calm, endless tower holds them steady) */
+/** THE CEILING view: how much the studio's bulbs pulse with the kick drum (round 3: held steady, a calm endless tower;
+ *  the flicker the review saw was the haze box and the sign's face z-fighting and a lantern row riding out of frame,
+ *  fixed in br2-tower.ts SHAFT.hazeInset / SHAFT.clear and qz-studio.ts SIGN_FACE_Z) */
 const CEILING_PULSE = 0;
+/** THE CEILING view: the shaft haze's level (round 3: its box z-fought the walls, so only about a quarter of it ever
+ *  showed, in boiling specks; with the box inset (br2-tower.ts SHAFT.hazeInset) the whole haze shows, smooth, at this
+ *  level for the same overall glow) */
+const CEILING_HAZE = 0.3;
 /** L/F (16:9): square on the whole finished row (L lands plaque 5 in it; F pushes SQUARE_PUSH m in over the line) */
 const SQUARE_ON = { pos: new THREE.Vector3(0.0, 1.55, 6.9), tgt: new THREE.Vector3(0, 0.62, 2.7) };
 const SQUARE_PUSH = 0.35;
@@ -389,7 +393,7 @@ const section: CinemaSection = {
     // the shaft is seen only in THE CEILING view after the cut: whole from the cut, its chase a slow crawl (at 14 m/s a
     // packet moved one bulb a frame and strobed, review round 2)
     const tower = s === 'F' && sub.frameT >= T.floor - SHAFT_CUT ? 1 : 0;
-    W.shaft.update(t, { level: tower, haze: 1, chase: CEILING_CHASE });
+    W.shaft.update(t, { level: tower, haze: CEILING_HAZE, chase: CEILING_CHASE });
     W.B.light(cin, t, {
       spot: s === 'F' ? 1 - 0.6 * tower : 1,
       haze: 1,
