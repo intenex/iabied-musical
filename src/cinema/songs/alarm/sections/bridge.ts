@@ -70,10 +70,21 @@ const POP = 0.05;
 const CAPTION_AFTER = 0.25;
 /** the liner becomes the one ship from "But" − this */
 const TO_ONE = 0.3;
-/** the burn: blister from "second" − this; through by "ship" + BURN_THROUGH; the lamp dies by BURN_END */
+/** the burn: blister from "second" − this; the holes reach BURN_PEAK by "ship" + BURN_THROUGH; the lamp dies by BURN_END */
 const BLISTER_LEAD = 0.05;
 const BURN_THROUGH = 0.25;
 const BURN_END_AFTER_SHIP = 0.42;
+/** (r3) how far the holes spread (0..1 of the film stock's full burn-through): r2 ran to 1, a full frame of pure white
+ *  for half a second (172.0–172.55) that read as a blank flash at phone brightness; at 0.5 the blistered, charred film
+ *  and its glowing edges stay round the frame's rim, so it reads as the film burning in the gate with the lamp
+ *  behind it */
+const BURN_PEAK = 0.5;
+/** (r3) the lamp seen through the holes: its brightness (0..1 of the stock's white-hot lamp; r2 1 = clipped white) and
+ *  when the projectionist kills it: it holds from "ship" until LAMP.hold after it, then goes out by BURN_END. r2 kept
+ *  it full and faded the whole picture's exposure over the last 0.12 s instead, so the cut to the dark house landed
+ *  on a mid-grey frame (the one-frame grey "blend" at 172.667); now the frames before the cut are dark and the cut
+ *  is clean */
+const LAMP = { peak: 0.42, hold: 0.1 };
 
 let T: DTimes;
 let film: FilmStock;
@@ -255,8 +266,8 @@ const section: CinemaSection = {
       // the rostrum camera: a slow push in on the man and his dream, a slow pull back over the sea, still for stop-time
       const push = minJerk(seg(t, T.its, T.dream + 1.0)) * (1 - minJerk(seg(t, T.we8, T.but9 - 0.2)));
       cart.shoot(cin, push);
-      const burnP = clamp01(seg(t, T.second - BLISTER_LEAD, T.ship + BURN_THROUGH));
-      const lamp = 1 - clamp01(seg(t, T.ship + BURN_THROUGH, tBurnEnd));
+      const burnP = BURN_PEAK * clamp01(seg(t, T.second - BLISTER_LEAD, T.ship + BURN_THROUGH));
+      const lamp = LAMP.peak * (1 - minJerk(seg(t, T.ship + LAMP.hold, tBurnEnd - 0.04)));
       const at = cart.frac([0.15, -0.2]);
       const look: FilmLook = {
         tint: 'none', contrast: 1.12, halation: 0.9, cut: T.bridgeOn,
