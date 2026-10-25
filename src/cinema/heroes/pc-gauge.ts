@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Cinema } from '../cinema.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { clamp01, seg } from '../kit/anim.ts';
-import { minJerk, springKick, wobble } from '../kit/motion.ts';
+import { minJerk, springKick, springStep, wobble } from '../kit/motion.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { PC } from '../songs/pc/palette.ts';
 import { PC_GAUGE } from '../songs/pc/copy.ts';
@@ -42,7 +42,7 @@ import { PC_GAUGE } from '../songs/pc/copy.ts';
  *   g.group                 local frame in CENTIMETRES: origin at the housing's BACK centre, +y up, +z out of
  *                           the panel (the front face is at z = GAUGE.d), x right. Size GAUGE.w × GAUGE.h × GAUGE.d.
  *                           With { scale: 0.02 } it is 0.64 × 1.08 × 0.2 m: room.slots.gauge.add(g.group) at the origin.
- *   g.power(t0, dur = 1.2, tOff = Infinity)   dark before t0; the nixies strike (neon flicker) and warm up over
+ *   g.power(t0, dur = 1.2, tOff = Infinity, wake = 0)   dark before t0; the nixies strike (neon flicker) and warm up over
  *                           dur; the dial's lamp warms with them; everything goes dark again from tOff
  *   g.set(t, v)             the reading jumps to v at t (no animation)
  *   g.count(t0, t1, from, to, ease?)   the reading runs from → to between t0 and t1 (the nixies tick through
@@ -95,6 +95,10 @@ export const ROOM_SCALE = 0.015;
 
 /** the SAFE lamp's lens (a signal green; not in the palette because only this lamp uses it) */
 export const SAFE_GREEN = '#4FE07A';
+
+/** a power-up's needle wake (power()'s `wake`): the damping of the swing up off the rest pin (0.8: a settle of about
+ *  1.5% of the swing, never a bounce) */
+export const NEEDLE_WAKE_DAMP = 0.8;
 
 // ---------------------------------------------------------------- deterministic helpers
 const h2 = (x: number, y: number, s = 0) => {
@@ -659,7 +663,7 @@ export class PcGauge {
   /** the housing and everything on it (judders on a slam) */
   private body = new THREE.Group();
   private evs: Ev[] = [];
-  private powers: { t0: number; dur: number; off: number }[] = [];
+  private powers: { t0: number; dur: number; off: number; wake: number }[] = [];
   private lamps: Record<'safe' | 'gone', Span[]> = { safe: [], gone: [] };
   private paints: Span[] = [];
   private flags: { t0: number; t1: number; items: { v: number; color: string }[] }[] = [];
@@ -705,8 +709,10 @@ export class PcGauge {
   }
 
   // ------------------------------------------------------------ timeline API
-  power(t0: number, dur = 1.2, tOff = Infinity) {
-    this.powers.push({ t0, dur, off: tOff });
+  /** `wake` (s, 0 = off): the needle swings up off its rest pin to the reading, peaking this long after t0 (else it is
+   *  on the reading as the tubes strike) */
+  power(t0: number, dur = 1.2, tOff = Infinity, wake = 0) {
+    this.powers.push({ t0, dur, off: tOff, wake });
     return this;
   }
   set(t: number, v: number) {
@@ -819,8 +825,11 @@ export class PcGauge {
   update(t: number) {
     // power: strike flicker then warm glow
     let pw = 0;
+    // the needle's swing up off the rest pin (1 = on the reading)
+    let wake = 1;
     for (const p of this.powers) {
       if (t < p.t0 || t >= p.off) continue;
+      if (p.wake > 0) wake = Math.min(wake, springStep(t, p.t0, (Math.PI / Math.sqrt(1 - NEEDLE_WAKE_DAMP ** 2)) / (2 * Math.PI * p.wake), NEEDLE_WAKE_DAMP));
       const u = seg(t, p.t0, p.t0 + p.dur);
       const flick = u < 0.55 ? (h2(Math.floor(t * 30), 7) > 0.45 + 0.4 * (1 - u) ? 1 : 0.15) : 1;
       pw = Math.max(pw, (0.25 + 0.75 * minJerk(u)) * flick * (u > 0 ? 1 : 0));
@@ -849,7 +858,8 @@ export class PcGauge {
     this.light.intensity = pw * 260 * this.k * this.k;
 
     // the needle
-    const nv = pw > 0 || this.powers.length === 0 ? this.needle(t) : GAUGE.dial.min - 40;
+    const park = GAUGE.dial.min - 40;
+    const nv = pw > 0 || this.powers.length === 0 ? park + (this.needle(t) - park) * wake : park;
     this.lastNeedle = nv;
     this.needlePivot.rotation.z = -this.angleOf(nv);
     // dial back-lamp warms with the power

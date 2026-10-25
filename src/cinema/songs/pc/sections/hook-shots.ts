@@ -64,8 +64,29 @@ export const LINE_CREEP = { land: 0.025, port: 0.04 };
 export const F_LINE_CUT_LEAD = 0.1;
 /** RUN / F-RUN: the move onto the tubes lands this long after "sixty-five" (so the count reads still) */
 export const RUN_LAND = 1.4;
-/** BLANK (hook): the truck onto the dark second dial runs from BLANK_FROM after "But" to "mind" */
-export const BLANK_FROM = 0.1;
+/**
+ * AI MIND (hook: "But nobody knows the line for an AI mind."; review-b 3, it was a soft truck onto a blank wall): a
+ * matched CUT on "But" from LINE's last pose to the same framing on the AI MIND twin (the same dial: no red line), held
+ * while its tubes strike on "knows" (hook-set.ts TWIN_STRIKE_LAG); then ONE slow pull back, from AIM_PULL_FROM after
+ * "knows" to AIM_PULL_LAND before "AI", onto the whole twin and its AI MIND plate (the distance eased geometrically,
+ * so the widening reads even); then a creep in of AIM_CREEP (fraction of the distance) to the line's end.
+ */
+export const AIM_PULL_FROM = 0.9;
+export const AIM_PULL_LAND = 0.3;
+export const AIM_CREEP = 0.015;
+/** …where it lands. 9:16: the whole twin (its width plus AIM_SIDE_P each side), the frame's top AIM_TOP_P (m) over the
+ *  housing. 16:9 can't hold the whole 0.81 m twin without its lit neighbours (the reactor's gauge left, the reactor's
+ *  curse lamps right, 0.9 m apart), so it lands on the plate, the tubes and the dial: frame height AIM_H (m), the
+ *  top AIM_TOP (m) over the housing, the centre AIM_RIGHT (m) right of the twin's */
+export const AIM_SIDE_P = 0.08;
+export const AIM_TOP_P = 0.05;
+export const AIM_H = 0.68;
+export const AIM_TOP = 0.02;
+export const AIM_RIGHT = -0.09;
+/** …the lyric there (fraction of the frame height; it eases there with the pull): 9:16 under the twin's housing,
+ *  16:9 over the dial's foot, under its print */
+export const AIM_UNDER = 0.95;
+export const AIM_UNDER_P = 0.9;
 /** the HAIR bracket draws in on "hair", over this long */
 export const BRACKET_DUR = 0.45;
 /** the HAIR flags' names come up this long after each flag starts to swing in (so both are named before "A hair…") */
@@ -185,7 +206,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
   };
   const shots: Shot[] = [];
   const add = (s: Shot) => shots.push(s);
-  /** LINE's last pose (BLANK carries on from it) */
+  /** LINE's last pose (AI-MIND cuts to it, moved onto the twin) */
   const mathEnd: Cam = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 30, aperture: 0, roll: 0 };
   if (mode === 'hook') {
     add({
@@ -382,7 +403,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       cam(t, u, o) {
         // the dial, held still while the red line is brushed on at 10,065 ("where that line is"): 16:9 the whole dial
         // framed high, the lyric's one row under its face (director r2 note 2); 9:16 the dial's upper half over the
-        // lyric. Then a slow creep in, at rest by "But" (BLANK carries on from here)
+        // lyric. Then a slow creep in, at rest by "But" (AI-MIND cuts to this pose on the twin)
         const p = portrait();
         const fov = p ? 34 : 30;
         if (p) {
@@ -403,29 +424,42 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
       look: { place: DIAL_HIGH_PLACE, width: DIAL_HIGH_WIDTH },
       lookP: { place: 'low' },
     });
+    /** where AI-MIND lands on the twin, its plate high in frame (AIM_*) */
+    const twinWhole = (p: boolean) => {
+      const fov = p ? 34 : 30;
+      const h = p ? (GAUGE.w * ROOM_SCALE + 2 * AIM_SIDE_P) / ctx.cin.camera.aspect : AIM_H;
+      const top = TWC.y + (GAUGE.h / 2) * ROOM_SCALE + (p ? AIM_TOP_P : AIM_TOP);
+      return { target: V(TWC.x + (p ? 0 : AIM_RIGHT), top - h / 2, TWC.z), dist: h / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2)), fov };
+    };
+    const shift = V(TWD.x - DIAL.x, TWD.y - DIAL.y, TWD.z - DIAL.z);
+    const dir0 = new THREE.Vector3();
     add({
-      id: 'BLANK',
+      id: 'AI-MIND',
       t0: T.h8,
       t1: Infinity,
       cam(t, u, o) {
-        // from where LINE left off (one continuous move, so the lyric under the dial's face stays clear of its print),
-        // a slow truck right onto the dark second dial: blank, its plate out of frame, soft
         const p = portrait();
-        const k = minJerk(seg(t, T.h8 + BLANK_FROM, T.h8Mind));
+        // the cut: LINE's last pose moved onto the twin (the same dial, the same framing; its red line missing)
         const m = shots.find((x) => x.id === 'LINE')!;
         m.cam(T.h8 - 1e-4, 1, mathEnd);
-        const b = V(TWD.x - 0.2, TWD.y - 0.04, TWD.z + (p ? 0.8 : 0.5));
-        o.pos.lerpVectors(mathEnd.pos, b, k);
-        o.target.lerpVectors(mathEnd.target, V(TWD.x - 0.02, TWD.y - 0.03, TWD.z), k);
-        o.fov = lerp(mathEnd.fov, p ? 36 : 32, k);
-        // the blank dial stays soft: focus falls short of it (an edge-of-frame glimpse)
-        o.aperture = lerp(0.004, 0.009, k);
-        o.focus = lerp(o.pos.distanceTo(o.target), o.pos.distanceTo(o.target) * 0.7, k);
+        const t0 = mathEnd.target.clone().add(shift);
+        const d0 = mathEnd.pos.distanceTo(mathEnd.target);
+        dir0.subVectors(mathEnd.pos, mathEnd.target).normalize();
+        // the pull back along the same line of sight onto the whole twin
+        const w = twinWhole(p);
+        const k = minJerk(seg(t, T.h8Knows + AIM_PULL_FROM, T.h8AI - AIM_PULL_LAND));
+        o.target.lerpVectors(t0, w.target, k);
+        const dist = d0 * Math.pow(w.dist / d0, k) * (1 - AIM_CREEP * smooth(seg(t, T.h8AI - AIM_PULL_LAND, T.h8End)));
+        o.pos.copy(o.target).addScaledVector(dir0, dist);
+        o.fov = lerp(mathEnd.fov, w.fov, k);
+        o.aperture = 0.0035;
         o.roll = 0;
       },
-      // 16:9: the same row as MATH's end (the line pre-rolls there), so it doesn't hop at the cut
-      look: { place: DIAL_HIGH_PLACE },
-      lookP: { place: 'low' },
+      // the lyric starts where LINE has it (9:16 'low' is 0.83: no hop at the cut) and eases under the twin's housing with the pull
+      lookAt: (t, p) => {
+        const k = minJerk(seg(t, T.h8Knows + AIM_PULL_FROM, T.h8AI - AIM_PULL_LAND));
+        return p ? { place: lerp(0.83, AIM_UNDER_P, k) } : { place: lerp(DIAL_HIGH_PLACE, AIM_UNDER, k), width: DIAL_HIGH_WIDTH };
+      },
     });
   } else {
     add({

@@ -44,6 +44,13 @@ export const TWIN_STRIKE_LAG = 0.1;
 export const TWIN_STRIKE_DUR = 1.2;
 /** the AI twin's creep in the final hold: from 10,000 on "But" … to this by the end of the section */
 export const AI_CREEP_TO = 10044;
+/** the twin's needle swings up off its rest pin as its tubes strike, peaking this long after (hook and final) */
+export const TWIN_WAKE = 0.75;
+/** hook 1 ("But nobody knows the line for an AI mind", review-b 3): the twin strikes on "knows" as in the final
+ *  (TWIN_STRIKE_LAG / _DUR), creeps to this by the line's end, and goes dark this long after it (after the cut), back
+ *  on 10,000, so the final strikes it fresh from 10,000 */
+export const TWIN_HOOK_CREEP_TO = 10022;
+export const TWIN_HOOK_OFF = 0.05;
 
 /** where the operating manual lies open on the desk (board x, desk s: 0 = by the board, 1 = the front edge) */
 export const MANUAL_AT = { x: -0.5, s: 0.5 };
@@ -157,12 +164,18 @@ function schedule(g: PcGauge, tw: PcGauge, D: DefT, H: HookT, F: HookT, finalEnd
     if (!final) g.paint(T.h7Where - PAINT_LEAD, T.h7Line + PAINT_LAG);
     g.hum(T.h7 + BACK_DUR, T.h8End + 1, 2.5);
   }
-  // the AI MIND twin: dark through the hook (a blank dial glimpsed on its last line) and dark into the final, as
-  // v3 left it (OFF thrown). On "But nobody knows the line for an AI mind" its tubes strike up fresh as the camera
-  // pulls back to it (director, 2026-10-04): 10,000, then the same creep, with no red line and no lamp lit
-  const twOn = F.h8Knows + TWIN_STRIKE_LAG;
+  // the AI MIND twin: dark until the hook's last line, "But nobody knows the line for an AI mind": the camera cuts to
+  // it on "But" and its tubes strike on "knows", its needle swinging up to 10,000, then a slow creep, with no red line
+  // and no lamp lit; dark again after the hook (back on 10,000). Dark into the final, as v3 left it (OFF thrown); on
+  // the final's same line it strikes up fresh as the camera pulls back to it (director, 2026-10-04)
+  const hOn = H.h8Knows + TWIN_STRIKE_LAG;
   tw.set(0, 10000);
-  tw.power(twOn, TWIN_STRIKE_DUR);
+  tw.power(hOn, TWIN_STRIKE_DUR, H.h8End + TWIN_HOOK_OFF, TWIN_WAKE);
+  tw.count(hOn + TWIN_STRIKE_DUR, H.h8End, 10000, TWIN_HOOK_CREEP_TO, (u) => u);
+  tw.hum(hOn + TWIN_STRIKE_DUR, H.h8End + TWIN_HOOK_OFF, 3);
+  tw.set(H.h8End + 0.2, 10000);
+  const twOn = F.h8Knows + TWIN_STRIKE_LAG;
+  tw.power(twOn, TWIN_STRIKE_DUR, Infinity, TWIN_WAKE);
   tw.backlight(twOn, FINAL_BACKLIGHT);
   tw.count(twOn + TWIN_STRIKE_DUR, finalEnd, 10000, AI_CREEP_TO, (u) => u);
   tw.hum(twOn + TWIN_STRIKE_DUR, finalEnd + 1, 3);

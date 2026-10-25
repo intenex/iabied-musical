@@ -22,8 +22,10 @@ import { gaugeShots, gaugeHud, gaugeLook, type ShotKit } from './hook-shots.ts';
  *   MATH    "For a reactor, the math tells you where that line is."  the manual's arithmetic and the slide rule
  *                                                              on the desk, crane up: the red line brushed on at
  *                                                              10,065, `CALCULATED IN ADVANCE`
- *   BLANK   "But nobody knows the line for an AI mind."       truck right off the gauge onto the dark second dial:
- *                                                              blank, unlabelled (the payoff waits for the final)
+ *   AI-MIND "But nobody knows the line for an AI mind."       a matched CUT on "But" to the same framing on the
+ *                                                              AI MIND twin (the same dial, no red line); its tubes
+ *                                                              strike on "knows"; one slow pull back to its plate
+ *                                                              by "AI" (the two-gauge payoff waits for the final)
  *
  * Shots, camera and HUD are shared with the final (sections/hook-shots.ts). Words: copy.ts › HOOK and
  * PC_GAUGE. Times: hook-time.ts. Edit map: EDIT.md › B.
