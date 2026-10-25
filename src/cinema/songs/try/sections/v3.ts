@@ -89,6 +89,12 @@ const RULE_RAIL = 1.7;
 /** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
 const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
 const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
+/**
+ * 9:16 S7 ("Twenty twenty-six"): its own region (page cm; a → b the slow push), narrower than 16:9's and centred higher
+ * on the page, so the clipping and the box fill the frame's width and the page's foot sits near 0.7 of the frame, with
+ * the read-along just under it (16:9's region left the bottom ~45% of a tall frame dark desk). `h` never binds.
+ */
+const S7_P = { a: { x: -8.6, y: -10.0, w: 13.4 }, b: { x: -8.4, y: -10.3, w: 12.8 }, h: 9 };
 const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
@@ -101,6 +107,12 @@ const SLIP6_AFTER = 0.4;
 const S6C_Y = -3.4;
 /** S6a (tray 1 on "smarter"): how far down the page the camera looks past the tray (cm) */
 const S6A_DY = -1.8;
+/**
+ * S6a in 16:9: the focus sits on tray 1 (where the blue floods in on "smarter") with a wider aperture, so trays 3 and 4
+ * in the foreground go soft under the read-along (it lay on tray 3's busy slot grid); `samples` sub-frames so that
+ * blur is smooth, not stepped copies. 9:16 keeps its framing and focus.
+ */
+const S6A_FOCUS = { ap: 0.36, samples: 40 };
 const S6C_H = 15.4;
 const S6C_LOW = 0.34;
 /** S6c in 9:16: the region's centre y and height */
@@ -539,14 +551,16 @@ const section: CinemaSection = {
     const v = cam.v;
     const pos = page.sheet.localToWorld(v.pos.clone());
     const tgt = page.sheet.localToWorld(v.target.clone());
-    cin.shot(pos, tgt, { fov: v.fov, aperture: cam.ap });
+    // (a shot may focus on its own point, page-local, instead of the frame's centre)
+    const focus = cam.fp ? pos.distanceTo(page.sheet.localToWorld(cam.fp.clone())) : undefined;
+    cin.shot(pos, tgt, { fov: v.fov, aperture: cam.ap, focus });
     deskGrade(cin.grade, 1);
     cin.grade.contrast = 1.16;
   },
 
   // the falling, tumbling and spilling sorts (and the rule trays dropping in) render with more samples and a shorter
   // shutter, so they blur smoothly instead of showing as stepped copies
-  samples: (ctx, t) => (busyAt(ctx, t) ? BUSY.samples : 8),
+  samples: (ctx, t) => (s6aFocusAt(ctx, t) ? S6A_FOCUS.samples : busyAt(ctx, t) ? BUSY.samples : 8),
   shutter: (ctx, t) => (busyAt(ctx, t) ? BUSY.shutter : 0.5),
   lyrics: (ctx) => {
     const st = ST.get(ctx);
@@ -563,7 +577,7 @@ export default section;
  * The camera at frame time ft (sub-shot chosen from ft so a cut never straddles a frame), moving within its
  * sub-shot on the sub-frame time t. Every framing is a page-cm region above the lyric band (frame()).
  */
-function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: number } {
+function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: number; fp?: THREE.Vector3 } {
   const { T, tray } = s;
   const L = 0.3;
   const P = cin.portrait;
@@ -645,7 +659,10 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S6') {
     const close = (r: { x: number; y: number }, k: number, dy = 0) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3 + dy, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
     // S6a looks a little lower on the page, so the lyric lies over tray 3's empty slots, not its card
-    if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0, S6A_DY), close(RULES[0], 0.6, S6A_DY), T.l6, T.wait), ap: 0.09 };
+    if (ft < T.wait - 0.04) {
+      const v = drift(close(RULES[0], 0, S6A_DY), close(RULES[0], 0.6, S6A_DY), T.l6, T.wait);
+      return P ? { v, ap: 0.09 } : { v, ap: S6A_FOCUS.ap, fp: new THREE.Vector3(RULES[0].x, RULES[0].y, 0.6) };
+    }
     if (ft < T.looking - 0.04) return { v: drift(close(RULES[2], 0), close(RULES[2], 0.6), T.wait, T.looking), ap: 0.09 };
     // (16:9: the slip is inside the framed region and the band is deeper, for the two-line lyric and the next line's preview)
     const a = P ? frame(cin, [7.0, S6C_YP, 0.5], 15.6, S6C_HP, [0.0, -0.6, 0.8], { fovP: 50, low: S6C_LOW }) : frame(cin, [7.2, S6C_Y, 0.5], 15.8, S6C_H, [0.0, -0.74, 0.67], { fovL: 32, low: S6C_LOW });
@@ -654,6 +671,11 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   }
   if (sh === 'S7') {
     // back left: the clipping slaps down; the pen draws the sealed box beside it
+    if (P) {
+      const pa = frame(cin, [S7_P.a.x, S7_P.a.y, 0.3], S7_P.a.w, S7_P.h, [0.08, -0.65, 0.76], { fovP: 50, low: L });
+      const pb = frame(cin, [S7_P.b.x, S7_P.b.y, 0.3], S7_P.b.w, S7_P.h, [0.04, -0.6, 0.8], { fovP: 50, low: L });
+      return { v: drift(pa, pb, T.l7, T.l8), ap: 0.08 };
+    }
     const a = frame(cin, [-7.8, -12.6, 0.3], 15.5, 11, [0.08, -0.65, 0.76], { fovL: 32, fovP: 50, low: L });
     const b = frame(cin, [-6.6, -12.6, 0.3], 13.6, 9.7, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
     return { v: drift(a, b, T.l7, T.l8), ap: 0.08 };
@@ -1023,6 +1045,12 @@ void clamp01;
 /** the windows where sorts fall, tumble and spill, or rule trays drop in: the 280 sorts landing, the spill and the
  *  hijack, the rule trays, and the spill through the rules (word-keyed) */
 const BUSY = { samples: 16, shutter: 0.3 };
+/** 16:9 S6a (S6A_FOCUS: the wide aperture on tray 1) */
+function s6aFocusAt(ctx: SectionCtx, t: number) {
+  const s = ST.get(ctx);
+  if (!s || ctx.cin.portrait) return false;
+  return shotAt(s.T, t).s === 'S6' && t < s.T.wait - 0.04;
+}
 function busyAt(ctx: SectionCtx, t: number) {
   const s = ST.get(ctx);
   if (!s) return false;
