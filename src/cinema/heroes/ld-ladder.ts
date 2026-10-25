@@ -128,14 +128,16 @@ export function boom(t: number, tBoom: number, tBack: number, seed = 0): number 
  *   jitter  s of random extra delay per circuit (from its seed)
  *   ambient s the night around them (windows, the city's glow, the work lamps) takes to come back up, one smooth ramp
  *           from tBack (they were dark with the tubes, so they never flicker with them)
+ *   floor   once a circuit has first lit, its stutter dips only to this (a tube warming, dim-bright-dim), never back to
+ *           black: the frame's biggest signs blinking off for a frame still halved the whole picture's brightness
  */
-export const BACK = { step: 0.035, jitter: 0.06, ambient: 0.4 };
+export const BACK = { step: 0.035, jitter: 0.06, ambient: 0.4, floor: 0.4 };
 /** one circuit's return: 1 before tBoom, 0 in the black, then its own stutter from tBack + delay (+ jitter) */
 export function boomBack(t: number, tBoom: number, tBack: number, seed = 0, delay = 0): number {
   if (t < tBoom) return 1;
   const t1 = tBack + delay + hash(seed * 1.37 + 0.4) * BACK.jitter;
   if (t < t1) return 0;
-  return strike(t, t1, seed + 101);
+  return BACK.floor + (1 - BACK.floor) * strike(t, t1, seed + 101);
 }
 /** the night's lights through the blackout: 1 before tBoom, 0 in the black, a smooth (min-jerk) ramp back from tBack */
 export function boomAmbient(t: number, tBoom: number, tBack: number, ramp = BACK.ambient): number {
