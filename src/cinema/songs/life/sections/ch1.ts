@@ -104,6 +104,11 @@ const P_TABLE: Region = { panel: 'p2', x: 1.82, y: 0.2, w: 0.86, h: 0.2 };
 /** 9:16 L3: cut to P_TABLE at UNWRITE_DUR + P_CUT (off since the polish pass: a jump cut onto nearly the same framing) */
 const P_TABLE_CUT = false;
 const P_VOICE_HOLD = 0.45;
+/** 9:16 L4 ("If we lift up our voice"): the border's width in the frame (× R_BORDER's w) and where its centre sits down
+ * the frame (round 3: at 0.62 / 0.42 the living were small at the top of the frame over a bare half of wall; now
+ * closer and lower, the hem just over the lyric tape, held still at panel-x `x` with two voices whole, as the final's
+ * 9:16 voices) */
+const P_BORDER = { x: 4.55, portraitW: 0.5, top: 0.52 };
 const P_COUNT: Region = { panel: 'p2', x: 5.5, y: 0.23, w: 0.62, h: 0.22 };
 const P_AFTER: Region = { panel: 'p2', x: 5.0, y: 0.37, w: 0.7, h: 0.13 };
 const PFULL = { portraitW: 1, top: 0.44 };
@@ -208,7 +213,8 @@ const section: CinemaSection = {
       stitchNeedle(5, 'work.cap.unwrite', ft, t);
     } else if (k === 3) {
       if (cin.portrait && ft >= T.voice + P_VOICE_HOLD) shootRegion(cin, P_COUNT, { ...SHOT, ...PFULL, sideK: ANGLE.l5 });
-      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003, portraitW: 0.62 });
+      else if (cin.portrait) shootRegion(cin, { ...R_BORDER, x: P_BORDER.x }, { ...SHOT, top: P_BORDER.top, sideK: ANGLE.l4, aperture: 0.003, portraitW: P_BORDER.portraitW });
+      else shootRegion(cin, lerpRegion(R_BORDER, R_BORDER2, t, T.if, T.where2), { ...SHOT, top: 0.42, sideK: ANGLE.l4, aperture: 0.003 });
     } else if (k === 4) {
       if (!cin.portrait) shootRegion(cin, lerpRegion(R_SIGN, R_AFTER, t, T.where2 - 0.1, T.its - 0.1), { ...SHOT, sideK: ANGLE.l5 });
       else shootRegion(cin, P_AFTER, { ...SHOT, ...PFULL });
