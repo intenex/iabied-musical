@@ -69,6 +69,11 @@ const QUARTER = 0.25;
 const WHITE_DUR = 1.6;
 /** cuts (s relative to their words) */
 const CUT = { board25: 0.5, alone: 1.2, wide: 0.12, board100: 0.42, row: -0.6 };
+/** O (16:9): the board sits this much of the frame lower (its aim raised by this × the frame's height at the board),
+ *  so "And knew that everyone else did too" hangs in the sky over the clock, not across its face (round 3, 146.8-147.3) */
+const BOARD100_HEADROOM = 0.15;
+/** O (16:9): the lens backs off this × its fitted distance, so the board, the clock and the lyric all fit */
+const BOARD100_BACK = 1.06;
 /** exposure per shot (the dark shots are pushed: the grain is the dark) */
 const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row: 1.3, aisles: 1.5, walk: 0.95 };
 /** the lone woman: her section (band 1, the west stand's middle), row and seat */
@@ -402,6 +407,10 @@ const section: CinemaSection = {
       case 'C':
       case 'O': {
         const v = board.view(s.id === 'C' ? 'numL' : 'face', portrait, s.id === 'C' ? 26 : 30);
+        if (s.id === 'O' && !portrait) {
+          v.pos.lerp(v.target, 1 - BOARD100_BACK);
+          v.target.y += BOARD100_HEADROOM * 2 * v.pos.distanceTo(v.target) * Math.tan(THREE.MathUtils.degToRad(v.fov) / 2);
+        }
         const pos = v.pos.clone().lerp(v.target, smooth(u) * 0.06);
         cin.shot(pos, v.target, { fov: v.fov, focus: pos.distanceTo(v.target), aperture: 0 });
         exposure = EXPOSURE.board;
