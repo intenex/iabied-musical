@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09
+# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13 and 09 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13 and 09 from `current/` at b139957c). **Left for the next reviewer:** No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). It could take a closer look at its hand and podium contact and at the talking faces. No. 14 "Prompt Critical" and the rest of Act III (15–18) have no review-c section yet; their 9:16 review renders were still rendering at b139957c (`current/14-*-720x1280.tmp.mp4`). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09 and 14 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09 and 14 from `current/` at b139957c). **Left for the next reviewer:** Nos. 16, 17, 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -786,5 +786,60 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | |
 | (gate) Photosensitivity | pass / fail | 9:16 sirens at 4.0 a second, 106.3–108.0 |
+
+---
+
+## No. 14 "Prompt Critical" (renders in `current/` from main b139957c, both aspects; f87b08c9's photosensitivity fix landed after this render; review-c7)
+
+**Verdict:** close to Nos. 01–03, and the clearest teacher in Act III. The control room is a convincing physical set: enamel, Bakelite, nixie tubes, the CRT's phosphor, the operating manual, the cutaway core. The argument builds in pictures a layperson can follow: 10,000 sparks with 65 slow ones, 10,006 SAFE against 10,065 GONE, the gauge whose AI twin has no red line, the speed-up tips going in first, and "AS SAFE AS A TEAKETTLE" as the bitter last word. The cameras hold or make one move, and the motion pass finds no glitch frame in either aspect. What a first-time viewer would trip on is the read-along: the hook's 16:9 line strands "SIX." and "SIXTY-FIVE." four times, one manual shot hides its own heading under the lyric slip, and the unsung words fade into several backgrounds.
+
+### Defects (worst first)
+1. **16:9: the hook strands its last word alone on line 2, four times (93–96, 98–102, 236–239, 241–245, L).**
+   - "TEN THOUSAND SPARKS MAKE TEN THOUSAND AND / SIX." and "…TEN THOUSAND / SIXTY-FIVE." The numbers are the song's whole point, and the last one is the word left hanging.
+   - The unsung part of the line is brown on the orange nixie glow, so the widow is also the faintest word on screen (95.5).
+   - 9:16 breaks it well ("TEN THOUSAND SPARKS MAKE TEN / THOUSAND AND SIX.").
+   - **Fix:** `sections/hook-shots.ts` `gaugeLook()` (used by `hook.ts` and `final.ts`): a narrower 16:9 `width` so it breaks "TEN THOUSAND SPARKS MAKE / TEN THOUSAND AND SIX.", or one line at a smaller `scale`.
+2. **16:9: the lyric slip covers the manual's heading (80.3–87.0, L).**
+   - In def's manual shots, the typewriter slip ("THAT'S CALLED PROMPT CRITICAL.", "PROMPT, AS IN RIGHT NOW.", "CRITICAL, AS IN IT WON'T STOP.") lies across the top half of the big printed "PROMPT CRITICAL" (85.2).
+   - The page is the explanation of the term, and its title is half hidden while it's being defined.
+   - 9:16 is clean: the slip sits on the plain wall above the page.
+   - **Fix:** `sections/def.ts` `lyrics()`, the `manual` look's `place: 'high'`: in 16:9 use `'low'` (the page's lower half is body text the slip can cover), or frame the page lower so the heading clears the slip.
+3. **More widows (L and P).**
+   - 16:9 167.4–171.5: "THE BRAKE RODS TAKE EIGHTEEN SECONDS TO COME / DOWN." in the build's slip (`build.ts` `lyrics()`, ROOM_LOOK).
+   - 9:16 59.2–61.4: "They hang back for seconds before they / fly,".
+   - 9:16 129.8–132.4: "To stop it, you lower rods that swallow / sparks."
+   - 9:16 143.9–146.3: "and the first thing down is the speed-up / tip."
+   - **Fix:** a slightly narrower 9:16 `width` for the sans voice (v1, v2) so the last two words go down together.
+4. **9:16: the typewriter slip is small for a phone (intro 9.9–36, build 147–178, P).**
+   - The mono slip's capitals are ~13 px tall at 720 wide (152.5: "THE TEST HAS FAILED THREE TIMES. / NOBODY WANTS A FOURTH."), with the unsung half in pale grey on the pale green paper.
+   - Readable when you look for it, but it's the smallest lyric type in the film, and it carries the story of the night itself.
+   - **Fix:** a larger `scale` for the printout voice in 9:16 (`look.ts` / the intro and build `lyrics()` hooks).
+5. **Minor:**
+   - **186.33–186.40 (L; P the same):** right after the cut out to the hall, the hall's lights black out for two frames and come back (186.27 lit, 186.33 and 186.40 dark, 186.47 lit). It reads as a dropped frame more than a failing grid. Make it one slower dip, or start the shot dark.
+   - **251.33–251.47 (both):** the hand-off from "A HAIR BETWEEN SAFE AND GONE." to "FOR A REACTOR…" stacks the two lines over each other for ~4 frames before the cut.
+   - **200.87–201.47 (both):** "Speed?" gets a 0.6 s insert of the SPEED lamp between two cuts. It's motivated, but it's the quickest cutting in a calm film.
+   - **Unsung-word contrast (the shared-kit item):** shows on the CRT verses (61–79, grey on dark green), the nixie hooks (brown on orange), the build's slips (pale grey on pale green), the 9:16 manual table (108.5, brown on cream) and 232 (grey on the grey desk).
+
+### Clean
+- **Photosensitivity:** after f87b08c9 nothing is over the limit. In this render the flash meter flags only the two spots that commit fixed: the "Speed." name card (42.40–43.47, 3.5, both) and the 9:16 emergency lamps (190.97–191.97, TL, 3.5). The tubes' stutter on "It blew up anyway" (21.6–22.1) and the whiteout on "Gone" (102.47–102.63) stay under it.
+- **Camera:** the motion pass finds no glitch frames and no jitter in either aspect. Its "POPs" (55.17, 134.57, 200.87, 201.50, 224.60, 238.20) are all cuts on words (30 fps strips). The 9:16 chart pan (212.1–212.3) is a smooth glide.
+- **Read-along elsewhere:** the hook's gauge close (103–107), "A brake that hits the gas" (177), the AI checklist (201–229) and the kettle plate (263–274, readable in 9:16 too) are clear.
+- **Clarity:** every curse is named on a lamp and shown in the room: the CRT tree for speed, the gauge's SAFE and GONE marks 59 in 10,000 apart for margins, the boiling water for "feeds itself", the cutaway rods with their red SPEED-UP TIPS for complications. The AI twin's WORSE stamp and the blank AI dial carry the comparison without a word of jargon. The end card says it plainly: "A REACTOR HAS A RED LINE. NOBODY KNOWS WHERE AN AI MIND'S IS."
+- **Interpenetration:** none seen. The steering hand hovers above lever 4; the e-stop hand presses the button through the lifted guard; the OFF hand lands on its switch.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the room, the gauge, the cutaway core, the inspection window |
+| Light & material | 4 / 4 | fluorescent hall, nixie glow, phosphor, paper |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | holds and single moves; one 0.6 s insert |
+| Type | 4 / 4 | engraved plates, the manual, the kettle plate |
+| Sync | 4 / 4 | the counter, the lamps, the whiteout on "Gone" |
+| Idea | 5 / 5 | two gauges: one with a red line, one blank |
+| Lyrics | 3 / 3.5 | the 16:9 SIX. widows ×4 and the slip over the heading; 9:16 verse widows and a small slip |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | reads as a real 1980s control room |
+| (gate) Photosensitivity | pass / pass | after f87b08c9 (the render shows 3.5 at 42.4 and 191.0 P, both fixed) |
 
 ---
