@@ -24,4 +24,5 @@ The user (2026-10-26 ~05:00 UTC): after the 05:20 reset, use the usage as fast a
 | mv-cam-a | whole-film camera probe + fixes: Nos. 07, 05, 06 | 5286 |
 | mv-cam-c | whole-film camera probe + fixes (camera only): Nos. 14, 12, 02, 03 | 5287 |
 | mv-cam-d | whole-film camera probe + fixes (camera only): Nos. 16, 15, 09, 04 | 5289 |
+| mv-1213 | No. 12 16:9 plate captions (137-141), No. 13 slow creeps eased to rest | 5291 |
 | mv-cam-b | whole-film camera probe + fixes: Nos. 11, 13, 17, 18 | 5288 |
