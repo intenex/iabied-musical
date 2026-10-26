@@ -113,6 +113,12 @@ const E_LINE_FROM = new THREE.Vector3(LADDER.chess.x - 5.2, 2.2, -2.6);
 /** E: the hop lasts this long from "dodge"; the construction line shows this long before "dodge" */
 const HOP = 0.5;
 const AIM_LEAD = 0.6;
+/** E: the camera's follow of the hop: the aim slides from E_AIM[0] to E_AIM[1] of the way d4 -> e6 on a min-jerk
+ *  from E_FOLLOW[0] s before "dodge" to E_FOLLOW[1] s after the landing, so the knight moves in a near-still frame and
+ *  the camera drifts after it (round 3, mv-08g: 25% -> 85% on a smoothstep over 0.8 s peaked 28 px/frame and started
+ *  and stopped on a corner, 150.3-151.1) */
+const E_AIM: [number, number] = [0.38, 0.68];
+const E_FOLLOW: [number, number] = [0.25, 0.65];
 /** E: the planned L is dashed in from "can't" over L_DRAW s (DASHES per square of its short leg) and fades after the landing */
 const L_DRAW = 0.4;
 const DASHES = 5;
@@ -297,8 +303,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     const c = pick('e');
     const a = onChess(E_FROM, 0.6);
     const b = onChess(E_TO, 0.6);
-    const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.2));
-    const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow).add(V(0, -0.15, 0));
+    const follow = minJerk(seg(t, T.dodge - E_FOLLOW[0], landT() + E_FOLLOW[1]));
+    const tgt = a.clone().lerp(b, lerp(E_AIM[0], E_AIM[1], follow)).add(V(0, -0.15, 0));
     const pos = a.clone().lerp(b, 0.5).add(c.off).add(V(0.1, 0.05, -0.25).multiplyScalar(follow));
     const kn = chess().pieceWorld(E_FROM, 'center');
     return { pos: pos.add(dip(t, landT(), HIT_DIP)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE * 0.5 };

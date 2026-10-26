@@ -38,7 +38,7 @@ import { dip, type Dip } from './kick.ts';
  *                                square of firelight seen from above on a vast board of night, faint lattice rulings
  *                                over the paper sand and sea (it draws itself outward; it flares on "game")
  *                                                      "You didn't know it was allowed / … the game was on"
- *   D  → "You"³-E_LEAD           the camera tilts out to the horizon: HOW WAS THAT ALLOWED? stands huge on the board,
+ *   D  → "You"³-E_LEAD           a cut on "How"¹ out to the horizon (a small tilt up settling by "How"²): HOW WAS THAT ALLOWED? stands huge on the board,
  *                                the mind far beyond it on the horizon; each card struck by a line from the mind
  *                                                      "How was that allowed?" ×2
  *   E  → "allowed"³ + BLACK_LAG  the camera swoops back down over the lit square while thin ruled lines rule
@@ -104,21 +104,23 @@ const SEA_SLOPE = 0.0125;
 /** C: the ruling starts drawing itself this long after "You"¹, reaching REVEAL_AT_GAME of the board by "game", all of it by "on" */
 const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
-/** C: the rise lands (looking straight down) this long before "on", as the tilt out starts (TILT_LEAD before "How"¹);
- *  its distance grows on glide() with RISE_RAMP: the speed eases up over that part of the rise, holds, eases down
- *  (peak 1/(1 - RISE_RAMP) of the mean). It landed 0.15 s before "game" on a smoothstep: the zoom-out peaked at
- *  66 px a frame 9:16, 41 16:9 (mv-08f) */
-const RISE_LAND = 0.15;
-const RISE_RAMP = 0.25;
+/** C: the rise lands (looking down on the lit square) this long before "on" and holds to the cut on "How"¹; its
+ *  distance grows on glide() with RISE_RAMP: the speed eases up over that part of the rise, holds, eases down (peak
+ *  1/(1 - RISE_RAMP) of the mean). History: 0.15 s before "game" on a smoothstep peaked 66 px a frame 9:16, 41 16:9;
+ *  glide 0.25 landing 0.15 s before "on", 49 / 36.5 (mv-08f); now, with the wider start (CAM.c0/c0P), the lower
+ *  9:16 top and the elevation on the clock (RISE_ELEV): 29.6 / 22.7, no kinks (mv-08g) */
+const RISE_LAND = 0.0;
+const RISE_RAMP = 0.18;
 /** C: the 9:16 top of the rise, as a part of its old distance from the lit square (lower: the climb is shorter and
- *  the square bigger in the tall frame) */
-const RISE_P_TOP = 0.75;
-/** D: the tilt out to the horizon starts TILT_LEAD before "How"¹ and lands TILT after it (one unhurried move; it
- *  settles as the first line strikes HOW on "How"²). The lens's own pitch is eased (its direction turned on a great
- *  circle), not the aim point's place: easing the aim point 260 m out bunched the turn into its first half
- *  (round 3: peak 64 px/frame 16:9, 81 9:16 with TILT 1.35) */
-const TILT_LEAD = 0.4;
-const TILT = 2.0;
+ *  the square bigger in the tall frame; 0.56 still shows the board's squares round it and THE BOARD tag) */
+const RISE_P_TOP = 0.56;
+/** D: a cut on "How"¹ (the C -> D shot change, as the question cards appear) from straight down over the lit square
+ *  to the view out to the horizon over the cards; D opens D_SETTLE rad below that view and tilts up onto it on a
+ *  min-jerk, landing D_SETTLE_BY after "How"² (as the first line strikes HOW). Round 3 (mv-08g): the crane tilted
+ *  79 deg from straight down to the horizon in one move (215.98-218.38: peak 31 px/frame 16:9, 46 9:16), and the
+ *  tags, the overhead grade and the shadows switched off mid-move at the shot change */
+const D_SETTLE = 0.2;
+const D_SETTLE_BY = 0.3;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
 const POOL = { r: 6.9, amt: 0.0 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
@@ -128,22 +130,22 @@ const HIGH_BLOOM = 0.12;
 const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
 const RISE_H = 82;
-/** C: the part of the rise (fractions of its eased progress) over which the crane's elevation and bearing ease to
- *  the overhead; and the part of the rise's CLOCK (fractions of its time, from "You"¹) over which the lens turns
- *  from the sea onto the lit square, after which it stays on it. Round 3: the turn ran on the eased progress
- *  ([0, 0.5]), which held it back until the crane was moving fast: the skeptic sank in frame, then the horizon
- *  flicked up past him (213.0-213.7, 59 px/frame 16:9, 88 9:16); on its own clock it turns as the crane lifts and he
- *  stays near the frame's middle */
+/** C: the part of the rise's CLOCK (fractions of its time, from "You"¹) over which the crane's elevation eases (one
+ *  min-jerk) from his eye line to the overhead. Round 3 (mv-08g): it ran on the eased progress (a min-jerk of a
+ *  min-jerk, its rate peaking at 3x the mean just as the zoom-out peaked), so the lit square bobbed down then up in
+ *  frame (213.3-214.1, +-7 px/frame 9:16 on top of the zoom) */
 const RISE_ELEV = 0.8;
-/** (round 3, mv-08d: [0.05, 0.6] turned the lens's direction from the sea onto the square while the crane flew up,
+/** C: the lens's turn from the sea onto the square, over this part of the rise's clock (round 3, mv-08g: [0, 0.7]
+ *  -> [0, 0.8], a slower tilt down while the zoom-out is at its fastest). (round 3, mv-08d: [0.05, 0.6] turned the lens's direction from the sea onto the square while the crane flew up,
  *  0 -> -66 deg in about 1.2 s, 213.0-214.2, read as a dizzying swing. Now the lens AIMS at a point that slides
  *  from his sea view (c0's target, 4 m out) to the lit square over this part of the rise's clock, so it tilts down
  *  as a crane does when it rises over a subject: the pitch comes from the rise itself, the aim barely moves) */
-const RISE_TILT: [number, number] = [0.0, 0.7];
-/** C: the crane's bearing swings round to square with the board (30 deg) over this part of the rise's CLOCK, mostly
+const RISE_TILT: [number, number] = [0.0, 0.8];
+/** C: the crane's bearing swings round to square with the board (25-35 deg) over this part of the rise's CLOCK, mostly
  *  while it is still low (a short arc round him); on the eased progress it ran on while the lens looked steeply
- *  down, so the ruled board turned in the frame like a roll (213.2-214.0) */
-const RISE_AZ: [number, number] = [0.0, 0.55];
+ *  down, so the ruled board turned in the frame like a roll (213.2-214.0). Earlier ([0, 0.4]) sweeps the near
+ *  brazier into the frame faster; later ([0, 0.55]) rolls the board more (mv-08g) */
+const RISE_AZ: [number, number] = [0.0, 0.5];
 /** C: focus racks from the skeptic to the fire and the aperture closes over this part of the rise */
 const RACK_R: [number, number] = [0.12, 0.4];
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
@@ -169,9 +171,11 @@ const CAM = {
   /** B: higher and closer on the two struck together */
   b: { pos: new THREE.Vector3(1.4, 2.4, 1.2), tgt: new THREE.Vector3(-0.4, 1.9, -8), fov: 44 },
   bP: { pos: new THREE.Vector3(1.2, 2.6, 2.2), tgt: new THREE.Vector3(-0.6, 2.4, -8), fov: 62 },
-  /** C: the start of the rise, on the skeptic at the waterline, blade raised at the sea */
-  c0: { pos: new THREE.Vector3(1.5, 1.35, -0.4), tgt: new THREE.Vector3(-0.7, 1.45, -4.6), fov: 40 },
-  c0P: { pos: new THREE.Vector3(1.2, 1.5, 0.4), tgt: new THREE.Vector3(-0.6, 1.6, -4.6), fov: 52 },
+  /** C: the start of the rise, on the skeptic at the waterline, blade raised at the sea (round 3, mv-08g: 1.2-2 m
+   *  farther back along the view and a little right, so the climb to the top is shorter (9:16 R 3.9 -> 5.8 m from the
+   *  square) and the brazier's bowl stays out of the first frame) */
+  c0: { pos: new THREE.Vector3(2.5, 1.32, 0.43), tgt: new THREE.Vector3(-0.7, 1.45, -4.6), fov: 40 },
+  c0P: { pos: new THREE.Vector3(2.35, 1.46, 2.11), tgt: new THREE.Vector3(-0.6, 1.6, -4.6), fov: 52 },
   /** the top of the rise: straight down on the lit square (one square of firelight in the middle of the board) */
   c1: { pos: new THREE.Vector3(0, RISE_H, 34), tgt: new THREE.Vector3(0, 0, -3), fov: 44 },
   c1P: { pos: new THREE.Vector3(0, RISE_H * 1.15 * RISE_P_TOP, -3 + 37 * RISE_P_TOP), tgt: new THREE.Vector3(0, 0, -3), fov: 56 },
@@ -253,7 +257,7 @@ const convSpecs = (): StickSpec[] =>
 const riseClock = (t: number) => seg(t, T.you1 - C_LEAD, T.on - RISE_LAND);
 const riseK = (t: number) => minJerk(riseClock(t));
 /** D: the tilt to the horizon 0..1 */
-const tiltK = (t: number) => minJerk(seg(t, T.how1 - TILT_LEAD, T.how1 + TILT));
+const settleK = (t: number) => minJerk(seg(t, T.how1 - D_LEAD, T.how2 + D_SETTLE_BY));
 const revealK = (t: number) => {
   const a = smooth(seg(t, T.you1 + REVEAL_LAG, T.game)) * REVEAL_AT_GAME;
   const b = smooth(seg(t, T.game, T.on + 0.5));
@@ -337,7 +341,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const s1 = sph(c1.pos);
   // (the distance's exponent on a gentler profile than the rest of the move: the reveal's rate peaks lower)
   const R = s0.R * Math.pow(s1.R / s0.R, glide(riseClock(t), RISE_RAMP));
-  const el = lerp(s0.el, s1.el, minJerk(seg(r, 0, RISE_ELEV)));
+  const el = lerp(s0.el, s1.el, minJerk(seg(riseClock(t), 0, RISE_ELEV)));
   const az = lerp(s0.az, s1.az, minJerk(seg(riseClock(t), RISE_AZ[0], RISE_AZ[1])));
   const pos = F.clone().add(V(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(R));
   const d0 = c0.tgt.clone().sub(c0.pos);
@@ -346,19 +350,17 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const dir = aim.sub(pos).normalize();
   const tgt = pos.clone().addScaledVector(dir, lerp(d0.length(), d1.length(), r));
   let fov = lerp(c0.fov, c1.fov, smooth(r));
-  const k = tiltK(t);
-  if (k > 0) {
-    const dirC = tgt.clone().sub(pos);
-    const lenC = dirC.length();
-    dirC.divideScalar(lenC);
+  if (s === 'D') {
+    // the cut on "How"¹: out to the horizon over the cards, opening D_SETTLE below the view and tilting up onto it
     const dirD = d.tgt.clone().sub(d.pos);
     const lenD = dirD.length();
     dirD.divideScalar(lenD);
-    const turn = new THREE.Quaternion().slerpQuaternions(new THREE.Quaternion(), new THREE.Quaternion().setFromUnitVectors(dirC, dirD), k);
-    pos.lerp(d.pos, k);
-    tgt.copy(pos).addScaledVector(dirC.applyQuaternion(turn), lerp(lenC, lenD, k));
+    const right = new THREE.Vector3().crossVectors(dirD, V(0, 1, 0)).normalize();
+    dirD.applyAxisAngle(right, -D_SETTLE * (1 - settleK(t)));
+    pos.copy(d.pos);
+    tgt.copy(d.pos).addScaledVector(dirD, lenD);
+    fov = d.fov;
   }
-  fov = lerp(fov, d.fov, k);
   // E: swoop back down over the lit square (done by E_SWOOP after "You"), then sink slowly toward it as the
   //    lines close in
   const ce = P ? CAM.eP : CAM.e;
