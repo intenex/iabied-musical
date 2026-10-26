@@ -2003,3 +2003,26 @@ Critics rejected floating hands above the home table, disconnected input/output 
 - Thirty-two fresh candidate document loads had no error fallback, horizontal overflow or captured console errors. All 57 observed script/style/font assets returned 200 and matched the built bytes. This is an observed asset inventory, not an exhaustive network trace. Canonical checks, final release identity and cleanup are recorded in the QA directory.
 
 Reduced-motion, hidden-page/unmount and assistive-technology behavior remain source-reviewed where no runtime receipt exists. The solar screenshot demonstrates physical construction but is not a precise midpoint-contact measurement. No physical-device or independent novice-user study is claimed. Evidence: `out/observatory-qa/ninety-first/`. This is an accepted increment; the broader goal remains active.
+
+
+## Wave 92 — make internal experiments tangible
+
+Accepted construction scope: dictionary reconstruction, causal intervention, and the International AI Safety Report 2026 reading exercise. Three GPT-6.1 Sol builders and three fresh independent Sol critics used the existing Evolution of Trust reference and actual candidate pixels. Home, musical/cinema, songs, audio, rendering and playback were not edited in this wave. No provider, hosted job, dependency or durable learner-state changes. The broader goal remains active.
+
+The dictionary now draws the actual three-coordinate decoder sum as a room: a white input, gold growing reconstruction, six learned directions and strengths, continuous additions, reversible omission, and two views. Guessed initial weights are identified before training. Exact arithmetic, encoder gate, audit, sparsity, signal bench, activation cloud, generator comparison, seeds, coupling and histories remain optional. Training preserves its finished result; changing scale is explicitly shown, and omissions share a fixed scale.
+
+The intervention scene now uses a saved A parcel and an active B parcel. Copying a routing value visibly replaces one internal value, while copying display serves as the control. The B input stays B, each copy starts fresh, and trays show calculated probabilities without pretending a delivery was sampled or corrected. Partial copies, ablation and the exact score trace remain available.
+
+The safety report has a paper evidence desk with four finite illustrative sequences, page-specific primary-source links, optional reading-category hypotheses, qualifying context and bounded/stronger-claim comparisons. These are authored explanations, not trial recordings or forecasts. The official extended summary was freshly checked at printed pp. 11–13 and 17–19; the full report is a bibliographic link, not claimed as newly read. New report-derived case prose remains under 200 words.
+
+### Gauntlet corrections and evidence
+
+Critics and root rejected hidden mobile comparison scores, undefined routing/identity terminology, incorrect orthographic terminology, a reduced-motion omission edge, visibility observation encompassing hidden deep panels, undersized phone room geometry, a squeezed phone report sheet, and a clipped compact inference bridge. The fixes were independently re-reviewed using desktop, 320px and 390px screenshots. A malformed JSX fragment was caught and fixed by the isolated build.
+
+- Isolated TypeScript/Vite candidate build passes. All 46 focused pure tests pass. Three manual browser suites were syntax checked only; actual browser actions used CUA. No quizzes, private notes or AI calls were submitted.
+- Independent forward arithmetic covered 60 dictionary inputs at 15 checkpoints, 360 omissions and 30 causal settings; maximum discrepancy was 2.23e-16. Actual browser training stopped offscreen at 928 updates, resumed and reached its 2,000-update cap. Its final output matched the independent reference within 2.23e-16. Default dot error changed from 0.15981547 to 0.00219482.
+- Reconstruction pause held progress 0.297222 across reads and resumed to a finite ending. Routing copy changed B probability from 0.07585818 to 0.92414182; a fresh display copy returned 0.07585818. Copy pause held offset-distance 2.27196%. Exact trace stepping, finite completion and nested disclosure preservation were checked.
+- All four report classifications, stronger-claim gaps, optional lens feedback and physical PDF page fragments were checked. The future illustration reached its finite endpoint. The narrow inference bridge displays all labels within its container.
+- Thirty-three fresh candidate route loads had no room fallback, horizontal document overflow or captured console errors. All 57 observed script/style/font assets returned 200 and matched built bytes. This inventory is not an exhaustive network trace. Final merged release, canonical checks and exact cleanup receipts are retained in `out/observatory-qa/ninety-second/`.
+
+Limits: no physical-device, independent novice-user or assistive-technology study. Hidden-document and reduced-motion behavior are source-reviewed where no runtime receipt exists. A passing route check does not establish every possible interaction. This is a verified increment, not a claim that the entire site or subject is complete.

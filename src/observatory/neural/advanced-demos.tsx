@@ -6,13 +6,21 @@ import {Choices,fmt,percent,Range} from './instruments.tsx';
 export {ManualAttentionDemo as AttentionDemo} from './ManualAttentionDemo.tsx';
 export {TransformerDemo} from './TransformerDemo.tsx';
 export {SuperpositionDemo} from './SuperpositionDemo.tsx';
-type CopyFlight={channel:0|1;from:[number,number];to:[number,number];track:number;id:number};
+type CopyFlight={channel:0|1;from:[number,number];to:[number,number];path:string;id:number};
 const signed=(value:number)=>`${value>0?'+':''}${fmt(value)}`;
+
+/** An illustration of an assigned input, never a learned visual recognizer. */
+function CausalParcel({letter,small=false}:{letter:'A'|'B';small?:boolean}){
+  return <div className={`cd-parcel ${small?'is-small':''}`} data-letter={letter} aria-label={`Parcel addressed to tray ${letter}`}>
+    <div className="cd-parcel-top"/><div className="cd-parcel-side"/><div className="cd-parcel-front"><i/><span><small>TO TRAY</small><b>{letter}</b><em>▏▎▏▌▏▎▏</em></span></div>
+  </div>;
+}
+
 export function CausalDemo(){
-  const [mode,setMode]=useState<Intervention>('clean'),[strength,setStrength]=useState(1),[hypothesis,setHypothesis]=useState('');
+  const [mode,setMode]=useState<Intervention>('corrupt'),[strength,setStrength]=useState(1),[hypothesis,setHypothesis]=useState('');
   const [flight,setFlight]=useState<CopyFlight|null>(null),[paused,setPaused]=useState(false);
   const [reduced,setReduced]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const working=useRef<HTMLDivElement>(null),stage=useRef<HTMLDivElement>(null),source=useRef<(HTMLSpanElement|null)[]>([]),target=useRef<(HTMLSpanElement|null)[]>([]),copyId=useRef(0),scoreTrace=useRef<HTMLDetailsElement>(null);
+  const stage=useRef<HTMLDivElement>(null),source=useRef<(HTMLSpanElement|null)[]>([]),target=useRef<(HTMLSpanElement|null)[]>([]),copyId=useRef(0),scoreTrace=useRef<HTMLDetailsElement>(null);
   const r=causalRun(mode,strength),clean=causalRun('clean'),corrupt=causalRun('corrupt');
   const changed=mode==='corrupt'||mode.startsWith('patch'),input=changed?'B':'A';
   useEffect(()=>{
@@ -27,57 +35,62 @@ export function CausalDemo(){
   },[]);
   function completeCopy(channel:0|1){setMode(channel===0?'patch-cause':'patch-control');setFlight(null);setPaused(false);}
   useEffect(()=>{if(reduced&&flight)completeCopy(flight.channel);},[reduced,flight]);
-  function frame(){working.current?.scrollIntoView({block:'start',behavior:'instant'});}
+  function frame(){stage.current?.scrollIntoView({block:'start',behavior:'instant'});}
   function openScore(){if(scoreTrace.current)scoreTrace.current.open=true;requestAnimationFrame(()=>scoreTrace.current?.scrollIntoView({block:'start',behavior:'instant'}));}
-  function choose(next:Intervention){setFlight(null);setPaused(false);setStrength(1);setMode(next);if(next==='corrupt')frame();}
+  function choose(next:Intervention){setFlight(null);setPaused(false);setStrength(1);setMode(next);}
   function copy(channel:0|1){
-    // Each comparison edits a fresh changed run. Copies never accumulate.
+    // A single replacement in a fresh B run, never a second edit to a previous patch.
     setMode('corrupt');setStrength(1);setPaused(false);frame();
     if(reduced){completeCopy(channel);return;}
     const bounds=stage.current?.getBoundingClientRect(),a=source.current[channel]?.getBoundingClientRect(),b=target.current[channel]?.getBoundingClientRect();
     if(!bounds||!a||!b){completeCopy(channel);return;}
-    setFlight({channel,from:[a.x+a.width/2-bounds.x,a.y+a.height/2-bounds.y],to:[b.x+b.width/2-bounds.x,b.y+b.height/2-bounds.y],track:48,id:++copyId.current});
+    const from:[number,number]=[a.x+a.width/2-bounds.x,a.y+a.height/2-bounds.y],to:[number,number]=[b.x+b.width/2-bounds.x,b.y+b.height/2-bounds.y];
+    const bend=Math.max(40,Math.abs(to[0]-from[0])*.45),path=`M${from[0]} ${from[1]} C${from[0]+bend} ${from[1]},${to[0]-bend} ${to[1]},${to[0]} ${to[1]}`;
+    setFlight({channel,from,to,path,id:++copyId.current});
   }
-  const note=flight?`${paused?'Copy paused.':'Copy in progress.'} The original ${flight.channel===0?'identity':'display'} number travels into the changed run. Input B stays B.`:
-    mode==='clean'?'Both runs use A. First change the recipient input to B.':
-    mode==='corrupt'?'A → B changes both internal numbers. They move together, but that observation does not tell us which one drives the score.':
-    mode.startsWith('patch')&&strength===0?'No value copied. Input B, both internal numbers and the location score stay as in the unedited B run.':
-    mode==='patch-cause'?`Identity is ${signed(r.state[0])}; display stays −0.80 and input stays B. ${strength===1?'The original location score returns.':`A blend of A and B gives a location score of ${percent(r.p)}.`}`:
-    mode==='patch-control'?`Display is ${signed(r.state[1])}; identity stays −1.00 and input stays B. The location score stays at ${percent(corrupt.p)}.`:
-    mode==='ablate-cause'?'With original input A, identity is replaced by 0. The location score falls to 50%.':
-    'With original input A, display is replaced by 0. The location score stays at 92%.';
-  function run(original:boolean){
-    const values=original?clean.state:r.state,p=original?clean.p:r.p;
-    return <div className={`cd-run ${original?'cd-original':'cd-recipient'}`} aria-label={original?'Original source run':'Current recipient run'}>
-      <div className="cd-run-head"><span>{original?'Original · source of the copy':'Your run · change one part'}</span><b>Input {original?'A':input}{!original&&changed&&<small> · kept during a copy</small>}</b></div>
-      <div className="cd-circuit">
-        <svg className="cd-wires" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true"><path d="M60 90L285 40L530 90M60 90L285 140"/><path d="M325 140H415" className="cd-ended-wire"/><path d="M415 132V148" className="cd-ended-wire"/></svg>
-        <div className="cd-input" aria-label={`Input ${original?'A':input}`}><span>{original?'A':input}</span><small>input</small></div>
-        <div className="cd-channels">{values.map((value,i)=>{
-          const channel=i as 0|1,selected=!original&&mode===`patch-${i===0?'cause':'control'}`,copied=selected&&strength>0;
-          const content=<><span className="cd-channel-name">{i===0?'Identity':'Display'}</span><span className="cd-number" ref={element=>{(original?source:target).current[i]=element;}}>{signed(value)}</span>{original?<small>{changed?'Copy ↓':'Original value'}</small>:<small>{selected?(strength===0?'B value · no copy':strength===1?'copied from A':'blend of A and B'):mode.startsWith('ablate')&&value===0?'replaced by 0':i===0?'score wire ×2.5':'no score wire'}</small>}</>;
-          return original?<button className="cd-channel cd-source" key={i} aria-label={i===0?'Copy identity':'Copy display · control'} aria-description={`Original ${i===0?'identity':'display'} value ${signed(value)}. Copy only this number into a fresh input B run.`} disabled={!changed||!!flight} onClick={()=>copy(channel)}>{content}</button>:<div key={i} className={`cd-channel ${copied?'is-copied':''}`} data-channel={i===0?'identity':'display'}>{content}</div>;
-        })}</div>
-        <div className="cd-score"><span>Location A</span><output aria-label={original?'Original location A score':'Current location A score'}>{percent(p)}</output><small>output score</small>{!original&&<button type="button" onClick={openScore}>Why this score?</button>}</div>
-      </div>
-    </div>;
+  const note=flight?`${paused?'Copy paused.':'Copy in progress.'} A’s ${flight.channel===0?'routing':'display'} number is on its way. The parcel stays B; the output stays unchanged until the copy lands.`:
+    mode==='clean'?'Parcel A gives 92% probability of tray A. Switch to parcel B to compare, or copy a saved value into a fresh B run.':
+    mode==='corrupt'?'Parcel B gives only 8% probability of tray A. Can A’s routing number bring back A’s output, while the parcel stays B?':
+    mode.startsWith('patch')&&strength===0?'No value copied. The parcel stays B, both internal numbers stay at their B values, and tray A stays at 8%.':
+    mode==='patch-cause'?`The parcel still says B. ${strength===1?'Only the routing number was copied: tray A is back at 92%.':`A blend of A and B in the routing number gives ${percent(r.p)} probability of tray A.`} ${strength===1?'You changed the answer from inside the sorter.':''}`:
+    mode==='patch-control'?`Display is ${signed(r.state[1])}; the routing number stays at −1.00. Tray A stays at ${percent(corrupt.p)}. Changing display alone does not drive this output.`:
+    mode==='ablate-cause'?'With parcel A, identity is replaced by 0. Tray A falls to 50%, rather than the B run’s 8%.':
+    'With parcel A, display is replaced by 0. Tray A stays at 92%.';
+  function channelTile(original:boolean,i:0|1){
+    const value=(original?clean.state:r.state)[i],selected=!original&&mode===`patch-${i===0?'cause':'control'}`,copied=selected&&strength>0;
+    const content=<><span className="cd-channel-name">{i===0?'Routing number':'Display number'}</span><span className="cd-number" ref={element=>{(original?source:target).current[i]=element;}}>{signed(value)}</span><small>{original?(i===0?'Copy routing number →':'Try display instead →'):selected?(strength===0?'B value · no copy':strength===1?'copied from A':'blend of A and B'):mode.startsWith('ablate')&&value===0?'replaced by 0':i===0?'connected to output':'display only'}</small></>;
+    return original?<button type="button" className={`cd-channel cd-source ${i===0?'cd-main-copy':''}`} key={i} aria-label={i===0?'Copy routing number':'Copy display number'} aria-description={`Saved ${i===0?'identity':'display'} value ${signed(value)} from parcel A. Copy only this number into a fresh parcel B run.`} disabled={!!flight} onClick={()=>copy(i)}>{content}</button>:<div key={i} className={`cd-channel ${copied?'is-copied':''} ${flight?.channel===i?'is-receiving':''}`} data-channel={i===0?'identity':'display'}>{content}</div>;
   }
   return <section className="cd-lab" aria-label="Copy one internal number" data-mode={mode} data-input={input} data-state={JSON.stringify(r.state)} data-probability={r.p} data-flight={flight?(paused?'paused':'running'):'idle'}>
-    <div className="cd-intro"><span className="nw-eyebrow">Assigned circuit · no training</span><h3>Two indicators. One output wire.</h3><p>Both numbers follow the input. Copy one into the B run; watch which copy restores the original location score.</p></div>
-    <div className="cd-controls" ref={working}><button className="nw-primary" onClick={()=>choose('corrupt')} aria-pressed={changed}>Change input to B</button><button onClick={()=>choose('clean')}>Reset to A</button></div>
+    <div className="cd-intro"><span className="nw-eyebrow">Assigned toy · no training or image recognition</span><h3>Can you change the sorter’s mind?</h3><p>Copy one saved value from parcel A into the sorter handling parcel B.</p></div>
     <div className="cd-stage" ref={stage}>
-      {run(true)}
-      <div className="cd-copy-caption"><span aria-hidden="true">↓</span><p>{flight?`${paused?'Paused':'Copying'} ${flight.channel===0?'identity +1.00':'display +0.80'}`:changed?'Choose an original number to copy. Each choice starts a fresh B run.':'The original values stay here for comparison.'}</p>{flight&&<button onClick={()=>setPaused(p=>!p)}>{paused?'Resume copy':'Pause copy'}</button>}</div>
-      {run(false)}
-      {flight&&<><svg className="cd-copy-route" aria-hidden="true"><path d={`M${flight.from[0]} ${flight.from[1]} H${flight.track} V${flight.to[1]} H${flight.to[0]}`}/></svg><span key={flight.id} className="cd-flying-number" aria-hidden="true" style={{left:flight.from[0],top:flight.from[1],'--cd-dx':`${flight.to[0]-flight.from[0]}px`,'--cd-dy':`${flight.to[1]-flight.from[1]}px`,'--cd-track-dx':`${flight.track-flight.from[0]}px`,animationPlayState:paused?'paused':'running'} as CSSProperties} onAnimationEnd={()=>completeCopy(flight.channel)}>{signed(clean.state[flight.channel])}</span></>}
+      <div className="cd-parcel-scene">
+        <aside className="cd-original cd-source-desk" aria-label="Original source run">
+          <div className="cd-source-heading"><CausalParcel letter="A" small/><div><span>SAVED FROM</span><strong>Parcel A</strong><small>Two internal values</small></div></div>
+          <div className="cd-source-values">{channelTile(true,0)}{channelTile(true,1)}</div>
+          <div className="cd-source-score"><span>Original tray A probability</span><output aria-label="Original location A score">{percent(clean.p)}</output></div>
+        </aside>
+        <div className="cd-recipient cd-sorter-station" aria-label="Current recipient run">
+          <div className="cd-station-heading"><span>THE PARCEL SORTER</span><b>Input {input}<small>{changed?' · stays B during a copy':' · original input'}</small></b></div>
+          <div className="cd-sorter-workings"><svg className="cd-wires" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true"><path d="M56 90H163V45H310M163 90V135H310M310 45H510V90H560"/><path className="cd-ended-wire" d="M310 135H455M455 127V143"/></svg>
+            <div className="cd-input"><CausalParcel letter={input}/><span>Parcel {input}</span><small>input held here</small></div>
+            <div className="cd-machine"><span className="cd-machine-label">INSIDE THE SORTER</span><div className="cd-channels">{channelTile(false,0)}{channelTile(false,1)}</div><div className="cd-machine-feet" aria-hidden="true"><i/><i/></div></div>
+            <div className="cd-score"><span>Probability of tray A</span><output aria-label="Current location A score">{percent(r.p)}</output><div className="cd-probability-track" aria-hidden="true"><i style={{height:`${r.p*100}%`}}/><span>0</span><span>100</span></div><button type="button" onClick={openScore}>Why this score?</button></div>
+          </div>
+          <div className="cd-output-trays" aria-label={`Output probabilities: tray A ${percent(r.p)}, tray B ${percent(1-r.p)}. No destination is sampled.`}><span>OUTPUT PROBABILITIES</span><div className="cd-tray cd-tray-a"><b>A</b><span>Tray A</span><output>{percent(r.p)}</output><i style={{width:`${r.p*100}%`}}/></div><div className="cd-tray cd-tray-b"><b>B</b><span>Tray B</span><output>{percent(1-r.p)}</output><i style={{width:`${(1-r.p)*100}%`}}/></div><small>Odds only. No parcel is sent.</small></div>
+        </div>
+      </div>
+      <div className="cd-copy-caption"><span className={flight?'is-moving':''} aria-hidden="true">{flight?'↗':'↳'}</span><p>{flight?`${paused?'Paused':'Copying'} ${flight.channel===0?'routing number +1.00':'display number +0.80'} · one value, into a fresh B run`:'Each copy starts a fresh B run. Only the chosen internal value is replaced.'}</p>{flight&&<button onClick={()=>setPaused(p=>!p)}>{paused?'Resume copy':'Pause copy'}</button>}</div>
+      {flight&&<><svg className="cd-copy-route" aria-hidden="true"><path d={flight.path}/></svg><span key={flight.id} className="cd-flying-number" aria-hidden="true" style={{offsetPath:`path('${flight.path}')`,animationPlayState:paused?'paused':'running'} as CSSProperties} onAnimationEnd={()=>completeCopy(flight.channel)}><small>{flight.channel===0?'Routing number':'Display number'}</small>{signed(clean.state[flight.channel])}</span></>}
     </div>
     <p className="cd-observation" role="status" aria-live="polite">{note}</p>
-    <p className="cd-reading-key">A copy replaces one internal number. It leaves the input, the other number and the wiring alone. Identity and display both track A/B; only the wired indicator changes this circuit’s output score.</p>
+    <p className="cd-reading-key">The routing number has a wire to the output. The display number tracks the same parcel but has no output wire. Bringing back A’s answer for parcel B is a causal test, not a correction or a successful delivery.</p>
     <CausalScoreTrace mode={mode} strength={strength} pending={!!flight} detailsRef={scoreTrace}/>
     <details className="cd-details"><summary>Inspect the numbers, try a smaller copy, or remove a channel</summary><div>
-      <p>Technical names: <strong>activation patching</strong> copies an internal value from a reference run; <strong>ablation</strong> removes or replaces a value. Changing A to B supplies the comparison input; its different output is not an error.</p>
+      <div className="cd-controls"><button onClick={()=>choose('corrupt')} aria-pressed={changed}>Change input to B</button><button onClick={()=>choose('clean')} aria-pressed={mode==='clean'}>Reset to A</button></div>
+      <p>The routing number is called <strong>identity</strong> in this circuit’s equation. Technical names: <strong>activation patching</strong> copies an internal value from a reference run; <strong>ablation</strong> removes or replaces a value. Changing A to B supplies the comparison input; its different output is not an error. The parcel and its address are an illustration: the toy is given A or B directly and does not read an image.</p>
       <div className="cd-measurements">{[{label:'Original A',value:clean.p},{label:'Unedited B',value:corrupt.p},{label:'Your run',value:r.p}].map(x=><div key={x.label}><span>{x.label}</span><div><i style={{width:`${x.value*100}%`}}/></div><output>{percent(x.value)}</output></div>)}</div>
-      <p>The fixed equation is <strong>score = sigmoid(2.5 × identity)</strong>. Display has output weight 0. These calculated scores are probabilities assigned by the toy, not confidence in an explanation.</p>
+      <p>The fixed equation is <strong>score = sigmoid(2.5 × identity)</strong>. Display has output weight 0. Tray A is the circuit’s location A output. These calculated scores are probabilities assigned by the toy, not confidence in an explanation; tray B has the remaining probability. No destination is sampled.</p>
       {mode.startsWith('patch')&&!flight&&<Range label="Amount of the original value copied" value={strength} min={0} max={1} step={.05} onChange={setStrength} hint="0 leaves the B run alone. 1 fully replaces the selected value with A’s value."/>}
       <Choices label="A different check · original input A" value={mode} options={[{value:'ablate-cause',label:'Remove identity'},{value:'ablate-control',label:'Remove display'}]} onChange={choose}/>
       <p>Setting identity to zero gives 50%, rather than the B run’s 8%. Removal and replacement ask different questions.</p>
@@ -129,7 +142,7 @@ function CausalScoreTrace({mode,strength,pending,detailsRef}:{mode:Intervention;
   return <details className="cd-score-trace" ref={detailsRef} onToggle={event=>{setOpen(event.currentTarget.open);if(!event.currentTarget.open)setPlaying(false);}} data-stage={stage} data-playing={playing} data-score={current.logit} data-probability={current.p} data-identity-product={identity} data-display-product={display}>
     <summary>Why this score? <span>Numbers → raw score → sigmoid</span><b aria-hidden="true">+</b></summary>
     {open&&<div className="cd-score-workbench" ref={instrument}>
-      <header className="cd-score-heading"><div><span>THE SAME ASSIGNED CIRCUIT · NO TRAINING</span><h4>Follow the copied number to the answer.</h4></div><p>Input {recipientInput} · identity {signed(current.state[0])} · display {signed(current.state[1])}</p></header>
+      <header className="cd-score-heading"><div><span>THE SAME ASSIGNED CIRCUIT · NO TRAINING</span><h4>Follow the copied number to the answer.</h4></div><p>Input {recipientInput} · routing number (identity) {signed(current.state[0])} · display {signed(current.state[1])}</p></header>
       <div className="cd-score-transport"><button type="button" disabled={pending} onClick={()=>{setPlaying(false);setStage(value=>value===2?0:value+1);}}>Step calculation</button><button type="button" disabled={pending} aria-pressed={playing} onClick={watch}>{playing?'Pause calculation':reduced?'Show full calculation':'Watch calculation'}</button><span>{stage+1} / 3 · {SCORE_STAGES[stage]}</span></div>
       <div className="cd-score-body"><div className="cd-score-arithmetic" aria-label="Current recipient output calculation">
         <div className="cd-score-products" data-active={stage===0}><div><span>Identity × output weight</span><strong>{signed(current.state[0])} × 2.5</strong><output>{signed(identity)}</output></div><div><span>Display × output weight</span><strong>{signed(current.state[1])} × 0</strong><output>{signed(display)}</output></div></div>

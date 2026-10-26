@@ -28,8 +28,8 @@ export const FOUNDATIONAL_STUDIES: ResearchStudy[] = [
     source: {url: 'https://internationalaisafetyreport.org/sites/default/files/2026-02/ai-safety-report-2026-extended-summary-for-policymakers.pdf', label: 'Official extended summary · February 2026'},
     additionalSources: [{url: 'https://arxiv.org/abs/2602.21012', label: 'Full report · bibliographic record'}],
     tags: ['international synthesis', 'loss of control', 'uncertainty', '2026'], claimIds: ['testing-gap', 'research', 'policy', 'conclusion'],
-    visual: {kind: 'matrix', labels: ['Observed: reliability failures', 'Observed: laboratory warning signs', 'Unsettled: future loss of control', 'Needed: validated safeguards'], caption: 'Evidence categories, not a probability scale. The report distinguishes present observations from future scenarios.'},
-    readingDepth: 'official-summary', reviewedOn: '2026-10-21',
+    visual: {kind: 'matrix', labels: ['Observed: reliability failures', 'Observed: laboratory warning signs', 'Unsettled: future loss of control', 'Needed: validated safeguards'], caption: 'Inspect four findings from the official summary, keep their limits attached, and test whether a stronger claim follows. This is a reading exercise, not a forecast.'},
+    readingDepth: 'official-summary', reviewedOn: '2026-10-26',
   },
   {
     id: 'concrete-problems', title: 'Concrete Problems in AI Safety', shortTitle: 'Five practical ways training can go wrong', year: 2016,

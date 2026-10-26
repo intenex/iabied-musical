@@ -57,7 +57,7 @@ try{
     await page.setViewportSize({width,height});await page.goto(target);await page.reload();await lab.waitFor();
     await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>window.scrollTo(0,0));
     assert.equal((await read()).mse,baseline.mse,'A fresh document starts with the default seeded model and data');
-    const start=await lab.getByRole('button',{name:'Train dictionary',exact:true}).boundingBox();
+    const start=await lab.getByRole('button',{name:'Show full rebuild',exact:true}).boundingBox();
     assert.ok(start&&start.y>=0&&start.y+start.height<=height,`Starting action must be completely visible in the first ${width}×${height} viewport`);
     await page.screenshot({path:`${out}/first-view-${width}.png`});checks.push(`Fresh starting action is above the fold at ${width}×${height}`);
   }
