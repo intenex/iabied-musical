@@ -11,7 +11,7 @@ import { v2Times, type V2Times } from './b-time.ts';
 import { shootRegion, lerpRegion, shotAt, type Region } from './b-shot.ts';
 import { METER } from './b-shot.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { steady } from './cam.ts';
+import { steady, cruise } from './cam.ts';
 
 /**
  * V2 · 44.62–71.67 (builder B): THE SKEPTIC sings 1952 (`duet`; a gentle band enters at ≈45.0). Panels 1 and 2
@@ -76,6 +76,8 @@ const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
 const R_WORD_A = { w: 0.46, h: 0.16 };
 const R_WORD_A_L = { x: 1.8, y: 0.335, w: 1.2, h: 0.2 };
 const R_WORD_B = { w: 0.22, h: 0.075 };
+/** the push's ramps (share of it spent speeding up and slowing down; cam.ts cruise): an even push, peak ~20 px/frame */
+const WORD_RAMP = 0.3;
 const SHOT = { fov: 30, pfov: 46 };
 /** each shot's oblique angle (the eye this fraction of its distance along the cloth; + from the east): depth, the
  * cloth's sag and the stitches' relief show; the S3 follow straightens as it settles to be read */
@@ -187,7 +189,7 @@ const section: CinemaSection = {
       workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
-      const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
+      const u = cruise(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))), WORD_RAMP);
       const A = cin.portrait ? { x: cx + 0.02, y: cy - 0.01, ...R_WORD_A } : R_WORD_A_L;
       // the size eases on a log scale (an even push on screen), the centre with it
       const g = Math.log(R_WORD_B.w / A.w), w = A.w * Math.exp(g * u), uc = (A.w - w) / (A.w - R_WORD_B.w);
