@@ -98,6 +98,10 @@ const CHECKS = [
 ];
 const CHECK_W = 8.2;
 const CHECK_H = 6.4;
+/** S3: each checklist card falls onto the page from this height (cm; the paper default is 10). From 10 cm the falling
+ *  card came so near the lens that it drew as a big defocused, see-through copy over the card below for ~0.2 s
+ *  (review-c, 30.8: ANSWERS / STOPS WHEN TOLD showing through it) */
+const CHECK_FALL = 3;
 /** the caption slip on the blank right side: high up, so it stays in frame into S4's push; it lands mid-pan */
 const SLIP = { x: 7.2, y: 4.4, w: 12.4, h: 2.7, rot: -0.01 };
 const SLIP_AFTER_BEFORE = 0.62;
@@ -156,7 +160,7 @@ export function prePage(page: FtPage, T: PreTimes) {
   // S3: checklists, every box ticked
   const landT = [T.p3, T.safety, T.test, T.run];
   CHECKS.forEach((c, i) => {
-    const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, px: 70 });
+    const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, height: CHECK_FALL, px: 70 });
     // ticks in its four boxes, just after it lands (on top of the card)
     PRE.checklist.items.forEach((_, k) => {
       const bs = CHECK_H * 0.1;
