@@ -110,22 +110,30 @@ const LAND: Layout = {
   },
 };
 
+/** 9:16: how far Fig. 7's row sits below where it was (plate units), to make room for Fig. 6's legend under its label */
+const PORT_FIG7_DROP = 0.95;
+
 const PORT: Layout = {
   W: 9,
   H: 16,
   inset: [0.36, 0.6, 0.36, 0.6],
-  // rows: algae + ribosome (y ≈ 6) · week + tools (≈ 2.9) · machine / coils (≈ 0) · Fig. 7 (≈ -3.8); the grass up the left edge;
-  // the band under y ≈ -5.8 is left clear for the read-along
+  // rows: algae + ribosome (y ≈ 6) · week + tools (≈ 2.9) · machine / coils (≈ 0), its label and legend under it · Fig. 7 (≈ -4.75); the grass up the left edge;
+  // the band under y ≈ -6.7 is left clear for the read-along
   grass: { x: -3.62, y: -6.3, s: 1.5, rot: 0.02 },
   alga: { x: -1.5, y: 5.9, s: 0.5 },
   ribosome: { x: 2.2, y: 5.6, s: 0.5 },
   week: { x: -1.6, y: 2.85, s: 0.95 },
   tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
-  machine: { x: -0.6, y: -0.1, s: 0.8 },
-  bird: { x: -2.3, y: -3.6, s: 0.4 },
-  plane: { x: -0.55, y: -3.6, s: 0.35 },
-  cell: { x: 1.3, y: -4.05, s: 0.42 },
-  cmachine: { x: 3.15, y: -3.75, s: 0.28 },
+  // Fig. 6 is one narrow column (the machine, its label, the C/H/O/N legend under it) so the 9:16 camera can hold it
+  // close enough to read on a phone: across the row, the legend made the framing as wide as the plate (labels ~9 px at
+  // 720x1280; mv-small 2026-10-26). The machine is a little smaller (s 0.8 -> 0.7) and lower, so the close framing's top
+  // edge clears the week's and the tools' labels above it (the solver keeps every other label whole or out of frame).
+  // Fig. 7 moves down by PORT_FIG7_DROP into the clear band under it.
+  machine: { x: -0.6, y: -0.15, s: 0.7 },
+  bird: { x: -2.3, y: -3.6 - PORT_FIG7_DROP, s: 0.4 },
+  plane: { x: -0.55, y: -3.6 - PORT_FIG7_DROP, s: 0.35 },
+  cell: { x: 1.3, y: -4.05 - PORT_FIG7_DROP, s: 0.42 },
+  cmachine: { x: 3.15, y: -3.75 - PORT_FIG7_DROP, s: 0.28 },
   coils: { x: -0.6, y: -0.1, s: 0.6 },
   swarm: { spacing: 0.92, s: 0.24 },
   labels: {
@@ -144,13 +152,13 @@ const PORT: Layout = {
     gen1: { x: 1.35, y: 3.4, w: 0.5, h: 0.28 },
     gen2: { x: 2.2, y: 3.4, w: 0.5, h: 0.28 },
     gen3: { x: 3.05, y: 3.4, w: 0.5, h: 0.28 },
-    machine: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
-    elements: { x: 1.15, y: -0.1, w: 2.9, h: 0.95 },
-    compare: { x: -3.05, y: -5.75, w: 7.1, h: 0.75 },
-    cBird: { x: -3.1, y: -4.85, w: 1.6, h: 0.4 },
-    cPlane: { x: -1.35, y: -4.85, w: 1.6, h: 0.4 },
-    cCell: { x: 0.5, y: -4.85, w: 1.6, h: 0.4 },
-    cMachine: { x: 2.35, y: -4.85, w: 1.6, h: 0.4 },
+    machine: { x: -3.0, y: -2.35, w: 4.6, h: 0.55 },
+    elements: { x: -2.05, y: -3.45, w: 2.9, h: 0.95 },
+    compare: { x: -3.05, y: -5.75 - PORT_FIG7_DROP, w: 7.1, h: 0.75 },
+    cBird: { x: -3.1, y: -4.85 - PORT_FIG7_DROP, w: 1.6, h: 0.4 },
+    cPlane: { x: -1.35, y: -4.85 - PORT_FIG7_DROP, w: 1.6, h: 0.4 },
+    cCell: { x: 0.5, y: -4.85 - PORT_FIG7_DROP, w: 1.6, h: 0.4 },
+    cMachine: { x: 2.35, y: -4.85 - PORT_FIG7_DROP, w: 1.6, h: 0.4 },
     swarm: { x: -2.2, y: 6.75, w: 3.0, h: 0.55 },
     coils: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
     reaction: { x: 0.95, y: 0.1, w: 2.7, h: 0.85 },

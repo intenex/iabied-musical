@@ -92,6 +92,8 @@ let beatAt: (t: number) => number = (t) => t;
  * never a whip: r1 whipped between them in 0.8 s at up to 150 px a frame; now the camera holds still on each.
  */
 const MOVE = { reveal: 2.4, near: 1.2, wide: 1.2 };
+/** 9:16: the cut from Fig. 6's close to Fig. 7 lands on the beat nearest this long before "size" (s) */
+const COMPARE_CUT_LEAD_P = 0.3;
 const CUT_SNAP = 0.45;
 /** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
 const ZOOM_ABOUT = 0.5;
@@ -224,8 +226,9 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // Fig. 6, the diamond machine
     // (9:16: a cut; the upright plate's machine is a long way from the tools)
     { id: 'machine', t: portrait ? cut(T.diamond - 0.3) : T.diamond - 0.75, dur: portrait ? 0 : MOVE.near, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
-    // Fig. 7, "the size of cells"
-    { id: 'compare', t: T.size - 0.6, dur: MOVE.near, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    // Fig. 7, "the size of cells" (9:16: a cut on the beat; from Fig. 6's close (v3-plate.ts PORT) the eased pull back to
+    // the whole row ran at ~79 px a frame)
+    { id: 'compare', t: portrait ? cut(T.size - COMPARE_CUT_LEAD_P) : T.size - 0.6, dur: portrait ? 0 : MOVE.near, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
     // "a copy every hour": the whole plate fills
     { id: 'swarm', t: T.copy - 0.2, dur: MOVE.wide, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in
@@ -587,7 +590,9 @@ function posePlate(t: number) {
   lab('machine', sm(t, arrive('machine'), arrive('machine') + 0.4) * (1 - sm(t, T.copy, T.copy + 0.3)));
   lab('elements', sm(t, T.machines - 0.1, T.machines + 0.35) * (1 - sm(t, T.copy, T.copy + 0.3)));
   // Fig. 7 the comparison
-  const pw = sm(t, T.size - 0.55, T.size + 0.25);
+  // (9:16: the wings print once the cut to Fig. 7 has landed, not into the bottom of Fig. 6's close)
+  const pwFrom = cin_portrait ? Math.max(T.size - 0.55, arrive('compare')) : T.size - 0.55;
+  const pw = sm(t, pwFrom, pwFrom + 0.8);
   const pc = sm(t, T.cells2 - 0.6, T.cells2 + 0.15);
   setPrint(bird.mats, pw);
   setPrint(plane.mats, pw);
