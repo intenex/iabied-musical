@@ -3,11 +3,11 @@ import type { Chapter } from '../NeuralWorkshop.tsx';
 export const TEXT_LOOP_CHAPTER: Chapter = {
   id: 'text-loop', short: 'Teach a text model', title: 'Build a sentence one predicted word at a time.',
   question: 'How does learning from examples lead to new text?',
-  intro: 'This small language model learns from twelve invented sentences. It splits each sentence into tokens: words and punctuation marks. Each token gets a learned pair of numbers. The model uses the last two tokens to predict the next one. Train those numbers, then stop learning and build a sentence one prediction at a time.',
+  intro: 'Choose a word in the teaching sentence. Its two preceding tokens enter the model; the next token in the sentence supplies the answer. Every update learns from twelve authored sentences, including repeats. Then switch to writing: the model chooses a token, adds it, and reads the new last two tokens with the same frozen weights. Words and full stops are separate tokens here.',
   mechanism: <p>An <strong>embedding</strong> is a learned row of numbers, not a definition attached to a word. Here, two embedding rows feed eight hidden neurons. The output scores become a distribution over twelve possible next tokens. A <strong>target</strong> is the next token in a training example. Cross-entropy penalizes assigning it low probability. During generation, the chosen token joins the context; the model’s weights stay fixed. This is a small feedforward language model with a two-token window, not a transformer.</p>,
   math: <><p className="nw-formula">h = tanh(W[E[a]; E[b]] + b)<br/>p = softmax(Uh + c)<br/>L = mean[−log p(target)]</p><p>The two embedding rows are concatenated. Training differentiates through the whole calculation. The start marker supplies context only; it cannot be generated. Withheld sentences never supply a gradient, though many of their short contexts also occur in training.</p></>,
   sources: [{ title: 'Bengio et al. · A Neural Probabilistic Language Model (2003)', url: 'https://www.jmlr.org/papers/v3/bengio03a.html', scope: 'Learned word representations and neural next-word modeling; our tiny synthetic model is an original teaching example.' }],
-  challenge: 'Add another word or punctuation mark. What changed in the input? What stayed fixed inside the model? What would make those internal numbers change?',
+  challenge: 'Add another word or full stop. Which old token leaves the two input slots? Choose an earlier added word to inspect the input that produced it. What stayed fixed inside the model, and what would make those numbers change?',
   next: 'A fixed two-token window is limited. Attention lets token positions route information to each other.',
 };
 

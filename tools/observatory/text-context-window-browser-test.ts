@@ -18,7 +18,7 @@ try {
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base);await page.locator('.tl-demo').waitFor();
     await page.getByRole('button',{name:'Train 80 updates',exact:false}).click();
-    const updates=await page.locator('.tl-live-prediction').innerText();
+    const updates=await page.locator('.tl-sentence-seal').innerText();
     await page.locator('.tcw-fold>summary').click();
     await page.locator('.tcw-scene').waitFor();
     assert.equal(await page.locator('.tcw-scene').getAttribute('data-updates'),'80');
@@ -32,7 +32,7 @@ try {
     const expected=compareTextWindows(trainTextUpdates(createTextTraining(),80).model,true,true);
     const actual=await page.locator('.tcw-result-row').evaluateAll(rows=>rows.map(r=>({id:Number(r.getAttribute('data-token')),a:Number(r.getAttribute('data-a')),b:Number(r.getAttribute('data-b'))})));
     actual.forEach((row,i)=>{assert.equal(row.id,expected.rows[i].id);assert.ok(Math.abs(row.a-expected.rows[i].a)<1e-12&&Math.abs(row.b-expected.rows[i].b)<1e-12);});
-    assert.equal(await page.locator('.tl-live-prediction').innerText(),updates);
+    assert.equal(await page.locator('.tl-sentence-seal').innerText(),updates);
     const boxes=await page.locator('.tcw-controls,.tcw-tapes,.tcw-results,.tcw-verdict').evaluateAll(nodes=>nodes.map(n=>({top:n.getBoundingClientRect().top,bottom:n.getBoundingClientRect().bottom})));
     assert.ok(boxes.every(b=>b.top>=0&&b.bottom<=844),`control/input/result/verdict fit ${width}/${mode}: ${JSON.stringify(boxes)}`);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

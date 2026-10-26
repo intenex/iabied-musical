@@ -22,6 +22,11 @@ try {
     await p.getByRole('button', { name: 'Train 80 updates', exact: false }).click();
     await p.getByRole('button', { name: 'Write with what it learned', exact: false }).click();
     const picker = p.locator('.tp-picker');
+    const restart = async () => {
+      const controls = p.locator('.tl-session-controls');
+      if (await controls.getAttribute('open') === null) await controls.locator(':scope>summary').click();
+      await controls.getByRole('button', { name: 'Restart with the same weights', exact: false }).click();
+    };
     assert.equal(await picker.getAttribute('open'), null);
     assert.equal(await picker.locator('.tp-body').isVisible(), false);
     await picker.locator(':scope>summary').click(); await picker.getByRole('button', { name: 'Draw from the chances', exact: true }).click();
@@ -49,23 +54,35 @@ try {
     await picker.getByRole('button', { name: 'Try another seeded draw' }).click(); const seeded = await read(); assert.notEqual(seeded.draw, pick.draw); assert.deepEqual(seeded.probabilities, before.probabilities);
     await picker.locator('.tp-intervals>summary').click(); await picker.getByRole('button', { name: 'Try the interval for bird', exact: true }).click(); await picker.locator('.tp-intervals>summary').click();
     await picker.getByRole('button', { name: 'Add this token', exact: false }).click();
-    assert.equal(await p.locator('.tl-feedback-picked strong').innerText(), 'bird');
+    assert.equal(await p.locator('.tsw-tape>button>span').innerText(), 'bird');
+    assert.equal(await p.locator('.tsw-workbench').getAttribute('data-kind'), 'next');
+    assert.equal(await p.locator('.tsw-workbench').getAttribute('data-context'), '3,6');
     assert.match(await picker.locator('.tp-receipt').innerText(), /Added “bird” → next input “red bird”/);
     pick = await read(); assert.deepEqual(pick.context, [3, 6]); closeProbabilities(pick.probabilities, textTokenPick(oracleModel, [2, 3, 6], 'sample', pick.draw).probabilities);
-    assert.notDeepEqual(pick.probabilities, before.probabilities); assert.equal(await p.locator('.tl-live-prediction>span').innerText(), '1 / 24 tokens added');
+    assert.notDeepEqual(pick.probabilities, before.probabilities); assert.match(await p.locator('.tl-sentence-action>p').innerText(), /^1 \/ 24 tokens added\./);
+    // Inspect the committed sample, then return without advancing or replacing the next draw.
+    const continuation = await picker.getAttribute('data-pick');
+    await p.locator('.tsw-tape>button').click();
+    assert.equal(await p.locator('.tsw-workbench').getAttribute('data-kind'), 'recorded');
+    assert.equal(await p.locator('.tsw-workbench').getAttribute('data-context'), '2,3');
+    assert.equal(await p.locator('.tsw-answer>strong').innerText(), 'bird');
+    assert.match(await p.locator('.tsw-reading-note').innerText(), /Stored draw:/);
+    assert.equal(await picker.getAttribute('data-pick'), continuation, 'historical inspection cannot consume the next draw');
+    await p.locator('.tl-sentence-action>.ob-button-primary').click();
+    assert.equal(await picker.getAttribute('data-pick'), continuation, 'return resumes the identical uncommitted choice');
     await picker.evaluate(el => el.scrollIntoView({ block: 'start' })); await p.screenshot({ path: `${out}/feedback-${width}-${reducedMotion}.jpg` });
-    await p.getByRole('button', { name: 'Restart', exact: false }).first().click();
+    await restart();
     await p.getByRole('combobox', { name: 'Start a sentence' }).selectOption('the blue'); pick = await read();
     assert.deepEqual(pick.context, [2, 4]); closeProbabilities(pick.probabilities, textTokenPick(oracleModel, textEncode('the blue'), 'sample', pick.draw).probabilities);
     // The end marker owns the interval starting at zero, including its exact left endpoint.
     await draw.evaluate(el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, '0'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
     assert.equal((await read()).token, 1); await picker.getByRole('button', { name: 'Add this token', exact: false }).click();
-    assert.equal(await p.locator('.tl-feedback-picked strong').innerText(), 'end'); assert.equal(await picker.count(), 0); assert.equal(await p.getByRole('button', { name: 'Sentence ended', exact: false }).isDisabled(), true);
+    assert.equal(await p.locator('.tsw-answer>strong').innerText(), 'end'); assert.equal(await p.locator('.tsw-workbench').getAttribute('data-kind'), 'ended'); assert.equal(await picker.count(), 0); assert.equal(await p.getByRole('button', { name: 'Sentence ended', exact: false }).isDisabled(), true);
     assert.equal(await p.locator('.tl-status').evaluate(el => el === document.activeElement), true);
-    const terminal = await p.locator('.tl-generation-feedback').boundingBox(); assert.ok(terminal && terminal.y >= 0 && terminal.y + terminal.height <= 844, 'completion frames the actual final token');
-    await p.getByRole('button', { name: 'Restart', exact: false }).first().click(); await picker.locator(':scope>summary').click(); await picker.getByRole('button', { name: 'Most likely', exact: true }).click();
-    pick = await read(); await p.getByRole('button', { name: 'Add next token', exact: false }).click(); assert.equal(await p.locator('.tl-feedback-picked strong').innerText(), pick.token === 6 ? 'bird' : 'key');
-    await p.getByRole('button', { name: 'Learn from examples', exact: false }).click(); assert.equal(await p.locator('.tl-live-prediction>span').innerText(), '80 / 800 updates');
+    const terminal = await p.locator('.tsw-calculation').boundingBox(); assert.ok(terminal && terminal.y >= 0 && terminal.y + terminal.height <= 844, 'completion frames the actual final input and token');
+    await restart(); await picker.locator(':scope>summary').click(); await picker.getByRole('button', { name: 'Most likely', exact: true }).click();
+    pick = await read(); await p.locator('.tl-sentence-action>.ob-button-primary').click(); assert.equal(await p.locator('.tsw-tape>button>span').innerText(), pick.token === 6 ? 'bird' : 'key');
+    await p.getByRole('button', { name: 'Learn from examples', exact: false }).click(); assert.equal(await p.locator('.tl-sentence-seal').innerText(), '80 / 800 updates');
     assert.deepEqual(await p.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } })), storage); assert.deepEqual(errors, []); assert.deepEqual(blocked, []);
     records.push({ width, reducedMotion, geometry, exactGeneration: true, branchAndFeedback: true, boundaryAndEnd: true, keyboard: true, frozenTraining: true, storageUnchanged: true }); await ctx.close();
   }

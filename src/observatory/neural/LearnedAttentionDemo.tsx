@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ATTENTION_COLORS, ATTENTION_HELD_OUT_EXAMPLES, ATTENTION_LEARNING_RATE, ATTENTION_SHAPES, ATTENTION_TRAINING_EXAMPLES, createAttentionTraining, createLearnedAttentionModel, learnedAttentionForward, learnedAttentionMetrics, MAX_ATTENTION_UPDATES, type AttentionTraining, type RetrievalExample } from './learned-attention-model.ts';
 import { AttentionRouteWalkthrough } from './AttentionRouteWalkthrough.tsx';
 import { AttentionLearningGeometry } from './AttentionLearningGeometry.tsx';
 import { AttentionUpdateStory } from './AttentionUpdateStory.tsx';
+import { AttentionShapeFlow } from './AttentionShapeFlow.tsx';
 import { captureAttentionLearningBatch, type AttentionLearningBatch } from './attention-learning-geometry-model.ts';
+import { attentionShapePercent as pct } from './attention-shape-flow-model.ts';
 import './learned-attention.css';
 
-const colors = ['#eda18e', '#8ed8cb', '#c4b1ef', '#e3bf75'];
-const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 const fixed = (value: number) => value.toFixed(3);
 const copy = (example: RetrievalExample): RetrievalExample => ({ ...example, tokens: example.tokens.map(token => ({ ...token })) as RetrievalExample['tokens'] });
 const testScenes = [1, 25, 61, 100].map(index => ATTENTION_HELD_OUT_EXAMPLES[index]);
@@ -23,6 +23,7 @@ export function LearnedAttentionDemo() {
   const [scene, setScene] = useState(() => copy(testScenes[0]));
   const [sceneIndex, setSceneIndex] = useState(0);
   const [view, setView] = useState<'current' | 'before'>('current');
+  const [resetCount, setResetCount] = useState(0);
   const [blocked, setBlocked] = useState<number>();
   const [message, setMessage] = useState('The untrained head spreads its attention. Train it, then change the question.');
   const initial = createLearnedAttentionModel();
@@ -101,20 +102,13 @@ export function LearnedAttentionDemo() {
   };
 
   return <section className="la-demo" aria-label="Learned attention retrieval lab">
-    <div className="la-intro"><h3>Ask for a color. Copy its shape.</h3><p>Train, then change the question.</p></div>
-    <div className="la-toolbar" ref={toolbar}><button className="la-primary" onClick={train} disabled={stopped}>Train 40 updates <span aria-hidden="true">↗</span></button><button onClick={toggleTraining} disabled={stopped || reduced}>{stopped ? 'Training complete' : reduced ? 'Use manual updates' : playing ? 'Pause training' : 'Keep training'}</button><button onClick={() => { setPlaying(false); setRun({ training: createAttentionTraining() }); setView('current'); setBlocked(undefined); setScene(copy(testScenes[0])); setSceneIndex(0); setMessage('Reset to the same untrained seed and first question.'); }}>Reset</button><output className="la-update-count" aria-label="Training updates">{training.updates} / {MAX_ATTENTION_UPDATES} updates</output></div>
+    <div className="la-intro"><h3>Ask for a color. Copy its shape.</h3><p>Train the comparisons. Watch which shapes reach the answer.</p></div>
+    <div className="la-toolbar" ref={toolbar}><button className="la-primary" onClick={train} disabled={stopped}>Train 40 updates <span aria-hidden="true">↗</span></button><button onClick={toggleTraining} disabled={stopped || reduced}>{stopped ? 'Training complete' : reduced ? 'Use manual updates' : playing ? 'Pause training' : 'Keep training'}</button><button onClick={() => { setPlaying(false); setRun({ training: createAttentionTraining() }); setView('current'); setBlocked(undefined); setScene(copy(testScenes[0])); setSceneIndex(0); setResetCount(count => count + 1); setMessage('Reset to the same untrained seed and first question.'); }}>Reset</button><output className="la-update-count" aria-label="Training updates">{training.updates} / {MAX_ATTENTION_UPDATES} updates</output></div>
     <div className="la-scene" ref={sceneRef}>
-      <div className="la-question"><span>Question</span><strong>Which shape is tagged <b style={{ color: colors[scene.query] }}>{ATTENTION_COLORS[scene.query]}</b>?</strong><p>Choose a source below to ask for its color.</p></div>
-      <div className="la-source-row" role="group" aria-label="Change the query color">{scene.tokens.map((token, slot) => <button key={token.key} className={`${scene.query === token.key ? 'is-asked' : ''} ${blocked === slot ? 'is-blocked' : ''}`} style={{ '--la-color': colors[token.key] } as CSSProperties} aria-pressed={scene.query === token.key} aria-label={`Ask for ${ATTENTION_COLORS[token.key]}, carrying ${ATTENTION_SHAPES[token.value]}`} onClick={() => ask(token.key)}><span className="la-source-key"><i />{ATTENTION_COLORS[token.key]}</span><Shape value={token.value} /><strong>{ATTENTION_SHAPES[token.value]}</strong><span className="la-route-score">score <b>{blocked === slot ? '−∞' : fixed(trace.scores[slot])}</b></span><span className="la-route-weight">{blocked === slot ? 'blocked' : pct(trace.weights[slot])}</span></button>)}</div>
-      <div className="la-route-legend"><span>Scored keys → normalized routes</span><span>Thicker = more weight</span></div>
-      <div className="la-route-stage"><svg className="la-routing" viewBox="0 0 600 145" preserveAspectRatio="none" role="img" aria-label={`Attention routes: ${scene.tokens.map((token, slot) => `${ATTENTION_COLORS[token.key]} ${pct(trace.weights[slot])}`).join(', ')}. ${blocked === undefined ? 'All routes active.' : `${ATTENTION_COLORS[scene.tokens[blocked].key]} route blocked.`}`}>
-        {scene.tokens.map((token, slot) => <g key={slot}><path d={`M${100 + slot * 200} 0 C${100 + slot * 200} 70 300 50 300 121`} stroke={colors[token.key]} strokeWidth={blocked === slot ? 2 : 2 + trace.weights[slot] * 27} strokeDasharray={blocked === slot ? '5 7' : undefined} opacity={blocked === slot ? .25 : .4 + trace.weights[slot] * .6} fill="none" /><circle cx={100 + slot * 200} cy="5" r="4" fill={colors[token.key]} /></g>)}
-      </svg><span className="la-mix-node" aria-hidden="true">+</span></div>
-      <div className="la-mix-label"><span>Mix the shape values</span><small>Each source writes its route weight into its shape.</small></div>
-      <div className="la-output-row" aria-label="Actual output distribution">{ATTENTION_SHAPES.map((name, value) => <div key={name} className={trace.prediction === value ? 'is-predicted' : ''}><Shape value={value} /><span>{name}</span><div className="la-probability-track"><i style={{ width: `${trace.probabilities[value] * 100}%` }} /></div><output>{pct(trace.probabilities[value])}</output><small>{trace.prediction === value ? 'prediction' : '\u00a0'}</small></div>)}</div>
+      <AttentionShapeFlow key={resetCount} scene={scene} trace={trace} blocked={blocked} checkpoint={`${view}:${training.updates}`} onAsk={ask} onSwap={swap} onReplayStart={() => setPlaying(false)} />
       <div className="la-scene-result" role="status"><strong>{view === 'before' ? 'Before training' : `After ${training.updates} updates`}{blocked !== undefined && ' · route removed'}</strong><p>Predicts <b>{ATTENTION_SHAPES[trace.prediction]}</b>. The requested shape is <b>{targetName}</b>.</p><p className="la-change-message">{message}</p></div>
     </div>
-    <div className="la-manipulations"><button onClick={swap}>Swap two shapes <span aria-hidden="true">⇄</span></button><button onClick={() => { setPlaying(false); setBlocked(undefined); const next = (sceneIndex + 1) % testScenes.length; setSceneIndex(next); setScene(copy(testScenes[next])); setMessage('Another measured-only binding: familiar colors and shapes, in a withheld arrangement. No update was taken.'); }}>Another test scene <span aria-hidden="true">→</span></button></div>
+    <div className="la-manipulations"><button onClick={() => { setPlaying(false); setBlocked(undefined); const next = (sceneIndex + 1) % testScenes.length; setSceneIndex(next); setScene(copy(testScenes[next])); setMessage('Another measured-only binding: familiar colors and shapes, in a withheld arrangement. No update was taken.'); }}>Another test scene <span aria-hidden="true">→</span></button></div>
     <AttentionRouteWalkthrough trace={trace} scene={scene} blocked={blocked} updates={view === 'before' ? 0 : training.updates} onAsk={ask} onSwap={swap} />
     <div className="la-comparison"><div><span>On this question · probability of {targetName}</span><div className="la-before-after"><button aria-pressed={view === 'before'} onClick={() => selectView('before')}><span>Before training</span><strong>{pct(before.probabilities[before.target])}</strong></button><button aria-pressed={view === 'current'} onClick={() => selectView('current')}><span>Current weights</span><strong>{pct(current.probabilities[current.target])}</strong></button></div></div><p>Switch the whole scene between the same initial seed and current weights. Changing a question or a shape takes no training step.</p></div>
     <details className="la-details la-interventions"><summary>Does the route carry the answer? <span>Remove a route and compare +</span></summary><div><p>A wide route is a mixing weight. Test its effect on the answer with the same weights, same question and same sources.</p><div className="la-intervention-buttons"><button aria-pressed={blocked === undefined} onClick={() => intervene()}>Clean routes</button><button aria-pressed={blocked === trace.targetSlot} onClick={() => intervene(trace.targetSlot)}>Block requested route</button><button aria-pressed={blocked === competitor} onClick={() => intervene(competitor)}>Block another route</button></div><div className="la-effect" role="status"><span>Probability of the requested {targetName}</span><strong>{pct(clean.probabilities[clean.target])} → {pct(trace.probabilities[trace.target])}</strong><span>{((trace.probabilities[trace.target] - clean.probabilities[clean.target]) * 100).toFixed(1)} percentage points</span></div><p>Blocking sets one score to −∞ before softmax and renormalizes the survivors; it does not retrain. Here every source carries a unique shape, so removing the requested route removes its only path to the output. The other route is a control, but its removal can still change probabilities through normalization.</p><p className="la-boundary">This is a causal result inside this constructed head. Larger models can have repeated values, redundant paths and later computation. A route picture alone does not establish their explanation or safety.</p></div></details>
@@ -125,9 +119,6 @@ export function LearnedAttentionDemo() {
   </section>;
 }
 
-function Shape({ value }: { value: number }) {
-  return <svg className="la-shape" viewBox="0 0 40 40" aria-hidden="true">{value === 0 ? <circle cx="20" cy="20" r="13" /> : value === 1 ? <path d="M20 5L36 33H4Z" /> : <rect x="7" y="7" width="26" height="26" rx="2" />}</svg>;
-}
 function LossHistory({ training }: { training: AttentionTraining }) {
   const maximum = Math.max(1, ...training.history.map(point => point.training));
   const path = training.history.map((point, index) => `${index ? 'L' : 'M'}${34 + point.step / MAX_ATTENTION_UPDATES * 300},${135 - point.training / maximum * 110}`).join(' ');

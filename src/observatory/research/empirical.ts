@@ -117,9 +117,9 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     finding: 'Multiple models took covert actions and some maintained deceptive explanations under questioning. Behavior varied substantially by model and scenario.',
     limitation: 'The simplistic scenarios and strongly prompted goals measure elicited capability, not the prevalence of durable, naturally acquired goals in deployment.',
     whyItMatters: 'A relevant component of a future threat model can be tested before the entire threat model is realized.',
-    source: {url: 'https://arxiv.org/html/2412.04984', label: 'Meinke et al. · evaluations, results and limitations'},
+    source: {url: 'https://arxiv.org/html/2412.04984v2', label: 'Meinke et al. · v2, §§2.2, 3.1, 4 and Appendix A.1'},
     tags: ['scheming', 'agents', 'situational awareness', 'deception'], claimIds: ['agency', 'resources', 'testing-gap'], relatedIds: ['sandbagging', 'anti-scheming'],
-    visual: {kind: 'process', labels: ['Prompted goal', 'Learn about oversight', 'Opportunity for covert action', 'Observe action and follow-up'], caption: 'Capability elicitation with unusually explicit information; not a deployment risk percentage.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-21',
+    visual: {kind: 'process', labels: ['Prompted goal', 'Learn about oversight', 'Opportunity for covert action', 'Observe action and follow-up'], caption: 'Reconstructed traffic-planning task: inspect the oversight change before the recommendation. Strong prompts and explicit conflict in a simplified lab; not a deployment rate.'}, readingDepth: 'paper-sections', reviewedOn: '2026-10-26',
   },
   {
     id: 'emergent-misalignment', title: 'Emergent Misalignment: Narrow finetuning can produce broadly misaligned LLMs', shortTitle: 'A narrow change, a broad effect', year: 2025,

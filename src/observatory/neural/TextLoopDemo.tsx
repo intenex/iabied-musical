@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { cloneTextModel, createTextTraining, MAX_GENERATED_TOKENS, MAX_TEXT_UPDATES, TEXT_END, TEXT_HELD_OUT_SENTENCES, TEXT_HIDDEN_SIZE, TEXT_LEARNING_RATE, TEXT_TRAINING_EXAMPLES, TEXT_TRAINING_SENTENCES, TEXT_VOCAB, textArgmax, textContext, textEmbeddingContribution, textEncode, textForward, textObservedCounts, trainTextUpdates, type TextContext, type TextModel, type TextTrainingState } from './text-loop-model.ts';
+import { cloneTextModel, createTextTraining, MAX_GENERATED_TOKENS, MAX_TEXT_UPDATES, TEXT_END, TEXT_HELD_OUT_SENTENCES, TEXT_HIDDEN_SIZE, TEXT_LEARNING_RATE, TEXT_TRAINING_EXAMPLES, TEXT_TRAINING_SENTENCES, TEXT_VOCAB, textArgmax, textContext, textEmbeddingContribution, textEncode, textForward, textObservedCounts, trainTextUpdates, type TextModel, type TextTrainingState } from './text-loop-model.ts';
 import { ActivationPatchDemo } from './ActivationPatchDemo.tsx';
 import { TextTokenPicker } from './TextTokenPicker.tsx';
 import { TextContextWindow } from './TextContextWindow.tsx';
 import { TextSoftmaxLab } from './TextSoftmaxLab.tsx';
 import { TextEmbeddingSharing } from './TextEmbeddingSharing.tsx';
 import { nextTextDraw, textTokenPick } from './text-token-picker-model.ts';
+import { TextSentenceWorkbench } from './TextSentenceWorkbench.tsx';
+import { commitTextWriting, createTextWriting, textTeachingFrame, textWritingFrame } from './text-sentence-workbench-model.ts';
 import './text-loop.css';
 
 const prompts = ['the red', 'the blue', 'the bird', 'the key'];
@@ -13,11 +15,8 @@ const word = (id: number) => id === 0 ? 'start' : id === TEXT_END ? 'end' : TEXT
 const fixed = (value: number, places = 3) => value.toFixed(places);
 const signed = (value: number) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(3)}`;
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
-type GenerationStep = { context: TextContext; token: number; probability: number; probabilities: number[] };
-type Generation = { lastStep?: GenerationStep; model: TextModel; trainedAt: number; prompt: string; tokens: number[]; seed: number; added: number; last: string };
-
-function newGeneration(training: TextTrainingState, prompt: string): Generation {
-  return { model: cloneTextModel(training.model), trainedAt: training.updates, prompt, tokens: textEncode(prompt), seed: 991, added: 0, last: 'Choose the next token. Its ID will become an input to the next prediction.' };
+function newGeneration(training: TextTrainingState, prompt: string) {
+  return createTextWriting(training.model, training.updates, prompt);
 }
 
 /** A complete local learning / inference loop. It deliberately does not use the provider or learning store. */
@@ -33,15 +32,19 @@ export function TextLoopDemo() {
   const [sharingSnapshot, setSharingSnapshot] = useState<{ model: TextModel; updates: number; revision: number } | null>(null);
   const [mode, setMode] = useState<'training' | 'generation'>('training');
   const [prompt, setPrompt] = useState(prompts[0]);
-  const [inspectionContext, setInspectionContext] = useState<TextContext | null>(null);
   const [generation, setGeneration] = useState(() => newGeneration(training, prompts[0]));
+  const [inspectedStep, setInspectedStep] = useState<number | null>(null);
   const [sampling, setSampling] = useState<'likely' | 'sample'>('likely');
   const [drawOverride, setDrawOverride] = useState<number | null>(null);
   const [slot, setSlot] = useState<0 | 1>(1), [unit, setUnit] = useState(0), [candidate, setCandidate] = useState(5);
   const [example, setExample] = useState(2);
   const model = mode === 'training' ? training.model : generation.model;
   const ended = generation.tokens.at(-1) === TEXT_END;
-  const context = mode === 'training' ? inspectionContext ?? textContext(textEncode(prompt)) : textContext(ended ? generation.tokens.slice(0, -1) : generation.tokens);
+  const teachingFrame = textTeachingFrame(example);
+  const lastStep = generation.steps.at(-1);
+  const pick = textTokenPick(generation.model, ended ? generation.tokens.slice(0, -1) : generation.tokens, sampling, drawOverride ?? nextTextDraw(generation.seed).draw);
+  const sentenceFrame = mode === 'training' ? teachingFrame : textWritingFrame(generation, pick, inspectedStep);
+  const context = sentenceFrame.context;
   const trace = textForward(model, context);
   const observed = textObservedCounts(context);
   const best = textArgmax(trace.probabilities);
@@ -49,14 +52,13 @@ export function TextLoopDemo() {
   const other = textEmbeddingContribution(model, context, slot === 0 ? 1 : 0, unit);
   const latest = training.history.at(-1)!;
   const canGenerate = !ended && generation.added < MAX_GENERATED_TOKENS;
-  const pick = textTokenPick(generation.model, ended ? generation.tokens.slice(0, -1) : generation.tokens, sampling, drawOverride ?? nextTextDraw(generation.seed).draw);
   const rankedCandidates = TEXT_VOCAB.map((_, id) => id).slice(1).sort((a, b) => trace.probabilities[b] - trace.probabilities[a]);
   const shownCandidates = [...new Set([candidate, ...rankedCandidates])].slice(0, 5);
   const initialProbabilities = textForward(initialModel, context).probabilities;
   const observedCandidates = rankedCandidates.filter(id => observed.counts[id] > 0).sort((a, b) => observed.counts[b] - observed.counts[a]);
   const comparisonIds = [...new Set([...observedCandidates, best, ...rankedCandidates])].slice(0, 2);
-  const generationIds = [...new Set([best, ...(generation.lastStep ? [generation.lastStep.token] : []), ...rankedCandidates])].slice(0, 2);
-  const datasetGroups = [...new Set(TEXT_TRAINING_SENTENCES)].map(sentence => ({ sentence, count: TEXT_TRAINING_SENTENCES.filter(value => value === sentence).length }));
+  const generationIds = [...new Set([best, ...(lastStep ? [lastStep.token] : []), ...rankedCandidates])].slice(0, 2);
+  const datasetGroups = [...new Set(TEXT_TRAINING_SENTENCES)].map(sentence => ({ sentence, index: TEXT_TRAINING_SENTENCES.indexOf(sentence), count: TEXT_TRAINING_SENTENCES.filter(value => value === sentence).length }));
 
   useEffect(() => {
     const observer = new IntersectionObserver(entries => { if (!entries[0].isIntersecting) setPlaying(false); });
@@ -87,59 +89,58 @@ export function TextLoopDemo() {
     setSharingSnapshot(previous => ({ model: cloneTextModel(model), updates: mode === 'training' ? training.updates : generation.trainedAt, revision: (previous?.revision ?? 0) + 1 }));
   }
   function choosePrompt(value: string) {
-    setPrompt(value); setInspectionContext(null); setSlot(1); setDrawOverride(null);
+    setPrompt(value); setSlot(1); setDrawOverride(null); setInspectedStep(null);
     if (mode === 'generation') setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, value));
     const nextContext = textContext(textEncode(value));
+    const matching = TEXT_TRAINING_EXAMPLES.findIndex(item => item.context.every((id, index) => id === nextContext[index]));
+    if (matching >= 0) setExample(matching);
     const counts = textObservedCounts(nextContext);
     setCandidate(counts.total ? textArgmax(counts.counts) : textArgmax(textForward(model, nextContext).probabilities));
   }
   function generate() {
     if (!canGenerate) return;
-    // Recompute against the state being committed, rather than trusting an earlier preview.
-    setGeneration(previous => {
-      if (previous.tokens.at(-1) === TEXT_END || previous.added >= MAX_GENERATED_TOKENS) return previous;
-      const seed = nextTextDraw(previous.seed);
-      const next = textTokenPick(previous.model, previous.tokens, sampling, drawOverride ?? seed.draw);
-      const tokens = [...previous.tokens, next.token];
-      return { ...previous, tokens, seed: seed.seed, lastStep: { context: next.context, token: next.token, probability: next.probability, probabilities: next.probabilities }, added: previous.added + 1, last: `Added “${word(next.token)}” from this distribution (${percent(next.probability)}). ${next.token === TEXT_END ? 'The sentence has ended.' : 'The last two tokens now feed the next calculation.'} Weights have not changed.` };
-    });
-    setDrawOverride(null); setCandidate(pick.token === TEXT_END ? TEXT_END : textArgmax(textForward(generation.model, textContext([...generation.tokens, pick.token])).probabilities)); setSlot(1);
+    // Commit the actual draw once; historical inspection only reads that receipt.
+    setGeneration(previous => commitTextWriting(previous, sampling, drawOverride));
+    setDrawOverride(null); setInspectedStep(null); setCandidate(pick.token === TEXT_END ? TEXT_END : textArgmax(textForward(generation.model, textContext([...generation.tokens, pick.token])).probabilities)); setSlot(1);
   }
   function startGeneration() {
     if (mode === 'generation') return;
-    setPlaying(false); setInspectionContext(null); setDrawOverride(null); setGeneration(newGeneration(training, prompt)); setMode('generation');
+    setPlaying(false); setInspectedStep(null); setDrawOverride(null); setGeneration(newGeneration(training, prompt)); setMode('generation');
   }
   function reset() {
-    setPlaying(false); setTraining(createTextTraining()); setPrompt(prompts[0]); setInspectionContext(null); setCandidate(5); setUnit(0); setSlot(1);
+    setPlaying(false); setTraining(createTextTraining()); setPrompt(prompts[0]); setExample(2); setCandidate(5); setUnit(0); setSlot(1);
   }
   function inspectExample(index: number) {
     if (mode !== 'training') return;
     const item = TEXT_TRAINING_EXAMPLES[index]; setExample(index);
-    setInspectionContext([...item.context]); setPrompt(item.context.filter(id => id > 1).map(id => TEXT_VOCAB[id]).join(' ')); setCandidate(item.target); setSlot(1);
+    setPlaying(false); setPrompt(item.context.filter(id => id > 1).map(id => TEXT_VOCAB[id]).join(' ')); setCandidate(item.target); setSlot(1);
+  }
+  function inspectSentenceToken(position: number) {
+    if (mode === 'training') {
+      const sentence = TEXT_TRAINING_EXAMPLES[example].sentence;
+      inspectExample(TEXT_TRAINING_EXAMPLES.findIndex(item => item.sentence === sentence && item.position === position));
+    } else {
+      const stepIndex = position - textEncode(generation.prompt).length;
+      if (generation.steps[stepIndex]) { setInspectedStep(stepIndex); setCandidate(generation.steps[stepIndex].token); setSlot(1); }
+    }
+  }
+  function chooseTeachingSentence(sentence: number) {
+    const targets = TEXT_TRAINING_EXAMPLES.map((item, index) => ({ item, index })).filter(row => row.item.sentence === sentence);
+    inspectExample(targets[Math.min(teachingFrame.position, targets.length - 1)].index);
   }
 
   return <section className="tl-demo" aria-labelledby={`${uid}-title`}>
     <header className="tl-intro"><h3 id={`${uid}-title`}>Examples in. Predictions out.</h3><p>A tiny model, learning here in your browser.</p></header>
     <div className="tl-mode" role="group" aria-label="Choose training or generation"><button aria-pressed={mode === 'training'} onClick={() => setMode('training')}><span>01</span> Learn from examples</button><button aria-pressed={mode === 'generation'} onClick={startGeneration}><span>02</span> Write with what it learned</button></div>
-    <div ref={actionRef} className={`tl-action-dock tl-learning-window ${mode}`}>
-      <div className="tl-window-question"><label htmlFor={`${uid}-prompt`}>{mode === 'training' ? 'What follows' : 'Start a sentence'}<select id={`${uid}-prompt`} value={prompts.includes(mode === 'training' ? prompt : generation.prompt) ? mode === 'training' ? prompt : generation.prompt : ''} onChange={event => choosePrompt(event.target.value)}>{!prompts.includes(mode === 'training' ? prompt : generation.prompt) && <option value="">Selected training context</option>}{prompts.map(value => <option key={value} value={value}>{value}</option>)}</select><span aria-hidden="true">?</span></label><span className="tl-live-prediction"><span>{mode === 'training' ? `${training.updates} / ${MAX_TEXT_UPDATES} updates` : `${generation.added} / ${MAX_GENERATED_TOKENS} tokens added`}</span></span></div>
-      {mode === 'training' ? <>
-        <div className="tl-example-strip"><span>In the examples</span><div aria-label={`Training continuations after ${context.map(word).join(' ')}`}>{observedCandidates.map(id => <span key={id}><b>{word(id)}</b><small>× {observed.counts[id]}</small></span>)}{!observed.total && <em>This exact pair never appears.</em>}</div><small>{observed.total} matching targets among all 84.</small></div>
-        <div className="tl-actions"><button className="ob-button ob-button-primary" disabled={playing || training.updates >= MAX_TEXT_UPDATES} onClick={() => setTraining(previous => trainTextUpdates(previous, 80))}>Train 80 updates <span aria-hidden="true">↓</span></button><button disabled={training.updates >= MAX_TEXT_UPDATES} onClick={() => setPlaying(value => !value)}>{playing ? 'Pause training' : 'Keep training'}</button></div>
-        <PredictionComparison ids={comparisonIds} before={initialProbabilities} after={trace.probabilities} beforeLabel="Before learning" afterLabel="Now" />
-        <p className="tl-window-explanation">Each update adjusts the model’s numbers using <strong>all 84 targets</strong>. Watch its predictions change; they need not exactly match these counts.</p>
-        <div className="tl-window-secondary"><button disabled={playing || training.updates >= MAX_TEXT_UPDATES} onClick={() => setTraining(previous => trainTextUpdates(previous, 1))}>One update</button><button onClick={reset}>Reset weights ↺</button><button onClick={startGeneration}>Now write a sentence →</button></div>
-      </> : <>
-        <GenerationFeedback generation={generation} context={context} ended={ended}/>
-        <div className="tl-actions"><button className="ob-button ob-button-primary" disabled={!canGenerate} onClick={generate}>{ended ? 'Sentence ended' : generation.added >= MAX_GENERATED_TOKENS ? 'Token limit reached' : 'Add next token'}<span aria-hidden="true">↳</span></button><button onClick={() => { setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, generation.prompt)); setDrawOverride(null); setCandidate(5); }}>Restart ↺</button></div>
-        <PredictionComparison ids={generationIds} before={generation.lastStep?.probabilities ?? trace.probabilities} after={trace.probabilities} beforeLabel={generation.lastStep ? 'Previous input' : 'Same input'} afterLabel={ended ? 'Final prediction' : 'Next prediction'} />
-        <p className="tl-mode-label">Weights frozen after {generation.trainedAt} updates</p>
-        <p className="tl-window-explanation">{ended ? 'The end marker stops the loop. The final prediction stays in view.' : 'The added token becomes input. The same learned numbers now make a new prediction.'}</p>
-        {canGenerate && <TextTokenPicker pick={pick} lastAdded={generation.lastStep?.token} onMode={setSampling} onDraw={setDrawOverride} onNewDraw={() => { setGeneration(previous => ({ ...previous, seed: nextTextDraw(previous.seed).seed })); setDrawOverride(null); }} onAdd={generate}/>}
-      </>}
+    <div ref={actionRef} className={`tl-action-dock tl-sentence-dock ${mode}`}>
+      <div className={`tl-sentence-heading ${mode === 'training' ? 'is-teaching' : ''}`}>{mode === 'training' ? <span className="tl-sentence-invitation">Read two words. Predict the next.</span> : <label htmlFor={`${uid}-prompt`}>Start a sentence<select id={`${uid}-prompt`} value={prompts.includes(generation.prompt) ? generation.prompt : ''} onChange={event => choosePrompt(event.target.value)}>{!prompts.includes(generation.prompt) && <option value="">Selected training context</option>}{prompts.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}<span className="tl-sentence-seal">{mode === 'training' ? `${training.updates} / ${MAX_TEXT_UPDATES} updates` : `Weights frozen · update ${generation.trainedAt}`}</span></div>
+      <TextSentenceWorkbench frame={sentenceFrame} promptLength={textEncode(generation.prompt).length} onToken={inspectSentenceToken} onLatest={() => { setInspectedStep(null); setSlot(1); }} onRead={() => setPlaying(false)} selectedSlot={slot} onSlot={setSlot} probability={sentenceFrame.probability ?? trace.probabilities[sentenceFrame.target]} beforeProbability={mode === 'training' ? initialProbabilities[sentenceFrame.target] : undefined} best={best} bestProbability={trace.probabilities[best]}/>
+      <div className="tl-sentence-action">{mode === 'training' ? <button className="ob-button ob-button-primary" disabled={playing || training.updates >= MAX_TEXT_UPDATES} onClick={() => setTraining(previous => trainTextUpdates(previous, 80))}>Train 80 updates <span aria-hidden="true">→</span></button> : <button className="ob-button ob-button-primary" disabled={inspectedStep === null && !canGenerate} onClick={inspectedStep !== null ? () => setInspectedStep(null) : generate}>{inspectedStep !== null ? canGenerate ? 'Return to the next word' : 'Return to the sentence’s end' : ended ? 'Sentence ended' : generation.added >= MAX_GENERATED_TOKENS ? 'Token limit reached' : `Add “${word(pick.token)}”`}<span aria-hidden="true">→</span></button>}<p>{mode === 'training' ? <>The answer comes from the teaching text. Every update changes weights using <strong>all 84 answers</strong>.</> : inspectedStep !== null ? 'Reading an old step keeps the continuation at the sentence’s end.' : <>{generation.added} / {MAX_GENERATED_TOKENS} tokens added. Each added word changes the next input; the learned weights stay fixed.</>}</p></div>
+      <details className="tl-session-controls"><summary>{mode === 'training' ? 'Choose a sentence or change training controls' : 'Restart this sentence'}</summary>{mode === 'training' && <label htmlFor={`${uid}-teaching`}>Teaching sentence<select id={`${uid}-teaching`} value={TEXT_TRAINING_SENTENCES.indexOf(TEXT_TRAINING_SENTENCES[TEXT_TRAINING_EXAMPLES[example].sentence])} onChange={event => chooseTeachingSentence(Number(event.target.value))}>{datasetGroups.map(group => <option key={group.index} value={group.index}>{group.sentence} · × {group.count}</option>)}</select></label>}<div>{mode === 'training' ? <><button disabled={training.updates >= MAX_TEXT_UPDATES} onClick={() => setPlaying(value => !value)}>{playing ? 'Pause training' : 'Keep training'}</button><button disabled={playing || training.updates >= MAX_TEXT_UPDATES} onClick={() => setTraining(previous => trainTextUpdates(previous, 1))}>One update</button><button onClick={reset}>Reset weights ↺</button><button onClick={startGeneration}>Now write a sentence →</button></> : <button onClick={() => { setGeneration(newGeneration({ ...training, model: generation.model, updates: generation.trainedAt }, generation.prompt)); setInspectedStep(null); setDrawOverride(null); setCandidate(5); }}>Restart with the same weights ↺</button>}</div></details>
+      <details className="tl-sentence-probabilities"><summary>{mode === 'training' ? 'Compare the model’s chances with the teaching text' : inspectedStep !== null ? 'Inspect this recorded distribution' : !canGenerate ? 'Inspect the final prediction' : 'Compare the previous and next prediction'}</summary>{mode === 'training' && <p>After “{context.map(word).join(' ')}”: {observedCandidates.map(id => `${word(id)} × ${observed.counts[id]}`).join(' · ') || 'This pair never appears'} ({observed.total} matching targets). Shared learned numbers need not reproduce every count exactly.</p>}<PredictionComparison ids={mode === 'training' ? comparisonIds : generationIds} before={mode === 'training' ? initialProbabilities : inspectedStep !== null ? sentenceFrame.probabilities! : lastStep?.probabilities ?? trace.probabilities} after={trace.probabilities} beforeLabel={mode === 'training' ? 'Before learning' : inspectedStep !== null || !canGenerate ? 'Recorded choice' : lastStep ? 'Previous input' : 'Same input'} afterLabel={mode === 'training' ? 'Now' : inspectedStep !== null ? 'Same frozen model' : !canGenerate ? 'Final prediction' : 'Next prediction'}/></details>
+      {mode === 'generation' && canGenerate && <div hidden={inspectedStep !== null}><TextTokenPicker pick={pick} lastAdded={lastStep?.token} onMode={setSampling} onDraw={setDrawOverride} onNewDraw={() => { setGeneration(previous => ({ ...previous, seed: nextTextDraw(previous.seed).seed })); setDrawOverride(null); }} onAdd={generate}/></div>}
     </div>
-    <p ref={statusRef} className="tl-status" role="status" tabIndex={-1}>{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Before learning: random guesses. Train to see the bars change.' : `Paused after ${training.updates} updates. Compare before learning with now, or try another input.` : generation.last}</p>
-    {mode === 'generation' && <div className="tl-generated"><div className="tl-generated-heading"><span className="ob-kicker">The growing sentence</span><span>{ended ? 'The end marker stops the loop' : 'Highlighted tokens enter the next prediction'}</span></div><div className="tl-generated-chips" aria-label="Generated sentence">{generation.tokens.map((id, index) => <span key={index} className={`${index < textEncode(generation.prompt).length ? 'is-prompt' : 'is-generated'} ${ended ? index >= generation.tokens.length - 3 && index < generation.tokens.length - 1 ? 'in-context' : '' : index >= generation.tokens.length - 2 ? 'in-context' : ''}`}><small>{index < textEncode(generation.prompt).length ? 'prompt' : 'added'}</small>{word(id)}</span>)}</div></div>}
+    <p ref={statusRef} className="tl-status" role="status" tabIndex={-1}>{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Random initial weights. Train, then compare the chance of the given answer.' : `Paused after ${training.updates} updates. Choose another word to inspect its two inputs.` : inspectedStep !== null ? `Inspecting recorded word ${inspectedStep + 1}: “${word(sentenceFrame.target)}” used “${context.map(word).join(' ')}”. The sentence’s continuation has not moved.` : lastStep ? `Added “${word(lastStep.token)}” with ${percent(lastStep.probability)} chance. ${ended ? 'The end marker stopped the sentence.' : !canGenerate ? 'The classroom token limit stopped this run.' : 'The two input slots now show the next calculation.'} Weights have not changed.` : 'Choose a word with the frozen model, then add it to the sentence.'}</p>
 
     <TextSoftmaxLab logits={trace.logits} context={context} updates={mode === 'training' ? training.updates : generation.trainedAt} selected={candidate} onOpen={() => setPlaying(false)} />
     <details className="tl-details tcw-fold" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setPlaying(false); setWindowSnapshot(previous => ({ model: cloneTextModel(model), updates: mode === 'training' ? training.updates : generation.trainedAt, revision: (previous?.revision ?? 0) + 1 })); } }}><summary>Can it still read the beginning? <span>Change an older word; test the two-token window +</span></summary>{windowSnapshot && <TextContextWindow key={windowSnapshot.revision} model={windowSnapshot.model} updates={windowSnapshot.updates}/>}</details>
@@ -165,11 +166,6 @@ export function TextLoopDemo() {
 function PredictionComparison({ ids, before, after, beforeLabel, afterLabel }: { ids: number[]; before: number[]; after: number[]; beforeLabel: string; afterLabel: string }) {
   const rows = [...ids.map(id => ({ label: word(id), before: before[id], after: after[id], id })), { label: `other ${TEXT_VOCAB.length - 1 - ids.length}`, before: before.reduce((sum, value, id) => sum + (ids.includes(id) ? 0 : value), 0), after: after.reduce((sum, value, id) => sum + (ids.includes(id) ? 0 : value), 0), id: -1 }];
   return <div className="tl-comparison" aria-label="Next-token probabilities before and after"><div className="tl-comparison-key"><span>Next token</span><span><i/> {beforeLabel}</span><span><i/> {afterLabel}</span></div>{rows.map(row => <div className="tl-comparison-row" key={row.id} data-token-id={row.id} data-before={row.before} data-after={row.after}><strong>{row.label}</strong><div><div className="tl-comparison-track" aria-hidden="true"><i style={{width:`${row.before * 100}%`}}/></div><output aria-live="off" aria-label={`${row.label}, ${beforeLabel}`}>{percent(row.before)}</output></div><div><div className="tl-comparison-track" aria-hidden="true"><i style={{width:`${row.after * 100}%`}}/></div><output aria-live="off" aria-label={`${row.label}, ${afterLabel}`}>{percent(row.after)}</output></div></div>)}<small>Each column totals 100%. Bars show next-token probability.</small></div>;
-}
-
-function GenerationFeedback({ generation, context, ended }: { generation: Generation; context: TextContext; ended: boolean }) {
-  const step = generation.lastStep;
-  return <div className="tl-generation-feedback"><div className="tl-feedback-from"><small>{step ? 'Previous input' : 'Input: two tokens'}</small><div>{(step?.context ?? context).map((id, index) => <span key={index}>{word(id)}</span>)}</div></div><span className="tl-loop-direction" aria-hidden="true">→</span><div className="tl-feedback-picked"><small>{step ? 'Output added' : 'Next step'}</small><strong>{step ? word(step.token) : '?'}</strong><span>{step ? percent(step.probability) : 'Choose a token below'}</span></div>{step && <><span className="tl-loop-direction" aria-hidden="true">↳</span><div className="tl-feedback-to"><small>{ended ? 'Stop at end' : 'Becomes the next input'}</small><div>{(ended ? context : textContext(generation.tokens)).map((id, index) => <span key={index} className={!ended && index === 1 ? 'is-new-input' : ''}>{word(id)}</span>)}</div></div></>}</div>;
 }
 
 function ProbabilityRows({ ids, probabilities, candidate, onSelect }: { ids: number[]; probabilities: number[]; candidate: number; onSelect: (id: number) => void }) {

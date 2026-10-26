@@ -16,7 +16,7 @@ const apiRequests: string[] = [], errors: string[] = [], checks: string[] = [];
 await context.route('**/api/**', route => { apiRequests.push(route.request().url()); return route.abort('blockedbyclient'); });
 const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
-const count = async () => Number((await page.locator('.tl-live-prediction>span').innerText()).split(' / ')[0]);
+const count = async () => Number((await page.locator('.tl-sentence-seal').innerText()).split(' / ')[0]);
 const current = async () => page.locator('.ap-pool-run').last().locator('output').innerText();
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const all = Array.from({ length: 8 }, (_, j) => j);
@@ -103,6 +103,8 @@ try {
     assert.equal(await current(), percent(patchTextActivations(model, [2, 4], [2, 3], all).donor.probabilities[9]), 'full copying works after both context changes');
     await lab.getByRole('button', { name: 'Reset ↺', exact: true }).click();
     const snapshot = await lab.innerText();
+    const controls = page.locator('.tl-session-controls');
+    if (await controls.getAttribute('open') === null) await controls.locator(':scope>summary').click();
     await page.getByRole('button', { name: 'One update', exact: true }).click();
     assert.equal(await count(), updates + 1);
     assert.equal(await lab.innerText(), snapshot, 'training above preserves the experiment snapshot');

@@ -13,7 +13,7 @@ if (harness) {
   await writeFile(`${output}/harness.tsx`, "import React from 'react';import {createRoot} from 'react-dom/client';import {LearnedAttentionDemo} from '/src/observatory/neural/LearnedAttentionDemo.tsx';import '/src/observatory/observatory.css';createRoot(document.getElementById('learned-attention-harness')!).render(<main><LearnedAttentionDemo/></main>);");
 }
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
-const context = await browser.newContext({ reducedMotion: 'reduce' });
+const context = await browser.newContext({ reducedMotion: 'no-preference' });
 const apiRequests: string[] = [], errors: string[] = [], checks: string[] = [];
 await context.route('**/api/**', route => { apiRequests.push(route.request().url()); return route.abort('blockedbyclient'); });
 const page = await context.newPage();
@@ -22,6 +22,21 @@ page.on('pageerror', error => errors.push(error.message));
 const updates = async () => Number((await page.locator('.la-update-count').innerText()).split(' / ')[0]);
 const prediction = async () => page.locator('.la-output-row .is-predicted>span').innerText();
 const requestedProbability = async () => Number((await page.locator('.la-before-after button').last().locator('strong').innerText()).replace('%', ''));
+const assertShapeDestinations = async () => {
+  const data = await page.evaluate(() => ({
+    sources: Array.from(document.querySelectorAll<HTMLElement>('[data-source-slot]')).map(source => ({ slot: Number(source.dataset.sourceSlot), shape: Number(source.dataset.sourceShape), share: Number(source.querySelector<HTMLElement>('[data-source-share]')!.dataset.sourceShare) })),
+    routes: Array.from(document.querySelectorAll<SVGGElement>('[data-flow-route]')).map(route => ({ slot: Number(route.dataset.flowRoute), shape: Number(route.dataset.routeShape), amount: Number(route.dataset.routeAmount), path: route.querySelector('.asf-route-share')!.getAttribute('d'), width: Number(route.querySelector('.asf-route-share')!.getAttribute('stroke-width')) })),
+    output: Array.from(document.querySelectorAll<HTMLElement>('[data-output-amount]')).map(output => Number(output.dataset.outputAmount)),
+  }));
+  for (const source of data.sources) {
+    const route = data.routes.find(route => route.slot === source.slot)!;
+    assert.equal(route.shape, source.shape);
+    assert.equal(route.amount, source.share);
+    assert.ok(route.path!.endsWith(`${100 + source.shape * 200} 150`), 'the route ends at the actual shape tray');
+    assert.ok(Math.abs(route.width - route.amount * 23) < 1e-12);
+    assert.equal(data.output[source.shape], route.amount);
+  }
+};
 const luminance = (color: string) => {
   const channels = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
   return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
@@ -38,6 +53,8 @@ try {
     await page.reload();
     await page.locator('.la-demo').waitFor();
     assert.equal(await updates(), 0);
+    assert.equal(await page.locator('.la-source-row button').count(), 0, 'source tags and values are distinct from the question controls');
+    await assertShapeDestinations();
     const initial = await page.locator('.la-source-row').innerText();
     const initialPrediction = await prediction();
     const action = await page.getByRole('button', { name: 'Train 40 updates' }).boundingBox();
@@ -51,7 +68,7 @@ try {
     const hoverContrast = (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05);
     assert.ok(hoverContrast >= 4.5, `primary training hover has readable text contrast: ${hoverContrast}`);
     await page.mouse.move(0, 0);
-    for (const source of await page.locator('.la-source-row button').all()) {
+    for (const source of await page.locator('.asf-ask-options button').all()) {
       const box = await source.boundingBox(); assert.ok(box && box.width >= 44 && box.height >= 44);
     }
     await fits(width);
@@ -72,11 +89,14 @@ try {
     assert.notEqual(await prediction(), initialPrediction, 'learning changes the initially wrong prediction');
     const trainedPrediction = await prediction();
     const trainedRoutes = await page.locator('.la-route-weight').allInnerTexts();
+    const exactTrainedRoutes = await page.locator('[data-source-share]').evaluateAll(elements => elements.map(element => element.getAttribute('data-source-share')));
     await page.getByRole('button', { name: 'Swap two shapes' }).click();
     assert.equal(await updates(), 40);
     assert.deepEqual(await page.locator('.la-route-weight').allInnerTexts(), trainedRoutes, 'value swaps leave learned routes unchanged');
+    assert.deepEqual(await page.locator('[data-source-share]').evaluateAll(elements => elements.map(element => element.getAttribute('data-source-share'))), exactTrainedRoutes, 'value swaps preserve unrounded shares');
+    await assertShapeDestinations();
     assert.notEqual(await prediction(), trainedPrediction, 'the output follows the swapped value');
-    const asked = page.locator('.la-source-row button').first();
+    const asked = page.locator('.asf-ask-options button').first();
     await asked.focus(); await page.keyboard.press('Enter');
     assert.equal(await asked.getAttribute('aria-pressed'), 'true');
     assert.equal(await updates(), 40);
@@ -88,7 +108,9 @@ try {
     await page.locator('.la-interventions>summary').click();
     await page.getByRole('button', { name: 'Block requested route' }).click();
     assert.equal(await page.locator('.la-source-row .is-blocked').count(), 1);
-    assert.equal(await page.locator('.la-source-row .is-blocked .la-route-score b').innerText(), '−∞');
+    assert.equal(await page.locator('.la-source-row .is-blocked').getAttribute('data-source-score'), '-Infinity');
+    assert.equal(await page.locator('.la-source-row .is-blocked [data-source-share]').getAttribute('data-source-share'), '0');
+    await assertShapeDestinations();
     assert.ok((await page.locator('.la-effect strong').innerText()).endsWith('→ 0.0%'));
     await page.locator('.la-before-after button').first().click();
     assert.equal(await page.locator('.la-source-row .is-blocked').count(), 0);
@@ -143,8 +165,13 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Training complete' }).isDisabled(), true);
   await page.waitForTimeout(250); assert.equal(await updates(), 400);
   assert.equal(await page.locator('.la-change-message').innerText(), 'Each update uses only training examples to adjust query and key vectors.', 'continuous-training copy is also valid at the update cap');
-  checks.push('Continuous training stops at 400; controls disable; reload clears all weights. Reduced motion honored; no provider requests or runtime errors.');
+  checks.push('Continuous training stops at 400; controls disable; reload clears all weights. No provider requests or runtime errors.');
   await page.reload(); await page.locator('.la-demo').waitFor(); assert.equal(await updates(), 0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.getByRole('button', { name: 'Use manual updates', exact: true }).isDisabled(), true);
+  assert.equal(await page.locator('.asf-replay').count(), 0);
+  assert.equal(await page.locator('.asf-reduced').isVisible(), true);
+  checks.push('Reduced motion keeps the complete static shape mix and manual training, without replay or continuous training.');
   assert.deepEqual(errors, []); assert.deepEqual(apiRequests, []);
   await writeFile(`${output}/result.json`, JSON.stringify({ checks, errors, apiRequests, base, harness }, null, 2));
   console.log(JSON.stringify({ checks, errors, apiRequests, output, base, harness }, null, 2));

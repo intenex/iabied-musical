@@ -39,6 +39,7 @@ import {RomeEditingLab} from './RomeEditingLab.tsx';
 import {NoiseInjectionLab} from './NoiseInjectionLab.tsx';
 import {AttentionQKLab} from './AttentionQKLab.tsx';
 import {ConcreteProblemsLab} from './ConcreteProblemsLab.tsx';
+import {InContextSchemingLab} from './InContextSchemingLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -243,6 +244,7 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='in-context-scheming')return <InContextSchemingLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='concrete-problems')return <ConcreteProblemsLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='attention-qk'&&!compact)return <AttentionQKLab/>;
  if(study.id==='noise-injection'&&!compact)return <NoiseInjectionLab/>;
