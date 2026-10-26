@@ -375,6 +375,12 @@ export const C_ALONE = {
   letterHead: 'A PUBLIC LETTER · 28 JULY 2026',
   /** the letter's one legible line, stitched under its head (src: lyrics: asking for a way to slow it down) */
   letterAsk: 'PLEASE FIND A WAY TO SLOW IT DOWN',
+  /** a small museum label on the BACK of the cloth, in the back shot's upper corner from "alone," (143.2): a first-time
+   * viewer must know the mirrored houses are the same cloth seen from behind, and what the red thread is */
+  backLabel: {
+    head: 'Panel 5 · seen from behind',
+    lines: ['One red thread joins every house.'],
+  } as Label,
 };
 
 /**

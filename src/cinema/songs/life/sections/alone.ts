@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { lerp, seg, smooth } from '../../../kit/anim.ts';
-import { mj } from './cam.ts';
+import { cruise, mj } from './cam.ts';
 import { WlLabel, labelGrade } from '../../../heroes/wl-label.ts';
-import { SHARED } from '../copy.ts';
+import { SHARED, C_ALONE } from '../copy.ts';
 import { LIFE } from '../look.ts';
 import { aloneTimes, type AloneTimes } from './c-time.ts';
 import { panel5, panel5Sched, panel5Back, panel5BackSched, P5 } from './alone-panel.ts';
 import { CStage, frameRect, lectern, needleFollow, P, panelFrame } from './c-stage.ts';
+import { panelPoint } from '../../../heroes/wl-hall.ts';
 import { Needle, type StitchWork } from '../../../heroes/wl-stitch.ts';
 import { WL } from '../palette.ts';
 import type { Sched } from './c-plan.ts';
@@ -43,10 +44,20 @@ import type { Sched } from './c-plan.ts';
 const CUT_LEAD = 0.1;
 /** the cut to the back lands this long before "alone," (s) */
 const ROUND_LAND = 0.05;
+/** the back shot holds still on its label and the first houses until this word, then follows the thread (window 4:
+ * a first-time viewer reads "the back of the cloth" before anything moves) */
+const BACK_TRUCK_WORD: keyof AloneTimes = 'so';
+/** the small museum label on the back of the cloth (copy.ts C_ALONE.backLabel): its centre on the panel (panel-local
+ * m, in the blank linen over the banderoles, south of the caption's end), card width and type size (m), and how far
+ * it stands off the cloth; shown only in the back shot */
+const BACK_LABEL = { x: 2.2, y: 0.342, w: 0.34, body: 0.017, thick: 0.0012, standoff: 0.0015, shadow: 0.35 };
 /** S6, 16:9: the slow push's start (the screen in the sun: houses, the thread's shadow, the signatures) and its end
  * (the houses and the whole gold band, as big as the frame allows) */
 const REVEAL_FROM: Rect = [2.05, 0.26, 3.0, 0.33];
 const REVEAL_END: Rect = [1.3, 0.3, 1.95, 0.26];
+/** S6, 9:16: the pan along the gold band runs at an even pace with eased ends (cam.ts cruise: this share of the move
+ * at each end speeding up / slowing down), so the nearer framing stays under ~25 px/frame */
+const GOLD_PAN_RAMP = 0.4;
 /** the sun through Panel 5's linen before and at the reveal, the one thread's shadow before it (none), and the rise (s) */
 const BACKLIT = { before: 0.0, threadBefore: 0.0, after: 1.8, rise: 0.55 };
 /** the needle follows the first this-many signatures (after that the signing is too fast to follow) */
@@ -65,12 +76,15 @@ type Rect = [cx: number, cy: number, w: number, h: number, yawDeg?: number, pitc
 const FRAMES: Record<'row' | 'back' | 'sign' | 'gold', { land: { a: Rect; b: Rect }; por: { a: Rect; b: Rect } }> = {
   // the truck along the row, north to south (reading order from the west)
   row: { land: { a: [0.55, 0.255, 0.9, 0.3, -10], b: [2.05, 0.255, 0.9, 0.3, -6] }, por: { a: [0.5, 0.25, 0.5, 0.3, -8], b: [1.95, 0.25, 0.5, 0.3, -5] } },
-  // the back: along the thread, from the last house back up the row (the back is mirrored)
-  back: { land: { a: [2.15, 0.21, 0.85, 0.24, 14], b: [1.0, 0.21, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.4, 0.21, 0.46, 0.27, 6] } },
+  // the back: held on its label and the last houses (a), then along the thread back up the row (b; the back is
+  // mirrored); the move is shorter since it starts on BACK_TRUCK_WORD, so it stays as calm (~22 px/f)
+  back: { land: { a: [2.15, 0.23, 0.85, 0.24, 14], b: [1.4, 0.23, 1.0, 0.26, 8] }, por: { a: [2.2, 0.21, 0.42, 0.26, 12], b: [1.68, 0.21, 0.46, 0.27, 6] } },
   // the letter and the first signatures (a), the field of a thousand (b)
   sign: { land: { a: [2.95, 0.25, 0.64, 0.23, -12], b: [3.75, 0.25, 2.3, 0.34, -4] }, por: { a: [2.95, 0.25, 0.6, 0.24], b: [3.3, 0.25, 0.95, 0.34] } },
-  // the reveal, 9:16: along the gold band, THEY WERE (a) → NOT ALONE (b) (16:9: REVEAL_FROM → REVEAL_END)
-  gold: { land: { a: [1.28, 0.31, 2.02, 0.24], b: [1.28, 0.315, 1.9, 0.22] }, por: { a: [0.92, 0.33, 0.84, 0.14], b: [1.66, 0.33, 0.84, 0.14] } },
+  // the reveal, 9:16: along the gold band, THEY WERE (a) → NOT ALONE (b) (16:9: REVEAL_FROM → REVEAL_END); window 4:
+  // nearer (w 0.65, was 0.84) and the eye a little higher on the cloth (cy 0.43, was 0.33), so the band sits in the
+  // tall frame's middle just over the read-along, not in its top third over bare floor
+  gold: { land: { a: [1.28, 0.31, 2.02, 0.24], b: [1.28, 0.315, 1.9, 0.22] }, por: { a: [1.03, 0.43, 0.65, 0.14], b: [1.63, 0.43, 0.65, 0.14] } },
 };
 
 type ShotId = 'row' | 'back' | 'sign' | 'label' | 'reveal';
@@ -98,6 +112,7 @@ let SCHED: Sched;
 let T: AloneTimes;
 let SHOTS: Shot[];
 let label: WlLabel;
+let backLabel: WlLabel;
 
 function shotAt(t: number) {
   for (let i = SHOTS.length - 1; i >= 0; i--) if (t >= SHOTS[i].t0) return SHOTS[i];
@@ -129,7 +144,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
       pose = lerpPose(fr('row', 'a'), fr('row', 'b'), smooth(u));
       break;
     case 'back':
-      pose = backPose(lerpPose(fr('back', 'a'), fr('back', 'b'), smooth(u)));
+      pose = backPose(lerpPose(fr('back', 'a'), fr('back', 'b'), smooth(seg(t, T[BACK_TRUCK_WORD], sh.t1))));
       break;
     case 'sign': {
       // hold on the letter as it is worked, then pull back with the signing
@@ -151,7 +166,7 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'reveal': {
       // 16:9: one slow push from the whole screen in the sun onto the houses and the gold band; 9:16: one slow pan
       // along the band, THEY WERE → NOT ALONE, as it's laid and couched
-      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), mj(u)) : lerpPose(F(REVEAL_FROM), F(REVEAL_END), mj(u));
+      pose = por ? lerpPose(fr('gold', 'a'), fr('gold', 'b'), cruise(u, GOLD_PAN_RAMP)) : lerpPose(F(REVEAL_FROM), F(REVEAL_END), mj(u));
       break;
     }
   }
@@ -198,12 +213,30 @@ const section: CinemaSection = {
     label = await WlLabel.create(ctx.cin, { label: SHARED.panels.alone.label, id: 'life/alone/label', width: 0.3 });
     label.set({ pos: lec.labelPos, yaw: lec.labelYaw, pitch: lec.labelPitch });
     ctx.group.add(label.group);
+    // the back's own label, on the east face of the cloth: the card's plane at the cloth's most eastward point under
+    // it (the hanging's gentle wave curves away behind its edges, never through it), its face to the east
+    backLabel = await WlLabel.create(ctx.cin, { label: C_ALONE.backLabel, id: 'life/alone/backlabel', width: BACK_LABEL.w, body: BACK_LABEL.body, medium: null, thick: BACK_LABEL.thick, standoff: BACK_LABEL.standoff });
+    {
+      const f = panelFrame('p5');
+      const east = f.normal.clone().negate();
+      let far = -Infinity;
+      for (let i = 0; i <= 10; i++)
+        for (let j = 0; j <= 4; j++) {
+          const q = panelPoint('p5', BACK_LABEL.x + (i / 10 - 0.5) * backLabel.w, BACK_LABEL.y + (j / 4 - 0.5) * backLabel.h);
+          far = Math.max(far, q.sub(f.origin).dot(east));
+        }
+      const pos = P('p5', BACK_LABEL.x, BACK_LABEL.y).addScaledVector(east, far);
+      backLabel.set({ pos, yaw: Math.atan2(east.x, east.z), shadow: BACK_LABEL.shadow });
+    }
+    backLabel.group.visible = false;
+    ctx.group.add(backLabel.group);
     // last: compile the shaders up front (wl-a: a heavy first frame can otherwise come back blank)
     await stage.warm(ctx);
   },
   update(ctx, sub) {
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t);
+    backLabel.group.visible = sh.id === 'back';
     // THE DAWN's fourth step puts the sun on the screen's back; the reveal ramps how much comes through the linen
     // and how strongly the one thread's shadow shows on the front
     const k = smooth(seg(sub.t, T.youre, T.youre + BACKLIT.rise));
