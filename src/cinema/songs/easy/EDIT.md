@@ -59,8 +59,8 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | 0.18–3.26 | point | one glowing split line clicks on the clock ticks, wakes into a grid, the board in a dark hall | (ticks) | `intro.ts` `camera()` 'point', `glowFn()`, `lampsAt()` | `INTRO.slate`, `timecode` | `POINT_LEAD`, `GRADE` |
 | 3.26–7.20 | when | DEPARTS riffles forever; 1000 YRS nearly lands and re-riffles; HARD CALL · WHEN: UNKNOWABLE on "know" (6.80) | "Some things about the future, you can't know." | `build()`, `camera()` 'when', `hud()` | `INTRO.header`, `almostForecast`, `forecastCallout`, `whenChip` | `FB`, `FORECAST_START`, `FORECAST_STOP`, `WHEN_END`, `LINE1_LEFT` (16:9: the line in two rows on the black left of the board) |
 | 7.20–9.91 | drift | track along fogged ROUTE to STATUS; the hard rows stamp HARD CALL | (breath) | `build()`, `camera()` 'drift' | `INTRO.detailsChip`, `SHARED.board.status` | `HARD_STAMP_AT`, `HARD_STAMP_STEP`, `DETAILS_SHOW`, `DETAILS_CHIP_AT` |
-| 9.91–13.70 | slam | every destination riffles; MELTED / LOSES / BUILT slam on "you" (11.94), "can" (12.08) and just after; SUPERINTELLIGENCE keeps riffling; header flips to EASY CALL | "Some things…" / "…you can." | `build()`, `slamPose()` | `SHARED.board.rows`, `dest`, `header`, `subOverture` | `SLAM3_AFTER_CAN`, `STATUS_AFTER_SLAM`, `HEADER_EASY_AT`, `SUB_AT`, `PUSH_AT` |
-| 13.70–16.30 | push | push into row 1's STATUS flap; it turns to blank bone (the match cut to the ice) | (music) | `camera()` 'push' | none | `PUSH_AT`, `PUSH_END_Z` (the push closes the distance in equal ratios, so the flap grows evenly) |
+| 9.91–13.28 | slam | every destination riffles; MELTED / LOSES / BUILT slam on "you" (11.94), "can" (12.08) and just after; SUPERINTELLIGENCE keeps riffling; header flips to EASY CALL | "Some things…" / "…you can." | `build()`, `slamPose()` | `SHARED.board.rows`, `dest`, `header`, `subOverture` | `SLAM3_AFTER_CAN`, `STATUS_AFTER_SLAM`, `HEADER_EASY_AT`, `SUB_AT`, `PUSH_AT` |
+| 13.28–16.30 | push | the lens lines up on row 1's STATUS column, then pushes into its first flap; it turns to blank bone (the match cut to the ice) | (music) | `camera()` 'push' | none | `PUSH_AT` (the 3rd beat of the bar before verse 1), `PUSH_END_Z` (the push closes the distance in equal ratios, so the flap grows evenly), `PUSH_EASE` (its glide: a long ease-in, a short settle), `PUSH_LINEUP` / `PUSH_LINEUP_EASE` (the truck onto the flap's axis, done early while the lens is far) |
 
 ### Verse 1 · Plate I the ice cube, Plate II the ticket (`v1.ts`; shots start on the verse's downbeats `T.db[k]`)
 
@@ -79,7 +79,7 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 32.41–34.62 | ridge | inside a cloud on a ridge; dashed route guesses die; a drop hits on "path" (34.14) and splits; HARD CALL | "I can't see the path" | `pre.ts` `pose()` 'ridge', `hudDraw()` | `PRE.slate`, `guess`, `forecast`, `dropTag`, `routeChip`, `streamMark` | `DROP_FALL` |
-| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` (the crane starts from the ridge's aim, `ridgeAim()`), `CRANE_LAND` (it lands just before the map's cut, on smoothsteps) |
+| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CRANE_RISE_AFTER` (the crane starts to rise on the drop's landing on "path", inside the ridge shot, from the ridge's own pose and aim, `camRidge()` / `ridgeAim()`), `CRANE_LAND` (it lands a frame before the map's cut), `CRANE_TURN_LEAD` (its lens holds the crest, then reaches the sea this long before it lands), `CRANE_EASE` (its glide's ramps); `CUT_LEAD_CRANE` is the cut on "But" |
 | 36.40–38.54 | map | an engraved ROUTE MAP tumbles in, stamped NOT REQUIRED on "map" (38.08), and blows away | "You don't need a map" | `pose()` 'map', `paperState()`, `posePaper()`; `pre-map.ts` `drawMap()` | `PRE.mapStamp`, `map` | `CUT_LEAD_MAP` |
 | 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD`, `DIVE_GLIDE`, `DIVE_BRAKE` (the glide into the whiteout) |
 
@@ -141,7 +141,7 @@ The shots are the same as ch1, with new camera angles (`camFor()` branches on `v
 | builders | 124.02 |
 | lightsOut | 126.02 |
 | not | 129.78 |
-| call3 | 133.78 (the pull-back to the front: `CALL3_CH2_LEAD`, a smoothstep) |
+| call3 | 133.78 (the pull-back to the front: `CALL3_CH2_LEAD`, `CALL3_CH2_EASE`, `CALL3_CH2_RATIO` (the share of the distance grown in equal ratios), `CALL3_CH2_TURN_EASE` (the lens's slerp)) |
 | know | 136.96–138.28 |
 
 There is no tag: "know" runs straight into the bridge.
@@ -242,6 +242,8 @@ The world's light lives here:
 Each pose sets position, target, fov, aperture and focus. Portrait usually has its own numbers (`P ? … : …`), so check both aspects.
 
 No camera is kicked by a word any more (the 2026-10-23 polish removed every `shake(t, … * hit(t, word))`: each one jumped the lens a frame on its word; the faint constant `shake(t, small)` drifts stay). Give a hit a light flash, a riffle or a slam on the board instead; if a move must start on a word, ease it in (see `GUST_CAM_ATTACK`). Check any camera change with the probe: `npx tsx tools/mvqa/campath.mts --video easy-3d --base <dev server> [--w 216 --h 384] > cam.jsonl && python3 tools/mvqa/camana.py cam.jsonl`.
+
+The long slow moves (the pre crane, the intro push, ch2's pull-back) run on `glide()` (`sections/glide.ts`): the speed eases up, holds and eases down, so the peak is lower than a smoothstep's for the same move in the same time. A move that changes distance a lot closes it in equal ratios (log distance) so the picture grows evenly, and a lens that turns a long way slerps its direction instead of easing an aim point (an eased point bunches the turn where it passes close to the lens). To calm such a move: start it earlier (on its motivating word or beat), shorten its path, or lengthen its ramps; never shorten it.
 
 **Adjust lyric placement or theme for a shot.**
 1. Each section's `lyrics(ctx, t)` returns the look for its lines: `place` ('low' / 'high' / 0..1 from the top), `x`, `width`, `theme` ('night' / 'paper' / 'red'), `font` ('serif' / 'mono' / default display), `scale`, `mode: 'quiet'` (when hero type already says the words) and `pulse`.
