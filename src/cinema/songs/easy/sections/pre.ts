@@ -70,6 +70,14 @@ const TAG_EDGE_FADE = 60;
  * over DIVE_BRAKE s (mv-01, 2026-10-23: it used to drop to that speed in one frame as the whiteout began) */
 const DIVE_GLIDE = 12;
 const DIVE_BRAKE = 0.3;
+/**
+ * the crane out of the cloud lands this long before the map's cut (its altitude 0.2 s sooner, its aim 0.1 s sooner):
+ * its distance from the crest grows in equal ratios on a smoothstep, its lens turns from the crest to the sea on a
+ * smoothstep. It used to land on
+ * "go" on ease-in-out cubics in equal metres: the first metres off the crest flew past the lens, and in pre2 the
+ * night's bright rivers made it read as a whip (review-c, 2026-10-26). The sea still flares on "go".
+ */
+const CRANE_LAND = 0.12;
 
 // ---------------------------------------------------------------- timing (aligned words, matched by text)
 interface Times {
@@ -626,21 +634,32 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number, ft: number) {
     roll = -0.03;
   } else if (shot === 'crane') {
     // up out of the cloud: the range revealed, every rivulet threading to the sea
-    const k = seg(t, T.cCrane, T.go + 0.1);
-    const e = easeInOutCubic(k);
-    const e2 = smooth(seg(t, T.cCrane, T.cMap));
+    const landT = T.cMap - CRANE_LAND;
     const p0 = camRidge(T.cCrane);
     const sea = v3(SEA_C.x, 0, SEA_C.z);
     const toSea = sea.clone().sub(P).setY(0).normalize();
     const high = P.clone().addScaledVector(toSea, -14).add(v3(-toSea.z * 5, 0, toSea.x * 5));
     high.y = 28;
+    // the share of the way up for a smoothstep r: the lens gains distance from the crest in equal ratios, so the
+    // land streams away at an even rate (in equal metres the first metres off the crest flew past the lens)
+    const d0 = Math.max(0.5, p0.distanceTo(P));
+    const d1 = Math.max(d0 + 1, high.distanceTo(P));
+    const gain = (r: number) => (Math.exp(lerp(Math.log(d0), Math.log(d1), r)) - d0) / (d1 - d0);
+    const e = gain(smooth(seg(t, T.cCrane, landT)));
     pos = p0.clone().lerp(high, e);
     // ease the altitude in first (a crane, not a dolly)
-    pos.y = lerp(p0.y, high.y, easeInOutCubic(seg(t, T.cCrane, T.go - 0.1)));
-    pos.add(v3(0, 1.5 * e2, 0).addScaledVector(toSea, 2.5 * e2));
+    pos.y = lerp(p0.y, high.y, gain(smooth(seg(t, T.cCrane, landT - 0.2))));
+    pos.add(v3(0, 1.5 * e, 0).addScaledVector(toSea, 2.5 * e));
     const tg0 = ridgeAim(T.cCrane);
     const tg1 = sea.clone().addScaledVector(toSea, -2);
-    tgt = tg0.lerp(tg1, easeInOutCubic(seg(t, T.cCrane + 0.1, T.go)));
+    // the aim turns the lens itself (its direction slerps from the crest to the sea), not the aim point: a point
+    // eased from the nearby crest to the far sea bunched the tilt into the first frames off the crest
+    const posEnd = high.clone().add(v3(0, 1.5, 0)).addScaledVector(toSea, 2.5);
+    const dir0 = tg0.clone().sub(p0).normalize();
+    const dir1 = tg1.clone().sub(posEnd).normalize();
+    const turn = smooth(seg(t, T.cCrane + 0.1, landT - 0.1));
+    const q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(dir0, dir1), turn);
+    tgt = pos.clone().addScaledVector(dir0.applyQuaternion(q), lerp(tg0.distanceTo(p0), tg1.distanceTo(posEnd), turn));
     fov = lerp(portrait ? 58 : 36, portrait ? 66 : 42, e);
     focus = lerp(pos.distanceTo(P), pos.distanceTo(tgt), e);
     aperture = lerp(0.012, 0.0, e);
