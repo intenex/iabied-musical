@@ -8,7 +8,7 @@ import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS, TABLE } from '../copy.ts';
-import { ChorusRig, SCALE, dieOn, inkAt, onTable, pile, type CardKey } from './ch-rig.ts';
+import { CH12_LYRIC_W, ChorusRig, SCALE, dieOn, inkAt, onTable, pile, type CardKey } from './ch-rig.ts';
 import { times1, type T1 } from './ch-times.ts';
 
 /**
@@ -45,6 +45,13 @@ import { times1, type T1 } from './ch-times.ts';
 // ---------------------------------------------------------------- tuning
 /** every shot cuts this long before its first word */
 const CUT_LEAD = 0.08;
+/**
+ * the run -> Moon read-along hand-off ("...ain't done yet" -> "Walked on the moon..."): from the word RUN_CLEAR.from to
+ * RUN_CLEAR.to the incoming line waits for the outgoing one to rise clear and then draws in place (the kit's
+ * `clearFirst`), so the two never cross. Before (round 3, review-c 77.3-77.7) the Moon line arrived blurred under the
+ * rising "Tamed" line over the run's smeared board, and neither read. Both words are times in ch-times.ts (times1).
+ */
+const RUN_CLEAR = { from: 'done', to: 'moon' } as const;
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
@@ -496,8 +503,10 @@ function niceYears(y: number) {
 export function lyrics1(ctx: SectionCtx, C: Ch1, t: number): LyricLook {
   const sp = spanAt(C, t);
   const pulse = ctx.clock.audio.kickP(t, 0.12);
-  if (sp.id === 'row') return { place: ctx.cin.portrait ? 0.78 : 'low', pulse };
-  if (sp.id === 'tail') return { place: 'low', pulse: pulse * 0.6 };
-  return { place: 'low', pulse };
+  const width = ctx.cin.portrait ? CH12_LYRIC_W.portrait : CH12_LYRIC_W.landscape;
+  const clearFirst = t >= C.T[RUN_CLEAR.from] && t < C.T[RUN_CLEAR.to];
+  if (sp.id === 'row') return { place: ctx.cin.portrait ? 0.78 : 'low', pulse, width };
+  if (sp.id === 'tail') return { place: 'low', pulse: pulse * 0.6, width };
+  return { place: 'low', pulse, width, clearFirst };
 }
 

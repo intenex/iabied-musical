@@ -241,6 +241,17 @@ export const PLATE_FLIP = { from: 0.05, to: 0.6, range: 9, margin: 0.3 };
 export const KEY_DIR = { x: -0.5, y: 0.78, z: 0.38 };
 
 /**
+ * ch1 and ch2's read-along max width (fraction of the frame), one value through each whole chorus so no line on
+ * screen ever re-wraps at a cut (round 3, review-c's widows). At the kit's 0.72 / 0.86 the Moon line left "BLOOD"
+ * alone on its second row (16:9, 77.4-80.2 and 121-123.7) and "No claws..." left "YET!" alone (9:16, 70-73 and
+ * 114-116.6). Now (measured with the kit's fonts): 16:9 "WALKED ON THE MOON WITH NO ROCKET IN / THEIR BLOOD",
+ * "TAMED THE FIRE, BUILT THE FARMS, AND THEY / AIN'T DONE YET", "NO CLAWS, NO SHELL, NO POISON, AND YET!" (one row,
+ * 1140 of 1190 px); 9:16 "NO CLAWS, NO SHELL, NO POISON, / AND YET!", "TAMED THE FIRE, BUILT THE FARMS, / AND THEY
+ * AIN'T DONE YET", "WALKED ON THE MOON WITH NO / ROCKET IN THEIR BLOOD". Re-check the wraps if a chorus line changes.
+ */
+export const CH12_LYRIC_W = { landscape: 0.62, portrait: 0.8 };
+
+/**
  * a stamp's ink shows this long after its die lands (while the die is still pressed down), so a mark can
  * never appear before the stamp touches the card. Every chorus slam takes its ink from inkAt().
  */

@@ -8,7 +8,7 @@ import { contactCheck, planeBox } from '../../../kit/contact.ts';
 import { clamp01, easeInOutCubic, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
-import { ChorusRig, SCALE, dieOn, inkAt, type CardKey } from './ch-rig.ts';
+import { CH12_LYRIC_W, ChorusRig, SCALE, dieOn, inkAt, type CardKey } from './ch-rig.ts';
 import { times2, type T2 } from './ch-times.ts';
 
 /**
@@ -274,6 +274,8 @@ export function hud2(ctx: SectionCtx, C: Ch2, t: number) {
 export function lyrics2(ctx: SectionCtx, C: Ch2, t: number): LyricLook {
   const sp = spanAt(C, t);
   const pulse = ctx.clock.audio.kickP(t, 0.12);
-  if (sp.id === 'board') return { place: ctx.cin.portrait ? 0.8 : 'low', pulse };
-  return { place: 'low', pulse };
+  // (one width through the whole chorus: no line re-wraps at a cut; see CH12_LYRIC_W in ch-rig.ts)
+  const width = ctx.cin.portrait ? CH12_LYRIC_W.portrait : CH12_LYRIC_W.landscape;
+  if (sp.id === 'board') return { place: ctx.cin.portrait ? 0.8 : 'low', pulse, width };
+  return { place: 'low', pulse, width };
 }
