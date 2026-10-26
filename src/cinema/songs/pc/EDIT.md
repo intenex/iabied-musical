@@ -102,7 +102,7 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 | time | shot | what | copy | constants |
 |---|---|---|---|---|
 | ≈80.1 → "That's" | DEF PAGE-IN | out of v1's whiteout onto the open manual | `MANUAL` | `WHITE_IN` (def.ts) |
-| "That's called prompt critical." | DEF TERM | push onto § 4.2 PROMPT CRITICAL; the page lit by the warm desk lamp, the hall dimmed. PAGE-IN … CRIT are ONE camera path (`readCam` in def.ts: each leg starts where the last rests) | `SHARED.define.term`, `MANUAL.section/lead` | `READ_DIST`, `PAGE_IN_END`, `DESK_LAMP_LUX`, `MANUAL_HALL` |
+| "That's called prompt critical." | DEF TERM | push onto § 4.2 PROMPT CRITICAL; the page lit by the warm desk lamp, the hall dimmed. PAGE-IN … CRIT are ONE camera path (`readCam` in def.ts: each leg starts where the last rests) | `SHARED.define.term`, `MANUAL.section/lead` | `READ_DIST`, `PAGE_IN_END`, `DESK_LAMP_LUX`, `MANUAL_HALL`, `MANUAL_PLACE_L` (16:9: the typed slip in the page's top margin, so the heading reads whole while it's defined; round 3) |
 | "Prompt, as in right now." | DEF PROMPT | row 1; red china marker under RIGHT NOW on "right now" | `SHARED.define.prompt`, `MANUAL.promptNote` | `MOVE_LEAD`, `MOVE_DUR`; marks: `MARK_LEAD`/`MARK_LAG` (hook-set.ts) |
 | "Critical, as in it won't stop." | DEF CRIT | row 2; marker under IT WON'T STOP on "won't stop"; after "stop" an eased lift off the page, at rest by the cut | `SHARED.define.critical`, `MANUAL.criticalNote` | same, `LIFT_OFF` |
 | "Curse two." / "Narrow margins." | DEF LAMP | A's REACTOR panel: NARROW MARGINS strikes on "Narrow" | `SHARED.curses.lamps` | `LAMP_LAG`, `LAMP_FRAME_H`, `LAMP_PLACE_P` |
@@ -130,7 +130,7 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 - The room's reflections and ceiling: `ROOM_ENV` / `CEILING_GLOW` (def.ts, hook-shots.ts: pc-room's roomEnv / ceilingGlow); the final's dark room takes the hall's reflections only (`FINAL_ROOM_ENV`: they go dark with its tubes), no ceiling glow.
 - A fast move that strobes bright lamps into rings: slow it or cut instead (the user's rule: no whips unless the music hits one); a short shutter for that stretch is the fallback, never more samples.
 - A camera: each shot's `cam()` in `hook-shots.ts` (hook/final) or `def.ts`; whole-gauge frames come from `wholeGauge()` / `wholeGaugeAt()` (`WHOLE_H`), the tubes from `nixieCam()`. Every shot has 16:9 and 9:16 branches.
-- Where the lyric sits: each shot's `look` / `lookP` in `hook-shots.ts`; def's in its `lyrics()` hook (over the manual the spoken line uses the printout strip so it never prints into the page).
+- Where the lyric sits: each shot's `look` / `lookP` in `hook-shots.ts`; def's in its `lyrics()` hook (over the manual the spoken line uses the printout strip so it never prints into the page; in 16:9 it hangs at `MANUAL_PLACE_L`, above the § 4.2 heading).
 - The final's room: `roomState()` in `hook-shots.ts` (it must match the end of v3: ask pc-e / see `docs/progress/14-notes/pc-b.md`).
 - The manual's layout: `rightPage()` / `leftPage()` in `def-manual.ts` (canvas px on a 1400 × 1980 page); its marks: `scheduleManual()` in `hook-set.ts`; where it lies: `MANUAL_AT`.
 
