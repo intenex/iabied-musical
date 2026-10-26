@@ -156,8 +156,11 @@ export function familyMaterials() {
     bumpScale: construction === 'cable' ? .014 : construction === 'rib' ? .0026 : .0008,
   });
   return {
-    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .72, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .30, ior: 1.4, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .74, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .28, ior: 1.4, clearcoat: 0 }),
+    // A broad, warm skin lobe carries cheek and nose turns under the shaped
+    // room key. More strength with slightly more roughness avoids both a flat
+    // diffuse face and the narrow white varnish highlight of a plastic toy.
+    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .74, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .36, specularColor: '#fff1e5', ior: 1.4, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .76, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .34, specularColor: '#fff1e5', ior: 1.4, clearcoat: 0 }),
     skinShade: standard('#ad7966', .79),
     childSkinShade: standard('#be8972', .79),
     lips: standard('#b97d75', .65),
@@ -182,14 +185,18 @@ export function familyMaterials() {
     sock: fabric('#d1c4a5'),
     shoe: standard('#423e33', .83),
     sole: standard('#9b8b6b', .94),
-    wood: new THREE.MeshStandardMaterial({ color: '#d1b28a', map: wood, bumpMap: wood, bumpScale: .006, roughness: .72 }),
+    // Oiled wood holds a broader reflection than glaze, with the existing fine
+    // growth bands doing the work instead of a deeper embossed grain.
+    wood: new THREE.MeshStandardMaterial({ color: '#d0b794', map: wood, bumpMap: wood, bumpScale: .0045, roughness: .62 }),
     woodEdge: standard('#715036', .79),
     chair: new THREE.MeshStandardMaterial({ color: '#78958b', roughness: .75, bumpMap: clayNoise, bumpScale: .004 }),
     chairWorn: standard('#a5aa8b', .8),
     seat: fabric('#8b8c6a'),
-    ceramic: new THREE.MeshPhysicalMaterial({ color: '#b9c8b2', map: glaze, roughness: .29, clearcoat: .55, clearcoatRoughness: .32 }),
-    childCeramic: new THREE.MeshPhysicalMaterial({ color: '#cfaa70', map: glaze, roughness: .34, clearcoat: .5, clearcoatRoughness: .32 }),
-    plate: new THREE.MeshPhysicalMaterial({ color: '#e0d4b6', map: glaze, roughness: .38, clearcoat: .4 }),
+    // Compact glaze highlights keep these small breakfast props distinct from
+    // the broad cloth and wood response at the delivered homepage size.
+    ceramic: new THREE.MeshPhysicalMaterial({ color: '#b9c8b2', map: glaze, roughness: .25, clearcoat: .6, clearcoatRoughness: .24 }),
+    childCeramic: new THREE.MeshPhysicalMaterial({ color: '#cfaa70', map: glaze, roughness: .28, clearcoat: .56, clearcoatRoughness: .26 }),
+    plate: new THREE.MeshPhysicalMaterial({ color: '#e0d4b6', map: glaze, roughness: .35, clearcoat: .4, clearcoatRoughness: .3 }),
     coffee: new THREE.MeshPhysicalMaterial({ color: '#4e3526', roughness: .24, clearcoat: .7 }),
     milk: standard('#dfd3ab', .39),
     breadCrust: standard('#946037', .93),
