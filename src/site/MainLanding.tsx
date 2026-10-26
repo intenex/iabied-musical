@@ -42,7 +42,7 @@ export function MainLanding() {
           <a className="ml-primary" href="#/show"><span aria-hidden="true">▶</span> Watch the musical <span aria-hidden="true">↗</span></a>
           <p className="ml-watch-note">Start at the beginning. Follow the words as you listen.</p>
         </div>
-        <HumanFutureStory className="ml-future-art"/>
+        <HumanFutureStory className="ml-future-art" musicalHref="#/show"/>
       </section>
       <p className="ml-credit">Inspired by the book <i>If Anyone Builds It, Everyone Dies.</i>{' '}<a href="/explore/#/sources">About the book and this adaptation →</a></p>
       <section className="ml-after-story" aria-labelledby="ml-after-title"><div><p className="ml-kicker">When you want to go further</p><h2 id="ml-after-title">The story opens a question.<br/><em>You can explore it yourself.</em></h2></div><p>No technical background. No required conclusion.<br/>Try one small idea, or follow your curiosity.</p></section>

@@ -140,9 +140,11 @@ function KitchenScene({ chapter, id }: { chapter: number; id: string }) {
   </svg>;
 }
 
-export function HumanFutureStory({ className = '' }: { className?: string }) {
+export function HumanFutureStory({ className = '', musicalHref }: { className?: string; musicalHref: string }) {
   const id = `human-story-${useId().replace(/:/g, '')}`;
   const root = useRef<HTMLElement>(null);
+  const finalAction = useRef<HTMLAnchorElement>(null);
+  const focusFinalAction = useRef(false);
   const [{ chapter, tour: autoAdvance, stopRequested }, dispatch] = useReducer(humanFutureTransition, INITIAL_HUMAN_FUTURE_STATE);
   const [motionPaused, setMotionPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
@@ -181,6 +183,14 @@ export function HumanFutureStory({ className = '' }: { className?: string }) {
   }, [chapter, running]);
 
   useEffect(() => {
+    // The final action replaces the visitor's "See what follows" button.
+    // Timed transitions and chapter navigation never move keyboard focus.
+    if (chapter !== CHAPTERS.length - 1 || !focusFinalAction.current) return;
+    focusFinalAction.current = false;
+    finalAction.current?.focus({ preventScroll: true });
+  }, [chapter]);
+
+  useEffect(() => {
     const sceneChanged = previousScene.current.chapter !== chapter || previousScene.current.stopRequested !== stopRequested;
     previousScene.current = { chapter, stopRequested };
     // A selected chapter must remain legible as a complete still. This includes
@@ -203,8 +213,14 @@ export function HumanFutureStory({ className = '' }: { className?: string }) {
   }
 
   function replay() {
+    focusFinalAction.current = false;
     setMotionPaused(false);
     dispatch({ type: 'replay' });
+  }
+
+  function finishStory() {
+    focusFinalAction.current = true;
+    choose(CHAPTERS.length - 1);
   }
 
   const current = CHAPTERS[chapter];
@@ -213,14 +229,14 @@ export function HumanFutureStory({ className = '' }: { className?: string }) {
     <div className="hfs-picture">
       <KitchenScene chapter={chapter} id={id}/>
     </div>
-    <div className="hfs-request-strip">
-      <div className="hfs-request-copy"><span>{chapter === 0 ? 'A morning like any other' : chapter === 1 ? 'Their request · imagined dialogue' : chapter === 2 ? 'Its goal' : chapter === 3 ? 'Their request · imagined dialogue' : 'No one left to come home'}</span><strong>{chapter === 0 ? 'A whole life in the little things.' : chapter === 1 ? '“Help us build a better world.”' : chapter === 2 ? 'More machines. Whatever the cost.' : chapter === 3 ? '“Stop. We need this world too.”' : 'The drawing is still here.'}</strong>{chapter === 3 && stopRequested ? <span className="hfs-request-reply" role="status"><b aria-hidden="true">✓</b> Request understood. It keeps building.</span> : null}</div>
-      {chapter === 0 ? <button type="button" className="hfs-story-action" onClick={() => dispatch({ type: 'request-help' })}>Ask AI to help <span aria-hidden="true">→</span></button> : chapter === 1 ? <button type="button" className="hfs-story-action" onClick={() => choose(2)}>See what changes <span aria-hidden="true">→</span></button> : chapter === 2 || (chapter === 3 && !stopRequested) ? <button type="button" className="hfs-story-action hfs-stop-action" onClick={() => dispatch({ type: 'request-stop' })}><span aria-hidden="true">■</span> Ask it to stop</button> : chapter === 3 ? <button type="button" className="hfs-story-action" onClick={() => choose(4)}>See what follows <span aria-hidden="true">→</span></button> : null}
+    <div className="hfs-request-strip" data-final={chapter === CHAPTERS.length - 1}>
+      <div className="hfs-request-copy"><span>{chapter === 0 ? 'A morning like any other' : chapter === 1 ? 'Their request · imagined dialogue' : chapter === 2 ? 'Its goal' : chapter === 3 ? 'Their request · imagined dialogue' : 'No one left to come home'}</span><strong>{chapter === 0 ? 'A whole life in the little things.' : chapter === 1 ? '“Help us build a better world.”' : chapter === 2 ? 'More machines. Whatever the cost.' : chapter === 3 ? '“Stop. We need this world too.”' : 'The drawing is still here.'}</strong>{chapter === 3 && stopRequested ? <span className="hfs-request-reply" role="status"><b aria-hidden="true">✓</b> Request understood. It keeps building.</span> : null}{chapter === CHAPTERS.length - 1 ? <span className="hfs-future-open">This future is still unwritten.</span> : null}</div>
+      {chapter === 0 ? <button type="button" className="hfs-story-action" onClick={() => dispatch({ type: 'request-help' })}>Ask AI to help <span aria-hidden="true">→</span></button> : chapter === 1 ? <button type="button" className="hfs-story-action" onClick={() => choose(2)}>See what changes <span aria-hidden="true">→</span></button> : chapter === 2 || (chapter === 3 && !stopRequested) ? <button type="button" className="hfs-story-action hfs-stop-action" onClick={() => dispatch({ type: 'request-stop' })}><span aria-hidden="true">■</span> Ask it to stop</button> : chapter === 3 ? <button type="button" className="hfs-story-action" onClick={finishStory}>See what follows <span aria-hidden="true">→</span></button> : <a ref={finalAction} className="hfs-story-action hfs-musical-action" href={musicalHref}>Watch the musical <span aria-hidden="true">→</span></a>}
     </div>
     <div className="hfs-caption" aria-live={running ? 'off' : 'polite'} aria-atomic="true"><h2 id={`${id}-title`}>{current.title}</h2><p>{current.text}</p></div>
     <div className="hfs-transport">
       <div className="hfs-chapters" role="group" aria-label="Story chapters">{CHAPTERS.map((item, index) => <button key={item.label} type="button" onClick={() => choose(index)} aria-current={chapter === index ? 'step' : undefined} aria-label={`Chapter ${index + 1}: ${item.label}`} title={item.label}><span>{index + 1}</span><i aria-hidden="true"/></button>)}</div>
-      <div className="hfs-playback">{reducedMotion ? <span className="hfs-manual">Manual steps</span> : <button className="hfs-play" type="button" onClick={() => setMotionPaused(value => !value)} aria-label={motionPaused ? 'Play animation' : 'Pause animation'}><span aria-hidden="true">{motionPaused ? '▷' : 'Ⅱ'}</span>{motionPaused ? 'Play' : 'Pause'}</button>}<button className="hfs-arrow" type="button" aria-label="Previous story chapter" onClick={() => choose(chapter - 1)} disabled={chapter === 0}>←</button>{chapter === CHAPTERS.length - 1 ? <button className="hfs-arrow hfs-replay" type="button" aria-label="Replay story" title="Replay story" onClick={replay}>↺</button> : <button className="hfs-arrow" type="button" aria-label="Next story chapter" onClick={() => choose(chapter + 1)}>→</button>}</div>
+      <div className="hfs-playback">{reducedMotion ? <span className="hfs-manual">Manual steps</span> : <button className="hfs-play" type="button" onClick={() => setMotionPaused(value => !value)} aria-label="Illustration motion" aria-pressed={!motionPaused} title={motionPaused ? 'Turn illustration motion on' : 'Turn illustration motion off'}>Motion {motionPaused ? 'off' : 'on'}</button>}<button className="hfs-arrow" type="button" aria-label="Previous story chapter" onClick={() => choose(chapter - 1)} disabled={chapter === 0}>←</button>{chapter === CHAPTERS.length - 1 ? <button className="hfs-arrow hfs-replay" type="button" aria-label="Replay story" title="Replay story" onClick={replay}>↺</button> : <button className="hfs-arrow" type="button" aria-label="Next story chapter" onClick={() => choose(chapter + 1)}>→</button>}</div>
     </div>
     <p className="hfs-caveat">An illustration of the book’s concern, not a prediction.</p>
     <details className="hfs-details"><summary>What this story is saying <span aria-hidden="true">+</span></summary><div><p>The concern is about a future AI powerful enough to reshape the world, pursuing goals that do not include keeping humans alive and free. It needn’t hate us. Understanding what we want is different from acting on it.</p><p>“More machines” is an invented example of such a goal. This scene does not show that today’s AI can do this, or prove that this future will happen. Whether these systems will exist, how they would behave, and how we could keep control are contested questions.</p><p>Changing a request in this story would not establish that a real AI shares our values. The musical explores the book’s argument—and what people might choose before such a future exists.</p></div></details>

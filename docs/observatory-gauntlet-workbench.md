@@ -2026,3 +2026,27 @@ Critics and root rejected hidden mobile comparison scores, undefined routing/ide
 - Thirty-three fresh candidate route loads had no room fallback, horizontal document overflow or captured console errors. All 57 observed script/style/font assets returned 200 and matched built bytes. This inventory is not an exhaustive network trace. Final merged release, canonical checks and exact cleanup receipts are retained in `out/observatory-qa/ninety-second/`.
 
 Limits: no physical-device, independent novice-user or assistive-technology study. Hidden-document and reduced-motion behavior are source-reviewed where no runtime receipt exists. A passing route check does not establish every possible interaction. This is a verified increment, not a claim that the entire site or subject is complete.
+
+
+## Wave 93 — different plans, inspectable promises, and a return to the musical
+
+Three GPT-6.1 Sol builders and three fresh independent critics worked on the shared home handoff and two research exhibits, with an additional independent model witness. Critics inspected actual desktop/phone pixels against the direct-action clarity of The Evolution of Trust. The main landing and Observatory home change only the final story handoff; protected musical/cinema/audio/playback code is unchanged. No providers, paid calls, dependencies or hosted jobs changed.
+
+The vacuum exhibit exhaustively searches legal plans under two supplied rules. Both earn 6/6 on three floor-only practice rooms. A new plant separates their chosen actions: floor cleaning removes all three dirty patches, whereas collecting total dust takes the plant’s soil, empties the bin and cleans one patch (four units collected). Continuous movement, suction, bin contents and completed scores follow the computed plan. This is a hand-built planning example, not a learned optimizer, neural-training result or prevalence estimate. Exact search rules, ties and source sections remain optional.
+
+The letter exhibit follows an uploaded document through a translator to two declared stores. Its four fictional evidence packets distinguish a promise, missing records, a retained copy and timely deletion entries. A visitor can compare a claim about this letter with a claim about every upload. Accurate records and inventory completeness remain assumptions, not outputs. The source report’s selected auditing, traceability and claims–arguments–evidence sections are linked; no successful real audit or general safety guarantee is claimed.
+
+The home’s final scene keeps the child’s drawing and adds “This future is still unwritten” with a contextual Watch the musical link. Only choosing See what follows moves focus to that link; numbered chapters and timed transitions do not. Motion on/off describes illustration movement accurately.
+
+### Gauntlet corrections
+
+Review found a possible offscreen playback stall, overlapping archive/backup labels, low-contrast text inherited by the cream record card, a scope-insensitive SVG description and a slider exposing internal progress rather than elapsed hours. These were corrected and rebuilt. Source summaries were rewritten in plain language, preserving their limits. Both research previews remain playable in the collection. Final verification and release/cleanup receipts are retained under `out/observatory-qa/ninety-third/`.
+
+- Fresh isolated TypeScript/Vite build after merging disjoint upstream musical paths passes. All 33 focused pure tests pass. Existing protected-cinema and chunk-size warnings remain outside scope.
+- An independent witness checked 9,156 rooms, 165,320 legal plans, 718,756 states, 18,312 objective choices and 28,800 evidence combinations. Two explanation bugs involving a counterexample for another letter and a custom letter ID were fixed and regression-checked. The final witness has no findings.
+- Actual browser practice and plant plans match the model; Pause holds progress 0.062 across reads. On a 390px viewport, a Run click with the scene entirely above the viewport brings it back and advances progress. Full and compact collection exhibits work at 320px; 390px views also have no document overflow.
+- All four supplied evidence packets and both claim scopes were exercised. Keyboard End reaches hour 30 with meaningful slider value text, and the SVG explanation uses the active claim scope. The corrected record card has dark legible text on cream.
+- The explicit home finish action focuses its musical link; selecting a numbered chapter keeps focus on that button. The link is 44px tall at 320px and resolves correctly from both home routes.
+- Thirty-five fresh candidate route loads show no room fallback, horizontal document overflow or captured console errors. All 57 observed script/style/font assets return 200 and match the merged build bytes. This inventory is not a complete network trace. Canonical checks are retained separately.
+
+Limits: this is a construction increment, not comprehensive educational, scientific or accessibility acceptance. No physical-device or novice-user study was run. Hidden-document and reduced-motion paths are source-reviewed unless the receipt states an actual runtime check. No quizzes, private notes or durable learner progress were submitted. The broader goal remains active.

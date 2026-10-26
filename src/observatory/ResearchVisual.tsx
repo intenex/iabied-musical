@@ -41,6 +41,8 @@ import {AttentionQKLab} from './AttentionQKLab.tsx';
 import {ConcreteProblemsLab} from './ConcreteProblemsLab.tsx';
 import {InContextSchemingLab} from './InContextSchemingLab.tsx';
 import {SafetyReviewLab} from './SafetyReviewLab.tsx';
+import {LearnedPlannerLab} from './LearnedPlannerLab.tsx';
+import {VerificationEvidenceLab} from './VerificationEvidenceLab.tsx';
 import {useEffect,useId,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import type {ResearchStudy} from './research/types.ts';
 import {RESEARCH_VISUALS,REPORTED_COMPARISONS,featureVector,featureSum,percentageWidth,type VisualSpec} from './research-visual-model.ts';
@@ -245,6 +247,8 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='learned-optimization')return <LearnedPlannerLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
+ if(study.id==='verification-mechanisms')return <VerificationEvidenceLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='international-safety-2026')return <SafetyReviewLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='in-context-scheming')return <InContextSchemingLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='concrete-problems')return <ConcreteProblemsLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
