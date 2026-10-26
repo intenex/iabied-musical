@@ -63,6 +63,9 @@ const LEAN = 0.8;
 const PUSH = 0.05;
 /** how long a vignette's caption takes to stitch from its word (s) */
 const CAP_DUR = 0.42;
+/** IT draws itself in ink beside the old man and his cat from this word, over `dur` s (window 4: "Let what comes find
+ * us": the thing that comes, the film's inked IT, never stitched; bridge-panel FINDS_IT places it) */
+const IT_INK = { word: 'comes', dur: 1.1 } as const;
 /**
  * each vignette's view: panel-x centre and the frame's width in 16:9 (x, w16) and 9:16 (x9, w9), m. 9:16 frames ONE
  * vignette at a time, filling the width (its caption is wrapped narrow to match: bridge-panel.ts › CAP9); the first
@@ -80,7 +83,7 @@ const VIEW: Record<Vignette | 'speakB' | 'pubB' | 'findsB', { x: number; w16: nu
   pub: { x: 4.44, w16: 1.32, x9: 4.15, w9: 0.48 },
   pubB: { x: 4.6, w16: 1.08, x9: 4.71, w9: 0.5 },
   finds: { x: 5.46, w16: 1.32, x9: 5.18, w9: 0.5 },
-  findsB: { x: 5.46, w16: 1.32, x9: 5.71, w9: 0.44 },
+  findsB: { x: 5.46, w16: 1.32, x9: 5.79, w9: 0.5 },
 };
 /** the frame's top sits this far above the cloth's top edge (m) in 16:9 (negative: the upper border runs off the top) */
 const TOP16 = -0.035;
@@ -210,6 +213,8 @@ const section: CinemaSection = {
     }
     // 9:16 only: the caption's second half over the old man and his cat, as the lens arrives on "human"
     work.schedule('life.finds.human.cap', T.human - 0.25, T.human + CAP_DUR);
+    // IT (only ever ink) draws itself beside the old man and his cat on "what comes" (bridge-panel FINDS_IT)
+    work.schedule('life.it', T[IT_INK.word], T[IT_INK.word] + IT_INK.dur);
     needle = new Needle({ thread: WL.walnut, len: 0.042 });
     group.add(needle.group);
     labelShot = await LabelShot.create(cin, group);

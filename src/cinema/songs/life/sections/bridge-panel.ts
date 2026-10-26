@@ -2,6 +2,7 @@ import { WL } from '../palette.ts';
 import { SHARED, BRIDGE_COPY } from '../copy.ts';
 import { figure, pose, place, merge, asInk, tree, longTable, type StitchPlan, type P2, type Stitch } from '../../../heroes/wl-figures.ts';
 import { borderPlan, BORDER_PANEL } from '../../../heroes/wl-border.ts';
+import { layout as lastLayout, itDrawing } from '../../../heroes/wl-frame-art.ts';
 
 /**
  * PANEL 7 · ANY DAY (builder D, the bridge): "And when you've spoken up and done all you can do, live well!", in the
@@ -73,6 +74,16 @@ export const CAP9: Record<string, { x: number; w: number }> = {
 let PORTRAIT = false;
 
 const G = P7.ground;
+/**
+ * "Let what comes find us doing human things" (window 4, review-c 212-213: nothing in the vignette was the thing that
+ * comes, so HERE IT FINDS THEM had no IT): the last panel's IT, small, beside the old man and his cat at the panel's
+ * east end, only drawn in ink (the film's grammar: IT is never stitched; nobody's built it yet), its name on its
+ * scroll. x0/x1: its span (panel-local m), on the ground; `ink`: line widths × this (the last panel's are for an IT
+ * three and a half times the size, so its lines scaled down would vanish); ids 'life.it.*' (bridge.ts inks it on "comes": IT_INK)
+ */
+export const FINDS_IT = { x0: 5.865, x1: 5.99, ink: 3.2 };
+/** the kitchen dance's shelf of plates read as a shelf of balls over the couple (review-c): off, the pot alone */
+const KITCHEN_PLATES = false;
 const LW = 0.0022;
 
 // ---------------------------------------------------------------- small drawing helpers (the figures' idiom)
@@ -434,7 +445,8 @@ function finds(): StitchPlan {
   items.push(...shape('life.finds.desk.top', rect(5.04, G + 0.052, 5.13, G + 0.06), WL.oak, 0), stem('life.finds.desk.leg', [[5.05, G], [5.05, G + 0.052]], WL.oak), stem('life.finds.desk.leg', [[5.12, G], [5.12, G + 0.052]], WL.oak));
   items.push(...shape('life.finds.desk.book', rect(5.075, G + 0.06, 5.115, G + 0.066), WL.madder, 0));
   // two people dancing in a kitchen (a shelf of plates, a pot on the floor)
-  items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21));
+  if (KITCHEN_PLATES) items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21));
+  else items.push(...shelf('life.finds.kitchen', 5.2, 5.46, G + 0.21).filter((it) => it.id === 'life.finds.kitchen.pot'));
   items.push(...fig(5.28, { role: 'dad', id: 'life.finds.danceA', pose: { ...pose('walk', 0.3), arm: [1.5, 0.3], hand: 'open' }, seed: 92 }).plan.items);
   items.push(...fig(5.38, { role: 'mom', id: 'life.finds.danceB', pose: { ...pose('walk', 0.8), arm: [2.3, 0.2], hand: 'open', head: 0.12 }, facing: -1, seed: 93, colors: { tunic: WL.madder } }).plan.items);
   // an old man in his chair, and his cat
@@ -446,6 +458,30 @@ function finds(): StitchPlan {
     const [h1, h2] = halves(SHARED.panels.life.found, BRIDGE_COPY.findsSplitAfter);
     items.push(caption('life.finds.cap', h1, 0, 0), caption('life.finds.human.cap', h2, 0, 0));
   } else items.push(caption('life.finds.cap', SHARED.panels.life.found, P7.v.finds.x0, P7.v.finds.x1));
+  return { items };
+}
+
+/** IT in ink at the finds vignette's east end (FINDS_IT): the last panel's drawing (wl-frame-art itDrawing, cm),
+ * scaled onto Panel 7 standing on the ground; never stitched */
+function findsIt(): StitchPlan {
+  const L = lastLayout();
+  const d = itDrawing(L);
+  const s = (FINDS_IT.x1 - FINDS_IT.x0) / (L.it.x1 - L.it.x0);
+  const X = ([x, y]: [number, number]): P2 => [FINDS_IT.x0 + (x - L.it.x0) * s, G + (y - L.it.y0) * s];
+  const k = (s / 0.01) * FINDS_IT.ink; // the last panel's widths are for 0.01 m per cm
+  const items: Stitch[] = [];
+  const add = (strokes: [number, number][][], id: string, w: number) =>
+    strokes.filter((q) => q.length > 1).forEach((q, i) => items.push({ kind: 'ink', color: WL.ink, id: `life.it.${id}.${i}`, path: q.map(X), width: Math.max(0.0005, w * k) } as Stitch));
+  add([d.body], 'body', 0.0013);
+  add(d.folds, 'folds', 0.0009);
+  add(d.arms, 'arms', 0.001);
+  add(d.mask, 'mask', 0.0011);
+  add(d.eyes, 'eyes', 0.0007);
+  add(d.pupils.map(([x, y]) => [[x - 0.1 * L.k, y], [x + 0.1 * L.k, y]] as [number, number][]), 'pupils', 0.0028 * L.k);
+  add(d.scroll, 'scroll', 0.0008);
+  const cap = d.label.cap * s;
+  const [lx, ly] = X([d.label.x, d.label.y]);
+  items.push({ kind: 'text', text: SHARED.panels.last.it, box: { x: lx - cap * 1.2, y: ly - 0.001, w: cap * 2.4, h: cap * 1.15 }, style: 'ink', align: 'center', valign: 'bottom', maxCap: cap, color: WL.ink, width: Math.max(0.0007, 0.0018 * k), id: 'life.it.label' } as Stitch);
   return { items };
 }
 
@@ -487,6 +523,7 @@ export function panel7(portrait = false): StitchPlan {
   if (cached) return cached;
   PORTRAIT = portrait;
   const vign = [speak(), well(), bathe(), read(), tennis(), teach(), sing(), pub(), finds()];
+  const it = findsIt();
   // the designer's ink under the figures and props (not under the captions: their letters are drawn as they're
   // stitched)
   const ink = INK_UNDER ? asInk({ items: merge(...vign).items.filter((it) => it.kind !== 'text') }) : { items: [] };
@@ -496,7 +533,7 @@ export function panel7(portrait = false): StitchPlan {
     borderPlan({ band: 'upper', x0: 0, x1: P7.len, y0: 0.42, h: 0.08, specials: BORDER_PANEL.p7.upper }),
   );
   borders.items.forEach((it) => (it.id = `life.border.${it.id ?? ''}`));
-  const plan = sanitize(merge(ink, borders as StitchPlan, ...vign));
+  const plan = sanitize(merge(ink, borders as StitchPlan, ...vign, it));
   PLANS[key] = plan;
   PORTRAIT = false;
   return plan;
