@@ -1,0 +1,222 @@
+{
+ "mini-3d": [
+  [
+   1.567,
+   1.867,
+   "printout in"
+  ],
+  [
+   3.7,
+   4.0,
+   "printout out"
+  ],
+  [
+   13.967,
+   14.333,
+   "printout held hand-off"
+  ],
+  [
+   187.0,
+   187.3,
+   "printout in"
+  ]
+ ],
+ "world-3d": [
+  [
+   32.0,
+   32.267,
+   "poem slip in (32.1)"
+  ],
+  [
+   36.233,
+   36.5,
+   "poem slip out"
+  ],
+  [
+   94.3,
+   94.633,
+   "poem slip held hand-off"
+  ],
+  [
+   218.2,
+   218.5,
+   "night slip in"
+  ]
+ ],
+ "pc-3d": [
+  [
+   9.533,
+   9.8,
+   "printout in"
+  ],
+  [
+   13.9,
+   14.567,
+   "printout out, next in"
+  ],
+  [
+   20.933,
+   21.3,
+   "printout held hand-off"
+  ],
+  [
+   82.0,
+   82.267,
+   "printout held hand-off"
+  ]
+ ],
+ "gold-3d": [
+  [
+   3.967,
+   4.3,
+   "print slip held hand-off (4.17)"
+  ],
+  [
+   7.433,
+   7.733,
+   "print slip held hand-off (7.63)"
+  ],
+  [
+   16.033,
+   16.333,
+   "print slip out (16.2)"
+  ],
+  [
+   58.7,
+   59.067,
+   "banderole cross-section hand-off"
+  ],
+  [
+   186.433,
+   186.8,
+   "banderole held hand-off + rise (186.57-186.73)"
+  ]
+ ],
+ "alarm-3d": [
+  [
+   2.533,
+   2.8,
+   "title card in"
+  ],
+  [
+   14.267,
+   14.533,
+   "title card held hand-off"
+  ],
+  [
+   21.533,
+   21.833,
+   "lantern slide in"
+  ],
+  [
+   207.5,
+   207.867,
+   "slide to title card"
+  ]
+ ],
+ "ladder-3d": [
+  [
+   8.467,
+   8.733,
+   "enamel in (control: as landed)"
+  ],
+  [
+   17.433,
+   17.667,
+   "enamel held hand-off"
+  ],
+  [
+   68.633,
+   69.033,
+   "neon backer in"
+  ],
+  [
+   81.467,
+   81.7,
+   "neon held hand-off"
+  ],
+  [
+   87.6,
+   88.0,
+   "neon to gold neon"
+  ]
+ ],
+ "shut-3d": [
+  [
+   3.167,
+   3.433,
+   "print slip in"
+  ],
+  [
+   9.767,
+   10.033,
+   "print slip out"
+  ],
+  [
+   181.933,
+   182.233,
+   "print slip in (outro)"
+  ],
+  [
+   183.867,
+   184.133,
+   "print slip held hand-off"
+  ]
+ ],
+ "life-3d": [
+  [
+   16.8,
+   17.067,
+   "linen tape in"
+  ],
+  [
+   23.033,
+   23.3,
+   "linen tape out"
+  ],
+  [
+   58.067,
+   58.3,
+   "tape held hand-off"
+  ],
+  [
+   71.4,
+   71.8,
+   "tape to tape across a section change"
+  ]
+ ],
+ "try-3d": [
+  [
+   2.7,
+   2.9,
+   "red scrim out"
+  ],
+  [
+   10.333,
+   10.567,
+   "paper scrim in"
+  ],
+  [
+   23.2,
+   23.4,
+   "scrim cross-section"
+  ]
+ ],
+ "hopes-3d": [
+  [
+   2.933,
+   3.133,
+   "night scrim in"
+  ],
+  [
+   4.867,
+   5.033,
+   "scrim held hand-off"
+  ],
+  [
+   11.067,
+   11.267,
+   "scrim out"
+  ]
+ ]
+}
