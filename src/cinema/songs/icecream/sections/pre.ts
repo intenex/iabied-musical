@@ -59,6 +59,12 @@ const FLIP_DUR = 0.4;
  *  9:16 keeps `keep` of the landscape frame's width so both still fit */
 const TWO = { from: new THREE.Vector3(0.05, 0.1, 0.42), to: new THREE.Vector3(0.04, 0.095, 0.37), look: new THREE.Vector3(0.035, 0.07, -0.005), fov: 34 };
 const TWO_P = { from: new THREE.Vector3(0.045, 0.11, 0.46), to: new THREE.Vector3(0.04, 0.105, 0.42), look: new THREE.Vector3(0.04, 0.09, -0.005), keep: 0.68 };
+/** P2's cones: a framing from ~20° to the left (the cones in front, the card behind them on the right), so the cut
+ *  from P1's front-on wide reads as a cut; it was the same table from the same place, a jump cut (review-c). One slow
+ *  push from `from` to `to`. 16:9 is level and wide enough for the heart over the cones (a closer, lower try cut it off
+ *  at the frame's top) with the card's CARE row above the lyric line; 9:16 keeps `keep` of a `fov` landscape frame */
+const CONES = { from: new THREE.Vector3(-0.165, 0.113, 0.45), to: new THREE.Vector3(-0.15, 0.115, 0.42), look: new THREE.Vector3(0.0, 0.122, -0.02), fov: 32 };
+const CONES_P = { from: new THREE.Vector3(-0.11, 0.1, 0.38), to: new THREE.Vector3(-0.095, 0.1, 0.35), look: new THREE.Vector3(0.022, 0.13, -0.02), fov: 32, keep: 0.66 };
 /** focus racks from the card (KNOW) to the packet's fine print this long before "sweet" */
 const RACK_LEAD = 0.25;
 /** P1: the cut to the pour's framing lands this long before "(We" (the packet lifts on "just") */
@@ -156,11 +162,13 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft: number) {
     focus = lerp(pos.distanceTo(cardF), pos.distanceTo(packF), rack);
     if (out > 0.5) focus = pos.distanceTo(V3(-0.05, 0.08, -0.03));
   } else {
-    // the two cones: a slow push in; the heart pops above them on "love"; the card at the right
+    // the two cones, closer and lower, from the left: a slow push in; the heart pops above them on "love"; the card
+    // behind them at the right
     const e = minJerk(u);
-    pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.52, 0.45, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
-    tgt = P ? V3(0.01, 0.135, -0.02) : V3(0.015, 0.115, -0.02);
-    fov = fovFor(ctx, 30, P ? 0.72 : 0.62);
+    const C = P ? CONES_P : CONES;
+    pos = C.from.clone().lerp(C.to, e);
+    tgt = C.look.clone();
+    fov = P ? fovFor(ctx, CONES_P.fov, CONES_P.keep) : CONES.fov;
     ap = 0.0013;
     focus = pos.distanceTo(P_CONES.clone().add(V3(0, 0.12, 0)));
   }
