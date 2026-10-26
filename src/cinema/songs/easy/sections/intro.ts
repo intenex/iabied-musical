@@ -6,6 +6,7 @@ import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } f
 import { Style, TIMES, fc, di } from '../../../heroes/flapboard.ts';
 import { BOARD_BOT, BOARD_W, COLS, Sched, cellPos, colX, field, fieldPos, getWorld, poseHall, rowY, type World } from './ch-world.ts';
 import { chipAt } from './ch-chip.ts';
+import { glide } from './glide.ts';
 import { INTRO, SHARED } from '../copy.ts';
 
 /**
@@ -52,13 +53,22 @@ const SUB_AT = 12.9;
 /** shots: point until this long before "Some"; when until WHEN_END; drift until "Some" (2nd); slam until PUSH_AT; then the push-in */
 const POINT_LEAD = 0.3;
 const WHEN_END = 7.2;
-const PUSH_AT = 13.7;
+/** the push starts on the 3rd beat of the bar before verse 1 (13.28; it was 13.7: 0.4 s more for the push, see PUSH_EASE) */
+const PUSH_AT = 13.28;
 /**
- * the push ends PUSH_END_Z m from row 1's first STATUS flap, closing the distance in equal ratios (a smoothstep on the
- * log of the distance), so the flap grows at an even rate. It used to close it in equal metres on an ease-in-out
- * cubic: the last second grew and panned the flap as fast as a cut (72 px/frame; review-c, 2026-10-26)
+ * the push ends PUSH_END_Z m from row 1's first STATUS flap, closing the distance in equal ratios (on the log of the
+ * distance), so the flap grows at an even rate. Its speed eases up over the share PUSH_EASE[0] of the push and down
+ * over PUSH_EASE[1] (glide.ts). The lens lines up on the flap (a truck: its view stays square to the board) in the
+ * first PUSH_LINEUP s, on PUSH_LINEUP_EASE, while it is still far and the push is still slow, so the flap comes to
+ * the centre early and the rest is a straight push into it. It used to close the distance in equal metres on an
+ * ease-in-out cubic (the last second as fast as a cut; review-c, 2026-10-26), then in equal ratios on a smoothstep
+ * with the truck in step with the distance closed: the truck ran on to the end, when the lens was close, and the
+ * push peaked at 84 px/frame in 16:9, 124 in 9:16 (now 40 and 59; mv-01s, 2026-10-26)
  */
 const PUSH_END_Z = 0.42;
+const PUSH_EASE: [number, number] = [0.6, 0.15];
+const PUSH_LINEUP = 1.2;
+const PUSH_LINEUP_EASE: [number, number] = [0.2, 0.5];
 /** the HARD CALL chip right of STATUS in the drift: drawn from DETAILS_SHOW, lands at DETAILS_CHIP_AT */
 const DETAILS_SHOW = 8.7;
 const DETAILS_CHIP_AT = 8.75;
@@ -343,11 +353,12 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
     // push into row 1's STATUS: its first flap fills the frame
     const e = cellPos(0, COLS.status[0]);
     const u = seg(t, PUSH_AT, T.end);
-    const k = smooth(u);
+    const k = glide(u, ...PUSH_EASE);
     const s0 = slamPose(T, PUSH_AT, P);
     const z = Math.exp(lerp(Math.log(s0.pos.z), Math.log(PUSH_END_Z), k));
-    // the lens lines up on the flap in step with the distance closed, so the flap drifts to the centre as it grows
-    const kl = (s0.pos.z - z) / (s0.pos.z - PUSH_END_Z);
+    // the lens lines up on the flap early (PUSH_LINEUP), and never later than the distance it has closed
+    const kd = (s0.pos.z - z) / (s0.pos.z - PUSH_END_Z);
+    const kl = 1 - (1 - glide(seg(t, PUSH_AT, PUSH_AT + PUSH_LINEUP), ...PUSH_LINEUP_EASE)) * (1 - kd);
     pos = new THREE.Vector3(lerp(s0.pos.x, e.x, kl), lerp(s0.pos.y, e.y, kl), z);
     tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, kl), lerp(s0.tgt.y, e.y, kl), 0);
     fov = lerp(s0.fov, P ? 50 : 32, k);

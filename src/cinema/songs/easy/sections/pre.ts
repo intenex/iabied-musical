@@ -22,6 +22,7 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Dust } from '../../../dust.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
+import { glide } from './glide.ts';
 import { PRE, SHARED } from '../copy.ts';
 
 /**
@@ -85,15 +86,6 @@ const CRANE_RISE_AFTER = 0.0;
 const CRANE_LAND = 0.04;
 const CRANE_TURN_LEAD = 0.5;
 const CRANE_EASE = 0.2;
-/** a move's share done at u (0..1): its speed eases up over the first share a, holds, and eases down over the last a */
-function glide(u: number, a: number) {
-  const x = clamp01(u);
-  const vmax = 1 / (1 - a);
-  const ramp = (v: number) => vmax * (v / 2 - (a / (2 * Math.PI)) * Math.sin((Math.PI * v) / a));
-  if (x < a) return ramp(x);
-  if (x > 1 - a) return 1 - ramp(1 - x);
-  return vmax * (a / 2 + x - a);
-}
 
 // ---------------------------------------------------------------- timing (aligned words, matched by text)
 interface Times {

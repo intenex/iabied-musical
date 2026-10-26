@@ -11,6 +11,7 @@ import { buildFallShot } from './ch-fall.ts';
 import { buildPlanetShot } from './ch-planet.ts';
 import { SandStream } from './ch-sand.ts';
 import { chipAt } from './ch-chip.ts';
+import { glide } from './glide.ts';
 import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 
@@ -98,11 +99,18 @@ const LYRIC_BASE = { L: 56, P: 50 };
  */
 const CALL2_CH2_P_OFFSET: [number, number, number] = [2, 0, -0.8];
 /**
- * ch2's call3: the pull-back from the raking board to the front starts this long after the cut and runs to the
- * shot's end on a smoothstep (it was an ease-in-out cubic from 0.35 s, twice as fast in the middle: a swing that
- * smeared the board on "easy", review-c 2026-10-26)
+ * ch2's call3: the pull-back from the raking board to the front starts CALL3_CH2_LEAD s after the cut and runs to the
+ * shot's end. Its distance from the board grows on a glide (glide.ts, ramps CALL3_CH2_EASE), the share
+ * CALL3_CH2_RATIO of it in equal ratios and the rest in equal metres; its lens turns (a slerp of its direction, not
+ * an eased aim point) from the raking row to the board's centre on its own glide, CALL3_CH2_TURN_EASE (a short
+ * ease-in, a long settle). Tuned with the camera probe: it was a smoothstep in metres, 23 px/frame in 16:9 and 40 in
+ * 9:16 (before that an ease-in-out cubic from 0.35 s, twice as fast in the middle, review-c 2026-10-26); now 19 and
+ * 31 (mv-01s, 2026-10-26)
  */
 const CALL3_CH2_LEAD = 0.15;
+const CALL3_CH2_EASE = 0.2;
+const CALL3_CH2_RATIO = 0.5;
+const CALL3_CH2_TURN_EASE: [number, number] = [0.2, 0.5];
 /**
  * a line whose shot is one of these planet modes pre-rolls in that shot's own look from this long before its cut
  * (s), so it never shows in the board's look first (review-c, 2026-10-26: ch3's last "And I thought you should
@@ -739,15 +747,20 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.focus = c.pos.distanceTo(mix3(V3(xc, y, 0), V3(0, 9, 0), k));
         return c;
       }
-      const k = smooth(seg(t, sp.t0 + CALL3_CH2_LEAD, sp.t1));
-      const sx = -1;
-      const c: Cam = { pos: mix3(V3(lit.x - 2.2 * sx, lit.y + 0.4, 3.2), V3(sx * 3.0, 2.8, 37), k), tgt: mix3(lit.clone().add(V3(-0.6, 0.1, 0)), V3(0, 10.6, 0), k), fov: lerp(34, 44, k), ap: lerp(0.03, 0.02, k) };
-      if (v === 1) c.pos = mix3(V3(-8.5, 3.0, 5.0), V3(-5.5, 3.4, 35), k);
-      if (v === 1) c.tgt = mix3(V3(-4, 4.2, 0), V3(0, 10.8, 0), k);
-      if (P) {
-        c.pos.z += 14 * k;
-        c.fov += 16;
-      }
+      // ch2: the pull-back from the raking board to the front (see CALL3_CH2_LEAD)
+      const p0 = V3(-8.5, 3.0, 5.0);
+      const p1 = V3(-5.5, 3.4, P ? 49 : 35);
+      const a0 = V3(-4, 4.2, 0);
+      const a1 = V3(0, 10.8, 0);
+      const r = glide(seg(t, sp.t0 + CALL3_CH2_LEAD, sp.t1), CALL3_CH2_EASE);
+      const zk = lerp(lerp(p0.z, p1.z, r), Math.exp(lerp(Math.log(p0.z), Math.log(p1.z), r)), CALL3_CH2_RATIO);
+      const k = (zk - p0.z) / (p1.z - p0.z);
+      const pos = mix3(p0, p1, k);
+      const turn = glide(seg(t, sp.t0 + CALL3_CH2_LEAD, sp.t1), ...CALL3_CH2_TURN_EASE);
+      const d0 = a0.clone().sub(p0).normalize();
+      const q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(d0, a1.clone().sub(p1).normalize()), turn);
+      const tgt = pos.clone().addScaledVector(d0.applyQuaternion(q), lerp(a0.distanceTo(p0), a1.distanceTo(p1), turn));
+      const c: Cam = { pos, tgt, fov: lerp(34, 44, k) + (P ? 16 : 0), ap: lerp(0.03, 0.02, k) };
       c.focus = c.pos.distanceTo(mix3(lit, V3(0, 9, 0), k));
       return c;
     }
