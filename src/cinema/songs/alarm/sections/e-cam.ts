@@ -85,6 +85,10 @@ export const CARD_EXPOSURE = 0.92;
 export const CARD_GLOW = 0.25;
 /** leads: a cut lands this long before the word it serves */
 export const CUT = { quartet: 0.12, knob: 0.1, easel: 0.15, row: 0.15, pull: 0.15, tiny: 0.12, wide: 0.1 };
+/** F4 -> F5 is ONE camera: F5 starts exactly where F4 rests (no cut) and pushes in to the numbers card over
+ *  F5_PUSH s as the card flips. Round 3 (review-c 184.93): F5 cut to the same A TEENY CHANCE card ~1.3x closer from
+ *  nearly the same angle half a second before it flipped, a punch-in that read as a skipped frame */
+export const F5_PUSH = 1.4;
 /** F6a: the cut from the first pair of gauges (lead, ship) to the second (dose, radio) comes this long before "be" */
 export const ROW_CUT_LEAD = 0.04;
 /** the glide across the curtain's ads: arrive at each on a downbeat of the band's button (order and times) */
@@ -167,12 +171,14 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     S({ id: 'F3 box low', from: T.no2 - CUT.quartet, ap: 0.035, keys: [{ t: T.no2 - CUT.quartet, pos, tgt, fov: P ? 42 : 30 }, { t: T.just, pos: pos.clone().lerp(tgt, 0.05), tgt, fov: P ? 42 : 30 }] });
   }
   // F4 "Just a teeny chance...": the easel flips to A TEENY CHANCE; the burning stage beyond it
+  let f4End!: { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number };
   {
     const fov = P ? 50 : 30;
     const d = P ? distForW(0.84 / 0.62, fov, aspect) : distFor(1.08 / 0.58, fov);
     const tgt = P ? card.clone().add(V(0, -0.12, 0)) : card.clone().addScaledVector(sideE, 0.55).add(V(0, -0.06, 0));
     const pos = card.clone().addScaledVector(nE, d).addScaledVector(sideE, P ? 0.1 : 0.35).add(V(0, 0.08, 0));
-    S({ id: 'F4 easel teeny', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.just - CUT.easel, ap: 0.05, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
+    S({ id: 'F4 easel teeny', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.just - CUT.easel, ap: 0.05, keys: [{ t: T.just - CUT.easel, pos, tgt, fov, focus: card }, { t: T.say - CUT.easel, pos: pos.clone().lerp(card, 0.08), tgt, fov, focus: card }] });
+    f4End = { pos: pos.clone().lerp(card, 0.08), tgt: tgt.clone(), fov };
   }
   // F5 "Say ten percent...": the numbers card, close and held still so every speaker can be read
   {
@@ -180,7 +186,9 @@ export function shotsFor(st: EStage, P: boolean): Shot[] {
     const d = P ? distForW(0.84 / 0.9, fov, aspect) : distFor(1.08 / 0.74, fov);
     const tgt = card.clone().add(V(0, P ? -0.18 : -0.17, 0));
     const pos = card.clone().addScaledVector(nE, d).add(V(0, -0.05, 0));
-    S({ id: 'F5 easel numbers', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: T.say - CUT.easel, ap: 0.04, keys: [{ t: T.say - CUT.easel, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
+    // (no cut: it opens on F4's resting frame and pushes in, F5_PUSH)
+    const t5 = T.say - CUT.easel;
+    S({ id: 'F5 easel numbers', exposure: CARD_EXPOSURE, glow: CARD_GLOW, from: t5, ap: 0.04, keys: [{ t: t5, pos: f4End.pos, tgt: f4End.tgt, fov: f4End.fov, ap: 0.05, focus: card }, { t: t5 + F5_PUSH, pos, tgt, fov, focus: card }, { t: T.i2, pos: pos.clone().lerp(card, 0.03), tgt, fov, focus: card }] });
   }
   // F6a "I don't wanna be alarmin'": the row settles, gauge by gauge: hold on lead + ship, slide to dose + radio
   {

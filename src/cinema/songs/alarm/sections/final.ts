@@ -41,7 +41,8 @@ export const GRADE = { exposure: 0.82, bloom: 0.22, halation: 0.12 };
 export const SHUTTER_FAST = 0.25;
 /** where the sing-along sits per shot: 'low' by default; these shots move it (16:9 / 9:16 fractions of the height) */
 export const LYRIC = {
-  /** over the numbers card (F5) and the tiny card (F8a) the slide sits below the card */
+  /** over the numbers card (F5) and the tiny card (F8a) the slide sits below the card; F4 too, since F4 -> F5 is one
+   *  camera now (e-cam.ts F5_PUSH: the slide can't jump at a cut that isn't there) */
   card: { land: 0.885, port: 0.86 },
   /** the knob shot (F2): his hand and the gauge are low in the frame; the slide sits high */
   knob: { land: 0.13, port: 0.12 },
@@ -89,7 +90,7 @@ const section: CinemaSection = {
     if (!s) return { ...REEL };
     const P = ctx.cin.portrait;
     const id = camAt(shotsOf(s, P), t, t).id;
-    if (id.startsWith('F5') || id.startsWith('F8a')) return { ...REEL, place: P ? LYRIC.card.port : LYRIC.card.land };
+    if (id.startsWith('F4') || id.startsWith('F5') || id.startsWith('F8a')) return { ...REEL, place: P ? LYRIC.card.port : LYRIC.card.land };
     if (id.startsWith('F2')) return { ...REEL, place: P ? LYRIC.knob.port : LYRIC.knob.land };
     return { ...REEL, place: 'low' };
   },
