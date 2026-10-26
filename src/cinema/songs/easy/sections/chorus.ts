@@ -130,6 +130,13 @@ const COLLAPSE_CUT_LEAD = 0.45;
  * flashes a second in the frame's centre)
  */
 const ECHO1_RIFFLE_STYLE = Style.Easy;
+/**
+ * ch3's echo1 macro (one flap fills a quarter of the frame) riffles at the frame rate, so every frame catches each
+ * flap at the same point of its fall (photosensitivity, 2026-10-26: at 16-18 flips a second against 30 fps, every
+ * other frame caught a flap mid-fall, and the bottom-right quarter flashed 4 times a second in 16:9 and 5 in 9:16,
+ * 183.8-184.9; at 30 it is 1.5 and 2.5). Keep it at the film's fps
+ */
+const ECHO1_CH3_RATE = 30;
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -321,9 +328,10 @@ function buildProgs(W: World, T: CT): Progs {
   const eB = wt(e1, 'easy', eA + FB_NEXT.echoEasy, 1);
   const eC = wt(e1, 'call', eB + FB_NEXT.echoCall);
   const st = field(L, SI, 'status');
-  S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
-  S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
-  S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
+  const er = (r: number) => (v === 2 ? ECHO1_CH3_RATE : r);
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.075, lead: 0.32, rate: er(16), punch: 1.2 });
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.045, lead: 0.3, rate: er(18), punch: 1.2 });
+  S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.04, lead: 0.35, rate: er(18), punch: 1.3 });
 
   // ---- call2: every STATUS slams again, row by row, the SI row on "call"
   const easy2 = call(1, 'easy', T.start + FB_START.easy2);
