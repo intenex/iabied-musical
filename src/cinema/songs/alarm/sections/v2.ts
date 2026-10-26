@@ -67,8 +67,10 @@ const LOWER_AIM = 0.5;
 /** where No. 8 hangs when it's level with the deck (its drop from the davit heads, m) and how far it goes down after */
 const BOARD_DROP = 1.62;
 /** (r2: 6.5 m in ~1.6 s, on the undercranked clock, dropped the boat-relative camera in 18 fps jumps of up to 77 px a
- *  frame; now a slower, smooth descent: the hull slides up behind at a lifeboat's pace) */
-const DOWN_DROP = 2.4;
+ *  frame; now a slower, smooth descent: the hull slides up behind at a lifeboat's pace). (r3, mv-cam-d) 1.2 m within
+ *  the shot (CAM_SPAN.down), coming to rest on the cut to the gauge: 2.4 m over 1.6 s ran 0.6 s past the cut, so the
+ *  frame was still dropping at its fastest when it cut */
+const DOWN_DROP = 1.2;
 /** the split: the deck turned to recede from the lens, its rail on the frame's centre line (the matte line);
  *  past the rail, the dinghy on black water (x per aspect) */
 const SPLIT = { dolly: 1.6, cam: new THREE.Vector3(-0.3, 1.55, 0.8), look: new THREE.Vector3(-0.3, 1.2, -10), fov: 40, fovP: 60, deckAt: new THREE.Vector3(-0.15, 0, -10), dinghy: new THREE.Vector3(3.6, 0, -16), dinghyP: new THREE.Vector3(1.7, 0, -16) };
@@ -104,6 +106,15 @@ const BOARD_STEP = { walk: [-0.05, 0.5] as [number, number], step: 0.6, lift: 0.
 const RAIL_GAP: [number, number] = [-0.15, 1.15];
 /** the descent: the camera goes down with No. 8 (boat-relative), looking up past the lady to the rail where her friend waves */
 const DOWN_CAM = { pos: new THREE.Vector3(3.4, 0.9, 6.2), at: new THREE.Vector3(0.2, 2.6, 0.2), fov: 50, fovP: 66 };
+/** (r3, mv-cam-d) every camera move in v2 starts and ends at rest on its shot's cuts. Each span is [start, end] in s
+ *  from the shot's cut in and cut out (the cuts are keyed to words above). The probe on main (2026-10-26) found the
+ *  ship's pan running through both of its cuts (4.5 px a frame on its first and last frames, 16:9 and 9:16), the
+ *  rail arc starting on the cut at 6 / 8 px a frame, the pass's push cut off half done (3 / 7 px a frame) and the
+ *  descent cut at full speed into the gauge close-up (16 / 22 px a frame) */
+const CAM_SPAN = { ship: [0, 0] as [number, number], lower: [0, 0] as [number, number], rail: [0, 0.25] as [number, number], down: [0, 0.05] as [number, number] };
+/** (r3, mv-cam-d) the pass's settle push after the stamp lands on "tomorrow": how much nearer (fraction of the
+ *  distance), from "tomorrow" + PASS_PUSH.after to the cut (r2: 5 % running 0.3 s past the cut) */
+const PASS_PUSH = { amount: 0.03, after: 0.12 };
 /** the pass insert: camera distance (m) in each aspect */
 const PASS_DIST = { land: 0.24, port: 0.56 };
 /** the gauge close-up: distance in gauge heights */
@@ -425,7 +436,8 @@ const section: CinemaSection = {
     } else if (shot.id === 'down' || shot.id === 'sank') {
       // on the smooth clock: the camera rides down with the boat (a crane shot), so an undercranked step would jolt
       // the whole frame
-      drop = BOARD_DROP + DOWN_DROP * minJerk(seg(t, shot.t0 - 0.2, shot.t1 + 0.6));
+      const dn = shots.find((q) => q.id === 'down')!;
+      drop = BOARD_DROP + DOWN_DROP * minJerk(seg(t, dn.t0 + CAM_SPAN.down[0], dn.t1 + CAM_SPAN.down[1]));
       swing = 0.02 * Math.sin(tf * 4.1);
     }
     deck.update({ boatDrop: drop, boatSwing: swing, boatTilt: shot.id === 'lower' ? 0.03 * Math.sin(tf * 2.2) : 0 });
@@ -540,14 +552,14 @@ const section: CinemaSection = {
         saferCard.shoot(cin, { push: u * 0.6 });
         break;
       case 'ship': {
-        const k = move(t, shot.t0 - 0.4, shot.t1 + 0.6);
+        const k = move(t, shot.t0 + CAM_SPAN.ship[0], shot.t1 + CAM_SPAN.ship[1]);
         const at = P ? new THREE.Vector3().lerpVectors(SHIP_CAM.fromP, SHIP_CAM.toP, k) : new THREE.Vector3().lerpVectors(SHIP_CAM.from, SHIP_CAM.to, k);
         cin.shot(ship.group.localToWorld((P ? SHIP_CAM.posP : SHIP_CAM.pos).clone()), ship.group.localToWorld(at), { fov: P ? SHIP_CAM.fovP : SHIP_CAM.fov, focus: 400 * SHIP_SCALE, aperture: 0.08 });
         break;
       }
       case 'lower': {
         // a slow crane down at the rail, past the aft davit (foreground), following No. 6 down the black hull
-        const k = move(t, shot.t0 - 0.3, shot.t1 + 0.4);
+        const k = move(t, shot.t0 + CAM_SPAN.lower[0], shot.t1 + CAM_SPAN.lower[1]);
         const cam = new THREE.Vector3().lerpVectors(LOWER_CAM.from, LOWER_CAM.to, k);
         const aimY = 2.85 - DECK.boatHang - LOWER_DROP * minJerk(seg(t, T.lowering - 0.05, T.why - 0.1));
         const at = new THREE.Vector3(0.2, aimY * LOWER_AIM + 0.6, 0.5);
@@ -595,7 +607,7 @@ const section: CinemaSection = {
         break;
       }
       case 'rail': {
-        const k = move(t, shot.t0 - 0.2, shot.t1 + 0.4);
+        const k = move(t, shot.t0 + CAM_SPAN.rail[0], shot.t1 + CAM_SPAN.rail[1]);
         const cam = new THREE.Vector3().lerpVectors(RAIL_CAM.from, RAIL_CAM.to, k);
         const rk = minJerk(seg(t, T.millionaire - 0.35, T.millionaire + 0.15));
         const focus = RAIL_CAM.rack[0] + (RAIL_CAM.rack[1] - RAIL_CAM.rack[0]) * rk;
@@ -611,7 +623,7 @@ const section: CinemaSection = {
       }
       case 'pass': {
         // held still while the stamp comes down, then a gentle push
-        const d = (P ? PASS_DIST.port : PASS_DIST.land) * (1 - 0.05 * minJerk(seg(t, T.tomorrow + 0.12, shot.t1 + 0.3)));
+        const d = (P ? PASS_DIST.port : PASS_DIST.land) * (1 - PASS_PUSH.amount * minJerk(seg(t, T.tomorrow + PASS_PUSH.after, shot.t1)));
         // the ticket sits in the upper part of the frame, clear of the lyric slide
         const at = passStage.localToWorld(new THREE.Vector3(0, -d * 0.12, 0));
         cin.shot(at.clone().add(new THREE.Vector3(0, 0, d)), at, { fov: 34, focus: d, aperture: 0 });
