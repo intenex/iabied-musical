@@ -50,7 +50,7 @@ Light per shot: `SHOT_LIGHT` at the top of `intro.ts` (each shot's even fill, th
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
 | start → "Curse" | S1 PANELS | both curse panels held, then ONE slow eased push in to the SPEED row (lamp and plate), still for the last 0.4 s before the cut | `SHARED.curses.lamps` | `PANELS_PUSH` |
-| "Curse" → "Split" | S1b NAME | "Curse one." / "Speed." large over the soft SPEED lamp in a dimmed room; it strikes on "Speed." | – | `NAME_LEAD`, `NAME_SCALE`, `NAME_DIST`, `NAME_APERTURE`, `NAME_SAMPLES`, `NAME_LIGHTS`, `NAME_FILL`, `SPEED_LAG` |
+| "Curse" → "Split" | S1b NAME | "Curse one." / "Speed." large over the soft SPEED lamp in a dimmed room; it strikes on "Speed.": one soft catch, then a swell (photosensitivity: never a blinking strike when a lamp fills the frame; pc-room `softStrike`) | – | `NAME_LEAD`, `NAME_SCALE`, `NAME_DIST`, `NAME_APERTURE`, `NAME_SAMPLES`, `NAME_LIGHTS`, `NAME_FILL`, `SPEED_LAG`, `SPEED_STRIKE` |
 | "Split" → "every" | S2a ATOM | the operator's view of the CRT in its panel (RODS IN, the gauge beside): AN ATOM SPLITS, SPARKS | `PC_V1.chain` | `chainGen()` keys, `CHAIN_MAX`, `CHAIN_STRETCH` (a-crt) |
 | "every" → "millionth" | S2b CHAIN | square on, closer: EACH SPARK SPLITS ANOTHER ATOM | `PC_V1.chain.each` | – |
 | "millionth" → "one" | S2c STEPS | angled along the board: STEP n · n MILLIONTHS OF A SECOND | `PC_V1.chain.step/elapsed` | – |
@@ -219,7 +219,7 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 ### v3 shots (`sections/v3.ts`; shot = `shotAt()` by the frame's time; each cut is keyed to its line's first word)
 | time | shot | what's on screen | files | copy | constants (top of v3.ts unless noted) |
 |---|---|---|---|---|---|
-| 190.8 | S1 DUMB | REACTOR panel, four amber lamps steady; its tile's CAN'T THINK / CAN'T PLAN / CAN'T LIE light on think / plan / lie; held, then ONE slow move in to the two typed slips taped in its empty column, held (no handheld) | v3.ts, v3-slips.ts | V3.dumb | EMERGENCY_AT, PHRASE_RISE, SLIP_LAG, S1_MOVE; SLIP (v3-slips.ts; question and answer each on up to two lines) |
+| 190.8 | S1 DUMB | REACTOR panel, four amber lamps steady; its tile's CAN'T THINK / CAN'T PLAN / CAN'T LIE light on think / plan / lie; held, then ONE slow move in to the two typed slips taped in its empty column, held (no handheld) | v3.ts, v3-slips.ts | V3.dumb | EMERGENCY_AT, EMERGENCY_STRIKE (the emergency lamps catch once softly and swell: pc-room `softStrike`), PHRASE_RISE, SLIP_LAG, S1_MOVE; SLIP (v3-slips.ts; question and answer each on up to two lines) |
 | 198.4 | S2 POWER | across to the AI twin: it powers up in AI blue; CAN THINK / CAN PLAN / CAN LIE on "AI could do both" | v3.ts | SHARED.curses | POWER_RISE |
 | 200.9 / 204.5 / 217.6 / 223.6 | S3a / S4a / S5a / S6a | one row of the AI twin along its length: the lamp lights on the sung question, its WORSE tile clunks on (focus racks lamp → tile; the camera drifts once, no kick) | v3.ts | SHARED.curses | LAMP_LAG, WORSE_LAG, LAMP_RISE, AI_LAMP, LAMP_SHOT, LAMP_LYRIC |
 | 201.5 | S3b RACE | the CRT: SPARKS (v1's chain, STEPS) against AI CHIP (a clock band, SWITCHES 1,000 per step); SHOWN ABOUT A MILLION TIMES SLOWER, then 1,000 SWITCHES FOR EVERY SPARK STEP on "reaction" | v3-race.ts | V3.race | RACE (step, lead, ratio) |

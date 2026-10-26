@@ -37,6 +37,7 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   lights      0..1   the fluorescent master (default 1)
  *   tubes       per-tube 0..1 (× lights): a number, an array indexed like ROOM.tubes, or (i, tube) => v.
  *                      flickerOn(t, tStart, seed) gives a real fluorescent strike (blinks, then on).
+ *                      softStrike(t, tStart, s) is the calm one (one soft catch, then a swell) for a lamp that fills the frame.
  *   emergency   0..1   bulkhead emergency lamps (dim amber-red) for the dark room after the drop (default 0)
  *   alarm       0..1+  the red alarm beacons and a red wash (you pulse it; > 1 overdrives) (default 0)
  *   needles     per-meter 0..1 of scale for every generic meter on the board (default: each at its own idle
@@ -255,6 +256,18 @@ export function flickerOn(t: number, tStart: number, seed = 0) {
   }
   if (u > 0.7) return 0.55 + 0.45 * smooth((u - 0.7) / 0.4) + 0.06 * Math.sin(u * 377);
   return 0.04;
+}
+
+/** A calm strike for a lamp that fills much of the frame (photosensitivity, mv-flash 2026-10-26): flickerOn's three
+ *  blinks in 0.6 s read as 3.5 flashes a second when the lamp is most of the picture. Here the tube catches ONCE (a
+ *  soft ping to `ping` for `hold` s), sinks back to a faint `low` glow, and from `swellAt` s swells on over
+ *  `swellDur` s (eased): at most one flash, then a rise. */
+export type SoftStrike = { ping: number; hold: number; low: number; swellAt: number; swellDur: number };
+export function softStrike(t: number, tStart: number, s: SoftStrike) {
+  const u = t - tStart;
+  if (u < 0) return 0;
+  const on = s.low + (1 - s.low) * smooth((u - s.swellAt) / s.swellDur);
+  return u < s.hold ? Math.max(s.ping, on) : on;
 }
 
 export function mkCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {

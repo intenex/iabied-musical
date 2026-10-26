@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { ROOM as LOOK, MANUAL } from '../look.ts';
-import { PcRoom, ROOM, flickerOn, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
+import { PcRoom, ROOM, softStrike, mkCanvas, type RoomState } from '../../../heroes/pc-room.ts';
 import { FtHand } from '../../../heroes/ft-gap.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { v1Times, type V1Times } from './a-time.ts';
@@ -38,6 +38,10 @@ import { ANATOMY, boneOf } from '../../../heroes/ay-hand.ts';
 // ---------------------------------------------------------------- tweakables
 /** S1: the SPEED lamp strikes this long after "Speed." starts (s) */
 const SPEED_LAG = 0.02;
+/** S1b: how the SPEED lamp strikes on "Speed." (pc-room softStrike, times from the strike): it catches once softly,
+ *  sinks to a faint glow and swells on, so the name card (the lamp fills the frame) never strobes (mv-flash: the
+ *  fluorescent strike's three blinks were 3.5 flashes a second over the whole frame, 42.4-43.4) */
+const SPEED_STRIKE = { ping: 0.12, hold: 0.07, low: 0.05, swellAt: 0.2, swellDur: 0.5 };
 /** S1: both panels held, then ONE slow eased push in to the SPEED row (its lamp and plate): it starts `lead` s before
  *  the cut to the name card and takes `dur` s, so the camera is still for the last (lead − dur) s before the cut
  *  (mv-14: it used to step in on three kicks in 0.34 s snaps, with a spring settle and a sine drift: fidgety) */
@@ -137,7 +141,7 @@ function shotAt(t: number): Shot {
 /** the room at sub-frame time t; `ft` is the output frame's time (light switches on a cut key on it, so the cut frame
  *  never blends two light levels) */
 function state(t: number, ft = t): RoomState {
-  const speed = t < V.speed + SPEED_LAG ? 0 : flickerOn(t, V.speed + SPEED_LAG, 7) * 1.25;
+  const speed = softStrike(t, V.speed + SPEED_LAG, SPEED_STRIKE) * 1.25;
   const blink = Math.max(0, Math.min(1, (t - V.blink) / 0.1));
   return {
     reactor: { lamps: [speed, 0, 0, 0] },

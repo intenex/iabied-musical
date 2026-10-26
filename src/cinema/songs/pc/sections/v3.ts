@@ -4,7 +4,7 @@ import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash } from '../../../kit/anim.ts';
 import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { PcRoom, ROOM as RM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
+import { PcRoom, ROOM as RM, flickerOn, softStrike, type RoomState } from '../../../heroes/pc-room.ts';
 import { buildSet, type PcSet } from './hook-set.ts';
 import { ROOM, MANUAL } from '../look.ts';
 import { V3 } from '../copy.ts';
@@ -62,6 +62,9 @@ const camTrial = (D: { pos: THREE.Vector3; aim: THREE.Vector3; fov: number }) =>
 // ---------------------------------------------------------------- tweakables (seconds, metres; room = world)
 /** the emergency lamps strike this long after the section starts (black before: the drop ended in the dark) */
 const EMERGENCY_AT = 0.12;
+/** how the emergency lamps strike (pc-room softStrike): one soft catch, then a swell (mv-flash: the fluorescent
+ *  strike's three blinks lit the reactor panel 3.5 times a second in the 9:16 top-left, 190.97-191.97) */
+const EMERGENCY_STRIKE = { ping: 0.4, hold: 0.07, low: 0.05, swellAt: 0.25, swellDur: 0.5 };
 /** each AI lamp lights this long after its curse word; its WORSE tile this long after the lamp */
 const LAMP_LAG = 0.02;
 const WORSE_LAG = 0.32;
@@ -228,7 +231,7 @@ const curseTimes = (T: V3Times) => [T.speed, T.margins, T.feeds, T.complications
 
 // ---------------------------------------------------------------- the room's state (pure in t)
 function roomState(t: number, T: V3Times, ft: number): RoomState {
-  const em = flickerOn(t, T.start + EMERGENCY_AT, 7);
+  const em = softStrike(t, T.start + EMERGENCY_AT, EMERGENCY_STRIKE);
   const lampUp = (t0: number) => clamp01((t - t0) / LAMP_RISE);
   // strange: the AI's lamps stutter (deterministic), from "acting" until OFF
   const strange = seg(t, T.acting - 0.1, T.acting + 0.2) * (t < T.shut ? 1 : 0);
