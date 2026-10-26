@@ -21,6 +21,10 @@ import { TextbookPlate } from './v3-plate.ts';
 /** the slow creeps in on the studio shots (A, B1, B2, C1, C2, D1, F) ease in and out between their words (round 3:
  *  linear, each started and stopped on a corner: the probe's kink at 86.57) */
 const creep = (t: number, a: number, b: number) => smooth(seg(t, a, b));
+/** (r3, mv-cam-d) shot A's creep in (fraction of the way to its target). A starts with the section (≈86.55) and is cut
+ *  0.1 s before "What's", so its 10 % creep ran in 0.4 s and was cut at its fastest (5.8 / 8.9 px a frame, 16:9 /
+ *  9:16): A holds still, like the end of the chorus it continues */
+const A_CREEP = 0;
 
 /**
  * VERSE 3 · ≈85.9 → ≈106.2 · QUESTION THREE: THE SMALLEST FACTORY (builder C).
@@ -263,7 +267,7 @@ const section: CinemaSection = {
     switch (shot) {
       case 'A':
         c = camLerp('A', 'A', 0, P);
-        c.pos.lerp(c.tgt, creep(t, T.t0, T.whats) * 0.1);
+        c.pos.lerp(c.tgt, creep(t, T.t0, T.whats) * A_CREEP);
         break;
       case 'B1':
         c = camLerp('B1', 'B1', 0, P);

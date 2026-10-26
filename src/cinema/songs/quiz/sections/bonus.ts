@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hit, easeInOutCubic } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
-import { minJerk } from '../../../kit/motion.ts';
+import { minJerk, easeIO } from '../../../kit/motion.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, applyVerdictGrade, drawVerdict, buzzLamp } from '../../../heroes/qz-podium.ts';
@@ -61,6 +61,11 @@ const GROW_END = 0.25;
 const B2_MACRO_PUSH = 0.12;
 const B2_CUT = 0.05;
 const B2_RISE = 0.9;
+/** (r3, mv-cam-d) B2's tilt up after the growing crown: an ease shaped like the crown's surge (in at `pIn`, the
+ *  growth curve's power) that lands at rest on the cut to B3, aimed where the crown is at the cut. It followed the
+ *  crown itself (growAt), which surges until 0.25 s before "tons", so the tilt was at its fastest on the cut: 25 / 27
+ *  px a frame (16:9 / 9:16) */
+const B2_AIM = { pIn: 1.7, pOut: 2.4 };
 /** B5: the hostess at her lectern, the board above her (camera a → b, aim, lens) */
 const B5_CAM = {
   l: { a: new THREE.Vector3(-2.1, 1.65, 4.75), b: new THREE.Vector3(-2.3, 1.65, 4.45), tgt: new THREE.Vector3(-3.6, 2.1, -1.9), fov: 38 },
@@ -232,7 +237,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
       return { pos, tgt: top.clone().add(V(0.03, 0.03, 0)), fov: P ? 46 : 34, ap: 0.0025, focus: pos.distanceTo(top) };
     }
     const r = minJerk(seg(t, T.grows - B2_CUT, T.so));
-    const b = { pos: top.clone().add(P ? V(0.4, 0.7, 2.2) : V(0.55, 0.55, 1.7)).add(V(0, B2_RISE * r, 0.5 * r)), tgt: top.clone().add(V(0.05, 0.12 + 1.7 * g, 0)) };
+    const gAim = growAt(T.so - 0.05) * easeIO(seg(t, T.grows - B2_CUT, T.so - 0.05), B2_AIM.pIn, B2_AIM.pOut);
+    const b = { pos: top.clone().add(P ? V(0.4, 0.7, 2.2) : V(0.55, 0.55, 1.7)).add(V(0, B2_RISE * r, 0.5 * r)), tgt: top.clone().add(V(0.05, 0.12 + 1.7 * gAim, 0)) };
     return { pos: b.pos, tgt: b.tgt, fov: P ? 52 : 40, ap: 0.008, focus: b.pos.distanceTo(top.clone().add(V(0, 0.4 + 0.8 * g, 0))) };
   }
   if (s === 'B3') {
