@@ -90,8 +90,10 @@ const G2_AT = 0.85;
 const G3_AT = 1.65;
 /** G3: where the tally shot looks (offset from the tally's slot: its number wheels, letters landing behind) */
 const G3_AIM = new THREE.Vector3(0.0, 0.0, -0.03);
-/** G: the stamp pumps this many times a second over the pile */
-const PUMP_RATE = 7;
+/** G: the stamp pumps this many times a second over the pile: on the beat (the take's 143.6 bpm). (Round 3, a
+ *  photosensitivity fix: at 7 a second its frame and the lamp's glint on it strobed the middle of the frame at
+ *  4-4.5 flashes a second, over the limit of 3.) */
+const PUMP_RATE = 143.6 / 60;
 /** H: how far the last letter gets out of the tube (fraction of its length) */
 const LAST_OUT = 0.58;
 /** H: the tube's flap, pushed up by the last letter (0 shut .. 1 wide) */
@@ -134,8 +136,11 @@ const NO_FLASH = { amount: 0.04, tau: 0.09, bloom: 0.12 };
 const SHUTTER_HIT = 0.22;
 /** B, D, F: a shorter shutter for the slams and lifts */
 const SHUTTER_SLAM = 0.3;
-/** G: the flood's shutter (short, so the letters stay crisp) */
-const SHUTTER_FLOOD = 0.28;
+/** G: the flood's shutter (round 3: 0.28 kept every letter crisp and the churn flickered; a normal shutter
+ *  blurs the pour as a camera would, and evens out the frame-to-frame light) */
+const SHUTTER_FLOOD = 0.5;
+/** G: the flood's sub-frames: enough that the fast letters blur smoothly instead of as stepped copies */
+const SAMPLES_FLOOD = 16;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
 
@@ -686,6 +691,11 @@ const section: CinemaSection = {
     const s = shotAt(t);
     if (s === 'I' || s === 'J' || s === 'H') return { ...VOICES, place: P ? 0.8 : 'low', scale: 1.1 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
+
+  samples: (_ctx, t) => {
+    const s = shotAt(t);
+    return s === 'G1' || s === 'G2' || s === 'G3' ? SAMPLES_FLOOD : 8;
   },
 
   shutter: (ctx, t) => {
