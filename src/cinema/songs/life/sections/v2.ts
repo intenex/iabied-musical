@@ -69,7 +69,13 @@ const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.33, w: 1.3, h: 0.2 };
 const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
 const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
-const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
+/** THE DEAD (window 4, review-c: the dead were small grey shapes along the hem of a wide on the fallout, the tag cut
+ * at the frame's edge, in 9:16 never seen): the tag THE DEAD centred with the dead lying under it, near; 9:16 its own
+ * width (`R_DEAD_P.w` is the frame's, not scaled by PORTRAIT_W) so the tag is whole over two or three of the dead */
+const R_DEAD: Region = { panel: 'p2', x: 5.83, y: 0.095, w: 0.8, h: 0.2 };
+const R_DEAD_P: Region = { panel: 'p2', x: 5.83, y: 0.11, w: 0.36, h: 0.2 };
+/** …and where its centre sits down the tall frame (b-shot `top`; default 0.4): lower, so the hem lands just over the read-along */
+const R_DEAD_P_TOP = 0.52;
 /** close on WAR: from, to (pushing in). 16:9 starts on the whole caption (`R_WORD_A_L`: its centre and size, panel
  * m) so HERE COMES THE NUCLEAR WAR · AS ANYONE COULD SEE reads before the push onto WAR ("only wrong about one
  * thing"); round 3, mv-19e: from 0.46 m on WAR it cropped the line to "…AR·WAR / …SEE" */
@@ -185,7 +191,8 @@ const section: CinemaSection = {
       workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k >= 4 && k <= 6) {
       // THE FIRE, THE FALLOUT, THE DEAD: each held while its tag is stitched, a cut between
-      shootRegion(cin, k === 4 ? R_FIRE : k === 5 ? R_FALLOUT : R_DEAD, { ...SHOT, sideK: ANGLE.s4 });
+      const deadP = k === 6 && cin.portrait;
+      shootRegion(cin, k === 4 ? R_FIRE : k === 5 ? R_FALLOUT : deadP ? R_DEAD_P : R_DEAD, { ...SHOT, sideK: ANGLE.s4, portraitW: deadP ? 1 : undefined, top: deadP ? R_DEAD_P_TOP : undefined });
       workNeedle(1, w2, 'p2', 'war.tag', ft);
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
