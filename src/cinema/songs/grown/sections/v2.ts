@@ -60,6 +60,14 @@ const CUT_B_LEAD = 0.06;
 const LETTER_LEAD = 0.02;
 /** the helix's spin phase is zero at this time (seconds) */
 const HELIX_T0 = 84.4;
+/** shot C: after "will" the aim swings from the letters to the child over this window (seconds after "will"), on a
+ *  sine ease. It was 0.05-1.3 on a cubic: 60-73 px/frame for 7 frames around "baby", on a word with no hit (No. 03 r3) */
+const WILL_AIM_FROM = 0.05;
+const WILL_AIM_TO = 1.7;
+/** shot C: the camera pulls back from the crane into the wide over this window (seconds after "will"), on a sine ease
+ *  (it was a cubic, whose fastest frame is twice the sine's) */
+const WILL_PULL_FROM = 0.45;
+const WILL_PULL_TO = 1.7;
 /** sub-frames per frame */
 const SAMPLES = 12;
 /** the grade (constant through the verse) */
@@ -437,12 +445,12 @@ const section: CinemaSection = {
       // then settles into the wide as the child assembles
       const up = easeOutExpo(seg(t, tC, tC + 0.7));
       const camUp = camB.clone().addScaledVector(rf.N, 3.4 * up).addScaledVector(rf.T, -3.0 * up).addScaledVector(rf.B, 2.6 * up);
-      const pc = easeInOutCubic(seg(t, tC + 0.45, tC + 1.7));
+      const pc = 0.5 - 0.5 * Math.cos(Math.PI * seg(t, tC + WILL_PULL_FROM, tC + WILL_PULL_TO));
       const u2 = seg(t, tC + 1.5, tD);
       const camC = cin.portrait ? V3(lerp(9.0, 9.8, u2), lerp(2.6, 2.8, u2), lerp(24, 22, u2)) : V3(lerp(6.0, 7.2, u2), lerp(2.4, 2.6, u2), lerp(17.5, 15.6, u2));
       const tgtC = cin.portrait ? V3(lerp(10.4, 10.8, u2), 1.9, -1.4) : V3(lerp(8.8, 9.4, u2), 1.75, -1.4);
       cam = camUp.lerp(camC, pc);
-      tgt = lettersC.clone().lerp(tgtC, easeInOutCubic(seg(t, tC + 0.05, tC + 1.3)));
+      tgt = lettersC.clone().lerp(tgtC, 0.5 - 0.5 * Math.cos(Math.PI * seg(t, tC + WILL_AIM_FROM, tC + WILL_AIM_TO)));
       const e = pc;
       fov = pf(cin, lerp(30, 34, e));
       aperture = lerp(0.012, 0.06, e);
