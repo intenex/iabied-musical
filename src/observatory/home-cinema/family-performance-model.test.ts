@@ -71,6 +71,63 @@ test('recognition contracts the child before the embrace, and reaching transfers
   assert.equal(afterChecking.reach, 1);
 });
 
+test('comfort is an offered hand and a chosen response, with eyes leading each decision', () => {
+  const outside = pose(2, 1.13), checksChild = pose(2, 1.38), offers = pose(2, 1.96);
+  // The adult first leaves the distant event with the eyes. The head, spine
+  // and hand stay on their previous beat until that check has been made.
+  assert.deepEqual(checksChild.parent.head, outside.parent.head);
+  assert.deepEqual(checksChild.parentBody, outside.parentBody);
+  assert.ok(checksChild.parent.gaze[1] < outside.parent.gaze[1] - .01);
+  assert.equal(checksChild.parentOffer, 0);
+  assert.ok(offers.parentOffer > .2 && offers.parentOffer < .7);
+  assert.equal(offers.childReceive, 0);
+  assert.ok(offers.parent.head[2] < checksChild.parent.head[2] - .07);
+
+  const uncertain = pose(2, 1.55), watchesParent = pose(2, 1.82), decides = pose(2, 2.24), receives = pose(2, 2.72);
+  assert.deepEqual(watchesParent.child.head, uncertain.child.head);
+  assert.ok(watchesParent.child.gaze[0] < uncertain.child.gaze[0] - .003);
+  assert.ok(decides.child.head[1] < watchesParent.child.head[1] - .1);
+  assert.deepEqual(decides.childBody, uncertain.childBody);
+  assert.equal(decides.childReceive, 0);
+  assert.equal(decides.pencilPut, 1);
+  assert.ok(receives.childReceive > .3 && receives.childReceive < .7);
+  assert.ok(receives.childBody.waist[2] > decides.childBody.waist[2] + .1);
+  assert.ok(receives.parentOffer > receives.childReceive + .3);
+
+  // The receiving surface may continue to settle, but both hands must have
+  // arrived by the established contact fixture used by the actual rig tests.
+  const contact = pose(2, 3.3);
+  assert.equal(contact.parentOffer, 1);
+  assert.equal(contact.childReceive, 1);
+  assert.equal(contact.closeness, 1);
+  assert.equal(contact.comfortSettle, 0);
+});
+
+test('the shelter settles through separate exhales and carries continuously into the request', () => {
+  const arrival = pose(2, 3.52), adultExhales = pose(2, 3.70), childExhales = pose(2, 4.3), held = pose(2, 5.2);
+  const pitch = (body: typeof held.childBody) => body.waist[0] + body.chest[0];
+  assert.ok(pitch(adultExhales.parentBody) > pitch(arrival.parentBody));
+  assert.deepEqual(adultExhales.childBody, arrival.childBody);
+  assert.ok(pitch(childExhales.childBody) > pitch(adultExhales.childBody) + .02);
+  assert.ok(childExhales.child.lids < arrival.child.lids - .04);
+  assert.ok(childExhales.child.worry < arrival.child.worry - .08);
+  assert.ok(held.child.head[2] > .28 && held.parent.head[2] < -.16);
+  assert.ok(held.child.head[0] > arrival.child.head[0] + .03);
+  assert.ok(held.child.worry > .6 && held.parent.worry > .6);
+  assert.ok(held.child.smile < .2 && held.parent.smile < .2);
+  assert.equal(held.comfortSettle, 1);
+  for (const current of [arrival, adultExhales, childExhales, held]) {
+    assert.equal(current.parentOffer, 1);
+    assert.equal(current.childReceive, 1);
+    assert.equal(current.closeness, 1);
+  }
+  const requestStarts = pose(3, 0);
+  assert.deepEqual(requestStarts.parent, held.parent);
+  assert.deepEqual(requestStarts.child, held.child);
+  assert.deepEqual(requestStarts.parentBody, held.parentBody);
+  assert.deepEqual(requestStarts.childBody, held.childBody);
+});
+
 test('useful work gets shared attention while recognition precedes the protective move', () => {
   const tablet = pose(1, .9), eyesOutside = pose(1, 1), lookingOutside = pose(1, 2);
   assert.deepEqual(eyesOutside.parent.head, tablet.parent.head);
@@ -135,6 +192,9 @@ test('pausing, resizing and resuming preserve the exact performance, including a
     assert.ok(difference(pose(chapter, offset + .000001), selected) < .0001);
     if (chapter === 2 || chapter === 3) {
       assert.equal(selected.closeness, 1);
+      assert.equal(selected.parentOffer, 1);
+      assert.equal(selected.childReceive, 1);
+      assert.equal(selected.comfortSettle, 1);
       assert.equal(selected.pencilPut, 1);
       assert.equal(selected.pencilRelease, 1);
     }
@@ -158,7 +218,7 @@ test('every phrase is finite, bounded, continuous and settles without restarting
           assert.ok(face.lids >= .8 && face.lids <= 1.1);
           assert.ok(Math.abs(face.gaze[0]) <= .018 && Math.abs(face.gaze[1]) <= .010);
         }
-        for (const amount of [current.closeness, current.reach, current.pencilPut, current.pencilRelease]) assert.ok(amount >= 0 && amount <= 1);
+        for (const amount of [current.closeness, current.parentOffer, current.childReceive, current.comfortSettle, current.reach, current.pencilPut, current.pencilRelease]) assert.ok(amount >= 0 && amount <= 1);
         // Includes the fast, deliberately asymmetric blink, so a discontinuous
         // expression swap or a snap at a handoff would exceed this bound.
         assert.ok(difference(current, previous) < .19, `chapter ${chapter}, requested ${requested}, t=${elapsed}`);
@@ -175,6 +235,9 @@ test('every phrase is finite, bounded, continuous and settles without restarting
       assert.equal(a.drawingX, b.drawingX);
       assert.equal(a.drawingZ, b.drawingZ);
       assert.equal(a.closeness, b.closeness);
+      assert.equal(a.parentOffer, b.parentOffer);
+      assert.equal(a.childReceive, b.childReceive);
+      assert.equal(a.comfortSettle, b.comfortSettle);
       assert.equal(a.pencilPut, b.pencilPut);
       assert.equal(a.pencilRelease, b.pencilRelease);
       assert.equal(a.reach, b.reach);
@@ -198,6 +261,9 @@ test('the living hold breathes quietly and blinks sparsely without moving heads,
       assert.equal(current.drawingX, settled.drawingX);
       assert.equal(current.drawingZ, settled.drawingZ);
       assert.equal(current.closeness, settled.closeness);
+      assert.equal(current.parentOffer, settled.parentOffer);
+      assert.equal(current.childReceive, settled.childReceive);
+      assert.equal(current.comfortSettle, settled.comfortSettle);
       assert.equal(current.reach, settled.reach);
       const parentBlink = current.parent.blink > .2, childBlink = current.child.blink > .2;
       assert.ok(!(parentBlink && childBlink));

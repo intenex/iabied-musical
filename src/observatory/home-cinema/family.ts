@@ -196,6 +196,8 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   cuff.geometry.computeVertexNormals();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const center = new THREE.Vector3(), tangent = new THREE.Vector3(), n = new THREE.Vector3(), binormal = new THREE.Vector3(), lastSegment = new THREE.Vector3();
+  const joint = new THREE.Vector3(), jointTangent = new THREE.Vector3(), jointCenter = new THREE.Vector3(), jointDirection = new THREE.Vector3();
+  const startTangent = new THREE.Vector3(), endTangent = new THREE.Vector3();
   return {
     set(shoulder: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3, throughElbow = 0) {
       a.copy(shoulder); b.copy(elbow); c.copy(wrist);
@@ -205,13 +207,29 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
       // The original rest sleeve and both contact rings remain unchanged.
       b.multiplyScalar(1 + throughElbow).addScaledVector(a, -.5 * throughElbow).addScaledVector(c, -.5 * throughElbow);
       lastSegment.copy(c).sub(b);
+      joint.copy(elbow);
+      jointTangent.copy(c).sub(a).multiplyScalar(.21);
+      startTangent.copy(joint).sub(a).multiplyScalar(.86);
+      endTangent.copy(c).sub(joint).multiplyScalar(.86);
       for (let i = 0; i <= rings; i++) {
         const t = i / rings, q = 1 - t;
         center.copy(a).multiplyScalar(q * q).addScaledVector(b, 2 * q * t).addScaledVector(c, t * t);
-        tangent.copy(b).sub(a).multiplyScalar(q).addScaledVector(lastSegment, t).normalize();
+        tangent.copy(b).sub(a).multiplyScalar(q).addScaledVector(lastSegment, t).multiplyScalar(2);
+        if (throughElbow > 0) {
+          // Two smooth spans retain a real elbow and a quieter forearm. A
+          // single quadratic distributes the bend over the entire arm, making
+          // an extended protective sleeve read as one inflated horizontal bar.
+          const u = t < .5 ? t * 2 : (t - .5) * 2, u2 = u * u, u3 = u2 * u;
+          const from = t < .5 ? a : joint, to = t < .5 ? joint : c;
+          const fromTangent = t < .5 ? startTangent : jointTangent, toTangent = t < .5 ? jointTangent : endTangent;
+          jointCenter.copy(from).multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(fromTangent, u3 - 2 * u2 + u).addScaledVector(to, -2 * u3 + 3 * u2).addScaledVector(toTangent, u3 - u2);
+          jointDirection.copy(from).multiplyScalar(6 * u2 - 6 * u).addScaledVector(fromTangent, 3 * u2 - 4 * u + 1).addScaledVector(to, -6 * u2 + 6 * u).addScaledVector(toTangent, 3 * u2 - 2 * u).multiplyScalar(2);
+          center.lerp(jointCenter, throughElbow); tangent.lerp(jointDirection, throughElbow);
+        }
+        tangent.normalize();
         n.crossVectors(tangent, Math.abs(tangent.y) > .93 ? forward : up).normalize();
         binormal.crossVectors(tangent, n).normalize();
-        const taper = lerp(1.06, .60, smooth(t));
+        const taper = lerp(1.06, .60, smooth(t)) - throughElbow * .11 * Math.sin(Math.PI * t) ** 2;
         const clothEase = Math.sin(Math.PI * t) ** 2;
         const wrinkle = 1 + clothEase * .027 * Math.sin(t * 25 + .7) * Math.exp(-(((t - .64) / .25) ** 2));
         for (let j = 0; j <= sides; j++) {
@@ -249,12 +267,13 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   };
 }
 
-function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string, articulatePoint = false) {
+function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string, articulatePoint = false, articulateEmbrace = false) {
   const group = new THREE.Group(); group.name = name; group.scale.setScalar(size); parent.add(group);
   ellipsoid(group, [.046, .025, .067], material, 'Sculpted palm', [0, 0, .055]);
   ellipsoid(group, [.036, .026, .044], material, 'Wrist into palm', [0, 0, .008]);
   const lengths = [.087, .1, .093, .073];
   let movingIndex: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; target: Float32Array; nail: THREE.Mesh; restY: number; restZ: number; endZ: number } | undefined;
+  const receivingFingers: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; nail: THREE.Mesh; endY: number; endZ: number; side: number }[] = [];
   const pointTip = new THREE.Vector3();
   for (let i = 0; i < 4; i++) {
     const x = -.032 + i * .022;
@@ -268,6 +287,11 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
     const finger = tube(group, points, i === 3 ? .0095 : .0115, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
     roundedFinger(finger.geometry as THREE.TubeGeometry);
     const nail = ellipsoid(group, [.0084, .003, .010], shade, 'Tiny matte fingernail', [x, endY + .006, endZ - .009]);
+    if (articulateEmbrace) {
+      const geometry = finger.geometry as THREE.BufferGeometry, positions = geometry.attributes.position as THREE.BufferAttribute;
+      positions.setUsage(THREE.DynamicDrawUsage); finger.frustumCulled = false;
+      receivingFingers.push({ geometry, positions, base: new Float32Array(positions.array), nail, endY, endZ, side: i - 1.5 });
+    }
     if (i === 0) {
       pointTip.set(x - .002, -.006, z + .123);
       if (articulatePoint) {
@@ -287,8 +311,22 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
   }
   const thumbEnd: Point = pose === 'pinch' ? [-.022, -.013, .137] : pose === 'embrace' ? [-.055, -.018, .1] : [-.065, -.006, .1];
   tube(group, [[-.031, -.001, .027], [-.06, -.003, .058], [-.065, -.009, .083], thumbEnd], .012, material, 'Thumb · separate opposing digit', 9);
-  let previousPoint = 0;
+  let previousPoint = 0, previousOpen = 0;
   return { group, pointTip,
+    open(amount: number) {
+      const t = Number.isFinite(amount) ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
+      if (t === previousOpen) return;
+      previousOpen = t;
+      for (const { geometry, positions, base, nail, endY, endZ, side } of receivingFingers) {
+        for (let index = 0; index < positions.count; index++) {
+          const x = base[index * 3], y = base[index * 3 + 1], z = base[index * 3 + 2];
+          const bend = smooth((z - .094) / (endZ - .094));
+          positions.setXYZ(index, x + side * .003 * bend * t, y + .023 * bend * t, z + .006 * bend * t);
+        }
+        nail.position.set(-.032 + (side + 1.5) * .022 + side * .003 * t, endY + .006 + .023 * t, endZ - .009 + .006 * t);
+        positions.needsUpdate = true; geometry.computeVertexNormals();
+      }
+    },
     point(amount: number) {
       const t = Number.isFinite(amount) ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
       if (!movingIndex || t === previousPoint) return;
@@ -691,7 +729,7 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   const garment = new THREE.Group(); garment.name = `${prefix} · connected cloth`; garment.position.y = -hipY; waist.add(garment);
   const chest = new THREE.Group(); chest.name = `${prefix} · chest pivot`; chest.position.y = chestY - hipY; waist.add(chest);
   const upper = new THREE.Group(); upper.name = `${prefix} · neck and head attachments`; upper.position.y = -chestY; chest.add(upper);
-  torso(garment, child, child ? materials.childSweater : materials.sweater);
+  const bodyCloth = torso(garment, child, child ? materials.childSweater : materials.sweater);
   const neckY = child ? 1.57 : 1.81;
   ellipsoid(upper, child ? [.075, .09, .071] : [.095, .1, .086], child ? materials.childSkin : materials.skin, 'Neck', [0, neckY, 0]);
   const collar = mesh(garment, new THREE.TorusGeometry(child ? .083 : .116, child ? .014 : .013, 8, 40), child ? materials.childRib : materials.rib, 'Ribbed neckline', [0, child ? 1.548 : 1.765, .015]);
@@ -732,7 +770,25 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   upper.add(leftShoulder, rightShoulder);
   const receivingContact = new THREE.Object3D();
   receivingContact.name = child ? 'Child · protective palm contact' : 'Parent · child palm contact';
-  receivingContact.position.set(...(child ? [.20, 1.425, .083] : [.235, 1.34, .13]) as Point); upper.add(receivingContact);
+  const contactX = child ? .20 : .235, contactY = child ? 1.425 : 1.54;
+  const desiredContact = new THREE.Vector3(contactX, contactY, clothFront(child, contactX, contactY));
+  const receivingIndices = [0, 0, 0], receivingWeights = new THREE.Vector3();
+  const receivingTriangle = new THREE.Triangle(), contactSurface = new THREE.Vector3(), contactBarycentric = new THREE.Vector3();
+  const contactA = new THREE.Vector3(), contactB = new THREE.Vector3(), contactC = new THREE.Vector3();
+  const torsoPositions = bodyCloth.geometry.attributes.position, torsoIndices = bodyCloth.geometry.index!;
+  let nearestContact = Infinity;
+  for (let offset = 0; offset < torsoIndices.count; offset += 3) {
+    const ia = torsoIndices.getX(offset), ib = torsoIndices.getX(offset + 1), ic = torsoIndices.getX(offset + 2);
+    receivingTriangle.set(contactA.fromBufferAttribute(torsoPositions, ia), contactB.fromBufferAttribute(torsoPositions, ib), contactC.fromBufferAttribute(torsoPositions, ic));
+    if (receivingTriangle.getArea() < 1e-12) continue;
+    receivingTriangle.closestPointToPoint(desiredContact, contactSurface);
+    const distance = contactSurface.distanceToSquared(desiredContact);
+    if (distance >= nearestContact) continue;
+    nearestContact = distance;
+    receivingTriangle.getBarycoord(contactSurface, contactBarycentric);
+    receivingIndices[0] = ia; receivingIndices[1] = ib; receivingIndices[2] = ic; receivingWeights.copy(contactBarycentric);
+  }
+  upper.add(receivingContact);
 
   // The cloth bends continuously between the planted waist and the rigid
   // shoulder girdle. All cardigan details use the same field, including the
@@ -757,6 +813,8 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   const q = new THREE.Quaternion(), chestOrientation = new THREE.Quaternion(), headOrientation = new THREE.Quaternion();
   const point = new THREE.Vector3(), identity = new THREE.Quaternion(), desiredHead = new THREE.Euler();
   const attachmentMatrix = new THREE.Matrix4();
+  const contactNormal = new THREE.Vector3(), contactDirection = new THREE.Vector3(), contactAcross = new THREE.Vector3();
+  const contactBasis = new THREE.Matrix4(), contactNormalMatrix = new THREE.Matrix3();
   let lastChest = '';
   return { group, head, headPivot, leftShoulder, rightShoulder,
     body(pose: BodyPerformance, head: FacePerformance, breath: number) {
@@ -783,9 +841,29 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
       group.updateMatrix(); waist.updateMatrix(); chest.updateMatrix(); upper.updateMatrix();
       attachmentMatrix.copy(group.matrix).multiply(waist.matrix).multiply(chest.matrix).multiply(upper.matrix);
       group.updateMatrixWorld(true);
+      // Bind each receiving pad to the actual sweater surface. A chest-fixed
+      // point at the old low parent target drifted through the partly bending
+      // cardigan, and made the child's extended arm terminate at the waist.
+      contactSurface.fromBufferAttribute(torsoPositions, receivingIndices[0]).multiplyScalar(receivingWeights.x);
+      contactSurface.addScaledVector(contactA.fromBufferAttribute(torsoPositions, receivingIndices[1]), receivingWeights.y);
+      contactSurface.addScaledVector(contactB.fromBufferAttribute(torsoPositions, receivingIndices[2]), receivingWeights.z);
+      bodyCloth.localToWorld(contactSurface);
+      receivingContact.position.copy(upper.worldToLocal(contactSurface));
+      receivingTriangle.set(contactA.fromBufferAttribute(torsoPositions, receivingIndices[0]), contactB.fromBufferAttribute(torsoPositions, receivingIndices[1]), contactC.fromBufferAttribute(torsoPositions, receivingIndices[2]));
+      receivingTriangle.getNormal(contactNormal).applyMatrix3(contactNormalMatrix.getNormalMatrix(bodyCloth.matrixWorld)).normalize();
     },
     point(local: THREE.Vector3, target: THREE.Vector3) { return target.copy(local).applyMatrix4(attachmentMatrix); },
     contact(target: THREE.Vector3) { return target.copy(receivingContact.position).applyMatrix4(attachmentMatrix); },
+    contactOrientation(target: THREE.Quaternion, fingerDirection: THREE.Vector3) {
+      // Face the palm into the receiving fabric while fingers lie along it.
+      // A shortest-arc wrist turn alone leaves a down-facing hand cutting
+      // across the shoulder, even when its named pad hits the correct point.
+      contactDirection.copy(fingerDirection).applyQuaternion(chestOrientation);
+      contactDirection.addScaledVector(contactNormal, -contactDirection.dot(contactNormal)).normalize();
+      contactAcross.crossVectors(contactNormal, contactDirection).normalize();
+      contactDirection.crossVectors(contactAcross, contactNormal).normalize();
+      return target.setFromRotationMatrix(contactBasis.makeBasis(contactAcross, contactNormal, contactDirection));
+    },
     orientation(target: THREE.Quaternion) { return target.copy(chestOrientation); },
   };
 }
@@ -907,7 +985,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const childLeft = sleeve(people, materials.childSweater, .088, 'Child · left sleeve', materials.childRib);
   const childRight = sleeve(people, materials.childSweater, .088, 'Child · right sleeve', materials.childRib);
   const requestHand = createHomeRequestHand(people, materials.skin, materials.skinShade), pLeftHand = requestHand.group;
-  const { group: pRightHand } = hand(people, materials.skin, materials.skinShade, 1, 'embrace', 'Parent · protective right hand');
+  const protectiveHand = hand(people, materials.skin, materials.skinShade, 1, 'embrace', 'Parent · protective right hand', false, true), pRightHand = protectiveHand.group;
   const { group: cLeftHand } = hand(people, materials.childSkin, materials.childSkinShade, .74, 'rest', 'Child · left hand');
   const { group: cRightHand } = hand(people, materials.childSkin, materials.childSkinShade, .74, 'embrace', 'Child · seeking parent hand');
   const drawingGrip = new THREE.Group(); drawingGrip.name = 'Pencil and the hand holding it · one physical grip'; people.add(drawingGrip);
@@ -931,14 +1009,14 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const local = new THREE.Vector3(), shoulder = new THREE.Vector3(), elbow = new THREE.Vector3();
   const receivingPoint = new THREE.Vector3(), contactWrist = new THREE.Vector3(), palmOffset = new THREE.Vector3();
   const receivingQuaternion = new THREE.Quaternion(), contactQuaternion = new THREE.Quaternion(), restingQuaternion = new THREE.Quaternion();
-  const parentProtectiveQuaternion = new THREE.Quaternion().setFromUnitVectors(forward, new THREE.Vector3(-.55, -.32, -.05).normalize());
-  const childSeekingQuaternion = new THREE.Quaternion().setFromUnitVectors(forward, new THREE.Vector3(-.75, .40, -.15).normalize());
+  const protectiveFingerDirection = new THREE.Vector3(-.55, -.32, -.05), seekingFingerDirection = new THREE.Vector3(-.75, .40, -.15);
   const freeHandQuaternion = new THREE.Quaternion();
   let lastPose = '';
 
   function update(frame: FamilyFrame) {
     const performance = familyPerformance(frame);
     const { chapter, closeness } = performance;
+    const parentOffer = performance.parentOffer, childReceive = performance.childReceive, comfortSettle = performance.comfortSettle;
     const { stopRequested } = frame;
     // Chairs, pelvis, thighs and slippers remain planted. Protection is an
     // upper-body transfer of weight rather than sliding the whole seated rig.
@@ -974,31 +1052,43 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
 
     // The palm meets the child's moving shoulder, so their embrace stays in
     // contact through the final contraction and the request's weight shift.
-    child.contact(receivingPoint); child.orientation(receivingQuaternion);
-    contactQuaternion.copy(receivingQuaternion).multiply(parentProtectiveQuaternion);
+    child.contact(receivingPoint); child.contactOrientation(contactQuaternion, protectiveFingerDirection);
     palmOffset.copy(pPalm.position).applyQuaternion(contactQuaternion);
     contactWrist.copy(receivingPoint).sub(palmOffset);
-    pRightWrist.set(px + .57, 1.266, 1.04).lerp(contactWrist, closeness);
+    pRightWrist.set(px + .57, 1.266, 1.04).lerp(contactWrist, parentOffer);
+    // Clear the child's chest before crossing toward the receiving shoulder.
+    // The palm rises on a back-to-front arc, turns early, then descends with
+    // its lower pad already facing the contact instead of sweeping the front.
+    const offeringArc = Math.sin(Math.PI * parentOffer);
+    pRightWrist.x += .25 * offeringArc ** .7;
+    pRightWrist.y += .36 * offeringArc ** .55;
+    // Retraction leads the rising invitation. Delaying this depth change
+    // makes the high palm cross the child's chin before it clears the chest.
+    pRightWrist.z -= offeringArc ** .75;
     placeHand(pRightHand, pRightWrist, [.5, -.01, .65]);
-    restingQuaternion.copy(pRightHand.quaternion); pRightHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, closeness);
+    restingQuaternion.copy(pRightHand.quaternion); pRightHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, smooth(parentOffer / .62));
+    pRightHand.rotateX(-.72 * offeringArc);
+    // Keep a little release after arrival: fully curled fingertips otherwise
+    // press through the convex shoulder while the palm itself stays in place.
+    protectiveHand.open(lerp(.35 * parentOffer, 1, offeringArc * offeringArc));
     parent.point(parent.rightShoulder.position, shoulder);
     // The upper arm falls into a soft elbow in the gap, then the forearm
     // returns behind the child to the receiving shoulder. The former high
     // guide held the whole span almost level, like a rigid bar behind the head.
-    parent.point(local.set(lerp(.54, .84, closeness), lerp(1.34, 1.59, closeness), lerp(.39, .13, closeness)), elbow);
-    parentRight.set(shoulder, elbow, pRightWrist, closeness);
+    parent.point(local.set(lerp(.54, .73, parentOffer), lerp(1.34, 1.50 - .045 * comfortSettle, parentOffer), lerp(.39, -.015, parentOffer)), elbow);
+    parentRight.set(shoulder, elbow, pRightWrist, parentOffer);
 
-    parent.contact(receivingPoint); parent.orientation(receivingQuaternion);
-    contactQuaternion.copy(receivingQuaternion).multiply(childSeekingQuaternion);
+    parent.contact(receivingPoint); parent.contactOrientation(contactQuaternion, seekingFingerDirection);
     palmOffset.copy(cPalm.position).multiplyScalar(.74).applyQuaternion(contactQuaternion);
     contactWrist.copy(receivingPoint).sub(palmOffset);
-    cLeftWrist.set(cx - .17, 1.248, 1.065).lerp(contactWrist, closeness);
+    cLeftWrist.set(cx - .17, 1.248, 1.065).lerp(contactWrist, childReceive);
+    cLeftWrist.y += Math.sin(Math.PI * childReceive) * .075;
     placeHand(cLeftHand, cLeftWrist, [-.12, -.02, 1]);
-    restingQuaternion.copy(cLeftHand.quaternion); cLeftHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, closeness);
+    restingQuaternion.copy(cLeftHand.quaternion); cLeftHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, smooth(childReceive / .84));
     child.point(child.leftShoulder.position, shoulder);
-    child.point(local.set(lerp(-.35, -.45, closeness), 1.27, lerp(.35, .20, closeness)), elbow);
-    elbow.y = Math.max(elbow.y, Math.min(shoulder.y, cLeftWrist.y) - .09);
-    childLeft.set(shoulder, elbow, cLeftWrist);
+    child.point(local.set(lerp(-.35, -.45, childReceive), lerp(1.27, 1.17 - .018 * comfortSettle, childReceive), lerp(.35, .32, childReceive)), elbow);
+    elbow.y = Math.max(elbow.y, Math.min(shoulder.y, cLeftWrist.y) - lerp(.09, .17, childReceive));
+    childLeft.set(shoulder, elbow, cLeftWrist, childReceive);
 
     const puttingDown = chapter === 2 && performance.pencilPut < 1;
     drawingGrip.visible = chapter < 2 || puttingDown;

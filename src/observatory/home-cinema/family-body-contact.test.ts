@@ -364,3 +364,68 @@ test('pausing and resuming the same physical pose preserves every world matrix a
     }
   }
 });
+
+test('the protective hand clears the face and receiving chest on its approach and both palms meet real cloth after arrival', t => {
+  const family = makeFamily(); t.after(() => disposeFamily(family));
+  const protectiveHand = named(family.group, 'Parent · protective right hand');
+  const protectivePalm = meshNamed(protectiveHand, 'Sculpted palm');
+  const childCloth = meshNamed(family.group, 'Child · knitted sea-glass sweater');
+  const childUpper = named(family.group, 'Child · neck and head attachments');
+  const childReceiver = named(family.group, 'Child · protective palm contact');
+  const childFace = meshNamed(named(family.group, 'Child · seated body'), 'Continuous softly colored cheek, jaw and chin sculpture');
+  // A high route can clear the sweater while still brushing the mouth/chin.
+  // Inspect the closed face sculpture itself throughout the earlier invitation
+  // and crossing, independently of authored wrist or shoulder coordinates.
+  for (const elapsed of [1.68, 1.82, 1.90, 2.04, 2.24, 2.44, 2.64]) {
+    pose(family, 2, elapsed);
+    const positions = protectivePalm.geometry.attributes.position;
+    for (let index = 0; index < positions.count; index += 13) {
+      const point = new THREE.Vector3().fromBufferAttribute(positions, index).applyMatrix4(protectivePalm.matrixWorld);
+      const clearance = clothClearance(childFace, point);
+      assert.ok(clearance < -.025, `The approaching palm stays at least 25mm clear of actual child face triangles at t=${elapsed}; signed clearance=${clearance}`);
+    }
+    for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
+      const clearance = clothClearance(childFace, tubeTip(meshNamed(protectiveHand, name)));
+      assert.ok(clearance < -.025, `The approaching ${name} stays at least 25mm clear of actual child face triangles at t=${elapsed}; signed clearance=${clearance}`);
+    }
+  }
+  // Sample the real palm surface and rounded finger endpoints. The causal
+  // pre-contact window was the visible chest sweep in the former trajectory.
+  for (const elapsed of [2.04, 2.24, 2.44, 2.64]) {
+    pose(family, 2, elapsed);
+    const positions = protectivePalm.geometry.attributes.position;
+    for (let index = 0; index < positions.count; index += 13) {
+      const point = new THREE.Vector3().fromBufferAttribute(positions, index).applyMatrix4(protectivePalm.matrixWorld);
+      const clearance = clothClearance(childCloth, point);
+      assert.ok(clearance < -.009, `The approaching palm stays clear of actual child cloth at t=${elapsed}; signed clearance=${clearance}`);
+    }
+    for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
+      const clearance = clothClearance(childCloth, tubeTip(meshNamed(protectiveHand, name)));
+      assert.ok(clearance < -.009, `The rounded ${name} clears the child's chest at t=${elapsed}; signed clearance=${clearance}`);
+    }
+    // Once the palm crosses into the child's lateral corridor, its physical
+    // pad has already gone behind and above the receiving shoulder.
+    if (elapsed >= 2.24) {
+      const pad = childUpper.worldToLocal(new THREE.Vector3(0, -.023, .075).applyMatrix4(protectiveHand.matrixWorld));
+      const receiver = childUpper.worldToLocal(childReceiver.getWorldPosition(new THREE.Vector3()));
+      assert.ok(pad.y > receiver.y + .055 && pad.z < receiver.z - .045, `The actual lower palm passes above and behind the receiving shoulder at t=${elapsed}: ${pad.clone().sub(receiver).toArray()}`);
+    }
+  }
+  const contacts = [
+    { hand: protectiveHand, receiver: childReceiver, cloth: childCloth, clearance: .018 },
+    { hand: named(family.group, 'Child · left hand'), receiver: named(family.group, 'Parent · child palm contact'), cloth: meshNamed(family.group, 'Parent · shaped ochre cardigan'), clearance: .012 },
+  ];
+  for (const [chapter, elapsed] of [[2, 3.3], [2, 3.8], [2, 4.2], [2, 5.8], [3, 0], [3, 1.85], [3, 2.6], [3, 5.8]]) {
+    pose(family, chapter, elapsed, { stopRequested: chapter === 3, requestElapsed: Math.max(0, elapsed - 2) });
+    for (const { hand, receiver, cloth, clearance } of contacts) {
+      const surface = receiver.getWorldPosition(new THREE.Vector3());
+      assert.ok(Math.abs(clothClearance(cloth, surface)) < 2e-6, `${receiver.name} lies on the actual deformed cloth triangles in chapter ${chapter}, t=${elapsed}`);
+      const palm = meshNamed(hand, 'Sculpted palm');
+      assert.ok(clothClearance(cloth, palm.getWorldPosition(new THREE.Vector3())) < -clearance, `${hand.name} keeps its real palm outside the receiving garment`);
+      for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
+        const tipClearance = clothClearance(cloth, tubeTip(meshNamed(hand, name)));
+        assert.ok(tipClearance < -.002, `${hand.name} ${name} remains more than 2mm outside actual receiving cloth in chapter ${chapter}, t=${elapsed}; signed clearance=${tipClearance}`);
+      }
+    }
+  }
+});
