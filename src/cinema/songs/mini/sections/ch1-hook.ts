@@ -72,6 +72,10 @@ const SCREEN_ORB = { x: 195, y: 372, r: 74 };
  *  `end` = the camera's distance on the phone at the end (x ORB_CAM). (A min-jerk ease from 0.95 s before "(mini)"
  *  peaked at ~18 % a frame, a snap: now ~8 %.) */
 const SHRINK = { lead: 0.3, open: 0.08, tail: 0.1, ramp: 0.2, end: 0.92 };
+/** ORB/TOOL: the phone's status bar (2:14 AM ... LTE) is off while the big orb fills the frame: the ball refracted it into
+ *  a stretched, doubled strip across its middle that smeared as the orb squashed on "(mini)" (59.9-60.2, 119.4-119.7).
+ *  It fades back in over this share of the shrink (the orb small on the glass), so the pocket's phone has it. */
+const ORB_STATUS_IN: [number, number] = [0.7, 1];
 /** an even move with soft ramps: progress 0..1 at a constant speed between cosine ease-in and ease-out ramps, each
  *  `r` of the time */
 function cruise(u: number, r: number) {
@@ -240,9 +244,9 @@ function litAt(T: HookTimes, cfg: HookCfg, t: number) {
 }
 
 // ---------------------------------------------------------------- the screens
-function drawOrbScreen(c: CanvasRenderingContext2D, t: number, breath: number, hide3d: number) {
+function drawOrbScreen(c: CanvasRenderingContext2D, t: number, breath: number, hide3d: number, bar: number) {
   wallpaper(c, { x: 0, y: 0, w: UI.w, h: UI.h }, t, { glow: 0.9, orbAt: [SCREEN_ORB.x / UI.w, SCREEN_ORB.y / UI.h] });
-  statusBar(c, UI.w, {});
+  if (bar > 0) statusBar(c, UI.w, { alpha: bar });
   drawOrb(c, SCREEN_ORB.x, SCREEN_ORB.y, SCREEN_ORB.r * (1 + 0.04 * breath), { t, breath, halo: 1 });
   c.save();
   c.globalAlpha = hide3d;
@@ -354,7 +358,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       if (shot === 'ORB' || shot === 'POCKET' || shot === 'TOOL') {
         const c = chorusState(T, t);
         const hide = shot === 'ORB' ? smooth(seg(c.orb.shrink, 0.7, 1)) : 1;
-        phone.screen.draw = (g, tt) => drawOrbScreen(g, tt, breath, hide);
+        const bar = shot === 'POCKET' ? 1 : shot === 'TOOL' ? 0 : smooth(seg(c.orb.shrink, ORB_STATUS_IN[0], ORB_STATUS_IN[1]));
+        phone.screen.draw = (g, tt) => drawOrbScreen(g, tt, breath, hide, bar);
       } else if (shot === 'CHIP') {
         phone.screen.draw = (g, tt) => drawChipScreen(g, tt, T, cfg, st);
       } else {
