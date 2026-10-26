@@ -118,6 +118,50 @@ function clothClearance(torso: Mesh, worldPoint: THREE.Vector3) {
   return nearest * (crossings % 2 === 1 ? 1 : -1);
 }
 
+// A face now has real orbital and oral orifices, so a single parity ray can
+// leave an opening and misclassify an outside point. Sum oriented solid angles
+// over every actual skin patch instead. The winding witness is checked against
+// known inside/outside probes in each pose; minimum distance additionally uses
+// the actual exposed corneal and oral-lining triangles, never imaginary caps.
+function faceClearanceWitness(face: THREE.Object3D) {
+  const skinNames = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum']);
+  const liningNames = new Set(['Almond sclera following the face', 'Small changing smile aperture', 'A glimpse of the upper teeth']);
+  const inverse = face.matrixWorld.clone().invert(), transform = new THREE.Matrix4();
+  const triangles: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; skin: boolean }[] = [];
+  face.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || !object.visible || (!skinNames.has(object.name) && !liningNames.has(object.name))) return;
+    const positions = object.geometry.attributes.position, index = object.geometry.index;
+    assert.ok(index);
+    transform.multiplyMatrices(inverse, object.matrixWorld);
+    for (let offset = 0; offset < index.count; offset += 3) {
+      const a = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset)).applyMatrix4(transform);
+      const b = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset + 1)).applyMatrix4(transform);
+      const c = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset + 2)).applyMatrix4(transform);
+      if (new THREE.Triangle(a, b, c).getArea() > 1e-12) triangles.push({ a, b, c, skin: skinNames.has(object.name) });
+    }
+  });
+  const triangle = new THREE.Triangle(), closest = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cross = new THREE.Vector3();
+  const local = (point: THREE.Vector3) => {
+    let nearest = Infinity, angle = 0;
+    for (const surface of triangles) {
+      triangle.set(surface.a, surface.b, surface.c).closestPointToPoint(point, closest);
+      nearest = Math.min(nearest, point.distanceTo(closest));
+      if (!surface.skin) continue;
+      a.copy(surface.a).sub(point); b.copy(surface.b).sub(point); c.copy(surface.c).sub(point);
+      const la = a.length(), lb = b.length(), lc = c.length();
+      angle += 2 * Math.atan2(a.dot(cross.crossVectors(b, c)), la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb);
+    }
+    const winding = Math.abs(angle / (4 * Math.PI));
+    assert.ok(Number.isFinite(nearest) && Number.isFinite(winding));
+    return { winding, clearance: nearest * (winding > .5 ? 1 : -1) };
+  };
+  assert.ok(local(new THREE.Vector3()).winding > .85, 'the facial origin is solidly inside its actual skin shell');
+  for (const point of [[-.55, 0, 0], [.55, 0, 0], [0, 0, -.55], [0, 0, .55], [0, -.55, 0]]) {
+    assert.ok(local(new THREE.Vector3(...point as [number, number, number])).winding < .10, 'a known exterior probe remains outside the open facial shell');
+  }
+  return (worldPoint: THREE.Vector3) => local(worldPoint.clone().applyMatrix4(inverse)).clearance;
+}
+
 function tubeTip(tube: Mesh) {
   assert.ok(tube.geometry instanceof THREE.TubeGeometry);
   const { radialSegments, tubularSegments } = tube.geometry.parameters;
@@ -372,20 +416,21 @@ test('the protective hand clears the face and receiving chest on its approach an
   const childCloth = meshNamed(family.group, 'Child · knitted sea-glass sweater');
   const childUpper = named(family.group, 'Child · neck and head attachments');
   const childReceiver = named(family.group, 'Child · protective palm contact');
-  const childFace = meshNamed(named(family.group, 'Child · seated body'), 'Continuous softly colored cheek, jaw and chin sculpture');
+  const childFace = named(family.group, 'Child · face and eye line');
   // A high route can clear the sweater while still brushing the mouth/chin.
-  // Inspect the closed face sculpture itself throughout the earlier invitation
+  // Inspect the complete actual face surface throughout the earlier invitation
   // and crossing, independently of authored wrist or shoulder coordinates.
   for (const elapsed of [1.68, 1.82, 1.90, 2.04, 2.24, 2.44, 2.64]) {
     pose(family, 2, elapsed);
+    const faceClearance = faceClearanceWitness(childFace);
     const positions = protectivePalm.geometry.attributes.position;
     for (let index = 0; index < positions.count; index += 13) {
       const point = new THREE.Vector3().fromBufferAttribute(positions, index).applyMatrix4(protectivePalm.matrixWorld);
-      const clearance = clothClearance(childFace, point);
+      const clearance = faceClearance(point);
       assert.ok(clearance < -.025, `The approaching palm stays at least 25mm clear of actual child face triangles at t=${elapsed}; signed clearance=${clearance}`);
     }
     for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
-      const clearance = clothClearance(childFace, tubeTip(meshNamed(protectiveHand, name)));
+      const clearance = faceClearance(tubeTip(meshNamed(protectiveHand, name)));
       assert.ok(clearance < -.025, `The approaching ${name} stays at least 25mm clear of actual child face triangles at t=${elapsed}; signed clearance=${clearance}`);
     }
   }

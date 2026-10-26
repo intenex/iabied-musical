@@ -1,0 +1,432 @@
+import * as THREE from 'three';
+import { familyEyeTexture, type familyMaterials } from './family-materials.ts';
+import type { FacePerformance } from './family-performance-model.ts';
+
+type Materials = ReturnType<typeof familyMaterials>;
+type Point = [number, number, number];
+type Expression = Pick<FacePerformance, 'smile' | 'worry' | 'aperture' | 'lids' | 'blink'> & Partial<Pick<FacePerformance, 'jawOpen' | 'cheekRaise' | 'lipPress' | 'mouthCorners' | 'browInner' | 'browOuter'>>;
+const clamp = THREE.MathUtils.clamp;
+const smooth = (v: number) => { const t = clamp(v, 0, 1); return t * t * (3 - 2 * t); };
+const field = (x: number, y: number, cx: number, cy: number, wx: number, wy: number) => Math.exp(-(((x - cx) / wx) ** 2) - ((y - cy) / wy) ** 2);
+
+/** Independent homepage sculpt. All points, including lip and orbital borders,
+ * pass through this same anatomical deformation; no accumulated frame deltas. */
+export function familyFaceSculpt(child: boolean) {
+  const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
+  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .062 : .064;
+  const eyeX = .108, eyeY = .030, eyeRadius = child ? .150 : .170;
+  const top = child ? .048 : .040, bottom = child ? .031 : .027, rimClearance = .0002;
+  const shape = (value: number, knots: readonly (readonly [number, number])[]) => {
+    const t = clamp(value, knots[0][0], knots[knots.length - 1][0]);
+    let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++;
+    const a = knots[i], b = knots[i + 1], before = knots[Math.max(0, i - 1)], after = knots[Math.min(knots.length - 1, i + 2)];
+    const u = (t - a[0]) / (b[0] - a[0]), span = b[0] - a[0];
+    const da = (b[1] - before[1]) / (b[0] - before[0]);
+    const db = i === knots.length - 2 && b[0] === 0 ? 0 : (after[1] - a[1]) / (after[0] - a[0]);
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * a[1] + (u ** 3 - 2 * u ** 2 + u) * span * da + (-2 * u ** 3 + 3 * u ** 2) * b[1] + (u ** 3 - u ** 2) * span * db;
+  };
+  const width = (y: number) => y >= 0 ? rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rx * shape(y / lower, [[-1, 0], [-.94, .28], [-.82, child ? .59 : .56], [-.65, child ? .79 : .77], [-.43, .93], [-.20, 1.008], [0, 1]]);
+  const depth = (y: number) => y >= 0 ? rz * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rz * shape(y / lower, [[-1, 0], [-.92, .38], [-.76, .66], [-.57, .83], [-.30, .96], [0, 1]]);
+  const base = (x: number, y: number) => {
+    const w = Math.max(.0001, width(y)), u = clamp(x / w, -1, 1), front = Math.sqrt(Math.max(0, 1 - u * u));
+    // A broad facial mask has an upper-face plane, cheek shelf, muzzle and
+    // distinct mandibular return. It is not an ellipsoid displaced at the lips.
+    const planeExponent = THREE.MathUtils.lerp(3.4, 2, smooth((y - .105) / .10));
+    const plane = depth(y) * Math.max(0, 1 - Math.abs(u) ** planeExponent) ** .52;
+    const sculpt = (child ? .010 : .006) * field(x, y, 0, .002, .043, .065)
+      + (child ? .025 : .010) * field(x, y, 0, -.046, .054, .035)
+      + (child ? .009 : .0045) * (field(x, y, -.030, -.065, .028, .024) + field(x, y, .030, -.065, .028, .024))
+      + (child ? .037 : .033) * (field(x, y, -.145, -.065, .102, .088) + field(x, y, .145, -.065, .102, .088))
+      - (child ? .002 : .003) * (field(x, y, -.202, -.134, .065, .078) + field(x, y, .202, -.134, .065, .078))
+      + (child ? .007 : .004) * field(x, y, 0, -.145, .135, .066)
+      + (child ? .014 : .009) * field(x, y, 0, -.103, .150, .080)
+      + (child ? 0 : .006) * (field(x, y, -.063, -.075, .065, .060) + field(x, y, .063, -.075, .065, .060))
+      + (child ? .018 : .023) * field(x, y, 0, -.218, .083, .052)
+      - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
+      + .014 * (field(x, y, -.103, .089, .089, .044) + field(x, y, .103, .089, .089, .044));
+    return plane + sculpt * front * front;
+  };
+  // Fit the full globe to the neutral 3D perimeter, including the facial
+  // tangent. A center fixed on the eye's XY axis placed the nasal edge tens of
+  // millimetres behind the face while the temporal edge protruded from it.
+  const perimeter = Array.from({ length: 24 }, (_, i) => {
+    const angle = i / 24 * Math.PI * 2, sine = Math.sin(angle);
+    const x = eyeX + eyeWidth * Math.cos(angle), y = eyeY + (sine >= 0 ? top : bottom) * sine;
+    return [x, y, base(x, y)] as Point;
+  });
+  let globeCenterX = eyeX, globeCenterY = eyeY, globeZ = base(eyeX, eyeY) - eyeRadius + .005;
+  for (let iteration = 0; iteration < 16; iteration++) {
+    const system = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    for (const [x, y, z] of perimeter) {
+      const dx = x - globeCenterX, dy = y - globeCenterY, depth = Math.sqrt(Math.max(.0001, eyeRadius ** 2 - dx * dx - dy * dy));
+      const jacobian = [dx / depth, dy / depth, 1], residual = z - globeZ - depth;
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) system[row][col] += jacobian[row] * jacobian[col];
+        system[row][3] += jacobian[row] * residual;
+      }
+    }
+    for (let column = 0; column < 3; column++) {
+      let pivot = column;
+      for (let row = column + 1; row < 3; row++) if (Math.abs(system[row][column]) > Math.abs(system[pivot][column])) pivot = row;
+      [system[column], system[pivot]] = [system[pivot], system[column]];
+      const divisor = system[column][column];
+      if (Math.abs(divisor) < 1e-10) break;
+      for (let col = column; col < 4; col++) system[column][col] /= divisor;
+      for (let row = 0; row < 3; row++) if (row !== column) {
+        const factor = system[row][column];
+        for (let col = column; col < 4; col++) system[row][col] -= factor * system[column][col];
+      }
+    }
+    globeCenterX = clamp(globeCenterX + clamp(system[0][3], -.035, .035), -.035, .15);
+    globeCenterY = clamp(globeCenterY + clamp(system[1][3], -.035, .035), -.12, .10);
+    globeZ = clamp(globeZ + clamp(system[2][3], -.035, .035), -.06, .22);
+  }
+  const globeSurface = (x: number, y: number, side: number) => globeZ + Math.sqrt(Math.max(.00001, eyeRadius ** 2 - (x - side * globeCenterX) ** 2 - (y - globeCenterY) ** 2));
+  const perimeterError = perimeter.map(([x, y, z]) => globeSurface(x, y, 1) - z);
+  const eyeArch = (x: number, side: number) => { const u = clamp((x - side * eyeX) / eyeWidth, -1, 1); return Math.sqrt(Math.max(0, 1 - u * u)); };
+  const mouthSeam = (_x: number) => -.136;
+  const restSurface = (x: number, y: number) => {
+    let z = base(x, y);
+    // A continuous orbital band returns from the face onto the globe itself.
+    // Physical normal distance to an ellipse gives a broad smooth socket; a
+    // vertical-distance field at its corner would pinch into radial creases.
+    for (const side of [-1, 1]) {
+      const dx = x - side * eyeX, dy = y - eyeY, h = dy >= 0 ? top : bottom;
+      const q = (dx / eyeWidth) ** 2 + (dy / h) ** 2;
+      const gradient = 2 * Math.hypot(dx / eyeWidth ** 2, dy / h ** 2);
+      const distance = (q - 1) / Math.max(1, gradient);
+      const band = Math.exp(-((distance / .036) ** 2)) * smooth((eyeWidth + .060 - Math.abs(dx)) / .030) * smooth((eyeRadius * .95 - Math.hypot(dx, dy)) / .020);
+      const difference = globeSurface(x, y, side) + rimClearance - z;
+      const outward = difference <= 0 ? 0 : difference < .002 ? difference * difference / .004 : difference - .001;
+      z += outward * band;
+    }
+    const arch = Math.max(0, 1 - (x / mouthWidth) ** 2), seam = mouthSeam(x);
+    const cupid = 1 - .34 * Math.exp(-((x / .018) ** 2));
+    z += arch * ((child ? .0045 : .0070) * cupid * Math.exp(-(((y - seam - (child ? .008 : .011)) / (child ? .010 : .008)) ** 2))
+      + (child ? .0070 : .0100) * Math.exp(-(((y - seam + (child ? .012 : .015)) / (child ? .014 : .013)) ** 2)));
+    return z;
+  };
+  let expression: Required<Expression> = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0], browInner: [0, 0], browOuter: [0, 0] };
+  let fullJawAngle = 0, fullJawCosine = 1, fullJawSine = 0;
+  const set = (pose: Expression) => {
+    expression = { ...pose, jawOpen: pose.jawOpen ?? pose.aperture * .7, cheekRaise: pose.cheekRaise ?? pose.smile * (1 - pose.worry), lipPress: pose.lipPress ?? pose.worry * .65, mouthCorners: pose.mouthCorners ?? [pose.smile * .8 - pose.worry * .6, pose.smile * .8 - pose.worry * .6], browInner: pose.browInner ?? [pose.worry * .7, pose.worry * .7], browOuter: pose.browOuter ?? [-pose.worry * .3, -pose.worry * .3] };
+    fullJawAngle = .34 * expression.jawOpen + .10 * expression.aperture;
+    fullJawCosine = Math.cos(fullJawAngle); fullJawSine = Math.sin(fullJawAngle);
+  };
+  const bind = (x: number, y: number, z: number, front = true) => {
+    const fw = front ? 1 : .16;
+    const jawBase = smooth((-y - .078) / .105), seam = mouthSeam(x);
+    const oralInfluence = (front ? 1 : 0) * (1 - smooth((Math.abs(x) - mouthWidth - .010) / .060)) * smooth((y + .200) / .064);
+    const cornerReturn = 1 - smooth((Math.abs(x) / mouthWidth - .79) / .21);
+    const jaw = y >= seam ? jawBase * (1 - oralInfluence) : THREE.MathUtils.lerp(jawBase, cornerReturn, oralInfluence);
+    return { x, y, z, direction: Math.tanh(x / .039),
+      cheek: (field(x, y, -.147, -.060, .089, .071) + field(x, y, .147, -.060, .089, .071)) * fw,
+      cornerLeft: field(x, y, -mouthWidth, -.130, .048, .048) * fw,
+      cornerRight: field(x, y, mouthWidth, -.130, .048, .048) * fw,
+      muzzle: field(x, y, 0, -.137, .124, .062) * fw,
+      browLeft: field(x, y, -eyeX, .093, .088, .054) * fw,
+      browRight: field(x, y, eyeX, .093, .088, .054) * fw,
+      inner: clamp((.165 - Math.abs(x)) / .115, 0, 1),
+      jaw,
+      lowerLip: y < seam ? field(x, y, 0, seam - .011, .11, .036) : 0,
+      arch: Math.max(0, 1 - (x / (mouthWidth * 1.1)) ** 2),
+    };
+  };
+  const applyBound = (b: ReturnType<typeof bind>, target: Point = [0, 0, 0]): Point => {
+    const e = expression;
+    const x = b.x + b.direction * (.005 * e.cheekRaise * b.cheek + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle);
+    let y = b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight);
+    let z = b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight);
+    for (let side = 0; side <= 1; side++) {
+      const brow = side === 0 ? b.browLeft : b.browRight;
+      y += brow * (.038 * e.browInner[side] * b.inner + .021 * e.browOuter[side] * (1 - b.inner));
+      z += brow * (.005 * Math.max(0, e.browInner[side]) - .003 * e.browOuter[side]);
+    }
+    const angle = fullJawAngle * b.jaw;
+    // The mandibular rotation takes the lip, fold and chin together.
+    const cosine = angle === 0 ? 1 : b.jaw === 1 ? fullJawCosine : Math.cos(angle);
+    const sine = angle === 0 ? 0 : b.jaw === 1 ? fullJawSine : Math.sin(angle);
+    const dy = y + .065, dz = z - .015;
+    y = -.065 + dy * cosine - dz * sine;
+    z = .015 + dy * sine + dz * cosine;
+    y -= (.024 * e.aperture * (1 - e.lipPress * .85) + .009 * e.smile * (1 - e.lipPress) ** 2) * b.arch * b.lowerLip;
+    target[0] = x; target[1] = y; target[2] = z; return target;
+  };
+  const deform = (x: number, y: number, z: number, front = true): Point => applyBound(bind(x, y, z, front));
+
+  const lidBorder = (x: number, upper: boolean, side: number) => {
+    const e = expression, arch = eyeArch(x, side);
+    const cheek = e.cheekRaise * .006;
+    const openTop = top * e.lids - cheek, openBottom = bottom * e.lids - cheek * .35;
+    const y = eyeY + (upper ? openTop - e.blink * (openTop + openBottom) : -openBottom + e.blink * .003) * arch;
+    const point = deform(x, y, globeSurface(x, y, side) + rimClearance);
+    // At closure the upper lid travels over a retained spherical cornea.
+    point[2] = Math.max(point[2], globeSurface(point[0], point[1], side) + rimClearance);
+    return point;
+  };
+  const mouthBindings = new Map<number, ReturnType<typeof bind>>();
+  const mouthBorder = (x: number, upper: boolean) => {
+    let binding = mouthBindings.get(x);
+    if (!binding) { binding = bind(x, mouthSeam(x), restSurface(x, mouthSeam(x))); mouthBindings.set(x, binding); }
+    const e = expression, b = binding;
+    const point: Point = [b.x + b.direction * (.005 * e.cheekRaise * b.cheek + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle), b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight), b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)];
+    if (upper) point[1] += .0020 * e.aperture;
+    else {
+      const arch = Math.max(0, 1 - (x / mouthWidth) ** 2);
+      const py = point[1] + .065, pz = point[2] - .015;
+      point[1] = -.065 + py * fullJawCosine - pz * fullJawSine
+        - (.024 * e.aperture * (1 - e.lipPress * .85) + .009 * e.smile * (1 - e.lipPress) ** 2) * arch;
+      point[2] = .015 + py * fullJawSine + pz * fullJawCosine;
+    }
+    // Both borders close at the same mobile commissure.
+    const corner = smooth((Math.abs(x) / mouthWidth - .79) / .21);
+    const shared: Point = [point[0], b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight), b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)];
+    point[1] = THREE.MathUtils.lerp(point[1], shared[1], corner);
+    point[2] = THREE.MathUtils.lerp(point[2], shared[2], corner);
+    return point;
+  };
+  return { rx, ry, lower, mouthWidth, eyeWidth, eyeX, eyeY, eyeRadius, globeCenterX, globeCenterY, globeZ, perimeterError, top, bottom, rimClearance, width, depth, base, restSurface, eyeArch, mouthSeam, set, bind, applyBound, deform, globeSurface, lidBorder, mouthBorder };
+}
+
+function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, name: string) {
+  // Covers the complete authored head and its maximum jaw/lid excursions.
+  // Dynamic buffers therefore never leave a raycaster's lazily cached bound.
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), .60);
+  const result = new THREE.Mesh(geometry, material); result.name = name; result.castShadow = true; result.receiveShadow = true; result.frustumCulled = false; parent.add(result); return result;
+}
+
+/** One retained skin topology surrounds both orbital and oral openings.
+ * Eyelid draw patches share the master position/normal/color buffers exactly. */
+export function createFamilyFaceRig(group: THREE.Group, child: boolean, materials: Materials) {
+  const sculpt = familyFaceSculpt(child), skin = child ? materials.childSkin : materials.skin;
+  const lip = child ? materials.childLips : materials.lips, skinColor = skin.color;
+  const material = skin.clone(); material.color.set('#ffffff'); material.vertexColors = true;
+  const color = new THREE.Color(), blush = new THREE.Color(child ? '#d8907d' : '#c78272'), lipColor = lip.color, seamColor = materials.mouth.color;
+  const skinAt = (x: number, y: number, target: THREE.Color) => {
+    target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.064, .10, .082) + field(x, y, .147, -.064, .10, .082)));
+    const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
+    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .57 : .72));
+    // Pigment in the existing common lip border keeps a pressed, closed mouth
+    // readable. It is part of the skin vertices, not a floating line or wire.
+    target.lerp(seamColor, (child ? .57 : .78) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0035)) ** 2)));
+    return target;
+  };
+  const xs = Array.from({ length: 97 }, (_, i) => (i / 96 * 2 - 1) * sculpt.rx);
+  for (const x of [-sculpt.mouthWidth, sculpt.mouthWidth, -sculpt.eyeX - sculpt.eyeWidth, -sculpt.eyeX + sculpt.eyeWidth, sculpt.eyeX - sculpt.eyeWidth, sculpt.eyeX + sculpt.eyeWidth]) xs.push(x);
+  xs.sort((a, b) => a - b);
+  const anchors = [-sculpt.lower, -.248, -.211, -.177, -.155, -.136, -.136, -.115, -.089, -.060, -.036, sculpt.eyeY, sculpt.eyeY, .083, .117, .158, .205, .249, sculpt.ry];
+  const rows: { a: number; b: number; t: number; edge?: 'mouthLower' | 'mouthUpper' | 'eyeLower' | 'eyeUpper' }[] = [];
+  for (let a = 0; a < anchors.length - 1; a++) {
+    const count = a === 5 || a === 11 ? 1 : 4;
+    for (let j = 0; j < count; j++) rows.push({ a, b: a + 1, t: j / count, edge: j === 0 ? ({ 5: 'mouthLower', 6: 'mouthUpper', 11: 'eyeLower', 12: 'eyeUpper' } as const)[a as 5 | 6 | 11 | 12] : undefined });
+  }
+  rows.push({ a: anchors.length - 1, b: anchors.length - 1, t: 0 });
+  const anchorY = (a: number, x: number) => {
+    if (a === 5 || a === 6) return sculpt.mouthSeam(x);
+    if (a === 10 || a === 11 || a === 12) {
+      const arch = Math.max(sculpt.eyeArch(x, -1), sculpt.eyeArch(x, 1));
+      return sculpt.eyeY + (a === 12 ? sculpt.top : -sculpt.bottom) * arch - (a === 10 ? .017 : 0);
+    }
+    return anchors[a];
+  };
+  type Vertex = { x: number; y: number; z: number; back: boolean; edge?: typeof rows[number]['edge']; row: number; column: number };
+  const vertices: Vertex[] = [], data: number[] = [], colors: number[] = [], uv: number[] = [];
+  const grids: number[][][] = [[], []];
+  // The rear cranium has no expressive orifices. It keeps broad silhouette
+  // rings but uses a quarter of the horizontal spans of the facial mask.
+  const backColumns = xs.map((_, i) => i).filter(i => i % 4 === 0 || i === xs.length - 1);
+  const indices: number[] = [], bodyIndices: number[] = [], lidIndices: number[][] = [[], []], lipIndices: number[][] = [[], []];
+  for (let back = 0; back <= 1; back++) for (let row = 0; row < rows.length; row++) {
+    const ids: number[] = []; grids[back].push(ids); const definition = rows[row];
+    const columns = back ? backColumns : xs.map((_, i) => i);
+    for (const column of columns) {
+      const logicalX = xs[column], y = THREE.MathUtils.lerp(anchorY(definition.a, logicalX), anchorY(definition.b, logicalX), definition.t);
+      const silhouette = smooth((Math.abs(logicalX) - .186) / .09), crown = smooth((y - .15) / .07), chin = smooth((-y - .17) / .07);
+      const x = logicalX * (1 + (sculpt.width(y) / sculpt.rx - 1) * Math.max(silhouette, crown, chin));
+      // An oral/orbital incision joins back into the same vertex at its corner.
+      const previous = row > 0 ? rows[row - 1] : undefined;
+      const closedPair = !back && previous && ((previous.edge === 'mouthLower' && definition.edge === 'mouthUpper' && Math.abs(logicalX) >= sculpt.mouthWidth - 1e-8) || (previous.edge === 'eyeLower' && definition.edge === 'eyeUpper' && Math.abs(Math.abs(logicalX) - sculpt.eyeX) >= sculpt.eyeWidth - 1e-8));
+      if (closedPair) { ids.push(grids[back][row - 1][column]); continue; }
+      if (back && (column === 0 || column === xs.length - 1)) { ids.push(grids[0][row][column]); continue; }
+      const z = back ? -sculpt.depth(y) * Math.sqrt(Math.max(0, 1 - (logicalX / sculpt.rx) ** 2)) : sculpt.restSurface(x, y);
+      const index = vertices.length; ids.push(index); vertices.push({ x, y, z, back: Boolean(back), edge: back ? undefined : definition.edge, row, column });
+      data.push(x, y, z); skinAt(x, y, color); colors.push(color.r, color.g, color.b); uv.push(column / (xs.length - 1), row / (rows.length - 1));
+    }
+  }
+  for (let back = 0; back <= 1; back++) for (let row = 0; row < rows.length - 1; row++) for (let col = 0; col < (back ? backColumns.length : xs.length) - 1; col++) {
+    const firstColumn = back ? backColumns[col] : col, nextColumn = back ? backColumns[col + 1] : col + 1;
+    const x = (xs[firstColumn] + xs[nextColumn]) / 2, edge = rows[row].edge;
+    if (!back && ((edge === 'mouthLower' && Math.abs(x) < sculpt.mouthWidth) || (edge === 'eyeLower' && Math.abs(Math.abs(x) - sculpt.eyeX) < sculpt.eyeWidth))) continue;
+    const a = grids[back][row][col], b = grids[back][row][col + 1], c = grids[back][row + 1][col], d = grids[back][row + 1][col + 1];
+    const triangle = back ? [a, c, b, b, c, d] : [a, b, c, b, d, c];
+    indices.push(...triangle);
+    const lid = !back && rows[row].a >= 12 && rows[row].a < 13 && Math.abs(Math.abs(x) - sculpt.eyeX) < sculpt.eyeWidth + .026;
+    const lipPatch = !back && ((rows[row].a === 4 && Math.abs(x) < sculpt.mouthWidth + .018) || (rows[row].a === 6 && Math.abs(x) < sculpt.mouthWidth + .018));
+    (lid ? lidIndices[x < 0 ? 0 : 1] : lipPatch ? lipIndices[rows[row].a === 4 ? 0 : 1] : bodyIndices).push(...triangle);
+  }
+  const master = new THREE.BufferGeometry();
+  master.setAttribute('position', new THREE.Float32BufferAttribute(data, 3).setUsage(THREE.DynamicDrawUsage)); master.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); master.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); master.setIndex(indices); master.computeVertexNormals();
+  const patch = (index: number[]) => { const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(master.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index); return geometry; };
+  const head = mesh(group, patch(bodyIndices), material, 'Continuous softly colored cheek, jaw and chin sculpture');
+  head.userData.anatomy = 'Connected brow, orbit, cheek, muzzle, lips, jaw and chin';
+  const lipMaterial = material.clone(); lipMaterial.roughness = .84; lipMaterial.specularIntensity = .12; lipMaterial.clearcoat = 0;
+  mesh(group, patch(lipIndices[0]), lipMaterial, 'Lower lip softly returning into the cheek');
+  mesh(group, patch(lipIndices[1]), lipMaterial, 'Upper lip softly returning into the philtrum');
+  const eyes: { group: THREE.Group; gaze: THREE.Texture; side: number; x: number; brow: THREE.BufferGeometry; browBase: Float32Array }[] = [];
+  for (const [i, side] of [-1, 1].entries()) {
+    const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(side * sculpt.eyeX, sculpt.eyeY, sculpt.globeZ); group.add(eye);
+    const globe = new THREE.Group(); globe.name = 'Retained spherical eyeball'; eye.add(globe);
+    // A complete retained sphere has no competing cut boundary at oblique
+    // story views. Its anterior pole sits within the facial plane; only the
+    // actual continuous skin aperture determines which part can be seen.
+    const eyeGeometry = new THREE.SphereGeometry(sculpt.eyeRadius, 64, 48);
+    eyeGeometry.translate(side * (sculpt.globeCenterX - sculpt.eyeX), sculpt.globeCenterY - sculpt.eyeY, 0);
+    const ocular = eyeGeometry.attributes.position, ocularUV = eyeGeometry.attributes.uv, ocularScale = .17;
+    for (let vertex = 0; vertex < ocular.count; vertex++) ocularUV.setXY(vertex, .5 + ocular.getX(vertex) / ocularScale, .5 + ocular.getY(vertex) / ocularScale);
+    const gaze = familyEyeTexture(child), eyeMaterial = materials.eye.clone(); eyeMaterial.map = gaze; eyeMaterial.color.set('#eee4d7'); eyeMaterial.roughness = .42; eyeMaterial.specularIntensity = .12; eyeMaterial.clearcoat = .05;
+    const sphere = mesh(globe, eyeGeometry, eyeMaterial, 'Almond sclera following the face'); sphere.castShadow = false; sphere.receiveShadow = false;
+    const upper = mesh(eye, patch(lidIndices[i]), material, 'Upper lid plane blending into brow'); upper.position.copy(eye.position).multiplyScalar(-1); upper.castShadow = false;
+    // Eyebrow ribbon follows the same fleshy brow deformation, including inner
+    // rise and outer lowering. It never rotates as a rigid floating sausage.
+    const browData: number[] = [], browIndex: number[] = [];
+    for (let row = 0; row <= 1; row++) for (let col = 0; col <= 32; col++) {
+      const t = col / 32, x = side * sculpt.eyeX + (t * 2 - 1) * .051;
+      const y = (child ? .098 : .109) + .010 * Math.sin(t * Math.PI) + (row * 2 - 1) * (child ? .0072 : .0082) * Math.sin(t * Math.PI) ** .45;
+      browData.push(x, y, sculpt.restSurface(x, y) + .0050);
+      if (!row && col < 32) { const n = col; browIndex.push(n, n + 1, n + 33, n + 1, n + 34, n + 33); }
+    }
+    const brow = new THREE.BufferGeometry(); brow.setAttribute('position', new THREE.Float32BufferAttribute(browData, 3).setUsage(THREE.DynamicDrawUsage)); brow.setIndex(browIndex); brow.computeVertexNormals();
+    const browMaterial = (child ? materials.childHair : materials.parentHair).clone();
+    browMaterial.bumpMap = null; browMaterial.bumpScale = 0; browMaterial.roughness = .90; browMaterial.specularIntensity = .04; browMaterial.sheen = 0; browMaterial.anisotropy = 0; browMaterial.clearcoat = 0;
+    const eyebrow = mesh(group, brow, browMaterial, 'Tapered sculpted eyebrow'); eyebrow.castShadow = false;
+    eyes.push({ group: eye, gaze, side, x: side * sculpt.eyeX, brow, browBase: new Float32Array(browData) });
+  }
+  // A recessed oral lining fills the real opening, with shared upper/lower
+  // boundary functions. Eight retained rows preserve a rounded dark interior.
+  const cavityData = new Float32Array(9 * 49 * 3), cavityIndex: number[] = [];
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 48; col++) { const n = row * 49 + col; cavityIndex.push(n, n + 1, n + 49, n + 1, n + 50, n + 49); }
+  const cavityGeometry = new THREE.BufferGeometry(); cavityGeometry.setAttribute('position', new THREE.BufferAttribute(cavityData, 3).setUsage(THREE.DynamicDrawUsage)); cavityGeometry.setIndex(cavityIndex);
+  const cavityMaterial = materials.mouth.clone(); cavityMaterial.side = THREE.DoubleSide;
+  const cavity = mesh(group, cavityGeometry, cavityMaterial, 'Small changing smile aperture'); cavity.castShadow = false;
+  const teethGeometry = new THREE.PlaneGeometry(.083, .0065, 24, 1); (teethGeometry.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  const teeth = mesh(group, teethGeometry, materials.teeth, 'A glimpse of the upper teeth'); teeth.castShadow = false;
+  const positions = master.attributes.position as THREE.BufferAttribute;
+  const bindings = vertices.map(v => sculpt.bind(v.x, v.y, v.z, !v.back));
+  const eyeWeights = new Float32Array(vertices.length), eyeUpper = new Uint8Array(vertices.length);
+  const eyeBorders = xs.map(x => {
+    const side = x < 0 ? -1 : 1, arch = sculpt.eyeArch(x, side);
+    return [false, true].map(upper => {
+      const y = sculpt.eyeY + (upper ? sculpt.top : -sculpt.bottom) * arch;
+      return sculpt.bind(x, y, sculpt.globeSurface(x, y, side) + sculpt.rimClearance);
+    });
+  });
+  for (let i = 0; i < vertices.length; i++) {
+    const v = vertices[i], x = xs[v.column];
+    if (v.back || Math.abs(Math.abs(x) - sculpt.eyeX) >= sculpt.eyeWidth + .02) continue;
+    const upper = v.y >= sculpt.eyeY, border = eyeBorders[v.column][upper ? 1 : 0];
+    eyeUpper[i] = upper ? 1 : 0;
+    eyeWeights[i] = Math.exp(-(((v.y - border.y) / (upper ? .029 : .023)) ** 2)) * smooth((sculpt.eyeWidth + .020 - Math.abs(x - (x < 0 ? -1 : 1) * sculpt.eyeX)) / .020);
+  }
+  const browBindings = eyes.map(eye => Array.from({ length: eye.browBase.length / 3 }, (_, i) => sculpt.bind(eye.browBase[i * 3], eye.browBase[i * 3 + 1], eye.browBase[i * 3 + 2])));
+  const pair = (): [Point, Point] => [[0, 0, 0], [0, 0, 0]];
+  const eyeRims = xs.map(pair), eyeDeltas = xs.map(pair), mouthColumns = xs.map(pair);
+  const activeEyeColumns = xs.map((_, i) => i).filter(i => Math.abs(Math.abs(xs[i]) - sculpt.eyeX) < sculpt.eyeWidth + .02);
+  const activeMouthColumns = xs.map((_, i) => i).filter(i => Math.abs(xs[i]) < sculpt.mouthWidth + .014);
+  const oralBorders = Array.from({ length: 49 }, pair), toothBorders = Array.from({ length: 25 }, (): Point => [0, 0, 0]);
+  const browBorders = browBindings.map(bindings => bindings.slice(0, 33).map(binding => {
+    const side = binding.x < 0 ? -1 : 1, arch = sculpt.eyeArch(binding.x, side), y = sculpt.eyeY + sculpt.top * arch;
+    return { x: binding.x, side, y, rest: sculpt.bind(binding.x, y, sculpt.globeSurface(binding.x, y, side) + sculpt.rimClearance) };
+  }));
+  const browWeights = browBindings.map((bindings, eye) => bindings.map((binding, i) => {
+    const border = browBorders[eye][i % 33], distance = Math.abs(binding.y - border.y);
+    return Math.exp(-((distance / .029) ** 2)) * smooth((sculpt.eyeWidth + .020 - Math.abs(binding.x - border.side * sculpt.eyeX)) / .020);
+  }));
+  const browDeltas = browBorders.map(borders => borders.map((): Point => [0, 0, 0]));
+  const coverOrbit = (p: Point, clearance = .0027) => {
+    const side = p[0] < 0 ? -1 : 1, dx = p[0] - side * sculpt.eyeX, dy = p[1] - sculpt.eyeY;
+    const weight = smooth((sculpt.eyeWidth + .090 - Math.abs(dx)) / .016) * smooth((.070 - Math.abs(dy)) / .018);
+    const sphereX = p[0] - side * sculpt.globeCenterX, sphereY = p[1] - sculpt.globeCenterY;
+    const radiusSquared = sculpt.eyeRadius ** 2 - sphereX * sphereX - sphereY * sphereY;
+    if (weight > 0 && radiusSquared > .0001) {
+      const target = sculpt.globeZ + Math.sqrt(radiusSquared) + clearance, difference = target - p[2];
+      // A C1 positive blend has no hard sphere/sculpt branch crease. Its band
+      // ends well inside the sphere's radial singularity and away from cheeks.
+      p[2] += .5 * (difference + Math.sqrt(difference * difference + .000004)) * weight;
+    }
+  };
+  const point: Point = [0, 0, 0];
+  let lastExpression = '';
+  const apply = (pose: FacePerformance) => {
+    for (const eye of eyes) { const gx = clamp(pose.gaze[0], -.018, .018), gy = clamp(pose.gaze[1], -.010, .010); eye.gaze.offset.set(-gx / .17, -gy / .17); eye.gaze.updateMatrix(); }
+    const signature = JSON.stringify([pose.smile, pose.worry, pose.aperture, pose.lids, pose.blink, pose.jawOpen, pose.cheekRaise, pose.lipPress, pose.mouthCorners, pose.browInner, pose.browOuter]);
+    if (signature === lastExpression) return; lastExpression = signature; sculpt.set(pose);
+    for (const column of activeEyeColumns) for (const upper of [false, true]) {
+      const slot = upper ? 1 : 0, x = xs[column], border = sculpt.lidBorder(x, upper, x < 0 ? -1 : 1);
+      const rest = sculpt.applyBound(eyeBorders[column][slot], point), rim = eyeRims[column][slot], delta = eyeDeltas[column][slot];
+      for (let axis = 0; axis < 3; axis++) { rim[axis] = border[axis]; delta[axis] = border[axis] - rest[axis]; }
+    }
+    for (const column of activeMouthColumns) for (const upper of [false, true]) {
+      const border = sculpt.mouthBorder(xs[column], upper), retained = mouthColumns[column][upper ? 1 : 0];
+      for (let axis = 0; axis < 3; axis++) retained[axis] = border[axis];
+    }
+    for (let i = 0; i < vertices.length; i++) {
+      const v = vertices[i], p = sculpt.applyBound(bindings[i], point);
+      const logicalX = xs[v.column];
+      if (!v.back) {
+        if (v.edge === 'mouthLower' || v.edge === 'mouthUpper') {
+          const mouth = mouthColumns[v.column][v.edge === 'mouthUpper' ? 1 : 0], weight = smooth((sculpt.mouthWidth + .014 - Math.abs(logicalX)) / .014);
+          for (let axis = 0; axis < 3; axis++) p[axis] = THREE.MathUtils.lerp(p[axis], mouth[axis], weight);
+        }
+        // Neighboring skin rings blend smoothly into the moving margin. This
+        // moves the cheek and brow hood with the lid, preserving a continuous
+        // surface instead of sliding an independent patch across fixed skin.
+        if (eyeWeights[i] > .00001) {
+          const delta = eyeDeltas[v.column][eyeUpper[i]], weight = eyeWeights[i];
+          p[0] += delta[0] * weight; p[1] += delta[1] * weight; p[2] += delta[2] * weight;
+        }
+        const side = logicalX < 0 ? -1 : 1;
+        if ((v.edge === 'eyeUpper' || v.edge === 'eyeLower') && Math.abs(logicalX - side * sculpt.eyeX) <= sculpt.eyeWidth + 1e-8) {
+          const rim = eyeRims[v.column][v.edge === 'eyeUpper' ? 1 : 0];
+          p[0] = rim[0]; p[1] = rim[1]; p[2] = rim[2];
+        } else coverOrbit(p);
+      }
+      positions.setXYZ(i, ...p);
+    }
+    positions.needsUpdate = true; master.computeVertexNormals();
+    for (const [eyeIndex, eye] of eyes.entries()) {
+      const p = eye.brow.attributes.position;
+      for (let column = 0; column < browBorders[eyeIndex].length; column++) {
+        const source = browBorders[eyeIndex][column], border = sculpt.lidBorder(source.x, true, source.side);
+        const rest = sculpt.applyBound(source.rest, point), delta = browDeltas[eyeIndex][column];
+        for (let axis = 0; axis < 3; axis++) delta[axis] = border[axis] - rest[axis];
+      }
+      for (let i = 0; i < p.count; i++) {
+        const q = sculpt.applyBound(browBindings[eyeIndex][i], point), delta = browDeltas[eyeIndex][i % 33], weight = browWeights[eyeIndex][i];
+        q[0] += delta[0] * weight; q[1] += delta[1] * weight; q[2] += delta[2] * weight;
+        coverOrbit(q, .0077);
+        p.setXYZ(i, ...q);
+      }
+      p.needsUpdate = true; eye.brow.computeVertexNormals();
+    }
+    const oral = cavityGeometry.attributes.position;
+    for (let col = 0; col <= 48; col++) for (const upper of [true, false]) {
+      const x = (col / 48 * 2 - 1) * sculpt.mouthWidth, border = sculpt.mouthBorder(x, upper), retained = oralBorders[col][upper ? 0 : 1];
+      for (let axis = 0; axis < 3; axis++) retained[axis] = border[axis];
+    }
+    for (let row = 0; row <= 8; row++) for (let col = 0; col <= 48; col++) {
+      const x = (col / 48 * 2 - 1) * sculpt.mouthWidth, s = row / 8, [upper, lower] = oralBorders[col];
+      oral.setXYZ(row * 49 + col, THREE.MathUtils.lerp(upper[0], lower[0], s), THREE.MathUtils.lerp(upper[1], lower[1], s), THREE.MathUtils.lerp(upper[2], lower[2], s) - .0012 - .026 * Math.sin(s * Math.PI) * Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2));
+    }
+    oral.needsUpdate = true; cavityGeometry.computeVertexNormals();
+    const tooth = teethGeometry.attributes.position;
+    for (let col = 0; col <= 24; col++) {
+      const border = sculpt.mouthBorder((col / 24 * 2 - 1) * .0415, true), retained = toothBorders[col];
+      for (let axis = 0; axis < 3; axis++) retained[axis] = border[axis];
+    }
+    for (let row = 0; row <= 1; row++) for (let col = 0; col <= 24; col++) { const t = col / 24 * 2 - 1, p = toothBorders[col]; tooth.setXYZ(row * 25 + col, p[0], p[1] - .0015 - row * .0055 * (1 - t * t), p[2] - .003); }
+    tooth.needsUpdate = true; teethGeometry.computeVertexNormals();
+    cavity.visible = oral.getY(24) - oral.getY(8 * 49 + 24) > .000001;
+    teeth.visible = pose.aperture > .18 && pose.smile > .35 && pose.worry < .45;
+  };
+  return { pose: apply, sculpt, master };
+}

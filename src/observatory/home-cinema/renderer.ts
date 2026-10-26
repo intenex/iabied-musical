@@ -101,7 +101,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     practical.position.set(-.9, 3.43, .9);
     const rim = new THREE.DirectionalLight('#91b7f0', .68);
     rim.position.set(3.5, 3.5, -3.2);
-    scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
+    // The pale breakfast table returns a broad, gentle fill onto downward-
+    // facing cheeks and lips, including when the parent turns from the window.
+    // It keeps expression readable without flattening the sculpt or key light.
+    const tableBounce = new THREE.RectAreaLight('#ffe4cc', .6, 2.4, 1.4);
+    tableBounce.position.set(-.25, 1.24, 1.6);
+    tableBounce.lookAt(-.25, 1.9, .35);
+    scene.add(fill, key, windowBounce, tableBounce, sun, sun.target, practical, rim);
 
     const context = renderer.getContext() as WebGL2RenderingContext;
     const parallelShaderCompileSupported = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -244,6 +250,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
       const daylight = [.72, .9, .56, .42, .12][state.chapter];
       sun.intensity = daylight;
+      tableBounce.intensity = state.chapter === 4 ? .045 : .6;
+      tableBounce.color.set(state.chapter === 4 ? '#bbcce1' : '#ffe4cc');
       key.intensity = state.chapter < 2 ? 7.2 : state.chapter === 4 ? .65 : 7.4;
       key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffdfbf');
       practical.intensity = state.chapter === 4 ? 0 : 1.2;

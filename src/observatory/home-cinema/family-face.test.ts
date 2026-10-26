@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { createHomeFamily } from './family.ts';
 import { familyPerformance } from './family-performance-model.ts';
+import { createFamilyFaceRig, familyFaceSculpt } from './family-face-rig.ts';
+import { familyMaterials } from './family-materials.ts';
+import { homeShot } from './camera.ts';
 
 const frame = (elapsed: number) => ({ chapter: 0, elapsed, time: elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0 });
 
@@ -60,14 +63,15 @@ test('retained skin lids occlude the cornea in representative opening and held-c
         family.update({ ...frame(elapsed), chapter }); family.group.updateMatrixWorld(true);
         for (const eye of eyes) {
           const cornea = eye.getObjectByName('Almond sclera following the face') as THREE.Mesh;
-          const lid = eye.getObjectByName('Upper lid plane blending into brow') as THREE.Mesh;
+          const skin: THREE.Object3D[] = [];
+          face.traverse(object => { if (object instanceof THREE.Mesh && ['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow'].includes(object.name)) skin.push(object); });
           for (const x of [-.022, 0, .022]) for (const slope of [-.18, 0, .18]) {
             // Approximately ten degrees to either side and a slight downward
             // view. Only ray/triangle intersections determine visibility.
             const origin = eye.localToWorld(new THREE.Vector3(x + slope * .6, .08 * .6, .6));
             const direction = new THREE.Vector3(-slope, -.08, -1).transformDirection(eye.matrixWorld);
             const ray = new THREE.Raycaster(origin, direction);
-            const eyeHit = ray.intersectObject(cornea)[0], skinHit = ray.intersectObject(lid)[0];
+            const eyeHit = ray.intersectObject(cornea)[0], skinHit = ray.intersectObjects(skin)[0];
             const view = `${prefix}, chapter ${chapter}, x=${x}, oblique slope=${slope}`;
             assert.ok(eyeHit, `${view}: the cornea retains its volume through a blink`);
             if (closed) assert.ok(skinHit && skinHit.distance < eyeHit.distance, `${view}: real skin occludes the iris`);
@@ -97,5 +101,272 @@ test('both characters part shaped lips around a tapered mouth cavity without a w
     family.update({ ...frame(5.2), chapter: 2 });
     const teeth = face.getObjectByName('A glimpse of the upper teeth');
     assert.ok(!teeth || !teeth.visible, `${prefix}'s concerned mouth has no white teeth strip`);
+  }
+});
+
+test('lips and eyelid patches share the connected skin buffers, and an open jaw exposes a genuine skin opening', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const head = group.getObjectByName('Continuous softly colored cheek, jaw and chin sculpture') as THREE.Mesh;
+    const lower = group.getObjectByName('Lower lip softly returning into the cheek') as THREE.Mesh;
+    const upper = group.getObjectByName('Upper lid plane blending into brow') as THREE.Mesh;
+    for (const part of [lower, upper]) {
+      assert.equal(part.geometry.attributes.position, head.geometry.attributes.position, 'connected visible skin patches share the very same position buffer');
+      assert.equal(part.geometry.attributes.normal, head.geometry.attributes.normal, 'normals remain continuous across the skin seam');
+      const headVertices = new Set(head.geometry.index!.array);
+      assert.ok(Array.from(part.geometry.index!.array).some(index => headVertices.has(index)), 'patch borders use common topological vertices');
+    }
+    const base = familyPerformance({ ...frame(0), motion: false })[child ? 'child' : 'parent'];
+    const neutral = { ...base, smile: 0, worry: 0, aperture: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0] as [number, number], browInner: [0, 0] as [number, number], browOuter: [0, 0] as [number, number] };
+    const retained = head.geometry.attributes.position.array;
+    rig.pose(neutral);
+    const closed = new Float32Array(retained);
+    const chinRest = rig.sculpt.deform(0, -.218, rig.sculpt.restSurface(0, -.218));
+    rig.pose({ ...neutral, aperture: .35, jawOpen: .30 });
+    group.updateMatrixWorld(true);
+    const chinOpen = rig.sculpt.deform(0, -.218, rig.sculpt.restSurface(0, -.218));
+    assert.ok(chinOpen[1] < chinRest[1] - .012 && chinOpen[2] < chinRest[2] - .008, 'jaw rotation carries chin down and back with the opening');
+    const cavity = group.getObjectByName('Small changing smile aperture') as THREE.Mesh;
+    const oral = cavity.geometry.attributes.position, middle = 24, low = 8 * 49 + middle;
+    assert.ok(oral.getY(middle) - oral.getY(low) > .020, 'opening has actual mandibular height');
+    const y = (oral.getY(middle) + oral.getY(low)) / 2;
+    const hits = new THREE.Raycaster(new THREE.Vector3(0, y, 1), new THREE.Vector3(0, 0, -1)).intersectObject(group, true);
+    assert.equal(hits[0]?.object, cavity, 'oral lining is visible through an actual missing skin span');
+    assert.equal(head.geometry.attributes.position.array, retained, 'topology and vertex storage stay retained');
+    rig.pose(neutral);
+    assert.deepEqual(head.geometry.attributes.position.array, closed, 'replaying a pose restores every skin vertex exactly');
+  }
+});
+
+test('symmetric lip press and warmth keep the facial midline fixed and the local skin order monotonic', () => {
+  for (const child of [false, true]) for (const [smile, lipPress] of [[0, 1], [1, 0], [.4, .65]]) {
+    const sculpt = familyFaceSculpt(child);
+    sculpt.set({ smile, lipPress, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: smile * .7, mouthCorners: [.3, .3], browInner: [.2, .2], browOuter: [-.1, -.1] });
+    for (const y of [-.175, -.136, -.095]) {
+      let previous = -Infinity;
+      for (let step = -20; step <= 20; step++) {
+        const x = step * .0015, z = sculpt.restSurface(x, y), point = sculpt.deform(x, y, z), mirror = sculpt.deform(-x, y, z);
+        assert.ok(point[0] > previous, 'high lip press never reverses neighboring vertices across the midline'); previous = point[0];
+        assert.ok(Math.abs(point[0] + mirror[0]) < 1e-9 && Math.abs(point[1] - mirror[1]) < 1e-9 && Math.abs(point[2] - mirror[2]) < 1e-9, 'symmetric shapes stay mirrored');
+        if (step === 0) assert.equal(point[0], 0, 'centerline remains fixed');
+      }
+    }
+  }
+});
+
+test('the complete matte brow ribbon remains in front of the deformed skin through warmth and concern', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const brows = group.children.filter(object => object.name === 'Tapered sculpted eyebrow') as THREE.Mesh[];
+    const skin: THREE.Object3D[] = [];
+    group.traverse(object => { if (object instanceof THREE.Mesh && ['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow'].includes(object.name)) skin.push(object); });
+    for (const [chapter, elapsed] of [[0, 3.22], [2, 1.13], [2, 5.2]]) {
+      rig.pose(familyPerformance({ ...frame(elapsed), chapter })[child ? 'child' : 'parent']); group.updateMatrixWorld(true);
+      for (const brow of brows) {
+        const material = brow.material as THREE.MeshPhysicalMaterial;
+        assert.equal(material.bumpMap, null); assert.equal(material.anisotropy, 0); assert.ok(material.specularIntensity < .1, 'eyebrows do not use an undefined UV-dependent tangent frame or bright glossy lobe');
+        const p = brow.geometry.attributes.position;
+        for (let col = 2; col <= 29; col += 3) {
+          const center = new THREE.Vector3().fromBufferAttribute(p, col).add(new THREE.Vector3().fromBufferAttribute(p, col + 1)).add(new THREE.Vector3().fromBufferAttribute(p, col + 33)).multiplyScalar(1 / 3);
+          const ray = new THREE.Raycaster(center.clone().add(new THREE.Vector3(0, 0, .4)), new THREE.Vector3(0, 0, -1));
+          const browHit = ray.intersectObject(brow)[0], skinHit = ray.intersectObjects(skin)[0];
+          assert.ok(browHit && skinHit && browHit.distance < skinHit.distance - .0004, `the ${child ? 'child' : 'parent'} brow at column ${col} stays above skin in chapter ${chapter}`);
+        }
+      }
+    }
+  }
+});
+
+test('spherical ocular surface covers the moving aperture toward both corners in oblique views', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const eyes = group.children.filter(object => object.name === 'Eye set into continuous cheek');
+    for (const [chapter, elapsed] of [[0, 3.22], [2, 5.2]]) {
+      const expression = familyPerformance({ ...frame(elapsed), chapter })[child ? 'child' : 'parent'];
+      rig.pose({ ...expression, blink: 0 }); group.updateMatrixWorld(true);
+      for (const eye of eyes) for (const x of [-.044, .044]) for (const slope of [-.24, .24]) {
+        const y = .008, target = new THREE.Vector3(x, y, rig.sculpt.globeSurface(eye.position.x + x, eye.position.y + y, eye.position.x < 0 ? -1 : 1) - rig.sculpt.globeZ);
+        const direction = new THREE.Vector3(-slope, -.04, -1).normalize(), origin = target.clone().addScaledVector(direction, -.6);
+        const ray = new THREE.Raycaster(eye.localToWorld(origin), direction.transformDirection(eye.matrixWorld));
+        const globe = ray.intersectObject(eye.getObjectByName('Almond sclera following the face')!)[0];
+        assert.ok(globe, `the ${child ? 'child' : 'parent'} corner retains spherical ocular coverage in chapter ${chapter}, x=${x}, view=${slope}`);
+      }
+    }
+  }
+});
+
+test('neutral orbital margins have zero projection delta and the socket has a smooth two-dimensional transition', () => {
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child);
+    sculpt.set({ smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0], browInner: [0, 0], browOuter: [0, 0] });
+    for (const side of [-1, 1]) for (const offset of [-.068, -.044, 0, .044, .068]) for (const upper of [false, true]) {
+      const x = side * sculpt.eyeX + offset, y = sculpt.eyeY + (upper ? sculpt.top : -sculpt.bottom) * sculpt.eyeArch(x, side);
+      const neutral = sculpt.deform(x, y, sculpt.globeSurface(x, y, side) + sculpt.rimClearance), margin = sculpt.lidBorder(x, upper, side);
+      for (let axis = 0; axis < 3; axis++) assert.ok(Math.abs(neutral[axis] - margin[axis]) < 1e-10, 'a neutral margin does not project an extra spherical ridge into surrounding skin');
+    }
+    for (let x = .025; x <= .22; x += .002) for (let y = -.01; y <= .11; y += .005) {
+      const curvature = Math.abs(sculpt.restSurface(x - .002, y) - 2 * sculpt.restSurface(x, y) + sculpt.restSurface(x + .002, y));
+      assert.ok(curvature < .0012, 'a 2mm socket span cannot create the prior narrow radial furrow or branch crease');
+    }
+  }
+});
+
+test('actual mouth corner geometry is flat at rest and turns in both authored directions', () => {
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child);
+    const neutral = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0] as [number, number], browInner: [0, 0] as [number, number], browOuter: [0, 0] as [number, number] };
+    for (const corner of [0, .6, -.6]) {
+      sculpt.set({ ...neutral, mouthCorners: [corner, corner] });
+      const center = sculpt.mouthBorder(0, true)[1];
+      for (const side of [-1, 1]) {
+        const difference = sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] - center;
+        if (corner === 0) assert.ok(Math.abs(difference) < 1e-9, 'neutral topology does not bake in a smile');
+        else assert.ok(difference * corner > .008, 'positive/negative corners create real upward/downward curvature');
+      }
+    }
+    for (const [chapter, expected] of [[0, 1], [2, -1]]) {
+      sculpt.set(familyPerformance({ ...frame(5.2), chapter })[child ? 'child' : 'parent']);
+      const center = sculpt.mouthBorder(0, true)[1];
+      for (const side of [-1, 1]) assert.ok((sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] - center) * expected > .001, 'the actual held warmth and concern have opposite mouth curvature');
+    }
+  }
+});
+
+test('the full ocular sphere is buried beneath frontal skin outside both aperture corners', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const eyes = group.children.filter(object => object.name === 'Eye set into continuous cheek');
+    for (const [chapter, elapsed] of [[0, 3.22], [2, 5.2]]) {
+      rig.pose({ ...familyPerformance({ ...frame(elapsed), chapter })[child ? 'child' : 'parent'], blink: 0 }); group.updateMatrixWorld(true);
+      for (const eye of eyes) for (const side of [-1, 1]) for (const slope of [0]) for (const margin of [.008, .025, .04, .055]) {
+        const x = side * (rig.sculpt.eyeWidth + margin), y = 0;
+        const target = new THREE.Vector3(x, y, rig.sculpt.globeSurface(eye.position.x + x, eye.position.y + y, eye.position.x < 0 ? -1 : 1) - rig.sculpt.globeZ);
+        const direction = new THREE.Vector3(-slope, -.02, -1).normalize(), origin = target.clone().addScaledVector(direction, -.6);
+        const ray = new THREE.Raycaster(eye.localToWorld(origin), direction.transformDirection(eye.matrixWorld));
+        const cornea = eye.getObjectByName('Almond sclera following the face')!;
+        assert.ok(ray.intersectObject(cornea)[0], 'the retained full sphere exists behind the witness point');
+        const nearest = ray.intersectObject(group, true)[0];
+        assert.ok(nearest && nearest.object !== cornea, 'real frontal skin occludes the sphere outside its visible aperture');
+      }
+    }
+  }
+});
+
+test('actual story cameras see ocular coverage through the real moving skin apertures, including near corners', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  const skinNames = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum']);
+  for (const [chapter, elapsed] of [[0, 3.22], [0, 5.2], [1, 3.5], [2, 1.5], [2, 5.2], [3, 3.5]]) {
+    family.update({ ...frame(elapsed), chapter }); family.group.updateMatrixWorld(true);
+    const camera = new THREE.Vector3(...homeShot(chapter, elapsed).eye);
+    for (const prefix of ['Parent', 'Child']) {
+      const face = family.group.getObjectByName(`${prefix} · face and eye line`)!;
+      const head = face.getObjectByName('Continuous softly colored cheek, jaw and chin sculpture') as THREE.Mesh;
+      const positions = head.geometry.attributes.position;
+      const edgeCounts = new Map<string, { count: number; a: number; b: number }>();
+      face.traverse(object => {
+        if (!(object instanceof THREE.Mesh) || !skinNames.has(object.name)) return;
+        const index = object.geometry.index!;
+        for (let i = 0; i < index.count; i += 3) for (const [a, b] of [[index.getX(i), index.getX(i + 1)], [index.getX(i + 1), index.getX(i + 2)], [index.getX(i + 2), index.getX(i)]]) {
+          const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+          const edge = edgeCounts.get(key); if (edge) edge.count++; else edgeCounts.set(key, { count: 1, a, b });
+        }
+      });
+      const boundaries = Array.from(edgeCounts.values()).filter(edge => edge.count === 1);
+      for (const eye of face.children.filter(object => object.name === 'Eye set into continuous cheek')) {
+        const side = eye.position.x < 0 ? -1 : 1;
+        const edges = boundaries.filter(({ a, b }) => [a, b].every(index => positions.getZ(index) > 0 && positions.getY(index) > -.045 && positions.getY(index) < .105 && Math.abs(positions.getX(index) - side * .108) < .085));
+        assert.ok(edges.length > 8, 'the witness finds the actual topological eye-opening boundary');
+        const min = Math.min(...edges.flatMap(({ a, b }) => [positions.getX(a), positions.getX(b)]));
+        const max = Math.max(...edges.flatMap(({ a, b }) => [positions.getX(a), positions.getX(b)]));
+        for (const u of [-.96, -.84, -.4, 0, .4, .84, .96]) for (const vertical of [.3, .7]) {
+          const x = THREE.MathUtils.lerp(min, max, u * .5 + .5), intersections: THREE.Vector3[] = [];
+          for (const { a, b } of edges) {
+            const ax = positions.getX(a), bx = positions.getX(b);
+            if (Math.abs(bx - ax) < 1e-10 || x < Math.min(ax, bx) || x > Math.max(ax, bx)) continue;
+            const blend = (x - ax) / (bx - ax);
+            intersections.push(new THREE.Vector3(x, THREE.MathUtils.lerp(positions.getY(a), positions.getY(b), blend), THREE.MathUtils.lerp(positions.getZ(a), positions.getZ(b), blend)));
+          }
+          intersections.sort((a, b) => a.y - b.y);
+          assert.ok(intersections.length >= 2);
+          const lower = intersections[0], upper = intersections[intersections.length - 1];
+          if (upper.y - lower.y < .003) continue; // A physically closed lid is covered by the blink witness.
+          const target = face.localToWorld(lower.clone().lerp(upper, vertical)), direction = target.clone().sub(camera).normalize();
+          const ray = new THREE.Raycaster(camera, direction), first = ray.intersectObject(face, true)[0];
+          const globe = eye.getObjectByName('Almond sclera following the face')!;
+          const ocular = ray.intersectObject(globe)[0], targetDistance = camera.distanceTo(target);
+          const label = `${prefix}, chapter ${chapter}, t=${elapsed}, u=${u}, v=${vertical}`;
+          assert.ok(first && first.distance <= (ocular?.distance ?? targetDistance + .015) + .002, `${label}: no sky or rear-head gap appears through the moving aperture (first=${first?.object.name}, firstDistance=${first?.distance}, eye=${ocular?.distance}, target=${targetDistance})`);
+          if (u === 0) assert.ok(ocular && first.object === globe, `${label}: the central open aperture visibly retains its real globe at the delivered camera angle`);
+        }
+      }
+    }
+  }
+});
+
+test('both lip neighborhoods retain their orientation around the moving borders at the real largest jaw poses', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const [chapter, elapsed] of [[0, 2.55], [0, 3.22], [0, 5.2], [1, 1.95], [2, .95], [2, 5.2]]) {
+      rig.pose(familyPerformance({ ...frame(elapsed), chapter })[child ? 'child' : 'parent']);
+      for (const upper of [false, true]) {
+        const part = group.getObjectByName(upper ? 'Upper lip softly returning into the philtrum' : 'Lower lip softly returning into the cheek') as THREE.Mesh;
+        const positions = part.geometry.attributes.position, uv = part.geometry.attributes.uv, index = part.geometry.index!;
+        for (let offset = 0; offset < index.count; offset += 3) {
+          a.fromBufferAttribute(positions, index.getX(offset)); b.fromBufferAttribute(positions, index.getX(offset + 1)); c.fromBufferAttribute(positions, index.getX(offset + 2));
+          const signedArea = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+          assert.ok(signedArea > -1e-10, `${child ? 'Child' : 'Parent'} ${upper ? 'upper' : 'lower'} lip never folds backward in chapter ${chapter}, t=${elapsed}`);
+        }
+        const vertices = Array.from(new Set(Array.from(index.array)));
+        const centerColumn = vertices.reduce((best, vertex) => Math.abs(uv.getX(vertex) - .5) < Math.abs(uv.getX(best) - .5) ? vertex : best, vertices[0]);
+        const column = vertices.filter(vertex => Math.abs(uv.getX(vertex) - uv.getX(centerColumn)) < 1e-9).sort((a, b) => uv.getY(a) - uv.getY(b));
+        const border = upper ? column[0] : column[column.length - 1], neighbor = upper ? column[1] : column[column.length - 2];
+        assert.ok((positions.getY(neighbor) - positions.getY(border)) * (upper ? 1 : -1) > .0003, 'the adjacent flesh row stays on its anatomical side of the mobile border');
+      }
+    }
+  }
+});
+
+test('the globe follows the actual neutral facial perimeter and the cranial profiles meet with a continuous tangent', () => {
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child);
+    assert.ok(Math.max(...sculpt.perimeterError.map(Math.abs)) < .0035, 'sphere XYZ fit follows the actual sloped 3D perimeter within 3.5mm');
+    const epsilon = .00002;
+    for (const sample of [sculpt.width, sculpt.depth, ...[.03, .065, .108, .18, .23].map(x => (y: number) => sculpt.base(x, y))]) {
+      const below = (sample(0) - sample(-epsilon)) / epsilon, above = (sample(epsilon) - sample(0)) / epsilon;
+      assert.ok(Math.abs(below - above) < .002, 'the lower Hermite head profile has the same tangent as the upper cranium at y=0');
+    }
+  }
+});
+
+test('retained face bounds conservatively contain every animated vertex without pose-dependent recomputation', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  const bounds = new Map<THREE.BufferGeometry, THREE.Sphere>();
+  for (const prefix of ['Parent', 'Child']) {
+    const face = family.group.getObjectByName(`${prefix} · face and eye line`)!;
+    face.traverse(object => { if (object instanceof THREE.Mesh && object.geometry.boundingSphere) bounds.set(object.geometry, object.geometry.boundingSphere); });
+  }
+  for (const [chapter, elapsed] of [[0, 2.55], [0, 3.22], [1, 1.95], [2, 1.5], [2, 5.2], [3, 3.5]]) {
+    family.update({ ...frame(elapsed), chapter });
+    for (const [geometry, bound] of bounds) {
+      assert.equal(geometry.boundingSphere, bound, 'the conservative bound stays retained');
+      const positions = geometry.attributes.position, point = new THREE.Vector3();
+      for (let vertex = 0; vertex < positions.count; vertex++) assert.ok(bound.containsPoint(point.fromBufferAttribute(positions, vertex)), 'the actual deformed face remains within the explicit ray bound');
+    }
   }
 });

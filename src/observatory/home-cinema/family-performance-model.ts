@@ -15,6 +15,17 @@ export type FacePerformance = {
   aperture: number;
   lids: number;
   blink: number;
+  /** Mandible opening; lip separation remains independently authored above. */
+  jawOpen: number;
+  /** Cheek and lower-orbit lift, independent of upper-lid attention. */
+  cheekRaise: number;
+  /** Closed-lip firmness, released before a spoken acknowledgement. */
+  lipPress: number;
+  /** [negative local X, positive local X]; signed lift, negative weighted down. */
+  mouthCorners: [number, number];
+  /** [negative local X, positive local X]; signed rise, negative knit/lowered. */
+  browInner: [number, number];
+  browOuter: [number, number];
 };
 /** Seated pelvis stays planted; these are additive waist and sternum hinges. */
 export type BodyPerformance = {
@@ -22,6 +33,7 @@ export type BodyPerformance = {
   chest: [number, number, number];
 };
 type FaceKey = readonly [number, readonly [number, number, number], readonly [number, number], number, number, number, number];
+type ExpressionKey = readonly [number, number, number, number, readonly [number, number], readonly [number, number], readonly [number, number]];
 type BodyKey = readonly [number, readonly [number, number, number], readonly [number, number, number]];
 const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
 const finite = (n: number, fallback = 0) => Number.isFinite(n) ? n : fallback;
@@ -220,7 +232,115 @@ const RESPONSE_CHILD: readonly FaceKey[] = [
   [3.64, [.100, -.66, .310], [-.014, .003], .09, .69, 0, .84],
 ];
 
-function sample(keys: readonly FaceKey[], time: number): FacePerformance {
+// These are coordinated face shapes, not values inferred from smile/worry.
+// [seconds, jaw, cheek, lip pressure, corners -X/+X, inner brow -X/+X, outer brow -X/+X]
+// Small asymmetry belongs to a particular thought (curiosity or an offer),
+// rather than a repeating twitch. Every phrase ends in a deliberately held pose.
+const OPEN_PARENT_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .005, .17, .10, [.15, .17], [-.02, -.02], [-.03, -.03]],
+  [1.95, .005, .17, .10, [.15, .17], [-.02, -.02], [-.03, -.03]],
+  [2.20, .025, .25, .04, [.31, .28], [.10, .12], [.16, .13]],
+  [2.90, .13, .64, .02, [.66, .59], [.06, .08], [.08, .05]],
+  [3.22, .19, .82, .01, [.78, .72], [.03, .05], [.02, .01]],
+  [3.65, .04, .72, .05, [.70, .65], [.04, .05], [.01, .02]],
+  [4.20, .025, .66, .07, [.63, .58], [.04, .05], [.01, .02]],
+];
+const OPEN_CHILD_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .02, .07, .30, [.08, .10], [-.08, -.08], [-.10, -.08]],
+  [.68, .02, .07, .30, [.08, .10], [-.08, -.08], [-.10, -.08]],
+  [1.30, .07, .38, .10, [.35, .40], [.02, .04], [.03, .05]],
+  [1.65, .07, .38, .10, [.35, .40], [.02, .04], [.03, .05]],
+  [1.88, .11, .46, .04, [.48, .46], [.14, .17], [.23, .27]],
+  [2.55, .34, .80, .01, [.84, .78], [.10, .14], [.16, .18]],
+  [2.95, .20, .76, .02, [.77, .73], [.06, .08], [.08, .12]],
+  [3.32, .065, .64, .08, [.65, .61], [.04, .06], [.04, .07]],
+  [3.72, .15, .70, .02, [.73, .67], [.07, .09], [.08, .10]],
+  [4.30, .12, .62, .06, [.64, .60], [.08, .08], [.06, .08]],
+];
+const USEFUL_PARENT_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .025, .66, .07, [.63, .58], [.04, .05], [.01, .02]],
+  [.28, .02, .48, .10, [.46, .42], [.02, .04], [.03, .07]],
+  [.72, .03, .20, .16, [.24, .20], [-.05, -.03], [-.06, -.01]],
+  [1.00, .10, .24, .03, [.29, .25], [.12, .17], [.26, .44]],
+  [1.75, .16, .32, .02, [.36, .32], [.11, .14], [.22, .36]],
+  [2.52, .025, .39, .11, [.44, .39], [.05, .08], [.09, .17]],
+  [2.80, .105, .50, .03, [.55, .49], [.05, .07], [.07, .11]],
+  [3.28, .035, .34, .10, [.38, .34], [.04, .08], [.08, .15]],
+];
+const USEFUL_CHILD_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .12, .62, .06, [.64, .60], [.08, .08], [.06, .08]],
+  [.45, .035, .38, .12, [.40, .35], [.01, .03], [.01, .05]],
+  [.94, .025, .18, .16, [.22, .18], [-.08, -.06], [-.10, -.04]],
+  [1.22, .14, .28, .025, [.35, .31], [.12, .17], [.42, .26]],
+  [1.95, .28, .46, .01, [.55, .48], [.11, .14], [.35, .20]],
+  [2.65, .12, .40, .06, [.46, .40], [.08, .12], [.24, .13]],
+  [3.55, .07, .32, .12, [.36, .32], [.07, .11], [.18, .10]],
+];
+const THREAT_PARENT_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .035, .34, .10, [.38, .34], [.04, .08], [.08, .15]],
+  // The first intake releases the jaw before concern gathers at the brows.
+  [.32, .125, .08, .025, [.04, .02], [.32, .36], [.28, .32]],
+  [.95, .075, .015, .27, [-.20, -.17], [.76, .70], [-.28, -.23]],
+  [1.13, .015, .01, .49, [-.23, -.20], [.78, .72], [-.30, -.25]],
+  [1.38, 0, .015, .54, [-.25, -.20], [.82, .74], [-.32, -.26]],
+  // Kindness softens the cheek and one corner; it never returns to a grin.
+  [1.92, .035, .15, .17, [.07, .035], [.69, .63], [-.18, -.14]],
+  [2.36, .095, .19, .045, [.11, .07], [.65, .59], [-.15, -.12]],
+  [2.92, .015, .14, .29, [.055, .02], [.64, .59], [-.16, -.13]],
+  [3.52, 0, .09, .43, [-.09, -.12], [.70, .63], [-.23, -.19]],
+  [4.22, .015, .13, .33, [-.04, -.07], [.60, .55], [-.18, -.15]],
+  [4.78, .005, .11, .37, [-.06, -.09], [.62, .56], [-.20, -.16]],
+];
+const THREAT_CHILD_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .07, .32, .12, [.36, .32], [.07, .11], [.18, .10]],
+  [.51, .13, .03, .055, [-.04, -.06], [.55, .58], [.24, .30]],
+  [1.12, .025, 0, .64, [-.34, -.31], [.90, .84], [-.36, -.32]],
+  [1.55, 0, 0, .82, [-.39, -.35], [.90, .86], [-.41, -.36]],
+  [1.82, 0, .005, .78, [-.37, -.34], [.93, .86], [-.39, -.34]],
+  [2.24, 0, .015, .72, [-.34, -.31], [.88, .82], [-.36, -.31]],
+  [2.92, 0, .025, .68, [-.32, -.28], [.83, .78], [-.34, -.29]],
+  [3.52, 0, .035, .65, [-.31, -.27], [.81, .76], [-.32, -.28]],
+  [3.70, 0, .035, .65, [-.31, -.27], [.81, .76], [-.32, -.28]],
+  // The child's release follows contact and the adult's earlier exhale.
+  [4.30, 0, .10, .50, [-.19, -.15], [.62, .58], [-.22, -.18]],
+  [4.78, 0, .08, .56, [-.22, -.18], [.65, .60], [-.24, -.20]],
+];
+const STOP_PARENT_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .005, .11, .37, [-.06, -.09], [.62, .56], [-.20, -.16]],
+  [.34, .025, .055, .40, [-.13, -.15], [.68, .62], [-.24, -.20]],
+  [1.07, .01, .025, .58, [-.22, -.18], [.72, .66], [-.27, -.23]],
+];
+const STOP_CHILD_EXPRESSION: readonly ExpressionKey[] = [
+  [0, 0, .08, .56, [-.22, -.18], [.65, .60], [-.24, -.20]],
+  [.70, 0, .025, .72, [-.31, -.28], [.83, .77], [-.34, -.29]],
+  [1.25, 0, .025, .72, [-.31, -.28], [.83, .77], [-.34, -.29]],
+];
+const RESPONSE_PARENT_EXPRESSION: readonly ExpressionKey[] = [
+  [0, .01, .025, .58, [-.22, -.18], [.72, .66], [-.27, -.23]],
+  [.30, .07, .005, .14, [-.24, -.21], [.86, .79], [.07, .10]],
+  [.98, .095, .005, .08, [-.26, -.23], [.88, .80], [-.29, -.25]],
+  [1.64, .035, .075, .24, [-.10, -.12], [.81, .73], [-.27, -.22]],
+  [2.36, .035, .14, .19, [.045, .02], [.68, .62], [-.19, -.15]],
+  [2.66, .075, .19, .04, [.10, .07], [.63, .57], [-.16, -.13]],
+  [3.13, .005, .10, .40, [-.05, -.08], [.66, .60], [-.22, -.18]],
+];
+const RESPONSE_CHILD_EXPRESSION: readonly ExpressionKey[] = [
+  [0, 0, .025, .72, [-.31, -.28], [.83, .77], [-.34, -.29]],
+  [.99, 0, .005, .79, [-.35, -.31], [.89, .83], [-.37, -.32]],
+  [1.64, 0, .015, .75, [-.33, -.29], [.86, .80], [-.35, -.30]],
+  [3.64, 0, .075, .57, [-.23, -.19], [.69, .63], [-.25, -.21]],
+];
+
+function sampleExpression(keys: readonly ExpressionKey[], time: number) {
+  let a = keys[0], b = a;
+  for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }
+  const t = b[0] === a[0] ? 0 : between(time, a[0], b[0]);
+  const pair = (index: 4 | 5 | 6): [number, number] => [mix(a[index][0], b[index][0], t), mix(a[index][1], b[index][1], t)];
+  return { jawOpen: mix(a[1], b[1], t), cheekRaise: mix(a[2], b[2], t), lipPress: mix(a[3], b[3], t),
+    mouthCorners: pair(4), browInner: pair(5), browOuter: pair(6) };
+}
+
+function sample(keys: readonly FaceKey[], expression: readonly ExpressionKey[], time: number): FacePerformance {
   let a = keys[0], b = a;
   for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }
   const t = b[0] === a[0] ? 0 : between(time, a[0], b[0]);
@@ -229,6 +349,7 @@ function sample(keys: readonly FaceKey[], time: number): FacePerformance {
     gaze: [mix(a[2][0], b[2][0], t), mix(a[2][1], b[2][1], t)],
     smile: mix(a[3], b[3], t), worry: mix(a[4], b[4], t),
     aperture: mix(a[5], b[5], t), lids: mix(a[6], b[6], t), blink: 0,
+    ...sampleExpression(expression, time),
   };
 }
 function blink(time: number, at: number) {
@@ -249,7 +370,7 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
   // Motion never chooses a different pose. The caller retains the fixed
   // performance offset of a paused chapter selection when playback resumes.
   const t = elapsed;
-  let parent = sample(OPEN_PARENT, t), child = sample(OPEN_CHILD, t);
+  let parent = sample(OPEN_PARENT, OPEN_PARENT_EXPRESSION, t), child = sample(OPEN_CHILD, OPEN_CHILD_EXPRESSION, t);
   let parentBody = sampleBody(OPEN_PARENT_BODY, t), childBody = sampleBody(OPEN_CHILD_BODY, t);
   let closeness = 0, pencilPut = 0, pencilRelease = 0, reach = 0;
   // These remain separate all the way to the renderer. The parent offers a
@@ -257,11 +378,11 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
   let parentOffer = 0, childReceive = 0, comfortSettle = 0;
   let response = 0;
   if (chapter === 1) {
-    parent = sample(USEFUL_PARENT, t); child = sample(USEFUL_CHILD, t);
+    parent = sample(USEFUL_PARENT, USEFUL_PARENT_EXPRESSION, t); child = sample(USEFUL_CHILD, USEFUL_CHILD_EXPRESSION, t);
     parentBody = sampleBody(USEFUL_PARENT_BODY, t); childBody = sampleBody(USEFUL_CHILD_BODY, t);
     parent.blink = blink(t, 1.13) + blink(t, 5.11); child.blink = blink(t, 2.82) + blink(t, 6.1);
   } else if (chapter >= 2) {
-    parent = sample(THREAT_PARENT, t); child = sample(THREAT_CHILD, t);
+    parent = sample(THREAT_PARENT, THREAT_PARENT_EXPRESSION, t); child = sample(THREAT_CHILD, THREAT_CHILD_EXPRESSION, t);
     parentBody = sampleBody(THREAT_PARENT_BODY, t); childBody = sampleBody(THREAT_CHILD_BODY, t);
     parentOffer = between(t, 1.48, 2.92);
     childReceive = between(t, 2.24, 3.25);
@@ -273,14 +394,14 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
       closeness = 1; pencilPut = 1; pencilRelease = 1;
       parentOffer = 1; childReceive = 1; comfortSettle = 1;
       reach = between(t, .65, 1.85);
-      parent = sample(STOP_PARENT, t); child = sample(STOP_CHILD, t);
+      parent = sample(STOP_PARENT, STOP_PARENT_EXPRESSION, t); child = sample(STOP_CHILD, STOP_CHILD_EXPRESSION, t);
       parentBody = sampleBody(STOP_PARENT_BODY, t); childBody = sampleBody(PROTECTED_CHILD_BODY, t);
       const requestTime = Math.max(0, finite(frame.requestElapsed));
       // An acknowledgement can arrive after a late click. The reaction waits
       // for the authored fingertip contact and then follows the supplied clock.
       response = frame.stopRequested ? Math.max(0, Math.min(requestTime, t - 1.85)) : 0;
       if (frame.stopRequested && response > 0) {
-        parent = sample(RESPONSE_PARENT, response); child = sample(RESPONSE_CHILD, response);
+        parent = sample(RESPONSE_PARENT, RESPONSE_PARENT_EXPRESSION, response); child = sample(RESPONSE_CHILD, RESPONSE_CHILD_EXPRESSION, response);
         // The held request keeps its exact table contact while the chest
         // returns toward the child after checking the unresponsive world.
         parentBody = mixBody(parentBody, sampleBody(THREAT_PARENT_BODY, 5), between(response, 1.02, 2.72) * .68);

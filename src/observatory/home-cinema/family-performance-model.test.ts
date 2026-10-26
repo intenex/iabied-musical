@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { familyPerformance, settledFamilyPerformanceTime, type FamilyPerformanceFrame } from './family-performance-model.ts';
+import { familyPerformance, settledFamilyPerformanceTime, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 
 function pose(chapter: number, elapsed: number, options: Partial<FamilyPerformanceFrame> = {}) {
   return familyPerformance({ chapter, elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0, ...options });
@@ -14,6 +14,10 @@ function difference(a: unknown, b: unknown) {
   const aa = values(a), bb = values(b);
   assert.equal(aa.length, bb.length);
   return Math.max(...aa.map((value, index) => Math.abs(value - bb[index])));
+}
+function deformation(face: FacePerformance) {
+  const { jawOpen, cheekRaise, lipPress, mouthCorners, browInner, browOuter } = face;
+  return { jawOpen, cheekRaise, lipPress, mouthCorners, browInner, browOuter };
 }
 
 test('drawing finishes before the child seeks the parent, with eyes leading the head', () => {
@@ -62,6 +66,83 @@ test('shared useful work changes delight into a finite curious look and listenin
   assert.ok(listens.parent.aperture < discovers.parent.aperture * .5);
   assert.equal(discovers.child.worry, 0);
   assert.equal(discovers.parent.worry, 0);
+});
+
+test('warmth recruits cheeks and jaw while useful curiosity raises one outer brow', () => {
+  const focused = pose(0, .45), pleased = pose(0, 1.65), invitation = pose(0, 2.55), answer = pose(0, 3.22), listening = pose(0, 4.4);
+  assert.ok(pleased.child.cheekRaise > focused.child.cheekRaise + .25);
+  assert.ok(pleased.child.lipPress < focused.child.lipPress * .5);
+  assert.ok(invitation.child.jawOpen > pleased.child.jawOpen * 4);
+  assert.ok(invitation.child.cheekRaise > .7 && invitation.child.mouthCorners.every(corner => corner > .7));
+  assert.ok(answer.parent.cheekRaise > .75 && answer.parent.mouthCorners.every(corner => corner > .7));
+  assert.ok(listening.parent.jawOpen < answer.parent.jawOpen * .2);
+  assert.ok(listening.parent.cheekRaise > .6 && listening.child.cheekRaise > .6);
+  // Curiosity shares the open attention but has its own brow silhouette and
+  // restrained cheek. A scalar smile cannot produce both of these poses.
+  const curiousParent = pose(1, 1).parent, curiousChild = pose(1, 1.22).child;
+  for (const face of [curiousParent, curiousChild]) {
+    assert.ok(Math.abs(face.browOuter[0] - face.browOuter[1]) > .12);
+    assert.ok(Math.max(...face.browOuter) > .4);
+    assert.ok(face.cheekRaise < invitation.child.cheekRaise * .4);
+    assert.ok(face.jawOpen > .09 && face.lipPress < .04);
+  }
+  const discovery = pose(1, 1.95), listens = pose(1, 2.65);
+  assert.ok(listens.child.lipPress > discovery.child.lipPress + .04);
+  assert.ok(pose(1, 2.52).parent.lipPress > discovery.parent.lipPress + .04);
+  assert.ok(listens.child.jawOpen < discovery.child.jawOpen * .5);
+});
+
+test('recognition is an intake before the brows gather and the lips close under concern', () => {
+  const before = pose(2, 0), parentIntake = pose(2, .32), childIntake = pose(2, .51), gathered = pose(2, 1.55);
+  for (const [initial, intake, concern] of [
+    [before.parent, parentIntake.parent, gathered.parent],
+    [before.child, childIntake.child, gathered.child],
+  ]) {
+    assert.ok(intake.jawOpen > initial.jawOpen + .05);
+    assert.ok(intake.cheekRaise < initial.cheekRaise * .4);
+    assert.ok(intake.browOuter.every(brow => brow > .2));
+    assert.ok(concern.jawOpen < .01);
+    assert.ok(concern.browInner.every(brow => brow > .65));
+    assert.ok(concern.browOuter.every(brow => brow < -.2));
+    assert.ok(concern.mouthCorners.every(corner => corner < -.1));
+    assert.ok(concern.lipPress > intake.lipPress + .4);
+  }
+});
+
+test('reassurance releases the parent mouth before the child and settles without a residual grin', () => {
+  const checks = pose(2, 1.38), reassurance = pose(2, 2.36), contact = pose(2, 3.52), adultExhale = pose(2, 3.70), childExhale = pose(2, 4.30), held = pose(2, 5.2);
+  assert.ok(reassurance.parent.cheekRaise > checks.parent.cheekRaise + .1);
+  assert.ok(reassurance.parent.jawOpen > .08 && reassurance.parent.lipPress < .05);
+  assert.ok(reassurance.parent.mouthCorners.every(corner => corner > 0 && corner < .15));
+  assert.ok(reassurance.parent.browInner.every(brow => brow > .55));
+  assert.ok(reassurance.parent.browOuter.every(brow => brow < 0));
+  assert.ok(reassurance.child.lipPress > .65 && reassurance.child.jawOpen === 0);
+  assert.ok(reassurance.child.mouthCorners.every(corner => corner < -.25));
+  assert.deepEqual(deformation(contact.child), deformation(adultExhale.child));
+  assert.ok(childExhale.child.lipPress < contact.child.lipPress - .1);
+  assert.ok(childExhale.child.browInner.every((brow, index) => brow < contact.child.browInner[index] - .15));
+  for (const face of [held.parent, held.child]) {
+    assert.ok(face.mouthCorners.every(corner => corner < 0));
+    assert.ok(face.cheekRaise < .15 && face.jawOpen < .01);
+    assert.ok(face.browInner.every(brow => brow > .5));
+    assert.ok(face.browOuter.every(brow => brow < -.1));
+  }
+  assert.ok(held.child.lipPress > held.parent.lipPress + .15);
+});
+
+test('the unanswered request renews concern then offers a finite sober reassurance', () => {
+  const waiting = pose(3, 6), check = pose(3, 6.98, { stopRequested: true, requestElapsed: .98 });
+  const reassure = pose(3, 8.66, { stopRequested: true, requestElapsed: 2.66 });
+  const held = pose(3, 10, { stopRequested: true, requestElapsed: 4 });
+  assert.ok(check.parent.jawOpen > waiting.parent.jawOpen + .08);
+  assert.ok(check.parent.browInner.every((brow, index) => brow > waiting.parent.browInner[index] + .1));
+  assert.ok(check.child.lipPress > waiting.child.lipPress + .05);
+  assert.ok(reassure.parent.cheekRaise > check.parent.cheekRaise + .15);
+  assert.ok(reassure.parent.mouthCorners.every(corner => corner > .05 && corner < .15));
+  assert.ok(reassure.child.mouthCorners.every(corner => corner < 0));
+  assert.ok(held.parent.mouthCorners.every(corner => corner < 0));
+  assert.ok(held.child.lipPress > held.parent.lipPress + .1);
+  assert.ok(held.parent.jawOpen < .01 && held.child.jawOpen === 0);
 });
 
 test('drawing curl unwinds into a connected meeting pose and the parent follows the child', () => {
@@ -267,6 +348,27 @@ test('pausing, resizing and resuming preserve the exact performance, including a
   }
 });
 
+test('coordinated face shapes cross chapter and arbitrarily timed request seams continuously', () => {
+  for (let chapter = 0; chapter < 3; chapter++) {
+    const held = pose(chapter, settledFamilyPerformanceTime(chapter));
+    const next = pose(chapter + 1, 0);
+    assert.deepEqual(deformation(next.parent), deformation(held.parent));
+    assert.deepEqual(deformation(next.child), deformation(held.child));
+  }
+  // Includes requests during the reach, during a blink, and long after the
+  // request gesture. A new clock cannot reset the current face at the click.
+  for (const clickAt of [.05, .51, 1.25, 1.849, 1.85, 2.3, 5.18, 8.78, 40]) {
+    const before = pose(3, clickAt), clicked = pose(3, clickAt, { stopRequested: true });
+    assert.deepEqual(clicked.parent, before.parent);
+    assert.deepEqual(clicked.child, before.child);
+    const responseStartsAt = Math.max(1.85, clickAt);
+    const left = pose(3, responseStartsAt - .000001, { stopRequested: true, requestElapsed: Math.max(0, responseStartsAt - clickAt - .000001) });
+    const right = pose(3, responseStartsAt + .000001, { stopRequested: true, requestElapsed: responseStartsAt - clickAt + .000001 });
+    assert.ok(difference(deformation(left.parent), deformation(right.parent)) < .00001);
+    assert.ok(difference(deformation(left.child), deformation(right.child)) < .00001);
+  }
+});
+
 test('every phrase is finite, bounded, continuous and settles without restarting its gestures', () => {
   for (let chapter = 0; chapter < 5; chapter++) {
     for (const requested of [false, true]) {
@@ -280,6 +382,8 @@ test('every phrase is finite, bounded, continuous and settles without restarting
           assert.ok(face.smile >= 0 && face.smile <= 1);
           assert.ok(face.aperture >= 0 && face.aperture <= 1);
           assert.ok(face.blink >= 0 && face.blink <= 1);
+          for (const amount of [face.jawOpen, face.cheekRaise, face.lipPress]) assert.ok(amount >= 0 && amount <= 1);
+          for (const amount of [...face.mouthCorners, ...face.browInner, ...face.browOuter]) assert.ok(amount >= -1 && amount <= 1);
           assert.ok(face.lids >= .8 && face.lids <= 1.1);
           assert.ok(Math.abs(face.gaze[0]) <= .018 && Math.abs(face.gaze[1]) <= .010);
         }
@@ -321,6 +425,8 @@ test('the living hold breathes quietly and blinks sparsely without moving heads,
       assert.deepEqual(current.child.head, settled.child.head);
       assert.deepEqual(current.parent.gaze, settled.parent.gaze);
       assert.deepEqual(current.child.gaze, settled.child.gaze);
+      assert.deepEqual(deformation(current.parent), deformation(settled.parent));
+      assert.deepEqual(deformation(current.child), deformation(settled.child));
       assert.deepEqual(current.parentBody, settled.parentBody);
       assert.deepEqual(current.childBody, settled.childBody);
       assert.equal(current.drawingX, settled.drawingX);
