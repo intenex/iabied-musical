@@ -19,10 +19,10 @@ const noise = (n: number) => {
 };
 
 export function familyMaterials() {
-  // Alternate narrow cable panels and broad purl channels. There are only
-  // three cables across the visible chest: construction remains legible in the
-  // small homepage shot, while individual yarn loops can safely minify away.
-  // A continuous rounded height field avoids the previous engraved scallops.
+  // A shallow cable construction carries interlocking yarn courses. Broad
+  // rounded cables alone became smooth inflated tubes in the homepage shot;
+  // these coherent, slanted yarn turns break that surface at the delivered size.
+  // Warm low-contrast valleys remain useful as individual threads minify away.
   const knit = (ctx: CanvasRenderingContext2D, relief: boolean) => {
     const size = 256;
     const pixels = ctx.createImageData(size, size);
@@ -30,18 +30,25 @@ export function familyMaterials() {
       const u = x / size, v = y / size;
       const panel = u * 10, local = panel - Math.floor(panel);
       const strand = (center: number, width: number) => Math.exp(-(((local - center) / width) ** 2));
-      const crossing = Math.sin(v * Math.PI * 8);
+      const crossing = Math.sin(v * Math.PI * 6);
       const first = strand(.5 + crossing * .185, .105);
       const second = strand(.5 - crossing * .185, .105);
       // One strand passes above the other. The soft valley at the crossing
       // makes a cable, rather than a flat repeating diamond drawn on cloth.
       const upper = crossing >= 0 ? first : second, lower = crossing >= 0 ? second : first;
-      const cable = Math.max(upper, lower * .72) * .55;
+      const cable = Math.max(upper, lower * .72) * .13;
       const panelEase = Math.sin(local * Math.PI) ** 2;
-      const purl = (.09 * Math.cos(local * Math.PI * 8) + .035 * Math.cos(v * Math.PI * 96)) * panelEase;
-      const stitch = .025 * Math.cos((u * 80 + Math.sin(v * Math.PI * 48) * .22) * Math.PI * 2);
-      const height = (Math.floor(panel) % 2 ? purl : cable) - .06 + stitch;
-      const value = relief ? Math.round(126 + height * 130) : Math.round(241 + height * 14);
+      const purl = .022 * Math.cos(local * Math.PI * 8) * panelEase;
+      const column = u * 25, stitchX = column - Math.floor(column) - .5;
+      const course = v * 18 - Math.floor(v * 18);
+      const turn = .35 - .55 * course;
+      const leftYarn = Math.exp(-(((stitchX + turn) / .105) ** 2));
+      const rightYarn = Math.exp(-(((stitchX - turn) / .105) ** 2));
+      // A paired yarn turn has one upper leg and one softer return, with a
+      // broad crown instead of a sharp dark V engraved into the garment.
+      const yarnTurn = Math.max(leftYarn, rightYarn * .84) * (.16 + .025 * Math.sin(course * Math.PI));
+      const height = yarnTurn + (Math.floor(panel) % 2 ? purl : cable) - .03;
+      const value = relief ? Math.round(116 + height * 220) : Math.round(231 + height * 65);
       const index = (y * size + x) * 4;
       pixels.data[index] = value; pixels.data[index + 1] = relief ? value : value - 2;
       pixels.data[index + 2] = relief ? value : value - 6; pixels.data[index + 3] = 255;
@@ -64,14 +71,16 @@ export function familyMaterials() {
   yarnRoughness.colorSpace = THREE.NoColorSpace;
   yarnRoughness.wrapS = yarnRoughness.wrapT = THREE.RepeatWrapping;
   yarnRoughness.repeat.set(2, 2.8);
-  const hairFlow = canvasTexture(512, 512, ctx => {
-    ctx.fillStyle = '#818181'; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 220; i++) {
-      const x = i / 220 * 512, shift = noise(i + 71) * 3;
-      ctx.strokeStyle = i % 4 ? `rgba(210,210,210,${.12 + noise(i) * .15})` : 'rgba(35,35,35,.25)';
-      ctx.lineWidth = .5 + noise(i + 42) * .9;
+  const hairFlow = canvasTexture(256, 256, ctx => {
+    ctx.fillStyle = '#858585'; ctx.fillRect(0, 0, 256, 256);
+    // Grouped lock valleys survive the small head; finer etched strands did
+    // not. The shaped hair geometry supplies the larger silhouette breaks.
+    for (let i = 0; i < 36; i++) {
+      const x = i / 36 * 256, shift = noise(i + 71) * 1.8;
+      ctx.strokeStyle = i % 3 ? 'rgba(211,211,211,.22)' : 'rgba(43,43,43,.32)';
+      ctx.lineWidth = 1.2 + noise(i + 42) * 1.3;
       ctx.beginPath(); ctx.moveTo(x + shift, 0);
-      ctx.bezierCurveTo(x - 15 + shift, 150, x + 12 + shift, 355, x + shift, 512); ctx.stroke();
+      ctx.bezierCurveTo(x - 8 + shift, 75, x + 6 + shift, 177, x + shift, 256); ctx.stroke();
     }
   });
   hairFlow.colorSpace = THREE.NoColorSpace; hairFlow.wrapS = hairFlow.wrapT = THREE.RepeatWrapping;
@@ -140,24 +149,24 @@ export function familyMaterials() {
   const standard = (color: string, roughness = .68) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
   const fabric = (color: string, construction: 'cable' | 'rib' | 'plain' = 'plain') => new THREE.MeshPhysicalMaterial({
     color, map: construction === 'cable' ? yarn : null,
-    roughness: .98, roughnessMap: yarnRoughness, specularIntensity: .25,
-    sheen: construction === 'plain' ? .24 : .58,
-    sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .30), sheenRoughness: .94,
+    roughness: 1, roughnessMap: yarnRoughness, specularIntensity: .18,
+    sheen: construction === 'plain' ? .26 : .48,
+    sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .22), sheenRoughness: .96,
     bumpMap: construction === 'cable' ? weave : yarnRoughness,
-    bumpScale: construction === 'cable' ? .010 : construction === 'rib' ? .0018 : .0008,
+    bumpScale: construction === 'cable' ? .014 : construction === 'rib' ? .0026 : .0008,
   });
   return {
-    skin: new THREE.MeshPhysicalMaterial({ color: '#d4a18d', roughness: .73, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00025, specularIntensity: .34, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#deb098', roughness: .75, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00022, specularIntensity: .32, clearcoat: 0 }),
+    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .72, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .30, ior: 1.4, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .74, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .28, ior: 1.4, clearcoat: 0 }),
     skinShade: standard('#ad7966', .79),
     childSkinShade: standard('#be8972', .79),
     lips: standard('#b97d75', .65),
     childLips: standard('#c58c7d', .65),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .39, specularIntensity: .52, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .74, clearcoat: .035, clearcoatRoughness: .54, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .28 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .37, specularIntensity: .55, sheen: .22, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .75, clearcoat: .025, clearcoatRoughness: .68, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .41, specularIntensity: .50, sheen: .27, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .03, clearcoatRoughness: .56, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .26 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .39, specularIntensity: .53, sheen: .22, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .025, clearcoatRoughness: .68, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
     childHairLight: standard('#5b422e', .58),
     eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .29, specularIntensity: .28, clearcoat: .16, clearcoatRoughness: .26 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),

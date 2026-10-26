@@ -45,7 +45,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     renderer.toneMappingExposure = 1.08;
     renderer.info.autoReset = false;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     const scene = new THREE.Scene();
     own(() => disposeScene(scene));
     scene.background = new THREE.Color('#9eb6c8');
@@ -66,26 +66,22 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     releaseEnvironment();
     releasePMREM();
 
-    // A warm, shaped pool holds the family against the cooler window. Its
-    // smaller side source leaves a readable cheek/nose shadow; the window
-    // describes the far hair edge instead of illuminating every surface alike.
+    // A broad side source models cheeks and knitted shoulders together. The
+    // much weaker shadow source supplies grounding, rather than a hard second
+    // key that cuts across faces and draws silhouettes onto the back wall.
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
-    const fill = new THREE.HemisphereLight('#a9c0e4', '#513b3f', .12);
-    // Keep the source beside and only a little above the eye line. A steep
-    // top key left the parent's mouth/chin behind an artificial dark band;
-    // this forward return wraps that same skin while keeping a far-cheek side.
-    // Neutral peach light preserves the skin's own rose and umber colours.
-    const key = new THREE.RectAreaLight('#ffdbb6', 8.8, 1.8, 1.85);
-    key.position.set(-2.1, 2.95, 2.65);
-    key.lookAt(-.1, 1.75, .55);
-    const windowBounce = new THREE.RectAreaLight('#94b8ed', 2.0, 5.7, 2.6);
+    const fill = new THREE.HemisphereLight('#a9c0e4', '#513b3f', .16);
+    const key = new THREE.RectAreaLight('#ffdfbf', 7.2, 2.4, 2.2);
+    key.position.set(-2.6, 3.25, 2.35);
+    key.lookAt(-.1, 1.7, .55);
+    const windowBounce = new THREE.RectAreaLight('#9fbce9', 1.25, 5.7, 2.6);
     windowBounce.position.set(.45, 3.35, -2.5);
     windowBounce.lookAt(0, 1.9, .8);
-    // The existing single shadow map also supplies warm sunlight across the
-    // faces and hands. This gives real contact/self-shadowing without adding
-    // another shadow pass or a screen-space occlusion buffer.
-    const sun = new THREE.DirectionalLight('#ffe0bd', 1.55);
+    // One retained shadow map, with a close room-sized frustum. PCF's disk
+    // radius gives a soft penumbra; lower normal bias keeps fingers, noses and
+    // cups attached to their receivers instead of floating off their shadows.
+    const sun = new THREE.DirectionalLight('#ffe0bd', .72);
     own(() => sun.shadow.dispose());
     // A low breakfast-sun angle lets the nose shadow end on the cheek rather
     // than crossing the whole mouth. The softer area key lifts that terminator.
@@ -93,17 +89,17 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     sun.target.position.set(0, 1.4, .45);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
-    sun.shadow.camera.top = 6.5; sun.shadow.camera.bottom = -4.5;
-    sun.shadow.camera.near = .5; sun.shadow.camera.far = 29;
-    sun.shadow.bias = -.00015;
-    sun.shadow.normalBias = .015;
-    sun.shadow.radius = 4;
+    sun.shadow.camera.left = -4.8; sun.shadow.camera.right = 4.8;
+    sun.shadow.camera.top = 5; sun.shadow.camera.bottom = -2.8;
+    sun.shadow.camera.near = .5; sun.shadow.camera.far = 25;
+    sun.shadow.bias = -.0001;
+    sun.shadow.normalBias = .004;
+    sun.shadow.radius = 9;
     // The visible bulb motivates the pool, while the area key supplies most
     // of its illumination instead of a small, hard highlight on the hair.
-    const practical = new THREE.PointLight('#ffddb9', 2.3, 7, 2);
+    const practical = new THREE.PointLight('#ffddb9', 1.2, 7, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#91b7f0', 1.05);
+    const rim = new THREE.DirectionalLight('#91b7f0', .68);
     rim.position.set(3.5, 3.5, -3.2);
     scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
 
@@ -125,11 +121,75 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     own(() => renderPass.dispose());
     const focus = new BokehPass(scene, camera, { focus: 4.5, aperture: .00145, maxblur: .0065 });
     own(() => focus.dispose());
-    // Restrained lens falloff leaves faces, the drawing and the window legible.
-    const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null } },
+    // Bokeh already owns and renders a packed depth texture. Reuse that public
+    // shader uniform for short-range contact shading in this existing pass:
+    // no second geometry draw, normal buffer, render target or pass lifetime.
+    const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null },
+        tSceneDepth: { value: null },
+        inverseProjection: { value: new THREE.Matrix4() },
+        projectionScale: { value: new THREE.Vector2() },
+        depthTexel: { value: new THREE.Vector2(1, 1) },
+        nearClip: { value: camera.near }, farClip: { value: camera.far },
+        contactRadius: { value: .14 }, contactStrength: { value: 1.7 } },
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse, tSceneDepth; varying vec2 vUv;
+        uniform mat4 inverseProjection;
+        uniform vec2 projectionScale, depthTexel;
+        uniform float nearClip, farClip, contactRadius, contactStrength;
+        #include <packing>
+        float depthAt(vec2 uv){return unpackRGBAToDepth(texture2D(tSceneDepth,uv));}
+        vec3 viewAt(vec2 uv,float depth){
+          vec4 p=inverseProjection*vec4(uv*2.-1.,depth*2.-1.,1.);
+          return p.xyz/p.w;
+        }
+        float contact(){
+          float depth=depthAt(vUv);
+          // The clear sky has no surface, and distant factory rails should
+          // never gain a dark outline from this intimate, room-sized effect.
+          if(depth>=.99999)return 1.;
+          float viewDepth=-perspectiveDepthToViewZ(depth,nearClip,farClip);
+          if(viewDepth>7.5)return 1.;
+          // Taper out before the distant-depth early exit so a camera move
+          // cannot draw an AO boundary across a continuous room surface.
+          float contactFade=1.-smoothstep(6.5,7.5,viewDepth);
+          vec3 p=viewAt(vUv,depth);
+          vec2 leftUv=max(vUv-vec2(depthTexel.x,0.),vec2(0.));
+          vec2 rightUv=min(vUv+vec2(depthTexel.x,0.),vec2(1.));
+          vec2 downUv=max(vUv-vec2(0.,depthTexel.y),vec2(0.));
+          vec2 upUv=min(vUv+vec2(0.,depthTexel.y),vec2(1.));
+          vec3 left=p-viewAt(leftUv,depthAt(leftUv)), right=viewAt(rightUv,depthAt(rightUv))-p;
+          vec3 down=p-viewAt(downUv,depthAt(downUv)), up=viewAt(upUv,depthAt(upUv))-p;
+          // Choose the continuous side of a depth edge. Skip thin silhouettes
+          // with no reliable tangent rather than turning them into AO halos.
+          vec3 dx=abs(left.z)<abs(right.z)?left:right;
+          vec3 dy=abs(down.z)<abs(up.z)?down:up;
+          if(max(length(dx),length(dy))>.075)return 1.;
+          vec3 crossed=cross(dx,dy);
+          if(dot(crossed,crossed)<1.e-14)return 1.;
+          vec3 normal=normalize(crossed);
+          if(dot(normal,-p)<0.)normal=-normal;
+          vec2 uvRadius=projectionScale*contactRadius/max(viewDepth,.1);
+          float obstruction=0.;
+          // Twelve directions at two distances, fixed in space: no temporal
+          // noise, history buffer or motion-dependent shimmer while paused.
+          for(int i=0;i<12;i++){
+            float angle=float(i)*2.39996323;
+            float reach=(i<6?.38:.86);
+            vec2 sampleUv=vUv+vec2(cos(angle),sin(angle))*uvRadius*reach;
+            if(any(lessThan(sampleUv,vec2(0.)))||any(greaterThan(sampleUv,vec2(1.))))continue;
+            float sampleDepth=depthAt(sampleUv);
+            if(sampleDepth>=.99999)continue;
+            vec3 delta=viewAt(sampleUv,sampleDepth)-p;
+            float distance=length(delta);
+            // A 3 mm geometric bias and a 14 cm world-space bound only shade
+            // nearby concavities; unrelated foreground/background edges fail.
+            float horizon=max(dot(normal,delta)-.003,0.)/max(distance,.001);
+            obstruction+=horizon*(1.-smoothstep(.025,contactRadius,distance));
+          }
+          return 1.-min(.34,obstruction*(contactStrength/12.))*contactFade;
+        }
         void main(){vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=(vUv-.5)*vec2(1.,.8);
+        c*=contact();
         // A gentle blue shadow bias removes the olive cast from ambient
         // light; warm highlights still come from the actual table lights.
         float luminance=dot(c,vec3(.2126,.7152,.0722));
@@ -138,6 +198,9 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.18;
         gl_FragColor=vec4(c,1.);}`,
     });
+    // Assign after ShaderPass clones its uniforms: render-target textures must
+    // remain borrowed, and UniformsUtils intentionally will not clone them.
+    grade.uniforms.tSceneDepth.value = focus.materialBokeh.uniforms.tDepth.value;
     own(() => grade.dispose());
     const output = new OutputPass();
     own(() => output.dispose());
@@ -170,21 +233,24 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       camera.lookAt(target);
       camera.fov = THREE.MathUtils.lerp(previousLens, shot.lens, cinemaEase(settle));
       camera.updateProjectionMatrix();
+      grade.uniforms.inverseProjection.value.copy(camera.projectionMatrixInverse);
+      grade.uniforms.projectionScale.value.set(camera.projectionMatrix.elements[0] * .5, camera.projectionMatrix.elements[5] * .5);
+      grade.uniforms.nearClip.value = camera.near; grade.uniforms.farClip.value = camera.far;
       // The family shares this clock and visibility lifecycle. A late request
       // gets its own elapsed offset without another timer or animation loop.
       const pose = { chapter: state.chapter, time, elapsed, settle, motion: state.motion,
         requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
-      const daylight = [1.55, 1.6, 1.12, .88, .12][state.chapter];
+      const daylight = [.72, .9, .56, .42, .12][state.chapter];
       sun.intensity = daylight;
-      key.intensity = state.chapter < 2 ? 8.8 : state.chapter === 4 ? .8 : 9.1;
-      key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffdbb6');
-      practical.intensity = state.chapter === 4 ? 0 : 2.3;
-      windowBounce.intensity = state.chapter < 2 ? 2.0 : state.chapter === 4 ? .7 : 1.75;
-      rim.intensity = state.chapter < 2 ? 1.05 : state.chapter === 4 ? .4 : .9;
-      fill.intensity = state.chapter === 4 ? .13 : .12;
-      scene.environmentIntensity = state.chapter === 4 ? .075 : .085;
+      key.intensity = state.chapter < 2 ? 7.2 : state.chapter === 4 ? .65 : 7.4;
+      key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffdfbf');
+      practical.intensity = state.chapter === 4 ? 0 : 1.2;
+      windowBounce.intensity = state.chapter < 2 ? 1.25 : state.chapter === 4 ? .7 : 1.05;
+      rim.intensity = state.chapter < 2 ? .68 : state.chapter === 4 ? .4 : .58;
+      fill.intensity = state.chapter === 4 ? .13 : .16;
+      scene.environmentIntensity = state.chapter === 4 ? .075 : .11;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
       camera.updateMatrixWorld();
@@ -296,6 +362,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         renderer.setPixelRatio(ratio);
         renderer.setSize(width, height, false);
         composer.setPixelRatio(ratio); composer.setSize(width, height);
+        grade.uniforms.depthTexel.value.set(1 / Math.max(1, Math.floor(composer.readBuffer.width)), 1 / Math.max(1, Math.floor(composer.readBuffer.height)));
         edgeAA?.uniforms.resolution.value.set(1 / (width * ratio), 1 / (height * ratio));
         camera.aspect = width / height;
         draw();

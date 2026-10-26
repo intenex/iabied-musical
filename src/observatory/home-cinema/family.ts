@@ -175,7 +175,26 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   let foldedMaterial = foldedSleeveMaterials.get(material);
   if (!foldedMaterial) {
     foldedMaterial = material.clone() as THREE.MeshPhysicalMaterial;
-    foldedMaterial.vertexColors = true; foldedSleeveMaterials.set(material, foldedMaterial);
+    foldedMaterial.vertexColors = true;
+    // Match the torso's yarn size while retaining the sleeve's original UV
+    // endpoints, which also identify its contact rings. A whole torso tile
+    // around a narrow sleeve put every cable below a pixel. Transform only the
+    // sampled maps; two whole cable repeats keep the wrap seam periodic. This
+    // uses the same textures and the installed Three uv_vertex varyings.
+    foldedMaterial.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+        #ifdef USE_MAP
+          vMapUv *= vec2(0.4, 0.55);
+        #endif
+        #ifdef USE_BUMPMAP
+          vBumpMapUv *= vec2(0.4, 0.55);
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv *= vec2(0.5, 0.55);
+        #endif
+      `);
+    };
+    foldedSleeveMaterials.set(material, foldedMaterial);
   }
   const result = mesh(parent, geometry, foldedMaterial, name);
   // These very small, moving meshes deliberately skip stale bounding spheres.
@@ -435,11 +454,11 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const head = new THREE.SphereGeometry(1, 80, 56);
   const positions = head.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(positions.count * 3), skinColor = (skin as THREE.MeshPhysicalMaterial).color;
-  const blush = new THREE.Color(child ? '#d69785' : '#c88d7f');
-  const noseWarmth = new THREE.Color(child ? '#d89b86' : '#cb8f7d');
-  const browWarmth = new THREE.Color(child ? '#cb9a8a' : '#bc8d80');
-  const forehead = new THREE.Color(child ? '#e2bda6' : '#dab29f');
-  const coolTemple = new THREE.Color(child ? '#c5aaa0' : '#b89b94');
+  const blush = new THREE.Color(child ? '#d68f7e' : '#c98577');
+  const noseWarmth = new THREE.Color(child ? '#da967f' : '#ce8a75');
+  const browWarmth = new THREE.Color(child ? '#c99585' : '#bb8779');
+  const forehead = new THREE.Color(child ? '#e4baa1' : '#dcb098');
+  const coolTemple = new THREE.Color(child ? '#c0a59b' : '#b79c97');
   // These are anatomical colour changes, shared by every skin surface. Keeping
   // the same field on the eyelids and lips removes the pasted-on skin patches.
   const skinAt = (x: number, y: number, target: THREE.Color, frontMask?: number) => {
@@ -447,11 +466,11 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     const side = x < 0 ? -1 : 1;
     const field = (cx: number, cy: number, wx: number, wy: number) => Math.exp(-(((x - cx) / wx) ** 2) - ((y - cy) / wy) ** 2) * front;
     target.copy(skinColor);
-    target.lerp(blush, field(side * .143, -.068, .083, .073) * (child ? .46 : .37));
-    target.lerp(noseWarmth, field(0, -.055, .050, .060) * .24);
-    target.lerp(browWarmth, field(side * .105, .026, .082, .051) * .16);
-    target.lerp(forehead, field(0, .155, .17, .082) * .24 + field(0, -.209, .073, .044) * .10);
-    target.lerp(coolTemple, field(side * .225, .015, .056, .145) * .20);
+    target.lerp(blush, field(side * .143, -.068, .094, .085) * (child ? .52 : .43));
+    target.lerp(noseWarmth, field(0, -.055, .058, .067) * .30);
+    target.lerp(browWarmth, field(side * .105, .026, .088, .057) * .19);
+    target.lerp(forehead, field(0, .155, .17, .092) * .27 + field(0, -.209, .073, .044) * .10);
+    target.lerp(coolTemple, field(side * .225, .015, .068, .145) * .28);
     return target;
   };
   const vertexColor = new THREE.Color();
