@@ -118,6 +118,12 @@ const CALL3_CH2_TURN_EASE: [number, number] = [0.2, 0.5];
  */
 const LOOK_AHEAD: Record<string, number> = { collapse: 1.0 };
 /**
+ * ch3's cut to the Earth for its last line ("And I thought you should know") comes this long before "And": longer
+ * than the kit's 0.4 s pre-roll, so the line arrives on the Earth. At CUT_LEAD it pre-rolled dim over the hall's
+ * floor for 0.3 s before the cut (mv-01s, 2026-10-26)
+ */
+const COLLAPSE_CUT_LEAD = 0.45;
+/**
  * echo1's macro on the SI row's STATUS: its flaps riffle in this style between the echo words, the style they land
  * in, so the bone flaps that fill the frame stay bone while their letters riffle (photosensitivity, 2026-10-26: they
  * riffled through the dark night flaps between "Easy", "easy" and "call", white-dark-white on every word, 3.5
@@ -207,7 +213,7 @@ function timesFor(ctx: SectionCtx): CT {
     push(w0(nobody, start + F3.notYet) - CUT_LEAD, 'planet', 'deleg', 'notYet', [...(nobody?.words ?? []), ...(notyet?.words ?? [])]);
     push(w0(decide, start + F3.decide) - CUT_LEAD, 'C', 'decide', 'decide', [...(decide?.words ?? []), ...(decideEcho?.words ?? [])]);
     push(w0(calls[2], start + F3.call3) - CUT_LEAD, 'C', 'call3', 'call3', calls[2]?.words);
-    push(w0(know, start + F3.collapse) - CUT_LEAD, 'planet', 'deleg', 'collapse', know?.words);
+    push(w0(know, start + F3.collapse) - COLLAPSE_CUT_LEAD, 'planet', 'deleg', 'collapse', know?.words);
   }
   T.spans = S.map((s, i) => ({ id: id as ShotSpan['id'], t0: s.t0, t1: S[i + 1]?.t0 ?? end, mode: s.mode, words: s.words, owner: s.owner, shot: s.shot }));
   return T;
@@ -717,7 +723,8 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       if (v === 2) {
         // every cell riffles and lands (readable: the decision's EASY CALL lands on "call"), then the widest: the whole hall
         const callT = wt(T.calls[2], 'call', sp.t0 + FB_LINE.call);
-        const k = easeInOutCubic(seg(t, callT + 0.25, sp.t1 + 0.4));
+        // (it runs on past the cut to the Earth, which comes COLLAPSE_CUT_LEAD before "And": timed from CUT_LEAD's cut, as before)
+        const k = easeInOutCubic(seg(t, callT + 0.25, sp.t1 + COLLAPSE_CUT_LEAD - CUT_LEAD + 0.4));
         const a0 = easeInOutCubic(seg(t, sp.t0, callT));
         const near = mix3(V3(0.0, 5.6, 20.5), V3(0.0, 5.6, 18.6), a0);
         const c: Cam = { pos: mix3(near, V3(0, 1.7, 47), k), tgt: mix3(V3(0.0, 7.3, 0), V3(0, 10.0, 0), k), fov: lerp(38, 46, k), ap: 0.02 };
