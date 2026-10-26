@@ -32,6 +32,10 @@ import { DROP } from '../copy.ts';
 const TUNNEL_SPEED = 7;
 /** extra travel added (eased in) on every beat */
 const BEAT_SURGE = 7.5;
+/** the snare's light sweep down the corridor: a snare this soon (seconds) after the last sweep's snare launches no new
+ *  sweep. Each sweep lights the near walls and ceiling as it passes the lens, and drop1's snare fill (72.29, 72.54,
+ *  72.77) flashed the 9:16 frame's top right 3.5 times a second (No. 03 r3); the on-beat sweeps are unchanged */
+const SWEEP_MIN_GAP = 0.3;
 /** a lockup punches through (the camera flies through it) this long after its sung line ends */
 const PUNCH_AFTER = 0.32;
 /** song tempo for the beat pulses (beats per minute) */
@@ -206,6 +210,18 @@ function travelAt(S: TunnelState, t: number, surge: number, tau = 0.13) {
   return x;
 }
 
+/** the snares that launch a light sweep: each at least SWEEP_MIN_GAP after the last one kept */
+const sweepCache = new WeakMap<number[], number[]>();
+function sweepSnares(snares: number[]): number[] {
+  let out = sweepCache.get(snares);
+  if (!out) {
+    out = [];
+    for (const s of snares) if (!out.length || s - out[out.length - 1] >= SWEEP_MIN_GAP) out.push(s);
+    sweepCache.set(snares, out);
+  }
+  return out;
+}
+
 function beatPulse(ctx: SectionCtx, t: number, tau = 0.14) {
   const b = ctx.clock.beat;
   void t;
@@ -312,7 +328,7 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   const cher = new THREE.Color(0.32, 0.58, 1.35);
   const lightCol = bone.clone().lerp(cher, blueK);
   // a sweep of light down the corridor on every snare
-  const snAge = clock.audio.since(clock.audio.snare, t);
+  const snAge = clock.audio.since(sweepSnares(clock.audio.snare), t);
   const waveZ = 12 - snAge * 260;
   const waveAmt = snAge < 0.7 ? Math.exp(-snAge / 0.35) * 2.2 : 0;
   // one or two rows flare emissive on each kick
