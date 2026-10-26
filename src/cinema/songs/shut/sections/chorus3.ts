@@ -30,10 +30,10 @@ import { chantPic, pausePic, promisePic, releasePic, laidOut, layoutOf } from '.
  *   E4 zero      → "nation" 164.24         the scoreboard close: the operator lifts the 3 on "(Shut" 162.66 and
  *                                          hangs the 0 on "down!)" 163.26: UNWATCHED 0
  *   E5 nations   → "Not" 165.72            aerial: every section's seal round the bowl at once; stamped on "mean"
- *   E6 gestures  → the band + 0.2 166.47  the money shot at half light: the first company gesture flips up on the
- *                                          far stand (B's PAUSED · BACK SOON); on the band's downbeat (166.27) every
- *                                          bank comes on and the stand's light jumps
- *   E6b slam     → +0.55 s                 the north end from a camera tower on the field: every bank blazing, the
+ *   E6 gestures  → the band 166.27        the money shot at half light: the first company gesture flips up on the
+ *                                          far stand (B's PAUSED · BACK SOON), held at half light to the cut
+ *   E6b slam     → +0.75 s                 cut on the band's downbeat ("pause"): every bank comes on at once, the
+ *                                          north end from a camera tower on the field: every bank blazing, the
  *                                          scoreboard between the pylons, the haze lit
  *   E7 gestures2 → "Shut" 169.54           back on the far stand, fully lit: PAUSED already face down; WE PROMISE TO
  *                                          BE CAREFUL up on "promise", down; FOR IMMEDIATE RELEASE up on "press",
