@@ -155,9 +155,9 @@ export function familyMaterials() {
     childLips: standard('#c58c7d', .65),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .48, specularIntensity: .42, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .74, clearcoat: .018, clearcoatRoughness: .64, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .28 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .39, specularIntensity: .52, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .74, clearcoat: .035, clearcoatRoughness: .54, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .28 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .50, specularIntensity: .40, sheen: .27, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .015, clearcoatRoughness: .66, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .26 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .41, specularIntensity: .50, sheen: .27, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .03, clearcoatRoughness: .56, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .26 }),
     childHairLight: standard('#5b422e', .58),
     eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .29, specularIntensity: .28, clearcoat: .16, clearcoatRoughness: .26 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
@@ -208,13 +208,13 @@ export function familyEyeTexture(child: boolean) {
     const sclera = ctx.createRadialGradient(128, 128, 35, 128, 128, 138);
     sclera.addColorStop(0, '#f5eee4'); sclera.addColorStop(.65, '#eee4d9'); sclera.addColorStop(1, '#ddc2b3');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
-    const radius = child ? 48 : 47;
+    const radius = child ? 54 : 51;
     const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);
     // One coherent dark iris remains legible at the delivered thumbnail size.
     // Tiny radial strokes and multiple pinprick highlights read as eye noise.
     iris.addColorStop(0, child ? '#8d6645' : '#82704b'); iris.addColorStop(.61, child ? '#715238' : '#66573c'); iris.addColorStop(.86, '#493c2d'); iris.addColorStop(1, '#303027');
     ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(128, 128, radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#20241f'; ctx.beginPath(); ctx.arc(128, 128, child ? 26 : 25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#20241f'; ctx.beginPath(); ctx.arc(128, 128, child ? 29 : 27, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,250,235,.92)'; ctx.beginPath(); ctx.ellipse(116, 113, 6.6, 7.6, -.22, 0, Math.PI * 2); ctx.fill();
   });
 }

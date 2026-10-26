@@ -313,7 +313,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   group.add(exterior);
   // A low-cost, unlit painted sky behind fully three-dimensional terrain.
   const skyData = new Uint8Array(64 * 4);
-  const skyBottom = new THREE.Color(0xe6d4ae), skyTop = new THREE.Color(0x92b9b0);
+  const skyBottom = new THREE.Color(0xc5d2c4), skyTop = new THREE.Color(0x70a2b9);
   for (let i = 0; i < 64; i++) {
     const color = skyBottom.clone().lerp(skyTop, i / 63);
     skyData.set([Math.round(color.r * 255), Math.round(color.g * 255), Math.round(color.b * 255), 255], i * 4);

@@ -67,6 +67,21 @@ function tube(parent: THREE.Object3D, points: Point[], radius: number, material:
   return mesh(parent, new THREE.TubeGeometry(curve, segments, radius, 8, false), material, name);
 }
 
+/** A rounded fingertip closes within the retained tube's final rings. */
+function roundedFinger(geometry: THREE.TubeGeometry) {
+  const { path, tubularSegments, radialSegments } = geometry.parameters;
+  const positions = geometry.attributes.position;
+  for (let ring = 0; ring <= tubularSegments; ring++) {
+    const t = ring / tubularSegments, center = path.getPointAt(t);
+    const taper = (1 - .17 * smooth(t)) * (1 - smooth((t - .72) / .28));
+    for (let side = 0; side <= radialSegments; side++) {
+      const index = ring * (radialSegments + 1) + side;
+      positions.setXYZ(index, center.x + (positions.getX(index) - center.x) * taper, center.y + (positions.getY(index) - center.y) * taper, center.z + (positions.getZ(index) - center.z) * taper);
+    }
+  }
+  geometry.computeVertexNormals();
+}
+
 function rod(parent: THREE.Object3D, from: Point, to: Point, radius: number, material: THREE.Material, name: string, radiusEnd = radius) {
   const a = V(from), b = V(to), direction = b.clone().sub(a);
   const result = mesh(parent, new THREE.CylinderGeometry(radiusEnd, radius, direction.length(), 12, 1), material, name);
@@ -182,8 +197,13 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const center = new THREE.Vector3(), tangent = new THREE.Vector3(), n = new THREE.Vector3(), binormal = new THREE.Vector3(), lastSegment = new THREE.Vector3();
   return {
-    set(shoulder: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3) {
+    set(shoulder: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3, throughElbow = 0) {
       a.copy(shoulder); b.copy(elbow); c.copy(wrist);
+      // A relaxed embrace needs a real low elbow between the fixed shoulder
+      // and wrist. Blend the quadratic's control toward an interpolated joint,
+      // so its middle ring reaches that elbow rather than only leaning at it.
+      // The original rest sleeve and both contact rings remain unchanged.
+      b.multiplyScalar(1 + throughElbow).addScaledVector(a, -.5 * throughElbow).addScaledVector(c, -.5 * throughElbow);
       lastSegment.copy(c).sub(b);
       for (let i = 0; i <= rings; i++) {
         const t = i / rings, q = 1 - t;
@@ -232,7 +252,7 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
 function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string, articulatePoint = false) {
   const group = new THREE.Group(); group.name = name; group.scale.setScalar(size); parent.add(group);
   ellipsoid(group, [.046, .025, .067], material, 'Sculpted palm', [0, 0, .055]);
-  ellipsoid(group, [.032, .023, .038], material, 'Wrist into palm', [0, 0, .008]);
+  ellipsoid(group, [.036, .026, .044], material, 'Wrist into palm', [0, 0, .008]);
   const lengths = [.087, .1, .093, .073];
   let movingIndex: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; target: Float32Array; nail: THREE.Mesh; restY: number; restZ: number; endZ: number } | undefined;
   const pointTip = new THREE.Vector3();
@@ -245,8 +265,9 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
     const endZ = z + (extended ? .123 : length * (pose === 'pinch' ? .46 : .82));
     const endY = extended ? -.006 : -curled;
     const points: Point[] = [[x, .001, z], [x + (i - 1.5) * .002, .006, z + length * .38], [x, -.004 - curled * .3, z + length * .75], [x - .002, endY, endZ]];
-    const finger = tube(group, points, i === 3 ? .008 : .0093, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
-    const nail = ellipsoid(group, [.0084, .0045, .011], shade, 'Tiny matte fingernail', [x, endY + .005, endZ - .003]);
+    const finger = tube(group, points, i === 3 ? .0095 : .0115, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
+    roundedFinger(finger.geometry as THREE.TubeGeometry);
+    const nail = ellipsoid(group, [.0084, .003, .010], shade, 'Tiny matte fingernail', [x, endY + .006, endZ - .009]);
     if (i === 0) {
       pointTip.set(x - .002, -.006, z + .123);
       if (articulatePoint) {
@@ -254,7 +275,8 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
         const positions = geometry.attributes.position as THREE.BufferAttribute;
         const base = new Float32Array(positions.array);
         const targetPoints: Point[] = [points[0], points[1], points[2], [x - .002, -.006, z + .123]];
-        const targetGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(targetPoints.map(V)), 9, .0093, 8, false);
+        const targetGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(targetPoints.map(V)), 9, .0115, 8, false);
+        roundedFinger(targetGeometry);
         const target = new Float32Array(targetGeometry.attributes.position.array);
         targetGeometry.dispose();
         positions.setUsage(THREE.DynamicDrawUsage);
@@ -276,8 +298,8 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
       for (let i = 0; i < data.length; i++) data[i] = lerp(base[i], target[i], t);
       positions.needsUpdate = true;
       geometry.computeVertexNormals();
-      nail.position.y = lerp(restY, -.006, t) + .005;
-      nail.position.z = lerp(restZ, endZ, t) - .003;
+      nail.position.y = lerp(restY, -.006, t) + .006;
+      nail.position.z = lerp(restZ, endZ, t) - .009;
     },
   };
 }
@@ -295,42 +317,52 @@ function placeHand(group: THREE.Group, wrist: THREE.Vector3, direction: Point, r
 
 function hairCap(parent: THREE.Object3D, child: boolean, material: THREE.Material) {
   const columns = 112, rows = 56;
-  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
+  const root = new THREE.Color(child ? '#342319' : '#1d1715');
+  const lock = new THREE.Color(child ? '#775337' : '#624534');
+  const shade = new THREE.Color();
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
     const phi = i / columns * Math.PI * 2;
     const frontFringe = Math.max(0, Math.cos(phi)) ** 4;
-    const max = (child ? 1.60 : 1.65) - .44 * Math.cos(phi) + .17 * Math.sin(phi) + .035 * Math.sin(phi * 2)
-      + frontFringe * (.105 * Math.sin(phi * 3 - .35) + .065 * Math.cos(phi * 2 + .45));
+    // A high part, long swept forelock and two shorter tips make the hairline
+    // an authored shape. A nearly level band across the forehead read as a cap.
+    const max = (child ? 1.57 : 1.61) - .48 * Math.cos(phi) + .19 * Math.sin(phi) + .055 * Math.sin(phi * 2)
+      + frontFringe * (.19 * Math.sin(phi * 3 - .54) + .09 * Math.cos(phi * 5 + .35));
     const theta = j / rows * max;
     const wrappedPhi = Math.atan2(Math.sin(phi), Math.cos(phi));
-    const sweep = (child ? .043 : .041) * Math.sin(theta) ** .6 * Math.exp(-(((wrappedPhi + .62) / .88) ** 2) - ((theta - .50) / .48) ** 2);
-    // Large continuous locks carry the highlights. Fine strands belong to the
-    // material; they cannot substitute for a readable sculpted silhouette.
-    // A swept part separates three broad forelocks; channels stay in this one
-    // closed surface, so they cannot look like tubes pasted onto a helmet.
-    const flow = phi + .32 * Math.sin(theta * 1.8) - .14 * theta;
-    const lockField = .040 * Math.cos(flow * 5 + .65) + .014 * Math.cos(flow * 9 + theta * 1.4);
-    const part = Math.exp(-(((wrappedPhi - .47 + theta * .24) / .070) ** 2)) * Math.exp(-(((theta - .65) / .51) ** 2));
-    const ridge = 1 + lockField * Math.sin(theta) ** .85 * (.32 + .68 * Math.max(0, Math.cos(phi))) - .020 * part;
+    const sweep = (child ? .071 : .063) * Math.sin(theta) ** .6 * Math.exp(-(((wrappedPhi + .66) / .80) ** 2) - ((theta - .57) / .48) ** 2);
+    // Broad, curved lock valleys alter the surface normal and the silhouette,
+    // rather than relying on strand texture that disappears at homepage size.
+    const flow = wrappedPhi + .54 * Math.sin(theta * 1.8) - .21 * theta;
+    const lockField = .093 * Math.cos(flow * 4.6 + .58) + .028 * Math.cos(flow * 8.2 + theta * 1.3);
+    const front = .22 + .78 * Math.max(0, Math.cos(phi));
+    const part = Math.exp(-(((wrappedPhi - .55 + theta * .34) / .075) ** 2)) * Math.exp(-(((theta - .67) / .55) ** 2));
+    const relief = lockField * Math.sin(theta) ** .80 * front - .055 * part;
+    const ridge = 1 + relief;
     const crown = Math.exp(-((theta / .40) ** 2));
-    // The common displaced pole keeps the cap closed; the off-axis crown and
-    // front field make one broad integrated sweep rather than a round helmet.
-    let x = Math.sin(phi) * Math.sin(theta) * (.285 + sweep) * ridge - .020 * crown;
-    let y = Math.cos(theta) * ((child ? .316 : .333) + sweep) + .018 + (child ? .023 : .021) * crown;
-    let z = Math.cos(phi) * Math.sin(theta) * (.251 + sweep * .85) * ridge - .012 + .008 * crown;
+    let x = Math.sin(phi) * Math.sin(theta) * (.285 + sweep) * ridge - .039 * crown;
+    let y = Math.cos(theta) * ((child ? .316 : .333) + sweep) * (1 + relief * .72) + .018 + (child ? .038 : .029) * crown;
+    let z = Math.cos(phi) * Math.sin(theta) * (.251 + sweep * .85) * ridge - .012 + .006 * crown;
     const edge = smooth((j / rows - .90) / .10);
     const scalpDistance = Math.sqrt((x / (child ? .272 : .276)) ** 2 + (y / (y < 0 ? (child ? .2725 : .2867) : (child ? .293 : .315))) ** 2 + (z / (child ? .234 : .238)) ** 2);
     const edgeReturn = lerp(1, 1.012 / scalpDistance, edge);
     x *= edgeReturn; y *= edgeReturn; z *= edgeReturn;
     positions.push(x, y, z);
     uv.push(i / columns, j / rows);
+    // Subtle broad pigment follows those same locks. The highlight comes from
+    // their actual form under the room key, with a darker root in the part.
+    shade.copy(root).lerp(lock, THREE.MathUtils.clamp(.37 + lockField * 2.6 - part * .28, .07, .70));
+    colors.push(shade.r, shade.g, shade.b);
     const n = j * (columns + 1) + i;
     if (j < rows && i < columns) indices.push(n, n + columns + 1, n + 1, n + 1, n + columns + 1, n + columns + 2);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(indices); geometry.computeVertexNormals();
-  mesh(parent, geometry, material, child ? 'Child · sculpted cropped hair' : 'Parent · swept sculpted hair');
+  const sculptedMaterial = material.clone() as THREE.MeshPhysicalMaterial;
+  sculptedMaterial.color.set('#ffffff'); sculptedMaterial.vertexColors = true;
+  mesh(parent, geometry, sculptedMaterial, child ? 'Child · sculpted cropped hair' : 'Parent · swept sculpted hair');
 }
 
 function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
@@ -346,9 +378,9 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const sculpture = (x: number, y: number) => {
     const gaussian = (cx: number, cy: number, wx: number, wy: number) => Math.exp(-(((x - cx) / wx) ** 2) - ((y - cy) / wy) ** 2);
     return .023 * gaussian(0, .003, .033, .081)
-      + (child ? .063 : .067) * gaussian(0, -.057, .044, .041)
+      + (child ? .070 : .073) * gaussian(0, -.057, .052, .045)
       + .014 * (gaussian(-.032, -.076, .025, .024) + gaussian(.032, -.076, .025, .024))
-      + (child ? .036 : .029) * (gaussian(-.137, -.067, .085, .081) + gaussian(.137, -.067, .085, .081))
+      + (child ? .043 : .035) * (gaussian(-.137, -.067, .092, .081) + gaussian(.137, -.067, .092, .081))
       + .013 * gaussian(0, -.205, .087, .054)
       + .011 * gaussian(0, -.137, .076, .041)
       - .004 * gaussian(0, -.103, .012, .022)
@@ -416,8 +448,8 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   type LidPart = { geometry: THREE.BufferGeometry; base: Float32Array; influence: Float32Array };
   const eyes: { globe: THREE.Group; gaze: THREE.Texture; lid: THREE.Group; lower: THREE.Group; brow: THREE.Group; parts: LidPart[]; x: number; y: number; z: number; width: number; top: number; bottom: number; lastBlink: number; lastLids: number; lastWorry: number }[] = [];
   for (const side of [-1, 1]) {
-    const eyeX = side * .106, eyeY = .026, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .064 : .061;
-    const top = child ? .036 : .030, bottom = child ? .023 : .021;
+    const eyeX = side * .107, eyeY = .031, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .075 : .071;
+    const top = child ? .044 : .039, bottom = child ? .029 : .026;
     const eyeBulge = .0165;
     const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(eyeX, eyeY, eyeZ); group.add(eye);
     const globe = new THREE.Group(); eye.add(globe);
@@ -500,10 +532,11 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     // Sub-pixel eyelid tubes must not write jagged little shadows into the eye.
     // The recessed socket, rolled rims and stable colour field carry occlusion.
     eye.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = false; });
-    const brow = new THREE.Group(); brow.position.set(eyeX, .105, surfaceZ(eyeX, .105)); group.add(brow);
+    const browY = child ? .128 : .125;
+    const brow = new THREE.Group(); brow.position.set(eyeX, browY, surfaceZ(eyeX, browY)); group.add(brow);
     // A tapered, solid ribbon reads as a designed eyebrow, not another wire.
     const browCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-.048, 0, -.010), new THREE.Vector3(-.023, .014, .003), new THREE.Vector3(.010, .017, .007), new THREE.Vector3(.045, .002, -.010)]);
-    const browGeometry = new THREE.TubeGeometry(browCurve, 24, child ? .009 : .0115, 10, false), browVertices = browGeometry.attributes.position;
+    const browGeometry = new THREE.TubeGeometry(browCurve, 24, child ? .013 : .016, 10, false), browVertices = browGeometry.attributes.position;
     for (let ring = 0; ring <= 24; ring++) {
       const t = ring / 24, center = browCurve.getPointAt(t), taper = .25 + .75 * Math.sin(Math.PI * t) ** .45;
       for (let v = 0; v <= 10; v++) { const index = ring * 11 + v; browVertices.setXYZ(index, center.x + (browVertices.getX(index) - center.x) * taper, center.y + (browVertices.getY(index) - center.y) * taper * .76, center.z + (browVertices.getZ(index) - center.z) * taper); }
@@ -522,15 +555,16 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     part.frustumCulled = false;
     mouthParts.push({ geometry, base: new Float32Array(geometry.attributes.position.array), kind, mesh: part });
   }
-  expressiveMouth(tube(smile, onFace([[-.061, -.122], [-.031, -.133], [0, -.136], [.031, -.132], [.061, -.121]], .0028), child ? .0028 : .0024, materials.mouth, 'Continuous expressive mouth seam', 30), 'line');
+  const mouthWidth = child ? .074 : .072;
+  expressiveMouth(tube(smile, onFace([[-mouthWidth, -.122], [-mouthWidth * .51, -.133], [0, -.136], [mouthWidth * .51, -.132], [mouthWidth, -.121]], .0034), child ? .0038 : .0033, materials.mouth, 'Continuous expressive mouth seam', 30), 'line');
   function mouthBand(upper: boolean) {
     const columns = 40, bands = 6, data: number[] = [], colors: number[] = [], uv: number[] = [], indices: number[] = [];
     const lipColor = (lip as THREE.MeshStandardMaterial).color, color = new THREE.Color();
     for (let band = 0; band <= bands; band++) for (let column = 0; column <= columns; column++) {
       const t = column / columns * 2 - 1, s = band / bands, arch = Math.max(0, 1 - t * t) ** .65;
-      const x = t * .061, seam = -.136 + .014 * t * t;
-      const y = seam + (upper ? 1 : -1) * s * (upper ? .011 : .017) * arch;
-      const depth = .0006 + .0052 * Math.sin(s * Math.PI) * arch;
+      const x = t * mouthWidth, seam = -.136 + .014 * t * t;
+      const y = seam + (upper ? 1 : -1) * s * (upper ? .013 : .021) * arch;
+      const depth = .0006 + .0065 * Math.sin(s * Math.PI) * arch;
       data.push(x, y, surfaceZ(x, y) + depth);
       uv.push(.5 + x / .2, .5 + y / .2);
       skinAt(x, y, color).lerp(lipColor, Math.pow(1 - s, .8) * arch * (upper ? .67 : .85));
@@ -551,21 +585,21 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   }
   expressiveMouth(mouthBand(true), 'upperLip');
   expressiveMouth(mouthBand(false), 'lip');
-  const dimples = [-1, 1].map(side => ellipsoid(smile, [.004, .004, .0015], skinShade, 'Subtle smile corner', [side * .061, -.122, surfaceZ(side * .061, -.122) + .0006]));
+  const dimples = [-1, 1].map(side => ellipsoid(smile, [.004, .004, .0015], skinShade, 'Subtle smile corner', [side * mouthWidth, -.122, surfaceZ(side * mouthWidth, -.122) + .0006]));
   const dimpleBases = dimples.map(dimple => dimple.position.clone());
   if (child) {
-    const shape = new THREE.Shape(); shape.moveTo(-.045, -.131); shape.quadraticCurveTo(0, -.139, .045, -.130); shape.quadraticCurveTo(.028, -.160, 0, -.161); shape.quadraticCurveTo(-.029, -.159, -.045, -.131);
+    const shape = new THREE.Shape(); shape.moveTo(-.060, -.130); shape.quadraticCurveTo(0, -.139, .060, -.130); shape.quadraticCurveTo(.041, -.180, 0, -.183); shape.quadraticCurveTo(-.041, -.180, -.060, -.130);
     const geometry = new THREE.ShapeGeometry(shape, 20), p = geometry.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, surfaceZ(p.getX(i), p.getY(i)) + .0025);
     geometry.computeVertexNormals(); expressiveMouth(mesh(smile, geometry, materials.mouth, 'Small changing smile aperture'), 'cavity');
-    expressiveMouth(tube(smile, onFace([[-.029, -.134], [0, -.139], [.029, -.133]], .0038), .0028, materials.teeth, 'A glimpse of the upper teeth', 18), 'teeth');
+    expressiveMouth(tube(smile, onFace([[-.041, -.134], [0, -.139], [.041, -.133]], .0044), .0033, materials.teeth, 'A glimpse of the upper teeth', 18), 'teeth');
   }
   smile.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = false; });
   hairCap(group, child, hair);
   const temple = ellipsoid(group, [.037, .087, .024], hair, 'Hair tucked around the temple', [.238, .069, .067]); temple.rotation.z = .18;
   if (!child) {
-    ellipsoid(group, [.114, .103, .103], hair, 'Soft tucked bun', [-.060, .168, -.232]);
-    tube(group, [[-.150, .122, -.228], [-.138, .207, -.269], [-.055, .250, -.272], [.025, .177, -.272]], .004, hairLight, 'Low-relief bun fold', 22);
+    ellipsoid(group, [.112, .084, .098], hair, 'Soft tucked bun', [-.063, .342, -.138]);
+    tube(group, [[-.156, .321, -.143], [-.135, .398, -.154], [-.055, .415, -.146], [.029, .361, -.139]], .005, hairLight, 'Low-relief bun fold', 22);
     ellipsoid(group, [.007, .010, .007], materials.brass, 'Small brass earring', [.285, -.075, .009]);
   }
   let lastSmile = -1, lastWorry = -1, lastAperture = -1;
@@ -603,8 +637,8 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
         // boundary naturally crop it during both a glance and a blink.
         eye.gaze.offset.set(-x / .2, -y / .2);
         eye.gaze.updateMatrix();
-        eye.brow.rotation.z = (i === 0 ? .43 : -.43) * worry + (i === 0 ? -.045 : .045) * warmth;
-        eye.brow.position.y = .105 + worry * .011 + warmth * .003 + (child && i === 1 ? .004 : 0);
+        eye.brow.rotation.z = (i === 0 ? .58 : -.58) * worry + (i === 0 ? -.075 : .075) * warmth;
+        eye.brow.position.y = (child ? .128 : .125) + worry * .015 + warmth * .004 + (child && i === 1 ? .006 : 0);
         eye.brow.position.x = eye.x + (i === 0 ? 1 : -1) * worry * .005;
       }
       if (warmth === lastSmile && worry === lastWorry && aperture === lastAperture) return;
@@ -613,14 +647,14 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
       // asking a tiny mouth line to carry the entire emotional performance.
       for (let i = 0; i < positions.count; i++) {
         const weight = cheekWeights[i], lift = warmth * (1 - worry);
-        positions.setXYZ(i, cheekBase[i * 3], cheekBase[i * 3 + 1] + weight * (.008 * lift - .003 * worry), cheekBase[i * 3 + 2] + weight * (.0035 * lift - .001 * worry));
+        positions.setXYZ(i, cheekBase[i * 3], cheekBase[i * 3 + 1] + weight * (.015 * lift - .004 * worry), cheekBase[i * 3 + 2] + weight * (.005 * lift - .002 * worry));
       }
       positions.needsUpdate = true;
       head.computeVertexNormals();
-      const width = .88 + .19 * warmth - .07 * worry;
+      const width = .84 + .29 * warmth - .06 * worry;
       const mouthLift = (x: number) => {
-        const outer = Math.min(1, Math.abs(x) / .057) ** 2;
-        return (1 - warmth) * .014 * (1 - outer) + warmth * .006 * outer + worry * (.006 * (1 - outer) - .024 * outer);
+        const outer = Math.min(1, Math.abs(x) / (mouthWidth * .94)) ** 2;
+        return (1 - warmth) * .014 * (1 - outer) + warmth * .014 * outer + worry * (.008 * (1 - outer) - .031 * outer);
       };
       for (const part of mouthParts) {
         const positions = part.geometry.attributes.position;
@@ -628,9 +662,9 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
           const ox = part.base[i * 3], oy = part.base[i * 3 + 1], oz = part.base[i * 3 + 2];
           let y = oy;
           if (part.kind === 'cavity' || part.kind === 'teeth') {
-            const seam = -.133 + .004 * Math.min(1, Math.abs(ox) / .045) ** 2;
+            const seam = -.133 + .004 * Math.min(1, Math.abs(ox) / .060) ** 2;
             y = seam + (oy - seam) * aperture;
-          } else if (part.kind === 'lip') y -= aperture * .018 * Math.max(0, 1 - (ox / .061) ** 2);
+          } else if (part.kind === 'lip') y -= aperture * .040 * Math.max(0, 1 - (ox / mouthWidth) ** 2);
           y += mouthLift(ox);
           const x = ox * width, depth = oz - surfaceZ(ox, oy);
           positions.setXYZ(i, x, y, surfaceZ(x, y) + depth);
@@ -948,8 +982,11 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     placeHand(pRightHand, pRightWrist, [.5, -.01, .65]);
     restingQuaternion.copy(pRightHand.quaternion); pRightHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, closeness);
     parent.point(parent.rightShoulder.position, shoulder);
-    parent.point(local.set(lerp(.54, .88, closeness), lerp(1.34, 2.03, closeness), lerp(.39, -.16, closeness)), elbow);
-    parentRight.set(shoulder, elbow, pRightWrist);
+    // The upper arm falls into a soft elbow in the gap, then the forearm
+    // returns behind the child to the receiving shoulder. The former high
+    // guide held the whole span almost level, like a rigid bar behind the head.
+    parent.point(local.set(lerp(.54, .84, closeness), lerp(1.34, 1.59, closeness), lerp(.39, .13, closeness)), elbow);
+    parentRight.set(shoulder, elbow, pRightWrist, closeness);
 
     parent.contact(receivingPoint); parent.orientation(receivingQuaternion);
     contactQuaternion.copy(receivingQuaternion).multiply(childSeekingQuaternion);

@@ -1,14 +1,15 @@
-/** Five restrained shots of the same room. Coordinates are authored staging, not data.
- * The opening is a human two-shot: faces and the child's drawing lead, while the
- * window remains a real view behind them. Later shots open that view only when
- * the changing world is the subject; the last returns to the empty family table.
+/** Five deliberate shots of the same room. Coordinates are authored staging, not data.
+ * Keep the family at a conversational height: the drawing sits in the foreground,
+ * rather than looking down over a miniature kitchen. Only the useful-power shot
+ * opens the room up. Reaction and contact return close enough for the eyes and the
+ * protective hand to read; the same foreground drawing survives the empty chairs.
  */
 export const HOME_SHOTS = [
-  { eye: [.85, 2.55, 4.4], target: [-.1, 1.65, .55], lens: 36, focus: [-.1, 1.85, .5] },
-  { eye: [1.1, 2.75, 5.2], target: [-.1, 1.9, -1.1], lens: 39, focus: [0, 2.1, -1.4] },
-  { eye: [1.05, 2.65, 4.9], target: [-.15, 1.75, -.25], lens: 38, focus: [-.25, 1.9, .35] },
-  { eye: [.9, 2.7, 4.65], target: [-.2, 1.6, .45], lens: 36, focus: [-.3, 1.8, .6] },
-  { eye: [.85, 2.85, 5.1], target: [-.05, 1.5, .2], lens: 38, focus: [.25, 1.21, 1.65] },
+  { eye: [.55, 2.43, 4.22], target: [-.12, 1.67, .65], lens: 37, focus: [-.12, 1.8, .7] },
+  { eye: [1.0, 2.6, 5.1], target: [-.05, 1.9, -.95], lens: 39, focus: [0, 2.1, -1.4] },
+  { eye: [.5, 2.45, 4.3], target: [-.1, 1.65, .6], lens: 37, focus: [-.12, 1.85, .58] },
+  { eye: [.42, 2.48, 4.15], target: [-.1, 1.65, .72], lens: 38, focus: [-.1, 1.75, .65] },
+  { eye: [.55, 2.6, 4.5], target: [-.05, 1.4, .75], lens: 40, focus: [.25, 1.21, 1.65] },
 ] as const;
 
 export function cinemaEase(value: number) {
@@ -22,7 +23,7 @@ export function homeShot(chapter: number, elapsed: number) {
   // A finite dolly, never an orbit or a perpetual camera bob.
   const drift = cinemaEase(Number.isFinite(elapsed) ? elapsed / 8 : 0);
   return {
-    eye: [shot.eye[0] - drift * .055, shot.eye[1], shot.eye[2] - drift * .09] as [number, number, number],
+    eye: [shot.eye[0] - drift * .035, shot.eye[1], shot.eye[2] - drift * .055] as [number, number, number],
     target: [...shot.target] as [number, number, number],
     lens: shot.lens,
     focus: [...shot.focus] as [number, number, number],
