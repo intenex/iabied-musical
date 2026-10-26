@@ -459,6 +459,8 @@ export function gdPaperMaterial(o: PaperOpts) {
     uGdInkK: { value: 1 },
     /** light passing through the leaf (a page held up to the candle glows from behind); the book sets it on a turning leaf */
     uGdGlow: { value: 0 },
+    /** a turning leaf's face is held to LEAF_CAP x the light on the open page under it (the book sets it) */
+    uGdDim: { value: 1 },
   };
   m.userData.gd = U;
   m.onBeforeCompile = (sh) => {
@@ -466,10 +468,11 @@ export function gdPaperMaterial(o: PaperOpts) {
     sh.vertexShader = PAPER_VERT_PARS + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n' + PAPER_VERT_MAIN);
     sh.fragmentShader = PAPER_FRAG_PARS + sh.fragmentShader
       .replace('#include <map_fragment>', PAPER_FRAG_MAP)
+      .replace('#include <opaque_fragment>', 'outgoingLight *= uGdDim;\n#include <opaque_fragment>')
       .replace('#include <metalnessmap_fragment>', PAPER_FRAG_ROUGH)
       .replace('#include <normal_fragment_maps>', PAPER_FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.6) * uGdGlow;');
-    sh.fragmentShader = 'uniform float uGdGlow;\n' + sh.fragmentShader;
+    sh.fragmentShader = 'uniform float uGdGlow;\nuniform float uGdDim;\n' + sh.fragmentShader;
   };
   m.customProgramCacheKey = () => 'gd-paper';
   return m;
@@ -946,6 +949,18 @@ const LEAF_GLOW = 0.32;
 // GRAZE_BAND of edge-on, as a flame of real size and the paper's scatter do.)
 const LEAF_GRAZE = 0.9;
 const GRAZE_BAND = 0.35;
+/** a turning leaf's face never takes more than LEAF_CAP x the candle light the open page under it gets: a leaf rising
+ *  toward the flame turns nearly square on to it and comes nearer, up to ~3x the page's light, and burned out white.
+ *  LEAF_CAP_K blends the cap in (0 = off). mv-1516 (review-c No. 15 item 2): that flare and its bloom washed out the
+ *  cream lyric banner over it (84.5 "Why are you so sure", 110.5 "There is no winner", both aspects); now a turning
+ *  leaf is warm lit paper a touch brighter than the page, its edge crisp, and the banner stays clear. The cap scales
+ *  the face's whole outgoing light (the paper shader's `uGdDim`) and is 1 on a leaf lying flat, so a turn starts and
+ *  lands without a step */
+const LEAF_CAP = 1.15;
+const LEAF_CAP_K = 1;
+/** (the turning leaf's centre sits this far from the gutter, cm, and the open page this high off the desk) */
+const LEAF_MID = 11;
+const PAGE_Y = 3;
 
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
@@ -1570,7 +1585,10 @@ export class GdBook {
     const sh = this.shown(t);
     const turning = sh.from !== sh.to && sh.u > 0 && sh.u < 1;
     const fwd = sh.to.index >= sh.from.index;
-    for (const m of this.glowing) m.userData.gd.uGdGlow.value = 0;
+    for (const m of this.glowing) {
+      m.userData.gd.uGdGlow.value = 0;
+      m.userData.gd.uGdDim.value = 1;
+    }
     this.glowing = [];
     if (!turning) {
       this.pageL.material = sh.to.left.material;
@@ -1605,6 +1623,16 @@ export class GdBook {
       const graze = LEAF_GRAZE * Math.max(0, 1 - Math.abs(d) / GRAZE_BAND);
       (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, -d) + graze);
       (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, d) + graze);
+      // each face held to LEAF_CAP x the light the flat page under the leaf's middle gets (Lambert over distance^decay)
+      const C = LIGHT.candleAt, mx = LEAF_MID * Math.cos(th), my = PAGE_Y + LEAF_MID * Math.sin(th);
+      const lit = (px: number, py: number, nx: number, ny: number) => {
+        const lx = C.x - px, ly = C.y - py, lz = C.z, r = Math.hypot(lx, ly, lz);
+        return Math.max(0, (nx * lx + ny * ly) / r) / Math.pow(r, LIGHT.candleDecay);
+      };
+      const ref = lit(mx, PAGE_Y, 0, 1);
+      const cap = (nx: number, ny: number) => 1 + (Math.min(1, (LEAF_CAP * ref) / Math.max(1e-12, lit(mx, my, nx, ny))) - 1) * LEAF_CAP_K;
+      (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdDim.value = cap(-Math.sin(th), Math.cos(th));
+      (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdDim.value = cap(Math.sin(th), -Math.cos(th));
       this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
       this.leafState = { from: A, to: B, u: sh.u, fwd };
       this.shownSpread = null;
