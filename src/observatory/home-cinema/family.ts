@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { familyDrawingTexture, familyMaterials } from './family-materials.ts';
 import { familyPerformance, sampleFamilyDrawingMark, type BodyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 import { createFamilyFaceRig } from './family-face-rig.ts';
+import { familyBunSculpt, familyHairSculpt } from './family-hair-sculpt.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
 
 type FamilyFrame = FamilyPerformanceFrame & { time: number };
@@ -491,59 +492,15 @@ function placeHand(group: THREE.Group, wrist: THREE.Vector3, direction: Point, r
 }
 
 function hairCap(parent: THREE.Object3D, child: boolean, material: THREE.Material) {
-  const columns = 112, rows = 56;
-  const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
-  const root = new THREE.Color(child ? '#342319' : '#1d1715');
-  const lock = new THREE.Color(child ? '#775337' : '#624534');
-  const shade = new THREE.Color();
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= columns; i++) {
-    const phi = i / columns * Math.PI * 2;
-    const frontFringe = Math.max(0, Math.cos(phi)) ** 4;
-    // A high part, long swept forelock and two shorter tips make the hairline
-    // an authored shape. A nearly level band across the forehead read as a cap.
-    const max = (child ? 1.57 : 1.61) - .48 * Math.cos(phi) + .19 * Math.sin(phi) + .055 * Math.sin(phi * 2)
-      + frontFringe * (.19 * Math.sin(phi * 3 - .54) + .09 * Math.cos(phi * 5 + .35));
-    const theta = j / rows * max;
-    const wrappedPhi = Math.atan2(Math.sin(phi), Math.cos(phi));
-    const sweep = (child ? .071 : .063) * Math.sin(theta) ** .6 * Math.exp(-(((wrappedPhi + .66) / .80) ** 2) - ((theta - .57) / .48) ** 2);
-    // Broad, curved lock valleys alter the surface normal and the silhouette,
-    // rather than relying on strand texture that disappears at homepage size.
-    const flow = wrappedPhi + .54 * Math.sin(theta * 1.8) - .21 * theta;
-    const lockField = .093 * Math.cos(flow * 4.6 + .58) + .028 * Math.cos(flow * 8.2 + theta * 1.3);
-    const front = .22 + .78 * Math.max(0, Math.cos(phi));
-    const part = Math.exp(-(((wrappedPhi - .55 + theta * .34) / .075) ** 2)) * Math.exp(-(((theta - .67) / .55) ** 2));
-    const relief = lockField * Math.sin(theta) ** .80 * front - .055 * part;
-    const ridge = 1 + relief;
-    const crown = Math.exp(-((theta / .40) ** 2));
-    let x = Math.sin(phi) * Math.sin(theta) * (.285 + sweep) * ridge - .039 * crown;
-    let y = Math.cos(theta) * ((child ? .316 : .333) + sweep) * (1 + relief * .72) + .018 + (child ? .038 : .029) * crown;
-    let z = Math.cos(phi) * Math.sin(theta) * (.251 + sweep * .85) * ridge - .012 + .006 * crown;
-    const edge = smooth((j / rows - .90) / .10);
-    const scalpDistance = Math.sqrt((x / (child ? .272 : .276)) ** 2 + (y / (y < 0 ? (child ? .2725 : .2867) : (child ? .293 : .315))) ** 2 + (z / (child ? .234 : .238)) ** 2);
-    const edgeReturn = lerp(1, 1.012 / scalpDistance, edge);
-    x *= edgeReturn; y *= edgeReturn; z *= edgeReturn;
-    positions.push(x, y, z);
-    uv.push(i / columns, j / rows);
-    // Subtle broad pigment follows those same locks. The highlight comes from
-    // their actual form under the room key, with a darker root in the part.
-    shade.copy(root).lerp(lock, THREE.MathUtils.clamp(.37 + lockField * 2.6 - part * .28, .07, .70));
-    colors.push(shade.r, shade.g, shade.b);
-    const n = j * (columns + 1) + i;
-    if (j < rows && i < columns) indices.push(n, n + columns + 1, n + 1, n + 1, n + columns + 1, n + columns + 2);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(indices); geometry.computeVertexNormals();
   const sculptedMaterial = material.clone() as THREE.MeshPhysicalMaterial;
   sculptedMaterial.color.set('#ffffff'); sculptedMaterial.vertexColors = true;
-  mesh(parent, geometry, sculptedMaterial, child ? 'Child · sculpted cropped hair' : 'Parent · swept sculpted hair');
+  mesh(parent, familyHairSculpt(child), sculptedMaterial, child ? 'Child · sculpted cropped hair' : 'Parent · swept sculpted hair');
 }
 
 function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const group = new THREE.Group(); group.name = child ? 'Child · face and eye line' : 'Parent · face and eye line'; parent.add(group);
   const skin = child ? materials.childSkin : materials.skin, shade = child ? materials.childSkinShade : materials.skinShade;
-  const hair = child ? materials.childHair : materials.parentHair, hairLight = child ? materials.childHairLight : materials.parentHairLight;
+  const hair = child ? materials.childHair : materials.parentHair;
   const rig = createFamilyFaceRig(group, child, materials);
   const nostrils: { mesh: THREE.Mesh; rest: Point }[] = [];
   for (const side of [-1, 1]) {
@@ -556,10 +513,8 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     nostrils.push({ mesh: nostril, rest });
   }
   hairCap(group, child, hair);
-  const temple = ellipsoid(group, [.037, .087, .024], hair, 'Hair tucked around the temple', [.238, .069, .067]); temple.rotation.z = .18;
   if (!child) {
-    ellipsoid(group, [.112, .084, .098], hair, 'Soft tucked bun', [-.063, .342, -.138]);
-    tube(group, [[-.156, .321, -.143], [-.135, .398, -.154], [-.055, .415, -.146], [.029, .361, -.139]], .005, hairLight, 'Low-relief bun fold', 22);
+    mesh(group, familyBunSculpt(), hair, 'Low swept bun integrated into the crown');
     ellipsoid(group, [.007, .010, .007], materials.brass, 'Small brass earring', [.285, -.075, .009]);
   }
   return { group, pose(pose: FacePerformance) {

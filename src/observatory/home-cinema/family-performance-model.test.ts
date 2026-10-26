@@ -256,6 +256,33 @@ test('the shelter settles through separate exhales and carries continuously into
   assert.deepEqual(requestStarts.childBody, chosenRest.childBody);
 });
 
+test('the later crown clearance fold follows the chosen tuck and survives late request, pause and replay seams', () => {
+  const firstShelter = pose(2, 5.2), firstHeld = pose(2, 5.5), lookingUp = pose(2, 6.95), chosenRest = pose(2, 10);
+  assert.deepEqual(firstHeld.childBody, firstShelter.childBody, 'the accepted first embrace stays held before the later thought');
+  assert.ok(chosenRest.childBody.waist[0] > lookingUp.childBody.waist[0] + .06, 'the child makes crown room with a later forward waist fold');
+  for (const boundary of [7.35, 9.30]) {
+    assert.ok(difference(pose(2, boundary - .000001).childBody, pose(2, boundary + .000001).childBody) < .00001);
+  }
+  assert.deepEqual(pose(3, 0).childBody, chosenRest.childBody, 'the forward fold survives the chapter cut');
+  for (const clickAt of [.05, 5.18, 42.8, 92.8, 201.3, 400.1]) {
+    const before = pose(3, clickAt), clicked = pose(3, clickAt, { stopRequested: true });
+    assert.deepEqual(clicked.childBody, before.childBody, 'even a late click starts from the currently moving body');
+    for (const requestElapsed of [0, .000001, 5.7, 7.8, 9.3, 22.7, 37.4, 50]) {
+      const elapsed = clickAt + requestElapsed, options = { stopRequested: true, requestElapsed };
+      const current = pose(3, elapsed, options);
+      assert.deepEqual(pose(3, elapsed, { ...options, motion: false }), current);
+      pose(3, 0);
+      assert.deepEqual(pose(3, elapsed, options), current, 'rewinding never changes the supplied-clock rest');
+      for (const key of ['parentOffer', 'childReceive', 'closeness', 'comfortSettle', 'pencilPut', 'pencilRelease'] as const) assert.equal(current[key], 1);
+    }
+    for (const boundary of [7.30, 7.80, 8.80, 9.30]) {
+      const left = pose(3, clickAt + boundary - .000001, { stopRequested: true, requestElapsed: boundary - .000001 });
+      const right = pose(3, clickAt + boundary + .000001, { stopRequested: true, requestElapsed: boundary + .000001 });
+      assert.ok(difference(left.childBody, right.childBody) < .00001, 'the supported response rest has no body-pose swap');
+    }
+  }
+});
+
 test('useful work gets shared attention while recognition precedes the protective move', () => {
   const tablet = pose(1, .9), eyesOutside = pose(1, 1), lookingOutside = pose(1, 2);
   assert.deepEqual(eyesOutside.parent.head, tablet.parent.head);

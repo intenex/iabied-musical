@@ -104,7 +104,9 @@ const THREAT_CHILD_BODY: readonly BodyKey[] = [
   [4.30, [.085, -.140, .445], [.435, -.230, .255]],
   [4.78, [.075, -.140, .435], [.425, -.230, .245]],
   [7.35, [.075, -.140, .435], [.425, -.230, .245]],
-  [9.30, [.075, -.140, .460], [.435, -.230, .300]],
+  // The later rest folds forward enough to leave room for the real crown
+  // beside the adult's cheek, while the authored world eye line stays put.
+  [9.30, [.155, -.140, .460], [.435, -.230, .300]],
 ];
 const STOP_PARENT_BODY: readonly BodyKey[] = [
   [0, [.045, .160, -.310], [.025, .200, -.190]],
@@ -114,9 +116,9 @@ const STOP_PARENT_BODY: readonly BodyKey[] = [
   [2.45, [.130, .150, -.280], [.065, .180, -.160]],
 ];
 const PROTECTED_CHILD_BODY: readonly BodyKey[] = [
-  [0, [.075, -.140, .460], [.435, -.230, .300]],
-  [1.05, [.075, -.140, .460], [.435, -.230, .300]],
-  [1.76, [.085, -.140, .465], [.440, -.230, .305]],
+  [0, [.155, -.140, .460], [.435, -.230, .300]],
+  [1.05, [.155, -.140, .460], [.435, -.230, .300]],
+  [1.76, [.165, -.140, .465], [.440, -.230, .305]],
 ];
 
 function sampleBody(keys: readonly BodyKey[], time: number): BodyPerformance {
@@ -402,7 +404,7 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
     // The child uncurls to find the parent's face before choosing the tuck.
     // It is a different head silhouette, not just a softer version of a frown.
     { actor: 'child', time: [6.30, 6.80, 7.10, 7.70], delta: { head: [-.22, -.17, -.12], gaze: [-.004, .007], waist: [-.022, -.008, -.018], chest: [-.030, -.010, -.014], worry: .04, lipPress: .04, browInner: [.06, .05], browOuter: [.07, .05], lids: .055 } },
-    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .035], gaze: [-.004, .003], waist: [.012, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
+    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .035], gaze: [-.004, .003], waist: [.037, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
     { actor: 'parent', time: [7.70, 8.30, 9.05, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, -.020], chest: [-.006, 0, -.018], worry: -.025, cheekRaise: .045, lipPress: -.06, mouthCorners: [.04, .04] } },
     { actor: 'parent', time: [11.30, 12.05, 12.75, 14.10], delta: { head: [-.07, -.12, .020], gaze: [.008, .009], waist: [-.010, -.006, .008], chest: [-.015, -.010, .008], worry: .045, lids: .07, browOuter: [.09, .07] } },
     { actor: 'child', time: [12.00, 12.75, 13.40, 14.80], delta: { head: [-.035, -.035, .015], gaze: [-.004, .006], worry: .025, browInner: [.04, .03], lids: .045 } },
@@ -417,7 +419,7 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
   ],
   response: [
     { actor: 'parent', time: [4.25, 5.00, 5.65, 6.75], delta: { head: [.085, .055, -.085], gaze: [.004, -.003], waist: [.010, .004, .025], chest: [.013, .004, .025], aperture: .08, jawOpen: .09, lipPress: -.15, cheekRaise: .12, mouthCorners: [.10, .09], browInner: [-.10, -.09] } },
-    { actor: 'child', time: [4.65, 5.35, 6.05, 6.90], delta: { head: [-.22, -.18, -.11], gaze: [-.004, .007], waist: [-.030, -.008, -.018], chest: [-.035, -.008, -.014], browInner: [.04, .03], browOuter: [.08, .06], lids: .06 } },
+    { actor: 'child', time: [4.65, 5.35, 6.05, 6.90], delta: { head: [-.22, -.18, -.11], gaze: [-.004, .007], waist: [-.090, -.008, -.018], chest: [-.035, -.008, -.014], browInner: [.04, .03], browOuter: [.08, .06], lids: .06 } },
     { actor: 'child', time: [6.40, 7.15, 7.70, 8.70], delta: { head: [.08, -.04, .035], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
     { actor: 'parent', time: [6.50, 7.15, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, -.020], chest: [-.010, 0, -.018], cheekRaise: .045, mouthCorners: [.04, .04] } },
     { actor: 'parent', time: [9.20, 9.85, 10.65, 12.10], delta: { head: [-.055, -.08, .015], gaze: [.007, .009], waist: [-.010, -.004, .006], chest: [-.014, -.006, .006], worry: .035, lids: .045, browOuter: [.06, .05] } },
@@ -456,7 +458,10 @@ function continueActing(stage: ActingStage, time: number, parent: FacePerformanc
     // The unanswered request has a physical consequence: after meeting the
     // adult's eyes, the child chooses a lower, inward chest-supported rest.
     addActingDelta(parent, parentBody, { head: [.025, .045, -.045], waist: [0, .004, -.020], chest: [.005, .005, -.018] }, between(time, 7.70, 9.00));
-    addActingDelta(child, childBody, { head: [-.11, -.07, .025], waist: [-.005, 0, .020], chest: [.050, 0, .020] }, between(time, 7.80, 9.30));
+    addActingDelta(child, childBody, { head: [-.11, -.07, .025], waist: [0, 0, .020], chest: [.050, 0, .020] }, between(time, 7.80, 9.30));
+    // Make space for the crown before the final inward head turn arrives;
+    // the lower supported rest still follows on its original slower beat.
+    childBody.waist[0] += .085 * between(time, 7.30, 8.80);
   }
   const quietStart = stage === 'response' ? 14 : 17;
   if (time > quietStart) quietAttention(stage, time - quietStart, parent, child, parentBody, childBody);
@@ -485,6 +490,9 @@ function quietAttention(stage: ActingStage, time: number, parent: FacePerformanc
         ? { head: [-.045, -sign * .09, sign * .012], gaze: [sign * .006, .007], waist: [-.007, 0, .004], chest: [-.010, 0, .004], worry: .025, lids: .035, browOuter: [.05, .04] }
         : { head: [isParent ? .025 : -.015, sign * .035, isParent ? -.025 : .025], gaze: [sign * .004, isParent ? -.003 : .004], waist: [.005, 0, .004], chest: [.008, 0, .004], cheekRaise: warm ? .05 : .035, lipPress: -.04, mouthCorners: [warm ? .055 : .025, warm ? .045 : .020], browInner: [-.025, -.02], browOuter: [.04, .06] };
     addActingDelta(face, body, delta, weight, eyes, pulse(local, [1.25 + delay, 2.10 + delay, 3.60 + delay, 5.45 + delay]));
+    // A later glance keeps the real crown in front of the adult's cheek,
+    // including while the two differently phased body turns overlap.
+    if (stage === 'response' && !isParent) body.waist[0] += .035 * weight;
     // One brief answer belongs to the second participant, not a periodic jaw
     // oscillation. A concerned child keeps a closed, softening mouth.
     if (isParent !== parentFirst && (warm || isParent)) addActingDelta(face, body, { aperture: warm ? .055 : .025, jawOpen: warm ? .065 : .030 }, pulse(local, [3.55 + delay, 3.85 + delay, 4.10 + delay, 4.65 + delay]));

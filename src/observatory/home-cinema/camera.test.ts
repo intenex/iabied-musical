@@ -147,3 +147,36 @@ test('camera evaluated at settled family offsets enlarges eye lines over QA110 i
     }
   }
 });
+
+test('the ending gives the complete drawing more screen area while retaining both empty chair backs', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  family.update({ chapter: 4, elapsed: 5, time: 5, settle: 1, motion: false, stopRequested: false, requestElapsed: 0 });
+  family.group.updateMatrixWorld(true);
+  const paper = family.group.getObjectByName('Child’s drawing · the enduring hero object') as THREE.Mesh;
+  const bounds = (view: THREE.PerspectiveCamera) => {
+    const box = new THREE.Box3(), points = paper.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) box.expandByPoint(paper.localToWorld(new THREE.Vector3().fromBufferAttribute(points, i)).project(view));
+    return box;
+  };
+  for (const aspect of [691.421875 / 416.8828125, 356 / 296.6640625]) {
+    // The previous released ending is a fixed comparison, independent of the
+    // new path. This is projected area, not an assertion of readable pixels.
+    const before = new THREE.PerspectiveCamera(38.5, aspect, .1, 100);
+    before.position.set(.45, 2.46, 4.12); before.lookAt(.02, 1.33, .98); before.updateMatrixWorld();
+    const oldSize = bounds(before).getSize(new THREE.Vector3());
+    for (const elapsed of [3.8, 5, 30]) {
+      const view = camera(4, elapsed, aspect), framed = bounds(view), size = framed.getSize(new THREE.Vector3());
+      assert.ok(framed.min.x > -.9 && framed.max.x < .9 && framed.min.y > -.9 && framed.max.y < .9, 'all actual curled paper vertices remain inside the frame');
+      assert.ok(size.x * size.y > oldSize.x * oldSize.y * 1.2, 'the complete drawing gains at least 20% projected area over the released ending');
+      for (const name of ['Parent chair · retained in the empty room', 'Child chair · retained in the empty room']) {
+        const chair = family.group.getObjectByName(name)!;
+        const slats = chair.children.filter(object => object.name === 'Curved back slat');
+        assert.equal(slats.length, 3);
+        for (const slat of slats) {
+          const point = slat.getWorldPosition(new THREE.Vector3()).project(view);
+          assert.ok(Math.abs(point.x) < .9 && Math.abs(point.y) < .9 && point.z > -1 && point.z < 1, 'both empty chair backs remain beside the drawing');
+        }
+      }
+    }
+  }
+});

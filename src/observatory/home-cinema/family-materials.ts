@@ -150,28 +150,28 @@ export function familyMaterials() {
   const fabric = (color: string, construction: 'cable' | 'rib' | 'plain' = 'plain') => new THREE.MeshPhysicalMaterial({
     color, map: construction === 'cable' ? yarn : null,
     roughness: 1, roughnessMap: yarnRoughness, specularIntensity: .18,
-    sheen: construction === 'plain' ? .26 : .48,
+    sheen: construction === 'plain' ? .22 : .39,
     sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .22), sheenRoughness: .96,
     bumpMap: construction === 'cable' ? weave : yarnRoughness,
     bumpScale: construction === 'cable' ? .014 : construction === 'rib' ? .0026 : .0008,
   });
   return {
-    // A broad, warm skin lobe carries cheek and nose turns under the shaped
-    // room key. More strength with slightly more roughness avoids both a flat
-    // diffuse face and the narrow white varnish highlight of a plastic toy.
-    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .74, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .36, specularColor: '#fff1e5', ior: 1.4, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .76, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .34, specularColor: '#fff1e5', ior: 1.4, clearcoat: 0 }),
-    skinShade: standard('#ad7966', .79),
-    childSkinShade: standard('#be8972', .79),
-    lips: standard('#b97d75', .65),
-    childLips: standard('#c58c7d', .65),
+    // One soft skin lobe follows the room's large warm source. The restrained
+    // dielectric response gives cheeks a living turn without a coated layer;
+    // the tiny bump remains below the size of a pore in the delivered image.
+    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .66, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .38, specularColor: '#fff0e4', ior: 1.4, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .69, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .36, specularColor: '#fff0e4', ior: 1.4, clearcoat: 0 }),
+    skinShade: standard('#b58170', .79),
+    childSkinShade: standard('#c7937d', .79),
+    lips: new THREE.MeshPhysicalMaterial({ color: '#c19081', roughness: .60, specularIntensity: .24, specularColor: '#ffe9df', ior: 1.36 }),
+    childLips: new THREE.MeshPhysicalMaterial({ color: '#c59081', roughness: .62, specularIntensity: .22, specularColor: '#ffe9df', ior: 1.36 }),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .37, specularIntensity: .55, sheen: .22, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .75, clearcoat: .025, clearcoatRoughness: .68, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .42, specularIntensity: .45, sheen: .24, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .78, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .39, specularIntensity: .53, sheen: .22, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .025, clearcoatRoughness: .68, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .44, specularIntensity: .44, sheen: .24, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .79, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
     childHairLight: standard('#5b422e', .58),
-    eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .29, specularIntensity: .28, clearcoat: .16, clearcoatRoughness: .26 }),
+    eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .28, specularIntensity: .24, clearcoat: .12, clearcoatRoughness: .28 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
     pupil: standard('#242b28', .27),
     highlight: new THREE.MeshBasicMaterial({ color: '#fff4dd' }),
@@ -222,7 +222,9 @@ export function familyMaterials() {
 export function familyEyeTexture(child: boolean) {
   return canvasTexture(256, 256, ctx => {
     const sclera = ctx.createRadialGradient(128, 128, 35, 128, 128, 138);
-    sclera.addColorStop(0, '#f5eee4'); sclera.addColorStop(.65, '#eee4d9'); sclera.addColorStop(1, '#ddc2b3');
+    // The warm wet corner is a gradual value turn, not a brown outline around
+    // the almond. Keeping the clear center small preserves the dark gaze.
+    sclera.addColorStop(0, '#f3ebe1'); sclera.addColorStop(.65, '#ebe0d5'); sclera.addColorStop(1, '#ddc6b8');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
     const radius = child ? 54 : 51;
     const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);

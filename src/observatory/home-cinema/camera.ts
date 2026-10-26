@@ -37,7 +37,7 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
     // Recognition precedes shelter: focus comes inside before the camera
     // follows the adult's offer and the child's independent acceptance.
     [1.40, { ...HOME_SHOTS[2], focus: [-.12, 1.90, .60] }],
-    [4.80, { eye: [.30, 2.45, 3.95], target: [-.10, 1.64, .64], lens: 33.5, focus: [-.18, 1.88, .60] }],
+    [4.80, { eye: [.24, 2.43, 3.91], target: [-.14, 1.65, .66], lens: 31.8, focus: [-.18, 1.88, .60] }],
   ],
   [
     [0, HOME_SHOTS[3]],
@@ -45,13 +45,13 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
     // Keep the reaching hand and glass in the shot through physical contact.
     // The family receives the camera's attention after the finger arrives.
     [1.85, { eye: [.34, 2.47, 3.97], target: [-.10, 1.63, .73], lens: 34.3, focus: [-.38, 1.37, 1.02] }],
-    [3.40, { eye: [.28, 2.45, 4.03], target: [-.10, 1.62, .72], lens: 33.5, focus: [-.14, 1.84, .63] }],
+    [3.40, { eye: [.24, 2.43, 3.99], target: [-.14, 1.65, .73], lens: 31.8, focus: [-.14, 1.84, .63] }],
   ],
   [
     [0, HOME_SHOTS[4]],
     [.25, HOME_SHOTS[4]],
     // A final finite approach belongs to the drawing and the empty places.
-    [3.80, { eye: [.45, 2.46, 4.12], target: [.02, 1.33, .98], lens: 38.5, focus: [.25, 1.22, 1.65] }],
+    [3.80, { eye: [.25, 2.75, 3.85], target: [.12, 1.24, 1.20], lens: 36, focus: [.25, 1.22, 1.65] }],
   ],
 ];
 

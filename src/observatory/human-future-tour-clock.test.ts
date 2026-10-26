@@ -87,10 +87,14 @@ test('a family returning from the empty room never inherits its lower camera tar
   for (const previousElapsed of [0, .567, 12]) for (const chapter of [0, 1, 2, 3]) {
     const previous = homeShot(4, previousElapsed), desired = homeShot(chapter, 0);
     const amount = cinemaEase(chapterEntrySettle(chapter, true, 4));
+    assert.equal(amount, 1, 'returning from absence selects the complete incoming shot');
     const mix = (a: number, b: number) => a + (b - a) * amount;
-    assert.deepEqual(previous.eye.map((value, index) => mix(value, desired.eye[index])), desired.eye);
-    assert.deepEqual(previous.target.map((value, index) => mix(value, desired.target[index])), desired.target);
-    assert.equal(mix(previous.lens, desired.lens), desired.lens);
+    // Subtract/add interpolation can round the incoming endpoint by one ULP
+    // even at amount=1. Test framing numerically, keeping the cut exact above.
+    for (const field of ['eye', 'target'] as const) desired[field].forEach((value, index) => {
+      assert.ok(Math.abs(mix(previous[field][index], value) - value) < 1e-12, `${field} retains the incoming shot`);
+    });
+    assert.ok(Math.abs(mix(previous.lens, desired.lens) - desired.lens) < 1e-12);
   }
 });
 
