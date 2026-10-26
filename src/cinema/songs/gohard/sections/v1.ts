@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { setText, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, path } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
-import { easeIO } from '../../../kit/motion.ts';
+import { easeIO, minJerk } from '../../../kit/motion.ts';
 import { HUD } from '../../../hud.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
@@ -96,8 +96,12 @@ const FALL_SHUTTER = 0.16;
 const F_KEY = 360;
 /** shot E: the NO KEYHOLE plate lands this long before "impossible" */
 const NOWAY_LEAD = 0.04;
-/** portrait E: the camera's push is settled this long before "impossible" (the plate lands fully in frame) */
+/** portrait E: the camera's push is settled this long before "impossible" (the plate lands fully in frame); the push
+ *  runs min-jerk from rest at the cut in both aspects (r2's easeInOutCubic peaked at 61 px a frame in 9:16, 22 in 16:9) */
 const E_SETTLE_P = 0.08;
+/** shot D: the crane up over the wall starts this long before "downloading" (s) and lands at rest this long before the
+ *  cut, min-jerk (r2 started 0.1 s before with easeInOutCubic: 59 / 75 px a frame at its middle) */
+const D_OVER = { lead: 0.4, end: 0.02 };
 /** the NO KEYHOLE plate's size in portrait (1 = landscape size) */
 const NOWAY_PORTRAIT = 1.2;
 /** the HUD chips' top edge (design px), under the slate at its phone size (hud-type.ts; was P 150 / L 118) */
@@ -448,7 +452,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
       // the room until the wall top drops away and the pipe is seen going out to the TOOLS kiosk
       // (the rise moves evenly on screen and lands on the cut: r1 lerped it and was cut off mid-move at 60–80 px a frame)
       const e = easeInOutCubic(seg(t, a, T.downloading));
-      const over = easeInOutCubic(seg(t, T.downloading - 0.1, b - 0.02));
+      const over = minJerk(seg(t, T.downloading - D_OVER.lead, b - D_OVER.end));
       const p0 = P ? V3(9.0, 3.0, 3.6) : V3(8.4, 2.9, 2.6);
       const p1 = P ? V3(9.8, 3.4, 2.4) : V3(9.6, 3.2, 1.4);
       const p2 = P ? V3(15.2, 23, 6.5) : V3(14.6, 21.5, 5.2);
@@ -463,7 +467,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     case 'E': {
       // the safes: over the agents' heads, a slow push toward the blank one
       // portrait: the push settles just before "impossible", so the plate lands already inside the frame
-      const e = P ? easeInOutCubic(seg(t, a, T.impossible - E_SETTLE_P)) : easeInOutCubic(u);
+      const e = P ? minJerk(seg(t, a, T.impossible - E_SETTLE_P)) : minJerk(u);
       const sf = V.A.safes[BLANK];
       // ends framing the blank safe and its NO KEYHOLE plate on the wall above it
       pos = P ? V3(lerp(6, sf.x + 0.6, e), lerp(3.1, 2.2, e), lerp(-1.0, -3.4, e)) : V3(lerp(7.5, 4.3, e), lerp(3.2, 2.3, e), lerp(-2.0, -4.6, e));
