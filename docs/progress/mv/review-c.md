@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c5): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03
+# Fresh-eyes review C (review-c2 to review-c5): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c5, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02 and 03 done (below; No. 03 from the live release `public/films/grown-not-crafted-{720p,720x1280}.mp4`, since its `current/` render is the wrong, 2D video). **Next: No. 07 "Hopes and Copes", then No. 10 "Sixteen Hours"**, from the live releases `public/films/<slug>-{720p,720x1280}.mp4`. Each section is pushed as soon as it is written.
+**Status (review-c5, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03 and 07 done (below; Nos. 03 and 07 from the live releases in `public/films/`). **Left for the next reviewer: No. 10 "Sixteen Hours"**, from `public/films/sixteen-hours-{720p,720x1280}.mp4` (273.7 s). Do the same as No. 07: 1 fps sheets of both aspects, the flash meter on both, the motion pass, and 30 fps strips at its suspects. Round-3 fixes landed on main after that release (10.md: 9cd4f46a, 0addede2, 9ed91a57, 9be0db6f, cc83c9a0, 5d9ab398), so note which findings are already fixed. **Flash-meter tip:** `tools/mvqa/flashmeter.py clip.mp4 --fps 30` reads `30` as the start time and skips the first 30 s. Leave `--fps` off, or give `0 <end>` explicitly. Each section is pushed as soon as it is written.
 
 ---
 
@@ -505,5 +505,57 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Lyrics | 5 / 5 | legible throughout, the chant included; 161–165's unsung grey is minor |
 | Clarity | 5 / 5 | |
 | Style | 5 / 5 | |
+
+---
+
+## No. 07 "Hopes and Copes" (the live release `public/films/hopes-and-copes-{720p,720x1280}.mp4`, round 2; review-c5)
+
+**Verdict:** at Nos. 01–03's level in look and camera. The Victorian office, the debunker's plumed shadow, the pneumatic tube, the stamp, the toy theatre, and the props for each cope are clear and funny. The motion pass finds no whip, no jitter and no pop in either aspect: every fast change is a cut on a word. Review-a's six round-2 items are fixed in this release. The one must-fix is a photosensitivity reading: the coda's page riffle strobes in the top-left quadrant at 7.5–8 a second. Second is the flood's brightness churn. After that, the coda's unsung lyric words are low contrast.
+
+### Defects (worst first)
+1. **The book's page riffle strobes (169.60–170.75, L and P).** This is a photosensitivity must-fix.
+   - On "It won't carry on our story", the leaves of THE STORY OF US flip every ~4 frames under the lamp.
+   - Each turning leaf throws its blue-shadowed back across the bright left page, so the top-left quadrant swings 11–15 % in relative luminance at 7.5 Hz.
+   - The flash meter's TL reading is 7.5 flashes in 1 s in 16:9 and 8.0 in 9:16. Both are far over the limit of 3, for ~1.2 s.
+   - The lyric line rides over the flicker, and its grey unsung words can't be read there.
+   - **Fix:** in `sections/coda.ts`, the `riffle(t, T.it2 + 0.05, T.storyEnd, W.book.leaves, 0.36, RIFFLE_TAIL)` call. Turn fewer leaves (≤3 a second: `W.book.leaves` / `CODA.book.pages`), or flatten the light so a turning leaf doesn't darken the lit page. Re-run `flashmeter.py … 169 172` until every region is ≤3.
+2. **The patter's flood churns over the flash limit (112.77–114.33, L and P).**
+   - As the letters pour onto the blotter (`FLOOD_RATE` [7, 110] a second), the bright paper sweeping across the dark desk reads as flashes.
+   - The centre region reaches 4.5 in 1 s in 16:9 and 4.0 in 9:16, and the bottom-left reaches 4.0. In 9:16 the top-left also reaches 4.0 (113.13–114.20).
+   - It's designed chaos, but it's over the limit for ~1.5 s.
+   - **Fix:** in `sections/patter.ts`, a lower peak `FLOOD_RATE`, or a dimmer key on the flying letters (they could fall partly into shadow), until the meter reads ≤3. The 82.2–83.2 letter pile also reaches 3.5 in the 9:16 centre, so check it with the same change.
+3. **The coda's unsung words are grey on pale backgrounds (154–176, both aspects; worse in 9:16).**
+   - 158.5 P: "Will it love a single soul…" is all grey over the bright bokeh.
+   - 163.6 P: "…if someone built that in. But no one knows how. So far." is grey on the blue-lit grain.
+   - 169.6 P and 170.5 L: "It won't carry on our story…" is grey over the lamp's glow on the book.
+   - The sung words are white and readable. As No. 02's item 2, give the unsung words a lighter grey with a dark edge or a soft scrim in the coda's placements.
+4. **Minor:**
+   - **Known and kept (07.md):** the young man's jaw is tiny at desk scale (coda A), his legs show as dark shapes at the left of the NO close-up (180.6–181.2), and the theatre covers the shadow's skirt in 16:9 coda H.
+   - **73–74 P:** the fifty-billionaire is a tiny figure in the theatre wide.
+   - **66.17 L:** the lyric jumps ~8 px up at the cut from the pets card to the blotter (place change at a cut). Harmless.
+
+### Clean
+- **Camera:** the motion pass finds no JITTER window and no move over 40 px/frame in either aspect except the cut at 27.10.
+  - The POPs it lists are cuts: 27.10 (glue to the HORSES card), 69.27 (the far orrery to the close one), 72.73 (to the theatre), 38.57 and 41.33 (the ledger to BOTH GAIN to the theatre), 66.17 (to the blotter).
+  - The one-frame "blends" are the HOPES card's motion-blurred slide onto the blotter (11.4–11.8), the magnifier (42–43.5), the final's company (143.3–144.5), and the door's lightning and the portrait-to-locket change in 9:16 (152.3–152.6, 160.5–161.8).
+- **Photosensitivity elsewhere:** the full frame never goes over 1 flash in 1 s, and there's no saturated red. The end card's lightning (181.2) is a single cut.
+- **Lyrics:** the two-line caps hand-offs (e.g. "BUT SURELY IT WILL TRADE WITH US…" over "THE ECONOMISTS ALL SAY…", 35–38) are legible on the ledger: navy unsung words with a white edge. The next line previews in grey beneath, without colliding. The black hold at 117–118 is the interlude's held black before "It".
+- **9:16 framing:** every card, stamp, prop and the theatre stage sit in frame. The company in final A is readable at phone size (the 946ab8ef fix is in this release).
+- **Interpenetration:** none seen at 1 fps or in the strips. The candle is clear of the young man (YOUTH_CLEAR), and the flood's last letters no longer fly through the lens.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the young man's tiny jaw |
+| Light & material | 4 / 4 | the lamp, brass, paper and limelight |
+| Depth & optics | 4 / 4 | |
+| Camera | 5 / 5 | no whips, no jitter; cuts on words |
+| Type | 4 / 4 | |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | a hundred hopes, each stamped DECLINED; smart is not the same as good |
+| Lyrics | 4 / 4 | the coda's grey unsung words; illegible over the riffle |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | |
+| (gate) Photosensitivity | fail / fail | the riffle at 7.5–8 a second, the flood at 4–4.5 a second |
 
 ---
