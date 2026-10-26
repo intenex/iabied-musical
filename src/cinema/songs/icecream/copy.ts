@@ -556,9 +556,10 @@ export const BRIDGE = {
   /** pair 2: the floating glitch tokens (SETUP 3D type), with their leading space · src: book ("which start with spaces"); brief (never petertodd) */
   tokens: ['" SolidGoldMagikarp"', '" attRot"', '" PsyNetMessage"'],
   /** pair 2: the HUD foot line under the tokens, from "Solid" to the end of the line · src: book (early 2023, the oddest embedding vectors) */
-  tokenFoot: 'A REAL GLITCH-WORD FOUND INSIDE AN AI, 2023',
-  /** pair 2: the HUD line naming what a token is, under the foot line (from "Solid") · src: book (footnote iv: a token is a fragment of text) */
-  tokenSub: 'A CHUNK OF TEXT AN AI READS · IT MEANS NOTHING',
+  tokenFoot: 'A REAL NONSENSE WORD FOUND INSIDE AN AI, 2023',
+  /** pair 2: the HUD line under the foot line (from "Solid"): it means nothing to us, and Mink might crave words like it
+   *  · src: book (ONE MODEST COMPLICATION: its "tastiest" conversation could be glitch tokens) */
+  tokenSub: 'MEANS NOTHING TO US · MINK MIGHT CRAVE WORDS LIKE IT',
   /** pair 3: Mink's angry chat bubbles, bursting out around the computer on "angry" (SETUP 3D bubbles) · src: book (a taste for "anger and frustration") */
   angry: ['UGH!!', '#@%!', 'WHY?!', 'NO!!', '>:(', 'STOP IT', 'GRRR'],
   /** pair 3: the users' angry messages on Mink's own screen, from "angry" (drawn live by D's chat renderer, red bubbles) */

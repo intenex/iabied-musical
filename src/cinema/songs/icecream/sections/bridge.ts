@@ -82,6 +82,9 @@ const ZOOM_OUT = 3.6;
 const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
 const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 44 };
+/** 16:9: the hero token's label never sits lower than this (× the frame's height), so it stays above the read-along
+ *  once the shot cuts back to the wide on "tastes" (it landed on the lyric line there) */
+const TOKEN_LABEL_FLOOR = 0.69;
 /** shot G: the cut down the aisle on "Real life?" and its slow push */
 const FLOOD_CAM = { pos: V3(0.1, 1.45, -8.4), look: V3(-0.1, 1.32, -20), fov: 56, fovP: 66, push: 1.3 };
 /** the flood: how long it takes to grow after "Twist", and its z range (ahead of the camera) */
@@ -714,7 +717,7 @@ function tokenCallout(ctx: SectionCtx, t: number) {
   if (!p.visible) return;
   // the label sits below-left of the token, clear of the lyric zone and the frame edge
   const lx = P ? Math.max(cin.W * 0.5, p.x - 40) : p.x - 60;
-  const ly = P ? p.y + 170 : p.y + 175;
+  const ly = P ? p.y + 170 : Math.min(p.y + 175, cin.H * TOKEN_LABEL_FLOOR);
   callout(cin.hud, p.x, p.y, 16, lx, ly, BRIDGE.tokenFoot, BRIDGE.tokenSub, a, HUD.blue, P ? 1.25 : 1.4);
 }
 
