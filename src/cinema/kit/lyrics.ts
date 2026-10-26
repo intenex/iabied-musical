@@ -157,6 +157,22 @@ const UNSUNG_RIM = { blur: 0.14, drop: 0.03, passes: 2 };
  * longer stood out). Its onset flash (the chromatic split) is drawn over the unsung ink too. */
 const CURRENT_LIFT = 0.4;
 
+/**
+ * BALANCED LINE BREAKS: when a line needs more than one row at its width, it takes the fewest rows (as a greedy
+ * wrap would) but chooses where they break so the rows come out even, preferring breaks at the ends of phrases.
+ * The greedy wrap filled each row and often left one word alone on the last ("night", "WHILE", "SIX.", "BILLION":
+ * review-c; mv-kit3 2026-10-26). Among the ways to break the line into that many rows (every row of two or more
+ * words within the width), the kit takes the one with the least
+ *     (longest row / the even row width) + the cost of each break,
+ * where a break after a sentence's end (. ! ? …) is free, after a clause (, ; : —) costs WRAP.clause, anywhere
+ * else WRAP.plain, plus WRAP.lean after a word that leans on the next one (WRAP_LEAN: "a", "of", "the", "my"...).
+ * So a break at a comma wins over an even mid-phrase break while its longest row is under ~30 % longer than the even width (the even mid-phrase break's plus 0.3).
+ * `balance: false` brings back the greedy wrap.
+ */
+const WRAP = { balance: true, plain: 0.35, clause: 0.05, lean: 0.1 };
+/** words that lean on the next one: a row shouldn't end on them (WRAP.lean) */
+const WRAP_LEAN = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i']);
+
 interface Palette {
   /** fill at the sweep edge */
   hot: string;
@@ -295,6 +311,67 @@ interface Laid {
   font: (typeof FONTS)[LyricFont];
   pal: Palette;
   quiet: boolean;
+  /** the width the line was wrapped at (design px) */
+  maxW: number;
+}
+
+/** where each row starts (word indexes; the first is 0): the fewest rows at maxW, broken evenly (WRAP) */
+const wrapCache = new Map<string, number[]>();
+function wrapStarts(ws: number[], raw: string[], space: number, maxW: number): number[] {
+  const n = ws.length;
+  const greedy = [0];
+  let cw = 0;
+  for (let k = 0; k < n; k++) {
+    const first = k === greedy[greedy.length - 1];
+    if (!first && cw + space + ws[k] > maxW) {
+      greedy.push(k);
+      cw = ws[k];
+    } else cw += first ? ws[k] : space + ws[k];
+  }
+  const N = greedy.length;
+  if (!WRAP.balance || N < 2) return greedy;
+  const key = `${maxW.toFixed(1)}|${space.toFixed(2)}|${ws.map((w) => w.toFixed(1)).join(',')}|${raw.join(' ')}`;
+  const hit = wrapCache.get(key);
+  if (hit) return hit;
+  const rowW = (a: number, b: number) => {
+    let s = 0;
+    for (let k = a; k < b; k++) s += ws[k] + (k > a ? space : 0);
+    return s;
+  };
+  const even = rowW(0, n) / N;
+  // the cost of a break before word k (after word k - 1)
+  const cost = (k: number) => {
+    const t = raw[k - 1].replace(/["'”’)\]]+$/, '');
+    if (/[.!?…]$/.test(t)) return 0;
+    const lean = WRAP_LEAN.has(t.replace(/^["'“‘(]+/, '').toLowerCase()) ? WRAP.lean : 0;
+    return (/[,;:—–]$/.test(t) ? WRAP.clause : WRAP.plain) + lean;
+  };
+  let best = greedy;
+  let bestS = Infinity;
+  const cur = [0];
+  const rec = (start: number, left: number, longest: number, pen: number) => {
+    if (left === 1) {
+      const w = rowW(start, n);
+      if (n - start > 1 && w > maxW) return;
+      const s = Math.max(longest, w) / even + pen;
+      if (s < bestS - 1e-9) {
+        bestS = s;
+        best = [...cur];
+      }
+      return;
+    }
+    for (let e = start + 1; e <= n - (left - 1); e++) {
+      const w = rowW(start, e);
+      if (e - start > 1 && w > maxW) break;
+      cur.push(e);
+      rec(e, left - 1, Math.max(longest, w), pen + cost(e));
+      cur.pop();
+    }
+  };
+  rec(0, N, 0, 0);
+  if (wrapCache.size > 4000) wrapCache.clear();
+  wrapCache.set(key, best);
+  return best;
 }
 
 function setFont(c: CanvasRenderingContext2D, f: (typeof FONTS)[LyricFont], size: number) {
@@ -316,26 +393,31 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   setFont(c, f, size);
   // (a card per word: the extra gap keeps neighbouring cards apart)
   const space = c.measureText(' ').width + f.track * size + (fontKey === 'card' ? FLIP.gap * size : 0);
-  const rows: Laid['rows'] = [];
-  let cur: Laid['rows'][number] = { words: [], y: 0, width: 0 };
-  line.words.forEach((w, i) => {
+  // the rows: the fewest at maxW, broken evenly at phrase ends (WRAP)
+  const items = line.words.map((w, i) => {
     const text = displayText(w.text, f.upper);
-    const ww = c.measureText(text).width;
-    const add = cur.words.length ? space + ww : ww;
-    if (cur.words.length && cur.width + add > maxW) {
-      rows.push(cur);
-      cur = { words: [], y: 0, width: 0 };
-    }
-    const x = cur.words.length ? cur.width + space : 0;
-    cur.words.push({ i, text, x, w: ww });
-    cur.width = x + ww;
+    return { i, text, w: c.measureText(text).width };
   });
-  if (cur.words.length) rows.push(cur);
+  const starts = wrapStarts(
+    items.map((it) => it.w),
+    line.words.map((w) => w.text),
+    space,
+    maxW,
+  );
+  const rows: Laid['rows'] = starts.map((s0, r) => {
+    const row: Laid['rows'][number] = { words: [], y: 0, width: 0 };
+    for (const it of items.slice(s0, starts[r + 1] ?? items.length)) {
+      const x = row.words.length ? row.width + space : 0;
+      row.words.push({ i: it.i, text: it.text, x, w: it.w });
+      row.width = x + it.w;
+    }
+    return row;
+  });
   const theme = look.theme ?? defaultTheme(line);
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
   const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
-  return { line, rows, size, font: f, pal: PAL[theme], quiet };
+  return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW };
 }
 
 /** draw all lines active at t */
@@ -426,6 +508,17 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   // the newer one draws only once that rise is nearly done, so they never cross
   if (look.clearFirst) for (let j = 1; j < all2.length; j++) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
   const drawn = all2.filter(({ l }) => !only || only(l));
+  // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
+  const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
+  if (qaRows)
+    for (const d of drawn)
+      qaRows.push({
+        line: d.l.words.map((w) => w.text).join(' '),
+        voice: d.l.voice ?? 'lead',
+        rows: d.lay.rows.map((r) => r.words.map((w) => w.text).join(' ')),
+        w: d.lay.rows.map((r) => Math.round(r.width)),
+        max: Math.round(d.lay.maxW),
+      });
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
