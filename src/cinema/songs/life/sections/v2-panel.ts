@@ -18,6 +18,7 @@ import {
   longTable,
   treaty,
   torpedo,
+  pose,
   type P2,
   type Stitch,
   type StitchPlan,
@@ -127,6 +128,11 @@ export const P2X = {
 export const GOLD_BAND = { m: 0.014, mv: 0.007, top: 0.417, wool: WL.walnut, giltW: 0.0052 };
 /** the hotline's single thread: madder wool (warm, human; gold is kept for AND THERE WAS NO NUCLEAR WAR) */
 export const HOTLINE_WOOL = WL.madder;
+/** the voices in the lower border ("lift up our voice"): their standing height (m) and the cheer's arm (the upper arm's
+ * angle up from hanging, rad; 'raiseHigh' is 2.45). Round 3, mv-19e: at 0.072 with 'raiseHigh' the hands reached the
+ * border's top rule (0.08) and read as holding it up; now every hand stops ~4 mm under it (tops 0.073 / 0.075) */
+export const VOICE_H = 0.064;
+export const VOICE_ARM = 2.2;
 
 const text = (id: string, t: string, box: { x: number; y: number; w: number; h: number }, o: Partial<Extract<Stitch, { kind: 'text' }>> = {}): Stitch => ({
   kind: 'text',
@@ -357,7 +363,8 @@ export function panel2Voices(): StitchPlan {
   const plans: StitchPlan[] = [];
   for (let i = 0; i < n; i++) {
     const x = D.x0 + ((D.x1 - D.x0) * (i + 0.5)) / n;
-    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? 'raiseHigh' : 'raise', id: `work.voices.${i}`, height: 0.072, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
+    const cheer = { ...pose('raiseHigh'), arm: [VOICE_ARM, 0.25] as [number, number] };
+    plans.push(place(figure({ role: i % 3 === 2 ? 'child' : 'citizen', seed: 200 + i, pose: i % 2 ? cheer : 'raise', id: `work.voices.${i}`, height: VOICE_H, detail: 'simple', facing: i % 2 ? 1 : -1 }), { at: [x, 0.008] }));
   }
   return merge(...plans);
 }
