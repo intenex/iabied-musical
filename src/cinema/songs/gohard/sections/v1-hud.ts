@@ -3,6 +3,7 @@ import { text3d, type Text3D, type FontKey } from '../../../kit/text3d.ts';
 import { HUD, mono } from '../../../hud.ts';
 import { seg, easeOutBack, clamp01, lerp } from '../../../kit/anim.ts';
 import type { Cinema } from '../../../cinema.ts';
+import { HUD_TYPE, wrapHud, hudBacking } from './hud-type.ts';
 
 /**
  * VERSE 1 type: cut-paper PLACARDS that slam into the 3D set on a word (a
@@ -99,23 +100,24 @@ export class Placard {
   }
 }
 
-/** the frame's slate (top left): film + chapter */
+/** the frame's slate (top left): film + chapter, at HUD_TYPE.fine (hud-type.ts) */
 export function slate(c: CanvasRenderingContext2D, P: boolean, film: string, chapter: string, a = 1) {
   c.save();
   c.globalAlpha = a;
-  mono(c, 13, 500);
+  mono(c, HUD_TYPE.fine, 500);
   c.fillStyle = HUD.dim;
   const y = P ? 96 : 66;
   c.fillText(film, 64, y);
-  mono(c, 11, 400);
-  c.fillStyle = HUD.faint;
-  c.fillText(chapter, 64, y + 18);
+  mono(c, HUD_TYPE.fine, 400);
+  c.fillStyle = HUD.dim;
+  c.fillText(chapter, 64, y + HUD_TYPE.fine * HUD_TYPE.lead);
   c.restore();
 }
 
 /**
- * A receipt chip: a coloured tag, then mono lines under it (small, always
- * readable). Returns the height drawn.
+ * A receipt chip: a coloured tag, then mono lines under it, at least HUD_TYPE.body (the src line HUD_TYPE.fine), so
+ * they read on a phone; `k` scales the old small sizes and wins where it is bigger. Lines wrap to `wrap` (design px) when
+ * given; `right` sets x as the block's right edge. Returns the height drawn.
  */
 export function chip(
   c: CanvasRenderingContext2D,
@@ -124,31 +126,48 @@ export function chip(
   tag: string,
   lines: string[],
   a: number,
-  o: { color?: string; k?: number; src?: string; ink?: string } = {},
+  o: { color?: string; k?: number; src?: string; ink?: string; wrap?: number; right?: boolean } = {},
 ) {
   if (a <= 0.01) return 0;
   const k = o.k ?? 1;
+  const tagPx = Math.round(Math.max(14 * k, HUD_TYPE.body));
+  const linePx = Math.round(Math.max(13 * k, HUD_TYPE.body));
+  const srcPx = Math.round(Math.max(10.5 * k, HUD_TYPE.fine));
+  const s = tagPx / 14;
   c.save();
   c.globalAlpha = a;
-  mono(c, Math.round(14 * k), 600);
+  mono(c, linePx, 400);
+  const rows = o.wrap ? wrapHud(c, lines, o.wrap) : lines;
+  let w = Math.max(0, ...rows.map((r) => c.measureText(r).width));
+  mono(c, srcPx, 400);
+  const srcRows = o.src ? (o.wrap ? wrapHud(c, [o.src], o.wrap) : [o.src]) : [];
+  w = Math.max(w, ...srcRows.map((r) => c.measureText(r).width));
+  mono(c, tagPx, 600);
   const tw = c.measureText(tag).width;
-  const pd = 8 * k;
+  const pd = 8 * s;
+  w = Math.max(w, tw + pd * 2);
+  if (o.right) x -= w;
+  // a soft dark card behind the block (hud-type.ts HUD_BACKING), so the lines read over the lit pawn field
+  const blockH = 6 * s + linePx * 1.4 + (rows.length - 1) * linePx * HUD_TYPE.lead + srcRows.length * srcPx * HUD_TYPE.lead;
+  hudBacking(c, x, y - 15 * s, x + w, y + blockH - (srcRows.length ? srcPx * (HUD_TYPE.lead - 0.25) : 0));
   c.fillStyle = o.color ?? HUD.red;
-  c.fillRect(x, y - 15 * k, tw + pd * 2, 21 * k);
+  c.fillRect(x, y - 15 * s, tw + pd * 2, 21 * s);
   c.fillStyle = o.ink ?? '#05070b';
-  c.fillText(tag, x + pd, y + 1 * k);
-  let yy = y + 26 * k;
-  mono(c, Math.round(13 * k), 400);
-  for (const L of lines) {
+  c.fillText(tag, x + pd, y + 1 * s);
+  let yy = y + 6 * s + linePx * 1.4;
+  mono(c, linePx, 400);
+  for (const L of rows) {
     c.fillStyle = 'rgba(236,230,216,0.92)';
     c.fillText(L, x, yy);
-    yy += 19 * k;
+    yy += linePx * HUD_TYPE.lead;
   }
-  if (o.src) {
-    mono(c, Math.round(10.5 * k), 400);
+  if (srcRows.length) {
+    mono(c, srcPx, 400);
     c.fillStyle = HUD.dim;
-    c.fillText(o.src, x, yy);
-    yy += 16 * k;
+    for (const L of srcRows) {
+      c.fillText(L, x, yy);
+      yy += srcPx * HUD_TYPE.lead;
+    }
   }
   c.restore();
   return yy - y;
@@ -301,9 +320,14 @@ export function conditionsPlate(
   c.font = `800 ${fs}px "Big Shoulders Display"`;
   const widest = Math.max(...s.lines.map((L) => c.measureText(L).width));
   if (widest > cw - pad * 2) fs *= (cw - pad * 2) / widest;
-  const tagH = portrait ? 34 : 30;
-  const srcS = portrait ? 17 : 15;
-  const ch = pad + tagH + 18 + s.lines.length * fs * 0.98 + 18 + srcS + pad;
+  // the tag and the source at the HUD's phone sizes (hud-type.ts); the source wraps to the card
+  const tagS = HUD_TYPE.fine;
+  const tagH = Math.round(tagS * 1.6);
+  const srcS = HUD_TYPE.fine;
+  mono(c, srcS, 500);
+  const srcRows = wrapHud(c, [s.src], cw - pad * 2);
+  const srcLead = srcS * HUD_TYPE.lead;
+  const ch = pad + tagH + 18 + s.lines.length * fs * 0.98 + 18 + srcS + (srcRows.length - 1) * srcLead + pad;
   // slam in, then dock: scale about the card's top-left toward the chip's spot
   const land = clamp01(age / 0.2);
   const k = lerp(1.12, 1, easeOutBack(land, 2.0)) * lerp(1, 0.32, dock);
@@ -321,7 +345,7 @@ export function conditionsPlate(
   c.fillStyle = '#EFE4CC';
   c.fillRect(0, 0, cw, ch);
   // the tag
-  mono(c, portrait ? 19 : 17, 600);
+  mono(c, tagS, 600);
   const tw = c.measureText(s.tag).width;
   c.fillStyle = '#C81F18';
   c.fillRect(pad, pad, tw + 24, tagH);
@@ -340,6 +364,6 @@ export function conditionsPlate(
   // the source
   mono(c, srcS, 500);
   c.fillStyle = 'rgba(12,12,14,0.78)';
-  c.fillText(s.src, pad, y - fs * 0.98 + 18 + srcS + 8);
+  srcRows.forEach((r, i) => c.fillText(r, pad, y - fs * 0.98 + 18 + srcS + 8 + i * srcLead));
   c.restore();
 }

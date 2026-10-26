@@ -12,6 +12,7 @@ import { buildMap, MAP, type MapSet } from './v2-map.ts';
 import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
 import { Panel } from './v2-split.ts';
 import { SHARED, V2 } from '../copy.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
 
 /**
  * VERSE 2 · "THE CAPER" (80.93–109.31; on screen from ~83.4, when ch2's last
@@ -1107,15 +1108,19 @@ function leader(c: CanvasRenderingContext2D, x: number, y: number, lx: number, l
   c.restore();
 }
 
-/** a shot's own receipt: under the verse's receipts, top right */
-function receipt(c: CanvasRenderingContext2D, cin: SectionCtx['cin'], s: string, a: number, k: number) {
+/** where the top HUD's receipts end (design px), set by hudDraw each frame: a shot's own receipt goes under them */
+let receiptsEnd = 0;
+
+/** a shot's own receipt: under the verse's receipts (16:9 top right; 9:16 under the slate), at HUD_TYPE.body */
+function receipt(c: CanvasRenderingContext2D, cin: SectionCtx['cin'], s: string, a: number, _k: number) {
   if (a <= 0.01) return;
+  const P = cin.portrait;
   c.save();
   c.globalAlpha = a;
-  c.textAlign = 'right';
-  mono(c, Math.round(10.5 * k), 400);
+  c.textAlign = P ? 'left' : 'right';
+  mono(c, HUD_TYPE.body, 400);
   c.fillStyle = HUD.bone;
-  c.fillText(s, cin.W - 64, (cin.portrait ? 110 : 66) + 54 * k);
+  wrapHud(c, [s], hudWrap(cin.W, P)).forEach((r, i) => c.fillText(r, P ? 64 : cin.W - 64, receiptsEnd + 6 + i * HUD_TYPE.body * HUD_TYPE.lead));
   c.restore();
 }
 
@@ -1126,33 +1131,57 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   const M = P ? 64 : 64;
   const shot = shotAt(T, t);
   const k = P ? 1.25 : 1;
-  // a soft dark band under the top HUD, so the slate and receipts read over bright paper
-  const band = P ? 230 : 150;
+  // a soft dark band under the top HUD, so the slate and receipts read over bright paper (deeper for the HUD's phone
+  // sizes, hud-type.ts: was P 230 / L 150)
+  const band = P ? 420 : 300;
   const gb = c.createLinearGradient(0, 0, 0, band);
   gb.addColorStop(0, 'rgba(3,4,6,0.55)');
   gb.addColorStop(1, 'rgba(3,4,6,0)');
   c.fillStyle = gb;
   c.fillRect(0, 0, cin.W, band);
   frameMarks(c, cin.W, cin.H, 0.45);
-  // slate + chapter, top left
+  // slate + chapter, top left, at the HUD's phone sizes (hud-type.ts)
+  const slateY = P ? 110 : 66;
+  const lead = HUD_TYPE.lead;
+  // the receipts' rows (16:9 top right; 9:16 under the slate, where a right-hand block would run into it)
+  mono(c, HUD_TYPE.body, 400);
+  const recRows = wrapHud(c, [V2.receipt[1], V2.conditions], hudWrap(cin.W, P));
+  const recY0 = P ? slateY + HUD_TYPE.fine * lead * 2 + 14 : slateY;
+  const recEnd = recY0 + HUD_TYPE.body * lead * (1 + recRows.length);
+  // soft dark cards behind the slate and the receipts, so they read over the clock face and the bright facade
+  const recW = Math.max(...recRows.map((r) => c.measureText(r).width));
+  mono(c, HUD_TYPE.fine, 500);
+  const slateW = Math.max(c.measureText(SHARED.slate).width, c.measureText(V2.chapter).width);
+  const capTop = (y: number, px: number) => y - px * 0.8;
+  if (P) hudBacking(c, M, capTop(slateY, HUD_TYPE.fine), M + Math.max(slateW, recW), recEnd - HUD_TYPE.body * (lead - 0.25));
+  else {
+    hudBacking(c, M, capTop(slateY, HUD_TYPE.fine), M + slateW, slateY + HUD_TYPE.fine * lead + HUD_TYPE.fine * 0.25);
+    hudBacking(c, cin.W - M - recW, capTop(recY0, HUD_TYPE.body), cin.W - M, recEnd - HUD_TYPE.body * (lead - 0.25));
+  }
   c.save();
-  mono(c, Math.round(12 * k), 500);
+  mono(c, HUD_TYPE.fine, 500);
   c.fillStyle = HUD.bone;
-  c.fillText(SHARED.slate, M, P ? 110 : 66);
-  mono(c, Math.round(11 * k), 400);
+  c.fillText(SHARED.slate, M, slateY);
+  mono(c, HUD_TYPE.fine, 400);
   c.fillStyle = HUD.dim;
-  c.fillText(V2.chapter, M, (P ? 110 : 66) + 18 * k);
+  c.fillText(V2.chapter, M, slateY + HUD_TYPE.fine * lead);
   c.restore();
-  // receipt, top right
+  // the receipts: 16:9 top right; 9:16 under the slate (at these sizes a right-hand block would run into it)
   c.save();
-  c.textAlign = 'right';
-  mono(c, Math.round(11 * k), 500);
+  c.textAlign = P ? 'left' : 'right';
+  const rx = P ? M : cin.W - M;
+  let ry = recY0;
+  mono(c, HUD_TYPE.body, 500);
   c.fillStyle = HUD.red;
-  c.fillText(V2.receipt[0], cin.W - M, P ? 110 : 66);
-  mono(c, Math.round(10.5 * k), 400);
-  c.fillStyle = HUD.dim;
-  c.fillText(V2.receipt[1], cin.W - M, (P ? 110 : 66) + 17 * k);
-  c.fillText(V2.conditions, cin.W - M, (P ? 110 : 66) + 34 * k);
+  c.fillText(V2.receipt[0], rx, ry);
+  ry += HUD_TYPE.body * lead;
+  mono(c, HUD_TYPE.body, 400);
+  c.fillStyle = HUD.bone;
+  for (const r of recRows) {
+    c.fillText(r, rx, ry);
+    ry += HUD_TYPE.body * lead;
+  }
+  receiptsEnd = ry;
   c.restore();
 
   if (shot === 'split') {
@@ -1188,7 +1217,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       const y = cin.H - (P ? 380 : 230);
       c.save();
       c.globalAlpha = ca;
-      mono(c, Math.round(12 * k), 500);
+      mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
       c.fillStyle = HUD.blue;
       c.fillText(V2.facade.attackers.label, x, y);
       mono(c, Math.round(34 * k), 300);
@@ -1219,7 +1248,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       c.save();
       c.globalAlpha = a * (1 - smooth(seg(t, keysT - 0.2, keysT)));
       c.textAlign = 'center';
-      mono(c, Math.round(17 * k), 500);
+      mono(c, Math.max(Math.round(17 * k), HUD_TYPE.fine), 500);
       c.fillStyle = HUD.bone;
       c.fillText(V2.clock.under, cq.x, cq.y);
       c.restore();
@@ -1257,7 +1286,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     const y = P ? cin.H * 0.2 : 170;
     c.save();
     c.globalAlpha = a;
-    mono(c, Math.round(12 * k), 500);
+    mono(c, Math.max(Math.round(12 * k), HUD_TYPE.fine), 500);
     c.fillStyle = HUD.blue;
     c.fillText(V2.board.title, x, y);
     if (final) {

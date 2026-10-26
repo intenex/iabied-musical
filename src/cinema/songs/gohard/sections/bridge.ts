@@ -11,6 +11,7 @@ import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
 import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
+import { HUD_TYPE, hudWrap, wrapHud } from './hud-type.ts';
 
 /**
  * BRIDGE · "Different minds, same move" (147.6–165.8). Stripped down: bongos,
@@ -58,15 +59,15 @@ function shotAt(T: BridgeTimes, t: number): Shot {
   return s;
 }
 
+/** the slate (top left) at the HUD's phone size (hud-type.ts) */
 function slate(ctx: SectionCtx) {
   const c = ctx.cin.hud;
   c.save();
-  mono(c, 13, 500);
+  mono(c, HUD_TYPE.fine, 500);
   c.fillStyle = HUD.dim;
   c.fillText(SHARED.slate, 64, 64);
   c.fillStyle = HUD.bone;
-  mono(c, 15, 500);
-  c.fillText(BRIDGE.chapter, 64, 88);
+  c.fillText(BRIDGE.chapter, 64, 64 + HUD_TYPE.fine * HUD_TYPE.lead);
   c.restore();
 }
 
@@ -211,7 +212,8 @@ const section: CinemaSection = {
       c.save();
       c.globalAlpha = a;
       c.textAlign = 'right';
-      mono(c, 17, 500);
+      // at the HUD's phone sizes (hud-type.ts; was 17 / 14)
+      mono(c, HUD_TYPE.body, 500);
       c.fillStyle = '#E3A35A';
       // landscape: top right, in the dark beside the page; portrait: centred under the page
       const P = ctx.cin.portrait;
@@ -219,9 +221,9 @@ const section: CinemaSection = {
       const y = P ? ctx.cin.H * 0.705 : 70;
       if (P) c.textAlign = 'center';
       c.fillText(BRIDGE.ad.receipt[0], x, y);
-      mono(c, 14, 400);
+      mono(c, HUD_TYPE.body, 400);
       c.fillStyle = HUD.dim;
-      c.fillText(BRIDGE.ad.receipt[1], x, y + 24);
+      wrapHud(c, [BRIDGE.ad.receipt[1]], hudWrap(ctx.cin.W, P)).forEach((r, i) => c.fillText(r, x, y + HUD_TYPE.body * HUD_TYPE.lead * (i + 1)));
       c.restore();
     }
   },

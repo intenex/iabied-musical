@@ -603,7 +603,7 @@ const section: CinemaSection = {
     }
     // O4: the receipts while she lists it all
     const ra = smooth(seg(t, T.twoShot + 0.3, T.twoShot + 0.8)) * (1 - smooth(seg(t, T.fall - 0.2, T.fall + 0.2)));
-    receipt(cin, 64, 64 + (P ? 40 : 0), OUTRO.receipts, ra, 'left', P ? 1.05 : 1);
+    receipt(cin, 64, 64 + (P ? 40 : 0), OUTRO.receipts, ra, 'left');
     // O5: the group chat
     if (t >= T.jar && t < T.house) {
       const an = W.machine.anchors();

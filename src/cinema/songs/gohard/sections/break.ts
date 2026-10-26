@@ -407,10 +407,10 @@ const section: CinemaSection = {
     const pad = 64;
     // the source, small, the whole break
     const aS = smooth(seg(t, T.first + 0.6, T.first + 1.2)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
-    receipt(cin, pad, pad + (P ? 40 : 0), [BREAK.source], aS, 'left', P ? 1.05 : 1);
-    // the conditions, on "impossible"
+    const under = receipt(cin, pad, pad + (P ? 40 : 0), [BREAK.source], aS, 'left');
+    // the conditions, on "impossible" (9:16: stacked under the source, which wraps to two rows there)
     const aC = smooth(seg(t, T.impossible, T.impossible + 0.5)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
-    if (P) receipt(cin, pad, pad + 80, BREAK.conditions, aC, 'left', 1.05);
+    if (P) receipt(cin, pad, under + 14, BREAK.conditions, aC, 'left');
     else receipt(cin, cin.W - pad, pad, BREAK.conditions, aC, 'right', 1);
   },
 

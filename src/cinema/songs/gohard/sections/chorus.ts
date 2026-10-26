@@ -11,6 +11,9 @@ import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
 import { ARRIVE_FALL, BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
+import { HUD_TYPE } from './hud-type.ts';
+/** the quiet card's source line (design px; was 11): fits the card's foot (hud-type.ts sets the HUD's other sizes) */
+const CODA_SRC_PX = 20;
 
 /**
  * CHORUS (ch1 15.8–38.4 · ch2 62.0–83.4 · ch3 165.8–189.1): THE HOOK AS A
@@ -472,7 +475,7 @@ function coda(cin: SectionCtx['cin'], a: number) {
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
   lines.forEach((ln, i) => c.fillText(ln, cin.W / 2, y + 40 + size + i * lh - 6));
-  c.font = '500 11px "Martian Mono"';
+  c.font = `500 ${CODA_SRC_PX}px "Martian Mono"`;
   c.fillStyle = 'rgba(40,34,28,0.65)';
   c.fillText(CHORUS.codaSrc, cin.W / 2, y + h - 14);
   c.restore();
@@ -851,10 +854,11 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     frameMarks(c, cin.W, cin.H, 0.45);
-    mono(c, 11, 500);
-    c.fillStyle = HUD.faint;
+    // the slate at the HUD's phone size (hud-type.ts; was 11 px, faint)
+    mono(c, HUD_TYPE.fine, 500);
+    c.fillStyle = HUD.dim;
     c.fillText(SHARED.slate, 64, 66);
-    c.fillText(CHORUS.chapter[(['ch1', 'ch2', 'ch3'] as const)[T.v]], 64, 84);
+    c.fillText(CHORUS.chapter[(['ch1', 'ch2', 'ch3'] as const)[T.v]], 64, 66 + HUD_TYPE.fine * HUD_TYPE.lead);
     const P = cin.portrait;
     if (sp.shot === 'open') {
       const a = seg(t, T.call1 + 0.2, T.call1 + 0.4) * (1 - seg(t, sp.t1 - 0.15, sp.t1));

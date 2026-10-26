@@ -1,4 +1,5 @@
 import type { Cinema } from '../../../cinema.ts';
+import { HUD_TYPE, hudWrap, wrapHud, hudBacking } from './hud-type.ts';
 
 /**
  * HUD for the lecture stage (intro, break, outro; builder A): 1960s caper
@@ -107,33 +108,47 @@ export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, l
   }
 }
 
-/** a small mono line (receipts, sources) with a dark backing so it reads on any set */
+/**
+ * A mono receipt (sources, conditions) with a dark backing so it reads on any set, at HUD_TYPE.body (× k), each line
+ * wrapped to the frame's HUD width (hud-type.ts). Returns the y just under its last row, so a second receipt can stack.
+ */
 export function receipt(cin: Cinema, x: number, y: number, lines: string[], a: number, align: 'left' | 'right' | 'center' = 'left', k = 1) {
-  if (a <= 0.01) return;
+  const size = Math.round(HUD_TYPE.body * k);
+  const pitch = size * HUD_TYPE.lead;
   const c = cin.hud;
   c.save();
-  c.globalAlpha = a;
-  c.font = `500 ${Math.round(15 * k)}px "Martian Mono"`;
+  c.font = `500 ${size}px "Martian Mono"`;
   ls(c, 0.5);
-  c.textAlign = align;
-  c.textBaseline = 'top';
-  lines.forEach((ln, i) => {
-    c.shadowColor = 'rgba(0,0,0,0.9)';
-    c.shadowBlur = 10;
-    c.fillStyle = i === 0 ? 'rgba(239,228,200,0.92)' : 'rgba(239,228,200,0.66)';
-    c.fillText(ln, x, y + i * 24 * k);
-  });
+  // each source line wraps on its own; its continuation rows keep its colour
+  const rows: { text: string; first: boolean }[] = [];
+  lines.forEach((ln, i) => wrapHud(c, [ln], hudWrap(cin.W, cin.portrait)).forEach((r) => rows.push({ text: r, first: i === 0 })));
+  if (a > 0.01) {
+    // a soft dark card behind the block, so it reads over the typewriter's lit paper and the bright stage
+    const w = Math.max(...rows.map((r) => c.measureText(r.text).width));
+    const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+    hudBacking(c, x0, y, x0 + w, y + rows.length * pitch - (pitch - size), a);
+    c.globalAlpha = a;
+    c.textAlign = align;
+    c.textBaseline = 'top';
+    rows.forEach((r, i) => {
+      c.shadowColor = 'rgba(0,0,0,0.9)';
+      c.shadowBlur = 10;
+      c.fillStyle = r.first ? 'rgba(239,228,200,0.92)' : 'rgba(239,228,200,0.66)';
+      c.fillText(r.text, x, y + i * pitch);
+    });
+  }
   ls(c, 0);
   c.restore();
+  return y + rows.length * pitch;
 }
 
-/** the film slate, top left */
+/** the film slate, top left (HUD_TYPE.fine) */
 export function slate(cin: Cinema, text: string, a: number) {
   if (a <= 0.01) return;
   const c = cin.hud;
   c.save();
   c.globalAlpha = a;
-  c.font = '500 13px "Martian Mono"';
+  c.font = `500 ${HUD_TYPE.fine}px "Martian Mono"`;
   ls(c, 1.5);
   c.fillStyle = 'rgba(239,228,200,0.6)';
   c.textBaseline = 'top';

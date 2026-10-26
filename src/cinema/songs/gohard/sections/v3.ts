@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { frameMarks, callout, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
+import { HUD_TYPE, hudWrap, wrapHud } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -122,16 +123,20 @@ const GOLD = '#FFB02A';
 const RED = '#FF4A3D';
 /** HUD label scale (phone legibility) */
 const HK = 1.5;
+/** the top-right readout's big line (design px; was 22) and its 9:16 baseline (was 150), with its small line at
+ *  HUD_TYPE.body (hud-type.ts; was 14) */
+const READOUT_BIG = 32;
+const READOUT_Y_P = 170;
 
+/** the slate (top left) at the HUD's phone size (hud-type.ts) */
 function slate(ctx: SectionCtx) {
   const c = ctx.cin.hud;
   c.save();
-  mono(c, 13, 500);
+  mono(c, HUD_TYPE.fine, 500);
   c.fillStyle = HUD.dim;
   c.fillText(SHARED.slate, 64, 64);
   c.fillStyle = HUD.bone;
-  mono(c, 15, 500);
-  c.fillText(V3.chapter, 64, 88);
+  c.fillText(V3.chapter, 64, 64 + HUD_TYPE.fine * HUD_TYPE.lead);
   c.restore();
 }
 
@@ -148,16 +153,17 @@ function readout(ctx: SectionCtx, big: string, small: string, a: number, color =
   if (a <= 0.01) return;
   const c = ctx.cin.hud;
   const x = ctx.cin.W - 64;
-  const y = ctx.cin.portrait ? 150 : 70;
+  // 9:16: under the slate's two lines at their phone size (hud-type.ts; was 150)
+  const y = ctx.cin.portrait ? READOUT_Y_P : 70;
   c.save();
   c.globalAlpha = a;
   c.textAlign = 'right';
-  mono(c, 22, 500);
+  mono(c, READOUT_BIG, 500);
   c.fillStyle = color;
   c.fillText(big, x, y);
-  mono(c, 14, 400);
+  mono(c, HUD_TYPE.body, 400);
   c.fillStyle = HUD.dim;
-  c.fillText(small, x, y + 26);
+  wrapHud(c, [small], hudWrap(ctx.cin.W, ctx.cin.portrait)).forEach((r, i) => c.fillText(r, x, y + READOUT_BIG * 1.25 + i * HUD_TYPE.body * HUD_TYPE.lead));
   c.restore();
 }
 

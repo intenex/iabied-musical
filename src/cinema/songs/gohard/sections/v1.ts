@@ -13,6 +13,7 @@ import { Vault, WebGlobe, applyEnv } from '../../../heroes/gh-vault.ts';
 import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
 import { Placard, slate, chip, tag, speech, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
+import { hudWrap } from './hud-type.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { SHARED, V1 } from '../copy.ts';
 
@@ -99,6 +100,8 @@ const NOWAY_LEAD = 0.04;
 const E_SETTLE_P = 0.08;
 /** the NO KEYHOLE plate's size in portrait (1 = landscape size) */
 const NOWAY_PORTRAIT = 1.2;
+/** the HUD chips' top edge (design px), under the slate at its phone size (hud-type.ts; was P 150 / L 118) */
+const HUD_TOP = { portrait: 182, landscape: 150 };
 /** the conditions plate: lands on "win", holds this long, then docks to the corner over COND_DOCK */
 const COND_HOLD = 1.6;
 const COND_DOCK = 0.38;
@@ -871,11 +874,13 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     slate(c, P, SHARED.slate, V1.chapter, 0.9);
-    const top = P ? 150 : 118;
+    // the chips sit under the slate (hud-type.ts sizes: the slate's two lines end ~P 127 / L 97)
+    const top = P ? HUD_TOP.portrait : HUD_TOP.landscape;
+    const wrap = hudWrap(cin.W, P);
     // the receipt: a real event (from "Summer" to the end of B)
     if (s === 'A' || s === 'B') {
       const a = smooth(seg(t, T.summer + 0.3, T.summer + 0.6)) * (1 - smooth(seg(t, T.sealed - 0.3, T.sealed)));
-      chip(c, 64, top, V1.receipt.tag, [V1.receipt.src], a, { k: P ? 1.25 : 1 });
+      chip(c, 64, top, V1.receipt.tag, [V1.receipt.src], a, { k: P ? 1.25 : 1, wrap });
     }
     // the soft dark band under the lyric line wherever the glowing pawn field fills the bottom of frame
     if (s === 'G' || s === 'E' || s === 'B') lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * (s === 'G' ? 1 : 0.7));
@@ -883,7 +888,7 @@ const section: CinemaSection = {
     if (t >= T.win - 0.05) {
       const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));
       if (dock < 1) condPlate(c, cin.W, cin.H, P, top, t - T.win, dock, { tag: V1.conditions.tag, lines: V1.conditions.plate, src: V1.conditions.plateSrc });
-      chip(c, 64, top, V1.conditions.tag, V1.conditions.lines, smooth(seg(dock, 0.6, 1)), { k: P ? 1.25 : 1, src: V1.conditions.src, color: '#EFE4CC' });
+      chip(c, 64, top, V1.conditions.tag, V1.conditions.lines, smooth(seg(dock, 0.6, 1)), { k: P ? 1.25 : 1, src: V1.conditions.src, color: '#EFE4CC', wrap });
     }
     if (s === 'F') {
       const gave = t > T.gives + FALL_DUR;
@@ -898,11 +903,11 @@ const section: CinemaSection = {
     }
     if (s === 'G') {
       const a = smooth(seg(t, T.not + 0.05, T.not + 0.3)) * (1 - smooth(seg(t, T.found - 0.2, T.found + 0.1)));
-      chip(c, P ? 64 : cin.W - 64 - 330, P ? cin.H * 0.5 : top + 6, V1.these.tag, [V1.these.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15 });
+      chip(c, P ? 64 : cin.W - 64, P ? cin.H * 0.5 : top + 6, V1.these.tag, [V1.these.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15, wrap, right: !P });
     }
     if (s === 'H') {
       const a = smooth(seg(t, T.open - 0.1, T.open + 0.25));
-      chip(c, P ? 64 : cin.W - 64 - 300, P ? cin.H * 0.5 : top + 6, V1.out.tag, [V1.out.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15 });
+      chip(c, P ? 64 : cin.W - 64, P ? cin.H * 0.5 : top + 6, V1.out.tag, [V1.out.sub], a, { color: '#6FA0FF', k: P ? 1.3 : 1.15, wrap, right: !P });
     }
   },
 
