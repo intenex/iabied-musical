@@ -103,7 +103,8 @@ import { SHARED, CHORUS_KIT } from '../songs/try/copy.ts';
  *                                           front edge. ≈ 0.34 × 0.11 × 0.20 m
  *     deck.update({ t, play?: 0..1 the reels turn, rewind?: 0..1 the REW key strains under its tape,
  *                   sticker?: number (slap time), tape?: 0..1 the gaffer tape's visibility })
- *     deck.anchor('rew' | 'sticker' | 'window' | 'keys') → Vector3   world points (after update)
+ *     deck.anchor('rew' | 'sticker' | 'stickerRest' | 'window' | 'keys') → Vector3   world points (after update);
+ *                   'sticker' rides the sticker as it slaps on, 'stickerRest' is where it lands (aim cameras there)
  *
  *   ---- the pile
  *   const pile = await CopyPile.create(cin, { max?, w?, h?, art?: canvas, seed? })
@@ -1568,6 +1569,11 @@ export class CassetteDeck {
     k.sticker.rotation.z = 0.12;
     k.group.add(k.sticker);
     k.anchors.sticker = k.sticker;
+    // where the sticker lands: a still point for cameras (the sticker itself flies in from 20 cm out on its slap)
+    const rest = new THREE.Object3D();
+    rest.position.copy(k.stickerHome);
+    k.group.add(rest);
+    k.anchors.stickerRest = rest;
     return k;
   }
   update(o: { t: number; play?: number; rewind?: number; sticker?: number; tape?: number }) {
@@ -1589,7 +1595,7 @@ export class CassetteDeck {
     const sk = o.t - at;
     this.sticker.rotation.set(fly * 0.5, fly * -0.3, 0.12 + (sk > 0 ? 0.04 * Math.exp(-sk * 14) * Math.sin(sk * 40) : fly * 0.4));
   }
-  anchor(name: 'rew' | 'sticker' | 'window' | 'keys', out = new THREE.Vector3()) {
+  anchor(name: 'rew' | 'sticker' | 'stickerRest' | 'window' | 'keys', out = new THREE.Vector3()) {
     const a = this.anchors[name];
     a.updateWorldMatrix(true, false);
     return out.setFromMatrixPosition(a.matrixWorld);
