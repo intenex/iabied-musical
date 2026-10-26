@@ -100,8 +100,12 @@ const CLOCK_TILT_LEAD = 0.35;
  *  than the tall frame, so the H and the D were cut at its edges: now the red band still bleeds off both edges
  *  but every letter sits inside (round 3) */
 const STAMP_K = { land: 0.62, port: 0.36 };
-/** the map: the push into the lab starts on "around" and stops this far short of the windows (a gentler dive) */
-const MAP_PUSH_STOP = 0.75;
+/** the map: the push into the lab stops this far short of the windows (a gentler dive). (r3, mv-cam-d) It starts on
+ *  the shot's cut ("Then"), not on "around": 75 % of the way in 1.5 s peaked at 65 / 91 px a frame (16:9 / 9:16) */
+const MAP_PUSH_STOP = 0.65;
+/** (r3, mv-cam-d) the racks shot (0.5 s, "machines"): how much of its dolly toward the row it makes, at rest on the
+ *  cut to the board. It ran 0.2 s past the cut, so it was cut at 18 / 29 px a frame (16:9 / 9:16) */
+const RACKS_TRAVEL = 0.4;
 const BACK_CAM = {
   landscape: { door: { x: -1.42, y: 1.62, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
   portrait: { door: { x: -1.42, y: 1.8, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
@@ -790,7 +794,7 @@ function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
   const their = T.w('thenthey', 'their');
   const L = MAP.lab;
   const wide = { pos: at(O, 1.4, 4.9, 6.2), tgt: at(O, -0.2, 0, -0.1) };
-  const push = easeInOutCubic(seg(t, T.w('thenthey', 'around') - 0.05, their + 0.45)) * MAP_PUSH_STOP;
+  const push = easeInOutCubic(seg(t, T.cut.map, their + 0.45)) * MAP_PUSH_STOP;
   const close = { pos: at(O, L.x + 0.45, 1.05, L.z + 3.3), tgt: at(O, L.x + 0.05, 0.85, L.z + 0.2) };
   void broke;
   const pos = lerpV(wide.pos, close.pos, push);
@@ -1021,7 +1025,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   const OUTP = at(O, 0.08, 1.85, 1.35);
   const BOARD_C = at(O, B.x, B.y - 0.05, B.z);
   if (shot === 'racks') {
-    const u = easeInOutCubic(seg(t, T.cut.racks, T.cut.board + 0.2));
+    const u = RACKS_TRAVEL * easeInOutCubic(seg(t, T.cut.racks, T.cut.board));
     pos = lerpV(at(O, -1.7, 1.15, 6.4), at(O, -0.6, 1.4, 4.6), u);
     tgt = lerpV(at(O, 0.4, 1.45, LAB.rackZ), at(O, 0.1, 1.55, LAB.rackZ), u);
     pos.y -= 0.04 * kick(t, mach, 0.2);
