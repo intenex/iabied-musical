@@ -5,9 +5,10 @@ Probe: `npx tsx tools/mvqa/campath.mts --video <id> --base http://127.0.0.1:5288
 `python3 tools/mvqa/camana.py cam.jsonl`. Whip = peak over ~60 px/frame; calm under ~25.
 
 ## RESUME HERE
-- 06:30 UTC: No. 18 LANDED (c6184f4d). Nos. 17 and 13 committed on `next-mv-cam-b` (81798a21 No. 17, 60a03f59 No. 13, rebased on main), verification probes running; then land on main. No. 11: probed both aspects, nothing to fix.
-- No. 17 also: every stomp kick now `kickAt` (sections/cam.ts, from rest) instead of the kit's softHit (the director's note from mv-cam-a; the probe showed no POPs from them in No. 17: depths 2-3.5 cm, under 1 px a frame).
-- Tools: frames/strips with `render/render.ts --audio public/audio/<slug>.m4a` (it needs `--audio`); never edit src while a probe or render runs on :5288 (the page reloads and the probe dies at setup). Scripts: scratchpad `mvcamb-reprobe.sh <id> <tag> <L|P> <from> <to> ...`.
+- 06:30 UTC: ALL FOUR FILMS PROBED; fixes LANDED on main: No. 18 c6184f4d; No. 17 76a44e34; No. 13 e622d512 (notes 83b37df6, 57e99961). No. 11: nothing to fix. Clip pairs `out/review/mv/{18-cam,17-cam,13-cam-916}-{before,after}.mp4`, lines in 18/17/13.txt.
+- After-probes: No. 17 both aspects whole film (no whips, no POPs; the coda ends 0.0 on the cut, was 1.6 / 2.2; the kicks' max jerk halved, 0.9 -> 0.4 at the v1 ring, 0.5 -> 0.2 in hook 2); No. 13 ch1/ch2 S3 0.0 px/f in 9:16 (was 143 / 150); No. 18 the three cuts 0.1-0.5 (was 2.1-4.9).
+- Next (optional, small): the No. 13 linear creeps (a-cam `push`, 0.5-6 px/f constant on short shots, e.g. v1 19.9-20.7 in 9:16 6.3) could ease in/out, if the director wants every shot to rest; No. 11's LED pull reads as a whip in 9:16 (up to 214 px/f) by design.
+- Tools: frames/strips with `render/render.ts --audio public/audio/<slug>.m4a` (it needs `--audio`); never edit src while a probe or render runs on :5288 (the page reloads and the probe dies at setup). To land without disturbing a running probe: cherry-pick onto origin/main in a temp worktree.
 
 ## No. 18 Shut It Down (`shut-3d`)
 Probe on main da453f1d, whole film, both aspects (L = 16:9 px/frame at 1080, P = 9:16 at 1920): **no whips, no POPs, no wobble.** Peaks: the POV's tilt up with the card (pre1 C8, 48.6-49.8) 37 / 40 (round 3's calmer tilt, by design), the C6 push to the hole 25 / 22, v2's push 19 / 26, the quarter's row track 3 / 18, the opening rise 19 / 27; everything else under 15.
@@ -25,8 +26,8 @@ Probe on main c6184f4d, whole film, both aspects: **no whips, no POPs, no wobble
 
 | t | shot | before (L / P) | after (L / P) | verdict |
 |---|---|---|---|---|
-| 194.9-195.4 | coda: the tilt down lands on the reveal, then the first floor | the tilt lands (194.87, 0.1 px/f), then a second 0.5 s move (`REVEAL.drift` 0.5 m, 4.7 px/f in 9:16), cut on the beat while still moving (ends 1.6 / 2.2) | the tilt lands and holds to the cut | fixed: `REVEAL.drift` 0 (e-coda.ts) |
-| 78.5-80.8 | boss S4: THE BOSS's double-time scramble | the camera is one smooth crane (10.6 peak, no POPs); the poses switch in one frame every half beat (30 fps strip) | each switch crosses over 2 in-between frames (30 fps strip) | fixed: `POSE_EASE` 0.1 (boss.ts) + `fade` (heroes/ld-figures.ts) |
+| 194.9-195.4 | coda: the tilt down lands on the reveal, then the first floor | the tilt lands (194.87, 0.1 px/f), then a second 0.5 s move (`REVEAL.drift` 0.5 m, 4.7 px/f in 9:16), cut on the beat while still moving (ends 1.6 / 2.2) | the tilt lands and holds: ends 0.0 / 0.0 | fixed: `REVEAL.drift` 0 (e-coda.ts) |
+| 78.5-80.8 | boss S4: THE BOSS's double-time scramble | the camera is one smooth crane (10.6 peak, no POPs); the poses switch in one frame every half beat (30 fps strip) | each switch crosses over 2 in-between frames (30 fps strip); camera unchanged | fixed: `POSE_EASE` 0.1 (boss.ts) + `fade` (heroes/ld-figures.ts) |
 | 195.4-202.4 | coda: the floor-pair holds 8F, 5F, 2F | constant 1.4 / 1.5 px/f, cut on the beat between drifts in the same direction | (kept) | by design: one continuous "climb down" broken by cuts; 1.5 px/f is barely visible |
 | every stomp (hook 1-3, intro, loop, bridge, v1, outro) | the camera kicks | `dip(softHit(...))`: softHit's 2-frame attack at 30 fps starts at full slope (mv-cam-a); here 2-3.5 cm deep, under 1 px a frame in the probe | `dip(kickAt(...))`, from rest, same depth | fixed: `kickAt`, `KICK_RISE` (sections/cam.ts) |
 | 33.43, 56.5, 59.8, 138.2, 176.9, 178.3 | hook 1, v1, bridge, hook 3 | slow eased pushes that start or end at 1.7-3.4 px/f across a cut | (kept) | gentle (under 5 px/f at peak); not worth a change |
