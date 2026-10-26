@@ -153,8 +153,13 @@ const LID_APEX = 58;
 const LID_LANDED = { lift: 15.5, tilt: Math.PI + 0.058, roll: 0.05 };
 /** the plate lands this long after the cut to the hall (s; a beat at 105 BPM) */
 const LID_LAND = 0.57;
-/** at the cut to D4 the tubes drop out once, between these times after the cut (s) */
-const HALL_BLINK = [0.07, 0.18];
+/** at the cut to D4 the supply catches: the hall's tubes sag once and come back, one soft eased dip (s after the cut;
+ *  `depth` of the level). It was a hard drop to 0.15 for two frames (0.07-0.18), which read as dropped frames
+ *  (review-c No. 14 minor, 186.33) */
+const HALL_CATCH = { from: 0.04, to: 0.5, depth: 0.35 };
+/** the lid landing on the rods jolts the supply: the tubes dip by `depth`, falling over `attack` s (a few frames, not one)
+ *  and recovering with time constant `decay` s. It fell 60 % in one frame (186.83) */
+const LID_DIP = { depth: 0.4, attack: 0.08, decay: 0.18 };
 /** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
  *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
 const OVER_CAM = {
@@ -573,11 +578,13 @@ const section: CinemaSection = {
     // after the hit the supply browns out: the tubes sag (deepest while the core is the key, D1–D3), dipping on the
     // kicks; in D4 what's left of them comes back up a little and then fails tube by tube
     const sag = t > D3 ? LIGHTS_HALL : LIGHTS_DROP;
-    // D4 opens on the supply catching again: the tubes strike, drop out once (one blink, not a strobe), come back,
-    // then dip when the lid lands
+    // D4 opens on the supply catching again: the tubes sag once and come back (HALL_CATCH), then dip when the lid
+    // lands (LID_DIP)
     const su = t - D3;
-    const stutter = su > HALL_BLINK[0] && su < HALL_BLINK[1] ? 0.15 : 1;
-    const landDip = t > D3 + LID_LAND ? 1 - 0.6 * Math.exp(-(t - D3 - LID_LAND) / 0.12) : 1;
+    const cu = seg(su, HALL_CATCH.from, HALL_CATCH.to);
+    const stutter = t > D3 ? 1 - HALL_CATCH.depth * Math.sin(Math.PI * cu) ** 2 : 1;
+    const ld = t - D3 - LID_LAND;
+    const landDip = ld > 0 ? 1 - LID_DIP.depth * minJerk(clamp01(ld / LID_DIP.attack)) * Math.exp(-Math.max(0, ld - LID_DIP.attack) / LID_DIP.decay) : 1;
     const brown = t > T.drop ? (sag + (1 - sag) * Math.exp(-(t - T.drop) / 0.5)) * (1 - 0.5 * kickP) * stutter * landDip : 1;
     const lights = t >= D5 ? 0 : (LIGHTS_NIGHT + (LIGHTS_ALARM - LIGHTS_NIGHT) * alarmOn) * brown;
     const dead = (i: number) => (t > D3 ? (tubeFail(i % ROOM.tubes.length) > 0.5 ? 1 : 0) : 1);
