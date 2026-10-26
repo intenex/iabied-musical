@@ -13,20 +13,26 @@ function surfaceMap(kind: SurfaceKind, size = 128, height = false) {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const noise = random() - .5;
+      const u = x / size * Math.PI * 2, v = y / size * Math.PI * 2;
+      // Large, quiet variation belongs to the finish itself. Fine noise alone
+      // disappears at the 690 px shot, leaving every object uniformly plastic.
+      const broad = Math.sin(u + Math.sin(v) * .4) * Math.cos(v * 2 + Math.sin(u) * .3);
       let value = .96 + noise * .025;
-      if (kind === 'plaster') value = .975 + .008 * Math.sin(x * .072) * Math.cos(y * .053) + noise * .014;
+      if (kind === 'plaster') value = .97 + broad * .012 + Math.sin(u * 7 + Math.sin(v * 3)) * Math.cos(v * 5) * .003 + noise * .01;
       if (kind === 'oak') {
         // Grain follows the long axis of a board; broad earlywood stays quieter
         // than the old high-contrast stripes at the kitchen's small display size.
-        const grain = Math.sin(y * .45 + Math.sin(x * .034) * 1.7 + Math.sin(x * .087) * .42);
-        value = .935 + grain * .018 + noise * .014 + .014 * Math.sin(y * .11 + Math.sin(x * .019));
-        if (grain > .985) value -= .025;
+        const growth = v * 17 + Math.sin(u) * .7 + Math.sin(u * 3) * .2 + Math.sin(v * 3 + u) * .28;
+        const grain = Math.sin(growth);
+        const fibre = Math.sin(growth * 2 + Math.sin(u * 4) * .3);
+        value = .945 + grain * .014 + fibre * .005 + broad * .014 + noise * .009;
+        if (grain > .985) value -= .013;
       }
-      if (kind === 'cloth') value = .945 + noise * .025 + Math.sin(x * Math.PI / 2) * .014 + Math.sin(y * Math.PI / 2) * .014;
-      if (kind === 'metal') value = .965 + noise * .009 + Math.sin(y * 2.6) * .009;
+      if (kind === 'cloth') value = .95 + broad * .009 + noise * .018 + Math.sin(x * Math.PI / 2) * .008 + Math.sin(y * Math.PI / 2) * .008;
+      if (kind === 'metal') value = .97 + broad * .008 + noise * .006 + Math.sin(y * 2.6) * .004;
       if (kind === 'foliage') value = .93 + Math.sin(x * .17 + Math.sin(y * .11)) * Math.cos(y * .2) * .035 + noise * .018;
       if (kind === 'meadow') value = .94 + Math.sin(x * .09 + Math.sin(y * .07) * 2) * .023 + Math.sin(y * .2 + x * .04) * .014 + noise * .022;
-      if (kind === 'stone') value = .97 + Math.sin(x * .041 + y * .037) * .009 + noise * .012;
+      if (kind === 'stone') value = .975 + broad * .007 + Math.sin(u * 3 + v * 2 + Math.sin(v * 3)) * .003 + noise * .008;
       if (height) value = .5 + (value - .94) * (kind === 'metal' ? 3 : 2);
       const offset = (y * size + x) * 4;
       const sample = Math.round(THREE.MathUtils.clamp(value, 0, 1) * 255);
@@ -65,19 +71,23 @@ export function createHomeMaterials() {
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...(map ? { map } : {}) });
   const finished = (color: number, roughness: number, map: THREE.Texture, bumpMap: THREE.Texture, bumpScale: number, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, map, bumpMap, bumpScale });
-  const painted = (color: number) => new THREE.MeshPhysicalMaterial({ color, roughness: .46, map: plaster, bumpMap: plasterHeight, bumpScale: .004, clearcoat: .16, clearcoatRoughness: .58 });
+  const painted = (color: number) => new THREE.MeshPhysicalMaterial({ color, roughness: .48, map: plaster, bumpMap: plasterHeight, bumpScale: .0035, clearcoat: .2, clearcoatRoughness: .56 });
   return {
     wall: finished(0x35575b, .94, plaster, plasterHeight, .012),
     wallInset: finished(0x29474c, .96, plaster, plasterHeight, .012),
     cream: standard(0xece3ce, .78, 0, plaster),
     cabinetPaint: painted(0xe5e4d7),
-    cabinetInset: painted(0xd4d8ca),
+    cabinetInset: painted(0xd0d5c6),
+    cabinetReveal: standard(0x79877a, .86),
+    sillPaint: painted(0xd8d4c1),
     countertop: new THREE.MeshPhysicalMaterial({ color: 0xe9dfc9, roughness: .42, map: stone, bumpMap: plasterHeight, bumpScale: .003, clearcoat: .12, clearcoatRoughness: .5 }),
-    oak: finished(0xb9a078, .55, oak, oakHeight, .012),
-    oakDark: finished(0x70513c, .61, oak, oakHeight, .01),
+    oak: new THREE.MeshPhysicalMaterial({ color: 0xb9a078, roughness: .56, map: oak, bumpMap: oakHeight, bumpScale: .009, clearcoat: .12, clearcoatRoughness: .62 }),
+    oakDark: finished(0x70513c, .64, oak, oakHeight, .008),
     trim: painted(0x344d49),
-    linen: finished(0xe5d7b9, .96, cloth, clothHeight, .009),
-    brass: finished(0xa98c54, .36, metal, metalHeight, .003, .72),
+    linen: finished(0xe5d7b9, .98, cloth, clothHeight, .007),
+    curtainTie: finished(0xc6b99d, .94, cloth, clothHeight, .006),
+    brass: finished(0xa98c54, .39, metal, metalHeight, .002, .72),
+    pendantOutside: new THREE.MeshPhysicalMaterial({ color: 0xc5b185, roughness: .43, metalness: .54, map: metal, bumpMap: metalHeight, bumpScale: .0015, clearcoat: .12, clearcoatRoughness: .52 }),
     ceramic: new THREE.MeshPhysicalMaterial({ color: 0xb3c2ae, roughness: .25, clearcoat: .4, clearcoatRoughness: .27 }),
     terracotta: finished(0xa66d51, .86, plaster, plasterHeight, .012),
     soil: standard(0x3b3c2e, 1),

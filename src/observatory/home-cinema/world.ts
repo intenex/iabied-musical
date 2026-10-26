@@ -121,9 +121,13 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   room.add(window);
   box(window, [6.98, .19, .53], [.45, 1.34, -2.7], m.oakDark, .045);
   box(window, [7.13, .08, .63], [.45, 1.45, -2.64], m.cream, .025);
+  // A painted nose and recessed lower bead give the sill a built section.
+  // This is broad enough to read at the final shot size without extra clutter.
+  box(window, [7.05, .105, .075], [.45, 1.365, -2.375], m.sillPaint, .016);
+  box(window, [6.93, .035, .055], [.45, 1.295, -2.405], m.trim, .012);
   for (const x of [-2.9, 3.8]) {
     box(window, [.2, 3.56, .34], [x, 3.07, -2.76], m.trim, .024);
-    box(window, [.06, 3.32, .045], [x + (x < 0 ? .12 : -.12), 3.07, -2.54], m.oak, .01);
+    box(window, [.048, 3.32, .045], [x + (x < 0 ? .12 : -.12), 3.07, -2.54], m.sillPaint, .01);
   }
   box(window, [6.9, .2, .34], [.45, 4.78, -2.76], m.trim, .024);
   // One off-centre mullion keeps the river and the machine's assembly readable.
@@ -143,8 +147,11 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   for (let j = 0; j <= 16; j++) {
     for (let i = 0; i <= 24; i++) {
       const u = i / 24, v = j / 16;
-      const width = .56 + .2 * v;
-      curtainPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.42 + Math.sin(u * Math.PI * 10) * .07 + Math.sin(v * Math.PI) * .07);
+      // The tie gathers the cloth rather than cutting across a flat rectangle.
+      const gather = Math.exp(-(((v - .736) / .155) ** 2));
+      const width = .56 + .2 * v - .24 * gather;
+      const fold = .067 - .03 * gather;
+      curtainPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.42 + Math.sin(u * Math.PI * 10 + Math.sin(v * Math.PI) * .28) * fold + Math.sin(v * Math.PI) * .07);
       curtainUvs.push(u * 2, v * 4);
       if (i < 24 && j < 16) { const a = j * 25 + i; curtainIndices.push(a, a + 1, a + 25, a + 1, a + 26, a + 25); }
     }
@@ -159,7 +166,21 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   mesh(curtainGeometry, linen, curtain);
   link(curtain, point(-3.7, 4.92, -2.41), point(4, 4.92, -2.41), .027, m.brass);
   for (let i = 0; i < 7; i++) torus(curtain, .047, .01, [-3.48 + i * .085, 4.88, -2.41], m.brass);
-  box(curtain, [.63, .11, .13], [-3.19, 2.16, -2.28], m.oakDark, .045);
+  const curtainTie = box(curtain, [.53, .078, .079], [-3.267, 2.16, -2.338], m.curtainTie, .032, 'soft-linen-curtain-tie');
+  curtainTie.rotation.z = -.025;
+  // The turned bottom hem has its own shallow normal, not a printed stripe.
+  const hemPositions: number[] = [], hemUvs: number[] = [], hemIndices: number[] = [];
+  for (let row = 0; row < 2; row++) for (let i = 0; i <= 24; i++) {
+    const u = i / 24, v = 1 - row * .01, width = .56 + .2 * v;
+    hemPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.402 + Math.sin(u * Math.PI * 10 + Math.sin(v * Math.PI) * .28) * .067 + Math.sin(v * Math.PI) * .07);
+    hemUvs.push(u * 2, row * .1);
+    if (row === 0 && i < 24) hemIndices.push(i, i + 1, i + 25, i + 1, i + 26, i + 25);
+  }
+  const hemGeometry = new THREE.BufferGeometry();
+  hemGeometry.setAttribute('position', new THREE.Float32BufferAttribute(hemPositions, 3));
+  hemGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(hemUvs, 2));
+  hemGeometry.setIndex(hemIndices); hemGeometry.computeVertexNormals();
+  mesh(hemGeometry, linen, curtain, 'turned-linen-curtain-hem');
 
   // Intimate details live outside the main window's silhouette.
   box(room, [1.9, .12, .48], [-4.46, 3.17, -2.53], m.oak, .04);
@@ -203,6 +224,12 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   box(cabinet, [1.93, .035, .91], [0, .573, 0], m.oakDark, .012);
   box(cabinet, [1.98, .09, .96], [0, .62, 0], m.countertop, .026);
   const doorFrames: { size: number[]; position: number[]; radius?: number }[] = [];
+  // Narrow recessed reveals sit behind the two separate doors; the light paint
+  // keeps a clean silhouette while these seams establish cabinet depth.
+  staticBoxes(cabinet, [
+    { size: [.025, .96, .018], position: [0, .02, .438], radius: .003 },
+    { size: [1.75, .025, .018], position: [0, -.458, .438], radius: .003 },
+  ], m.cabinetReveal, 'recessed-cabinet-door-reveals');
   for (const x of [-.45, .45]) {
     box(cabinet, [.84, .92, .04], [x, .02, .44], m.cabinetInset, .015);
     for (const side of [-1, 1]) {
@@ -241,8 +268,15 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   pendant.position.set(-.9, 3.55, .9);
   room.add(pendant);
   cylinder(pendant, .012, 2.5, [0, 1.4, 0], m.oakDark, true);
-  const shadePoints = [new THREE.Vector2(.07, .43), new THREE.Vector2(.2, .41), new THREE.Vector2(.43, .32), new THREE.Vector2(.64, .16), new THREE.Vector2(.76, 0), new THREE.Vector2(.76, -.025)];
-  mesh(new THREE.LatheGeometry(shadePoints, 40), m.brass, pendant);
+  const shadePoints: THREE.Vector2[] = [];
+  for (let i = 0; i <= 14; i++) {
+    const angle = .09 + (Math.PI / 2 - .09) * i / 14;
+    shadePoints.push(new THREE.Vector2(Math.sin(angle) * .76, Math.cos(angle) * .432));
+  }
+  shadePoints.push(new THREE.Vector2(.762, -.017), new THREE.Vector2(.75, -.03), new THREE.Vector2(.736, -.022));
+  mesh(new THREE.LatheGeometry(shadePoints, 40), m.pendantOutside, pendant, 'spun-champagne-metal-pendant');
+  cylinder(pendant, .062, .1, [0, .465, 0], m.brass);
+  const shadeRim = torus(pendant, .75, .011, [0, -.018, 0], m.brass); shadeRim.rotation.x = Math.PI / 2;
   const shadeInner = mesh(new THREE.LatheGeometry(shadePoints.map(v => new THREE.Vector2(v.x * .985, v.y - .02)), 40), m.lampInside, pendant);
   shadeInner.castShadow = false;
   sphere(pendant, [.11, .11, .11], [0, .06, 0], m.lampInside).castShadow = false;
