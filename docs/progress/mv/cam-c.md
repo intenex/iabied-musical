@@ -6,15 +6,10 @@ then `python3 tools/mvqa/camana.py`; px per frame at 1080 tall (16:9) / 1920 tal
 mv-cam-a never started 02/03 (its message, 06:05): they are mine.
 
 ## RESUME HERE
-- 06:41 UTC. **No. 14 S6b fix LANDED (3d6233a2).** 12/03: nothing clear to fix. **No. 02: the director said go (06:31)
-  on three window-4 camera softenings**, committed on branch `next-mv-cam-c` (pushed), NOT yet on main:
-  (a) v1 G "infect" pull `G_TILT_LEAD` 0.6 + `G_TILT_LAND` 0.1, the creep no longer jumps (v1.ts);
-  (b) ch3 `FC.push` 1.1 (ch-three.ts); (c) 9:16 sine eases `PAN_EASE` (intro.ts) and `RECAP_GLIDE_EASE` (ch-two.ts).
-- Next, per item: probe its window both aspects (G 50-55, creatures 10-12.5, recap 113.5-116.5, forecast 162.5-166),
-  frames in both aspects (forecast: the cards must read mid-push and as 2020 lands at +0.5 s), clip pair
-  `out/review/mv/02-cam-<g|forecast|pans>-{before,after}.mp4` (before from `out/review/mv/current/02-and-yet-*`),
-  a line in 02.txt, EDIT.md rows, a window-4 line in 02.md's RESUME HERE; land each as its own commit (rebase, tsc,
-  push, merge-base). If one isn't clearly better at speed, drop it (git revert on the branch) and say so.
+- 08:40 UTC (the Mac slept 06:50-08:20). LANDED: No. 14 S6b (3d6233a2). No. 02's three window-4 softenings (the
+  director's go, 06:31) are QA'd (probes both aspects, strips of the after clips at speed, tsc clean) and landing as
+  separate commits: (a) v1 G pull, (b) ch3 forecast push, (c) 9:16 creatures pan + ch2 recap glide; then the EDIT.md /
+  02.md docs commit. 12, 03: nothing clear to fix. After that: stop the :5287 server, remove out/cam (my probe files).
 
 ## Findings per film (current main, before any fix)
 
@@ -51,6 +46,17 @@ bursts (41.7, 113.1, 172.5), the drop tunnels (68.1, 139.2), v2's snap on "will"
 shake() handheld is the bar's (03.md). Nothing clear to fix under the conservative rule.
 
 ## Fixes
+### No. 02 window-4 camera softenings (the director's go; the user's calm-over-busy rule)
+The cubic ease `easeInOutCubic` peaks at 3x its mean speed; a min-jerk ease peaks at 1.9x, a sine at 1.6x.
+| move | constant | before 16:9 / 9:16 (px/f) | after 16:9 / 9:16 |
+|---|---|---|---|
+| v1 G, mask -> virion on "infect" (51.4-53.5) | `G_TILT_LEAD` 0.35 -> 0.6, `G_TILT_LAND` 0.1, min-jerk; the creep no longer jumps as the pull begins | 341 / 457 (a 0.45 s whip) | 146 / 193 (0.7 s, lands 0.1 s after "infect" as before) |
+| ch3 forecast push (163.0-164.1) | `FC.push` 0.8 -> 1.1, min-jerk | 142 / 173+ | 72 / 92 |
+| 9:16 intro creatures pan (10.5-11.9) | `PAN_EASE.P` sine | - / 90 | - / 51 (16:9 unchanged, 58) |
+| 9:16 ch2 recap glide (114.2-115.7) | `RECAP_GLIDE_EASE` sine | - / 89 | - / 50 |
+Clip pairs `out/review/mv/02-cam-{g,g-p,forecast,forecast-p,creatures-p,recap-p}-{before,after}.mp4`, lines in 02.txt.
+Option left for the director: the 16:9 creatures pan on the same sine (58 -> ~30 px/f).
+
 ### No. 14 S6b specimen (v3.ts `SPEC_CUT`, `SPEC_MOVES`)
 "Nobody built it piece by piece. It was grown, billions of numbers nobody can read." The window is held still as its
 shutter rises; a CUT in to the museum label (SPECIMEN: AI · WIRING DIAGRAM: NONE · UNDERSTOOD: 0.000%) 0.06 s before the
