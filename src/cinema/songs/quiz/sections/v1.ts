@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
-import { move, springKick } from '../../../kit/motion.ts';
+import { move, springKick, minJerk } from '../../../kit/motion.ts';
 import { contactCheck } from '../../../kit/contact.ts';
 import { VOICES } from '../look.ts';
 import { V1 } from '../copy.ts';
@@ -109,8 +109,10 @@ const S11_CAM = { l: { pos: new THREE.Vector3(-2.75, 1.42, 2.75), fov: 30 }, p: 
 const S6_CAM = { l: { pos: new THREE.Vector3(2.15, 1.42, 3.3), fov: 30 }, p: { pos: new THREE.Vector3(2.15, 1.5, 3.95), fov: 48 } };
 const S7_CAM = { l: { pos: new THREE.Vector3(1.75, 1.3, 4.1), fov: 36 }, p: { pos: new THREE.Vector3(1.8, 1.4, 4.9), fov: 54 } };
 const S10_CAM = { l: { pos: new THREE.Vector3(2.95, 1.3, 2.75), fov: 28 }, p: { pos: new THREE.Vector3(2.95, 1.35, 3.2), fov: 38 } };
-/** S8 / S9b: on the scope's screen (distance from the screen: start → end), its lens */
-const S8_DIST = { l: [0.95, 0.27], p: [1.2, 0.36] };
+/** S8 / S9b: on the scope's screen (distance from the screen: start → end), its lens. S8's push runs min-jerk in log
+ *  distance from rest at the cut (r2 eased the distance with pIn 1.4 and started at 7 / 12 px a frame on the cut; the
+ *  start sits 6-7 % closer so the even push peaks no faster than r2's: l 0.95, p 1.2) */
+const S8_DIST = { l: [0.88, 0.27], p: [1.13, 0.36] };
 const S9B_DIST = { l: 0.46, p: 0.6 };
 const SCOPE_FOV = { l: 30, p: 44 };
 /** S9a: the researchers' phone and the light */
@@ -511,7 +513,7 @@ const section: CinemaSection = {
       aperture = 0.006;
     } else if (s === 'S8') {
       const d = S8_DIST[k];
-      const dist = lerp(d[0], d[1], move(t, a, T.secret2End + 0.2, { pIn: 1.4, pOut: 2.6 }));
+      const dist = d[0] * Math.pow(d[1] / d[0], minJerk(seg(t, a, T.secret2End + 0.2)));
       tgt = P.scope_screen.clone().add(new THREE.Vector3(0, -0.006, 0));
       pos = tgt.clone().addScaledVector(st.scopeN, dist).add(new THREE.Vector3(0, 0.012, 0));
       fov = SCOPE_FOV[k];
