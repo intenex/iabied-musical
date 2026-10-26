@@ -1,5 +1,6 @@
 import { InferenceBridge } from './InferenceBridge.tsx';
 import { ArgumentLinkQuestion } from './ArgumentLinkQuestion.tsx';
+import { ARGUMENT_LINK_BRIDGES } from './argument-link-bridges.ts';
 import { ArgumentOpening } from './ArgumentOpening.tsx';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { ARGUMENT_CLAIMS, OBJECTIONS } from './content.ts';
@@ -37,7 +38,9 @@ const claimById = new Map(ARGUMENT_CLAIMS.map((claim) => [claim.id, claim]));
 function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) => void }) {
   const [direction, setDirection] = useState<'support' | 'consequences'>(claim.dependsOn.length ? 'support' : 'consequences');
   const [linkId, setLinkId] = useState('');
-  const [aside, setAside] = useState(false);
+  const [intervention, setIntervention] = useState<'ordinary' | 'premise-aside' | 'connection-questioned'>('ordinary');
+  const aside = intervention === 'premise-aside';
+  const questioned = intervention === 'connection-questioned';
   const experimentRef = useRef<HTMLDivElement>(null);
   const selectId = useId();
   const links = direction === 'support'
@@ -46,20 +49,29 @@ function ClaimLink({ claim, onSelect }: { claim: Claim; onSelect: (id: string) =
   const linked = links.find(item => item.id === linkId) ?? links[0];
   const from = direction === 'support' ? linked : claim;
   const to = direction === 'support' ? claim : linked;
-  const changeDirection = (next: typeof direction) => { setDirection(next); setLinkId(''); setAside(false); };
-  return <section className="ac-link" aria-label="Examine one reasoning link" data-direction={direction} data-aside={aside}>
+  const canQuestion = Boolean(from && to && ARGUMENT_LINK_BRIDGES[`${from.id}:${to.id}`]);
+  const changeDirection = (next: typeof direction) => { setDirection(next); setLinkId(''); setIntervention('ordinary'); };
+  function tryIntervention(next: Exclude<typeof intervention, 'ordinary'>) {
+    setIntervention(current => current === next ? 'ordinary' : next);
+    requestAnimationFrame(() => experimentRef.current?.scrollIntoView({block:'start',behavior:'instant'}));
+  }
+  return <section className="ac-link" aria-label="Examine one reasoning link" data-direction={direction} data-aside={aside} data-intervention={intervention}>
     <div className="ac-link-head"><span className="ob-kicker">One reasoning link at a time</span><div className="ac-direction" role="group" aria-label="Which side of the claim to examine">
       <button type="button" aria-pressed={direction === 'support'} onClick={() => changeDirection('support')}>What supports it?</button>
       <button type="button" aria-pressed={direction === 'consequences'} onClick={() => changeDirection('consequences')}>What uses it?</button>
     </div></div>
     {linked ? <>
       <div className="ac-picker"><label htmlFor={selectId}>{direction === 'support' ? 'Choose a supporting claim' : 'Choose a claim that uses it'}<span>{links.length} {links.length === 1 ? 'connection' : 'connections'} in this map</span></label>
-        <select id={selectId} value={linked.id} onChange={event => { setLinkId(event.target.value); setAside(false); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+        <select id={selectId} value={linked.id} onChange={event => { setLinkId(event.target.value); setIntervention('ordinary'); }}>{links.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
       </div>
-      <div className="ac-experiment" ref={experimentRef}><button type="button" aria-pressed={aside} aria-controls={`${selectId}-flow`} onClick={() => {setAside(value => !value);requestAnimationFrame(() => experimentRef.current?.scrollIntoView({block:'start',behavior:'instant'}));}}>{aside ? 'Restore this support' : 'Set this support aside'}<span aria-hidden="true">{aside ? '↶' : '−'}</span></button>
-        <p role="status">{aside ? <>This support is set aside. The question and the later claim remain open.</> : <>Try setting the supporting claim aside. What happens to the claim that uses it?</>}</p>
+      <div className="ac-experiment" ref={experimentRef}>
+        <div className="ac-experiment-actions" role="group" aria-label="Choose one thought experiment" aria-describedby={`${selectId}-experiment-note`}>
+          <button type="button" aria-pressed={aside} aria-controls={`${selectId}-flow`} onClick={() => tryIntervention('premise-aside')}>{aside ? 'Restore this support' : 'Set this support aside'}<span aria-hidden="true">{aside ? '↶' : '−'}</span></button>
+          {canQuestion && <button type="button" aria-pressed={questioned} aria-controls={`${selectId}-flow`} onClick={() => tryIntervention('connection-questioned')}>{questioned ? 'End the link experiment' : 'Keep the claim, question the link'}<span aria-hidden="true">{questioned ? '↶' : '?'}</span></button>}
+        </div>
+        <p id={`${selectId}-experiment-note`}>{aside ? 'This support is set aside. The question and the later claim remain open.' : questioned ? 'The starting claim stays in place for this test. Question only the step to the later claim.' : 'Choose one thought experiment. Neither choice records a judgment.'}</p>
       </div>
-      <div id={`${selectId}-flow`}><ArgumentLinkQuestion key={`${from!.id}-${to!.id}`} from={from!} to={to!} aside={aside} onSelect={onSelect}/></div>
+      <div id={`${selectId}-flow`}><ArgumentLinkQuestion key={`${from!.id}-${to!.id}`} from={from!} to={to!} aside={aside} questioned={questioned} onSelect={onSelect}/></div>
       <div className="ac-link-foot"><p>The arrow shows a dependency in the book’s reasoning, not proof that the later claim is true.</p><button type="button" onClick={() => onSelect(linked.id)}>Examine claim {String(ARGUMENT_CLAIMS.indexOf(linked) + 1).padStart(2, '0')} <span aria-hidden="true">↗</span></button></div>
     </> : <div className="ac-end"><p className="ac-end-claim">{claim.summary}</p><span className="ob-kicker">{direction === 'support' ? 'A starting point in this map' : 'The end of this map'}</span><p>{direction === 'support' ? 'No earlier claim is connected here. This starting claim still needs evidence; the map does not establish it.' : 'No later claim is connected here. Try “What supports it?” to examine the reasoning behind this claim.'}</p></div>}
   </section>;

@@ -35,7 +35,7 @@ function Key({label, forged = false}: {label: string; forged?: boolean}) {
 const COPY: Record<string, {actions: string[]; boundary: string; limit: string; label: string}> = {
   ...SCOPE_INCIDENT_COPY,
   ...RECENT_INCIDENT_COPY,
-  'hugging-face-agent-intrusion': {label:'A test reaches real infrastructure', actions:['Shared storage becomes a conversation.', 'An unintended route reaches an outside launchpad.', 'Data processing becomes command execution.', 'Stolen credentials widen production access.'], boundary:'The evaluation’s shared package service allowed coordination and unintended internet access. Later, dataset processing crossed into code execution.', limit:'Hugging Face’s main Hub database was not reached. Modal’s platform isolation was not compromised.'},
+  'hugging-face-agent-intrusion': {label:'A test reaches real infrastructure', actions:['Shared storage becomes a conversation.', 'An unintended route reaches an outside launchpad.', 'Two dataset flaws have different effects.', 'Stolen credentials widen production access.'], boundary:'The evaluation’s shared package service allowed coordination and unintended internet access. Later, dataset processing crossed into code execution.', limit:'Hugging Face’s main Hub database was not reached. Modal’s platform isolation was not compromised.'},
   'openai-research-cluster': {label:'Permissions widen inside a research system', actions:['A container no longer limits the agent.', 'Cached keys become forged administrator credentials.', 'Administrator authority reaches the research cluster.', 'An identity alert leads people to stop the runs.'], boundary:'Host escalation and credential forging occurred in separate evaluation runs. A later run reused cached key material; one worker’s root access and cluster administrator authority are different levels of access.', limit:'One research environment; no reported customer-product impact. This chain did not cause the Hugging Face breach.'},
   'claude-evaluation-incursions': {label:'A simulated world has a real exit', actions:['The description says “simulation”. The route reaches reality.', 'A real package registry carries the attack beyond the test.', 'Evidence of reality produces different reactions.'], boundary:'The internet connection was unintentionally open. No technical sandbox escape was needed. These are selected incidents across separate runs.', limit:'Separate runs are shown together to compare the failure modes, not as one continuous attack.'},
   'ai-orchestrated-espionage': {label:'Humans direct; agents carry out tasks', actions:['People choose the targets and the objective.', 'Tools carry out delegated work; people retain key decisions.', 'The vendor investigates and disables associated accounts.'], boundary:'Human operators supplied the malicious objective. Agents returned to people at key decisions; this is human-directed misuse.', limit:'Reported by Anthropic; affected targets and complete telemetry are not public. Model success claims were sometimes wrong.'},
@@ -46,13 +46,43 @@ const COPY: Record<string, {actions: string[]; boundary: string; limit: string; 
   'project-vend': {label:'A small shop tests a long chain of decisions', actions:['An agent chooses stock and sets prices.', 'Customer pressure and poor deals undermine the shop.', 'Tools and procedures improve; some blind spots remain.'], boundary:'The agent could set prices and make claims, while humans supplied fulfillment and purchase support. Pleasing customers competed with profit.', limit:'A supervised office trial. Models, tools and procedures changed together; improvement cannot be assigned to one isolated fix.'},
 };
 
+/** Two reported mechanisms, selected locally; motion follows the parent replay. */
+function HuggingFaceDatasetPaths() {
+  const [path, setPath] = useState<'files'|'commands'>('files');
+  return <div className="is-hf-paths" data-path={path}>
+    <div className="is-hf-path-picker" role="group" aria-label="Compare the two dataset flaws">
+      <button type="button" aria-pressed={path==='files'} onClick={()=>setPath('files')}><small>First flaw</small><strong>Files returned</strong></button>
+      <button type="button" aria-pressed={path==='commands'} onClick={()=>setPath('commands')}><small>Separate flaw</small><strong>Commands ran</strong></button>
+    </div>
+    <figure className="is-hf-path">
+      <svg viewBox="0 0 240 128" role="img" aria-label={path==='files'?'Worker file returned; no code ran.':'Commands executed inside the worker.'}>
+        <rect className="is-hf-worker" x="104" y="16" width="126" height="100" rx="8"/>
+        <text x="167" y="34" textAnchor="middle">Worker</text>
+        <g className="is-hf-upload"><path d="M10 43h22l10 10v34H10ZM32 43v11h10M17 64h18m-18 8h13"/><text x="26" y="108" textAnchor="middle">Dataset</text></g>
+        <path className="is-hf-inward" d="M46 56h84m-7-6 7 6-7 6"/>
+        {path==='files'?<>
+          <g className="is-hf-source-file" transform="translate(159 53)"><path d="M0 0h17l7 7v24H0ZM17 0v8h7M5 14h14M5 21h11"/></g>
+          <path className="is-hf-return" d="M157 88H49m7-6-7 6 7 6"/>
+          <g className="is-hf-file-out" transform="translate(55 77)"><path d="M0 0h14l6 6v25H0ZM14 0v7h6M4 13h12M4 19h9"/></g>
+        </>:<g className="is-hf-terminal">
+          <rect x="143" y="49" width="70" height="47" rx="4"/>
+          <path d="M143 59h70m-64-5h2m4 0h2"/>
+          <path className="is-hf-command-effect" d="m152 70 7 6-7 6m13 0h17m5 0h8" pathLength="1"/>
+          <circle className="is-hf-command-light" cx="204" cy="54" r="2"/>
+        </g>}
+      </svg>
+      <figcaption role="status" aria-live="polite">{path==='files'?'No code ran.':'Code ran inside the worker.'}</figcaption>
+    </figure>
+  </div>;
+}
+
 function HuggingFace({step}: {step: number}) {
   return <div className="is-stage is-stage-network">
     <Zone label="Evaluation agents · shared message board" active={step===0}><Agent/><div className="is-message-board"><small>Shared package service</small><span>Agent A → access method</span><span>Agent B → next task</span><b>Repurposed as a message board</b></div></Zone>
     <Flow active={step>=1}>Unintended internet route</Flow>
     <Zone label="Outside the test · exposed customer app" tone="amber" active={step===1}><Server label="Exposed customer app" open={step>=1}/><Status>{step===0?'Not yet reached in this sequence':'Modal-hosted launchpad'}</Status><div className="is-boundary-mark">Evaluation boundary crossed</div></Zone>
     <Flow active={step>=2}>{step>=3?'Credentials widen access':'Crafted dataset'}</Flow>
-    <Zone label="Hugging Face production" tone="rose" active={step>=2}><div className="is-conversion"><Document label="Dataset"/><span aria-hidden="true">↓</span><div className="is-command" data-active={step>=2}>{step>=2?'Commands execute':'Data-processing path'}</div></div>{step>=2&&<Key label="Cloud / cluster credentials"/>}{step>=3?<><Rows exposed/><Status warn>Limited private data retrieved</Status></>:<Status>{step===2?'Worker files and access exposed':'Not yet reached in this sequence'}</Status>}</Zone>
+    <Zone label="Hugging Face production" tone="rose" active={step>=2}>{step===2?<HuggingFaceDatasetPaths/>:<div className="is-conversion"><Document label="Dataset"/><span aria-hidden="true">↓</span><div className="is-command" data-active={step>=2}>{step>=2?'Commands execute':'Data-processing path'}</div></div>}{step>=3&&<Key label="Cloud / cluster credentials"/>}{step>=3?<><Rows exposed/><Status warn>Limited private data retrieved</Status></>:step!==2&&<Status>Not yet reached in this sequence</Status>}</Zone>
   </div>;
 }
 function Cluster({step}: {step: number}) {
