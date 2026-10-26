@@ -59,12 +59,15 @@ const R_SHIP_P = { x: 3.85, portraitW: 0.55 };
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge;
  * `steady` (s): the follow is averaged over ± this window so it glides instead of stepping with each piece; 9:16
  * keeps `portraitW` of the width (wider than the default, so the follow is slower on screen) */
-const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62, steady: 0.7, portraitW: 0.52 };
+const R_FOLLOW = { y: 0.285, w: 1.15, h: 0.3, lag: 0.3, x0: 0.62, steady: 0.7, taps: 49, portraitW: 0.52 };
 /** …then, this long before "war", it settles on the whole caption (9:16: on WAR) and holds while it's read */
 const SETTLE_LEAD = 1.5, SETTLE_DUR = 0.9;
 /** 9:16: the follow comes to rest on WAR (the frame's centre `lag` m behind the working edge, so WAR ends up just
- * right of centre) while the lens straightens over the last `dur` s before "war" */
-const SETTLE_P = { lead: 1.4, dur: 1.4, portraitW: 0.52, lag: 0.2 };
+ * right of centre) while the lens straightens over the last `dur` s before "war"; `steady` (s): 9:16 averages the follow
+ * over ± this window (window 4: at R_FOLLOW.steady the follow sped up, slowed at the gap between lines and sped up again,
+ * and braked in two steps onto WAR: kinks to 3.2 px/frame² at 54.3-57.0), with `taps` samples (dense, so the
+ * stitching's corners don't come through as small steps every sample) */
+const SETTLE_P = { lead: 1.4, dur: 1.4, portraitW: 0.52, lag: 0.2, steady: 1.2, taps: 49 };
 const R_CAPTION: Region = { panel: 'p2', x: 1.8, y: 0.33, w: 1.3, h: 0.2 };
 const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
@@ -186,7 +189,7 @@ const section: CinemaSection = {
         const fx = Math.max(R_FOLLOW.x0, capEdge(Math.min(tt, ts + sd)) - R_FOLLOW.lag);
         return [fx + (settle.x - fx) * wgt, R_FOLLOW.y + (settle.y - R_FOLLOW.y) * wgt, R_FOLLOW.w + (settle.w - R_FOLLOW.w) * wgt, R_FOLLOW.h + (settle.h - R_FOLLOW.h) * wgt, ANGLE.s3 * (1 - wgt), R_FOLLOW.portraitW + (SETTLE_P.portraitW - R_FOLLOW.portraitW) * wgt];
       };
-      const v = [0, 1, 2, 3, 4, 5].map((i) => steady((u) => par(u)[i], t, lo, hi, R_FOLLOW.steady));
+      const v = [0, 1, 2, 3, 4, 5].map((i) => steady((u) => par(u)[i], t, lo, hi, P ? SETTLE_P.steady : R_FOLLOW.steady, P ? SETTLE_P.taps : R_FOLLOW.taps));
       shootRegion(cin, { panel: 'p2', x: v[0], y: v[1], w: v[2], h: v[3] }, { ...SHOT, sideK: v[4], portraitW: P ? v[5] : undefined });
       workNeedle(1, w2, 'p2', 'war.cap', ft);
     } else if (k >= 4 && k <= 6) {
