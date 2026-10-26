@@ -191,7 +191,7 @@ Files (all in `sections/`): `v2.ts` (question two: the gutted computer) + `v2-ti
 ### V3 shot table (85.9 → 106.2)
 | time (word) | shot | what's on screen | file | copy | constants |
 |---|---|---|---|---|---|
-| start → "What's" −0.1 | A | the hostess takes card 3; QUESTION 3 lands on the board | `v3.ts` | `V3.question` | `CAM.A` |
+| start → "What's" −0.1 | A | the hostess takes card 3; QUESTION 3 lands on the board (r3 cam: held still; its 10 % creep in 0.4 s was cut at its fastest) | `v3.ts` | `V3.question` | `CAM.A`, `A_CREEP` |
 | → "sunlight" −0.5 | B1 | the hostess reads the question from her card (shot from her left: the curtain behind her, not the board); the big caption SMALLEST SELF-COPYING FACTORY? (from "smallest") | `v3.ts` | `V3.board`, `V3.boardSub` | `CAM.B1` |
 | → "Self" −0.1 | B2 | the tote board: SUNLIGHT, AIR, SOIL land in rows 1–3 on their words, each with its ✓ lamp; the board fills the left, the line sits beside it on the right (landscape) / below it (portrait), never across WOULD IT? | `v3.ts` (board program in setup) | `V3.inputs` | `CAM.B2` |
 | → "fantasy" −0.27 | C1 | the skeptic scoffs at his podium; his NO lamp | `v3.ts` | — | `CAM.C1` |
@@ -231,7 +231,7 @@ Every hit is keyed to a sung word by its text (`bonus-time.ts`, `br1-time.ts`, `
 | time | shot | on screen | file | copy group | constants |
 |---|---|---|---|---|---|
 | 106.24 → "A" −0.12 | bonus B1 | the hostess at her lectern holds up her BONUS card; amber sirens spin on the tote board's corners; BONUS ROUND lands on "round" | `bonus.ts`, `bonus-lights.ts` | `BONUS.head`, `BONUS.card` | `SIREN_X`, `SIREN` (bonus-lights; `rps` 0.8 and a soft `haze`/`light` keep the beams passing the lens under 3 flashes a second: photosensitivity, mv-flash) |
-| → "so" −0.05 | B2 | macro on the acorn on the plinth (a slow push; tag A SEED · a few grams on "seed"); the bell jar flies; on "grows" a cut to the plinth as the acorn splits, the camera rising gently with the oak growing up through the set in time-lapse | `bonus.ts`, `bonus-tree.ts` | `BONUS.seed` | `DOME_LEAD`, `GROW_END`, `THICK_TAIL`, `B2_MACRO_PUSH`, `B2_CUT`, `B2_RISE`, `TREE` (bonus-tree) |
+| → "so" −0.05 | B2 | macro on the acorn on the plinth (a slow push; tag A SEED · a few grams on "seed"); the bell jar flies; on "grows" a cut to the plinth as the acorn splits, the camera rising gently with the oak growing up through the set in time-lapse (r3 cam: one eased tilt that lands at rest on the cut to B3; it followed the surging crown and was cut at its fastest) | `bonus.ts`, `bonus-tree.ts` | `BONUS.seed` | `DOME_LEAD`, `GROW_END`, `THICK_TAIL`, `B2_MACRO_PUSH`, `B2_CUT`, `B2_RISE`, `B2_AIM`, `TREE` (bonus-tree) |
 | → "The"¹ −0.1 | B3 | low from the house: the oak in the flies (held, a slow drift up); on "tons" a cut to the big scale as its needle slams to TONS; the tote board's three answer rows riffle face down | `bonus.ts`, `bonus-scale.ts` | `BONUS.dial` | `B3_CUT`, `SCALE_AT`, `SCALE_YAW`, `needleAt()` |
 | → buzz² +0.12 | B4 | the skeptic at his podium: "The soil!" and "The sunlight!", each met by B's verdict flash ✕ (buzzer lamp, NO lamp); SOIL / SUNLIGHT land on the board on his words | `bonus.ts` | `BONUS.answers` | `SKEPTIC_AT()`, his `armsAt` keys |
 | → "air"² −0.15 | B5 | the hostess at her lectern, framed from her right-front, the board above her: THE AIR! lands on "air", the ✓ (beside her, `B5_TICK`) and the DING; the wrong rows riffle to SOIL: MOSTLY ROCK and LIGHT ISN'T STUFF | `bonus.ts` | `BONUS.answers` | `B5_CAM`, `B5_TICK`, board program in `setup()` |
