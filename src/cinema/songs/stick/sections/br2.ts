@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, hash, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, clamp01, hash, hit, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
 import { setText as setText3d } from '../../../kit/text3d.ts';
 import { Thread, Glints, Hands, Fans, SIG, cargoShip, clayStamp, signalsReady, AnatomyFigure, type Pulse, type PaperPiece } from '../../../heroes/ps-signals.ts';
 import { codexReady, CODEX, CodexFigure, FIGURE_POSES, type CodexCard } from '../../../heroes/ps-codex.ts';
@@ -24,7 +24,6 @@ import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
 import { voiceWords } from './talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { softHit } from './kick.ts';
 
 /**
  * BRIDGE 2 · 181.3–204.9 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 2).
@@ -93,8 +92,12 @@ const SHIP_FROM = 0.06;
 const SHIP_TO = 0.55;
 /** C: each chain card inks itself over this long from the moment the line reaches it (on its word) */
 const CHAIN_INK = 0.22;
-/** D: the post pops up this long before "AI"; the investor on "rich" + INVESTOR_LAG */
-const POST_LEAD = 0.25;
+/** D: the post is already standing when the shot cuts in on "An" (it springs up over POST_POP s, finishing on the
+ *  cut, while C's camera can't see it); it used to pop up 0.2 s into the shot, so ORDER/LAUNCH cut to five empty
+ *  frames and then the card swung up past the lens, blurred (mv-08e). The investor on "rich" + INVESTOR_LAG */
+const POST_POP = 0.45;
+/** D: the opening close sits this much higher (m; 16:9, 9:16) so the standing post's avatar is inside the frame */
+const POST_CLOSE_UP = [0.06, 0.04];
 /** D: the post's words are fully inked this long before "asked" */
 const POST_INK_BY = 0.1;
 const INVESTOR_LAG = 0.0;
@@ -106,6 +109,8 @@ const STAMP_HOLD = 0.16;
 const STAMP_LIFT = 0.3;
 /** E: the document lies back this much (rad) so the stamp comes down onto it */
 const DOC_TILT = -1.0;
+/** E: the document's size when it has popped up (the camera frames this settled card) */
+const DOC_SCALE = 0.62;
 /** E: the stamp's print, in the document's own metres (width, height) */
 const PRINT = { w: 0.38, h: 0.14 };
 /** F: the hands pop up between "hands" and the end of "everywhere"; how tall one stands (m) */
@@ -299,25 +304,37 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
     return { pos, tgt, fov: P ? 50 : 38, ap: 0.006 };
   }
   if (s === 'D') {
-    // close on the post's avatar as it rises, pulling back to post + investor + wallet
-    const u = easeInOutCubic(seg(t, T.an2 - 0.2, T.rich + 0.5));
-    const v = easeInOutCubic(seg(t, T.he - 0.4, T.fifty + 0.2));
+    // close on the post's avatar (standing at the cut, POST_POP), pulling back to post + investor + wallet
+    // (min-jerk: an in-out cubic's speed peaks on a corner, a kink mid-move)
+    const u = minJerk(seg(t, T.an2 - 0.2, T.rich + 0.5));
+    const v = minJerk(seg(t, T.he - 0.4, T.fifty + 0.2));
     const post = ll(PLACE.post, 0.25);
-    const pos0 = post.clone().add(P ? V(-0.1, 0.03, 0.85) : V(-0.14, 0.03, 0.62));
+    const pos0 = post.clone().add(P ? V(-0.1, 0.03, 0.85) : V(-0.14, 0.03, 0.62)).add(V(0, POST_CLOSE_UP[P ? 1 : 0], 0));
     const pos1 = post.clone().add(P ? V(0.1, 0.1, 1.9) : V(0.12, 0.08, 1.25));
     const pos2 = post.clone().add(P ? V(0.0, 0.18, 2.1) : V(0.02, 0.14, 1.4));
-    const tgt0 = post.clone().add(V(-0.06, -0.06, 0));
+    const tgt0 = post.clone().add(V(-0.06, -0.06 + POST_CLOSE_UP[P ? 1 : 0], 0));
     const tgt1 = post.clone().add(V(P ? 0.1 : 0.12, -0.09, 0));
     const tgt2 = post.clone().add(V(P ? 0.02 : 0.03, -0.12, 0.1));
     return { pos: pos0.lerp(pos1, u).lerp(pos2, v), tgt: tgt0.lerp(tgt1, u).lerp(tgt2, v), fov: P ? 48 : 34, ap: 0.006 };
   }
   if (s === 'E') {
-    // looking down onto the document as it lies back; the stamp lands; a small kick
+    // looking down onto the document as it lies back; the stamp lands. The camera is set from the document's
+    // SETTLED pose (full size, lying back at DOC_TILT), not its pop: keyed to the popping card it moved 32 px in
+    // its first frame after the cut on "Official" (mv-08e)
+    const r = W.doc.root;
+    const keep = { p: r.position.clone(), q: r.quaternion.clone(), s: r.scale.clone() };
+    r.position.copy(ll(PLACE.doc, 0));
+    r.rotation.set(DOC_TILT, 0, 0, 'YXZ');
+    r.scale.setScalar(DOC_SCALE);
+    r.updateMatrixWorld(true);
     const doc = W.doc.world(DOC.stamp[0], DOC.stamp[1] + 6);
-    const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(W.doc.root.quaternion).normalize();
+    const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(r.quaternion).normalize();
+    r.position.copy(keep.p);
+    r.quaternion.copy(keep.q);
+    r.scale.copy(keep.s);
+    r.updateMatrixWorld(true);
     const u = smooth(seg(t, T.official - 0.15, T.hands));
     const pos = doc.clone().addScaledVector(nrm, P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).addScaledVector(nrm, -0.05 * u);
-    pos.add(shake(t, 0.006 * softHit(t, stampT(), 0.12), 3));
     return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.0022 };
   }
   if (s === 'F') {
@@ -549,7 +566,7 @@ const section: CinemaSection = {
       c.set({ pos: ll(PLACE.chain[k], 0), scale: 0.42 * Math.max(0.001, up), tilt: -(1 - Math.min(1, up)) * 1.4, draw: smooth(seg(t, tk - 0.08, tk + CHAIN_INK)), lift2: 0.04 + 0.3 * hit(t, tk, 0.5), show: up > 0.001 && (s === 'C' || s === 'D') ? 1 : 0 });
     });
     // ---- D: the post, the investor, the wallet, the coins
-    const pu = popUp(t, T.ai - POST_LEAD, 0.45, 1.2);
+    const pu = s === 'A' || s === 'B' || s === 'C' ? 0 : popUp(t, T.an2 - 0.2 - POST_POP, POST_POP, 1.2);
     const postP = ll(PLACE.post, 0);
     // its words are all inked by "asked" (POST_INK_BY before it), so they land as she sings them
     W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai - 0.15, T.asked - POST_INK_BY)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
@@ -586,7 +603,7 @@ const section: CinemaSection = {
     // ---- E: the document lies back; the stamp comes down along its normal
     const du = popUp(t, T.official - 0.25, 0.4, 1.2);
     const fUp = s === 'F' ? smooth(seg(t, T.hands - 0.2, T.hands + 0.4)) : 0;
-    W.doc.set({ pos: ll(PLACE.doc, 0), scale: 0.62 * Math.max(0.001, du * (1 - fUp)), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.06, show: du > 0.001 && (s === 'D' || s === 'E' || (s === 'F' && fUp < 1)) ? 1 : 0 });
+    W.doc.set({ pos: ll(PLACE.doc, 0), scale: DOC_SCALE * Math.max(0.001, du * (1 - fUp)), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.06, show: du > 0.001 && (s === 'D' || s === 'E' || (s === 'F' && fUp < 1)) ? 1 : 0 });
     W.doc.root.updateMatrixWorld(true);
     const sl = slam(t, stampT(), { hover: 0.5, drop: 0.09, hold: STAMP_HOLD, lift: STAMP_LIFT, liftTo: 0.7 });
     void STAMP_LIFT;
