@@ -6,13 +6,15 @@ then `python3 tools/mvqa/camana.py`; px per frame at 1080 tall (16:9) / 1920 tal
 mv-cam-a never started 02/03 (its message, 06:05): they are mine.
 
 ## RESUME HERE
-- 06:35 UTC. All four films probed on main (1b141a6d + later), both aspects. **One clear fault, FIXED and LANDED:
-  No. 14 S6b specimen, 3d6233a2 on origin/main** (clip pairs `out/review/mv/14-cam-{before,after}.mp4` and
-  `14-cam-p-{before,after}.mp4`, line in 14.txt, RESUME line in 14.md, EDIT.md row). 12, 02, 03: nothing clear to fix
-  (designed moves; no round-3 regressions).
-- Asked the director (06:30) whether to apply No. 02's three taste options (below). If yes: v1.ts `G_TILT_LEAD`
-  0.35 -> 0.55; ch3 `FC.push` 0.8 -> 1.1; the 9:16 creatures pan (intro, 10.5-11.9) and ch2 recap pan (114.2-115.6)
-  eased with minJerk/sine instead of the pointed cubic. Otherwise done: stop the :5287 server, remove out/cam.
+- 06:41 UTC. **No. 14 S6b fix LANDED (3d6233a2).** 12/03: nothing clear to fix. **No. 02: the director said go (06:31)
+  on three window-4 camera softenings**, committed on branch `next-mv-cam-c` (pushed), NOT yet on main:
+  (a) v1 G "infect" pull `G_TILT_LEAD` 0.6 + `G_TILT_LAND` 0.1, the creep no longer jumps (v1.ts);
+  (b) ch3 `FC.push` 1.1 (ch-three.ts); (c) 9:16 sine eases `PAN_EASE` (intro.ts) and `RECAP_GLIDE_EASE` (ch-two.ts).
+- Next, per item: probe its window both aspects (G 50-55, creatures 10-12.5, recap 113.5-116.5, forecast 162.5-166),
+  frames in both aspects (forecast: the cards must read mid-push and as 2020 lands at +0.5 s), clip pair
+  `out/review/mv/02-cam-<g|forecast|pans>-{before,after}.mp4` (before from `out/review/mv/current/02-and-yet-*`),
+  a line in 02.txt, EDIT.md rows, a window-4 line in 02.md's RESUME HERE; land each as its own commit (rebase, tsc,
+  push, merge-base). If one isn't clearly better at speed, drop it (git revert on the branch) and say so.
 
 ## Findings per film (current main, before any fix)
 
