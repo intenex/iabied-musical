@@ -7,7 +7,7 @@ import { seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, shake
 import { getGodTable, attachGodTable, GT, SEAT_ANGLE, maskRest, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPoseDigits, nudgePose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack, type HandPose } from '../../../heroes/cards.ts';
 import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
-import { knock, move, reach, stagger } from '../../../kit/motion.ts';
+import { knock, minJerk, move, reach, stagger } from '../../../kit/motion.ts';
 import { boundsBox, contactCheck, handForPoint, planeBox, type Box } from '../../../kit/contact.ts';
 import { HERALDRY } from '../../../heroes/pieces.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
@@ -98,8 +98,12 @@ const LENS_SIZE = 0.15;
 const LENS_GAP = 0.14;
 /** shot F: the inventory card lands this long after "skinny" */
 const CARD_LAND_AFTER = 0.12;
-/** shot G: the tilt from the laughing mask down to the virion starts this long before "infect" */
-const G_TILT_LEAD = 0.35;
+/** shot G: the pull from the laughing mask down to its virion starts G_TILT_LEAD before "infect" and lands G_TILT_LAND
+ *  after it (s), on a min-jerk ease. mv-cam-c (window 4, the user's calm-over-busy rule): was 0.35 on a cubic ease (its
+ *  peak 3x the mean), a 0.45 s whip-tilt (341 px/f 16:9, 457 9:16) that read as a jolt; the creep toward the mask also
+ *  jumped to its end in one frame as the tilt began */
+const G_TILT_LEAD = 0.6;
+const G_TILT_LAND = 0.1;
 /** shot H starts this long before "die" (the ape sags on the word) */
 const SAG_LEAD = 0.25;
 /** the tap: the hand arrives over TAP_IN before "now", touches on the word, leaves over TAP_OUT */
@@ -303,8 +307,9 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const mk = { pos: m.pos.clone().addScaledVector(flat, P ? 3.4 : 2.9).setY(m.pos.y - 0.7), tgt: m.pos.clone().add(V(0, -0.1, 0)), fov: P ? 40 : 30, ap: 0.02 };
     const mk2 = { ...mk, pos: mk.pos.clone().lerp(mk.tgt, 0.12) };
     const c = godFrame('smallpox', P ? 0.95 : 0.8, 0.15, -0.06, P ? 0.82 : 0.86, P ? 0.3 : 0.26);
-    const tilt = easeInOutCubic(seg(t, T.infect - G_TILT_LEAD, T.infect + 0.1));
-    cam = tilt <= 0 ? mixCam(mk, mk2, seg(t, T.line[6] - CUT_LEAD, T.infect)) : mixCam(mk2, c, tilt);
+    const tilt = minJerk(seg(t, T.infect - G_TILT_LEAD, T.infect + G_TILT_LAND));
+    // the slow creep toward the mask carries on under the tilt, so the tilt starts from where the creep is
+    cam = mixCam(mixCam(mk, mk2, seg(t, T.line[6] - CUT_LEAD, T.infect)), c, tilt);
     kick = 0.5 * hit(t, T.infect, 0.12) + 0.4 * (t > T.laughing ? Math.abs(Math.sin((t - T.laughing) * 18)) * hit(t, T.laughing, 0.5) : 0);
     roll = 0.02 * Math.sin((t - T.laughing) * 9) * seg(t, T.laughing, T.laughing + 0.3);
   } else {
