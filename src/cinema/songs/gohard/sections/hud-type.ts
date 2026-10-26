@@ -1,3 +1,5 @@
+import { callout, mono, HUD, CALLOUT_SAFE } from '../../../hud.ts';
+
 /**
  * No. 04's small HUD type, in one place: the slates (film + chapter, top left), and the sources, receipts, conditions
  * and readouts the heist's argument rests on. Sizes are design px (the frame's short side is 1080 in both aspects);
@@ -15,6 +17,13 @@ export const HUD_TYPE = {
   /** a HUD block wraps (at " · " first, then at spaces) to this fraction of the frame's width */
   wrap: { portrait: 0.86, landscape: 0.46 },
 };
+
+/**
+ * The 3D-tracked callouts (the shared `callout()` in hud.ts: label 13 x k, sub-line 11 x k design px) are never set below
+ * this k in No. 04: label ~29 px, sub-line ~24 px, so "whatever got it there gets strengthened" and the other plain-words
+ * notes read on a phone (they were k 1.1-1.5: sub-lines ~8 px at 720p). v3.ts HK, chorus.ts and bridge.ts use it.
+ */
+export const CALLOUT_MIN_K = 2.2;
 
 /** the soft dark card behind a HUD block over a bright set (the typewriter's paper, the clock face): its fill, how far it
  *  reaches past the type (design px), and its feathered edge */
@@ -93,4 +102,34 @@ export function wrapHud(c: CanvasRenderingContext2D, lines: string[], maxW: numb
     if (row) out.push(row);
   }
   return out;
+}
+
+/**
+ * The shared callout() with its sub-line readable over a pale set (v3's map cards, the chessboard): the same layout,
+ * with a HUD_BACKING card under the sub-line and the sub-line in bright bone. Arguments as callout(); k defaults to
+ * CALLOUT_MIN_K. The backing's place repeats callout()'s own box placement (hud.ts), so keep the two in step.
+ */
+export function noteCallout(c: CanvasRenderingContext2D, x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k = CALLOUT_MIN_K) {
+  if (a <= 0.01) return;
+  if (sub) {
+    mono(c, Math.round(13 * k), 500);
+    const tw = c.measureText(label).width;
+    const pd = 8 * k;
+    mono(c, Math.round(11 * k), 400);
+    const vw = c.measureText(sub).width;
+    const boxW = Math.max(tw, vw) + pd * 2;
+    const tf = c.getTransform();
+    const Wc = c.canvas.width / (Math.abs(tf.a) || 1);
+    const Hc = c.canvas.height / (Math.abs(tf.d) || 1);
+    const m = Math.round(Math.min(Wc, Hc) * CALLOUT_SAFE);
+    let right = lx > x;
+    const fits = (rt: boolean) => (rt ? lx + 28 + boxW <= Wc - m : lx - 28 - boxW >= m);
+    if (!fits(right) && fits(!right)) right = !right;
+    const ly2 = Math.min(Math.max(ly, m + 11 * k), Hc - m - 26 * k);
+    let bx = right ? lx + 28 : lx - 28 - boxW;
+    bx = Math.min(Math.max(bx, m), Wc - m - boxW);
+    const sy = ly2 + 22 * k;
+    hudBacking(c, bx + pd, sy - 11 * k * 0.8, bx + pd + vw, sy + 11 * k * 0.25, a);
+  }
+  callout(c, x, y, r, lx, ly, label, sub, a, color, k, HUD.bone);
 }

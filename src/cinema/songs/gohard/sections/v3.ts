@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { frameMarks, callout, mono, HUD } from '../../../hud.ts';
+import { frameMarks, mono, HUD } from '../../../hud.ts';
 import { SHARED, V3 } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
 import { seg, smooth, easeInOutCubic, hit, lerp } from '../../../kit/anim.ts';
 import { crane, kick } from './stage-anim.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -121,8 +121,8 @@ function posePawn(ctx: SectionCtx, ps: PawnState, t: number, scale: number, extr
 // ---------------------------------------------------------------- HUD helpers
 const GOLD = '#FFB02A';
 const RED = '#FF4A3D';
-/** HUD label scale (phone legibility) */
-const HK = 1.5;
+/** HUD label scale (phone legibility; hud-type.ts CALLOUT_MIN_K, was 1.5) */
+const HK = CALLOUT_MIN_K;
 /** the top-right readout's big line (design px; was 22) and its 9:16 baseline (was 150), with its small line at
  *  HUD_TYPE.body (hud-type.ts; was 14) */
 const READOUT_BIG = 32;
@@ -145,7 +145,7 @@ function pin(ctx: SectionCtx, p: THREE.Vector3, label: string, a: number, color:
   if (a <= 0.01) return;
   const q = ctx.cin.project(p);
   if (!q.visible) return;
-  callout(ctx.cin.hud, q.x, q.y, 10, q.x + 30, q.y + dy, label, '', a, color, HK);
+  noteCallout(ctx.cin.hud, q.x, q.y, 10, q.x + 30, q.y + dy, label, '', a, color, HK);
 }
 
 /** top-right readout: a big line and a small one */
@@ -241,26 +241,26 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     const q = ctx.cin.project(new THREE.Vector3(mid.x, 0.02, mid.z));
     const ra = seg(t, b.flood + 0.1, b.flood + 0.3);
     // the label sits in the dark above the map's top edge side, never on the blocks' paper
-    if (q.visible) callout(ctx.cin.hud, q.x, q.y, 14, q.x + (ctx.cin.portrait ? 60 : 130), q.y - (ctx.cin.portrait ? 150 : 120), V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
+    if (q.visible) noteCallout(ctx.cin.hud, q.x, q.y, 14, q.x + (ctx.cin.portrait ? 60 : 130), q.y - (ctx.cin.portrait ? 150 : 120), V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
   } else {
     const a1 = seg(t, c.bump1, c.bump1 + 0.15) * (1 - seg(t, c.think1, c.think1 + 0.2));
     const p1 = ctx.cin.project(new THREE.Vector3(R.bar1At.x, 0.2, R.bar1At.z));
-    if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 16, p1.x + 80, p1.y - 110, V3.roadblock.closed.label, V3.roadblock.closed.sub, a1, RED, HK);
+    if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 16, p1.x + 80, p1.y - 110, V3.roadblock.closed.label, V3.roadblock.closed.sub, a1, RED, HK);
     const a2 = seg(t, c.think1 + 0.05, c.think1 + 0.2) * (1 - seg(t, c.bump2, c.bump2 + 0.1));
     const pp = R.plan1.at(R.plan1.len * 0.5);
     const p2 = ctx.cin.project(new THREE.Vector3(pp.x, 0.02, pp.z));
-    if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 12, p2.x + 80, p2.y - 100, V3.roadblock.replan.label, V3.roadblock.replan.sub, a2, HUD.blue, HK);
+    if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 12, p2.x + 80, p2.y - 100, V3.roadblock.replan.label, V3.roadblock.replan.sub, a2, HUD.blue, HK);
     const a3 = seg(t, c.bump2, c.bump2 + 0.12) * (1 - seg(t, c.think2 + 0.1, c.think2 + 0.25));
     const p3 = ctx.cin.project(new THREE.Vector3(R.bar2At.x, 0.2, R.bar2At.z));
-    if (p3.visible) callout(ctx.cin.hud, p3.x, p3.y, 16, p3.x - 80, p3.y - 100, V3.roadblock.closed2.label, V3.roadblock.closed2.sub, a3, RED, HK);
+    if (p3.visible) noteCallout(ctx.cin.hud, p3.x, p3.y, 16, p3.x - 80, p3.y - 100, V3.roadblock.closed2.label, V3.roadblock.closed2.sub, a3, RED, HK);
     const al = R.alleyGlow.at(R.alleyGlow.len * 0.5);
     const p4 = ctx.cin.project(new THREE.Vector3(al.x, 0.02, al.z));
     const a4 = seg(t, c.think2, c.think2 + 0.15) * (1 - seg(t, c.arrive, c.arrive + 0.2));
-    if (p4.visible) callout(ctx.cin.hud, p4.x, p4.y, 16, p4.x + 90, p4.y - 120, V3.roadblock.weird.label, V3.roadblock.weird.sub, a4, '#BFD6FF', HK);
+    if (p4.visible) noteCallout(ctx.cin.hud, p4.x, p4.y, 16, p4.x + 90, p4.y - 120, V3.roadblock.weird.label, V3.roadblock.weird.sub, a4, '#BFD6FF', HK);
     const wm = R.win.at(R.win.len * 0.3);
     const p5 = ctx.cin.project(new THREE.Vector3(wm.x, 0.02, wm.z));
     const a5 = seg(t, c.arrive + 0.3, c.arrive + 0.5);
-    if (p5.visible) callout(ctx.cin.hud, p5.x, p5.y, 16, p5.x - 90, p5.y - 120, V3.roadblock.thick.label, V3.roadblock.thick.sub, a5, GOLD, HK);
+    if (p5.visible) noteCallout(ctx.cin.hud, p5.x, p5.y, 16, p5.x - 90, p5.y - 120, V3.roadblock.thick.label, V3.roadblock.thick.sub, a5, GOLD, HK);
   }
   void nodeV;
 }
@@ -373,7 +373,7 @@ function hudStack(ctx: SectionCtx, t: number) {
   if (mc.visible) {
     const p = ctx.cin.project(mc.getWorldPosition(new THREE.Vector3()));
     const a = seg(t, T.w.geared - 0.1, T.w.geared + 0.1);
-    if (p.visible) callout(ctx.cin.hud, p.x + 40, p.y, 30, p.x + 170, p.y - 70, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
+    if (p.visible) noteCallout(ctx.cin.hud, p.x + 40, p.y, 30, p.x + 170, p.y - 70, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
   }
 }
 
@@ -386,10 +386,10 @@ function hudCave(ctx: SectionCtx, t: number) {
   const kids = fig[3];
   const a1 = seg(t, T.w.ate + 0.35, T.w.ate + 0.5);
   const p1 = ctx.cin.project(wp(kids.x, kids.y + 0.04));
-  if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 22, p1.x - 60, p1.y - 130, V3.cave.kids.label, V3.cave.kids.sub, a1, '#E3A35A', HK);
+  if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 22, p1.x - 60, p1.y - 130, V3.cave.kids.label, V3.cave.kids.sub, a1, '#E3A35A', HK);
   const a2 = seg(t, T.w.gone, T.w.gone + 0.15);
   const p2 = ctx.cin.project(wp(LAZY_U, LAZY_V));
-  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 26, p2.x + 120, p2.y - 110, V3.cave.none.label, V3.cave.none.sub, a2, RED, HK);
+  if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 26, p2.x + 120, p2.y - 110, V3.cave.none.label, V3.cave.none.sub, a2, RED, HK);
 }
 
 function hudQueen(ctx: SectionCtx, t: number) {
@@ -401,13 +401,13 @@ function hudQueen(ctx: SectionCtx, t: number) {
   };
   const a1 = seg(t, T.w.winners + 0.25, T.w.winners + 0.4) * (1 - seg(t, T.w.queen, T.w.queen + 0.15));
   const p1 = at('d4', 1.2);
-  if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 20, p1.x - 120, p1.y - 110, V3.queen.threat.label, V3.queen.threat.sub, a1, RED, HK);
+  if (p1.visible) noteCallout(ctx.cin.hud, p1.x, p1.y, 20, p1.x - 120, p1.y - 110, V3.queen.threat.label, V3.queen.threat.sub, a1, RED, HK);
   const a2 = seg(t, T.w.queen + 0.05, T.w.queen + 0.2) * (1 - seg(t, T.w.game - 0.35, T.w.game - 0.2));
   const p2 = at('e3', 1.2);
-  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 20, p2.x - 140, p2.y - 160, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
+  if (p2.visible) noteCallout(ctx.cin.hud, p2.x, p2.y, 20, p2.x - 140, p2.y - 160, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
   const a3 = seg(t, T.w.game - 0.25, T.w.game - 0.1) * (1 - seg(t, T.w.player + 0.1, T.w.player + 0.3));
   const p3 = at('d4', 0.8);
-  if (p3.visible) callout(ctx.cin.hud, p3.x, p3.y, 20, p3.x - 130, p3.y + 60, V3.queen.ghost.label, V3.queen.ghost.sub, a3, RED, HK);
+  if (p3.visible) noteCallout(ctx.cin.hud, p3.x, p3.y, 20, p3.x - 130, p3.y + 60, V3.queen.ghost.label, V3.queen.ghost.sub, a3, RED, HK);
 }
 
 function blank(ctx: SectionCtx) {

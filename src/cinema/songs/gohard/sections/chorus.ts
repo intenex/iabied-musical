@@ -11,7 +11,7 @@ import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
 import { ARRIVE_FALL, BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
-import { HUD_TYPE } from './hud-type.ts';
+import { HUD_TYPE, CALLOUT_MIN_K, noteCallout } from './hud-type.ts';
 /** the quiet card's source line (design px; was 11): fits the card's foot (hud-type.ts sets the HUD's other sizes) */
 const CODA_SRC_PX = 20;
 
@@ -864,10 +864,10 @@ const section: CinemaSection = {
       const a = seg(t, T.call1 + 0.2, T.call1 + 0.4) * (1 - seg(t, sp.t1 - 0.15, sp.t1));
       const q = cin.project(S.game.piece('d4').anchor('head'));
       const b = cin.project(S.game.piece('a7').anchor('head'));
-      const k = P ? 1.5 : 1.35;
+      const k = Math.max(P ? 1.5 : 1.35, CALLOUT_MIN_K);
       // labels go toward the frame's middle, so they never leave it
       const side = (x: number, d: number) => (x > cin.W * 0.62 ? -d : d);
-      if (q.visible) callout(c, q.x, q.y, 34, q.x + side(q.x, P ? 120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
+      if (q.visible) noteCallout(c, q.x, q.y, 34, q.x + side(q.x, P ? 120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
       if (b.visible) callout(c, b.x, b.y, 22, b.x + side(b.x, P ? 90 : 110), b.y - (P ? 110 : 90), CHORUS.threat.attacker, '', a * 0.85, HUD.red, k * 0.85);
     }
     if (T.v === 0 && sp.shot === 'vault') {
@@ -876,7 +876,7 @@ const section: CinemaSection = {
       const w = world.vault.crack;
       if (w.visible && a > 0) {
         const q = cin.project(w.localToWorld(new THREE.Vector3(0.4, 1.4, 0)));
-        if (q.visible) callout(c, q.x, q.y, 26, q.x + (q.x > cin.W * 0.6 ? -150 : 150), q.y + (P ? 160 : 110), CHORUS.crack, '', a, HUD.bone, P ? 1.9 : 1.7);
+        if (q.visible) callout(c, q.x, q.y, 26, q.x + (q.x > cin.W * 0.6 ? -150 : 150), q.y + (P ? 160 : 110), CHORUS.crack, '', a, HUD.bone, Math.max(P ? 1.9 : 1.7, CALLOUT_MIN_K));
       }
     }
     if (T.v === 2 && sp.shot === 'vault') {
@@ -884,8 +884,8 @@ const section: CinemaSection = {
       const a = seg(t, T.hard6 + 0.3, T.hard6 + 0.55);
       const q = cin.project(S.game.piece('e2').anchor('head'));
       if (q.visible && a > 0) {
-        if (P) callout(c, q.x, q.y, 34, 300, Math.min(q.y + 470, cin.H - 240), CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, 1.95);
-        else callout(c, q.x, q.y, 34, q.x + 130, q.y + 170, CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, 1.3);
+        if (P) noteCallout(c, q.x, q.y, 34, 300, Math.min(q.y + 470, cin.H - 240), CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, Math.max(1.95, CALLOUT_MIN_K));
+        else noteCallout(c, q.x, q.y, 34, q.x + 130, q.y + 170, CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, CALLOUT_MIN_K);
       }
       // the quiet card: a paraphrase of the chapter's last line
       coda(cin, seg(t, T.test + CODA_AFTER_TEST, T.test + CODA_AFTER_TEST + 0.6));

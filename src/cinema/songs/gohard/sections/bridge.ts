@@ -11,7 +11,7 @@ import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.
 import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
 import { smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { SHARED, BRIDGE } from '../copy.ts';
-import { HUD_TYPE, hudWrap, wrapHud } from './hud-type.ts';
+import { HUD_TYPE, hudWrap, wrapHud, CALLOUT_MIN_K } from './hud-type.ts';
 
 /**
  * BRIDGE · "Different minds, same move" (147.6–165.8). Stripped down: bongos,
@@ -142,7 +142,7 @@ function hudBoards(ctx: SectionCtx, t: number) {
   W.boards.tokens.forEach((tk, i) => {
     const p = ctx.cin.project(tk[1].getWorldPosition(new THREE.Vector3()));
     if (!p.visible) return;
-    callout(ctx.cin.hud, p.x, p.y, 12, p.x + (P ? 30 : 50), p.y + (P ? 50 : 70), BRIDGE.scarce[themes[i]], '', a, '#FFB02A', P ? 1.1 : 1.3);
+    callout(ctx.cin.hud, p.x, p.y, 12, p.x + (P ? 30 : 50), p.y + (P ? 50 : 70), BRIDGE.scarce[themes[i]], '', a, '#FFB02A', CALLOUT_MIN_K);
   });
   const b = seg(t, T.w.same2, T.w.same2 + 0.2);
   if (b > 0.01) {
