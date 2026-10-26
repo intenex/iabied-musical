@@ -63,6 +63,9 @@ import { caption, tag, readout, gradND } from './v2-hud.ts';
 // ---------------------------------------------------------------- tweakables
 /** cut leads (s before the word the next shot opens on; G cuts 0.3 s AFTER the second "Half", so the open locks hold) */
 const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
+/** E2a: the creep toward the MONITOR tile, as a share of the lens-to-aim distance, eased over the shot (minimum jerk:
+ *  it rests at both cuts; it was a linear creep that ran on to "all" and so started and ended the shot moving) */
+const E2A_PUSH = 0.1;
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
@@ -397,7 +400,7 @@ const section: CinemaSection = {
       case 'E2a': {
         const c = camLerp('E2a', 'E2a', 0, P);
         ({ pos, tgt, fov } = c);
-        pos.lerp(tgt, seg(t, T.so - CUT.E2, T.all) * 0.12);
+        pos.lerp(tgt, glide(seg(t, T.so - CUT.E2, T.all - CUT.E2b)) * E2A_PUSH);
         const tile = S.log.panel.anchor('monitor');
         tgt = tile.clone();
         ap = APERTURE.close;
