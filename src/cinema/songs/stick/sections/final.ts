@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, hash, hit, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, hash, hit } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
 import { VOICES } from '../look.ts';
 import { FINAL } from '../copy.ts';
@@ -17,7 +17,7 @@ import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { voiceWords } from './talk.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { softHit } from './kick.ts';
+import { dip, type Dip } from './kick.ts';
 
 /**
  * FINAL CHORUS · 205.0–229.3 · the whole world is the board (builder D).
@@ -49,6 +49,9 @@ import { softHit } from './kick.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** A, B: the camera's one soft dip as each line strikes (m, lead and rise s; kick.ts dip(): it was a handheld shake()
+ *  that wobbled the frame for half a second) */
+const HIT_DIP: Dip = { amt: 0.012, lead: 0.02, rise: 0.12 };
 /** shot starts: this long before their word (s) */
 const B_LEAD = 0.12;
 const C_LEAD = 0.12;
@@ -101,8 +104,15 @@ const SEA_SLOPE = 0.0125;
 /** C: the ruling starts drawing itself this long after "You"¹, reaching REVEAL_AT_GAME of the board by "game", all of it by "on" */
 const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
-/** C: the rise lands (looking straight down) this long before "game", so the square holds before the tilt */
-const RISE_EARLY = 0.15;
+/** C: the rise lands (looking straight down) this long before "on", as the tilt out starts (TILT_LEAD before "How"¹);
+ *  its distance grows on glide() with RISE_RAMP: the speed eases up over that part of the rise, holds, eases down
+ *  (peak 1/(1 - RISE_RAMP) of the mean). It landed 0.15 s before "game" on a smoothstep: the zoom-out peaked at
+ *  66 px a frame 9:16, 41 16:9 (mv-08f) */
+const RISE_LAND = 0.15;
+const RISE_RAMP = 0.25;
+/** C: the 9:16 top of the rise, as a part of its old distance from the lit square (lower: the climb is shorter and
+ *  the square bigger in the tall frame) */
+const RISE_P_TOP = 0.75;
 /** D: the tilt out to the horizon starts TILT_LEAD before "How"¹ and lands TILT after it (one unhurried move; it
  *  settles as the first line strikes HOW on "How"²). The lens's own pitch is eased (its direction turned on a great
  *  circle), not the aim point's place: easing the aim point 260 m out bunched the turn into its first half
@@ -164,7 +174,7 @@ const CAM = {
   c0P: { pos: new THREE.Vector3(1.2, 1.5, 0.4), tgt: new THREE.Vector3(-0.6, 1.6, -4.6), fov: 52 },
   /** the top of the rise: straight down on the lit square (one square of firelight in the middle of the board) */
   c1: { pos: new THREE.Vector3(0, RISE_H, 34), tgt: new THREE.Vector3(0, 0, -3), fov: 44 },
-  c1P: { pos: new THREE.Vector3(0, RISE_H * 1.15, 34), tgt: new THREE.Vector3(0, 0, -3), fov: 56 },
+  c1P: { pos: new THREE.Vector3(0, RISE_H * 1.15 * RISE_P_TOP, -3 + 37 * RISE_P_TOP), tgt: new THREE.Vector3(0, 0, -3), fov: 56 },
   /** D: tilted out to the horizon over the standing cards, the mind beyond them */
   d: { pos: new THREE.Vector3(-2, 62, 24), tgt: new THREE.Vector3(-9, 10, -260), fov: 40 },
   dP: { pos: new THREE.Vector3(-3, 70, 30), tgt: new THREE.Vector3(-9, 14, -260), fov: 58 },
@@ -240,7 +250,7 @@ const convSpecs = (): StickSpec[] =>
     return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
-const riseClock = (t: number) => seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY);
+const riseClock = (t: number) => seg(t, T.you1 - C_LEAD, T.on - RISE_LAND);
 const riseK = (t: number) => minJerk(riseClock(t));
 /** D: the tilt to the horizon 0..1 */
 const tiltK = (t: number) => minJerk(seg(t, T.how1 - TILT_LEAD, T.how1 + TILT));
@@ -282,6 +292,16 @@ function howState(P: boolean) {
 }
 
 // ---------------------------------------------------------------- cameras
+/** 0 -> 1 with the speed easing up (a smoothstep ramp) over the first `ramp` of u, steady through the middle and easing
+ *  down over the last `ramp`: its peak speed is 1/(1 - ramp) of the mean (smoothstep's is 1.5, min-jerk's 1.875) */
+function glide(u: number, ramp: number) {
+  const x = Math.min(1, Math.max(0, u));
+  const v = 1 / (1 - ramp);
+  const ramped = (s: number) => v * ramp * (s * s * s - 0.5 * s * s * s * s);
+  if (x < ramp) return ramped(x / ramp);
+  if (x > 1 - ramp) return 1 - ramped((1 - x) / ramp);
+  return v * (0.5 * ramp + x - ramp);
+}
 function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const P = ctx.cin.portrait;
   if (s === 'A') {
@@ -289,16 +309,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const push = smooth(seg(t, T.t0, T.point2 - B_LEAD));
     const v = chestOf(A_VICTIM);
     const pos = c.pos.clone().lerp(v, push * 0.16);
-    const kick = softHit(t, T.stick1, 0.18);
-    return { pos: pos.add(shake(t, 0.02 * kick, 3)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(v), ap: 0.012 };
+    return { pos: pos.add(dip(t, T.stick1, HIT_DIP)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(v), ap: 0.012 };
   }
   if (s === 'B') {
     const c = P ? CAM.bP : CAM.b;
     const u = smooth(seg(t, T.point2 - B_LEAD, T.you1));
     const pos = c.pos.clone().add(V(-0.3, 0.1, 0.4).multiplyScalar(u));
-    const kick = softHit(t, T.stick2, 0.18);
     const mid = chestOf(B_VICTIMS[0]).lerp(chestOf(B_VICTIMS[1]), 0.5);
-    return { pos: pos.add(shake(t, 0.02 * kick, 5)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(mid), ap: 0.01 };
+    return { pos: pos.add(dip(t, T.stick2, HIT_DIP)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(mid), ap: 0.01 };
   }
   // C, D, E: one continuous crane: straight up off the skeptic until we look down on the lit square, then tilted
   // out to the horizon over the cards, then swooping back down over the square as the lines close in
@@ -318,7 +336,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const s0 = sph(c0.pos);
   const s1 = sph(c1.pos);
   // (the distance's exponent on a gentler profile than the rest of the move: the reveal's rate peaks lower)
-  const R = s0.R * Math.pow(s1.R / s0.R, smooth(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY)));
+  const R = s0.R * Math.pow(s1.R / s0.R, glide(riseClock(t), RISE_RAMP));
   const el = lerp(s0.el, s1.el, minJerk(seg(r, 0, RISE_ELEV)));
   const az = lerp(s0.az, s1.az, minJerk(seg(riseClock(t), RISE_AZ[0], RISE_AZ[1])));
   const pos = F.clone().add(V(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).multiplyScalar(R));
