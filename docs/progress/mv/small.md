@@ -27,6 +27,5 @@ least ~14 px tall at 720x1280 (2 % of the short side); 16:9 kept unless it is al
   ~11 px. Probe 129-146 (9:16): no whips. qa-fit 115-157 (9:16): 0 overflows. Clips `12-small-{before,after}` (135-142).
 - **Left (ranked):** 1. No. 12 in 16:9: the plate's figure captions at 137-141 are still ~8 px at 720p (the landscape
   framings hold the whole plate because every neighbour label must stay whole; a closer 16:9 framing needs a layout
-  change like 9:16's, LAND in v3-plate.ts). 2. No. 04: the clip pair `04-small-notes` (v3's callouts) is rendering;
-  the stage tags' italic sub-notes (stage-hud.ts `tag()`, 22 x k Fraunces) are ~10 px. 3. No. 14: 1.1x is what fits
+  change like 9:16's, LAND in v3-plate.ts). 2. No. 04: the clip pair `04-small-notes-{before,after}` (v3's callouts) and the stage tags' italic notes (`TAG_SUB_MIN` 30). 3. No. 14: 1.1x is what fits
   without changing the cards' line breaks; a bigger strip in 9:16 wants the kit's balanced breaks (mv-kit3) first.
