@@ -10,4 +10,8 @@ How to measure without rendering: `…/scratchpad/mvtalk-stats.mts <hero.ts> pub
 - **No. 09 (done):** qz-perform.ts `ACTING.stroke`: the antic was a half sine starting at full speed, handing over to a 0.15 s dip mid-swing; now min-jerk legs (rise from rest, pause, dip over 0.34 s, back over 0.45 s): nod 17 -> 9-10.5 mrad/f, jolt 10 -> 2.7; on screen (close-up track) 1.84 -> 1.12 px/f (16:9), 1.90 -> 1.04 (9:16). See 09.md.
 - **No. 16 (checked, already eased):** al-people.ts `performAt` (phrase lift and accents on min-jerk `sstepM`): head peak 4.6-6.0 mrad/f, jolt 3-6 over the intro and ch1 lines; no change.
 - On-screen measure: `/opt/homebrew/bin/python3.14 …/scratchpad/mvtalk-track.py <mp4> <ss> <dur> <w:h:x:y>` (phase correlation of a face crop: px a frame, jolt px/f2; pick a crop with no arm crossing it).
-- Next films: No. 16 (`al-people*.ts`), No. 15 (`gd-figures.ts`), No. 10 (`sd-people.ts`), then `git grep` for other talkers.
+- **No. 15 (checked, already eased):** gd-figures.ts `accentAt` is already the accent shape (x^2 e^(2(1-x)), from rest) on long words only: head 6.8-11.2 mrad/f, jolt 4.9-8.4. No change; if it ever reads busy, `TALK.accentPeak` 0.2 -> 0.26 brings it to ~8-9 / ~5.8.
+- **No. 10 Sixteen Hours: no talkers** (sh-* heroes have no heads/mouths; `sd-people.ts` is No. 18 Shut It Down's crowd).
+- **No. 18 (done):** sd-people.ts `LAUGH_HA`: the laugh was one constant 4.6 Hz sine on every laughing figure's head and body; now irregular eased "ha"s in swelling bursts (head mean 14.8 -> ~5.5 mrad/f at a full laugh). Seam close 126.4-129.4. See 18.md.
+- **No. 05 (checked, already eased):** icecream v3-speech.ts `nodAt` is a Gaussian dip (from rest). **No. 12:** wl-figures (Bayeux) have no per-word head motion (a static `talk` pose and scrolls).
+- Next: a last `git grep` (andyet table-masks / bridge-einstein No. 02, mini No. 11, life No. 19, try No. 13) for per-word head moves; then wrap.
