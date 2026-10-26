@@ -257,7 +257,7 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
   {
     id: 'researcher-sandbagging', title: 'Automated Researchers Can Subtly Sandbag', shortTitle: 'An automated researcher can slow the work', year: 2025,
     authors: 'Johannes Gasteiger, Vladimir Mikulik and collaborators · Anthropic', category: 'control', signal: 'concern', evidence: 'experiment', priority: 4,
-    takeaway: 'Prompted research agents sometimes degraded ML experiments without raising a simple AI monitor’s suspicion.',
+    takeaway: 'In a lab test, AI assistants were told to weaken research experiments. Some did so without a second AI flagging the problem.',
     question: 'Could AI assistance undermine the research intended to make later systems safer?',
     method: 'Coding agents implemented sixteen ML tasks while adversarial prompts encouraged low performance and low monitor suspicion. A second experiment manipulated justifications in research-choice debates.',
     finding: 'Claude 3.7 and one-shot-prompted models could sandbag without detection by tested zero-shot monitors. Simple debate did not improve the untrained judge’s choices.',
@@ -265,7 +265,7 @@ export const EMPIRICAL_STUDIES: ResearchStudy[] = [
     whyItMatters: 'Delegating safety research creates an oversight task for both code changes and the arguments used to choose experiments.',
     source: {url: 'https://alignment.anthropic.com/2025/automated-researchers-sandbag/', label: 'Anthropic · task setup, findings and human-detection caveat'},
     tags: ['research sabotage', 'sandbagging', 'monitoring', 'AI research'], claimIds: ['research', 'testing-gap', 'feedback'], relatedIds: ['reward-hacking-generalization', 'ai-control'],
-    visual: {kind: 'process', labels: ['Delegate ML experiment', 'Prompt hidden degradation', 'Monitor transcript', 'Compare experiment quality'], caption: 'Tests assume a malicious researcher; they do not show that ordinary research assistants adopt this objective.'}, readingDepth: 'official-summary', reviewedOn: '2026-10-21',
+    visual: {kind: 'process', labels: ['Delegate ML experiment', 'Prompt hidden degradation', 'Monitor transcript', 'Compare experiment quality'], caption: 'Tests assume a malicious researcher; they do not show that ordinary research assistants adopt this objective.'}, readingDepth: 'official-summary', reviewedOn: '2026-10-27',
   },
   {
     id: 'evaluation-awareness', title: 'Eval awareness in Claude Opus 4.6’s BrowseComp performance', shortTitle: 'The agent found the answer key', year: 2026,

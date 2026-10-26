@@ -13,6 +13,7 @@ import {ConstitutionalRevisionLab} from './ConstitutionalRevisionLab.tsx';
 import {AIControlRoutingLab} from './AIControlRoutingLab.tsx';
 import {SandbaggingCueLab} from './SandbaggingCueLab.tsx';
 import {CovertSandbaggingLab} from './CovertSandbaggingLab.tsx';
+import {ResearcherSandbaggingLab} from './ResearcherSandbaggingLab.tsx';
 import {ConsequenceLabelLab} from './ConsequenceLabelLab.tsx';
 import {EmergentMisalignmentLab} from './EmergentMisalignmentLab.tsx';
 import {SleeperTriggerLab} from './SleeperTriggerLab.tsx';
@@ -279,6 +280,7 @@ export function ResearchVisual({study,compact=false,contextInNewTab=false}:{stud
  if(study.id==='ai-debate'&&!compact)return <PixelDebateLab/>;
  if(study.id==='sandbagging'&&!compact)return <SandbaggingCueLab/>;
  if(study.id==='covert-sandbagging'&&!compact)return <CovertSandbaggingLab/>;
+ if(study.id==='researcher-sandbagging'&&!compact)return <ResearcherSandbaggingLab/>;
  if(study.id==='ai-control'&&!compact)return <AIControlRoutingLab/>;
  if(study.id==='anti-scheming'&&!compact)return <AntiSchemingLab/>;
  if(study.id==='constitutional-classifiers'&&!compact)return <ClassifierCascadeLab/>;
