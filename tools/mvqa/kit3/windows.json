@@ -1,22 +1,583 @@
 {
-  "_doc": "mv-kit3 check moments per film: 'u' = unsung contrast (each time snaps to the line on screen: its first word + 0.15 s, plus the time itself), 'w' = wraps/widows (as given), 'h' = hand-offs [t0, t1] at 30 fps; aspect L, P or LP",
-  "easy-3d": { "u": [[20.5, "LP", "control v1"], [50.0, "LP", "control ch1"]] },
-  "andyet-3d": { "u": [[75.0, "LP", "ch1 gold board"], [118.5, "LP", "ch2 gold board"], [158.5, "LP", "ch3 pale tiles"], [160.5, "LP", "ch3 pale tiles"], [78.5, "P", "9:16 77.7-79.6"], [152.5, "P", "9:16 151.4-154"]], "h": [[158.0, 158.8, "P", "stacked lines touch"]] },
-  "grown-3d": { "u": [[162.5, "LP", "bright sea"], [164.2, "LP", "bright sea"]] },
-  "gohard-3d": { "u": [[22.0, "LP", "red stage"], [33.0, "LP", "red stage"], [64.0, "LP", "red stage"], [168.0, "LP", "red stage"], [183.0, "LP", "red stage"]] },
-  "icecream-3d": { "u": [[131.0, "LP", "bridge"], [140.0, "LP", "bridge"], [150.0, "LP", "bridge"]] },
-  "nest-3d": { "u": [[83.0, "LP", "compass"], [148.0, "LP", "hologram"], [207.0, "LP", "compass"], [208.5, "P", "worst 9:16"]] },
-  "hopes-3d": { "u": [[156.0, "LP", "coda pale"], [162.0, "LP", "coda pale"], [170.0, "LP", "coda pale"]] },
-  "stick-3d": { "u": [[70.0, "LP", "ch1 navy"], [80.0, "LP", "ch1 navy"], [140.0, "LP", "ch2 navy"]] },
-  "quiz-3d": { "u": [[35.0, "LP", "v1 gold set"], [45.0, "LP", "v1 gold set"], [112.0, "LP", "bonus"]] },
-  "sixteen-3d": { "u": [[62.5, "LP", "pale printout"], [137.0, "LP", "pale tiles"], [183.0, "LP", "pale art"]], "w": [[64.5, "P", "night widow"], [137.8, "L", "all right widow"]] },
-  "mini-3d": { "u": [[30.0, "LP", "control"], [60.0, "LP", "control"]], "h": [[42.8, 43.1, "LP", "next line in old line's last frames"], [141.4, 141.7, "LP", "same"]] },
-  "world-3d": { "u": [[125.0, "LP", "dark plate"], [140.0, "LP", "dark plate"], [235.0, "LP", "atlas"], [250.0, "LP", "atlas"]], "w": [[98.0, "L", "WHILE widow"], [166.0, "L", "WHILE widow"]] },
-  "try-3d": { "u": [[15.0, "LP", "v1 pale paper"], [25.0, "LP", "v1"], [60.0, "LP", "pre"], [70.0, "LP", "v2"], [100.0, "LP", "v3"], [115.0, "LP", "v3"]], "w": [[40.5, "P", "REWIND (film-local width)"]] },
-  "pc-3d": { "u": [[45.0, "LP", "v1"], [60.0, "LP", "v1"], [200.0, "LP", "v3"]], "w": [[95.0, "L", "SIX. widow"], [100.0, "L", "SIXTY-FIVE. widow"], [238.0, "L", "widow"], [243.0, "L", "widow"]], "h": [[82.0, 82.3, "LP", "held hand-off overlap"]] },
-  "gold-3d": { "u": [[30.0, "LP", "banner"], [100.0, "LP", "banner"]], "w": [[6.5, "LP", "banner widow"], [124.5, "LP", "banner widow"], [160.5, "P", "banner widow"], [204.5, "P", "banner widow"]], "h": [[38.3, 38.6, "LP", "next line in old line's last frames"], [143.9, 144.2, "LP", "same"]] },
-  "alarm-3d": { "u": [[132.3, "LP", "radio aside"], [60.0, "LP", "control"]], "h": [[81.8, 82.2, "P", "stacked lines touch"], [120.5, 120.9, "P", "stacked lines touch"]] },
-  "ladder-3d": { "u": [[60.0, "LP", "neon"], [75.0, "LP", "neon"], [120.0, "LP", "neon"]], "w": [[157.5, "LP", "BILLION widow"]], "h": [[31.1, 31.4, "LP", "next line in old line's last frames"]] },
-  "shut-3d": { "u": [[30.0, "LP", "dark stands"], [60.0, "LP", "dark stands"]], "w": [[75.0, "L", "widow"], [131.0, "P", "widow"]], "h": [[183.9, 184.3, "LP", "clearFirst empty frame"], [135.3, 135.6, "LP", "next line in old line's last frames"]] },
-  "life-3d": { "u": [[30.0, "LP", "control"], [100.0, "LP", "control"]], "h": [[44.9, 45.2, "LP", "next line in old line's last frames"], [107.4, 107.7, "LP", "same"], [183.3, 183.6, "LP", "same"]] }
+ "_doc": "mv-kit3 check moments per film: 'u' = unsung contrast (each time snaps to the line on screen: its first word + 0.15 s, plus the time itself), 'w' = wraps/widows (as given), 'h' = hand-offs [t0, t1] at 30 fps; aspect L, P or LP",
+ "easy-3d": {
+  "u": [
+   [
+    20.5,
+    "LP",
+    "control v1"
+   ],
+   [
+    50.0,
+    "LP",
+    "control ch1"
+   ]
+  ]
+ },
+ "andyet-3d": {
+  "u": [
+   [
+    75.0,
+    "LP",
+    "ch1 gold board"
+   ],
+   [
+    118.5,
+    "LP",
+    "ch2 gold board"
+   ],
+   [
+    158.5,
+    "LP",
+    "ch3 pale tiles"
+   ],
+   [
+    160.5,
+    "LP",
+    "ch3 pale tiles"
+   ],
+   [
+    78.5,
+    "P",
+    "9:16 77.7-79.6"
+   ],
+   [
+    152.5,
+    "P",
+    "9:16 151.4-154"
+   ]
+  ],
+  "h": [
+   [
+    158.0,
+    158.8,
+    "P",
+    "stacked lines touch"
+   ]
+  ]
+ },
+ "grown-3d": {
+  "u": [
+   [
+    162.5,
+    "LP",
+    "bright sea"
+   ],
+   [
+    164.2,
+    "LP",
+    "bright sea"
+   ]
+  ]
+ },
+ "gohard-3d": {
+  "u": [
+   [
+    22.0,
+    "LP",
+    "red stage"
+   ],
+   [
+    33.0,
+    "LP",
+    "red stage"
+   ],
+   [
+    64.0,
+    "LP",
+    "red stage"
+   ],
+   [
+    168.0,
+    "LP",
+    "red stage"
+   ],
+   [
+    183.0,
+    "LP",
+    "red stage"
+   ]
+  ]
+ },
+ "icecream-3d": {
+  "u": [
+   [
+    131.0,
+    "LP",
+    "dark aisle"
+   ],
+   [
+    140.0,
+    "LP",
+    "dark aisle"
+   ],
+   [
+    150.0,
+    "LP",
+    "dark aisle"
+   ]
+  ]
+ },
+ "nest-3d": {
+  "u": [
+   [
+    83.0,
+    "LP",
+    "compass"
+   ],
+   [
+    148.0,
+    "LP",
+    "hologram"
+   ],
+   [
+    207.0,
+    "LP",
+    "compass"
+   ],
+   [
+    208.5,
+    "P",
+    "worst 9:16"
+   ]
+  ]
+ },
+ "hopes-3d": {
+  "u": [
+   [
+    156.0,
+    "LP",
+    "coda pale"
+   ],
+   [
+    162.0,
+    "LP",
+    "coda pale"
+   ],
+   [
+    170.0,
+    "LP",
+    "coda pale"
+   ]
+  ]
+ },
+ "stick-3d": {
+  "u": [
+   [
+    73.5,
+    "LP",
+    "ch1 night sea"
+   ],
+   [
+    81.0,
+    "LP",
+    "ch1 dark grid"
+   ],
+   [
+    150.0,
+    "LP",
+    "bright board"
+   ],
+   [
+    224.0,
+    "LP",
+    "final"
+   ]
+  ]
+ },
+ "quiz-3d": {
+  "u": [
+   [
+    39.0,
+    "LP",
+    "curtain"
+   ],
+   [
+    89.5,
+    "LP",
+    "gold dress"
+   ],
+   [
+    117.0,
+    "LP",
+    "pale tree"
+   ],
+   [
+    175.0,
+    "LP",
+    "dark stage"
+   ]
+  ]
+ },
+ "sixteen-3d": {
+  "u": [
+   [
+    62.5,
+    "LP",
+    "pale printout"
+   ],
+   [
+    137.0,
+    "LP",
+    "pale tiles"
+   ],
+   [
+    183.0,
+    "LP",
+    "pale art"
+   ]
+  ],
+  "w": [
+   [
+    64.5,
+    "P",
+    "night widow"
+   ],
+   [
+    137.8,
+    "L",
+    "all right widow"
+   ]
+  ]
+ },
+ "mini-3d": {
+  "u": [
+   [
+    30.0,
+    "LP",
+    "control"
+   ],
+   [
+    60.0,
+    "LP",
+    "control"
+   ]
+  ],
+  "h": [
+   [
+    42.8,
+    43.1,
+    "LP",
+    "next line in old line's last frames"
+   ],
+   [
+    141.4,
+    141.7,
+    "LP",
+    "same"
+   ]
+  ]
+ },
+ "world-3d": {
+  "u": [
+   [
+    125.0,
+    "LP",
+    "dark plate"
+   ],
+   [
+    140.0,
+    "LP",
+    "dark plate"
+   ],
+   [
+    235.0,
+    "LP",
+    "atlas"
+   ],
+   [
+    250.0,
+    "LP",
+    "atlas"
+   ]
+  ],
+  "w": [
+   [
+    98.0,
+    "L",
+    "WHILE widow"
+   ],
+   [
+    166.0,
+    "L",
+    "WHILE widow"
+   ]
+  ]
+ },
+ "try-3d": {
+  "u": [
+   [
+    15.0,
+    "LP",
+    "v1 pale paper"
+   ],
+   [
+    25.0,
+    "LP",
+    "v1"
+   ],
+   [
+    60.0,
+    "LP",
+    "pre"
+   ],
+   [
+    70.0,
+    "LP",
+    "v2"
+   ],
+   [
+    100.0,
+    "LP",
+    "v3"
+   ],
+   [
+    115.0,
+    "LP",
+    "v3"
+   ]
+  ],
+  "w": [
+   [
+    40.5,
+    "P",
+    "REWIND (film-local width)"
+   ]
+  ]
+ },
+ "pc-3d": {
+  "u": [
+   [
+    45.0,
+    "LP",
+    "v1"
+   ],
+   [
+    60.0,
+    "LP",
+    "v1"
+   ],
+   [
+    200.0,
+    "LP",
+    "v3"
+   ]
+  ],
+  "w": [
+   [
+    95.0,
+    "L",
+    "SIX. widow"
+   ],
+   [
+    100.0,
+    "L",
+    "SIXTY-FIVE. widow"
+   ],
+   [
+    238.0,
+    "L",
+    "widow"
+   ],
+   [
+    243.0,
+    "L",
+    "widow"
+   ]
+  ],
+  "h": [
+   [
+    82.0,
+    82.3,
+    "LP",
+    "held hand-off overlap"
+   ]
+  ]
+ },
+ "gold-3d": {
+  "u": [
+   [
+    30.0,
+    "LP",
+    "banner"
+   ],
+   [
+    100.0,
+    "LP",
+    "banner"
+   ]
+  ],
+  "w": [
+   [
+    6.5,
+    "LP",
+    "banner widow"
+   ],
+   [
+    124.5,
+    "LP",
+    "banner widow"
+   ],
+   [
+    160.5,
+    "P",
+    "banner widow"
+   ],
+   [
+    204.5,
+    "P",
+    "banner widow"
+   ]
+  ],
+  "h": [
+   [
+    38.3,
+    38.6,
+    "LP",
+    "next line in old line's last frames"
+   ],
+   [
+    143.9,
+    144.2,
+    "LP",
+    "same"
+   ]
+  ]
+ },
+ "alarm-3d": {
+  "u": [
+   [
+    132.3,
+    "LP",
+    "radio aside"
+   ],
+   [
+    60.0,
+    "LP",
+    "control"
+   ]
+  ],
+  "h": [
+   [
+    81.8,
+    82.2,
+    "P",
+    "stacked lines touch"
+   ],
+   [
+    120.5,
+    120.9,
+    "P",
+    "stacked lines touch"
+   ]
+  ]
+ },
+ "ladder-3d": {
+  "u": [
+   [
+    60.0,
+    "LP",
+    "neon"
+   ],
+   [
+    75.0,
+    "LP",
+    "neon"
+   ],
+   [
+    120.0,
+    "LP",
+    "neon"
+   ]
+  ],
+  "w": [
+   [
+    157.5,
+    "LP",
+    "BILLION widow"
+   ]
+  ],
+  "h": [
+   [
+    31.1,
+    31.4,
+    "LP",
+    "next line in old line's last frames"
+   ]
+  ]
+ },
+ "shut-3d": {
+  "u": [
+   [
+    30.0,
+    "LP",
+    "dark stands"
+   ],
+   [
+    60.0,
+    "LP",
+    "dark stands"
+   ]
+  ],
+  "w": [
+   [
+    75.0,
+    "L",
+    "widow"
+   ],
+   [
+    131.0,
+    "P",
+    "widow"
+   ]
+  ],
+  "h": [
+   [
+    183.9,
+    184.3,
+    "LP",
+    "clearFirst empty frame"
+   ],
+   [
+    135.3,
+    135.6,
+    "LP",
+    "next line in old line's last frames"
+   ]
+  ]
+ },
+ "life-3d": {
+  "u": [
+   [
+    30.0,
+    "LP",
+    "control"
+   ],
+   [
+    100.0,
+    "LP",
+    "control"
+   ]
+  ],
+  "h": [
+   [
+    44.9,
+    45.2,
+    "LP",
+    "next line in old line's last frames"
+   ],
+   [
+    107.4,
+    107.7,
+    "LP",
+    "same"
+   ],
+   [
+    183.3,
+    183.6,
+    "LP",
+    "same"
+   ]
+  ]
+ }
 }

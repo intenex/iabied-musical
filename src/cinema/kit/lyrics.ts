@@ -7,7 +7,7 @@ import { withoutTextAudit } from './fit.ts';
 /**
  * READ-ALONG LYRICS: every sung line on screen, word-synced, for every video.
  *
- * A line appears just before its first word with every word dimly visible
+ * A line appears just before its first word with every word visible in its unsung ink (UNSUNG)
  * (so the viewer can read ahead), then each word lights exactly as it is
  * sung: a karaoke fill that sweeps through the word over its sung duration,
  * a pop, a chromatic split that converges, sparks at the fill edge, and real
@@ -102,13 +102,63 @@ const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
 
+/**
+ * THE UNSUNG WORDS (the read-ahead): how a line's not-yet-sung words are drawn, per theme. They used to be the
+ * theme's `dim`, a faint tint of the sung colour (light words at 0.24-0.42 alpha), which vanished on pale, gold,
+ * red and dark grounds (review-c: Nos. 02-10, 12-18; mv-kit3 2026-10-26). Now:
+ *   - `ink`: the unsung word's own colour. On a free-floating line (no panel behind it) it's opaque, the old ghost
+ *     as it read on its theme's own ground but raised (contrast ~4.5-5 on that ground, still ~3.3 under the sung
+ *     colour), so it reads the same over a white card, the red stage or the night; on a panel (slip, scroll,
+ *     plate, card) it's the panel's ink, raised to ~0.6 (the panel is its ground);
+ *   - `rim`: light words on no panel also get a soft dark rim under them (UNSUNG_RIM), the same kind of edge the
+ *     sung serif words get from their drop shadow, so a pale ghost still parts from a pale or mid-tone ground.
+ *     Dark ink on paper needs none (its own scrim is the paper).
+ * The sung word stays the hero: brighter (or blacker), filled hot, popped, bloomed and underlined.
+ * For No. 17's neon (`neon`, `neonGold`) `ink` is the unlit glass; for No. 18's cards (`cardRed`, `cardBone`) the
+ * word's ghost printed on the card's back; for No. 19's needlework the designer's ink (unchanged).
+ * To make a theme's unsung words lighter or darker, change its `ink` here (check it over its film's palest and
+ * darkest shots, both aspects).
+ */
+const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
+  night: { ink: '#88857E', rim: 'rgba(3,5,10,0.8)' },
+  blue: { ink: '#7A8CB8', rim: 'rgba(2,6,18,0.8)' },
+  red: { ink: '#B86A60', rim: 'rgba(10,1,1,0.8)' },
+  fire: { ink: '#977858', rim: 'rgba(12,5,2,0.8)' },
+  gold: { ink: '#A08862', rim: 'rgba(10,6,1,0.8)' },
+  film: { ink: '#737D98', rim: 'rgba(2,4,12,0.8)' },
+  orb: { ink: '#877D84', rim: 'rgba(7,6,11,0.8)' },
+  paper: { ink: 'rgba(21,17,13,0.6)' },
+  ledger: { ink: 'rgba(21,26,22,0.6)' },
+  printout: { ink: 'rgba(21,26,22,0.6)' },
+  washi: { ink: 'rgba(26,23,20,0.6)' },
+  washiNight: { ink: 'rgba(239,230,210,0.56)' },
+  bandRed: { ink: 'rgba(120,40,24,0.6)' },
+  bandInk: { ink: 'rgba(30,26,22,0.6)' },
+  bandBlue: { ink: 'rgba(36,70,120,0.6)' },
+  bandGold: { ink: 'rgba(96,70,14,0.6)' },
+  print: { ink: 'rgba(30,26,22,0.6)' },
+  intertitle: { ink: 'rgba(237,227,200,0.52)' },
+  singalong: { ink: 'rgba(239,230,207,0.52)' },
+  enamel: { ink: 'rgba(22,23,26,0.6)' },
+  neon: { ink: 'rgba(214,212,206,0.46)' },
+  neonGold: { ink: 'rgba(222,214,196,0.46)' },
+  cardRed: { ink: 'rgba(120,96,70,0.7)' },
+  cardBone: { ink: 'rgba(214,208,196,0.62)' },
+  stitchRed: { ink: 'rgba(104,74,46,0.62)' },
+  stitchInk: { ink: 'rgba(104,74,46,0.62)' },
+  goldwork: { ink: 'rgba(104,74,46,0.62)' },
+  sampler: { ink: 'rgba(104,74,46,0.55)' },
+};
+/** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
+ * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
+const UNSUNG_RIM = { blur: 0.14, drop: 0.03, passes: 2 };
+
 interface Palette {
   /** fill at the sweep edge */
   hot: string;
   /** extrusion / depth colour */
   deep: string;
   lit: string;
-  dim: string;
   accent: string;
   glow: string;
   scrim: string;
@@ -117,55 +167,59 @@ interface Palette {
 }
 
 const PAL: Record<LyricTheme, Palette> = {
-  night: { hot: '#D9E6FF', deep: '#0A1330', lit: '#F2EDE2', dim: 'rgba(236,230,216,0.30)', accent: '#6FA0FF', glow: '#5B8FFF', scrim: 'rgba(3,5,10,0.62)', fringeA: '#FF4A3D', fringeB: '#3D7BFF' },
-  blue: { hot: '#FFFFFF', deep: '#081542', lit: '#EAF1FF', dim: 'rgba(170,196,255,0.34)', accent: '#8FB6FF', glow: '#3D7BFF', scrim: 'rgba(2,6,18,0.62)', fringeA: '#FF4A3D', fringeB: '#7FDBFF' },
-  red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', dim: 'rgba(255,120,105,0.42)', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(10,1,1,0.78)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
-  paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', dim: 'rgba(21,17,13,0.28)', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
-  fire: { hot: '#FFF3DC', deep: '#3A1405', lit: '#FFE9C9', dim: 'rgba(255,206,150,0.32)', accent: '#FF8A2A', glow: '#FF7A1F', scrim: 'rgba(12,5,2,0.66)', fringeA: '#FFC24A', fringeB: '#FF3D1F' },
-  gold: { hot: '#FFF8E2', deep: '#3A2604', lit: '#FFE7B0', dim: 'rgba(255,214,140,0.34)', accent: '#F2B630', glow: '#FFB21F', scrim: 'rgba(10,6,1,0.66)', fringeA: '#FF4A3D', fringeB: '#FFD36B' },
+  night: { hot: '#D9E6FF', deep: '#0A1330', lit: '#F2EDE2', accent: '#6FA0FF', glow: '#5B8FFF', scrim: 'rgba(3,5,10,0.62)', fringeA: '#FF4A3D', fringeB: '#3D7BFF' },
+  blue: { hot: '#FFFFFF', deep: '#081542', lit: '#EAF1FF', accent: '#8FB6FF', glow: '#3D7BFF', scrim: 'rgba(2,6,18,0.62)', fringeA: '#FF4A3D', fringeB: '#7FDBFF' },
+  red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(10,1,1,0.78)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
+  paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
+  fire: { hot: '#FFF3DC', deep: '#3A1405', lit: '#FFE9C9', accent: '#FF8A2A', glow: '#FF7A1F', scrim: 'rgba(12,5,2,0.66)', fringeA: '#FFC24A', fringeB: '#FF3D1F' },
+  gold: { hot: '#FFF8E2', deep: '#3A2604', lit: '#FFE7B0', accent: '#F2B630', glow: '#FFB21F', scrim: 'rgba(10,6,1,0.66)', fringeA: '#FF4A3D', fringeB: '#FFD36B' },
   // light written into a long exposure: a white-hot core, a Cherenkov-blue glow, a red halation fringe (No. 10's Sable)
-  film: { hot: '#FFFFFF', deep: '#0A1640', lit: '#EEF3FF', dim: 'rgba(200,215,255,0.50)', accent: '#7FA8FF', glow: '#3D7BFF', scrim: 'rgba(2,4,12,0.60)', fringeA: '#FF4A2A', fringeB: '#8E7BFF' },
+  film: { hot: '#FFFFFF', deep: '#0A1640', lit: '#EEF3FF', accent: '#7FA8FF', glow: '#3D7BFF', scrim: 'rgba(2,4,12,0.60)', fringeA: '#FF4A2A', fringeB: '#8E7BFF' },
   // ribbon ink on a strip of green-bar printout (No. 10's run log)
   // a friendly assistant's glass orb: pearl core, lilac glow, coral and Cherenkov-blue fringes (No. 11's Sable-mini: the blue core shows at the edges)
-  orb: { hot: '#FFFFFF', deep: '#2A1640', lit: '#FFF3F7', dim: 'rgba(255,236,246,0.48)', accent: '#C7A6FF', glow: '#C7A6FF', scrim: 'rgba(7,6,11,0.62)', fringeA: '#FF8FA3', fringeB: '#3D7BFF' },
-  ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.30)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
+  orb: { hot: '#FFFFFF', deep: '#2A1640', lit: '#FFF3F7', accent: '#C7A6FF', glow: '#C7A6FF', scrim: 'rgba(7,6,11,0.62)', fringeA: '#FF8FA3', fringeB: '#3D7BFF' },
+  ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
   // the ledger's ink on its own torn-off strip of green-bar paper, for a dot-matrix voice over a dark scene (No. 11's THE LOG)
-  printout: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.34)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(233,238,224,1)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
+  printout: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(233,238,224,1)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
   // sumi ink on a printed poem slip (tanzaku) set into a woodblock print, karaoke fill in vermilion (No. 12)
-  washi: { hot: '#B5442C', deep: 'rgba(26,23,20,0.14)', lit: '#1A1714', dim: 'rgba(26,23,20,0.30)', accent: '#B5442C', glow: '#E07A4F', scrim: 'rgba(243,230,191,1)', fringeA: '#B5442C', fringeB: '#1F3A68' },
+  washi: { hot: '#B5442C', deep: 'rgba(26,23,20,0.14)', lit: '#1A1714', accent: '#B5442C', glow: '#E07A4F', scrim: 'rgba(243,230,191,1)', fringeA: '#B5442C', fringeB: '#1F3A68' },
   // the same slip printed in dark ink for the night prints, pale text, pale keyline
-  washiNight: { hot: '#FFD58A', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6D2', dim: 'rgba(239,230,210,0.34)', accent: '#E07A4F', glow: '#E07A4F', scrim: 'rgba(42,38,34,1)', fringeA: '#B5442C', fringeB: '#6C8CC4' },
+  washiNight: { hot: '#FFD58A', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6D2', accent: '#E07A4F', glow: '#E07A4F', scrim: 'rgba(42,38,34,1)', fringeA: '#B5442C', fringeB: '#6C8CC4' },
   // ink on a parchment banderole (a speech scroll), the period's own way to show who speaks (No. 15):
   // vermilion ink for one voice, black for the other, gold ink when they sing together
-  bandRed: { hot: '#E0583A', deep: 'rgba(60,20,10,0.14)', lit: '#A62A16', dim: 'rgba(150,50,30,0.32)', accent: '#A62A16', glow: '#E8643C', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
-  bandInk: { hot: '#A62A16', deep: 'rgba(30,26,22,0.14)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#1E1A16', glow: '#6B5A44', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  bandRed: { hot: '#E0583A', deep: 'rgba(60,20,10,0.14)', lit: '#A62A16', accent: '#A62A16', glow: '#E8643C', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  bandInk: { hot: '#A62A16', deep: 'rgba(30,26,22,0.14)', lit: '#1E1A16', accent: '#1E1A16', glow: '#6B5A44', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
   // azurite ink: No. 15's second chapter, the AI makers' slogans
-  bandBlue: { hot: '#6E9BE0', deep: 'rgba(20,30,60,0.14)', lit: '#2E5C9E', dim: 'rgba(46,92,158,0.32)', accent: '#2E5C9E', glow: '#6E9BE0', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#2E5C9E' },
-  bandGold: { hot: '#E2BC52', deep: 'rgba(60,40,10,0.16)', lit: '#7E5A10', dim: 'rgba(126,90,16,0.34)', accent: '#B8901E', glow: '#E2BC52', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#7E5A10' },
+  bandBlue: { hot: '#6E9BE0', deep: 'rgba(20,30,60,0.14)', lit: '#2E5C9E', accent: '#2E5C9E', glow: '#6E9BE0', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#2E5C9E' },
+  bandGold: { hot: '#E2BC52', deep: 'rgba(60,40,10,0.16)', lit: '#7E5A10', accent: '#B8901E', glow: '#E2BC52', scrim: 'rgba(241,227,190,1)', fringeA: '#A62A16', fringeB: '#7E5A10' },
   // the book's own letterpress on a pasted slip of laid paper (No. 15's storyteller), rubric red at the sweep
-  print: { hot: '#A62A16', deep: 'rgba(30,26,22,0.12)', lit: '#1E1A16', dim: 'rgba(30,26,22,0.30)', accent: '#A62A16', glow: '#6B5A44', scrim: 'rgba(239,228,200,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
+  print: { hot: '#A62A16', deep: 'rgba(30,26,22,0.12)', lit: '#1E1A16', accent: '#A62A16', glow: '#6B5A44', scrim: 'rgba(239,228,200,1)', fringeA: '#A62A16', fringeB: '#1E1A16' },
   // a 1920s picture palace (No. 16): light on a black card, printed on film: no fringes, no bloom.
   // The spoken crooner: cream on a black art-deco intertitle card, the sweep a warm white
-  intertitle: { hot: '#FFF7E6', deep: 'rgba(0,0,0,0.30)', lit: '#EDE3C8', dim: 'rgba(237,227,200,0.30)', accent: '#E9DFC4', glow: '#EDE3C8', scrim: 'rgba(20,16,13,1)', fringeA: '#EDE3C8', fringeB: '#EDE3C8' },
+  intertitle: { hot: '#FFF7E6', deep: 'rgba(0,0,0,0.30)', lit: '#EDE3C8', accent: '#E9DFC4', glow: '#EDE3C8', scrim: 'rgba(20,16,13,1)', fringeA: '#EDE3C8', fringeB: '#EDE3C8' },
   // the sung crooner: cream on a glass lantern slide (the sing-along), the bouncing ball tinted lemon at its rim
-  singalong: { hot: '#FFF8EA', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6CF', dim: 'rgba(239,230,207,0.30)', accent: '#F1E4B8', glow: '#EAD27A', scrim: 'rgba(11,10,9,1)', fringeA: '#EFE6CF', fringeB: '#EFE6CF' },
+  singalong: { hot: '#FFF8EA', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6CF', accent: '#F1E4B8', glow: '#EAD27A', scrim: 'rgba(11,10,9,1)', fringeA: '#EFE6CF', fringeB: '#EFE6CF' },
   // neon signs at night (No. 17): `hot` is the tube's white-hot core, `lit` the gas's colour through the
-  // glass, `glow` its halo, `dim` the unlit tube (white and gold are phosphor-coated tubes: milky when off)
-  neon: { hot: '#FFFFFF', deep: '#0A0B10', lit: '#F1EEFF', dim: 'rgba(214,212,206,0.30)', accent: '#C9D6FF', glow: '#C8D4FF', scrim: 'rgba(12,13,17,1)', fringeA: '#F1EEFF', fringeB: '#F1EEFF' },
-  neonGold: { hot: '#FFF6DE', deep: '#0A0B10', lit: '#FFC23D', dim: 'rgba(222,214,196,0.30)', accent: '#FFC23D', glow: '#FFAA1A', scrim: 'rgba(12,13,17,1)', fringeA: '#FFC23D', fringeB: '#FFC23D' },
+  // glass, `glow` its halo, UNSUNG the unlit tube (white and gold are phosphor-coated tubes: milky when off)
+  neon: { hot: '#FFFFFF', deep: '#0A0B10', lit: '#F1EEFF', accent: '#C9D6FF', glow: '#C8D4FF', scrim: 'rgba(12,13,17,1)', fringeA: '#F1EEFF', fringeB: '#F1EEFF' },
+  neonGold: { hot: '#FFF6DE', deep: '#0A0B10', lit: '#FFC23D', accent: '#FFC23D', glow: '#FFAA1A', scrim: 'rgba(12,13,17,1)', fringeA: '#FFC23D', fringeB: '#FFC23D' },
   // sign-painter's ink fired on a cream porcelain enamel plate (No. 17's narrator): the sweep is the ink going down
-  enamel: { hot: '#4A505C', deep: 'rgba(22,23,26,0.12)', lit: '#16171A', dim: 'rgba(22,23,26,0.24)', accent: '#16171A', glow: '#16171A', scrim: 'rgba(238,234,224,1)', fringeA: '#16171A', fringeB: '#16171A' },
+  enamel: { hot: '#4A505C', deep: 'rgba(22,23,26,0.12)', lit: '#16171A', accent: '#16171A', glow: '#16171A', scrim: 'rgba(238,234,224,1)', fringeA: '#16171A', fringeB: '#16171A' },
   // a card stunt's flip cards (No. 18): `lit` the face's stock, `hot` its printed word, `deep` the back's
-  // stock, `dim` the word's ghost on the back (so a line reads ahead), `accent` the stock's cut edge
-  cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', dim: 'rgba(120,96,70,0.5)', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
-  cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', dim: 'rgba(214,208,196,0.42)', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
+  // stock, UNSUNG the word's ghost on the back (so a line reads ahead), `accent` the stock's cut edge
+  cardRed: { hot: '#FBF5E9', deep: '#E9E1CF', lit: '#C8202A', accent: '#F4EEE2', glow: '#C8202A', scrim: 'rgba(0,0,0,0)', fringeA: '#C8202A', fringeB: '#C8202A' },
+  cardBone: { hot: '#17140F', deep: '#2B2B30', lit: '#EEE7D6', accent: '#F7F2E6', glow: '#EEE7D6', scrim: 'rgba(0,0,0,0)', fringeA: '#17140F', fringeB: '#17140F' },
   // needlework on linen tape (No. 19): `lit` the thread, `hot` its sheen in the raking light, `deep` its shade,
-  // `dim` the designer's ink drawing underneath, `accent` the couching silk (gold) or the pins' heads
-  stitchRed: { hot: '#D06A55', deep: '#4A120D', lit: '#9C2B22', dim: 'rgba(104,74,46,0.62)', accent: '#B23A2E', glow: '#9C2B22', scrim: 'rgba(0,0,0,0)', fringeA: '#9C2B22', fringeB: '#9C2B22' },
-  stitchInk: { hot: '#A88462', deep: '#1E140C', lit: '#5C3E27', dim: 'rgba(104,74,46,0.62)', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
-  goldwork: { hot: '#FFF2C0', deep: '#5E430F', lit: '#C99A33', dim: 'rgba(104,74,46,0.62)', accent: '#8E2E22', glow: '#FFC94A', scrim: 'rgba(0,0,0,0)', fringeA: '#C99A33', fringeB: '#C99A33' },
-  sampler: { hot: '#6F86B4', deep: '#16223A', lit: '#33486F', dim: 'rgba(104,74,46,0.55)', accent: '#9C2B22', glow: '#33486F', scrim: 'rgba(0,0,0,0)', fringeA: '#33486F', fringeB: '#33486F' },
+  // UNSUNG the designer's ink drawing underneath, `accent` the couching silk (gold) or the pins' heads
+  stitchRed: { hot: '#D06A55', deep: '#4A120D', lit: '#9C2B22', accent: '#B23A2E', glow: '#9C2B22', scrim: 'rgba(0,0,0,0)', fringeA: '#9C2B22', fringeB: '#9C2B22' },
+  stitchInk: { hot: '#A88462', deep: '#1E140C', lit: '#5C3E27', accent: '#2F3F5E', glow: '#46301F', scrim: 'rgba(0,0,0,0)', fringeA: '#46301F', fringeB: '#46301F' },
+  goldwork: { hot: '#FFF2C0', deep: '#5E430F', lit: '#C99A33', accent: '#8E2E22', glow: '#FFC94A', scrim: 'rgba(0,0,0,0)', fringeA: '#C99A33', fringeB: '#C99A33' },
+  sampler: { hot: '#6F86B4', deep: '#16223A', lit: '#33486F', accent: '#9C2B22', glow: '#33486F', scrim: 'rgba(0,0,0,0)', fringeA: '#33486F', fringeB: '#33486F' },
 };
+
+/** a palette's unsung words (UNSUNG) */
+const THEME_OF = new Map((Object.keys(PAL) as LyricTheme[]).map((k) => [PAL[k], k] as const));
+const unsung = (p: Palette) => UNSUNG[THEME_OF.get(p) ?? 'night'];
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
   serif: { family: 'Fraunces', weight: 460, italic: true, upper: false, track: 0 },
@@ -1327,9 +1381,22 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.fillStyle = pal.deep;
         for (let L = layers; L >= 1; L--) c.fillText(rw.text, x + dx * L, ry + dy * L);
       }
-      // unsung: dim ghost (read ahead)
-      c.fillStyle = pal.dim;
+      // unsung: the read-ahead, in its own ink, on a soft rim when it floats free (UNSUNG); the sung fill covers it
+      const un = unsung(pal);
+      c.fillStyle = un.ink;
+      if (un.rim) {
+        const hs = c.getTransform().a;
+        c.shadowColor = un.rim;
+        c.shadowBlur = size * UNSUNG_RIM.blur * hs;
+        c.shadowOffsetY = size * UNSUNG_RIM.drop * hs;
+        for (let p = 1; p < UNSUNG_RIM.passes; p++) c.fillText(rw.text, x, ry);
+      }
       c.fillText(rw.text, x, ry);
+      if (un.rim) {
+        c.shadowColor = 'rgba(0,0,0,0)';
+        c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
+      }
       // sung part: karaoke fill sweeping through the word, hot at the leading edge
       if (fill > 0) {
         const fw = (rw.w + size * 0.1) * fill;
@@ -1650,8 +1717,8 @@ function tubeWord(
   }
   c.save();
   c.globalAlpha = a;
-  // the glass, lit or not: a round tube with a glint along its top
-  c.strokeStyle = pal.dim;
+  // the glass, lit or not: a round tube with a glint along its top (unlit: UNSUNG's ink)
+  c.strokeStyle = unsung(pal).ink;
   c.lineWidth = tw;
   c.strokeText(text, x, y);
   c.globalAlpha = a * TUBE.glintA;
@@ -2038,7 +2105,7 @@ function cardWord(c: CanvasRenderingContext2D, text: string, x: number, y: numbe
   c.globalAlpha = a;
   // the printed word (the ghost on the back reads ahead; the face is solid ink)
   c.textBaseline = 'alphabetic';
-  c.fillStyle = face ? pal.hot : pal.dim;
+  c.fillStyle = face ? pal.hot : unsung(pal).ink;
   c.fillText(text, -w / 2, y - cy);
   // turned away from the lights mid-flip
   const away = 1 - Math.abs(k);
@@ -2322,7 +2389,7 @@ function needleWord(c: CanvasRenderingContext2D, text: string, x: number, y: num
   c.globalAlpha = a;
   c.textBaseline = 'alphabetic';
   // the designer's ink drawing, under the thread (and all there is before the word is sung)
-  c.fillStyle = pal.dim;
+  c.fillStyle = unsung(pal).ink;
   c.fillText(text, x, y);
   if (fill > 0) {
     // (the tracking comes from the font, not the context: the hud's letterSpacing getter can read back empty)

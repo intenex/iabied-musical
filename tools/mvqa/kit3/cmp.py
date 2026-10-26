@@ -27,7 +27,7 @@ for asp in ('L', 'P'):
             x0, x1, y0, y1 = max(0, xs.min() - m), min(FW, xs.max() + m), max(0, ys.min() - m), min(FH, ys.max() + m)
         ca, cb = Image.fromarray(x[y0:y1, x0:x1]), Image.fromarray(y[y0:y1, x0:x1])
         w, h = ca.size
-        side = asp == 'P' and not FULL or (w < h)
+        side = w < h
         sc = min(1.0, (MAX / (2 * w + 6)) if side else (MAX / w), (900 / h) if side else (900 / (2 * h + 6)))
         tw, th = max(1, int(w * sc)), max(1, int(h * sc))
         ca, cb = ca.resize((tw, th), Image.LANCZOS), cb.resize((tw, th), Image.LANCZOS)
