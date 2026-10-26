@@ -78,12 +78,16 @@ const THREAT_PARENT_BODY: readonly BodyKey[] = [
   [1.12, [-.018, .110, -.075], [-.025, .130, -.065]],
   [1.40, [-.018, .110, -.075], [-.025, .130, -.065]],
   // After checking the child, the adult makes the first offer and holds it.
-  [1.96, [.015, .115, -.145], [.012, .140, -.085]],
-  [2.92, [.025, .100, -.205], [.015, .125, -.115]],
-  [3.52, [.025, .100, -.205], [.015, .125, -.115]],
+  [1.96, [.015, .140, -.175], [.012, .165, -.110]],
+  [2.92, [.025, .150, -.270], [.015, .180, -.160]],
+  [3.52, [.025, .150, -.270], [.015, .180, -.160]],
   // The adult gives weight to the shelter before the child's later exhale.
-  [4.22, [.052, .100, -.228], [.032, .125, -.125]],
-  [4.78, [.045, .100, -.220], [.025, .125, -.120]],
+  [4.22, [.052, .160, -.310], [.032, .200, -.190]],
+  [4.78, [.045, .160, -.300], [.025, .200, -.180]],
+  [7.35, [.045, .160, -.300], [.025, .200, -.180]],
+  // The child looks up first. Only then does the adult give the shared rest
+  // another small amount of weight; that rest survives the next chapter cut.
+  [9.30, [.045, .160, -.310], [.025, .200, -.190]],
 ];
 const THREAT_CHILD_BODY: readonly BodyKey[] = [
   [0, [.020, -.075, .065], [-.005, -.095, .045]],
@@ -92,23 +96,27 @@ const THREAT_CHILD_BODY: readonly BodyKey[] = [
   // The child watches the offered hand while putting the pencil down. The
   // spine does not answer until the child has chosen to accept the invitation.
   [2.24, [-.040, -.080, .110], [.070, -.145, .095]],
-  [2.72, [.018, -.085, .220], [.075, -.150, .105]],
-  [3.25, [.058, -.100, .340], [.085, -.150, .140]],
-  [3.70, [.058, -.100, .340], [.085, -.150, .140]],
-  [4.30, [.085, -.100, .360], [.085, -.150, .140]],
-  [4.78, [.075, -.100, .350], [.075, -.150, .130]],
+  [2.72, [.018, -.110, .270], [.120, -.180, .140]],
+  [3.25, [.058, -.130, .400], [.350, -.210, .200]],
+  [3.70, [.058, -.130, .400], [.350, -.210, .200]],
+  // Folding forward as well as inward seats the child in front of the adult's
+  // shoulder instead of pushing the child's forehead into the adult's jaw.
+  [4.30, [.085, -.140, .445], [.435, -.230, .255]],
+  [4.78, [.075, -.140, .435], [.425, -.230, .245]],
+  [7.35, [.075, -.140, .435], [.425, -.230, .245]],
+  [9.30, [.075, -.140, .460], [.435, -.230, .300]],
 ];
 const STOP_PARENT_BODY: readonly BodyKey[] = [
-  [0, [.045, .100, -.220], [.025, .125, -.120]],
-  [.63, [.045, .100, -.220], [.025, .125, -.120]],
+  [0, [.045, .160, -.310], [.025, .200, -.190]],
+  [.63, [.045, .160, -.310], [.025, .200, -.190]],
   // Weight follows the looking and reaching hand, while the seated hips stay.
-  [1.93, [.145, .045, -.135], [.075, .045, -.075]],
-  [2.45, [.130, .045, -.140], [.065, .045, -.075]],
+  [1.93, [.145, .150, -.275], [.075, .180, -.160]],
+  [2.45, [.130, .150, -.280], [.065, .180, -.160]],
 ];
 const PROTECTED_CHILD_BODY: readonly BodyKey[] = [
-  [0, [.075, -.100, .350], [.075, -.150, .130]],
-  [1.05, [.075, -.100, .350], [.075, -.150, .130]],
-  [1.76, [.085, -.100, .355], [.080, -.150, .135]],
+  [0, [.075, -.140, .460], [.435, -.230, .300]],
+  [1.05, [.075, -.140, .460], [.435, -.230, .300]],
+  [1.76, [.085, -.140, .465], [.440, -.230, .305]],
 ];
 
 function sampleBody(keys: readonly BodyKey[], time: number): BodyPerformance {
@@ -189,9 +197,11 @@ const THREAT_PARENT: readonly FaceKey[] = [
   [2.92, [.105, .83, -.120], [.009, -.003], .18, .65, .015, .94],
   // Head inclination is authored in world space: the chest's counter-turn
   // otherwise kept the face conspicuously upright over the approaching child.
-  [3.52, [.120, .78, -.170], [.008, -.006], .14, .68, 0, .86],
-  [4.22, [.145, .75, -.195], [.008, -.005], .18, .62, .015, .81],
-  [4.78, [.130, .75, -.180], [.009, -.003], .16, .64, .005, .83],
+  [3.52, [.120, .78, -.235], [.008, -.006], .14, .68, 0, .86],
+  [4.22, [.145, .75, -.275], [.008, -.005], .18, .62, .015, .81],
+  [4.78, [.130, .75, -.260], [.009, -.003], .16, .64, .005, .83],
+  [7.35, [.130, .75, -.260], [.009, -.003], .16, .64, .005, .83],
+  [9.30, [.130, .75, -.290], [.009, -.003], .16, .64, .005, .83],
 ];
 const THREAT_CHILD: readonly FaceKey[] = [
   [0, [-.025, -.52, .055], [-.018, .004], .48, 0, .08, .96],
@@ -201,35 +211,37 @@ const THREAT_CHILD: readonly FaceKey[] = [
   [1.82, [-.075, -.46, .045], [-.018, .010], .015, .83, 0, .95],
   [2.24, [-.040, -.61, .100], [-.016, .006], .025, .79, 0, .92],
   [2.92, [.015, -.66, .240], [-.016, .006], .035, .77, 0, .93],
-  [3.52, [.055, -.66, .285], [-.014, .003], .04, .76, 0, .88],
-  [3.70, [.055, -.66, .285], [-.014, .003], .04, .76, 0, .88],
-  [4.30, [.115, -.66, .330], [-.014, .002], .10, .65, 0, .82],
-  [4.78, [.100, -.66, .310], [-.014, .003], .10, .68, 0, .84],
+  [3.52, [.055, -.66, .360], [-.014, .003], .04, .76, 0, .88],
+  [3.70, [.055, -.66, .360], [-.014, .003], .04, .76, 0, .88],
+  [4.30, [.115, -.66, .440], [-.014, .002], .10, .65, 0, .82],
+  [4.78, [.100, -.66, .410], [-.014, .003], .10, .68, 0, .84],
+  [7.35, [.100, -.66, .410], [-.014, .003], .10, .68, 0, .84],
+  [9.30, [.100, -.66, .440], [-.014, .003], .10, .68, 0, .84],
 ];
 const STOP_PARENT: readonly FaceKey[] = [
-  [0, [.130, .75, -.180], [.009, -.003], .16, .64, .005, .83],
-  [.34, [.130, .75, -.180], [-.013, -.010], .08, .70, .025, .91],
-  [1.07, [.23, .51, -.035], [-.008, -.008], .025, .73, .01, .88],
+  [0, [.130, .75, -.290], [.009, -.003], .16, .64, .005, .83],
+  [.34, [.130, .75, -.290], [-.013, -.010], .08, .70, .025, .91],
+  [1.07, [.23, .51, -.080], [-.008, -.008], .025, .73, .01, .88],
 ];
 const STOP_CHILD: readonly FaceKey[] = [
-  [0, [.100, -.66, .310], [-.014, .003], .10, .68, 0, .84],
-  [.70, [.100, -.66, .310], [-.011, -.008], .02, .79, 0, .88],
-  [1.25, [.130, -.66, .290], [-.011, -.006], .02, .79, 0, .88],
+  [0, [.100, -.66, .440], [-.014, .003], .10, .68, 0, .84],
+  [.70, [.100, -.66, .440], [-.011, -.008], .02, .79, 0, .88],
+  [1.25, [.130, -.66, .420], [-.011, -.006], .02, .79, 0, .88],
 ];
 const RESPONSE_PARENT: readonly FaceKey[] = [
-  [0, [.23, .51, -.035], [-.008, -.008], .025, .73, .01, .88],
-  [.30, [.23, .51, -.035], [.018, .009], 0, .82, .055, 1.015],
-  [.98, [.015, .78, -.035], [.012, .004], 0, .82, .08, .98],
-  [1.64, [.015, .78, -.035], [.009, -.008], .065, .78, .035, .94],
-  [2.36, [.130, .75, -.180], [.009, -.003], .13, .69, .03, .85],
-  [2.66, [.155, .75, -.195], [.009, -.003], .17, .65, .06, .81],
-  [3.13, [.130, .75, -.180], [.009, -.003], .15, .68, .005, .84],
+  [0, [.23, .51, -.080], [-.008, -.008], .025, .73, .01, .88],
+  [.30, [.23, .51, -.080], [.018, .009], 0, .82, .055, 1.015],
+  [.98, [.015, .78, -.080], [.012, .004], 0, .82, .08, .98],
+  [1.64, [.015, .78, -.080], [.009, -.008], .065, .78, .035, .94],
+  [2.36, [.130, .75, -.290], [.009, -.003], .13, .69, .03, .85],
+  [2.66, [.155, .75, -.305], [.009, -.003], .17, .65, .06, .81],
+  [3.13, [.130, .75, -.290], [.009, -.003], .15, .68, .005, .84],
 ];
 const RESPONSE_CHILD: readonly FaceKey[] = [
-  [0, [.130, -.66, .290], [-.011, -.006], .02, .79, 0, .88],
-  [.99, [.130, -.66, .290], [-.018, .010], .02, .82, 0, .98],
-  [1.64, [.100, -.66, .310], [-.014, .003], .02, .82, 0, .94],
-  [3.64, [.100, -.66, .310], [-.014, .003], .09, .69, 0, .84],
+  [0, [.130, -.66, .420], [-.011, -.006], .02, .79, 0, .88],
+  [.99, [.130, -.66, .420], [-.018, .010], .02, .82, 0, .98],
+  [1.64, [.100, -.66, .440], [-.014, .003], .02, .82, 0, .94],
+  [3.64, [.100, -.66, .440], [-.014, .003], .09, .69, 0, .84],
 ];
 
 // These are coordinated face shapes, not values inferred from smile/worry.
@@ -390,8 +402,8 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
     // The child uncurls to find the parent's face before choosing the tuck.
     // It is a different head silhouette, not just a softer version of a frown.
     { actor: 'child', time: [6.30, 6.80, 7.10, 7.70], delta: { head: [-.22, -.17, -.12], gaze: [-.004, .007], waist: [-.022, -.008, -.018], chest: [-.030, -.010, -.014], worry: .04, lipPress: .04, browInner: [.06, .05], browOuter: [.07, .05], lids: .055 } },
-    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .085], gaze: [-.004, .003], waist: [.012, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
-    { actor: 'parent', time: [7.70, 8.30, 9.05, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, .032], chest: [-.006, 0, .028], worry: -.025, cheekRaise: .045, lipPress: -.06, mouthCorners: [.04, .04] } },
+    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .035], gaze: [-.004, .003], waist: [.012, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
+    { actor: 'parent', time: [7.70, 8.30, 9.05, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, -.020], chest: [-.006, 0, -.018], worry: -.025, cheekRaise: .045, lipPress: -.06, mouthCorners: [.04, .04] } },
     { actor: 'parent', time: [11.30, 12.05, 12.75, 14.10], delta: { head: [-.07, -.12, .020], gaze: [.008, .009], waist: [-.010, -.006, .008], chest: [-.015, -.010, .008], worry: .045, lids: .07, browOuter: [.09, .07] } },
     { actor: 'child', time: [12.00, 12.75, 13.40, 14.80], delta: { head: [-.035, -.035, .015], gaze: [-.004, .006], worry: .025, browInner: [.04, .03], lids: .045 } },
     { actor: 'parent', time: [14.05, 14.70, 15.30, 16.45], delta: { head: [.035, .035, -.025], gaze: [.004, -.004], aperture: .04, jawOpen: .045, worry: -.045, lipPress: -.12, cheekRaise: .07, mouthCorners: [.07, .06] } },
@@ -406,8 +418,8 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
   response: [
     { actor: 'parent', time: [4.25, 5.00, 5.65, 6.75], delta: { head: [.085, .055, -.085], gaze: [.004, -.003], waist: [.010, .004, .025], chest: [.013, .004, .025], aperture: .08, jawOpen: .09, lipPress: -.15, cheekRaise: .12, mouthCorners: [.10, .09], browInner: [-.10, -.09] } },
     { actor: 'child', time: [4.65, 5.35, 6.05, 6.90], delta: { head: [-.22, -.18, -.11], gaze: [-.004, .007], waist: [-.030, -.008, -.018], chest: [-.035, -.008, -.014], browInner: [.04, .03], browOuter: [.08, .06], lids: .06 } },
-    { actor: 'child', time: [6.40, 7.15, 7.70, 8.70], delta: { head: [.08, -.04, .085], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
-    { actor: 'parent', time: [6.50, 7.15, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, .035], chest: [-.010, 0, .030], cheekRaise: .045, mouthCorners: [.04, .04] } },
+    { actor: 'child', time: [6.40, 7.15, 7.70, 8.70], delta: { head: [.08, -.04, .035], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
+    { actor: 'parent', time: [6.50, 7.15, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, -.020], chest: [-.010, 0, -.018], cheekRaise: .045, mouthCorners: [.04, .04] } },
     { actor: 'parent', time: [9.20, 9.85, 10.65, 12.10], delta: { head: [-.055, -.08, .015], gaze: [.007, .009], waist: [-.010, -.004, .006], chest: [-.014, -.006, .006], worry: .035, lids: .045, browOuter: [.06, .05] } },
     { actor: 'child', time: [10.00, 10.60, 11.25, 12.65], delta: { head: [-.020, -.020, .018], gaze: [-.003, .005], browOuter: [.04, .07], lids: .035 } },
   ],
@@ -442,9 +454,9 @@ function continueActing(stage: ActingStage, time: number, parent: FacePerformanc
     addActingDelta(parent, parentBody, { worry: -.14, smile: .10, cheekRaise: .11, lipPress: -.20, mouthCorners: [.12, .11], browInner: [-.16, -.14], browOuter: [.09, .08], lids: .055 }, between(time, 4.25, 6.25));
     addActingDelta(child, childBody, { worry: -.10, smile: .10, cheekRaise: .10, lipPress: -.22, mouthCorners: [.10, .09], browInner: [-.16, -.15], browOuter: [.10, .09], lids: .02 }, between(time, 5.20, 7.45));
     // The unanswered request has a physical consequence: after meeting the
-    // adult's eyes, the child rests higher against the same supported hand.
-    addActingDelta(parent, parentBody, { head: [.025, .045, -.045], waist: [0, .004, .020], chest: [.005, .005, .018] }, between(time, 7.70, 9.00));
-    addActingDelta(child, childBody, { head: [-.11, -.07, .045], waist: [-.022, 0, .020], chest: [-.028, 0, .015] }, between(time, 7.80, 9.30));
+    // adult's eyes, the child chooses a lower, inward chest-supported rest.
+    addActingDelta(parent, parentBody, { head: [.025, .045, -.045], waist: [0, .004, -.020], chest: [.005, .005, -.018] }, between(time, 7.70, 9.00));
+    addActingDelta(child, childBody, { head: [-.11, -.07, .025], waist: [-.005, 0, .020], chest: [.050, 0, .020] }, between(time, 7.80, 9.30));
   }
   const quietStart = stage === 'response' ? 14 : 17;
   if (time > quietStart) quietAttention(stage, time - quietStart, parent, child, parentBody, childBody);
@@ -558,8 +570,8 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
         parent = sample(RESPONSE_PARENT, RESPONSE_PARENT_EXPRESSION, response); child = sample(RESPONSE_CHILD, RESPONSE_CHILD_EXPRESSION, response);
         // The held request keeps its exact table contact while the chest
         // returns toward the child after checking the unresponsive world.
-        parentBody = mixBody(parentBody, sampleBody(THREAT_PARENT_BODY, 5), between(response, 1.02, 2.72) * .68);
-        childBody = mixBody(childBody, sampleBody(THREAT_CHILD_BODY, 5), between(response, 1.64, 3.64) * .40);
+        parentBody = mixBody(parentBody, sampleBody(THREAT_PARENT_BODY, 10), between(response, 1.02, 2.72) * .68);
+        childBody = mixBody(childBody, sampleBody(THREAT_CHILD_BODY, 10), between(response, 1.64, 3.64) * .40);
       }
       // A request never cancels a blink already in progress on the chapter
       // clock; its own reaction blink can only add to that held expression.

@@ -249,11 +249,11 @@ test('the shelter settles through separate exhales and carries continuously into
     assert.equal(current.childReceive, 1);
     assert.equal(current.closeness, 1);
   }
-  const requestStarts = pose(3, 0);
-  assert.deepEqual(requestStarts.parent, held.parent);
-  assert.deepEqual(requestStarts.child, held.child);
-  assert.deepEqual(requestStarts.parentBody, held.parentBody);
-  assert.deepEqual(requestStarts.childBody, held.childBody);
+  const requestStarts = pose(3, 0), chosenRest = pose(2, 10);
+  assert.deepEqual(requestStarts.parent, chosenRest.parent);
+  assert.deepEqual(requestStarts.child, chosenRest.child);
+  assert.deepEqual(requestStarts.parentBody, chosenRest.parentBody);
+  assert.deepEqual(requestStarts.childBody, chosenRest.childBody);
 });
 
 test('useful work gets shared attention while recognition precedes the protective move', () => {

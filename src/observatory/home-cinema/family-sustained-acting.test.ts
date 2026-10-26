@@ -58,6 +58,51 @@ function clothClearance(cloth: Mesh, world: THREE.Vector3) {
   assert.ok(Number.isFinite(nearest)); return nearest * (crossings % 2 ? 1 : -1);
 }
 
+// A tilted cheek can sit below fingers on the opposite shoulder without
+// approaching them. Measure actual triangles rather than a global Y bound.
+// Oriented skin winding rejects penetration despite the real eye/mouth holes;
+// exposed corneal/oral triangles still contribute to minimum surface distance.
+function faceClearanceWitness(face: THREE.Object3D) {
+  const skinNames = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum']);
+  const liningNames = new Set(['Almond sclera following the face', 'Small changing smile aperture', 'A glimpse of the upper teeth']);
+  const inverse = face.matrixWorld.clone().invert(), transform = new THREE.Matrix4();
+  const surfaces: { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; skin: boolean }[] = [];
+  face.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || !object.visible || (!skinNames.has(object.name) && !liningNames.has(object.name))) return;
+    const positions = object.geometry.attributes.position, index = object.geometry.index!;
+    transform.multiplyMatrices(inverse, object.matrixWorld);
+    for (let offset = 0; offset < index.count; offset += 3) {
+      const a = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset)).applyMatrix4(transform);
+      const b = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset + 1)).applyMatrix4(transform);
+      const c = new THREE.Vector3().fromBufferAttribute(positions, index.getX(offset + 2)).applyMatrix4(transform);
+      if (new THREE.Triangle(a, b, c).getArea() > 1e-12) surfaces.push({ a, b, c, skin: skinNames.has(object.name) });
+    }
+  });
+  const triangle = new THREE.Triangle(), closest = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cross = new THREE.Vector3();
+  const local = (point: THREE.Vector3) => {
+    let distance = Infinity, angle = 0;
+    for (const surface of surfaces) {
+      triangle.set(surface.a, surface.b, surface.c).closestPointToPoint(point, closest);
+      distance = Math.min(distance, point.distanceTo(closest));
+      if (!surface.skin) continue;
+      a.copy(surface.a).sub(point); b.copy(surface.b).sub(point); c.copy(surface.c).sub(point);
+      const la = a.length(), lb = b.length(), lc = c.length();
+      angle += 2 * Math.atan2(a.dot(cross.crossVectors(b, c)), la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb);
+    }
+    const winding = Math.abs(angle / (4 * Math.PI));
+    assert.ok(Number.isFinite(distance) && Number.isFinite(winding));
+    return { winding, clearance: distance * (winding > .5 ? 1 : -1) };
+  };
+  assert.ok(local(new THREE.Vector3()).winding > .85, 'the facial origin remains inside its actual skin shell');
+  for (const point of [[-.55, 0, 0], [.55, 0, 0], [0, 0, -.55], [0, 0, .55], [0, -.55, 0]]) {
+    assert.ok(local(new THREE.Vector3(...point as [number, number, number])).winding < .10, 'independent exterior probes calibrate the open-skin winding');
+  }
+  const scale = new THREE.Vector3(); face.getWorldScale(scale);
+  // Minimum scale is conservative if a later character acquires nonuniform scale.
+  const worldScale = Math.min(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+  return (point: THREE.Vector3) => local(point.clone().applyMatrix4(inverse)).clearance * worldScale;
+}
+
 test('the new finite heart is revealed under the actual graphite point and survives every later chapter', t => {
   const family = makeFamily(); t.after(() => dispose(family));
   const ink = mesh(family.group, 'One new heart · revealed by the actual pencil tip'), paper = mesh(family.group, 'Child’s drawing · the enduring hero object');
@@ -94,14 +139,11 @@ test('the new finite heart is revealed under the actual graphite point and survi
 test('late body attention keeps both real palms on cloth, fingertips clear, and the request fingertip on glass', t => {
   const family = makeFamily(); t.after(() => dispose(family));
   const contacts = [
-    { hand: named(family.group, 'Parent · protective right hand'), receiver: named(family.group, 'Child · protective palm contact'), cloth: mesh(family.group, 'Child · knitted sea-glass sweater'), palmClearance: .018, face: mesh(family.group, 'Continuous softly colored cheek, jaw and chin sculpture') },
-    { hand: named(family.group, 'Child · left hand'), receiver: named(family.group, 'Parent · child palm contact'), cloth: mesh(family.group, 'Parent · shaped ochre cardigan'), palmClearance: .012, face: mesh(family.group, 'Continuous softly colored cheek, jaw and chin sculpture') },
+    { hand: named(family.group, 'Parent · protective right hand'), receiver: named(family.group, 'Child · protective palm contact'), cloth: mesh(family.group, 'Child · knitted sea-glass sweater'), palmClearance: .018, face: named(family.group, 'Child · face and eye line') },
+    { hand: named(family.group, 'Child · left hand'), receiver: named(family.group, 'Parent · child palm contact'), cloth: mesh(family.group, 'Parent · shaped ochre cardigan'), palmClearance: .012, face: named(family.group, 'Parent · face and eye line') },
   ];
   const tablet = named(family.group, 'Family tablet · request interface'), icon = mesh(tablet, 'Stop request square · physical tap target'), requestIndex = mesh(named(family.group, 'Parent · resting left hand'), 'Index finger');
   icon.geometry.computeBoundingBox(); const iconTop = icon.position.y + icon.geometry.boundingBox!.max.y;
-  const childFace = mesh(named(family.group, 'Child · face and eye line'), 'Continuous softly colored cheek, jaw and chin sculpture');
-  const parentFace = mesh(named(family.group, 'Parent · face and eye line'), 'Continuous softly colored cheek, jaw and chin sculpture');
-  contacts[0].face = childFace; contacts[1].face = parentFace;
   for (const [chapter, elapsed, requestElapsed] of [[2, 6.35, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [2, 9.0, 0], [2, 13.0, 0], [2, 22.2, 0], [3, 6.95, 0], [3, 11.1, 0], [3, 31.7, 0], [3, 44.3, 1.5], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], [3, 60, 17.2]]) {
     pose(family, chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed });
     for (const { hand, receiver, cloth, palmClearance, face } of contacts) {
@@ -110,14 +152,11 @@ test('late body attention keeps both real palms on cloth, fingertips clear, and 
       assert.ok(new THREE.Vector3(0, -.023, .075).applyMatrix4(hand.matrixWorld).distanceTo(point) < 2e-6);
       assert.ok(Math.abs(clothClearance(cloth, point)) < 2e-6, 'receiver is still on real deformed cloth triangles');
       assert.ok(clothClearance(cloth, palm.getWorldPosition(new THREE.Vector3())) < -palmClearance);
-      const facePositions = face.geometry.attributes.position, surfacePoint = new THREE.Vector3(); let faceBottom = Infinity;
-      for (let vertex = 0; vertex < facePositions.count; vertex++) faceBottom = Math.min(faceBottom, surfacePoint.fromBufferAttribute(facePositions, vertex).applyMatrix4(face.matrixWorld).y);
+      const faceClearance = faceClearanceWitness(face);
       for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
         const tip = tubeTip(mesh(hand, name));
         assert.ok(clothClearance(cloth, tip) < -.002, 'late real fingertips remain at least 2mm outside the receiving cloth');
-        // Being 25mm below the lowest actual face vertex is a conservative
-        // geometric separation proof, independent of a head anchor or sphere.
-        assert.ok(tip.y < faceBottom - .025, 'late protective fingers remain at least 25mm below actual face triangles');
+        assert.ok(faceClearance(tip) < -.025, `late ${hand.name} ${name} remains outside actual face triangles by at least 25mm at chapter ${chapter}, t=${elapsed}`);
       }
     }
     if (chapter === 3) {

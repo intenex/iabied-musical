@@ -350,6 +350,86 @@ test('the protective palms remain on the receiving person as both chests lean an
   }
 });
 
+test('the chosen rest lowers the actual temple toward the parent cloth and folds the supporting elbow', t => {
+  const family = makeFamily(); t.after(() => disposeFamily(family));
+  const childFace = named(family.group, 'Child · face and eye line'), parentFace = named(family.group, 'Parent · face and eye line');
+  const skin = meshNamed(childFace, 'Continuous softly colored cheek, jaw and chin sculpture');
+  const cardigan = meshNamed(family.group, 'Parent · shaped ochre cardigan'), sleeve = meshNamed(family.group, 'Parent · right sleeve');
+  const reference = new THREE.Vector3(-.23, .06, .06), point = new THREE.Vector3();
+  function temple() {
+    const positions = skin.geometry.attributes.position, surface = new THREE.Vector3(); let nearest = Infinity;
+    for (let vertex = 0; vertex < positions.count; vertex++) {
+      point.fromBufferAttribute(positions, vertex);
+      const distance = point.distanceToSquared(reference);
+      if (distance < nearest) { nearest = distance; surface.copy(point); }
+    }
+    return surface.applyMatrix4(skin.matrixWorld);
+  }
+  function checkRest(chapter: number, looking: number, resting: number, requestStarted = 0) {
+    pose(family, chapter, looking, { stopRequested: requestStarted > 0, requestElapsed: requestStarted > 0 ? looking - requestStarted : 0 });
+    const up = temple(), beforeGap = -clothClearance(cardigan, up);
+    pose(family, chapter, resting, { stopRequested: requestStarted > 0, requestElapsed: requestStarted > 0 ? resting - requestStarted : 0 });
+    const down = temple(), afterGap = -clothClearance(cardigan, down);
+    assert.ok(down.y < up.y - .03, 'the rest belongs to a visibly lower ribcage/head silhouette after the look-up');
+    assert.ok(afterGap < beforeGap - .08 && afterGap < .20, 'actual temple skin approaches the actual upper cardigan, not just a named head anchor');
+    assert.ok(afterGap >= 0, 'the temple does not penetrate the parent cloth');
+
+    const positions = sleeve.geometry.attributes.position, uv = sleeve.geometry.attributes.uv, elbow = new THREE.Vector3(); let count = 0;
+    for (let vertex = 0; vertex < positions.count; vertex++) if (Math.abs(uv.getY(vertex) - .5) < 1e-7 && uv.getX(vertex) < 1 - 1e-7) {
+      elbow.add(point.fromBufferAttribute(positions, vertex)); count++;
+    }
+    assert.ok(count >= 8); elbow.divideScalar(count).applyMatrix4(sleeve.matrixWorld);
+    const shoulder = sleeveEnd(sleeve, 0), wrist = sleeveEnd(sleeve, 1);
+    assert.ok(Math.abs(elbow.x - shoulder.x) < .32, 'the upper arm bends beside the torso instead of reaching half a meter sideways');
+    assert.ok(elbow.y < Math.min(shoulder.y, wrist.y) - .20, 'the real sleeve middle has a low supporting elbow');
+    assert.ok(shoulder.distanceTo(wrist) < 1.05, 'body convergence shortens the actual protective sleeve span');
+
+  }
+  checkRest(2, 6.95, 10);
+  checkRest(3, 48.5, 52.8, 42.8);
+});
+
+test('all referenced child forehead and head vertices clear the parent through the settle and late quiet response', t => {
+  const family = makeFamily(); t.after(() => disposeFamily(family));
+  const parentFace = named(family.group, 'Parent · face and eye line'), childFace = named(family.group, 'Child · face and eye line');
+  const childSkin = meshNamed(childFace, 'Continuous softly colored cheek, jaw and chin sculpture'), positions = childSkin.geometry.attributes.position;
+  const referenced = new Set<number>(Array.from(childSkin.geometry.index!.array));
+  const point = new THREE.Vector3(), local = new THREE.Vector3(), inverse = new THREE.Matrix4(), transform = new THREE.Matrix4();
+  const directions: THREE.Vector3[] = [];
+  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) directions.push(new THREE.Vector3(x, y, z).normalize());
+  const surfaceNames = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum', 'Almond sclera following the face', 'Small changing smile aperture', 'A glimpse of the upper teeth']);
+  const poses = [[2, 5.2, 0], [2, 6.95, 0], [2, 8.4, 0], [2, 9.3, 0], [2, 10, 0], [2, 22.2, 0], [3, 5.8, 0], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], [3, 60, 17.2], [3, 64.7, 21.9], [3, 65.5, 22.7], [3, 66.3, 23.5], [3, 92.8, 50], [3, 238, 36.7], [3, 238.7, 37.4], [3, 239.4, 38.1],
+    // Lead, overlap and follow-through of each of the four quiet thoughts,
+    // with independently phased global-clock breathing still active.
+    ...[16.1, 17.2, 18.1, 29.8, 30.9, 31.8, 46, 47.1, 48, 60.9, 62, 62.9].map(response => [3, 42.8 + response, response])];
+  for (const [chapter, elapsed, requestElapsed] of poses) {
+    pose(family, chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed });
+    const parentClearance = faceClearanceWitness(parentFace);
+    inverse.copy(parentFace.matrixWorld).invert();
+    const support = directions.map(() => -Infinity);
+    parentFace.traverse(object => {
+      if (!(object instanceof THREE.Mesh) || !object.visible || !surfaceNames.has(object.name)) return;
+      transform.multiplyMatrices(inverse, object.matrixWorld);
+      const parentPositions = object.geometry.attributes.position;
+      for (let vertex = 0; vertex < parentPositions.count; vertex++) {
+        local.fromBufferAttribute(parentPositions, vertex).applyMatrix4(transform);
+        directions.forEach((direction, index) => { support[index] = Math.max(support[index], local.dot(direction)); });
+      }
+    });
+    // Each support plane contains every actual parent triangle, so a point
+    // beyond it by 10mm is provably clear. Every remaining referenced child
+    // vertex uses calibrated winding and exact triangle distance: no stride,
+    // anatomical-X filter or assumed ellipsoid can omit the upper forehead.
+    for (const vertex of referenced) {
+      point.fromBufferAttribute(positions, vertex).applyMatrix4(childSkin.matrixWorld);
+      local.copy(point).applyMatrix4(inverse);
+      if (directions.some((direction, index) => local.dot(direction) - support[index] > .010)) continue;
+      const gap = parentClearance(point);
+      assert.ok(gap < -.008, `head clearance at chapter=${chapter}, t=${elapsed}, request=${requestElapsed}, child vertex=${vertex}, signed gap=${gap}`);
+    }
+  }
+});
+
 test('all body, face and sleeve geometry stays finite and retains its resources across the complete story', t => {
   const family = makeFamily(); t.after(() => disposeFamily(family));
   const objects: THREE.Object3D[] = [], meshes: Mesh[] = [];

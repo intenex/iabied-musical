@@ -509,7 +509,11 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   const receivingContact = new THREE.Object3D();
   receivingContact.name = child ? 'Child · protective palm contact' : 'Parent · child palm contact';
   const contactX = child ? .20 : .235, contactY = child ? 1.425 : 1.54;
-  const desiredContact = new THREE.Vector3(contactX, contactY, clothFront(child, contactX, contactY));
+  // The adult's supporting palm belongs on the far outer BACK shoulder. A
+  // front-quarter receiver pulls the whole forearm through the child's collar
+  // once the ribcage folds inward. Still bind to actual cloth triangles below.
+  const contactDepth = clothFront(child, contactX, contactY);
+  const desiredContact = new THREE.Vector3(contactX, contactY, contactDepth - (child ? .15 : 0));
   const receivingIndices = [0, 0, 0], receivingWeights = new THREE.Vector3();
   const receivingTriangle = new THREE.Triangle(), contactSurface = new THREE.Vector3(), contactBarycentric = new THREE.Vector3();
   const contactA = new THREE.Vector3(), contactB = new THREE.Vector3(), contactC = new THREE.Vector3();
@@ -825,12 +829,12 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     pRightHand.rotateX(-.72 * offeringArc);
     // Keep a little release after arrival: fully curled fingertips otherwise
     // press through the convex shoulder while the palm itself stays in place.
-    protectiveHand.open(lerp(.35 * parentOffer, 1, offeringArc * offeringArc));
+    protectiveHand.open(lerp(.75 * parentOffer, 1, offeringArc * offeringArc));
     parent.point(parent.rightShoulder.position, shoulder);
     // The upper arm falls into a soft elbow in the gap, then the forearm
     // returns behind the child to the receiving shoulder. The former high
     // guide held the whole span almost level, like a rigid bar behind the head.
-    parent.point(local.set(lerp(.54, .73, parentOffer), lerp(1.34, 1.50 - .045 * comfortSettle, parentOffer), lerp(.39, -.015, parentOffer)), elbow);
+    parent.point(local.set(lerp(.54, .45, parentOffer), lerp(1.34, 1.45 - .045 * comfortSettle, parentOffer), lerp(.39, -.320, parentOffer)), elbow);
     parentRight.set(shoulder, elbow, pRightWrist, parentOffer);
 
     parent.contact(receivingPoint); parent.contactOrientation(contactQuaternion, seekingFingerDirection);
