@@ -7,5 +7,7 @@ How to measure without rendering: `…/scratchpad/mvtalk-stats.mts <hero.ts> pub
 ## RESUME HERE
 - Worktree `out/wt-mv-talk` (:5298), branch `next-mv-talk`.
 - **No. 04 (done, landing):** gh-voice.ts `accent()`; head 17.7 -> 7.0 mrad/f, jolt 20.9 -> 7.0; laugh throw 0.27 -> 0.45 s; intro `STARTLE` eased. See 04.md.
-- **No. 09 (in progress):** qz-perform.ts `ACTING.stroke`: the antic was a half sine starting at full speed, handing over to a 0.15 s dip mid-swing; now min-jerk legs (rise from rest, pause, dip over 0.34 s, back over 0.45 s): nod 17 -> 9-10.5 mrad/f, jolt 10 -> 2.7. Next: render a talking shot (v1 44-47 skeptic, 46-51 hostess) both aspects, clip pair `09-talk`.
+- **No. 09 (done):** qz-perform.ts `ACTING.stroke`: the antic was a half sine starting at full speed, handing over to a 0.15 s dip mid-swing; now min-jerk legs (rise from rest, pause, dip over 0.34 s, back over 0.45 s): nod 17 -> 9-10.5 mrad/f, jolt 10 -> 2.7; on screen (close-up track) 1.84 -> 1.12 px/f (16:9), 1.90 -> 1.04 (9:16). See 09.md.
+- **No. 16 (checked, already eased):** al-people.ts `performAt` (phrase lift and accents on min-jerk `sstepM`): head peak 4.6-6.0 mrad/f, jolt 3-6 over the intro and ch1 lines; no change.
+- On-screen measure: `/opt/homebrew/bin/python3.14 …/scratchpad/mvtalk-track.py <mp4> <ss> <dur> <w:h:x:y>` (phase correlation of a face crop: px a frame, jolt px/f2; pick a crop with no arm crossing it).
 - Next films: No. 16 (`al-people*.ts`), No. 15 (`gd-figures.ts`), No. 10 (`sd-people.ts`), then `git grep` for other talkers.
