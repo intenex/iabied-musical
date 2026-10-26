@@ -51,8 +51,10 @@ const CUT_LEAD = 0.34;
 /** the pilaster's depth off the south wall (wl-hall: the shallow pilasters between the south windows); the sampler
  * hangs on its face, the label on the wall beside it */
 const PILASTER = 0.08;
-/** P1's opening: the camera this far out from the sampler (m, across the hall), offset along the wall and up, aiming a little above the frame */
-const OPEN = { d: 9.6, d9: 3.6, dx: 0.0, dy: 0.05, ty: 0.25, ty9: 0.12 };
+/** P1's opening: the camera this far out from the sampler (m, across the hall), offset along the wall and up, aiming a little above the frame
+ * (window 4: 9:16 opens nearer, d9 2.2 (was 3.6), the sampler about three quarters of the tall frame's width, aimed at
+ * its middle (ty9 0, was 0.12) so it sits clear above the read-along; it opened as a small square on a bare wall) */
+const OPEN = { d: 9.6, d9: 2.2, dx: 0.0, dy: 0.05, ty: 0.25, ty9: 0.0 };
 /** a word's crosses are worked over its sung length, within these bounds (s) */
 const WORD_MIN = 0.28;
 const WORD_MAX = 0.9;
