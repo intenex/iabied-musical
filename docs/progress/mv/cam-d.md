@@ -7,9 +7,10 @@ px/frame; calm under ~25. Scratch (gitignored): `out/wt-mv-cam-d/out/camd/` (the
 helpers `camd-whole.sh <id> <tag>`, `camd-probe.sh <id> <tag> <from> <to>`, `camd-clips.sh <NN> <id> <slug> <list>`).
 
 ## RESUME HERE
-- 2026-10-26 06:25 UTC: No. 16 (v2's four moves rest on their cuts) and No. 15 (R5's reframe slowed) fixed on the
-  branch, probed, tsc clean; the No. 16 clip pair rendering; No. 09 (`quiz-3d`) whole-film probe running. Next: land
-  16 and 15 on main (each its own commit), then 09's list, then 04 (`gohard-3d`).
+- 2026-10-26 06:40 UTC: **landed on main:** e13df53d (No. 16 v2 `CAM_SPAN`, `PASS_PUSH`, `DOWN_DROP`), 0e834e56 (No. 15
+  `R5_MOVE`); clip pairs `16-cam`, `15-cam`. **On the branch, probing:** No. 09 bonus B2's tilt (`B2_AIM`) and v3 A's
+  creep (`A_CREEP` 0), probe `out/camd/09b{L,P}.txt` (85.5-112). **Running:** No. 04 (`gohard-3d`) whole-film probe ->
+  `out/camd/04{L,P}.txt`. Next: check 09b, frames + clip `09-cam2` (106.5-111.5 L), land 09; then 04's list.
 - Lesson: an edit anywhere in the worktree reloads the render page and kills a render in flight (batch edits, then
   render); probes survive reloads (they reopen).
 
