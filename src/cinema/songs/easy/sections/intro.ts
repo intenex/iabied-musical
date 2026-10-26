@@ -86,6 +86,12 @@ const DETAILS_CHIP_AT = 8.75;
  * line ran over the DEPARTS digits and its unsung words were grey on grey)
  */
 const LINE1_LEFT = { x: 0.25, width: 0.42, place: 0.86, until: 1.5 };
+/**
+ * every line the intro draws that arrived before the cut to the drift shot (WHEN_END) has gone by that cut (the kit's
+ * LyricLook.goneBy, 7d846aa5): the first line ("...you can't know") used to fade over the drift's board 7.2-7.7, under
+ * the kit's 0.7 s linger after its last word (mv-cam-e, 2026-10-26)
+ */
+const LINE1_GONE_BY = WHEN_END;
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -488,12 +494,13 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the last beat is a bone flap filling the frame: verse 1's first line arrives in ink on it
     const bone = t > T.end - 0.45;
-    if (!P && t < T.know + LINE1_LEFT.until) return { font: 'serif', theme: 'night', place: LINE1_LEFT.place, x: LINE1_LEFT.x, width: LINE1_LEFT.width, scale: 1.05 };
+    if (!P && t < T.know + LINE1_LEFT.until) return { font: 'serif', theme: 'night', place: LINE1_LEFT.place, x: LINE1_LEFT.x, width: LINE1_LEFT.width, scale: 1.05, goneBy: LINE1_GONE_BY };
     return {
       font: 'serif',
       theme: bone ? 'paper' : 'night',
       place: sh === 'slam' ? (P ? 0.88 : 0.94) : P ? 0.8 : 0.84,
       scale: sh === 'slam' ? (P ? 1.2 : 1.25) : P ? 1.05 : 1.05,
+      goneBy: LINE1_GONE_BY,
     };
   },
 };
