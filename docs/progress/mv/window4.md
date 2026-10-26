@@ -21,5 +21,7 @@ The user (2026-10-26 ~05:00 UTC): after the 05:20 reset, use the usage as fast a
 | mv-19f | No. 19 (back of the cloth 143-148; 9:16 alone reveal 161-163; sampler 218-221) | 5266 |
 | mv-10s | No. 10 (SIX EEN light-writing 160.3 9:16; S8a close 99.7) | 5254 |
 | mv-01s | No. 01 (the pre-chorus crane 115/178 px/f; ch2 pull-back/push) | 5272 |
-| mv-cam-a | whole-film camera probe + fixes: Nos. 02, 03, 05, 06, 07 | 5286 |
+| mv-cam-a | whole-film camera probe + fixes: Nos. 07, 05, 06 | 5286 |
+| mv-cam-c | whole-film camera probe + fixes (camera only): Nos. 14, 12, 02, 03 | 5287 |
+| mv-cam-d | whole-film camera probe + fixes (camera only): Nos. 16, 15, 09, 04 | 5289 |
 | mv-cam-b | whole-film camera probe + fixes: Nos. 11, 13, 17, 18 | 5288 |
