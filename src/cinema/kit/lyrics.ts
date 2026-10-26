@@ -152,6 +152,10 @@ const UNSUNG: Record<LyricTheme, { ink: string; rim?: string }> = {
 /** the unsung words' rim (UNSUNG.rim): its blur and its drop below the letters, as fractions of the type size
  * (resolution-independent: scaled with the HUD), and how many times it's laid (each pass darkens it near the letters) */
 const UNSUNG_RIM = { blur: 0.14, drop: 0.03, passes: 2 };
+/** the word being sung: how far its letters not yet swept are lifted from the unsung ink toward the sung colour (0..1),
+ * so a line steps sung > being sung > unsung (the director, 2026-10-26: with the raised unsung ink the current word no
+ * longer stood out). Its onset flash (the chromatic split) is drawn over the unsung ink too. */
+const CURRENT_LIFT = 0.4;
 
 interface Palette {
   /** fill at the sweep edge */
@@ -1360,18 +1364,6 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       c.translate(cx0, ry);
       c.scale(sc, sc);
       c.translate(-cx0, -ry);
-      // chromatic split converging on the onset
-      if (pop > 0.05 && !quiet && !plain(pal)) {
-        const d = pop * size * 0.09 * popK;
-        c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
-        c.globalAlpha = alphaIn * pop * 0.8;
-        c.fillStyle = pal.fringeA;
-        c.fillText(rw.text, x - d, ry);
-        c.fillStyle = pal.fringeB;
-        c.fillText(rw.text, x + d, ry);
-        c.globalCompositeOperation = 'source-over';
-        c.globalAlpha = alphaIn;
-      }
       // depth: display type is extruded (a stack of offset copies), serif gets a soft drop
       const deep = font.family === 'Big Shoulders Display' && !quiet && !plain(pal);
       if (deep) {
@@ -1396,6 +1388,25 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.shadowColor = 'rgba(0,0,0,0)';
         c.shadowBlur = 0;
         c.shadowOffsetY = 0;
+      }
+      // the word being sung: its letters not yet swept are lifted toward the sung colour (CURRENT_LIFT)
+      if (isCur && fill < 1 && !quiet) {
+        c.globalAlpha = alphaIn * CURRENT_LIFT;
+        c.fillStyle = pal.lit;
+        c.fillText(rw.text, x, ry);
+        c.globalAlpha = alphaIn;
+      }
+      // chromatic split converging on the onset (over the unsung ink, so the word flashes as it starts)
+      if (pop > 0.05 && !quiet && !plain(pal)) {
+        const d = pop * size * 0.09 * popK;
+        c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
+        c.globalAlpha = alphaIn * pop * 0.8;
+        c.fillStyle = pal.fringeA;
+        c.fillText(rw.text, x - d, ry);
+        c.fillStyle = pal.fringeB;
+        c.fillText(rw.text, x + d, ry);
+        c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = alphaIn;
       }
       // sung part: karaoke fill sweeping through the word, hot at the leading edge
       if (fill > 0) {
