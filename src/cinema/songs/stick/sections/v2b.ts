@@ -97,6 +97,9 @@ const WORLD_SQUARE = 11;
 const CRANE_PITCH = 1.15;
 const CRANE_D0 = { l: 1.9, p: 1.75 };
 const CRANE_RISE = { l: 1.7, p: 1.45 };
+/** W: the rise lands this long after "stage" ends, at rest just before the cut to chorus 2 (round 3, mv-08g: 0.3 ran
+ *  past the cut, so the crane was still moving when the chessboard cut in) */
+const W_RISE_END = 0.15;
 /** W: as builder D's final overhead: the night-tinted overhead fill, the faint rulings, the board's checker, bloom cut */
 const SKY_FILL = 0.5;
 const BOARD_LINES = 0.42;
@@ -333,8 +336,8 @@ const section: CinemaSection = {
         // the same framing, the square now the beach's lit circle; then rising
         const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
         const d0 = CRANE_D0[k] * (WORLD_SQUARE / 0.5);
-        // rising from rest (the "now" framing above was still), easing out into the next section
-        const u = easeIO(seg(t, T.world - W_LEAD, T.stageEnd + 0.3), 1.7, 1.4);
+        // rising from rest (the "now" framing above was still), easing out to rest before the next section
+        const u = easeIO(seg(t, T.world - W_LEAD, T.stageEnd + W_RISE_END), 1.7, 1.4);
         const fire = new THREE.Vector3(0, 0, 0);
         pos = fire.clone().addScaledVector(dir, d0 * lerp(1, CRANE_RISE[k], u));
         tgt = fire;

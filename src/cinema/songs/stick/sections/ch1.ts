@@ -83,6 +83,9 @@ const S2_CAM = {
   land: { pos: new THREE.Vector3(7.4, 1.3, -1.4), tgt: new THREE.Vector3(0.6, 1.5, -4.4), fov: 38 },
   port: { pos: new THREE.Vector3(8.2, 1.45, -1.0), tgt: new THREE.Vector3(2.4, 1.8, -4.2), fov: 52 },
 };
+/** S2: the camera's slow creep over the shot (m), eased from rest on the cut to rest before the next (round 3,
+ *  mv-08g: a linear creep started and ended moving and never rested, 1.5 px/frame all shot) */
+const S2_CREEP = new THREE.Vector3(-0.8, 0.1, 0.3);
 /** S3: the camera on the shore line (looking -x: the sea is frame right), the warriors behind him, the inland dark */
 const S3_CAM = { land: new THREE.Vector3(5.0, 1.25, -4.2), port: new THREE.Vector3(6.2, 1.35, -3.6) };
 const S3_PLACES = {
@@ -271,7 +274,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'S2') {
       // along the shore; the second line drops in from the inland dark, high on the left
       const C = P ? S2_CAM.port : S2_CAM.land;
-      cam = C.pos.clone().add(new THREE.Vector3(-0.8, 0.1, 0.3).multiplyScalar(seg(t, sp.t0, sp.t1)));
+      cam = C.pos.clone().addScaledVector(S2_CREEP, minJerk(seg(t, sp.t0, sp.t1)));
       cam.add(dip(t, stickArrival(strike2), IMPACT_DIP));
       cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.014, focus: cam.distanceTo(W_AT_S2.w2) });
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT_S2[k], cam, sea(W_AT_S2[k]), { unInk: k === 'w1' ? 1 : k === 'w2' ? un2 : 0 });
