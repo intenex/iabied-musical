@@ -165,13 +165,17 @@ const CURRENT_LIFT = 0.4;
  * words within the width), the kit takes the one with the least
  *     (longest row / the even row width) + the cost of each break,
  * where a break after a sentence's end (. ! ? …) is free, after a clause (, ; : —) costs WRAP.clause, anywhere
- * else WRAP.plain, plus WRAP.lean after a word that leans on the next one (WRAP_LEAN: "a", "of", "the", "my"...).
- * So a break at a comma wins over an even mid-phrase break while its longest row is under ~30 % longer than the even width (the even mid-phrase break's plus 0.3).
+ * else WRAP.plain, plus WRAP.lean after a word that leans on the next one (WRAP_LEAN: "a", "of", "the", "my"...),
+ * plus WRAP.lone for each row of a single word (in a line of three or more).
+ * So a break at a comma or a sentence's end wins over an even mid-phrase break while its longest row is under ~55 %
+ * longer than the even width ("Some of you built me a little church, / I didn't even ask", not "...a little /
+ * church, ..."). Tuned over every sung line of all 19 films in both aspects (tools/mvqa/kit3/wrapsim.py replays a
+ * wraps.mts dump with other costs): one-word rows went from 173 to 3 (lines too narrow for any other break).
  * `balance: false` brings back the greedy wrap.
  */
-const WRAP = { balance: true, plain: 0.35, clause: 0.05, lean: 0.25 };
+const WRAP = { balance: true, plain: 0.62, clause: 0.05, lean: 0.25, lone: 0.5 };
 /** words that lean on the next one: a row shouldn't end on them (WRAP.lean) */
-const WRAP_LEAN = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i']);
+const WRAP_LEAN = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i', 'no', 'some', 'every', 'each', 'these', 'those']);
 
 interface Palette {
   /** fill at the sweep edge */
@@ -354,7 +358,7 @@ function wrapStarts(ws: number[], raw: string[], space: number, maxW: number): n
     if (left === 1) {
       const w = rowW(start, n);
       if (n - start > 1 && w > maxW) return;
-      const s = Math.max(longest, w) / even + pen;
+      const s = Math.max(longest, w) / even + pen + (n - start === 1 && n >= 3 ? WRAP.lone : 0);
       if (s < bestS - 1e-9) {
         bestS = s;
         best = [...cur];
@@ -365,7 +369,7 @@ function wrapStarts(ws: number[], raw: string[], space: number, maxW: number): n
       const w = rowW(start, e);
       if (e - start > 1 && w > maxW) break;
       cur.push(e);
-      rec(e, left - 1, Math.max(longest, w), pen + cost(e));
+      rec(e, left - 1, Math.max(longest, w), pen + cost(e) + (e - start === 1 && n >= 3 ? WRAP.lone : 0));
       cur.pop();
     }
   };

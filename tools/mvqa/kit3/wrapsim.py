@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """mv-kit3: replay the read-along's wraps offline from a wraps.mts dump (exact word widths): the greedy wrap vs the kit's
 balanced wrap (WRAP in kit/lyrics.ts), with costs you can vary. Prints every line whose rows differ, flags lone words.
-usage: wrapsim.py <dump.jsonl>... [--plain 0.35 --clause 0.05 --lean 0.25] [--all]"""
+usage: wrapsim.py <dump.jsonl>... [--plain 0.62 --clause 0.05 --lean 0.25 --lone 0.5] [--all]"""
 import json, re, sys
 args = sys.argv[1:]
 opt = lambda k, d: float(args[args.index(k) + 1]) if k in args else d
-PLAIN, CLAUSE, LEAN = opt('--plain', 0.35), opt('--clause', 0.05), opt('--lean', 0.25)
+PLAIN, CLAUSE, LEAN, LONE = opt('--plain', 0.62), opt('--clause', 0.05), opt('--lean', 0.25), opt('--lone', 0.5)
 files = [a for a in args if a.endswith('.jsonl')]
-LEANW = {'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i'}
+LEANW = {'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i', 'no', 'some', 'every', 'each', 'these', 'those'}
 def greedy(ws, sp, mx):
     st, cw = [0], 0
     for k, w in enumerate(ws):
@@ -30,13 +30,13 @@ def balanced(ws, raw, sp, mx):
         if left == 1:
             w = rowW(ws, sp, start, n)
             if n - start > 1 and w > mx: return
-            s = max(longest, w) / even + pen
+            s = max(longest, w) / even + pen + (LONE if n - start == 1 and n >= 3 else 0)
             if s < best[1] - 1e-9: best[0], best[1] = cur[:], s
             return
         for e in range(start + 1, n - (left - 1) + 1):
             w = rowW(ws, sp, start, e)
             if e - start > 1 and w > mx: break
-            rec(e, left - 1, max(longest, w), pen + cost(raw, e), cur + [e])
+            rec(e, left - 1, max(longest, w), pen + cost(raw, e) + (LONE if e - start == 1 and n >= 3 else 0), cur + [e])
     rec(0, N, 0, 0, [0])
     return best[0]
 def rows(words, st): return [' '.join(words[a:b]) for a, b in zip(st, st[1:] + [len(words)])]
