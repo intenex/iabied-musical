@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { ROOM as LOOK } from '../look.ts';
+import { ROOM as LOOK, phonePrintout } from '../look.ts';
 import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
@@ -370,4 +370,7 @@ const section: CinemaSection = {
     }
   },
 };
+// 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+const shotLyrics = section.lyrics!;
+section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
 export default section;

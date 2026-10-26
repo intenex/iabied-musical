@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { seg, clamp01, hash, noise1 } from '../../../kit/anim.ts';
 import { minJerk, springStep, springKick, easeIO, move, arc, curveV3 } from '../../../kit/motion.ts';
-import { ROOM as ROOM_LOOK, MANUAL } from '../look.ts';
+import { ROOM as ROOM_LOOK, MANUAL, phonePrintout } from '../look.ts';
 import { SHARED, BUILD } from '../copy.ts';
 import { PC } from '../palette.ts';
 import { ROOM, type RoomState } from '../../../heroes/pc-room.ts';
@@ -1080,6 +1080,9 @@ const section: CinemaSection = {
     return sh === 'S6' || sh === 'S7' || sh === 'D0' ? SHUTTER_FAST : 0.5;
   },
 };
+// 9:16: the printout strip at its phone size (look.ts PHONE_PRINTOUT)
+const shotLyrics = section.lyrics!;
+section.lyrics = (ctx, t) => phonePrintout(shotLyrics(ctx, t), ctx.cin.portrait);
 export default section;
 
 // ---------------------------------------------------------------- the hand at the EMERGENCY STOP (S8)
