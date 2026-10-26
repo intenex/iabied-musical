@@ -370,3 +370,49 @@ test('retained face bounds conservatively contain every animated vertex without 
     }
   }
 });
+
+test('the larger iris mapping preserves authored gaze distances on both retained eye spheres', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const base = familyPerformance(frame(3.22))[child ? 'child' : 'parent'];
+    for (const gaze of [[-.018, -.010], [0, 0], [.018, .010], [.04, -.03]] as [number, number][]) {
+      rig.pose({ ...base, gaze });
+      for (const eye of group.children.filter(object => object.name === 'Eye set into continuous cheek')) {
+        const sphere = eye.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+        const positions = sphere.geometry.attributes.position, uv = sphere.geometry.attributes.uv, texture = sphere.material.map!;
+        for (const axis of [0, 1]) {
+          const position = (i: number) => axis === 0 ? positions.getX(i) : positions.getY(i);
+          const coordinate = (i: number) => axis === 0 ? uv.getX(i) : uv.getY(i);
+          let low = 0, high = 0;
+          for (let i = 1; i < positions.count; i++) { if (position(i) < position(low)) low = i; if (position(i) > position(high)) high = i; }
+          const slope = (coordinate(high) - coordinate(low)) / (position(high) - position(low));
+          const intercept = coordinate(low) - slope * position(low), offset = axis === 0 ? texture.offset.x : texture.offset.y;
+          const irisCenter = (.5 - offset - intercept) / slope;
+          const limit = axis === 0 ? .018 : .010, expected = THREE.MathUtils.clamp(gaze[axis], -limit, limit);
+          assert.ok(Math.abs(irisCenter - expected) < 1e-6, 'the actual UV mapping and texture offset keep the iris at the authored world-space gaze distance');
+        }
+      }
+    }
+  }
+});
+
+test('independent lip-corner tension closes both commissures without carrying the opposite corner or the chin with it', () => {
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child);
+    const neutral = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: .5, mouthCorners: [0, 0] as [number, number], browInner: [0, 0] as [number, number], browOuter: [0, 0] as [number, number] };
+    sculpt.set(neutral);
+    const chin = sculpt.deform(0, -.218, sculpt.restSurface(0, -.218));
+    const opposite = sculpt.mouthBorder(sculpt.mouthWidth, true);
+    const tense = sculpt.mouthBorder(-sculpt.mouthWidth, true);
+    sculpt.set({ ...neutral, mouthCorners: [-.45, 0] });
+    const newTense = sculpt.mouthBorder(-sculpt.mouthWidth, true), newOpposite = sculpt.mouthBorder(sculpt.mouthWidth, true);
+    assert.ok(newTense[1] < tense[1] - .012, 'one concerned corner makes a real downward mouth contour');
+    assert.ok(Math.abs(newOpposite[1] - opposite[1]) < .0001, 'local tension does not impose a matching frown on the relaxed corner');
+    const newChin = sculpt.deform(0, -.218, sculpt.restSurface(0, -.218));
+    assert.ok(Math.abs(newChin[1] - chin[1]) < .0001, 'the mental pad remains independent of a single corner action');
+    for (const side of [-1, 1]) assert.deepEqual(sculpt.mouthBorder(side * sculpt.mouthWidth, true), sculpt.mouthBorder(side * sculpt.mouthWidth, false), 'upper and lower lips retain one common mobile commissure');
+  }
+});

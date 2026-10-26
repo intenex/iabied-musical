@@ -312,7 +312,7 @@ test('body motion preserves real pencil-to-paper contact and the put-down handof
   assert.equal(releasedHand.visible, true);
 });
 
-test('the actual extended fingertip holds the tablet target while the body settles', t => {
+test('the authored index-tip center retains the tablet target while the body settles', t => {
   const family = makeFamily(); t.after(() => disposeFamily(family));
   const requestHand = named(family.group, 'Parent · resting left hand'), index = meshNamed(requestHand, 'Index finger');
   const tablet = named(family.group, 'Family tablet · request interface'), icon = meshNamed(tablet, 'Stop request square · physical tap target');
@@ -324,7 +324,7 @@ test('the actual extended fingertip holds the tablet target while the body settl
     pose(family, 3, elapsed, { stopRequested: true, requestElapsed: Math.max(0, elapsed - 2) });
     const point = tablet.worldToLocal(tubeTip(index));
     assert.ok(Math.abs(point.x - icon.position.x) < 2e-6 && Math.abs(point.z - icon.position.z) < 2e-6, 'The real index end ring stays over the stop square');
-    assert.ok(Math.abs(point.y - top - .0093) < .001, `The fingertip pad sits on the physical screen square: ${point.y - top}`);
+    assert.ok(Math.abs(point.y - top - .0093) < .001, `The index end-ring center retains its authored stop-square reference offset: ${point.y - top}`);
     shoulders.push(named(family.group, 'Parent · left shoulder anchor').getWorldPosition(new THREE.Vector3()));
   }
   assert.ok(shoulders.some(point => point.distanceTo(shoulders[0]) > .001), 'This contact is tested during real shoulder movement');

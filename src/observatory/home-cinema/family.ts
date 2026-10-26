@@ -82,11 +82,66 @@ function roundedFinger(geometry: THREE.TubeGeometry) {
   const positions = geometry.attributes.position;
   for (let ring = 0; ring <= tubularSegments; ring++) {
     const t = ring / tubularSegments, center = path.getPointAt(t);
-    const taper = (1 - .17 * smooth(t)) * (1 - smooth((t - .72) / .28));
+    // A broad proximal pad and two quiet joint turns lead into a round distal
+    // pad. The old smoothstep squeezed the final third into a pointed cone.
+    const cap = Math.max(0, (t - .77) / .23);
+    const taper = (1.12 - .20 * smooth(t) + .06 * Math.sin(t * Math.PI * 3) ** 2) * Math.sqrt(Math.max(0, 1 - cap * cap));
     for (let side = 0; side <= radialSegments; side++) {
       const index = ring * (radialSegments + 1) + side;
       positions.setXYZ(index, center.x + (positions.getX(index) - center.x) * taper, center.y + (positions.getY(index) - center.y) * taper, center.z + (positions.getZ(index) - center.z) * taper);
     }
+  }
+  geometry.computeVertexNormals();
+}
+
+const handFoundations = new WeakMap<THREE.Material, THREE.BufferGeometry>();
+
+/** One closed skin volume fills the cuff, then narrows into the palm roots. */
+function handFoundation(parent: THREE.Object3D, material: THREE.Material) {
+  let geometry = handFoundations.get(material);
+  if (!geometry) {
+    // The cuff is intentionally roomy. Fill its mouth with the broad dorsal
+    // wrist, keeping the underside no lower than the original contacting hand.
+    // Each row is [depth, half-width, upper height, lower height]. The thumb
+    // side opens into a thenar wedge instead of another detached round bead.
+    const profile = [[-.062, 0, 0, 0], [-.049, .043, .039, .019], [-.028, .063, .059, .021], [0, .065, .061, .021], [.026, .056, .044, .019], [.050, .048, .028, .020], [.078, .046, .022, .019], [.100, .039, .018, .017], [.117, .027, .010, .010], [.125, 0, 0, 0]];
+    const sides = 16, positions: number[] = [], uv: number[] = [], indices: number[] = [];
+    for (let row = 0; row < profile.length; row++) {
+      const [z, width, upper, lower] = profile[row];
+      const thenar = .010 * Math.exp(-(((z - .047) / .032) ** 2)) * Math.min(1, width / .04);
+      for (let side = 0; side <= sides; side++) {
+        const angle = side / sides * Math.PI * 2, x = Math.cos(angle), y = Math.sin(angle);
+        positions.push(x * (width + thenar * Math.max(0, -x)), y * (y > 0 ? upper : lower), z);
+        uv.push(side / sides, row / (profile.length - 1));
+        const index = row * (sides + 1) + side;
+        if (row < profile.length - 1 && side < sides) indices.push(index, index + 1, index + sides + 1, index + 1, index + sides + 2, index + sides + 1);
+      }
+    }
+    geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(indices); geometry.computeVertexNormals();
+    handFoundations.set(material, geometry);
+  }
+  return mesh(parent, geometry, material, 'Wrist into palm');
+}
+
+/** The tablet receives a soft underside while the dorsal silhouette stays full. */
+function compressGlassPad(geometry: THREE.BufferGeometry, verticalScale = 1, contactPadEnd?: number) {
+  const positions = geometry.attributes.position;
+  for (let index = 0; index < positions.count; index++) {
+    const y = positions.getY(index) * verticalScale;
+    if (y >= -.006) continue;
+    let underside = -.006 + (y + .006) * .20;
+    if (contactPadEnd !== undefined) {
+      // Preserve the extended index's distal pad against the actual glass.
+      // The raised screen graphic hides after the request, so it cannot stand
+      // in for that lower receiving surface. The terminal ring stays fixed.
+      const distal = smooth((positions.getZ(index) - contactPadEnd + .050) / .030);
+      const softPad = y - .0007 * smooth((-y - .006) / .006);
+      underside = lerp(underside, Math.max(softPad, -.0178), distal);
+    }
+    positions.setY(index, underside / verticalScale);
   }
   geometry.computeVertexNormals();
 }
@@ -165,7 +220,7 @@ function ribBand(parent: THREE.Object3D, radius: number, thickness: number, heig
 }
 
 /** A curved sleeve keeps fixed topology; only its existing vertex buffer moves. */
-function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number, name: string, cuffMaterial = material) {
+function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number, name: string, cuffMaterial = material, fittedCuff = false) {
   const rings = 36, sides = 20;
   const geometry = new THREE.BufferGeometry();
   const data = new Float32Array((rings + 1) * (sides + 1) * 3);
@@ -213,7 +268,12 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   softCuffMaterial.color.lerp((material as THREE.MeshPhysicalMaterial).color, .55);
   softCuffMaterial.sheenColor.copy(softCuffMaterial.color).lerp(new THREE.Color('#f7ead7'), .42);
   const cuffRadius = radius * .615, cuffLength = radius * .64;
-  const cuffProfile = [[.94, -.50], [1, -.43], [1.015, -.20], [.99, .25], [.955, .45], [.90, .49], [.885, .38]];
+  // The protective wrist emerges at an angle over the shoulder. Its knit
+  // binding gathers from the existing forearm width into a fitted mouth;
+  // leaving the whole opening at sleeve width exposed a second hollow loop.
+  const cuffProfile = fittedCuff
+    ? [[.94, -.50], [1, -.43], [.96, -.20], [.79, .25], [.62, .45], [.575, .49], [.56, .38]]
+    : [[.94, -.50], [1, -.43], [1.015, -.20], [.99, .25], [.955, .45], [.90, .49], [.885, .38]];
   const cuff = mesh(cuffFrame, new THREE.LatheGeometry(cuffProfile.map(([r, y]) => new THREE.Vector2(r * cuffRadius, y * cuffLength)), 48), softCuffMaterial, `${name} · shaped rib-knit cuff`);
   cuff.rotation.x = Math.PI / 2;
   const cuffPositions = cuff.geometry.attributes.position;
@@ -297,8 +357,24 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
 
 function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string, articulatePoint = false, articulateEmbrace = false) {
   const group = new THREE.Group(); group.name = name; group.scale.setScalar(size); parent.add(group);
-  ellipsoid(group, [.046, .025, .067], material, 'Sculpted palm', [0, 0, .055]);
-  ellipsoid(group, [.036, .026, .044], material, 'Wrist into palm', [0, 0, .008]);
+  const palm = ellipsoid(group, [.046, .025, .067], material, 'Sculpted palm', [0, 0, .055]);
+  const wrist = handFoundation(group, material);
+  if (articulatePoint) {
+    // Both borrowed static shapes need their own underside; the protective
+    // hand's exact ellipsoid contact must retain the original shared sphere.
+    palm.geometry = palm.geometry.clone(); compressGlassPad(palm.geometry, .025);
+    wrist.geometry = wrist.geometry.clone(); compressGlassPad(wrist.geometry);
+  }
+  let connectedWrist: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array } | undefined;
+  if (articulateEmbrace) {
+    // The palm follows the receiving cloth while its cuff follows the arriving
+    // forearm. One rigid wrist between those different frames exposed its end
+    // as an upright oval. Retain one skin buffer and bend that connection.
+    wrist.geometry = wrist.geometry.clone();
+    const positions = wrist.geometry.attributes.position as THREE.BufferAttribute;
+    positions.setUsage(THREE.DynamicDrawUsage); wrist.frustumCulled = false;
+    connectedWrist = { geometry: wrist.geometry, positions, base: new Float32Array(positions.array) };
+  }
   const lengths = [.087, .1, .093, .073];
   let movingIndex: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; target: Float32Array; nail: THREE.Mesh; restY: number; restZ: number; endZ: number } | undefined;
   const receivingFingers: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; nail: THREE.Mesh; endY: number; endZ: number; side: number }[] = [];
@@ -312,9 +388,11 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
     const endZ = z + (extended ? .123 : length * (pose === 'pinch' ? .46 : .82));
     const endY = extended ? -.006 : -curled;
     const points: Point[] = [[x, .001, z], [x + (i - 1.5) * .002, .006, z + length * .38], [x, -.004 - curled * .3, z + length * .75], [x - .002, endY, endZ]];
-    const finger = tube(group, points, i === 3 ? .0095 : .0115, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
+    const radius = i === 3 ? .011 : i === 1 ? .014 : .013;
+    const finger = tube(group, points, radius, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
     roundedFinger(finger.geometry as THREE.TubeGeometry);
-    const nail = ellipsoid(group, [.0084, .003, .010], shade, 'Tiny matte fingernail', [x, endY + .006, endZ - .009]);
+    if (articulatePoint) compressGlassPad(finger.geometry);
+    const nail = ellipsoid(group, [.0064, .0015, .008], shade, 'Tiny matte fingernail', [x - .001, endY + .010, endZ - .012]);
     if (articulateEmbrace) {
       const geometry = finger.geometry as THREE.BufferGeometry, positions = geometry.attributes.position as THREE.BufferAttribute;
       positions.setUsage(THREE.DynamicDrawUsage); finger.frustumCulled = false;
@@ -327,8 +405,9 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
         const positions = geometry.attributes.position as THREE.BufferAttribute;
         const base = new Float32Array(positions.array);
         const targetPoints: Point[] = [points[0], points[1], points[2], [x - .002, -.006, z + .123]];
-        const targetGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(targetPoints.map(V)), 9, .0115, 8, false);
+        const targetGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(targetPoints.map(V)), 9, radius, 8, false);
         roundedFinger(targetGeometry);
+        compressGlassPad(targetGeometry, 1, pointTip.z);
         const target = new Float32Array(targetGeometry.attributes.position.array);
         targetGeometry.dispose();
         positions.setUsage(THREE.DynamicDrawUsage);
@@ -337,10 +416,40 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
       }
     }
   }
-  const thumbEnd: Point = pose === 'pinch' ? [-.022, -.013, .137] : pose === 'embrace' ? [-.055, -.018, .1] : [-.065, -.006, .1];
-  tube(group, [[-.031, -.001, .027], [-.06, -.003, .058], [-.065, -.009, .083], thumbEnd], .012, material, 'Thumb · separate opposing digit', 9);
+  const thumbEnd: Point = pose === 'pinch' ? [-.022, -.013, .137] : articulateEmbrace ? [-.085, -.012, .085] : pose === 'embrace' ? [-.055, -.018, .1] : [-.065, -.006, .1];
+  const thumb = tube(group, [[-.031, -.001, .027], [-.054, .001, .053], [-.063, -.004, .082], thumbEnd], .015, material, 'Thumb · separate opposing digit', 9);
+  roundedFinger(thumb.geometry as THREE.TubeGeometry);
+  if (articulatePoint) compressGlassPad(thumb.geometry);
   let previousPoint = 0, previousOpen = 0;
+  const incoming = new THREE.Vector3(), previousIncoming = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const inverseHand = new THREE.Quaternion(), incomingTurn = new THREE.Quaternion(), wristTurn = new THREE.Quaternion(), straightWrist = new THREE.Quaternion();
+  const wristPoint = new THREE.Vector3(), wristCenter = new THREE.Vector3();
   return { group, pointTip,
+    connect(forearmFrom: THREE.Vector3) {
+      if (!connectedWrist) return;
+      incoming.copy(group.position).sub(forearmFrom).applyQuaternion(inverseHand.copy(group.quaternion).invert()).normalize();
+      if (incoming.equals(previousIncoming)) return;
+      previousIncoming.copy(incoming);
+      incomingTurn.setFromUnitVectors(forward, incoming);
+      const { geometry, positions, base } = connectedWrist;
+      for (let index = 0; index < positions.count; index++) {
+        const x = base[index * 3], y = base[index * 3 + 1], z = base[index * 3 + 2];
+        const palm = smooth((z + .025) / .085);
+        wristTurn.slerpQuaternions(incomingTurn, straightWrist, palm);
+        // The closed proximal pole is behind the real cuff mouth. A small
+        // forward turn emerges along the forearm, then returns into the fixed
+        // palm rather than presenting a broad skin disk to the camera.
+        wristCenter.set(0, 0, z).multiplyScalar(palm).addScaledVector(incoming, z * (1 - palm));
+        const turn = Math.sin(Math.PI * smooth((z + .062) / .112));
+        wristCenter.addScaledVector(incoming, .034 * turn * turn);
+        wristPoint.set(x * lerp(.70, 1, palm), y * lerp(y > 0 ? .58 : 1.4, 1, palm), 0).applyQuaternion(wristTurn).add(wristCenter);
+        // The wrist flexes above the palm's receiving tangent plane. Its
+        // returning underside must not bow through the convex shoulder.
+        wristPoint.y = Math.max(-.016, wristPoint.y);
+        positions.setXYZ(index, wristPoint.x, wristPoint.y, wristPoint.z);
+      }
+      positions.needsUpdate = true; updateDeformedNormals(geometry);
+    },
     open(amount: number) {
       const t = Number.isFinite(amount) ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
       if (t === previousOpen) return;
@@ -351,7 +460,7 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
           const bend = smooth((z - .094) / (endZ - .094));
           positions.setXYZ(index, x + side * .003 * bend * t, y + .023 * bend * t, z + .006 * bend * t);
         }
-        nail.position.set(-.032 + (side + 1.5) * .022 + side * .003 * t, endY + .006 + .023 * t, endZ - .009 + .006 * t);
+        nail.position.set(-.033 + (side + 1.5) * .022 + side * .003 * t, endY + .010 + .023 * t, endZ - .012 + .006 * t);
         positions.needsUpdate = true; updateDeformedNormals(geometry);
       }
     },
@@ -364,8 +473,8 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
       for (let i = 0; i < data.length; i++) data[i] = lerp(base[i], target[i], t);
       positions.needsUpdate = true;
       updateDeformedNormals(geometry);
-      nail.position.y = lerp(restY, -.006, t) + .006;
-      nail.position.z = lerp(restZ, endZ, t) - .009;
+      nail.position.y = lerp(restY, -.006, t) + .010;
+      nail.position.z = lerp(restZ, endZ, t) - .012;
     },
   };
 }
@@ -739,7 +848,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const people = new THREE.Group(); people.name = 'Family · present through chapter 3, absent in chapter 4'; group.add(people);
   const parent = character(people, false, materials), child = character(people, true, materials);
   const parentLeft = sleeve(people, materials.sweater, .123, 'Parent · left sleeve', materials.rib);
-  const parentRight = sleeve(people, materials.sweater, .123, 'Parent · right sleeve', materials.rib);
+  const parentRight = sleeve(people, materials.sweater, .123, 'Parent · right sleeve', materials.rib, true);
   const childLeft = sleeve(people, materials.childSweater, .088, 'Child · left sleeve', materials.childRib);
   const childRight = sleeve(people, materials.childSweater, .088, 'Child · right sleeve', materials.childRib);
   const requestHand = createHomeRequestHand(people, materials.skin, materials.skinShade), pLeftHand = requestHand.group;
@@ -767,7 +876,11 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const local = new THREE.Vector3(), shoulder = new THREE.Vector3(), elbow = new THREE.Vector3();
   const receivingPoint = new THREE.Vector3(), contactWrist = new THREE.Vector3(), palmOffset = new THREE.Vector3();
   const receivingQuaternion = new THREE.Quaternion(), contactQuaternion = new THREE.Quaternion(), restingQuaternion = new THREE.Quaternion();
-  const protectiveFingerDirection = new THREE.Vector3(-.55, -.32, -.05), seekingFingerDirection = new THREE.Vector3(-.75, .40, -.15);
+  // The supporting fingers drape down and forward along the outer shoulder.
+  // The former down/back tangent hid every digit behind the child and left
+  // only the forearm's camera-facing cuff opening visible beside the head.
+  const protectiveApproachDirection = new THREE.Vector3(-.55, -.32, -.05), protectiveFingerDirection = new THREE.Vector3(.4, -.35, 1), seekingFingerDirection = new THREE.Vector3(-.75, .40, -.15);
+  const protectiveDrapeQuaternion = new THREE.Quaternion();
   const freeHandQuaternion = new THREE.Quaternion();
   let lastPose = '';
 
@@ -811,7 +924,11 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
 
     // The palm meets the child's moving shoulder, so their embrace stays in
     // contact through the final contraction and the request's weight shift.
-    child.contact(receivingPoint); child.contactOrientation(contactQuaternion, protectiveFingerDirection);
+    child.contact(receivingPoint); child.contactOrientation(contactQuaternion, protectiveApproachDirection);
+    child.contactOrientation(protectiveDrapeQuaternion, protectiveFingerDirection);
+    // Keep the fingers tucked back through the face-clear invitation. Roll
+    // them over the outer shoulder only after the wrist is above and behind it.
+    contactQuaternion.slerp(protectiveDrapeQuaternion, smooth((parentOffer - .52) / .40));
     palmOffset.copy(pPalm.position).applyQuaternion(contactQuaternion);
     contactWrist.copy(receivingPoint).sub(palmOffset);
     pRightWrist.set(px + .57, 1.266, 1.04).lerp(contactWrist, parentOffer);
@@ -836,6 +953,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     // guide held the whole span almost level, like a rigid bar behind the head.
     parent.point(local.set(lerp(.54, .45, parentOffer), lerp(1.34, 1.45 - .045 * comfortSettle, parentOffer), lerp(.39, -.320, parentOffer)), elbow);
     parentRight.set(shoulder, elbow, pRightWrist, parentOffer);
+    protectiveHand.connect(elbow);
 
     parent.contact(receivingPoint); parent.contactOrientation(contactQuaternion, seekingFingerDirection);
     palmOffset.copy(cPalm.position).multiplyScalar(.74).applyQuaternion(contactQuaternion);

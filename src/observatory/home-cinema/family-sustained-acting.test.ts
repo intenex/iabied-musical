@@ -163,7 +163,7 @@ test('late body attention keeps both real palms on cloth, fingertips clear, and 
       const tip = tablet.worldToLocal(tubeTip(requestIndex));
       assert.ok(Math.abs(tip.x - icon.position.x) < 2e-6 && Math.abs(tip.z - icon.position.z) < 2e-6);
       const expectedGap = requestElapsed > 0 ? .0093 : .0273;
-      assert.ok(Math.abs(tip.y - iconTop - expectedGap) < .001, 'the held request retains its real glass contact/hover through late attention');
+      assert.ok(Math.abs(tip.y - iconTop - expectedGap) < .001, 'the index end-ring center retains its authored stop-square reference offset through late attention');
     }
   }
 });

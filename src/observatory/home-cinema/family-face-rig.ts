@@ -14,11 +14,11 @@ const field = (x: number, y: number, cx: number, cy: number, wx: number, wy: num
  * pass through this same anatomical deformation; no accumulated frame deltas. */
 export function familyFaceSculpt(child: boolean) {
   const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
-  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .062 : .064;
+  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .066 : .068;
   const eyeX = .108, eyeY = .030, eyeRadius = child ? .150 : .170;
   // Seat the aperture 0.4mm inside the analytic sphere so the retained globe's
   // finite triangles overlap the skin margin even at near-tangent views.
-  const top = child ? .048 : .040, bottom = child ? .031 : .027, rimClearance = -.0004;
+  const top = child ? .040 : .034, bottom = child ? .028 : .024, lidArchPower = .57, rimClearance = -.0004;
   const shape = (value: number, knots: readonly (readonly [number, number])[]) => {
     const t = clamp(value, knots[0][0], knots[knots.length - 1][0]);
     let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++;
@@ -28,7 +28,7 @@ export function familyFaceSculpt(child: boolean) {
     const db = i === knots.length - 2 && b[0] === 0 ? 0 : (after[1] - a[1]) / (after[0] - a[0]);
     return (2 * u ** 3 - 3 * u ** 2 + 1) * a[1] + (u ** 3 - 2 * u ** 2 + u) * span * da + (-2 * u ** 3 + 3 * u ** 2) * b[1] + (u ** 3 - u ** 2) * span * db;
   };
-  const width = (y: number) => y >= 0 ? rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rx * shape(y / lower, [[-1, 0], [-.94, .28], [-.82, child ? .59 : .56], [-.65, child ? .79 : .77], [-.43, .93], [-.20, 1.008], [0, 1]]);
+  const width = (y: number) => y >= 0 ? rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rx * shape(y / lower, [[-1, 0], [-.94, child ? .29 : .28], [-.82, child ? .60 : .56], [-.65, child ? .80 : .77], [-.43, child ? .94 : .93], [-.20, 1.008], [0, 1]]);
   const depth = (y: number) => y >= 0 ? rz * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rz * shape(y / lower, [[-1, 0], [-.92, .38], [-.76, .66], [-.57, .83], [-.30, .96], [0, 1]]);
   const base = (x: number, y: number) => {
     const w = Math.max(.0001, width(y)), u = clamp(x / w, -1, 1), front = Math.sqrt(Math.max(0, 1 - u * u));
@@ -36,7 +36,31 @@ export function familyFaceSculpt(child: boolean) {
     // distinct mandibular return. It is not an ellipsoid displaced at the lips.
     const planeExponent = THREE.MathUtils.lerp(3.4, 2, smooth((y - .105) / .10));
     const plane = depth(y) * Math.max(0, 1 - Math.abs(u) ** planeExponent) ** .52;
-    const sculpt = (child ? .010 : .006) * field(x, y, 0, .002, .043, .065)
+    // The cheek has a malar shelf under the orbit and a softer lower pad.
+    // The nose, philtrum and chin interrupt the old uniformly inflated muzzle.
+    // These are broad, continuous volumes in the one skin surface.
+    const noseToCorner = .042 + .65 * clamp(-y - .066, 0, .10);
+    const nasolabial = Math.exp(-(((Math.abs(x) - noseToCorner) / (child ? .021 : .018)) ** 2)) * Math.exp(-(((y + .105) / .043) ** 2));
+    const sculpt = (child ? .013 : .015) * field(x, y, 0, .003, .034, .067)
+      + (child ? .034 : .032) * field(x, y, 0, -.047, .045, .031)
+      + (child ? .009 : .008) * (field(x, y, -.030, -.065, .023, .021) + field(x, y, .030, -.065, .023, .021))
+      + (child ? .038 : .030) * (field(x, y, -.145, -.071, .094, .072) + field(x, y, .145, -.071, .094, .072))
+      + (child ? .010 : .017) * (field(x, y, -.130, -.024, .071, .035) + field(x, y, .130, -.024, .071, .035))
+      - (child ? .003 : .008) * (field(x, y, -.177, -.137, .065, .059) + field(x, y, .177, -.137, .065, .059))
+      + (child ? .005 : .003) * field(x, y, 0, -.145, .118, .057)
+      + (child ? .010 : .007) * field(x, y, 0, -.105, .106, .054)
+      + (child ? 0 : .0035) * (field(x, y, -.013, -.101, .009, .023) + field(x, y, .013, -.101, .009, .023))
+      - (child ? 0 : .0022) * field(x, y, 0, -.101, .008, .022)
+      - (child ? .0025 : .0045) * nasolabial
+      - (child ? .003 : .005) * field(x, y, 0, -.177, .069, .017)
+      + (child ? .022 : .028) * field(x, y, 0, -.218, .080, .046)
+      - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
+      + .014 * (field(x, y, -.103, .089, .089, .044) + field(x, y, .103, .089, .089, .044));
+    // Keep the smooth socket foundation as a surface constraint. Larger nose
+    // and cheek volumes blend around it; the adult keeps a broad warm muzzle.
+    const orbit = Math.max(...[-1, 1].map(side => smooth((.095 - Math.abs(x - side * eyeX)) / .025) * smooth((.080 - Math.abs(y - eyeY)) / .025)));
+    if (child && orbit === 0) return plane + sculpt * front * front;
+    const orbitalFoundation = (child ? .010 : .006) * field(x, y, 0, .002, .043, .065)
       + (child ? .025 : .010) * field(x, y, 0, -.046, .054, .035)
       + (child ? .009 : .0045) * (field(x, y, -.030, -.065, .028, .024) + field(x, y, .030, -.065, .028, .024))
       + (child ? .037 : .033) * (field(x, y, -.145, -.065, .102, .088) + field(x, y, .145, -.065, .102, .088))
@@ -47,14 +71,14 @@ export function familyFaceSculpt(child: boolean) {
       + (child ? .018 : .023) * field(x, y, 0, -.218, .083, .052)
       - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
       + .014 * (field(x, y, -.103, .089, .089, .044) + field(x, y, .103, .089, .089, .044));
-    return plane + sculpt * front * front;
+    return plane + THREE.MathUtils.lerp(orbitalFoundation, sculpt, (child ? 1 : .12) * (1 - orbit)) * front * front;
   };
   // Fit the full globe to the neutral 3D perimeter, including the facial
   // tangent. A center fixed on the eye's XY axis placed the nasal edge tens of
   // millimetres behind the face while the temporal edge protruded from it.
   const perimeter = Array.from({ length: 24 }, (_, i) => {
     const angle = i / 24 * Math.PI * 2, sine = Math.sin(angle);
-    const x = eyeX + eyeWidth * Math.cos(angle), y = eyeY + (sine >= 0 ? top : bottom) * sine;
+    const x = eyeX + eyeWidth * Math.cos(angle), y = eyeY + (sine >= 0 ? top : -bottom) * Math.abs(sine) ** (2 * lidArchPower);
     return [x, y, base(x, y)] as Point;
   });
   let globeCenterX = eyeX, globeCenterY = eyeY, globeZ = base(eyeX, eyeY) - eyeRadius + .005;
@@ -86,17 +110,17 @@ export function familyFaceSculpt(child: boolean) {
   }
   const globeSurface = (x: number, y: number, side: number) => globeZ + Math.sqrt(Math.max(.00001, eyeRadius ** 2 - (x - side * globeCenterX) ** 2 - (y - globeCenterY) ** 2));
   const perimeterError = perimeter.map(([x, y, z]) => globeSurface(x, y, 1) - z);
-  const eyeArch = (x: number, side: number) => { const u = clamp((x - side * eyeX) / eyeWidth, -1, 1); return Math.sqrt(Math.max(0, 1 - u * u)); };
+  const eyeArch = (x: number, side: number) => { const u = clamp((x - side * eyeX) / eyeWidth, -1, 1); return Math.max(0, 1 - u * u) ** lidArchPower; };
   const mouthSeam = (_x: number) => -.136;
   const restSurface = (x: number, y: number) => {
     let z = base(x, y);
     // A continuous orbital band returns from the face onto the globe itself.
-    // Physical normal distance to an ellipse gives a broad smooth socket; a
+    // Physical normal distance to the almond gives a broad smooth socket; a
     // vertical-distance field at its corner would pinch into radial creases.
     for (const side of [-1, 1]) {
       const dx = x - side * eyeX, dy = y - eyeY, h = dy >= 0 ? top : bottom;
-      const q = (dx / eyeWidth) ** 2 + (dy / h) ** 2;
-      const gradient = 2 * Math.hypot(dx / eyeWidth ** 2, dy / h ** 2);
+      const q = (dx / eyeWidth) ** 2 + (Math.abs(dy) / h) ** (1 / lidArchPower);
+      const gradient = Math.hypot(2 * dx / eyeWidth ** 2, (Math.abs(dy) / h) ** (1 / lidArchPower - 1) / (h * lidArchPower));
       const distance = (q - 1) / Math.max(1, gradient);
       const band = Math.exp(-((distance / .036) ** 2)) * smooth((eyeWidth + .060 - Math.abs(dx)) / .030) * smooth((eyeRadius * .95 - Math.hypot(dx, dy)) / .020);
       const difference = globeSurface(x, y, side) + rimClearance - z;
@@ -124,9 +148,11 @@ export function familyFaceSculpt(child: boolean) {
     const jaw = y >= seam ? jawBase * (1 - oralInfluence) : THREE.MathUtils.lerp(jawBase, cornerReturn, oralInfluence);
     return { x, y, z, direction: Math.tanh(x / .039),
       cheek: (field(x, y, -.147, -.060, .089, .071) + field(x, y, .147, -.060, .089, .071)) * fw,
+      malar: (field(x, y, -.128, -.031, .073, .040) + field(x, y, .128, -.031, .073, .040)) * fw,
       cornerLeft: field(x, y, -mouthWidth, -.130, .048, .048) * fw,
       cornerRight: field(x, y, mouthWidth, -.130, .048, .048) * fw,
       muzzle: field(x, y, 0, -.137, .124, .062) * fw,
+      mentalis: field(x, y, 0, -.190, .079, .038) * fw,
       browLeft: field(x, y, -eyeX, .093, .088, .054) * fw,
       browRight: field(x, y, eyeX, .093, .088, .054) * fw,
       inner: clamp((.165 - Math.abs(x)) / .115, 0, 1),
@@ -135,16 +161,26 @@ export function familyFaceSculpt(child: boolean) {
       arch: Math.max(0, 1 - (x / (mouthWidth * 1.1)) ** 2),
     };
   };
-  const applyBound = (b: ReturnType<typeof bind>, target: Point = [0, 0, 0]): Point => {
+  const softTissue = (b: ReturnType<typeof bind>, target: Point): Point => {
     const e = expression;
     const x = b.x + b.direction * (.005 * e.cheekRaise * b.cheek + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle);
-    let y = b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight);
-    let z = b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight);
+    let y = b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight) + .0035 * e.lipPress * b.mentalis;
+    // Lift the malar pad toward the lower lid, while the lip corner returns
+    // into the cheek instead of growing a projecting Joker-like smile mound.
+    let z = b.z + e.cheekRaise * (.004 * b.cheek + .005 * b.malar) - .002 * e.lipPress * b.muzzle
+      + .004 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)
+      + .0045 * e.lipPress * b.mentalis;
     for (let side = 0; side <= 1; side++) {
       const brow = side === 0 ? b.browLeft : b.browRight;
       y += brow * (.038 * e.browInner[side] * b.inner + .021 * e.browOuter[side] * (1 - b.inner));
       z += brow * (.005 * Math.max(0, e.browInner[side]) - .003 * e.browOuter[side]);
     }
+    target[0] = x; target[1] = y; target[2] = z; return target;
+  };
+  const applyBound = (b: ReturnType<typeof bind>, target: Point = [0, 0, 0]): Point => {
+    const e = expression;
+    softTissue(b, target);
+    let y = target[1], z = target[2];
     const angle = fullJawAngle * b.jaw;
     // The mandibular rotation takes the lip, fold and chin together.
     const cosine = angle === 0 ? 1 : b.jaw === 1 ? fullJawCosine : Math.cos(angle);
@@ -153,7 +189,7 @@ export function familyFaceSculpt(child: boolean) {
     y = -.065 + dy * cosine - dz * sine;
     z = .015 + dy * sine + dz * cosine;
     y -= (.024 * e.aperture * (1 - e.lipPress * .85) + .009 * e.smile * (1 - e.lipPress) ** 2) * b.arch * b.lowerLip;
-    target[0] = x; target[1] = y; target[2] = z; return target;
+    target[1] = y; target[2] = z; return target;
   };
   const deform = (x: number, y: number, z: number, front = true): Point => applyBound(bind(x, y, z, front));
 
@@ -173,7 +209,8 @@ export function familyFaceSculpt(child: boolean) {
     let binding = mouthBindings.get(x);
     if (!binding) { binding = bind(x, mouthSeam(x), restSurface(x, mouthSeam(x))); mouthBindings.set(x, binding); }
     const e = expression, b = binding;
-    const point: Point = [b.x + b.direction * (.005 * e.cheekRaise * b.cheek + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle), b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight), b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)];
+    const point = softTissue(b, [0, 0, 0]);
+    const cornerY = point[1], cornerZ = point[2];
     if (upper) point[1] += .0020 * e.aperture;
     else {
       const arch = Math.max(0, 1 - (x / mouthWidth) ** 2);
@@ -184,9 +221,8 @@ export function familyFaceSculpt(child: boolean) {
     }
     // Both borders close at the same mobile commissure.
     const corner = smooth((Math.abs(x) / mouthWidth - .79) / .21);
-    const shared: Point = [point[0], b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight), b.z + .005 * e.cheekRaise * b.cheek - .003 * e.lipPress * b.muzzle + .012 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)];
-    point[1] = THREE.MathUtils.lerp(point[1], shared[1], corner);
-    point[2] = THREE.MathUtils.lerp(point[2], shared[2], corner);
+    point[1] = THREE.MathUtils.lerp(point[1], cornerY, corner);
+    point[2] = THREE.MathUtils.lerp(point[2], cornerZ, corner);
     return point;
   };
   return { rx, ry, lower, mouthWidth, eyeWidth, eyeX, eyeY, eyeRadius, globeCenterX, globeCenterY, globeZ, perimeterError, top, bottom, rimClearance, width, depth, base, restSurface, eyeArch, mouthSeam, set, bind, applyBound, deform, globeSurface, lidBorder, mouthBorder };
@@ -203,16 +239,25 @@ function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: 
  * Eyelid draw patches share the master position/normal/color buffers exactly. */
 export function createFamilyFaceRig(group: THREE.Group, child: boolean, materials: Materials) {
   const sculpt = familyFaceSculpt(child), skin = child ? materials.childSkin : materials.skin;
+  const ocularScale = child ? .193 : .200;
   const lip = child ? materials.childLips : materials.lips, skinColor = skin.color;
   const material = skin.clone(); material.color.set('#ffffff'); material.vertexColors = true;
   const color = new THREE.Color(), blush = new THREE.Color(child ? '#d8907d' : '#c78272'), lipColor = lip.color, seamColor = materials.mouth.color;
+  const lidColor = skinColor.clone().lerp(seamColor, .42);
   const skinAt = (x: number, y: number, target: THREE.Color) => {
     target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.064, .10, .082) + field(x, y, .147, -.064, .10, .082)));
     const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
-    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .57 : .72));
+    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .011) ** 2)) * (child ? .53 : .55));
     // Pigment in the existing common lip border keeps a pressed, closed mouth
     // readable. It is part of the skin vertices, not a floating line or wire.
-    target.lerp(seamColor, (child ? .57 : .78) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0035)) ** 2)));
+    target.lerp(seamColor, (child ? .57 : .70) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0025)) ** 2)));
+    // A warm, narrow upper margin belongs to the skin itself. It gives the
+    // larger iris a hood at native size without adding a separate dark wire.
+    for (const side of [-1, 1]) {
+      const dx = Math.abs(x - side * sculpt.eyeX), lidY = sculpt.eyeY + sculpt.top * sculpt.eyeArch(x, side);
+      const taper = smooth((sculpt.eyeWidth - dx) / .014);
+      target.lerp(lidColor, .62 * taper * Math.exp(-(((y - lidY) / .0038) ** 2)));
+    }
     return target;
   };
   const xs = Array.from({ length: 97 }, (_, i) => (i / 96 * 2 - 1) * sculpt.rx);
@@ -285,7 +330,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     // actual continuous skin aperture determines which part can be seen.
     const eyeGeometry = new THREE.SphereGeometry(sculpt.eyeRadius, 64, 48);
     eyeGeometry.translate(side * (sculpt.globeCenterX - sculpt.eyeX), sculpt.globeCenterY - sculpt.eyeY, 0);
-    const ocular = eyeGeometry.attributes.position, ocularUV = eyeGeometry.attributes.uv, ocularScale = .17;
+    const ocular = eyeGeometry.attributes.position, ocularUV = eyeGeometry.attributes.uv;
     for (let vertex = 0; vertex < ocular.count; vertex++) ocularUV.setXY(vertex, .5 + ocular.getX(vertex) / ocularScale, .5 + ocular.getY(vertex) / ocularScale);
     const gaze = familyEyeTexture(child), eyeMaterial = materials.eye.clone(); eyeMaterial.map = gaze; eyeMaterial.color.set('#eee4d7'); eyeMaterial.roughness = .42; eyeMaterial.specularIntensity = .12; eyeMaterial.clearcoat = .05;
     const sphere = mesh(globe, eyeGeometry, eyeMaterial, 'Almond sclera following the face'); sphere.castShadow = false; sphere.receiveShadow = false;
@@ -361,7 +406,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const point: Point = [0, 0, 0];
   let lastExpression = '';
   const apply = (pose: FacePerformance) => {
-    for (const eye of eyes) { const gx = clamp(pose.gaze[0], -.018, .018), gy = clamp(pose.gaze[1], -.010, .010); eye.gaze.offset.set(-gx / .17, -gy / .17); eye.gaze.updateMatrix(); }
+    for (const eye of eyes) { const gx = clamp(pose.gaze[0], -.018, .018), gy = clamp(pose.gaze[1], -.010, .010); eye.gaze.offset.set(-gx / ocularScale, -gy / ocularScale); eye.gaze.updateMatrix(); }
     const signature = JSON.stringify([pose.smile, pose.worry, pose.aperture, pose.lids, pose.blink, pose.jawOpen, pose.cheekRaise, pose.lipPress, pose.mouthCorners, pose.browInner, pose.browOuter]);
     if (signature === lastExpression) return; lastExpression = signature; sculpt.set(pose);
     for (const column of activeEyeColumns) for (const upper of [false, true]) {
