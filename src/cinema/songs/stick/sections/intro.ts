@@ -34,8 +34,7 @@ import { softHit } from './kick.ts';
  *                          tag 1519 · the year 1 Reed. The lookout speaks beyond it (her turquoise scroll)
  *   I3  I3 → I4            "The coast of Mexico.": a codex map, a long amate strip on two stakes at the circle's
  *                          edge, inks itself from the lake city (TENOCHTITLAN) along a footprint trail to the sea
- *                          (THE GULF COAST); the camera tracks the footprints, then rises over the map's coast to
- *                          the real one
+ *                          (THE GULF COAST); the camera tracks the footprints and holds on the finished map
  *   I4  I4 → I5            "You're an Aztec warrior.": a push past the flames and the lookout (speaking, her
  *                          scroll unfurling) to the warrior in the middle of the line: YOU · an Aztec warrior, 1519
  *   I5  I5 → "Bigger"      "And out on the water, there's a ship.": over the warriors' heads to the horizon,
@@ -76,16 +75,24 @@ const BANNER_YAW = -0.35;
 /** the strip's bottom edge above the sand (m) and the stakes' height */
 const BANNER_Y = 0.6;
 const STAKE_H = 1.22;
-/** I3: the camera tracks the footprints along the strip (local x from → to, m; distance in front; height), then
- *  rises over its coast end to look at the real shore */
+/** I3: the camera tracks the footprints along the strip (local x from → to, m; distance in front; height) on one
+ *  eased move from "The" to `I3_TRACK_TAIL` s after "Mexico" ends, then holds on the finished map until the cut
+ *  on "You're" (it used to rise off the map to the sea in 1.3 s: the board dropped out of frame in 0.4 s, 47 px a
+ *  frame 16:9, 62 9:16; mv-08e) */
 const I3_TRACK = { l: { x0: -0.6, x1: 0.55, dist: 1.85, y: 0.98, fov: 34 }, p: { x0: -0.55, x1: 0.5, dist: 2.6, y: 1.05, fov: 50 } };
-const I3_UP = { pos: new THREE.Vector3(3.2, 2.55, -0.6), tgt: new THREE.Vector3(2.3, 0.1, -8.5) };
+const I3_TRACK_TAIL = 0.9;
 /** the skeptic stands back on the land side in the intro (clear of the map) */
 const SKEPTIC_AT = new THREE.Vector3(-2.7, 0, -0.4);
 /** I3: the map inks over [the − MAP_LEAD, Mexico end + MAP_TAIL] */
 const MAP_LEAD = 0.1;
 const MAP_TAIL = 0.15;
-/** I4: the push past the flames to YOU (start → end) */
+/** I4: toward YOU along the path a → b, in two shots cut on "warrior" (`I4_CUT` s before it): the wide of the fire
+ *  and the line-up pushes in slowly over the first `I4_WIDE` of the path; the close on YOU creeps over its last
+ *  part, from `I4_CLOSE`, until the cut before "And" (min-jerk each). It used to truck past the flame in one move
+ *  (58 px a frame 9:16, a white flare filling the left of the frame at 13.8; mv-08e) */
+const I4_CUT = 0.1;
+const I4_WIDE = 0.1;
+const I4_CLOSE = 0.8;
 const I4_CAM = {
   l: { a: new THREE.Vector3(1.55, 1.05, 3.3), b: new THREE.Vector3(0.62, 1.42, -1.3), fov: 34 },
   p: { a: new THREE.Vector3(1.45, 1.1, 3.7), b: new THREE.Vector3(0.5, 1.42, -1.05), fov: 50 },
@@ -248,24 +255,18 @@ const section: CinemaSection = {
       const c = I3_TRACK[k];
       const dir = new THREE.Vector3(Math.cos(BANNER_YAW), 0, -Math.sin(BANNER_YAW));
       const nrm = new THREE.Vector3(Math.sin(BANNER_YAW), 0, Math.cos(BANNER_YAW));
-      const u = minJerk(seg(t, T.the - 0.25, T.mexicoEnd));
-      const v = minJerk(seg(t, T.mexicoEnd + 0.1, T.youre - 0.3));
+      const u = minJerk(seg(t, T.the - 0.25, T.mexicoEnd + I3_TRACK_TAIL));
       const x = lerp(c.x0, c.x1, u);
       const along = BANNER_AT.clone().addScaledVector(dir, x);
-      const track = along.clone().addScaledVector(nrm, c.dist).setY(c.y);
+      const pos = along.clone().addScaledVector(nrm, c.dist).setY(c.y);
       const look = BANNER_AT.clone().addScaledVector(dir, x + 0.12).setY(BANNER_Y + 0.27);
-      // the rise turns the lens itself (its direction eased, not the aim point's place), so the turn never bunches
-      const pos = track.clone().lerp(I3_UP.pos, v);
-      const dA = look.clone().sub(track).normalize();
-      const dB = I3_UP.tgt.clone().sub(I3_UP.pos).normalize();
-      const tgt = pos.clone().addScaledVector(dA.lerp(dB, v).normalize(), lerp(look.distanceTo(track), I3_UP.tgt.distanceTo(I3_UP.pos), v));
-      focus = lerp(c.dist, 6.5, v);
-      cin.shot(pos, tgt, { fov: c.fov, aperture: lerp(0.004, 0.008, v), focus });
+      focus = c.dist;
+      cin.shot(pos, look, { fov: c.fov, aperture: 0.004, focus });
     } else if (shot === 'I4') {
       const c = I4_CAM[k];
-      const u = easeInOutCubic(seg(t, T.youre - 0.3, T.warriorEnd + 0.5));
-      const creep = seg(t, T.warriorEnd + 0.5, T.and);
-      const pos = c.a.clone().lerp(c.b, u).add(new THREE.Vector3(0, 0, -0.12 * creep));
+      const cutT = T.warrior - I4_CUT;
+      const u = sub.frameT < cutT ? I4_WIDE * minJerk(seg(t, T.youre - 0.3, cutT)) : lerp(I4_CLOSE, 1, minJerk(seg(t, cutT, T.and - 0.2)));
+      const pos = c.a.clone().lerp(c.b, u);
       const tgt = I4_TGT.a.clone().lerp(I4_TGT.b, u);
       focus = pos.distanceTo(I4_TGT.b);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.007, focus });
@@ -311,7 +312,7 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.fifteen + 0.3, T.fifteen + 0.65));
       caption(cin, S.reed.world(27, 46), { title: INTRO.reed.label, sub: INTRO.reed.sub, a, dx: P ? -30 : 70, dy: P ? -330 : -40, k: 1.15 });
     } else if (shot === 'I3') {
-      const v = 1 - smooth(seg(t, T.mexicoEnd + 0.25, T.mexicoEnd + 0.6));
+      const v = 1 - smooth(seg(t, T.youre - 0.65, T.youre - 0.35));
       caption(cin, S.map.world(-84, 40), { title: INTRO.city.label, sub: INTRO.city.sub, a: smooth(seg(t, T.the, T.the + 0.35)) * (1 - smooth(seg(t, T.mexico - 0.35, T.mexico))), dx: P ? 20 : 40, dy: P ? -200 : -150, k: 0.8 });
       caption(cin, S.map.world(66, 44), { title: INTRO.coast.label, sub: INTRO.coast.sub, a: smooth(seg(t, T.mexico - 0.05, T.mexico + 0.3)) * v, dx: P ? -20 : -40, dy: P ? -220 : -150, k: 0.9 });
     } else if (shot === 'I4') {
