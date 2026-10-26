@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash, shake } from '../../../kit/anim.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
-import { HcStamp, InkPrint, STAMP, slam, pump, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
+import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
 import { Theatre } from '../../../heroes/hc-theatre.ts';
 import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
@@ -94,6 +94,13 @@ const G3_AIM = new THREE.Vector3(0.0, 0.0, -0.03);
  *  photosensitivity fix: at 7 a second its frame and the lamp's glint on it strobed the middle of the frame at
  *  4-4.5 flashes a second, over the limit of 3.) */
 const PUMP_RATE = 143.6 / 60;
+/** G: each pump (stamp units, s): it hovers this high, winds up, drops, holds on the paper, lifts, and glides to its
+ *  next spot while it's up. Each slam takes over from the one before as its wind-up begins. (Round 3: hc-stamp's
+ *  pump() switched to the next slam only on the slam's own frame, so every drop happened in one frame and showed
+ *  as two see-through stamps, and the stamp jumped to its next spot mid-lift.) */
+const PUMP = { hover: 0.16, windup: 0.12, drop: 0.05, hold: 0.06, lift: 0.18 };
+/** G: around each drop the shutter closes down to this, so the slam reads as one crisp stamp (s before, after) */
+const PUMP_SHUTTER = { shutter: 0.12, before: 0.08, after: 0.03 };
 /** H: how far the last letter gets out of the tube (fraction of its length) */
 const LAST_OUT = 0.58;
 /** H: the tube's flap, pushed up by the last letter (0 shut .. 1 wide) */
@@ -245,6 +252,23 @@ function floodShot(i: number) {
   const k = (i / Math.max(1, FLOOD_N - 1)) * Math.min(N, FLOOD_N);
   return floodStart() + (-r0 + Math.sqrt(r0 * r0 + 2 * a * k)) / a;
 }
+/** the flood's pumps: the first slam; the slam under way at t (from its wind-up), its time, the last slam's index */
+const pumpT0 = () => floodStart() + 0.25;
+function pumpAt(t: number) {
+  const t0 = pumpT0();
+  const n = Math.max(0, Math.floor((floodEnd() - t0) * PUMP_RATE));
+  const k = Math.min(n, Math.max(0, Math.floor((t - t0 + PUMP.drop + PUMP.windup) * PUMP_RATE)));
+  return { k, tk: t0 + k / PUMP_RATE, n };
+}
+/** where pump k lands on the pile (offset from its centre) and its yaw */
+function pumpSpot(k: number) {
+  return { x: (hash(k * 3.1) - 0.5) * 0.14, z: (hash(k * 5.7) - 0.5) * 0.1, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
+}
+/** the flood's shutter: PUMP_SHUTTER around each drop, else SHUTTER_FLOOD */
+function floodShutter(t: number) {
+  const { tk } = pumpAt(t);
+  return t > tk - PUMP.drop - PUMP_SHUTTER.before && t < tk + PUMP_SHUTTER.after ? PUMP_SHUTTER.shutter : SHUTTER_FLOOD;
+}
 /** the lamp's swing (rad) after the slams */
 function lampRock(t: number) {
   const osc = (t0: number, amp: number) => (t < t0 ? 0 : amp * Math.exp(-(t - t0) / SWING.decay) * Math.sin(2 * Math.PI * SWING.hz * (t - t0)));
@@ -259,11 +283,15 @@ function stampState(t: number, s: Shot): { st: SlamState; pos: THREE.Vector3; ya
   if (s === 'D') return { st: slamD(t), ...printPose(W.printD), scale: VERDICT_STAMP };
   if (s === 'F' || s === 'E') return { st: slamF(t), ...printPose(W.printF), scale: STAMP_SCALE };
   if (s === 'G1' || s === 'G2' || s === 'G3') {
-    const st = pump(t, floodStart() + 0.25, floodEnd(), PUMP_RATE, { hover: 0.22 });
-    const k = Math.floor((t - floodStart()) * PUMP_RATE);
-    const p = PILE.centre.clone().add(V3((hash(k * 3.1) - 0.5) * 0.14, 0, (hash(k * 5.7) - 0.5) * 0.1));
+    const { k, tk, n } = pumpAt(t);
+    const st = slam(t, tk, { hover: PUMP.hover, drop: PUMP.drop, hold: PUMP.hold, lift: PUMP.lift, liftTo: PUMP.hover });
+    // up after slam k, it glides to slam k+1's spot (done before that one's wind-up)
+    const go = k < n ? smooth(seg(t, tk + PUMP.hold, tk + 1 / PUMP_RATE - PUMP.drop - PUMP.windup)) : 0;
+    const a = pumpSpot(k);
+    const b = pumpSpot(Math.min(n, k + 1));
+    const p = PILE.centre.clone().add(V3(lerp(a.x, b.x, go), 0, lerp(a.z, b.z, go)));
     p.y = pileTop(t) + 0.001;
-    return { st, pos: p, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6, scale: STAMP_SCALE };
+    return { st: t < pumpT0() - PUMP.drop - PUMP.windup ? st : { ...st, show: 1 }, pos: p, yaw: lerp(a.yaw, b.yaw, go), scale: STAMP_SCALE };
   }
   return null;
 }
@@ -640,8 +668,9 @@ const section: CinemaSection = {
     W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: flapOpen, door: 1, show: { tray: false } }, sub);
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
-    const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : s === 'G2' ? (st?.st.impact ?? 0) * 0.003 : 0;
-    const thunk = tubeThunk(t, shots) * (s === 'A1' || s === 'E' || s === 'G1' ? 0.0025 : 0);
+    // (round 3: no shake in the flood: the camera jolted on every pump in G2 and on the tube's thunks in G1)
+    const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : 0;
+    const thunk = tubeThunk(t, shots) * (s === 'A1' || s === 'E' ? 0.0025 : 0);
     cam.pos.add(shake(t * 9, imp + thunk, 3));
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('dcam') : null;
     if (dbg) {
@@ -700,7 +729,7 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => {
     const s = shotAt(t);
-    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? slamShutter(t, [T[B_WORD], T[D_WORD], T[F_WORD]], SHUTTER_SLAM) : s === 'G1' || s === 'G2' || s === 'G3' ? SHUTTER_FLOOD : s === 'J' ? 0.4 : 0.5;
+    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? slamShutter(t, [T[B_WORD], T[D_WORD], T[F_WORD]], SHUTTER_SLAM) : s === 'G1' || s === 'G2' || s === 'G3' ? floodShutter(t) : s === 'J' ? 0.4 : 0.5;
   },
 };
 export default section;
