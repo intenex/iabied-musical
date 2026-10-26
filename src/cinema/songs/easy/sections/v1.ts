@@ -4,7 +4,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { IceScene } from '../../../heroes/ice.ts';
 import { frameMarks } from '../../../hud.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { poseIce, hudDrop, hudMelt, hudThermFrame } from './v1-ice.ts';
 import { LotterySet, poseLottery, hudLottery, plate } from './v1-lottery.ts';
@@ -32,6 +32,12 @@ const FLASH_OUT = 0.25;
  * numbers (DRAW #, 58, the 11) and read as one jumble (mv-01, 2026-10-23). place / x / width as in LyricLook.
  */
 const F_LYRIC = { place: 0.58, x: 0.81, width: 0.3 };
+/**
+ * while the swarm's gust blows on "storm" (from `from` s before the word to `to` s after), the swarm gets this many
+ * sub-frames and its shutter eases down to `shutter`, so the gust's streaks stay smooth instead of stepped copies
+ * (mv-01r3, 2026-10-26: the softer, longer gust of v1-molecules.ts GUST_FLOW showed 12-sample steps)
+ */
+const GUST_LOOK = { from: 0.15, to: 0.9, samples: 24, shutter: 0.35 };
 
 interface World {
   atmo: Atmosphere;
@@ -57,7 +63,8 @@ function shotAt(t: number): Shot {
 
 const section: CinemaSection = {
   // the raymarched ice shots are heavy: 6 sub-frames (short shutter on the drop); swarm and drum get 12 for smooth streaks
-  samples: (ctx, t) => (!T ? 8 : t < T.db[1] || (t >= T.db[3] && t < T.db[4]) ? 6 : (t >= T.db[1] && t < T.db[3]) || (t >= T.db[6] && t < T.db[7]) ? 12 : 8),
+  samples: (ctx, t) =>
+    !T ? 8 : t > T.storm - GUST_LOOK.from && t < T.storm + GUST_LOOK.to ? GUST_LOOK.samples : t < T.db[1] || (t >= T.db[3] && t < T.db[4]) ? 6 : (t >= T.db[1] && t < T.db[3]) || (t >= T.db[6] && t < T.db[7]) ? 12 : 8,
   async setup(ctx) {
     T = v1Times(ctx);
     const atmo = new Atmosphere();
@@ -106,7 +113,12 @@ const section: CinemaSection = {
   },
 
   // the drop is shot like high-speed photography: a short shutter keeps droplets crisp
-  shutter: (_ctx, t) => (T && t < T.db[1] ? 0.2 : 0.5),
+  shutter: (_ctx, t) => {
+    if (!T) return 0.5;
+    if (t < T.db[1]) return 0.2;
+    const gust = smooth(seg(t, T.storm - GUST_LOOK.from, T.storm)) * (1 - smooth(seg(t, T.storm + GUST_LOOK.to - 0.3, T.storm + GUST_LOOK.to)));
+    return 0.5 - (0.5 - GUST_LOOK.shutter) * gust;
+  },
 
   hud(ctx, t) {
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.6);

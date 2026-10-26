@@ -37,6 +37,16 @@ const GUST_CAM_ATTACK = 0.2;
 const GUST_CAM_TAU = 0.65;
 /** the camera's gust envelope 0..1 at t */
 const gustCam = (t: number, gustT: number) => smooth(seg(t, gustT - GUST_CAM_ATTACK, gustT)) * (t < gustT ? 1 : Math.exp(-(t - gustT) / GUST_CAM_TAU));
+/**
+ * the swarm's own gust on "storm": the front sweeps from -30 to 60 m over GUST_FRONT.dur s from GUST_FRONT.lead s
+ * before the word, decelerating (an ease-out cubic); the flow pushes every molecule GUST_FLOW.dist m over
+ * GUST_FLOW.dur s on a smoothstep. They used to be an ease-out expo front (416 m/s at its start: each molecule
+ * jumped ~7 m in two frames) and a 0.48 s ease-in-out cubic flow (162 m/s at its peak): four frames of full-frame
+ * streaks that read as a lurch (review-c, 2026-10-26). The streaks now build and fade over ~0.6 s.
+ */
+const GUST_FRONT = { lead: 0.1, dur: 1.7 };
+const GUST_FLOW = { dist: 26, lead: 0.08, dur: 0.75 };
+const easeOutCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 const BOX = V3(96, 50, 96);
 
 function molGeometry(detail = 1) {
@@ -372,9 +382,9 @@ export function poseMolecules(ctx: SectionCtx, sub: SubFrame, M: Molecules, H: H
   const gustT = T.storm;
   const g = hit(t, gustT - 0.04, 0.65) * smooth(seg(t, gustT - 0.12, gustT));
   u.uGust.value = g;
-  u.uGustFront.value = lerp(-30, 60, easeOutExpo(seg(t, gustT - 0.1, gustT + 1.4)));
-  // displacement of the flow: a fast ramp (streaks) that settles
-  const flow = (x: number) => 26 * easeInOutCubic(seg(x, gustT - 0.06, gustT + 0.42));
+  u.uGustFront.value = lerp(-30, 60, easeOutCubic(seg(t, gustT - GUST_FRONT.lead, gustT - GUST_FRONT.lead + GUST_FRONT.dur)));
+  // displacement of the flow: a ramp (streaks) that settles
+  const flow = (x: number) => GUST_FLOW.dist * smooth(seg(x, gustT - GUST_FLOW.lead, gustT - GUST_FLOW.lead + GUST_FLOW.dur));
   u.uGustFlow.value = flow(t);
   u.uFlowVel.value = (flow(t + 0.01) - flow(t - 0.01)) / 0.02;
   // the lock: everything else steps back
