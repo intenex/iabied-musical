@@ -113,6 +113,9 @@ const S5_ARM = { rest: 0.4, point: 1.12, pointEnd: 1.3, reachLead: 0.3, reach: 0
 /** S5: on "sister" his chin lifts toward her (rad), easing in `lead` s before the word and peaking `rise` s
  *  later, then settling (accent(), heroes/ps-talk.ts; it was a hit() that jumped 0.15 rad in one frame) */
 const S5_SISTER_LIFT = { amt: 0.13, lead: 0.12, rise: 0.3 };
+/** S5, 9:16: the warrior in the beach line's slot `slot` stood just behind the skeptic's mouth from the tall lens, so the
+ *  speech scroll lay on his chin; in this shot he stands this far over (m), clear of it, his head above the board */
+const S5_P_CLEAR = { slot: 4, off: new THREE.Vector3(0.5, 0, -0.2) };
 /** S7: on "land" his head comes up as the shield lands (rad; eased the same way) */
 const S7_LAND_LIFT = { amt: 0.15, lead: 0.06, rise: 0.22 };
 /** S7: the camera's dip as the shield lands (m; accent(): no one-frame kick, no shake) */
@@ -243,7 +246,8 @@ const section: CinemaSection = {
 
     // ---- the beach: the skeptic, the lookout, the warriors, the board
     const onBeach = !atSea;
-    S.line.forEach((f, i) => f.pose({ ...FIGURE_POSES.idle, t, pos: SHORE.slots.line[i], face: LINE_FACE[i], lean: 0.02 * Math.sin(i * 2.1), show: onBeach ? 1 : 0 }));
+    const linePos = (i: number) => (P && shot === 'S5' && i === S5_P_CLEAR.slot ? SHORE.slots.line[i].clone().add(S5_P_CLEAR.off) : SHORE.slots.line[i]);
+    S.line.forEach((f, i) => f.pose({ ...FIGURE_POSES.idle, t, pos: linePos(i), face: LINE_FACE[i], lean: 0.02 * Math.sin(i * 2.1), show: onBeach ? 1 : 0 }));
     S.lookout.pose({ ...FIGURE_POSES.idle, t, pos: LOOKOUT_AT, face: 1, head: 0.04, arm: [0.2, 0.6], show: onBeach ? 1 : 0 });
     if (shot === 'S5') {
       // counting: the near hand points at the board and ticks off each flag with a small dip as it pops; on "sister" his
