@@ -96,6 +96,8 @@ const SPIT_N = 26;
 /** shot C: the spit's forward speed (× the hero's ~3 m/s): the capsules hop out of the chute and drop to the floor
  *  short of the lens (at 1 they flew into it, a blur over the cut to the packets, review-c) */
 const SPIT_REACH = 0.35;
+/** ... in 9:16, whose low lens sees more floor: at 0.35 two capsules rolled up to the lens under the lyric (55.0-55.1) */
+const SPIT_REACH_P = 0.25;
 const HAYWIRE_RAMP = 0.6;
 /** shot D: the first loose packet lands this long after the cut; the hero packet stands on "sugar" */
 const RAIN_LAG = 0.25;
@@ -826,7 +828,7 @@ const section: CinemaSection = {
       chase: t * 3.2,
       spitT0: T.wrong + SPIT_LAG,
       spitN: s === 'C' ? SPIT_N : 0,
-      spitReach: SPIT_REACH,
+      spitReach: cin.portrait ? SPIT_REACH_P : SPIT_REACH,
       flap: s === 'C' && t > T.wrong + SPIT_LAG ? 0.9 : 0,
       dialGlow: smooth(seg(t, T.genes, T.genes + 0.3)),
     });

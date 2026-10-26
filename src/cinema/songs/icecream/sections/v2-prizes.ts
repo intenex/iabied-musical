@@ -20,6 +20,13 @@ import { PROPS } from '../copy.ts';
 /** the loose packets come in on a slant: their outward speed (m/s, along each one's own direction from the
  *  pedestal's middle), so each enters the top-down frame from its edge instead of falling through the lens */
 const RAIN_DRIFT = 0.9;
+/** the loose packets' toss height (× the old drop, which started above the top-down lens: they crossed the 16:9 frame
+ *  huge and motion-blurred, 55.4-55.8), how long before landing each one shows (s; still off frame then), the slide's
+ *  settle (s: the sideways speed eases to rest as it lands, no dead stop) and the tumble (rad/s) */
+const RAIN_HEIGHT = 0.4;
+const RAIN_SHOW = 0.6;
+const RAIN_SLIDE = 0.15;
+const RAIN_TUMBLE = 4;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const h1 = (n: number) => {
@@ -159,13 +166,13 @@ export class PacketRain {
       const z = (Math.sin(a) * r * 0.8) / scale;
       const yaw = h1(i * 2.9) * 6.28;
       const fall = Math.max(0, at - t);
-      const y = 0.0015 + i * 0.0011 + (4.9 * fall * fall * 0.35) / scale;
-      const tumble = fall * 7;
-      // tossed in from outside the frame on a slant (straight down, they fell through the top-down lens)
-      const out = (RAIN_DRIFT * fall) / scale;
+      const y = 0.0015 + i * 0.0011 + (4.9 * fall * fall * 0.35 * RAIN_HEIGHT) / scale;
+      const tumble = fall * RAIN_TUMBLE;
+      // tossed in low from outside the frame on a slant, sliding to rest (straight down, they fell through the top-down lens)
+      const out = (RAIN_DRIFT * (fall - RAIN_SLIDE * (1 - Math.exp(-fall / RAIN_SLIDE)))) / scale;
       p.group.position.set(x + Math.cos(a) * out, y, z + Math.sin(a) * out);
       p.group.rotation.set(-Math.PI / 2 + tumble * 0.7, yaw + tumble * 0.3, tumble * 0.5, 'YXZ');
-      p.group.visible = t > at - 0.9;
+      p.group.visible = t > at - RAIN_SHOW;
       if (t > at) p.group.position.y += ((0.006 * Math.exp(-(t - at) * 18) * Math.abs(Math.sin((t - at) * 30))) / scale) * 0.3;
       p.pose({ tear: 0 });
     });
