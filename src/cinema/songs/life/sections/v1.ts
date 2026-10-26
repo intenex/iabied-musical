@@ -66,6 +66,9 @@ const TAG = { edge: 0.85 };
  * "Easy" to "lived." + PULL_LAND (one slow, eased move) */
 const S5 = { x: 2.74, px: 2.8, y: 0.215, dist: 1.0, pdist: 1.35 };
 const PULL_LAND = 0.1;
+/** …and starts this long before "Easy" (s), on the held tag (window 4: from "Easy" itself the 1.6 s pull kinked as it
+ * set off, 2.3 px/frame² in 9:16) */
+const PULL_LEAD = 0.7;
 /** S5: SHE LIVED stitched from "lived." over this long; AND LIVES from the end of "lived." */
 const LIVED = { dur: 0.6, lives: 0.7 };
 /** S6: the walk in a still frame: its centre's height (panel m; 9:16 `py`, high enough that the labels on the wall
@@ -186,7 +189,7 @@ const section: CinemaSection = {
       const lo = T.a - 0.25;
       const hi = T.limp - CUT;
       const G = (v: number[]) => steady((u) => glide(u, kt.map((tt, i) => ({ t: tt, v: v[i] }))), t, lo, hi);
-      const k5 = ease(T.easy, T.lived + PULL_LAND, t);
+      const k5 = ease(T.easy - PULL_LEAD, T.lived + PULL_LAND, t);
       const x = G(kx) + ((por ? S5.px : S5.x) - S4.x) * k5;
       const y = G(ky) + (S5.y - S4.y) * k5;
       const d = G(kd) + ((por ? S5.pdist : S5.dist) - d4) * k5;

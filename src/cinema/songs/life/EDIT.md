@@ -60,7 +60,7 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 | "tore" 20.36 | v1 · S2 | a cut to the airliner parted; its torn threads stitch in; a slow drift | `CUT`, `S2`, `CUT_IN` |
 | "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), drifting on to the tag in the same glide | `S3`, `P4.fuse` |
 | "she'll" 29.36 | v1 · S4 | the verdict tag EASY CALL: SHE'LL DIE stitched with its needle (the glide arrives on it, no jump) | `S4`, `TAG` |
-| "Easy" 31.94 → "lived." 33.46 | v1 · S5 | one slow pull back to the tag and the linen beside it; SHE LIVED couched in gold on "lived." (gilt needle), held whole to "limp"; AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `PULL_LAND`, `LIVED` |
+| "Easy" 31.94 → "lived." 33.46 | v1 · S5 | one slow pull back to the tag and the linen beside it (setting off just before "Easy", on the held tag); SHE LIVED couched in gold on "lived." (gilt needle), held whole to "limp"; AND LIVES at the fall's caption's end; the dawn's first step | `S5`, `PULL_LEAD`, `PULL_LAND`, `LIVED` |
 | "limp" 35.04 | v1 · S6 | a cut to her walk in a still frame: eight figures stitched one after another along the row, her days passing (the cap off, the hair greying: v1-panel `AGE`); 9:16 the first four, then a cut to the last four | `WALK`, `walkStart`, `P4.walk`, `AGE` |
 | "All" 38.62 | v1 · S7 | a cut to the lower border: the living dog past the dead lion; a slow push on "living" | `S7`, `P4.dogLion` |
 | "hope," 41.46 (+0.35) | v1 · S8 | a cut to the labels on the wall: Ecclesiastes (border) and Panel 4's, high, the tape under them (9:16: one, then a cut to the other) | `LABELS` (`aimDrop`) |
