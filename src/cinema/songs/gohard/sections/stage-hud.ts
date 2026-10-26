@@ -17,6 +17,9 @@ const TONE: Record<TagTone, { card: string; ink: string; line: string; sub: stri
 
 /** a tag's card stays at least this far from the frame's edges (design px; the house rule is 64) */
 const TAG_SAFE = 64;
+/** a tag's italic note is never set below this (design px; it was 22 x k, ~7 px x-height at 720p): "out of its sealed
+ *  test", "hacked", "70,000+ messages" read on a phone (hud-type.ts sets the HUD's other sizes) */
+const TAG_SUB_MIN = 30;
 
 const ls = (c: CanvasRenderingContext2D, px: number) => ((c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
 
@@ -38,7 +41,7 @@ export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, l
     ls(c, fs0 * 0.06);
     let w = c.measureText(label).width + 24 * k;
     if (sub) {
-      c.font = `italic 460 ${22 * k}px "Fraunces"`;
+      c.font = `italic 460 ${Math.max(22 * k, TAG_SUB_MIN)}px "Fraunces"`;
       ls(c, 0);
       w = Math.max(w, c.measureText(sub).width + 2 * k);
     }
@@ -97,7 +100,7 @@ export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, l
   if (sub) {
     c.save();
     c.globalAlpha = ca;
-    c.font = `italic 460 ${22 * k}px "Fraunces"`;
+    c.font = `italic 460 ${Math.max(22 * k, TAG_SUB_MIN)}px "Fraunces"`;
     c.fillStyle = T.sub;
     c.textAlign = right ? 'left' : 'right';
     c.textBaseline = 'top';
