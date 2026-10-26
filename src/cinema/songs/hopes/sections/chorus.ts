@@ -135,6 +135,10 @@ const E_ROW = {
 const E_SLAM = { hover: 0.32, drop: 0.06, hold: 0.09, lift: 0.12 };
 /** exposure per shot (the candlelit stage and the paper under the lamp bloom hard at 1) */
 const EXPOSURE = { A: 0.95, B: 0.85, C: 0.85, D: 0.82, E: 0.85 } as const;
+/** A: the wide's grade over the avalanche, landscape / portrait. (Round 3, a photosensitivity fix: in 9:16 the
+ *  letters tumbling through the lamp's pool blew out and bloomed across the middle of the frame, flickering it at
+ *  4.5 a second; the portrait wide is a touch darker with a smaller bloom) */
+const A_WIDE_GRADE = { land: { exposure: EXPOSURE.A, bloom: 0.32, halation: 0.3 }, port: { exposure: 0.8, bloom: 0.14, halation: 0.1 } };
 /** handheld kick on impacts */
 const IMPACT_SHAKE = 0.008;
 /** lyric placement per shot: [landscape, portrait] (fraction of the frame height) */
@@ -416,7 +420,8 @@ const section: CinemaSection = {
     if (sp.shot === 'A') {
       // the opening hold keeps v4's matte verdict grade; the wide opens up (picked on the frame's time, like the cut)
       const k = sub.frameT >= T.hundred - A_CUT_LEAD ? 1 : 0;
-      gradeOffice(cin, { exposure: lerp(VERDICT_GRADE.exposure, EXPOSURE.A, k), bloom: lerp(VERDICT_GRADE.bloom, 0.32, k), halation: lerp(VERDICT_GRADE.halation, 0.3, k) });
+      const g = pick(ctx.cin.portrait, A_WIDE_GRADE);
+      gradeOffice(cin, { exposure: lerp(VERDICT_GRADE.exposure, g.exposure, k), bloom: lerp(VERDICT_GRADE.bloom, g.bloom, k), halation: lerp(VERDICT_GRADE.halation, g.halation, k) });
     } else gradeOffice(cin, { exposure: EXPOSURE[sp.shot] });
   },
   hud(ctx, t) {
