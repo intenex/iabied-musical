@@ -101,7 +101,7 @@ Shots are picked by the frame's time (`shotAt` in each file); cuts key to words 
 
 | time | shot | file | copy | constants |
 |---|---|---|---|---|
-| 45.8 → "lights" − 0.04 | S1 the lit control room through the glass from the hall's front gap; three ghosts out through the door on "lab", "on", "tonight" | `sections/v1.ts` | (panel: `LOG.staff`) | `S1_CAM`, `S1_DOLLY`, `GHOST_SPEED`, `GHOST_SMEAR`, `DOOR_OPEN/CLOSE` |
+| 45.8 → "lights" − 0.04 | S1 the lit control room through the glass from the hall's front gap; three ghosts out through the door on "lab", "on", "tonight" (9:16, round 3: the lens stands back near 16:9's spot and the smear is shorter, `GHOST_SMEAR.p`, so they read as small figures walking out, not a beige blur across half the frame) | `sections/v1.ts` | (panel: `LOG.staff`) | `S1_CAM`, `S1_DOLLY`, `GHOST_SPEED`, `GHOST_SMEAR` (l / p), `DOOR_OPEN/CLOSE` |
 | "lights" → "on" + 0.62 | S2a the printer alone on its stand, the hall's blue behind | v1.ts | (SHARED.log ALARMS RUNG) | `S2A_CAM` |
 | → "Set" − 0.06 | S2b STAFF ON SITE counts to 0 | v1.ts | `LOG.staff` | `S2B_AFTER_ON`, `S2B_CAM` |
 | "Set" → "A" − 0.1 | S3 the ten banks go out near to far, low in the main aisle | v1.ts | — | `S3_CAM`; bank times in `setup` (`banks`, "Set" → "light") |
@@ -191,7 +191,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 | 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout (16:9: the caption sits left of it, `HALL_CAP`) | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`, `HALL_CAP`; `V2.hour.caption` |
 | 113.0 → 117.8 (db4) | A2 | close on three HERO lines (eras step old → new) | `CAM.A2a/A2b`, `HERO` (v2-stream); `V2.hour.caption2` |
 | 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, a slow push onto the card from "listen" to "escape" | `GUARD`, `CARD_PUSH_END`; `V2.guard.caption` |
-| "But" → "Now" | C | the training poster on the control room's back wall: three still framings, cut on the words: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep) | `POSTER_AT`, `POSTER_CUT`, `POSTER_CREEP`, `BEACON`; `V2.poster` |
+| "But" → "Now" | C | the training poster on the control room's back wall: three still framings, cut on the words: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep); 9:16, round 3: a panel close stands back so the poster's printed foot sits above the read-along, which lies on the wall under the poster | `POSTER_AT`, `POSTER_CUT`, `POSTER_CREEP`, `POSTER_PANEL_P`, `BEACON`; `V2.poster` |
 | "Now" → "overnight" | D | the woodcut → weather chart on "language" (01:00:00) | `STORM_AT`, `CHANGE`; `V2.storm` |
 | "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS; the read-along on the dark side under the guard | `CAM.E1a/E1b`, `E1_LYRIC`; `V2.deaf` |
 | "so" → "all" | E2a | the panel: MONITOR: ALL QUIET blinks, then holds | `CAM.E2a`; `log.panel.set('monitor', …)` in setup |
@@ -242,14 +242,25 @@ const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.targe
 ```
 
 ### BR · ≈178.65–202.36 (`sections/br.ts`; word times `br-time.ts`; words copy.ts `BR`)
+**The captions are one track across the cuts** (`CAPS` in br.ts, round 3: each used to live and die with its shot and was readable for 0.3–1.1 s). Each comes in on its sung word and holds until the next one's word (`CAPS_FADE`), with balanced line breaks (`balance` in `heroes/sh-caption.ts`):
+| caption (copy.ts `BR`) | in on | out at | over | fully legible |
+|---|---|---|---|---|
+| `captionAnswers` | "Tomorrow" | "So" | S1, S2 | ≈ 4.7 s |
+| `captionSeeds` (S3's box beside THE LOG SEES) | "So" | "training" | S3, S4's start | ≈ 2.8 s |
+| `captionGrow` | "training" | "and" (… be proud) | S4, S5's start | ≈ 3.2 s |
+| `captionProofs` | "and" (… be proud) | "Not" | S5, S6's start | ≈ 2.4 s |
+| `captionRiemann` + `captionReal` | "Not" | "Connect" | S6, S7 | ≈ 3.9 s |
+| `captionShip` | "Connect" | the end | S8, S8b | ≈ 3.2 s |
+To retime one: change its `at` (a `BrTimes` key: a word found by its line's text). To reword one: keep it short enough for its window (≈ 0.25 s a word + 0.5 s). The read-along keeps the low band throughout (S2 has a grad ND under it, `S2_ND`; S7 lifts it to 0.86).
+
 | shot | starts | what | file / constants |
 |---|---|---|---|
 | S1 DOOR | screen start | the dark hall at hour 8 (heartbeat field), a short creep on A's darkroom door (its sign legible from the first frame), red seam under it | `S1`, `S1_EXPOSURE`, `DOOR_LAMP`, `DOOR_LAMP_POWER`, `FIELD`; `br-props.ts` DoorSeam |
-| S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP; `focusPoint`: the slide's Catmull-Rom path through the sheets, round 3) |
-| S3 SEEDS | "So" − 0.12 | the braids of reasoning into the glass, amber beads pressed in on "hide"→"answer"; tag `BR.seedTag`, THE LOG SEES strip, caption `BR.captionSeeds` | `S3`, `S3_TAG`, `BRAIDS`; `br-seeds.ts` |
+| S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` (from S1), the read-along low over a grad ND | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP; `focusPoint`: the slide's Catmull-Rom path through the sheets, round 3) |
+| S3 SEEDS | "So" − 0.12 | the braids of reasoning into the glass, amber beads pressed in on "hide"→"answer"; tag `BR.seedTag` on one bead, THE LOG SEES strip, caption `BR.captionSeeds` | `S3`, `S3_TAG`, `BRAIDS`; `br-seeds.ts` |
 | S4 DEVELOPER | "And" − 0.12 | the darkroom: the sheet slides into the developer, the camera sinks to the macro, the seeds come up first; caption `BR.captionGrow` | `S4.sink`; develop/slide in `update()` |
 | S5 PROOFS | "A" − 0.12 | three proof prints on the line, grease-pencil ticks on "few", "small", "proofs"; caption `BR.captionProofs` | `S5`; `br-props.ts` ProofPrints |
-| S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; tag `BR.riemann`, caption `BR.captionRiemann` + `captionReal` | `LINE`, `S6` |
+| S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; tag `BR.riemann` beside the stopped pen (`RIEMANN_TAG`), caption `BR.captionRiemann` + `captionReal` | `LINE`, `S6`, `RIEMANN_TAG` |
 | S7 CALENDAR | "And"(2) − 0.12 | desk calendar flips to SPRINGTIME MONDAY, red marker ring on "do" | `CAL_AT`, `S7`; `br-props.ts` DeskCalendar |
 | S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake; a short pull back inside the shot | `UPLINK_AT`, `S8`, `S8_PULL`; `br-props.ts` Uplink |
 | S8b ONLINE | "world" end + 0.55 | the panel's NETWORK tile flips to `BR.network`; caption `BR.captionShip` | `S8B` |
