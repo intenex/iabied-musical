@@ -57,8 +57,15 @@ const B0_LIFT_DUR = 2.2;
  *  body height, the aisle's width they span) */
 const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
 /** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
-const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.1, -9.0), b: V(0.26, 1.2, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
+const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.3, -9.0), b: V(0.26, 1.4, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
+/** 9:16: the stacked hook sits this much lower (m), so SIXTEEN's top (its baseline is the origin + 0.75 of a row up,
+ *  the letters a row tall above it) stays under the main aisle's overhead lamp (the hall's fixture: its underside at
+ *  y 6.36, z −17.6 … −20.9, just in front of the hook). At 6.0 the lamp's dark housing hid the T's stem and the hook
+ *  read "SIX EEN" (round 3). 16:9's one line puts the word gap there. The 9:16 lens sits 0.2 m higher than it did
+ *  (C1_CAM.p), so the tripod's timer in the foreground drops clear of HOURS. */
+const C1_HOOK_P_DROP = 0.8;
+const c1HookOrigin = (portrait: boolean) => (portrait ? C1_HOOK.origin.clone().setY(C1_HOOK.origin.y - C1_HOOK_P_DROP) : C1_HOOK.origin);
 /** C2: low from the side, through the glass at the readout (long lens) */
 const C2_CAM = { l: { a: V(-1.7, 1.22, -3.7), b: V(-1.5, 1.25, -3.4), fov: 22, aim: V(1.0, 0.0, 0) }, p: { a: V(-1.5, 1.3, -3.9), b: V(-1.3, 1.33, -3.6), fov: 36, aim: V(1.0, 0.0, 0) } };
 /** (the window's mullions stand at x = ±2: from these camera positions every line of sight to the panel passes between them) */
@@ -173,7 +180,7 @@ function config(T: Ch2Times, portrait: boolean): WorldCfg {
     line: LINE,
     streams,
     // the hook written word by word with the singing: SIXTEEN on "Sixteen", HOURS on "hours" (stacked in 9:16)
-    hooks: hookLine(hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: C1_HOOK.origin, height: portrait ? C1_HOOK.height * 0.9 : C1_HOOK.height, up: C1_HOOK.up, stacked: portrait }),
+    hooks: hookLine(hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: c1HookOrigin(portrait), height: portrait ? C1_HOOK.height * 0.9 : C1_HOOK.height, up: C1_HOOK.up, stacked: portrait }),
     log: { prints: [], cues: [], tiles: [] },
     ambient: { rails: 0, arcs: 0 },
     fills: [
@@ -241,7 +248,7 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      focus = pos.distanceTo(C1_HOOK.origin);
+      focus = pos.distanceTo(c1HookOrigin(k === 'p'));
       aperture = 0.015;
     } else if (shot === 'C2') {
       const C = C2_CAM[k];
