@@ -75,7 +75,7 @@ The breaker's flash on the stomp is `STOMP_FLASH` (a breath: 0.12 read as a grey
 | F1 forest | → "see" − `LOOK_LEAD` | the skyline from above the set roof's parapet: `FOREST_N` labs, each climber stepping on its own beat loop | `SKY`, `FOREST_N`, `PLATED`, `STEP_P` |
 | F2 look | → "Hands" | the nearest lab's climber looks left on "see", right after it | `LOOKSHOT`, `LOOK_R`, `NEAR` |
 | F3 hand | → "money" − `REG_LEAD` | the climber's raised arm, head and fist: the hand closes on the rung on "Hands" and the rung strikes (framed wide enough to read as a hand) | `MACRO`, `MACRO_FRAME` |
-| F3b ring | → "Each" | D's RegisterSign on the tower: rings on "ring" | `REGSHOT`, `REGISTER` |
+| F3b ring | → "Each" | D's RegisterSign on the tower: rings on "ring" (the `$` swells over-bright once and settles: never a strobe) | `REGSHOT`, `REGISTER`; `REGISTER_RING` (heroes/ld-signs.ts) |
 | F4 step | → "One" | the step onto rung 4 on "step", SMARTER AI on "smarter", ×5 on "five", PAYOUT 4 on "pay" | `STEPSHOT` |
 | F5 up | → 68.66 | from beside the TOP RUNG? column looking up it, one slow tilt from "last": on "Which" each `??` above strikes in turn and recedes into the cloud | `UP`, `UP_CALM`, `F5_SHUTTER`, `QSTEP` |
 

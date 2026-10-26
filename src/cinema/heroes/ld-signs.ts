@@ -578,9 +578,13 @@ export interface RegisterOpts {
   light?: number;
   id?: string;
 }
+/** a ring of the register: the `$` swells over-bright once, to `peak` x in `rise` s, and settles back over `fall` s
+ *  (mv-flash, photosensitivity: it toggled 1.5x / 0.7x every 1/16 s for half a second, an 8 Hz strobe in the middle
+ *  of the frame on "hear the money ring") */
+export const REGISTER_RING = { peak: 1.5, rise: 0.07, fall: 0.55 };
 /**
  * A cash-register sign: a gold neon `$` in a round painted can ringed with chaser bulbs, and under it a chute of
- * neon coins. Each ring: the `$` flashes over-bright, the bulbs race, and the coins chase down the chute (and
+ * neon coins. Each ring: the `$` swells over-bright once, the bulbs race, and the coins chase down the chute (and
  * the light it throws on THE NIGHT flashes with it). Origin at the BACK centre of the roundel (mount it flat on a
  * tower); face +z.
  */
@@ -642,7 +646,9 @@ export class RegisterSign {
     const rings = u.ring == null ? [] : Array.isArray(u.ring) ? u.ring : [u.ring];
     for (const r of rings) if (r <= t && r > tr) tr = r;
     const since = t - tr;
-    const flash = since >= 0 && since < 0.5 ? (Math.floor(since * 16) % 2 === 0 ? 1.5 : 0.7) : 1;
+    const R = REGISTER_RING, ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    const swell = since < 0 ? 0 : since < R.rise ? ease(since / R.rise) : 1 - ease((since - R.rise) / R.fall);
+    const flash = 1 + (R.peak - 1) * swell;
     s.set(this.dollar, base * flash);
     this.coins.forEach((id, i) => {
       // after a ring the coins chase down the chute (two passes), otherwise they idle dim
