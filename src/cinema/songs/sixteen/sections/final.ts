@@ -14,6 +14,7 @@ import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip, tag } from './br-hud.ts';
+import { lineWidth } from './lyric-width.ts';
 
 /**
  * FINAL · ≈202.36 → 223.6 (the outro's bar) · THE HOOK AT HOUR TWELVE, THEN
@@ -421,7 +422,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
     const lp = LYRIC_PLACE[shotAt(st.T, t)];
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45 };
+    // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },
 };
 export default section;

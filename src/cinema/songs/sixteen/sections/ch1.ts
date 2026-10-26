@@ -13,6 +13,7 @@ import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { logTag } from './ch1-hud.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { lineWidth } from './lyric-width.ts';
 
 /**
  * CH1 · ≈81.8 → 108.2 (v2's bar) · THE HOOK, hour ≈ 0.5 (builder C). Sable
@@ -426,7 +427,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
     const lp = LYRIC_PLACE[shotAt(st.T, t)];
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.4 };
+    // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.4, width: lineWidth(ctx.clock, t, P) };
   },
 };
 export default section;

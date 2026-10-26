@@ -11,6 +11,7 @@ import { CHORUS } from '../look.ts';
 import { CHORUS_KIT, CH2 } from '../copy.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
+import { lineWidth } from './lyric-width.ts';
 
 /**
  * CH2 · ≈154.2 (pre2's last line ends) → ≈178.6 (its own last line ends) · THE
@@ -372,7 +373,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
     const lp = LYRIC_PLACE[shotAt(st.T, t)];
-    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45 };
+    // (a lone word on a row: a width keyed to the line's text, lyric-width.ts)
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45, width: lineWidth(ctx.clock, t, P) };
   },
 };
 export default section;
