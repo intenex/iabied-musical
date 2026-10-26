@@ -3,12 +3,12 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { CLIMB } from '../look.ts';
-import { smooth, seg, hit, softHit } from '../../../kit/anim.ts';
+import { smooth, seg, hit } from '../../../kit/anim.ts';
 import { levelShot } from '../../../heroes/ld-night.ts';
 import type { LadderState } from '../../../heroes/ld-ladder.ts';
 import { eTimes, type ETimes } from './e-time.ts';
 import { Coda, codaCam, DOWN_LAND } from './e-coda.ts';
-import { ease, dip } from './cam.ts';
+import { ease, dip, kickAt } from './cam.ts';
 import { World } from './e-world.ts';
 import { Verdict } from './e-verdict.ts';
 
@@ -171,13 +171,13 @@ const section: CinemaSection = {
     } else if (id === 'down') {
       const c = downCam(s, t, P);
       // the one thump on "Climb" (the beat has stopped; everything above the first rungs goes dark with it)
-      c.pos.add(dip(softHit(t, T.climbDown, KICK.tau * 1.4), KICK.thump));
+      c.pos.add(dip(kickAt(t, T.climbDown, KICK.tau * 1.4), KICK.thump));
       levelShot(cin, c.pos, c.tg, { fov: c.fov, focus: Math.max(8, c.pos.distanceTo(W.local(0, 7.9, 0)) * (1 - ease(t, T.down + TILT.lead, T.coda + DOWN_LAND) * 0.6)), aperture: 0.02, allowDown: ft >= T.climbDown });
     } else {
       const c = camera(T, id, t, P);
       let k = 0;
-      for (const st of T.stomps) k += softHit(t, st, KICK.tau) * KICK.stomp;
-      k += softHit(t, T.swell, KICK.tau * 1.5) * KICK.swell;
+      for (const st of T.stomps) k += kickAt(t, st, KICK.tau) * KICK.stomp;
+      k += kickAt(t, T.swell, KICK.tau * 1.5) * KICK.swell;
       const pos = W.local(...c.p).add(dip(1, k));
       const tg = W.local(...c.tg);
       levelShot(cin, pos, tg, { fov: c.fov, focus: c.focus ?? pos.distanceTo(tg), aperture: c.ap });

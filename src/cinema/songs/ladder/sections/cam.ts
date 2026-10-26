@@ -15,8 +15,13 @@ import { seg } from '../../../kit/anim.ts';
  *                          clamped to the shot [lo, hi]. It turns a camera that follows something discrete (a rung
  *                          index, a chaser's head) into one continuous move, and rounds off any kink, without
  *                          changing where the shot starts, rests or lands
- *   dip(env, amp)          the camera's answer to a stomp: one small downward dip that settles (env is a softHit
+ *   dip(env, amp)          the camera's answer to a stomp: one small downward dip that settles (env is a kickAt
  *                          envelope, amp metres). It replaces the kit's shake() (noise: a wobble; the brief, 2026-10-23)
+ *   kickAt(t, t0, tau)     a stomp's envelope that starts FROM REST (round 3, cam-b: the kit's softHit starts at its
+ *                          full slope on the impact's frame, its 0.08 s attack two frames at 30 fps, so a dip driven
+ *                          by it jumped in one frame; mv-cam-a's finding, after No. 07's kick.ts). Same call shape
+ *                          and depth as softHit(t, t0, tau): it peaks at softHit's peak KICK_RISE s after the impact
+ *                          and settles over ~0.4 s
  * Measure a section's camera with the probe in docs/progress/mv/17.md › Tools (screen px per frame; calm < ~25).
  */
 
@@ -28,6 +33,20 @@ export const mj = (u: number) => {
   return x * x * x * (10 + x * (-15 + 6 * x));
 };
 export const ease = (t: number, t0: number, t1: number) => mj(seg(t, t0, t1));
+
+/** a stomp kick's rise (s): from rest on the impact to the bottom of its dip (4-5 frames at 30 fps) */
+export const KICK_RISE = 0.15;
+/** the kit softHit's attack (s), for kickAt's matching depth */
+const SOFT_ATTACK = 0.08;
+/** the camera kick's envelope for an impact at t0 (see the header): 0 before it, x² e^(2(1 − x)) from rest, scaled to
+ *  softHit(t, t0, tau)'s peak; a longer tau settles more slowly */
+export function kickAt(t: number, t0: number, tau = 0.12) {
+  if (t <= t0) return 0;
+  const a = SOFT_ATTACK;
+  const peak = (tau / (a + tau)) * Math.pow(a / (a + tau), a / tau);
+  const x = (t - t0) / (KICK_RISE * Math.max(1, tau / 0.16));
+  return peak * x * x * Math.exp(2 * (1 - x));
+}
 
 export type Key = { t: number; p: THREE.Vector3Like };
 /** a path through keyed holds: before the first key its p, after the last its p, min-jerk between neighbours */

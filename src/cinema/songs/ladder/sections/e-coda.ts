@@ -193,11 +193,13 @@ export const DESCENT = {
  * screen): 8F (old man and cat; mother and baby), 5F (kitchen dance; homework), 2F (nurse; late supper), then the
  * door and the end card held to the last frame.
  *   CODA_CUTS  each cut as [bar, beats after it] on the outro's downbeats (T.bars): 8F, 5F, 2F, the door
- *   REVEAL     the reveal's slow drift down (m) from the tilt's landing to the first cut
+ *   REVEAL     the reveal's slow drift down (m) from the tilt's landing to the first cut. 0 (round 3, cam-b): the tilt
+ *              lands 0.5 s before the cut to 8F, and a 0.5 m drift there was a second move straight after it (4.7 px a
+ *              frame in 9:16) still moving on the cut; now the tilt lands and holds
  *   DOWN_LAND  when the tilt down lands on the reveal (s after the coda's downbeat; outro.ts uses it)
  */
 export const CODA_CUTS = { f8: [6, -2], f5: [6, 1], f2: [7, 0], door: [7, 3] } as const;
-export const REVEAL = { drift: 0.5 };
+export const REVEAL = { drift: 0 };
 export const DOWN_LAND = 2.5;
 
 /** the coda's cut times (song s) */

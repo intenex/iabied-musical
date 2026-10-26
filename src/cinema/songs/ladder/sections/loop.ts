@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { CLIMB } from '../look.ts';
-import { ease, dip } from './cam.ts';
+import { ease, dip, kickAt } from './cam.ts';
 import { SHARED } from '../copy.ts';
 import { Night } from '../../../heroes/ld-night.ts';
 import { Ladder, darkShot, framings, DARK_CLOUD, type LadderState } from '../../../heroes/ld-ladder.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
 import { NeonSign, neonFrame, unstrike, ldSurface } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, ChaserBorder, signShopReady } from '../../../heroes/ld-signs.ts';
-import { hit, seg, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
+import { hit, seg, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { TOP_LAG, TAG_LAG, DOLLAR_LAG } from './b-hook.ts';
 import { dTimes, type DTimes } from './d-time.ts';
 import { checkClimber } from './c-row.ts';
@@ -213,7 +213,7 @@ const section: CinemaSection = {
     // ---- the camera
     let pos: THREE.Vector3, tg: THREE.Vector3, fov: number, ap: number, focus: number | undefined;
     let cloudLocal: number;
-    let kick = softHit(t, T.fine, KICK_TAU);
+    let kick = kickAt(t, T.fine, KICK_TAU);
     if (id === 'jackpot') {
       const c = jackpotCam(portrait, seg(t, T.loopOn, T.then));
       pos = hero.local(...(c.p as [number, number, number]));
@@ -245,7 +245,7 @@ const section: CinemaSection = {
       focus = a.p.z - 0.12;
       ap = AP.cycle;
       cloudLocal = DARK_I + c + e + CYCLE_CLOUD;
-      kick += softHit(t, T.one[c], KICK_TAU);
+      kick += kickAt(t, T.one[c], KICK_TAU);
     }
     pos.add(dip(kick, KICK));
     if (tg.y < pos.y) tg.y = pos.y; // the camera rule: never look down
