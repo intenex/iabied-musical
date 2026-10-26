@@ -69,6 +69,10 @@ After the pass: no whips in either aspect; every 16:9 move peaks ≤ 28 px/frame
 | `sections/e-fold.ts` | `PANEL_GLOW` (0.45), `PANEL_GLOW_HOLD` (1.6) | the fold-out's panels are lit through by the candle while they stand up (`min(1, HOLD * sin(pi * p))` of `PANEL_GLOW`): the upright panel at 198.7 reads warm paper, never a cool grey card |
 | `sections/final.ts` | `placeScroll` (`holdForCut`; e-cam `CUT.word`) | from the end of "…but Death!" to the cut to the brother's vision on "With", the scroll keeps her line's place and side, so his line inks in there and the scroll moves once, low, on the cut |
 | `sections/ch1.ts` | `GESTURE` (lead 0.1, dur 0.7) | the brother's point on "If" and fist on "Somebody" start just after the cut and swing over 0.7 s with a small overshoot (at 0.4 s the arm crossed in one smeared frame) |
+| `heroes/gd-book.ts` | `update(t, { through })`, `LEAF_GRAZE` (0.9), `GRAZE_BAND` (0.35) | photosensitivity (mv-flash): opt-in paper translucency on a turning leaf. The face turned away from the candle glows with `through` x the light on the other face, and within `GRAZE_BAND` of edge-on to the flame (just before a leaf lands) both faces keep `LEAF_GRAZE` x `through`, so a fast leaf is warm paper, never a dark slab strobing against the lit spread. Off (0) unless a section passes it |
+| `sections/e-riffle.ts` | `RIFFLE` (step 0.55, dur 0.55) | photosensitivity: the riffle turns a leaf every 0.55 s (was 0.42, 3.5 flashes a second); each lands as the next lifts; the dials leaf lands by 210.0, before "You were never close" |
+| `sections/e-book.ts` | `RIFFLE_THIN` (through 0.8, shadow 0.45, ramp 0.3) | while the riffle's leaves turn, the candle shines through them and the shadows lift to 0.45 (eased in and out) |
+| `sections/ch1.ts` | `TURN_THIN` (through 0.8, shadow 0.25, ramp 0.25) | around ch1's two leaf turns (rivals -> dream, dream -> pack) the leaf is lit through and the shadows lift, so turn 1, in a wide between two cuts 0.9 s apart, no longer strobes (centre 3.5 -> 1.5 flashes a second) |
 | (shared, for the director) | `kit/lyrics.ts` | blank slips at hand-offs (4.17–4.27, 7.63–7.73, 16.2–16.3): on the slip and banderole grounds the words fade out a frame or two before their ground does, and the next line's dim words ink in after its ground appears; a kit fix (the ground's fade following the words') would clear them in every film |
 
 ## A · INTRO + V1 (builder A)
@@ -122,7 +126,7 @@ Four sections, one book each (every section builds its own `GdBook`): ch1 45.64�
 |---|---|---|---|---|
 | 45.64–≈47.2 | R1 the brother in the town's meadow, low ("If I don't go") | `ch1.ts` | — | `R_A`, `BROTHER_AT`, `BROTHER_H` |
 | ≈47.2–≈51.9 | R2 across the pop-up town: rival alchemists rise on someone / will / Somebody / worse / half; R3 down to the brother and the note | `ch1.ts` (gd-a's `a-town.ts` TownPlate, gd-c figures) | `CH1.noteRivals` | `RIVALS`, `RIVAL_H`, `R_B0`, `R_B1`, `R_C`, `R_CP` |
-| ≈51.9–≈55.1 | D the emblem: hand, horn of plenty, the town; washes bloom on "feed", "cure"; the note | `ch1.ts`, `b-dream.ts` | `CH1.dreamMotto`, `dreamVerse`, `noteDream` | `D_A`, `D_B`, `BLOOM`, `DREAM`, `TURN1_LEAD` |
+| ≈51.9–≈55.1 | D the emblem: hand, horn of plenty, the town; washes bloom on "feed", "cure"; the note | `ch1.ts`, `b-dream.ts` | `CH1.dreamMotto`, `dreamVerse`, `noteDream` | `D_A`, `D_B`, `BLOOM`, `DREAM`, `TURN1_LEAD`, `TURN_THIN` |
 | ≈55.1–58.95 | P the brother beside his furnace; the dial creeps past CLOSE! on "first", "still"; the leaf turns to the woodcut | `ch1.ts`, `b-pack.ts` | `CH1.packChapter`, `packPlate` | `P_A`, `P_B`, `PACK` (brother, rig, dialFirst/Still), `TURN2_LEAD` |
 | 58.95–≈65.2 | W1 THE DAUNCE OF DEATH woodcut: the line steps into the grave on each "Death"; the note on the 2nd | `death1.ts`, `b-dance.ts` | `DEATH1.head`, `plate`, `sign`, `noteRace` | `W1_A`, `W1_B`, `WOOD`, `DEATH1_WALKERS`, `STEP_LEAD`, `STEP_DUR`, `BECKON` |
 | ≈65.2–≈68.45 | W2 the brother's notebook: its cover lifts on "how", "hope" writes itself; the note on "only" | `death1.ts`, `b-dance.ts` | `DEATH1.bookTitle`, `bookTitleHand`, `bookHope`, `noteHope`, `chapter`, `text` | `W2`, `NOTEBOOK`, `FLAP_OPEN`, `EXPOSURE_LEFT` |
@@ -284,7 +288,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | `sections/e-split.ts` | THE SPLIT SPREAD: pages (the road, the grave), the churchyard backdrop, the mound fold, the figures, Death on its own hinge, the PROTONS slip on its easel in the gutter, the reader's note, all the final's choreography (word times). Positions: `SPOT`; the landing `LAND`; the fold-down `FOLD`; the cloud `CLOUD`; the sick man `SICK` |
 | `sections/e-vision.ts` | the brother's backdrop (red): town, road, castle, the VISION (diners, sickbed, physician), the sliding cloud bank (IF I GO, `SLIDE`), the sick man on his rivet |
 | `sections/e-fold.ts` | THE FOLD-OUT: P1 = the right page (title, diagram, PROTONS slip, the fact note, THE BILL and the red total), P2 + P3 pieces (the country, the ring `RING`, the town for scale, the cutaway `CUT` = an offscreen 3D engraving of the tunnel and its magnets); roll-fold hinges; timing `UNFOLD`, `REFOLD`, `CLICK`, `NOTE_DUR`, `TOTAL_AFTER` |
-| `sections/e-riffle.ts` | THE RIFFLE: five trial spreads (`RIFFLE`: lead, step, dur, leaves) |
+| `sections/e-riffle.ts` | THE RIFFLE: five trial spreads (`RIFFLE`: lead, step, dur, leaves; the leaves lit through by e-book's `RIFFLE_THIN`) |
 | `sections/e-dials.ts` | THE TWO DIALS (`DIAL_AT`, `FLIP`) and THE END (the ERRATA slip `ERRATA`, the colophon = the end card, the printer's device with its fire out) |
 | `sections/e-art.ts` | drawing helpers: `furniture`, `nucleus`, `printedDial`, `cloud`, `offScale` |
 | `sections/e-scroll.ts` | `scrollIn()`: measures the lyric banderole exactly as the kit lays it out (text, body, swallowtails, shadow) and narrows / slides / lifts the shot's placement so the whole scroll stays `MARGIN` px inside the frame; both sections' `lyrics()` end with it |
@@ -306,7 +310,7 @@ One book for both sections (`sections/e-book.ts`, `at` 0.56, kept in `ctx.shared
 | ≈201.7 | O3 slip | PROTONS clicks 82 → 79 (one number per 0.32 s); the reader's note | e-fold `CLICK`, `NOTE_DUR` · `SHARED.protons.fact` |
 | 203.68 "far more than it's worth" | O4 bill (held still) | THE BILL and its whole total in frame; the red total writes from "far", done before "worth" | e-fold `TOTAL_AFTER`, `TOTAL_DONE` · `E_OUTRO.bill`, `SHARED.closing.smasherCost` |
 | ≈205.6 | O5 (a cut) | the plate folds back, seen whole | e-fold `REFOLD` |
-| 206.64 "You didn't fail" | O6 riffle | five trials turn by: the dial creeping, PROTONS 82, NOT GOLD | e-riffle `RIFFLE` · `E_TRIALS` |
+| 206.64 "You didn't fail" | O6 riffle | five trials turn by, a leaf every 0.55 s, lit through: the dial creeping, PROTONS 82, NOT GOLD | e-riffle `RIFFLE` · e-book `RIFFLE_THIN` · `E_TRIALS` |
 | 210.78 "never" | O7–O8 | the brother's dial turned over and laid down | e-dials `FLIP` · `SHARED.dial.back` |
 | 213.94 "thought" | O9 | in on its back and the loose thread | |
 | 218.06 "neither" | O10–O11 | a cut across the gutter on "And": today's dial turned over too | `GD_CRUCIBLE.safeBack` |

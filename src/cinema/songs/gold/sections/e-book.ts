@@ -1,6 +1,6 @@
 import type { SectionCtx } from '../../../song.ts';
 import { GdBook, candleOut, mkCanvas, mkTexture } from '../../../heroes/gd-book.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
 import { eTimes, findLine, FINAL_LINES, type ETimes } from './e-time.ts';
 import { buildSplit, LAND, type Split } from './e-split.ts';
 import { buildFold, type Fold } from './e-fold.ts';
@@ -39,6 +39,11 @@ export const SHAFT_SHIFT = 9;
 export const SHAFT_BLUR = 22;
 /** the candle's level: over the split spread, for the fold-out, and burnt down by the dials */
 export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
+/** the riffle's leaves are thin paper: while they flick (from the first leaf to the dials leaf landing, eased in and
+ *  out over `ramp` s) the candle shines through each leaf's far face (gd-book update's `through`) and the shadows lift
+ *  to `shadow` of full, so leaf after leaf no longer strobes dark against the lit spread (mv-flash: 3.5 flashes a
+ *  second in the 16:9 top-left on "You didn't fail") */
+export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3 };
 
 export interface Turns {
   land: number;
@@ -135,7 +140,10 @@ export class EBook {
 
   update(t: number) {
     const k = this.candle(t);
-    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)) });
+    const r0 = this.turns.riffle, r1 = this.turns.dials + RIFFLE.dur, R = RIFFLE_THIN.ramp;
+    const thin = smooth(seg(t, r0 - R, r0)) * (1 - smooth(seg(t, r1, r1 + R)));
+    this.book.update(t, { candle: k, morning: MOON * (1 - candleOut(t, this.turns.candleOut)), through: RIFFLE_THIN.through * thin });
+    this.book.light.candle.shadow.intensity = 1 - (1 - RIFFLE_THIN.shadow) * thin;
     this.split.update(t);
     this.fold.update(t);
     this.dials.update(t);
