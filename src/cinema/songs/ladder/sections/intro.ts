@@ -9,9 +9,9 @@ import { Transformer } from '../../../heroes/ld-neon.ts';
 import { Ladder, ladderShot } from '../../../heroes/ld-ladder.ts';
 import { CompanySign, EnamelPlate, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { Figure, climbAt } from '../../../heroes/ld-figures.ts';
-import { clamp01, seg, smooth, easeInOutCubic, hit, hash, softHit } from '../../../kit/anim.ts';
+import { clamp01, seg, smooth, easeInOutCubic, hit, hash } from '../../../kit/anim.ts';
 import { introTimes, checkClimber, type IntroTimes } from './a-time.ts';
-import { ease, mj, dip } from './cam.ts';
+import { ease, mj, dip, kickAt } from './cam.ts';
 
 /**
  * INTRO (0 → ≈31.57; builder A). THE NARRATOR, spoken, over a drone and a stomp. One colossal neon sign at night:
@@ -140,7 +140,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const u = easeInOutCubic(seg(t, 0, T.stomp));
     const pl = (P ? OPEN.pfrom : OPEN.from).clone().lerp(P ? OPEN.pto : OPEN.to, u);
     // the breaker: a jolt as the stomp lands and the sign strikes
-    pl.add(dip(softHit(t, T.stomp, 0.2), 0.035));
+    pl.add(dip(kickAt(t, T.stomp, 0.2), 0.035));
     const pos = W(tw.group, pl.x, pl.y, pl.z);
     const tgt = P ? W(tw.group, OPEN.plook.x, OPEN.plook.y, OPEN.plook.z) : W(tw.group, TRANSFORMER_AT.x - 0.2, OPEN.lookY, TRANSFORMER_AT.z);
     levelShot(cin, pos, tgt, { fov: P ? OPEN.pfov : OPEN.fov, aperture: 0.012 });
@@ -184,7 +184,7 @@ function camera(ctx: SectionCtx, sub: SubFrame, shot: number) {
     const sx = P ? RUNGS.pslideX : RUNGS.slideX;
     const pos = W(lad.group, sx * slide * 0.85, ly, RUNGS.z + (RUNGS.slideZ - RUNGS.z) * slide + (P ? 5 : 0));
     const tgt = W(lad.group, sx * slide, ly + 0.9, 0);
-    const kick = softHit(t, T.stomp2, 0.16);
+    const kick = kickAt(t, T.stomp2, 0.16);
     pos.add(dip(kick, 0.03));
     levelShot(cin, pos, tgt, { fov: P ? RUNGS.pfov : RUNGS.fov, aperture: 0.02 });
     return;

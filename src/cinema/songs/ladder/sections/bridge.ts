@@ -9,11 +9,11 @@ import { Figure, type LadderLike } from '../../../heroes/ld-figures.ts';
 import { strike } from '../../../heroes/ld-neon.ts';
 import { EnamelPlate, CompanySign, NeonFlag, WorldRing, NixieRow, RING, lampOn, signShopReady } from '../../../heroes/ld-signs.ts';
 import { move } from '../../../kit/motion.ts';
-import { hit, seg, smooth, easeInOutCubic, hash, softHit } from '../../../kit/anim.ts';
+import { hit, seg, smooth, easeInOutCubic, hash } from '../../../kit/anim.ts';
 import { LabWindow, FlagSpinner, windowNeon, flagFlicker, brickFacade } from './d-lab.ts';
 import { CREW, FLAG_RUNGS, WORLD_W, PENNANT_AT, STILE_FLAG_W } from './e-world.ts';
 import { dTimes, type DTimes } from './d-time.ts';
-import { ease, dip } from './cam.ts';
+import { ease, dip, kickAt } from './cam.ts';
 import { checkClimber } from './c-row.ts';
 
 /**
@@ -405,7 +405,7 @@ const section: CinemaSection = {
         ap = 0.04;
         focus = 7.5;
         cloudLocal = CLOUD.merge;
-        kick = softHit(t, T.lab, 0.2);
+        kick = kickAt(t, T.lab, 0.2);
         break;
       }
       case 'letters':

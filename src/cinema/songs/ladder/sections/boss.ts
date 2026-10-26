@@ -55,6 +55,11 @@ const HALF_BEAT = 0.39;
  *  (review-c 79.27, "get"): the figure jumped a whole rung in one frame, its badge and glass with it (a 104 px shift
  *  in 9:16). 0 = the old one-frame step */
 const CLIMB_GLIDE = 0.3;
+/** THE BOSS's pose switches in the scramble (on "duty", "get", "first", each half beat after, and "fast") cross over
+ *  POSE_EASE s (min-jerk, a third of it before the word): the frame he leaves fades as the next strikes, two quick
+ *  in-between frames at 30 fps instead of a one-frame snap. Round 3 (cam-b: "the poses still flick on the half
+ *  beats"). 0 = the old snap */
+const POSE_EASE = 0.1;
 /** the badge: radius (m), how far in front of the chest it hangs (m) and how far below the chest slot, its spin on "Flip" (s) */
 const BADGE_R = 0.42;
 const BADGE_OUT = 0.34;
@@ -120,6 +125,16 @@ function rungGlide(hist: [number, number][], t: number): number {
   let r = hist.length ? hist[0][1] : 0;
   for (let i = 1; i < hist.length; i++) r += (hist[i][1] - hist[i - 1][1]) * (CLIMB_GLIDE > 0 ? minJerk(seg(t, hist[i][0] - CLIMB_GLIDE, hist[i][0])) : t >= hist[i][0] ? 1 : 0);
   return r;
+}
+/** the scramble's eased switch at ft: the pose being left, the one striking and how far it has struck (POSE_EASE) */
+function bossFade(ft: number): { from: PoseName; to: PoseName; k: number } | undefined {
+  if (POSE_EASE <= 0) return undefined;
+  const sw = [T.duty, T.get, T.first].flatMap((s) => [s, s + HALF_BEAT]).concat(T.fast);
+  for (const s of sw) {
+    const a = s - POSE_EASE / 3;
+    if (ft >= a && ft < a + POSE_EASE) return { from: bossPose(s - 1e-4), to: bossPose(s + 1e-4), k: minJerk(seg(ft, a, a + POSE_EASE)) };
+  }
+  return undefined;
 }
 function bossPose(ft: number): PoseName {
   if (ft < T.says) return 'climbL';
@@ -259,13 +274,15 @@ const section: CinemaSection = {
     row.forEach((r, k) => {
       const hist = hists[k];
       const rung = rungAt(hist, ft);
-      const pose: PoseName = k === 1 ? bossPose(ft) : k === 0 ? rivalPose(ft, 'L') : k === 2 ? rivalPose(ft, 'R') : 'stop';
+      // THE BOSS's scramble switches ease (POSE_EASE): the pose striking, and the one he leaves fading
+      const fade = k === 1 && shot === 'S4' ? bossFade(ft) : undefined;
+      const pose: PoseName = fade ? fade.to : k === 1 ? bossPose(ft) : k === 0 ? rivalPose(ft, 'L') : k === 2 ? rivalPose(ft, 'R') : 'stop';
       // in the scramble (S4) his other climbing frame stays on the ladder as unlit glass, like a real animated sign's
       const scramble = k === 1 && shot === 'S4';
       // the right rival re-strikes as THE BOSS's arrow lands on him ("worse")
       const accused = k === 2 && shot === 'S2' && ft >= T.worse ? strike(ft, T.worse + 0.05, 91) : 1;
       // the figure rises into each rung (CLIMB_GLIDE) instead of jumping a rung in one frame; the poses stay on ft
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung: rungGlide(hist, t), glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'], level: accused });
+      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung: rungGlide(hist, t), glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'], level: accused, fade });
       checkClimber(`boss/${r.i}`, t, r.fig, r.ladder, rung);
       const rt = rungTimes(hist, 14, REACH);
       const pt = rungTimes(hist);

@@ -162,6 +162,9 @@ export interface FigureUpdate {
   glass?: number;
   /** only these poses show as unlit glass (default: every built pose when glass > 0), e.g. ['climbL', 'climbR'] */
   glassPoses?: PoseName[];
+  /** an eased switch (round 3): the pose being left still glows at level × (1 − k) while `pose` strikes at level × k,
+   *  k going 0 → 1 over a couple of frames, so a fast run of switches reads as quick in-betweens, not snaps */
+  fade?: { from: PoseName; k: number };
 }
 
 interface BuiltPose {
@@ -249,10 +252,12 @@ export class Figure {
     if (u.flicker) lv *= flicker(ft, this.seed + 7, u.flicker);
     const master = u.master ?? 1;
     const glass = u.glass ?? 0;
+    const fade = u.fade && u.fade.k < 1 && u.fade.from !== pose && this.built.has(u.fade.from) ? u.fade : null;
     for (const [name, b] of this.built) {
       const on = name === pose;
-      b.sign.group.visible = on || (glass > 0 && (!u.glassPoses || u.glassPoses.includes(name)));
-      b.sign.set(b.ids, on ? lv : 0);
+      const out = fade !== null && name === fade.from;
+      b.sign.group.visible = on || out || (glass > 0 && (!u.glassPoses || u.glassPoses.includes(name)));
+      b.sign.set(b.ids, on ? lv * (fade ? Math.max(0, fade.k) : 1) : out ? lv * (1 - Math.max(0, fade!.k)) : 0);
       b.sign.update(cin, { master });
     }
   }
