@@ -94,6 +94,11 @@ const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
  *  creeps in by POSTER_CREEP of its distance. (They used to whip from panel to panel in 0.42 s.) */
 const POSTER_CUT = 0.3;
 const POSTER_CREEP = 0.05;
+/** C, 9:16: a panel close-up (panel 2 on "words", panel 3 on "yesterday") stands back far enough that the whole panel AND
+ *  the poster's printed foot (THE GUARD NOW KNOWS THIS SHAPE, DAYS SINCE LAST RANG) sit above the read-along, which
+ *  lies on the dark wall under the poster (round 3: the line sat on the foot's black lettering): the lens's distance (m)
+ *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already). */
+const POSTER_PANEL_P = { d: 0.99, drop: 0.13 };
 /** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
  *  after "escape" */
 const CARD_PUSH_LEAD = 0.5;
@@ -353,10 +358,10 @@ const section: CinemaSection = {
         const [p0, p1] = ph === 0 ? [T.but - CUT.C, k2] : ph === 1 ? [k2, k3] : [k3, T.now - CUT.D];
         const u = glide(seg(t, p0, p1));
         // a panel close-up sits high in frame, its caption clear of the lyric line
-        const drop = V(0, P ? -0.045 : -0.065, 0);
+        const drop = V(0, P ? -POSTER_PANEL_P.drop : -0.065, 0);
         const c = ph === 0 ? S.poster.panelCentre(1).add(V(0, -0.011, 0)) : S.poster.panelCentre(ph).add(drop);
         // distance: the whole poster, then a panel with its caption above the lyric line; a slow creep in
-        const d = (ph === 0 ? (P ? 2.6 : 1.42) : P ? 0.82 : 0.85) * (1 - POSTER_CREEP * u);
+        const d = (ph === 0 ? (P ? 2.6 : 1.42) : P ? POSTER_PANEL_P.d : 0.85) * (1 - POSTER_CREEP * u);
         tgt = c.clone();
         pos = tgt.clone().add(V(ph === 2 ? -0.04 : 0.08, 0.02, -d));
         fov = P ? 50 : 36;
