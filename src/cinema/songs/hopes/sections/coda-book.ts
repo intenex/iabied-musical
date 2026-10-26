@@ -19,18 +19,32 @@ import { CODA } from '../copy.ts';
  *
  *   const book = new StoryBook(cin); await book.ready
  *   group.add(book.group); book.group.position/rotation as you like
- *   book.update({ turned, close, flex })    every sub-frame:
+ *   book.update({ turns, close, candle })    every sub-frame:
  *     turned  how many leaves have turned back (0 .. book.leaves; fractional = mid-turn,
  *             several leaves can be in the air at once: see riffle())
  *     close   0 open .. 1 the front cover closed over
- *   riffle(t, t0, t1, n, tail) → per-leaf turn progress list (0..1) for a riffle from t0 to t1
+ *   riffle(t, t0, t1, n, dur) → per-leaf turn progress list (0..1) for a riffle from t0 to t1
  *   book.pagePos(i)  world centre of picture page i on the right (camera targets)
  */
 
 export const BOOK = { page: { w: 0.15, h: 0.21 }, board: { w: 0.158, h: 0.218, t: 0.005 }, block: 0.018 };
+/**
+ * Thin paper is translucent: a leaf's face shows this share of the candle light falling on its far face.
+ * (Round 3, a photosensitivity fix: in the riffle each turning leaf's back faced away from the candle and flicked
+ * dark blue across the lit left page, so the top-left of the frame strobed at 7.5-8 a second. Lit through, a
+ * turning leaf stays near the page's brightness and each one is a small change in the picture.)
+ */
+export const LEAF_TRANSLUCENCY = 0.6;
+/**
+ * Paper scatters the light it catches, so a leaf just lifting off the stack stays nearly as bright as the page under
+ * it: its shading normal leans this much further toward the vertical than the leaf itself (0 = the true bend). The
+ * candle is low and to the left, so a leaf tilted a few degrees lost a third of its light and every leaf of the riffle
+ * dimmed the whole left page as it lifted (round 3, with LEAF_TRANSLUCENCY).
+ */
+export const LEAF_SOFT = 3;
 
 const LEAF_HEAD = /* glsl */ `
-  uniform float uPhi, uCurve, uLift, uW;
+  uniform float uPhi, uCurve, uLift, uW, uSoft;
 `;
 // the leaf bends as an arc: its direction at distance s from the spine is phi0 + c·s
 const LEAF_POS = /* glsl */ `
@@ -45,23 +59,39 @@ const LEAF_POS = /* glsl */ `
 const LEAF_NRM = /* glsl */ `
   float s_n = position.x;
   float ph_n = uPhi + (uCurve / uW) * s_n;
-  vec3 objectNormal = vec3(-sin(ph_n), cos(ph_n), 0.0);
+  vec3 objectNormal = normalize(vec3(-sin(ph_n), cos(ph_n) * (1.0 + uSoft), 0.0));
   #ifdef USE_TANGENT
     vec3 objectTangent = vec3(cos(ph_n), sin(ph_n), 0.0);
   #endif
 `;
 
+// the candle light through the paper: on the face we see, the share of the light on its far face (view space)
+const LEAF_TRANS = /* glsl */ `
+  {
+    vec3 toC = uCandleV + vViewPosition;
+    float d2 = max(1e-4, dot(toC, toC));
+    float far = max(0.0, -dot(normal, toC) * inversesqrt(d2));
+    totalEmissiveRadiance += diffuseColor.rgb * uTrans * far / d2;
+  }
+`;
+/** the candle, shared by every leaf: its world position, its view-space position (set per draw), its light (colour x
+ *  intensity x LEAF_TRANSLUCENCY / pi) */
+const CANDLE = { world: new THREE.Vector3(0, 10, 0), uCandleV: { value: new THREE.Vector3() }, uTrans: { value: new THREE.Color(0, 0, 0) } };
+
 class Leaf {
   readonly front: THREE.Mesh;
   readonly back: THREE.Mesh;
-  readonly u = { uPhi: { value: Math.PI }, uCurve: { value: 0 }, uLift: { value: 0 }, uW: { value: BOOK.page.w } };
+  readonly u = { uPhi: { value: Math.PI }, uCurve: { value: 0 }, uLift: { value: 0 }, uW: { value: BOOK.page.w }, uSoft: { value: LEAF_SOFT } };
   constructor(cin: Cinema, recto: THREE.Texture, verso: THREE.Texture) {
     const geo = new THREE.PlaneGeometry(BOOK.page.w, BOOK.page.h, 24, 2);
     geo.translate(BOOK.page.w / 2, 0, 0);
     const mk = (map: THREE.Texture, side: THREE.Side, flip: boolean) => {
       const m = officeMat(cin, { map, roughness: 0.88, env: 0.05, side });
       m.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, this.u);
+        Object.assign(sh.uniforms, this.u, { uCandleV: CANDLE.uCandleV, uTrans: CANDLE.uTrans });
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform vec3 uCandleV, uTrans;')
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${LEAF_TRANS}`);
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', `#include <common>\n${LEAF_HEAD}`)
           .replace('#include <begin_vertex>', LEAF_POS)
@@ -70,6 +100,7 @@ class Leaf {
       };
       m.customProgramCacheKey = () => `hc-leaf-${flip ? 'v' : 'r'}`;
       const mesh = new THREE.Mesh(geo, m);
+      mesh.onBeforeRender = (_r, _s, cam) => void CANDLE.uCandleV.value.copy(CANDLE.world).applyMatrix4(cam.matrixWorldInverse);
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       return mesh;
@@ -84,16 +115,15 @@ class Leaf {
   }
 }
 
-/** per-leaf turn progress (0..1) for n leaves riffling back between t0 and t1; the last `tail` s slows on the final leaf */
-export function riffle(t: number, t0: number, t1: number, n: number, dur = 0.36, tail = 0.5): number[] {
+/**
+ * per-leaf turn progress (0..1) for n leaves riffling back between t0 and t1: each goes over in `dur` s, they leave
+ * the stack on an even beat, and the last lands on t1. (Round 3, the flash fix: the leaves overlap as a fan, so the
+ * page is never bared between them; the old riffle's slow last leaf bared it and dimmed it once more.)
+ */
+export function riffle(t: number, t0: number, t1: number, n: number, dur = 0.7): number[] {
   const out: number[] = [];
-  const fastEnd = t1 - tail;
-  for (let i = 0; i < n; i++) {
-    const last = i === n - 1;
-    const start = last ? fastEnd : t0 + ((fastEnd - t0 - dur * 0.5) * i) / Math.max(1, n - 1);
-    const d = last ? tail : dur;
-    out.push(smooth(clamp01((t - start) / d)));
-  }
+  const beat = Math.max(0, t1 - t0 - dur) / Math.max(1, n - 1);
+  for (let i = 0; i < n; i++) out.push(smooth(clamp01((t - (t0 + beat * i)) / dur)));
   return out;
 }
 
@@ -174,8 +204,13 @@ export class StoryBook {
     })();
   }
 
-  /** turns: per-leaf progress 0..1 (riffle()); close 0..1 */
-  update(o: { turns: number[]; close?: number }) {
+  /** turns: per-leaf progress 0..1 (riffle()); close 0..1; candle: the flame's world point and its light (colour x
+   *  intensity, summed over its lights), which shows through the turning leaves (LEAF_TRANSLUCENCY) */
+  update(o: { turns: number[]; close?: number; candle?: { pos: THREE.Vector3; light: THREE.Color } }) {
+    if (o.candle) {
+      CANDLE.world.copy(o.candle.pos);
+      CANDLE.uTrans.value.copy(o.candle.light).multiplyScalar(LEAF_TRANSLUCENCY / Math.PI);
+    }
     const n = this.leaves;
     const turned = o.turns.reduce((a, b) => a + b, 0);
     const T = BOOK.block;

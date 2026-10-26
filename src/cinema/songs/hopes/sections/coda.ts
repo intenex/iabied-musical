@@ -107,8 +107,11 @@ const E_FOOT = [0.7, 1.4] as const;
 const WRITE_DUR = 1.0;
 /** E: where the pencil note sits on the specification (face-local m: under the end of 'not yet known') */
 const NOTE_AT = { x: 0.05, y: -0.137 };
-/** F: the riffle runs from "It" to "story"'s end; the cover closes over CLOSE_DUR s after it */
-const RIFFLE_TAIL = 0.55;
+/** F: the riffle runs from "It" to "story"'s end (the last leaf, Chapter One, lands on it); the cover closes over
+ *  CLOSE_DUR s after it. Each leaf takes RIFFLE_DUR s to go over, so several are in the air at once as a soft fan.
+ *  (Round 3, the photosensitivity fix with coda-book.ts LEAF_TRANSLUCENCY and LEAF_SOFT: 0.36 s leaves flicked over
+ *  one at a time, ~7 a second, and the page strobed; the slow last leaf is gone, it bared and dimmed the page again.) */
+const RIFFLE_DUR = 0.9;
 const CLOSE_DUR = 0.5;
 /** G: the portraits fade one by one on these words (each over FADE_DUR s) */
 const FADE_DUR = 0.7;
@@ -671,8 +674,10 @@ const section: CinemaSection = {
     if (showBook) {
       W.book.group.position.copy(BOOK_AT);
       W.book.group.rotation.y = BOOK_YAW;
-      const turns = riffle(t, T.it2 + 0.05, T.storyEnd, W.book.leaves, 0.36, RIFFLE_TAIL);
-      W.book.update({ turns, close: seg(t, T.storyEnd + 0.08, T.storyEnd + 0.08 + CLOSE_DUR) });
+      const turns = riffle(t, T.it2 + 0.05, T.storyEnd, W.book.leaves, RIFFLE_DUR);
+      const L = W.light;
+      const light = L.candleSpot.color.clone().multiplyScalar(L.candleSpot.intensity).add(L.candleGlow.color.clone().multiplyScalar(L.candleGlow.intensity));
+      W.book.update({ turns, close: seg(t, T.storyEnd + 0.08, T.storyEnd + 0.08 + CLOSE_DUR), candle: { pos: L.flamePos(), light } });
     }
     // ---- the portraits fade one by one (G): on It, know, what, we, mid-we, were
     const fadeAt = [T.it3, T.know, T.what, T.we, (T.we + T.were) / 2, T.were];
