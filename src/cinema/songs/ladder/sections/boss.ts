@@ -50,6 +50,11 @@ const RIVAL_TOP = 3;
 const FAR_RUNGS = [2, 3];
 /** the half-beat of the double-time scramble (s) */
 const HALF_BEAT = 0.39;
+/** every climber in this section rises to each new rung over CLIMB_GLIDE s, landing on its word ("duty", "get",
+ *  "first"; the rivals' "somebody"/"climbs", "else"/"higher"), his poses still flicking on the half beats. Round 3
+ *  (review-c 79.27, "get"): the figure jumped a whole rung in one frame, its badge and glass with it (a 104 px shift
+ *  in 9:16). 0 = the old one-frame step */
+const CLIMB_GLIDE = 0.3;
 /** the badge: radius (m), how far in front of the chest it hangs (m) and how far below the chest slot, its spin on "Flip" (s) */
 const BADGE_R = 0.42;
 const BADGE_OUT = 0.34;
@@ -109,6 +114,12 @@ function bossHist(): [number, number][] {
     [T.get, BOSS_FIRST + 2],
     [T.first, BOSS_FIRST + 3],
   ];
+}
+/** a history's rung at t, gliding (min-jerk, CLIMB_GLIDE s) into each new rung so it lands on the step's time */
+function rungGlide(hist: [number, number][], t: number): number {
+  let r = hist.length ? hist[0][1] : 0;
+  for (let i = 1; i < hist.length; i++) r += (hist[i][1] - hist[i - 1][1]) * (CLIMB_GLIDE > 0 ? minJerk(seg(t, hist[i][0] - CLIMB_GLIDE, hist[i][0])) : t >= hist[i][0] ? 1 : 0);
+  return r;
 }
 function bossPose(ft: number): PoseName {
   if (ft < T.says) return 'climbL';
@@ -253,7 +264,8 @@ const section: CinemaSection = {
       const scramble = k === 1 && shot === 'S4';
       // the right rival re-strikes as THE BOSS's arrow lands on him ("worse")
       const accused = k === 2 && shot === 'S2' && ft >= T.worse ? strike(ft, T.worse + 0.05, 91) : 1;
-      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung, glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'], level: accused });
+      // the figure rises into each rung (CLIMB_GLIDE) instead of jumping a rung in one frame; the poses stay on ft
+      r.fig.update(cin, t, { ft, pose, ladder: r.ladder, rung: rungGlide(hist, t), glass: scramble ? 1 : 0, glassPoses: ['climbL', 'climbR'], level: accused });
       checkClimber(`boss/${r.i}`, t, r.fig, r.ladder, rung);
       const rt = rungTimes(hist, 14, REACH);
       const pt = rungTimes(hist);
