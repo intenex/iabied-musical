@@ -43,6 +43,23 @@ import { RuledLight, tethers } from '../../../heroes/ay-aimove.ts';
 
 // ---------------------------------------------------------------- tuning
 const CUT_LEAD = 0.08;
+/**
+ * the read-along (round 3, review-c). LYRIC_W_L: 16:9 max width, one value through the whole chorus so no line re-wraps
+ * at a cut. At the kit's 0.72 two lines left a word alone on a row: "...the comeback's the / machine's" and
+ * '..."IT'S A BET." AND / YET'; at 0.66 (measured with the kit's fonts) they break "...and the comeback's / the
+ * machine's" and '"IT'S DECADES AWAY, IT'S A BUBBLE, IT'S A BET." / AND YET', and the chatbot and hands lines stay on
+ * one row. 9:16 keeps the kit's width (no widows there).
+ * LEAD_LOOK / CHOIR_LOOK: each voice keeps one look through every shot of the chorus. The lead's line ("Now we're the
+ * gods who laugh...") is still leaving when the cards shot cuts in, and the choir's chatbot line arrives just before
+ * it: before, at that cut (156.70) the lead's line jumped from serif to the choir's blue caps and lingered in them,
+ * and the chatbot line jumped from serif to caps.
+ * CARDS_CLEAR_UNTIL: the cards shot keeps the swap's `clearFirst` until this word, so the chatbot line (which arrives
+ * just before the cut) doesn't jump back 0.2 s in its fade-in at the cut.
+ */
+const LYRIC_W_L = 0.66;
+const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
+const CHOIR_LOOK = { font: 'display', theme: 'blue' } as const;
+const CARDS_CLEAR_UNTIL = 'chatbot' as const;
 /** the human slaps land this long before their word ends (on the stressed syllable) */
 const SLAP_AT = 0.0;
 /**
@@ -508,9 +525,11 @@ export function hud3(ctx: SectionCtx, C: Ch3, t: number) {
 
 export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   const sp = spanAt(C, t);
+  const width = ctx.cin.portrait ? undefined : LYRIC_W_L;
+  const voices = { lead: LEAD_LOOK, choir: CHOIR_LOOK };
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
-  if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', font: 'serif', theme: 'night', clearFirst: true };
-  if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', theme: 'blue' };
-  return { place: 'low', theme: 'blue' };
+  if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
+  if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };
+  return { place: 'low', ...CHOIR_LOOK, voices, width, clearFirst: sp.id === 'cards' && t < C.T[CARDS_CLEAR_UNTIL] };
 }
 
