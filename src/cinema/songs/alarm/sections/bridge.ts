@@ -86,9 +86,9 @@ const BURN_PEAK = 0.5;
  *  is clean */
 const LAMP = { peak: 0.42, hold: 0.1 };
 /** (r3, mv-1516z) where the engineer sits while he dreams (drawing units; his drawing shrunk to `s`). r2 had him at
- *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel, and at
- *  (-1.05, -0.62) in 16:9, the panel over his stool and legs; now he sits whole inside the frame, above the panel */
-const CORNER = { s: 0.42, land: { x: -1.05, y: -0.4 }, port: { x: -0.52, y: -0.76 } };
+ *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel; now he sits
+ *  whole inside the frame, above the panel. 16:9 is as r2 (lifting him there put the galaxy's arm through his board) */
+const CORNER = { s: 0.42, land: { x: -1.05, y: -0.62 }, port: { x: -0.52, y: -0.76 } };
 
 let T: DTimes;
 let film: FilmStock;

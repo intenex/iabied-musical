@@ -253,7 +253,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | bridgeOn 146.68 | TITLE: A TEENY-TONE CARTOON | `D_BRIDGE.title` | |
 | "It's" 148.50 | the engineer and his board drawn on, then working | none | `DRAW_ON` |
 | "salary" 153.06 | the PAY envelope over his eyes; the Sinclair credit | `D_BRIDGE.pay`, `SHARED.facts.sinclair` | `ENV_IN`, `ENV_ON`, `SINCLAIR_AFTER` |
-| "And" 156.40 / "AI" 158.08 / "dream" 159.22 | the envelope becomes the balloon; his design glows; he looks up; the balloon fills the screen | none | `BALLOON_FILL` |
+| "And" 156.40 / "AI" 158.08 / "dream" 159.22 | the envelope becomes the balloon; his design glows; he looks up; the balloon fills the screen while he shrinks into the corner (r3: in 9:16 he sits whole inside the frame, above the read-along panel, `CORNER.port`; r2 cut his stool at the left edge) | none | `BALLOON_FILL`, `CORNER` |
 | "cure" 160.44 / "sick" 160.96 | the bottle drawn on; flowers bloom | none | `BOTTLE_DRAW`, `BLOOM` |
 | "reach" 161.44 / "stars" 161.82 | bottle → rocket, climbing; stars pop on | none | `TO_ROCKET` |
 | "see" 162.84 | rocket → galaxy with cities | none | `TO_GALAXY` |
