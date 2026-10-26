@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16
+# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14 and 16 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14 and 16 from `current/` at b139957c). **Left for the next reviewer:** Nos. 17, 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16 and 17 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14, 16 and 17 from `current/` at b139957c). **Left for the next reviewer:** Nos. 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -888,5 +888,50 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | the whisper card only pays off in chorus 2 |
 | Style | 5 / 5 | reads as a real 1920s–50s picture-house programme |
 | (gate) Photosensitivity | pass / pass | ≤1.5 / ≤2.0 |
+
+---
+
+## No. 17 "Ladder in the Dark" (renders in `current/` from main b139957c, both aspects; 2297f355's photosensitivity fix landed after this render; review-c7)
+
+**Verdict:** close to Nos. 01–03. A rainy night city of neon signs is a strong, buildable medium, and the ladder metaphor is set up in plain words before it's used: "EVERY RUNG UP, A SMARTER AI", the payout signs multiplying by five, the DANGER plate ("THE TOP RUNG EXPLODES. IT KILLS EVERYONE ON EARTH"), the boss's "80% SURE I CAN TAME IT" flipped to "1 IN 5 IT KILLS EVERYONE", the FATAL RUNG CALCULATOR, "ONE LAB: NO MORE RACE / STILL CLIMBING", EASY CALL against HARD CALL: WHEN?, and the lit windows of ordinary homes before the last NOTICE. The cameras hold or glide; the motion pass finds no jitter. What's left is small: one lyric tag over an explanatory plaque, the plaque itself too small elsewhere, a widow, and the climber's one-frame rung jump on "fast".
+
+### Defects (worst first)
+1. **16:9: the lyric tag covers the "our arithmetic" plaque (164.5, L).**
+   - In the final chorus, "CLIMB CLIMB, NOBODY KNOWS WHERE THE LADDER ENDS" lies across the right half of "PAST RUNG 4: ×5 AGAIN (OUR ARITHMETIC; THE BOOK STOPS AT RUNG 4)".
+   - That plaque is the film's honesty note (the payouts past rung 4 are our own ×5, not the book's), and 16:9 never shows it whole and readable: at 98.5 its type is ~11 px, at 128.0 ~8 px at the frame edge, and at 164.5 it's covered. 9:16 reads it at 164.5.
+   - **Fix:** in the final chorus's 16:9 lyric hook, move the tag below the plaque (or to the left half), or frame the plaque left of the tag.
+2. **16:9: "BILLION" alone on line 2 (156.4–159.5, L).**
+   - The final chorus moves the tag into a narrow box over the payout signs: "CLIMB CLIMB, TWO-FIFTY / BILLION". At 159.0 the outgoing and incoming lines also share the box.
+   - **Fix:** a wider tag there, so each "Climb (climb)…" line fits on one line as in the first two choruses.
+3. **The climber's neon figure jumps a whole rung in one frame on "fast" (79.23→79.27, both).**
+   - "So it's my duty to get there first, fast": the 80% boss's figure snaps up a rung between two frames and the frame shifts with it (the motion pass's 104 px one-frame shift in 9:16).
+   - Animated neon does flick between poses, but a whole-rung jump of the figure and the view together reads as a pop.
+   - **Fix:** keep the camera off the figure's pose slot (ease it on the figure's smoothed height), and let the figure flick through an in-between pose.
+4. **Minor:**
+   - **9:16 142.0–143.0:** the "STILL CLIMBING." plate under the ONE LAB notice pulses on and off; the flash meter reads 3.0 in the centre from 142.07 (BL/BR 2.5): at the limit, not over. Steadier, or slower, pulses would bring it under.
+   - **0–6.5 (both):** the open is near-black for six seconds (a red light and an unlit AI CORP sign). Fine as the "dark", but long before the first image reads.
+   - **Unsung-word contrast (the shared-kit item):** mild here; grey caps on the dark tag stay readable (128.0). Weakest where the tag fades in over the bright payout signs (156–162).
+
+### Clean
+- **Photosensitivity:** after 2297f355 nothing is over the limit. In this render the flash meter flags only the "$" coin on "hear the money ring" (61.27–62.27, centre, 3.5, 16:9), the spot that commit fixed. Full frame ≤0.5 in both aspects; 9:16's highest region is item 4's 3.0.
+- **Camera:** the motion pass finds no jitter and only two designed blends per aspect (82.27, 98.17, 163.17 P). Its other "POPs" (54.37, 107.33, 110.50, 175.90, 8.60 P) are cuts between still shots, on words. The 9:16 push to the AI CORP sign (9.9–10.2) is quick but eased.
+- **Read-along:** the caps tags read at phone size in 9:16 (35.5, 98.5, 164.5 P); the two-line verse tags in 16:9 are clear (128.0).
+- **Clarity:** the payout signs make "five times more" a picture, and the FATAL RUNG CALCULATOR spinning to "257,000 AI CHIPS?" shows "nobody can do that sum". The end NOTICE says it in plain words: "NOBODY KNOWS WHICH RUNG IS THE LAST. CLIMB DOWN: STOP BUILDING SMARTER AI."
+- **Interpenetration:** none seen. The climbers stay on their rungs; the signs hang clear of each other.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the ladder towers, the payout signs, the ONE WORLD LAB ring |
+| Light & material | 5 / 5 | neon in rain, bulbs, wet reflections |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | holds and glides; the 79.27 rung pop |
+| Type | 4 / 4 | the payout bulbs, the plaques, the NOTICE |
+| Sync | 4 / 4 | the payouts and "boom" on the words |
+| Idea | 5 / 5 | a ladder in the dark where the top rung blows up |
+| Lyrics | 4 / 4 | the 16:9 BILLION widow and the tag over the plaque |
+| Clarity | 4 / 4 | 16:9 never shows the arithmetic plaque readable |
+| Style | 4 / 4 | reads as a real neon district at night |
+| (gate) Photosensitivity | pass / pass | after 2297f355; 9:16 at the limit (3.0) at 142.07 |
 
 ---
