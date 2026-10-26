@@ -262,7 +262,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     return front * rz + sculpture(x, y) * front * front;
   };
   const head = new THREE.SphereGeometry(1, 80, 56);
-  const positions = head.attributes.position;
+  const positions = head.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(positions.count * 3), blush = new THREE.Color(child ? '#cc917b' : '#bf8372'), skinColor = (skin as THREE.MeshPhysicalMaterial).color;
   const vertexColor = new THREE.Color();
   for (let i = 0; i < positions.count; i++) {
@@ -276,7 +276,16 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   head.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const faceMaterial = (skin as THREE.MeshPhysicalMaterial).clone();
   faceMaterial.color.set('#ffffff'); faceMaterial.vertexColors = true;
-  head.computeVertexNormals(); mesh(group, head, faceMaterial, 'Continuous softly colored cheek, jaw and chin sculpture');
+  head.computeVertexNormals();
+  const cheekBase = new Float32Array(positions.array);
+  const cheekWeights = new Float32Array(positions.count);
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+    cheekWeights[i] = Math.exp(-(((Math.abs(x) - .145) / .070) ** 2) - ((y + .075) / .052) ** 2) * smooth(z / .18);
+  }
+  positions.setUsage(THREE.DynamicDrawUsage);
+  const cheekSculpture = mesh(group, head, faceMaterial, 'Continuous softly colored cheek, jaw and chin sculpture');
+  cheekSculpture.frustumCulled = false;
   for (const side of [-1, 1]) {
     ellipsoid(group, [.038, .059, .029], skin, 'Rounded ear helix', [side * .265, -.023, -.009]);
     ellipsoid(group, [.017, .033, .009], skinShade, 'Shallow ear concha', [side * .281, -.021, .012]);
@@ -288,8 +297,8 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   type LidPart = { geometry: THREE.BufferGeometry; base: Float32Array; influence: Float32Array };
   const eyes: { globe: THREE.Group; gaze: THREE.Texture; lid: THREE.Group; lower: THREE.Group; brow: THREE.Group; parts: LidPart[]; x: number; y: number; z: number; width: number; top: number; bottom: number; lastBlink: number; lastLids: number; lastWorry: number }[] = [];
   for (const side of [-1, 1]) {
-    const eyeX = side * .106, eyeY = .026, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .066 : .063;
-    const top = child ? .038 : .0345, bottom = child ? .026 : .0235;
+    const eyeX = side * .106, eyeY = .026, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .064 : .061;
+    const top = child ? .035 : .0275, bottom = child ? .023 : .021;
     const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(eyeX, eyeY, eyeZ); group.add(eye);
     const globe = new THREE.Group(); eye.add(globe);
     const eyePoints: number[] = [], eyeUV: number[] = [], eyeIndices: number[] = [], rings = 7, sides = 48;
@@ -422,7 +431,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
         // compressed white globe cannot stand in for an eyelid at closure.
         eye.globe.scale.y = lids;
         eye.lid.position.y = -worry * .003;
-        eye.lower.position.y = blink * .004 + worry * .001;
+        eye.lower.position.y = blink * .004 + worry * .001 + warmth * (1 - worry) * .003;
         if (blink !== eye.lastBlink || lids !== eye.lastLids || worry !== eye.lastWorry) {
           eye.lastBlink = blink; eye.lastLids = lids; eye.lastWorry = worry;
           const cornealCover = Math.min(1, blink * 12);
@@ -447,15 +456,24 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
         // boundary naturally crop it during both a glance and a blink.
         eye.gaze.offset.set(-x / .2, -y / .2);
         eye.gaze.updateMatrix();
-        eye.brow.rotation.z = (i === 0 ? .17 : -.17) * worry + (i === 0 ? -.025 : .025);
-        eye.brow.position.y = .105 + worry * .005 - warmth * .001 + (child && i === 1 ? .003 : 0);
+        eye.brow.rotation.z = (i === 0 ? .43 : -.43) * worry + (i === 0 ? -.045 : .045) * warmth;
+        eye.brow.position.y = .105 + worry * .011 + warmth * .003 + (child && i === 1 ? .004 : 0);
+        eye.brow.position.x = eye.x + (i === 0 ? 1 : -1) * worry * .005;
       }
       if (warmth === lastSmile && worry === lastWorry && aperture === lastAperture) return;
       lastSmile = warmth; lastWorry = worry; lastAperture = aperture;
-      const width = .88 + .12 * warmth - .04 * worry;
+      // The cheek lift supports the smile in silhouette and light, rather than
+      // asking a tiny mouth line to carry the entire emotional performance.
+      for (let i = 0; i < positions.count; i++) {
+        const weight = cheekWeights[i], lift = warmth * (1 - worry);
+        positions.setXYZ(i, cheekBase[i * 3], cheekBase[i * 3 + 1] + weight * (.008 * lift - .003 * worry), cheekBase[i * 3 + 2] + weight * (.0035 * lift - .001 * worry));
+      }
+      positions.needsUpdate = true;
+      head.computeVertexNormals();
+      const width = .88 + .19 * warmth - .07 * worry;
       const mouthLift = (x: number) => {
         const outer = Math.min(1, Math.abs(x) / .057) ** 2;
-        return (1 - warmth) * .014 * (1 - outer) + worry * (.003 * (1 - outer) - .009 * outer);
+        return (1 - warmth) * .014 * (1 - outer) + warmth * .006 * outer + worry * (.006 * (1 - outer) - .024 * outer);
       };
       for (const part of mouthParts) {
         const positions = part.geometry.attributes.position;
@@ -465,7 +483,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
           if (part.kind === 'cavity' || part.kind === 'teeth') {
             const seam = -.133 + .004 * Math.min(1, Math.abs(ox) / .045) ** 2;
             y = seam + (oy - seam) * aperture;
-          } else if (part.kind === 'lip') y -= aperture * .012;
+          } else if (part.kind === 'lip') y -= aperture * .018 * Math.max(0, 1 - (ox / .061) ** 2);
           y += mouthLift(ox);
           const x = ox * width, depth = oz - surfaceZ(ox, oy);
           positions.setXYZ(i, x, y, surfaceZ(x, y) + depth);

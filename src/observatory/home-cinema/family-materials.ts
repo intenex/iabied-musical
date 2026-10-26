@@ -19,31 +19,45 @@ const noise = (n: number) => {
 };
 
 export function familyMaterials() {
-  const weave = canvasTexture(256, 256, ctx => {
-    ctx.fillStyle = '#929292'; ctx.fillRect(0, 0, 256, 256);
-    // Soft interlocking loops rather than high-contrast random surface grit.
-    for (let y = -8; y < 264; y += 8) {
-      for (let x = -8; x < 264; x += 8) {
-        const offset = (y / 8 % 2) * 4;
-        ctx.strokeStyle = '#b7b7b7'; ctx.lineWidth = 2.1;
-        ctx.beginPath(); ctx.moveTo(x + offset, y); ctx.bezierCurveTo(x + offset - 3, y + 3, x + offset - 2, y + 6, x + offset + 4, y + 8); ctx.stroke();
-        ctx.strokeStyle = '#757575'; ctx.lineWidth = .85;
-        ctx.beginPath(); ctx.moveTo(x + offset + 1, y + 1); ctx.bezierCurveTo(x + offset + 4, y + 3, x + offset + 4, y + 5, x + offset + 4, y + 8); ctx.stroke();
+  // Rounded yarn catches soft light without engraving large scallops into cloth.
+  // Fine random fibers are omitted to avoid shimmer during a pose.
+  const knit = (ctx: CanvasRenderingContext2D, relief: boolean) => {
+    ctx.fillStyle = relief ? '#888888' : '#f6f3ed'; ctx.fillRect(0, 0, 256, 256);
+    for (let y = -16; y < 272; y += 16) {
+      for (let x = -16; x < 272; x += 16) {
+        const offset = (y / 16 % 2) * 8;
+        const stitch = (dx: number, color: string, width: number) => {
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x + offset + dx, y + 1);
+          ctx.bezierCurveTo(x + offset + dx - 6, y + 6, x + offset + dx - 3, y + 11, x + offset + dx + 5, y + 15); ctx.stroke();
+        };
+        stitch(0, relief ? '#717171' : '#ede9e1', relief ? 5 : 4);
+        stitch(1.4, relief ? '#a9a9a9' : '#f9f6f0', relief ? 3.2 : 2.4);
+        // A softer returning strand keeps the knit rounded rather than engraved.
+        ctx.strokeStyle = relief ? '#979797' : '#f1ede5'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + offset + 9, y + 1);
+        ctx.bezierCurveTo(x + offset + 14, y + 6, x + offset + 11, y + 11, x + offset + 5, y + 15); ctx.stroke();
       }
     }
-  });
+  };
+  const weave = canvasTexture(256, 256, ctx => knit(ctx, true));
   weave.colorSpace = THREE.NoColorSpace;
   weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
-  weave.repeat.set(1.2, 1.65);
-  const yarn = canvasTexture(128, 128, ctx => {
-    ctx.fillStyle = '#faf9f6'; ctx.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 1300; i++) {
-      ctx.strokeStyle = i % 3 ? 'rgba(124,115,103,.035)' : 'rgba(255,255,255,.5)';
-      ctx.lineWidth = .6; const x = noise(i + 51) * 128, y = noise(i + 71) * 128;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1.8, y + 2.7); ctx.stroke();
+  weave.repeat.set(2, 2.8);
+  const yarn = canvasTexture(256, 256, ctx => knit(ctx, false));
+  yarn.wrapS = yarn.wrapT = THREE.RepeatWrapping;
+  yarn.repeat.copy(weave.repeat);
+  const yarnRoughness = canvasTexture(128, 128, ctx => {
+    ctx.fillStyle = '#eeeeee'; ctx.fillRect(0, 0, 128, 128);
+    for (let x = -8; x < 136; x += 8) {
+      const ridge = ctx.createLinearGradient(x, 0, x + 8, 0);
+      ridge.addColorStop(0, '#eeeeee'); ridge.addColorStop(.45, '#d2d2d2'); ridge.addColorStop(1, '#eeeeee');
+      ctx.fillStyle = ridge; ctx.fillRect(x, 0, 8, 128);
     }
   });
-  yarn.wrapS = yarn.wrapT = THREE.RepeatWrapping; yarn.repeat.set(3, 3);
+  yarnRoughness.colorSpace = THREE.NoColorSpace;
+  yarnRoughness.wrapS = yarnRoughness.wrapT = THREE.RepeatWrapping;
+  yarnRoughness.repeat.copy(weave.repeat);
   const hairFlow = canvasTexture(512, 512, ctx => {
     ctx.fillStyle = '#818181'; ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 220; i++) {
@@ -95,7 +109,7 @@ export function familyMaterials() {
     }
   });
   const standard = (color: string, roughness = .68) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
-  const fabric = (color: string) => new THREE.MeshPhysicalMaterial({ color, map: yarn, roughness: .87, sheen: .85, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .42), sheenRoughness: .84, bumpMap: weave, bumpScale: .0058 });
+  const fabric = (color: string) => new THREE.MeshPhysicalMaterial({ color, map: yarn, roughness: .97, roughnessMap: yarnRoughness, specularIntensity: .32, sheen: .48, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .28), sheenRoughness: .92, bumpMap: weave, bumpScale: .003 });
   return {
     skin: new THREE.MeshPhysicalMaterial({ color: '#d2a087', roughness: .60, bumpMap: clayNoise, bumpScale: .00048, specularIntensity: .52, clearcoat: .025, clearcoatRoughness: .76 }),
     childSkin: new THREE.MeshPhysicalMaterial({ color: '#ddb08f', roughness: .62, bumpMap: clayNoise, bumpScale: .00045, specularIntensity: .48, clearcoat: .025, clearcoatRoughness: .76 }),
@@ -158,7 +172,7 @@ export function familyEyeTexture(child: boolean) {
     const sclera = ctx.createRadialGradient(128, 128, 28, 128, 128, 138);
     sclera.addColorStop(0, '#fff9eb'); sclera.addColorStop(.63, '#f4eee1'); sclera.addColorStop(1, '#d9b9a5');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
-    const radius = child ? 41 : 39;
+    const radius = child ? 41 : 42;
     const iris = ctx.createRadialGradient(128, 128, 8, 128, 128, radius);
     iris.addColorStop(0, '#b19a63'); iris.addColorStop(.54, child ? '#8b7448' : '#81734e'); iris.addColorStop(.88, '#554a33'); iris.addColorStop(1, '#34372b');
     ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(128, 128, radius, 0, Math.PI * 2); ctx.fill();
@@ -167,7 +181,7 @@ export function familyEyeTexture(child: boolean) {
       ctx.strokeStyle = i % 3 ? 'rgba(209,185,114,.20)' : 'rgba(43,49,35,.28)'; ctx.lineWidth = .65;
       ctx.beginPath(); ctx.moveTo(128 + Math.cos(angle) * inner, 128 + Math.sin(angle) * inner); ctx.lineTo(128 + Math.cos(angle + .035) * outer, 128 + Math.sin(angle + .035) * outer); ctx.stroke();
     }
-    ctx.fillStyle = '#202622'; ctx.beginPath(); ctx.arc(128, 128, child ? 23 : 21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#202622'; ctx.beginPath(); ctx.arc(128, 128, 23, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,253,238,.97)'; ctx.beginPath(); ctx.ellipse(117, 115, 4.6, 6.2, -.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,253,238,.55)'; ctx.beginPath(); ctx.arc(134, 136, 1.7, 0, Math.PI * 2); ctx.fill();
   });
