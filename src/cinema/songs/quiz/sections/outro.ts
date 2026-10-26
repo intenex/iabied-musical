@@ -97,6 +97,11 @@ const DARK_AT = new THREE.Vector3(11.5, STUDIO.floorY, -6.0);
 const APPLAUSE_HZ = 2.6;
 /** F: the switch is thrown this long after the laughter starts (s) */
 const OFF_LAG = 0.35;
+/** 9:16: the sign-off is the film's last argument ("every trick tonight is one that humans already know", "Join us
+ *  next week, when our contestant is all of humanity!"), and a phone shows it small: the hostess's italic (`lead`) is set
+ *  this much larger than the verses' read-along from "And remember" to the end (review-c No. 09 item 3: ~12 px x-height
+ *  at 720x1280 before). 16:9 keeps the film's size. */
+const PHONE_SIGNOFF_SCALE = 1.32;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** cameras (stage-local = house at rise 0; 16:9 / 9:16) */
 const CAM = {
@@ -333,7 +338,8 @@ const section: CinemaSection = {
     const { s } = shotAt(t);
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
     const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
-    return { ...VOICES, place };
+    if (!ctx.cin.portrait) return { ...VOICES, place };
+    return { ...VOICES, place, voices: { ...VOICES.voices, lead: { ...VOICES.voices!.lead, scale: PHONE_SIGNOFF_SCALE } } };
   },
 };
 export default section;

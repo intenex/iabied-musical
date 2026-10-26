@@ -26,6 +26,7 @@ Each is named at the top of its file with the reason in its comment; the progres
 
 | constant | file | what it controls | to change |
 |---|---|---|---|
+| `PHONE_SIGNOFF_SCALE` | `sections/outro.ts` | 9:16 only: the hostess's sign-off italic ("And remember, folks:" to "…all of humanity!") is set 1.32x the verses' read-along, so the film's last argument reads on a phone (review-c item 3); 16:9 unchanged | 1 for the film's size; keep the lines on two rows each |
 | `SLAM_DIP`, `slamDip()` | `sections/cam-kick.ts` | the camera's dip when a plaque slams in (m, straight down; the row's kick is `DROP.kick` in `heroes/qz-plaques.ts`) | 0 for no dip; never shake() a camera |
 | `softKick()` | `sections/cam-kick.ts` | an eased camera kick that leaves rest at zero speed (quadratic onset), peaks about `attack` s after the hit, settles over `tau` | use for any new camera kick; keep `hit()` for light and glow |
 | `VERDICT.kick/attack/tau` | `heroes/qz-podium.ts` | the camera's small flinch on the ✕ / ✓ | `kick` 0 for none |
