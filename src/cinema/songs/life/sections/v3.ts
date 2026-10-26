@@ -45,6 +45,10 @@ const CUT_LEAD = 0.1;
 const NO_CUT_WORD = 'said2' as const;
 /** S6: the hall shot starts this far (m) back along its view from HALL_END and pushes in to it over the shot */
 const HALL_PUSH = 0.7;
+/** S6: the hall shot's exposure and bloom (× the metered / the dawn's): round 3, mv-19e: metered on the cloth, the
+ * great window's glare washed the frame to haze (review-c K1) */
+const HALL_EXPOSURE = 0.8;
+const HALL_BLOOM = 0.45;
 /** each held shot's slow push (fraction of the framed width it closes over the shot) */
 const HOLD_PUSH = 0.05;
 /** the camera kick on "Crisis," (world m) and its decay (s); 0 since the polish pass (calm: the bursts land in a
@@ -192,7 +196,7 @@ const section: CinemaSection = {
     const sh = shotAt(sub.frameT);
     const pose = camera(ctx, sh, sub.t, sub.frameT);
     // meter the exposure on what the shot looks at (the cloth, or the label)
-    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) } });
+    stage.update(ctx.cin, sub, { meter: { p: pose.target, n: METER_N(sh.id) }, ...(sh.id === 'hall' ? { exposure: HALL_EXPOSURE, bloom: HALL_BLOOM } : {}) });
     needleFollow(needle, work, SCHED, sub.frameT);
   },
   lyrics(ctx, t) {
