@@ -4,7 +4,7 @@
  * the changing world is the subject; the last returns to the empty family table.
  */
 export const HOME_SHOTS = [
-  { eye: [.85, 2.75, 4.7], target: [-.1, 1.65, .55], lens: 36, focus: [-.1, 1.85, .5] },
+  { eye: [.85, 2.55, 4.4], target: [-.1, 1.65, .55], lens: 36, focus: [-.1, 1.85, .5] },
   { eye: [1.1, 2.75, 5.2], target: [-.1, 1.9, -1.1], lens: 39, focus: [0, 2.1, -1.4] },
   { eye: [1.05, 2.65, 4.9], target: [-.15, 1.75, -.25], lens: 38, focus: [-.25, 1.9, .35] },
   { eye: [.9, 2.7, 4.65], target: [-.2, 1.6, .45], lens: 36, focus: [-.3, 1.8, .6] },

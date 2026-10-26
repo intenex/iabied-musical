@@ -1,0 +1,184 @@
+/** Authored seconds in the home story, independent of rendering and wall time. */
+export type FamilyPerformanceFrame = {
+  chapter: number;
+  elapsed: number;
+  settle: number;
+  motion: boolean;
+  stopRequested: boolean;
+  requestElapsed: number;
+};
+export type FacePerformance = {
+  head: [number, number, number];
+  gaze: [number, number];
+  smile: number;
+  worry: number;
+  aperture: number;
+  lids: number;
+  blink: number;
+};
+type FaceKey = readonly [number, readonly [number, number, number], readonly [number, number], number, number, number, number];
+const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
+const finite = (n: number, fallback = 0) => Number.isFinite(n) ? n : fallback;
+const ease = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
+const between = (t: number, start: number, end: number) => ease((t - start) / (end - start));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+// These are phrases with a beginning and a settled end. Eyes land in earlier
+// keys than the corresponding head turn; there is no repeating idle head bob.
+const OPEN_PARENT: readonly FaceKey[] = [
+  [0, [.18, .33, -.055], [.014, -.009], .30, 0, 0, .94],
+  [1.95, [.18, .33, -.055], [.014, -.009], .30, 0, 0, .94],
+  [2.20, [.18, .33, -.055], [.018, .003], .35, 0, 0, .98],
+  [2.90, [.075, .63, -.065], [.009, .001], .76, 0, 0, .94],
+  [3.22, [.118, .63, -.065], [.009, .001], .80, 0, 0, .92],
+  [3.65, [.075, .63, -.065], [.009, .001], .76, 0, 0, .94],
+];
+const OPEN_CHILD: readonly FaceKey[] = [
+  [0, [.17, -.10, .035], [-.006, -.010], .23, 0, .05, .90],
+  [1.65, [.17, -.10, .035], [-.006, -.010], .23, 0, .05, .90],
+  [1.88, [.17, -.10, .035], [-.018, .010], .28, 0, .05, 1],
+  [2.55, [-.055, -.64, .065], [-.009, .006], .78, 0, .46, .98],
+  [3.72, [-.055, -.64, .065], [-.009, .006], .78, 0, .46, .98],
+  [3.98, [-.030, -.64, .065], [-.009, .006], .70, 0, .30, .95],
+  [4.30, [-.055, -.64, .065], [-.009, .006], .66, 0, .24, .97],
+];
+const USEFUL_PARENT: readonly FaceKey[] = [
+  [0, [.075, .63, -.065], [.009, .001], .76, 0, 0, .94],
+  [.28, [.075, .63, -.065], [-.010, -.010], .62, 0, 0, .96],
+  [.72, [.19, .45, -.045], [-.005, -.005], .48, 0, 0, .98],
+  [1.00, [.19, .45, -.045], [.018, .006], .51, 0, 0, 1.01],
+  [1.75, [.07, .70, -.04], [.018, -.002], .67, 0, 0, 1],
+  [2.52, [.07, .70, -.04], [.018, -.002], .67, 0, 0, 1],
+  [2.80, [.108, .70, -.04], [.018, -.002], .73, 0, 0, .97],
+  [3.28, [.07, .70, -.04], [.018, -.002], .60, 0, 0, 1],
+];
+const USEFUL_CHILD: readonly FaceKey[] = [
+  [0, [-.055, -.64, .065], [-.009, .006], .66, 0, .24, .97],
+  [.45, [-.055, -.64, .065], [-.013, -.010], .56, 0, .15, .98],
+  [.94, [.11, -.46, .045], [-.009, -.005], .48, 0, .10, .99],
+  [1.22, [.11, -.46, .045], [-.018, .010], .53, 0, .20, 1.04],
+  [1.95, [-.025, -.52, .055], [-.018, .004], .70, 0, .33, 1.02],
+  [3.55, [-.025, -.52, .055], [-.018, .004], .53, 0, .16, 1],
+];
+const THREAT_PARENT: readonly FaceKey[] = [
+  [0, [.07, .70, -.04], [.018, -.002], .60, 0, 0, 1],
+  [.32, [.07, .70, -.04], [.018, .008], .45, .24, 0, 1.035],
+  [.95, [-.005, .78, -.025], [.010, .005], .08, .71, 0, 1.02],
+  [1.46, [-.005, .78, -.025], [.009, -.009], .06, .76, 0, 1],
+  [2.15, [.035, .75, -.045], [.009, -.003], .10, .69, 0, .97],
+  [3.62, [.035, .75, -.045], [.009, -.003], .10, .69, 0, .97],
+  [3.94, [.067, .75, -.045], [.009, -.003], .17, .64, 0, .95],
+  [4.48, [.035, .75, -.045], [.009, -.003], .14, .65, 0, .97],
+];
+const THREAT_CHILD: readonly FaceKey[] = [
+  [0, [-.025, -.52, .055], [-.018, .004], .53, 0, .16, 1],
+  [.51, [-.025, -.52, .055], [-.018, .010], .20, .38, .03, 1.045],
+  [1.12, [-.075, -.46, .045], [-.014, .007], .02, .80, 0, 1.025],
+  [2.19, [-.075, -.46, .045], [-.014, .007], .02, .80, 0, 1.025],
+  [2.45, [-.075, -.46, .045], [-.018, .010], .02, .83, 0, 1.01],
+  [3.23, [-.065, -.62, .125], [-.016, .006], .02, .83, 0, .96],
+  [4.82, [-.065, -.62, .125], [-.016, .006], .09, .73, 0, .96],
+];
+const STOP_PARENT: readonly FaceKey[] = [
+  [0, [.035, .75, -.045], [.009, -.003], .14, .65, 0, .97],
+  [.34, [.035, .75, -.045], [-.013, -.010], .08, .70, 0, .99],
+  [1.07, [.23, .51, -.035], [-.008, -.008], .02, .73, 0, .98],
+];
+const STOP_CHILD: readonly FaceKey[] = [
+  [0, [-.065, -.62, .125], [-.016, .006], .09, .73, 0, .96],
+  [.70, [-.065, -.62, .125], [-.011, -.008], .02, .79, 0, .98],
+  [1.25, [.015, -.58, .105], [-.011, -.006], .02, .79, 0, .98],
+];
+const RESPONSE_PARENT: readonly FaceKey[] = [
+  [0, [.23, .51, -.035], [-.008, -.008], .02, .73, 0, .98],
+  [.30, [.23, .51, -.035], [.018, .009], 0, .82, 0, 1.025],
+  [.98, [.015, .78, -.035], [.012, .004], 0, .82, 0, 1],
+  [1.64, [.015, .78, -.035], [.009, -.008], .04, .78, 0, .98],
+  [2.36, [.035, .75, -.045], [.009, -.003], .12, .73, 0, .95],
+  [2.66, [.065, .75, -.045], [.009, -.003], .16, .70, 0, .94],
+  [3.13, [.035, .75, -.045], [.009, -.003], .12, .73, 0, .96],
+];
+const RESPONSE_CHILD: readonly FaceKey[] = [
+  [0, [.015, -.58, .105], [-.011, -.006], .02, .79, 0, .98],
+  [.99, [.015, -.58, .105], [-.018, .010], .02, .82, 0, 1.01],
+  [1.64, [-.065, -.62, .125], [-.016, .006], .02, .82, 0, .97],
+  [3.64, [-.065, -.62, .125], [-.016, .006], .09, .74, 0, .95],
+];
+
+function sample(keys: readonly FaceKey[], time: number): FacePerformance {
+  let a = keys[0], b = a;
+  for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }
+  const t = b[0] === a[0] ? 0 : between(time, a[0], b[0]);
+  return {
+    head: [mix(a[1][0], b[1][0], t), mix(a[1][1], b[1][1], t), mix(a[1][2], b[1][2], t)],
+    gaze: [mix(a[2][0], b[2][0], t), mix(a[2][1], b[2][1], t)],
+    smile: mix(a[3], b[3], t), worry: mix(a[4], b[4], t),
+    aperture: mix(a[5], b[5], t), lids: mix(a[6], b[6], t), blink: 0,
+  };
+}
+function blink(time: number, at: number) {
+  return between(time, at, at + .085) * (1 - between(time, at + .085, at + .245));
+}
+function heldBlink(time: number, first: number) {
+  return time < first ? 0 : blink((time - first) % 9.3, 0);
+}
+
+/** A chapter selected while paused begins here and keeps this offset on resume. */
+export function settledFamilyPerformanceTime(chapter: number) {
+  return [5.2, 4.5, 5.2, 5.8, 0][clamp(Math.trunc(finite(chapter)), 0, 4)];
+}
+
+export function familyPerformance(frame: FamilyPerformanceFrame) {
+  const chapter = clamp(Math.trunc(finite(frame.chapter)), 0, 4);
+  const elapsed = Math.max(0, finite(frame.elapsed));
+  // Motion never chooses a different pose. The caller retains the fixed
+  // performance offset of a paused chapter selection when playback resumes.
+  const t = elapsed;
+  let parent = sample(OPEN_PARENT, t), child = sample(OPEN_CHILD, t);
+  let closeness = 0, pencilPut = 0, pencilRelease = 0, reach = 0;
+  let response = 0;
+  if (chapter === 1) {
+    parent = sample(USEFUL_PARENT, t); child = sample(USEFUL_CHILD, t);
+    parent.blink = blink(t, 1.13) + blink(t, 5.11); child.blink = blink(t, 2.82) + blink(t, 6.1);
+  } else if (chapter >= 2) {
+    parent = sample(THREAT_PARENT, t); child = sample(THREAT_CHILD, t);
+    closeness = between(t, 1.55, 3.25);
+    pencilPut = between(t, 1.15, 2.1); pencilRelease = between(t, 2.1, 3.3);
+    parent.blink = blink(t, 1.27) + blink(t, 6.1); child.blink = blink(t, .62) + blink(t, 5.32);
+    if (chapter >= 3) {
+      closeness = 1; pencilPut = 1; pencilRelease = 1;
+      reach = between(t, .65, 1.85);
+      parent = sample(STOP_PARENT, t); child = sample(STOP_CHILD, t);
+      const requestTime = Math.max(0, finite(frame.requestElapsed));
+      // An acknowledgement can arrive after a late click. The reaction waits
+      // for the authored fingertip contact and then follows the supplied clock.
+      response = frame.stopRequested ? Math.max(0, Math.min(requestTime, t - 1.85)) : 0;
+      if (frame.stopRequested && response > 0) {
+        parent = sample(RESPONSE_PARENT, response); child = sample(RESPONSE_CHILD, response);
+      }
+      // A request never cancels a blink already in progress on the chapter
+      // clock; its own reaction blink can only add to that held expression.
+      parent.blink = Math.max(blink(t, .42), blink(t, 5.1), frame.stopRequested ? blink(response, 1.26) : 0);
+      child.blink = Math.max(blink(t, 1.53), blink(t, 6.2), frame.stopRequested ? blink(response, 2.29) : 0);
+    }
+  } else {
+    parent.blink = blink(t, .70) + blink(t, 4.68); child.blink = blink(t, 1.31) + blink(t, 4.94);
+  }
+  // The drawing is a finite, purposeful stroke. Once attention leaves the
+  // paper, its tip holds still; the later put-down retains the same grip.
+  const drawing = chapter === 0 ? clamp(t / 1.65) : 1;
+  const stroke = drawing * 1.65 * .95;
+  const drawingX = .28 + Math.sin(stroke) * .034;
+  const drawingZ = 1.63 + Math.sin(stroke * 2) * .021;
+  // The gesture settles; the people remain quietly alive when a visitor stays
+  // on a chapter. Heads, gaze and contact targets never repeat their phrases.
+  // The two held blinks stay separated by 3.3 seconds on the shared clock.
+  parent.blink = Math.max(parent.blink, heldBlink(t, 7.3 + chapter * .41));
+  child.blink = Math.max(child.blink, heldBlink(t, 10.6 + chapter * .41));
+  const exhale = chapter < 2
+    ? between(t, 2.35, 3.15) * (1 - between(t, 3.15, 4.65)) * .0025
+    : between(t, 2.4, 3.2) * (1 - between(t, 3.2, 4.8)) * .002;
+  const breath = exhale + between(t, 6.5, 7.5) * Math.sin((t - 6.5) * Math.PI * 2 / 6.8) * .0007;
+  return { chapter, elapsed: t, present: chapter < 4, parent, child, closeness,
+    pencilPut, pencilRelease, reach, drawingX, drawingZ, breath, response };
+}

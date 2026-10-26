@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { familyDrawingTexture, familyEyeTexture, familyMaterials } from './family-materials.ts';
+import { familyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 
-type FamilyFrame = { chapter: number; time: number; settle: number; stopRequested: boolean };
+type FamilyFrame = FamilyPerformanceFrame & { time: number };
 type Materials = ReturnType<typeof familyMaterials>;
 type Point = [number, number, number];
 const V = (p: Point) => new THREE.Vector3(...p);
@@ -86,14 +87,15 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   ellipsoid(cuffFrame, [radius * .73, radius * .73, radius * .32], cuffMaterial, `${name} · rolled knitted cuff`, [0, 0, 0]);
   for (let i = 0; i < 3; i++) mesh(cuffFrame, new THREE.TorusGeometry(radius * (.66 + (i === 1 ? .025 : 0)), radius * .028, 6, 28), cuffMaterial, `${name} · fine cuff rib`, [0, 0, (i - 1) * radius * .12]);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const center = new THREE.Vector3(), tangent = new THREE.Vector3(), n = new THREE.Vector3(), binormal = new THREE.Vector3();
+  const center = new THREE.Vector3(), tangent = new THREE.Vector3(), n = new THREE.Vector3(), binormal = new THREE.Vector3(), lastSegment = new THREE.Vector3();
   return {
     set(shoulder: Point, elbow: Point, wrist: THREE.Vector3) {
       a.set(...shoulder); b.set(...elbow); c.copy(wrist);
+      lastSegment.copy(c).sub(b);
       for (let i = 0; i <= rings; i++) {
         const t = i / rings, q = 1 - t;
         center.copy(a).multiplyScalar(q * q).addScaledVector(b, 2 * q * t).addScaledVector(c, t * t);
-        tangent.copy(b).sub(a).multiplyScalar(q).addScaledVector(c.clone().sub(b), t).normalize();
+        tangent.copy(b).sub(a).multiplyScalar(q).addScaledVector(lastSegment, t).normalize();
         n.crossVectors(tangent, Math.abs(tangent.y) > .93 ? forward : up).normalize();
         binormal.crossVectors(tangent, n).normalize();
         const taper = lerp(1.06, .60, smooth(t));
@@ -114,11 +116,13 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
   };
 }
 
-function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string) {
+function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material, size: number, pose: 'rest' | 'pinch' | 'point' | 'embrace', name: string, articulatePoint = false) {
   const group = new THREE.Group(); group.name = name; group.scale.setScalar(size); parent.add(group);
   ellipsoid(group, [.046, .025, .067], material, 'Sculpted palm', [0, 0, .055]);
   ellipsoid(group, [.032, .023, .038], material, 'Wrist into palm', [0, 0, .008]);
   const lengths = [.087, .1, .093, .073];
+  let movingIndex: { geometry: THREE.BufferGeometry; positions: THREE.BufferAttribute; base: Float32Array; target: Float32Array; nail: THREE.Mesh; restY: number; restZ: number; endZ: number } | undefined;
+  const pointTip = new THREE.Vector3();
   for (let i = 0; i < 4; i++) {
     const x = -.032 + i * .022;
     const length = lengths[i];
@@ -127,12 +131,47 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
     const z = .094 - Math.abs(i - 1.4) * .004;
     const endZ = z + (extended ? .123 : length * (pose === 'pinch' ? .46 : .82));
     const endY = extended ? -.006 : -curled;
-    tube(group, [[x, .001, z], [x + (i - 1.5) * .002, .006, z + length * .38], [x, -.004 - curled * .3, z + length * .75], [x - .002, endY, endZ]], i === 3 ? .008 : .0093, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
-    ellipsoid(group, [.0084, .0045, .011], shade, 'Tiny matte fingernail', [x, endY + .005, endZ - .003]);
+    const points: Point[] = [[x, .001, z], [x + (i - 1.5) * .002, .006, z + length * .38], [x, -.004 - curled * .3, z + length * .75], [x - .002, endY, endZ]];
+    const finger = tube(group, points, i === 3 ? .008 : .0093, material, ['Index finger', 'Middle finger', 'Ring finger', 'Little finger'][i], 9);
+    const nail = ellipsoid(group, [.0084, .0045, .011], shade, 'Tiny matte fingernail', [x, endY + .005, endZ - .003]);
+    if (i === 0) {
+      pointTip.set(x - .002, -.006, z + .123);
+      if (articulatePoint) {
+        const geometry = finger.geometry as THREE.BufferGeometry;
+        const positions = geometry.attributes.position as THREE.BufferAttribute;
+        const base = new Float32Array(positions.array);
+        const targetPoints: Point[] = [points[0], points[1], points[2], [x - .002, -.006, z + .123]];
+        const targetGeometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(targetPoints.map(V)), 9, .0093, 8, false);
+        const target = new Float32Array(targetGeometry.attributes.position.array);
+        targetGeometry.dispose();
+        positions.setUsage(THREE.DynamicDrawUsage);
+        finger.frustumCulled = false;
+        movingIndex = { geometry, positions, base, target, nail, restY: endY, restZ: endZ, endZ: z + .123 };
+      }
+    }
   }
   const thumbEnd: Point = pose === 'pinch' ? [-.022, -.013, .137] : pose === 'embrace' ? [-.055, -.018, .1] : [-.065, -.006, .1];
   tube(group, [[-.031, -.001, .027], [-.06, -.003, .058], [-.065, -.009, .083], thumbEnd], .012, material, 'Thumb · separate opposing digit', 9);
-  return group;
+  let previousPoint = 0;
+  return { group, pointTip,
+    point(amount: number) {
+      const t = Number.isFinite(amount) ? THREE.MathUtils.clamp(amount, 0, 1) : 0;
+      if (!movingIndex || t === previousPoint) return;
+      previousPoint = t;
+      const { geometry, positions, base, target, nail, restY, restZ, endZ } = movingIndex;
+      const data = positions.array as Float32Array;
+      for (let i = 0; i < data.length; i++) data[i] = lerp(base[i], target[i], t);
+      positions.needsUpdate = true;
+      geometry.computeVertexNormals();
+      nail.position.y = lerp(restY, -.006, t) + .005;
+      nail.position.z = lerp(restZ, endZ, t) - .003;
+    },
+  };
+}
+
+/** One persistent hand, with a fixed-topology index extension for the request. */
+export function createHomeRequestHand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Material) {
+  return hand(parent, material, shade, 1, 'rest', 'Parent · resting left hand', true);
 }
 
 function placeHand(group: THREE.Group, wrist: THREE.Vector3, direction: Point, roll = 0) {
@@ -218,7 +257,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const eyes: { globe: THREE.Group; gaze: THREE.Texture; lid: THREE.Group; lower: THREE.Group; brow: THREE.Group }[] = [];
   for (const side of [-1, 1]) {
     const eyeX = side * .102, eyeY = .023, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .056 : .054;
-    const top = child ? .027 : .024, bottom = child ? .019 : .017;
+    const top = child ? .030 : .026, bottom = child ? .021 : .0185;
     const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(eyeX, eyeY, eyeZ); group.add(eye);
     const globe = new THREE.Group(); eye.add(globe);
     const eyePoints: number[] = [], eyeUV: number[] = [], eyeIndices: number[] = [], rings = 7, sides = 48;
@@ -253,19 +292,24 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   }
   const smile = new THREE.Group(); group.add(smile);
   const onFace = (points: [number, number][], depth = .004): Point[] => points.map(([x, y]) => [x, y, surfaceZ(x, y) + depth]);
-  tube(smile, onFace([[-.057, -.132], [-.030, -.144], [0, -.148], [.030, -.143], [.057, -.130]]), child ? .0038 : .0031, materials.mouth, 'Gentle asymmetric closed smile', 24);
-  tube(smile, onFace([[-.035, -.151], [0, -.158], [.033, -.148]], .005), .0058, lip, 'Soft lower-lip volume', 18);
-  for (const side of [-1, 1]) ellipsoid(smile, [.006, .006, .003], skinShade, 'Subtle smile dimple', [side * .056, -.132, surfaceZ(side * .056, -.132) + .001]);
+  const mouthParts: { geometry: THREE.BufferGeometry; base: Float32Array; kind: 'line' | 'lip' | 'cavity' | 'teeth'; mesh: THREE.Mesh }[] = [];
+  function expressiveMouth(part: THREE.Mesh, kind: 'line' | 'lip' | 'cavity' | 'teeth') {
+    const geometry = part.geometry as THREE.BufferGeometry;
+    (geometry.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+    part.frustumCulled = false;
+    mouthParts.push({ geometry, base: new Float32Array(geometry.attributes.position.array), kind, mesh: part });
+  }
+  expressiveMouth(tube(smile, onFace([[-.057, -.132], [-.030, -.144], [0, -.148], [.030, -.143], [.057, -.130]]), child ? .0038 : .0031, materials.mouth, 'Continuous expressive mouth line', 24), 'line');
+  expressiveMouth(tube(smile, onFace([[-.035, -.151], [0, -.158], [.033, -.148]], .005), .0058, lip, 'Soft lower-lip volume', 18), 'lip');
+  const dimples = [-1, 1].map(side => ellipsoid(smile, [.006, .006, .003], skinShade, 'Subtle smile dimple', [side * .056, -.132, surfaceZ(side * .056, -.132) + .001]));
+  const dimpleBases = dimples.map(dimple => dimple.position.clone());
   if (child) {
     const shape = new THREE.Shape(); shape.moveTo(-.042, -.142); shape.quadraticCurveTo(0, -.151, .042, -.140); shape.quadraticCurveTo(.026, -.170, 0, -.171); shape.quadraticCurveTo(-.027, -.169, -.042, -.142);
     const geometry = new THREE.ShapeGeometry(shape, 20), p = geometry.attributes.position;
     for (let i = 0; i < p.count; i++) p.setZ(i, surfaceZ(p.getX(i), p.getY(i)) + .0025);
-    geometry.computeVertexNormals(); mesh(smile, geometry, materials.mouth, 'Small delighted open smile');
-    tube(smile, onFace([[-.027, -.146], [0, -.151], [.027, -.145]], .005), .0034, materials.teeth, 'A glimpse of the upper teeth', 16);
+    geometry.computeVertexNormals(); expressiveMouth(mesh(smile, geometry, materials.mouth, 'Small changing smile aperture'), 'cavity');
+    expressiveMouth(tube(smile, onFace([[-.027, -.146], [0, -.151], [.027, -.145]], .005), .0034, materials.teeth, 'A glimpse of the upper teeth', 16), 'teeth');
   }
-  const concerned = new THREE.Group(); concerned.visible = false; group.add(concerned);
-  tube(concerned, onFace([[-.044, -.151], [-.023, -.144], [0, -.142], [.023, -.146], [.043, -.154]]), .0032, materials.mouth, 'Quiet concerned mouth', 20);
-  tube(concerned, onFace([[-.030, -.157], [0, -.154], [.030, -.159]], .0045), .0055, lip, 'Tension in the lower lip', 18);
   hairCap(group, child, hair);
   // The swept frontal mass is part of the continuous cap. Low-relief lines
   // follow that mass without a detached oval or raised forehead band.
@@ -279,29 +323,56 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     tube(group, [[-.150, .122, -.228], [-.138, .207, -.269], [-.055, .250, -.272], [.025, .177, -.272]], .004, hairLight, 'Low-relief bun fold', 22);
     ellipsoid(group, [.006, .009, .006], materials.brass, 'Small brass earring', [.277, -.078, .009]);
   }
+  let lastSmile = -1, lastWorry = -1, lastAperture = -1;
   return {
     group,
-    pose(time: number, worry: number, gx: number, gy: number) {
-      // Two brief, offset blinks over a long period; deterministic when scrubbing.
-      const phase = ((time + (child ? 1.27 : 0)) % 6.3 + 6.3) % 6.3;
-      const blink = phase > 4.8 && phase < 4.98 ? Math.sin((phase - 4.8) / .18 * Math.PI) : 0;
+    pose({ worry, smile: warmth, aperture, gaze: [gx, gy], lids, blink }: FacePerformance) {
       for (let i = 0; i < eyes.length; i++) {
         const eye = eyes[i];
-        const eyeOpen = Math.max(.035, 1 - blink * .965 - worry * .10);
+        const eyeOpen = Math.max(.035, lids * (1 - blink * .965));
         eye.globe.scale.y = eyeOpen;
         eye.globe.position.y = -blink * .011;
         eye.lid.scale.y = eyeOpen;
         eye.lid.position.y = -blink * .011 - worry * .003;
         eye.lower.position.y = blink * .006 + worry * .001;
-        const x = THREE.MathUtils.clamp(gx, -.018, .018), y = THREE.MathUtils.clamp(gy, -.010, .010) * .4;
+        const x = THREE.MathUtils.clamp(gx, -.018, .018), y = THREE.MathUtils.clamp(gy, -.010, .010);
         // The iris is part of the almond's material, so lids and the almond
         // boundary naturally crop it during both a glance and a blink.
         eye.gaze.offset.set(-x / .2, -y / .2);
         eye.gaze.updateMatrix();
-        eye.brow.rotation.z = (i === 0 ? .25 : -.25) * worry + (i === 0 ? -.025 : .025);
-        eye.brow.position.y = .092 + worry * .014 + (child && i === 1 ? .003 : 0);
+        eye.brow.rotation.z = (i === 0 ? .17 : -.17) * worry + (i === 0 ? -.025 : .025);
+        eye.brow.position.y = .092 + worry * .005 - warmth * .001 + (child && i === 1 ? .003 : 0);
       }
-      smile.visible = worry < .5; concerned.visible = worry >= .5;
+      if (warmth === lastSmile && worry === lastWorry && aperture === lastAperture) return;
+      lastSmile = warmth; lastWorry = worry; lastAperture = aperture;
+      const width = .88 + .12 * warmth - .04 * worry;
+      const mouthLift = (x: number) => {
+        const outer = Math.min(1, Math.abs(x) / .057) ** 2;
+        return (1 - warmth) * .014 * (1 - outer) + worry * (.003 * (1 - outer) - .009 * outer);
+      };
+      for (const part of mouthParts) {
+        const positions = part.geometry.attributes.position;
+        for (let i = 0; i < positions.count; i++) {
+          const ox = part.base[i * 3], oy = part.base[i * 3 + 1], oz = part.base[i * 3 + 2];
+          let y = oy;
+          if (part.kind === 'cavity' || part.kind === 'teeth') {
+            const seam = -.144 + .004 * Math.min(1, Math.abs(ox) / .042) ** 2;
+            y = seam + (oy - seam) * aperture;
+          } else if (part.kind === 'lip') y -= aperture * .012;
+          y += mouthLift(ox);
+          const x = ox * width, depth = oz - surfaceZ(ox, oy);
+          positions.setXYZ(i, x, y, surfaceZ(x, y) + depth);
+        }
+        part.mesh.visible = (part.kind !== 'cavity' && part.kind !== 'teeth') || aperture > .001;
+        positions.needsUpdate = true;
+        part.geometry.computeVertexNormals();
+      }
+      for (let i = 0; i < dimples.length; i++) {
+        const base = dimpleBases[i], dimple = dimples[i];
+        const x = base.x * width, y = base.y + mouthLift(base.x);
+        dimple.position.set(x, y, surfaceZ(x, y) + .001);
+        dimple.scale.set(.006, .006, .003).multiplyScalar(warmth * (1 - worry));
+      }
     },
   };
 }
@@ -447,22 +518,21 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const parentRight = sleeve(people, materials.sweater, .112, 'Parent · right sleeve', materials.rib);
   const childLeft = sleeve(people, materials.childSweater, .08, 'Child · left sleeve', materials.childRib);
   const childRight = sleeve(people, materials.childSweater, .08, 'Child · right sleeve', materials.childRib);
-  const pLeftHand = hand(people, materials.skin, materials.skinShade, 1, 'rest', 'Parent · resting left hand');
-  const pTapHand = hand(people, materials.skin, materials.skinShade, 1, 'point', 'Parent · stop request hand, five fingers');
-  const pRightHand = hand(people, materials.skin, materials.skinShade, 1, 'embrace', 'Parent · protective right hand');
-  const cLeftHand = hand(people, materials.childSkin, materials.childSkinShade, .74, 'rest', 'Child · left hand');
-  const cRightHand = hand(people, materials.childSkin, materials.childSkinShade, .74, 'embrace', 'Child · seeking parent hand');
+  const requestHand = createHomeRequestHand(people, materials.skin, materials.skinShade), pLeftHand = requestHand.group;
+  const { group: pRightHand } = hand(people, materials.skin, materials.skinShade, 1, 'embrace', 'Parent · protective right hand');
+  const { group: cLeftHand } = hand(people, materials.childSkin, materials.childSkinShade, .74, 'rest', 'Child · left hand');
+  const { group: cRightHand } = hand(people, materials.childSkin, materials.childSkinShade, .74, 'embrace', 'Child · seeking parent hand');
   const drawingGrip = new THREE.Group(); drawingGrip.name = 'Pencil and the hand holding it · one physical grip'; people.add(drawingGrip);
   const heldPencil = pencil(drawingGrip, materials, 'Held pencil · tip is drawing frame origin');
-  const cDrawHand = hand(drawingGrip, materials.childSkin, materials.childSkinShade, .74, 'pinch', 'Child · pencil grip, thumb against index');
+  const { group: cDrawHand } = hand(drawingGrip, materials.childSkin, materials.childSkinShade, .74, 'pinch', 'Child · pencil grip, thumb against index');
   // The midpoint of the opposed index/thumb pads is exactly on the shaft,
   // .14 above its point. The pencil and grip then travel as one rigid frame.
   cDrawHand.position.set(.12925, .14947, -.00979); cDrawHand.rotation.set(.12, -Math.PI / 2, -.1);
   const pLeftWrist = new THREE.Vector3(), pRightWrist = new THREE.Vector3(), cLeftWrist = new THREE.Vector3(), cRightWrist = new THREE.Vector3();
-  const tapTipLocal = new THREE.Vector3(-.032, -.006, .211);
+  const tapTipLocal = requestHand.pointTip;
   const tapQuaternion = new THREE.Quaternion().setFromUnitVectors(forward, new THREE.Vector3(1, 0, .18).normalize());
   const tapTipWorld = tapTipLocal.clone().applyQuaternion(tapQuaternion);
-  const tip = new THREE.Vector3(), tapTarget = new THREE.Vector3();
+  const tip = new THREE.Vector3(), tapTarget = new THREE.Vector3(), tapWrist = new THREE.Vector3();
   const identity = new THREE.Quaternion();
   const drawHandQuaternion = cDrawHand.quaternion.clone();
   const releasedHandQuaternion = new THREE.Quaternion();
@@ -470,41 +540,38 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const releaseWrist = cDrawHand.position.clone().applyQuaternion(props.restedPencil.quaternion).add(props.restedPencil.position);
   let lastPose = '';
 
-  function update({ chapter, time, settle, stopRequested }: FamilyFrame) {
-    const entry = smooth(settle), worry = chapter >= 2 ? 1 : 0;
-    const closeness = chapter >= 2 ? (chapter === 2 ? smooth((entry - .26) / .74) : 1) : 0;
+  function update(frame: FamilyFrame) {
+    const performance = familyPerformance(frame);
+    const { chapter, closeness } = performance;
+    const { stopRequested } = frame;
     const px = lerp(-.9, -.81, closeness), cx = lerp(.55, .10, closeness);
-    const breathing = Math.sin(time * 1.28) * .004;
-    people.visible = chapter < 4;
+    const breathing = performance.breath;
+    people.visible = performance.present;
     props.tablet.visible = chapter >= 1;
     props.tabletBars.visible = !stopRequested;
     props.acknowledgement.visible = stopRequested;
-    props.restedPencil.visible = chapter > 2 || (chapter === 2 && entry >= .45);
+    props.restedPencil.visible = chapter > 2 || (chapter === 2 && performance.pencilPut >= 1);
     // A paused update with the same pose has no reason to touch vertex buffers.
-    const poseKey = `${chapter}|${time}|${settle}|${stopRequested}`;
+    const poseKey = `${chapter}|${performance.elapsed}|${frame.requestElapsed}|${stopRequested}`;
     if (poseKey === lastPose || chapter >= 4) { lastPose = poseKey; return; }
     lastPose = poseKey;
     parent.group.position.set(px, breathing, .35);
     child.group.position.set(cx, breathing * .6, lerp(.45, .37, closeness));
     parent.group.rotation.x = .025;
     child.group.rotation.x = lerp(.035, .012, closeness);
-    const attentionBeat = Math.sin(time * .71) * .006;
-    parent.headPivot.rotation.set(chapter === 1 ? .07 : lerp(.18, .035, closeness) + attentionBeat, chapter === 1 ? .70 : lerp(.33, .75, closeness), lerp(-.055, -.045, closeness));
-    child.headPivot.rotation.set(chapter === 1 ? -.025 : lerp(.17, -.065, closeness) - attentionBeat * .6, chapter === 1 ? -.52 : lerp(-.10, -.62, closeness), lerp(.035, .125, closeness));
-    // Gaze lands just ahead of the child's pencil, then on the child in distress.
-    parent.head.pose(time, worry, chapter === 1 ? .018 : lerp(.014, .009, closeness), chapter === 1 ? -.002 : lerp(-.009, -.003, closeness));
-    child.head.pose(time, worry, chapter === 1 ? -.018 : lerp(-.006, -.016, closeness), chapter === 1 ? .004 : lerp(-.010, .006, closeness));
+    parent.headPivot.rotation.set(...performance.parent.head);
+    child.headPivot.rotation.set(...performance.child.head);
+    parent.head.pose(performance.parent);
+    child.head.pose(performance.child);
 
-    const reach = chapter === 3 ? entry : 0;
+    const reach = performance.reach;
     props.tablet.updateMatrix();
     // A fingertip's center is one pad radius above the glass at contact.
     tapTarget.set(.17, .0355 + (stopRequested ? 0 : .018), .075).applyMatrix4(props.tablet.matrix);
-    const tapWrist = tapTarget.clone().sub(tapTipWorld);
+    tapWrist.copy(tapTarget).sub(tapTipWorld);
     pLeftWrist.set(lerp(px - .16, tapWrist.x, reach), lerp(1.251, tapWrist.y, reach) + Math.sin(Math.PI * reach) * .10, lerp(1.04, tapWrist.z, reach));
-    pLeftHand.visible = reach < .99;
-    pTapHand.visible = reach >= .99;
+    requestHand.point(reach);
     placeHand(pLeftHand, pLeftWrist, [lerp(.12, 1, reach), 0, lerp(1, .18, reach)]);
-    pTapHand.position.copy(pLeftWrist); pTapHand.quaternion.copy(tapQuaternion);
     parentLeft.set([px - .285, 1.655 + breathing, .395], [lerp(px - .49, px - .34, reach), lerp(1.34, 1.34, reach), lerp(.73, .78, reach)], pLeftWrist);
 
     pRightWrist.set(lerp(px + .57, cx + .25, closeness), lerp(1.266, 1.478, closeness), lerp(1.04, .63, closeness));
@@ -515,28 +582,28 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     placeHand(cLeftHand, cLeftWrist, [lerp(-.12, -.75, closeness), lerp(-.02, .4, closeness), lerp(1, -.15, closeness)], -.1 * closeness);
     childLeft.set([cx - .19, 1.448 + breathing * .6, lerp(.47, .39, closeness)], [cx - .35, lerp(1.27, 1.22, closeness), lerp(.80, .67, closeness)], cLeftWrist);
 
-    const puttingDown = chapter === 2 && entry < .45;
+    const puttingDown = chapter === 2 && performance.pencilPut < 1;
     drawingGrip.visible = chapter < 2 || puttingDown;
     heldPencil.visible = chapter < 2 || puttingDown;
     cRightHand.visible = chapter > 2 || (chapter === 2 && !puttingDown);
-    // The tip stays on the paper plane. A small closed arc, not random jitter.
-    const drawTime = time * .95;
-    tip.set(.28 + Math.sin(drawTime) * .034, 0, 1.63 + Math.sin(drawTime * 2) * .021);
+    // The finite drawing phrase stops before the child looks to the parent.
+    // The tip remains on this same authored paper surface until the put-down.
+    tip.set(performance.drawingX, 0, performance.drawingZ);
     const paperX = (tip.x - .25) * Math.cos(-.11) - (tip.z - 1.65) * Math.sin(-.11);
     const paperZ = (tip.x - .25) * Math.sin(-.11) + (tip.z - 1.65) * Math.cos(-.11);
     tip.y = 1.212 + .007 * Math.pow(Math.abs(paperX) / .455, 6) + .005 * Math.pow(Math.max(0, paperZ) / .333, 5) + .0007 * Math.sin(paperX * 16 + paperZ * 13) + .0006;
     drawingGrip.position.copy(tip);
     drawingGrip.quaternion.identity();
     if (chapter === 2) {
-      const put = smooth(entry / .45);
+      const put = performance.pencilPut;
       drawingGrip.position.lerpVectors(tip, props.restedPencil.position, put);
       drawingGrip.position.y += Math.sin(Math.PI * put) * .075;
       drawingGrip.quaternion.slerpQuaternions(identity, props.restedPencil.quaternion, put);
     }
     cRightWrist.copy(cDrawHand.position).applyQuaternion(drawingGrip.quaternion).add(drawingGrip.position);
     if (chapter >= 2 && !puttingDown) {
-      const release = chapter === 2 ? smooth((entry - .45) / .55) : 1;
-      cRightWrist.copy(releaseWrist).lerp(new THREE.Vector3(cx + .39, 1.423, .66), release);
+      const release = performance.pencilRelease;
+      cRightWrist.copy(releaseWrist).lerp(tip.set(cx + .39, 1.423, .66), release);
       cRightWrist.y += Math.sin(Math.PI * release) * .095;
       cRightHand.position.copy(cRightWrist);
       releasedHandQuaternion.copy(props.restedPencil.quaternion).multiply(drawHandQuaternion);
@@ -544,6 +611,6 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     }
     childRight.set([cx + .19, 1.448 + breathing * .6, lerp(.47, .39, closeness)], [lerp(cx + .42, cx + .34, closeness), lerp(1.25, 1.23, closeness), lerp(1.04, .74, closeness)], cRightWrist);
   }
-  update({ chapter: 0, time: 0, settle: 1, stopRequested: false });
+  update({ chapter: 0, time: 0, elapsed: 0, settle: 1, motion: false, requestElapsed: 0, stopRequested: false });
   return { group, update };
 }

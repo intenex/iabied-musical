@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { familyPerformance, settledFamilyPerformanceTime, type FamilyPerformanceFrame } from './family-performance-model.ts';
+
+function pose(chapter: number, elapsed: number, options: Partial<FamilyPerformanceFrame> = {}) {
+  return familyPerformance({ chapter, elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0, ...options });
+}
+function values(value: unknown): number[] {
+  if (typeof value === 'number') return [value];
+  if (Array.isArray(value)) return value.flatMap(values);
+  return value && typeof value === 'object' ? Object.values(value).flatMap(values) : [];
+}
+function difference(a: unknown, b: unknown) {
+  const aa = values(a), bb = values(b);
+  assert.equal(aa.length, bb.length);
+  return Math.max(...aa.map((value, index) => Math.abs(value - bb[index])));
+}
+
+test('drawing finishes before the child seeks the parent, with eyes leading the head', () => {
+  const drawing = pose(0, .7), finishedStroke = pose(0, 1.65), glance = pose(0, 1.84), turn = pose(0, 2.45);
+  assert.ok(Math.hypot(drawing.drawingX - finishedStroke.drawingX, drawing.drawingZ - finishedStroke.drawingZ) > .01);
+  assert.equal(glance.drawingX, finishedStroke.drawingX);
+  assert.equal(turn.drawingZ, finishedStroke.drawingZ);
+  assert.deepEqual(glance.child.head, finishedStroke.child.head);
+  assert.ok(glance.child.gaze[0] < finishedStroke.child.gaze[0] - .007);
+  assert.ok(glance.child.gaze[1] > finishedStroke.child.gaze[1] + .012);
+  assert.ok(turn.child.head[1] < glance.child.head[1] - .3);
+  assert.ok(turn.child.smile > finishedStroke.child.smile + .3);
+  // The parent notices before returning the look; a nod is one finite phrase.
+  const parentLook = pose(0, 2.2), parentTurn = pose(0, 2.9), nod = pose(0, 3.22), quiet = pose(0, 4.4);
+  assert.ok(parentLook.parent.gaze[1] > finishedStroke.parent.gaze[1]);
+  assert.deepEqual(parentLook.parent.head, finishedStroke.parent.head);
+  assert.ok(parentTurn.parent.head[1] > parentLook.parent.head[1]);
+  assert.ok(nod.parent.head[0] > quiet.parent.head[0]);
+  assert.ok(quiet.child.smile > .5 && quiet.parent.smile > .5);
+});
+
+test('useful work gets shared attention while recognition precedes the protective move', () => {
+  const tablet = pose(1, .9), eyesOutside = pose(1, 1), lookingOutside = pose(1, 2);
+  assert.deepEqual(eyesOutside.parent.head, tablet.parent.head);
+  assert.ok(eyesOutside.parent.gaze[0] > tablet.parent.gaze[0]);
+  assert.ok(lookingOutside.parent.head[1] > eyesOutside.parent.head[1]);
+  assert.ok(lookingOutside.child.aperture > .2 && lookingOutside.child.worry === 0);
+  const noticed = pose(2, 1.1);
+  assert.ok(noticed.parent.worry > .6 && noticed.child.worry > .7);
+  assert.equal(noticed.closeness, 0);
+  assert.equal(noticed.pencilPut, 0);
+  const released = pose(2, 2.1), protectedChild = pose(2, 3.4);
+  assert.equal(released.pencilPut, 1);
+  assert.equal(released.pencilRelease, 0);
+  assert.equal(protectedChild.pencilPut, 1);
+  assert.equal(protectedChild.pencilRelease, 1);
+  assert.equal(protectedChild.closeness, 1);
+  assert.equal(protectedChild.child.aperture, 0);
+  assert.ok(protectedChild.child.gaze[1] > 0 && protectedChild.parent.gaze[1] < 0);
+});
+
+test('the tablet look precedes contact and a late acknowledgement gets a new finite response', () => {
+  const look = pose(3, .34), reaching = pose(3, 1.1), contact = pose(3, 1.85);
+  assert.equal(look.reach, 0);
+  assert.ok(look.parent.gaze[1] < -.008);
+  assert.ok(reaching.reach > 0 && reaching.reach < 1);
+  assert.equal(contact.reach, 1);
+  const waiting = pose(3, 6), requestJustSent = pose(3, 6, { stopRequested: true });
+  assert.deepEqual(requestJustSent.parent, waiting.parent);
+  assert.deepEqual(requestJustSent.child, waiting.child);
+  // Clicking during a blink must preserve its current closure as well.
+  for (let step = 0; step <= 1400; step++) {
+    const elapsed = step / 100;
+    const before = pose(3, elapsed), sentNow = pose(3, elapsed, { stopRequested: true, requestElapsed: 0 });
+    assert.deepEqual(sentNow.parent, before.parent);
+    assert.deepEqual(sentNow.child, before.child);
+  }
+  const checkingWorld = pose(3, 6.9, { stopRequested: true, requestElapsed: .9 });
+  const reassuringChild = pose(3, 10, { stopRequested: true, requestElapsed: 4 });
+  assert.ok(checkingWorld.parent.gaze[1] > 0);
+  assert.ok(reassuringChild.parent.gaze[1] < 0);
+  assert.ok(reassuringChild.child.worry < checkingWorld.child.worry);
+  assert.ok(reassuringChild.parent.worry > .6 && reassuringChild.child.worry > .6);
+  assert.equal(reassuringChild.reach, 1);
+  assert.equal(reassuringChild.closeness, 1);
+  // An immediate request still waits for contact before the response phrase.
+  assert.equal(pose(3, 1, { stopRequested: true, requestElapsed: 1 }).response, 0);
+  assert.ok(pose(3, 2, { stopRequested: true, requestElapsed: 2 }).response > 0);
+});
+
+test('pausing, resizing and resuming preserve the exact performance, including at zero', () => {
+  for (let chapter = 0; chapter < 5; chapter++) {
+    for (const elapsed of [0, .45, 1.7, 3.2, 5.9]) {
+      const current = pose(chapter, elapsed, { stopRequested: chapter === 3, requestElapsed: 1.2 });
+      const paused = pose(chapter, elapsed, { motion: false, stopRequested: chapter === 3, requestElapsed: 1.2 });
+      assert.deepEqual(paused, current);
+      assert.deepEqual(pose(chapter, elapsed, { motion: true, stopRequested: chapter === 3, requestElapsed: 1.2 }), paused);
+    }
+    // This offset belongs to the selected chapter and stays fixed on resume.
+    const offset = settledFamilyPerformanceTime(chapter);
+    const selected = pose(chapter, offset, { motion: false });
+    assert.deepEqual(pose(chapter, offset), selected);
+    assert.ok(difference(pose(chapter, offset + .000001), selected) < .0001);
+    if (chapter === 2 || chapter === 3) {
+      assert.equal(selected.closeness, 1);
+      assert.equal(selected.pencilPut, 1);
+      assert.equal(selected.pencilRelease, 1);
+    }
+    if (chapter === 3) assert.equal(selected.reach, 1);
+  }
+});
+
+test('every phrase is finite, bounded, continuous and settles without restarting its gestures', () => {
+  for (let chapter = 0; chapter < 5; chapter++) {
+    for (const requested of [false, true]) {
+      let previous = pose(chapter, 0, { stopRequested: requested });
+      for (let step = 1; step <= 1400; step++) {
+        const elapsed = step / 100;
+        const current = pose(chapter, elapsed, { stopRequested: requested, requestElapsed: Math.max(0, elapsed - 2.7) });
+        assert.ok(values(current).every(Number.isFinite));
+        for (const face of [current.parent, current.child]) {
+          assert.ok(face.worry >= 0 && face.worry <= 1);
+          assert.ok(face.smile >= 0 && face.smile <= 1);
+          assert.ok(face.aperture >= 0 && face.aperture <= 1);
+          assert.ok(face.blink >= 0 && face.blink <= 1);
+          assert.ok(face.lids >= .8 && face.lids <= 1.1);
+          assert.ok(Math.abs(face.gaze[0]) <= .018 && Math.abs(face.gaze[1]) <= .010);
+        }
+        for (const amount of [current.closeness, current.reach, current.pencilPut, current.pencilRelease]) assert.ok(amount >= 0 && amount <= 1);
+        // Includes the fast, deliberately asymmetric blink, so a discontinuous
+        // expression swap or a snap at a handoff would exceed this bound.
+        assert.ok(difference(current, previous) < .19, `chapter ${chapter}, requested ${requested}, t=${elapsed}`);
+        previous = current;
+      }
+      const a = pose(chapter, 14, { stopRequested: requested, requestElapsed: 8 });
+      const b = pose(chapter, 1000, { stopRequested: requested, requestElapsed: 994 });
+      assert.deepEqual({ ...a.parent, blink: 0 }, { ...b.parent, blink: 0 });
+      assert.deepEqual({ ...a.child, blink: 0 }, { ...b.child, blink: 0 });
+      assert.ok(Math.abs(a.breath) <= .0007);
+      assert.ok(Math.abs(b.breath) <= .0007);
+      assert.equal(a.drawingX, b.drawingX);
+      assert.equal(a.drawingZ, b.drawingZ);
+      assert.equal(a.closeness, b.closeness);
+      assert.equal(a.pencilPut, b.pencilPut);
+      assert.equal(a.pencilRelease, b.pencilRelease);
+      assert.equal(a.reach, b.reach);
+    }
+  }
+});
+
+test('the living hold breathes quietly and blinks sparsely without moving heads, gaze or contacts', () => {
+  for (let chapter = 0; chapter < 4; chapter++) {
+    const settled = pose(chapter, 7);
+    let parentBlinks = 0, childBlinks = 0, lastParentBlink = false, lastChildBlink = false;
+    let smallestBreath = 0, largestBreath = 0;
+    for (let step = 700; step < 6700; step++) {
+      const current = pose(chapter, step / 100);
+      assert.deepEqual(current.parent.head, settled.parent.head);
+      assert.deepEqual(current.child.head, settled.child.head);
+      assert.deepEqual(current.parent.gaze, settled.parent.gaze);
+      assert.deepEqual(current.child.gaze, settled.child.gaze);
+      assert.equal(current.drawingX, settled.drawingX);
+      assert.equal(current.drawingZ, settled.drawingZ);
+      assert.equal(current.closeness, settled.closeness);
+      assert.equal(current.reach, settled.reach);
+      const parentBlink = current.parent.blink > .2, childBlink = current.child.blink > .2;
+      assert.ok(!(parentBlink && childBlink));
+      if (parentBlink && !lastParentBlink) parentBlinks++;
+      if (childBlink && !lastChildBlink) childBlinks++;
+      lastParentBlink = parentBlink; lastChildBlink = childBlink;
+      smallestBreath = Math.min(smallestBreath, current.breath);
+      largestBreath = Math.max(largestBreath, current.breath);
+    }
+    assert.ok(parentBlinks >= 5 && parentBlinks <= 7);
+    assert.ok(childBlinks >= 5 && childBlinks <= 7);
+    assert.ok(smallestBreath < -.0006 && largestBreath > .0006);
+    assert.ok(difference(pose(chapter, 6.5 - .000001), pose(chapter, 6.5 + .000001)) < .0001);
+  }
+});
+
+test('invalid inputs resolve to finite poses and the last chapter retains the absence cut', () => {
+  for (const invalid of [NaN, Infinity, -Infinity, -100]) {
+    assert.ok(values(pose(invalid, invalid, { requestElapsed: invalid, settle: invalid })).every(Number.isFinite));
+    assert.ok(Number.isFinite(settledFamilyPerformanceTime(invalid)));
+  }
+  assert.equal(pose(3, 9).present, true);
+  assert.equal(pose(4, 0).present, false);
+  assert.equal(pose(900, 0).present, false);
+});

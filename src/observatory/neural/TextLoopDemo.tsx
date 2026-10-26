@@ -7,6 +7,7 @@ import { TextSoftmaxLab } from './TextSoftmaxLab.tsx';
 import { TextEmbeddingSharing } from './TextEmbeddingSharing.tsx';
 import { nextTextDraw, textTokenPick } from './text-token-picker-model.ts';
 import { TextSentenceWorkbench } from './TextSentenceWorkbench.tsx';
+import { TokenWorkshop } from './TokenWorkshop.tsx';
 import { commitTextWriting, createTextWriting, textTeachingFrame, textWritingFrame } from './text-sentence-workbench-model.ts';
 import './text-loop.css';
 
@@ -24,6 +25,8 @@ export function TextLoopDemo() {
   const uid = useId().replace(/:/g, '');
   const [training, setTraining] = useState(createTextTraining);
   const [playing, setPlaying] = useState(false);
+  const [tokenWorkshopOpen, setTokenWorkshopOpen] = useState(false);
+  const [tokenWorkshopMounted, setTokenWorkshopMounted] = useState(false);
   const actionRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const [initialModel] = useState(() => createTextTraining().model);
@@ -142,6 +145,7 @@ export function TextLoopDemo() {
     </div>
     <p ref={statusRef} className="tl-status" role="status" tabIndex={-1}>{mode === 'training' ? playing ? 'Training with real gradients. Pause, or scroll away, to stop.' : training.updates === 0 ? 'Random initial weights. Train, then compare the chance of the given answer.' : `Paused after ${training.updates} updates. Choose another word to inspect its two inputs.` : inspectedStep !== null ? `Inspecting recorded word ${inspectedStep + 1}: “${word(sentenceFrame.target)}” used “${context.map(word).join(' ')}”. The sentence’s continuation has not moved.` : lastStep ? `Added “${word(lastStep.token)}” with ${percent(lastStep.probability)} chance. ${ended ? 'The end marker stopped the sentence.' : !canGenerate ? 'The classroom token limit stopped this run.' : 'The two input slots now show the next calculation.'} Weights have not changed.` : 'Choose a word with the frozen model, then add it to the sentence.'}</p>
 
+    <details className="tl-details" onToggle={event => { if (event.target === event.currentTarget) { setTokenWorkshopOpen(event.currentTarget.open); if (event.currentTarget.open) { setTokenWorkshopMounted(true); setPlaying(false); } } }}><summary>Does a token have to be a word? <span>Split text into smaller pieces and exact IDs +</span></summary>{tokenWorkshopMounted && <TokenWorkshop active={tokenWorkshopOpen} />}</details>
     <TextSoftmaxLab logits={trace.logits} context={context} updates={mode === 'training' ? training.updates : generation.trainedAt} selected={candidate} onOpen={() => setPlaying(false)} />
     <details className="tl-details tcw-fold" onToggle={event => { if (event.target === event.currentTarget && event.currentTarget.open) { setPlaying(false); setWindowSnapshot(previous => ({ model: cloneTextModel(model), updates: mode === 'training' ? training.updates : generation.trainedAt, revision: (previous?.revision ?? 0) + 1 })); } }}><summary>Can it still read the beginning? <span>Change an older word; test the two-token window +</span></summary>{windowSnapshot && <TextContextWindow key={windowSnapshot.revision} model={windowSnapshot.model} updates={windowSnapshot.updates}/>}</details>
     <details className="tl-details tl-calculation" onToggle={event => {if (event.target === event.currentTarget && event.currentTarget.open) captureSharingSnapshot();}}><summary>Follow the numbers inside <span>IDs → learned vectors → next-token scores +</span></summary>

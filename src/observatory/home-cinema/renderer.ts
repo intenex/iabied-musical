@@ -8,6 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createHomeFamily } from './family.ts';
+import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 import { createHomeWorld } from './world.ts';
 import { cinemaEase, homeShot } from './camera.ts';
 
@@ -69,13 +70,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     // the warm family table distinct from the cooler window and distant world.
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
-    const fill = new THREE.HemisphereLight('#b2c3dd', '#3b2e2b', .21);
+    const fill = new THREE.HemisphereLight('#b2c3dd', '#3b2e2b', .19);
     // A close, large source wraps both faces and the drawing. Its falloff
     // leaves the more distant window cooler without dimming the morning sky.
-    const key = new THREE.RectAreaLight('#ffd3a3', 5.8, 4.4, 2.8);
-    key.position.set(-2.05, 3.15, 2.65);
-    key.lookAt(-.1, 1.65, .65);
-    const windowBounce = new THREE.RectAreaLight('#b2caed', .9, 5.7, 2.6);
+    const key = new THREE.RectAreaLight('#ffd3a3', 6.6, 3.6, 2.4);
+    key.position.set(-2.65, 3.45, 2.45);
+    key.lookAt(-.1, 1.7, .65);
+    const windowBounce = new THREE.RectAreaLight('#b2caed', .85, 5.7, 2.6);
     windowBounce.position.set(.45, 3.1, -2.5);
     windowBounce.lookAt(0, 1.65, 1.15);
     const sun = new THREE.DirectionalLight('#e2edf7', 1.85);
@@ -92,9 +93,9 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     sun.shadow.radius = 4;
     // The visible bulb motivates the pool, while the area key supplies most
     // of its illumination instead of a small, hard highlight on the hair.
-    const practical = new THREE.PointLight('#ffd0a0', 4.5, 7, 2);
+    const practical = new THREE.PointLight('#ffd0a0', 3.8, 7, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#b5ceeb', .35);
+    const rim = new THREE.DirectionalLight('#b5ceeb', .45);
     rim.position.set(4, 4, -4);
     scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
 
@@ -134,6 +135,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     if (edgeAA) { own(() => edgeAA.dispose()); composer.addPass(edgeAA); }
     let state: CinemaState = { chapter: 0, motion: false, stopRequested: false };
     let lost = false, drawn = false, frame = 0, last = 0, time = 0, elapsed = 0, settle = 1;
+    let requestStartedAt = 0;
+    let familyPerformanceOffset = 0;
     let compiling = false, startupCompiled = false;
     let previousEye = new THREE.Vector3(...homeShot(0, 0).eye);
     let previousTarget = new THREE.Vector3(...homeShot(0, 0).target);
@@ -154,15 +157,19 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       camera.lookAt(target);
       camera.fov = THREE.MathUtils.lerp(previousLens, shot.lens, cinemaEase(settle));
       camera.updateProjectionMatrix();
-      const pose = { chapter: state.chapter, time, settle, stopRequested: state.stopRequested };
-      family.update(pose); world.update(pose);
+      // The family shares this clock and visibility lifecycle. A late request
+      // gets its own elapsed offset without another timer or animation loop.
+      const pose = { chapter: state.chapter, time, elapsed, settle, motion: state.motion,
+        requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
+        stopRequested: state.stopRequested };
+      family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
       const daylight = [1.85, 1.85, .85, .34, .17][state.chapter];
       sun.intensity = daylight;
-      key.intensity = state.chapter < 2 ? 5.8 : state.chapter === 4 ? .65 : 4.3;
-      practical.intensity = state.chapter === 4 ? 0 : 4.5;
-      windowBounce.intensity = state.chapter < 2 ? .9 : state.chapter === 4 ? .4 : .65;
-      rim.intensity = state.chapter < 2 ? .35 : .5;
-      fill.intensity = state.chapter === 4 ? .17 : .21;
+      key.intensity = state.chapter < 2 ? 6.6 : state.chapter === 4 ? .95 : 6;
+      practical.intensity = state.chapter === 4 ? 0 : 3.8;
+      windowBounce.intensity = state.chapter < 2 ? .85 : state.chapter === 4 ? .4 : .65;
+      rim.intensity = state.chapter < 2 ? .45 : .5;
+      fill.intensity = state.chapter === 4 ? .17 : .19;
       scene.environmentIntensity = state.chapter === 4 ? .075 : .11;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
@@ -228,6 +235,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       canvas.dataset.renderMs = renderSubmissionMs.toFixed(1);
       canvas.dataset.chapter = String(state.chapter);
       canvas.dataset.elapsed = elapsed.toFixed(3);
+      canvas.dataset.familyElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
+      canvas.dataset.requestElapsed = (state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0).toFixed(3);
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.settle = settle.toFixed(3);
       canvas.dataset.running = String(state.motion);
@@ -288,9 +297,15 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
           previousEye.copy(camera.position); previousTarget.copy(target);
           previousLens = camera.fov;
           elapsed = 0;
+          requestStartedAt = 0;
+          // An actual selection while paused shows its complete human pose.
+          // Retain this family-only offset on resume; the world/camera clock
+          // still starts at zero and no motion toggle can change a face.
+          familyPerformanceOffset = next.motion ? 0 : settledFamilyPerformanceTime(next.chapter);
           // A cut to the empty chairs, not a ghostly disappearance of the people.
           settle = next.motion && next.chapter !== 4 ? 0 : 1;
         }
+        if (next.stopRequested && !state.stopRequested) requestStartedAt = elapsed;
         state = next;
         if (!state.motion) stop();
         try { draw(); } catch { lose(); return; }
