@@ -137,8 +137,10 @@ test('the unanswered request renews concern then offers a finite sober reassuran
   assert.ok(check.parent.jawOpen > waiting.parent.jawOpen + .08);
   assert.ok(check.parent.browInner.every((brow, index) => brow > waiting.parent.browInner[index] + .1));
   assert.ok(check.child.lipPress > waiting.child.lipPress + .05);
-  assert.ok(reassure.parent.cheekRaise > check.parent.cheekRaise + .15);
-  assert.ok(reassure.parent.mouthCorners.every(corner => corner > .05 && corner < .15));
+  assert.ok(reassure.parent.cheekRaise > check.parent.cheekRaise + .10);
+  assert.ok(reassure.parent.mouthCorners.every((corner, index) => corner < 0 && corner > check.parent.mouthCorners[index] + .1), 'reassurance releases the mouth tension while retaining a sober downward contour');
+  assert.ok(reassure.parent.jawOpen < check.parent.jawOpen * .5 && reassure.parent.lipPress < waiting.parent.lipPress * .5, 'the acknowledgement settles into soft closed listening');
+  assert.ok(reassure.parent.worry > .6 && reassure.parent.browInner.every(brow => brow > .6) && reassure.parent.browOuter.every(brow => brow < -.15) && reassure.parent.lids < .9, 'raised inner brows and temporal lid pressure continue to carry concern');
   assert.ok(reassure.child.mouthCorners.every(corner => corner < 0));
   assert.ok(held.parent.mouthCorners.every(corner => corner < 0));
   assert.ok(held.child.lipPress > held.parent.lipPress + .1);
@@ -526,12 +528,36 @@ test('late clicks retire the current moving performance continuously and the res
   }
   const clickAt = 24, reaction = pose(3, clickAt + 1, { stopRequested: true, requestElapsed: 1 });
   const adultHeld = pose(3, clickAt + 3.8, { stopRequested: true, requestElapsed: 3.8 });
-  const adultRelease = pose(3, clickAt + 5.1, { stopRequested: true, requestElapsed: 5.1 });
-  const childRelease = pose(3, clickAt + 7.4, { stopRequested: true, requestElapsed: 7.4 });
+  const asking = pose(3, clickAt + 5.7, { stopRequested: true, requestElapsed: 5.7 });
+  const adultRelease = pose(3, clickAt + 8.35, { stopRequested: true, requestElapsed: 8.35 });
+  const childRelease = pose(3, clickAt + 9.3, { stopRequested: true, requestElapsed: 9.3 });
+  assert.ok(asking.child.browInner.every((brow, index) => brow > adultHeld.child.browInner[index] + .06) && asking.child.jawOpen > 0 && asking.child.aperture > 0, 'the raised child asks with uncertain brows and a tiny lip release before relief');
+  assert.ok(asking.parent.worry > .6 && asking.parent.mouthCorners.every(corner => corner < 0), 'the parent receives the asking child with concern rather than a grin');
   assert.ok(adultRelease.parent.lipPress < adultHeld.parent.lipPress - .15);
   assert.ok(childRelease.child.lipPress < reaction.child.lipPress - .25);
   assert.ok(childRelease.child.worry > .5 && childRelease.child.worry < reaction.child.worry - .15);
   assert.ok(childRelease.child.worry > childRelease.parent.worry);
+});
+
+test('response-time blinks preserve a late click then leave both seeing holds available at arbitrary chapter offsets', () => {
+  for (const clickAt of [1.85, 5.18, 6.24, 7.21, 11.01, 20.1, 22.8, 31.7, 44.3, 59.8, 120.6]) {
+    const clicked = pose(3, clickAt), responseStart = pose(3, clickAt, { stopRequested: true });
+    for (const person of ['parent', 'child'] as const) assert.equal(responseStart[person].blink, clicked[person].blink, 'an already closing eye remains continuous at the click');
+    for (const seam of [0, .55, .75]) {
+      const before = pose(3, clickAt + Math.max(0, seam - .000001), { stopRequested: true, requestElapsed: Math.max(0, seam - .000001) });
+      const after = pose(3, clickAt + seam + .000001, { stopRequested: true, requestElapsed: seam + .000001 });
+      for (const person of ['parent', 'child'] as const) assert.ok(Math.abs(before[person].blink - after[person].blink) < .0001, 'the supplied-clock blink handoff has no closure jump');
+    }
+    for (const [start, end] of [[1.65, 3.15], [5.15, 6.15]]) for (let i = 0; i <= 20; i++) {
+      const response = start + (end - start) * i / 20;
+      const current = pose(3, clickAt + response, { stopRequested: true, requestElapsed: response });
+      for (const person of ['parent', 'child'] as const) assert.equal(current[person].blink, 0, 'the mutual seeing holds never inherit a detached chapter-clock blink');
+    }
+  }
+  for (let time = 6.45; time <= 7.7; time += .025) {
+    const shelter = pose(2, time);
+    assert.equal(shelter.parent.blink, 0); assert.equal(shelter.child.blink, 0);
+  }
 });
 
 test('very long finite clocks remain bounded without overflowing periodic phases', () => {

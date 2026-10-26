@@ -416,3 +416,51 @@ test('independent lip-corner tension closes both commissures without carrying th
     for (const side of [-1, 1]) assert.deepEqual(sculpt.mouthBorder(side * sculpt.mouthWidth, true), sculpt.mouthBorder(side * sculpt.mouthWidth, false), 'upper and lower lips retain one common mobile commissure');
   }
 });
+
+test('warmth gathers the malar shelf while the lower cheek returns and pressed lips retain a rounded rim', () => {
+  const neutral = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0] as [number, number], browInner: [0, 0] as [number, number], browOuter: [0, 0] as [number, number] };
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child);
+    const cheek = [[.128, -.031], [.155, -.123]] as const;
+    sculpt.set(neutral);
+    const rest = cheek.map(([x, y]) => sculpt.deform(x, y, sculpt.restSurface(x, y)));
+    sculpt.set({ ...neutral, cheekRaise: .8 });
+    const raised = cheek.map(([x, y]) => sculpt.deform(x, y, sculpt.restSurface(x, y)));
+    assert.ok(raised[0][1] - rest[0][1] > raised[1][1] - rest[1][1] + .010, 'upper and lower cheek do not translate as one inflated pad');
+    assert.ok(raised[0][2] > rest[0][2] + .006 && raised[1][2] < rest[1][2] - .001, 'a lifted malar shelf and a returning buccal pad produce different real surface volumes');
+    for (const y of [-.127, -.149]) {
+      sculpt.set(neutral); const rim = sculpt.deform(0, y, sculpt.restSurface(0, y));
+      sculpt.set({ ...neutral, lipPress: .8 }); const pressed = sculpt.deform(0, y, sculpt.restSurface(0, y));
+      assert.ok(pressed[2] < rim[2] - .002, 'pressure rolls both existing lip volumes inward rather than drawing a floating seam');
+      assert.ok(pressed[2] > sculpt.base(0, y) + .002, 'the pressed upper and lower lips retain soft flesh in front of the muzzle');
+    }
+  }
+});
+
+test('the raised-child request and received rest have distinct vulnerable facial geometry without a parent grin', () => {
+  for (const child of [false, true]) {
+    const sculpt = familyFaceSculpt(child), person = child ? 'child' : 'parent';
+    const held = familyPerformance({ ...frame(7.8), chapter: 3, stopRequested: true, requestElapsed: 3.8 })[person];
+    const asking = familyPerformance({ ...frame(9.7), chapter: 3, stopRequested: true, requestElapsed: 5.7 })[person];
+    const received = familyPerformance({ ...frame(13.3), chapter: 3, stopRequested: true, requestElapsed: 9.3 })[person];
+    for (const pose of [held, asking, received]) {
+      sculpt.set(pose);
+      const center = sculpt.mouthBorder(0, true), lower = sculpt.mouthBorder(0, false);
+      assert.ok(center[1] - lower[1] < .004, 'the concerned exchange keeps a small mouth, not an exaggerated dark opening');
+      for (const side of [-1, 1]) assert.ok(sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] < center[1] - .0005, 'both mouth corners retain concern through asking, listening and partial relief');
+      assert.ok(pose.worry > .5, 'being received does not become happiness');
+    }
+    if (child) {
+      sculpt.set(held); const heldOpening = sculpt.mouthBorder(0, true)[1] - sculpt.mouthBorder(0, false)[1];
+      sculpt.set(asking); const askingOpening = sculpt.mouthBorder(0, true)[1] - sculpt.mouthBorder(0, false)[1];
+      assert.ok(askingOpening > heldOpening + .001, 'the child asks with a tiny actual parting of the lips');
+      assert.ok(received.lipPress < held.lipPress - .15 && received.browInner[0] < asking.browInner[0] - .15, 'the received rest releases lip and brow tension after the ask');
+    } else {
+      sculpt.set(asking);
+      const innerX = sculpt.eyeX - .043, outerX = sculpt.eyeX + .043, y = .115;
+      const inner = sculpt.deform(innerX, y, sculpt.restSurface(innerX, y)), outer = sculpt.deform(outerX, y, sculpt.restSurface(outerX, y));
+      assert.ok(inner[1] > outer[1] + .015, 'the concerned-listening brow has a real medial rise at native scale');
+      assert.ok(asking.browOuter.every(value => value < 0) && asking.lids < .9, 'the raised inner brow is paired with a lowered outer hood');
+    }
+  }
+});

@@ -129,8 +129,8 @@ export function familyFaceSculpt(child: boolean) {
     }
     const arch = Math.max(0, 1 - (x / mouthWidth) ** 2), seam = mouthSeam(x);
     const cupid = 1 - .34 * Math.exp(-((x / .018) ** 2));
-    z += arch * ((child ? .0045 : .0070) * cupid * Math.exp(-(((y - seam - (child ? .008 : .011)) / (child ? .010 : .008)) ** 2))
-      + (child ? .0070 : .0100) * Math.exp(-(((y - seam + (child ? .012 : .015)) / (child ? .014 : .013)) ** 2)));
+    z += arch * ((child ? .0072 : .0085) * cupid * Math.exp(-(((y - seam - (child ? .008 : .011)) / .010) ** 2))
+      + (child ? .0085 : .0115) * Math.exp(-(((y - seam + (child ? .012 : .015)) / .015) ** 2)));
     return z;
   };
   let expression: Required<Expression> = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0], browInner: [0, 0], browOuter: [0, 0] };
@@ -149,6 +149,7 @@ export function familyFaceSculpt(child: boolean) {
     return { x, y, z, direction: Math.tanh(x / .039),
       cheek: (field(x, y, -.147, -.060, .089, .071) + field(x, y, .147, -.060, .089, .071)) * fw,
       malar: (field(x, y, -.128, -.031, .073, .040) + field(x, y, .128, -.031, .073, .040)) * fw,
+      buccal: (field(x, y, -.155, -.123, .077, .052) + field(x, y, .155, -.123, .077, .052)) * fw,
       cornerLeft: field(x, y, -mouthWidth, -.130, .048, .048) * fw,
       cornerRight: field(x, y, mouthWidth, -.130, .048, .048) * fw,
       muzzle: field(x, y, 0, -.137, .124, .062) * fw,
@@ -158,21 +159,24 @@ export function familyFaceSculpt(child: boolean) {
       inner: clamp((.165 - Math.abs(x)) / .115, 0, 1),
       jaw,
       lowerLip: y < seam ? field(x, y, 0, seam - .011, .11, .036) : 0,
+      lipRoll: Math.max(0, 1 - (x / mouthWidth) ** 2) * Math.exp(-(((y - seam - (y >= seam ? .009 : -.013)) / .011) ** 2)) * fw,
       arch: Math.max(0, 1 - (x / (mouthWidth * 1.1)) ** 2),
     };
   };
   const softTissue = (b: ReturnType<typeof bind>, target: Point): Point => {
     const e = expression;
-    const x = b.x + b.direction * (.005 * e.cheekRaise * b.cheek + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle);
-    let y = b.y + .018 * e.cheekRaise * b.cheek + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight) + .0035 * e.lipPress * b.mentalis;
-    // Lift the malar pad toward the lower lid, while the lip corner returns
-    // into the cheek instead of growing a projecting Joker-like smile mound.
-    let z = b.z + e.cheekRaise * (.004 * b.cheek + .005 * b.malar) - .002 * e.lipPress * b.muzzle
+    const x = b.x + b.direction * (e.cheekRaise * (.005 * b.cheek - .003 * b.buccal) + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle);
+    let y = b.y + e.cheekRaise * (.010 * b.cheek + .012 * b.malar - .003 * b.buccal) + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight) + .0035 * e.lipPress * b.mentalis;
+    // Warmth gathers flesh on the malar shelf and draws the lower pad back.
+    // The cheek changes shape rather than translating as one inflated ball;
+    // a pressed mouth rolls its vermilion inward while retaining a soft rim.
+    let z = b.z + e.cheekRaise * (.002 * b.cheek + .010 * b.malar - .004 * b.buccal) - .002 * e.lipPress * b.muzzle
+      + (.0035 * e.cheekRaise * (1 - e.lipPress) - .0030 * e.lipPress) * b.lipRoll
       + .004 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)
       + .0045 * e.lipPress * b.mentalis;
     for (let side = 0; side <= 1; side++) {
       const brow = side === 0 ? b.browLeft : b.browRight;
-      y += brow * (.038 * e.browInner[side] * b.inner + .021 * e.browOuter[side] * (1 - b.inner));
+      y += brow * (.044 * e.browInner[side] * b.inner + .024 * e.browOuter[side] * (1 - b.inner));
       z += brow * (.005 * Math.max(0, e.browInner[side]) - .003 * e.browOuter[side]);
     }
     target[0] = x; target[1] = y; target[2] = z; return target;
@@ -197,7 +201,13 @@ export function familyFaceSculpt(child: boolean) {
     const e = expression, arch = eyeArch(x, side);
     const cheek = e.cheekRaise * .006;
     const openTop = top * e.lids - cheek, openBottom = bottom * e.lids - cheek * .35;
-    const y = eyeY + (upper ? openTop - e.blink * (openTop + openBottom) : -openBottom + e.blink * .003) * arch;
+    const nasal = clamp((1 - side * (x - side * eyeX) / eyeWidth) * .5, 0, 1), eye = side < 0 ? 0 : 1;
+    // Raised outer brows open a curious hood. Concern presses its temporal
+    // half while the raised inner brow remains visible above it. Both shaped
+    // margins still meet the same retained globe and retire during a blink.
+    const hood = .0035 * Math.max(0, e.browOuter[eye]) - .0030 * e.worry * (1 - nasal) - .0015 * e.lipPress;
+    const y = eyeY + ((upper ? openTop - e.blink * (openTop + openBottom) : -openBottom + e.blink * .003)
+      + (1 - e.blink) * (upper ? hood : .0012 * e.lipPress)) * arch;
     const point = deform(x, y, globeSurface(x, y, side) + rimClearance);
     // The moving margin stays seated on the retained globe. Keeping the old
     // forward Z after a brow lift left an air gap visible in oblique turns.
@@ -245,9 +255,9 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const color = new THREE.Color(), blush = new THREE.Color(child ? '#d8907d' : '#c78272'), lipColor = lip.color, seamColor = materials.mouth.color;
   const lidColor = skinColor.clone().lerp(seamColor, .42);
   const skinAt = (x: number, y: number, target: THREE.Color) => {
-    target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.064, .10, .082) + field(x, y, .147, -.064, .10, .082)));
+    target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.057, .087, .065) + field(x, y, .147, -.057, .087, .065)));
     const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
-    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .011) ** 2)) * (child ? .53 : .55));
+    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .58 : .60));
     // Pigment in the existing common lip border keeps a pressed, closed mouth
     // readable. It is part of the skin vertices, not a floating line or wire.
     target.lerp(seamColor, (child ? .57 : .70) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0025)) ** 2)));
@@ -477,5 +487,12 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     cavity.visible = oral.getY(24) - oral.getY(8 * 49 + 24) > .000001;
     teeth.visible = pose.aperture > .18 && pose.smile > .35 && pose.worry < .45;
   };
-  return { pose: apply, sculpt, master };
+  // Retained anatomical metadata lets the common-target gaze solver work in
+  // the actual face frame without changing the skin-owned orbital aperture.
+  const gazeEyes = eyes.map(eye => ({ group: eye.group, gaze: eye.gaze,
+    globe: eye.group.getObjectByName('Retained spherical eyeball') as THREE.Group,
+    sphere: eye.group.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>,
+    center: new THREE.Vector3(eye.side * sculpt.globeCenterX, sculpt.globeCenterY, sculpt.globeZ),
+    radius: sculpt.eyeRadius, ocularScale, irisRadius: ocularScale * (child ? 54 : 51) / 256 }));
+  return { pose: apply, sculpt, master, eyes: gazeEyes as readonly typeof gazeEyes[number][] };
 }

@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { familyDrawingTexture, familyMaterials } from './family-materials.ts';
 import { familyPerformance, sampleFamilyDrawingMark, type BodyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 import { createFamilyFaceRig } from './family-face-rig.ts';
+import { createFamilyAttention, createFamilyGaze, sampleFamilyAttention, type FamilyAttention } from './family-gaze.ts';
 import { familyBunSculpt, familyHairSculpt } from './family-hair-sculpt.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
 
@@ -502,6 +503,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const skin = child ? materials.childSkin : materials.skin, shade = child ? materials.childSkinShade : materials.skinShade;
   const hair = child ? materials.childHair : materials.parentHair;
   const rig = createFamilyFaceRig(group, child, materials);
+  const gaze = createFamilyGaze(group, rig.eyes, rig.sculpt);
   const nostrils: { mesh: THREE.Mesh; rest: Point }[] = [];
   for (const side of [-1, 1]) {
     ellipsoid(group, [.038, .059, .029], skin, 'Rounded ear helix', [side * .265, -.023, -.009]);
@@ -517,7 +519,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     mesh(group, familyBunSculpt(), hair, 'Low swept bun integrated into the crown');
     ellipsoid(group, [.007, .010, .007], materials.brass, 'Small brass earring', [.285, -.075, .009]);
   }
-  return { group, pose(pose: FacePerformance) {
+  return { group, gaze, pose(pose: FacePerformance) {
     rig.pose(pose);
     for (const nostril of nostrils) nostril.mesh.position.set(...rig.sculpt.deform(...nostril.rest));
   } };
@@ -621,6 +623,7 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   const attachmentMatrix = new THREE.Matrix4();
   const contactNormal = new THREE.Vector3(), contactDirection = new THREE.Vector3(), contactAcross = new THREE.Vector3();
   const contactBasis = new THREE.Matrix4(), contactNormalMatrix = new THREE.Matrix3();
+  const gazeDeviation = new THREE.Vector3();
   let lastChest = '';
   return { group, head, headPivot, leftShoulder, rightShoulder,
     body(pose: BodyPerformance, head: FacePerformance, breath: number) {
@@ -657,6 +660,18 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
       receivingContact.position.copy(upper.worldToLocal(contactSurface));
       receivingTriangle.set(contactA.fromBufferAttribute(torsoPositions, receivingIndices[0]), contactB.fromBufferAttribute(torsoPositions, receivingIndices[1]), contactC.fromBufferAttribute(torsoPositions, receivingIndices[2]));
       receivingTriangle.getNormal(contactNormal).applyMatrix3(contactNormalMatrix.getNormalMatrix(bodyCloth.matrixWorld)).normalize();
+    },
+    aim(target: THREE.Vector3, pose: FacePerformance, weight: number) {
+      if (weight <= 0) return;
+      head.gaze.deviation(target, gazeDeviation);
+      // Only separated conversation uses this small correction. Retain the
+      // authored nod and roll, while the eyes take the final binocular turn.
+      const pitch = THREE.MathUtils.clamp((gazeDeviation.x + pose.head[0] - (child ? -.055 : .075)) * .85, -.25, .25) * weight;
+      const yawLimit = child ? .23 : .38;
+      const yaw = THREE.MathUtils.clamp(gazeDeviation.y - Math.sign(gazeDeviation.y) * .16, -yawLimit, yawLimit) * weight;
+      headOrientation.setFromEuler(desiredHead.set(pose.head[0] + pitch, pose.head[1] + yaw, pose.head[2]));
+      headPivot.quaternion.copy(chestOrientation).invert().multiply(headOrientation);
+      group.updateMatrixWorld(true);
     },
     point(local: THREE.Vector3, target: THREE.Vector3) { return target.copy(local).applyMatrix4(attachmentMatrix); },
     contact(target: THREE.Vector3) { return target.copy(receivingContact.position).applyMatrix4(attachmentMatrix); },
@@ -837,6 +852,12 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const protectiveApproachDirection = new THREE.Vector3(-.55, -.32, -.05), protectiveFingerDirection = new THREE.Vector3(.4, -.35, 1), seekingFingerDirection = new THREE.Vector3(-.75, .40, -.15);
   const protectiveDrapeQuaternion = new THREE.Quaternion();
   const freeHandQuaternion = new THREE.Quaternion();
+  const parentAttention = createFamilyAttention(), childAttention = createFamilyAttention();
+  const parentEyes = new THREE.Vector3(), childEyes = new THREE.Vector3(), gazeTarget = new THREE.Vector3();
+  const drawingTarget = new THREE.Vector3(), tabletTarget = new THREE.Vector3(), windowTarget = new THREE.Vector3(), handTarget = new THREE.Vector3(), supportTarget = new THREE.Vector3();
+  const attentionTarget = (attention: FamilyAttention, partner: THREE.Vector3) => gazeTarget.copy(partner).multiplyScalar(attention.partner)
+    .addScaledVector(drawingTarget, attention.drawing).addScaledVector(tabletTarget, attention.tablet)
+    .addScaledVector(windowTarget, attention.window).addScaledVector(handTarget, attention.hand).addScaledVector(supportTarget, attention.support);
   let lastPose = '';
 
   function update(frame: FamilyFrame) {
@@ -862,6 +883,12 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     child.group.position.set(cx, 0, .45);
     parent.body(performance.parentBody, performance.parent, breathing);
     child.body(performance.childBody, performance.child, performance.childBreath);
+    sampleFamilyAttention(frame, performance.response, false, parentAttention);
+    sampleFamilyAttention(frame, performance.response, true, childAttention);
+    parent.head.gaze.point(parentEyes); child.head.gaze.point(childEyes);
+    parent.aim(childEyes, performance.parent, parentAttention.head);
+    child.aim(parentEyes, performance.child, childAttention.head);
+    parent.head.gaze.point(parentEyes); child.head.gaze.point(childEyes);
     parent.head.pose(performance.parent);
     child.head.pose(performance.child);
 
@@ -956,6 +983,15 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     child.point(local.set(lerp(.42, .25, closeness), lerp(1.34, 1.22, closeness), lerp(.42, .26, closeness)), elbow);
     elbow.y = Math.max(elbow.y, Math.min(shoulder.y, cRightWrist.y) - .06);
     childRight.set(shoulder, elbow, cRightWrist);
+    // Actual current scene anchors replace shared texture-offset guesses.
+    // Both eyes use their own fitted center and the same physical target.
+    drawingTarget.copy(tip).applyMatrix4(group.matrixWorld);
+    tabletTarget.set(.17, .0252, .075); props.tablet.localToWorld(tabletTarget);
+    windowTarget.set(3.6, 2.7, -2.7).applyMatrix4(group.matrixWorld);
+    pPalm.getWorldPosition(handTarget);
+    cPalm.getWorldPosition(supportTarget);
+    parent.head.gaze.look(attentionTarget(parentAttention, childEyes), performance.parent);
+    child.head.gaze.look(attentionTarget(childAttention, parentEyes), performance.child);
   }
   update({ chapter: 0, time: 0, elapsed: 0, settle: 1, motion: false, requestElapsed: 0, stopRequested: false });
   return { group, update };
