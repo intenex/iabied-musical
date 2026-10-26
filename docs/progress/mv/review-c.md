@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17
+# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17, 18
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16 and 17 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14, 16 and 17 from `current/` at b139957c). **Left for the next reviewer:** Nos. 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17 and 18 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14, 16, 17 and 18 from `current/` at b139957c). **Left for the next reviewer:** No. 15 (review-c7 is on it). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -933,5 +933,49 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | 16:9 never shows the arithmetic plaque readable |
 | Style | 4 / 4 | reads as a real neon district at night |
 | (gate) Photosensitivity | pass / pass | after 2297f355; 9:16 at the limit (3.0) at 142.07 |
+
+---
+
+## No. 18 "Shut It Down" (renders in `current/` from main b139957c, both aspects; 94f5cb02's laughing crowd landed after this render; review-c7)
+
+**Verdict:** at Nos. 01–03's level for idea, and close for polish. A night stadium whose card stunt spells out the argument is a perfect, buildable image for a rally song: SHUT IT DOWN!, the WHEN? / WHO? / US mosaics, the world map with every AI chip ringed, THE TREATY signed in cards, "FOR IMMEDIATE RELEASE" crumbling, "NINE. UNWATCHED: ILLEGAL", "WE'D RATHER LIVE", and the scoreboard keeping count from WATCHED 0 / UNWATCHED 24 to FULL TIME: "EVERY AI CHIP WATCHED. EVERY NATION SIGNED. IT ONLY WORKS IF EVERYONE HOLDS UP THEIR CARD." The ticket's AFTER THE RALLY checklist turns the spoken outro into something to take home. The cameras hold or make one slow move; the motion pass finds no jitter. What's left is one exposure pop, a couple of widows and dim unsung blocks on the dark stands.
+
+### Defects (worst first)
+1. **The whole frame brightens in one frame (166.23→166.27, both).**
+   - On "Not a pause", in the "PAUSED / BACK SOON" card shot, the stands, the red crowd and the cards all jump paler in one frame and stay that way (luma +34 at 1/4 size): it reads as an exposure pop, not a light cue.
+   - **Fix:** in `src/cinema/songs/shut/`, the chorus 3 PAUSED shot's light or fog: ease the change over ~0.3 s, or start the shot at its final exposure.
+2. **The 9:16 tags strand a word (131.0 P; 16:9 75.7).**
+   - 131.0 P: "YOU DON'T HAVE TO AGREE ON ROBOT / WAR".
+   - 72.3–76.1 L: "WORLD WAR TWO: SIXTY MILLION SERVED, SIX / HUNDRED THOUSAND PLANES" splits "six hundred" across the break.
+   - **Fix:** a narrower `width` for those tags (break after "AGREE" and after "SERVED,").
+3. **The unsung word blocks are dim on the dark stands (both).**
+   - The stencil tags set the unsung words as grey blocks; over the night sky and the unlit stands (bridge 124.9–139.7, "If not now, then when?" 40.4 P, 92.3 L) the line can't be read ahead.
+   - The shared-kit unsung contrast; locally, a lighter block for the unsung words.
+4. **Minor:**
+   - **75.67 L:** the cut from the scoreboard to the aerial lands mid-word on "planes" (the motion pass's 244 px "POP" is that cut). Fine, but it's the one cut off a word start.
+   - **182.6 P:** the ticket's AFTER THE RALLY list is ~10 px tall in 9:16; the spoken lyric carries each item, so it reads.
+   - **104.33–104.63 P:** a 0.3 s cross-fade into the chorus 2 aerial; designed, just slower than the film's other cuts.
+
+### Clean
+- **Photosensitivity:** the flash meter is ≤1.5 in every region in both aspects (16:9 BL from 139.90, centre from 47.97). The floodlights coming on and the card flips never strobe.
+- **Camera:** the motion pass finds no jitter and no glitch frames; the blends are designed fades (124.83–124.97 into the bridge, 140.77, 166.30). The aerials and the slow pushes on the card stunts are calm. 49.83 is a cut from the ticket to the world map on "means you".
+- **Read-along:** the stencil word blocks are big and readable at phone size (46.0 and 131.0 P); the scoreboard's own words ("NO MIRACLE NEEDED · NOT EASY. JUST EVERYONE.") read in both aspects.
+- **Clarity:** every policy line is drawn: chips ringed on the map for "where we can see it", the treaty signed in cards, the garage with nine chips, "DO NOT PUBLISH" over the recipe, CATS/DOGS and PINEAPPLE ON PIZZA? for "you don't have to agree on anything". A layperson leaves knowing what the song asks for.
+- **Interpenetration:** none seen. The cards stay in the fans' hands; the ticket's thumbs hold its edge.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the stadium, the scoreboard, the crowd |
+| Light & material | 4 / 4 | floodlights, card stock, night sky; one exposure pop |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | holds, aerials, slow pushes |
+| Type | 5 / 5 | the card-stunt lettering, the flip scoreboard, the ticket |
+| Sync | 4 / 4 | the stunts flip on the words |
+| Idea | 5 / 5 | the argument spelled out by a stadium, one card each |
+| Lyrics | 4 / 4 | dim unsung blocks on dark stands; two widows |
+| Clarity | 5 / 5 | every policy line is a picture |
+| Style | 4 / 4 | reads as a real card stunt under floodlights |
+| (gate) Photosensitivity | pass / pass | ≤1.5 / ≤1.5 |
 
 ---
