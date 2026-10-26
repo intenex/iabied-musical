@@ -150,7 +150,7 @@ test('actual painted pupil samples remain visible through the real face at the a
       for (const eye of eyes) {
         const sphere = eye.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry>;
         sphere.geometry.computeBoundingBox(); const center = sphere.geometry.boundingBox!.getCenter(new THREE.Vector3());
-        const radius = sphere.geometry.parameters.radius, pupilRadius = (who === 'Child' ? .193 * 29 : .200 * 27) / 256;
+        const radius = sphere.geometry.parameters.radius, pupilRadius = (who === 'Child' ? .193 * 33 : .200 * 31) / 256;
         let visible = 0;
         for (let sample = 0; sample < 9; sample++) {
           const angle = sample / 8 * Math.PI * 2, x = sample ? Math.cos(angle) * pupilRadius * .5 : 0, y = sample ? Math.sin(angle) * pupilRadius * .5 : 0;

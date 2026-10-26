@@ -150,7 +150,7 @@ export function familyMaterials() {
   const fabric = (color: string, construction: 'cable' | 'rib' | 'plain' = 'plain') => new THREE.MeshPhysicalMaterial({
     color, map: construction === 'cable' ? yarn : null,
     roughness: 1, roughnessMap: yarnRoughness, specularIntensity: .18,
-    sheen: construction === 'plain' ? .22 : .39,
+    sheen: construction === 'plain' ? .18 : .29,
     sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .22), sheenRoughness: .96,
     bumpMap: construction === 'cable' ? weave : yarnRoughness,
     bumpScale: construction === 'cable' ? .014 : construction === 'rib' ? .0026 : .0008,
@@ -159,26 +159,26 @@ export function familyMaterials() {
     // One soft skin lobe follows the room's large warm source. The restrained
     // dielectric response gives cheeks a living turn without a coated layer;
     // the tiny bump remains below the size of a pore in the delivered image.
-    skin: new THREE.MeshPhysicalMaterial({ color: '#d5a18b', roughness: .66, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .38, specularColor: '#fff0e4', ior: 1.4, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dfad94', roughness: .69, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .36, specularColor: '#fff0e4', ior: 1.4, clearcoat: 0 }),
+    skin: new THREE.MeshPhysicalMaterial({ color: '#ce9b88', roughness: .58, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .44, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dba68e', roughness: .61, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .42, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
     skinShade: standard('#b58170', .79),
     childSkinShade: standard('#c7937d', .79),
     lips: new THREE.MeshPhysicalMaterial({ color: '#c19081', roughness: .60, specularIntensity: .24, specularColor: '#ffe9df', ior: 1.36 }),
     childLips: new THREE.MeshPhysicalMaterial({ color: '#c59081', roughness: .62, specularIntensity: .22, specularColor: '#ffe9df', ior: 1.36 }),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .42, specularIntensity: .45, sheen: .24, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .78, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .38, specularIntensity: .48, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .78, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .44, specularIntensity: .44, sheen: .24, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .79, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .40, specularIntensity: .47, sheen: .28, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .79, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
     childHairLight: standard('#5b422e', .58),
     eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .28, specularIntensity: .24, clearcoat: .12, clearcoatRoughness: .28 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
     pupil: standard('#242b28', .27),
     highlight: new THREE.MeshBasicMaterial({ color: '#fff4dd' }),
-    sweater: fabric('#c7b291', 'cable'),
+    sweater: fabric('#bda687', 'cable'),
     rib: fabric('#b5a081', 'rib'),
     shirt: fabric('#849e9e'),
-    childSweater: fabric('#73999a', 'cable'),
+    childSweater: fabric('#6a8f93', 'cable'),
     childRib: fabric('#64878a', 'rib'),
     trouser: fabric('#394854'),
     childTrouser: fabric('#58666d'),
@@ -187,7 +187,7 @@ export function familyMaterials() {
     sole: standard('#9b8b6b', .94),
     // Oiled wood holds a broader reflection than glaze, with the existing fine
     // growth bands doing the work instead of a deeper embossed grain.
-    wood: new THREE.MeshStandardMaterial({ color: '#d0b794', map: wood, bumpMap: wood, bumpScale: .0045, roughness: .62 }),
+    wood: new THREE.MeshStandardMaterial({ color: '#b79c7e', map: wood, bumpMap: wood, bumpScale: .0045, roughness: .70 }),
     woodEdge: standard('#715036', .79),
     chair: new THREE.MeshStandardMaterial({ color: '#78958b', roughness: .75, bumpMap: clayNoise, bumpScale: .004 }),
     chairWorn: standard('#a5aa8b', .8),
@@ -226,14 +226,14 @@ export function familyEyeTexture(child: boolean) {
     // the almond. Keeping the clear center small preserves the dark gaze.
     sclera.addColorStop(0, '#f3ebe1'); sclera.addColorStop(.65, '#ebe0d5'); sclera.addColorStop(1, '#ddc6b8');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
-    const radius = child ? 54 : 51;
+    const radius = child ? 62 : 59;
     const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);
     // One coherent dark iris remains legible at the delivered thumbnail size.
     // Tiny radial strokes and multiple pinprick highlights read as eye noise.
     iris.addColorStop(0, child ? '#8d6645' : '#82704b'); iris.addColorStop(.61, child ? '#715238' : '#66573c'); iris.addColorStop(.86, '#493c2d'); iris.addColorStop(1, '#303027');
     ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(128, 128, radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#20241f'; ctx.beginPath(); ctx.arc(128, 128, child ? 29 : 27, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,250,235,.92)'; ctx.beginPath(); ctx.ellipse(116, 113, 6.6, 7.6, -.22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#20241f'; ctx.beginPath(); ctx.arc(128, 128, child ? 33 : 31, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,235,.92)'; ctx.beginPath(); ctx.ellipse(114, 111, 7.4, 8.5, -.22, 0, Math.PI * 2); ctx.fill();
   });
 }
 

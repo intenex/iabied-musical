@@ -14,11 +14,12 @@ const field = (x: number, y: number, cx: number, cy: number, wx: number, wy: num
  * pass through this same anatomical deformation; no accumulated frame deltas. */
 export function familyFaceSculpt(child: boolean) {
   const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
-  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .066 : .068;
+  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .075 : .073;
   const eyeX = .108, eyeY = .030, eyeRadius = child ? .150 : .170;
   // Seat the aperture 0.4mm inside the analytic sphere so the retained globe's
   // finite triangles overlap the skin margin even at near-tangent views.
-  const top = child ? .040 : .034, bottom = child ? .028 : .024, lidArchPower = .57, rimClearance = -.0004;
+  const top = child ? .052 : .046, bottom = child ? .035 : .032, lidArchPower = child ? .51 : .55, rimClearance = -.0004;
+  const browY = child ? .116 : .122;
   const shape = (value: number, knots: readonly (readonly [number, number])[]) => {
     const t = clamp(value, knots[0][0], knots[knots.length - 1][0]);
     let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++;
@@ -49,9 +50,7 @@ export function familyFaceSculpt(child: boolean) {
       - (child ? .003 : .008) * (field(x, y, -.177, -.137, .065, .059) + field(x, y, .177, -.137, .065, .059))
       + (child ? .005 : .003) * field(x, y, 0, -.145, .118, .057)
       + (child ? .010 : .007) * field(x, y, 0, -.105, .106, .054)
-      + (child ? 0 : .0035) * (field(x, y, -.013, -.101, .009, .023) + field(x, y, .013, -.101, .009, .023))
-      - (child ? 0 : .0022) * field(x, y, 0, -.101, .008, .022)
-      - (child ? .0025 : .0045) * nasolabial
+      - (child ? .0025 : .0010) * nasolabial
       - (child ? .003 : .005) * field(x, y, 0, -.177, .069, .017)
       + (child ? .022 : .028) * field(x, y, 0, -.218, .080, .046)
       - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
@@ -59,7 +58,6 @@ export function familyFaceSculpt(child: boolean) {
     // Keep the smooth socket foundation as a surface constraint. Larger nose
     // and cheek volumes blend around it; the adult keeps a broad warm muzzle.
     const orbit = Math.max(...[-1, 1].map(side => smooth((.095 - Math.abs(x - side * eyeX)) / .025) * smooth((.080 - Math.abs(y - eyeY)) / .025)));
-    if (child && orbit === 0) return plane + sculpt * front * front;
     const orbitalFoundation = (child ? .010 : .006) * field(x, y, 0, .002, .043, .065)
       + (child ? .025 : .010) * field(x, y, 0, -.046, .054, .035)
       + (child ? .009 : .0045) * (field(x, y, -.030, -.065, .028, .024) + field(x, y, .030, -.065, .028, .024))
@@ -71,7 +69,20 @@ export function familyFaceSculpt(child: boolean) {
       + (child ? .018 : .023) * field(x, y, 0, -.218, .083, .052)
       - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
       + .014 * (field(x, y, -.103, .089, .089, .044) + field(x, y, .103, .089, .089, .044));
-    return plane + THREE.MathUtils.lerp(orbitalFoundation, sculpt, (child ? 1 : .12) * (1 - orbit)) * front * front;
+    const foundation = THREE.MathUtils.lerp(orbitalFoundation, sculpt, (child ? 1 : .12) * (1 - orbit));
+    // The larger eye lives in a clear brow shelf and a small rounded nose.
+    // Adjacent nasal planes and the lower cheek return inward, so readable
+    // features come from turning the surface rather than inflating the mask.
+    // The outer temple, forehead, jaw and silhouette retain their old envelope.
+    const featureEnvelope = (1 - smooth((Math.abs(x) - .175) / .035)) * smooth((y + .185) / .055) * (1 - smooth((y - .130) / .040));
+    const features = .004 * field(x, y, 0, .001, .029, .058)
+      + (child ? .003 : .009) * field(x, y, 0, -.047, .033, .026)
+      - .003 * (field(x, y, -.047, -.054, .018, .029) + field(x, y, .047, -.054, .018, .029))
+      - .0035 * field(x, y, 0, -.085, .032, .013)
+      + .0045 * (field(x, y, -.137, -.047, .067, .042) + field(x, y, .137, -.047, .067, .042))
+      - .0035 * (field(x, y, -.155, -.124, .062, .044) + field(x, y, .155, -.124, .062, .044))
+      + .0045 * (field(x, y, -eyeX, browY - .012, .076, .034) + field(x, y, eyeX, browY - .012, .076, .034));
+    return plane + (foundation + features * featureEnvelope) * front * front;
   };
   // Fit the full globe to the neutral 3D perimeter, including the facial
   // tangent. A center fixed on the eye's XY axis placed the nasal edge tens of
@@ -128,9 +139,18 @@ export function familyFaceSculpt(child: boolean) {
       z += outward * band;
     }
     const arch = Math.max(0, 1 - (x / mouthWidth) ** 2), seam = mouthSeam(x);
-    const cupid = 1 - .34 * Math.exp(-((x / .018) ** 2));
-    z += arch * ((child ? .0072 : .0085) * cupid * Math.exp(-(((y - seam - (child ? .008 : .011)) / .010) ** 2))
-      + (child ? .0085 : .0115) * Math.exp(-(((y - seam + (child ? .012 : .015)) / .015) ** 2)));
+    if (child) {
+      const cupid = 1 - .34 * Math.exp(-((x / .018) ** 2));
+      z += arch * (.0072 * cupid * Math.exp(-(((y - seam - .008) / .010) ** 2))
+        + .0085 * Math.exp(-(((y - seam + .012) / .015) ** 2)));
+    } else {
+      // A quiet adult mouth has one shallow crease below a clean philtrum.
+      // The former paired upper roll and heavy lower roll caught the key as
+      // stacked dark ridges, overwhelming the small concerned expression.
+      z += arch * (.0015 * Math.exp(-(((y - seam - .006) / .012) ** 2))
+        + .0042 * Math.exp(-(((y - seam + .012) / .017) ** 2))
+        - .0012 * Math.exp(-(((y - seam) / .004) ** 2)));
+    }
     return z;
   };
   let expression: Required<Expression> = { smile: 0, worry: 0, aperture: 0, lids: 1, blink: 0, jawOpen: 0, cheekRaise: 0, lipPress: 0, mouthCorners: [0, 0], browInner: [0, 0], browOuter: [0, 0] };
@@ -154,8 +174,8 @@ export function familyFaceSculpt(child: boolean) {
       cornerRight: field(x, y, mouthWidth, -.130, .048, .048) * fw,
       muzzle: field(x, y, 0, -.137, .124, .062) * fw,
       mentalis: field(x, y, 0, -.190, .079, .038) * fw,
-      browLeft: field(x, y, -eyeX, .093, .088, .054) * fw,
-      browRight: field(x, y, eyeX, .093, .088, .054) * fw,
+      browLeft: field(x, y, -eyeX, browY - .012, .088, .060) * fw,
+      browRight: field(x, y, eyeX, browY - .012, .088, .060) * fw,
       inner: clamp((.165 - Math.abs(x)) / .115, 0, 1),
       jaw,
       lowerLip: y < seam ? field(x, y, 0, seam - .011, .11, .036) : 0,
@@ -166,14 +186,14 @@ export function familyFaceSculpt(child: boolean) {
   const softTissue = (b: ReturnType<typeof bind>, target: Point): Point => {
     const e = expression;
     const x = b.x + b.direction * (e.cheekRaise * (.005 * b.cheek - .003 * b.buccal) + .012 * e.smile * b.muzzle - .006 * e.lipPress * b.muzzle);
-    let y = b.y + e.cheekRaise * (.010 * b.cheek + .012 * b.malar - .003 * b.buccal) + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight) + .0035 * e.lipPress * b.mentalis;
+    let y = b.y + e.cheekRaise * (.010 * b.cheek + .012 * b.malar - .003 * b.buccal) + .032 * (e.mouthCorners[0] * b.cornerLeft + e.mouthCorners[1] * b.cornerRight) + (child ? .0035 : .0015) * e.lipPress * b.mentalis;
     // Warmth gathers flesh on the malar shelf and draws the lower pad back.
     // The cheek changes shape rather than translating as one inflated ball;
     // a pressed mouth rolls its vermilion inward while retaining a soft rim.
-    let z = b.z + e.cheekRaise * (.002 * b.cheek + .010 * b.malar - .004 * b.buccal) - .002 * e.lipPress * b.muzzle
-      + (.0035 * e.cheekRaise * (1 - e.lipPress) - .0030 * e.lipPress) * b.lipRoll
+    let z = b.z + e.cheekRaise * (.002 * b.cheek + .010 * b.malar - .004 * b.buccal) - (child ? .002 : .0008) * e.lipPress * b.muzzle
+      + ((child ? .0035 : .0015) * e.cheekRaise * (1 - e.lipPress) - (child ? .0030 : .0009) * e.lipPress) * b.lipRoll
       + .004 * (Math.max(0, e.mouthCorners[0]) * b.cornerLeft + Math.max(0, e.mouthCorners[1]) * b.cornerRight)
-      + .0045 * e.lipPress * b.mentalis;
+      + (child ? .0045 : .0015) * e.lipPress * b.mentalis;
     for (let side = 0; side <= 1; side++) {
       const brow = side === 0 ? b.browLeft : b.browRight;
       y += brow * (.044 * e.browInner[side] * b.inner + .024 * e.browOuter[side] * (1 - b.inner));
@@ -205,7 +225,8 @@ export function familyFaceSculpt(child: boolean) {
     // Raised outer brows open a curious hood. Concern presses its temporal
     // half while the raised inner brow remains visible above it. Both shaped
     // margins still meet the same retained globe and retire during a blink.
-    const hood = .0035 * Math.max(0, e.browOuter[eye]) - .0030 * e.worry * (1 - nasal) - .0015 * e.lipPress;
+    const adultConcern = child ? 0 : .006 * smooth((e.worry - .35) / .45);
+    const hood = .0035 * Math.max(0, e.browOuter[eye]) - .0030 * e.worry * (1 - nasal) - .0015 * e.lipPress - adultConcern * (1 - .25 * nasal);
     const y = eyeY + ((upper ? openTop - e.blink * (openTop + openBottom) : -openBottom + e.blink * .003)
       + (1 - e.blink) * (upper ? hood : .0012 * e.lipPress)) * arch;
     const point = deform(x, y, globeSurface(x, y, side) + rimClearance);
@@ -235,7 +256,7 @@ export function familyFaceSculpt(child: boolean) {
     point[2] = THREE.MathUtils.lerp(point[2], cornerZ, corner);
     return point;
   };
-  return { rx, ry, lower, mouthWidth, eyeWidth, eyeX, eyeY, eyeRadius, globeCenterX, globeCenterY, globeZ, perimeterError, top, bottom, rimClearance, width, depth, base, restSurface, eyeArch, mouthSeam, set, bind, applyBound, deform, globeSurface, lidBorder, mouthBorder };
+  return { rx, ry, lower, mouthWidth, eyeWidth, eyeX, eyeY, eyeRadius, globeCenterX, globeCenterY, globeZ, perimeterError, top, bottom, browY, rimClearance, width, depth, base, restSurface, eyeArch, mouthSeam, set, bind, applyBound, deform, globeSurface, lidBorder, mouthBorder };
 }
 
 function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, name: string) {
@@ -257,10 +278,10 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const skinAt = (x: number, y: number, target: THREE.Color) => {
     target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.057, .087, .065) + field(x, y, .147, -.057, .087, .065)));
     const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
-    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .58 : .60));
+    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .58 : .40));
     // Pigment in the existing common lip border keeps a pressed, closed mouth
     // readable. It is part of the skin vertices, not a floating line or wire.
-    target.lerp(seamColor, (child ? .57 : .70) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0025)) ** 2)));
+    target.lerp(seamColor, (child ? .57 : .48) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0025)) ** 2)));
     // A warm, narrow upper margin belongs to the skin itself. It gives the
     // larger iris a hood at native size without adding a separate dark wire.
     for (const side of [-1, 1]) {
@@ -273,7 +294,11 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const xs = Array.from({ length: 97 }, (_, i) => (i / 96 * 2 - 1) * sculpt.rx);
   for (const x of [-sculpt.mouthWidth, sculpt.mouthWidth, -sculpt.eyeX - sculpt.eyeWidth, -sculpt.eyeX + sculpt.eyeWidth, sculpt.eyeX - sculpt.eyeWidth, sculpt.eyeX + sculpt.eyeWidth]) xs.push(x);
   xs.sort((a, b) => a - b);
-  const anchors = [-sculpt.lower, -.248, -.211, -.177, -.155, -.136, -.136, -.115, -.089, -.060, -.036, sculpt.eyeY, sculpt.eyeY, .083, .117, .158, .205, .249, sculpt.ry];
+  // The orbital rings are spaced from the new aperture, rather than keeping
+  // the former .083 row inside a taller opening. There is room for the lid
+  // hood, fleshy brow and forehead to deform without reversing their order.
+  const hoodY = sculpt.eyeY + sculpt.top + .024;
+  const anchors = [-sculpt.lower, -.248, -.211, -.177, -.155, -.136, -.136, -.115, -.089, -.060, -.036, sculpt.eyeY, sculpt.eyeY, hoodY, hoodY + .030, .158, .205, .249, sculpt.ry];
   const rows: { a: number; b: number; t: number; edge?: 'mouthLower' | 'mouthUpper' | 'eyeLower' | 'eyeUpper' }[] = [];
   for (let a = 0; a < anchors.length - 1; a++) {
     const count = a === 5 || a === 11 ? 1 : 4;
@@ -342,15 +367,22 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     eyeGeometry.translate(side * (sculpt.globeCenterX - sculpt.eyeX), sculpt.globeCenterY - sculpt.eyeY, 0);
     const ocular = eyeGeometry.attributes.position, ocularUV = eyeGeometry.attributes.uv;
     for (let vertex = 0; vertex < ocular.count; vertex++) ocularUV.setXY(vertex, .5 + ocular.getX(vertex) / ocularScale, .5 + ocular.getY(vertex) / ocularScale);
-    const gaze = familyEyeTexture(child), eyeMaterial = materials.eye.clone(); eyeMaterial.map = gaze; eyeMaterial.color.set('#eee4d7'); eyeMaterial.roughness = .42; eyeMaterial.specularIntensity = .12; eyeMaterial.clearcoat = .05;
+    // The painted sclera already owns its warm tint. A neutral multiplier and
+    // restrained wet response keep its dark iris clear under the room's key.
+    const gaze = familyEyeTexture(child), eyeMaterial = materials.eye.clone(); eyeMaterial.map = gaze; eyeMaterial.color.set('#ffffff'); eyeMaterial.roughness = .28; eyeMaterial.specularIntensity = .30; eyeMaterial.clearcoat = .12; eyeMaterial.clearcoatRoughness = .24;
     const sphere = mesh(globe, eyeGeometry, eyeMaterial, 'Almond sclera following the face'); sphere.castShadow = false; sphere.receiveShadow = false;
     const upper = mesh(eye, patch(lidIndices[i]), material, 'Upper lid plane blending into brow'); upper.position.copy(eye.position).multiplyScalar(-1); upper.castShadow = false;
     // Eyebrow ribbon follows the same fleshy brow deformation, including inner
     // rise and outer lowering. It never rotates as a rigid floating sausage.
     const browData: number[] = [], browIndex: number[] = [];
     for (let row = 0; row <= 1; row++) for (let col = 0; col <= 32; col++) {
-      const t = col / 32, x = side * sculpt.eyeX + (t * 2 - 1) * .051;
-      const y = (child ? .098 : .109) + .010 * Math.sin(t * Math.PI) + (row * 2 - 1) * (child ? .0072 : .0082) * Math.sin(t * Math.PI) ** .45;
+      const t = col / 32, x = side * sculpt.eyeX + (t * 2 - 1) * .060;
+      // The child's low asymmetric forelock receives a softer nasal return.
+      // Its brow keeps the broad outer mass and full width, while this inner
+      // tail follows lower forehead skin instead of passing beneath the lock.
+      const forelockReturn = child && side < 0 ? smooth((t - .45) / .55) : 0;
+      const y = sculpt.browY + .012 * Math.sin(t * Math.PI) - .012 * forelockReturn
+        + (row * 2 - 1) * (child ? .009 : .010) * (1 - .25 * forelockReturn) * Math.sin(t * Math.PI) ** .45;
       browData.push(x, y, sculpt.restSurface(x, y) + .0050);
       if (!row && col < 32) { const n = col; browIndex.push(n, n + 1, n + 33, n + 1, n + 34, n + 33); }
     }
@@ -403,7 +435,8 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const browDeltas = browBorders.map(borders => borders.map((): Point => [0, 0, 0]));
   const coverOrbit = (p: Point, clearance = .0027) => {
     const side = p[0] < 0 ? -1 : 1, dx = p[0] - side * sculpt.eyeX, dy = p[1] - sculpt.eyeY;
-    const weight = smooth((sculpt.eyeWidth + .090 - Math.abs(dx)) / .016) * smooth((.070 - Math.abs(dy)) / .018);
+    const verticalBand = dy >= 0 ? sculpt.top + .036 : sculpt.bottom + .034;
+    const weight = smooth((sculpt.eyeWidth + .090 - Math.abs(dx)) / .016) * smooth((verticalBand - Math.abs(dy)) / .018);
     const sphereX = p[0] - side * sculpt.globeCenterX, sphereY = p[1] - sculpt.globeCenterY;
     const radiusSquared = sculpt.eyeRadius ** 2 - sphereX * sphereX - sphereY * sphereY;
     if (weight > 0 && radiusSquared > .0001) {
@@ -493,6 +526,6 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     globe: eye.group.getObjectByName('Retained spherical eyeball') as THREE.Group,
     sphere: eye.group.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>,
     center: new THREE.Vector3(eye.side * sculpt.globeCenterX, sculpt.globeCenterY, sculpt.globeZ),
-    radius: sculpt.eyeRadius, ocularScale, irisRadius: ocularScale * (child ? 54 : 51) / 256 }));
+    radius: sculpt.eyeRadius, ocularScale, irisRadius: ocularScale * (child ? 62 : 59) / 256 }));
   return { pose: apply, sculpt, master, eyes: gazeEyes as readonly typeof gazeEyes[number][] };
 }

@@ -220,6 +220,36 @@ test('neutral orbital margins have zero projection delta and the socket has a sm
   }
 });
 
+test('expanded orbital skin retains outward triangle orientation through authored brows and full blinks', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'document', previous); else Reflect.deleteProperty(globalThis, 'document'); });
+  const fixtures = [[0, 0, 0], [0, 3.22, 0], [1, 1.5, 0], [2, 1.13, 0], [2, 5.2, 0], [2, 6.95, 0], [2, 10, 0], [3, 48.5, 5.7], [3, 52.8, 10]];
+  for (const child of [false, true]) {
+    const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials()); t.after(() => dispose(group));
+    const positions = rig.master.attributes.position, indices = rig.master.index!;
+    const orbital: [number, number, number][] = [];
+    // Select the neutral indexed neighborhood once. A subsequent crossed row
+    // cannot evade the check by moving its centroid outside the selection.
+    for (let index = 0; index < indices.count; index += 3) {
+      const ids: [number, number, number] = [indices.getX(index), indices.getX(index + 1), indices.getX(index + 2)];
+      if (new Set(ids).size !== 3 || ids.some(id => positions.getZ(id) <= 0)) continue;
+      const x = ids.reduce((sum, id) => sum + positions.getX(id), 0) / 3, y = ids.reduce((sum, id) => sum + positions.getY(id), 0) / 3;
+      if (Math.abs(Math.abs(x) - rig.sculpt.eyeX) < .10 && y > -.045 && y < .175) orbital.push(ids);
+    }
+    assert.ok(orbital.length > 2000, 'the actual upper hood, corners and lower orbital rings are all referenced');
+    for (const [chapter, elapsed, requestElapsed] of fixtures) for (const blink of [0, 1]) {
+      const performance = familyPerformance({ ...frame(elapsed), chapter, stopRequested: requestElapsed > 0, requestElapsed });
+      rig.pose({ ...performance[child ? 'child' : 'parent'], blink });
+      for (const [a, b, c] of orbital) {
+        const abx = positions.getX(b) - positions.getX(a), aby = positions.getY(b) - positions.getY(a);
+        const acx = positions.getX(c) - positions.getX(a), acy = positions.getY(c) - positions.getY(a);
+        assert.ok(abx * acy - aby * acx > 0, `${child ? 'child' : 'parent'} orbital triangle ${a}/${b}/${c} keeps its outward front at chapter ${chapter}, t=${elapsed}, blink=${blink}`);
+      }
+    }
+  }
+});
+
 test('actual mouth corner geometry is flat at rest and turns in both authored directions', () => {
   for (const child of [false, true]) {
     const sculpt = familyFaceSculpt(child);
@@ -250,12 +280,20 @@ test('the full ocular sphere is buried beneath frontal skin outside both apertur
     const eyes = group.children.filter(object => object.name === 'Eye set into continuous cheek');
     for (const [chapter, elapsed] of [[0, 3.22], [2, 5.2]]) {
       rig.pose({ ...familyPerformance({ ...frame(elapsed), chapter })[child ? 'child' : 'parent'], blink: 0 }); group.updateMatrixWorld(true);
-      for (const eye of eyes) for (const side of [-1, 1]) for (const slope of [0]) for (const margin of [.008, .025, .04, .055]) {
+      for (const eye of eyes) for (const side of [-1, 1]) for (const slope of [0]) for (const fraction of [.15, .40, .65, .85]) {
+        const cornea = eye.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry>;
+        cornea.geometry.computeBoundingBox();
+        const center = cornea.geometry.boundingBox!.getCenter(new THREE.Vector3());
+        // Sample the real spherical span beyond each aperture corner. A fixed
+        // 55mm offset can lie outside the globe after an opening grows, where
+        // there is no cornea to occlude. The temporal and nasal spans differ.
+        const extent = side * center.x + Math.sqrt(rig.sculpt.eyeRadius ** 2 - center.y ** 2);
+        assert.ok(extent > rig.sculpt.eyeWidth, 'both real spherical spans extend beyond the opening');
+        const margin = (extent - rig.sculpt.eyeWidth) * fraction;
         const x = side * (rig.sculpt.eyeWidth + margin), y = 0;
         const target = new THREE.Vector3(x, y, rig.sculpt.globeSurface(eye.position.x + x, eye.position.y + y, eye.position.x < 0 ? -1 : 1) - rig.sculpt.globeZ);
         const direction = new THREE.Vector3(-slope, -.02, -1).normalize(), origin = target.clone().addScaledVector(direction, -.6);
         const ray = new THREE.Raycaster(eye.localToWorld(origin), direction.transformDirection(eye.matrixWorld));
-        const cornea = eye.getObjectByName('Almond sclera following the face')!;
         assert.ok(ray.intersectObject(cornea)[0], 'the retained full sphere exists behind the witness point');
         const nearest = ray.intersectObject(group, true)[0];
         assert.ok(nearest && nearest.object !== cornea, 'real frontal skin occludes the sphere outside its visible aperture');
@@ -431,10 +469,32 @@ test('warmth gathers the malar shelf while the lower cheek returns and pressed l
     for (const y of [-.127, -.149]) {
       sculpt.set(neutral); const rim = sculpt.deform(0, y, sculpt.restSurface(0, y));
       sculpt.set({ ...neutral, lipPress: .8 }); const pressed = sculpt.deform(0, y, sculpt.restSurface(0, y));
-      assert.ok(pressed[2] < rim[2] - .002, 'pressure rolls both existing lip volumes inward rather than drawing a floating seam');
-      assert.ok(pressed[2] > sculpt.base(0, y) + .002, 'the pressed upper and lower lips retain soft flesh in front of the muzzle');
+      if (child) {
+        assert.ok(pressed[2] < rim[2] - .002, 'pressure rolls both existing child lip volumes inward rather than drawing a floating seam');
+        assert.ok(pressed[2] > sculpt.base(0, y) + .002, 'the pressed child lips retain soft flesh in front of the muzzle');
+      } else {
+        // The adult now owns a deliberately shallow upper lip. Requiring a
+        // 2mm retraction AND a 2mm remaining roll prescribed over 4mm of lip,
+        // the stacked shape rejected at native size. Keep real retraction and
+        // positive flesh without imposing that obsolete volume minimum.
+        assert.ok(pressed[2] < rim[2] - .0005, 'pressure genuinely retracts the shallow adult lip');
+        assert.ok(pressed[2] > sculpt.base(0, y), 'the shallow pressed adult lip never crosses behind its muzzle');
+      }
     }
   }
+});
+
+test('the adult philtrum remains a clean skin interval above one shallow mouth crease', () => {
+  const sculpt = familyFaceSculpt(false);
+  for (const x of [-.06, -.04, -.02, 0, .02, .04, .06]) for (let y = -.110; y <= -.090; y += .002) {
+    const lipProjection = sculpt.restSurface(x, y) - sculpt.base(x, y);
+    assert.ok(lipProjection < .001, 'the upper-lip roll cannot occupy the nose-to-mouth skin interval');
+  }
+  const seam = sculpt.mouthSeam(0);
+  const crease = sculpt.restSurface(0, seam), upper = sculpt.restSurface(0, seam + .006), lower = sculpt.restSurface(0, seam - .012);
+  const creaseRelief = crease - sculpt.base(0, seam), upperRelief = upper - sculpt.base(0, seam + .006), lowerRelief = lower - sculpt.base(0, seam - .012);
+  assert.ok(creaseRelief < upperRelief && creaseRelief < lowerRelief, 'one actual shallow crease sits between the small upper rim and lower return');
+  assert.ok(lowerRelief < .005, 'the restrained lower return cannot regain the old heavy horizontal roll');
 });
 
 test('the raised-child request and received rest have distinct vulnerable facial geometry without a parent grin', () => {

@@ -43,14 +43,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     own(() => { renderer.dispose(); renderer.forceContextLoss(); });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.02;
     renderer.info.autoReset = false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const scene = new THREE.Scene();
     own(() => disposeScene(scene));
-    scene.background = new THREE.Color('#9eb6c8');
-    scene.fog = new THREE.FogExp2('#8fa5b6', .012);
+    scene.background = new THREE.Color('#9cb3c5');
+    scene.fog = new THREE.FogExp2('#819aad', .012);
     const camera = new THREE.PerspectiveCamera(38, 680 / 410, .1, 100);
     const family = createHomeFamily();
     scene.add(family.group);
@@ -63,32 +63,32 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     const env = pmrem.fromScene(environment, .06);
     own(() => env.dispose());
     scene.environment = env.texture;
-    scene.environmentIntensity = .16;
+    scene.environmentIntensity = .045;
     releaseEnvironment();
     releasePMREM();
 
-    // The warm breakfast source sits to one side of the faces: a visible lit
-    // cheek, a soft turn into the eye socket, then the table's gentler return.
-    // Its tall surface keeps that transition soft as the parent leans in.
-    // The weaker shadow source supplies grounding without becoming a second
-    // frontal key that erases the cheek planes or cuts across the whole mouth.
+    // A close breakfast source gives each head a warm cheek and a quieter
+    // shadow cheek. Its lower, forward placement still reaches the turned
+    // mouth and jaw; the broad surface feathers that turn through the embrace.
+    // The room's returns stay below that key rather than relighting the same
+    // planes from the front and flattening the face into its base skin color.
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
-    const fill = new THREE.HemisphereLight('#a6c1e7', '#59404a', .085);
-    const key = new THREE.RectAreaLight('#ffd0a1', 11.6, 1.9, 2.4);
-    key.position.set(-2.8, 3.15, 2.45);
-    key.lookAt(-.15, 1.85, .45);
-    const windowBounce = new THREE.RectAreaLight('#a3c1eb', 1.8, 5.7, 2.6);
-    windowBounce.position.set(.45, 3.35, -2.5);
-    windowBounce.lookAt(0, 1.9, .8);
+    const fill = new THREE.HemisphereLight('#9bb6de', '#493d48', .045);
+    const key = new THREE.RectAreaLight('#ffd4b1', 11.2, 1.9, 1.9);
+    key.position.set(-2.2, 2.65, 2.0);
+    key.lookAt(-.1, 1.9, .3);
+    const windowBounce = new THREE.RectAreaLight('#8faee0', .82, 3.8, 1.75);
+    windowBounce.position.set(.9, 3.05, -2.8);
+    windowBounce.lookAt(0, 2.0, .3);
     // One retained shadow map, with a close room-sized frustum. PCF's disk
     // radius gives a soft penumbra; lower normal bias keeps fingers, noses and
     // cups attached to their receivers instead of floating off their shadows.
-    const sun = new THREE.DirectionalLight('#ffdbb9', .38);
+    const sun = new THREE.DirectionalLight('#ffdfc0', .20);
     own(() => sun.shadow.dispose());
     // A low breakfast-sun angle lets the nose shadow end on the cheek rather
     // than crossing the whole mouth. The softer area key lifts that terminator.
-    sun.position.set(-3.2, 4.1, 5.0);
+    sun.position.set(-4.0, 4.1, 3.8);
     sun.target.position.set(0, 1.4, .45);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -100,17 +100,18 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     sun.shadow.radius = 9;
     // The visible bulb motivates the pool, while the area key supplies most
     // of its illumination instead of a small, hard highlight on the hair.
-    const practical = new THREE.PointLight('#ffd2a6', 1.05, 7, 2);
+    const practical = new THREE.PointLight('#ffd9b6', .5, 5, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#a1bce7', .48);
-    rim.position.set(3.5, 3.5, -3.2);
-    // The table's pale return is aimed at the parent's downward-facing mouth
-    // and jaw. A closer, smaller pool opens that lower-face turn while the
-    // side key still shapes the cheeks, forehead and worried eye sockets.
-    const tableBounce = new THREE.RectAreaLight('#ffe9d5', 1.8, 2.0, 1.1);
-    tableBounce.position.set(-.6, 1.3, 1.75);
-    tableBounce.lookAt(-.6, 2.0, .25);
-    scene.add(fill, key, windowBounce, tableBounce, sun, sun.target, practical, rim);
+    const rim = new THREE.DirectionalLight('#8eafe1', .34);
+    rim.position.set(3.5, 3.1, -3.2);
+    // The parent's face turns away from the warm source to receive the child.
+    // A broad camera-right return reaches that opposing cheek, mouth and jaw;
+    // its cooler neutral color preserves their turn from the warm lit cheek.
+    // This is a room return at head height, rather than an upward table light.
+    const portraitReturn = new THREE.RectAreaLight('#d1dbea', 1.45, 2.4, 1.65);
+    portraitReturn.position.set(.9, 2.05, 1.9);
+    portraitReturn.lookAt(-.55, 2.02, .45);
+    scene.add(fill, key, windowBounce, portraitReturn, sun, sun.target, practical, rim);
 
     const context = renderer.getContext() as WebGL2RenderingContext;
     const parallelShaderCompileSupported = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -128,7 +129,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     targetOwnedByComposer = true;
     const renderPass = new RenderPass(scene, camera);
     own(() => renderPass.dispose());
-    const focus = new BokehPass(scene, camera, { focus: 4.5, aperture: .00145, maxblur: .0065 });
+    const focus = new BokehPass(scene, camera, { focus: 4.5, aperture: .0021, maxblur: .009 });
     own(() => focus.dispose());
     // Bokeh already owns and renders a packed depth texture. Reuse that public
     // shader uniform for short-range contact shading in this existing pass:
@@ -140,7 +141,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         projectionScale: { value: new THREE.Vector2() },
         depthTexel: { value: new THREE.Vector2(1, 1) },
         nearClip: { value: camera.near }, farClip: { value: camera.far },
-        exteriorSeparation: { value: .5 },
+        exteriorSeparation: { value: .72 },
         contactRadius: { value: .085 }, contactStrength: { value: 1.7 } },
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D tDiffuse, tSceneDepth; varying vec2 vUv;
@@ -207,18 +208,24 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         // Compress around a cool midtone instead of simply darkening: bright
         // rails recede and their black recesses open up, retaining the working
         // silhouette without its contrast cutting across the family's embrace.
-        float worldZ=(worldFromView*vec4(surface,1.)).z;
+        vec3 worldPosition=(worldFromView*vec4(surface,1.)).xyz;
+        float worldZ=worldPosition.z;
         float exterior=smoothstep(3.05,3.85,-worldZ);
         float outsideLuminance=dot(c,vec3(.2126,.7152,.0722));
-        vec3 exteriorAir=mix(vec3(outsideLuminance),c,.6)*vec3(.86,.95,1.025);
-        exteriorAir=exteriorAir*.58+vec3(.03,.04,.054);
+        vec3 exteriorAir=mix(vec3(outsideLuminance),c,.52)*vec3(.83,.94,1.04);
+        exteriorAir=exteriorAir*.46+vec3(.022,.032,.046);
         c=mix(c,exteriorAir,exterior*exteriorSeparation);
+        // The back wall and sill form one quiet room mass behind the heads.
+        // This belongs to actual room depth, so neither a moving face nor a
+        // raised hand can drift into a screen-space spotlight or dark band.
+        float backRoom=smoothstep(.8,2.5,-worldZ)*(1.-exterior);
+        c*=mix(vec3(1.),vec3(.73,.78,.86),backRoom);
         // A gentle blue shadow bias removes the olive cast from ambient
         // light; warm highlights still come from the actual table lights.
         float luminance=dot(c,vec3(.2126,.7152,.0722));
         float shadow=1.-smoothstep(.035,.5,luminance);
-        c*=mix(vec3(1.),vec3(.89,.96,1.14),shadow*.65);
-        float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.18;
+        c*=mix(vec3(1.),vec3(.88,.95,1.14),shadow*.7);
+        float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.22;
         gl_FragColor=vec4(c,1.);}`,
     });
     // Assign after ShaderPass clones its uniforms: render-target textures must
@@ -268,28 +275,28 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
-      const daylight = [.38, .52, .31, .24, .12][state.chapter];
+      const daylight = [.20, .30, .17, .14, .09][state.chapter];
       sun.intensity = daylight;
-      tableBounce.intensity = state.chapter === 4 ? .045 : 1.8;
-      tableBounce.color.set(state.chapter === 4 ? '#bbcce1' : '#ffe9d5');
+      portraitReturn.intensity = state.chapter === 4 ? .045 : 1.45;
+      portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#d1dbea');
       // When the places are empty the same source becomes the pendant's
       // small remaining pool. The drawing retains warmth while the chairs
       // and exterior recede into the cool window light; no extra light/pass.
       const empty = state.chapter === 4;
-      tableBounce.position.set(empty ? -.25 : -.6, empty ? 1.24 : 1.3, empty ? 1.6 : 1.75);
-      tableBounce.width = empty ? 2.4 : 2.0; tableBounce.height = empty ? 1.4 : 1.1;
-      tableBounce.lookAt(empty ? -.25 : -.6, empty ? 1.9 : 2.0, empty ? .35 : .25);
+      portraitReturn.position.set(empty ? -.25 : .9, empty ? 1.24 : 2.05, empty ? 1.6 : 1.9);
+      portraitReturn.width = 2.4; portraitReturn.height = empty ? 1.4 : 1.65;
+      portraitReturn.lookAt(empty ? -.25 : -.55, empty ? 1.9 : 2.02, empty ? .35 : .45);
       grade.uniforms.contactRadius.value = empty ? .14 : .085;
-      key.position.set(empty ? .26 : -2.8, empty ? 1.85 : 3.15, empty ? 1.63 : 2.45);
-      key.width = empty ? .65 : 1.9; key.height = empty ? .45 : 2.4;
-      key.lookAt(empty ? .3 : -.15, empty ? 1.2 : 1.85, empty ? 1.65 : .45);
-      key.intensity = empty ? 1 : state.chapter < 2 ? 11.6 : 11.9;
-      key.color.set(empty ? '#f5d7b3' : '#ffd0a1');
-      practical.intensity = state.chapter === 4 ? 0 : 1.05;
-      windowBounce.intensity = state.chapter < 2 ? 1.8 : state.chapter === 4 ? .7 : 1.6;
-      rim.intensity = state.chapter < 2 ? .48 : state.chapter === 4 ? .4 : .44;
-      scene.environmentIntensity = state.chapter === 4 ? .075 : .065;
-      grade.uniforms.exteriorSeparation.value = state.chapter < 2 ? .5 : 1;
+      key.position.set(empty ? .26 : -2.2, empty ? 1.85 : 2.65, empty ? 1.63 : 2.0);
+      key.width = empty ? .65 : 1.9; key.height = empty ? .45 : 1.9;
+      key.lookAt(empty ? .3 : -.1, empty ? 1.2 : 1.9, empty ? 1.65 : .3);
+      key.intensity = empty ? 1 : state.chapter < 2 ? 11.2 : 11.6;
+      key.color.set(empty ? '#f5d7b3' : '#ffd4b1');
+      practical.intensity = state.chapter === 4 ? 0 : .5;
+      windowBounce.intensity = state.chapter < 2 ? .82 : state.chapter === 4 ? .65 : .72;
+      rim.intensity = state.chapter < 2 ? .34 : state.chapter === 4 ? .36 : .32;
+      scene.environmentIntensity = state.chapter === 4 ? .075 : .045;
+      grade.uniforms.exteriorSeparation.value = state.chapter < 2 ? .72 : 1;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
       camera.updateMatrixWorld();
@@ -299,8 +306,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       // The useful arm keeps its establishing clarity. Once attention comes
       // inside, a restrained falloff takes the dense rails behind the faces
       // out of the same sharpness plane while fingers and glass stay readable.
-      focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .00145 : state.chapter === 4 ? .00055 : state.chapter === 1 ? .00035 : .001;
-      focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .0065 : state.chapter === 2 || state.chapter === 3 ? .005 : .004;
+      focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .0021 : state.chapter === 4 ? .00055 : state.chapter === 1 ? .00055 : .0019;
+      focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .009 : state.chapter === 2 || state.chapter === 3 ? .008 : .004;
     }
 
     function compileVisibleStartup() {
