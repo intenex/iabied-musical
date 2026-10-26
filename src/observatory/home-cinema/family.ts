@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { familyDrawingTexture, familyMaterials } from './family-materials.ts';
 import { familyPerformance, sampleFamilyDrawingMark, type BodyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 import { createFamilyFaceRig } from './family-face-rig.ts';
+import { updateDeformedNormals } from './deformed-normals.ts';
 
 type FamilyFrame = FamilyPerformanceFrame & { time: number };
 type Materials = ReturnType<typeof familyMaterials>;
@@ -14,6 +15,7 @@ const smooth = (v: number) => { const t = THREE.MathUtils.clamp(v, 0, 1); return
 const up = new THREE.Vector3(0, 1, 0);
 const forward = new THREE.Vector3(0, 0, 1);
 const drawingMarkSegments = 160;
+
 function drawingSurfaceY(x: number, z: number) {
   const paperX = (x - .25) * Math.cos(-.11) - (z - 1.65) * Math.sin(-.11);
   const paperZ = (x - .25) * Math.sin(-.11) + (z - 1.65) * Math.cos(-.11);
@@ -286,7 +288,7 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
       }
       geometry.attributes.position.needsUpdate = true;
       geometry.attributes.color.needsUpdate = true;
-      geometry.computeVertexNormals();
+      updateDeformedNormals(geometry);
       cuffFrame.position.copy(c);
       cuffFrame.quaternion.setFromUnitVectors(forward, tangent);
     },
@@ -350,7 +352,7 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
           positions.setXYZ(index, x + side * .003 * bend * t, y + .023 * bend * t, z + .006 * bend * t);
         }
         nail.position.set(-.032 + (side + 1.5) * .022 + side * .003 * t, endY + .006 + .023 * t, endZ - .009 + .006 * t);
-        positions.needsUpdate = true; geometry.computeVertexNormals();
+        positions.needsUpdate = true; updateDeformedNormals(geometry);
       }
     },
     point(amount: number) {
@@ -361,7 +363,7 @@ function hand(parent: THREE.Object3D, material: THREE.Material, shade: THREE.Mat
       const data = positions.array as Float32Array;
       for (let i = 0; i < data.length; i++) data[i] = lerp(base[i], target[i], t);
       positions.needsUpdate = true;
-      geometry.computeVertexNormals();
+      updateDeformedNormals(geometry);
       nail.position.y = lerp(restY, -.006, t) + .006;
       nail.position.z = lerp(restZ, endZ, t) - .009;
     },
@@ -566,7 +568,7 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
             point.applyQuaternion(q); point.y += chestY;
             part.positions.setXYZ(i, point.x, point.y, point.z);
           }
-          part.positions.needsUpdate = true; part.geometry.computeVertexNormals();
+          part.positions.needsUpdate = true; updateDeformedNormals(part.geometry);
         }
       }
       // Authored head keys keep their world eye line while the spine moves

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { familyEyeTexture, type familyMaterials } from './family-materials.ts';
 import type { FacePerformance } from './family-performance-model.ts';
+import { updateDeformedNormals } from './deformed-normals.ts';
 
 type Materials = ReturnType<typeof familyMaterials>;
 type Point = [number, number, number];
@@ -395,7 +396,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
       }
       positions.setXYZ(i, ...p);
     }
-    positions.needsUpdate = true; master.computeVertexNormals();
+    positions.needsUpdate = true; updateDeformedNormals(master);
     for (const [eyeIndex, eye] of eyes.entries()) {
       const p = eye.brow.attributes.position;
       for (let column = 0; column < browBorders[eyeIndex].length; column++) {
@@ -409,7 +410,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
         coverOrbit(q, .0077);
         p.setXYZ(i, ...q);
       }
-      p.needsUpdate = true; eye.brow.computeVertexNormals();
+      p.needsUpdate = true; updateDeformedNormals(eye.brow);
     }
     const oral = cavityGeometry.attributes.position;
     for (let col = 0; col <= 48; col++) for (const upper of [true, false]) {
@@ -420,14 +421,14 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
       const x = (col / 48 * 2 - 1) * sculpt.mouthWidth, s = row / 8, [upper, lower] = oralBorders[col];
       oral.setXYZ(row * 49 + col, THREE.MathUtils.lerp(upper[0], lower[0], s), THREE.MathUtils.lerp(upper[1], lower[1], s), THREE.MathUtils.lerp(upper[2], lower[2], s) - .0012 - .026 * Math.sin(s * Math.PI) * Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2));
     }
-    oral.needsUpdate = true; cavityGeometry.computeVertexNormals();
+    oral.needsUpdate = true; updateDeformedNormals(cavityGeometry);
     const tooth = teethGeometry.attributes.position;
     for (let col = 0; col <= 24; col++) {
       const border = sculpt.mouthBorder((col / 24 * 2 - 1) * .0415, true), retained = toothBorders[col];
       for (let axis = 0; axis < 3; axis++) retained[axis] = border[axis];
     }
     for (let row = 0; row <= 1; row++) for (let col = 0; col <= 24; col++) { const t = col / 24 * 2 - 1, p = toothBorders[col]; tooth.setXYZ(row * 25 + col, p[0], p[1] - .0015 - row * .0055 * (1 - t * t), p[2] - .003); }
-    tooth.needsUpdate = true; teethGeometry.computeVertexNormals();
+    tooth.needsUpdate = true; updateDeformedNormals(teethGeometry);
     cavity.visible = oral.getY(24) - oral.getY(8 * 49 + 24) > .000001;
     teeth.visible = pose.aperture > .18 && pose.smile > .35 && pose.worry < .45;
   };

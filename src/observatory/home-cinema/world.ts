@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHomeContactMaterial, createHomeMaterials } from './world-materials.ts';
+import { consolidateStaticWorldChildren } from './world-batching.ts';
 
 export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean };
 
@@ -409,9 +410,6 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     box(home, [.27, .82, .27], [-.59, 2.12, -.32], m.house, .035);
     box(home, [.34, .08, .34], [-.59, 2.56, -.32], m.trim, .015);
     box(home, [.63, .1, .4], [.45, .05, 1.06], m.path, .025);
-    // Every cottage keeps its local pivot and exact assembled silhouette. Its
-    // immobile roof seams, window pieces and wall sections share material draws.
-    consolidateStaticBuildingPart(home, new Set(), retiredWorldGeometry);
     return home;
   }
   house(exterior, -2.35, -8.6, 1.12, m.house);
@@ -498,44 +496,6 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   type AssemblyPart = { group: THREE.Group; base: THREE.Vector3; order: number };
   type Machine = { group: THREE.Group; chapter: number; parts: AssemblyPart[]; fans: THREE.Group[]; pistons: { mesh: THREE.Mesh; y: number }[]; phase: number };
   const machines: Machine[] = [];
-  function consolidateStaticBuildingPart(part: THREE.Group, animated: ReadonlySet<THREE.Mesh>, retired: Set<THREE.BufferGeometry>) {
-    const buckets = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]>();
-    for (const child of part.children) {
-      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.children.length > 0 || Array.isArray(child.material) || animated.has(child)) continue;
-      const geometry = child.geometry as THREE.BufferGeometry;
-      // Only the complete, unmodified static buffers generated above are eligible.
-      if (geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity || Object.keys(geometry.morphAttributes).length) continue;
-      const attributes = Object.entries(geometry.attributes).sort(([a], [b]) => a.localeCompare(b));
-      if (attributes.some(([, attribute]) => 'isInterleavedBufferAttribute' in attribute)) continue;
-      const layout = attributes.map(([name, attribute]) => `${name}:${attribute.itemSize}:${attribute.normalized}:${attribute.array.constructor.name}`).join(',');
-      const key = [child.material.uuid, !!geometry.index, layout, child.castShadow, child.receiveShadow, child.renderOrder, child.visible, child.frustumCulled, child.layers.mask].join('|');
-      const bucket = buckets.get(key) ?? [];
-      bucket.push(child); buckets.set(key, bucket);
-    }
-    for (const sources of buckets.values()) {
-      if (sources.length < 2) continue;
-      const transformed: THREE.BufferGeometry[] = [];
-      let geometry: THREE.BufferGeometry | null = null;
-      try {
-        for (const source of sources) {
-          source.updateMatrix();
-          // applyMatrix4 also applies the inverse-transpose normal matrix;
-          // positions, normals, tangents and the unchanged UVs remain together.
-          transformed.push(source.geometry.clone().applyMatrix4(source.matrix));
-        }
-        geometry = mergeGeometries(transformed, false);
-      } finally { transformed.forEach(piece => piece.dispose()); }
-      if (!geometry) continue;
-      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-      const first = sources[0], combined = new THREE.Mesh(geometry, first.material);
-      combined.name = 'static-building-material-batch';
-      combined.castShadow = first.castShadow; combined.receiveShadow = first.receiveShadow;
-      combined.renderOrder = first.renderOrder; combined.visible = first.visible;
-      combined.frustumCulled = first.frustumCulled; combined.layers.mask = first.layers.mask;
-      part.add(combined);
-      for (const source of sources) { part.remove(source); retired.add(source.geometry); }
-    }
-  }
   function machineBuilding(x: number, z: number, width: number, height: number, depth: number, chapter: number, phase: number) {
     const building = new THREE.Group(); building.position.set(x, 0, z); exterior.add(building);
     building.name = `machine-assembly-${chapter}-${machines.length}`;
@@ -671,11 +631,17 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   for (const x of [-.21, .21]) link(craneLoad, point(x, .23, 0), point(0, .57, 0), .013, m.pipe);
   for (let i = 0; i < 5; i++) box(craneLoad, [.54, .027, .04], [0, -.13 + i * .066, .27], m.machineDark, .006);
 
-  // Keep every building and assembly-stage pivot. Fans remain nested groups,
-  // and moving pistons retain their original Mesh references. No logistics or
-  // room objects enter these batches.
-  const animatedBuildingMeshes = new Set(machines.flatMap(model => model.pistons.map(part => part.mesh)));
-  for (const model of machines) for (const part of model.parts) consolidateStaticBuildingPart(part.group, animatedBuildingMeshes, retiredWorldGeometry);
+  // Keep every animated mesh and every group pivot. Static fan blades, crane
+  // lattice and carried details can share draws inside their own moving frame;
+  // no geometry is flattened across an assembly stage, wrist, jib or pallet.
+  const animatedMeshes = new Set<THREE.Mesh>([
+    upper, lower, piston, elbowJoint, wristJoint, clockMinute, cable,
+    ...plantLeaves, ...ripples.map(ripple => ripple.mesh), ...rollers,
+    ...machines.flatMap(model => model.pistons.map(part => part.mesh)),
+  ]);
+  const staticParents: THREE.Group[] = [];
+  group.traverse(object => { if (object instanceof THREE.Group) staticParents.push(object); });
+  for (const parent of staticParents) consolidateStaticWorldChildren(parent, animatedMeshes, retiredWorldGeometry);
   // Cylinders and spheres are shared elsewhere. Only release removed buffers
   // after construction is complete and no surviving scene mesh references them.
   const retainedGeometry = new Set<THREE.BufferGeometry>();
