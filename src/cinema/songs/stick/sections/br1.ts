@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
-import { softHit } from './kick.ts';
+import { seg, smooth, lerp, clamp01, hit, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { dip, type Dip } from './kick.ts';
 import { PaperPiece, signalsReady, type Pulse } from '../../../heroes/ps-signals.ts';
 import { codexReady, CodexFigure, CodexCard, CODEX, reedCard, rrect, FIGURE_POSES } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
@@ -46,6 +46,8 @@ import { minJerk, move, springKick } from '../../../kit/motion.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** K: the camera's one small dip as the box closes on "box" (m, lead and rise s; kick.ts dip(), was a shake()) */
+const K_BOX_DIP: Dip = { amt: 0.004, lead: 0.02, rise: 0.12 };
 /** A: the year card turns over across "later" (centred on its t0, FLIP_DUR long) */
 const FLIP_DUR = 0.6;
 /** A: the fire dies to FIRE_AFTER over FIRE_FADE s from "later"; the phone rises out of the brazier meanwhile */
@@ -436,7 +438,7 @@ const section: CinemaSection = {
     else W.st.key.intensity = 0;
     // ---- camera, then the world (A's shore updates after the shot)
     const cam = camFor(ctx, s, t, sub.frameT);
-    const kick = s === 'K' ? shake(t, 0.004 * softHit(t, T.box, 0.15), 7) : V(0, 0, 0);
+    const kick = s === 'K' ? dip(t, T.box, K_BOX_DIP) : V(0, 0, 0);
     cin.shot(cam.pos.clone().add(kick), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // over the sea shots the moon and the ship's light on the foam stay low, so the read-along keeps its contrast
     const sea = s === 'S' || s === 'M' || s === 'K';

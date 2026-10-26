@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, shake, lerp, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, hit } from '../../../kit/anim.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
@@ -12,7 +12,7 @@ import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM 
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
 import { curve, minJerk } from '../../../kit/motion.ts';
-import { softHit } from './kick.ts';
+import { dip, type Dip } from './kick.ts';
 
 /**
  * CHORUS 1 (builder B) · 66.2–91.4 · "Point a stick (and you fall)".
@@ -103,8 +103,8 @@ const LEAP_HEIGHT = 0.75;
  *  forward (rad) of anticipation just before he springs */
 const LEAP_BLEND: [number, number] = [0.18, 0.12];
 const LEAP_ANTIC = 0.12;
-/** S5: the camera's jolt when the line meets him (m; smaller than the other impacts: this is a close shot) */
-const S5_SHAKE = 0.007;
+/** S5: the camera's dip when the line meets him (m, lead and rise s; smaller than the other impacts: a close shot) */
+const S5_DIP: Dip = { amt: 0.006, lead: 0.02, rise: 0.12 };
 /** S5: how far he flies (m) before the line meets him */
 const LEAP_DIST = 1.2;
 /** S5: the camera pans after him on its own eased move (a min-jerk from this long before "dodge" to this long after
@@ -115,8 +115,10 @@ const S5_PAN_FOLLOW = 1.0;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
 const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
-/** handheld kick on impacts */
-const IMPACT_SHAKE = 0.02;
+/** S1/S2: the camera's one soft dip as each line strikes (m, lead and rise s; kick.ts dip(): it was a handheld
+ *  shake() that wobbled the wide for half a second); S4: one dip as the last card lands on "allowed?" (not one per card) */
+const IMPACT_DIP: Dip = { amt: 0.015, lead: 0.02, rise: 0.12 };
+const S4_DIP: Dip = { amt: 0.008, lead: 0.02, rise: 0.12 };
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
 /** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
@@ -255,7 +257,7 @@ const section: CinemaSection = {
       if (sp.shot === 'S1') {
         const C = P ? S1_CAM.port : S1_CAM.land;
         const drift = easeInOutCubic(seg(t, sp.t0, sp.t1 + 0.5));
-        cam = C.pos.clone().add(new THREE.Vector3(-0.4, -0.2, -0.6).multiplyScalar(drift)).add(shake(t, IMPACT_SHAKE * softHit(t, arrive, 0.2), 3));
+        cam = C.pos.clone().add(new THREE.Vector3(-0.4, -0.2, -0.6).multiplyScalar(drift)).add(dip(t, arrive, IMPACT_DIP));
         cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.012, focus: cam.distanceTo(W_AT.w1) });
       } else {
         const C = P ? S1B_CAM.port : S1B_CAM.land;
@@ -270,7 +272,7 @@ const section: CinemaSection = {
       // along the shore; the second line drops in from the inland dark, high on the left
       const C = P ? S2_CAM.port : S2_CAM.land;
       cam = C.pos.clone().add(new THREE.Vector3(-0.8, 0.1, 0.3).multiplyScalar(seg(t, sp.t0, sp.t1)));
-      cam.add(shake(t, IMPACT_SHAKE * softHit(t, stickArrival(strike2), 0.2), 5));
+      cam.add(dip(t, stickArrival(strike2), IMPACT_DIP));
       cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.014, focus: cam.distanceTo(W_AT_S2.w2) });
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT_S2[k], cam, sea(W_AT_S2[k]), { unInk: k === 'w1' ? 1 : k === 'w2' ? un2 : 0 });
       fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
@@ -302,7 +304,7 @@ const section: CinemaSection = {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
       cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, -0.5).multiplyScalar(u));
-      cam.add(shake(t, 0.012 * Math.max(softHit(t, T.how2, 0.15), softHit(t, T.was2, 0.15), softHit(t, T.that2, 0.15), softHit(t, T.allowedQ2, 0.15)), 7));
+      cam.add(dip(t, T.allowedQ2, S4_DIP));
       const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
@@ -336,7 +338,7 @@ const section: CinemaSection = {
       const base = LEAPER_AT.clone().add(new THREE.Vector3(hx, 0, 0));
       const panX = (-LEAP_DIST - 0.2) * S5_PAN_FOLLOW * minJerk(seg(t, T.dodge - S5_PAN[0], T.what + S5_PAN[1]));
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
-      cam.add(shake(t, S5_SHAKE * softHit(t, strikeAt, 0.25), 9));
+      cam.add(dip(t, strikeAt, S5_DIP));
       // the camera tilts up with the leap smoothly (never with the impact's shudder)
       const look = LEAPER_AT.clone().add(new THREE.Vector3(panX, 1.1 + LEAP_HEIGHT * 0.5 * smooth(seg(t, T.dodge - 0.2, T.what + 0.25)) * (1 - fall), 0));
       cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, shake, hash } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, hash } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
 import { VOICES } from '../look.ts';
 import { CH2 } from '../copy.ts';
@@ -12,7 +12,7 @@ import { CodexHand } from './ch2-hand.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
 import { Ladder, LADDER, RUNG_SCALE, PoolLight, boardsReady, struck, hop, type InkPose } from '../../../heroes/ps-boards.ts';
 import { minJerk, move, springStep } from '../../../kit/motion.ts';
-import { softHit } from './kick.ts';
+import { dip, type Dip } from './kick.ts';
 
 /**
  * CHORUS 2 · 133.7–157.0 · the stick on the boards (builder D). Storyboard:
@@ -44,6 +44,9 @@ import { softHit } from './kick.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** A, B, C, E: the camera's one soft dip as the line strikes the piece (m, lead and rise s; kick.ts dip(): it was a
+ *  handheld shake() that wobbled the close for half a second) */
+const HIT_DIP: Dip = { amt: 0.006, lead: 0.02, rise: 0.12 };
 /** shot starts: this long before their word (s) */
 const B_LEAD = 0.14;
 const C_LEAD = 0.14;
@@ -259,16 +262,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     const tgt = onChess(A_PIECE, 0.85);
     const push = smooth(seg(t, T.t0, T.fall + 0.6));
     const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.14);
-    const kick = softHit(t, T.stick1, 0.16);
-    return { pos: pos.add(shake(t, 0.012 * kick, 2)), tgt, fov: c.fov, focus: pos.distanceTo(tgt), ap: APERTURE };
+    return { pos: pos.add(dip(t, T.stick1, HIT_DIP)), tgt, fov: c.fov, focus: pos.distanceTo(tgt), ap: APERTURE };
   }
   if (s === 'B') {
     const c = pick('b');
     const tgt = onFog(B_PIECE, 0.6).lerp(onFog('d6', 0.6), 0.3);
     const push = smooth(seg(t, T.point2 - B_LEAD, T.goneEnd + 0.3));
     const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.12);
-    const kick = softHit(t, T.stick2, 0.16);
-    return { pos: pos.add(shake(t, 0.012 * kick, 4)), tgt, fov: c.fov, focus: pos.distanceTo(onFog(B_PIECE, 0.6)), ap: APERTURE };
+    return { pos: pos.add(dip(t, T.stick2, HIT_DIP)), tgt, fov: c.fov, focus: pos.distanceTo(onFog(B_PIECE, 0.6)), ap: APERTURE };
   }
   if (s === 'C') {
     const c = pick('c');
@@ -282,8 +283,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
       return { pos, tgt: c2.tgt, fov: c2.fov, focus: pos.distanceTo(c2.tgt), ap: 0.01 };
     }
     const pos = tgt0.clone().add(c.off);
-    const kick = softHit(t, T.allowed1, 0.16);
-    return { pos: pos.add(shake(t, 0.01 * kick, 6)), tgt: tgt0, fov: c.fov, focus: pos.distanceTo(tgt0), ap: APERTURE };
+    return { pos: pos.add(dip(t, T.allowed1, HIT_DIP)), tgt: tgt0, fov: c.fov, focus: pos.distanceTo(tgt0), ap: APERTURE };
   }
   if (s === 'D') {
     const c = pick('d');
@@ -299,10 +299,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t) {
     const b = onChess(E_TO, 0.6);
     const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.2));
     const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow).add(V(0, -0.15, 0));
-    const kick = softHit(t, landT(), 0.18);
     const pos = a.clone().lerp(b, 0.5).add(c.off).add(V(0.1, 0.05, -0.25).multiplyScalar(follow));
     const kn = chess().pieceWorld(E_FROM, 'center');
-    return { pos: pos.add(shake(t, 0.014 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE * 0.5 };
+    return { pos: pos.add(dip(t, landT(), HIT_DIP)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE * 0.5 };
   }
   // F: down onto the empty square
   const c = pick('f');
