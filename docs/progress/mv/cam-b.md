@@ -5,7 +5,9 @@ Probe: `npx tsx tools/mvqa/campath.mts --video <id> --base http://127.0.0.1:5288
 `python3 tools/mvqa/camana.py cam.jsonl`. Whip = peak over ~60 px/frame; calm under ~25.
 
 ## RESUME HERE
-- 2026-10-26 05:35 UTC: probing No. 18 (`shut-3d`) on main da453f1d, both aspects. Next: 17 (`ladder-3d`), 13 (`try-3d`), 11 (`mini-3d`).
+- No. 18 LANDED (c6184f4d): three cut-mid-move shots rest on their cuts; clip pair `18-cam`.
+- No. 17 (05:45 UTC): probed (no whips/POPs); fixing the coda's reveal hitch (`REVEAL.drift` 0) and easing THE BOSS's scramble pose switches (`POSE_EASE` in boss.ts, `fade` option in heroes/ld-figures.ts). The patch is drafted as a script; if lost, re-derive from the No. 17 table below. Then 13 (`try-3d`), 11 (`mini-3d`).
+- Tools: frames/strips with `render/render.ts --audio public/audio/<slug>.m4a` (it needs `--audio`); never edit src while a probe or render runs on :5288 (the page reloads and the probe dies at setup).
 
 ## No. 18 Shut It Down (`shut-3d`)
 Probe on main da453f1d, whole film, both aspects (L = 16:9 px/frame at 1080, P = 9:16 at 1920): **no whips, no POPs, no wobble.** Peaks: the POV's tilt up with the card (pre1 C8, 48.6-49.8) 37 / 40 (round 3's calmer tilt, by design), the C6 push to the hole 25 / 22, v2's push 19 / 26, the quarter's row track 3 / 18, the opening rise 19 / 27; everything else under 15.
@@ -19,7 +21,23 @@ Probe on main da453f1d, whole film, both aspects (L = 16:9 px/frame at 1080, P =
 | 47.83-48.53 | pre1 C7 the empty seat | one push over the whole 0.7 s shot, ends 0.6 / 3.1 | (kept) | one eased move, reads calm |
 
 ## No. 17 Ladder in the Dark (`ladder-3d`)
+Probe on main c6184f4d, whole film, both aspects: **no whips, no POPs, no wobble.** Peaks: the coda's tilt down on "Climb down." (191.8-194.9) 54.5 / 70.2 (one 3 s min-jerk tilt on the lyric, by design; EDIT.md "The calm camera"), the intro's rise 44.6 / 52.7, the boss's S1 pull-back 31.0 / 55.5, hook 3's payoff 36.2 / 50.5, the bridge's bays 37-40 / 30-42, hook 1's fall 37.6 / 47.0; all one eased move each.
+
+| t | shot | before (L / P) | after (L / P) | verdict |
+|---|---|---|---|---|
+| 194.9-195.4 | coda: the tilt down lands on the reveal, then the first floor | the tilt lands (194.87, 0.1 px/f), then a second 0.5 s move (`REVEAL.drift` 0.5 m, 4.7 px/f in 9:16), cut on the beat while still moving (ends 1.6 / 2.2) | | |
+| 78.5-80.8 | boss S4: THE BOSS's double-time scramble | the camera is one smooth crane (10.6 peak, no POPs); the poses switch in one frame every half beat | | |
+| 195.4-202.4 | coda: the floor-pair holds 8F, 5F, 2F | constant 1.4 / 1.5 px/f, cut on the beat between drifts in the same direction | (kept) | by design: one continuous "climb down" broken by cuts; 1.5 px/f is barely visible |
+| 33.43, 56.5, 59.8, 138.2, 176.9, 178.3 | hook 1, v1, bridge, hook 3 | slow eased pushes that start or end at 1.7-3.4 px/f across a cut | (kept) | gentle (under 5 px/f at peak); not worth a change |
 
 ## No. 13 First Try (`try-3d`)
+Probe on main (06:00 UTC), whole film, both aspects: no whips (two-frame cut runs); **one real fault, 9:16 only.** Peaks otherwise: the space shot's pan 40 / 33 (56.5-60, its 20 px/f² "kink" at 58.7 is the probe measuring the truck against the focus pulled from 29 m to the wrench at 2.6 m, which is placed in screen space: the lens's own turn is a smooth 3-5 px/f), F4's crossing 23 / 16, the v3 and br moves under 31.
+
+| t | shot | before (L / P) | after (L / P) | verdict |
+|---|---|---|---|---|
+| 39.17-39.27, 85.57-85.70 | ch1 / ch2 S3 the deck, the sticker slaps on "second" | 16:9 still (0.0); **9:16 a 4-frame whip, 133 / 93 / 39 px a frame (143 / 150 peak)**: the portrait aim was lerped toward the sticker itself, which flies in from 20 cm out | | fix: aim at the sticker's landing point (`stickerRest` anchor in heroes/ft-chorus.ts; `S3_STICKER_AIM` in ch1-shots.ts) |
+| intro, v1, pre, v2 rows, ch S5 reveal | the creeps (a-cam `push`, linear) | 0.5-2 px/f constant, starting/ending moving on cuts (9:16 up to 6.3 on the 0.77 s v1 shot at 19.9) | (kept) | by design: steady creeps that never stop dead (the round-2 camera pass); calm |
 
 ## No. 11 Sable-Mini (`mini-3d`)
+16:9 probe on main (06:05 UTC): **no faults to fix.** The one whip run (24.57-25.23, 102 px/f) and the FAST shot after it (25.33-28.33, 160 px/f) are the deliberate dive into the subpixels (an even geometric zoom, eased in over 3 frames) and the pull back out of one blue LED on "Found two thousand chips" (the LED, out of focus, glides left as the cage is revealed; measured against a few-mm focus distance); both were made even by mv-11 (`11-cage`) and steadied in round 3 (`11-led`). Everything else peaks under 33 and eases; a few slow moves (59-62.6, 118.7-122.2) run 2-3 px/f the whole shot, gently.
+9:16 probe: the same, larger: the dive and the LED pull read as whips (24.5-25.3 up to 182, 25.6-26.0 up to 214, 27.5-28.1 up to 99 px/f; the designed powers-of-ten move, left as mv-11 made it); the bridge's pull-back and pan (137.8-141.8) peaks 67 (z 36 + h 27, one eased gesture, 16:9 30); everything else under 36. **Nothing landed for No. 11** (no camera fault outside the designed dive/pull).
