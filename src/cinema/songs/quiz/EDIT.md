@@ -119,7 +119,7 @@ Files: `sections/v1.ts` (the 14 shots, cameras, lights, puppets' performance, HU
 | 41.50 | S5b "…code tonight?" | the hostess presents the question to the skeptic (looks at him on "tonight") | `v1.ts` | | `S5B_CAM` |
 | 42.96 | S6 SKEPTIC "Pfft! Obviously not! …" | the scoff and raised brow on "Pfft", chin up on "Obviously not!", NO lamp on "not", points at the light on "little light", waves it off on "spill" | `v1.ts` (`skepticPose`) | `PODIUM.answer` | `S6_CAM` |
 | 46.36 | S7 "Buzz!" | the verdict flash (red ✕, kick), buzzer lamp; he flinches | `v1.ts`, `qz-podium.ts` | | `S7_CAM`, `VERDICT` |
-| 46.97 | S8 "It flickers with the secret," | the oscilloscope fills the frame: CH 1 dips with the phone's work; the super says what it means | `v1-scope.ts` | `V1.scope`, `V1.flicker` | `S8_DIST`, `SCOPE` |
+| 46.97 | S8 "It flickers with the secret," | the oscilloscope fills the frame: CH 1 dips with the phone's work; the super says what it means | `v1-scope.ts` | `V1.scope`, `V1.flicker` | `S8_DIST` (the push: log-distance min-jerk from rest at the cut, r3; 25.5 / 43.9 px a frame peak, starts 1.2 / 1.5, was 7 / 12), `SCOPE` |
 | 48.54 | S9a "and some humans…" | the researchers' phone pops up on its tripod, filming the light | `v1-exhibit.ts` | `V1.camPhone` | `S9A_CAM`, `EX.rig` |
 | 49.70 | S9b "…read it with a phone!" | CH 2 shows the bits read; the readout spells SECRET CODE: 3F 9A …; REAL RESEARCHERS DID THIS · 2023 | `v1-scope.ts` | `V1.decode`, `V1.researchers` | `S9B_DIST` |
 | 50.86 | S10 SKEPTIC "I thought this show stuck to the facts!" | the protest finger, leaning in | `v1.ts` | | `S10_CAM` |

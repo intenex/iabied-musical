@@ -7,12 +7,11 @@ px/frame; calm under ~25. Scratch (gitignored): `out/wt-mv-cam-d/out/camd/` (the
 helpers `camd-whole.sh <id> <tag>`, `camd-probe.sh <id> <tag> <from> <to>`, `camd-clips.sh <NN> <id> <slug> <list>`).
 
 ## RESUME HERE
-- **mv-cam-f, 08:46 UTC:** landed 5aeeb2f1 (No. 04 v1-D `D_OVER` and v1-E min-jerk: 59/75 -> 31/41, 22/61 -> 14/40 px
-  a frame; frames, qa-fit both aspects clean; clip pair and flashmeter not yet made). WIP on `next-mv-cam-f` 74b380d1:
-  No. 09 S8 (`S8_DIST`, log-distance min-jerk: starts 1.5 P not 12, peak 43.9 = r2) is ready; ch2 C (`C_SETTLE`,
-  `geomPath`) is NOT: the geometric approach peaks 64 / 77 (r2 49 / 59) because the aim's pan now lands mid-move;
-  next try: keep `geomPath`, aim on `minJerk(seg(u, 0.1, 1))` (spread the pan), or drop `geomPath` and use `minJerk` +
-  `C_SETTLE` with the aim starting at u 0.1. Worktree `out/wt-mv-cam-f` (:5265), probes `out/camf/camf-probe.sh`.
+- **mv-cam-f, 08:49 UTC (all on main):** 5aeeb2f1 No. 04 v1-D `D_OVER` + v1-E min-jerk (59/75 -> 31/41, 22/61 ->
+  14/40 px a frame; frames + qa-fit both aspects clean); b63286a0 No. 09 v1 S8 `S8_DIST` log-distance min-jerk (starts
+  1.2 / 1.5 not 7 / 12, peak 25.5 / 43.9 = r2). Not made yet: clip pairs `04-cam-v1` (47.8-54.0 L+P), `09-cam-s8`
+  (46.8-48.8 P), flashmeter on 04's. Left: No. 09 ch2 C crane (r2 as is on main, 1c083659 reverted a worse try:
+  `geomPath` peaked 64 / 77): next try `minJerk` + a settle 0.15 s before the cut with the aim's pan from u 0.1.
 - 2026-10-26 08:30 UTC, **mv-cam-d wrapped (context budget); everything below is on main** (each checked with
   merge-base): e13df53d No. 16 v2 (`CAM_SPAN`, `PASS_PUSH`, `DOWN_DROP`); 0e834e56 No. 15 (`R5_MOVE`); ecd1c0ac
   No. 09 (`B2_AIM`, `A_CREEP`); a54de757 and fb490ee3 No. 04 (`MAP_PUSH_STOP`, `RACKS_TRAVEL`, `STACK_PUSH_LEAD`,
