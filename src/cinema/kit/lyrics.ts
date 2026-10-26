@@ -109,6 +109,12 @@ const SLIP_SETTLE = 0.25;
 const FIRED_HANDOFF = 2 / 30;
 /** how long a `clearFirst` line waits for the older line to rise clear (the 0.3 s easeOut rise is ~96 % done) */
 export const CLEAR_FIRST = 0.2;
+/**
+ * the room between two stacked lines (one rising out of the newer one's way), in design px plus, in 9:16, a fraction
+ * of the type size: at 12 px two stacked lines sat as close as a line's own rows and read as one paragraph, or as
+ * touching (No. 02 158.1-158.7, No. 16 82.0 and 120.7, 9:16; mv-kit3 2026-10-26). 16:9 is unchanged.
+ */
+const STACK_GAP = { px: 12, portraitEm: 0.25 };
 
 /**
  * THE UNSUNG WORDS (the read-ahead): how a line's not-yet-sung words are drawn, per theme. They used to be the
@@ -451,8 +457,20 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backs = all.filter(isBacking);
   const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
   const lastStart = Math.max(...all.map(startOf));
+  const own = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+  // a line on a panel, under this call's look
+  const onPanel = (l: TimedLine) => panelInk(PAL[look.voices?.[l.voice ?? 'lead']?.theme ?? look.theme ?? defaultTheme(l)]);
   const win = (arr: TimedLine[], i: number) => {
-    const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+    const w = own(arr, i);
+    // a panel line whose successor (same call, on a panel) arrives before it leaves stays until that successor is
+    // drawn (its appear, CLEAR_FIRST later under clearFirst) and FIRED_HANDOFF beyond, so the panel never shows empty
+    // between them (kit2b's leftovers: one empty frame under clearFirst, No. 18 184.1; and where the next line arrived
+    // in the old one's last two frames, No. 15 38.48, No. 19 45.06, No. 11 42.96)
+    const n = arr[i + 1];
+    if (n && arr === leads && (!only || only(arr[i]) === only(n)) && onPanel(arr[i]) && onPanel(n)) {
+      const na = own(arr, i + 1).appear;
+      if (na <= w.vanish) w.vanish = Math.max(w.vanish, na + (look.clearFirst ? CLEAR_FIRST : 0) + FIRED_HANDOFF);
+    }
     // goneBy: gone by the cut (but never before its last word ends)
     if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
     return w;
@@ -503,6 +521,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const anchorX = (look.x ?? 0.5) * cin.W;
   const align = look.align ?? 'center';
   const blockH = (lay: Laid) => lay.rows[lay.rows.length - 1].y + lay.size;
+  const gapOf = (lay: Laid) => STACK_GAP.px + (cin.portrait ? STACK_GAP.portraitEm * lay.size : 0);
   // when the singer runs one line into the next, the newest line takes the
   // anchor and the older one rises out of its way as it arrives (it's leaving
   // anyway), so read-order stays top-to-bottom and nothing jumps. This holds
@@ -515,16 +534,21 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       // hanging from the anchor: the newest takes it and each older line rises by its OWN height as
       // its successor arrives (by the successor's, a two-row line hung over a one-row successor: No. 17 at 143)
       const nxt = all2[j + 1];
-      if (nxt) push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
+      if (nxt) push += (blockH(all2[j].lay) + gapOf(all2[j].lay)) * easeOut(seg(t, nxt.w.appear, nxt.w.appear + 0.3));
       all2[j].off = push;
     } else {
       all2[j].off = push;
-      push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+      push += (blockH(all2[j].lay) + gapOf(all2[j].lay)) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
     }
   }
-  // clearFirst: the older line started rising at the newer one's window (above);
-  // the newer one draws only once that rise is nearly done, so they never cross
-  if (look.clearFirst) for (let j = 1; j < all2.length; j++) all2[j].w = { ...all2[j].w, appear: all2[j].w.appear + CLEAR_FIRST };
+  // clearFirst: the older line started rising at the newer one's window (above); the newer one draws only once that
+  // rise is nearly done, so they never cross. The wait sticks to a line whose predecessor's window covered its arrival,
+  // also after the predecessor has gone (it used to snap forward a few frames as the older line left: No. 18 184.1)
+  const covered = (l: TimedLine, appear: number) => {
+    const i = leads.indexOf(l);
+    return i > 0 && (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish >= appear;
+  };
+  if (look.clearFirst) for (const d of all2) if (covered(d.l, d.w.appear)) d.w = { ...d.w, appear: d.w.appear + CLEAR_FIRST };
   const drawn = all2.filter(({ l }) => !only || only(l));
   // QA (tools/mvqa/kit3/wraps.mts): a page that defines window.__lyricRows gets each drawn line's rows
   const qaRows = (globalThis as { __lyricRows?: unknown[] }).__lyricRows;
@@ -563,7 +587,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
       const lay = layout(cin, clock, g.l, look, false);
       // where it sat when it left: just older than every line still on screen (the stacking loop above)
       const first = all2[0];
-      const offG = look.place === 'high' && first ? push + (blockH(lay) + 12) * easeOut(seg(t, first.w.appear, first.w.appear + 0.3)) : push;
+      const offG = look.place === 'high' && first ? push + (blockH(lay) + gapOf(lay)) * easeOut(seg(t, first.w.appear, first.w.appear + 0.3)) : push;
       maxWidth += Math.max(0, Math.max(...lay.rows.map((r) => r.width)) - maxWidth) * f;
       span += Math.max(0, offG + blockH(lay) - span) * f;
       rise += Math.max(0, offG - rise) * f;
@@ -607,10 +631,13 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     if (!p || (only && !only(p))) return false;
     return (only ? handed(leads, i) : win(leads, i)).appear <= (only ? handed(leads, i - 1) : win(leads, i - 1)).vanish;
   };
-  // a line its successor arrives on: its words hold until that successor starts to arrive (FIRED_HANDOFF)
+  // a line its successor arrives on: its words hold until that successor is drawn (FIRED_HANDOFF; under clearFirst
+  // the successor draws CLEAR_FIRST after its window opens)
   const handsAt = (d: (typeof all2)[number]) => {
     const i = leads.indexOf(d.l);
-    return holdsFor(d) ? (only ? handed(leads, i + 1) : win(leads, i + 1)).appear : undefined;
+    if (!holdsFor(d)) return undefined;
+    const na = (only ? handed(leads, i + 1) : win(leads, i + 1)).appear;
+    return na + (look.clearFirst && covered(leads[i + 1], na) ? CLEAR_FIRST : 0);
   };
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
     if (!fired || !panelInk(d.lay.pal)) return undefined;

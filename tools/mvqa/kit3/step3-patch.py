@@ -16,21 +16,28 @@ export const CLEAR_FIRST = 0.2;
  */
 const STACK_GAP = { px: 12, portraitEm: 0.25 };
 """)
-rep("""  const win = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+rep("""  const win = (arr: TimedLine[], i: number) => {
+    const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+    // goneBy: gone by the cut (but never before its last word ends)
+    if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
+    return w;
+  };
 ""","""  const own = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
   // a line on a panel, under this call's look
   const onPanel = (l: TimedLine) => panelInk(PAL[look.voices?.[l.voice ?? 'lead']?.theme ?? look.theme ?? defaultTheme(l)]);
-  // a panel line whose successor (same call, same kind of panel) arrives before it leaves stays until that successor
-  // is drawn (its appear, CLEAR_FIRST later under clearFirst) and FIRED_HANDOFF beyond, so the panel never shows empty
-  // between them (kit2b's leftovers: one empty frame under clearFirst, No. 18 184.1; and where the next line arrived in
-  // the old one's last two frames, No. 15 38.48, No. 19 45.06, No. 11 42.96)
   const win = (arr: TimedLine[], i: number) => {
     const w = own(arr, i);
+    // a panel line whose successor (same call, on a panel) arrives before it leaves stays until that successor is
+    // drawn (its appear, CLEAR_FIRST later under clearFirst) and FIRED_HANDOFF beyond, so the panel never shows empty
+    // between them (kit2b's leftovers: one empty frame under clearFirst, No. 18 184.1; and where the next line arrived
+    // in the old one's last two frames, No. 15 38.48, No. 19 45.06, No. 11 42.96)
     const n = arr[i + 1];
     if (n && arr === leads && (!only || only(arr[i]) === only(n)) && onPanel(arr[i]) && onPanel(n)) {
       const na = own(arr, i + 1).appear;
       if (na <= w.vanish) w.vanish = Math.max(w.vanish, na + (look.clearFirst ? CLEAR_FIRST : 0) + FIRED_HANDOFF);
     }
+    // goneBy: gone by the cut (but never before its last word ends)
+    if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
     return w;
   };
 """)
