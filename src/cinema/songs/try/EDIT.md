@@ -26,7 +26,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 + PRE (builder A)
 
-Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow, haze): `sections/a-art.ts`. Camera helpers: `sections/a-cam.ts` (`region` frames a page area above the lyric band in either aspect; `blend`, `push` = a slow creep in, `cuts` = held framings with hard cuts keyed by start times, chosen on the frame time; `punch` / `whips` / `handheld` are no longer used). The TRIES history: `sections/a-tries.ts` (`aTries`, `SPIN_TO`). The page as an image for the photocopier: `sections/a-pages.ts` (`aPageArt`). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history (`aTries`) so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.** v1's and pre's page content is in `v1Page(page, T)` / `prePage(page, T)` (exported, so `aPageArt` rebuilds the same page).
+Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow, haze): `sections/a-art.ts`. Camera helpers: `sections/a-cam.ts` (`region` frames a page area above the lyric band in either aspect; `blend`, `push` = a slow creep in, eased in and out so it rests on its cuts (`PUSH_EASE`; v2-cam.ts has the same), `cuts` = held framings with hard cuts keyed by start times, chosen on the frame time; `punch` / `whips` / `handheld` are no longer used). The TRIES history: `sections/a-tries.ts` (`aTries`, `SPIN_TO`). The page as an image for the photocopier: `sections/a-pages.ts` (`aPageArt`). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history (`aTries`) so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.** v1's and pre's page content is in `v1Page(page, T)` / `prePage(page, T)` (exported, so `aPageArt` rebuilds the same page).
 
 ### Shot table
 | time | file | shot | copy | constants |
@@ -51,6 +51,7 @@ Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.t
 | P4 | pre.ts | S4 one slow push into TRY 1 OF 1 (16:9: it ends on the counter with the slip below it, above the lyric) | – | `PUSH` (9:16), `PUSH_L` / `PUSH_FROM_L` (16:9), `PUSH_FROM`, `PUSH_APERTURE` |
 
 ### Recipes
+- **A creep's ease** (mv-1213): every `push()` creep eases in and out over its window (`PUSH_EASE` at the top of `a-cam.ts` and `v2-cam.ts`; the chorus closes: `CREEP_EASE` in `ch1-shots.ts`). `(u) => u` gives the old steady creep. Probe after a change: `npx tsx tools/mvqa/campath.mts --video try-3d --base http://127.0.0.1:<port> [--w 216 --h 384] > cam.jsonl; python3 tools/mvqa/camana.py cam.jsonl`.
 - **Change any word:** `copy.ts` › A block (or SHARED via the director). Reload.
 - **Move a clipping, slip or stamp:** its constant at the top of the section file (page cm: x right, y up the page; THE GAP is x = 0).
 - **Retime a hit:** it's keyed to a word in `a-time.ts`; change which word (e.g. `T.fell` → `T.before`), not seconds.
@@ -146,7 +147,7 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 - A patch: `DESIGNS` in `v2-patch.ts` (regions: shape, thread colour, stitch); the orbiter motif is `orbiter(x, y, rot, scale, wing)`.
 - The tangle's glow: `v2-grown.ts` (`uEmit`, `uCher`, the point light) and `TANGLE_DIM` / `TANGLE_BLOOM` in v2.ts. Its shape: `TANGLE` (the mound) and the colonize call.
 - The bolt drawing: `v2Bolt()` in v2.ts (strokes in cm from `BOLT`, word-keyed); keep it inside `SLIP` so the slip covers it in S8.
-- A camera: `rowCam` (S2–S5: patch → a cut out wide over the flip → a cut in on the report, `ROW_CUT`; portrait aims `PORTRAIT_AIM` up), `endCam` (S6–S8, `END_CUT`), `S1_CAM` + `S1_PAN_DELAY` (space).
+- A camera: `rowCam` (S2–S5: patch → a cut out wide over the flip → a cut in on the report, `ROW_CUT`, a patch shot under `ROW_CUT.hold` s holds still; portrait aims `PORTRAIT_AIM` up), `endCam` (S6–S8, `END_CUT`), `S1_CAM` + `S1_PAN_DELAY` (space).
 - Which shots print the lyric light (the band on the dark desk): `darkBand()` in v2.ts.
 
 **Re-render** (dev server at 127.0.0.1:5178; Node 20+):
