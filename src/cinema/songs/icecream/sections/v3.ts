@@ -20,7 +20,7 @@ import { SHARED, V3 } from '../copy.ts';
  * on its desk (v3-set.ts).
  *
  * Shots (each cuts CUT_LEAD before its line's first word):
- *   A  94.34–98.06   the NEXT AISLE: AI door swings open onto Mink's desk; Mink
+ *   A  94.34–98.06   a cut from ch2's NEXT AISLE: AI door to Mink's desk; Mink
  *                    waves on "Hi"; MINK · AN IMAGINARY AI chip on "Imagine"   "Hi, I'm Mink! Imagine me, an AI"
  *   B  98.06–101.40  macro on the GALVANIC (MADE-UP LAB) badge (a glint on
  *                    "Galvanic"); crane up as the TRAINED FOR: DELIGHT tag drops
@@ -47,19 +47,18 @@ import { SHARED, V3 } from '../copy.ts';
  * and flapping once per word. The cameras hold or make one slow move: A's tilt from the sticker down to
  * Mink is slower; B cuts from the badge macro to Mink on "trained" (it was a fast crane); no shake on the
  * star; D cuts on "out" to the x-ray framing over Mink's shoulder (the lens opens on it) and cuts inside
- * once the lens has filled the frame on "sight" (it was a whip arc and a whip push).
+ * once the lens has filled the frame on "sight" (it was a whip arc and a whip push). Round 3 (review-c): A opens on
+ * Mink with a cut on "Hi" (the door no longer swings at the lens); D's lens opens to a ring that fits the 9:16 frame
+ * and holds, and the cut inside comes on "sight" (no accelerating fill).
  */
 
 // ---------------------------------------------------------------- tweakables
 /** a shot cuts this long before its line's first word */
 const CUT_LEAD = 0.1;
-/** the door: starts swinging this long before "Hi", takes DOOR_DUR */
-const DOOR_LEAD = 0.16;
-const DOOR_DUR = 0.62;
-/** shutter while the door swings */
-const FAST_SHUTTER = 0.25;
-/** A: the tilt from the sticker down to Mink takes this long from the door's swing (one slow move) */
-const A_TILT = 1.5;
+/** A: the verse opens on Mink, a clean cut from ch2's NEXT AISLE: AI door on "Hi" (the door used to swing open at
+ *  the lens: its sticker smeared across the frame and the frosted glass doubled Mink's screen, review-c). One slow
+ *  push in from A_PUSH × the medium's distance to the medium */
+const A_PUSH = 1.1;
 /** B: the cut from the badge macro to Mink and its tag lands this long before "trained" (the tag drops on it) */
 const B_CUT_LEAD = 0.22;
 /** Mink's mouth at rest (its soft closed smile), the open while it sings, and how far its head dips on a
@@ -93,12 +92,14 @@ const D_CREEP = 0.06;
 const LENS_CUT_LEAD = 0.12;
 /** 9:16: the x-ray framing aims this far from the case's middle toward the jar (the lens ring stays in the narrow frame) */
 const LENS_AIM_P = 0.85;
-/** the X-RAY lens: opens over LENS_OPEN after "out" to LENS_R (fraction of frame height), then fills the frame over LENS_FILL after "sight" */
-const LENS_OPEN = 0.22;
+/** the X-RAY lens: opens over LENS_OPEN after "out" to LENS_R (fraction of the frame's SHORT side, so the 9:16 ring
+ *  stays inside the narrow frame), holds open on the jar, and the shot cuts inside INSIDE_CUT after "sight". (The lens
+ *  used to grow on an accelerating curve to fill the frame and cut at full speed: a fast push in 9:16, review-c) */
+const LENS_OPEN = 0.3;
 const LENS_R = 0.3;
-const LENS_FILL = 0.2;
-/** the fill starts this long before "sight" */
-const LENS_FILL_LEAD = 0.22;
+const INSIDE_CUT = 0.15;
+/** the cut-away's radius once inside (× the short side; it covers the whole frame) */
+const LENS_FULL = 1.7;
 /** the glitch: one frame of blue in Mink's eyes on "care" */
 const GLITCH_FRAMES = 1;
 /** bloom on the screen close-ups (shots C and D before the x-ray) */
@@ -112,8 +113,7 @@ const GRADE = { exposure: 1.02, bloom: 0.3, bloomRadius: 0.75, halation: 0.14, v
 type Cam = { p: THREE.Vector3; t: THREE.Vector3; fov: number; ap: number; focus?: number };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
-  /** A: from the door to a medium on Mink */
-  aFrom: { p: V(0.45, 4.4, 12.4), t: V(0.3, 5.0, 6.8), fov: 30, ap: 0.03 },
+  /** A: a medium on Mink */
   aTo: { p: V(1.9, 3.3, 9.9), t: V(-0.1, 2.72, 0), fov: 28, ap: 0.035 },
   /** B: the badge macro, then up to the screen and the tag */
   bMacro: { p: V(1.0, 1.3, 3.1), t: V(0.05, 1.52, 1.21), fov: 22, ap: 0.06 },
@@ -216,7 +216,7 @@ function minkPose(t: number, frameT: number, s: Shot): MinkPose {
     const d = smooth(seg(t, T.what, T.sight));
     p.want = 0.35 + 0.65 * d;
     // the X-RAY lens: opens on "out", grows to fill the frame by "sight"
-    const lens = xrayLens(t);
+    const lens = xrayLens(t, frameT);
     if (lens.r > 0) {
       p.cut = { x: lens.px, y: lens.py, r: lens.rPx };
       p.inside = 1;
@@ -250,12 +250,12 @@ function minkPose(t: number, frameT: number, s: Shot): MinkPose {
 
 /** the X-RAY lens over the case's shoulder (design units + render pixels) */
 let lensCtx: SectionCtx;
-function xrayLens(t: number) {
+function xrayLens(t: number, ft: number) {
   const cin = lensCtx.cin;
-  const r = smooth(seg(t, T.out - 0.05, T.out + LENS_OPEN)) * LENS_R + Math.pow(seg(t, T.sight - LENS_FILL_LEAD, T.sight + LENS_FILL), 2) * 1.4;
+  const r = dPhase(ft) === 'inside' ? LENS_FULL : smooth(seg(t, T.out - 0.05, T.out + LENS_OPEN)) * LENS_R;
   const c = cin.project(W.set.mink.anchor('want'));
   const k = cin.pxH / cin.H;
-  const rD = r * cin.H;
+  const rD = r * Math.min(cin.W, cin.H);
   return { r, x: c.x, y: c.y, rD, px: c.x * k, py: cin.pxH - c.y * k, rPx: rD * k };
 }
 
@@ -286,10 +286,10 @@ function lerpCam(a: Cam, b: Cam, u: number): Cam {
 }
 
 /** D's three framings, picked by the FRAME time (cuts): the card over the chat, the x-ray view over Mink's
- *  shoulder (cut just before "out", the lens opens on it), inside the case (once the lens has filled the frame on "sight") */
+ *  shoulder (cut just before "out", the lens opens on it), inside the case (a cut INSIDE_CUT after "sight") */
 function dPhase(ft: number): 'card' | 'lens' | 'inside' {
   if (ft < T.out - LENS_CUT_LEAD) return 'card';
-  if (ft < T.sight + LENS_FILL) return 'lens';
+  if (ft < T.sight + INSIDE_CUT) return 'lens';
   return 'inside';
 }
 
@@ -299,14 +299,11 @@ function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
   let c: Cam;
   let back = P_BACK;
   if (s === 'A') {
-    // from the NEXT AISLE sticker (ch2's last framing) a slow tilt down to Mink as the door swings open, racking
-    // focus from the sticker to Mink, while the camera glides in to the medium
+    // a cut from ch2's NEXT AISLE door straight to Mink on "Hi"; one slow push in to the medium
     const u = minJerk(seg(t, T.t0, shotStart('B')));
-    c = lerpCam(CAM.aFrom, CAM.aTo, u);
-    const tilt = minJerk(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + A_TILT));
-    c.t = CAM.aFrom.t.clone().lerp(CAM.aTo.t, tilt);
-    const toDoor = c.p.distanceTo(V(c.p.x, CAM.aFrom.t.y, 6.8));
-    c.focus = lerp(toDoor, c.p.distanceTo(CAM.aTo.t), tilt);
+    const from = CAM.aTo.t.clone().add(CAM.aTo.p.clone().sub(CAM.aTo.t).multiplyScalar(A_PUSH));
+    c = { ...CAM.aTo, p: from.lerp(CAM.aTo.p, u), t: CAM.aTo.t.clone() };
+    c.focus = c.p.distanceTo(CAM.aTo.t);
   } else if (s === 'B') {
     // the badge macro (a slow creep), then a cut to Mink on "trained" as the tag drops onto its ear
     const cut = T.trained - B_CUT_LEAD;
@@ -324,14 +321,14 @@ function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
     if (ph === 'card') {
       c = lerpCam(CAM.d0, CAM.d1, minJerk(seg(t, shotStart('D'), T.out - LENS_CUT_LEAD)));
     } else if (ph === 'lens') {
-      // still over Mink's shoulder, a slow creep in; the x-ray lens opens on "out" and fills the frame on "sight"
-      const k = minJerk(seg(t, T.out - LENS_CUT_LEAD, T.sight + LENS_FILL));
+      // still over Mink's shoulder, a slow creep in; the x-ray lens opens on "out" and holds; a cut inside after "sight"
+      const k = minJerk(seg(t, T.out - LENS_CUT_LEAD, T.sight + INSIDE_CUT));
       const lt = P ? CAM.lens.t.clone().lerp(CAM.inside.t, LENS_AIM_P) : CAM.lens.t.clone();
       c = { ...CAM.lens, p: CAM.lens.p.clone().lerp(lt, D_CREEP * k), t: lt };
       back = 0;
     } else {
       // inside the case: creep in toward the frosted glass, drifting round it (one slow move to E's cut)
-      const drift = minJerk(seg(t, T.sight + LENS_FILL, shotStart('E')));
+      const drift = minJerk(seg(t, T.sight + INSIDE_CUT, shotStart('E')));
       const rel = CAM.push.clone().sub(CAM.inside.t);
       rel.applyAxisAngle(V(0, 1, 0), drift * 0.18);
       const p = CAM.inside.t.clone().add(rel.multiplyScalar(1 - 0.1 * drift));
@@ -363,11 +360,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number, ft: number): Cam {
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  shutter: (_ctx, t) => {
-    if (!T) return 0.5;
-    if (t > T.hi - DOOR_LEAD && t < T.hi - DOOR_LEAD + DOOR_DUR) return FAST_SHUTTER;
-    return 0.5;
-  },
+  shutter: () => 0.5,
 
   async setup(ctx) {
     T = v3Times(ctx);
@@ -416,8 +409,8 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     cin.scene.background = new THREE.Color('#170A2A');
     const S = W.set;
-    // the door: open on "Hi" (only in shot A)
-    S.update(t, { door: s === 'A', open: easeInOutCubic(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + DOOR_DUR)) });
+    // the set (its NEXT AISLE door stays hidden: the verse opens on Mink, A_PUSH)
+    S.update(t, { door: false });
     S.mink.update(t, minkPose(t, sub.frameT, s));
     // D's x-ray phase (the mug out of the way, the grade) switches on the cut to the x-ray framing (frame time)
     const xray = s === 'D' && dPhase(sub.frameT) !== 'card';
@@ -499,7 +492,7 @@ const section: CinemaSection = {
     }
     if (s === 'D' && t > T.out - 0.05) {
       // the X-RAY lens ring (it hides the cut's hard edge) and its label
-      const L = xrayLens(t);
+      const L = xrayLens(t, t);
       if (L.r > 0.005) {
         c.save();
         // the ring itself only while it's in frame; the label stays for the rest of the shot
