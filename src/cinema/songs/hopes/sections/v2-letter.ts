@@ -146,9 +146,9 @@ export class LetterRun {
    * G: the verdict: looking down on the print from `d` at `elev` (rad), swung `az`, the print raised `raise`
    * (card-face metres) above the frame's centre so the read-along sits below it
    */
-  cameraG(cin: Cinema, d: number, elev: number, az: number, fov: number, raise: number, shk: THREE.Vector3, impact: number) {
+  cameraG(cin: Cinema, d: number, elev: number, az: number, fov: number, raise: number, shk: THREE.Vector3) {
     const aim = this.card.faceAnchor.localToWorld(this.spec.printAt.clone().add(new THREE.Vector3(0.006, -raise, 0)));
-    const p = aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d)).add(shk).add(new THREE.Vector3(0, 0.004 * impact, 0));
+    const p = aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d)).add(shk);
     cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.0014 });
   }
 }

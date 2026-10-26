@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { clamp01, seg, smooth, easeInOutCubic, easeOutExpo, shake, lerp, hash } from '../../../kit/anim.ts';
-import { gradeOffice, OFFICE, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
+import { clamp01, seg, smooth, easeInOutCubic, easeOutExpo, lerp, hash } from '../../../kit/anim.ts';
+import { gradeOffice, OFFICE, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
+import { kickDip, kickEnv } from './kick.ts';
 import { pour, heapSlot } from '../../../heroes/hc-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
@@ -95,8 +96,9 @@ const BEHIND_GLOW = 0.1;
 /** D: the office view eases this fraction of the way to the doorway; the cut in to the plinth comes this long
  *  before "favorite"; inside, the camera eases in from D_EASE_IN × closeOff further back */
 const D_APPROACH = 0.3;
-/** E: the five NOs kick the camera this much of IMPACT_SHAKE each (five full kicks in two seconds read as jitter) */
-const E_KICK = 0.4;
+/** E: the camera's dip on each of the five NOs (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 3 mm
+ * shake per slam at full on its frame, the probe's 9:16 POP at 92.7; five full kicks in two seconds read as jitter) */
+const E_DIP = 0.002;
 const D_CUT_LEAD = 0.08;
 const D_EASE_IN = 0.18;
 const D_CAM = {
@@ -139,8 +141,6 @@ const EXPOSURE = { A: 0.95, B: 0.85, C: 0.85, D: 0.82, E: 0.85 } as const;
  *  letters tumbling through the lamp's pool blew out and bloomed across the middle of the frame, flickering it at
  *  4.5 a second; the portrait wide is a touch darker with a smaller bloom) */
 const A_WIDE_GRADE = { land: { exposure: EXPOSURE.A, bloom: 0.32, halation: 0.3 }, port: { exposure: 0.8, bloom: 0.14, halation: 0.1 } };
-/** handheld kick on impacts */
-const IMPACT_SHAKE = 0.008;
 /** lyric placement per shot: [landscape, portrait] (fraction of the frame height) */
 /** (A is lower than C: at the hand-off from v4 the outgoing line stacks above the chorus's, and at 0.19 / 0.17 it ran over
  *  the slate NO. 07 · HOPES & COPES; review r2, 79.6-79.85) */
@@ -245,7 +245,7 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span, frameT = t): Ca
   const inPos = vc.pos.clone().add(V(0, 0.006, 0.008).multiplyScalar(hold));
   const pos = inPos.lerp(wide[0].clone().add(A_DRIFT.clone().multiplyScalar(drift)), k);
   const tgt = vc.tgt.clone().lerp(wide[1], k);
-  pos.add(shake(t, IMPACT_SHAKE * 0.4 * tubeThunk(t, S!.shots) * k, 5));
+  // (the camera pass: no kick on the tube's thunks)
   const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(POUR.centre), k);
   return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0009, 0.004, k) };
 }
@@ -340,7 +340,7 @@ function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
     const [dx, dz] = (P ? E_ROW.spotsP : E_ROW.spots)[k];
     const pos = E_ROW.centre.clone().add(V(dx, 0, dz));
     const s = slam(t, T.no[k], E_SLAM);
-    impact = Math.max(impact, s.impact);
+    impact = Math.max(impact, kickEnv(s.after));
     cd.set({ pos, yaw: (k % 2 ? 1 : -1) * 0.05, flex: s.flex, show: 1 });
     w.noPrints[k].set(inkMotion(t, T.no[k]));
     const st = w.stamps[k];
@@ -349,7 +349,7 @@ function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const off = pick(P, E_ROW.cam);
   const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
   const pos = E_ROW.centre.clone().add(off).add(V(0, -0.06, -0.05).multiplyScalar(u));
-  pos.add(shake(t, IMPACT_SHAKE * E_KICK * impact, 9));
+  pos.add(kickDip(impact, E_DIP));
   const tgt = E_ROW.centre.clone().add(V(0, 0, P ? 0.03 : -0.01));
   return { pos, tgt, fov: P ? 48 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
 }

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, hash, hit, clamp01 } from '../../../kit/anim.ts';
+import { kickAt, kickDip } from './kick.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { LetterPile, Tally, letterReady } from '../../../heroes/hc-letter.ts';
 import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
@@ -63,6 +64,9 @@ const SHELF_N = 7;
 /** B: the button chord lands this long after "things!"² ends; the cabinet sinks to dark over the tail */
 const BUTTON_LAG = 0.12;
 const SINK = 0.9;
+/** B: the camera's dip on the button chord (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 3 mm shake
+ *  at full on the chord's frame) */
+const BUTTON_DIP = 0.0025;
 /** B: the pale spot on the empty plinth (× builder C's empty) */
 const EMPTY_SPOT = 0.14;
 /** the company on the toy stage: who, where (stage-local x), height (m, theatre-local) */
@@ -337,7 +341,7 @@ const section: CinemaSection = {
     W.tally.set({ pos: OFFICE.slots.tally, received: FINAL.tally.received, plus: FINAL.tally.plus, granted: 0, show: s === 'A' ? 1 : 0, glow: 0.6 });
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
-    const sh = shake(t, 0.003 * button, 5);
+    const sh = kickDip(kickAt(t, bT), BUTTON_DIP);
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hccam') : null;
     if (dbg) {

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, hit, clamp01 } from '../../../kit/anim.ts';
+import { kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
 import { curtainCurve } from '../../../heroes/hc-theatre.ts';
@@ -97,6 +98,9 @@ const E_PRINT = VERDICT_FIELD.clone();
 const E_PRINT_YAW = -0.04;
 const E_PRINT_SCALE = 0.92;
 const E_SLAM = { hold: 0.05, lift: 0.13, liftTo: 0.6 };
+/** the camera's dip on the stamp's slam on "need" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
+ * shake plus a 4 mm rise at full on the impact's frame, the probe's POP at 65.8) */
+const SLAM_DIP = 0.003;
 const E_DIST = { l: 0.2, p: 0.27 };
 const E_ELEV = 1.05;
 const E_FOV = { l: 40, p: 52 };
@@ -425,8 +429,8 @@ const section: CinemaSection = {
     office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
 
     // ---- camera
-    // (the polish pass: no constant handheld drift; the camera only kicks on the stamp and the letter's landing)
-    const shk = shake(t, 0.004 * sl.impact + 0.002 * f.impact, 9);
+    // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
+    const shk = kickDip(kickEnv(sl.after), SLAM_DIP);
     if (shot === 'A') {
       s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
     } else if (shot === 'A2') {
@@ -455,7 +459,7 @@ const section: CinemaSection = {
       const cam = th.stageWorld({ x: lerp(-0.08, 0.0, u), y: lerp(0.08, 0.11, u), z: P ? lerp(1.0, 0.92, u) : lerp(0.7, 0.62, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
-      s.letter.cameraG(cin, P ? E_DIST.p : E_DIST.l, E_ELEV, 0.05, P ? E_FOV.p : E_FOV.l, P ? E_RAISE.p : E_RAISE.l, shk, sl.impact);
+      s.letter.cameraG(cin, P ? E_DIST.p : E_DIST.l, E_ELEV, 0.05, P ? E_FOV.p : E_FOV.l, P ? E_RAISE.p : E_RAISE.l, shk);
     }
     void hit;
     void orbit;
