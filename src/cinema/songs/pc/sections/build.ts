@@ -160,6 +160,10 @@ const HALL_CATCH = { from: 0.04, to: 0.5, depth: 0.35 };
 /** the lid landing on the rods jolts the supply: the tubes dip by `depth`, falling over `attack` s (a few frames, not one)
  *  and recovering with time constant `decay` s. It fell 60 % in one frame (186.83) */
 const LID_DIP = { depth: 0.4, attack: 0.08, decay: 0.18 };
+/** S9 RACE (16:9): the printout strip's width, so "The brake rods take eighteen seconds to come down." breaks
+ *  "THE BRAKE RODS TAKE EIGHTEEN / SECONDS TO COME DOWN." (mono: 28 chars = 0.44 of the frame, + SECONDS 0.56). At the
+ *  default 0.72 "DOWN." hung alone on row 2 at the strip's bottom edge (review-c No. 14 item 3, 167.4-171.5) */
+const RACE_SLIP_W = 0.5;
 /** D3 (the plate turning over): the camera's offset from the core's centre (m: left, down from the target, out from the
  *  face) and the target's rise above the centre over the shot (it tilts up with the plate), per aspect */
 const OVER_CAM = {
@@ -1076,6 +1080,7 @@ const section: CinemaSection = {
     // on it for the last 0.3 s of S8, mv-14), so it arrives with the cut to the gauge that sings it
     if (sh === 'S8b') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: STOP_LOOK } };
     if (sh === 'S8') return { ...ROOM_LOOK, place: 'low', voices: { ...ROOM_LOOK.voices, duet: { ...STOP_LOOK, scale: STOP_HIDDEN } } };
+    if (sh === 'S9' && !ctx.cin.portrait) return { ...ROOM_LOOK, place: 'low', width: RACE_SLIP_W };
     if (isDrop(sh)) return { ...ROOM_LOOK, place: 'low' };
     return { ...ROOM_LOOK, place: 'low' };
   },
