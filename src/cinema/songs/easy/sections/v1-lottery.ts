@@ -44,6 +44,12 @@ const STAMP_PUSH: [number, number] = [0.05, 1.0];
  */
 const E_CAM_WIN = 0.7;
 const E_CAM_TAPS = 31;
+/**
+ * shot F: the printed ticket's tail feeds out of the slot from FEED_TAIL.after s after the shot's downbeat, over
+ * FEED_TAIL.dur s on a smoothstep (it was 0.5 s on an ease-in-out cubic: the paper swung up at the lens at 89 px a
+ * frame in 9:16, review-c 2026-10-26)
+ */
+const FEED_TAIL = { after: 0.5, dur: 1.0 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DRUM_AT = V3(80, 0, 0);
@@ -110,13 +116,14 @@ export function feedAt(t: number, T: V1Times) {
   const keys: [number, number][] = [[T.db[4] + 0.02, 0], [T.db[4] + 0.2, px(ROWS.head + 34)]];
   T.ticketWords.forEach((wt, k) => keys.push([wt - 0.03, px(ROWS.num0 + ROWS.numH * (k + 1) + 14)]));
   keys.push([T.lotteryEnd - 0.1, px(ROWS.playerEnd + 16)]);
-  keys.push([T.db[5] + 0.5, TICKET.l + 0.05]);
+  keys.push([T.db[5] + FEED_TAIL.after, TICKET.l + 0.05]);
   let f = 0;
   for (let i = 0; i < keys.length; i++) {
     const [kt, kv] = keys[i];
     const prev = i ? keys[i - 1][1] : 0;
-    const dur = i === keys.length - 1 ? 0.5 : 0.085;
-    if (t >= kt) f = lerp(prev, kv, easeInOutCubic(seg(t, kt, kt + dur)));
+    const tail = i === keys.length - 1;
+    const u = seg(t, kt, kt + (tail ? FEED_TAIL.dur : 0.085));
+    if (t >= kt) f = lerp(prev, kv, tail ? smooth(u) : easeInOutCubic(u));
   }
   return f;
 }
