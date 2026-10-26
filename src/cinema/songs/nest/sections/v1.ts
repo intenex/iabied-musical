@@ -131,8 +131,12 @@ const RIGHT_SIZE = 0.34;
 const RIGHT_AIM = { l: new THREE.Vector3(0, -0.12, 0), p: new THREE.Vector3(0, -0.32, 0) };
 /** D: the pull-back from the lip (offsets from the nest, in star radii) and its fov */
 const D_FROM = new THREE.Vector3(0.22, 0.42, 2.3);
-/** D: the pull-back's ease (in, out powers: a gentle start, a long soft landing) */
-const D_EASE: [number, number] = [1.5, 2.8];
+/** D: the pull-back's ease (in, out powers). The camera pass (2026-10-26): the distance now grows evenly in LOG size
+ *  (D_LOG), on an ease that starts from rest; it was linear in metres on a 1.5 / 2.8 ease, so the image shrank fastest
+ *  on the cut's first frames (8 px a frame in 16:9, 21 in 9:16 at the cut on "Surely", peaks 22 / 51) */
+const D_EASE: [number, number] = [2, 2.4];
+/** D: 1 = the pull-back's distance from the nest grows geometrically (an even zoom out), 0 = linearly (the old move) */
+const D_LOG = 1;
 const D_FROM_TGT = new THREE.Vector3(0.05, 0.22, 1.12);
 const D_TO = new THREE.Vector3(0.5, 1.7, 11.5);
 /** D: portrait ends further back (the side worlds stay in the narrow frame) */
@@ -302,7 +306,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
       const k = easeIO(u, D_EASE[0], D_EASE[1]);
       const S = FIELD.nestScale;
       const end = P ? D_TO.clone().multiplyScalar(D_PORTRAIT_BACK) : D_TO;
-      const pos = fieldToWorld(FIELD.nest.clone().add(D_FROM.clone().lerp(end, k).multiplyScalar(S)));
+      const lin = D_FROM.clone().lerp(end, k);
+      const geo = lin.clone().setLength(D_FROM.length() * Math.pow(end.length() / D_FROM.length(), k));
+      const pos = fieldToWorld(FIELD.nest.clone().add(lin.lerp(geo, D_LOG).multiplyScalar(S)));
       const tgt = fieldToWorld(FIELD.nest.clone().add(D_FROM_TGT.clone().lerp(V3(0, 0.15, 0), smooth(k)).multiplyScalar(S)));
       const fv = P ? D_FOV.p : D_FOV.l;
       return { pos, tgt, fov: lerp(fv[0], fv[1], k), focus: pos.distanceTo(tgt), ap: lerp(0.015, 0.0, k) };

@@ -106,6 +106,9 @@ const DC_HEART = new THREE.Vector3(0, 1.12, -4.25);
 const INST_S = 0.42;
 /** C: the datacenter camera's handheld shake (m): 0, it holds still (the user's 2026-10-22 verdict: no handheld wobble) */
 const DC_HANDHELD = 0;
+/** C3: after the push lands on "be" the camera settles back to C_CAM.inst.pos2, eased, at rest by the cut to D (the
+ *  camera pass, 2026-10-26: it was a linear creep from "be" to "and": a corner at "be" and still moving at the cut) */
+const C3_SETTLE_EASE = smooth;
 /** C: the growth's front (0..1) at each keyed word */
 const C_FRONT = { growing: 0.02, numbers: 0.3, as: 0.55, be: 1.0 };
 /** C: camera keys (pos, target) */
@@ -288,7 +291,7 @@ function shotC(ctx: SectionCtx, t: number) {
     const e = u * u * (3 - 2 * u);
     pos = C_CAM.wide.pos.clone().lerp(C_CAM.inst.pos, e);
     tgt = C_CAM.wide.tgt.clone().lerp(C_CAM.inst.tgt, e);
-    pos.lerp(C_CAM.inst.pos2, seg(t, T.be, T.and));
+    pos.lerp(C_CAM.inst.pos2, C3_SETTLE_EASE(seg(t, T.be, starts().D)));
   }
   pos.add(shake(t, DC_HANDHELD, 3));
   const inC3 = cs === 3;
