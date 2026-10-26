@@ -39,6 +39,9 @@ import { Dust } from '../../../dust.ts';
 // ───────────────────────────────────────────────────────────── tweakables
 /** shutter per shot: short on the rewrites */
 const SHUTTER = { A: 0.3, D: 0.3, other: 0.5 };
+/** A-B read-along: the first line keeps its poem slip this long after the cut to the mind (on "AI"), while the
+ * whiteout's pale grey darkens: white words with grey unsung ones on that grey were unreadable (63.8-64.3, both aspects) */
+const MIND_SLIP_HOLD = 0.6;
 /** A: the window lights this long before "Three" */
 const WINDOW_LEAD = 0.35;
 /** A: the print's frame fades out over the last part of the push (fractions of the push) */
@@ -527,7 +530,7 @@ const section: CinemaSection = {
   lyrics: (ctx: SectionCtx, t: number) => {
     const T = v2Times(ctx);
     const shot = shotAt(T, t);
-    if (shot === 'A' || shot === 'E') return { ...DAY, place: 'low' };
+    if (shot === 'A' || shot === 'E' || (shot === 'B' && t < T.ai + MIND_SLIP_HOLD)) return { ...DAY, place: 'low' };
     return { ...NIGHT, place: 'low' };
   },
 };
