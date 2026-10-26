@@ -7,8 +7,9 @@ import { type Talk, jawAt, accentAt, phraseAt, askAt, talkingAt } from './speech
  * DameCutout) is a shadow puppet: a card figure on a slide, the head on a brad, a jaw on a thread,
  * an arm on a rod. This turns her lines (speech.ts) and her slide along the wall into a pose:
  *   - the jaw works on each syllable (never a full flap on fast ones);
- *   - the head dips into each stressed word and comes back through rest (a damped spring), lifts
- *     a touch for the breath before a line, and lifts on a question;
+ *   - the head dips into each stressed word (eased in a beat ahead of it, so it never twitches on the
+ *     word's first frame: speech.ts accent()) and settles, lifts a touch for the breath before a line,
+ *     and lifts on a question;
  *   - pushed along her slide, the card leans back as it starts and rocks forward past upright when
  *     it stops, then settles; the plumes trail the head and the slide;
  *   - with the arm up (the MC's gesture), each stressed word gives it a small lift and the gloved
@@ -20,8 +21,9 @@ import { type Talk, jawAt, accentAt, phraseAt, askAt, talkingAt } from './speech
 export const DAME_ACT = {
   /** the jaw's share of its full opening */
   jaw: 0.9,
-  /** the head's dip into a stressed word (nod units), the breath's lift, a question's lift */
-  dip: 0.42,
+  /** the head's dip into a stressed word (nod units), the breath's lift, a question's lift (round 3: dip 0.42 ->
+   *  0.3 with speech.ts accent(): calm, ~14 mrad a frame at most) */
+  dip: 0.3,
   breath: 0.14,
   ask: 0.4,
   /** the body follows a stressed word a little (lean units) */
