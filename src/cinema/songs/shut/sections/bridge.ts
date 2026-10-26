@@ -50,6 +50,10 @@ const FOV_P = { whole: 74, slice: 50 };
 /** the robot-war wide drifts round the upper tier of the south-east stand (u from, to) as the split turns */
 const ROBOT_CAM = { u0: 0.372, u1: 0.35 };
 const BOARD_LAG = 0.78;
+/** 9:16: the read-along's width (fraction of the frame's width) for the bridge, so every "You don't have to agree on …"
+ *  breaks after "agree" (YOU DON'T HAVE TO AGREE / ON ROBOT WAR). Round 3 (review-c 131.0 P): at the kit's 0.86 it
+ *  stranded WAR and ANYTHING on a row of their own. Kept between ~0.62 (YOU DON'T HAVE TO AGREE) and ~0.68 (with ON) */
+const LYRIC_W_P = 0.65;
 /** the board's caption lands this long after the board shot starts */
 const BOARD_LAND = 0.2;
 /** the warm bank that stays on (pylon, bank): SE's warm bank lights the west stand across the field */
@@ -328,10 +332,11 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     if (look) return { ...RALLY };
     const s = shotAt(t);
+    const w = ctx.cin.portrait ? { width: LYRIC_W_P } : {};
     // low under the aerial too: the west stand's patchwork fills the top of that frame
-    if (s.id === 'S' || s.id === 'M' || s.id === 'W') return { ...RALLY, place: 'low' };
-    if (s.id === 'O') return { ...RALLY, place: 'high' };
-    return { ...RALLY, place: 'high' };
+    if (s.id === 'S' || s.id === 'M' || s.id === 'W') return { ...RALLY, ...w, place: 'low' };
+    if (s.id === 'O') return { ...RALLY, ...w, place: 'high' };
+    return { ...RALLY, ...w, place: 'high' };
   },
 };
 export default section;
