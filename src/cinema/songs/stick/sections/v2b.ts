@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { V2B, BOARDS } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
@@ -27,7 +27,8 @@ import { easeIO, minJerk } from '../../../kit/motion.ts';
  *   L  start → "Tic"      the forge again, now a diorama standing in the dark on black velvet: the camera
  *                          pulls back from the blacksmith's circle of light; on "mind" the tear the blueprint
  *                          came out of glows (A MIND THAT KNOWS MORE RULES); on "knows more rules than" four
- *                          boards light up behind it in a line, each in its own pool: THE LADDER
+ *                          boards light up beyond the forge, each in its own pool (a cut on "more" to the wide
+ *                          of the line, which pulls back slowly): THE LADDER
  *                          "That's what it's like to face a mind that knows more rules than you"
  *   T  "Tic" → "Chess"    rung 1: a whole game of tic-tac-toe plays out (a draw); from "there's" its whole
  *                          tree draws itself above it as a fan of tiny boards; ALL OUTCOMES: KNOWN
@@ -61,12 +62,19 @@ const L_HEARTH = 0.7;
 /** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
 const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
 const L_END = { l: { pos: new THREE.Vector3(-10.5, 7.5, 12.5), tgt: new THREE.Vector3(5.0, 0.3, -3.2), fov: 40 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
-/** L: the first move (to L_MID) starts on the cut into v2b, which the film puts this long before "That's"
- *  (video.ts sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the
- *  shot opened mid-move); the second (to L_END) runs from "mind" to this long before the cut on "Tic-tac-toe",
- *  its distance growing geometrically and its aim moving in step with it (the screen moves evenly instead of
- *  whipping off the forge: 85 px a frame 9:16, 59 16:9; mv-08e) */
+/** L: the move to L_MID starts on the cut into v2b, which the film puts this long before "That's" (video.ts
+ *  sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the shot opened
+ *  mid-move), and lands on the forge L_MID_HOLD before the cut on "more", on a smoothstep (the rip glows on "mind"
+ *  as it slows; it landed on "mind" on a min-jerk, 51 px a frame 9:16) */
 const L_CUT_LEAD = 0.12;
+const L_MID_HOLD = 0.15;
+/** L: then a cut, this long before "more" (the first pool lights on "knows", its cone behind the forge), to the
+ *  wide of the whole line of boards (the rip's readout cuts out with the forge), which pulls back slowly from
+ *  L_WIDE_IN of L_END's distance to L_END, done this long before the cut on
+ *  "Tic-tac-toe" (it was one 3 s pull-back from the forge to the line, peaking at 61 px a frame 9:16 and 43 16:9,
+ *  with the tic-tac-toe board sweeping past the lens out of focus: mv-08f) */
+const L_WIDE_LEAD = 0.1;
+const L_WIDE_IN = 0.85;
 const L_END_BY = 0.3;
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
@@ -276,16 +284,23 @@ const section: CinemaSection = {
     let fov = 40;
     let focus: number | undefined;
     if (shot === 'L') {
-      // from v2a's last framing back to the whole forge diorama (its rip glowing on "mind"), then, as the
-      // pools switch on, up and back to the whole line of boards
+      // from v2a's last framing back to the whole forge diorama (its rip glowing on "mind"); a cut on "more" (picked
+      // on the frame's time) to the whole line of boards, its pools switching on, as the wide pulls back slowly
       const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
-      const u1 = minJerk(seg(t, T.thats - L_CUT_LEAD, T.mind));
-      const u2 = minJerk(seg(t, T.mind, T.tictactoe - L_END_BY));
-      const mid = pullBack(toW(L_START[k].pos), toW(L_START[k].tgt), toW(L_MID[k].pos), toW(L_MID[k].tgt), u1);
-      const end = pullBack(mid.pos, mid.tgt, L_END[k].pos, L_END[k].tgt, u2);
-      pos = end.pos;
-      tgt = end.tgt;
-      fov = lerp(lerp(L_START[k].fov, L_MID[k].fov, u1), L_END[k].fov, u2);
+      if (sub.frameT < T.more - L_WIDE_LEAD) {
+        const u1 = smooth(seg(t, T.thats - L_CUT_LEAD, T.more - L_WIDE_LEAD - L_MID_HOLD));
+        const mid = pullBack(toW(L_START[k].pos), toW(L_START[k].tgt), toW(L_MID[k].pos), toW(L_MID[k].tgt), u1);
+        pos = mid.pos;
+        tgt = mid.tgt;
+        fov = lerp(L_START[k].fov, L_MID[k].fov, u1);
+      } else {
+        const e = L_END[k];
+        const u2 = minJerk(seg(t, T.more - L_WIDE_LEAD, T.tictactoe - L_END_BY));
+        const wide = pullBack(e.tgt.clone().lerp(e.pos, L_WIDE_IN), e.tgt, e.pos, e.tgt, u2);
+        pos = wide.pos;
+        tgt = wide.tgt;
+        fov = e.fov;
+      }
       focus = pos.distanceTo(tgt);
     } else {
       const rung = shot === 'T' ? LADDER.ttt : shot === 'C' ? LADDER.chess : shot === 'F' ? LADDER.fog : LADDER.edge;
@@ -352,7 +367,7 @@ const section: CinemaSection = {
     if (shot === 'L') {
       S.forge.glow(cin, 0.8);
       const m = at(S.forge.anchor('rip'));
-      readout(cin, P ? cin.W / 2 : m.x + 160, P ? m.y - 360 : m.y - 160, V2B.mind.label, V2B.mind.value, smooth(seg(t, T.mind - 0.1, T.mind + 0.25)) * (1 - smooth(seg(t, T.knows + 0.2, T.more + 0.2))), { color: '#9EC2FF', align: P ? 'center' : 'left', from: { x: m.x, y: m.y }, ring: 22 });
+      readout(cin, P ? cin.W / 2 : m.x + 160, P ? m.y - 360 : m.y - 160, V2B.mind.label, V2B.mind.value, smooth(seg(t, T.mind - 0.1, T.mind + 0.25)) * (t < T.more - L_WIDE_LEAD ? 1 : 0), { color: '#9EC2FF', align: P ? 'center' : 'left', from: { x: m.x, y: m.y }, ring: 22 });
       const a = smooth(seg(t, T.than, T.you1 + 0.2));
       readout(cin, cin.W / 2, P ? 300 : 150, V2B.title, V2B.titleSub, a, { align: 'center', k: 1.15 });
     }
