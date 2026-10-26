@@ -78,7 +78,9 @@ const B_CAM = {
   toP: { pos: new THREE.Vector3(-5.4, 7.6, -0.45), look: new THREE.Vector3(0.1, 0, -0.45), fov: 52 },
   /** portrait starts behind the pawn on the map's long axis, so its crane is a pull up and back, not a turn */
   fromP: new THREE.Vector3(-1.7, 1.5, 0.15),
-  crane: 2.4,
+  /** (r3, mv-cam-d) the crane's length (s): 3.0 uses the shot (it lands 0.2 s before the cut); 2.4 peaked at 62 / 75
+   *  px a frame (16:9 / 9:16) and then held */
+  crane: 3.0,
 };
 
 

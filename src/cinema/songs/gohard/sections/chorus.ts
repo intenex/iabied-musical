@@ -264,6 +264,10 @@ function spanAt(S: State, t: number): Span {
 // ---------------------------------------------------------------- cameras
 /** a camera kick on a hit (m): one eased dip that settles (stage-anim kick), never handheld noise */
 const CAM_KICK = 0.04;
+/** (r3, mv-cam-d) ch2: the dive after the agents through the burst far wall starts this long before "hard" (s) and lands
+ *  0.7 s after it, on the cut to verse 2. From 0.15 s before, the 8 m dive ran in 0.85 s at 53 / 80 px a frame
+ *  (16:9 / 9:16) */
+const VAULT_OUT_LEAD = 0.45;
 /** MOVES: where the camera looks at the start and the end of the four moves (one slow drift between them) */
 /** ch3's march: the camera follows the marching pawn's position averaged over TRACK_WIN s (TRACK_TAPS samples) */
 const TRACK_WIN = 1.2;
@@ -411,7 +415,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       if (v === 1) {
         // ch2: over the near wall as the walls rise; the agents rush the far wall; on "hard" it bursts and we follow them out
         const pos0 = P ? mix3(V3(3.2, 6.5, 12.5), V3(1.6, 9.8, 7.0), k) : mix3(V3(4.6, 3.6, 11.6), V3(2.2, 7.0, 7.8), k);
-        const out = smooth(seg(t, T.hard6 - 0.15, T.hard6 + 0.7));
+        const out = smooth(seg(t, T.hard6 - VAULT_OUT_LEAD, T.hard6 + 0.7));
         const pos = mix3(pos0, P ? V3(1.1, 3.4, 1.6) : V3(1.5, 2.4, 1.2), out);
         const tgt = mix3(V3(0.6, 0.4, -1.6), V3(BREACH_X, 0.9, -7.0), out);
         const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.025 };
