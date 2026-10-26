@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutBack, lerp, clamp01 } from '../../../kit/anim.ts';
+import { accent } from '../../../heroes/ps-talk.ts';
+import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { PS } from '../palette.ts';
@@ -11,10 +13,9 @@ import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { SegBuilder, LatticeLines, dimensionLine } from '../../../heroes/ps-lattice.ts';
 import { caption, readout } from './intro-hud.ts';
-import { tallyBoard, numeralKey, TALLY } from './v1-tally.ts';
+import { tallyBoard, tallyTimes, numeralKey, TALLY } from './v1-tally.ts';
 import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
 import { voiceWords } from './talk.ts';
-import { softHit } from './kick.ts';
 
 /**
  * VERSE 1 · 23.98 → pre's first word − 0.12 (≈44.08) · the ship measured, the
@@ -84,6 +85,9 @@ const TEMPLE_SCALE = 20 / 18;
 const FLEET_STEP = 4.6;
 /** S3 in 9:16: the tall frame pushes in on the row (lens, aim height above the water) */
 const S3_P = { fov: 14, aimY: 4.2 };
+/** S3 9:16: the zoom onto the row of canoes eases (min-jerk) from "Bigger" over the whole shot to the cut on
+ *  "how'd" (it was an in-out cubic over 1.1 s to "fleet": the ship doubled in size in 0.4 s, 57 px a frame) */
+const S3_P_ZOOM = { from: 'bigger3', to: 'howd' } as const;
 /** S3: the canoes drop in on these words of the line (the 4th/5th a beat after "ours") */
 const FLEET_WORDS = ['fleet', 'of', 'ours'] as const;
 const FLEET_EXTRA = [0.16, 0.32];
@@ -101,6 +105,18 @@ const S5_CAM = {
   l: { a: new THREE.Vector3(1.6, 1.3, 2.35), aimA: new THREE.Vector3(1.85, 1.1, -0.9), b: new THREE.Vector3(1.35, 1.45, 3.1), aimB: new THREE.Vector3(1.7, 1.05, -1.5), fov: 40 },
   p: { a: new THREE.Vector3(1.25, 2.05, 4.6), aimA: new THREE.Vector3(1.95, 1.0, -0.9), b: new THREE.Vector3(1.05, 2.15, 5.1), aimB: new THREE.Vector3(1.85, 0.95, -1.2), fov: 50 },
 };
+/** S5: his near hand (arm swing, rad: 0 hangs, + toward the board) rises to point at the board as the first
+ *  flag pops (`reachLead` s before "warriors", over `reach` s), climbs to `pointEnd` along the five flags and
+ *  ticks each off with a small dip as it pops (`tap` rad, eased over `tapRise` s: TALLY's pop times, v1-tally.ts); after
+ *  "sister" it relaxes to `relaxed` over `relax` s. (It was a 1.4 Hz sine tick switched on and off in one frame.) */
+const S5_ARM = { rest: 0.4, point: 1.12, pointEnd: 1.3, reachLead: 0.3, reach: 0.55, tap: 0.045, tapRise: 0.12, relaxed: 0.95, relax: 0.8 };
+/** S5: on "sister" his chin lifts toward her (rad), easing in `lead` s before the word and peaking `rise` s
+ *  later, then settling (accent(), heroes/ps-talk.ts; it was a hit() that jumped 0.15 rad in one frame) */
+const S5_SISTER_LIFT = { amt: 0.13, lead: 0.12, rise: 0.3 };
+/** S7: on "land" his head comes up as the shield lands (rad; eased the same way) */
+const S7_LAND_LIFT = { amt: 0.15, lead: 0.06, rise: 0.22 };
+/** S7: the camera's dip as the shield lands (m; accent(): no one-frame kick, no shake) */
+const S7_LAND_DIP = { amt: 0.02, lead: 0.03, rise: 0.1 };
 /** S5: the verdict stamps this long after "sand" ends */
 const VERDICT_LAG = 0.1;
 /** S6: the macro along the blade (the skeptic holds it up before the fire): blade glint sweep window */
@@ -230,17 +246,25 @@ const section: CinemaSection = {
     S.line.forEach((f, i) => f.pose({ ...FIGURE_POSES.idle, t, pos: SHORE.slots.line[i], face: LINE_FACE[i], lean: 0.02 * Math.sin(i * 2.1), show: onBeach ? 1 : 0 }));
     S.lookout.pose({ ...FIGURE_POSES.idle, t, pos: LOOKOUT_AT, face: 1, head: 0.04, arm: [0.2, 0.6], show: onBeach ? 1 : 0 });
     if (shot === 'S5') {
-      // counting: the near hand ticks off the glyphs; on "sister" his head turns to her (he faces her)
-      const tick = Math.sin(t * 9) * 0.5 + 0.5;
-      const count = seg(t, T.warriors, T.carryEnd);
-      S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, arm: [lerp(0.4, 1.3, count) + tick * 0.12 * (count > 0 && count < 1 ? 1 : 0), 0.4], head: -0.06 - hit(t, T.sister, 0.5) * 0.15, backArm: [0.15, 0.3] });
+      // counting: the near hand points at the board and ticks off each flag with a small dip as it pops; on "sister" his
+      // chin lifts to her (S5_ARM, S5_SISTER_LIFT)
+      const A = S5_ARM;
+      const reach = easeInOutCubic(seg(t, T.warriors - A.reachLead, T.warriors - A.reachLead + A.reach));
+      const along = smooth(seg(t, T.warriors, T.carryEnd));
+      const flags = tallyTimes(T).r1;
+      const taps = flags.reduce((a, f) => a + accent(t - (f - TALLY.lead - A.tapRise * 0.5), A.tapRise), 0);
+      const relax = smooth(seg(t, T.sister, T.sister + A.relax));
+      const point = lerp(A.point, A.pointEnd, along) - A.tap * Math.min(1.2, taps);
+      const arm0 = lerp(lerp(A.rest, point, reach), A.relaxed, relax);
+      const lift = accent(t - (T.sister - S5_SISTER_LIFT.lead), S5_SISTER_LIFT.rise) * S5_SISTER_LIFT.amt;
+      S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, arm: [arm0, 0.4], head: -0.06 - lift, backArm: [0.15, 0.3] });
     } else if (shot === 'S6') {
       const glintAt = seg(t, T.sharpen - 0.05, T.obsidianEnd + 0.15);
       // the shield set down behind him, out of the blade's way
       S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, backArmTo: S6_POSE.backArmTo, grip: S6_POSE.grip, arm: [0.2, 0.4], head: -0.1, glint: GLINT, glintAt, shieldPlant: 1, shieldAt: SKEPTIC_AT.clone().add(new THREE.Vector3(-0.7, 0, -0.4)) });
     } else if (shot === 'S7') {
       const plant = smooth(seg(t, T.meet - 0.1, T.land));
-      S.skeptic.pose({ ...FIGURE_POSES.plant, t, pos: S7_SKEPTIC, face: 1, lean: lerp(0.05, 0.22, plant) - smooth(seg(t, T.land + 0.1, T.landEnd + 0.3)) * 0.2, shieldPlant: plant, shieldAt: S7_SHIELD, backArm: [0.4 + plant * 0.4, 0.5], head: lerp(0, 0.1, plant) - hit(t, T.land, 0.6) * 0.15 });
+      S.skeptic.pose({ ...FIGURE_POSES.plant, t, pos: S7_SKEPTIC, face: 1, lean: lerp(0.05, 0.22, plant) - smooth(seg(t, T.land + 0.1, T.landEnd + 0.3)) * 0.2, shieldPlant: plant, shieldAt: S7_SHIELD, backArm: [0.4 + plant * 0.4, 0.5], head: lerp(0, 0.1, plant) - accent(t - (T.land - S7_LAND_LIFT.lead), S7_LAND_LIFT.rise) * S7_LAND_LIFT.amt });
     } else S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, show: 0 });
     S.board.set(t, T, onBeach && (shot === 'S5' || shot === 'S6' || shot === 'S7'));
     // while he counts, his firelit shadow would fall across the board (a face-like blot): keep the board clean
@@ -266,7 +290,7 @@ const section: CinemaSection = {
       if (P) {
         // the tall frame: in on the row of canoes, the hull's ends just in frame
         const row = shipToWorld(S, new THREE.Vector3(S.sternX + FLEET_STEP * 2.6, S3_P.aimY, COMPARE_Z));
-        const u = easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet));
+        const u = minJerk(seg(t, T[S3_P_ZOOM.from] - 0.12, T[S3_P_ZOOM.to] - 0.08));
         cin.shot(pos, aim.lerp(row, u), { fov: lerp(S2_FOV.p, S3_P.fov, u), aperture: 0.05, focus: pos.distanceTo(row) });
       } else cin.shot(pos, aim, { fov: lerp(S2_FOV[k], c.fov, easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet))), aperture: 0.05, focus: pos.distanceTo(aim) });
     } else if (shot === 'S4') {
@@ -292,8 +316,9 @@ const section: CinemaSection = {
       cin.shot(pos, mid, { fov: c.fov, aperture: 0.0035, focus: pos.distanceTo(mid) });
     } else {
       const c = S7_CAM[k];
-      const kick = softHit(t, T.land, 0.15);
-      const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * 0.02, 0)).add(shake(t, kick * 0.01, 13));
+      // the shield lands: one small dip that eases in and settles (S7_LAND_DIP)
+      const kick = accent(t - (T.land - S7_LAND_DIP.lead), S7_LAND_DIP.rise);
+      const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * S7_LAND_DIP.amt, 0));
       const focus = pos.distanceTo(S7_SHIELD.clone().setY(0.4));
       cin.shot(pos, c.aim, { fov: S7_FOV[k], aperture: 0.006, focus });
     }

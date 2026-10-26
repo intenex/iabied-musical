@@ -8,8 +8,11 @@
  *     by how open that vowel is (a, o wide; e middling; i, u small), holds through a held note with a slow
  *     breath of variation, and closes between syllables and at the end of each word; a short box filter
  *     rounds every corner, so it never snaps;
- *   - the HEAD: a small nod settling on each word (content words more than "the", "a"), the head lifting a
+ *   - the HEAD: a small nod on each word (content words more than "the", "a"), the head lifting a
  *     little through each phrase and settling after it (sung lines lift the chin), and never a metronome;
+ *     each nod eases in a beat ahead of its word, peaks on the vowel and settles (accent(): it starts with
+ *     no speed, so the head never twitches on a word's first frame, as it did with a kick that started at
+ *     full speed: mv-08e, 2026-10-26);
  *   - the BREATH: an inhale just before each phrase (the chest rises), let out as he sings;
  *   - the BLINKS: at irregular, natural intervals, and on the start of a phrase now and then.
  * Calm beats busy: every amplitude is small, the figures are paper.
@@ -43,11 +46,15 @@ interface Phrase {
 export const TALK = {
   /** the jaw's swing for a fully open vowel (rad; the hinge is in front of the ear: ~2 cm at the lips) */
   jawOpen: 0.22,
-  /** the nod on a stressed word (rad) and how fast it settles (s) */
+  /** the nod on a stressed word (rad); it starts `nodLead` s before the word and peaks `nodRise` s later
+   *  (accent(): eased in from rest, settling over ~3 x nodRise) */
   nod: 0.035,
-  nodTau: 0.13,
-  /** the hands' beat: how fast it settles (s) and its size on the near arm (rad at the shoulder, the elbow) */
-  beatTau: 0.2,
+  nodLead: 0.1,
+  nodRise: 0.22,
+  /** the hands' beat: when it starts before the word and how long it takes to peak (s; it trails the head),
+   *  and its size on the near arm (rad at the shoulder, the elbow) */
+  beatLead: 0.06,
+  beatRise: 0.3,
   beatArm: [0.05, 0.07] as [number, number],
   /** the chin lifting through a phrase (rad) */
   lift: 0.03,
@@ -71,6 +78,15 @@ const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
+
+/** an accent's envelope, x s after it starts: 0 with no speed at x = 0, eases up to 1 at x = rise, then
+ *  settles (u^2 e^(2(1-u)): 0.54 at 2 x rise, 0.17 at 3 x, 0.04 at 4 x). For nods, beats and any gesture
+ *  keyed to a word (never a hit() that starts at full: that pops in one frame). */
+export function accent(x: number, rise: number) {
+  if (x <= 0) return 0;
+  const u = x / rise;
+  return u * u * Math.exp(2 * (1 - u));
+}
 
 const FUNCTION_WORDS = new Set(
   "a an the and or but if then of to in on at by for with from as is are was were be it it's its i i'm i'd you you're your we we'll our they they'd their them he his she her me my us so do don't can't not no what how that this there there's".split(
@@ -158,11 +174,10 @@ export class VoiceTrack {
   head(t: number) {
     let nod = 0;
     for (const w of this.words) {
-      const x = t - w.t0 + 0.05;
+      const x = t - w.t0 + TALK.nodLead;
       if (x <= 0) break;
-      if (x > 1.2) continue;
-      const u = x / TALK.nodTau;
-      nod += w.stress * u * Math.exp(1 - u);
+      if (x > TALK.nodRise * 7) continue;
+      nod += w.stress * accent(x, TALK.nodRise);
     }
     nod = Math.tanh(nod * 0.8) * TALK.nod;
     let lift = 0;
@@ -177,11 +192,10 @@ export class VoiceTrack {
   gesture(t: number) {
     let g = 0;
     for (const w of this.words) {
-      const x = t - w.t0 + 0.02;
+      const x = t - w.t0 + TALK.beatLead;
       if (x <= 0) break;
-      if (x > 1.6) continue;
-      const u = x / TALK.beatTau;
-      g += (w.stress > 0.5 ? w.stress : 0) * u * Math.exp(1 - u);
+      if (x > TALK.beatRise * 7) continue;
+      g += (w.stress > 0.5 ? w.stress : 0) * accent(x, TALK.beatRise);
     }
     return Math.tanh(g * 0.7);
   }

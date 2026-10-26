@@ -54,11 +54,7 @@ export function tallyBoard(cin: Cinema) {
   const row1 = Array.from({ length: 5 }, (_, i) => glyphCard(cin, 'flag', 100 + i));
   const row2 = [glyphCard(cin, 'feather', 120), glyphCard(cin, 'feather', 121), ...Array.from({ length: 10 }, (_, i) => glyphCard(cin, 'flag', 130 + i))];
   for (const g of [...row1, ...row2]) group.add(g.root);
-  /** when each glyph pops (filled in by set from the word times) */
-  const times = (T: V1Times) => ({
-    r1: [T.warriors, T.warriors + 0.42, T.could - 0.1, T.could + 0.12, T.carry],
-    r2: [T.we, T.we + 0.14, ...Array.from({ length: 10 }, (_, i) => T.more + (i * (T.sand - 0.12 - T.more)) / 9)],
-  });
+  const times = tallyTimes;
   const pos = (row: 1 | 2, i: number) => {
     const R = row === 1 ? TALLY.row1 : TALLY.row2;
     // feathers are narrower than flags: the second row packs them a little tighter
@@ -95,6 +91,12 @@ export function tallyBoard(cin: Cinema) {
     },
   };
 }
+
+/** when each glyph pops (each starts TALLY.lead s before its time; the skeptic's hand taps on row 1's, v1.ts) */
+export const tallyTimes = (T: V1Times) => ({
+  r1: [T.warriors, T.warriors + 0.42, T.could - 0.1, T.could + 0.12, T.carry],
+  r2: [T.we, T.we + 0.14, ...Array.from({ length: 10 }, (_, i) => T.more + (i * (T.sand - 0.12 - T.more)) / 9)],
+});
 
 /** the key: a dot = 1, a flag = 20, a feather = 400, drawn as little codex icons */
 export function numeralKey(cin: Cinema, x: number, y: number, a: number, k: number) {
