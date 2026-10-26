@@ -47,6 +47,10 @@ const S3_STICKER_AIM = 0.55;
  *  long before its first word) prints light: the next shot may be dark (ch1 → space), and the paper scrim glowed */
 const HANDOFF_LEAD = 0.12;
 const S3_CREEP = 0.08;
+/** the closes' creeps (S3's REW key, S4's displays) ease in and out over their shots (minJerk), so each starts and rests on
+ *  its cuts (the user's camera direction: hold still, or one slow eased move that rests; mv-1213: they crept a steady
+ *  ~1 px a frame into and out of the cuts); `(u) => u` is the old steady creep */
+const CREEP_EASE: (u: number) => number = minJerk;
 /** S4: the desk (a slow truck from x0 to x1 between the cuts on "want" and "other"); height, distance, look height;
  *  the close on each copier's display (lcd offset from it, fov) */
 const S4_CAM = { l: { x0: -0.95, x1: -0.4, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, fov: 42, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -1.05, x1: -0.5, y: 1.0, z: 0.9, ty: 0.06, tz: -0.12, fov: 60, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
@@ -235,7 +239,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const tgt = close ? S.deck.anchor('keys') : P === 'p' ? win.clone().lerp(S.deck.anchor('stickerRest'), S3_STICKER_AIM) : win;
       const pos = PLACE.deck.clone().add(close ? C.close : C.wide);
       if (!close) pos.x += tgt.x - win.x;
-      if (close) pos.lerp(tgt, S3_CREEP * seg(t, T.doovers - S3_CUT_LEAD, T.l3));
+      if (close) pos.lerp(tgt, S3_CREEP * CREEP_EASE(seg(t, T.doovers - S3_CUT_LEAD, T.l3)));
       cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
     } else if (shot === 'S4') {
       const C = S4_CAM[P];
@@ -247,7 +251,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
         const lcd = ft < cutA ? S.copierL.lcdWorld() : S.copierR.lcdWorld();
         tgt = lcd;
         pos = lcd.clone().add(C.lcd);
-        pos.lerp(tgt, S4_CREEP * (ft < cutA ? seg(t, T.l3 - 0.08, cutA) : seg(t, cutB, T.ft)));
+        pos.lerp(tgt, S4_CREEP * CREEP_EASE(ft < cutA ? seg(t, T.l3 - 0.08, cutA) : seg(t, cutB, T.ft)));
         fov = C.lcdFov;
       } else {
         // the desk: the pile of copies, the red line ahead; one slow truck toward the line

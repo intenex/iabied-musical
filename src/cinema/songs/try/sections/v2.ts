@@ -117,9 +117,10 @@ const PATCH_CAM = { tilt: 0.98, tilt2: 0.92, dy: 0.6, aperture: 0.5, apertureP: 
 // (9:16 sees the TRIES counter far up the page: a smaller aperture, or its blur shows as stepped copies)
 // (fx, fz: the focus point, page cm: the patch's centre on the card's front, a little above the paper)
 /** S2–S5 cuts: out to the wide this long before the flip, back in on the report this long after it (the flip takes
- *  0.77 s), and every held framing creeps in by `creep` of its distance; Viking's cut back for the gang's line lands
- *  `home` s before "round" */
-const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06 };
+ *  0.77 s), and every held framing creeps in by `creep` of its distance (eased: v2-cam.ts `push`); Viking's cut back for
+ *  the gang's line lands `home` s before "round"; a patch shot shorter than `hold` s holds still (an eased creep squeezed
+ *  into 0.27 s was a bump, ~11 px a frame in 9:16; mv-1213) */
+const ROW_CUT = { wide: 0.18, back: 0.85, creep: 0.05, home: 0.06, hold: 0.6 };
 /** S8's cut back out to the whole page lands this long before "knows"; its held framings creep by `creep` */
 const END_CUT = { all: 0.3, creep: 0.04 };
 /** S1: the space caption fades in this long after "Once" (the chorus's last line has risen away by then) */
@@ -509,7 +510,7 @@ function rowCam(ctx: SectionCtx, s: St, t: number, ft: number, i: number): View 
   const wide = frame(page, cin, 0.5, y + 0.6 + py, P ? 22 : 30, 11, { ...o, tilt: 0.72, yaw: 0.4 });
   const cutWide = f - ROW_CUT.wide, cutBack = f + ROW_CUT.back;
   // (a patch shot too short for a drift just holds)
-  if (ft < cutWide) return cutWide - a0 < 0.6 ? push(patch2, t, a0, cutWide, ROW_CUT.creep) : blend(patch, patch2, t, a0, cutWide);
+  if (ft < cutWide) return cutWide - a0 < ROW_CUT.hold ? patch2 : blend(patch, patch2, t, a0, cutWide);
   if (ft < cutBack) return push(wide, t, cutWide, cutBack, ROW_CUT.creep);
   if (i === 3) {
     // Viking: landscape: both halves (Earth, the line, the antenna). Portrait: Earth and the tag, then pan with the
