@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
 import { GdBook, bookGrade } from '../../../heroes/gd-book.ts';
 import { GdFigure } from '../../../heroes/gd-figures.ts';
-import { seg } from '../../../kit/anim.ts';
+import { seg, smooth } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { CH1 } from '../copy.ts';
 import { TownPlate } from './a-town.ts';
@@ -58,6 +58,11 @@ const GESTURE = { lead: 0.1, dur: 0.7 };
 const TURN1_LEAD = 0.15;
 const TURN2_LEAD = 0.3;
 const TURN_D = 0.62;
+/** the leaf is thin paper (gd-book update's `through`): around each of the two turns (eased in and out over `ramp` s)
+ *  the candle shines through its far face and the shadows lift to `shadow` of full (mv-flash, photosensitivity: the
+ *  wide for turn 1 sits between two cuts 0.9 s apart, and the leaf's dark face and landing shadow on top of them made
+ *  3.5 flashes a second in the frame's centre, 51.7-52.7) */
+const TURN_THIN = { through: 0.8, shadow: 0.25, ramp: 0.25 };
 /** the dream's washes bloom over this long from "feed" and "cure" */
 const BLOOM = 0.9;
 /** the camera (page cm; w = cm across the frame's width, wP in 9:16) */
@@ -158,7 +163,10 @@ const section: CinemaSection = {
     const { T, book } = st;
     const t = sub.t;
     const { cin } = ctx;
-    book.update(t);
+    const R = TURN_THIN.ramp, around = (a: number) => smooth(seg(t, a - R, a)) * (1 - smooth(seg(t, a + TURN_D, a + TURN_D + R)));
+    const thin = Math.max(around(st.turn1), around(st.turn2));
+    book.update(t, { through: TURN_THIN.through * thin });
+    book.light.candle.shadow.intensity = 1 - (1 - TURN_THIN.shadow) * thin;
     // a pop-up book folds flat as its leaf turns: the town's folds and figures go down before the leaf lands on them
     const fold = 1 - minJerk(seg(t, st.turn1 - 0.15, st.turn1 + TURN_D * 0.55));
     st.town.update(t, { raise: fold });

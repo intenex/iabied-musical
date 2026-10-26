@@ -941,7 +941,11 @@ const LEAF_GLOW = 0.32;
 // (update's `through`, opt-in, e.g. a fast riffle; mv-flash 2026-10-26: paper's real translucency on a turning leaf.
 // The face turned away from the candle glows with the light passing through it, `through` x how squarely the other
 // face meets the candle (x the candle's level), so a leaf standing between the lens and the page is warm paper, never
-// a dark slab that strobes against the lit spread as leaf after leaf goes by.)
+// a dark slab that strobes against the lit spread as leaf after leaf goes by. As the leaf passes edge-on to the flame,
+// just before it lands, neither face meets the candle: LEAF_GRAZE (x through) keeps it softly lit there, within
+// GRAZE_BAND of edge-on, as a flame of real size and the paper's scatter do.)
+const LEAF_GRAZE = 0.9;
+const GRAZE_BAND = 0.35;
 
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
@@ -1597,9 +1601,10 @@ export class GdBook {
       // face away from the candle is lit through by the light falling on the other face
       const th = Math.PI * (fwd ? sh.u : 1 - sh.u);
       const cd = LIGHT.candleAt.clone().normalize();
-      const lit = (o.through ?? 0) * (o.candle ?? 1) * (-Math.sin(th) * cd.x + Math.cos(th) * cd.y);
-      (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + Math.max(0, -lit);
-      (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + Math.max(0, lit);
+      const g = (o.through ?? 0) * (o.candle ?? 1), d = -Math.sin(th) * cd.x + Math.cos(th) * cd.y;
+      const graze = LEAF_GRAZE * Math.max(0, 1 - Math.abs(d) / GRAZE_BAND);
+      (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, -d) + graze);
+      (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, d) + graze);
       this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
       this.leafState = { from: A, to: B, u: sh.u, fwd };
       this.shownSpread = null;

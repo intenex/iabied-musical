@@ -43,7 +43,7 @@ export const CANDLE = { final: 0.72, plate: 1.0, late: 0.72 };
  *  out over `ramp` s) the candle shines through each leaf's far face (gd-book update's `through`) and the shadows lift
  *  to `shadow` of full, so leaf after leaf no longer strobes dark against the lit spread (mv-flash: 3.5 flashes a
  *  second in the 16:9 top-left on "You didn't fail") */
-export const RIFFLE_THIN = { through: 1.0, shadow: 0.45, ramp: 0.3 };
+export const RIFFLE_THIN = { through: 0.8, shadow: 0.45, ramp: 0.3 };
 
 export interface Turns {
   land: number;

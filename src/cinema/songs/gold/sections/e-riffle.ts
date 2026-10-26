@@ -16,8 +16,11 @@ import { furniture, printedDial, toneRect } from './e-art.ts';
 
 // ---------------------------------------------------------------- tweakables (s)
 /** the riffle starts this long before "didn't"; one leaf every `step` s, each turning in `dur` s; `leaves` turns in all
- *  (the trials, then the leaf onto the dials spread) */
-export const RIFFLE = { lead: -0.05, step: 0.42, dur: 0.44, leaves: 6 };
+ *  (the trials, then the leaf onto the dials spread). mv-flash (photosensitivity): was a leaf every 0.42 s, each
+ *  flicking dark across the lit spread, 3.5 flashes a second; now 0.55 s, each leaf landing as the next lifts (dur =
+ *  step: no leaf snaps down early), with the paper lit through (e-book.ts RIFFLE_THIN); the dials leaf lands by 210.0,
+ *  before "You were never close" */
+export const RIFFLE = { lead: -0.05, step: 0.55, dur: 0.55, leaves: 6 };
 /** the riffle pages' canvas resolution (px per cm): low, they are only seen turning */
 const PX = 54;
 
