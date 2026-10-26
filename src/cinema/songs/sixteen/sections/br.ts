@@ -18,7 +18,8 @@ import { SeedBraids } from './br-seeds.ts';
 import { AnswerStack } from './br-answers.ts';
 import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } from './br-props.ts';
 import { caption, clockChip, tag, logSees } from './br-hud.ts';
-import { drawCaption } from '../../../heroes/sh-caption.ts';
+import { gradND } from './v2-hud.ts';
+import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 
 /**
  * BRIDGE · ≈178.65–202.36 · THE SEEDS (builder E). Whispered, over a heartbeat
@@ -116,8 +117,34 @@ const S8_PULL = 0.25;
 const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
 const DARKROOM_AT = { pos: V(HALL.slots.darkroom.pos.x - 0.9, 0, 2.38), yaw: Math.PI };
-/** captions: in this long after their word, fading out over the last CAP.fade s of the shot */
-const CAP = { in: 0.15, fade: 0.35 };
+/** the tags (the seed, the Riemann box) and THE LOG SEES: in after their word, fading out over the last CAP.fade s of the shot */
+const CAP = { fade: 0.35 };
+/**
+ * THE CAPTIONS, one track across the cuts (round 3: each used to live and die with its own shot and was fully readable
+ * for only 0.3–1.1 s). Each comes in on its sung word (`at`: a BrTimes key, a word found by its line's text) and holds
+ * until the next one's word: it fades out over CAPS_FADE.out just before that word, and the next fades in over
+ * CAPS_FADE.in from it; the last fades out as the bridge ends. `box`: 'top' (the house band) or 'seeds' (S3's box, clear
+ * of THE LOG SEES). Words: copy.ts BR (kept short enough to read in each window: ≈ 0.25 s a word + 0.5 s).
+ *   answers  "Tomorrow" → "So"        S1 (the door) and S2 (the sheets)      ≈ 4.7 s fully legible
+ *   seeds    "So" → "training"        S3 (the braids) into S4                ≈ 2.8 s
+ *   grow     "training" → "and"       S4 (the developer) into S5             ≈ 3.2 s
+ *   proofs   "and" (… be proud) → "Not"  S5 (the proofs) into S6             ≈ 2.4 s
+ *   riemann  "Not" → "Connect"        S6 (the line) and S7 (the calendar)    ≈ 3.9 s
+ *   ship     "Connect" → the end      S8 (the plug) and S8b (the tile)       ≈ 3.2 s
+ */
+const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: () => string }[] = [
+  { id: 'answers', at: 'tomorrow', box: 'top', text: () => BR.captionAnswers },
+  { id: 'seeds', at: 'so', box: 'seeds', text: () => BR.captionSeeds },
+  { id: 'grow', at: 'training', box: 'top', text: () => BR.captionGrow },
+  { id: 'proofs', at: 'proofsAnd', box: 'top', text: () => BR.captionProofs },
+  { id: 'riemann', at: 'not', box: 'top', text: () => `${BR.captionRiemann} ${BR.captionReal}` },
+  { id: 'ship', at: 'connect', box: 'top', text: () => BR.captionShip },
+];
+const CAPS_FADE = { in: 0.25, out: 0.2 };
+/** S6: the RIEMANN: NOT SOLVED label sits this far left of the stopped pen (design px), and this far below it */
+const RIEMANN_TAG = { dx: { l: 120, p: 60 }, dy: 0 };
+/** S2: the read-along sits low over the pale sheets (the caption holds the top band from S1): a grad ND under it */
+const S2_ND = { from: 0.6, alpha: 0.62 };
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 
@@ -362,30 +389,40 @@ const section: CinemaSection = {
     const out = (t1: number) => 1 - seg(t, t1 - CAP.fade, t1);
     // the night clock, in the hall shots
     if (shot.id === 's1' || shot.id === 's3' || shot.id === 's6') clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/br/clock');
-    if (shot.id === 's2') caption(cin, BR.captionAnswers, seg(t, T.answers + CAP.in, T.answers + CAP.in + 0.3) * out(shot.t1), 'bottom', 'sixteen/br/cap-answers');
+    // S2's read-along is low over the pale sheets: a grad ND under it (drawn before the captions)
+    if (shot.id === 's2') gradND(cin, S2_ND);
+    // the captions: one track across the cuts (CAPS)
+    CAPS.forEach((c, i) => {
+      const t0 = T[c.at];
+      const t1 = i + 1 < CAPS.length ? T[CAPS[i + 1].at] : T.end;
+      const a = seg(t, t0, t0 + CAPS_FADE.in) * (1 - seg(t, t1 - CAPS_FADE.out, t1));
+      if (a <= 0.01) return;
+      const P = cin.portrait;
+      // (balanced line breaks: no lone word on a caption's last line)
+      if (c.box === 'seeds') drawCaption(cin, c.text(), { id: `sixteen/br/cap-${c.id}`, a, x: P ? 0.5 : 0.4, y: P ? 0.22 : 0.13, w: P ? 0.88 : 0.5, frame: 22, balance: true });
+      else caption(cin, c.text(), a, 'top', `sixteen/br/cap-${c.id}`, { balance: true });
+    });
     if (shot.id === 's3') {
       const b = st.braids.bead((S3_TAG.braid * BRAIDS.per + S3_TAG.stream) * st.braids.steps + S3_TAG.step);
       tag(cin, cin.project(b), BR.seedTag, seg(t, T.seed, T.seed + 0.3) * out(shot.t1), 'sixteen/br/seed-tag');
       // THE LOG SEES at the top right; the caption beside it (16:9) or under it (9:16), never over it
       const P = cin.portrait;
       logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 600 : 420, y: P ? 0.1 : undefined });
-      drawCaption(cin, BR.captionSeeds, { id: 'sixteen/br/cap-seeds', a: seg(t, T.answer, T.answer + 0.3) * out(shot.t1), x: P ? 0.5 : 0.4, y: P ? 0.22 : 0.13, w: P ? 0.88 : 0.5, frame: 22 });
     }
-    if (shot.id === 's4') caption(cin, BR.captionGrow, seg(t, T.grow + CAP.in, T.grow + CAP.in + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-grow');
-    if (shot.id === 's5') caption(cin, BR.captionProofs, seg(t, T.proud - 0.2, T.proud + 0.1) * out(shot.t1), 'top', 'sixteen/br/cap-proofs');
     if (shot.id === 's6') {
-      const box = cin.project(st.line.boxWorld());
-      tag(cin, box, BR.riemann, seg(t, T.not, T.not + 0.25) * out(shot.t1), 'sixteen/br/riemann', SH.gold, -1);
-      caption(cin, `${BR.captionRiemann} ${BR.captionReal}`, seg(t, T.now, T.now + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-riemann');
+      // the label hangs beside the pen where it stopped, below the caption band (round 3: on the Q.E.D. box at the
+      // frame's top edge it sat on the caption)
+      const pen = cin.project(st.line.penWorld());
+      const P = cin.portrait;
+      if (pen.visible) drawTag(cin, BR.riemann, pen.x - (P ? RIEMANN_TAG.dx.p : RIEMANN_TAG.dx.l), pen.y + RIEMANN_TAG.dy, { id: 'sixteen/br/riemann', a: seg(t, T.not, T.not + 0.25) * out(shot.t1), tx: pen.x, ty: pen.y, color: SH.gold, align: 'right' });
     }
-    if (shot.id === 's8b') caption(cin, BR.captionShip, seg(t, shot.t0 + S8B.flip + 0.2, shot.t0 + S8B.flip + 0.5), 'top', 'sixteen/br/cap-ship');
   },
 
   lyrics(ctx, t): LyricLook {
     const st = ST.get(ctx);
     const shot = st ? shotAt(st.T, t).id : 's1';
-    // the read-along keeps the low band; S2 (sheets low in frame) and S7 (calendar low) lift it
-    const place = shot === 's2' ? (ctx.cin.portrait ? 0.2 : 0.16) : shot === 's7' ? 0.86 : 'low';
+    // the read-along keeps the low band (the captions hold the top one; S2 has a grad ND under it); S7 (calendar low) lifts it
+    const place = shot === 's7' ? 0.86 : 'low';
     // over the bright green tiles of S8b, Sable's light would vanish: the line takes dark ink on a pale scrim
     if (shot === 's8b') return { ...WHISPER, voices: { ...WHISPER.voices, lead: { font: 'serif', theme: 'paper', scale: 0.9 } }, place, pulse: 0 };
     return { ...WHISPER, place, pulse: 0.35 };

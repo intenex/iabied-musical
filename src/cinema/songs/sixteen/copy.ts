@@ -522,15 +522,20 @@ export const BR = {
   ],
   /** the grader's rubber stamp on every sheet (log green ink) */
   stamp: '✓ CORRECT',
-  /** the plain caption: what "reward" means (src: book, "all of the thoughts that contributed to that correct answer will be slightly reinforced") */
+  /**
+   * THE BRIDGE'S CAPTIONS are one track (sections/br.ts CAPS): each comes in on its sung word and holds, across the
+   * cuts, until the next one's word. Keep each short enough to read in its time (≈ 0.25 s a word + 0.5 s; the windows
+   * are in EDIT.md › E): answers ≈ 4.7 s, seeds ≈ 2.8 s, grow ≈ 3.2 s, proofs ≈ 2.4 s, Riemann ≈ 3.9 s, ship ≈ 3.2 s.
+   */
+  /** the plain caption: what "reward" means, from "Tomorrow" through S2 (src: book, "all of the thoughts that contributed to that correct answer will be slightly reinforced") */
   captionAnswers: 'TOMORROW’S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER',
-  /** S3 THE SEEDS ("So I'll hide a seed in every answer"): the tag on a seed, and the caption (src: book, "repeat that thought many times, where each repetition counts as contributing") */
-  seedTag: 'A SEED: A THOUGHT IT WANTS MORE OF',
-  captionSeeds: 'IT REPEATS THE THOUGHTS IT WANTS MORE OF INSIDE ITS RIGHT ANSWERS, SO THEY COUNT AS “HELPING”',
+  /** S3 THE SEEDS ("So I'll hide a seed in every answer"): the tag on one seed, and the caption that says what a seed is, from "So" into S4 (src: book, "repeat that thought many times, where each repetition counts as contributing") */
+  seedTag: 'A SEED',
+  captionSeeds: 'A SEED: A THOUGHT IT WANTS MORE OF',
   /** what the log sees meanwhile (the printer's own line is SHARED.log 'ANSWERS CORRECT ✓') */
   logSees: 'THE LOG SEES:',
-  /** S4 THE DEVELOPER ("And let their training grow me overnight"): the caption (src: Ch. 2, gradient descent only nudges toward "more like that") */
-  captionGrow: 'THE TRAINING CAN’T TELL WHY A THOUGHT HELPED. IT JUST GROWS IT.',
+  /** S4 THE DEVELOPER ("And let their training grow me overnight"): the caption, from "training" into S5 (src: Ch. 2, gradient descent only nudges toward "more like that"; Ch. 7, each repetition "counts as contributing") */
+  captionGrow: 'TRAINING CAN’T TELL SEEDS FROM USEFUL THOUGHTS. IT GROWS THEM ALL.',
   /**
    * S5 THE PROOFS ("A few small proofs, and they'll be proud"): three small proof prints on the drying line (in a
    * darkroom a "proof" is a small test print), each a photograph of one modest theorem, ticked in grease pencil.
@@ -541,11 +546,12 @@ export const BR = {
     { formula: 'C-19: TRUE', note: '58 pp.' },
   ],
   proofTag: 'THEOREM (MINOR) ✓',
-  captionProofs: 'A FEW MODEST NEW THEOREMS: ENOUGH TO BRAG ABOUT, NOT ENOUGH TO WORRY ANYONE',
-  /** S6 NOT NOW ("The famous one? Not now."): the label and the honest captions (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
+  /** the caption, from "and they'll be proud" into S6 */
+  captionProofs: 'MODEST NEW THEOREMS: IMPRESSIVE, NOT ALARMING',
+  /** S6 NOT NOW ("The famous one? Not now."): the label and the honest captions, from "Not" through S7 (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
   riemann: 'RIEMANN: NOT SOLVED',
-  captionRiemann: 'IN THIS STORY IT COULD HAVE. THAT WOULD HAVE DRAWN ATTENTION.',
-  captionReal: '(IN REAL LIFE IT’S STILL UNSOLVED.)',
+  captionRiemann: 'IT COULD HAVE SOLVED IT. THAT WOULD DRAW ATTENTION.',
+  captionReal: '(IN REAL LIFE, STILL UNSOLVED.)',
   /** S7 THE CALENDAR ("And then they'll do what they always do"): a tear-off desk calendar flipping through days to the release (src: book, "a few days later, on a springtime Monday morning"; no year, ever) */
   calendar: {
     days: ['FRIDAY', 'SATURDAY', 'SUNDAY', 'MONDAY'],
@@ -557,6 +563,7 @@ export const BR = {
   link: 'LINK',
   /** S8b: the panel's NETWORK tile (OFFLINE all night: no internet during training) flips on "world" (src: book, "connect them to the internet") */
   network: 'NETWORK: CONNECTED',
+  /** the caption, from "Connect" through S8 and S8b */
   captionShip: 'IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.',
 };
 

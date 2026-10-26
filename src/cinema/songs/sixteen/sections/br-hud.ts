@@ -33,10 +33,10 @@ export type Band = 'top' | 'bottom';
  * A plain caption in the film's house look (heroes/sh-caption.ts: a strip of film base with sprocket holes and
  * edge-print words), centred in a band at the top or bottom. `a` 0..1 fades it. Returns the strip's box.
  */
-export function caption(cin: Cinema, text: string, a: number, band: Band, id: string, o: { y?: number; w?: number; frame?: number } = {}) {
+export function caption(cin: Cinema, text: string, a: number, band: Band, id: string, o: { y?: number; w?: number; frame?: number; balance?: boolean } = {}) {
   const P = cin.portrait;
   const y = o.y ?? (band === 'top' ? (P ? 0.15 : 0.13) : P ? 0.7 : 0.84);
-  return drawCaption(cin, text, { id, y, a, w: o.w, frame: o.frame ?? 22 });
+  return drawCaption(cin, text, { id, y, a, w: o.w, frame: o.frame ?? 22, balance: o.balance });
 }
 
 /** the night clock: a small chip at the top-left (RUN 08:00:00) */

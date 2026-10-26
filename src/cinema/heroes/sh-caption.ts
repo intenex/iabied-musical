@@ -78,6 +78,41 @@ export interface CaptionOpts extends Fade {
   size?: number;
   lines?: number;
   glow?: number;
+  /** break the words into lines of even length (no lone word on the last line): the narrowest text width that keeps
+   *  the same size and line count, centred in the strip */
+  balance?: boolean;
+}
+
+/** a word-wrap line count at width maxW, measured as kit/fit.ts wraps (real ink width) with c's current font */
+function linesAt(c: CanvasRenderingContext2D, words: string[], maxW: number) {
+  const ink = (t: string) => {
+    const m = c.measureText(t);
+    return Math.max(m.width, (m.actualBoundingBoxLeft ?? 0) + (m.actualBoundingBoxRight ?? m.width));
+  };
+  let n = 1;
+  let line = '';
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (!line || ink(next) <= maxW) line = next;
+    else {
+      n++;
+      line = w;
+    }
+  }
+  return n;
+}
+/** the narrowest width (≥ half of maxW) at which `text` still wraps into n lines in c's current font */
+function balancedWidth(c: CanvasRenderingContext2D, text: string, n: number, maxW: number) {
+  const words = text.split(/ +/).filter(Boolean);
+  let lo = maxW * 0.5;
+  let hi = maxW;
+  if (linesAt(c, words, lo) <= n) return lo;
+  for (let k = 0; k < 12; k++) {
+    const mid = (lo + hi) / 2;
+    if (linesAt(c, words, mid) <= n) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }
 
 function sprockets(c: CanvasRenderingContext2D, x: number, y: number, w: number, hw: number, hh: number, pitch: number) {
@@ -144,7 +179,18 @@ export function drawCaption(cin: Cinema, text: string, o: CaptionOpts) {
   c.fillText(SHARED.edge.run, x + 10, y + rail / 2);
   // the words
   c.fillStyle = CAPTION.edge;
-  const r = fitText(c, text, { x: x + 18, y: y + rail + 4, w: w - 36, h: textH }, { id: o.id, family: 'Inter Tight', weight: 750, maxSize: size, minSize: 18, upper: true, tracking: 0.02, maxLines: lines, lineHeight: 1.08, padding: 4, align: o.align ?? 'center' });
+  const fo = { id: o.id, family: 'Inter Tight', weight: 750, maxSize: size, minSize: 18, upper: true, tracking: 0.02, maxLines: lines, lineHeight: 1.08, padding: 4, align: o.align ?? 'center' } as const;
+  let r = fitText(c, text, { x: x + 18, y: y + rail + 4, w: w - 36, h: textH }, fo);
+  if (o.balance && r.lines.length > 1 && !r.overflow && !text.includes('\n')) {
+    // the same size, the narrowest width that keeps the line count: even lines, centred in the strip
+    const saved = c.font;
+    c.font = r.font;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${r.tracking}px`;
+    const bw = Math.ceil(balancedWidth(c, text.toUpperCase(), r.lines.length, w - 36 - 8)) + 8 + 2;
+    c.font = saved;
+    const rb = fitText(c, text, { x: x + 18 + (w - 36 - bw) / 2, y: y + rail + 4, w: bw, h: textH }, { ...fo, maxSize: r.size });
+    if (rb.size === r.size && rb.lines.length === r.lines.length && !rb.overflow) r = rb;
+  }
   drawFitted(c, r);
   c.restore();
   // a little glow on the words (edge print catches the light)
