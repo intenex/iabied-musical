@@ -7,12 +7,19 @@ px/frame; calm under ~25. Scratch (gitignored): `out/wt-mv-cam-d/out/camd/` (the
 helpers `camd-whole.sh <id> <tag>`, `camd-probe.sh <id> <tag> <from> <to>`, `camd-clips.sh <NN> <id> <slug> <list>`).
 
 ## RESUME HERE
-- 2026-10-26 06:40 UTC: **landed on main:** e13df53d (No. 16 v2 `CAM_SPAN`, `PASS_PUSH`, `DOWN_DROP`), 0e834e56 (No. 15
-  `R5_MOVE`); clip pairs `16-cam`, `15-cam`. **On the branch, probing:** No. 09 bonus B2's tilt (`B2_AIM`) and v3 A's
-  creep (`A_CREEP` 0), probe `out/camd/09b{L,P}.txt` (85.5-112). **Running:** No. 04 (`gohard-3d`) whole-film probe ->
-  `out/camd/04{L,P}.txt`. Next: check 09b, frames + clip `09-cam2` (106.5-111.5 L), land 09; then 04's list.
-- Lesson: an edit anywhere in the worktree reloads the render page and kills a render in flight (batch edits, then
-  render); probes survive reloads (they reopen).
+- 2026-10-26 06:45 UTC: **landed on main:** e13df53d (No. 16 v2 `CAM_SPAN`, `PASS_PUSH`, `DOWN_DROP`), 0e834e56 (No. 15
+  `R5_MOVE`), dfb58a18 (docs); clip pairs `16-cam`, `15-cam`. **WIP on `next-mv-cam-d` (tsc clean, probing):** No. 09
+  bonus B2's tilt (`bonus.ts` `B2_AIM.end` 0.62: one min-jerk tilt landing on the cut; at 0.5 the 9:16 end frame lost
+  the crown, only the trunk) and v3 A (`v3.ts` `A_CREEP` 0); No. 04 v2 map push (`MAP_PUSH_STOP` 0.65 from the cut),
+  racks (`RACKS_TRAVEL` 0.4, rests on the cut), v3-D (`v3-stack.ts` `STACK_PUSH_LEAD` 0.6), v3-E (`v3-want.ts`
+  `WANT_CRANE_END` 1.3, `WANT_SETTLE_PUSH` eased). Probes `out/camd/09d{L,P}.txt` (106-112), `04b{L,P}.txt` (93-140).
+- Next: read those probes; frames at 110.7 (09, both aspects) and 97.8 / 98.9 / 135.8 / 137.2 (04); clip pairs
+  `09-cam2` (106.8-111.6 L), `04-cam` (96.2-99.4 L) and `04-cam-v3` (133.4-139.0 L) with `out/camd/camd-clips.sh`
+  (never edit while it renders); land 09 and 04 as separate commits; EDIT.md rows, NN.md RESUME lines, NN.txt lines.
+  Then 04's other fast moves (P peaks: ch2 vault 78.9-83.4 80 px/f, v1 48.1-50.9 75, v3-B crane 127.4-130.6 75,
+  v1 50.9-53.7 61) and 09's (ch2 C crane 77.8-79.8 59 P ends 5; v1 S8 push starts 12 P on the cut).
+- Lesson: an edit anywhere in the worktree (or a rebase that changes files) reloads the render page and kills a render
+  in flight (batch edits, then render); probes survive reloads mid-run but not during their first page load.
 
 ## No. 16 I Don't Want to Be Alarmist (`alarm-3d`)
 Whole-film probe on main 33625c1e, both aspects: **no whips.** The 3-6 px/frame "kinks" in pairs are the film
