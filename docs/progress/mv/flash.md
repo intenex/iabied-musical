@@ -6,8 +6,8 @@ flash = two opposing changes of >= 0.10 relative luminance; limit 3 a second in 
 (main b139957c); after = `render/render.ts --from/--to` from the worktree.
 
 ## RESUME HERE
-- **All four films DONE and on main** (2026-10-26): No. 14 (f87b08c9), No. 09 (67df89ca), No. 17 and No. 15 (see
-  `git log --oneline origin/main -- docs/progress/mv/flash.md`). Every window the director listed is now under 3
+- **All four films DONE and on main** (2026-10-26): No. 14 (f87b08c9), No. 09 (67df89ca), No. 17 (2297f355),
+  No. 15 (22ae7ddd). Every window the director listed is now under 3
   flashes a second in both aspects (2.5 at most); the numbers are below. Clip pairs `out/review/mv/NN-flash*-{before,after}.mp4`.
 - **What flashed, and the fix pattern** (for the next film): a fluorescent strike's blinks on a lamp that fills the frame
   (No. 14: pc-room `softStrike`, one soft catch then a swell); rotating beacon beams sweeping the haze across the lens
