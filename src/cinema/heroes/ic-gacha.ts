@@ -31,6 +31,8 @@ import { blockFont } from './blocktype.ts';
  *     chase    marquee chase phase (bulbs light in a running pattern; pass t*k)
  *     spitT0   when the haywire spit starts (s); spitN capsules fly out of the chute
  *              in arcs, bounce on the floor (y = 0) and roll (default 0 = off)
+ *     spitReach  scales the spit's forward speed (1 = flung ~3 m/s toward the audience;
+ *              0.35 = they hop out and drop to the floor in front of the machine)
  *     flap     0..1 the chute's flap swings open (also driven by the spit)
  *   g.chuteMouth() -> world point at the chute's mouth (a capsule exits here, heading +z)
  *   g.anchors() -> world points { dial, crank, chute, globe, brand, tray }
@@ -54,6 +56,12 @@ export interface GachaText {
   /** the coin slot's little label (optional) */
   coin?: string;
 }
+
+/** haywire: the machine's shudder, the needle's jitter and the bulbs' stutter (amp: × the original 4-5 mm,
+ *  0.6°, 0.12 rad; rate: × the original 15-31 Hz, which changed every frame and read as a buzz, mv-05 round 3) */
+const SHUDDER = { amp: 0.45, rate: 0.35 };
+const NEEDLE_JITTER = { amp: 0.6, rate: 0.45 };
+const BULB_STUTTER_RATE = 0.4;
 
 export const GACHA = {
   plinthH: 0.06,
@@ -358,18 +366,20 @@ export class Gacha {
     })();
   }
 
-  pose(p: { t: number; crank?: number; churn?: number; haywire?: number; needle?: number; lit?: number; chase?: number; spitT0?: number; spitN?: number; flap?: number; dialGlow?: number }) {
+  pose(p: { t: number; crank?: number; churn?: number; haywire?: number; needle?: number; lit?: number; chase?: number; spitT0?: number; spitN?: number; spitReach?: number; flap?: number; dialGlow?: number }) {
     const G = GACHA;
     const t = p.t;
     const hw = Math.max(0, Math.min(1, p.haywire ?? 0));
     const churn = Math.max(0, Math.min(1, p.churn ?? 0));
     // the machine shudders when haywire
-    this.body.position.set(n1(t * 23, 1) * 0.004 * hw, Math.abs(n1(t * 31, 2)) * 0.005 * hw, n1(t * 19, 3) * 0.003 * hw);
-    this.body.rotation.set(n1(t * 17, 4) * 0.01 * hw, 0, n1(t * 21, 5) * 0.012 * hw);
+    const sa = SHUDDER.amp * hw;
+    const sr = SHUDDER.rate;
+    this.body.position.set(n1(t * 23 * sr, 1) * 0.004 * sa, Math.abs(n1(t * 31 * sr, 2)) * 0.005 * sa, n1(t * 19 * sr, 3) * 0.003 * sa);
+    this.body.rotation.set(n1(t * 17 * sr, 4) * 0.01 * sa, 0, n1(t * 21 * sr, 5) * 0.012 * sa);
     this.crank.rotation.z = -(p.crank ?? 0) * Math.PI * 2;
     const nd = Math.max(0, Math.min(1.05, p.needle ?? 0));
     // left stop = +sweep/2 (pointing up-left), right stop = -sweep/2
-    const jitter = hw * 0.12 * n1(t * 14, 6);
+    const jitter = hw * 0.12 * NEEDLE_JITTER.amp * n1(t * 14 * NEEDLE_JITTER.rate, 6);
     this.needle.rotation.z = G.sweep / 2 - nd * G.sweep + jitter;
     this.flap.rotation.x = -Math.max(p.flap ?? 0, 0) * 1.1;
     // marquee: a running chase, stuttering when haywire
@@ -378,7 +388,7 @@ export class Gacha {
     const col = new THREE.Color();
     for (let i = 0; i < this.bulbP.length; i++) {
       let b = lit * (0.55 + 0.45 * (0.5 + 0.5 * Math.cos((i / 3 - ch) * Math.PI * 2 / 2.5)));
-      if (hw > 0) b *= h1(i * 13 + Math.floor(t * 18)) > 0.45 * hw + 0.1 ? 1 : 0.05;
+      if (hw > 0) b *= h1(i * 13 + Math.floor(t * 18 * BULB_STUTTER_RATE)) > 0.45 * hw + 0.1 ? 1 : 0.05;
       col.setScalar(0.12 + b * 1.7);
       this.bulbs.setColorAt(i, col);
       const m = new THREE.Matrix4().makeTranslation(this.bulbP[i].x, this.bulbP[i].y, this.bulbP[i].z);
@@ -387,7 +397,7 @@ export class Gacha {
     this.bulbMat.emissiveIntensity = 1;
     this.bulbs.instanceColor!.needsUpdate = true;
     this.bulbs.instanceMatrix.needsUpdate = true;
-    this.brandMat.emissiveIntensity = lit * (hw > 0 ? (h1(Math.floor(t * 15)) > 0.3 ? 0.22 : 0.03) : 0.22);
+    this.brandMat.emissiveIntensity = lit * (hw > 0 ? (h1(Math.floor(t * 15 * BULB_STUTTER_RATE)) > 0.3 ? 0.22 : 0.03) : 0.22);
     if (this.dialMat) this.dialMat.emissiveIntensity = 0.12 * (p.dialGlow ?? 0);
     // the pile: it turns with the crank and churns; haywire throws capsules around inside
     const { top, bot } = this.caps[0];
@@ -451,7 +461,7 @@ export class Gacha {
       }
       const vx = (h1(i * 11) - 0.5) * 2.2;
       const vy = 0.4 + 1.3 * h1(i * 13);
-      const vz = 2.0 + 1.8 * h1(i * 17);
+      const vz = (2.0 + 1.8 * h1(i * 17)) * (p.spitReach ?? 1);
       const pos = ballistic(mouth, V(vx, vy, vz), a, this.capR);
       e.set(a * (6 + 6 * h1(i)), a * 3, a * (5 + 4 * h1(i * 2)));
       q.setFromEuler(e);

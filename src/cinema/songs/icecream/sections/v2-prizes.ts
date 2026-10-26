@@ -16,6 +16,11 @@ import { PROPS } from '../copy.ts';
  *   tongue · sugar · chili · feather (the peacock's souvenir) · pill
  */
 
+// ---------------------------------------------------------------- tweakables
+/** the loose packets come in on a slant: their outward speed (m/s, along each one's own direction from the
+ *  pedestal's middle), so each enters the top-down frame from its edge instead of falling through the lens */
+const RAIN_DRIFT = 0.9;
+
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -156,7 +161,9 @@ export class PacketRain {
       const fall = Math.max(0, at - t);
       const y = 0.0015 + i * 0.0011 + (4.9 * fall * fall * 0.35) / scale;
       const tumble = fall * 7;
-      p.group.position.set(x, y, z);
+      // tossed in from outside the frame on a slant (straight down, they fell through the top-down lens)
+      const out = (RAIN_DRIFT * fall) / scale;
+      p.group.position.set(x + Math.cos(a) * out, y, z + Math.sin(a) * out);
       p.group.rotation.set(-Math.PI / 2 + tumble * 0.7, yaw + tumble * 0.3, tumble * 0.5, 'YXZ');
       p.group.visible = t > at - 0.9;
       if (t > at) p.group.position.y += ((0.006 * Math.exp(-(t - at) * 18) * Math.abs(Math.sin((t - at) * 30))) / scale) * 0.3;
