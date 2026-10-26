@@ -6,10 +6,10 @@ then `python3 tools/mvqa/camana.py`; px per frame at 1080 tall (16:9) / 1920 tal
 mv-cam-a never started 02/03 (its message, 06:05): they are mine.
 
 ## RESUME HERE
-- 08:40 UTC (the Mac slept 06:50-08:20). LANDED: No. 14 S6b (3d6233a2). No. 02's three window-4 softenings (the
-  director's go, 06:31) are QA'd (probes both aspects, strips of the after clips at speed, tsc clean) and landing as
-  separate commits: (a) v1 G pull, (b) ch3 forecast push, (c) 9:16 creatures pan + ch2 recap glide; then the EDIT.md /
-  02.md docs commit. 12, 03: nothing clear to fix. After that: stop the :5287 server, remove out/cam (my probe files).
+- DONE (08:47 UTC). Landed on origin/main: No. 14 S6b 3d6233a2; No. 02 window-4 softenings 6e3a990b (v1 G pull),
+  4192ca80 (ch3 forecast push), 540e4d92 (9:16 creatures pan + ch2 recap glide), 82230b5c (EDIT.md rows, 02.md RESUME).
+- No WIP: branch next-mv-cam-c equals main for my paths. 12 and 03: nothing clear to fix (findings below).
+- Next (director's call): the 16:9 creatures pan on the same sine (`PAN_EASE.L`, 58 -> ~30 px/f).
 
 ## Findings per film (current main, before any fix)
 
