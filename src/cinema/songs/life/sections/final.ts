@@ -62,7 +62,7 @@ export const REST_STITCH = 2.2;
  * box over it), the lens this far above the aim, the aim this far to the viewer's right of the line's box (m: the
  * words sit left in it). Round 3: at 1.9 m the loom was framed wide and the film's last idea
  * was ~10 px tall on a phone; now it fills about two thirds of the width */
-export const REST_P = { dist: 0.95, fov: 34, up: 0.035, lift: 0.04, dx: 0.012 };
+export const REST_P = { dist: 1.12, fov: 34, up: 0.035, lift: 0.04, dx: 0.012 };
 /** the camera on the sun line: distance from the stitched sun (m), per aspect, and the slow push over the shot */
 export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
 /** the rise off the frame once THE REST IS NOT STITCHED YET is whole: start (s after "win!"; the caption is done at
@@ -70,6 +70,10 @@ export const SUNLINE = { land: 1.05, port: 1.6, push: 0.18 };
  *  jerk-free ramps over `ramp` of its length each side (round 3: a plain ease from the close framing raced at the
  *  start, 44 px/frame in its first second, then crawled; now an even ~29 px/frame cruise in 16:9) */
 export const RISE_OFF = { after: 2.4, dur: 4.9, ramp: 0.3 };
+/** 9:16's rise: from the close REST_P framing the picture travels about half again as far, so it starts as the
+ *  line's last stitch lands (REST_STITCH) and runs to the same rest before the outro's cut, with shorter ramps (round
+ *  3, mv-19e: at RISE_OFF's timing it peaked 38.9 px/frame at 1920 tall) */
+export const RISE_OFF_P = { after: 2.0, dur: 5.3, ramp: 0.22 };
 /** the voices' time-lapse along Panel 2's lower border (s after "If"; over) and the truck's span (panel-x, m) */
 export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
 /** the hall wide on the key change: the intro's first image (intro.ts S1) in full morning: low at the west end,
@@ -326,12 +330,13 @@ const section: CinemaSection = {
         }
         // the rise ends looking over the frame's top at the sun in the window, the IF just under the top edge
         const above = frame.cloth(frame.plan.anchors.ifBox.x + frame.plan.anchors.ifBox.w * 0.5, 0.62);
+        const RO = P ? RISE_OFF_P : RISE_OFF;
         const dEnd = dawn(T.win8 + RISE_OFF.after + RISE_OFF.dur).sunDir;
         const offPos = above.clone().addScaledVector(dEnd, -(P ? 3.4 : 2.6)).add(new THREE.Vector3(0, P ? 0.35 : 0.28, 0));
         const off = F(offPos, offPos.clone().addScaledVector(dEnd, 3).add(new THREE.Vector3(0, -0.12, 0)), P ? 46 : 36);
         // retimed on the picture's travel (measured once per aspect): even on screen, never racing off the close start
         if (!st.riseS || st.riseS.P !== P) st.riseS = { P, S: picTravel((k) => mixF(rest, off, k)) };
-        const k = evenK(st.riseS.S, cruise(seg(t, T.win8 + RISE_OFF.after, T.win8 + RISE_OFF.after + RISE_OFF.dur), RISE_OFF.ramp));
+        const k = evenK(st.riseS.S, cruise(seg(t, T.win8 + RO.after, T.win8 + RO.after + RO.dur), RO.ramp));
         f = mixF(rest, off, k);
         ap = lerp(0.003, 0.0, k);
         break;
