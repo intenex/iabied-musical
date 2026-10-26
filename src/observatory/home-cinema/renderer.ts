@@ -48,8 +48,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     own(() => disposeScene(scene));
-    scene.background = new THREE.Color('#a4b9bd');
-    scene.fog = new THREE.FogExp2('#a4b6ba', .012);
+    scene.background = new THREE.Color('#9eb6c8');
+    scene.fog = new THREE.FogExp2('#8fa5b6', .012);
     const camera = new THREE.PerspectiveCamera(38, 680 / 410, .1, 100);
     const family = createHomeFamily();
     scene.add(family.group);
@@ -66,22 +66,22 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     releaseEnvironment();
     releasePMREM();
 
-    // Broad, motivated light gives skin and cloth a soft tonal rolloff. Keep
-    // the warm family table distinct from the cooler window and distant world.
+    // The pendant's warm pool leads the eye to the family. A quieter cool
+    // window describes the far cheek and hair without flattening the faces
+    // or giving the distant machinery the same highlight weight as skin.
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
-    const fill = new THREE.HemisphereLight('#a7bde5', '#38282b', .14);
-    // A close, large source wraps both faces and the drawing. Its falloff
-    // leaves the more distant window cooler without dimming the morning sky.
-    // The lower edge reaches below the cheeks, keeping the parent's mouth
-    // readable while the offset still models the nose and far cheek.
-    const key = new THREE.RectAreaLight('#ffcc9c', 7.8, 2.7, 2.6);
-    key.position.set(-2.65, 2.8, 2.5);
-    key.lookAt(-.1, 1.7, .65);
-    const windowBounce = new THREE.RectAreaLight('#9ebcf2', 1.45, 5.7, 2.6);
-    windowBounce.position.set(.45, 3.1, -2.5);
-    windowBounce.lookAt(0, 1.65, 1.15);
-    const sun = new THREE.DirectionalLight('#c5d8f5', 1.5);
+    const fill = new THREE.HemisphereLight('#b6c8df', '#503d43', .16);
+    // Keep the source large enough for a soft cheek rolloff, but above and
+    // beside the eye line so brows, noses and hands retain a lit/shadow side.
+    // Neutral peach light preserves the skin's own rose and umber colours.
+    const key = new THREE.RectAreaLight('#ffe0c8', 7.3, 2.8, 2.15);
+    key.position.set(-1.95, 3.3, 2.6);
+    key.lookAt(-.1, 1.78, .5);
+    const windowBounce = new THREE.RectAreaLight('#a8c9f3', 1.7, 5.7, 2.6);
+    windowBounce.position.set(.45, 3.35, -2.5);
+    windowBounce.lookAt(0, 1.9, .8);
+    const sun = new THREE.DirectionalLight('#b9cee8', .9);
     own(() => sun.shadow.dispose());
     sun.position.set(-3, 7, -6);
     sun.target.position.set(0, .7, 1);
@@ -95,9 +95,9 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     sun.shadow.radius = 4;
     // The visible bulb motivates the pool, while the area key supplies most
     // of its illumination instead of a small, hard highlight on the hair.
-    const practical = new THREE.PointLight('#ffd0a0', 4.6, 7, 2);
+    const practical = new THREE.PointLight('#ffddb9', 3.2, 7, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#a6c1fa', .7);
+    const rim = new THREE.DirectionalLight('#a8c7ee', .4);
     rim.position.set(4, 4, -4);
     scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
 
@@ -170,14 +170,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
-      const daylight = [1.5, 1.5, .75, .3, .17][state.chapter];
+      const daylight = [.9, .95, .48, .22, .13][state.chapter];
       sun.intensity = daylight;
-      key.intensity = state.chapter < 2 ? 7.8 : state.chapter === 4 ? 1.05 : 7;
-      key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffcc9c');
-      practical.intensity = state.chapter === 4 ? 0 : 4.6;
-      windowBounce.intensity = state.chapter < 2 ? 1.45 : state.chapter === 4 ? .55 : 1.05;
-      rim.intensity = state.chapter < 2 ? .7 : .6;
-      fill.intensity = state.chapter === 4 ? .15 : .14;
+      key.intensity = state.chapter < 2 ? 7.3 : state.chapter === 4 ? 1.05 : 7.6;
+      key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffe0c8');
+      practical.intensity = state.chapter === 4 ? 0 : 3.2;
+      windowBounce.intensity = state.chapter < 2 ? 1.7 : state.chapter === 4 ? .55 : 1.4;
+      rim.intensity = state.chapter < 2 ? .4 : .32;
+      fill.intensity = state.chapter === 4 ? .15 : .16;
       scene.environmentIntensity = state.chapter === 4 ? .075 : .085;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.

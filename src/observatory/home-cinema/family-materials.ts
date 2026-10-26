@@ -69,6 +69,20 @@ export function familyMaterials() {
     }
   });
   hairFlow.colorSpace = THREE.NoColorSpace; hairFlow.wrapS = hairFlow.wrapT = THREE.RepeatWrapping;
+  // Skin has broad changes in oil/roughness rather than visible stippled pores.
+  // The low contrast survives minification without sparkling as the head turns.
+  const skinRoughness = canvasTexture(256, 256, ctx => {
+    ctx.fillStyle = '#ededed'; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 14; i++) {
+      const x = noise(i + 241) * 256, y = noise(i + 349) * 256;
+      const radius = 35 + noise(i + 417) * 48;
+      const patch = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      patch.addColorStop(0, 'rgba(150,150,150,.15)'); patch.addColorStop(1, 'rgba(150,150,150,0)');
+      ctx.fillStyle = patch; ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+  });
+  skinRoughness.colorSpace = THREE.NoColorSpace;
+  skinRoughness.wrapS = skinRoughness.wrapT = THREE.RepeatWrapping;
   const wood = canvasTexture(1024, 256, ctx => {
     ctx.fillStyle = '#886042'; ctx.fillRect(0, 0, 1024, 256);
     for (let j = 0; j < 450; j++) {
@@ -111,19 +125,19 @@ export function familyMaterials() {
   const standard = (color: string, roughness = .68) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
   const fabric = (color: string) => new THREE.MeshPhysicalMaterial({ color, map: yarn, roughness: .97, roughnessMap: yarnRoughness, specularIntensity: .32, sheen: .48, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .28), sheenRoughness: .92, bumpMap: weave, bumpScale: .003 });
   return {
-    skin: new THREE.MeshPhysicalMaterial({ color: '#d2a087', roughness: .60, bumpMap: clayNoise, bumpScale: .00048, specularIntensity: .52, clearcoat: .025, clearcoatRoughness: .76 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#ddb08f', roughness: .62, bumpMap: clayNoise, bumpScale: .00045, specularIntensity: .48, clearcoat: .025, clearcoatRoughness: .76 }),
+    skin: new THREE.MeshPhysicalMaterial({ color: '#d4a18d', roughness: .73, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00025, specularIntensity: .34, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#deb098', roughness: .75, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00022, specularIntensity: .32, clearcoat: 0 }),
     skinShade: standard('#ad7966', .79),
     childSkinShade: standard('#be8972', .79),
     lips: standard('#b97d75', .65),
     childLips: standard('#c58c7d', .65),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .57, specularIntensity: .50, sheen: .23, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .84, clearcoat: .025, clearcoatRoughness: .72, bumpMap: hairFlow, bumpScale: .0007, anisotropy: .20 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .48, specularIntensity: .42, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .74, clearcoat: .018, clearcoatRoughness: .64, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .28 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .59, specularIntensity: .48, sheen: .22, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .84, clearcoat: .02, clearcoatRoughness: .74, bumpMap: hairFlow, bumpScale: .0007, anisotropy: .18 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .50, specularIntensity: .40, sheen: .27, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .76, clearcoat: .015, clearcoatRoughness: .66, bumpMap: hairFlow, bumpScale: .00045, anisotropy: .26 }),
     childHairLight: standard('#5b422e', .58),
-    eye: new THREE.MeshPhysicalMaterial({ color: '#f0ead9', roughness: .24, specularIntensity: .55, clearcoat: .50, clearcoatRoughness: .18 }),
+    eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .29, specularIntensity: .28, clearcoat: .16, clearcoatRoughness: .26 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
     pupil: standard('#242b28', .27),
     highlight: new THREE.MeshBasicMaterial({ color: '#fff4dd' }),
@@ -169,21 +183,17 @@ export function familyMaterials() {
  * white border permits every gaze offset without wrapping or edge smearing. */
 export function familyEyeTexture(child: boolean) {
   return canvasTexture(256, 256, ctx => {
-    const sclera = ctx.createRadialGradient(128, 128, 28, 128, 128, 138);
-    sclera.addColorStop(0, '#fff9eb'); sclera.addColorStop(.63, '#f4eee1'); sclera.addColorStop(1, '#d9b9a5');
+    const sclera = ctx.createRadialGradient(128, 128, 35, 128, 128, 138);
+    sclera.addColorStop(0, '#f5eee4'); sclera.addColorStop(.65, '#eee4d9'); sclera.addColorStop(1, '#ddc2b3');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
-    const radius = child ? 41 : 42;
-    const iris = ctx.createRadialGradient(128, 128, 8, 128, 128, radius);
-    iris.addColorStop(0, '#b19a63'); iris.addColorStop(.54, child ? '#8b7448' : '#81734e'); iris.addColorStop(.88, '#554a33'); iris.addColorStop(1, '#34372b');
+    const radius = child ? 48 : 47;
+    const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);
+    // One coherent dark iris remains legible at the delivered thumbnail size.
+    // Tiny radial strokes and multiple pinprick highlights read as eye noise.
+    iris.addColorStop(0, child ? '#8d6645' : '#82704b'); iris.addColorStop(.61, child ? '#715238' : '#66573c'); iris.addColorStop(.86, '#493c2d'); iris.addColorStop(1, '#303027');
     ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(128, 128, radius, 0, Math.PI * 2); ctx.fill();
-    for (let i = 0; i < 74; i++) {
-      const angle = i / 74 * Math.PI * 2, inner = 12 + noise(i + 9) * 5, outer = radius - 1.5;
-      ctx.strokeStyle = i % 3 ? 'rgba(209,185,114,.20)' : 'rgba(43,49,35,.28)'; ctx.lineWidth = .65;
-      ctx.beginPath(); ctx.moveTo(128 + Math.cos(angle) * inner, 128 + Math.sin(angle) * inner); ctx.lineTo(128 + Math.cos(angle + .035) * outer, 128 + Math.sin(angle + .035) * outer); ctx.stroke();
-    }
-    ctx.fillStyle = '#202622'; ctx.beginPath(); ctx.arc(128, 128, 23, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,253,238,.97)'; ctx.beginPath(); ctx.ellipse(117, 115, 4.6, 6.2, -.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,253,238,.55)'; ctx.beginPath(); ctx.arc(134, 136, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#20241f'; ctx.beginPath(); ctx.arc(128, 128, child ? 26 : 25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,235,.92)'; ctx.beginPath(); ctx.ellipse(116, 113, 6.6, 7.6, -.22, 0, Math.PI * 2); ctx.fill();
   });
 }
 
