@@ -20,13 +20,22 @@ import { glowSprite } from './br-world.ts';
  * cassette deck, the pile, the zine page, both TRIES counters, THE GAP across the desk) plus what the final
  * adds:
  *   - the poster on the copier's glass (the scan) and its photocopy (the zine page): red prints as black toner
- *   - REWIND: the film's own pages, photocopied, slapped down one per beat in reverse (the poster, the
- *     alchemist, the lock, the 2026 clipping, the odds, the lost probes, A's PRE and V1 pages), and the gaffer
- *     tape that stops it (NO REWIND)
+ *   - REWIND: the film's own pages, photocopied, slapped straight down every two beats in reverse (REWIND_ART:
+ *     the bridge's lock, v3's 2026 clipping, the lost probes, A's V1 page), and the gaffer tape that stops it
+ *     (NO REWIND)
  *   - the AI: a blue light that crosses the desk; THE GAP standing up off the desk as a red line it passes
  *   - the hook and the NOBODY stamps on the AFTER side; the end card on the pad, with the counters on it
  * World: metres, desk top y = 0, THE GAP along z at x = 0 (BEFORE −x). Pose everything from final.ts.
  */
+
+/** F3 REWIND: the pages that land, in landing order (back through the film: the bridge's lock, v3's 2026 clipping, C's
+ *  v2 page with the lost probes, A's v1 page). Also drawn: 'poster', 'alch' (the bridge's alchemist), 'odds' (v3),
+ *  'pre' (A's pre page). It was all eight, one a beat: a page every 0.37 s (review-c: busy, at the flash limit). */
+const REWIND_ART: readonly ('poster' | 'alch' | 'lock' | 'clip' | 'odds' | 'v2' | 'pre' | 'v1')[] = ['lock', 'clip', 'v2', 'v1'];
+/** F3: a page's slap: it drops this far (m) straight onto the stack over `dur` s, turning the last `rot` rad to its
+ *  rest. (It swung in from 8 cm up and to the left with a 0.6 rad turn over 0.12 s: a blurred sweep through the
+ *  frame's top left on every beat.) */
+const REWIND_SLAP = { drop: 0.035, dur: 0.1, rot: 0.06 };
 
 /** where the final's own things sit (world, metres) */
 /** the final's big NOBODY on the photocopied poster (m) */
@@ -259,16 +268,23 @@ export class FinalSet {
     F.S.rightCopy.setArt(zine);
     F.S.echoSheet.setArt(xerox(zine, { seed: 19, gen: 2, surround: 0.03 }));
 
-    // REWIND: the film's pages, photocopied, in reverse order
-    const v1 = await aPageArt(ctx, 'v1', { px: 40 });
-    const pre = await aPageArt(ctx, 'pre', { px: 40 });
-    // the probes: C's real v2 page as v2 ends (the four cards face down, the meter at 0, the tangle)
-    const v2 = await v2PageArt(ctx, { px: 40 });
-    const arts = [F.posterA4, alchPage(), lockPage(), clipPage(), oddsPage(), v2, pre, v1];
+    // REWIND: the film's pages, photocopied, in reverse order (REWIND_ART). The probes: C's real v2 page as v2 ends
+    // (the four cards face down, the meter at 0, the tangle)
+    const art = {
+      poster: async () => F.posterA4,
+      alch: async () => alchPage(),
+      lock: async () => lockPage(),
+      clip: async () => clipPage(),
+      odds: async () => oddsPage(),
+      v2: () => v2PageArt(ctx, { px: 40 }),
+      pre: () => aPageArt(ctx, 'pre', { px: 40 }),
+      v1: () => aPageArt(ctx, 'v1', { px: 40 }),
+    };
     const R = rng(5);
-    for (let i = 0; i < arts.length; i++) {
-      const a = arts[i];
-      const isPage = a === v1 || a === pre || a === v2;
+    for (let i = 0; i < REWIND_ART.length; i++) {
+      const key = REWIND_ART[i];
+      const a = await art[key]();
+      const isPage = key === 'v1' || key === 'pre' || key === 'v2';
       const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: 0.1 });
       F.root.add(sheet.group);
       F.rewind.push({ sheet, rot: (R() - 0.5) * 0.5, off: new THREE.Vector2((R() - 0.5) * 0.05, (R() - 0.5) * 0.04) });
@@ -326,14 +342,15 @@ export class FinalSet {
   /** the rewind pages: each slaps down onto the stack at its time; the tape on top at tapeT */
   poseRewind(t: number, at: number[], tapeT: number, show: boolean) {
     const base = FPLACE.stack;
+    const { drop, dur, rot } = REWIND_SLAP;
     this.rewind.forEach((r, i) => {
       const t0 = at[i] ?? Infinity;
-      const vis = show && t >= t0 - 0.12;
+      const vis = show && t >= t0 - dur;
       r.sheet.group.visible = vis;
-      const u = seg(t, t0 - 0.12, t0);
-      const drop = (1 - u * u) * 0.12;
-      r.sheet.group.position.set(base.x + r.off.x - (1 - u) * 0.08, 0.0008 + i * 0.0006 + drop, base.z + r.off.y - (1 - u) * 0.05);
-      r.sheet.group.rotation.set(0, r.rot + (1 - u) * 0.6, 0);
+      // straight down, quickening (slapped), onto its place on the stack
+      const u = seg(t, t0 - dur, t0);
+      r.sheet.group.position.set(base.x + r.off.x, 0.0008 + i * 0.0006 + (1 - u * u) * drop, base.z + r.off.y);
+      r.sheet.group.rotation.set(0, r.rot + (1 - u) * rot, 0);
       r.sheet.update({ t, show: vis ? 1 : 0, lift: 0 });
     });
     const tu = seg(t, tapeT - 0.08, tapeT);

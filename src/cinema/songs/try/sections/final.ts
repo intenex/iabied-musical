@@ -30,9 +30,9 @@ import { ECHO_SAMPLES, ECHO_WINDOW } from './ch1-shots.ts';
  *   F1   → "first"       under the copier's glass: the poster face down, the light bar sweeping it
  *   F2   → "No"          the photocopy (red prints as black toner) on the desk: FIRST on "first", TRY! on "try!";
  *                        a copy of the copy slides in on "(First try!)"
- *   F3   → "You"         REWIND: the film's own pages, photocopied, slapped down one a beat, backwards (poster,
- *                        alchemist, lock, 2026, the odds, the probes, A's PRE and V1 pages); the HUD rewinds;
- *                        gaffer tape NO REWIND slaps across the stack on "rewind!"
+ *   F3   → "You"         REWIND: the film's own pages, photocopied, slapped straight down every two beats,
+ *                        backwards (the bridge's lock, v3's 2026 clipping, the probes, A's V1 page); the HUD reads
+ *                        REWIND; gaffer tape NO REWIND slaps across the stack on "rewind!"
  *   F4   → "First"       THE CROSSING: one slow move from high over the BEFORE side down and across THE GAP to the
  *                        right counter, while the AI (a blue light) travels past the copies and the TRIES counter,
  *                        through THE GAP standing up off the desk on "other"; the plate turns to TRY 1 OF 1 · RETRIES 0
@@ -62,10 +62,14 @@ const POSTER_PUSH = 0.04;
 const F1_CAM = { l: { dist: 0.26, fov: 56, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, drift: 0.01, tilt: 0.03 } };
 /** F2 (B's hook view): over the photocopy, a → b creep */
 const F2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
-/** F3: top-down over the rewind stack, THE GAP along the right edge */
-const F3_CAM = { l: { off: V(0.1, 0.62, 0.1), tgt: V(0.1, 0, 0), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
-/** F3: how many pages land (one a beat from "No"); they must all land before "rewind!" */
-const REWIND_PAGES = 8;
+/** F3: top-down over the rewind stack, THE GAP along the right edge. 16:9 sits a little higher and wider than it did
+ *  (off y 0.62, tgt z 0), so the pages' feet clear the read-along band (they lay under NO SECOND SHOT) */
+const F3_CAM = { l: { off: V(0.1, 0.7, 0.13), tgt: V(0.1, 0, 0.03), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
+/** F3: the rewind pages (final-set.ts REWIND_ART) slap down one every REWIND_EVERY beats from the beat at "No", each
+ *  at least REWIND_CLEAR s before "rewind!" (where the tape lands). It was 8 pages one a beat, each swung in from the
+ *  top left with a blurred arrival every 0.37 s: fidgety, and the top left sat at the flash limit (3.0/s at 154.6) */
+const REWIND_EVERY = 2;
+const REWIND_CLEAR = 0.3;
 /** F4: the crossing's caption lands this long after "You" (and stays to the cut) */
 const CROSS_CAP_IN = 0.25;
 /** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other"; by "side" it is past the right
@@ -165,9 +169,10 @@ const section: CinemaSection = {
     const F = await FinalSet.create(ctx);
     ctx.group.add(F.root);
     const m = ctx.clock.map;
-    // REWIND: a page a beat from "No"
+    // REWIND: a page every REWIND_EVERY beats from the beat at "No"
     const b0 = Math.round(m.timeToBeat(T.l2));
-    const rewindAt = Array.from({ length: REWIND_PAGES }, (_, i) => Math.min(m.beatToTime(b0 + i), T.rewind - 0.12 - (REWIND_PAGES - 1 - i) * 0.05));
+    const nPages = F.rewind.length;
+    const rewindAt = Array.from({ length: nPages }, (_, i) => Math.min(m.beatToTime(b0 + i * REWIND_EVERY), T.rewind - REWIND_CLEAR - (nPages - 1 - i) * 0.3));
     // the counters: the left ticks every beat (B's count, from ch1's downbeat); in the scat it spins out and stops
     const start = T.start;
     const leftBase = CH1_LEFT_BASE + Math.floor(m.timeToBeat(start) - m.timeToBeat(ctx.clock.range('ch1')[0]));
@@ -407,8 +412,9 @@ const section: CinemaSection = {
     const { T } = s;
     const shot = shotAt(T, t);
     if (shot === 'F3') {
-      // the film tries to rewind: a tape deck's REWIND readout, until the tape stops it
-      const on = t < T.rewind && Math.floor(t * 4) % 2 === 0;
+      // the film tries to rewind: a tape deck's REWIND readout, held steady until the tape stops it (it blinked at
+      // 2 Hz over the page slaps: a strobe in the top left)
+      const on = t < T.rewind;
       if (on) rewindOSD(cin);
     }
     if (shot === 'F4') {
