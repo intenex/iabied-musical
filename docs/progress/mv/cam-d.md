@@ -7,16 +7,22 @@ px/frame; calm under ~25. Scratch (gitignored): `out/wt-mv-cam-d/out/camd/` (the
 helpers `camd-whole.sh <id> <tag>`, `camd-probe.sh <id> <tag> <from> <to>`, `camd-clips.sh <NN> <id> <slug> <list>`).
 
 ## RESUME HERE
-- 2026-10-26 06:55 UTC: **landed on main** (each checked with merge-base): e13df53d No. 16 v2 (`CAM_SPAN`,
-  `PASS_PUSH`, `DOWN_DROP`); 0e834e56 No. 15 (`R5_MOVE`); ecd1c0ac No. 09 (`B2_AIM`, `A_CREEP`); No. 04 v2/v3
-  (`MAP_PUSH_STOP`, `RACKS_TRAVEL`, `STACK_PUSH_LEAD`, `WANT_CRANE_END`, `WANT_SETTLE_PUSH`: see the No. 04 table).
-  Clip pairs `16-cam`, `15-cam`, `09-cam2`, `04-cam`, `04-cam-v3` (lines in `out/review/mv/NN.txt`).
-- **Next (ranked):** No. 04's remaining fast moves (the "(next)" rows below: ch2 vault 78.9-83.4, v1 48.1-53.7, v3-B
-  crane 127.4-130.6, break B2's start and B4's kinks); No. 09 ch2 C's tail and v1 S8's start. Restart: `bash
-  tools/dev/filmtree.sh mv-cam-d 5289`, in `out/wt-mv-cam-d` `git fetch && git switch -C next-mv-cam-d origin/main`;
-  probe a range with `bash out/camd/camd-probe.sh gohard-3d <tag> <from> <to>` (writes `out/camd/<tag>{L,P}.txt`).
-- Lesson: an edit anywhere in the worktree (or a rebase/switch that changes files) reloads the render page and kills a
-  render in flight (batch edits, then render); probes survive reloads mid-run but not during their first page load.
+- 2026-10-26 08:30 UTC, **mv-cam-d wrapped (context budget); everything below is on main** (each checked with
+  merge-base): e13df53d No. 16 v2 (`CAM_SPAN`, `PASS_PUSH`, `DOWN_DROP`); 0e834e56 No. 15 (`R5_MOVE`); ecd1c0ac
+  No. 09 (`B2_AIM`, `A_CREEP`); a54de757 and fb490ee3 No. 04 (`MAP_PUSH_STOP`, `RACKS_TRAVEL`, `STACK_PUSH_LEAD`,
+  `WANT_CRANE_END`, `WANT_SETTLE_PUSH`, `VAULT_OUT_LEAD`, `B_CAM.crane`). Clip pairs `16-cam`, `15-cam`, `09-cam2`,
+  `04-cam`, `04-cam-v3`, `04-cam-vault`, `04-cam-crane` (lines in `out/review/mv/NN.txt`). Dev server :5289 stopped.
+- **Left (ranked):** (1) No. 04 V1-D's crane over the wall to the TOOLS kiosk (`v1.ts` camera 'D', 48.1-50.9: 59 /
+  75 px a frame; a 20 m rise in 1.3 s: lower `p2` or start `over` earlier); (2) No. 04 V1-E's 9:16 push to the blank
+  safe (50.9-53.7, 61 P; `E_SETTLE_P`); (3) No. 09 ch2 C's crane down (77.8-79.8: 49 / 59, its aim's smoothstep tail
+  ends at 5 px a frame; `ch2.ts` `plan`/`shoot` 'c'); (4) No. 09 v1 S8's push starts at 7 / 12 on the cut (`v1.ts`
+  S8 `move` pIn 1.4); (5) No. 16 F7's pull back (9:16 40 px a frame, by design) and the slow creeps under 3 px a frame.
+  By design and kept: the riding shots (No. 09 final 154-170, No. 04's break riding the carriage 110-122: the probe
+  counts the ride, the subject holds in frame), No. 16's splice jumps and gate weave, No. 09's CRT switch-off.
+- Restart: `bash tools/dev/filmtree.sh mv-cam-d 5289`, in `out/wt-mv-cam-d` `git fetch && git switch -C next-mv-cam-d
+  origin/main`; probe a range with `bash out/camd/camd-probe.sh <id> <tag> <from> <to>` (writes
+  `out/camd/<tag>{L,P}.txt`), clips with `out/camd/camd-clips.sh <NN> <id> <slug> <listfile>` (never edit while it
+  renders: an edit, or a rebase that changes files, reloads the page and kills the render; probes survive mid-run).
 
 ## No. 16 I Don't Want to Be Alarmist (`alarm-3d`)
 Whole-film probe on main 33625c1e, both aspects: **no whips.** The 3-6 px/frame "kinks" in pairs are the film
@@ -71,9 +77,9 @@ busiest film of the four: nine moves peak over 60 px a frame in 9:16 (the push a
 | 133.60-136.37 | v3-D billions: the ride up the stack, the push to the pawn | peak 62.2 / 90.9, kink 9.6 / 17.7 | peak 57.5 / 65.5, kink 6.3 / 9.0 | improved: `STACK_PUSH_LEAD` 0.6 (v3-stack.ts), the push on the averaged ride (a 14 px/f^2 kink when the raw top stopped); the ride itself (36 px a frame up the growing stack) is by design |
 | 136.40-138.93 | v3-E want: the crane out, the settle push | peak 42.0 / 68.5, never rests (a linear push from a corner) | peak 34.0 / 54.6, ends 0.9 / 1.6 | fixed: `WANT_CRANE_END` 1.3, `WANT_SETTLE_PUSH` 0.03 eased (v3-want.ts) |
 | 78.87-83.40 | ch2 the vault burst: the dive after the agents | peak 52.6 / 80.3 in 0.85 s, kinks 7.3 / 10.7 | peak 38.6 / 59.1, kinks 4.0 / 5.9 | fixed: `VAULT_OUT_LEAD` 0.45 (chorus.ts) |
-| 48.07-50.87, 50.90-53.73 | v1 the sandbox / the safe | peak 58.7 / 75.0; 61.1 (P) | (next) | |
+| 48.07-50.87, 50.90-53.73 | v1 D the crane over the wall / E the push to the blank safe | peak 58.7 / 75.0; 61.1 (P) | (next) | Left 1-2 in RESUME HERE |
 | 127.43-130.57 | v3-B the crane from the pawn to the map | peak 61.8 / 75.0 (2.4 s, then a hold) | peak 49.7 / 58.1, rests 0.2 s before the cut | fixed: `B_CAM.crane` 3.0 (v3.ts) |
-| 110.27-119.97 | break B2/B3: the reading frame rides the paper | starts 16.9 / 13.9 on the cut | (next) | the frame glides with the carriage; the cut lands mid-glide |
-| 120.00-122.13 | break B4 "We should continue." | never rests, ends 10.2 (L), kinks 9.4 | (next) | |
+| 110.27-119.97 | break B2/B3: the reading frame rides the paper | starts 16.9 / 13.9 on the cut | (kept) | by design: the frame rides the paper (a smoothed copy of the carriage), so the paper holds in frame while the machine slides; the probe counts the ride |
+| 120.00-122.13 | break B4 "We should continue." | never rests, ends 10.2 (L), kinks 9.4 | (kept) | the same ride (the typing and a carriage return under the close frame) |
 
 
