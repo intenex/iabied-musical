@@ -101,6 +101,11 @@ export const DIAL_HIGH_H = 0.48;
 export const DIAL_HIGH_TOP = 15.4;
 export const DIAL_HIGH_PLACE = 0.9;
 export const DIAL_HIGH_WIDTH = 0.92;
+/** 16:9: the read-along's width in the shots that carry "Ten thousand sparks make ten thousand and six." and "…ten thousand
+ *  sixty-five." (NIXIES, SAFE, RUN and their F- twins), so each breaks after MAKE: "TEN THOUSAND SPARKS MAKE / TEN THOUSAND
+ *  AND SIX." At the default 0.72 the number, the song's point, was left alone on row 2 (review-c No. 14 item 1). It
+ *  must stay over "TEN THOUSAND SPARKS MAKE" (0.46 of the frame) and under "…MAKE TEN" (0.51). 9:16 keeps its own. */
+export const TEN_K_WIDTH = 0.485;
 /** F-LINE (16:9) opens on the whole red stroke in close-up: frame height (m); the stroke rides high, the lyric under it */
 export const F_LINE_H = 0.125;
 /**
@@ -218,7 +223,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         nixieCam(portrait(), lerp(0.12, -0.05, k), 0, o);
         o.roll = -0.02;
       },
-      look: { place: 'low' },
+      look: { place: 'low', width: TEN_K_WIDTH },
       lookP: { place: 'high' },
     });
     add({
@@ -234,7 +239,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         o.aperture = 0.004;
         o.roll = 0;
       },
-      look: { place: LOW_UNDER },
+      look: { place: LOW_UNDER, width: TEN_K_WIDTH },
+      lookP: { place: LOW_UNDER },
     });
     add({
       id: 'RUN',
@@ -260,7 +266,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         }
         o.roll = -0.015 * k;
       },
-      look: { place: LOW_UNDER },
+      look: { place: LOW_UNDER, width: TEN_K_WIDTH },
+      lookP: { place: LOW_UNDER },
     });
   } else {
     add({
@@ -278,7 +285,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         o.aperture = 0.006;
         o.roll = 0.01;
       },
-      look: { place: LOW_UNDER },
+      look: { place: LOW_UNDER, width: TEN_K_WIDTH },
+      lookP: { place: LOW_UNDER },
     });
     add({
       id: 'F-NIXIES',
@@ -289,7 +297,7 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         nixieCam(portrait(), lerp(-0.12, 0.03, k), 0.05, o);
         o.roll = 0.02;
       },
-      look: { place: 'low' },
+      look: { place: 'low', width: TEN_K_WIDTH },
       lookP: { place: 'high' },
     });
     add({
@@ -308,7 +316,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         o.aperture = 0.003;
         o.roll = 0;
       },
-      look: { place: LOW_UNDER },
+      look: { place: LOW_UNDER, width: TEN_K_WIDTH },
+      lookP: { place: LOW_UNDER },
     });
     add({
       id: 'F-RUN',
@@ -331,7 +340,8 @@ export function gaugeShots(ctx: SectionCtx, set: PcSet, mode: Mode): ShotKit {
         }
         o.roll = 0.01;
       },
-      look: { place: LOW_UNDER },
+      look: { place: LOW_UNDER, width: TEN_K_WIDTH },
+      lookP: { place: LOW_UNDER },
     });
   }
   // the shared middle: GONE, HAIR, then MATH (hook) or LINE (final)

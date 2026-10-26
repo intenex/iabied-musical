@@ -128,6 +128,7 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3
 - The whiteout on "Gone.": `GONE_FLASH_FRAMES` / `GONE_FLASH_FALL` (hook-shots.ts).
 - "Safe." / "Gone." and the line after them: the hook's and final's looks set `clearFirst` (kit/lyrics.ts), so the next line waits until the short one has risen clear; keep it.
 - A whole dial with the lyric under its face (16:9): `dialHigh()` and `DIAL_HIGH_H` (frame height) / `DIAL_HIGH_TOP` (its top above the dial centre) / `DIAL_HIGH_PLACE` (the lyric's row) / `DIAL_HIGH_WIDTH` (one row). Check the row sits between the face and the SAFE/GONE lamps.
+- The hook's "Ten thousand sparks make…" rows (16:9): `TEN_K_WIDTH` in hook-shots.ts (0.485, on NIXIES, SAFE, RUN and the F- twins) breaks each line after MAKE, so "AND SIX." / "SIXTY-FIVE." never stand alone. Keep it over "TEN THOUSAND SPARKS MAKE" (0.46 of the frame) and under "…MAKE TEN" (0.51); 9:16 uses `lookP` (the kit default).
 - The final's last image (both dials) and its tags: `holdFrame()` + `HOLD_*`; the tags' words in `FINAL`, their timing `RED_TAG_LAG` / `AI_TAG_LAG`, their layout in `pullTags()` (sizes per aspect at the top of it).
 - The manual's warm light: `DESK_LAMP` (colour, where it hangs) in hook-set.ts; how strong per section: `DESK_LAMP_LUX` + `MANUAL_HALL` (def.ts), `MATH_DESK_LUX` (hook-shots.ts).
 - Glare on the dial glass: `DIAL_GLASS` in heroes/pc-gauge.ts (spec 0 and a soft coat; raise them only with a macro frame to check).
