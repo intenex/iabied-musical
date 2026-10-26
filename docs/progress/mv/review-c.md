@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14
+# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09 and 14 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09 and 14 from `current/` at b139957c). **Left for the next reviewer:** Nos. 16, 17, 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14 and 16 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14 and 16 from `current/` at b139957c). **Left for the next reviewer:** Nos. 17, 18 and 15, in that order (review-c7 is on them). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -841,5 +841,52 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | reads as a real 1980s control room |
 | (gate) Photosensitivity | pass / pass | after f87b08c9 (the render shows 3.5 at 42.4 and 191.0 P, both fixed) |
+
+---
+
+## No. 16 "I Don't Want to Be Alarmist" (renders in `current/` from main b139957c, both aspects; no No. 16 fix has landed since; review-c7)
+
+**Verdict:** at Nos. 01–03's level for wit, and close to them for polish. The Tranquil's "History's Teeny Ones" (title cards, Teeny-Tone News reels, lantern slides, the toy crooner and his barbershop quartet, the hand-drawn cartoon, the poster wall) is a confident medium, and every reel sets up its story in plain words before it lands the AI point: Midgley's lead ("LEAD IN THE AIR DAMAGED THE BRAINS OF HUNDREDS OF MILLIONS OF CHILDREN"), the lifeboat nobody wanted, Chernobyl's weddings, the godfather of AI's own numbers, the two-week pause. "1 IN 100: a rocket that carries people blows up about 1 time in 100" and "WOULD YOU BOARD ONE AT 10 IN 100?" make the odds concrete. The read-along sits in a dark panel and reads in both aspects. The flash meter and the motion pass find nothing over the line. What's left is small: one sung aside out of focus, one punch-in jump cut, and the panel's two-line hand-offs.
+
+### Defects (worst first)
+1. **The sung aside is out of focus (132.3–133.1, both).**
+   - "(He rounds it down 'cause others say it's less!)" is printed in the radio's dial window at the top of the frame, but the lens is focused on the gauge below, so the line is a soft orange blur until the "TO HIS CREDIT" card takes over at ~133.2.
+   - It's the joke that explains why "at least ten percent" is lower than his honest guess.
+   - **Fix:** in the bridge's radio shot, pull focus up to the dial window as the aside starts (or set the aside on the "TO HIS CREDIT" card from 132.3).
+2. **A punch-in jump cut on the "A TEENY CHANCE" sign (184.93, both).**
+   - On the hand-off from "Just a teeny chance the AI kills us, dears" to "Say ten percent…", the shot cuts from the sign to the same sign ~1.3× closer, from nearly the same angle (16:9: the sign jumps from left of frame to centre).
+   - It reads as a skipped frame more than a cut.
+   - **Fix:** in ch3's sign shots, either change the angle or size enough to read as a new shot (a close on the "that AI kills us all" line), or hold the first framing through both lines.
+3. **The panel stacks two lines at a hand-off (82.0 L, 120.67–120.77 P).**
+   - 82.0 L: "'We're safer here!' said a millionaire…" and "'You'll need a pass…'" share the panel (four lines) for a moment.
+   - 120.67–120.77 P: the panel grows to three lines, then snaps back to two in one frame.
+   - The shared lyric kit's panel hand-off; minor.
+4. **Minor:**
+   - **The whisper cards (68–70, 113–114, 203–204; both):** "(the house is on fire)" is printed deliberately tiny on a blank card. Chorus 2 pays it off by growing it to full size with "(terribly sorry to mention it)", but in choruses 1 and 3 a first-time viewer sees an empty card for ~3 s. Fine as the joke; consider letting chorus 1 grow it too, so the gag lands the first time.
+   - **14.0 (both):** "(A TEENY ONE.)" is a 6 px caption on the black card, the same gag. It works.
+   - **Not checked:** the crooner's mouth against the words at 30 fps (16.txt's crooner clips cover it).
+   - **Unsung-word contrast (the shared-kit item):** barely shows here; the dark panel keeps the grey unsung words readable. Weakest at the panel's fade-ins (45, 90, 195).
+
+### Clean
+- **Photosensitivity:** the flash meter is ≤1.5 in every region in 16:9 and ≤2.0 in 9:16 (centre, 108.27, the fire). The press flashbulb (35.13), the Chernobyl flash (118.83 P) and the cartoon's "no second ship" burst (172.1) are single flashes.
+- **Camera:** the motion pass finds no jitter and no glitch frames. The fast moves it lists are designed: the lantern slides sliding in (52.8–53.1, 53.8–54.1), the cartoon ship sailing (166.3–166.5) and the thought cloud's grow (159.6–160.2 P). The cameras on the crooner and the poster wall hold or make one slow move.
+- **Read-along:** the dark panel with its bouncing dot reads at phone size (30.5 P, 126.5 P). "THEN HE GOT LEAD POISONING… FOR THE SECOND TIME!" is readable in both aspects (38.6).
+- **Clarity:** each reel's title card says its year and story in plain words; the gauges label "THE READING" against "SAID ALOUD", so the gap between what people believe and what they say is a picture. The end wall says the moral: "THE HOUSE IS ON FIRE. IT'S NOT ALARMIST TO SAY SO."
+- **Interpenetration:** none seen at 1 fps. The crooner's megaphone and gauge stay in his hands; the cartoon's lines stay on their figures.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the theatre, the crooner, the radio, the poster wall |
+| Light & material | 4 / 4 | sepia film, the spot, fire on the backdrop |
+| Depth & optics | 4 / 4 | one aside out of focus (132.3) |
+| Camera | 4 / 4 | holds; one punch-in jump cut (184.9) |
+| Type | 5 / 5 | title cards, the Evening Understatement, the lantern slides |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | history's "teeny" risks, sung by a man too polite to shout |
+| Lyrics | 4 / 4 | the panel's stacked hand-offs |
+| Clarity | 4 / 4 | the whisper card only pays off in chorus 2 |
+| Style | 5 / 5 | reads as a real 1920s–50s picture-house programme |
+| (gate) Photosensitivity | pass / pass | ≤1.5 / ≤2.0 |
 
 ---
