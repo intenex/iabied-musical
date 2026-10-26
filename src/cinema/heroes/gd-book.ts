@@ -397,6 +397,20 @@ const PAPER_FRAG_MAP = /* glsl */ `
   diffuseColor.rgb = gdCol;
 `;
 
+/** a turning leaf's light cap (LEAF_CAP): the candle's Lambert light over distance^decay at this point, against what
+ *  the open page gets at the same x/z; the whole outgoing light (diffuse, sheen, glow) is scaled down to fit */
+const PAPER_FRAG_CAP = /* glsl */ `
+  if (uGdCap > 0.0) {
+    vec3 gdL = uGdCandle - vGdW;
+    float gdR = length(gdL);
+    float gdLit = max(0.0, dot(normalize(vGdN), gdL / gdR)) / pow(gdR, uGdDecay);
+    vec3 gdLf = uGdCandle - vec3(vGdW.x, uGdPageY, vGdW.z);
+    float gdRf = length(gdLf);
+    float gdRef = max(0.0, gdLf.y / gdRf) / pow(gdRf, uGdDecay);
+    outgoingLight *= mix(1.0, min(1.0, uGdCap * gdRef / max(gdLit, 1e-12)), uGdCapK);
+  }
+`;
+
 const PAPER_FRAG_ROUGH = /* glsl */ `
   #include <metalnessmap_fragment>
   metalnessFactor = mix(metalnessFactor, 1.0, gdGold);
@@ -459,20 +473,27 @@ export function gdPaperMaterial(o: PaperOpts) {
     uGdInkK: { value: 1 },
     /** light passing through the leaf (a page held up to the candle glows from behind); the book sets it on a turning leaf */
     uGdGlow: { value: 0 },
-    /** a turning leaf's face is held to LEAF_CAP x the light on the open page under it (the book sets it) */
-    uGdDim: { value: 1 },
+    /** on a turning leaf (the book sets it): each point's candle light held to uGdCap x the light the open page gets
+     *  at the same place (0 = off), eased in by uGdCapK; the candle's and the page's world position */
+    uGdCap: { value: 0 },
+    uGdCapK: { value: 0 },
+    uGdCandle: { value: new THREE.Vector3() },
+    uGdPageY: { value: 0 },
+    uGdDecay: { value: 2 },
   };
   m.userData.gd = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = PAPER_VERT_PARS + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n' + PAPER_VERT_MAIN);
+    sh.vertexShader = 'varying vec3 vGdW;\nvarying vec3 vGdN;\n' + PAPER_VERT_PARS + sh.vertexShader
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n' + PAPER_VERT_MAIN)
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vGdW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vGdN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = PAPER_FRAG_PARS + sh.fragmentShader
       .replace('#include <map_fragment>', PAPER_FRAG_MAP)
-      .replace('#include <opaque_fragment>', 'outgoingLight *= uGdDim;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', PAPER_FRAG_CAP + '\n#include <opaque_fragment>')
       .replace('#include <metalnessmap_fragment>', PAPER_FRAG_ROUGH)
       .replace('#include <normal_fragment_maps>', PAPER_FRAG_NORMAL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.6) * uGdGlow;');
-    sh.fragmentShader = 'uniform float uGdGlow;\nuniform float uGdDim;\n' + sh.fragmentShader;
+    sh.fragmentShader = 'uniform float uGdGlow, uGdCap, uGdCapK, uGdPageY, uGdDecay;\nuniform vec3 uGdCandle;\nvarying vec3 vGdW;\nvarying vec3 vGdN;\n' + sh.fragmentShader;
   };
   m.customProgramCacheKey = () => 'gd-paper';
   return m;
@@ -949,18 +970,16 @@ const LEAF_GLOW = 0.32;
 // GRAZE_BAND of edge-on, as a flame of real size and the paper's scatter do.)
 const LEAF_GRAZE = 0.9;
 const GRAZE_BAND = 0.35;
-/** a turning leaf's face never takes more than LEAF_CAP x the candle light the open page under it gets: a leaf rising
- *  toward the flame turns nearly square on to it and comes nearer, up to ~3x the page's light, and burned out white.
- *  LEAF_CAP_K blends the cap in (0 = off). mv-1516 (review-c No. 15 item 2): that flare and its bloom washed out the
- *  cream lyric banner over it (84.5 "Why are you so sure", 110.5 "There is no winner", both aspects); now a turning
- *  leaf is warm lit paper a touch brighter than the page, its edge crisp, and the banner stays clear. The cap scales
- *  the face's whole outgoing light (the paper shader's `uGdDim`) and is 1 on a leaf lying flat, so a turn starts and
- *  lands without a step */
+/** a turning leaf never takes more than LEAF_CAP x the candle light the open page gets at the same place (0 = off):
+ *  a leaf rising toward the flame, and above all its lagging free edge as it lands, turns square on to it and comes
+ *  nearer, up to ~3x the page's light, and burned out white. mv-1516 (review-c No. 15 item 2): that flare and its
+ *  bloom washed out the cream lyric banner over it (84.5 "Why are you so sure", 110.5 "There is no winner", both
+ *  aspects); now a turning leaf is warm lit paper a touch brighter than the page, its edge crisp, and the banner stays
+ *  clear. Per pixel in the paper shader (PAPER_FRAG_CAP), on the turning leaf only, eased in over the first and last
+ *  LEAF_CAP_EASE of the turn (sin(pi u)), so a turn starts and lands without a step. Off on a leaf lit through
+ *  (update's `through`: the riffle, ch1's turns), whose balance against the spread is set for photosensitivity */
 const LEAF_CAP = 1.15;
-const LEAF_CAP_K = 1;
-/** (the turning leaf's centre sits this far from the gutter, cm, and the open page this high off the desk) */
-const LEAF_MID = 11;
-const PAGE_Y = 3;
+const LEAF_CAP_EASE = 0.3;
 
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
@@ -1587,7 +1606,7 @@ export class GdBook {
     const fwd = sh.to.index >= sh.from.index;
     for (const m of this.glowing) {
       m.userData.gd.uGdGlow.value = 0;
-      m.userData.gd.uGdDim.value = 1;
+      m.userData.gd.uGdCap.value = 0;
     }
     this.glowing = [];
     if (!turning) {
@@ -1623,16 +1642,21 @@ export class GdBook {
       const graze = LEAF_GRAZE * Math.max(0, 1 - Math.abs(d) / GRAZE_BAND);
       (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, -d) + graze);
       (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + g * (Math.max(0, d) + graze);
-      // each face held to LEAF_CAP x the light the flat page under the leaf's middle gets (Lambert over distance^decay)
-      const C = LIGHT.candleAt, mx = LEAF_MID * Math.cos(th), my = PAGE_Y + LEAF_MID * Math.sin(th);
-      const lit = (px: number, py: number, nx: number, ny: number) => {
-        const lx = C.x - px, ly = C.y - py, lz = C.z, r = Math.hypot(lx, ly, lz);
-        return Math.max(0, (nx * lx + ny * ly) / r) / Math.pow(r, LIGHT.candleDecay);
-      };
-      const ref = lit(mx, PAGE_Y, 0, 1);
-      const cap = (nx: number, ny: number) => 1 + (Math.min(1, (LEAF_CAP * ref) / Math.max(1e-12, lit(mx, my, nx, ny))) - 1) * LEAF_CAP_K;
-      (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdDim.value = cap(-Math.sin(th), Math.cos(th));
-      (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdDim.value = cap(Math.sin(th), -Math.cos(th));
+      // the light cap (LEAF_CAP): the candle's and the open page's world positions for the paper shader
+      // (off on a leaf lit through, `through` > 0: the riffle's and ch1's fast turns are balanced against the lit spread
+      // for photosensitivity, and darkening their near face made the riffle strobe more, 9:16 2.5 -> 3.0 a second)
+      const capOn = (o.through ?? 0) > 0 ? 0 : LEAF_CAP;
+      const capK = Math.min(1, Math.sin(Math.PI * sh.u) / LEAF_CAP_EASE);
+      const candleW = this.light.candle.getWorldPosition(new THREE.Vector3());
+      const pageY = this.group.localToWorld(new THREE.Vector3(0, BOOK_SIZE.boardT + sampleProf(this.profR, W / 2).y, 0)).y;
+      for (const m of [this.leafF.material, this.leafB.material] as THREE.MeshStandardMaterial[]) {
+        const U = m.userData.gd;
+        U.uGdCap.value = capOn;
+        U.uGdCapK.value = capK;
+        U.uGdCandle.value.copy(candleW);
+        U.uGdPageY.value = pageY;
+        U.uGdDecay.value = LIGHT.candleDecay;
+      }
       this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
       this.leafState = { from: A, to: B, u: sh.u, fwd };
       this.shownSpread = null;
