@@ -18,7 +18,7 @@ function surfaceMap(kind: SurfaceKind, size = 128, height = false) {
       // disappears at the 690 px shot, leaving every object uniformly plastic.
       const broad = Math.sin(u + Math.sin(v) * .4) * Math.cos(v * 2 + Math.sin(u) * .3);
       let value = .96 + noise * .025;
-      if (kind === 'plaster') value = .97 + broad * .012 + Math.sin(u * 7 + Math.sin(v * 3)) * Math.cos(v * 5) * .003 + noise * .01;
+      if (kind === 'plaster') value = .955 + broad * .026 + Math.sin(u * 7 + Math.sin(v * 3)) * Math.cos(v * 5) * .005 + noise * .008;
       if (kind === 'oak') {
         // Grain follows the long axis of a board; broad earlywood stays quieter
         // than the old high-contrast stripes at the kitchen's small display size.
@@ -30,8 +30,8 @@ function surfaceMap(kind: SurfaceKind, size = 128, height = false) {
       }
       if (kind === 'cloth') value = .95 + broad * .009 + noise * .018 + Math.sin(x * Math.PI / 2) * .008 + Math.sin(y * Math.PI / 2) * .008;
       if (kind === 'metal') value = .97 + broad * .008 + noise * .006 + Math.sin(y * 2.6) * .004;
-      if (kind === 'foliage') value = .93 + Math.sin(x * .17 + Math.sin(y * .11)) * Math.cos(y * .2) * .035 + noise * .018;
-      if (kind === 'meadow') value = .94 + Math.sin(x * .09 + Math.sin(y * .07) * 2) * .023 + Math.sin(y * .2 + x * .04) * .014 + noise * .022;
+      if (kind === 'foliage') value = .925 + broad * .026 + Math.sin(x * .17 + Math.sin(y * .11)) * Math.cos(y * .2) * .022 + noise * .012;
+      if (kind === 'meadow') value = .935 + broad * .023 + Math.sin(x * .09 + Math.sin(y * .07) * 2) * .018 + Math.sin(y * .2 + x * .04) * .01 + noise * .016;
       if (kind === 'stone') value = .975 + broad * .007 + Math.sin(u * 3 + v * 2 + Math.sin(v * 3)) * .003 + noise * .008;
       if (height) value = .5 + (value - .94) * (kind === 'metal' ? 3 : 2);
       const offset = (y * size + x) * 4;
@@ -118,7 +118,7 @@ export function createHomeMaterials() {
     path: finished(0xc3b58f, .96, plaster, plasterHeight, .012),
     house: finished(0xe5dac1, .91, plaster, plasterHeight, .011),
     houseSecond: finished(0xb9cab0, .91, plaster, plasterHeight, .011),
-    roof: standard(0x526d6b, .65, .12, metal),
+    roof: finished(0x687f77, .82, plaster, plasterHeight, .006, .06),
     window: new THREE.MeshPhysicalMaterial({ color: 0x78a8a4, roughness: .21, metalness: .22, clearcoat: .4 }),
     water: standard(0x619e97, .22, .32),
     waterFoam: standard(0xd9e3c5, .46, .1),

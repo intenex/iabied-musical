@@ -22,17 +22,21 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const crownGeometry = new THREE.SphereGeometry(1, 20, 14);
   const crownPositions = crownGeometry.getAttribute('position');
   const crownColors: number[] = [];
+  const crownColor = new THREE.Color(), crownTop = new THREE.Color(0xf2e7b4), crownUnder = new THREE.Color(0x829582);
   for (let i = 0; i < crownPositions.count; i++) {
     const x = crownPositions.getX(i), y = crownPositions.getY(i), z = crownPositions.getZ(i);
-    const relief = .975 + Math.sin(x * 6 + y * 3) * .035 + Math.cos(z * 7 - y * 5) * .022;
-    crownPositions.setXYZ(i, x * relief, y * relief, z * relief);
-    // A gentle underside tint supplies canopy depth without hundreds of leaves.
-    const shade = .8 + (y + 1) * .1;
-    crownColors.push(shade, shade, shade);
+    const relief = .96 + Math.sin(x * 8 + y * 4) * .045 + Math.cos(z * 9 - y * 5) * .035;
+    crownPositions.setXYZ(i, x * relief, y * relief * .94, z * relief);
+    // Broad leaf planes describe a sunlit crown and a cooler, recessed belly.
+    // Their scale survives the small hero frame without individual leaf meshes.
+    const upperPlane = smooth((y + .5) / 1.45);
+    crownColor.copy(crownUnder).lerp(crownTop, upperPlane);
+    crownColors.push(crownColor.r, crownColor.g, crownColor.b);
   }
   crownGeometry.setAttribute('color', new THREE.Float32BufferAttribute(crownColors, 3));
   crownGeometry.computeVertexNormals();
-  const crownMaterial = m.leaf.clone(); crownMaterial.vertexColors = true;
+  const crownMaterial = m.leaf.clone(); crownMaterial.color.setHex(0x91a975); crownMaterial.roughness = .9; crownMaterial.bumpScale = .012; crownMaterial.vertexColors = true;
+  const retiredWorldGeometry = new Set<THREE.BufferGeometry>();
 
   function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D, name?: string) {
     const item = new THREE.Mesh(geometry, material);
@@ -169,7 +173,8 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
       const gather = Math.exp(-(((v - .736) / .155) ** 2));
       const width = .56 + .2 * v - .24 * gather;
       const fold = .067 - .03 * gather;
-      curtainPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.42 + Math.sin(u * Math.PI * 10 + Math.sin(v * Math.PI) * .28) * fold + Math.sin(v * Math.PI) * .07);
+      const pleat = Math.sin(u * Math.PI * 8 + Math.sin(u * Math.PI * 2) * .26 + Math.sin(v * Math.PI) * .38);
+      curtainPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.42 + pleat * fold * (.78 + .22 * Math.sin(u * Math.PI)) + Math.sin(v * Math.PI) * .07);
       curtainUvs.push(u * 2, v * 4);
       if (i < 24 && j < 16) { const a = j * 25 + i; curtainIndices.push(a, a + 1, a + 25, a + 1, a + 26, a + 25); }
     }
@@ -190,7 +195,8 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const hemPositions: number[] = [], hemUvs: number[] = [], hemIndices: number[] = [];
   for (let row = 0; row < 2; row++) for (let i = 0; i <= 24; i++) {
     const u = i / 24, v = 1 - row * .01, width = .56 + .2 * v;
-    hemPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.402 + Math.sin(u * Math.PI * 10 + Math.sin(v * Math.PI) * .28) * .067 + Math.sin(v * Math.PI) * .07);
+    const pleat = Math.sin(u * Math.PI * 8 + Math.sin(u * Math.PI * 2) * .26 + Math.sin(v * Math.PI) * .38);
+    hemPositions.push(-3.5 + u * width, 4.73 - v * 3.49, -2.402 + pleat * .067 * (.78 + .22 * Math.sin(u * Math.PI)) + Math.sin(v * Math.PI) * .07);
     hemUvs.push(u * 2, row * .1);
     if (row === 0 && i < 24) hemIndices.push(i, i + 1, i + 25, i + 1, i + 26, i + 25);
   }
@@ -320,9 +326,25 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   // Bring the meadow to the cottages' foundations and the riverbanks. The old
   // surface sat twelve centimetres below every trunk, fence and front step.
   box(exterior, [100, .2, 74], [0, -.115, -33], m.grass, 0);
+  // Shared, gently broken ridges replace identical perfect domes. Broad colour
+  // changes follow the landform rather than introducing decorative field props.
+  const ridgeGeometry = new THREE.SphereGeometry(1, 24, 14);
+  const ridgePositions = ridgeGeometry.getAttribute('position'), ridgeColors: number[] = [];
+  const ridgeColor = new THREE.Color(), ridgeShade = new THREE.Color(0x9baea0), ridgeLight = new THREE.Color(0xe4dfb8);
+  for (let i = 0; i < ridgePositions.count; i++) {
+    const x = ridgePositions.getX(i), y = ridgePositions.getY(i), z = ridgePositions.getZ(i);
+    const relief = .92 + Math.sin(x * 3.8 + z * 2.1) * .085 + Math.cos(z * 5 - x * 1.5) * .045;
+    ridgePositions.setXYZ(i, x, y * relief, z);
+    const field = .5 + Math.sin(x * 3.1 + z * 2.3) * .14 + y * .23;
+    ridgeColor.copy(ridgeShade).lerp(ridgeLight, THREE.MathUtils.clamp(field, 0, 1));
+    ridgeColors.push(ridgeColor.r, ridgeColor.g, ridgeColor.b);
+  }
+  ridgeGeometry.setAttribute('color', new THREE.Float32BufferAttribute(ridgeColors, 3)); ridgeGeometry.computeVertexNormals();
   for (let i = 0; i < 7; i++) {
-    const material = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x7f9b7b : 0x99ae83, roughness: 1 });
-    sphere(exterior, [8 + i % 3 * 3, 3 + i % 2 * 1.7, 5], [-24 + i * 8, -.4, -30 - i % 2 * 4], material).castShadow = false;
+    const material = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x9aad8e : 0xb3b896, roughness: 1, vertexColors: true, map: m.grass.map });
+    const ridge = mesh(ridgeGeometry, material, exterior, 'rolling-meadow-ridge');
+    ridge.scale.set(8 + i % 3 * 3, 2.7 + i % 2 * 1.1, 5); ridge.position.set(-24 + i * 8, -.4, -30 - i % 2 * 4); ridge.rotation.y = Math.sin(i * 1.3) * .12;
+    ridge.castShadow = false;
   }
   sphere(exterior, [7, 1.5, 6], [-13, -.4, -19], m.grassNear).castShadow = false;
   sphere(exterior, [8, 1.4, 5], [14, -.5, -17], m.grassNear).castShadow = false;
@@ -331,7 +353,8 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     const positions: number[] = [], indices: number[] = [], uv: number[] = [];
     for (let i = 0; i <= 96; i++) {
       const t = i / 96, p = curve.getPoint(t), tangent = curve.getTangent(t);
-      const sideways = point(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width * (.8 + .2 * t));
+      const shore = .96 + Math.sin(t * Math.PI * 7) * .045 + Math.sin(t * Math.PI * 13 + .7) * .018;
+      const sideways = point(-tangent.z, 0, tangent.x).normalize().multiplyScalar(width * (.8 + .2 * t) * shore);
       positions.push(p.x + sideways.x, p.y, p.z + sideways.z, p.x - sideways.x, p.y, p.z - sideways.z);
       uv.push(0, t * 8, 1, t * 8);
       if (i < 96) { const a = i * 2; indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
@@ -386,6 +409,9 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     box(home, [.27, .82, .27], [-.59, 2.12, -.32], m.house, .035);
     box(home, [.34, .08, .34], [-.59, 2.56, -.32], m.trim, .015);
     box(home, [.63, .1, .4], [.45, .05, 1.06], m.path, .025);
+    // Every cottage keeps its local pivot and exact assembled silhouette. Its
+    // immobile roof seams, window pieces and wall sections share material draws.
+    consolidateStaticBuildingPart(home, new Set(), retiredWorldGeometry);
     return home;
   }
   house(exterior, -2.35, -8.6, 1.12, m.house);
@@ -415,14 +441,20 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     const leaves = new THREE.InstancedMesh(crownGeometry, crownMaterial, 7);
     leaves.name = 'irregular-leaf-canopy'; leaves.castShadow = leaves.receiveShadow = true; crown.add(leaves);
     const transform = new THREE.Object3D(), tint = new THREE.Color();
+    const canopyLobes = [
+      [-.48, 1.96, .03, .64, .5, .57], [.12, 2.08, -.18, .7, .58, .58], [.54, 1.92, .12, .57, .48, .54],
+      [-.27, 2.43, -.02, .58, .51, .54], [.24, 2.48, .04, .54, .49, .52], [-.6, 2.24, -.16, .47, .47, .5], [.56, 2.25, -.18, .48, .5, .49],
+    ];
     for (let i = 0; i < 7; i++) {
       const angle = i * 2.4;
-      transform.position.set(Math.cos(angle) * .46, 1.7 + i % 3 * .28, Math.sin(angle) * .34);
-      transform.scale.set(.55 + i % 2 * .12, .6 + i % 3 * .035, .52);
+      const lobe = canopyLobes[i];
+      transform.position.set(lobe[0], lobe[1], lobe[2]);
+      transform.scale.set(lobe[3], lobe[4], lobe[5]);
       transform.rotation.set(i * .17, angle, i % 2 ? .15 : -.1); transform.updateMatrix();
       leaves.setMatrixAt(i, transform.matrix);
-      leaves.setColorAt(i, tint.setHex(i % 3 === 0 ? 0xf2e6b9 : i % 3 === 1 ? 0xc5ddae : 0xd9e6c7));
+      leaves.setColorAt(i, tint.setHex(i % 3 === 0 ? 0xf1e8c8 : i % 3 === 1 ? 0xd3dfb8 : 0xe5e7c9));
     }
+    treeGroup.rotation.y = x * .37;
   }
   tree(-5, -9.3, 1.15); tree(.1, -13, 1.2); tree(5.3, -9.1, .95); tree(-8.5, -20, 1.7); tree(7.7, -21, 1.8);
 
@@ -643,13 +675,12 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   // and moving pistons retain their original Mesh references. No logistics or
   // room objects enter these batches.
   const animatedBuildingMeshes = new Set(machines.flatMap(model => model.pistons.map(part => part.mesh)));
-  const retiredBuildingGeometry = new Set<THREE.BufferGeometry>();
-  for (const model of machines) for (const part of model.parts) consolidateStaticBuildingPart(part.group, animatedBuildingMeshes, retiredBuildingGeometry);
+  for (const model of machines) for (const part of model.parts) consolidateStaticBuildingPart(part.group, animatedBuildingMeshes, retiredWorldGeometry);
   // Cylinders and spheres are shared elsewhere. Only release removed buffers
   // after construction is complete and no surviving scene mesh references them.
   const retainedGeometry = new Set<THREE.BufferGeometry>();
   group.traverse(object => { if (object instanceof THREE.Mesh) retainedGeometry.add(object.geometry); });
-  retiredBuildingGeometry.forEach(geometry => { if (!retainedGeometry.has(geometry)) geometry.dispose(); });
+  retiredWorldGeometry.forEach(geometry => { if (!retainedGeometry.has(geometry)) geometry.dispose(); });
 
   // The stop request is intentionally absent from all machinery conditions.
   function update({ chapter, time, settle }: HomeWorldFrame) {

@@ -19,34 +19,40 @@ const noise = (n: number) => {
 };
 
 export function familyMaterials() {
-  // Rounded yarn catches soft light without engraving large scallops into cloth.
-  // Fine random fibers are omitted to avoid shimmer during a pose.
+  // Alternate narrow cable panels and broad purl channels. There are only
+  // three cables across the visible chest: construction remains legible in the
+  // small homepage shot, while individual yarn loops can safely minify away.
+  // A continuous rounded height field avoids the previous engraved scallops.
   const knit = (ctx: CanvasRenderingContext2D, relief: boolean) => {
-    ctx.fillStyle = relief ? '#888888' : '#f6f3ed'; ctx.fillRect(0, 0, 256, 256);
-    for (let y = -16; y < 272; y += 16) {
-      for (let x = -16; x < 272; x += 16) {
-        const offset = (y / 16 % 2) * 8;
-        const stitch = (dx: number, color: string, width: number) => {
-          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(x + offset + dx, y + 1);
-          ctx.bezierCurveTo(x + offset + dx - 6, y + 6, x + offset + dx - 3, y + 11, x + offset + dx + 5, y + 15); ctx.stroke();
-        };
-        stitch(0, relief ? '#717171' : '#ede9e1', relief ? 5 : 4);
-        stitch(1.4, relief ? '#a9a9a9' : '#f9f6f0', relief ? 3.2 : 2.4);
-        // A softer returning strand keeps the knit rounded rather than engraved.
-        ctx.strokeStyle = relief ? '#979797' : '#f1ede5'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x + offset + 9, y + 1);
-        ctx.bezierCurveTo(x + offset + 14, y + 6, x + offset + 11, y + 11, x + offset + 5, y + 15); ctx.stroke();
-      }
+    const size = 256;
+    const pixels = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size;
+      const panel = u * 10, local = panel - Math.floor(panel);
+      const strand = (center: number, width: number) => Math.exp(-(((local - center) / width) ** 2));
+      const crossing = Math.sin(v * Math.PI * 8);
+      const first = strand(.5 + crossing * .185, .105);
+      const second = strand(.5 - crossing * .185, .105);
+      // One strand passes above the other. The soft valley at the crossing
+      // makes a cable, rather than a flat repeating diamond drawn on cloth.
+      const upper = crossing >= 0 ? first : second, lower = crossing >= 0 ? second : first;
+      const cable = Math.max(upper, lower * .72) * .55;
+      const panelEase = Math.sin(local * Math.PI) ** 2;
+      const purl = (.09 * Math.cos(local * Math.PI * 8) + .035 * Math.cos(v * Math.PI * 96)) * panelEase;
+      const stitch = .025 * Math.cos((u * 80 + Math.sin(v * Math.PI * 48) * .22) * Math.PI * 2);
+      const height = (Math.floor(panel) % 2 ? purl : cable) - .06 + stitch;
+      const value = relief ? Math.round(126 + height * 130) : Math.round(241 + height * 14);
+      const index = (y * size + x) * 4;
+      pixels.data[index] = value; pixels.data[index + 1] = relief ? value : value - 2;
+      pixels.data[index + 2] = relief ? value : value - 6; pixels.data[index + 3] = 255;
     }
+    ctx.putImageData(pixels, 0, 0);
   };
   const weave = canvasTexture(256, 256, ctx => knit(ctx, true));
   weave.colorSpace = THREE.NoColorSpace;
   weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
-  weave.repeat.set(2, 2.8);
   const yarn = canvasTexture(256, 256, ctx => knit(ctx, false));
   yarn.wrapS = yarn.wrapT = THREE.RepeatWrapping;
-  yarn.repeat.copy(weave.repeat);
   const yarnRoughness = canvasTexture(128, 128, ctx => {
     ctx.fillStyle = '#eeeeee'; ctx.fillRect(0, 0, 128, 128);
     for (let x = -8; x < 136; x += 8) {
@@ -57,7 +63,7 @@ export function familyMaterials() {
   });
   yarnRoughness.colorSpace = THREE.NoColorSpace;
   yarnRoughness.wrapS = yarnRoughness.wrapT = THREE.RepeatWrapping;
-  yarnRoughness.repeat.copy(weave.repeat);
+  yarnRoughness.repeat.set(2, 2.8);
   const hairFlow = canvasTexture(512, 512, ctx => {
     ctx.fillStyle = '#818181'; ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 220; i++) {
@@ -84,15 +90,24 @@ export function familyMaterials() {
   skinRoughness.colorSpace = THREE.NoColorSpace;
   skinRoughness.wrapS = skinRoughness.wrapT = THREE.RepeatWrapping;
   const wood = canvasTexture(1024, 256, ctx => {
-    ctx.fillStyle = '#886042'; ctx.fillRect(0, 0, 1024, 256);
-    for (let j = 0; j < 450; j++) {
+    ctx.fillStyle = '#926b4b'; ctx.fillRect(0, 0, 1024, 256);
+    // Broad growth bands and interrupted pores replace uniform high-contrast
+    // stripes. This remains the same tabletop map and its existing UVs.
+    for (let i = 0; i < 9; i++) {
+      const x = noise(i + 811) * 1024, y = noise(i + 822) * 256;
+      const patch = ctx.createRadialGradient(x, y, 0, x, y, 130 + noise(i + 837) * 170);
+      patch.addColorStop(0, i % 2 ? 'rgba(213,166,111,.12)' : 'rgba(77,48,29,.08)'); patch.addColorStop(1, 'rgba(145,103,68,0)');
+      ctx.fillStyle = patch; ctx.fillRect(0, 0, 1024, 256);
+    }
+    for (let j = 0; j < 285; j++) {
       const y = noise(j + 1) * 256;
-      ctx.strokeStyle = j % 4 === 0 ? 'rgba(43,24,13,.16)' : 'rgba(224,173,112,.12)';
-      ctx.lineWidth = .35 + noise(j + 7) * 1.15;
+      ctx.strokeStyle = j % 4 === 0 ? 'rgba(51,29,16,.09)' : 'rgba(224,179,124,.085)';
+      ctx.lineWidth = .3 + noise(j + 7) * 1.0;
       ctx.beginPath();
-      for (let x = 0; x <= 1024; x += 12) {
-        const wave = Math.sin(x * .012 + j) * (1.5 + Math.sin(j) * .8) + Math.sin(x * .003 + j * .4) * 7;
-        if (!x) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
+      const start = j % 3 ? 0 : noise(j + 815) * 750, end = Math.min(1024, start + 180 + noise(j + 826) * 1024);
+      for (let x = start; x <= end; x += 8) {
+        const wave = Math.sin(x * .009 + j * .4) * (1.7 + Math.sin(j) * 1.1) + Math.sin(x * .003 + j * .17) * 9;
+        if (x === start) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
       }
       ctx.stroke();
     }
@@ -123,7 +138,14 @@ export function familyMaterials() {
     }
   });
   const standard = (color: string, roughness = .68) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
-  const fabric = (color: string) => new THREE.MeshPhysicalMaterial({ color, map: yarn, roughness: .97, roughnessMap: yarnRoughness, specularIntensity: .32, sheen: .48, sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .28), sheenRoughness: .92, bumpMap: weave, bumpScale: .003 });
+  const fabric = (color: string, construction: 'cable' | 'rib' | 'plain' = 'plain') => new THREE.MeshPhysicalMaterial({
+    color, map: construction === 'cable' ? yarn : null,
+    roughness: .98, roughnessMap: yarnRoughness, specularIntensity: .25,
+    sheen: construction === 'plain' ? .24 : .58,
+    sheenColor: new THREE.Color(color).lerp(new THREE.Color('#f7ead7'), .30), sheenRoughness: .94,
+    bumpMap: construction === 'cable' ? weave : yarnRoughness,
+    bumpScale: construction === 'cable' ? .010 : construction === 'rib' ? .0018 : .0008,
+  });
   return {
     skin: new THREE.MeshPhysicalMaterial({ color: '#d4a18d', roughness: .73, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00025, specularIntensity: .34, clearcoat: 0 }),
     childSkin: new THREE.MeshPhysicalMaterial({ color: '#deb098', roughness: .75, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00022, specularIntensity: .32, clearcoat: 0 }),
@@ -141,11 +163,11 @@ export function familyMaterials() {
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
     pupil: standard('#242b28', .27),
     highlight: new THREE.MeshBasicMaterial({ color: '#fff4dd' }),
-    sweater: fabric('#cdbb9f'),
-    rib: fabric('#b5a081'),
+    sweater: fabric('#c7b291', 'cable'),
+    rib: fabric('#b5a081', 'rib'),
     shirt: fabric('#849e9e'),
-    childSweater: fabric('#73999a'),
-    childRib: fabric('#5f8387'),
+    childSweater: fabric('#73999a', 'cable'),
+    childRib: fabric('#64878a', 'rib'),
     trouser: fabric('#394854'),
     childTrouser: fabric('#58666d'),
     sock: fabric('#d1c4a5'),

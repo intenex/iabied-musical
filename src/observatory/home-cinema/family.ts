@@ -12,6 +12,29 @@ const lerp = THREE.MathUtils.lerp;
 const smooth = (v: number) => { const t = THREE.MathUtils.clamp(v, 0, 1); return t * t * (3 - 2 * t); };
 const up = new THREE.Vector3(0, 1, 0);
 const forward = new THREE.Vector3(0, 0, 1);
+const garmentProfiles = {
+  child: [[0, .86], [.15, .87], [.205, .94], [.218, 1.12], [.212, 1.32], [.23, 1.44], [.188, 1.52], [.085, 1.56], [0, 1.56]],
+  parent: [[0, .82], [.265, .84], [.305, .98], [.29, 1.19], [.31, 1.47], [.325, 1.63], [.27, 1.72], [.115, 1.78], [0, 1.78]],
+};
+
+function clothDepth(child: boolean, x: number, y: number, z: number) {
+  const front = Math.max(0, z / (child ? .23 : .325));
+  const waistFold = .016 * (Math.sin(y * 35 + x * 7) + .38 * Math.sin(y * 57 - x * 11)) * Math.exp(-(((y - (child ? 1.07 : 1.13)) / .16) ** 2));
+  const hangingFold = .008 * Math.cos(Math.atan2(x, z) * 8 + y * 2) * Math.exp(-(((y - (child ? 1.26 : 1.37)) / .26) ** 2));
+  const shoulderDrape = .007 * Math.sin(Math.atan2(x, z) * 6 + y * 4) * Math.exp(-(((y - (child ? 1.40 : 1.60)) / .16) ** 2));
+  return z * .69 + .025 * Math.sin((y - .9) * 3) + (waistFold + hangingFold + shoulderDrape) * front;
+}
+
+function clothFront(child: boolean, x: number, y: number) {
+  const profile = child ? garmentProfiles.child : garmentProfiles.parent;
+  for (let i = 0; i < profile.length - 2; i++) {
+    const [r0, y0] = profile[i], [r1, y1] = profile[i + 1];
+    if (y < y0 || y > y1) continue;
+    const radius = lerp(r0, r1, (y - y0) / (y1 - y0));
+    return clothDepth(child, x, y, Math.sqrt(Math.max(0, radius * radius - x * x)));
+  }
+  return 0;
+}
 
 function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, name: string, p: Point = [0, 0, 0]) {
   const result = new THREE.Mesh(geometry, material);
@@ -30,6 +53,7 @@ function box(parent: THREE.Object3D, size: Point, material: THREE.Material, name
 // Factory-specific materials also key the shared primitive. A new scene never
 // reuses geometry that a previous mounted scene has already disposed.
 const spheres = new WeakMap<THREE.Material, THREE.SphereGeometry>();
+const foldedSleeveMaterials = new WeakMap<THREE.Material, THREE.MeshPhysicalMaterial>();
 function ellipsoid(parent: THREE.Object3D, size: Point, material: THREE.Material, name: string, p: Point) {
   let sphere = spheres.get(material);
   if (!sphere) { sphere = new THREE.SphereGeometry(1, 24, 16); spheres.set(material, sphere); }
@@ -53,27 +77,75 @@ function rod(parent: THREE.Object3D, from: Point, to: Point, radius: number, mat
 
 /** Broad, shaped cloth volumes, with a flattened back and an asymmetric hem. */
 function torso(parent: THREE.Object3D, child: boolean, material: THREE.Material) {
-  const profile = child
-    ? [[0, .86], [.15, .87], [.205, .94], [.218, 1.12], [.212, 1.32], [.23, 1.44], [.188, 1.52], [.085, 1.56], [0, 1.56]]
-    : [[0, .82], [.265, .84], [.305, .98], [.29, 1.19], [.31, 1.47], [.325, 1.63], [.27, 1.72], [.115, 1.78], [0, 1.78]];
-  const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 64);
-  const positions = geometry.attributes.position;
+  const profile = child ? garmentProfiles.child : garmentProfiles.parent;
+  // Extra height rings shape the actual fabric folds. Merely painting a bump
+  // onto the former eight straight spans left an inflated, rigid silhouette.
+  const shapedProfile: THREE.Vector2[] = [];
+  for (let i = 0; i < profile.length - 1; i++) for (let step = 0; step < 4; step++) {
+    const t = step / 4;
+    shapedProfile.push(new THREE.Vector2(lerp(profile[i][0], profile[i + 1][0], t), lerp(profile[i][1], profile[i + 1][1], t)));
+  }
+  shapedProfile.push(new THREE.Vector2(...profile[profile.length - 1] as [number, number]));
+  const geometry = new THREE.LatheGeometry(shapedProfile, 64);
+  const positions = geometry.attributes.position, uv = geometry.attributes.uv;
+  const bottom = child ? .86 : .82, height = child ? .70 : .96;
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    const front = Math.max(0, z / (child ? .23 : .325));
-    const waistFold = .009 * Math.sin(x * 21 + y * 14) * Math.exp(-(((y - (child ? 1.04 : 1.08)) / .12) ** 2));
-    const shoulderDrape = .007 * Math.sin(Math.atan2(x, z) * 6 + y * 4) * Math.exp(-(((y - (child ? 1.40 : 1.60)) / .16) ** 2));
-    positions.setXYZ(i, x * (1 + .023 * Math.sin(y * 14 + z * 5)), y + .01 * Math.sin(x * 9) * Math.max(0, 1.1 - y), z * .69 + .025 * Math.sin((y - .9) * 3) + (waistFold + shoulderDrape) * front);
+    positions.setXYZ(i, x * (1 + .023 * Math.sin(y * 14 + z * 5)), y + .01 * Math.sin(x * 9) * Math.max(0, 1.1 - y), clothDepth(child, x, y, z));
+    // Lathe's default V follows profile indices, which stretches yarn at the
+    // chest and compresses it at the shoulders. Use garment height instead.
+    uv.setY(i, (y - bottom) / height);
   }
   geometry.computeVertexNormals();
   return mesh(parent, geometry, material, child ? 'Child · knitted sea-glass sweater' : 'Parent · shaped ochre cardigan');
 }
 
+/** A folded knit binding, with a flat face and a softly rolled seam return. */
+function clothBand(parent: THREE.Object3D, points: Point[], halfWidth: number, depth: number, material: THREE.Material, name: string, surfaceFit = false) {
+  const curve = new THREE.CatmullRomCurve3(points.map(V));
+  const segments = 32, sides = 12, positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  for (let row = 0; row <= segments; row++) {
+    const t = row / segments, center = curve.getPoint(t), tangent = curve.getTangent(t);
+    if (surfaceFit) center.z = clothFront(false, center.x, center.y) + depth * .65;
+    const width = new THREE.Vector3(tangent.y, -tangent.x, 0).normalize();
+    for (let side = 0; side <= sides; side++) {
+      const angle = side / sides * Math.PI * 2;
+      const across = Math.cos(angle), thickness = Math.sin(angle);
+      // Three lengthwise ribs are part of this existing band, not separate
+      // applied tubes. They remain rounded at the edges as the chest bends.
+      const ridge = .0008 * Math.cos(across * Math.PI * 3) * Math.max(0, thickness);
+      positions.push(center.x + width.x * across * halfWidth, center.y + width.y * across * halfWidth, center.z + thickness * depth + ridge);
+      uv.push((across + 1) * .075, t);
+      const n = row * (sides + 1) + side;
+      if (row < segments && side < sides) indices.push(n, n + sides + 1, n + 1, n + 1, n + sides + 1, n + sides + 2);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geometry.setIndex(indices); geometry.computeVertexNormals();
+  return mesh(parent, geometry, material, name);
+}
+
+/** Ribbing runs along a real broad neck/hem binding rather than a round cord. */
+function ribBand(parent: THREE.Object3D, radius: number, thickness: number, height: number, depth: number, material: THREE.Material, name: string, p: Point, ribs: number) {
+  const profile = [[-.65, -.5], [.45, -.5], [.95, -.32], [1, .20], [.65, .48], [-.55, .5], [-.9, .31], [-.92, -.27], [-.65, -.5]];
+  const geometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(radius + r * thickness, y * height)), ribs * 2);
+  const positions = geometry.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), z = positions.getZ(i), angle = Math.atan2(x, z);
+    const rib = 1 + .009 * Math.cos(angle * ribs);
+    positions.setXYZ(i, x * rib, positions.getY(i), z * rib * depth);
+  }
+  geometry.computeVertexNormals();
+  return mesh(parent, geometry, material, name, p);
+}
+
 /** A curved sleeve keeps fixed topology; only its existing vertex buffer moves. */
 function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number, name: string, cuffMaterial = material) {
-  const rings = 28, sides = 20;
+  const rings = 36, sides = 20;
   const geometry = new THREE.BufferGeometry();
   const data = new Float32Array((rings + 1) * (sides + 1) * 3);
+  const colors = new Float32Array(data.length).fill(1);
   const uv = new Float32Array((rings + 1) * (sides + 1) * 2);
   const indices: number[] = [];
   for (let i = 0; i <= rings; i++) for (let j = 0; j <= sides; j++) {
@@ -82,22 +154,28 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
     if (i < rings && j < sides) indices.push(n, n + 1, n + sides + 1, n + 1, n + sides + 2, n + sides + 1);
   }
   geometry.setAttribute('position', new THREE.BufferAttribute(data, 3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geometry.setIndex(indices);
-  const result = mesh(parent, geometry, material, name);
+  let foldedMaterial = foldedSleeveMaterials.get(material);
+  if (!foldedMaterial) {
+    foldedMaterial = material.clone() as THREE.MeshPhysicalMaterial;
+    foldedMaterial.vertexColors = true; foldedSleeveMaterials.set(material, foldedMaterial);
+  }
+  const result = mesh(parent, geometry, foldedMaterial, name);
   // These very small, moving meshes deliberately skip stale bounding spheres.
   result.frustumCulled = false;
   const cuffFrame = new THREE.Group(); cuffFrame.name = `${name} · ribbed cuff frame`; parent.add(cuffFrame);
   const softCuffMaterial = cuffMaterial.clone() as THREE.MeshPhysicalMaterial;
-  softCuffMaterial.color.lerp((material as THREE.MeshPhysicalMaterial).color, .72);
+  softCuffMaterial.color.lerp((material as THREE.MeshPhysicalMaterial).color, .55);
   softCuffMaterial.sheenColor.copy(softCuffMaterial.color).lerp(new THREE.Color('#f7ead7'), .42);
-  const cuffRadius = radius * .66, cuffLength = radius * .61;
+  const cuffRadius = radius * .615, cuffLength = radius * .64;
   const cuffProfile = [[.94, -.50], [1, -.43], [1.015, -.20], [.99, .25], [.955, .45], [.90, .49], [.885, .38]];
-  const cuff = mesh(cuffFrame, new THREE.LatheGeometry(cuffProfile.map(([r, y]) => new THREE.Vector2(r * cuffRadius, y * cuffLength)), 40), softCuffMaterial, `${name} · shaped rib-knit cuff`);
+  const cuff = mesh(cuffFrame, new THREE.LatheGeometry(cuffProfile.map(([r, y]) => new THREE.Vector2(r * cuffRadius, y * cuffLength)), 48), softCuffMaterial, `${name} · shaped rib-knit cuff`);
   cuff.rotation.x = Math.PI / 2;
   const cuffPositions = cuff.geometry.attributes.position;
   for (let i = 0; i < cuffPositions.count; i++) {
-    const x = cuffPositions.getX(i), z = cuffPositions.getZ(i), rib = 1 + .022 * Math.cos(Math.atan2(x, z) * 24);
+    const x = cuffPositions.getX(i), z = cuffPositions.getZ(i), rib = 1 + .022 * Math.cos(Math.atan2(x, z) * 16);
     cuffPositions.setXYZ(i, x * rib, cuffPositions.getY(i), z * rib);
   }
   cuff.geometry.computeVertexNormals();
@@ -114,18 +192,36 @@ function sleeve(parent: THREE.Object3D, material: THREE.Material, radius: number
         n.crossVectors(tangent, Math.abs(tangent.y) > .93 ? forward : up).normalize();
         binormal.crossVectors(tangent, n).normalize();
         const taper = lerp(1.06, .60, smooth(t));
-        const wrinkle = 1 + .047 * Math.sin(t * 31 + .7) * Math.pow(Math.sin(Math.PI * t), 2) + .031 * Math.sin(t * 59) * Math.exp(-(((t - .77) / .16) ** 2));
+        const clothEase = Math.sin(Math.PI * t) ** 2;
+        const wrinkle = 1 + clothEase * .027 * Math.sin(t * 25 + .7) * Math.exp(-(((t - .64) / .25) ** 2));
         for (let j = 0; j <= sides; j++) {
           const angle = j / sides * Math.PI * 2;
-          const elbowFold = .046 * Math.cos(angle * 2 + t * 6) * Math.exp(-(((t - .53) / .22) ** 2));
-          const r = radius * taper * (wrinkle + elbowFold);
+          // One broad fold shoulder and its compression valley sit on the
+          // upper/front drape. A fixed arbitrary angular phase put the former
+          // small folds underneath the drawing arm, hidden from the table view.
+          // The drape sector follows this sleeve's local frame as it bends.
+          const drapeN = n.y * .90 + n.z * .44, drapeB = binormal.y * .90 + binormal.z * .44;
+          const drapeLength = Math.max(.001, Math.hypot(drapeN, drapeB));
+          const facing = (Math.cos(angle) * drapeN + Math.sin(angle) * drapeB) / drapeLength;
+          const across = (Math.sin(angle) * drapeN - Math.cos(angle) * drapeB) / drapeLength;
+          const inside = .12 + .88 * Math.max(0, facing) ** 1.5;
+          const foldAt = .54 + .065 * across;
+          const valley = Math.exp(-(((t - foldAt - .105) / .044) ** 2));
+          const compression = (.22 * Math.exp(-(((t - foldAt) / .078) ** 2)) - .42 * valley + .07 * Math.exp(-(((t - foldAt - .16) / .045) ** 2))) * inside * clothEase * Math.min(1, .09 / radius);
+          const r = radius * taper * (wrinkle + compression);
           const index = (i * (sides + 1) + j) * 3;
           data[index] = center.x + n.x * Math.cos(angle) * r + binormal.x * Math.sin(angle) * r * .92;
           data[index + 1] = center.y + n.y * Math.cos(angle) * r + binormal.y * Math.sin(angle) * r * .92;
           data[index + 2] = center.z + n.z * Math.cos(angle) * r + binormal.z * Math.sin(angle) * r * .92;
+          // The broad area light cannot cast a tiny yarn-on-yarn contact
+          // shadow. This soft local occlusion belongs only to the compressed
+          // valley, and stays attached to its actual moving cloth vertices.
+          const occlusion = 1 - .18 * valley * inside * clothEase;
+          colors[index] = occlusion; colors[index + 1] = occlusion; colors[index + 2] = occlusion;
         }
       }
       geometry.attributes.position.needsUpdate = true;
+      geometry.attributes.color.needsUpdate = true;
       geometry.computeVertexNormals();
       cuffFrame.position.copy(c);
       cuffFrame.quaternion.setFromUnitVectors(forward, tangent);
@@ -564,17 +660,19 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   torso(garment, child, child ? materials.childSweater : materials.sweater);
   const neckY = child ? 1.57 : 1.81;
   ellipsoid(upper, child ? [.075, .09, .071] : [.095, .1, .086], child ? materials.childSkin : materials.skin, 'Neck', [0, neckY, 0]);
-  const collar = mesh(garment, new THREE.TorusGeometry(child ? .083 : .116, child ? .018 : .022, 10, 32), child ? materials.childRib : materials.rib, 'Ribbed neckline', [0, child ? 1.548 : 1.765, .015]);
+  const collar = mesh(garment, new THREE.TorusGeometry(child ? .083 : .116, child ? .014 : .013, 8, 40), child ? materials.childRib : materials.rib, 'Ribbed neckline', [0, child ? 1.548 : 1.765, .015]);
   collar.rotation.x = Math.PI / 2; collar.scale.y = .73;
-  const hem = mesh(garment, new THREE.TorusGeometry(child ? .192 : .28, child ? .02 : .023, 8, 36), child ? materials.childRib : materials.rib, 'Knitted lower hem', [0, child ? .94 : .947, .015]);
-  hem.rotation.x = Math.PI / 2; hem.scale.y = .67;
+  ribBand(garment, child ? .192 : .28, child ? .018 : .020, child ? .054 : .068, .69, child ? materials.childRib : materials.rib, 'Knitted lower hem', [0, child ? .94 : .947, .015], 48);
   if (!child) {
     // A real under-layer shows at the open neck and the cardigan closure.
     const undershirt = ellipsoid(garment, [.103, .108, .031], materials.shirt, 'Linen under-layer', [0, 1.704, .192]);
     undershirt.rotation.x = .2;
-    for (const side of [-1, 1]) tube(garment, [[side * .103, 1.755, .104], [side * .101, 1.709, .188], [side * .070, 1.640, .230], [side * .031, 1.600, .233]], .023, materials.rib, 'Soft folded cardigan neckline', 22);
-    tube(garment, [[-.038, 1.697, .208], [-.027, 1.48, .238], [-.019, 1.23, .221], [-.014, 1.02, .208]], .014, materials.rib, 'Cardigan placket', 26);
-    for (let i = 0; i < 4; i++) ellipsoid(garment, [.014, .014, .008], materials.woodEdge, 'Corozo cardigan button', [-.012, 1.46 - i * .115, .245 - i * .01]);
+    for (const side of [-1, 1]) clothBand(garment, [[side * .103, 1.755, .104], [side * .101, 1.709, .188], [side * .070, 1.640, .230], [side * .031, 1.600, .233]], .020, .007, materials.rib, 'Soft folded cardigan neckline');
+    clothBand(garment, [[-.038, 1.697, .208], [-.027, 1.48, .238], [-.019, 1.23, .221], [-.014, 1.02, .208]], .024, .008, materials.rib, 'Cardigan placket', true);
+    for (let i = 0; i < 4; i++) {
+      const y = 1.46 - i * .115;
+      ellipsoid(garment, [.014, .014, .008], materials.woodEdge, 'Corozo cardigan button', [-.012, y, clothFront(false, -.012, y) + .018]);
+    }
     tube(garment, [[-.243, 1.17, .104], [-.18, 1.122, .165], [-.095, 1.13, .194]], .005, materials.rib, 'Pocket welt seam', 12);
   }
   const trouser = child ? materials.childTrouser : materials.trouser;
