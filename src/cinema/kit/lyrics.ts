@@ -421,9 +421,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   ];
   const vis = Math.max(...grounds);
   const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
-  // No. 17's enamel plate carries its letters (Fired): while the plate itself fades in or out, it and its
-  // words are drawn together on a layer laid in at the plate's strength, so the words never fade apart from it
-  const fired = pal0 === PAL.enamel && vis > 0;
+  // a panel carries its letters (Fired: No. 17's enamel plate, and every slip, scroll, card, slide, backer and
+  // tape): while the panel itself fades in or out, it and its words are drawn together on a layer laid in at
+  // the panel's strength, so the words never fade apart from it and the panel never shows empty
+  const fired = panelInk(pal0) && vis > 0;
   const layer = fired && vis < 1 ? firedLayer(cin) : undefined;
   // how much the ground is held up by everything but term k
   const heldBy = (k: number) => Math.max(0, ...grounds.filter((_, j) => j !== k));
@@ -440,14 +441,14 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     return holdsFor(d) ? (only ? handed(leads, i + 1) : win(leads, i + 1)).appear : undefined;
   };
   const fireOf = (d: (typeof all2)[number]): Fired | undefined => {
-    if (!fired || d.lay.pal !== PAL.enamel) return undefined;
-    // an older line leaves on the ground the newest holds up: it fades and rises on its own
+    if (!fired || !panelInk(d.lay.pal)) return undefined;
+    // an older line leaves on the ground the newest holds up: it fades on its own, where the stack holds it
     if (d !== newest) return { in: 1, out: 1, ground: vis, c: layer, handsAt: handsAt(d) };
     const others = heldBy(drawn.indexOf(d));
     return { in: Math.max(arrivedHeld(d) ? 1 : 0, others), out: Math.max(holdsFor(d) ? 1 : 0, others), ground: vis, c: layer, handsAt: handsAt(d) };
   };
   const fireOfBack = (i: number): Fired | undefined => {
-    if (!fired || backLays[i].lay.pal !== PAL.enamel) return undefined;
+    if (!fired || !panelInk(backLays[i].lay.pal)) return undefined;
     const others = heldBy(grounds.length - backLays.length + i);
     return { in: others, out: others, ground: vis, c: layer };
   };
@@ -458,17 +459,20 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     // size - 30, and the low one counts the backing echo above the lead though it's drawn below it
     const size0 = (newest ?? drawn[0])?.lay.size ?? 56;
     const cyCard = look.place === 'high' ? cy - (size0 - 30) : cy + backH;
-    if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t);
-    else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
-    else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, vis, t, pal0);
-    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, layer ? 1 : vis, layer);
+    // (a fading panel goes whole onto its layer, which is laid in at its strength below)
+    const pa = layer ? 1 : vis;
+    const pc = layer ?? cin.hud;
+    if (pal0 === PAL.intertitle) intertitleCard(cin, anchorX, align, cyCard, maxWidth, totalH, pa, t, pc);
+    else if (pal0 === PAL.singalong) lanternSlide(cin, anchorX, align, cyCard, maxWidth, totalH, pa, size0, pc);
+    else if (tubeInk(pal0)) neonBacker(cin, anchorX, align, cyCard, maxWidth, totalH, pa, t, pal0, pc);
+    else if (pal0 === PAL.enamel) enamelPlate(cin, anchorX, align, cyCard, maxWidth, totalH, pa, pc);
     else if (flipInk(pal0)) {
       // (the cards are their own ground)
-    } else if (needleInk(pal0)) linenTape(cin, anchorX, align, cyCard, maxWidth, totalH, vis, size0);
-    else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
-    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
-    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, vis);
-    else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
+    } else if (needleInk(pal0)) linenTape(cin, anchorX, align, cyCard, maxWidth, totalH, pa, size0, pc);
+    else if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
+    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pal0 === PAL.washiNight, pc);
+    else if (pal0 === PAL.bandRed || pal0 === PAL.bandInk || pal0 === PAL.bandGold || pal0 === PAL.bandBlue) banderole(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
+    else if (pal0 === PAL.print) printSlip(cin, anchorX, align, cy, maxWidth, totalH, pa, pc);
     else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
   const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
@@ -502,18 +506,20 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 }
 
 /**
- * A line on No. 17's enamel plate: its letters are fired into the plate, so they come and go WITH it.
+ * A line on a panel (panelInk: No. 17's enamel plate first, then every slip, scroll, card, slide, backer
+ * and tape): its letters are fired into the panel, so they come and go WITH it.
  * `in`/`out` (0..1) say how much the ground is held up by something else as the line arrives / leaves:
- * 1 (a hand-off on a plate that stays) and the line fades and rises on its own as every line does;
- * 0 (the plate itself fades in or out with this line) and its words stay whole and still on the plate,
- * so a plate is never seen empty (review-a: blank slabs for 4-6 frames at 31.0, 186.5, 189.5).
- * Fired letters never blur and arrive as one line (no per-word stagger). `ground` is the plate's
- * strength; `c` the fading plate's layer, when it has one (firedLayer); `handsAt` when the line's
- * successor arrives on the same plate (its words hold till then: FIRED_HANDOFF).
+ * 1 (a hand-off on a panel that stays) and the line fades on its own, rising in from below as every line
+ * does but never rising out past the panel's top (No. 15 186.6); 0 (the panel itself fades in or out
+ * with this line) and its words stay whole and still on it, so a panel is never seen empty (review-a: No.
+ * 17's blank slabs for 4-6 frames at 31.0, 186.5, 189.5; No. 12's slip at 32.1; No. 15's scroll at 16.2).
+ * Fired letters never blur and arrive as one line (no per-word stagger). `ground` is the panel's
+ * strength; `c` the fading panel's layer, when it has one (firedLayer); `handsAt` when the line's
+ * successor arrives on the same panel (its words hold till then: FIRED_HANDOFF; No. 15 4.17, 7.63).
  */
 type Fired = { in: number; out: number; ground: number; c?: CanvasRenderingContext2D; handsAt?: number };
 
-/** the scratch layer a fading enamel plate and its letters are drawn on together (cleared, in the hud's units) */
+/** the scratch layer a fading panel and its letters are drawn on together (cleared, in the hud's units) */
 let firedCanvas: HTMLCanvasElement | null = null;
 function firedLayer(cin: Cinema) {
   const src = cin.hudCanvas;
@@ -528,6 +534,9 @@ function firedLayer(cin: Cinema) {
   l.globalCompositeOperation = 'source-over';
   l.filter = 'none';
   l.shadowColor = 'rgba(0,0,0,0)';
+  l.lineJoin = 'miter';
+  l.lineCap = 'butt';
+  l.setLineDash([]);
   l.clearRect(0, 0, firedCanvas.width, firedCanvas.height);
   l.setTransform(cin.hud.getTransform());
   l.textBaseline = 'alphabetic';
@@ -558,6 +567,16 @@ const flipInk = (p: Palette) => p === PAL.cardRed || p === PAL.cardBone;
 
 /** No. 19's needlework: each word worked in thread on linen tape as it's sung (drawn by needleWord) */
 const needleInk = (p: Palette) => p === PAL.stitchRed || p === PAL.stitchInk || p === PAL.goldwork || p === PAL.sampler;
+
+/**
+ * the grounds that are panels (a shape with an edge that reads as a thing the words are on): No. 11/14's
+ * printout strip, No. 12's poem slip, No. 15's banderole, the print slip (15, 18, 19), No. 16's title card
+ * and lantern slide, No. 17's neon backer and enamel plate, No. 19's linen tape. Their words are Fired
+ * (they come and go with the panel). Not the soft scrim (no edge: never seen as an empty panel), nor
+ * No. 18's flip cards (each card is its own word)
+ */
+const panelInk = (p: Palette) =>
+  p === PAL.printout || p === PAL.washi || p === PAL.washiNight || bookInk(p) || cardInk(p) || tubeInk(p) || p === PAL.enamel || needleInk(p);
 
 /**
  * a medium's own letters with no screen effects (No. 16's film cards, No. 17's enamel plate):
@@ -678,8 +697,7 @@ function decoFan(c: CanvasRenderingContext2D, px: number, py: number, r: number,
  * behind the words (cream stock, pale green bands, tractor-feed holes in both
  * margins, perforated top and bottom edges, a soft shadow on the scene).
  */
-function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
-  const c = cin.hud;
+function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
   const margin = 34 * k;
   const pw = textW + 2 * margin + 56 * k;
@@ -748,8 +766,7 @@ function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: 
  * and it casts a soft shadow on the page. Pure in its size (no time), so it
  * holds still while the words sweep.
  */
-function banderole(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
-  const c = cin.hud;
+function banderole(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
   const bw = textW + 76 * k;
   const bh = h + 30 * k;
@@ -873,8 +890,7 @@ function banderole(cin: Cinema, x: number, align: string, cy: number, textW: num
  * edges cut by hand (not quite square), chain lines showing through, a
  * printer's rule above and below the text block, and a soft shadow.
  */
-function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
-  const c = cin.hud;
+function printSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
   const pw = textW + 64 * k;
   const ph = h + 46 * k;
@@ -943,8 +959,7 @@ const CARD = {
   cream: 'rgba(233,223,196,0.92)',
 };
 
-function intertitleCard(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number) {
-  const c = cin.hud;
+function intertitleCard(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 2 * CARD.padX * k;
   const ph = h + 2 * CARD.padY * k;
@@ -1037,8 +1052,7 @@ const SLIDE = {
   dye: 'rgba(234,210,122,0.30)',
 };
 
-function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number) {
-  const c = cin.hud;
+function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(cin.W, cin.H) / 1080;
   const top = size * SLIDE.headroom + SLIDE.padTop * k;
   const pw = textW + 2 * SLIDE.padX * k;
@@ -1128,8 +1142,7 @@ function lanternSlide(cin: Cinema, x: number, align: string, cy: number, textW: 
   c.restore();
 }
 
-function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean) {
-  const c = cin.hud;
+function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
   const pw = textW + 68 * k;
   const ph = h + 40 * k;
@@ -1212,8 +1225,11 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   setFont(g, font, size);
   c.textBaseline = 'alphabetic';
   g.textBaseline = 'alphabetic';
-  // (fired letters move with their plate: they rise in or out only on a plate something else holds up)
-  const rise = fire ? (1 - inP) * size * 0.45 * fire.in - outP * size * 0.5 * fire.out : (1 - inP) * size * 0.45 - outP * size * 0.5;
+  // (fired letters move with their panel: they rise in only on a panel something else holds up, and never
+  // rise out past its top: an outgoing line fades where the stack holds it, inside the panel's room)
+  const rise = fire ? (1 - inP) * size * 0.45 * fire.in : (1 - inP) * size * 0.45 - outP * size * 0.5;
+  // (what a fired line draws in the bloom overlay is off its panel's layer: it's laid in at the panel's strength)
+  const gk = fire?.c ? fire.ground : 1;
   // fired letters arrive as one line (no per-word stagger) and, against the plate's own strength, are
   // whole whenever the plate comes or goes with them (their own fade only where it holds: Fired)
   const fireIn = fire ? seg(t, win.appear, win.appear + 0.3) : 0;
@@ -1228,7 +1244,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     const ly = ay + r0.y + size * 0.26;
     for (const ctx of [c, g]) {
       ctx.save();
-      ctx.globalAlpha = Math.sin(sw * Math.PI) * (ctx === g ? 0.8 : 0.9);
+      ctx.globalAlpha = Math.sin(sw * Math.PI) * (ctx === g ? 0.8 * gk : 0.9);
       const lg = ctx.createLinearGradient(lx - 260, 0, lx, 0);
       lg.addColorStop(0, 'rgba(0,0,0,0)');
       lg.addColorStop(1, pal.accent);
@@ -1253,7 +1269,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       if (alphaIn <= 0) return;
       // a neon sign's word: glass until it's sung, then it strikes (no fill, no blur, no pop)
       if (tubeInk(pal)) {
-        tubeWord(c, g, rw.text, x, ry, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, outP, alphaIn, quiet);
+        tubeWord(c, g, rw.text, x, ry, size, pal, t - w.t0, rw.i + Math.round(line.t0 * 10) * 7, outP, alphaIn, quiet, gk);
         return;
       }
       // a card stunt's card: back-out until it's sung, then flipped face-out
@@ -1352,7 +1368,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       if (fill > 0 && (isCur || pop > 0.02) && !plain(pal)) {
         const glowA = (isCur ? 0.32 + 0.3 * pulse : 0) + pop * 0.7;
         g.save();
-        g.globalAlpha = Math.min(1, glowA) * alphaIn * (quiet ? 0.5 : 1);
+        g.globalAlpha = Math.min(1, glowA) * alphaIn * gk * (quiet ? 0.5 : 1);
         // the bloom leaves with the line (blurred and faded alike), never as a lone crisp word
         if (outP > 0) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
         g.beginPath();
@@ -1372,7 +1388,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
           g.fillStyle = pal.lit;
           for (let s = 0; s < 4; s++) {
             const seed = rw.i * 31 + s * 7 + Math.floor(t * 12);
-            g.globalAlpha = alphaIn * (0.35 + 0.35 * hash(seed + 3));
+            g.globalAlpha = alphaIn * gk * (0.35 + 0.35 * hash(seed + 3));
             g.beginPath();
             g.arc(ex + (hash(seed) - 0.3) * size * 0.22, ry - size * (0.12 + 0.42 * hash(seed + 2)), size * (0.018 + 0.03 * hash(seed + 1)), 0, Math.PI * 2);
             g.fill();
@@ -1381,7 +1397,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         } else if (isCur && fill < 1 && !quiet) {
           const ex = x + rw.w * fill;
           g.save();
-          g.globalAlpha = alphaIn;
+          g.globalAlpha = alphaIn * gk;
           g.strokeStyle = pal.accent;
           g.lineWidth = 1.6;
           for (let s = 0; s < 7; s++) {
@@ -1421,7 +1437,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
     c.restore();
     if (!cardInk(pal)) {
       g.save();
-      g.globalAlpha = cr.a * 0.55;
+      g.globalAlpha = cr.a * 0.55 * gk;
       g.fillStyle = pal.glow;
       g.fillRect(bx, by, bw, Math.max(3, size * 0.06));
       g.restore();
@@ -1622,6 +1638,8 @@ function tubeWord(
   outP: number,
   a: number,
   quiet: boolean,
+  /** the halo's strength against the glass's (a tube on a fading backer's layer: the backer's strength) */
+  gk = 1,
 ) {
   const tw = size * TUBE.w;
   const L = (age < TUBE.stutter[0][0] ? 0 : stepLevel(TUBE.stutter, age, 0.8 + 0.4 * hash(seed))) * (outP > 0 ? stepLevel(TUBE.cutout, outP) : 1);
@@ -1658,7 +1676,7 @@ function tubeWord(
     c.fillText(text, x, y);
     // the halo, bloomed by the renderer
     g.save();
-    g.globalAlpha = Math.min(1, a * L * TUBE.haloA * surge * (quiet ? 0.5 : 1));
+    g.globalAlpha = Math.min(1, a * L * TUBE.haloA * surge * (quiet ? 0.5 : 1)) * gk;
     g.strokeStyle = pal.glow;
     g.lineWidth = tw * TUBE.halo;
     g.strokeText(text, x, y);
@@ -1688,8 +1706,7 @@ const BACKER = {
   runSpeed: 70,
 };
 
-function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number, pal: Palette) {
-  const c = cin.hud;
+function neonBacker(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, t: number, pal: Palette, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 2 * BACKER.padX * k;
   const ph = h + 2 * BACKER.padY * k;
@@ -2411,8 +2428,7 @@ function linenCanvas() {
   return cv;
 }
 
-function linenTape(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number) {
-  const c = cin.hud;
+function linenTape(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, size: number, c: CanvasRenderingContext2D = cin.hud) {
   const k = Math.min(cin.W, cin.H) / 1080;
   const pw = textW + 2 * NEEDLE.padX * k;
   const ph = h + 2 * NEEDLE.padY * k;
