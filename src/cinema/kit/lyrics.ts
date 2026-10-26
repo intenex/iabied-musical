@@ -169,7 +169,7 @@ const CURRENT_LIFT = 0.4;
  * So a break at a comma wins over an even mid-phrase break while its longest row is under ~30 % longer than the even width (the even mid-phrase break's plus 0.3).
  * `balance: false` brings back the greedy wrap.
  */
-const WRAP = { balance: true, plain: 0.35, clause: 0.05, lean: 0.1 };
+const WRAP = { balance: true, plain: 0.35, clause: 0.05, lean: 0.25 };
 /** words that lean on the next one: a row shouldn't end on them (WRAP.lean) */
 const WRAP_LEAN = new Set(['a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with', 'from', 'into', 'onto', 'and', 'or', 'but', 'nor', 'as', 'if', 'than', 'my', 'your', 'our', 'their', 'his', 'its', 'i']);
 
@@ -311,8 +311,9 @@ interface Laid {
   font: (typeof FONTS)[LyricFont];
   pal: Palette;
   quiet: boolean;
-  /** the width the line was wrapped at (design px) */
+  /** the width the line was wrapped at, and the word space (design px) */
   maxW: number;
+  space: number;
 }
 
 /** where each row starts (word indexes; the first is 0): the fewest rows at maxW, broken evenly (WRAP) */
@@ -417,7 +418,7 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
   // the sing-along leaves room between rows for the bouncing ball, which rides above the letters
   const lh = size * (fontKey === 'display' ? 1.02 : fontKey === 'tube' ? TUBE.lead : fontKey === 'card' ? FLIP.lead : fontKey === 'wool' || fontKey === 'woolUp' ? NEEDLE.lead : theme === 'singalong' ? 1.5 : 1.18);
   rows.forEach((r, j) => (r.y = j * lh));
-  return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW };
+  return { line, rows, size, font: f, pal: PAL[theme], quiet, maxW, space };
 }
 
 /** draw all lines active at t */
@@ -518,6 +519,9 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
         rows: d.lay.rows.map((r) => r.words.map((w) => w.text).join(' ')),
         w: d.lay.rows.map((r) => Math.round(r.width)),
         max: Math.round(d.lay.maxW),
+        // each word's width and the word space (design px), so tools can try other wraps offline
+        ws: d.lay.rows.flatMap((r) => r.words.map((w) => +w.w.toFixed(2))),
+        sp: +d.lay.space.toFixed(2),
       });
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
