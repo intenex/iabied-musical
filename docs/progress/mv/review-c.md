@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12
+# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10 and 12 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10 and 12 from `current/` at b139957c). **Next: No. 13 "First Try", then No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12 and 13 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12 and 13 from `current/` at b139957c). **Next: No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -678,5 +678,61 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | the plate overview's tiny labels |
 | Style | 5 / 5 | reads as a real woodblock series |
 | (gate) Photosensitivity | pass / pass | ≤1.0 / ≤1.5 |
+
+---
+
+## No. 13 "First Try" (renders in `current/` from main b139957c, both aspects; 13.md's round-3 fixes 6b259406, 0cbe493c, 44784355 are in this render; review-c6)
+
+**Verdict:** close to Nos. 01–03 and very witty. The graph-paper notebook with its BEFORE | AFTER line, the TRIES and TRY 1 OF 1 counters, the cassette deck's NO REWIND, the copier's COPIES: ∞ → 1, the space-probe failure reports, the typeset 256-letter overflow, the protest poster and the ransom-letter FIRST TRY all land. The motion pass finds no glitch and no stray blend in either aspect, and every fast change is a cut, a stamp or the copier's lamp. The worst thing a first-time viewer would hit is reading the verses. The read-along's unsung words are pale grey on the pale graph paper, so half of each verse line can't be read ahead. Second is the final's rewind montage, which is busy and at the flash limit.
+
+### Defects (worst first)
+1. **The verses' unsung words disappear into the paper (v1, pre, v2, v3: 10.7–33, 56.6–81, 97–124; both aspects, worse in 9:16).**
+   - The ink-on-paper voice (`look.ts` VOICES) sets the sung words in black and the unsung in a light grey, over the near-white graph paper. Ahead of the sung word, the line can't be read.
+   - 24.6: "…small and weak and can't get away". In 9:16, "and can't get away" is almost invisible.
+   - 30.8 L: "Every safety test you'll run is on the before side".
+   - 77.5: "Crafted by the best we had, we knew them to the bolt".
+   - 121.5: "Found a hole nobody knew about and hacked their way outside". In 9:16 the last line, "outside", is lost in the glare.
+   - 99.0 P: "they planned two-fifty-six".
+   - The shared-kit unsung contrast, but at its worst here, because the band is light on light. **Fix (local):** in `look.ts`, a mid-grey (≈ #8a8a8a) or a navy tint for VOICES' unsung words, and/or a soft paper-white-to-shadow vignette under the band. The dark-desk shots (`SPACE`) are fine.
+2. **The final's rewind montage is busy and at the flash limit (152.7–156.2, both).**
+   - On "No second shot, no do-overs, no rewind!", the zines (NOBODY ALLOWED TRY, PRIMO ESNATU, the lock, 2026, ONE IN…) swing in one after another, about every 0.37 s, each with a motion-blurred arrival.
+   - The flash meter reads 3.0 in 1 s in the top-left from 154.60 in both aspects: at the limit, not over.
+   - The ◀◀ REWIND label makes the idea clear, but it's the one fidgety passage in a calm film.
+   - **Fix:** in `sections/final.ts`, fewer pages (4 instead of 6) or a shorter swing per page, so each lands and holds ≥0.5 s. That also brings the TL reading under 3.
+3. **9:16: the chorus lyric breaks with "REWIND!" alone on line 2 (39.1–42.6, 85.5–89.0, 152.8–156.3, P).**
+   - "NO SECOND SHOT, NO DO-OVERS, NO / REWIND!". At 42.3 the next line previews in grey on the grey deck beneath it.
+   - **Fix:** a narrower width in 9:16 for the ch1/ch2/final lyric hooks, so it breaks after "SHOT,".
+4. **Minor:**
+   - **Known and left (13.md):** the TRIES digits are small in the 16:9 wides.
+   - **30.8 L:** the SAFETY TEST NO. 2 card lands on No. 1, and the card underneath shows through as a blurred copy (ANSWERS / STOPS WHEN TOLD) for a second. Check that the lower card is hidden once covered.
+   - **0.0–1.3 (both):** the count-in's red caps on black are small and dim until the desk light comes on at 1.33. Fine as a cold open.
+
+### Clean
+- **Photosensitivity:** the flash meter passes over both whole films.
+  - Full frame ≤1.0 (16:9) and ≤1.5 (9:16).
+  - The only region at the limit is the top-left at 3.0, from 154.60 (item 2).
+  - No saturated red flashes: the red paint wipe (141.9–144) is one slow wipe.
+- **Camera:** the motion pass (64×36 per-frame) finds no glitch frames in either aspect.
+  - The 9:16 "blends" at 36.2, 82.7 and 149.9–150.2 are the copier's lamp sweeping under the glass at each chorus's "It's gotta work on the first try!" (a designed light bar; 30 fps strip at 149.6).
+  - The fast runs are the desk light coming on (0.53), the NOBODY stamps (48.6, 52.3, 55.5) and the rewind (item 2).
+- **Round-3 fixes verified in this render:** the 9:16 2026 clipping framing (S7, 117–124), the whole ransom FIRST TRY! (160–163 P: FIRST over TRY!), and the reach's skin tone (25–27: no purple knuckles).
+- **Read-along on the dark desk** (`SPACE`: the chorus caps, the bridge, the probes) is clear in both aspects. The bridge's "WHY THE BOOK CALLS AI A CURSED PROBLEM" card is readable at phone size (131 P, 134.6 P).
+- **Clarity:** each analogy is stated in the picture and tied to AI: the probe nobody can reach, the reactor, the lock picked by something smarter, UNDERSTOOD 0.000%, the alchemists. The end card's two lines say the film's argument in plain words.
+- **Interpenetration:** none seen. The hand releases the wrench into the glow without passing through it, the stamps land on the page, and the type slugs stay in their case.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the counters, the deck, the copier, the type case |
+| Light & material | 4 / 4 | the desk lamp, the copier's lamp, paper and steel |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | calm except the rewind montage |
+| Type | 5 / 5 | ransom letters, typeset overflow, the protest poster |
+| Sync | 5 / 5 | stamps and counters on the words |
+| Idea | 5 / 5 | BEFORE \| AFTER: every test is on the wrong side of the line |
+| Lyrics | 3 / 3 | pale unsung words on pale paper through every verse; the 9:16 REWIND! widow |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | |
+| (gate) Photosensitivity | pass / pass | 3.0 at 154.6 (TL, both), at the limit |
 
 ---
