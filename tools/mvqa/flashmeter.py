@@ -4,7 +4,9 @@ frame-to-frame jumps, and flash counts in the Harding/WCAG sense (a flash = a pa
 each >= DELTA of relative luminance, the darker state below 0.8), max flashes in any 1 s window.
 Usage: python3 tools/mvqa/flashmeter.py clip.mp4 [t0 t1] [--fps 30] [--list]"""
 import sys, subprocess, struct
-args = [a for a in sys.argv[1:] if not a.startswith('--')]
+argv = sys.argv[1:]
+fps = float(argv[argv.index('--fps') + 1]) if '--fps' in argv else 30.0  # the clip's frame rate
+args = [a for i, a in enumerate(argv) if not a.startswith('--') and not (i and argv[i - 1] == '--fps')]
 path = args[0]; t0 = float(args[1]) if len(args) > 1 else 0.0; t1 = float(args[2]) if len(args) > 2 else None
 LIST = '--list' in sys.argv
 LUMA = '--luma' in sys.argv  # gamma luma (Y'/255) instead of linear relative luminance
@@ -13,7 +15,6 @@ JUMP_WARN = 0.06  # report frame-to-frame jumps of the whole frame over this
 N = 8
 cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-ss', str(t0)] + (['-to', str(t1)] if t1 else []) + ['-i', path, '-vf', f'scale={N}:{N}:flags=area,format=gray', '-f', 'rawvideo', '-']
 raw = subprocess.run(cmd, capture_output=True).stdout
-fps = 30.0
 lin = [((v / 255) / 12.92) if v / 255 <= 0.04045 else (((v / 255) + 0.055) / 1.055) ** 2.4 for v in range(256)]
 if LUMA: lin = [v / 255 for v in range(256)]; DELTA = 0.04; JUMP_WARN = 0.04
 frames = [raw[i:i + N * N] for i in range(0, len(raw) - N * N + 1, N * N)]
