@@ -73,8 +73,11 @@ const ZOOM_FOV = [11, 16];
 const ZOOM_FOV_P = [18, 24];
 /** shot B's zoom target (door-local offset from Mink's door centre: along the wall, height, depth) */
 const ZOOM_AT = { u: 0.2, v: 1.12, w: -0.42 };
-/** shot C's zoom-out: from "Cheapest" over this many seconds (one slow move) */
-const ZOOM_OUT = 3.2;
+/** shot C's zoom-out: from "Cheapest" over this many seconds (one slow move, at rest just before the cut to the next
+ *  pair). The zoom is even in log size on a sine ease (its peak is 16 % lower than minJerk's) and the aim swings so
+ *  the cages slide across the frame at an even pace (the zoom was linear in degrees and the aim swung most while the
+ *  lens was still long: 9:16 read as a fast truck past the cages, 31.8 px/frame, review-c) */
+const ZOOM_OUT = 3.6;
 /** shot D: the push toward the puppets for the yays (m out from the glass, fov) */
 const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
@@ -171,11 +174,14 @@ function walkCam(T: BridgeTimes, S: NightSet, t: number, ft: number, P: boolean)
     const zf = P ? ZOOM_FOV_P : ZOOM_FOV;
     const zLook = wallPt(S.doorU(0, 'R') + ZOOM_AT.u, ZOOM_AT.v, ZOOM_AT.w);
     const zb = minJerk(seg(t, T.L[0] - CUT_LEAD, T.L[1] - CUT_LEAD));
-    const zo = minJerk(seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
+    const zo = 0.5 - 0.5 * Math.cos(Math.PI * seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
     pos = eye(0);
-    look = zLook.clone().lerp(lookAt(0), zo);
-    fov = zf[0] + (zf[1] - zf[0]) * zb;
-    fov = fov + (pf - fov) * zo;
+    const fovB = zf[0] + (zf[1] - zf[0]) * zb;
+    const th = (f: number) => Math.tan((f * Math.PI) / 360);
+    const zt = Math.exp(Math.log(th(fovB)) + (Math.log(th(pf)) - Math.log(th(fovB))) * zo);
+    fov = (Math.atan(zt) * 360) / Math.PI;
+    // the aim: the cages' screen offset grows evenly with the zoom (so it moves least while the lens is long)
+    look = zLook.clone().lerp(lookAt(0), (zo * zt) / th(pf));
   } else if (k === 1) {
     // pair 1: the pill | the paper "you"; cut to the puppets' close-up on "puppets" (they drop in on it)
     const close = ft >= T.puppets - CUT_LEAD;
