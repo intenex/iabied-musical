@@ -6,7 +6,7 @@ import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
 import { softFollow, glide, softMax } from './cam.ts';
 import { chorusState, type AlarmBell } from '../../../heroes/sh-chorus.ts';
 import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
-import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 import { CHORUS } from '../look.ts';
 import { CHORUS_KIT, CH2 } from '../copy.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
@@ -379,7 +379,7 @@ const section: CinemaSection = {
       const q = cin.project(V(cw.x - C4_HEARS.along, C4_HEARS.y, AISLE_Z + C4_LINES.dz[1]));
       drawTag(cin, CH2.hears, q.x + (P ? 0 : 40), q.y - (P ? 200 : 130), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
     }
-    if (shot === 'C6' || shot === 'C6b' || shot === 'C7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
+    if (shot === 'C6' || shot === 'C6b' || shot === 'C7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

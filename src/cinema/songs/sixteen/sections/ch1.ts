@@ -12,7 +12,7 @@ import { SH } from '../palette.ts';
 import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { logTag } from './ch1-hud.ts';
-import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 import { lineWidth } from './lyric-width.ts';
 
 /**
@@ -426,7 +426,7 @@ const section: CinemaSection = {
       drawTag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', t, tIn: T.l5, size: P ? 30 : 24 });
       void foot;
     }
-    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+    if (shot === 'S6' || shot === 'S6b' || shot === 'S7') drawCaption(cin, bySentence(CHORUS_KIT.unsolved), { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

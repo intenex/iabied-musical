@@ -53,6 +53,10 @@ export const CAPTION = {
   fade: 0.3,
 };
 
+/** a caption broken a sentence a row (each '. ' becomes a line break): for a short aside whose balanced or greedy
+ *  wrap would split a phrase, e.g. "(IN THIS STORY. / IN REAL LIFE IT'S STILL UNSOLVED.)" (round 3) */
+export const bySentence = (s: string) => s.replace(/\. (?=\S)/g, '.\n');
+
 export function captionFade(t: number, tIn: number, tOut = Infinity, fade = CAPTION.fade) {
   const a = Math.min(1, Math.max(0, (t - tIn) / fade));
   const b = Math.min(1, Math.max(0, (tOut - t) / fade));

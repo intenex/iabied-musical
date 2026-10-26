@@ -19,7 +19,7 @@ import { AnswerStack } from './br-answers.ts';
 import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } from './br-props.ts';
 import { caption, clockChip, tag, logSees } from './br-hud.ts';
 import { gradND } from './v2-hud.ts';
-import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { drawCaption, drawTag, bySentence } from '../../../heroes/sh-caption.ts';
 
 /**
  * BRIDGE · ≈178.65–202.36 · THE SEEDS (builder E). Whispered, over a heartbeat
@@ -139,7 +139,7 @@ const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portra
   { id: 'grow', at: 'training', box: 'top', text: () => BR.captionGrow },
   { id: 'proofs', at: 'proofsAnd', box: 'top', text: () => BR.captionProofs },
   // (9:16: one sentence a row, the aside on its own: balanced, it broke "(IN" off the end of row 2)
-  { id: 'riemann', at: 'not', box: 'top', text: (P) => (P ? `${BR.captionRiemann.replace(/\. /g, '.\n')}\n${BR.captionReal}` : `${BR.captionRiemann} ${BR.captionReal}`) },
+  { id: 'riemann', at: 'not', box: 'top', text: (P) => (P ? `${bySentence(BR.captionRiemann)}\n${BR.captionReal}` : `${BR.captionRiemann} ${BR.captionReal}`) },
   { id: 'ship', at: 'connect', box: 'top', text: () => BR.captionShip },
 ];
 const CAPS_FADE = { in: 0.25, out: 0.2 };

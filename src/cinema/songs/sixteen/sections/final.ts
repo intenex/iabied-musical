@@ -14,6 +14,7 @@ import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { SeedThreads, SeedRiver } from './final-seeds.ts';
 import { caption, clockChip, tag } from './br-hud.ts';
+import { bySentence } from '../../../heroes/sh-caption.ts';
 import { lineWidth } from './lyric-width.ts';
 
 /**
@@ -409,7 +410,7 @@ const section: CinemaSection = {
       const g = W.row.bells[st.bell].anchor('gong');
       tag(cin, cin.project(g.clone().add(V(-0.35, 0.35, -0.55))), FINAL.seeds, smooth(seg(t, T.need - 0.4, T.need)), 'sixteen/final/seeds', SH.seed, -1);
     }
-    if (shot === 'F6' || shot === 'F6b' || shot === 'F7') caption(cin, CHORUS_KIT.unsolved, c.caption, 'top', 'sixteen/final/unsolved');
+    if (shot === 'F6' || shot === 'F6b' || shot === 'F7') caption(cin, bySentence(CHORUS_KIT.unsolved), c.caption, 'top', 'sixteen/final/unsolved');
     if (shot === 'F7') tag(cin, cin.project(W.log.anchor('print')), FINAL.modest, smooth(seg(t, T.smart1, T.smart1 + 0.3)), 'sixteen/final/modest', SH.logGreen, 1);
     if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report');
   },
