@@ -313,7 +313,7 @@ Shared heroes used: A's `House` (live; its screen hidden, its fire curtain slot 
 | 177.88 "Wouldn't wanna make a scene" | F2 knob | his left hand turns his barometer's ALARM down: the black hand settles on TEENY on "scene"; the red stays at ALARMING, trembling; his face, hand and dial all sharp; (r3c) at a lower bloom (`FACE_GLOW`): the flames behind veiled him | `KNOB`, `PARLOUR`; e-cam `F2_KNOB`, `FACE_GLOW` |
 | 180.60 "(no, no)" | F3 box low | the quartet from below the box | |
 | 181.44 "Just a teeny chance..." | F4 easel | the card flips to A TEENY CHANCE on "teeny" | e-easel · `E_FINAL.easel.teeny` |
-| 185.08 "Say ten percent..." | F5 numbers | the numbers card flips in on "ten"; bulbs light on "ten" (the two 10s), "twenty" (1 IN 5), flash on "between" | `SHARED.estimates` |
+| 185.08 "Say ten percent..." | F5 numbers | no cut: the camera opens on F4's resting frame and pushes in over `F5_PUSH` (1.4 s, e-cam.ts) as the numbers card flips in on "ten" (round 3: it was a punch-in cut to the same card 1.3x closer); F4's read-along sits at `LYRIC.card` too; bulbs light on "ten" (the two 10s), "twenty" (1 IN 5), flash on "between" | `SHARED.estimates` |
 | 188.76 "I don't wanna be alarmin'" | F6a row | the five era gauges settle one by one (red to its reading, black to its polite word): lead + ship, then a cut on "be" to dose + radio (r1 whipped across) | `ROW_SETTLE`; e-cam `ROW_CUT_LEAD` |
 | 191.44 "(no, no)" | F6b box wide | the quartet, wide | |
 | 192.28 "Wouldn't wanna sound absurd" | F6c parlour | today + his barometer; its red slams FIRE! on "absurd"; focus to his smile; (r3c) at a lower bloom (`FACE_GLOW`) | e-cam `FACE_GLOW` |
