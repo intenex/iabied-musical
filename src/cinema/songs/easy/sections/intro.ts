@@ -50,11 +50,18 @@ const STATUS_AFTER_SLAM = 0.14;
 /** the header flips to EASY CALL, then the sub-header lands (the music after "can.") */
 const HEADER_EASY_AT = 12.35;
 const SUB_AT = 12.9;
-/** shots: point until this long before "Some"; when until WHEN_END; drift until "Some" (2nd); slam until PUSH_AT; then the push-in */
+/** shots: point until this long before "Some"; when until WHEN_END; drift until "Some" (2nd); slam until the push (PUSH_AFTER_CAN); then the push-in */
 const POINT_LEAD = 0.3;
 const WHEN_END = 7.2;
-/** the push starts on the 3rd beat of the bar before verse 1 (13.28; it was 13.7: 0.4 s more for the push, see PUSH_EASE) */
-const PUSH_AT = 13.28;
+/**
+ * the push starts PUSH_AFTER_CAN s after "can", as BUILT's STATUS lands (SLAM3_AFTER_CAN + STATUS_AFTER_SLAM): its
+ * line-up truck leads, and the distance starts closing PUSH_ZOOM_LAG s later (as the sub-header lands). It started on
+ * the 3rd beat of the next bar (13.28, before that 13.7) with the truck and the push together: 9:16 peaked at 59 px a
+ * frame for a second, 16:9 at 40 (now ~42 and ~27; mv-cam-e, 2026-10-26). Its first half-second is a slow ease, so
+ * the three verdicts still read as it starts.
+ */
+const PUSH_AFTER_CAN = 0.3;
+const PUSH_ZOOM_LAG = 0.5;
 /**
  * the push ends PUSH_END_Z m from row 1's first STATUS flap, closing the distance in equal ratios (on the log of the
  * distance), so the flap grows at an even rate. Its speed eases up over the share PUSH_EASE[0] of the push and down
@@ -66,8 +73,8 @@ const PUSH_AT = 13.28;
  * push peaked at 84 px/frame in 16:9, 124 in 9:16 (now 40 and 59; mv-01s, 2026-10-26)
  */
 const PUSH_END_Z = 0.42;
-const PUSH_EASE: [number, number] = [0.6, 0.15];
-const PUSH_LINEUP = 1.2;
+const PUSH_EASE: [number, number] = [0.35, 0.1];
+const PUSH_LINEUP = 1.4;
 const PUSH_LINEUP_EASE: [number, number] = [0.2, 0.5];
 /** the HARD CALL chip right of STATUS in the drift: drawn from DETAILS_SHOW, lands at DETAILS_CHIP_AT */
 const DETAILS_SHOW = 8.7;
@@ -264,11 +271,13 @@ function lampsAt(T: T, t: number) {
 
 // ---------------------------------------------------------------- camera
 type Shot = 'point' | 'when' | 'drift' | 'slam' | 'push';
+/** the push's start: PUSH_AFTER_CAN after "can" */
+const pushAt = (T: T) => T.can + PUSH_AFTER_CAN;
 function shotAt(T: T, t: number): Shot {
   if (t < T.some1 - POINT_LEAD) return 'point';
   if (t < WHEN_END) return 'when';
   if (t < T.some2 - 0.05) return 'drift';
-  if (t < PUSH_AT) return 'slam';
+  if (t < pushAt(T)) return 'slam';
   return 'push';
 }
 
@@ -276,7 +285,7 @@ function shotAt(T: T, t: number): Shot {
  *  along the rows (they keep their screen heights, so each row reads on) to DESTINATION as the slams land */
 function slamPose(T: T, t: number, P: boolean) {
   if (!P) {
-    const u = easeInOutCubic(seg(t, T.some2 - 0.05, PUSH_AT));
+    const u = easeInOutCubic(seg(t, T.some2 - 0.05, pushAt(T)));
     const pos = new THREE.Vector3(lerp(0.2, 1.4, u), lerp(5.6, 5.8, u), lerp(18.9, 18.1, u));
     const tgt = new THREE.Vector3(lerp(1.2, 1.8, u), 7.95, 0);
     return { pos, tgt, fov: 34 };
@@ -286,7 +295,7 @@ function slamPose(T: T, t: number, P: boolean) {
   const xF = fieldPos(2, 'from').x + 0.1;
   const xR = fieldPos(2, 'route').x - 0.1;
   const w = smooth(seg(t, T.some2 + 0.35, T.you - 0.06));
-  const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, PUSH_AT));
+  const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, pushAt(T)));
   const pos = new THREE.Vector3(x, 7.1, 14.6);
   const tgt = new THREE.Vector3(x, 8.25, 0);
   return { pos, tgt, fov: 50 };
@@ -352,13 +361,14 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
   } else {
     // push into row 1's STATUS: its first flap fills the frame
     const e = cellPos(0, COLS.status[0]);
-    const u = seg(t, PUSH_AT, T.end);
+    const t0 = pushAt(T);
+    const u = seg(t, t0 + PUSH_ZOOM_LAG, T.end);
     const k = glide(u, ...PUSH_EASE);
-    const s0 = slamPose(T, PUSH_AT, P);
+    const s0 = slamPose(T, t0, P);
     const z = Math.exp(lerp(Math.log(s0.pos.z), Math.log(PUSH_END_Z), k));
     // the lens lines up on the flap early (PUSH_LINEUP), and never later than the distance it has closed
     const kd = (s0.pos.z - z) / (s0.pos.z - PUSH_END_Z);
-    const kl = 1 - (1 - glide(seg(t, PUSH_AT, PUSH_AT + PUSH_LINEUP), ...PUSH_LINEUP_EASE)) * (1 - kd);
+    const kl = 1 - (1 - glide(seg(t, t0, t0 + PUSH_LINEUP), ...PUSH_LINEUP_EASE)) * (1 - kd);
     pos = new THREE.Vector3(lerp(s0.pos.x, e.x, kl), lerp(s0.pos.y, e.y, kl), z);
     tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, kl), lerp(s0.tgt.y, e.y, kl), 0);
     fov = lerp(s0.fov, P ? 50 : 32, k);
