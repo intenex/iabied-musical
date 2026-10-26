@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHomeMaterials } from './world-materials.ts';
 
 export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean };
@@ -18,6 +19,20 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const unitCylinder = new THREE.CylinderGeometry(1, 1, 1, 16);
   const thinCylinder = new THREE.CylinderGeometry(1, 1, 1, 10);
   const leafGeometry = new THREE.SphereGeometry(1, 12, 8);
+  const crownGeometry = new THREE.SphereGeometry(1, 20, 14);
+  const crownPositions = crownGeometry.getAttribute('position');
+  const crownColors: number[] = [];
+  for (let i = 0; i < crownPositions.count; i++) {
+    const x = crownPositions.getX(i), y = crownPositions.getY(i), z = crownPositions.getZ(i);
+    const relief = .975 + Math.sin(x * 6 + y * 3) * .035 + Math.cos(z * 7 - y * 5) * .022;
+    crownPositions.setXYZ(i, x * relief, y * relief, z * relief);
+    // A gentle underside tint supplies canopy depth without hundreds of leaves.
+    const shade = .8 + (y + 1) * .1;
+    crownColors.push(shade, shade, shade);
+  }
+  crownGeometry.setAttribute('color', new THREE.Float32BufferAttribute(crownColors, 3));
+  crownGeometry.computeVertexNormals();
+  const crownMaterial = m.leaf.clone(); crownMaterial.vertexColors = true;
 
   function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D, name?: string) {
     const item = new THREE.Mesh(geometry, material);
@@ -37,6 +52,17 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     item.scale.set(...size as [number, number, number]);
     item.position.set(...position as [number, number, number]);
     return item;
+  }
+  function staticBoxes(parent: THREE.Object3D, shapes: { size: number[]; position: number[]; radius?: number }[], material: THREE.Material, name: string) {
+    const pieces = shapes.map(({ size, position, radius = .012 }) => {
+      const geometry = new RoundedBoxGeometry(size[0], size[1], size[2], 2, Math.min(radius, Math.min(...size) * .4));
+      geometry.translate(...position as [number, number, number]);
+      return geometry;
+    });
+    const geometry = mergeGeometries(pieces, false);
+    pieces.forEach(piece => piece.dispose());
+    if (!geometry) throw new Error(`Could not merge ${name}`);
+    return mesh(geometry, material, parent, name);
   }
   function cylinder(parent: THREE.Object3D, radius: number, height: number, position: number[], material: THREE.Material, fine = false) {
     const item = mesh(fine ? thinCylinder : unitCylinder, material, parent);
@@ -74,13 +100,17 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   box(room, [6.5, 1.8, .22], [.45, 5.6, -2.95], m.wall, .035);
   box(room, [.18, 6.4, 7], [-5.8, 3.1, .4], m.wallInset, .025);
   box(room, [13, .18, 11.6], [0, -.17, 1.3], m.oakDark, 0);
+  const floor = new THREE.InstancedMesh(new RoundedBoxGeometry(3.63, .07, .625, 2, .008), m.oak, 68);
+  floor.name = 'bevelled-oak-floorboards'; floor.castShadow = floor.receiveShadow = true; room.add(floor);
+  const plankTransform = new THREE.Object3D(), plankTint = new THREE.Color();
   for (let row = 0; row < 17; row++) {
     const z = -3.9 + row * .64;
     for (let column = 0; column < 4; column++) {
       const x = -6.4 + column * 3.65 + (row % 2 ? 1.8 : 0);
-      const plankMaterial = m.oak.clone();
-      plankMaterial.color.offsetHSL(0, 0, ((row * 7 + column * 3) % 9 - 4) * .009);
-      box(room, [3.63, .07, .625], [x, -.045, z], plankMaterial, .008);
+      const index = row * 4 + column, tone = .92 + ((row * 7 + column * 3) % 9) * .01;
+      plankTransform.position.set(x, -.045, z); plankTransform.updateMatrix();
+      floor.setMatrixAt(index, plankTransform.matrix);
+      floor.setColorAt(index, plankTint.setRGB(tone, tone, tone));
     }
   }
   box(room, [12, .14, .1], [0, .08, -2.79], m.oakDark, .015);
@@ -168,12 +198,20 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const cabinet = new THREE.Group();
   cabinet.position.set(-4.42, .63, -.85);
   room.add(cabinet);
-  box(cabinet, [1.83, 1.13, .84], [0, 0, 0], m.cream, .045);
-  box(cabinet, [1.98, .09, .96], [0, .62, 0], m.oak, .045);
+  box(cabinet, [1.83, 1.13, .84], [0, 0, 0], m.cabinetPaint, .032);
+  box(cabinet, [1.64, .11, .7], [0, -.55, -.015], m.oakDark, .014);
+  box(cabinet, [1.93, .035, .91], [0, .573, 0], m.oakDark, .012);
+  box(cabinet, [1.98, .09, .96], [0, .62, 0], m.countertop, .026);
+  const doorFrames: { size: number[]; position: number[]; radius?: number }[] = [];
   for (const x of [-.45, .45]) {
-    box(cabinet, [.84, .92, .045], [x, .02, .44], m.ceramic, .025);
-    box(cabinet, [.021, .22, .035], [x + .28, .1, .478], m.brass, .01);
+    box(cabinet, [.84, .92, .04], [x, .02, .44], m.cabinetInset, .015);
+    for (const side of [-1, 1]) {
+      doorFrames.push({ size: [.073, .92, .022], position: [x + side * .383, .02, .469] });
+      doorFrames.push({ size: [.698, .074, .022], position: [x, .02 + side * .423, .469] });
+    }
+    box(cabinet, [.025, .2, .043], [x + .285, .105, .501], m.brass, .01);
   }
+  staticBoxes(cabinet, doorFrames, m.cabinetPaint, 'painted-shaker-door-frames');
   const bowl = mesh(new THREE.LatheGeometry([new THREE.Vector2(.1, 0), new THREE.Vector2(.2, .025), new THREE.Vector2(.27, .12), new THREE.Vector2(.27, .15)], 24), m.ceramic, cabinet);
   bowl.position.set(-.35, .68, 0);
   sphere(cabinet, [.09, .095, .09], [-.43, .79, 0], m.terracotta);
@@ -193,7 +231,7 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     const angle = i * 2.4;
     const end = point(Math.cos(angle) * (.35 + i % 3 * .15), 1.25 + i * .17, Math.sin(angle) * .31);
     pipe(plant, [point(0, .55, 0), point(end.x * .2, end.y * .66, end.z * .2), end], .018, m.leaf);
-    const leaf = mesh(leafGeometry, i % 3 ? m.leaf : m.leafLight, plant);
+    const leaf = mesh(leafGeometry, i % 3 === 0 ? m.leafLight : i % 3 === 1 ? m.leaf : m.leafShade, plant);
     leaf.position.copy(end); leaf.scale.set(.19 + i % 2 * .04, .035, .37); leaf.rotation.set(-.2, angle + .7, .12);
     plantLeaves.push(leaf);
   }
@@ -224,9 +262,11 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const sky = mesh(new THREE.PlaneGeometry(100, 45), skyMaterial, exterior); sky.position.set(0, 12, -45); sky.castShadow = sky.receiveShadow = false;
   const sun = mesh(new THREE.CircleGeometry(1.8, 48), new THREE.MeshBasicMaterial({ color: 0xf1d9a1 }), exterior);
   sun.position.set(-7, 9, -39); sun.castShadow = sun.receiveShadow = false;
-  box(exterior, [100, .2, 74], [0, -.22, -33], m.grass, 0);
+  // Bring the meadow to the cottages' foundations and the riverbanks. The old
+  // surface sat twelve centimetres below every trunk, fence and front step.
+  box(exterior, [100, .2, 74], [0, -.115, -33], m.grass, 0);
   for (let i = 0; i < 7; i++) {
-    const material = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x809d89 : 0x92ab91, roughness: 1 });
+    const material = new THREE.MeshStandardMaterial({ color: i % 2 ? 0x7f9b7b : 0x99ae83, roughness: 1 });
     sphere(exterior, [8 + i % 3 * 3, 3 + i % 2 * 1.7, 5], [-24 + i * 8, -.4, -30 - i % 2 * 4], material).castShadow = false;
   }
   sphere(exterior, [7, 1.5, 6], [-13, -.4, -19], m.grassNear).castShadow = false;
@@ -274,6 +314,13 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
         seam.rotation.x = side * .691;
       }
     }
+    staticBoxes(home, [
+      { size: [2.23, .065, .065], position: [0, 1.42, 1.085], radius: .012 },
+      { size: [2.23, .065, .065], position: [0, 1.42, -1.085], radius: .012 },
+      { size: [.51, .046, .11], position: [-.58, .791, .955], radius: .008 },
+      { size: [.51, .046, .11], position: [.59, .791, .955], radius: .008 },
+    ], m.cream, 'painted-eaves-and-window-sills');
+    link(home, point(-1.1, 2.34, 0), point(1.1, 2.34, 0), .043, m.roof);
     box(home, [.43, .9, .055], [.45, .45, .906], m.oakDark, .025);
     sphere(home, [.026, .026, .021], [.59, .43, .949], m.brass);
     for (const px of [-.58, .59]) {
@@ -310,9 +357,16 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
     link(treeGroup, point(0, 0, 0), point(.06, 1.9, 0), .105, m.bark);
     for (const side of [-1, 1]) link(treeGroup, point(0, .8, 0), point(side * .55, 1.65, .06), .055, m.bark);
     const crown = new THREE.Group(); treeGroup.add(crown); treeCrowns.push(crown);
+    const leaves = new THREE.InstancedMesh(crownGeometry, crownMaterial, 7);
+    leaves.name = 'irregular-leaf-canopy'; leaves.castShadow = leaves.receiveShadow = true; crown.add(leaves);
+    const transform = new THREE.Object3D(), tint = new THREE.Color();
     for (let i = 0; i < 7; i++) {
       const angle = i * 2.4;
-      sphere(crown, [.55 + i % 2 * .12, .64, .52], [Math.cos(angle) * .46, 1.7 + i % 3 * .28, Math.sin(angle) * .34], i % 3 ? m.leaf : m.leafLight);
+      transform.position.set(Math.cos(angle) * .46, 1.7 + i % 3 * .28, Math.sin(angle) * .34);
+      transform.scale.set(.55 + i % 2 * .12, .6 + i % 3 * .035, .52);
+      transform.rotation.set(i * .17, angle, i % 2 ? .15 : -.1); transform.updateMatrix();
+      leaves.setMatrixAt(i, transform.matrix);
+      leaves.setColorAt(i, tint.setHex(i % 3 === 0 ? 0xf2e6b9 : i % 3 === 1 ? 0xc5ddae : 0xd9e6c7));
     }
   }
   tree(-5, -9.3, 1.15); tree(.1, -13, 1.2); tree(5.3, -9.1, .95); tree(-8.5, -20, 1.7); tree(7.7, -21, 1.8);
@@ -357,6 +411,44 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   type AssemblyPart = { group: THREE.Group; base: THREE.Vector3; order: number };
   type Machine = { group: THREE.Group; chapter: number; parts: AssemblyPart[]; fans: THREE.Group[]; pistons: { mesh: THREE.Mesh; y: number }[]; phase: number };
   const machines: Machine[] = [];
+  function consolidateStaticBuildingPart(part: THREE.Group, animated: ReadonlySet<THREE.Mesh>, retired: Set<THREE.BufferGeometry>) {
+    const buckets = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]>();
+    for (const child of part.children) {
+      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.children.length > 0 || Array.isArray(child.material) || animated.has(child)) continue;
+      const geometry = child.geometry as THREE.BufferGeometry;
+      // Only the complete, unmodified static buffers generated above are eligible.
+      if (geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity || Object.keys(geometry.morphAttributes).length) continue;
+      const attributes = Object.entries(geometry.attributes).sort(([a], [b]) => a.localeCompare(b));
+      if (attributes.some(([, attribute]) => 'isInterleavedBufferAttribute' in attribute)) continue;
+      const layout = attributes.map(([name, attribute]) => `${name}:${attribute.itemSize}:${attribute.normalized}:${attribute.array.constructor.name}`).join(',');
+      const key = [child.material.uuid, !!geometry.index, layout, child.castShadow, child.receiveShadow, child.renderOrder, child.visible, child.frustumCulled, child.layers.mask].join('|');
+      const bucket = buckets.get(key) ?? [];
+      bucket.push(child); buckets.set(key, bucket);
+    }
+    for (const sources of buckets.values()) {
+      if (sources.length < 2) continue;
+      const transformed: THREE.BufferGeometry[] = [];
+      let geometry: THREE.BufferGeometry | null = null;
+      try {
+        for (const source of sources) {
+          source.updateMatrix();
+          // applyMatrix4 also applies the inverse-transpose normal matrix;
+          // positions, normals, tangents and the unchanged UVs remain together.
+          transformed.push(source.geometry.clone().applyMatrix4(source.matrix));
+        }
+        geometry = mergeGeometries(transformed, false);
+      } finally { transformed.forEach(piece => piece.dispose()); }
+      if (!geometry) continue;
+      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+      const first = sources[0], combined = new THREE.Mesh(geometry, first.material);
+      combined.name = 'static-building-material-batch';
+      combined.castShadow = first.castShadow; combined.receiveShadow = first.receiveShadow;
+      combined.renderOrder = first.renderOrder; combined.visible = first.visible;
+      combined.frustumCulled = first.frustumCulled; combined.layers.mask = first.layers.mask;
+      part.add(combined);
+      for (const source of sources) { part.remove(source); retired.add(source.geometry); }
+    }
+  }
   function machineBuilding(x: number, z: number, width: number, height: number, depth: number, chapter: number, phase: number) {
     const building = new THREE.Group(); building.position.set(x, 0, z); exterior.add(building);
     building.name = `machine-assembly-${chapter}-${machines.length}`;
@@ -491,6 +583,18 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   box(craneLoad, [.67, .45, .5], [0, 0, 0], m.machineLight, .07);
   for (const x of [-.21, .21]) link(craneLoad, point(x, .23, 0), point(0, .57, 0), .013, m.pipe);
   for (let i = 0; i < 5; i++) box(craneLoad, [.54, .027, .04], [0, -.13 + i * .066, .27], m.machineDark, .006);
+
+  // Keep every building and assembly-stage pivot. Fans remain nested groups,
+  // and moving pistons retain their original Mesh references. No logistics or
+  // room objects enter these batches.
+  const animatedBuildingMeshes = new Set(machines.flatMap(model => model.pistons.map(part => part.mesh)));
+  const retiredBuildingGeometry = new Set<THREE.BufferGeometry>();
+  for (const model of machines) for (const part of model.parts) consolidateStaticBuildingPart(part.group, animatedBuildingMeshes, retiredBuildingGeometry);
+  // Cylinders and spheres are shared elsewhere. Only release removed buffers
+  // after construction is complete and no surviving scene mesh references them.
+  const retainedGeometry = new Set<THREE.BufferGeometry>();
+  group.traverse(object => { if (object instanceof THREE.Mesh) retainedGeometry.add(object.geometry); });
+  retiredBuildingGeometry.forEach(geometry => { if (!retainedGeometry.has(geometry)) geometry.dispose(); });
 
   // The stop request is intentionally absent from all machinery conditions.
   function update({ chapter, time, settle }: HomeWorldFrame) {

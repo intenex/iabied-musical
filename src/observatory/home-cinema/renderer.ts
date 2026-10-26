@@ -5,6 +5,8 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createHomeFamily } from './family.ts';
 import { createHomeWorld } from './world.ts';
 import { cinemaEase, homeShot } from './camera.ts';
@@ -32,18 +34,21 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
   try { return initialize(); } catch (error) { dispose(); throw error; }
 
   function initialize(): HomeCinema {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'low-power' });
+    const initializationStart = performance.now();
+    // The composer draws offscreen. Canvas antialiasing cannot smooth those
+    // targets, so use bounded MSAA on the actual scene buffers below.
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
     own(() => { renderer.dispose(); renderer.forceContextLoss(); });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.info.autoReset = false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene();
     own(() => disposeScene(scene));
-    scene.background = new THREE.Color('#a1bbb4');
-    scene.fog = new THREE.FogExp2('#9aaea6', .017);
+    scene.background = new THREE.Color('#a4b9bd');
+    scene.fog = new THREE.FogExp2('#a4b6ba', .012);
     const camera = new THREE.PerspectiveCamera(38, 680 / 410, .1, 100);
     const family = createHomeFamily();
     scene.add(family.group);
@@ -56,90 +61,187 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     const env = pmrem.fromScene(environment, .06);
     own(() => env.dispose());
     scene.environment = env.texture;
-    scene.environmentIntensity = .28;
+    scene.environmentIntensity = .16;
     releaseEnvironment();
     releasePMREM();
 
-    const fill = new THREE.HemisphereLight('#d3e6ed', '#544031', .6);
-    const front = new THREE.DirectionalLight('#e8d4b8', 1.7);
-    front.position.set(-3, 3.6, 5);
-    const sun = new THREE.DirectionalLight('#ffe0ac', 3.8);
+    // Broad, motivated light gives skin and cloth a soft tonal rolloff. Keep
+    // the warm family table distinct from the cooler window and distant world.
+    // LTC tables belong to Three's shared light library, not to this scene.
+    if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
+    const fill = new THREE.HemisphereLight('#b2c3dd', '#3b2e2b', .21);
+    // A close, large source wraps both faces and the drawing. Its falloff
+    // leaves the more distant window cooler without dimming the morning sky.
+    const key = new THREE.RectAreaLight('#ffd3a3', 5.8, 4.4, 2.8);
+    key.position.set(-2.05, 3.15, 2.65);
+    key.lookAt(-.1, 1.65, .65);
+    const windowBounce = new THREE.RectAreaLight('#b2caed', .9, 5.7, 2.6);
+    windowBounce.position.set(.45, 3.1, -2.5);
+    windowBounce.lookAt(0, 1.65, 1.15);
+    const sun = new THREE.DirectionalLight('#e2edf7', 1.85);
     own(() => sun.shadow.dispose());
     sun.position.set(-3, 7, -6);
     sun.target.position.set(0, .7, 1);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -7; sun.shadow.camera.right = 7;
-    sun.shadow.camera.top = 8; sun.shadow.camera.bottom = -5;
-    sun.shadow.camera.near = .5; sun.shadow.camera.far = 32;
-    sun.shadow.bias = -.00025;
-    sun.shadow.normalBias = .025;
-    sun.shadow.radius = 3;
-    const practical = new THREE.PointLight('#ffbf80', 16, 9, 2);
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
+    sun.shadow.camera.top = 6.5; sun.shadow.camera.bottom = -4.5;
+    sun.shadow.camera.near = .5; sun.shadow.camera.far = 29;
+    sun.shadow.bias = -.00015;
+    sun.shadow.normalBias = .015;
+    sun.shadow.radius = 4;
+    // The visible bulb motivates the pool, while the area key supplies most
+    // of its illumination instead of a small, hard highlight on the hair.
+    const practical = new THREE.PointLight('#ffd0a0', 4.5, 7, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#91cbd2', .4);
+    const rim = new THREE.DirectionalLight('#b5ceeb', .35);
     rim.position.set(4, 4, -4);
-    scene.add(fill, front, sun, sun.target, practical, rim);
+    scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
 
-    const composer = new EffectComposer(renderer);
+    const context = renderer.getContext() as WebGL2RenderingContext;
+    const parallelShaderCompileSupported = renderer.extensions.has('KHR_parallel_shader_compile');
+    canvas.dataset.shaderCompileAsyncSupported = String(parallelShaderCompileSupported);
+    canvas.dataset.shaderCompileAsyncUsed = 'false';
+    canvas.dataset.shaderCompileAsyncMs = '0.0';
+    const supportedSamples = context.getInternalformatParameter(context.RENDERBUFFER, context.RGBA16F, context.SAMPLES) as Int32Array | null;
+    const samples = Math.max(0, ...Array.from(supportedSamples ?? []).filter(value => value <= 4 && value <= renderer.capabilities.maxSamples));
+    const sceneTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
+    // Transfer ownership only after the composer has successfully cloned it.
+    let targetOwnedByComposer = false;
+    own(() => { if (!targetOwnedByComposer) sceneTarget.dispose(); });
+    const composer = new EffectComposer(renderer, sceneTarget);
     own(() => composer.dispose());
+    targetOwnedByComposer = true;
     const renderPass = new RenderPass(scene, camera);
     own(() => renderPass.dispose());
-    const focus = new BokehPass(scene, camera, { focus: 8.5, aperture: .00018, maxblur: .004 });
+    const focus = new BokehPass(scene, camera, { focus: 4.5, aperture: .00115, maxblur: .004 });
     own(() => focus.dispose());
-    // Very restrained lens falloff. Grain is fixed in place, avoiding noisy flicker.
+    // Restrained lens falloff leaves faces, the drawing and the window legible.
     const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null } },
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
         void main(){vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=(vUv-.5)*vec2(1.,.8);
-        float edge=smoothstep(.18,.7,length(p)); c*=1.-edge*.2;
+        float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.14;
         gl_FragColor=vec4(c,1.);}`,
     });
     own(() => grade.dispose());
     const output = new OutputPass();
     own(() => output.dispose());
     composer.addPass(renderPass); composer.addPass(focus); composer.addPass(grade); composer.addPass(output);
+    // Some WebGL devices expose no multisampling for half-float color buffers.
+    // A single edge pass is the local fallback, without downloads or new assets.
+    const edgeAA = samples === 0 ? new ShaderPass(FXAAShader) : null;
+    if (edgeAA) { own(() => edgeAA.dispose()); composer.addPass(edgeAA); }
     let state: CinemaState = { chapter: 0, motion: false, stopRequested: false };
     let lost = false, drawn = false, frame = 0, last = 0, time = 0, elapsed = 0, settle = 1;
+    let compiling = false, startupCompiled = false;
     let previousEye = new THREE.Vector3(...homeShot(0, 0).eye);
     let previousTarget = new THREE.Vector3(...homeShot(0, 0).target);
     let target = previousTarget.clone();
     const currentEye = previousEye.clone(), desiredEye = previousEye.clone(), desiredTarget = previousTarget.clone();
-    const focusTarget = new THREE.Vector3(0, 1.6, .3);
+    const focusTarget = new THREE.Vector3(), focusInView = new THREE.Vector3();
+    let previousLens: number = homeShot(0, 0).lens;
     camera.position.copy(previousEye);
     camera.lookAt(target);
     let width = 0, height = 0;
 
-    function draw() {
-      if (disposed || lost || width <= 0 || height <= 0) return;
+    function prepareFrame() {
       const shot = homeShot(state.chapter, elapsed);
       desiredEye.set(...shot.eye); desiredTarget.set(...shot.target);
       currentEye.lerpVectors(previousEye, desiredEye, cinemaEase(settle));
       target.lerpVectors(previousTarget, desiredTarget, cinemaEase(settle));
       camera.position.copy(currentEye);
       camera.lookAt(target);
-      camera.fov = shot.lens;
+      camera.fov = THREE.MathUtils.lerp(previousLens, shot.lens, cinemaEase(settle));
       camera.updateProjectionMatrix();
       const pose = { chapter: state.chapter, time, settle, stopRequested: state.stopRequested };
       family.update(pose); world.update(pose);
-      const daylight = [4.2, 4.2, 1.4, .35, .08][state.chapter];
+      const daylight = [1.85, 1.85, .85, .34, .17][state.chapter];
       sun.intensity = daylight;
-      front.intensity = state.chapter < 2 ? 1.0 : state.chapter === 4 ? .3 : .65;
-      practical.intensity = state.chapter === 4 ? 0 : 22;
-      rim.intensity = state.chapter < 2 ? .4 : .9;
-      scene.environmentIntensity = state.chapter === 4 ? .09 : .2;
-      focus.materialBokeh.uniforms.focus.value = camera.position.distanceTo(focusTarget);
+      key.intensity = state.chapter < 2 ? 5.8 : state.chapter === 4 ? .65 : 4.3;
+      practical.intensity = state.chapter === 4 ? 0 : 4.5;
+      windowBounce.intensity = state.chapter < 2 ? .9 : state.chapter === 4 ? .4 : .65;
+      rim.intensity = state.chapter < 2 ? .35 : .5;
+      fill.intensity = state.chapter === 4 ? .17 : .21;
+      scene.environmentIntensity = state.chapter === 4 ? .075 : .11;
+      focusTarget.set(...shot.focus);
+      // Bokeh uses camera-space depth, rather than radial camera distance.
+      camera.updateMatrixWorld();
+      focusInView.copy(focusTarget).applyMatrix4(camera.matrixWorldInverse);
+      focus.materialBokeh.uniforms.focus.value = Math.max(camera.near, -focusInView.z);
+      // The useful solar arm and the later industrial takeover remain readable.
+      focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .00115 : .00035;
+    }
+
+    function compileVisibleStartup() {
+      compiling = true;
+      const proxies = new THREE.Group();
+      // Three's compile() traverses hidden children too. A temporary flat group
+      // limits this one startup compile to the currently visible shot instead
+      // of prewarming all later industrial chapters. Proxies borrow resources.
+      const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      scene.updateMatrixWorld();
+      scene.traverseVisible(object => {
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
+        if (!object.layers.test(camera.layers) || (object.frustumCulled && !frustum.intersectsObject(object))) return;
+        proxies.add(object.clone(false));
+      });
+      // Clearing proxies never disposes their shared geometry or materials.
+      const releaseProxies = own(() => proxies.clear());
+      const compileStart = performance.now();
+      canvas.dataset.shaderCompileAsyncUsed = 'true';
+      const previousRenderTarget = renderer.getRenderTarget();
+      let pending: Promise<THREE.Object3D>;
+      try {
+        // Match RenderPass's linear offscreen output shader variants.
+        renderer.setRenderTarget(composer.readBuffer);
+        pending = renderer.compileAsync(proxies, camera, scene);
+      } finally {
+        renderer.setRenderTarget(previousRenderTarget);
+      }
+      void pending.then(() => {
+        releaseProxies();
+        if (disposed || lost) return;
+        // Elapsed async preparation time; this is not a GPU timing query.
+        canvas.dataset.shaderCompileAsyncMs = (performance.now() - compileStart).toFixed(1);
+        compiling = false;
+        startupCompiled = true;
+        // update() remains synchronous and may have changed the chapter while
+        // preparing. Draw the latest state; only that real frame can call ready.
+        try { draw(); } catch { lose(); return; }
+        schedule();
+      }).catch(() => { releaseProxies(); compiling = false; lose(); });
+    }
+
+    function draw() {
+      if (disposed || lost || compiling || width <= 0 || height <= 0) return;
+      prepareFrame();
+      if (!startupCompiled) {
+        if (parallelShaderCompileSupported) { compileVisibleStartup(); return; }
+        // Without parallel compilation, preserve the existing first-render path.
+        startupCompiled = true;
+      }
       renderer.info.reset();
       const renderStart = performance.now();
       composer.render();
-      canvas.dataset.renderMs = (performance.now() - renderStart).toFixed(1);
+      const renderSubmissionMs = performance.now() - renderStart;
+      canvas.dataset.renderMs = renderSubmissionMs.toFixed(1);
       canvas.dataset.chapter = String(state.chapter);
       canvas.dataset.elapsed = elapsed.toFixed(3);
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.settle = settle.toFixed(3);
       canvas.dataset.running = String(state.motion);
       canvas.dataset.drawCalls = String(renderer.info.render.calls);
-      if (!drawn) { drawn = true; ready(); }
+      canvas.dataset.antialias = samples > 0 ? `msaa-${samples}` : 'fxaa';
+      canvas.dataset.pixelRatio = renderer.getPixelRatio().toFixed(3);
+      if (!drawn) {
+        // CPU submission and time to the first submitted frame, not GPU time
+        // or a frame-rate measurement. Later draws leave both values intact.
+        canvas.dataset.firstRenderMs = renderSubmissionMs.toFixed(1);
+        canvas.dataset.readyAfterMs = (performance.now() - initializationStart).toFixed(1);
+        drawn = true;
+        ready();
+      }
     }
     function tick(now: number) {
       frame = 0;
@@ -149,7 +251,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       try { draw(); } catch { lose(); return; }
       schedule();
     }
-    function schedule() { if (!disposed && !lost && state.motion && width > 0 && height > 0 && !frame) frame = requestAnimationFrame(tick); }
+    function schedule() { if (!disposed && !lost && startupCompiled && state.motion && width > 0 && height > 0 && !frame) frame = requestAnimationFrame(tick); }
     function stop() { cancelAnimationFrame(frame); frame = 0; last = 0; }
     own(stop);
     function lose() { if (disposed || lost) return; lost = true; stop(); failed(); }
@@ -162,12 +264,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       if (!box) return;
       if (box.width <= 0 || box.height <= 0) { width = 0; height = 0; stop(); return; }
       width = box.width; height = box.height;
-      // Native-resolution detail with a bounded drawing buffer on high-DPI displays.
-      const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1_800_000 / (width * height)));
+      // A modest 1.25× floor also resolves fine facial silhouettes on DPR-1
+      // displays. The pixel and MSAA caps keep the live scene's cost finite.
+      const ratio = Math.min(Math.max(devicePixelRatio || 1, 1.25), 1.75, Math.sqrt(1_100_000 / (width * height)));
       try {
         renderer.setPixelRatio(ratio);
         renderer.setSize(width, height, false);
         composer.setPixelRatio(ratio); composer.setSize(width, height);
+        edgeAA?.uniforms.resolution.value.set(1 / (width * ratio), 1 / (height * ratio));
         camera.aspect = width / height;
         draw();
       } catch { lose(); return; }
@@ -182,6 +286,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         const changed = next.chapter !== state.chapter;
         if (changed) {
           previousEye.copy(camera.position); previousTarget.copy(target);
+          previousLens = camera.fov;
           elapsed = 0;
           // A cut to the empty chairs, not a ghostly disappearance of the people.
           settle = next.motion && next.chapter !== 4 ? 0 : 1;
