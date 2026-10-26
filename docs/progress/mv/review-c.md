@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17, 18
+# Fresh-eyes review C (review-c2 to review-c7): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17, 18, 15
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c7, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17 and 18 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13, 09, 14, 16, 17 and 18 from `current/` at b139957c). **Left for the next reviewer:** No. 15 (review-c7 is on it). No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c7, 2026-10-26):** all 19 films have a section: Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09, 14, 16, 17, 18 and 15 (below; Nos. 03 and 07 from the live releases in `public/films/`, the rest of round 3's from `current/` at b139957c). **Left for the next reviewer:** Nos. 09 and 15 had lighter passes (No. 09: no full-size frame comb of the verses; No. 15: no 30 fps strips of the paper figures and the page turns). A re-review of Nos. 14–18 once their round-3 fixes are in a new review render. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -977,5 +977,47 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 5 / 5 | every policy line is a picture |
 | Style | 4 / 4 | reads as a real card stunt under floodlights |
 | (gate) Photosensitivity | pass / pass | ≤1.5 / ≤1.5 |
+
+---
+
+## No. 15 "Lead into Gold" (renders in `current/` from main b139957c, both aspects; 22ae7ddd's photosensitivity fix landed after this render; review-c7, a lighter pass: 1 fps sheets of both aspects, the flash meter and motion pass over both whole films, full-size frames at four spots, no 30 fps strips)
+
+**Verdict:** close to Nos. 01–03, and one of the wittiest. A candlelit pop-up storybook is a superb, buildable medium (engraved plates, paper figures on tabs, a pop-up town and furnace, the "HOW GOLD IT LOOKS" dial), and the parable is told so a layperson can follow it: the King's decree ("Whosoever trieth & faileth shall hang, and his whole Towne with him"), the brother sure he's close, the sister's "THE PRINCIPLES OF ALCHEMY, which prove that it CANNOT be done: (The Author hath found none.)", the dance of death "TO THE KING'S PRIZE". The turn to AI is explicit: "Chap. II: Of the new alchemists, who make not gold but minds", THE KEYNOTE's promises, the rocket that "is all of us", "THE BILL" for the atom smasher's gold, and the new alchemists' dial reading "HOW SAFE IT LOOKS". The motion pass finds no jitter and no pops. What's left is the read-along's banner: widows and pale unsung words on cream.
+
+### Defects (worst first)
+1. **The cream banner strands words and its unsung words are pale (both aspects).**
+   - Widows: 16:9 6.5 "Whoever turns lead into gold gets a / fortune."; 16:9 124.5 "Five hundred years later, the alchemists aren't making / gold."; 9:16 160.5 "…say the risk's just ten or twenty / percent!"; 9:16 204.5 "…at a cost far more than / it's worth".
+   - The unsung words are pale grey (or pale rose, pale blue for the keynote's voices) on the cream banner (124.5, 133.5 P, 160.5): a first-time viewer can't read the line ahead of the voice. The shared-kit unsung contrast, and among its worst cases, light on light as in No. 13.
+   - **Fix:** a narrower banner `width` where the last word strands (`src/cinema/songs/gold/` lyric hooks), and a darker unsung ink for the banner voices in `look.ts` (a mid sepia, ≈ #8a7a66, instead of the pale grey).
+2. **Page-turn glare washes out the banner (84.0, 110.0, 16:9; 34.0 P).**
+   - As a leaf turns toward the candle, the page flares white and the banner fades with it for ~0.5 s ("Why are you so sure I'll fail?" at 84.0; "I have to go first!" at 110.0).
+   - Minor, but each time it's on a sung line's first words.
+   - **Fix:** hold the banner at full opacity through the turn, or delay the turn until the line's first word has landed.
+3. **Minor:**
+   - **The "dance of death" plates (59–71, 111–122, both):** the skeleton leading the townsfolk "TO THE KING'S PRIZE" is a strong image, but the label is small at 9:16 phone size; the lyric "There is no winner but Death" carries it.
+   - **The end page (221–227, both):** "LEAD CAN TURN TO GOLD. THE ALCHEMISTS WERE NEVER CLOSE. NEITHER ARE THE AI MAKERS." is ~9 px tall in the 16:9 wide and sits in a dim corner of the frame; a slow push to the page would let it be read.
+   - **Not checked:** 30 fps strips of the paper figures' hands and the page turns' contact (the riffle's leaves against each other).
+
+### Clean
+- **Photosensitivity:** after 22ae7ddd nothing is over the limit. In this render the flash meter flags only the two spots that commit fixed: ch1's turn to the dream (51.70–52.70, centre, 3.5, both) and the riffle (206.87–207.90, top-left, 3.5, both). Everything else is ≤2.0.
+- **Camera:** the motion pass finds no jitter, no rigid jumps over 40 px a frame and no pops in either aspect; its many "blends" are the page turns and the candle's flicker on the paper. The cameras hold on each spread or make one slow push.
+- **Read-along:** the banner is big enough at phone size in 9:16 (6.5, 133.5, 204.5 P), and the two voices' colours (brother red, sister black, the keynote's blue) make the duet easy to follow.
+- **Clarity:** every step of the parable is on the page in plain words, and the AI turn is stated outright (CHAP. II, "THE KEYNOTE", "HOW SAFE IT LOOKS"). THE BILL makes "at a cost far more than it's worth" concrete: 27 km of tunnel, over 4 billion Swiss francs, 29 trillionths of a gram of gold.
+- **Interpenetration:** none seen at 1 fps. The figures stand on their tabs; the pop-ups fold flat into the gutter as the pages turn.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 5 / 5 | the pop-up town, the furnace, the rocket, the keynote stage |
+| Light & material | 5 / 5 | one candle on paper, engraving, the window's shadow |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | holds and slow pushes |
+| Type | 5 / 5 | the decree, THE PRINCIPLES OF ALCHEMY, THE BILL, the errata |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | a fairy tale about alchemists, and then the new alchemists |
+| Lyrics | 3 / 3 | pale unsung words on the cream banner; four widows; glare on turns |
+| Clarity | 5 / 5 | |
+| Style | 5 / 5 | reads as a real antique pop-up book by candlelight |
+| (gate) Photosensitivity | pass / pass | after 22ae7ddd (the render shows 3.5 at 51.7 and 206.9, both fixed) |
 
 ---
