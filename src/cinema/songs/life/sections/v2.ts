@@ -55,6 +55,9 @@ const CUT = 0.08;
 /** 9:16 trucks along the 1945 caption (S1): from, to (panel-local x); S2's ship in 9:16: its centre and the share of
  * R_SHIP's width it keeps (wide enough for THESE MEN WONDER AT A SECOND SUN whole, so the shot holds still) */
 const R_1945_P = [0.42, 1.18];
+/** 9:16: the truck along the 1945 caption runs at an even pace with eased ends (cam.ts cruise ramp; window 4: the
+ * min-jerk truck peaked at 33.4 px/frame in the middle) */
+const R_1945_RAMP = 0.3;
 const R_SHIP_P = { x: 3.85, portraitW: 0.55 };
 /** S3 follows the war caption's working edge along the sea: the region's width and height, its lag behind the edge;
  * `steady` (s): the follow is averaged over ± this window so it glides instead of stepping with each piece; 9:16
@@ -160,7 +163,12 @@ const section: CinemaSection = {
     if (k === 0) {
       // 9:16 can't hold the 1945 caption whole: it trucks along it instead
       const a = cin.portrait ? { ...R_1945, x: R_1945_P[0] } : R_1945, b = cin.portrait ? { ...R_1945b, x: R_1945_P[1] } : R_1945b;
-      shootRegion(cin, lerpRegion(a, b, t, 44.6, T.hbomb), { ...SHOT, sideK: ANGLE.s1 });
+      let r = lerpRegion(a, b, t, 44.6, T.hbomb);
+      if (cin.portrait) {
+        const u = cruise(Math.min(1, Math.max(0, (t - 44.6) / (T.hbomb - 44.6))), R_1945_RAMP);
+        r = { panel: a.panel, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: a.w + (b.w - a.w) * u, h: a.h + (b.h - a.h) * u };
+      }
+      shootRegion(cin, r, { ...SHOT, sideK: ANGLE.s1 });
     } else if (k === 1) {
       // hold on the island while the second sun is stitched
       shootRegion(cin, R_ISLAND, { ...SHOT, sideK: ANGLE.s2 });

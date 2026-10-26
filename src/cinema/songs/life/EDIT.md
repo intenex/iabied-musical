@@ -55,7 +55,7 @@ Files: `sections/intro.ts`, `sections/intro-chronicle.ts` (the chronicle before 
 |---|---|---|---|
 | 0 | intro · S1 | low over the floor at the west end: the east window's hairline of dawn, E's frame silhouetted, a needle's glint; slow push (the final opens on the same image in full morning: final.ts `HALL_EAST`) | `S1`, `NEEDLE_GLINT` |
 | ≈7.2 (the swell) | intro · S2 | the rise to the title board (the eye stays on the board, so the cut lands with it whole), held still ≥ 2.5 s | `SWELL` (a-time.ts), `S2` (`aim` / `paim`: how much of the rise the aim makes) |
-| 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END), far enough from the wall to stay calm (≈30 px/frame) | `GLIDE_T0`, `S3` |
+| 11.0 | intro · S3 | the glide east along the chronicle (raiders by sea, a plague year, AND THE WORLD DID NOT END), far enough from the wall to stay calm, at an even pace with eased ends (≈25 px/frame; 9:16 27) | `GLIDE_T0`, `S3`, `GLIDE_RAMP` |
 | 16.73 (v1 downbeat) | v1 · S1 | Panel 4 square-on: the airliner whole, HERE A BOMB TEARS A PLANE APART; slow push | `S1` |
 | "tore" 20.36 | v1 · S2 | a cut to the airliner parted; its torn threads stitch in; a slow drift | `CUT`, `S2`, `CUT_IN` |
 | "A" 24.62 | v1 · S3 | down the cloth with the falling cabin (six steps), drifting on to the tag in the same glide | `S3`, `P4.fuse` |
@@ -89,7 +89,7 @@ Files: `sections/v2.ts`, `sections/ch1.ts`, `sections/v2-panel.ts` (Panels 1 and
 ### Shots
 | time (word) | file · shot | what | constants |
 |---|---|---|---|
-| 44.62 (section) | v2 · S1 | Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, two soldiers walking home | `R_1945`, `R_1945b` |
+| 44.62 (section) | v2 · S1 | Panel 1, 1945: HERE TWO BOMBS END A WAR, two bombs over two towns, two soldiers walking home (9:16 trucks along the caption at an even pace, 26 px/frame) | `R_1945`, `R_1945b`, `R_1945_P`, `R_1945_RAMP` |
 | "H-bomb" 47.84 | v2 · S2 | 1952: on "second" the second sun stitched (cloud, then the sun), held on the island; a cut on "shore" to the ship, THESE MEN WONDER AT A SECOND SUN (9:16 holds ship and caption whole) | `SECOND_DUR`, `WONDER_CAP_DUR`, `R_ISLAND`, `R_SHIP`, `R_SHIP_P`, `CUT` |
 | "Anyone" 52.82 | v2 · S3 | Panel 2, the war stitched in advance; the caption stitched as sung, WAR on "war"; the follow is one steadied path that comes to rest on the caption (9:16 on WAR) | `CAP_A_LEAD`, `WAR_DUR`, `CAP_B_DUR`, `R_FOLLOW` (`steady`, `taps`), `SETTLE_*` (9:16 `SETTLE_P.steady` / `taps`: the follow averaged wide and dense, so it glides at one pace) |
 | "They were right" 58.58 | v2 · S4 | THE FIRE ("fire,"), a cut on "the" to THE FALLOUT ("fallout,"), a cut on the third "right" to THE DEAD ("dead"), each held; THE DEAD is framed near on its tag with the dead lying under it (9:16 its own width and height in the frame) | `TAG_DUR`, `R_FIRE`, `R_FALLOUT`, `R_DEAD`, `R_DEAD_P`, `R_DEAD_P_TOP` |

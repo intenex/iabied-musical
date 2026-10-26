@@ -10,6 +10,7 @@ import { WlFrame } from '../../../heroes/wl-frame.ts';
 import { chronicle0 } from './intro-chronicle.ts';
 import { panel4 } from './v1-panel.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
+import { cruise } from './cam.ts';
 import { lookdevSection } from './a-lookdev.ts';
 import { smooth, seg } from '../../../kit/anim.ts';
 
@@ -46,6 +47,9 @@ const S2 = { fill: 0.84, pfill: 0.9, fov: 32, pfov: 50, rise: 0.55, back: 0.3, r
  * The polish pass (2026-10-23): further from the wall and a little shorter, so the glide peaks under ~30 px/frame */
 const GLIDE_T0 = 11.0;
 const S3 = { y: 1.62, z: 1.15, pz: 1.1, ahead: 0.5, x0: 3.15, x1: 5.25, fov: 32, pfov: 56, aperture: 0.002 };
+/** S3's pace: an even glide with eased ends (cam.ts cruise: this share of it speeding up / slowing down); window 4:
+ * the smoothstep glide peaked at 29.8 px/frame (9:16 32.6) in its middle */
+const GLIDE_RAMP = 0.2;
 
 let hall: Hall;
 let board: WlLabel;
@@ -127,7 +131,7 @@ const intro: CinemaSection = {
       hallGrade(cin, t, { meter: { p: boardFace(), n: new THREE.Vector3(0, 0, 1), key: 0.62 } });
       labelGrade(cin);
     } else {
-      const k = ease(GLIDE_T0, T.end, t);
+      const k = cruise(seg(t, GLIDE_T0, T.end), GLIDE_RAMP);
       const x = S3.x0 + (S3.x1 - S3.x0) * k;
       const pos = new THREE.Vector3(x, S3.y, P ? S3.pz : S3.z);
       const target = new THREE.Vector3(x + S3.ahead, HANGING.bottom + 0.23, 0.07);
