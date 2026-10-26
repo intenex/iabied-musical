@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2, review-c3, review-c4): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03
+# Fresh-eyes review C (review-c2 to review-c5): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c4, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01 and 02 done (below); No. 03 PARTIAL (16:9 at 1 fps and its flash check done; 9:16 and the 30 fps checks left, listed in its section). **Next: finish 03** (No. 03 from `public/films/grown-not-crafted-{720p,720x1280}.mp4`: its review render in `current/` is the wrong, 2D video). Each section is pushed as soon as it is written.
+**Status (review-c5, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02 and 03 done (below; No. 03 from the live release `public/films/grown-not-crafted-{720p,720x1280}.mp4`, since its `current/` render is the wrong, 2D video). **Next: No. 07 "Hopes and Copes", then No. 10 "Sixteen Hours"**, from the live releases `public/films/<slug>-{720p,720x1280}.mp4`. Each section is pushed as soon as it is written.
 
 ---
 
@@ -446,22 +446,64 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 
 ---
 
-## No. 03 "Grown, Not Crafted" (PARTIAL: review-c4 stopped at the WRAP UP; reviewed from the live Cinema release `public/films/grown-not-crafted-{720p,720x1280}.mp4`, not `current/03-*`, which is the old 2D video)
+## No. 03 "Grown, Not Crafted" (the live Cinema release `public/films/grown-not-crafted-{720p,720x1280}.mp4`, not `current/03-*`, which is the old 2D video; review-c4 began it, review-c5 finished it)
 
-**Done:** the 1 fps contact sheets of 16:9 (0–225), and the 16:9 luminance flash check.
+**Verdict:** still the bar, in both aspects. The typewriter, ONC → 15 14 03, the weight panes, the needles, GROWN in branches, the recipe checklist, the creature, the type tunnel, the DNA child, the threat glass, the black hole, the sea two-shot, the actor and his masks, and the chant tower all read cleanly. The read-along is legible throughout, the chant included. 9:16 keeps every hero in frame. A first-time viewer would trip on one thing: a glitch-like grey frame as the camera flies through the terminal at 107.3. Beyond that there's a borderline flash reading in the 9:16 tunnel and a few small items.
 
-**Provisional verdict (16:9 at 1 fps only):** still the bar. No clear defect shows at 1 fps. The typewriter, ONC → 15 14 03, the weight panes, the needles, GROWN in branches, the recipe checklist, the creature, the type tunnel, the DNA child, the threat glass, the black hole, the sea two-shot, the actor and masks, and the chant tower all read cleanly. The read-along is legible throughout.
+### Defects (worst first)
+1. **The camera flies through the terminal panel (107.30–107.47 L, 107.20–107.47 P).**
+   - Between the typed `grep -rn "blackm…` and the red canyon of code, 6–9 frames fill with the panel's grey glass.
+   - The cursor turns into a big blocky white blob (stepped defocus copies), and "blackm" leaves ghosted streaks at the left.
+   - It reads as a render glitch, not a move.
+   - **Fix:** in `sections/pre2.ts`, the canyon branch of the camera (`t >= tWrote`, which starts at the terminal's z ≈ 3.2 with `aperture` 0.025 and `SAMPLES` 14). Hide or fade `S.term` and `S.cursor` before the lens reaches the panel, or start the canyon move behind it.
+2. **Photosensitivity, borderline (72.53–73.53 P).**
+   - In the type tunnel, the 9:16 top-right quadrant reaches 3.5 flashes in 1 s as the bright ceiling slabs rush past on the beat surge.
+   - That's the flash meter's only reading over 3 in either aspect. The swings are 10–13 %, just over the 10 % threshold.
+   - In 16:9 the same bar peaks at 3.0 (TR, 74.70) and 2.5 for the full frame (72.53).
+   - **Fix:** in `sections/drop.ts`, soften the ceiling's brightness swing in that bar, or `BEAT_SURGE` (7.5), so the top of the 9:16 frame stays under 3 a second. Re-run `flashmeter.py … 68 79`.
+3. **The helix swoop on "will" is fast (84.83–85.03, L and P).**
+   - It moves ~50–65 px a frame for 7 frames, on a word with no musical hit (v2 C).
+   - It's legible, but it's the one fast move outside the choruses that isn't on a slam.
+   - **Fix:** ease it over ≥0.6 s (`sections/v2.ts`, `FB.will`).
+4. **Minor:**
+   - **150–159 P:** the black hole's orbiting line runs off both edges in 9:16 ("WORLD ON THE DOT AT TH", "DS"). The read-along at the bottom carries the whole line, so nothing is lost, but the orbit shows fragments. A smaller orbit radius in portrait would fix it (`bridge-hole.ts`).
+   - **161–165 (L and P):** the unsung words of "A sailboat and a plane can reach the same shore" are grey on the sea's bright wave lines, and so is the incoming "Different machines…". The sung words are white and clear. As No. 02's item 2: a lighter unsung grey with a dark edge.
 
-**Photosensitivity (16:9):** no second with more than 3 flashes, and no saturated red. The biggest single swings are cuts or designed reveals: 2.13 (the lamp), 79.37 (the printout), 159.6→160.57 (the black hole's whiteout into the white page), 198.33 (the tower).
+### Clean
+- **Photosensitivity:** `flashmeter.py` over the whole of both aspects finds no full-frame second over 2.5 flashes, and no saturated red. The only quadrant reading over 3 is the item-2 tunnel.
+  - The largest single jumps are cuts or designed reveals: 2.13 (the lamp), 79.37 and 81.23 (the printout), 159.60 and 160.57 (the stop page, then the sun), 169.70 (the masks), 198.33 (the tower).
+  - **Tool note:** `--fps 30` makes `30` the start time (it's read as the t0 argument), so a run with it skips the first 30 s. The 0–30 s window was run separately and is clean in both aspects.
+- **159.4–160.7 is two single cuts, not a flash.** At 159.60 the black hole's close-up cuts to the cream page with its black full stop ("Stop."), held for 1 s. At 160.57 the dot becomes the white sun over the sea. It reads as a punchline.
+- **The theatre whip (168.80–169.03)** takes 7 motion-blurred frames from the actor to the mask rack, lands on "knows" and settles. The lyric stays put and legible. It's designed.
+- **The chant (198.3–214.3): the sung line is always the legible one.**
+  - At each hand-off (200.7, 202.6, 204.5, 206.3, 208.2, 210.7, 212.5), the finished line stays above in white for ~5 frames while the new one comes in below in grey. The first sung word lights at once, and the old line is gone within ~0.25 s.
+  - The flying 3D letters pass behind the read-along band, never over it.
+  - The 213.59 echo overlap shows as one line, which is right because the words are the same.
+- **The canyon (106.7–109.3)** keeps "Nobody wrote that line" legible over the code, apart from item 1's frames.
+- **Designed fast moves:**
+  - In each chorus burst, the crane from the branches onto BUILD (42.7, 114.0–114.3, 173.5) and the slide from BUILD to GREW (44.1, 115.4–115.6, 174.9) are motion-blurred and land on their words.
+  - The tunnel punches through each lockup on "grown" (71.1, 72.9, 74.9).
+- **Motion-pass flags that are measurement artifacts:**
+  - **222.2–223.1 L "jitter":** phase correlation locks onto the paper's repeating pattern (peak 0.12–0.26). The frame difference holds steady at ≈3, so it's a smooth, slow push onto "Nobody knows".
+  - **35.2–36.2:** the text rain.
+  - **19.50 P (POP) and 152.9–153.4 P:** low correlation peaks.
+  - **113.07–113.27 "blends":** the bead's burst bloom (as at 41.7).
+- **9:16 framing:** the flaps, panes, b/LOSS, needles, growth, GROWN, the creature, the checklist, the tunnel lockups, the printout, the helix, the child, the chat glass, the threat type, the canyon terminal, 0 LINES, the stop page, the sea, the actor, the masks, the tower and the closing typewriter all sit in frame. The lyric never collides with LOSS 4.21 (25.6) or 0 LINES (112).
+- **Interpenetration:** none seen, other than item 1's camera through the panel.
+- **Note:** No. 03 still has 26 `shake()` calls (chorus.ts 7, pre1.ts 6, pre2.ts 4, intro.ts 3, v2.ts 3, v1.ts 2, outro.ts 1). No 30 fps strip here showed a visible wobble, so this is the director's call, not a defect.
 
-**Left for the next reviewer:**
-1. Look at the 9:16 sheets. They're in the session scratchpad `rc4/03/p_*.jpg`, with the motion passes `m-l.txt` / `m-p.txt`, unread. Run the 9:16 flash check (`rc4/flash.py`).
-2. 30 fps strips at the suspects:
-   - 107.0–107.4: the canyon's first frames show a large blurred white block at 1 fps. mv-06c checked this and found it isn't a blend, but see whether it reads as a glitch.
-   - 159.4–160.7: the black hole's whiteout into the white page. Check that it's a single transition.
-   - 168.8: the theatre whip, designed.
-   - 199–214: the chant's echoed lyric lines overlap by design. Check that the sung line is always the legible one.
-3. Then the defects, Clean and rubric sections in the format above.
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 5 / 5 | |
+| Light & material | 5 / 5 | lamp-lit brass and paper, glass panes, the black hole's disk, the sea's fog |
+| Depth & optics | 4 / 4 | the stepped-defocus cursor at 107.3; everything else is clean |
+| Camera | 4 / 4 | the 107.3 fly-through, the 84.9 swoop; the chorus moves are designed |
+| Type | 5 / 5 | |
+| Sync | 5 / 5 | keystrokes, flaps, ticks and slams land on their words |
+| Idea | 5 / 5 | we know the recipe, not what it made |
+| Lyrics | 5 / 5 | legible throughout, the chant included; 161–165's unsung grey is minor |
+| Clarity | 5 / 5 | |
+| Style | 5 / 5 | |
 
 ---
-
