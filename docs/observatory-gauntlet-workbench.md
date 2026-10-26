@@ -2050,3 +2050,18 @@ Review found a possible offscreen playback stall, overlapping archive/backup lab
 - Thirty-five fresh candidate route loads show no room fallback, horizontal document overflow or captured console errors. All 57 observed script/style/font assets return 200 and match the merged build bytes. This inventory is not a complete network trace. Canonical checks are retained separately.
 
 Limits: this is a construction increment, not comprehensive educational, scientific or accessibility acceptance. No physical-device or novice-user study was run. Hidden-document and reduced-motion paths are source-reviewed unless the receipt states an actual runtime check. No quizzes, private notes or durable learner progress were submitted. The broader goal remains active.
+
+
+## Wave 94 — a lamp, a sock station, and a copy you can keep
+
+Three GPT-6.1 Sol builders and three fresh independent Sol critics upgraded the first two neural lessons and the open-models research exhibit. Root reviewed actual desktop and phone pixels against the direct cause-and-effect approach of The Evolution of Trust. The musical, cinema, audio, playback, provider configuration, dependencies and hosted jobs are outside this increment.
+
+The neuron puts daylight, presence and the actual computed lamp brightness in one room. Multiplication, addition, sigmoid and output are inspectable steps of that same calculation. The lamp updates immediately; the finite animated signal retraces its calculation. The network gives two hand-set neurons a concrete four-case sock task. Disconnecting an outgoing route changes the effective weight to zero everywhere, including the exact builder transfer; the neuron itself still computes. Neither example claims image recognition or learning. Training remains the next lesson.
+
+The open-models exhibit compares two deployments of one deterministic word-weight book sorter. Closing the provider route and download page leaves a previously held copy usable. Earlier outputs and the current request are distinguished. Local software, hardware, power and the absence of a required online check are stated assumptions. The example does not measure misuse rates or settle release policy.
+
+Primary-source reading for the policy card: Kapoor et al., arXiv 2403.07918v1, selected sections 2–5.1. These discuss parameter access, deployment distinctions, customization and other benefits, monitoring/revocation, and comparative misuse risk. The framework excludes takeover scenarios and does not provide a full benefits-versus-costs release decision; those limits remain explicit. The original paper and section anchors are linked. No full-paper or exhaustive literature review is claimed.
+
+Review caught SVG style collisions that displaced two main button labels, insufficient paused-stage emphasis, and ambiguity between old book labels and the current request. These were corrected before promotion. Exact tests, actual browser interactions, screenshots, independent arithmetic review, release identity and bounded cleanup are recorded in `out/observatory-qa/ninety-fourth/`. Manual browser suites are syntax checked only; actual browser interaction uses CUA. No quizzes, private notes or durable learner progress are submitted.
+
+This is an incremental construction and review pass, not proof of exhaustive scientific, accessibility or educational acceptance. Reduced-motion and hidden-document handling are source-reviewed where no runtime receipt exists. No physical-device or novice-user study is claimed. The broader goal remains active.

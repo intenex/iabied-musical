@@ -3,6 +3,7 @@ import {sigmoid} from './model.ts';
 import {NeuronRoomResult} from './NeuronRoomResult.tsx';
 import {NeuronResponseCurve} from './NeuronResponseCurve.tsx';
 import {NeuronInputEffect} from './NeuronInputEffect.tsx';
+import {NeuronSignalScene} from './NeuronSignalScene.tsx';
 import {changeNeuronInput,createNeuronInputState,toggleNeuronDaylight,type NeuronLightingValues} from './neuron-input-effect-model.ts';
 import './neuron.css';
 
@@ -27,7 +28,7 @@ export function NeuronDemo(){
   const [stage,setStage]=useState(0),[playing,setPlaying]=useState(false),[traceOpen,setTraceOpen]=useState(false),[mathOpen,setMathOpen]=useState(false),[reduced,setReduced]=useState(false);
   const id=useId().replace(/:/g,''),mechanism=useRef<HTMLDivElement>(null),working=useRef<HTMLDivElement>(null);
   const [presence,daylight,w1,w2,bias]=values,products=[presence*w1,daylight*w2],sum=products[0]+products[1]+bias,output=sigmoid(sum),parameter=PARAMETERS.find(p=>p.index===selected)!;
-  const percent=Math.round(output*100),dayPercent=Math.round(daylight*100);
+  const percent=Math.round(output*100);
   useEffect(()=>{
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
     const update=()=>{setReduced(preference.matches);if(preference.matches)setPlaying(false);};
@@ -48,48 +49,12 @@ export function NeuronDemo(){
   function reset(){setPlaying(false);setLighting(createNeuronInputState(INITIAL));setSelected(3);setStage(0);setResponseReset(value=>value+1);}
   const miniCurve=Array.from({length:81},(_,i)=>`${i?'L':'M'}${6+i*1.1},${57-sigmoid(-8+i*.2)*48}`).join(' ');
   return <div className="nn-workbench" data-values={JSON.stringify(values)} data-sum={sum} data-output={output} data-stage={stage} data-playing={playing}>
-    <section className="nn-world" aria-label="A room light controlled by two sensor readings" style={{'--nn-daylight':daylight,'--nn-lamp':output} as CSSProperties}>
-      <div className="nn-room">
-        <svg viewBox="0 0 640 260" role="img" aria-label={`Daylight ${dayPercent} percent. ${presence?'Someone is here':'The room is empty'}. Lamp brightness command ${percent} percent.`}>
-          <defs>
-            <linearGradient id={`${id}-wall`} x2="1" y2="1"><stop stopColor="#192739"/><stop offset="1" stopColor="#0a1523"/></linearGradient>
-            <linearGradient id={`${id}-day`} x2="0" y2="1"><stop stopColor="#b7eaff"/><stop offset="1" stopColor="#f6da9d"/></linearGradient>
-            <radialGradient id={`${id}-glow`}><stop stopColor="#ffe0a0" stopOpacity=".7"/><stop offset="1" stopColor="#ffe0a0" stopOpacity="0"/></radialGradient>
-          </defs>
-          <path d="M0 0H640V216H0Z" fill={`url(#${id}-wall)`}/><path d="M0 216H640V260H0Z" fill="#0a111b"/>
-          <path d="M0 0H640V216H0Z" fill="#b2d6eb" opacity={daylight*.22}/>
-          <path d="M64 53H197V174H64Z" fill="#071120" stroke="#597b91" strokeWidth="7"/>
-          <path d="M69 58H192V169H69Z" fill={`url(#${id}-day)`} opacity={.08+daylight*.92}/>
-          <circle cx="165" cy="85" r="15" fill="#fff0bf" opacity={daylight}/>
-          <path d="M130 56V171M66 115H194" stroke="#53758a" strokeWidth="5"/>
-          <path d="M197 174L327 216H64V174" fill="#d3e6ed" opacity={daylight*.16}/>
-          <ellipse className="nn-room-glow" cx="464" cy="148" rx="165" ry="117" fill={`url(#${id}-glow)`} opacity={output}/>
-          <path d="M459 0V66" stroke="#7b95a7" strokeWidth="4"/>
-          <path d="M424 67H494L516 106H402Z" fill="#c2bfa5" stroke="#e1ddc3" strokeWidth="2"/>
-          <path d="M408 105H510L555 217H365Z" fill="#ffe2a3" opacity={output*.22}/>
-          <ellipse cx="459" cy="106" rx="52" ry="8" fill="#ffe3a3" opacity={.12+output*.88}/>
-          <path d="M400 211H535V220H400Z" fill="#6e7069"/><path d="M413 220V252M523 220V252" stroke="#555e66" strokeWidth="5"/>
-          <g className="nn-room-person" opacity={presence?1:0}>
-            <ellipse cx="304" cy="228" rx="34" ry="7" fill="#000" opacity=".35"/>
-            <circle cx="302" cy="128" r="17" fill="#a8c8d5"/>
-            <path d="M289 151Q302 144 315 151L325 190H280Z" fill="#659fba"/><path d="M289 188L284 224M315 188L320 224" stroke="#92b5c5" strokeWidth="9" strokeLinecap="round"/>
-          </g>
-          <path d="M273 228H331" stroke="#415367" strokeWidth="2" strokeDasharray="3 5" opacity={presence?0:1}/>
-        </svg>
-        <span className="nn-room-tag">HAND-SET LIGHTING RULE</span>
-        <div className="nn-lamp-command"><span>Lamp brightness</span><output aria-label="Lamp brightness command">{percent}<small>%</small></output><small>set by this rule</small></div>
-        <span className="nn-room-state">{presence?'Someone is here':'Room is empty'}</span>
-      </div>
-      <div className="nn-world-controls">
-        <label className="nn-daylight" htmlFor={`${id}-daylight`}><span>Daylight <output>{dayPercent}%</output></span><input id={`${id}-daylight`} aria-label="Daylight" type="range" min="0" max="1" step=".05" value={daylight} onChange={e=>change(1,Number(e.target.value))}/><span className="nn-world-ends"><span>Dark · 0</span><span>Bright · 1</span></span></label>
-        <div className="nn-presence"><span>Presence sensor</span><button aria-label="Someone here" aria-pressed={presence===1} onClick={()=>change(0,presence?0:1)}><i aria-hidden="true"/>{presence?'Someone here':'Empty room'}</button><small>{presence?'1 · detected':'0 · nothing detected'}</small></div>
-      </div>
-      <NeuronInputEffect values={values} previous={previous} onToggle={()=>{setPlaying(false);setLighting(toggleNeuronDaylight);}}/>
-    </section>
+    <NeuronSignalScene values={values} previous={previous} onChange={change}/>
     <details className="nn-math" onToggle={e=>{setMathOpen(e.currentTarget.open);if(!e.currentTarget.open)setPlaying(false);}}>
       <summary>Open the calculation <span>readings → lamp</span><b aria-hidden="true">+</b></summary>
       <div className="nn-math-content">
         <p className="nn-rule-note">We chose these weights by hand. They have not learned from examples. Change a weight to change the rule; change a reading above to use the same rule in a different room.</p>
+        <details className="ns-isolation"><summary>What if the lamp ignored daylight? <span aria-hidden="true">+</span></summary><NeuronInputEffect values={values} previous={previous} onToggle={()=>{setPlaying(false);setLighting(toggleNeuronDaylight);}}/></details>
         <div className="nn-console">
           <div className="nn-console-label"><span><i/> TWO READINGS. ONE CALCULATION.</span><span>LIVE</span></div>
           <div className="nn-trace-working" data-active={traceOpen} ref={working}>

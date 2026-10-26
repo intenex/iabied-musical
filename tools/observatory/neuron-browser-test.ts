@@ -18,8 +18,8 @@ async function check(page:Page){
   assert([0,1].includes(values[0]),'Presence remains a binary reading, not a fractional person');
   assert(values[1]>=0&&values[1]<=1,'Daylight stays in its meaningful domain');
   assert.equal(await page.getByLabel('Lamp brightness command',{exact:true}).innerText(),`${Math.round(output*100)}%`);
-  assert(Math.abs(Number(await page.locator('.nn-room-glow').getAttribute('opacity'))-output)<1e-12,'Visible lamp uses the actual output');
-  assert.equal(Number(await page.locator('.nn-room-person').getAttribute('opacity')),values[0]);
+  assert(Math.abs(Number(await page.locator('.ns-room .ns-lamp-light').first().getAttribute('opacity'))-output)<1e-12,'Visible lamp uses the actual output');
+  assert.equal(Number(await page.locator('.ns-room .ns-person').getAttribute('opacity')),values[0]);
   if(await page.locator('.nn-trace-result').count()){
     assert.equal(await page.getByLabel('Trace lamp brightness',{exact:true}).innerText(),`${Math.round(output*100)}%`);
     assert(Math.abs(Number(await page.locator('.nn-trace-result').getAttribute('data-output'))-output)<1e-12);
@@ -62,8 +62,40 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`${base}#/learn/neuron`);await page.locator('.nn-workbench').waitFor();await page.evaluate(()=>document.fonts.ready);
   const before=await page.evaluate(()=>JSON.stringify(localStorage));
-  const first=await page.locator('.nn-world').evaluate(e=>Object.fromEntries(['.nn-room','.nn-daylight input','.nn-presence button','.nn-lamp-command'].map(s=>[s,e.querySelector(s)!.getBoundingClientRect().toJSON()])));
+  await page.locator('.ns-scene').evaluate(element=>element.scrollIntoView({block:'start'}));
+  const first=await page.locator('.ns-scene').evaluate(e=>Object.fromEntries(['.ns-room','.ns-sun-action','.ns-lamp-label'].map(s=>[s,e.querySelector(s)!.getBoundingClientRect().toJSON()])));
   for(const rect of Object.values(first)){assert(rect.top>=0&&rect.bottom<=page.viewportSize()!.height,`${width} initial world/control visible ${JSON.stringify(first)}`);}
+  const scene=page.locator('.ns-scene');
+  assert.equal(await scene.getAttribute('data-playing'),'false','Reduced motion keeps the primary signal still');
+  const initialOutput=Number(await page.locator('.nn-workbench').getAttribute('data-output'));
+  await page.getByRole('button',{name:/Let in more daylight/}).click();
+  assert.deepEqual(JSON.parse(await page.locator('.nn-workbench').getAttribute('data-values')??'[]'),[1,.9,3,-3,-1]);
+  const sunnyOutput=Number(await page.locator('.nn-workbench').getAttribute('data-output'));
+  assert(sunnyOutput<initialOutput,'One sunlight action dims the lamp through its actual negative weight');
+  assert.match(await page.locator('.ns-consequence').innerText(),/More daylight makes the lamp dimmer/);
+  await page.getByRole('button',{name:/Make it darker outside/}).click();
+  assert.deepEqual(JSON.parse(await page.locator('.nn-workbench').getAttribute('data-values')??'[]'),[1,.1,3,-3,-1]);
+  assert(Number(await page.locator('.nn-workbench').getAttribute('data-output'))>sunnyOutput);
+  const signalNext=scene.locator('.ns-follow button').nth(1);
+  for(let step=1;step<=3;step++){await signalNext.click();assert.equal(await scene.getAttribute('data-step'),String(step));}
+  assert.match(await signalNext.innerText(),/Start again/);await signalNext.focus();await page.keyboard.press('Enter');
+  assert.equal(await scene.getAttribute('data-step'),'0');assert(await signalNext.evaluate(node=>node===document.activeElement),'Primary trace endpoint retains focus');
+  if(width===1280){
+    await page.emulateMedia({reducedMotion:'no-preference'});await scene.getByRole('button',{name:'Play signal',exact:true}).click();
+    await page.waitForFunction(()=>Number(document.querySelector('.ns-scene')?.getAttribute('data-progress'))>.03);
+    await scene.getByRole('button',{name:'Pause signal',exact:true}).click();
+    const paused=await scene.getAttribute('data-progress');await page.waitForTimeout(180);assert.equal(await scene.getAttribute('data-progress'),paused,'Primary signal pause preserves its position');
+    await scene.getByRole('button',{name:'Play signal',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('.ns-scene')?.getAttribute('data-progress')==='1',{},{timeout:13000});
+    assert.equal(await scene.getAttribute('data-playing'),'false','Primary signal is finite');
+    await scene.getByRole('button',{name:'Replay signal',exact:true}).click();await page.locator('.nw-next').scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector('.ns-scene')?.getAttribute('data-playing')==='false');
+    const offscreen=await scene.getAttribute('data-progress');await page.waitForTimeout(180);assert.equal(await scene.getAttribute('data-progress'),offscreen,'Primary signal pauses offscreen');
+    await scene.scrollIntoViewIfNeeded();await scene.getByRole('button',{name:'Play signal',exact:true}).click();await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.querySelector('.ns-scene')?.getAttribute('data-playing')==='false');
+    assert(await scene.getByRole('button',{name:'Motion paused',exact:true}).isDisabled());
+  }
+  await page.locator('.ns-room-controls>summary').click();
   const daylight=page.getByRole('slider',{name:'Daylight',exact:true}),presence=page.getByRole('button',{name:'Someone here',exact:true});
   const start=Number(await page.locator('.nn-workbench').getAttribute('data-output'));
   await daylight.press('Home');const dark=Number(await page.locator('.nn-workbench').getAttribute('data-output'));assert(dark>start,'Darkening the room brightens the lamp');
@@ -80,6 +112,13 @@ try{
     await slider.press('ArrowLeft');assert.equal(Number(await slider.inputValue()),max-.05);cases.push(await check(page));
     await page.getByRole('button',{name:'Reset',exact:true}).click();
   }
+  // The preserved weight-isolation exercise still edits the actual shared rule.
+  await page.locator('.ns-isolation>summary').click();
+  await page.getByRole('button',{name:'Ignore daylight',exact:true}).click();
+  assert.equal((await check(page)).values[3],0);
+  await page.getByRole('button',{name:'Restore daylight weight',exact:true}).click();
+  assert.equal((await check(page)).values[3],-3);
+  await page.locator('.ns-isolation>summary').click();
   // A causal intervention: zero the daylight weight; both extreme readings now give the same command.
   await zero(page,3);await daylight.press('Home');const ignored=(await check(page)).output;await daylight.press('End');assert.equal((await check(page)).output,ignored);
   // Native keyboard routes to cancellation and the full reachable totals.
@@ -90,7 +129,7 @@ try{
   const frames=[await traceFrame(page,'open trace')];
   await check(page);
   await page.getByRole('button',{name:'Reset',exact:true}).click();await check(page);
-  await page.getByRole('button',{name:/Count each reading/}).click();frames.push(await traceFrame(page,'choose first stage'));await page.getByRole('button',{name:'Next step',exact:true}).click();assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'1');frames.push(await traceFrame(page,'manual next'));
+  await page.getByRole('button',{name:/Count each reading/}).click();frames.push(await traceFrame(page,'choose first stage'));await page.locator('.nn-trace-buttons').getByRole('button',{name:'Next step',exact:true}).click();assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'1');frames.push(await traceFrame(page,'manual next'));
   await page.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'0');
   const next=page.locator('.nn-trace-buttons>button').nth(1);
   await next.focus();for(let i=0;i<3;i++)await page.keyboard.press('Enter');
@@ -102,7 +141,7 @@ try{
   await page.keyboard.press('Shift+Tab');await page.keyboard.press('Enter');
   assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'0');
   assert.ok(await next.evaluate(node=>node===document.activeElement),'Restart keeps focus on the same control');
-  await page.getByRole('button',{name:'Add them',exact:false}).click();
+  await page.locator('.nn-stages').getByRole('button',{name:'Add them',exact:false}).click();
   const back=page.getByRole('button',{name:'Back',exact:true});await back.focus();await page.keyboard.press('Enter');
   assert.equal(await back.getAttribute('aria-disabled'),'true');assert.ok(await back.evaluate(node=>node===document.activeElement),'The backward endpoint retains focus too');
   await page.keyboard.press('Enter');assert.equal(await page.locator('.nn-workbench').getAttribute('data-stage'),'0');
@@ -127,7 +166,7 @@ try{
   assert.equal(await page.locator('.nn-workbench').getAttribute('data-playing'),'false','A closed trace stays stopped');
   await page.getByRole('button',{name:'Reset',exact:true}).click();assert.deepEqual((await check(page)).values,initial);
   assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),before,'Browsing or manipulating the room must not award progress');
-  records.push({width,first,cases,frames,pausedStage,closedStage,world:'daylight and presence change real output; zero weight removes daylight effect',cancellation:'total zero, full range -8 to +8',playback:'manual next/back, reduced motion, explicit start/pause, offscreen stop, preference change, disclosure close',storage:'unchanged'});
+  records.push({width,first,cases,frames,pausedStage,closedStage,world:'primary sunlight action changes daylight only; daylight and presence change real output; zero weight removes daylight effect',cancellation:'total zero, full range -8 to +8',playback:'primary finite signal with pause/replay/manual endpoint; deep manual next/back, reduced motion, explicit start/pause, offscreen stop, preference change, disclosure close',storage:'unchanged'});
   await page.close();
  }
  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);

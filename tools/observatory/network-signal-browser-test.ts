@@ -13,7 +13,7 @@ const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_A
 async function open(width:number,motion:'reduce'|'no-preference'='reduce'){
   const context=await browser.newContext({viewport:{width,height:width===375?667:width>760?1000:844},reducedMotion:motion});
   await context.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==origin||url.pathname.startsWith('/api/')||request.method()!=='GET'){blocked.push(request.url());return route.abort();}return route.continue();});
-  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));await page.goto(`${base}#/learn/network`);await page.locator('.ns-story').waitFor();await page.evaluate(()=>document.fonts.ready);return {context,page};
+  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));await page.goto(`${base}#/learn/network`);await page.locator('.nshape-story').waitFor();await page.getByRole('button',{name:'Open the free-position walkthrough →',exact:true}).click();await page.locator('.ns-point').waitFor();await page.evaluate(()=>document.fonts.ready);return {context,page};
 }
 async function check(page:Page){
   const root=page.locator('.nb-workbench'),story=page.locator('.ns-story'),network=JSON.parse(await root.getAttribute('data-network')??'{}') as Network,point=JSON.parse(await root.getAttribute('data-point')??'[]') as [number,number],selected=Number(await root.getAttribute('data-selected'));
