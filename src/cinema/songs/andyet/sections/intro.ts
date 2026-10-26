@@ -100,6 +100,9 @@ const PIECE_DROP = 0.32;
  *  radians, landscape / portrait), each mask framed above its piece; a piece lands as its seat comes in
  *  from the right, LAND_AHEAD before it centres (the two or three it never reaches land off frame) */
 const PAN_FROM = { L: (283 / 180) * Math.PI, P: (257 / 180) * Math.PI };
+/** the pan's ease per aspect: 9:16 a sine ease, round at its peak (mv-cam-c, window 4: the cubic's speed came to a
+ *  point mid-pan, 90 px/f in the narrow frame, the acceleration flipping in one frame); 16:9 the cubic as before */
+const PAN_EASE = { L: easeInOutCubic, P: (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u) };
 const PAN_TO = { L: (180 / 180) * Math.PI, P: (154 / 180) * Math.PI };
 const LAND_AHEAD = 0.26;
 /** the pan camera: this far behind the table centre (opposite the seats it looks at), this high, looking at radius PAN_AIM */
@@ -520,7 +523,7 @@ function wideHigh(P: boolean, u = 0): CamPose {
 /** the creatures pan's look direction θ at t */
 function panAz(T: T, t: number, P: boolean) {
   const k = P ? 'P' : 'L';
-  const u = easeInOutCubic(seg(t, T.every - CUT_LEAD, T.me - CUT_LEAD));
+  const u = PAN_EASE[k](seg(t, T.every - CUT_LEAD, T.me - CUT_LEAD));
   return lerp(PAN_FROM[k], PAN_TO[k], u);
 }
 /** when god g's piece lands: as its seat comes in from the right of the pan, or off frame before "Me?" */

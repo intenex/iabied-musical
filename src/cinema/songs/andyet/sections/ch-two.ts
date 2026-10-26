@@ -47,6 +47,9 @@ const SLAM = { hover: 0.42, rise: 0.48, wind: 0.08, drop: 0.07, hold: 0.12, lift
 const PORTRAIT_TIGHT_FOV = 26;
 /** how far from the table centre the god cards lie (beyond the track, on the brass ring) */
 const GOD_CARD_R = 2.55;
+/** 9:16 recap: the glide along the three cards from "claws" to "poison" eases on a sine, round at its peak (mv-cam-c,
+ *  window 4: the cubic's speed came to a point mid-glide, 89 px/f in the narrow frame) */
+const RECAP_GLIDE_EASE = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u);
 /** the recap row cuts in this long before "claws" (the smallpox card gets the time before it) */
 const RECAP_LEAD = 0.14;
 /** the last slam: a heavier, slower press, then the candles gutter over GUTTER_DUR */
@@ -193,7 +196,7 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
   } else if (id === 'recap') {
     const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
     if (P) {
-      const xs = lerp(ROW_X[0], ROW_X[2], easeInOutCubic(seg(t, T.claws - 0.1, T.poison + 0.1)));
+      const xs = lerp(ROW_X[0], ROW_X[2], RECAP_GLIDE_EASE(seg(t, T.claws - 0.1, T.poison + 0.1)));
       cam(ctx, V(xs, 0.95, ROW_Z + 0.62), V(xs, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
     } else cam(ctx, V(lerp(0.08, -0.08, u), lerp(1.0, 0.92, u), ROW_Z + lerp(0.78, 0.7, u)), V(0, 0, ROW_Z - 0.04), 34, 0.008, 0, 0, t);
   } else if (id === 'board') {
