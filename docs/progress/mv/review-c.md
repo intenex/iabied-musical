@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13
+# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13, 09
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12 and 13 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12 and 13 from `current/` at b139957c). **Next: No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12, 13 and 09 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10, 12, 13 and 09 from `current/` at b139957c). **Left for the next reviewer:** No. 09 had a lighter pass (no full-size frame comb of the verses; no 30 fps strips beyond the flags). It could take a closer look at its hand and podium contact and at the talking faces. No. 14 "Prompt Critical" and the rest of Act III (15–18) have no review-c section yet; their 9:16 review renders were still rendering at b139957c (`current/14-*-720x1280.tmp.mp4`). **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -734,5 +734,57 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | |
 | (gate) Photosensitivity | pass / pass | 3.0 at 154.6 (TL, both), at the limit |
+
+---
+
+## No. 09 "Could a Superintelligence Do That" (renders in `current/` from main b139957c, both aspects; review-c6, a lighter pass: 1 fps sheets of both aspects, the flash meter and motion pass over both whole films, strips at the flags)
+
+**Verdict:** close to Nos. 01–03. The 1960s quiz-show set is a confident, funny frame: the marquee, the flap board WOULD IT?, the hostess, the skeptic at his podium, the exhibits under glass, the Morning Naysayer, the AlphaFold medal, the covered plinths, the HUMANITY podium. Each question sets up its trick and pays it off with "humans did that too". The motion pass finds no glitch in either aspect, and every fast change is a cut on a word or a buzzer. The must-fix is a 9:16 photosensitivity reading on "Bonus round!". After that, the italic read-along's unsung words are low contrast over the gold set.
+
+### Defects (worst first)
+1. **9:16: the bonus round's sirens flash over the limit (106.3–108.0 P).** This is a photosensitivity must-fix.
+   - On "Bonus round!", the two amber rotating sirens throw their beams across the top of the 9:16 frame on every turn.
+   - The flash meter reads 4.0 flashes in 1 s in both top quadrants (TL 106.30–107.97, TR 106.33–108.00): over the limit of 3, for ~1.7 s.
+   - 16:9 is under it (TL 2.0, at 114.47), because the beams cross less of the wider frame.
+   - **Fix:** in `sections/bonus-lights.ts` `SIREN`, a slower `rps` (≤1.5 turns a second across the two), or a lower `haze` / beam gain in 9:16. Or aim the 9:16 B1 camera so the beams sweep beside the frame, not through its top. Re-run `flashmeter.py … 105 109 --runs` on the 9:16 render until every region is ≤3.
+2. **The unsung words are gold-grey on the gold set (verses and bonus; both aspects, worse in 9:16).**
+   - The italic serif read-along sets its unsung words in a dim warm grey. Over the gold curtain, the podiums and the bright tree, they can't be read ahead.
+   - 39.0 P: "nothing else: can you steal the phone's secret code tonight?" over the curtain.
+   - 89.5 P: "of itself from sunlight, air and soil?" over the hostess's gold dress and podium.
+   - 117.0 P: "wood, a factory run on sun!" over the pale tree.
+   - 172–190 (both): "every trick tonight is one that humans already know" and "Join us next week, when our contestant is all of humanity!" are small and dim on the dark stage.
+   - The shared-kit unsung contrast (as Nos. 02, 07, 10, 12, 13). Locally: a darker scrim under the band in the curtain and podium shots, or a lighter unsung tint.
+3. **The closing lines are small for a phone (171–190 P).**
+   - The outro's "And remember, folks: every trick tonight is one that humans already know" and "Join us next week…" sit in a small italic at the top or bottom of busy dark frames.
+   - These are the film's last argument: everything shown is already within human reach.
+   - **Fix:** a larger `scale` for the outro's lyric look in 9:16, on clear black.
+4. **Minor:**
+   - **16:9 69.3–70.4:** the radio-ring sweep around the memory-chip pedestal is busy for a second, but it is the "radio song" and it reads.
+   - **9:16 144.0–145.6:** two quick cuts in the bridge's "If life can do it, folks" (the motion pass shows 31 and 58 px-level jumps). Both are cuts on words, not moves.
+
+### Clean
+- **Photosensitivity elsewhere:**
+  - 16:9 passes everywhere: full frame 1.0, highest region TL 2.0 (114.47, the red X buzzer).
+  - 9:16 full frame 1.0. The centre reaches 2.0 at 114.47.
+  - The red X and gold tick buzzers are single flashes.
+- **Camera:** the motion pass (64×36 per-frame) finds no glitch frames and only one designed blend (30.27 L, the flap board) in either aspect. Of 104 cuts, all land on words or beats. The 30 fps strip of the bonus (106–108.4 P) shows a still camera: the flashing is the lights alone.
+- **Clarity:** each question card states the challenge in plain words ("THE CAMERA SEES ONLY THE LIGHT · not the phone", "SMALLEST SELF-COPYING FACTORY? · it must build a full copy of itself, with no help", "CO₂ FROM THE AIR · one carbon, two oxygens"). The skeptic's "Pfft! Obviously not!" and the buzzer make the format clear on first viewing.
+- **9:16 framing:** the question cards, the exhibits, the Naysayer's headline and the medal all sit in frame and are readable at phone size.
+- **Interpenetration:** none seen at 1 fps. The exhibits stay under their domes, and the removed parts lie in the wire basket.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the set, the podiums, the exhibits, the hostess |
+| Light & material | 4 / 4 | marquee bulbs, brass, the spot |
+| Depth & optics | 4 / 4 | |
+| Camera | 4 / 4 | cuts on words; no whips |
+| Type | 4 / 4 | marquee, flap board, the Naysayer |
+| Sync | 4 / 4 | buzzers and ticks on the words |
+| Idea | 5 / 5 | a quiz where the answer is always yes, and humans already did it |
+| Lyrics | 4 / 3 | dim unsung words on the gold set; the small closing lines |
+| Clarity | 4 / 4 | |
+| Style | 4 / 4 | |
+| (gate) Photosensitivity | pass / fail | 9:16 sirens at 4.0 a second, 106.3–108.0 |
 
 ---
