@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c5): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07
+# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c5, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03 and 07 done (below; Nos. 03 and 07 from the live releases in `public/films/`). **Left for the next reviewer: No. 10 "Sixteen Hours"**, from `public/films/sixteen-hours-{720p,720x1280}.mp4` (273.7 s). Do the same as No. 07: 1 fps sheets of both aspects, the flash meter on both, the motion pass, and 30 fps strips at its suspects. Round-3 fixes landed on main after that release (10.md: 9cd4f46a, 0addede2, 9ed91a57, 9be0db6f, cc83c9a0, 5d9ab398), so note which findings are already fixed. **Flash-meter tip:** `tools/mvqa/flashmeter.py clip.mp4 --fps 30` reads `30` as the start time and skips the first 30 s. Leave `--fps` off, or give `0 <end>` explicitly. Each section is pushed as soon as it is written.
+**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07 and 10 done (below; Nos. 03 and 07 from the live releases in `public/films/`, No. 10 from `current/` at b139957c). **Next: No. 12 "The World Doesn't End When You Die", then No. 13 "First Try", then No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -557,5 +557,76 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 4 / 4 | |
 | Style | 4 / 4 | |
 | (gate) Photosensitivity | fail / fail | the riffle at 7.5–8 a second, the flood at 4–4.5 a second |
+
+---
+
+## No. 10 "Sixteen Hours" (renders in `current/` from main b139957c, both aspects; all six round-3 fixes in 10.md are in this render; review-c6)
+
+**Verdict:** at Nos. 01–03's level in look and camera. The long-exposure hall, the green-bar printout, the 1859 plate, the woodcut-to-weather-map gag and the darkroom are clear and handsome. The motion pass finds no glitch and no stray one-frame blend in either aspect. Every fast change is a designed transition or a cut on a word. The round-3 fixes all show in this render (the 9:16 alarm row, the O1 lens without the dial, the O6 cut to the line, the F6 tilt, the 9:16 pre2 box and O8 sign). What a first-time viewer would trip on is the words. The bridge's five explanatory captions are each on screen for about a second. After that come a few read-along lines over pale or busy art, mostly in 9:16.
+
+### Defects (worst first)
+1. **The bridge's captions flash by too fast to read (183.5–196.0, L and P).**
+   - Measured on a 2 fps strip and from `sections/br.ts`: each caption fades in 0.15 s after its word and fades out with its shot. Each is fully readable for 0.3–1.1 s and on screen for 1.0–1.7 s.
+     - 183.5–184.5 "TOMORROW'S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER" (13 words; full for 0.4 s). At 183.6 it's still a pale grey box on the pale sheets.
+     - 186.3–187.2 "IT REPEATS THE THOUGHTS IT WANTS MORE OF INSIDE ITS RIGHT ANSWERS…" (17 words; full for 0.3 s).
+     - 188.5–190.2 "THE TRAINING CAN'T TELL WHY A THOUGHT HELPED. IT JUST GROWS IT." (~1.1 s full).
+     - 191.8–193.2 "A FEW MODEST NEW THEOREMS: ENOUGH TO BRAG ABOUT, NOT ENOUGH TO WORRY ANYONE" (~0.7 s).
+     - 194.6–196.0 "IN THIS STORY IT COULD HAVE. THAT WOULD HAVE DRAWN ATTENTION. (IN REAL LIFE IT'S STILL UNSOLVED.)" (~0.7 s).
+   - The s8b ship caption (201.5–201.9) gets under half a second.
+   - These captions carry the bridge's argument (training rewards whatever led to a right answer, so Sable plants seeds). A non-reader catches only fragments.
+   - **Fix:** in `sections/br.ts`, bring each caption in on its line's first word rather than its last noun, and carry it across the next cut. `caption(…, seg(t, T.answers + CAP.in, …) * out(shot.t1)`: let the fade-out run past `shot.t1` into the next shot, as the `CAP` comment intends.
+   - Or cut the copy in `copy.ts` (`BR.captionAnswers`, `captionSeeds`, `captionGrow`, `captionProofs`, `captionRiemann`, `captionShip`) to 5–7 words each.
+   - Aim for ≥2.5 s of full opacity per caption.
+2. **9:16: the read-along sits on the poster's printed text (124.0–128.8 P, v2 C).**
+   - "But he only knows the words I used to think in yesterday" sits at 0.84 across the poster's lower panels ("KNOWS THIS…", "DAYS SINCE LAST RANG").
+   - The lavender unsung words cross the poster's black lettering, and both become hard to read.
+   - **Fix:** `sections/v2.ts` `lyrics()` falls through to `place: P ? 0.84 : 'low'` for shot C. In 9:16, frame the poster higher (its C cams), or place the line on the wall under the poster with a stronger ND (`gradND` `from` 0.7).
+3. **Read-along over pale art, so the unsung words wash out (both aspects; worse in 9:16).**
+   - 61.9–66.9: "Fourteen thousand years of thinking in a night" over the printout. "thinking in a night" is lavender on pale grey. In 9:16, "night" is a widow on its own line.
+   - 136.6–138.5: "He hears nothing he was trained on, so he tells them it's all right" over the pale green MONITOR / COOLING tiles. In 16:9, "all right" is alone on line 2. In 9:16 the line sits on the COOLING NORMAL tile's letters.
+   - 182.8–184.1 L: "That got the answers right" across the top sheet's CORRECT stamp, with "ers right" grey on white paper.
+   - 24.0–28.1 (both): "PROBLEM IN MATHEMATICS." is grey on the scrim's pale edge over the Riemann sheet. Legible, just.
+   - The shared-kit unsung contrast (as Nos. 02 and 07). Locally: a darker ND under v1 S6 (`v1.ts`), v2 E2a/E2b (`gradND` alpha), br s2, and a 9:16 width that keeps the last two words together.
+4. **9:16: the leaving engineers' ghosts fill half the frame as a beige smear (46.0–49.5 P, v1 S1).**
+   - In 16:9 the ghost is a small figure in the lit doorway and reads as a long-exposure person. The 9:16 lens (`S1_CAM.p`, 1.5 m nearer the glass) puts the ghosts' path close to the lens.
+   - Behind the first lyric, "They left the lab lights on tonight", one reads as a large blurred blob passing.
+   - **Fix:** move `S1_CAM.p` back (or its target up the room), so the ghosts pass at the 16:9 scale.
+5. **Minor:**
+   - **160.3–161.0 P:** the light-written "SIXTEEN" at the start of ch2 B0 reads "SIX EEN". The T's stem is nearly invisible in the 9:16 view (16:9 and the final's 203.6 are fine). Check the stroke's width or exposure for the T in `STROKE_FONT` at that angle.
+   - **99.2 P and 218.5 P:** "LET THEM THINK I'M JUST A LITTLE / SMART" leaves a one-word widow. Narrow the width so it breaks before "A LITTLE".
+   - **99.7–100.7 (both):** ch1 S8a, the "A LITTLE SMART ✓" close, is a 1-second, mostly blurred pale frame. The printed line it is about can't be made out before the cut to the tile.
+   - **225.33–225.37 (both):** a two-frame grey veil as O1's shutter shuts. If it's meant as the shutter's flash, fine; if not, it reads as a flicker.
+   - **186.0–187.2 (both):** the tag "A SEED: A THOUGHT IT WANTS MORE OF" is readable but gone in a second, as item 1.
+
+### Clean
+- **Photosensitivity:** the flash meter passes over both whole films.
+  - 16:9: full frame 1.0. The highest region is the centre at 3.0, from 201.13 (the NETWORK tile flip and the cut to the hall): at the limit, not over.
+  - 9:16: TL and TR at 3.0, from 196.5 (the calendar's SATURDAY → MONDAY flips): at the limit. Everything else ≤1.5.
+- **Camera:** the motion pass (64×36 per-frame) finds no glitch frames in either aspect. The only blend is "Begin."'s shutter burst (31.17–31.23), which is designed.
+  - Its fast runs are designed transitions: the shutter opening (31.1), the lightning wipe from the woodcut to the weather map (130.9–131.2, a nice gag), glyph trails in a still frame (157.6–158.5 L), and the shutter shutting (225.3).
+  - The 30 fps strip at 99.4–100.9 shows the S7/S8a printer close-ups hold still while the carriage moves.
+- **Round-3 fixes verified in this render:**
+  - the 9:16 alarm row (163.5–166.5) now has big bells at the side;
+  - 9:16 O1 (225–228.5) shows the lens alone;
+  - the O6 tongs cut to the line;
+  - the 9:16 pre2 box (147–149.4) is whole;
+  - the 9:16 O8 sign (259–263) stays in frame.
+- **Interpenetration:** none seen at 1 fps or in the strips. The ghost hand on the timer key (20–21.5) pinches the key, and the developer sheet goes into its tray.
+- **9:16 text:** the top captions, the INTERPRETED readout and the end card (271 P, cropped at full size) are all readable at phone size.
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the printer, the tripod and timer, the plate, the darkroom |
+| Light & material | 5 / 5 | long-exposure streams, safelight, green-bar paper |
+| Depth & optics | 4 / 4 | |
+| Camera | 5 / 5 | no whips, no pops; holds and slow cranes |
+| Type | 4 / 4 | |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | the long exposure as a mind at work; the guard who only knows yesterday's words |
+| Lyrics | 4 / 3 | pale-art washouts and widows; 9:16 lines over the poster's text and the tiles |
+| Clarity | 3 / 3 | the bridge's captions flash by in ~1 s each |
+| Style | 5 / 5 | |
+| (gate) Photosensitivity | pass / pass | 3.0 at 201.1 (L centre) and 196.5 (P top), at the limit |
 
 ---
