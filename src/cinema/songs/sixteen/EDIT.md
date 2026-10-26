@@ -251,7 +251,7 @@ const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.targe
 | `captionSeeds` (S3's box beside THE LOG SEES) | "So" | "training" | S3, S4's start | ≈ 2.8 s |
 | `captionGrow` | "training" | "and" (… be proud) | S4, S5's start | ≈ 3.2 s |
 | `captionProofs` | "and" (… be proud) | "Not" | S5, S6's start | ≈ 2.4 s |
-| `captionRiemann` + `captionReal` | "Not" | "Connect" | S6, S7 | ≈ 3.9 s |
+| `captionRiemann` + `captionReal` (9:16: one sentence a row, the aside on its own row; balanced, it broke "(IN" off row 2) | "Not" | "Connect" | S6, S7 | ≈ 3.9 s |
 | `captionShip` | "Connect" | the end | S8, S8b | ≈ 3.2 s |
 To retime one: change its `at` (a `BrTimes` key: a word found by its line's text). To reword one: keep it short enough for its window (≈ 0.25 s a word + 0.5 s). The read-along keeps the low band throughout (S2 has a grad ND under it, `S2_ND`; S7 lifts it to 0.86).
 

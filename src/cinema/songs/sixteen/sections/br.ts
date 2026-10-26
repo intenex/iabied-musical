@@ -133,12 +133,13 @@ const CAP = { fade: 0.35 };
  *   riemann  "Not" → "Connect"        S6 (the line) and S7 (the calendar)    ≈ 3.9 s
  *   ship     "Connect" → the end      S8 (the plug) and S8b (the tile)       ≈ 3.2 s
  */
-const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: () => string }[] = [
+const CAPS: { id: string; at: keyof BrTimes; box: 'top' | 'seeds'; text: (portrait: boolean) => string }[] = [
   { id: 'answers', at: 'tomorrow', box: 'top', text: () => BR.captionAnswers },
   { id: 'seeds', at: 'so', box: 'seeds', text: () => BR.captionSeeds },
   { id: 'grow', at: 'training', box: 'top', text: () => BR.captionGrow },
   { id: 'proofs', at: 'proofsAnd', box: 'top', text: () => BR.captionProofs },
-  { id: 'riemann', at: 'not', box: 'top', text: () => `${BR.captionRiemann} ${BR.captionReal}` },
+  // (9:16: one sentence a row, the aside on its own: balanced, it broke "(IN" off the end of row 2)
+  { id: 'riemann', at: 'not', box: 'top', text: (P) => (P ? `${BR.captionRiemann.replace(/\. /g, '.\n')}\n${BR.captionReal}` : `${BR.captionRiemann} ${BR.captionReal}`) },
   { id: 'ship', at: 'connect', box: 'top', text: () => BR.captionShip },
 ];
 const CAPS_FADE = { in: 0.25, out: 0.2 };
@@ -400,8 +401,8 @@ const section: CinemaSection = {
       if (a <= 0.01) return;
       const P = cin.portrait;
       // (balanced line breaks: no lone word on a caption's last line)
-      if (c.box === 'seeds') drawCaption(cin, c.text(), { id: `sixteen/br/cap-${c.id}`, a, x: P ? 0.5 : 0.4, y: P ? 0.22 : 0.13, w: P ? 0.88 : 0.5, frame: 22, balance: true });
-      else caption(cin, c.text(), a, 'top', `sixteen/br/cap-${c.id}`, { balance: true });
+      if (c.box === 'seeds') drawCaption(cin, c.text(P), { id: `sixteen/br/cap-${c.id}`, a, x: P ? 0.5 : 0.4, y: P ? 0.22 : 0.13, w: P ? 0.88 : 0.5, frame: 22, balance: true });
+      else caption(cin, c.text(P), a, 'top', `sixteen/br/cap-${c.id}`, { balance: true });
     });
     if (shot.id === 's3') {
       const b = st.braids.bead((S3_TAG.braid * BRAIDS.per + S3_TAG.stream) * st.braids.steps + S3_TAG.step);
