@@ -61,11 +61,16 @@ const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0
  *  this far (m, its look point) after the arrow running off the strip's end */
 const P1_CUT_LEAD = 0.1;
 const P1_PAN = 1.1;
+/** P1: the part of that pan the camera itself travels (1 = a truck alongside the strip, no turn). 9:16 looks steeply
+ *  down on the strip, so a turn there spins the strip in the frame (round 3, mv-08g: 0.35 rolled it 26 px/frame at
+ *  48.8, 51 px/frame in all) */
+const P1_PAN_TRUCK = { land: 0.35, port: 1.0 };
 /** P1: the camera stays on her until this long before "boats", then moves to the first panels */
 const OPEN_HOLD_LEAD = 0.75;
-/** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2 s: the landscape open tilts
- *  down from her face to the sheet, so a shorter move peaks near a whip) */
-const P1_SETTLE = 1.3;
+/** P1: …and lands on the panels this long after "boats" (one unhurried move, about 2.75 s, landing before "then": the
+ *  landscape open tilts down from her face to the sheet, so a shorter move peaks near a whip; round 3, mv-08g:
+ *  1.3 -> 2.0, the 9:16 move peaked 52 px/frame at 45.2) */
+const P1_SETTLE = 2.0;
 /** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
 const RULE_LEAD = 0.05;
 const RULE_DUR = 0.75;
@@ -272,7 +277,7 @@ const section: CinemaSection = {
       // (picked on the frame's time) to the empty frame in the dark, the arrow arriving at it; then the push in
       if (sub.frameT < T.what - P1_CUT_LEAD) {
         const pan = minJerk(seg(t, k2 - 0.05, T.what - P1_CUT_LEAD)) * P1_PAN;
-        cam = C.open[0].clone().lerp(C.panels[0], u1).add(new THREE.Vector3(pan * 0.35, 0, 0));
+        cam = C.open[0].clone().lerp(C.panels[0], u1).add(new THREE.Vector3(pan * (P ? P1_PAN_TRUCK.port : P1_PAN_TRUCK.land), 0, 0));
         look = C.open[1].clone().lerp(C.panels[1], u1).add(new THREE.Vector3(pan, 0, 0));
       } else {
         cam = C.cell[0].clone().lerp(C.push[0], u3);

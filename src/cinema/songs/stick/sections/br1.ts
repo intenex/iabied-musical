@@ -64,8 +64,13 @@ const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
 /** C: the camera settles onto the standing figure (endCam, which br2 opens on) on one min-jerk move from this long
  *  before the stand starts to this long after "stand" ends, just before br2 takes over (it took the stand's 0.95 s
- *  on an in-out cubic: 55 px a frame in 16:9, 85 in 9:16) */
-const C_SETTLE: [number, number] = [0.25, 0.25];
+ *  on an in-out cubic: 55 px a frame in 16:9, 85 in 9:16; [0.25, 0.25]: 41 in 9:16, mv-08g). It must land before br1
+ *  hands over to br2 (~181.35, br2 opens on endCam exactly), or the move stops dead on that frame */
+const C_SETTLE: [number, number] = [0.65, 0.2];
+/** C: the push in on the skull ("Are" -> "skull") and the move down the spine ("Signals" -> "spine") ease on a
+ *  min-jerk (round 3, mv-08g: on an in-out cubic, whose speed peaks at 3x its mean on a corner, the spine move
+ *  peaked 55.6 px/frame 9:16 at 179.2 with a 4.8 px/frame² kink) */
+const C_EASE = minJerk;
 /** C: signals: pulses leave the brain on "Signals", "down" (each + a second PULSE_GAP later) and before "stand" */
 const PULSE_GAP = 0.32;
 /** the skeptic's place (feet); his shield stands planted in the sand beside him (offset), his near hand free */
@@ -217,8 +222,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, ft = t): Cam {
   // C: the lookout and her figure on the beach, the boxed mind over the sea behind (16:9: the head left, the
   // mind upper right; 9:16: the mind above the head); push in on the skull, down the spine, settle as he stands
   const st = W.st;
-  const u = easeInOutCubic(seg(t, T.are - 0.12, T.skull + 0.5));
-  const v = easeInOutCubic(seg(t, T.signals - 0.2, T.spineEnd));
+  const u = C_EASE(seg(t, T.are - 0.12, T.skull + 0.5));
+  const v = C_EASE(seg(t, T.signals - 0.2, T.spineEnd));
   const w = minJerk(seg(t, T.stand - STAND_LEAD - C_SETTLE[0], T.standEnd + C_SETTLE[1]));
   const head = st.at(0.05, 1.3, 0);
   // 9:16: stand on the line from the mind through the head, so the mind hangs above it

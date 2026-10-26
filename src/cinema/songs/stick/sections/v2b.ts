@@ -124,6 +124,11 @@ const POOL_LEFT = 0.08;
 /** E, the close over the lit square (from the cut on "now"): exposure, so the fire-lit squares sit near the wide's
  *  and the beach's level */
 const NOW_EXPOSURE = { l: 0.42, p: 0.34 };
+/** C: the move down to the fallen king runs from C2_FROM s before "but" to C2_LAND s before "cage" (round 3, mv-08g:
+ *  it landed on "understand" after 2.1 s, 51 px/frame 9:16, 36 16:9; now it lands as "the cage" is sung, while the
+ *  cage's rule-lines glow) */
+const C2_FROM = 0.1;
+const C2_LAND = 0.1;
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
@@ -309,7 +314,7 @@ const section: CinemaSection = {
       tgt = rung.clone().add(c.tgt);
       fov = c.fov;
       if (shot === 'C') {
-        const u = minJerk(seg(t, T.but - 0.1, T.understand));
+        const u = minJerk(seg(t, T.but - C2_FROM, T.cage - C2_LAND));
         const c2 = CAM.C2[k];
         pos.lerp(rung.clone().add(c2.pos), u);
         tgt.lerp(rung.clone().add(c2.tgt), u);
