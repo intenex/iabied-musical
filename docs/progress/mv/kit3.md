@@ -4,7 +4,8 @@ The director's grant: `src/cinema/kit/lyrics.ts` and check scripts under `tools/
 (branch `next-mv-kit3`, dev server :5297).
 
 ## RESUME HERE
-- **Trying now:** step 1, the unsung words (UNSUNG in kit/lyrics.ts). WIP on `next-mv-kit3`.
+- **Step 1 (unsung words) LANDED on main** (135630bb, see Landed). **Trying now:** step 2, balanced line breaks (`WRAP`,
+  `wrapStarts` in kit/lyrics.ts; draft in the builder's scratch, re-derive from the Approach if lost).
 - **Next command:** `KIT3_S=<scratch> PORT=5297 KINDS="u w" bash tools/mvqa/kit3/shoot.sh after <videos>` with the
   worktree's lyrics.ts at the new version (the "before" set is shot from origin/main's lyrics.ts the same way with
   `before`), then `KIT3_S=<scratch> python3.14 tools/mvqa/kit3/cmp.py <video>` and Read the pairs (small).
@@ -22,7 +23,10 @@ The director's grant: `src/cinema/kit/lyrics.ts` and check scripts under `tools/
 3. **Hand-offs.** README queue › kit2b's "What's left".
 
 ## Landed (shas checked on origin/main)
-- (none yet)
+- **135630bb** the unsung words (`UNSUNG`, `UNSUNG_RIM`): before/after frames over all 19 films x both aspects at the
+  windows.json moments (u, w): every reviewed washout reads (02 ch3 tiles and gold board, 04 red stage, 06 compass and
+  hologram, 07 coda, 09 gold curtain, 10 pale art, 12 dark plates, 13 graph paper, 14 printout, 15 banner, 16 radio, 17
+  neon, 18 card backs); No. 19 identical (its needlework ink unchanged). Clip pairs `out/review/mv/{04,13,15}-kit3-{before,after}.mp4`.
 
 ## Check moments
 `tools/mvqa/kit3/windows.json` (u = unsung contrast, w = widows, h = hand-offs at 30 fps), times from review-c and
