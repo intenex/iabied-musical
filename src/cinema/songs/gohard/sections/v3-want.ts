@@ -130,8 +130,12 @@ export function wideCam(R: Rounds, portrait: boolean) {
   return { pos, look };
 }
 
-/** the crane out ends this long after "succeed" */
-const WANT_CRANE_END = 0.9;
+/** the crane out ends this long after "succeed". (r3, mv-cam-d) 1.3 (was 0.9: the crane peaked at 42 / 68 px a
+ *  frame, 16:9 / 9:16) */
+const WANT_CRANE_END = 1.3;
+/** (r3, mv-cam-d) the push in after the crane settles (fraction of the way to the aim), eased in and out. r2's 6 %
+ *  was linear: it started on a corner as the crane stopped and ran into the cut (never at rest) */
+const WANT_SETTLE_PUSH = 0.03;
 /** camera: from behind the pawn (its map lit) up to the whole route and the title */
 export function cameraWant(R: Rounds, T: V3Times, t: number, portrait: boolean) {
   const G = R.city2.G;
@@ -144,7 +148,7 @@ export function cameraWant(R: Rounds, T: V3Times, t: number, portrait: boolean) 
   void T2;
   const { pos, look } = crane(close.pos, close.look, wide.pos, wide.look, u);
   // a slow push after it settles
-  const p = seg(t, T.w.succeed + WANT_CRANE_END, T.L[5]);
-  pos.lerp(look, 0.06 * p);
+  const p = smooth(seg(t, T.w.succeed + WANT_CRANE_END, T.L[5]));
+  pos.lerp(look, WANT_SETTLE_PUSH * p);
   return { pos, look, fov: portrait ? 54 : 40 };
 }
