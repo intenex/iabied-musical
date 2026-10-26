@@ -45,9 +45,10 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
  */
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
-/** the ghosts' walking speed (m/s) and their smear (s of movement in a frame) */
+/** the ghosts' walking speed (m/s) and their smear (s of movement in a frame; 9:16's narrow frame keeps it shorter, so
+ *  a ghost reads as a person walking out, not a blur across half the frame: round 3) */
 const GHOST_SPEED = 1.15;
-const GHOST_SMEAR = 2.2;
+const GHOST_SMEAR = { l: 2.2, p: 1.0 };
 /** how solid a ghost body reads (a long exposure keeps people see-through), and its walk streaks' brightness */
 const GHOST_OPACITY = 0.24;
 const WALK_GAIN = 0.18;
@@ -55,9 +56,11 @@ const WALK_GAIN = 0.18;
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
+/** (round 3, 9:16: the lens stands back near 16:9's spot, so the ghosts walk out as small figures crossing to the door;
+ *  from 1.5 m nearer the glass their 2-second smear filled half the narrow frame as a beige blur) */
 const S1_CAM = {
   l: { pos: new THREE.Vector3(1.0, 1.25, -5.4), tgt: new THREE.Vector3(-3.3, 1.72, 4.5), fov: 33 },
-  p: { pos: new THREE.Vector3(-2.0, 1.8, -3.5), tgt: new THREE.Vector3(-2.75, 1.95, 6.0), fov: 47 },
+  p: { pos: new THREE.Vector3(0.2, 1.4, -7.5), tgt: new THREE.Vector3(-3.9, 1.65, 6.5), fov: 40 },
 };
 const S1_DOLLY = 0.8;
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
@@ -326,8 +329,8 @@ const section: CinemaSection = {
     let door = 0;
     for (const gh of st.ghosts) {
       door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
-      gh.g.update(t, { at: gh.walk, smear: GHOST_SMEAR, opacity: GHOST_OPACITY, light: 0.9 });
-      gh.g.group.visible = t < gh.door + GHOST_SMEAR + 0.3;
+      gh.g.update(t, { at: gh.walk, smear: GHOST_SMEAR[k], opacity: GHOST_OPACITY, light: 0.9 });
+      gh.g.group.visible = t < gh.door + GHOST_SMEAR[k] + 0.3;
     }
 
     st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
