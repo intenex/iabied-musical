@@ -124,6 +124,15 @@ const LOOK_AHEAD: Record<string, number> = { collapse: 1.0 };
  */
 const COLLAPSE_CUT_LEAD = 0.45;
 /**
+ * ch3's widest pull-back (call3) from the board to the whole hall: it closes the distance in equal ratios (log
+ * distance, so the hall shrinks evenly) on a glide() with ramps WIDEST_EASE, from WIDEST_LEAD after "call" to
+ * WIDEST_OVER past the cut to the Earth. It ran on an ease-in-out cubic in metres to 0.77 s past the cut: 9:16 peaked
+ * at 57 px a frame, 16:9 at 22 (mv-cam-e, 2026-10-26)
+ */
+const WIDEST_LEAD = 0.25;
+const WIDEST_OVER = 0.2;
+const WIDEST_EASE: [number, number] = [0.2, 0.3];
+/**
  * echo1's macro on the SI row's STATUS: its flaps riffle in this style between the echo words, the style they land
  * in, so the bone flaps that fill the frame stay bone while their letters riffle (photosensitivity, 2026-10-26: they
  * riffled through the dark night flaps between "Easy", "easy" and "call", white-dark-white on every word, 3.5
@@ -724,16 +733,20 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         // every cell riffles and lands (readable: the decision's EASY CALL lands on "call"), then the widest: the whole hall
         const callT = wt(T.calls[2], 'call', sp.t0 + FB_LINE.call);
         // (it runs on past the cut to the Earth, which comes COLLAPSE_CUT_LEAD before "And": timed from CUT_LEAD's cut, as before)
-        const k = easeInOutCubic(seg(t, callT + 0.25, sp.t1 + COLLAPSE_CUT_LEAD - CUT_LEAD + 0.4));
+        const r = glide(seg(t, callT + WIDEST_LEAD, sp.t1 + WIDEST_OVER), ...WIDEST_EASE);
+        // the share of the way (in metres) at which the distance has closed r of its log ratio
+        const ratio = (z0: number, z1: number) => (Math.exp(lerp(Math.log(z0), Math.log(z1), r)) - z0) / (z1 - z0);
         const a0 = easeInOutCubic(seg(t, sp.t0, callT));
         const near = mix3(V3(0.0, 5.6, 20.5), V3(0.0, 5.6, 18.6), a0);
-        const c: Cam = { pos: mix3(near, V3(0, 1.7, 47), k), tgt: mix3(V3(0.0, 7.3, 0), V3(0, 10.0, 0), k), fov: lerp(38, 46, k), ap: 0.02 };
+        const k = ratio(near.z, 47);
+        const c: Cam = { pos: mix3(near, V3(0, 1.7, 47), k), tgt: mix3(V3(0.0, 7.3, 0), V3(0, 10.0, 0), k), fov: lerp(38, 46, r), ap: 0.02 };
         c.pos.add(V3(0.6 * Math.sin(t * 0.3), 0.2 * Math.sin(t * 0.4), 0));
         if (P) {
           const nearP = mix3(V3(6.4, 5.6, 14.5), V3(6.6, 5.8, 13.4), a0);
-          c.pos = mix3(nearP, V3(0, 2.2, 46), k);
-          c.tgt = mix3(V3(6.6, 6.2, 0), V3(0, 11.6, 0), k);
-          c.fov = lerp(50, 66, k);
+          const kP = ratio(nearP.z, 46);
+          c.pos = mix3(nearP, V3(0, 2.2, 46), kP);
+          c.tgt = mix3(V3(6.6, 6.2, 0), V3(0, 11.6, 0), kP);
+          c.fov = lerp(50, 66, r);
         }
         c.focus = c.pos.distanceTo(V3(0, 7, 0));
         return c;
