@@ -379,7 +379,9 @@ test('pausing, resizing and resuming preserve the exact performance, including a
 
 test('coordinated face shapes cross chapter and arbitrarily timed request seams continuously', () => {
   for (let chapter = 0; chapter < 3; chapter++) {
-    const held = pose(chapter, settledFamilyPerformanceTime(chapter));
+    // The later shelter exchange now leaves lasting relief. Its first held
+    // embrace is deliberately more braced than the default end of the chapter.
+    const held = pose(chapter, chapter === 2 ? 10 : settledFamilyPerformanceTime(chapter));
     const next = pose(chapter + 1, 0);
     assert.deepEqual(deformation(next.parent), deformation(held.parent));
     assert.deepEqual(deformation(next.child), deformation(held.child));
@@ -459,7 +461,9 @@ test('long holds carry distinct attention, natural blink cadence and independent
       assert.equal(current.drawingX, settled.drawingX, 'a completed closed mark never replays its pencil action');
       assert.equal(current.drawingZ, settled.drawingZ);
       for (const key of ['closeness', 'parentOffer', 'childReceive', 'comfortSettle', 'reach'] as const) assert.equal(current[key], settled[key]);
-      const parentBlink = current.parent.blink > .2, childBlink = current.child.blink > .2;
+      // A received child retains a soft quarter-closure. Count the farther
+      // transient closures here, rather than mistaking resting lids for a blink.
+      const parentBlink = current.parent.blink > .5, childBlink = current.child.blink > .5;
       assert.ok(!(parentBlink && childBlink), 'authored ongoing blinks remain staggered');
       if (parentBlink && !lastParentBlink) parentBlinks++;
       if (childBlink && !lastChildBlink) childBlinks++;
@@ -496,7 +500,7 @@ test('default tour cuts return to the next chapter entry and the later drawing m
 
 test('later shelter and response thoughts change the head and torso in a causal look-up, answer and chosen rest', () => {
   const roll = (body: ReturnType<typeof pose>['childBody']) => body.waist[2] + body.chest[2];
-  const held = pose(2, 5.5), parentMakesRoom = pose(2, 6.3), meetsParent = pose(2, 6.95), settles = pose(2, 8.4);
+  const held = pose(2, 5.5), parentMakesRoom = pose(2, 6.3), meetsParent = pose(2, 6.95), settles = pose(2, 9.05);
   assert.deepEqual(parentMakesRoom.child.head, held.child.head, 'the adult makes room before the child uncurls');
   assert.ok(roll(parentMakesRoom.parentBody) > roll(held.parentBody) + .035);
   assert.ok(meetsParent.child.head[0] < held.child.head[0] - .20 && meetsParent.child.head[1] < held.child.head[1] - .15);
@@ -515,6 +519,83 @@ test('later shelter and response thoughts change the head and torso in a causal 
   const manualOpening = pose(0, 10.3), beforeExplanation = pose(0, 8.9);
   assert.ok(manualOpening.child.head[1] < beforeExplanation.child.head[1] - .18);
   assert.ok(manualOpening.childBody.chest[1] < beforeExplanation.childBody.chest[1] - .04);
+});
+
+test('the later child asks with eyes, creates torso clearance, then lifts into a sustained reciprocal hold', () => {
+  const pitch = (body: ReturnType<typeof pose>['childBody']) => body.waist[0] + body.chest[0];
+  const roll = (body: ReturnType<typeof pose>['childBody']) => body.waist[2] + body.chest[2];
+  const supported = pose(2, 6.05), eyesAsk = pose(2, 6.10), makesSpace = pose(2, 6.25), childLifts = pose(2, 6.55);
+  assert.deepEqual(eyesAsk.child.head, supported.child.head);
+  assert.deepEqual(eyesAsk.childBody, supported.childBody);
+  assert.ok(eyesAsk.child.gaze[1] > supported.child.gaze[1], 'the eyes lead the physical preparation');
+  assert.deepEqual(makesSpace.child.head, supported.child.head);
+  assert.ok(pitch(makesSpace.childBody) < pitch(supported.childBody) - .02);
+  assert.ok(roll(makesSpace.childBody) < roll(supported.childBody) - .02, 'the ribs move away before the crown turns upward');
+  assert.ok(childLifts.child.head[0] < supported.child.head[0] - .08);
+  assert.deepEqual(childLifts.parent.head, supported.parent.head, 'the parent receives the raised child after the child begins asking');
+  for (let time = 7.10; time <= 7.95; time += .025) {
+    const current = pose(2, time);
+    assert.ok(current.child.head[0] < -.16 && current.child.head[1] < -.84 && current.child.head[2] < .31, 'the asking head keeps a readable three-quarter face');
+    assert.ok(pitch(current.childBody) < .26 && roll(current.childBody) < .41, 'the complete unfolded silhouette survives the seeing hold');
+    assert.ok(current.parent.head[0] > .45 && current.parent.head[2] < -.50, 'the adult has a distinct downward, inward receiving diagonal');
+    for (const face of [current.parent, current.child]) {
+      assert.equal(face.blink, 0);
+      assert.ok(face.worry > .55 && face.browInner.every(brow => brow > .6) && face.mouthCorners.every(corner => corner < 0), 'mutual attention preserves the raised inner brows and sober mouth while the adult softens');
+    }
+    for (const key of ['closeness', 'parentOffer', 'childReceive', 'comfortSettle', 'pencilPut', 'pencilRelease'] as const) assert.equal(current[key], 1);
+  }
+  const asking = pose(2, 7.3), received = pose(2, 9.05);
+  assert.ok(received.child.head[0] > asking.child.head[0] + .30);
+  assert.ok(pitch(received.childBody) > pitch(asking.childBody) + .35);
+  assert.ok(received.child.lipPress < supported.child.lipPress - .10);
+  assert.ok(received.child.worry < asking.child.worry - .08 && received.child.worry > .5);
+});
+
+test('the same whole-body question and held answer survive arbitrary late response clocks', () => {
+  const pitch = (body: ReturnType<typeof pose>['childBody']) => body.waist[0] + body.chest[0];
+  const roll = (body: ReturnType<typeof pose>['childBody']) => body.waist[2] + body.chest[2];
+  for (const clickAt of [1.85, 5.18, 44.3, 120.6, 201.3]) {
+    const response = (time: number) => pose(3, clickAt + time, { stopRequested: true, requestElapsed: time });
+    const supported = response(4.25), makesSpace = response(4.60), childLifts = response(4.95);
+    assert.deepEqual(makesSpace.child.head, supported.child.head);
+    assert.ok(pitch(makesSpace.childBody) < pitch(supported.childBody) - .03 && roll(makesSpace.childBody) < roll(supported.childBody) - .03);
+    assert.ok(childLifts.child.head[0] < supported.child.head[0] - .08);
+    assert.deepEqual(childLifts.parent.head, supported.parent.head);
+    for (let time = 5.35; time <= 6.25; time += .025) {
+      const current = response(time);
+      assert.ok(current.child.head[0] < -.16 && current.child.head[1] < -.84);
+      assert.ok(pitch(current.childBody) < .24 && roll(current.childBody) < .40);
+      assert.ok(current.parent.head[0] > .45 && current.parent.head[2] < -.50);
+      assert.equal(current.parent.blink, 0); assert.equal(current.child.blink, 0);
+      assert.ok(current.child.worry > .6 && current.parent.worry > .6);
+    }
+    assert.ok(pitch(response(8.35).childBody) > pitch(response(5.7).childBody) + .40);
+    assert.ok(response(9.3).child.lipPress < supported.child.lipPress - .15);
+  }
+});
+
+test('being seen leaves a lasting sober release through the shelter-to-request join', () => {
+  const firstContact = pose(2, 5.2), received = pose(2, 10), requestEntry = pose(3, 0);
+  assert.deepEqual(received.parent, requestEntry.parent); assert.deepEqual(received.child, requestEntry.child);
+  assert.deepEqual(received.parentBody, requestEntry.parentBody); assert.deepEqual(received.childBody, requestEntry.childBody);
+  assert.ok(received.child.lipPress < firstContact.child.lipPress - .20);
+  assert.ok(received.child.mouthCorners.every((corner, i) => corner > .05 && corner < .15 && corner > firstContact.child.mouthCorners[i] + .25), 'the frown releases into a small warm corner lift');
+  assert.ok(received.child.smile < .2 && received.child.jawOpen === 0 && received.child.aperture === 0, 'the quiet closed mouth stays far below the opening grin');
+  assert.ok(received.child.browInner.every((brow, i) => brow > 0 && brow < .25 && brow < firstContact.child.browInner[i] - .44));
+  assert.ok(received.child.lipPress < .08 && received.child.cheekRaise > .25 && received.child.cheekRaise < .35);
+  assert.ok(received.child.blink >= .24 && received.child.blink < .30 && received.child.lids === .8, 'the exhale leaves visible calm upper lids after the brief full closure ends');
+  assert.ok(received.child.worry > .55 && received.child.worry < firstContact.child.worry - .07);
+  assert.ok(received.parent.worry > .55 && received.child.worry > received.parent.worry);
+  for (const time of [8.05, 8.35, 8.75, 9.30, 10]) {
+    const before = pose(2, time - .000001), after = pose(2, time + .000001);
+    assert.ok(difference(deformation(before.child), deformation(after.child)) < .00001);
+    assert.ok(difference(before.childBody, after.childBody) < .00001);
+  }
+  for (const clickAt of [5.18, 44.3, 120.6]) {
+    const response = pose(3, clickAt + 10, { stopRequested: true, requestElapsed: 10 });
+    assert.ok(response.child.mouthCorners.every(corner => corner > .05 && corner < .15));
+    assert.ok(response.child.lipPress < .08 && response.child.worry > .55 && response.child.blink >= .24);
+  }
 });
 
 test('late clicks retire the current moving performance continuously and the response gives a later chosen release', () => {
@@ -548,13 +629,13 @@ test('response-time blinks preserve a late click then leave both seeing holds av
       const after = pose(3, clickAt + seam + .000001, { stopRequested: true, requestElapsed: seam + .000001 });
       for (const person of ['parent', 'child'] as const) assert.ok(Math.abs(before[person].blink - after[person].blink) < .0001, 'the supplied-clock blink handoff has no closure jump');
     }
-    for (const [start, end] of [[1.65, 3.15], [5.15, 6.15]]) for (let i = 0; i <= 20; i++) {
+    for (const [start, end] of [[1.65, 3.15], [5.15, 6.25]]) for (let i = 0; i <= 20; i++) {
       const response = start + (end - start) * i / 20;
       const current = pose(3, clickAt + response, { stopRequested: true, requestElapsed: response });
       for (const person of ['parent', 'child'] as const) assert.equal(current[person].blink, 0, 'the mutual seeing holds never inherit a detached chapter-clock blink');
     }
   }
-  for (let time = 6.45; time <= 7.7; time += .025) {
+  for (let time = 6.45; time <= 7.95; time += .025) {
     const shelter = pose(2, time);
     assert.equal(shelter.parent.blink, 0); assert.equal(shelter.child.blink, 0);
   }

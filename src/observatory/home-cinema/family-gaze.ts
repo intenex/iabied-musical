@@ -61,7 +61,7 @@ function sampleAttention(chapter: number, t: number, response: number, requested
   } else if (chapter === 2) {
     out.window = 1 - between(t, child ? 1.55 : 1.13, child ? 1.82 : 1.38);
     out.hand = child ? pulse(t, 1.82, 2.10, 2.24, 2.92) * (1 - out.window) : 0;
-    out.support = child ? between(t, 3.52, 4.78) * (1 - pulse(t, 6.10, 6.30, 7.10, 7.70)) : 0;
+    out.support = child ? between(t, 3.52, 4.78) * (1 - pulse(t, 6.10, 6.30, 7.95, 8.75)) : 0;
     out.partner = 1 - out.window - out.hand - out.support;
   } else if (chapter === 3) {
     const tablet = between(t, child ? .42 : .12, child ? .70 : .34);
@@ -75,7 +75,7 @@ function sampleAttention(chapter: number, t: number, response: number, requested
       out.tablet = responseTablet;
       out.window = outside;
       out.partner = 1 - out.tablet - out.window;
-      out.support = child ? out.partner * between(response, 2.70, 3.64) * (1 - pulse(response, 4.40, 4.65, 6.15, 6.70)) : 0;
+      out.support = child ? out.partner * between(response, 2.70, 3.64) * (1 - pulse(response, 4.40, 4.65, 6.25, 7.05)) : 0;
       out.partner -= out.support;
     }
   }

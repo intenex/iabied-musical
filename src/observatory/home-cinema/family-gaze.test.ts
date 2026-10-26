@@ -100,6 +100,24 @@ test('attention targets and head participation retain canonical chapter joins an
   }
 });
 
+test('partner attention remains on the raised face for the complete whole-body seeing holds', () => {
+  const attention = createFamilyAttention();
+  for (const child of [false, true]) {
+    for (let time = 6.30; time <= 7.95; time += .025) {
+      sampleFamilyAttention(frame(2, time), 0, child, attention);
+      assert.equal(attention.partner, 1); assert.equal(attention.support, 0);
+    }
+    for (const clickAt of [1.85, 5.18, 44.3, 120.6]) for (let response = 4.65; response <= 6.25; response += .025) {
+      sampleFamilyAttention(frame(3, clickAt + response, true, response), response, child, attention);
+      assert.equal(attention.partner, 1); assert.equal(attention.support, 0);
+    }
+  }
+  for (const [chapter, time, response] of [[2, 5.5, 0], [2, 8.75, 0], [3, 24 + 3.8, 3.8], [3, 24 + 7.05, 7.05]]) {
+    sampleFamilyAttention(frame(chapter, time, chapter === 3, response), response, true, attention);
+    assert.equal(attention.partner, 0); assert.equal(attention.support, 1, 'the child chooses the supported chest target after seeing the adult');
+  }
+});
+
 test('the full globe orientation crosses its aperture limit continuously, including its calibrated optical torsion', t => {
   const face = new THREE.Group(), rig = withCanvas(() => createFamilyFaceRig(face, true, familyMaterials())); t.after(() => dispose(face));
   const controller = createFamilyGaze(face, rig.eyes, rig.sculpt), pose = familyPerformance(frame(0, 3.22)).child;
@@ -120,7 +138,7 @@ test('the full globe orientation crosses its aperture limit continuously, includ
 
 test('actual painted pupil samples remain visible through the real face at the asking and receiving poses', t => {
   const family = withCanvas(createHomeFamily); t.after(() => dispose(family.group));
-  for (const fixture of [frame(0, 3.22), frame(2, 6.8), frame(3, 18, true, 5.7)]) {
+  for (const fixture of [frame(0, 3.22), frame(2, 6.8), frame(2, 10), frame(3, 18, true, 5.7), frame(3, 34, true, 10)]) {
     family.update(fixture); family.group.updateMatrixWorld(true);
     const camera = new THREE.Vector3(...homeShot(fixture.chapter, fixture.elapsed).eye);
     for (const who of ['Parent', 'Child']) {

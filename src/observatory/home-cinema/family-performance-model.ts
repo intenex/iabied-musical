@@ -400,12 +400,22 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
   shelter: [
     // The parent makes room before the child's later chosen nestle. Their
     // torso rolls share a direction, avoiding a new head-to-head collision.
-    { actor: 'parent', time: [5.75, 6.35, 7.15, 8.35], delta: { head: [.09, .075, -.075], gaze: [.004, -.005], waist: [.008, .005, .026], chest: [.012, .005, .024], worry: -.035, aperture: .006, jawOpen: .008, cheekRaise: .045, lipPress: -.07, mouthCorners: [.015, .015], browInner: [.025, .015] } },
-    // The child uncurls to find the parent's face before choosing the tuck.
-    // It is a different head silhouette, not just a softer version of a frown.
-    { actor: 'child', time: [6.30, 6.80, 7.10, 7.70], delta: { head: [-.22, -.17, -.12], gaze: [-.004, .007], waist: [-.022, -.008, -.018], chest: [-.030, -.010, -.014], worry: .04, aperture: .012, jawOpen: .012, lipPress: -.18, mouthCorners: [.015, .005], browInner: [.10, .08], browOuter: [.10, .05], lids: .055 } },
-    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .035], gaze: [-.004, .003], waist: [.037, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
-    { actor: 'parent', time: [7.70, 8.30, 9.05, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, -.020], chest: [-.006, 0, -.018], worry: -.025, cheekRaise: .045, lipPress: -.06, mouthCorners: [.04, .04] } },
+    { actor: 'parent', time: [5.75, 6.35, 7.15, 8.35], delta: { gaze: [.004, -.005], waist: [.008, .005, .026], chest: [.012, .005, .024], worry: -.035, aperture: .006, jawOpen: .008, cheekRaise: .045, lipPress: -.07, mouthCorners: [.015, .015], browInner: [.025, .015] } },
+    // Eyes ask first; the ribs then move away and up before the neck lifts.
+    // A whole unfolded silhouette gives the upward look real crown clearance
+    // and holds a reciprocal face-to-face thought for almost a full second.
+    { actor: 'child', time: [6.30, 6.95, 7.95, 8.75], bodyLag: -.18, delta: { head: [-.300, -.220, -.140], gaze: [-.004, .007], waist: [-.080, -.008, -.168], chest: [-.210, -.010, -.134], worry: .04, aperture: .012, jawOpen: .012, lipPress: -.18, mouthCorners: [.015, .005], browInner: [.10, .08], browOuter: [.10, .05], lids: .055 } },
+    // The adult sees the raised child only after that uncoiling has begun.
+    // Shoulder and head diagonals incline together; the mouth stays sober.
+    { actor: 'parent', time: [6.55, 7.10, 7.95, 8.75], bodyLag: -.10, delta: { head: [.370, .300, -.290], waist: [.015, 0, -.030], chest: [.025, 0, -.050], worry: -.02, lipPress: -.045, cheekRaise: .025, mouthCorners: [.020, .015], lids: .025 } },
+    { actor: 'parent', time: [7.10, 7.35, 7.65, 8.05], delta: { aperture: .025, jawOpen: .030, lipPress: -.05, cheekRaise: .02, mouthCorners: [.015, .015] } },
+    // Forward clearance arrives before the inward return, then retires only
+    // after the lasting waist fold has made room for the actual crown.
+    { actor: 'child', time: [8.05, 8.35, 8.75, 9.30], bodyLag: 0, delta: { waist: [.060, 0, 0], chest: [.020, 0, 0] } },
+    // The child chooses the lower supported rest after the seeing hold.
+    // Facial relief is held separately below, through the next chapter cut.
+    { actor: 'child', time: [8.10, 8.75, 9.20, 10], delta: { head: [.085, -.045, .035], gaze: [-.004, .003], waist: [.037, -.004, .026], chest: [.018, -.005, .022] } },
+    { actor: 'parent', time: [8.05, 8.65, 9.20, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, -.020], chest: [-.006, 0, -.018] } },
     { actor: 'parent', time: [11.30, 12.05, 12.75, 14.10], delta: { head: [-.07, -.12, .020], gaze: [.008, .009], waist: [-.010, -.006, .008], chest: [-.015, -.010, .008], worry: .045, lids: .07, browOuter: [.09, .07] } },
     { actor: 'child', time: [12.00, 12.75, 13.40, 14.80], delta: { head: [-.035, -.035, .015], gaze: [-.004, .006], worry: .025, browInner: [.04, .03], lids: .045 } },
     { actor: 'parent', time: [14.05, 14.70, 15.30, 16.45], delta: { head: [.035, .035, -.025], gaze: [.004, -.004], aperture: .04, jawOpen: .045, worry: -.045, lipPress: -.12, cheekRaise: .07, mouthCorners: [.07, .06] } },
@@ -418,10 +428,15 @@ const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
     { actor: 'parent', time: [13.60, 14.20, 14.60, 15.75], delta: { head: [-.035, .035, -.025], gaze: [.007, .006], aperture: .025, jawOpen: .03, cheekRaise: .04, mouthCorners: [.035, .03] } },
   ],
   response: [
-    { actor: 'parent', time: [4.25, 5.00, 5.65, 6.75], delta: { head: [.085, .055, -.085], gaze: [.004, -.003], waist: [.010, .004, .025], chest: [.013, .004, .025], aperture: .015, jawOpen: .012, lipPress: -.08, cheekRaise: .07, mouthCorners: [.015, .02], browInner: [-.035, -.025] } },
-    { actor: 'child', time: [4.65, 5.35, 6.05, 6.90], delta: { head: [-.22, -.18, -.11], gaze: [-.004, .007], waist: [-.090, -.008, -.018], chest: [-.035, -.008, -.014], aperture: .012, jawOpen: .012, lipPress: -.16, mouthCorners: [.015, .005], browInner: [.10, .08], browOuter: [.12, .07], lids: .06 } },
-    { actor: 'child', time: [6.40, 7.15, 7.70, 8.70], delta: { head: [.08, -.04, .035], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
-    { actor: 'parent', time: [6.50, 7.15, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, -.020], chest: [-.010, 0, -.018], cheekRaise: .045, mouthCorners: [.04, .04] } },
+    { actor: 'parent', time: [4.25, 5.00, 5.65, 6.75], delta: { gaze: [.004, -.003], waist: [.010, .004, .025], chest: [.013, .004, .025], aperture: .015, jawOpen: .012, lipPress: -.08, cheekRaise: .07, mouthCorners: [.015, .02], browInner: [-.035, -.025] } },
+    // The deeper request pose needs a larger waist release to find the same
+    // safe, unfolded asking silhouette on this independent response clock.
+    { actor: 'child', time: [4.65, 5.35, 6.25, 7.05], bodyLag: -.18, delta: { head: [-.300, -.220, -.170], gaze: [-.004, .007], waist: [-.166, -.008, -.196], chest: [-.223, -.010, -.192], aperture: .012, jawOpen: .012, lipPress: -.16, mouthCorners: [.015, .005], browInner: [.10, .08], browOuter: [.12, .07], lids: .06 } },
+    { actor: 'parent', time: [4.95, 5.35, 6.25, 7.05], bodyLag: -.10, delta: { head: [.370, .300, -.260], waist: [.015, 0, -.030], chest: [.025, 0, -.050], lipPress: -.045, cheekRaise: .025, mouthCorners: [.020, .015], lids: .025 } },
+    { actor: 'parent', time: [5.45, 5.70, 5.90, 6.30], delta: { aperture: .025, jawOpen: .030, lipPress: -.05, cheekRaise: .02, mouthCorners: [.015, .015] } },
+    { actor: 'child', time: [6.30, 6.60, 7.00, 7.80], bodyLag: 0, delta: { waist: [.060, 0, 0], chest: [.020, 0, 0] } },
+    { actor: 'child', time: [6.55, 7.30, 7.85, 8.80], delta: { head: [.08, -.04, .035], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
+    { actor: 'parent', time: [6.60, 7.30, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, -.020], chest: [-.010, 0, -.018], cheekRaise: .045, mouthCorners: [.04, .04] } },
     { actor: 'parent', time: [9.20, 9.85, 10.65, 12.10], delta: { head: [-.055, -.08, .015], gaze: [.007, .009], waist: [-.010, -.004, .006], chest: [-.014, -.006, .006], worry: .035, lids: .045, browOuter: [.06, .05] } },
     { actor: 'child', time: [10.00, 10.60, 11.25, 12.65], delta: { head: [-.020, -.020, .018], gaze: [-.003, .005], browOuter: [.04, .07], lids: .035 } },
   ],
@@ -445,16 +460,32 @@ function continueActing(stage: ActingStage, time: number, parent: FacePerformanc
     const lead = beat.eyeLead ?? .24, lag = beat.bodyLag ?? .14;
     const [a, b, c, d] = beat.time, headWeight = pulse(time, beat.time);
     const gazeWeight = pulse(time, [a - lead, b - lead, c - lead, d - lead]);
-    const bodyWeight = pulse(time, [a + lag, b + lag, Math.min(c + lag * .5, d - .05), d]);
+    // A negative lag authors anticipation: the torso creates space before
+    // the head moves, then retains that space for the complete seeing hold.
+    const bodyWeight = pulse(time, [a + lag, b + lag, Math.min(c + Math.max(0, lag) * .5, d - .05), d]);
     if (headWeight === 0 && gazeWeight === 0 && bodyWeight === 0) continue;
     const face = beat.actor === 'parent' ? parent : child, body = beat.actor === 'parent' ? parentBody : childBody;
     addActingDelta(face, body, beat.delta, headWeight, gazeWeight, bodyWeight);
   }
+  if (stage === 'shelter' || stage === 'waiting') {
+    // Being seen leaves a lasting reduction in effort. The first embrace is
+    // still worried; after the later exchange the mouth and brows soften and
+    // remain soft across the chapter cut, without lifting into a grin.
+    const received = stage === 'shelter' ? between(time, 8.05, 9.30) : 1;
+    addActingDelta(parent, parentBody, { worry: -.045, cheekRaise: .030, lipPress: -.100, mouthCorners: [.035, .035], browInner: [-.055, -.050], browOuter: [.025, .025], lids: -.005 }, received);
+    addActingDelta(child, childBody, { worry: -.080, cheekRaise: .200, lipPress: -.500, mouthCorners: [.320, .260], browInner: [-.470, -.460], browOuter: [.200, .180], lids: -.040 }, received);
+    // Let the exhale leave soft, partly resting upper lids instead of reopening
+    // to the same downcast stare. This is a held fraction of the existing lid
+    // shape; full transient blinks still close farther on their own clocks.
+    child.blink = Math.max(child.blink, .24 * received);
+  }
   // After the finite reassurance the child is still concerned, but no longer
   // braced in the original unanswered-request pose. The release is staggered.
   if (stage === 'response') {
-    addActingDelta(parent, parentBody, { worry: -.14, smile: .025, cheekRaise: .08, lipPress: -.20, mouthCorners: [.025, .035], browInner: [-.10, -.09], browOuter: [.045, .04], lids: .055 }, between(time, 6.15, 8.35));
-    addActingDelta(child, childBody, { worry: -.10, smile: .06, cheekRaise: .10, lipPress: -.22, mouthCorners: [.10, .09], browInner: [-.16, -.15], browOuter: [.10, .09], lids: .02 }, between(time, 6.60, 8.80));
+    addActingDelta(parent, parentBody, { worry: -.14, smile: .025, cheekRaise: .08, lipPress: -.20, mouthCorners: [.025, .035], browInner: [-.10, -.09], browOuter: [.045, .04], lids: -.015 }, between(time, 6.15, 8.35));
+    const childReceived = between(time, 6.60, 8.80);
+    addActingDelta(child, childBody, { worry: -.10, smile: .06, cheekRaise: .205, lipPress: -.50, mouthCorners: [.330, .270], browInner: [-.51, -.49], browOuter: [.21, .19], lids: -.040 }, childReceived);
+    child.blink = Math.max(child.blink, .24 * childReceived);
     // The unanswered request has a physical consequence: after meeting the
     // adult's eyes, the child chooses a lower, inward chest-supported rest.
     addActingDelta(parent, parentBody, { head: [.025, .045, -.045], waist: [0, .004, -.020], chest: [.005, .005, -.018] }, between(time, 7.70, 9.00));
@@ -528,7 +559,7 @@ function blink(time: number, at: number) {
 function livingBlink(time: number, chapter: number, child: boolean, responding = false) {
   // The late shelter exchange needs a complete seeing-before-settling hold.
   // Its first unprompted blink follows that hold instead of closing the adult
-  // eyes while the child is asking at 6.8–7.1 seconds.
+  // eyes during the complete reciprocal hold at 7.1–7.95 seconds.
   const first = chapter === 2 ? 8.15 : responding ? 9.5 : 6.6 + chapter * .17;
   if (time < first) return 0;
   const local = (time - first) % 26.3;

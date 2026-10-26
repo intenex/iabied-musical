@@ -443,11 +443,27 @@ test('the raised-child request and received rest have distinct vulnerable facial
     const held = familyPerformance({ ...frame(7.8), chapter: 3, stopRequested: true, requestElapsed: 3.8 })[person];
     const asking = familyPerformance({ ...frame(9.7), chapter: 3, stopRequested: true, requestElapsed: 5.7 })[person];
     const received = familyPerformance({ ...frame(13.3), chapter: 3, stopRequested: true, requestElapsed: 9.3 })[person];
-    for (const pose of [held, asking, received]) {
+    // Compare with each actor's actual joyful opening phrase. The parent's
+    // quiet reply may part its lips, while the received child's small corner
+    // lift is intentional; neither should inherit the opening grin's scale.
+    const joyful = familyPerformance(frame(child ? 2.55 : 3.22))[person];
+    sculpt.set(joyful);
+    const joyfulCenter = sculpt.mouthBorder(0, true), joyfulOpening = joyfulCenter[1] - sculpt.mouthBorder(0, false)[1];
+    const joyfulCorners = [-1, 1].map(side => sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] - joyfulCenter[1]);
+    for (const [stage, pose] of [['held', held], ['asking', asking], ['received', received]] as const) {
       sculpt.set(pose);
       const center = sculpt.mouthBorder(0, true), lower = sculpt.mouthBorder(0, false);
-      assert.ok(center[1] - lower[1] < .004, 'the concerned exchange keeps a small mouth, not an exaggerated dark opening');
-      for (const side of [-1, 1]) assert.ok(sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] < center[1] - .0005, 'both mouth corners retain concern through asking, listening and partial relief');
+      const openingLimit = !child && stage === 'asking' ? joyfulOpening * .25 : .004;
+      assert.ok(center[1] - lower[1] < openingLimit, 'the quiet reply remains far below the joyful opening; all other concerned/resting mouths retain their small opening');
+      for (const [index, side] of [-1, 1].entries()) {
+        const corner = sculpt.mouthBorder(side * sculpt.mouthWidth, true)[1] - center[1];
+        if (child && stage === 'received') {
+          assert.ok(corner > 0 && corner < joyfulCorners[index] * .20, 'the received child keeps only a restrained fraction of the joyful corner lift');
+        } else {
+          assert.ok(corner < -.0005, 'the parent and the unanswered child retain downward mouth corners');
+        }
+      }
+      if (child && stage === 'received') assert.ok(pose.jawOpen === 0 && pose.aperture === 0, 'the small received corner lift has a quiet closed jaw and lips');
       assert.ok(pose.worry > .5, 'being received does not become happiness');
     }
     if (child) {

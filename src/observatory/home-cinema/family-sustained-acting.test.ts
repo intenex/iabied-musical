@@ -26,6 +26,12 @@ function dispose(family: Family) {
   geometries.forEach(value => value.dispose()); materials.forEach(value => value.dispose()); textures.forEach(value => value.dispose());
 }
 const frame = (chapter: number, elapsed: number, extra: Partial<Frame> = {}): Frame => ({ chapter, elapsed, time: elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0, ...extra });
+// Include anticipation, the complete mutual hold, and both different return
+// arcs; a safe peak alone does not prove that the crown or hands travel safely.
+const seeingArcFrames: readonly (readonly [number, number, number])[] = [
+  ...[6.10, 6.25, 6.55, 6.95, 7.10, 7.30, 7.75, 7.95, 8.30, 8.50, 8.55, 8.75, 9.30, 10].map(time => [2, time, 0] as const),
+  ...[4.40, 4.60, 4.95, 5.35, 5.70, 6.25, 6.60, 7.05, 7.35, 7.55, 7.70, 7.80, 8.35, 9.30].map(response => [3, 42.8 + response, response] as const),
+];
 function pose(family: Family, chapter: number, elapsed: number, extra: Partial<Frame> = {}) { family.update(frame(chapter, elapsed, extra)); family.group.updateMatrixWorld(true); }
 function named(root: THREE.Object3D, name: string) { const result = root.getObjectByName(name); assert.ok(result, name); return result; }
 function mesh(root: THREE.Object3D, name: string): Mesh { const result = named(root, name); assert.ok(result instanceof THREE.Mesh); return result as Mesh; }
@@ -144,7 +150,7 @@ test('late body attention keeps both real palms on cloth, fingertips clear, and 
   ];
   const tablet = named(family.group, 'Family tablet · request interface'), icon = mesh(tablet, 'Stop request square · physical tap target'), requestIndex = mesh(named(family.group, 'Parent · resting left hand'), 'Index finger');
   icon.geometry.computeBoundingBox(); const iconTop = icon.position.y + icon.geometry.boundingBox!.max.y;
-  for (const [chapter, elapsed, requestElapsed] of [[2, 6.35, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [2, 9.0, 0], [2, 13.0, 0], [2, 22.2, 0], [3, 6.95, 0], [3, 11.1, 0], [3, 31.7, 0], [3, 44.3, 1.5], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], [3, 60, 17.2]]) {
+  for (const [chapter, elapsed, requestElapsed] of [[2, 6.35, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [2, 9.0, 0], [2, 13.0, 0], [2, 22.2, 0], [3, 6.95, 0], [3, 11.1, 0], [3, 31.7, 0], [3, 44.3, 1.5], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], [3, 60, 17.2], ...seeingArcFrames]) {
     pose(family, chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed });
     for (const { hand, receiver, cloth, palmClearance, face } of contacts) {
       const point = receiver.getWorldPosition(new THREE.Vector3()), palm = mesh(hand, 'Sculpted palm'), inPalm = palm.worldToLocal(point.clone());
@@ -182,7 +188,7 @@ test('late pause/resume and a long arbitrary request replay the same physical sc
   const family = makeFamily(); t.after(() => dispose(family));
   const retained: { object: Mesh; geometry: THREE.BufferGeometry; positions: ArrayLike<number> }[] = [];
   family.group.traverse(object => { if (object instanceof THREE.Mesh) retained.push({ object: object as Mesh, geometry: object.geometry, positions: object.geometry.attributes.position.array }); });
-  for (const [chapter, elapsed, requestElapsed] of [[0, 7.0, 0], [1, 11.2, 0], [2, 7.9, 0], [2, 38.1, 0], [3, 50.2, 25.7], [3, 89.3, 45.0]]) {
+  for (const [chapter, elapsed, requestElapsed] of [[0, 7.0, 0], [1, 11.2, 0], [2, 7.9, 0], [2, 38.1, 0], [3, 50.2, 25.7], [3, 89.3, 45.0], ...seeingArcFrames]) {
     const options = { stopRequested: requestElapsed > 0, requestElapsed };
     pose(family, chapter, elapsed, options); const snapshot = sceneHash(family);
     const versions = retained.map(({ object }) => (object.geometry.attributes.position as THREE.BufferAttribute).version);
@@ -203,7 +209,7 @@ test('late upper-body transfers keep every sleeve opening buried in its actual d
     { sleeve: mesh(family.group, 'Child · left sleeve'), cloth: mesh(family.group, 'Child · knitted sea-glass sweater') },
     { sleeve: mesh(family.group, 'Child · right sleeve'), cloth: mesh(family.group, 'Child · knitted sea-glass sweater') },
   ];
-  for (const [chapter, elapsed, requestElapsed] of [[0, 6.6, 0], [0, 10.3, 0], [1, 10.6, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [3, 11.5, 0], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10]]) {
+  for (const [chapter, elapsed, requestElapsed] of [[0, 6.6, 0], [0, 10.3, 0], [1, 10.6, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [3, 11.5, 0], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], ...seeingArcFrames]) {
     pose(family, chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed });
     for (const { sleeve, cloth } of fixtures) {
       const positions = sleeve.geometry.attributes.position, uv = sleeve.geometry.attributes.uv;
@@ -219,7 +225,7 @@ test('late upper-body transfers keep every sleeve opening buried in its actual d
 test('moving eye margins remain seated across brow and cheek deformation instead of floating ahead of the globe', () => {
   for (const child of [false, true]) {
     const sculpt = familyFaceSculpt(child);
-    for (const [chapter, elapsed, requestElapsed] of [[0, 5.2, 0], [0, 10.3, 0], [2, 5.2, 0], [2, 6.95, 0], [2, 8.4, 0], [3, 48.5, 5.7], [3, 52.8, 10]]) {
+    for (const [chapter, elapsed, requestElapsed] of [[0, 5.2, 0], [0, 10.3, 0], [2, 5.2, 0], [2, 6.95, 0], [2, 8.4, 0], [3, 48.5, 5.7], [3, 52.8, 10], ...seeingArcFrames]) {
       const performance = familyPerformance(frame(chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed }));
       sculpt.set(performance[child ? 'child' : 'parent']);
       for (const side of [-1, 1]) for (const u of [-.96, -.5, 0, .5, .96]) for (const upper of [false, true]) {
@@ -235,7 +241,7 @@ test('late attention and late-response eyes retain coverage from the real story 
   const family = makeFamily(); t.after(() => dispose(family));
   const names = new Set(['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow', 'Lower lip softly returning into the cheek', 'Upper lip softly returning into the philtrum']);
   const uncovered: string[] = [];
-  for (const [chapter, elapsed, requestElapsed] of [[0, 5.2, 0], [0, 6.85, 0], [0, 7.75, 0], [0, 10.3, 0], [1, 6.2, 0], [2, 5.2, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [3, 5.8, 0], [3, 11.1, 0], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10]]) {
+  for (const [chapter, elapsed, requestElapsed] of [[0, 5.2, 0], [0, 6.85, 0], [0, 7.75, 0], [0, 10.3, 0], [1, 6.2, 0], [2, 5.2, 0], [2, 6.95, 0], [2, 7.9, 0], [2, 8.4, 0], [3, 5.8, 0], [3, 11.1, 0], [3, 48.5, 5.7], [3, 49.4, 6.6], [3, 50.3, 7.5], [3, 52.8, 10], ...seeingArcFrames]) {
     const options = { stopRequested: requestElapsed > 0, requestElapsed };
     pose(family, chapter, elapsed, options);
     const camera = new THREE.Vector3(...homeShot(chapter, elapsed).eye);

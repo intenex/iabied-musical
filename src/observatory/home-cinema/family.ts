@@ -574,12 +574,12 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   upper.add(leftShoulder, rightShoulder);
   const receivingContact = new THREE.Object3D();
   receivingContact.name = child ? 'Child · protective palm contact' : 'Parent · child palm contact';
-  const contactX = child ? .20 : .235, contactY = child ? 1.425 : 1.54;
-  // The adult's supporting palm belongs on the far outer BACK shoulder. A
-  // front-quarter receiver pulls the whole forearm through the child's collar
-  // once the ribcage folds inward. Still bind to actual cloth triangles below.
+  const contactX = child ? -.19 : .235, contactY = child ? 1.36 : 1.54;
+  // A hand on the near upper back can keep supporting the child as they look
+  // up. Reaching across to the far shoulder required an arm longer than the
+  // parent's resting limb. Bind this closer receiver to real cloth as before.
   const contactDepth = clothFront(child, contactX, contactY);
-  const desiredContact = new THREE.Vector3(contactX, contactY, contactDepth - (child ? .15 : 0));
+  const desiredContact = new THREE.Vector3(contactX, contactY, child ? -.045 : contactDepth);
   const receivingIndices = [0, 0, 0], receivingWeights = new THREE.Vector3();
   const receivingTriangle = new THREE.Triangle(), contactSurface = new THREE.Vector3(), contactBarycentric = new THREE.Vector3();
   const contactA = new THREE.Vector3(), contactB = new THREE.Vector3(), contactC = new THREE.Vector3();
@@ -844,6 +844,8 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const pPalm = new THREE.Object3D(); pPalm.name = 'Parent · protective palm pad'; pPalm.position.set(0, -.023, .075); pRightHand.add(pPalm);
   const cPalm = new THREE.Object3D(); cPalm.name = 'Child · seeking palm pad'; cPalm.position.set(0, -.023, .075); cLeftHand.add(cPalm);
   const local = new THREE.Vector3(), shoulder = new THREE.Vector3(), elbow = new THREE.Vector3();
+  const supportDirection = new THREE.Vector3(), supportBend = new THREE.Vector3();
+  const supportUpperLength = .45, supportForeLength = .42;
   const receivingPoint = new THREE.Vector3(), contactWrist = new THREE.Vector3(), palmOffset = new THREE.Vector3();
   const receivingQuaternion = new THREE.Quaternion(), contactQuaternion = new THREE.Quaternion(), restingQuaternion = new THREE.Quaternion();
   // The supporting fingers drape down and forward along the outer shoulder.
@@ -904,7 +906,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     parent.point(local.set(lerp(-.49, -.24, reach), 1.34, lerp(.38, .42, reach)), elbow);
     parentLeft.set(shoulder, elbow, pLeftWrist);
 
-    // The palm meets the child's moving shoulder, so their embrace stays in
+    // The palm meets the child's moving upper back, so their embrace stays in
     // contact through the final contraction and the request's weight shift.
     child.contact(receivingPoint); child.contactOrientation(contactQuaternion, protectiveApproachDirection);
     child.contactOrientation(protectiveDrapeQuaternion, protectiveFingerDirection);
@@ -914,15 +916,14 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     palmOffset.copy(pPalm.position).applyQuaternion(contactQuaternion);
     contactWrist.copy(receivingPoint).sub(palmOffset);
     pRightWrist.set(px + .57, 1.266, 1.04).lerp(contactWrist, parentOffer);
-    // Clear the child's chest before crossing toward the receiving shoulder.
-    // The palm rises on a back-to-front arc, turns early, then descends with
-    // its lower pad already facing the contact instead of sweeping the front.
+    // A small lift and early withdrawal take the palm behind the child's
+    // shoulder before arrival. The near-side contact needs no lateral
+    // overshoot or long backward excursion to clear the child's face.
     const offeringArc = Math.sin(Math.PI * parentOffer);
-    pRightWrist.x += .25 * offeringArc ** .7;
-    pRightWrist.y += .36 * offeringArc ** .55;
+    pRightWrist.y += .18 * offeringArc ** .65;
     // Retraction leads the rising invitation. Delaying this depth change
     // makes the high palm cross the child's chin before it clears the chest.
-    pRightWrist.z -= offeringArc ** .75;
+    pRightWrist.z -= .45 * offeringArc ** .75;
     placeHand(pRightHand, pRightWrist, [.5, -.01, .65]);
     restingQuaternion.copy(pRightHand.quaternion); pRightHand.quaternion.slerpQuaternions(restingQuaternion, contactQuaternion, smooth(parentOffer / .62));
     pRightHand.rotateX(-.72 * offeringArc);
@@ -930,11 +931,18 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     // press through the convex shoulder while the palm itself stays in place.
     protectiveHand.open(lerp(.75 * parentOffer, 1, offeringArc * offeringArc));
     parent.point(parent.rightShoulder.position, shoulder);
-    // The upper arm falls into a soft elbow in the gap, then the forearm
-    // returns behind the child to the receiving shoulder. The former high
-    // guide held the whole span almost level, like a rigid bar behind the head.
-    parent.point(local.set(lerp(.54, .45, parentOffer), lerp(1.34, 1.45 - .045 * comfortSettle, parentOffer), lerp(.39, -.320, parentOffer)), elbow);
-    parentRight.set(shoulder, elbow, pRightWrist, parentOffer);
+    // The same two limb lengths serve the resting hand, invitation and
+    // support. Their intersection circle gives a real low elbow instead of
+    // bending a tube whose forearm grows as the child's spine unfolds.
+    supportDirection.copy(pRightWrist).sub(shoulder);
+    const supportSpan = supportDirection.length();
+    supportDirection.multiplyScalar(1 / supportSpan);
+    supportBend.set(0, -1, -.22);
+    supportBend.addScaledVector(supportDirection, -supportBend.dot(supportDirection)).normalize();
+    const supportAlong = (supportUpperLength ** 2 - supportForeLength ** 2 + supportSpan ** 2) / (2 * supportSpan);
+    const supportDrop = Math.sqrt(Math.max(0, supportUpperLength ** 2 - supportAlong ** 2));
+    elbow.copy(shoulder).addScaledVector(supportDirection, supportAlong).addScaledVector(supportBend, supportDrop);
+    parentRight.set(shoulder, elbow, pRightWrist, 1);
     protectiveHand.connect(elbow);
 
     parent.contact(receivingPoint); parent.contactOrientation(contactQuaternion, seekingFingerDirection);

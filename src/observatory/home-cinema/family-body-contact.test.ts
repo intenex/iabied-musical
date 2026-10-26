@@ -381,7 +381,13 @@ test('the chosen rest lowers the actual temple toward the parent cloth and folds
     assert.ok(count >= 8); elbow.divideScalar(count).applyMatrix4(sleeve.matrixWorld);
     const shoulder = sleeveEnd(sleeve, 0), wrist = sleeveEnd(sleeve, 1);
     assert.ok(Math.abs(elbow.x - shoulder.x) < .32, 'the upper arm bends beside the torso instead of reaching half a meter sideways');
-    assert.ok(elbow.y < Math.min(shoulder.y, wrist.y) - .20, 'the real sleeve middle has a low supporting elbow');
+    // The nearer upper-back receiver is lower than the former far shoulder.
+    // A fixed 200mm drop below that moving wrist rejected a natural 105-degree
+    // bend. Inspect the real joint and both physical limb spans instead.
+    const jointAngle = THREE.MathUtils.radToDeg(shoulder.clone().sub(elbow).angleTo(wrist.clone().sub(elbow)));
+    assert.ok(jointAngle > 75 && jointAngle < 135, `the actual support joint remains visibly bent: ${jointAngle} degrees`);
+    assert.ok(elbow.y < shoulder.y - .30, 'the real supporting elbow falls beside the torso');
+    assert.ok(shoulder.distanceTo(elbow) < .46 && elbow.distanceTo(wrist) < .43, 'neither limb segment grows to preserve a distant shoulder contact');
     assert.ok(shoulder.distanceTo(wrist) < 1.05, 'body convergence shortens the actual protective sleeve span');
 
   }
