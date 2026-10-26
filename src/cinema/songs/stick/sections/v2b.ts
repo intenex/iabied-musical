@@ -61,6 +61,13 @@ const L_HEARTH = 0.7;
 /** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
 const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
 const L_END = { l: { pos: new THREE.Vector3(-10.5, 7.5, 12.5), tgt: new THREE.Vector3(5.0, 0.3, -3.2), fov: 40 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
+/** L: the first move (to L_MID) starts on the cut into v2b, which the film puts this long before "That's"
+ *  (video.ts sectionAt's LEAD; it used to start at the section's clock range, a second before the cut, so the
+ *  shot opened mid-move); the second (to L_END) runs from "mind" to this long before the cut on "Tic-tac-toe",
+ *  its distance growing geometrically and its aim moving in step with it (the screen moves evenly instead of
+ *  whipping off the forge: 85 px a frame 9:16, 59 16:9; mv-08e) */
+const L_CUT_LEAD = 0.12;
+const L_END_BY = 0.3;
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
 const TTT_STEP = 0.13;
@@ -135,6 +142,20 @@ interface State {
 const ST = new WeakMap<SectionCtx, State>();
 
 type Shot = 'L' | 'T' | 'C' | 'F' | 'E' | 'W';
+/** a pull-back from (posA looking at tgtA) to (posB looking at tgtB) at u: the distance grows geometrically and the
+ *  aim moves in step with it, the direction turns evenly, so the picture shrinks and slides at an even rate */
+function pullBack(posA: THREE.Vector3, tgtA: THREE.Vector3, posB: THREE.Vector3, tgtB: THREE.Vector3, u: number) {
+  const oA = posA.clone().sub(tgtA);
+  const oB = posB.clone().sub(tgtB);
+  const dA = oA.length();
+  const dB = oB.length();
+  const d = dA * Math.pow(dB / dA, u);
+  const g = Math.abs(dB - dA) < 1e-6 ? u : (d - dA) / (dB - dA);
+  const tgt = tgtA.clone().lerp(tgtB, g);
+  const pos = tgt.clone().addScaledVector(oA.normalize().lerp(oB.normalize(), u).normalize(), d);
+  return { pos, tgt };
+}
+
 function shotAt(T: V2bTimes, t: number): Shot {
   if (t < T.tictactoe - 0.25) return 'L';
   if (t < T.chess - 0.15) return 'T';
@@ -258,10 +279,12 @@ const section: CinemaSection = {
       // from v2a's last framing back to the whole forge diorama (its rip glowing on "mind"), then, as the
       // pools switch on, up and back to the whole line of boards
       const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
-      const u1 = minJerk(seg(t, T.t0 + 0.05, T.mind));
-      const u2 = minJerk(seg(t, T.knows - 0.1, T.tictactoe - 0.35));
-      pos = toW(L_START[k].pos).lerp(toW(L_MID[k].pos), u1).lerp(L_END[k].pos, u2);
-      tgt = toW(L_START[k].tgt).lerp(toW(L_MID[k].tgt), u1).lerp(L_END[k].tgt, u2);
+      const u1 = minJerk(seg(t, T.thats - L_CUT_LEAD, T.mind));
+      const u2 = minJerk(seg(t, T.mind, T.tictactoe - L_END_BY));
+      const mid = pullBack(toW(L_START[k].pos), toW(L_START[k].tgt), toW(L_MID[k].pos), toW(L_MID[k].tgt), u1);
+      const end = pullBack(mid.pos, mid.tgt, L_END[k].pos, L_END[k].tgt, u2);
+      pos = end.pos;
+      tgt = end.tgt;
       fov = lerp(lerp(L_START[k].fov, L_MID[k].fov, u1), L_END[k].fov, u2);
       focus = pos.distanceTo(tgt);
     } else {
