@@ -192,7 +192,7 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 |---|---|---|---|
 | 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout (16:9: the caption sits left of it, `HALL_CAP`) | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`, `HALL_CAP`; `V2.hour.caption` |
 | 113.0 → 117.8 (db4) | A2 | close on three HERO lines (eras step old → new) | `CAM.A2a/A2b`, `HERO` (v2-stream); `V2.hour.caption2` |
-| 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, a slow push onto the card from "listen" to "escape" | `GUARD`, `CARD_PUSH_END`; `V2.guard.caption` |
+| 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, a slow push onto the card from 1.0 s before "listen" to 0.75 s after "escape" (one min-jerk move, rest to rest, ≤22 px/f in 9:16) | `GUARD`, `CARD_PUSH_LEAD`, `CARD_PUSH_END`; `V2.guard.caption` |
 | "But" → "Now" | C | the training poster on the control room's back wall: three still framings, cut on the words: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep); 9:16, round 3: a panel close stands back so the poster's printed foot sits above the read-along, which lies on the wall under the poster | `POSTER_AT`, `POSTER_CUT`, `POSTER_CREEP`, `POSTER_PANEL_P`, `BEACON`; `V2.poster` |
 | "Now" → "overnight" | D | the woodcut → weather chart on "language" (01:00:00) | `STORM_AT`, `CHANGE`; `V2.storm` |
 | "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS; the read-along on the dark side under the guard | `CAM.E1a/E1b`, `E1_LYRIC`; `V2.deaf` |

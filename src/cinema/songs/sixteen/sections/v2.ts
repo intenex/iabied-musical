@@ -103,9 +103,10 @@ const POSTER_CREEP = 0.05;
  *  and how far below the panel's centre it aims (m). 16:9 keeps its framing (its line sits under the panel already). */
 const POSTER_PANEL_P = { d: 0.99, drop: 0.13 };
 /** B: the push from the guard onto its LISTEN FOR card runs from CARD_PUSH_LEAD s before "listen" to CARD_PUSH_END s
- *  after "escape" */
-const CARD_PUSH_LEAD = 0.5;
-const CARD_PUSH_END = 0.3;
+ *  after "escape", one min-jerk move from rest (0.7 s after the first push lands on "guard") to rest (a few frames before
+ *  the cut to the poster). Round 3: it ran 1.85 s (0.5 / 0.3) and peaked at 32 px a frame in 9:16, 26 in 16:9. */
+const CARD_PUSH_LEAD = 1.0;
+const CARD_PUSH_END = 0.75;
 /** C: the beacon sweeps this many passes over this long from "yesterday" */
 const BEACON = { passes: 2, dur: 1.1 };
 /** D: the chart spreads over this long, starting this far before "language" */
