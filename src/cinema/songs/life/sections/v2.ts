@@ -70,8 +70,11 @@ const R_CAPTION_P = { w: 1.0, h: 0.2 };
 const R_FIRE: Region = { panel: 'p2', x: 2.94, y: 0.27, w: 0.95, h: 0.3 };
 const R_FALLOUT: Region = { panel: 'p2', x: 4.55, y: 0.22, w: 1.2, h: 0.3 };
 const R_DEAD: Region = { panel: 'p2', x: 5.35, y: 0.085, w: 0.95, h: 0.16 };
-/** close on WAR: from, to (pushing in) */
+/** close on WAR: from, to (pushing in). 16:9 starts on the whole caption (`R_WORD_A_L`: its centre and size, panel
+ * m) so HERE COMES THE NUCLEAR WAR · AS ANYONE COULD SEE reads before the push onto WAR ("only wrong about one
+ * thing"); round 3, mv-19e: from 0.46 m on WAR it cropped the line to "…AR·WAR / …SEE" */
 const R_WORD_A = { w: 0.46, h: 0.16 };
+const R_WORD_A_L = { x: 1.8, y: 0.335, w: 1.2, h: 0.2 };
 const R_WORD_B = { w: 0.22, h: 0.075 };
 const SHOT = { fov: 30, pfov: 46 };
 /** each shot's oblique angle (the eye this fraction of its distance along the cloth; + from the east): depth, the
@@ -185,7 +188,10 @@ const section: CinemaSection = {
     } else {
       const cx = (warBox.x0 + warBox.x1) / 2 - PANELS.p2.x0, cy = (warBox.y0 + warBox.y1) / 2;
       const u = minJerk(Math.min(1, Math.max(0, (t - T.only) / (T.decide + 0.6 - T.only))));
-      const reg: Region = { panel: 'p2', x: cx + 0.02, y: cy - 0.01, w: R_WORD_A.w + (R_WORD_B.w - R_WORD_A.w) * u, h: R_WORD_A.h + (R_WORD_B.h - R_WORD_A.h) * u };
+      const A = cin.portrait ? { x: cx + 0.02, y: cy - 0.01, ...R_WORD_A } : R_WORD_A_L;
+      // the size eases on a log scale (an even push on screen), the centre with it
+      const g = Math.log(R_WORD_B.w / A.w), w = A.w * Math.exp(g * u), uc = (A.w - w) / (A.w - R_WORD_B.w);
+      const reg: Region = { panel: 'p2', x: A.x + (cx + 0.02 - A.x) * uc, y: A.y + (cy - 0.01 - A.y) * uc, w, h: A.h * (w / A.w) * (1 - uc) + R_WORD_B.h * uc };
       shootRegion(cin, reg, { ...SHOT, top: 0.42, aperture: 0.004, sideK: ANGLE.s5, portraitW: 1.15 });
       poseNeedle(t);
     }
