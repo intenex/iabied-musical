@@ -94,9 +94,12 @@ export const ACTING = {
   phraseGap: 0.35,
   /** a phrase's posture: eased in over `ease` s from `lead` s before it, held, home over `out` s after it; sizes (rad) */
   posture: { ease: 0.5, lead: 0.15, out: 0.7, roll: 0.055, yaw: 0.05, pitch: 0.03 },
-  /** a stressed word's dip: the head rises `antic` then dips `dip` (rad) over `down` s, lands `lead` s before the word,
-   *  comes back over `up` s, rolling `roll` with it; a word is stressed from `stress` s long; dips at least `gap` s apart */
-  stroke: { dip: 0.04, antic: 0.012, roll: 0.02, down: 0.15, up: 0.4, lead: 0.05, stress: 0.24, gap: 0.9 },
+  /** a stressed word's dip: the head rises `antic` (rad) over `anticDur` s from rest, pauses at the top, dips to `dip`
+   *  over `down` s, landing `lead` s before the word, and comes back over `up` s, rolling `roll` with it; every leg
+   *  minimum-jerk (starts and ends with no speed); a word is stressed from `stress` s long; dips at least `gap` s apart.
+   *  (r2: the antic was a half sine that started at full speed and handed over to the dip mid-swing, and the dip took
+   *  0.15 s: a head twitch on every stressed word, 17 mrad a frame; mv-talk, 2026-10-26) */
+  stroke: { dip: 0.04, antic: 0.01, anticDur: 0.16, roll: 0.02, down: 0.34, up: 0.45, lead: 0.02, stress: 0.24, gap: 0.9 },
   /** the breath in before a phrase: over `lead` s; the chin lifts `lift` rad and the chest swells `chest` */
   breath: { lead: 0.42, lift: -0.02, chest: 0.014 },
   /** a blink on a phrase's start (this share of them, `lead` s before) and its end (this share, `after` s after) */
@@ -431,12 +434,17 @@ export function acting(words: SungWord[], seed: number, browAmt: number): Acting
     let brow = 0;
     for (const s of strokes) {
       const tl = s.t - S.lead;
-      if (t < tl - S.down - 0.12 || t > tl + S.up + 0.05) continue;
-      // a little rise, the dip landing on the word, the way back
-      const pre = -S.antic * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - (tl - S.down - 0.12)) / 0.12)));
-      const down = t < tl ? smooth01((t - (tl - S.down)) / S.down) : 1 - smooth01((t - tl) / S.up);
-      const v = (t < tl - S.down ? pre : 0) + S.dip * down;
-      nod += v;
+      const ta = tl - S.down;
+      if (t < ta - S.anticDur || t > tl + S.up) continue;
+      // a little rise from rest, a pause at its top, the dip landing on the word, the way back (no leg starts mid-swing)
+      let antic = 0;
+      let down = 0;
+      if (t < ta) antic = smooth01((t - (ta - S.anticDur)) / S.anticDur);
+      else if (t < tl) {
+        down = smooth01((t - ta) / S.down);
+        antic = 1 - down;
+      } else down = 1 - smooth01((t - tl) / S.up);
+      nod += S.dip * down - S.antic * antic;
       roll += S.roll * s.side * down;
       brow += down;
     }
