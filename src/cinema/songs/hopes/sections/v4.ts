@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, spring, hit, shake, lerp } from '../../../kit/anim.ts';
+import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, spring, hit, lerp } from '../../../kit/anim.ts';
+import { kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, OFFICE, drawSlate } from '../../../heroes/hc-office.ts';
 import { flight, printedAt } from '../../../heroes/hc-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
@@ -147,8 +148,10 @@ const MACRO_TRAIL = 1.1;
 const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
 /** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
 const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
-/** camera handheld on the stamp's impact */
-const IMPACT_SHAKE = 0.012;
+/** D: the camera's dip on the stamp's slam after "agrees" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
+ * 12 mm shake at full on the impact's frame that the cut to the verdict carried into the chorus, the probe's 9:16 POP
+ * at 79.2; the verdict, which the chorus opens on, holds still) */
+const SLAM_DIP = 0.004;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height (D 16:9: low enough that a hand-off's outgoing line clears the slate) */
 const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.2, 0.16] } as const;
 /** samples per shot (macro shots get more) */
@@ -340,7 +343,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span, frameT = t): Ca
   pos.lerp(vc.pos, kv);
   tgt.lerp(vc.tgt, kv);
   const focusV = lerp(focus, vc.pos.distanceTo(vc.tgt), kv);
-  pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
+  pos.add(kickDip(kickEnv(s.after), SLAM_DIP * (1 - kv)));
   return { pos, tgt, fov: lerp(lerp(D_STILL.fov[P ? 1 : 0], P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0009, kv) };
 }
 

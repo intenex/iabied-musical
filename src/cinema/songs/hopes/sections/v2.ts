@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
+import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { hatch } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
@@ -48,6 +49,11 @@ import { slamShutter } from './slam-shutter.ts';
 const PORTRAIT_LIFT = 0.07;
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
+/** the camera's dip on the stamp's slam on "thrive" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a
+ * shake plus a 4 mm rise at full on the impact's frame, the probe's POP at 51.9) */
+const SLAM_DIP = 0.003;
+/** D: the lens nudges in on "take" (m at its deepest, kick.ts; was a 4 mm hit() at full on the word's frame) */
+const TAKE_NUDGE = 0.003;
 /** A: the letter leaves the tube this long after the section starts (the card slides out: v2-letter.ts SLIDE_AFTER) */
 const A_SHOOT = 0.0;
 /** A: the camera: close on the tube's mouth, following the letter down onto the card */
@@ -341,8 +347,8 @@ const section: CinemaSection = {
     office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: tubeFlap(t, [tShoot]), show: { tray: false } }, sub);
 
     // ---- camera
-    // (the polish pass: no constant handheld drift; the camera only kicks on the stamp and the letter's landing)
-    const shk = shake(t, 0.004 * sl.impact + 0.002 * f.impact, 7);
+    // (the camera pass: one eased dip on the stamp's slam, kick.ts; the letter's landing no longer kicks)
+    const shk = kickDip(kickEnv(sl.after), SLAM_DIP);
     if (shot === 'A') {
       s.letter.cameraA(cin, t, office, f, tShoot, C.B, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk, sub.frameT);
     } else if (shot === 'B') {
@@ -367,7 +373,7 @@ const section: CinemaSection = {
       const u = easeInOutCubic(seg(t, C.D, C.E));
       const fill = P ? lerp(D_FILL.p[0], D_FILL.p[1], u) : lerp(D_FILL.l[0], D_FILL.l[1], u);
       const fs = th.frontShot({ portrait: P, fill, lift: D_LIFT, side: -0.05 + 0.08 * u, aim: lerp(P ? 0.5 : 0.68, 0.46, smooth(seg(t, C.D, T.take))) });
-      const kick = hit(t, T.take, 0.25) * 0.004;
+      const kick = kickAt(t, T.take) * TAKE_NUDGE;
       cin.shot(fs.pos.clone().add(shk).add(new THREE.Vector3(0, 0, -kick)), fs.target, { fov: fs.fov, focus: fs.focus + 0.12, aperture: 0.002 });
     } else if (shot === 'E') {
       // the three of them in a row, the camera easing in toward the dial as it springs to 100
@@ -382,7 +388,7 @@ const section: CinemaSection = {
       const cam = th.stageWorld({ x: lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(0.9, 0.8, u) : lerp(0.56, 0.48, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
-      s.letter.cameraG(cin, P ? G_DIST.p : G_DIST.l, G_ELEV, 0.06 - 0.03 * seg(t, C.G, T.t1), P ? G_FOV.p : G_FOV.l, P ? G_RAISE.p : G_RAISE.l, shk, sl.impact);
+      s.letter.cameraG(cin, P ? G_DIST.p : G_DIST.l, G_ELEV, 0.06 - 0.03 * seg(t, C.G, T.t1), P ? G_FOV.p : G_FOV.l, P ? G_RAISE.p : G_RAISE.l, shk);
     }
   },
 

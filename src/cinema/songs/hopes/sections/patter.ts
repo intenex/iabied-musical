@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash, shake } from '../../../kit/anim.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash } from '../../../kit/anim.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
+import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
 import { HcStamp, InkPrint, STAMP, slam, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
 import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
@@ -66,8 +67,10 @@ const D_WORD: keyof PatterTimes = 'smart2';
 const F_WORD: keyof PatterTimes = 'needs';
 /** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz) */
 const SWING = { B: 0.04, D: 0.2, I: 0.16, decay: 1.1, hz: 1.0 };
-/** camera kick on impacts (m) */
-const KICK = { B: 0.006, D: 0.012, I: 0.02 };
+/** the camera's dip on each slam (m at its bottom, kick.ts): B "not", D "Smart", F "needs"
+ *  (B's), I the orchestra hit. The camera pass (2026-10-26): these were shakes at full on the impact's frame, the
+ *  probe's POPs at 107.2 and 111.2; J (from above, after the hit) holds still, the tube's thunks don't kick */
+const KICK = { B: 0.0025, D: 0.0045, I: 0.008 };
 /** A2: the lever climbs from SMART_FROM to SMART_TO between "grows" and the end of "wise", in steps */
 const SMART_FROM = 0.06;
 const SMART_TO = 0.97;
@@ -479,15 +482,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number, frameT = t): Cam {
     case 'I': {
       // side on and wide: the giant stamp comes down out of the dark onto the whole desk
       const c = PILE.centre.clone().add(V3(-0.04, 0.18, -0.02));
-      const kick = shake(t * 9, KICK.I * Math.exp(-Math.max(0, t - T.hit) / 0.18) * (t >= T.hit ? 1 : 0), 7);
+      const kick = kickDip(kickAt(t, T.hit), KICK.I);
       const pos = c.clone().add(P ? V3(-0.3, 0.05, 2.2) : V3(-0.35, 0.02, 1.55)).add(kick);
       return { pos, tgt: c, fov: P ? 50 : 40, focus: pos.distanceTo(c), ap: 0.004 };
     }
     default: {
       // J (and K): from above: NO, printed over everything
       const c = PILE.centre.clone().add(V3(-0.02, 0, 0));
-      const kick = shake(t * 9, KICK.I * 0.5 * Math.exp(-Math.max(0, t - T.hit) / 0.25), 9);
-      const pos = c.clone().add(P ? V3(0.0, 1.3, 0.32) : V3(0.0, 0.88, 0.3)).add(kick).add(V3(0, 0.04 * seg(t, T.hit + J_AT, T.hit + NO_HOLD), 0));
+      const pos = c.clone().add(P ? V3(0.0, 1.3, 0.32) : V3(0.0, 0.88, 0.3)).add(V3(0, 0.04 * seg(t, T.hit + J_AT, T.hit + NO_HOLD), 0));
       return { pos, tgt: c, fov: P ? 46 : 38, focus: pos.distanceTo(c), ap: 0.003 };
     }
   }
@@ -669,9 +671,9 @@ const section: CinemaSection = {
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
     // (round 3: no shake in the flood: the camera jolted on every pump in G2 and on the tube's thunks in G1)
-    const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : 0;
-    const thunk = tubeThunk(t, shots) * (s === 'A1' || s === 'E' ? 0.0025 : 0);
-    cam.pos.add(shake(t * 9, imp + thunk, 3));
+    // (the camera pass: one eased dip per slam, kick.ts; no kick on the tube's thunks)
+    const dip = s === 'B' ? kickEnv(sb.after) * KICK.B : s === 'D' ? kickEnv(sd.after) * KICK.D : s === 'F' ? kickEnv(sf.after) * KICK.B : 0;
+    cam.pos.add(kickDip(1, dip));
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('dcam') : null;
     if (dbg) {
       const v = dbg.split(',').map(Number);

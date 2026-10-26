@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, easeOutBack } from '../../../kit/anim.ts';
+import { kickDip, kickEnv } from './kick.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { SHARED, V1 } from '../copy.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
@@ -143,6 +144,9 @@ const PRINT_SCALE = 1.45;
 /** D → E: cut to the tally this long after the slam; it rolls to 1 TALLY_LAG after the slam */
 const E_CUT = 0.64;
 const TALLY_LAG = 0.72;
+/** E: the tally insert (0.37 s, to the section's end) holds still this fraction of the way in to the wheels (the camera
+ *  pass, 2026-10-26: a 0.6 s push in it was cut at full speed, 10 px a frame in 9:16) */
+const E_IN = 0.08;
 /** D: the slam's timing: a short hold on the paper and a quick lift, so the print shows clear before the cut */
 const SLAM_O = { hold: 0.14, lift: 0.22 };
 /** E: the tally insert: camera (relative to the tally), lens */
@@ -151,8 +155,9 @@ const E_FOV = { l: 32, p: 50 };
 const D_APERTURE = 0.0014;
 /** the desk shots' exposure (the lamp's pool is hot on paper) */
 const GRADE_DESK = { exposure: 0.8 };
-/** camera shake on the slam (m) */
-const SLAM_SHAKE = 0.006;
+/** the camera's dip on the slam on "keeping" (m at its bottom, kick.ts; the camera pass, 2026-10-26: was a 6 mm
+ * shake plus a 4 mm drop at full on the impact's frame, the probe's POP at 29.9) */
+const SLAM_DIP = 0.004;
 
 // ---------------------------------------------------------------- state
 interface State {
@@ -366,7 +371,7 @@ const section: CinemaSection = {
       const tp = R.tally;
       const cam = new THREE.Vector3(tp.x, tp.y, tp.z).add(E_CAM[k]);
       const tgt = new THREE.Vector3(tp.x, tp.y + 0.012, tp.z);
-      cam.lerp(tgt, smooth(seg(t, T.keeping + E_CUT, T.keeping + E_CUT + 0.6)) * 0.12);
+      cam.lerp(tgt, E_IN);
       cin.shot(cam, tgt, { fov: E_FOV[k], aperture: 0.0016, focus: cam.distanceTo(tgt) });
       gradeOffice(cin, GRADE_DESK);
     } else if (shot === 'D1') {
@@ -393,8 +398,7 @@ const section: CinemaSection = {
       tgt.z += 2 * d * Math.tan(fovR / 2) * D2_RAISE[k];
       const cam = stampAt.clone().add(new THREE.Vector3(0, Math.sin(el) * d, Math.cos(el) * d));
       cam.lerp(stampAt, smooth(seg(t, T.keeping, T.keeping + E_CUT)) * 0.06);
-      cam.add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
-      cam.y -= s1.impact * 0.004;
+      cam.add(kickDip(kickEnv(s1.after), SLAM_DIP));
       cin.shot(cam, tgt, { fov: D2_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(stampAt) });
       gradeOffice(cin, GRADE_DESK);
       cin.grade.flash = s1.impact * 0.05;

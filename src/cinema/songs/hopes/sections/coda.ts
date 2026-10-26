@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, easeOutBack, shake, hit, clamp01, noise1 } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, clamp01, noise1 } from '../../../kit/anim.ts';
+import { kickAt, kickDip, kickEnv } from './kick.ts';
 import { callout } from '../../../hud.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, DAME_POSES } from '../../../heroes/hc-office.ts';
 import { PaperPuppet, REST_ARM } from '../../../heroes/hc-puppet.ts';
@@ -88,6 +89,10 @@ const CARD_FADE = 0.4;
 /** I: the stamp lifts away this fast so the NO reads before the burn (s on the paper, s to lift) */
 const NO_HOLD = 0.08;
 const NO_LIFT = 0.16;
+/** the camera's dip on the NO and on the book's close (m at its bottom, kick.ts; the camera pass, 2026-10-26: were
+ *  shakes at full on the impact's frame, the probe's kink at 181.7) */
+const NO_DIP = 0.0045;
+const CLOSE_DIP = 0.001;
 /** A: the card arrives on "meaningful"; the standee slides this far (m) */
 const SLIDE = 0.2;
 /** A: the card rides this far ahead of his origin (against his foot block's front), then skids on CARD_SKID */
@@ -693,7 +698,7 @@ const section: CinemaSection = {
     W.burn.set({ p: bp < 1 ? Math.pow(bp, 1.3) : 1.2, t, aspect: cin.W / cin.H, origin: BURN_ORIGIN, ember: 1 - seg(t, bT + BURN_DUR, bT + BURN_DUR + EMBER_FADE) });
     // ---- camera
     const cam = camFor(ctx, s, t, sub.frameT);
-    const sh = shake(t, 0.006 * sl.impact + 0.0012 * hit(t, T.storyEnd + 0.08 + CLOSE_DUR, 0.15), 11);
+    const sh = kickDip(1, NO_DIP * kickEnv(sl.after) + CLOSE_DIP * kickAt(t, T.storyEnd + 0.08 + CLOSE_DUR));
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll ?? 0 });
     W.light.lensFix(cin);
     // look-dev: ?hccam=x,y,z,tx,ty,tz,fov overrides the camera

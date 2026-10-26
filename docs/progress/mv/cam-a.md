@@ -31,12 +31,15 @@ v2/v3 cameraG +4 mm, v4 D, chorus E x5, patter B/D/F/I/J, coda NO, final button)
 v4's slam kick ran on across the cut to the verdict, so the chorus (which opens on the same framing) jumped it back in
 one frame; v1 E's 0.37 s tally insert was cut 0.4 s into a 0.6 s push.
 
-Fixed (in the worktree): `sections/kick.ts`: one dip straight down per slam, starting from rest, bottom at
+Fixed: `sections/kick.ts`: one dip straight down per slam, starting from rest, bottom at
 `KICK_RISE` 0.15 s, settled by ~0.6 s (kit `softHit()` still starts at full slope: at 30 fps its 0.08 s attack is two
 frames and the probe still saw a POP at 29.9, so the pulse is x² e^(2(1-x))). Depths named per section: `SLAM_DIP`
 (v1 0.004, v2 0.003, v3 0.003, v4 0.004 and 0 after the verdict cut), `TAKE_NUDGE` (v2 D), `E_DIP` (chorus), `KICK`
 (patter), `NO_DIP`/`CLOSE_DIP` (coda), `BUTTON_DIP` (final). No kick on the tube's thunks or the letters' landings;
-patter J holds still. v1 E: `E_IN` holds the tally insert still.
+patter J holds still. v1 E: `E_IN` holds the tally insert still. Frames (30 fps) both aspects at v1's slam + the tally
+insert (29.9-30.87) and v4's slam + the verdict cut (79.23-79.63): same pictures, the dip a few px; the verdict holds.
+Remaining kinks after: none over 7.7 px/f² and none a one-frame pop (moves inside shots). EDIT.md: the polish-pass
+table's "every slam" and "v1 E" rows, the v1 D2 / v1 E / v4 D rows.
 Kept: patter C (100.5): a cut on action into the valentine's fall, the camera tilting with it from the first frame
 (21-28 px/f); the valentine stays steady in frame, the lamp drifts up behind it: reads as a follow, not a jolt.
 
