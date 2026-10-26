@@ -144,7 +144,7 @@ Files: `sections/v3.ts`, `alone.ts`, `ch2.ts` (the shots), `sections/v3-panel.ts
 | "If" 173.64 | ch2 · voice | the head's poles rise and the banners are worked on "lift … voice"; HERE THEY LIFT UP THEIR VOICE; a still frame (`KICK_PUSH` 0) | `FRAMES.voice`; ch2-panel `P6.poleRise`, `P6.banner` |
 | "Where" (3rd) 176.34 | ch2 · label | Panel 6's label on the wall under the procession (in shade) | `LABEL_X`, `LABEL_EXPOSURE` |
 | "It's" 179.72 | ch2 · edge | the working edge: walkers only in ink; the needle stitches the next one ("not over, not done") | `FRAMES.edge`; ch2-panel `P6.inkN` |
-| "Rise" 183.82 | ch2 · hall | low along the procession, craning up and back on the held "humanity" | `HALL_WIDE` |
+| "Rise" 183.82 | ch2 · hall | low along the procession, craning up and back on the held "humanity" (9:16 its own eyes nearer the wall on a longer lens: the procession across the tall frame) | `HALL_WIDE` (`a`, `b`; 9:16 `pa`, `pb`) |
 | "win" 190.36 | ch2 · win | the banners in full sun | `FRAMES.win` |
 
 ### Recipes
