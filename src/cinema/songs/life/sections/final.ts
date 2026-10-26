@@ -82,10 +82,12 @@ export const VOICES = { lead: 0.15, dur: 2.6, x0: 3.8, x1: 4.25 };
 export const HALL_EAST = { from: new THREE.Vector3(3.1, 0.42, 7.05), to: new THREE.Vector3(3.75, 0.44, 6.94), target: new THREE.Vector3(47.5, 2.6, 5.6), fov: [30, 54] as [number, number], focus: 22 };
 /** S1b, from "Where (life)": the chronicle along the north wall (R1) in the morning sun, Panel 2 at the frame's near
  * edge receding to the far end; one slow push from → to (world m) over the shot, the lens aimed at `target`; per
- * aspect (16:9, 9:16); `focus` (m, the middle of the visible hanging), aperture */
+ * aspect (16:9, 9:16); `focus` (m, the middle of the visible hanging), aperture. 9:16 (mv-19e): a longer lens from
+ * nearer the wall, so the hanging's near end fills about half the tall frame (at 44° it was a thin band between two
+ * bare thirds of wall) */
 export const CHRON = {
   l: { from: new THREE.Vector3(9.5, 1.55, 2.2), to: new THREE.Vector3(10.0, 1.55, 2.05), target: new THREE.Vector3(17.5, 1.48, 0.07), fov: 30 },
-  p: { from: new THREE.Vector3(14.2, 1.55, 0.95), to: new THREE.Vector3(14.45, 1.55, 0.9), target: new THREE.Vector3(16.6, 1.52, 0.07), fov: 44 },
+  p: { from: new THREE.Vector3(13.9, 1.55, 0.8), to: new THREE.Vector3(14.15, 1.55, 0.76), target: new THREE.Vector3(16.6, 1.52, 0.07), fov: 30 },
   focus: 4.5,
   ap: 0.0015,
 };
