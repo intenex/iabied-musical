@@ -127,6 +127,25 @@ const lin = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace)
 const R = (live: number, rough: number, medium: Medium, o: Partial<RegionLook> = {}): RegionLook => ({ live, film: 0.5, rough, medium, ...o });
 /** skin tones (sRGB): a world crowd */
 export const SKIN = [0xf0cdb4, 0xe2b898, 0xd8a47c, 0xc08a60, 0xa06a46, 0x7e4e32, 0x5a3422];
+/**
+ * THE LAUGH (round 3, mv-talk): a figure laughs in "ha"s, each a quick eased catch (the first `catch` of its cycle)
+ * and a slower eased release, the rate drifting between `rate` ± `rateVar` ha a second, the bursts swelling and fading
+ * on a slow drift (`burstHz`, down to `burstMin`) and every figure on its own phase, so neighbours never laugh in
+ * unison; each "ha" nods the head `nod` rad and pumps the body `lean` rad. (r2: one constant 4.6 Hz sine bobbed every
+ * laughing figure's head and body, a buzz: the user's "the people talking look really unnatural".)
+ */
+export const LAUGH_HA = { rate: 4.0, rateVar: 0.7, rateHz: 0.37, catch: 0.4, burstHz: 0.55, burstMin: 0.45, nod: 0.03, lean: 0.035 };
+/** 0..1: the laugh's "ha" at t (pure in t) */
+function haAt(t: number, seed: number) {
+  const L = LAUGH_HA;
+  const w = 2 * Math.PI * L.rateHz;
+  const ph = L.rate * t + (L.rateVar / w) * Math.sin(w * t + seed * 5.1) + seed * 0.37;
+  const f = ph - Math.floor(ph);
+  const ha = f < L.catch ? sstep(0, L.catch, f) : 1 - sstep(L.catch, 1, f);
+  const burst = L.burstMin + (1 - L.burstMin) * (0.5 + 0.5 * Math.sin(2 * Math.PI * L.burstHz * t + seed * 3.3));
+  return ha * burst;
+}
+
 export const HAIR = { black: 0x100c0a, dark: 0x24170e, brown: 0x3e2818, auburn: 0x5e2a16, fair: 0xb08c58, grey: 0x9a948a, white: 0xcfcac2 };
 /** the swatches people wear */
 export const WEAR = {
@@ -1030,17 +1049,17 @@ export class SdPerson {
     const laugh = pose.laugh ?? 0;
     const talk = pose.talk ?? 0;
     const turn = pose.turn ?? 0;
-    const shake = laugh * (Math.sin((t + seed) * Math.PI * 2 * 4.6) * 0.5 + 0.5);
+    const shake = laugh * haAt(t, seed);
     const base = {
       pos: pose.pos,
       yaw: pose.yaw,
       scale: pose.scale,
       sit: pose.sit ?? 0,
       walk: pose.walk,
-      lean: (pose.lean ?? 0) + laugh * (-0.06 + shake * 0.05),
+      lean: (pose.lean ?? 0) + laugh * (-0.06 + shake * LAUGH_HA.lean),
       sway: pose.sway ?? 0,
       twist: turn * 0.9 + talk * 0.35,
-      nod: (pose.nod ?? 0) - laugh * 0.28 + shake * 0.05 * laugh,
+      nod: (pose.nod ?? 0) - laugh * 0.28 + shake * LAUGH_HA.nod * laugh,
       tilt: (pose.tilt ?? 0) + laugh * 0.08,
       turn: turn * 0.8 + talk * 0.5,
       look: pose.look,
