@@ -15,7 +15,9 @@ export function familyFaceSculpt(child: boolean) {
   const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
   const mouthWidth = child ? .080 : .078, eyeWidth = child ? .062 : .064;
   const eyeX = .108, eyeY = .030, eyeRadius = child ? .150 : .170;
-  const top = child ? .048 : .040, bottom = child ? .031 : .027, rimClearance = .0002;
+  // Seat the aperture 0.4mm inside the analytic sphere so the retained globe's
+  // finite triangles overlap the skin margin even at near-tangent views.
+  const top = child ? .048 : .040, bottom = child ? .031 : .027, rimClearance = -.0004;
   const shape = (value: number, knots: readonly (readonly [number, number])[]) => {
     const t = clamp(value, knots[0][0], knots[knots.length - 1][0]);
     let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++;
@@ -160,8 +162,9 @@ export function familyFaceSculpt(child: boolean) {
     const openTop = top * e.lids - cheek, openBottom = bottom * e.lids - cheek * .35;
     const y = eyeY + (upper ? openTop - e.blink * (openTop + openBottom) : -openBottom + e.blink * .003) * arch;
     const point = deform(x, y, globeSurface(x, y, side) + rimClearance);
-    // At closure the upper lid travels over a retained spherical cornea.
-    point[2] = Math.max(point[2], globeSurface(point[0], point[1], side) + rimClearance);
+    // The moving margin stays seated on the retained globe. Keeping the old
+    // forward Z after a brow lift left an air gap visible in oblique turns.
+    point[2] = globeSurface(point[0], point[1], side) + rimClearance;
     return point;
   };
   const mouthBindings = new Map<number, ReturnType<typeof bind>>();

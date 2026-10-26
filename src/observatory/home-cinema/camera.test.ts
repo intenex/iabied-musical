@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { HOME_SHOTS, homeShot } from './camera.ts';
+import { createHomeFamily } from './family.ts';
+import { settledFamilyPerformanceTime } from './family-performance-model.ts';
+
+const numbers = (value: unknown): number[] => typeof value === 'number' ? [value]
+  : Array.isArray(value) ? value.flatMap(numbers)
+    : value && typeof value === 'object' ? Object.values(value).flatMap(numbers) : [];
+const distance = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((value, index) => value - b[index]));
+
+test('camera inputs resolve to finite independent poses without mutating authored shots', () => {
+  for (const bad of [NaN, Infinity, -Infinity, -100]) {
+    assert.ok(numbers(homeShot(bad, bad)).every(Number.isFinite));
+    assert.deepEqual(homeShot(0, bad), homeShot(0, 0));
+  }
+  assert.deepEqual(homeShot(100, 0), homeShot(4, 0));
+  const frame = homeShot(0, 0); frame.eye[0] = 999; frame.focus[0] = 999;
+  assert.equal(homeShot(0, 0).eye[0], HOME_SHOTS[0].eye[0]);
+  assert.equal(homeShot(0, 0).focus[0], HOME_SHOTS[0].focus[0]);
+});
+
+test('each camera phrase is continuous, finite and settles before the secondary acting', () => {
+  for (let chapter = 0; chapter < 5; chapter++) {
+    let previous = numbers(homeShot(chapter, 0));
+    for (let step = 1; step <= 600; step++) {
+      const current = homeShot(chapter, step / 100), values = numbers(current);
+      assert.ok(values.every(Number.isFinite));
+      assert.ok(current.lens >= 30 && current.lens <= 40);
+      assert.ok(Math.max(...values.map((value, index) => Math.abs(value - previous[index]))) < .025, `no camera snap in chapter ${chapter} at ${step / 100}`);
+      previous = values;
+    }
+    assert.deepEqual(homeShot(chapter, 5.2), homeShot(chapter, 1000));
+    const first = homeShot(chapter, 0), held = homeShot(chapter, 5.2);
+    assert.ok(distance(first.eye, held.eye) > .15 || Math.abs(first.lens - held.lens) >= 1.5, 'a camera phrase has a readable finite progression');
+  }
+});
+
+test('camera attention follows drawing, usefulness, recognition, physical contact and absence', () => {
+  assert.deepEqual(homeShot(0, 1.65), homeShot(0, 0), 'the first drawing stroke completes before the approach');
+  assert.ok(homeShot(0, 4.8).lens < homeShot(0, 0).lens - 2);
+  assert.ok(homeShot(1, 2.1).eye[2] > homeShot(1, 0).eye[2] + .25, 'usefulness gets an actual outside reveal');
+  assert.ok(homeShot(1, 2.1).focus[2] < -1);
+  assert.deepEqual(homeShot(1, 4.2).eye, homeShot(1, 2.1).eye, 'the reveal stops while attention returns to the people');
+  assert.ok(homeShot(1, 4.2).focus[2] > .5);
+  assert.deepEqual(homeShot(2, 1.4).eye, homeShot(2, 0).eye, 'recognition leads the protective camera approach');
+  assert.ok(homeShot(2, 4.8).lens < homeShot(2, 1.4).lens - 2);
+  assert.deepEqual(homeShot(3, .65), homeShot(3, 0));
+  assert.equal(homeShot(3, 1.85).focus[2], homeShot(3, 0).focus[2], 'the physical tap retains camera attention through contact');
+  assert.ok(homeShot(3, 3.4).focus[1] > homeShot(3, 1.85).focus[1] + .4);
+  assert.ok(homeShot(4, 3.8).target[2] > homeShot(4, 0).target[2]);
+  assert.ok(homeShot(4, 3.8).focus[1] < 1.3, 'the empty places leave the drawing as the foreground subject');
+});
+
+test('settled human chapter offsets select the final camera and cannot replay an approach on resume', () => {
+  // The renderer must use elapsed + its retained familyPerformanceOffset for
+  // both camera and family. This verifies the camera side of that contract;
+  // it does not exercise the renderer's actual selection lifecycle.
+  for (let chapter = 0; chapter < 4; chapter++) {
+    const offset = settledFamilyPerformanceTime(chapter), selected = homeShot(chapter, offset);
+    assert.deepEqual(homeShot(chapter, offset + .001), selected);
+    assert.deepEqual(homeShot(chapter, offset + 10), selected);
+    assert.notDeepEqual(homeShot(chapter, 0), selected);
+  }
+});
+
+function makeFamily() {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  try { return createHomeFamily(); }
+  finally { if (old) Object.defineProperty(globalThis, 'document', old); else Reflect.deleteProperty(globalThis, 'document'); }
+}
+
+function dispose(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
+  root.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      materials.add(material);
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value);
+    }
+  });
+  geometries.forEach(value => value.dispose()); materials.forEach(value => value.dispose()); textures.forEach(value => value.dispose());
+}
+
+function camera(chapter: number, elapsed: number, aspect: number) {
+  const shot = homeShot(chapter, elapsed), result = new THREE.PerspectiveCamera(shot.lens, aspect, .1, 100);
+  result.position.set(...shot.eye); result.lookAt(...shot.target); result.updateMatrixWorld();
+  return result;
+}
+
+test('real family face, drawing, receiving-hand and tablet landmarks survive both delivered aspect ratios', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  const picture = [new THREE.Vector3(-.01, 1.22, 1.55), new THREE.Vector3(.20, 1.22, 1.60),
+    // The finite second heart mark at 6.6–7.4s stays on this upper paper zone.
+    ...[.314, .364].flatMap(x => [1.621, 1.666].map(z => new THREE.Vector3(x, 1.213, z)))];
+  for (let chapter = 0; chapter < 4; chapter++) for (const elapsed of [0, 1.3, 2.6, 4.8, 12]) for (const requested of (chapter === 3 ? [false, true] : [false])) {
+    family.update({ chapter, elapsed, time: elapsed, settle: 1, motion: true, stopRequested: requested, requestElapsed: requested ? Math.min(4, elapsed) : 0 });
+    family.group.updateMatrixWorld(true);
+    const landmarks: { name: string; point: THREE.Vector3 }[] = picture.map((point, index) => ({ name: `drawing family/heart ${index}`, point }));
+    for (const person of ['Parent', 'Child']) {
+      const face = family.group.getObjectByName(`${person} · face and eye line`)!;
+      const facePoints: readonly (readonly [number, number, number])[] = [[-.11, .03, .23], [.11, .03, .23], [0, -.25, .15],
+        person === 'Parent' ? [-.063, .425, -.138] : [0, .30, .10]];
+      for (const point of facePoints) {
+        landmarks.push({ name: `${person} face silhouette`, point: face.localToWorld(new THREE.Vector3(...point)) });
+      }
+    }
+    if (chapter >= 1) landmarks.push({ name: 'tablet tap target', point: family.group.getObjectByName('Stop request square · physical tap target')!.getWorldPosition(new THREE.Vector3()) });
+    if (chapter >= 2) landmarks.push({ name: 'receiving palm', point: family.group.getObjectByName('Parent · protective right hand')!.getObjectByName('Sculpted palm')!.getWorldPosition(new THREE.Vector3()) });
+    for (const aspect of [691.421875 / 416.8828125, 356 / 296.6640625]) {
+      const view = camera(chapter, elapsed, aspect);
+      for (const { name, point } of landmarks) {
+        const projected = point.clone().project(view);
+        assert.ok(Math.abs(projected.x) < .98 && Math.abs(projected.y) < .98 && projected.z > -1 && projected.z < 1,
+          `${name} remains framed: chapter ${chapter}, t=${elapsed}, aspect=${aspect}, x=${projected.x}, y=${projected.y}`);
+      }
+    }
+  }
+});
+
+test('camera evaluated at settled family offsets enlarges eye lines over QA110 initial-camera fixtures', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  // Fixed QA110 paused-camera fixtures, independent of the new authored path.
+  const previous = [
+    { chapter: 0, eye: [.55, 2.43, 4.22], target: [-.12, 1.67, .65], lens: 37 },
+    { chapter: 2, eye: [.50, 2.45, 4.30], target: [-.10, 1.65, .60], lens: 37 },
+    { chapter: 3, eye: [.42, 2.48, 4.15], target: [-.10, 1.65, .72], lens: 38 },
+  ];
+  for (const before of previous) {
+    const offset = settledFamilyPerformanceTime(before.chapter);
+    family.update({ chapter: before.chapter, elapsed: offset, time: offset, settle: 1, motion: false, stopRequested: false, requestElapsed: 0 });
+    family.group.updateMatrixWorld(true);
+    const aspect = 356 / 296.6640625, old = new THREE.PerspectiveCamera(before.lens, aspect, .1, 100);
+    old.position.set(before.eye[0], before.eye[1], before.eye[2]); old.lookAt(before.target[0], before.target[1], before.target[2]); old.updateMatrixWorld();
+    const current = camera(before.chapter, offset, aspect);
+    for (const person of ['Parent', 'Child']) {
+      const face = family.group.getObjectByName(`${person} · face and eye line`)!;
+      const a = face.localToWorld(new THREE.Vector3(-.105, .03, .23)), b = face.localToWorld(new THREE.Vector3(.105, .03, .23));
+      const span = (view: THREE.PerspectiveCamera) => {
+        const left = a.clone().project(view), right = b.clone().project(view);
+        return Math.hypot(left.x - right.x, left.y - right.y);
+      };
+      assert.ok(span(current) / span(old) > 1.15, `${person} eye line is at least 15% larger in chapter ${before.chapter}; this is framing math, not a rendered-detail claim`);
+    }
+  }
+});

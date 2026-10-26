@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { familyPerformance, settledFamilyPerformanceTime, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
+import { familyPerformance, sampleFamilyDrawingMark, settledFamilyPerformanceTime, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 
 function pose(chapter: number, elapsed: number, options: Partial<FamilyPerformanceFrame> = {}) {
   return familyPerformance({ chapter, elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0, ...options });
@@ -325,7 +325,7 @@ test('the unanswered request has a controlled reaction then returns attention to
 
 test('pausing, resizing and resuming preserve the exact performance, including at zero', () => {
   for (let chapter = 0; chapter < 5; chapter++) {
-    for (const elapsed of [0, .45, 1.7, 3.2, 5.9]) {
+    for (const elapsed of [0, .45, 1.7, 3.2, 5.9, 6.9, 7.9, 9.2, 12.3, 20, 35, 60, 120.25]) {
       const current = pose(chapter, elapsed, { stopRequested: chapter === 3, requestElapsed: 1.2 });
       const paused = pose(chapter, elapsed, { motion: false, stopRequested: chapter === 3, requestElapsed: 1.2 });
       assert.deepEqual(paused, current);
@@ -369,7 +369,7 @@ test('coordinated face shapes cross chapter and arbitrarily timed request seams 
   }
 });
 
-test('every phrase is finite, bounded, continuous and settles without restarting its gestures', () => {
+test('primary gestures stay finite while bounded natural continuations remain continuous', () => {
   for (let chapter = 0; chapter < 5; chapter++) {
     for (const requested of [false, true]) {
       let previous = pose(chapter, 0, { stopRequested: requested });
@@ -395,12 +395,13 @@ test('every phrase is finite, bounded, continuous and settles without restarting
       }
       const a = pose(chapter, 14, { stopRequested: requested, requestElapsed: 8 });
       const b = pose(chapter, 1000, { stopRequested: requested, requestElapsed: 994 });
-      assert.deepEqual({ ...a.parent, blink: 0 }, { ...b.parent, blink: 0 });
-      assert.deepEqual({ ...a.child, blink: 0 }, { ...b.child, blink: 0 });
-      assert.deepEqual(a.parentBody, b.parentBody);
-      assert.deepEqual(a.childBody, b.childBody);
-      assert.ok(Math.abs(a.breath) <= .0007);
-      assert.ok(Math.abs(b.breath) <= .0007);
+      for (const held of [a, b]) {
+        assert.ok(Math.abs(held.breath) <= .0055 && Math.abs(held.childBreath) <= .0040);
+        for (const face of [held.parent, held.child]) {
+          assert.ok(Math.abs(face.head[0]) < .5 && Math.abs(face.head[1]) < 1.1 && Math.abs(face.head[2]) < .5);
+        }
+        for (const body of [held.parentBody, held.childBody]) assert.ok([...body.waist, ...body.chest].every(angle => Math.abs(angle) < .5));
+      }
       assert.equal(a.drawingX, b.drawingX);
       assert.equal(a.drawingZ, b.drawingZ);
       assert.equal(a.closeness, b.closeness);
@@ -414,40 +415,103 @@ test('every phrase is finite, bounded, continuous and settles without restarting
   }
 });
 
-test('the living hold breathes quietly and blinks sparsely without moving heads, gaze or contacts', () => {
+test('long holds carry distinct attention, natural blink cadence and independently phased visible breath without replaying contacts', () => {
   for (let chapter = 0; chapter < 4; chapter++) {
-    const settled = pose(chapter, 7);
+    const settled = pose(chapter, 7.5), parentHeads: number[][] = [], childHeads: number[][] = [], parentBodies: number[][] = [], childBodies: number[][] = [];
     let parentBlinks = 0, childBlinks = 0, lastParentBlink = false, lastChildBlink = false;
-    let smallestBreath = 0, largestBreath = 0;
-    for (let step = 700; step < 6700; step++) {
+    let smallestBreath = 0, largestBreath = 0, smallestChildBreath = 0, largestChildBreath = 0;
+    let correlation = 0, parentEnergy = 0, childEnergy = 0;
+    for (let step = 750; step < 6750; step++) {
       const current = pose(chapter, step / 100);
-      assert.deepEqual(current.parent.head, settled.parent.head);
-      assert.deepEqual(current.child.head, settled.child.head);
-      assert.deepEqual(current.parent.gaze, settled.parent.gaze);
-      assert.deepEqual(current.child.gaze, settled.child.gaze);
-      assert.deepEqual(deformation(current.parent), deformation(settled.parent));
-      assert.deepEqual(deformation(current.child), deformation(settled.child));
-      assert.deepEqual(current.parentBody, settled.parentBody);
-      assert.deepEqual(current.childBody, settled.childBody);
-      assert.equal(current.drawingX, settled.drawingX);
+      if (step % 25 === 0) {
+        parentHeads.push(current.parent.head); childHeads.push(current.child.head);
+        parentBodies.push([...current.parentBody.waist, ...current.parentBody.chest]); childBodies.push([...current.childBody.waist, ...current.childBody.chest]);
+      }
+      assert.equal(current.drawingX, settled.drawingX, 'a completed closed mark never replays its pencil action');
       assert.equal(current.drawingZ, settled.drawingZ);
-      assert.equal(current.closeness, settled.closeness);
-      assert.equal(current.parentOffer, settled.parentOffer);
-      assert.equal(current.childReceive, settled.childReceive);
-      assert.equal(current.comfortSettle, settled.comfortSettle);
-      assert.equal(current.reach, settled.reach);
+      for (const key of ['closeness', 'parentOffer', 'childReceive', 'comfortSettle', 'reach'] as const) assert.equal(current[key], settled[key]);
       const parentBlink = current.parent.blink > .2, childBlink = current.child.blink > .2;
-      assert.ok(!(parentBlink && childBlink));
+      assert.ok(!(parentBlink && childBlink), 'authored ongoing blinks remain staggered');
       if (parentBlink && !lastParentBlink) parentBlinks++;
       if (childBlink && !lastChildBlink) childBlinks++;
       lastParentBlink = parentBlink; lastChildBlink = childBlink;
-      smallestBreath = Math.min(smallestBreath, current.breath);
-      largestBreath = Math.max(largestBreath, current.breath);
+      smallestBreath = Math.min(smallestBreath, current.breath); largestBreath = Math.max(largestBreath, current.breath);
+      smallestChildBreath = Math.min(smallestChildBreath, current.childBreath); largestChildBreath = Math.max(largestChildBreath, current.childBreath);
+      correlation += current.breath * current.childBreath; parentEnergy += current.breath ** 2; childEnergy += current.childBreath ** 2;
     }
-    assert.ok(parentBlinks >= 5 && parentBlinks <= 7);
-    assert.ok(childBlinks >= 5 && childBlinks <= 7);
-    assert.ok(smallestBreath < -.0006 && largestBreath > .0006);
-    assert.ok(difference(pose(chapter, 6.5 - .000001), pose(chapter, 6.5 + .000001)) < .0001);
+    const span = (samples: number[][]) => Math.max(...samples[0].map((_, i) => Math.max(...samples.map(sample => sample[i])) - Math.min(...samples.map(sample => sample[i]))));
+    assert.ok(span(parentHeads) > .06 && span(childHeads) > .06, 'both people have visible, distinct late head attention');
+    assert.ok(span(parentBodies) > .012 && span(childBodies) > .012, 'attention recruits the torso instead of only blinking');
+    assert.ok(parentBlinks >= 11 && parentBlinks <= 17 && childBlinks >= 11 && childBlinks <= 17);
+    assert.ok(smallestBreath < -.0052 && largestBreath > .0052);
+    assert.ok(smallestChildBreath < -.0038 && largestChildBreath > .0038);
+    assert.ok(Math.abs(correlation / Math.sqrt(parentEnergy * childEnergy)) < .65, 'breaths are not synchronized scaled copies');
+  }
+});
+
+test('default tour cuts return to the next chapter entry and the later drawing mark persists', () => {
+  for (const [chapter, end] of [[0, 8], [1, 8], [2, 10]]) {
+    const beforeCut = pose(chapter, end), next = pose(chapter + 1, 0);
+    assert.deepEqual(beforeCut.parent, next.parent); assert.deepEqual(beforeCut.child, next.child);
+    assert.deepEqual(beforeCut.parentBody, next.parentBody); assert.deepEqual(beforeCut.childBody, next.childBody);
+    assert.ok(Math.abs(beforeCut.breath - next.breath) < 1e-10 && Math.abs(beforeCut.childBreath - next.childBreath) < 1e-10);
+    assert.equal(beforeCut.drawingMark, 1); assert.equal(next.drawingMark, 1);
+    assert.equal(beforeCut.drawingX, next.drawingX); assert.equal(beforeCut.drawingZ, next.drawingZ);
+  }
+  const beforeMark = pose(0, 6.59), during = pose(0, 7), finished = pose(0, 7.4);
+  assert.equal(beforeMark.drawingMark, 0); assert.ok(during.drawingMark > .4 && during.drawingMark < .6); assert.equal(finished.drawingMark, 1);
+  assert.ok(Math.hypot(during.drawingX - beforeMark.drawingX, during.drawingZ - beforeMark.drawingZ) > .018);
+  assert.deepEqual(sampleFamilyDrawingMark(0), sampleFamilyDrawingMark(1));
+  for (let chapter = 1; chapter < 5; chapter++) assert.equal(pose(chapter, 0).drawingMark, 1, 'the added mark survives later scenes and the absence cut');
+});
+
+test('later shelter and response thoughts change the head and torso in a causal look-up, answer and chosen rest', () => {
+  const roll = (body: ReturnType<typeof pose>['childBody']) => body.waist[2] + body.chest[2];
+  const held = pose(2, 5.5), parentMakesRoom = pose(2, 6.3), meetsParent = pose(2, 6.95), settles = pose(2, 8.4);
+  assert.deepEqual(parentMakesRoom.child.head, held.child.head, 'the adult makes room before the child uncurls');
+  assert.ok(roll(parentMakesRoom.parentBody) > roll(held.parentBody) + .035);
+  assert.ok(meetsParent.child.head[0] < held.child.head[0] - .20 && meetsParent.child.head[1] < held.child.head[1] - .15);
+  assert.ok(meetsParent.child.head[2] < held.child.head[2] - .10, 'looking up changes the whole head silhouette');
+  assert.ok(settles.child.head[0] > meetsParent.child.head[0] + .25);
+  assert.ok(roll(settles.childBody) > roll(meetsParent.childBody) + .06, 'the later tuck belongs to the child rather than a replayed arm gesture');
+  for (const current of [held, parentMakesRoom, meetsParent, settles]) {
+    assert.equal(current.parentOffer, 1); assert.equal(current.childReceive, 1); assert.equal(current.comfortSettle, 1);
+  }
+  const clickAt = 24, waiting = pose(3, clickAt + 3.8, { stopRequested: true, requestElapsed: 3.8 });
+  const responseLooksUp = pose(3, clickAt + 5.7, { stopRequested: true, requestElapsed: 5.7 });
+  const responseRests = pose(3, clickAt + 10, { stopRequested: true, requestElapsed: 10 });
+  assert.ok(responseLooksUp.child.head[0] < waiting.child.head[0] - .20 && responseLooksUp.child.head[1] < waiting.child.head[1] - .15);
+  assert.ok(responseRests.child.head[0] < waiting.child.head[0] - .10, 'the response leaves a higher supported rest than the unanswered pose');
+  assert.ok(roll(responseRests.childBody) > roll(waiting.childBody) + .03);
+  const manualOpening = pose(0, 10.3), beforeExplanation = pose(0, 8.9);
+  assert.ok(manualOpening.child.head[1] < beforeExplanation.child.head[1] - .18);
+  assert.ok(manualOpening.childBody.chest[1] < beforeExplanation.childBody.chest[1] - .04);
+});
+
+test('late clicks retire the current moving performance continuously and the response gives a later chosen release', () => {
+  for (const clickAt of [20.1, 22.8, 31.7, 44.3, 59.8, 120.6]) {
+    const before = pose(3, clickAt), clicked = pose(3, clickAt, { stopRequested: true });
+    assert.deepEqual(clicked, { ...before, response: 0 });
+    const after = pose(3, clickAt + .000001, { stopRequested: true, requestElapsed: .000001 });
+    for (const key of ['parent', 'child', 'parentBody', 'childBody', 'breath', 'childBreath'] as const) assert.ok(difference(after[key], clicked[key]) < .0001, 'a late reaction cannot jump back to static STOP');
+    const replayed = pose(3, clickAt + 12.75, { stopRequested: true, requestElapsed: 12.75 });
+    pose(3, .2); assert.deepEqual(pose(3, clickAt + 12.75, { stopRequested: true, requestElapsed: 12.75 }), replayed);
+  }
+  const clickAt = 24, reaction = pose(3, clickAt + 1, { stopRequested: true, requestElapsed: 1 });
+  const adultHeld = pose(3, clickAt + 3.8, { stopRequested: true, requestElapsed: 3.8 });
+  const adultRelease = pose(3, clickAt + 5.1, { stopRequested: true, requestElapsed: 5.1 });
+  const childRelease = pose(3, clickAt + 7.4, { stopRequested: true, requestElapsed: 7.4 });
+  assert.ok(adultRelease.parent.lipPress < adultHeld.parent.lipPress - .15);
+  assert.ok(childRelease.child.lipPress < reaction.child.lipPress - .25);
+  assert.ok(childRelease.child.worry > .5 && childRelease.child.worry < reaction.child.worry - .15);
+  assert.ok(childRelease.child.worry > childRelease.parent.worry);
+});
+
+test('very long finite clocks remain bounded without overflowing periodic phases', () => {
+  for (const elapsed of [1e12, 1e308, Number.MAX_VALUE]) for (let chapter = 0; chapter < 5; chapter++) {
+    const current = pose(chapter, elapsed, { stopRequested: chapter === 3, requestElapsed: elapsed });
+    assert.ok(values(current).every(Number.isFinite));
+    assert.deepEqual(pose(chapter, elapsed, { stopRequested: chapter === 3, requestElapsed: elapsed, motion: false }), current);
   }
 });
 

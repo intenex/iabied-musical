@@ -352,11 +352,165 @@ function sample(keys: readonly FaceKey[], expression: readonly ExpressionKey[], 
     ...sampleExpression(expression, time),
   };
 }
+
+type ActingDelta = Partial<Omit<FacePerformance, 'blink'>> & { waist?: [number, number, number]; chest?: [number, number, number] };
+type ActingBeat = { actor: 'parent' | 'child'; time: readonly [number, number, number, number]; delta: ActingDelta; eyeLead?: number; bodyLag?: number };
+type ActingStage = 'opening' | 'useful' | 'shelter' | 'waiting' | 'response';
+const pulse = (t: number, [start, arrive, release, end]: readonly [number, number, number, number]) => between(t, start, arrive) * (1 - between(t, release, end));
+
+// These are additional thoughts, not a restart of the invitation, embrace or
+// tablet press. The default 8/8/10-second cuts land on zero offsets. A visitor
+// who stays gets the later exchange rather than an indefinitely held mask.
+const ACTING_BEATS: Record<ActingStage, readonly ActingBeat[]> = {
+  opening: [
+    // The parent first notices the drawing again. The child follows that look,
+    // finishes one little heart, and only then looks up to receive approval.
+    { actor: 'parent', time: [5.75, 6.10, 6.65, 7.25], delta: { head: [.125, -.27, .035], gaze: [-.017, -.010], waist: [.025, -.015, .008], chest: [.035, -.025, .010], smile: -.12, aperture: .015, cheekRaise: -.10, browOuter: [.10, .15] } },
+    { actor: 'child', time: [6.15, 6.50, 7.35, 7.95], delta: { head: [.215, .39, -.04], gaze: [.008, -.015], waist: [.035, .015, -.010], chest: [.045, .025, -.015], smile: -.19, aperture: -.07, jawOpen: -.07, cheekRaise: -.19, lipPress: .15, mouthCorners: [-.17, -.15] } },
+    { actor: 'parent', time: [7.20, 7.42, 7.65, 8], delta: { head: [.015, .025, -.035], gaze: [.004, .005], aperture: .075, jawOpen: .075, cheekRaise: .10, mouthCorners: [.10, .08], browOuter: [.08, .04] } },
+    { actor: 'child', time: [7.50, 7.68, 7.82, 8], eyeLead: .18, delta: { head: [-.025, -.035, .025], gaze: [-.005, .004], smile: .13, aperture: .09, jawOpen: .10, cheekRaise: .14, mouthCorners: [.12, .10], browOuter: [.13, .15], lids: .04 } },
+    // A longer stay has a child-led explanation and a later, quiet answer.
+    { actor: 'child', time: [9.10, 9.75, 10.65, 12.15], delta: { head: [-.115, -.19, -.07], gaze: [-.007, .004], waist: [-.025, -.035, -.018], chest: [-.035, -.045, -.020], aperture: .09, jawOpen: .10, smile: .07, cheekRaise: .11, mouthCorners: [.10, .07], browOuter: [.14, .05] } },
+    { actor: 'parent', time: [9.65, 10.35, 11.55, 13.10], delta: { head: [-.085, .13, -.07], gaze: [.005, .003], waist: [-.025, .020, -.018], chest: [-.030, .030, -.020], cheekRaise: .06, mouthCorners: [.04, .07], browOuter: [.05, .12], lids: .035 } },
+    { actor: 'parent', time: [12.10, 12.70, 13.30, 14.80], delta: { head: [.10, .085, -.045], gaze: [.003, .002], waist: [.015, .010, .010], chest: [.020, .015, .012], aperture: .075, jawOpen: .085, cheekRaise: .09, mouthCorners: [.08, .10] } },
+    { actor: 'child', time: [12.70, 13.35, 14.20, 15.50], delta: { head: [-.085, -.12, .055], gaze: [-.004, .003], waist: [-.018, -.015, .010], chest: [-.020, -.020, .012], aperture: -.045, jawOpen: -.045, cheekRaise: .08, browInner: [.04, .07], lids: -.02 } },
+  ],
+  useful: [
+    { actor: 'child', time: [5.10, 5.65, 6.15, 7.25], delta: { head: [-.035, -.12, .035], gaze: [.009, .006], waist: [.018, -.010, .012], chest: [.025, -.012, .016], aperture: .12, jawOpen: .14, cheekRaise: .08, browOuter: [.16, .06], lids: .05 } },
+    { actor: 'parent', time: [5.65, 6.15, 6.75, 8], delta: { head: [.035, -.08, -.035], gaze: [-.009, .006], waist: [.015, -.010, -.012], chest: [.020, -.015, -.015], aperture: .075, jawOpen: .09, cheekRaise: .09, mouthCorners: [.08, .06], browOuter: [.06, .12] } },
+    { actor: 'parent', time: [9.25, 9.95, 10.75, 12.05], delta: { head: [.14, -.21, .025], gaze: [-.018, -.010], waist: [.025, -.012, .010], chest: [.03, -.020, .010], aperture: .025, jawOpen: .035, browOuter: [.13, .17] } },
+    { actor: 'child', time: [9.85, 10.50, 11.15, 12.60], delta: { head: [.12, .24, -.025], gaze: [.012, -.014], waist: [.028, .012, -.010], chest: [.035, .015, -.010], aperture: -.03, jawOpen: -.03, lipPress: .10, browOuter: [.10, .14] } },
+    { actor: 'parent', time: [12.45, 13.15, 14.15, 15.65], delta: { head: [-.05, .07, -.015], gaze: [.008, .008], aperture: .035, jawOpen: .045, lids: .06, browInner: [.07, .06], browOuter: [.10, .08] } },
+    { actor: 'child', time: [13.00, 13.65, 14.65, 16.15], delta: { head: [-.05, -.09, .015], gaze: [-.006, .005], aperture: .065, jawOpen: .075, lids: .055, browOuter: [.11, .07] } },
+  ],
+  shelter: [
+    // The parent makes room before the child's later chosen nestle. Their
+    // torso rolls share a direction, avoiding a new head-to-head collision.
+    { actor: 'parent', time: [5.75, 6.35, 7.15, 8.35], delta: { head: [.09, .075, -.075], gaze: [.004, -.005], waist: [.008, .005, .026], chest: [.012, .005, .024], worry: -.035, aperture: .035, jawOpen: .035, cheekRaise: .08, lipPress: -.12, mouthCorners: [.08, .07], browInner: [-.06, -.05] } },
+    // The child uncurls to find the parent's face before choosing the tuck.
+    // It is a different head silhouette, not just a softer version of a frown.
+    { actor: 'child', time: [6.30, 6.80, 7.10, 7.70], delta: { head: [-.22, -.17, -.12], gaze: [-.004, .007], waist: [-.022, -.008, -.018], chest: [-.030, -.010, -.014], worry: .04, lipPress: .04, browInner: [.06, .05], browOuter: [.07, .05], lids: .055 } },
+    { actor: 'child', time: [7.35, 8.00, 8.65, 10], delta: { head: [.085, -.045, .085], gaze: [-.004, .003], waist: [.012, -.004, .026], chest: [.018, -.005, .022], worry: -.065, lipPress: -.13, cheekRaise: .065, mouthCorners: [.11, .10], browInner: [-.09, -.08], browOuter: [.05, .05], lids: -.015 } },
+    { actor: 'parent', time: [7.70, 8.30, 9.05, 10], delta: { head: [.065, .055, -.065], gaze: [.003, -.003], waist: [-.010, 0, .032], chest: [-.006, 0, .028], worry: -.025, cheekRaise: .045, lipPress: -.06, mouthCorners: [.04, .04] } },
+    { actor: 'parent', time: [11.30, 12.05, 12.75, 14.10], delta: { head: [-.07, -.12, .020], gaze: [.008, .009], waist: [-.010, -.006, .008], chest: [-.015, -.010, .008], worry: .045, lids: .07, browOuter: [.09, .07] } },
+    { actor: 'child', time: [12.00, 12.75, 13.40, 14.80], delta: { head: [-.035, -.035, .015], gaze: [-.004, .006], worry: .025, browInner: [.04, .03], lids: .045 } },
+    { actor: 'parent', time: [14.05, 14.70, 15.30, 16.45], delta: { head: [.035, .035, -.025], gaze: [.004, -.004], aperture: .04, jawOpen: .045, worry: -.045, lipPress: -.12, cheekRaise: .07, mouthCorners: [.07, .06] } },
+  ],
+  waiting: [
+    { actor: 'parent', time: [6.35, 6.95, 7.40, 8.95], delta: { head: [-.12, .18, -.035], gaze: [.017, .016], waist: [-.012, .006, .010], chest: [-.018, .010, .010], worry: -.025, cheekRaise: .035, mouthCorners: [.035, .03], lids: .06 } },
+    { actor: 'child', time: [7.05, 7.55, 7.95, 9], delta: { head: [-.065, -.045, .015], gaze: [-.004, .012], waist: [.008, 0, .004], chest: [.010, 0, .005], worry: -.02, lipPress: -.06, browOuter: [.06, .03], lids: .04 } },
+    { actor: 'parent', time: [10.10, 10.80, 11.55, 12.95], delta: { head: [-.105, .15, -.035], gaze: [.015, .015], waist: [-.016, .005, .010], chest: [-.022, .008, .010], worry: -.035, lipPress: -.08, browInner: [-.04, -.03], lids: .06 } },
+    { actor: 'child', time: [10.85, 11.50, 12.15, 13.65], delta: { head: [-.055, -.035, .02], gaze: [-.004, .011], lipPress: -.065, browOuter: [.065, .035], lids: .035 } },
+    { actor: 'parent', time: [13.60, 14.20, 14.60, 15.75], delta: { head: [-.035, .035, -.025], gaze: [.007, .006], aperture: .025, jawOpen: .03, cheekRaise: .04, mouthCorners: [.035, .03] } },
+  ],
+  response: [
+    { actor: 'parent', time: [4.25, 5.00, 5.65, 6.75], delta: { head: [.085, .055, -.085], gaze: [.004, -.003], waist: [.010, .004, .025], chest: [.013, .004, .025], aperture: .08, jawOpen: .09, lipPress: -.15, cheekRaise: .12, mouthCorners: [.10, .09], browInner: [-.10, -.09] } },
+    { actor: 'child', time: [4.65, 5.35, 6.05, 6.90], delta: { head: [-.22, -.18, -.11], gaze: [-.004, .007], waist: [-.030, -.008, -.018], chest: [-.035, -.008, -.014], browInner: [.04, .03], browOuter: [.08, .06], lids: .06 } },
+    { actor: 'child', time: [6.40, 7.15, 7.70, 8.70], delta: { head: [.08, -.04, .085], gaze: [-.003, .003], waist: [.010, .004, .025], chest: [.015, .004, .020], lipPress: -.12, cheekRaise: .065, mouthCorners: [.08, .07], browInner: [-.08, -.07], lids: -.015 } },
+    { actor: 'parent', time: [6.50, 7.15, 8.00, 9.20], delta: { head: [.045, .035, -.065], gaze: [.004, -.003], waist: [-.015, 0, .035], chest: [-.010, 0, .030], cheekRaise: .045, mouthCorners: [.04, .04] } },
+    { actor: 'parent', time: [9.20, 9.85, 10.65, 12.10], delta: { head: [-.055, -.08, .015], gaze: [.007, .009], waist: [-.010, -.004, .006], chest: [-.014, -.006, .006], worry: .035, lids: .045, browOuter: [.06, .05] } },
+    { actor: 'child', time: [10.00, 10.60, 11.25, 12.65], delta: { head: [-.020, -.020, .018], gaze: [-.003, .005], browOuter: [.04, .07], lids: .035 } },
+  ],
+};
+
+function addActingDelta(face: FacePerformance, body: BodyPerformance, delta: ActingDelta, headWeight: number, gazeWeight = headWeight, bodyWeight = headWeight) {
+  for (let i = 0; i < 3; i++) {
+    if (delta.head) face.head[i] += delta.head[i] * headWeight;
+    if (delta.waist) body.waist[i] += delta.waist[i] * bodyWeight;
+    if (delta.chest) body.chest[i] += delta.chest[i] * bodyWeight;
+  }
+  for (let i = 0; i < 2; i++) {
+    if (delta.gaze) face.gaze[i] += delta.gaze[i] * gazeWeight;
+    for (const key of ['mouthCorners', 'browInner', 'browOuter'] as const) if (delta[key]) face[key][i] += delta[key][i] * headWeight;
+  }
+  for (const key of ['smile', 'worry', 'aperture', 'lids', 'jawOpen', 'cheekRaise', 'lipPress'] as const) if (delta[key] !== undefined) face[key] += delta[key] * headWeight;
+}
+
+function continueActing(stage: ActingStage, time: number, parent: FacePerformance, child: FacePerformance, parentBody: BodyPerformance, childBody: BodyPerformance) {
+  for (const beat of ACTING_BEATS[stage]) {
+    const lead = beat.eyeLead ?? .24, lag = beat.bodyLag ?? .14;
+    const [a, b, c, d] = beat.time, headWeight = pulse(time, beat.time);
+    const gazeWeight = pulse(time, [a - lead, b - lead, c - lead, d - lead]);
+    const bodyWeight = pulse(time, [a + lag, b + lag, Math.min(c + lag * .5, d - .05), d]);
+    if (headWeight === 0 && gazeWeight === 0 && bodyWeight === 0) continue;
+    const face = beat.actor === 'parent' ? parent : child, body = beat.actor === 'parent' ? parentBody : childBody;
+    addActingDelta(face, body, beat.delta, headWeight, gazeWeight, bodyWeight);
+  }
+  // After the finite reassurance the child is still concerned, but no longer
+  // braced in the original unanswered-request pose. The release is staggered.
+  if (stage === 'response') {
+    addActingDelta(parent, parentBody, { worry: -.14, smile: .10, cheekRaise: .11, lipPress: -.20, mouthCorners: [.12, .11], browInner: [-.16, -.14], browOuter: [.09, .08], lids: .055 }, between(time, 4.25, 6.25));
+    addActingDelta(child, childBody, { worry: -.10, smile: .10, cheekRaise: .10, lipPress: -.22, mouthCorners: [.10, .09], browInner: [-.16, -.15], browOuter: [.10, .09], lids: .02 }, between(time, 5.20, 7.45));
+    // The unanswered request has a physical consequence: after meeting the
+    // adult's eyes, the child rests higher against the same supported hand.
+    addActingDelta(parent, parentBody, { head: [.025, .045, -.045], waist: [0, .004, .020], chest: [.005, .005, .018] }, between(time, 7.70, 9.00));
+    addActingDelta(child, childBody, { head: [-.11, -.07, .045], waist: [-.022, 0, .020], chest: [-.028, 0, .015] }, between(time, 7.80, 9.30));
+  }
+  const quietStart = stage === 'response' ? 14 : 17;
+  if (time > quietStart) quietAttention(stage, time - quietStart, parent, child, parentBody, childBody);
+}
+
+function quietAttention(stage: ActingStage, time: number, parent: FacePerformance, child: FacePerformance, parentBody: BodyPerformance, childBody: BodyPerformance) {
+  // Four unequal, authored attention phrases occupy a minute. Nothing repeats
+  // the hand choreography or re-draws the heart. All offsets return smoothly
+  // to the current emotional state before the next different thought begins.
+  const durations = [13.7, 16.2, 14.9, 17.4], period = durations.reduce((a, b) => a + b, 0);
+  let local = time % period, thought = 0;
+  while (local >= durations[thought]) local -= durations[thought++];
+  const warm = stage === 'opening' || stage === 'useful', concern = !warm;
+  const parentFirst = thought % 2 === 0;
+  for (const actor of ['parent', 'child'] as const) {
+    const isParent = actor === 'parent', delay = isParent === parentFirst ? 0 : .72;
+    const face = isParent ? parent : child, body = isParent ? parentBody : childBody;
+    const weight = pulse(local, [1.00 + delay, 1.85 + delay, 3.35 + delay, 5.20 + delay]);
+    const eyes = pulse(local, [.68 + delay, 1.53 + delay, 3.03 + delay, 4.88 + delay]);
+    const paperThought = warm && (thought === 0 || thought === 3);
+    const outsideThought = concern && thought === 2;
+    const sign = isParent ? 1 : -1;
+    const delta: ActingDelta = paperThought
+      ? { head: [.085, -sign * .14, sign * .018], gaze: [-sign * .009, -.008], waist: [.012, -sign * .006, sign * .004], chest: [.016, -sign * .010, sign * .004], aperture: -.015, jawOpen: -.015, cheekRaise: -.04, browOuter: [.05, .08] }
+      : outsideThought
+        ? { head: [-.045, -sign * .09, sign * .012], gaze: [sign * .006, .007], waist: [-.007, 0, .004], chest: [-.010, 0, .004], worry: .025, lids: .035, browOuter: [.05, .04] }
+        : { head: [isParent ? .025 : -.015, sign * .035, isParent ? -.025 : .025], gaze: [sign * .004, isParent ? -.003 : .004], waist: [.005, 0, .004], chest: [.008, 0, .004], cheekRaise: warm ? .05 : .035, lipPress: -.04, mouthCorners: [warm ? .055 : .025, warm ? .045 : .020], browInner: [-.025, -.02], browOuter: [.04, .06] };
+    addActingDelta(face, body, delta, weight, eyes, pulse(local, [1.25 + delay, 2.10 + delay, 3.60 + delay, 5.45 + delay]));
+    // One brief answer belongs to the second participant, not a periodic jaw
+    // oscillation. A concerned child keeps a closed, softening mouth.
+    if (isParent !== parentFirst && (warm || isParent)) addActingDelta(face, body, { aperture: warm ? .055 : .025, jawOpen: warm ? .065 : .030 }, pulse(local, [3.55 + delay, 3.85 + delay, 4.10 + delay, 4.65 + delay]));
+  }
+}
+
+function mixFace(a: FacePerformance, b: FacePerformance, weight: number): FacePerformance {
+  const pair = (key: 'gaze' | 'mouthCorners' | 'browInner' | 'browOuter'): [number, number] => [mix(a[key][0], b[key][0], weight), mix(a[key][1], b[key][1], weight)];
+  return { head: [mix(a.head[0], b.head[0], weight), mix(a.head[1], b.head[1], weight), mix(a.head[2], b.head[2], weight)], gaze: pair('gaze'),
+    smile: mix(a.smile, b.smile, weight), worry: mix(a.worry, b.worry, weight), aperture: mix(a.aperture, b.aperture, weight), lids: mix(a.lids, b.lids, weight), blink: Math.max(a.blink, b.blink),
+    jawOpen: mix(a.jawOpen, b.jawOpen, weight), cheekRaise: mix(a.cheekRaise, b.cheekRaise, weight), lipPress: mix(a.lipPress, b.lipPress, weight), mouthCorners: pair('mouthCorners'), browInner: pair('browInner'), browOuter: pair('browOuter') };
+}
+
+function boundFace(face: FacePerformance) {
+  for (const key of ['smile', 'worry', 'aperture', 'blink', 'jawOpen', 'cheekRaise', 'lipPress'] as const) face[key] = clamp(face[key]);
+  face.lids = clamp(face.lids, .8, 1.1); face.gaze[0] = clamp(face.gaze[0], -.018, .018); face.gaze[1] = clamp(face.gaze[1], -.010, .010);
+  for (const key of ['mouthCorners', 'browInner', 'browOuter'] as const) for (let i = 0; i < 2; i++) face[key][i] = clamp(face[key][i], -1, 1);
+}
+
+/** The later heart is one closed mark, beginning and ending at the first stroke's tip. */
+export function sampleFamilyDrawingMark(progress: number): [number, number] {
+  const startX = .28 + Math.sin(1.65 * .95) * .034, startZ = 1.63 + Math.sin(1.65 * .95 * 2) * .021;
+  const path: readonly (readonly [number, number])[] = [[startX, startZ], [.322, 1.621], [.333, 1.624], [.339, 1.635], [.345, 1.625], [.356, 1.623], [.364, 1.632], [.363, 1.642], [.339, 1.666], [.315, 1.642], [startX, startZ]];
+  const p = clamp(finite(progress)), scaled = p * (path.length - 1), index = Math.min(path.length - 2, Math.floor(scaled)), t = scaled - index;
+  const a = path[Math.max(0, index - 1)], b = path[index], c = path[index + 1], d = path[Math.min(path.length - 1, index + 2)];
+  const coordinate = (axis: 0 | 1) => .5 * ((2 * b[axis]) + (-a[axis] + c[axis]) * t + (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t * t + (-a[axis] + 3 * b[axis] - 3 * c[axis] + d[axis]) * t * t * t);
+  return p === 0 || p === 1 ? [startX, startZ] : [coordinate(0), coordinate(1)];
+}
+
 function blink(time: number, at: number) {
   return between(time, at, at + .085) * (1 - between(time, at + .085, at + .245));
 }
-function heldBlink(time: number, first: number) {
-  return time < first ? 0 : blink((time - first) % 9.3, 0);
+function livingBlink(time: number, chapter: number, child: boolean) {
+  const first = 6.6 + chapter * .17;
+  if (time < first) return 0;
+  const local = (time - first) % 26.3;
+  const offsets = child ? [.75, 5.0, 9.5, 13.9, 18.7, 22.2] : [0, 3.7, 8.6, 12.1, 16.9, 21.0];
+  return Math.max(...offsets.map(at => blink(local, at)));
 }
 
 /** A chapter selected while paused begins here and keeps this offset on resume. */
@@ -415,22 +569,39 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
   } else {
     parent.blink = blink(t, .70) + blink(t, 4.68); child.blink = blink(t, 1.31) + blink(t, 4.94);
   }
+  if (chapter < 4) {
+    if (chapter === 3 && frame.stopRequested && response > 0) {
+      continueActing('response', response, parent, child, parentBody, childBody);
+      // The waiting performance is still moving when a late click arrives.
+      // Retire that same supplied-clock pose into the reaction, rather than
+      // jumping back to the old static STOP key or keeping a mutable snapshot.
+      const waiting = familyPerformance({ ...frame, stopRequested: false, requestElapsed: 0 });
+      parent = mixFace(waiting.parent, parent, between(response, 0, .55));
+      child = mixFace(waiting.child, child, between(response, 0, .75));
+      parentBody = mixBody(waiting.parentBody, parentBody, between(response, 0, .75));
+      childBody = mixBody(waiting.childBody, childBody, between(response, 0, 1));
+    } else {
+      continueActing((['opening', 'useful', 'shelter', 'waiting'] as const)[chapter], t, parent, child, parentBody, childBody);
+    }
+  }
   // The drawing is a finite, purposeful stroke. Once attention leaves the
-  // paper, its tip holds still; the later put-down retains the same grip.
+  // paper its tip rests; one later heart adds a real mark before the first
+  // default cut. Its closed path finishes at the same physical grip point.
   const drawing = chapter === 0 ? clamp(t / 1.65) : 1;
   const stroke = drawing * 1.65 * .95;
-  const drawingX = .28 + Math.sin(stroke) * .034;
-  const drawingZ = 1.63 + Math.sin(stroke * 2) * .021;
-  // The gesture settles; the people remain quietly alive when a visitor stays
-  // on a chapter. Heads, gaze and contact targets never repeat their phrases.
-  // The two held blinks stay separated by 3.3 seconds on the shared clock.
-  parent.blink = Math.max(parent.blink, heldBlink(t, 7.3 + chapter * .41));
-  child.blink = Math.max(child.blink, heldBlink(t, 10.6 + chapter * .41));
+  let drawingX = .28 + Math.sin(stroke) * .034, drawingZ = 1.63 + Math.sin(stroke * 2) * .021;
+  const drawingMark = chapter === 0 ? between(t, 6.6, 7.4) : 1;
+  if (chapter === 0 && t >= 6.6) [drawingX, drawingZ] = sampleFamilyDrawingMark(drawingMark);
+  parent.blink = Math.max(parent.blink, livingBlink(t, chapter, false));
+  child.blink = Math.max(child.blink, livingBlink(t, chapter, true));
+  boundFace(parent); boundFace(child);
   const exhale = chapter < 2
     ? between(t, 2.35, 3.15) * (1 - between(t, 3.15, 4.65)) * .0025
     : between(t, 2.4, 3.2) * (1 - between(t, 3.2, 4.8)) * .002;
-  const breath = exhale + between(t, 6.5, 7.5) * Math.sin((t - 6.5) * Math.PI * 2 / 6.8) * .0007;
+  const breathStart = [5.4, 4.7, 5.5, 6.1, Infinity][chapter], cut = [8, 8, 10, 9, 0][chapter];
+  const breath = chapter === 4 ? 0 : exhale + between(t, breathStart, breathStart + .8) * Math.sin(((t - cut) % 5.8) * Math.PI * 2 / 5.8) * .0055;
+  const childBreath = chapter === 4 ? 0 : exhale * .6 + between(t, breathStart + .18, breathStart + 1.15) * Math.sin(((t - cut) % 6.7) * Math.PI * 2 / 6.7) * .0040;
   return { chapter, elapsed: t, present: chapter < 4, parent, child, parentBody, childBody, closeness,
     parentOffer, childReceive, comfortSettle,
-    pencilPut, pencilRelease, reach, drawingX, drawingZ, breath, response };
+    pencilPut, pencilRelease, reach, drawingX, drawingZ, drawingMark, breath, childBreath, response };
 }

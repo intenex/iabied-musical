@@ -7,30 +7,31 @@ export const HUMAN_FUTURE_CHAPTERS = [
   { label: 'Without us', title: 'The machines keep going. We don’t.', text: 'The book’s fear: a world that no longer supports human life. All our tomorrows, gone.', description: 'There is no one left at the kitchen table. The empty chairs, cups and child’s family drawing remain. Outside, machines occupy the entire view and the conveyor still runs. This is an illustration of the book’s concern, not a prediction.', duration: 0 },
 ] as const;
 
-export type HumanFutureState = { chapter: number; tour: boolean; stopRequested: boolean };
+export type HumanFutureState = { chapter: number; tour: boolean; stopRequested: boolean; revision: number };
 export type HumanFutureAction =
   | { type: 'select'; chapter: number }
-  | { type: 'tour-next' }
+  | { type: 'tour-next'; chapter: number; revision: number }
   | { type: 'request-help' }
   | { type: 'request-stop' }
   | { type: 'replay' };
 
-export const INITIAL_HUMAN_FUTURE_STATE: HumanFutureState = { chapter: 0, tour: true, stopRequested: false };
+export const INITIAL_HUMAN_FUTURE_STATE: HumanFutureState = { chapter: 0, tour: true, stopRequested: false, revision: 0 };
 
 export function humanFutureTransition(state: HumanFutureState, action: HumanFutureAction): HumanFutureState {
   switch (action.type) {
     case 'select': {
       if (!Number.isFinite(action.chapter)) return state;
-      return { chapter: Math.max(0, Math.min(HUMAN_FUTURE_CHAPTERS.length - 1, Math.trunc(action.chapter))), tour: false, stopRequested: false };
+      return { chapter: Math.max(0, Math.min(HUMAN_FUTURE_CHAPTERS.length - 1, Math.trunc(action.chapter))), tour: false, stopRequested: false, revision: state.revision + 1 };
     }
     case 'tour-next':
-      return !state.tour || state.chapter === HUMAN_FUTURE_CHAPTERS.length - 1 ? state : { ...state, chapter: state.chapter + 1, stopRequested: false };
+      return !state.tour || action.chapter !== state.chapter || action.revision !== state.revision || state.chapter === HUMAN_FUTURE_CHAPTERS.length - 1
+        ? state : { ...state, chapter: state.chapter + 1, stopRequested: false, revision: state.revision + 1 };
     case 'request-help':
-      return state.chapter > 1 ? state : { chapter: 1, tour: false, stopRequested: false };
+      return state.chapter > 1 ? state : { chapter: 1, tour: false, stopRequested: false, revision: state.revision + 1 };
     case 'request-stop':
       // The request changes the family's screen, not the machines' behavior.
-      return state.chapter !== 2 && state.chapter !== 3 ? state : { chapter: 3, tour: false, stopRequested: true };
+      return state.chapter !== 2 && state.chapter !== 3 ? state : { chapter: 3, tour: false, stopRequested: true, revision: state.revision + (state.chapter === 3 ? 0 : 1) };
     case 'replay':
-      return { ...INITIAL_HUMAN_FUTURE_STATE };
+      return { ...INITIAL_HUMAN_FUTURE_STATE, revision: state.revision + 1 };
   }
 }

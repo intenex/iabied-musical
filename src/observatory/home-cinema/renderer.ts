@@ -11,12 +11,13 @@ import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 import { createHomeWorld } from './world.ts';
 import { cinemaEase, homeShot } from './camera.ts';
+import { advanceChapterElapsed, chapterEntrySettle, createRenderedChapterCompletion, renderedFrameDelta, type ChapterCompletion } from '../human-future-tour-clock.ts';
 
-export type CinemaState = { chapter: number; motion: boolean; stopRequested: boolean };
+export type CinemaState = { chapter: number; motion: boolean; stopRequested: boolean; revision?: number; tour?: boolean };
 export type HomeCinema = { update: (state: CinemaState) => void; dispose: () => void };
 
 /** This renderer has its own clock; no musical player, audio, network or learner state. */
-export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, ready: () => void = () => {}): HomeCinema {
+export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, ready: () => void = () => {}, completed: (scene: ChapterCompletion) => boolean = () => true): HomeCinema {
   let disposed = false;
   const cleanups: (() => void)[] = [];
   function own(cleanup: () => void) {
@@ -218,6 +219,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     let state: CinemaState = { chapter: 0, motion: false, stopRequested: false };
     let lost = false, drawn = false, frame = 0, last = 0, time = 0, elapsed = 0, settle = 1;
     let requestStartedAt = 0;
+    const completeFrame = createRenderedChapterCompletion();
     let familyPerformanceOffset = 0;
     let compiling = false, startupCompiled = false;
     let previousEye = new THREE.Vector3(...homeShot(0, 0).eye);
@@ -231,7 +233,9 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     let width = 0, height = 0;
 
     function prepareFrame() {
-      const shot = homeShot(state.chapter, elapsed);
+      // Paused chapter selections show the camera and acting at the same
+      // authored moment; retaining this offset prevents a replayed approach.
+      const shot = homeShot(state.chapter, elapsed + familyPerformanceOffset);
       desiredEye.set(...shot.eye); desiredTarget.set(...shot.target);
       currentEye.lerpVectors(previousEye, desiredEye, cinemaEase(settle));
       target.lerpVectors(previousTarget, desiredTarget, cinemaEase(settle));
@@ -324,8 +328,11 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       const renderSubmissionMs = performance.now() - renderStart;
       canvas.dataset.renderMs = renderSubmissionMs.toFixed(1);
       canvas.dataset.chapter = String(state.chapter);
+      canvas.dataset.revision = String(state.revision ?? 0);
+      canvas.dataset.tour = String(state.tour === true);
       canvas.dataset.elapsed = elapsed.toFixed(3);
       canvas.dataset.familyElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
+      canvas.dataset.cameraElapsed = (elapsed + familyPerformanceOffset).toFixed(3);
       canvas.dataset.requestElapsed = (state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0).toFixed(3);
       canvas.dataset.time = time.toFixed(3);
       canvas.dataset.settle = settle.toFixed(3);
@@ -341,11 +348,17 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         drawn = true;
         ready();
       }
+      // A submitted authored endpoint, rather than a wall-clock timeout,
+      // advances the WebGL tour. The receiver also guards chapter/revision.
+      completeFrame({ chapter: state.chapter, revision: state.revision ?? 0 }, elapsed, state.motion && state.tour === true, completed);
     }
     function tick(now: number) {
       frame = 0;
       if (disposed || lost || !state.motion || width <= 0 || height <= 0) { last = 0; return; }
-      if (last) { const dt = Math.min(.06, (now - last) / 1000); time += dt; elapsed += dt; settle = Math.min(1, settle + dt / 2.2); }
+      const dt = renderedFrameDelta(last, now);
+      time += dt;
+      elapsed = advanceChapterElapsed(state.chapter, elapsed, dt, state.tour === true);
+      settle = Math.min(1, settle + dt / 2.2);
       last = now;
       try { draw(); } catch { lose(); return; }
       schedule();
@@ -383,18 +396,21 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     return {
       update(next) {
         if (disposed || lost) return;
-        const changed = next.chapter !== state.chapter;
+        const changed = next.chapter !== state.chapter || (next.revision ?? 0) !== (state.revision ?? 0);
         if (changed) {
           previousEye.copy(camera.position); previousTarget.copy(target);
           previousLens = camera.fov;
           elapsed = 0;
           requestStartedAt = 0;
           // An actual selection while paused shows its complete human pose.
-          // Retain this family-only offset on resume; the world/camera clock
-          // still starts at zero and no motion toggle can change a face.
-          familyPerformanceOffset = next.motion ? 0 : settledFamilyPerformanceTime(next.chapter);
-          // A cut to the empty chairs, not a ghostly disappearance of the people.
-          settle = next.motion && next.chapter !== 4 ? 0 : 1;
+          // Retain this family-and-camera offset on resume. The world clock
+          // still starts at zero and no motion toggle changes the composition.
+          // A hidden/reduced-motion replay still starts the full tour at zero.
+          // Only a manual still selection receives the canonical pose offset.
+          familyPerformanceOffset = next.motion || next.tour ? 0 : settledFamilyPerformanceTime(next.chapter);
+          // Cut to the opening/replay, to absence and back from absence. The
+          // empty-room or close tablet camera cannot frame a reset family.
+          settle = chapterEntrySettle(next.chapter, next.motion, state.chapter);
         }
         if (next.stopRequested && !state.stopRequested) requestStartedAt = elapsed;
         state = next;

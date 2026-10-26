@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createHomeContactMaterial } from './world-materials.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { familyDrawingTexture, familyMaterials } from './family-materials.ts';
-import { familyPerformance, type BodyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
+import { familyPerformance, sampleFamilyDrawingMark, type BodyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
 import { createFamilyFaceRig } from './family-face-rig.ts';
 
 type FamilyFrame = FamilyPerformanceFrame & { time: number };
@@ -13,6 +13,12 @@ const lerp = THREE.MathUtils.lerp;
 const smooth = (v: number) => { const t = THREE.MathUtils.clamp(v, 0, 1); return t * t * (3 - 2 * t); };
 const up = new THREE.Vector3(0, 1, 0);
 const forward = new THREE.Vector3(0, 0, 1);
+const drawingMarkSegments = 160;
+function drawingSurfaceY(x: number, z: number) {
+  const paperX = (x - .25) * Math.cos(-.11) - (z - 1.65) * Math.sin(-.11);
+  const paperZ = (x - .25) * Math.sin(-.11) + (z - 1.65) * Math.cos(-.11);
+  return 1.212 + .007 * Math.pow(Math.abs(paperX) / .455, 6) + .005 * Math.pow(Math.max(0, paperZ) / .333, 5) + .0007 * Math.sin(paperX * 16 + paperZ * 13);
+}
 const garmentProfiles = {
   child: [[0, .86], [.15, .87], [.205, .94], [.218, 1.12], [.212, 1.32], [.23, 1.44], [.188, 1.52], [.085, 1.56], [0, 1.56]],
   parent: [[0, .82], [.265, .84], [.305, .98], [.29, 1.19], [.31, 1.47], [.325, 1.63], [.27, 1.72], [.115, 1.78], [0, 1.78]],
@@ -683,6 +689,22 @@ function tableAndObjects(parent: THREE.Object3D, materials: Materials) {
   const paperMaterial = new THREE.MeshStandardMaterial({ map: familyDrawingTexture(), roughness: .98, side: THREE.DoubleSide });
   const drawing = mesh(parent, sheetGeometry, paperMaterial, 'Child’s drawing · the enduring hero object', [.25, 1.21, 1.65]); drawing.rotation.y = -.11;
   box(parent, [.91, .003, .665], materials.paperEdge, 'Physical paper thickness', [.25, 1.208, 1.65], .0015).rotation.y = -.11;
+  // One finite late drawing action leaves an actual enduring graphite mark.
+  // The ribbon is built once on the same curled paper surface as the tip;
+  // playback only reveals retained triangles, including in the empty cut.
+  const markVertices: number[] = [], markIndices: number[] = [];
+  for (let step = 0; step <= drawingMarkSegments; step++) {
+    const progress = step / drawingMarkSegments, center = sampleFamilyDrawingMark(progress);
+    const before = sampleFamilyDrawingMark(Math.max(0, progress - .001)), after = sampleFamilyDrawingMark(Math.min(1, progress + .001));
+    const dx = after[0] - before[0], dz = after[1] - before[1], length = Math.hypot(dx, dz) || 1;
+    for (const side of [-1, 1]) {
+      const x = center[0] - dz / length * .0022 * side, z = center[1] + dx / length * .0022 * side;
+      markVertices.push(x, drawingSurfaceY(x, z) + .00018, z);
+    }
+    if (step < drawingMarkSegments) { const n = step * 2; markIndices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+  }
+  const markGeometry = new THREE.BufferGeometry(); markGeometry.setAttribute('position', new THREE.Float32BufferAttribute(markVertices, 3)); markGeometry.setIndex(markIndices); markGeometry.computeVertexNormals(); markGeometry.setDrawRange(0, 0);
+  const followupMark = mesh(parent, markGeometry, materials.graphite, 'One new heart · revealed by the actual pencil tip'); followupMark.castShadow = false;
   const restedPencil = pencil(parent, materials, 'Pencil set down beside the family drawing');
   restedPencil.position.set(.57, 1.219, 1.39); restedPencil.rotation.set(-1.34, -.17, -.51); restedPencil.visible = false;
   const tablet = new THREE.Group(); tablet.name = 'Family tablet · request interface'; tablet.position.set(-.55, 1.237, 1.06); tablet.rotation.x = -.10; parent.add(tablet);
@@ -696,7 +718,7 @@ function tableAndObjects(parent: THREE.Object3D, materials: Materials) {
   const acknowledgement = new THREE.Group(); acknowledgement.name = 'Request understood · receipt, not compliance'; tablet.add(acknowledgement);
   tube(acknowledgement, [[-.037, .0265, .063], [-.006, .0265, .088], [.052, .0265, .027]], .007, materials.screenReply, 'Acknowledgement check mark', 12);
   acknowledgement.visible = false;
-  return { tabletop, restedPencil, tablet, tabletBars, acknowledgement };
+  return { tabletop, restedPencil, tablet, tabletBars, acknowledgement, followupMark };
 }
 
 /**
@@ -757,6 +779,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     props.tabletBars.visible = !stopRequested;
     props.acknowledgement.visible = stopRequested;
     props.restedPencil.visible = chapter > 2 || (chapter === 2 && performance.pencilPut >= 1);
+    props.followupMark.geometry.setDrawRange(0, Math.floor(performance.drawingMark * drawingMarkSegments) * 6);
     // A paused update with the same pose has no reason to touch vertex buffers.
     const poseKey = `${chapter}|${performance.elapsed}|${frame.requestElapsed}|${stopRequested}`;
     if (poseKey === lastPose || chapter >= 4) { lastPose = poseKey; return; }
@@ -764,7 +787,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     parent.group.position.set(px, 0, .35);
     child.group.position.set(cx, 0, .45);
     parent.body(performance.parentBody, performance.parent, breathing);
-    child.body(performance.childBody, performance.child, breathing * .6);
+    child.body(performance.childBody, performance.child, performance.childBreath);
     parent.head.pose(performance.parent);
     child.head.pose(performance.child);
 
@@ -827,9 +850,7 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     // The finite drawing phrase stops before the child looks to the parent.
     // The tip remains on this same authored paper surface until the put-down.
     tip.set(performance.drawingX, 0, performance.drawingZ);
-    const paperX = (tip.x - .25) * Math.cos(-.11) - (tip.z - 1.65) * Math.sin(-.11);
-    const paperZ = (tip.x - .25) * Math.sin(-.11) + (tip.z - 1.65) * Math.cos(-.11);
-    tip.y = 1.212 + .007 * Math.pow(Math.abs(paperX) / .455, 6) + .005 * Math.pow(Math.max(0, paperZ) / .333, 5) + .0007 * Math.sin(paperX * 16 + paperZ * 13) + .0006;
+    tip.y = drawingSurfaceY(tip.x, tip.z) + .0006;
     drawingGrip.position.copy(tip);
     drawingGrip.quaternion.identity();
     if (chapter === 2) {
