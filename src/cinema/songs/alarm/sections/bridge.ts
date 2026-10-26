@@ -85,6 +85,10 @@ const BURN_PEAK = 0.5;
  *  on a mid-grey frame (the one-frame grey "blend" at 172.667); now the frames before the cut are dark and the cut
  *  is clean */
 const LAMP = { peak: 0.42, hold: 0.1 };
+/** (r3, mv-1516z) where the engineer sits while he dreams (drawing units; his drawing shrunk to `s`). r2 had him at
+ *  (-0.62, -0.95) in 9:16, his stool cut by the frame's left edge and his feet on the read-along's panel, and at
+ *  (-1.05, -0.62) in 16:9, the panel over his stool and legs; now he sits whole inside the frame, above the panel */
+const CORNER = { s: 0.42, land: { x: -1.05, y: -0.4 }, port: { x: -0.52, y: -0.76 } };
 
 let T: DTimes;
 let film: FilmStock;
@@ -114,8 +118,9 @@ function drawCartoon(t: number, portrait: boolean) {
   const toSea = minJerk(seg(t, T.we8 - TO_SEA, T.we8 - TO_SEA + SEA_IN));
   // the engineer and his board (he shrinks into the corner as the dream fills the screen; gone at the sea)
   if (toSea < 1) {
-    const s = lerp(1, 0.42, fill);
-    const ox = lerp(0, portrait ? -0.62 : -1.05, fill), oy = lerp(0, portrait ? -0.95 : -0.62, fill);
+    const s = lerp(1, CORNER.s, fill);
+    const cn = portrait ? CORNER.port : CORNER.land;
+    const ox = lerp(0, cn.x, fill), oy = lerp(0, cn.y, fill);
     let man = xf(engineer({ look, arm, blind }), { s, x: ox, y: oy });
     const des = xf(design(), { s, x: ox, y: oy });
     const drawK = clamp01((t - T.its + 0.1) / DRAW_ON);

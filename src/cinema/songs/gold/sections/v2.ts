@@ -43,7 +43,7 @@ const ELDERS_TURN = [1, 3];
 const ELDER_BACK = 2;
 /** the elders' paper lets the candle through (0..1): mid-turn, the face turned away from the candle glows warm with
  *  the print showing, instead of flashing a black silhouette */
-const ELDER_THROUGH = 0.45;
+const ELDER_THROUGH = 0.6; // (r3, mv-1516z) was 0.45: the red elder (78.33) and the yellow (78.83-78.87) still went dark maroon / brown, face and hat nearly black, for 2-3 frames mid-turn
 /** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
 const FOLD_BEFORE = 0.3;
 const RISE_AFTER = 0.05;
