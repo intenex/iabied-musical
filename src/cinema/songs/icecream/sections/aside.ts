@@ -50,8 +50,8 @@ import { SHARED, ASIDE } from '../copy.ts';
 // ---------------------------------------------------------------- tweakables
 const CUT_LEAD = 0.1;
 /** S0: the lift off the sticker runs from the section's start to just before the cut to S1 (one slow move; the
- *  sticker peels during it); how far (× the fill distance) */
-const LIFT_K = { l: 2.0, p: 2.3 };
+ *  sticker peels during it); how far (× the fill distance). 9:16 was 2.3, a 31 px/frame peak (round 3) */
+const LIFT_K = { l: 2.0, p: 1.9 };
 /** S0: the lift comes to rest this long before the cut to S1 (the peel happens during it) */
 const LIFT_END_LEAD = 0.12;
 /** S1: how much the still header framing leans toward the phrase being marked (0 = a still frame) */
@@ -60,6 +60,10 @@ const S1_FOLLOW = 0;
 const PEEL_LAG = 0.04;
 const PEEL_DUR = 0.55;
 const FLY_DUR = 0.4;
+/** the peeled sticker slides off low and sideways (sticker-image units, its image is 1 tall; the camera is ~3.3 above):
+ *  `side` along the paper (x, z), a low `rise` off it, and how far it tips (`tilt`, rad) and spins (`spin`) as it goes.
+ *  (It used to fly UP 3 units, into the lens: a huge smear over the report in 9:16, review-c) */
+const FLY = { side: new THREE.Vector3(-2.8, 0, -2.0), rise: 0.45, tilt: 0.35, spin: 0.5 };
 /** S1: each highlighter stroke takes this long from its word */
 const HL_DUR = 0.42;
 /** S2: the hack line lights on "cheat" (lead), the rows flip over FLIP_DUR, the banner lands, the stamp on "tests" */
@@ -259,11 +263,12 @@ const section: CinemaSection = {
     const St = W.sticker;
     const f = stickerFrame(cin);
     const sg = W.stickerGroup;
-    const fly = easeInOutCubic(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.06, T.madeUp + PEEL_LAG + PEEL_DUR + FLY_DUR));
+    // a flick: it speeds up as it goes, so it leaves the frame at speed (an ease-out parked it half out in a corner)
+    const fly = Math.pow(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.06, T.madeUp + PEEL_LAG + PEEL_DUR + FLY_DUR), 2);
     sg.visible = (s === 'S0' || s === 'S1') && fly < 1;
-    sg.position.copy(f.c).add(V(-1.4 * fly, 2.6 * fly * fly + 0.4 * fly, -1.0 * fly));
+    sg.position.copy(f.c).addScaledVector(FLY.side, fly).add(V(0, FLY.rise * Math.sin((Math.PI / 2) * fly), 0));
     sg.rotation.set(0, DESK.paper.yaw, 0);
-    St.mesh.rotation.set(-Math.PI / 2 - fly * 0.9, 0, fly * 0.6);
+    St.mesh.rotation.set(-Math.PI / 2 - fly * FLY.tilt, 0, fly * FLY.spin);
     St.mat.uniforms.uPeel.value = 0.86 * easeInOutCubic(seg(t, T.madeUp + PEEL_LAG, T.madeUp + PEEL_LAG + PEEL_DUR));
     St.mat.uniforms.uShade.value = smooth(seg(t, T.t0, T.madeUp + PEEL_LAG));
     // the light, in the sticker's own space (from the window, upper left)
