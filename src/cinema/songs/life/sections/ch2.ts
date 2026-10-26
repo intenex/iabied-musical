@@ -55,6 +55,11 @@ const HALL_WIDE = {
   /** the low shot focuses on the walkers a couple of metres off */
   focusA: 2.2,
   pfov: 62,
+  /** 9:16's own a / b (round 3, mv-19e: the 16:9 eyes on a 62° lens left the procession a sliver at the frame's
+   * left edge, the tall frame an empty sunlit corridor for 6 s): nearer the wall on a longer lens, so the
+   * procession runs from big at the left edge across the frame to the far end */
+  pa: { pos: new THREE.Vector3(30.6, 1.5, 0.75), target: new THREE.Vector3(34.6, 1.5, 0.08), fov: 36 },
+  pb: { pos: new THREE.Vector3(31.0, 1.75, 1.15), target: new THREE.Vector3(34.8, 1.5, 0.1), fov: 38 },
 };
 /** the label shot's exposure (× the metered one) */
 const LABEL_EXPOSURE = 0.5;
@@ -150,8 +155,9 @@ function camera(ctx: SectionCtx, sh: Shot, t: number) {
     case 'hall': {
       // hold low along the procession through "Rise to the occasion,", crane up and back on the held "humanity"
       const k = easeInOutCubic(seg(t, T.humanity - 0.2, T.win - 0.35));
-      const a = { pos: HALL_WIDE.a.pos.clone(), target: HALL_WIDE.a.target.clone(), focus: HALL_WIDE.focusA, fov: por ? HALL_WIDE.pfov : HALL_WIDE.a.fov };
-      const b = { pos: HALL_WIDE.b.pos.clone(), target: HALL_WIDE.b.target.clone(), focus: HALL_WIDE.b.pos.distanceTo(HALL_WIDE.b.target), fov: por ? HALL_WIDE.pfov : HALL_WIDE.b.fov };
+      const A = por ? HALL_WIDE.pa : HALL_WIDE.a, B = por ? HALL_WIDE.pb : HALL_WIDE.b;
+      const a = { pos: A.pos.clone(), target: A.target.clone(), focus: HALL_WIDE.focusA, fov: A.fov };
+      const b = { pos: B.pos.clone(), target: B.target.clone(), focus: B.pos.distanceTo(B.target), fov: B.fov };
       // a slow drift east along the walkers while it holds
       a.pos.x += 0.25 * smooth(seg(t, sh.t0, T.humanity));
       pose = lerpPose(a, b, k);
