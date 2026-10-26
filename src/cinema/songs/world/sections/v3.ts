@@ -92,13 +92,23 @@ let beatAt: (t: number) => number = (t) => t;
  * never a whip: r1 whipped between them in 0.8 s at up to 150 px a frame; now the camera holds still on each.
  */
 const MOVE = { reveal: 2.4, near: 1.2, wide: 1.2 };
-/** 9:16: the cut from Fig. 6's close to Fig. 7 lands on the beat nearest this long before "size" (s) */
+/** the cut from Fig. 6's close to Fig. 7 lands on the beat nearest this long before "size" (s; both aspects: in 16:9 an eased
+ *  tilt down the right half ran at ~42 px a frame and left Fig. 7 only 1.1 s to be read) */
 const COMPARE_CUT_LEAD_P = 0.3;
+/** 16:9: from a close (Fig. 7's, the coils' push, h ≈ 4 plate units) out to the whole plate (h ≈ 12) for the swarm and for
+ *  the plate complete: a cut on the beat (true), as between the other far framings; an eased 1.2 s zoom out ran at 55-70 px
+ *  a frame (mv-1213). 9:16 keeps its eased moves (its closes are nearer the whole plate's size). */
+const WIDE_BY_CUT = { land: true, port: false };
 const CUT_SNAP = 0.45;
 /** a move that changes the frame's size by more than this (log ratio) zooms about a fixed point instead of panning */
 const ZOOM_ABOUT = 0.5;
 /** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
 const PUSH = { pad: 0.42, dur: 2.6 };
+/** 16:9: the coils' arrival (s) and the push (s). With room the coils solve to almost the whole plate there (the labels left
+ *  of them), and the push ends close (h ≈ 4, LAND_RIGHT), so the push starts sooner and runs longer (2.6 s peaked at ~31 px a
+ *  frame; mv-1213). It may not start before the swarm's HOUR label has faded (T.coils + 0.9), or that label, top centre,
+ *  is in its hold and the push solves to the whole plate. */
+const PUSH_LAND = { arrive: 0.6, dur: 3.0 };
 /** "never" (16:9): room around the ribosome and its tools (plate units; the protein chain grows past the box measured at
  * setup); 9:16 frames them closer already, and a pad there makes the solver fall back to the whole sheet */
 const NEVER_PAD = 0.3;
@@ -204,6 +214,8 @@ let RECTS: Rect[] = [];
 function plateKeys(portrait: boolean): PlateKey[] {
   const L = plate.L;
   const cut = (t: number) => beatAt(t);
+  const wideCut = portrait ? WIDE_BY_CUT.port : WIDE_BY_CUT.land;
+  const coilsIn = portrait ? MOVE.wide : PUSH_LAND.arrive;
   return [
     // the cut from the grass in the view onto the same blade on the plate
     { id: 'grass', t: cutIn, dur: 0, rect: L.cam.grassClose },
@@ -223,19 +235,19 @@ function plateKeys(portrait: boolean): PlateKey[] {
     // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation (a cut;
     // NEVER_PAD keeps the growing protein chain inside the frame: r1 cut it at the frame's top)
     { id: 'never', t: cut(T.then1 - 0.2), dur: 0, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'], pad: portrait ? undefined : NEVER_PAD } },
-    // Fig. 6, the diamond machine
-    // (9:16: a cut; the upright plate's machine is a long way from the tools)
-    { id: 'machine', t: portrait ? cut(T.diamond - 0.3) : T.diamond - 0.75, dur: portrait ? 0 : MOVE.near, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
-    // Fig. 7, "the size of cells" (9:16: a cut on the beat; from Fig. 6's close (v3-plate.ts PORT) the eased pull back to
-    // the whole row ran at ~79 px a frame)
-    { id: 'compare', t: portrait ? cut(T.size - COMPARE_CUT_LEAD_P) : T.size - 0.6, dur: portrait ? 0 : MOVE.near, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
-    // "a copy every hour": the whole plate fills
-    { id: 'swarm', t: T.copy - 0.2, dur: MOVE.wide, spec: { sheet: true } },
+    // Fig. 6, the diamond machine (a cut on the beat: in both plates its close is a long way from the tools; 16:9 holds its
+    // band of the right half, LAND_RIGHT in v3-plate.ts)
+    { id: 'machine', t: cut(T.diamond - 0.3), dur: 0, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
+    // Fig. 7, "the size of cells" (a cut on the beat: from Fig. 6's close (v3-plate.ts PORT) the eased pull back to the
+    // whole row ran at ~79 px a frame in 9:16; in 16:9 (LAND_RIGHT) Fig. 7 is the band under Fig. 6)
+    { id: 'compare', t: cut(T.size - COMPARE_CUT_LEAD_P), dur: 0, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    // "a copy every hour": the whole plate fills (16:9: a cut, WIDE_BY_CUT)
+    { id: 'swarm', t: wideCut ? cut(T.copy - 0.2) : T.copy - 0.2, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
     // Fig. 8, the coils: arrive with room, then a slow push in
-    { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'], pad: PUSH.pad } },
-    { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] } },
-    // the plate, complete
-    { id: 'end', t: T.draw + 0.1, dur: MOVE.wide, spec: { sheet: true } },
+    { id: 'coils', t: T.coils + 0.25, dur: coilsIn, spec: { figs: [coilHolder], labels: ['coils', 'reaction'], pad: PUSH.pad } },
+    { id: 'push', t: T.coils + 0.25 + coilsIn + 0.1, dur: portrait ? PUSH.dur : PUSH_LAND.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] } },
+    // the plate, complete (16:9: a cut, WIDE_BY_CUT)
+    { id: 'end', t: wideCut ? cut(T.draw + 0.1) : T.draw + 0.1, dur: wideCut ? 0 : MOVE.wide, spec: { sheet: true } },
   ];
 }
 
@@ -590,8 +602,8 @@ function posePlate(t: number) {
   lab('machine', sm(t, arrive('machine'), arrive('machine') + 0.4) * (1 - sm(t, T.copy, T.copy + 0.3)));
   lab('elements', sm(t, T.machines - 0.1, T.machines + 0.35) * (1 - sm(t, T.copy, T.copy + 0.3)));
   // Fig. 7 the comparison
-  // (9:16: the wings print once the cut to Fig. 7 has landed, not into the bottom of Fig. 6's close)
-  const pwFrom = cin_portrait ? Math.max(T.size - 0.55, arrive('compare')) : T.size - 0.55;
+  // (the wings print once the cut to Fig. 7 has landed, not into the bottom of Fig. 6's close)
+  const pwFrom = Math.max(T.size - 0.55, arrive('compare'));
   const pw = sm(t, pwFrom, pwFrom + 0.8);
   const pc = sm(t, T.cells2 - 0.6, T.cells2 + 0.15);
   setPrint(bird.mats, pw);

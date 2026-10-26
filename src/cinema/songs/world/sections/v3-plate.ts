@@ -61,22 +61,43 @@ export type LabelKey =
   | 'week' | 'tools' | 'gen0' | 'gen1' | 'gen2' | 'gen3' | 'machine' | 'elements' | 'compare'
   | 'cBird' | 'cPlane' | 'cCell' | 'cMachine' | 'swarm' | 'coils' | 'reaction';
 
+/**
+ * 16:9: the plate's right half (x ≈ 0.85..7.45, right of the ribosome's column) in two bands, so the rostrum can hold each
+ * close enough to read at 720p (mv-1213, 2026-10-26: Fig. 6's column and Fig. 7's 2 x 2 were each about as tall as the
+ * plate, and a 16:9 frame that tall is as wide as the plate, so the solver framed the whole plate and their captions
+ * printed ~7-8 px tall; now each band is a 16:9-shaped strip, framed at h ≈ 4, and they print ~15-20 px):
+ *  top     Fig. 6, the machine, with its caption and the C/H/O/N legend in a column to its right (on "copy" it becomes the
+ *          swarm; Fig. 8, the coils, later takes its place, its caption and reaction in the same column)
+ *  bottom  Fig. 7, a row of four (a bird's wing, an airliner's | a cell, its machine), their captions under them, the
+ *          analogy under those
+ * `top`/`row` the bands' figure centres, `textX`/`textW` the text column, `captionH` Fig. 6's (and Fig. 8's) caption box
+ * (low enough that its English prints on one line), `xs` Fig. 7's column centres, `capH` and
+ * `capW` its captions, `figScale` its figures (the 2 x 2's scales), `compareW`/`compareH` the analogy's box (centred under
+ * the row; one line).
+ */
+const LAND_RIGHT = { top: 2.0, textX: 3.85, textW: 3.55, captionH: 0.62, row: -1.3, xs: [1.6, 3.2, 4.85, 6.45], capW: 1.6, capH: 0.45, compareW: 5.6, compareH: 0.62, figScale: 0.9 };
+const R6 = LAND_RIGHT;
+/** Fig. 7's caption boxes' bottom and the analogy's (the captions' tops 0.5 under the figures' centres, the analogy 0.1 under them) */
+const R7_CAP_Y = R6.row - 0.5 - R6.capH;
+const R7_COMPARE_Y = R7_CAP_Y - 0.1 - R6.compareH;
+
 const LAND: Layout = {
   W: 16,
   H: 9,
   inset: [0.42, 0.62, 0.42, 0.62],
-  // columns: grass (x < -5.9) · algae over week (≈ -4.4) · ribosome over tools (≈ -1.2) · machine / coils (2.4) · Fig. 7 (≈ 6)
+  // columns: grass (x < -5.9) · algae over week (≈ -4.4) · ribosome over tools (≈ -1.2) · right of them, Fig. 6 (later Fig. 8)
+  // over Fig. 7 (LAND_RIGHT)
   grass: { x: -6.6, y: -3.3, s: 1, rot: 0.04 },
   alga: { x: -4.6, y: 2.2, s: 0.58 },
   ribosome: { x: -1.3, y: 1.95, s: 0.56 },
   week: { x: -4.6, y: -0.95, s: 1 },
   tools: [-2.55, -1.65, -0.75, 0.15].map((x) => ({ x, y: -0.9, s: 0.25 })),
-  machine: { x: 2.4, y: 0.95, s: 0.82 },
-  bird: { x: 5.1, y: 2.45, s: 0.48 },
-  plane: { x: 6.65, y: 2.45, s: 0.42 },
-  cell: { x: 5.1, y: 0.3, s: 0.5 },
-  cmachine: { x: 6.7, y: 0.62, s: 0.34 },
-  coils: { x: 2.4, y: 0.95, s: 0.62 },
+  machine: { x: 2.3, y: R6.top, s: 0.62 },
+  bird: { x: R6.xs[0], y: R6.row, s: 0.48 * R6.figScale },
+  plane: { x: R6.xs[1], y: R6.row, s: 0.42 * R6.figScale },
+  cell: { x: R6.xs[2], y: R6.row, s: 0.5 * R6.figScale },
+  cmachine: { x: R6.xs[3], y: R6.row + 0.32 * R6.figScale, s: 0.34 * R6.figScale },
+  coils: { x: 2.25, y: R6.top - 0.05, s: 0.5 },
   swarm: { spacing: 0.98, s: 0.25 },
   labels: {
     grass: { x: -7.5, y: 3.35, w: 1.8, h: 0.45 },
@@ -94,16 +115,16 @@ const LAND: Layout = {
     gen1: { x: -1.9, y: -0.36, w: 0.5, h: 0.28 },
     gen2: { x: -1.0, y: -0.36, w: 0.5, h: 0.28 },
     gen3: { x: -0.1, y: -0.36, w: 0.5, h: 0.28 },
-    machine: { x: 0.85, y: -1.55, w: 3.1, h: 0.6 },
-    elements: { x: 0.9, y: 2.78, w: 3.0, h: 0.5 },
-    compare: { x: 4.3, y: -1.55, w: 3.15, h: 0.85 },
-    cBird: { x: 4.3, y: 1.5, w: 1.6, h: 0.4 },
-    cPlane: { x: 5.9, y: 1.5, w: 1.6, h: 0.4 },
-    cCell: { x: 4.3, y: -0.62, w: 1.6, h: 0.4 },
-    cMachine: { x: 5.9, y: -0.62, w: 1.6, h: 0.4 },
+    machine: { x: R6.textX, y: R6.top + 0.15, w: R6.textW, h: R6.captionH },
+    elements: { x: R6.textX, y: R6.top - 0.7, w: R6.textW, h: 0.5 },
+    compare: { x: (R6.xs[0] + R6.xs[3]) / 2 - R6.compareW / 2, y: R7_COMPARE_Y, w: R6.compareW, h: R6.compareH },
+    cBird: { x: R6.xs[0] - R6.capW / 2, y: R7_CAP_Y, w: R6.capW, h: R6.capH },
+    cPlane: { x: R6.xs[1] - R6.capW / 2, y: R7_CAP_Y, w: R6.capW, h: R6.capH },
+    cCell: { x: R6.xs[2] - R6.capW / 2, y: R7_CAP_Y, w: R6.capW, h: R6.capH },
+    cMachine: { x: R6.xs[3] - R6.capW / 2, y: R7_CAP_Y, w: R6.capW, h: R6.capH },
     swarm: { x: -1.5, y: 3.2, w: 3.0, h: 0.55 },
-    coils: { x: 0.85, y: -1.55, w: 3.1, h: 0.6 },
-    reaction: { x: 0.85, y: 2.68, w: 3.1, h: 0.66 },
+    coils: { x: R6.textX, y: R6.top + 0.15, w: R6.textW, h: R6.captionH },
+    reaction: { x: R6.textX, y: R6.top - 0.85, w: R6.textW, h: 0.62 },
   },
   cam: {
     grassClose: { x: -6.45, y: 0.2, h: 2.6 },
