@@ -59,6 +59,10 @@ const REACH_AFTER = 0.26;
 const Q2_SLIP = 0.24;
 /** S13: the board's map questions land on these words; the cut back to the map comes on "wall" − Q3_BACK */
 const Q3_BACK = 0.12;
+/** S12 -> S13: the cut from the Earth on the stand to the board comes this long before "problem", and S12's slow push
+ *  rests on that cut (round 3, the camera probe: the push ran on to "problem", so the cut came mid-move, 2.7 / 4.9 px
+ *  a frame in 16:9 / 9:16) */
+const EARTH_CUT = 0.35;
 /** where each stand shot's camera stands (16:9: the opposite stand at this v, this lift over the seats; 9:16 is
  *  always the aisle camera across from the picture); every shot frames the whole picture (a-cams › framed).
  *  Each NO and the picture after it share ONE camera and one slow push (S3 + S4 on `ramp`, S6 + S7 on `horse`): two
@@ -223,7 +227,7 @@ function shotAt(ft: number) {
   if (ft < T.everyone - 0.3) return 9;
   if (ft < T.dies - DIES_EDGE) return 10;
   if (ft < T.it6) return 11;
-  if (ft < T.problem - 0.35) return 12;
+  if (ft < T.problem - EARTH_CUT) return 12;
   if (ft < T.wall - Q3_BACK) return 13;
   return 14;
 }
@@ -278,7 +282,7 @@ const section: CinemaSection = {
       case 2:
       case 8:
       case 13: {
-        const t0 = shot === 2 ? b1 : shot === 5 ? T.versus + Q2_SLIP : shot === 8 ? b3 : T.problem - 0.35;
+        const t0 = shot === 2 ? b1 : shot === 5 ? T.versus + Q2_SLIP : shot === 8 ? b3 : T.problem - EARTH_CUT;
         const k = easeInOutCubic(seg(t, t0, t0 + 1.8));
         const b = board.view('face', portrait, (portrait ? BOARDCAM.pfov : BOARDCAM.fov) - 2 * k);
         const drop = new THREE.Vector3(0, -(portrait ? BOARDCAM.pdrop : BOARDCAM.drop), 0);
@@ -311,7 +315,7 @@ const section: CinemaSection = {
         break;
       }
       default:
-        v = standView(portrait, aspect, easeInOutCubic(seg(t, shot === 12 ? T.it6 : T.wall - Q3_BACK, shot === 12 ? T.problem : T.end)));
+        v = standView(portrait, aspect, easeInOutCubic(seg(t, shot === 12 ? T.it6 : T.wall - Q3_BACK, shot === 12 ? T.problem - EARTH_CUT : T.end)));
     }
     // (no handheld shake on the NOs or DIES: the cut and the cards carry the hit; the lens holds its push)
     const pos = v.pos.clone();

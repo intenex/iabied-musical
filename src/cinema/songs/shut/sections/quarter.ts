@@ -80,6 +80,9 @@ const EXPOSURE = { dark: 2.9, board: 1.4, alone: 3.6, pov: 1.45, wide: 1.8, row:
 const ALONE = { u: 0.858, row: 11, col: 20 };
 /** the camera behind her (m back, m to her left, m above the seat pan) */
 const ALONE_CAM = { back: 1.35, side: 0.36, up: 1.12 };
+/** P (her eyes on "everyone"): the look up the rows behind her rises this far (m at 9 m) over the shot, eased in and
+ *  out so it starts and rests on its cuts (round 3, the camera probe: a linear tilt crossed both cuts at 4 px a frame) */
+const POV_TILT = 0.8;
 /** her glance to her left (s after the shot's cut, s long, radians of turn), held, then back as she turns round */
 const GLANCE = { at: 0.1, dur: 0.38, amt: 0.5 };
 /** the torches round her: how many, how far (sections either side, rows), when they come on (s after "knew") */
@@ -429,7 +432,7 @@ const section: CinemaSection = {
       case 'P': {
         // her eyes, turned round: up the stand behind her at the rows holding their cards up
         const eye = aF.eye.clone().addScaledVector(aF.facing, 0.05).add(new THREE.Vector3(0, 0.5, 0));
-        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + (portrait ? 2.2 : 0) + u * 0.8, 0));
+        const target = eye.clone().addScaledVector(aF.facing, -9).add(new THREE.Vector3(0, 4.6 + (portrait ? 2.2 : 0) + smooth(u) * POV_TILT, 0));
         // (her eyes, steady: no handheld noise; the slow tilt up the rows is the only move)
         cin.shot(eye, target, { fov: portrait ? 58 : 40, focus: 4, aperture: 0.015 });
         exposure = EXPOSURE.pov * (1 - 0.45 * smooth(seg(t, T.else, T.else + 0.5)));

@@ -107,6 +107,9 @@ export const ECHO_CAM = { from: new THREE.Vector3(-52, 61, 93), to: new THREE.Ve
  * (`tilt1`, `h1` per aspect [16:9, 9:16], its yaw + `turn`), one min-jerk ending `rise` s after "breathe", then held;
  * `ahead`: the aim's offset north up the frame (m)
  */
+/** E5 nations: the pan along the stands rests this long before the cut to the gestures on "Not" (round 3, the camera
+ *  probe: it ran 0.24 s past the cut, so the cut came mid-pan, 2.1 / 2.7 px a frame) */
+const NATIONS_REST = 0;
 export const AERIAL = { wave: { h: 150, tilt: 40, yaw: 30 }, tilt1: 74, h1: [205, 245] as [number, number], rise: 5.0, turn: 9, ahead: 12 };
 
 let T: ETimes;
@@ -158,7 +161,7 @@ function camera(id: ChorusShot, t: number, P: boolean): Cam {
     case 'nations': {
       // from the south-west pylon's platform across the bowl: the seals of the east stand and the north end, the
       // scoreboard's UNWATCHED 0 over them; a slow pan along the stands
-      const e = smooth(seg(t, t0, T.not1 + 0.2));
+      const e = smooth(seg(t, t0, chorusShotStart(T, 'gestures') - NATIONS_REST));
       const v = VIEWS.pylon(2, { target: V(40 - 10 * e, 14, -40 - 25 * e), portrait: P, fov: P ? 60 : 44 });
       return { p: v.pos, tg: v.target, fov: v.fov, ap: 0.003, near: v.near };
     }
