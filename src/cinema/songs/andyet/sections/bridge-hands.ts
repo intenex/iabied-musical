@@ -233,6 +233,9 @@ export class Sketch {
   readonly W = 0.42;
   readonly H = 0.56;
   private key = '';
+  /** the sign's painted faces (one material, both sides) and their own glow; shadeSign() dims them */
+  private signFace!: THREE.MeshPhysicalMaterial;
+  private readonly signGlow = new THREE.Color(0.3, 0.3, 0.32);
   constructor() {
     this.cv.width = CW;
     this.cv.height = CH;
@@ -273,7 +276,8 @@ export class Sketch {
     sc.fillText(l2, 512, 290);
     const stex = new THREE.CanvasTexture(scv);
     stex.colorSpace = THREE.SRGBColorSpace;
-    const face = new THREE.MeshPhysicalMaterial({ map: stex, roughness: 0.7, emissiveMap: stex, emissive: new THREE.Color(0.3, 0.3, 0.32) });
+    const face = new THREE.MeshPhysicalMaterial({ map: stex, roughness: 0.7, emissiveMap: stex, emissive: this.signGlow.clone() });
+    this.signFace = face;
     const back = face;
     // painted on both faces, so it reads from either side of the table
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.164, 0.012), [dark, dark, dark, dark, face, back]);
@@ -282,6 +286,12 @@ export class Sketch {
     stick.position.y = 0.11;
     this.sign.add(plate, stick);
     this.group.add(this.sign);
+  }
+
+  /** the light on the sign's painted faces, 0..1 (1 = as painted): the bridge darkens it as the sign is lowered */
+  shadeSign(k: number) {
+    this.signFace.color.setScalar(k);
+    this.signFace.emissive.copy(this.signGlow).multiplyScalar(k);
   }
 
   /** redraw the sheet: draw 0..1 (the bad hand), redraw 0..1 (erase it, draw the good one) — call from prepare() */

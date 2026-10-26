@@ -124,6 +124,13 @@ const INSERT_KEY = { dist: 1.5, lift: -0.25, color: new THREE.Color(1.0, 0.7, 0.
 /** S9b: the insert's slow push (0.2 m) is this far along when it cuts in (round 3). From 0 its first frames sat inside
  *  the hall's blue shaft of light, which cleared over 0.1 s as the push began: read as a one-frame blend at 150.667 */
 const INSERT_PUSH_FROM = 0.25;
+/**
+ * S10: the sign is lowered from "dumb" to "ever" (out through the bottom of the frame, across the read-along's row), and
+ * it goes dark as it goes down: as painted until it starts down, SIGN_SHADE.floor of its light by SIGN_SHADE.by of the
+ * way down, about where its board reaches the lyric row (round 3, review-c 152.0-153.5: its pale board passed behind
+ * "...ever gonna be. It won't be long." in 16:9, and the unsung words and the sign's words both vanished)
+ */
+const SIGN_SHADE = { by: 0.3, floor: 0.06 };
 /** S9–S10: the bad hand draws from "drew" over DRAW_DUR; the redraw runs from "dumb" over REDRAW_DUR */
 const DRAW_DUR = 1.1;
 const REDRAW_DUR = 0.95;
@@ -634,6 +641,7 @@ class Bridge {
     this.sketch.sign.position.set(this.sketch.W * 0.5 + 0.28, -this.sketch.H * 0.62 - 0.32 * down + 0.05 * Math.sin(Math.PI * seg(t, T.felt, T.felt + 0.3)), 0.12);
     this.sketch.sign.rotation.set(0.22 - 0.5 * down, -0.2, (1 - up) * 1.4 + 0.08 * Math.sin(t * 9) * up * (1 - down));
     this.sketch.sign.visible = up > 0.001 && down < 0.999;
+    this.sketch.shadeSign(lerp(1, SIGN_SHADE.floor, smooth(clamp01(down / SIGN_SHADE.by))));
     this.idle(t, { headPitch: 0.45, lean: 0.1, look: this.sketch.group.position, lookAmt: 0.6 });
     this.pieces(t, 0.3);
     const tgt = this.sketch.group.position.clone();
