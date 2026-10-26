@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
 import { slamDip } from './cam-kick.ts';
-import { springKick } from '../../../kit/motion.ts';
+import { springKick, minJerk } from '../../../kit/motion.ts';
 import { CHORUS } from '../look.ts';
 import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
@@ -63,6 +63,13 @@ const G1_AIM = { l: new THREE.Vector3(0, -0.25, 0), p: new THREE.Vector3(0.3, 0.
 const A_LYRIC_P = 0.44;
 /** ch2 C: how far (m) the crane swings out sideways over the house on its way down */
 const C_SWING = 0.5;
+/** ch2 C: the crane down runs min-jerk from rest at the cut and lands at rest this long before the cut to D (s), its
+ *  distance to the plaques shrinking geometrically along the same straight path (even on screen: a lerped approach
+ *  speeds up as it nears them); r2's easeInOutCubic over the whole shot peaked at 49 / 59 px a frame and was still
+ *  moving (5 px a frame) on the cut */
+const C_SETTLE = 0.15;
+/** progress along a straight approach whose distance to the subject goes d0 -> d1 geometrically (m: 0..1 eased) */
+const geomPath = (m: number, d0: number, d1: number) => (Math.abs(d1 - d0) < 1e-6 ? m : (Math.pow(d1 / d0, m) * d0 - d0) / (d1 - d0));
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
 const SHUTTER = 0.4;
 /** cameras (stage-local; 16:9 / 9:16) */
@@ -141,9 +148,9 @@ function shotAt(t: number): { s: Shot; a: number; b: number } {
 function plan(ctx: SectionCtx, t: number, ft: number) {
   const P = ctx.cin.portrait;
   const { s, a, b } = shotAt(ft);
-  const u = seg(t, a, b);
+  const u = s === 'c' ? seg(t, a, b - C_SETTLE) : seg(t, a, b);
   const c = CAM[P ? `${s}P` : s];
-  const e = easeInOutCubic(u);
+  const e = s === 'c' ? geomPath(minJerk(u), c.p0.distanceTo(c.t1!), c.p1!.distanceTo(c.t1!)) : easeInOutCubic(u);
   const pos = c.p1 ? new THREE.Vector3().lerpVectors(c.p0, c.p1, s === 'b' || s === 'd' || s === 'g1' ? u : e) : c.p0.clone();
   if (s === 'c') pos.x += Math.sin(e * Math.PI) * C_SWING; // the crane swings out over the house on its way down
   if (s === 'e') pos.addScaledVector(c.t0!.clone().sub(c.p0).normalize(), E_PUSH * e);
@@ -168,7 +175,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
     focus = pos.distanceTo(tgt);
     aperture = 0.02;
   } else if (s === 'c') {
-    tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(u, 0.25, 1))));
+    tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(e, 0.25, 1))));
     aperture = lerp(0.006, 0.02, e);
   } else if (s === 'd') {
     // the whole board, its DING lamps along the top
