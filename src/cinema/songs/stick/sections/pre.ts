@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, shake, lerp, hit, path } from '../../../kit/anim.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, hit, path } from '../../../kit/anim.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
@@ -11,7 +11,8 @@ import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM 
 import { voiceWords } from './talk.ts';
 import { laughAt } from './laugh.ts';
 import { minJerk, move } from '../../../kit/motion.ts';
-import { softHit } from './kick.ts';
+import { dip, type Dip } from './kick.ts';
+import { accent } from '../../../heroes/ps-talk.ts';
 
 /**
  * PRE-CHORUS (builder B) · 44.1–66.2 · "Spell it out!".
@@ -133,7 +134,11 @@ const P1_LYRIC_SCALE = 0.92;
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.25, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { P1: 1.05, P3: 1.05, P4: 1.05, P5: 1.05, P6: 1.05, P7: 1.05, P8: 1.0, P9: 1.05 };
-const IMPACT_SHAKE = 0.012;
+/** P4: the camera's one soft dip as he slams the sheet down (m, lead and rise s; kick.ts dip(), was a shake()) */
+const SLAM_DIP: Dip = { amt: 0.01, lead: 0.02, rise: 0.12 };
+/** P5: his finger taps the sheet on "Ev-", "de-" and "-tail" (`tail` s after "detail"): it comes down over `rise` s to touch
+ *  on the word and lifts `lift` m off again (accent(); it was a hit() that dropped the hand 16 cm in one frame on each word) */
+const P5_JAB = { rise: 0.09, lift: 0.16, tail: 0.32 };
 const SAMPLES = 9;
 
 type Shot = 'P1' | 'P3' | 'P4' | 'P5' | 'P6' | 'P7' | 'P8' | 'P9';
@@ -302,7 +307,7 @@ const section: CinemaSection = {
     } else if (sp.shot === 'P4') {
       // he slams the blank sheet down
       const C = P ? P4_CAM.port : P4_CAM.land;
-      cam = C[0].clone().add(shake(t, IMPACT_SHAKE * softHit(t, slamT, 0.18), 11));
+      cam = C[0].clone().add(dip(t, slamT, SLAM_DIP));
       look = C[1];
       fov = P ? 52 : 40;
       aperture = 0.014;
@@ -318,9 +323,9 @@ const section: CinemaSection = {
       look = C[1];
       fov = P ? 50 : 38;
       aperture = 0.012;
-      // jabs on "Ev-" and "de-tail"
-      const jab = Math.max(hit(t, T.every, 0.12), hit(t, T.detail, 0.12), hit(t, T.detail + 0.32, 0.12));
-      const tap = S.sheet.world(14 - 10 * Math.min(1, (t - T.every) / 1.2), 4 - 6 * Math.min(1, (t - T.every) / 1.2)).add(new THREE.Vector3(0, 0.05 + 0.16 * (1 - jab), 0));
+      // taps on "Ev-", "de-" and "-tail" (P5_JAB): down to the sheet on the word, then up
+      const jab = Math.max(...[T.every, T.detail, T.detail + P5_JAB.tail].map((w) => accent(t - (w - P5_JAB.rise), P5_JAB.rise)));
+      const tap = S.sheet.world(14 - 10 * Math.min(1, (t - T.every) / 1.2), 4 - 6 * Math.min(1, (t - T.every) / 1.2)).add(new THREE.Vector3(0, 0.05 + P5_JAB.lift * (1 - jab), 0));
       fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { backArmToWorld: tap.clone().add(new THREE.Vector3(0, 0.28, 0)), bend: -1, arm: [0.5, 0.9], lean: 0.45, head: 0.32 });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
       placeSheet(t, slamT, cam);
