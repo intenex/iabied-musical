@@ -6,7 +6,7 @@ import { seg, smooth, lerp, noise1, hit, easeInOutCubic } from '../../../kit/ani
 import { curve, minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes } from '../../../heroes/ft-chorus.ts';
 import { PAGE, type Stamp } from '../../../heroes/ft-page.ts';
-import { CHORUS } from '../look.ts';
+import { CHORUS, chorusLyricW } from '../look.ts';
 import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
 import { posterTimes, type PosterTimes } from './e-time.ts';
 import { Poster } from './final-poster.ts';
@@ -426,11 +426,13 @@ const section: CinemaSection = {
     const s = ST.get(ctx);
     const shot = s ? shotAt(s.T, t) : 'P';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
-    if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl };
+    // one width through the chorus (look.ts CHORUS_LYRIC_W: the 9:16 hook breaks after "DO-OVERS,", not before REWIND!)
+    const width = chorusLyricW(ctx.cin.portrait);
+    if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl, width };
     // the crossing is lit low and goes dark past the line, and the rewind's band lies mostly on the dark desk round
     // the stack: the words print light
-    if (shot === 'F4' || shot === 'F3') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
-    return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
+    if (shot === 'F4' || shot === 'F3') return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
+    return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
   },
 
   // the echo copy slides in fast on "(First try!)" (F2): more sub-frames there, or it smears as stepped copies

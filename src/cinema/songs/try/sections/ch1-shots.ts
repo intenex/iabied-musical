@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, hit } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes, type ZineMarks } from '../../../heroes/ft-chorus.ts';
-import { CHORUS } from '../look.ts';
+import { CHORUS, chorusLyricW } from '../look.ts';
 import { SHARED } from '../copy.ts';
 import { ChorusSet, PLACE } from './ch1-set.ts';
 
@@ -309,8 +309,10 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     const shot = T ? shotAt(T, t) : 'S1';
     const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
     const nextFirst = cfg.next ? ctx.clock.linesIn(cfg.next)[0] : undefined;
-    if (nextFirst && t >= nextFirst.t0 - HANDOFF_LEAD) return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
-    return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
+    // one width through the chorus (look.ts CHORUS_LYRIC_W: the 9:16 hook breaks after "DO-OVERS,", not before REWIND!)
+    const width = chorusLyricW(ctx.cin.portrait);
+    if (nextFirst && t >= nextFirst.t0 - HANDOFF_LEAD) return { ...CHORUS, voices: { ...CHORUS.voices, lead: { font: 'display', theme: 'night' }, backing: { theme: 'night' } }, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
+    return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12), width };
   }
 
   return {
