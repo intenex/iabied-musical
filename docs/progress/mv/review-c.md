@@ -1,4 +1,4 @@
-# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10
+# Fresh-eyes review C (review-c2 to review-c6): Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10, 12
 
 Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README.md)). Each film is watched as a first-time viewer would, from the round-2 renders `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`, and calibrated against Nos. 01–03 and `docs/img/bar/`.
 
@@ -6,7 +6,7 @@ Round 3 of the music-video polish pass ([brief.md](brief.md), [README.md](README
 
 Times are in seconds. L = 16:9, P = 9:16.
 
-**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07 and 10 done (below; Nos. 03 and 07 from the live releases in `public/films/`, No. 10 from `current/` at b139957c). **Next: No. 12 "The World Doesn't End When You Die", then No. 13 "First Try", then No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
+**Status (review-c6, 2026-10-26):** Nos. 11, 19, 06, 04, 08, 05, 01, 02, 03, 07, 10 and 12 done (below; Nos. 03 and 07 from the live releases in `public/films/`, Nos. 10 and 12 from `current/` at b139957c). **Next: No. 13 "First Try", then No. 09 "Could a Superintelligence Do That"** (review-c6 is on them in that order), from `out/review/mv/current/NN-<id>-{720p,720x1280}.mp4`. **Flash-meter tip:** `--fps` now takes its value (60ce56fc); `flashmeter.py clip.mp4 --runs` over the whole film is the default check. Each section is pushed as soon as it is written.
 
 ---
 
@@ -628,5 +628,55 @@ Already fixed on main after this render (not counted here): the 9:16 swap jump a
 | Clarity | 3 / 3 | the bridge's captions flash by in ~1 s each |
 | Style | 5 / 5 | |
 | (gate) Photosensitivity | pass / pass | 3.0 at 201.1 (L centre) and 196.5 (P top), at the limit |
+
+---
+
+## No. 12 "The World Doesn't End When You Die" (renders in `current/` from main b139957c, both aspects; review-c6)
+
+**Verdict:** at Nos. 01–03's level, and among the most polished of the later films. The woodblock "Views of the Same Wire" read as real prints: the baren, the cartouches, the seals, the plate of figures, the star atlas in its book. The doubling counters and the hot-Earth diagrams explain the argument without a word of jargon. The cameras hold or make one slow move. The motion pass finds no glitch in either aspect, and the flash meter never goes over 1.5. What's left is small: a 16:9 widow in both choruses, the grey unsung words on the dark plates and atlas, and tiny figure labels in the 9:16 plate overview.
+
+### Defects (worst first)
+1. **16:9: the chorus line leaves "WHILE" alone on line 2 (96.7–102.0 and 164.1–169.2, L).**
+   - "THE WORLD GOES ON WITHOUT YOU, JUST A LITTLE / WHILE" sits in the big caps slip, twice per chorus.
+   - 9:16 breaks it well: "THE WORLD GOES ON WITHOUT YOU, / JUST A LITTLE WHILE".
+   - **Fix:** `sections/ch1.ts` and `ch2.ts` `lyrics: () => ({ ...DAY, place: 'low' })`: give 16:9 a `width` (about 0.6) so it breaks after "YOU,", as in 9:16.
+2. **The unsung words are grey on the dark plate and the atlas (v3 118–156, bd 229–258; both aspects).**
+   - 125.5: "factories in cells, then it never needs them again" is mid-grey on navy.
+   - 140: "a copy every hour, and then" is the same.
+   - 246–255: "They'll know we didn't mean to" and "But they'll wish we'd never been at all" start almost invisible on the dark atlas before each word lights.
+   - Readable when you look, but a first-time viewer reads the sung words only. The shared-kit unsung contrast (as Nos. 02, 07, 10).
+3. **The plate overview's figure labels are too small for a phone (135.9–141.0 P; 16:9 at 140 too).**
+   - The captions under Figs. 3, 5 and 6 ("THE RIBOSOME: THE TINY FACTORY IN EVERY CELL", "DIAMOND-HARD, THE SIZE OF A CELL", "ITS OWN TOOLS, EACH GENERATION REPLACING THE LAST") are ~6 px tall at 720p.
+   - The plate's punchline, "TO CELLS WHAT AIRPLANES ARE TO BIRDS", is readable.
+   - Known and left (12.md defects 22/35). It only matters if those captions must be read in the wide. The close holds on each figure (118–135) already carry them.
+4. **Minor:**
+   - **63.8–64.3 (both):** "Three years loose, the AI reads the last page of its own mind" is white on the pale grey of the fade into the mind diagram for ~0.4 s.
+   - **102.33 L:** after the hand-off to "THEN DOUBLING EVERY HOUR", the slip snaps ~10 px narrower in one frame (the outgoing line no longer hangs past it: kit item 9 is fixed).
+   - **0–7 (both):** the keyblock's lines print so faintly that the open reads as a blank sheet on the bench for ~4 s. Fine as a held breath, but it's long.
+
+### Clean
+- **Photosensitivity:** the flash meter is ≤1.0 in every region in 16:9, and ≤1.5 (full frame, 62.97) in 9:16.
+  - The two whiteouts (63.8 into the mind, 81.3 out of it to the reactor print) are single fades.
+- **Camera:** the motion pass finds no glitch frames in either aspect.
+  - Its "blends" are the designed fades at 81.33–81.40, and the v3 swarm (144.1–145.2). A 30 fps strip shows the swarm on a smooth, steady push-in while 128 machines gather: no jump.
+  - The fast runs are the grass dive (117.4–118.0, kept as one motivated move), the 9:16 plate move (138.2–138.9, smooth), and the triptych merge (209.5–210.0).
+- **Read-along:** the chorus slips hand off without the outgoing line hanging past the slip (102, 30 fps). The intro dedication (14.5), the mind HUD (66 P) and the counters board (100 P) are readable at phone size.
+- **Clarity:** each view sets up its idea in the picture: the ribosome "NO LONGER NEEDED", the thermometer climbing, "THE SEA BECOMES ITS COOLANT", "THREE WAYS IT COULD GO", the wall of eaten stars and its legend. The coda's three lines are clear in both aspects.
+- **Interpenetration:** none seen. The baren stays on the sheet, the swallows on the wire, and the book's pages close cleanly (252–256).
+
+### Rubric (16:9 / 9:16)
+| row | score | notes |
+|---|---|---|
+| Form | 4 / 4 | the plate figures, the reactor, the book |
+| Light & material | 4 / 4 | washi, pigment, the atlas's gilt |
+| Depth & optics | 4 / 4 | |
+| Camera | 5 / 5 | holds and single slow moves |
+| Type | 5 / 5 | cartouches, plate captions, the caps chorus slip |
+| Sync | 4 / 4 | |
+| Idea | 5 / 5 | the same view, seven times, as the world is used up |
+| Lyrics | 4 / 4 | the 16:9 WHILE widow; grey unsung words on the dark plates |
+| Clarity | 4 / 4 | the plate overview's tiny labels |
+| Style | 5 / 5 | reads as a real woodblock series |
+| (gate) Photosensitivity | pass / pass | ≤1.0 / ≤1.5 |
 
 ---
