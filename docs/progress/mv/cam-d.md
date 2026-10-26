@@ -70,9 +70,9 @@ busiest film of the four: nine moves peak over 60 px a frame in 9:16 (the push a
 | 98.60-99.07 | v2 racks ("machines") | ends 18.5 / 28.9 (the dolly ran 0.2 s past the cut) | ends 0.8 (P); peak 26.3 (P) | fixed: `RACKS_TRAVEL` 0.4, at rest on the cut |
 | 133.60-136.37 | v3-D billions: the ride up the stack, the push to the pawn | peak 62.2 / 90.9, kink 9.6 / 17.7 | peak 57.5 / 65.5, kink 6.3 / 9.0 | improved: `STACK_PUSH_LEAD` 0.6 (v3-stack.ts), the push on the averaged ride (a 14 px/f^2 kink when the raw top stopped); the ride itself (36 px a frame up the growing stack) is by design |
 | 136.40-138.93 | v3-E want: the crane out, the settle push | peak 42.0 / 68.5, never rests (a linear push from a corner) | peak 34.0 / 54.6, ends 0.9 / 1.6 | fixed: `WANT_CRANE_END` 1.3, `WANT_SETTLE_PUSH` 0.03 eased (v3-want.ts) |
-| 78.87-83.40 | ch2 the vault burst | peak 52.6 / 80.3, kinks 7.3 / 10.7 | (next) | |
+| 78.87-83.40 | ch2 the vault burst: the dive after the agents | peak 52.6 / 80.3 in 0.85 s, kinks 7.3 / 10.7 | peak 38.6 / 59.1, kinks 4.0 / 5.9 | fixed: `VAULT_OUT_LEAD` 0.45 (chorus.ts) |
 | 48.07-50.87, 50.90-53.73 | v1 the sandbox / the safe | peak 58.7 / 75.0; 61.1 (P) | (next) | |
-| 127.43-130.57 | v3-B the crane from the pawn to the map | peak 61.8 / 75.0 | (next) | |
+| 127.43-130.57 | v3-B the crane from the pawn to the map | peak 61.8 / 75.0 (2.4 s, then a hold) | peak 49.7 / 58.1, rests 0.2 s before the cut | fixed: `B_CAM.crane` 3.0 (v3.ts) |
 | 110.27-119.97 | break B2/B3: the reading frame rides the paper | starts 16.9 / 13.9 on the cut | (next) | the frame glides with the carriage; the cut lands mid-glide |
 | 120.00-122.13 | break B4 "We should continue." | never rests, ends 10.2 (L), kinks 9.4 | (next) | |
 
