@@ -84,6 +84,14 @@ export interface LyricLook {
    * over its first card). Read from the look of the call that draws that line.
    */
   lastHold?: number;
+  /**
+   * a time (s) by which every line this call draws that arrives before it has gone: a hard cut a line mustn't fade
+   * across. Opt-in, for a line whose last word ends just before a cut (No. 01's intro: "...know" ends ~7.0 and the
+   * kit's usual 0.25 s minimum stay ran its fade over the next shot's board, 7.2-7.7). The line still finishes its
+   * last word; lines arriving at or after this time are unaffected. Return the same value for the whole section
+   * (key it to the cut, not to t), or a line could come back once the look stops setting it.
+   */
+  goneBy?: number;
 }
 
 /** how far a sung word's pop may grow into the space beside it, on each side, as a fraction of the type
@@ -443,7 +451,12 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   const backs = all.filter(isBacking);
   const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
   const lastStart = Math.max(...all.map(startOf));
-  const win = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+  const win = (arr: TimedLine[], i: number) => {
+    const w = windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart, look.lastHold);
+    // goneBy: gone by the cut (but never before its last word ends)
+    if (look.goneBy !== undefined && w.appear < look.goneBy) w.vanish = Math.max(Math.min(w.vanish, look.goneBy), w.end);
+    return w;
+  };
   // the next line of any voice (a backing echo hands over to it across a section change)
   const nextAny = (l: TimedLine) => all.find((m) => startOf(m) > startOf(l));
   // across a section change the neighbours are drawn by different calls (and
