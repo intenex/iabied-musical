@@ -71,9 +71,13 @@ const EARTH_R = 200;
 const ALT = 40;
 /** the sun, from the left (space-set world direction) */
 const SUN_DIR = new THREE.Vector3(-1, 0.22, -0.12).normalize();
-/** where the saucer glides in from, and how long it takes (s from v1's start) */
-const SAUCER_FROM = new THREE.Vector3(7.5, 0.9, -3.5);
+/** where the saucer glides in from (outside the frame's right edge), and how long it takes (s from v1's start) on a
+ *  minJerk ease; the glide starts GLIDE_LEAD before v1's first frame (the saucer is still out of frame at the cut), so
+ *  it can fly slower. (It was 7.5, 0.9, -3.5 over 1.45 s on easeInOutCubic, whose middle is 3× the average speed:
+ *  76 px/frame) */
+const SAUCER_FROM = new THREE.Vector3(7.1, 0.85, -3.3);
 const GLIDE = 1.45;
+const GLIDE_LEAD = 0.3;
 /** the thought bubbles: centres (space local) and radii */
 const JET_AT = new THREE.Vector3(-0.62, 1.72, 0.62);
 const FAT_AT = new THREE.Vector3(0.72, 1.74, 0.55);
@@ -172,8 +176,12 @@ const shotEnd = (s: Shot) => {
 };
 
 // ---------------------------------------------------------------- motion
+/** the saucer's glide in, 0..1 */
+function glide(t: number) {
+  return minJerk(seg(t, T.t0 - GLIDE_LEAD, T.t0 + GLIDE));
+}
 function saucerPos(t: number) {
-  const u = easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE));
+  const u = glide(t);
   return SAUCER_FROM.clone().lerp(V3(0, 0, 0), u).add(V3(0, 0.03 * Math.sin(t * 1.4), 0));
 }
 const grow = (t: number, t0: number) => seg(t, t0, t0 + GROW);
@@ -424,7 +432,7 @@ const section: CinemaSection = {
       W.earth.update({ center: V3(0, SPACE_Y - EARTH_R - ALT, 0), radius: EARTH_R, q, sun: sunP, t, fire: s === 'I' ? 1 - seg(t, shotStart('I'), white) : 1, city: s === 'I' ? smooth(seg(t, shotStart('I') + 0.15, white - 0.1)) : 0, cloud: 1, vis: 1, stars: 1, atmo: 1 });
       const sp0 = saucerPos(t);
       W.saucer.group.position.copy(sp0);
-      W.saucer.group.rotation.set(0, -0.35 + 0.35 * easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE)), (1 - easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE))) * 0.18);
+      W.saucer.group.rotation.set(0, -0.35 + 0.35 * glide(t), (1 - glide(t)) * 0.18);
       W.saucer.update(t, { lamps: 1, beam: 0, wobble: 0.5 });
       // the aliens
       const lean = smooth(seg(t, T.watching - 0.35, T.watching + 0.05)) * (1 - smooth(seg(t, T.trained - 0.2, T.trained + 0.2)));
