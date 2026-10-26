@@ -35,6 +35,7 @@ Acts (src/content/catalog.ts): overture 01; Act I 02-09; Act II 10-12; Act III 1
 - The commonest camera faults it found (No. 17): a camera keyed to a figure's pose-dependent slot (a one-frame pop on every pose switch); a crane that sums one smooth() step per word (a stepped climb); a tilt that eases the aim point's height instead of the lens's pitch (the turn bunches up as the aim passes lens height). Also: shots that start or end moving across a cut, and moves that never rest.
 - **`kit/anim.ts` `shake()` is a common source of camera wobble** (No. 18 removed every use; No. 05 found shakes added on hits throughout). `git grep -n "shake(" src/cinema/songs/<short>` lists your film's calls: remove them (a hit gets one small eased dip that settles, or nothing), don't edit the kit.
 - **A camera kick keyed to an impact uses `softHit()`** (kit/anim.ts, from No. 08): `hit()` starts at full on the impact's frame, so a camera driven by it jumps in one frame (the probe's POPs). Keep `hit()` for light, glow and scale flashes.
+- **Two renders of one film at one size collided** before 09ef2a69 (they shared `out/.tmp_<id>_<w>x<h>` and corrupted each other's segments; mv-19e lost a round). Rebase onto main for the per-run temp folder, or never run two such renders at once.
 - `render/render.ts` reads stdin: in a `while read` loop give it `< /dev/null`, or it eats the rest of your list (from mv-19).
 - An edit in your worktree reloads the page; each load costs minutes under load, so batch edits before probing.
 
