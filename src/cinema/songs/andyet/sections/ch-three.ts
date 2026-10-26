@@ -53,13 +53,10 @@ const CUT_LEAD = 0.08;
  * gods who laugh...") is still leaving when the cards shot cuts in, and the choir's chatbot line arrives just before
  * it: before, at that cut (156.70) the lead's line jumped from serif to the choir's blue caps and lingered in them,
  * and the chatbot line jumped from serif to caps.
- * CARDS_CLEAR_UNTIL: the cards shot keeps the swap's `clearFirst` until this word, so the chatbot line (which arrives
- * just before the cut) doesn't jump back 0.2 s in its fade-in at the cut.
  */
 const LYRIC_W_L = 0.66;
 const LEAD_LOOK = { font: 'serif', theme: 'night' } as const;
 const CHOIR_LOOK = { font: 'display', theme: 'blue' } as const;
-const CARDS_CLEAR_UNTIL = 'chatbot' as const;
 /** the human slaps land this long before their word ends (on the stressed syllable) */
 const SLAP_AT = 0.0;
 /**
@@ -530,6 +527,6 @@ export function lyrics3(ctx: SectionCtx, C: Ch3, t: number): LyricLook {
   // the bridge's last line is held into the swap: the first line here waits for it to rise clear (in 9:16 both wrap to two lines)
   if (sp.id === 'swap' || sp.id === 'player') return { place: 'low', ...LEAD_LOOK, voices, clearFirst: true, width };
   if (sp.id === 'last') return { place: ctx.cin.portrait ? 0.82 : 'low', ...CHOIR_LOOK, voices, width };
-  return { place: 'low', ...CHOIR_LOOK, voices, width, clearFirst: sp.id === 'cards' && t < C.T[CARDS_CLEAR_UNTIL] };
+  return { place: 'low', ...CHOIR_LOOK, voices, width };
 }
 
