@@ -310,7 +310,9 @@ const FAC_RIG = (t: number, T: Times): RigSpec => {
   const O = OFF.facade;
   const answer = T.w('figured', 'answer');
   const lit = smooth(seg(t, answer - 0.02, answer + 0.3));
-  const turn = seg(t, T.w('figured', 'face') + 0.25, T.w('figured', 'face') + 2.1);
+  // the alley lamp from the cut to the alley (on the output frame's time, like the camera; round 3: it switched on
+  // 0.9 s into the alley shot, a one-frame jump of the whole frame's light, x2.3)
+  const alley = FT >= T.w('figured', 'face') + CORNER_CUT;
   return {
     // a street-level flood behind the swarm: the pawns throw their shadows up the steps and the wall
     key: at(O, 10.5, 0.7, 9.5),
@@ -322,7 +324,7 @@ const FAC_RIG = (t: number, T: Times): RigSpec => {
     far: 60,
     light: 0.35,
     glow: { pos: at(O, 0, 0.6, 7), col: [0.2 * 2.2, 0.42 * 2.2, 1.0 * 2.2], range: 5 },
-    glow2: turn > 0.5 ? { pos: at(O, FAC.alleyLamp.x, FAC.alleyLamp.y, FAC.alleyLamp.z), col: [2.2, 1.3, 0.55], range: 4.5 } : { pos: at(O, FAC.bookWin.x, FAC.bookWin.y - 0.2, FAC.wallZ + 0.6), col: [1.6 * lit, 0.9 * lit, 0.35 * lit], range: 2.0 },
+    glow2: alley ? { pos: at(O, FAC.alleyLamp.x, FAC.alleyLamp.y, FAC.alleyLamp.z), col: [2.2, 1.3, 0.55], range: 4.5 } : { pos: at(O, FAC.bookWin.x, FAC.bookWin.y - 0.2, FAC.wallZ + 0.6), col: [1.6 * lit, 0.9 * lit, 0.35 * lit], range: 2.0 },
     back: [0.07, 0.17, 0.2],
     backDir: v3(0.4, 0.55, -1),
     rim: [0.03, 0.08, 0.1],

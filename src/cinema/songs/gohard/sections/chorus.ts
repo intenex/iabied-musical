@@ -90,6 +90,10 @@ const CODA_AFTER_TEST = 1.65;
  */
 const SLAM_GLOW = { wall: 0.12, key: 0.16, face: 0.15, bloom: 0.04, tau: 0.55, attack: 0.12 };
 /** the far wall's breach (ch2, ch3) and the promotion (ch3): an eased exposure and bloom lift, no full-frame flash */
+/** the slam shot's seven black bars slide in over this long from the cut; 0 = standing from the cut (round 3: r2 slid
+ *  them in over 0.5 s from 60 units out, so black slabs swept across the red wall several times in a third of a second
+ *  and the red strobed: 4 red flashes a second at 177.4 in ch3) */
+const SLAM_BARS_IN = 0;
 const BREACH_GLOW = { exposure: 0.05, bloom: 0.08, promoExposure: 0.08, promoBloom: 0.12, tau: 0.45, attack: 0.1 };
 /** the base grade (shots add their light accents on top) */
 const GRADE ={ exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
@@ -235,6 +239,8 @@ function slamLayout(W: World, P: boolean, v: number): SlamLayout {
 }
 /** true while the agents are still falling onto the board (ch2, ch3) */
 const inArrival = (T: CT, t: number) => T.v > 0 && t < T.start + ARRIVE_AFTER_START + ARRIVE_SPREAD + ARRIVE_FALL + 0.05;
+/** the arrival shot's lens at mid-arrival (fixed, so each agent's skip and dimming never flips as the camera moves) */
+const arrivalEye = (ctx: SectionCtx, S: State) => camFor(ctx, S, S.spans[0], S.T.start + ARRIVE_AFTER_START + ARRIVE_FALL + 0.5 * ARRIVE_SPREAD).pos;
 /** when the agents break the far wall: on "hard" in ch2; in ch3 early (after "test"), so the lone pawn finishes its march through an empty board */
 const breachAt = (T: CT) => (T.v === 2 ? T.test + CH3_BREACH_AFTER_TEST : T.hard6);
 const hashId = (id: string, k: number) => {
@@ -551,7 +557,7 @@ const section: CinemaSection = {
     // the agents
     if (S.swarm) {
       const jolts = [T.hard5, T.echo5, T.hard5b, T.echo5b];
-      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD, eye: inArrival(T, t) ? camFor(ctx, S, sp, t).pos : undefined } });
+      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD, eye: arrivalEye(ctx, S) } });
     }
 
     // ---- marks and arrows
@@ -683,7 +689,7 @@ const section: CinemaSection = {
       });
 
     // ---- stage + light
-    W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + SLAM_GLOW.wall * slamSwell : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? seg(t, sp.t0, sp.t0 + 0.5) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
+    W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + SLAM_GLOW.wall * slamSwell : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? (SLAM_BARS_IN > 0 ? seg(t, sp.t0, sp.t0 + SLAM_BARS_IN) : 1) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
     const L = W.lights;
     const sub2 = { k: sub.k, n: sub.n };
     W.breachBeam.set({ from: V3(0, 1, 0), to: V3(0, 0, 0), radius: 1, amt: 0 });

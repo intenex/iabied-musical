@@ -39,6 +39,10 @@ const ARRIVE_LAND_GLOW = 1.0;
 /** streaks dim toward the lens: dark within ARRIVE_NEAR[0] units of the camera, full beyond ARRIVE_NEAR[1] (a
  * defocused streak beside the lens filled a quarter of the frame for one frame) */
 const ARRIVE_NEAR = [2.0, 5.0] as const;
+/** agents landing within ARRIVE_SKIP units (across the board) of the arrival shot's lens are on their squares before
+ *  the shot fades up, so no fall passes right in front of the lens (round 3: dimmed, they still crossed the 9:16 frame
+ *  as a frame-high dark smear for two frames at 62.1) */
+const ARRIVE_SKIP = 3.0;
 /** the far-wall breach: where it opens (x) and how far the agents fan out beyond it */
 export const BREACH_X = 0.3;
 
@@ -218,7 +222,8 @@ export class Swarm {
       s.glow = 0.6 + 1.6 * rip + 0.4 * moving + 1.4 * errand;
       s.hot = 0.5 * rip + 0.4 * errand;
       // arriving from the open web: a falling streak of light that lands on its square
-      if (o.arrive) {
+      const eye = o.arrive?.eye;
+      if (o.arrive && !(eye && Math.hypot(s.x - eye.x, s.z - eye.z) < ARRIVE_SKIP)) {
         const order = (pawnSeed(i, 11) * 0.7 + (3.9 - A.home.y) / 3.2 * 0.3);
         const land = o.arrive.t0 + ARRIVE_FALL + order * o.arrive.dur;
         if (t < land - ARRIVE_FALL) return false;
@@ -239,12 +244,12 @@ export class Swarm {
           // the stretch is about the pawn's centre: lift by half the extra length so the
           // streak's head is where the pawn is and the tail trails above it
           s.hop = (1 - u * u) * ARRIVE_H + 0.5 * (k - 1) * AGENT_SCALE;
-          const nf = nearFade(o.arrive.eye, s.x, s.hop, s.z);
+          const nf = nearFade(eye, s.x, s.hop, s.z);
           s.glow = ARRIVE_GLOW * nf;
           s.hot = ARRIVE_HOT * nf;
         } else {
           const k = t - land;
-          const nf = nearFade(o.arrive.eye, s.x, s.hop, s.z);
+          const nf = nearFade(eye, s.x, s.hop, s.z);
           s.hop += Math.max(0, Math.sin(k * 24) * Math.exp(-k * 10)) * 0.05;
           s.glow += ARRIVE_LAND_GLOW * nf * Math.exp(-k / 0.18);
           s.hot = Math.max(s.hot, ARRIVE_HOT * nf * Math.exp(-k / 0.18));

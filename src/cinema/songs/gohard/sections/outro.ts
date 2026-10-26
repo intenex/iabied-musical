@@ -42,11 +42,13 @@ import { OUTRO, SHARED } from '../copy.ts';
 const FB = { i: 189.28, there: 191.38, wanting: 192.02, thereEnd: 192.82, it: 194.62, escaped: 195.1, hacked: 196.8, two: 197.14, companies: 197.44, companiesEnd: 198.22, and: 201.62, started: 201.86, group: 202.44, chat: 202.8, chatEnd: 203.14, laugh: 204.37, aight: 206.56, end: 211.2 };
 /** cuts, relative to their words */
 const LOUPE_BEFORE_THERE = 0.78;
-/** O1b: the loupe's circle irises open from `from` of its radius over `open` s after the cut, and closes to `to` over
- *  `close` s before the door; its black surround is there from the cut's first frame (round 3: the surround faded in
- *  and out over 0.12-0.15 s, so the bright macro filled the frame for a few frames at each end and flashed: review-c
- *  minor 8, 190.6 and 194.3) */
-const LOUPE_IRIS = { from: 0.62, to: 0.3, open: 0.32, close: 0.24 };
+/** O1b: the loupe's circle irises open from `from` of its radius over `open` s after the cut, and before the door
+ *  opens out to `to` x its radius (past the frame's corners) over `close` s, so the macro fills the frame as the door
+ *  cut comes; its black surround is there from the cut's first frame (round 3: the surround faded in and out over
+ *  0.12-0.15 s, so the bright macro filled the frame for a few frames at each end and flashed: review-c minor 8, 190.6
+ *  and 194.3; an iris closing to black made the cut to the bright door a +0.34 full-frame jump and left the labels
+ *  floating in the black) */
+const LOUPE_IRIS = { from: 0.62, to: 2.8, open: 0.32, close: 0.34 };
 const DOOR_BEFORE_IT = 0.3;
 const DIAL_BEFORE_HACKED = 0.22;
 const TWO_SHOT_AFTER_COMPANIES = 0.25;
@@ -518,7 +520,7 @@ const section: CinemaSection = {
       const R = Math.min(cin.W, cin.H) * 0.43;
       const cx = cin.W / 2;
       const cy = cin.H * (P ? 0.42 : 0.46);
-      // the surround is black from the cut's first frame; the circle irises open and, before the door, closes
+      // the surround is black from the cut's first frame; the circle irises open and, before the door, opens out
       const Rm = R * lerp(LOUPE_IRIS.from, 1, smooth(seg(t, T.loupe, T.loupe + LOUPE_IRIS.open))) * lerp(1, LOUPE_IRIS.to, smooth(seg(t, T.door - LOUPE_IRIS.close, T.door)));
       c.save();
       c.fillStyle = '#050403';
