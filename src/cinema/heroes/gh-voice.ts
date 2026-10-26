@@ -9,10 +9,13 @@
  *     vowel is (a, o wide; e middling; i, u small), holds through a held note and closes between syllables and at
  *     the word's end; a short box filter rounds every corner, so it never snaps. Clipped spoken words (the aligner
  *     gives "Behold!" 60 ms) get a natural spoken length before the next word;
- *   - the HEAD: a small nod that settles on each word (content words more than "the", "a"), the chin lifting through
- *     each phrase and settling after it;
+ *   - the HEAD: a small nod on each word (content words more than "the", "a"), the chin lifting through each phrase
+ *     and settling after it; each nod eases in a beat ahead of its word, peaks on the vowel and settles (accent(): it
+ *     starts with no speed; the r2 kick started at full speed, a head twitch on every word's first frame: mv-talk,
+ *     2026-10-26, the pattern from No. 08's ps-talk.ts);
  *   - the BREATH: an inhale just before each phrase, let out as she speaks;
- *   - the BEAT: a speaker's hand lifts a touch on the stressed words and settles (slower than the head);
+ *   - the BEAT: a speaker's hand lifts a touch on the stressed words and settles (slower than the head, eased in the
+ *     same way: accent());
  *   - the LAUGH: bursts of "ha"s (a quick catch, a slower release), each burst slowing and fading, a breath between
  *     bursts, the body thrown back at the start and settling as it dies away;
  *   - the FAN: a flick out and an eased return, a stroke a little over a second, never a buzz.
@@ -44,15 +47,18 @@ interface Phrase {
 
 /** tweakables (the heroes map mouth 0..1 to their own jaw angle) */
 export const VOICE = {
-  /** the nod on a stressed word (rad) and how fast it settles (s) */
+  /** the nod on a stressed word (rad); it starts `nodLead` s before the word and peaks `nodRise` s later
+   *  (accent(): eased in from rest, settling over ~3 x nodRise) */
   nod: 0.045,
-  nodTau: 0.14,
+  nodLead: 0.1,
+  nodRise: 0.22,
   /** the chin lifting through a phrase (rad) */
   lift: 0.045,
   /** a pause longer than this ends a phrase (s) */
   phraseGap: 0.45,
-  /** the hand's beat: how fast it settles (s) */
-  beatTau: 0.22,
+  /** the hand's beat: when it starts before the word and how long it takes to peak (s; it trails the head) */
+  beatLead: 0.06,
+  beatRise: 0.3,
   /** a clipped spoken word gets at least this long per syllable (s), stopping this short of the next word */
   sylMin: 0.15,
   nextGap: 0.04,
@@ -69,6 +75,15 @@ const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
+
+/** an accent's envelope, x s after it starts: 0 with no speed at x = 0, eases up to 1 at x = rise, then settles
+ *  (u^2 e^(2(1-u)): 0.54 at 2 x rise, 0.17 at 3 x, 0.04 at 4 x). For nods, beats and any gesture keyed to a word
+ *  (never a hit() that starts at full: that pops in one frame). */
+export function accent(x: number, rise: number) {
+  if (x <= 0) return 0;
+  const u = x / rise;
+  return u * u * Math.exp(2 * (1 - u));
+}
 
 const FUNCTION_WORDS = new Set(
   "a an the and or but if then of to in on at by for with from as is are was were be it it's its i i'm i'd you you're your we our they their them he his she her me my us so do not no what how that this there there's".split(
@@ -167,11 +182,10 @@ export class VoiceTrack {
   head(t: number) {
     let nod = 0;
     for (const w of this.words) {
-      const x = t - w.t0 + 0.05;
+      const x = t - w.t0 + VOICE.nodLead;
       if (x <= 0) break;
-      if (x > 1.2) continue;
-      const u = x / VOICE.nodTau;
-      nod += w.stress * u * Math.exp(1 - u);
+      if (x > VOICE.nodRise * 7) continue;
+      nod += w.stress * accent(x, VOICE.nodRise);
     }
     nod = Math.tanh(nod * 0.8) * VOICE.nod;
     return nod - this.lift(t) * VOICE.lift;
@@ -189,11 +203,10 @@ export class VoiceTrack {
   beat(t: number) {
     let g = 0;
     for (const w of this.words) {
-      const x = t - w.t0 + 0.02;
+      const x = t - w.t0 + VOICE.beatLead;
       if (x <= 0) break;
-      if (x > 1.6) continue;
-      const u = x / VOICE.beatTau;
-      g += (w.stress > 0.5 ? w.stress : 0) * u * Math.exp(1 - u);
+      if (x > VOICE.beatRise * 7) continue;
+      g += (w.stress > 0.5 ? w.stress : 0) * accent(x, VOICE.beatRise);
     }
     return Math.tanh(g * 0.7);
   }
@@ -220,6 +233,11 @@ export const LAUGH = {
   breath: 0.3,
   /** each burst a little weaker than the one before */
   decay: 0.78,
+  /** the body thrown back: from `throwLead` s before the first "ha", over `throwIn` s (r2 threw the head back 0.2 rad in
+   *  0.27 s, 63 mrad a frame at its fastest: a jerk; mv-talk, 2026-10-26), settling over `settle` s once it dies away */
+  throwLead: 0.22,
+  throwIn: 0.45,
+  settle: 0.7,
 };
 
 export interface LaughState {
@@ -233,7 +251,7 @@ export interface LaughState {
 
 /** laughter from t0 until it dies away (or until `stop`): pure in t */
 export function laughAt(t: number, t0: number, stop = Infinity, seed = 0): LaughState {
-  if (t < t0 - 0.2) return { env: 0, ha: 0, inhale: 0 };
+  if (t < t0 - LAUGH.throwLead) return { env: 0, ha: 0, inhale: 0 };
   let tt = t0;
   let ha = 0;
   let inhale = 0;
@@ -258,7 +276,7 @@ export function laughAt(t: number, t0: number, stop = Infinity, seed = 0): Laugh
     strength *= LAUGH.decay;
   }
   const end = Math.min(last, stop);
-  const env = sstep(t0 - 0.15, t0 + 0.12, t) * (1 - sstep(end - 0.1, end + 0.6, t));
+  const env = sstep(t0 - LAUGH.throwLead, t0 - LAUGH.throwLead + LAUGH.throwIn, t) * (1 - sstep(end - 0.1, end - 0.1 + LAUGH.settle, t));
   const cut = t < stop ? 1 : 1 - sstep(stop, stop + 0.25, t);
   return { env, ha: ha * cut, inhale: inhale * cut };
 }

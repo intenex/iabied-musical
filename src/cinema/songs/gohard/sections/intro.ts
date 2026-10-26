@@ -95,6 +95,10 @@ const SNAP_KICK = 0.008;
 const POINTER_BEAT = 0.018;
 const BACK_ARM_BEAT = 0.1;
 const NAH_CHIN = 0.07;
+/** S4b: the Professor startles at the arm's snap on "Watch": `after` s after the word her head and body jerk back
+ *  over `attack` s (eased from rest) and settle over `tau` s; `head`, `lean` in rad. (r2 multiplied the ramp by a
+ *  hit() that was 0 until the ramp's end, so she jerked 0.18 rad in one frame: mv-talk, 2026-10-26) */
+const STARTLE = { after: 0.3, attack: 0.12, tau: 0.5, head: 0.18, lean: 0.12 };
 /** how far the Student bends at the waist to put his fingertip on the knight (rad; r1 bent too little, so his finger
  *  hovered 6 cm short of the knight while it slid) */
 const STU_REACH_LEAN = 0.28;
@@ -212,9 +216,9 @@ function profPose(t: number): Partial<ProfessorPose> & { aim?: { k: number; lift
     // pleased with herself after "all"; startled by the snap
     const smug = smooth(seg(t, T.allEnd + 0.2, T.allEnd + 0.8));
     p = mix(p, { ...G('rest'), hold: 'pointer', head: -0.16, arm: [0.35, 0.9, 0.3] }, smug * 0.8);
-    const jolt = smooth(seg(t, T.watch + 0.3, T.watch + 0.42)) * hit(t, T.watch + 0.42, 0.5);
-    p.lean = (p.lean ?? 0) - 0.12 * jolt;
-    p.head = (p.head ?? 0) - 0.18 * jolt;
+    const jolt = kick(t, T.watch + STARTLE.after, STARTLE.tau, STARTLE.attack);
+    p.lean = (p.lean ?? 0) - STARTLE.lean * jolt;
+    p.head = (p.head ?? 0) - STARTLE.head * jolt;
     p.fluster = Math.max(p.fluster ?? 0, 0.5 * smooth(seg(t, T.watch + 0.3, T.watch + 0.6)));
     p.specs = 0.6 * smooth(seg(t, T.watch + 0.3, T.watch + 0.5));
   }
