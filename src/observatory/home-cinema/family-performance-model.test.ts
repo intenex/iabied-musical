@@ -35,6 +35,42 @@ test('drawing finishes before the child seeks the parent, with eyes leading the 
   assert.ok(quiet.child.smile > .5 && quiet.parent.smile > .5);
 });
 
+test('drawing curl unwinds into a connected meeting pose and the parent follows the child', () => {
+  const curled = pose(0, .7), glance = pose(0, 1.84), childUnwinds = pose(0, 2.25), meet = pose(0, 3.9);
+  const pitch = (body: typeof curled.childBody) => body.waist[0] + body.chest[0];
+  const roll = (body: typeof curled.childBody) => body.waist[2] + body.chest[2];
+  // The opening silhouette has a real seated forward fold, followed by an
+  // upright transfer toward the parent; the existing eye lead remains intact.
+  assert.ok(pitch(curled.childBody) > .27);
+  assert.deepEqual(glance.childBody, curled.childBody);
+  assert.ok(pitch(childUnwinds.childBody) < pitch(glance.childBody) - .04);
+  assert.ok(pitch(meet.childBody) < .05);
+  assert.ok(roll(meet.childBody) > roll(curled.childBody) + .16);
+  assert.deepEqual(childUnwinds.parentBody, curled.parentBody);
+  assert.ok(roll(meet.parentBody) < roll(curled.parentBody) - .09);
+  assert.ok(meet.parentBody.chest[1] > curled.parentBody.chest[1] + .04);
+});
+
+test('recognition contracts the child before the embrace, and reaching transfers the parent weight', () => {
+  const threatStarts = pose(2, 0), noticed = pose(2, 1.49), protectedChild = pose(2, 4.9);
+  const roll = (body: typeof noticed.childBody) => body.waist[2] + body.chest[2];
+  const pitch = (body: typeof noticed.childBody) => body.waist[0] + body.chest[0];
+  assert.equal(noticed.closeness, 0);
+  assert.ok(roll(noticed.childBody) > roll(threatStarts.childBody) + .08);
+  assert.ok(roll(protectedChild.childBody) > .38);
+  assert.ok(roll(protectedChild.parentBody) < -.26);
+  const beforeReach = pose(3, .63), reaching = pose(3, 1.35), contact = pose(3, 2.45);
+  assert.equal(beforeReach.reach, 0);
+  assert.ok(pitch(reaching.parentBody) > pitch(beforeReach.parentBody) + .05);
+  assert.ok(pitch(contact.parentBody) > pitch(beforeReach.parentBody) + .12);
+  assert.equal(contact.reach, 1);
+  const requestSent = pose(3, 6, { stopRequested: true, requestElapsed: 0 });
+  assert.deepEqual(requestSent.parentBody, pose(3, 6).parentBody);
+  const afterChecking = pose(3, 10, { stopRequested: true, requestElapsed: 4 });
+  assert.ok(pitch(afterChecking.parentBody) < pitch(contact.parentBody) - .05);
+  assert.equal(afterChecking.reach, 1);
+});
+
 test('useful work gets shared attention while recognition precedes the protective move', () => {
   const tablet = pose(1, .9), eyesOutside = pose(1, 1), lookingOutside = pose(1, 2);
   assert.deepEqual(eyesOutside.parent.head, tablet.parent.head);
@@ -132,6 +168,8 @@ test('every phrase is finite, bounded, continuous and settles without restarting
       const b = pose(chapter, 1000, { stopRequested: requested, requestElapsed: 994 });
       assert.deepEqual({ ...a.parent, blink: 0 }, { ...b.parent, blink: 0 });
       assert.deepEqual({ ...a.child, blink: 0 }, { ...b.child, blink: 0 });
+      assert.deepEqual(a.parentBody, b.parentBody);
+      assert.deepEqual(a.childBody, b.childBody);
       assert.ok(Math.abs(a.breath) <= .0007);
       assert.ok(Math.abs(b.breath) <= .0007);
       assert.equal(a.drawingX, b.drawingX);
@@ -155,6 +193,8 @@ test('the living hold breathes quietly and blinks sparsely without moving heads,
       assert.deepEqual(current.child.head, settled.child.head);
       assert.deepEqual(current.parent.gaze, settled.parent.gaze);
       assert.deepEqual(current.child.gaze, settled.child.gaze);
+      assert.deepEqual(current.parentBody, settled.parentBody);
+      assert.deepEqual(current.childBody, settled.childBody);
       assert.equal(current.drawingX, settled.drawingX);
       assert.equal(current.drawingZ, settled.drawingZ);
       assert.equal(current.closeness, settled.closeness);

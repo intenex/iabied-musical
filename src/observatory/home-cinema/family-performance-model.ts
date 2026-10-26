@@ -16,12 +16,92 @@ export type FacePerformance = {
   lids: number;
   blink: number;
 };
+/** Seated pelvis stays planted; these are additive waist and sternum hinges. */
+export type BodyPerformance = {
+  waist: [number, number, number];
+  chest: [number, number, number];
+};
 type FaceKey = readonly [number, readonly [number, number, number], readonly [number, number], number, number, number, number];
+type BodyKey = readonly [number, readonly [number, number, number], readonly [number, number, number]];
 const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
 const finite = (n: number, fallback = 0) => Number.isFinite(n) ? n : fallback;
 const ease = (n: number) => { const t = clamp(n); return t * t * (3 - 2 * t); };
 const between = (t: number, start: number, end: number) => ease((t - start) / (end - start));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+// A finite whole-body phrase supports each look. The child begins folded over
+// the drawing, unwinds after the eyes lead, then receives the parent's delayed
+// incline. Degrees of lean are deliberately readable in the small wide shot.
+const OPEN_PARENT_BODY: readonly BodyKey[] = [
+  [0, [.065, .015, -.018], [.035, .025, -.025]],
+  [2.30, [.065, .015, -.018], [.035, .025, -.025]],
+  [3.02, [.025, .065, -.075], [.005, .075, -.065]],
+  [3.35, [.035, .065, -.082], [.010, .075, -.068]],
+  [3.90, [.025, .065, -.075], [.005, .075, -.065]],
+];
+const OPEN_CHILD_BODY: readonly BodyKey[] = [
+  [0, [.155, -.025, -.030], [.145, -.040, -.040]],
+  [1.98, [.155, -.025, -.030], [.145, -.040, -.040]],
+  [2.86, [.018, -.090, .065], [-.008, -.110, .055]],
+  [3.23, [.018, -.090, .065], [-.008, -.110, .055]],
+  [3.70, [.027, -.090, .060], [.004, -.110, .050]],
+];
+const USEFUL_PARENT_BODY: readonly BodyKey[] = [
+  [0, [.025, .065, -.075], [.005, .075, -.065]],
+  [.27, [.025, .065, -.075], [.005, .075, -.065]],
+  [.94, [.095, .015, -.045], [.055, .020, -.030]],
+  [1.20, [.095, .015, -.045], [.055, .020, -.030]],
+  [2.18, [.030, .110, -.055], [.008, .090, -.045]],
+];
+const USEFUL_CHILD_BODY: readonly BodyKey[] = [
+  [0, [.027, -.090, .060], [.004, -.110, .050]],
+  [.43, [.027, -.090, .060], [.004, -.110, .050]],
+  [1.08, [.095, -.040, .025], [.055, -.065, .025]],
+  [1.43, [.095, -.040, .025], [.055, -.065, .025]],
+  [2.34, [.020, -.075, .065], [-.005, -.095, .045]],
+];
+const THREAT_PARENT_BODY: readonly BodyKey[] = [
+  [0, [.030, .110, -.055], [.008, .090, -.045]],
+  [.62, [.030, .110, -.055], [.008, .090, -.045]],
+  [1.32, [-.012, .110, -.080], [-.025, .130, -.075]],
+  [3.30, [.025, .090, -.180], [.015, .135, -.100]],
+  [4.48, [.035, .090, -.170], [.020, .135, -.100]],
+];
+const THREAT_CHILD_BODY: readonly BodyKey[] = [
+  [0, [.020, -.075, .065], [-.005, -.095, .045]],
+  [.87, [.020, -.075, .065], [-.005, -.095, .045]],
+  [1.49, [-.040, -.080, .110], [.070, -.145, .095]],
+  [3.36, [.035, -.095, .290], [.100, -.160, .115]],
+  [4.82, [.045, -.095, .280], [.095, -.160, .110]],
+];
+const STOP_PARENT_BODY: readonly BodyKey[] = [
+  [0, [.035, .090, -.170], [.020, .135, -.100]],
+  [.63, [.035, .090, -.170], [.020, .135, -.100]],
+  // Weight follows the looking and reaching hand, while the seated hips stay.
+  [1.93, [.145, .045, -.135], [.075, .045, -.075]],
+  [2.45, [.130, .045, -.140], [.065, .045, -.075]],
+];
+const PROTECTED_CHILD_BODY: readonly BodyKey[] = [
+  [0, [.045, -.095, .280], [.095, -.160, .110]],
+  [1.05, [.045, -.095, .280], [.095, -.160, .110]],
+  [1.76, [.070, -.095, .285], [.100, -.160, .115]],
+];
+
+function sampleBody(keys: readonly BodyKey[], time: number): BodyPerformance {
+  let a = keys[0], b = a;
+  for (let i = 1; i < keys.length; i++) { b = keys[i]; if (time < b[0]) break; a = b; }
+  const t = b[0] === a[0] ? 0 : between(time, a[0], b[0]);
+  return {
+    waist: [mix(a[1][0], b[1][0], t), mix(a[1][1], b[1][1], t), mix(a[1][2], b[1][2], t)],
+    chest: [mix(a[2][0], b[2][0], t), mix(a[2][1], b[2][1], t), mix(a[2][2], b[2][2], t)],
+  };
+}
+function mixBody(a: BodyPerformance, b: BodyPerformance, t: number): BodyPerformance {
+  return {
+    waist: [mix(a.waist[0], b.waist[0], t), mix(a.waist[1], b.waist[1], t), mix(a.waist[2], b.waist[2], t)],
+    chest: [mix(a.chest[0], b.chest[0], t), mix(a.chest[1], b.chest[1], t), mix(a.chest[2], b.chest[2], t)],
+  };
+}
 
 // These are phrases with a beginning and a settled end. Eyes land in earlier
 // keys than the corresponding head turn; there is no repeating idle head bob.
@@ -135,13 +215,16 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
   // performance offset of a paused chapter selection when playback resumes.
   const t = elapsed;
   let parent = sample(OPEN_PARENT, t), child = sample(OPEN_CHILD, t);
+  let parentBody = sampleBody(OPEN_PARENT_BODY, t), childBody = sampleBody(OPEN_CHILD_BODY, t);
   let closeness = 0, pencilPut = 0, pencilRelease = 0, reach = 0;
   let response = 0;
   if (chapter === 1) {
     parent = sample(USEFUL_PARENT, t); child = sample(USEFUL_CHILD, t);
+    parentBody = sampleBody(USEFUL_PARENT_BODY, t); childBody = sampleBody(USEFUL_CHILD_BODY, t);
     parent.blink = blink(t, 1.13) + blink(t, 5.11); child.blink = blink(t, 2.82) + blink(t, 6.1);
   } else if (chapter >= 2) {
     parent = sample(THREAT_PARENT, t); child = sample(THREAT_CHILD, t);
+    parentBody = sampleBody(THREAT_PARENT_BODY, t); childBody = sampleBody(THREAT_CHILD_BODY, t);
     closeness = between(t, 1.55, 3.25);
     pencilPut = between(t, 1.15, 2.1); pencilRelease = between(t, 2.1, 3.3);
     parent.blink = blink(t, 1.27) + blink(t, 6.1); child.blink = blink(t, .62) + blink(t, 5.32);
@@ -149,12 +232,17 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
       closeness = 1; pencilPut = 1; pencilRelease = 1;
       reach = between(t, .65, 1.85);
       parent = sample(STOP_PARENT, t); child = sample(STOP_CHILD, t);
+      parentBody = sampleBody(STOP_PARENT_BODY, t); childBody = sampleBody(PROTECTED_CHILD_BODY, t);
       const requestTime = Math.max(0, finite(frame.requestElapsed));
       // An acknowledgement can arrive after a late click. The reaction waits
       // for the authored fingertip contact and then follows the supplied clock.
       response = frame.stopRequested ? Math.max(0, Math.min(requestTime, t - 1.85)) : 0;
       if (frame.stopRequested && response > 0) {
         parent = sample(RESPONSE_PARENT, response); child = sample(RESPONSE_CHILD, response);
+        // The held request keeps its exact table contact while the chest
+        // returns toward the child after checking the unresponsive world.
+        parentBody = mixBody(parentBody, sampleBody(THREAT_PARENT_BODY, 5), between(response, 1.02, 2.72) * .68);
+        childBody = mixBody(childBody, sampleBody(THREAT_CHILD_BODY, 5), between(response, 1.64, 3.64) * .40);
       }
       // A request never cancels a blink already in progress on the chapter
       // clock; its own reaction blink can only add to that held expression.
@@ -179,6 +267,6 @@ export function familyPerformance(frame: FamilyPerformanceFrame) {
     ? between(t, 2.35, 3.15) * (1 - between(t, 3.15, 4.65)) * .0025
     : between(t, 2.4, 3.2) * (1 - between(t, 3.2, 4.8)) * .002;
   const breath = exhale + between(t, 6.5, 7.5) * Math.sin((t - 6.5) * Math.PI * 2 / 6.8) * .0007;
-  return { chapter, elapsed: t, present: chapter < 4, parent, child, closeness,
+  return { chapter, elapsed: t, present: chapter < 4, parent, child, parentBody, childBody, closeness,
     pencilPut, pencilRelease, reach, drawingX, drawingZ, breath, response };
 }
