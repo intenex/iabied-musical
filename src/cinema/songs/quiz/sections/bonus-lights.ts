@@ -17,14 +17,16 @@ import { HazeCone } from './br1-world.ts';
  */
 
 export const SIREN = {
-  /** turns per second */
-  rps: 1.6,
+  /** turns per second (mv-flash: was 1.6; each beam sweeps the haze across the lens once a turn and the two sirens
+   *  alternate, so the 9:16 top corners flashed 4 times a second on "Bonus round!"; at 0.8 they flash 1.6 a second) */
+  rps: 0.8,
   /** the beam's half-angle and length (m) */
   angle: 0.12,
   reach: 11,
-  /** haze brightness of a beam, and the amber light it throws on the set */
-  haze: 0.7,
-  light: 14,
+  /** haze brightness of a beam, and the amber light it throws on the set (mv-flash: 0.7 / 14, softened so the beam
+   *  passing the lens is a glow, not a blast) */
+  haze: 0.5,
+  light: 11,
 };
 
 export class Sirens {
