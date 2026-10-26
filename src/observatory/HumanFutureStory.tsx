@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
 import { HUMAN_FUTURE_CHAPTERS as CHAPTERS, INITIAL_HUMAN_FUTURE_STATE, humanFutureTransition } from './human-future-story-model.ts';
+import { observeHumanFuturePictureVisibility } from './human-future-visibility.ts';
 import './human-future-story.css';
 import { HumanFutureCinema } from './HumanFutureCinema.tsx';
 
@@ -153,6 +154,7 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   const [reducedMotion, setReducedMotion] = useState(true);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
+  const refreshPictureVisibility = useRef<() => void>(() => {});
   const previousScene = useRef({ chapter, stopRequested });
   const motionActive = !motionPaused && !reducedMotion && inView && pageVisible;
   const running = cinemaReady && autoAdvance && motionActive && chapter < CHAPTERS.length - 1;
@@ -160,10 +162,14 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const updatePreference = () => setReducedMotion(preference.matches);
-    const updateVisibility = () => setPageVisible(document.visibilityState !== 'hidden');
-    updatePreference();
+    const updateVisibility = () => {
+      setPageVisible(document.visibilityState !== 'hidden');
+      refreshPictureVisibility.current();
+    };
     preference.addEventListener('change', updatePreference);
     document.addEventListener('visibilitychange', updateVisibility);
+    updatePreference();
+    updateVisibility();
     return () => {
       preference.removeEventListener('change', updatePreference);
       document.removeEventListener('visibilitychange', updateVisibility);
@@ -173,10 +179,12 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   useEffect(() => {
     const element = root.current?.querySelector('.hfs-picture');
     if (!element) return;
-    if (typeof IntersectionObserver === 'undefined') { setInView(true); return; }
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: .2 });
-    observer.observe(element);
-    return () => observer.disconnect();
+    const visibility = observeHumanFuturePictureVisibility(element, setInView);
+    refreshPictureVisibility.current = visibility.refresh;
+    return () => {
+      refreshPictureVisibility.current = () => {};
+      visibility.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -218,7 +226,18 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   function replay() {
     focusFinalAction.current = false;
     setMotionPaused(false);
+    refreshVisibility();
     dispatch({ type: 'replay' });
+  }
+
+  function refreshVisibility() {
+    setPageVisible(document.visibilityState !== 'hidden');
+    refreshPictureVisibility.current();
+  }
+
+  function toggleMotion() {
+    if (motionPaused) refreshVisibility();
+    setMotionPaused(value => !value);
   }
 
   function finishStory() {
@@ -239,7 +258,7 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
     <div className="hfs-caption" aria-live={running ? 'off' : 'polite'} aria-atomic="true"><h2 id={`${id}-title`}>{current.title}</h2><p>{current.text}</p></div>
     <div className="hfs-transport">
       <div className="hfs-chapters" role="group" aria-label="Story chapters">{CHAPTERS.map((item, index) => <button key={item.label} type="button" onClick={() => choose(index)} aria-current={chapter === index ? 'step' : undefined} aria-label={`Chapter ${index + 1}: ${item.label}`} title={item.label}><span>{index + 1}</span><i aria-hidden="true"/></button>)}</div>
-      <div className="hfs-playback">{reducedMotion ? <span className="hfs-manual">Manual steps</span> : <button className="hfs-play" type="button" onClick={() => setMotionPaused(value => !value)} aria-label="Illustration motion" aria-pressed={!motionPaused} title={motionPaused ? 'Turn illustration motion on' : 'Turn illustration motion off'}>Motion {motionPaused ? 'off' : 'on'}</button>}<button className="hfs-arrow" type="button" aria-label="Previous story chapter" onClick={() => choose(chapter - 1)} disabled={chapter === 0}>←</button>{chapter === CHAPTERS.length - 1 ? <button className="hfs-arrow hfs-replay" type="button" aria-label="Replay story" title="Replay story" onClick={replay}>↺</button> : <button className="hfs-arrow" type="button" aria-label="Next story chapter" onClick={() => choose(chapter + 1)}>→</button>}</div>
+      <div className="hfs-playback">{reducedMotion ? <span className="hfs-manual">Manual steps</span> : <button className="hfs-play" type="button" onClick={toggleMotion} aria-label="Illustration motion" aria-pressed={!motionPaused} title={motionPaused ? 'Turn illustration motion on' : 'Turn illustration motion off'}>Motion {motionPaused ? 'off' : 'on'}</button>}<button className="hfs-arrow" type="button" aria-label="Previous story chapter" onClick={() => choose(chapter - 1)} disabled={chapter === 0}>←</button>{chapter === CHAPTERS.length - 1 ? <button className="hfs-arrow hfs-replay" type="button" aria-label="Replay story" title="Replay story" onClick={replay}>↺</button> : <button className="hfs-arrow" type="button" aria-label="Next story chapter" onClick={() => choose(chapter + 1)}>→</button>}</div>
     </div>
     <p className="hfs-caveat">An illustration of the book’s concern, not a prediction.</p>
     <details className="hfs-details"><summary>What this story is saying <span aria-hidden="true">+</span></summary><div><p>The concern is about a future AI powerful enough to reshape the world, pursuing goals that do not include keeping humans alive and free. It needn’t hate us. Understanding what we want is different from acting on it.</p><p>“More machines” is an invented example of such a goal. This scene does not show that today’s AI can do this, or prove that this future will happen. Whether these systems will exist, how they would behave, and how we could keep control are contested questions.</p><p>Changing a request in this story would not establish that a real AI shares our values. The musical explores the book’s argument—and what people might choose before such a future exists.</p></div></details>

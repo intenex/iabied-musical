@@ -431,18 +431,24 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
   const lip = child ? materials.childLips : materials.lips;
   const rx = child ? .272 : .276, ry = child ? .293 : .315, rz = child ? .234 : .238;
   const lowerRy = ry * (child ? .93 : .91);
-  const jawAt = (y: number) => 1 - Math.pow(Math.max(0, -y), 1.8) * (child ? .065 : .10);
+  // The cheek carries the width; the jaw returns underneath it into a small
+  // rounded chin. Keeping that change in the head itself avoids a spherical
+  // mask with a nose and eyes applied to its front.
+  const jawAt = (y: number) => 1 - smooth((-y - .20) / .80) * (child ? .13 : .22);
   const sculpture = (x: number, y: number) => {
     const gaussian = (cx: number, cy: number, wx: number, wy: number) => Math.exp(-(((x - cx) / wx) ** 2) - ((y - cy) / wy) ** 2);
-    return .023 * gaussian(0, .003, .033, .081)
-      + (child ? .070 : .073) * gaussian(0, -.057, .052, .045)
-      + .014 * (gaussian(-.032, -.076, .025, .024) + gaussian(.032, -.076, .025, .024))
-      + (child ? .043 : .035) * (gaussian(-.137, -.067, .092, .081) + gaussian(.137, -.067, .092, .081))
-      + .013 * gaussian(0, -.205, .087, .054)
-      + .011 * gaussian(0, -.137, .076, .041)
-      - .004 * gaussian(0, -.103, .012, .022)
-      - .012 * (gaussian(-.105, .031, .074, .050) + gaussian(.105, .031, .074, .050))
-      + .011 * (gaussian(-.105, .095, .077, .038) + gaussian(.105, .095, .077, .038));
+    return .028 * gaussian(0, .005, .031, .086)
+      + (child ? .075 : .079) * gaussian(0, -.055, .045, .038)
+      + .020 * (gaussian(-.032, -.073, .022, .023) + gaussian(.032, -.073, .022, .023))
+      + .010 * gaussian(0, -.083, .015, .025)
+      + (child ? .043 : .034) * (gaussian(-.142, -.061, .082, .064) + gaussian(.142, -.061, .082, .064))
+      - (child ? .004 : .010) * (gaussian(-.194, -.131, .051, .065) + gaussian(.194, -.131, .051, .065))
+      + (child ? .019 : .023) * gaussian(0, -.207, .073, .048)
+      + .015 * gaussian(0, -.137, .083, .043)
+      - .005 * gaussian(0, -.104, .012, .022)
+      - .019 * (gaussian(-.107, .031, .080, .057) + gaussian(.107, .031, .080, .057))
+      + .017 * (gaussian(-.105, .096, .081, .040) + gaussian(.105, .096, .081, .040))
+      + .007 * (gaussian(-.098, -.018, .075, .023) + gaussian(.098, -.018, .075, .023));
   };
   // Facial details sample the same surface as the head instead of floating on
   // independent spheres. This gives the eyes, cheeks and mouth one silhouette.
@@ -451,7 +457,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     const front = Math.sqrt(Math.max(0, 1 - unitX * unitX - unitY * unitY));
     return front * rz + sculpture(x, y) * front * front;
   };
-  const head = new THREE.SphereGeometry(1, 80, 56);
+  const head = new THREE.SphereGeometry(1, 96, 72);
   const positions = head.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(positions.count * 3), skinColor = (skin as THREE.MeshPhysicalMaterial).color;
   const blush = new THREE.Color(child ? '#d68f7e' : '#c98577');
@@ -500,25 +506,26 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     ellipsoid(group, [.011, .020, .015], skin, 'Ear tragus', [side * .267, -.035, .025]);
   }
   for (const side of [-1, 1]) {
-    ellipsoid(group, [.0062, .0025, .0018], skinShade, 'Subtle nostril hollow', [side * .024, -.079, surfaceZ(side * .024, -.079) + .0006]);
+    const nostril = ellipsoid(group, [.0058, .0022, .0012], skinShade, 'Subtle nostril hollow', [side * .027, -.080, surfaceZ(side * .027, -.080) + .0005]);
+    nostril.rotation.z = side * .20;
   }
   type LidPart = { geometry: THREE.BufferGeometry; base: Float32Array; influence: Float32Array };
-  const eyes: { globe: THREE.Group; gaze: THREE.Texture; lid: THREE.Group; lower: THREE.Group; brow: THREE.Group; parts: LidPart[]; x: number; y: number; z: number; width: number; top: number; bottom: number; lastBlink: number; lastLids: number; lastWorry: number }[] = [];
+  const eyes: { globe: THREE.Group; gaze: THREE.Texture; lid: THREE.Group; lower: THREE.Group; brow: THREE.Group; parts: LidPart[]; x: number; y: number; z: number; width: number; top: number; bottom: number; lastBlink: number; lastLids: number; lastWorry: number; lastWarmth: number }[] = [];
   for (const side of [-1, 1]) {
-    const eyeX = side * .107, eyeY = .031, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .075 : .071;
-    const top = child ? .044 : .039, bottom = child ? .029 : .026;
-    const eyeBulge = .0165;
+    const eyeX = side * .107, eyeY = .029, eyeZ = surfaceZ(eyeX, eyeY), eyeWidth = child ? .078 : .075;
+    const top = (child ? .046 : .042) * (!child && side === 1 ? .94 : 1), bottom = child ? .032 : .029;
+    const eyeBulge = .019;
     const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(eyeX, eyeY, eyeZ); group.add(eye);
     const globe = new THREE.Group(); eye.add(globe);
     const eyePoints: number[] = [], eyeUV: number[] = [], eyeColors: number[] = [], eyeIndices: number[] = [], rings = 7, sides = 48;
-    const scleraColor = new THREE.Color(), scleraShade = new THREE.Color('#c2a896'), cornerWarmth = new THREE.Color('#d1a296');
+    const scleraColor = new THREE.Color(), scleraShade = new THREE.Color('#bba896'), cornerWarmth = new THREE.Color('#c79d90');
     for (let ring = 0; ring <= rings; ring++) for (let segment = 0; segment <= sides; segment++) {
       const r = ring / rings, angle = segment / sides * Math.PI * 2;
       const x = Math.cos(angle) * eyeWidth * r;
       const y = Math.sign(Math.sin(angle)) * Math.cos(Math.cos(angle) * Math.PI / 2) * (Math.sin(angle) >= 0 ? top : bottom) * r;
       eyePoints.push(x, y, surfaceZ(eyeX + x, eyeY + y) - eyeZ + .0018 + eyeBulge * (1 - r * r));
       eyeUV.push(.5 + x / .2, .5 + y / .2);
-      scleraColor.set('#ffffff').lerp(scleraShade, Math.max(0, y / top) * .29).lerp(cornerWarmth, Math.abs(x / eyeWidth) ** 4 * .24);
+      scleraColor.set('#f3e8db').lerp(scleraShade, Math.max(0, y / top) * .34).lerp(cornerWarmth, Math.abs(x / eyeWidth) ** 4 * .29);
       eyeColors.push(scleraColor.r, scleraColor.g, scleraColor.b);
       const n = ring * (sides + 1) + segment;
       if (ring < rings && segment < sides) eyeIndices.push(n, n + sides + 1, n + 1, n + 1, n + sides + 1, n + sides + 2);
@@ -541,10 +548,13 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
       const columns = 40, bands = 6, data: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
       for (let band = 0; band <= bands; band++) for (let column = 0; column <= columns; column++) {
         const t = column / columns, s = band / bands, arch = Math.sin(Math.PI * t);
-        const x = (t * 2 - 1) * (eyeWidth + s * .010);
+        const x = (t * 2 - 1) * (eyeWidth + s * .015);
         const rimY = (upper ? top : -bottom) * arch;
-        const y = rimY + (upper ? 1 : -1) * s * (.010 + .008 * arch);
-        const depth = (upper ? .003 : .0018) * (1 - s) + (upper ? .006 : .003) * Math.sin(s * Math.PI) * arch;
+        const y = rimY + (upper ? 1 : -1) * s * (upper ? .023 + .014 * arch : .014 + .011 * arch);
+        // One broad hood sits above the cornea. Its outer row returns into
+        // the orbit; only the fine inner edge is rolled. The lower shelf is
+        // deliberately quiet so the eye never reads as a detached ring.
+        const depth = (upper ? .0038 : .0015) * (1 - s) + (upper ? .010 : .004) * Math.sin(s * Math.PI) * arch;
         data.push(x, y, surfaceZ(eyeX + x, eyeY + y) - eyeZ + depth);
         uv.push(t, s);
         skinAt(eyeX + x, eyeY + y, vertexColor);
@@ -572,7 +582,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     };
     const lower = new THREE.Group(); eye.add(lower);
     lidSurface(lower, false);
-    skinRim(lower, line([[-eyeWidth, 0], [-eyeWidth * .55, -bottom * .65], [0, -bottom], [eyeWidth * .55, -bottom * .65], [eyeWidth, 0]], child ? .0028 : .0022), child ? .0024 : .0012, 'Soft lower lid rolled edge');
+    skinRim(lower, line([[-eyeWidth, 0], [-eyeWidth * .55, -bottom * .65], [0, -bottom], [eyeWidth * .55, -bottom * .65], [eyeWidth, 0]], .0017), child ? .0015 : .0012, 'Soft lower lid rolled edge');
     const lid = new THREE.Group(); eye.add(lid);
     const parts: LidPart[] = [];
     const retainLid = (part: THREE.Mesh, feathered = false) => {
@@ -584,8 +594,8 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
       part.frustumCulled = false;
     };
     retainLid(lidSurface(lid, true), true);
-    retainLid(skinRim(lid, line([[-eyeWidth, 0], [-eyeWidth * .55, top * .65], [0, top], [eyeWidth * .55, top * .65], [eyeWidth, 0]], child ? .004 : .0028), child ? .0045 : .0021, 'Sculpted upper lid rolled edge'));
-    retainLid(tube(lid, line([[-eyeWidth + .003, .001], [-eyeWidth * .52, top * .68], [0, top - .001], [eyeWidth * .52, top * .68], [eyeWidth - .003, .001]], child ? .006 : .0044), child ? .0019 : .0018, hair, 'Fine upper lash', 26));
+    retainLid(skinRim(lid, line([[-eyeWidth, 0], [-eyeWidth * .55, top * .65], [0, top], [eyeWidth * .55, top * .65], [eyeWidth, 0]], .0032), child ? .0027 : .0022, 'Sculpted upper lid rolled edge'));
+    retainLid(tube(lid, line([[-eyeWidth + .003, .001], [-eyeWidth * .52, top * .68], [0, top - .001], [eyeWidth * .52, top * .68], [eyeWidth - .003, .001]], .0044), child ? .0015 : .0016, hair, 'Fine upper lash', 26));
     // Sub-pixel eyelid tubes must not write jagged little shadows into the eye.
     // The recessed socket, rolled rims and stable colour field carry occlusion.
     eye.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = false; });
@@ -600,7 +610,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     }
     browGeometry.computeVertexNormals(); const eyebrow = mesh(brow, browGeometry, hair, 'Tapered sculpted eyebrow');
     eyebrow.castShadow = false;
-    eyes.push({ globe, gaze, lid, lower, brow, parts, x: eyeX, y: eyeY, z: eyeZ, width: eyeWidth, top, bottom, lastBlink: -1, lastLids: -1, lastWorry: -1 });
+    eyes.push({ globe, gaze, lid, lower, brow, parts, x: eyeX, y: eyeY, z: eyeZ, width: eyeWidth, top, bottom, lastBlink: -1, lastLids: -1, lastWorry: -1, lastWarmth: -1 });
   }
   const smile = new THREE.Group(); group.add(smile);
   const onFace = (points: [number, number][], depth = .004): Point[] => points.map(([x, y]) => [x, y, surfaceZ(x, y) + depth]);
@@ -612,19 +622,24 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     part.frustumCulled = false;
     mouthParts.push({ geometry, base: new Float32Array(geometry.attributes.position.array), kind, mesh: part });
   }
-  const mouthWidth = child ? .074 : .072;
-  expressiveMouth(tube(smile, onFace([[-mouthWidth, -.122], [-mouthWidth * .51, -.133], [0, -.136], [mouthWidth * .51, -.132], [mouthWidth, -.121]], .0034), child ? .0038 : .0033, materials.mouth, 'Continuous expressive mouth seam', 30), 'line');
+  const mouthWidth = child ? .078 : .077;
+  const mouthSeam = (x: number) => -.136 + .014 * (x / mouthWidth) ** 2;
+  expressiveMouth(tube(smile, onFace([[-mouthWidth, -.122], [-mouthWidth * .51, -.1324], [0, -.136], [mouthWidth * .51, -.1324], [mouthWidth, -.122]], .0019), .0021, materials.mouth, 'Continuous expressive mouth seam', 30), 'line');
   function mouthBand(upper: boolean) {
     const columns = 40, bands = 6, data: number[] = [], colors: number[] = [], uv: number[] = [], indices: number[] = [];
     const lipColor = (lip as THREE.MeshStandardMaterial).color, color = new THREE.Color();
     for (let band = 0; band <= bands; band++) for (let column = 0; column <= columns; column++) {
       const t = column / columns * 2 - 1, s = band / bands, arch = Math.max(0, 1 - t * t) ** .65;
-      const x = t * mouthWidth, seam = -.136 + .014 * t * t;
-      const y = seam + (upper ? 1 : -1) * s * (upper ? .013 : .021) * arch;
-      const depth = .0006 + .0065 * Math.sin(s * Math.PI) * arch;
+      const x = t * mouthWidth, seam = mouthSeam(x);
+      const cupid = upper ? 1 - .32 * Math.exp(-((t / .22) ** 2)) : 1;
+      const y = seam + (upper ? 1 : -1) * s * (upper ? .017 : .025) * arch * cupid;
+      // The outer edge meets the cheek with zero relief and a flat tangent.
+      // A sine arch ended in a steep bevel: under the window key that bevel
+      // became a pale shelf across a concerned face.
+      const depth = (.0008 * (1 - s) + (upper ? .0075 : .010) * Math.sin(s * Math.PI) ** 2) * arch;
       data.push(x, y, surfaceZ(x, y) + depth);
-      uv.push(.5 + x / .2, .5 + y / .2);
-      skinAt(x, y, color).lerp(lipColor, Math.pow(1 - s, .8) * arch * (upper ? .67 : .85));
+      uv.push(t * .5 + .5, s);
+      skinAt(x, y, color).lerp(lipColor, Math.pow(1 - s, .65) * arch * (upper ? .63 : .76));
       colors.push(color.r, color.g, color.b);
       const n = band * (columns + 1) + column;
       if (band < bands && column < columns) {
@@ -638,18 +653,38 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geometry.setIndex(indices); geometry.computeVertexNormals();
     const material = (skin as THREE.MeshPhysicalMaterial).clone();
     material.color.set('#ffffff'); material.vertexColors = true;
+    material.roughness = .82; material.specularIntensity = .12;
     return mesh(smile, geometry, material, upper ? 'Upper lip softly returning into the philtrum' : 'Lower lip softly returning into the cheek');
   }
   expressiveMouth(mouthBand(true), 'upperLip');
   expressiveMouth(mouthBand(false), 'lip');
-  const dimples = [-1, 1].map(side => ellipsoid(smile, [.004, .004, .0015], skinShade, 'Subtle smile corner', [side * mouthWidth, -.122, surfaceZ(side * mouthWidth, -.122) + .0006]));
+  const dimples = [-1, 1].map(side => ellipsoid(smile, [.0035, .003, .0012], skinShade, 'Subtle smile corner', [side * mouthWidth, -.122, surfaceZ(side * mouthWidth, -.122) + .0006]));
   const dimpleBases = dimples.map(dimple => dimple.position.clone());
-  if (child) {
-    const shape = new THREE.Shape(); shape.moveTo(-.060, -.130); shape.quadraticCurveTo(0, -.139, .060, -.130); shape.quadraticCurveTo(.041, -.180, 0, -.183); shape.quadraticCurveTo(-.041, -.180, -.060, -.130);
-    const geometry = new THREE.ShapeGeometry(shape, 20), p = geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, surfaceZ(p.getX(i), p.getY(i)) + .0025);
-    geometry.computeVertexNormals(); expressiveMouth(mesh(smile, geometry, materials.mouth, 'Small changing smile aperture'), 'cavity');
-    expressiveMouth(tube(smile, onFace([[-.041, -.134], [0, -.139], [.041, -.133]], .0044), .0033, materials.teeth, 'A glimpse of the upper teeth', 18), 'teeth');
+  {
+    // Both characters own a closed, tapered oral opening. It grows from the
+    // same seam as the lips instead of exposing a separate white mouth wire.
+    const columns = 48, rows = 8, data: number[] = [], indices: number[] = [];
+    for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
+      const x = (column / columns * 2 - 1) * mouthWidth, s = row / rows;
+      const arch = Math.max(0, 1 - (x / mouthWidth) ** 2);
+      const y = mouthSeam(x) - .046 * s * arch;
+      data.push(x, y, surfaceZ(x, y) + .0012);
+      const n = row * (columns + 1) + column;
+      if (row < rows && column < columns) indices.push(n, n + columns + 1, n + 1, n + 1, n + columns + 1, n + columns + 2);
+    }
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(data, 3)); geometry.setIndex(indices); geometry.computeVertexNormals();
+    expressiveMouth(mesh(smile, geometry, materials.mouth, 'Small changing smile aperture'), 'cavity');
+    if (child) {
+      const data: number[] = [], indices: number[] = [];
+      for (let row = 0; row <= 1; row++) for (let column = 0; column <= 24; column++) {
+        const t = column / 24 * 2 - 1, x = t * .047;
+        const y = mouthSeam(x) - .0014 - row * .0055 * Math.max(0, 1 - t * t);
+        data.push(x, y, surfaceZ(x, y) + .0022);
+        if (!row && column < 24) { const n = column; indices.push(n, n + 25, n + 1, n + 1, n + 25, n + 26); }
+      }
+      const teeth = new THREE.BufferGeometry(); teeth.setAttribute('position', new THREE.Float32BufferAttribute(data, 3)); teeth.setIndex(indices); teeth.computeVertexNormals();
+      expressiveMouth(mesh(smile, teeth, materials.teeth, 'A glimpse of the upper teeth'), 'teeth');
+    }
   }
   smile.traverse(object => { if (object instanceof THREE.Mesh) object.castShadow = false; });
   hairCap(group, child, hair);
@@ -669,19 +704,20 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
         // compressed white globe cannot stand in for an eyelid at closure.
         eye.globe.scale.y = lids;
         eye.lid.position.y = -worry * .003;
-        eye.lower.position.y = blink * .004 + worry * .001 + warmth * (1 - worry) * .003;
-        if (blink !== eye.lastBlink || lids !== eye.lastLids || worry !== eye.lastWorry) {
-          eye.lastBlink = blink; eye.lastLids = lids; eye.lastWorry = worry;
+        eye.lower.position.y = blink * .004 + worry * .001 + warmth * (1 - worry) * .004;
+        if (blink !== eye.lastBlink || lids !== eye.lastLids || worry !== eye.lastWorry || warmth !== eye.lastWarmth) {
+          eye.lastBlink = blink; eye.lastLids = lids; eye.lastWorry = worry; eye.lastWarmth = warmth;
           const cornealCover = Math.min(1, blink * 12);
           for (const part of eye.parts) {
             const positions = part.geometry.attributes.position;
             for (let vertex = 0; vertex < positions.count; vertex++) {
               const ox = part.base[vertex * 3], oy = part.base[vertex * 3 + 1], oz = part.base[vertex * 3 + 2];
               const arch = Math.max(0, Math.cos(THREE.MathUtils.clamp(ox / eye.width, -1, 1) * Math.PI / 2));
-              const travel = ((lids - 1) * eye.top * arch - blink * (eye.top * lids + eye.bottom) * arch + blink * (.004 + worry * .004)) * part.influence[vertex];
+              const smileNarrow = warmth * (1 - worry) * .003;
+              const travel = ((lids - 1) * eye.top * arch - smileNarrow * arch - blink * (eye.top * lids + eye.bottom - smileNarrow) * arch + blink * (.004 + worry * .004)) * part.influence[vertex];
               const y = oy + travel;
               const baseDepth = oz - surfaceZ(eye.x + ox, eye.y + oy) + eye.z;
-              const ocular = .0165 * Math.max(0, 1 - (ox / eye.width) ** 2 - (y / (y >= 0 ? eye.top * lids : eye.bottom * lids)) ** 2);
+              const ocular = .019 * Math.max(0, 1 - (ox / eye.width) ** 2 - (y / (y >= 0 ? eye.top * lids : eye.bottom * lids)) ** 2);
               const depth = baseDepth + cornealCover * Math.max(0, ocular + .0045 - baseDepth);
               positions.setXYZ(vertex, ox, y, surfaceZ(eye.x + ox, eye.y + y) - eye.z + depth);
             }
@@ -708,25 +744,38 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
       }
       positions.needsUpdate = true;
       head.computeVertexNormals();
-      const width = .84 + .29 * warmth - .06 * worry;
+      const width = .84 + .29 * warmth - .105 * worry;
       const mouthLift = (x: number) => {
         const outer = Math.min(1, Math.abs(x) / (mouthWidth * .94)) ** 2;
-        return (1 - warmth) * .014 * (1 - outer) + warmth * .014 * outer + worry * (.008 * (1 - outer) - .031 * outer);
+        return (1 - warmth) * .014 * (1 - outer) + warmth * .014 * outer + worry * (.003 * (1 - outer) - .017 * outer);
       };
       for (const part of mouthParts) {
         const positions = part.geometry.attributes.position;
         for (let i = 0; i < positions.count; i++) {
           const ox = part.base[i * 3], oy = part.base[i * 3 + 1], oz = part.base[i * 3 + 2];
           let y = oy;
+          if (part.kind === 'lip' || part.kind === 'upperLip') {
+            // Concern presses the lips together rather than pulling a pair
+            // of stiff crescents down from the face. Their skin return stays
+            // attached while the rounded inner volume is gently compressed.
+            const seam = mouthSeam(ox);
+            y = seam + (oy - seam) * (1 - .10 * worry);
+          }
           if (part.kind === 'cavity' || part.kind === 'teeth') {
-            const seam = -.133 + .004 * Math.min(1, Math.abs(ox) / .060) ** 2;
-            y = seam + (oy - seam) * aperture;
-          } else if (part.kind === 'lip') y -= aperture * .040 * Math.max(0, 1 - (ox / mouthWidth) ** 2);
+            const seam = mouthSeam(ox);
+            y = seam + (oy - seam) * (part.kind === 'teeth' ? Math.min(1, aperture * 3) : aperture);
+          } else if (part.kind === 'lip') {
+            // Feather the lip's outer edge into the fixed chin while its inner
+            // border follows the opening. A uniformly translated lip floated.
+            const returnToSkin = 1 - part.geometry.attributes.uv.getY(i);
+            y -= aperture * .046 * Math.max(0, 1 - (ox / mouthWidth) ** 2) * returnToSkin;
+          }
           y += mouthLift(ox);
-          const x = ox * width, depth = oz - surfaceZ(ox, oy);
+          const x = ox * width;
+          const depth = (oz - surfaceZ(ox, oy)) * ((part.kind === 'lip' || part.kind === 'upperLip') ? 1 - .40 * worry : 1);
           positions.setXYZ(i, x, y, surfaceZ(x, y) + depth);
         }
-        part.mesh.visible = (part.kind !== 'cavity' && part.kind !== 'teeth') || aperture > .001;
+        part.mesh.visible = part.kind === 'teeth' ? aperture > .18 && warmth > .35 && worry < .45 : part.kind !== 'cavity' || aperture > .001;
         positions.needsUpdate = true;
         part.geometry.computeVertexNormals();
       }
@@ -734,7 +783,7 @@ function face(parent: THREE.Object3D, child: boolean, materials: Materials) {
         const base = dimpleBases[i], dimple = dimples[i];
         const x = base.x * width, y = base.y + mouthLift(base.x);
         dimple.position.set(x, y, surfaceZ(x, y) + .001);
-        dimple.scale.set(.004, .004, .0015).multiplyScalar(warmth * (1 - worry));
+        dimple.scale.set(.0035, .003, .0012).multiplyScalar(warmth * (1 - worry));
       }
     },
   };

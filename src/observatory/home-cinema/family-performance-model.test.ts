@@ -35,6 +35,35 @@ test('drawing finishes before the child seeks the parent, with eyes leading the 
   assert.ok(quiet.child.smile > .5 && quiet.parent.smile > .5);
 });
 
+test('drawing delight grows before the invitation and the parent answers after noticing', () => {
+  const focused = pose(0, .45), pleased = pose(0, 1.65), invites = pose(0, 2.55);
+  assert.deepEqual(pleased.child.head, focused.child.head);
+  assert.deepEqual(pleased.child.gaze, focused.child.gaze);
+  assert.ok(focused.child.lids < .9);
+  assert.ok(pleased.child.smile > focused.child.smile + .15);
+  assert.ok(pleased.child.aperture < .1);
+  assert.deepEqual(pleased.parent, { ...focused.parent, blink: pleased.parent.blink });
+  assert.ok(invites.child.aperture > pleased.child.aperture + .15);
+  const notices = pose(0, 2.2), answers = pose(0, 3.22), listens = pose(0, 4.3);
+  assert.ok(notices.parent.lids > pleased.parent.lids + .07);
+  assert.ok(answers.parent.aperture > notices.parent.aperture + .1);
+  assert.ok(listens.parent.aperture < answers.parent.aperture * .25);
+  assert.ok(listens.child.aperture < invites.child.aperture * .5);
+  assert.ok(listens.parent.smile > .5 && listens.child.smile > .5);
+});
+
+test('shared useful work changes delight into a finite curious look and listening pause', () => {
+  const drawingInvitation = pose(0, 2.55), reading = pose(1, .94), discovers = pose(1, 1.95), listens = pose(1, 2.65);
+  assert.ok(reading.child.smile < drawingInvitation.child.smile - .4);
+  assert.ok(reading.child.aperture < .05);
+  assert.ok(discovers.child.aperture > .2 && discovers.parent.aperture > .1);
+  assert.ok(discovers.parent.smile < .5);
+  assert.ok(listens.child.aperture < discovers.child.aperture * .5);
+  assert.ok(listens.parent.aperture < discovers.parent.aperture * .5);
+  assert.equal(discovers.child.worry, 0);
+  assert.equal(discovers.parent.worry, 0);
+});
+
 test('drawing curl unwinds into a connected meeting pose and the parent follows the child', () => {
   const curled = pose(0, .7), glance = pose(0, 1.84), childUnwinds = pose(0, 2.25), meet = pose(0, 3.9);
   const pitch = (body: typeof curled.childBody) => body.waist[0] + body.chest[0];
@@ -101,6 +130,24 @@ test('comfort is an offered hand and a chosen response, with eyes leading each d
   assert.equal(contact.childReceive, 1);
   assert.equal(contact.closeness, 1);
   assert.equal(contact.comfortSettle, 0);
+});
+
+test('the adult offers a sober reassurance before the child relaxes into it', () => {
+  const recognition = pose(2, 1.13), checks = pose(2, 1.38), offers = pose(2, 1.92), answers = pose(2, 2.36), settles = pose(2, 4.3);
+  assert.ok(recognition.child.lids < 1 && recognition.child.smile < .01);
+  assert.ok(offers.parent.worry < checks.parent.worry - .05);
+  assert.ok(offers.parent.smile > checks.parent.smile + .1);
+  assert.ok(answers.parent.aperture > .07);
+  assert.equal(answers.child.aperture, 0);
+  assert.ok(answers.child.worry > answers.parent.worry + .1);
+  assert.ok(settles.parent.aperture < .02 && settles.child.aperture === 0);
+  assert.ok(settles.child.lids < recognition.child.lids - .1);
+  const held = pose(2, 5.2);
+  assert.ok(held.parent.lids < recognition.parent.lids - .15);
+  assert.ok(held.parent.lids >= .8 && held.child.lids >= .8);
+  assert.ok(held.parent.lids <= .85 && held.child.lids <= .85);
+  assert.ok(settles.parent.worry > .6 && settles.child.worry > .6);
+  assert.ok(settles.parent.smile < .2 && settles.child.smile < .2);
 });
 
 test('the shelter settles through separate exhales and carries continuously into the request', () => {
@@ -175,6 +222,24 @@ test('the tablet look precedes contact and a late acknowledgement gets a new fin
   // An immediate request still waits for contact before the response phrase.
   assert.equal(pose(3, 1, { stopRequested: true, requestElapsed: 1 }).response, 0);
   assert.ok(pose(3, 2, { stopRequested: true, requestElapsed: 2 }).response > 0);
+});
+
+test('the unanswered request has a controlled reaction then returns attention to the child', () => {
+  const sent = pose(3, 6, { stopRequested: true, requestElapsed: 0 });
+  const checks = pose(3, 6.98, { stopRequested: true, requestElapsed: .98 });
+  const reassures = pose(3, 8.66, { stopRequested: true, requestElapsed: 2.66 });
+  const held = pose(3, 10, { stopRequested: true, requestElapsed: 4 });
+  assert.ok(checks.parent.worry > sent.parent.worry);
+  assert.ok(checks.parent.aperture > .05 && checks.parent.aperture < .1);
+  assert.ok(checks.child.aperture === 0 && checks.child.lids < 1);
+  assert.ok(reassures.parent.smile > .15 && reassures.parent.worry > .6);
+  assert.ok(reassures.parent.worry < checks.parent.worry - .1);
+  assert.ok(held.parent.aperture < .01 && held.child.aperture === 0);
+  assert.ok(held.child.worry > held.parent.worry);
+  assert.ok(held.child.lids < .9);
+  assert.ok(held.parent.lids < checks.parent.lids - .1);
+  assert.equal(held.reach, 1);
+  assert.equal(held.closeness, 1);
 });
 
 test('pausing, resizing and resuming preserve the exact performance, including at zero', () => {
