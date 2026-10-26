@@ -56,6 +56,11 @@ export const CEILING_GLOW = 1;
  *  from the hall's cool tubes, dimmed to MANUAL_HALL (so the page is lamp-lit and its ink stays black) */
 export const DESK_LAMP_LUX = 1.0;
 export const MANUAL_HALL = 0.55;
+/** 16:9 over the manual: the typed slip's anchor (fraction of the frame's height, its last row's foot), up in the
+ *  page's top margin over the running head, so the § 4.2 heading PROMPT CRITICAL reads whole while its two words are
+ *  defined. Round 3 (review-c 80.3-87.0): 'high' (0.17) laid the slip across the heading's top half. 9:16 keeps
+ *  'high' (the slip sits on the plain wall above the page) */
+export const MANUAL_PLACE_L = 0.1;
 
 let set: PcSet;
 type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; aperture: number };
@@ -237,7 +242,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     // over the manual's printed page the paper look's ink would sit in the print: the spoken line goes on its
     // own typed strip (the printout ground) instead
-    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: 'high' };
+    if (s.look === 'manual') return { ...MANUAL_LOOK, voices: { ...MANUAL_LOOK.voices, spoken: { font: 'mono', theme: 'printout' } }, place: _ctx.cin.portrait ? 'high' : MANUAL_PLACE_L };
     // LAMP in 9:16: the line sits in the gap between COMPLICATIONS and the CAN'T tiles
     const place = s.id === 'GAUGE' ? 0.92 : s.id === 'LAMP' && _ctx.cin.portrait ? LAMP_PLACE_P : 'low';
     return { ...ROOM_LOOK, place };
