@@ -10,12 +10,15 @@ moving across a cut, checked with a 10-30 fps strip; clear ones fixed (one eased
 no shake()).
 
 ## RESUME HERE
-- **Scope (the director, 05:50 UTC): Nos. 07, 05 and 06 only; mv-cam-c takes Nos. 02 and 03** (not started here: no
-  probe, no edits).
-- (05:55 UTC) 06: fixed, frames both aspects and probe after checked; landing on main (clip pair `06-cam` rendering).
-  07: fixed in the worktree, probe after clean (no POPs, no whips); frames + clip next, then land. 05: clean, no change.
-- Next: land 07 (`git commit -- src/cinema/songs/hopes docs/progress/mv/07.md docs/progress/mv/cam-a.md`), clip pairs
-  `07-cam`, `06-cam`, EDIT.md rows for 07.
+- **DONE (06:15 UTC).** Scope (the director, 05:50 UTC): Nos. 07, 05 and 06; mv-cam-c took Nos. 02 and 03 (not
+  started here). On main: **No. 06 43820ad1** (v1 D's pull-back, bridge C3's settle), **No. 07 454ea8b3** (eased slam
+  kicks in every section, v1 E's insert held); No. 05 needed nothing (05.md line with this note). Clip pairs
+  `out/review/mv/06-cam-{before,after}.mp4` (48.8-55.2, v1 D), `07-cam-{before,after}.mp4` (91.6-94.6, the five NOs),
+  lines in 06.txt / 07.txt. Dev server :5286 stopped; worktree `out/wt-mv-cam-a` (branch `next-mv-cam-a` = main).
+- Left (kept, taste): 07 patter C's follow tilt from the cut (100.5, 21-28 px/f); 06's star push across the bridge's
+  cuts (169-174.4, 9:16 peak 54: the star stays centred, a match cut into space; reads well in a 10 fps strip); small
+  ends-moving at cuts under 4 px/f (07 26.5, 55.2; 05 20.5; 06 22.5, 43.3).
+- To re-probe: `bash tools/dev/filmtree.sh mv-cam-a 5286`, then the commands at the top.
 
 ## No. 07 Hopes and Copes (`hopes-3d`)
 Probe of main (da453f1d), before -> after:
