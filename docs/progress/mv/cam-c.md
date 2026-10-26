@@ -6,10 +6,13 @@ then `python3 tools/mvqa/camana.py`; px per frame at 1080 tall (16:9) / 1920 tal
 mv-cam-a never started 02/03 (its message, 06:05): they are mine.
 
 ## RESUME HERE
-- 06:25 UTC. Probed on main 1b141a6d: 14 and 12 (both aspects), 02 (both), 03 16:9 running. One fix so far:
-  **No. 14 S6b specimen** (commit 26dcdd84 on `next-mv-cam-c`, not yet landed: landing after its clip renders).
-- Next: land 14 (rebase, tsc, push, merge-base check; clip pair `14-cam-{before,after}`, line in 14.txt, RESUME line in
-  14.md); probe 03 both aspects; then the taste candidates below only if clearly better.
+- 06:35 UTC. All four films probed on main (1b141a6d + later), both aspects. **One clear fault, FIXED and LANDED:
+  No. 14 S6b specimen, 3d6233a2 on origin/main** (clip pairs `out/review/mv/14-cam-{before,after}.mp4` and
+  `14-cam-p-{before,after}.mp4`, line in 14.txt, RESUME line in 14.md, EDIT.md row). 12, 02, 03: nothing clear to fix
+  (designed moves; no round-3 regressions).
+- Asked the director (06:30) whether to apply No. 02's three taste options (below). If yes: v1.ts `G_TILT_LEAD`
+  0.35 -> 0.55; ch3 `FC.push` 0.8 -> 1.1; the 9:16 creatures pan (intro, 10.5-11.9) and ch2 recap pan (114.2-115.6)
+  eased with minJerk/sine instead of the pointed cubic. Otherwise done: stop the :5287 server, remove out/cam.
 
 ## Findings per film (current main, before any fix)
 
@@ -37,7 +40,13 @@ unchanged since mv-02's comb (same peaks). Round 3's camera changes (ch3 swap 9:
 (114.2-115.6, 89 px/f, 9:16 only), both one eased pan with a pointed (cubic) peak. Taste: left for the director.
 
 ### No. 03 Grown, Not Crafted (`grown-3d`)
-(probe running)
+POPs 32 (16:9) / 30 (9:16): exactly mv-03's after-pass counts, so round 3 added none. Every whip is on mv-03's
+"Left as designed" list or is a section's designed entrance: the intro crane (2.1-9.7; 9:16 peak 222 px/f at 5.9, a
+zoom past the typebars), the pre1 nudge chase and jump cuts (30.9-34.7), the numbers skim (38.2-40.6), the chorus
+bursts (41.7, 113.1, 172.5), the drop tunnels (68.1, 139.2), v2's snap on "will" (84.4, a fov punch that settles over
+0.2 s; mv-03r3's sine aim follows it) and the helix spiral (86.9-88.7), the bridge hole's swirl into the dot on
+"period" (152.8-153.4), the sea's crash zoom (161.3), the theatre whip on "knows" (168.8). The drops' and the threat's
+shake() handheld is the bar's (03.md). Nothing clear to fix under the conservative rule.
 
 ## Fixes
 ### No. 14 S6b specimen (v3.ts `SPEC_CUT`, `SPEC_MOVES`)
@@ -49,3 +58,7 @@ first "piece", held; then one slow pull back to the whole specimen from 0.25 s b
 | S6b moves | in 224.67-226.17 38.7, out 226.37-228.43 27.3 | in 224.63-226.17 49.0 (starts on the cut), out 226.37-228.47 34.5 | one pull back 226.63-229.03 30.3 |
 | label held | 0.03 s | 0.03 s | 1.2 s |
 | whips / pops | none | none | none |
+
+After 16:9: one pull back 226.63-229.00, 23.9 px/f; the window and the label shots still (0.0); no whips, pops or moves
+across a cut. Frames 224.9 / 225.6 / 226.3 / 227.6 / 229.5 checked in both aspects (the shutter is up before the cut;
+the label reads whole above the read-along).
