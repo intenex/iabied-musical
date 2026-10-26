@@ -151,7 +151,7 @@ Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.t
 | S6 WONT | line 6 → line 6's end + S6B_AFTER | level with the gap under the Q.E.D. box, still: the pen climbs in and stops a hair short on "won't" | CHORUS_KIT.unsolved | S6_CAM, S6_GLOW |
 | S6b FOLD | → line 6's end + S6_HOLD | the whole line, still (S5's end framing): it folds away like a carpenter's rule | CHORUS_KIT.unsolved | S6B_AFTER, S6B_CAM, S6_HOLD |
 | S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart"); a still frame where the line spends the shot | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
-| S8a SMART | line 8 → "smart" −0.12 | close on the paper: A LITTLE SMART ✓ (still, where the line spends the shot) | CHORUS_KIT.print.smart | S8A_CAM |
+| S8a SMART | line 8 → "smart" −0.12 | close on the paper: the head types A LITTLE SMART ✓ on "Just" at the frame's foot (re-timed from its night hour, which put it behind the moving head in the shot's last frames), it's fed up at once and holds still and sharp in the middle through "a little smart" (round 3: the close used to be a blurred carriage) | CHORUS_KIT.print.smart | S8A_CAM (9:16 nearer: the line fills the width), S8A_PUSH (a 2.5 cm creep, glide), SMART_PRINT_LEAD, PRINT_FEED |
 | S8b TILE | "smart" → line 8 end +0.35 | the panel's CAPABILITY: AS EXPECTED tile lights | SHARED.panel.capability | S8B_CAM |
 | S9 AFTER | → end − S9B_BARS bars | the after-glow: the tripod timer's run hand close (a creep) | — | S9_CAM |
 | S9b SKY | the last S9B_BARS bars (a cut on a downbeat) | behind the tripod: one slow crane and a tilt of the lens up the aisle to the skylight's star arcs | — | S9B_BARS, S9B_CAM (`pitch`, `yaw`) |
@@ -161,7 +161,7 @@ Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOL
 | shot | from → to (word) | what | copy | constants |
 |---|---|---|---|---|
 | B0 BUILD | start → line 1 | low in a cold aisle; lines of script written across it, deeper and deeper; the camera lifts into the hook | — | B0_CAM, B0_LIFT, B0_LINES |
-| C1 HOOK | line 1 → line 2 | up through the skylight's star arcs; SIXTEEN HOURS light-painted under them (stacked in 9:16) | CH2.hook | C1_CAM, C1_HOOK |
+| C1 HOOK | line 1 → line 2 | up through the skylight's star arcs; SIXTEEN HOURS light-painted under them (stacked in 9:16, 0.8 m lower so SIXTEEN sits under the main aisle's overhead lamp: its housing used to hide the T, "SIX EEN"; the 9:16 lens 0.2 m higher so the tripod's timer drops clear of HOURS; round 3) | CH2.hook | C1_CAM, C1_HOOK, C1_HOOK_P_DROP |
 | C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across above the panel's band (clear of the read-along); focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
 | C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera (9:16, round 3: the lens runs beside the back wall and looks down ITS row, so the first bells stand big at the frame's side; from the aisle's centre the narrow frame held a thin band of tiny bells) | — | C3_CAM (`p` for 9:16), C3_FOCUS, BELL_SHINE |
 | C4 PASS | line 4 → line 5 | one bell's LISTEN FOR card close, the violet script racing past its ear | CH2.listensFor, CH2.hears | C4_CAM, C4_LINES, C4_HEARS |

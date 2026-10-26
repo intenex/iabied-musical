@@ -100,7 +100,11 @@ const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
 const S7_CAM = { l: { a: V(0.14, 0.16, 0.42), b: V(0.1, 0.13, 0.34), look: V(0, 0.03, 0), fov: 30 }, p: { a: V(0.1, 0.18, 0.5), b: V(0.08, 0.15, 0.42), look: V(0, 0.05, 0), fov: 44 } };
 /** S8a: above the paper looking down at the newest lines; S8b: on the panel's CAPABILITY tile */
-const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
+/** (9:16 nearer than it was, 0.26 m: the line it's about fills most of the width instead of a strip in a page) */
+const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.035, 0.1, 0.205), fov: 40 } };
+/** S8a's creep over the shot (m, minimum-jerk): 2.5 cm on a lens 0.2 m from the paper (it was 5 cm on a cubic ease,
+ *  a corner in its speed at mid-shot: the probe's kink at 100.2) */
+const S8A_PUSH = V(0.015, 0, -0.02);
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
 /** S9: the after-glow, close on the tripod's timer (offset from it; its run hand on the night's first hour), a creep
  *  of a few cm (a → b). (It used to crane up past the camera to the skylight in one move: a whip through the dark.) */
@@ -111,6 +115,10 @@ const S9B_BARS = 2;
 const S9B_CAM = { l: { a: V(0.85, 1.2, -8.4), b: V(0.8, 1.45, -8.7), pitch: [0.15, 0.27], yaw: -0.035, fov: 46 }, p: { a: V(0.5, 1.2, -8.0), b: V(0.46, 1.45, -8.3), pitch: [0.2, 0.34], yaw: 0.07, fov: 70 } };
 /** blank lines fed after each, so the printed line rises out of the printer into view */
 const PRINT_FEED = 3;
+/** S8a: A LITTLE SMART ✓ is typed this long before line 8's "Just" (its night hour put it at the shot's last frames,
+ *  behind the moving head, so the close showed only a blurred carriage); it's fed up at once, and S8a frames where
+ *  it comes to rest above the head: typed as "Just" is sung, held still and sharp through "a little smart" */
+const SMART_PRINT_LEAD = 0.05;
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.86, p: 0.8 },
@@ -191,11 +199,12 @@ function config(T: Ch1Times, portrait: boolean): WorldCfg {
     // the tile on the second "smart" and feed each printed line up into view
     log: {
       prints: [],
-      cues: [],
+      cues: [{ match: CHORUS_KIT.print.smart.split(' ✓')[0], at: T.l8 - SMART_PRINT_LEAD }],
       tiles: [{ key: CHORUS_KIT.tile, at: T.smart2 }],
       feeds: [
         { n: PRINT_FEED, at: T.smart1 + 0.2 },
-        { n: PRINT_FEED, at: T.l8 + 0.3 },
+        // queued right behind the SMART line (the printer runs one job at a time)
+        { n: PRINT_FEED, at: T.l8 - SMART_PRINT_LEAD },
       ],
     },
     ambient: { rails: 0, arcs: 0 },
@@ -325,12 +334,13 @@ const section: CinemaSection = {
       aperture = 0.008;
     } else if (shot === 'S8a') {
       const C = S8A_CAM[k];
-      const u = easeInOutCubic(seg(t, b.s8a, b.s8b));
+      const u = glide(seg(t, b.s8a, b.s8b));
       st.smartLine = st.smartLine ?? W.jobLine(CHORUS_KIT.print.smart.split(' ✓')[0]);
-      // a still frame where the line spends the shot as it rises out of the printer (never riding the paper's steps)
+      // a still frame on where the line comes to rest once it's fed up out of the printer (never riding the paper's
+      // steps): the head types it at the frame's foot, it rises into the middle and holds there (SMART_PRINT_LEAD)
       const sl = st.smartLine;
-      const ln = sl >= 0 ? steadyOn((tt) => W.log.linePoint(sl, tt), b.s8a, b.s8b) : W.log.anchor('print');
-      pos = ln.clone().add(C.off).add(V(0.03 * u, 0, -0.04 * u));
+      const ln = sl >= 0 ? W.log.linePoint(sl, b.s8b) : W.log.anchor('print');
+      pos = ln.clone().add(C.off).addScaledVector(S8A_PUSH, u);
       tgt = ln.clone();
       fov = C.fov;
       focus = pos.distanceTo(ln);
