@@ -81,6 +81,41 @@ const WHITE = { peak: 0.75, tau: [0.26, 0.1, 0.12], ch2: 0.6 };
 const ECHO_LYRIC_SCALE = 1.75;
 /** where the monumental board's lyric sits (0..1 from the top), both aspects */
 const MONO_LYRIC_PLACE = 0.9;
+/**
+ * the know shot's read-along sits on this board row, the empty one right above YOU SHOULD KNOW, where the shot's
+ * camera sees it on the line's first word, so no flap letters show through the words (review-c, 2026-10-26: it sat on
+ * the BUILT BY ANYONE / SUPERINTELLIGENCE rows); the baseline sits KNOW_LYRIC_DROP type sizes below the row's centre
+ */
+const KNOW_LYRIC_ROW = 8;
+const KNOW_LYRIC_DROP = 0.3;
+const KNOW_LYRIC_SCALE = { L: 1.15, P: 1.1 };
+/** the lyric kit's base type size in design px (kit/lyrics.ts: 56 in 16:9, 50 in 9:16), to centre the words on a row */
+const LYRIC_BASE = { L: 56, P: 50 };
+/**
+ * ch2's call2 in 9:16: the lens sits this far (world m) off the 16:9 path. It keeps on the board's side of the hall's
+ * first column (x 15.5, z 5): the old offset (2, 0, 1.5) trucked the lens beside it and the column filled the frame
+ * for 1.5 s (review-c, 2026-10-26: 114.6-116.1 lost the board)
+ */
+const CALL2_CH2_P_OFFSET: [number, number, number] = [2, 0, -0.8];
+/**
+ * ch2's call3: the pull-back from the raking board to the front starts this long after the cut and runs to the
+ * shot's end on a smoothstep (it was an ease-in-out cubic from 0.35 s, twice as fast in the middle: a swing that
+ * smeared the board on "easy", review-c 2026-10-26)
+ */
+const CALL3_CH2_LEAD = 0.15;
+/**
+ * a line whose shot is one of these planet modes pre-rolls in that shot's own look from this long before its cut
+ * (s), so it never shows in the board's look first (review-c, 2026-10-26: ch3's last "And I thought you should
+ * know" showed as the board's dim caps on the hall floor, then switched to the Earth's serif at the cut)
+ */
+const LOOK_AHEAD: Record<string, number> = { collapse: 1.0 };
+/**
+ * echo1's macro on the SI row's STATUS: its flaps riffle in this style between the echo words, the style they land
+ * in, so the bone flaps that fill the frame stay bone while their letters riffle (photosensitivity, 2026-10-26: they
+ * riffled through the dark night flaps between "Easy", "easy" and "call", white-dark-white on every word, 3.5
+ * flashes a second in the frame's centre)
+ */
+const ECHO1_RIFFLE_STYLE = Style.Easy;
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -272,9 +307,9 @@ function buildProgs(W: World, T: CT): Progs {
   const eB = wt(e1, 'easy', eA + FB_NEXT.echoEasy, 1);
   const eC = wt(e1, 'call', eB + FB_NEXT.echoCall);
   const st = field(L, SI, 'status');
-  S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
-  S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
-  S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
+  S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, styleR: ECHO1_RIFFLE_STYLE, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
 
   // ---- call2: every STATUS slams again, row by row, the SI row on "call"
   const easy2 = call(1, 'easy', T.start + FB_START.easy2);
@@ -545,7 +580,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
       if (v === 1) {
         const c: Cam = { pos: mix3(V3(15.5, 6.2, 3.4), V3(14, 6.8, 4.4), e), tgt: V3(5.5, 7.4, 0), fov: 34, ap: 0.03 };
         if (P) {
-          c.pos.add(V3(2, 0, 1.5));
+          c.pos.add(V3(...CALL2_CH2_P_OFFSET));
           c.fov = 50;
         }
         c.focus = c.pos.distanceTo(fieldPos(3, 'status'));
@@ -704,7 +739,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
         c.focus = c.pos.distanceTo(mix3(V3(xc, y, 0), V3(0, 9, 0), k));
         return c;
       }
-      const k = easeInOutCubic(seg(t, sp.t0 + 0.35, sp.t1));
+      const k = smooth(seg(t, sp.t0 + CALL3_CH2_LEAD, sp.t1));
       const sx = -1;
       const c: Cam = { pos: mix3(V3(lit.x - 2.2 * sx, lit.y + 0.4, 3.2), V3(sx * 3.0, 2.8, 37), k), tgt: mix3(lit.clone().add(V3(-0.6, 0.1, 0)), V3(0, 10.6, 0), k), fov: lerp(34, 44, k), ap: lerp(0.03, 0.02, k) };
       if (v === 1) c.pos = mix3(V3(-8.5, 3.0, 5.0), V3(-5.5, 3.4, 35), k);
@@ -779,6 +814,27 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number, ft: number): Cam {
 }
 
 // ---------------------------------------------------------------- section
+/** the know line's baseline (frame fraction): on KNOW_LYRIC_ROW as the know camera sees it on the line's first word */
+const knowPlaceCache = new Map<string, number>();
+function knowLyricPlace(ctx: SectionCtx, T: CT, sp: Span, scale: number) {
+  const P = ctx.cin.portrait;
+  const key = `${ctx.id}:${P ? 'P' : 'L'}`;
+  const hit0 = knowPlaceCache.get(key);
+  if (hit0 !== undefined) return hit0;
+  const at = w0(T.know, sp.t0 + CUT_LEAD);
+  const c = camFor(ctx, T, sp, at, at);
+  const cam = new THREE.PerspectiveCamera(c.fov, ctx.cin.W / ctx.cin.H, 0.1, 500);
+  cam.position.copy(c.pos);
+  cam.lookAt(c.tgt);
+  if (c.roll) cam.rotateZ(c.roll);
+  cam.updateMatrixWorld(true);
+  const v = fieldPos(KNOW_LYRIC_ROW, 'from', 0.5).project(cam);
+  const size = (P ? LYRIC_BASE.P : LYRIC_BASE.L) * scale;
+  const place = (1 - v.y) / 2 + (KNOW_LYRIC_DROP * size) / ctx.cin.H;
+  knowPlaceCache.set(key, place);
+  return place;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     world = await getWorld(ctx);
@@ -1025,6 +1081,9 @@ const section: CinemaSection = {
     const sp = spanAt(T, t);
     if (sp.owner === 'fall') return shots.fall.lyrics?.(ctx, t, sp) ?? undefined;
     if (sp.owner === 'planet') return shots.planet.lyrics?.(ctx, t, sp) ?? undefined;
+    const next = T.spans[T.spans.indexOf(sp) + 1];
+    const ahead = next?.owner === 'planet' ? LOOK_AHEAD[next.mode] : undefined;
+    if (next && ahead !== undefined && t > next.t0 - ahead) return shots.planet.lyrics?.(ctx, t, next) ?? undefined;
     const P = ctx.cin.portrait;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
     // ch1's pickup pre-rolls over pre1's whiteout, then my whiteout flash decays: dark ink on the white,
@@ -1037,8 +1096,10 @@ const section: CinemaSection = {
         return { place: MONO_LYRIC_PLACE, theme: 'night', pulse };
       case 'not':
         return { place: P ? 0.82 : 'low', theme: 'night', pulse };
-      case 'know':
-        return { font: 'serif', place: P ? 0.2 : 0.17, scale: P ? 1.1 : 1.15, theme: 'night' };
+      case 'know': {
+        const scale = P ? KNOW_LYRIC_SCALE.P : KNOW_LYRIC_SCALE.L;
+        return { font: 'serif', place: knowLyricPlace(ctx, T, sp, scale), scale, theme: 'night' };
+      }
       case 'echo1':
       case 'echo2':
         return { place: P ? 0.86 : 0.88, theme: 'night', pulse, voices: { backing: { scale: ECHO_LYRIC_SCALE } } };
