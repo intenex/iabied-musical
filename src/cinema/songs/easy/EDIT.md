@@ -57,20 +57,20 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 0.18–3.26 | point | one glowing split line clicks on the clock ticks, wakes into a grid, the board in a dark hall | (ticks) | `intro.ts` `camera()` 'point', `glowFn()`, `lampsAt()` | `INTRO.slate`, `timecode` | `POINT_LEAD`, `GRADE` |
-| 3.26–7.20 | when | DEPARTS riffles forever; 1000 YRS nearly lands and re-riffles; HARD CALL · WHEN: UNKNOWABLE on "know" (6.80) | "Some things about the future, you can't know." | `build()`, `camera()` 'when', `hud()` | `INTRO.header`, `almostForecast`, `forecastCallout`, `whenChip` | `FB`, `FORECAST_START`, `FORECAST_STOP`, `WHEN_END` |
+| 3.26–7.20 | when | DEPARTS riffles forever; 1000 YRS nearly lands and re-riffles; HARD CALL · WHEN: UNKNOWABLE on "know" (6.80) | "Some things about the future, you can't know." | `build()`, `camera()` 'when', `hud()` | `INTRO.header`, `almostForecast`, `forecastCallout`, `whenChip` | `FB`, `FORECAST_START`, `FORECAST_STOP`, `WHEN_END`, `LINE1_LEFT` (16:9: the line in two rows on the black left of the board) |
 | 7.20–9.91 | drift | track along fogged ROUTE to STATUS; the hard rows stamp HARD CALL | (breath) | `build()`, `camera()` 'drift' | `INTRO.detailsChip`, `SHARED.board.status` | `HARD_STAMP_AT`, `HARD_STAMP_STEP`, `DETAILS_SHOW`, `DETAILS_CHIP_AT` |
 | 9.91–13.70 | slam | every destination riffles; MELTED / LOSES / BUILT slam on "you" (11.94), "can" (12.08) and just after; SUPERINTELLIGENCE keeps riffling; header flips to EASY CALL | "Some things…" / "…you can." | `build()`, `slamPose()` | `SHARED.board.rows`, `dest`, `header`, `subOverture` | `SLAM3_AFTER_CAN`, `STATUS_AFTER_SLAM`, `HEADER_EASY_AT`, `SUB_AT`, `PUSH_AT` |
-| 13.70–16.30 | push | push into row 1's STATUS flap; it turns to blank bone (the match cut to the ice) | (music) | `camera()` 'push' | none | `PUSH_AT` |
+| 13.70–16.30 | push | push into row 1's STATUS flap; it turns to blank bone (the match cut to the ice) | (music) | `camera()` 'push' | none | `PUSH_AT`, `PUSH_END_Z` (the push closes the distance in equal ratios, so the flap grows evenly) |
 
 ### Verse 1 · Plate I the ice cube, Plate II the ticket (`v1.ts`; shots start on the verse's downbeats `T.db[k]`)
 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 16.30–18.31 | A drop | the cube falls into steaming water (short shutter), PLATE I, ICE / WATER tags; splash on "water" (17.64) | "Drop an ice cube in the water" | `v1-ice.ts` `poseIce()` (shot A camera), `hudDrop()` | `V1.plateI`, `dropTags` | `v1.ts` `CUT_FLASH`, `FLASH_OUT`; `v1-ice.ts` `ICE_S`, `FALL_V`, `AIM_FLOOR_SOFT`; `shutter` 0.2 |
-| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL`, `GUST_CAM_ATTACK`, `GUST_CAM_TAU` (the camera's zoom on "storm") |
+| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL`, `GUST_CAM_ATTACK`, `GUST_CAM_TAU` (the camera's zoom on "storm"), `GUST_FRONT`, `GUST_FLOW` (the swarm's own gust: streaks that build and fade); `v1.ts` `GUST_LOOK` (24 samples and a shorter shutter while it blows) |
 | 22.34–24.36 | D melt | time-lapse melt; THERMAL VIEW beside NAKED EYE; the graph meets at 74 °C on "warm"; EASY CALL (23.84) | "I can tell you it gets warm" | `v1-ice.ts` `camD()`, `hudThermFrame()`, `hudMelt()`, `temps()` | `V1.thermFrame`, `graph`, `meltChip`, `facts` | `MELT_FROM`, `MELT_DONE_AFTER_WARM` |
 | 24.36–26.37 | E prints | the terminal prints the ticket, one number per word; PLATE II | "Buy a ticket for the lottery" | `v1-lottery.ts` `poseLottery('E')`, `feedAt()` | `V1.plateII`, `ticket` | `CURL`, `SLOT`, `E_CAM_WIN`, `E_CAM_TAPS` (the camera follows the paper smoothed over this window) |
-| 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | `v1.ts` `F_LYRIC` (16:9: the lyric beside the ticket) |
+| 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | `v1.ts` `F_LYRIC` (16:9: the lyric beside the ticket); `v1-lottery.ts` `FEED_TAIL` (the ticket's tail feeds out slowly) |
 | 28.39–30.40 | G drum | 69 "?" balls tumbling; HARD CALL on "say" (29.86) | "Couldn't tell you what the balls will say" | `poseLottery('G')`, `hudLottery()` | `V1.draw`, `ballTag`, `ballMark`, `drawChip` | none |
 | 30.40–32.41 | H stamp | the stamp slams WILL NOT WIN on "this" (31.38); odds; EASY CALL | "I can tell you this:" | `poseLottery('H')`, `hudLottery()` | `V1.stamp`, `odds`, `ticketChip` | `STAMP_SLAM_LEAD`, `STAMP_DROP`, `STAMP_SQUASH`, `STAMP_GONE`, `TICKET_CHIP_AFTER`, `ODDS_IN`, `STAMP_PUSH` |
 
@@ -79,7 +79,7 @@ Times are seconds in the aligned take (landscape and portrait share them). "Key 
 | time | shot | on screen | lyric | file · function | copy.ts | key constants |
 |---|---|---|---|---|---|---|
 | 32.41–34.62 | ridge | inside a cloud on a ridge; dashed route guesses die; a drop hits on "path" (34.14) and splits; HARD CALL | "I can't see the path" | `pre.ts` `pose()` 'ridge', `hudDraw()` | `PRE.slate`, `guess`, `forecast`, `dropTag`, `routeChip`, `streamMark` | `DROP_FALL` |
-| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` (the crane starts from the ridge's aim, `ridgeAim()`) |
+| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` (the crane starts from the ridge's aim, `ridgeAim()`), `CRANE_LAND` (it lands just before the map's cut, on smoothsteps) |
 | 36.40–38.54 | map | an engraved ROUTE MAP tumbles in, stamped NOT REQUIRED on "map" (38.08), and blows away | "You don't need a map" | `pose()` 'map', `paperState()`, `posePaper()`; `pre-map.ts` `drawMap()` | `PRE.mapStamp`, `map` | `CUT_LEAD_MAP` |
 | 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD`, `DIVE_GLIDE`, `DIVE_BRAKE` (the glide into the whiteout) |
 
@@ -100,7 +100,7 @@ Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NI
 | 62.42–65.94 | **lightsOut** | a dark wave sweeps the city lights, the last out on "dies"; PROJECTION · IF BUILT; EVERYONE · EVERYWHERE | (3rd) | `ch-planet.ts` `waveTimes()`, `views()` 'lightsOut' | `PLANET.projection`, `builders`, `everywhere` | `CORE_AT` |
 | 65.94–69.76 | not | A METAPHOR / A SCARE / SOMEDAY, MAYBE-SO each land CANCELLED + NO with a red strike | "Not a metaphor, not a scare, not a someday maybe-so" | `buildProgs()`, `camFor()` 'not', `update()` (strikes) | `CHORUS.nots`, `cancelled`, `no` | `FB_LINE.metaphor/scare/maybeso` |
 | 69.76–73.18 | call3 | LITERAL lands; whip to its STATUS, EASY CALL on "easy"; pull back to the whole board | "It's an easy call" | `camFor()` 'call3' | `CHORUS.literal` | `LITERAL_AFTER_MID` |
-| 73.18–78.38 | know + tag | the hall darkens to one lamp; YOU SHOULD KNOW turns softly; dusk and sand come in (Kitty Hawk next) | "And I thought you should know" | `camFor()` 'know', `lampPowers()`, `update()` (sand) | `CHORUS.knowParts` | `FB_LINE.know` |
+| 73.18–78.38 | know + tag | the hall darkens to one lamp; YOU SHOULD KNOW turns softly; dusk and sand come in (Kitty Hawk next) | "And I thought you should know" | `camFor()` 'know', `lampPowers()`, `update()` (sand) | `CHORUS.knowParts` | `FB_LINE.know`, `KNOW_LYRIC_ROW` / `KNOW_LYRIC_DROP` (the line sits on the empty row above YOU SHOULD KNOW, `knowLyricPlace()`) |
 
 ### Verse 2 · Kitty Hawk (`v2.ts`)
 
@@ -134,14 +134,14 @@ The shots are the same as ch1, with new camera angles (`camFor()` branches on `v
 | call1 | 105.92 |
 | echo1 | 108.20 |
 | fall | 110.08–113.72 |
-| call2 | 113.72 |
+| call2 | 113.72 (9:16: `CALL2_CH2_P_OFFSET` keeps the lens on the board's side of the hall's first column) |
 | echo2 | 116.16 |
 | when | 117.90 |
 | mono | 122.14 |
 | builders | 124.02 |
 | lightsOut | 126.02 |
 | not | 129.78 |
-| call3 | 133.78 |
+| call3 | 133.78 (the pull-back to the front: `CALL3_CH2_LEAD`, a smoothstep) |
 | know | 136.96–138.28 |
 
 There is no tag: "know" runs straight into the bridge.
@@ -180,7 +180,7 @@ The camera and ice are posed in `update()`, the HUD in `hud()`.
 | 200.08–201.88 | **lightsOut** | the dark wave | 2nd "If anyone…" | `ch-planet.ts` | `PLANET.*` | none |
 | 201.88–203.90 | **notYet** | the lights come back continent by continent; PROJECTION struck; NOT BUILT chip on "built" (202.47) | "But nobody's built it yet (not yet)" | `ch-planet.ts` 'notYet' | `PLANET.projection`, `notBuiltChip` | none |
 | 203.90–209.32 | decide | STATUS flips to NOT BUILT on "still" (204.64); DECISION: STILL OURS on "decide" (205.22); its DEPARTS lands NOW on "(decide)" (206.25) | "We can still decide (decide)" | `buildProgs()` (v === 2), `camFor()` 'decide', `hud()` | `CHORUS.notBuilt`, `decision`, `stillOurs`, `now`, `subCh3`, `monoIf`, `decideChip` | `FB_START.we`, `FB_NEXT.still/decide/decideEcho` |
-| 209.32–214.60 | call3 | every cell riffles and lands; the decision's EASY CALL lands on "call" (211.46); the widest pull-back | "It's an easy call" | `camFor()` 'call3' | `CHORUS.everyoneDies`, `monoRows` | `FB_NEXT.its3Ch3/call3Ch3` |
+| 209.32–214.60 | call3 | every cell riffles and lands; the decision's EASY CALL lands on "call" (211.46); the widest pull-back | "It's an easy call" | `camFor()` 'call3' | `CHORUS.everyoneDies`, `monoRows` | `FB_NEXT.its3Ch3/call3Ch3`, `LOOK_AHEAD` (the next line pre-rolls in the Earth's look) |
 | 214.60–217.98 | **collapse** | every light flows over the globe into one point, centred, on black | "And I thought you should know" | `ch-planet.ts` 'collapse' | none | `COLLAPSE_AT` |
 
 ### Outro · where there's life (`outro.ts`)
@@ -247,10 +247,12 @@ No camera is kicked by a word any more (the 2026-10-23 polish removed every `sha
 1. Each section's `lyrics(ctx, t)` returns the look for its lines: `place` ('low' / 'high' / 0..1 from the top), `x`, `width`, `theme` ('night' / 'paper' / 'red'), `font` ('serif' / 'mono' / default display), `scale`, `mode: 'quiet'` (when hero type already says the words) and `pulse`.
 2. Delegated chorus shots style their own lines: `lyrics()` in ch-fall.ts and ch-planet.ts.
 3. A pickup line wears the look of the section that owns it.
+4. Never let a line sit on the flap board's letters: put it on an empty row (the know shot projects `KNOW_LYRIC_ROW` through the shot's camera, `knowLyricPlace()` in chorus.ts) or on clear black (the intro's `LINE1_LEFT`). Change a look only when no line is on screen, or the words jump (the intro keeps `LINE1_LEFT` until `until` s after "know"; chorus `LOOK_AHEAD` switches to the next shot's look before its line pre-rolls).
 
 **Change samples or shutter.**
 - `samples` is sub-frames per frame. It's set in `video.ts` (default 8) and overridden per section and per shot with the `samples:` function in each section:
   - the chorus: 20 on echoes, when and call3; 12 on delegated shots
+  - v1: 24 while the swarm's gust blows on "storm" (`GUST_LOOK`, which also eases the shutter to 0.35)
   - the bridge: 20–24 on turns
 - `shutter` is a fraction of the frame (0.5 = 180°):
   - `v1.ts` uses 0.2 on the drop
