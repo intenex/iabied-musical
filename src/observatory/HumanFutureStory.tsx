@@ -1,6 +1,7 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
 import { HUMAN_FUTURE_CHAPTERS as CHAPTERS, INITIAL_HUMAN_FUTURE_STATE, humanFutureTransition } from './human-future-story-model.ts';
 import './human-future-story.css';
+import { HumanFutureCinema } from './HumanFutureCinema.tsx';
 
 function KitchenScene({ chapter, id }: { chapter: number; id: string }) {
   return <svg className="hfs-scene" viewBox="0 0 680 410" role="img" aria-labelledby={`${id}-scene-title ${id}-scene-description`}>
@@ -147,12 +148,14 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   const focusFinalAction = useRef(false);
   const [{ chapter, tour: autoAdvance, stopRequested }, dispatch] = useReducer(humanFutureTransition, INITIAL_HUMAN_FUTURE_STATE);
   const [motionPaused, setMotionPaused] = useState(false);
+  const [cinemaReady, setCinemaReady] = useState(false);
+  const onCinemaReady = useCallback(() => setCinemaReady(true), []);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
   const previousScene = useRef({ chapter, stopRequested });
   const motionActive = !motionPaused && !reducedMotion && inView && pageVisible;
-  const running = autoAdvance && motionActive && chapter < CHAPTERS.length - 1;
+  const running = cinemaReady && autoAdvance && motionActive && chapter < CHAPTERS.length - 1;
 
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -168,7 +171,7 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   }, []);
 
   useEffect(() => {
-    const element = root.current;
+    const element = root.current?.querySelector('.hfs-picture');
     if (!element) return;
     if (typeof IntersectionObserver === 'undefined') { setInView(true); return; }
     const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: .2 });
@@ -227,7 +230,7 @@ export function HumanFutureStory({ className = '', musicalHref }: { className?: 
   return <section ref={root} className={`human-future-story ${className}`} data-chapter={chapter} data-motion={motionActive ? 'playing' : 'paused'} data-stop-requested={stopRequested} aria-labelledby={`${id}-title`}>
     <header className="hfs-heading"><span>A future about us</span><span>One imagined story</span></header>
     <div className="hfs-picture">
-      <KitchenScene chapter={chapter} id={id}/>
+      <HumanFutureCinema onReady={onCinemaReady} chapter={chapter} motion={motionActive} stopRequested={stopRequested} description={current.description} fallback={<KitchenScene chapter={chapter} id={id}/>}/>
     </div>
     <div className="hfs-request-strip" data-final={chapter === CHAPTERS.length - 1}>
       <div className="hfs-request-copy"><span>{chapter === 0 ? 'A morning like any other' : chapter === 1 ? 'Their request · imagined dialogue' : chapter === 2 ? 'Its goal' : chapter === 3 ? 'Their request · imagined dialogue' : 'No one left to come home'}</span><strong>{chapter === 0 ? 'A whole life in the little things.' : chapter === 1 ? '“Help us build a better world.”' : chapter === 2 ? 'More machines. Whatever the cost.' : chapter === 3 ? '“Stop. We need this world too.”' : 'The drawing is still here.'}</strong>{chapter === 3 && stopRequested ? <span className="hfs-request-reply" role="status"><b aria-hidden="true">✓</b> Request understood. It keeps building.</span> : null}{chapter === CHAPTERS.length - 1 ? <span className="hfs-future-open">This future is still unwritten.</span> : null}</div>

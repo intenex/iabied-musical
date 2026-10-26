@@ -16,4 +16,102 @@
 @media(prefers-reduced-motion:reduce){.sil-lab *{animation:none!important;transition:none!important}}
 /* This optional lab sits inside both the card and its padded prose body. */
 .ob-objection-card:has(.sil-lab){grid-column:1/-1}
-@media(max-width:600px){.ob-objection-body .sil-lab{margin-inline:-40px}.sil-lab p.sil-lead{font-size:13px;line-height:1.6;color:#d5ded0;margin:0}.sil-lab .sil-verdict>p{font-size:11px;line-height:1.65;color:#bdcdb4;margin:0}.sil-lab p.sil-boundary{font-size:11px;line-height:1.7;color:#bdcdb6;margin:15px 0 0}.sil-lab .sil-equation>p{font-size:10px;line-height:1.65;color:#b9ccb2;margin:5px 0 0}}
+@media(max-width:600px){.ob-objection-body .sil-lab{margin-inline:-37px}.sil-lab p.sil-lead{font-size:13px;line-height:1.6;color:#d5ded0;margin:0}.sil-lab .sil-verdict>p{font-size:11px;line-height:1.65;color:#bdcdb4;margin:0}.sil-lab p.sil-boundary{font-size:11px;line-height:1.7;color:#bdcdb6;margin:15px 0 0}.sil-lab .sil-equation>p{font-size:10px;line-height:1.65;color:#b9ccb2;margin:5px 0 0}}
+
+/* The garden is the first encounter; the existing exact instrument is optional. */
+.sil-lab .sil-lead{font-size:15px;line-height:1.65}
+.sil-garden{margin-top:20px;min-width:0;scroll-margin-top:20px;border:1px solid #b6c5a1;border-radius:10px;background:linear-gradient(135deg,#f7efd8,#e1e7cc);color:#294739;overflow:hidden}
+.sil-shared-goal{display:flex;align-items:center;gap:14px;padding:16px 22px 8px;background:radial-gradient(ellipse at 15% 15%,#fff7d5aa,transparent 70%)}
+.sil-gardener{display:block;flex:0 0 112px;width:112px;height:auto}
+.sil-shared-goal>div>span{display:block;font:12px/1.5 var(--ob-mono,monospace);text-transform:uppercase;letter-spacing:.8px;color:#536c49}
+.sil-shared-goal>div>strong{display:block;font:400 28px/1.25 var(--ob-serif,Georgia,serif);color:#2c4b37;margin:4px 0}
+.sil-lab .sil-shared-goal p{font-size:14px;line-height:1.55;color:#405b45;margin:6px 0 0;max-width:46ch}
+.sil-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:0;padding:8px 18px 16px;min-width:0}
+.sil-choices legend{float:left;width:100%;font-size:14px;font-weight:600;margin-bottom:9px;padding:0;color:#3f5d40}
+.sil-choices button{display:block;min-width:0;min-height:66px;text-align:left;border:1px solid #829574;border-radius:7px;background:#f5f0dd;color:#324f39;padding:10px 12px;font:14px/1.4 var(--ob-sans,system-ui);cursor:pointer;box-shadow:0 2px 0 #a4ae8a44}
+.sil-choices button:first-of-type{border-color:#486a48;background:#3e664b;color:#fff4d8}
+.sil-choices button[aria-pressed=true]{outline:2px solid #a57b35;outline-offset:2px}
+.sil-choices button:hover{filter:brightness(1.05)}
+.sil-choices button>span{display:block;font-weight:650;font-size:15px}
+.sil-choices button>small{display:block;font-size:13px;line-height:1.4;margin-top:4px;color:#4c644b}
+.sil-choices button:first-of-type>small{color:#e6eed4}
+.sil-world-note{padding:13px 18px 10px;border-top:1px solid #bcc6a5;background:#d8e0c3}
+.sil-world-note strong{display:block;font-size:15px;line-height:1.5;font-weight:650;color:#314c37}
+.sil-world-note span{display:block;font-size:14px;line-height:1.5;color:#486047;margin-top:3px}
+.sil-beliefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;padding:0 18px 13px;background:#d8e0c3;font-size:14px;line-height:1.5;color:#40583f}
+.sil-beliefs b{font-weight:650;white-space:nowrap;color:#284833}
+.sil-garden-worlds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;scroll-margin-top:14px}
+.sil-soil-world{min-width:0;border:1px solid #acba93;background:#f8f2df;border-radius:7px;overflow:hidden}
+.sil-soil-world[data-world=harm]{background:#e3eadc;border-color:#9cb5a3}
+.sil-soil-world>header{padding:11px 13px 8px;border-bottom:1px solid #b7c0a355}
+.sil-lab .sil-soil-world h4{font:600 16px/1.4 var(--ob-sans,system-ui);color:#36513b;letter-spacing:0;margin:0}
+.sil-soil-world>header>span{display:block;margin-top:4px;font-size:14px;line-height:1.5;color:#4b654a}
+.sil-garden-branches{display:grid;grid-template-columns:minmax(0,1fr)}
+.sil-garden-branches[data-pair=true] .sil-plant-branch+.sil-plant-branch{border-top:1px dashed #91a582}
+.sil-garden-svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
+.sil-plant-branch{min-width:0}
+.sil-plant-caption{padding:0 13px 12px;min-height:138px}
+.sil-plant-caption>span{display:block;font-size:14px;line-height:1.5;color:#4a6548;margin:0 0 5px}
+.sil-plant-caption>strong{display:block;font-size:16px;line-height:1.4;color:#2c5136;font-weight:650}
+.sil-lab .sil-plant-caption p{font-size:14px;line-height:1.55;color:#466047;margin:6px 0}
+.sil-branch-payoff{display:block;color:#375437;font:600 14px/1.5 var(--ob-mono,monospace);margin-top:7px}
+.sil-lab .sil-no-errors,.sil-lab .sil-zero-world{font-size:14px;line-height:1.5;color:#536c50;margin:0;padding:0 13px 12px}
+.sil-lab .sil-zero-world{padding-top:10px}
+.sil-garden-motion{padding:13px 16px;background:#d0dbbc;border-top:1px solid #b4c09c}
+.sil-garden-motion>div{display:flex;gap:8px;flex-wrap:wrap}
+.sil-garden-motion button{font:14px/1.4 var(--ob-sans,system-ui);min-height:44px;border:1px solid #6c865e;background:#f5eed6;color:#395439;border-radius:5px;padding:9px 13px;cursor:pointer}
+.sil-garden-motion button:disabled{opacity:.65;cursor:default}
+.sil-garden-motion>span{display:block;font-size:14px;line-height:1.5;color:#45613e;margin-top:8px}
+.sil-main-result{padding:16px 18px;background:#35563e;color:#edf1d5}
+.sil-main-result>span{display:block;font-size:14px;line-height:1.5;color:#d1e0be}
+.sil-main-result>strong{display:block;font:400 25px/1.35 var(--ob-serif,Georgia,serif);color:#fff0c5;margin:4px 0 8px}
+.sil-lab .sil-main-result p{font-size:14px;line-height:1.6;color:#e4ebd2;margin:7px 0 0}
+.sil-lab .sil-main-result b{color:#fff0c5;font-weight:600}
+.sil-scene-inspection{padding:0 18px;background:#e3e8cf;border-top:1px solid #b1c09c;color:#3e5b3d}
+.sil-scene-inspection>summary{min-height:44px;padding:11px 0;font-size:14px;cursor:pointer}
+.sil-scene-inspection label{display:block;padding-bottom:14px;font-size:14px}
+.sil-scene-inspection output{font-size:14px;color:#3e5b3d;margin-left:8px}
+.sil-return{margin-top:14px;min-height:44px;padding:9px 12px;border:1px solid #a8bd92;border-radius:5px;background:#244332;color:#e5eccf;font:14px/1.5 var(--ob-sans,system-ui);cursor:pointer}
+.sil-lab .sil-assumption-label{font-size:14px;line-height:1.65;margin:15px 0 0}
+.sil-lab .sil-depth,.sil-lab .sil-depth>summary{font-size:14px;line-height:1.65}
+.sil-lab .sil-depth>summary{min-height:44px}
+.sil-lab .sil-boundary{font-size:14px;line-height:1.7}
+.sil-lab .sil-comparison>p{font-size:14px;line-height:1.65}
+.sil-lab .sil-comparison .sil-controls>label>span,.sil-lab .sil-comparison .sil-presets button,.sil-lab .sil-comparison .sil-score>div:first-child,.sil-lab .sil-comparison .sil-verdict>p{font-size:14px;line-height:1.5}
+.sil-lab .sil-comparison .sil-controls>label>small,.sil-lab .sil-comparison .sil-score>small{font-size:12px;line-height:1.5}
+.sil-lab .sil-comparison .sil-presets button{min-height:44px}
+.sil-arithmetic .sil-mechanism{margin-top:10px}
+.sil-garden :is(button,input,summary):focus-visible{outline:3px solid #936924;outline-offset:3px}
+@container shutdown (max-width:460px){
+  .sil-shared-goal{gap:8px;padding:14px 12px 6px;align-items:center}
+  .sil-gardener{flex-basis:76px;width:76px}
+  .sil-shared-goal>div>strong{font-size:24px}
+  .sil-shared-goal>div>span{font-size:11px}
+  .sil-lab .sil-shared-goal p{font-size:14px;line-height:1.5}
+  .sil-choices{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 12px 14px;gap:8px}
+  .sil-choices button:first-of-type{grid-column:1/-1;min-height:52px}
+  .sil-choices button{padding:9px 10px;min-height:66px}
+  .sil-choices button>small{font-size:13px}
+  .sil-world-note{padding:12px}
+  .sil-beliefs{grid-template-columns:minmax(0,1fr);gap:6px;padding:0 12px 12px}
+  .sil-garden-worlds{gap:7px;padding:8px}
+  .sil-soil-world>header{padding:10px 8px 7px}
+  .sil-lab .sil-soil-world h4{font-size:15px;line-height:1.4}
+  .sil-soil-world>header>span{font-size:14px}
+  .sil-plant-caption{padding:0 8px 10px;min-height:186px}
+  .sil-plant-caption>strong{font-size:15px;line-height:1.4}
+  .sil-plant-caption>span,.sil-lab .sil-plant-caption p{font-size:14px;line-height:1.5}
+  .sil-lab .sil-no-errors,.sil-lab .sil-zero-world{font-size:13px;padding:0 8px 10px}
+  .sil-lab .sil-zero-world{padding-top:8px}
+  .sil-garden-motion{padding:12px}
+  .sil-garden-motion>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sil-garden-motion button{font-size:14px;padding:8px}
+  .sil-main-result{padding:14px 12px}
+  .sil-main-result>strong{font-size:23px}
+  .sil-scene-inspection{padding:0 12px}
+  .sil-lab .sil-comparison .sil-scores{grid-template-columns:minmax(0,1fr);gap:8px}
+  .sil-lab .sil-comparison .sil-score>div:first-child{display:flex}
+  .sil-lab .sil-comparison .sil-score strong{margin:0;font-size:22px}
+  .sil-lab .sil-comparison .sil-score>small{min-height:0}
+}
+@media(forced-colors:active){.sil-garden,.sil-soil-world,.sil-choices button,.sil-garden-motion button{border-color:CanvasText}.sil-garden-svg,.sil-gardener{forced-color-adjust:none}.sil-main-result{background:Canvas;color:CanvasText}.sil-main-result :is(strong,span,p,b){color:CanvasText!important}}

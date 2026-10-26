@@ -1,0 +1,177 @@
+import * as THREE from 'three';
+
+/** Small, deterministic surface studies. These remain local: no remote assets. */
+function canvasTexture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) paint(ctx);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+const noise = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+export function familyMaterials() {
+  const weave = canvasTexture(256, 256, ctx => {
+    ctx.fillStyle = '#b7b2a6'; ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) {
+      for (let x = 0; x < 256; x += 4) {
+        const value = 164 + Math.floor(noise(x + y * 17) * 42);
+        ctx.strokeStyle = `rgb(${value},${value},${value})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(x - 1, y + 1); ctx.quadraticCurveTo(x + 3, y + 3, x, y + 5); ctx.stroke();
+      }
+    }
+  });
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.repeat.set(3, 3);
+  const wood = canvasTexture(1024, 256, ctx => {
+    ctx.fillStyle = '#886042'; ctx.fillRect(0, 0, 1024, 256);
+    for (let j = 0; j < 450; j++) {
+      const y = noise(j + 1) * 256;
+      ctx.strokeStyle = j % 4 === 0 ? 'rgba(43,24,13,.16)' : 'rgba(224,173,112,.12)';
+      ctx.lineWidth = .35 + noise(j + 7) * 1.15;
+      ctx.beginPath();
+      for (let x = 0; x <= 1024; x += 12) {
+        const wave = Math.sin(x * .012 + j) * (1.5 + Math.sin(j) * .8) + Math.sin(x * .003 + j * .4) * 7;
+        if (!x) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = 93 + noise(i + 66) * 830, y = 24 + noise(i + 71) * 207;
+      for (let k = 0; k < 10; k++) {
+        ctx.strokeStyle = `rgba(50,30,17,${.13 - k * .009})`;
+        ctx.lineWidth = .75;
+        ctx.beginPath(); ctx.ellipse(x, y, 4 + k * 4.2, .7 + k * .7, -.04, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  });
+  const clayNoise = canvasTexture(128, 128, ctx => {
+    ctx.fillStyle = '#b6b6b6'; ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 2800; i++) {
+      const a = 120 + Math.floor(noise(i * 7) * 120);
+      ctx.fillStyle = `rgb(${a},${a},${a})`;
+      ctx.fillRect(noise(i + 1) * 128, noise(i + 4) * 128, .6, .6);
+    }
+  });
+  clayNoise.wrapS = clayNoise.wrapT = THREE.RepeatWrapping;
+  const glaze = canvasTexture(256, 256, ctx => {
+    ctx.fillStyle = '#e8e4d7'; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = `rgba(75,64,44,${.08 + noise(i) * .14})`;
+      ctx.beginPath(); ctx.arc(noise(i + 1) * 256, noise(i + 2) * 256, .25 + noise(i + 5) * .7, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+  const standard = (color: string, roughness = .68) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+  const fabric = (color: string) => new THREE.MeshPhysicalMaterial({ color, roughness: .95, sheen: .45, sheenColor: new THREE.Color(color).multiplyScalar(1.3), sheenRoughness: .88, bumpMap: weave, bumpScale: .008 });
+  return {
+    skin: new THREE.MeshPhysicalMaterial({ color: '#b98263', roughness: .66, bumpMap: clayNoise, bumpScale: .0022, clearcoat: .055, clearcoatRoughness: .85 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#c99673', roughness: .68, bumpMap: clayNoise, bumpScale: .002, clearcoat: .04, clearcoatRoughness: .85 }),
+    skinShade: standard('#9b604c', .85),
+    childSkinShade: standard('#ab7057', .85),
+    lips: standard('#925446', .73),
+    childLips: standard('#a76c58', .75),
+    mouth: standard('#573c36', .87),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#2b231e', roughness: .4, sheen: .25, sheenColor: new THREE.Color('#6d5340'), sheenRoughness: .6, clearcoat: .12, clearcoatRoughness: .5 }),
+    parentHairLight: standard('#45352a', .46),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#483526', roughness: .45, sheen: .25, sheenColor: new THREE.Color('#8c6848'), sheenRoughness: .64, clearcoat: .08, clearcoatRoughness: .54 }),
+    childHairLight: standard('#5d4430', .5),
+    eye: new THREE.MeshPhysicalMaterial({ color: '#e6dfc9', roughness: .26, clearcoat: .65, clearcoatRoughness: .2 }),
+    iris: standard('#555d43', .45),
+    pupil: standard('#1c2523', .37),
+    highlight: new THREE.MeshBasicMaterial({ color: '#fff4dd' }),
+    sweater: fabric('#b99161'),
+    rib: fabric('#a17b4e'),
+    shirt: fabric('#e3d8bd'),
+    childSweater: fabric('#648c83'),
+    childRib: fabric('#51776f'),
+    trouser: fabric('#3c4c4e'),
+    childTrouser: fabric('#776e55'),
+    sock: fabric('#d1c4a5'),
+    shoe: standard('#423e33', .83),
+    sole: standard('#9b8b6b', .94),
+    wood: new THREE.MeshStandardMaterial({ color: '#d1b28a', map: wood, bumpMap: wood, bumpScale: .006, roughness: .72 }),
+    woodEdge: standard('#715036', .79),
+    chair: new THREE.MeshStandardMaterial({ color: '#78958b', roughness: .75, bumpMap: clayNoise, bumpScale: .004 }),
+    chairWorn: standard('#a5aa8b', .8),
+    seat: fabric('#8b8c6a'),
+    ceramic: new THREE.MeshPhysicalMaterial({ color: '#b9c8b2', map: glaze, roughness: .29, clearcoat: .55, clearcoatRoughness: .32 }),
+    childCeramic: new THREE.MeshPhysicalMaterial({ color: '#cfaa70', map: glaze, roughness: .34, clearcoat: .5, clearcoatRoughness: .32 }),
+    plate: new THREE.MeshPhysicalMaterial({ color: '#e0d4b6', map: glaze, roughness: .38, clearcoat: .4 }),
+    coffee: new THREE.MeshPhysicalMaterial({ color: '#4e3526', roughness: .24, clearcoat: .7 }),
+    milk: standard('#dfd3ab', .39),
+    breadCrust: standard('#946037', .93),
+    bread: new THREE.MeshStandardMaterial({ color: '#d8b678', roughness: .95, bumpMap: clayNoise, bumpScale: .014 }),
+    butter: standard('#e9cb73', .55),
+    fruit: new THREE.MeshPhysicalMaterial({ color: '#9e593e', roughness: .48, clearcoat: .2 }),
+    leaf: standard('#667456', .9),
+    brass: new THREE.MeshStandardMaterial({ color: '#c7a775', roughness: .45, metalness: .56 }),
+    tablet: new THREE.MeshStandardMaterial({ color: '#233b42', roughness: .37, metalness: .28 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: '#7daba9', roughness: .22, clearcoat: .85, clearcoatRoughness: .17 }),
+    screenInk: new THREE.MeshStandardMaterial({ color: '#b9d0b6', emissive: '#719789', emissiveIntensity: .22, roughness: .65 }),
+    screenReply: new THREE.MeshStandardMaterial({ color: '#dac8a0', emissive: '#a18c68', emissiveIntensity: .25, roughness: .65 }),
+    pencil: standard('#c79c4e', .71),
+    pencilWood: standard('#d9bc80', .84),
+    graphite: standard('#3b4037', .82),
+    paperEdge: standard('#cfc09d', .95),
+  };
+}
+
+export function familyDrawingTexture() {
+  return canvasTexture(1024, 768, ctx => {
+    ctx.fillStyle = '#e9ddbd'; ctx.fillRect(0, 0, 1024, 768);
+    for (let i = 0; i < 37000; i++) {
+      const v = noise(i * 19);
+      ctx.fillStyle = v < .5 ? 'rgba(110,91,63,.035)' : 'rgba(255,251,231,.11)';
+      ctx.fillRect(noise(i + 31) * 1024, noise(i + 71) * 768, 1 + v, 1 + v);
+    }
+    function crayon(points: number[][], color: string, width = 10, closed = false) {
+      for (let pass = 0; pass < 3; pass++) {
+        ctx.strokeStyle = color; ctx.globalAlpha = pass === 0 ? .63 : .2; ctx.lineWidth = width * (pass ? .33 : 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        points.forEach(([x, y], index) => { const px = x + (noise(index + pass * 17) - .5) * 6, py = y + (noise(index * 11 + pass) - .5) * 6; if (!index) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+        if (closed) ctx.closePath(); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function circle(x: number, y: number, radius: number, color: string, width = 9) {
+      const points = Array.from({ length: 35 }, (_, i) => { const angle = i / 34 * Math.PI * 2; return [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]; });
+      crayon(points, color, width);
+    }
+    crayon([[45, 644], [163, 625], [253, 647], [375, 624], [470, 642], [580, 628], [742, 648], [953, 625]], '#7c9b66', 13);
+    crayon([[668, 373], [782, 286], [912, 373]], '#788e87', 11);
+    crayon([[690, 359], [691, 560], [889, 554], [887, 358]], '#a47851', 10);
+    crayon([[763, 552], [766, 461], [815, 462], [816, 554]], '#9b7657', 9);
+    crayon([[716, 391], [752, 390], [753, 425], [718, 424], [716, 391]], '#7d9ca1', 8);
+    crayon([[834, 391], [870, 391], [871, 426], [833, 425], [834, 391]], '#7d9ca1', 8);
+    circle(227, 263, 62, '#aa7558', 12);
+    crayon([[166, 252], [171, 224], [193, 203], [237, 196], [267, 216], [283, 247]], '#65533d', 18);
+    crayon([[227, 326], [230, 488], [153, 578]], '#b18b51', 18);
+    crayon([[231, 486], [295, 576]], '#b18b51', 18);
+    crayon([[228, 365], [141, 411]], '#b18b51', 15);
+    crayon([[230, 365], [324, 416], [400, 446]], '#b18b51', 15);
+    circle(454, 383, 43, '#ab795b', 11);
+    crayon([[416, 364], [429, 344], [461, 340], [485, 358]], '#6c573c', 16);
+    crayon([[454, 427], [455, 527], [414, 590]], '#698f87', 16);
+    crayon([[454, 526], [500, 590]], '#698f87', 16);
+    crayon([[453, 454], [401, 446]], '#698f87', 13);
+    crayon([[454, 454], [510, 422]], '#698f87', 13);
+    circle(209, 259, 3.5, '#65533d', 6); circle(246, 259, 3.5, '#65533d', 6);
+    crayon([[207, 287], [222, 295], [241, 286]], '#aa7558', 6);
+    circle(441, 381, 3, '#65533d', 5); circle(467, 381, 3, '#65533d', 5);
+    crayon([[439, 402], [453, 408], [468, 399]], '#aa7558', 5);
+    crayon([[424, 235], [384, 198], [387, 170], [411, 163], [434, 184], [454, 162], [478, 166], [488, 188], [479, 206], [424, 250]], '#b47868', 10);
+    circle(829, 140, 43, '#d0ac52', 11);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; crayon([[829 + Math.cos(a) * 62, 140 + Math.sin(a) * 62], [829 + Math.cos(a) * 88, 140 + Math.sin(a) * 88]], '#d0ac52', 8); }
+    crayon([[75, 100], [136, 86], [200, 97]], '#87a6a5', 8);
+    crayon([[541, 77], [594, 66], [650, 76]], '#87a6a5', 8);
+  });
+}
