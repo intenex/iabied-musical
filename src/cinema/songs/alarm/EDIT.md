@@ -236,7 +236,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 | "aside" end ≈124.15 | REEL4: A's reel card (`reel: 3`); the cue dot flashes in the desk's last frames | none | `SHARED.newsreel.reels[3]` | `REEL4_AFTER_ASIDE` |
 | "AI" −0.34 ≈125.12 | STUDIO: the empty studio, the carbon microphone, the ON AIR lamp strikes on "AI", the programme board | amber | `D_V3.studio` | `STUDIO_LEAD`, `LAMP_AFTER_AI`; `STUDIO_CAM` |
 | "at" −0.05 ≈126.01 | SAID: dialogue title, "At least 10%." | none | `D_V3.said` | `SAID_LEAD` |
-| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; a slow creep in on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_PUSH`, `INSET`; `Radio.setTimeline` (d-radio) |
+| "But" −0.16 ≈127.86 | RADIO: the radio's dial; red to MORE THAN 50% on "more"; black up to meet it and the transcript slides in on "said"; a slow creep in on the dial for the aside; the knob turns the black hand back to AT LEAST 10% on "down"; the quartet sings the aside in C's iris inset (bottom-left) | amber | `D_V3.transcript` | `RADIO_LEAD`, `DIAL_PUSH`, `INSET`, `RADIO_PLACE`, `ASIDE_GROUND` (mv-1516: the aside's dark feathered ground over the out-of-focus dial window, from "He" to the cut; drawn in v3's `hud()`, under the read-along; `ECHO_SIZE` mirrors the kit's echo size); `Radio.setTimeline` (d-radio) |
 | "others" −0.18 ≈133.24 | RESPECT: fact title, held into today until ≈134.95; (r3c) in 9:16 the quartet's aside sits inside the card on two lines, clear of the inset (`RESPECT_PLACE`) | none | `D_V3.respect` | `RESPECT_LEAD`; `RESPECT_CARD` (d-cards), `RESPECT_PLACE` |
 
 ### Shot table: TODAY (on screen ≈134.62–146.68; constants at the top of `today.ts`)
@@ -271,6 +271,7 @@ Every press canvas is laid out with `kit/fit.ts`; words come from the caller's c
 - **The cartoon's drawings:** the shapes are functions in `d-cartoon.ts` (`engineer`, `envelope`, `balloon`, `bottle`, `bloom`, `rocket`, `galaxy`, `sea`, `liner`, `lifeboat`); the script is `drawCartoon()` in `bridge.ts`. Boil speed `BOIL_FPS`; line weight in `Cartoon.stroke`.
 - **The burn's centre:** `cart.frac([x, y])` in `bridge.ts` update (units; the ship's middle).
 - **Where the read-along sits:** each section's `lyrics()` (16:9 one wide line, `width: 0.92, scale: 0.86`; 9:16 three short lines).
+- **The radio aside's dark ground (v3, 132.3):** `ASIDE_GROUND` at the top of `v3.ts` (`alpha` its darkness, `padX`/`padY`/`feather` its size in type sizes, `inS` its fade-in); its place follows `RADIO_PLACE`. If the kit's echo size or font changes, update `ECHO_SIZE` so the ground still fits the words.
 
 ### Commands
 ```bash

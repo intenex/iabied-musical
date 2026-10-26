@@ -62,6 +62,18 @@ const INSET = { lead: 0.3, open: 0.28, after: 0.25, close: 0.3, corner: { land: 
  *  ran through the singers' faces; now it sits in the card's empty lower half, narrow enough to stay inside the
  *  card's border, clear above the inset */
 const RESPECT_PLACE = { land: 0.91, port: 0.69, portWidth: 0.5 };
+/** the read-along's place in the radio shot (fraction of the height): the top, over the radio's dial window */
+const RADIO_PLACE = { land: 0.1, port: 0.12 };
+/** (mv-1516, review-c No. 16 item 1) in the radio shot the quartet's aside "(He rounds it down 'cause others say it's
+ *  less!)" sits over the dial window, which is out of focus (the lens stays on the gauge: its needle carries the
+ *  joke), so the straw-gold caps on a soft grey blur read soft and the unsung words barely show. Now a dark smoked
+ *  ground (the gold theme's own scrim colour) sits behind the words, sized to them and feathered, coming in with them
+ *  from "He": `alpha` its core, `padX`/`padY`/`feather` in type sizes, `inS` the fade-in (s, as the words'). Gone
+ *  with the cut to TO HIS CREDIT (the aside's end sits on the card). */
+const ASIDE_GROUND = { color: [10, 6, 1] as const, alpha: 0.74, padX: 0.55, padY: 0.42, feather: 0.7, inS: 0.32 };
+/** the kit's size for a backing echo in this look (kit/lyrics.ts layout: base 56 / 50 in 9:16, x 1.28 for the
+ *  display caps, x the look's scale, x 0.66 for an echo); the ground measures the words at it */
+const ECHO_SIZE = { land: 56 * 1.28 * 0.86 * 0.66, port: 50 * 1.28 * 0.66, track: 0.02 };
 /** tints by shot (the period's dye-bath code) */
 const TINT = { reel: 'none', town: 'night', wedding: 'night', desk: 'amber', studio: 'amber', radio: 'amber', title: 'none' } as const;
 
@@ -223,6 +235,42 @@ const section: CinemaSection = {
     film.look(cin, sub, look);
   },
 
+  // the aside's dark ground in the radio shot (drawn under the read-along: the section's hud comes first)
+  hud(ctx, t) {
+    if (!cuts.length || shotAt(t).id !== 'radio') return;
+    const line = ctx.clock.linesIn('v3').find((l) => l.voice === 'backing' && Math.abs((l.words[0]?.t0 ?? l.t0) - T.he5) < 0.3);
+    if (!line) return;
+    const x = clamp01((t - (T.he5 - 0.4)) / ASIDE_GROUND.inS);
+    const a = 1 - Math.pow(1 - x, 3);
+    if (a <= 0) return;
+    const { cin } = ctx;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const size = P ? ECHO_SIZE.port : ECHO_SIZE.land;
+    const text = line.words.map((w) => w.text.replace(/[()]/g, '').toUpperCase()).join(' ');
+    c.save();
+    c.font = `800 ${size}px "Big Shoulders Display"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ECHO_SIZE.track * size}px`;
+    const w = Math.min(c.measureText(text).width, cin.W * 0.9);
+    const base = (P ? RADIO_PLACE.port : RADIO_PLACE.land) * cin.H;
+    // caps from the baseline up ~0.72 of the size; the kit's underline rides 0.26 below it
+    const cy = base - size * 0.26;
+    const hw = w / 2 + ASIDE_GROUND.padX * size, hh = size * (0.5 + ASIDE_GROUND.padY);
+    const f = ASIDE_GROUND.feather * size;
+    // a feathered ground: N nested rounded boxes, each a little alpha, so the core sums to `alpha`
+    const N = 12;
+    const k = 1 - Math.pow(1 - ASIDE_GROUND.alpha * a, 1 / N);
+    const [r, g, b] = ASIDE_GROUND.color;
+    c.fillStyle = `rgba(${r},${g},${b},${k})`;
+    for (let i = 0; i < N; i++) {
+      const e = f * (1 - i / N);
+      c.beginPath();
+      c.roundRect(cin.W / 2 - hw - e, cy - hh - e, 2 * (hw + e), 2 * (hh + e), hh + e);
+      c.fill();
+    }
+    c.restore();
+  },
+
   lyrics(ctx, t) {
     const s = cuts.length ? shotAt(t) : { id: 'reel3' as Shot };
     const P = ctx.cin.portrait;
@@ -236,7 +284,7 @@ const section: CinemaSection = {
       case 'desk':
         return { ...L, place: P ? 0.88 : 0.91 };
       case 'radio':
-        return { ...L, place: P ? 0.12 : 0.1 };
+        return { ...L, place: P ? RADIO_PLACE.port : RADIO_PLACE.land };
       case 'respect':
         return P ? { ...L, place: RESPECT_PLACE.port, width: RESPECT_PLACE.portWidth } : { ...L, place: RESPECT_PLACE.land };
       default:
