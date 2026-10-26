@@ -111,8 +111,9 @@ const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
 /** S8: the pull back runs from "world" to the cut and goes this share of the way near → far (it used to start after
- *  "world" ended and get cut off mid-move at 60 px a frame) */
-const S8_PULL = 0.25;
+ *  "world" ended and get cut off mid-move at 60 px a frame). 9:16's way is longer: its share is smaller, so the pull
+ *  peaks near 16:9's speed (it was 39 px/f; round 3) */
+const S8_PULL = { l: 0.25, p: 0.17 };
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
 const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
@@ -350,7 +351,7 @@ const section: CinemaSection = {
       gradeLog(cin, { exposure: 0.95 });
     } else {
       const c = P ? S8.p : S8.l;
-      const pull = S8_PULL * minJerk(seg(t, T.world, T.worldEnd + S8B.after));
+      const pull = (P ? S8_PULL.p : S8_PULL.l) * minJerk(seg(t, T.world, T.worldEnd + S8B.after));
       const port = Uplink.PORT.clone().add(UPLINK_AT);
       const pos = port.clone().add(c.near.clone().lerp(c.far, pull));
       const tgt = port.clone().add(V(0, 0.02 * pull, -0.6 * pull));

@@ -165,7 +165,7 @@ Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOL
 | C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across above the panel's band (clear of the read-along); focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
 | C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera (9:16, round 3: the lens runs beside the back wall and looks down ITS row, so the first bells stand big at the frame's side; from the aisle's centre the narrow frame held a thin band of tiny bells) | — | C3_CAM (`p` for 9:16), C3_FOCUS, BELL_SHINE |
 | C4 PASS | line 4 → line 5 | one bell's LISTEN FOR card close, the violet script racing past its ear | CH2.listensFor, CH2.hears | C4_CAM, C4_LINES, C4_HEARS |
-| C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises, the aim follows the pen softly | — | LINE, C5_CAM, C5_FOLLOW, AIM_ROUND |
+| C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises, the aim follows the pen softly and eases to rest over the shot's last 0.8 s (round 3: it ran into the cut tilting) | — | LINE, C5_CAM, C5_FOLLOW, AIM_ROUND, C5_SETTLE (`settleClock`) |
 | C6 WONT | line 6 → line 6's end + C6B_AFTER | over the empty box, still: the stop a hair short | CHORUS_KIT.unsolved | C6_CAM, C6_GLOW |
 | C6b FOLD | → line 6's end + C6_HOLD | C5's last framing of the whole line, still: the fold | CHORUS_KIT.unsolved | C6B_AFTER, C6B_BACK, C6_HOLD |
 | C7 MODEST | → line 8 | from the hall at the glass: the green room, the printer, the tall stack | (SHARED.log) | C7_CAM |
@@ -264,7 +264,7 @@ To retime one: change its `at` (a `BrTimes` key: a word found by its line's text
 | S5 PROOFS | "A" − 0.12 | three proof prints on the line, grease-pencil ticks on "few", "small", "proofs"; caption `BR.captionProofs` | `S5`; `br-props.ts` ProofPrints |
 | S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; tag `BR.riemann` beside the stopped pen (`RIEMANN_TAG`), caption `BR.captionRiemann` + `captionReal` | `LINE`, `S6`, `RIEMANN_TAG` |
 | S7 CALENDAR | "And"(2) − 0.12 | desk calendar flips to SPRINGTIME MONDAY, red marker ring on "do" | `CAL_AT`, `S7`; `br-props.ts` DeskCalendar |
-| S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake; a short pull back inside the shot | `UPLINK_AT`, `S8`, `S8_PULL`; `br-props.ts` Uplink |
+| S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake; a short pull back inside the shot (9:16's share smaller: its way is longer, round 3) | `UPLINK_AT`, `S8`, `S8_PULL` (per aspect); `br-props.ts` Uplink |
 | S8b ONLINE | "world" end + 0.55 | the panel's NETWORK tile flips to `BR.network`; caption `BR.captionShip` | `S8B` |
 
 ### FINAL · ≈202.36–223.6 (`sections/final.ts`; times `final-time.ts`; words copy.ts `FINAL`, `CHORUS_KIT`, `SHARED.morning`)

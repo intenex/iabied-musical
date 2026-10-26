@@ -95,6 +95,16 @@ const LINE = { pos: V(0, 0.55, -19.6), height: 7.4, zeros: 10, yaw: Math.PI };
 /** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen; the aim follows the
  *  pen softly, C5_FOLLOW s each side, since the pen climbs bead by bead) */
 const C5_FOLLOW = 0.45;
+/** over C5's last C5_SETTLE s the aim's follow of the pen eases to a stop (its clock slows to rest: no speed, no kink),
+ *  so the shot rests before the cut to C6 (it ran into the cut tilting at 5-6 px a frame; round 3) */
+const C5_SETTLE = 0.8;
+/** a clock that runs at 1 and eases to a stop over the last w s before `end` (C2: speed 1 → 0, its rate of change
+ *  0 at both ends); it stops w/2 short of `end` */
+const settleClock = (t: number, end: number, w: number) => {
+  if (t <= end - w) return t;
+  const x = Math.min(1, (t - (end - w)) / w);
+  return end - w + w * (x - x * x * x + 0.5 * x * x * x * x);
+};
 /** the aim's floor and ceiling are rounded by this much (m): a hard clamp kinks the tilt when it lets go */
 const AIM_ROUND = 0.8;
 const C5_CAM = { l: { a: V(1.3, 0.9, -26.5), b: V(1.0, 4.6, -25.0), fov: 46 }, p: { a: V(1.1, 0.9, -26.8), b: V(0.9, 4.4, -25.4), fov: 68 } };
@@ -283,7 +293,7 @@ const section: CinemaSection = {
       const u = glide(seg(t, b.c5, b.c6));
       pos = C.a.clone().lerp(C.b, u);
       // the aim follows the pen softly (it climbs bead by bead: a hard follow jerks the frame on every bead)
-      const pen = softFollow((tt) => V(LINE.pos.x, penAt(tt), LINE.pos.z), t, C5_FOLLOW);
+      const pen = softFollow((tt) => V(LINE.pos.x, penAt(tt), LINE.pos.z), settleClock(t, b.c6, C5_SETTLE), C5_FOLLOW);
       tgt = V(LINE.pos.x, lerp(LINE.pos.y + 2.5, softMax(pen.y, LINE.pos.y + 2.5, AIM_ROUND) + 0.6, 0.7), LINE.pos.z);
       fov = C.fov;
       focus = pos.distanceTo(pen);
