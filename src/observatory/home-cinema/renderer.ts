@@ -11,6 +11,7 @@ import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 import { createHomeWorld } from './world.ts';
 import { cinemaEase, homeShot } from './camera.ts';
+import { createHomeTabletLight, homeLightingCue } from './lighting.ts';
 import { advanceChapterElapsed, chapterEntrySettle, createRenderedChapterCompletion, renderedFrameDelta, type ChapterCompletion } from '../human-future-tour-clock.ts';
 
 export type CinemaState = { chapter: number; motion: boolean; stopRequested: boolean; revision?: number; tour?: boolean };
@@ -111,7 +112,8 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     const portraitReturn = new THREE.RectAreaLight('#d1dbea', 1.45, 2.4, 1.65);
     portraitReturn.position.set(.9, 2.05, 1.9);
     portraitReturn.lookAt(-.55, 2.02, .45);
-    scene.add(fill, key, windowBounce, portraitReturn, sun, sun.target, practical, rim);
+    const tabletSource = createHomeTabletLight(family.group);
+    scene.add(fill, key, windowBounce, portraitReturn, sun, sun.target, practical, rim, tabletSource.light);
 
     const context = renderer.getContext() as WebGL2RenderingContext;
     const parallelShaderCompileSupported = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -275,9 +277,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
+      // Lighting follows the same retained authored time as faces/camera.
+      // A paused chapter selection therefore shows its held light immediately.
+      const lighting = homeLightingCue({ chapter: state.chapter, elapsed: elapsed + familyPerformanceOffset });
+      tabletSource.update(lighting);
       const daylight = [.20, .30, .17, .14, .09][state.chapter];
       sun.intensity = daylight;
-      portraitReturn.intensity = state.chapter === 4 ? .045 : 1.45;
+      portraitReturn.intensity = lighting.portraitReturn;
       portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#d1dbea');
       // When the places are empty the same source becomes the pendant's
       // small remaining pool. The drawing retains warmth while the chairs
@@ -288,9 +294,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       portraitReturn.lookAt(empty ? -.25 : -.55, empty ? 1.9 : 2.02, empty ? .35 : .45);
       grade.uniforms.contactRadius.value = empty ? .14 : .085;
       key.position.set(empty ? .26 : -2.2, empty ? 1.85 : 2.65, empty ? 1.63 : 2.0);
-      key.width = empty ? .65 : 1.9; key.height = empty ? .45 : 1.9;
+      // As the cool intrusion arrives, retain the warm cheek/drawing source
+      // but narrow its spread. The cups and wide table stop sharing the same
+      // broad foreground light; the familiar family drawing retains its warmth.
+      key.width = empty ? .65 : THREE.MathUtils.lerp(1.9, 1.6, lighting.intrusion);
+      key.height = empty ? .45 : THREE.MathUtils.lerp(1.9, 1.7, lighting.intrusion);
       key.lookAt(empty ? .3 : -.1, empty ? 1.2 : 1.9, empty ? 1.65 : .3);
-      key.intensity = empty ? 1 : state.chapter < 2 ? 11.2 : 11.6;
+      key.intensity = empty ? 1 : THREE.MathUtils.lerp(11.2, 12.2, lighting.intrusion);
       key.color.set(empty ? '#f5d7b3' : '#ffd4b1');
       practical.intensity = state.chapter === 4 ? 0 : .5;
       windowBounce.intensity = state.chapter < 2 ? .82 : state.chapter === 4 ? .65 : .72;
