@@ -53,7 +53,8 @@ import { GD } from '../songs/gold/palette.ts';
  * PAGE TURNS. book.schedule(steps): steps = [{ t, show, dur? }] in song seconds, sorted. At t the spread
  * `show` begins; with dur > 0 a single leaf turns over (forward if `show` was made after the shown spread,
  * backward if before) from t to t + dur, bending as paper does (its free corner lags), casting its shadow.
- * Pure function of time. book.shown(t) → { from, to, u } for the caller's own timing.
+ * Pure function of time. book.shown(t) → { from, to, u } for the caller's own timing. update(t, { through }) lets a
+ * turning leaf's far face glow with the candle light passing through the paper (for fast turns: no dark strobe).
  *
  * MATERIALS (for every builder; all share the book's light, cast and take shadows):
  *   gdPaperMaterial(o)        laid paper (chain and laid lines in raking light, fibre, formation, foxing, thumb
@@ -937,6 +938,10 @@ const COVERED_HIDE = 0.97;
 
 /** how much candle light passes through a turning leaf at its upright moment */
 const LEAF_GLOW = 0.32;
+// (update's `through`, opt-in, e.g. a fast riffle; mv-flash 2026-10-26: paper's real translucency on a turning leaf.
+// The face turned away from the candle glows with the light passing through it, `through` x how squarely the other
+// face meets the candle (x the candle's level), so a leaf standing between the lens and the page is warm paper, never
+// a dark slab that strobes against the lit spread as leaf after leaf goes by.)
 
 // ---------------------------------------------------------------- the light rig
 export const LIGHT = {
@@ -1555,7 +1560,7 @@ export class GdBook {
   }
 
   // -------------------------------------------------------------- per sub-frame
-  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number } = {}) {
+  update(t: number, o: { morning?: number; candle?: number; flicker?: number; cover?: number; through?: number } = {}) {
     if (this.coverOut) this.poseCover(o.cover ?? 1);
     this.group.updateMatrixWorld(true);
     const sh = this.shown(t);
@@ -1588,7 +1593,13 @@ export class GdBook {
       this.leafF.visible = this.leafB.visible = true;
       // the lifted leaf is lit through by the candle (paper is translucent): it never goes cold and dark
       const glow = LEAF_GLOW * Math.sin(Math.PI * sh.u);
-      for (const m of [this.leafF.material, this.leafB.material] as THREE.MeshStandardMaterial[]) m.userData.gd.uGdGlow.value = glow;
+      // translucency (opt-in): the leaf's front normal turns from +y (lying right) over the gutter toward -x; the
+      // face away from the candle is lit through by the light falling on the other face
+      const th = Math.PI * (fwd ? sh.u : 1 - sh.u);
+      const cd = LIGHT.candleAt.clone().normalize();
+      const lit = (o.through ?? 0) * (o.candle ?? 1) * (-Math.sin(th) * cd.x + Math.cos(th) * cd.y);
+      (this.leafF.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + Math.max(0, -lit);
+      (this.leafB.material as THREE.MeshStandardMaterial).userData.gd.uGdGlow.value = glow + Math.max(0, lit);
       this.glowing = [this.leafF.material as THREE.MeshStandardMaterial, this.leafB.material as THREE.MeshStandardMaterial];
       this.leafState = { from: A, to: B, u: sh.u, fwd };
       this.shownSpread = null;
