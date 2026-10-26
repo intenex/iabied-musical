@@ -4,6 +4,9 @@ import type { FtPage } from '../../../heroes/ft-page.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { seg, noise1 } from '../../../kit/anim.ts';
 
+/** the creeps' ease (`push`): minJerk starts and ends each at rest; `(u) => u` is the old steady creep */
+const PUSH_EASE: (u: number) => number = minJerk;
+
 /**
  * Builder A's camera helpers for shots on the page: frame a page region (page
  * cm) so it fills the picture above the lyric band in either aspect, from the
@@ -52,9 +55,13 @@ export function blend(a: View, b: View, t: number, t0: number, t1: number): View
   return { pos: a.pos.clone().lerp(b.pos, u), target: a.target.clone().lerp(b.target, u), fov: a.fov + (b.fov - a.fov) * u };
 }
 
-/** a slow push in (fraction of the distance) over [t0, t1] */
+/**
+ * A slow push in by `amount` of the distance over [t0, t1] (a held framing creeping in), eased in and out (`PUSH_EASE`,
+ * minJerk) so it starts and ends at rest: the user's camera direction, every shot holds still or makes one slow eased move
+ * that rests (mv-1213, 2026-10-26; the linear creep ran a steady 0.5-6 px a frame into and out of its cuts).
+ */
 export function push(v: View, t: number, t0: number, t1: number, amount: number): View {
-  const u = seg(t, t0, t1);
+  const u = PUSH_EASE(seg(t, t0, t1));
   return { pos: v.pos.clone().lerp(v.target, amount * u), target: v.target.clone(), fov: v.fov };
 }
 
