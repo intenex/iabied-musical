@@ -128,6 +128,8 @@ World (A's hall + B's log at the slots): `sections/v1-world.ts`. Thought-light a
 
 Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.ts` (word times), `ch1-world.ts` (THE CHORUS WORLD, shared by ch1, ch2 and E's final chorus), `ch1-hud.ts` (captions and tags in the film's edge-print style), `ch2.ts` / `ch2-time.ts`; the hero `heroes/sh-chorus.ts`. Words: `copy.ts` CHORUS_KIT (the kit's defaults), CH1, CH2.
 
+**A lone word on a read-along row** (round 3): `sections/lyric-width.ts` `LINE_WIDTH` gives a line a width keyed to its sung text (9:16 `p` / 16:9 `l`), held while that line is on screen; hooked into the lyrics() of ch1, ch2 and final ("LET THEM THINK I'M JUST A / LITTLE SMART", 9:16 0.68). Add an entry only if the line's neighbours fit on their own rows at that width (they share the look while both show).
+
 ### The chorus kit (`heroes/sh-chorus.ts`, API in its header; it only grows)
 - `AlarmBell.create(cin, { env?, words?, scale?, card? })` → `.group` (origin = the wall mount, +z out of the wall), `.update({ t, ring?, strikes?, lamp?, alarm?, earYaw?, earPitch?, earAt?, listen?, card?, flutter? })`, `.anchor('gong'|'lamp'|'ear'|'mouth'|'card'|'plate')`. Card words: CHORUS_KIT.bellCard; plate: CHORUS_KIT.bellPlate. `drawEscapePictogram(c, x, y, size, ink)`.
 - `BellRow.create(cin, { mounts, env?, words?, scale? })` → `.update({ t, show, listen, listenAt, ring, lamp, flutter })`.
