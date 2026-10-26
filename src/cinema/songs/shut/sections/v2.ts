@@ -47,10 +47,6 @@ const POSTER = { fov: 23, pfov: 40, tgtY: 34, boardFov: 10.5, pboardFov: 19, boa
 const POSTER_RIPPLE = 0.5;
 /** V3: high over the south rim, looking north over the bowl (VIEWS.aerial: height m, tilt deg), the slow rise */
 const AERIAL = { height: 150, tilt: 34, pheight: 190, ptilt: 44, rise: 18 };
-/** 16:9: the read-along's width (fraction of the frame's width) outside the close, so "World War Two: sixty million
- *  served, six hundred thousand planes" breaks after "served," and keeps SIX HUNDRED together. Round 3 (review-c 72.3-76.1):
- *  at the kit's 0.72 it broke SERVED, SIX / HUNDRED. Kept between ~0.62 (the first row's width) and ~0.66 (with SIX) */
-const LYRIC_W_L = 0.64;
 /** V3: the formation spreads round the bowl from the north end on "planes" (s for the lap) */
 const SPREAD = 0.7;
 /** V4: the wide from the platform (deg) and its aim */
@@ -197,11 +193,11 @@ const section: CinemaSection = {
   lyrics: (ctx, t): LyricLook => {
     const id = T ? shotAt(t) : 'poster';
     const P = ctx.cin.portrait;
-    if (id === 'bowl') return P ? { ...RALLY, place: 0.5 } : { ...RALLY, place: 0.56, width: LYRIC_W_L };
+    if (id === 'bowl') return { ...RALLY, place: P ? 0.5 : 0.56 };
     // the close on the board and the one section: the line in the dark sky beside the board, off the picture
     if (id === 'close') return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.36, x: 0.835, align: 'center', width: 0.28 };
     // 9:16: the sky over the board is the calm dark; 16:9: low over the field
-    return P ? { ...RALLY, place: 0.15 } : { ...RALLY, place: 0.9, width: LYRIC_W_L };
+    return { ...RALLY, place: P ? 0.15 : 0.9 };
   },
 };
 export default section;

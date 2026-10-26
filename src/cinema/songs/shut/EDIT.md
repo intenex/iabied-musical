@@ -186,8 +186,6 @@ Files: `sections/pre1.ts`, `v2.ts`, `rules.ts`, `pre2.ts`, and C's helpers `sect
 | V5 one | → "percent" + `ONE.cut` | The platform wide held: every section dark (black) but sec 62 under the board, holding a little ringed world map with seats to spare. | `ONE` (sec) |
 | V6 close | → rules | A hard cut in to board and section, a slow creep: ONE SECTION = 1% on "percent", STOPPING THE RACE: LESS THAN 1% (red) on "same"; the lyric beside the board. | `ONE` (fov, cut, creep) |
 
-Lyrics (16:9): outside the close the read-along is `LYRIC_W_L` (0.64) wide, so the WW2 line breaks after "served," (SIX HUNDRED stays together; round 3: at the kit's 0.72 it broke SERVED, SIX / HUNDRED) and "one percent" stays on one row. Keep it between ~0.62 and ~0.66.
-
 ### RULES · ≈79.94–92.22 (`rules.ts`)
 | shot | frame time | what's on screen | constants |
 |---|---|---|---|
@@ -236,7 +234,7 @@ Files: `sections/bridge.ts`, `sections/quarter.ts`, `sections/d-time.ts` (every 
 | O one ask | → "marching" | the scoreboard: ONE ASK. NOTHING ELSE BUNDLED. tips in word by word (cap row) | `BOARD_LAG` |
 | M marching | → end | from the middle of the seam aisle behind the front rows (seats by the lens left empty), across the field at the east stand's WE'D RATHER LIVE: the people in front stand up with their cards on "marching" | `MARCH_ROW`, `MARCH_CAM` (y, focus, aimV, aisle), `FRONT`, `CLEAR_BY_LENS`, `STAND_FRAC`, `STAND_DUR` |
 
-Lyrics: `high` (the night above the rim) in the wides and the board, `low` in the seam and the marching shot. 9:16: every bridge line is `LYRIC_W_P` (0.65) wide, so each "You don't have to agree on …" breaks after "agree" (round 3: at the kit's 0.86 WAR and ANYTHING stood alone on row 2); "But that we'd rather live …" runs three rows. Keep it between ~0.62 and ~0.68, the same in every bridge shot (a line keeps its layout across the cuts).
+Lyrics: `high` (the night above the rim) in the wides and the board, `low` in the seam and the marching shot.
 
 ### QUARTER (140.30–157.59): a quarter, and knowing everyone else does
 | shot | frame time | what | constants (quarter.ts) |
