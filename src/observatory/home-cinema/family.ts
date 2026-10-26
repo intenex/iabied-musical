@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createHomeContactMaterial } from './world-materials.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { familyDrawingTexture, familyEyeTexture, familyMaterials } from './family-materials.ts';
 import { familyPerformance, type FacePerformance, type FamilyPerformanceFrame } from './family-performance-model.ts';
@@ -535,9 +536,20 @@ function chair(parent: THREE.Object3D, x: number, child: boolean, materials: Mat
   rod(group, [-width * .43, .28, .31], [width * .43, .28, .31], .024, materials.chair, 'Front foot rail');
 }
 
+// Contact is evaluated in the receiving surface plane, never as a billboard.
+// Most of each gradient is covered by the actual prop; only its soft foot shows.
+function surfaceContact(parent: THREE.Object3D, size: [number, number], position: Point, shape: 'round' | 'rect', opacity: number) {
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(...size), createHomeContactMaterial(shape, opacity));
+  contact.name = 'Tight ambient contact at breakfast surface';
+  contact.rotation.x = -Math.PI / 2; contact.position.set(...position);
+  parent.add(contact);
+  return contact;
+}
+
 function cup(parent: THREE.Object3D, p: Point, child: boolean, materials: Materials) {
   const group = new THREE.Group(); group.name = child ? 'Small honey-glazed cup · unchanged' : 'Sea-glass breakfast mug · unchanged'; group.position.set(...p); group.rotation.y = child ? -.55 : .6; parent.add(group);
   const s = child ? .83 : 1; group.scale.setScalar(s);
+  surfaceContact(group, [.265, .265], [0, -.006, 0], 'round', .43);
   const clay = child ? materials.childCeramic : materials.ceramic;
   const profile = [[0, 0], [.071, 0], [.085, .012], [.093, .042], [.103, .189], [.102, .204], [.094, .209], [.086, .198], [.084, .065], [.072, .036], [0, .034]];
   mesh(group, new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 40), clay, 'Hollow hand-thrown ceramic wall');
@@ -569,12 +581,14 @@ function tableAndObjects(parent: THREE.Object3D, materials: Materials) {
   cup(parent, [-1.23, 1.208, 1.12], false, materials);
   cup(parent, [.99, 1.208, 1.28], true, materials);
   const plate = new THREE.Group(); plate.name = 'Breakfast plate and buttered toast'; plate.position.set(-.96, 1.206, 1.81); parent.add(plate);
+  surfaceContact(plate, [.63, .63], [0, -.004, 0], 'round', .33);
   const plateProfile = [[0, 0], [.19, 0], [.25, .022], [.278, .038], [.283, .048], [.258, .052], [.202, .026], [0, .023]];
   mesh(plate, new THREE.LatheGeometry(plateProfile.map(([r, y]) => new THREE.Vector2(r, y)), 48), materials.plate, 'Hand-thrown breakfast plate');
   const toast = box(plate, [.27, .04, .235], materials.breadCrust, 'Toast crust', [0, .055, .01], .047); toast.rotation.y = -.25;
   const crumb = box(plate, [.242, .008, .208], materials.bread, 'Porous golden crumb', [0, .078, .01], .045); crumb.rotation.y = -.25;
   const butter = box(plate, [.075, .011, .061], materials.butter, 'Soft butter melting into the toast', [.01, .087, 0], .012); butter.rotation.y = .15;
   for (let i = 0; i < 9; i++) ellipsoid(plate, [.0045, .0028, .003], materials.bread, 'A few breakfast crumbs', [Math.sin(i * 3.81) * .18, .032, Math.cos(i * 1.29) * .16]);
+  surfaceContact(parent, [.27, .25], [1.34, 1.202, 1.84], 'round', .43);
   const fruit = ellipsoid(parent, [.115, .105, .114], materials.fruit, 'Small breakfast clementine', [1.34, 1.312, 1.84]); fruit.rotation.z = .11;
   rod(parent, [1.34, 1.402, 1.84], [1.337, 1.425, 1.841], .008, materials.woodEdge, 'Clementine stem');
   const leaf = ellipsoid(parent, [.061, .006, .022], materials.leaf, 'Clementine leaf', [1.379, 1.415, 1.844]); leaf.rotation.z = -.15;
@@ -585,6 +599,7 @@ function tableAndObjects(parent: THREE.Object3D, materials: Materials) {
     sheetPositions.setY(i, .002 + .007 * Math.pow(Math.abs(x) / .455, 6) + .005 * Math.pow(Math.max(0, z) / .333, 5) + .0007 * Math.sin(x * 16 + z * 13));
   }
   sheetGeometry.computeVertexNormals();
+  surfaceContact(parent, [.975, .725], [.25, 1.202, 1.65], 'rect', .35).rotation.set(-Math.PI / 2, 0, -.11);
   const paperMaterial = new THREE.MeshStandardMaterial({ map: familyDrawingTexture(), roughness: .98, side: THREE.DoubleSide });
   const drawing = mesh(parent, sheetGeometry, paperMaterial, 'Child’s drawing · the enduring hero object', [.25, 1.21, 1.65]); drawing.rotation.y = -.11;
   box(parent, [.91, .003, .665], materials.paperEdge, 'Physical paper thickness', [.25, 1.208, 1.65], .0015).rotation.y = -.11;

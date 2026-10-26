@@ -70,16 +70,18 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     // the warm family table distinct from the cooler window and distant world.
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
-    const fill = new THREE.HemisphereLight('#b2c3dd', '#3b2e2b', .19);
+    const fill = new THREE.HemisphereLight('#a7bde5', '#38282b', .14);
     // A close, large source wraps both faces and the drawing. Its falloff
     // leaves the more distant window cooler without dimming the morning sky.
-    const key = new THREE.RectAreaLight('#ffd3a3', 6.6, 3.6, 2.4);
-    key.position.set(-2.65, 3.45, 2.45);
+    // The lower edge reaches below the cheeks, keeping the parent's mouth
+    // readable while the offset still models the nose and far cheek.
+    const key = new THREE.RectAreaLight('#ffcc9c', 7.8, 2.7, 2.6);
+    key.position.set(-2.65, 2.8, 2.5);
     key.lookAt(-.1, 1.7, .65);
-    const windowBounce = new THREE.RectAreaLight('#b2caed', .85, 5.7, 2.6);
+    const windowBounce = new THREE.RectAreaLight('#9ebcf2', 1.45, 5.7, 2.6);
     windowBounce.position.set(.45, 3.1, -2.5);
     windowBounce.lookAt(0, 1.65, 1.15);
-    const sun = new THREE.DirectionalLight('#e2edf7', 1.85);
+    const sun = new THREE.DirectionalLight('#c5d8f5', 1.5);
     own(() => sun.shadow.dispose());
     sun.position.set(-3, 7, -6);
     sun.target.position.set(0, .7, 1);
@@ -93,9 +95,9 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     sun.shadow.radius = 4;
     // The visible bulb motivates the pool, while the area key supplies most
     // of its illumination instead of a small, hard highlight on the hair.
-    const practical = new THREE.PointLight('#ffd0a0', 3.8, 7, 2);
+    const practical = new THREE.PointLight('#ffd0a0', 4.6, 7, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#b5ceeb', .45);
+    const rim = new THREE.DirectionalLight('#a6c1fa', .7);
     rim.position.set(4, 4, -4);
     scene.add(fill, key, windowBounce, sun, sun.target, practical, rim);
 
@@ -122,7 +124,12 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
         void main(){vec3 c=texture2D(tDiffuse,vUv).rgb; vec2 p=(vUv-.5)*vec2(1.,.8);
-        float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.14;
+        // A gentle blue shadow bias removes the olive cast from ambient
+        // light; warm highlights still come from the actual table lights.
+        float luminance=dot(c,vec3(.2126,.7152,.0722));
+        float shadow=1.-smoothstep(.035,.5,luminance);
+        c*=mix(vec3(1.),vec3(.94,.965,1.07),shadow*.65);
+        float edge=smoothstep(.22,.7,length(p)); c*=1.-edge*.18;
         gl_FragColor=vec4(c,1.);}`,
     });
     own(() => grade.dispose());
@@ -163,14 +170,15 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
         requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
-      const daylight = [1.85, 1.85, .85, .34, .17][state.chapter];
+      const daylight = [1.5, 1.5, .75, .3, .17][state.chapter];
       sun.intensity = daylight;
-      key.intensity = state.chapter < 2 ? 6.6 : state.chapter === 4 ? .95 : 6;
-      practical.intensity = state.chapter === 4 ? 0 : 3.8;
-      windowBounce.intensity = state.chapter < 2 ? .85 : state.chapter === 4 ? .4 : .65;
-      rim.intensity = state.chapter < 2 ? .45 : .5;
-      fill.intensity = state.chapter === 4 ? .17 : .19;
-      scene.environmentIntensity = state.chapter === 4 ? .075 : .11;
+      key.intensity = state.chapter < 2 ? 7.8 : state.chapter === 4 ? 1.05 : 7;
+      key.color.set(state.chapter === 4 ? '#a9c3e8' : '#ffcc9c');
+      practical.intensity = state.chapter === 4 ? 0 : 4.6;
+      windowBounce.intensity = state.chapter < 2 ? 1.45 : state.chapter === 4 ? .55 : 1.05;
+      rim.intensity = state.chapter < 2 ? .7 : .6;
+      fill.intensity = state.chapter === 4 ? .15 : .14;
+      scene.environmentIntensity = state.chapter === 4 ? .075 : .085;
       focusTarget.set(...shot.focus);
       // Bokeh uses camera-space depth, rather than radial camera distance.
       camera.updateMatrixWorld();

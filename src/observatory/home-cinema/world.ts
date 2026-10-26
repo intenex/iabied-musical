@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createHomeMaterials } from './world-materials.ts';
+import { createHomeContactMaterial, createHomeMaterials } from './world-materials.ts';
 
 export type HomeWorldFrame = { chapter: number; time: number; settle: number; stopRequested: boolean };
 
@@ -115,6 +115,24 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   }
   box(room, [12, .14, .1], [0, .08, -2.79], m.oakDark, .015);
   box(room, [.12, .14, 6.7], [-5.68, .08, .5], m.oakDark, .015);
+
+  // Tight occlusion at built junctions, fading into the receiving surface.
+  // These are attached to the room planes, so the depth survives camera moves.
+  const joinContact = createHomeContactMaterial('edge', .26);
+  function contactBand(width: number, depth: number, position: number[], floorPlane = false, turn = 0) {
+    const band = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), joinContact);
+    band.name = 'surface-bound-join-occlusion';
+    band.position.set(...position as [number, number, number]);
+    band.rotation.set(floorPlane ? -Math.PI / 2 : 0, 0, turn);
+    room.add(band);
+    return band;
+  }
+  contactBand(11.4, .17, [0, -.007, -2.655], true);
+  const sideContact = contactBand(6.7, .16, [-5.54, -.006, .5], true);
+  sideContact.rotation.z = Math.PI / 2;
+  // The sill projects from this wall; the narrow top-dark gradient describes
+  // its underside without extending into the open view beyond the window.
+  contactBand(6.88, .16, [.45, 1.19, -2.827]);
 
   const window = new THREE.Group();
   window.name = 'deep-painted-window';
@@ -250,6 +268,9 @@ export function createHomeWorld(): { group: THREE.Group; update(frame: HomeWorld
   const plant = new THREE.Group();
   plant.position.set(3.87, 0, -.83);
   room.add(plant);
+  const potContact = new THREE.Mesh(new THREE.PlaneGeometry(.66, .66), createHomeContactMaterial('round', .3));
+  potContact.name = 'pot-foot-contact'; potContact.rotation.x = -Math.PI / 2;
+  potContact.position.y = -.006; plant.add(potContact);
   const pot = mesh(new THREE.LatheGeometry([new THREE.Vector2(.25, 0), new THREE.Vector2(.29, .05), new THREE.Vector2(.36, .67), new THREE.Vector2(.37, .7), new THREE.Vector2(.33, .71), new THREE.Vector2(.32, .65)], 28), m.terracotta, plant);
   pot.receiveShadow = true;
   cylinder(plant, .32, .025, [0, .65, 0], m.soil);

@@ -53,6 +53,24 @@ function surfaceMap(kind: SurfaceKind, size = 128, height = false) {
   return texture;
 }
 
+/** Surface-bound ambient contact; no light-direction or camera dependence. */
+export function createHomeContactMaterial(shape: 'round' | 'rect' | 'edge', opacity = .3) {
+  const size = 64, pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / (size - 1), v = y / (size - 1);
+    const distance = shape === 'round' ? Math.hypot((u - .5) * 2, (v - .5) * 2) : shape === 'rect' ? Math.max(Math.abs((u - .5) * 2), Math.abs((v - .5) * 2)) : 1 - v;
+    const falloff = Math.min(1, Math.max(0, (1 - distance) / (shape === 'rect' ? .16 : 1)));
+    const sample = Math.round(255 * falloff * falloff * (3 - 2 * falloff));
+    pixels.set([sample, sample, sample, 255], (y * size + x) * 4);
+  }
+  const alphaMap = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+  alphaMap.colorSpace = THREE.NoColorSpace;
+  alphaMap.magFilter = alphaMap.minFilter = THREE.LinearFilter;
+  alphaMap.needsUpdate = true;
+  return new THREE.MeshBasicMaterial({ color: 0x302c24, alphaMap, opacity, transparent: true,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+}
+
 export function createHomeMaterials() {
   const plaster = surfaceMap('plaster');
   const oak = surfaceMap('oak', 256);
