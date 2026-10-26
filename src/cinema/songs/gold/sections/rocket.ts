@@ -64,6 +64,10 @@ const STAMP_SIZE = 11;
 const TABLE_P = 19.5;
 /** the expert's note shots lean this far left (cm) so the fool's cap in the margin is in frame */
 const NOTE_SHIFT = 1.6;
+/** (r3, mv-cam-d) R5: the move from the stamp's row to the two rows takes this long (s), landing just after the
+ *  repeated "Ten" (T.ten2 + 0.15). r2's 0.45 s reframe was a lurch on the word (17 px a frame, 16:9); over 0.75 s it
+ *  starts on "percent" and drifts down as the line repeats */
+const R5_MOVE = 0.75;
 /** R8 the whole rocket */
 const ALL_SIZE = 25;
 const ALL_ELEV = 17;
@@ -120,7 +124,7 @@ function buildKeys(B: Bridge, P: boolean): CamKey[] {
   k.push(cut(T.experts - RCUT.word, aim(book, -1, noteX, RS.expertsNote.y - 1.3, P ? 12.5 : 12, P, { elev: 55, ap: APERTURE * 0.8 })));
   k.push(cut(stampContact(B.rocket.times!) - RCUT.stamp, aim(book, -1, P ? ROW_P.x : 0, rowY(3) + 0.3, P ? ROW_P.size : STAMP_SIZE + 2, P, { elev: 60, ap: APERTURE * 0.8 })));
   // R5 the two rows close
-  k.push(key(T.ten2 + 0.15, 0.45, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2, P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
+  k.push(key(T.ten2 + 0.15, R5_MOVE, aim(book, -1, P ? ROW_P.x : 0, (rowY(2) + rowY(3)) / 2, P ? ROW_P.size : STAMP_SIZE, P, { elev: 62, ap: APERTURE * 0.8 }), 0.03));
   // R6 the note, as the fool's cap drops in the margin beside it
   k.push(cut(T.crazy - RCUT.crazy, aim(book, -1, noteX, RS.expertsNote.y - 1.2 + (P ? CAP_UP_P : 0), P ? 12.5 : 12.5, P, { elev: 52, ap: APERTURE * 0.8 }), 0.01));
   // R7 the engineer swivels away and slides out of sight: the AI maker faces us
