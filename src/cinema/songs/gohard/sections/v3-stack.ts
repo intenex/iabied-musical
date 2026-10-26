@@ -350,7 +350,6 @@ const RIDE_WIN = 1.0;
 const RIDE_TAPS = 20;
 export function cameraStack(S: StackSet, T: V3Times, t: number, portrait: boolean) {
   const tEnd = T.w.now - RAIN_END_LEAD + 0.01;
-  const topY = S.top(Math.min(t, tEnd));
   // the camera rides the stack's top averaged over a short window, so it eases to a stop when the rain ends
   // (r1 stopped dead from 54 px a frame in one frame)
   let topS = 0;
@@ -362,8 +361,10 @@ export function cameraStack(S: StackSet, T: V3Times, t: number, portrait: boolea
   const look = new THREE.Vector3(portrait ? 0.05 : -1.0 * (1 - push), ty + push * 0.45, 0);
   const far = portrait ? new THREE.Vector3(-2.6, ty + 1.4 + rise * 1.2, 5.4 + rise * 1.6) : new THREE.Vector3(-2.9, ty + 0.9 + rise * 1.1, 3.6 + rise * 1.2);
   // landscape ends looking higher: its own map sits mid-frame, with headroom for the BILLIONS headline above it
-  const near = new THREE.Vector3(-0.9, topY + (portrait ? 0.75 : 0.95), 1.75);
+  // (r3, mv-cam-d) on the averaged ride (topS), not the raw top: the push now starts while the rain is still
+  // stacking, and the raw top stops dead when the rain ends (a 14 px a frame kink); topS reaches it before the push lands
+  const near = new THREE.Vector3(-0.9, topS + (portrait ? 0.75 : 0.95), 1.75);
   const pos = far.clone().lerp(near, push);
-  look.lerp(new THREE.Vector3(0, topY + (portrait ? 0.4 : 0.6), 0), push);
+  look.lerp(new THREE.Vector3(0, topS + (portrait ? 0.4 : 0.6), 0), push);
   return { pos, look, fov: portrait ? 48 : 36 };
 }
