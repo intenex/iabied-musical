@@ -6,6 +6,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {chromium,type Locator,type Page} from 'playwright-core';
 import {NO_APP_COPY} from '../../render/browser.ts';
 import {attention as attentionCalculation,KEYS,TOKENS,VALUES,transformerTrace} from '../../src/observatory/neural/model.ts';
+import {WORD_PATH_STAGE_MS,WORD_PATH_STAGE_COUNT} from '../../src/observatory/neural/transformer-word-path-model.ts';
 
 const base=process.env.OBSERVATORY_QA_URL??'http://127.0.0.1:5188/explore/';
 const origin=new URL(base).origin,out=process.env.OBSERVATORY_QA_OUT??'out/observatory-qa/thirtyfifth-transformer-build';
@@ -16,6 +17,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chromium',headless:true,args:[NO_APP_COPY,'--force-color-profile=srgb']});
 function close(actual:number[],expected:number[]){assert.equal(actual.length,expected.length);actual.forEach((v,i)=>assert(Math.abs(v-expected[i])<1e-12,`${v} differs from ${expected[i]}`));}
 async function paint(page:Page){await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));}
+async function openInstrument(page:Page){const exact=page.locator('.tf-exact');if(!await exact.evaluate(e=>(e as HTMLDetailsElement).open))await exact.locator(':scope > summary').click();}
 async function geometry(page:Page,selector:string){return page.locator(selector).evaluate(e=>e.getBoundingClientRect().toJSON());}
 async function visible(page:Page,selector:string){const box=await geometry(page,selector);assert(box.top>=-1&&box.bottom<=page.viewportSize()!.height+1,`${selector} outside viewport at station ${await page.locator('.tf-workbench').getAttribute('data-stage')}: ${JSON.stringify(box)}`);return box;}
 async function coLocated(page:Page,selector:string,control:string){
@@ -76,7 +78,7 @@ if(process.env.OBSERVATORY_QA_FOCUS_ONLY==='1'){
       try{
         await context.route('**/*',route=>{const request=route.request(),url=new URL(request.url());if(url.origin!==origin||/^\/api(?:\/|$)/.test(url.pathname)||!['GET','HEAD'].includes(request.method())){focused.blocked.push(request.url());return route.abort();}return route.continue();});
         const page=await context.newPage();page.on('pageerror',e=>focused.errors.push(e.message));
-        await page.goto(`${base}#/learn/transformer`);await page.locator('.tf-workbench').waitFor();await page.locator('.ob-loading').waitFor({state:'hidden'});await page.evaluate(()=>document.fonts.ready);
+        await page.goto(`${base}#/learn/transformer`);await page.locator('.tf-workbench').waitFor();await page.locator('.ob-loading').waitFor({state:'hidden'});await page.evaluate(()=>document.fonts.ready);await openInstrument(page);
         const attention=page.getByRole('slider',{name:'Attention contribution',exact:true}),mlp=page.getByRole('slider',{name:'MLP contribution',exact:true}),residual=page.getByRole('checkbox',{name:'Keep the original residual path'}),checks:unknown[]=[];
         for(const query of ['object','color']){
           await range(attention,1);await range(mlp,1);await residual.check();await station(page,1);
@@ -109,19 +111,20 @@ try{
       assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'false');
       assert.match(await page.locator('.tf-live-output').innerText(),/FINAL-CALCULATION PREVIEW/);
       await page.screenshot({path:`${out}/entry-${width}.png`});
+      assert.equal(await page.locator('.tf-exact').evaluate(e=>(e as HTMLDetailsElement).open),false,'Numbers begin as optional depth');
+      close(await page.locator('[data-word-choice]').evaluateAll(es=>es.map(e=>Number(e.getAttribute('data-probability')))),transformerTrace([4,0]).probs);
+      await openInstrument(page);
       let playStart:unknown;
       if(width<=760){
         await visible(page,'.tf-transport');await visible(page,'.tf-mobile-preview');
         const preview=Number(await page.locator('[data-preview-probability]').getAttribute('data-preview-probability'));
         assert.equal(preview,Math.max(...transformerTrace([4,0]).probs));
-        // Start from the untouched entrance: Play must reveal the same working view as Step.
-        await page.getByRole('button',{name:'Play trace',exact:true}).click();await paint(page);
+        // Reduced motion advances by a discrete step and never starts a frame loop.
+        await page.getByRole('button',{name:'Advance trace',exact:true}).click();await paint(page);
         playStart={cockpit:await geometry(page,'.tf-cockpit'),transport:await visible(page,'.tf-transport'),current:await visible(page,'.tf-current'),chamber:await visible(page,'.tf-chamber')};
-        assert.equal(await page.getByRole('button',{name:'Pause trace',exact:true}).evaluate(e=>e===document.activeElement),true,'Play retains keyboard focus');
-        const scrollBeforePause=await page.evaluate(()=>scrollY);
-        await page.getByRole('button',{name:'Pause trace',exact:true}).click();await paint(page);
-        assert.equal(await page.evaluate(()=>scrollY),scrollBeforePause,'Pause does not move the viewport');
+        assert.equal(await page.getByRole('button',{name:'Advance trace',exact:true}).evaluate(e=>e===document.activeElement),true,'Advance retains keyboard focus');
         assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'false');
+        assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'1');
         await page.screenshot({path:`${out}/cold-play-${width}.png`});
       }
       await compare(page,'object',1,1,true,true);
@@ -202,8 +205,9 @@ try{
       result.viewports.push({width,playStart,attentionFocus,mlpFocus,targets,storageUnchanged:true,reducedMotion:true});
       console.log(`Transformer ${width}px: controls, exact arithmetic, optional circuit and storage passed.`);
       if(width===390){
+        await page.emulateMedia({reducedMotion:'no-preference'});
         const clockStart=new Date('2026-10-22T00:00:00Z');await page.clock.install({time:clockStart});await page.clock.pauseAt(new Date(clockStart.getTime()+1000));await station(page,0);await page.getByRole('button',{name:'Play trace',exact:true}).click();assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'true');
-        await page.clock.runFor(3599);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'0');await page.clock.runFor(1);await page.waitForFunction(()=>document.querySelector('.tf-workbench')?.getAttribute('data-stage')==='1');assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'1');
+        await page.clock.runFor(WORD_PATH_STAGE_MS-100);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'0');await page.clock.runFor(150);await page.waitForFunction(()=>document.querySelector('.tf-workbench')?.getAttribute('data-stage')==='1');assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'1');
         await page.getByRole('button',{name:'Pause trace',exact:true}).click();await page.clock.runFor(10000);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'1');
         await page.getByRole('button',{name:'Play trace',exact:true}).click();await page.locator('.tf-step').click();await page.clock.runFor(10000);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'2');assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'false');
         await station(page,0);await page.getByRole('button',{name:'Play trace',exact:true}).click();
@@ -216,9 +220,9 @@ try{
         await page.waitForFunction(()=>document.querySelector('.tf-workbench')?.getAttribute('data-playing')==='false');
         await page.evaluate(()=>Reflect.deleteProperty(document,'hidden'));await page.clock.runFor(10000);
         assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'0','Hidden-state event cancels the pending advance');
-        await station(page,5);await page.getByRole('button',{name:'Play trace',exact:true}).click();assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'0');for(let n=1;n<=5;n++){await page.clock.runFor(3600);await page.waitForFunction(n=>document.querySelector('.tf-workbench')?.getAttribute('data-stage')===String(n),n);}assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'5');assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'false');await page.clock.runFor(10000);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'5');
+        await station(page,5);await page.getByRole('button',{name:'Play trace',exact:true}).click();assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'0');await page.clock.runFor(WORD_PATH_STAGE_MS*WORD_PATH_STAGE_COUNT+100);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'5');assert.equal(await page.locator('.tf-workbench').getAttribute('data-playing'),'false');await page.clock.runFor(10000);assert.equal(await page.locator('.tf-workbench').getAttribute('data-stage'),'5');
         await page.locator('.tf-step').click();await page.getByRole('button',{name:'Play trace',exact:true}).click();await page.goto(`${base}#/learn/neuron`);await page.clock.runFor(10000);assert.equal(await page.locator('.tf-workbench').count(),0);
-        result.playback={paceMs:3600,userStarted:true,pausedStable:true,manualStepCancels:true,offscreenPauses:true,syntheticHiddenEventPauses:true,stopsAtSix:true,restartWorks:true,unmountedWithoutError:true};
+        result.playback={paceMs:WORD_PATH_STAGE_MS,userStarted:true,pausedStable:true,manualStepCancels:true,offscreenPauses:true,syntheticHiddenEventPauses:true,stopsAtSix:true,restartWorks:true,unmountedWithoutError:true};
       }
     }finally{await context.close();}
   }

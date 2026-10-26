@@ -12,6 +12,7 @@ try{
   const ctx=await browser.newContext({viewport:{width,height:1000},reducedMotion});const blocked:string[]=[],errors:string[]=[];
   await ctx.route('**/*',route=>{const r=route.request(),u=new URL(r.url());if(u.origin===new URL(base).origin&&r.method()==='GET'&&!u.pathname.startsWith('/api/'))return route.continue();blocked.push(`${r.method()} ${r.url()}`);return route.abort();});
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(`${base}/explore/#/learn/transformer`);
+  await p.locator('.tf-exact > summary').click();
   const lab=p.locator('.ln-lab');await lab.waitFor();const storage=await p.evaluate(()=>({local:{...localStorage},session:{...sessionStorage}}));
   assert.equal(await lab.getAttribute('open'),null);assert.equal(await lab.locator('.ln-body').count(),0);
   const mainProbabilities=await p.locator('.tf-distribution').innerHTML();

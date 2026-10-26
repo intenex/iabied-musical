@@ -4,6 +4,8 @@ import {NormalizationLab} from './NormalizationLab.tsx';
 import {TransformerLens} from './TransformerLens.tsx';
 import {TransformerMlpCircuit} from './TransformerMlpCircuit.tsx';
 import {ResidualVectorLab} from './ResidualVectorLab.tsx';
+import {TransformerWordPath} from './TransformerWordPath.tsx';
+import {transformerWordPath,wordPathPlayback,WORD_PATH_STAGE_MS} from './transformer-word-path-model.ts';
 import './transformer.css';
 
 const STATIONS=[
@@ -64,22 +66,33 @@ function Chamber({stage,t,gain,mlpGain,residual,baseContext,a,source,onSelect,on
 
 export function TransformerDemo(){
   const [stage,setStage]=useState(0),[playing,setPlaying]=useState(false),[gain,setGain]=useState(1),[mlp,setMlp]=useState(1),[residual,setResidual]=useState(true),[query,setQuery]=useState('object'),[control,setControl]=useState<Control>('attention'),[source,setSource]=useState(2);
-  const id=useId(),cockpit=useRef<HTMLDivElement>(null),chamber=useRef<HTMLDivElement>(null),controls=useRef<HTMLDivElement>(null),pointerDown=useRef(false),revealFrame=useRef<number|undefined>(undefined);
+  const [progress,setProgress]=useState(0),[reduced,setReduced]=useState(()=>typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const id=useId(),cockpit=useRef<HTMLDivElement>(null),chamber=useRef<HTMLDivElement>(null),primary=useRef<HTMLDivElement>(null),controls=useRef<HTMLDivElement>(null),pointerDown=useRef(false),revealFrame=useRef<number|undefined>(undefined),elapsed=useRef(0),playSurface=useRef<'primary'|'exact'>('primary');
   const q=query==='object'?[4,0]:[0,4],a=attention(q),t=transformerTrace(q,gain,mlp,residual),baseContext=a.output;
+  const wordPath=transformerWordPath(q,gain,mlp,residual);
   const original=residual?t.embedding:[0,0],winner=t.probs.indexOf(Math.max(...t.probs));
   const current=stage===2&&!residual?{...STATIONS[2],title:'The original path is removed.',detail:'The first addition receives [0, 0] from the removed path. Only the attention write reaches the MLP.'}:stage===4?{...STATIONS[4],detail:t.mlp.every(v=>v===0)?'The MLP write is zero, so this addition passes the incoming stream through unchanged.':'The incoming stream already carries station 03’s result. Add the MLP write coordinate by coordinate.'}:STATIONS[stage];
   useEffect(()=>{
     if(!playing)return;
-    // A bounded, user-started run. Pause, manual selection and unmount clear the timer.
-    const timer=window.setTimeout(()=>{if(stage>=4){setStage(5);setPlaying(false);}else setStage(stage+1);},3600);
-    return()=>window.clearTimeout(timer);
-  },[playing,stage]);
+    // One finite user-started run. Pausing retains elapsed time and clears its frame.
+    let frame=0,previous:number|undefined;
+    const tick=(time:number)=>{if(previous!==undefined)elapsed.current+=time-previous;previous=time;const next=wordPathPlayback(elapsed.current);setStage(next.stage);setProgress(next.progress);if(next.complete)setPlaying(false);else frame=window.requestAnimationFrame(tick);};
+    frame=window.requestAnimationFrame(tick);
+    return()=>window.cancelAnimationFrame(frame);
+  },[playing]);
+  useEffect(()=>{
+    const media=matchMedia('(prefers-reduced-motion: reduce)');
+    const sync=()=>{setReduced(media.matches);if(media.matches)setPlaying(false);};
+    media.addEventListener('change',sync);
+    return()=>media.removeEventListener('change',sync);
+  },[]);
   useEffect(()=>{
     if(!playing)return;
     const pauseHidden=()=>{if(document.hidden)setPlaying(false);};
     document.addEventListener('visibilitychange',pauseHidden);
     const observer=new IntersectionObserver(entries=>{if(!entries[0]?.isIntersecting)setPlaying(false);});
-    if(chamber.current)observer.observe(chamber.current);
+    const surface=playSurface.current==='primary'?primary.current?.querySelector('.wp-drawing'):chamber.current;
+    if(surface)observer.observe(surface);
     return()=>{document.removeEventListener('visibilitychange',pauseHidden);observer.disconnect();};
   },[playing]);
   function revealFocusedControl(){
@@ -103,16 +116,27 @@ export function TransformerDemo(){
     window.addEventListener('pointerup',finishPointer);window.addEventListener('pointercancel',finishPointer);
     return()=>{window.removeEventListener('pointerup',finishPointer);window.removeEventListener('pointercancel',finishPointer);if(revealFrame.current!==undefined)window.cancelAnimationFrame(revealFrame.current);};
   },[]);
-  function selectStation(next:number){setPlaying(false);setStage(next);cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});}
+  function setWordStep(next:number,complete=false){setPlaying(false);setStage(next);setProgress(complete?1:0);elapsed.current=(next+(complete?1:0))*WORD_PATH_STAGE_MS;}
+  function selectStation(next:number){setWordStep(next);cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});}
+  function play(surface:'primary'|'exact'){
+    if(reduced){setWordStep(stage===5?0:stage+1);if(surface==='exact')cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});return;}
+    if(playing){setPlaying(false);return;}
+    playSurface.current=surface;
+    if(stage===5&&(progress===0||progress===1)){setStage(0);setProgress(0);elapsed.current=0;}else elapsed.current=(stage+progress)*WORD_PATH_STAGE_MS;
+    setPlaying(true);
+    if(surface==='exact')cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});
+  }
   function intervene(which:Control){setPlaying(false);setControl(which);}
   return <div className="tf-workbench" data-stage={stage} data-playing={playing}>
+    <div ref={primary}><TransformerWordPath path={wordPath} stage={stage} progress={progress} playing={playing} reduced={reduced} query={query} gain={gain} mlp={mlp} residual={residual} source={source} onPlay={()=>play('primary')} onStep={next=>setWordStep(next)} onQuery={next=>{intervene('query');setQuery(next);setWordStep(1);}} onAttention={()=>{intervene('attention');setGain(gain===0?1:0);setWordStep(5,true);}} onMlp={()=>{intervene('mlp');setMlp(mlp===0?1:0);setWordStep(5,true);}} onResidual={()=>{intervene('residual');setResidual(!residual);setWordStep(5,true);}} onSource={next=>{setPlaying(false);setSource(next);}}/></div>
+    <details className="tf-exact" onToggle={event=>{if(!event.currentTarget.open&&playSurface.current==='exact')setPlaying(false);}}><summary><span><small>OPTIONAL DEPTH</small>Open the exact instrument</span><span className="tf-exact-summary-note">Six stations · all numbers · adjustable writes</span><b aria-hidden="true">+</b></summary><div className="tf-exact-content">
     <div className="tf-shell">
       <div className="tf-instrument-bar"><span><i aria-hidden="true"/> RESIDUAL STREAM / OPEN BLOCK</span><span>2 COORDINATES · INVENTED WEIGHTS</span></div>
       <nav className="tf-station-rail" aria-label="Transformer stations"><div className="tf-rail-line" aria-hidden="true"/>{STATIONS.map((s,i)=><button key={s.label} aria-current={stage===i?'step':undefined} onClick={()=>selectStation(i)}><span className="tf-station-node"><b>{String(i+1).padStart(2,'0')}</b></span><span>{s.label}</span></button>)}</nav>
       <div className="tf-cockpit" ref={cockpit} tabIndex={-1}>
         <div className="tf-computation">
           <label className="tf-phone-station" htmlFor={`${id}-station`}>Follow the calculation<select id={`${id}-station`} value={stage} onChange={e=>selectStation(Number(e.target.value))}>{STATIONS.map((s,i)=><option key={s.label} value={i}>{String(i+1).padStart(2,'0')} · {s.label}</option>)}</select></label>
-          <div className="tf-transport"><span><span className="tf-transport-prefix">Station </span><b>{String(stage+1).padStart(2,'0')}</b> / 06</span><p className="tf-mobile-preview" aria-label="Final preview through all six stations; no token sampled"><small>Final preview</small><span>{WORDS[winner]}</span><output data-preview-probability={t.probs[winner]}>{probability(t.probs[winner])}</output></p><div><button className="tf-back" disabled={stage===0} aria-label="Previous station" onClick={()=>selectStation(stage-1)}>←</button><button className="tf-step" onClick={()=>selectStation(stage===5?0:stage+1)}>{stage===5?'Restart ↺':'Step →'}</button><button className="tf-play" aria-label={playing?'Pause trace':'Play trace'} onClick={()=>{if(playing)setPlaying(false);else{if(stage===5)setStage(0);setPlaying(true);cockpit.current?.scrollIntoView({block:'start',behavior:'instant'});}}}>{playing?'Ⅱ Pause':'▷ Play'}</button></div></div>
+          <div className="tf-transport"><span><span className="tf-transport-prefix">Station </span><b>{String(stage+1).padStart(2,'0')}</b> / 06</span><p className="tf-mobile-preview" aria-label="Final preview through all six stations; no token sampled"><small>Final preview</small><span>{WORDS[winner]}</span><output data-preview-probability={t.probs[winner]}>{probability(t.probs[winner])}</output></p><div><button className="tf-back" disabled={stage===0} aria-label="Previous station" onClick={()=>selectStation(stage-1)}>←</button><button className="tf-step" onClick={()=>selectStation(stage===5?0:stage+1)}>{stage===5?'Restart ↺':'Step →'}</button><button className="tf-play" aria-label={reduced?'Advance trace':playing?'Pause trace':'Play trace'} onClick={()=>play('exact')}>{reduced?'Step →':playing?'Ⅱ Pause':'▷ Play'}</button></div></div>
           <div className="tf-current" aria-live="polite" aria-atomic="true"><h3>{current.title}</h3><p>{current.detail}</p></div>
           <div className={`tf-chamber tf-chamber-${stage}`} ref={chamber} role="group" aria-label={`${stage+1}. ${current.label}`}>
             <div className="tf-chamber-heading"><span>{stage===5?'FINAL READOUT':stage===3?'TRANSFORM → WRITE':'FOLLOW THE NUMBERS'}</span><span>x / y</span></div>
@@ -145,5 +169,6 @@ export function TransformerDemo(){
     <ResidualVectorLab incoming={original} attentionWrite={t.context} mixed={t.mixed} mlpWrite={t.mlp} residual={residual} onOppose={()=>{setPlaying(false);setQuery('color');setGain(.25);setMlp(1);setResidual(true);setControl('residual');}}/>
     <NormalizationLab/>
     <details className="tf-depth"><summary><span><small>OPTIONAL DEPTH</small>Inspect attention routes, MLP and output matrices</span><b aria-hidden="true">+</b></summary><div className="tf-depth-content"><p>Every weight below is invented. There is no training in this block. Here x and y are the incoming coordinates at the relevant station.</p><AttentionCircuit q={q} a={a} source={source}/><div><section><h4>01 → 03 · Attention and first addition</h4><p>Query = {vector(q)}. The head mixes assigned values using normalized attention weights, then scales its write.</p><code>attention write = {gain.toFixed(2)} × {vector(baseContext)}<br/>mixed = {vector(original)} + {vector(t.context)}<br/>mixed = {vector(t.mixed)}</code></section><section><h4>04 · MLP</h4><code>h₁ = max(0, x − 0.3y)<br/>h₂ = max(0, y − 0.5x)<br/>hidden = {vector(t.hidden)}<br/>write = {mlp.toFixed(2)} × [0.35h₁ − 0.2h₂,<br/>−0.1h₁ + 0.6h₂]<br/>write = {vector(t.mlp)}</code></section><section><h4>05 → 06 · Final addition and readout</h4><code>final = mixed + MLP write<br/>final = {vector(t.final)}<br/>scores = [x − 0.2y, −0.7x, y,<br/>0.6x + 0.3y]<br/>Pᵢ = exp(scoreᵢ) / Σ exp(scoreⱼ)</code><p>Σ probabilities = {t.probs.reduce((sum,v)=>sum+v,0).toFixed(6)}. Scores are not probabilities. A next-token prediction does not measure truth or intent.</p></section></div></div></details>
+    </div></details>
   </div>;
 }

@@ -13,6 +13,7 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium', headless: true, args: [NO_APP_COPY] });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-12, `${a} differs from ${b}`);
 const read = async (p: Page, selector: string, attribute: string) => Number(await p.locator(selector).getAttribute(attribute));
+const openInstrument = async (p: Page) => { await p.locator('.tf-exact > summary').click(); };
 const view = async (p: Page) => { await p.locator('.tm-circuit').evaluate(e => e.scrollIntoView({ block: 'center' })); await p.evaluate(() => document.fonts.ready); };
 const slider = async (p: Page, name: string, value: number) => {
   await p.getByRole('slider', { name, exact: true }).evaluate((e, v) => { const input = e as HTMLInputElement; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, String(v)); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }, value);
@@ -38,6 +39,7 @@ try {
       await context.route('**/*', route => { const r = route.request(), u = new URL(r.url()); if (u.origin !== origin || r.method() !== 'GET' || /^\/api(?:\/|$)/.test(u.pathname)) { blocked.push(r.url()); return route.abort(); } return route.continue(); });
       const p = await context.newPage(); p.on('pageerror', e => errors.push(e.message));
       await p.goto(`${base}#/learn/transformer`); await p.locator('.tf-workbench').waitFor();
+      await openInstrument(p);
       const storage = await p.evaluate(() => JSON.stringify({ ...localStorage }));
       if (width <= 760) await p.getByRole('combobox', { name: 'Follow the calculation' }).selectOption('3'); else await p.locator('.tf-station-rail button').nth(3).click();
       await verify(p, [4, 0], 1, 1); assert.equal(await read(p, '.tm-circuit', 'data-activation'), 0);
@@ -77,6 +79,7 @@ try {
     await phone.route('**/*', r => r.request().url().startsWith(origin) && r.request().method() === 'GET' && !r.request().url().includes('/api/') ? r.continue() : r.abort());
     const p = await phone.newPage();
     await p.goto(`${base}#/learn/transformer`);
+    await openInstrument(p);
     await p.getByRole('combobox', { name: 'Follow the calculation' }).selectOption('3');
     await p.evaluate(() => document.fonts.ready);
     for (const condition of ['negative gate', 'positive gate', 'write back']) {
@@ -92,7 +95,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
   try {
     await context.route('**/*', r => r.request().url().startsWith(origin) && r.request().method() === 'GET' && !r.request().url().includes('/api/') ? r.continue() : r.abort());
-    const p = await context.newPage(); await p.goto(`${base}#/learn/transformer`); await p.locator('.tf-station-rail button').nth(3).click(); await view(p);
+    const p = await context.newPage(); await p.goto(`${base}#/learn/transformer`); await openInstrument(p); await p.locator('.tf-station-rail button').nth(3).click(); await view(p);
     await p.getByRole('button', { name: 'Trace this neuron', exact: true }).click(); await p.waitForTimeout(600);
     assert.equal(await p.locator('.tm-circuit').getAttribute('data-moving'), 'true');
     await p.getByRole('button', { name: 'Pause flow', exact: true }).click(); const paused = await read(p, '.tm-circuit', 'data-progress'); await p.waitForTimeout(350); assert.equal(await read(p, '.tm-circuit', 'data-progress'), paused);

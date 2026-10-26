@@ -23,10 +23,16 @@ async function verifyBinding(page:Page,label:string){
   const card=root(page).locator('.lr-model-card').nth(model);
   const outputs=await card.locator('.lr-output-row output').evaluateAll(elements=>elements.map(element=>element.getAttribute('aria-label')!));
   for(let i=0;i<5;i++){const number=Number(outputs[i].split('reconstructed output ')[1].replace('−','-'));close(number,probe.output[i],.000501);}
-  const ratio=Number((await card.locator('.lr-model-score strong').innerText()).replace('×','').replace('−','-'));
+  const ratio=Number((await card.locator('.lr-model-score strong').textContent())!.replace('×','').replace('−','-'));
   close(ratio,summary.relativeToDrop!, .00501);
  }
- checks.push(`${label}: native run weights, five reconstructions and same-distribution reference ratios match replay`);
+ const memory=root(page).getByTestId('representation-memory'),model=Number(await memory.getAttribute('data-model'));
+ const selected=probeDecomposition(expected[model].theta,actual.input,expected[model].importance);
+ const hidden=JSON.parse((await memory.getAttribute('data-hidden'))!);
+ const output=JSON.parse((await memory.getAttribute('data-output'))!);
+ selected.hidden.forEach((value,axis)=>close(hidden[axis],value));selected.output.forEach((value,i)=>close(output[i],value));
+ assert.equal(await memory.locator('.lr-memory-input').count(),5);assert.equal(await memory.locator('.lr-memory-output').count(),5);
+ checks.push(`${label}: native weights, the primary two-number memory, five reconstructions and references match replay`);
  return actual;
 }
 async function noOverflow(page:Page,width:number){assert.ok(await page.evaluate(w=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)<=w+1,width),`${width}px page overflow`);}
@@ -47,12 +53,13 @@ try{
    await root(page).locator('.lr-custom-probe>summary').click();const slider=root(page).getByRole('slider',{name:'Test input feature A'});await slider.focus();await page.keyboard.press('Home');await page.keyboard.press('ArrowRight');close((await snapshot(page)).input[0],.1);await verifyBinding(page,`${width}px native range`);
    await root(page).locator('.lr-setup>summary').click();await root(page).getByRole('combobox',{name:/Starting seed/}).selectOption('12');assert.equal((await snapshot(page)).updates,0);assert.deepEqual((await snapshot(page)).input,[1,0,0,0,0]);await verifyBinding(page,`${width}px seed reset`);
    await root(page).getByRole('combobox',{name:/Importance from A/}).selectOption('1');await root(page).getByRole('button',{name:'Step 64',exact:true}).click();await verifyBinding(page,`${width}px equal-importance setup`);
-   await root(page).getByRole('button',{name:'Resume',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('[data-testid="learned-representation"]')?.getAttribute('data-updates'))>=128);await root(page).getByRole('button',{name:'Pause',exact:true}).click();
+   await root(page).getByRole('button',{name:'Resume teaching',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('[data-testid="learned-representation"]')?.getAttribute('data-updates'))>=128);await root(page).getByRole('button',{name:'Pause',exact:true}).click();
    const frozen=await snapshot(page);await page.waitForTimeout(150);assert.deepEqual(await snapshot(page),frozen);await verifyBinding(page,`${width}px pause freezes actual weights`);
-   if(width<600){const choices=root(page).getByRole('group',{name:'Choose model to view'});await choices.getByRole('button',{name:'Dense · 100% present',exact:true}).click();assert.ok(await root(page).locator('.lr-dense').isVisible());assert.ok(!await root(page).locator('.lr-sparse').isVisible());await choices.getByRole('button',{name:'Sparse · 5% present',exact:true}).click();assert.ok(await root(page).locator('.lr-sparse').isVisible());}
+   if(width<600){await root(page).locator('.lr-geometry>summary').click();const choices=root(page).getByRole('group',{name:'Choose model to view'});await choices.getByRole('button',{name:'Dense · 100% present',exact:true}).click();assert.ok(await root(page).locator('.lr-dense').isVisible());assert.ok(!await root(page).locator('.lr-sparse').isVisible());await choices.getByRole('button',{name:'Sparse · 5% present',exact:true}).click();assert.ok(await root(page).locator('.lr-sparse').isVisible());}
    await noOverflow(page,width);assert.equal(await page.evaluate(key=>localStorage.getItem(key),LEARNING_KEY),null,'Exploration must not grant credit');
    await root(page).getByRole('button',{name:'Reset',exact:true}).click();await verifyBinding(page,`${width}px explicit reset`);
    await root(page).locator('.lr-setup>summary').click();
+   const geometry=root(page).locator('.lr-geometry');if(await geometry.getAttribute('open')!==null)await geometry.locator(':scope>summary').click();
    await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${output}/initial-${width}.png`});
    checks.push(`${width}px: no automatic run, pause, native controls, setup reset, local progress boundary and document fit`);
   }finally{await context.close();}
@@ -62,7 +69,7 @@ try{
  const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
  try{
   await page.goto(`${base}#/learn/superposition`);await root(page).waitFor();
-  await root(page).getByRole('button',{name:'Train',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-testid="learned-representation"]')?.getAttribute('data-updates')==='6000',null,{timeout:45000});
+  await root(page).getByRole('button',{name:'Teach the machine',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-testid="learned-representation"]')?.getAttribute('data-updates')==='6000',null,{timeout:45000});
   const final=await verifyBinding(page,'Full 6000-update pair');assert.equal(final.running,false);assert.ok(await root(page).getByRole('button',{name:'Step 64',exact:true}).isDisabled());await page.waitForTimeout(120);assert.deepEqual(await snapshot(page),final);
   await root(page).getByRole('button',{name:'Probe E alone',exact:true}).click();await verifyBinding(page,'Preserved seed-1 missed E');const sparseE=probeDecomposition(final.theta[1],[0,0,0,0,1]);assert.ok(sparseE.output[4]<.1,'Default seed failure must remain visible');
   await root(page).getByRole('button',{name:'Probe most opposing pair',exact:false}).click();const probeState=await verifyBinding(page,'Actual trained collision');const collision=probeDecomposition(probeState.theta[1],probeState.input);assert.ok(collision.weightedLoss>.5,'Default trained opposing pair should expose collision');

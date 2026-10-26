@@ -1,4 +1,4 @@
-/** Manual local regression: actual scaled vector addition, fixed-coordinate geometry and finite motion. */
+/** Manual local regression: tangible two-number memory, optional exact geometry and finite motion. */
 import assert from 'node:assert/strict';
 import {chromium,type Page} from 'playwright-core';
 import {NO_APP_COPY} from '../../render/browser.ts';
@@ -22,6 +22,7 @@ try{
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`${base}#/learn/superposition`);
     const lab=page.locator('.lr-experiment');await lab.waitFor();
+    await openGeometry(page);
     for(let i=0;i<30;i++)await page.getByRole('button',{name:'Step 64',exact:true}).click();
     const theta=await lab.getAttribute('data-sparse-theta');
     assert.equal(await lab.getAttribute('data-updates'),'1920');
@@ -33,16 +34,16 @@ try{
       assert.equal(await lab.getAttribute('data-sparse-theta'),theta,'A probe leaves learned weights frozen');
       probes.push({label,probe:await lab.getAttribute('data-probe'),hidden:await lab.locator('.lr-sparse .lr-contribution-scene').getAttribute('data-hidden'),readout:await lab.locator('.lr-sparse .lr-readout').innerText(),thetaFrozen:theta===await lab.getAttribute('data-sparse-theta')});
     }
-    const rects=await page.evaluate(()=>['.lr-input-strip','.lr-mobile-switch','.lr-sparse .lr-vector-figure','.lr-sparse .lr-trace-explanation','.lr-sparse .lr-readout'].map(selector=>{const r=document.querySelector(selector)!.getBoundingClientRect();return {selector,y:r.y,bottom:r.bottom,height:r.height}}));
-    for(const rect of rects.filter(r=>r.height>0))assert(rect.y>=0&&rect.bottom<=(width<600?844:900),`${width}px ${rect.selector} stays with probe controls in the viewport`);
+    const rects=await page.evaluate(()=>['.lr-memory-inputs','.lr-memory-apparatus','.lr-memory-outputs','.lr-memory-consequence'].map(selector=>{const r=document.querySelector(selector)!.getBoundingClientRect();return {selector,y:r.y,bottom:r.bottom,height:r.height}}));
+    for(const rect of rects.filter(r=>r.height>0))assert(rect.y>=0&&rect.bottom<=(width<600?844:900),`${width}px ${rect.selector} keeps the primary input, stored memory and consequence in the viewport`);
     await page.screenshot({path:`${dir}/collision-final-${width}.png`});
-    await page.getByRole('button',{name:'Step through vector addition',exact:true}).click();
-    await page.getByRole('button',{name:'Step through vector addition',exact:true}).click();
+    await page.getByRole('button',{name:'Step motion',exact:true}).click();
+    await page.getByRole('button',{name:'Step motion',exact:true}).click();
     const atFirst=await lab.locator('.lr-sparse .lr-vector-figure').innerText();
     await page.screenshot({path:`${dir}/collision-first-arrow-${width}.png`});
-    await page.getByRole('button',{name:'Replay vector addition',exact:true}).click();
+    await page.getByRole('button',{name:'Send again',exact:true}).click();
     await page.waitForFunction(()=>Number(document.querySelector('.lr-experiment')?.getAttribute('data-trace-progress'))>.3);
-    await page.getByRole('button',{name:'Pause vector addition',exact:true}).click();
+    await page.getByRole('button',{name:'Pause motion',exact:true}).click();
     const paused=await lab.getAttribute('data-trace-progress');await page.waitForTimeout(250);
     const stable=paused===await lab.getAttribute('data-trace-progress');
     assert(stable,'Pause freezes the calculation');
@@ -50,12 +51,12 @@ try{
     await verifyGeometryAndReadback(page,false);
     assert.equal(await lab.locator('.lr-sparse .lr-readout').getAttribute('data-ready'),'false','Readback waits for the complete sum');
     await page.screenshot({path:`${dir}/collision-adding-${width}.png`});
-    await page.getByRole('button',{name:'Resume vector addition',exact:true}).focus();await page.keyboard.press('Enter');
+    await page.getByRole('button',{name:'Play motion',exact:true}).focus();await page.keyboard.press('Enter');
     await page.waitForFunction(()=>document.querySelector('.lr-experiment')?.getAttribute('data-trace-progress')==='1');
-    await page.getByRole('button',{name:'Replay vector addition',exact:true}).click();await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await page.waitForTimeout(200);
+    await page.getByRole('button',{name:'Send again',exact:true}).click();await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await page.waitForTimeout(200);
     const offscreenPaused=await lab.getAttribute('data-trace-playing')==='false';
     assert(offscreenPaused,'Offscreen trace stops without requiring another input');
-    await lab.locator('.lr-input-strip').evaluate(e=>e.scrollIntoView({block:'start'}));
+    await lab.locator('.lr-memory-stage').evaluate(e=>e.scrollIntoView({block:'start'}));
     await page.emulateMedia({reducedMotion:'reduce'});await page.getByRole('button',{name:'Probe B alone',exact:true}).click();
     const reduced={progress:await lab.getAttribute('data-trace-progress'),playing:await lab.getAttribute('data-trace-playing')};
     assert.deepEqual(reduced,{progress:'1',playing:'false'},'Reduced motion reveals final result without animation');
@@ -96,7 +97,8 @@ try{
 async function verifyGeometryAndReadback(page:Page,final:boolean){
   const state=await page.locator('.lr-experiment').evaluate(e=>{
     const input=JSON.parse(e.getAttribute('data-probe')!);
-    return {input,cards:[...e.querySelectorAll('.lr-model-card')].map((card,m)=>({
+    const memory=e.querySelector('[data-testid="representation-memory"]')!;
+    return {input,model:Number(memory.getAttribute('data-model')),memory:JSON.parse(memory.getAttribute('data-hidden')!),memoryOutput:JSON.parse(memory.getAttribute('data-output')!),progress:Number(e.getAttribute('data-trace-progress')),cards:[...e.querySelectorAll('.lr-model-card')].map((card,m)=>({
       theta:JSON.parse(e.getAttribute(m?'data-sparse-theta':'data-dense-theta')!),
       hidden:JSON.parse(card.querySelector('.lr-contribution-scene')!.getAttribute('data-hidden')!),
       contributions:JSON.parse(card.querySelector('.lr-contribution-scene')!.getAttribute('data-contributions')!),
@@ -104,6 +106,12 @@ async function verifyGeometryAndReadback(page:Page,final:boolean){
       outputs:[...card.querySelectorAll('.lr-output-row>output')].map(o=>o.getAttribute('aria-label')!),
     }))};
   });
+  const selected=state.cards[state.model],terms=state.input.filter((v:number)=>v!==0).length,time=state.progress*(terms+2),running=[0,0];let termIndex=0;
+  for(let i=0;i<5;i++)if(state.input[i]!==0){const fraction=Math.max(0,Math.min(1,time-termIndex++));for(let axis=0;axis<2;axis++)running[axis]+=selected.theta[axis*5+i]*state.input[i]*fraction;}
+  running.forEach((value,axis)=>assert(close(value,state.memory[axis]),'Primary dials use every actual learned input contribution'));
+  const hidden=[0,0];for(let i=0;i<5;i++)for(let axis=0;axis<2;axis++)hidden[axis]+=selected.theta[axis*5+i]*state.input[i];
+  for(let i=0;i<5;i++)assert(close(state.memoryOutput[i],Math.max(0,selected.theta[10+i]+selected.theta[i]*hidden[0]+selected.theta[5+i]*hidden[1])),'Primary light strengths equal the actual tied-weight readback');
+  await verifyMemoryCircuit(page);
   for(const card of state.cards){
     const sum=[0,0];
     let active=0;
@@ -122,21 +130,40 @@ async function verifyGeometryAndReadback(page:Page,final:boolean){
   }
 }
 
+/** Actual rendered circuit anchors must follow the bulbs after responsive layout. */
+async function verifyMemoryCircuit(page:Page){
+ const layout=await page.locator('.lr-memory-scene').evaluate(scene=>{
+  const bounds=scene.getBoundingClientRect(),flow=scene.querySelector('.lr-memory-flow')!;
+  const centres=(selector:string)=>[...scene.querySelectorAll(selector)].map(item=>{const r=item.querySelector('.lr-memory-bulb')!.getBoundingClientRect();return {x:r.x+r.width/2-bounds.x,y:r.y+r.height/2-bounds.y};});
+  return {inputs:centres('.lr-memory-input'),outputs:centres('.lr-memory-output'),incoming:JSON.parse(flow.getAttribute('data-incoming')!),outgoing:JSON.parse(flow.getAttribute('data-outgoing')!),direction:flow.getAttribute('data-direction'),width:innerWidth,pulses:[...flow.querySelectorAll('.lr-memory-input-pulse')].map(pulse=>({feature:Number(pulse.getAttribute('data-feature')),axis:Number(pulse.getAttribute('data-axis'))}))};
+ });
+ assert.equal(layout.direction,layout.width<=600?'down':'across');
+ assert.equal(layout.incoming.length,5);assert.equal(layout.outgoing.length,5);
+ for(let feature=0;feature<5;feature++)for(let axis=0;axis<2;axis++){
+  assert.deepEqual(layout.incoming[feature][axis][0],layout.inputs[feature],'Incoming motion begins at this actual input bulb');
+  assert.deepEqual(layout.outgoing[feature][axis].at(-1),layout.outputs[feature],'Readback motion ends at this actual output bulb');
+ }
+ if(layout.pulses.length){assert.equal(layout.pulses.length,2,'The active input travels into both memory values');assert.equal(layout.pulses[0].feature,layout.pulses[1].feature);assert.deepEqual(layout.pulses.map(pulse=>pulse.axis),[0,1]);}
+}
+
+async function openGeometry(page:Page){const geometry=page.locator('.lr-geometry');if(await geometry.getAttribute('open')===null)await geometry.locator(':scope>summary').click();}
+
 async function customInputChecks(browser:import('playwright-core').Browser){
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),errors:string[]=[],blocked:string[]=[];
  try{
   await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===origin&&!u.pathname.startsWith('/api')&&r.request().method()==='GET')return r.continue();blocked.push(r.request().url());return r.abort();});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(`${base}#/learn/superposition`);const lab=page.locator('.lr-experiment');await lab.waitFor();
+    await openGeometry(page);
   await lab.locator('.lr-setup>summary').click();await lab.getByRole('combobox',{name:/Starting seed/}).selectOption('7');await lab.getByRole('combobox',{name:/Importance from A/}).selectOption('1');await lab.getByRole('button',{name:'Step 64',exact:true}).click();
   await lab.locator('.lr-custom-probe>summary').click();
   for(const kind of ['All five','All zero','mixed']){
    if(kind==='mixed')for(const [i,value] of [.2,.7,0,.4,.1].entries())await lab.getByRole('slider',{name:`Test input feature ${'ABCDE'[i]}`}).fill(String(value));
    else await lab.getByRole('button',{name:kind,exact:true}).click();
-   await lab.getByRole('button',{name:'Trace this input ↑',exact:true}).click();await verifyGeometryAndReadback(page,true);
+   await lab.getByRole('button',{name:'Send this input',exact:true}).click();await verifyGeometryAndReadback(page,true);
   }
   await page.screenshot({path:`${dir}/custom-scaled-390.png`});
   await lab.getByRole('button',{name:'Reset',exact:true}).click();assert.equal(await lab.getAttribute('data-seed'),'7');assert.equal(await lab.getAttribute('data-ratio'),'1');assert.equal(await lab.getAttribute('data-updates'),'0');assert.equal(await lab.getAttribute('data-probe'),'[1,0,0,0,0]');await verifyGeometryAndReadback(page,true);
-  await lab.getByRole('button',{name:'Train',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('.lr-experiment')?.getAttribute('data-updates'))>0);await lab.getByRole('button',{name:'Probe C alone',exact:true}).click();assert.equal(await lab.getAttribute('data-running'),'false','A probe during training freezes its weights');await verifyGeometryAndReadback(page,true);
+  await lab.getByRole('button',{name:'Teach the machine',exact:true}).click();await page.waitForFunction(()=>Number(document.querySelector('.lr-experiment')?.getAttribute('data-updates'))>0);await lab.getByRole('button',{name:'Probe C alone',exact:true}).click();assert.equal(await lab.getAttribute('data-running'),'false','A probe during training freezes its weights');await verifyGeometryAndReadback(page,true);
   assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
  }finally{await context.close();}
 }
@@ -144,7 +171,8 @@ async function customInputChecks(browser:import('playwright-core').Browser){
 /** Reproduce the independent critic's fully trained short-loop label case. */
 async function checkCrowdedInputs(page:Page,width:number){
  const lab=page.locator('.lr-experiment'),records:unknown[]=[];
- await page.getByRole('button',{name:Number(await lab.getAttribute('data-updates'))>0?'Resume':'Train',exact:true}).click();
+ await openGeometry(page);
+ await page.getByRole('button',{name:Number(await lab.getAttribute('data-updates'))>0?'Resume teaching':'Teach the machine',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.lr-experiment')?.getAttribute('data-updates')==='6000',null,{timeout:45000});
  assert.equal(await lab.getAttribute('data-running'),'false');
  for(const kind of ['pair','all-five','mixed']){
@@ -153,11 +181,12 @@ async function checkCrowdedInputs(page:Page,width:number){
    const custom=lab.locator('.lr-custom-probe');if(await custom.getAttribute('open')===null)await custom.locator('summary').click();
    if(kind==='all-five')await lab.getByRole('button',{name:'All five',exact:true}).click();
    else for(const [i,value] of [.2,.7,0,.4,.1].entries())await lab.getByRole('slider',{name:`Test input feature ${'ABCDE'[i]}`}).fill(String(value));
-   await lab.getByRole('button',{name:'Trace this input ↑',exact:true}).click();
+   await lab.getByRole('button',{name:'Send this input',exact:true}).click();
   }
   await verifyGeometryAndReadback(page,true);
   assert.equal(await lab.locator('.lr-added-vector text,.lr-learned-ghost text').count(),0,'Signal labels never obscure true short/overlapping vector paths');
   const card=lab.locator('.lr-sparse');
+  await card.evaluate(e=>e.scrollIntoView({block:'start'}));
   const positions=await card.evaluate(e=>{
    const boxes=['.lr-vector-figure','.lr-vector-figure figcaption','.lr-readout'].map(selector=>{const r=e.querySelector(selector)!.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right}});
    return {terms:[...e.querySelectorAll('.lr-contribution-term')].map(term=>{const r=term.getBoundingClientRect();return {text:term.textContent,order:term.querySelector('.lr-contribution-order')!.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right}}),plot:boxes[0],sum:boxes[1],readout:boxes[2]};
@@ -167,12 +196,12 @@ async function checkCrowdedInputs(page:Page,width:number){
    assert(term.bottom<=positions.plot.top,'Contribution labels stay outside the graph');
    for(let j=i+1;j<positions.terms.length;j++){const other=positions.terms[j];assert(term.right<=other.left||other.right<=term.left||term.bottom<=other.top||other.bottom<=term.top,'Contribution labels do not overlap each other');}
   }
-  const controls=await lab.locator('.lr-input-strip').boundingBox();assert(controls&&controls.y>=0&&controls.y+controls.height<=positions.plot.top,'Probe actions and ordered strength labels precede the exact plot');
-  assert(positions.readout.bottom<=(width<600?844:900),'Fully trained pair/all-five/mixed input keeps sum and all five outputs beside the action');
+  assert(positions.terms.every(term=>term.bottom<=positions.plot.top),'Ordered strength labels precede the exact optional plot');
+  assert(positions.readout.bottom<=(width<600?844:900),'The optional exact instrument keeps its stored sum and all five outputs in view');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Crowded case has no document overflow');
   await page.screenshot({path:`${dir}/trained-${kind}-${width}.png`});
   if(kind==='all-five'){
-   await lab.getByRole('button',{name:'Step through vector addition',exact:true}).focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+   await lab.getByRole('button',{name:'Step motion',exact:true}).focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
    await verifyGeometryAndReadback(page,false);assert.equal(await lab.getAttribute('data-trace-playing'),'false');
    assert.match(await card.locator('.lr-trace-explanation').innerText(),/^2 of 5 · Add B/,'Keyboard step names the current contribution outside the plot');
    await page.screenshot({path:`${dir}/trained-step-${width}.png`});
