@@ -53,9 +53,22 @@ const SUB_AT = 12.9;
 const POINT_LEAD = 0.3;
 const WHEN_END = 7.2;
 const PUSH_AT = 13.7;
+/**
+ * the push ends PUSH_END_Z m from row 1's first STATUS flap, closing the distance in equal ratios (a smoothstep on the
+ * log of the distance), so the flap grows at an even rate. It used to close it in equal metres on an ease-in-out
+ * cubic: the last second grew and panned the flap as fast as a cut (72 px/frame; review-c, 2026-10-26)
+ */
+const PUSH_END_Z = 0.42;
 /** the HARD CALL chip right of STATUS in the drift: drawn from DETAILS_SHOW, lands at DETAILS_CHIP_AT */
 const DETAILS_SHOW = 8.7;
 const DETAILS_CHIP_AT = 8.75;
+/**
+ * 16:9: the first line ("Some things about the future, you can't know") sits in rows on the clear black left of the
+ * board (x, max width and baseline as frame fractions), not over its flipping letters; it keeps this place from its
+ * pre-roll until `until` s after "know", when it has left and the next line hasn't come (review-c, 2026-10-26: the
+ * line ran over the DEPARTS digits and its unsung words were grey on grey)
+ */
+const LINE1_LEFT = { x: 0.25, width: 0.42, place: 0.86, until: 1.5 };
 /** the grade (bloom kicks and the flash hit on "you") */
 const GRADE = {
   exposure: 1.0,
@@ -330,11 +343,13 @@ function camera(ctx: SectionCtx, T: T, t: number, sh: Shot) {
     // push into row 1's STATUS: its first flap fills the frame
     const e = cellPos(0, COLS.status[0]);
     const u = seg(t, PUSH_AT, T.end);
-    const k = easeInOutCubic(u);
+    const k = smooth(u);
     const s0 = slamPose(T, PUSH_AT, P);
-    const kk = Math.pow(k, 0.85);
-    pos = new THREE.Vector3(lerp(s0.pos.x, e.x, k), lerp(s0.pos.y, e.y, k), lerp(s0.pos.z, 0.42, kk));
-    tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, k), lerp(s0.tgt.y, e.y, k), 0);
+    const z = Math.exp(lerp(Math.log(s0.pos.z), Math.log(PUSH_END_Z), k));
+    // the lens lines up on the flap in step with the distance closed, so the flap drifts to the centre as it grows
+    const kl = (s0.pos.z - z) / (s0.pos.z - PUSH_END_Z);
+    pos = new THREE.Vector3(lerp(s0.pos.x, e.x, kl), lerp(s0.pos.y, e.y, kl), z);
+    tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, kl), lerp(s0.tgt.y, e.y, kl), 0);
     fov = lerp(s0.fov, P ? 50 : 32, k);
     ap = lerp(0.022, 0.012, k);
     focus = pos.z;
@@ -452,6 +467,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // the last beat is a bone flap filling the frame: verse 1's first line arrives in ink on it
     const bone = t > T.end - 0.45;
+    if (!P && t < T.know + LINE1_LEFT.until) return { font: 'serif', theme: 'night', place: LINE1_LEFT.place, x: LINE1_LEFT.x, width: LINE1_LEFT.width, scale: 1.05 };
     return {
       font: 'serif',
       theme: bone ? 'paper' : 'night',
