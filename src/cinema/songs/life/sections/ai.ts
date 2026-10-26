@@ -46,6 +46,14 @@ const LABEL_BOX = (lab: WlLabel) => {
   const b = lab.blockAt(4);
   return { u0: Math.min(a.u0, b.u0), v0: Math.min(a.v0, b.v0), u1: Math.max(a.u1, b.u1), v1: Math.max(a.v1, b.v1) };
 };
+/** S7, 16:9: the needle shot framed wider than the hero's 'needle' macro (which the outro keeps): the aim this far from
+ * the needle toward the IF (0..1), the distance (m), lift and the viewer's-right offset (m). Round 3, mv-19e: at
+ * 0.26 m the IF was a few huge cropped strokes and a layman couldn't tell it was the warning, drawn but not stitched;
+ * now the inked IF is whole, its sun around it, the gold-threaded needle parked beside it */
+export const NEEDLE_L = { k: 0.6, dist: 0.46, lift: 0.02, side: 0.0 };
+/** S7, 9:16: the same idea in the tall frame: the aim toward the IF (0..1) and the frame's width (m). The hero's
+ * IF-alone framing (0.24 m, aimed left of the IF's middle) cut the F and left the needle out of frame */
+export const NEEDLE_P = { k: 0.6, w: 0.31 };
 /** the racers' stitching in time-lapse through the section (fraction stitched: start → end) */
 export const RACE_STITCH = [0.38, 0.5] as const;
 
@@ -187,7 +195,18 @@ const section: CinemaSection = {
         break;
       }
       case 'needle': {
-        const a = frame.framing('needle', P);
+        let a = frame.framing('needle', P);
+        if (!P) {
+          const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), nrm).normalize();
+          const tg = frame.anchor('needle').lerp(frame.anchor('if'), NEEDLE_L.k);
+          const pos = tg.clone().addScaledVector(nrm, NEEDLE_L.dist).add(new THREE.Vector3(0, NEEDLE_L.lift, 0)).addScaledVector(right, NEEDLE_L.side);
+          a = { pos, target: tg, fov: a.fov, focus: pos.distanceTo(tg) };
+        } else {
+          const tg = frame.anchor('needle').lerp(frame.anchor('if'), NEEDLE_P.k);
+          const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(a.fov / 2)) * (9 / 16));
+          const pos = tg.clone().addScaledVector(nrm, NEEDLE_P.w / 2 / Math.tan(hHalf));
+          a = { pos, target: tg, fov: a.fov, focus: pos.distanceTo(tg) };
+        }
         f = { ...a, pos: a.pos.clone().addScaledVector(nrm, -0.012 * smooth(seg(u, 0, 3))) };
         f.focus = f.pos.distanceTo(frame.anchor('needle'));
         ap = 0.0016;
