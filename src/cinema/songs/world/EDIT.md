@@ -114,7 +114,7 @@ Times are aligned word starts (`public/timing/the-world-doesnt-end-when-you-die.
 | 81.46–86.93 | v2 E REACTOR | the print again (a short white flash, `E_FLASH`): the factory and the reactor (`reactor: 1`) cut heavy and shaky (`clumsy` on "looks"→"reactors"); its clean machine-blue sketch of a torus draws itself on "sees … inelegance"; labels OUR REACTOR / ITS SKETCH; caption 4 | It looks at our reactors and sees inelegance | `v2.ts` · `update` (E), `hud` (E), `buildSketch` | `B_V2.ours`, `its`, `caption4` | `E_CAM`, `SKETCH_AT`, `SKETCH_SCALE`, `SKETCH_INK`/`SKETCH_W` (deep machine blue, printed as ink), `SKETCH_ORDER` (prints over the smoke and clouds), `E_GLOW` (0: a bloom washes the thin strokes out) |
 | 86.93–89.38 | ch1 1 | the print changes on the strings: View 1.45 → 2 (fewer farms, more factory); cartouche No. 2 · FEWER FARMS | (strings) | `ch1.ts` · `update` | `SHARED.views` | `FROM_VIEW`, `CHANGE_DUR`, `CARTOUCHE_REPRINT` |
 | 89.38–94.88 | ch1 2 | the locked view, the swallows singing | And the world goes on without you for a while | `ch1.ts`; kit `chorusCam` | – | – |
-| 94.88–102.06 | ch1 3 | the counters' inset prints on ("Machines"); ×2 / DAY climbs its staircase, a step a day (from "doubling") | Machines doubling every day / The world goes on without you… | kit `chorusState`, `drawCounters` | `B_CHORUS`, `SHARED.counters` | `chorusState` o.dayStart |
+| 94.88–102.06 | ch1 3 | the counters' inset prints on ("Machines"); ×2 / DAY climbs its staircase, a step a day (from "doubling") | Machines doubling every day / The world goes on without you… | kit `chorusState`, `drawCounters`; `look.ts` `chorusLook` | `B_CHORUS`, `SHARED.counters` | `chorusState` o.dayStart; `CHORUS_BREAK_L` (16:9: the long line breaks after "you,", no WHILE widow; ch2 too) |
 | 102.06–103.90 | ch1 4 | ×2 / HOUR climbs the same steps as a cliff and hits HEAT LIMIT at the end of "hour" (`= 1¼ DAYS`); the footer caption | Then doubling every hour | kit | `B_CHORUS.caption`, `hourNote` | o.hourStart, o.hourArrive |
 | 103.90–110.96 | ch1 5 | the push to the birds (the kit's `push`) | The world doesn't end when you die | kit `chorusCam` | – | `chorusCam` o.push |
 | 110.96–115.73 | ch1 6 | back to the locked view; ×2 / DAY hits the line on "longer" | But it doesn't last much longer anyway | kit; `ch1.ts` | – | `DAY_ARRIVE` |
@@ -127,6 +127,7 @@ Times are aligned word starts (`public/timing/the-world-doesnt-end-when-you-die.
 - **The rewrites' look**: `REWRITES` (scale, copies, glow, thin) in `v2.ts`; the crafted line weight and twig pruning are in `v2-mind.ts` VERT (`keep`, `0.0032 + 0.22 * r0`).
 - **The push into the window**: `PUSH_*`, `ZOOM_SPLIT` in `v2.ts`; the window itself is wd-view's `ANCHOR.window` / `windowGlow`.
 - **The counters' place on screen**: `countersBox(cin)` in `wd-chorus.ts` (or pass `{ box }` to `drawCounters`).
+- **How a chorus line breaks in 16:9**: `CHORUS_BREAK_L` in `look.ts` (the line's text, the narrower width while it is up, and the margins before and after it); ch1 and ch2 both read it through `chorusLook`. 9:16 keeps the kit's width.
 
 ### Re-render and QA
 ```bash

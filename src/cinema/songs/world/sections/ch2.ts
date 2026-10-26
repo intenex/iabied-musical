@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { seg, smooth, lerp } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
-import { DAY } from '../look.ts';
+import { chorusLook } from '../look.ts';
 import { C_CH2 } from '../copy.ts';
 import { WD } from '../palette.ts';
 import { View, viewState, viewCamPose, closePose, blendPose, shoot } from '../../../heroes/wd-view.ts';
@@ -115,7 +115,7 @@ const section: CinemaSection = {
     const heat = lerp(INSET_HEAT.start, INSET_HEAT.end, smooth(seg(t, T[HOUR_ARRIVE] - 0.2, T[DAY_ARRIVE] + 0.6))) + 0.15 * s.flash;
     drawCounters(ctx.cin, s, { heat: Math.min(1, heat), words: { caption: C_CH2.caption } });
   },
-  lyrics: () => ({ ...DAY, place: 'low' }),
+  lyrics: (ctx, t) => chorusLook(ctx, t),
 };
 
 export default section;

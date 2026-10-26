@@ -1,5 +1,5 @@
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import { DAY } from '../look.ts';
+import { chorusLook } from '../look.ts';
 import { View, viewState } from '../../../heroes/wd-view.ts';
 import { printGrade, frame, hdr } from '../../../heroes/wd-print.ts';
 import { chorusTimes, chorusState, chorusView, chorusCam, drawCounters, type ChorusTimes } from '../../../heroes/wd-chorus.ts';
@@ -69,7 +69,7 @@ const section: CinemaSection = {
     frame(ctx.cin, { view: 2, cartoucheReveal: CARTOUCHE_REPRINT ? seg(t, t0 + 0.1, t0 + 0.1 + CARTOUCHE_DUR) : 1 });
     drawCounters(ctx.cin, state(ctx, t).s);
   },
-  lyrics: () => ({ ...DAY, place: 'low' }),
+  lyrics: (ctx, t) => chorusLook(ctx, t),
 };
 
 function seg(x: number, a: number, b: number) {
