@@ -58,6 +58,10 @@ const FB = {
 const SAMPLES = 14;
 /** the canyon fly-through evaluates its camera on this fraction of the shutter, so the walls of code stay readable */
 const CANYON_CAM_SHUTTER = 0.35;
+/** the terminal leaves with the cut to the canyon, this long after "wrote" (seconds). The canyon move starts at the
+ *  panel's own depth, so a visible panel filled the first frames with its grey glass and a big blocky defocused cursor
+ *  as the lens flew through it (No. 03 r3, 107.30-107.47); the canyon shot is now the code alone */
+const TERM_GONE_AFTER_WROTE = 0;
 /** the base grade; the threat and the canyon add flashes, glitch and fades in update */
 const GRADE = { bloom: 0.26, vignette: 0.45, grain: 0.07 };
 
@@ -718,6 +722,8 @@ const section: CinemaSection = {
         bright: 1 - 0.5 * seg(t, tThen + 0.3, tThen + 0.9),
         red: 0.35 * hit(t, tLine, 0.4),
       });
+      // the terminal belongs to the shot before "wrote"; the canyon's lens would fly through its glass
+      S.term.visible = t < tWrote + TERM_GONE_AFTER_WROTE;
       // the cursor rides one cell past the typed command
       const cmdN = Math.floor(clamp01((t - tNobody - 0.05) / 0.85) * (PRE2.terminal.command.length + 1));
       S.cursor.position.x = -1.2 + Math.max(1, cmdN) * 0.0605 + 0.035;
