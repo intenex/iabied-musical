@@ -58,6 +58,13 @@ interface Word {
 
 const C = new THREE.Vector3(0, 0, 0);
 const RS = 0.3;
+/** 9:16 only: the ring of "BUILDS A WORLD ON THE DOT AT THE END" is set this much smaller (type, spacing and so its
+ *  arc), so the line arches over the far side of the hole inside the narrow frame instead of running off both edges
+ *  (No. 03 r3, 150-159). The radius stays clear of the accretion disk; 16:9 is unchanged */
+const RING_PORTRAIT_SCALE = 0.55;
+/** 9:16 only: the ring is turned this far (radians) toward the frame's right, so the slow drift that carries the line
+ *  left keeps its first word ("BUILDS") inside the frame when the line completes on "end" */
+const RING_PORTRAIT_PHASE = 0.2;
 
 function buildWord(font: BlockFont, text: string, size: number, mode: number, o: { lineFreq?: number } = {}) {
   const group = new THREE.Group();
@@ -314,12 +321,13 @@ export class HoleShot {
     // ---------------------------------------------------------- line 2: the ring
     // "BUILDS A WORLD" arches over the hole on the far side (facing inward);
     // "ON THE DOT AT THE END" curves under it on the near side (facing out)
-    const ringA = this.camAngle(t) - 0.12 * (t - this.t2);
+    const ringA = this.camAngle(t) - 0.12 * (t - this.t2) + (cin.portrait ? RING_PORTRAIT_PHASE : 0);
     const split = this.s2.length; // the whole line arches over the far side (the lyric lives below)
     const far = this.s2.slice(0, split);
     const nearW = this.s2.slice(split);
-    const gapW = 0.3;
-    const arcLen = (ws: Word[]) => ws.reduce((s, w) => s + w.width, 0) + gapW * (ws.length - 1);
+    const ringK = cin.portrait ? RING_PORTRAIT_SCALE : 1;
+    const gapW = 0.3 * ringK;
+    const arcLen = (ws: Word[]) => ws.reduce((s, w) => s + w.width * ringK, 0) + gapW * (ws.length - 1);
     let letterIndex = 0;
     const place = (ws: Word[], isFar: boolean) => {
       letterIndex = 0;
@@ -331,7 +339,7 @@ export class HoleShot {
         w.group.position.copy(C);
         w.group.rotation.set(0, 0, 0);
         w.glyphs.forEach((g, gi) => {
-          const sLetter = s0 + g.home.x + w.width / 2;
+          const sLetter = s0 + (g.home.x + w.width / 2) * ringK;
           let phi = isFar ? ringA + Math.PI - span / 2 + sLetter / R : ringA + span / 2 - sLetter / R;
           const a = w.t0 - 0.05 + gi * 0.03;
           const u = spring(t, a, 2.4, 0.5);
@@ -357,12 +365,12 @@ export class HoleShot {
           g.mat.uniforms.uPtCol.value.setRGB(pl * diskOn, 0.96 * pl * diskOn, 0.92 * pl * diskOn);
           g.mat.uniforms.uPtRange.value = 6;
           g.mat.uniforms.uKeyAmt.value = isFar ? 0.35 : 1.0;
-          const sz = isFar ? 0.62 : 0.4;
+          const sz = (isFar ? 0.62 : 0.4) * ringK;
           g.mesh.scale.set(sz * (1 + 3.5 * ce * ce), sz * (1 - 0.6 * ce), sz);
           g.mesh.visible = cu < 1;
           void wi;
         });
-        s0 += w.width + gapW;
+        s0 += w.width * ringK + gapW;
       });
     };
     place(far, true);
