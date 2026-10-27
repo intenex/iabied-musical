@@ -2,6 +2,7 @@ import {useEffect,useId,useRef,useState,type CSSProperties,type RefObject} from 
 import './causal-demo.css';
 import {causalRun,sigmoid,type Intervention} from './model.ts';
 import {Choices,fmt,percent,Range} from './instruments.tsx';
+import {ProbeReadoutLab} from './ProbeReadoutLab.tsx';
 
 export {ManualAttentionDemo as AttentionDemo} from './ManualAttentionDemo.tsx';
 export {TransformerDemo} from './TransformerDemo.tsx';
@@ -62,7 +63,7 @@ export function CausalDemo(){
     return original?<button type="button" className={`cd-channel cd-source ${i===0?'cd-main-copy':''}`} key={i} aria-label={i===0?'Copy routing number':'Copy display number'} aria-description={`Saved ${i===0?'identity':'display'} value ${signed(value)} from parcel A. Copy only this number into a fresh parcel B run.`} disabled={!!flight} onClick={()=>copy(i)}>{content}</button>:<div key={i} className={`cd-channel ${copied?'is-copied':''} ${flight?.channel===i?'is-receiving':''}`} data-channel={i===0?'identity':'display'}>{content}</div>;
   }
   return <section className="cd-lab" aria-label="Copy one internal number" data-mode={mode} data-input={input} data-state={JSON.stringify(r.state)} data-probability={r.p} data-flight={flight?(paused?'paused':'running'):'idle'}>
-    <div className="cd-intro"><span className="nw-eyebrow">Assigned toy · no training or image recognition</span><h3>Can you change the sorter’s mind?</h3><p>Copy one saved value from parcel A into the sorter handling parcel B.</p></div>
+    <div className="cd-intro"><span className="nw-eyebrow">Assigned sorter · no image recognition</span><h3>Can you change the sorter’s mind?</h3><p>Copy one saved value from parcel A into the sorter handling parcel B.</p></div>
     <div className="cd-stage" ref={stage}>
       <div className="cd-parcel-scene">
         <aside className="cd-original cd-source-desk" aria-label="Original source run">
@@ -86,6 +87,7 @@ export function CausalDemo(){
     <p className="cd-observation" role="status" aria-live="polite">{note}</p>
     <p className="cd-reading-key">The routing number has a wire to the output. The display number tracks the same parcel but has no output wire. Bringing back A’s answer for parcel B is a causal test, not a correction or a successful delivery.</p>
     <CausalScoreTrace mode={mode} strength={strength} pending={!!flight} detailsRef={scoreTrace}/>
+    <ProbeReadoutLab/>
     <details className="cd-details"><summary>Inspect the numbers, try a smaller copy, or remove a channel</summary><div>
       <div className="cd-controls"><button onClick={()=>choose('corrupt')} aria-pressed={changed}>Change input to B</button><button onClick={()=>choose('clean')} aria-pressed={mode==='clean'}>Reset to A</button></div>
       <p>The routing number is called <strong>identity</strong> in this circuit’s equation. Technical names: <strong>activation patching</strong> copies an internal value from a reference run; <strong>ablation</strong> removes or replaces a value. Changing A to B supplies the comparison input; its different output is not an error. The parcel and its address are an illustration: the toy is given A or B directly and does not read an image.</p>

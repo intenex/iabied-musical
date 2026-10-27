@@ -18,7 +18,7 @@ const parentHairline: readonly HairlineKey[] = [
 ];
 const childHairline: readonly HairlineKey[] = [
   [-Math.PI, 2.01], [-2.50, 2.04], [-1.93, 1.95], [-1.46, 1.76], [-1.04, 1.45],
-  [-.68, 1.20], [-.43, 1.20], [-.08, 1.27], [.18, 1.17], [.49, 1.045],
+  [-.68, 1.20], [-.43, 1.235], [-.08, 1.25], [.18, 1.16], [.49, 1.045],
   [.78, 1.28], [1.12, 1.57], [1.50, 1.83], [2.10, 2.01], [Math.PI, 2.01],
 ];
 
@@ -63,8 +63,8 @@ function flowAt(lock: Lock, height: number) {
 export function familyHairSculpt(child: boolean) {
   const columns = 112, rows = 56;
   const positions: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
-  const root = new THREE.Color(child ? '#3b281b' : '#2b1e18');
-  const warm = new THREE.Color(child ? '#68482f' : '#543c2c');
+  const root = new THREE.Color(child ? '#2d1d15' : '#251912');
+  const warm = new THREE.Color(child ? '#906244' : '#805b43');
   const shade = new THREE.Color();
   const locks = child ? childLocks : parentLocks;
   for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
@@ -74,14 +74,16 @@ export function familyHairSculpt(child: boolean) {
     // A lower asymmetric crown replaces the old tall, pointed central tuft.
     // Its large plane remains legible at the homepage's native head size.
     const sweep = Math.exp(-(((angle + (child ? .43 : .64)) / .75) ** 2) - (((theta - .63) / .54) ** 2)) * smooth(theta / .20);
-    let relief = 0, pigment = .28;
-    for (const lock of locks) {
+    let relief = 0, pigment = .16;
+    for (const [lockIndex, lock] of locks.entries()) {
       const across = wrap(angle - flowAt(lock, height)) * Math.max(.35, Math.sin(theta));
       const envelope = smooth(height / .20) * (1 - smooth((height - .84) / .16));
       const ridge = Math.exp(-((across / lock.width) ** 2));
       const valley = Math.exp(-((across / (lock.width * .32)) ** 2));
       relief += (ridge - valley * .28) * lock.height * envelope;
-      pigment += ridge * lock.pigment * envelope;
+      // The first three sweep ribbons carry the light; later side locks stay
+      // subordinate instead of brightening the complete crown into one cap.
+      pigment += ridge * lock.pigment * envelope * (lockIndex < 3 ? 3.4 : 1.0);
     }
     const partAngle = child ? .56 - height * .12 : .84 - height * .44;
     const part = Math.exp(-((wrap(angle - partAngle) * Math.max(.4, Math.sin(theta)) / .038) ** 2)) * smooth(height / .28) * (1 - smooth((height - .85) / .14));
@@ -108,7 +110,7 @@ export function familyHairSculpt(child: boolean) {
     z += .025 * forelock * smooth((height - .78) / .16);
     positions.push(x, y, z);
     uv.push(column / columns, height);
-    shade.copy(root).lerp(warm, THREE.MathUtils.clamp(pigment - part * .12 + sweep * .035, .17, .62));
+    shade.copy(root).lerp(warm, THREE.MathUtils.clamp(pigment - part * .20 + sweep * .030, .08, .77));
     colors.push(shade.r, shade.g, shade.b);
     const index = row * (columns + 1) + column;
     if (row < rows && column < columns) indices.push(index, index + columns + 1, index + 1, index + 1, index + columns + 1, index + columns + 2);

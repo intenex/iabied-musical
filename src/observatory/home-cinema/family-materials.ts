@@ -18,6 +18,32 @@ const noise = (n: number) => {
   return x - Math.floor(x);
 };
 
+/** A soft illustration response on the actual moving surface. The warm key
+ * has one fixed room direction; normals and scene shadows still decide form.
+ * Diffuse half-tones stay peach instead of being erased by the portrait return.
+ * Indirect fill stays intact; specular, occlusion and the grade remain physical. */
+export function familySkinResponse(material: THREE.MeshPhysicalMaterial, strength = 1) {
+  material.userData.homeSkinResponse = { strength, keyDirection: [-.76, .24, .60] };
+  material.onBeforeCompile = shader => {
+    shader.uniforms.familySkinKey = { value: new THREE.Vector3(-.76, .24, .60).normalize() };
+    shader.uniforms.familySkinStrength = { value: strength };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 familySkinKey;\nuniform float familySkinStrength;')
+      .replace('vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;', `
+        vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        vec3 familyKeyView = normalize((viewMatrix * vec4(familySkinKey, 0.0)).xyz);
+        float familyFacing = dot(normalize(normal), familyKeyView);
+        float familyHalf = smoothstep(-0.28, 0.40, familyFacing);
+        float familyLight = smoothstep(0.32, 0.92, familyFacing);
+        vec3 familyTurn = mix(vec3(0.76, 0.70, 0.67), vec3(0.92, 0.85, 0.79), familyHalf);
+        familyTurn = mix(familyTurn, vec3(1.06, 1.02, 0.95), familyLight);
+        totalDiffuse = reflectedLight.directDiffuse * mix(vec3(1.0), familyTurn, familySkinStrength) + reflectedLight.indirectDiffuse;
+      `);
+  };
+  material.customProgramCacheKey = () => `home-family-soft-skin-response-v2-${strength}`;
+  return material;
+}
+
 export function familyMaterials() {
   // A shallow cable construction carries interlocking yarn courses. Broad
   // rounded cables alone became smooth inflated tubes in the homepage shot;
@@ -159,17 +185,17 @@ export function familyMaterials() {
     // The connected sculpt supplies the facial planes. Keep skin free of the
     // ceramic's isolated grit; broad roughness changes and a quieter, wider
     // dielectric lobe distinguish dry cheeks from the retained moist lips.
-    skin: new THREE.MeshPhysicalMaterial({ color: '#ce9b88', roughness: .66, roughnessMap: skinRoughness, specularIntensity: .36, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dba68e', roughness: .69, roughnessMap: skinRoughness, specularIntensity: .34, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
+    skin: familySkinResponse(new THREE.MeshPhysicalMaterial({ color: '#c9937f', roughness: .72, roughnessMap: skinRoughness, specularIntensity: .28, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 })),
+    childSkin: familySkinResponse(new THREE.MeshPhysicalMaterial({ color: '#d49e84', roughness: .74, roughnessMap: skinRoughness, specularIntensity: .27, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 })),
     skinShade: standard('#b58170', .79),
     childSkinShade: standard('#c7937d', .79),
-    lips: new THREE.MeshPhysicalMaterial({ color: '#bd8175', roughness: .60, specularIntensity: .24, specularColor: '#ffe9df', ior: 1.36 }),
-    childLips: new THREE.MeshPhysicalMaterial({ color: '#c48476', roughness: .62, specularIntensity: .22, specularColor: '#ffe9df', ior: 1.36 }),
+    lips: new THREE.MeshPhysicalMaterial({ color: '#b5786b', roughness: .60, specularIntensity: .24, specularColor: '#ffe9df', ior: 1.36 }),
+    childLips: new THREE.MeshPhysicalMaterial({ color: '#bd7d6c', roughness: .62, specularIntensity: .22, specularColor: '#ffe9df', ior: 1.36 }),
     mouth: standard('#69413b', .84),
     teeth: standard('#eee2c9', .45),
-    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .38, specularIntensity: .48, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .78, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .34 }),
+    parentHair: new THREE.MeshPhysicalMaterial({ color: '#30251f', roughness: .47, specularIntensity: .34, sheen: .28, sheenColor: new THREE.Color('#5f4836'), sheenRoughness: .78, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0006, anisotropy: .34 }),
     parentHairLight: standard('#413226', .58),
-    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .40, specularIntensity: .47, sheen: .28, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .79, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0011, anisotropy: .32 }),
+    childHair: new THREE.MeshPhysicalMaterial({ color: '#493122', roughness: .49, specularIntensity: .34, sheen: .28, sheenColor: new THREE.Color('#805a3a'), sheenRoughness: .79, clearcoat: 0, bumpMap: hairFlow, bumpScale: .0006, anisotropy: .32 }),
     childHairLight: standard('#5b422e', .58),
     eye: new THREE.MeshPhysicalMaterial({ color: '#f0e6d9', roughness: .28, specularIntensity: .24, clearcoat: .12, clearcoatRoughness: .28 }),
     iris: new THREE.MeshPhysicalMaterial({ color: '#6c6045', roughness: .4, clearcoat: .4, clearcoatRoughness: .2 }),
@@ -227,7 +253,7 @@ export function familyEyeTexture(child: boolean) {
     const sclera = ctx.createRadialGradient(128, 128, 35, 128, 128, 138);
     // The warm wet corner is a gradual value turn, not a brown outline around
     // the almond. Keeping the clear center small preserves the dark gaze.
-    sclera.addColorStop(0, '#f3ebe1'); sclera.addColorStop(.65, '#ebe0d5'); sclera.addColorStop(1, '#ddc6b8');
+    sclera.addColorStop(0, '#e4d8c6'); sclera.addColorStop(.65, '#d9c9b4'); sclera.addColorStop(1, '#c8aa94');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
     const radius = familyEyeIrisRadius(child) * 256;
     const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);

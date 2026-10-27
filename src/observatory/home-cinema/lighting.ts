@@ -25,9 +25,9 @@ export function homeLightingCue({ chapter, elapsed }: LightingFrame): HomeLighti
     intrusion: recognition,
     tabletRadiance: recognition * 4.8 + firstNotice * 7.2,
     screenEmission: recognition * .42 + firstNotice * .24,
-    // The farther return keeps the opening oral-plane illumination, then
-    // recedes during concern so the parent's front-facing skin retains form.
-    portraitReturn: chapter === 4 ? .045 : 15 - recognition * 5,
+    // The return opens the turned oral plane without competing with the key.
+    // Its quieter concern level leaves broad cheek and nasal half-tones.
+    portraitReturn: chapter === 4 ? .045 : 9 - recognition * 3.5,
   };
 }
 

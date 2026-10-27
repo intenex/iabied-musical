@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { familyEyeIrisRadius, familyEyeTexture, type familyMaterials } from './family-materials.ts';
+import { familyEyeIrisRadius, familyEyeTexture, familySkinResponse, type familyMaterials } from './family-materials.ts';
 import type { FacePerformance } from './family-performance-model.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
 import { familyLidDetail } from './family-face-detail.ts';
@@ -81,19 +81,26 @@ export function familyFaceSculpt(child: boolean) {
       + (child ? .018 : .023) * field(x, y, 0, -.218, .083, .052)
       - .010 * (field(x, y, -eyeX, eyeY, .076, .052) + field(x, y, eyeX, eyeY, .076, .052))
       + .014 * (field(x, y, -.103, .089, .089, .044) + field(x, y, .103, .089, .089, .044));
-    const foundation = THREE.MathUtils.lerp(orbitalFoundation, sculpt, (child ? 1 : .12) * (1 - orbit));
+    // The adult now uses its authored cheek/muzzle planes outside the functional
+    // orbit, instead of flattening nearly all of them back into the foundation.
+    const foundation = THREE.MathUtils.lerp(orbitalFoundation, sculpt, (child ? 1 : .65) * (1 - orbit));
     // The larger eye lives in a clear brow shelf and a small rounded nose.
     // Adjacent nasal planes and the lower cheek return inward, so readable
     // features come from turning the surface rather than inflating the mask.
     // The outer temple, forehead, jaw and silhouette retain their old envelope.
     const featureEnvelope = (1 - smooth((Math.abs(x) - .175) / .035)) * smooth((y + .185) / .055) * (1 - smooth((y - .130) / .040));
-    const features = .004 * field(x, y, 0, .001, .029, .058)
-      + (child ? .003 : .009) * field(x, y, 0, -.047, .033, .026)
-      - .003 * (field(x, y, -.047, -.054, .018, .029) + field(x, y, .047, -.054, .018, .029))
-      - .0035 * field(x, y, 0, -.085, .032, .013)
-      + .0045 * (field(x, y, -.137, -.047, .067, .042) + field(x, y, .137, -.047, .067, .042))
-      - .0035 * (field(x, y, -.155, -.124, .062, .044) + field(x, y, .155, -.124, .062, .044))
-      + .0045 * (field(x, y, -eyeX, browY - .012, .076, .034) + field(x, y, eyeX, browY - .012, .076, .034));
+    // One broad nasal wedge joins the medial cheeks. The short tip sits above
+    // a soft alar return; the higher cheek then turns into the retained jaw.
+    const features = (child ? .005 : .007) * field(x, y, 0, .001, .043, .063)
+      + (child ? .010 : .014) * field(x, y, 0, -.047, .043, .027)
+      + .004 * (field(x, y, -.034, -.062, .025, .020) + field(x, y, .034, -.062, .025, .020))
+      - .004 * (field(x, y, -.061, -.065, .025, .033) + field(x, y, .061, -.065, .025, .033))
+      - .0045 * field(x, y, 0, -.088, .039, .015)
+      + (child ? .008 : .009) * (field(x, y, -.133, -.048, .079, .044) + field(x, y, .133, -.048, .079, .044))
+      - (child ? .005 : .007) * (field(x, y, -.160, -.129, .073, .048) + field(x, y, .160, -.129, .073, .048))
+      + .004 * field(x, y, 0, -.133, .089, .035)
+      - .003 * field(x, y, 0, -.178, .073, .018)
+      + .006 * (field(x, y, -eyeX, browY - .012, .082, .037) + field(x, y, eyeX, browY - .012, .082, .037));
     return plane + (foundation + features * featureEnvelope) * front * front;
   };
   // Fit the full globe to the neutral 3D perimeter, including the facial
@@ -284,17 +291,22 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const sculpt = familyFaceSculpt(child), skin = child ? materials.childSkin : materials.skin;
   const ocularScale = child ? .193 : .200;
   const lip = child ? materials.childLips : materials.lips, skinColor = skin.color;
-  const material = skin.clone(); material.color.set('#ffffff'); material.vertexColors = true;
-  const color = new THREE.Color(), blush = new THREE.Color(child ? '#d8907d' : '#c78272'), lipColor = lip.color, seamColor = materials.mouth.color;
+  const material = familySkinResponse(skin.clone()); material.color.set('#ffffff'); material.vertexColors = true;
+  const color = new THREE.Color(), blush = new THREE.Color(child ? '#ce8a72' : '#c18170'), turnColor = new THREE.Color(child ? '#b88770' : '#ad7868'), lipColor = lip.color, seamColor = materials.mouth.color;
   const lidColor = skinColor.clone().lerp(seamColor, .74);
   const lidWarmth = skinColor.clone().lerp(lipColor, .56);
   const skinAt = (x: number, y: number, target: THREE.Color) => {
-    target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.057, .087, .065) + field(x, y, .147, -.057, .087, .065)));
+    target.copy(skinColor).lerp(blush, .28 * (field(x, y, -.147, -.057, .105, .081) + field(x, y, .147, -.057, .105, .081)));
+    // Broad pigment variation supports the high cheek and nasal wing without
+    // painting a shadow or a circular blush patch onto the turning head.
+    target.lerp(turnColor, .14 * (field(x, y, -.205, -.043, .071, .131) + field(x, y, .205, -.043, .071, .131))
+      + .10 * (field(x, y, -.049, -.071, .028, .029) + field(x, y, .049, -.071, .028, .029)));
+    target.lerp(blush, .14 * field(x, y, 0, -.052, .047, .030));
     const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
-    target.lerp(lipColor, arch ** .48 * Math.exp(-(((y - seam) / .012) ** 2)) * .88);
+    target.lerp(lipColor, arch ** .48 * Math.exp(-(((y - seam) / .014) ** 2)) * .91);
     // Pigment in the existing common lip border keeps a pressed, closed mouth
     // readable. It is part of the skin vertices, not a floating line or wire.
-    target.lerp(seamColor, (child ? .76 : .72) * arch ** .28 * Math.exp(-(((y - seam) / .0036) ** 2)));
+    target.lerp(seamColor, (child ? .70 : .68) * arch ** .28 * Math.exp(-(((y - seam) / .0040) ** 2)));
     // Continuous wet margin, warm fleshy return and soft supratarsal crease
     // occupy separate rows of the same skin. All three follow the actual lid.
     for (const side of [-1, 1]) {
@@ -374,7 +386,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   head.userData.anatomy = 'Connected brow, orbit, cheek, muzzle, lips, jaw and chin';
   // Shared color/normal buffers keep the border continuous, while the authored
   // lip material supplies its softer dielectric response instead of dry clay.
-  const lipMaterial = lip.clone(); lipMaterial.color.set('#ffffff'); lipMaterial.vertexColors = true;
+  const lipMaterial = familySkinResponse(lip.clone(), .70); lipMaterial.color.set('#ffffff'); lipMaterial.vertexColors = true;
   mesh(group, patch(lipIndices[0]), lipMaterial, 'Lower lip softly returning into the cheek');
   mesh(group, patch(lipIndices[1]), lipMaterial, 'Upper lip softly returning into the philtrum');
   const eyes: { group: THREE.Group; gaze: THREE.Texture; side: number; x: number; brow: THREE.BufferGeometry; browBase: Float32Array; lidOcclusion: THREE.Vector2[] }[] = [];
@@ -433,13 +445,13 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     // rise and outer lowering. It never rotates as a rigid floating sausage.
     const browData: number[] = [], browIndex: number[] = [];
     for (let row = 0; row <= 1; row++) for (let col = 0; col <= 32; col++) {
-      const t = col / 32, x = side * sculpt.eyeX + (t * 2 - 1) * .060;
+      const t = col / 32, x = side * sculpt.eyeX + (t * 2 - 1) * .060, nasal = side < 0 ? t : 1 - t;
       // The child's low asymmetric forelock receives a softer nasal return.
       // Its brow keeps the broad outer mass and full width, while this inner
       // tail follows lower forehead skin instead of passing beneath the lock.
       const forelockReturn = child && side < 0 ? smooth((t - .45) / .55) : 0;
       const y = sculpt.browY + .012 * Math.sin(t * Math.PI) - .012 * forelockReturn
-        + (row * 2 - 1) * (child ? .009 : .010) * (1 - .25 * forelockReturn) * Math.sin(t * Math.PI) ** .45;
+        + (row * 2 - 1) * (child ? .0092 : .0098) * (.50 + .68 * nasal) * (1 - .25 * forelockReturn) * Math.sin(t * Math.PI) ** .55;
       browData.push(x, y, sculpt.restSurface(x, y) + .0050);
       if (!row && col < 32) { const n = col; browIndex.push(n, n + 1, n + 33, n + 1, n + 34, n + 33); }
     }
