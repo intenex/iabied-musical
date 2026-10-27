@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { familyEyeTexture, type familyMaterials } from './family-materials.ts';
 import type { FacePerformance } from './family-performance-model.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
+import { familyLidDetail } from './family-face-detail.ts';
 
 type Materials = ReturnType<typeof familyMaterials>;
 type Point = [number, number, number];
@@ -274,20 +275,23 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const lip = child ? materials.childLips : materials.lips, skinColor = skin.color;
   const material = skin.clone(); material.color.set('#ffffff'); material.vertexColors = true;
   const color = new THREE.Color(), blush = new THREE.Color(child ? '#d8907d' : '#c78272'), lipColor = lip.color, seamColor = materials.mouth.color;
-  const lidColor = skinColor.clone().lerp(seamColor, .42);
+  const lidColor = skinColor.clone().lerp(seamColor, .74);
+  const lidWarmth = skinColor.clone().lerp(lipColor, .56);
   const skinAt = (x: number, y: number, target: THREE.Color) => {
     target.copy(skinColor).lerp(blush, .40 * (field(x, y, -.147, -.057, .087, .065) + field(x, y, .147, -.057, .087, .065)));
     const arch = Math.max(0, 1 - (x / sculpt.mouthWidth) ** 2), seam = sculpt.mouthSeam(x);
-    target.lerp(lipColor, arch * Math.exp(-(((y - seam) / .014) ** 2)) * (child ? .58 : .40));
+    target.lerp(lipColor, arch ** .48 * Math.exp(-(((y - seam) / .012) ** 2)) * .88);
     // Pigment in the existing common lip border keeps a pressed, closed mouth
     // readable. It is part of the skin vertices, not a floating line or wire.
-    target.lerp(seamColor, (child ? .57 : .48) * arch ** .35 * Math.exp(-(((y - seam) / (child ? .0017 : .0025)) ** 2)));
-    // A warm, narrow upper margin belongs to the skin itself. It gives the
-    // larger iris a hood at native size without adding a separate dark wire.
+    target.lerp(seamColor, (child ? .76 : .72) * arch ** .28 * Math.exp(-(((y - seam) / .0036) ** 2)));
+    // Continuous wet margin, warm fleshy return and soft supratarsal crease
+    // occupy separate rows of the same skin. All three follow the actual lid.
     for (const side of [-1, 1]) {
-      const dx = Math.abs(x - side * sculpt.eyeX), lidY = sculpt.eyeY + sculpt.top * sculpt.eyeArch(x, side);
+      const dx = Math.abs(x - side * sculpt.eyeX), upper = y >= sculpt.eyeY;
+      const lidY = sculpt.eyeY + (upper ? sculpt.top : -sculpt.bottom) * sculpt.eyeArch(x, side);
       const taper = smooth((sculpt.eyeWidth - dx) / .014);
-      target.lerp(lidColor, .62 * taper * Math.exp(-(((y - lidY) / .0038) ** 2)));
+      const detail = familyLidDetail(Math.abs(y - lidY), upper, taper);
+      target.lerp(lidWarmth, detail.warmth).lerp(lidColor, detail.contact + detail.crease);
     }
     return target;
   };
@@ -301,8 +305,12 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const anchors = [-sculpt.lower, -.248, -.211, -.177, -.155, -.136, -.136, -.115, -.089, -.060, -.036, sculpt.eyeY, sculpt.eyeY, hoodY, hoodY + .030, .158, .205, .249, sculpt.ry];
   const rows: { a: number; b: number; t: number; edge?: 'mouthLower' | 'mouthUpper' | 'eyeLower' | 'eyeUpper' }[] = [];
   for (let a = 0; a < anchors.length - 1; a++) {
-    const count = a === 5 || a === 11 ? 1 : 4;
-    for (let j = 0; j < count; j++) rows.push({ a, b: a + 1, t: j / count, edge: j === 0 ? ({ 5: 'mouthLower', 6: 'mouthUpper', 11: 'eyeLower', 12: 'eyeUpper' } as const)[a as 5 | 6 | 11 | 12] : undefined });
+    // Concentrate topology where a rounded lid actually turns. Mouth topology
+    // retains its established jaw/commissure spacing through the largest pose.
+    const steps = a === 10 ? [0, .30, .55, .72, .84, .92, .97]
+      : a === 12 ? [0, .04, .10, .20, .35, .55, .78]
+      : Array.from({ length: a === 5 || a === 11 ? 1 : 4 }, (_, j) => j / (a === 5 || a === 11 ? 1 : 4));
+    for (const t of steps) rows.push({ a, b: a + 1, t, edge: t === 0 ? ({ 5: 'mouthLower', 6: 'mouthUpper', 11: 'eyeLower', 12: 'eyeUpper' } as const)[a as 5 | 6 | 11 | 12] : undefined });
   }
   rows.push({ a: anchors.length - 1, b: anchors.length - 1, t: 0 });
   const anchorY = (a: number, x: number) => {
@@ -353,10 +361,12 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
   const patch = (index: number[]) => { const geometry = new THREE.BufferGeometry(); for (const [name, attribute] of Object.entries(master.attributes)) geometry.setAttribute(name, attribute); geometry.setIndex(index); return geometry; };
   const head = mesh(group, patch(bodyIndices), material, 'Continuous softly colored cheek, jaw and chin sculpture');
   head.userData.anatomy = 'Connected brow, orbit, cheek, muzzle, lips, jaw and chin';
-  const lipMaterial = material.clone(); lipMaterial.roughness = .84; lipMaterial.specularIntensity = .12; lipMaterial.clearcoat = 0;
+  // Shared color/normal buffers keep the border continuous, while the authored
+  // lip material supplies its softer dielectric response instead of dry clay.
+  const lipMaterial = lip.clone(); lipMaterial.color.set('#ffffff'); lipMaterial.vertexColors = true;
   mesh(group, patch(lipIndices[0]), lipMaterial, 'Lower lip softly returning into the cheek');
   mesh(group, patch(lipIndices[1]), lipMaterial, 'Upper lip softly returning into the philtrum');
-  const eyes: { group: THREE.Group; gaze: THREE.Texture; side: number; x: number; brow: THREE.BufferGeometry; browBase: Float32Array }[] = [];
+  const eyes: { group: THREE.Group; gaze: THREE.Texture; side: number; x: number; brow: THREE.BufferGeometry; browBase: Float32Array; lidOcclusion: THREE.Vector2[] }[] = [];
   for (const [i, side] of [-1, 1].entries()) {
     const eye = new THREE.Group(); eye.name = 'Eye set into continuous cheek'; eye.position.set(side * sculpt.eyeX, sculpt.eyeY, sculpt.globeZ); group.add(eye);
     const globe = new THREE.Group(); globe.name = 'Retained spherical eyeball'; eye.add(globe);
@@ -371,6 +381,42 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     // restrained wet response keep its dark iris clear under the room's key.
     const gaze = familyEyeTexture(child), eyeMaterial = materials.eye.clone(); eyeMaterial.map = gaze; eyeMaterial.color.set('#ffffff'); eyeMaterial.roughness = .28; eyeMaterial.specularIntensity = .30; eyeMaterial.clearcoat = .12; eyeMaterial.clearcoatRoughness = .24;
     const sphere = mesh(globe, eyeGeometry, eyeMaterial, 'Almond sclera following the face'); sphere.castShadow = false; sphere.receiveShadow = false;
+    // The eye excludes coarse scene shadows. Restore only the soft occlusion
+    // from its own actual upper hood, in face coordinates: painting it in the
+    // gaze texture would drag a false dark patch around with the iris.
+    const lidOcclusion = Array.from({ length: 9 }, (_, n) => {
+      const p = sculpt.lidBorder(side * sculpt.eyeX + (n / 8 * 2 - 1) * sculpt.eyeWidth, true, side);
+      return new THREE.Vector2(p[0], p[1]);
+    });
+    const eyeToFace = new THREE.Matrix4(), inverseFace = new THREE.Matrix4();
+    eyeMaterial.userData.homeLidOcclusion = { points: lidOcclusion, eyeToFace };
+    eyeMaterial.onBeforeCompile = shader => {
+      shader.uniforms.familyUpperLid = { value: lidOcclusion };
+      shader.uniforms.familyEyeToFace = { value: eyeToFace };
+      shader.uniforms.familyEyeSide = { value: side };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 familyEyeToFace;\nvarying vec2 familyEyePoint;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nfamilyEyePoint = (familyEyeToFace * vec4(transformed, 1.0)).xy;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 familyUpperLid[9];\nuniform float familyEyeSide;\nvarying vec2 familyEyePoint;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float familyHoodY = familyUpperLid[0].y;
+          float familyHoodSlope = 0.0;
+          for (int lidSection = 0; lidSection < 8; lidSection++) {
+            vec2 a = familyUpperLid[lidSection], b = familyUpperLid[lidSection + 1];
+            float sectionWidth = max(0.0001, b.x - a.x);
+            float section = clamp((familyEyePoint.x - a.x) / sectionWidth, 0.0, 1.0);
+            familyHoodY = mix(familyHoodY, b.y, section);
+            if (familyEyePoint.x >= a.x && familyEyePoint.x <= b.x) familyHoodSlope = (b.y - a.y) / sectionWidth;
+          }
+          float familyHoodDistance = (familyHoodY - familyEyePoint.y) / sqrt(1.0 + familyHoodSlope * familyHoodSlope);
+          float familyHoodShade = 1.0 - smoothstep(0.0, 0.016, familyHoodDistance);
+          float familyEyeMiddle = (familyUpperLid[0].x + familyUpperLid[8].x) * 0.5;
+          float familyTemporal = familyEyeSide * (familyEyePoint.x - familyEyeMiddle) / max(0.0001, (familyUpperLid[8].x - familyUpperLid[0].x) * 0.5);
+          familyHoodShade *= smoothstep(-1.0, -0.25, familyTemporal);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.67, 0.57, 0.51), familyHoodShade);
+        `);
+    };
+    eyeMaterial.customProgramCacheKey = () => 'home-family-upper-lid-occlusion-v1';
+    sphere.onBeforeRender = () => { inverseFace.copy(group.matrixWorld).invert(); eyeToFace.multiplyMatrices(inverseFace, sphere.matrixWorld); };
     const upper = mesh(eye, patch(lidIndices[i]), material, 'Upper lid plane blending into brow'); upper.position.copy(eye.position).multiplyScalar(-1); upper.castShadow = false;
     // Eyebrow ribbon follows the same fleshy brow deformation, including inner
     // rise and outer lowering. It never rotates as a rigid floating sausage.
@@ -390,7 +436,7 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     const browMaterial = (child ? materials.childHair : materials.parentHair).clone();
     browMaterial.bumpMap = null; browMaterial.bumpScale = 0; browMaterial.roughness = .90; browMaterial.specularIntensity = .04; browMaterial.sheen = 0; browMaterial.anisotropy = 0; browMaterial.clearcoat = 0;
     const eyebrow = mesh(group, brow, browMaterial, 'Tapered sculpted eyebrow'); eyebrow.castShadow = false;
-    eyes.push({ group: eye, gaze, side, x: side * sculpt.eyeX, brow, browBase: new Float32Array(browData) });
+    eyes.push({ group: eye, gaze, side, x: side * sculpt.eyeX, brow, browBase: new Float32Array(browData), lidOcclusion });
   }
   // A recessed oral lining fills the real opening, with shared upper/lower
   // boundary functions. Eight retained rows preserve a rounded dark interior.
@@ -452,6 +498,10 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     for (const eye of eyes) { const gx = clamp(pose.gaze[0], -.018, .018), gy = clamp(pose.gaze[1], -.010, .010); eye.gaze.offset.set(-gx / ocularScale, -gy / ocularScale); eye.gaze.updateMatrix(); }
     const signature = JSON.stringify([pose.smile, pose.worry, pose.aperture, pose.lids, pose.blink, pose.jawOpen, pose.cheekRaise, pose.lipPress, pose.mouthCorners, pose.browInner, pose.browOuter]);
     if (signature === lastExpression) return; lastExpression = signature; sculpt.set(pose);
+    for (const eye of eyes) for (let n = 0; n < eye.lidOcclusion.length; n++) {
+      const p = sculpt.lidBorder(eye.x + (n / 8 * 2 - 1) * sculpt.eyeWidth, true, eye.side);
+      eye.lidOcclusion[n].set(p[0], p[1]);
+    }
     for (const column of activeEyeColumns) for (const upper of [false, true]) {
       const slot = upper ? 1 : 0, x = xs[column], border = sculpt.lidBorder(x, upper, x < 0 ? -1 : 1);
       const rest = sculpt.applyBound(eyeBorders[column][slot], point), rim = eyeRims[column][slot], delta = eyeDeltas[column][slot];
@@ -480,7 +530,14 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
         if ((v.edge === 'eyeUpper' || v.edge === 'eyeLower') && Math.abs(logicalX - side * sculpt.eyeX) <= sculpt.eyeWidth + 1e-8) {
           const rim = eyeRims[v.column][v.edge === 'eyeUpper' ? 1 : 0];
           p[0] = rim[0]; p[1] = rim[1]; p[2] = rim[2];
-        } else coverOrbit(p);
+        } else {
+          coverOrbit(p);
+          if (eyeWeights[i] > .00001) {
+            const upper = Boolean(eyeUpper[i]), border = eyeBorders[v.column][upper ? 1 : 0];
+            const taper = smooth((sculpt.eyeWidth - Math.abs(logicalX - side * sculpt.eyeX)) / .014);
+            p[2] += familyLidDetail(Math.abs(v.y - border.y), upper, taper).lift;
+          }
+        }
       }
       positions.setXYZ(i, ...p);
     }
