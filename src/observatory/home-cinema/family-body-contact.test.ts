@@ -350,6 +350,47 @@ test('the protective palms remain on the receiving person as both chests lean an
   }
 });
 
+test('the seeking hand seats a real palm heel and four fingers without stretching the receiving sleeve', t => {
+  const family = makeFamily(); t.after(() => disposeFamily(family));
+  const hand = named(family.group, 'Child · left hand'), palm = meshNamed(hand, 'Sculpted palm');
+  const cardigan = meshNamed(family.group, 'Parent · shaped ochre cardigan'), sleeve = meshNamed(family.group, 'Child · left sleeve');
+  const point = new THREE.Vector3();
+  for (const [chapter, elapsed, requestElapsed] of [[2, 3.3, 0], [2, 5.8, 0], [2, 6.8, 0], [2, 8.4, 0], [2, 13, 0], [3, 1.85, 0], [3, 48.5, 5.7], [3, 52.8, 10], [3, 238.7, 37.4]]) {
+    pose(family, chapter, elapsed, { stopRequested: requestElapsed > 0, requestElapsed });
+    let heelGap = Infinity;
+    const palmSkin = palm.geometry.attributes.position;
+    for (let vertex = 0; vertex < palmSkin.count; vertex++) {
+      point.fromBufferAttribute(palmSkin, vertex);
+      // The palm's actual proximal underside, away from the named central pad.
+      if (point.z > -.20 || point.z < -.75 || point.y > -.60) continue;
+      const clearance = clothClearance(cardigan, point.applyMatrix4(palm.matrixWorld));
+      assert.ok(clearance <= .001, `Real palm heel does not enter cardigan at chapter=${chapter}, t=${elapsed}: ${clearance}`);
+      heelGap = Math.min(heelGap, -clearance);
+    }
+    assert.ok(heelGap < .012, `A real palm heel surface lies within 12mm of fabric at chapter=${chapter}, t=${elapsed}: ${heelGap}`);
+    for (const name of ['Index finger', 'Middle finger', 'Ring finger', 'Little finger']) {
+      const finger = meshNamed(hand, name), skin = finger.geometry.attributes.position;
+      let nearest = Infinity;
+      for (let vertex = 0; vertex < skin.count; vertex += 8) {
+        point.fromBufferAttribute(skin, vertex).applyMatrix4(finger.matrixWorld);
+        const clearance = clothClearance(cardigan, point);
+        assert.ok(clearance <= 0, `${name} skin clears actual cardigan at chapter=${chapter}, t=${elapsed}`);
+        nearest = Math.min(nearest, -clearance);
+      }
+      assert.ok(nearest < .025, `${name} follows the cardigan contour within 25mm rather than hovering as an isolated hook: ${nearest}`);
+    }
+    const positions = sleeve.geometry.attributes.position, uv = sleeve.geometry.attributes.uv, elbow = new THREE.Vector3(); let count = 0;
+    for (let vertex = 0; vertex < positions.count; vertex++) if (Math.abs(uv.getY(vertex) - .5) < 1e-7 && uv.getX(vertex) < 1 - 1e-7) {
+      elbow.add(point.fromBufferAttribute(positions, vertex)); count++;
+    }
+    assert.ok(count >= 8); elbow.divideScalar(count).applyMatrix4(sleeve.matrixWorld);
+    const shoulder = sleeveEnd(sleeve, 0), wrist = sleeveEnd(sleeve, 1);
+    assert.ok(Math.abs(shoulder.distanceTo(elbow) - .35) < .003, 'the actual receiving upper sleeve retains its 35cm span');
+    assert.ok(Math.abs(elbow.distanceTo(wrist) - .34) < .003, 'the actual receiving forearm retains its 34cm span instead of stretching across the gap');
+    assert.ok(elbow.y < (shoulder.y + wrist.y) * .5, 'the physical elbow folds below the shoulder-to-wrist chord');
+  }
+});
+
 test('the chosen rest lowers the actual temple toward the parent cloth and folds the supporting elbow', t => {
   const family = makeFamily(); t.after(() => disposeFamily(family));
   const childFace = named(family.group, 'Child · face and eye line'), parentFace = named(family.group, 'Parent · face and eye line');

@@ -574,7 +574,7 @@ function character(parent: THREE.Object3D, child: boolean, materials: Materials)
   upper.add(leftShoulder, rightShoulder);
   const receivingContact = new THREE.Object3D();
   receivingContact.name = child ? 'Child · protective palm contact' : 'Parent · child palm contact';
-  const contactX = child ? -.19 : .235, contactY = child ? 1.36 : 1.54;
+  const contactX = child ? -.19 : .22, contactY = child ? 1.36 : 1.54;
   // A hand on the near upper back can keep supporting the child as they look
   // up. Reaching across to the far shoulder required an arm longer than the
   // parent's resting limb. Bind this closer receiver to real cloth as before.
@@ -846,12 +846,14 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
   const local = new THREE.Vector3(), shoulder = new THREE.Vector3(), elbow = new THREE.Vector3();
   const supportDirection = new THREE.Vector3(), supportBend = new THREE.Vector3();
   const supportUpperLength = .45, supportForeLength = .42;
+  const seekingDirection = new THREE.Vector3(), seekingBend = new THREE.Vector3(), seekingElbow = new THREE.Vector3();
+  const seekingUpperLength = .35, seekingForeLength = .34;
   const receivingPoint = new THREE.Vector3(), contactWrist = new THREE.Vector3(), palmOffset = new THREE.Vector3();
   const receivingQuaternion = new THREE.Quaternion(), contactQuaternion = new THREE.Quaternion(), restingQuaternion = new THREE.Quaternion();
   // The supporting fingers drape down and forward along the outer shoulder.
   // The former down/back tangent hid every digit behind the child and left
   // only the forearm's camera-facing cuff opening visible beside the head.
-  const protectiveApproachDirection = new THREE.Vector3(-.55, -.32, -.05), protectiveFingerDirection = new THREE.Vector3(.4, -.35, 1), seekingFingerDirection = new THREE.Vector3(-.75, .40, -.15);
+  const protectiveApproachDirection = new THREE.Vector3(-.55, -.32, -.05), protectiveFingerDirection = new THREE.Vector3(.4, -.35, 1), seekingFingerDirection = new THREE.Vector3(-.65, -.80, .20);
   const protectiveDrapeQuaternion = new THREE.Quaternion();
   const freeHandQuaternion = new THREE.Quaternion();
   const parentAttention = createFamilyAttention(), childAttention = createFamilyAttention();
@@ -955,6 +957,19 @@ export function createHomeFamily(): { group: THREE.Group; update(frame: FamilyFr
     child.point(child.leftShoulder.position, shoulder);
     child.point(local.set(lerp(-.35, -.45, childReceive), lerp(1.27, 1.17 - .018 * comfortSettle, childReceive), lerp(.35, .32, childReceive)), elbow);
     elbow.y = Math.max(elbow.y, Math.min(shoulder.y, cLeftWrist.y) - lerp(.09, .17, childReceive));
+    // The palm's seated heel brings the wrist above the cardigan contact. A
+    // torso-fixed elbow would stretch this forearm across the whole gap. Fold
+    // the receiving arm on one intersection circle, using the child's existing
+    // roughly 34cm sleeve spans, and retain the authored resting transition.
+    seekingDirection.copy(cLeftWrist).sub(shoulder);
+    const seekingSpan = seekingDirection.length();
+    seekingDirection.multiplyScalar(1 / seekingSpan);
+    seekingBend.set(0, -1, -.22);
+    seekingBend.addScaledVector(seekingDirection, -seekingBend.dot(seekingDirection)).normalize();
+    const seekingAlong = (seekingUpperLength ** 2 - seekingForeLength ** 2 + seekingSpan ** 2) / (2 * seekingSpan);
+    const seekingDrop = Math.sqrt(Math.max(0, seekingUpperLength ** 2 - seekingAlong ** 2));
+    seekingElbow.copy(shoulder).addScaledVector(seekingDirection, seekingAlong).addScaledVector(seekingBend, seekingDrop);
+    elbow.lerp(seekingElbow, childReceive);
     childLeft.set(shoulder, elbow, cLeftWrist, childReceive);
 
     const puttingDown = chapter === 2 && performance.pencilPut < 1;

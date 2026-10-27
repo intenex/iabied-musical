@@ -15,9 +15,9 @@ const field = (x: number, y: number, cx: number, cy: number, wx: number, wy: num
 /** Independent homepage sculpt. All points, including lip and orbital borders,
  * pass through this same anatomical deformation; no accumulated frame deltas. */
 export function familyFaceSculpt(child: boolean) {
-  const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
+  const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = child ? .255525 : ry * .91, rz = child ? .234 : .238;
   // A compact opening wraps a curved globe; the temporal white is a small
-  // crescent rather than the former broad capsule. The outer head envelope
+  // crescent rather than the former broad capsule. The cranial dome
   // and the authored eye line stay fixed.
   const mouthWidth = child ? .080 : .078, eyeWidth = child ? .066 : .064;
   const eyeX = .108, eyeY = .030, eyeRadius = child ? .130 : .138;
@@ -34,8 +34,15 @@ export function familyFaceSculpt(child: boolean) {
     const db = i === knots.length - 2 && b[0] === 0 ? 0 : (after[1] - a[1]) / (after[0] - a[0]);
     return (2 * u ** 3 - 3 * u ** 2 + 1) * a[1] + (u ** 3 - 2 * u ** 2 + u) * span * da + (-2 * u ** 3 + 3 * u ** 2) * b[1] + (u ** 3 - u ** 2) * span * db;
   };
-  const width = (y: number) => y >= 0 ? rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rx * shape(y / lower, [[-1, 0], [-.94, child ? .29 : .28], [-.82, child ? .60 : .56], [-.65, child ? .80 : .77], [-.43, child ? .94 : .93], [-.20, 1.008], [0, 1]]);
-  const depth = (y: number) => y >= 0 ? rz * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rz * shape(y / lower, [[-1, 0], [-.92, .38], [-.76, .66], [-.57, .83], [-.30, .96], [0, 1]]);
+  // The child's broad cheek sits below the eye, then turns into a smaller jaw.
+  // A shorter lower span and a wider near-chin return flatten the bulb's lowest
+  // arc without moving the skull, apertures or mouth deformation bindings.
+  const width = (y: number) => y >= 0 ? rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rx * shape(y / lower, child
+    ? [[-1, 0], [-.94, .34], [-.82, .59], [-.65, .74], [-.43, .88], [-.14, 1.008], [0, 1]]
+    : [[-1, 0], [-.94, .28], [-.82, .56], [-.65, .77], [-.43, .93], [-.20, 1.008], [0, 1]]);
+  const depth = (y: number) => y >= 0 ? rz * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) : rz * shape(y / lower, child
+    ? [[-1, 0], [-.92, .40], [-.76, .65], [-.57, .80], [-.30, .955], [0, 1]]
+    : [[-1, 0], [-.92, .38], [-.76, .66], [-.57, .83], [-.30, .96], [0, 1]]);
   const base = (x: number, y: number) => {
     const w = Math.max(.0001, width(y)), u = clamp(x / w, -1, 1), front = Math.sqrt(Math.max(0, 1 - u * u));
     // A broad facial mask has an upper-face plane, cheek shelf, muzzle and
