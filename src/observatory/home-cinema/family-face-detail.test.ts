@@ -85,3 +85,34 @@ test('upper hood occlusion retains the actual animated boundary and face coordin
     else Reflect.deleteProperty(globalThis, 'document');
   }
 });
+
+
+test('a full blink physically buries the broader iris through lateral and downward authored UV gazes', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => ({ width: 0, height: 0, getContext: () => null }) } });
+  try {
+    for (const child of [false, true]) {
+      const group = new THREE.Group(), rig = createFamilyFaceRig(group, child, familyMaterials());
+      const skin: THREE.Object3D[] = [];
+      group.traverse(object => { if (object instanceof THREE.Mesh && ['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow'].includes(object.name)) skin.push(object); });
+      const base = familyPerformance({ chapter: 2, elapsed: 5.2, settle: 1, motion: true, stopRequested: false, requestElapsed: 0 })[child ? 'child' : 'parent'];
+      for (const gaze of [[-.018, -.010], [.018, .010]] as [number, number][]) {
+        rig.pose({ ...base, blink: 1, gaze }); group.updateMatrixWorld(true);
+        for (const eye of rig.eyes) for (const slope of [-.25, 0, .25]) for (let sample = 0; sample < 9; sample++) {
+          const angle = (sample - 1) / 8 * Math.PI * 2;
+          const x = gaze[0] + (sample ? Math.cos(angle) * eye.irisRadius * .85 : 0);
+          const y = gaze[1] + (sample ? Math.sin(angle) * eye.irisRadius * .85 : 0);
+          const side = eye.group.position.x < 0 ? -1 : 1;
+          const target = eye.group.localToWorld(new THREE.Vector3(x, y, rig.sculpt.globeSurface(eye.group.position.x + x, eye.group.position.y + y, side) - rig.sculpt.globeZ));
+          const direction = new THREE.Vector3(-slope, -.08, -1).normalize();
+          const ray = new THREE.Raycaster(target.clone().addScaledVector(direction, -.6), direction);
+          const ocular = ray.intersectObject(eye.sphere)[0], lid = ray.intersectObjects(skin)[0];
+          assert.ok(ocular && lid && lid.distance < ocular.distance, 'real closed skin occludes the broader painted iris, including its far rim');
+        }
+      }
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'document', previous);
+    else Reflect.deleteProperty(globalThis, 'document');
+  }
+});

@@ -260,7 +260,10 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     function prepareFrame() {
       // Paused chapter selections show the camera and acting at the same
       // authored moment; retaining this offset prevents a replayed approach.
-      const shot = homeShot(state.chapter, elapsed + familyPerformanceOffset);
+      const requestElapsed = state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0;
+      const shot = homeShot(state.chapter, elapsed + familyPerformanceOffset, {
+        stopRequested: state.stopRequested, requestElapsed,
+      });
       desiredEye.set(...shot.eye); desiredTarget.set(...shot.target);
       currentEye.lerpVectors(previousEye, desiredEye, cinemaEase(settle));
       target.lerpVectors(previousTarget, desiredTarget, cinemaEase(settle));
@@ -274,7 +277,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       // The family shares this clock and visibility lifecycle. A late request
       // gets its own elapsed offset without another timer or animation loop.
       const pose = { chapter: state.chapter, time, elapsed, settle, motion: state.motion,
-        requestElapsed: state.stopRequested ? Math.max(0, elapsed - requestStartedAt) : 0,
+        requestElapsed,
         stopRequested: state.stopRequested };
       family.update({ ...pose, elapsed: elapsed + familyPerformanceOffset }); world.update(pose);
       // Lighting follows the same retained authored time as faces/camera.

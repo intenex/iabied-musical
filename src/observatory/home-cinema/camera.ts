@@ -1,7 +1,7 @@
-/** Opening frames for five finite camera phrases. The table establishes the
- * relationship; the approach gives its faces and hands more of the frame.
- * The drawing's family/heart and the tablet stay in the conversational shots,
- * while the nearest paper edge may leave the frame after its establishing beat.
+/** Opening frames for five finite camera phrases. Establish the shared table
+ * before coming to the people. Recognition approaches from the child's side;
+ * the requested stop holds the actual contact before an adult-side reaction.
+ * The drawing is the opening/ending subject, not a permanent framing constraint.
  */
 export const HOME_SHOTS = [
   { eye: [.50, 2.40, 4.08], target: [-.10, 1.70, .66], lens: 36, focus: [-.08, 1.82, .72] },
@@ -37,7 +37,11 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
     // Recognition precedes shelter: focus comes inside before the camera
     // follows the adult's offer and the child's independent acceptance.
     [1.40, { ...HOME_SHOTS[2], focus: [-.12, 1.90, .60] }],
-    [4.80, { eye: [.24, 2.43, 3.91], target: [-.14, 1.65, .66], lens: 31.8, focus: [-.18, 1.88, .60] }],
+    // The offer and acceptance happen in the established room. Only then does
+    // the higher two-shot let the child's folded posture and adult's concern
+    // carry the image. A small child-side bias differs from the stop response.
+    [2.65, { eye: [.33, 2.36, 3.79], target: [-.13, 1.74, .64], lens: 35, focus: [-.18, 1.88, .64] }],
+    [4.80, { eye: [-.22, 2.20, 2.88], target: [-.18, 1.91, .58], lens: 34, focus: [-.18, 1.89, .64] }],
   ],
   [
     [0, HOME_SHOTS[3]],
@@ -55,12 +59,22 @@ const PHRASES: readonly (readonly CameraKey[])[] = [
   ],
 ];
 
+/** Uses the same retained request clock as the family performance. The caller
+ * must freeze/resume this clock with elapsed, including a paused chapter seek.
+ */
+export type HomeShotRequest = { stopRequested: boolean; requestElapsed: number };
+const STOP_REACTION: Shot = {
+  eye: [.46, 2.23, 2.83], target: [-.13, 1.94, .61], lens: 34,
+  // Front facial planes are at z=.54–.78, rather than the glass at z=1.13.
+  focus: [-.13, 1.96, .64],
+};
+
 export function cinemaEase(value: number) {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
 }
 
-export function homeShot(chapter: number, elapsed: number) {
+export function homeShot(chapter: number, elapsed: number, request?: HomeShotRequest) {
   const index = Number.isFinite(chapter) ? Math.max(0, Math.min(4, Math.trunc(chapter))) : 0;
   const time = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
   const keys = PHRASES[index];
@@ -72,10 +86,27 @@ export function homeShot(chapter: number, elapsed: number) {
     from[1] + (to[1] - from[1]) * t,
     from[2] + (to[2] - from[2]) * t,
   ];
-  return {
+  const established = {
     eye: point(a[1].eye, b[1].eye),
     target: point(a[1].target, b[1].target),
     lens: a[1].lens + (b[1].lens - a[1].lens) * t,
     focus: point(a[1].focus, b[1].focus),
+  };
+  if (index !== 3 || !request?.stopRequested) return established;
+  const requestTime = Number.isFinite(request.requestElapsed) ? Math.max(0, request.requestElapsed) : 0;
+  // The finger arrives at chapter 1.85. An early request cannot cut ahead of
+  // it, and a late request cannot inherit an already-finished camera move.
+  const response = Math.max(0, Math.min(requestTime, time - 1.85));
+  const reaction = cinemaEase((response - 1.10) / 2.70);
+  const blend = (from: readonly number[], to: readonly number[]): [number, number, number] => [
+    from[0] + (to[0] - from[0]) * reaction,
+    from[1] + (to[1] - from[1]) * reaction,
+    from[2] + (to[2] - from[2]) * reaction,
+  ];
+  return {
+    eye: blend(established.eye, STOP_REACTION.eye),
+    target: blend(established.target, STOP_REACTION.target),
+    lens: established.lens + (STOP_REACTION.lens - established.lens) * reaction,
+    focus: blend(established.focus, STOP_REACTION.focus),
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { familyEyeTexture, type familyMaterials } from './family-materials.ts';
+import { familyEyeIrisRadius, familyEyeTexture, type familyMaterials } from './family-materials.ts';
 import type { FacePerformance } from './family-performance-model.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
 import { familyLidDetail } from './family-face-detail.ts';
@@ -15,11 +15,14 @@ const field = (x: number, y: number, cx: number, cy: number, wx: number, wy: num
  * pass through this same anatomical deformation; no accumulated frame deltas. */
 export function familyFaceSculpt(child: boolean) {
   const rx = child ? .272 : .276, ry = child ? .293 : .315, lower = ry * (child ? .93 : .91), rz = child ? .234 : .238;
-  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .075 : .073;
-  const eyeX = .108, eyeY = .030, eyeRadius = child ? .150 : .170;
+  // A compact opening wraps a curved globe; the temporal white is a small
+  // crescent rather than the former broad capsule. The outer head envelope
+  // and the authored eye line stay fixed.
+  const mouthWidth = child ? .080 : .078, eyeWidth = child ? .066 : .064;
+  const eyeX = .108, eyeY = .030, eyeRadius = child ? .130 : .138;
   // Seat the aperture 0.4mm inside the analytic sphere so the retained globe's
   // finite triangles overlap the skin margin even at near-tangent views.
-  const top = child ? .052 : .046, bottom = child ? .035 : .032, lidArchPower = child ? .51 : .55, rimClearance = -.0004;
+  const top = child ? .052 : .047, bottom = child ? .032 : .029, lidArchPower = child ? .56 : .60, rimClearance = -.0004;
   const browY = child ? .116 : .122;
   const shape = (value: number, knots: readonly (readonly [number, number])[]) => {
     const t = clamp(value, knots[0][0], knots[knots.length - 1][0]);
@@ -583,6 +586,6 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     globe: eye.group.getObjectByName('Retained spherical eyeball') as THREE.Group,
     sphere: eye.group.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>,
     center: new THREE.Vector3(eye.side * sculpt.globeCenterX, sculpt.globeCenterY, sculpt.globeZ),
-    radius: sculpt.eyeRadius, ocularScale, irisRadius: ocularScale * (child ? 62 : 59) / 256 }));
+    radius: sculpt.eyeRadius, ocularScale, irisRadius: ocularScale * familyEyeIrisRadius(child) }));
   return { pose: apply, sculpt, master, eyes: gazeEyes as readonly typeof gazeEyes[number][] };
 }

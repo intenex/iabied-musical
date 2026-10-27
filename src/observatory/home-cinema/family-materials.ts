@@ -216,6 +216,9 @@ export function familyMaterials() {
   };
 }
 
+/** Painted iris radius in normalized UV space, shared with the physical rig. */
+export const familyEyeIrisRadius = (child: boolean) => (child ? 70 : 67) / 256;
+
 /** One eye owns this texture. Its iris moves within the fixed almond geometry,
  * so a downward glance cannot put a separate iris mesh on the cheek. The generous
  * white border permits every gaze offset without wrapping or edge smearing. */
@@ -226,7 +229,7 @@ export function familyEyeTexture(child: boolean) {
     // the almond. Keeping the clear center small preserves the dark gaze.
     sclera.addColorStop(0, '#f3ebe1'); sclera.addColorStop(.65, '#ebe0d5'); sclera.addColorStop(1, '#ddc6b8');
     ctx.fillStyle = sclera; ctx.fillRect(0, 0, 256, 256);
-    const radius = child ? 62 : 59;
+    const radius = familyEyeIrisRadius(child) * 256;
     const iris = ctx.createRadialGradient(128, 133, 12, 128, 128, radius);
     // One coherent dark iris remains legible at the delivered thumbnail size.
     // Tiny radial strokes and multiple pinprick highlights read as eye noise.

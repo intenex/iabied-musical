@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createHomeFamily } from './family.ts';
 import { familyPerformance } from './family-performance-model.ts';
 import { createFamilyFaceRig, familyFaceSculpt } from './family-face-rig.ts';
-import { familyMaterials } from './family-materials.ts';
+import { familyEyeIrisRadius, familyMaterials } from './family-materials.ts';
 import { homeShot } from './camera.ts';
 
 const frame = (elapsed: number) => ({ chapter: 0, elapsed, time: elapsed, settle: 1, motion: true, stopRequested: false, requestElapsed: 0 });
@@ -537,6 +537,47 @@ test('the raised-child request and received rest have distinct vulnerable facial
       const inner = sculpt.deform(innerX, y, sculpt.restSurface(innerX, y)), outer = sculpt.deform(outerX, y, sculpt.restSurface(outerX, y));
       assert.ok(inner[1] > outer[1] + .015, 'the concerned-listening brow has a real medial rise at native scale');
       assert.ok(asking.browOuter.every(value => value < 0) && asking.lids < .9, 'the raised inner brow is paired with a lowered outer hood');
+    }
+  }
+});
+
+
+test('the actual painted iris retains a broad visible area through the eye-leading look and the oblique parent turn', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  for (const elapsed of [1.85, 2.20, 2.55, 3.22]) {
+    family.update(frame(elapsed)); family.group.updateMatrixWorld(true);
+    const camera = new THREE.Vector3(...homeShot(0, elapsed).eye);
+    for (const child of [false, true]) {
+      const prefix = child ? 'Child' : 'Parent';
+      const face = family.group.getObjectByName(`${prefix} · face and eye line`)!;
+      const skin: THREE.Object3D[] = [];
+      face.traverse(object => { if (object instanceof THREE.Mesh && ['Continuous softly colored cheek, jaw and chin sculpture', 'Upper lid plane blending into brow'].includes(object.name)) skin.push(object); });
+      const counts: number[] = [];
+      for (const eye of face.children.filter(object => object.name === 'Eye set into continuous cheek')) {
+        const sphere = eye.getObjectByName('Almond sclera following the face') as THREE.Mesh<THREE.SphereGeometry>;
+        sphere.geometry.computeBoundingBox();
+        const center = sphere.geometry.boundingBox!.getCenter(new THREE.Vector3());
+        const radius = sphere.geometry.parameters.radius, iris = (child ? .193 : .200) * familyEyeIrisRadius(child);
+        let visible = 0;
+        // A uniform 149-point UV disc covers the actual brown iris, not just
+        // the pupil center. Reconstruct its front spherical surface and test
+        // rendered sphere and real skin intersections from the story camera.
+        for (let row = -7; row <= 7; row++) for (let column = -7; column <= 7; column++) {
+          if (row * row + column * column > 49) continue;
+          const x = column / 7 * iris * .9, y = row / 7 * iris * .9;
+          const point = sphere.localToWorld(new THREE.Vector3(x, y, Math.sqrt(radius * radius - (x - center.x) ** 2 - (y - center.y) ** 2)));
+          const ray = new THREE.Raycaster(camera, point.clone().sub(camera).normalize());
+          const ocular = ray.intersectObject(sphere)[0], lid = ray.intersectObjects(skin)[0];
+          if (ocular && ocular.point.distanceTo(point) < .001 && (!lid || lid.distance >= ocular.distance)) visible++;
+        }
+        counts.push(visible);
+      }
+      t.diagnostic(`${prefix} opening t=${elapsed}: ${counts.join('/149, ')}/149 iris samples visible`);
+      assert.ok(Math.max(...counts) >= 50, 'the nearer visible eye retains a broad brown iris rather than only a pupil sliver');
+      // The old broad flat opening lost the child's far iris to 20/149 and
+      // 21/149 samples at these turns. Both eyes must retain actual iris area.
+      const farMinimum = child && elapsed >= 2.55 ? (elapsed === 2.55 ? 25 : 30) : 50;
+      assert.ok(Math.min(...counts) >= farMinimum, `${prefix}'s far iris survives the real oblique turn`);
     }
   }
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { HOME_SHOTS, homeShot } from './camera.ts';
+import { HOME_SHOTS, homeShot, type HomeShotRequest } from './camera.ts';
 import { createHomeFamily } from './family.ts';
 import { settledFamilyPerformanceTime } from './family-performance-model.ts';
 
@@ -85,13 +85,25 @@ function dispose(root: THREE.Object3D) {
   geometries.forEach(value => value.dispose()); materials.forEach(value => value.dispose()); textures.forEach(value => value.dispose());
 }
 
-function camera(chapter: number, elapsed: number, aspect: number) {
-  const shot = homeShot(chapter, elapsed), result = new THREE.PerspectiveCamera(shot.lens, aspect, .1, 100);
+function camera(chapter: number, elapsed: number, aspect: number, request?: HomeShotRequest) {
+  const shot = homeShot(chapter, elapsed, request), result = new THREE.PerspectiveCamera(shot.lens, aspect, .1, 100);
   result.position.set(...shot.eye); result.lookAt(...shot.target); result.updateMatrixWorld();
   return result;
 }
 
-test('real family face, drawing, receiving-hand and tablet landmarks survive both delivered aspect ratios', t => {
+const ASPECTS = [691.421875 / 416.8828125, 356 / 296.6640625];
+
+function faceBounds(face: THREE.Object3D, view: THREE.PerspectiveCamera) {
+  const bounds = new THREE.Box3();
+  face.traverse(object => {
+    if (!(object instanceof THREE.Mesh) || !object.visible) return;
+    const points = object.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) bounds.expandByPoint(object.localToWorld(new THREE.Vector3().fromBufferAttribute(points, i)).project(view));
+  });
+  return bounds;
+}
+
+test('narrative landmarks stay framed during their beats at both delivered aspect ratios', t => {
   const family = makeFamily(); t.after(() => dispose(family.group));
   const picture = [new THREE.Vector3(-.01, 1.22, 1.55), new THREE.Vector3(.20, 1.22, 1.60),
     // The finite second heart mark at 6.6–7.4s stays on this upper paper zone.
@@ -99,7 +111,10 @@ test('real family face, drawing, receiving-hand and tablet landmarks survive bot
   for (let chapter = 0; chapter < 4; chapter++) for (const elapsed of [0, 1.3, 2.6, 4.8, 12]) for (const requested of (chapter === 3 ? [false, true] : [false])) {
     family.update({ chapter, elapsed, time: elapsed, settle: 1, motion: true, stopRequested: requested, requestElapsed: requested ? Math.min(4, elapsed) : 0 });
     family.group.updateMatrixWorld(true);
-    const landmarks: { name: string; point: THREE.Vector3 }[] = picture.map((point, index) => ({ name: `drawing family/heart ${index}`, point }));
+    // The complete drawing remains the subject throughout opening/usefulness.
+    // Recognition may leave the paper after the room has been established.
+    const landmarks: { name: string; point: THREE.Vector3 }[] = chapter < 2 || elapsed <= 1.4
+      ? picture.map((point, index) => ({ name: `drawing family/heart ${index}`, point })) : [];
     for (const person of ['Parent', 'Child']) {
       const face = family.group.getObjectByName(`${person} · face and eye line`)!;
       const facePoints: readonly (readonly [number, number, number])[] = [[-.11, .03, .23], [.11, .03, .23], [0, -.25, .15],
@@ -108,7 +123,7 @@ test('real family face, drawing, receiving-hand and tablet landmarks survive bot
         landmarks.push({ name: `${person} face silhouette`, point: face.localToWorld(new THREE.Vector3(...point)) });
       }
     }
-    if (chapter >= 1) landmarks.push({ name: 'tablet tap target', point: family.group.getObjectByName('Stop request square · physical tap target')!.getWorldPosition(new THREE.Vector3()) });
+    if (chapter === 1 || chapter === 3 || (chapter === 2 && elapsed <= 1.4)) landmarks.push({ name: 'tablet tap target', point: family.group.getObjectByName('Stop request square · physical tap target')!.getWorldPosition(new THREE.Vector3()) });
     if (chapter >= 2) landmarks.push({ name: 'receiving palm', point: family.group.getObjectByName('Parent · protective right hand')!.getObjectByName('Sculpted palm')!.getWorldPosition(new THREE.Vector3()) });
     for (const aspect of [691.421875 / 416.8828125, 356 / 296.6640625]) {
       const view = camera(chapter, elapsed, aspect);
@@ -116,6 +131,82 @@ test('real family face, drawing, receiving-hand and tablet landmarks survive bot
         const projected = point.clone().project(view);
         assert.ok(Math.abs(projected.x) < .98 && Math.abs(projected.y) < .98 && projected.z > -1 && projected.z < 1,
           `${name} remains framed: chapter ${chapter}, t=${elapsed}, aspect=${aspect}, x=${projected.x}, y=${projected.y}`);
+      }
+    }
+  }
+});
+
+test('request camera waits for physical contact and starts continuously for early, late and paused requests', () => {
+  for (const elapsed of [0, .65, 1.3, 1.85, 2.95]) {
+    assert.deepEqual(homeShot(3, elapsed, { stopRequested: true, requestElapsed: 100 }), homeShot(3, elapsed), 'contact and a full response second precede the close shot');
+  }
+  for (const startedAt of [0, 12, 24, 70]) {
+    assert.deepEqual(homeShot(3, startedAt, { stopRequested: true, requestElapsed: 0 }), homeShot(3, startedAt), 'a click does not jump the camera');
+    let previous = numbers(homeShot(3, startedAt, { stopRequested: true, requestElapsed: 0 }));
+    let previousVelocity = previous.map(() => 0);
+    for (let step = 1; step <= 800; step++) {
+      const requestElapsed = step / 100, values = numbers(homeShot(3, startedAt + requestElapsed, { stopRequested: true, requestElapsed }));
+      const velocity = values.map((value, index) => value - previous[index]);
+      assert.ok(Math.max(...velocity.map(Math.abs)) < .025, `bounded camera speed at request ${startedAt}+${requestElapsed}`);
+      assert.ok(Math.max(...velocity.map((value, index) => Math.abs(value - previousVelocity[index]))) < .001, 'no speed jerk at the response hold or approach boundaries');
+      previous = values; previousVelocity = velocity;
+    }
+  }
+  const paused = homeShot(3, 5.8, { stopRequested: true, requestElapsed: 0 });
+  assert.deepEqual(homeShot(3, 5.8, { stopRequested: true, requestElapsed: 0 }), paused);
+  assert.deepEqual(homeShot(3, 70, { stopRequested: true, requestElapsed: NaN }), homeShot(3, 70));
+  assert.deepEqual(homeShot(3, 70, { stopRequested: true, requestElapsed: -1 }), homeShot(3, 70));
+  assert.deepEqual(homeShot(2, 70, { stopRequested: true, requestElapsed: 20 }), homeShot(2, 70));
+  assert.deepEqual(homeShot(3, 20, { stopRequested: true, requestElapsed: 10 }), homeShot(3, 1000, { stopRequested: true, requestElapsed: 1000 }), 'the reaction settles rather than orbiting forever');
+});
+
+test('actual face, ears, hair and bun vertices survive recognition and early/late stop responses', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  const samples = [0, .65, 1.1, 1.85, 2.6, 3.4, 3.8, 4.8, 5.7, 8, 12, 20];
+  const frames = [
+    ...samples.map(elapsed => ({ chapter: 2, elapsed, stopRequested: false, requestElapsed: 0 })),
+    ...[0, 12, 24, 70].flatMap(start => samples.map(requestElapsed => ({ chapter: 3, elapsed: start + requestElapsed, stopRequested: true, requestElapsed }))),
+  ];
+  for (const frame of frames) {
+    family.update({ ...frame, time: frame.elapsed, settle: 1, motion: true }); family.group.updateMatrixWorld(true);
+    for (const aspect of ASPECTS) {
+      const view = camera(frame.chapter, frame.elapsed, aspect, frame);
+      for (const person of ['Parent', 'Child']) {
+        const box = faceBounds(family.group.getObjectByName(`${person} · face and eye line`)!, view);
+        assert.ok(box.min.x > -.98 && box.max.x < .98 && box.min.y > -.98 && box.max.y < .98 && box.min.z > -1 && box.max.z < 1,
+          `complete ${person} silhouette: chapter ${frame.chapter}, t=${frame.elapsed}, response=${frame.requestElapsed}, aspect=${aspect}, bounds=${box.min.toArray()} / ${box.max.toArray()}`);
+      }
+      if (frame.chapter === 3 && frame.requestElapsed <= 1.1) {
+        for (const name of ['Stop request square · physical tap target', 'Parent · resting left hand', 'Parent · protective right hand']) {
+          const object = family.group.getObjectByName(name)!;
+          const point = object.getWorldPosition(new THREE.Vector3()).project(view);
+          assert.ok(Math.abs(point.x) < .98 && Math.abs(point.y) < .98, `${name} stays visible before the reaction approaches`);
+        }
+      }
+    }
+  }
+});
+
+test('reaction faces gain substantial projected area over the Wave124 held views with focus at their depth', t => {
+  const family = makeFamily(); t.after(() => dispose(family.group));
+  for (const chapter of [2, 3]) {
+    const request = { stopRequested: chapter === 3, requestElapsed: 5.7 }, elapsed = 24;
+    family.update({ chapter, elapsed, time: elapsed, settle: 1, motion: true, ...request }); family.group.updateMatrixWorld(true);
+    const before = chapter === 2
+      ? { eye: [.24, 2.43, 3.91], target: [-.14, 1.65, .66], lens: 31.8 }
+      : { eye: [.24, 2.43, 3.99], target: [-.14, 1.65, .73], lens: 31.8 };
+    for (const aspect of ASPECTS) {
+      const old = new THREE.PerspectiveCamera(before.lens, aspect, .1, 100);
+      old.position.set(...before.eye as [number, number, number]); old.lookAt(...before.target as [number, number, number]); old.updateMatrixWorld();
+      const current = camera(chapter, elapsed, aspect, request), shot = homeShot(chapter, elapsed, request);
+      for (const person of ['Parent', 'Child']) {
+        const face = family.group.getObjectByName(`${person} · face and eye line`)!;
+        const prior = faceBounds(face, old).getSize(new THREE.Vector3()), now = faceBounds(face, current).getSize(new THREE.Vector3());
+        assert.ok(now.x * now.y / (prior.x * prior.y) > 1.65, `${person} reaction gains at least 65% projected head area over Wave124`);
+        assert.ok(now.y > .85, 'each head occupies at least 42.5% of delivered frame height');
+        const facialPlane = face.localToWorld(new THREE.Vector3(0, .03, .23));
+        const depth = (point: THREE.Vector3) => -point.clone().applyMatrix4(current.matrixWorldInverse).z;
+        assert.ok(Math.abs(depth(new THREE.Vector3(...shot.focus)) - depth(facialPlane)) < .25, 'focus lies at the actual facial depth, not the discarded tablet or arbitrary background');
       }
     }
   }
