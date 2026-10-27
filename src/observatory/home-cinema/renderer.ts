@@ -321,8 +321,14 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       // The useful arm keeps its establishing clarity. Once attention comes
       // inside, a restrained falloff takes the dense rails behind the faces
       // out of the same sharpness plane while fingers and glass stay readable.
-      focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .0021 : state.chapter === 4 ? .00055 : state.chapter === 1 ? .00055 : .0019;
-      focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .009 : state.chapter === 2 || state.chapter === 3 ? .008 : .004;
+      // Let the exterior soften only once attention has returned to the people.
+      // Reuse the authored clock/focus solution so a paused seek and a late
+      // stop request keep the same rack, including the hand's contact beat.
+      const intimacy = state.chapter === 2
+        ? cinemaEase((elapsed + familyPerformanceOffset - 1.40) / 1.25)
+        : state.chapter === 3 ? cinemaEase((shot.focus[1] - 1.37) / .47) : 0;
+      focus.materialBokeh.uniforms.aperture.value = state.chapter === 0 ? .0021 : state.chapter === 4 || state.chapter === 1 ? .00055 : THREE.MathUtils.lerp(.0019, .0032, intimacy);
+      focus.materialBokeh.uniforms.maxblur.value = state.chapter === 0 ? .009 : state.chapter === 2 || state.chapter === 3 ? THREE.MathUtils.lerp(.008, .016, intimacy) : .004;
     }
 
     function compileVisibleStartup() {
