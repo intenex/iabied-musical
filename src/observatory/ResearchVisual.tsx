@@ -1,4 +1,6 @@
 import {DebateEvidenceLab} from './DebateEvidenceLab.tsx';
+import {PersuasiveDebateLab} from './PersuasiveDebateLab.tsx';
+import {MonosemanticDiscoveryLab} from './MonosemanticDiscoveryLab.tsx';
 import {PixelDebateLab} from './PixelDebateLab.tsx';
 import {BrowseCompRouteLab} from './BrowseCompRouteLab.tsx';
 import {CircuitTracingLab} from './CircuitTracingLab.tsx';
@@ -251,6 +253,8 @@ function Measurements({study,step}:{study:ResearchStudy;step:number}){
 
 /** Stateful SVG teaching mechanisms, including a usable compact inspection on every card. */
 export function ResearchVisual({study,compact=false,contextInNewTab=false}:{study:ResearchStudy;compact?:boolean;contextInNewTab?:boolean}){
+ if(study.id==='monosemantic-features'&&!compact)return <MonosemanticDiscoveryLab/>;
+ if(study.id==='debate-stronger'&&!compact)return <PersuasiveDebateLab/>;
  if(study.id==='saebench')return <SaeSeparationLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='ai-open-models')return <OpenWeightsChoiceLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
  if(study.id==='learned-optimization')return <LearnedPlannerLab key={study.id} compact={compact} contextInNewTab={contextInNewTab}/>;
