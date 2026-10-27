@@ -28,7 +28,7 @@ function dispose(root: THREE.Object3D) {
   geometry.forEach(value => value.dispose()); materials.forEach(value => value.dispose()); textures.forEach(value => value.dispose());
 }
 
-test('both calibrated optical axes meet one physical target from their distinct current globe centers', t => {
+test('both actual painted pupil radial axes meet one physical target from their distinct current globe centers', t => {
   for (const child of [false, true]) {
     const face = new THREE.Group(); face.position.set(.6, 1.9, -.2); face.rotation.set(.19, -.71, .08); face.scale.setScalar(1.13);
     const rig = withCanvas(() => createFamilyFaceRig(face, child, familyMaterials())); t.after(() => dispose(face));
@@ -41,11 +41,15 @@ test('both calibrated optical axes meet one physical target from their distinct 
       const center = face.localToWorld(eye.center.clone());
       const actualCenter = eye.sphere.localToWorld(eye.center.clone().sub(eye.group.position));
       assert.ok(actualCenter.distanceTo(center) < 1e-12, 'rotation leaves the actual retained sphere at its fitted center');
-      const optical = new THREE.Vector3(0, 0, 1).applyQuaternion(eye.sphere.getWorldQuaternion(new THREE.Quaternion()));
+      const offset = eye.center.clone().sub(eye.group.position);
+      const pupil = eye.sphere.localToWorld(new THREE.Vector3(0, 0, Math.sqrt(eye.radius ** 2 - offset.x ** 2 - offset.y ** 2)));
+      const optical = pupil.sub(actualCenter).normalize();
       const ray = new THREE.Ray(center, optical);
       assert.ok(ray.distanceToPoint(target) < 1e-10, 'independently reconstructed optical ray reaches the shared current target');
+      const abstractForward = new THREE.Vector3(0, 0, 1).applyQuaternion(eye.sphere.getWorldQuaternion(new THREE.Quaternion()));
+      assert.ok(new THREE.Ray(center, abstractForward).distanceToPoint(target) > .1, 'the fitted sphere forward axis cannot stand in for the eccentric painted pupil');
       assert.deepEqual(eye.gaze.offset.toArray(), [0, 0]);
-      axes.push(new THREE.Vector3(0, 0, 1).applyQuaternion(eye.globe.quaternion));
+      axes.push(optical.clone().applyQuaternion(face.getWorldQuaternion(new THREE.Quaternion()).invert()));
     }
     assert.ok(axes[0].x > 0 && axes[1].x < 0, 'near-target convergence requires different left/right rotations');
     assert.ok(axes[0].distanceTo(axes[1]) > .04, 'a single shared offset/orientation cannot substitute for binocular convergence');
@@ -74,6 +78,11 @@ test('extreme targets retain the fitted globe and UV resources while the actual 
       assert.ok(pupil.z > 0, 'a target behind the actor cannot put the painted front pupil on the rear hemisphere');
       const worldCenter = eye.sphere.localToWorld(offset.clone());
       assert.ok(worldCenter.distanceTo(face.localToWorld(eye.center.clone())) < 1e-12);
+      const radial = eye.sphere.localToWorld(new THREE.Vector3(0, 0, neutralZ)).sub(worldCenter).normalize();
+      const desired = target.clone().sub(worldCenter).normalize();
+      const actualResidual = Math.acos(THREE.MathUtils.clamp(radial.dot(desired), -1, 1));
+      const reported = controller.states.find(state => state.eye === eye)!.residual;
+      assert.ok(Math.abs(actualResidual - reported) < 1e-7, 'the reported limit residual measures the visible painted pupil ray');
     }
     limited ||= controller.states.some(state => state.residual > .1);
   }

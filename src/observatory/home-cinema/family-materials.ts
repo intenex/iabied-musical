@@ -156,11 +156,11 @@ export function familyMaterials() {
     bumpScale: construction === 'cable' ? .014 : construction === 'rib' ? .0026 : .0008,
   });
   return {
-    // One soft skin lobe follows the room's large warm source. The restrained
-    // dielectric response gives cheeks a living turn without a coated layer;
-    // the tiny bump remains below the size of a pore in the delivered image.
-    skin: new THREE.MeshPhysicalMaterial({ color: '#ce9b88', roughness: .58, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00018, specularIntensity: .44, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
-    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dba68e', roughness: .61, roughnessMap: skinRoughness, bumpMap: clayNoise, bumpScale: .00016, specularIntensity: .42, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
+    // The connected sculpt supplies the facial planes. Keep skin free of the
+    // ceramic's isolated grit; broad roughness changes and a quieter, wider
+    // dielectric lobe distinguish dry cheeks from the retained moist lips.
+    skin: new THREE.MeshPhysicalMaterial({ color: '#ce9b88', roughness: .66, roughnessMap: skinRoughness, specularIntensity: .36, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
+    childSkin: new THREE.MeshPhysicalMaterial({ color: '#dba68e', roughness: .69, roughnessMap: skinRoughness, specularIntensity: .34, specularColor: '#fff0e6', ior: 1.42, clearcoat: 0 }),
     skinShade: standard('#b58170', .79),
     childSkinShade: standard('#c7937d', .79),
     lips: new THREE.MeshPhysicalMaterial({ color: '#bd8175', roughness: .60, specularIntensity: .24, specularColor: '#ffe9df', ior: 1.36 }),

@@ -103,7 +103,7 @@ function sampleAttention(chapter: number, t: number, response: number, requested
  * the same spherical receiving surface. No iris mesh or texture is added. */
 export function createFamilyGaze(face: THREE.Group, eyes: readonly FamilyGazeEye[], aperture: { eyeWidth: number; eyeY: number; top: number; bottom: number }) {
   const inverse = new THREE.Matrix4(), target = new THREE.Vector3(), direction = new THREE.Vector3();
-  const midpoint = new THREE.Vector3(), forward = new THREE.Vector3(0, 0, 1);
+  const midpoint = new THREE.Vector3();
   const states = eyes.map(eye => {
     const offset = eye.center.clone().sub(eye.group.position);
     const normal = new THREE.Vector3(-offset.x, -offset.y, Math.sqrt(Math.max(0, eye.radius * eye.radius - offset.x * offset.x - offset.y * offset.y))).normalize();
@@ -125,11 +125,11 @@ export function createFamilyGaze(face: THREE.Group, eyes: readonly FamilyGazeEye
         direction.copy(target).sub(eye.center);
         if (direction.lengthSq() < 1e-12) direction.copy(state.normal);
         direction.normalize(); state.desired.copy(direction);
-        // The centered painted iris defines face-forward visual attention.
-        // Its radial normal differs because the stylized orbital sphere was
-        // fitted medial/below the opening. Preserve that authored calibration;
-        // aiming its raw surface normal would cross the eyes even at rest.
-        state.rotation.setFromUnitVectors(forward, direction);
+        // The actual painted pupil is eccentric on the fitted sphere. Aim its
+        // radial axis, rather than a separate face-forward bookkeeping axis:
+        // the latter left the visible irises diverging by about ten degrees
+        // even when its synthetic rays claimed exact binocular eye contact.
+        state.rotation.setFromUnitVectors(state.normal, direction);
         state.surface.copy(state.normal).applyQuaternion(state.rotation);
         state.iris.copy(state.surface).multiplyScalar(eye.radius).add(eye.center);
         // Keep the pupil inside the open almond. At an unreachable target the
@@ -155,7 +155,7 @@ export function createFamilyGaze(face: THREE.Group, eyes: readonly FamilyGazeEye
           state.correction.setFromUnitVectors(state.surface, state.actual);
           state.rotation.premultiply(state.correction);
         }
-        state.actual.copy(forward).applyQuaternion(state.rotation);
+        state.actual.copy(state.normal).applyQuaternion(state.rotation);
         state.residual = Math.acos(clamp(state.actual.dot(state.desired), -1, 1));
         eye.globe.quaternion.copy(state.rotation);
         // rig.pose still serves direct authored-pose callers. The physical

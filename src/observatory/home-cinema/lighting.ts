@@ -25,7 +25,7 @@ export function homeLightingCue({ chapter, elapsed }: LightingFrame): HomeLighti
     intrusion: recognition,
     tabletRadiance: recognition * 4.8 + firstNotice * 7.2,
     screenEmission: recognition * .42 + firstNotice * .24,
-    portraitReturn: chapter === 4 ? .045 : 1.45 - recognition * .53,
+    portraitReturn: chapter === 4 ? .045 : 1.2 - recognition * .38,
   };
 }
 

@@ -76,10 +76,10 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     // LTC tables belong to Three's shared light library, not to this scene.
     if (!('LTC_FLOAT_1' in THREE.UniformsLib)) RectAreaLightUniformsLib.init();
     const fill = new THREE.HemisphereLight('#9bb6de', '#493d48', .045);
-    const key = new THREE.RectAreaLight('#ffd4b1', 11.2, 1.9, 1.9);
-    key.position.set(-2.2, 2.65, 2.0);
+    const key = new THREE.RectAreaLight('#ffe0c4', 12.6, 1.9, 2.05);
+    key.position.set(-2.2, 2.50, 2.15);
     key.lookAt(-.1, 1.9, .3);
-    const windowBounce = new THREE.RectAreaLight('#8faee0', .82, 3.8, 1.75);
+    const windowBounce = new THREE.RectAreaLight('#9cb8e2', 1.35, 3.8, 1.75);
     windowBounce.position.set(.9, 3.05, -2.8);
     windowBounce.lookAt(0, 2.0, .3);
     // One retained shadow map, with a close room-sized frustum. PCF's disk
@@ -103,13 +103,13 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
     // of its illumination instead of a small, hard highlight on the hair.
     const practical = new THREE.PointLight('#ffd9b6', .5, 5, 2);
     practical.position.set(-.9, 3.43, .9);
-    const rim = new THREE.DirectionalLight('#8eafe1', .34);
-    rim.position.set(3.5, 3.1, -3.2);
+    const rim = new THREE.DirectionalLight('#abc8ed', .85);
+    rim.position.set(2.8, 3.6, -2.1);
     // The parent's face turns away from the warm source to receive the child.
     // A broad camera-right return reaches that opposing cheek, mouth and jaw;
     // its cooler neutral color preserves their turn from the warm lit cheek.
     // This is a room return at head height, rather than an upward table light.
-    const portraitReturn = new THREE.RectAreaLight('#d1dbea', 1.45, 2.4, 1.65);
+    const portraitReturn = new THREE.RectAreaLight('#c8d7ec', 1.2, 2.4, 1.65);
     portraitReturn.position.set(.9, 2.05, 1.9);
     portraitReturn.lookAt(-.55, 2.02, .45);
     const tabletSource = createHomeTabletLight(family.group);
@@ -287,7 +287,7 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       const daylight = [.20, .30, .17, .14, .09][state.chapter];
       sun.intensity = daylight;
       portraitReturn.intensity = lighting.portraitReturn;
-      portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#d1dbea');
+      portraitReturn.color.set(state.chapter === 4 ? '#bbcce1' : '#c8d7ec');
       // When the places are empty the same source becomes the pendant's
       // small remaining pool. The drawing retains warmth while the chairs
       // and exterior recede into the cool window light; no extra light/pass.
@@ -296,18 +296,18 @@ export function createHomeCinema(canvas: HTMLCanvasElement, failed: () => void, 
       portraitReturn.width = 2.4; portraitReturn.height = empty ? 1.4 : 1.65;
       portraitReturn.lookAt(empty ? -.25 : -.55, empty ? 1.9 : 2.02, empty ? .35 : .45);
       grade.uniforms.contactRadius.value = empty ? .14 : .085;
-      key.position.set(empty ? .26 : -2.2, empty ? 1.85 : 2.65, empty ? 1.63 : 2.0);
+      key.position.set(empty ? .26 : -2.2, empty ? 1.85 : 2.50, empty ? 1.63 : 2.15);
       // As the cool intrusion arrives, retain the warm cheek/drawing source
       // but narrow its spread. The cups and wide table stop sharing the same
       // broad foreground light; the familiar family drawing retains its warmth.
-      key.width = empty ? .65 : THREE.MathUtils.lerp(1.9, 1.6, lighting.intrusion);
-      key.height = empty ? .45 : THREE.MathUtils.lerp(1.9, 1.7, lighting.intrusion);
+      key.width = empty ? .65 : THREE.MathUtils.lerp(1.9, 1.7, lighting.intrusion);
+      key.height = empty ? .45 : THREE.MathUtils.lerp(2.05, 1.9, lighting.intrusion);
       key.lookAt(empty ? .3 : -.1, empty ? 1.2 : 1.9, empty ? 1.65 : .3);
-      key.intensity = empty ? 1 : THREE.MathUtils.lerp(11.2, 12.2, lighting.intrusion);
-      key.color.set(empty ? '#f5d7b3' : '#ffd4b1');
+      key.intensity = empty ? 1 : THREE.MathUtils.lerp(12.6, 13.6, lighting.intrusion);
+      key.color.set(empty ? '#f5d7b3' : '#ffe0c4');
       practical.intensity = state.chapter === 4 ? 0 : .5;
-      windowBounce.intensity = state.chapter < 2 ? .82 : state.chapter === 4 ? .65 : .72;
-      rim.intensity = state.chapter < 2 ? .34 : state.chapter === 4 ? .36 : .32;
+      windowBounce.intensity = state.chapter < 2 ? 1.35 : state.chapter === 4 ? .65 : 1.1;
+      rim.intensity = state.chapter < 2 ? .85 : state.chapter === 4 ? .36 : .72;
       scene.environmentIntensity = state.chapter === 4 ? .075 : .045;
       grade.uniforms.exteriorSeparation.value = state.chapter < 2 ? .72 : 1;
       focusTarget.set(...shot.focus);

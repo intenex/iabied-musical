@@ -3,6 +3,7 @@ import { familyEyeIrisRadius, familyEyeTexture, type familyMaterials } from './f
 import type { FacePerformance } from './family-performance-model.ts';
 import { updateDeformedNormals } from './deformed-normals.ts';
 import { familyLidDetail } from './family-face-detail.ts';
+import { familySurfaceX } from './family-surface-geometry.ts';
 
 type Materials = ReturnType<typeof familyMaterials>;
 type Point = [number, number, number];
@@ -336,8 +337,8 @@ export function createFamilyFaceRig(group: THREE.Group, child: boolean, material
     const columns = back ? backColumns : xs.map((_, i) => i);
     for (const column of columns) {
       const logicalX = xs[column], y = THREE.MathUtils.lerp(anchorY(definition.a, logicalX), anchorY(definition.b, logicalX), definition.t);
-      const silhouette = smooth((Math.abs(logicalX) - .186) / .09), crown = smooth((y - .15) / .07), chin = smooth((-y - .17) / .07);
-      const x = logicalX * (1 + (sculpt.width(y) / sculpt.rx - 1) * Math.max(silhouette, crown, chin));
+      const crown = smooth((y - .15) / .07), chin = smooth((-y - .17) / .07);
+      const x = familySurfaceX(logicalX, sculpt.rx, sculpt.width(y), Math.max(crown, chin));
       // An oral/orbital incision joins back into the same vertex at its corner.
       const previous = row > 0 ? rows[row - 1] : undefined;
       const closedPair = !back && previous && ((previous.edge === 'mouthLower' && definition.edge === 'mouthUpper' && Math.abs(logicalX) >= sculpt.mouthWidth - 1e-8) || (previous.edge === 'eyeLower' && definition.edge === 'eyeUpper' && Math.abs(Math.abs(logicalX) - sculpt.eyeX) >= sculpt.eyeWidth - 1e-8));
